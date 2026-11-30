@@ -98,9 +98,10 @@
   <div class="ph"><b>View &amp; layers</b><button class="tg" title="Hide / show">+</button></div>
   <div class="pb">
     <div class="sec">Terrain</div>
-    <div class="row"><span class="dm">Height ×</span><input id="exag" type="range" min="0" max="3" step="0.1" value="1.6"><span id="exv">1.6</span></div>
+    <div id="terr2d" hidden><label class="li"><input type="checkbox" id="hshade" checked>Terrain shading</label></div>
+    <div id="terr3d"><div class="row"><span class="dm">Height ×</span><input id="exag" type="range" min="0" max="3" step="0.1" value="1.6"><span id="exv">1.6</span></div>
     <div class="btns"><button id="tilt">Flat (2D)</button><button id="north">Face north</button></div>
-    <div class="dm" style="margin-top:4px">Right-drag or Ctrl-drag to tilt and turn. Two fingers on a trackpad or phone.</div>
+    <div class="dm" style="margin-top:4px">Right-drag or Ctrl-drag to tilt and turn. Two fingers on a trackpad or phone.</div></div>
     <div class="sec">Basemap</div><div id="bases"></div>
     <div class="sec">Overlays</div><div id="overlays"></div>
   </div>
@@ -116,7 +117,15 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     return;
   }
   const D = window.MAP3D;
-  if (D.lbl && D.lbl.title) { document.title = D.lbl.title + " · 3D"; document.getElementById("ttl").textContent = D.lbl.title + " · 3D"; }
+  // the 2D map is this page flat (06_map.py writes it as stream_map.html with window.MAP_FLAT set, 2026-11-30: the user
+  // moved the 2D map to MapLibre): no terrain or tilt, OpenTopoMap among the base maps, a switch for the terrain
+  // shading, the pointer's coordinates; its link goes to the 3D map
+  const FLAT = !!window.MAP_FLAT, MODE = FLAT ? " · 2D" : " · 3D", OTHER = FLAT ? "stream_map_3d.html" : "stream_map.html";
+  if (D.lbl && D.lbl.title) { document.title = D.lbl.title + MODE; document.getElementById("ttl").textContent = D.lbl.title + MODE; }
+  if (FLAT) {
+    document.getElementById("terr2d").hidden = false; document.getElementById("terr3d").hidden = true;
+    document.getElementById("to2d").textContent = "3D map ↗"; document.getElementById("to2d").href = OTHER;
+  }
   if (D.lbl && D.lbl.stale_line) { const e = document.getElementById("asof"); e.textContent = D.lbl.stale_line; e.hidden = false;
     e.title = "These layers' downloads failed when the map was built: they show the last good copy, of that day"; }
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -167,6 +176,11 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     ["gray", "Light gray + terrain (default)", raster(`${ESRI}/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`, "Esri, HERE, Garmin", 16)],
     ["sat", "Satellite (Esri)", raster(`${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`, "Esri, Maxar, Earthstar Geographics")],
     ["topo", "USGS Topo (its own streams)", raster("https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}", "USGS The National Map", 16)],
+    // the 2D map's fourth, with the credit OpenTopoMap's terms ask for
+    ...(FLAT ? [["otm", "OpenTopoMap", {type: "raster", tiles: ["a", "b", "c"].map(s => `https://${s}.tile.opentopomap.org/{z}/{x}/{y}.png`),
+      tileSize: 256, maxzoom: 17, attribution: "Map data: © <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> " +
+      "contributors, SRTM | Map display: © <a href='https://opentopomap.org'>OpenTopoMap</a> " +
+      "(<a href='https://creativecommons.org/licenses/by-sa/3.0/'>CC-BY-SA</a>)"}]] : []),
   ];
   const style = {
     version: 8,
@@ -183,7 +197,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       {id: "hillshade", type: "hillshade", source: "hs", paint: {"hillshade-exaggeration": 0.45,
         "hillshade-shadow-color": "#4a5563", "hillshade-highlight-color": "#ffffff", "hillshade-accent-color": "#6b7785"}},
     ],
-    terrain: {source: "dem", exaggeration: 1.6},
+    ...(FLAT ? {} : {terrain: {source: "dem", exaggeration: 1.6}}),
     sky: {"sky-color": "#a9c9e8", "horizon-color": "#e9eef3", "fog-color": "#eef2f5", "sky-horizon-blend": 0.6,
           "horizon-fog-blend": 0.7, "fog-ground-blend": 0.85, "atmosphere-blend": 0.6},
   };
@@ -191,7 +205,8 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   const fontDir = url => url.replace(/\/glyphs\/([^/]+)\//, (m, f) => "/glyphs/" + decodeURIComponent(f).replace(/[ ,]+/g, "-") + "/");
   const map = new maplibregl.Map({container: "map", style, bounds: [[bb[0], bb[1]], [bb[2], bb[3]]],
     transformRequest: (url, kind) => ({url: kind === "Glyphs" ? fontDir(url) : url}),
-    fitBoundsOptions: {padding: 30}, pitch: 50, bearing: -12, maxPitch: 80,
+    fitBoundsOptions: {padding: 30}, pitch: FLAT ? 0 : 50, bearing: FLAT ? 0 : -12, maxPitch: FLAT ? 0 : 80,
+    dragRotate: !FLAT, touchPitch: !FLAT,
     // MapLibre's own credit link, as its default credits have it (options given here replace those defaults)
     attributionControl: {compact: true, customAttribution: '<a href="https://maplibre.org/" target="_blank">MapLibre</a>'}});
   window.map3d = map;   // handy from the browser console
@@ -203,7 +218,8 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   let started = false;
   map.once("load", () => { started = true; });
   map.on("error", e => { console.error(e && e.error ? e.error : e); if (!started) map.triggerRepaint(); });
-  map.addControl(new maplibregl.NavigationControl({visualizePitch: true}), "top-left");
+  if (FLAT) map.touchZoomRotate.disableRotation();
+  map.addControl(new maplibregl.NavigationControl({visualizePitch: !FLAT, showCompass: !FLAT}), "top-left");
   map.addControl(new maplibregl.FullscreenControl(), "top-left");
   // "my location", as on the 2D map: a dot that follows you once the browser has a fix
   map.addControl(new maplibregl.GeolocateControl({positionOptions: {enableHighAccuracy: true}, trackUserLocation: true}),
@@ -213,6 +229,9 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   map.once("idle", () => document.querySelectorAll(".maplibregl-ctrl-attrib.maplibregl-compact-show").forEach(e => {
     e.classList.remove("maplibregl-compact-show"); e.removeAttribute("open"); }));
   map.addControl(new maplibregl.ScaleControl({unit: "imperial"}), "bottom-right");
+  // the 2D map's tools (map_tools.js): measuring, the pointer's coordinates (flat), the creek profile viewer's spot
+  if (window.mapTools) { mapTools.measure(map); if (FLAT) mapTools.coords(map); }
+  const showPin = window.mapTools ? mapTools.pin(map, D.tiles.view) : () => {};
 
   let mode = "d", focus = null;
   let openAt = null;   // opens a feature's popup (wireInteraction)
@@ -258,6 +277,14 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
                               attribution: "USGS NHD · " + ((D.lbl || {}).credits || "TNC Natural Flows · PRISM Group, Oregon State University")});
     src("forks", D.forks); src("divides", D.divides); src("dlabels", labelPts);
 
+    // DEM color relief (05_score.py's hillshade.png per range, with its bounds: 06_map.py D.relief), as the 2D map had it
+    const reliefIds = [];
+    (D.relief || []).forEach((r, i) => {
+      const [w, s, e, n] = r.b;
+      map.addSource("relief" + i, {type: "image", url: new URL(r.u, location.href).href, coordinates: [[w, n], [e, n], [e, s], [w, s]]});
+      map.addLayer({id: "relief" + i, type: "raster", source: "relief" + i, layout: {visibility: "none"}, paint: {"raster-opacity": 0.75}});
+      reliefIds.push("relief" + i);
+    });
     // drainage tints and divides
     map.addLayer({id: "fork-fill", type: "fill", source: "forks", paint: {"fill-color": ["get", "c"], "fill-opacity": 0.08}});
     map.addLayer({id: "fork-line", type: "line", source: "forks",
@@ -309,6 +336,12 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     }
 
     // streams: white casing on order 3+, then the coloured lines, big rivers drawn last
+    // the best remote trout water (fish score 55+), a wide orange band under the streams, as the 2D map had it
+    map.addLayer({id: "best", type: "line", source: "streams", layout: {visibility: "none", "line-cap": "round", "line-join": "round"},
+      filter: ["all", [">=", ["to-number", ["get", "fs"], 0], 55], ["!", ["has", "lk"]]],
+      paint: {"line-color": "#e8590c", "line-width": 6, "line-opacity": 0.55}});
+    if (reliefIds.length) ov.push(["relief", "DEM color relief (USGS 3DEP, 33 ft cells)", "<span style='color:#a0522d'>▦</span>", reliefIds, false]);
+    ov.push(["best", "Best remote trout water (score ≥ 55)", "<span style='color:#e8590c'>━</span>", ["best"], false]);
     map.addLayer({id: "halo", type: "line", source: "streams", filter: [">=", ["get", "o"], 3],
       layout: {"line-cap": "round", "line-join": "round", "line-sort-key": ["get", "o"]},
       paint: {"line-color": "#ffffff", "line-width": zw("wd", 2.6), "line-opacity": 0.85}});
@@ -713,6 +746,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       const le = window.streamSpecs && streamSpecs.expr();
       set("like-glow", le ? ["all", k, le] : ["boolean", false]);
       set("creek-names", ["all", ["has", "n"], [">=", ["get", "o"], 3], k]);
+      set("best", ["all", [">=", ["to-number", ["get", "fs"], 0], 55], ["!", ["has", "lk"]], k]);
     };
     const lakeOv = ov.find(x => x[0] === "lakes");
     lakeFilter(!!(lakeOv && lakeOv[4]));
@@ -757,7 +791,8 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     // labels too), and the base map.
     const radios = [...document.querySelectorAll("input[name=base]")];
     const entries = () => [...document.querySelectorAll("input[data-o]")].map(cb => [keyOf(cb.dataset.o), cb])
-      .concat([["labels", document.getElementById("lbl")]]);
+      .concat([["labels", document.getElementById("lbl")]], FLAT ? [["hillshade", document.getElementById("hshade")]] : []);
+    document.getElementById("hshade").onchange = e => map.setLayoutProperty("hillshade", "visibility", e.target.checked ? "visible" : "none");
     const baseNow = () => (radios.find(r => r.checked) || {}).value || "";
     const opened = new Map(entries().map(([k, cb]) => [k, cb.checked])), openedBase = baseNow();
     const came = layerLink.parse(location.hash);
@@ -989,6 +1024,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     // a popup whose content grew after it opened (map_gauges.js: a gauge's reading came in): placed again on a phone
     document.addEventListener("popup-grow", () => { if (narrow() && popped && popped.isOpen()) place(); });
     map.on("click", e => {
+      if (window.mapTools && mapTools.measuring()) return;      // a tap adds a measuring point (map_tools.js)
       let f = map.queryRenderedFeatures([[e.point.x - 4, e.point.y - 4], [e.point.x + 4, e.point.y + 4]], {layers: hoverIds})[0];
       // where nothing else is, with the cell coverage layer on: each carrier's signal there (map_coverage.js)
       if (!f && !(f = window.cellSpot ? cellSpot() : null)) return;
@@ -1032,7 +1068,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     // keep the 2D link pointed at the current view, with the layers that are on (layerPart, buildLayerPanel)
     const to2d = document.getElementById("to2d");
     const sync = () => { const c = map.getCenter();
-      to2d.href = `stream_map.html#${c.lat.toFixed(5)},${c.lng.toFixed(5)},${Math.round(map.getZoom()) + 1}` + layerPart() +
+      to2d.href = `${OTHER}#${c.lat.toFixed(5)},${c.lng.toFixed(5)},${Math.round(map.getZoom()) + 1}` + layerPart() +
         (window.streamFilter ? streamFilter.part() : "") +          // and the stream filter (map_filter.js)
         (window.streamSpecs ? streamSpecs.part() : ""); };          // and the similar streams (map_specs.js)
     map.on("moveend", sync); sync();
@@ -1045,16 +1081,21 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     ((D.lbl || {}).areas || []).filter(a => a.k !== D.lbl.area).forEach(a => asel.add(new Option(a.t, a.k)));
     asel.onchange = () => { const c = map.getCenter();
       if (asel.value === "*") location.href = `../index.html#${c.lat.toFixed(4)},${c.lng.toFixed(4)},${Math.min(Math.round(map.getZoom()) + 1, 10)}`;
-      else if (asel.value) location.href = `../${asel.value}/stream_map_3d.html`; };
+      else if (asel.value) location.href = `../${asel.value}/${FLAT ? "stream_map.html" : "stream_map_3d.html"}`; };
   }
 
   // open at #lat,lon,zoom[,pitch,bearing] (same links as the 2D map; the 2D map's adds its layers after the view, read
   // by buildLayerPanel). The zoom in a link is the 2D map's: MapLibre shows the same scale one zoom level lower, so it is
   // shifted by one here and in the link back to 2D above
+  // ",pin,<label>" after the zoom: the creek profile viewer's "Show on map" (map_tools.js pin)
   function go() {
-    const h = layerLink.parse(location.hash).view.split(",").map(Number);
-    if (h.length >= 2 && h.every(v => !isNaN(v)))
-      map.jumpTo({center: [h[1], h[0]], zoom: h[2] ? h[2] - 1 : 13, pitch: h.length > 3 ? h[3] : 60, bearing: h.length > 4 ? h[4] : map.getBearing()});
+    const parts = layerLink.parse(location.hash).view.split(","), pinned = parts[3] === "pin";
+    const h = (pinned ? parts.slice(0, 3) : parts).map(Number);
+    if (!(h.length >= 2 && h.every(v => !isNaN(v)))) return;
+    map.jumpTo({center: [h[1], h[0]], zoom: h[2] ? h[2] - 1 : 13, pitch: FLAT ? 0 : h.length > 3 && !pinned ? h[3] : 60,
+                bearing: FLAT ? 0 : h.length > 4 && !pinned ? h[4] : map.getBearing()});
+    if (pinned) showPin({seq: "hash" + location.hash, kind: "hover", lat: h[0], lon: h[1],
+                         text: parts[4] ? decodeURIComponent(parts.slice(4).join(",")) : "Profile spot"});
   }
   window.addEventListener("hashchange", go);
 });

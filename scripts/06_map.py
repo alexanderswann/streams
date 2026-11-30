@@ -677,6 +677,9 @@ for r in done:
     ov.url = f"{r}/hillshade.png"  # relative link, not embedded
     ov.add_to(hs_group)
 hs_group.add_to(m)
+# the same images for the MapLibre pages (map3d.html: "DEM color relief"): each range's hillshade.png and its bounds
+RELIEF = [{"u": f"{r}/hillshade.png", "b": [hb["west"], hb["south"], hb["east"], hb["north"]]}
+          for r in done for hb in [json.load(open(f"{MAP_OUT}/{r}/hillshade_bounds.json"))]]
 
 # ---- streams by drainage ----
 # One hue per drainage (neighbouring drainages never share one), forks of a drainage are lighter/darker shades of
@@ -1703,6 +1706,7 @@ folium.GeoJson(top.to_json(), name="<span style='color:#e8590c'>━</span> Best 
                                                      "interactive": False}).add_to(m)   # clicks reach the stream
 
 X3D["trails"] = json.loads(t_feat.to_json(na="drop", drop_id=True))
+X3D["relief"] = RELIEF
 X3D["trail_labels"] = trail_labels
 X3D["roads"], X3D["parking"] = roads_json, park_json
 
@@ -2154,17 +2158,12 @@ if (window.cellLeaflet) cellLeaflet({{ this._parent.get_name() }}, {{ this.ctrl 
         self.ctrl = ctrl
 if LBL.get("cell"):
     m.add_child(InitCell(lc.get_name()))
-m.save(f"{MAP_OUT}/stream_map.html")
-# folium's libraries from the site's lib/, not from CDNs (weblib.py): the map then needs no network once saved
-with open(f"{MAP_OUT}/stream_map.html", encoding="utf-8") as f:
-    page2d = weblib.localize(f.read(), "../")
-# the page's own script to stream_map.js (above, at POINT_2D): the page runs it after map3d_data.js
-page2d, main2d = weblib.split_script(page2d, ["map3d_data.js", "stream_map.js"])
-with open(f"{MAP_OUT}/stream_map.js", "w", encoding="utf-8") as f:
-    f.write(POINT_2D + "\n" + main2d)
-with open(f"{MAP_OUT}/stream_map.html", "w", encoding="utf-8") as f:
-    f.write(page2d)
-del page2d, main2d
+# Since 2026-11-30 the 2D map is the 3D page flat (the user: "Move 2D to MapLibre"; written at the end of this script):
+# the folium map above is no longer saved (its stream_map.html and stream_map.js). Its layers still feed X3D; taking
+# the folium code out is a clean-up for later.
+for f_ in ("stream_map.js",):
+    if os.path.exists(f"{MAP_OUT}/{f_}"):
+        os.remove(f"{MAP_OUT}/{f_}")
 
 # ---- this area's part of the map of all areas (13_overview.py): drainage outlines and the main rivers ----
 def simplify_together(geoms, tol):
@@ -2234,7 +2233,7 @@ page3d = weblib.localize(page3d.replace("<!--webapp-->", weblib.head("../")), ".
 with open(f"{MAP_OUT}/stream_map_3d.html", "w") as f:
     f.write(page3d.replace(tag3d, tag3d + "\n<script>" + _page_file("map_score.js") + "</script>\n<script>"
                            + _page_file("layer_order.js") + "</script>\n<script>" + _page_file("map_routes.js") + "</script>\n<script>"
-                           + _page_file("map_land.js") + "</script>"))
+                           + _page_file("map_land.js") + "</script>\n<script>" + _page_file("map_tools.js") + "</script>"))
 
 print("streams", len(s_ll), "| drops", len(kp_ll))
 print(kp_ll.groupby(["region", "status"]).size().unstack(fill_value=0).to_string())
@@ -2253,3 +2252,10 @@ if LBL.get("cell"):
 # vector tiles for the pages (tiles.py: map.pmtiles, detail.pmtiles, map3d_core.js, index.js), from the files above
 import tiles
 tiles.build(MAP_OUT)
+# the 2D map: the 3D page as it now stands (its calendar and cell coverage in), flat (map3d.html: window.MAP_FLAT)
+with open(f"{MAP_OUT}/stream_map_3d.html") as f:
+    _p3 = f.read()
+assert _p3.count(tag3d) == 1
+with open(f"{MAP_OUT}/stream_map.html", "w") as f:
+    f.write(_p3.replace(tag3d, "<script>window.MAP_FLAT = 1;</script>\n" + tag3d, 1))
+del _p3
