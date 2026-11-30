@@ -115,7 +115,7 @@ AREAS.forEach(a => {
       onEachFeature: (f, l) => l.bindTooltip(`<b>${esc(a.trail_name || "Long trail")}</b>` + (f.properties.label && f.properties.label !== a.trail_name ? `<br>${esc(f.properties.label)}` : ""), {sticky: true})}).addTo(map);
   }
   a.marker = L.marker(b.getCenter(), {interactive: true, icon: L.divIcon({className: "alab", html: esc(a.label), iconSize: [0, 0]})}).addTo(map)
-    .on("click", () => map.flyToBounds(b, {padding: [20, 20], duration: .8}));
+    .on("click", () => fly(b, {padding: [20, 20], duration: .8}));
   L.circleMarker([a.home.lat, a.home.lon], {radius: 5, color: "#fff", weight: 2, fillColor: "#0b3d91", fillOpacity: 1}).addTo(map)
     .bindTooltip("Start: " + esc(a.home.label));
   a.drains.filter(d => d.lab && d.km2 >= 60).forEach(d => dlabs.push([d, L.marker(d.lab, {interactive: false,
@@ -140,7 +140,7 @@ panel.onAdd = () => {
   d.querySelector("h1").onclick = () => fold(list.style.display !== "none");
   if (window.innerWidth < 600) fold(true);          // a phone: start with just the title
   d.querySelectorAll(".a").forEach(bn => bn.onclick = () => { const i = +bn.dataset.i;
-    map.flyToBounds(i < 0 ? all : L.latLngBounds(AREAS[i].bounds), {padding: [20, 20], duration: .9}); });
+    fly(i < 0 ? all : L.latLngBounds(AREAS[i].bounds), {padding: [20, 20], duration: .9}); });
   return d;
 };
 panel.addTo(map);
@@ -157,11 +157,21 @@ map.on("click", e => {
 });
 // zoomed in on an area: one button to its full map at this view
 const open = document.getElementById("open");
+// The user's wish (2026-11-30): zooming in far enough to show that button opens the full map by itself. Only when the
+// user's own zoom crosses up through 9.5 inside an area: not on load (a saved view, or coming back from a full map,
+// would bounce straight out again), and not while the page flies to an area from the list.
+const OPEN_Z = 9.5;
+let lastZ = map.getZoom(), flying = false;
+function fly(b, o) { flying = true; map.flyToBounds(b, o); }   // a flight from the list or a marker, not the user's zoom
 function sync() {
   const c = map.getCenter(), z = map.getZoom(), a = areaAt(c);
   history.replaceState(null, "", `#${c.lat.toFixed(4)},${c.lng.toFixed(4)},${z}`);
-  if (a && z >= 9.5) { open.style.display = "block"; open.textContent = `Open the full ${a.label} map here →`;
+  if (a && z >= OPEN_Z) { open.style.display = "block"; open.textContent = `Open the full ${a.label} map here →`;
     open.href = link(a, "stream_map.html", c, Math.max(11, Math.round(z))); } else open.style.display = "none";
+  const crossed = lastZ < OPEN_Z && z >= OPEN_Z;
+  lastZ = z;
+  if (crossed && a && !flying) { open.textContent = `Opening the ${a.label} map…`; location.assign(open.href); return; }
+  flying = false;
   labels();
 }
 map.on("moveend zoomend", sync);
