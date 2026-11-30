@@ -17,9 +17,13 @@ leaflet.fullscreen-3.0.0/      Leaflet.Control.FullScreen: MIT, (c) 2013 Bruno B
 leaflet-measure-2.1.7/         leaflet-measure: MIT, (c) 2017 LJA Engineering, Inc - GIS
 maplibre-gl-5.24.1/            MapLibre GL JS: BSD 3-Clause, (c) 2023 MapLibre contributors; its LICENSE.txt also carries
                                 Mapbox's BSD 3-Clause notice (mapbox-gl-js 1.13 and earlier) and the bundled libraries'
+pmtiles-4.3.0/                 PMTiles (the reader the 3D and 2D maps read their vector tiles with, pmtiles.js from the npm
+                                package's dist/): BSD 3-Clause, (c) 2021 Protomaps LLC: LICENSE.txt (the PMTiles
+                                repository's)
 plotly-2.35.2/                 plotly.js: MIT, (c) 2021 Plotly, Inc. (the file's header names a plotly.min.js.LICENSE.txt
                                 that the npm package does not ship)
 glyphs/                        Noto Sans Medium and Italic as MapLibre glyph ranges (protomaps.github.io/basemaps-assets,
                                 fonts/), SIL Open Font License 1.1, (c) 2022 The Noto Project Authors: OFL.txt
-streams/                       our own: load.js (the pages' data files, unpacked from <name>.gz) and inflate.js (gunzip
-                                for browsers without DecompressionStream), written for these maps; no third-party code
+streams/                       our own: load.js (the pages' data files, unpacked from <name>.gz), inflate.js (gunzip
+                                for browsers without DecompressionStream) and map_tiles.js (the maps' vector tiles),
+                                written for these maps; no third-party code

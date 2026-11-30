@@ -110,7 +110,8 @@ window.streamSpecs = (function () {
   // the miles highlighted, among the streams the filters keep (each reach's length worked out once, when first needed)
   function count() {
     const F = (o && o.features) || [];
-    if (!miles) miles = F.map(f => {
+    if (!miles || miles.length !== F.length) miles = F.map(f => {
+      if (f.mi != null) return f.mi;      // index.js (tiles.py): the same sum, worked out at build
       const g = f.geometry || {}, parts = g.type === "MultiLineString" ? g.coordinates : g.type === "LineString" ? [g.coordinates] : [];
       let s = 0;
       parts.forEach(c => { for (let i = 1; i < c.length; i++) {
@@ -243,5 +244,5 @@ window.streamSpecs = (function () {
       ".panel>.lknote{max-width:none;margin:7px -3px 0;box-shadow:none}";
     document.head.appendChild(s);
   }
-  return {row, text, vel, init, start, clear, test, expr, on, part, parse, state: () => st};
+  return {row, text, vel, init, start, clear, test, expr, on, part, parse, recount: render, state: () => st};
 })();

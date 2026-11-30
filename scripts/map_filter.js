@@ -103,7 +103,8 @@ window.streamFilter = (function () {
   // (each reach's length worked out once, when first needed: a fresh, unfiltered open never does it)
   function count() {
     const F = o.features || [];
-    if (!miles) miles = F.map(f => {
+    if (!miles || miles.length !== F.length) miles = F.map(f => {
+      if (f.mi != null) return f.mi;      // index.js (tiles.py): the same sum, worked out at build
       const g = f.geometry || {}, parts = g.type === "MultiLineString" ? g.coordinates : g.type === "LineString" ? [g.coordinates] : [];
       let s = 0;
       parts.forEach(c => { for (let i = 1; i < c.length; i++) {
@@ -380,7 +381,7 @@ window.streamFilter = (function () {
     return st.rec ? ["in", c, v] : ["any", ["in", c, v], ["in", c.toLowerCase(), v]];
   };
 
-  return {init, pass, parse, on, speciesRow,
+  return {init, pass, parse, on, speciesRow, recount: render,
           // "&fish=60&sqmi=5-25&cfs=3-15&trout=brook" for the link to the other map ("" unfiltered; "&sqmi=5" without a
           // most, "&sqmi=0-25" without a least, the same for "&cfs="; "&trout=brook-recorded": recorded only)
           part: () => (st.fish ? "&fish=" + st.fish : "") +

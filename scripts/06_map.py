@@ -2228,7 +2228,7 @@ page3d = page3d.replace("</head>", "<script>" + _page_file("map_filter.js") + "<
 page3d = page3d.replace("</head>", "<script>" + _page_file("map_gauges.js") + "</script>\n</head>")   # live gauges
 tag3d = f'<script src="../{weblib.LOADER}"></script>'
 assert page3d.count(tag3d) == 1, "map3d.html must load lib/streams/load.js once"
-assert page3d.count('StreamsLoad(["map3d_data.js", "map3d_layers.js"]') == 1, "map3d.html must run its two data files"
+assert page3d.count('StreamsLoad(["map3d_core.js"]') == 1, "map3d.html must run map3d_core.js (tiles.py)"
 assert page3d.count("<!--webapp-->") == 1, "map3d.html must hold <!--webapp--> once (weblib.head goes there)"
 page3d = weblib.localize(page3d.replace("<!--webapp-->", weblib.head("../")), "../")
 with open(f"{MAP_OUT}/stream_map_3d.html", "w") as f:

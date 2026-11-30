@@ -15,6 +15,7 @@
   const on = () => !!((window.LBL || (window.MAP3D || {}).lbl || {}).routes);   // 06_map.py wrote routes_data.js
   let R = null, wait = null;
   function load() {
+    if (window.StreamsTiles) return Promise.resolve({});
     if (!R && window.ROUTES) R = window.ROUTES;      // loaded already (a page or a test that carries it)
     if (R) return Promise.resolve(R);
     return wait || (wait = new Promise((ok, no) => {
@@ -60,6 +61,7 @@
   // a drawn reach's route (lake: of the streams_lake layer; i: its index there), or null: {runs: [{k, ll}], text},
   // from the reach to the trailhead, the segments of one kind in a row joined into one run
   function route(lake, i) {
+    if (window.StreamsTiles) return StreamsTiles.route(lake, i);   // the 3D map: from the reach's detail
     if (!R) R = window.ROUTES || null;
     if (!R) return null;
     const ri = (lake ? R.l : R.s)[i];
@@ -218,7 +220,7 @@
   // own, and the source's generated ids are those places. Its click listener is added before the page's own, which
   // opens the popups, so a tap that opens another reach's popup finds the kept route still there and leaves it to show()
   window.routesMaplibre = function (map, D) {
-    const nl = ((D.streams_lake || {}).features || []).length, n0 = D.streams.features.length - nl;
+    const nl = ((D.streams_lake || {}).features || []).length, n0 = D.tiles ? D.tiles.n0 : D.streams.features.length - nl;
     const none = {type: "FeatureCollection", features: []};
     let made = false;
     function make() {

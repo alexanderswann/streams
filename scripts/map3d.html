@@ -13,6 +13,8 @@
 <script src="../lib/maplibre-gl-5.24.1/maplibre-gl.js"></script>
 <!--webapp-->
 <script src="../lib/streams/load.js"></script>
+<script src="../lib/pmtiles-4.3.0/pmtiles.js"></script>
+<script src="../lib/streams/map_tiles.js"></script>
 <style>
   html, body, #map { margin: 0; height: 100%; }
   body { font: 12px/1.4 system-ui, -apple-system, sans-serif; color: #212529; }
@@ -104,7 +106,7 @@
   </div>
 </div>
 <script>
-StreamsLoad(["map3d_data.js", "map3d_layers.js"], function () {     // lib/streams/load.js: the map's data, then this
+StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map's data, then this
   if (!window.maplibregl || !window.MAP3D) {
     const e = document.getElementById("err");
     e.style.display = "block";
@@ -122,9 +124,6 @@ StreamsLoad(["map3d_data.js", "map3d_layers.js"], function () {     // lib/strea
   const SQMI = km2 => { if (km2 == null) return "?"; const v = km2 * 0.386102;
     return (v >= 100 ? Math.round(v).toLocaleString("en-US") : v >= 1 ? v.toFixed(1) : v.toFixed(2)) + " sq mi"; };
   const FEET = m => m == null ? "?" : Math.round(m * 3.28084).toLocaleString("en-US") + " ft";
-  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-  const mix = (h, t) => "#" + rgb(h).map(v => Math.round(v + (255 - v) * t).toString(16).padStart(2, "0")).join("");
-  const dark = (h, t) => "#" + rgb(h).map(v => Math.round(v * (1 - t)).toString(16).padStart(2, "0")).join("");
 
   // ---- same encodings as the 2D map (map_drainages.js) ----
   const W = [0, 0.8, 1.15, 1.7, 2.4, 3.3, 4.4, 5.4];
@@ -132,21 +131,20 @@ StreamsLoad(["map3d_data.js", "map3d_layers.js"], function () {     // lib/strea
   const BLUE = ["#000", "#6fa8d6", "#4a8fcb", "#2c74bb", "#1a5ca6", "#0d4590", "#08306b", "#08306b"];
   const LOW = 15, LOWCOL = "#8d9aa8";
   const RAMP = ["#3fb0a8", "#2a93c4", "#2a6fc0", "#3a4fb0", "#4b2f9c", "#3a1670"];
-  const ramp = fs => fs < LOW ? LOWCOL : RAMP[Math.min(RAMP.length - 1, Math.floor((fs - LOW) / (100 - LOW) * RAMP.length))];
-  // reaches lying in a lake (06_map.py: streams_lake): marked lk, drawn only while the Lakes layer is off (lakeFilter)
-  ((D.streams_lake || {}).features || []).forEach(f => { f.properties.lk = 1; D.streams.features.push(f); });
-  D.streams.features.forEach(f => {
-    const p = f.properties, o = Math.max(1, Math.min(7, p.o));
-    p.o = o;
-    p.cd = o === 1 ? mix(p.c, 0.22) : o === 2 ? mix(p.c, 0.1) : p.c;
-    p.co = BLUE[o];
-    p.cf = ramp(p.fs);
-    p.wd = p.wo = W[o];
-    p.wf = p.fs < LOW ? W[o] : Math.max(W[o], 1.6 + 2.4 * (p.fs - LOW) / (100 - LOW));
-    p.od = p.oo = OP[o];
-    p.of = p.fs < LOW ? OP[o] * 0.6 : OP[o];
-    p.lc = dark(p.c, 0.25);                       // label colour
-  });
+  // Each reach's colours, widths and opacities by colour mode, as style expressions on its tile's properties
+  // (map_tiles.js, tiles.py; until 2026-11-30 worked out here per reach): the same sums. cd (the drainage colour paled
+  // for order 1-2) and lc (the label colour) come from tiles.py; the "When" colours (cm, wm, om) read the reach's
+  // half-month string hm (troutcal.calendar: the fish score x that half-month's calendar score, one character each,
+  // D.tiles.alpha), so they need no sum here. Reaches lying in a lake carry lk (drawn only while the Lakes layer is off).
+  const OC = ["max", 1, ["min", 7, ["to-number", ["get", "o"], 1]]];
+  const WO = ["at", OC, ["literal", W]], OPO = ["at", OC, ["literal", OP]];
+  const rampX = v => ["step", v, LOWCOL, ...RAMP.flatMap((c, i) => [LOW + (100 - LOW) * i / RAMP.length, c])];
+  const wX = v => ["case", ["<", v, LOW], WO, ["max", WO, ["+", 1.6, ["/", ["*", 2.4, ["-", v, LOW]], 100 - LOW]]]];
+  const oX = v => ["case", ["<", v, LOW], ["*", OPO, 0.6], OPO];
+  const FSV = ["to-number", ["get", "fs"], 0];
+  const calV = () => ["max", 0, ["index-of", ["slice", ["coalesce", ["get", "hm"], ""], calH, calH + 1], D.tiles.alpha]];
+  const PX = k => ({co: ["at", OC, ["literal", BLUE]], cf: rampX(FSV), wd: WO, wo: WO, wf: wX(FSV), od: OPO, oo: OPO,
+                    of: oX(FSV), cm: rampX(calV()), wm: wX(calV()), om: oX(calV())})[k] || ["get", k];
   const labelPts = {type: "FeatureCollection", features: []};
   D.drains.forEach(d => {
     if (!d.lab) return;
@@ -189,8 +187,7 @@ StreamsLoad(["map3d_data.js", "map3d_layers.js"], function () {     // lib/strea
     sky: {"sky-color": "#a9c9e8", "horizon-color": "#e9eef3", "fog-color": "#eef2f5", "sky-horizon-blend": 0.6,
           "horizon-fog-blend": 0.7, "fog-ground-blend": 0.85, "atmosphere-blend": 0.6},
   };
-  const all = D.divides.features.flatMap(f => f.geometry.type === "MultiLineString" ? f.geometry.coordinates.flat() : f.geometry.coordinates);
-  const bb = all.reduce((b, [x, y]) => [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)], [180, 90, -180, -90]);
+  const bb = D.tiles.view;    // the drainage outlines' bounds (tiles.py)
   const fontDir = url => url.replace(/\/glyphs\/([^/]+)\//, (m, f) => "/glyphs/" + decodeURIComponent(f).replace(/[ ,]+/g, "-") + "/");
   const map = new maplibregl.Map({container: "map", style, bounds: [[bb[0], bb[1]], [bb[2], bb[3]]],
     transformRequest: (url, kind) => ({url: kind === "Glyphs" ? fontDir(url) : url}),
@@ -198,6 +195,8 @@ StreamsLoad(["map3d_data.js", "map3d_layers.js"], function () {     // lib/strea
     // MapLibre's own credit link, as its default credits have it (options given here replace those defaults)
     attributionControl: {compact: true, customAttribution: '<a href="https://maplibre.org/" target="_blank">MapLibre</a>'}});
   window.map3d = map;   // handy from the browser console
+  // the tiled layers: the sources added below for them read map.pmtiles (map_tiles.js)
+  StreamsTiles.attach(map, D);
   // MapLibre fires "load" from a frame drawn once every tile has settled, and a tile that fails asks for no frame: with
   // no connection (every Esri tile failing) the map was left loaded without its "load", so without its layers. Until
   // then a failed tile asks for one (and its error is still logged, as MapLibre does when nothing listens)
@@ -225,7 +224,7 @@ StreamsLoad(["map3d_data.js", "map3d_layers.js"], function () {     // lib/strea
   const HOVER = (px) => ["case", ["boolean", ["feature-state", "hover"], false], px, 0];   // widen the hovered line
   const ZW = [[8, 0.9], [11, 1.5], [13, 2.4], [16, 4.5]];
   const zw = (k, add = 0) => ["interpolate", ["exponential", 1.5], ["zoom"],
-    ...ZW.flatMap(([z, f]) => [z, ["+", ["*", ["get", k], f], add]])];
+    ...ZW.flatMap(([z, f]) => [z, ["+", ["*", PX(k), f], add]])];
   // Trails and roads that run beside a creek are drawn shifted to its far side so they don't cover it. 06_map.py tags
   // those runs (sd = side: +1 right of the line's direction, -1 left; so = the creek's order; dm = metres apart); the
   // shift is only what the two line widths need at each zoom. half(z) = half the trail / road width with its edge.
@@ -318,7 +317,7 @@ StreamsLoad(["map3d_data.js", "map3d_layers.js"], function () {     // lib/strea
       paint: {"line-color": "#ffd43b", "line-width": zw("wd", 7), "line-opacity": 0.9}});
     map.addLayer({id: "streams", type: "line", source: "streams",
       layout: {"line-cap": "round", "line-join": "round", "line-sort-key": ["get", "o"]},
-      paint: {"line-color": ["get", "cd"], "line-width": zw("wd", HOVER(3)), "line-opacity": ["get", "od"]}});
+      paint: {"line-color": ["get", "cd"], "line-width": zw("wd", HOVER(3)), "line-opacity": PX("od")}});
     ov.unshift(["streams", "Streams (≥0.4 sq mi; ≥0.1 if named or year-round)", "<span style='color:#1864ab'>━</span>", ["halo", "like-glow", "streams"], true],
                ["basins", "Drainage outlines &amp; names", "<span style='color:#3d4651'>▭</span>",
                 ["fork-fill", "fork-line", "divide", "dlab", "flab"], true]);
@@ -340,7 +339,7 @@ StreamsLoad(["map3d_data.js", "map3d_layers.js"], function () {     // lib/strea
       const rw3 = (add, hov = 0) => ["interpolate", ["linear"], ["zoom"], ...[[10, 1.2], [13, 2.8], [16, 5]].flatMap(([z, w]) =>
         [z, ["+", w + add, hov ? ["case", ["boolean", ["feature-state", "hover"], false], hov, 0] : 0]])];
       const roadOff = besideOffset(z => (at([[10, 1.2], [13, 2.8], [16, 5]], z) + 2.2) / 2);
-      const roadClasses = new Set(D.roads.features.map(f => f.properties.c));
+      const roadClasses = new Set(D.tiles.classes.roads);
       Object.entries(ROAD).forEach(([c, [label, core, edge, dash, minz, on]]) => {
         if (!roadClasses.has(c)) return;          // a class the area has no road of isn't listed (as on the 2D map)
         const vis = on ? "visible" : "none";
@@ -493,7 +492,7 @@ StreamsLoad(["map3d_data.js", "map3d_layers.js"], function () {     // lib/strea
         paint: {"text-color": "#ffffff"}});
       ov.push(["poi-th", "Trailheads", "<span class='poi th mini'>T</span>", ["poi-trailhead", "poi-text"], false]);
       ov.push(["poi-pk", "Parking", "<span class='poi pk mini'>P</span>", ["poi-parking"], false]);
-      if (D.parking.features.some(f => f.properties.k === "access"))
+      if (D.tiles.classes.parking.includes("access"))
         ov.push(["poi-ac", "Fishing access &amp; boat ramps", "<span class='poi ac mini'>A</span>", ["poi-access", "poi-ac-text"], false]);
     }
     src("trailheads", D.trailheads);
@@ -594,26 +593,14 @@ StreamsLoad(["map3d_data.js", "map3d_layers.js"], function () {     // lib/strea
 
   // ---- colour modes + focus ----
   // the fish colours for the half-month chosen under "When" (map_calendar.js): the fish score scaled by how that
-  // half-month rates on each creek, as on the 2D map (cm, wm, om beside cf, wf, of); a reach it can't rate is under LOW
-  let calSet = null;
-  function calProps() {
-    if (calSet === calH) return;
-    D.streams.features.forEach(f => {
-      const p = f.properties, v = troutCal.fishIn(p, calH) ?? 0;
-      p.cm = ramp(v);
-      p.wm = v < LOW ? W[p.o] : Math.max(W[p.o], 1.6 + 2.4 * (v - LOW) / (100 - LOW));
-      p.om = v < LOW ? OP[p.o] * 0.6 : OP[p.o];
-    });
-    map.getSource("streams").setData(D.streams);
-    calSet = calH;
-  }
+  // half-month rates on each creek, as on the 2D map (cm, wm, om beside cf, wf, of: PX above); a reach it can't rate is
+  // under LOW
   function restyle() {
     const cal = mode === "f" && calH !== null && !!window.troutCal;
-    if (cal) calProps();
     const k = cal ? "m" : {d: "d", o: "o", f: "f"}[mode];
-    map.setPaintProperty("streams", "line-color", ["get", "c" + k]);
+    map.setPaintProperty("streams", "line-color", PX("c" + k));
     map.setPaintProperty("streams", "line-width", zw("w" + k, HOVER(3)));
-    map.setPaintProperty("streams", "line-opacity", ["*", ["get", "o" + k], focusMul(), likeMul(0.12)]);
+    map.setPaintProperty("streams", "line-opacity", ["*", PX("o" + k), focusMul(), likeMul(0.12)]);
     map.setPaintProperty("like-glow", "line-width", zw("w" + k, 7));
     map.setPaintProperty("halo", "line-width", zw("w" + k, 2.6));
     map.setPaintProperty("halo", "line-opacity", ["*", focus ? ["case", ["==", ["get", "d"], focus], 0.85, 0] : 0.85, likeMul(0)]);
@@ -670,6 +657,15 @@ StreamsLoad(["map3d_data.js", "map3d_layers.js"], function () {     // lib/strea
   });
 
   // ---- layer panel ----
+  // the reaches the filters and Similar streams count miles on (map_filter.js, map_specs.js): first a stand-in that
+  // gives the species and the flow slider, then the per-reach table (index.js) once the first view is drawn, and the
+  // notes counted again
+  const IDX = [{properties: {sp: D.tiles.classes.species.join(""), q: D.tiles.classes.flow ? 1 : null}, mi: 0}];
+  map.once("idle", () => StreamsTiles.index().then(F => {
+    IDX.length = 0; F.forEach(f => IDX.push(f));
+    if (window.streamFilter) streamFilter.recount();
+    if (window.streamSpecs) streamSpecs.recount();
+  }, e => console.error(e)));
   function buildLayerPanel(ov) {
     document.getElementById("bases").innerHTML = BASES.map(([k, label], i) =>
       `<label class="li"><input type="radio" name="base" value="${k}"${i ? "" : " checked"}>${esc(label)}</label>`).join("") +
@@ -724,14 +720,14 @@ StreamsLoad(["map3d_data.js", "map3d_layers.js"], function () {     // lib/strea
     if (window.streamFilter) {
       const panel = document.getElementById("layers"), note = document.createElement("div");
       panel.querySelector(".ph").after(note);
-      streamFilter.init({features: D.streams.features.filter(f => !f.properties.lk), section: panel.querySelector(".pb"),
+      streamFilter.init({features: IDX, section: panel.querySelector(".pb"),
         note, open: () => { if (panel.classList.contains("min")) panel.querySelector(".tg").click(); },
         apply: () => lakeFilter(lakesShown)});
     }
     if (window.streamSpecs) {
       const panel = document.getElementById("layers"), note = document.createElement("div");
       (panel.querySelector(".sfnote") || panel.querySelector(".ph")).after(note);
-      streamSpecs.init({features: D.streams.features.filter(f => !f.properties.lk), note,
+      streamSpecs.init({features: IDX, note,
         closePopup: () => { if (streamPopup) streamPopup.remove(); },
         apply: () => { restyle(); lakeFilter(lakesShown); }});
     }
@@ -1003,6 +999,12 @@ StreamsLoad(["map3d_data.js", "map3d_layers.js"], function () {     // lib/strea
     // a feature's popup at a point of the map (point: where it is on the screen); live gauge readings and the trout
     // calendar's gauge line are filled in as it opens (map_gauges.js)
     openAt = (lngLat, point, id, p, fid) => {
+      // a reach's, a drop's or a lake's whole record first (its detail: map_tiles.js), then its popup
+      const tl = id === "streams" ? "streams" : p.dk ? StreamsTiles.layerOf(id) : null;
+      if (tl && !p.__full) {
+        StreamsTiles.full(tl, p, fid).then(q => openAt(lngLat, point, id, Object.assign(q, {__full: 1}), fid), e => console.error(e));
+        return;
+      }
       // drop and gauge popups are HTML built by 06_map.py from our own data
       const html = id === "streams" ? streamPop(p) : (id === "land" || id === "land-p") ? landPopup(p, lngLat.lat, lngLat.lng) : id === "parcels-f" ? landParcelPopup(p, lngLat.lat, lngLat.lng) : (id.startsWith("drop") || id === "gauges" || id === "trout" || id === "lakes" || (id === "falls" && p.html)) ? p.html
         : tipHtml(id, p) + (p.u && id.startsWith("poi") ? `<br><a href="${esc(p.u)}" target="_blank">${id === "poi-access" ?
