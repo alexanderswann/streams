@@ -2250,3 +2250,6 @@ if LBL.get("cell"):
     with open(f"{MAP_OUT}/stream_map_3d.html", "w") as f:
         f.write(_p3.replace(tag3d, tag3d + "\n<script>" + _js + "</script>", 1))
     del _p3, _js
+# vector tiles for the pages (tiles.py: map.pmtiles, detail.pmtiles, map3d_core.js, index.js), from the files above
+import tiles
+tiles.build(MAP_OUT)

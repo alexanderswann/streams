@@ -1,0 +1,316 @@
+"""Vector tiles for the area maps (tile-based loading, the user 2026-11-30: one map for a 3-3.5-hour drive from
+Lexington, opening on a phone as fast as today's; "Move all maps to tiles"). Run at the end of 06_map.py on what it
+wrote (map3d_data.js, map3d_layers.js, routes_data.js), into the same folder:
+  map.pmtiles     the drawn layers as vector tiles (tilelib.py: MVT in one PMTiles file, read by HTTP range requests),
+                  MapLibre zooms 5-13 (512 px tiles; deeper zooms reuse 13): each reach from the zoom its drainage or
+                  fish score earns (stream_minzoom), with what the style, the filters, Similar streams, the hover label
+                  and the profile link read; numbers as exact whole numbers (SCALE, xi/yi), the calendar colours as
+                  24 characters (hm);
+  detail.pmtiles  what only a popup reads (the long texts, the score's and calendar's inputs, the route; the html of
+                  drops, lakes, falls, trout records), gzip JSON per zoom-12 tile of the feature's point: one small
+                  range request per tap. With the tile's properties it gives the very record the data has;
+  map3d_core.js   the rest of MAP3D (labels, drainage list, gauges and the small layers), loaded at the start as now;
+  index.js        per reach outside lakes: miles, fish score, drainage, flow, species, gradient, lower end, order (the
+                  filters' and Similar streams' mile counts), loaded after the first view.
+The pages read them through lib/streams/map_tiles.js. A layer added to TILED needs its own key there as the page's
+source name (map3d.html: src(k, D[k])). Usage: tiles.py <area output folder>"""
+import gzip, json, math, os, sys, time
+import numpy as np
+import shapely
+from shapely.geometry import shape
+
+sys.path.insert(0, os.path.dirname(__file__))
+import tilelib
+import troutcal
+
+# the layers drawn from tiles: name -> (minzoom, maxzoom, simplify, popup-only keys moved to detail)
+TILED = {
+    "trails": (10, 13, 2.0, ()),                     # per trail from its rank (map3d.html MINZ)
+    "roads": (10, 13, 2.0, ()),                      # per road from its class (map3d.html ROAD)
+    "parking": (11, 13, 0, ()),
+    "trailheads": (11, 13, 0, ()),
+    "drops": (10, 13, 0, ("html",)),
+    "wild_trout_waters": (9, 13, 3.0, ()),
+    "non_fs_land": (9, 13, 4.0, ()),
+    "cpad_restricted": (10, 13, 4.0, ()),
+    "lakes": (8, 13, 1.0, ("html",)),
+    "forks": (5, 13, 2.0, ()),
+    "divides": (5, 13, 2.0, ()),
+    "pct": (6, 13, 2.0, ()),
+    "closures": (9, 13, 2.0, ()),
+    "lake_depth": (10, 13, 2.0, ()),
+    "fires": (8, 13, 2.0, ()),
+    "critical_habitat": (8, 13, 2.0, ()),
+    "falls": (8, 13, 0, ("html",)),
+    "trout": (10, 13, 0, ("html",)),
+}
+# kept in map3d_core.js: gauges (map_gauges.js recolours them in place), springs, wilderness, closure_areas (small)
+# a reach's own keys kept in its tile (style, filters, specs, Similar streams, hover label, profile link, detail key)
+TILE_KEYS = ["n", "d", "k", "o", "c", "fs", "fl", "a", "q", "gr", "le", "sp", "np", "g", "lk"]
+LOW_DROP = {"k", "fl", "np", "g"}                      # left out of the tiles below zoom 9 (the popup gets them from detail)
+# numbers kept as whole numbers in the tiles (smaller, and exact: x / scale gives the very double JSON did); the page
+# divides them back (map_tiles.js SCALE)
+SCALE = {"a": 100, "q": 100, "gr": 10}
+MINZ_TRAIL = {1: 10, 2: 11, 3: 12, 4: 13}
+MINZ_ROAD = {"dirt": 11}
+# the trout calendar's "When" colours: each half-month's fish score x calendar score (map_calendar.js fishIn, the same
+# sum in troutcal.calendar), 0-100, one character each (ALPHA[v]); map3d.html reads them with
+# ["index-of", ["slice", ["get", "hm"], h, h + 1], ALPHA]
+ALPHA = "".join(chr(c) for c in range(35, 126) if c != 92) + "".join(chr(c) for c in range(0xC0, 0xCB))
+assert len(ALPHA) == 101
+DETAIL_Z = 12
+
+
+def load_js(path):
+    """A data file 06_map.py writes ("window.X = {...};" or "if (...) Object.assign(..., {...});"), plain or packed."""
+    for p in (path, path + ".gz"):
+        if os.path.exists(p):
+            raw = open(p, "rb").read()
+            if raw[:2] == b"\x1f\x8b":
+                raw = gzip.decompress(raw)
+            s = raw.decode()
+            i = s.index("{")
+            return json.JSONDecoder().raw_decode(s, i)[0]
+    return None
+
+
+def stream_minzoom(p):
+    """The zoom a reach is first drawn from (MapLibre zooms, 512 px tiles): every reach from 10; before that by drainage
+    (km2) and fish score, sized so a phone's view holds at most about 7,000 reaches at the Lexington map's density
+    (z6 view ~280,000 km2: a >= 1,500; z7 ~71,000: >= 600; z8 ~18,000: >= 40 or fish 85+; z9 ~4,400: >= 5 or fish 65+)."""
+    a, fs = p.get("a") or 0, p.get("fs") or 0
+    z = 10
+    for zz, km2 in ((9, 5), (8, 40), (7, 600), (6, 1500), (5, 3000)):
+        if a >= km2:
+            z = zz
+    for zz, f in ((9, 65), (8, 85)):
+        if fs >= f:
+            z = min(z, zz)
+    return z
+
+
+IDX = ["fs", "a", "q", "sp", "gr", "le", "o"]
+
+
+def miles(g):
+    """map_filter.js count(): the reach's length in miles, the same sum."""
+    parts = g["coordinates"] if g["type"] == "MultiLineString" else [g["coordinates"]] if g["type"] == "LineString" else []
+    s = 0.0
+    for c in parts:
+        for i in range(1, len(c)):
+            k = math.cos((c[i - 1][1] + c[i][1]) * math.pi / 360)
+            s += math.hypot((c[i][0] - c[i - 1][0]) * 69.172 * k, (c[i][1] - c[i - 1][1]) * 68.703)
+    return s
+
+
+def mix(h, t):
+    """map3d.html's colour toward white by t (until 2026-11-30 worked out in the page; JavaScript's Math.round)."""
+    return "#" + "".join(f"{math.floor(v + (255 - v) * t + 0.5):02x}" for v in (int(h[i:i + 2], 16) for i in (1, 3, 5)))
+
+
+def dark(h, t):
+    """map3d.html's label colour: the colour darkened by t (Math.round, as there)."""
+    return "#" + "".join(f"{math.floor(v * (1 - t) + 0.5):02x}" for v in (int(h[i:i + 2], 16) for i in (1, 3, 5)))
+
+
+def routes_resolver(R):
+    """map_routes.js's route(): a reach's runs [{k, g (encoded polyline of [lat, lon] 1e-5)}] and its text."""
+    if not R:
+        return lambda lake, i: None
+    segs = {}
+    up = lambda s: s - R["p"][s] if R["p"][s] else -1
+
+    def dec(st, lat, lon):
+        out, i = [], 0
+        while i < len(st):
+            vals = []
+            for _ in range(2):
+                r = sh = 0
+                while True:
+                    b = ord(st[i]) - 63; i += 1
+                    r |= (b & 31) << sh; sh += 5
+                    if b < 32:
+                        break
+                vals.append(~(r >> 1) if r & 1 else r >> 1)
+            lat += vals[0]; lon += vals[1]
+            out.append((lat, lon))
+        return out
+
+    def seg(s):
+        chain, x = [], s
+        while x >= 0 and x not in segs:
+            chain.append(x); x = up(x)
+        for x in reversed(chain):
+            p = up(x)
+            base = segs[p][0] if p >= 0 else (0, 0)
+            q = dec(R["g"][x], base[0], base[1])[::-1]
+            if p >= 0:
+                q.append(base)
+            segs[x] = q
+        return segs[s]
+
+    def enc(pts):
+        out, plat, plon = [], 0, 0
+        for la, lo in pts:
+            for v, pv in ((la, plat), (lo, plon)):
+                d = v - pv
+                d = ~(d << 1) if d < 0 else d << 1
+                while d >= 0x20:
+                    out.append(chr((0x20 | (d & 0x1F)) + 63)); d >>= 5
+                out.append(chr(d + 63))
+            plat, plon = la, lo
+        return "".join(out)
+
+    def route(lake, i):
+        ri = (R["l"] if lake else R["s"])[i]
+        if ri is None or ri < 0:
+            return None
+        s0, t = R["r"][ri]
+        runs = []
+        s = s0
+        while s >= 0:
+            k, q = int(R["k"][s]), seg(s)
+            if runs and runs[-1][0] == k:
+                runs[-1][1].extend(q[1:])
+            else:
+                runs.append([k, list(q)])
+            s = up(s)
+        return {"runs": [{"k": k, "g": enc(q)} for k, q in runs], "text": R["t"][t]}
+    return route
+
+
+def build(src, out=None, D=None, R=None):
+    """src: the area's output folder; out: where to write (default src); D, R: the data already loaded (tests)."""
+    out = out or src
+    t0 = time.time()
+    if D is None:
+        D = load_js(f"{src}/map3d_data.js")
+        D.update(load_js(f"{src}/map3d_layers.js") or {})
+        R = load_js(f"{src}/routes_data.js")
+    route = routes_resolver(R)
+    os.makedirs(out, exist_ok=True)
+    ts = tilelib.TileSet(maxzoom=13, minzoom=5)
+    detail = {}                                         # (z, x, y) -> {"s": {reach id: record}, layer: {id: record}}
+    cal = (D.get("lbl") or {}).get("cal")
+    cols = {k: [] for k in ["mi"] + IDX}
+
+    # ---- streams: the reaches, then those lying in a lake (lk), in the order the pages number them (generateId)
+    S = D["streams"]["features"]
+    L = (D.get("streams_lake") or {}).get("features", [])
+    n0 = len(S)
+    feats = S + L
+    geoms, props, mz = [], [], []
+    for i, f in enumerate(feats):
+        p = dict(f["properties"])
+        if i >= n0:
+            p["lk"] = 1
+        o = max(1, min(7, p.get("o") or 1))
+        tp = {k: p[k] for k in TILE_KEYS if k in p and p[k] is not None and p[k] != ""}
+        tp["cd"] = mix(p["c"], 0.22) if o == 1 else mix(p["c"], 0.1) if o == 2 else p["c"]
+        tp["lc"] = dark(p["c"], 0.25)
+        for k, m in SCALE.items():
+            if k in tp:
+                tp[k] = int(round(tp[k] * m))
+        tp["xi"], tp["yi"] = int(round(p["x"] * 1e5)), int(round(p["y"] * 1e5))
+        assert tp["xi"] / 1e5 == p["x"] and tp["yi"] / 1e5 == p["y"], (p["x"], p["y"])
+        if i < n0:                                   # map_filter.js / map_specs.js count miles on the reaches outside lakes
+            cols["mi"].append(round(miles(f["geometry"]), 4))
+            for k in IDX:
+                cols[k].append(p.get(k))
+        if cal:
+            c = troutcal.calendar(p, cal)
+            if c:
+                tp["hm"] = "".join(ALPHA[max(0, min(100, int(math.floor((p.get("fs") or 0) * h["score"] / 100 + 0.5))))] for h in c)
+        # the detail record: every key the tile doesn't carry exactly (nulls and empty strings included), so the popup's
+        # record (tile + detail) is the data's own
+        rec = {k: v for k, v in p.items() if k not in TILE_KEYS or k in LOW_DROP or k in SCALE or v is None or v == ""}
+        r = route(i >= n0, i - n0 if i >= n0 else i)
+        if r:
+            rec["rt"] = r
+        key = tilelib.lonlat_tile(p["x"], p["y"], DETAIL_Z)
+        detail.setdefault(key, {"s": {}})["s"][i] = rec
+        geoms.append(shape(f["geometry"]))
+        props.append(tp)
+        mz.append(stream_minzoom(p))
+    mz = np.array(mz)
+    nf = ts.add_layer("streams", np.array(geoms, dtype=object), props, minzoom=mz, maxzoom=13, simplify=2.0,
+                      ids=np.arange(len(feats)), drop_props={9: LOW_DROP})
+    box = shapely.box(*shapely.total_bounds(np.array(geoms, dtype=object))).buffer(0.25)   # the other layers: this map only
+    print(f"streams {len(feats):,} reaches -> {nf:,} tile features; by first zoom",
+          dict(zip(*np.unique(mz, return_counts=True))), f"{time.time() - t0:.0f} s", flush=True)
+
+    # ---- the other tiled layers
+    for name, (z0, z1, simp, moved) in TILED.items():
+        fc = D.get(name)
+        if not fc or not fc.get("features"):
+            continue
+        g, pr, js = [], [], []                        # js: each feature's own number (its id, and its detail key)
+        for j, f in enumerate(fc["features"]):
+            if not f.get("geometry"):
+                continue
+            p = dict(f["properties"])
+            if moved:
+                pt = shape(f["geometry"]).representative_point()
+                key = tilelib.lonlat_tile(pt.x, pt.y, DETAIL_Z)
+                detail.setdefault(key, {"s": {}}).setdefault(name, {})[j] = {k: p.pop(k) for k in moved if k in p}
+                p["dk"] = f"{key[1]}/{key[2]}"
+            gg = shape(f["geometry"])
+            if name not in ("divides", "forks") and not gg.within(box):
+                gg = gg.intersection(box)
+                if gg.is_empty:
+                    continue
+            g.append(gg)
+            pr.append(p)
+            js.append(j)
+        if name == "trails":
+            z0 = np.array([MINZ_TRAIL.get(q.get("rk"), 10) for q in pr])
+        if name == "roads":
+            z0 = np.array([MINZ_ROAD.get(q.get("c"), 10) for q in pr])
+        if not g:
+            continue
+        nf = ts.add_layer(name, np.array(g, dtype=object), pr, minzoom=z0, maxzoom=z1, simplify=simp,
+                          ids=np.array(js))
+        if name == "drops":                         # the pools at the drops' feet (map3d.html: pools)
+            pl = [(shapely.Point(p["pool"]), {"s": p["s"]}) for p in pr if p.get("pool")]
+            if pl:
+                ts.add_layer("pools", np.array([a for a, _ in pl], dtype=object), [b for _, b in pl], minzoom=z0,
+                             maxzoom=z1, simplify=0)
+        print(f"{name} {len(g):,} -> {nf:,} tile features, {time.time() - t0:.0f} s", flush=True)
+
+    info = ts.write_pmtiles(f"{out}/map.pmtiles", name=os.path.basename(src.rstrip("/")))
+    print("map.pmtiles", info, flush=True)
+    blobs = {k: gzip.compress(json.dumps(v, separators=(",", ":")).encode(), 9, mtime=0) for k, v in detail.items()}
+    dinfo = tilelib.write_pmtiles(f"{out}/detail.pmtiles", blobs, tile_type=0, tile_compression=2,
+                                  meta={"name": "detail", "z": DETAIL_Z}, bounds=ts.bounds, minzoom=DETAIL_Z,
+                                  maxzoom=DETAIL_Z)
+    print("detail.pmtiles", dinfo, "chunks gz: median", int(np.median([len(b) for b in blobs.values()])), "max",
+          max(len(b) for b in blobs.values()), flush=True)
+
+    # ---- the rest, loaded at the start as today
+    core = {k: v for k, v in D.items() if k not in TILED and k not in ("streams", "streams_lake")}
+    cls = {"roads": sorted({f["properties"].get("c") for f in (D.get("roads") or {}).get("features", [])} - {None}),
+           "trails": sorted({(f["properties"].get("rk"), f["properties"].get("k")) for f in (D.get("trails") or {}).get("features", [])}, key=str),
+           "parking": sorted({f["properties"].get("k") for f in (D.get("parking") or {}).get("features", [])} - {None}),
+           "drops": sorted({f["properties"].get("s") for f in (D.get("drops") or {}).get("features", [])} - {None}),
+           "species": sorted({ch.upper() for f in feats for ch in (f["properties"].get("sp") or "") if ch.isalpha()}),
+           "flow": any(f["properties"].get("q") is not None for f in feats)}
+    for k in TILED:
+        if D.get(k):
+            core[k] = {"type": "FeatureCollection", "features": []}     # drawn from the tiles
+    core["streams"] = {"type": "FeatureCollection", "features": []}
+    dv = D.get("divides") or {}
+    view = list(shapely.total_bounds(np.array([shape(f["geometry"]) for f in dv.get("features", [])], dtype=object))) \
+        if dv.get("features") else list(ts.bounds)
+    ij = "window.STREAMS_INDEX=" + json.dumps(cols, separators=(",", ":")) + ";\n"
+    open(f"{out}/index.js", "w").write(ij)
+    print("index.js", len(ij), "bytes; gz", len(gzip.compress(ij.encode(), 9)))
+    layers = sorted(m["id"] for m in ts.layers_meta)
+    core["tiles"] = {"view": view, "classes": cls, "alpha": ALPHA, "scale": SCALE, "n0": n0, "n": len(feats),
+                     "detail_z": DETAIL_Z, "layers": layers, "bounds": ts.bounds}
+    js = "window.MAP3D=" + json.dumps(core, separators=(",", ":")).replace("</", "<\\/").replace("<!--", "<\\u0021--") + ";\n"
+    open(f"{out}/map3d_core.js", "w").write(js)
+    print("map3d_core.js", len(js), "bytes; gz", len(gzip.compress(js.encode(), 9)), f"; {time.time() - t0:.0f} s")
+
+
+if __name__ == "__main__":
+    build(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)
