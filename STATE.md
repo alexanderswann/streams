@@ -40,10 +40,15 @@ the one nearest in time)
 
 ## 2. Areas
 
-Twelve maps, each a set of boxes ("ranges") with its own UTM zone and drive-time home point (`scripts/config.py`):
-`la`, `jackson`, `n_georgia`, `central_vt`, `ne_ct`, `lexington_va`, `se_pa`, `smokies`, `adk_high_peaks`,
-`adk_northwest`, `adk_southwest`, `adk_southeast`. Adding one is still hand work (audit finding 9; the general-rules
-plan in §5).
+Eight maps, each a set of boxes ("ranges") with its own UTM zone and drive-time home point (`scripts/config.py`):
+`la`, `jackson`, `n_georgia`, `central_vt`, `ne_ct`, `lexington_va`, `se_pa`, `smokies`. Adding one is still hand work
+(audit finding 9; the general-rules plan in §5).
+
+The four Adirondack maps (`adk_high_peaks`, `adk_northwest`, `adk_southwest`, `adk_southeast`) are archived since
+2026-11-30 (the user: "archive everything to do with the Adirondacks for now, i dont want them taking up space on our
+1GB that can be used for other things. in all future builds dont do any testing or anything else to do with the
+adirondacks"). Their entries sit in config.py's `ARCHIVED_AREAS`, outside `AREAS`, so no step, driver, check or page
+builds, tests, lists or publishes them; their data went to the external drive. Their code and rules stay.
 
 `se_pa` reaches the Delaware River since 2026-11-23 (the user: "expand the PA map south and east to the delaware
 river", "everything here west of the delaware river", "all the way up"): everything west of the river from Wilmington

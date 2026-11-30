@@ -10,8 +10,7 @@ import json, sys, os, glob, collections
 import sitefile                          # map3d_data.js plain or as the site keeps it (.gz, since 2026-11-25)
 import numpy as np, shapely, shapely.ops, geopandas as gpd, pandas as pd
 S = os.path.dirname(os.path.abspath(__file__))
-AREAS = "la jackson n_georgia central_vt ne_ct lexington_va se_pa smokies adk_high_peaks adk_northwest adk_southwest adk_southeast".split()
-areas = sys.argv[1:] or AREAS
+areas = sys.argv[1:] or sitefile.areas(NOWDIR, ROOT)   # config.py's areas
 def layer(t, key):
     i = t.find(f'"{key}"'); j = t.find('{', i); d = 0
     for k in range(j, len(t)):

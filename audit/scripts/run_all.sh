@@ -34,7 +34,8 @@ import glob, json, os, sys, time
 sys.path.insert(0, "audit/scripts")
 from sitefile import sha1, exists     # the plain map3d_data.js's sha1, also where the folder holds it as .gz (the site)
 tables, maps, label, failed, *areas = sys.argv[1:]
-areas = areas or sorted({os.path.basename(os.path.dirname(p)) for p in glob.glob(f"{maps}/*/map3d_data.js*")})
+from common import NAMES             # config.py's areas: an archived area's map (ARCHIVED_AREAS) is not measured
+areas = areas or [a for a in NAMES if exists(f"{maps}/{a}/map3d_data.js")]
 golden = {"ran": False}
 if os.path.exists(f"{tables}/golden_check.json"):      # the golden places (golden_check.py), when it ran
     g = json.load(open(f"{tables}/golden_check.json"))

@@ -13,7 +13,9 @@ import tilelib, tiles
 
 warnings.filterwarnings("ignore")
 OUT = sys.argv[1]
-AREAS = sys.argv[2:] or sorted(a for a in os.listdir(OUT) if os.path.exists(f"{OUT}/{a}/map.pmtiles"))
+import sitefile
+AREAS = sys.argv[2:] or [a for a in sitefile.areas(OUT, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+                         if os.path.exists(f"{OUT}/{a}/map.pmtiles")]      # config.py's areas with tiles (2026-11-30)
 DERIVED = {"cd", "lc", "hm", "xi", "yi"}
 bad = 0
 for area in AREAS:

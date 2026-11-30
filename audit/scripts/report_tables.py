@@ -7,8 +7,9 @@ import numpy as np, pandas as pd
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 label = sys.argv[1]
 T = f"{ROOT}/audit/tables/{label}"
-ORDER = ["la", "jackson", "n_georgia", "central_vt", "ne_ct", "lexington_va", "se_pa", "smokies",
-         "adk_high_peaks", "adk_northwest", "adk_southwest", "adk_southeast"]
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sitefile
+ORDER = sitefile.areas(f"{ROOT}/output", ROOT)     # config.py's areas, in its order (archived areas left out, 2026-11-30)
 SQMI = 2.58999
 
 

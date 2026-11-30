@@ -7,8 +7,7 @@ import numpy as np, shapely, geopandas as gpd
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # the project this is in
 OLDDIR = os.environ.get("OLDDIR", f"{ROOT}/publish/streams-site/docs")
 NOWDIR = os.environ.get("NOWDIR", f"{ROOT}/output")
-AREAS = "la jackson n_georgia central_vt ne_ct lexington_va se_pa smokies adk_high_peaks adk_northwest adk_southwest adk_southeast".split()
-areas = [a for a in sys.argv[1:] if not a.startswith("-")] or AREAS; verbose = "-v" in sys.argv
+areas = [a for a in sys.argv[1:] if not a.startswith("-")] or sitefile.areas(NOWDIR, ROOT); verbose = "-v" in sys.argv
 MI = 1609.344
 def layer(t, key):
     i = t.find(f'"{key}"'); j = t.find('{', i); d = 0

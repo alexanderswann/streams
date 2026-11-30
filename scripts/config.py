@@ -299,6 +299,15 @@ AREAS = {
                                # the east edge stops just short of Cedar Cliff Lake
                                bbox=(272000, 3898000, 308700, 3922000)),
         }),
+}
+
+# ---- Archived areas (2026-11-30). The user: "archive everything to do with the Adirondacks for now, i dont want them
+# taking up space on our 1GB that can be used for other things. in all future builds dont do any testing or anything
+# else to do with the adirondacks". Their entries are kept as they were, outside AREAS: every step, driver, check and
+# page reads AREAS, so nothing builds, tests, lists or publishes them, and AREA=<one of them> stops below with a message.
+# Their data and maps were moved to the external drive. To bring one back, move its entry into AREAS (and its data
+# back from the drive).
+ARCHIVED_AREAS = {
     # ---- The Adirondack Park, added 2026-11-19 ("add in the adirondacks park as a new location too"): the whole park
     # inside the Blue Line (OSM relation 1695394 from the Adirondack Park Agency: 23,560 km2, x 474.2-635.8 km,
     # y 4766.7-4970.1 km in zone 18N). One map of it would be about 150 MB (over GitHub's 100 MB file limit and too
@@ -400,6 +409,9 @@ if os.environ.get("AREAS_FILE"):
             AREAS.setdefault(_k, _v)
 
 AREA = os.environ.get("AREA", "la")
+if AREA in ARCHIVED_AREAS:
+    raise SystemExit(f"AREA={AREA}: archived since 2026-11-30 (config.py's ARCHIVED_AREAS, the user's word): nothing is "
+                     "built, tested or published for it")
 if AREA not in AREAS:
     raise SystemExit(f"AREA={AREA!r} is not one of {', '.join(AREAS)}")
 

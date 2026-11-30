@@ -39,13 +39,27 @@ rename: instant, same disk; baseline.sh's lists skip dot folders), clones the cl
 data/promoted.log. The as-of report (also printed by promote) lists the saved copies the clone's offline steps read:
 they stay as of their dates unless run_refresh_late.sh brings the late steps up to date first (build-speed.md).
 """
-import argparse, ctypes, ctypes.util, fnmatch, json, os, re, shlex, subprocess, sys, tempfile, time, filecmp, shutil
+import argparse, ast, ctypes, ctypes.util, fnmatch, json, os, re, shlex, subprocess, sys, tempfile, time, filecmp, shutil
 from collections import defaultdict
 
 PROJECT = "/Users/mac/Fishing"
 TOPS = ("data", "output")
+
+
+def _archived():
+    """config.py's ARCHIVED_AREAS (2026-11-30), read from its source text (importing config.py creates folders)."""
+    for node in ast.parse(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.py")).read()).body:
+        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "ARCHIVED_AREAS":
+            return [k.value for k in node.value.keys]
+    return []
+
+
+ARCHIVED = _archived()
+# an archived area's files are no part of the project, a baseline or a clone here: a baseline made before its data went
+# to the external drive still holds them, and the project no longer does
 EXCLUDE = [re.compile(p) for p in (r"^data/\.hydro\.lock(/|$)", r"(^|/)__pycache__(/|$)", r"\.pyc$",
-                                   r"(^|/)\.DS_Store$", r"(^|/)\.build_stamp\.lock$", r"^data/promoted\.log$")]
+                                   r"(^|/)\.DS_Store$", r"(^|/)\.build_stamp\.lock$", r"^data/promoted\.log$")] + [
+    re.compile(rf"^(output|data/raw|data/derived)/{a}(/|$)|^data/[^/]*{a}[^/]*$") for a in ARCHIVED]
 TOLERATED = {"05d_lakes", "lake_bathymetry", "07_road_closures", "watertemp", "11b_calendar",
              "11e_coverage"}                                                                # the drivers' NOTEs
 STEP_PAT = r"run_[a-z_]+\.sh|[0-9][0-9][a-z]?_[a-z_]+\.py|watertemp\.py|lake_bathymetry\.py|fish_score_diagram\.py"
@@ -348,7 +362,7 @@ def asof(clone, maps=None, logs=None, made=None):
             k = (step, what)
             rows[k][area] = min(rows[k].get(area, copy), copy)
     wording = defaultdict(lambda: defaultdict(int))
-    for m in maps or sorted(os.listdir(os.path.join(clone, "output"))):
+    for m in maps or sorted(set(os.listdir(os.path.join(clone, "output"))) - set(ARCHIVED)):
         # the 2D page's own script and the 3D map's own layers have been files of their own since 2026-11-25
         for f in ("map3d_data.js", "stream_map.html", "stream_map.js", "map3d_layers.js"):
             p = os.path.join(clone, "output", m, f)

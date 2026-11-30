@@ -14,7 +14,8 @@ reading a new source, add it here; the build names any that is missing:
 Terms are as each publisher's own pages state them (read on TERMS_READ); where they state none, the entry says so.
 Maps: "all", area keys (fnmatch patterns: "adk_*"), "src:<key>" (an area's config.py source) or "cfg:<key>" (a config.py
 setting an area has, as clip_state). Hidden areas (config.py hidden=True) and the sources only they use are left off
-the page, as everywhere else on the site; they come back with the flag.
+the page, as everywhere else on the site; they come back with the flag. So are archived areas (config.py's
+ARCHIVED_AREAS: the Adirondacks since 2026-11-30) and the sources only they use.
 """
 import datetime as dt, fnmatch, glob, html, os, re
 import pandas as pd
@@ -1151,7 +1152,7 @@ def write(path):
         f.write(page())
     shown = [s for s in SOURCES if areas_of(s)]
     print(f"{path}: {len(shown)} of {len(SOURCES)} sources on {len(_visible())} maps "
-          f"({len(SOURCES) - len(shown)} only on hidden maps)")
+          f"({len(SOURCES) - len(shown)} only on hidden or archived maps)")
     for a, where in unlisted():
         print(f"NOTE: no credits entry (credits.py) for {a} ({where})")
     for name, n in guides(visible_only=False):

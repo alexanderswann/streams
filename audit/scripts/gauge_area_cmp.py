@@ -4,6 +4,9 @@ import sys, numpy as np, pandas as pd
 import os as _os
 T = _os.path.join(_os.path.dirname(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))), "audit", "tables")
 o = pd.read_csv(f"{T}/{sys.argv[1]}/area_vs_gauges.csv", dtype={"site_no": str}); n = pd.read_csv(f"{T}/{sys.argv[2]}/area_vs_gauges.csv", dtype={"site_no": str})
+left = sorted(set(o.area) - set(n.area))      # not measured in the new label: archived (config.py's ARCHIVED_AREAS) or not built
+if left:
+    print("areas left out, not in the new label:", ", ".join(left)); o = o[o.area.isin(set(n.area))]
 m = o.merge(n, on=["area", "site_no"], how="outer", suffixes=("_old", "_new"), indicator=True)
 print("gauges: old", len(o), "new", len(n), "| only old", int((m._merge == "left_only").sum()), "only new", int((m._merge == "right_only").sum()))
 print(m[m._merge != "both"][["area", "site_no", "station_old", "station_new", "gauge_km2_old", "map_km2_old", "gauge_km2_new", "map_km2_new"]].to_string(index=False))

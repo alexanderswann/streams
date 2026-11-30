@@ -12,9 +12,8 @@ import json, subprocess, sys, collections
 import sitefile
 import numpy as np, shapely, geopandas as gpd
 SITE = f"{ROOT}/publish/alexanderswann.github.io"
-AREAS = "la jackson n_georgia central_vt ne_ct lexington_va se_pa smokies adk_high_peaks adk_northwest adk_southwest adk_southeast".split()
 args = [a for a in sys.argv[1:] if a != "-v"]; verbose = "-v" in sys.argv
-old_c = args[0]; areas = args[1:] or AREAS
+old_c = args[0]; areas = args[1:] or sitefile.areas(NOWDIR, ROOT)   # config.py's areas
 STEP, NEAR, MI = 50.0, 40.0, 1609.344
 def layer(t, key):
     i = t.find(f'"{key}"')

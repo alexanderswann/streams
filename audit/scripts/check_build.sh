@@ -12,7 +12,7 @@
 #                BASE + the chain)
 #       LIVE     audit label of the live site to compare drainage with (default: the newest audit/tables/live_*)
 #       OLDMAPS  the live maps (default: publish/streams-site/docs)
-#       AREAS    the areas to check (default: all 12; run_area.sh gives its one)
+#       AREAS    the areas to check (default: config.py's AREAS, archived areas left out; run_area.sh gives its one)
 #       QUICK=1  leave out the 17-minute run_all.sh (then no drainage comparison and no status for the publish gate)
 # Hard checks (FAIL = not ready, exit 1):
 #   the chain applies on BASE; every script compiles; no name is read that nothing binds; the build's scripts/ are

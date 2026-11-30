@@ -134,8 +134,9 @@ def holds(row, got):
 
 def read_rows(areas):
     with open(ROWS, newline="") as f:
-        return [r for r in csv.DictReader(f, skipinitialspace=True)
-                if not r["id"].startswith("#") and (not areas or r["area"] in areas)]
+        return [r for r in csv.DictReader(f, skipinitialspace=True)      # rows of an archived area (config.py's
+                if not r["id"].startswith("#") and (not areas or r["area"] in areas)   # ARCHIVED_AREAS, not in NAMES)
+                and r["area"] in NAMES]                                   # stay in the file, unchecked (2026-11-30)
 
 
 def main(args):

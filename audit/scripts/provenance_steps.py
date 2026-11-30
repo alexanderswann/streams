@@ -14,8 +14,9 @@ import ast, csv, os, re, sys, datetime as dt, subprocess
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SCR = f"{ROOT}/scripts"
 YEAR = 2026
-AREAS = ["la", "jackson", "n_georgia", "central_vt", "ne_ct", "lexington_va", "se_pa", "smokies",
-         "adk_high_peaks", "adk_northwest", "adk_southwest", "adk_southeast"]
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sitefile
+AREAS = sitefile.areas(f"{ROOT}/output", ROOT)     # config.py's areas (archived areas left out, 2026-11-30)
 TEMPLATES = ["map_drainages.js", "map_style.css", "map3d.html"]
 
 

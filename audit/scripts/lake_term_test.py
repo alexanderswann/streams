@@ -29,10 +29,14 @@ sys.path.insert(0, os.path.dirname(__file__))
 from common import *
 from fish_score_audit import terms
 
+ADK = [a for a in ("adk_high_peaks", "adk_northwest", "adk_southwest", "adk_southeast") if a in NAMES]
+if not ADK:          # config.py's ARCHIVED_AREAS since 2026-11-30: no Adirondack map is built or tested
+    print("lake_term_test.py: the Adirondack maps are archived (config.py's ARCHIVED_AREAS): nothing to test")
+    sys.exit(0)
+
 SNAP = os.environ["SNAP"]
 TDIR = os.environ["TABLES_DIR"]
 DRAWN = os.environ.get("DRAWN")
-ADK = ["adk_high_peaks", "adk_northwest", "adk_southwest", "adk_southeast"]
 LAKE_FULL_KM2, LAKE_NONE_KM2 = 50.0, 500.0
 DIST_BINS = [-1, 200, 1000, 3000, 1e9]
 DIST_LAB = ["within 650 ft of the pond", "650 ft - 0.6 mi below", "0.6 - 1.9 mi below", "over 1.9 mi below"]
