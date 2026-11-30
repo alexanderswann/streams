@@ -3,7 +3,8 @@
 // (https://alexanderswann.github.io/streams/). It stores nothing by itself: a page's "Save for offline" (offline.js) puts
 // an area's files, the shared libraries and USGS topo / terrain tiles into the caches below, and this worker answers
 // from them:
-//  - an area's files (<area>/...) and the libraries (lib/..., icons/...): the saved copy where there is one. The saved
+//  - an area's files (<area>/...) and the libraries (lib/..., icons/...): the saved copy where there is one (a byte
+//    range of it where the page asks for one: the vector tiles, part() below). The saved
 //    pages, data and libraries are one set, kept as saved until the user updates them (the layer panel says when the
 //    site has changed); unsaved files come from the network as before;
 //  - the few files at the root (index.html, offline.js, the manifest): from the network when it answers within 3 s (the
@@ -17,7 +18,7 @@
 // a connection (offline.js registers it with updateViaCache "none", so the browser asks the site for it each time, past
 // its HTTP cache), and skipWaiting / clients.claim below put the new worker in charge at once, open pages included.
 // web/sw-passthrough.js, published in its place, is the kill switch: a worker that answers nothing.
-const VERSION = "2026-11-24";   // shown on the no-connection page; change it to send this file out again as it is
+const VERSION = "2026-11-30";   // shown on the no-connection page; change it to send this file out again as it is
 const FILES = "streams-files-v1", TILES = "streams-tiles-v1", META = "streams-meta-v1";
 const ROOT = new URL("./", self.location).href;
 const TILE = /^https:\/\/(basemap\.nationalmap\.gov\/arcgis\/rest\/services\/USGSTopo\/MapServer\/tile\/|s3\.amazonaws\.com\/elevation-tiles-prod\/terrarium\/)/;
@@ -59,8 +60,8 @@ async function siteFile(req, u) {
   const key = u.origin + u.pathname + (u.pathname.endsWith("/") ? "index.html" : "");
   const saved = await caches.match(key, {cacheName: FILES, ignoreVary: true});
   const top = !key.slice(ROOT.length).includes("/");
-  if (saved && !top) return saved;
-  if (test && await readTest()) return saved || fallback(req);
+  if (saved && !top) return part(saved, req);
+  if (test && await readTest()) return saved ? part(saved, req) : fallback(req);
   try {
     if (!saved) return await fetch(req);
     const net = await within(fetch(req), 3000), tag = net.headers.get("etag");
@@ -73,6 +74,21 @@ async function siteFile(req, u) {
   } catch (err) {
     return saved || fallback(req);
   }
+}
+
+// A saved file asked for by a byte range (the maps' vector tiles, map.pmtiles and detail.pmtiles: lib/streams/
+// map_tiles.js reads them a few KB at a time) gets those bytes, as the site would send them (206); the whole file
+// otherwise.
+async function part(saved, req) {
+  const m = /^bytes=(\d+)-(\d*)$/.exec(req.headers.get("range") || "");
+  if (!m) return saved;
+  const blob = await saved.blob(), a = +m[1], b = Math.min(m[2] === "" ? blob.size - 1 : +m[2], blob.size - 1);
+  if (a > b) return new Response(null, {status: 416, headers: {"Content-Range": `bytes */${blob.size}`}});
+  const h = new Headers({"Content-Type": saved.headers.get("content-type") || "application/octet-stream",
+                         "Content-Range": `bytes ${a}-${b}/${blob.size}`, "Content-Length": String(b - a + 1),
+                         "Accept-Ranges": "bytes"});
+  if (saved.headers.get("etag")) h.set("ETag", saved.headers.get("etag"));
+  return new Response(blob.slice(a, b + 1), {status: 206, headers: h});
 }
 
 async function tile(req) {

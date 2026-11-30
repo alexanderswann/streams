@@ -56,7 +56,9 @@ PUBLISHED = {"map3d_data.js": "06_map", "stream_map.html": "06_map", "stream_map
              "routes_data.js": "06_map",                         # approach_routes.pack(), beside each map
              "profiles_data.js": "12_profiles", "hillshade.png": "05_score",
              "land_data.js": "11c_land", "parcels_data.js": "11d_parcels",
-             "coverage_data.js": "11e_coverage"}       # publish_site.sh's map files: the step
+             "coverage_data.js": "11e_coverage",
+             "map.pmtiles": "06_map", "detail.pmtiles": "06_map",          # tiles.py, at the end of 06_map.py
+             "map3d_core.js": "06_map", "index.js": "06_map"}       # publish_site.sh's map files: the step
 SKIP_IN_SITE = {"build_stamp.json", "profiles.html"}      # the stamp itself; the page template (scripts/profiles.html)
 WEB_TOP = {"sw.js", "offline.js", "manifest.webmanifest", "offline.json"}   # the web app at the site's root (weblib.py)
 WEB_DIRS = {"lib", "icons"}                               # the pages' libraries and the app's icons (weblib.py), not areas

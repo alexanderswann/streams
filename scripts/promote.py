@@ -50,7 +50,8 @@ TOLERATED = {"05d_lakes", "lake_bathymetry", "07_road_closures", "watertemp", "1
              "11e_coverage"}                                                                # the drivers' NOTEs
 STEP_PAT = r"run_[a-z_]+\.sh|[0-9][0-9][a-z]?_[a-z_]+\.py|watertemp\.py|lake_bathymetry\.py|fish_score_diagram\.py"
 PUBLISHED = {"map3d_data.js", "stream_map.html", "stream_map_3d.html", "stream_map.js", "map3d_layers.js",
-             "profiles_data.js", "hillshade.png", "coverage_data.js"}
+             "profiles_data.js", "hillshade.png", "coverage_data.js",
+             "map.pmtiles", "detail.pmtiles", "map3d_core.js", "index.js"}      # tiles.py, in 06_map.py
 SLOTS = os.environ.get("BUILDSLOT_DIR", "/private/tmp/fishing-build-slots")
 
 

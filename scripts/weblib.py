@@ -93,9 +93,13 @@ def head(up):
 # (StreamsLoad), which fetches <name>.gz and runs it as the plain <name> would run. 06_map.py writes the first four
 # (stream_map.js: folium's script of the 2D page, with the 2D map's own layers; map3d_layers.js: the layers only the 3D
 # map draws), approach_routes.py routes_data.js, 12_profiles.py profiles_data.js, 11c_land.py land_data.js and
-# 11d_parcels.py parcels_data.js (map_land.js loads those two), 11e_coverage.py coverage_data.js (map_coverage.js).
+# 11d_parcels.py parcels_data.js (map_land.js loads those two), 11e_coverage.py coverage_data.js (map_coverage.js),
+# tiles.py map3d_core.js and index.js (the tile pages: map3d.html, lib/streams/map_tiles.js).
 GZ = ("map3d_data.js", "stream_map.js", "map3d_layers.js", "routes_data.js", "profiles_data.js", "land_data.js",
-      "parcels_data.js", "coverage_data.js")
+      "parcels_data.js", "coverage_data.js", "map3d_core.js", "index.js")
+# (tiles.py writes map3d_core.js and index.js, loaded the same way, and map.pmtiles and detail.pmtiles, which are not
+# packed: their tiles are gzip-compressed inside, and the pages read them by HTTP range requests, which must get the
+# file's own bytes: a .pmtiles file is served as binary, so GitHub Pages' CDN doesn't compress it on the way)
 LOADER = "lib/streams/load.js"      # the pages' <script src> (06_map.py, map3d.html, profiles.html), from an area: ../
 
 
