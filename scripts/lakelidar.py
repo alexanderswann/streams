@@ -55,18 +55,29 @@ class Catalog:
         self.tiles, self.units = tiles, units
 
 
+def _whole(js):
+    """A saved catalogue holds both parts (one written before 2026-12-01 could hold a server's error answer as its work
+    units)."""
+    return isinstance(js, dict) and "tiles" in js and "features" in (js.get("units") or {})
+
+
 def catalog(bounds_ll, cache):
     """The 1 m DEM tiles and lidar work units over a lon/lat box."""
     p = f"{cache}/lidar_catalog.json"
-    if os.path.exists(p) and os.environ.get("REFRESH") != "1" and time.time() - os.path.getmtime(p) < 30 * 86400:
-        js = json.load(open(p))
-    else:
+    js = json.load(open(p)) if os.path.exists(p) else None
+    if js is not None and not _whole(js):    # not a catalogue: no copy to keep either
+        print(f"NOTE: {p} holds no catalogue ({str(js)[:120]}); set aside as .bad, fetched again")
+        os.replace(p, p + ".bad")
+        js = None
+    if js is None or os.environ.get("REFRESH") == "1" or time.time() - os.path.getmtime(p) >= 30 * 86400:
         def refresh():     # (a refresh that fails keeps the earlier catalogue: a dated NOTE)
             w, s, e, n = bounds_ll
             items, off = [], 0
             while True:
                 d = _get(TNM, datasets="Digital Elevation Model (DEM) 1 meter", bbox=f"{w},{s},{e},{n}", max=500,
                          offset=off, outputFormat="JSON")
+                if "items" not in d:        # an error answered as HTTP 200: not a catalogue
+                    raise RuntimeError(f"TNM products answered without items: {str(d)[:160]}")
                 items += d.get("items", [])
                 off += 500
                 if off >= d.get("total", 0):
@@ -75,6 +86,10 @@ def catalog(bounds_ll, cache):
                       geometry=json.dumps(dict(xmin=w, ymin=s, xmax=e, ymax=n, spatialReference={"wkid": 4326})),
                       outFields="workunit,project,collect_start,collect_end,ql", returnGeometry="true", outSR=4326,
                       maxAllowableOffset=0.0005, f="geojson")
+            # From 2026-11-30 the 3DEP index answered every query with HTTP 200 and {"error": {"code": 400, "message":
+            # "Failed to execute query."}}. An error is no catalogue: raising lets keep_old keep the last one.
+            if "features" not in wu:
+                raise RuntimeError(f"3DEP work units answered without features: {str(wu)[:160]}")
             js = dict(tiles=[dict(title=x["title"], url=x["downloadURL"], bbox=x["boundingBox"], pub=x.get("publicationDate"))
                              for x in items if x.get("downloadURL", "").endswith(".tif")],
                       units=wu)
