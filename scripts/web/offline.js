@@ -388,13 +388,16 @@
       if (dd < bd) { bd = dd; best = d.name; } });
     return best;
   }
-  // the area's box, from its drainage divides (map3d_data.js, both maps)
+  // the area's box, from its drainage divides (map3d_data.js); on the tiled maps the divides are in the tiles, and
+  // map3d_core.js gives their bounds (tiles.py: tiles.view, [w, s, e, n])
   function areaBounds() {
     const D = window.MAP3D || {}, fs = (D.divides || {}).features || [];
     let s = 90, w = 180, n = -90, e = -180;
     fs.forEach(f => (f.geometry.type === "MultiLineString" ? f.geometry.coordinates.flat() : f.geometry.coordinates)
       .forEach(([x, y]) => { if (y < s) s = y; if (y > n) n = y; if (x < w) w = x; if (x > e) e = x; }));
-    return s < n ? [[s, w], [n, e]] : null;
+    if (s < n) return [[s, w], [n, e]];
+    const v = (D.tiles || {}).view;
+    return v && v.length === 4 && v[1] < v[3] ? [[v[1], v[0]], [v[3], v[2]]] : null;
   }
   const zSel = (zs, b, z0, d0, d1, cap) => {
     const est = zs.map(z => [z, estimate(b, z0, z, d0, d1)]);
