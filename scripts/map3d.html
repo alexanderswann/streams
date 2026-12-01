@@ -859,11 +859,13 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   // ---- hover tooltips + popups ----
   function where(p) { return p.d === p.k ? esc(p.d) : `${esc(p.k)} <span class="dm">· ${esc(p.d)}</span>`; }
   function streamPop(p) {
-    // as the 2D map's (map_drainages.js): a side channel opens its river's profile, and the link is given only where the
-    // creek's long profile passes this reach (p.np: a named reach no profile of its name passes, 06_map.py)
+    // a side channel opens its river's profile, and the link is given only where the creek's long profile passes this
+    // reach (p.np: a named reach no profile of its name passes, 06_map.py); a reach no source names links its unnamed
+    // creek's profile where it has one (p.pu: that profile's title, "Unnamed tributary of ...")
     const pn = p.n ? p.n.replace(/ \(side channel\)$/, "") : null;
-    const prof = pn && !p.np ? `<a href="profiles.html#q=${encodeURIComponent(pn)}&lat=${p.y}&lon=${p.x}" target="_blank">Open ${esc(pn)} profile ↗</a>`
-                             : `<span class="dm">${pn ? "No creek profile here" : "Unnamed reach (no profile)"}</span>`;
+    const lq = pn ? (p.np ? null : pn) : (p.pu || null);
+    const prof = lq ? `<a href="profiles.html#q=${encodeURIComponent(lq)}&lat=${p.y}&lon=${p.x}" target="_blank">Open ${pn ? esc(pn) : "this creek's"} profile ↗</a>`
+                    : `<span class="dm">${pn ? "No creek profile here" : "Unnamed reach (no profile)"}</span>`;
     return `<div class="pp"><b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where(p)}</div><table>` +
       // the specs and "Similar streams" (map_specs.js) above the fish score (fsRow: map_score.js), in the popup's head,
       // which onScreen keeps clear of the open panels on a phone

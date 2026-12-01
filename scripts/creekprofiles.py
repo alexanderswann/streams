@@ -19,6 +19,11 @@ on the 12 maps: Death Canyon Creek, Devils Canyon, Topanga Creek). NHD's unnamed
 name, and a short unnamed line between two lines of one name (a culvert, a pond's path, a stretch NHD left unnamed)
 takes the creek's; NHD's named Connectors count as the creek's own lines. Creeks NHD names in pieces under MIN_KM
 each had no profile either (1,752 reaches, 790 mi: Shook Branch is 5.3 km in three pieces).
+Since 2026-11-30 a creek has one spelling whatever its case (NHD's first), a creek no source names gets a profile too
+(unnamed_stems, "Unnamed tributary of <river>"), and a braided river's arms, which carry little drainage of their own,
+link its profile by the river's size near them (reach_links: RIVER_M, CHAIN_M, on rivers of BRAID_KM2 or more). The
+map's links are measured on the profiles as profiles.html opens and shows them (picked, shown), and a reach no source
+names links its creek's profile only where it lies along it (ProfileLines.unnamed_at).
 """
 import functools, os
 import areaclip
@@ -48,7 +53,21 @@ NAME_M, NAME_SHARE = 30.0, 0.6   # an unnamed NHD line takes the name of the map
 NAME_NHD_M = 60.0                # ... where no NHD line of that name runs this near its middle (NHD maps the creek
                                  # there already: a ditch beside it stays unnamed)
 GAP_M = 1000.0        # an unnamed line (or a run of them, or the creek's own ditch or pipe piece) this short between two
-                      # lines of one name is the creek's
+                      # lines of one name is the creek's (1, 2 and 3 km named the same 88 lines in central Vermont)
+# Creeks no source names (2026-11-30, the user: "Creek-profile follow-ups: unnamed creeks"): NHD's unnamed stream lines,
+# joined in flow direction, give each a stem (unnamed_stems) where the map's unnamed reaches along it drain
+# UNNAMED_KM2 and score UNNAMED_FS somewhere: 2,093 creeks on the 8 maps, 8,591 km of profile, 2.6 MB more on the site
+# (2026-12-01; all 5,958 of 2 km+ would be 20,924 km, fish 50+ alone 2,948 and 10,638 km, 5 km2 and fish 50+ 681 and
+# 4,063 km)
+UNNAMED_KM2, UNNAMED_FS = 2.0, 50.0
+UNNAMED_READ_M = 30.0     # ... read from the unnamed reaches within this of its line, every 50 m
+# A braided river's arms carry little drainage of their own (the routing sends the river down one arm): a reach's link
+# distance grows with the river's size near it, the largest drainage of the reaches of its name within RIVER_M, on a
+# river of BRAID_KM2 or more (reach_links)
+RIVER_M = 500.0
+CHAIN_M = 3000.0          # (reach_links) past link_m of its own size, up to twice the river's, a reach links where
+                          # reaches of its name, each touching the next, lead within this to one that links the same profile
+STEP_M = 40.0             # a profile's points lie this far apart along its stem (12_profiles.py samples it so; shown)
 
 
 def main_stems(lines):
@@ -117,6 +136,24 @@ def link_m(km2):
     return SNAP_FALL * max(1.0, (km2 / BRAID_KM2) ** 0.25) if km2 and km2 > 0 else SNAP_FALL
 
 
+def shown(stem):
+    """A profile as profiles.html has it: its stem's points every STEP_M from the stem's start, and its end, as
+    12_profiles.py samples them: (the line through them in config.CRS, their latitudes, their longitudes; to 5 places, as
+    profiles_data.js gives them, the line through those). The map's links are measured on this line, the one the profile
+    shows, not on NHD's own, which bends between the points."""
+    p = shapely.line_interpolate_point(stem, np.r_[np.arange(0, stem.length, STEP_M), stem.length])
+    ll = gpd.GeoSeries(p, crs=CRS).to_crs(4326)
+    la, lo = np.round(ll.y.to_numpy(), 5), np.round(ll.x.to_numpy(), 5)
+    xy = gpd.GeoSeries(gpd.points_from_xy(lo, la), crs=4326).to_crs(CRS)
+    return LineString(np.c_[xy.x.to_numpy(), xy.y.to_numpy()]), la, lo
+
+
+def picked(cands, lat, lon):
+    """Which of `cands` (shown() of the profiles of one name or title) profiles.html opens for a link at lat, lon: the
+    one with the point nearest it, the longitudes weighted 0.83, as that page measures."""
+    return int(np.argmin([np.min((la - lat) ** 2 + ((lo - lon) * 0.83) ** 2) for _, la, lo in cands]))
+
+
 @functools.lru_cache(1)
 def boxes():
     """The map's boxes, as one polygon (config.CRS)."""
@@ -180,9 +217,18 @@ def fill_names(nhd, reaches=None):
             x = nm.index[0]
             mid = shapely.line_interpolate_point(g, 0.5, normalized=True)
             cand = named.iloc[nsi.query(mid.buffer(NAME_NHD_M))]
-            if (cand.gnis_name == x).any() and float(cand[cand.gnis_name == x].distance(mid).min()) <= NAME_NHD_M:
+            same = cand.gnis_name.str.lower() == x.lower()
+            if same.any() and float(cand[same].distance(mid).min()) <= NAME_NHD_M:
                 continue
             name[i] = x
+    # one spelling per creek, NHD's own first: the map's names and NHD's can differ in case ("MIne Run" for NHD's Mine
+    # Run; OpenStreetMap's "North fork San Gabriel River" made a second creek beside NHD's North Fork San Gabriel River),
+    # and profiles.html matches a link's name whatever its case (2026-11-30: 3 reaches lay on a profile of their name
+    # and linked none)
+    canon = {}
+    for v in list(nhd.gnis_name.dropna()) + [v for v in name if isinstance(v, str)]:
+        canon.setdefault(v.lower(), v)
+    name = np.array([canon[v.lower()] if isinstance(v, str) else v for v in name], dtype=object)
     # short unnamed runs between two lines of one name
     key = lambda c: (round(c[0], 1), round(c[1], 1))
     starts = {}
@@ -213,10 +259,11 @@ def fill_names(nhd, reaches=None):
     return nhd
 
 
-def unique_lines(nhd, reaches=None):
+def unique_lines(nhd, reaches=None, filled=None):
     """The creeks' lines of all a map's ranges (all_lines, named by fill_names): NHD's named stream lines, the ones
-    named after the map's reaches, and the short runs between two lines of one name."""
-    nhd = fill_names(all_lines(nhd), reaches)
+    named after the map's reaches, and the short runs between two lines of one name. `filled`: fill_names' result, if
+    already made."""
+    nhd = fill_names(all_lines(nhd), reaches) if filled is None else filled
     return nhd[nhd.gnis_name.notna() & (nhd.ftype.isin(FLOWLINE_FTYPES) | nhd.gap)]
 
 
@@ -263,12 +310,11 @@ def above_tide(stem):
     return shapely.ops.substring(stem, float(d[best[0]]), float(d[best[1]]))
 
 
-def profile_stems(lines):
-    """The main stems of one creek's lines in the map (in the area's CRS, each line once) that get a profile: those of
-    MIN_KM or more, cut to the map's boxes and at tidewater (a piece of IN_MAP_KM or more), inside the area's state
-    line where it has one."""
+def in_map(stems):
+    """Stems of MIN_KM or more cut to the map's boxes and at tidewater (a piece of IN_MAP_KM or more), inside the
+    area's state line where it has one."""
     st = []
-    for s in main_stems(lines):
+    for s in stems:
         if s.length < MIN_KM * 1000:
             continue
         cut = s.intersection(boxes())
@@ -280,21 +326,151 @@ def profile_stems(lines):
     return [s for s, k in zip(st, areaclip.inside(st)) if k] if st else []
 
 
+def profile_stems(lines):
+    """The main stems of one creek's lines in the map (in the area's CRS, each line once) that get a profile: those of
+    MIN_KM or more, cut to the map's boxes and at tidewater (in_map)."""
+    return in_map(main_stems(lines))
+
+
+def unnamed_reaches(attrs):
+    """The map's reaches no source names, side channels left out, as lines in config.CRS with their fish score and
+    drainage (`attrs`: by sid, the map's final "name", "fish_score" and "km2": the full drainage where known)."""
+    parts = []
+    for r in REGIONS:
+        p = f"{MAP_OUT}/{r}/streams_scored.gpkg"
+        if os.path.exists(p):
+            parts.append(gpd.read_file(p, columns=["sid", "side_of", "side_lake"]).to_crs(CRS))
+    if not parts:
+        return gpd.GeoDataFrame(columns=["fish_score", "km2", "geometry"], geometry=[], crs=CRS)
+    g = gpd.GeoDataFrame(pd.concat(parts, ignore_index=True), crs=CRS).drop_duplicates("sid")
+    a = attrs[~attrs.index.duplicated()].reindex(g.sid.values)
+    side = (g.side_of.notna() | g.side_lake.notna() if "side_lake" in g else g.side_of.notna()).to_numpy()
+    keep = (a["name"].isna() | (a["name"] == "")).to_numpy() & ~side
+    return gpd.GeoDataFrame({"fish_score": a["fish_score"].to_numpy(float)[keep], "km2": a["km2"].to_numpy(float)[keep]},
+                            geometry=g.geometry.values[keep], crs=CRS).reset_index(drop=True)
+
+
+def unnamed_stems(filled, drawn):
+    """The creeks no source names that get a profile, as [(title, stem)]: NHD's stream lines left unnamed by fill_names
+    (`filled`, each line once), joined in flow direction (NHD draws each line downstream, so a line's start meets the
+    end of the one above). From each outlet (where no unnamed line leads on) the longest path up to a head is a creek's
+    stem; a fork of it gets none. Cut as profile_stems cuts (in_map), a piece is kept where the map's unnamed reaches
+    along it (`drawn`: unnamed_reaches, within UNNAMED_READ_M of it every 50 m) drain UNNAMED_KM2 and score UNNAMED_FS
+    somewhere. Its title: "Unnamed tributary of <the named line at its outlet>", or "Unnamed creek" where none is
+    (a lake's unnamed shore, a desert sink, the map's edge)."""
+    ft = filled.ftype.to_numpy()
+    stream = np.isin(ft, STREAM_FTYPES)
+    un = filled[stream & filled.gnis_name.isna()].reset_index(drop=True)
+    key = lambda c: (round(c[0], 1), round(c[1], 1))
+    at_named = {}
+    for g, n in zip(filled.geometry.values[stream & filled.gnis_name.notna().to_numpy()],
+                    filled.gnis_name.to_numpy(object)[stream & filled.gnis_name.notna().to_numpy()]):
+        for c in g.coords:
+            at_named.setdefault(key(c), n)
+    G = nx.DiGraph()
+    for i, g in enumerate(un.geometry.values):
+        a, b = key(g.coords[0]), key(g.coords[-1])
+        if a != b and not G.has_edge(a, b):
+            G.add_edge(a, b, w=g.length, i=i)
+    raw = []
+    for comp in nx.weakly_connected_components(G):
+        sub = G.subgraph(comp)
+        if not nx.is_directed_acyclic_graph(sub):
+            continue
+        far, back = {}, {}                  # the longest path from any head down to each node
+        for v in nx.topological_sort(sub):
+            best = (0.0, None)
+            for u in sub.predecessors(v):
+                c = far[u] + sub[u][v]["w"]
+                if c > best[0]:
+                    best = (c, u)
+            far[v], back[v] = best
+        for o in (v for v in comp if sub.out_degree(v) == 0):
+            if far[o] < MIN_KM * 1000:
+                continue
+            path, v = [o], o
+            while back[v] is not None:
+                v = back[v]
+                path.append(v)
+            coords = []
+            for u, v in zip(path[::-1][:-1], path[::-1][1:]):
+                seg = list(un.geometry.values[sub[u][v]["i"]].coords)
+                coords += seg if not coords else seg[1:]
+            river = at_named.get(o)
+            raw.append((f"Unnamed tributary of {river}" if river else "Unnamed creek", LineString(coords)))
+    if not raw or drawn is None or not len(drawn):
+        return []
+    tree = shapely.STRtree(drawn.geometry.values)
+    fs, km2 = drawn.fish_score.to_numpy(float), drawn.km2.to_numpy(float)
+    out = []
+    for title, s in raw:
+        for g in in_map([s]):
+            p = shapely.line_interpolate_point(g, np.r_[np.arange(0, g.length, 50.0), g.length])
+            _, ir = tree.query(p, predicate="dwithin", distance=UNNAMED_READ_M)
+            if len(ir) and np.nanmax(km2[ir], initial=0) >= UNNAMED_KM2 and np.nanmax(fs[ir], initial=0) >= UNNAMED_FS:
+                out.append((title, g))
+    return out
+
+
 class ProfileLines:
     """The profiles' main stems in a map, by creek name: built from all the ranges' NHD flowlines, each line once, named
     by fill_names from the map's reaches (reach_lines) as 12_profiles.py builds them, only for the names asked about.
     `nhd` holds the flowlines in the area's CRS (config.CRS: the state line is tested there)."""
 
-    def __init__(self, nhd, reaches=None):
-        nhd = unique_lines(nhd, reaches)
-        self._by_name = {n: g for n, g in nhd.groupby("gnis_name")}
-        self._stems, self._joined = {}, {}
+    def __init__(self, nhd, reaches=None, unnamed=None):
+        filled = fill_names(all_lines(nhd), reaches)
+        lines = unique_lines(None, filled=filled)
+        # by name whatever its case, as profiles.html matches a link's (fill_names gives each creek one spelling)
+        self._by_name = {n.lower(): g for n, g in lines.groupby("gnis_name")}
+        self._stems, self._shown, self._joined = {}, {}, {}
+        # the creeks no source names (unnamed_stems), when the map's unnamed reaches are given, as their profiles show
+        self.unnamed = unnamed_stems(filled, unnamed) if unnamed is not None else []
+        self._u_shown = [shown(s) for _, s in self.unnamed]
+        self._u_lines = np.array([s[0] for s in self._u_shown], dtype=object)
+        self._u_tree = shapely.STRtree(self._u_lines) if len(self._u_lines) else None
+        self._u_by = {}
+        for i, (t, _) in enumerate(self.unnamed):
+            self._u_by.setdefault(t.lower(), []).append(i)
 
     def stems(self, name):
+        name = name.lower()
         if name not in self._stems:
             g = self._by_name.get(name)
             self._stems[name] = [] if g is None else profile_stems(g.geometry)
         return self._stems[name]
+
+    def shown(self, name):
+        """The creek `name`'s profiles as profiles.html has them (shown), in the order of stems(name)."""
+        name = name.lower()
+        if name not in self._shown:
+            self._shown[name] = [shown(s) for s in self.stems(name)]
+        return self._shown[name]
+
+    def opens(self, name, line, lat, lon):
+        """The profile a link to the creek `name` at lat, lon opens (picked: its index among stems(name)) and its
+        distance from the reach's own `line` (metres, to the line the profile shows); (None, inf) where it has none."""
+        c = self.shown(name) if name else []
+        if not c:
+            return None, np.inf
+        k = picked(c, lat, lon)
+        return k, float(shapely.distance(line, c[k][0]))
+
+    def unnamed_at(self, line, pt, lat, lon, km2=0.0):
+        """The title of the unnamed creek's profile a reach no source names links, or None. The title is that of the
+        unnamed profile passing closest to the reach's popup point `pt` (lat, lon as the link gives it); the profile of
+        that title the link opens (picked) must pass within link_m(km2) of that point, or of both ends of the reach's
+        `line`: a reach along the creek, not a creek of its own that meets it at one end. (By the reach's line alone,
+        as a named reach links, 15,584 reaches on the 8 maps linked one, 2026-12-01; 3,066 of them side creeks that meet
+        the profiled creek at one end or pass near it, which link none now.)"""
+        if self._u_tree is None:
+            return None
+        t = self.unnamed[int(self._u_tree.nearest(pt))][0]
+        ii = self._u_by[t.lower()]
+        g, lm = self._u_lines[ii[picked([self._u_shown[i] for i in ii], lat, lon)]], link_m(km2)
+        if float(shapely.distance(pt, g)) <= lm:
+            return t
+        ends = shapely.points(shapely.get_coordinates(line)[[0, -1]])
+        return t if bool((shapely.distance(ends, g) <= lm).all()) else None
 
     def passes(self, name, pt, within=SNAP_FALL):
         """True where a profile of the creek `name` passes within `within` metres of the point `pt` (same CRS)."""
@@ -309,7 +485,7 @@ class ProfileLines:
         with no profile of its own: Tooley Pond Outlet's first 1.8 km end 4 m short of the creek's profile, Cook Pond
         Outlet's 0.5 km 44 m short (2026-11-24). A creek of the same name elsewhere is never reached this way."""
         st = self.stems(name) if isinstance(name, str) and name else []
-        g = self._by_name.get(name)
+        g = self._by_name.get(name.lower()) if isinstance(name, str) else None
         if not st or g is None:
             return None
         if name not in self._joined:
@@ -331,3 +507,49 @@ class ProfileLines:
         ds = shapely.distance(piece, np.asarray(st, dtype=object))
         k = int(np.argmin(ds))
         return nearest_points(st[k], pt)[0] if float(ds[k]) <= within else None
+
+
+def reach_links(P, names, lines, pts, lat, lon, km2):
+    """The creek-profile links of a map's drawn reaches (06_map.py's stream popups: profiles.html#q=name&lat=&lon=, lat
+    and lon the reach's popup point to 5 places), measured on the profiles as profiles.html opens and shows them. `P`: the
+    map's ProfileLines; per reach, `names` its creek's name (None or "" where no source names it), `lines` and `pts` its
+    line and popup point in config.CRS, `lat`, `lon` that point and `km2` its full drainage.
+    A named reach links where the profile its link opens passes within link_m of its own drainage of its line. Past that,
+    on a river of BRAID_KM2 or more (the largest drainage of the reaches of its name within RIVER_M), up to twice link_m
+    of the river's size, where reaches of its name, each touching the next, lead within CHAIN_M to one that links the
+    same profile: an arm of that river. (The Snake's braids in Jackson Hole lie 170-387 m off its profile and read 6.8 km2
+    of their own for the river's 3,907. On a creek a reach that far off is a side fork of its name, Dutton Brook's 300 m
+    off: of the 120 reaches the rule linked on the 8 maps without the BRAID_KM2 floor, 97 were on creeks under it,
+    2026-12-01.) A reach no source names links its unnamed creek's profile (ProfileLines.unnamed_at).
+    Returns (linked: per reach, a named reach whose link is given; pu: per reach, an unnamed one's profile title or None;
+    n_braid: the named reaches linked as a river's arm)."""
+    km2 = np.asarray(km2, float)
+    ln = np.array([n.lower() if isinstance(n, str) and n else "" for n in names], dtype=object)
+    op = [P.opens(n, l, la, lo) if n else (None, np.inf) for n, l, la, lo in zip(ln, lines, lat, lon)]
+    base = np.array([n != "" and d <= link_m(k) for n, (_, d), k in zip(ln, op, km2)], dtype=bool)
+    linked, n_braid = base.copy(), 0
+    tree = shapely.STRtree(lines)
+    for i in np.flatnonzero((ln != "") & ~base & np.isfinite([d for _, d in op])):
+        near = tree.query(lines[i], predicate="dwithin", distance=RIVER_M)
+        river = float(np.nanmax(km2[near[ln[near] == ln[i]]], initial=float(np.nan_to_num(km2[i]))))
+        if river < BRAID_KM2 or op[i][1] > 2 * link_m(river):
+            continue
+        seen, front, walked = {i}, [i], 0.0
+        while front and walked <= CHAIN_M and not linked[i]:
+            nxt = []
+            for j in front:
+                for m in tree.query(lines[j], predicate="dwithin", distance=1.0):
+                    if m in seen or ln[m] != ln[i]:
+                        continue
+                    seen.add(m)
+                    if base[m] and op[m][0] == op[i][0]:
+                        linked[i] = True
+                        n_braid += 1
+                        break
+                    nxt.append(m)
+                if linked[i]:
+                    break
+            walked += float(np.mean([lines[j].length for j in front]))
+            front = nxt
+    pu = [None if n else P.unnamed_at(l, p, la, lo, k) for n, l, p, la, lo, k in zip(ln, lines, pts, lat, lon, km2)]
+    return linked, pu, n_braid

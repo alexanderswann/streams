@@ -26,9 +26,10 @@ from config import REGIONS, CRS, ROOT, MAP_OUT, RES, raw_dir, derived_dir
 from units import ft, sqmi, imperial_text   # the labels and notes profiles.html shows are imperial; the profile data stay metric
 # which creeks get a profile (profile_stems: MIN_KM, main stems, the map's boxes, the state line; FLOWLINE_FTYPES) and
 # SNAP_FALL: shared with 06_map.py's popup links
-from creekprofiles import SNAP_FALL, IN_MAP_KM, profile_stems, unique_lines, reach_lines
+from creekprofiles import (SNAP_FALL, IN_MAP_KM, STEP_M, profile_stems, unique_lines, reach_lines, all_lines, fill_names,
+                           unnamed_stems, unnamed_reaches)
 
-STEP_M = 40           # spacing along the profile
+# STEP_M: the spacing of a profile's points along its stem, shared with 06_map.py's popup links (creekprofiles.shown)
 BOTTOM_M = 20         # channel-bottom search radius around the NHD line
 AREA_M = 60           # drainage-area search radius (NHD lines sit up to ~60 m off the D8 channel: 58 m on lower Cabin Creek)
 # The creek's own channel: DEM reaches named after it, or unnamed ones up to OWN_CAP[0] x its largest named reach +
@@ -67,14 +68,23 @@ rtree, sids = cKDTree(np.array(pts)), np.array(sids)
 s_attr = s_all.set_index("sid")
 p_name = s_attr.loc[sids, "name"].to_numpy(object); p_km2 = s_attr.loc[sids, "area_km2"].to_numpy(float)   # per reach point
 p_full = s_attr.loc[sids, "area_full_km2"].fillna(s_attr.loc[sids, "area_km2"]).to_numpy(float)
-names = {n: i + 1 for i, n in enumerate(sorted(s_all["name"].dropna().unique()))}
+names = {}                # a reach name's index, whatever its case (creekprofiles.fill_names gives each creek one spelling)
+for n_ in sorted(s_all["name"].dropna().unique()):
+    names.setdefault(n_.lower(), len(names) + 1)
+p_lname = np.array([n_.lower() if isinstance(n_, str) else None for n_ in p_name], dtype=object)
 
 # ---- 2. the creeks' main stems, over the whole map
 # (NHD's lines, each once; an unnamed one along reaches the map names from OpenStreetMap takes their name, and a short
 # unnamed run between two lines of one name the creek's: creekprofiles.fill_names)
-nhd = unique_lines(pd.concat([gpd.read_file(f"{raw_dir(r_)}/nhd_flowlines.gpkg").to_crs(CRS)[["gnis_name", "ftype", "geometry"]]
-                              for r_ in REGIONS], ignore_index=True), reach_lines(s_attr["name"]))
+filled = fill_names(all_lines(pd.concat([gpd.read_file(f"{raw_dir(r_)}/nhd_flowlines.gpkg").to_crs(CRS)[["gnis_name", "ftype", "geometry"]]
+                                         for r_ in REGIONS], ignore_index=True)), reach_lines(s_attr["name"]))
+nhd = unique_lines(None, filled=filled)
 stems = [(name, ln) for name, grp in nhd.groupby("gnis_name") for ln in profile_stems(grp.geometry)]
+# and the creeks no source names, titled "Unnamed tributary of <river>" (creekprofiles.unnamed_stems: 2 km+, where the
+# map's unnamed reaches along one drain 2 km2 and score 50 somewhere), as 06_map.py links them
+n_named = len(stems)
+stems += unnamed_stems(filled, unnamed_reaches(s_attr.assign(km2=s_attr.area_full_km2.fillna(s_attr.area_km2))[["name", "fish_score", "km2"]]))
+print(f"stems: {n_named:,} named creeks', {len(stems) - n_named:,} unnamed creeks'")
 box_of = list(REGIONS)
 bboxes = np.array([REGIONS[r_]["bbox"] for r_ in box_of], float)
 S = []                    # per stem: the profile points and what each is read from
@@ -87,7 +97,7 @@ for name, ln in stems:
     # the creek's own reaches near it (as the cap reads them): the nearest reach named after it; failing that an unnamed
     # one within the cap; failing that any
     ik = rtree.query(np.c_[x, y], k=min(KNN, len(sids)))[1].reshape(len(x), -1)
-    mine = p_name[ik] == name
+    mine = p_lname[ik] == name.lower()
     cap = OWN_CAP[0] * (p_km2[ik][mine].max() if mine.any() else np.inf) + OWN_CAP[1]
     unnamed = pd.isna(p_name[ik]) & (p_km2[ik] <= cap)
     i_ = np.arange(len(ik))
@@ -124,7 +134,7 @@ for b, region in enumerate(box_of):
         cells.append((np.clip(np.rint(vr).astype(int), 0, H - 1), np.clip(np.rint(vc).astype(int), 0, W - 1)))
         name_at[cells[-1][0][-1], cells[-1][1][-1]] = -1
     for nm, km2, (vr, vc) in zip(s["name"], s["area_km2"], cells):
-        name_at[vr[:-1], vc[:-1]] = names[nm] if isinstance(nm, str) else 0
+        name_at[vr[:-1], vc[:-1]] = names[nm.lower()] if isinstance(nm, str) else 0
         if not isinstance(nm, str):
             unnamed_km2[vr[:-1], vc[:-1]] = km2
     # The water each reach gets from elsewhere: in from outside the map, over a dam, past a pond (crossbox.py), as the
@@ -156,7 +166,7 @@ for b, region in enumerate(box_of):
         st["z"][sel] = zbot[r, c]
         wr, wcl = np.clip(r[:, None, None] + o[:, None], 0, H - 1), np.clip(c[:, None, None] + o[None, :], 0, W - 1)
         win = name_at[wr, wcl]
-        own_named = win == names.get(st["name"], -1)
+        own_named = win == names.get(st["name"].lower(), -1)
         own_cell = own_named | ((win == 0) & (unnamed_km2[wr, wcl] <= st["cap"]))
         # the water carried from elsewhere, on the creek's own cells; on an unnamed reach's only when its full
         # drainage is within the same cap on the named reaches' full drainage: an unnamed reach beside a creek's
