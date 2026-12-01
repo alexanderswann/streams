@@ -460,6 +460,22 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     document.body.appendChild(f);
   }
 
+  // ---- the map's credits on a phone: folded to their ⓘ ----
+  // MapLibre's compact credits box opens itself as the map starts (and again as the credits text comes in) and folds
+  // only at the first drag: on a phone it stood open over the lower map at first load. It is folded whenever it opens
+  // without a tap of the user's; the ⓘ opens it, and the menu's "Data sources & credits" has the full page.
+  function foldCredits() {
+    const a = $(".maplibregl-ctrl-attrib");
+    if (!a) return;
+    let tapped = 0;
+    a.addEventListener("click", () => { tapped = Date.now(); }, true);
+    const fold = () => {
+      if (narrow() && Date.now() - tapped > 800 && a.classList.contains("maplibregl-compact-show")) a.classList.remove("maplibregl-compact-show");
+    };
+    new MutationObserver(fold).observe(a, {attributes: true, attributeFilter: ["class"]});
+    fold();
+  }
+
   // ---- the first visit's hint ----
   function hint() {
     const KEY = "streams.shell.hint.v1";
@@ -622,6 +638,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       const openMenu = menu(ofl);
       homeSheet(openMenu);
       fabs();
+      foldCredits();
       hint();
       setSheet();
       this.on = true;
