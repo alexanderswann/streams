@@ -284,14 +284,14 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
                               attribution: "USGS NHD · " + ((D.lbl || {}).credits || "TNC Natural Flows · PRISM Group, Oregon State University")});
     src("forks", D.forks); src("divides", D.divides); src("dlabels", labelPts);
 
-    // DEM color relief (05_score.py's hillshade.png per range, with its bounds: 06_map.py D.relief), as the 2D map had it
-    const reliefIds = [];
-    (D.relief || []).forEach((r, i) => {
-      const [w, s, e, n] = r.b;
-      map.addSource("relief" + i, {type: "image", url: new URL(r.u, location.href).href, coordinates: [[w, n], [e, n], [e, s], [w, s]]});
-      map.addLayer({id: "relief" + i, type: "raster", source: "relief" + i, layout: {visibility: "none"}, paint: {"raster-opacity": 0.75}});
-      reliefIds.push("relief" + i);
-    });
+    // DEM color relief (05_score.py's hillshade.png per range) as raster tiles, relief.pmtiles (tiles.py relief()): only
+    // the view's tiles load, and only once the layer is on (one image source per range loaded every image at the start)
+    const reliefIds = [], RT = (D.tiles || {}).relief;
+    if (RT && window.StreamsTiles) {
+      map.addSource("relief", {type: "raster", url: StreamsTiles.archive("relief.pmtiles"), tileSize: RT.px || 512});
+      map.addLayer({id: "relief", type: "raster", source: "relief", layout: {visibility: "none"}, paint: {"raster-opacity": 0.75}});
+      reliefIds.push("relief");
+    }
     // drainage tints and divides
     map.addLayer({id: "fork-fill", type: "fill", source: "forks", paint: {"fill-color": ["get", "c"], "fill-opacity": 0.08}});
     map.addLayer({id: "fork-line", type: "line", source: "forks",

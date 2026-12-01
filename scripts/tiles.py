@@ -12,11 +12,12 @@ wrote (map3d_data.js, map3d_layers.js, routes_data.js), into the same folder:
   map3d_core.js   the rest of MAP3D (labels, drainage list, gauges and the small layers), loaded at the start as now;
   land.pmtiles,   the land ownership layer's pieces and private parcels with their owners' names, and the tables
   land_core.js    its popups read (land(): map_land.js reads them once the layer is turned on);
+  relief.pmtiles  the "DEM color relief" overlay, each range's hillshade.png as raster tiles (relief());
   index.js        per reach outside lakes: miles, fish score, drainage, flow, species, gradient, lower end, order (the
                   filters' and Similar streams' mile counts), loaded after the first view.
 The pages read them through lib/streams/map_tiles.js. A layer added to TILED needs its own key there as the page's
 source name (map3d.html: src(k, D[k])). Usage: tiles.py <area output folder>"""
-import gzip, json, math, os, sys, time
+import gzip, io, json, math, os, sys, time
 import numpy as np
 import shapely
 from shapely.geometry import shape
@@ -210,6 +211,64 @@ def rings_shape(polys):
     return shapely.MultiPolygon(ps) if ps else None
 
 
+RELIEF_PX, RELIEF_Z, RELIEF_Q = 512, (4, 12), 75      # 512-px tiles: zoom 12 has zoom 13's 19 m pixels (the images' 30 m)
+
+
+def relief(src, out, ranges):
+    """relief.pmtiles: the "DEM color relief" overlay (05_score.py's hillshade.png per range, EPSG:3857, its bounds in
+    hillshade_bounds.json; 06_map.py D.relief lists the map's ranges) as raster tiles, 512 px WebP with alpha, zooms
+    4-12 (MapLibre's 5-13), the ranges painted in their order where they overlap. The page reads only the tiles in
+    view, and only once the layer is on: one image per range loaded every image at the start, on or off (18 MB on the
+    2-hour Lexington map). Returns the file's zoom range, bounds and mean tile bytes by zoom, or None (no ranges)."""
+    from PIL import Image
+    Image.MAX_IMAGE_PIXELS = None
+    path = f"{out}/relief.pmtiles"
+    if not ranges:
+        if os.path.exists(path):
+            os.remove(path)
+        return None
+    R0 = 6378137.0
+    W0 = 2 * math.pi * R0
+    mx = lambda lon: math.radians(lon) * R0
+    my = lambda lat: R0 * math.log(math.tan(math.pi / 4 + math.radians(lat) / 2))
+    rs = []
+    for r in ranges:
+        w, s, e, n = r["b"]
+        rs.append((f"{src}/{r['u']}", mx(w), my(s), mx(e), my(n)))
+    blobs = {}
+    for z in range(RELIEF_Z[0], RELIEF_Z[1] + 1):        # one zoom's RGBA tiles in memory at a time
+        ts = W0 / 2 ** z                                  # a tile's width in metres
+        tiles = {}
+        for p, x0, y0, x1, y1 in rs:
+            im = Image.open(p).convert("RGBA")
+            k = RELIEF_PX / ts                            # tile pixels per metre at this zoom
+            w2, h2 = max(1, round((x1 - x0) * k)), max(1, round((y1 - y0) * k))
+            if w2 < im.size[0]:                           # shrink first (no aliasing), then cut the tiles
+                im = im.resize((w2, h2), Image.LANCZOS, reducing_gap=3.0)
+            W, H = im.size
+            for tx in range(int((x0 + W0 / 2) // ts), int((x1 + W0 / 2) // ts) + 1):
+                for ty in range(int((W0 / 2 - y1) // ts), int((W0 / 2 - y0) // ts) + 1):
+                    ex = [(tx * ts - W0 / 2 - x0) / (x1 - x0) * W, ((tx + 1) * ts - W0 / 2 - x0) / (x1 - x0) * W]
+                    ey = [(y1 - (W0 / 2 - ty * ts)) / (y1 - y0) * H, (y1 - (W0 / 2 - (ty + 1) * ts)) / (y1 - y0) * H]
+                    t = im.transform((RELIEF_PX, RELIEF_PX), Image.EXTENT, (ex[0], ey[0], ex[1], ey[1]), Image.BILINEAR)
+                    if not t.getbbox():
+                        continue
+                    key = (z, tx, ty)
+                    tiles[key] = Image.alpha_composite(tiles[key], t) if key in tiles else t
+        for key, t in tiles.items():
+            if not t.getchannel("A").getbbox():
+                continue
+            b = io.BytesIO()
+            t.save(b, "WEBP", quality=RELIEF_Q, alpha_quality=50, method=4)
+            blobs[key] = b.getvalue()
+    bounds = (min(r["b"][0] for r in ranges), min(r["b"][1] for r in ranges),
+              max(r["b"][2] for r in ranges), max(r["b"][3] for r in ranges))
+    info = tilelib.write_pmtiles(path, blobs, tile_type=4, tile_compression=1, meta={"name": "relief"},
+                                 bounds=bounds, minzoom=RELIEF_Z[0], maxzoom=RELIEF_Z[1])
+    print("relief.pmtiles", {k: v for k, v in info.items() if k != "zb"}, len(rs), "ranges")
+    return {"z": list(RELIEF_Z), "px": RELIEF_PX, "b": [round(v, 5) for v in bounds], "zb": info["zb"]}
+
+
 def land(src, out):
     """land.pmtiles and land_core.js from 11c_land.py's land_data.js and 11d_parcels.py's parcels_data.js (map_land.js,
     the land ownership layer, reads them once it is turned on: its own vector source, so the map's other tiles carry
@@ -377,7 +436,7 @@ def build(src, out=None, D=None, R=None):
           max(len(b) for b in blobs.values()), flush=True)
 
     # ---- the rest, loaded at the start as today
-    core = {k: v for k, v in D.items() if k not in TILED and k not in ("streams", "streams_lake")}
+    core = {k: v for k, v in D.items() if k not in TILED and k not in ("streams", "streams_lake", "relief")}
     cls = {"roads": sorted({f["properties"].get("c") for f in (D.get("roads") or {}).get("features", [])} - {None}),
            "trails": sorted({(f["properties"].get("rk"), f["properties"].get("k")) for f in (D.get("trails") or {}).get("features", [])}, key=str),
            "parking": sorted({f["properties"].get("k") for f in (D.get("parking") or {}).get("features", [])} - {None}),
@@ -396,10 +455,13 @@ def build(src, out=None, D=None, R=None):
     print("index.js", len(ij), "bytes; gz", len(gzip.compress(ij.encode(), 9)))
     layers = sorted(m["id"] for m in ts.layers_meta)
     lnd = land(src, out)
+    rel = relief(src, out, D.get("relief"))
     core["tiles"] = {"view": view, "classes": cls, "alpha": ALPHA, "scale": SCALE, "n0": n0, "n": len(feats),
                      "land": bool(lnd),
+                     "relief": rel and {k: v for k, v in rel.items() if k != "zb"},       # relief.pmtiles (relief())
                      # mean tile bytes by zoom of each tile file (map_tiles.js estimate(): a view's size before saving)
-                     "zb": {"map.pmtiles": info["zb"], "detail.pmtiles": dinfo["zb"], **({"land.pmtiles": lnd["zb"]} if lnd else {})},
+                     "zb": {"map.pmtiles": info["zb"], "detail.pmtiles": dinfo["zb"], **({"land.pmtiles": lnd["zb"]} if lnd else {}),
+                            **({"relief.pmtiles": rel["zb"]} if rel else {})},
                      "detail_z": DETAIL_Z, "layers": layers, "bounds": ts.bounds}
     js = "window.MAP3D=" + json.dumps(core, separators=(",", ":")).replace("</", "<\\/").replace("<!--", "<\\u0021--") + ";\n"
     open(f"{out}/map3d_core.js", "w").write(js)
