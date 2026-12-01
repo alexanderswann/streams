@@ -212,14 +212,16 @@ class TileSet:
         self.bounds = [180, 90, -180, -90]
 
     def add_layer(self, name, geoms, props, minzoom=5, maxzoom=None, simplify=2.0, ids=None, buf=64, drop_props=None):
-        """geoms: lon/lat shapely array; props: list of dicts (None, "" and lists/dicts are left out); minzoom: int or
-        per-feature array; ids: the features' MVT ids; buf: the clip buffer in tile units; drop_props: {zoom: keys}
-        left out of the tiles below that zoom. Returns the number of feature pieces written."""
-        maxzoom = self.maxzoom if maxzoom is None else maxzoom
+        """geoms: lon/lat shapely array; props: list of dicts (None, "" and lists/dicts are left out); minzoom, maxzoom:
+        int or per-feature array (maxzoom: the set's last zoom when None); ids: the features' MVT ids; buf: the clip
+        buffer in tile units; drop_props: {zoom: keys} left out of the tiles below that zoom. Returns the number of
+        feature pieces written."""
+        mxz = np.broadcast_to(np.asarray(self.maxzoom if maxzoom is None else maxzoom), len(geoms))
         geoms = np.asarray(geoms, dtype=object)
-        ok = ~shapely.is_missing(geoms) & ~shapely.is_empty(geoms)
-        idx_all = np.flatnonzero(ok)
         mz = np.broadcast_to(np.asarray(minzoom), len(geoms))
+        ok = ~shapely.is_missing(geoms) & ~shapely.is_empty(geoms) & (mz <= mxz)
+        idx_all = np.flatnonzero(ok)
+        maxzoom = int(np.max(mxz[ok]))
         b = shapely.total_bounds(geoms[ok])
         self.bounds = [min(self.bounds[0], b[0]), min(self.bounds[1], b[1]), max(self.bounds[2], b[2]), max(self.bounds[3], b[3])]
         merc = to_merc(geoms[ok])
@@ -240,7 +242,7 @@ class TileSet:
             merc = shapely.make_valid(merc)
         prev = {}                                       # (feature, tx, ty) -> its unsimplified piece at the zoom above
         for z in range(max(self.minzoom, int(np.min(mz[ok]))), maxzoom + 1):
-            sel = np.flatnonzero(mz[idx_all] <= z)        # positions in merc / idx_all
+            sel = np.flatnonzero((mz[idx_all] <= z) & (mxz[idx_all] >= z))   # positions in merc / idx_all
             if not len(sel):
                 continue
             ts = tile_size(z)
@@ -282,7 +284,7 @@ class TileSet:
                 empty = shapely.is_empty(pieces) | shapely.is_missing(pieces)
                 if z < maxzoom:
                     prev = {(int(f_rep[j]), int(TX[j]), int(TY[j])): (None if empty[j] else pieces[j]) for j in range(len(f_rep))}
-                if simplify and z < maxzoom:
+                if simplify and z < self.maxzoom:           # full detail at the set's last zoom (deeper zooms reuse it)
                     pieces = shapely.simplify(pieces, simplify * ts / EXTENT, preserve_topology=(kind == 3))
             enc = []
             CH = 200000

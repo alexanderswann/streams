@@ -247,6 +247,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   const showPin = window.mapTools ? mapTools.pin(map, D.tiles.view) : () => {};
 
   let mode = "d", focus = null;
+  const LO_OP = 0.6;              // streams-lo's opacity (dimmed with the others by the focus and "Similar streams")
   let openAt = null;   // opens a feature's popup (wireInteraction)
   let calH = null;     // the half-month the fish colours are for (the trout calendar's "When"; null: any time)
   const focusMul =() => focus ? ["case", ["==", ["get", "d"], focus], 1, 0.1] : 1;
@@ -362,6 +363,12 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     }
 
     // streams: white casing on order 3+, then the coloured lines, big rivers drawn last
+    // the smaller streams before their own zoom (tiles.py streams-lo, the user 2026-12-01: "i like how it shows how much
+    // water there is around"): thin light lines under all the others, up to zoom 10, where every reach has its own line
+    if (window.StreamsTiles && ((D.tiles || {}).layers || []).includes("streams-lo"))
+      map.addLayer({id: "streams-lo", type: "line", source: "vt", "source-layer": "streams-lo", maxzoom: 10,
+        layout: {"line-cap": "round", "line-join": "round"},
+        paint: {"line-color": "#4f8fc9", "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.4, 9, 0.8], "line-opacity": LO_OP}});
     // the best remote trout water (fish score 55+), a wide orange band under the streams, as the 2D map had it
     map.addLayer({id: "best", type: "line", source: "streams", layout: {visibility: "none", "line-cap": "round", "line-join": "round"},
       filter: ["all", [">=", ["to-number", ["get", "fs"], 0], 55], ["!", ["has", "lk"]]],
@@ -377,7 +384,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     map.addLayer({id: "streams", type: "line", source: "streams",
       layout: {"line-cap": "round", "line-join": "round", "line-sort-key": ["get", "o"]},
       paint: {"line-color": ["get", "cd"], "line-width": zw("wd", HOVER(3)), "line-opacity": PX("od")}});
-    ov.unshift(["streams", "Streams (≥0.4 sq mi; ≥0.1 if named or year-round)", "<span style='color:#1864ab'>━</span>", ["halo", "like-glow", "streams"], true],
+    ov.unshift(["streams", "Streams (≥0.4 sq mi; ≥0.1 if named or year-round)", "<span style='color:#1864ab'>━</span>", ["streams-lo", "halo", "like-glow", "streams"], true],
                ["basins", "Drainage outlines &amp; names", "<span style='color:#3d4651'>▭</span>",
                 ["fork-fill", "fork-line", "divide", "dlab", "flab"], true]);
 
@@ -667,6 +674,8 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     map.setPaintProperty("streams", "line-opacity", ["*", PX("o" + k), focusMul(), likeMul(0.12)]);
     map.setPaintProperty("like-glow", "line-width", zw("w" + k, 7));
     map.setPaintProperty("halo", "line-width", zw("w" + k, 2.6));
+    if (map.getLayer("streams-lo")) map.setPaintProperty("streams-lo", "line-opacity",
+      ["*", LO_OP, focus ? ["case", ["==", ["get", "d"], focus], 1, 0.1] : 1, likeMul(0) === 1 ? 1 : 0.12]);
     map.setPaintProperty("halo", "line-opacity", ["*", focus ? ["case", ["==", ["get", "d"], focus], 0.85, 0] : 0.85, likeMul(0)]);
     map.setPaintProperty("fork-fill", "fill-opacity", mode !== "d" ? 0 : focus ? ["case", ["==", ["get", "drainage"], focus], 0.1, 0.02] : 0.08);
     map.setPaintProperty("divide", "line-opacity", focus ? ["case", ["==", ["get", "drainage"], focus], 0.7, 0.2] : 0.6);
@@ -773,6 +782,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       const k = ["all", lakesOn ? ["!", ["has", "lk"]] : ["all"], window.streamFilter ? streamFilter.expr() : ["all"]];
       const set = (id, f) => { if (map.getLayer(id)) map.setFilter(id, f); };
       set("streams", k);
+      set("streams-lo", ["boolean", !(window.streamFilter && streamFilter.expr().length > 1)]);   // a filter on: the reaches it lets through only
       set("halo", ["all", [">=", ["get", "o"], 3], k]);
       const le = window.streamSpecs && streamSpecs.expr();
       set("like-glow", le ? ["all", k, le] : ["boolean", false]);
