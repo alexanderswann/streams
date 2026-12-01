@@ -405,8 +405,31 @@
     return [est, pick[0]];
   };
 
+  // ---- backups for other apps, loaded on first use: lib/streams/export.js (GPX/KML for Gaia GPS and onX) and
+  // lib/streams/mappdf.js (a georeferenced map PDF of the view, for Avenza Maps or paper). Each defines its global with
+  // open(ctx); ctx: {map, area, label, root, bounds: () => [[s, w], [n, e]] of the view on the screen (2D) or null,
+  // online: () => whether there is a connection, note: (text, cls) => a line under the panel}. A row shows only where
+  // the site lists the module (an area's offline.json, shared files) or a saved copy holds it.
+  const TOOLS = [["export", "lib/streams/export.js", "StreamsExport", "Gaia GPS / onX",
+                  "the creeks, falls and trailheads as GPX or KML", "Export"],
+                 ["mappdf", "lib/streams/mappdf.js", "StreamsPDF", "Map PDF of this view",
+                  "USGS topo with the creeks, for Avenza Maps or paper", "Make"]];
+  const toolWait = {};
+  function tool(name) {
+    const t = TOOLS.find(x => x[0] === name);
+    if (!t) return Promise.reject(new Error("no such tool"));
+    if (window[t[2]]) return Promise.resolve(window[t[2]]);
+    return toolWait[name] || (toolWait[name] = new Promise((ok, no) => {
+      const s = document.createElement("script");
+      s.src = ROOT + t[1];
+      s.onload = () => window[t[2]] ? ok(window[t[2]]) : (delete toolWait[name], no(new Error("not loaded")));
+      s.onerror = () => { delete toolWait[name]; s.remove(); no(new Error("offline")); };
+      document.head.appendChild(s);
+    }));
+  }
+
   // panel(host, opts): host = the element the section goes in; opts.view() = the view's bounds [[s, w], [n, e]] or null
-  // (the 3D map: none, its tilted view has no box), opts.label, opts.onSaved()
+  // (the 3D map: none, its tilted view has no box), opts.label, opts.onSaved(), opts.map (the MapLibre map: the backups)
   function panel(host, opts) {
     style();
     const key = areaKey, box = areaBounds();
@@ -429,6 +452,7 @@
       ${opts.view ? `<div class="orow"><div>This view to zoom <select class="ozv"></select><div class="odim ozvs"></div></div>
         <button class="ob alt" data-act="view">Save</button></div>` : `<div class="odim">To keep a view's detail (zoom 16), save it on the 2D map.</div>`}
       <div class="olist oreg"></div>
+      <div class="otools"></div>
       <div class="oprog"><div class="obar"><i></i></div><div class="orow"><span class="odim opt"></span>
         <button class="ob alt" data-act="cancel">Stop</button></div></div>
       <div class="odim omsg"></div>
@@ -497,6 +521,10 @@
       b.classList.toggle("alt", !!mx && !mx.lite && !upd);
       b.disabled = (!mx || mx.lite) && !Lx;
       $(".oas").innerHTML = mx && upd ? `<div><span></span><a data-act="remove-area">Remove the saved copy</a></div>` : "";
+      const have = new Set(Lx ? (Lx.shared || []).map(f => f[0]) : Object.keys((mx && mx.files) || {}).map(u => u.slice(ROOT.length)));
+      const tl = TOOLS.filter(t => have.has(t[1]));
+      $(".otools").innerHTML = tl.length ? `<div class="os">Backups for other apps</div>` + tl.map(t =>
+        `<div class="orow"><div>${t[3]}<div class="odim">${t[4]}</div></div><button class="ob alt" data-act="tool" data-tool="${t[0]}">${t[5]}</button></div>`).join("") : "";
       const rec = await getMeta("tiles", key);
       await loadRegions();
       $(".oreg").innerHTML = (rec ? rec.regions : []).map(r => `<div><span>✓ ${esc(r.name)} to zoom ${r.z} · ${MB(r.bytes)}` +
@@ -529,6 +557,15 @@
       e.preventDefault(); e.stopPropagation();
       const act = a.dataset.act;
       if (act === "cancel") { if (job) job.cancel(); return; }
+      if (act === "tool") {
+        msg("");
+        try {
+          const m = await tool(a.dataset.tool);
+          await m.open({map: opts.map || null, area: key, label: opts.label, root: ROOT, bounds: opts.view || (() => null),
+                        online: () => net.on, note: msg});
+        } catch (err) { msg(net.on ? "That didn't load: try again." : "It needs a connection the first time.", "oerr"); }
+        return;
+      }
       if (act === "area" && meta && !upd) await confirmRemove();
       else if (act === "area") await run(async j => {
         const was = meta && !meta.lite;
@@ -680,7 +717,7 @@
     const host = opts.host || document.body;
     const sec = document.createElement("div");
     host.appendChild(sec);
-    panel(sec, {label: ((window.MAP3D || {}).lbl || {}).title, view: opts.view});   // view: the 2D map (map3d.html flat)
+    panel(sec, {label: ((window.MAP3D || {}).lbl || {}).title, view: opts.view, map});   // view: the 2D map (map3d.html flat)
     let undo = null;
     onNet(async on => {
       const far = [...document.querySelectorAll("input[name=base]")].filter(r => r.value !== "topo");
@@ -771,7 +808,7 @@
     }
   }
 
-  window.StreamsOffline = {map2d, map3d, overview, page, check, onNet, test: setTest, root: ROOT, area: areaKey,
+  window.StreamsOffline = {map2d, map3d, overview, page, check, onNet, test: setTest, root: ROOT, area: areaKey, tool,
                            net: () => net.on, canSave: CAN,
                            saved: async key => !!(CAN && await getMeta("area", key || areaKey))};   // (map_gauges.js)
 })();
