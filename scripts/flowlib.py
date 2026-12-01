@@ -1,5 +1,5 @@
 """Shared helpers for the flow evidence (05b_flow.py, data/validate_flow.py)."""
-import os, json, numpy as np, pandas as pd, geopandas as gpd, pyogrio
+import os, json, math, numpy as np, pandas as pd, geopandas as gpd, pyogrio
 from shapely.geometry import box
 import shapely, shapely.ops
 from config import REGIONS, CRS, SHARED, SHARED_DERIVED, NATIONAL, AREA, has, derived_dir
@@ -500,13 +500,16 @@ def below_lake(geom, carried, in_lake, lakes=None, limit=LAKE_NEAR_M, low=None):
                 break
             chain.append((j, d))
             creek = [k for k in donors[j] if not in_lake[k] and carried[k] > 0]
-            new = carried[j] - sum(carried[k] for k in creek)
+            new = carried[j] - math.fsum(carried[k] for k in creek)
             if any(in_lake[k] for k in donors[j]) or (carried[j] > 0 and new >= 0.5 * carried[j] and at_lake[j]):
                 break                                    # the lake water enters at this reach's start
             if not creek:
                 d = np.inf
                 break
-            k = max(creek, key=lambda q: carried[q])
+            # the donor carrying the most lake water; between equals, the one whose end is nearest this reach's start,
+            # then by its end's position, not by the reaches' row order (Grass Pond Outlet read 1 F warmer when rows
+            # elsewhere moved, 2026-11-25)
+            k = min(creek, key=lambda q: (-carried[q], start[j].distance(end[q]), end[q].x, end[q].y))
             d += length[k]
             if d > limit:
                 d = np.inf

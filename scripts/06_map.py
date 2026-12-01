@@ -1613,7 +1613,16 @@ def beside_creeks(feat, step=10.0, max_d=80.0, min_run=40.0):
     pv_ = np.where(own[pv_] == own, pv_, idx)
     tx, ty = X[nx_] - X[pv_], Y[nx_] - Y[pv_]
     sd, so, dm = np.zeros(len(idx), np.int8), np.zeros(len(idx)), np.full(len(idx), np.nan)
-    (pi, ci), dist = shapely.STRtree(cg).query_nearest(pts, max_distance=max_d, return_distance=True, all_matches=False)
+    # the nearest creek to each point; between creeks equally near, the higher order, then the creek's own position
+    # (west, south, longer first), not the creeks' row order: rows a change elsewhere adds or moves flipped which of two
+    # creeks a road beside both followed (58 road and trail splits on 12 maps, 2026-11-25)
+    (pi, ci), dist = shapely.STRtree(cg).query_nearest(pts, max_distance=max_d, return_distance=True, all_matches=True)
+    if len(pi):
+        bx_ = shapely.bounds(cg)
+        o_ = np.lexsort((-shapely.length(cg)[ci], bx_[ci, 1], bx_[ci, 0], -co[ci], dist, pi))
+        pi, ci, dist = pi[o_], ci[o_], dist[o_]
+        k_ = np.r_[True, pi[1:] != pi[:-1]]
+        pi, ci, dist = pi[k_], ci[k_], dist[k_]
     if len(pi):
         cl = cg[ci]
         pos = shapely.line_locate_point(cl, pts[pi])

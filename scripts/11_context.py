@@ -786,7 +786,12 @@ def attrs(gdf, key, buf):
             whole = g[two].assign(_line=line[two].values).dissolve("_line").geometry
             g.loc[two, "geometry"] = whole.reindex(line[two].values).values
     out = pd.DataFrame({key: gdf[key]})
-    j = gpd.sjoin(g, fire_s[["fire", "year", "geometry"]], predicate="intersects").sort_values("year", ascending=False)
+    # the latest fire; between fires of one year, the one covering more of the reach's buffer, then by name, not by row
+    # order (its name gives the burn severity read below: 9 LA reaches changed fire when rows moved, 2026-11-25)
+    fs_ = fire_s[["fire", "year", "geometry"]].reset_index(drop=True)
+    j = gpd.sjoin(g, fs_, predicate="intersects")
+    j["_cov"] = shapely.area(shapely.intersection(j.geometry.values, fs_.geometry.values[j.index_right.to_numpy()]))
+    j = j.sort_values(["year", "_cov", "fire"], ascending=[False, False, True], kind="mergesort")
     first = j.groupby(key).first()
     out["burn_year"] = out[key].map(first.year)
     out["burn_fire"] = out[key].map(first.fire)
