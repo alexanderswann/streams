@@ -402,6 +402,72 @@ ARCHIVED_AREAS = {
         }),
 }
 
+# ---- New areas (2026-11-30): outlines the user approved, not built yet. Their entries wait here, outside AREAS: every
+# step, driver, check and page reads AREAS, and none of them has a map yet. AREA=<one of them> builds it (below it joins
+# AREAS for that build); once its first build is checked, its entry moves into AREAS like the others. Each outline
+# (data/outlines/<key>.geojson) holds the most known falls, swimming holes and trout water for a map of sensible size;
+# no edge cuts a lake or reservoir of 0.5 km2 or more, and the big rivers cross the edges rather than run along them
+# (the proposals, with pictures and counts: new-areas/ in the overview session's notes). The user's answers, relayed by
+# the overview session: Western NC and the southern Sierra "Full maps" (a small test box first: tests/new_areas.json);
+# northern California "Both, as two maps" (the Feather–Yuba–American foothills now, Shasta–Lassen later); Oregon "Add
+# the McKenzie", keeping the Washington side of the Gorge. Homes: the overview's defaults, which the user may change.
+# The outlines are 10,000-17,000 km2: past what one box holds (derive.py's MAX_BOX_KM2), so their range boxes come from
+# box_layout.py, as Lexington's do, before the first build.
+NEW_AREAS = {
+    # The Blue Ridge escarpment from the Cullasaja Gorge, Highlands and Cashiers through Panthertown, Toxaway, Gorges
+    # State Park, Pisgah, DuPont, Brevard, Saluda, the Green River and Hickory Nut Gorge, then north-east past Old Fort,
+    # the Black Mountains, Linville Gorge, Wilson Creek and Grandfather to Boone, and on north to the Virginia line: western
+    # Ashe with Jefferson and the South Fork New River's headwaters, the Tennessee line on the west. There it meets the
+    # Lexington map's 3-hour oval (the user, 2026-11-30: "Stretch WNC north to meet"): the shared 25.5 km of edge is the
+    # oval's own line, so the two touch without overlapping; re-fit this edge if that oval is redrawn. With the South
+    # Carolina side (Jocassee Gorges, Table Rock, Caesars Head) and the South Mountains. 14,817 km2: NC 12,575, SC 2,028,
+    # TN 214; 861 known falls. It meets the Smokies and North Georgia maps' boxes without overlapping them. Lake Jocassee
+    # is inside whole and Lake Keowee outside: the two touch at Jocassee Dam (268 m), and the edge passes between them
+    # there. Two long trails (the user, 2026-11-30: "both"): the Mountains-to-Sea Trail along the Parkway, and the
+    # Appalachian Trail at the Roan.
+    "w_nc": dict(
+        label="Western North Carolina", outline="data/outlines/w_nc.geojson",
+        long_trail=[("Mountains-to-Sea Trail", "MST", r"Mountains[- ]to[- ]Sea"),
+                    ("Appalachian Trail", "AT", r"Appalachian (National Scenic )?Trail")],
+        home=dict(label="30305 Atlanta (Buckhead)", lon=-84.3850, lat=33.8317)),
+    # Kennedy Meadows to Mammoth: the Sierra from the Kern canyon above Kernville and Kennedy Meadows north through Sequoia
+    # and Kings Canyon, the Kaweah forks (Three Rivers on the edge), the Tule forks, Pine Flat, Shaver, Huntington,
+    # Mammoth Pool and Bass Lake, to Devils Postpile and Mammoth Lakes (37.72 N; June Lake, Crowley Lake and Yosemite out).
+    # The east edge keeps to the foot of the range, 5 km or more from the Owens River and the Los Angeles Aqueduct; the
+    # valley towns stay just outside. 15,934 km2, all California; 236 known falls.
+    "s_sierra": dict(
+        label="Southern Sierra Nevada", outline="data/outlines/s_sierra.geojson",
+        long_trail=("Pacific Crest Trail", "PCT", r"^PCT|Pacific Crest"),
+        home=dict(label="90404 Santa Monica", lon=-118.4735, lat=34.0275)),
+    # The Feather, Yuba and American rivers, Chico to Truckee: Big Chico and Butte creeks, Lake Oroville (whole, with the
+    # Thermalito pools), Feather Falls, the Middle Fork Feather, the Lakes Basin, the North, Middle and South Yuba, the Bear,
+    # the American's forks from Auburn up to the crest west of Lake Tahoe, the Rubicon and the South Fork at Coloma. Folsom
+    # Lake, Lake Tahoe, Sierra Valley and Lake Davis stay out. 15,346 km2, all California; 64 known falls, 11 swimming
+    # holes (the most of any part of northern California).
+    "feather_yuba": dict(
+        label="Feather, Yuba & American rivers", outline="data/outlines/feather_yuba.geojson",
+        long_trail=("Pacific Crest Trail", "PCT", r"^PCT|Pacific Crest"),
+        home=dict(label="90404 Santa Monica", lon=-118.4735, lat=34.0275)),
+    # Mount Shasta, the McCloud, Burney, Hat Creek and Lassen: Weed, Mount Shasta, Dunsmuir, Castle Crags and the upper
+    # Sacramento; the McCloud; Burney Falls, Lake Britton and the Pit; Fall River Mills, Hat Creek and Old Station;
+    # Lassen Volcanic NP, Mineral, Battle, Mill and Deer creeks. Shasta Lake (3.7 km or more from the edge), Redding,
+    # Whiskeytown and Lake Almanor stay out. 10,021 km2, all California; 66 known falls. The second northern California
+    # map: built after feather_yuba.
+    "shasta_lassen": dict(
+        label="Mount Shasta, McCloud & Lassen", outline="data/outlines/shasta_lassen.geojson",
+        long_trail=("Pacific Crest Trail", "PCT", r"^PCT|Pacific Crest"),
+        home=dict(label="90404 Santa Monica", lon=-118.4735, lat=34.0275)),
+    # The Columbia River Gorge on both banks (Camas and Troutdale to Hood River and Mosier; Stevenson, Carson, the Wind
+    # and Little White Salmon in Washington), Mount Hood and the Hood River valley, the Sandy, Clackamas and Molalla,
+    # Silver Falls and the Little North Santiam, the North Santiam with Detroit Lake, the South Santiam above Sweet Home
+    # with Green Peter and Foster, and the McKenzie from Vida to Clear Lake; the edge follows the Cascade crest. Portland,
+    # Salem, the Willamette Valley floor and Eugene stay out. 17,154 km2: OR 14,800, WA 2,354; 415 known falls.
+    "or_cascades": dict(
+        label="Columbia Gorge & the Oregon Cascades", outline="data/outlines/or_cascades.geojson",
+        long_trail=("Pacific Crest Trail", "PCT", r"^PCT|Pacific Crest"),
+        home=dict(label="97205 Portland (downtown)", lon=-122.6866, lat=45.5190)),
+}
+
 # Areas kept outside this file (2026-11-23): AREAS_FILE names a JSON file of more entries in the same form, for the
 # new-area tests (new_area_test.sh), which build a place in a scratch copy without editing anything here. An entry
 # there never replaces one here; nothing outside such a run sees it (publish_site.sh lists only the areas above).
@@ -415,6 +481,8 @@ AREA = os.environ.get("AREA", "la")
 if AREA in ARCHIVED_AREAS:
     raise SystemExit(f"AREA={AREA}: archived since 2026-11-30 (config.py's ARCHIVED_AREAS, the user's word): nothing is "
                      "built, tested or published for it")
+if AREA in NEW_AREAS and AREA not in AREAS:     # a new area's own build (see NEW_AREAS above)
+    AREAS[AREA] = NEW_AREAS[AREA]
 if AREA not in AREAS:
     raise SystemExit(f"AREA={AREA!r} is not one of {', '.join(AREAS)}")
 
