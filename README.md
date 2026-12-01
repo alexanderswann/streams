@@ -918,9 +918,11 @@ loses score only where the harm is near-certain; when unsure, a possible trout s
   set elevation with no dam flagged above it. Nothing stops a tailwater at the next reservoir: lower Piru Creek below
   Lake Piru takes Pyramid Dam's (rightly year-round, by the gauge below Santa Felicia Dam, but its popup credits
   Pyramid Lake's releases).
-- **gradient:** 1–8% best. **remoteness:** typical bike+hike approach along the reach, 0 → 120+ min, with each
+- **gradient:** 1–8% best; on wild brook trout water 1–12% (the user's choice, 2026-11-30: brook trout hold the steep
+  step-pool headwaters, which the 1–8% band marked down for wadeability). **remoteness:** typical bike+hike approach along the reach, 0 → 120+ min, with each
   minute ridden counted twice (`RIDE_REMOTENESS`): most anglers walk in, so a road closed to cars keeps most out.
-- **burn:** fire since 2016, ×0.4 if ≤2 years ago, ×0.7 if 3–5, ×0.9 if 6–9, scaled by the fire's soil burn severity
+- **burn:** fire since 2016, ×0.4 if ≤2 years ago, ×0.9 if 3–5, nothing after (the user's choice, 2026-11-30: trout
+  connected to unburned water recover in about 1–4 years; until then ×0.7 at 3–5 and ×0.9 at 6–9), scaled by the fire's soil burn severity
   where the Forest Service mapped it (BAER): high 100%, moderate 75%, low 40%, very low 15%. A channel takes the ash
   of the slopes above it, so the USGS post-fire debris-flow hazard sets a floor (high 100%, moderate 75%, low 40%),
   and marks down a reach below a burn too. Where neither maps the severity, the fire marks nothing down; the BAER layer

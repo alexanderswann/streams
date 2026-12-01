@@ -34,9 +34,10 @@ def rebuilt(p):
     W, S, wt, cp, sp, am, bm = float(t[0]), float(t[1]), val(t[2], None), val(t[3], 0.0), val(t[4], 20.0), val(t[6], 0.0), val(t[7], 0.0)
     nn, gr = (0.0 if t[5] == "-" else int(t[5]) / 100), float(p["gr"])
     B = H = T = CH = K = 1.0
-    C, tw = None, False
+    C, tw, brook = None, False, False
     for k in t[8:]:
         if k == "t": T = 1.2
+        elif k == "b": brook = True        # wild brook trout water: gradient best to 12 % (scoring.BROOK_GRAD_TOP)
         elif k == "c": CH = 0.2
         elif k == "x": K = 0.5
         elif k == "w": tw = True
@@ -49,7 +50,7 @@ def rebuilt(p):
     north = clip((nn + 0.15) / 0.30)
     c1 = C if C is not None else 1.0 if tw else clip((25 - wt) / 5)
     thermal = 0.5 * c1 + 0.35 * shade + 0.15 * north
-    grad = clip(1 - max(max(1 - gr, gr - 8), 0.0) / 10)
+    grad = clip(1 - max(max(1 - gr, gr - (12 if brook else 8)), 0.0) / 10)
     remote = clip((am + bm) / 120)
     x = 100 * W * (0.30 * S + 0.30 * thermal + 0.15 * grad + 0.25 * remote) * B * T * H * CH * K
     return min(max(x, 0.0), 100.0)

@@ -43,7 +43,9 @@
     r.north = clip(((r.nn == null ? 0 : r.nn) + 0.15) / 0.30);
     r.c1 = r.C != null ? r.C : r.tw ? 1 : clip((25 - r.wt) / 5);
     r.thermal = 0.5 * r.c1 + 0.35 * r.shade + 0.15 * r.north;
-    r.G = clip(1 - Math.max(Math.max(1 - r.gr, r.gr - 8), 0) / 10);
+    // scoring.GRAD_TOP, BROOK_GRAD_TOP: best 1-8 %, on wild brook trout water 1-12 % (the user's choice, 2026-11-30)
+    r.gtop = r.brook ? 12 : 8;
+    r.G = clip(1 - Math.max(Math.max(1 - r.gr, r.gr - r.gtop), 0) / 10);
     r.R = clip(((r.am == null ? 0 : r.am) + (r.bm == null ? 0 : r.bm)) / 120);
     r.habitat = 0.30 * r.S + 0.30 * r.thermal + 0.15 * r.G + 0.25 * r.R;
     r.raw = 100 * r.W * r.habitat * r.B * r.T * r.H * r.Ch * r.K;
@@ -77,7 +79,7 @@
       ["Shade", `${Math.round(100 * r.shadeAll)}%: tree canopy\u00a0${r.cp == null ? "?" : r.cp + "%"}, terrain\u00a0` +
        `${r.sp == null ? "?" : r.sp + "%"}`, r.shade < 1 ? "full from 45%" : ""],
       ["Slope", face(r.nn), r.north < 1 ? "full facing north" : ""],
-      ["Gradient", `${(+r.gr).toFixed(1)}%`, r.G < 1 ? "best 1–8%" : ""],
+      ["Gradient", `${(+r.gr).toFixed(1)}%`, r.G < 1 ? (r.brook ? "best 1–12% on brook trout water" : "best 1–8%") : ""],
       ["Remoteness", `typical approach ${mins}\u00a0min` + (ride > 0 ? `, ${ride} of them ridden, counted twice` : ""),
        r.R < 1 ? "full from 2\u00a0h" : ""]];
     const row = (a, b, c, cls) => `<tr${cls ? ` class="${cls}"` : ""}><td>${a}</td><td>${b}</td><td>${c}</td></tr>`;

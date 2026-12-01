@@ -65,10 +65,12 @@ fish_score (0-100) = 100 x water x (0.30 size + 0.30 thermal + 0.15 gradient + 0
              A tailwater below a dam that releases cold water from the reservoir's bottom (TAILWATERS: the West Fork
              San Gabriel below Cogswell, Piru Creek below Pyramid) gets the water-temperature part in full: the
              estimate knows nothing of the dam
-  gradient   1-8% best (pool-riffle to step-pool), falling off over 10%
+  gradient   1-8% best (pool-riffle to step-pool), falling to nothing 10 points past it; on wild brook trout water
+             (brook_water) 1-12% (BROOK_GRAD_TOP): brook trout hold the steep step-pool headwaters, and that water was
+             marked down for wadeability, not for its trout (the user's choice, 2026-11-30, trout-research R5)
   remoteness typical bike+hike approach along the reach, 0 -> 120+ minutes, each minute ridden counted RIDE_REMOTENESS
              times: most anglers walk in, so a road closed to cars keeps most of them out
-  burn       fire since 2016: <=2 years ago x0.4, 3-5 x0.7, 6-9 x0.9, scaled by the fire's soil burn severity where the
+  burn       fire since 2016: <=2 years ago x0.4, 3-5 x0.9, 6+ nothing (BURN_YEARS), scaled by the fire's soil burn severity where the
              Forest Service mapped it (BAER): high 100%, moderate 75%, low 40%, very low 15%. A channel also takes the
              ash and sediment of the burned slopes above it, so the USGS post-fire debris-flow hazard sets a floor (high
              100%, moderate 75%, low 40%), and a reach below a recent burn that didn't burn itself is penalised from the
@@ -188,11 +190,21 @@ def attach(gdf, key, region_dirs, kind):
     return gpd.GeoDataFrame(out, geometry="geometry", crs=gdf.crs)
 
 
+# The burn term's age factor: (years since the fire, at most) -> factor; 1 after the last. The first two years are the
+# post-fire floods and debris flows, which do the harm (Gresswell 1999); trout that stay connected to unburned water
+# are back to or above unburned numbers within about 1-4 years (Rieman et al. 1997, Boise redband trout; Sestrich et
+# al. 2011, Bitterroot westslope cutthroat; Dunham et al. 2003). Until 2026-11-30 it was x0.7 at 3-5 years and x0.9 at
+# 6-9; the user chose this ("Burn recovery", trout-research R6, measured on pub_e648f7b: nothing moves today, the
+# 2024-2025 LA burns gain from 2027). A population isolated above a barrier may not come back, but the maps hold no
+# barriers, and a penalty only where the harm is near-certain is the standing rule
+BURN_YEARS = ((2, 0.4), (5, 0.9))
+
+
 def burn_factor(year, sev=None):
     """The burn term from the fire's year and its severity (0-1, BAER or the debris-flow hazard). A severity nobody
     mapped counts as none: the fire marks nothing down (module docstring)."""
     yrs = THIS_YEAR - year
-    f = np.where(pd.isna(year), 1.0, np.select([yrs <= 2, yrs <= 5, yrs <= 9], [0.4, 0.7, 0.9], 1.0))
+    f = np.where(pd.isna(year), 1.0, np.select([yrs <= y for y, _ in BURN_YEARS], [v for _, v in BURN_YEARS], 1.0))
     return f if sev is None else 1 - (1 - f) * np.where(pd.isna(sev), 0.0, sev)
 
 
@@ -218,6 +230,13 @@ RIDE_REMOTENESS = 2.0    # a minute ridden on the approach counts as this many m
 # brook trout, all 12 maps, stocking and lakes left out (2026-11-23, on the reaches of the 0.1 sq mi floor): agency
 # surveys 31 / 4.6 km^2 (80 and 287 records: 6.7), iNaturalist 59 / 9.8 km^2 (1,120 and 423: 6.0). The lower one
 BROOK_SCALE = 6.0
+# Gradient term: full credit from 1 % to GRAD_TOP, nothing 10 points past either end; on wild brook trout water
+# (brook_water) to BROOK_GRAD_TOP. Brook trout hold the steep headwaters (Larson & Moore 1985; NPS, Great Smoky
+# Mountains): the Smokies' brook trout records lie at a median 11 % slope, 42 % of their miles over 15 % (bluelining
+# report, 2026-11-25), and the 1-8 % band marked that water down for wadeability. The user chose 12 % ("Steep brook
+# creeks", trout-research R5, 2026-11-30; measured on pub_e648f7b: raises only, Vermont +224 mi of best water, the
+# Smokies +65). The popups' breakdown (map_score.js) reads the brook flag b for it
+GRAD_TOP, BROOK_GRAD_TOP = 8.0, 12.0
 HEAT_START, HEAT_FULL, HEAT_FLOOR = 29.0, 30.5, 0.2    # August mean air, C
 WARM_GATE_F, WARM_FACTOR = 74, 0.5      # warm-water gate (module docstring): summer water estimate, degrees F
 # Dry creeks the flow model rates flowing (water term, (1) and (2)): measured on the USGS gauges of all 12 areas,
@@ -759,7 +778,7 @@ def score(s, left_out=None):
     no_est = float(np.clip((WATER_ZERO - avg) / (WATER_ZERO - WATER_FULL), 0, 1)) if np.isfinite(avg) else 0.5
     cool = np.clip((WATER_ZERO - wt) / (WATER_ZERO - WATER_FULL), 0, 1).fillna(no_est)
     thermal = 0.5 * np.where(tw.ne(""), 1.0, cool) + 0.35 * shade + 0.15 * north
-    grad = band(s.gradient_pct, 1, 8, 10)
+    grad = band(s.gradient_pct, 1, np.where(np.asarray(brook, bool), BROOK_GRAD_TOP, GRAD_TOP), 10)
     ridden = num(s, "bike_med_min").fillna(0)          # 08_hike.py: the minutes of the typical approach ridden
     remote = np.clip((s.approach_med_min.fillna(0) + (RIDE_REMOTENESS - 1) * ridden) / 120, 0, 1)
     dfl = s["debris_flow"].fillna("").astype(str) if "debris_flow" in s else pd.Series("", index=s.index)

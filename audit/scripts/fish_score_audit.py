@@ -32,7 +32,8 @@ def band(x, lo, hi, soft):
 def terms(s):
     big = s.area_full_km2.fillna(s.area_km2)
     size = np.clip(np.log10(big.clip(lower=1e-6)) / np.log10(50), 0, 1)
-    grad = band(s.gradient_pct, 1, 8, 10)
+    brook = s["brook_size"].fillna(False).astype(bool) if "brook_size" in s else False
+    grad = band(s.gradient_pct, 1, np.where(brook, 12.0, 8.0), 10)    # scoring.BROOK_GRAD_TOP on brook trout water
     ridden = s.bike_med_min.fillna(0)
     remote = np.clip((s.approach_med_min.fillna(0) + ridden) / 120, 0, 1)
     base = 0.30 * size + 0.30 * s.thermal + 0.15 * grad + 0.25 * remote

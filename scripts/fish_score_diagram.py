@@ -125,9 +125,10 @@ panel(ax, "T · northness  (×0.15)", "south-facing → 0,  north-facing → 1",
 ax = fig.add_subplot(gs[2, 4])
 g = np.linspace(0, 25, 300)
 curve(ax, g, band(g, 1, 8, 10), C["grad"])
+curve(ax, g, band(g, 1, 12, 10), C["grad"], ls=(0, (3, 2)))      # scoring.BROOK_GRAD_TOP: wild brook trout water (dashed)
 ax.axvspan(1, 8, color=C["grad"], alpha=0.08, lw=0)
 ax.set_xlabel("gradient (%)"); ax.set_ylim(-0.03, 1.05)
-panel(ax, "G  gradient", "full 1–8%, zero by 18%", C["grad"])
+panel(ax, "G  gradient", "full 1–8%, zero by 18%; brook trout water (dashed) 1–12%", C["grad"])
 
 ax = fig.add_subplot(gs[2, 5])
 m = np.linspace(0, 180, 300)
@@ -156,15 +157,15 @@ pos = ax.get_position(); ax.set_position([pos.x0, pos.y0, pos.width * 0.66, pos.
 
 ax = fig.add_subplot(gs[3, 2:4])
 sevs = [("high", 1.0), ("moderate", 0.75), ("low", 0.4), ("very low", 0.15), ("not mapped", 0.0)]
-yrs = [("≤ 2 yr", 0.4), ("3–5 yr", 0.7), ("6–9 yr", 0.9), ("10+ / none", 1.0)]
+yrs = [("≤ 2 yr", 0.4), ("3–5 yr", 0.9), ("6+ / none", 1.0)]           # scoring.BURN_YEARS
 grid = np.array([[1 - (1 - b) * s for _, b in yrs] for _, s in sevs])
 cmap = LinearSegmentedColormap.from_list("seq", ["#3d3c39", "#f4f3f0"])
 ax.imshow(grid, cmap=cmap, vmin=0.35, vmax=1.05, aspect="auto")
 for i in range(len(sevs)):
-    for j in range(4):
+    for j in range(len(yrs)):
         ax.text(j, i, f"{grid[i, j]:.2f}", ha="center", va="center", fontsize=10,
                 color=SURF if grid[i, j] < 0.7 else INK, weight="bold")
-ax.set_xticks(range(4)); ax.set_xticklabels([y for y, _ in yrs])
+ax.set_xticks(range(len(yrs))); ax.set_xticklabels([y for y, _ in yrs])
 ax.set_yticks(range(len(sevs))); ax.set_yticklabels([s for s, _ in sevs])
 ax.set_xlabel("years since fire (fires since 2016)"); ax.set_ylabel("burn severity / debris hazard")
 for sp in ax.spines.values(): sp.set_visible(False)
