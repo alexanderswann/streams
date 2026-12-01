@@ -90,6 +90,8 @@
                                        (s, k) => `<span class="${k === "bike" ? "rtb" : "rtw"}">${s}</span>`)
       + (see ? `<br><a href="#" class="rts">See it on the map</a>` : "");
     if (see) td.querySelector(".rts").addEventListener("click", e => { e.preventDefault(); see(); });
+    // the page's layout (map_shell.js) adds "Route" and "Directions to the trailhead" (the route's last point) from it
+    document.dispatchEvent(new CustomEvent("route-ready", {detail: {el, r}}));
   }
   // after the line fills in, the pages place the popup again (map_phone.js and map3d.html listen, as for the fish
   // score's breakdown)
@@ -262,7 +264,8 @@
     // route fitted beside the area panel under it).
     const ctl = control(draw, (b, r) => later(() => {
       const c = map.getContainer();
-      const p = room(c, [...c.querySelectorAll(".maplibregl-ctrl"), ...document.querySelectorAll(".panel")]);
+      // and the page layout's bar, round buttons and sheet (map_shell.js), outside the map's own box
+      const p = room(c, [...c.querySelectorAll(".maplibregl-ctrl"), ...document.querySelectorAll(".panel, #shell-top, #shell-fabs > *, #shell-home")]);
       const bb = [[b[0][1], b[0][0]], [b[1][1], b[1][0]]];
       const out = () => {
         const m = c.getBoundingClientRect();

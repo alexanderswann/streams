@@ -631,6 +631,8 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
                       if (r && !r.checked) { r.checked = true; r.dispatchEvent(new Event("change")); } },
       labels: on => { const c = document.getElementById("lbl");
                       if (c) { c.checked = on; c.dispatchEvent(new Event("change")); } }});
+    // the page's layout, phone first (map_shell.js): the panels, buttons and popups above move into it
+    if (window.mapShell) mapShell.init({map, D, FLAT, open: (...a) => openAt && openAt(...a)});
   });
 
   // ---- colour modes + focus ----
@@ -1092,6 +1094,17 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       tip.remove();
       // with the cell coverage layer on, each carrier's signal at the spot, at the popup's foot (or the whole popup)
       const cellHtml = window.cellNote ? cellNote(lngLat, !html) : "";
+      // the page's layout (map_shell.js): every popup is its sheet (phone) or sidebar (desktop), placed by it
+      if (window.mapShell && mapShell.on) {
+        const ps = new maplibregl.Popup({className: "sh-pop", maxWidth: "none", focusAfterOpen: false})
+          .setLngLat(lngLat).setHTML(html + cellHtml).addTo(map);
+        closeFirst(ps);
+        if (id === "streams") streamPopup = ps;
+        mapShell.popup(ps, {id, p, fid, lngLat, point});
+        if (routes && id === "streams") routes.show(fid, ps);
+        if (window.gaugeLive) gaugeLive.fill(ps.getElement());
+        return;
+      }
       if (!narrow()) {
         const pd = new maplibregl.Popup({maxWidth: "340px"}).setLngLat(lngLat).setHTML(html + cellHtml).addTo(map);
         if (id === "streams") streamPopup = pd;

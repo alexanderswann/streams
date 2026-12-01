@@ -68,9 +68,29 @@ __WEBAPP__<style>
   #open { position: absolute; z-index: 1000; left: 50%; bottom: 26px; transform: translateX(-50%); display: none; background: #0b3d91; color: #fff;
           border-radius: 22px; padding: 9px 16px; font-weight: 600; box-shadow: 0 2px 10px rgba(0,0,0,.35); text-decoration: none; white-space: nowrap; }
   .leaflet-popup-content a { color: #1864ab; font-weight: 600; }
+  /* a phone opens on the list of maps (the user's option A, 2026-11-30): what the site is, "Maps near me", the areas;
+     the map of all areas is one tap away */
+  #start { position: fixed; inset: 0; z-index: 2000; background: #fff; overflow-y: auto; -webkit-overflow-scrolling: touch;
+           box-sizing: border-box; padding: calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 20px); font: 15px/1.4 system-ui, -apple-system, sans-serif; }
+  #start[hidden] { display: none; }
+  #start h1 { font-size: 27px; letter-spacing: -.4px; margin: 6px 0 4px; }
+  #start .lede { color: #555c63; margin: 0 0 14px; }
+  #start * { box-sizing: border-box; }
+  #start .near, #start .tomap { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 46px; border-radius: 12px;
+           font: 600 16px system-ui, sans-serif; cursor: pointer; }
+  #start .near { background: #fff; color: #1864ab; border: 1.5px solid #1864ab; }
+  #start .tomap { background: #1864ab; color: #fff; border: 0; margin-top: 16px; }
+  #start .a { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; border-radius: 14px; background: #f5f7f9;
+              padding: 13px 14px; margin-top: 10px; font: inherit; color: inherit; cursor: pointer; text-decoration: none; }
+  #start .a b { display: block; font-size: 16px; }
+  #start .a small { display: block; color: #6b7280; font-size: 13px; }
+  #start .a .far { margin-left: auto; color: #6b7280; font-size: 13px; white-space: nowrap; }
+  #start .foot { color: #6b7280; font-size: 12.5px; margin-top: 14px; }
+  #start .foot a { color: #1864ab; }
+  #start .msg { color: #a61e4d; font-size: 13px; margin-top: 6px; }
 __PHONE_CSS__
 </style></head>
-<body><div id="map"></div><a id="open" href="#"></a>
+<body><div id="map"></div><a id="open" href="#"></a><div id="start" hidden></div>
 <script>
 const AREAS = __AREAS__;
 const map = L.map("map", {zoomSnap: 0.5, preferCanvas: true});
@@ -138,15 +158,44 @@ panel.onAdd = () => {
   const list = d.querySelector(".list"), mark = d.querySelector("h1 span");
   const fold = hide => { list.style.display = hide ? "none" : ""; mark.textContent = hide ? "+" : "–"; };
   d.querySelector("h1").onclick = () => fold(list.style.display !== "none");
-  if (window.innerWidth < 600) fold(true);          // a phone: start with just the title
+  if (window.innerWidth < 600) {                    // a phone: just the title, which opens the list of maps again
+    fold(true);
+    d.querySelector("h1").onclick = () => { start.hidden = false; };
+  }
   d.querySelectorAll(".a").forEach(bn => bn.onclick = () => { const i = +bn.dataset.i;
     fly(i < 0 ? all : L.latLngBounds(AREAS[i].bounds), {padding: [20, 20], duration: .9}); });
   return d;
 };
+// the phone's list of maps, first (not when the page is opened at a view: a full map's "Map of all areas" link)
+const start = document.getElementById("start");
+const center = a => L.latLngBounds(a.bounds).getCenter();
+start.innerHTML = `<h1>Stream maps</h1><p class="lede">Trout water, waterfalls, swimming holes and the way in, for ${AREAS.length} mountain areas.</p>` +
+  `<button type="button" class="near">◎ Maps near me</button><div class="msg" hidden></div><div class="areas"></div>` +
+  `<button type="button" class="tomap">All areas on a map</button>` +
+  `<p class="foot">Fish scores rank creeks within an area; they aren't comparable between areas. <a href="credits.html">Where the data comes from</a></p>`;
+const cards = (order, miles) => { start.querySelector(".areas").innerHTML = order.map(i => { const a = AREAS[i];
+  return `<a class="a" data-i="${i}" href="${a.key}/stream_map.html"><span><b>${esc(a.label)}</b>` +
+    `<small>${a.reaches.toLocaleString()} creeks · ${a.drains.length} drainages</small></span>` +
+    `<span class="far">${miles ? (miles[i] < 1 ? "you're here" : Math.round(miles[i]).toLocaleString() + " mi") + " " : ""}›</span></a>`; }).join(""); };
+cards(AREAS.map((_, i) => i));
+start.querySelector(".tomap").onclick = () => { start.hidden = true; map.invalidateSize(); };
+start.querySelector(".near").onclick = () => {
+  const msg = start.querySelector(".msg");
+  if (!navigator.geolocation) { msg.hidden = false; msg.textContent = "This browser can't tell where you are."; return; }
+  navigator.geolocation.getCurrentPosition(pos => {
+    const me = L.latLng(pos.coords.latitude, pos.coords.longitude);
+    const miles = AREAS.map(a => inside(a, me) ? 0 : me.distanceTo(center(a)) / 1609.344);
+    cards(AREAS.map((_, i) => i).sort((x, y) => miles[x] - miles[y]), miles);
+    document.dispatchEvent(new CustomEvent("start-cards"));      // offline.js marks the saved areas again
+    msg.hidden = true;
+  }, () => { msg.hidden = false; msg.textContent = "Location is blocked or not available: allow it in the browser's settings to sort by distance."; },
+  {enableHighAccuracy: false, timeout: 15000, maximumAge: 600000});
+};
+if (window.innerWidth < 600 && !/^#-?[\d.]+,-?[\d.]+/.test(location.hash)) start.hidden = false;
 panel.addTo(map);
 // offline use (offline.js): saved areas marked in the list; with no connection the saved topo, no Esri layers
 if (window.StreamsOffline) StreamsOffline.overview(map, AREAS, {topo, far: [gray, shade, places],
-  buttons: [...document.querySelectorAll(".panel .a")]});
+  buttons: [...document.querySelectorAll(".panel .a, #start .a")]});      // #start .a[data-i]: the phone's list (redrawn: "start-cards")
 // a click inside an area: links to its full maps at that spot
 map.on("click", e => {
   const a = areaAt(e.latlng);

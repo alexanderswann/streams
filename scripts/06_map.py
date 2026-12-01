@@ -2260,7 +2260,9 @@ page3d = weblib.localize(page3d.replace("<!--webapp-->", weblib.head("../")), ".
 with open(f"{MAP_OUT}/stream_map_3d.html", "w") as f:
     f.write(page3d.replace(tag3d, tag3d + "\n<script>" + _page_file("map_score.js") + "</script>\n<script>"
                            + _page_file("layer_order.js") + "</script>\n<script>" + _page_file("map_routes.js") + "</script>\n<script>"
-                           + _page_file("map_land.js") + "</script>\n<script>" + _page_file("map_tools.js") + "</script>"))
+                           + _page_file("map_land.js") + "</script>\n<script>" + _page_file("map_tools.js") + "</script>"
+                           # the page's layout, phone first (map_shell.js, the user's option A of 2026-11-30)
+                           + "\n<script>" + _page_file("map_shell.js") + "</script>"))
 
 print("streams", len(s_ll), "| drops", len(kp_ll))
 print(kp_ll.groupby(["region", "status"]).size().unstack(fill_value=0).to_string())

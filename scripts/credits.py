@@ -825,7 +825,8 @@ GUIDES = {
 # Web addresses in scripts/ that are no data source: links in popups and credits, the site itself, placeholders
 LINKS = {
     "alexanderswann.github.io": "the site itself", "github.com": "the site's repository (publish_site.sh)",
-    "www.google.com": "Google Maps links in popups", "*.wikipedia.org": "Wikipedia links in falls popups",
+    "www.google.com": "Google Maps links in popups", "maps.apple.com": "Apple Maps directions links (map_shell.js)",
+    "*.wikipedia.org": "Wikipedia links in falls popups",
     "creativecommons.org": "licence links in the credits", "www.w3.org": "XML namespaces", "www.topografix.com": "the GPX namespace",
     "example.invalid": "a placeholder (06_map.py)", "127.0.0.1": "a closed port for offline tests (netfetch.py)",
 }
