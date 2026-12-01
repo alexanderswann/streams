@@ -44,9 +44,26 @@ scratch_run() {   # pid: true when the process or one of its parents runs a scri
   done
   return 1
 }
+# scratchrun.sh's test runs (2026-12-01): a process with scratchrun.sh <root> among its parents, the root outside the
+# project and the process's working folder inside it, builds only that clone, whatever step it runs
+clone_run() {    # pid
+  local p=$1 c r cwd
+  cwd=$(lsof -a -p $1 -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')
+  while [[ -n $p && $p -gt 1 ]]; do
+    c=$(ps -o command= -p $p 2>/dev/null)
+    if [[ $c =~ '/scripts/scratchrun\.sh +([^ ]+)' ]]; then
+      r=$match[1]
+      [[ $r != /Users/mac/Fishing && $r != /Users/mac/Fishing/* ]] || return 1
+      [[ -n $cwd && ( $cwd == $r || $cwd == $r/* ) ]]; return
+    fi
+    p=$(ps -o ppid= -p $p 2>/dev/null | tr -d ' ')
+  done
+  return 1
+}
 busy=""
 for pid in $(pgrep -f 'run_[a-z_]+\.sh|[0-9][0-9][a-z]?_[a-z_]+\.py'); do
   cmd=$(ps -o command= -p $pid 2>/dev/null) || continue
+  clone_run $pid && continue
   if [[ $2 == now && ! $cmd =~ '(03_hydrology|06_map|12_profiles|13_overview|15_preview)\.py' &&
         ! $cmd =~ '(^| )(\./|[^ ]*/Fishing/scripts/)run_[a-z_0-9]+\.sh' ]]; then
     scratch_run $pid && continue
