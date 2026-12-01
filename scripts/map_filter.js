@@ -18,6 +18,12 @@
 // 11_context.py and troutspecies.py: B brook, N brown, R rainbow, C cutthroat, L lake trout; a capital where a record
 // names it, with the latest year, "B2018", the small letter where a designation does); the popups' "Species" line
 // says which, for each ("brook trout: recorded 2018, designated"). In the link: "&trout=brook", "&trout=brook-recorded".
+// The lakes too (the user, 2026-11-30: "if graying exist in any of the lakes or streams put them as a filter here, they
+// are in a lake in the wyoming map"): grayling joined the species (G), the buttons are the species this map's streams or
+// lakes name, and while one is chosen the lakes whose fish list names it stay as they are and the others are dimmed
+// (lakeExpr, map3d.html). A lake carries "sp" in the same code (maplakes.py: a capital where a dated record at it names
+// the species, the small letter where the agency's list of its game fish does); the page passes the counts per species
+// (lakeSpecies: [lakes with any, lakes a record names it in]) for the line under the filters and the note.
 // The mean annual flow (the user, 2026-11-25, after the r/bluelining thread whose anglers like 3-15 cfs blue lines): a
 // second two-thumb slider like the drainage's, in cfs (any, 0.5, 1, 3, 5, 10, 15, 25, 50, 100, any), on the flow the
 // popups' specs line shows ("q", map_specs.js / streamspecs.py). A stream with no flow estimate can't be placed, so it
@@ -38,7 +44,7 @@ window.streamFilter = (function () {
   // the trout species, in the order shown (troutspecies.py): the reaches' code letter, the name, the button's word
   const SPECIES = [["brook", "B", "brook trout", "Brook"], ["brown", "N", "brown trout", "Brown"],
                    ["rainbow", "R", "rainbow trout", "Rainbow"], ["cutthroat", "C", "cutthroat trout", "Cutthroat"],
-                   ["lake", "L", "lake trout", "Lake trout"]];
+                   ["lake", "L", "lake trout", "Lake trout"], ["grayling", "G", "grayling", "Grayling"]];
   const SPC = Object.fromEntries(SPECIES.map(([k, c]) => [k, c])), SPN = Object.fromEntries(SPECIES.map(([k, , n]) => [k, n]));
   const st = {fish: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", rec: false};   // 0 or "": no limit
   const NONE = {fish: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", rec: false};
@@ -49,6 +55,10 @@ window.streamFilter = (function () {
   // a reach has the chosen species: a record names it (the capital) or, unless "recorded only", a designation (small)
   const recorded = (p, k) => (p.sp || "").includes(SPC[k]);
   const hasSp = (p, k) => recorded(p, k) || (p.sp || "").includes(SPC[k].toLowerCase());
+  // the lakes with the chosen species (all of them, or those a record names it in, as "recorded only" is set)
+  let lakeSp = {}, streamSp = new Set();               // and the species letters the streams themselves have
+  const lakeN = () => (st.sp && lakeSp[SPC[st.sp]] ? lakeSp[SPC[st.sp]][st.rec ? 1 : 0] : 0) || 0;
+  const lakesWord = n => `${n.toLocaleString("en-US")} lake${n === 1 ? "" : "s"}`;
   // A reach passes "at least t sq mi" when its popup shows t or more, and "at most t sq mi" when it shows t or less: the
   // popups round to 0.01 sq mi under 1, to 0.1 from 1 and to 1 from 100 (map_drainages.js and map3d.html: SQMI), so the
   // least drainage kept is half a rounding step below t, and the most half a step above it
@@ -163,11 +173,14 @@ window.streamFilter = (function () {
     el.querySelector(".sfclr").hidden = !on();
     const n = el.querySelector(".sfn");
     if (!on()) { n.textContent = "All streams shown"; note.hidden = true; return; }
-    const [kept, all, rec] = count();
-    n.innerHTML = `Showing <b>${mi(kept)}</b> of ${mi(all)} mi of streams` + (st.sp && !st.rec && kept ?
-      `<br>${esc(SPN[st.sp])}: recorded on ${mi(rec)} mi, designated only on ${mi(Math.max(0, kept - rec))}` :
-      st.sp && st.rec && !kept ? `<br>no trout record names ${esc(SPN[st.sp])} on these streams` : "");
-    note.querySelector(".sfnt").innerHTML = `<b>Streams filtered:</b> ${esc(words())}<br><span>${mi(kept)} of ${mi(all)} mi shown</span>`;
+    const [kept, all, rec] = count(), nl = lakeN(), nm = st.sp ? esc(SPN[st.sp]) : "";
+    n.innerHTML = `Showing <b>${mi(kept)}</b> of ${mi(all)} mi of streams` +
+      (st.sp && !streamSp.has(SPC[st.sp]) ? `<br>no stream here names ${nm}` :
+       st.sp && !st.rec && kept ? `<br>${nm}: recorded on ${mi(rec)} mi, designated only on ${mi(Math.max(0, kept - rec))}` :
+       st.sp && st.rec && !kept ? `<br>no trout record names ${nm} on these streams` : "") +
+      (nl ? `<br>${nm}${st.rec ? " recorded" : ""} in <b>${lakesWord(nl)}</b>; the other lakes dimmed` : "");
+    note.querySelector(".sfnt").innerHTML = `<b>Streams filtered:</b> ${esc(words())}<br><span>${mi(kept)} of ${mi(all)} mi shown` +
+      (nl ? ` · ${lakesWord(nl)}` : "") + `</span>`;
     note.hidden = false;
   }
   // hide and show the streams (the page's own way), then tell the page (its links to the other map: "streamfilter")
@@ -187,7 +200,8 @@ window.streamFilter = (function () {
 
   // init({features, section, note, open, apply}): features = the drawn reaches (GeoJSON, for the miles); section = the
   // panel element the sliders go at the top of; note = an element to fill with the note (the page puts it by the panel);
-  // open() = show the panel; apply(pass) = hide every stream for which pass(properties) is false (pass null: show all)
+  // open() = show the panel; apply(pass) = hide every stream for which pass(properties) is false (pass null: show all);
+  // lakeSpecies = the lakes' species counts (maplakes.py's lake_species: {letter: [lakes, lakes a record names it in]})
   function init(opts) {
     o = opts;
     Object.assign(st, parse(location.hash));
@@ -195,6 +209,9 @@ window.streamFilter = (function () {
     // the link that none has is left out
     const seen = new Set();
     (o.features || []).forEach(f => { for (const ch of (f.properties || {}).sp || "") seen.add(ch.toUpperCase()); });
+    streamSp = new Set(seen);
+    lakeSp = o.lakeSpecies || {};                      // the species the lakes name count as well (maplakes.py)
+    Object.keys(lakeSp).forEach(c => seen.add(c));
     have = SPECIES.filter(([, c]) => seen.has(c)).map(([k]) => k);
     if (!have.includes(st.sp)) { st.sp = ""; st.rec = false; }
     hasFlow = (o.features || []).some(f => hasQ(f.properties || {}));
@@ -223,7 +240,7 @@ window.streamFilter = (function () {
         `aria-label="Trout species"><button type="button" data-s="">Any</button>` +
         have.map(k => `<button type="button" data-s="${k}">${SPECIES.find(x => x[0] === k)[3]}</button>`).join("") +
         `</div><label class="sfrec" hidden><input type="checkbox"><span>Recorded only<small>a survey, a stocking or a ` +
-        `sighting names it here, not only a designated water</small></span></label></div>` : "") +
+        `sighting names it here, not only a designated water or an agency's list of a lake's fish</small></span></label></div>` : "") +
       `<div class="sfn"></div>`;
     o.section.insertBefore(el, o.section.firstChild);
     const fr = el.querySelector(".sfr[data-k=fish]"), fi = fr.querySelector("input");
@@ -382,6 +399,10 @@ window.streamFilter = (function () {
   };
 
   return {init, pass, parse, on, speciesRow, recount: render,
+          // the lakes (map3d.html): with no species chosen null (every lake as it is), else a MapLibre expression true for
+          // a lake whose "sp" names it; lakePass the same test on a lake's properties
+          lakeExpr: () => st.sp ? spExpr() : null,
+          lakePass: p => !st.sp || (st.rec ? recorded(p || {}, st.sp) : hasSp(p || {}, st.sp)),
           // "&fish=60&sqmi=5-25&cfs=3-15&trout=brook" for the link to the other map ("" unfiltered; "&sqmi=5" without a
           // most, "&sqmi=0-25" without a least, the same for "&cfs="; "&trout=brook-recorded": recorded only)
           part: () => (st.fish ? "&fish=" + st.fish : "") +

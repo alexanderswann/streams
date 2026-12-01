@@ -792,7 +792,11 @@ line of each route whose drive runs on them ("⚠ Teton Park Road closed for win
   waters name (`spp_water`), read as its own trout water is (a tributary that only touches a designated river at its
   mouth reads none of the river's). A species counts only where the words name it: a record's label, a water's
   designation, and a water a source lists for wild brook trout; hybrids, steelhead and golden trout count as none of
-  brook, brown, rainbow, cutthroat and lake trout. The pages carry it per reach as `sp` (`06_map.py`, `map_filter.js`).
+  brook, brown, rainbow, cutthroat, lake trout and grayling (2026-11-30). The pages carry it per reach as `sp`
+  (`06_map.py`, `map_filter.js`), and per lake (`maplakes.py`, since 2026-11-30): a capital where a record at the lake
+  names the species (`05d_lakes.py`'s records, a state survey or stocking), the small letter where only the agency's
+  list of the lake's fish does (Wyoming Game & Fish's). A species chosen in the filter keeps the lakes naming it and
+  dims the others; a map offers the species its streams or its lakes name (grayling: Jackson's lakes only).
 - `11e_coverage.py` (before `06_map.py`): the **cell coverage layer** (`coverage_data.js` beside the map pages, loaded
   the first time the layer is turned on; `map_coverage.js` draws it on both maps). The user, 2026-11-25, from onWater:
   where each carrier has signal, to know where to save an offline map before heading out. The FCC's National Broadband

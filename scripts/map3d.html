@@ -749,6 +749,10 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       set("like-glow", le ? ["all", k, le] : ["boolean", false]);
       set("creek-names", ["all", ["has", "n"], [">=", ["get", "o"], 3], k]);
       set("best", ["all", [">=", ["to-number", ["get", "fs"], 0], 55], ["!", ["has", "lk"]], k]);
+      // a trout species chosen (map_filter.js): the lakes whose fish list doesn't name it dimmed, the others as they are
+      const lx = window.streamFilter && streamFilter.lakeExpr();
+      if (map.getLayer("lakes")) map.setPaintProperty("lakes", "fill-opacity", lx ? ["case", lx, 0.55, 0.12] : 0.55);
+      ["lakes-o", "lakes-dry"].forEach(id => { if (map.getLayer(id)) map.setPaintProperty(id, "line-opacity", lx ? ["case", lx, 1, 0.3] : 1); });
     };
     const lakeOv = ov.find(x => x[0] === "lakes");
     lakeFilter(!!(lakeOv && lakeOv[4]));
@@ -756,7 +760,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     if (window.streamFilter) {
       const panel = document.getElementById("layers"), note = document.createElement("div");
       panel.querySelector(".ph").after(note);
-      streamFilter.init({features: IDX, section: panel.querySelector(".pb"),
+      streamFilter.init({features: IDX, section: panel.querySelector(".pb"), lakeSpecies: D.lake_species,
         note, open: () => { if (panel.classList.contains("min")) panel.querySelector(".tg").click(); },
         apply: () => lakeFilter(lakesShown)});
     }

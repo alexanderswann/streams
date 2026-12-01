@@ -7,6 +7,9 @@ nothing.
 Fill: blue where the fisheries agency lists game fish or a dated survey or sighting records fish there, grey where
 the agency lists none, pale blue where there's no record either way. A dashed edge marks a lake whose lidar showed no
 level water (it may be dry or marsh part of the year).
+Each lake also carries its trout species for the maps' species filter (map_filter.js), as the reaches do ("sp",
+06_map.py): a capital where a dated record at the lake names one (its records, the agency's surveys and stocking at it),
+the small letter where the fisheries agency's list of its game fish does (Wyoming's); X3D["lake_species"] counts them.
 """
 import os, re, json, numpy as np, pandas as pd, geopandas as gpd, shapely, folium
 import landnames     # a holding's name only where the maps may print it: never a private individual's
@@ -23,6 +26,7 @@ KIND = {"Alpine Lakes": "alpine lake (Game & Fish class)", "Lowland Lakes": "low
         "Lowland Reservoirs": "lowland reservoir (Game & Fish class)", "Trout Farm Ponds": "trout farm pond",
         "Unsuitable Standing Waters": "standing water Game & Fish rates unsuitable for fish"}
 from lakedata import SALMONIDS as SCI     # the trout family's names, as the popups say them
+import troutspecies   # the trout species a record or a list names (map_filter.js's species filter, 2026-11-30)
 
 
 def _flown(d):
@@ -157,6 +161,21 @@ def _fish(r):
     return "unknown", "No fisheries agency record", lines
 
 
+def species_code(r):
+    """The lake's trout species for the species filter, in the reaches' code (06_map.py "sp"; troutspecies.CODE): the
+    capital where a dated record at the lake names it (05d_lakes.py's records by their scientific names; the state
+    agency's survey and stocking labels at it), the small letter where the agency's list of its game fish does
+    (Wyoming Game & Fish's: Toppings Lake 1, "Grayling"). None for a lake neither names one."""
+    rec = json.loads(r.records) if isinstance(getattr(r, "records", None), str) else []
+    ag = json.loads(r.agency_recs) if isinstance(getattr(r, "agency_recs", None), str) else []
+    found = set().union(set(), *[troutspecies.named(x.get("species")) for x in rec], *[troutspecies.named(l) for l in ag])
+    gf = getattr(r, "game_fish", None)
+    listed = troutspecies.named(gf) if isinstance(gf, str) and gf != "None" else set()
+    c = "".join((troutspecies.CODE[x] if x in found else "") + (troutspecies.CODE[x].lower() if x in listed else "")
+                for x in troutspecies.SPECIES)
+    return c or None
+
+
 def _size(ha):
     return acres(ha)
 
@@ -266,9 +285,17 @@ def add(m, X3D, done, approach, profile=None):
     lk["cls"], lk["html"], lk["tip"], lk["fish"] = ([o[k] for o in out] for k in range(4))
     lk["c"], lk["e"] = lk.cls.map(FILL), lk.cls.map(EDGE)
     lk["dry"] = lk.water_note.fillna("").str.startswith("no level water")
-    g2 = lk[["lid", "c", "e", "dry", "tip", "html", "geometry"]].copy()
+    lk["sp"] = [species_code(r) for r in lk.itertuples()]
+    g2 = lk[["lid", "c", "e", "dry", "tip", "html", "sp", "geometry"]].copy()
     g2["geometry"] = shapely.set_precision(g2.geometry.simplify(2.0).to_crs(4326).values, 1e-6)   # area CRS: metres
     js = json.loads(g2.to_json(drop_id=True))
+    for f_ in js["features"]:                                  # "sp" only where a lake has one
+        if f_["properties"].get("sp") is None:
+            f_["properties"].pop("sp", None)
+    # per species letter: the lakes with any of it and those a dated record names it in (the filter's line and note)
+    X3D["lake_species"] = {c_: [int(lk.sp.fillna("").str.contains(c_, case=False).sum()),
+                                int(lk.sp.fillna("").str.contains(c_, case=True).sum())]
+                           for c_ in troutspecies.CODE.values() if lk.sp.fillna("").str.contains(c_, case=False).any()}
     full = lk.agency.eq("Wyoming Game & Fish").any()           # a full inventory (game fish or "None") only there
     legend = ("<span style='color:#1c7ed6'>■</span> game fish <span style='color:#adb5bd'>■</span> none listed "
               "<span style='color:#a5d8ff'>■</span> no record") if full else \
@@ -317,5 +344,6 @@ def add(m, X3D, done, approach, profile=None):
             f.write(f'<wpt lat="{r.lat:.6f}" lon="{r.lon:.6f}"><name>{hesc(nm, quote=False)}</name><desc>{desc}</desc></wpt>\n')
         f.write("</gpx>\n")
     print(f"lakes: {len(lk)} drawn ({lk.cls.value_counts().to_dict()}), with an approach time {lk.approach_min.notna().sum()}"
+          + f", trout species (lakes with any / recorded) {X3D['lake_species']}"
           + (f", depth contours {len(X3D['lake_depth']['features'])}" if "lake_depth" in X3D else ""))
     return lk
