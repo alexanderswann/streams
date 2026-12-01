@@ -75,8 +75,8 @@ carry the maps:
   panel), and a line under the area's name says where the map stands ("✓ Ready offline · Nov 30", "Not saved for
   offline", "No connection · saved Nov 30"; a tap opens the panel); the start page marks the maps saved and, with no
   connection, greys the others. **Get ready for offline** saves the map whole (both maps, profiles, terrain shading, its
-  tile files) with the USGS topo to zoom 13 and AWS terrain to zoom 10, where that is under 150 MB (it shows the size,
-  and the room left when short); past 150 MB, the view on the screen to zoom 15 with its map data. A Get ready the app
+  tile files) with the USGS topo to zoom 13 and AWS terrain to zoom 10, where that is under 250 MB (it shows the size,
+  and the room left when short); past 250 MB, the view on the screen to zoom 15 with its map data. A Get ready the app
   was closed in the middle of goes on at the next opening, without downloading again what it had. **More detail here**
   (2D map) keeps the view on the screen to zoom 16 with its map data and terrain, and USGS imagery (USDA NAIP) if
   ticked, which the Satellite choice then draws with no connection. **Test offline now** opens the page again as with

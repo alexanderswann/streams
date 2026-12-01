@@ -394,7 +394,9 @@
     return s;
   }
   const KEEP_MI = 10, KEEP_Z = 15, KEEP_IDLE = 8000, KEEP_GAP = 90e3, KEEP_HOUR = 8, HERE_MAX = 3;
-  const BIG = 150e6;      // Get ready keeps a map whole up to this (its files and its topo to zoom 13); past it, the view
+  // Get ready keeps a map whole up to this (its files and its topo to zoom 13); past it, the view. The 8 maps of
+  // 2026-11-30 come to 37-151 MB whole (LA the most); the 3.5-hour maps to come, 350-450 MB, keep views
+  const BIG = 250e6;
   const boxAround = (lat, lon, mi) => { const d = mi * 1609.344 / 2 / 111320, dl = d / Math.cos(lat * Math.PI / 180);
     return [[lat - d, lon - dl], [lat + d, lon + dl]]; };
   const inBox = (b, lat, lon) => lat >= b[0][0] && lat <= b[1][0] && lon >= b[0][1] && lon <= b[1][1];
