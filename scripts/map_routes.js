@@ -85,8 +85,9 @@
     const td = el && el.querySelector(".rtl");
     if (!td) return;
     if (!r) { td.parentNode.remove(); return; }
-    td.innerHTML = esc(r.text).replace(/^bike [\d.,]+ mi/, s => `<span class="rtb">${s}</span>`)
-      .replace(/hike [\d.,]+ mi/, s => `<span class="rtw">${s}</span>`)
+    // each leg in its line's colour, in the route's order ("walk the bike 0.2 mi → bike 2.1 mi → hike 0.3 mi")
+    td.innerHTML = esc(r.text).replace(/\b(walk the bike|bike|hike) [\d.,]+ mi/g,
+                                       (s, k) => `<span class="${k === "bike" ? "rtb" : "rtw"}">${s}</span>`)
       + (see ? `<br><a href="#" class="rts">See it on the map</a>` : "");
     if (see) td.querySelector(".rts").addEventListener("click", e => { e.preventDefault(); see(); });
   }

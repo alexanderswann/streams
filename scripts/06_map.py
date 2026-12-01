@@ -581,10 +581,26 @@ def ctx(n):
     g = areaclip.cut(gpd.read_file(f"{CTX}/{n}.gpkg")) if os.path.exists(f"{CTX}/{n}.gpkg") else None
     return g if g is not None and len(g) else None
 
+# each route's legs from its trailhead, in the order it takes them (approach_routes.legs: reaches, drops and lakes),
+# so an access line says the bike walked to the ride before the ride (the user, 2026-11-25: "Yes, fix it")
+LEGS = approach_routes.legs(MAP_OUT, done)
+
+
+def _route_key(r):
+    """A row's route in LEGS: a drop's (did), a lake's (lid) or a reach's (sid; a piece drawn for another reach,
+    "<sid>+<n>", takes that reach's)."""
+    for what, col in (("drop", "did"), ("lake", "lid"), ("stream", "sid")):
+        v = getattr(r, col, None)
+        if isinstance(v, str):
+            return (what, v.split("+")[0])
+    return None
+
+
 def approach(r):
-    """'Drive 95 min (73 mi) → park at X → bike 12 min → hike 40 min' for a reach or drop row, with today's closures
-    on the way that the times (for mid-July) don't count: ' · ⚠ Teton Park Road closed for winter until Apr 30 (as of
-    Nov 22)' (09_drive.py)."""
+    """'Drive 95 min (73 mi) → park at X → bike 12 min → hike 40 min' for a reach, drop or lake row, its steps in the
+    order its route takes them ('→ walk the bike 4 min → bike 12 min → hike 36 min' for a route that walks the bike to
+    its ride: approach_routes.access_steps, the same minutes in all), with today's closures on the way that the times
+    (for mid-July) don't count: ' · ⚠ Teton Park Road closed for winter until Apr 30 (as of Nov 22)' (09_drive.py)."""
     if pd.isna(getattr(r, "approach_min", np.nan)):
         return "No route from an open road"
     bits = []
@@ -592,12 +608,23 @@ def approach(r):
         bits.append(f"Drive {r.drive_min:.0f} min ({mi(r.drive_km)}) from {HOME['label']}")
     if isinstance(r.th_road, str):
         bits.append(f"park at {r.th_road}")
-    if r.bike_min >= 1:
+    k_ = _route_key(r)
+    steps = approach_routes.access_steps(LEGS.get(k_), r.bike_min, r.walk_min) if k_ else None
+    RIDE_, WALK_ = approach_routes.RIDE, approach_routes.WALK
+    if steps is None:            # no legs known: a ride first, then the walk (as before the legs)
+        steps = ([(RIDE_, r.bike_min)] if r.bike_min >= 1 else []) + [(WALK_, r.walk_min)]
+    if all(k_ == RIDE_ for k_, _ in steps):
+        steps.append((WALK_, r.walk_min))       # the walk is always said, "hike 0 min" too (as before)
+    said = False
+    for k_, m_ in steps:
+        if k_ != RIDE_:
+            bits.append(f"{approach_routes.WORDS[k_]} {m_:.0f} min")
+            continue
         chk = getattr(r, "bike_check", None)     # 08_hike.py: the ride uses a fire road bikes may not be allowed on
-        bits.append(f"bike {r.bike_min:.0f} min on closed roads, fire roads or bike trails"
+        bits.append(f"bike {m_:.0f} min" + ("" if said else " on closed roads, fire roads or bike trails"
                     + (f" (⚠ fire road: double-check bike access, {r.bike_check_min:.0f} min of the ride: {chk})"
-                       if isinstance(chk, str) else ""))
-    bits.append(f"hike {r.walk_min:.0f} min")
+                       if isinstance(chk, str) else "")))
+        said = True
     shut = getattr(r, "th_closed", None)
     return " → ".join(bits) + (f" · ⚠ {shut}" if isinstance(shut, str) and shut else "")
 

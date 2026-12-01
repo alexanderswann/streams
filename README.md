@@ -608,13 +608,18 @@ West Virginia DNR's). Road and trail downloads are cached for a week (`REFRESH=1
   what set the class: a gauge, a bare channel, a dam's releases, a diversion's gauge, a trout record, NHD's floor
   where it changed the class; outside California NHD's doubt beside "year-round" or "usually flows" where NHD
   calls the line intermittent or ephemeral or has none; a side channel or a lake's second outlet says so) or, with
-  no estimate, what like creeks read, the access line (trailhead, drive, bike and hike times,
-  "⚠ fire road: double-check bike access", and what the times stand for: "Times for summer (mid-July) · road closures
-  as of Nov 22, winter ones not counted"), sun (direct sun, terrain shade, canopy, aspect, August air and the estimated
+  no estimate, what like creeks read, the access line (trailhead, drive, then the bike and hike times in the order
+  the route takes them, "→ hike 4 min → bike 12 min → hike 36 min" for one that walks to its ride; "⚠ fire road:
+  double-check bike access", and what the times stand for: "Times for summer (mid-July) · road closures as of Nov 22,
+  winter ones not counted"), sun (direct sun, terrain shade, canopy, aspect, August air and the estimated
   summer water temperature), trout waters and records, the heat gate, the latest fire and debris-flow hazard, and
   notes (critical habitat, wilderness, "⚠ No Public Access" or non-Forest-Service land, a built channel), with a link
-  to the creek's profile; and the route's miles ("bike 3.1 mi · hike 1.2 mi, 0.9 mi of it on trails or roads"), below
-  the access line. A drop's popup gives its status and class, height and run, slopes, pool, drainage and flow,
+  to the creek's profile; and the route's miles, its legs in the same order ("bike 3.1 mi → hike 1.2 mi, 0.9 mi of it
+  on trails or roads"; "hike 0.4 mi → bike 2.1 mi → hike 0.3 mi; 0.5 mi of the hiking on trails or roads"), below the
+  access line, and the bike walked or pushed to the ride says so ("walk the bike 0.2 mi → bike 2.1 mi → hike 0.3
+  mi"; only on the way to a ride: past the last one a road walked with the bike, a tie with walking it without, reads
+  as hike). A leg is named from 0.05 mi; its minutes are the route's own (hike_routes.gpkg's "min"), sharing out
+  08_hike's whole bike and walk minutes, so the access line adds up as before (the user, 2026-11-25). A drop's popup gives its status and class, height and run, slopes, pool, drainage and flow,
   the access line, any full road closure within 3 km, and links to satellite imagery and the creek's profile.
 
 - **Stream specs and similar streams** (the user, 2026-11-25, after an r/bluelining thread on an ArcGIS map of NHDPlus
@@ -699,12 +704,20 @@ line of each route whose drive runs on them ("⚠ Teton Park Road closed for win
 - `08_hike.py` (per range): cost-distance approach time from the nearest road a car can reach, on the 10 m DEM.
   Freeways and their ramps, and road pieces stranded behind a closure, are no places to start from.
   - **Walking** uses Tobler's hiking function on the cell's slope, capped at 15% on anything with a tread (every OSM
-    road and trail in the range, the trail layer's steps and bike paths, and the Forest Service roads OSM lacks), since
-    trails switchback. The agencies' trails OSM lacks (the trail layer's dotted "official only" ones) are **faint
+    road and trail in the range, the trail layer's steps and bike paths, the Forest Service roads OSM lacks, and every
+    bike line below: a fire road off those lines is walked at trail speed once the bike is left, not as open ground),
+    since trails switchback. The agencies' trails OSM lacks (the trail layer's dotted "official only" ones) are **faint
     trails**, walked at 60% of a trail's speed where no OSM way runs (the user, 2026-11-25: "Walk them slower", since
     OSM's lack of a trail often means it is overgrown). Off-trail creek bottoms walk at 45% of a trail's speed and
     other ground (chaparral) at 30%; slopes over 45° are near-impassable, and so are lakes off trails.
-  - **Biking** is used wherever it beats walking: 18 km/h on the flat, slowed by grade (about 10 km/h at 6%), ×0.7 on
+  - **The bike only until it is left** (the user, 2026-11-25: "make it realistic"): from the trailhead a route rides
+    the bike lines, walks the bike along roads at walking speed and pushes it anywhere else at half walking speed;
+    once it leaves the bike, which it can anywhere, it walks on and never rides again (`08_hike.py`: skimage's
+    cost-distance with the bike, then `footlayer.py` on foot, every cell seeded with its time with the bike). Before,
+    one cost surface let a route ride any bike line it came to, as if the bike were carried there: 6,405 routes
+    walked before they rode, 887 of them more than 30 minutes (an LA reach walked 417 min to ride 1). Times only grow:
+    a route that rode first and then walked is as before.
+  - **Biking** is used wherever it beats walking with the bike: 18 km/h on the flat, slowed by grade (about 10 km/h at 6%), ×0.7 on
     dirt roads and ×0.5 on singletrack, on the road's or trail's own grade along the line over 200 m (capped at 25%),
     not the hillside's. **Bikeable:** every road closed to cars and every fire road (the closures counted for
     mid-July and roads cut off by them, OSM roads tagged access=no / motor_vehicle=no, OSM tracks, access roads of

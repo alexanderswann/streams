@@ -3,8 +3,10 @@
 reach's fastest route from its trailhead to its approach point, drawn on a click. Read-only, on one build's files; per
 map and range:
   network  segments numbered parents first, each one ending exactly where its parent starts; kinds 0-3; per route the
-           metres of each kind (hike_route_starts.csv) are its segments' lengths
-  starts   a route for every reach with an approach time and for no other; its trailhead in the 250 m square of the
+           metres of each kind (hike_route_starts.csv) are its segments' lengths; routes and segments of no length
+           counted
+  starts   a route for every reach with an approach time and for no other, none for one that starts on the road
+           (route_km 0: it has no segment, else a dot); its trailhead in the 250 m square of the
            reach's th_id (08_hike.py's trailhead grid); its start within START_M of the reach's line (else counted: a
            start in a lake moves to the shore it leads to)
   lengths  the drawn route against route_km, 08_hike.py's metres along the cells (their staircase included): quantiles of
@@ -14,10 +16,10 @@ map and range:
   page     map_routes.js under jsc (JavaScriptCore, the engine of Safari on the iPhone) on routes_data.js and
            map3d_data.js: every drawn reach's route decoded; a route for each reach whose access line has one ("No route
            from an open road": none); each route's two ends are a route start and its trailhead in the network (to 1e-5
-           degrees), and its popup line is the one approach_routes.route_text makes from that start's metres; and it is
-           the feature's own reach's: the median distance from the route's start to the drawn line (streams layer) is
-           under OWN_M (a feature drawn for another reach, a reach drawn in pieces and a start at a pond's shore start
-           farther: counted, over 30 m)
+           degrees), and its popup line is the one approach_routes.route_text makes from that start's legs and metres;
+           and it is the feature's own reach's: the median distance from the route's start to the drawn line (streams
+           layer) is under OWN_M (a feature drawn for another reach, a reach drawn in pieces and a start at a pond's
+           shore start farther: counted, over 30 m)
   BEFORE   (optional) a folder <area>/<range>/ with 08_hike.py's outputs from before the change: hike_streams.csv,
            hike_drops.csv, hike_lakes.csv byte for byte, trailheads.gpkg row for row, hike_minutes.tif cell for cell
     BUILD=<root with scripts/, output/, data/> [BEFORE=<folder>] python audit/scripts/approach_routes_test.py [area ...]
@@ -114,6 +116,15 @@ def check_range(area, rng, ends):
         hard.append("segments not numbered parents first")
     if not np.isin(kind, [0, 1, 2, 3]).all():
         hard.append("a kind outside 0-3")
+    # with the bike, then on foot: never back to the bike toward the start, and ridden only with it
+    lay = sg["layer"].to_numpy() if "layer" in sg else np.zeros(m, int)
+    typ = ar._types(kind, sg["layer"] if "layer" in sg else None)
+    back = int(((lay == 0) & (par >= 0) & (lay[np.maximum(par, 0)] == 1)).sum())
+    if back:
+        hard.append(f"{back} segments with the bike after a segment on foot (toward the trailhead: on foot below)")
+    if ((kind == 0) & (lay == 1)).any():
+        hard.append(f"{int(((kind == 0) & (lay == 1)).sum())} segments ridden on foot")
+    row["with_bike_km"] = round(float(sg.geometry.length[lay == 0].sum()) / 1000, 1)
     xy, ix = shapely.get_coordinates(sg.geometry.values, return_index=True)
     off = np.r_[0, np.cumsum(np.bincount(ix, minlength=m))]
     first, last = xy[off[:-1]], xy[off[1:] - 1]
@@ -137,6 +148,9 @@ def check_range(area, rng, ends):
     want = st[[f"{k}_m" for k in ar.KINDS]].to_numpy(float)
     if (np.abs(got - want) > 1.0).any():
         hard.append(f"{int((np.abs(got - want) > 1.0).any(axis=1).sum())} routes whose metres are not their segments'")
+    # routes and segments drawn with no length, counted (a one-cell walk snapped onto a line can draw as a dot, as before)
+    row["routes_no_length"] = int((on & (got.sum(axis=1) < 0.5)).sum())
+    row["segments_no_length"] = int((ln < 0.01).sum())
     # starts: a route for exactly the reaches with an approach time
     ss = st[st.what.eq("stream")].set_index("id")
     has = set(hs.sid[hs.approach_min.notna()])
@@ -146,6 +160,9 @@ def check_range(area, rng, ends):
     ss = ss.loc[hs.index]
     s2 = ss.seg.to_numpy()
     ok = s2 >= 0
+    road = int((ok & (hs.route_km.to_numpy(float) == 0)).sum())
+    if road:
+        hard.append(f"{road} routes drawn for reaches that start on the road (08_hike.py: no metres; a dot)")
     th = last[root[np.maximum(s2, 0)]]
     gx = hs.th_id.str.extract(r":t(-?\d+)_(-?\d+)$").astype(float).to_numpy()
     outside = ok & ((th[:, 0] < gx[:, 0] * 250 - ar.SNAP_M) | (th[:, 0] > gx[:, 0] * 250 + 250 + ar.SNAP_M) |
@@ -181,7 +198,8 @@ def check_range(area, rng, ends):
     e5 = lambda p: tuple(int(v) for v in np.round(np.asarray(tf.transform(p[:, 0], p[:, 1]))[::-1].T * 1e5).ravel())
     for s, a, z, t in zip(s2[ok], first[s2[ok]], last[root[s2[ok]]],
                           ss[ok][[f"{k}_m" for k in ar.KINDS]].to_numpy(float).tolist()):
-        ends.setdefault(e5(a[None]) + e5(z[None]), set()).add(ar.route_text(*t, mi))
+        lg = [(x[0], x[1], np.nan, x[4], x[5], x[6]) for x in ar._legs_from(int(s), typ, ln, kind, par)]   # from the trailhead
+        ends.setdefault(e5(a[None]) + e5(z[None]), set()).add(ar.route_text(lg, mi))
     if BEFORE:
         b = before_check(area, rng)
         row["before"] = "same" if not b else "DIFFER: " + ", ".join(b)

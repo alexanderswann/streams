@@ -31,6 +31,17 @@ pack() (06_map.py): routes_data.js for an area's two map pages, which load it on
 (map_routes.js). Only the segments the drawn reaches' routes use; coordinates as encoded polylines (Google's
 algorithm, 1e-5 degrees), each segment from its far end, starting from its parent's first point, so a segment stores
 only small steps; the route line of the popup is made here, in imperial units (units.py).
+
+A route has the bike only until it leaves it (08_hike.py, footlayer.py; the user, 2026-11-25: "make it realistic"):
+it rides, walks the bike along a road or pushes it, leaves it, and walks on. Its nodes are cells with the bike or on
+foot; a segment is ridden (kind 0) only with the bike, and hike_routes.gpkg says each segment's layer (0 with the bike,
+1 on foot) and the minutes at its start's end (min).
+
+legs() (06_map.py): each route's legs in the order the route takes them from its trailhead, a leg being a stretch
+ridden, the bike walked or pushed, or on foot without it, for the popups' route line (route_text) and access line
+(access_steps): "walk the bike 0.2 mi → bike 2.1 mi → hike 0.3 mi" (the user, 2026-11-25, "Yes, fix it"). The access
+line shares out 08_hike.py's whole bike and walk minutes over the legs as the route's own minutes run, so its times
+add up to 08_hike.py's.
 """
 import itertools, json, os, time
 import numpy as np, pandas as pd, geopandas as gpd, shapely
@@ -113,14 +124,18 @@ class _Lines:
 
 
 def build(out_dir, crs, starts, tbf, offs, transform, bike, on_path, area, bike_lines, path_lines, road_lines,
-          jump=None, creek_km2=1.0, creek_max_km2=None, label=""):
+          jump=None, creek_km2=1.0, creek_max_km2=None, label="", foot=None, minutes=None):
     """Each start's route from its trailhead, as a shared network (see the module's docstring). starts: {what: (ids,
-    flat cells)} with -1 where there is no route; tbf: 08_hike.py's flat traceback (-1 at road cells and at lake cells,
-    which lead to their shore: jump = (lake cells, shore cells)); offs: its offsets; bike, on_path, area: its rasters;
-    the lines: those 08_hike.py burned in (bike lines, trails and roads, the open roads the routes start from);
-    creek_km2 up to creek_max_km2 (None: no cap): the drainages its speed rule walks as a creek bottom."""
+    flat cells)} with -1 where there is no route; tbf: 08_hike.py's flat traceback with the bike (-1 at road cells);
+    foot: its traceback on foot (footlayer.on_foot: -1 where the route left the bike there, -2 at lake cells, which
+    lead to their shore: jump = (lake cells, shore cells)); a route arrives on foot. offs: the tracebacks' offsets;
+    minutes: (with the bike, on foot), the flat minutes; bike, on_path, area: its rasters; the lines: those 08_hike.py
+    burned in (bike lines, trails and roads, the open roads the routes start from); creek_km2 up to creek_max_km2
+    (None: no cap): the drainages its speed rule walks as a creek bottom. A route's cells are nodes, a cell with the
+    bike (< H * W) or on foot (H * W + cell): ridden only with the bike; walked (the bike walked or pushed) otherwise."""
     t0 = time.time()
     H, W = bike.shape
+    N = H * W
     offs = np.asarray(offs, np.int64)
     if jump is not None and len(jump[0]):
         o = np.argsort(jump[0])
@@ -134,14 +149,24 @@ def build(out_dir, crs, starts, tbf, offs, transform, bike, on_path, area, bike_
         k = np.minimum(np.searchsorted(jsrc, c), len(jsrc) - 1)
         return jsrc[k] == c, jdst[k]
 
-    def step(c):
-        """The cell before each cell on its fastest route (itself at a road cell)."""
-        t = tbf[c].astype(np.int64)
+    def step(v):
+        """The node before each node on its fastest route: with the bike the cell before (itself at a road cell); on
+        foot the cell before, or a lake cell's shore; where the route left its bike, the cell before it with the bike
+        (the drop and its cell are one place: no segment of no length), or itself where that is a road cell (the
+        route starts there, as before)."""
+        f = v >= N
+        c = np.where(f, v - N, v)
+        t = np.where(f, foot[c], tbf[c]).astype(np.int64)
+        ta = tbf[c].astype(np.int64)
         r, q = np.divmod(c, W)
         o = offs[np.clip(t, 0, None)]
-        p = np.where(t >= 0, (r - o[:, 0]) * W + (q - o[:, 1]), c)
+        p = (r - o[:, 0]) * W + (q - o[:, 1])
+        oa = offs[np.clip(ta, 0, None)]
+        pa = (r - oa[:, 0]) * W + (q - oa[:, 1])                      # the cell before with the bike
         hit, dst = lake(c)
-        return np.where(hit & (t < 0), dst, p)
+        left = np.where(ta >= 0, pa, v)                              # the bike left here: on with it, or the road
+        on_foot = np.where(t >= 0, N + p, np.where(hit & (t == -2), N + dst, left))
+        return np.where(f, on_foot, np.where(t >= 0, p, c))
 
     ids, S = [], []
     for what, (keys, cells) in starts.items():
@@ -150,9 +175,9 @@ def build(out_dir, crs, starts, tbf, offs, transform, bike, on_path, area, bike_
     S = np.concatenate(S) if S else np.zeros(0, np.int64)
     has = S >= 0
     hit, dst = lake(np.where(has, S, 0))
-    S = np.where(has & hit, dst, S)          # a start in a lake: the route ends at the shore it leads to
-    # every cell on a route, and the cell before it
-    seen = np.zeros(H * W, bool)
+    S = np.where(has, N + np.where(hit, dst, S), S)   # arrives on foot; a start in a lake ends at the shore it leads to
+    # every node on a route, and the node before it
+    seen = np.zeros(2 * N, bool)
     front, parts = np.unique(S[has]), []
     while front.size:
         seen[front] = True
@@ -165,16 +190,19 @@ def build(out_dir, crs, starts, tbf, offs, transform, bike, on_path, area, bike_
     n = len(R)
     Pl = np.searchsorted(R, step(R))
     root = Pl == np.arange(n)
-    a = area.ravel()[R]
+    lay = (R >= N).astype(np.int8)                   # 0 with the bike, 1 on foot
+    RC = np.where(lay == 1, R - N, R)                # the nodes' cells
+    a = area.ravel()[RC]
     creek = (a >= creek_km2) & (a < (creek_max_km2 or np.inf))
-    kind = np.where(bike.ravel()[R], 0, np.where(on_path.ravel()[R], 1, np.where(creek, 3, 2))).astype(np.int8)
+    kind = np.where(bike.ravel()[RC] & (lay == 0), 0, np.where(on_path.ravel()[RC], 1, np.where(creek, 3, 2))).astype(np.int8)
+    tmin = np.where(lay == 1, minutes[1][RC], minutes[0][RC]) if minutes is not None else np.full(n, np.nan)
     del a
     # nodes: starts, trailheads, junctions, changes of kind; a segment runs from a node to the next one down
     sl = np.searchsorted(R, S[has])
     fixed = root.copy()
     fixed[sl] = True
     fixed |= np.bincount(Pl[~root], minlength=n) >= 2
-    rr, qq = np.divmod(R, W)
+    rr, qq = np.divmod(RC, W)
     X, Y = transform.c + (qq + 0.5) * transform.a, transform.f + (rr + 0.5) * transform.e
     down_m = np.hypot(X - X[Pl], Y - Y[Pl])          # from each cell to the next one down its route
     Pll = Pl.tolist()
@@ -182,7 +210,7 @@ def build(out_dir, crs, starts, tbf, offs, transform, bike, on_path, area, bike_
     def cut(kind):
         """The segments: from each node (a start, a junction, a change of kind) down to the next node."""
         node = fixed.copy()
-        node[Pl[~root & (kind != kind[Pl])]] = True
+        node[Pl[~root & ((kind != kind[Pl]) | (lay != lay[Pl]))]] = True     # a change of kind, or the bike left
         heads = np.flatnonzero(node & ~root)
         nodel, cells, end = node.tolist(), [], []
         for x in heads.tolist():
@@ -310,7 +338,9 @@ def build(out_dir, crs, starts, tbf, offs, transform, bike, on_path, area, bike_
             acc[s] = acc[parent[s]]
         acc[s, skind[s]] += seg_len[s]
     gdf = gpd.GeoDataFrame({"seg": np.arange(m), "parent": np.where(parent[order] >= 0, new[parent[order]], -1),
-                            "kind": skind[order]}, geometry=geoms[order], crs=crs)
+                            "kind": skind[order], "layer": lay[heads][order],     # 0 with the bike, 1 on foot
+                            "min": np.round(tmin[heads][order], 3)},              # minutes at its start's end
+                           geometry=geoms[order], crs=crs)
     gdf.to_file(f"{out_dir}/hike_routes.gpkg", layer="routes")
     first = np.full(len(S), -1, np.int64)
     first[has] = seg_of[sl]                                  # -1 also where the route starts on the road itself
@@ -320,9 +350,10 @@ def build(out_dir, crs, starts, tbf, offs, transform, bike, on_path, area, bike_
         rows[f"{name}_m"] = np.where(first >= 0, np.round(acc[np.maximum(first, 0), k]), 0).astype(int)
     rows[has].to_csv(f"{out_dir}/hike_route_starts.csv", index=False)
     km = {name: shapely.length(geoms[skind == k]).sum() / 1000 for k, name in enumerate(KINDS)}
-    wet = int(lake(R)[0].sum())    # a route that crossed a lake: its water cell leads straight to the shore (08_hike.py)
+    wet = int((lake(RC)[0] & (lay == 1)).sum())   # a route that crossed a lake: its water cell leads to the shore
     print(f"{label}: approach routes for {int(has.sum())} starts: {m:,} segments over {n:,} cells from {len(rl)} "
           f"trailheads; network km " + ", ".join(f"{k} {v:,.1f}" for k, v in km.items())
+          + f"; with the bike {shapely.length(geoms[lay[heads] == 0]).sum() / 1000:,.1f} km"
           + f"; short runs joined to their neighbours' kind {merged / 1000:,.1f} km; {unsnapped} bike / "
           f"trail cells with no line within {SNAP_M} m; {wet} lake cells on routes; {time.time() - t0:.0f} s")
     return gdf, rows[has]
@@ -344,20 +375,163 @@ def encode(deltas):
     return "".join(_enc(int(a)) + _enc(int(b)) for a, b in deltas)
 
 
-def route_text(b, t, o, c, mi):
-    """The popup's route line from the metres of each kind (bike, trail or road, off trail, creek bottom), in miles
-    (mi: units.mi, which takes km): 'bike 3.1 mi · hike 1.2 mi, 0.9 mi of it on trails or roads'. Roads: about half
-    of what is walked on a mapped line in NE Connecticut is a private road or driveway, not a trail. Where the part on
-    them rounds to the whole walk though some of it is off trail ("hike 0.3 mi, 0.3 mi of it ..."), it says "mostly"."""
-    hike = t + o + c
-    if b + hike < NEAR_M:
+RIDE, PUSH, WALK = 0, 1, 2      # a leg ridden, the bike walked or pushed, on foot without it
+WORDS = ("bike", "walk the bike", "hike")
+
+
+def _types(kind, layer):
+    """Each segment's leg type: ridden (with the bike, kind 0), the bike walked or pushed (with it, on foot), on foot
+    (the bike left); without layers (outputs from before them), a bike segment ridden and the rest on foot."""
+    kind = np.asarray(kind)
+    if layer is None:
+        return np.where(kind == 0, RIDE, WALK)
+    layer = np.asarray(layer)
+    return np.where(layer == 0, np.where(kind == 0, RIDE, PUSH), WALK)
+
+
+def _legs_from(s, typ, length, kind, par):
+    """The legs of the route whose first segment is s, from its trailhead: [[type, metres, segment at the trailhead's
+    end, segment at the start's end, metres on trails or roads, off trail, up a creek bottom]], a leg being the
+    segments in a row of one type (ridden, the bike walked or pushed, on foot). The bike is walked to a ride: past the
+    route's last ride (or on one with none) a stretch "with the bike" is a road walked at walking speed, a tie with
+    walking it without, so it is on foot, as anyone would leave a bike they won't ride (the minutes are the same)."""
+    chain = []
+    while s >= 0:
+        chain.append(s)
+        s = par[s]
+    chain.reverse()
+    rides = [i for i, x in enumerate(chain) if typ[x] == RIDE]
+    last = rides[-1] if rides else -1
+    out = []
+    for i, x in enumerate(chain):
+        k = int(kind[x])
+        t = WALK if (i > last and typ[x] == PUSH) else int(typ[x])
+        if out and out[-1][0] == t:
+            out[-1][1] += float(length[x])
+            out[-1][3] = x
+        else:
+            out.append([t, float(length[x]), x, x, 0.0, 0.0, 0.0])
+        if k:
+            out[-1][3 + k] += float(length[x])
+    return out
+
+
+def legs(map_out, ranges):
+    """Each route's legs from its trailhead, in the order it takes them: {(what, id): [(type, metres, minutes, metres
+    on trails or roads, off trail, up a creek bottom)]}, what 'stream', 'drop' or 'lake' (hike_route_starts.csv), type
+    RIDE, PUSH or WALK, [] for a route that starts on the road. The minutes are 08_hike.py's own along the route (the
+    segments' "min", at their far end; NaN in outputs from before them). A lake on a box edge takes the route of the
+    box that reaches it soonest, as maplakes.py takes that box's approach."""
+    out = {}
+    for r in ranges:
+        g, c = f"{map_out}/{r}/hike_routes.gpkg", f"{map_out}/{r}/hike_route_starts.csv"
+        if not (os.path.exists(g) and os.path.exists(c)):
+            continue
+        sg = gpd.read_file(g).sort_values("seg").reset_index(drop=True)
+        assert (sg.seg.to_numpy() == np.arange(len(sg))).all(), f"{g}: segments not numbered 0..n-1"
+        st = pd.read_csv(c)
+        typ = _types(sg.kind, sg["layer"] if "layer" in sg else None)
+        ln, par, kind = sg.geometry.length.to_numpy(), sg.parent.to_numpy(), sg.kind.to_numpy()
+        tm = sg["min"].to_numpy(float) if "min" in sg else np.full(len(sg), np.nan)
+        for w, i, s in zip(st.what, st.id.astype(str), st.seg):
+            lg = []
+            for t, m, n, o, a, b, cc in (_legs_from(int(s), typ, ln, kind, par) if s >= 0 else []):
+                lg.append((t, m, float(tm[o] - (tm[par[n]] if par[n] >= 0 else 0.0)), a, b, cc))
+            if w == "lake" and (w, i) in out and not (sum(x[2] for x in lg) < sum(x[2] for x in out[(w, i)])):
+                continue
+            out[(w, i)] = lg
+    return out
+
+
+def _named(lg, least=NEAR_M):
+    """The legs both popup lines name, as groups of lg's indices in the route's order (lg: [(type, metres, ...)]): a
+    leg of least metres or more is named, and named legs of one type that only smaller legs part are one (a walk round
+    a gate inside a ride); a type all of whose legs are smaller but add up to least or more is named by its biggest,
+    standing for them all. The same groups for the route line (miles) and the access line (minutes)."""
+    keep = [x[1] >= least for x in lg]
+    for t in (RIDE, PUSH, WALK):
+        mine = [j for j, x in enumerate(lg) if x[0] == t]
+        if mine and not any(keep[j] for j in mine) and sum(lg[j][1] for j in mine) >= least:
+            keep[max(mine, key=lambda j: lg[j][1])] = True
+    out = []
+    for j, x in enumerate(lg):
+        if keep[j]:
+            if out and out[-1][0] == x[0]:
+                out[-1][1].append(j)
+            else:
+                out.append((x[0], [j]))
+    return out
+
+
+def route_text(lg, mi):
+    """The popup's route line: the route's legs in the order it takes them from the trailhead, in miles (mi:
+    units.mi, which takes km): 'bike 3.1 mi → hike 1.2 mi, 0.9 mi of it on trails or roads', 'walk the bike 0.2 mi →
+    bike 2.1 mi → hike 0.3 mi, ...' (the bike walked along a road, or pushed, to the ride), or with two walks 'bike 2.0
+    mi → hike 0.2 mi → bike 0.9 mi → hike 0.6 mi; 0.5 mi of the hiking on trails or roads'. lg: legs()'s, from the
+    trailhead. The legs named are _named()'s, each saying its own miles and those of the smaller legs of its type it
+    stands for; the part on trails or roads is the hiking's (on foot, the bike left). Roads: about half of what is
+    walked on a mapped line in NE Connecticut is a private road or driveway, not a trail. Where the part on them
+    rounds to the whole walk though some of it is off trail ("hike 0.3 mi, 0.3 mi of it ..."), it says "mostly"."""
+    tot = sum(x[1] for x in lg)
+    if tot < NEAR_M:
         return "starts right by the road"
-    out = [f"bike {mi(b / 1000)}"] if b >= NEAR_M else []
-    if hike >= NEAR_M or not out:
-        on = ("all on trails or roads" if o + c < NEAR_M else "off trail" if t < NEAR_M else
-              "mostly on trails or roads" if mi(t / 1000) == mi(hike / 1000) else f"{mi(t / 1000)} of it on trails or roads")
-        out.append(f"hike {mi(hike / 1000)}, {on}")
-    return " · ".join(out)
+    hk = [x for x in lg if x[0] == WALK]
+    hike, t = sum(x[1] for x in hk), sum(x[3] for x in hk)
+    off = hike - t
+    named = _named(lg)
+    nw = sum(1 for k, _ in named if k == WALK)
+    on = ("all on trails or roads" if off < NEAR_M else "off trail" if t < NEAR_M else
+          "mostly on trails or roads" if mi(t / 1000) == mi(hike / 1000) else
+          f"{mi(t / 1000)} of {'it' if nw <= 1 else 'the hiking'} on trails or roads")
+    if not named:                                       # a little of each, less than NEAR_M of any
+        return f"hike {mi(tot / 1000)}, {on}"
+    size = {k: sum(x[1] for x in lg if x[0] == k) for k in (RIDE, PUSH, WALK)}
+    got = {k: sum(lg[j][1] for k2, js in named if k2 == k for j in js) for k in (RIDE, PUSH, WALK)}
+    out = []
+    for k, js in named:
+        m = sum(lg[j][1] for j in js) * size[k] / got[k]          # with its type's smaller legs, as they run
+        out.append(f"{WORDS[k]} {mi(m / 1000)}" + (f", {on}" if k == WALK and nw == 1 else ""))
+    return " → ".join(out) + (f"; {on}" if nw > 1 else "")
+
+
+def access_steps(lg, bike_min, walk_min):
+    """The access line's steps in the order the route takes them: [(type, whole minutes)], for the legs the route line
+    names (_named()). 08_hike.py's whole bike_min (a ride under a minute is not said, as before) is shared out over the
+    ridden legs, its walk_min over the others (the bike walked or pushed, and on foot), as the route's own minutes run
+    on them (legs()'s; a leg not named counts in with its type's others), largest remainders first, so the steps add
+    up to the same; a named leg left with no minute is not said (the legs it parts join). None where that can't be
+    done (no legs, their minutes unknown, minutes with no named leg to take them): the line is then said as before,
+    the ride first."""
+    if not lg or not all(np.isfinite(x[2]) for x in lg):
+        return None
+    named = _named(lg)
+    tot = {True: int(round(bike_min)) if bike_min >= 1 else 0, False: int(round(walk_min))}
+    share = [0] * len(named)
+    for ridden in (True, False):
+        mine = [g for g, (k, _) in enumerate(named) if (k == RIDE) == ridden]
+        if not tot[ridden]:
+            continue
+        if not mine:
+            return None
+        w = np.array([max(sum(lg[j][2] for j in named[g][1]), 0.0) for g in mine])
+        if w.sum() <= 0:
+            w = np.array([sum(lg[j][1] for j in named[g][1]) for g in mine], dtype=float)
+        if w.sum() <= 0:
+            w = np.ones(len(mine))
+        q = tot[ridden] * w / w.sum()
+        whole = np.floor(q).astype(int)
+        for g in np.argsort(-(q - whole), kind="stable")[:tot[ridden] - int(whole.sum())]:
+            whole[g] += 1
+        for g, v in zip(mine, whole):
+            share[g] = int(v)
+    steps = []
+    for g, (k, _) in enumerate(named):
+        if share[g]:
+            if steps and steps[-1][0] == k:
+                steps[-1] = (k, steps[-1][1] + share[g])
+            else:
+                steps.append((k, share[g]))
+    return steps
 
 
 def pack(map_out, ranges, epsg, stream_sids, lake_sids, mi):
@@ -410,7 +584,11 @@ def pack(map_out, ranges, epsg, stream_sids, lake_sids, mi):
         else:
             b = np.zeros(2, np.int64)
         g.append(encode(np.diff(np.vstack([b, P]), axis=0)))
-    texts = [route_text(*v, mi) for v in st[[f"{k}_m" for k in KINDS]].to_numpy(float).tolist()]
+    typ = _types(sg.kind, sg["layer"] if "layer" in sg else None)
+    ln, kd = sg.geometry.length.to_numpy(), sg.kind.to_numpy()
+    first = [int(renum[s]) if s >= 0 else -1 for s in st.seg.tolist()]
+    texts = [route_text([(x[0], x[1], np.nan, x[4], x[5], x[6]) for x in _legs_from(s, typ, ln, kd, par)]
+                        if s >= 0 else [], mi) for s in first]
     tx = sorted(set(texts))
     ti = {t: i for i, t in enumerate(tx)}
     ri = {k: i for i, k in enumerate(st.id.astype(str))}
