@@ -8,6 +8,7 @@
 #                                    the same slot (run_rebuild_a.sh starts run_mid.sh and run_late.sh)
 #   buildslot_release                let it go early (it goes anyway when the driver ends)
 #   zsh buildslot.sh status          who holds the slots and who waits
+#   zsh buildslot.sh freeze <pid> [label] / thaw   the publish freeze (below): test runs wait while <pid> lives
 #   zsh buildslot.sh run <command>   take a slot, run the command, let it go: for a session's own chain script (a
 #                                    project build only when the command's script is in the project's scripts folder)
 #   BUILDSLOT_PRIORITY=critical      (the overview session's runs only: the combined test a batch waits on) a scratch
@@ -52,6 +53,21 @@ _bs_start() { ps -o lstart= -p $1 2>/dev/null | tr -s ' ' }    # a process's sta
 
 _bs_live() {   # _bs_live <pid> <start>: that process is still running (and is the same one)
   [[ -n $1 && -n $2 ]] && kill -0 $1 2>/dev/null && [[ $(_bs_start $1) == $2 ]]
+}
+
+# The publish freeze (2026-12-01, the user's "Yes, build it" after batch 3's publish waited hours on sessions' test
+# runs): while publish.freeze in BUILDSLOT_DIR names a live publish, scratch and critical runs take no slot (their
+# tickets keep their place); project builds go on. Set by the publish (buildslot.sh freeze <pid> <label>), let go when it
+# ends (buildslot.sh thaw) or when its process is gone, and never kept longer than 4 hours.
+_bs_frozen() {
+  local f=$BUILDSLOT_DIR/publish.freeze info parts
+  [[ -f $f ]] || return 1
+  info=$(<$f); parts=("${(@s:|:)info}")
+  if ! _bs_live $parts[1] $parts[2] || (( $(date +%s) - ${parts[3]:-0} > 14400 )); then
+    rm -f $f && _bs_log "thaw (its publish is gone or 4 h old): ${parts[4]:-}"
+    return 1
+  fi
+  return 0
 }
 
 _bs_clean() {   # clear slots and tickets whose process is gone
@@ -100,7 +116,7 @@ _bs_wait() {    # until this process's ticket is the first and a slot is free: t
   while true; do
     _bs_clean
     first=($BUILDSLOT_DIR/wait.*(N.on))
-    if [[ ${first[1]:-} == $_bs_ticket ]]; then
+    if [[ ${first[1]:-} == $_bs_ticket ]] && ! { [[ $_bs_kind != project ]] && _bs_frozen; }; then
       for k in {1..$_bs_max}; do
         if ln -sn "$$|$start|$_bs_kind|$(date +%s)|$_bs_label" $BUILDSLOT_DIR/slot.$k 2>/dev/null; then
           rm -f $_bs_ticket; _bs_ticket=""
@@ -113,7 +129,7 @@ _bs_wait() {    # until this process's ticket is the first and a slot is free: t
       done
     fi
     if (( ! said )); then
-      print -r -- "== waiting for a build slot $(date +%H:%M:%S) (at most $_bs_max heavy builds at once; $(_bs_holders))"
+      print -r -- "== waiting for a build slot $(date +%H:%M:%S) (at most $_bs_max heavy builds at once; $(_bs_holders))$( [[ $_bs_kind != project ]] && _bs_frozen && print -r -- '; a publish is pending: test runs wait for it' )"
       said=1
     fi
     sleep $_bs_poll
@@ -180,9 +196,19 @@ trap '_bs_exit' EXIT
 
 if [[ $ZSH_EVAL_CONTEXT == toplevel ]]; then     # run as a command, not sourced
   case ${1:-} in
+    freeze)        # buildslot.sh freeze <pid> [label]: test runs wait while that process (the publish) lives
+      mkdir -p $BUILDSLOT_DIR
+      p=${2:-$PPID}; st=$(_bs_start $p); [[ -n $st ]] || { print -r -- "no process $p"; exit 2; }
+      print -r -- "$p|$st|$(date +%s)|${3:-publish}" > $BUILDSLOT_DIR/publish.freeze.$$ && mv -f $BUILDSLOT_DIR/publish.freeze.$$ $BUILDSLOT_DIR/publish.freeze
+      _bs_log "freeze: ${3:-publish} (pid $p): test runs wait"
+      ;;
+    thaw)
+      rm -f $BUILDSLOT_DIR/publish.freeze && _bs_log "thaw: ${2:-publish}"
+      ;;
     status)
       mkdir -p $BUILDSLOT_DIR; _bs_clean
       print -r -- "holders: $(_bs_holders)"
+      _bs_frozen && print -r -- "frozen: $(cut -d'|' -f4 $BUILDSLOT_DIR/publish.freeze) is pending (pid $(cut -d'|' -f1 $BUILDSLOT_DIR/publish.freeze)): test runs wait"
       for f in $BUILDSLOT_DIR/wait.*(N.on); do print -r -- "waiting: ${${$(<$f)#*|}} (pid ${f:e}, since $(date -r $(( 10#${${f:r}:e} )) +%H:%M:%S))"; done
       ;;
     run)
