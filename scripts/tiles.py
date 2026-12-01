@@ -260,6 +260,7 @@ def land(src, out):
         if lg:
             n["parcels-lbl"] = lt.add_layer("parcels-lbl", np.array(lg, dtype=object), lp, minzoom=13, simplify=0)
     info = lt.write_pmtiles(f"{out}/land.pmtiles", name="land")
+    n["zb"] = info["zb"]
     core = "window.LAND=" + json.dumps({k: v for k, v in L.items() if k != "f"}, separators=(",", ":"))
     if P:
         core += ";\nwindow.PARCELS=" + json.dumps({**{k: v for k, v in P.items() if k not in ("f", "s")}, "s": []}, separators=(",", ":"))
@@ -394,13 +395,15 @@ def build(src, out=None, D=None, R=None):
     open(f"{out}/index.js", "w").write(ij)
     print("index.js", len(ij), "bytes; gz", len(gzip.compress(ij.encode(), 9)))
     layers = sorted(m["id"] for m in ts.layers_meta)
+    lnd = land(src, out)
     core["tiles"] = {"view": view, "classes": cls, "alpha": ALPHA, "scale": SCALE, "n0": n0, "n": len(feats),
-                     "land": os.path.exists(f"{src}/land_data.js"),
+                     "land": bool(lnd),
+                     # mean tile bytes by zoom of each tile file (map_tiles.js estimate(): a view's size before saving)
+                     "zb": {"map.pmtiles": info["zb"], "detail.pmtiles": dinfo["zb"], **({"land.pmtiles": lnd["zb"]} if lnd else {})},
                      "detail_z": DETAIL_Z, "layers": layers, "bounds": ts.bounds}
     js = "window.MAP3D=" + json.dumps(core, separators=(",", ":")).replace("</", "<\\/").replace("<!--", "<\\u0021--") + ";\n"
     open(f"{out}/map3d_core.js", "w").write(js)
     print("map3d_core.js", len(js), "bytes; gz", len(gzip.compress(js.encode(), 9)), f"; {time.time() - t0:.0f} s")
-    land(src, out)
 
 
 if __name__ == "__main__":

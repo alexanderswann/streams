@@ -145,9 +145,13 @@
   }
   // Saves (or updates) an area: the files that differ go to a staging cache first, each checked against its hash, and
   // move into the saved copy only when all are in, so a save that stops half-way leaves the last whole copy as it was.
-  async function saveArea(key, label, job) {
+  // lite (a view saved, the area not: "This view"): the area's pages and small files, not its tile files, whose tiles of
+  // the view are saved with it (lib/streams/map_tiles.js saveView)
+  const TILEFILE = /\.pmtiles$/;
+  const want = (key, L, lite) => wanted(key, L).filter(f => !(lite && TILEFILE.test(f[0])));
+  async function saveArea(key, label, job, lite) {
     const L = await list(key);
-    const todo = await missing(key, L), total = todo.reduce((s, f) => s + f[1], 0);
+    const todo = (await missing(key, L)).filter(f => !(lite && TILEFILE.test(f[0]))), total = todo.reduce((s, f) => s + f[1], 0);
     await caches.delete(STAGE);
     const stage = await caches.open(STAGE), got = new Map();
     const report = () => job.progress([...got.values()].reduce((s, v) => s + v, 0), total, "maps");
@@ -170,9 +174,9 @@
     const files = await caches.open(FILES);
     for (const req of await stage.keys()) await files.put(req, await stage.match(req));
     await caches.delete(STAGE);
-    const bytes = wanted(key, L).reduce((s, f) => s + f[1], 0);
+    const bytes = want(key, L, lite).reduce((s, f) => s + f[1], 0);
     await putMeta("area", key, {area: key, label: label || L.label || key, version: L.version, saved: new Date().toISOString(),
-                                bytes, files: Object.fromEntries(wanted(key, L).map(([u, , h]) => [u, h]))});
+                                bytes, lite: !!lite, files: Object.fromEntries(want(key, L, lite).map(([u, , h]) => [u, h]))});
     await sweep();
     // the area's gauges' latest readings are kept with it (map_gauges.js fetches them on this)
     document.dispatchEvent(new CustomEvent("streams-saved", {detail: {area: key}}));
@@ -219,6 +223,14 @@
     const urls = [...tileUrls(region.b, region.z0, region.z, TOPO), ...tileUrls(region.b, region.d0, region.dz, DEM)];
     const tiles = await caches.open(TILES);
     let done = 0, bytes = 0, failed = 0;
+    // a view's own map data (region.data, the map pages' tiles: lib/streams/map_tiles.js), and the area's pages and
+    // small files where the area isn't saved whole
+    let data = null;
+    if (region.data && window.StreamsTiles) {
+      const m = await getMeta("area", key);
+      if (!m) await saveArea(key, null, job, true);
+      data = await StreamsTiles.saveView(region.b, job);
+    }
     await pool(urls, 6, async url => {
       job.check();
       if (!(await tiles.match(url, {ignoreVary: true}))) {
@@ -241,10 +253,12 @@
     });
     const rec = (await getMeta("tiles", key)) || {area: key, regions: []};
     rec.regions = rec.regions.filter(r => r.id !== region.id);
-    rec.regions.push(Object.assign({}, region, {n: urls.length, bytes: (old ? old.bytes : 0) + bytes, failed,
-                                                saved: new Date().toISOString()}));
+    if (data) { bytes += data.bytes; failed += data.failed; }
+    rec.regions.push(Object.assign({}, region, {n: urls.length + (data ? data.n : 0), bytes: (old ? old.bytes : 0) + bytes,
+                                                failed, saved: new Date().toISOString(),
+                                                ...(data ? {tpl: StreamsTiles.templates()} : {})}));
     await putMeta("tiles", key, rec);
-    return {n: urls.length, bytes, failed};
+    return {n: urls.length + (data ? data.n : 0), bytes, failed};
   }
   // a region's tiles go, except those another saved region (of any area) also holds
   async function removeRegion(key, id) {
@@ -267,6 +281,16 @@
     const tiles = await caches.open(TILES);
     for (const u of tileUrls(gone.b, gone.z0, gone.z, TOPO)) if (!holds(u, "topo")) await tiles.delete(u, {ignoreVary: true});
     for (const u of tileUrls(gone.b, gone.d0, gone.dz, DEM)) if (!holds(u, "dem")) await tiles.delete(u, {ignoreVary: true});
+    // a view's map data: its tiles that no other saved view holds (the same file's address, the zoom in its range)
+    for (const [tpl, z0, z1] of gone.tpl || []) {
+      const held = (z, x, y) => others.some(r => (r.tpl || []).some(t => t[0] === tpl && z >= t[1] && z <= t[2] &&
+        (([x0, x1, y0, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1)(range(r.b, z))));
+      for (let z = z0; z <= z1; z++) {
+        const [x0, x1, y0, y1] = range(gone.b, z);
+        for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++)
+          if (!held(z, x, y)) await tiles.delete(tpl.replace("{z}", z).replace("{x}", x).replace("{y}", y), {ignoreVary: true});
+      }
+    }
   }
   // the zooms saved where a tile lies (for drawing a coarser saved tile in its place)
   let REGIONS = [];
@@ -410,7 +434,8 @@
         from the Home Screen and save there. Safari can clear what a tab saved after 7 days unused; the Home Screen app keeps it.</div>` : ""}`;
     const $ = s => el.querySelector(s);
     const msg = (t, cls) => { $(".omsg").className = "odim omsg" + (cls ? " " + cls : ""); $(".omsg").textContent = t || ""; };
-    let L$ = null, meta = null, todoBytes = null, upd = false, drawing = 0;
+    // pageBytes: the area's pages and small files a view's first save gets too, the area not saved (not its tile files)
+    let L$ = null, meta = null, todoBytes = null, pageBytes = 0, upd = false, drawing = 0;
     // the whole area's choices: zooms 10 to 13, the largest under 60 MB picked
     const [aEst, aPick] = box ? zSel(AREA_Z, box, 6, 6, AREA_DEM, 60e6) : [[], null];
     $(".oza").innerHTML = aEst.map(([z, e]) => `<option value="${z}"${z === aPick ? " selected" : ""}>${z}</option>`).join("");
@@ -426,8 +451,9 @@
       s.innerHTML = est.map(([z, e]) => `<option value="${z}"${z === (est.some(x => x[0] === cur) ? cur : pick) ? " selected" : ""}` +
         `${e.n > MAX_TILES ? " disabled" : ""}>${z}</option>`).join("");
       const e = est.find(([z]) => z === +s.value);
+      const d = window.StreamsTiles ? StreamsTiles.estimate(b) : null;
       $(".ozvs").textContent = e ? (e[1].n > MAX_TILES ? "zoom in to save more detail"
-        : `≈ ${MB(e[1].bytes)}, 3D terrain included`) : "";
+        : `≈ ${MB(e[1].bytes + (d ? d.bytes + pageBytes : 0))}, ${d ? (pageBytes ? "the map's pages, " : "") + "the streams' data and " : ""}3D terrain included`) : "";
       $("[data-act=view]").disabled = !e || e[1].n > MAX_TILES;
     };
     if (opts.view) { $(".ozv").onchange = () => { $(".ozvs").textContent = ""; showV(); }; showV(); }
@@ -443,7 +469,7 @@
       // each draw works from what it read at its start; only the newest one writes (the first, from the saved record
       // alone, can end after the one made once the site's list is in)
       const my = ++drawing, Lx = L$, mx = meta;
-      const miss = Lx ? await missing(key, Lx) : null;
+      const miss = Lx ? (await missing(key, Lx)).filter(f => !(mx && mx.lite && TILEFILE.test(f[0]))) : null;
       // a saved copy missing files (the phone cleared some, a save cut short) counts as one to update; with no
       // connection, the saved record's own list says what should be there
       let lost = 0;
@@ -451,18 +477,22 @@
         for (const u of Object.keys(mx.files || {})) if (!(await files.match(u))) lost++; }
       if (my !== drawing) return;
       todoBytes = miss ? miss.reduce((s, f) => s + f[1], 0) : null;
+      const pb = !mx && miss ? miss.filter(f => !TILEFILE.test(f[0])).reduce((s, f) => s + f[1], 0) : 0;
+      if (pb !== pageBytes) { pageBytes = pb; if (opts.view) showV(); }
       const total = Lx ? wanted(key, Lx).reduce((s, f) => s + f[1], 0) : mx && mx.bytes;
       upd = !!(mx && Lx && (Lx.version !== mx.version || miss.some(f => f[3] !== "root")));
       $(".ost").innerHTML = mx ? (upd ? `<span class="oup">update available</span>` : lost ? `<span class="oerr">incomplete</span>`
         : `<span class="ook">✓ saved</span>`) : "";
-      $(".oa").innerHTML = mx
+      $(".oa").innerHTML = mx && mx.lite ? `Saved for the views below only · ${MB(mx.bytes)}` +
+          (Lx ? ` · the whole map: ${MB(wanted(key, Lx).reduce((s, f) => s + f[1], 0))}` : "") + (upd ? ` · <span class="oup">update available</span>` : "")
+        : mx
         ? `Saved ${esc(day(mx.saved))} · ${MB(mx.bytes)}` + (upd ? ` · <span class="oup">update available: ${MB(todoBytes)}</span>`
           : lost ? ` · <span class="oerr">${lost} files missing: update it with a connection</span>` : Lx ? " · up to date" : "")
         : `2D and 3D maps, creek profiles, terrain shading · ${total ? MB(todoBytes != null ? todoBytes : total) : "size unknown offline"}`;
       const b = $("[data-act=area]");
-      b.textContent = mx ? (upd ? "Update" : "Remove") : "Save";
-      b.classList.toggle("alt", !!mx && !upd);
-      b.disabled = !mx && !Lx;
+      b.textContent = mx && !mx.lite ? (upd ? "Update" : "Remove") : mx && upd ? "Update" : "Save";
+      b.classList.toggle("alt", !!mx && !mx.lite && !upd);
+      b.disabled = (!mx || mx.lite) && !Lx;
       $(".oas").innerHTML = mx && upd ? `<div><span></span><a data-act="remove-area">Remove the saved copy</a></div>` : "";
       const rec = await getMeta("tiles", key);
       await loadRegions();
@@ -498,7 +528,7 @@
       if (act === "cancel") { if (job) job.cancel(); return; }
       if (act === "area" && meta && !upd) await confirmRemove();
       else if (act === "area") await run(async j => {
-        const was = meta;
+        const was = meta && !meta.lite;
         const r = await saveArea(key, opts.label, j);
         msg(was ? `Updated (${MB(r.fetched)} downloaded). Reload the page to see the new maps.`
           : `Saved: ${MB(r.bytes)}${r.fetched < r.bytes ? ` (${MB(r.fetched)} downloaded)` : ""}. It opens without a connection now.`, "ook");
@@ -514,7 +544,8 @@
         const b = opts.view(), z = +$(".ozv").value, c = [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2];
         const nm = nearName(c[0], c[1]);
         const r = await saveTiles(key, {id: "v" + Date.now().toString(36), name: nm ? "View near " + nm : "View", b, z0: 8, z,
-                                        d0: 8, dz: VIEW_DEM}, j);
+                                        d0: 8, dz: VIEW_DEM, data: !!window.StreamsTiles}, j);
+        refresh(true);
         msg(`View saved: ${r.n.toLocaleString("en-US")} tiles, ${MB(r.bytes)} downloaded` + (r.failed ? `; ${r.failed} didn't load (try again later)` : "") + ".", r.failed ? "oerr" : "ook");
       });
       else if (act === "rm") { if (!job) { await removeRegion(key, a.dataset.id); msg("Removed."); refresh(false); } }
@@ -646,7 +677,7 @@
     const host = opts.host || document.body;
     const sec = document.createElement("div");
     host.appendChild(sec);
-    panel(sec, {label: ((window.MAP3D || {}).lbl || {}).title});
+    panel(sec, {label: ((window.MAP3D || {}).lbl || {}).title, view: opts.view});   // view: the 2D map (map3d.html flat)
     let undo = null;
     onNet(async on => {
       const far = [...document.querySelectorAll("input[name=base]")].filter(r => r.value !== "topo");

@@ -427,8 +427,12 @@ def write_pmtiles(path, blobs, tile_type=1, tile_compression=2, meta=None, bound
     assert len(hdr) == 127, len(hdr)
     with open(path, "wb") as f:
         f.write(hdr + root + mb + leaves + tile_data)
+    zs = {}
+    for (z, _, _), b in blobs.items():
+        zs.setdefault(z, []).append(len(b))
     return {"bytes": 127 + len(root) + len(mb) + len(leaves) + len(tile_data), "tiles": len(blobs),
-            "unique": len(data), "root": len(root), "leaves": len(leaves)}
+            "unique": len(data), "root": len(root), "leaves": len(leaves),
+            "zb": {z: round(sum(v) / len(v)) for z, v in sorted(zs.items())}}     # mean tile bytes by zoom
 
 
 def lonlat_tile(lon, lat, z):

@@ -617,7 +617,9 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
         }});
     }
     // offline use (offline.js): "Offline use" in this panel; with no connection the saved topo, no Esri layers
+    // the 2D map (flat) can save the view on the screen: its topo, terrain and map data (offline.js "This view")
     if (window.StreamsOffline) StreamsOffline.map3d(map, {host: document.querySelector("#layers .pb"),
+      view: FLAT ? () => { const b = map.getBounds(); return [[b.getSouth(), b.getWest()], [b.getNorth(), b.getEast()]]; } : null,
       setBase: k => { const r = document.querySelector(`input[name=base][value="${k}"]`);
                       if (r && !r.checked) { r.checked = true; r.dispatchEvent(new Event("change")); } },
       labels: on => { const c = document.getElementById("lbl");

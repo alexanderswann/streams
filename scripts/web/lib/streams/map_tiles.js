@@ -46,7 +46,15 @@ window.StreamsTiles = (function () {
     if (SL.parking) { delete SL.parking; SL.pois = "parking"; REV.parking = "pois"; }   // map3d.html: src("pois", D.parking)
     base = new URL(".", location.href).href;
     proto = new pmtiles.Protocol();
-    maplibregl.addProtocol("pmtiles", proto.tile);
+    // the network first; where it fails (no connection), the tiles saved for a view (saveView: offline.js "This view")
+    maplibregl.addProtocol("pmtiles", async (params, abort) => {
+      try { return await proto.tile(params, abort); }
+      catch (e) {
+        const m = /^pmtiles:\/\/(.+?)(?:\/(\d+)\/(\d+)\/(\d+))?$/.exec(params.url), hit = m && await saved(m[2] ? `${m[1]}/${m[2]}/${m[3]}/${m[4]}` : m[1] + "/tilejson");
+        if (!hit) throw e;
+        return {data: m[2] ? await hit.arrayBuffer() : JSON.parse(await hit.text())};
+      }
+    });
     proto.add(new pmtiles.PMTiles(base + "map.pmtiles"));
     DP = new pmtiles.PMTiles(base + "detail.pmtiles");
     const addSource = map.addSource.bind(map), addLayer = map.addLayer.bind(map);
@@ -99,11 +107,12 @@ window.StreamsTiles = (function () {
   // another tile file beside the page (land.pmtiles: map_land.js), for a vector source of its own: its pmtiles:// url
   const archive = name => { proto.add(new pmtiles.PMTiles(base + name)); return "pmtiles://" + base + name; };
   const layerOf = id => { const L = map && map.getLayer(id); return L ? L.sourceLayer || null : null; };
-  // the detail piece of a zoom-Z tile, fetched once
+  // the detail piece of a zoom-Z tile, fetched once (or, with no connection, as saved for a view)
   function chunk(x, y) {
     const k = x + "/" + y;
-    if (!chunks.has(k)) chunks.set(k, DP.getZxy(Z, x, y).then(r => r && r.data
-      ? JSON.parse(new TextDecoder().decode(r.data)) : {}).catch(e => { chunks.delete(k); throw e; }));
+    if (!chunks.has(k)) chunks.set(k, DP.getZxy(Z, x, y).then(r => r && r.data ? r.data : null)
+      .catch(async e => { const hit = await saved(`${base}detail.pmtiles/${Z}/${x}/${y}`); if (!hit) throw e; return hit.arrayBuffer(); })
+      .then(d => d ? JSON.parse(new TextDecoder().decode(d)) : {}).catch(e => { chunks.delete(k); throw e; }));
     return chunks.get(k);
   }
   const tileOf = (lon, lat) => {
@@ -159,5 +168,51 @@ window.StreamsTiles = (function () {
       return F;
     }));
   }
-  return {attach, full, route, index, layerOf, props, archive};
+  // ---- a view saved for offline use (offline.js "This view": its tiles cache and its region records) ----
+  // Each tile is kept under its address, <file>/<z>/<x>/<y> beside the page (no such file on the site: only this page
+  // reads them, as above), with each file's TileJSON as <file>/tilejson; templates() gives offline.js those addresses
+  // with the zooms, so a removed view's tiles go unless another view holds them.
+  const TILES = "streams-tiles-v1";
+  const saved = async u => { try { return await caches.match(u, {cacheName: TILES, ignoreVary: true}); } catch (e) { return null; } };
+  const files = () => [["map.pmtiles", 5, 13], ["detail.pmtiles", Z, Z], ...((D.tiles || {}).land ? [["land.pmtiles", 5, 13]] : [])];
+  const templates = () => files().map(([f, z0, z1]) => [`${base}${f}/{z}/{x}/{y}`, z0, z1]);
+  const tx = (lon, z) => Math.max(0, Math.min(2 ** z - 1, Math.floor((lon + 180) / 360 * 2 ** z)));
+  const ty = (lat, z) => { const r = lat * Math.PI / 180;
+    return Math.max(0, Math.min(2 ** z - 1, Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z))); };
+  function* cells(b, z0, z1) {                                   // b = [[s, w], [n, e]]
+    for (let z = z0; z <= z1; z++)
+      for (let x = tx(b[0][1], z); x <= tx(b[1][1], z); x++) for (let y = ty(b[1][0], z); y <= ty(b[0][0], z); y++) yield [z, x, y];
+  }
+  // about how many bytes a view's tiles come to (tiles.py: each file's mean tile size by zoom, D.tiles.zb)
+  function estimate(b) {
+    const zb = (D.tiles || {}).zb || {};
+    let bytes = 0, n = 0;
+    files().forEach(([f, z0, z1]) => { for (const [z] of cells(b, z0, z1)) { n++; bytes += ((zb[f] || {})[z] || 20e3); } });
+    return {n, bytes};
+  }
+  // saves a view's tiles of every tile file, at every zoom they have (job: offline.js's: check(), signal, progress())
+  async function saveView(b, job) {
+    const cache = await caches.open(TILES), todo = [];
+    let bytes = 0, done = 0, failed = 0;
+    for (const [f, z0, z1] of files()) {
+      const pm = f === "detail.pmtiles" ? DP : new pmtiles.PMTiles(base + f);
+      const tj = await proto.tile({url: "pmtiles://" + base + f, type: "json"}, new AbortController()).catch(() => null);
+      if (f !== "detail.pmtiles" && tj) await cache.put(base + f + "/tilejson", new Response(JSON.stringify(tj.data)));
+      for (const c of cells(b, z0, z1)) todo.push([pm, f, ...c]);
+    }
+    let i = 0;
+    await Promise.all(Array.from({length: 6}, async () => {
+      while (i < todo.length) {
+        const [pm, f, z, x, y] = todo[i++];
+        job.check();
+        try {
+          const r = await pm.getZxy(z, x, y, job.signal);
+          if (r && r.data) { await cache.put(`${base}${f}/${z}/${x}/${y}`, new Response(r.data)); bytes += r.data.byteLength; }
+        } catch (e) { if (job.signal.aborted || (e && e.name === "QuotaExceededError")) throw e; failed++; }
+        job.progress(++done, todo.length, "tiles");
+      }
+    }));
+    return {n: todo.length, bytes, failed};
+  }
+  return {attach, full, route, index, layerOf, props, archive, estimate, saveView, templates};
 })();
