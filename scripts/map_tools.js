@@ -13,6 +13,12 @@
 //                                  map goes there), over BroadcastChannel and localStorage; its "Show on map" links
 //                                  carry it as #lat,lon,zoom,pin,<label>. Spots outside the map's bounds are ignored.
 //                                  Returns show(m) for the page's own link handling.
+//   (measure() also adds) the "Keep screen on" switch (bottom right, under Measure): while it is on the phone's screen
+//                                  doesn't dim and lock (Screen Wake Lock: Safari 16.4, iPhone Home Screen apps 18.4),
+//                                  for following a route without tapping the screen awake (the user, 2026-11-30, on
+//                                  offline-plan.md's P4). Off by default and at each launch; kept on while going between
+//                                  the 2D and 3D maps (sessionStorage). The browser lets the lock go when the page is
+//                                  hidden; it is asked for again when the page shows. Not shown where the browser can't.
 window.mapTools = (function () {
   "use strict";
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -88,7 +94,61 @@ window.mapTools = (function () {
     box.querySelector(".mt-undo").onclick = () => { if (on) { pts.pop(); draw(); } };
     box.querySelector(".mt-done").onclick = () => { if (on) stop(pts.length >= 2); else stop(false); };
     map.on("click", e => { if (on) { pts.push([e.lngLat.lng, e.lngLat.lat]); draw(); } });
+    awake(map);
     map.addControl({onAdd: () => box, onRemove: () => box.remove()}, "bottom-right");
+  }
+
+  // ---- "Keep screen on" (Screen Wake Lock) ----
+  const AWAKE = "streams.awake.v1";
+  let wanted = false, lock = null, asking = null, awakeBox = null, awakeNote = "";
+  const keepWanted = v => { try { if (v) sessionStorage.setItem(AWAKE, "1"); else sessionStorage.removeItem(AWAKE); } catch (e) {} };
+  function paintAwake() {
+    if (!awakeBox) return;
+    const b = awakeBox.querySelector("button"), held = !!(lock && !lock.released);
+    awakeBox.classList.toggle("on", wanted);
+    b.setAttribute("aria-pressed", wanted ? "true" : "false");
+    b.title = wanted ? (held ? "The screen stays on (uses battery). Tap to let it sleep again."
+                             : "Keeping the screen on when the map shows. Tap to stop.")
+                     : "Keep the screen on while following a route (uses battery)";
+    const n = awakeBox.querySelector(".mt-awake-note");
+    n.textContent = awakeNote; n.hidden = !awakeNote;
+  }
+  async function hold() {
+    if (!wanted || (lock && !lock.released) || asking || document.visibilityState !== "visible") return;
+    asking = navigator.wakeLock.request("screen").then(l => {
+      lock = l; awakeNote = "";
+      l.addEventListener("release", () => { lock = null; paintAwake(); });
+      if (!wanted) l.release().catch(() => {});
+    }, () => {
+      // refused (an iPhone Home Screen app before iOS 18.4, low battery mode, a page in the background)
+      wanted = false; keepWanted(false);
+      awakeNote = "This phone won't keep the screen on from here.";
+      setTimeout(() => { awakeNote = ""; paintAwake(); }, 6000);
+    }).finally(() => { asking = null; paintAwake(); });
+    return asking;
+  }
+  async function letGo() {
+    wanted = false; keepWanted(false);
+    const l = lock; lock = null;
+    if (l && !l.released) await l.release().catch(() => {});
+    paintAwake();
+  }
+  function awake(map) {
+    if (awakeBox || !("wakeLock" in navigator) || !navigator.wakeLock || !navigator.wakeLock.request) return;
+    awakeBox = document.createElement("div");
+    awakeBox.className = "maplibregl-ctrl maplibregl-ctrl-group mt-awake";
+    awakeBox.innerHTML = `<button type="button" aria-label="Keep screen on" aria-pressed="false">` +
+      `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2" ` +
+      `fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="11" r="2.6" fill="currentColor"/>` +
+      `<path d="M12 5.6v1.3M12 15.1v1.3M8.2 11h-1.3M17.1 11h-1.3M9.3 8.3l-.9-.9M15.6 14.6l-.9-.9M9.3 13.7l-.9.9M15.6 7.4l-.9.9" ` +
+      `stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>Screen on</span></button>` +
+      `<div class="mt-awake-note" hidden></div>`;
+    awakeBox.querySelector("button").onclick = () => { if (wanted) letGo(); else { wanted = true; keepWanted(true); hold(); paintAwake(); } };
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") hold(); });
+    map.addControl({onAdd: () => awakeBox, onRemove: () => { awakeBox.remove(); awakeBox = null; }}, "bottom-right");
+    try { wanted = sessionStorage.getItem(AWAKE) === "1"; } catch (e) { wanted = false; }
+    paintAwake();
+    if (wanted) hold();
   }
 
   function coords(map) {
@@ -146,8 +206,13 @@ window.mapTools = (function () {
 .mt-pin{position:relative;width:0;height:0;pointer-events:none}
 .mt-pin i{position:absolute;left:-12px;top:-12px;width:20px;height:20px;border-radius:50%;border:2.5px solid #2a78d6;background:rgba(42,120,214,.15);box-shadow:0 0 0 4px rgba(255,255,255,.9)}
 .mt-pin-tip{position:absolute;left:16px;top:-12px;white-space:nowrap;background:#fff;border-radius:5px;padding:2px 4px 2px 7px;box-shadow:0 1px 4px rgba(0,0,0,.3);font:12px system-ui,-apple-system,sans-serif;pointer-events:auto}
-.mt-pin-tip button{border:0;background:none;font-size:15px;line-height:1;margin-left:4px;cursor:pointer;color:#555}`;
+.mt-pin-tip button{border:0;background:none;font-size:15px;line-height:1;margin-left:4px;cursor:pointer;color:#555}
+.mt-awake{background:#fff;font:12px/1.35 system-ui,-apple-system,sans-serif}
+.mt-awake button{width:auto;height:auto;min-height:32px;display:flex;align-items:center;gap:5px;padding:4px 9px;font:inherit;font-weight:600;color:#1d1d1f}
+.mt-awake.on button{color:#fff;background:#e8590c}.mt-awake.on button:hover{background:#d9480f}
+.mt-awake-note{padding:4px 8px 6px;max-width:170px;color:#a61e4d;border-top:1px solid #ddd}`;
     document.head.appendChild(st);
   }
-  return {measure, coords, pin, measuring: () => on};
+  return {measure, coords, pin, measuring: () => on,
+          awakeState: () => ({wanted, held: !!(lock && !lock.released), note: awakeNote})};
 })();

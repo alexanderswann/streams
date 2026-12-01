@@ -15,8 +15,10 @@
 // a popup shows the newer of the last reading the phone saw and the one in the map's own data (LBL.gauge_list, from
 // the build's snapshot), and says which and from when. A value the gauge didn't send is never shown: USGS's reason is
 // (ice, equipment, not run this season...). An area saved for offline use (offline.js) keeps its gauges' last readings:
-// they are fetched as it is saved, and again when it is opened with a connection and they are over 30 minutes old. A
-// gauge's icon takes the colour of the newest reading the phone has for it (else the build's).
+// they are fetched as it is saved, and again when it is opened with a connection and they are over 30 minutes old; the
+// gauges in My Waters are kept fresh the same way on any map, so the list has its last readings with no signal (the
+// user, 2026-11-30, on offline-plan.md's P4). A gauge's icon takes the colour of the newest reading the phone has for it
+// (else the build's).
 //
 // My Waters. "☆ Add to My Waters" in a gauge's popup puts the gauge in the visitor's list, with a name of their own, an
 // ideal flow range and, if wanted, a gauge-height range: green when the latest reading is inside them, red outside, grey
@@ -540,20 +542,28 @@
     recolor([...mapGauges().keys()]);
     fromHash();
     addEventListener("hashchange", fromHash);
-    // an area saved for offline use keeps its gauges' last readings: fetched as it is saved, and when it is opened with
-    // a connection and they are older than AREA_OLD
+    // The last readings kept for the time without signal (offline-plan.md, P4): an area saved for offline use keeps its
+    // gauges' (fetched as it is saved, and when it is opened with a connection and they are older than AREA_OLD), and
+    // the visitor's own gauges (My Waters, on any map) are kept fresh the same way, so the list shows its last readings
+    // with no signal. One request for all of them (refresh() asks 40 gauges at a time), never a sweep.
     const area = LBLX().area, all = () => [...mapGauges().keys()];
-    const areaRefresh = force => { const r = readings(), now = Date.now();
-      const due = all().filter(s => force || !r[s] || !(now - (r[s].f || 0) <= AREA_OLD));
-      if (due.length && online()) refresh(due, true); };
-    if (area && window.StreamsOffline && StreamsOffline.saved)
-      StreamsOffline.saved(area).then(y => { if (y) areaRefresh(false); }).catch(() => {});
-    document.addEventListener("streams-saved", e => { if (e.detail && e.detail.area === area) areaRefresh(true); });
-    // the connection back: what is on the screen is fetched again
+    const due = (sites, force) => { const r = readings(), now = Date.now();
+      return sites.filter(s => force || !r[s] || !(now - (r[s].f || 0) <= AREA_OLD)); };
+    const keepFresh = async forceArea => {
+      if (!online()) return;
+      const saved = area && window.StreamsOffline && StreamsOffline.saved
+        ? await StreamsOffline.saved(area).catch(() => false) : false;
+      const s = [...new Set([...(saved || forceArea ? due(all(), forceArea) : []), ...due(favs().map(f => f.s), false)])];
+      if (s.length) refresh(s, true);
+    };
+    keepFresh(false);
+    document.addEventListener("streams-saved", e => { if (e.detail && e.detail.area === area) keepFresh(true); });
+    // the connection back: what is on the screen is fetched again, and what is kept for no signal where it is old
     if (window.StreamsOffline && StreamsOffline.onNet) StreamsOffline.onNet(on => {
       const shown = [...document.querySelectorAll("[data-gauge], [data-gauge-now]")].map(siteOf)
         .concat(list && !list.hidden ? favs().map(f => f.s) : []);
       if (on && shown.length) refresh(shown, true); else repaint(shown);
+      if (on) keepFresh(false);
     });
     // the list changed in another tab
     addEventListener("storage", e => {
