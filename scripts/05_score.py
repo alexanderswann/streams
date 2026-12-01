@@ -1398,6 +1398,28 @@ for i in (np.flatnonzero(is_named & ~in_water) if big_tree is not None else []):
         new_name[i] = None
         if osm_i:
             osm_lost[i] = ni                              # a lake's second outlet may take it back (below)
+# A line 03b laid lower along NHD's lines (low_channel) named after a river the rule above passes over (no reach of the
+# river's name within SIDE_NEAR_M, or not SIDE_ALONG beside one) is the river's side channel where SIDE_ON_RIVER of it
+# lies within SIDE_ON_M of NHD's lines of that name and a reach of the river (SIDE_RIVER_KM2 or more, SIDE_RATIO times
+# the line's water) lies within SIDE_LOW_NEAR_M: the nearest, ties by its position. NHD maps such a line as one of the
+# river's braids, and on its own small drainage it read seasonal at fish 11-12 (the Mojave below the Forks, braids of
+# the Snake; 12 lines, 2.3 mi on the 12 maps of 2026-11-25). It only gains the river's flow and size.
+SIDE_LOW_NEAR_M = 1000.0
+_n_low_side = 0
+for i in np.flatnonzero(is_named & ~in_water & _low_r):
+    if i in side or i in new_name or big_tree is None:
+        continue
+    ni = names0[i]
+    k_ = big[big_tree.query(geoms[i].buffer(SIDE_LOW_NEAR_M))]
+    k_ = k_[(names0[k_] == ni) & (full_km2[k_] >= SIDE_RATIO * full_km2[i]) & ~_low_r[k_]]
+    on = river_zone(ni, SIDE_ON_M)
+    if not len(k_) or on is None or geoms[i].intersection(on).length < SIDE_ON_RIVER * geoms[i].length:
+        continue
+    bx_ = shapely.bounds(geoms[k_])
+    side[i] = int(k_[np.lexsort((bx_[:, 1], bx_[:, 0], shapely.distance(geoms[k_], geoms[i])))[0]])
+    side_name[i] = ni
+    _n_low_side += 1
+print(f"lines laid lower along NHD's lines that are a river's braids, made its side channels: {_n_low_side}")
 s["name"] = [new_name.get(i, n) for i, n in enumerate(names0)]
 s["side_of"] = [side_name[i] if i in side else None for i in range(len(s))]
 s["side_row"] = [side.get(i, -1) for i in range(len(s))]        # the river reach beside it (its row; a sid below)
