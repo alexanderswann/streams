@@ -12,8 +12,8 @@ Downloads (netfetch.py: time limits, the last good copy when one fails), each ke
     (_shared/cache/wqp_{result,station}_{turbidity,oxygen}_<range>.csv, beside watertemp.py's temperature files)
   - the USGS Water Data API's daily discharge flags (estimated, ice) since 2000-10-01 at 02b's gauges
     (_shared/calendar/flags_<site>.csv), several gauges to a request
-  - iNaturalist's verifiable records by week of the year in the area's boxes, all and mayflies and caddisflies
-    (netcache: calendar-inat-*)
+  - iNaturalist's verifiable records by week of the year in the area's boxes: all, mayflies and caddisflies, the big
+    stoneflies, and ants, beetles and grasshoppers (netcache: calendar-inat-*)
   AREA=ne_ct ../.venv/bin/python 11b_calendar.py
 """
 import os, json, time, numpy as np, pandas as pd, geopandas as gpd, rasterio
@@ -150,20 +150,40 @@ def inat(taxa):
     return netfetch.last_good(name, get, "iNaturalist records by week")
 
 
+def inat_or_none(taxa, what):
+    """A further iNaturalist series (the big stoneflies, the terrestrials): None, with a NOTE, where it can't be had
+    (the calendar then goes without it)."""
+    try:
+        return inat(taxa)
+    except Exception as e:             # noqa: BLE001 (no answer and no earlier copy)
+        print(f"NOTE: iNaturalist {what} not fetched and no earlier copy ({e}); the calendar goes without them")
+        return None
+
+
 try:
-    hatch = tc.hatch_curve(inat(tc.HATCH_TAXA), inat(None))
+    aq, allobs = inat(tc.HATCH_TAXA), inat(None)
+    hatch = tc.hatch_curves(aq, allobs, inat_or_none(tc.STONE_TAXA, "big stoneflies"),
+                            {k: inat_or_none(t, k) for k, t in tc.TERR_TAXA.items()})
 except Exception as e:                 # noqa: BLE001 (no answer and no earlier copy: the part reads neutral)
     print(f"NOTE: iNaturalist not fetched and no earlier copy ({e}); the calendar goes without hatches")
     hatch = dict(rel=[None] * tc.HALF, n=[0] * tc.HALF)
-print(f"hatches: {sum(hatch['n']):,} mayfly and caddisfly records; relative to the year's share by half-month {hatch['rel']}")
+peak = lambda c: "-" if c is None or c["rel"][0] is None else tc.MON[c["rel"].index(max(c["rel"])) // 2] + \
+    (" 1-15" if c["rel"].index(max(c["rel"])) % 2 == 0 else " 16-end") + f" ({max(c['rel']):.2f}x)"
+print(f"hatches: {sum(hatch['n']):,} aquatic insect records (mayflies, caddisflies, big stoneflies), at most {peak(hatch)}; "
+      f"big stoneflies {sum(hatch.get('st', {}).get('n', [0])):,}, at most {peak(hatch.get('st'))}; "
+      f"ants, beetles and grasshoppers {sum(hatch.get('terr', {}).get('n', [0])):,}, at most {peak(hatch.get('terr'))}")
+print(f"relative to the year's share by half-month: aquatic {hatch['rel']}")
+if hatch.get("terr"):
+    print(f"terrestrial {hatch['terr']['rel']}")
 
 # ---- per reach: the horizon, the state and its time zone ----
 states = gpd.read_file(f"zip://{NATIONAL}/tl_2024_us_state.zip", columns=["STUSPS"]).to_crs(4326)
-rows = {}
+rows, named_reaches = {}, []
 for r in REGIONS:
     if not os.path.exists(f"{out_dir(r)}/streams_scored.gpkg"):
         continue
-    s = gpd.read_file(f"{out_dir(r)}/streams_scored.gpkg", columns=["sid"]).to_crs(CRS)
+    s = gpd.read_file(f"{out_dir(r)}/streams_scored.gpkg", columns=["sid", "name", "elev_m"]).to_crs(CRS)
+    named_reaches.append(s[["name", "elev_m", "geometry"]])
     fr = (np.arange(PTS) + 0.5) / PTS
     pts = [g.interpolate(f, normalized=True) for g in s.geometry for f in fr]
     with rasterio.open(f"{raw_dir(r)}/dem_10m.tif") as src:
@@ -190,6 +210,11 @@ for r, t in rows.items():
 other = allr.tz.map(lambda z: z[0] != tz0).sum()
 print(f"time zone UTC{tz0:+d}{' with daylight saving time' if dst0 else ''}" + (f"; {other} reaches in another" if other else ""))
 
-json.dump(tc.table(water, gauges, ice, clarity, oxygen, hatch, int(tz0), bool(dst0)), open(f"{MAP_OUT}/calendar.json", "w"),
+# low oxygen below dams (troutcal.OXY_LOW): the oxygen sites with a month at least half under 6 mg/L, on the reach
+# each lies on; the pages note them on that river's tailwater reaches between the dam and the site
+oxylow = tc.low_oxygen_sites(do_res, do_st, pd.concat(named_reaches, ignore_index=True) if named_reaches else None)
+print(f"low oxygen: {len(oxylow)} oxygen sites with a month at least half under {tc.OXY_LOW[2]:.0f} mg/L"
+      + "".join(f"\n  {s[4]} ({s[2]}): " + ", ".join(f"{tc.MON[m - 1]} {lo} of {n}" for m, n, lo, _ in s[7]) for s in oxylow))
+json.dump(tc.table(water, gauges, ice, clarity, oxygen, hatch, int(tz0), bool(dst0), oxylow), open(f"{MAP_OUT}/calendar.json", "w"),
           separators=(",", ":"))
 print(f"calendar.json: {os.path.getsize(f'{MAP_OUT}/calendar.json'):,} bytes")

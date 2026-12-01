@@ -8,6 +8,9 @@
 // zone where it isn't the map's), with the area's tables in LBL.cal (11b_calendar.py's calendar.json).
 // A row of 24 half-months, darker = better; a tap on one gives its reasons. window.troutCal serves the maps' "When"
 // choice in the fish score colours: the fish score scaled by how a half-month rates on each creek.
+// From the trout-research report (2026-11-30, K1-K6; sources in troutcal.py): the aquatic hatches read at the reach's
+// own timing (its water), the big stoneflies with them, the terrestrials beside them, the time of day's "evening often
+// best" and "nymphs near the bottom", and a spawning note for the trout the reach names (sp), information only.
 (function () {
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const CH = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_";
@@ -34,6 +37,16 @@
   const doSat = (Tc, el) => { const K = Tc + 273.15;
     const ln = -139.34411 + 1.575701e5 / K - 6.642308e7 / K ** 2 + 1.2438e10 / K ** 3 - 8.621949e11 / K ** 4;
     return Math.exp(ln) * Math.exp(-Math.max(el, 0.0) / 8434.0); };
+  // a curve of 24 half-months round the year, read at x (fractional): troutcal._at()
+  const at = (cv, x) => { const i = Math.floor(x), f = x - i, a = cv[((i % 24) + 24) % 24], b = cv[(((i + 1) % 24) + 24) % 24];
+    return a + (b - a) * f; };
+  // how many half-months later (+) or earlier (-) the reach's aquatic hatches come than the area's: troutcal.hatch_shift()
+  function hatchShift(T, ws, wt, h) {
+    const r = (ws.d[(h + 1) % 24] - ws.d[(h + 23) % 24]) / 2;
+    if (r <= 0) return 0.0;
+    const [r0, cap] = T.hshift, s = -ws.k[h] * (wt - ws.S) * r / (r * r + r0 * r0);
+    return Math.min(Math.max(s, -cap), cap);
+  }
 
   // the sun on half-month h's middle day at a latitude rounded to 0.1 deg: troutcal.sun_path()
   const paths = {};
@@ -114,10 +127,16 @@
     const ice = P.ice[h], sI = 1 - T.ice_k * ice;
     const ntu = T.clarity.ntu[h], sC = ntu === null ? 1.0 : lin(T.clar, ntu);
     const sat = T.oxygen.sat[h], dox = sat === null ? null : doSat(Tw, P.el) * sat, sO = dox === null ? 1.0 : lin(T.oxy, dox);
-    const rel = T.hatch.rel[h], sB = rel === null ? 1.0 : T.hatch_lo + (1 - T.hatch_lo) * Math.min(Math.max(rel, 0.0), 1.0);
+    // what there is to eat: the aquatic insects at the reach's own timing, the terrestrials, the larger (troutcal.half())
+    const hc = T.hatch, sh = P.tw || P.wt === null || !T.hshift ? 0.0 : hatchShift(T, ws, P.wt, h);
+    const relA = hc.rel[0] === null ? null : at(hc.rel, h - sh);
+    const relS = hc.st && hc.st.rel[0] !== null ? at(hc.st.rel, h - sh) : null;
+    const relT = hc.terr && hc.terr.rel[0] !== null ? hc.terr.rel[h] : null;
+    const rel = relA === null ? relT : relT === null ? relA : Math.max(relA, relT);
+    const sB = rel === null ? 1.0 : T.hatch_lo + (1 - T.hatch_lo) * Math.min(Math.max(rel, 0.0), 1.0);
     const x = 100 * sT * sQ * dry * sL * sI * sC * sO * sB;
-    return {h, T: Tw, sT, ratio: 10 ** lr, sQ, dry, yr, sun, first, last, day, e, sL, ice, sI, ntu, sC, dox, sO, rel, sB,
-            score: Math.floor(x + 0.5), brook: P.brook, tw: P.tw, cp: P.cp};
+    return {h, T: Tw, sT, ratio: 10 ** lr, sQ, dry, yr, sun, first, last, day, e, sL, ice, sI, ntu, sC, dox, sO, rel, relA,
+            relS, relT, sh, sB, score: Math.floor(x + 0.5), brook: P.brook, tw: P.tw, cp: P.cp};
   }
   // the 24 half-months of a reach (troutcal.calendar()), or null
   function calendar(p) {
@@ -125,6 +144,60 @@
     if (!P) return null;
     const out = [];
     for (let h = 0; h < 24; h++) out.push(half(T, P, p, h));
+    return out;
+  }
+  // when (half-months from start's middle, fractional) the curve first crosses level, going down or up: troutcal._cross()
+  function cross(Tc, start, level, down) {
+    for (let i = start; i < start + 24; i++) {
+      const a = Tc[i % 24], b = Tc[(i + 1) % 24];
+      if (down ? a > level && level >= b : a < level && level <= b) return i + (a - level) / (a - b);
+    }
+    return null;
+  }
+  // the reach's spawning windows, information only: [[species, first, last, eggs' last half-month], ...] for the trout
+  // its sp names and wild brook trout water (troutcal.spawn())
+  function spawn(p, cal) {
+    const T = tab(), P = T && p ? prep(T, p) : null, sw = T && T.spawn;
+    if (!P || !sw) return [];
+    const sp = new Set([...String(p.sp || "").toUpperCase()].filter(c => sw.spp[c]).map(c => sw.spp[c]));
+    if (P.brook) sp.add("brook");
+    if (!sp.size) return [];
+    cal = cal || calendar(p);
+    const Tc = cal.map(c => c.T);
+    let hot = 0, cold = 0;
+    for (let h = 1; h < 24; h++) { if (Tc[h] > Tc[hot]) hot = h; if (Tc[h] < Tc[cold]) cold = h; }
+    const hm = t => ((Math.floor(t + 0.5) % 24) + 24) % 24;
+    const spring = () => {            // rainbows: from the winter low (or 5 C) to 10 C, warming; spring_min at the least
+      const [lo, hi] = sw.spring;
+      const t0 = Tc[cold] < lo ? cross(Tc, cold, lo, false) : null, a = t0 === null ? cold : hm(t0);
+      const t1 = Tc[cold] >= hi ? null : cross(Tc, cold, hi, false), b = t1 === null ? a : hm(t1);
+      return [a, ((b - a) % 24 + 24) % 24 + 1 >= sw.spring_min ? b : (a + sw.spring_min - 1) % 24];
+    };
+    const out = [], t9 = cross(Tc, hot, sw.fall[0], true), t7 = t9 === null ? null : cross(Tc, Math.floor(t9), sw.fall[1], true);
+    for (const k of ["brook", "brown"]) if (sp.has(k)) {
+      const [a, b] = t9 === null || P.tw ? sw.fall_months[k] : [hm(t9), t7 === null ? (hm(t9) + 1) % 24 : hm(t7)];
+      out.push([k, a, b, sw.eggs]);
+    }
+    if (sp.has("rainbow")) { const [a, b] = spring(); out.push(["rainbow", a, b, (b + sw.eggs_spring) % 24]); }
+    if (sp.has("cutthroat")) {
+      let pk = 4;
+      for (let h = 5; h < 16; h++) if (P.lr[h] > P.lr[pk]) pk = h;
+      const [a, b] = cal[pk].ratio >= sw.cutt ? [(pk + 1) % 24, (pk + sw.cutt_len) % 24] : spring();
+      out.push(["cutthroat", a, b, (b + sw.eggs_spring) % 24]);
+    }
+    return out;
+  }
+  // the low-oxygen notes on a reach: the sites of T.oxylow it takes (troutcal.oxy_notes()), a tailwater reach of the
+  // site's river within T.oxy_low[3] km of it and not below it, with the distance (mi) to the site
+  function oxyNotes(p) {
+    const T = tab(), P = T && p ? prep(T, p) : null, S = T && T.oxylow;
+    if (!P || !P.tw || !S || !S.length) return [];
+    const out = [];
+    S.forEach((s, i) => {
+      if (p.n !== s[2] || (p.el || 0.0) < s[3]) return;
+      const dkm = 111.2 * Math.hypot(p.y - s[1], (p.x - s[0]) * Math.cos(rad(p.y)));
+      if (dkm <= T.oxy_low[3]) out.push(i);
+    });
     return out;
   }
   // one half-month's score, for the map's colours (kept per reach); null where the reach has no calendar
@@ -157,7 +230,7 @@
     if (k === "water") return c.T < 10 ? (c.T <= 1.5 ? ["icecold", "near-freezing water"] : ["cold", "cold water"]) : ["warm", "warm water"];
     if (k === "flow") return c.dry < c.sQ ? ["dry", "may run dry"] : c.ratio > 1 ? ["runoff", "runoff"] : ["low", "very low water"];
     if (k === "light") return c.T >= 12 ? ["sun", "bright sun on open water"] : ["shade", "no sun on the water"];
-    return {ice: ["ice", "ice"], clarity: ["murky", "murky water"], oxygen: ["oxygen", "low oxygen"], hatch: ["hatch", "few insects hatching"]}[k];
+    return {ice: ["ice", "ice"], clarity: ["murky", "murky water"], oxygen: ["oxygen", "low oxygen"], hatch: ["hatch", "few insects about"]}[k];
   }
   // runs of half-months (round the year) where test holds: [[first, last], ...] in calendar order
   function runs(cal, test) {
@@ -190,24 +263,69 @@
   const clarWords = c => c.ntu === null ? "" : (c.ntu < 5 ? "clear" : c.ntu < 10 ? "slightly stained" : c.ntu < 25 ? "stained"
     : c.ntu < 50 ? "murky" : "muddy") + ` (typical ${c.ntu < 10 ? c.ntu.toFixed(1) : Math.round(c.ntu)} NTU)`;
   const oxyWords = c => c.dox === null ? "" : `oxygen about ${Math.round(c.dox)} mg/L${c.dox < 6 ? ", low for trout" : ""}`;
-  const hatchWords = c => c.rel === null ? "" : c.rel >= 1.2 ? "many insects hatching" : c.rel >= 0.8 ? "insects hatching"
-    : c.rel >= 0.4 ? "some insects hatching" : "few insects hatching";
+  // the aquatic insects (at the reach's own timing), the big stoneflies in their season where the area has records of
+  // them, and the ants, beetles and grasshoppers where they lead
+  const hatchWords = c => {
+    if (c.rel === null) return "";
+    const T = tab(), a = c.relA === null ? c.rel : c.relA, st = T.hatch.st, n = st ? st.n.reduce((x, y) => x + y, 0) : 0;
+    const big = c.relS !== null && T.stone && n >= T.stone[1] && c.relS >= T.stone[0];
+    const terr = c.relT !== null && c.relT >= T.terr_word[0] && (c.relA === null || c.relT >= c.relA);
+    const aq = a >= 1.2 ? "many insects hatching" : a >= 0.8 ? "insects hatching" : a >= 0.4 ? "some insects hatching" : "few insects hatching";
+    // the terrestrials that are then in their own season, by name (none named where none is)
+    const g = terr ? Object.keys(TERR).filter(k => T.hatch.terr.g[k] && T.hatch.terr.g[k][c.h] >= T.terr_word[1]) : [];
+    const tw = g.map(k => TERR[k]).join(g.length > 2 ? ", " : " and ").replace(/, (?=[^,]*$)/, " and ");
+    return (big ? (a >= 0.4 ? aq + ", big stoneflies among them" : "big stoneflies hatching") : aq) + (g.length ? `; ${tw} about` : "");
+  };
+  const TERR = {ants: "ants", beetles: "beetles", hoppers: "hoppers"};
   const sunWords = c => (c.sun >= 0.5 ? `Sun on the water ${clock(c.first)}–${clock(c.last)}` : "No direct sun on the water (terrain)")
     + (c.cp >= 30 ? ` (${Math.round(c.cp)}% tree cover)` : "");
+  // the time of day: warm water early and late; cold water when it is warmest, and low (winter trout feed near the
+  // bottom: Cunjak & Power 1986-87, CJFAS; French et al. 2014); between, the evening rise (insects drift most from
+  // dusk: Waters 1972, Annu. Rev. Entomol. 17:253-272)
   const todWords = c => c.T >= 18 ? "fish early morning and evening, when it is coolest"
-    : c.T <= 9 ? "fish late morning into the afternoon, when it is warmest"
-    : c.e >= 0.45 ? "best in low light: early, late or on a cloudy day" : "good all day";
+    : c.T <= 9 ? "fish late morning into the afternoon, when it is warmest; nymphs near the bottom"
+    : (c.e >= 0.45 ? "best in low light, early or late" : "good all day") + "; evening often best";
+  // spawning in words: species with the same window together ("brook and brown trout"); in a half-month, what it
+  // asks of the angler (the report's wording: watch for redds, clean pale gravel, and don't wade on them)
+  const SPN = {brook: "brook", brown: "brown", rainbow: "rainbow", cutthroat: "cutthroat"};
+  const inRun = (h, a, b) => a <= b ? h >= a && h <= b : h >= a || h <= b;
+  const spawnGroups = sw => {
+    const g = [];
+    sw.forEach(([k, a, b, e]) => { const x = g.find(y => y.a === a && y.b === b && y.e === e);
+      if (x) x.k.push(k); else g.push({k: [k], a, b, e}); });
+    g.forEach(x => { x.name = x.k.map(k => SPN[k]).join(" and ") + " trout"; });
+    return g;
+  };
+  const spawnLine = sw => spawnGroups(sw).map(g => `${g.name} ${span(g.a, g.b)}`).join(" · ");
+  // low oxygen below the dam (oxyNotes): where the readings are, and in a half-month what they showed
+  const MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+                 "November", "December"];
+  const oxWhere = o => o.mi < 0.2 ? "here" : `${o.mi.toFixed(1)} mi downstream`;
+  const oxSite = o => { const s = o.s[4], r = o.s[2] + " at "; return s.startsWith(r) ? s.slice(r.length) : s; };
+  const oxLine = ox => ox.map(o => { const ms = o.s[7].map(x => x[0]), n = o.s[7].reduce((a, x) => a + x[1], 0),
+      lo = o.s[7].reduce((a, x) => a + x[2], 0);
+    const when = ms.every((m, i) => !i || m === ms[i - 1] + 1) ? span((ms[0] - 1) * 2, ms[ms.length - 1] * 2 - 1)
+      : ms.map(m => MON[m - 1]).join(", ");
+    return `under 6 mg/L in ${lo} of ${n} ${when} readings ${oxWhere(o)} (${oxSite(o)}, ` +
+      `${o.s[5] === o.s[6] ? o.s[5] : o.s[5] + "–" + o.s[6]})`; }).join(" · ");
+  const oxNow = (ox, h) => ox.map(o => { const x = o.s[7].find(v => v[0] === (h >> 1) + 1);
+    return x ? `but ${x[2]} of ${x[1]} ${MONTH[x[0] - 1]} readings ${oxWhere(o)} were under 6 mg/L (lowest ${x[3].toFixed(1)})` : ""; })
+    .filter(Boolean).join("; ");
+  const spawnNow = (sw, h) => spawnGroups(sw).map(g => { const N = g.name[0].toUpperCase() + g.name.slice(1);
+    return inRun(h, g.a, g.b) ? `${N} spawning: watch for redds (clean, pale gravel), don't wade on them`
+      : g.e !== g.b && inRun(h, (g.b + 1) % 24, g.e) ? `${N} eggs in the gravel: step around redds` : ""; }).filter(Boolean);
 
   // g: the USGS gauge on the reach's creek (06_map.py: p.g); under "now" its latest reading, beside the flow's note
   // (map_gauges.js fills the line when the popup opens)
-  function detail(cal, h, nowH, g) {
+  function detail(cal, h, nowH, g, sw, ox) {
     const c = cal[h], [, w] = why(c), [lab] = cls(c);
     const line = xs => { const s = xs.filter(Boolean).map(esc).join(" · "); return s && s[0].toUpperCase() + s.slice(1); };
     return `<b>${h === nowH ? "Now, " : ""}${hName(h)}</b>: ${lab} (${c.score})` + (w ? ` · ${w}` : "") +
       `<div>${line([water(c), flowWords(c)])}</div>` +
       (h === nowH && g && window.gaugeLive ? `<div class="glc" data-gauge-now="${esc(g)}"></div>` : "") +
-      `<div>${line([clarWords(c), oxyWords(c), hatchWords(c)])}</div>` +
+      `<div>${line([clarWords(c), [oxyWords(c), ox ? oxNow(ox, h) : ""].filter(Boolean).join(", "), hatchWords(c)])}</div>` +
       `<div>${esc(sunWords(c))} · <i>${esc(todWords(c))}</i></div>` +
+      (sw ? spawnNow(sw, h).map(s => `<div>${esc(s)}</div>`).join("") : "") +
       `<div class="cdm calk">Darker = better · tap a half-month · conditions only, not legal seasons</div>`;
   }
 
@@ -218,7 +336,7 @@
     const at = top >= 55 ? "" : top >= 35 ? " (fair at best)" : " (poor all year)";
     const word = {icecold: "near-freezing water", cold: "cold water", warm: "warm water", runoff: "runoff", low: "very low water",
                   dry: "may run dry", sun: "bright open water", shade: "no sun on the water", ice: "ice", murky: "murky water",
-                  oxygen: "low oxygen", hatch: "few insects hatching", "": "several reasons"};
+                  oxygen: "low oxygen", hatch: "few insects about", "": "several reasons"};
     const say = r => {
       const hs = hsOf(r), n = {};
       hs.forEach(h => { const k = why(cal[h])[0]; n[k] = (n[k] || 0) + 1; });
@@ -243,8 +361,10 @@
   window.calRow = function (p) {
     const cal = calendar(p);
     if (!cal) return "";
-    const key = ++seq, nowH = now();
-    kept[key] = {cal, nowH, g: p.g};
+    const key = ++seq, nowH = now(), sw = spawn(p, cal), T = tab();
+    const ox = oxyNotes(p).map(i => { const s = T.oxylow[i];
+      return {s, mi: 111.2 * Math.hypot(p.y - s[1], (p.x - s[0]) * Math.cos(rad(p.y))) / 1.609344}; });
+    kept[key] = {cal, nowH, g: p.g, sw, ox};
     const cells = cal.map(c => { const [lab, q] = cls(c);
       return `<i class="${q}${c.h === nowH ? " now sel" : ""}" title="${hName(c.h)}: ${lab} ${c.score}"></i>`; }).join("");
     const [best, worst] = summary(cal);
@@ -252,7 +372,9 @@
       `<div class="cal" data-k="${key}" onclick="calTap(event,this)"><div class="cals">${cells}</div>` +
       `<div class="calm">${MON.map(m => `<span>${m[0]}</span>`).join("")}</div></div>` +
       (worst ? `<div class="calw"><span class="calt">Worst</span> ${worst}</div>` : "") +
-      `<div class="cald">${detail(cal, nowH, nowH, p.g)}</div></td></tr>`;
+      (sw.length ? `<div class="calw"><span class="calt">Spawning</span> ${esc(spawnLine(sw))}</div>` : "") +
+      (ox.length ? `<div class="calw"><span class="calt">Oxygen</span> ${esc(oxLine(ox))}</div>` : "") +
+      `<div class="cald">${detail(cal, nowH, nowH, p.g, sw, ox)}</div></td></tr>`;
   };
   // a tap on the row: the half-month under the finger, its reasons below. The calendar is marked as tapped and the
   // pages re-place the popup ("fs-toggle"): on a phone they keep it in view whole, as they do the fish score's open
@@ -263,7 +385,7 @@
     const r = strip.getBoundingClientRect(), h = Math.min(23, Math.max(0, Math.floor((ev.clientX - r.left) / r.width * 24)));
     strip.querySelectorAll("i").forEach((c, i) => c.classList.toggle("sel", i === h));
     const box = el.parentNode.querySelector(".cald");
-    if (box) { box.innerHTML = detail(k.cal, h, k.nowH, k.g); if (window.gaugeLive) gaugeLive.fill(box); }
+    if (box) { box.innerHTML = detail(k.cal, h, k.nowH, k.g, k.sw, k.ox); if (window.gaugeLive) gaugeLive.fill(box); }
     el.parentNode.classList.add("tapped");
     ev.stopPropagation();
     document.dispatchEvent(new CustomEvent("fs-toggle", {detail: el}));
@@ -276,7 +398,7 @@
     window.fsRow.cal = true;
   }
   // the maps' "When" choice: the fish score scaled by how half-month h rates on the creek (null: no calendar here)
-  window.troutCal = {calendar, score, name: hName, now,
+  window.troutCal = {calendar, score, spawn, oxyNotes, name: hName, now,
                      fishIn: (p, h) => { const s = score(p, h); return s === null ? null : Math.round(p.fs * s / 100); },
                      ready: () => !!tab()};
 

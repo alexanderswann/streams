@@ -42,14 +42,25 @@ oxygen) and bugs (as hatches). Each comes from data the area has, the same way i
   oxygen  dissolved oxygen: the oxygen water holds at the reach's temperature and elevation (do_sat()) times the
           area's typical saturation in the half-month (oxygen_season(): the Water Quality Portal's readings paired with
           the temperature read at the same sampling), against OXY (trout need about 6 mg/L).
-  hatches the share of the area's iNaturalist records that are mayflies and caddisflies in the half-month, over the
-          year's share (hatch_curve(); against all records, so that people's own seasons cancel): at or above the
-          year's share x 1, none x HATCH_LO. Around north-eastern Connecticut mayflies read 1.6-2.4x the year's share
-          from mid-May into July, caddisflies 1.3-1.8x from June to September. Stoneflies are left out: their records
-          peak at 3-6x in February and March (small winter stoneflies on the snow, when little else is out to be
-          recorded), which says little about trout feeding. An area with few records reads near 1 all year.
+  hatches what there is for trout to eat: the larger of two curves (hatch_curves()), each the share of the area's
+          iNaturalist records in the half-month over the year's share (against all records, so that people's own
+          seasons cancel): at or above the year's share x 1, none x HATCH_LO.
+          - Aquatic insects: mayflies, caddisflies and the big stoneflies (salmonflies, giant and golden stoneflies;
+            STONE_TAXA). Around north-eastern Connecticut mayflies read 1.6-2.4x the year's share from mid-May into
+            July, caddisflies 1.3-1.8x from June to September. The small winter stoneflies stay out: their records
+            peak at 3-6x in February and March, on the snow when little else is out, which says little about feeding.
+            Hatches follow the water's temperature, not the date, so each reach reads this curve later where its
+            spring water runs colder than the area's typical site and earlier where warmer (hatch_shift()).
+          - Terrestrials: ants, beetles and grasshoppers (TERR_TAXA), which fall in from the banks, mostly in summer
+            when the aquatic insects are fewest: the mean of the three groups' curves, the area's as it is.
+          An area with few records reads near 1 all year.
+Spawning, information only (no part of the score; spawn()): for the trout the reach's records or designations name
+(sp) and wild brook trout water, the half-months each spawns in on the reach's own water and how long its eggs stay
+in the gravel, so the popup can say to watch for redds and not wade on them (the report's K5).
+The trout-research report of 2026-11-30 (the overview's notes, trout-research.md: sections 4.2 and 5, K1-K6) weighed
+each part against the literature; its sources for the parts added then are named where they are used below.
 The page works all of it out from a few numbers per reach (map_calendar.js: cz, the horizon and, where it isn't the
-map's, the time zone; with fx, a, el, x, y) and the area's tables (LBL["cal"]), as map_score.js works out the fish
+map's, the time zone; with fx, a, el, x, y and sp) and the area's tables (LBL["cal"]), as map_score.js works out the fish
 score's breakdown; calendar() below is the same sum in Python, for the checks.
 """
 import os, re, json, math, datetime as dt
@@ -89,9 +100,75 @@ ICE_K = 0.85                                     # iced every day: x 0.15
 ICE_FROM = "2000-10-01"                          # the gauge records read for ice: water years 2001 on
 CLARITY = [(5, 1.0), (10, 0.92), (25, 0.75), (50, 0.55), (100, 0.35)]   # turbidity, NTU -> 0..1
 OXY = [(3.0, 0.0), (4.0, 0.2), (5.0, 0.5), (6.0, 0.85), (7.0, 1.0)]       # dissolved oxygen, mg/L -> 0..1
-HATCH_LO = 0.85                                  # no aquatic insects about: x 0.85; the year's share or more: x 1
-HATCH_TAXA = "48011,62164"                       # iNaturalist: Ephemeroptera, Trichoptera (hatch_curve())
+HATCH_LO = 0.85                                  # nothing to eat about: x 0.85; the year's share or more: x 1
+HATCH_TAXA = "48011,62164"                       # iNaturalist: Ephemeroptera, Trichoptera (hatch_curves())
 HATCH_PAD = 0.5                                  # deg around the area for the iNaturalist counts (more records)
+# The big stoneflies: Pteronarcyidae (the salmonfly, the giant stoneflies) and Perlidae (golden stones), the West's
+# biggest hatch: around Jackson from late June to mid July, climbing the river about 10-14 days an elevation band
+# (Jackson Hole Fly Company 2026, "The Salmonfly Pilgrimage"), on the Deschutes from mid May into June (The Fly Fishing
+# Place, Deschutes hatch chart). Added to the aquatic curve, and named in the popup in their season (STONE_SEASON x
+# their year's share or more) where the area has STONE_MIN records of them.
+STONE_TAXA = "47503,154347"
+STONE_SEASON, STONE_MIN = 1.5, 30
+# Terrestrials: ants (Formicidae), beetles (Coleoptera) and hoppers (Orthoptera: grasshoppers, crickets and katydids,
+# as the report's author named them; grasshoppers alone, Acrididae, read within 0.07 of the same mean on five maps,
+# 2026-11-30). In a forest stream they gave the
+# fish 44 % of their year's energy, most of it in summer when aquatic prey is scarce (Nakano & Murakami 2001, PNAS
+# 98:166-170); up to half a drift-feeding trout's year (Baxter, Fausch & Saunders 2005, Freshwater Biology 50:201-220);
+# anglers put ants, beetles and hoppers at June-September everywhere (Mac Brown Fly Fish's Bryson City hatch report,
+# MidCurrent, Jackson Hole Fly Company). Each group's curve counts the same (their mean): counted together, beetles'
+# records (most of the three) set the curve, and they peak in May and June (north-eastern Connecticut: 1.8x their
+# year's share in early June, 0.5x in early September), while hoppers peak in August and September (2.2x there in late
+# August; 2.3x around Jackson in early September). The mean reads 1.1-1.3x from June into early September in
+# north-eastern Connecticut, 1.0-1.3x from mid-May to November in the Smokies and 1.1-1.3x from mid-July to mid-October
+# around Jackson (2026-11-30). The popup names them where the mean reads TERR_WORD or more, above the aquatic
+# insects, and only the groups then in their own season (TERR_SEASON x their year's share or more): north Georgia's
+# late November reads 0.96 with no group in season, and says nothing of them.
+TERR_TAXA = {"ants": "47336", "beetles": "47208", "hoppers": "47651"}
+TERR_WORD, TERR_SEASON = 0.8, 1.2
+# Hatch timing on the reach's own water. Emergence follows water temperature: Hendricksons at about 50-54 F (MidCurrent,
+# "How to fish the Hendrickson hatch"); salmonflies 2.8 days earlier per C of warming in the weeks before on the
+# Madison, and spring-fed sites on the Henry's Fork weeks before snowmelt sites (Anderson et al. 2019, Ecosphere; Adams
+# 2019). So a reach reads the area's aquatic curve as many half-months later (colder) or earlier (warmer) as its water's
+# difference from the area's typical site takes the area's water to warm up (hatch_shift()): k[h] (T_aug - S) over the
+# change of d then. The shift fades where the water warms less than HATCH_SHIFT[0] C a half-month (at summer's top; on
+# the cooling side it is 0: the report's sketch moves the rising, spring side) and is held to HATCH_SHIFT[1].
+HATCH_SHIFT = (0.5, 4.0)
+# ---- spawning (spawn(); the popup's note, no part of the score). Brook and brown trout spawn in the fall as the water
+# falls through about 48 -> 45 F (9 -> 7 C): brown trout move at 43-45 F and spawn at 45-48 F (Raleigh, Zuckerman &
+# Nelson 1986, HSI models: brown trout, Biol. Rep. 82(10.124)); lake-spawning brook trout as the water falls below about
+# 52 F (Blanchfield & Ridgway 1997, CJFAS 54:747-756). Where a reach's water doesn't fall to 48 F (LA's lowlands), and
+# on a tailwater, whose water the dam holds (TAILWATER_C: below Buford it read Dec 16 - Jan 15 by the crossing), the HSI
+# models' months: brook trout October-November, brown trout October-December. Their eggs stay in the gravel into
+# the spring: brook trout fry come up in January-April (Raleigh 1982, HSI: brook trout, FWS/OBS-82/10.24).
+SPAWN_FALL_C = (9.0, 7.0)
+SPAWN_FALL_MONTHS = {"brook": (18, 21), "brown": (18, 23)}
+EGGS_UNTIL = 7                                   # fall spawners' eggs: to April's end
+# Rainbow trout spawn from January to July by place, in late winter in the Smokies (Raleigh, Hickman, Solomon & Nelson
+# 1984, HSI: rainbow trout, FWS/OBS-82/10.60; Kanno et al. 2017, Freshwater Biology 62:868-879). The report found no
+# temperature cue, so the window is our reading of "late winter to spring" on the reach's own water: from its winter
+# low (or from 41 F, 5 C, where it runs colder) until it warms through 50 F (10 C), where its water reaches the trout's
+# full range (THERMAL); water that never cools under 50 F (LA): from its coldest half-month. A season, not a fortnight:
+# SPRING_MIN half-months at the least (a tailwater held near 50 F all winter warms through it in two weeks). Fry come
+# up 45-75 days after spawning (Raleigh et al. 1984): eggs for EGGS_SPRING half-months after.
+SPAWN_SPRING_C = (5.0, 10.0)
+SPRING_MIN, EGGS_SPRING = 3, 4
+# Cutthroat spawn after the peak of snowmelt, May-July (the report's table; its cues unverified): the CUTT_LEN
+# half-months after the reach's flow peaks (its gauges' year, March-August) where it peaks at CUTT_PEAK x its typical
+# day or more, else the rainbows' window.
+CUTT_PEAK, CUTT_LEN = 1.5, 3
+SPP = {"B": "brook", "N": "brown", "R": "rainbow", "C": "cutthroat"}   # the pages' sp letters (troutspecies.CODE)
+# ---- low oxygen below dams (a note, no part of the score: the user's choice of 2026-11-30, "Buford fall oxygen
+# note"). A bottom release can run low in oxygen in late summer and fall, before its lake turns over (TVA targets about
+# 4 mg/L below its dams, EPA's 1-day minimum). The trout-research measurement (R8, 2026-11-30) found it only in the
+# first miles below Buford Dam: the Chattahoochee at State Road 20, about 3 mi down, 2 of 4 September and 3 of 5
+# October readings under 6 mg/L (lowest 5.0, 2000 and 2022); 12 mi down, 0-2 % under 6. So: a Water Quality Portal
+# site (the oxygen readings 11b_calendar.py reads) with a month whose readings are at least OXY_LOW[1] under
+# OXY_LOW[2] mg/L (OXY_LOW[0] readings or more, from OXY_LOW[4] years or more: a single season's campaign isn't
+# enough, as Piru Creek's 6 readings of June 2013, 3 under 6) notes it on the tailwater reaches (fx flag w) of the
+# river it lies on, within OXY_LOW[3] km of it and not below it (as high as the site's own reach, el): the water
+# between the dam and the site, which runs at least as low. Below Blue Ridge Dam (1 of 5 October readings) and the Nantahala it finds none.
+OXY_LOW = (4, 0.5, 6.0, 5.0, 2)
 MIN_SITES = 4                                    # a WQP half-month with fewer sites takes its neighbours' values
 
 # ---- time zones, for the clock times only: each state's standard offset (h) and daylight saving time; states the
@@ -293,21 +370,40 @@ def oxygen_season(do_res, temp_res, elev):
     return dict(sat=[None if v is None else round(float(v), 3) for v in sat], n=n)
 
 
-def hatch_curve(aq, allobs, year=YEAR):
-    """{rel[24], n[24]}: iNaturalist's records by week of the year (aq: mayflies and caddisflies, HATCH_TAXA; allobs: all
-    verifiable records, the same box) put in half-months by each week's middle day; rel = the half-month's share of
-    aquatic insects over the year's share, with 10 records' worth of the year's share added (a half-month with few
-    records reads near the year's), then one pass of a 1-2-1 smoothing round the year."""
+def _weeks(counts, year=YEAR):
+    """iNaturalist's counts by week of the year ({"1": n, ...}; None: none) in half-months, by each week's middle day."""
     h = [min(HALF - 1, (lambda d_: (d_.month - 1) * 2 + (d_.day > 15))(dt.date(year, 1, 1) + dt.timedelta(days=7 * w + 3)))
          for w in range(53)]
-    A = np.bincount(h, [float(aq.get(str(w + 1), 0)) for w in range(53)], HALF)
-    L = np.bincount(h, [float(allobs.get(str(w + 1), 0)) for w in range(53)], HALF)
+    return np.bincount(h, [float((counts or {}).get(str(w + 1), 0)) for w in range(53)], HALF)
+
+
+def _rel(A, L):
+    """The half-month's share of these records (A) over the year's share, among all records (L), with 10 records'
+    worth of the year's share added (a half-month with few records reads near the year's), then one pass of a 1-2-1
+    smoothing round the year; None x 24 where there are none."""
     if A.sum() == 0 or L.sum() == 0:
-        return dict(rel=[None] * HALF, n=[int(v) for v in A])
+        return [None] * HALF
     rbar = A.sum() / L.sum()
     rel = (A + 10) / (rbar * L + 10)
     rel = (np.roll(rel, 1) + 2 * rel + np.roll(rel, -1)) / 4
-    return dict(rel=[round(float(v), 3) for v in rel], n=[int(v) for v in A])
+    return [round(float(v), 3) for v in rel]
+
+
+def hatch_curves(aq, allobs, stone=None, terr=None):
+    """{rel[24], n[24], st: {rel, n}, terr: {rel, n, g}}: from iNaturalist's records by week of the year in the area's
+    box (aq: mayflies and caddisflies, HATCH_TAXA; stone: the big stoneflies, STONE_TAXA; terr: {group: records} for
+    TERR_TAXA's ants, beetles and grasshoppers; allobs: all verifiable records). rel, n: the aquatic insects (aq and
+    stone together); st: the big stoneflies alone (for the words); terr: the mean of the groups' curves (g, each),
+    with their records together (n), where any came."""
+    L, S = _weeks(allobs), _weeks(stone)
+    A = _weeks(aq) + S
+    out = dict(rel=_rel(A, L), n=[int(v) for v in A], st=dict(rel=_rel(S, L), n=[int(v) for v in S]))
+    g = {k: _rel(_weeks(v), L) for k, v in (terr or {}).items() if v is not None}
+    g = {k: r for k, r in g.items() if r[0] is not None}
+    if g:
+        out["terr"] = dict(rel=[round(sum(r[h] for r in g.values()) / len(g), 3) for h in range(HALF)],
+                           n=[int(v) for v in sum(_weeks(terr[k]) for k in g)], g=g)
+    return out
 
 
 # ---- the horizon along each reach ----
@@ -449,6 +545,84 @@ def prep(p, tab):
                 lr=[a / wsum if wsum > 0 else 0.0 for a in acc], ice=[a / isum if isum > 0 else 0.0 for a in iacc])
 
 
+def low_oxygen_sites(do_res, do_st, reaches):
+    """[[lon, lat, river, el, site, first year, last year, [[month, readings, under OXY_LOW[2], lowest], ...]], ...]:
+    the Water Quality Portal's dissolved-oxygen sites (do_res: readings, do_st: their stations) with a month whose
+    readings are at least OXY_LOW[1] under OXY_LOW[2] mg/L (OXY_LOW[0] readings or more, from OXY_LOW[4] years or more),
+    each with the named reach it
+    lies on (reaches: name, elev_m and geometry in the area's CRS; the nearest within 300 m). See OXY_LOW."""
+    import geopandas as gpd
+    if do_res is None or "ResultMeasureValue" not in do_res or do_st is None or not len(do_st) or reaches is None:
+        return []
+    d = _wqp(do_res, units={"mg/l"}, lo=0, hi=25)
+    if d.empty:
+        return []
+    nmin, share, lim, _, ymin = OXY_LOW
+    d["m"], d["y"] = d.date.dt.month, d.date.dt.year
+    g = d.groupby(["MonitoringLocationIdentifier", "m"])
+    t = pd.DataFrame({"n": g.v.size(), "low": g.v.apply(lambda x: int((x < lim).sum())), "lo": g.v.min(),
+                      "ny": g.y.nunique()}).reset_index()
+    t = t[(t.n >= nmin) & (t.ny >= ymin) & (t.low >= share * t.n)]
+    st = do_st.drop_duplicates("MonitoringLocationIdentifier").set_index("MonitoringLocationIdentifier")
+    t = t[t.MonitoringLocationIdentifier.isin(st.index)]
+    if t.empty:
+        return []
+    ids = sorted(t.MonitoringLocationIdentifier.unique())
+    lat = pd.to_numeric(st.loc[ids, "LatitudeMeasure"], errors="coerce").to_numpy()
+    lon = pd.to_numeric(st.loc[ids, "LongitudeMeasure"], errors="coerce").to_numpy()
+    pts = gpd.GeoDataFrame({"id": ids, "lat": lat, "lon": lon}, geometry=gpd.points_from_xy(lon, lat), crs=4326)
+    pts = pts[np.isfinite(lat) & np.isfinite(lon)].to_crs(reaches.crs)
+    named = reaches[reaches["name"].notna() & (reaches["name"].astype(str) != "")][["name", "elev_m", "geometry"]]
+    j = gpd.sjoin_nearest(pts, named, max_distance=300, distance_col="dm").sort_values(["id", "dm"]).drop_duplicates("id")
+    yr = d.groupby("MonitoringLocationIdentifier").date.agg(["min", "max"])
+    out = []
+    for r in j.itertuples():
+        if not np.isfinite(r.elev_m):
+            continue
+        u = t[t.MonitoringLocationIdentifier == r.id].sort_values("m")
+        out.append([round(float(r.lon), 5), round(float(r.lat), 5), str(r.name), int(round(float(r.elev_m))),   # (as the pages' el)
+                    str(st.loc[r.id].get("MonitoringLocationName", r.id)), int(yr.loc[r.id, "min"].year),
+                    int(yr.loc[r.id, "max"].year), [[int(x.m), int(x.n), int(x.low), round(float(x.lo), 1)] for x in u.itertuples()]])
+    return out
+
+
+def oxy_notes(p, tab):
+    """The low-oxygen notes on a reach (p as the page has it): the indexes of tab["oxylow"]'s sites it takes, being a
+    tailwater reach (fx flag w) of the site's river, within OXY_LOW[3] km of it and not below it (el). See OXY_LOW."""
+    P = prep(p, tab)
+    sites = tab.get("oxylow") or []
+    if P is None or not P["tw"] or not sites:
+        return []
+    out = []
+    for i, s in enumerate(sites):
+        if p.get("n") != s[2] or (p.get("el") or 0.0) < s[3]:
+            continue
+        if 111.2 * math.hypot(p["y"] - s[1], (p["x"] - s[0]) * math.cos(math.radians(p["y"]))) <= tab["oxy_low"][3]:
+            out.append(i)
+    return out
+
+
+def _at(curve, x):
+    """A curve of 24 half-months, round the year, read at x (half-months, fractional: between the half-months' values)."""
+    i = math.floor(x)
+    f = x - i
+    a, b = curve[i % HALF], curve[(i + 1) % HALF]
+    return a + (b - a) * f
+
+
+def hatch_shift(ws, wt, h, tab):
+    """How many half-months later (+) or earlier (-) a reach's aquatic hatches come than the area's, in half-month h:
+    its water's difference from the area's typical site then, k[h] (wt - S), over the area's warming then (the change
+    of d across the half-months either side, halved), faded as that warming falls under HATCH_SHIFT[0] C a half-month
+    (0 while the water cools) and held to HATCH_SHIFT[1]. See HATCH_SHIFT."""
+    r = (ws["d"][(h + 1) % HALF] - ws["d"][(h - 1) % HALF]) / 2
+    if r <= 0:
+        return 0.0
+    r0, cap = tab["hshift"]
+    s = -ws["k"][h] * (wt - ws["S"]) * r / (r * r + r0 * r0)
+    return min(max(s, -cap), cap)
+
+
 def half(P, p, tab, h):
     """One half-month of a reach (P = prep(p, tab)): its score 0..100 and its parts."""
     ws = tab["water"]
@@ -475,11 +649,20 @@ def half(P, p, tab, h):
     sat = tab["oxygen"]["sat"][h]
     do = None if sat is None else do_sat(T, P["el"]) * sat
     sO = 1.0 if do is None else _lin(tab["oxy"], do)
-    rel = tab["hatch"]["rel"][h]
+    # what there is to eat: the aquatic insects' curve read at the reach's own timing (a tailwater's water is the dam's:
+    # the area's timing), the terrestrials' as it is, the larger of the two (HATCH_TAXA, STONE_TAXA, TERR_TAXA)
+    hc = tab["hatch"]
+    sh = 0.0 if P["tw"] or P["wt"] is None else hatch_shift(ws, P["wt"], h, tab)
+    relA = None if hc["rel"][0] is None else _at(hc["rel"], h - sh)
+    st, te = hc.get("st"), hc.get("terr")
+    relS = None if not st or st["rel"][0] is None else _at(st["rel"], h - sh)
+    relT = None if not te or te["rel"][0] is None else te["rel"][h]
+    rel = max([v for v in (relA, relT) if v is not None], default=None)
     sB = 1.0 if rel is None else tab["hatch_lo"] + (1 - tab["hatch_lo"]) * min(max(rel, 0.0), 1.0)
     x = 100 * sT * sQ * dry * sL * sI * sC * sO * sB
     return dict(h=h, T=T, sT=sT, ratio=10 ** lr, sQ=sQ, dry=dry, yr=yr, sun=sun, first=first, last=last, day=day, e=e, sL=sL,
-                ice=ice, sI=sI, ntu=ntu, sC=sC, do=do, sO=sO, rel=rel, sB=sB, score=int(math.floor(x + 0.5)))
+                ice=ice, sI=sI, ntu=ntu, sC=sC, do=do, sO=sO, rel=rel, relA=relA, relS=relS, relT=relT, sh=sh, sB=sB,
+                score=int(math.floor(x + 0.5)))
 
 
 def calendar(p, tab):
@@ -488,13 +671,80 @@ def calendar(p, tab):
     return None if P is None else [half(P, p, tab, h) for h in range(HALF)]
 
 
-def table(water, gauges, ice, clarity, oxygen, hatch, tz, dst):
+def _cross(T, start, level, down):
+    """When (in half-months from half-month start's middle, within a year; fractional) the curve T first crosses level
+    going down (down) or up, read straight between the half-months' values; None where it doesn't."""
+    for i in range(start, start + HALF):
+        a, b = T[i % HALF], T[(i + 1) % HALF]
+        if (a > level >= b) if down else (a < level <= b):
+            return i + (a - level) / (a - b)
+    return None
+
+
+def spawn(p, tab, cal=None):
+    """The reach's spawning windows (information only): [[species, first, last, the last half-month its eggs are in
+    the gravel], ...] in the order brook, brown, rainbow, cutthroat, half-months round the year; [] where the reach
+    names no trout. Species: those its sp names (a record or a designation) and wild brook trout water (fx flag b).
+    See SPAWN_FALL_C, SPAWN_SPRING_C and CUTT_PEAK."""
+    P = prep(p, tab)
+    if P is None:
+        return []
+    sw = tab.get("spawn")
+    sp = {sw["spp"][c] for c in (p.get("sp") or "").upper() if c in sw["spp"]} if sw else set()
+    if P["brook"]:
+        sp.add("brook")
+    if not sw or not sp:
+        return []
+    cal = cal or calendar(p, tab)
+    T = [c["T"] for c in cal]
+    hot = cold = 0
+    for h in range(1, HALF):
+        if T[h] > T[hot]:
+            hot = h
+        if T[h] < T[cold]:
+            cold = h
+    hm = lambda t: int(math.floor(t + 0.5)) % HALF
+
+    def spring():                       # rainbows: from the winter low (or 5 C) to 10 C, warming; spring_min at the least
+        lo, hi = sw["spring"]
+        t0 = _cross(T, cold, lo, False) if T[cold] < lo else None
+        a = cold if t0 is None else hm(t0)
+        t1 = None if T[cold] >= hi else _cross(T, cold, hi, False)
+        b = a if t1 is None else hm(t1)
+        return a, b if (b - a) % HALF + 1 >= sw["spring_min"] else (a + sw["spring_min"] - 1) % HALF
+
+    out = []
+    t9 = _cross(T, hot, sw["fall"][0], True)
+    t7 = None if t9 is None else _cross(T, int(math.floor(t9)), sw["fall"][1], True)
+    for k in ("brook", "brown"):
+        if k in sp:
+            a, b = sw["fall_months"][k] if t9 is None or P["tw"] else (hm(t9), (hm(t9) + 1) % HALF if t7 is None else hm(t7))
+            out.append([k, a, b, sw["eggs"]])
+    if "rainbow" in sp:
+        a, b = spring()
+        out.append(["rainbow", a, b, (b + sw["eggs_spring"]) % HALF])
+    if "cutthroat" in sp:
+        pk = 4
+        for h in range(5, 16):
+            if P["lr"][h] > P["lr"][pk]:
+                pk = h
+        a, b = ((pk + 1) % HALF, (pk + sw["cutt_len"]) % HALF) if cal[pk]["ratio"] >= sw["cutt"] else spring()
+        out.append(["cutthroat", a, b, (b + sw["eggs_spring"]) % HALF])
+    return out
+
+
+def table(water, gauges, ice, clarity, oxygen, hatch, tz, dst, oxylow=None):
     """LBL["cal"]: the area's tables, as map_calendar.js reads them. gauges: flow_shapes()'s, each with its ice
-    shares (ice_shapes(), by site) appended."""
+    shares (ice_shapes(), by site) appended; oxylow: low_oxygen_sites()'s."""
     return dict(water=water, gauges=[g + [ice.get(g[4])] for g in gauges], clarity=clarity, oxygen=oxygen, hatch=hatch,
+                oxylow=oxylow or [], oxy_low=list(OXY_LOW),
                 tz=tz, dst=dst, thermal=THERMAL, flow=FLOW, dry=[DRY.start, DRY.stop], year_round=YEAR_ROUND,
                 tail=list(TAILWATER_C), sig=[FLOW_SIG_LOG, FLOW_SIG_KM], light=[WARM_C, COLD_C], ice_k=ICE_K,
-                clar=CLARITY, oxy=OXY, hatch_lo=HATCH_LO, az=AZ, year=YEAR, step=STEP_MIN)
+                clar=CLARITY, oxy=OXY, hatch_lo=HATCH_LO, az=AZ, year=YEAR, step=STEP_MIN,
+                hshift=list(HATCH_SHIFT), stone=[STONE_SEASON, STONE_MIN], terr_word=[TERR_WORD, TERR_SEASON],
+                spawn=dict(fall=list(SPAWN_FALL_C), fall_months={k: list(v) for k, v in SPAWN_FALL_MONTHS.items()},
+                           eggs=EGGS_UNTIL, spring=list(SPAWN_SPRING_C), spring_min=SPRING_MIN, eggs_spring=EGGS_SPRING,
+                           cutt=CUTT_PEAK, cutt_len=CUTT_LEN, spp=SPP))
 
 
 # ---- the map step (06_map.py) ----
