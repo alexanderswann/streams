@@ -32,6 +32,12 @@
   // average bytes per tile by zoom, from 330 USGS topo and 160 terrain tiles sampled over six areas (2026-11-24)
   const TOPO_B = {6: 27e3, 7: 32e3, 8: 31e3, 9: 35e3, 10: 31e3, 11: 33e3, 12: 26e3, 13: 24e3, 14: 22.4e3, 15: 21.2e3, 16: 13.2e3};
   const DEM_B = {6: 75e3, 7: 83e3, 8: 84e3, 9: 64e3, 10: 52e3, 11: 128e3, 12: 112e3};
+  // satellite with no connection (the user, 2026-11-30: "Satellite offline"): USGS orthoimagery (USDA NAIP), which
+  // may be kept, saved with a view where asked; Esri's imagery can't be (its terms). Mean tile bytes measured
+  // 2026-11-30 on the Smokies and LA (zooms 12-16: 17-24 KB)
+  const IMG = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}";
+  const IMG_B = {8: 20e3, 9: 20e3, 10: 20e3, 11: 19e3, 12: 19e3, 13: 18e3, 14: 20e3, 15: 22e3, 16: 24e3};
+  const imgBytes = (b, z0, z1) => { let n = 0; for (let z = z0; z <= z1; z++) n += count(b, z, z) * (IMG_B[z] || 20e3); return n; };
   const AREA_Z = [10, 11, 12, 13], VIEW_Z = [13, 14, 15, 16];   // the zooms offered (whole area; the view on the screen)
   const AREA_DEM = 10, VIEW_DEM = 12;                            // terrain kept with them (3D map)
   const MAX_TILES = 12000;                                       // one save at most (about 250 MB at zoom 16)
@@ -39,10 +45,22 @@
     return p.includes("/") ? p.split("/")[0] : null; })();
   const iOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const standalone = navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+  // ---- the Home Screen app opens where you left off (the plan's P1): its start address (the manifest's start_url,
+  // "./?app") goes on to the last map you had open, where there is a connection or that map is saved on the phone. The
+  // menu's "Map of all areas" has no ?app and stays. Kept in localStorage: the last map, and the maps saved here ----
+  const LAST = "streams-last", SAVED = "streams-saved";
+  const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } };
+  const savedMark = (key, on) => { const a = (lsGet(SAVED) || []).filter(k => k !== key); if (on) a.push(key); lsSet(SAVED, a); };
+  if (standalone && new URLSearchParams(location.search).has("app") && !location.hash) {
+    const last = lsGet(LAST);
+    if (last && last.u && (navigator.onLine || (lsGet(SAVED) || []).includes(last.area))) location.replace(last.u);
+  }
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const MB = b => b == null ? "?" : b >= 995e6 ? (b / 1e9).toFixed(2) + " GB" : b >= 9.95e6 ? Math.round(b / 1e6) + " MB"
     : b >= 0.1e6 ? (b / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1e3)) + " KB";
   const day = s => new Date(s).toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"});
+  const dayS = s => new Date(s).toLocaleDateString("en-US", {month: "short", day: "numeric"});      // "Nov 30"
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   // ---- the worker, the test switch ----
@@ -145,14 +163,25 @@
   }
   // Saves (or updates) an area: the files that differ go to a staging cache first, each checked against its hash, and
   // move into the saved copy only when all are in, so a save that stops half-way leaves the last whole copy as it was.
-  async function saveArea(key, label, job) {
+  // lite (a view saved, the area not: "This view"): the area's pages and small files, not its tile files, whose tiles of
+  // the view are saved with it (lib/streams/map_tiles.js saveView)
+  const TILEFILE = /\.pmtiles$/;
+  const want = (key, L, lite) => wanted(key, L).filter(f => !(lite && TILEFILE.test(f[0])));
+  // the tile files' hashes a save was made with (a map saved for its views: whether their tiles are still current)
+  const tileHashes = L => Object.fromEntries(L.files.filter(f => TILEFILE.test(f[0])).map(f => [f[0], f[2]]));
+  async function saveArea(key, label, job, lite) {
     const L = await list(key);
-    const todo = await missing(key, L), total = todo.reduce((s, f) => s + f[1], 0);
-    await caches.delete(STAGE);
-    const stage = await caches.open(STAGE), got = new Map();
+    const todo = (await missing(key, L)).filter(f => !(lite && TILEFILE.test(f[0]))), total = todo.reduce((s, f) => s + f[1], 0);
+    // a save cut short (the page closed, the phone locked) left the files it had checked in the staging cache: those
+    // this save still needs, in the same version, stay and aren't downloaded again (the plan's P2: resumable)
+    const stage = await caches.open(STAGE), got = new Map(), need = new Map(todo.map(f => [f[0], f]));
+    for (const req of await stage.keys()) {
+      const f = need.get(req.url), r = f && f[3] !== "root" ? await stage.match(req) : null;
+      if (r && r.headers.get("x-offline-hash") === f[2]) got.set(req.url, f[1]); else await stage.delete(req);
+    }
     const report = () => job.progress([...got.values()].reduce((s, v) => s + v, 0), total, "maps");
-    todo.sort((a, b) => b[1] - a[1]);
-    await pool(todo, 3, async ([url, n, h, kind]) => {
+    const rest = todo.filter(f => !got.has(f[0])).sort((a, b) => b[1] - a[1]);
+    await pool(rest, 3, async ([url, n, h, kind]) => {
       for (let attempt = 0; ; attempt++) {
         job.check();
         const [blob, type] = await download(url + "?offline-save=" + h, job.signal, b => { got.set(url, b); report(); });
@@ -170,10 +199,12 @@
     const files = await caches.open(FILES);
     for (const req of await stage.keys()) await files.put(req, await stage.match(req));
     await caches.delete(STAGE);
-    const bytes = wanted(key, L).reduce((s, f) => s + f[1], 0);
+    const bytes = want(key, L, lite).reduce((s, f) => s + f[1], 0);
     await putMeta("area", key, {area: key, label: label || L.label || key, version: L.version, saved: new Date().toISOString(),
-                                bytes, files: Object.fromEntries(wanted(key, L).map(([u, , h]) => [u, h]))});
+                                bytes, lite: !!lite, files: Object.fromEntries(want(key, L, lite).map(([u, , h]) => [u, h])),
+                                tiles: tileHashes(L)});
     await sweep();
+    savedMark(key, true);
     // the area's gauges' latest readings are kept with it (map_gauges.js fetches them on this)
     document.dispatchEvent(new CustomEvent("streams-saved", {detail: {area: key}}));
     return {bytes, fetched: total};
@@ -185,7 +216,17 @@
     const files = await caches.open(FILES);
     for (const req of await files.keys()) if (!keep.has(req.url)) await files.delete(req);
   }
-  async function removeArea(key) { await putMeta("area", key, null); await sweep(); }
+  async function removeArea(key) { await putMeta("area", key, null); await sweep(); savedMark(key, false); }
+  // persistent storage (the plan's P1): asked for after a save and at each opening of the app with something saved;
+  // WebKit grants it by its own rules (a Home Screen web app among them), and the panel says what it answered
+  async function keepForGood(ask) {
+    if (!CAN || !navigator.storage || !navigator.storage.persisted) return null;
+    try {
+      let p = await navigator.storage.persisted();
+      if (!p && ask && navigator.storage.persist) p = await navigator.storage.persist();
+      return p;
+    } catch (e) { return null; }
+  }
 
   // ---- tiles: USGS topo (2D and 3D base map), AWS terrain (3D) ----
   const tx = (lon, z) => Math.max(0, Math.min(2 ** z - 1, Math.floor((lon + 180) / 360 * 2 ** z)));
@@ -216,9 +257,18 @@
   async function saveTiles(key, region, job) {
     let old = ((await getMeta("tiles", key)) || {regions: []}).regions.find(r => r.id === region.id);
     if (old && (old.z !== region.z || old.dz !== region.dz)) { await removeRegion(key, old.id); old = null; }
-    const urls = [...tileUrls(region.b, region.z0, region.z, TOPO), ...tileUrls(region.b, region.d0, region.dz, DEM)];
+    const urls = [...tileUrls(region.b, region.z0, region.z, TOPO), ...tileUrls(region.b, region.d0, region.dz, DEM),
+                  ...(region.img ? tileUrls(region.b, region.z0, region.z, IMG) : [])];
     const tiles = await caches.open(TILES);
     let done = 0, bytes = 0, failed = 0;
+    // a view's own map data (region.data, the map pages' tiles: lib/streams/map_tiles.js), and the area's pages and
+    // small files where the area isn't saved whole
+    let data = null;
+    if (region.data && window.StreamsTiles) {
+      const m = await getMeta("area", key);
+      if (!m) await saveArea(key, null, job, true);
+      data = await StreamsTiles.saveView(region.b, job);
+    }
     await pool(urls, 6, async url => {
       job.check();
       if (!(await tiles.match(url, {ignoreVary: true}))) {
@@ -241,10 +291,12 @@
     });
     const rec = (await getMeta("tiles", key)) || {area: key, regions: []};
     rec.regions = rec.regions.filter(r => r.id !== region.id);
-    rec.regions.push(Object.assign({}, region, {n: urls.length, bytes: (old ? old.bytes : 0) + bytes, failed,
-                                                saved: new Date().toISOString()}));
+    if (data) { bytes += data.bytes; failed += data.failed; }
+    rec.regions.push(Object.assign({}, region, {n: urls.length + (data ? data.n : 0), bytes: (old ? old.bytes : 0) + bytes,
+                                                failed, saved: new Date().toISOString(),
+                                                ...(data ? {tpl: StreamsTiles.templates()} : {})}));
     await putMeta("tiles", key, rec);
-    return {n: urls.length, bytes, failed};
+    return {n: urls.length + (data ? data.n : 0), bytes, failed};
   }
   // a region's tiles go, except those another saved region (of any area) also holds
   async function removeRegion(key, id) {
@@ -256,10 +308,11 @@
     if (!gone) return;
     const others = (await allMeta("tiles")).flatMap(m => m.regions);
     const holds = (url, kind) => others.some(r => {
-      const m = url.match(kind === "topo" ? /\/tile\/(\d+)\/(\d+)\/(\d+)$/ : /\/(\d+)\/(\d+)\/(\d+)\.png$/);
+      if (kind === "img" && !r.img) return false;
+      const m = url.match(kind !== "dem" ? /\/tile\/(\d+)\/(\d+)\/(\d+)$/ : /\/(\d+)\/(\d+)\/(\d+)\.png$/);
       if (!m) return false;
-      const [z, a, c] = m.slice(1).map(Number), x = kind === "topo" ? c : a, y = kind === "topo" ? a : c;
-      const [lo, hi] = kind === "topo" ? [r.z0, r.z] : [r.d0, r.dz];
+      const [z, a, c] = m.slice(1).map(Number), x = kind !== "dem" ? c : a, y = kind !== "dem" ? a : c;
+      const [lo, hi] = kind !== "dem" ? [r.z0, r.z] : [r.d0, r.dz];
       if (z < lo || z > hi) return false;
       const [x0, x1, y0, y1] = range(r.b, z);
       return x >= x0 && x <= x1 && y >= y0 && y <= y1;
@@ -267,6 +320,17 @@
     const tiles = await caches.open(TILES);
     for (const u of tileUrls(gone.b, gone.z0, gone.z, TOPO)) if (!holds(u, "topo")) await tiles.delete(u, {ignoreVary: true});
     for (const u of tileUrls(gone.b, gone.d0, gone.dz, DEM)) if (!holds(u, "dem")) await tiles.delete(u, {ignoreVary: true});
+    if (gone.img) for (const u of tileUrls(gone.b, gone.z0, gone.z, IMG)) if (!holds(u, "img")) await tiles.delete(u, {ignoreVary: true});
+    // a view's map data: its tiles that no other saved view holds (the same file's address, the zoom in its range)
+    for (const [tpl, z0, z1] of gone.tpl || []) {
+      const held = (z, x, y) => others.some(r => (r.tpl || []).some(t => t[0] === tpl && z >= t[1] && z <= t[2] &&
+        (([x0, x1, y0, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1)(range(r.b, z))));
+      for (let z = z0; z <= z1; z++) {
+        const [x0, x1, y0, y1] = range(gone.b, z);
+        for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++)
+          if (!held(z, x, y)) await tiles.delete(tpl.replace("{z}", z).replace("{x}", x).replace("{y}", y), {ignoreVary: true});
+      }
+    }
   }
   // the zooms saved where a tile lies (for drawing a coarser saved tile in its place)
   let REGIONS = [];
@@ -312,6 +376,103 @@
     return job;
   }
   function endJob() { if (job && job.lock) job.lock.release().catch(() => {}); job = null; }
+  // ---- automatic (the user, 2026-11-30, on offline-plan.md: auto-keep "On, 300 MB budget"; updates "Auto ≤20 MB") ----
+  // With a connection and a map open (iOS lets a web app do nothing while it is closed):
+  //  - the view you stop on (zoom 11 or more, still for 8 s) is kept, 10 x 10 mi around its middle to zoom 15 with its
+  //    map data, as "This view" keeps a view (saveTiles with data); a spot already kept that deep is only marked used;
+  //  - the area around you, the same size, where the app may already read your location (it never asks), at each
+  //    opening and every 10 minutes, inside this map's area; the newest three such areas stay;
+  //  - past the budget, the kept areas used longest ago go, of every map (removeRegion; a map saved only for its views
+  //    goes with its last view);
+  //  - a saved map whose update is no bigger than the limit updates by itself (the panel's draw: autoUpdate).
+  // Not in a Safari tab on an iPhone (what it keeps there is cleared after 7 days; the Home Screen app keeps it), nor
+  // more than once in 90 s or 8 times an hour. A save you start stops an automatic one first.
+  const AUTO = {keep: true, budget: 300e6, update: true, maxUpdate: 20e6, img: false};   // img: "with satellite", last choice
+  async function settings(change) {
+    const s = Object.assign({}, AUTO, (await getMeta("settings", "auto")) || {});
+    if (change) { Object.assign(s, change); await putMeta("settings", "auto", s); }
+    return s;
+  }
+  const KEEP_MI = 10, KEEP_Z = 15, KEEP_IDLE = 8000, KEEP_GAP = 90e3, KEEP_HOUR = 8, HERE_MAX = 3;
+  // Get ready keeps a map whole up to this (its files and its topo to zoom 13); past it, the view. The 8 maps of
+  // 2026-11-30 come to 37-151 MB whole (LA the most); the 3.5-hour maps to come, 350-450 MB, keep views
+  const BIG = 250e6;
+  const boxAround = (lat, lon, mi) => { const d = mi * 1609.344 / 2 / 111320, dl = d / Math.cos(lat * Math.PI / 180);
+    return [[lat - d, lon - dl], [lat + d, lon + dl]]; };
+  const inBox = (b, lat, lon) => lat >= b[0][0] && lat <= b[1][0] && lon >= b[0][1] && lon <= b[1][1];
+  let autoRuns = [], autoBusy = null, autoNote = "";
+  const panels = [];
+  // Android (Chrome and others): the browser's own install prompt, offered in the panel (the plan's P1); an iPhone has
+  // none, so the panel shows the steps there
+  let bip = null;
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); bip = e; panels.forEach(p => p.refresh()); });
+  addEventListener("appinstalled", () => { bip = null; panels.forEach(p => p.refresh()); });
+  async function autoKeep(key, lat, lon, kind) {
+    if (!CAN || !key || !net.on || job || autoBusy || (iOS && !standalone)) return null;
+    const s = await settings();
+    if (!s.keep) return null;
+    const now = Date.now();
+    autoRuns = autoRuns.filter(t => now - t < 3600e3);
+    const rec = (await getMeta("tiles", key)) || {area: key, regions: []};
+    const hit = rec.regions.find(r => r.z >= KEEP_Z && inBox(r.b, lat, lon));
+    if (hit) {                                     // kept already: an automatic one is marked used (it stays longer)
+      if (hit.auto) { hit.used = new Date().toISOString(); await putMeta("tiles", key, rec); }
+      return null;
+    }
+    if (autoRuns.length >= KEEP_HOUR || (autoRuns.length && now - autoRuns[autoRuns.length - 1] < KEEP_GAP)) return null;
+    autoRuns.push(now);
+    const nm = nearName(lat, lon);
+    const region = {id: (kind === "here" ? "h" : "a") + now.toString(36), name: (kind === "here" ? "Around " : "Looked at near ") + (nm || "this spot"),
+                    b: boxAround(lat, lon, KEEP_MI), z0: 8, z: KEEP_Z, d0: 8, dz: VIEW_DEM, data: !!window.StreamsTiles,
+                    auto: kind, used: new Date().toISOString()};
+    const ctl = new AbortController();
+    job = {kind: "auto", auto: true, signal: ctl.signal, cancel: () => ctl.abort(), lock: null,
+           check() { if (ctl.signal.aborted) throw new DOMException("Stopped", "AbortError"); }, progress() {}};
+    panels.forEach(p => p.note("Keeping this spot for use with no connection…"));
+    autoBusy = (async () => {
+      try { const r = await saveTiles(key, region, job); autoNote = ""; await trim(region.id); return r; }
+      catch (e) { if (!e || e.name !== "AbortError") autoNote = why(e); return null; }
+      finally { job = null; autoBusy = null; panels.forEach(p => { p.note(""); p.refresh(); }); }
+    })();
+    return autoBusy;
+  }
+  // past the budget, the kept areas used longest ago go; of those around you, the newest HERE_MAX stay
+  async function trim(keep) {
+    const s = await settings();
+    const autos = async () => (await allMeta("tiles")).flatMap(m => m.regions.filter(r => r.auto).map(r => [m.area, r]));
+    const heres = (await autos()).filter(([, r]) => r.auto === "here").sort((a, b) => String(b[1].used).localeCompare(String(a[1].used)));
+    for (const [k, r] of heres.slice(HERE_MAX)) if (r.id !== keep) await removeRegion(k, r.id);
+    const left = (await autos()).sort((a, b) => String(a[1].used).localeCompare(String(b[1].used)));
+    let total = left.reduce((t, [, r]) => t + (r.bytes || 0), 0);
+    for (const [k, r] of left) {
+      if (total <= s.budget) break;
+      if (r.id === keep) continue;
+      await removeRegion(k, r.id); total -= r.bytes || 0;
+    }
+    // a map saved only for its views (lite) with no view left: its pages go too
+    for (const m of await allMeta("area")) {
+      if (!m.lite) continue;
+      const t = await getMeta("tiles", m.area);
+      if (!t || !t.regions.some(r => r.data)) await removeArea(m.area);
+    }
+  }
+  // the area around you: only where the app may already read your location (it never asks for it)
+  async function here(key) {
+    try {
+      if (!CAN || !net.on || !navigator.permissions || !navigator.geolocation) return;
+      const p = await navigator.permissions.query({name: "geolocation"});
+      if (p.state !== "granted") return;
+      navigator.geolocation.getCurrentPosition(pos => {
+        const lat = pos.coords.latitude, lon = pos.coords.longitude, box = areaBounds();
+        if (box && inBox(box, lat, lon)) autoKeep(key, lat, lon, "here");
+      }, () => {}, {maximumAge: 600e3, timeout: 20e3});
+    } catch (e) { /* no Permissions API: nothing kept around you */ }
+  }
+  async function autoTotal() {
+    return (await allMeta("tiles")).flatMap(m => m.regions.filter(r => r.auto)).reduce((t, r) => t + (r.bytes || 0), 0);
+  }
+  const updTried = new Set();
+
   const why = e => !e ? "" : e.name === "AbortError" ? "Stopped." : e.name === "QuotaExceededError"
     ? "Not enough room on this phone: remove a saved area or base map, then try again."
     : e.message === "changing" ? "The site is being updated right now: try again in a few minutes."
@@ -339,6 +500,20 @@
 .ofl .obar i { display: block; height: 100%; width: 0; background: #1864ab; transition: width .2s; }
 .ofl .oprog { display: none; } .ofl.busy .oprog { display: block; }
 .ofl.busy button.ob[data-act]:not([data-act=cancel]) { opacity: .45; pointer-events: none; }
+.ofl .oready { background: #e7f5ff; border-radius: 8px; padding: 6px 8px; margin: 2px 0 6px; }
+.ofl .oinst { background: #fff4e6; border-radius: 8px; padding: 7px 9px; margin: 4px 0; color: #5c3d0e; }
+.ofl .oinst ol { margin: 4px 0 4px 18px; padding: 0; } .ofl .oinst a { display: inline-block; margin-top: 4px; }
+.ofl .oapp { margin: 0 0 6px; } .ofl .odet { margin: 4px 0 2px; }
+.ofl-test { position: fixed; z-index: 2000; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(340px, calc(100% - 32px));
+  max-height: 80vh; overflow: auto; background: #fff; border-radius: 14px; box-shadow: 0 8px 30px rgba(0,0,0,.3); padding: 14px 16px;
+  font: 14px/1.4 system-ui, -apple-system, sans-serif; color: #1d1d1f; }
+.ofl-test > div { margin: 7px 0; } .ofl-test .ook { color: #2b8a3e; } .ofl-test .oerr { color: #a61e4d; }
+.ofl-test .odim { color: #6b7280; font-size: 12px; margin-left: 16px; }
+.ofl-test button.ob { margin-top: 8px; width: 100%; min-height: 44px; border: 0; border-radius: 10px; background: #1864ab; color: #fff;
+  font: 600 15px system-ui, -apple-system, sans-serif; }
+.ofl label.ochk { display: flex; gap: 7px; align-items: flex-start; margin: 4px 0; cursor: pointer; }
+.ofl label.ochk input { margin-top: 2px; flex: none; }
+.ofl.auto .oprog { display: block; } .ofl.auto .obar, .ofl.auto [data-act=cancel] { display: none; }
 .ofl .otip { background: #fff4e6; border-radius: 6px; padding: 5px 7px; margin-top: 7px; font-size: 11px; color: #5c3d0e; }
 .ofl-net { position: absolute; z-index: 1000; left: 50%; top: 10px; transform: translateX(-50%); background: rgba(33,37,41,.88);
   color: #fff; border-radius: 14px; padding: 5px 12px; font: 600 12px/1.3 system-ui, -apple-system, sans-serif; pointer-events: none;
@@ -353,6 +528,14 @@
   function toast(container, text, ms = 6000) {
     let el = container.querySelector(".ofl-net");
     if (!el) { el = document.createElement("div"); el.className = "ofl-net"; container.appendChild(el); }
+    // under the page layout's bar and the notes under it, where they lie over the map (map_shell.js on a phone)
+    let top = 10;
+    const ct = container.getBoundingClientRect().top;
+    for (const id of ["shell-top", "shell-notes"]) {
+      const b = document.getElementById(id);
+      if (b && b.offsetHeight && getComputedStyle(b).position === "fixed") top = Math.max(top, Math.round(b.getBoundingClientRect().bottom - ct + 8));
+    }
+    el.style.top = top + "px";
     el.textContent = text; el.style.display = "";
     clearTimeout(el._t); el._t = setTimeout(() => { el.style.display = "none"; }, ms);
   }
@@ -364,13 +547,16 @@
       if (dd < bd) { bd = dd; best = d.name; } });
     return best;
   }
-  // the area's box, from its drainage divides (map3d_data.js, both maps)
+  // the area's box, from its drainage divides (map3d_data.js); on the tiled maps the divides are in the tiles, and
+  // map3d_core.js gives their bounds (tiles.py: tiles.view, [w, s, e, n])
   function areaBounds() {
     const D = window.MAP3D || {}, fs = (D.divides || {}).features || [];
     let s = 90, w = 180, n = -90, e = -180;
     fs.forEach(f => (f.geometry.type === "MultiLineString" ? f.geometry.coordinates.flat() : f.geometry.coordinates)
       .forEach(([x, y]) => { if (y < s) s = y; if (y > n) n = y; if (x < w) w = x; if (x > e) e = x; }));
-    return s < n ? [[s, w], [n, e]] : null;
+    if (s < n) return [[s, w], [n, e]];
+    const v = (D.tiles || {}).view;
+    return v && v.length === 4 && v[1] < v[3] ? [[v[1], v[0]], [v[3], v[2]]] : null;
   }
   const zSel = (zs, b, z0, d0, d1, cap) => {
     const est = zs.map(z => [z, estimate(b, z0, z, d0, d1)]);
@@ -378,8 +564,31 @@
     return [est, pick[0]];
   };
 
+  // ---- backups for other apps, loaded on first use: lib/streams/export.js (GPX/KML for Gaia GPS and onX) and
+  // lib/streams/mappdf.js (a georeferenced map PDF of the view, for Avenza Maps or paper). Each defines its global with
+  // open(ctx); ctx: {map, area, label, root, bounds: () => [[s, w], [n, e]] of the view on the screen (2D) or null,
+  // online: () => whether there is a connection, note: (text, cls) => a line under the panel}. A row shows only where
+  // the site lists the module (an area's offline.json, shared files) or a saved copy holds it.
+  const TOOLS = [["export", "lib/streams/export.js", "StreamsExport", "Gaia GPS / onX",
+                  "the creeks, falls and trailheads as GPX or KML", "Export"],
+                 ["mappdf", "lib/streams/mappdf.js", "StreamsPDF", "Map PDF of this view",
+                  "USGS topo with the creeks, for Avenza Maps or paper", "Make"]];
+  const toolWait = {};
+  function tool(name) {
+    const t = TOOLS.find(x => x[0] === name);
+    if (!t) return Promise.reject(new Error("no such tool"));
+    if (window[t[2]]) return Promise.resolve(window[t[2]]);
+    return toolWait[name] || (toolWait[name] = new Promise((ok, no) => {
+      const s = document.createElement("script");
+      s.src = ROOT + t[1];
+      s.onload = () => window[t[2]] ? ok(window[t[2]]) : (delete toolWait[name], no(new Error("not loaded")));
+      s.onerror = () => { delete toolWait[name]; s.remove(); no(new Error("offline")); };
+      document.head.appendChild(s);
+    }));
+  }
+
   // panel(host, opts): host = the element the section goes in; opts.view() = the view's bounds [[s, w], [n, e]] or null
-  // (the 3D map: none, its tilted view has no box), opts.label, opts.onSaved()
+  // (the 3D map: none, its tilted view has no box), opts.label, opts.onSaved(), opts.map (the MapLibre map: the backups)
   function panel(host, opts) {
     style();
     const key = areaKey, box = areaBounds();
@@ -393,24 +602,49 @@
       return;
     }
     el.innerHTML = `<div class="oh">Offline use <small class="ost"></small></div>
+      <div class="oready"><div class="orow"><div><b class="ort">Get ready for offline</b><div class="odim ors"></div></div>
+        <button class="ob" data-act="ready">Get ready</button></div></div>
+      <div class="oinst" hidden><b>First, put the app on your Home Screen</b><ol><li>Tap Share (the square with the arrow)</li>
+        <li>Tap <b>Add to Home Screen</b></li><li>Open <b>Streams</b> from your Home Screen and tap Get ready there</li></ol>
+        <div class="odim">A map saved in a Safari tab isn't in the app, and Safari clears it after 7 days unused; the Home
+        Screen app keeps it.</div><a class="olink" data-act="anyway">Save in Safari anyway</a></div>
+      <div class="oapp" hidden></div>
+      ${opts.view ? `<div class="orow odet"><div><b>More detail here</b><div class="odim">this view to zoom <select class="ozv"></select>
+        <span class="ozvs"></span></div></div><button class="ob alt" data-act="view">Save</button></div>
+        <label class="ochk"><input type="checkbox" class="oimg"><span>with satellite (USGS imagery)<div class="odim oimgs"></div></span></label>`
+        : `<div class="odim odet"><b>More detail here:</b> on the 2D map, the view on the screen to zoom 16</div>`}
+      <div class="os">Or choose</div>
       <div class="orow"><div><b>This area's maps</b><div class="odim oa">2D and 3D maps, creek profiles, terrain shading</div></div>
         <button class="ob" data-act="area">Save</button></div>
       <div class="olist oas"></div>
       <div class="os">Topo base map (USGS)</div>
       <div class="orow"><div>Whole area to zoom <select class="oza"></select><div class="odim ozas"></div></div>
         <button class="ob alt" data-act="whole">Save</button></div>
-      ${opts.view ? `<div class="orow"><div>This view to zoom <select class="ozv"></select><div class="odim ozvs"></div></div>
-        <button class="ob alt" data-act="view">Save</button></div>` : `<div class="odim">To keep a view's detail (zoom 16), save it on the 2D map.</div>`}
       <div class="olist oreg"></div>
+      <div class="oauto"></div>
+      <div class="otools"></div>
       <div class="oprog"><div class="obar"><i></i></div><div class="orow"><span class="odim opt"></span>
         <button class="ob alt" data-act="cancel">Stop</button></div></div>
       <div class="odim omsg"></div>
       <div class="odim ofoot"></div>
-      ${iOS && !standalone ? `<div class="otip"><b>iPhone:</b> tap Share, then <b>Add to Home Screen</b>, open Stream maps
-        from the Home Screen and save there. Safari can clear what a tab saved after 7 days unused; the Home Screen app keeps it.</div>` : ""}`;
+`;
     const $ = s => el.querySelector(s);
     const msg = (t, cls) => { $(".omsg").className = "odim omsg" + (cls ? " " + cls : ""); $(".omsg").textContent = t || ""; };
-    let L$ = null, meta = null, todoBytes = null, upd = false, drawing = 0;
+    // pageBytes: the area's pages and small files a view's first save gets too, the area not saved (not its tile files)
+    let L$ = null, meta = null, todoBytes = null, pageBytes = 0, upd = false, drawing = 0, plan = {big: false, kit: null};
+    const tab = iOS && !standalone;   // a Safari tab on an iPhone: saving there is shown how to install the app first
+    let anyway = false, resumed = false, readyRun = false, pc = -1;
+    // the page's layout (map_shell.js, option A) shows where this map stands (the plan's P1 badges): a line under the
+    // area's name in the sheet ("✓ Ready offline · Nov 30", "Not saved for offline", "No connection · saved Nov 30";
+    // a tap opens this panel) and the menu entry's second line; a save in progress shows there too
+    let shellAt = null, shellTries = 0;
+    function shell(text, kind, note) {
+      shellAt = [text, kind, note];
+      const S = window.mapShell;
+      if (!S) return;
+      if (!S.on) { if (shellTries++ < 40) setTimeout(() => shell(...shellAt), 500); return; }
+      S.status(text, kind); S.offlineNote(note);
+    }
     // the whole area's choices: zooms 10 to 13, the largest under 60 MB picked
     const [aEst, aPick] = box ? zSel(AREA_Z, box, 6, 6, AREA_DEM, 60e6) : [[], null];
     $(".oza").innerHTML = aEst.map(([z, e]) => `<option value="${z}"${z === aPick ? " selected" : ""}>${z}</option>`).join("");
@@ -426,11 +660,18 @@
       s.innerHTML = est.map(([z, e]) => `<option value="${z}"${z === (est.some(x => x[0] === cur) ? cur : pick) ? " selected" : ""}` +
         `${e.n > MAX_TILES ? " disabled" : ""}>${z}</option>`).join("");
       const e = est.find(([z]) => z === +s.value);
-      $(".ozvs").textContent = e ? (e[1].n > MAX_TILES ? "zoom in to save more detail"
-        : `≈ ${MB(e[1].bytes)}, 3D terrain included`) : "";
+      const d = window.StreamsTiles ? StreamsTiles.estimate(b) : null;
+      $(".ozvs").textContent = e ? (e[1].n > MAX_TILES ? "· zoom in to save more detail"
+        : `· ≈ ${MB(e[1].bytes + (d ? d.bytes + pageBytes : 0))}, ${d ? (pageBytes ? "the map's pages, " : "") + "the streams' data and " : ""}3D terrain included`) : "";
       $("[data-act=view]").disabled = !e || e[1].n > MAX_TILES;
+      const ib = e ? imgBytes(b, 8, +s.value) : 0;
+      $(".oimgs").textContent = e ? `≈ ${MB(ib)} more, used for the satellite choice with no connection` : "";
     };
-    if (opts.view) { $(".ozv").onchange = () => { $(".ozvs").textContent = ""; showV(); }; showV(); }
+    if (opts.view) {
+      $(".ozv").onchange = () => { $(".ozvs").textContent = ""; showV(); }; showV();
+      settings().then(st => { $(".oimg").checked = !!st.img; });
+      $(".oimg").onchange = () => settings({img: $(".oimg").checked});
+    }
     async function refresh(fetchList) {
       meta = await getMeta("area", key);
       if (fetchList) {
@@ -443,7 +684,7 @@
       // each draw works from what it read at its start; only the newest one writes (the first, from the saved record
       // alone, can end after the one made once the site's list is in)
       const my = ++drawing, Lx = L$, mx = meta;
-      const miss = Lx ? await missing(key, Lx) : null;
+      const miss = Lx ? (await missing(key, Lx)).filter(f => !(mx && mx.lite && TILEFILE.test(f[0]))) : null;
       // a saved copy missing files (the phone cleared some, a save cut short) counts as one to update; with no
       // connection, the saved record's own list says what should be there
       let lost = 0;
@@ -451,38 +692,163 @@
         for (const u of Object.keys(mx.files || {})) if (!(await files.match(u))) lost++; }
       if (my !== drawing) return;
       todoBytes = miss ? miss.reduce((s, f) => s + f[1], 0) : null;
+      const pb = !mx && miss ? miss.filter(f => !TILEFILE.test(f[0])).reduce((s, f) => s + f[1], 0) : 0;
+      if (pb !== pageBytes) { pageBytes = pb; if (opts.view) showV(); }
       const total = Lx ? wanted(key, Lx).reduce((s, f) => s + f[1], 0) : mx && mx.bytes;
       upd = !!(mx && Lx && (Lx.version !== mx.version || miss.some(f => f[3] !== "root")));
       $(".ost").innerHTML = mx ? (upd ? `<span class="oup">update available</span>` : lost ? `<span class="oerr">incomplete</span>`
         : `<span class="ook">✓ saved</span>`) : "";
-      $(".oa").innerHTML = mx
+      $(".oa").innerHTML = mx && mx.lite ? `Saved for the views below only · ${MB(mx.bytes)}` +
+          (Lx ? ` · the whole map: ${MB(wanted(key, Lx).reduce((s, f) => s + f[1], 0))}` : "") + (upd ? ` · <span class="oup">update available</span>` : "")
+        : mx
         ? `Saved ${esc(day(mx.saved))} · ${MB(mx.bytes)}` + (upd ? ` · <span class="oup">update available: ${MB(todoBytes)}</span>`
           : lost ? ` · <span class="oerr">${lost} files missing: update it with a connection</span>` : Lx ? " · up to date" : "")
         : `2D and 3D maps, creek profiles, terrain shading · ${total ? MB(todoBytes != null ? todoBytes : total) : "size unknown offline"}`;
       const b = $("[data-act=area]");
-      b.textContent = mx ? (upd ? "Update" : "Remove") : "Save";
-      b.classList.toggle("alt", !!mx && !upd);
-      b.disabled = !mx && !Lx;
+      b.textContent = mx && !mx.lite ? (upd ? "Update" : "Remove") : mx && upd ? "Update" : "Save";
+      b.classList.toggle("alt", !!mx && !mx.lite && !upd);
+      b.disabled = (!mx || mx.lite) && !Lx;
       $(".oas").innerHTML = mx && upd ? `<div><span></span><a data-act="remove-area">Remove the saved copy</a></div>` : "";
+      const have = new Set(Lx ? (Lx.shared || []).map(f => f[0]) : Object.keys((mx && mx.files) || {}).map(u => u.slice(ROOT.length)));
+      const tl = TOOLS.filter(t => have.has(t[1]));
+      $(".otools").innerHTML = tl.length ? `<div class="os">Backups for other apps</div>` + tl.map(t =>
+        `<div class="orow"><div>${t[3]}<div class="odim">${t[4]}</div></div><button class="ob alt" data-act="tool" data-tool="${t[0]}">${t[5]}</button></div>`).join("") : "";
       const rec = await getMeta("tiles", key);
       await loadRegions();
+      // Get ready (the plan's P2; the user: "Whole map + topo"): the map's files whole and the USGS topo to zoom 13
+      // with terrain, or on a map whose kit passes BIG, the view on the screen with its data and topo to zoom 15
+      const whole = rec && rec.regions.find(r => r.id === "area");
+      const rview = rec ? rec.regions.filter(r => r.ready) : [];        // a big map's Get ready: the view it kept
+      const readyWhole = !!(mx && !mx.lite && whole && whole.z >= 13), ready = readyWhole || !!(mx && rview.length);
+      const missAll = Lx ? await missing(key, Lx) : null;
+      const kit = missAll ? missAll.reduce((t, f) => t + f[1], 0) + (box && !(whole && whole.z >= 13) ? estimate(box, 6, 13, 6, AREA_DEM).bytes : 0) : null;
+      plan = {big: kit != null && kit > BIG, kit};
+      // the room the browser gives this site (on an iPhone most of the phone's free space, in the app as in Safari)
+      const se = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate().catch(() => null) : null;
+      const room = se && se.quota ? Math.max(0, se.quota - se.usage) : null;
+      const rb = $("[data-act=ready], [data-act=selftest]");
+      if (ready) {
+        $(".ort").textContent = "✓ Ready offline";
+        $(".ors").textContent = readyWhole ? `saved ${day(mx.saved)} · ${MB((mx.bytes || 0) + (whole.bytes || 0))} with the topo to zoom ${whole.z}`
+          : `${rview.map(r => r.name).join(", ")} to zoom ${rview[0].z} · ${MB(rview.reduce((t, r) => t + (r.bytes || 0), 0))}` +
+            ` · this map is big: More detail here keeps more places`;
+        rb.dataset.act = "selftest"; rb.textContent = "Test offline now"; rb.classList.add("alt");
+      } else {
+        $(".ort").textContent = "Get ready for offline";
+        $(".ors").textContent = tab && !anyway ? "Install the app first (it shows how)"
+          : kit == null ? (net.on ? "" : "Needs a connection to save")
+          : (plan.big ? `This map is big (≈ ${MB(kit)} whole): it keeps ${opts.view ? "the view on the screen" : "10 x 10 mi around the middle of the screen"} with its data and topo to zoom 15`
+            : `≈ ${MB(kit)}: this map's data and pages, and the USGS topo base map to zoom 13`) +
+            (!plan.big && room != null && kit > room ? ` · only ${MB(room)} of room left here: make room first` : "");
+        rb.dataset.act = "ready"; rb.textContent = "Get ready"; rb.classList.remove("alt");
+        rb.disabled = !Lx && !(tab && !anyway);
+      }
+      // a Get ready the page was closed in the middle of goes on, once, at the next opening with a connection
+      const mk = await getMeta("ready", key);
+      if (mk && ready) await putMeta("ready", key, null);
+      else if (mk && !resumed && Lx && net.on && (!job || job.auto) && !(tab && !anyway) && Date.now() - mk.t < 7 * 864e5) {
+        resumed = true; setTimeout(() => getReady(true), 0);
+      }
+      const ap = $(".oapp");      // Android: the browser's install prompt
+      ap.hidden = !bip || standalone;
+      if (!ap.hidden) ap.innerHTML = `<a class="olink" data-act="install">Install the app</a> <span class="odim">· it opens from the` +
+        ` home screen like an app, with or without a connection</span>`;
+      const nReg = rec ? rec.regions.length : 0, sd = mx && dayS(mx.saved);
+      const [sT, sK, sN] = !net.on
+        ? (mx && !mx.lite ? (lost ? ["No connection · the saved copy is incomplete", "warn", "incomplete"] : [`No connection · saved ${sd}`, "ok", `saved ${sd}`])
+          : ready ? ["No connection · the view you got ready works", "ok", "view saved"]
+          : nReg ? ["No connection · only the places you saved", "warn", "places saved"]
+          : ["No connection · this map isn't saved", "warn", "not saved"])
+        : ready ? [`✓ Ready offline · ${sd}`, "ok", "✓ Ready offline"]
+        : mx && !mx.lite && (upd || lost) ? [`Saved ${sd} · ${lost ? "incomplete" : "update available"}`, "warn", lost ? "incomplete" : "update available"]
+        : mx && !mx.lite ? [`Saved ${sd} · Get ready adds the topo ›`, "", `saved ${sd}`]
+        : nReg ? ["Some places kept for offline · Get ready ›", "", "places kept"]
+        : ["Not saved for offline · Get ready ›", "", ""];
+      if (!job || job.auto) shell(sT, sK, sN);
       $(".oreg").innerHTML = (rec ? rec.regions : []).map(r => `<div><span>✓ ${esc(r.name)} to zoom ${r.z} · ${MB(r.bytes)}` +
+        `${r.img ? " · with satellite" : ""}${r.auto ? ` · <span class="odim">kept by itself</span>` : ""}` +
         `${r.failed ? ` · <a data-act="retry" data-id="${esc(r.id)}" class="oerr">get the ${r.failed} missing tiles</a>` : ""}</span>` +
         `<a data-act="rm" data-id="${esc(r.id)}" title="Remove">Remove</a></div>`).join("");
-      if (navigator.storage && navigator.storage.estimate) {
-        const s = await navigator.storage.estimate().catch(() => null);
-        if (s) $(".ofoot").textContent = `Kept on this device: ${MB(s.usage)}` + (s.quota ? ` · room for ${MB(Math.max(0, s.quota - s.usage))} more` : "");
+      const st = await settings(), kept = await autoTotal();
+      $(".oauto").innerHTML = `<div class="os">By itself</div>
+        <label class="ochk"><input type="checkbox" data-set="keep"${st.keep ? " checked" : ""}><span>Keep what I look at and the
+          area around me<div class="odim">up to ${MB(st.budget)} of all maps${kept ? ` · kept now: ${MB(kept)}` : ""}` +
+          `${iOS && !standalone ? " · in the Home Screen app" : ""}</div></span></label>
+        <label class="ochk"><input type="checkbox" data-set="update"${st.update ? " checked" : ""}><span>Update saved maps by
+          themselves<div class="odim">up to ${MB(st.maxUpdate)}; a bigger update asks first</div></span></label>
+        ${autoNote ? `<div class="odim oerr">${esc(autoNote)}</div>` : ""}`;
+      if (upd && Lx && mx && net.on && !job) autoUpdate(Lx, mx, st);
+      if (se) $(".ofoot").textContent = `Kept on this device: ${MB(se.usage)}` + (room != null ? ` · room for ${MB(room)} more` : "");
+      if (mx || (rec && rec.regions.length)) {
+        const kept = await keepForGood(standalone);
+        if (kept != null) $(".ofoot").textContent += kept ? " · kept for good ✓" : " · the phone may clear it if it runs short of space";
       }
       if (opts.onSaved) opts.onSaved();
+    }
+    // a saved map's update, no bigger than the limit, by itself; a map saved for its views gets its views' map data
+    // again too (the pages and the view's tiles stay one version)
+    async function autoUpdate(Lx, mx, st) {
+      const tag = key + "@" + Lx.version;
+      if (!st.update || updTried.has(tag)) return;
+      const rec = await getMeta("tiles", key);
+      // the views' map data again only where a tile file changed (or the save is from before the hashes were kept)
+      const now = tileHashes(Lx), was = mx.tiles;
+      const changed = !was || Object.keys(now).some(f => now[f] !== was[f]);
+      const views = mx.lite && changed && window.StreamsTiles ? (rec ? rec.regions.filter(r => r.data) : []) : [];
+      const bytes = (todoBytes || 0) + views.reduce((t, r) => t + StreamsTiles.estimate(r.b).bytes, 0);
+      if (bytes > st.maxUpdate) return;
+      updTried.add(tag);
+      await run(async j => {
+        const r = await saveArea(key, mx.lite ? null : opts.label, j, mx.lite);
+        for (const v of views) await StreamsTiles.saveView(v.b, j);
+        msg(`Updated by itself: ${MB(r.fetched)} downloaded. Reload the page to see the new maps.`, "ook");
+      });
     }
     const bar = (done, total, what) => {
       $(".obar i").style.width = (total ? Math.min(100, done / total * 100) : 0).toFixed(1) + "%";
       $(".opt").textContent = what === "store" ? "Storing on this device…" : what === "maps" ? `Saving ${MB(done)} of ${MB(total)} · keep this page open`
         : `Saving tiles: ${done.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} · keep this page open`;
+      if (job && !job.auto) {            // the sheet's line and the menu say it too (the panel may be closed)
+        const p = total ? Math.floor(Math.min(1, done / total) * 100) : 0;
+        if (p !== pc) { pc = p; shell(`${readyRun ? "Getting ready for offline" : "Saving for offline"}: ${what === "tiles" ? "base map" : "map data"} ${p}% · keep the app open`, "", `saving… ${p}%`); }
+      }
     };
+    // Get ready (the plan's P2; the user: "Whole map + topo"): the map's files whole and the USGS topo to zoom 13 with
+    // terrain, or, on a map whose kit passes BIG, the view on the screen with its data and topo to zoom 15. A mark kept
+    // with the saved records ("ready/<area>", gone when it ends or is stopped) lets the next opening go on with it when
+    // the page was closed half-way; the files it had already checked aren't downloaded again (saveArea's staging cache,
+    // saveTiles's tiles)
+    async function getReady(again) {
+      await putMeta("ready", key, {t: Date.now()});
+      readyRun = true;
+      try {
+        await run(async j => {
+          if (again) msg("Going on with Get ready, stopped before it was done…");
+          try {
+            if (!plan.big) {
+              await saveArea(key, opts.label, j);
+              if (box) await saveTiles(key, {id: "area", name: "Whole area", b: box, z0: 6, z: 13, d0: 6, dz: AREA_DEM}, j);
+            } else {
+              const mc = opts.map && opts.map.getCenter();
+              const b = opts.view ? opts.view() : mc ? boxAround(mc.lat, mc.lng, KEEP_MI) : null;
+              if (!b) throw new Error("no view on the screen");
+              const c = [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2], nm = nearName(c[0], c[1]), st = await settings();
+              await saveTiles(key, {id: "v" + Date.now().toString(36), name: nm ? "View near " + nm : "View", b, z0: 8, z: 15,
+                                    d0: 8, dz: VIEW_DEM, data: !!window.StreamsTiles, img: !!st.img, ready: true}, j);
+            }
+          } catch (e) { if (e && e.name === "AbortError") await putMeta("ready", key, null); throw e; }
+          await putMeta("ready", key, null);
+          const kept = await keepForGood(true);
+          msg("Ready offline ✓" + (kept === false ? " (the phone may clear it if it runs short of space)" : "") +
+              ". Check it with Test offline now.", "ook");
+          refresh(true);
+        });
+      } finally { readyRun = false; }
+    }
     async function run(fn) {
+      if (job && job.auto) { job.cancel(); await autoBusy; }
       if (job) return;
-      msg("");
+      msg(""); pc = -1;
       el.classList.add("busy"); bar(0, 0, "maps");
       const pr = $(".oprog");
       if (pr.scrollIntoView) pr.scrollIntoView({block: "nearest"});     // the bar, its words and Stop in sight
@@ -490,15 +856,39 @@
       try { await fn(j); } catch (e) { msg(why(e), "oerr"); }
       finally { endJob(); el.classList.remove("busy"); await refresh(false).catch(() => {}); }
     }
+    el.addEventListener("change", e => {
+      const i = e.target.closest("[data-set]");
+      if (i) settings({[i.dataset.set]: i.checked}).then(() => refresh(false));
+    });
     el.addEventListener("click", async e => {
       const a = e.target.closest("[data-act]");
       if (!a || a.disabled) return;
       e.preventDefault(); e.stopPropagation();
       const act = a.dataset.act;
       if (act === "cancel") { if (job) job.cancel(); return; }
+      if (act === "anyway") { anyway = true; $(".oinst").hidden = true; draw(); return; }
+      if (tab && !anyway && (act === "ready" || act === "whole" || act === "view" || (act === "area" && !(meta && !upd)))) {
+        $(".oinst").hidden = false; if ($(".oinst").scrollIntoView) $(".oinst").scrollIntoView({block: "nearest"}); return;
+      }
+      if (act === "selftest") { await setTest(true); location.href = location.pathname + "?selftest" + location.hash; return; }
+      if (act === "ready") { await getReady(false); return; }
+      if (act === "install") {
+        const p = bip; bip = null;
+        if (p) { try { p.prompt(); await p.userChoice; } catch (err) { /* dismissed */ } }
+        draw(); return;
+      }
+      if (act === "tool") {
+        msg("");
+        try {
+          const m = await tool(a.dataset.tool);
+          await m.open({map: opts.map || null, area: key, label: opts.label, root: ROOT, bounds: opts.view || (() => null),
+                        online: () => net.on, note: msg});
+        } catch (err) { msg(net.on ? "That didn't load: try again." : "It needs a connection the first time.", "oerr"); }
+        return;
+      }
       if (act === "area" && meta && !upd) await confirmRemove();
       else if (act === "area") await run(async j => {
-        const was = meta;
+        const was = meta && !meta.lite;
         const r = await saveArea(key, opts.label, j);
         msg(was ? `Updated (${MB(r.fetched)} downloaded). Reload the page to see the new maps.`
           : `Saved: ${MB(r.bytes)}${r.fetched < r.bytes ? ` (${MB(r.fetched)} downloaded)` : ""}. It opens without a connection now.`, "ook");
@@ -514,7 +904,8 @@
         const b = opts.view(), z = +$(".ozv").value, c = [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2];
         const nm = nearName(c[0], c[1]);
         const r = await saveTiles(key, {id: "v" + Date.now().toString(36), name: nm ? "View near " + nm : "View", b, z0: 8, z,
-                                        d0: 8, dz: VIEW_DEM}, j);
+                                        d0: 8, dz: VIEW_DEM, data: !!window.StreamsTiles, img: $(".oimg").checked}, j);
+        refresh(true);
         msg(`View saved: ${r.n.toLocaleString("en-US")} tiles, ${MB(r.bytes)} downloaded` + (r.failed ? `; ${r.failed} didn't load (try again later)` : "") + ".", r.failed ? "oerr" : "ook");
       });
       else if (act === "rm") { if (!job) { await removeRegion(key, a.dataset.id); msg("Removed."); refresh(false); } }
@@ -531,7 +922,8 @@
     }
     refresh(true);
     onNet(on => { if (on) refresh(true); });
-    return {refresh: () => refresh(false), showView: showV};
+    return {refresh: () => refresh(false), showView: showV, note: t => { if (!job || job.auto) $(".opt").textContent = t;
+      el.classList.toggle("auto", !!t); }};
   }
 
   // ---- the 2D area map (06_map.py: after initDrainageMap) ----
@@ -641,28 +1033,108 @@
 
   // ---- the 3D map (map3d.html, after the map is made) ----
   // opts: {setBase(key), labels(on), host: the element of the layer panel the section goes in}
+  // ---- "Test offline now" (the plan's P2): the page is opened again as with no connection (the test switch, set before
+  // it goes) and checks what a trip needs here: the page and its map from the saved copy, a creek's whole record and
+  // route, the creek profiles, the topo and terrain at the middle of the screen, a GPS fix. "Done" turns the switch off
+  // (?offline-test=0, which sw.js reads too, so no page can be left in the test) ----
+  async function selfTest(map, key) {
+    const out = [], add = (name, ok, hint) => out.push({name, ok, hint});
+    add("This page, from the saved copy", true);
+    await new Promise(r => { if (map.loaded()) r(); else map.once("idle", r); });
+    await sleep(2500);
+    const fs = map.getLayer("streams") ? map.queryRenderedFeatures({layers: ["streams"]}) : [];
+    add("The streams on the screen", fs.length > 0, "Get ready, or More detail here, where you'll be");
+    let rec = null;
+    try {
+      const f = fs.slice().sort((a, b) => (b.properties.fs || 0) - (a.properties.fs || 0))[0];
+      if (f && window.StreamsTiles) rec = await Promise.race([StreamsTiles.full("streams", f.properties, f.id), sleep(8000).then(() => null)]);
+    } catch (e) { rec = null; }
+    add("A creek's details and its route", !!(rec && rec.rt), "Save this map or view again with a connection");
+    const files = await caches.open(FILES);
+    add("Creek profiles", !!(await files.match(href(key + "/profiles.html"))), "Save the whole map (Get ready)");
+    const c = map.getCenter(), t = (tpl, z) => tpl.replace("{z}", z).replace("{x}", tx(c.lng, z)).replace("{y}", ty(c.lat, z));
+    const tiles = await caches.open(TILES);
+    add("USGS topo base map here", !!(await tiles.match(t(TOPO, 13), {ignoreVary: true})), "Get ready, or More detail here for this spot");
+    add("3D terrain here", !!((await tiles.match(t(DEM, 10), {ignoreVary: true})) || (await tiles.match(t(DEM, 12), {ignoreVary: true}))),
+        "Get ready, or More detail here for this spot");
+    let gps = "Allow location for this app, then test again", gpsOk = false;
+    try {
+      const p = navigator.permissions ? await navigator.permissions.query({name: "geolocation"}) : null;
+      if (!p || p.state !== "denied") gps = await new Promise(r => navigator.geolocation.getCurrentPosition(
+        pos => { gpsOk = true; r(`a fix, within ${Math.round(pos.coords.accuracy * 3.28084)} ft`); },
+        () => r("no fix yet: outdoors it needs a minute of open sky"), {timeout: 15000, maximumAge: 60000}));
+    } catch (e) { /* no geolocation */ }
+    add("Your location (GPS)", gpsOk, gps);
+    style();
+    const card = document.createElement("div"), bad = out.filter(o => !o.ok).length;
+    card.className = "ofl-test";
+    card.innerHTML = `<b>${bad ? "Not all ready for no connection" : "Ready for no connection ✓"}</b>` +
+      out.map(o => `<div class="${o.ok ? "ook" : "oerr"}">${o.ok ? "✓" : "✗"} ${esc(o.name)}` +
+        `${o.hint && (!o.ok || o.name.startsWith("Your")) ? `<div class="odim">${esc(o.hint)}</div>` : ""}</div>`).join("") +
+      `<button class="ob">Done: back to normal</button>`;
+    document.body.appendChild(card);
+    card.querySelector("button").onclick = () => { location.href = location.pathname + "?offline-test=0" + location.hash; };
+    window.__offlineSelfTest = out;     // tests read it
+  }
+
   function map3d(map, opts) {
     style();
     const host = opts.host || document.body;
     const sec = document.createElement("div");
     host.appendChild(sec);
-    panel(sec, {label: ((window.MAP3D || {}).lbl || {}).title});
-    let undo = null;
+    const P = panel(sec, {label: ((window.MAP3D || {}).lbl || {}).title, view: opts.view, map});
+    if (P) panels.push(P);
+    // the last map you had open (the Home Screen app goes back to it: LAST)
+    const remember = () => setTimeout(() => lsSet(LAST, {u: location.pathname + location.hash, area: areaKey, t: Date.now()}), 60);
+    map.on("moveend", remember); remember();
+    if (q.has("selftest")) selfTest(map, areaKey);
+    // by itself: the view you stop on, and the area around you (at opening and every 10 minutes)
+    let still = null;
+    const look = () => { clearTimeout(still); still = setTimeout(() => {
+      if (map.getZoom() < 11) return;
+      const c = map.getCenter();
+      autoKeep(areaKey, c.lat, c.lng, "view");
+    }, KEEP_IDLE); };
+    map.on("movestart", () => clearTimeout(still));
+    map.on("moveend", look);
+    look();
+    here(areaKey);
+    setInterval(() => { if (!document.hidden) here(areaKey); }, 600e3);
+    let undo = null, satZ = 0;
+    // with no connection the satellite choice stays where a view was saved with satellite: USGS imagery is drawn
+    // over Esri's (which can't be kept), while that choice is picked
+    const showImg = () => {
+      const want = !net.on && satZ > 0;
+      if (want && !map.getSource("ofl-img")) {
+        map.addSource("ofl-img", {type: "raster", tiles: [IMG], tileSize: 256, maxzoom: satZ,
+                                  attribution: "USDA, USGS The National Map: Orthoimagery"});
+        map.addLayer({id: "base-ofl-img", type: "raster", source: "ofl-img", layout: {visibility: "none"}},
+                     map.getLayer("base-topo") ? "base-topo" : undefined);
+      }
+      if (!map.getLayer("base-ofl-img")) return;
+      const sat = (document.querySelector("input[name=base]:checked") || {}).value === "sat";
+      map.setLayoutProperty("base-ofl-img", "visibility", want && sat ? "visible" : "none");
+    };
+    document.querySelectorAll("input[name=base]").forEach(r => r.addEventListener("change", showImg));
     onNet(async on => {
-      const far = [...document.querySelectorAll("input[name=base]")].filter(r => r.value !== "topo");
+      const rec = on ? null : await getMeta("tiles", areaKey);
+      satZ = rec ? rec.regions.filter(r => r.img).reduce((m, r) => Math.max(m, r.z), 0) : 0;
+      const far = [...document.querySelectorAll("input[name=base]")].filter(r => r.value !== "topo" && !(satZ && r.value === "sat"));
+      [...document.querySelectorAll("input[name=base]")].forEach(r => { if (!far.includes(r) && r.value !== "topo") {
+        r.disabled = false; const l = r.closest("label"); if (l) l.classList.remove("ofl-off"); } });
       far.forEach(r => { r.disabled = !on; const l = r.closest("label"); if (l) l.classList.toggle("ofl-off", !on); });
       const lbl = document.getElementById("lbl");
       if (lbl) { lbl.disabled = !on; const l = lbl.closest("label"); if (l) l.classList.toggle("ofl-off", !on); }
       if (!on && !undo) {
         const cur = document.querySelector("input[name=base]:checked");
         undo = {base: cur ? cur.value : null, labels: lbl ? lbl.checked : null};
-        if (cur && cur.value !== "topo") opts.setBase("topo");
+        if (cur && cur.value !== "topo" && !(satZ && cur.value === "sat")) opts.setBase("topo");
         if (lbl && lbl.checked) { lbl.checked = false; opts.labels(false); }
         const regions = await loadRegions(), b = map.getBounds();
         const dem = regions.some(r => r.dz && r.b[0][0] <= b.getNorth() && r.b[1][0] >= b.getSouth() && r.b[0][1] <= b.getEast() && r.b[1][1] >= b.getWest());
         if (!dem && map.getTerrain && map.getTerrain()) { undo.terrain = map.getTerrain(); map.setTerrain(null); }
-        toast(map.getContainer(), dem ? "No connection: saved topo map and terrain"
-          : "No connection, and no terrain saved here: the map is flat", dem ? 6000 : 9000);
+        toast(map.getContainer(), (dem ? "No connection: saved topo map and terrain"
+          : "No connection, and no terrain saved here: the map is flat") + (satZ ? "; satellite where you saved it" : ""), dem ? 6000 : 9000);
       } else if (on && undo) {
         const u = undo; undo = null;
         if (u.base && u.base !== "topo") opts.setBase(u.base);
@@ -670,30 +1142,52 @@
         if (u.terrain) map.setTerrain(u.terrain);
         toast(map.getContainer(), "Back online", 2500);
       }
+      showImg();
     });
     standaloneLinks();
   }
 
   // ---- the map of all areas (13_overview.py) ----
   // opts: {topo, far: [layers that need a connection], buttons: the list's buttons (data-i: the area's index)}
+  // The marks (the plan's P1 badges): "✓ Ready offline · Nov 30" (the map whole with its topo, or a big map's Get ready
+  // view), "✓ saved", "✓ places saved" (views only); with no connection the maps not saved are greyed. The phone's list
+  // (#start, option A) is drawn again when sorted by distance: 13_overview.py sends "start-cards" then
   function overview(map, areas, opts) {
     style();
     let undo = null;
     const mark = async () => {
       if (!CAN) return;
       const saved = Object.fromEntries((await allMeta("area")).map(m => [m.area, m]));
-      (opts.buttons || []).forEach(bn => {
+      const regs = Object.fromEntries((await allMeta("tiles")).map(m => [m.area, m.regions || []]));
+      opts.buttons = [...new Set([...(opts.buttons || []).filter(b => b.isConnected), ...document.querySelectorAll("#start .a[data-i]")])];
+      opts.buttons.forEach(bn => {
         const a = areas[+bn.dataset.i];
         if (!a) return;
+        const m = saved[a.key], rs = regs[a.key] || [], card = !!bn.closest("#start");
+        bn.classList.toggle("ofl-off", !net.on && !m);
         let s = bn.querySelector(".ofl-b");
-        if (!saved[a.key]) { if (s) s.remove(); return; }
-        if (!s) { s = document.createElement("span"); s.className = "ofl-b"; s.style.cssText = "float:right;color:#2b8a3e;font-size:11px;font-weight:600"; bn.querySelector("b").after(s); }
-        s.textContent = "✓ saved";
-        s.title = "Saved for offline use " + day(saved[a.key].saved);
+        if (!m) { if (s) s.remove(); return; }
+        if (!s) {
+          s = document.createElement("span"); s.className = "ofl-b";
+          if (card) { s.style.cssText = "display:block;color:#2b8a3e;font-size:13px;font-weight:600"; (bn.querySelector("small") || bn.querySelector("b")).after(s); }
+          else { s.style.cssText = "float:right;color:#2b8a3e;font-size:11px;font-weight:600"; bn.querySelector("b").after(s); }
+        }
+        const ready = (!m.lite && rs.some(r => r.id === "area" && r.z >= 13)) || rs.some(r => r.ready);
+        s.textContent = ready ? `✓ Ready offline · ${dayS(m.saved)}` : m.lite ? "✓ places saved" : "✓ saved";
+        s.title = "Saved for offline use " + day(m.saved);
       });
     };
     mark();
+    document.addEventListener("start-cards", mark);
     onNet(on => {
+      mark();
+      const sl = document.querySelector("#start .areas");
+      if (sl) {
+        let n = document.querySelector("#start .ofl-sn");
+        if (!n) { n = document.createElement("p"); n.className = "ofl-sn"; n.style.cssText = "margin:0 0 8px;color:#b35c00;font-size:13px"; sl.before(n); }
+        n.textContent = "No connection: the maps marked saved open; the others need a connection.";
+        n.hidden = on;
+      }
       if (!on && !undo) {
         undo = opts.far.filter(l => map.hasLayer(l));
         undo.forEach(l => map.removeLayer(l));
@@ -737,7 +1231,9 @@
     }
   }
 
-  window.StreamsOffline = {map2d, map3d, overview, page, check, onNet, test: setTest, root: ROOT, area: areaKey,
+  window.StreamsOffline = {map2d, map3d, overview, page, check, onNet, test: setTest, root: ROOT, area: areaKey, tool,
+                           auto: {settings, keep: autoKeep, here, busy: () => autoBusy, total: autoTotal,
+                                  reset: () => { autoRuns = []; updTried.clear(); }},   // reset: tests (the hourly limits)
                            net: () => net.on, canSave: CAN,
                            saved: async key => !!(CAN && await getMeta("area", key || areaKey))};   // (map_gauges.js)
 })();
