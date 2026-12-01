@@ -34,18 +34,58 @@ def site_name():
     return os.path.basename(SITE_DIR.rstrip("/"))
 
 
+def _worked_out(area):
+    """What 00_area.py worked out for an area (data/derived/<area>/_shared/area.json, as config.py's _worked_out reads
+    it); {} before it has run."""
+    try:
+        with open(f"{ROOT}/data/derived/{area}/_shared/area.json") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {}
+
+
+def _filled(area, a):
+    """An entry with crs and ranges, the way config.py completes AREAS[AREA]: an entry given only a label, a home and an
+    outline (the new areas, the new-area test's places) takes them from what 00_area.py worked out. Left as it is
+    before 00_area.py has run."""
+    if "crs" in a and "ranges" in a and all("hu4" in r for r in a["ranges"].values()):
+        return a
+    w = _worked_out(area)
+    a = dict(a)
+    if "crs" not in a and "crs" in w:
+        a["crs"] = w["crs"]
+    if "ranges" not in a and "ranges" in w:
+        a["ranges"] = {k: dict(label=r["label"], hu4=tuple(r.get("hu4", ())), bbox=tuple(r["bbox"]))
+                       for k, r in w["ranges"].items()}
+    elif "ranges" in a:                            # boxes laid by hand: a box without hu4 takes the worked-out one
+        dr = w.get("ranges", {})
+        a["ranges"] = {k: (r if "hu4" in r else dict(r, hu4=tuple(dr.get(k, {}).get("hu4", ()))))
+                       for k, r in a["ranges"].items()}
+    return a
+
+
 def _areas():
     tree = ast.parse(open(f"{SCR}/config.py").read())
+    tables = {}
     for node in tree.body:
-        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "AREAS":
+        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") in ("AREAS", "NEW_AREAS"):
             ns = {}
             exec(compile(ast.Module([node], []), "config_AREAS", "exec"), {"dict": dict}, ns)
-            if os.environ.get("AREAS_FILE"):          # the new-area test's places (config.py reads them the same way)
-                with open(os.environ["AREAS_FILE"]) as f:
-                    for k, v in json.load(f).items():
-                        ns["AREAS"].setdefault(k, v)
-            return ns["AREAS"]
-    raise SystemExit("AREAS not found in config.py")
+            tables.update(ns)
+    if "AREAS" not in tables:
+        raise SystemExit("AREAS not found in config.py")
+    areas = tables["AREAS"]
+    if os.environ.get("AREAS_FILE"):          # the new-area test's places (config.py reads them the same way)
+        with open(os.environ["AREAS_FILE"]) as f:
+            for k, v in json.load(f).items():
+                areas.setdefault(k, v)
+    # a new area (config.py's NEW_AREAS) joins only when a run names it, as config.py adds it for its own build: the
+    # checks of a build of it (run_area.sh passes its one area) judge it, and a plain run lists the published maps only
+    named = set(" ".join(os.environ.get(v, "") for v in ("AUDIT_AREAS", "AREAS", "AREA")).replace(",", " ").split())
+    for k, v in tables.get("NEW_AREAS", {}).items():
+        if k in named:
+            areas.setdefault(k, v)
+    return {k: _filled(k, v) for k, v in areas.items()}
 
 
 AREAS = _areas()
