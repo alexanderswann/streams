@@ -260,6 +260,17 @@ against the live maps, summed up in `audit/tables/<label>/PREHANDOFF.md`. `scrip
 frozen copies of the built project for scratch builds to start from. `scripts/new_area_test.sh <area> <scratch
 folder>` builds a test place from `tests/new_areas.json` from nothing in a scratch copy and writes a report.
 
+**The overview session's tools** (`tools/overview/`, in the repo since 2026-12-01; before that in its notes folder).
+Every map list comes from `config.py`'s `AREAS` (`areas.py`), never from a typed list, so archived maps are never built
+or checked; logs go to `audit/tables/overview/`. `install_patches.sh <HEAD> <patch>:<md5>:<message> ...` installs
+reviewed patches on main, one commit each, and stops on a wrong HEAD, a changed md5, local changes, a step running in
+the project, or code that doesn't compile. `publish_when_free.sh` publishes the checked build as soon as
+`publish_site.sh`'s build guard lets it (never around it) and stops if a published file changed since the check;
+`wait_live_changed.sh` and `check_live_all.sh` then compare the live site with the pushed copy and the pushed copy with
+`output/`. `fish_moves.py` (every drier piece and every fish score 10+ lower, matched by place) and `flow_moves.py`
+(miles wetter and drier) compare two builds, either of them plain or as the site keeps it (`.gz`).
+`backup_to_x10.sh` copies the project and the notes to the external drive after a publish.
+
 **Downloads.** Every download goes through `scripts/netfetch.py`: 15 s to connect, the source's own read timeout, a
 hard limit on each attempt, and a breaker that stops asking a host (or the whole network) that didn't answer three
 (five) requests in a row, for two minutes. A download that still fails is read from its last good copy
