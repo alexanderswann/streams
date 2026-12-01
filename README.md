@@ -67,23 +67,44 @@ carry the maps:
   `offline.json` (every file its folder holds but its build stamp, with sizes and hashes, and a version) and one at the
   root (the map of all areas, the credits page, `offline.js` and the manifest, which a saved area keeps too; apart, as
   the map of all areas changes with every publish). The publish gate (`build_stamp.py`) wants the web app's code
-  committed, as it does `13_overview.py`'s. On an iPhone: open the site in
-  Safari, Share → Add to Home Screen, open the app, open an area, and under **Offline use** at the foot of the layer
-  list save the area (both maps, profiles, terrain shading) and the USGS topo base map (the whole area to zoom 10–13,
-  or the view on the screen to zoom 16, with AWS terrain tiles for the 3D map; the sizes show first). The panel says
-  "update available" when the site's copy has changed (only changed files download). With no connection the maps
-  switch to the saved topo and our terrain shading, grey out Esri's and OpenTopoMap's layers (their terms don't allow
-  keeping tiles; they are never saved), enlarge a coarser saved tile where a zoom isn't saved, and the my-location
-  button reads the phone's GPS. `?offline-test` in a page's address makes the site behave as with no connection, on
-  a computer, until `?offline-test=0`. A visitor who saves nothing gets the site as before: the worker passes every
+  committed, as it does `13_overview.py`'s. **On an iPhone** (the user's choices on the offline plan, 2026-11-30):
+  open the site in Safari, Share → Add to Home Screen, and open **Streams** from the Home Screen. A map saved in a
+  Safari tab isn't in the app, and Safari clears it after 7 days unused, so in a Safari tab Get ready shows these steps
+  first (Android's browsers offer their own install prompt). The app opens at the last map (its start address,
+  `./?app`, goes on to it where there is a connection or the map is saved). A map's menu has **Save for offline** (the
+  panel), and a line under the area's name says where the map stands ("✓ Ready offline · Nov 30", "Not saved for
+  offline", "No connection · saved Nov 30"; a tap opens the panel); the start page marks the maps saved and, with no
+  connection, greys the others. **Get ready for offline** saves the map whole (both maps, profiles, terrain shading, its
+  tile files) with the USGS topo to zoom 13 and AWS terrain to zoom 10, where that is under 150 MB (it shows the size,
+  and the room left when short); past 150 MB, the view on the screen to zoom 15 with its map data. A Get ready the app
+  was closed in the middle of goes on at the next opening, without downloading again what it had. **More detail here**
+  (2D map) keeps the view on the screen to zoom 16 with its map data and terrain, and USGS imagery (USDA NAIP) if
+  ticked, which the Satellite choice then draws with no connection. **Test offline now** opens the page again as with
+  no connection and ticks what a trip needs (the page, the streams on the screen, a creek's details and route, the
+  creek profiles, the topo and terrain at the middle of the screen, a GPS fix). **By itself** (two switches, on): the
+  view you stop on (zoom 11 or more, still for 8 s) and the area around you (only where location is already allowed;
+  the newest three) are kept, 10 x 10 mi to zoom 15 with their map data, up to 300 MB of all maps, those used longest
+  ago going first; a saved map updates itself when the update is 20 MB or less, a bigger one shows "update available"
+  (only changed files download). The panel asks the browser to keep the saves for good (`navigator.storage.persist()`)
+  and says what it answered. **Backups for other apps:** GPX and KML for Gaia GPS and onX (`lib/streams/export.js`: the
+  whole map's creeks scoring 55 or more, its falls and trailheads, or the view; at most 1,000 items and 4 MB a file),
+  and a map PDF of the view (`lib/streams/mappdf.js`: USGS topo with our creeks, falls and trailheads, georeferenced,
+  for Avenza Maps or paper; it works from a saved view with no connection). My Waters' gauges are fetched in one
+  request when a map opens with a connection, so the list has each one's last reading with no signal; **Keep screen
+  on** (the menu; the map shows the switch while it is on; Screen Wake Lock) keeps the phone awake while following a
+  route. With no connection the maps switch to the saved topo and our terrain shading, grey out Esri's and
+  OpenTopoMap's layers (their terms don't allow keeping tiles; they are never saved), enlarge a coarser saved tile
+  where a zoom isn't saved, and the my-location button reads the phone's GPS. `?offline-test` in a page's address
+  makes the site behave as with no connection, on a computer, until `?offline-test=0` (Test offline now's Done
+  button). A visitor who saves nothing gets the site as before: the worker passes every
   request to the network and nothing is kept. **Taking it back:** any change to `scripts/web/sw.js`, once published,
   reaches every phone at its next page load with a connection and takes over at once (the browser asks the site for
   `sw.js` each time, never its own cache: `updateViaCache: "none"`; then `skipWaiting`, `clients.claim`); bump its
   `VERSION` to send it out unchanged. The kill switch: copy `scripts/web/sw-passthrough.js` over `scripts/web/sw.js`
   and publish: a worker that answers nothing, so every page loads from the network; saved maps stay on the phones
   unused (`WIPE = true` deletes them). Put the real `sw.js` back the same way. A fixed page or library reaches a phone
-  that saved its area when the user taps Update ("update available" shows on its next open with a connection);
-  `offline.js` and `index.html` refresh by themselves.
+  that saved its area at its next open with a connection: by itself when the update is 20 MB or less, else when the
+  user taps Update ("update available"); `offline.js` and `index.html` refresh by themselves.
 
 ## Study areas and folders
 The pipeline handles several study **areas**, each its own map with its own UTM zone, drive-time starting point,
