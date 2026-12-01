@@ -71,6 +71,13 @@
   .btns button { flex: 1; border: 1px solid #ced4da; background: #fff; border-radius: 6px; padding: 4px; font: inherit; cursor: pointer; }
   .btns button:hover { background: #f1f3f5; }
   .maplibregl-popup-content { border-radius: 8px; padding: 8px 10px; font: 12px/1.4 system-ui, sans-serif; max-width: 330px; }
+  /* A popup is held to the room the screen leaves and scrolls inside (place / fitDesk below set its height): a stream
+     popup ran 733 px tall on an 812 px phone and 300 px past the foot of a desktop screen, its Access and Route rows
+     under the legend or off the screen (2026-11-30). It stands above the panels; its close button stays at its top. */
+  .maplibregl-popup { z-index: 3; }
+  .maplibregl-popup-content { box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; }
+  .maplibregl-popup-close-button { position: sticky; top: -8px; float: right; margin: -8px -10px 0 4px; width: 26px;
+    height: 26px; font-size: 18px; background: rgba(255,255,255,.92); border-radius: 0 8px 0 8px; z-index: 1; }
   /* a phone: a popup is held to the screen's width (onScreen below pans it clear of the controls and panels) */
   @media (max-width: 640px) { .maplibregl-popup-content { max-width: calc(100vw - 36px); } }
   .tip .maplibregl-popup-content { padding: 5px 8px; pointer-events: none; }
@@ -934,12 +941,11 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     // isn't near the middle (anchor left or right) and doesn't pan it into view: a tap near an edge put it partly off the
     // screen with its close button (375 px: 75..415; 320 px: -160..160). There a popup opens under or over the point,
     // whichever has more room, is held to the screen's width (the CSS above), and the map pans it clear of the controls
-    // and panels, its head (name, fish score, close button) first where it is taller than the room; when its fish-score
-    // breakdown opens or folds (map_score.js's "fs-toggle") the map pans the breakdown whole into view, and so for a
-    // trout calendar the user tapped (map_calendar.js, the same event), the half-month's reasons under its strip
-    // included. What must be seen, the popup's head down to its fish score (or its name), the open breakdown or the
-    // tapped calendar, is never left under a panel: where it is taller than the room the controls and panels leave, the
-    // open panels across it fold while it needs the room. Desktop as before.
+    // and panels. The whole popup is never left under a panel: where it is taller than the room the controls and panels
+    // leave, the open panels across it fold until it closes, and where it is still taller it is held to the room and
+    // scrolls inside (onScreen). When its fish-score breakdown opens or folds (map_score.js's "fs-toggle") the
+    // breakdown is scrolled into view, and so for a trout calendar the user tapped (map_calendar.js, the same event).
+    // Desktop: fitDesk.
     const narrow = () => window.innerWidth <= 640;
     let popped = null, folded = [];          // the panels folded for the popup: [panel, for its head (else its breakdown)]
     let gen = 0, pass = null;                // the placement under way, and the check waiting for the end of its pan
@@ -957,8 +963,8 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     // solved for: where the point, at its own height, shows on the screen for a centre is read from a copy of the
     // map's camera moved there (easeTo keeps the camera's height), and a few Newton steps find the centre that puts it
     // where it should go. A second pass takes up anything left; where the solve fails, panBy as before.
-    const shift = (dx, dy) => {
-      const tf = map.transform, ll = popped.getLngLat(), c0 = map.getCenter();
+    const shift = (dx, dy, pop = popped) => {
+      const tf = map.transform, ll = pop.getLngLat(), c0 = map.getCenter();
       const at = c => { const t = tf.clone(); t.setCenter(c); return t.locationToScreenPoint(ll, map.terrain); };
       try {
         const s = at(c0), T = [s.x + dx, s.y + dy];
@@ -981,12 +987,8 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       const c = el.querySelector(".maplibregl-popup-content");
       const box = [...el.querySelectorAll(".fsb")].find(b => getComputedStyle(b).display !== "none") ||
         el.querySelector(".calc.tapped");
-      const t = (box || c).getBoundingClientRect();
-      // what must be seen whole: the open breakdown, else a trout calendar the user tapped, else the popup's head, down
-      // to its fish score (or its name)
-      const h = !box && (c.querySelector(".fsr") || c.querySelector("b"));
-      const need = h ? Math.min(t.bottom, h.getBoundingClientRect().bottom) - t.top : t.height;
       const m = map.getContainer().getBoundingClientRect(), r = c.getBoundingClientRect();
+      let t = r;
       // across, the popup whole (it is held to the screen's width), with the breakdown open too (opened mid-pan, the
       // breakdown alone was kept on the screen and the popup stood 2 px past its edge); whole pixels, rounded outwards,
       // so the margins of 6 px hold however the move falls
@@ -1000,15 +1002,25 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       const mid = m.top + m.height / 2;
       const ceil = Math.max(m.top, ...obs.filter(o => o.top + o.bottom < 2 * mid).map(o => o.bottom)) + 6;
       const floor = Math.min(m.bottom, ...obs.filter(o => o.top + o.bottom >= 2 * mid).map(o => o.top)) - 6;
-      // taller than the room: the open panels across it fold (on a phone's first view the legend panel stands open over
-      // the lower half: at 320 x 568 it covered the popup's fish score, at 375 x 812 the breakdown's last rows)
-      const g = gen, fold = need > floor - ceil ? panels.filter(p => !p.classList.contains("min")) : [];
+      // The whole popup must be seen, not only its head (2026-11-30: a stream popup 733 px tall on an 812 px screen kept
+      // the open legend over its lower half, Access and Route among the rows under it). Taller than the room the
+      // controls and panels leave (its full height, scrolled or not), the open panels across it fold, until it closes;
+      // still taller, it is held to the room and scrolls inside, an open breakdown or a tapped calendar scrolled into
+      // view.
+      const g = gen, fold = c.scrollHeight > floor - ceil ? panels.filter(p => !p.classList.contains("min")) : [];
       if (fold.length) {
-        fold.forEach(p => { p.querySelector(".tg").click(); folded.push([p, !box]); });
+        fold.forEach(p => { p.querySelector(".tg").click(); folded.push([p, true]); });
         requestAnimationFrame(() => { if (g === gen) onScreen(again); });
         return;
       }
-      const dy = t.top < ceil || t.height > floor - ceil ? Math.ceil(ceil - t.top) : t.bottom > floor ? Math.floor(floor - t.bottom) : 0;
+      c.style.maxHeight = Math.max(120, Math.floor(floor - ceil)) + "px";
+      if (box) {
+        const b = box.getBoundingClientRect(), cr = c.getBoundingClientRect();
+        if (b.bottom > cr.bottom - 4) c.scrollTop += Math.min(b.bottom - cr.bottom + 8, b.top - cr.top - 8);
+        else if (b.top < cr.top + 4) c.scrollTop -= cr.top - b.top + 8;
+      }
+      t = c.getBoundingClientRect();
+      const dy = t.top < ceil ? Math.ceil(ceil - t.top) : t.bottom > floor ? Math.floor(floor - t.bottom) : 0;
       if (!dx && !dy) return;
       shift(dx, dy);
       // the check after the pan runs a frame after its end, never inside it: a pan started while another runs ends that
@@ -1022,13 +1034,39 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     };
     // a placement from the start: for a popup just opened, or its breakdown opened or folded
     const place = () => { gen++; if (pass) { map.off("moveend", pass); pass = null; } onScreen(); };
+    // On a desktop a popup is held to the map's height and scrolls inside; the map pans it whole into view, and an open
+    // breakdown or a tapped calendar is scrolled into view in it (2026-11-30: a stream popup ran 300 px past the foot of
+    // a 1280 x 800 screen, with no way to see its Access and Route rows but to pan the map by hand).
+    let deskPop = null;
+    // MapLibre puts a popup's close button after its content: first, so that it stays at the top while the popup scrolls
+    const closeFirst = pop => { const x = pop.getElement().querySelector(".maplibregl-popup-close-button");
+      if (x && x.parentNode.firstChild !== x) x.parentNode.prepend(x); };
+    const fitDesk = (again = 1) => requestAnimationFrame(() => {
+      const el = deskPop && deskPop.isOpen() && deskPop.getElement();
+      if (!el) return;
+      const c = el.querySelector(".maplibregl-popup-content"), m = map.getContainer().getBoundingClientRect();
+      c.style.maxHeight = Math.max(160, Math.floor(m.height - 24)) + "px";
+      const box = [...el.querySelectorAll(".fsb")].find(b => getComputedStyle(b).display !== "none") || el.querySelector(".calc.tapped");
+      if (box) {
+        const b = box.getBoundingClientRect(), cr = c.getBoundingClientRect();
+        if (b.bottom > cr.bottom - 4) c.scrollTop += Math.min(b.bottom - cr.bottom + 8, b.top - cr.top - 8);
+        else if (b.top < cr.top + 4) c.scrollTop -= cr.top - b.top + 8;
+      }
+      const r = c.getBoundingClientRect();
+      const dy = r.top < m.top + 12 ? r.top - m.top - 12 : r.bottom > m.bottom - 12 ? r.bottom - m.bottom + 12 : 0;
+      if (!dy) return;
+      shift(0, -Math.round(dy), deskPop);      // solved for the tilted map's height and angle, as on a phone
+      // whatever is left after it, once more
+      if (again) map.once("moveend", () => fitDesk(again - 1));
+    });
     document.addEventListener("fs-toggle", () => {
-      if (!narrow() || !popped || !popped.isOpen()) return;
+      if (!narrow()) { fitDesk(); return; }
+      if (!popped || !popped.isOpen()) return;
       if (!popped.getElement().querySelector(".fsr.open")) unfold(false);
       place();
     });
     // a popup whose content grew after it opened (map_gauges.js: a gauge's reading came in): placed again on a phone
-    document.addEventListener("popup-grow", () => { if (narrow() && popped && popped.isOpen()) place(); });
+    document.addEventListener("popup-grow", () => { if (!narrow()) fitDesk(); else if (popped && popped.isOpen()) place(); });
     map.on("click", e => {
       if (window.mapTools && mapTools.measuring()) return;      // a tap adds a measuring point (map_tools.js)
       let f = map.queryRenderedFeatures([[e.point.x - 4, e.point.y - 4], [e.point.x + 4, e.point.y + 4]], {layers: hoverIds})[0];
@@ -1059,12 +1097,14 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
         if (id === "streams") streamPopup = pd;
         if (routes && id === "streams") routes.show(fid, pd);
         if (window.gaugeLive) gaugeLive.fill(pd.getElement());
+        closeFirst(pd); deskPop = pd; fitDesk();
         return;
       }
       folded.forEach(x => { x[1] = true; });  // a popup opened in place of another keeps the panels folded for that one
       const pop = popped = new maplibregl.Popup({maxWidth: (window.innerWidth - 16) + "px",
                                      anchor: point.y < map.getContainer().clientHeight / 2 ? "top" : "bottom"})
         .setLngLat(lngLat).setHTML(html + cellHtml).addTo(map);
+      closeFirst(pop);
       pop.on("close", () => { if (popped === pop) { popped = null; unfold(true); } });
       if (id === "streams") streamPopup = pop;
       if (routes && id === "streams") routes.show(fid, pop);
