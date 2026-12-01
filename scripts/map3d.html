@@ -574,9 +574,9 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     if (D.pct && D.pct_labels) {
       [[11, 10.5, 12], [12, 12, 13], [13, 13, 24]].forEach(([zb, z0, z1]) => {
         src("pct-labels-" + zb, {type: "FeatureCollection", features: D.pct_labels.filter(l => l.z === zb).map(l => ({
-          type: "Feature", geometry: {type: "LineString", coordinates: l.p}, properties: {}}))});
+          type: "Feature", geometry: {type: "LineString", coordinates: l.p}, properties: l.t ? {t: l.t} : {}}))});
         map.addLayer({id: "pct-label-" + zb, type: "symbol", source: "pct-labels-" + zb, minzoom: z0, maxzoom: z1,
-          layout: {"symbol-placement": "line-center", "text-field": (D.lbl || {}).long_trail || "Pacific Crest Trail", "text-font": ["Noto Sans Medium"],
+          layout: {"symbol-placement": "line-center", "text-field": ["coalesce", ["get", "t"], (D.lbl || {}).long_trail || "Pacific Crest Trail"], "text-font": ["Noto Sans Medium"],
                    "text-size": ["interpolate", ["linear"], ["zoom"], 11, 10, 15, 12], "text-letter-spacing": 0.03,
                    "text-pitch-alignment": "viewport", "text-max-angle": 40, "text-offset": [0, -0.8], "text-padding": 4},
           paint: {"text-color": "#2b2b2b", "text-halo-color": "#ffffff", "text-halo-width": 1.6}});
@@ -917,7 +917,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
          })()].filter(Boolean).join("<br>");
       if (id === "land" || id === "land-p") return window.landTip ? landTip(p) : "";
       if (id === "parcels-f") return window.landParcelTip ? landParcelTip(p) : "";
-      if (id === "pct-core") return `<b>${esc((D.lbl || {}).long_trail || "Pacific Crest Trail")}</b><div class="dw">${esc(p.label)}</div>`;
+      if (id === "pct-core") return `<b>${esc(p.t || (D.lbl || {}).long_trail || "Pacific Crest Trail")}</b><div class="dw">${esc(p.label)}</div>`;
       return esc(p.tip);
     };
     // Hover: at most one lookup per animation frame, and the highlight is a feature-state flag that widens the line

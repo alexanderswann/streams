@@ -226,7 +226,7 @@ function initDrainageMap(map, ctrl) {
       mk(() => ({color: "#ffffff", weight: 3.4 * pw(), opacity: 0.9, lineCap: "round", lineJoin: "round"}), {interactive: false}),
       mk(() => ({color: "#1d1d1f", weight: 1.7 * pw(), opacity: 1, dashArray: "6 4", lineCap: "butt", lineJoin: "round"}), {
         onEachFeature: (f, l) => l.bindTooltip(
-          `<b>${LONGTRAIL}</b><div class="dw">${esc(f.properties.label)}</div>`,
+          `<b>${esc(f.properties.t || LONGTRAIL)}</b><div class="dw">${esc(f.properties.label)}</div>`,
           {sticky: true, className: "stip", direction: "top", offset: [0, -8]})}),
     ];
     pctLines.forEach(l => pctGroup.addLayer(l));
@@ -248,7 +248,7 @@ function initDrainageMap(map, ctrl) {
       tp.setAttribute("href", "#pctlp" + i);
       tp.setAttribute("startOffset", "50%");
       tp.setAttribute("text-anchor", "middle");
-      tp.textContent = LONGTRAIL;
+      tp.textContent = lab.t || LONGTRAIL;     // a map with several long trails: each label's own (06_map.py)
       t.appendChild(tp);
       pl._path.parentNode.appendChild(t);
       pctLabs.push([L.latLng(lab.c), lab.a, t, lab.z]);

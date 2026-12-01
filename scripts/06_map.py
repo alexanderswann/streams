@@ -11,13 +11,13 @@ from labelpaths import label_paths
 from folium.plugins import MeasureControl, MousePosition, Fullscreen
 import matplotlib
 from matplotlib import colors
-from config import REGIONS, MAP_OUT, HOME, SHARED, EPSG, AREA_LABEL, MINOR, LONG_TRAIL, AREA, AREAS, has
+from config import REGIONS, MAP_OUT, HOME, SHARED, EPSG, AREA_LABEL, MINOR, LONG_TRAIL, LONG_TRAILS, LONG_TRAIL_NAME, AREA, AREAS, has
 from units import ft, mi, sqmi, degf, degf_diff, imperial_text, FT_PER_M   # what the maps show is imperial (units.py)
 # Layer names and credits that depend on the area's data sources (config.py); both maps read them (window.LBL, D.lbl)
 CA = has("cdfw_trout")
 LBL = dict(
     title="LA mountain streams" if AREA_LABEL == "LA mountains" else f"{AREA_LABEL} streams",
-    long_trail=LONG_TRAIL[0] if LONG_TRAIL else None,
+    long_trail=LONG_TRAIL_NAME,      # the trails' names joined with " & " where a map has several (config.py)
     # for the "go to another area" menu in both maps (every area's map sits in output/<key>/; ../index.html is the
     # map of all areas, 13_overview.py). Only areas whose map has been built: an area just added to config.py (the
     # Smokies, 2026-11-19) was otherwise listed everywhere as a dead link until its first build and publish. Hidden
@@ -1504,17 +1504,25 @@ if os.path.exists(f"{SHARED}/pct.gpkg"):
     if LONG_TRAIL and LONG_TRAIL[1] == "PCT":
         pct["sec"] = pct.section.str.extract(r"Section ([A-Z])\b", expand=False).fillna("?")
     else:   # other trails: the OSM section relation's own name ("Appalachian Trail - Georgia")
-        pct["sec"] = pct.section.fillna(LONG_TRAIL[0] if LONG_TRAIL else "trail")
-    secs = pct.dissolve("sec").reset_index()
+        pct["sec"] = pct.section.fillna(pct.trail if "trail" in pct else LONG_TRAIL[0] if LONG_TRAIL else "trail")
+    # several trails (02c_pct.py's `trail` column): each section keeps its trail's name, as "t", for its hover and labels
+    TRAIL_COL = ["t"] if "trail" in pct else []
+    secs = pct.dissolve("sec", aggfunc="first").reset_index() if TRAIL_COL else pct.dissolve("sec").reset_index()
+    if TRAIL_COL:
+        secs["t"] = secs.trail
     secs["geometry"] = [shapely.ops.linemerge(g) if g.geom_type == "MultiLineString" else g for g in secs.geometry]
     secs["label"] = ([f"Section {k}: {PCT_SECTIONS.get(k, '')}".rstrip(": ") for k in secs.sec]
                      if LONG_TRAIL and LONG_TRAIL[1] == "PCT" else list(secs.sec))
-    pct_json = json.loads(secs[["sec", "label", "geometry"]].to_crs(4326).assign(
+    pct_json = json.loads(secs[["sec", "label", *TRAIL_COL, "geometry"]].to_crs(4326).assign(
         geometry=lambda g: shapely.set_precision(shapely.make_valid(g.geometry.simplify(0.00002).values), 1e-5)).to_json(drop_id=True))
     # labels that bend along the trail, one set per zoom band (labelpaths.py); "Pacific Crest Trail" is ~112 px
     PCT_BANDS = [(11, 15, 10000, 12000, [65]), (12, 9, 5000, 6000, [32]), (13, 5, 2500, 3000, [16, 8])]
     pct_lines = merge_lines(pct.geometry.values)
-    pct_labels = [lab for ln in pct_lines for lab in label_paths(ln, PCT_BANDS, round(5.9 * len(LONG_TRAIL[0])) if LONG_TRAIL else 112)]
+    if TRAIL_COL:       # each trail's labels carry its own name ("t") and are spaced for its length
+        pct_labels = [dict(lab, t=nm) for nm, grp in pct.groupby("trail", sort=False)
+                      for ln in merge_lines(grp.geometry.values) for lab in label_paths(ln, PCT_BANDS, round(5.9 * len(nm)))]
+    else:
+        pct_labels = [lab for ln in pct_lines for lab in label_paths(ln, PCT_BANDS, round(5.9 * len(LONG_TRAIL[0])) if LONG_TRAIL else 112)]
     print("PCT", len(secs), "sections,", round(sum(ln.length for ln in pct_lines) / 1000), "km | labels per zoom band:",
           pd.Series([l["z"] for l in pct_labels]).value_counts().sort_index().to_dict())
 # ---- Trails and fire roads (02d_trails.py; older runs fall back to each range's OSM paths) ----
@@ -1647,7 +1655,7 @@ def beside_creeks(feat, step=10.0, max_d=80.0, min_run=40.0):
 
 TRAIL_BANDS = [(13, 5, 1500, 3000, [16]), (14, 3, 800, 1500, [8, 4, 2])]
 trail_labels = []
-tu = t_feat[t_feat.n.notna() & ~t_feat.n.fillna("").str.contains(LONG_TRAIL[2] if LONG_TRAIL else "Pacific Crest", case=False)].to_crs(EPSG)
+tu = t_feat[t_feat.n.notna() & ~t_feat.n.fillna("").str.contains("|".join(t[2] for t in LONG_TRAILS) if LONG_TRAILS else "Pacific Crest", case=False)].to_crs(EPSG)
 for nm, grp in tu.groupby("n"):
     for ln in merge_lines(grp.geometry.values):
         if ln.length >= 1600:
@@ -2221,7 +2229,7 @@ if pct_json:
     ov_t = json.loads(tl[~tl.geometry.is_empty][["label", "geometry"]].to_json(drop_id=True))
 with open(f"{MAP_OUT}/overview.json", "w") as f:
     json.dump(dict(key=AREA, label=AREA_LABEL, home=HOME, bounds=[[sb[1], sb[0]], [sb[3], sb[2]]],
-                   reaches=int(len(s_ll)) - N_DRAWN_EXTRA, trail=ov_t, trail_name=LONG_TRAIL[0] if LONG_TRAIL else None, drains=[dict(name=e["name"], color=e["color"], km2=e["km2"], lab=e["lab"])
+                   reaches=int(len(s_ll)) - N_DRAWN_EXTRA, trail=ov_t, trail_name=LONG_TRAIL_NAME, drains=[dict(name=e["name"], color=e["color"], km2=e["km2"], lab=e["lab"])
                                                     for e in drains if e["name"] != MINOR],
                    basins=json.loads(ov_d.to_json(drop_id=True)), streams=json.loads(ov_s.to_json(na="null", drop_id=True))), f)
 # Approach routes (approach_routes.py, from 08_hike.py): each drawn reach's route from its trailhead, in routes_data.js

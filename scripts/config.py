@@ -39,7 +39,10 @@ STREAM_KM2 = 0.25             # channel initiation (2,500 cells at 10 m): 03b_st
 #   ncdot_tims, tdot_smartway, grsm_roads, cherokee_nf   the same for North Carolina DOT, Tennessee DOT, Great Smoky
 #              Mountains National Park and the Cherokee National Forest (07_road_closures.py)
 # long_trail = (name, OSM ref, regex on the OSM relation or way name) of the area's long-distance trail, drawn as its
-#   own layer and left out of the ordinary trail labels (02c_pct.py, 06_map.py); None where there is none.
+#   own layer and left out of the ordinary trail labels (02c_pct.py, 06_map.py); None where there is none. A list of
+#   such tuples where a map has more than one (2026-11-30, the user's "both" for western North Carolina: the
+#   Mountains-to-Sea Trail and the Appalachian Trail): one layer named for all of them, each line and label with its own
+#   trail's name.
 # elev_band = (lo, hi, soft) in m for 05_score.py's first-pass score (None: no elevation term).
 # min_relief = metres of relief within 1 km that count as "mountain terrain" for the trail, road and parking
 #   filters (02d, 02e; default 100). Lower in gentle country, where the creeks are in hills, not mountains.
@@ -462,7 +465,13 @@ SOURCES = frozenset(A.get("sources", ()))
 ELEV_BAND = A.get("elev_band")
 ARTIFICIAL_PATH = A.get("artificial_path", "perennial")
 MIN_RELIEF_M = A.get("min_relief", 100)
-LONG_TRAIL = A.get("long_trail")
+# the long-distance trails: LONG_TRAILS a list of (name, ref, pattern), empty where there is none (an AREAS_FILE entry's
+# one trail comes as a JSON list of three strings); LONG_TRAIL the first of them, or None; LONG_TRAIL_NAME the layer's
+# name (the names joined with " & " where there are several)
+_lt = A.get("long_trail")
+LONG_TRAILS = ([] if not _lt else [tuple(_lt)] if isinstance(_lt[0], str) else [tuple(t) for t in _lt])
+LONG_TRAIL = LONG_TRAILS[0] if LONG_TRAILS else None
+LONG_TRAIL_NAME = " & ".join(t[0] for t in LONG_TRAILS) if LONG_TRAILS else None
 # the group name for basins too small to be named drainages (05c_drainages.py, 06_map.py)
 MINOR = A.get("minor_label", "Minor drainages")
 
