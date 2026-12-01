@@ -60,6 +60,8 @@ GROUPS = [
      "and critical habitat."),
     ("cell", "Cell coverage", "Where each mobile carrier reports 4G or 5G signal outdoors, to know where to save a "
      "map before heading out."),
+    ("geology", "Bedrock", "The rock under the creeks and their watersheds: the Bedrock layer and the stream popups' "
+     "Bedrock and Drains lines."),
     ("base", "Base maps, terrain and place labels", "The maps under the data: light gray, topographic and satellite "
      "views, terrain shading, the 3D terrain and the place and road labels."),
     ("software", "Software", "The code that draws the maps (not data, listed for its licences). The site serves its "
@@ -713,6 +715,24 @@ SOURCES = [
       note="Networks most phones can't use are left out of the layer: Southern Linc, Southern Company's network for "
            "utilities and businesses (the FCC's data doesn't mark them, so they are named in 11e_coverage.py).",
       hosts=("bdc.fcc.gov/api/public/map", "broadbandmap.fcc.gov"), accessed=("_national/fcc_bdc/*.json.gz",)),
+
+    # ---- bedrock ----
+    S("sgmc", "geology", "State Geologic Map Compilation (SGMC), ver. 1.1", "U.S. Geological Survey",
+      "https://doi.org/10.5066/F7WH2N65",
+      "One seamless map of the 48 state geologic maps (1:50,000 to 1:1,000,000), each unit with its rocks. Horton, "
+      "J.D., 2017, The State Geologic Map Compilation (SGMC) geodatabase of the conterminous United States (ver. 1.1, "
+      "August 2017): U.S. Geological Survey data release; methods in USGS Data Series 1052.",
+      "The Bedrock layer, and in the stream popups the rock under each reach and the share of its watershed on "
+      "limestone or dolomite.", "all",
+      "Public domain (a U.S. Government work); USGS asks that it be acknowledged, that changes be described and that "
+      "nothing made from it be said to be approved or endorsed by USGS.",
+      "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+      "Bedrock: U.S. Geological Survey, State Geologic Map Compilation (Horton, 2017)",
+      note="Changed here: the units' rocks are grouped into six classes (limestone, dolomite and marble; mixed, with "
+           "limestone; sandstone and shale; granite, gneiss and schist; volcanic; sand, gravel and clay), a unit with "
+           "limestone only as a minor rock shown as its main rock; outlines simplified by 20 m and cut to each map; the "
+           "watershed shares worked out on the maps' own drainage grids. Not reviewed or endorsed by USGS.",
+      hosts=("www.sciencebase.gov",), accessed=("_national/sgmc/*.gdb",)),
 
     # ---- base maps ----
     S("esri", "base", "Esri basemaps: World Light Gray (base and labels), World Hillshade, World Imagery", "Esri",

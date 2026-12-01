@@ -43,6 +43,8 @@ from scoring import attach, score, SIDE_NHD, SIDE_BELOW, THIS_YEAR
 import crossbox
 import areaclip      # an area that stops at a state line (config clip_state) shows nothing past it
 import approach_routes   # each reach's route from its trailhead, drawn on a click (08_hike.py builds them)
+import bedrock       # the rock under each reach and its watershed's share on limestone (11f_bedrock.py)
+DRAINS_MIN = 0.10     # a popup's "Drains" line: from this share of the watershed on limestone or dolomite
 import weblib        # the pages' libraries from the site's lib/, and the offline web app (sw.js, offline.js)
 
 done = [r for r in REGIONS if os.path.exists(f"{MAP_OUT}/{r}/streams_scored.gpkg")]
@@ -102,7 +104,7 @@ def net_rows(d_):
     low_channel 1 and 2): the paths drawn through below dams and at the edges read the 0.25 km2 network's reaches."""
     return d_[pd.to_numeric(d_["low_channel"], errors="coerce").fillna(0).to_numpy() == 0] if "low_channel" in d_ else d_
 _lo = [left_out(d_) for d_ in dirs if os.path.exists(f"{d_}/buried_reaches.gpkg")]
-s_ll = score(attach(s_ll.drop(columns="fish_score"), "sid", dirs, "streams"),
+s_ll = score(bedrock.attach(attach(s_ll.drop(columns="fish_score"), "sid", dirs, "streams"), dirs),
              left_out=pd.concat(_lo, ignore_index=True) if _lo else None)
 # the share of this area's reaches that score lower: the score was tuned on LA's mostly dry channels and runs high
 # everywhere else, so the standing within the area says more than the number
@@ -654,7 +656,7 @@ kp_ll.drop(columns="geometry").to_csv(f"{MAP_OUT}/waterfall_candidates.csv", ind
 mid = s_ll.geometry.interpolate(0.5, normalized=True)
 s_ll.assign(lat=mid.y.round(6), lon=mid.x.round(6)).sort_values("fish_score", ascending=False)[
     ["sid", "region", "drainage", "fork", "name", "flow", *FLOWC, *[c_ for c_ in ("in_lake", "len_drawn_m") if c_ in s_ll], "water_term", "fish_score", "thermal", "water_aug", "water_outlet", "outlet_m", "tailwater", "burn_factor", "trout_factor", "brook_size", "heat_factor", "channel_factor", "warm_factor", "area_rank_pct", "area_km2", "area_edge_km2", "area_full_km2", "strahler", "elev_m",
-     "gradient_pct", "len_m", "approach_med_min", "bike_med_min"] + ACCESS + CONTEXT + ["q_ann_cfs", "elev_low_m", "lat", "lon"]
+     "gradient_pct", "len_m", "approach_med_min", "bike_med_min"] + ACCESS + CONTEXT + ["q_ann_cfs", "elev_low_m", "lat", "lon", "rock", "carb_ws"]
 ].to_csv(f"{MAP_OUT}/stream_reaches_ranked.csv", index=False)
 
 # GPX for a GPS / phone (onX, Gaia, CalTopo all import GPX). The apps refuse a file that isn't valid XML, so text
@@ -1417,7 +1419,13 @@ props = pd.DataFrame({
     "rk": s_show.area_rank_pct.astype(int),
     "fx": fx_,                                    # the score's terms, for its breakdown (fs_parts above)
     "y": mid_ll.y.round(5), "x": mid_ll.x.round(5),
-    "np": no_prof})                               # no long profile here: the popup gives no profile link (above)
+    "np": no_prof,                                # no long profile here: the popup gives no profile link (above)
+    # the rock under the reach and its watershed's share on limestone or dolomite (11f_bedrock.py), written only where
+    # known: "Drains" where a tenth or more of the watershed is limestone or dolomite (bedrock.py: a floor, as water
+    # from outside the map counts as none)
+    "bk": [t if isinstance(t, str) else None for t in s_show["rock_text"]],
+    "dr": [f"{100 * v:.0f}% of its watershed on limestone or dolomite" if pd.notna(v) and v >= DRAINS_MIN else None
+           for v in pd.to_numeric(s_show["carb_ws"])]})
 props["_lk"] = s_show.lk_.values
 # A reach with a USGS gauge on its creek (05b_flow.py's gauge_site: the nearest gauge on its own creek's line within 4
 # km, of about its drainage), where that gauge is on this map's gauges layer, carries its site: the trout calendar's
@@ -1730,7 +1738,7 @@ X3D = {"streams": json.loads(s_feat.to_json(na="null", drop_id=True)),
        "streams_lake": json.loads(s_feat_lake.to_json(na="null", drop_id=True)), "forks": f_json, "divides": d_json,
        "drains": drains, "home": HOME, "pct": pct_json, "pct_labels": pct_labels, "lbl": LBL}
 for f_ in X3D["streams"]["features"] + X3D["streams_lake"]["features"]:
-    for k_ in ("np", "q", "le", "sp", "g"):       # "np", "sp" and "g" only where set, the specs where known (above)
+    for k_ in ("np", "q", "le", "sp", "g", "bk", "dr"):   # "np", "sp", "g" only where set, the specs where known (above)
         if f_["properties"].get(k_) is None:
             f_["properties"].pop(k_, None)
 gj = lambda g: json.loads(g.to_json(na="null", drop_id=True))
@@ -2013,6 +2021,19 @@ for name, label, style, fields in [
                        tooltip=folium.GeoJsonTooltip(fields[0], aliases=fields[1])).add_to(m)
         X3D[name] = gj(g.assign(tip=[" · ".join(str(v) for v in row if isinstance(v, str) and v)
                                      for row in g[fields[0]].itertuples(index=False)])[["tip", "geometry"]])
+# ---- bedrock (11f_bedrock.py): the map's geologic units from the USGS State Geologic Map Compilation in a few rock
+# classes (bedrock.CLASSES), off when the map opens; the key lists the classes this map has
+if os.path.exists(f"{MAP_OUT}/bedrock.gpkg"):
+    bk_ = gpd.read_file(f"{MAP_OUT}/bedrock.gpkg")
+    bk_ = bk_[bk_.intersects(study_ll)]
+    if len(bk_):
+        bk_["geometry"] = shapely.set_precision(bk_.geometry.values, 1e-5)
+        bk_ = bk_[~bk_.geometry.is_empty]
+        X3D["bedrock"] = gj(gpd.GeoDataFrame({"r": bk_.cls, "u": bk_.unit, "k": bk_.rocks}, geometry=bk_.geometry.values,
+                                             crs=4326))
+        LBL["bedrock"] = "Bedrock (USGS)"
+        LBL["bedrock_key"] = [[k_, v_[0], v_[1]] for k_, v_ in bedrock.CLASSES.items() if v_[1] and k_ in set(bk_.cls)]
+        print(f"bedrock layer: {len(bk_):,} units, classes", bk_.cls.value_counts().to_dict())
 # ---- land ownership (11c_land.py, 11d_parcels.py): public, conservation, tribal and private land, with owners'
 # names. Its pieces are in land_data.js and its parcels in parcels_data.js beside the page, which loads them when the
 # layer is turned on (map_land.js); here only the entry, and LBL.land that tells both pages the files are there

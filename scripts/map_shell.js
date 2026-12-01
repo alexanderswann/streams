@@ -266,7 +266,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     ["fish", "fish", "Fish", ["best", "wild_trout_waters", "trout", "gauges"]],
     ["falls", "drop", "Waterfalls &amp; swimming", ["G:drops"]],
     ["access", "boot", "Getting there", ["pct", "G:trails", "G:roads", "closures", "closures-fire", "poi-th", "poi-pk", "poi-ac"]],
-    ["land", "tree", "Land &amp; signal", ["land", "cpad_restricted", "non_fs_land", "wilderness", "fires", "cell"]],
+    ["land", "tree", "Land &amp; signal", ["land", "cpad_restricted", "non_fs_land", "wilderness", "fires", "bedrock", "cell"]],
   ];
   function regroup() {
     const panel = $("#layers"), pb = $(".pb", panel), ov = $("#overlays"), falls = sw("falls");
@@ -551,7 +551,8 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const secs = [why,
       sec("Best time", esc(best), [calr]),
       sec("Getting there", "", [accRow, route]),
-      sec("Water", "", [$("tr.spr", tbl), rowOf(tbl, "Summer flow") || rowOf(tbl, "NHD flow"), rowOf(tbl, "Sun")]),
+      sec("Water", "", [$("tr.spr", tbl), rowOf(tbl, "Summer flow") || rowOf(tbl, "NHD flow"), rowOf(tbl, "Sun"),
+                     rowOf(tbl, "Bedrock"), rowOf(tbl, "Drains")]),     // 11f_bedrock.py: the rock, and its limestone share
       sec("Trout", "", [rowOf(tbl, "Trout"), rowOf(tbl, "Species")])];
     if (fsr) fsr.remove();
     warn.forEach(r => r.remove());

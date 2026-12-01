@@ -309,6 +309,19 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     const ov = [];   // [id, label, symbol, layer ids, visible, called with on / off when switched]
     // land ownership under the other land layers (map_land.js: 11c_land.py's land_data.js and 11d_parcels.py's
     // parcels_data.js, loaded on first use)
+    // bedrock (11f_bedrock.py: the USGS State Geologic Map Compilation in a few rock classes), lowest of the overlays,
+    // with its key in its entry
+    const BK = (D.lbl || {}).bedrock_key || [];
+    if (D.bedrock && BK.length) {
+      src("bedrock", D.bedrock);
+      map.addLayer({id: "bedrock", type: "fill", source: "bedrock", layout: {visibility: "none"},
+        paint: {"fill-color": ["match", ["get", "r"], ...BK.flatMap(([k, , c]) => [k, c]), "#ced4da"], "fill-opacity": 0.45}});
+      map.addLayer({id: "bedrock-o", type: "line", source: "bedrock", minzoom: 10, layout: {visibility: "none"},
+        paint: {"line-color": "#495057", "line-width": 0.5, "line-opacity": 0.35}});
+      // one flex item (label.li is a flex row): the name, and the key below it a class to a line
+      ov.push(["bedrock", `<span>${esc(D.lbl.bedrock)}` + BK.map(([, l, c]) => `<span class="dm" style="display:block"><span style='color:${c}'>■</span> ${esc(l)}</span>`).join("") + `</span>`,
+               `<span style='color:${BK[0][2]}'>▧</span>`, ["bedrock", "bedrock-o"]]);
+    }
     const land = window.landMaplibre ? landMaplibre(map, D) : null;
     if (land) ov.push(["land", D.lbl.land, "<span style='color:#e03131'>▨</span>", land.ids, false, land.shown]);
     if (D.fires) {
@@ -861,6 +874,8 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       (p.sun ? `<tr><td>Sun</td><td>${esc(p.sun)}</td></tr>` : "") +
       (p.tr ? `<tr><td>Trout</td><td>${esc(p.tr)}</td></tr>` : "") +
       (window.streamFilter ? streamFilter.speciesRow(p) : "") +    // map_filter.js: the trout species, recorded or designated
+      (p.bk ? `<tr><td>Bedrock</td><td>${esc(p.bk)}</td></tr>` : "") +   // 11f_bedrock.py: the rock under it (USGS)
+      (p.dr ? `<tr><td>Drains</td><td>${esc(p.dr)}</td></tr>` : "") +
       (p.ht ? `<tr><td>Heat</td><td class="warn">${esc(p.ht)}</td></tr>` : "") +
       (p.burn ? `<tr><td>Fire</td><td class="warn">${esc(p.burn)}</td></tr>` : "") +
       (p.flags ? `<tr><td>Notes</td><td>${esc(p.flags)}</td></tr>` : "") + `</table>${prof}</div>`;
@@ -869,7 +884,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     const routes = window.routesMaplibre ? routesMaplibre(map, D) : null;   // a reach's route (map_routes.js)
     const tip = new maplibregl.Popup({closeButton: false, closeOnClick: false, className: "tip", offset: 12, maxWidth: "300px"});
     const hoverIds = ["poi-trailhead", "poi-parking", "poi-access", "pct-core", ...trailLineIds, ...roadCoreIds, "streams", "falls", "gauges", "trout", "springs", "trailheads", "closures", "fires", "lakes", "lake-depth", "wild_trout_waters", "wilderness",
-                      "critical_habitat", "non_fs_land", ...Object.keys(D.drop_colors).map((_, i) => "drop" + i), "land", "land-p", "parcels-f"]
+                      "critical_habitat", "non_fs_land", ...Object.keys(D.drop_colors).map((_, i) => "drop" + i), "land", "land-p", "parcels-f", "bedrock"]
       .filter(id => map.getLayer(id));
     const tipHtml = (id, p) => {
       if (id === "streams") return `<b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where(p)}</div>Order ${p.o} · ${SQMI(p.a)} · ${esc(p.fl)} · fish ${p.fs}`;
@@ -924,6 +939,12 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
          })()].filter(Boolean).join("<br>");
       if (id === "land" || id === "land-p") return window.landTip ? landTip(p) : "";
       if (id === "parcels-f") return window.landParcelTip ? landParcelTip(p) : "";
+      if (id === "bedrock") {
+        const c = ((D.lbl || {}).bedrock_key || []).find(([k]) => k === p.r) || [p.r, ""];
+        return `<b>${esc(p.u || "Unnamed unit")}</b><div class="dw">${esc(c[1])}</div>` +
+          (p.k ? esc(p.k.replace(/^./, x => x.toUpperCase())) + "<br>" : "") +
+          `<span class="dm">Bedrock: USGS State Geologic Map Compilation (state maps at 1:50,000 to 1:1,000,000)</span>`;
+      }
       if (id === "pct-core") return `<b>${esc(p.t || (D.lbl || {}).long_trail || "Pacific Crest Trail")}</b><div class="dw">${esc(p.label)}</div>`;
       return esc(p.tip);
     };

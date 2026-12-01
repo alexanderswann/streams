@@ -31,8 +31,8 @@ reason) when, for an area with a changed file:
      a reach step run again after the map was drawn);
   4. one step ran on different code in two of the area's boxes;
   5. the latest run of a step failed, other than those the drivers let a map be made without (05d_lakes,
-     lake_bathymetry, 07_road_closures, watertemp, 11b_calendar, 11c_land, 11d_parcels, 11e_coverage: a NOTE in the
-     log then);
+     lake_bathymetry, 07_road_closures, watertemp, 11b_calendar, 11c_land, 11d_parcels, 11e_coverage, 11f_bedrock: a
+     NOTE in the log then);
   6. the standing checks have not passed on this map: no audit/tables/*/run_all_status.json (audit/scripts/run_all.sh
      writes it) holds this map3d_data.js's sha1 with no check script failed and no golden place broken.
 The site keeps an area's big files gzip-compressed (weblib.pack, 2026-11-25): docs/<area>/<file>.gz is read as the
@@ -50,7 +50,7 @@ SCR = f"{ROOT}/scripts"
 STEP_RE = re.compile(r"^([0-9]{2}[a-z]?_[a-z0-9_]+|watertemp|lake_bathymetry|fish_score_diagram)\.py$")
 SITE_STEPS = {"13_overview", "14_portable", "15_preview"}       # the site's pages, not an area's step
 TOLERATED = {"05d_lakes", "lake_bathymetry", "07_road_closures", "watertemp",
-             "11b_calendar", "11c_land", "11d_parcels", "11e_coverage"}   # the drivers go on without them
+             "11b_calendar", "11c_land", "11d_parcels", "11e_coverage", "11f_bedrock"}   # the drivers go on without them
 PUBLISHED = {"map3d_data.js": "06_map", "stream_map.html": "06_map", "stream_map_3d.html": "06_map",
              "stream_map.js": "06_map", "map3d_layers.js": "06_map",   # the 2D page's script, the 3D map's own layers
              "routes_data.js": "06_map",                         # approach_routes.pack(), beside each map

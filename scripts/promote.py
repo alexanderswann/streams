@@ -61,7 +61,7 @@ EXCLUDE = [re.compile(p) for p in (r"^data/\.hydro\.lock(/|$)", r"(^|/)__pycache
                                    r"(^|/)\.DS_Store$", r"(^|/)\.build_stamp\.lock$", r"^data/promoted\.log$")] + [
     re.compile(rf"^(output|data/raw|data/derived)/{a}(/|$)|^data/[^/]*{a}[^/]*$") for a in ARCHIVED]
 TOLERATED = {"05d_lakes", "lake_bathymetry", "07_road_closures", "watertemp", "11b_calendar",
-             "11e_coverage"}                                                                # the drivers' NOTEs
+             "11e_coverage", "11f_bedrock"}                                                 # the drivers' NOTEs
 STEP_PAT = r"run_[a-z_]+\.sh|[0-9][0-9][a-z]?_[a-z_]+\.py|watertemp\.py|lake_bathymetry\.py|fish_score_diagram\.py"
 PUBLISHED = {"map3d_data.js", "stream_map.html", "stream_map_3d.html", "stream_map.js", "map3d_layers.js",
              "profiles_data.js", "hillshade.png", "coverage_data.js",

@@ -49,6 +49,7 @@ TILED = {
     "critical_habitat": (8, 13, 2.0, ()),
     "falls": (8, 13, 0, ("html",)),
     "trout": (10, 13, 0, ("html",)),
+    "bedrock": (8, 13, 4.0, ()),                     # the rock classes (11f_bedrock.py), from zoom 8 as the land layers
 }
 # kept in map3d_core.js: gauges (map_gauges.js recolours them in place), springs, wilderness, closure_areas (small)
 # a reach's own keys kept in its tile (style, filters, specs, Similar streams, hover label, profile link, detail key)

@@ -22,6 +22,8 @@ const LAYER_ORDER = [
   "closures", "closures-fire", "poi-ac", "poi-pk", "poi-th", "trailheads", "trails", "bike",
   // land and fire: who owns the land (map_land.js) first
   "land", "cpad_restricted", "non_fs_land", "wilderness", "critical_habitat", "fires",
+  // the rock under the creeks (11f_bedrock.py)
+  "bedrock",
 ];
 const layerRank = key => { const i = LAYER_ORDER.indexOf(key); return i < 0 ? LAYER_ORDER.length : i; };
 
