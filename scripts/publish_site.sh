@@ -63,6 +63,10 @@ clone_run() {    # pid
 busy=""
 for pid in $(pgrep -f 'run_[a-z_]+\.sh|[0-9][0-9][a-z]?_[a-z_]+\.py'); do
   cmd=$(ps -o command= -p $pid 2>/dev/null) || continue
+  # a Claude session's tool shell (zsh/bash -c "source ~/.claude/shell-snapshots/..."): it only launches commands, and
+  # its text names steps it writes into scripts or waits on; a step it starts runs as a process of its own, judged here
+  # (2026-12-01: such a shell, waiting on a frozen build slot, held batch 3's publish while the freeze held it)
+  [[ $cmd =~ '^/bin/(zsh|bash) -c source [^ ]*/\.claude/shell-snapshots/' ]] && continue
   clone_run $pid && continue
   if [[ $2 == now && ! $cmd =~ '(03_hydrology|06_map|12_profiles|13_overview|15_preview)\.py' &&
         ! $cmd =~ '(^| )(\./|[^ ]*/Fishing/scripts/)run_[a-z_0-9]+\.sh' ]]; then
