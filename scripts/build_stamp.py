@@ -233,6 +233,15 @@ def pipeline():
     return order
 
 
+def _area_boxes(area):
+    """The names of the area's boxes as config.py lays them now (its ranges), or None where they can't be read."""
+    try:
+        import config
+        return set(config.AREAS[area]["ranges"])
+    except Exception:
+        return None
+
+
 def load(area):
     try:
         with open(_stamp_path(area)) as f:
@@ -315,6 +324,11 @@ def gate(paths):
     for area, files in sorted(by_area.items()):
         out = f"{ROOT}/output/{area}"
         runs = load(area)["runs"]
+        # only the boxes the area has now: a box dropped from config.py (an area re-laid in new boxes, as Lexington's
+        # oval on 2026-12-01) keeps its last runs in the stamp, from older code, but none of its files reach the map
+        now_boxes = _area_boxes(area)
+        if now_boxes is not None:
+            runs = {k: r for k, r in runs.items() if r.get("box", "all") in now_boxes | {"all"}}
         latest_change = {}                                    # step -> the latest end of a run that changed data
         for r in runs.values():
             if r.get("changed_data") and "ended" in r:
