@@ -32,6 +32,12 @@
   // average bytes per tile by zoom, from 330 USGS topo and 160 terrain tiles sampled over six areas (2026-11-24)
   const TOPO_B = {6: 27e3, 7: 32e3, 8: 31e3, 9: 35e3, 10: 31e3, 11: 33e3, 12: 26e3, 13: 24e3, 14: 22.4e3, 15: 21.2e3, 16: 13.2e3};
   const DEM_B = {6: 75e3, 7: 83e3, 8: 84e3, 9: 64e3, 10: 52e3, 11: 128e3, 12: 112e3};
+  // satellite with no connection (the user, 2026-11-30: "Satellite offline"): USGS orthoimagery (USDA NAIP), which
+  // may be kept, saved with a view where asked; Esri's imagery can't be (its terms). Mean tile bytes measured
+  // 2026-11-30 on the Smokies and LA (zooms 12-16: 17-24 KB)
+  const IMG = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}";
+  const IMG_B = {8: 20e3, 9: 20e3, 10: 20e3, 11: 19e3, 12: 19e3, 13: 18e3, 14: 20e3, 15: 22e3, 16: 24e3};
+  const imgBytes = (b, z0, z1) => { let n = 0; for (let z = z0; z <= z1; z++) n += count(b, z, z) * (IMG_B[z] || 20e3); return n; };
   const AREA_Z = [10, 11, 12, 13], VIEW_Z = [13, 14, 15, 16];   // the zooms offered (whole area; the view on the screen)
   const AREA_DEM = 10, VIEW_DEM = 12;                            // terrain kept with them (3D map)
   const MAX_TILES = 12000;                                       // one save at most (about 250 MB at zoom 16)
@@ -223,7 +229,8 @@
   async function saveTiles(key, region, job) {
     let old = ((await getMeta("tiles", key)) || {regions: []}).regions.find(r => r.id === region.id);
     if (old && (old.z !== region.z || old.dz !== region.dz)) { await removeRegion(key, old.id); old = null; }
-    const urls = [...tileUrls(region.b, region.z0, region.z, TOPO), ...tileUrls(region.b, region.d0, region.dz, DEM)];
+    const urls = [...tileUrls(region.b, region.z0, region.z, TOPO), ...tileUrls(region.b, region.d0, region.dz, DEM),
+                  ...(region.img ? tileUrls(region.b, region.z0, region.z, IMG) : [])];
     const tiles = await caches.open(TILES);
     let done = 0, bytes = 0, failed = 0;
     // a view's own map data (region.data, the map pages' tiles: lib/streams/map_tiles.js), and the area's pages and
@@ -273,10 +280,11 @@
     if (!gone) return;
     const others = (await allMeta("tiles")).flatMap(m => m.regions);
     const holds = (url, kind) => others.some(r => {
-      const m = url.match(kind === "topo" ? /\/tile\/(\d+)\/(\d+)\/(\d+)$/ : /\/(\d+)\/(\d+)\/(\d+)\.png$/);
+      if (kind === "img" && !r.img) return false;
+      const m = url.match(kind !== "dem" ? /\/tile\/(\d+)\/(\d+)\/(\d+)$/ : /\/(\d+)\/(\d+)\/(\d+)\.png$/);
       if (!m) return false;
-      const [z, a, c] = m.slice(1).map(Number), x = kind === "topo" ? c : a, y = kind === "topo" ? a : c;
-      const [lo, hi] = kind === "topo" ? [r.z0, r.z] : [r.d0, r.dz];
+      const [z, a, c] = m.slice(1).map(Number), x = kind !== "dem" ? c : a, y = kind !== "dem" ? a : c;
+      const [lo, hi] = kind !== "dem" ? [r.z0, r.z] : [r.d0, r.dz];
       if (z < lo || z > hi) return false;
       const [x0, x1, y0, y1] = range(r.b, z);
       return x >= x0 && x <= x1 && y >= y0 && y <= y1;
@@ -284,6 +292,7 @@
     const tiles = await caches.open(TILES);
     for (const u of tileUrls(gone.b, gone.z0, gone.z, TOPO)) if (!holds(u, "topo")) await tiles.delete(u, {ignoreVary: true});
     for (const u of tileUrls(gone.b, gone.d0, gone.dz, DEM)) if (!holds(u, "dem")) await tiles.delete(u, {ignoreVary: true});
+    if (gone.img) for (const u of tileUrls(gone.b, gone.z0, gone.z, IMG)) if (!holds(u, "img")) await tiles.delete(u, {ignoreVary: true});
     // a view's map data: its tiles that no other saved view holds (the same file's address, the zoom in its range)
     for (const [tpl, z0, z1] of gone.tpl || []) {
       const held = (z, x, y) => others.some(r => (r.tpl || []).some(t => t[0] === tpl && z >= t[1] && z <= t[2] &&
@@ -350,7 +359,7 @@
   //  - a saved map whose update is no bigger than the limit updates by itself (the panel's draw: autoUpdate).
   // Not in a Safari tab on an iPhone (what it keeps there is cleared after 7 days; the Home Screen app keeps it), nor
   // more than once in 90 s or 8 times an hour. A save you start stops an automatic one first.
-  const AUTO = {keep: true, budget: 300e6, update: true, maxUpdate: 20e6};
+  const AUTO = {keep: true, budget: 300e6, update: true, maxUpdate: 20e6, img: false};   // img: "with satellite", last choice
   async function settings(change) {
     const s = Object.assign({}, AUTO, (await getMeta("settings", "auto")) || {});
     if (change) { Object.assign(s, change); await putMeta("settings", "auto", s); }
@@ -545,7 +554,8 @@
       <div class="orow"><div>Whole area to zoom <select class="oza"></select><div class="odim ozas"></div></div>
         <button class="ob alt" data-act="whole">Save</button></div>
       ${opts.view ? `<div class="orow"><div>This view to zoom <select class="ozv"></select><div class="odim ozvs"></div></div>
-        <button class="ob alt" data-act="view">Save</button></div>` : `<div class="odim">To keep a view's detail (zoom 16), save it on the 2D map.</div>`}
+        <button class="ob alt" data-act="view">Save</button></div>
+        <label class="ochk"><input type="checkbox" class="oimg"><span>with satellite (USGS imagery)<div class="odim oimgs"></div></span></label>` : `<div class="odim">To keep a view's detail (zoom 16), save it on the 2D map.</div>`}
       <div class="olist oreg"></div>
       <div class="oauto"></div>
       <div class="otools"></div>
@@ -578,8 +588,14 @@
       $(".ozvs").textContent = e ? (e[1].n > MAX_TILES ? "zoom in to save more detail"
         : `≈ ${MB(e[1].bytes + (d ? d.bytes + pageBytes : 0))}, ${d ? (pageBytes ? "the map's pages, " : "") + "the streams' data and " : ""}3D terrain included`) : "";
       $("[data-act=view]").disabled = !e || e[1].n > MAX_TILES;
+      const ib = e ? imgBytes(b, 8, +s.value) : 0;
+      $(".oimgs").textContent = e ? `≈ ${MB(ib)} more, used for the satellite choice with no connection` : "";
     };
-    if (opts.view) { $(".ozv").onchange = () => { $(".ozvs").textContent = ""; showV(); }; showV(); }
+    if (opts.view) {
+      $(".ozv").onchange = () => { $(".ozvs").textContent = ""; showV(); }; showV();
+      settings().then(st => { $(".oimg").checked = !!st.img; });
+      $(".oimg").onchange = () => settings({img: $(".oimg").checked});
+    }
     async function refresh(fetchList) {
       meta = await getMeta("area", key);
       if (fetchList) {
@@ -624,7 +640,7 @@
       const rec = await getMeta("tiles", key);
       await loadRegions();
       $(".oreg").innerHTML = (rec ? rec.regions : []).map(r => `<div><span>✓ ${esc(r.name)} to zoom ${r.z} · ${MB(r.bytes)}` +
-        `${r.auto ? ` · <span class="odim">kept by itself</span>` : ""}` +
+        `${r.img ? " · with satellite" : ""}${r.auto ? ` · <span class="odim">kept by itself</span>` : ""}` +
         `${r.failed ? ` · <a data-act="retry" data-id="${esc(r.id)}" class="oerr">get the ${r.failed} missing tiles</a>` : ""}</span>` +
         `<a data-act="rm" data-id="${esc(r.id)}" title="Remove">Remove</a></div>`).join("");
       const st = await settings(), kept = await autoTotal();
@@ -714,7 +730,7 @@
         const b = opts.view(), z = +$(".ozv").value, c = [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2];
         const nm = nearName(c[0], c[1]);
         const r = await saveTiles(key, {id: "v" + Date.now().toString(36), name: nm ? "View near " + nm : "View", b, z0: 8, z,
-                                        d0: 8, dz: VIEW_DEM, data: !!window.StreamsTiles}, j);
+                                        d0: 8, dz: VIEW_DEM, data: !!window.StreamsTiles, img: $(".oimg").checked}, j);
         refresh(true);
         msg(`View saved: ${r.n.toLocaleString("en-US")} tiles, ${MB(r.bytes)} downloaded` + (r.failed ? `; ${r.failed} didn't load (try again later)` : "") + ".", r.failed ? "oerr" : "ook");
       });
@@ -861,23 +877,42 @@
     map.on("moveend", look);
     look();
     here(areaKey);
-    setInterval(() => { if (!document.hidden) here(areaKey); }, 600e3);   // view: the 2D map (map3d.html flat)
-    let undo = null;
+    setInterval(() => { if (!document.hidden) here(areaKey); }, 600e3);
+    let undo = null, satZ = 0;
+    // with no connection the satellite choice stays where a view was saved with satellite: USGS imagery is drawn
+    // over Esri's (which can't be kept), while that choice is picked
+    const showImg = () => {
+      const want = !net.on && satZ > 0;
+      if (want && !map.getSource("ofl-img")) {
+        map.addSource("ofl-img", {type: "raster", tiles: [IMG], tileSize: 256, maxzoom: satZ,
+                                  attribution: "USDA, USGS The National Map: Orthoimagery"});
+        map.addLayer({id: "base-ofl-img", type: "raster", source: "ofl-img", layout: {visibility: "none"}},
+                     map.getLayer("base-topo") ? "base-topo" : undefined);
+      }
+      if (!map.getLayer("base-ofl-img")) return;
+      const sat = (document.querySelector("input[name=base]:checked") || {}).value === "sat";
+      map.setLayoutProperty("base-ofl-img", "visibility", want && sat ? "visible" : "none");
+    };
+    document.querySelectorAll("input[name=base]").forEach(r => r.addEventListener("change", showImg));
     onNet(async on => {
-      const far = [...document.querySelectorAll("input[name=base]")].filter(r => r.value !== "topo");
+      const rec = on ? null : await getMeta("tiles", areaKey);
+      satZ = rec ? rec.regions.filter(r => r.img).reduce((m, r) => Math.max(m, r.z), 0) : 0;
+      const far = [...document.querySelectorAll("input[name=base]")].filter(r => r.value !== "topo" && !(satZ && r.value === "sat"));
+      [...document.querySelectorAll("input[name=base]")].forEach(r => { if (!far.includes(r) && r.value !== "topo") {
+        r.disabled = false; const l = r.closest("label"); if (l) l.classList.remove("ofl-off"); } });
       far.forEach(r => { r.disabled = !on; const l = r.closest("label"); if (l) l.classList.toggle("ofl-off", !on); });
       const lbl = document.getElementById("lbl");
       if (lbl) { lbl.disabled = !on; const l = lbl.closest("label"); if (l) l.classList.toggle("ofl-off", !on); }
       if (!on && !undo) {
         const cur = document.querySelector("input[name=base]:checked");
         undo = {base: cur ? cur.value : null, labels: lbl ? lbl.checked : null};
-        if (cur && cur.value !== "topo") opts.setBase("topo");
+        if (cur && cur.value !== "topo" && !(satZ && cur.value === "sat")) opts.setBase("topo");
         if (lbl && lbl.checked) { lbl.checked = false; opts.labels(false); }
         const regions = await loadRegions(), b = map.getBounds();
         const dem = regions.some(r => r.dz && r.b[0][0] <= b.getNorth() && r.b[1][0] >= b.getSouth() && r.b[0][1] <= b.getEast() && r.b[1][1] >= b.getWest());
         if (!dem && map.getTerrain && map.getTerrain()) { undo.terrain = map.getTerrain(); map.setTerrain(null); }
-        toast(map.getContainer(), dem ? "No connection: saved topo map and terrain"
-          : "No connection, and no terrain saved here: the map is flat", dem ? 6000 : 9000);
+        toast(map.getContainer(), (dem ? "No connection: saved topo map and terrain"
+          : "No connection, and no terrain saved here: the map is flat") + (satZ ? "; satellite where you saved it" : ""), dem ? 6000 : 9000);
       } else if (on && undo) {
         const u = undo; undo = null;
         if (u.base && u.base !== "topo") opts.setBase(u.base);
@@ -885,6 +920,7 @@
         if (u.terrain) map.setTerrain(u.terrain);
         toast(map.getContainer(), "Back online", 2500);
       }
+      showImg();
     });
     standaloneLinks();
   }

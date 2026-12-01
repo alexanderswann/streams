@@ -9,7 +9,7 @@
 //    site has changed); unsaved files come from the network as before;
 //  - the few files at the root (index.html, offline.js, the manifest): from the network when it answers within 3 s (the
 //    saved copy refreshed with it), else the saved copy, so the map of all areas and the offline code stay current;
-//  - USGS topo and AWS terrain tiles: the saved tile where there is one, else the network;
+//  - USGS topo, USGS imagery and AWS terrain tiles: the saved tile where there is one, else the network;
 //  - anything else (Esri and OpenTopoMap tiles, other sites) is not touched: their terms don't allow keeping tiles.
 // With no network and no saved copy, a page of the site gets a short page that lists the saved areas.
 // A request with "offline-save" in its query goes to the network whatever is saved (offline.js, saving or updating),
@@ -18,10 +18,10 @@
 // a connection (offline.js registers it with updateViaCache "none", so the browser asks the site for it each time, past
 // its HTTP cache), and skipWaiting / clients.claim below put the new worker in charge at once, open pages included.
 // web/sw-passthrough.js, published in its place, is the kill switch: a worker that answers nothing.
-const VERSION = "2026-11-30";   // shown on the no-connection page; change it to send this file out again as it is
+const VERSION = "2026-11-30b";   // shown on the no-connection page; change it to send this file out again as it is
 const FILES = "streams-files-v1", TILES = "streams-tiles-v1", META = "streams-meta-v1";
 const ROOT = new URL("./", self.location).href;
-const TILE = /^https:\/\/(basemap\.nationalmap\.gov\/arcgis\/rest\/services\/USGSTopo\/MapServer\/tile\/|s3\.amazonaws\.com\/elevation-tiles-prod\/terrarium\/)/;
+const TILE = /^https:\/\/(basemap\.nationalmap\.gov\/arcgis\/rest\/services\/(USGSTopo|USGSImageryOnly)\/MapServer\/tile\/|s3\.amazonaws\.com\/elevation-tiles-prod\/terrarium\/)/;
 let offline = false;   // a page found no network (offline.js): a tile that isn't saved gets a short try, not a long wait
 let test = false;      // the offline test (?offline-test in a page's address, offline.js): no network for this site
 const readTest = () => caches.open(META).then(c => c.match(ROOT + "offline-meta/test")).then(r => (test = !!r), () => test);
