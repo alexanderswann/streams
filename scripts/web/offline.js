@@ -149,6 +149,8 @@
   // the view are saved with it (lib/streams/map_tiles.js saveView)
   const TILEFILE = /\.pmtiles$/;
   const want = (key, L, lite) => wanted(key, L).filter(f => !(lite && TILEFILE.test(f[0])));
+  // the tile files' hashes a save was made with (a map saved for its views: whether their tiles are still current)
+  const tileHashes = L => Object.fromEntries(L.files.filter(f => TILEFILE.test(f[0])).map(f => [f[0], f[2]]));
   async function saveArea(key, label, job, lite) {
     const L = await list(key);
     const todo = (await missing(key, L)).filter(f => !(lite && TILEFILE.test(f[0]))), total = todo.reduce((s, f) => s + f[1], 0);
@@ -176,7 +178,8 @@
     await caches.delete(STAGE);
     const bytes = want(key, L, lite).reduce((s, f) => s + f[1], 0);
     await putMeta("area", key, {area: key, label: label || L.label || key, version: L.version, saved: new Date().toISOString(),
-                                bytes, lite: !!lite, files: Object.fromEntries(want(key, L, lite).map(([u, , h]) => [u, h]))});
+                                bytes, lite: !!lite, files: Object.fromEntries(want(key, L, lite).map(([u, , h]) => [u, h])),
+                                tiles: tileHashes(L)});
     await sweep();
     // the area's gauges' latest readings are kept with it (map_gauges.js fetches them on this)
     document.dispatchEvent(new CustomEvent("streams-saved", {detail: {area: key}}));
@@ -336,6 +339,95 @@
     return job;
   }
   function endJob() { if (job && job.lock) job.lock.release().catch(() => {}); job = null; }
+  // ---- automatic (the user, 2026-11-30, on offline-plan.md: auto-keep "On, 300 MB budget"; updates "Auto ≤20 MB") ----
+  // With a connection and a map open (iOS lets a web app do nothing while it is closed):
+  //  - the view you stop on (zoom 11 or more, still for 8 s) is kept, 10 x 10 mi around its middle to zoom 15 with its
+  //    map data, as "This view" keeps a view (saveTiles with data); a spot already kept that deep is only marked used;
+  //  - the area around you, the same size, where the app may already read your location (it never asks), at each
+  //    opening and every 10 minutes, inside this map's area; the newest three such areas stay;
+  //  - past the budget, the kept areas used longest ago go, of every map (removeRegion; a map saved only for its views
+  //    goes with its last view);
+  //  - a saved map whose update is no bigger than the limit updates by itself (the panel's draw: autoUpdate).
+  // Not in a Safari tab on an iPhone (what it keeps there is cleared after 7 days; the Home Screen app keeps it), nor
+  // more than once in 90 s or 8 times an hour. A save you start stops an automatic one first.
+  const AUTO = {keep: true, budget: 300e6, update: true, maxUpdate: 20e6};
+  async function settings(change) {
+    const s = Object.assign({}, AUTO, (await getMeta("settings", "auto")) || {});
+    if (change) { Object.assign(s, change); await putMeta("settings", "auto", s); }
+    return s;
+  }
+  const KEEP_MI = 10, KEEP_Z = 15, KEEP_IDLE = 8000, KEEP_GAP = 90e3, KEEP_HOUR = 8, HERE_MAX = 3;
+  const boxAround = (lat, lon, mi) => { const d = mi * 1609.344 / 2 / 111320, dl = d / Math.cos(lat * Math.PI / 180);
+    return [[lat - d, lon - dl], [lat + d, lon + dl]]; };
+  const inBox = (b, lat, lon) => lat >= b[0][0] && lat <= b[1][0] && lon >= b[0][1] && lon <= b[1][1];
+  let autoRuns = [], autoBusy = null, autoNote = "";
+  const panels = [];
+  async function autoKeep(key, lat, lon, kind) {
+    if (!CAN || !key || !net.on || job || autoBusy || (iOS && !standalone)) return null;
+    const s = await settings();
+    if (!s.keep) return null;
+    const now = Date.now();
+    autoRuns = autoRuns.filter(t => now - t < 3600e3);
+    const rec = (await getMeta("tiles", key)) || {area: key, regions: []};
+    const hit = rec.regions.find(r => r.z >= KEEP_Z && inBox(r.b, lat, lon));
+    if (hit) {                                     // kept already: an automatic one is marked used (it stays longer)
+      if (hit.auto) { hit.used = new Date().toISOString(); await putMeta("tiles", key, rec); }
+      return null;
+    }
+    if (autoRuns.length >= KEEP_HOUR || (autoRuns.length && now - autoRuns[autoRuns.length - 1] < KEEP_GAP)) return null;
+    autoRuns.push(now);
+    const nm = nearName(lat, lon);
+    const region = {id: (kind === "here" ? "h" : "a") + now.toString(36), name: (kind === "here" ? "Around " : "Looked at near ") + (nm || "this spot"),
+                    b: boxAround(lat, lon, KEEP_MI), z0: 8, z: KEEP_Z, d0: 8, dz: VIEW_DEM, data: !!window.StreamsTiles,
+                    auto: kind, used: new Date().toISOString()};
+    const ctl = new AbortController();
+    job = {kind: "auto", auto: true, signal: ctl.signal, cancel: () => ctl.abort(), lock: null,
+           check() { if (ctl.signal.aborted) throw new DOMException("Stopped", "AbortError"); }, progress() {}};
+    panels.forEach(p => p.note("Keeping this spot for use with no connection…"));
+    autoBusy = (async () => {
+      try { const r = await saveTiles(key, region, job); autoNote = ""; await trim(region.id); return r; }
+      catch (e) { if (!e || e.name !== "AbortError") autoNote = why(e); return null; }
+      finally { job = null; autoBusy = null; panels.forEach(p => { p.note(""); p.refresh(); }); }
+    })();
+    return autoBusy;
+  }
+  // past the budget, the kept areas used longest ago go; of those around you, the newest HERE_MAX stay
+  async function trim(keep) {
+    const s = await settings();
+    const autos = async () => (await allMeta("tiles")).flatMap(m => m.regions.filter(r => r.auto).map(r => [m.area, r]));
+    const heres = (await autos()).filter(([, r]) => r.auto === "here").sort((a, b) => String(b[1].used).localeCompare(String(a[1].used)));
+    for (const [k, r] of heres.slice(HERE_MAX)) if (r.id !== keep) await removeRegion(k, r.id);
+    const left = (await autos()).sort((a, b) => String(a[1].used).localeCompare(String(b[1].used)));
+    let total = left.reduce((t, [, r]) => t + (r.bytes || 0), 0);
+    for (const [k, r] of left) {
+      if (total <= s.budget) break;
+      if (r.id === keep) continue;
+      await removeRegion(k, r.id); total -= r.bytes || 0;
+    }
+    // a map saved only for its views (lite) with no view left: its pages go too
+    for (const m of await allMeta("area")) {
+      if (!m.lite) continue;
+      const t = await getMeta("tiles", m.area);
+      if (!t || !t.regions.some(r => r.data)) await removeArea(m.area);
+    }
+  }
+  // the area around you: only where the app may already read your location (it never asks for it)
+  async function here(key) {
+    try {
+      if (!CAN || !net.on || !navigator.permissions || !navigator.geolocation) return;
+      const p = await navigator.permissions.query({name: "geolocation"});
+      if (p.state !== "granted") return;
+      navigator.geolocation.getCurrentPosition(pos => {
+        const lat = pos.coords.latitude, lon = pos.coords.longitude, box = areaBounds();
+        if (box && inBox(box, lat, lon)) autoKeep(key, lat, lon, "here");
+      }, () => {}, {maximumAge: 600e3, timeout: 20e3});
+    } catch (e) { /* no Permissions API: nothing kept around you */ }
+  }
+  async function autoTotal() {
+    return (await allMeta("tiles")).flatMap(m => m.regions.filter(r => r.auto)).reduce((t, r) => t + (r.bytes || 0), 0);
+  }
+  const updTried = new Set();
+
   const why = e => !e ? "" : e.name === "AbortError" ? "Stopped." : e.name === "QuotaExceededError"
     ? "Not enough room on this phone: remove a saved area or base map, then try again."
     : e.message === "changing" ? "The site is being updated right now: try again in a few minutes."
@@ -363,6 +455,9 @@
 .ofl .obar i { display: block; height: 100%; width: 0; background: #1864ab; transition: width .2s; }
 .ofl .oprog { display: none; } .ofl.busy .oprog { display: block; }
 .ofl.busy button.ob[data-act]:not([data-act=cancel]) { opacity: .45; pointer-events: none; }
+.ofl label.ochk { display: flex; gap: 7px; align-items: flex-start; margin: 4px 0; cursor: pointer; }
+.ofl label.ochk input { margin-top: 2px; flex: none; }
+.ofl.auto .oprog { display: block; } .ofl.auto .obar, .ofl.auto [data-act=cancel] { display: none; }
 .ofl .otip { background: #fff4e6; border-radius: 6px; padding: 5px 7px; margin-top: 7px; font-size: 11px; color: #5c3d0e; }
 .ofl-net { position: absolute; z-index: 1000; left: 50%; top: 10px; transform: translateX(-50%); background: rgba(33,37,41,.88);
   color: #fff; border-radius: 14px; padding: 5px 12px; font: 600 12px/1.3 system-ui, -apple-system, sans-serif; pointer-events: none;
@@ -452,6 +547,7 @@
       ${opts.view ? `<div class="orow"><div>This view to zoom <select class="ozv"></select><div class="odim ozvs"></div></div>
         <button class="ob alt" data-act="view">Save</button></div>` : `<div class="odim">To keep a view's detail (zoom 16), save it on the 2D map.</div>`}
       <div class="olist oreg"></div>
+      <div class="oauto"></div>
       <div class="otools"></div>
       <div class="oprog"><div class="obar"><i></i></div><div class="orow"><span class="odim opt"></span>
         <button class="ob alt" data-act="cancel">Stop</button></div></div>
@@ -528,13 +624,42 @@
       const rec = await getMeta("tiles", key);
       await loadRegions();
       $(".oreg").innerHTML = (rec ? rec.regions : []).map(r => `<div><span>✓ ${esc(r.name)} to zoom ${r.z} · ${MB(r.bytes)}` +
+        `${r.auto ? ` · <span class="odim">kept by itself</span>` : ""}` +
         `${r.failed ? ` · <a data-act="retry" data-id="${esc(r.id)}" class="oerr">get the ${r.failed} missing tiles</a>` : ""}</span>` +
         `<a data-act="rm" data-id="${esc(r.id)}" title="Remove">Remove</a></div>`).join("");
+      const st = await settings(), kept = await autoTotal();
+      $(".oauto").innerHTML = `<div class="os">By itself</div>
+        <label class="ochk"><input type="checkbox" data-set="keep"${st.keep ? " checked" : ""}><span>Keep what I look at and the
+          area around me<div class="odim">up to ${MB(st.budget)} of all maps${kept ? ` · kept now: ${MB(kept)}` : ""}` +
+          `${iOS && !standalone ? " · in the Home Screen app" : ""}</div></span></label>
+        <label class="ochk"><input type="checkbox" data-set="update"${st.update ? " checked" : ""}><span>Update saved maps by
+          themselves<div class="odim">up to ${MB(st.maxUpdate)}; a bigger update asks first</div></span></label>
+        ${autoNote ? `<div class="odim oerr">${esc(autoNote)}</div>` : ""}`;
+      if (upd && Lx && mx && net.on && !job) autoUpdate(Lx, mx, st);
       if (navigator.storage && navigator.storage.estimate) {
         const s = await navigator.storage.estimate().catch(() => null);
         if (s) $(".ofoot").textContent = `Kept on this device: ${MB(s.usage)}` + (s.quota ? ` · room for ${MB(Math.max(0, s.quota - s.usage))} more` : "");
       }
       if (opts.onSaved) opts.onSaved();
+    }
+    // a saved map's update, no bigger than the limit, by itself; a map saved for its views gets its views' map data
+    // again too (the pages and the view's tiles stay one version)
+    async function autoUpdate(Lx, mx, st) {
+      const tag = key + "@" + Lx.version;
+      if (!st.update || updTried.has(tag)) return;
+      const rec = await getMeta("tiles", key);
+      // the views' map data again only where a tile file changed (or the save is from before the hashes were kept)
+      const now = tileHashes(Lx), was = mx.tiles;
+      const changed = !was || Object.keys(now).some(f => now[f] !== was[f]);
+      const views = mx.lite && changed && window.StreamsTiles ? (rec ? rec.regions.filter(r => r.data) : []) : [];
+      const bytes = (todoBytes || 0) + views.reduce((t, r) => t + StreamsTiles.estimate(r.b).bytes, 0);
+      if (bytes > st.maxUpdate) return;
+      updTried.add(tag);
+      await run(async j => {
+        const r = await saveArea(key, mx.lite ? null : opts.label, j, mx.lite);
+        for (const v of views) await StreamsTiles.saveView(v.b, j);
+        msg(`Updated by itself: ${MB(r.fetched)} downloaded. Reload the page to see the new maps.`, "ook");
+      });
     }
     const bar = (done, total, what) => {
       $(".obar i").style.width = (total ? Math.min(100, done / total * 100) : 0).toFixed(1) + "%";
@@ -542,6 +667,7 @@
         : `Saving tiles: ${done.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} · keep this page open`;
     };
     async function run(fn) {
+      if (job && job.auto) { job.cancel(); await autoBusy; }
       if (job) return;
       msg("");
       el.classList.add("busy"); bar(0, 0, "maps");
@@ -551,6 +677,10 @@
       try { await fn(j); } catch (e) { msg(why(e), "oerr"); }
       finally { endJob(); el.classList.remove("busy"); await refresh(false).catch(() => {}); }
     }
+    el.addEventListener("change", e => {
+      const i = e.target.closest("[data-set]");
+      if (i) settings({[i.dataset.set]: i.checked}).then(() => refresh(false));
+    });
     el.addEventListener("click", async e => {
       const a = e.target.closest("[data-act]");
       if (!a || a.disabled) return;
@@ -602,7 +732,8 @@
     }
     refresh(true);
     onNet(on => { if (on) refresh(true); });
-    return {refresh: () => refresh(false), showView: showV};
+    return {refresh: () => refresh(false), showView: showV, note: t => { if (!job || job.auto) $(".opt").textContent = t;
+      el.classList.toggle("auto", !!t); }};
   }
 
   // ---- the 2D area map (06_map.py: after initDrainageMap) ----
@@ -717,7 +848,20 @@
     const host = opts.host || document.body;
     const sec = document.createElement("div");
     host.appendChild(sec);
-    panel(sec, {label: ((window.MAP3D || {}).lbl || {}).title, view: opts.view, map});   // view: the 2D map (map3d.html flat)
+    const P = panel(sec, {label: ((window.MAP3D || {}).lbl || {}).title, view: opts.view, map});
+    if (P) panels.push(P);
+    // by itself: the view you stop on, and the area around you (at opening and every 10 minutes)
+    let still = null;
+    const look = () => { clearTimeout(still); still = setTimeout(() => {
+      if (map.getZoom() < 11) return;
+      const c = map.getCenter();
+      autoKeep(areaKey, c.lat, c.lng, "view");
+    }, KEEP_IDLE); };
+    map.on("movestart", () => clearTimeout(still));
+    map.on("moveend", look);
+    look();
+    here(areaKey);
+    setInterval(() => { if (!document.hidden) here(areaKey); }, 600e3);   // view: the 2D map (map3d.html flat)
     let undo = null;
     onNet(async on => {
       const far = [...document.querySelectorAll("input[name=base]")].filter(r => r.value !== "topo");
@@ -809,6 +953,8 @@
   }
 
   window.StreamsOffline = {map2d, map3d, overview, page, check, onNet, test: setTest, root: ROOT, area: areaKey, tool,
+                           auto: {settings, keep: autoKeep, here, busy: () => autoBusy, total: autoTotal,
+                                  reset: () => { autoRuns = []; updTried.clear(); }},   // reset: tests (the hourly limits)
                            net: () => net.on, canSave: CAN,
                            saved: async key => !!(CAN && await getMeta("area", key || areaKey))};   // (map_gauges.js)
 })();
