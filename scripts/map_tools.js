@@ -19,6 +19,8 @@
 //                                  offline-plan.md's P4). Off by default and at each launch; kept on while going between
 //                                  the 2D and 3D maps (sessionStorage). The browser lets the lock go when the page is
 //                                  hidden; it is asked for again when the page shows. Not shown where the browser can't.
+//                                  With the page layout (map_shell.js, option A) it is an entry of the layout's menu,
+//                                  after Measure, and the button over the map shows only while the screen is kept on.
 window.mapTools = (function () {
   "use strict";
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -112,6 +114,27 @@ window.mapTools = (function () {
                      : "Keep the screen on while following a route (uses battery)";
     const n = awakeBox.querySelector(".mt-awake-note");
     n.textContent = awakeNote; n.hidden = !awakeNote;
+    const mi = document.querySelector("#shell-menu .sh-awake");          // the layout's menu entry
+    if (mi) {
+      mi.setAttribute("aria-pressed", wanted ? "true" : "false");
+      mi.querySelector("small").textContent = awakeNote || (wanted ? "On: the screen stays on while the map shows. Tap to stop."
+                                                                   : "For following a route (uses battery)");
+    }
+  }
+  const flipAwake = () => { if (wanted) letGo(); else { wanted = true; keepWanted(true); hold(); paintAwake(); } };
+  // the layout's menu (map_shell.js), made once the map is: the switch goes there, after Measure
+  function awakeMenu(n = 0) {
+    const m = document.getElementById("shell-menu");
+    if (!m) { if (window.mapShell && n < 60) setTimeout(() => awakeMenu(n + 1), 500); return; }
+    if (m.querySelector(".sh-awake")) return;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "sh-mi sh-awake";
+    b.innerHTML = `<svg class="shi" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/>` +
+      `<circle cx="12" cy="11" r="2.6"/></svg><span>Keep screen on<small></small></span>`;
+    const at = m.querySelector(".sh-meas") || m.querySelector(".sh-oflw");
+    if (at) at.after(b); else m.appendChild(b);
+    b.onclick = flipAwake;
+    paintAwake();
   }
   async function hold() {
     if (!wanted || (lock && !lock.released) || asking || document.visibilityState !== "visible") return;
@@ -143,12 +166,13 @@ window.mapTools = (function () {
       `<path d="M12 5.6v1.3M12 15.1v1.3M8.2 11h-1.3M17.1 11h-1.3M9.3 8.3l-.9-.9M15.6 14.6l-.9-.9M9.3 13.7l-.9.9M15.6 7.4l-.9.9" ` +
       `stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>Screen on</span></button>` +
       `<div class="mt-awake-note" hidden></div>`;
-    awakeBox.querySelector("button").onclick = () => { if (wanted) letGo(); else { wanted = true; keepWanted(true); hold(); paintAwake(); } };
+    awakeBox.querySelector("button").onclick = flipAwake;
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") hold(); });
     map.addControl({onAdd: () => awakeBox, onRemove: () => { awakeBox.remove(); awakeBox = null; }}, "bottom-right");
     try { wanted = sessionStorage.getItem(AWAKE) === "1"; } catch (e) { wanted = false; }
     paintAwake();
     if (wanted) hold();
+    awakeMenu();
   }
 
   function coords(map) {
@@ -210,7 +234,8 @@ window.mapTools = (function () {
 .mt-awake{background:#fff;font:12px/1.35 system-ui,-apple-system,sans-serif}
 .mt-awake button{width:auto;height:auto;min-height:32px;display:flex;align-items:center;gap:5px;padding:4px 9px;font:inherit;font-weight:600;color:#1d1d1f}
 .mt-awake.on button{color:#fff;background:#e8590c}.mt-awake.on button:hover{background:#d9480f}
-.mt-awake-note{padding:4px 8px 6px;max-width:170px;color:#a61e4d;border-top:1px solid #ddd}`;
+.mt-awake-note{padding:4px 8px 6px;max-width:170px;color:#a61e4d;border-top:1px solid #ddd}
+.shell .mt-awake:not(.on){display:none}`;
     document.head.appendChild(st);
   }
   return {measure, coords, pin, measuring: () => on,
