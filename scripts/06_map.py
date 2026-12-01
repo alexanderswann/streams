@@ -2269,6 +2269,7 @@ with open(f"{MAP_OUT}/stream_map_3d.html", "w") as f:
     f.write(page3d.replace(tag3d, tag3d + "\n<script>" + _page_file("map_score.js") + "</script>\n<script>"
                            + _page_file("layer_order.js") + "</script>\n<script>" + _page_file("map_routes.js") + "</script>\n<script>"
                            + _page_file("map_land.js") + "</script>\n<script>" + _page_file("map_tools.js") + "</script>"
+                           + "\n<script>" + _page_file("map_search.js") + "</script>"      # the map search (names.js: tiles.py)
                            # the page's layout, phone first (map_shell.js, the user's option A of 2026-11-30)
                            + "\n<script>" + _page_file("map_shell.js") + "</script>"))
 
@@ -2286,7 +2287,8 @@ if LBL.get("cell"):
     with open(f"{MAP_OUT}/stream_map_3d.html", "w") as f:
         f.write(_p3.replace(tag3d, tag3d + "\n<script>" + _js + "</script>", 1))
     del _p3, _js
-# vector tiles for the pages (tiles.py: map.pmtiles, detail.pmtiles, map3d_core.js, index.js), from the files above
+# vector tiles for the pages (tiles.py: map.pmtiles, detail.pmtiles, map3d_core.js, index.js, and the search's
+# names.js), from the files above
 import tiles
 tiles.build(MAP_OUT)
 # the 2D map: the 3D page as it now stands (its calendar and cell coverage in), flat (map3d.html: window.MAP_FLAT)

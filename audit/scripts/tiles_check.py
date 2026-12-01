@@ -88,7 +88,7 @@ for area in AREAS:
     heavy = {}
     for (z, x, y), b in T.items():
         heavy[z] = max(heavy.get(z, 0), len(b))
-    size = {f: round(os.path.getsize(f"{d}/{f}") / 1e6, 2) for f in ("map.pmtiles", "detail.pmtiles", "map3d_core.js", "index.js")}
+    size = {f: round(os.path.getsize(f"{d}/{f}") / 1e6, 2) for f in ("map.pmtiles", "detail.pmtiles", "map3d_core.js", "index.js", "names.js")}
     print(f"{area}: {'FAIL' if problems else 'ok'}; {len(feats):,} reaches, {len(layers)} layers; MB {size}; "
           f"heaviest tile KB by zoom {{{', '.join(f'{z}: {v // 1000}' for z, v in sorted(heavy.items()))}}}")
     for q in problems:

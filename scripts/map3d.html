@@ -226,6 +226,12 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   map.once("load", () => { started = true; });
   map.on("error", e => { console.error(e && e.error ? e.error : e); if (!started) map.triggerRepaint(); });
   if (FLAT) map.touchZoomRotate.disableRotation();
+  // the map search (map_search.js): in the shell's bar (map_shell.js), else a button heading the controls at the top
+  // left; a feature it finds opens its popup
+  // as a tap would (openAt, set by wireInteraction), its layer turned on first if it was off
+  const search = window.streamSearch ? streamSearch.init({map, D, open: (...a) => { if (openAt) openAt(...a); },
+    layerOn: k => { const cb = document.querySelector(`input[data-o="${k}"]`);
+                    if (cb && !cb.checked) { cb.checked = true; cb.dispatchEvent(new Event("change", {bubbles: true})); } }}) : null;
   map.addControl(new maplibregl.NavigationControl({visualizePitch: !FLAT, showCompass: !FLAT}), "top-left");
   map.addControl(new maplibregl.FullscreenControl(), "top-left");
   // "my location", as on the 2D map: a dot that follows you once the browser has a fix
@@ -590,6 +596,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     wireInteraction();
     restyle();
     go();
+    if (search) search.start();     // the search the link carried (map_search.js)
     // live gauge readings and My Waters (map_gauges.js): the ★ button under "my location"; a gauge of this map shown by
     // its popup; its dot takes the colour of the newest reading the phone has
     if (window.gaugeLive) {
@@ -1129,11 +1136,13 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     const sync = () => { const c = map.getCenter();
       to2d.href = `${OTHER}#${c.lat.toFixed(5)},${c.lng.toFixed(5)},${Math.round(map.getZoom()) + 1}` + layerPart() +
         (window.streamFilter ? streamFilter.part() : "") +          // and the stream filter (map_filter.js)
-        (window.streamSpecs ? streamSpecs.part() : ""); };          // and the similar streams (map_specs.js)
+        (window.streamSpecs ? streamSpecs.part() : "") +            // and the similar streams (map_specs.js)
+        (window.streamSearch ? streamSearch.part() : ""); };        // and the search (map_search.js)
     map.on("moveend", sync); sync();
     document.getElementById("layers").addEventListener("change", sync);
     document.addEventListener("streamfilter", sync);
     document.addEventListener("streamlike", sync);
+    document.addEventListener("streamsearch", sync);
     to2d.addEventListener("click", sync);
     // "Go to": another area's 3D map, or the map of all areas at this view
     const asel = document.getElementById("areasel");

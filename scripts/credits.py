@@ -158,6 +158,14 @@ SOURCES = [
       "No licence stated; the Census Bureau asks to be cited as the source.",
       "https://www.census.gov/about/policies/citation.html", "U.S. Census Bureau, TIGER/Line Shapefiles, 2024",
       hosts=("www2.census.gov",)),
+    S("gazetteer", "streams", "Gazetteer Files (2024): places, county subdivisions, ZIP Code Tabulation Areas",
+      "U.S. Census Bureau", "https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html",
+      "The Census Bureau's lists of cities, towns, villages and other places, of county subdivisions (New England's "
+      "towns, townships) and of ZIP Code Tabulation Areas, each with an interior point and its land area.",
+      "The towns and ZIP codes the map search finds, in and near each map (a ZIP code named with its nearest place).",
+      "all", "Public domain (a U.S. Government work); the Census Bureau asks to be cited as the source.",
+      "https://www.census.gov/about/policies/citation.html", "U.S. Census Bureau, 2024 Gazetteer Files",
+      hosts=("www2.census.gov/geo/docs/maps-data/data/gazetteer",), accessed=("_national/census_gazetteer/*.zip",)),
     S("tigerweb", "lakes", "TIGERweb counties and towns", "U.S. Census Bureau", "https://tigerweb.geo.census.gov/",
       "The Census Bureau's map service of counties and towns.",
       "The county of each piece of private land on the land-ownership layer, whose popup links to that county's parcel "

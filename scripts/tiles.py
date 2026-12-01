@@ -14,7 +14,9 @@ wrote (map3d_data.js, map3d_layers.js, routes_data.js), into the same folder:
   land_core.js    its popups read (land(): map_land.js reads them once the layer is turned on);
   relief.pmtiles  the "DEM color relief" overlay, each range's hillshade.png as raster tiles (relief());
   index.js        per reach outside lakes: miles, fish score, drainage, flow, species, gradient, lower end, order (the
-                  filters' and Similar streams' mile counts), loaded after the first view.
+                  filters' and Similar streams' mile counts), loaded after the first view;
+  names.js        the map search's names (mapsearch.py: streams, lakes, falls, access points, gauges, drainages, and
+                  the Census's places and ZIP codes nearby), loaded the first time the search is used.
 The pages read them through lib/streams/map_tiles.js. A layer added to TILED needs its own key there as the page's
 source name (map3d.html: src(k, D[k])). Usage: tiles.py <area output folder>"""
 import gzip, io, json, math, os, sys, time
@@ -23,6 +25,7 @@ import shapely
 from shapely.geometry import shape
 
 sys.path.insert(0, os.path.dirname(__file__))
+import mapsearch
 import tilelib
 import troutcal
 
@@ -453,6 +456,9 @@ def build(src, out=None, D=None, R=None):
     ij = "window.STREAMS_INDEX=" + json.dumps(cols, separators=(",", ":")) + ";\n"
     open(f"{out}/index.js", "w").write(ij)
     print("index.js", len(ij), "bytes; gz", len(gzip.compress(ij.encode(), 9)))
+    # the map search's names (mapsearch.py), loaded by the page the first time the search is used
+    cnt, nb = mapsearch.build(D, out, tuple(shapely.total_bounds(np.array(geoms, dtype=object))), stream_minzoom)
+    print("names.js", nb, "bytes;", ", ".join(f"{k} {v}" for k, v in sorted(cnt.items())))
     layers = sorted(m["id"] for m in ts.layers_meta)
     lnd = land(src, out)
     rel = relief(src, out, D.get("relief"))
