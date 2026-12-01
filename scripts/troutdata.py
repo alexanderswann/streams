@@ -60,7 +60,7 @@ Downloads are cached for a week in <area>/_shared/cache (REFRESH=1 forces). A so
 earlier download, with a dated NOTE, and its records' labels and its waters' designation say "(as of <date>)"
 (netfetch.py); only a source never downloaded is left out (_try) or stops the step.
 """
-import os, io, re, time, datetime as dt, requests, shapely, numpy as np, pandas as pd, geopandas as gpd
+import os, io, re, html, time, datetime as dt, requests, shapely, numpy as np, pandas as pd, geopandas as gpd
 from shapely.geometry import box
 from config import REGIONS, CRS, EPSG, SHARED, has
 import netfetch
@@ -150,20 +150,31 @@ def _waters(g, name, designation, buffer=25, brook=False):
 # window where it gives them (TWRA). Lakes are left out: the score is for streams. Collected while _load() reads the
 # sources, from the very downloads the trout records come from (no download of its own)
 _stk = []
-STOCK_COLS = ["Name", "prog", "note", "dh", "dh_text", "point", "last", "geometry"]
+STOCK_COLS = ["Name", "prog", "note", "dh", "dh_text", "point", "last", "fish", "fish_year", "fish_kind", "fish_mi",
+              "fish_key", "geometry"]
+# The fish counts where a state publishes them (the user, 2026-12-01: "Fish counts where published"): fish (the
+# number stocked in fish_year), fish_kind ("planned": an allocation or schedule; "actual": stockings done), fish_mi (the
+# miles the count is for, where the source gives them: PFBC's sections), fish_key (one water the count is for: records
+# of the same key share it). stocked.py turns a count into fish per mile of the stocked water. Elsewhere none
 
 
-def _stocked(g, name, prog, note, dh=False, dh_text=None, last=None, buffer=25):
+def _stocked(g, name, prog, note, dh=False, dh_text=None, last=None, buffer=25, fish=None, fish_year=None,
+             fish_kind=None, fish_mi=None, fish_key=None):
     if not len(g):
         return
     pt = bool((g.geom_type == "Point").all())
     geom = g.geometry if pt or g.geom_type.isin(["Polygon", "MultiPolygon"]).all() else g.buffer(buffer)
     _stk.append(gpd.GeoDataFrame(dict(
         Name=pd.Series(name, index=g.index).fillna("").astype(str).str.replace(r"\s*\(.*?\)", "", regex=True)
-        .str.replace(r"(?i)\s+(?:lower|upper|middle|section\s+\w+|sec\.?\s*\d+|DH)$", "", regex=True).str.strip(),
+        .str.replace(r"(?i)[\s-]+(?:lower|upper|middle|section\s+\w+|sec\.?\s*\d+|DH)$", "", regex=True).str.strip(),
         prog=pd.Series(prog, index=g.index).astype(str), note=pd.Series(note, index=g.index).astype(str),
         dh=pd.Series(dh, index=g.index).astype(bool), dh_text=pd.Series(dh_text, index=g.index, dtype=object),
-        point=pt, last=pd.Series(last, index=g.index, dtype=object)),
+        point=pt, last=pd.Series(last, index=g.index, dtype=object),
+        fish=pd.to_numeric(pd.Series(fish, index=g.index, dtype=object), errors="coerce"),
+        fish_year=pd.to_numeric(pd.Series(fish_year, index=g.index, dtype=object), errors="coerce"),
+        fish_kind=pd.Series(fish_kind, index=g.index, dtype=object),
+        fish_mi=pd.to_numeric(pd.Series(fish_mi, index=g.index, dtype=object), errors="coerce"),
+        fish_key=pd.Series(fish_key, index=g.index, dtype=object)),
         geometry=shapely.make_valid(geom.values) if not pt else geom.values, crs=CRS))
 
 
@@ -248,10 +259,73 @@ def _vt():
         g["geometry"] = [x.geoms[0] if x.geom_type == "MultiPoint" else x for x in g.geometry]
         ev.append(_ev(g, "VT F&W stocking", g.Waterbody, 2021, True,
                       "on Vermont's 2021 trout stocking list (" + g.Species + ")"))
-        trout_ = g.Species.str.contains("BKT|RBT|BNT|BRT", case=False) & (~g.Waterbody.fillna("").str.contains(LAKE)
-                                                                         | g.Waterbody.fillna("").str.contains(RUNNING))
-        _stocked(g[trout_], g.Waterbody[trout_], "VT", "on Vermont's 2021 trout stocking list (" + g.Species[trout_] + ")")
+        # each site of the 2021 list a record of its own, with its town: Vermont's stocking search counts the fish
+        # stocked on each water in each town (_vt_counts), shared by that water's sites in that town (fish_key)
+        p_ = s.copy()
+        p_["Town"] = p_["Town"].fillna("").astype(str).str.strip()
+        trout_ = p_.Species.fillna("").str.contains("BKT|RBT|BNT|BRT", case=False) & (
+            ~p_.Waterbody.fillna("").str.contains(LAKE) | p_.Waterbody.fillna("").str.contains(RUNNING))
+        p_ = p_[trout_]
+        p_["geometry"] = [x.geoms[0] if x.geom_type == "MultiPoint" else x for x in p_.geometry]
+        cnt = _vt_counts()
+        # a water's count in the site's town, else the water's in all towns (rows with no town, a site's town spelled
+        # otherwise): then every site of that water shares it
+        key_ = [k_ if k_ in cnt else w_ + "|*" for k_, w_ in zip(
+            (p_.Waterbody.fillna("").map(_wkey) + "|" + p_.Town.str.lower()).values, p_.Waterbody.fillna("").map(_wkey).values)]
+        c_ = [cnt.get(k_) for k_ in key_]
+        _stocked(p_, p_.Waterbody, "VT", "on Vermont's 2021 trout stocking list (" + p_.Species.fillna("") + ")",
+                 fish=[c[0] if c else None for c in c_], fish_year=[c[1] if c else None for c in c_],
+                 fish_kind=[c[2] if c else None for c in c_], fish_key=["VT|" + k_ if c else None for k_, c in zip(key_, c_)])
     return ev, wa
+
+
+VT_STOCKING = "https://anrweb.vt.gov/FWD/FW/FishStockingSearch.aspx"
+_wkey = lambda n: re.sub(r"[^a-z ]", "", str(n).lower()).strip()
+
+
+def _vt_counts():
+    """Vermont's stocking search (ANR, the statewide trout stockings since 2009, with the numbers planned and stocked):
+    {"<water>|<town>": (trout stocked, year, "actual" / "planned")}, the latest year with completed stockings (their
+    actual numbers), else the year's scheduled ones (planned). Read a week at a time (netfetch.fresh_copy); {} where
+    it can't be read (no count: the stocked score stays as it is there)."""
+    def fetch():
+        out = None
+        for yr in (THIS_YEAR, THIS_YEAR - 1):
+            for sched, kind in (("Completed Stockings", "actual"), ("Scheduled Stockings", "planned")):
+                h = netfetch.get(VT_STOCKING, headers=UA, timeout=(20, 120)).text
+                hid = dict(re.findall(r'<input type="hidden" name="([^"]+)" id="[^"]*" value="([^"]*)"', h))
+                data = {**{k: html.unescape(v) for k, v in hid.items()}, "ctl00$body$ddlYear": str(yr),
+                        "ctl00$body$ddlWaterbody": "", "ctl00$body$ddlTown": "", "ctl00$body$ddlSpecies": "",
+                        "ctl00$body$ddlCounty": "", "ctl00$body$ddlSchedule": sched, "ctl00$body$btnSearch": "Search"}
+                t = netfetch.post(VT_STOCKING, headers=UA, timeout=(20, 300), data=data).text
+                rows = [[html.unescape(re.sub(r"<[^>]+>", "", c)).strip() for c in re.findall(r"<td[^>]*>(.*?)</td>", r_, re.S)]
+                        for r_ in re.findall(r"<tr[^>]*>(.*?)</tr>", t, re.S)]
+                rows = [r_ for r_ in rows if len(r_) == 11 and r_[0] == str(yr)]
+                if rows:
+                    out = dict(year=yr, kind=kind, rows=rows)
+                    break
+            if out:
+                break
+        if out is None:
+            raise RuntimeError("Vermont's stocking search gave no rows")
+        return out
+    try:
+        d = netfetch.fresh_copy("vt-stocking-counts", 7) or netfetch.last_good("vt-stocking-counts", fetch,
+                                                                                 "Vermont's stocking search")
+    except netfetch.NetworkDown:
+        raise
+    except (RuntimeError, requests.RequestException, ValueError):
+        return {}
+    col = 6 if d["kind"] == "actual" else 5        # Actual Number Stocked / Planned Number Stocked
+    tot = {}
+    for r_ in d["rows"]:
+        if not re.search(r"BKT|RBT|BNT|BRT", r_[4]):
+            continue
+        n = pd.to_numeric(r_[col].replace(",", ""), errors="coerce")
+        if pd.notna(n) and n > 0:
+            for k in (_wkey(r_[1]) + "|" + r_[2].lower().strip(), _wkey(r_[1]) + "|*"):
+                tot[k] = tot.get(k, 0) + int(n)
+    return {k: (n, d["year"], d["kind"]) for k, n in tot.items()}
 
 
 # ---- Virginia ----
@@ -403,9 +477,16 @@ def _pa():
                       [f"stocked with trout in {int(y_)}" + (f" ({w_})" if w_ else "") for y_, w_ in zip(y, what)], lake=False))
         reg = s["Reg_Name"].fillna("").astype(str).str.strip() if "Reg_Name" in s else pd.Series("", index=s.index)
         dh_ = reg.str.contains("Delayed Harvest", case=False)
+        # PFBC's yearly allocation per section: the adult trout it stocks there (brood fish apart), over the section's
+        # length (a plan for the year: "planned")
+        n_ = num("TotalAdultStocked_minusBrood")
+        mi_ = num("Length_MI_")
+        sec_ = s["SecNum"].astype(str) if "SecNum" in s else pd.Series("", index=s.index)
         _stocked(s, s.WtrName, np.where(dh_, "PA:DH", "PA:stocked"),
                  [f"stocked with trout in {int(y_)}" + (f" ({w_})" if w_ else "") + (f"; {r_}" if r_ and r_ != "Stocked Trout Water" else "")
-                  + " (PFBC)" for y_, w_, r_ in zip(y, what, reg)], dh=dh_.values)
+                  + " (PFBC)" for y_, w_, r_ in zip(y, what, reg)], dh=dh_.values,
+                 fish=n_.where(n_ > 0).values, fish_year=y.values, fish_kind="planned", fish_mi=mi_.where(mi_ > 0).values,
+                 fish_key=("PA|" + s.WtrName.astype(str) + "|" + sec_).values)
     k = fetch("pa_stocked_lakes", f"{PFBC}/PFBC_Stocked_Trout_Waters/MapServer/5", fields="WtrName,GNIS_NAME")
     if len(k):
         ev.append(_ev(k, "PFBC stocking", k.WtrName.fillna(k.GNIS_NAME), THIS_YEAR, True,

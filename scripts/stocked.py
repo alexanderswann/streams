@@ -3,7 +3,7 @@
 the year round. Stocked and delayed-harvest water is mostly roadside, summer-warm and fished from October to June, and
 scores low there. This score rates it for what it is: water an agency stocks, in the months it is stocked and fished.
 
-    stocked = 100 x flow_s x (0.35 temp_s + 0.20 length + 0.25 size + 0.20 wading) x DH x burn,   capped at 100
+    stocked = 100 x flow_s x (0.35 temp_s + 0.20 length + 0.25 size + 0.20 wading) x DH x amount x burn,   capped at 100
 
   qualifies  only a reach with stocking or delayed-harvest evidence (11_context.py's stock_prog): on an agency's
              stocked line along half or more of it (its stocked sections, hatchery-supported and delayed-harvest
@@ -26,6 +26,7 @@ scores low there. This score rates it for what it is: water an agency stocks, in
   wading     gradient best 0.5-5 % (runs and pools where stocked fish hold, which an angler can wade), nothing 8 points
              past; and on a big river (mean flow WADE_Q[0] cfs and up) less, to WADE_FLOOR at WADE_Q[1] cfs
   DH         x DH_BONUS on a delayed-harvest section: stocked more heavily, and catch-and-release keeps the fish there
+  amount     where the state publishes its counts, x 0.85-1.15 by trout stocked per mile a year (AMOUNT); x 1 elsewhere
   burn       the fish score's burn term, as it is
 No remoteness term and no access bonus (the user, "Neutral"): fish are put where people can reach them, so roadside
 costs nothing, and remoteness stays a plus only for wild water. No warm-water or heat gate: the season's own
@@ -46,6 +47,14 @@ WADE_Q, WADE_FLOOR = (300.0, 3000.0), 0.5
 WEIGHTS = (0.35, 0.20, 0.25, 0.20)    # temp_s, season length, size, wading
 SEASON_FULL = 16                # half-months of season for full credit: 8 months
 OUT_OF_SEASON = 0.35            # the "When" colours outside the season: holdover fish only
+# Stocking amount (the user, 2026-12-01: "Fish counts where published"): where the state publishes how many trout it
+# stocks on a water (PFBC's sections, Vermont's stocking search), x AMOUNT[2] at AMOUNT[0] fish per mile a year or
+# fewer to x AMOUNT[3] at AMOUNT[1] or more, on a log scale; x 1 at their geometric middle. Where no count is
+# published, x 1: no reach is marked down for missing data. The ends: the 10th and 90th percentiles of fish per mile,
+# by miles, over the counted stocked reaches of the maps that have counts (2026-12-01: se_pa 168 mi, PFBC's planned
+# allocations, median 1,050 a mile; central_vt 147 mi, Vermont's actual 2026 stockings, median 261): 176 and 1,851;
+# x 1 at about 570 a mile, their geometric middle
+AMOUNT = (175.0, 1850.0, 0.85, 1.15)
 
 # half-month of a date: 0 = Jan 1-15 ... 23 = Dec 16-31
 hm = lambda m, d: 2 * (m - 1) + (1 if d >= 16 else 0)
@@ -212,9 +221,17 @@ def length(n):
     return min(n / SEASON_FULL, 1.0)
 
 
-def combine(Q, Tm, Ln, S, Wd, dh, B):
+def amount(pm):
+    """The stocking-amount factor from trout stocked per mile a year (None or NaN: no count published, 1)."""
+    if pm is None or not np.isfinite(pm) or pm <= 0:
+        return 1.0
+    f = (math.log10(pm) - math.log10(AMOUNT[0])) / (math.log10(AMOUNT[1]) - math.log10(AMOUNT[0]))
+    return AMOUNT[2] + (AMOUNT[3] - AMOUNT[2]) * min(max(f, 0.0), 1.0)
+
+
+def combine(Q, Tm, Ln, S, Wd, dh, B, F=1.0):
     """The score as the page works it out (map_score.js ssParts), before rounding."""
-    x = 100 * Q * (WEIGHTS[0] * Tm + WEIGHTS[1] * Ln + WEIGHTS[2] * S + WEIGHTS[3] * Wd) * (DH_BONUS if dh else 1.0) * B
+    x = 100 * Q * (WEIGHTS[0] * Tm + WEIGHTS[1] * Ln + WEIGHTS[2] * S + WEIGHTS[3] * Wd) * (DH_BONUS if dh else 1.0) * F * B
     return min(max(x, 0.0), 100.0)
 
 
@@ -226,10 +243,11 @@ def _dec(v, d=None):
     return t.replace("0.", ".", 1) if t.startswith(("0.", "-0.")) else t
 
 
-def parts(Q, Tm, S, Wd, Tc, hs, how, dh, B, score):
+def parts(Q, Tm, S, Wd, Tc, hs, how, dh, B, score, F=1.0):
     """sx: the stocked score's terms for the page (map_score.js ssParts), space-separated: flow_s, temp_s, size,
     wading, the season's mean water temperature (C, one decimal), the season as runs of half-months ("18-10", "4-17";
-    troutcal.CHARS letters), how it was set (d dh, r dated records, p programme); flags D (delayed harvest) and B<burn>.
+    troutcal.CHARS letters), how it was set (d dh, r dated records, p programme); flags D (delayed harvest), F<the
+    stocking-amount factor> (where a count is published) and B<burn>.
     The four terms carry three decimals, or more where that takes the page's sum off the score; None where none does."""
     on = [h in set(hs) for h in range(HALF)]
     runs = []
@@ -246,9 +264,10 @@ def parts(Q, Tm, S, Wd, Tc, hs, how, dh, B, score):
     head = [f"{Tc:.1f}", ",".join(ch[a] + ch[b] for a, b in runs), {"dh": "d", "dated": "r", "programme": "p"}[how]]
     for d in (3, 4, 5, 6, 8, None):
         q_, t_, s_, w_ = (_dec(v, d) for v in (Q, Tm, S, Wd))
-        fl = (["D"] if dh else []) + ([f"B{_dec(B, d)}"] if B != 1 else [])
+        fl = (["D"] if dh else []) + ([f"F{_dec(F, d)}"] if F != 1 else []) + ([f"B{_dec(B, d)}"] if B != 1 else [])
         b_ = float(fl[-1][1:]) if B != 1 else 1.0
-        if round(combine(float(q_), float(t_), length(len(hs)), float(s_), float(w_), dh, b_)) == score:
+        f_ = float(next(x for x in fl if x[0] == "F")[1:]) if F != 1 else 1.0
+        if round(combine(float(q_), float(t_), length(len(hs)), float(s_), float(w_), dh, b_, f_)) == score:
             return " ".join([q_, t_, s_, w_] + head + fl)
     return None
 
@@ -267,6 +286,8 @@ def score_reaches(props, s_show, tab):
     dh_tx = s_show["stock_dh_text"].to_numpy(object) if "stock_dh_text" in s_show else np.full(n, None, object)
     dated = s_show["stock_h"].to_numpy(object) if "stock_h" in s_show else np.full(n, None, object)
     big = pd.to_numeric(s_show["t_big"], errors="coerce").to_numpy(float)
+    fpm = pd.to_numeric(s_show["stock_fish_pm"], errors="coerce").to_numpy(float) if "stock_fish_pm" in s_show \
+        else np.full(n, np.nan)
     burn = pd.to_numeric(s_show["t_burn"], errors="coerce").fillna(1.0).to_numpy(float)
     recs = props.to_dict("records")
     for i in range(n):
@@ -283,9 +304,10 @@ def score_reaches(props, s_show, tab):
         S = min(max(math.log10(max(big[i], 1e-9)) / math.log10(50), 0.0), 1.0) if np.isfinite(big[i]) else 0.0
         q = p.get("q")
         Wd = wading(float(p["gr"]), None if q is None or (isinstance(q, float) and math.isnan(q)) else float(q))
-        x = combine(Q, Tm, length(len(hs)), S, Wd, dh, burn[i])
+        F = amount(fpm[i])
+        x = combine(Q, Tm, length(len(hs)), S, Wd, dh, burn[i], F)
         sc = int(np.round(x))          # numpy's round (half to even), as the page's rint
-        st = parts(Q, Tm, S, Wd, Tc, hs, how, dh, burn[i], sc)
+        st = parts(Q, Tm, S, Wd, Tc, hs, how, dh, burn[i], sc, F)
         if st is None:
             continue
         ss[i], sx[i], sw[i] = sc, st, hs
@@ -307,7 +329,8 @@ def attrs(s, stock_w, same_water, norm, CRS):
     in it is delayed harvest only along the section). A stocking site (a point) counts for the reaches of its creek's
     name within STOCK_PT_M, else the nearest reach within 300 m and its creek's within 1.5 km, as a trout record does
     (trout_attrs). Reaches lying in a lake are left out: the score is for streams. Nothing here changes the fish score."""
-    cols = ["stock_prog", "stock_note", "stock_dh", "stock_dh_text", "stock_h"]
+    cols = ["stock_prog", "stock_note", "stock_dh", "stock_dh_text", "stock_h", "stock_fish", "stock_fish_year",
+            "stock_fish_kind", "stock_fish_pm"]
     out = pd.DataFrame({"sid": s.sid.values, **{c: pd.Series([None] * len(s), dtype=object) for c in cols}})
     if not len(stock_w):
         return out
@@ -379,8 +402,24 @@ def attrs(s, stock_w, same_water, norm, CRS):
             for i in np.flatnonzero(same):
                 if i not in got or got[i][0] > 0 and bool(e.dh) and not got[i][2]:
                     got[i] = (1, k, bool(e.dh))
+    # fish per mile: a count over the miles its source gives (PFBC's section), else over the reaches its water's
+    # records (fish_key) are read on here, as the map draws them
+    fk = st["fish_key"] if "fish_key" in st else pd.Series(None, index=st.index, dtype=object)
+    L_ = {}
+    for i, (_, k, _) in got.items():
+        if isinstance(fk.at[k], str):
+            L_[fk.at[k]] = L_.get(fk.at[k], 0.0) + s.geometry.iat[i].length / 1609.344
     for i, (pri, k, is_dh) in got.items():
         r = st.loc[k]
+        n_ = pd.to_numeric(r.get("fish"), errors="coerce")
+        if isinstance(fk.at[k], str) and pd.notna(n_) and n_ > 0:
+            mi_ = pd.to_numeric(r.get("fish_mi"), errors="coerce")
+            mi_ = mi_ if pd.notna(mi_) and mi_ > 0 else L_.get(fk.at[k], 0.0)
+            if mi_ > 0:
+                out.iat[i, out.columns.get_loc("stock_fish")] = int(n_)
+                out.iat[i, out.columns.get_loc("stock_fish_year")] = int(r.fish_year) if pd.notna(r.fish_year) else None
+                out.iat[i, out.columns.get_loc("stock_fish_kind")] = r.fish_kind
+                out.iat[i, out.columns.get_loc("stock_fish_pm")] = round(float(n_) / max(mi_, 0.25), 1)
         out.iat[i, out.columns.get_loc("stock_prog")] = r.prog
         out.iat[i, out.columns.get_loc("stock_note")] = r.note
         out.iat[i, out.columns.get_loc("stock_dh")] = r.state if is_dh else None

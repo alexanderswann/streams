@@ -1015,7 +1015,7 @@ the fitted range, so it runs narrower than reality. The fit is in `data/raw/<are
 ## Stocked-trout score (0–100; `scripts/stocked.py`, since 2026-12-01)
 The fish score above is the maps' **wild-trout score**, unchanged. Beside it, a reach with stocking or delayed-harvest
 evidence gets a **stocked-trout score** (the user, 2026-12-01: "Second score + toggle"):
-`100 × flow_s × (35% temp_s + 20% length + 25% size + 20% wading) × DH (1.2) × burn`, capped at 100.
+`100 × flow_s × (35% temp_s + 20% length + 25% size + 20% wading) × DH (1.2) × amount × burn`, capped at 100.
 - **qualifies:** an agency's stocked line along half the reach or more (a quarter where it names the reach's own
   creek), or a stocking site naming its creek within 3 km (`troutdata.stocked_waters`, `stocked.attrs`, from the same
   downloads as the trout records; `11_context.py` writes `stock_*`). No other reach has one.
@@ -1026,6 +1026,11 @@ evidence gets a **stocked-trout score** (the user, 2026-12-01: "Second score + t
   dry months, ice), averaged over the season: the water as it is when it is stocked, not in July–August.
 - **length:** the season's half-months over 16 (8 months full). **size:** as the fish score's, without the brook-trout
   scaling. **wading:** gradient best 0.5–5 %, and less on big rivers (300 → 3,000 cfs mean: to half).
+- **amount** (the user, 2026-12-01: "Fish counts where published"): where the state publishes how many trout it
+  stocks on a water, × 0.85–1.15 by trout a mile a year on a log scale (175 → 1,850 a mile, `stocked.AMOUNT`);
+  × 1 where no count is published. PFBC's yearly section allocations (planned, over each section's miles) and
+  Vermont's stocking search (actual numbers of the latest year, per water and town, over the miles the map reads its
+  sites on). Popups give the count, its year and whether planned or actual (`sf`).
 - No remoteness and no access bonus (the user: "Neutral"); no warm-water or heat gate (the season stands for them).
 The pages' fish-score key has Wild / Stocked / Best of the two; the score filter and "When" follow it. Popups show
 both breakdowns (`map_score.js` ssParts from `sx`, checked against `ss` in `06_map.py` and

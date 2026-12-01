@@ -11,7 +11,7 @@
 // runs this file on every reach of every map.
 // The stocked-trout score (stocked.py; the user, 2026-12-01) has its own row under it where a reach has one (ss), with
 // its breakdown from sx the same way (ssParts): 100 × flow_s × (0.35 temp_s + 0.20 length + 0.25 size + 0.20 wading)
-// × DH × burn. The fish score is the maps' wild-trout score: its row is "Wild score".
+// × DH × amount (where the state publishes its counts: sf) × burn. The fish score is the maps' wild-trout score: its row is "Wild score".
 (function () {
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const clip = v => Math.min(Math.max(v, 0), 1);
@@ -113,13 +113,14 @@
   function ssParts(p) {
     if (!p || p.ss == null || typeof p.sx !== "string" || p.gr == null) return null;
     const t = p.sx.split(" ");
-    const r = {Q: num(t[0]), Tm: num(t[1]), S: num(t[2]), Wd: num(t[3]), Tc: num(t[4]), how: t[6], dh: false, B: 1};
+    const r = {Q: num(t[0]), Tm: num(t[1]), S: num(t[2]), Wd: num(t[3]), Tc: num(t[4]), how: t[6], dh: false, B: 1, F: 1};
     r.runs = (t[5] || "").split(",").filter(Boolean).map(x => [CH.indexOf(x[0]), CH.indexOf(x[1])]);
     r.hs = new Set(r.runs.flatMap(([a, b]) => span(a, b)));
-    t.slice(7).forEach(k => { if (k === "D") r.dh = true; else if (k[0] === "B") r.B = Number(k.slice(1)); });
+    t.slice(7).forEach(k => { if (k === "D") r.dh = true; else if (k[0] === "B") r.B = Number(k.slice(1));
+                              else if (k[0] === "F") r.F = Number(k.slice(1)); });    // the stocking amount (stocked.AMOUNT)
     r.Ln = Math.min(r.hs.size / SFULL, 1);
     r.habitat = SW[0] * r.Tm + SW[1] * r.Ln + SW[2] * r.S + SW[3] * r.Wd;
-    r.raw = 100 * r.Q * r.habitat * (r.dh ? DHB : 1) * r.B;
+    r.raw = 100 * r.Q * r.habitat * (r.dh ? DHB : 1) * r.F * r.B;
     r.x = Math.min(Math.max(r.raw, 0), 100);
     r.score = rint(r.x);
     return r;
@@ -143,6 +144,8 @@
       row("Stocked water", "", `${hab.toFixed(1)}<span class="fsm"> of 100</span>`, "fss");
     const mult = [["In-season flow", "runoff, low water or ice in its season", r.Q]];
     if (r.dh) mult.push(["Delayed harvest", "catch and release keeps the fish", DHB]);
+    // the state's published count (stocked.AMOUNT: 175 a mile or fewer × 0.85, 1,850 or more × 1.15)
+    if (r.F !== 1) mult.push(["Stocking amount", p.sf || "trout stocked a mile a year", r.F]);
     if (r.B !== 1) mult.push(["Fire", "a fire since 2016 (see Fire)", r.B]);
     h += mult.map(([a, b, v]) => row(a, esc(b), times(v))).join("");
     const half = r.x * 2 === Math.round(r.x * 2) && r.x % 1 !== 0;
@@ -154,7 +157,7 @@
   // the popup's stocked lines: the score (with its breakdown), what the agency says, and the delayed-harvest rule
   window.ssRow = function (p) {
     if (!p) return "";
-    const info = (p.st ? `<tr class="str"><td>Stocking</td><td>${esc(p.st)}</td></tr>` : "") +
+    const info = (p.st ? `<tr class="str"><td>Stocking</td><td>${esc(p.st)}${p.sf ? `<div class="dm">${esc(p.sf)}</div>` : ""}</td></tr>` : "") +
       (p.dh ? `<tr class="dhr"><td>Delayed harvest</td><td>${esc(p.dh.replace(/^Delayed harvest /, ""))}</td></tr>` : "");
     if (p.ss == null) return info;
     const r = ssParts(p), head = `<b class="fsn">${esc(p.ss)}</b> · stocked trout${r && r.dh ? ", delayed harvest" : ""}`;

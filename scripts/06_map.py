@@ -1474,9 +1474,15 @@ props["st"] = pd.Series([n_ if q_ else None for n_, q_ in zip(
 props["dh"] = pd.Series([stocked.dh_words(d_, t_) if isinstance(d_, str) and d_ else None for d_, t_ in zip(
     s_show["stock_dh"] if "stock_dh" in s_show else [None] * len(s_show),
     s_show["stock_dh_text"] if "stock_dh_text" in s_show else [None] * len(s_show))], index=props.index, dtype=object)
+# the published count (stocked.AMOUNT), where a state gives one: "2,100 trout stocked in 2026 (planned), about 680 a mile"
+_sfc = lambda c_: s_show[c_].to_numpy(object) if c_ in s_show else np.full(len(s_show), None, object)
+props["sf"] = pd.Series([f"{int(n_):,} trout stocked in {int(y_)} ({k_}), about {int(round(float(m_))):,} a mile"
+                         if q_ and pd.notna(n_) and pd.notna(m_) and pd.notna(y_) else None
+                         for q_, n_, y_, k_, m_ in zip(_q, _sfc("stock_fish"), _sfc("stock_fish_year"), _sfc("stock_fish_kind"),
+                                                       _sfc("stock_fish_pm"))], index=props.index, dtype=object)
 pd.DataFrame({"sid": s_show.sid.values, "name": s_show["name"].values, "fish_score": props.fs.values, "stocked_score": _ss,
               "prog": _prog, "dh": props.dh.values, "season": [stocked.runs_text(h) if h else None for h in _sw],
-              "sx": _sx, "note": props.st.values})[_q].to_csv(f"{MAP_OUT}/stocked_scores.csv", index=False)
+              "sx": _sx, "note": props.st.values, "count": props.sf.values})[_q].to_csv(f"{MAP_OUT}/stocked_scores.csv", index=False)
 print(f"stocked-trout score: {props.ss.notna().sum():,} of {int(_q.sum()):,} stocked reaches ({props.dh.notna().sum():,} "
       f"delayed harvest)" + (f"; WARNING: {int(_q.sum()) - props.ss.notna().sum():,} stocked reaches without one (no "
                               f"trout calendar for them, or their terms don't come to their score)"

@@ -75,7 +75,8 @@ def rebuilt_ss(p):
                 break
             a = (a + 1) % 24
     dh, B = "D" in t[7:], next((float(k[1:]) for k in t[7:] if k[0] == "B"), 1.0)
-    x = 100 * Q * (0.35 * Tm + 0.20 * min(len(hs) / 16, 1.0) + 0.25 * S + 0.20 * Wd) * (1.2 if dh else 1.0) * B
+    F = next((float(k[1:]) for k in t[7:] if k[0] == "F"), 1.0)            # the stocking amount (stocked.AMOUNT)
+    x = 100 * Q * (0.35 * Tm + 0.20 * min(len(hs) / 16, 1.0) + 0.25 * S + 0.20 * Wd) * (1.2 if dh else 1.0) * F * B
     return min(max(x, 0.0), 100.0)
 
 
