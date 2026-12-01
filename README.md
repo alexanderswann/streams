@@ -269,7 +269,12 @@ the project, or code that doesn't compile. `publish_when_free.sh` publishes the 
 `wait_live_changed.sh` and `check_live_all.sh` then compare the live site with the pushed copy and the pushed copy with
 `output/`. `fish_moves.py` (every drier piece and every fish score 10+ lower, matched by place) and `flow_moves.py`
 (miles wetter and drier) compare two builds, either of them plain or as the site keeps it (`.gz`).
-`backup_to_x10.sh` copies the project and the notes to the external drive after a publish.
+`backup_to_x10.sh` copies the project and the notes to the external drive after a publish. `batch.sh <from-step> [map ...]` is a
+whole batch: the maps rebuilt in up to two streams under build slots (the biggest leading one), a loud warning when a
+stream has no slot a minute after the start, `13_overview.py` and `14_portable.py`, then every check against the newest
+`baselines/pub_*` (tiles, lines gone and new, fish-score, flow-class and place-matched moves, lake outlets, `run_all.sh`,
+tile sizes, the API keys on the build by count) and one table of gate rows: FAIL, JUDGE (a moves table entry each) or ok.
+`ROOT=<scratch root>` runs it in a clone, `batch.sh checks [map ...]` the checks alone.
 
 **Downloads.** Every download goes through `scripts/netfetch.py`: 15 s to connect, the source's own read timeout, a
 hard limit on each attempt, and a breaker that stops asking a host (or the whole network) that didn't answer three
