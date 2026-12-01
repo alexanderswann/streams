@@ -3,7 +3,7 @@
   "short_name": "Streams",
   "description": "Trout water, waterfalls and swimming holes, with maps you can save for use without a connection.",
   "id": "./",
-  "start_url": "./",
+  "start_url": "./?app",
   "scope": "./",
   "display": "standalone",
   "background_color": "#ffffff",

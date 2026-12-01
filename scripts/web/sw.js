@@ -18,7 +18,7 @@
 // a connection (offline.js registers it with updateViaCache "none", so the browser asks the site for it each time, past
 // its HTTP cache), and skipWaiting / clients.claim below put the new worker in charge at once, open pages included.
 // web/sw-passthrough.js, published in its place, is the kill switch: a worker that answers nothing.
-const VERSION = "2026-11-30b";   // shown on the no-connection page; change it to send this file out again as it is
+const VERSION = "2026-11-30c";   // shown on the no-connection page; change it to send this file out again as it is
 const FILES = "streams-files-v1", TILES = "streams-tiles-v1", META = "streams-meta-v1";
 const ROOT = new URL("./", self.location).href;
 const TILE = /^https:\/\/(basemap\.nationalmap\.gov\/arcgis\/rest\/services\/(USGSTopo|USGSImageryOnly)\/MapServer\/tile\/|s3\.amazonaws\.com\/elevation-tiles-prod\/terrarium\/)/;
@@ -41,6 +41,11 @@ self.addEventListener("message", e => {
 self.addEventListener("fetch", e => {
   const req = e.request, url = req.url;
   if (req.method !== "GET") return;
+  // ?offline-test=0 ends the offline test whatever page it is on (offline.js's "Done"; a page that isn't saved too)
+  if (url.startsWith(ROOT) && /[?&]offline-test=0(&|$)/.test(url)) {
+    test = false;
+    e.waitUntil(caches.open(META).then(c => c.delete(ROOT + "offline-meta/test")).catch(() => {}));
+  }
   if (url.startsWith(ROOT)) {
     const u = new URL(url);
     if (u.search.includes("offline-save") || u.pathname.endsWith("/offline.json") || url === ROOT + "sw.js") {

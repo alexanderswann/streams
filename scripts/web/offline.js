@@ -45,10 +45,22 @@
     return p.includes("/") ? p.split("/")[0] : null; })();
   const iOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const standalone = navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+  // ---- the Home Screen app opens where you left off (the plan's P1): its start address (the manifest's start_url,
+  // "./?app") goes on to the last map you had open, where there is a connection or that map is saved on the phone. The
+  // menu's "Map of all areas" has no ?app and stays. Kept in localStorage: the last map, and the maps saved here ----
+  const LAST = "streams-last", SAVED = "streams-saved";
+  const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } };
+  const savedMark = (key, on) => { const a = (lsGet(SAVED) || []).filter(k => k !== key); if (on) a.push(key); lsSet(SAVED, a); };
+  if (standalone && new URLSearchParams(location.search).has("app") && !location.hash) {
+    const last = lsGet(LAST);
+    if (last && last.u && (navigator.onLine || (lsGet(SAVED) || []).includes(last.area))) location.replace(last.u);
+  }
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const MB = b => b == null ? "?" : b >= 995e6 ? (b / 1e9).toFixed(2) + " GB" : b >= 9.95e6 ? Math.round(b / 1e6) + " MB"
     : b >= 0.1e6 ? (b / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1e3)) + " KB";
   const day = s => new Date(s).toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"});
+  const dayS = s => new Date(s).toLocaleDateString("en-US", {month: "short", day: "numeric"});      // "Nov 30"
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   // ---- the worker, the test switch ----
@@ -160,11 +172,16 @@
   async function saveArea(key, label, job, lite) {
     const L = await list(key);
     const todo = (await missing(key, L)).filter(f => !(lite && TILEFILE.test(f[0]))), total = todo.reduce((s, f) => s + f[1], 0);
-    await caches.delete(STAGE);
-    const stage = await caches.open(STAGE), got = new Map();
+    // a save cut short (the page closed, the phone locked) left the files it had checked in the staging cache: those
+    // this save still needs, in the same version, stay and aren't downloaded again (the plan's P2: resumable)
+    const stage = await caches.open(STAGE), got = new Map(), need = new Map(todo.map(f => [f[0], f]));
+    for (const req of await stage.keys()) {
+      const f = need.get(req.url), r = f && f[3] !== "root" ? await stage.match(req) : null;
+      if (r && r.headers.get("x-offline-hash") === f[2]) got.set(req.url, f[1]); else await stage.delete(req);
+    }
     const report = () => job.progress([...got.values()].reduce((s, v) => s + v, 0), total, "maps");
-    todo.sort((a, b) => b[1] - a[1]);
-    await pool(todo, 3, async ([url, n, h, kind]) => {
+    const rest = todo.filter(f => !got.has(f[0])).sort((a, b) => b[1] - a[1]);
+    await pool(rest, 3, async ([url, n, h, kind]) => {
       for (let attempt = 0; ; attempt++) {
         job.check();
         const [blob, type] = await download(url + "?offline-save=" + h, job.signal, b => { got.set(url, b); report(); });
@@ -187,6 +204,7 @@
                                 bytes, lite: !!lite, files: Object.fromEntries(want(key, L, lite).map(([u, , h]) => [u, h])),
                                 tiles: tileHashes(L)});
     await sweep();
+    savedMark(key, true);
     // the area's gauges' latest readings are kept with it (map_gauges.js fetches them on this)
     document.dispatchEvent(new CustomEvent("streams-saved", {detail: {area: key}}));
     return {bytes, fetched: total};
@@ -198,7 +216,17 @@
     const files = await caches.open(FILES);
     for (const req of await files.keys()) if (!keep.has(req.url)) await files.delete(req);
   }
-  async function removeArea(key) { await putMeta("area", key, null); await sweep(); }
+  async function removeArea(key) { await putMeta("area", key, null); await sweep(); savedMark(key, false); }
+  // persistent storage (the plan's P1): asked for after a save and at each opening of the app with something saved;
+  // WebKit grants it by its own rules (a Home Screen web app among them), and the panel says what it answered
+  async function keepForGood(ask) {
+    if (!CAN || !navigator.storage || !navigator.storage.persisted) return null;
+    try {
+      let p = await navigator.storage.persisted();
+      if (!p && ask && navigator.storage.persist) p = await navigator.storage.persist();
+      return p;
+    } catch (e) { return null; }
+  }
 
   // ---- tiles: USGS topo (2D and 3D base map), AWS terrain (3D) ----
   const tx = (lon, z) => Math.max(0, Math.min(2 ** z - 1, Math.floor((lon + 180) / 360 * 2 ** z)));
@@ -366,11 +394,17 @@
     return s;
   }
   const KEEP_MI = 10, KEEP_Z = 15, KEEP_IDLE = 8000, KEEP_GAP = 90e3, KEEP_HOUR = 8, HERE_MAX = 3;
+  const BIG = 150e6;      // Get ready keeps a map whole up to this (its files and its topo to zoom 13); past it, the view
   const boxAround = (lat, lon, mi) => { const d = mi * 1609.344 / 2 / 111320, dl = d / Math.cos(lat * Math.PI / 180);
     return [[lat - d, lon - dl], [lat + d, lon + dl]]; };
   const inBox = (b, lat, lon) => lat >= b[0][0] && lat <= b[1][0] && lon >= b[0][1] && lon <= b[1][1];
   let autoRuns = [], autoBusy = null, autoNote = "";
   const panels = [];
+  // Android (Chrome and others): the browser's own install prompt, offered in the panel (the plan's P1); an iPhone has
+  // none, so the panel shows the steps there
+  let bip = null;
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); bip = e; panels.forEach(p => p.refresh()); });
+  addEventListener("appinstalled", () => { bip = null; panels.forEach(p => p.refresh()); });
   async function autoKeep(key, lat, lon, kind) {
     if (!CAN || !key || !net.on || job || autoBusy || (iOS && !standalone)) return null;
     const s = await settings();
@@ -464,6 +498,17 @@
 .ofl .obar i { display: block; height: 100%; width: 0; background: #1864ab; transition: width .2s; }
 .ofl .oprog { display: none; } .ofl.busy .oprog { display: block; }
 .ofl.busy button.ob[data-act]:not([data-act=cancel]) { opacity: .45; pointer-events: none; }
+.ofl .oready { background: #e7f5ff; border-radius: 8px; padding: 6px 8px; margin: 2px 0 6px; }
+.ofl .oinst { background: #fff4e6; border-radius: 8px; padding: 7px 9px; margin: 4px 0; color: #5c3d0e; }
+.ofl .oinst ol { margin: 4px 0 4px 18px; padding: 0; } .ofl .oinst a { display: inline-block; margin-top: 4px; }
+.ofl .oapp { margin: 0 0 6px; } .ofl .odet { margin: 4px 0 2px; }
+.ofl-test { position: fixed; z-index: 2000; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(340px, calc(100% - 32px));
+  max-height: 80vh; overflow: auto; background: #fff; border-radius: 14px; box-shadow: 0 8px 30px rgba(0,0,0,.3); padding: 14px 16px;
+  font: 14px/1.4 system-ui, -apple-system, sans-serif; color: #1d1d1f; }
+.ofl-test > div { margin: 7px 0; } .ofl-test .ook { color: #2b8a3e; } .ofl-test .oerr { color: #a61e4d; }
+.ofl-test .odim { color: #6b7280; font-size: 12px; margin-left: 16px; }
+.ofl-test button.ob { margin-top: 8px; width: 100%; min-height: 44px; border: 0; border-radius: 10px; background: #1864ab; color: #fff;
+  font: 600 15px system-ui, -apple-system, sans-serif; }
 .ofl label.ochk { display: flex; gap: 7px; align-items: flex-start; margin: 4px 0; cursor: pointer; }
 .ofl label.ochk input { margin-top: 2px; flex: none; }
 .ofl.auto .oprog { display: block; } .ofl.auto .obar, .ofl.auto [data-act=cancel] { display: none; }
@@ -481,6 +526,14 @@
   function toast(container, text, ms = 6000) {
     let el = container.querySelector(".ofl-net");
     if (!el) { el = document.createElement("div"); el.className = "ofl-net"; container.appendChild(el); }
+    // under the page layout's bar and the notes under it, where they lie over the map (map_shell.js on a phone)
+    let top = 10;
+    const ct = container.getBoundingClientRect().top;
+    for (const id of ["shell-top", "shell-notes"]) {
+      const b = document.getElementById(id);
+      if (b && b.offsetHeight && getComputedStyle(b).position === "fixed") top = Math.max(top, Math.round(b.getBoundingClientRect().bottom - ct + 8));
+    }
+    el.style.top = top + "px";
     el.textContent = text; el.style.display = "";
     clearTimeout(el._t); el._t = setTimeout(() => { el.style.display = "none"; }, ms);
   }
@@ -547,15 +600,24 @@
       return;
     }
     el.innerHTML = `<div class="oh">Offline use <small class="ost"></small></div>
+      <div class="oready"><div class="orow"><div><b class="ort">Get ready for offline</b><div class="odim ors"></div></div>
+        <button class="ob" data-act="ready">Get ready</button></div></div>
+      <div class="oinst" hidden><b>First, put the app on your Home Screen</b><ol><li>Tap Share (the square with the arrow)</li>
+        <li>Tap <b>Add to Home Screen</b></li><li>Open <b>Streams</b> from your Home Screen and tap Get ready there</li></ol>
+        <div class="odim">A map saved in a Safari tab isn't in the app, and Safari clears it after 7 days unused; the Home
+        Screen app keeps it.</div><a class="olink" data-act="anyway">Save in Safari anyway</a></div>
+      <div class="oapp" hidden></div>
+      ${opts.view ? `<div class="orow odet"><div><b>More detail here</b><div class="odim">this view to zoom <select class="ozv"></select>
+        <span class="ozvs"></span></div></div><button class="ob alt" data-act="view">Save</button></div>
+        <label class="ochk"><input type="checkbox" class="oimg"><span>with satellite (USGS imagery)<div class="odim oimgs"></div></span></label>`
+        : `<div class="odim odet"><b>More detail here:</b> on the 2D map, the view on the screen to zoom 16</div>`}
+      <div class="os">Or choose</div>
       <div class="orow"><div><b>This area's maps</b><div class="odim oa">2D and 3D maps, creek profiles, terrain shading</div></div>
         <button class="ob" data-act="area">Save</button></div>
       <div class="olist oas"></div>
       <div class="os">Topo base map (USGS)</div>
       <div class="orow"><div>Whole area to zoom <select class="oza"></select><div class="odim ozas"></div></div>
         <button class="ob alt" data-act="whole">Save</button></div>
-      ${opts.view ? `<div class="orow"><div>This view to zoom <select class="ozv"></select><div class="odim ozvs"></div></div>
-        <button class="ob alt" data-act="view">Save</button></div>
-        <label class="ochk"><input type="checkbox" class="oimg"><span>with satellite (USGS imagery)<div class="odim oimgs"></div></span></label>` : `<div class="odim">To keep a view's detail (zoom 16), save it on the 2D map.</div>`}
       <div class="olist oreg"></div>
       <div class="oauto"></div>
       <div class="otools"></div>
@@ -563,12 +625,24 @@
         <button class="ob alt" data-act="cancel">Stop</button></div></div>
       <div class="odim omsg"></div>
       <div class="odim ofoot"></div>
-      ${iOS && !standalone ? `<div class="otip"><b>iPhone:</b> tap Share, then <b>Add to Home Screen</b>, open Stream maps
-        from the Home Screen and save there. Safari can clear what a tab saved after 7 days unused; the Home Screen app keeps it.</div>` : ""}`;
+`;
     const $ = s => el.querySelector(s);
     const msg = (t, cls) => { $(".omsg").className = "odim omsg" + (cls ? " " + cls : ""); $(".omsg").textContent = t || ""; };
     // pageBytes: the area's pages and small files a view's first save gets too, the area not saved (not its tile files)
-    let L$ = null, meta = null, todoBytes = null, pageBytes = 0, upd = false, drawing = 0;
+    let L$ = null, meta = null, todoBytes = null, pageBytes = 0, upd = false, drawing = 0, plan = {big: false, kit: null};
+    const tab = iOS && !standalone;   // a Safari tab on an iPhone: saving there is shown how to install the app first
+    let anyway = false, resumed = false, readyRun = false, pc = -1;
+    // the page's layout (map_shell.js, option A) shows where this map stands (the plan's P1 badges): a line under the
+    // area's name in the sheet ("✓ Ready offline · Nov 30", "Not saved for offline", "No connection · saved Nov 30";
+    // a tap opens this panel) and the menu entry's second line; a save in progress shows there too
+    let shellAt = null, shellTries = 0;
+    function shell(text, kind, note) {
+      shellAt = [text, kind, note];
+      const S = window.mapShell;
+      if (!S) return;
+      if (!S.on) { if (shellTries++ < 40) setTimeout(() => shell(...shellAt), 500); return; }
+      S.status(text, kind); S.offlineNote(note);
+    }
     // the whole area's choices: zooms 10 to 13, the largest under 60 MB picked
     const [aEst, aPick] = box ? zSel(AREA_Z, box, 6, 6, AREA_DEM, 60e6) : [[], null];
     $(".oza").innerHTML = aEst.map(([z, e]) => `<option value="${z}"${z === aPick ? " selected" : ""}>${z}</option>`).join("");
@@ -585,8 +659,8 @@
         `${e.n > MAX_TILES ? " disabled" : ""}>${z}</option>`).join("");
       const e = est.find(([z]) => z === +s.value);
       const d = window.StreamsTiles ? StreamsTiles.estimate(b) : null;
-      $(".ozvs").textContent = e ? (e[1].n > MAX_TILES ? "zoom in to save more detail"
-        : `≈ ${MB(e[1].bytes + (d ? d.bytes + pageBytes : 0))}, ${d ? (pageBytes ? "the map's pages, " : "") + "the streams' data and " : ""}3D terrain included`) : "";
+      $(".ozvs").textContent = e ? (e[1].n > MAX_TILES ? "· zoom in to save more detail"
+        : `· ≈ ${MB(e[1].bytes + (d ? d.bytes + pageBytes : 0))}, ${d ? (pageBytes ? "the map's pages, " : "") + "the streams' data and " : ""}3D terrain included`) : "";
       $("[data-act=view]").disabled = !e || e[1].n > MAX_TILES;
       const ib = e ? imgBytes(b, 8, +s.value) : 0;
       $(".oimgs").textContent = e ? `≈ ${MB(ib)} more, used for the satellite choice with no connection` : "";
@@ -639,6 +713,56 @@
         `<div class="orow"><div>${t[3]}<div class="odim">${t[4]}</div></div><button class="ob alt" data-act="tool" data-tool="${t[0]}">${t[5]}</button></div>`).join("") : "";
       const rec = await getMeta("tiles", key);
       await loadRegions();
+      // Get ready (the plan's P2; the user: "Whole map + topo"): the map's files whole and the USGS topo to zoom 13
+      // with terrain, or on a map whose kit passes BIG, the view on the screen with its data and topo to zoom 15
+      const whole = rec && rec.regions.find(r => r.id === "area");
+      const rview = rec ? rec.regions.filter(r => r.ready) : [];        // a big map's Get ready: the view it kept
+      const readyWhole = !!(mx && !mx.lite && whole && whole.z >= 13), ready = readyWhole || !!(mx && rview.length);
+      const missAll = Lx ? await missing(key, Lx) : null;
+      const kit = missAll ? missAll.reduce((t, f) => t + f[1], 0) + (box && !(whole && whole.z >= 13) ? estimate(box, 6, 13, 6, AREA_DEM).bytes : 0) : null;
+      plan = {big: kit != null && kit > BIG, kit};
+      // the room the browser gives this site (on an iPhone most of the phone's free space, in the app as in Safari)
+      const se = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate().catch(() => null) : null;
+      const room = se && se.quota ? Math.max(0, se.quota - se.usage) : null;
+      const rb = $("[data-act=ready], [data-act=selftest]");
+      if (ready) {
+        $(".ort").textContent = "✓ Ready offline";
+        $(".ors").textContent = readyWhole ? `saved ${day(mx.saved)} · ${MB((mx.bytes || 0) + (whole.bytes || 0))} with the topo to zoom ${whole.z}`
+          : `${rview.map(r => r.name).join(", ")} to zoom ${rview[0].z} · ${MB(rview.reduce((t, r) => t + (r.bytes || 0), 0))}` +
+            ` · this map is big: More detail here keeps more places`;
+        rb.dataset.act = "selftest"; rb.textContent = "Test offline now"; rb.classList.add("alt");
+      } else {
+        $(".ort").textContent = "Get ready for offline";
+        $(".ors").textContent = tab && !anyway ? "Install the app first (it shows how)"
+          : kit == null ? (net.on ? "" : "Needs a connection to save")
+          : (plan.big ? `This map is big (≈ ${MB(kit)} whole): it keeps ${opts.view ? "the view on the screen" : "10 x 10 mi around the middle of the screen"} with its data and topo to zoom 15`
+            : `≈ ${MB(kit)}: this map's data and pages, and the USGS topo base map to zoom 13`) +
+            (!plan.big && room != null && kit > room ? ` · only ${MB(room)} of room left here: make room first` : "");
+        rb.dataset.act = "ready"; rb.textContent = "Get ready"; rb.classList.remove("alt");
+        rb.disabled = !Lx && !(tab && !anyway);
+      }
+      // a Get ready the page was closed in the middle of goes on, once, at the next opening with a connection
+      const mk = await getMeta("ready", key);
+      if (mk && ready) await putMeta("ready", key, null);
+      else if (mk && !resumed && Lx && net.on && (!job || job.auto) && !(tab && !anyway) && Date.now() - mk.t < 7 * 864e5) {
+        resumed = true; setTimeout(() => getReady(true), 0);
+      }
+      const ap = $(".oapp");      // Android: the browser's install prompt
+      ap.hidden = !bip || standalone;
+      if (!ap.hidden) ap.innerHTML = `<a class="olink" data-act="install">Install the app</a> <span class="odim">· it opens from the` +
+        ` home screen like an app, with or without a connection</span>`;
+      const nReg = rec ? rec.regions.length : 0, sd = mx && dayS(mx.saved);
+      const [sT, sK, sN] = !net.on
+        ? (mx && !mx.lite ? (lost ? ["No connection · the saved copy is incomplete", "warn", "incomplete"] : [`No connection · saved ${sd}`, "ok", `saved ${sd}`])
+          : ready ? ["No connection · the view you got ready works", "ok", "view saved"]
+          : nReg ? ["No connection · only the places you saved", "warn", "places saved"]
+          : ["No connection · this map isn't saved", "warn", "not saved"])
+        : ready ? [`✓ Ready offline · ${sd}`, "ok", "✓ Ready offline"]
+        : mx && !mx.lite && (upd || lost) ? [`Saved ${sd} · ${lost ? "incomplete" : "update available"}`, "warn", lost ? "incomplete" : "update available"]
+        : mx && !mx.lite ? [`Saved ${sd} · Get ready adds the topo ›`, "", `saved ${sd}`]
+        : nReg ? ["Some places kept for offline · Get ready ›", "", "places kept"]
+        : ["Not saved for offline · Get ready ›", "", ""];
+      if (!job || job.auto) shell(sT, sK, sN);
       $(".oreg").innerHTML = (rec ? rec.regions : []).map(r => `<div><span>✓ ${esc(r.name)} to zoom ${r.z} · ${MB(r.bytes)}` +
         `${r.img ? " · with satellite" : ""}${r.auto ? ` · <span class="odim">kept by itself</span>` : ""}` +
         `${r.failed ? ` · <a data-act="retry" data-id="${esc(r.id)}" class="oerr">get the ${r.failed} missing tiles</a>` : ""}</span>` +
@@ -652,9 +776,10 @@
           themselves<div class="odim">up to ${MB(st.maxUpdate)}; a bigger update asks first</div></span></label>
         ${autoNote ? `<div class="odim oerr">${esc(autoNote)}</div>` : ""}`;
       if (upd && Lx && mx && net.on && !job) autoUpdate(Lx, mx, st);
-      if (navigator.storage && navigator.storage.estimate) {
-        const s = await navigator.storage.estimate().catch(() => null);
-        if (s) $(".ofoot").textContent = `Kept on this device: ${MB(s.usage)}` + (s.quota ? ` · room for ${MB(Math.max(0, s.quota - s.usage))} more` : "");
+      if (se) $(".ofoot").textContent = `Kept on this device: ${MB(se.usage)}` + (room != null ? ` · room for ${MB(room)} more` : "");
+      if (mx || (rec && rec.regions.length)) {
+        const kept = await keepForGood(standalone);
+        if (kept != null) $(".ofoot").textContent += kept ? " · kept for good ✓" : " · the phone may clear it if it runs short of space";
       }
       if (opts.onSaved) opts.onSaved();
     }
@@ -681,11 +806,47 @@
       $(".obar i").style.width = (total ? Math.min(100, done / total * 100) : 0).toFixed(1) + "%";
       $(".opt").textContent = what === "store" ? "Storing on this device…" : what === "maps" ? `Saving ${MB(done)} of ${MB(total)} · keep this page open`
         : `Saving tiles: ${done.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} · keep this page open`;
+      if (job && !job.auto) {            // the sheet's line and the menu say it too (the panel may be closed)
+        const p = total ? Math.floor(Math.min(1, done / total) * 100) : 0;
+        if (p !== pc) { pc = p; shell(`${readyRun ? "Getting ready for offline" : "Saving for offline"}: ${what === "tiles" ? "base map" : "map data"} ${p}% · keep the app open`, "", `saving… ${p}%`); }
+      }
     };
+    // Get ready (the plan's P2; the user: "Whole map + topo"): the map's files whole and the USGS topo to zoom 13 with
+    // terrain, or, on a map whose kit passes BIG, the view on the screen with its data and topo to zoom 15. A mark kept
+    // with the saved records ("ready/<area>", gone when it ends or is stopped) lets the next opening go on with it when
+    // the page was closed half-way; the files it had already checked aren't downloaded again (saveArea's staging cache,
+    // saveTiles's tiles)
+    async function getReady(again) {
+      await putMeta("ready", key, {t: Date.now()});
+      readyRun = true;
+      try {
+        await run(async j => {
+          if (again) msg("Going on with Get ready, stopped before it was done…");
+          try {
+            if (!plan.big) {
+              await saveArea(key, opts.label, j);
+              if (box) await saveTiles(key, {id: "area", name: "Whole area", b: box, z0: 6, z: 13, d0: 6, dz: AREA_DEM}, j);
+            } else {
+              const mc = opts.map && opts.map.getCenter();
+              const b = opts.view ? opts.view() : mc ? boxAround(mc.lat, mc.lng, KEEP_MI) : null;
+              if (!b) throw new Error("no view on the screen");
+              const c = [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2], nm = nearName(c[0], c[1]), st = await settings();
+              await saveTiles(key, {id: "v" + Date.now().toString(36), name: nm ? "View near " + nm : "View", b, z0: 8, z: 15,
+                                    d0: 8, dz: VIEW_DEM, data: !!window.StreamsTiles, img: !!st.img, ready: true}, j);
+            }
+          } catch (e) { if (e && e.name === "AbortError") await putMeta("ready", key, null); throw e; }
+          await putMeta("ready", key, null);
+          const kept = await keepForGood(true);
+          msg("Ready offline ✓" + (kept === false ? " (the phone may clear it if it runs short of space)" : "") +
+              ". Check it with Test offline now.", "ook");
+          refresh(true);
+        });
+      } finally { readyRun = false; }
+    }
     async function run(fn) {
       if (job && job.auto) { job.cancel(); await autoBusy; }
       if (job) return;
-      msg("");
+      msg(""); pc = -1;
       el.classList.add("busy"); bar(0, 0, "maps");
       const pr = $(".oprog");
       if (pr.scrollIntoView) pr.scrollIntoView({block: "nearest"});     // the bar, its words and Stop in sight
@@ -703,6 +864,17 @@
       e.preventDefault(); e.stopPropagation();
       const act = a.dataset.act;
       if (act === "cancel") { if (job) job.cancel(); return; }
+      if (act === "anyway") { anyway = true; $(".oinst").hidden = true; draw(); return; }
+      if (tab && !anyway && (act === "ready" || act === "whole" || act === "view" || (act === "area" && !(meta && !upd)))) {
+        $(".oinst").hidden = false; if ($(".oinst").scrollIntoView) $(".oinst").scrollIntoView({block: "nearest"}); return;
+      }
+      if (act === "selftest") { await setTest(true); location.href = location.pathname + "?selftest" + location.hash; return; }
+      if (act === "ready") { await getReady(false); return; }
+      if (act === "install") {
+        const p = bip; bip = null;
+        if (p) { try { p.prompt(); await p.userChoice; } catch (err) { /* dismissed */ } }
+        draw(); return;
+      }
       if (act === "tool") {
         msg("");
         try {
@@ -859,6 +1031,50 @@
 
   // ---- the 3D map (map3d.html, after the map is made) ----
   // opts: {setBase(key), labels(on), host: the element of the layer panel the section goes in}
+  // ---- "Test offline now" (the plan's P2): the page is opened again as with no connection (the test switch, set before
+  // it goes) and checks what a trip needs here: the page and its map from the saved copy, a creek's whole record and
+  // route, the creek profiles, the topo and terrain at the middle of the screen, a GPS fix. "Done" turns the switch off
+  // (?offline-test=0, which sw.js reads too, so no page can be left in the test) ----
+  async function selfTest(map, key) {
+    const out = [], add = (name, ok, hint) => out.push({name, ok, hint});
+    add("This page, from the saved copy", true);
+    await new Promise(r => { if (map.loaded()) r(); else map.once("idle", r); });
+    await sleep(2500);
+    const fs = map.getLayer("streams") ? map.queryRenderedFeatures({layers: ["streams"]}) : [];
+    add("The streams on the screen", fs.length > 0, "Get ready, or More detail here, where you'll be");
+    let rec = null;
+    try {
+      const f = fs.slice().sort((a, b) => (b.properties.fs || 0) - (a.properties.fs || 0))[0];
+      if (f && window.StreamsTiles) rec = await Promise.race([StreamsTiles.full("streams", f.properties, f.id), sleep(8000).then(() => null)]);
+    } catch (e) { rec = null; }
+    add("A creek's details and its route", !!(rec && rec.rt), "Save this map or view again with a connection");
+    const files = await caches.open(FILES);
+    add("Creek profiles", !!(await files.match(href(key + "/profiles.html"))), "Save the whole map (Get ready)");
+    const c = map.getCenter(), t = (tpl, z) => tpl.replace("{z}", z).replace("{x}", tx(c.lng, z)).replace("{y}", ty(c.lat, z));
+    const tiles = await caches.open(TILES);
+    add("USGS topo base map here", !!(await tiles.match(t(TOPO, 13), {ignoreVary: true})), "Get ready, or More detail here for this spot");
+    add("3D terrain here", !!((await tiles.match(t(DEM, 10), {ignoreVary: true})) || (await tiles.match(t(DEM, 12), {ignoreVary: true}))),
+        "Get ready, or More detail here for this spot");
+    let gps = "Allow location for this app, then test again", gpsOk = false;
+    try {
+      const p = navigator.permissions ? await navigator.permissions.query({name: "geolocation"}) : null;
+      if (!p || p.state !== "denied") gps = await new Promise(r => navigator.geolocation.getCurrentPosition(
+        pos => { gpsOk = true; r(`a fix, within ${Math.round(pos.coords.accuracy * 3.28084)} ft`); },
+        () => r("no fix yet: outdoors it needs a minute of open sky"), {timeout: 15000, maximumAge: 60000}));
+    } catch (e) { /* no geolocation */ }
+    add("Your location (GPS)", gpsOk, gps);
+    style();
+    const card = document.createElement("div"), bad = out.filter(o => !o.ok).length;
+    card.className = "ofl-test";
+    card.innerHTML = `<b>${bad ? "Not all ready for no connection" : "Ready for no connection ✓"}</b>` +
+      out.map(o => `<div class="${o.ok ? "ook" : "oerr"}">${o.ok ? "✓" : "✗"} ${esc(o.name)}` +
+        `${o.hint && (!o.ok || o.name.startsWith("Your")) ? `<div class="odim">${esc(o.hint)}</div>` : ""}</div>`).join("") +
+      `<button class="ob">Done: back to normal</button>`;
+    document.body.appendChild(card);
+    card.querySelector("button").onclick = () => { location.href = location.pathname + "?offline-test=0" + location.hash; };
+    window.__offlineSelfTest = out;     // tests read it
+  }
+
   function map3d(map, opts) {
     style();
     const host = opts.host || document.body;
@@ -866,6 +1082,10 @@
     host.appendChild(sec);
     const P = panel(sec, {label: ((window.MAP3D || {}).lbl || {}).title, view: opts.view, map});
     if (P) panels.push(P);
+    // the last map you had open (the Home Screen app goes back to it: LAST)
+    const remember = () => setTimeout(() => lsSet(LAST, {u: location.pathname + location.hash, area: areaKey, t: Date.now()}), 60);
+    map.on("moveend", remember); remember();
+    if (q.has("selftest")) selfTest(map, areaKey);
     // by itself: the view you stop on, and the area around you (at opening and every 10 minutes)
     let still = null;
     const look = () => { clearTimeout(still); still = setTimeout(() => {
@@ -927,24 +1147,45 @@
 
   // ---- the map of all areas (13_overview.py) ----
   // opts: {topo, far: [layers that need a connection], buttons: the list's buttons (data-i: the area's index)}
+  // The marks (the plan's P1 badges): "✓ Ready offline · Nov 30" (the map whole with its topo, or a big map's Get ready
+  // view), "✓ saved", "✓ places saved" (views only); with no connection the maps not saved are greyed. The phone's list
+  // (#start, option A) is drawn again when sorted by distance: 13_overview.py sends "start-cards" then
   function overview(map, areas, opts) {
     style();
     let undo = null;
     const mark = async () => {
       if (!CAN) return;
       const saved = Object.fromEntries((await allMeta("area")).map(m => [m.area, m]));
-      (opts.buttons || []).forEach(bn => {
+      const regs = Object.fromEntries((await allMeta("tiles")).map(m => [m.area, m.regions || []]));
+      opts.buttons = [...new Set([...(opts.buttons || []).filter(b => b.isConnected), ...document.querySelectorAll("#start .a[data-i]")])];
+      opts.buttons.forEach(bn => {
         const a = areas[+bn.dataset.i];
         if (!a) return;
+        const m = saved[a.key], rs = regs[a.key] || [], card = !!bn.closest("#start");
+        bn.classList.toggle("ofl-off", !net.on && !m);
         let s = bn.querySelector(".ofl-b");
-        if (!saved[a.key]) { if (s) s.remove(); return; }
-        if (!s) { s = document.createElement("span"); s.className = "ofl-b"; s.style.cssText = "float:right;color:#2b8a3e;font-size:11px;font-weight:600"; bn.querySelector("b").after(s); }
-        s.textContent = "✓ saved";
-        s.title = "Saved for offline use " + day(saved[a.key].saved);
+        if (!m) { if (s) s.remove(); return; }
+        if (!s) {
+          s = document.createElement("span"); s.className = "ofl-b";
+          if (card) { s.style.cssText = "display:block;color:#2b8a3e;font-size:13px;font-weight:600"; (bn.querySelector("small") || bn.querySelector("b")).after(s); }
+          else { s.style.cssText = "float:right;color:#2b8a3e;font-size:11px;font-weight:600"; bn.querySelector("b").after(s); }
+        }
+        const ready = (!m.lite && rs.some(r => r.id === "area" && r.z >= 13)) || rs.some(r => r.ready);
+        s.textContent = ready ? `✓ Ready offline · ${dayS(m.saved)}` : m.lite ? "✓ places saved" : "✓ saved";
+        s.title = "Saved for offline use " + day(m.saved);
       });
     };
     mark();
+    document.addEventListener("start-cards", mark);
     onNet(on => {
+      mark();
+      const sl = document.querySelector("#start .areas");
+      if (sl) {
+        let n = document.querySelector("#start .ofl-sn");
+        if (!n) { n = document.createElement("p"); n.className = "ofl-sn"; n.style.cssText = "margin:0 0 8px;color:#b35c00;font-size:13px"; sl.before(n); }
+        n.textContent = "No connection: the maps marked saved open; the others need a connection.";
+        n.hidden = on;
+      }
       if (!on && !undo) {
         undo = opts.far.filter(l => map.hasLayer(l));
         undo.forEach(l => map.removeLayer(l));
