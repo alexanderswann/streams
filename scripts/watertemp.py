@@ -70,7 +70,8 @@ elevation and size say. After the fit, its measured sites are fitted again with 
 watershed on limestone or dolomite (bedrock.py's carbonate_share: carb, with the drainage NHDPlus gives the site); where
 that refit misses the sites by CARB_GAIN less, leave-one-out, its coefficient is below zero (cooler) and at least
 CARB_MIN_SITES sites drain watersheds half or more limestone, the map's estimate takes the coefficient as a credit: each reach is
-estimated cooler by coefficient x its own watershed's share (carb_credit in the fit record; scoring.py). The fit itself
+estimated cooler by coefficient x its own watershed's share, from a share of bedrock.DRAINS_MIN (10 %: the user,
+2026-12-01, as the popup's "Drains" line) up (carb_credit in the fit record; scoring.py). The fit itself
 stays as it was, so a reach off limestone reads as before: the credit only cools, never warms a creek (a full refit with
 the term moved other creeks too: 491 mi of the Smokies 2-5 points lower, 36 of them trout reaches; measured
 2026-11-30). On pub_e648f7b's sites the test gives the credit to SE PA (-5.0 C at a whole limestone watershed, 7 sites
@@ -651,7 +652,8 @@ def estimate(air_aug, elev_m, area_km2=None, lake=None, carb=None):
     """Estimated July-August daytime water temperature (C); NaN where an input the fit uses is missing, or the area
     has no fit with skill. Inputs outside the fitted sites' range are held at its edge: a straight line carried
     far past the measured sites isn't evidence. `lake`: lake_term() of each reach; `carb`: the share of each reach's
-    watershed on limestone or dolomite (bedrock.py), cooling it by the area's limestone credit where it has one."""
+    watershed on limestone or dolomite (bedrock.py), cooling it by the area's limestone credit where it has one and the
+    share is bedrock.DRAINS_MIN or more (the fit itself reads every site's share as it is)."""
     rec = fit_record()
     n = len(np.asarray(air_aug))
     if rec is None or not rec.get("ok"):
@@ -659,7 +661,9 @@ def estimate(air_aug, elev_m, area_km2=None, lake=None, carb=None):
     c = _cols(air_aug, elev_m, np.full(n, np.nan) if area_km2 is None else area_km2, lake)
     est = rec["intercept"] + sum(k * np.clip(c[t], *rec["ranges"][t]) for t, k in rec["coef"].items())
     if carb is not None and rec.get("carb_credit"):
-        est = est + rec["carb_credit"] * np.nan_to_num(np.clip(np.asarray(carb, float), 0, 1))
+        from bedrock import DRAINS_MIN       # a share under it gets no credit, as the popup shows no "Drains" line
+        cs = np.nan_to_num(np.clip(np.asarray(carb, float), 0, 1))
+        est = est + rec["carb_credit"] * np.where(cs >= DRAINS_MIN, cs, 0.0)
     return est
 
 

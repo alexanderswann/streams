@@ -356,6 +356,11 @@ def _area_bounds():
 
 # ---- the reaches' values, as 06_map.py reads them ----
 FILE = "bedrock_streams.csv"
+# A reach's watershed share on limestone or dolomite counts from here: the stream popup's "Drains" line (06_map.py) and
+# the water-temperature estimate's limestone credit (watertemp.estimate) both start at it, so a creek the credit cools
+# always says why in its popup. The user, 2026-12-01: "Start at 10 %" (a credit under it moved White Clay Creek, 6 %
+# limestone, and Pennypack Creek, 1 %, over the 74 F warm gate on a tenth of a degree).
+DRAINS_MIN = 0.10
 
 
 def attach(s, dirs):
