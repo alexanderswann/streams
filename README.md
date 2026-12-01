@@ -1027,10 +1027,13 @@ evidence gets a **stocked-trout score** (the user, 2026-12-01: "Second score + t
 - **length:** the season's half-months over 16 (8 months full). **size:** as the fish score's, without the brook-trout
   scaling. **wading:** gradient best 0.5–5 %, and less on big rivers (300 → 3,000 cfs mean: to half).
 - **amount** (the user, 2026-12-01: "Fish counts where published"): where the state publishes how many trout it
-  stocks on a water, × 0.85–1.15 by trout a mile a year on a log scale (175 → 1,850 a mile, `stocked.AMOUNT`);
+  stocks on a water, × 0.85–1.15 by trout a mile a year on a log scale (170 → 1,550 a mile, `stocked.AMOUNT`; a count spread over a
+  mile at least);
   × 1 where no count is published. PFBC's yearly section allocations (planned, over each section's miles) and
   Vermont's stocking search (actual numbers of the latest year, per water and town, over the miles the map reads its
-  sites on). Popups give the count, its year and whether planned or actual (`sf`).
+  sites on), and CT DEEP's annual Fish Stocking Report (PDF, read with pypdf: the adult trout of each stream row of
+  the year it reports, actual, over the miles of DEEP's stocked lines it names by water and town). Popups give the
+  count, its year and whether planned or actual (`sf`).
 - No remoteness and no access bonus (the user: "Neutral"); no warm-water or heat gate (the season stands for them).
 The pages' fish-score key has Wild / Stocked / Best of the two; the score filter and "When" follow it. Popups show
 both breakdowns (`map_score.js` ssParts from `sx`, checked against `ss` in `06_map.py` and

@@ -52,9 +52,12 @@ OUT_OF_SEASON = 0.35            # the "When" colours outside the season: holdove
 # fewer to x AMOUNT[3] at AMOUNT[1] or more, on a log scale; x 1 at their geometric middle. Where no count is
 # published, x 1: no reach is marked down for missing data. The ends: the 10th and 90th percentiles of fish per mile,
 # by miles, over the counted stocked reaches of the maps that have counts (2026-12-01: se_pa 168 mi, PFBC's planned
-# allocations, median 1,050 a mile; central_vt 147 mi, Vermont's actual 2026 stockings, median 261): 176 and 1,851;
-# x 1 at about 570 a mile, their geometric middle
-AMOUNT = (175.0, 1850.0, 0.85, 1.15)
+# 2026 allocations, median 1,050 a mile; ne_ct 234 mi, CT DEEP's actual 2025 stockings, median 420; central_vt 147 mi,
+# Vermont's actual 2026 stockings, median 272): 170 and 1,551; x 1 at about 510 a mile, their geometric middle
+AMOUNT = (170.0, 1550.0, 0.85, 1.15)
+# a count is spread over a mile at least: a stocked water is fished along about that much, though a source's line for
+# it can be shorter (CT DEEP's Choate Brook: 355 trout on 0.12 mi of line would read 2,900 a mile)
+FISH_MIN_MI = 1.0
 
 # half-month of a date: 0 = Jan 1-15 ... 23 = Dec 16-31
 hm = lambda m, d: 2 * (m - 1) + (1 if d >= 16 else 0)
@@ -419,7 +422,7 @@ def attrs(s, stock_w, same_water, norm, CRS):
                 out.iat[i, out.columns.get_loc("stock_fish")] = int(n_)
                 out.iat[i, out.columns.get_loc("stock_fish_year")] = int(r.fish_year) if pd.notna(r.fish_year) else None
                 out.iat[i, out.columns.get_loc("stock_fish_kind")] = r.fish_kind
-                out.iat[i, out.columns.get_loc("stock_fish_pm")] = round(float(n_) / max(mi_, 0.25), 1)
+                out.iat[i, out.columns.get_loc("stock_fish_pm")] = round(float(n_) / max(mi_, FISH_MIN_MI), 1)
         out.iat[i, out.columns.get_loc("stock_prog")] = r.prog
         out.iat[i, out.columns.get_loc("stock_note")] = r.note
         out.iat[i, out.columns.get_loc("stock_dh")] = r.state if is_dh else None

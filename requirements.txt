@@ -31,6 +31,7 @@ pandas==3.1.0
 pillow==13.0.0
 pyogrio==0.13.0
 pyparsing==3.3.3
+pypdf==5.1.0
 pyproj==3.7.2
 pysheds==0.5
 python-dateutil==3.0.0

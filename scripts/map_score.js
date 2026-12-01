@@ -144,7 +144,7 @@
       row("Stocked water", "", `${hab.toFixed(1)}<span class="fsm"> of 100</span>`, "fss");
     const mult = [["In-season flow", "runoff, low water or ice in its season", r.Q]];
     if (r.dh) mult.push(["Delayed harvest", "catch and release keeps the fish", DHB]);
-    // the state's published count (stocked.AMOUNT: 175 a mile or fewer × 0.85, 1,850 or more × 1.15)
+    // the state's published count (stocked.AMOUNT: 170 a mile or fewer × 0.85, 1,550 or more × 1.15)
     if (r.F !== 1) mult.push(["Stocking amount", p.sf || "trout stocked a mile a year", r.F]);
     if (r.B !== 1) mult.push(["Fire", "a fire since 2016 (see Fire)", r.B]);
     h += mult.map(([a, b, v]) => row(a, esc(b), times(v))).join("");

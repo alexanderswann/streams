@@ -229,14 +229,116 @@ def _ct():
                               [f"stocked with trout, last on {d:%b %-d, %Y}" for d in when], lake=lake or None))
                 if not lake:
                     mg = g["STOCKING_TABLE_MGT"].fillna("").str.strip() if "STOCKING_TABLE_MGT" in g else pd.Series("", index=g.index)
+                    fc = _ct_counts(g, col)
                     _stocked(g, g[col], "CT", [f"CT DEEP stocks it with trout; last on {d:%b %-d, %Y}"
                                                + (f" ({m_})" if m_ and not m_.startswith("No ") else "") for d, m_ in zip(when, mg)],
-                             last=[f"{d:%Y-%m-%d}" for d in when])
+                             last=[f"{d:%Y-%m-%d}" for d in when], **fc)
     m = fetch("ct_mgmt", f"{CT}/Fisheries_management_Areas/FeatureServer/0", where="MGMT_AREA LIKE '%Trout%'",
               fields="MGMT_AREA,FISH_TYPE,STREAM")
     if len(m):
         wa.append(_waters(m, m.STREAM, m.MGMT_AREA.str.strip() + " (CT DEEP)"))
     return ev, wa
+
+
+CT_REPORT = "https://portal.ct.gov/-/media/deep/fishing/general_information/annual-fish-stocking-report.pdf"
+CT_STREAMS = f"{CT}/Connecticut_Stocked_Streams/FeatureServer/0"
+
+
+def _ct_report():
+    """CT DEEP's annual Fish Stocking Report (PDF), its "Rivers, Streams, and Brooks" table: {"year": the year it reports,
+    "rows": [[the row's text before its numbers (water and towns), adult trout stocked], ...]}. The adults: the row's
+    Total less its yearling Brown Trout (BN (Y), the first of eleven numbers where a row has them). Read once a month
+    (netfetch.fresh_copy); pypdf reads the PDF's text."""
+    def fetch():
+        import pypdf
+        raw = netfetch.get(CT_REPORT, headers=UA, timeout=(20, 300)).content
+        pages = [pg.extract_text() or "" for pg in pypdf.PdfReader(io.BytesIO(raw)).pages]
+        whole = "\n".join(pages)
+        yr = re.search(r"Catchable Trout Stocked in (\d{4})", whole)
+        i0 = next((i for i, t in enumerate(pages) if "Rivers, Streams, and Brooks Summary" in t), None)
+        if yr is None or i0 is None:
+            raise RuntimeError("CT DEEP's stocking report: its streams table was not found")
+        rows, buf = [], []
+        for t in pages[i0:]:
+            end = re.search(r"Other Fish Stocked|Atlantic Salmon Adults", t)
+            for ln in (t[:end.start()] if end else t).splitlines():
+                ln = ln.strip()
+                if not ln:
+                    continue
+                m = re.search(r"((?:\d+\s+){9,10}\d+)\s*$", ln)
+                if m:
+                    n = [int(x) for x in m.group(1).split()]
+                    rows.append([" ".join(buf + [ln[:m.start()]]).strip(), n[-1] - (n[0] if len(n) == 11 else 0)])
+                    buf = []
+                else:
+                    buf = (buf + [ln])[-6:]
+            if end:
+                break
+        if len(rows) < 20:
+            raise RuntimeError(f"CT DEEP's stocking report: only {len(rows)} stream rows read")
+        return {"year": int(yr.group(1)), "rows": rows}
+    try:
+        return netfetch.fresh_copy("ct-stocking-report", 30) or netfetch.last_good("ct-stocking-report", fetch,
+                                                                                     "CT DEEP's stocking report")
+    except netfetch.NetworkDown:
+        raise
+    except (RuntimeError, requests.RequestException, ValueError, ImportError):
+        return None
+
+
+def _ct_counts(g, col):
+    """fish, fish_year, fish_kind, fish_mi, fish_key for CT DEEP's stocked stream lines g (_stocked's keywords; {}
+    where the report or the lines' towns can't be read): the adult trout of the report's rows (_ct_report: actual, the
+    year it reports) over the miles of DEEP's own lines they are for. A row is for a line where it names the line's water
+    (DEEP's stocking name less its town in brackets, or the line's name) and one of the line's towns; rows and lines so
+    linked are counted together (the Natchaug River's trophy area and its trout park, two rows on two lines, share
+    their fish over their miles). The lines' towns come from the same layer (a second read of it, with the town)."""
+    rep_ = _ct_report()
+    if not rep_ or not len(g):
+        return {}
+    t = _try("ct_stocked_streams_towns", CT_STREAMS, fields="STREAMS_WATERBODY,STOCKING_TABLE_NAME,STOCKING_TABLE_TOWN")
+    if not len(t):
+        return {}
+    w_ = lambda v: " " + re.sub(r"\s+", " ", re.sub(r"[^a-z ]", " ", str(v).lower())).strip() + " "
+    # (the water's name less its town in brackets and a management area's word: "Moosup River TMA", "Natchaug River
+    # Trout Park" are the Moosup's and the Natchaug's rows)
+    t = t.assign(nm=[w_(re.sub(r"(?i)\s+(?:TMA|Trout Park|Trophy Trout Area|Trout Management Area)$", "",
+                               re.sub(r"\s*\(.*?\)", "", str(a if isinstance(a, str) and a.strip() else b)).strip()))
+                     for a, b in zip(t.STOCKING_TABLE_NAME, t.STREAMS_WATERBODY)],
+                 towns=[[w_(x) for x in str(v).split(",") if x.strip()] for v in t.STOCKING_TABLE_TOWN.fillna("")],
+                 mi=t.geometry.length / 1609.344)
+    rows = [(w_(x), n) for x, n in rep_["rows"]]
+    # the links: line j -> the rows naming its water and one of its towns; then the groups they make (union-find)
+    par = {}
+    def root(x):
+        while par.setdefault(x, x) != x:
+            x = par[x]
+        return x
+    for j, r_ in t.iterrows():
+        for i, (txt, _) in enumerate(rows):
+            if r_.nm.strip() and r_.nm in txt and any(tw in txt for tw in r_.towns):
+                par[root(("l", j))] = root(("r", i))
+    fish, mi = {}, {}
+    for x in list(par):
+        k = root(x)
+        if x[0] == "r":
+            fish[k] = fish.get(k, 0) + rows[x[1]][1]
+        else:
+            mi[k] = mi.get(k, 0.0) + float(t.mi.at[x[1]])
+    # each of g's lines takes its twin in t: the same water, the nearest line (the same feature, read twice)
+    out = {c: [None] * len(g) for c in ("fish", "fish_year", "fish_kind", "fish_mi", "fish_key")}
+    for i, (nm, geom) in enumerate(zip(g[col], g.geometry)):
+        c = t[t.STREAMS_WATERBODY.eq(nm)]
+        if not len(c):
+            continue
+        j = c.geometry.distance(geom).idxmin()
+        if c.geometry.distance(geom).min() > 50 or ("l", j) not in par:
+            continue
+        k = root(("l", j))
+        if fish.get(k, 0) > 0 and mi.get(k, 0) > 0:
+            out["fish"][i], out["fish_year"][i], out["fish_kind"][i] = fish[k], rep_["year"], "actual"
+            out["fish_mi"][i], out["fish_key"][i] = mi[k], f"CT|{k[0]}{k[1]}"
+    return out
 
 
 # ---- Vermont ----
