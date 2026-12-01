@@ -49,10 +49,20 @@ be left out with only a print (run_late.sh then keeps the last whole closure lis
 """
 import json, os, re, time, datetime as dt, requests, shapely, numpy as np, pandas as pd, geopandas as gpd, networkx as nx
 from shapely.geometry import LineString, Point, box, shape
-from shapely.ops import linemerge, substring
+from shapely.ops import substring
 from config import REGIONS, CRS, EPSG, ROOT, MAP_OUT, raw_dir, has
 import netfetch
 CA = has("ca_closures")
+
+
+def merged(g):
+    """A road's lines joined where they touch. A single LineString comes back as is: shapely.ops.linemerge raises
+    "Cannot linemerge" on one (Ventura County's closures stopped LA's step on 2026-12-01 when a named road's union was
+    one line). A MultiLineString or a collection is merged from its line parts; anything else is returned as given."""
+    if g is None or g.is_empty or g.geom_type == "LineString":
+        return g
+    parts = [p for p in shapely.get_parts(shapely.get_parts(g)) if p.geom_type == "LineString"]
+    return shapely.line_merge(shapely.multilinestrings(parts)) if parts else g
 
 UA = {"User-Agent": "la-stream-analysis/0.1 (personal GIS project)"}
 NOW = dt.datetime.now()
@@ -216,7 +226,7 @@ def county(url, fields, mk, where="1=1", what=None):
         rec = mk(f["properties"])
         if rec is None or geom.is_empty or not geom.intersects(area):
             continue
-        rows.append(dict(rec, geometry=linemerge(geom) if geom.geom_type == "MultiLineString" else geom))
+        rows.append(dict(rec, geometry=merged(geom)))
         n += 1
     return n
 
@@ -300,7 +310,7 @@ def ventura():
         named = roads[roads["name"].fillna("").map(norm).eq(norm(pr.get("RoadName"))) & (roads.distance(pt) < 30000)]
         if not len(named):
             continue
-        line = linemerge(named.geometry.union_all())
+        line = merged(named.geometry.union_all())
         def anchor(cross):
             if re.match(r"^(s[rh]|ca|us)[\s-]*\d+", str(cross or "").strip().lower()):
                 other = roads[roads.highway.isin(["motorway", "trunk", "primary", "secondary"])]
@@ -314,9 +324,9 @@ def ventura():
         if a_ is not None and b_ is not None and line.geom_type == "LineString":
             d1, d2 = sorted((line.project(a_), line.project(b_)))
             geom = substring(line, d1, d2) if d2 - d1 > 50 else None
-        if geom is None:
-            geom = named[named.distance(pt) < 2000].geometry.union_all()
-            geom = linemerge(geom) if geom.geom_type == "MultiLineString" else geom
+        if geom is None:                      # the named road near the point: within 2 km of it, or of its nearest piece
+            dist = named.distance(pt)         # (Matilija Road's point, 2026-12-01, is over 2 km from all of the road)
+            geom = merged(named[dist < max(2000, dist.min() + 2000)].geometry.union_all())
         rows.append(dict(source="Ventura County PWA", road=pr.get("RoadName"), from_=pr.get("From_"), to=pr.get("To_"),
                          severity="full closure", reason=" · ".join(x for x in (pr.get("ClosureType"), pr.get("Description")) if x),
                          start=pr.get("StartDate") or "", end=pr.get("EndDate") or "TBD", when="active now",
@@ -335,7 +345,7 @@ def arc(url, where="1=1", fields="*", what=None):
     g = gpd.GeoDataFrame.from_features(js.get("features", []), crs=CRS) if js.get("features") else None
     return [] if g is None else [(row._asdict(), row.geometry) for row in g[g.geometry.notna() & g.intersects(area)].itertuples()]
 def line_of(g):
-    g = linemerge(g) if g.geom_type == "MultiLineString" else g
+    g = merged(g)
     return g if g.geom_type in ("LineString", "MultiLineString") else Point(g.representative_point().coords[0]).buffer(60).exterior
 def when_of(start, end):
     """(start text, end text, 'active now' / 'upcoming (7 days)' / None if it is over or further off, long-term?)."""
@@ -533,7 +543,7 @@ if has("blri_roads"):     # the Parkway's closures page: a table of milepost sec
                 if g is not None:             # each mile's line runs from u to v
                     pieces.append(substring(g, (lo - u) / (v - u) * g.length, (hi - u) / (v - u) * g.length))
             if pieces:
-                return (linemerge(pieces) if len(pieces) > 1 else pieces[0]), True
+                return (merged(shapely.multilinestrings(pieces)) if len(pieces) > 1 else pieces[0]), True
             s = LineString([mp[k0].coords[0], mp[k1].coords[0]])
             return substring(s, (a - k0) / (k1 - k0) * s.length, (b - k0) / (k1 - k0) * s.length), False
         si = None                             # the Status column, from the header row of each table
@@ -739,6 +749,10 @@ def relief(pt):
             w = w[w > -1000]
             return float(w.max() - w.min()) if w.size else 0.0
     return 0.0
+none = cl.geometry.isna() | cl.geometry.is_empty      # a closure no line could be found for is left out, not the step
+for src_, road_, a_, b_ in cl.loc[none, ["source", "road", "from", "to"]].itertuples(index=False):
+    print(f"  no line for a closure, left out: {src_}: {road_} ({a_} to {b_})")
+cl = cl[~none].copy()
 cl["relief_m"] = [relief(g.interpolate(0.5, normalized=True)) for g in cl.geometry]
 cl = cl[(cl.relief_m >= MIN_RELIEF) | cl.always].copy()     # (park roads count wherever they are)
 
