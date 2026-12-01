@@ -15,6 +15,8 @@ snap() { for a in $AREAS; do for f in $(cd publish/streams-site/docs/$a 2>/dev/n
   g=$f; [[ $f == *.gz && ! -e output/$a/$f ]] && g=${f%.gz}
   shasum output/$a/$g 2>/dev/null || echo "missing output/$a/$g"; done; done | shasum | cut -c1-16; }
 want=${1:-$(snap)}; echo "$(date +%T) checked state $want"
+# the publish freeze (scripts/buildslot.sh freeze): sessions' new test runs wait in the build-slot queue until this ends
+zsh $T/scripts/buildslot.sh freeze $$ "publish (overview)"; trap 'zsh $T/scripts/buildslot.sh thaw "publish (overview)"' EXIT
 t0=$(date +%s)
 while true; do
   [[ $(snap) == $want ]] || { echo "$(date +%T) output/ changed since it was checked: NOT publishing"; exit 2; }
