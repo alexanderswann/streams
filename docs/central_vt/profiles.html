@@ -190,8 +190,9 @@ function fillList() {
   P.filter(p => !rangeSel.value || p.region === rangeSel.value)
    .forEach(p => dl.appendChild(new Option(p.label)));
   const chips = document.getElementById("chips"); chips.innerHTML = "";
+  // the best creeks first, unnamed creeks' profiles left to the search and the map's links (2026-11-30)
   const seen = new Set();
-  P.filter(p => (!rangeSel.value || p.region === rangeSel.value) && !seen.has(p.name) && seen.add(p.name))
+  P.filter(p => (!rangeSel.value || p.region === rangeSel.value) && !/^Unnamed /.test(p.name) && !seen.has(p.name) && seen.add(p.name))
    .slice(0, 10).forEach(p => {
      const b = document.createElement("button");
      b.className = "chip"; b.textContent = p.label; b.onclick = () => show(p);
