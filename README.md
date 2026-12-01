@@ -274,7 +274,11 @@ whole batch: the maps rebuilt in up to two streams under build slots (the bigges
 stream has no slot a minute after the start, `13_overview.py` and `14_portable.py`, then every check against the newest
 `baselines/pub_*` (tiles, lines gone and new, fish-score, flow-class and place-matched moves, lake outlets, `run_all.sh`,
 tile sizes, the API keys on the build by count) and one table of gate rows: FAIL, JUDGE (a moves table entry each) or ok.
-`ROOT=<scratch root>` runs it in a clone, `batch.sh checks [map ...]` the checks alone.
+`ROOT=<scratch root>` runs it in a clone, `batch.sh checks [map ...]` the checks alone. When a tested clone can't be promoted
+whole (main has moved on, or the map grew into new boxes), `scripts/run_promote.sh map <clone> <map> --label L --from
+STEP` swaps in that map's `data/raw` and `data/derived` (with its outline files and the `_national` files the project
+lacks), logged in `data/promoted.log` and undone by `run_promote.sh undo L` (`--force` after the rebuild), and refuses
+while anything builds; then rebuild the map from STEP.
 
 **Downloads.** Every download goes through `scripts/netfetch.py`: 15 s to connect, the source's own read timeout, a
 hard limit on each attempt, and a breaker that stops asking a host (or the whole network) that didn't answer three
