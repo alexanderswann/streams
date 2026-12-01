@@ -1,4 +1,4 @@
-"""Where an area stops at a state line inside its boxes.
+"""Where an area stops at a state line, or at its own outline, inside its boxes.
 
 An area whose entry in config.AREAS has clip_state keeps and shows only what lies in that state, or in those states
 when it names several. Central Vermont ("VT") reaches west into Lake Champlain, whose middle is the New York line
@@ -23,9 +23,15 @@ shore inside Delaware's twelve-mile circle is no river's middle). The river's ow
 falls in its water, or within RIVER_NEAR_M of it): Scudders Falls and the Falls of the Delaware at Trenton lie in the
 Delaware on the New Jersey side of the line. Drops and water-temperature sites still go by the state alone: in the
 river's water past the line lie the tidal river's sites and New Jersey creeks' mouths, no part of the map.
+An area whose config entry gives its outline as a polygon file (any GDAL format; config.py's `outline`) stops at that
+outline the same way: the boxes are rectangles laid over it, the hydrology runs on the whole boxes, and the map keeps
+what lies inside it (by a line's middle point, a lake's or drainage's part inside). Lexington's map is everything within
+a two-hour drive of the town (2026-11-30: data/outlines/lexington_va_2h.geojson, drive_outline.py); where it also
+has clip_state, the map keeps what is inside both. Only a state line has a river kept whole (line(), river()): the
+outline's edge crosses rivers, as a box's edge does.
 State outlines: US Census TIGER/Line 2024 (public domain), downloaded once to data/raw/_national."""
 import os, functools, numpy as np, requests, geopandas as gpd, shapely
-from config import A, CRS, NATIONAL, REGIONS
+from config import A, AREA, AREAS, CRS, NATIONAL, REGIONS, ROOT
 
 URL = "https://www2.census.gov/geo/tiger/TIGER2024/STATE/tl_2024_us_state.zip"
 ZIP = f"{NATIONAL}/tl_2024_us_state.zip"
@@ -39,9 +45,29 @@ def states():
     return () if not st else (st,) if isinstance(st, str) else tuple(st)
 
 
+def outline_file():
+    """The area's own outline as a polygon file (config's `outline` given as a path), or None: an area given a lon/lat
+    rectangle, or only its boxes, is its boxes."""
+    o = AREAS[AREA].get("outline")
+    if not isinstance(o, str):
+        return None
+    return o if os.path.isabs(o) else os.path.join(ROOT, o)
+
+
 @functools.lru_cache(None)
-def outline(crs=CRS):
-    """The state (or states) this area keeps, as one (multi)polygon in `crs`; None for an area that is just its boxes."""
+def own_outline(crs=CRS):
+    """The area's own outline (outline_file()) in `crs`; None where it has none."""
+    p = outline_file()
+    if p is None:
+        return None
+    o = shapely.make_valid(gpd.read_file(p).to_crs(crs).geometry.union_all())
+    shapely.prepare(o)
+    return o
+
+
+@functools.lru_cache(None)
+def state_outline(crs=CRS):
+    """The state (or states) this area keeps, as one (multi)polygon in `crs`; None for an area without clip_state."""
     st = states()
     if not st:
         return None
@@ -61,10 +87,30 @@ def outline(crs=CRS):
 
 
 @functools.lru_cache(None)
+def outline(crs=CRS):
+    """What the map keeps, as one (multi)polygon in `crs`: the state (or states) it keeps, its own outline, or where both
+    meet; None for an area that is just its boxes."""
+    st, own = state_outline(crs), own_outline(crs)
+    if st is None or own is None:
+        return st if own is None else own
+    o = shapely.make_valid(shapely.intersection(st, own))
+    shapely.prepare(o)
+    return o
+
+
+def what():
+    """The words for what the map stops at, for the logs: 'the VT line', 'the outline', 'the PA/DE/MD line and the
+    outline'."""
+    w = [f"the {'/'.join(states())} line"] if states() else []
+    return " and ".join(w + (["the outline"] if outline_file() else [])) or "its boxes"
+
+
+@functools.lru_cache(None)
 def line(crs=CRS):
     """The state line inside the area's boxes (the outline's boundary there, 1 km around them): where a kept state meets
-    one that isn't (New York in Lake Champlain, New Jersey in the Delaware). None for an area that is just its boxes."""
-    o = outline(crs)
+    one that isn't (New York in Lake Champlain, New Jersey in the Delaware). None for an area without clip_state (an
+    area's own outline has no river kept whole)."""
+    o = state_outline(crs)
     if o is None:
         return None
     boxes = gpd.GeoSeries([shapely.box(*v["bbox"]) for v in REGIONS.values()], crs=CRS).to_crs(crs).union_all()
@@ -111,8 +157,8 @@ def middle(geoms):
 
 def inside(geoms, crs=CRS):
     """True where a geometry's middle lies in the area's state, or where a line lies, half its length or more, in the
-    water of a river the state line runs down (river(): the river that is the line); all True for an area without
-    clip_state."""
+    water of a river the state line runs down (river(): the river that is the line) and inside the area's own outline;
+    all True for an area that is just its boxes."""
     o = outline(crs)
     geoms = np.asarray(geoms, dtype=object)
     if o is None:
@@ -123,6 +169,9 @@ def inside(geoms, crs=CRS):
     if z is not None:
         g = geoms[ln]
         wet = shapely.length(shapely.intersection(g, z)) >= 0.5 * shapely.length(g)
+        own = own_outline(crs)
+        if own is not None:
+            wet &= np.asarray(shapely.intersects(own, middle(g)), bool)
         keep[np.flatnonzero(ln)[wet & (shapely.length(g) > 0)]] = True
     return keep
 
@@ -141,9 +190,9 @@ def in_river(geoms, crs=CRS, near=RIVER_NEAR_M):
 
 
 def cut(gdf):
-    """gdf (any CRS) cut along the area's state line: geometries intersected with the state, features left empty
-    dropped. gdf itself for an area without clip_state."""
-    if gdf is None or not len(gdf) or not states():
+    """gdf (any CRS) cut along the area's state line and its own outline (outline()): geometries intersected with it,
+    features left empty dropped. gdf itself for an area that is just its boxes."""
+    if gdf is None or not len(gdf) or (not states() and outline_file() is None):
         return gdf
     o = outline(gdf.crs.to_string())
     keep = shapely.intersects(gdf.geometry.values, o)

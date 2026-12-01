@@ -64,7 +64,9 @@ STREAM_KM2 = 0.25             # channel initiation (2,500 cells at 10 m): 03b_st
 #   works out what the entry leaves out and writes it to data/derived/<area>/_shared/area.json (derive.py): crs (the
 #   UTM zone holding most of the outline), ranges (for now one box around the outline, at most 3,800 km2), each box's
 #   hu4 (the WBD 4-digit units it meets), the states it reaches into, and sources (sources.py's coverage tests). A value
-#   the entry gives by hand wins; 00_area.py prints how the worked-out one differs.
+#   the entry gives by hand wins; 00_area.py prints how the worked-out one differs. An entry may give both an outline
+#   file and its boxes (lexington_va): the map then stops at the outline (areaclip.py), and the states and sources
+#   follow the outline. Boxes for a big outline: box_layout.py.
 AREAS = {
     "la": dict(
         label="LA mountains", crs=26911,
@@ -207,15 +209,64 @@ AREAS = {
             "quinebaug": dict(label="Quinebaug, Five Mile & Moosup", hu4=("0110", "0109"),
                               bbox=(745000, 4603000, 772000, 4661000)),
         }),
+    # Grown on 2026-11-30 to an oval around everything within a two-hour drive of Lexington, as one map (user: "i want to
+    # keep one map", "start with 2 hours", "rivers as far away as the Jackson", then "i dont want it to be exactly 2
+    # hours shape, make an oval that fits around the 2 hour shape and include everyting within it"). The outline
+    # (data/outlines/lexington_va_oval.geojson, 49,351 km2: 77 % Virginia, 23 % West Virginia) is the smallest ellipse
+    # holding every place within 120 minutes by OSRM drive times from the home (31,289 km2; the 0.1 x 0.125 degree grid
+    # in data/outlines/lexington_va_drive_grid.npz), with Claytor and Philpott lakes taken in whole and Lake Anna (20 %
+    # inside) left out (drive_outline.py ... oval). The map stops at the outline (areaclip.py); the hydrology runs on the
+    # 21 boxes below (60,726 km2), laid over it in 34 km rows by box_layout.py: each reaches 3 km past the outline, none
+    # is over 3,800 km2, no edge cuts a lake of 8 ha or more. The old map's two boxes (x 609-673 km, y 4,156-4,214 km)
+    # lie inside craig_catawba, jackson_cowpasture, lexington_blue_ridge and anthony_bath.
     "lexington_va": dict(
         label="Lexington, Virginia", crs=26917, sources=("va_trout", "tu_brook_trout", "vdot_511", "blri_roads"),
+        outline="data/outlines/lexington_va_oval.geojson",
         long_trail=("Appalachian Trail", "AT", r"Appalachian (National Scenic )?Trail"),
         home=dict(label="24450 Lexington", lon=-79.4428, lat=37.7840),
         ranges={
-            "maury_goshen": dict(label="Maury River, Goshen Pass & Buffalo Creek", hu4=("0208",),
-                                 bbox=(609000, 4156000, 641000, 4214000)),
-            "blue_ridge_va": dict(label="Blue Ridge: St. Mary's, Irish Creek & South River", hu4=("0208", "0207"),
-                                  bbox=(641000, 4156000, 673000, 4214000)),
+            "smith_river": dict(label="Smith River, Philpott Lake & Big Reed Island Creek",
+                           bbox=(520000, 4064000, 598000, 4089000)),
+            "banister": dict(label="Banister River, Sandy & Snow creeks",
+                        bbox=(598000, 4064000, 676000, 4089000)),
+            "new_river": dict(label="New River, Little River, Blacksburg & Claytor Lake",
+                         bbox=(501000, 4089000, 579000, 4130000)),
+            "roanoke_smith_mtn": dict(label="Roanoke, Smith Mountain Lake, Pigg & Blackwater rivers",
+                                 bbox=(579000, 4089000, 662000, 4130000)),
+            "staunton_river": dict(label="Leesville Lake, the Staunton (Roanoke) River & Falling River",
+                              bbox=(662000, 4089000, 735000, 4130000)),
+            "new_river_gorge": dict(label="New River at Pearisburg, Johns, Sinking & Indian creeks",
+                               bbox=(494000, 4130000, 583000, 4168000)),
+            "craig_catawba": dict(label="Craig & Catawba creeks, Buchanan, the James at Eagle Rock",
+                             bbox=(583000, 4130000, 670000, 4168000)),
+            "lynchburg_appomattox": dict(label="Lynchburg, the Appomattox, Willis & Slate rivers",
+                                    bbox=(670000, 4130000, 761000, 4168000)),
+            "greenbrier_lewisburg": dict(label="Lewisburg, the lower Greenbrier & Meadow River",
+                                    bbox=(501000, 4168000, 565000, 4211000)),
+            "jackson_cowpasture": dict(label="Covington, the Jackson & Cowpasture, Lake Moomaw, Potts & Dunlap creeks",
+                                  bbox=(565000, 4168000, 635000, 4211000)),
+            "lexington_blue_ridge": dict(label="Lexington, the Maury, South River, Pedlar, Tye & Rockfish",
+                                    bbox=(635000, 4168000, 709000, 4211000)),
+            "rivanna": dict(label="Charlottesville, the Rivanna, Hardware & South Anna",
+                       bbox=(709000, 4168000, 777000, 4211000)),
+            "anthony_bath": dict(label="Anthony Creek, Warm Springs & the upper Cowpasture",
+                            bbox=(515000, 4211000, 649000, 4231000)),
+            "staunton_middle_river": dict(label="Staunton, Waynesboro, the Middle River & North Anna",
+                                     bbox=(649000, 4211000, 782000, 4231000)),
+            "cranberry_williams": dict(label="Cranberry, Williams, Elk & Gauley heads, upper Greenbrier, Marlinton",
+                                  bbox=(528000, 4231000, 594000, 4277000)),
+            "bullpasture_south_branch": dict(label="Bullpasture, Monterey & the South Branch Potomac",
+                                        bbox=(594000, 4231000, 656000, 4277000)),
+            "harrisonburg_south_fork": dict(label="Harrisonburg, the North and South Fork Shenandoah heads, Dry River",
+                                       bbox=(656000, 4231000, 719000, 4277000)),
+            "rapidan": dict(label="The Rapidan, Robinson, Conway & Hazel rivers",
+                       bbox=(719000, 4231000, 783000, 4277000)),
+            "tygart_shavers": dict(label="Tygart Valley River, Shavers Fork & Glady Fork",
+                              bbox=(575000, 4277000, 638000, 4319000)),
+            "franklin_wv": dict(label="Franklin WV, the forks of the South Branch Potomac, Seneca Rocks",
+                           bbox=(638000, 4277000, 700000, 4319000)),
+            "north_fork_shenandoah": dict(label="North Fork Shenandoah, Front Royal & Passage Creek",
+                                     bbox=(700000, 4277000, 769000, 4319000)),
         }),
     # Added 2026-11-19 for ZIP 19063 (Media, PA). Piedmont hills, suburbs and stocked creeks around Philadelphia, with a few
     # Class A wild brown trout streams (Valley Creek, Hay Creek, Sixpenny Creek). The west box reaches the Octoraro /

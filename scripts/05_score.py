@@ -151,7 +151,8 @@ dams = pd.concat([nhd_pts[nhd_pts.ftype == 343].geometry, gpd.read_file(f"{RAW}/
 # creek doesn't take the name and flow of the river it runs beside. NHD has no name on many lines (e.g. San Antonio
 # Creek below Mt. Baldy); those links take the name of OpenStreetMap's named rivers and streams the same way.
 # Links mostly on sea-level cells are dropped (the DEM stores the sea as 0 m, and its flats trace fake channels), and
-# in an area that stops at a state line (config clip_state), links whose middle lies past it (areaclip.py).
+# in an area that stops at a state line (config clip_state) or at its own outline, links whose middle lies past it
+# (areaclip.py).
 s = streams[streams.length > 0].copy()
 def vert(g, f):
     c = g.coords
@@ -182,6 +183,61 @@ s["area_km2"] = sample(area_own, own_end).round(2)
 # area_km2 stays the link's own area; 05c adds the carried water where this samples it, so the two agree.
 carried_grid = crossbox.carried_km2(REGION).reshape(area.shape)
 carried = sample(carried_grid, own_end)
+# A creek that an edge two boxes share cuts in two (2026-12-01): in one box it is one link, judged and valued by the
+# drainage at its end (the floor, NHD's vote, the flow class 05b reads off area_km2). Cut by the edge, the piece above
+# it was judged by the drainage at the edge, so what the map drew depended on where the boxes were laid: Lexington's
+# 2-hour oval (21 boxes where 2 had been) lost 4.1 mi of headwater lines in 12 places where an edge crossed a creek
+# just above 1 km2, and showed three creeks drier (Possum Run, Alone Mill Creek, Taylor Branch: short pieces above an
+# edge read as a 0.3-0.4 km2 creek where the link was 0.65-1.58). Now the piece above the edge takes the drainage
+# its creek gathers down to the end of the piece below it, as the one link would have: where the piece ends just as
+# a piece in the next box starts, and no other creek joins there; and on across every edge the creek crosses again
+# (a creek along an edge zig-zags over it: 4 pieces of 109-448 m at 37.856,-79.466).
+_ekey = lambda c: (round(c[0], 1), round(c[1], 1))
+_edge_box = {}
+def _box_links(b):
+    """A box's links: where each starts (key -> links), how many end at each key, what each gathers, where it ends."""
+    if b not in _edge_box:
+        ns_ = gpd.read_file(f"{derived_dir(b)}/dem_streams.gpkg").geometry.values
+        ns_ = ns_[shapely.length(ns_) > 0]
+        with rasterio.open(f"{derived_dir(b)}/area_km2.tif") as src_:
+            a1 = np.array([v[0] for v in src_.sample([g.coords[-2][:2] if len(g.coords) >= 2 else g.coords[0][:2]
+                                                      for g in ns_])], float)
+            a0 = np.array([v[0] for v in src_.sample([g.coords[0][:2] for g in ns_])], float)
+        st, en, ek = defaultdict(list), defaultdict(int), [_ekey(g.coords[-1]) for g in ns_]
+        for k, g in enumerate(ns_):
+            st[_ekey(g.coords[0])].append(k)
+            en[ek[k]] += 1
+        _edge_box[b] = (st, en, np.clip(a1 - a0, 0, None), ek)
+    return _edge_box[b]
+def _boxes_at(e):
+    """The boxes a point lies in or within 50 m of (a link's end at an edge is a cell centre, not on the edge)."""
+    x, y = e
+    return [b for b, v in REGIONS.items() for x0, y0, x1, y1 in [v["bbox"]]
+            if x0 - 50 <= x <= x1 + 50 and y0 - 50 <= y <= y1 + 50]
+def edge_more(geoms):
+    """km2 to add to each link of `geoms`: what its creek gathers below the shared edge it ends on, down to where the
+    creek ends as one link would have: across every edge it crosses again (a creek running along an edge crosses it
+    back and forth), as long as just one link ends and just one goes on at each crossing. 0 where none goes on."""
+    out = np.zeros(len(geoms))
+    for i, g in enumerate(geoms):
+        e, tot, cur = _ekey(g.coords[-1]), 0.0, REGION
+        for _ in range(50):
+            bs = _boxes_at(e)
+            if len(bs) < 2:
+                break
+            nxt = [(b, k) for b in bs if b != cur for k in _box_links(b)[0].get(e, [])]
+            if len(nxt) != 1 or sum(_box_links(b)[1].get(e, 0) for b in bs) != 1:
+                break
+            cur = nxt[0][0]
+            st, en, gain, ek = _box_links(cur)
+            tot += gain[nxt[0][1]]
+            e = ek[nxt[0][1]]
+        out[i] = tot
+    return out
+_edge = edge_more(s.geometry.values)
+s["area_km2"] = (s.area_km2 + _edge).round(2)
+print(f"links ending on a shared box edge where their creek goes on in the next box, valued at that link's end: "
+      f"{int((_edge > 0).sum())} (median +{np.median(_edge[_edge > 0]) if (_edge > 0).any() else 0:.2f} km2)")
 sea = np.array([np.mean(sample(dem, shapely.points(np.asarray(g.coords))) <= 0.5) for g in s.geometry])
 # Under MAP_MIN_KM2 a creek is drawn down to STREAM_KM2 where NHD maps it year-round or names it (the vote below, on
 # the uncut link). Where streams run at smaller sizes NHD's year-round lines start smaller (the Smokies, Vermont, North
@@ -403,7 +459,7 @@ _floor_lakes = ((np.array([], dtype=object), np.array([], dtype=bool)) if _ll is
 # OUTFLOW_MIN_KM2 or more comes through the lake (or from elsewhere), as 06_map.py's draw_through drew it from 2026-11-19
 # (below 77 ponds and dams on the 12 maps, 23 mi, a pond's 0.5 km2 outlet creek drawn with the values of the creek it
 # joins: Beaver Brook below Beaver Brook Pond as a 10.6 km2 creek, fish 76); now as reaches with their own values.
-full0 = pd.Series(sample(area, own_end).round(2), index=s.index) + carried
+full0 = pd.Series(sample(area, own_end).round(2), index=s.index) + carried + _edge
 through_ = sample(held, own_end) + carried
 base = (sea < 0.5) & areaclip.inside(s.geometry.values)
 _f, _g = full0.to_numpy(float), s.geometry.values
@@ -432,22 +488,44 @@ _key = lambda c: (round(c[0], 1), round(c[1], 1))
 _starts = defaultdict(list)
 for i, ln in enumerate(_g):
     _starts[_key(ln.coords[0])].append(i)
-_kp, _seam, _seam_low = keep.to_numpy().copy(), [], []
+_ends_up = defaultdict(list)
+for i, ln in enumerate(_g):
+    _ends_up[_key(ln.coords[-1])].append(i)
+_kp, _seam, _seam_low, _seam_up = keep.to_numpy().copy(), [], [], []
 for nb in REGIONS:
     if nb == REGION or not shapely.box(*REGIONS[nb]["bbox"]).intersection(range_box).length:
         continue
     _ns = gpd.read_file(f"{derived_dir(nb)}/dem_streams.gpkg")
     _ns = _ns[_ns.length > 0]
-    _e = np.array([ln.coords[-1][:2] for ln in _ns.geometry])
-    _in = shapely.contains_xy(range_box.buffer(1), _e[:, 0], _e[:, 1])     # ends on this box's first cell
-    if not _in.any():
-        continue
     with rasterio.open(f"{derived_dir(nb)}/area_km2.tif") as _src:
         _a = np.array([v[0] for v in _src.sample([ln.coords[-2][:2] if len(ln.coords) >= 2 else ln.coords[0][:2]
                                                   for ln in _ns.geometry])], float)
     _nl = gpd.read_file(f"{raw_dir(nb)}/nhd_flowlines.gpkg")
     _nl["flow"] = _nl.fcode.map({46006: "perennial", 46003: "intermittent", 46007: "ephemeral",
                                  55800: ARTIFICIAL_PATH}).fillna("other")
+    # Upstream across the edge (2026-12-01): a creek an edge two boxes share cuts in two is drawn as it would be in one
+    # box, where the whole link is judged at its end (edge_more() above gives the piece above the edge its link's
+    # drainage). The piece above the edge (here) ends where the piece below it (in the next box) starts, with no other
+    # creek joining there; it is drawn when that piece is: MAP_MIN_KM2 or more at its end, or STREAM_KM2 to
+    # MAP_MIN_KM2 with NHD's vote (named or year-round, read on that box's NHD lines). In one box NHD's vote reads the
+    # whole link; cut, the piece above could miss NHD's line that runs beside the piece below (Back Creek in the
+    # Lexington oval: NHD's line 170 m off the piece above, along the piece below).
+    _nst = defaultdict(list)
+    for k_, ln_ in enumerate(_ns.geometry.values):
+        _nst[_key(ln_.coords[0])].append(k_)
+    _up = [(js_[0], _nst[e_][0]) for e_, js_ in _ends_up.items()
+           if len(js_) == 1 and len(_nst.get(e_, [])) == 1 and base[js_[0]] and not _kp[js_[0]]]
+    _upv = [k_ for _, k_ in _up if STREAM_KM2 <= _a[k_] < MAP_MIN_KM2]
+    _voted = set()
+    if _upv:
+        _bg = np.flatnonzero(_a >= MAP_MIN_KM2)
+        _voted = set(np.array(_upv)[nhd_keeps(_ns.geometry.values[_upv], _a[_upv], floor_lines(_nl),
+                                              _ns.geometry.values[_bg], _a[_bg], _floor_lakes)].tolist())
+    _seam_up += [j_ for j_, k_ in _up if _a[k_] >= MAP_MIN_KM2 or k_ in _voted]
+    _e = np.array([ln.coords[-1][:2] for ln in _ns.geometry])
+    _in = shapely.contains_xy(range_box.buffer(1), _e[:, 0], _e[:, 1])     # ends on this box's first cell
+    if not _in.any():
+        continue
     _sm = np.flatnonzero(_in & (_a >= STREAM_KM2) & (_a < MAP_MIN_KM2))
     _ok = np.flatnonzero(_in & (_a >= MAP_MIN_KM2)).tolist()
     if len(_sm):
@@ -466,6 +544,10 @@ _kp0 = _kp & ~_lowc                 # the links kept as without the lines laid l
 _kp0[_seam] = True
 _kp[_seam] = True
 _kp[_seam_low] = True
+_kp0[_seam_up] = True
+_kp[_seam_up] = True
+print(f"links above a shared box edge kept as the piece below it is (its area, or NHD's vote on it): "
+      f"{len(set(_seam_up))}")
 # ... and through a pond or reservoir: a creek kept into it goes on below its outlet, where crossbox.py carries the
 # lake's water on (dam_links: the lake's dead end -> the cell below the outlet). On the first try Munson Pond's outflow
 # in the High Peaks (drawn through on live) had no line: the creek into the pond was kept, the one out of it wasn't,
@@ -946,9 +1028,10 @@ own_end = gpd.GeoSeries([shapely.Point(q) for q in _own_xy], index=s.index, crs=
 s["own_x"], s["own_y"] = np.round([q[0] for q in _own_xy], 2), np.round([q[1] for q in _own_xy], 2)   # for 05c_drainages.py
 starts = gpd.GeoSeries([shapely.Point(g.coords[0]) for g in s.geometry], index=s.index, crs=CRS)
 mid = gpd.GeoSeries([vert(g, 0.5) for g in s.geometry], index=s.index, crs=CRS)
-s["area_km2"] = sample(area_own, own_end).round(2)
+_edge = edge_more(s.geometry.values)     # a piece ending on a shared edge, valued as its link would be in one box
+s["area_km2"] = (sample(area_own, own_end) + _edge).round(2)
 # each piece's drainage with the water that reaches it from elsewhere (the floor's `carried`, on the piece's own cells)
-full_km2 = sample(area, own_end).astype(float) + sample(carried_grid, own_end)
+full_km2 = sample(area, own_end).astype(float) + sample(carried_grid, own_end) + _edge
 in_water = np.array(_wet, bool)
 s["in_lake"] = in_water
 # The pieces the map draws: each reach cut again at the shores of every lake the map draws, ponds under 8 ha too. A
@@ -1702,7 +1785,7 @@ reproject(dem, dem_m, src_transform=dem_src.transform, src_crs=CRS, dst_transfor
 tint = matplotlib.colormaps["terrain"](colors.Normalize(200, 3100)(dem_m))[..., :3]
 rgb = (tint * (0.35 + 0.65 * hs_m[..., None])) * 255
 alpha = np.where(dem_m > 0, 255, 0)
-if areaclip.outline() is not None:      # an area that stops at a state line: no terrain shading past it
+if areaclip.outline() is not None:      # an area that stops at a state line or its outline: no terrain shading past it
     alpha[features.geometry_mask([areaclip.outline("EPSG:3857")], (h, w), dst_t)] = 0
 Image.fromarray(np.dstack([rgb, alpha]).astype("uint8")).quantize(192, method=Image.Quantize.FASTOCTREE).save(
     f"{os_}/hillshade.png", optimize=True)

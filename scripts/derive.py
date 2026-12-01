@@ -3,8 +3,10 @@
 00_area.py calls these for one area and writes the result to data/derived/<area>/_shared/area.json; derive_check.py
 calls them for every area and compares them with the values config.py and the per-area tables give by hand.
 
-  outline_ll(entry)        the area's outline in lon/lat: its boxes' union, or the outline its config entry gives
-                           (a lon/lat rectangle (w, s, e, n), or a polygon file any GDAL format holds)
+  outline_ll(entry)        the area's outline in lon/lat: the outline its config entry gives (a lon/lat rectangle
+                           (w, s, e, n), or a polygon file any GDAL format holds), else its boxes' union. An entry may
+                           give both an outline file and its boxes (Lexington's two-hour drive, 2026-11-30): the states
+                           and sources then follow the outline, and the map stops at it (areaclip.py)
   utm_epsg(outline)        NAD83 / UTM zone (EPSG 269zz) holding most of the outline
   one_box(outline, epsg)   an area given only an outline: one box around it, in its zone's metres, outward to the km;
                            more than MAX_BOX_KM2 stops (several boxes are the layout step's work, B8)
@@ -34,7 +36,7 @@ LOWER_48 = (-125.0, 24.0, -66.5, 49.5)
 
 def outline_ll(entry):
     """The area's outline as one lon/lat (EPSG:4326) polygon."""
-    if "ranges" in entry and "crs" in entry:
+    if "ranges" in entry and "crs" in entry and entry.get("outline") is None:
         g = gpd.GeoSeries([sbox(*r["bbox"]).segmentize(1000) for r in entry["ranges"].values()], crs=entry["crs"])
         return shapely.make_valid(g.to_crs(4326).union_all())
     o = entry.get("outline")

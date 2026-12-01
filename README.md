@@ -119,7 +119,7 @@ get drawn twice. The pipeline is the same everywhere except where it says otherw
 | `n_georgia` | North Georgia mountains | `cohutta`, `blue_ridge`, `rabun`, `hooch_tailwater` | 30305 Atlanta |
 | `central_vt` | Central Vermont (the Green Mountains from the White River to the Lamoille, and the Champlain Valley west to the New York line in the middle of Lake Champlain: the boxes reach past the line, and the map is cut at it, `clip_state` in `AREAS` and `areaclip.py`) | `stowe_lamoille`, `mad_winooski`, `white_river` | 05753 Middlebury |
 | `ne_ct` | Northeastern Connecticut | `natchaug`, `quinebaug` | 06281 Woodstock |
-| `lexington_va` | Lexington, Virginia | `maury_goshen`, `blue_ridge_va` | 24450 Lexington |
+| `lexington_va` | Lexington, Virginia: an oval around everything within a two-hour drive of the town (49,351 km², 77 % Virginia, 23 % West Virginia: the Jackson, Cowpasture and Bullpasture, the upper James, the Shenandoah forks, Roanoke, Blacksburg and the New River, Charlottesville, the Greenbrier valley, Pocahontas County's Cranberry and Williams, the Tygart and Shavers Fork). The map stops at the oval (`outline` in `AREAS`, `areaclip.py`); its 21 boxes reach past it | `smith_river`, `banister`, `new_river`, `roanoke_smith_mtn`, `staunton_river`, `new_river_gorge`, `craig_catawba`, `lynchburg_appomattox`, `greenbrier_lewisburg`, `jackson_cowpasture`, `lexington_blue_ridge`, `rivanna`, `anthony_bath`, `staunton_middle_river`, `cranberry_williams`, `bullpasture_south_branch`, `harrisonburg_south_fork`, `rapidan`, `tygart_shavers`, `franklin_wv`, `north_fork_shenandoah` | 24450 Lexington |
 | `se_pa` | Southeastern Pennsylvania and northern Delaware, east and south to the Delaware River (from Wilmington Manor and Claymont up past Philadelphia to Morrisville and Washington Crossing: the boxes reach past the river, and the map is cut at the New Jersey line in it, `clip_state` keeping PA, DE and MD; the river above Trenton is kept whole, with Scudders Falls and the Falls of the Delaware) | `brandywine`, `ridley_valley`, `claymont`, `pennypack_neshaminy` | 19063 Media |
 | `smokies` | Great Smoky Mountains National Park and around it (TN / NC) | `cades_cove`, `le_conte`, `cataloochee`, `tellico`, `snowbird`, `nantahala`, `tuckasegee` | 30305 Atlanta |
 | `adk_high_peaks` | Adirondacks: High Peaks & Lake Placid (the High Peaks, Saranac lakes, Ausable, Boquet, Lake Champlain shore, Chateaugay and Chazy lakes) | `high_peaks`, `boquet`, `saranac`, `wilmington`, `champlain`, `chateaugay` | 05753 Middlebury |
@@ -233,7 +233,12 @@ takes the lock over once that driver and its step are gone.
 `run_mid.sh` and `run_late.sh` in turn, in one build slot, from the step named on (`../.venv/bin/python build_stamp.py
 steps` lists them; the drivers skip the steps before it, with a line in their logs), then the checks on the new map
 (`audit/scripts/check_build.sh`, this area only), and ends with one line each: OK or what failed. A new area needs only
-a label, a home and an outline in `config.py`: `00_area.py`, run_base's first step, works out the rest. Then
+a label, a home and an outline in `config.py`: `00_area.py`, run_base's first step, works out the rest. An outline given as a polygon file
+(any GDAL format) is also where the map stops (`areaclip.py`, as `clip_state` stops a map at a state line): the boxes are
+rectangles over it and the hydrology runs on all of them. `drive_outline.py` makes such an outline from drive times (the
+area within N minutes of the home, smoothed, holes filled, or with `oval` the smallest ellipse around it; a lake its edge
+crosses is taken in whole when half or more lies inside), and `box_layout.py` lays boxes of at most 3,800 km² over a big
+outline in rows, each edge moved to cut no lake and cross few named creeks twice (Lexington's oval, 2026-11-30). Then
 `13_overview.py`, `14_portable.py` and `phone_sync.sh` for the map of all areas and the phone copies. One step:
 `AREA=<area> REGION=<range> ../.venv/bin/python <step>.py` (`REGION` only for the per-range steps). Which step a change
 rebuilds from, and how many builds the Mac takes at once, is in `STATE.md` §7; run long builds under `caffeinate -i`.
