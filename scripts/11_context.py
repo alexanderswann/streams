@@ -40,6 +40,8 @@ from config import REGIONS, CRS, EPSG, MAP_OUT, SHARED, NATIONAL, ROOT, raw_dir,
 from scoring import HEAT_START
 from geomatch import wilderness_path
 import troutdata
+import stocked          # the stocked-trout score (stock_attrs below)
+from troutcal import CHARS as troutcal_chars
 import troutspecies   # the trout species a record or a designated water names, for the maps' species filter (2026-11-25)
 import publicland     # which PAD-US "restricted" holdings are open on foot (2026-11-24)
 import landnames    # which land holdings' names the maps print: never a private individual's (2026-11-24)
@@ -332,6 +334,26 @@ if len(plant):   # CDFW trout stocking (planting) locations
                             label=[f"stocked with trout {n}x in the last 12 months, last the week of {d:%b %-d, %Y}"
                                    + netfetch.asof("CDFW stocking") for n, d in zip(pg.n, pg["last"])]))
 ev += troutdata.evidence()     # the other states' surveys and stocking (none in California)
+# ---- stocked water, for the stocked-trout score (stocked.py; stock_attrs below): the other states' stocked lines and
+# sites (troutdata.stocked_waters), and in California CDFW's plants of the last 12 months, each water at its first
+# site, with the half-months it was planted (troutcal.CHARS letters): the season stocked.py reads off its own records
+stock_w = troutdata.stocked_waters()
+if CA and len(plant):
+    _pw = plant[~plant.WaterName.fillna("").str.contains(LAKE)].copy()
+    if len(_pw):
+        _pw["h"] = 2 * (_pw.when.dt.month - 1) + (_pw.when.dt.day >= 16).astype(int)
+        _pg = _pw.groupby(_pw.WaterName.str.strip()).agg(n=("when", "size"), last=("when", "max"), geometry=("geometry", "first"),
+                                                         hs=("h", lambda v: "".join(troutcal_chars[h] for h in sorted(set(v)))))
+        _pg = gpd.GeoDataFrame(_pg.reset_index(), geometry="geometry", crs=CRS)
+        stock_w = pd.concat([stock_w, gpd.GeoDataFrame(dict(
+            Name=_pg.WaterName, prog="CA", dh=False, dh_text=None, point=True, last=_pg["last"].dt.strftime("%Y-%m-%d"),
+            note=[f"CDFW planted trout here {n}x in the last 12 months, last the week of {d:%b %-d, %Y}"
+                  + netfetch.asof("CDFW stocking") for n, d in zip(_pg.n, _pg["last"])], hs=_pg.hs),
+            geometry=_pg.geometry.values, crs=CRS)], ignore_index=True)
+stock_w = gpd.GeoDataFrame(stock_w, crs=CRS)
+if len(stock_w):
+    stock_w.to_crs(4326).to_file(f"{CTX}/stocked_waters.gpkg")
+print("stocked water", stock_w.groupby(["prog", "dh", "point"]).size().to_dict() if len(stock_w) else {})
 def inat(taxon):
     """Research-grade iNaturalist sightings of a taxon in the study box with an exact (not obscured) location: the
     fields used below. When iNaturalist can't be read, its last good copy (netfetch.py)."""
@@ -564,6 +586,10 @@ def trout_attrs(s):
     out["spp_found"] = out.sid.map({k_: ", ".join(x_ + (f" {int(v[x_])}" if pd.notna(v[x_]) else "")
                                                   for x_ in troutspecies.ordered(v)) for k_, v in found.items()})
     return out
+
+def stock_attrs(s):
+    """Per reach: the stocking it has, for the stocked-trout score (stocked.attrs; not the fish score's)."""
+    return stocked.attrs(s, stock_w, same_water, norm, CRS)
 
 # ---- USFS tree canopy cover (NLCD TCC), latest year, 30 m ----
 TCC = "https://imagery.geoplatform.gov/iipp/rest/services/Vegetation/USFS_EDW_NLCD_TCC_CONUS/ImageServer"
@@ -931,6 +957,7 @@ for r in REGIONS:
     cs["canopy_pct"] = canopy_pct(s, r)
     cs["air_aug"] = air_along(s)
     cs = cs.merge(trout_attrs(s), on="sid", how="left")
+    cs = cs.merge(stock_attrs(s), on="sid", how="left")       # the stocked-trout score's (stocked.py); not the fish score's
     cs.to_csv(f"{MAP_OUT}/{r}/context_streams.csv", index=False)
     cd.to_csv(f"{MAP_OUT}/{r}/context_drops.csv", index=False)
     print(f"{REGIONS[r]['label']}: reaches with each trout species, recorded / designated: " + ", ".join(

@@ -142,6 +142,31 @@ def _waters(g, name, designation, buffer=25, brook=False):
                             geometry=shapely.make_valid(geom.values), crs=CRS)
 
 
+# ---- stocked water (the stocked-trout score, stocked.py; the user's choice 2026-12-01) ----
+# Each source's stocked streams, as the reaches 11_context.py's stock_attrs() reads them: the agency's own stocked
+# lines (buffered 25 m, as _waters), or its stocking sites (points, read by name as the trout records are). prog says
+# which stocking programme (stocked.PROGRAMS: when in the year it is stocked), dh that the water is a delayed-harvest
+# section (stocked.DH: its catch-and-release window and tackle rules, by state), dh_text the source's own words for the
+# window where it gives them (TWRA). Lakes are left out: the score is for streams. Collected while _load() reads the
+# sources, from the very downloads the trout records come from (no download of its own)
+_stk = []
+STOCK_COLS = ["Name", "prog", "note", "dh", "dh_text", "point", "last", "geometry"]
+
+
+def _stocked(g, name, prog, note, dh=False, dh_text=None, last=None, buffer=25):
+    if not len(g):
+        return
+    pt = bool((g.geom_type == "Point").all())
+    geom = g.geometry if pt or g.geom_type.isin(["Polygon", "MultiPolygon"]).all() else g.buffer(buffer)
+    _stk.append(gpd.GeoDataFrame(dict(
+        Name=pd.Series(name, index=g.index).fillna("").astype(str).str.replace(r"\s*\(.*?\)", "", regex=True)
+        .str.replace(r"(?i)\s+(?:lower|upper|middle|section\s+\w+|sec\.?\s*\d+|DH)$", "", regex=True).str.strip(),
+        prog=pd.Series(prog, index=g.index).astype(str), note=pd.Series(note, index=g.index).astype(str),
+        dh=pd.Series(dh, index=g.index).astype(bool), dh_text=pd.Series(dh_text, index=g.index, dtype=object),
+        point=pt, last=pd.Series(last, index=g.index, dtype=object)),
+        geometry=shapely.make_valid(geom.values) if not pt else geom.values, crs=CRS))
+
+
 def _ms(v):
     return pd.to_datetime(pd.to_numeric(v, errors="coerce"), unit="ms", errors="coerce")
 
@@ -191,6 +216,11 @@ def _ct():
             if len(g):
                 ev.append(_ev(g, "CT DEEP stocking", g[col], when.dt.year.values, True,
                               [f"stocked with trout, last on {d:%b %-d, %Y}" for d in when], lake=lake or None))
+                if not lake:
+                    mg = g["STOCKING_TABLE_MGT"].fillna("").str.strip() if "STOCKING_TABLE_MGT" in g else pd.Series("", index=g.index)
+                    _stocked(g, g[col], "CT", [f"CT DEEP stocks it with trout; last on {d:%b %-d, %Y}"
+                                               + (f" ({m_})" if m_ and not m_.startswith("No ") else "") for d, m_ in zip(when, mg)],
+                             last=[f"{d:%Y-%m-%d}" for d in when])
     m = fetch("ct_mgmt", f"{CT}/Fisheries_management_Areas/FeatureServer/0", where="MGMT_AREA LIKE '%Trout%'",
               fields="MGMT_AREA,FISH_TYPE,STREAM")
     if len(m):
@@ -218,6 +248,9 @@ def _vt():
         g["geometry"] = [x.geoms[0] if x.geom_type == "MultiPoint" else x for x in g.geometry]
         ev.append(_ev(g, "VT F&W stocking", g.Waterbody, 2021, True,
                       "on Vermont's 2021 trout stocking list (" + g.Species + ")"))
+        trout_ = g.Species.str.contains("BKT|RBT|BNT|BRT", case=False) & (~g.Waterbody.fillna("").str.contains(LAKE)
+                                                                         | g.Waterbody.fillna("").str.contains(RUNNING))
+        _stocked(g[trout_], g.Waterbody[trout_], "VT", "on Vermont's 2021 trout stocking list (" + g.Species[trout_] + ")")
     return ev, wa
 
 
@@ -241,6 +274,11 @@ def _va():
             ev.append(_ev(s, "VA DWR stocking", s.Waterbody, THIS_YEAR, True,
                           ["on Virginia's trout stocking plan" + (f" ({code.get(str(d).strip(), str(d).strip())})" if pd.notna(d) and str(d).strip() else "")
                            for d in s.Designation], lake=lake))
+            if not lake:
+                d_ = s.Designation.fillna("").astype(str).str.strip()
+                _stocked(s, s.Waterbody, "VA:" + d_.where(d_.eq("DH"), "stocked"),
+                         ["on Virginia's trout stocking plan" + (f" ({code.get(d, d)})" if d else "") + " (VA DWR)" for d in d_],
+                         dh=d_.eq("DH").values)
     return ev, wa
 
 
@@ -254,6 +292,10 @@ def _ga():
         yes = lambda v: str(v).strip().lower() in ("y", "yes", "1", "true")
         wa.append(_waters(t, t.Name, ["Georgia designated trout stream" + (", special regulations" if yes(a) else "")
                                       + (", delayed harvest" if yes(b) else "") + " (GA DNR)" for a, b in zip(t.Spec_Reg, t.Delay_har)]))
+        hv, dh_ = t.Hvy_stock.map(yes).astype(bool), t.Delay_har.map(yes).astype(bool)
+        _stocked(t[hv | dh_], t.Name[hv | dh_], np.where(dh_[hv | dh_], "GA:DH", "GA:stocked"),
+                 np.where(dh_[hv | dh_], "a delayed-harvest trout stream (GA DNR)", "a heavily stocked trout stream (GA DNR)"),
+                 dh=dh_[hv | dh_].values)
     s = fetch("ga_recent_stock", f"{GA}/Recently_Stocked_Streams/FeatureServer/0", fields="Name,LastStock")
     if len(s):
         when = _ms(s.LastStock)
@@ -261,6 +303,13 @@ def _ga():
         if len(s):
             ev.append(_ev(s, "GA DNR stocking", s.Name, when.dt.year.values, True,
                           [f"stocked with trout, last on {d:%b %-d, %Y}" for d in when]))
+            # GA DNR's names mark the delayed-harvest sections ("Smith Creek DH", "Morgan Falls T.W. DH")
+            dh_ = s.Name.fillna("").str.contains(r"\bDH\b")
+            st_ = ~s.Name.fillna("").str.contains(LAKE) | s.Name.fillna("").str.contains(RUNNING)
+            _stocked(s[st_], s.Name[st_].str.replace(r"\s*\bDH\b|\s*\((?:Mgt\.|[A-Z])\)|\s*-\s*\d+$", "", regex=True),
+                     np.where(dh_[st_], "GA:DH", "GA:stocked"),
+                     [f"stocked with trout, last on {d:%b %-d, %Y} (GA DNR)" for d in when[st_.values]], dh=dh_[st_].values,
+                     last=[f"{d:%Y-%m-%d}" for d in when[st_.values]])
     m = fetch("ga_sampling", f"{GA}/Trout_Standardized_Sampling_view/FeatureServer/0",
               fields="master_stream,master_sample_date,master_species,total_fish")
     if len(m):
@@ -340,6 +389,8 @@ def _pa():
               fields="WtrName,Spec_Reg_1")
     if len(r):
         wa.append(_waters(r, r.WtrName, r.Spec_Reg_1.fillna("Special trout regulations").str.strip() + " (PFBC)"))
+        dh_ = r.Spec_Reg_1.fillna("").str.contains("Delayed Harvest", case=False)
+        _stocked(r[dh_], r.WtrName[dh_], "PA:DH", r.Spec_Reg_1[dh_].str.strip() + " (PFBC)", dh=True)
     yr, svc = _pfbc_stocked()
     s = fetch(f"pa_stocked_{yr}", f"{PFBC}/{svc}/MapServer/0") if svc else _EMPTY
     if len(s) and "WtrName" in s:
@@ -350,6 +401,11 @@ def _pa():
         y = pd.to_numeric(s["StockingYear"], errors="coerce").fillna(yr) if "StockingYear" in s else pd.Series(yr, index=s.index)
         ev.append(_ev(s, "PFBC stocking", s.WtrName, y.values, True,
                       [f"stocked with trout in {int(y_)}" + (f" ({w_})" if w_ else "") for y_, w_ in zip(y, what)], lake=False))
+        reg = s["Reg_Name"].fillna("").astype(str).str.strip() if "Reg_Name" in s else pd.Series("", index=s.index)
+        dh_ = reg.str.contains("Delayed Harvest", case=False)
+        _stocked(s, s.WtrName, np.where(dh_, "PA:DH", "PA:stocked"),
+                 [f"stocked with trout in {int(y_)}" + (f" ({w_})" if w_ else "") + (f"; {r_}" if r_ and r_ != "Stocked Trout Water" else "")
+                  + " (PFBC)" for y_, w_, r_ in zip(y, what, reg)], dh=dh_.values)
     k = fetch("pa_stocked_lakes", f"{PFBC}/PFBC_Stocked_Trout_Waters/MapServer/5", fields="WtrName,GNIS_NAME")
     if len(k):
         ev.append(_ev(k, "PFBC stocking", k.WtrName.fillna(k.GNIS_NAME), THIS_YEAR, True,
@@ -369,6 +425,8 @@ def _de():
               lake=False)]
     wa = [_waters(t, t.WATERBODYNAME, ["Delaware designated trout stream" + (", fly fishing only" if f_ else "") + " (DNREC)"
                                        for f_ in ffo])]
+    _stocked(t, t.WATERBODYNAME, "DE", ["a Delaware designated trout stream, stocked each spring" + (" (fly fishing only)" if f_ else "")
+                                        + " (DNREC)" for f_ in ffo])
     return ev, wa
 
 
@@ -432,6 +490,11 @@ def _nc():
         wa.append(_waters(s, name, [f"{c} trout water" + (f", Mountain Heritage Trout Water ({t})" if t else "") + " (NCWRC)"
                                     for c, t in zip(cls, town)]))
         stocked = cls.str.contains("Hatchery Supported|Delayed Harvest", case=False)    # the classes NCWRC stocks
+        dh_ = cls.str.contains("Delayed Harvest", case=False)
+        sec_ = s.FIRST_Reg_Descri.fillna("").str.strip()
+        _stocked(s[stocked], name[stocked], np.where(dh_[stocked], "NC:DH", "NC:HS"),
+                 [f"{c} trout water" + (f": {d}" if d else "") + " (NCWRC)" for c, d in zip(cls[stocked], sec_[stocked])],
+                 dh=dh_[stocked].values)
         if stocked.any():
             ev.append(_ev(s[stocked], "NCWRC stocking", name[stocked], THIS_YEAR, True,
                           [f"{c.lower()} trout water: NCWRC stocks it each season" for c in cls[stocked]], lake=False))
@@ -467,6 +530,10 @@ def _tn():
                  for p, x, d, m in zip(s.StockingProgram, sp, s.DelayedHarvestSeason, s.DailyPermitRequired)]
         lake = (s.WaterClass.fillna("").str.contains("lake|reservoir", case=False) | s.StockingProgram.eq("Reservoir")).values
         ev.append(_ev(s, "TWRA stocking", s.StreamName.str.strip(), THIS_YEAR, True, label, lake=lake))
+        dh_ = ~s.DelayedHarvestSeason.map(none).astype(bool)
+        _stocked(s[~lake], s.StreamName.str.strip()[~lake], "TN:" + s.StockingProgram.fillna("Seasonal").astype(str).str.lower()[~lake],
+                 [l_ + " (TWRA)" for l_, k_ in zip(label, lake) if not k_], dh=dh_[~lake].values,
+                 dh_text=s.DelayedHarvestSeason.where(dh_, None)[~lake].values)
     # TWRA's wadeable-stream electrofishing samples (one row per species per sample, 1996-2022). A sample of 2+ other
     # species and no trout is a no-trout record, as Connecticut's are
     f = _try("tn_surveys", f"{TWRA}/TADS_WadeSites2022/FeatureServer/0", fields="SITECODE,WATERNAME,YEAR_1,Common_Name,NUM_FISH")
@@ -540,6 +607,8 @@ def _ebci():
         z = _try(key, f"{EBCI}/{lyr}/FeatureServer/0", fields="Stream_Name,Zone")
         if len(z):
             wa.append(_waters(z, z.Stream_Name, des))
+            if key == "ebci_enterprise":
+                _stocked(z, z.Stream_Name, "EBCI", "Cherokee Enterprise Waters: stocked; tribal fishing permit (EBCI)")
     return [], wa
 
 
@@ -671,15 +740,27 @@ def _load():
     global _done
     if _done is None:
         ev, wa = [], []
+        del _stk[:]
         for src, fn in _BY_SOURCE:
             if has(src):
-                before = netfetch.stale_names()
+                before, k0 = netfetch.stale_names(), len(_stk)
                 e, w = fn()
                 old = netfetch.stale_names() - before      # this source's downloads read from an earlier copy
                 ev += [netfetch.tag(x, "label", *old) for x in e]
                 wa += [netfetch.tag(x, "Designation", *old) for x in w]
+                _stk[k0:] = [netfetch.tag(x, "note", *old) for x in _stk[k0:]]
         _done = (ev, wa)
     return _done
+
+
+def stocked_waters():
+    """One GeoDataFrame of stocked streams (STOCK_COLS; possibly empty), in the area's CRS: see _stocked."""
+    _load()
+    st = [x for x in _stk if len(x)]
+    if not st:
+        return gpd.GeoDataFrame({c: pd.Series(dtype=object) for c in STOCK_COLS if c != "geometry"}, geometry=[], crs=CRS)
+    out = gpd.GeoDataFrame(pd.concat(st, ignore_index=True), crs=CRS)
+    return out[~out.geometry.is_empty & out.geometry.notna()].reset_index(drop=True)
 
 
 def evidence():

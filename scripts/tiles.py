@@ -5,7 +5,7 @@ wrote (map3d_data.js, map3d_layers.js, routes_data.js), into the same folder:
                   MapLibre zooms 5-13 (512 px tiles; deeper zooms reuse 13): each reach from the zoom its drainage or
                   fish score earns (stream_minzoom), with what the style, the filters, Similar streams, the hover label
                   and the profile link read; numbers as exact whole numbers (SCALE, xi/yi), the calendar colours as
-                  24 characters (hm);
+                  24 characters (hm; hs the stocked score's, stocked.py);
   detail.pmtiles  what only a popup reads (the long texts, the score's and calendar's inputs, the route; the html of
                   drops, lakes, falls, trout records), gzip JSON per zoom-12 tile of the feature's point: one small
                   range request per tap. With the tile's properties it gives the very record the data has;
@@ -28,6 +28,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import mapsearch
 import tilelib
 import troutcal
+import stocked
 
 # the layers drawn from tiles: name -> (minzoom, maxzoom, simplify, popup-only keys moved to detail)
 TILED = {
@@ -53,7 +54,7 @@ TILED = {
 }
 # kept in map3d_core.js: gauges (map_gauges.js recolours them in place), springs, wilderness, closure_areas (small)
 # a reach's own keys kept in its tile (style, filters, specs, Similar streams, hover label, profile link, detail key)
-TILE_KEYS = ["n", "d", "k", "o", "c", "fs", "fl", "a", "q", "gr", "le", "sp", "np", "g", "lk"]
+TILE_KEYS = ["n", "d", "k", "o", "c", "fs", "ss", "fl", "a", "q", "gr", "le", "sp", "np", "g", "lk"]
 LOW_DROP = {"k", "fl", "np", "g"}                      # left out of the tiles below zoom 9 (the popup gets them from detail)
 # numbers kept as whole numbers in the tiles (smaller, and exact: x / scale gives the very double JSON did); the page
 # divides them back (map_tiles.js SCALE)
@@ -84,9 +85,9 @@ def load_js(path):
 
 def stream_minzoom(p):
     """The zoom a reach is first drawn from (MapLibre zooms, 512 px tiles): every reach from 10; before that by drainage
-    (km2) and fish score, sized so a phone's view holds at most about 7,000 reaches at the Lexington map's density
+    (km2) and fish score (or stocked score, the better), sized so a phone's view holds at most about 7,000 reaches at the Lexington map's density
     (z6 view ~280,000 km2: a >= 1,500; z7 ~71,000: >= 600; z8 ~18,000: >= 40 or fish 85+; z9 ~4,400: >= 5 or fish 65+)."""
-    a, fs = p.get("a") or 0, p.get("fs") or 0
+    a, fs = p.get("a") or 0, max(p.get("fs") or 0, p.get("ss") or 0)      # the better of the two scores (stocked.py)
     z = 10
     for zz, km2 in ((9, 5), (8, 40), (7, 600), (6, 1500), (5, 3000)):
         if a >= km2:
@@ -97,7 +98,7 @@ def stream_minzoom(p):
     return z
 
 
-IDX = ["fs", "a", "q", "sp", "gr", "le", "o"]
+IDX = ["fs", "ss", "a", "q", "sp", "gr", "le", "o"]
 
 
 def miles(g):
@@ -375,6 +376,10 @@ def build(src, out=None, D=None, R=None):
             c = troutcal.calendar(p, cal)
             if c:
                 tp["hm"] = "".join(ALPHA[max(0, min(100, int(math.floor((p.get("fs") or 0) * h["score"] / 100 + 0.5))))] for h in c)
+                # the stocked score's (stocked.when_values: in its season, and its holdover fish outside it)
+                hv = stocked.when_values(p.get("ss"), p.get("sx"), c)
+                if hv:
+                    tp["hs"] = "".join(ALPHA[max(0, min(100, v))] for v in hv)
         # the detail record: every key the tile doesn't carry exactly (nulls and empty strings included), so the popup's
         # record (tile + detail) is the data's own
         rec = {k: v for k, v in p.items() if k not in TILE_KEYS or k in LOW_DROP or k in SCALE or v is None or v == ""}

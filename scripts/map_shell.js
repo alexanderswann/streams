@@ -504,10 +504,15 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     if (!tbl) return;
     pp.classList.add("sh-card");
     const name = $(":scope > b", pp), where = $(":scope > .dw", pp);
-    const fsr = $("tr.fsr", tbl), fsb = fsr && $(".fsb", fsr);
+    const fsr = $("tr.fwr", tbl) || $("tr.fsr", tbl), fsb = fsr && $(".fsb", fsr);
     const rank = fsr ? (/ahead of[^ⓘ]*/.exec(fsr.cells[1].textContent) || [""])[0].trim() : "";
     const fs = Math.round(+p.fs || 0);
-    const hd = make("div", "sh-hd", `<div class="sh-badge" style="background:${fsCol(fs)}"><b>${fs}</b><span>FISH</span></div><div class="sh-hx"></div>`);
+    // the badge: the score the fish key's toggle chose (map_filter.js), WILD by default; STOCKED where the stocked
+    // score is chosen (or is the better under "Best") and the reach has one (stocked.py)
+    const sk = window.streamFilter ? streamFilter.score() : "", ss = p.ss == null ? null : Math.round(+p.ss);
+    const useS = ss !== null && (sk === "s" || (sk === "b" && ss > fs));
+    const bv = useS ? ss : fs;
+    const hd = make("div", "sh-hd", `<div class="sh-badge" style="background:${fsCol(bv)}"><b>${bv}</b><span>${useS ? "STOCKED" : "WILD"}</span></div><div class="sh-hx"></div>`);
     const hx = $(".sh-hx", hd);
     if (name) { name.classList.add("sh-name"); hx.appendChild(name); }
     if (where) hx.appendChild(where);
@@ -544,17 +549,27 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       rows.forEach(r => $("table", d).appendChild(r));
       return d;
     };
-    const why = fsb ? make("details", "sh-sec", `<summary>Why it scores ${fs}<span class="v">${esc(rank.replace(/^ahead of /, "").replace(/ of reaches here/, " here"))}</span></summary><div></div>`) : null;
+    const why = fsb ? make("details", "sh-sec", `<summary>Why it scores ${fs} wild<span class="v">${esc(rank.replace(/^ahead of /, "").replace(/ of reaches here/, " here"))}</span></summary><div></div>`) : null;
     if (why) $("div", why).appendChild(fsb);
+    // the stocked-trout score (map_score.js ssRow): its breakdown, the agency's words and the delayed-harvest rule
+    const ssr = $("tr.ssr", tbl), ssb = ssr && $(".fsb", ssr);
+    const stock = (ssr || rowOf(tbl, "Stocking")) ? make("details", "sh-sec",
+      `<summary>${ss !== null ? `Stocked water: ${ss}` : "Stocked water"}<span class="v">${p.dh ? "delayed harvest" : ""}</span></summary><div><table></table></div>`) : null;
+    if (stock) {
+      if (ssb) $("div", stock).prepend(ssb);
+      [rowOf(tbl, "Stocking"), rowOf(tbl, "Delayed harvest")].filter(Boolean).forEach(r => $("table", stock).appendChild(r));
+      if (useS) stock.open = false;
+    }
     const best = calr ? (($(".calh", calr) || {}).textContent || "").replace(/^Best time\s*/, "") : "";
     const route = $("tr.rtr", tbl);
-    const secs = [why,
+    const secs = [...(useS ? [stock, why] : [why, stock]),
       sec("Best time", esc(best), [calr]),
       sec("Getting there", "", [accRow, route]),
       sec("Water", "", [$("tr.spr", tbl), rowOf(tbl, "Summer flow") || rowOf(tbl, "NHD flow"), rowOf(tbl, "Sun"),
                      rowOf(tbl, "Bedrock"), rowOf(tbl, "Drains")]),     // 11f_bedrock.py: the rock, and its limestone share
       sec("Trout", "", [rowOf(tbl, "Trout"), rowOf(tbl, "Species")])];
     if (fsr) fsr.remove();
+    if (ssr) ssr.remove();
     warn.forEach(r => r.remove());
     const rest = [...tbl.rows];
     secs.push(sec("More details", "", rest));

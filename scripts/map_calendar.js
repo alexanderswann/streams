@@ -368,10 +368,16 @@
     const cells = cal.map(c => { const [lab, q] = cls(c);
       return `<i class="${q}${c.h === nowH ? " now sel" : ""}" title="${hName(c.h)}: ${lab} ${c.score}"></i>`; }).join("");
     const [best, worst] = summary(cal);
+    // a delayed-harvest section: its catch-and-release window under the half-months (the one legal season the maps
+    // show, the user's "DH windows only", 2026-12-01), from the stocked score's season (map_score.js ssParts, stocked.py)
+    const sr = window.ssParts ? window.ssParts(p) : null, dhw = sr && sr.dh && sr.how === "d" ? sr.hs : null;
+    const dhBand = dhw ? `<div class="caldh" title="Delayed harvest">${Array.from({length: 24}, (_, h) =>
+      `<i${dhw.has(h) ? ' class="on"' : ""}></i>`).join("")}</div>` : "";
     return `<tr class="calr"><td colspan="2" class="calc"><div class="calh"><span class="calt">Best time</span> ${best}</div>` +
-      `<div class="cal" data-k="${key}" onclick="calTap(event,this)"><div class="cals">${cells}</div>` +
+      `<div class="cal" data-k="${key}" onclick="calTap(event,this)"><div class="cals">${cells}</div>${dhBand}` +
       `<div class="calm">${MON.map(m => `<span>${m[0]}</span>`).join("")}</div></div>` +
       (worst ? `<div class="calw"><span class="calt">Worst</span> ${worst}</div>` : "") +
+      (p.dh ? `<div class="calw"><span class="calt">${dhBand ? '<i class="caldk"></i>' : ""}Delayed harvest</span> ${esc(p.dh.replace(/^Delayed harvest /, ""))}</div>` : "") +
       (sw.length ? `<div class="calw"><span class="calt">Spawning</span> ${esc(spawnLine(sw))}</div>` : "") +
       (ox.length ? `<div class="calw"><span class="calt">Oxygen</span> ${esc(oxLine(ox))}</div>` : "") +
       `<div class="cald">${detail(cal, nowH, nowH, p.g, sw, ox)}</div></td></tr>`;
@@ -412,6 +418,8 @@
       ".cals{display:grid;grid-template-columns:repeat(24,1fr);gap:1px}.cals i{height:16px;border-radius:2px;position:relative}" +
       ".cals i.sel{box-shadow:0 0 0 1.5px #fff,0 0 0 3px #1d1d1f;z-index:1}" +
       ".cals i.now::after{content:'';position:absolute;left:50%;bottom:2px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#fff}" +
+      ".caldh{display:grid;grid-template-columns:repeat(24,1fr);gap:1px;margin-top:2px}.caldh i{height:4px;border-radius:1px}" +
+      ".caldh i.on,.caldk{background:#e8590c}.caldk{display:inline-block;width:10px;height:4px;border-radius:1px;margin:0 4px 2px 0}" +
       ".calm{display:grid;grid-template-columns:repeat(12,1fr);font-size:10px;color:#6b7280;text-align:center;margin-top:1px}" +
       ".q4{background:#104281}.q3{background:#1c5cab}.q2{background:#2a78d6}.q1{background:#5598e7}.q0{background:#86b6ef}" +
       ".cald{margin-top:4px;padding:4px 6px;background:#f4f6f8;border-radius:6px;line-height:1.35}" +

@@ -9,6 +9,9 @@
 // Each line gives what the reach reads, in the popup's own words and imperial units (units.py), and what it adds or
 // multiplies. 06_map.py checks that every drawn reach's fx comes to its score, and audit/scripts/fish_breakdown_check.js
 // runs this file on every reach of every map.
+// The stocked-trout score (stocked.py; the user, 2026-12-01) has its own row under it where a reach has one (ss), with
+// its breakdown from sx the same way (ssParts): 100 × flow_s × (0.35 temp_s + 0.20 length + 0.25 size + 0.20 wading)
+// × DH × burn. The fish score is the maps' wild-trout score: its row is "Wild score".
 (function () {
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const clip = v => Math.min(Math.max(v, 0), 1);
@@ -98,16 +101,76 @@
     const half = r.x * 2 === Math.round(r.x * 2) && r.x % 1 !== 0;
     h += row("Score", `${hab.toFixed(1)} ${mult.map(m => times(m[2])).join(" ")} = ${r.raw.toFixed(1)}` +
              (r.raw > 100 ? ", capped at 100" : "") + (half ? ", a half rounding to even" : ""), `<b>${p.fs}</b>`, "fsf");
-    return `<div class="fsh">How the ${esc(p.fs)} is made</div><table>${h}</table>`;
+    return `<div class="fsh">How the wild ${esc(p.fs)} is made</div><table>${h}</table>`;
   }
 
-  // the popup's "Fish score" line, with the breakdown under it where the reach has its terms
+  // ---- the stocked-trout score (stocked.py): sx -> its terms; the season's half-months from its runs of letters
+  const CH = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_";
+  const MONS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const LASTD = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const SW = [0.35, 0.20, 0.25, 0.20], DHB = 1.2, SFULL = 16;     // stocked.WEIGHTS, DH_BONUS, SEASON_FULL
+  const span = (a, b) => { const o = []; for (let h = a; ; h = (h + 1) % 24) { o.push(h); if (h === b) break; } return o; };
+  function ssParts(p) {
+    if (!p || p.ss == null || typeof p.sx !== "string" || p.gr == null) return null;
+    const t = p.sx.split(" ");
+    const r = {Q: num(t[0]), Tm: num(t[1]), S: num(t[2]), Wd: num(t[3]), Tc: num(t[4]), how: t[6], dh: false, B: 1};
+    r.runs = (t[5] || "").split(",").filter(Boolean).map(x => [CH.indexOf(x[0]), CH.indexOf(x[1])]);
+    r.hs = new Set(r.runs.flatMap(([a, b]) => span(a, b)));
+    t.slice(7).forEach(k => { if (k === "D") r.dh = true; else if (k[0] === "B") r.B = Number(k.slice(1)); });
+    r.Ln = Math.min(r.hs.size / SFULL, 1);
+    r.habitat = SW[0] * r.Tm + SW[1] * r.Ln + SW[2] * r.S + SW[3] * r.Wd;
+    r.raw = 100 * r.Q * r.habitat * (r.dh ? DHB : 1) * r.B;
+    r.x = Math.min(Math.max(r.raw, 0), 100);
+    r.score = rint(r.x);
+    return r;
+  }
+  // "Oct 1–Jun 15" for the season's runs of half-months
+  const seasonWords = r => r.runs.length === 1 && r.hs.size === 24 ? "all year" : r.runs.map(([a, b]) =>
+    `${MONS[a >> 1]} ${a % 2 ? 16 : 1}–${MONS[b >> 1]} ${b % 2 ? LASTD[b >> 1] : 15}`).join(", ");
+  function ssTable(p, r) {
+    const hab = 100 * r.habitat;
+    const pts = tenths([35 * r.Tm, 20 * r.Ln, 25 * r.S, 20 * r.Wd], hab), full = [35, 20, 25, 20];
+    const how = r.how === "d" ? "the delayed-harvest window" : r.how === "r" ? "its own stockings" : "when the agency stocks it";
+    const rows = [
+      ["Water temp", `about ${r.Tc == null ? "?" : degf(r.Tc)} on average in season`, r.Tm < 1 ? "best 50–64\u00a0°F" : ""],
+      ["Season", `${seasonWords(r)} (${how})`, r.Ln < 1 ? "full from 8 months" : ""],
+      ["Size", sqmi(p.a), r.S <= 0 ? `none under ${sqmi(1)}` : r.S < 1 ? `full from ${sqmi(50)}` : ""],
+      ["Wading", `gradient ${(+p.gr).toFixed(1)}%` + (p.q != null && +p.q > 300 ? `, about ${Math.round(+p.q).toLocaleString("en-US")}\u00a0cfs mean` : ""),
+       r.Wd < 1 ? "best 0.5–5%, under 300\u00a0cfs" : ""]];
+    const row = (a, b, c, cls) => `<tr${cls ? ` class="${cls}"` : ""}><td>${a}</td><td>${b}</td><td>${c}</td></tr>`;
+    let h = rows.map(([a, b, x], i) => row(a, esc(b) + (x ? `<span class="fsx"> (${esc(x)})</span>` : ""),
+                                           `${pts[i]}<span class="fsm"> of ${full[i]}</span>`)).join("") +
+      row("Stocked water", "", `${hab.toFixed(1)}<span class="fsm"> of 100</span>`, "fss");
+    const mult = [["In-season flow", "runoff, low water or ice in its season", r.Q]];
+    if (r.dh) mult.push(["Delayed harvest", "catch and release keeps the fish", DHB]);
+    if (r.B !== 1) mult.push(["Fire", "a fire since 2016 (see Fire)", r.B]);
+    h += mult.map(([a, b, v]) => row(a, esc(b), times(v))).join("");
+    const half = r.x * 2 === Math.round(r.x * 2) && r.x % 1 !== 0;
+    h += row("Score", `${hab.toFixed(1)} ${mult.map(m => times(m[2])).join(" ")} = ${r.raw.toFixed(1)}` +
+             (r.raw > 100 ? ", capped at 100" : "") + (half ? ", a half rounding to even" : ""), `<b>${p.ss}</b>`, "fsf");
+    return `<div class="fsh">How the stocked ${esc(p.ss)} is made</div><table>${h}</table>` +
+      `<div class="fsk">No remoteness here: stocked fish are put where people reach them.</div>`;
+  }
+  // the popup's stocked lines: the score (with its breakdown), what the agency says, and the delayed-harvest rule
+  window.ssRow = function (p) {
+    if (!p) return "";
+    const info = (p.st ? `<tr class="str"><td>Stocking</td><td>${esc(p.st)}</td></tr>` : "") +
+      (p.dh ? `<tr class="dhr"><td>Delayed harvest</td><td>${esc(p.dh.replace(/^Delayed harvest /, ""))}</td></tr>` : "");
+    if (p.ss == null) return info;
+    const r = ssParts(p), head = `<b class="fsn">${esc(p.ss)}</b> · stocked trout${r && r.dh ? ", delayed harvest" : ""}`;
+    if (!r) return `<tr><td>Stocked score</td><td>${head}</td></tr>` + info;
+    return `<tr class="fsr ssr" onclick="fsTap(this)" onmouseenter="fsFit(this)"><td>Stocked score</td><td>${head}` +
+      `<span class="fsi" title="How the score is made">ⓘ</span><div class="fsb">${ssTable(p, r)}</div></td></tr>` + info;
+  };
+
+  // the popup's wild score line ("Wild score": the fish score), with the breakdown under it where the reach has its
+  // terms; then the stocked score's lines where the reach has them
   window.fsRow = function (p) {
     const head = `<b class="fsn">${esc(p.fs)}</b>${p.rk != null ? ` · ahead of ${esc(p.rk)}% of reaches here` : ""}`;
     const r = fsParts(p);
-    if (!r) return `<tr><td>Fish score</td><td>${head}</td></tr>`;
-    return `<tr class="fsr" onclick="fsTap(this)" onmouseenter="fsFit(this)"><td>Fish score</td><td>${head}` +
-      `<span class="fsi" title="How the score is made">ⓘ</span><div class="fsb">${table(p, r)}</div></td></tr>`;
+    if (!r) return `<tr class="fwr"><td>Wild score</td><td>${head}</td></tr>` + window.ssRow(p);
+    return `<tr class="fsr fwr" onclick="fsTap(this)" onmouseenter="fsFit(this)"><td>Wild score</td><td>${head}` +
+      `<span class="fsi" title="How the score is made">ⓘ</span><div class="fsb">${table(p, r)}</div></td></tr>` + window.ssRow(p);
   };
   // a tap or click: open or fold, place it, and tell the page (map_phone.js pans a Leaflet popup clear of the controls)
   window.fsTap = tr => {
@@ -133,6 +196,7 @@
     if (hidden) b.style.display = "";
   };
   window.fsParts = fsParts;
+  window.ssParts = ssParts;
 
   if (typeof document !== "undefined" && !document.getElementById("fs-style")) {
     const st = document.createElement("style");
@@ -147,7 +211,7 @@
       ".pp .fsb td{padding:1px 6px 1px 0;vertical-align:top;color:#1d1d1f;white-space:normal}" +
       ".pp .fsb td:first-child{color:#6b7280;white-space:nowrap}" +
       ".pp .fsb td:last-child{text-align:right;white-space:nowrap;padding-right:0;font-variant-numeric:tabular-nums}" +
-      ".fsb .fsm{color:#8a929c;font-size:11px}.fsb tr.fss td,.fsb tr.fsf td{border-top:1px solid #e3e7ec;padding-top:2px}" +
+      ".fsb .fsm{color:#8a929c;font-size:11px}.fsb .fsk{color:#6b7280;font-size:11px;margin-top:3px}.fsb tr.fss td,.fsb tr.fsf td{border-top:1px solid #e3e7ec;padding-top:2px}" +
       ".fsb tr.fsf td{padding-bottom:0}" +
       // the narrowest phones (320 px): no hints or heading, a smaller face, so the whole breakdown fits on the screen
       "@media (max-width:360px){.fsb .fsx,.fsb .fsh{display:none}.fsb{font-size:11px;padding:5px 6px 4px}" +

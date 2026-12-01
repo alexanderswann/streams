@@ -29,6 +29,10 @@
 // popups' specs line shows ("q", map_specs.js / streamspecs.py). A stream with no flow estimate can't be placed, so it
 // leaves the map while a flow limit is set, and the slider says so. In the link: "&cfs=3-15" ("&cfs=3", "&cfs=0-15").
 // Shown only where the reaches carry q.
+// Which score (the user, 2026-12-01: "Second score + toggle"): the fish-score key's Wild / Stocked / Best of the two
+// (map3d.html) sets it here (setScore), so the fish score slider, the miles it counts and the note read the chosen score:
+// the fish score (fs, the wild-trout score), the stocked-trout score (ss, stocked.py; a reach without one has none) or
+// the better of the two. It goes along in the link as "&score=stocked" / "&score=best" (none: wild).
 // Shared by map_drainages.js (2D) and map3d.html (3D), inlined by 06_map.py: each page says where the sliders and the
 // note go and how it hides a stream (init below). Its styles are its own (the end of this file).
 window.streamFilter = (function () {
@@ -46,8 +50,15 @@ window.streamFilter = (function () {
                    ["rainbow", "R", "rainbow trout", "Rainbow"], ["cutthroat", "C", "cutthroat trout", "Cutthroat"],
                    ["lake", "L", "lake trout", "Lake trout"], ["grayling", "G", "grayling", "Grayling"]];
   const SPC = Object.fromEntries(SPECIES.map(([k, c]) => [k, c])), SPN = Object.fromEntries(SPECIES.map(([k, , n]) => [k, n]));
-  const st = {fish: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", rec: false};   // 0 or "": no limit
-  const NONE = {fish: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", rec: false};
+  const st = {fish: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", rec: false, score: ""};   // 0 or "": no limit
+  const NONE = {fish: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", rec: false, score: ""};
+  // the chosen score: "" wild (the fish score), "s" stocked, "b" the better of the two; its value on a reach (null:
+  // none, a reach with no stocked score under "s"), its MapLibre expression (-1: none) and its name
+  const SCORES = {"": "wild score", s: "stocked score", b: "best score"};
+  const scoreOf = p => st.score === "s" ? (p.ss == null ? null : +p.ss)
+    : st.score === "b" ? Math.max(+p.fs || 0, p.ss == null ? 0 : +p.ss) : +p.fs;
+  const FSX = ["to-number", ["get", "fs"], 0], SSX = ["to-number", ["get", "ss"], -1];
+  const scoreExpr = k => (k === undefined ? st.score : k) === "s" ? SSX : (k === undefined ? st.score : k) === "b" ? ["max", FSX, SSX] : FSX;
   let o = null, el = null, note = null, miles = null, timer = 0, applied = "", have = [], hasFlow = false;
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -67,7 +78,7 @@ window.streamFilter = (function () {
   // the flow: the popups show it as 06_map.py rounds it (whole cfs from 10, tenths from 1, hundredths under 1), so the
   // reach's q is compared as it is; one with no flow estimate passes no flow limit
   const hasQ = p => p.q !== undefined && p.q !== null;
-  const pass = p => (!st.fish || p.fs >= st.fish) && (!st.sqmi || (p.a || 0) >= minKm2(st.sqmi)) &&
+  const pass = p => (!st.fish || (scoreOf(p) !== null && scoreOf(p) >= st.fish)) && (!st.sqmi || (p.a || 0) >= minKm2(st.sqmi)) &&
                     (!st.sqmax || (p.a || 0) < maxKm2(st.sqmax)) &&
                     (!st.cfs || (hasQ(p) && p.q >= st.cfs)) && (!st.cfsmax || (hasQ(p) && p.q <= st.cfsmax)) &&
                     (!st.sp || (st.rec ? recorded(p, st.sp) : hasSp(p, st.sp)));
@@ -76,7 +87,7 @@ window.streamFilter = (function () {
     return a && b ? `${a}–${b}${u}` : a ? `${a}+${u}` : b ? `up to ${b}${u}` : ""; };
   const sizeWords = () => rangeWords("sqmi");
   const spWords = () => st.sp ? SPN[st.sp] + (st.rec ? " (recorded)" : "") : "";
-  const words = () => [st.fish ? `fish score ${st.fish}+` : "", sizeWords() && `drainage ${sizeWords()}`,
+  const words = () => [st.fish ? `${SCORES[st.score]} ${st.fish}+` : "", sizeWords() && `drainage ${sizeWords()}`,
                         rangeWords("cfs") && `mean flow ${rangeWords("cfs")}`, spWords()]
     .filter(Boolean).join(", ");
   // a two-thumb slider's thumbs as places on its track: the least (0: none) and the most (its TOP: none)
@@ -91,7 +102,8 @@ window.streamFilter = (function () {
     const r = Object.assign({}, NONE);
     String(hash || "").replace(/^#/, "").split("&").slice(1).forEach(p => {
       const i = p.indexOf("="), k = p.slice(0, i), v = p.slice(i + 1);
-      if (k === "fish") {
+      if (k === "score") r.score = v === "stocked" ? "s" : v === "best" ? "b" : "";
+      else if (k === "fish") {
         const f = parseFloat(v);
         if (f > 0) r.fish = Math.min(FISH[1], Math.floor(f / FISH[2]) * FISH[2]);
       } else if (RANGES[k]) {
@@ -136,6 +148,8 @@ window.streamFilter = (function () {
   function render() {
     if (!el) return;
     const fr = el.querySelector(".sfr[data-k=fish]"), fi = fr.querySelector("input"), fv = fr.querySelector(".sfv");
+    const fl = fr.querySelector(".sfl span");          // its name: the score the key's toggle chose (wild, stocked, best)
+    if (fl) fl.textContent = SCORES[st.score][0].toUpperCase() + SCORES[st.score].slice(1);
     if (+fi.value !== st.fish) fi.value = st.fish;
     fi.style.setProperty("--p", at(st.fish, FISH[1]));
     fv.textContent = st.fish ? `at least ${st.fish}` : "any";
@@ -186,7 +200,7 @@ window.streamFilter = (function () {
   // hide and show the streams (the page's own way), then tell the page (its links to the other map: "streamfilter")
   function apply() {
     clearTimeout(timer); timer = 0;
-    const key = [st.fish, st.sqmi, st.sqmax, st.cfs, st.cfsmax, st.sp, st.rec].join("|");
+    const key = [st.fish, st.sqmi, st.sqmax, st.cfs, st.cfsmax, st.sp, st.rec, st.score].join("|");
     if (key !== applied) { applied = key; o.apply(on() ? pass : null); }
     render();
     document.dispatchEvent(new CustomEvent("streamfilter", {detail: Object.assign({}, st)}));
@@ -305,7 +319,7 @@ window.streamFilter = (function () {
       sr.querySelector(".sfrec input").addEventListener("change", e => set({rec: e.target.checked}, true));
     }
 
-    const clear = () => { Object.assign(st, NONE); apply(); };
+    const clear = () => { Object.assign(st, NONE, {score: st.score}); apply(); };      // (the score chosen stays)
     el.querySelector(".sfclr").addEventListener("click", clear);
     note = o.note;
     note.classList.add("sfnote");
@@ -405,16 +419,20 @@ window.streamFilter = (function () {
           lakePass: p => !st.sp || (st.rec ? recorded(p || {}, st.sp) : hasSp(p || {}, st.sp)),
           // "&fish=60&sqmi=5-25&cfs=3-15&trout=brook" for the link to the other map ("" unfiltered; "&sqmi=5" without a
           // most, "&sqmi=0-25" without a least, the same for "&cfs="; "&trout=brook-recorded": recorded only)
-          part: () => (st.fish ? "&fish=" + st.fish : "") +
+          part: () => (st.score ? "&score=" + (st.score === "s" ? "stocked" : "best") : "") +
+                      (st.fish ? "&fish=" + st.fish : "") +
                       (st.sqmi || st.sqmax ? "&sqmi=" + st.sqmi + (st.sqmax ? "-" + st.sqmax : "") : "") +
                       (st.cfs || st.cfsmax ? "&cfs=" + st.cfs + (st.cfsmax ? "-" + st.cfsmax : "") : "") +
                       (st.sp ? "&trout=" + st.sp + (st.rec ? "-recorded" : "") : ""),
           // the filter as a MapLibre expression (map3d.html): ["all"] unfiltered
-          expr: () => ["all", ...(st.fish ? [[">=", ["to-number", ["get", "fs"], 0], st.fish]] : []),
+          expr: () => ["all", ...(st.fish ? [[">=", scoreExpr(), st.fish]] : []),
                               ...(st.sqmi ? [[">=", ["to-number", ["get", "a"], 0], minKm2(st.sqmi)]] : []),
                               ...(st.sqmax ? [["<", ["to-number", ["get", "a"], 0], maxKm2(st.sqmax)]] : []),
                               ...(st.cfs ? [["all", ["has", "q"], [">=", ["to-number", ["get", "q"], -1], st.cfs]]] : []),
                               ...(st.cfsmax ? [["all", ["has", "q"], ["<=", ["to-number", ["get", "q"], 1e12], st.cfsmax]]] : []),
                               ...(st.sp ? [spExpr()] : [])],
-          state: () => Object.assign({}, st)};
+          state: () => Object.assign({}, st),
+          // the chosen score (above): "" wild, "s" stocked, "b" the better; setScore changes it and filters again
+          score: () => st.score, scoreOf, scoreExpr, scoreName: k => SCORES[k === undefined ? st.score : k],
+          setScore: k => { st.score = k || ""; if (o) apply(); }};
 })();

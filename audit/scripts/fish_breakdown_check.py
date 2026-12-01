@@ -7,6 +7,8 @@ and compares it with the fs the map shows:
   python  an implementation of its own here, from score()'s formula (README "Fish score")
   page    scripts/map_score.js itself, run by macOS's JavaScriptCore (jsc, the engine of Safari on the iPhone) on each
           map's map3d_data.js; it also builds every reach's popup line, so a breakdown that throws is caught too
+The stocked-trout score (stocked.py, 2026-12-01) the same way, where a reach has one: its sx rebuilt here and by
+map_score.js's ssParts against ss (stocked_* columns).
 A mismatch is a reach whose rebuilt score, rounded (a half to the even number, as numpy rounds), isn't fs; a reach
 drawn without fx is counted apart. Table: <AUDIT_TABLES>/fish_breakdown.csv (one row per map), and the mismatches,
 if any, in fish_breakdown_mismatches.csv.
@@ -56,11 +58,37 @@ def rebuilt(p):
     return min(max(x, 0.0), 100.0)
 
 
+def rebuilt_ss(p):
+    """The stocked score from sx, as stocked.combine() computes it; None without one."""
+    sx = p.get("sx")
+    if p.get("ss") is None or not isinstance(sx, str):
+        return None
+    t = sx.split(" ")
+    Q, Tm, S, Wd = (float(v) for v in t[:4])
+    CH = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_"
+    hs = set()
+    for r in filter(None, t[5].split(",")):
+        a, b = CH.index(r[0]), CH.index(r[1])
+        while True:
+            hs.add(a)
+            if a == b:
+                break
+            a = (a + 1) % 24
+    dh, B = "D" in t[7:], next((float(k[1:]) for k in t[7:] if k[0] == "B"), 1.0)
+    x = 100 * Q * (0.35 * Tm + 0.20 * min(len(hs) / 16, 1.0) + 0.25 * S + 0.20 * Wd) * (1.2 if dh else 1.0) * B
+    return min(max(x, 0.0), 100.0)
+
+
 DRIVER = r"""
-var D = window.MAP3D, out = {n: 0, nofx: 0, bad: [], ties: 0, capped: 0, rows: 0};
+var D = window.MAP3D, out = {n: 0, nofx: 0, bad: [], ties: 0, capped: 0, rows: 0, ss: 0, ssbad: []};
 ["streams", "streams_lake"].forEach(function (k) {
   ((D[k] || {}).features || []).forEach(function (f, i) {
     var p = f.properties; out.n++;
+    if (p.ss != null) {
+      out.ss++;
+      var q = ssParts(p);
+      if (!q || q.score !== p.ss || ssRow(p).indexOf("fsb") < 0) out.ssbad.push([k, i, p.ss, q ? q.score : null]);
+    }
     var r = fsParts(p);
     if (!r) { out.nofx++; return; }
     if (fsRow(p).indexOf("fsb") < 0) out.bad.push([k, i, p.fs, "no breakdown drawn"]);
@@ -96,12 +124,18 @@ def main(areas):
             continue
         s = sitefile.read_text(path)
         d = json.loads(s[s.index("{"):s.rindex("}") + 1])
-        n = nofx = mis = ties = capped = 0
+        n = nofx = mis = ties = capped = nss = mss = 0
         size = 0
         for k in ("streams", "streams_lake"):
             for i, f in enumerate((d.get(k) or {}).get("features", [])):
                 p = f["properties"]
                 n += 1
+                y = rebuilt_ss(p)
+                if p.get("ss") is not None:
+                    nss += 1
+                    if y is None or round(y) != p["ss"]:
+                        mss += 1
+                        bad.append(dict(area=a, layer=k, i=i, name=p.get("n"), fs=p["ss"], rebuilt=y, fx=p.get("sx"), how="python stocked"))
                 x = rebuilt(p)
                 if x is None:
                     nofx += 1
@@ -117,11 +151,15 @@ def main(areas):
             for b in pg["bad"]:
                 bad.append(dict(area=a, layer=b[0], i=b[1], name=None, fs=b[2], rebuilt=b[3] if len(b) > 3 else None,
                                 fx=None, how="page"))
+            for b in pg.get("ssbad", []):
+                bad.append(dict(area=a, layer=b[0], i=b[1], name=None, fs=b[2], rebuilt=b[3], fx=None, how="page stocked"))
         rows.append(dict(area=a, reaches=n, without_fx=nofx, mismatch_python=mis,
                          mismatch_page="" if pg is None else len(pg["bad"]), exact_halves=ties, at_cap=capped,
-                         fx_mb=round(size / 1e6, 3)))
+                         fx_mb=round(size / 1e6, 3), stocked=nss, stocked_mismatch_python=mss,
+                         stocked_mismatch_page="" if pg is None else len(pg.get("ssbad", []))))
         print(f"{a:16s} {n:6d} drawn reaches, {nofx} without fx; mismatches: python {mis}, page "
-              f"{'(no jsc)' if pg is None else len(pg['bad'])}; exact halves {ties}; at the cap {capped}; fx {size / 1e6:.2f} MB")
+              f"{'(no jsc)' if pg is None else len(pg['bad'])}; exact halves {ties}; at the cap {capped}; fx {size / 1e6:.2f} MB; "
+              f"stocked {nss}, mismatches python {mss}, page {'(no jsc)' if pg is None else len(pg.get('ssbad', []))}")
     with open(f"{TABLES}/fish_breakdown.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]) if rows else ["area"])
         w.writeheader()

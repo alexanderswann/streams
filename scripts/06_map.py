@@ -1457,6 +1457,30 @@ if _cal:
     LBL["cal"] = _cal
 print(f"trout calendar: {props.cz.notna().sum():,} of {len(props):,} drawn reaches"
       + ("" if _cal else " (11b_calendar.py not run: no calendar)"))
+# The stocked-trout score (stocked.py; the user, 2026-12-01: "Second score + toggle"): beside the fish score, which
+# stays as it is and is the maps' wild-trout score. Each reach with stocking or delayed-harvest evidence (11_context.py's
+# stock_*) gets ss (0-100) and sx (its terms, for the popups' breakdown: map_score.js ssParts, which checks it comes to
+# ss as fx does to fs), st (the agency's words) and, on a delayed-harvest section, dh (the state's window and rules: the
+# one legal season the maps show). Worked out on the trout calendar's water temperature and flow in the reach's season,
+# so a reach the calendar can't be worked out for has none (counted below). stocked_scores.csv lists them for checks.
+import stocked
+_ss, _sx, _sw, _ = stocked.score_reaches(props, s_show, LBL.get("cal"))
+_prog = s_show["stock_prog"].to_numpy(object) if "stock_prog" in s_show else np.full(len(s_show), None, object)
+_q = np.array([isinstance(v, str) and v != "" for v in _prog])
+props["ss"] = pd.Series(_ss, index=props.index, dtype=object)
+props["sx"] = pd.Series(_sx, index=props.index, dtype=object)
+props["st"] = pd.Series([n_ if q_ else None for n_, q_ in zip(
+    s_show["stock_note"] if "stock_note" in s_show else [None] * len(s_show), _q)], index=props.index, dtype=object)
+props["dh"] = pd.Series([stocked.dh_words(d_, t_) if isinstance(d_, str) and d_ else None for d_, t_ in zip(
+    s_show["stock_dh"] if "stock_dh" in s_show else [None] * len(s_show),
+    s_show["stock_dh_text"] if "stock_dh_text" in s_show else [None] * len(s_show))], index=props.index, dtype=object)
+pd.DataFrame({"sid": s_show.sid.values, "name": s_show["name"].values, "fish_score": props.fs.values, "stocked_score": _ss,
+              "prog": _prog, "dh": props.dh.values, "season": [stocked.runs_text(h) if h else None for h in _sw],
+              "sx": _sx, "note": props.st.values})[_q].to_csv(f"{MAP_OUT}/stocked_scores.csv", index=False)
+print(f"stocked-trout score: {props.ss.notna().sum():,} of {int(_q.sum()):,} stocked reaches ({props.dh.notna().sum():,} "
+      f"delayed harvest)" + (f"; WARNING: {int(_q.sum()) - props.ss.notna().sum():,} stocked reaches without one (no "
+                              f"trout calendar for them, or their terms don't come to their score)"
+                              if props.ss.notna().sum() < _q.sum() else ""))
 # The trout species on each reach, for the species filter and the popups' "Species" line (map_filter.js): per species
 # (troutspecies.CODE: B brook, N brown, R rainbow, C cutthroat, L lake trout) a capital where a trout record names it,
 # with the latest year one did ("B2018"), and the small letter where the reach's own designated waters name it ("b");

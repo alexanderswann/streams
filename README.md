@@ -1012,6 +1012,27 @@ the fitted range, so it runs narrower than reality. The fit is in `data/raw/<are
   With the fade, warm lake-outlet rivers keep their credit (their sites read about 2 °C above the estimate), and a
   river below a dam isn't marked down for warmth.
 
+## Stocked-trout score (0–100; `scripts/stocked.py`, since 2026-12-01)
+The fish score above is the maps' **wild-trout score**, unchanged. Beside it, a reach with stocking or delayed-harvest
+evidence gets a **stocked-trout score** (the user, 2026-12-01: "Second score + toggle"):
+`100 × flow_s × (35% temp_s + 20% length + 25% size + 20% wading) × DH (1.2) × burn`, capped at 100.
+- **qualifies:** an agency's stocked line along half the reach or more (a quarter where it names the reach's own
+  creek), or a stocking site naming its creek within 3 km (`troutdata.stocked_waters`, `stocked.attrs`, from the same
+  downloads as the trout records; `11_context.py` writes `stock_*`). No other reach has one.
+- **season:** a delayed-harvest section's catch-and-release window (`stocked.DH`, by state: the one legal season the
+  maps show); otherwise the agency's published stocking months (`stocked.PROGRAMS`) with the reach's own stocking
+  dates where the source has them (CDFW's plants alone in California), and a month after the last stocking.
+- **temp_s / flow_s:** the trout calendar's thermal credit (rainbow/brown curve) and flow parts (runoff, low water,
+  dry months, ice), averaged over the season: the water as it is when it is stocked, not in July–August.
+- **length:** the season's half-months over 16 (8 months full). **size:** as the fish score's, without the brook-trout
+  scaling. **wading:** gradient best 0.5–5 %, and less on big rivers (300 → 3,000 cfs mean: to half).
+- No remoteness and no access bonus (the user: "Neutral"); no warm-water or heat gate (the season stands for them).
+The pages' fish-score key has Wild / Stocked / Best of the two; the score filter and "When" follow it. Popups show
+both breakdowns (`map_score.js` ssParts from `sx`, checked against `ss` in `06_map.py` and
+`audit/scripts/fish_breakdown_check.py`), the agency's words (`st`) and a delayed-harvest section's window and rules
+(`dh`), which the trout calendar marks under its half-months. `output/<area>/stocked_scores.csv` lists every
+stocked reach. Design and measurements: `stocked-score.md` in the overview's notes.
+
 ## Lakes (all 12 areas)
 Lakes and ponds as places to go: outline, water level, depth, fish, access and land. Each area keeps lakes from its
 own smallest size (`BUILT` in `05d_lakes.py`): 0.5 ha in Jackson, Lexington and the Smokies, 2 ha in North Georgia
