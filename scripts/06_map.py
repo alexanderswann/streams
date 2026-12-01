@@ -939,6 +939,7 @@ _wt = watertemp.fit_record() or {}
 WT_HOW = ("estimated from " + " and ".join({"air": "air temperature", "elev_km": "elevation", "log_area": "stream size",
                                            "lake": "how close a lake lies upstream"}[t]
                                            for t in _wt.get("terms", [])) + f", ± {degf_diff(_wt.get('rmse_loo', 3))}") if _wt.get("ok") else ""
+CARB_C = watertemp.carb_credit()      # the limestone credit (C at a whole limestone watershed), 0 where the map has none
 # the hottest creek with a trout record (11_context.py), for the heat gate's popup line
 tev = ctx("trout_evidence")
 HOT = (tev[tev.trout.astype(bool) & ~tev.lake.astype(bool)].air_aug.max()
@@ -1388,14 +1389,17 @@ props = pd.DataFrame({
                 f"slope faces {'north' if n > 0.04 else 'south' if n < -0.04 else 'east/west or mixed'}" if pd.notna(n) else "",
                 f"August air averages {degf(a)}" if pd.notna(a) else "",
                 f"summer water about {degf(w)} ({WT_HOW})"
+                + (f"; {degf_diff(-CARB_C * cw)} cooler for the limestone in its watershed"   # watertemp.py's credit
+                   if CARB_C and pd.notna(cw) and -CARB_C * cw >= 0.3 else "")
                 + (f"; about {degf(wo)} over its first {ft(round(om * FT_PER_M / 50) * 50 / FT_PER_M)}, just below a lake"
                    if pd.notna(wo) and pd.notna(om) else "")      # scoring.py's water_outlet: the reach is scored as a whole
                 if pd.notna(w) and not isinstance(tw, str) else "",
                 f"tailwater below {tw}: the dam releases cold water from the bottom of the reservoir" if isinstance(tw, str) else "")
                        if x)
-            for h, p, n, cv, a, w, tw, wo, om in zip(s_show.sun_hours, s_show.shade_pct, s_show.northness, pd.to_numeric(s_show.canopy_pct),
+            for h, p, n, cv, a, w, tw, wo, om, cw in zip(s_show.sun_hours, s_show.shade_pct, s_show.northness, pd.to_numeric(s_show.canopy_pct),
                                                      pd.to_numeric(s_show.air_aug), pd.to_numeric(s_show.water_aug), s_show.tailwater,
-                                                     pd.to_numeric(s_show.water_outlet), pd.to_numeric(s_show.outlet_m))],
+                                                     pd.to_numeric(s_show.water_outlet), pd.to_numeric(s_show.outlet_m),
+                                                     pd.to_numeric(s_show.carb_ws))],
     "ht": [" · ".join(x for x in (heat_line(a, f), warm_line(w, k)) if x)
            for a, f, w, k in zip(pd.to_numeric(s_show.air_aug), s_show.heat_factor, pd.to_numeric(s_show.water_aug),
                                  s_show["warm_factor"] if "warm_factor" in s_show else [1.0] * len(s_show))],

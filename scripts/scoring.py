@@ -767,10 +767,12 @@ def score(s, left_out=None):
     north = np.clip((s.northness.fillna(0) + 0.15) / 0.30, 0, 1)
     tw = tailwater(s)
     lake, lake_top, lake_m = watertemp.lake_parts(s)
-    wt = pd.Series(watertemp.estimate(num(s, "air_aug"), s.elev_m, big, lake), index=s.index)
+    # (with the area's limestone credit on a watershed of limestone or dolomite, watertemp.py; bedrock.py's carb_ws)
+    carb = num(s, "carb_ws") if "carb_ws" in s else None
+    wt = pd.Series(watertemp.estimate(num(s, "air_aug"), s.elev_m, big, lake, carb), index=s.index)
     # a reach that starts just below a lake is scored on its estimate as a whole (the mean along it), but its first
     # stretch runs warmer: that stretch's own estimate and length, for the maps to say (no part in the score)
-    top = pd.Series(watertemp.estimate(num(s, "air_aug"), s.elev_m, big, lake_top), index=s.index)
+    top = pd.Series(watertemp.estimate(num(s, "air_aug"), s.elev_m, big, lake_top, carb), index=s.index)
     outlet = (top - wt >= OUTLET_NOTE_C) & (lake_m >= OUTLET_NOTE_M)
     # no estimate: where the area's fit has no skill, its measured sites' mean stands for every creek (the model the
     # skill test compares with: a cold area stays cold); with no measured sites at all, neutral

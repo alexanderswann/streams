@@ -64,6 +64,21 @@ that fit if it misses the map's own sites by no more than SKILL x their own spre
 comes first: one fit for all four Adirondack maps missed the south-east map's sites by 3.10 C, more than their own
 spread (2.99 C) and than that map's own fit (2.50 C). On 2026-11-21 three of the four have a fit of their own, and
 the north-west map (no skill on its 63 sites) takes the region's.
+Limestone spring water (the user's choice, 2026-11-30: "Cooling credit", made a test every map takes rather than a
+list of maps): a creek whose watershed lies on limestone or dolomite is fed by springs that hold it cooler than its air,
+elevation and size say. After the fit, its measured sites are fitted again with one more term, the share of each site's
+watershed on limestone or dolomite (bedrock.py's carbonate_share: carb, with the drainage NHDPlus gives the site); where
+that refit misses the sites by CARB_GAIN less, leave-one-out, its coefficient is below zero (cooler) and at least
+CARB_MIN_SITES sites drain watersheds half or more limestone, the map's estimate takes the coefficient as a credit: each reach is
+estimated cooler by coefficient x its own watershed's share (carb_credit in the fit record; scoring.py). The fit itself
+stays as it was, so a reach off limestone reads as before: the credit only cools, never warms a creek (a full refit with
+the term moved other creeks too: 491 mi of the Smokies 2-5 points lower, 36 of them trout reaches; measured
+2026-11-30). On pub_e648f7b's sites the test gives the credit to SE PA (-5.0 C at a whole limestone watershed, 7 sites
+half or more limestone, leave-one-out 1.58 -> 1.49 C; Valley Creek's 9 sites read 3-5 C under the fit), the Smokies
+(-2.8 C, 8 sites, 1.55 -> 1.51 C: the coves' spring branches) and Jackson (-4.7 C, 7 sites, 3.30 -> 3.20 C, where the
+water is cold enough already that hardly a score moves); not to Lexington (-0.8 C, but leave-one-out only 1.775 ->
+1.765 C, under CARB_GAIN: its limestone valleys hold both spring runs and warm farm creeks), central Vermont (+4.0 C:
+its farm valleys run warmer), north Georgia (+0.3 C), LA or NE Connecticut (no limestone sites).
 Left out of a fit: sites with a median above GEOTHERMAL_C (hot-spring creeks: Warm Creek in San Bernardino reads
 32-37 C), and sites far off the first fit (OUTLIER_MADS; e.g. two Connecticut logger records reading 9-10 C in
 midsummer on lowland rivers).
@@ -82,6 +97,11 @@ SITES = f"{SHARED}/water_temp_sites.csv"     # this area's measured sites, for t
 GROUP = [a for a in AREAS if A.get("water_temp_group") and AREAS[a].get("water_temp_group") == A["water_temp_group"]] or [AREA]
 CACHE = f"{SHARED}/cache"
 GEOTHERMAL_C = 30.0     # site medians above this are hot springs, not climate
+CARB_MIN_SITES = 5      # the limestone credit needs this many measured sites draining watersheds half or more limestone
+CARB_GAIN = 0.01        # ... and its refit to miss the sites by this share less, leave-one-out (1 %: more than one site's
+                        # noise; Lexington's 0.6 % is the gain of a term that sorts its spring runs from its warm creeks no
+                        # better than chance)
+CARB_SNAP = 4           # cells around a measured site's point where its channel is looked for (bedrock.carbonate_share)
 MIN_SITES = 25          # fewer measured sites than this: no fit (the score falls back to the air temperature alone)
 
 
@@ -513,7 +533,7 @@ def _group_fit(d, own):
     if not others:
         return None
     # one site in two maps' margins counts once: the copy with the most readings
-    g = pd.concat([d] + [pd.read_csv(path(a), index_col=0)[list(d.columns)] for a in others])
+    g = pd.concat([d] + [pd.read_csv(path(a), index_col=0).reindex(columns=list(d.columns)) for a in others])
     g = g.sort_values("n", ascending=False)
     g = g[~g.index.duplicated()]
     rec, used, left = _fit_sites(g)
@@ -538,10 +558,11 @@ def fit(write=True):
     pts = measured_sites()
     pts["da_km2"] = area_at(pts)
     pts["lake"] = lake_at(pts)
+    pts["carb"] = carb_at(pts)
     pts["sigma_w2"] = SIGMA_W2
     pts["area"] = AREA
     d = pts.dropna(subset=["w", "air", "elev"])
-    d = d[["w", "n", "name", "lat", "lon", "air", "elev", "da_km2", "lake", "sigma_w2", "area"]]
+    d = d[["w", "n", "name", "lat", "lon", "air", "elev", "da_km2", "lake", "carb", "sigma_w2", "area"]]
     if write and len(GROUP) > 1:
         d.to_csv(SITES + ".tmp")
         os.replace(SITES + ".tmp", SITES)
@@ -550,10 +571,61 @@ def fit(write=True):
     rec, used, left = _fit_sites(d)
     if not rec["ok"] and len(GROUP) > 1:
         rec, used, left = _group_fit(d, rec) or (rec, used, left)
+    rec.update(_carb_credit(rec, used))
     if write:
         with open(FIT, "w") as f:
             json.dump(rec, f, indent=1)
     return rec, used, left
+
+
+def carb_at(pts):
+    """The share of each site's watershed on limestone or dolomite (bedrock.carbonate_share: the site's channel within
+    CARB_SNAP cells, its drainage at least NHDPlus's, da_km2); NaN for a site in none of the map's boxes or without the
+    bedrock data."""
+    out = pd.Series(np.nan, index=pts.index)
+    try:
+        import bedrock
+        xy = np.column_stack([pts.geometry.x, pts.geometry.y])
+        by = {r: np.flatnonzero((xy[:, 0] >= b[0]) & (xy[:, 0] < b[2]) & (xy[:, 1] >= b[1]) & (xy[:, 1] < b[3]))
+              for r, b in ((r, v["bbox"]) for r, v in REGIONS.items())}
+        by = {r: i for r, i in by.items() if len(i)}
+        sh = bedrock.carbonate_share({r: xy[i] for r, i in by.items()}, snap=CARB_SNAP,
+                                     km2_full={r: pts.da_km2.to_numpy(float)[i] for r, i in by.items()})
+        for r, i in by.items():
+            out.iloc[i] = sh[r][0]
+    except Exception as e:                  # noqa: BLE001  (no bedrock data: no credit, the fit as before)
+        print(f"NOTE: no limestone share at the measured sites ({e}); no limestone credit")
+    return out
+
+
+def _carb_credit(rec, used):
+    """The limestone credit (module docstring): {"carb_credit": coefficient, its test's numbers} where the test is
+    passed, else the test's numbers alone."""
+    if not rec.get("ok") or "terms" not in rec or "carb" not in used:
+        return {}
+    d = used[(used["area"] == AREA) & used["carb"].notna()]
+    terms = rec["terms"]
+    c = _cols(d.air, d.elev, d.da_km2, d.lake)
+    X0 = np.column_stack([np.ones(len(d))] + [np.asarray(c[t], float) for t in terms])
+    ok = np.isfinite(X0).all(1)
+    d, X0 = d[ok], X0[ok]
+    n_carb = int((d.carb >= 0.5).sum())
+    out = dict(carb_sites=n_carb)
+    if n_carb < CARB_MIN_SITES:
+        return out
+    y, w = d.w.to_numpy(float), d.wt.to_numpy(float)
+    X1 = np.column_stack([X0, d.carb.to_numpy(float)])
+    r0, r1, k = loo_rmse(X0, y, w), loo_rmse(X1, y, w), float(wls(X1, y, w)[-1])
+    out.update(carb_rmse_loo=[round(r0, 3), round(r1, 3)], carb_coef=round(k, 2))
+    if r1 <= (1 - CARB_GAIN) * r0 and k < 0:
+        out["carb_credit"] = round(k, 2)
+    return out
+
+
+def carb_credit():
+    """The area's limestone credit (C at a whole limestone watershed, below zero), or 0."""
+    rec = fit_record()
+    return float(rec.get("carb_credit", 0.0)) if rec and rec.get("ok") else 0.0
 
 
 def area_mean():
@@ -575,16 +647,20 @@ def fit_record():
     return _fit
 
 
-def estimate(air_aug, elev_m, area_km2=None, lake=None):
+def estimate(air_aug, elev_m, area_km2=None, lake=None, carb=None):
     """Estimated July-August daytime water temperature (C); NaN where an input the fit uses is missing, or the area
     has no fit with skill. Inputs outside the fitted sites' range are held at its edge: a straight line carried
-    far past the measured sites isn't evidence. `lake`: lake_term() of each reach."""
+    far past the measured sites isn't evidence. `lake`: lake_term() of each reach; `carb`: the share of each reach's
+    watershed on limestone or dolomite (bedrock.py), cooling it by the area's limestone credit where it has one."""
     rec = fit_record()
     n = len(np.asarray(air_aug))
     if rec is None or not rec.get("ok"):
         return np.full(n, np.nan)
     c = _cols(air_aug, elev_m, np.full(n, np.nan) if area_km2 is None else area_km2, lake)
-    return rec["intercept"] + sum(k * np.clip(c[t], *rec["ranges"][t]) for t, k in rec["coef"].items())
+    est = rec["intercept"] + sum(k * np.clip(c[t], *rec["ranges"][t]) for t, k in rec["coef"].items())
+    if carb is not None and rec.get("carb_credit"):
+        est = est + rec["carb_credit"] * np.nan_to_num(np.clip(np.asarray(carb, float), 0, 1))
+    return est
 
 
 NAMES = {"air": "August air (C)", "elev_km": "elevation (km)", "log_area": "log10 drainage area (km2)",
