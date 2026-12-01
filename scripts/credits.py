@@ -308,6 +308,15 @@ SOURCES = [
       "https://www.streamnet.org/resources/exchange-tools/data-agreements/",
       "StreamNet, Pacific States Marine Fisheries Commission; data from Idaho Department of Fish and Game",
       hosts=("gis.psmfc.org",)),
+    S("odfw_fhd", "trout", "Oregon Fish Habitat Distribution", "Oregon Department of Fish and Wildlife",
+      "https://nrimp.dfw.state.or.us/nrimp/default.aspx?pn=fishhabitatdistdata",
+      "Where each fish species lives in Oregon's streams and lakes, by use (spawning, rearing, migration, resident) and "
+      "by what each record rests on, compiled by ODFW with other state, federal and tribal agencies.",
+      "Trout waters (rainbow, redband, cutthroat, bull, brook and brown trout) on the Oregon maps.", "src:or_trout",
+      "The map service calls it \"Public fish habitat distribution data\", provided as is; no licence is stated, and the "
+      "NRIMP site's footer reads \"All rights reserved\".", None,
+      "Oregon Department of Fish and Wildlife, Oregon Fish Habitat Distribution",
+      hosts=("nrimp.dfw.state.or.us",)),
     S("pfbc", "trout", "Pennsylvania Fish and Boat Commission", "Pennsylvania Fish and Boat Commission",
       "https://www.pa.gov/en/agencies/fishandboat.html",
       "Class A wild trout streams, streams with natural trout reproduction, trout special-regulation areas, "

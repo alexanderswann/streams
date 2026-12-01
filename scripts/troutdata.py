@@ -43,6 +43,12 @@ Which sources an area has is in config.py (`sources`); all were checked against 
              state's water quality standards (6 NYCRR 701), and public fishing access along trout streams (DEC's fishing
              rights easements and other agencies'). DEC publishes no survey layer with species per site, and its stocking
              list for lakes and ponds (data.ny.gov) has towns, not coordinates
+  or_trout   Oregon Department of Fish and Wildlife (checked 2026-11-30): its Fish Habitat Distribution, one stream layer
+             per species, for the eight trout (rainbow, redband, coastal, westslope and Lahontan cutthroat, bull, brook,
+             brown); "Historical" use (no longer there) is left out, and each water's designation says what the record
+             rests on (fish observed, observed downstream, a biologist's opinion, a habitat evaluation). Redband trout are
+             named as the native rainbow trout they are, so the species filter reads them as rainbow. ODFW publishes no
+             survey or stocking layer as GIS
   tu_brook_trout  Trout Unlimited's latest brook trout portfolio (the EBTJV wild brook trout patches), CT to GA
 A "no trout" record is only made from an electrofishing sample that lists other species and no trout (CT). Nothing
 else here lowers a score: when unsure, a possible trout stream stays in.
@@ -575,6 +581,33 @@ def _ny():
     return ev, wa
 
 
+# ---- Oregon ----
+ODFW_FHD = "https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution/MapServer"
+# (layer, what the designation calls the fish, a water the source lists for wild brook trout): the stream layers; the
+# lake layers beside them are left out (reaches stop at lake shores)
+_OR_LAYERS = ((17, "rainbow trout", False), (15, "redband trout (native rainbow trout)", False),
+              (19, "coastal cutthroat trout", False), (22, "westslope cutthroat trout", False),
+              (21, "Lahontan cutthroat trout", False), (1, "bull trout", False), (24, "brook trout", True),
+              (26, "brown trout", False))
+_OR_BASIS = {"DocObsFish": "fish observed", "UndocObsFish": "fish observed", "DownstreamDocObsFish": "fish observed downstream",
+             "ConcurProfOpinion": "biologists' opinion", "IndivProfOpinion": "a biologist's opinion",
+             "HabitatEval": "habitat evaluation", "DocObsHabitat": "habitat observed"}
+
+
+def _or():
+    wa = []
+    for lyr, fish, brook in _OR_LAYERS:
+        g = _try(f"or_fhd_{lyr}", f"{ODFW_FHD}/{lyr}", where="fhdUseTy <> 'Historical'",
+                 fields="fhdStNm,fhdUseTy,fhdBasis,fhdLifeHst")
+        if not len(g):
+            continue
+        name = g.fhdStNm.fillna("").str.replace(r"(?i)^unnamed.*$", "", regex=True)
+        basis = g.fhdBasis.map(_OR_BASIS).fillna("other basis")
+        wa.append(_waters(g, name, [f"{fish[0].upper()}{fish[1:]} habitat ({b}; ODFW Fish Habitat Distribution)"
+                                    for b in basis], brook=brook))
+    return [], wa
+
+
 # ---- eastern brook trout patches ----
 TU = ("https://services1.arcgis.com/754BERmVIq3RqSf8/arcgis/rest/services/"
       "Most_Recent_Brook_Trout_Portolio_Assessment_Results/FeatureServer/0")
@@ -607,7 +640,7 @@ def _tu():
 
 _BY_SOURCE = (("ct_trout", _ct), ("vt_trout", _vt), ("va_trout", _va), ("ga_trout", _ga), ("wy_trout", _wy),
               ("id_trout", _id), ("pa_trout", _pa), ("de_trout", _de), ("ebci_trout", _ebci), ("nc_trout", _nc),
-              ("tn_trout", _tn), ("grsm_trout", _grsm), ("ny_trout", _ny), ("tu_brook_trout", _tu))       # state designations first: a reach's label is the first that covers it
+              ("tn_trout", _tn), ("grsm_trout", _grsm), ("ny_trout", _ny), ("or_trout", _or), ("tu_brook_trout", _tu))       # state designations first: a reach's label is the first that covers it
 _done = None
 def _load():
     global _done
