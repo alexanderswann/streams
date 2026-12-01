@@ -49,6 +49,10 @@ Which sources an area has is in config.py (`sources`); all were checked against 
              rests on (fish observed, observed downstream, a biologist's opinion, a habitat evaluation). Redband trout are
              named as the native rainbow trout they are, so the species filter reads them as rainbow. ODFW publishes no
              survey or stocking layer as GIS
+  wa_trout   Washington Department of Fish and Wildlife (checked 2026-11-30): SWIFD, its statewide fish distribution, for
+             the trout species (rainbow, coastal and westslope cutthroat, bull, brook, brown; not steelhead), where the
+             record is documented or presumed (its "potential" and "modeled" reaches are left out); each water's
+             designation says which. WDFW publishes no survey or stocking layer as GIS
   tu_brook_trout  Trout Unlimited's latest brook trout portfolio (the EBTJV wild brook trout patches), CT to GA
 A "no trout" record is only made from an electrofishing sample that lists other species and no trout (CT). Nothing
 else here lowers a score: when unsure, a possible trout stream stays in.
@@ -608,6 +612,27 @@ def _or():
     return [], wa
 
 
+# ---- Washington ----
+SWIFD = "https://geodataservices.wdfw.wa.gov/arcgis/rest/services/MapServices/SWIFD/MapServer/0"
+_WA_FISH = {"Rainbow Trout": "rainbow trout", "Coastal Cutthroat": "coastal cutthroat trout",
+            "Westslope Cutthroat": "westslope cutthroat trout", "Dolly Varden/ Bull Trout": "bull trout (or Dolly Varden)",
+            "Eastern Brook Trout": "brook trout", "Brown Trout": "brown trout"}
+_WA_DIST = ("Documented", "Presumed", "Artificial - Documented", "Artificial - Presumed")
+
+
+def _wa():
+    g = _try("wa_swifd", SWIFD, where="SPECIESRUN IN ({}) AND DISTTYPE_DESC IN ({})".format(
+                 ", ".join(f"'{k}'" for k in _WA_FISH), ", ".join(f"'{d}'" for d in _WA_DIST)),
+             fields="LLID_STRM_NAME,SPECIESRUN,DISTTYPE_DESC,USETYPE_DESC")
+    if not len(g):
+        return [], []
+    name = g.LLID_STRM_NAME.fillna("").str.replace(r"(?i)^unnamed.*$", "", regex=True)
+    fish = g.SPECIESRUN.map(_WA_FISH)
+    dist = g.DISTTYPE_DESC.str.lower().str.replace("artificial - ", "introduced, ", regex=False)
+    return [], [_waters(g, name, [f"{f[0].upper()}{f[1:]}, {d} (WDFW SWIFD)" for f, d in zip(fish, dist)],
+                        brook=(g.SPECIESRUN == "Eastern Brook Trout").values)]
+
+
 # ---- eastern brook trout patches ----
 TU = ("https://services1.arcgis.com/754BERmVIq3RqSf8/arcgis/rest/services/"
       "Most_Recent_Brook_Trout_Portolio_Assessment_Results/FeatureServer/0")
@@ -640,7 +665,7 @@ def _tu():
 
 _BY_SOURCE = (("ct_trout", _ct), ("vt_trout", _vt), ("va_trout", _va), ("ga_trout", _ga), ("wy_trout", _wy),
               ("id_trout", _id), ("pa_trout", _pa), ("de_trout", _de), ("ebci_trout", _ebci), ("nc_trout", _nc),
-              ("tn_trout", _tn), ("grsm_trout", _grsm), ("ny_trout", _ny), ("or_trout", _or), ("tu_brook_trout", _tu))       # state designations first: a reach's label is the first that covers it
+              ("tn_trout", _tn), ("grsm_trout", _grsm), ("ny_trout", _ny), ("or_trout", _or), ("wa_trout", _wa), ("tu_brook_trout", _tu))       # state designations first: a reach's label is the first that covers it
 _done = None
 def _load():
     global _done

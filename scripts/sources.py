@@ -62,6 +62,8 @@ SOURCES = {
                        boxes=((-83.45, 35.38, -83.15, 35.62), (-83.92, 35.26, -83.76, 35.38))),
     "or_trout": dict(what="Oregon Department of Fish and Wildlife's Fish Habitat Distribution (the trout species)",
                      steps="troutdata", states=("OR",)),
+    "wa_trout": dict(what="Washington Department of Fish and Wildlife's statewide fish distribution (SWIFD), the trout species",
+                     steps="troutdata", states=("WA",)),
     "tu_brook_trout": dict(what="Trout Unlimited / EBTJV wild brook trout patches (the eastern brook trout's range)",
                            steps="troutdata", states=_EBTJV),
     # Grand Teton National Park; Teton County, Wyoming

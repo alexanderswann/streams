@@ -32,6 +32,7 @@ STREAM_KM2 = 0.25             # channel initiation (2,500 cells at 10 m): 03b_st
 #              waters (troutdata.py)
 #   id_trout   Idaho Fish & Game's Yellowstone cutthroat trout streams, as StreamNet serves them (troutdata.py)
 #   or_trout   Oregon Department of Fish and Wildlife's Fish Habitat Distribution, the trout species (troutdata.py)
+#   wa_trout   Washington Department of Fish and Wildlife's statewide fish distribution (SWIFD), the trout species (troutdata.py)
 #   nc_trout, tn_trout   North Carolina WRC's mountain trout waters; Tennessee WRA's stocking sites and fish samples
 #   grsm_trout, ebci_trout   Great Smoky Mountains NP's trout distribution; the Cherokee tribal fishing zones
 #   grsm_falls   Great Smoky Mountains NP's waterfalls layer (02f_known_falls.py)

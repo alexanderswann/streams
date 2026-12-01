@@ -317,6 +317,13 @@ SOURCES = [
       "NRIMP site's footer reads \"All rights reserved\".", None,
       "Oregon Department of Fish and Wildlife, Oregon Fish Habitat Distribution",
       hosts=("nrimp.dfw.state.or.us",)),
+    S("wdfw_swifd", "trout", "Washington fish distribution (SWIFD)", "Washington Department of Fish and Wildlife",
+      "https://geodataservices.wdfw.wa.gov/arcgis/rest/services/MapServices/SWIFD/MapServer",
+      "The Statewide Washington Integrated Fish Distribution: where each fish species is documented, presumed or "
+      "potentially found in Washington's streams.",
+      "Trout waters (rainbow, cutthroat, bull, brook and brown trout) on the Washington side of the maps.", "src:wa_trout",
+      "No licence stated on the map service.", None, "Washington Department of Fish and Wildlife, SWIFD",
+      hosts=("geodataservices.wdfw.wa.gov",)),
     S("pfbc", "trout", "Pennsylvania Fish and Boat Commission", "Pennsylvania Fish and Boat Commission",
       "https://www.pa.gov/en/agencies/fishandboat.html",
       "Class A wild trout streams, streams with natural trout reproduction, trout special-regulation areas, "
