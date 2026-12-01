@@ -26,8 +26,8 @@ LBL = dict(
                       if k_ == AREA or (not v_.get("hidden")
                                         and os.path.exists(f"{os.path.dirname(MAP_OUT)}/{k_}/stream_map.html"))],
     flow="TNC Natural Flows model" if has("tnc_flows") else "NHDPlus mean flow × this area's gauge records",
-    falls="Known waterfalls &amp; swimming holes (OSM, USGS, " + ("CDFW surveys, " if has("cdfw_pad") else "")
-          + "guidebooks)",
+    falls="Waterfalls &amp; swimming holes: known (OSM, USGS, " + ("CDFW surveys, " if has("cdfw_pad") else "")
+          + "guidebooks), likely and possible pools",
     fires="Fire perimeters since 2016 (" + ("CAL FIRE" if has("cal_fire") else "NIFC") + "; this year's: WFIGS, BAER)",
     fire_src="CAL FIRE" if has("cal_fire") else "NIFC",
     trout_waters="CDFW Wild / Heritage Trout Waters" if CA else "Trout waters (state designations, brook trout patches)",
@@ -1947,7 +1947,134 @@ for r in known_falls.itertuples():
     folium.Marker([r.geometry.y, r.geometry.x], icon=svg_icon(FALL_SVG, 16, 16),
                   popup=folium.Popup(r.html, max_width=300), tooltip=f"{nm_} ({r.src})").add_to(kf)
 kf.add_to(m)
-X3D["falls"] = gj(known_falls[["name", "src", "note", "kind", "html", "geometry"]].assign(name=[fall_label(r) for r in known_falls.itertuples()]))
+# Waterfalls and swimming holes made easier to see (the user, 2026-12-01: "i want an easier way to see the potential
+# swimming holes/big pools and waterfalls on the main map"; option 3 of falls-swim, "Show them, dashed"). Each known
+# fall gets what the map page draws and lists it by (map3d.html "falls", map_shell.js fall card and list):
+#   ic  its icon: "swim" a known swimming hole (02f's kind: swimming hole, potholes); "likely" a likely plunge pool (a
+#       waterfall or cascade of SWIM_H or more on a creek of SWIM_KM2 or more that flows all summer); "cascade"
+#       (cascades, rapids, gorges); "fall";
+#   hm, hs  its height in metres: "l" as its source's note gives a fall's height ("40-ft fall", "40 feet high"), else
+#       "t" the drop of the terrain step matched to it (drops: "matches mapped waterfall"), which is the drop over the
+#       step's whole run, shown as "≈ ft drop", never as the fall's height;
+#   lb  its label (name, height), rk its rank where icons crowd (taller, swimming, more sources, named first);
+#   and from the creek it lies on (the nearest drawn reach within FALL_REACH_M), for its card: cr the creek's name,
+#   akm its drainage (km²), wc its summer flow, th its approach route's trailhead [lat, lon] (Directions), ap the
+#   approach and dr the drive (min).
+# The unmapped finds (unmapped, below) beside them; fs_list (map3d_core.js): every one in a few numbers, for the
+# sheet's list (map_shell.js).
+SWIM_H, SWIM_KM2, FALL_REACH_M = 6 / FT_PER_M, 1 / 0.386102, 120      # one pool rule for known and unmapped: 6 ft, 1 sq mi (the user, 2026-12-01)
+_HEIGHT = [re.compile(r"(\d+(?:\.\d+)?)[- ](?:ft|foot|feet)[- ](?:tall |high |double |triple |two-tiered |tiered )?"
+                      r"(?:fall|falls|waterfall|cascade|cascades|drop|slide|plunge)\b", re.I),
+           re.compile(r"(\d+(?:\.\d+)?)\s?(?:ft|foot|feet) (?:high|tall)\b", re.I),
+           re.compile(r"\b(?:drops?|falls|plunges) (?:about |some |nearly )?(\d+(?:\.\d+)?)\s?(?:ft|feet)\b", re.I)]
+_HEIGHT_M = re.compile(r"(\d+(?:\.\d+)?)\s?(?:m|meters?|metres?) (?:high|tall)\b", re.I)
+
+
+def listed_height(note):
+    """A fall's height in metres as its source's note writes it, or None."""
+    if not isinstance(note, str):
+        return None
+    for rx in _HEIGHT:
+        m_ = rx.search(note)
+        if m_:
+            return float(m_.group(1)) / FT_PER_M
+    m_ = _HEIGHT_M.search(note)
+    return float(m_.group(1)) if m_ else None
+
+
+def near_reach(pts):
+    """For points in metres (EPSG): the index into s_show of the nearest drawn reach within FALL_REACH_M, or -1."""
+    out = np.full(len(pts), -1)
+    for i_, p_ in enumerate(pts):
+        near = _rtree.query(p_, predicate="dwithin", distance=FALL_REACH_M)
+        if len(near):
+            out[i_] = near[np.argmin(shapely.distance(p_, _rg[near]))]
+    return out
+
+
+def reach_info(j):
+    """What a fall's card reads from the creek it lies on (s_show's row j), as numbers."""
+    if j < 0:
+        return {}
+    r = s_show.iloc[j]
+    num = lambda v, nd=None: None if pd.isna(v) else (round(float(v), nd) if nd is not None else int(round(float(v))))
+    return {"cr": r["name"] if isinstance(r["name"], str) and r["name"] else None, "akm": num(r.get("area_km2"), 2),
+            "wc": r.get("water_class") if isinstance(r.get("water_class"), str) else None,
+            "th": [round(float(r.th_lat), 5), round(float(r.th_lon), 5)] if pd.notna(r.get("th_lat")) else None,
+            "ap": num(r.get("approach_min")), "dr": num(r.get("drive_min"))}
+
+
+def height_text(hm, hs):
+    return "" if hm is None else (ft(hm) if hs == "l" else "≈" + ft(hm) + " drop")
+
+
+_kf_m = known_falls.geometry.to_crs(EPSG).values
+_kf_reach = near_reach(_kf_m)
+_matched = kp_ll[kp_ll.status == "matches mapped waterfall"]
+_mt = shapely.STRtree(_matched.geometry.to_crs(EPSG).values) if len(_matched) else None
+fall_rows, fs_list = [], {"f": [], "u": []}
+for i_, r in enumerate(known_falls.itertuples()):
+    kind_ = r.kind if isinstance(r.kind, str) and r.kind else "waterfall"
+    info = reach_info(_kf_reach[i_])
+    hm, hs = None, ""
+    if kind_ in ("waterfall", "cascade"):
+        hm = listed_height(r.note)
+        hs = "l" if hm else ""
+        if hm is None and _mt is not None:
+            near = _mt.query(_kf_m[i_], predicate="dwithin", distance=150)
+            if len(near):
+                hm, hs = float(_matched.drop_m.iloc[near[np.argmin(shapely.distance(_kf_m[i_], _mt.geometries[near]))]]), "t"
+    year_round = str(info.get("wc") or "").startswith("year-round")
+    ic = ("swim" if kind_ in ("swimming hole", "potholes") else
+          "likely" if kind_ in ("waterfall", "cascade") and hm and hm >= SWIM_H and (info.get("akm") or 0) >= SWIM_KM2 and year_round else
+          "cascade" if kind_ in ("cascade", "rapids", "gorge") else "fall")
+    nm_ = fall_label(r)
+    shown = nm_[0].upper() + nm_[1:]
+    ns = int(r.n_src) if hasattr(r, "n_src") and pd.notna(r.n_src) else 1
+    rk = int(min((hm or 4) * FT_PER_M, 300) + {"swim": 60, "likely": 25}.get(ic, 0) + 8 * ns + (10 if nm_ not in ("waterfall", kind_) else 0))
+    hm_ = round(hm, 1) if hm else None
+    fall_rows.append({"ic": ic, "hm": hm_, "hs": hs, "rk": rk, "lb": shown + ("\n" + height_text(hm_, hs) if hm_ else ""), **info})
+    fs_list["f"].append([round(r.geometry.x, 5), round(r.geometry.y, 5), shown, ic, hm_, hs, info.get("cr"), info.get("akm"), rk])
+X3D["falls"] = gj(known_falls[["name", "src", "note", "kind", "html", "geometry"]].assign(
+    name=[fall_label(r) for r in known_falls.itertuples()], **{k_: [f_.get(k_) for f_ in fall_rows]
+                                                               for k_ in ("ic", "hm", "hs", "rk", "lb", "cr", "akm", "wc", "th", "ap", "dr")}))
+# The unmapped finds (the user, 2026-12-01: "the unmapped ones are critical to include"): every drop the terrain shows
+# that no map or guide lists (drops: an unmapped waterfall-like step, short fall or cascade), drawn by the same rule as
+# the known falls (its size, its rank), with a dashed icon: "uncheck" a fall or cascade, "possible" a possible pool,
+# by the same rule as a known fall's likely pool (a drop of SWIM_H or more on a creek of SWIM_KM2 or more that flows all
+# summer). Their heights are the terrain step's drop over its run ("≈ ft drop").
+UNMAPPED = {"unmapped waterfall-like step": "Unmapped waterfall-like step", "unmapped short fall (big creek)": "Unmapped short fall",
+            "unmapped cascade": "Unmapped cascade"}
+_pp = kp_ll[kp_ll.status.isin(list(UNMAPPED))]
+_pp_xy = [(r.pool_lon, r.pool_lat) if pd.notna(r.pool_lat) else (r.lon, r.lat) for r in _pp.itertuples()]
+_pp_reach = near_reach(gpd.GeoSeries(gpd.points_from_xy([x_ for x_, _ in _pp_xy], [y_ for _, y_ in _pp_xy]), crs=4326).to_crs(EPSG).values) if len(_pp) else []
+_pools = []
+for (x_, y_), r, j_ in zip(_pp_xy, _pp.itertuples(), _pp_reach):
+    info = reach_info(j_)
+    info["cr"] = info.get("cr") or (r.stream if isinstance(r.stream, str) and r.stream else None)
+    info["akm"] = round(float(r.area_km2), 2)
+    if not info.get("wc") and isinstance(getattr(r, "water_class", None), str):
+        info["wc"] = r.water_class
+    if pd.notna(getattr(r, "th_lat", np.nan)):          # the drop's own approach (06_map: ACCESS)
+        ap_, dr_ = getattr(r, "approach_min", np.nan), getattr(r, "drive_min", np.nan)
+        info.update(th=[round(float(r.th_lat), 5), round(float(r.th_lon), 5)], ap=int(round(ap_)) if pd.notna(ap_) else None,
+                    dr=int(round(dr_)) if pd.notna(dr_) else info.get("dr"))
+    hm_ = round(float(r.drop_m), 1)
+    pool = hm_ >= SWIM_H and r.area_km2 >= SWIM_KM2 and str(info.get("wc") or "").startswith("year-round")
+    ic = "possible" if pool else "uncheck"
+    kind_ = UNMAPPED[r.status]
+    rk = int(min(hm_ * FT_PER_M, 300) + (25 if pool else 0))
+    _pools.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [round(x_, 5), round(y_, 5)]},
+                   "properties": {"name": "Possible pool" if pool else kind_, "kind": kind_, "ic": ic, "hm": hm_, "hs": "t",
+                                  "run": round(float(r.run_m), 1) if pd.notna(r.run_m) else None, "rk": rk,
+                                  "lb": ("Possible pool" if pool else "Unmapped fall") + "\n" + height_text(hm_, "t"), **info}})
+    fs_list["u"].append([round(x_, 5), round(y_, 5), "Possible pool" if pool else kind_, ic, hm_, "t", info.get("cr"), info.get("akm"), rk])
+X3D["unmapped"] = {"type": "FeatureCollection", "features": _pools}
+X3D["fs_list"] = fs_list
+print("falls:", dict(pd.Series([f_["ic"] for f_ in fall_rows]).value_counts()), "| height listed",
+      sum(f_["hs"] == "l" for f_ in fall_rows), "terrain", sum(f_["hs"] == "t" for f_ in fall_rows),
+      "| on a creek", int((_kf_reach >= 0).sum()), "| unmapped", len(_pools), "of which possible pools",
+      sum(f_["properties"]["ic"] == "possible" for f_ in _pools))
 
 def r6(gs):
     """Outlines from other sources (road closures, PAD-US, USFS land status, state trout waters, critical habitat,

@@ -168,6 +168,45 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     : scoreK() === "b" ? ["max", 0, calOf("hm"), calOf("hs")] : ["max", 0, calOf("hm")];
   const PX = k => ({co: ["at", OC, ["literal", BLUE]], cf: rampX(SV()), wd: WO, wo: WO, wf: wX(SV()), od: OPO, oo: OPO,
                     of: oX(SV()), cm: rampX(calV()), wm: wX(calV()), om: oX(calV())})[k] || ["get", k];
+  const FALL_KINDS = ["fall", "cascade", "swim", "likely", "possible", "uncheck"];
+  // a fall's icon size: bigger for a taller fall (hm, metres), from 0.62 to 1.12 at 150 ft
+  const FALL_SIZE = ["+", 0.62, ["/", ["min", ["*", ["coalesce", ["get", "hm"], 4], 3.28084], 150], 300]];
+  // the waterfall and swimming icons (44 px, shown at 22): a waterfall, a lighter cascade, a swimmer for a known
+  // swimming hole, a paler one for a likely plunge pool; on a white disc in a bold dashed ring, what only the terrain
+  // shows: an unmapped fall (blue), a possible pool (teal)
+  function fallIcon(kind) {
+    const S = 44, c = document.createElement("canvas");
+    c.width = c.height = S;
+    const g = c.getContext("2d");
+    const ring = (fill, stroke, w, dash) => { g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 3, 0, 7); g.fillStyle = fill; g.fill();
+      g.lineWidth = w; g.strokeStyle = stroke; if (dash) g.setLineDash(dash); g.stroke(); g.setLineDash([]); };
+    g.lineCap = "round"; g.lineJoin = "round";
+    if (kind === "uncheck") {
+      ring("#fff", "#1971c2", 3.5, [5, 3]);
+      g.strokeStyle = "#1971c2"; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(12, 13); g.lineTo(26, 13); g.quadraticCurveTo(30, 13, 30, 18); g.lineTo(30, 30); g.stroke();
+      g.beginPath(); g.moveTo(24, 18); g.lineTo(24, 30); g.stroke();
+      g.beginPath(); g.moveTo(13, 34); g.quadraticCurveTo(18, 30, 22, 34); g.quadraticCurveTo(27, 38, 32, 34); g.stroke();
+    } else if (kind === "fall" || kind === "cascade") {
+      ring(kind === "fall" ? "#1971c2" : "#4dabf7", "#fff", 3);
+      g.strokeStyle = "#fff"; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(12, 13); g.lineTo(26, 13); g.quadraticCurveTo(30, 13, 30, 18); g.lineTo(30, 30); g.stroke();
+      g.beginPath(); g.moveTo(24, 18); g.lineTo(24, 30); g.stroke();
+      g.beginPath(); g.moveTo(13, 34); g.quadraticCurveTo(18, 30, 22, 34); g.quadraticCurveTo(27, 38, 32, 34); g.stroke();
+    } else if (kind === "possible") {
+      ring("#fff", "#0c8599", 3.5, [5, 3]);
+      g.strokeStyle = "#0c8599"; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(12, 24); g.quadraticCurveTo(17, 19, 22, 24); g.quadraticCurveTo(27, 29, 32, 24); g.stroke();
+    } else {
+      ring(kind === "swim" ? "#0c8599" : "#15aabf", "#fff", 3);
+      g.fillStyle = "#fff"; g.beginPath(); g.arc(28, 15, 4, 0, 7); g.fill();
+      g.strokeStyle = "#fff"; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(11, 25); g.quadraticCurveTo(16, 20, 21, 25); g.quadraticCurveTo(26, 30, 32, 25); g.stroke();
+      g.beginPath(); g.moveTo(11, 32); g.quadraticCurveTo(16, 27, 21, 32); g.quadraticCurveTo(26, 37, 32, 32); g.stroke();
+    }
+    return g.getImageData(0, 0, S, S);
+  }
+  window.fallIcon = fallIcon;         // map_shell.js: the list's icons
   const labelPts = {type: "FeatureCollection", features: []};
   D.drains.forEach(d => {
     if (!d.lab) return;
@@ -519,10 +558,28 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
                 "circle-stroke-color": "#fff", "circle-stroke-width": 1.2}});
       ov.push([id, "Drops: " + k, `<span style='color:${c}'>●</span>`, [id, id + "-pool"]]);
     });
+    // Waterfalls and swimming holes (the user, 2026-12-01, option 3 of falls-swim): an icon by kind (06_map.py ic: a
+    // waterfall, a cascade, a known swimming hole, a likely plunge pool; dashed for what only the terrain shows, an
+    // unmapped fall or a possible pool: "the unmapped ones are critical to include"), bigger for a taller fall; where they crowd the higher rank (rk) shows; names and heights (lb) from zoom 10.5.
+    // One switch for both layers. The icons are drawn here (fallIcon), and the sheet's list (map_shell.js) uses them.
+    FALL_KINDS.forEach(k => { if (!map.hasImage("fi-" + k)) map.addImage("fi-" + k, fallIcon(k), {pixelRatio: 2}); });
+    const fallLayout = {visibility: "none", "icon-image": ["concat", "fi-", ["coalesce", ["get", "ic"], "fall"]],
+      "icon-size": ["interpolate", ["linear"], ["zoom"], 7, ["*", 0.8, FALL_SIZE], 13, ["*", 1.2, FALL_SIZE]],
+      "symbol-sort-key": ["-", 0, ["coalesce", ["get", "rk"], 0]], "icon-allow-overlap": ["step", ["zoom"], false, 12, true],
+      "icon-padding": 1, "text-field": ["step", ["zoom"], "", 10.5, ["coalesce", ["get", "lb"], ""]], "text-size": 11.5,
+      "text-font": ["Noto Sans Medium"], "text-offset": [0, 1.25], "text-anchor": "top", "text-optional": true,
+      "text-max-width": 9, "text-line-height": 1.1};
+    const fallPaint = {"text-color": "#0b3d91", "text-halo-color": "#fff", "text-halo-width": 1.6};
+    const fallIds = [];
+    if (D.unmapped) {
+      src("unmapped", D.unmapped);
+      map.addLayer({id: "unmapped", type: "symbol", source: "unmapped", layout: fallLayout, paint: Object.assign({}, fallPaint, {"text-color": "#495057"})});
+      fallIds.push("unmapped");
+    }
     src("falls", D.falls);
-    map.addLayer({id: "falls", type: "circle", source: "falls", layout: {visibility: "none"},
-      paint: {"circle-radius": 5.5, "circle-color": "#74c0fc", "circle-stroke-color": "#0b3d91", "circle-stroke-width": 2}});
-    ov.push(["falls", (D.lbl || {}).falls || "Known waterfalls (OSM + NHD + CDFW surveys)", "<span style='color:#0b3d91'>◆</span>", ["falls"]]);
+    map.addLayer({id: "falls", type: "symbol", source: "falls", layout: fallLayout, paint: fallPaint});
+    fallIds.push("falls");
+    ov.push(["falls", (D.lbl || {}).falls || "Waterfalls & swimming holes", "<span style='color:#1971c2'>◆</span>", fallIds]);
     if (D.gauges) {
       src("gauges", D.gauges);
       map.addLayer({id: "gauges", type: "circle", source: "gauges", layout: {visibility: "none"},
@@ -911,7 +968,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   function wireInteraction() {
     const routes = window.routesMaplibre ? routesMaplibre(map, D) : null;   // a reach's route (map_routes.js)
     const tip = new maplibregl.Popup({closeButton: false, closeOnClick: false, className: "tip", offset: 12, maxWidth: "300px"});
-    const hoverIds = ["poi-trailhead", "poi-parking", "poi-access", "pct-core", ...trailLineIds, ...roadCoreIds, "streams", "falls", "gauges", "trout", "springs", "trailheads", "closures", "fires", "lakes", "lake-depth", "wild_trout_waters", "wilderness",
+    const hoverIds = ["poi-trailhead", "poi-parking", "poi-access", "pct-core", ...trailLineIds, ...roadCoreIds, "streams", "falls", "unmapped", "gauges", "trout", "springs", "trailheads", "closures", "fires", "lakes", "lake-depth", "wild_trout_waters", "wilderness",
                       "critical_habitat", "non_fs_land", ...Object.keys(D.drop_colors).map((_, i) => "drop" + i), "land", "land-p", "parcels-f", "bedrock"]
       .filter(id => map.getLayer(id));
     const tipHtml = (id, p) => {
@@ -919,6 +976,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
         (p.ss != null ? ` · stocked ${p.ss}` : "");
       if (id.startsWith("drop")) return `${FEET(p.h)} drop · ${esc(p.s)}`;
       if (id === "falls") return `${esc(p.name)} (${esc(p.src)})` + (p.note ? `<br><span class="dm">${esc(p.note)}</span>` : "");
+      if (id === "unmapped") return esc((p.lb || "Unmapped fall").replace("\n", " · ")) + `<br><span class="dm">found in the elevation data, not checked</span>`;
       if (id === "trout" || id === "springs") return esc(p.tip);
       if (id === "closures") return `<b>${esc(p.road)}</b> · ${esc(p.severity)}<br>${esc(p.when)} ${esc(p.reason)}` +
                                     (p.times ? `<br><span class="dm">Approach times: ${esc(p.times)}</span>` : "");

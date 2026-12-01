@@ -48,7 +48,10 @@ TILED = {
     "lake_depth": (10, 13, 2.0, ()),
     "fires": (8, 13, 2.0, ()),
     "critical_habitat": (8, 13, 2.0, ()),
-    "falls": (8, 13, 0, ("html",)),
+    # the waterfalls and swimming holes from the area's opening view (2026-12-01, the user's option 3 of falls-swim): a few
+    # hundred points; the creek a card reads (06_map.py: cr, akm, wc, th, ap, dr) comes with the tap
+    "falls": (5, 13, 0, ("html", "cr", "akm", "wc", "th", "ap", "dr")),
+    "unmapped": (5, 13, 0, ("cr", "akm", "wc", "th", "ap", "dr", "run")),   # the terrain's unmapped falls and pools
     "trout": (10, 13, 0, ("html",)),
     "bedrock": (8, 13, 4.0, ()),                     # the rock classes (11f_bedrock.py), from zoom 8 as the land layers
 }

@@ -175,6 +175,17 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 .shell .sh-pop .sh-sec td.calc{border-top:0;padding-top:0}
 .shell .sh-pop .sh-sec .calh{display:none}
 .shell .sh-pop .lkb{font-size:13px}
+.fl-box{margin:6px -14px 0;padding:0 14px;border-top:1px solid #edf0f2}.fl-box[hidden]{display:none}
+.fl-hd{display:flex;align-items:baseline;gap:8px;padding:8px 0 2px;font-size:15px}.fl-hd .fl-n{margin-left:auto;color:#868e96;font-size:12px}
+.fl-tabs{display:flex;background:#f1f3f5;border-radius:9px;padding:2px;margin:4px 0}
+.fl-tabs span{flex:1;text-align:center;padding:6px 0;font:13px system-ui,sans-serif;border-radius:7px;color:#495057;cursor:pointer}
+.fl-tabs span.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:600;color:#111}
+.fall-card .sh-badge.un{background:#fff!important;border:2.5px dashed currentColor}
+.fl-rows{max-height:40vh;overflow-y:auto;margin:0 -14px;padding:0 14px}#shell-home:not(.open) .fl-rows{max-height:150px}
+.fl-r{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f1f3f5;cursor:pointer}.fl-r img{width:28px;height:28px;flex:none}
+.fl-r b{display:block;font-size:14px}.fl-r small{color:#6c757d;font-size:12.5px}.fl-d{margin-left:auto;color:#495057;font-size:13px;white-space:nowrap}
+.fall-card .fall-swim.swim,.fall-card .fall-swim.likely{background:#e3fafc}.fall-card .fall-swim.swim b{color:#0b7285}.fall-card .fall-swim.possible{background:#e3fafc}.fall-card .fall-found{background:#f1f3f5;color:#343a40}
+.fall-card .fall-note{margin-top:10px;color:#343a40}.fall-card .fall-src{margin-top:6px}
 #shell-toast{position:fixed;z-index:20;left:50%;transform:translateX(-50%);top:calc(var(--top) + 60px);background:#1d2329;color:#fff;border-radius:18px;padding:8px 14px;font:14px system-ui,sans-serif}
 /* phone: the map's own buttons at the top are the round ones on the right */
 @media (max-width:640px){
@@ -252,6 +263,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       if (!b) return;
       const c = live.find(x => x.k === b.dataset.k), on = !b.classList.contains("on");
       c.ids.forEach(id => setSw(id, on));
+      if (c.k === "falls" && on) fallsFrame();
       if (c.mode) { const m = $(`#modes button[data-m="${on ? c.mode : "d"}"]`); if (m) m.click(); }
       sync();
     });
@@ -290,7 +302,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     // keeps its "all drops & waterfalls" switch), the drop types folded under it
     const fg = groups.find(g => g.dataset.g === "falls");
     if (fg && falls) {
-      const twin = make("label", "li", `<input type="checkbox"><span class="sym">${(falls.closest("label").querySelector(".sym") || {}).innerHTML || ""}</span>Known waterfalls &amp; swimming holes`);
+      const twin = make("label", "li", `<input type="checkbox"><span class="sym">${(falls.closest("label").querySelector(".sym") || {}).innerHTML || ""}</span>Waterfalls &amp; swimming holes`);
       const tc = twin.querySelector("input");
       tc.checked = falls.checked;
       tc.addEventListener("change", () => { if (falls.checked !== tc.checked) falls.click(); });
@@ -601,6 +613,109 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     else toast(url);
   }
 
+  // ---- waterfalls and swimming holes (the user, 2026-12-01: option 3 of falls-swim) ----
+  // A fall's card: its height (as its source gives it, or the terrain's drop, said so), the creek it's on and its size
+  // and summer flow, why it's marked for swimming (known, likely, possible), drive and walk-in times, Directions to the
+  // trailhead of its creek's approach (only that point's coordinates), Share, its creek's profile, its source page.
+  const FT = 3.28084, SQ = 0.386102;
+  const FALL_COL = {fall: "#1971c2", cascade: "#4dabf7", swim: "#0c8599", likely: "#15aabf", possible: "#0c8599", uncheck: "#1971c2"};
+  const hText = (hm, hs) => hm == null ? "" : hs === "l" ? `${Math.round(hm * FT)} ft` : `≈${Math.round(hm * FT)} ft drop`;
+  function fallCard(el, p, info) {
+    const c = $(".maplibregl-popup-content", el), x = $(".maplibregl-popup-close-button", c);
+    const old = document.createElement("div");
+    old.innerHTML = p.html || "";
+    const prof = $("a[href^='profiles.html']", old), srcA = [...old.querySelectorAll("a")].find(a => /Source page/.test(a.textContent));
+    const un = info.id === "unmapped", ic0 = p.ic || (un ? "uncheck" : "fall"), hm = p.hm == null ? null : +p.hm;
+    const kind = String(p.kind || "waterfall").replace(/^./, m => m.toUpperCase());
+    const name = String(p.name || kind).replace(/^./, m => m.toUpperCase());
+    const a = p.akm != null ? +p.akm * SQ : null, aTxt = a == null ? "" : a >= 100 ? Math.round(a) : a >= 1 ? a.toFixed(1) : a.toFixed(2);
+    const swim = ic0 === "swim" ? `<b>Known swimming hole</b> · ${esc(p.src || "")}`
+      : ic0 === "likely" ? `<b>Likely plunge pool</b>: ${p.hs === "l" ? `a ${Math.round(hm * FT)}-ft ${esc(String(p.kind || "waterfall"))}` : `a ${esc(String(p.kind || "waterfall"))}`} on a creek of ${aTxt} sq mi that flows all summer`
+      : ic0 === "possible" ? `<b>Possible pool, not checked</b>: a drop of about ${Math.round(hm * FT)} ft on a creek of ${aTxt} sq mi that flows all summer` : "";
+    // how an unmapped find was found, and that nobody has checked it
+    const found = un ? `<div class="sh-now fall-found"><b>Found in the elevation data</b>: the creek drops about ${Math.round(hm * FT)} ft${p.run != null ? ` over ${Math.round(+p.run * FT)} ft` : ""} here, a step no map or waterfall guide lists. Nobody has checked it: it may be a fall, a cascade or a steep run.</div>` : "";
+    const legs = [p.dr != null ? `<span>${ic("car")}${mins(+p.dr)} drive</span>` : "", p.ap != null ? `<span>${ic("boot")}${+p.ap > 0 ? mins(+p.ap) + " walk in" : "at the road"}</span>` : ""].join("");
+    const badge = hm != null ? `<b>${Math.round(hm * FT)}</b><span>${p.hs === "l" ? "FEET" : "FT DROP"}</span>` : `<b>≋</b><span>${/swim/.test(ic0) ? "SWIM" : "FALLS"}</span>`;
+    const html = `<div class="pp sh-card fall-card"><div class="sh-hd"><div class="sh-badge${un ? " un" : ""}" style="${un ? "color" : "background"}:${FALL_COL[ic0] || FALL_COL.fall}">${badge}</div>
+      <div class="sh-hx"><b class="sh-name">${esc(name)}</b><div class="dw">${name === kind ? (p.cr ? "On " + esc(p.cr) : "") : esc(kind) + (p.cr ? " on " + esc(p.cr) : "")}</div>
+      <div class="sh-rank">${[a != null ? `Creek drains ${aTxt} sq mi` : "", p.wc ? esc(p.wc) : "", hm == null ? "" : p.hs === "l" ? "height as listed" : "drop from elevation data, not the fall's own height"].filter(Boolean).join(" · ")}</div></div></div>
+      ${found}${swim ? `<div class="sh-now fall-swim ${ic0}">${swim}</div>` : ""}${legs ? `<div class="sh-trip">${legs}</div>` : ""}
+      ${p.th ? `<a class="sh-go" target="_blank" rel="noopener" href="${dirUrl(p.th[0], p.th[1])}">${ic("car")}Directions to the trailhead</a>` : ""}
+      <div class="sh-acts"><button type="button" class="sh-act sh-a-share">${ic("share")}Share</button>
+      ${prof ? `<a class="sh-act" href="${esc(prof.getAttribute("href"))}" target="_blank">${ic("prof")}Profile</a>` : ""}
+      ${srcA ? `<a class="sh-act" href="${esc(srcA.getAttribute("href"))}" target="_blank" rel="noopener">${ic("info")}Source</a>` : ""}</div>
+      ${p.note ? `<div class="fall-note">${esc(p.note)}</div>` : ""}<div class="dm fall-src">${un ? "Source: USGS 3DEP elevation data (this map's own search for steps)" : "Source: " + esc(p.src || "")}</div></div>`;
+    [...c.childNodes].forEach(n => { if (n !== x) n.remove(); });
+    c.insertAdjacentHTML("beforeend", html);
+    $(".sh-a-share", c).addEventListener("click", () => share({n: name}, info));
+  }
+
+  // The list in the sheet while the falls are on: Nearest (to your location once the map has it, else the map's middle),
+  // Tallest and Swimming (both in view); a tap flies there and opens its card. From fs_list (06_map.py, map3d_core.js):
+  // [lon, lat, name, icon, height m, height source, creek, drainage km², rank], known falls ("f") and the unmapped
+  // finds ("u"); the tabs: Nearest, Tallest, Swimming (known, likely, possible, then by creek size), Unmapped.
+  let flist = null, fsort = "near";
+  const fallsOn = () => { const c = sw("falls"); return !!(c && c.checked); };
+  const fItems = () => { const L = (O.D && O.D.fs_list) || {f: [], u: []};
+    return L.f.map((r, i) => ({r, i, layer: "falls"})).concat((L.u || []).map((r, i) => ({r, i, layer: "unmapped"}))); };
+  function fallsFrame() {
+    if (M.getZoom() >= 8.5) return;
+    const xs = fItems().map(o => o.r[0]), ys = fItems().map(o => o.r[1]);
+    if (!xs.length) return;
+    M.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]],
+      {padding: {top: 80, bottom: (parseFloat(getComputedStyle(document.body).getPropertyValue("--sheet")) || 0) + 20, left: 20, right: narrow() ? 64 : 20}, maxZoom: 10, duration: 800});
+  }
+  function fallsList() {
+    if (!fItems().length || !home) return;
+    const icons = {};
+    if (window.fallIcon) ["fall", "cascade", "swim", "likely", "possible", "uncheck"].forEach(k => { const cv = document.createElement("canvas");
+      cv.width = cv.height = 44; cv.getContext("2d").putImageData(fallIcon(k), 0, 0); icons[k] = cv.toDataURL(); });
+    flist = make("section", "fl-box", `<div class="fl-hd"><b>Waterfalls &amp; swimming holes</b><span class="fl-n"></span></div>
+      <div class="fl-tabs"><span data-s="near" class="on">Nearest</span><span data-s="tall">Tallest</span><span data-s="swim">Swimming</span><span data-s="un">Unmapped</span></div><div class="fl-rows"></div>`);
+    $(".sh-chips", home).after(flist);
+    let here = null;
+    M.on("moveend", () => { if (fallsOn()) render(); });
+    const ctl = (M._controls || []).find(c => c instanceof maplibregl.GeolocateControl);
+    if (ctl) ctl.on("geolocate", e => { here = {lng: e.coords.longitude, lat: e.coords.latitude}; render(); });
+    const miles = (o, c) => { const r = Math.PI / 180, a = Math.sin((o.r[1] - c.lat) * r / 2) ** 2 + Math.cos(c.lat * r) * Math.cos(o.r[1] * r) * Math.sin((o.r[0] - c.lng) * r / 2) ** 2;
+      return 2 * 3958.8 * Math.asin(Math.sqrt(a)); };
+    // Tallest: heights a source gives first, then the terrain's drops (a drop over a step's whole run, larger than a fall)
+    const tallKey = o => (o.r[5] === "l" ? 10000 : 0) + (o.r[4] || 0);
+    const swimKey = o => ({swim: 3000, likely: 2000, possible: 1000}[o.r[3]] || 0) + (o.r[7] || 0) * SQ;
+    function render() {
+      if (!flist || flist.hidden) return;
+      const b = M.getBounds(), c = here || M.getCenter();
+      let xs = fItems().filter(o => fsort === "near" || b.contains([o.r[0], o.r[1]]));
+      if (fsort === "swim") xs = xs.filter(o => /swim|likely|possible/.test(o.r[3]));
+      if (fsort === "un") xs = xs.filter(o => o.layer === "unmapped");
+      xs.forEach(o => { o.d = miles(o, c); });
+      xs.sort(fsort === "near" ? (p, q) => p.d - q.d : fsort === "tall" ? (p, q) => tallKey(q) - tallKey(p) : fsort === "un" ? (p, q) => (q.r[4] || 0) - (p.r[4] || 0)
+        : (p, q) => swimKey(q) - swimKey(p));
+      $(".fl-n", flist).textContent = fsort === "near" ? (here ? "from you" : "from the map's middle") : `${xs.length} in view`;
+      $(".fl-rows", flist).innerHTML = xs.slice(0, 40).map(o => `<div class="fl-r" data-l="${o.layer}" data-i="${o.i}">${icons[o.r[3]] ? `<img src="${icons[o.r[3]]}" alt="">` : ""}
+        <div><b>${esc(o.r[2])}</b><small>${[hText(o.r[4], o.r[5]), {swim: "swimming hole", likely: "likely pool", possible: "possible pool", uncheck: "unmapped"}[o.r[3]] || "", o.r[6] || ""].filter(Boolean).map(esc).join(" · ")}</small></div>
+        <span class="fl-d">${o.d < 10 ? o.d.toFixed(1) : Math.round(o.d)} mi</span></div>`).join("") || `<div class="dm fl-none">None in view: zoom out or move the map.</div>`;
+    }
+    $(".fl-tabs", flist).addEventListener("click", e => { const t = e.target.closest("[data-s]"); if (!t) return;
+      fsort = t.dataset.s; $$(".fl-tabs span", flist).forEach(x => x.classList.toggle("on", x === t)); render(); });
+    $(".fl-rows", flist).addEventListener("click", e => {
+      const row = e.target.closest(".fl-r"); if (!row) return;
+      const layer = row.dataset.l, i = +row.dataset.i, o = fItems().find(q => q.layer === layer && q.i === i);
+      M.easeTo({center: [o.r[0], o.r[1]], zoom: Math.max(M.getZoom(), 13.5), duration: 700});
+      // its own record: drawn on the screen, else in the tiles loaded (its card then reads the rest, as a tap's does)
+      M.once("idle", () => {
+        const sl = layer === "unmapped" ? "unmapped" : "falls", ll = new maplibregl.LngLat(o.r[0], o.r[1]);
+        let f = M.queryRenderedFeatures({layers: [layer]}).find(q => q.id === i);
+        if (!f && M.getSource("vt")) f = M.querySourceFeatures("vt", {sourceLayer: sl}).find(q => q.id === i);
+        O.open(ll, M.project(ll), layer, f ? f.properties : {name: o.r[2], kind: layer === "unmapped" && o.r[3] === "possible" ? "Unmapped fall" : o.r[2],
+               ic: o.r[3], hm: o.r[4], hs: o.r[5], cr: o.r[6], akm: o.r[7]}, f ? f.id : i);
+      });
+    });
+    const sync = () => { flist.hidden = !fallsOn(); render(); setSheet(); };
+    $("#layers").addEventListener("change", () => setTimeout(sync));
+    sync();
+  }
+
   // ---- a popup as the sheet ----
   function dragSheet(pop, el) {
     const c = $(".maplibregl-popup-content", el), grab = make("div", "sh-grab");
@@ -632,6 +747,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     popped = pop;
     document.body.classList.add("pop-open");
     if (info.id === "streams") card(el, info.p, info);
+    if (info.id === "falls" || info.id === "unmapped") fallCard(el, info.p, info);
     if (narrow()) {
       dragSheet(pop, el);
       // what was tapped stays in sight above the sheet
@@ -654,6 +770,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       const openMenu = menu(ofl);
       homeSheet(openMenu);
       fabs();
+      fallsList();
       foldCredits();
       hint();
       setSheet();
