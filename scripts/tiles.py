@@ -10,6 +10,8 @@ wrote (map3d_data.js, map3d_layers.js, routes_data.js), into the same folder:
                   drops, lakes, falls, trout records), gzip JSON per zoom-12 tile of the feature's point: one small
                   range request per tap. With the tile's properties it gives the very record the data has;
   map3d_core.js   the rest of MAP3D (labels, drainage list, gauges and the small layers), loaded at the start as now;
+  land.pmtiles,   the land ownership layer's pieces and private parcels with their owners' names, and the tables
+  land_core.js    its popups read (land(): map_land.js reads them once the layer is turned on);
   index.js        per reach outside lakes: miles, fish score, drainage, flow, species, gradient, lower end, order (the
                   filters' and Similar streams' mile counts), loaded after the first view.
 The pages read them through lib/streams/map_tiles.js. A layer added to TILED needs its own key there as the page's
@@ -179,6 +181,93 @@ def routes_resolver(R):
     return route
 
 
+def polyline(st):
+    """Google's encoded polyline (1e-5 degrees, as 11c_land.py and 11d_parcels.py write rings) -> [(lon, lat)]."""
+    out, i, lat, lon = [], 0, 0, 0
+    while i < len(st):
+        vals = []
+        for _ in range(2):
+            r = sh = 0
+            while True:
+                b = ord(st[i]) - 63; i += 1
+                r |= (b & 31) << sh; sh += 5
+                if b < 32:
+                    break
+            vals.append(~(r >> 1) if r & 1 else r >> 1)
+        lat += vals[0]; lon += vals[1]
+        out.append((lon / 1e5, lat / 1e5))
+    return out
+
+
+def rings_shape(polys):
+    """[[ring, hole, ...] per polygon] of encoded rings -> a MultiPolygon (each ring closed as map_land.js closes it)."""
+    ps = []
+    for pl in polys:
+        rs = [polyline(r) for r in pl]
+        rs = [r for r in rs if len(r) >= 3]
+        if rs:
+            ps.append(shapely.Polygon(rs[0], rs[1:]))
+    return shapely.MultiPolygon(ps) if ps else None
+
+
+def land(src, out):
+    """land.pmtiles and land_core.js from 11c_land.py's land_data.js and 11d_parcels.py's parcels_data.js (map_land.js,
+    the land ownership layer, reads them once it is turned on: its own vector source, so the map's other tiles carry
+    none of it). Layers: land (each piece's properties as land_data.js has them, its rings drawn), land-lbl (its name
+    points, from zoom 13: t its name, c its class), parcels (from zoom 13, as map_land.js shows them: n, src, y as parcels_data.js has them, and nm,
+    the owner's name, so the names' table needn't load whole), parcels-lbl (t, the owner's name). land_core.js keeps
+    LAND's tables (s, o, y, g: the popups' words) and PARCELS' sources, without their shapes."""
+    L = load_js(f"{src}/land_data.js")
+    for f in ("land.pmtiles", "land_core.js"):
+        if not L and os.path.exists(f"{out}/{f}"):
+            os.remove(f"{out}/{f}")
+    if not L:
+        return None
+    P = load_js(f"{src}/parcels_data.js")
+    lt = tilelib.TileSet(maxzoom=13, minzoom=5)
+    S = lambda i: L["s"][i] if isinstance(i, int) and 0 <= i < len(L["s"]) else ""
+    g, pr, lg, lp = [], [], [], []
+    for p in L["f"]:
+        shp = rings_shape(p.get("r") or [])
+        if shp is None:
+            continue
+        g.append(shp)
+        pr.append({k: json.dumps(v) if isinstance(v, (list, dict)) else v for k, v in p.items() if k not in ("r", "l")})   # g: JSON (map_land.js arr())
+        t = S(p.get("n")) or S(p.get("o"))
+        if t:
+            for la, lo in p.get("l") or []:
+                lg.append(shapely.Point(lo / 1e5, la / 1e5))
+                lp.append({"t": t, "c": p.get("c"), "r": 2 if p.get("c") == 3 else 0})
+    n = {}
+    if g:
+        n["land"] = lt.add_layer("land", np.array(g, dtype=object), pr, minzoom=5, simplify=2.0, ids=np.arange(len(g)))
+    if lg:
+        n["land-lbl"] = lt.add_layer("land-lbl", np.array(lg, dtype=object), lp, minzoom=13, simplify=0)
+    if P and P.get("f"):
+        g, pr, lg, lp = [], [], [], []
+        for f in P["f"]:
+            shp = rings_shape(f[0])
+            if shp is None:
+                continue
+            nm = P["s"][f[3]] if isinstance(f[3], int) and 0 <= f[3] < len(P["s"]) else ""
+            g.append(shp)
+            pr.append({"n": f[3], "src": f[4], "y": f[5], "nm": nm})
+            if nm:
+                lg.append(shapely.Point(f[2] / 1e5, f[1] / 1e5))
+                lp.append({"t": nm})
+        if g:
+            n["parcels"] = lt.add_layer("parcels", np.array(g, dtype=object), pr, minzoom=13, simplify=1.0, ids=np.arange(len(g)))
+        if lg:
+            n["parcels-lbl"] = lt.add_layer("parcels-lbl", np.array(lg, dtype=object), lp, minzoom=13, simplify=0)
+    info = lt.write_pmtiles(f"{out}/land.pmtiles", name="land")
+    core = "window.LAND=" + json.dumps({k: v for k, v in L.items() if k != "f"}, separators=(",", ":"))
+    if P:
+        core += ";\nwindow.PARCELS=" + json.dumps({**{k: v for k, v in P.items() if k not in ("f", "s")}, "s": []}, separators=(",", ":"))
+    open(f"{out}/land_core.js", "w").write(core.replace("</", "<\\/") + ";\n")
+    print("land.pmtiles", info, n, "| land_core.js", len(core), "bytes", flush=True)
+    return n
+
+
 def build(src, out=None, D=None, R=None):
     """src: the area's output folder; out: where to write (default src); D, R: the data already loaded (tests)."""
     out = out or src
@@ -306,10 +395,12 @@ def build(src, out=None, D=None, R=None):
     print("index.js", len(ij), "bytes; gz", len(gzip.compress(ij.encode(), 9)))
     layers = sorted(m["id"] for m in ts.layers_meta)
     core["tiles"] = {"view": view, "classes": cls, "alpha": ALPHA, "scale": SCALE, "n0": n0, "n": len(feats),
+                     "land": os.path.exists(f"{src}/land_data.js"),
                      "detail_z": DETAIL_Z, "layers": layers, "bounds": ts.bounds}
     js = "window.MAP3D=" + json.dumps(core, separators=(",", ":")).replace("</", "<\\/").replace("<!--", "<\\u0021--") + ";\n"
     open(f"{out}/map3d_core.js", "w").write(js)
     print("map3d_core.js", len(js), "bytes; gz", len(gzip.compress(js.encode(), 9)), f"; {time.time() - t0:.0f} s")
+    land(src, out)
 
 
 if __name__ == "__main__":

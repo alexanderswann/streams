@@ -96,7 +96,7 @@ def head(up):
 # 11d_parcels.py parcels_data.js (map_land.js loads those two), 11e_coverage.py coverage_data.js (map_coverage.js),
 # tiles.py map3d_core.js and index.js (the tile pages: map3d.html, lib/streams/map_tiles.js).
 GZ = ("map3d_data.js", "stream_map.js", "map3d_layers.js", "routes_data.js", "profiles_data.js", "land_data.js",
-      "parcels_data.js", "coverage_data.js", "map3d_core.js", "index.js")
+      "parcels_data.js", "coverage_data.js", "map3d_core.js", "index.js", "land_core.js")
 # (tiles.py writes map3d_core.js and index.js, loaded the same way, and map.pmtiles and detail.pmtiles, which are not
 # packed: their tiles are gzip-compressed inside, and the pages read them by HTTP range requests, which must get the
 # file's own bytes: a .pmtiles file is served as binary, so GitHub Pages' CDN doesn't compress it on the way)
@@ -231,6 +231,14 @@ def _files(top, rel_to):
     return out
 
 
+# An area's files the pages don't read since the tiles (2026-11-30: tiles.py has their contents in map.pmtiles,
+# detail.pmtiles, land.pmtiles, map3d_core.js and land_core.js): the site keeps the first three (the maps' data files,
+# credits.py; the audits read them on the live site) and not the land two, but a phone saving the area for offline use
+# saves none of them where a folder has them (output/)
+DATA_ONLY = {f + gz for f in ("map3d_data.js", "map3d_layers.js", "routes_data.js", "land_data.js", "parcels_data.js")
+             for gz in ("", ".gz")}
+
+
 def lists(site):
     """<area>/offline.json for every area folder of a copy of the site (one with a stream_map.html), and offline.json at
     its root."""
@@ -247,7 +255,7 @@ def lists(site):
         folder = os.path.join(site, key)
         if not os.path.isfile(os.path.join(folder, "stream_map.html")):
             continue
-        own = _files(folder, folder)
+        own = [x for x in _files(folder, folder) if x[0] not in DATA_ONLY]
         version = hashlib.sha256("\n".join(f"{p} {h}" for p, _, h in own + shared).encode()).hexdigest()[:12]
         doc = dict(area=key, label=labels.get(key, key), version=version, files=own, shared=shared)
         with open(os.path.join(folder, "offline.json"), "w") as f:

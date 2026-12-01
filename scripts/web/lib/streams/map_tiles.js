@@ -16,10 +16,10 @@
 // full(layer, p, id) gives a feature's whole record for its popup (async: its tile's properties and its detail record,
 // which together are the data's own); route(lake, i) the approach route of a reach whose record is loaded
 // (map_routes.js); index() the per-reach table, as pseudo-features {properties, mi}; layerOf(styleLayerId) the tile
-// layer a style layer reads.
+// layer a style layer reads; archive(name) another tile file's pmtiles:// url (the land layer's).
 window.StreamsTiles = (function () {
   "use strict";
-  let D = null, map = null, DP = null, base = null, Z = 12, SCALE = {};
+  let D = null, map = null, DP = null, base = null, Z = 12, SCALE = {}, proto = null;
   const recs = new Map(), chunks = new Map(), SL = {}, REV = {};
   // ["get", k] -> ["/", ["get", k], scale] for the numbers kept whole
   function fix(e) {
@@ -45,7 +45,7 @@ window.StreamsTiles = (function () {
     (T.layers || []).forEach(k => { SL[k] = k; REV[k] = k; });
     if (SL.parking) { delete SL.parking; SL.pois = "parking"; REV.parking = "pois"; }   // map3d.html: src("pois", D.parking)
     base = new URL(".", location.href).href;
-    const proto = new pmtiles.Protocol();
+    proto = new pmtiles.Protocol();
     maplibregl.addProtocol("pmtiles", proto.tile);
     proto.add(new pmtiles.PMTiles(base + "map.pmtiles"));
     DP = new pmtiles.PMTiles(base + "detail.pmtiles");
@@ -96,6 +96,8 @@ window.StreamsTiles = (function () {
       });
     };
   }
+  // another tile file beside the page (land.pmtiles: map_land.js), for a vector source of its own: its pmtiles:// url
+  const archive = name => { proto.add(new pmtiles.PMTiles(base + name)); return "pmtiles://" + base + name; };
   const layerOf = id => { const L = map && map.getLayer(id); return L ? L.sourceLayer || null : null; };
   // the detail piece of a zoom-Z tile, fetched once
   function chunk(x, y) {
@@ -157,5 +159,5 @@ window.StreamsTiles = (function () {
       return F;
     }));
   }
-  return {attach, full, route, index, layerOf, props};
+  return {attach, full, route, index, layerOf, props, archive};
 })();

@@ -73,8 +73,11 @@ cp output/index.html $DEST/
 for a in $($PY -c "import sys; sys.path.insert(0, 'scripts'); import config; print(' '.join(config.AREAS))"); do
   [[ -f output/$a/stream_map.html ]] || continue
   mkdir -p $DEST/$a
-  # map.pmtiles, detail.pmtiles, map3d_core.js, index.js: the maps' vector tiles and what goes with them (tiles.py)
-  for f in stream_map.html stream_map.js stream_map_3d.html map3d_data.js map3d_layers.js routes_data.js land_data.js parcels_data.js coverage_data.js profiles.html profiles_data.js map.pmtiles detail.pmtiles map3d_core.js index.js build_stamp.json; do
+  # map.pmtiles, detail.pmtiles, map3d_core.js, index.js, land.pmtiles, land_core.js: the maps' vector tiles and what
+  # goes with them (tiles.py). The pages read no land_data.js or parcels_data.js since (land.pmtiles holds them), nor
+  # map3d_data.js, map3d_layers.js or routes_data.js; those three stay: the maps' data files (credits.py names
+  # map3d_data.js) and what the audits read on the live site (completeness.py, approach_routes_test.py)
+  for f in stream_map.html stream_map_3d.html map3d_data.js map3d_layers.js routes_data.js coverage_data.js profiles.html profiles_data.js map.pmtiles detail.pmtiles map3d_core.js index.js land.pmtiles land_core.js build_stamp.json; do
     [[ -f output/$a/$f ]] && cp output/$a/$f $DEST/$a/$f
   done
   for d in output/$a/*/hillshade.png(N); do mkdir -p $DEST/$a/${d:h:t}; cp $d $DEST/$a/${d:h:t}/hillshade.png; done

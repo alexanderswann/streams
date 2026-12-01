@@ -29,10 +29,13 @@
     s.onerror = () => { s.remove(); no(new Error(src + " did not load")); };
     document.head.appendChild(s);
   }
+  // with tiles (tiles.py land(): the map page's D.tiles.land) the shapes are in land.pmtiles and the tables in
+  // land_core.js, which sets LAND and PARCELS (the parcels' owners' names are in their tiles: nm)
+  let TILED = false;
   function load() {
     if (!D && window.LAND) D = window.LAND;
     if (D) return Promise.resolve(D);
-    return waitL || (waitL = new Promise((ok, no) => script("land_data.js",
+    return waitL || (waitL = new Promise((ok, no) => script(TILED ? "land_core.js" : "land_data.js",
       () => { D = window.LAND || null; if (D) ok(D); else { waitL = null; no(new Error("no land data")); } },
       e => { waitL = null; no(e); })));
   }
@@ -40,6 +43,7 @@
   function loadParcels() {
     if (!P && window.PARCELS) P = window.PARCELS;
     if (P) return Promise.resolve(P);
+    if (TILED) return load().then(() => (P = window.PARCELS || null), () => null);
     return waitP || (waitP = new Promise(ok => script("parcels_data.js",
       () => { P = window.PARCELS || null; if (!P) waitP = null; ok(P); },
       () => { waitP = null; ok(null); })));
@@ -126,7 +130,7 @@
   // a parcel's popup: q is {n: its owner's name (an index), src, y: its county}, tapped at lat, lon
   function parcelPopup(q, lat, lon) {
     if (!P) return "";
-    const nm = P.s[q.n] || "", s = P.src[q.src] || [], [ds, pub, lic, asof, terms] = s;
+    const nm = q.nm != null ? q.nm : P.s[q.n] || "", s = P.src[q.src] || [], [ds, pub, lic, asof, terms] = s;
     return `<div class="pp lp"><strong>${swatch(3)}Private land</strong><div class="dw">Ask the owner before you fish or cross it</div><table>` +
       row("Owner", nm ? esc(nm) : `<span class="dm">Withheld by law at the owner's request</span>`) +
       row("Source", `${esc(ds)} (${esc(pub)})${asof ? ", as of " + esc(asof) : ""}` +
@@ -134,7 +138,7 @@
       record(q.y, lat, lon, "Record", "") +
       `</table><div class="dm">Parcel lines are approximate, not a survey</div></div>`;
   }
-  const parcelTip = q => P ? `<b>Private land: ask the owner</b><br>${esc(P.s[q.n] || "Owner withheld by law")}` : "";
+  const parcelTip = q => P ? `<b>Private land: ask the owner</b><br>${esc((q.nm != null ? q.nm : P.s[q.n]) || "Owner withheld by law")}` : "";
   // the key, in plain words: in a map's legend while the layer is on (and on the 2D map a copy of its own while the
   // legend is folded)
   const keyHtml = () => `<div class="landkey" style="margin-top:6px;border-top:1px solid #eee;padding-top:6px;font-size:12px;line-height:1.55">` +
@@ -281,28 +285,36 @@
     const st = stripesCanvas(2);
     if (!map.hasImage("land-stripes")) map.addImage("land-stripes", st.getContext("2d").getImageData(0, 0, st.width, st.height), {pixelRatio: 2});
     const vis = {visibility: "none"}, font = ["Noto Sans Medium"];
-    ["land", "parcels", "land-lbl", "parcels-lbl"].forEach(s => map.addSource(s, {type: "geojson", data: none()}));
-    map.addLayer({id: "land", type: "fill", source: "land", filter: ["!=", ["get", "c"], 3], layout: vis,
+    TILED = !!(D3.tiles && D3.tiles.land && window.StreamsTiles);
+    // with tiles: one vector source on land.pmtiles, each layer reading its own source-layer (named as the GeoJSON
+    // sources were), fetched only while the layer is on; the labels' colour from the piece's class
+    const src = s => TILED ? {source: "landvt", "source-layer": s} : {source: s};
+    if (TILED) map.addSource("landvt", {type: "vector", url: StreamsTiles.archive("land.pmtiles")});
+    else ["land", "parcels", "land-lbl", "parcels-lbl"].forEach(s => map.addSource(s, {type: "geojson", data: none()}));
+    map.addLayer({id: "land", type: "fill", ...src("land"), filter: ["!=", ["get", "c"], 3], layout: vis,
                   paint: {"fill-color": by(CLS.map(k => k.c)), "fill-opacity": by(CLS.map(k => k.f))}});
-    map.addLayer({id: "land-p", type: "fill", source: "land", filter: ["==", ["get", "c"], 3], layout: vis,
+    map.addLayer({id: "land-p", type: "fill", ...src("land"), filter: ["==", ["get", "c"], 3], layout: vis,
                   paint: {"fill-pattern": "land-stripes"}});
-    map.addLayer({id: "land-o", type: "line", source: "land", filter: ["!", ["has", "g"]], layout: vis,
+    map.addLayer({id: "land-o", type: "line", ...src("land"), filter: ["!", ["has", "g"]], layout: vis,
                   paint: {"line-color": by(CLS.map(k => k.e)), "line-width": ["case", ["==", ["get", "c"], 3], 1.4, 1], "line-opacity": 0.9}});
-    map.addLayer({id: "land-g", type: "line", source: "land", filter: ["has", "g"], layout: vis,
+    map.addLayer({id: "land-g", type: "line", ...src("land"), filter: ["has", "g"], layout: vis,
                   paint: {"line-color": FLAG, "line-width": 1.8, "line-dasharray": [3, 2]}});
-    map.addLayer({id: "parcels-f", type: "fill", source: "parcels", minzoom: PZ, layout: vis,
+    map.addLayer({id: "parcels-f", type: "fill", ...src("parcels"), minzoom: PZ, layout: vis,
                   paint: {"fill-color": "#e03131", "fill-opacity": 0.01}});
-    map.addLayer({id: "parcels-o", type: "line", source: "parcels", minzoom: PZ, layout: vis,
+    map.addLayer({id: "parcels-o", type: "line", ...src("parcels"), minzoom: PZ, layout: vis,
                   paint: {"line-color": FLAG, "line-width": 0.9, "line-opacity": 0.85}});
     const text = (size) => ({...vis, "text-field": ["get", "t"], "text-font": font, "text-size": size, "text-max-width": 10,
                              "text-padding": 3, "symbol-sort-key": ["get", "r"]});
     const halo = {"text-color": ["get", "col"], "text-halo-color": "#fff", "text-halo-width": 1.6};
-    map.addLayer({id: "land-l", type: "symbol", source: "land-lbl", minzoom: LZ, layout: text(12), paint: halo});
-    map.addLayer({id: "parcels-l", type: "symbol", source: "parcels-lbl", minzoom: OZ, layout: text(11.5), paint: halo});
+    map.addLayer({id: "land-l", type: "symbol", ...src("land-lbl"), minzoom: LZ, layout: text(12),
+                  paint: TILED ? {...halo, "text-color": by(CLS.map(k => k.lc))} : halo});
+    map.addLayer({id: "parcels-l", type: "symbol", ...src("parcels-lbl"), minzoom: OZ, layout: text(11.5),
+                  paint: TILED ? {...halo, "text-color": FLAG} : halo});
     let filled = false, fillingP = false, filledP = false, on = false;
     const legend = () => document.querySelector("#legend .pb");
     const close = r => { const c = r.map(([la, lo]) => [lo, la]); c.push(c[0]); return c; };
     function fillParcels() {
+      if (TILED) { loadParcels(); return; }          // the tiles carry them (PARCELS: land_core.js, for the sources)
       if (filledP || fillingP || map.getZoom() < PZ - 1) return;
       fillingP = true;
       loadParcels().then(() => {
@@ -324,6 +336,7 @@
         if (!v) return;
         fillParcels();
         if (filled) return;
+        if (TILED) { load().then(() => { filled = true; }).catch(() => {}); return; }
         load().then(() => {
           filled = true;
           map.getSource("land").setData({type: "FeatureCollection", features: D.f.map(p => {
