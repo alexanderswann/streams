@@ -476,6 +476,33 @@ AREAS = {
         },
         long_trail=("Pacific Crest Trail", "PCT", r"^PCT|Pacific Crest"),
         home=dict(label="97205 Portland (downtown)", lon=-122.6866, lat=45.5190)),
+    # ---- Built on the laptop (tools/worker/, WSL2) and checked; moved here from NEW_AREAS on 2026-12-02 (the user's
+    # standing word: "Add when it passes").
+    # The Feather, Yuba and American rivers, Chico to Truckee: Big Chico and Butte creeks, Lake Oroville (whole, with the
+    # Thermalito pools), Feather Falls, the Middle Fork Feather, the Lakes Basin, the North, Middle and South Yuba, the Bear,
+    # the American's forks from Auburn up to the crest west of Lake Tahoe, the Rubicon and the South Fork at Coloma. Folsom
+    # Lake, Lake Tahoe, Sierra Valley and Lake Davis stay out. 15,346 km2, all California; 64 known falls, 11 swimming
+    # holes (the most of any part of northern California).
+    "feather_yuba": dict(
+        label="Feather, Yuba & American rivers", outline="data/outlines/feather_yuba.geojson",
+        # boxes from: .venv/bin/python scripts/box_layout.py data/outlines/feather_yuba.geojson 26910 28 32 38
+        # (best: rows of 28 km, edge score 229.5; names from the NHD streams with the most length in each box)
+        ranges={
+            "south_fork_american": dict(label="South Fork American River, Weber & Silver creeks",
+                bbox=(672000, 4280000, 744000, 4302000)),
+            "rubicon_middle_fork": dict(label="Rubicon, Middle Fork American & Bear rivers",
+                bbox=(627000, 4302000, 745000, 4330000)),
+            "north_fork_american": dict(label="North Fork American River, Deer Creek & the lower Yuba",
+                bbox=(611000, 4330000, 744000, 4352000)),
+            "feather_oroville": dict(label="Feather River's forks, Lake Oroville & the Honcut creeks",
+                bbox=(593000, 4352000, 669000, 4402000)),
+            "yuba_forks": dict(label="North, Middle & South Yuba rivers, Canyon Creek",
+                bbox=(669000, 4352000, 744000, 4402000)),
+            "middle_fork_feather": dict(label="Middle Fork Feather, Big Chico & Butte creeks",
+                bbox=(596000, 4402000, 725000, 4428000)),
+        },
+        long_trail=("Pacific Crest Trail", "PCT", r"^PCT|Pacific Crest"),
+        home=dict(label="90404 Santa Monica", lon=-118.4735, lat=34.0275)),
 }
 
 # ---- Archived areas (2026-11-30). The user: "archive everything to do with the Adirondacks for now, i dont want them
@@ -587,33 +614,8 @@ ARCHIVED_AREAS = {
 # the McKenzie", keeping the Washington side of the Gorge. Homes: the overview's defaults, which the user may change.
 # The outlines are 10,000-17,000 km2: past what one box holds (derive.py's MAX_BOX_KM2), so their range boxes come from
 # box_layout.py, as Lexington's do, before the first build. w_nc, s_sierra, shasta_lassen and or_cascades moved into
-# AREAS on 2026-12-02, their first builds checked; feather_yuba waits here.
+# AREAS on 2026-12-02, their first builds checked, and feather_yuba after them the same day: none waits here now.
 NEW_AREAS = {
-    # The Feather, Yuba and American rivers, Chico to Truckee: Big Chico and Butte creeks, Lake Oroville (whole, with the
-    # Thermalito pools), Feather Falls, the Middle Fork Feather, the Lakes Basin, the North, Middle and South Yuba, the Bear,
-    # the American's forks from Auburn up to the crest west of Lake Tahoe, the Rubicon and the South Fork at Coloma. Folsom
-    # Lake, Lake Tahoe, Sierra Valley and Lake Davis stay out. 15,346 km2, all California; 64 known falls, 11 swimming
-    # holes (the most of any part of northern California).
-    "feather_yuba": dict(
-        label="Feather, Yuba & American rivers", outline="data/outlines/feather_yuba.geojson",
-        # boxes from: .venv/bin/python scripts/box_layout.py data/outlines/feather_yuba.geojson 26910 28 32 38
-        # (best: rows of 28 km, edge score 229.5; names from the NHD streams with the most length in each box)
-        ranges={
-            "south_fork_american": dict(label="South Fork American River, Weber & Silver creeks",
-                bbox=(672000, 4280000, 744000, 4302000)),
-            "rubicon_middle_fork": dict(label="Rubicon, Middle Fork American & Bear rivers",
-                bbox=(627000, 4302000, 745000, 4330000)),
-            "north_fork_american": dict(label="North Fork American River, Deer Creek & the lower Yuba",
-                bbox=(611000, 4330000, 744000, 4352000)),
-            "feather_oroville": dict(label="Feather River's forks, Lake Oroville & the Honcut creeks",
-                bbox=(593000, 4352000, 669000, 4402000)),
-            "yuba_forks": dict(label="North, Middle & South Yuba rivers, Canyon Creek",
-                bbox=(669000, 4352000, 744000, 4402000)),
-            "middle_fork_feather": dict(label="Middle Fork Feather, Big Chico & Butte creeks",
-                bbox=(596000, 4402000, 725000, 4428000)),
-        },
-        long_trail=("Pacific Crest Trail", "PCT", r"^PCT|Pacific Crest"),
-        home=dict(label="90404 Santa Monica", lon=-118.4735, lat=34.0275)),
 }
 
 # Areas kept outside this file (2026-11-23): AREAS_FILE names a JSON file of more entries in the same form, for the
