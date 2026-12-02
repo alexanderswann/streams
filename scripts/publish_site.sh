@@ -69,6 +69,12 @@ for pid in $(pgrep -f 'run_[a-z_]+\.sh|[0-9][0-9][a-z]?_[a-z_]+\.py'); do
   # its text names steps it writes into scripts or waits on; a step it starts runs as a process of its own, judged here
   # (2026-12-01: such a shell, waiting on a frozen build slot, held batch 3's publish while the freeze held it)
   [[ $cmd =~ '^/bin/(zsh|bash) -c source [^ ]*/\.claude/shell-snapshots/' ]] && continue
+  # another project's script that only shares the name pattern (2026-12-01: ERCOT's run_user_pulls.sh held a
+  # publish): neither its command nor its folder names this project or a clone of it, so it can't write output/
+  if [[ ! ${(L)cmd} =~ fishing ]]; then
+    pcwd=$(lsof -a -p $pid -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')
+    [[ -n $pcwd && ! ${(L)pcwd} =~ fishing ]] && continue
+  fi
   clone_run $pid && continue
   if [[ $2 == now && ! $cmd =~ '(03_hydrology|06_map|12_profiles|13_overview|15_preview)\.py' &&
         ! $cmd =~ '(^| )(\./|[^ ]*/Fishing/scripts/)run_[a-z_0-9]+\.sh' ]]; then
