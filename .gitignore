@@ -1,5 +1,5 @@
 # Version control covers what can't be rebuilt: the scripts, the README and notes, the validators, the hand-made
-# pages (output/<area>/profiles.html, creek-map/). Everything the pipeline downloads or builds stays out.
+# pages (creek-map/). Everything the pipeline downloads or builds stays out.
 
 # Python and macOS
 .venv/
@@ -15,11 +15,9 @@ __pycache__/
 /data/backup_*/
 /data/refactor_parked/
 
-# Build outputs: rebuilt by 06_map.py and 12_profiles.py. The profile viewer page has no generator, so it is kept.
-/output/*
-!/output/*/
-/output/*/*
-!/output/*/profiles.html
+# Build outputs: rebuilt by 06_map.py and 12_profiles.py. The profile viewer page lives in scripts/profiles.html, and
+# 12_profiles.py copies it beside each map's profile data (2026-12-01): its copies under output/ are no longer tracked.
+/output/
 
 # Copies of the maps for the phone
 /phone/
