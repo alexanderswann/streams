@@ -218,7 +218,11 @@ def edge_more(geoms):
     """km2 to add to each link of `geoms`: what its creek gathers below the shared edge it ends on, down to where the
     creek ends as one link would have: across every edge it crosses again (a creek running along an edge crosses it
     back and forth), as long as just one link ends and just one goes on at each crossing. 0 where none goes on."""
-    out = np.zeros(len(geoms))
+    # float32, as the area grids are: added to a float32 area it keeps it float32, so .round(2) rounds as it did before
+    # this was added. As float64 it moved every own area stored as 0.xx5 up a hundredth (float32 0.245 rounds to 0.24,
+    # float64 to 0.25): LA's Elm Creek reached STREAM_KM2, read its own flow and showed mostly dry where it had been
+    # seasonal, and links at the floor's edge were drawn new on every map (2026-12-01).
+    out = np.zeros(len(geoms), np.float32)
     for i, g in enumerate(geoms):
         e, tot, cur = _ekey(g.coords[-1]), 0.0, REGION
         for _ in range(50):
