@@ -56,6 +56,9 @@
     st.id = "shell-css";
     st.textContent = `
 body.shell{--top:calc(env(safe-area-inset-top) + 8px);--sheet:150px;-webkit-text-size-adjust:100%}
+/* a touch screen: selects and text boxes at 16 px, as iOS zooms the page into one under 16 px when it is tapped and
+   leaves it zoomed ("When" was 12 px, "Go to another area" 11 px, the offline zoom pickers 12 px: 2026-12-01) */
+@media (pointer:coarse){.shell select,.shell textarea,.shell input:not([type=checkbox]):not([type=radio]):not([type=range]){font-size:16px!important}}
 .shell .shi{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .shell #legend{display:none!important}
 #shell-top{position:fixed;z-index:8;top:var(--top);left:10px;right:10px;height:48px;background:#fff;border-radius:24px;
@@ -99,6 +102,7 @@ body.shell{--top:calc(env(safe-area-inset-top) + 8px);--sheet:150px;-webkit-text
 #shell-hint button{border:0;background:none;color:#74c0fc;font:600 14px system-ui,sans-serif;margin-left:8px;cursor:pointer;padding:0}
 /* the controls at the bottom of the map ride above the sheet */
 .shell .maplibregl-ctrl-bottom-right,.shell .maplibregl-ctrl-bottom-left{bottom:calc(var(--sheet) - 6px)}
+.shell.sh-tall .maplibregl-ctrl-bottom-right,.shell.sh-tall .maplibregl-ctrl-bottom-left{display:none}
 .shell .mt-go{display:none!important}
 .shell .mt-measure:has(.mt-panel[hidden]){display:none!important}
 .shell .mt-measure{position:fixed!important;top:calc(var(--top) + 58px);left:10px;z-index:7;max-width:calc(100% - 80px)}
@@ -269,7 +273,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       if (!b) return;
       const c = live.find(x => x.k === b.dataset.k), on = !b.classList.contains("on");
       c.ids.forEach(id => setSw(id, on));
-      if (c.k === "falls" && on) fallsFrame();
+      if (c.k === "falls" && on) setTimeout(fallsFrame);     // once the list is in and the sheet has its height
       if (c.mode) { const m = $(`#modes button[data-m="${on ? c.mode : "d"}"]`); if (m) m.click(); }
       sync();
     });
@@ -402,6 +406,9 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
   function setSheet() {
     const h = narrow() ? (popped ? 0 : home.getBoundingClientRect().height) : 0;
     document.body.style.setProperty("--sheet", Math.round(h) + "px");
+    // a sheet tall enough (the falls list, the keys) to put the scale and credits over the round buttons hides them
+    const fb = document.getElementById("shell-fabs");
+    document.body.classList.toggle("sh-tall", !!(h && fb && fb.getBoundingClientRect().bottom + 56 > window.innerHeight - h));
   }
   // The bar at the top, built as soon as the page is read, before the map: the map search (map_search.js) mounts its
   // box in #shell-search and its results in #shell-results when it starts, which is before mapShell.init. Until it
@@ -690,7 +697,10 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const swimKey = o => ({swim: 3000, likely: 2000, possible: 1000}[o.r[3]] || 0) + (o.r[7] || 0) * SQ;
     function render() {
       if (!flist || flist.hidden) return;
-      const b = M.getBounds(), c = here || M.getCenter();
+      const ct = M.getContainer().getBoundingClientRect(), sh = parseFloat(getComputedStyle(document.body).getPropertyValue("--sheet")) || 0;
+      const y0 = narrow() ? Math.min(ct.height - 1, ($("#shell-top") || ct).getBoundingClientRect().bottom - ct.top) : 0;
+      const y1 = Math.max(y0 + 1, ct.height - sh), b = new maplibregl.LngLatBounds(M.unproject([0, y1]), M.unproject([ct.width, y0]));
+      const c = here || M.unproject([ct.width / 2, (y0 + y1) / 2]);
       let xs = fItems().filter(o => fsort === "near" || b.contains([o.r[0], o.r[1]]));
       if (fsort === "swim") xs = xs.filter(o => /swim|likely|possible/.test(o.r[3]));
       if (fsort === "un") xs = xs.filter(o => o.layer === "unmapped");
