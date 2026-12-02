@@ -5,6 +5,7 @@
 # area stopped (run_rebuild_a.sh then skips that area's late steps).
 cd ${0:a:h}          # the scripts folder this driver is in (a scratch copy's own, when it is run from one)
 PY=../.venv/bin/python
+source ./hydrolock.sh      # locked(): one memory-heavy step at a time on this machine (03, 03b, and 05e below)
 source ./buildslot.sh      # at most 2 heavy builds at once on this Mac, project builds first; the slot goes when the driver ends
 source ./netretry.sh       # net_failed, why_failed: a download step is tried again only after a network failure
 buildslot_acquire "${0:t} $*"
@@ -30,6 +31,8 @@ skipped() {   # skipped <area> <range or ""> <step>: true, with a line in the lo
   want $3 && return 1
   echo "== $1/${2:-all} $3 skipped (FROM=$FROM)" >> $LOG
 }
+
+step() { run $a "$1" "$2" }    # step <range or ""> <script>: what hydrolock.sh's locked() runs (area $a, as run_base.sh's)
 
 run() {   # run <area> <range or ""> <script>
   local try=1 n0
@@ -81,7 +84,10 @@ steps() {
   for r in $ranges; do run $a $r 05b_flow || return 1; done
   # creek lines traced on lidar (05e_trace_lines.py: the line the maps draw, on the channel; the user chose it
   # 2026-12-01): it downloads lidar to the external drive; without it the maps draw 05_score.py's lines
-  run $a "" 05e_trace_lines || echo "NOTE $a: creek lines not traced on lidar this build; the maps draw today's lines" >> $LOG
+  # It holds several GB (feather_yuba's on the laptop, 2026-12-02: ~10 GB), so it takes the hydrology lock (hydrolock.sh)
+  # that 03_hydrology and 03b_stitch take: two builds side by side never run two of these three at once (2026-12-02)
+  skipped $a "" 05e_trace_lines || locked "" 05e_trace_lines ||
+    echo "NOTE $a: creek lines not traced on lidar this build; the maps draw today's lines" >> $LOG
   run $a "" 02d_trails || return 1
   run $a "" 02e_access || return 1
   # the area's long-distance trail, where config.py lists one (the script stops by itself where there is none)
