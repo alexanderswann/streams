@@ -364,8 +364,9 @@ window.streamSearch = (function () {
     box.querySelector(".ssc").addEventListener("click", closeBox);
     // a touch on the map, or a popup opened there, puts the search away
     map.getCanvas().addEventListener("pointerdown", () => { if (opened) closeBox(); });
-    // a tap on the map ends the isolation (a drag doesn't: "click" is a tap)
-    map.on("click", () => isolate(null));
+    // a tap on the map outside the result's drainage ends the isolation (a drag doesn't: "click" is a tap); inside it,
+    // its creeks open as any tap's do (map3d.html inside)
+    map.on("click", e => { if (!o.inside || !o.inside(e.point)) isolate(null); });
     if (window.visualViewport) window.visualViewport.addEventListener("resize", () => { if (opened) fit(); });
     // a map wider than a phone: "/" opens the search, as on many sites
     document.addEventListener("keydown", ev => {

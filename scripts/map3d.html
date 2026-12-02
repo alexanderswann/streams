@@ -161,7 +161,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     const saved = stRead();
     if (!saved || typeof saved.h !== "string") return;
     const now = splitHash(location.hash), was = splitHash(saved.h);
-    const GROUPS = [["score", "fish", "sqmi", "cfs", "trout"], ["like"], ["q", "sel"], ["mode"], ["when"], ["focus"]];
+    const GROUPS = [["score", "fish", "sqmi", "cfs", "trout"], ["like"], ["q", "sel"], ["mode"], ["when"], ["focus", "fork"]];
     let ps = now.ps.filter(p => !["on", "off", "base"].includes(partKey(p)));
     GROUPS.forEach(ks => { if (!now.ps.some(p => ks.includes(partKey(p)))) ps = ps.concat(was.ps.filter(p => ks.includes(partKey(p)))); });
     // the layers one by one: what the address turns on or off, the rest as kept; its base map, else the kept one
@@ -318,7 +318,9 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     layerOn: k => { const cb = document.querySelector(`input[data-o="${k}"]`);
                     if (cb && !cb.checked) { cb.checked = true; cb.dispatchEvent(new Event("change", {bubbles: true})); } },
     // a result isolated ({m: the stream's reaches, lake: its id, d: its drainage}) or, with null, no longer (map3d.html iso)
-    isolate: s => { iso = s; if (s) focus = null; if (map.getLayer("iso-glow")) restyle(); }}) : null;
+    isolate: s => { iso = s; if (s) focus = fork = null; if (map.getLayer("iso-glow")) restyle(); },
+    // a tap inside the isolated result's drainage keeps it (its creeks open as any tap's do); outside, it ends
+    inside: pt => { const a = drainAt(pt); return !!(iso && iso.d) && (a === null || a === iso.d); }}) : null;
   map.addControl(new maplibregl.NavigationControl({visualizePitch: !FLAT, showCompass: !FLAT}), "top-left");
   map.addControl(new maplibregl.FullscreenControl(), "top-left");
   // "my location", as on the 2D map: a dot that follows you once the browser has a fix
@@ -337,7 +339,33 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   const LO_OP = 0.85;             // streams-lo's opacity (dimmed with the others by the focus and "Similar streams")
   let openAt = null;   // opens a feature's popup (wireInteraction)
   let calH = null;     // the half-month the fish colours are for (the trout calendar's "When"; null: any time)
-  const focusMul =() => focus ? ["case", ["==", ["get", "d"], focus], 1, 0.1] : 1;
+  // a sub-drainage of the drainage in focus, picked in the list (its fork: k on the reaches from zoom 9): its creeks at
+  // full strength, the rest of the drainage (and its reaches with no k, zoomed out) at 0.45
+  let fork = null;
+  const focusMul = (inV = 1, outV = 0.1) => !focus ? 1 : !fork ? ["case", ["==", ["get", "d"], focus], inV, outV]
+    : ["case", ["all", ["==", ["get", "d"], focus], ["==", ["get", "k"], fork]], inV, ["==", ["get", "d"], focus], 0.45 * inV, outV];
+  // the drainage at a point of the map: the tints' (drawn or not), "" outside them all; with the tints switched off, the
+  // creek's within 16 px, else null (not known)
+  const drainAt = pt => {
+    if (map.getLayer("fork-fill") && map.getLayoutProperty("fork-fill", "visibility") !== "none") {
+      // (a 1 px box: a point asked of the 3D map while a tap is handled often found nothing, its terrain not read yet)
+      const a = map.queryRenderedFeatures([[pt.x - 1, pt.y - 1], [pt.x + 1, pt.y + 1]], {layers: ["fork-fill"]})[0];
+      return a ? a.properties.drainage : "";
+    }
+    const s = map.queryRenderedFeatures([[pt.x - 16, pt.y - 16], [pt.x + 16, pt.y + 16]],
+      {layers: ["streams", "streams-lo"].filter(id => map.getLayer(id))}).find(f => f.properties.d);
+    return s ? s.properties.d : null;
+  };
+  // a sub-drainage's extent ([[s, w], [n, e]], as a drainage's b): its tint's in the tiles loaded (its drainage is in view)
+  const forkBounds = name => {
+    let w = 180, s = 90, e = -180, n = -90;
+    map.querySourceFeatures("vt", {sourceLayer: "forks"}).forEach(q => {
+      if (q.properties.fork !== name || q.properties.drainage !== focus) return;
+      const g = q.geometry, rings = g.type === "Polygon" ? g.coordinates : g.coordinates.flat();
+      rings.forEach(r => r.forEach(([x, y]) => { w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y); }));
+    });
+    return w <= e ? [[s, w], [n, e]] : null;
+  };
   // a search result isolated (map_search.js; the user 2026-12-02: "when i search for a stream or lake i want it to get
   // isolated like this", the drainage focus): the stream (iso.m, its reaches) or the lake (iso.lake, its id) at full
   // strength, the rest of its drainage (iso.d) at 0.45, everything else dimmed as the focus dims it; the × in the
@@ -775,7 +803,10 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       if (k === "mode") mode = {order: "o", fish: "f"}[v] || "d";
       else if (k === "when" && /^\d+$/.test(v) && +v < 24) calH = +v;
       else if (k === "focus" && D.drains.some(d => d.name === v && d.b)) focus = v;
+      else if (k === "fork") fork = v;
     });
+    // (a sub-drainage only of the drainage in focus)
+    if (fork && !(focus && (D.drains.find(d => d.name === focus).forks || []).some(f => f.name === fork))) fork = null;
     buildLayerPanel(ov);
     wireInteraction();
     restyle();
@@ -846,14 +877,15 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       map.setPaintProperty("streams-lo", "line-color", PX("c" + k));
       map.setPaintProperty("streams-lo", "line-width", loW("w" + k));
       // (its reaches carry no name: a stream isolated, its drainage's at 0.45)
-      map.setPaintProperty("streams-lo", "line-opacity", ["*", LO_OP, focus ? ["case", ["==", ["get", "d"], focus], 1, 0.1] : 1, likeMul(0) === 1 ? 1 : 0.12,
+      map.setPaintProperty("streams-lo", "line-opacity", ["*", LO_OP, focusMul(), likeMul(0) === 1 ? 1 : 0.12,
                                                           iso ? (iso.d ? ["case", ["==", ["get", "d"], iso.d], 0.45, 0.1] : 0.1) : 1]);
     }
-    map.setPaintProperty("halo", "line-opacity", ["*", focus ? ["case", ["==", ["get", "d"], focus], 0.85, 0] : 0.85, likeMul(0), isoMul(0, 0)]);
+    map.setPaintProperty("halo", "line-opacity", ["*", 0.85, focusMul(1, 0), likeMul(0), isoMul(0, 0)]);
     // the drainage tinted: the one in focus, or the isolated result's (in every colour mode: it says where the result is)
     const dd = iso ? iso.d : focus;
     map.setPaintProperty("fork-fill", "fill-opacity", iso ? (dd ? ["case", ["==", ["get", "drainage"], dd], 0.1, mode === "d" ? 0.02 : 0] : 0.02)
-      : mode !== "d" ? 0 : focus ? ["case", ["==", ["get", "drainage"], focus], 0.1, 0.02] : 0.08);
+      : mode !== "d" ? 0 : focus ? ["case", ...(fork ? [["all", ["==", ["get", "drainage"], focus], ["==", ["get", "fork"], fork]], 0.16] : []),
+                                    ["==", ["get", "drainage"], focus], fork ? 0.05 : 0.1, 0.02] : 0.08);
     map.setPaintProperty("divide", "line-opacity", dd ? ["case", ["==", ["get", "drainage"], dd], 0.7, 0.2] : iso ? 0.2 : 0.6);
     const lf = dd ? ["==", ["get", "d"], dd] : true;
     map.setFilter("dlab", ["all", ["==", ["get", "kind"], "drainage"], lf]);
@@ -861,7 +893,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     renderKey();
     saveState();
   }
-  const focusBar = () => focus ? `<div class="fbar">Showing <b>${esc(focus)}</b> · <a href="#" class="clr">show all</a></div>` : "";
+  const focusBar = () => focus ? `<div class="fbar">Showing <b>${esc(fork || focus)}</b>${fork ? ` in ${esc(focus)}` : ""} · <a href="#" class="clr">show all</a></div>` : "";
   function renderKey() {
     document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("on", b.dataset.m === mode));
     const key = document.getElementById("key");
@@ -895,26 +927,43 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
         Object.entries(byReg).map(([reg, ds]) => (reg !== "Other" ? `<div class="rg">${esc(reg)}</div>` : "") + ds.map(d =>
           `<div class="di${d.b ? "" : " nb"}${focus === d.name ? " on" : ""}${focus && focus !== d.name ? " off" : ""}" data-d="${esc(d.name)}">` +
           `<i style="background:${d.color}"></i><span>${esc(d.name)}</span>${d.km2 ? `<em>${SQMI(d.km2)}</em>` : ""}</div>` +
+          // its sub-drainages: a tap brings one out (class di: the shell folds the phone's sheet on it, as on a drainage)
           (focus === d.name && d.forks && d.forks.length > 1 ? d.forks.map(f =>
-            `<div class="fk"><i style="background:${f.color}"></i>${esc(f.name)}<em>${SQMI(f.km2)}</em></div>`).join("") : "")
+            `<div class="di fk${fork === f.name ? " on" : ""}${fork && fork !== f.name ? " off" : ""}" data-f="${esc(f.name)}">` +
+            `<i style="background:${f.color}"></i><span>${esc(f.name)}</span><em>${SQMI(f.km2)}</em></div>`).join("") : "")
         ).join("")).join("") + "</div>";
-      key.querySelectorAll(".di").forEach(el => el.onclick = () => {
+      // on a phone, framed in the map the top bar, the round buttons and the sheet leave, once the sheet has folded
+      // (map_shell.js folds it on this tap, after this handler): padding 60 put the drainage's ends under them
+      // (minZ: a sub-drainage no farther out than zoom 9, where the reaches carry their fork, k)
+      const fitTo = (b, minZ = 0) => setTimeout(() => {
+        const sh = parseFloat(getComputedStyle(document.body).getPropertyValue("--sheet")) || 0;
+        map.fitBounds([[b[0][1], b[0][0]], [b[1][1], b[1][0]]], {pitch: 55, bearing: map.getBearing(), duration: 2200,
+          padding: window.innerWidth <= 640 ? {top: 80, bottom: sh + 20, left: 20, right: 64} : 60});
+        if (minZ) map.once("moveend", () => { if (map.getZoom() < minZ) map.easeTo({zoom: minZ, duration: 500}); });
+      });
+      key.querySelectorAll(".di[data-d]").forEach(el => el.onclick = () => {
         const d = D.drains.find(x => x.name === el.dataset.d);
         if (!d.b) return;
         focus = focus === d.name ? null : d.name;
+        fork = null;
         iso = null;
         restyle();
-        // on a phone, framed in the map the top bar, the round buttons and the sheet leave, once the sheet has folded
-        // (map_shell.js folds it on this tap, after this handler): padding 60 put the drainage's ends under them
-        if (focus) setTimeout(() => {
-          const sh = parseFloat(getComputedStyle(document.body).getPropertyValue("--sheet")) || 0;
-          map.fitBounds([[d.b[0][1], d.b[0][0]], [d.b[1][1], d.b[1][0]]], {pitch: 55, bearing: map.getBearing(), duration: 2200,
-            padding: window.innerWidth <= 640 ? {top: 80, bottom: sh + 20, left: 20, right: 64} : 60});
-        });
+        if (focus) fitTo(d.b);
+      });
+      // a sub-drainage: its creeks brought out in the drainage and the map framed on it; tapped again, the whole drainage
+      key.querySelectorAll(".fk[data-f]").forEach(el => el.onclick = () => {
+        fork = fork === el.dataset.f ? null : el.dataset.f;
+        restyle();
+        const d = D.drains.find(x => x.name === focus), v = map.getBounds();
+        if (!fork) return fitTo(d.b);
+        // its extent is read from the tiles loaded: the drainage brought into view first if it isn't (zoomed in elsewhere)
+        if (v.contains([d.b[0][1], d.b[0][0]]) && v.contains([d.b[1][1], d.b[1][0]])) return fitTo(forkBounds(fork) || d.b, 9.05);
+        fitTo(d.b);
+        setTimeout(() => map.once("idle", () => { if (fork) fitTo(forkBounds(fork) || d.b, 9.05); }), 50);
       });
     }
     const clr = key.querySelector(".clr");
-    if (clr) clr.onclick = e => { e.preventDefault(); focus = null; restyle(); };
+    if (clr) clr.onclick = e => { e.preventDefault(); focus = fork = null; restyle(); };
   }
   document.querySelectorAll("#modes button").forEach(b => b.onclick = () => { mode = b.dataset.m; restyle(); });
   document.querySelectorAll(".tg").forEach(b => b.onclick = () => {
@@ -1358,6 +1407,32 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       openSeq++;
       if (window.mapTools && mapTools.measuring()) return;      // a tap adds a measuring point (map_tools.js)
       let f = pick(e.point);
+      // A drainage in focus (the list) or a search result's (map_search.js; its own tap handler ends the isolation outside
+      // the drainage: inside() above). The user 2026-12-02: "when i click on the drainage i want the ability to click on
+      // the streams within that drainage too". A tap outside the focus ends it (and opens what it is on). Inside, zoomed
+      // out, the small creeks are drawn only by streams-lo, whose lines carry no record: a tap on one zooms to it and
+      // opens its card.
+      const held = iso ? iso.d : focus;
+      if (held) {
+        const at = drainAt(e.point);
+        if (focus && !iso && at !== null && at !== focus) { focus = fork = null; restyle(); }
+        else if ((!f || f.layer.type === "fill") && map.getZoom() < 10 && map.getLayer("streams-lo") &&
+                 map.queryRenderedFeatures([[e.point.x - 16, e.point.y - 16], [e.point.x + 16, e.point.y + 16]], {layers: ["streams-lo"]})
+                   .some(q => q.properties.d === held)) {
+          const s = openSeq, ll = e.lngLat;
+          map.easeTo({center: ll, zoom: 11, duration: 700});
+          map.once("moveend", () => map.once("idle", () => {
+            if (s !== openSeq) return;                       // tapped again since
+            const pt = map.project(ll);
+            for (const r of [4, 10, 16, 24]) {
+              const g = map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], {layers: ["streams"]})
+                .find(q => q.properties.d === held);
+              if (g) return openAt(ll, pt, "streams", g.properties, g.id);
+            }
+          }));
+          return;
+        }
+      }
       // where nothing else is, with the cell coverage layer on: each carrier's signal there (map_coverage.js)
       if (!f && !(f = window.cellSpot ? cellSpot() : null)) return;
       // a depth contour opens its lake's popup when the lakes are shown: over a deep lake the lines cover much of it
@@ -1431,7 +1506,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     const shown = () => layerPart() + (window.streamFilter ? streamFilter.part() : "") +
       (window.streamSpecs ? streamSpecs.part() : "") + (window.streamSearch ? streamSearch.part() : "") +
       (mode !== "d" ? "&mode=" + (mode === "o" ? "order" : "fish") : "") + (calH !== null ? "&when=" + calH : "") +
-      (focus ? "&focus=" + layerLink.enc(focus) : "");
+      (focus ? "&focus=" + layerLink.enc(focus) + (fork ? "&fork=" + layerLink.enc(fork) : "") : "");
     const viewNow = () => { const c = map.getCenter();
       return `${c.lat.toFixed(5)},${c.lng.toFixed(5)},${+(map.getZoom() + 1).toFixed(2)}`; };
     let saveT = 0;
