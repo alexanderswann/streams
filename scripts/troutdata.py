@@ -69,6 +69,7 @@ import os, io, re, html, time, datetime as dt, requests, shapely, numpy as np, p
 from shapely.geometry import box
 from config import REGIONS, CRS, EPSG, SHARED, has
 import netfetch
+from geomatch import valid_polygons
 
 UA = {"User-Agent": "stream-analysis/0.1 (personal GIS project)"}
 CACHE = f"{SHARED}/cache"
@@ -115,7 +116,7 @@ def fetch(key, url, where="1=1", fields="*"):
     g = gpd.read_file(p) if os.path.getsize(p) > 60 else _EMPTY
     if not len(g):
         return _EMPTY
-    g = g.set_crs(CRS, allow_override=True)
+    g = valid_polygons(g.set_crs(CRS, allow_override=True))
     g = g[g.geometry.notna() & ~g.geometry.is_empty]
     return g[g.intersects(_area_u)].reset_index(drop=True)
 

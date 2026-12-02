@@ -14,6 +14,21 @@ def overpass(q):
     return netfetch.overpass(q)
 
 
+def valid_polygons(g):
+    """g with its invalid polygons made valid, every other row as it came. The agencies' layers hold some (CDFW's Wild
+    Trout Water "Fall River Complex": nested shells, which stopped 11_context.py's overlays on the shasta_lassen map,
+    2026-12-02: "TopologyException: side location conflict"). The "structure" repair reads a shell inside another
+    as their union and drops what collapses to lines, so a polygon stays a polygon covering the area its rings drew.
+    Used where the ArcGIS layers are read: esri() here, 11_context.py's esri() and troutdata.fetch()."""
+    if not len(g):
+        return g
+    bad = (g.geom_type.isin(["Polygon", "MultiPolygon"]) & ~g.is_valid).to_numpy()
+    if bad.any():
+        g = g.copy()
+        g.loc[bad, "geometry"] = shapely.make_valid(g.geometry.values[bad], method="structure", keep_collapsed=False)
+    return g
+
+
 def esri(url, bbox, fields, where="1=1", file_as=None):
     """All features of an ArcGIS layer in a lon/lat box (EPSG:4326 out), paging through the server's record limit.
     A layer that can't be read is its last good copy (netfetch.py: a dated NOTE); one never read stops the step.
@@ -59,7 +74,7 @@ def esri(url, bbox, fields, where="1=1", file_as=None):
             feats = [f for f in feats if shapely.geometry.shape(f["geometry"]).intersects(env)]
             if not shapely.box(*got["bbox"]).covers(env):
                 netfetch.note(f"{what}: its last good copy was fetched for a smaller box; what lies outside it is missing")
-    return gpd.GeoDataFrame.from_features(feats, crs=4326) if feats else gpd.GeoDataFrame(geometry=[], crs=4326)
+    return valid_polygons(gpd.GeoDataFrame.from_features(feats, crs=4326)) if feats else gpd.GeoDataFrame(geometry=[], crs=4326)
 
 
 def wilderness_path():

@@ -38,7 +38,7 @@ from scipy.ndimage import uniform_filter
 from shapely.geometry import box
 from config import REGIONS, CRS, EPSG, MAP_OUT, SHARED, NATIONAL, ROOT, raw_dir, has
 from scoring import HEAT_START
-from geomatch import wilderness_path
+from geomatch import wilderness_path, valid_polygons
 import troutdata
 import stocked          # the stocked-trout score (stock_attrs below)
 from troutcal import CHARS as troutcal_chars
@@ -106,6 +106,7 @@ def esri(url, where="1=1", fields="*", page=1000, what=None):
         return feats
     feats = netfetch.last_good(f"esri-{netfetch.key(url, where, fields, W, S, E, N, EPSG)}", fetch, what)
     g = gpd.GeoDataFrame.from_features(feats, crs=CRS) if feats else gpd.GeoDataFrame(geometry=[], crs=CRS)
+    g = valid_polygons(g)     # every layer's invalid polygons repaired as it is read (geomatch.valid_polygons)
     return g[g.intersects(area_u)] if len(g) else g
 
 # ---- fires ----
