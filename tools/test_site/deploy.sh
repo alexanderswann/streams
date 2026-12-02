@@ -363,7 +363,7 @@ if [[ $where == laptop ]]; then
   [[ -n ${NO_PUSH:-} ]] && { say "NO_PUSH: the branch test/$label (${tip[1,10]}) not pushed"; exit 0; }
   git -C $P push -q origin ${tip}:refs/heads/test/$label || die "could not push the branch test/$label"
   say "   branch test/$label on GitHub: $code"
-  say "LAPTOP: cd ~/Fishing && zsh tools/test_site/deploy.sh build origin/test/$label && zsh tools/worker/push_dir.sh <the Mac's ssh host> $label ~/fishing-test-site/site/docs"
+  say "LAPTOP: cd ~/Fishing && ${FROM:+FROM=$FROM }zsh tools/test_site/deploy.sh build origin/test/$label && zsh tools/worker/push_dir.sh <the Mac's ssh host> $label ~/fishing-test-site/site/docs"
   say "THEN THE MAC: zsh $S/deploy.sh publish $label"
   exit 0
 fi
