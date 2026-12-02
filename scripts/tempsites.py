@@ -15,6 +15,12 @@ on the sites it has).
            USGS records the API has no daily values for; to 2022. On 2026-12-01 it gave NE Connecticut 246 sites (the
            map had 60), central Vermont 92, Jackson 37, LA 10; the five new maps 2 to 1,711 (Oregon Cascades).
   shen2017 Shenandoah National Park's 115 headwater loggers, 2012-2016 (USGS Leetown, public domain): the Lexington map.
+  ns204    the Southeast brook-trout network's 204 paired air/water loggers, 2010-2015 (CC0), north Georgia to
+           Pennsylvania: the Smokies, north Georgia, Lexington and western NC maps. Its daily file was downloaded once by
+           hand (ScienceBase serves it only through its web page, behind a captcha). The 30-minute file's clock is
+           local time though stamped "Z" (water coolest at 7-8 and warmest at 16-17 by it); read so, the median of its
+           July-August daily means is on watertemp.py's target, the 07:00-18:00 median: +0.07 C on average, 0.31 C RMS
+           at the 204 sites (2026-12-02).
   usgs     USGS continuous water temperature (parameter 00010), daily means (statistic 00003), from the Water Data
            OGC API's `daily` collection (api.waterdata.usgs.gov; public domain). One request per map and year, by the
            map's box: July-August of every year since START_YEAR. w is the median of the July-August daily means.
@@ -180,7 +186,47 @@ def shen2017(bounds):
                              n=s.n, y0=s.y0, y1=s.y1, source="shen2017"))
 
 
-SOURCES = {"usgs": usgs, "usgs2024": usgs2024, "shen2017": shen2017}
+NS204 = "https://www.sciencebase.gov/catalog/file/get/635c2482d34ebe442504b33b?f=__disk__"
+NS204_SITES = "78%2F53%2Fe6%2F7853e64a7fe362ffc23093b5203191c1137a5c3a"     # NS204_Sites.csv (direct download)
+NS204_DAILY = "NS204_temps_daily.csv"   # ScienceBase's cloud store: downloaded once by hand (no direct link)
+
+
+def ns204(bounds):
+    """The Southeast brook-trout network's paired air/water loggers (USGS, U.S. Forest Service and partners: "Paired air
+    and stream temperature measurements in the Southeastern United States from 2010 to 2015",
+    sciencebase.gov/catalog/item/635c2482d34ebe442504b33b; CC0): 204 sites from north Georgia to Pennsylvania, most on
+    brook trout headwaters, daily means 2010-2015. The daily file sits in ScienceBase's cloud store, which serves it only
+    through its web page, so it was downloaded once by hand into <NATIONAL>/stream_temp_ns204/ (2026-12-02); the sites
+    file comes through netfetch with a last good copy. Read once into the sites' July-August medians of daily means (as
+    usgs()), kept beside them: <NATIONAL>/stream_temp_ns204/summer_sites.csv. No daily file: no sites (a NOTE)."""
+    import os
+    from config import NATIONAL
+    d = f"{NATIONAL}/stream_temp_ns204"
+    out = f"{d}/summer_sites.csv"
+    if not os.path.exists(out):
+        if not os.path.exists(f"{d}/{NS204_DAILY}"):
+            raise FileNotFoundError(f"{d}/{NS204_DAILY} (a one-time download by hand from ScienceBase's page)")
+        sites = f"{d}/NS204_Sites.csv"
+        if not os.path.exists(sites):
+            netfetch.urlretrieve(NS204 + NS204_SITES, sites + ".part", read=120, limit=600)
+            os.replace(sites + ".part", sites)
+        t = pd.read_csv(f"{d}/{NS204_DAILY}", usecols=["SiteID", "Date", "WaterTemp_c_MEAN"])
+        t["dt"] = pd.to_datetime(t.Date, errors="coerce")
+        t = t[t.dt.dt.month.isin([7, 8]) & t.WaterTemp_c_MEAN.between(0, 40)]
+        s = t.groupby("SiteID").agg(w=("WaterTemp_c_MEAN", "median"), n=("WaterTemp_c_MEAN", "size"),
+                                    y0=("dt", lambda x: x.min().year), y1=("dt", lambda x: x.max().year))
+        xy = pd.read_csv(sites).set_index("SiteID")[["Lat", "Long"]].rename(columns={"Lat": "lat", "Long": "lon"})
+        s = s.join(xy, how="inner").rename_axis("site").reset_index()
+        s.to_csv(out + ".tmp", index=False)
+        os.replace(out + ".tmp", out)
+    s = pd.read_csv(out)
+    W, S, E, N = bounds
+    s = s[s.lon.between(W, E) & s.lat.between(S, N) & (s.n >= MIN_DAYS)]
+    return pd.DataFrame(dict(id="NS204-" + s.site.astype(str), name="SE brook trout logger " + s.site.astype(str),
+                             lat=s.lat, lon=s.lon, w=s.w, n=s.n, y0=s.y0, y1=s.y1, source="ns204"))
+
+
+SOURCES = {"usgs": usgs, "usgs2024": usgs2024, "shen2017": shen2017, "ns204": ns204}
 
 
 def logger_sites(bounds):

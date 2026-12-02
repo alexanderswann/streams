@@ -268,6 +268,15 @@ SOURCES = [
       "Johnson, Z.C., Snyder, C.D., and Hitt, N.P., 2017, Air-water temperature data for the study of groundwater "
       "influence on stream thermal regime: U.S. Geological Survey data release, https://doi.org/10.5066/F7B56H72",
       hosts=("www.sciencebase.gov",), accessed=("_national/stream_temp_shen2017/*.csv",)),
+    S("ns204", "temp", "Southeast brook trout network: paired air and stream temperatures, 2010–2015",
+      "U.S. Geological Survey and USDA Forest Service Southern Research Station (Valentine, Dolloff & Kanno, 2024)",
+      "https://www.sciencebase.gov/catalog/item/635c2482d34ebe442504b33b",
+      "Daily stream temperature at 204 loggers on brook trout streams from north Georgia to Pennsylvania.",
+      "The July–August temperatures of brook trout headwaters the water-temperature estimate is fitted to.",
+      ["smokies", "n_georgia", "lexington_va", "w_nc"], "CC0 1.0 (public domain dedication).", USGS_TERMS,
+      "Valentine, G.P., Dolloff, C.A., and Kanno, Y., 2024, Paired air and stream temperature measurements in the "
+      "Southeastern United States from 2010 to 2015: U.S. Geological Survey data release",
+      hosts=("www.sciencebase.gov",), accessed=("_national/stream_temp_ns204/*.csv",)),
     S("tcc", "temp", "Tree canopy cover (NLCD TCC), latest year, 30 m", "USDA Forest Service",
       "https://data.fs.usda.gov/geodata/rastergateway/treecanopycover/",
       "The share of each 30 m cell under tree canopy, mapped from satellite imagery.",
