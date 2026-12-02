@@ -39,8 +39,11 @@ def md(df, dec=None, default=1):
     return "\n".join(out)
 
 
-def by_area(df):
-    return df.set_index("area").reindex(ORDER).reset_index()
+def by_area(df, columns=None):
+    """One row per map in ORDER; with columns, those columns in that order, blank where the table has none (2026-12-01:
+    watertemp_summary.csv carries no fit columns for a map with too few measured sites, e.g. s_sierra_test's 11)."""
+    d = df.set_index("area").reindex(ORDER).reset_index()
+    return d if columns is None else d.reindex(columns=columns)
 
 
 def load(name):
@@ -125,8 +128,8 @@ else:
 # T5 water temperature
 w = load("watertemp_summary.csv")
 if w is not None:
-    t = by_area(w)[["area", "with_estimate_3plus_readings", "stated_pm_f", "rmse_f", "within_stated_pct", "cold_sites_bias_f", "warm_sites_bias_f",
-                    "warm_read_as_full_credit"]]
+    t = by_area(w, ["area", "with_estimate_3plus_readings", "stated_pm_f", "rmse_f", "within_stated_pct", "cold_sites_bias_f", "warm_sites_bias_f",
+                    "warm_read_as_full_credit"])
     t.columns = ["area", "measured sites", "popup says +- F", "actual RMS error F", "sites inside the band %", "sites under 68 F read (F)",
                  "sites over 72 F read (F)", "72 F+ sites given full credit"]
     parts.append("### T5. Water temperature at measured sites\n\n" + md(t))
@@ -154,7 +157,7 @@ parts.append(none("### T7. Names, access and popup oddities", "popup_checks_summ
 # T8 table against map
 tv = load("table_vs_drawn.csv")
 if tv is not None:
-    v = by_area(tv)[["area", "table_reaches", "table_mi", "drawn_mi", "lake_layer_mi", "table_60_mi", "drawn_60_mi"]]
+    v = by_area(tv, ["area", "table_reaches", "table_mi", "drawn_mi", "lake_layer_mi", "table_60_mi", "drawn_60_mi"])
     v.columns = ["area", "reaches in the table", "table mi", "drawn mi", "lake-layer mi", "table fish 60+ mi", "drawn fish 60+ mi"]
     parts.append("### T8. Reach tables against what the map draws\n\n" + md(v))
 
@@ -162,8 +165,8 @@ if tv is not None:
 p = f"{ROOT}/audit/tables/map_rules_by_run.csv"
 if os.path.exists(p):
     d = pd.read_csv(p).groupby("area", sort=False).tail(1)
-    v = by_area(d)[["area", "order_raised", "drawn_through_breaks", "drawn_through_km", "into_lake_reaches", "in_lake_reaches",
-                    "shore_stubs_left_off", "pieces_below_outlet", "pieces_above_inlet", "dam_joins", "unnamed_outlines_joined"]].copy()
+    v = by_area(d, ["area", "order_raised", "drawn_through_breaks", "drawn_through_km", "into_lake_reaches", "in_lake_reaches",
+                    "shore_stubs_left_off", "pieces_below_outlet", "pieces_above_inlet", "dam_joins", "unnamed_outlines_joined"]).copy()
     v["drawn_through_km"] = v.drawn_through_km / 1.609344
     v["pieces_below_outlet"] = v.pieces_below_outlet + v.pieces_above_inlet
     v = v.drop(columns="pieces_above_inlet")
