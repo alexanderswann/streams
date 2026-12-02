@@ -7,12 +7,13 @@
 //    then); the filter notes under it;
 //  - round buttons on the right (phone): layers, 2D/3D, my location, My Waters;
 //  - one sheet at the bottom (phone) or a sidebar on the left (desktop): the area, four shortcuts (each turns on a set
-//    of layers, as their own switches do), the colour modes, the legend and the drainage list;
+//    of layers, as their own switches do), "Filter creeks" (the creek filters, opened in place), the colour modes, the
+//    legend and the drainage list;
 //  - a popup is that sheet (phone: half the screen, dragged up for all of it or down to close; desktop: the sidebar),
 //    and a stream's is a card: its score, how it is now, how far, "Directions to the trailhead" (Apple Maps on an
 //    Apple device, else Google Maps, given only the trailhead's coordinates), Route, Share, Profile, Similar, then the
 //    popup's own rows in folded sections (why the score, best time, getting there, water, trout);
-//  - "Map layers" (the old "View & layers"): the filters, then the layers by purpose (streams, fish, waterfalls &
+//  - "Map layers" (the old "View & layers"): a way to the filters, then the layers by purpose (streams, fish, waterfalls &
 //    swimming, getting there, land), base map and terrain, and "More layers" for the rest and anything new;
 //  - the menu: another area, all areas, My Waters, offline, measure, creek profiles, credits;
 //  - a hint on the first visit.
@@ -46,6 +47,7 @@
     msg: '<path d="M4 5h16v11H9l-5 4z"/>',
     map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    filter: '<path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/>',
   };
   const ic = k => `<svg class="shi" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 
@@ -192,6 +194,22 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
    sheet scrolling; on the side panel the panel's height less the bars above it, the legend below it */
 #shell-home.fl-on{overflow-y:auto}#shell-home.fl-on .sh-body{flex:none;overflow:visible;min-height:auto}
 #shell-home.open .fl-rows{max-height:none;overflow:visible}
+/* the creek filters: the button and a chip for each filter that is on (a row that scrolls sideways on a phone), the
+   sliders under them in place, the sheet scrolling while they are open */
+.sh-fbar{display:flex;align-items:center;gap:6px;margin:4px -14px 2px;padding:0 14px 2px;overflow-x:auto;scrollbar-width:none;flex:none}
+.sh-fbar::-webkit-scrollbar{display:none}.sh-fbar[hidden],.sh-fbox[hidden]{display:none}
+.sh-fbtn .sh-fn{min-width:19px;height:19px;border-radius:10px;background:#fff;color:#1864ab;font:700 12px/19px system-ui,sans-serif;text-align:center;padding:0 4px;box-sizing:border-box}
+.sh-fbtn .sh-fv{color:#adb5bd;font-size:17px;line-height:1;margin-left:1px;transition:transform .15s}.sh-fbtn.on .sh-fv{color:#cfe2f5}
+.sh-fbtn[aria-expanded=true] .sh-fv{transform:rotate(90deg)}
+.sh-fp{flex:none;display:flex;align-items:center;gap:1px;border-radius:16px;background:#e7f0fb;color:#0b4f8a;font:600 13px system-ui,sans-serif;padding:0 0 0 11px;white-space:nowrap}
+.sh-fp button{border:0;background:none;width:32px;height:32px;padding:8px;color:#1864ab;cursor:pointer}.sh-fp .shi{width:16px;height:16px}
+.sh-fclr{flex:none;border:0;background:none;color:#1864ab;font:600 13px system-ui,sans-serif;padding:6px 4px;cursor:pointer;white-space:nowrap}
+.sh-fnone{flex:none;color:#868e96;font-size:13px;white-space:nowrap}
+.sh-fbox{flex:none;margin:6px 0 2px;padding:8px 12px 2px;background:#f8f9fa;border-radius:12px}
+.sh-fbox .sf{margin:0;border-bottom:0;font-size:13px}.sh-fbox .sf .sfh{display:none}.sh-fbox .sf .sfr{margin:2px 0 4px}
+#shell-home.f-on{overflow-y:auto}#shell-home.f-on .sh-body{flex:none;overflow:visible;min-height:auto}
+.sh-filter .sh-fjump{width:100%;border:0;background:none;font-family:inherit;text-align:left;cursor:pointer}
+.sh-filter .sh-fjump::after{content:"›";margin-left:auto;color:#adb5bd;font-size:16px}
 .fl-r{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f1f3f5;cursor:pointer}.fl-r img{width:28px;height:28px;flex:none}
 .fl-r b{display:block;font-size:14px}.fl-r small{color:#6c757d;font-size:12.5px}.fl-d{margin-left:auto;color:#495057;font-size:13px;white-space:nowrap}
 .fall-card .fall-swim.swim,.fall-card .fall-swim.likely{background:#e3fafc}.fall-card .fall-swim.swim b{color:#0b7285}.fall-card .fall-swim.possible{background:#e3fafc}.fall-card .fall-found{background:#f1f3f5;color:#343a40}
@@ -220,7 +238,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
   #shell-home .sh-body{display:block!important;flex:1}
   #shell-home .fl-rows,#shell-home.open .fl-rows{max-height:max(240px,calc(100vh - 330px));overflow-y:auto}
   #shell-fabs{display:none}
-  .sh-chips{flex-wrap:wrap;overflow:visible}
+  .sh-chips,.sh-fbar{flex-wrap:wrap;overflow:visible}
   #shell-hint{left:calc(50% + 190px);bottom:auto;top:42%}
   #shell-hint::after{display:none}
   .shell .maplibregl-popup.sh-pop{left:0;top:0;bottom:0;right:auto;width:380px}
@@ -344,10 +362,13 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const more = make("details", "sh-grp"); more.innerHTML = `<summary><div class="sh-gt">${ic("layers")}More layers<span class="sh-v"></span></div></summary>`;
     [...ov.children].forEach(c => { if (!used.has(c)) more.appendChild(c); });
     more.querySelector(".sh-v").textContent = `${more.querySelectorAll("label.li").length}`;
-    // the filters, folded, with what they show
-    const sf = $(".sf", pb), filt = make("details", "sh-grp sh-filter");
-    filt.innerHTML = `<summary><div class="sh-gt">${ic("menu")}Filter creeks<span class="sh-v"></span></div></summary>`;
-    if (sf) filt.appendChild(sf);
+    // the filters themselves are in the sheet (filters below): here a way to them, with what they show
+    const sf = $(".sf", pb), filt = make("div", "sh-grp sh-filter");
+    filt.innerHTML = `<button type="button" class="sh-gt sh-fjump">${ic("filter")}Filter creeks<span class="sh-v"></span></button>`;
+    $(".sh-fjump", filt).addEventListener("click", () => {
+      if (!panel.classList.contains("min")) { const t = $(".tg", panel); if (t) t.click(); }
+      openFilters();
+    });
     const note = $(".sfnote");
     const filtV = () => { const t = note && !note.hidden && note.textContent.trim(); filt.querySelector(".sh-v").textContent = t ? "on" : "all creeks shown"; };
     if (note) new MutationObserver(filtV).observe(note, {childList: true, subtree: true, attributes: true, characterData: true});
@@ -410,6 +431,8 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     // a sheet tall enough (the falls list, the keys) to put the scale and credits over the round buttons hides them
     const fb = document.getElementById("shell-fabs");
     document.body.classList.toggle("sh-tall", !!(h && fb && fb.getBoundingClientRect().bottom + 56 > window.innerHeight - h));
+    // a round button the sheet has grown up to (the filters or the falls list open, the sheet opened) steps aside
+    if (fb) [...fb.children].forEach(c => { c.style.visibility = narrow() && c.getBoundingClientRect().bottom > innerHeight - h - 6 ? "hidden" : ""; });
   }
   // The bar at the top, built as soon as the page is read, before the map: the map search (map_search.js) mounts its
   // box in #shell-search and its results in #shell-results when it starts, which is before mapShell.init. Until it
@@ -441,7 +464,8 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     $$("#layers > .sfnote, #layers > .lknote").forEach(n => notes.appendChild(n));
     home = make("section", "sh-sheet"); home.id = "shell-home";
     home.innerHTML = `<div class="sh-grab" role="button" aria-label="Show more"></div>` +
-      `<div class="sh-status" hidden></div><div class="sh-sub">Show on the map</div><div class="sh-chips"></div><div id="shell-keys"></div>` +
+      `<div class="sh-status" hidden></div><div class="sh-sub">Show on the map</div><div class="sh-chips"></div>` +
+      `<div class="sh-fbar" hidden></div><div class="sh-fbox" hidden></div><div id="shell-keys"></div>` +
       `<button type="button" class="sh-more">Colours, legend &amp; drainages ›</button><div class="sh-body"></div>`;
     const body = $(".sh-body", home);
     ["modes", "key", "asof"].forEach(id => { const e = document.getElementById(id); if (e) body.appendChild(e); });
@@ -452,6 +476,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     $$("#legend .pb .landkey, #legend .pb .cellkey").forEach(k => $("#shell-keys", home).appendChild(k));
     side.appendChild(home);
     chips($(".sh-chips", home));
+    filters();
     const toggle = () => { home.classList.toggle("open"); setSheet(); };
     $(".sh-grab", home).addEventListener("click", toggle);
     $(".sh-more", home).addEventListener("click", toggle);
@@ -468,6 +493,45 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     // a drainage tapped in the list flies to it: the sheet folds to show the map
     body.addEventListener("click", e => { if (narrow() && e.target.closest(".di")) { home.classList.remove("open"); setSheet(); } });
     document.addEventListener("shell-search-focus", () => { home.classList.remove("open"); if (popped) popped.remove(); setSheet(); });
+  }
+
+  // ---- the creek filters, one tap from the sheet (the user, 2026-12-01: "i want the filter for fish score and mean flow
+  // and drainage to be easier to access, as of now its hidden and i have to click into two different menus to see it") --
+  // Under the shortcuts, "Filter creeks" (with how many filters are on) opens the filters of map_filter.js (fish score,
+  // drainage, mean flow, trout species) in place, and folds them again; beside it a chip for each filter that is on, its ×
+  // taking that one off, and "Clear all" while two or more are. The note under the search bar ("Streams filtered: …")
+  // and "Filter creeks" in Map layers open the same place.
+  let openFilters = () => {};
+  function filters() {
+    const sf = $(".sf"), bar = $(".sh-fbar", home), box = $(".sh-fbox", home), F = window.streamFilter;
+    if (!sf || !F || !F.active) return;
+    box.appendChild(sf);
+    bar.hidden = false;
+    const sync = () => {
+      const a = F.active();
+      bar.innerHTML = `<button type="button" class="sh-chip sh-fbtn${a.length ? " on" : ""}" aria-expanded="${!box.hidden}">` +
+        `${ic("filter")}Filter creeks${a.length ? `<span class="sh-fn">${a.length}</span>` : ""}<span class="sh-fv">›</span></button>` +
+        a.map((x, i) => `<span class="sh-fp">${esc(x.t)}<button type="button" data-i="${i}" aria-label="Take off ${esc(x.t)}">${ic("x")}</button></span>`).join("") +
+        (a.length > 1 ? `<button type="button" class="sh-fclr">Clear all</button>` : "") +
+        (a.length ? "" : `<span class="sh-fnone">all creeks shown</span>`);
+      setSheet();
+    };
+    const show = on => { box.hidden = !on; home.classList.toggle("f-on", on); sync(); };
+    bar.addEventListener("click", e => {
+      const x = e.target.closest(".sh-fp button");
+      if (x) { const f = F.active()[+x.dataset.i]; if (f) F.update(f.off); return; }
+      if (e.target.closest(".sh-fclr")) { F.clear(); return; }
+      if (e.target.closest(".sh-fbtn")) show(box.hidden);
+    });
+    document.addEventListener("streamfilter", sync);
+    openFilters = () => {
+      if (popped) popped.remove();
+      show(true);
+      requestAnimationFrame(() => bar.scrollIntoView({block: "nearest"}));
+    };
+    // the note's tap opens the filters here (its own handler would open Map layers)
+    notes.addEventListener("click", e => { if (e.target.closest(".sfnt")) { e.stopPropagation(); openFilters(); } }, true);
+    sync();
   }
 
   // ---- the round buttons (phone) ----

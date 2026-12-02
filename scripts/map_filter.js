@@ -188,6 +188,13 @@ window.streamFilter = (function () {
     const n = el.querySelector(".sfn");
     if (!on()) { n.textContent = "All streams shown"; note.hidden = true; return; }
     const [kept, all, rec] = count(), nl = lakeN(), nm = st.sp ? esc(SPN[st.sp]) : "";
+    // the page's per-reach table (index.js) not here yet: no miles to count, so none are said (not "0 of 0 mi")
+    if (!all) {
+      n.textContent = "Counting the miles of streams…";
+      note.querySelector(".sfnt").innerHTML = `<b>Streams filtered:</b> ${esc(words())}`;
+      note.hidden = false;
+      return;
+    }
     n.innerHTML = `Showing <b>${mi(kept)}</b> of ${mi(all)} mi of streams` +
       (st.sp && !streamSp.has(SPC[st.sp]) ? `<br>no stream here names ${nm}` :
        st.sp && !st.rec && kept ? `<br>${nm}: recorded on ${mi(rec)} mi, designated only on ${mi(Math.max(0, kept - rec))}` :
@@ -205,6 +212,7 @@ window.streamFilter = (function () {
     render();
     document.dispatchEvent(new CustomEvent("streamfilter", {detail: Object.assign({}, st)}));
   }
+  const clear = () => { Object.assign(st, NONE, {score: st.score}); apply(); };      // (the score chosen stays)
   function set(change, now) {
     Object.assign(st, change);
     render();
@@ -261,6 +269,17 @@ window.streamFilter = (function () {
     fi.addEventListener("input", () => set({fish: +fi.value}, false));
     fi.addEventListener("change", () => set({fish: +fi.value}, true));
     fr.querySelectorAll(".sft button").forEach(t => t.addEventListener("click", () => set({fish: +t.dataset.i}, true)));
+    // a tap on its track puts the thumb there (iOS Safari moves a slider's thumb only when it is dragged: the UI review,
+    // 2026-12-01): a touch or click that ends within a few px of where it began; a drag is the slider's own
+    let tap = null;
+    fi.addEventListener("pointerdown", e => { tap = {x: e.clientX, y: e.clientY}; });
+    fi.addEventListener("pointercancel", () => { tap = null; });
+    fi.addEventListener("pointerup", e => {
+      const t = tap; tap = null;
+      if (!t || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 6) return;
+      const r = fi.getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientX - r.left - THUMB / 2) / Math.max(1, r.width - THUMB)));
+      set({fish: Math.round(f * FISH[1] / FISH[2]) * FISH[2]}, true);
+    });
 
     // each two-thumb slider's thumbs (0 the least, 1 the most): each stops a place short of the other
     Object.keys(RANGES).forEach(k => {
@@ -319,7 +338,6 @@ window.streamFilter = (function () {
       sr.querySelector(".sfrec input").addEventListener("change", e => set({rec: e.target.checked}, true));
     }
 
-    const clear = () => { Object.assign(st, NONE, {score: st.score}); apply(); };      // (the score chosen stays)
     el.querySelector(".sfclr").addEventListener("click", clear);
     note = o.note;
     note.classList.add("sfnote");
@@ -432,6 +450,13 @@ window.streamFilter = (function () {
                               ...(st.cfsmax ? [["all", ["has", "q"], ["<=", ["to-number", ["get", "q"], 1e12], st.cfsmax]]] : []),
                               ...(st.sp ? [spExpr()] : [])],
           state: () => Object.assign({}, st),
+          // the filters that are on, each its words and the change that takes it off (map_shell.js: a chip each under
+          // "Filter creeks", its × taking it off); update(change) sets the filter, clear() takes them all off
+          active: () => [st.fish ? {t: `${SCORES[st.score][0].toUpperCase() + SCORES[st.score].slice(1)} ${st.fish}+`, off: {fish: 0}} : null,
+                         st.sqmi || st.sqmax ? {t: `Drainage ${sizeWords()}`, off: {sqmi: 0, sqmax: 0}} : null,
+                         st.cfs || st.cfsmax ? {t: `Mean flow ${rangeWords("cfs")}`, off: {cfs: 0, cfsmax: 0}} : null,
+                         st.sp ? {t: spWords()[0].toUpperCase() + spWords().slice(1), off: {sp: "", rec: false}} : null].filter(Boolean),
+          update: change => { if (o) set(change, true); }, clear: () => { if (o) clear(); },
           // the chosen score (above): "" wild, "s" stocked, "b" the better; setScore changes it and filters again
           score: () => st.score, scoreOf, scoreExpr, scoreName: k => SCORES[k === undefined ? st.score : k],
           setScore: k => { st.score = k || ""; if (o) apply(); }};
