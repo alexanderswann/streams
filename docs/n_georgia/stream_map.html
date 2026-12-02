@@ -232,7 +232,9 @@
         geometry: {type: "MultiPolygon", coordinates: polys(pick).map(p => p.r.map(close))}}]});
     };
     subs.push(fill);
-    const legend = () => document.querySelector("#legend .pb"), panel = () => document.getElementById("legend");
+    // the key and the carrier picker go in the page layout's place for keys (map_shell.js #shell-keys): #legend is
+    // hidden there
+    const legend = () => document.getElementById("shell-keys") || document.querySelector("#legend .pb"), panel = () => document.getElementById("legend");
     let box = null;
     function syncKey() {
       showKey(legend(), on);
@@ -858,8 +860,11 @@ const layerLink = {
           return s.x < p.left - 4 || s.y < p.top - 4 || s.x > m.width - p.right + 4 || s.y > m.height - p.bottom + 4;
         }));
       };
+      let mine = false;
+      const cc = map.getCanvasContainer(), grab = () => { mine = true; };
+      ["pointerdown", "wheel"].forEach(t => cc.addEventListener(t, grab, {capture: true, passive: true}));
       const check = n => {
-        if (!n || !out()) return;
+        if (!n || mine || !out()) { ["pointerdown", "wheel"].forEach(t => cc.removeEventListener(t, grab, {capture: true})); return; }
         map.once("moveend", () => check(n - 1));
         map.fitBounds(bb, {padding: p, maxZoom: map.getZoom() - 0.5, duration: 300});
       };
@@ -991,7 +996,8 @@ const layerLink = {
   }
   // the popup for piece p tapped at lat, lon (both maps)
   function popup(p, lat, lon) {
-    if (!D) return "";
+    if (!D) return `<div class="pp lp"><strong>${swatch(p.c in CLS ? p.c : 3)}${esc((CLS[p.c] || CLS[3]).t)}</strong>` +
+      `<div class="dm" style="margin-top:4px">Its owner and access records haven't loaded (no connection?). Tap it again in a moment.</div></div>`;
     const k = CLS[p.c] || CLS[3], easement = !!p.e, name = S(p.n), own = S(p.o);
     const title = p.c === 3 ? (easement ? "Private land under a conservation easement" : "Private land") : k.t;
     const o = p.k !== undefined && p.k !== null ? D.o[p.k] : null;
@@ -1199,7 +1205,8 @@ const layerLink = {
     map.addLayer({id: "parcels-l", type: "symbol", ...src("parcels-lbl"), minzoom: OZ, layout: text(11.5),
                   paint: TILED ? {...halo, "text-color": FLAG} : halo});
     let filled = false, fillingP = false, filledP = false, on = false;
-    const legend = () => document.querySelector("#legend .pb");
+    // the key goes in the page layout's place for keys (map_shell.js #shell-keys), where it is seen: #legend is hidden
+    const legend = () => document.getElementById("shell-keys") || document.querySelector("#legend .pb");
     const close = r => { const c = r.map(([la, lo]) => [lo, la]); c.push(c[0]); return c; };
     function fillParcels() {
       if (TILED) { loadParcels(); return; }          // the tiles carry them (PARCELS: land_core.js, for the sources)
@@ -1331,6 +1338,7 @@ window.mapTools = (function () {
       panel.hidden = !keep;
       box.querySelector(".mt-go").textContent = "Measure";
       map.getCanvas().style.cursor = "";
+      map.doubleClickZoom.enable();
       if (!keep) { pts.length = 0; if (map.getSource("mt")) map.getSource("mt").setData(fc()); }
     };
     box.querySelector(".mt-go").onclick = () => {
@@ -1338,11 +1346,18 @@ window.mapTools = (function () {
       pts.length = 0; on = true; box.classList.add("on"); panel.hidden = false;
       box.querySelector(".mt-go").textContent = "Cancel";
       map.getCanvas().style.cursor = "crosshair";
+      map.doubleClickZoom.disable();     // a double-tap adds its point once, and doesn't zoom
       draw();
     };
     box.querySelector(".mt-undo").onclick = () => { if (on) { pts.pop(); draw(); } };
     box.querySelector(".mt-done").onclick = () => { if (on) stop(pts.length >= 2); else stop(false); };
-    map.on("click", e => { if (on) { pts.push([e.lngLat.lng, e.lngLat.lat]); draw(); } });
+    let last = null;
+    map.on("click", e => {
+      if (!on) return;
+      // the second tap of a double-tap (within 350 ms and 8 px) is the same point
+      if (last && e.originalEvent.timeStamp - last.t < 350 && Math.hypot(e.point.x - last.x, e.point.y - last.y) < 8) return;
+      last = {t: e.originalEvent.timeStamp, x: e.point.x, y: e.point.y};
+      pts.push([e.lngLat.lng, e.lngLat.lat]); draw(); });
     awake(map);
     map.addControl({onAdd: () => box, onRemove: () => box.remove()}, "bottom-right");
   }
@@ -1527,6 +1542,7 @@ window.streamSearch = (function () {
     z: ["ZIP code", "#", "#495057"],
     x: ["Point", "⌖", "#495057"],
   };
+  const ISO = {s: 1, l: 1};               // the kinds a pick isolates (map3d.html iso)
   const BONUS = {s: 6, l: 5, f: 5, w: 5, g: 4, a: 3, h: 3, d: 4, c: 4, z: 4, x: 9};
   // the same word written short and long, either side ("Mt LeConte", "Pigeon R Nr Hepco", "Mill Cr")
   const CANON = {mt: "mount", mtn: "mountain", ft: "fort", st: "saint", ste: "sainte", cr: "creek", ck: "creek",
@@ -1679,6 +1695,35 @@ window.streamSearch = (function () {
   }
   // (moved: the map went to the result; a pick from the link keeps the view it opens with, and if that view doesn't
   // draw the feature, from the 2D map's view on the tilted 3D one, say, it goes to the result then)
+  // ---- a stream or lake isolated (map3d.html iso; the user 2026-12-02: "when i search for a stream or lake i want it
+  // to get isolated like this, not just zoom to its general area", the drainage focus) ----
+  // a stream's reaches: its name (and its side channels') with their points within its extent, so another creek of the
+  // same name elsewhere stays out (xi, yi: a reach's point x 1e5, tiles.py); a lake: its feature id
+  let isolated = false;
+  function isoSpec(e) {
+    if (e[0] === "l") return {lake: e[6], d: null};
+    const [w, s, ea, n] = e[5], P = 0.002;
+    return {d: null, m: ["all", ["in", ["get", "n"], ["literal", [e[1], e[1] + " (side channel)"]]],
+      [">=", ["get", "xi"], Math.floor((w - P) * 1e5)], ["<=", ["get", "xi"], Math.ceil((ea + P) * 1e5)],
+      [">=", ["get", "yi"], Math.floor((s - P) * 1e5)], ["<=", ["get", "yi"], Math.ceil((n + P) * 1e5)]]};
+  }
+  function isolate(s) {
+    if (!o.isolate || (!s && !isolated)) return;
+    isolated = !!s;
+    o.isolate(s);
+  }
+  // the drainage it lies in, tinted with it: a stream's own (its record's d); a lake's, the one most of the reaches
+  // with their points in it lie in (a lake's record names none)
+  function isoDrainage(e, p) {
+    if (e[0] !== "l") return p.d || null;
+    const [w, s, ea, n] = Array.isArray(e[5]) ? e[5] : [e[3], e[4], e[3], e[4]], c = {};
+    o.map.querySourceFeatures("vt", {sourceLayer: "streams"}).forEach(f => {
+      const q = f.properties, x = q.xi / 1e5, y = q.yi / 1e5;
+      if (q.d && x >= w && x <= ea && y >= s && y <= n) c[q.d] = (c[q.d] || 0) + (q.lk ? 3 : 1);
+    });
+    const best = Object.entries(c).sort((a, b) => b[1] - a[1])[0];
+    return best ? best[0] : null;
+  }
   function popup(e, moved, tries = 4, g = gen) {
     if (g !== gen) return;                       // a newer pick (or the search cleared) since: not this one's card
     const k = K[e[0]], p = featureProps(e, k);
@@ -1687,6 +1732,7 @@ window.streamSearch = (function () {
       else if (tries > 0) setTimeout(() => popup(e, true, tries - 1, g), 500);   // (an idle map sends no more "idle")
       return;
     }
+    if (ISO[e[0]] && isolated) isolate(Object.assign(isoSpec(e), {d: isoDrainage(e, p)}));
     const ll = new maplibregl.LngLat(e[3], e[4]);
     if (window.mapShell && typeof mapShell.show === "function") mapShell.show(ll, k[4], p, e[6]);
     else o.open(ll, o.map.project(ll), k[4], p, e[6]);
@@ -1740,6 +1786,8 @@ window.streamSearch = (function () {
     document.querySelectorAll(".maplibregl-popup:not(.tip) .maplibregl-popup-close-button").forEach(b => b.click());
     const k = K[e[0]];
     if (k[3]) o.layerOn(k[3]);
+    // a stream or lake isolated at once (its drainage once its record is read: popup); anything else ends it
+    if (ISO[e[0]] && (e[0] === "l" || Array.isArray(e[5]))) { isolated = false; isolate(isoSpec(e)); } else isolate(null);
     const after = () => { if (k[3]) popup(e, move); else showMarker(e); };
     if (move) {
       const cam = camera(e);
@@ -1817,11 +1865,14 @@ window.streamSearch = (function () {
     });
     list.addEventListener("click", ev => { const r = ev.target.closest(".ssr"); if (r) choose(+r.dataset.j); });
     box.querySelector(".ssx").addEventListener("click", () => {
-      gen++; inp.value = ""; st.q = ""; st.sel = -1; removeMarker(); render(); inp.focus(); changed();
+      gen++; inp.value = ""; st.q = ""; st.sel = -1; removeMarker(); isolate(null); render(); inp.focus(); changed();
     });
     box.querySelector(".ssc").addEventListener("click", closeBox);
     // a touch on the map, or a popup opened there, puts the search away
     map.getCanvas().addEventListener("pointerdown", () => { if (opened) closeBox(); });
+    // a tap on the map outside the result's drainage ends the isolation (a drag doesn't: "click" is a tap); inside it,
+    // its creeks open as any tap's do (map3d.html inside)
+    map.on("click", e => { if (!o.inside || !o.inside(e.point)) isolate(null); });
     if (window.visualViewport) window.visualViewport.addEventListener("resize", () => { if (opened) fit(); });
     // a map wider than a phone: "/" opens the search, as on many sites
     document.addEventListener("keydown", ev => {
@@ -1893,12 +1944,13 @@ window.streamSearch = (function () {
 //    then); the filter notes under it;
 //  - round buttons on the right (phone): layers, 2D/3D, my location, My Waters;
 //  - one sheet at the bottom (phone) or a sidebar on the left (desktop): the area, four shortcuts (each turns on a set
-//    of layers, as their own switches do), the colour modes, the legend and the drainage list;
+//    of layers, as their own switches do), "Filter creeks" (the creek filters, opened in place), the colour modes, the
+//    legend and the drainage list;
 //  - a popup is that sheet (phone: half the screen, dragged up for all of it or down to close; desktop: the sidebar),
 //    and a stream's is a card: its score, how it is now, how far, "Directions to the trailhead" (Apple Maps on an
 //    Apple device, else Google Maps, given only the trailhead's coordinates), Route, Share, Profile, Similar, then the
 //    popup's own rows in folded sections (why the score, best time, getting there, water, trout);
-//  - "Map layers" (the old "View & layers"): the filters, then the layers by purpose (streams, fish, waterfalls &
+//  - "Map layers" (the old "View & layers"): a way to the filters, then the layers by purpose (streams, fish, waterfalls &
 //    swimming, getting there, land), base map and terrain, and "More layers" for the rest and anything new;
 //  - the menu: another area, all areas, My Waters, offline, measure, creek profiles, credits;
 //  - a hint on the first visit.
@@ -1932,6 +1984,7 @@ window.streamSearch = (function () {
     msg: '<path d="M4 5h16v11H9l-5 4z"/>',
     map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    filter: '<path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/>',
   };
   const ic = k => `<svg class="shi" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 
@@ -1942,6 +1995,9 @@ window.streamSearch = (function () {
     st.id = "shell-css";
     st.textContent = `
 body.shell{--top:calc(env(safe-area-inset-top) + 8px);--sheet:150px;-webkit-text-size-adjust:100%}
+/* a touch screen: selects and text boxes at 16 px, as iOS zooms the page into one under 16 px when it is tapped and
+   leaves it zoomed ("When" was 12 px, "Go to another area" 11 px, the offline zoom pickers 12 px: 2026-12-01) */
+@media (pointer:coarse){.shell select,.shell textarea,.shell input:not([type=checkbox]):not([type=radio]):not([type=range]){font-size:16px!important}}
 .shell .shi{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .shell #legend{display:none!important}
 #shell-top{position:fixed;z-index:8;top:var(--top);left:10px;right:10px;height:48px;background:#fff;border-radius:24px;
@@ -1973,6 +2029,7 @@ body.shell{--top:calc(env(safe-area-inset-top) + 8px);--sheet:150px;-webkit-text
 .sh-chips::-webkit-scrollbar{display:none}
 .sh-chip{flex:none;display:flex;align-items:center;gap:6px;border:1px solid #d0d5db;border-radius:18px;padding:7px 12px;font:500 14px system-ui,sans-serif;background:#fff;color:#212529;cursor:pointer}
 .sh-chip .shi{width:17px;height:17px}.sh-chip.on{background:#1864ab;border-color:#1864ab;color:#fff}
+#shell-keys{flex:none;font-size:13px}#shell-keys:empty{display:none}
 #shell-home .sh-body{overflow-y:auto;min-height:0;margin:0 -14px;padding:4px 14px 0}
 #shell-home:not(.open) .sh-body{display:none}
 #shell-home .sh-more{border:0;background:none;color:#1864ab;font:600 13px system-ui,sans-serif;padding:4px 0;cursor:pointer}
@@ -1985,6 +2042,7 @@ body.shell{--top:calc(env(safe-area-inset-top) + 8px);--sheet:150px;-webkit-text
 #shell-hint button{border:0;background:none;color:#74c0fc;font:600 14px system-ui,sans-serif;margin-left:8px;cursor:pointer;padding:0}
 /* the controls at the bottom of the map ride above the sheet */
 .shell .maplibregl-ctrl-bottom-right,.shell .maplibregl-ctrl-bottom-left{bottom:calc(var(--sheet) - 6px)}
+.shell.sh-tall .maplibregl-ctrl-bottom-right,.shell.sh-tall .maplibregl-ctrl-bottom-left{display:none}
 .shell .mt-go{display:none!important}
 .shell .mt-measure:has(.mt-panel[hidden]){display:none!important}
 .shell .mt-measure{position:fixed!important;top:calc(var(--top) + 58px);left:10px;z-index:7;max-width:calc(100% - 80px)}
@@ -1993,6 +2051,7 @@ body.shell{--top:calc(env(safe-area-inset-top) + 8px);--sheet:150px;-webkit-text
 #shell-scrim[hidden],#shell-menu[hidden]{display:none}
 #shell-menu{position:fixed;z-index:11;top:0;bottom:0;left:0;width:min(320px,86vw);background:#fff;overflow-y:auto;
   padding:calc(env(safe-area-inset-top) + 14px) 16px 24px;box-shadow:4px 0 20px rgba(0,0,0,.25);font:15px/1.35 system-ui,-apple-system,sans-serif;color:#1d2329}
+#shell-menu .sh-x{position:absolute;top:calc(env(safe-area-inset-top) + 6px);right:6px;width:44px;height:44px;border:0;background:none;color:#495057;display:flex;align-items:center;justify-content:center;cursor:pointer}
 #shell-menu h2{font-size:20px;margin:2px 0 2px}#shell-menu .sh-sub{color:#6c757d;font-size:13px;margin-bottom:8px}
 #shell-menu .sh-mi{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #edf0f2;color:#1d2329;text-decoration:none;
   background:none;border-left:0;border-right:0;border-top:0;width:100%;font:inherit;text-align:left;cursor:pointer;position:relative}
@@ -2073,11 +2132,48 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
    sheet scrolling; on the side panel the panel's height less the bars above it, the legend below it */
 #shell-home.fl-on{overflow-y:auto}#shell-home.fl-on .sh-body{flex:none;overflow:visible;min-height:auto}
 #shell-home.open .fl-rows{max-height:none;overflow:visible}
+/* the creek filters: the button and a chip for each filter that is on (a row that scrolls sideways on a phone), the
+   sliders under them in place, the sheet scrolling while they are open */
+.sh-fbar{display:flex;align-items:center;gap:6px;margin:4px -14px 2px;padding:0 14px 2px;overflow-x:auto;scrollbar-width:none;flex:none}
+.sh-fbar::-webkit-scrollbar{display:none}.sh-fbar[hidden],.sh-fbox[hidden]{display:none}
+.sh-fbtn .sh-fn{min-width:19px;height:19px;border-radius:10px;background:#fff;color:#1864ab;font:700 12px/19px system-ui,sans-serif;text-align:center;padding:0 4px;box-sizing:border-box}
+.sh-fbtn .sh-fv{color:#adb5bd;font-size:17px;line-height:1;margin-left:1px;transition:transform .15s}.sh-fbtn.on .sh-fv{color:#cfe2f5}
+.sh-fbtn[aria-expanded=true] .sh-fv{transform:rotate(90deg)}
+.sh-fp{flex:none;display:flex;align-items:center;gap:1px;border-radius:16px;background:#e7f0fb;color:#0b4f8a;font:600 13px system-ui,sans-serif;padding:0 0 0 11px;white-space:nowrap}
+.sh-fp button{border:0;background:none;width:32px;height:32px;padding:8px;color:#1864ab;cursor:pointer}.sh-fp .shi{width:16px;height:16px}
+.sh-fclr{flex:none;border:0;background:none;color:#1864ab;font:600 13px system-ui,sans-serif;padding:6px 4px;cursor:pointer;white-space:nowrap}
+.sh-fnone{flex:none;color:#868e96;font-size:13px;white-space:nowrap}
+.sh-fbox{flex:none;margin:6px 0 2px;padding:8px 12px 2px;background:#f8f9fa;border-radius:12px}
+.sh-fbox .sf{margin:0;border-bottom:0;font-size:13px}.sh-fbox .sf .sfh{display:none}.sh-fbox .sf .sfr{margin:2px 0 4px}
+#shell-home.f-on{overflow-y:auto}#shell-home.f-on .sh-body{flex:none;overflow:visible;min-height:auto}
+.sh-filter .sh-fjump{width:100%;border:0;background:none;font-family:inherit;text-align:left;cursor:pointer}
+.sh-filter .sh-fjump::after{content:"›";margin-left:auto;color:#adb5bd;font-size:16px}
 .fl-r{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f1f3f5;cursor:pointer}.fl-r img{width:28px;height:28px;flex:none}
 .fl-r b{display:block;font-size:14px}.fl-r small{color:#6c757d;font-size:12.5px}.fl-d{margin-left:auto;color:#495057;font-size:13px;white-space:nowrap}
+/* Directions: Google Maps, Apple Maps or the trailhead's coordinates (dirPick) */
+#sh-dir{position:fixed;inset:0;z-index:19;background:rgba(0,0,0,.32);display:flex;align-items:flex-end;justify-content:center}
+#sh-dir[hidden]{display:none}
+#sh-dir .dbox{background:#fff;width:100%;max-width:420px;box-sizing:border-box;border-radius:16px 16px 0 0;padding:14px 16px calc(12px + env(safe-area-inset-bottom));
+  font:15px system-ui,sans-serif;color:#1d2329;box-shadow:0 -3px 16px rgba(0,0,0,.25)}
+@media (min-width:641px){#sh-dir{align-items:center}#sh-dir .dbox{border-radius:16px}}
+#sh-dir .dhd{font-weight:600;font-size:16px;margin:2px 0 4px}
+#sh-dir .dopt{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:50px;padding:0 14px;margin-top:8px;border:1px solid #dee2e6;
+  border-radius:12px;background:#fff;color:#1d2329!important;font:600 16px system-ui,sans-serif;text-decoration:none;cursor:pointer}
+#sh-dir .dopt .shi{width:22px;height:22px;color:#1864ab}#sh-dir .dopt.last{border-color:#1864ab;background:#e7f0fb}
+#sh-dir .dopt small{margin-left:auto;font-weight:400;font-size:12px;color:#6c757d}
+#sh-dir .dll{margin-top:12px;padding:9px;text-align:center;font:600 17px ui-monospace,Menlo,monospace;background:#f1f3f5;border-radius:8px;
+  -webkit-user-select:all;user-select:all;-webkit-touch-callout:default}
+#sh-dir .dno{display:block;width:100%;min-height:44px;margin-top:6px;border:0;background:none;color:#495057;font:15px system-ui,sans-serif;cursor:pointer}
 .fall-card .fall-swim.swim,.fall-card .fall-swim.likely{background:#e3fafc}.fall-card .fall-swim.swim b{color:#0b7285}.fall-card .fall-swim.possible{background:#e3fafc}.fall-card .fall-found{background:#f1f3f5;color:#343a40}
 .fall-card .fall-note{margin-top:10px;color:#343a40}.fall-card .fall-src{margin-top:6px}
 #shell-toast{position:fixed;z-index:20;left:50%;transform:translateX(-50%);top:calc(var(--top) + 60px);background:#1d2329;color:#fff;border-radius:18px;padding:8px 14px;font:14px system-ui,sans-serif}
+/* a touch screen: the small buttons of the modules (map_tools, map_gauges, map_specs, offline) a fingertip high */
+@media (pointer:coarse){.shell .mt-btns button,.shell .mt-measure .mt-go{min-height:40px;padding-left:14px!important;padding-right:14px!important}
+  .shell .mt-pin-tip button{min-width:36px;min-height:36px}.shell .gfav{min-height:40px;padding:8px 14px}
+  .shell .mwh button{min-width:40px;height:40px}.shell .mwb{min-height:36px;padding:6px 12px}
+  .shell .lknote .lkc{min-height:36px;padding:6px 10px}.shell .ofl button.ob{min-height:40px}}
+/* the measure box with the notes (mapShell.init moves it there): it was fixed at their spot under the bar */
+#shell-notes .mt-measure{position:static!important;margin:0!important;max-width:none}
 /* phone: the map's own buttons at the top are the round ones on the right */
 @media (max-width:640px){
   .shell .maplibregl-ctrl-top-left{display:none}
@@ -2086,6 +2182,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     border-radius:16px 16px 0 0;z-index:12;padding:12px 14px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -3px 16px rgba(0,0,0,.25)}
   .shell #layers .tg{width:34px;height:34px;border-radius:17px;font-size:20px}
   .shell #layers label.li{font-size:14px}
+  .shell #shell-home .di{min-height:36px}
 }
 /* desktop: a sidebar on the left, the map beside it */
 @media (min-width:641px){
@@ -2101,7 +2198,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
   #shell-home .sh-body{display:block!important;flex:1}
   #shell-home .fl-rows,#shell-home.open .fl-rows{max-height:max(240px,calc(100vh - 330px));overflow-y:auto}
   #shell-fabs{display:none}
-  .sh-chips{flex-wrap:wrap;overflow:visible}
+  .sh-chips,.sh-fbar{flex-wrap:wrap;overflow:visible}
   #shell-hint{left:calc(50% + 190px);bottom:auto;top:42%}
   #shell-hint::after{display:none}
   .shell .maplibregl-popup.sh-pop{left:0;top:0;bottom:0;right:auto;width:380px}
@@ -2133,6 +2230,45 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const ll = `${(+lat).toFixed(5)},${(+lon).toFixed(5)}`;
     return apple ? `https://maps.apple.com/?daddr=${ll}&dirflg=d` : `https://www.google.com/maps/dir/?api=1&destination=${ll}&travelmode=driving`;
   };
+  // Directions (the user, 2026-12-02: "for the driving directions i want the option to open in google maps, apple maps,
+  // and also just give/copy the coordinates"): a tap on any Directions button (a.sh-go with the trailhead in data-ll; its
+  // href stays the one-app link above) opens this chooser. The choice last made comes first (localStorage, this device)
+  const DIRK = "streams-dir-last";
+  function dirPick(lat, lon) {
+    const ll = `${(+lat).toFixed(5)}, ${(+lon).toFixed(5)}`, q = ll.replace(" ", "");
+    let last = ""; try { last = localStorage.getItem(DIRK) || ""; } catch (e) { /* private mode */ }
+    const opts = [["g", `https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=driving`, "Google Maps"],
+      ["a", `https://maps.apple.com/?daddr=${q}&dirflg=d`, "Apple Maps"], ["c", "", "Copy coordinates"]]
+      .sort((x, y) => (y[0] === last) - (x[0] === last));
+    const COPY = '<svg class="shi" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/></svg>';
+    let d = document.getElementById("sh-dir");
+    if (!d) {
+      d = make("div"); d.id = "sh-dir"; document.body.appendChild(d);
+      d.addEventListener("click", e => { if (e.target === d || e.target.closest(".dno")) d.hidden = true; });
+    }
+    d.innerHTML = `<div class="dbox" role="dialog" aria-label="Directions to the trailhead"><div class="dhd">Directions to the trailhead</div>` +
+      opts.map(([k, u, t]) => `<${u ? `a href="${u}" target="_blank" rel="noopener"` : `button type="button"`} class="dopt${k === last ? " last" : ""}" data-k="${k}">` +
+        `${k === "c" ? COPY : ic("map")}${t}${k === last ? "<small>last used</small>" : ""}</${u ? "a" : "button"}>`).join("") +
+      `<div class="dll">${ll}</div><button type="button" class="dno">Cancel</button></div>`;
+    d.hidden = false;
+    const box = d.querySelector(".dll");
+    d.querySelectorAll(".dopt").forEach(b => b.addEventListener("click", () => {
+      try { localStorage.setItem(DIRK, b.dataset.k); } catch (e) { /* private mode */ }
+      if (b.dataset.k !== "c") { d.hidden = true; return; }
+      const done = () => { d.hidden = true; toast(`Copied ${ll}`); };
+      // no clipboard (an old phone, not https): the coordinates selected for a long-press
+      const byHand = () => {
+        const r = document.createRange(); r.selectNodeContents(box); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+        let ok = false; try { ok = document.execCommand("copy"); } catch (e) { /* not allowed */ }
+        if (ok) done(); else toast("Long-press the coordinates to copy them");
+      };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(ll).then(done, byHand); else byHand();
+    }));
+  }
+  document.addEventListener("click", e => {
+    const a = e.target.closest && e.target.closest("a.sh-go[data-ll]");
+    if (a) { e.preventDefault(); const [la, lo] = a.dataset.ll.split(","); dirPick(la, lo); }
+  }, true);
 
   let M = null, O = {}, home = null, popped = null, openOffline = () => {};
 
@@ -2155,7 +2291,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       if (!b) return;
       const c = live.find(x => x.k === b.dataset.k), on = !b.classList.contains("on");
       c.ids.forEach(id => setSw(id, on));
-      if (c.k === "falls" && on) fallsFrame();
+      if (c.k === "falls" && on) setTimeout(fallsFrame);     // once the list is in and the sheet has its height
       if (c.mode) { const m = $(`#modes button[data-m="${on ? c.mode : "d"}"]`); if (m) m.click(); }
       sync();
     });
@@ -2225,10 +2361,13 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const more = make("details", "sh-grp"); more.innerHTML = `<summary><div class="sh-gt">${ic("layers")}More layers<span class="sh-v"></span></div></summary>`;
     [...ov.children].forEach(c => { if (!used.has(c)) more.appendChild(c); });
     more.querySelector(".sh-v").textContent = `${more.querySelectorAll("label.li").length}`;
-    // the filters, folded, with what they show
-    const sf = $(".sf", pb), filt = make("details", "sh-grp sh-filter");
-    filt.innerHTML = `<summary><div class="sh-gt">${ic("menu")}Filter creeks<span class="sh-v"></span></div></summary>`;
-    if (sf) filt.appendChild(sf);
+    // the filters themselves are in the sheet (filters below): here a way to them, with what they show
+    const sf = $(".sf", pb), filt = make("div", "sh-grp sh-filter");
+    filt.innerHTML = `<button type="button" class="sh-gt sh-fjump">${ic("filter")}Filter creeks<span class="sh-v"></span></button>`;
+    $(".sh-fjump", filt).addEventListener("click", () => {
+      if (!panel.classList.contains("min")) { const t = $(".tg", panel); if (t) t.click(); }
+      openFilters();
+    });
     const note = $(".sfnote");
     const filtV = () => { const t = note && !note.hidden && note.textContent.trim(); filt.querySelector(".sh-v").textContent = t ? "on" : "all creeks shown"; };
     if (note) new MutationObserver(filtV).observe(note, {childList: true, subtree: true, attributes: true, characterData: true});
@@ -2248,7 +2387,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const scrim = make("div"); scrim.id = "shell-scrim"; scrim.hidden = true;
     const m = make("nav"); m.id = "shell-menu"; m.hidden = true; m.setAttribute("aria-label", "Menu");
     const title = (lbl.title || document.title).replace(/ · [23]D$/, "");
-    m.innerHTML = `<h2>Stream maps</h2><div class="sh-sub">${esc(title)}</div>` +
+    m.innerHTML = `<button type="button" class="sh-x" aria-label="Close the menu">${ic("x")}</button><h2>Stream maps</h2><div class="sh-sub">${esc(title)}</div>` +
       `<label class="sh-mi sh-goto">${ic("globe")}<span>Go to another area</span></label>` +
       `<button type="button" class="sh-mi sh-all">${ic("map")}<span>Map of all areas</span></button>` +
       `<a class="sh-mi sh-dim" href="#">${ic("layers")}<span></span></a>` +
@@ -2257,11 +2396,21 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       `<button type="button" class="sh-mi sh-meas">${ic("ruler")}<span>Measure a distance or area</span></button>` +
       `<a class="sh-mi" href="profiles.html">${ic("prof")}<span>Creek profiles</span></a>` +
       `<a class="sh-mi" href="../credits.html">${ic("info")}<span>Data sources &amp; credits</span></a>` +
-      (window.mapReport ? `<button type="button" class="sh-mi sh-rep">${ic("msg")}<span>Report a problem</span></button>` : "");
+      (window.mapReport ? `<button type="button" class="sh-mi sh-rep">${ic("msg")}<span>Report a problem</span></button>` : "") +
+      (window.mapState ? `<button type="button" class="sh-mi sh-reset">${ic("x")}<span>Reset the map<small>Its view, layers, colours and filters back to how it first opens</small></span></button>` : "");
     document.body.append(scrim, m);
     const open = () => { m.hidden = false; scrim.hidden = false; };
     const close = () => { m.hidden = true; scrim.hidden = true; };
     scrim.addEventListener("click", close);
+    $(".sh-x", m).addEventListener("click", close);
+    // Escape closes what is on top: the menu, else a popup (its sheet or side panel), else the open Map layers panel
+    document.addEventListener("keydown", e => {
+      if (e.key !== "Escape" || e.defaultPrevented || /^(INPUT|SELECT|TEXTAREA)$/.test((e.target || {}).tagName || "")) return;
+      const lay = $("#layers");
+      if (!m.hidden) close();
+      else if (popped) popped.remove();
+      else if (lay && !lay.classList.contains("min")) { const t = $(".tg", lay); if (t) t.click(); }
+    });
     const asel = document.getElementById("areasel");
     if (asel) { asel.title = "Go to another area"; $(".sh-goto", m).appendChild(asel); asel.addEventListener("change", close); }
     else $(".sh-goto", m).remove();
@@ -2280,6 +2429,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     if (mt) $(".sh-meas", m).addEventListener("click", () => { close(); mt.click(); });
     else $(".sh-meas", m).remove();
     if (window.mapReport) $(".sh-rep", m).addEventListener("click", () => { close(); mapReport.open && mapReport.open(); });
+    if (window.mapState) $(".sh-reset", m).addEventListener("click", () => mapState.reset());
     openOffline = () => { const d = $(".sh-oflw", m); if (!d) return; open(); d.open = true; d.scrollIntoView({block: "nearest"}); };
     return open;
   }
@@ -2287,7 +2437,13 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
   // ---- the home sheet / sidebar ----
   function setSheet() {
     const h = narrow() ? (popped ? 0 : home.getBoundingClientRect().height) : 0;
+    if (narrow() && !!shKept().open !== home.classList.contains("open")) shKeep({open: home.classList.contains("open")});
     document.body.style.setProperty("--sheet", Math.round(h) + "px");
+    // a sheet tall enough (the falls list, the keys) to put the scale and credits over the round buttons hides them
+    const fb = document.getElementById("shell-fabs");
+    document.body.classList.toggle("sh-tall", !!(h && fb && fb.getBoundingClientRect().bottom + 56 > window.innerHeight - h));
+    // a round button the sheet has grown up to (the filters or the falls list open, the sheet opened) steps aside
+    if (fb) [...fb.children].forEach(c => { c.style.visibility = narrow() && c.getBoundingClientRect().bottom > innerHeight - h - 6 ? "hidden" : ""; });
   }
   // The bar at the top, built as soon as the page is read, before the map: the map search (map_search.js) mounts its
   // box in #shell-search and its results in #shell-results when it starts, which is before mapShell.init. Until it
@@ -2318,13 +2474,21 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     $(".sh-menu", top).addEventListener("click", openMenu);
     $$("#layers > .sfnote, #layers > .lknote").forEach(n => notes.appendChild(n));
     home = make("section", "sh-sheet"); home.id = "shell-home";
+    if (narrow() && shKept().open) home.classList.add("open");      // as it was left (shKeep in setSheet)
     home.innerHTML = `<div class="sh-grab" role="button" aria-label="Show more"></div>` +
       `<div class="sh-status" hidden></div><div class="sh-sub">Show on the map</div><div class="sh-chips"></div>` +
+      `<div class="sh-fbar" hidden></div><div class="sh-fbox" hidden></div><div id="shell-keys"></div>` +
       `<button type="button" class="sh-more">Colours, legend &amp; drainages ›</button><div class="sh-body"></div>`;
     const body = $(".sh-body", home);
     ["modes", "key", "asof"].forEach(id => { const e = document.getElementById(id); if (e) body.appendChild(e); });
+    // The keys of the layers that bring one (map_land.js: who owns the land; map_coverage.js: cell signal and its
+    // carrier picker) go under the shortcuts, in sight with the sheet folded: they went into the old legend, hidden
+    // here, so the land colours had no key and the coverage was stuck on "Any carrier" (2026-12-01). One made
+    // already (a layer the link turned on) comes along.
+    $$("#legend .pb .landkey, #legend .pb .cellkey").forEach(k => $("#shell-keys", home).appendChild(k));
     side.appendChild(home);
     chips($(".sh-chips", home));
+    filters();
     const toggle = () => { home.classList.toggle("open"); setSheet(); };
     $(".sh-grab", home).addEventListener("click", toggle);
     $(".sh-more", home).addEventListener("click", toggle);
@@ -2339,8 +2503,47 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     new ResizeObserver(setSheet).observe(home);
     addEventListener("resize", setSheet);
     // a drainage tapped in the list flies to it: the sheet folds to show the map
-    body.addEventListener("click", e => { if (narrow() && e.target.closest(".di")) { home.classList.remove("open"); setSheet(); } });
+    body.addEventListener("click", e => { if (narrow() && e.target.closest(".di:not(.nb)")) { home.classList.remove("open"); setSheet(); } });
     document.addEventListener("shell-search-focus", () => { home.classList.remove("open"); if (popped) popped.remove(); setSheet(); });
+  }
+
+  // ---- the creek filters, one tap from the sheet (the user, 2026-12-01: "i want the filter for fish score and mean flow
+  // and drainage to be easier to access, as of now its hidden and i have to click into two different menus to see it") --
+  // Under the shortcuts, "Filter creeks" (with how many filters are on) opens the filters of map_filter.js (fish score,
+  // drainage, mean flow, trout species) in place, and folds them again; beside it a chip for each filter that is on, its ×
+  // taking that one off, and "Clear all" while two or more are. The note under the search bar ("Streams filtered: …")
+  // and "Filter creeks" in Map layers open the same place.
+  let openFilters = () => {};
+  function filters() {
+    const sf = $(".sf"), bar = $(".sh-fbar", home), box = $(".sh-fbox", home), F = window.streamFilter;
+    if (!sf || !F || !F.active) return;
+    box.appendChild(sf);
+    bar.hidden = false;
+    const sync = () => {
+      const a = F.active();
+      bar.innerHTML = `<button type="button" class="sh-chip sh-fbtn${a.length ? " on" : ""}" aria-expanded="${!box.hidden}">` +
+        `${ic("filter")}Filter creeks${a.length ? `<span class="sh-fn">${a.length}</span>` : ""}<span class="sh-fv">›</span></button>` +
+        a.map((x, i) => `<span class="sh-fp">${esc(x.t)}<button type="button" data-i="${i}" aria-label="Take off ${esc(x.t)}">${ic("x")}</button></span>`).join("") +
+        (a.length > 1 ? `<button type="button" class="sh-fclr">Clear all</button>` : "") +
+        (a.length ? "" : `<span class="sh-fnone">all creeks shown</span>`);
+      setSheet();
+    };
+    const show = on => { box.hidden = !on; home.classList.toggle("f-on", on); sync(); };
+    bar.addEventListener("click", e => {
+      const x = e.target.closest(".sh-fp button");
+      if (x) { const f = F.active()[+x.dataset.i]; if (f) F.update(f.off); return; }
+      if (e.target.closest(".sh-fclr")) { F.clear(); return; }
+      if (e.target.closest(".sh-fbtn")) show(box.hidden);
+    });
+    document.addEventListener("streamfilter", sync);
+    openFilters = () => {
+      if (popped) popped.remove();
+      show(true);
+      requestAnimationFrame(() => bar.scrollIntoView({block: "nearest"}));
+    };
+    // the note's tap opens the filters here (its own handler would open Map layers)
+    notes.addEventListener("click", e => { if (e.target.closest(".sfnt")) { e.stopPropagation(); openFilters(); } }, true);
+    sync();
   }
 
   // ---- the round buttons (phone) ----
@@ -2420,7 +2623,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const hx = $(".sh-hx", hd);
     if (name) { name.classList.add("sh-name"); hx.appendChild(name); }
     if (where) hx.appendChild(where);
-    if (rank) hx.appendChild(make("div", "sh-rank", esc(rank.replace(/^ahead/, "Ahead").replace(/reaches here$/, "creeks on this map"))));
+    if (rank && !useS) hx.appendChild(make("div", "sh-rank", esc(rank.replace(/^ahead/, "Ahead").replace(/reaches here$/, "creeks on this map"))));
     const parts = [hd];
     // how it is now: the calendar's line for this half-month
     const calr = $("tr.calr", tbl), cald = calr && $(".cald", calr);
@@ -2488,7 +2691,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       if (!el.isConnected) { document.removeEventListener("route-ready", onRoute); return; }
       if (e.detail.el !== el) return;
       const r = e.detail.r, last = r && r.runs.length ? r.runs[r.runs.length - 1].ll : null, th = last && last[last.length - 1];
-      if (th) { go.href = dirUrl(th[0], th[1]); go.hidden = false; }
+      if (th) { go.href = dirUrl(th[0], th[1]); go.dataset.ll = `${+th[0]},${+th[1]}`; go.hidden = false; }
       const see = $(".rts", el), rb = $(".sh-a-route", el);
       if (see) { rb.hidden = false; rb.onclick = () => see.click(); }
     };
@@ -2532,7 +2735,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       <div class="sh-hx"><b class="sh-name">${esc(name)}</b><div class="dw">${name === kind ? (p.cr ? "On " + esc(p.cr) : "") : esc(kind) + (p.cr ? " on " + esc(p.cr) : "")}</div>
       <div class="sh-rank">${[a != null ? `Creek drains ${aTxt} sq mi` : "", p.wc ? esc(p.wc) : "", hm == null ? "" : p.hs === "l" ? "height as listed" : "drop from elevation data, not the fall's own height"].filter(Boolean).join(" · ")}</div></div></div>
       ${found}${swim ? `<div class="sh-now fall-swim ${ic0}">${swim}</div>` : ""}${legs ? `<div class="sh-trip">${legs}</div>` : ""}
-      ${p.th ? `<a class="sh-go" target="_blank" rel="noopener" href="${dirUrl(p.th[0], p.th[1])}">${ic("car")}Directions to the trailhead</a>` : ""}
+      ${p.th ? `<a class="sh-go" target="_blank" rel="noopener" href="${dirUrl(p.th[0], p.th[1])}" data-ll="${+p.th[0]},${+p.th[1]}">${ic("car")}Directions to the trailhead</a>` : ""}
       <div class="sh-acts"><button type="button" class="sh-act sh-a-share">${ic("share")}Share</button>
       ${prof ? `<a class="sh-act" href="${esc(prof.getAttribute("href"))}" target="_blank">${ic("prof")}Profile</a>` : ""}
       ${srcA ? `<a class="sh-act" href="${esc(srcA.getAttribute("href"))}" target="_blank" rel="noopener">${ic("info")}Source</a>` : ""}</div>
@@ -2546,7 +2749,11 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
   // Tallest and Swimming (both in view); a tap flies there and opens its card. From fs_list (06_map.py, map3d_core.js):
   // [lon, lat, name, icon, height m, height source, creek, drainage km², rank], known falls ("f") and the unmapped
   // finds ("u"); the tabs: Nearest, Tallest, Swimming (known, likely, possible, then by creek size), Unmapped.
-  let flist = null, fsort = "near";
+  // the sheet open or folded (a phone) and the falls list's tab, as you left them (map3d.html keeps the rest)
+  const SH_KEY = "streams.shell.v1";
+  const shKept = () => { try { return JSON.parse(localStorage.getItem(SH_KEY) || "{}") || {}; } catch (e) { return {}; } };
+  const shKeep = c => { try { localStorage.setItem(SH_KEY, JSON.stringify(Object.assign(shKept(), c))); } catch (e) { /* private browsing */ } };
+  let flist = null, fsort = ["near", "tall", "swim", "un"].includes(shKept().fsort) ? shKept().fsort : "near";
   const fallsOn = () => { const c = sw("falls"); return !!(c && c.checked); };
   const fItems = () => { const L = (O.D && O.D.fs_list) || {f: [], u: []};
     return L.f.map((r, i) => ({r, i, layer: "falls"})).concat((L.u || []).map((r, i) => ({r, i, layer: "unmapped"}))); };
@@ -2563,7 +2770,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     if (window.fallIcon) ["fall", "cascade", "swim", "likely", "possible", "uncheck"].forEach(k => { const cv = document.createElement("canvas");
       cv.width = cv.height = 44; cv.getContext("2d").putImageData(fallIcon(k), 0, 0); icons[k] = cv.toDataURL(); });
     flist = make("section", "fl-box", `<div class="fl-hd"><b>Waterfalls &amp; swimming holes</b><span class="fl-n"></span></div>
-      <div class="fl-tabs"><span data-s="near" class="on">Nearest</span><span data-s="tall">Tallest</span><span data-s="swim">Swimming</span><span data-s="un">Unmapped</span></div><div class="fl-rows"></div>`);
+      <div class="fl-tabs">${[["near", "Nearest"], ["tall", "Tallest"], ["swim", "Swimming"], ["un", "Unmapped"]].map(([k, t]) => `<span data-s="${k}"${k === fsort ? ' class="on"' : ""}>${t}</span>`).join("")}</div><div class="fl-rows"></div>`);
     $(".sh-chips", home).after(flist);
     let here = null;
     M.on("moveend", () => { if (fallsOn()) render(); });
@@ -2576,7 +2783,10 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const swimKey = o => ({swim: 3000, likely: 2000, possible: 1000}[o.r[3]] || 0) + (o.r[7] || 0) * SQ;
     function render() {
       if (!flist || flist.hidden) return;
-      const b = M.getBounds(), c = here || M.getCenter();
+      const ct = M.getContainer().getBoundingClientRect(), sh = parseFloat(getComputedStyle(document.body).getPropertyValue("--sheet")) || 0;
+      const y0 = narrow() ? Math.min(ct.height - 1, ($("#shell-top") || ct).getBoundingClientRect().bottom - ct.top) : 0;
+      const y1 = Math.max(y0 + 1, ct.height - sh), b = new maplibregl.LngLatBounds(M.unproject([0, y1]), M.unproject([ct.width, y0]));
+      const c = here || M.unproject([ct.width / 2, (y0 + y1) / 2]);
       let xs = fItems().filter(o => fsort === "near" || b.contains([o.r[0], o.r[1]]));
       if (fsort === "swim") xs = xs.filter(o => /swim|likely|possible/.test(o.r[3]));
       if (fsort === "un") xs = xs.filter(o => o.layer === "unmapped");
@@ -2589,7 +2799,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
         <span class="fl-d">${o.d < 10 ? o.d.toFixed(1) : Math.round(o.d)} mi</span></div>`).join("") || `<div class="dm fl-none">None in view: zoom out or move the map.</div>`;
     }
     $(".fl-tabs", flist).addEventListener("click", e => { const t = e.target.closest("[data-s]"); if (!t) return;
-      fsort = t.dataset.s; $$(".fl-tabs span", flist).forEach(x => x.classList.toggle("on", x === t)); render(); });
+      fsort = t.dataset.s; shKeep({fsort}); $$(".fl-tabs span", flist).forEach(x => x.classList.toggle("on", x === t)); render(); });
     $(".fl-rows", flist).addEventListener("click", e => {
       const row = e.target.closest(".fl-r"); if (!row) return;
       const layer = row.dataset.l, i = +row.dataset.i, o = fItems().find(q => q.layer === layer && q.i === i);
@@ -2663,6 +2873,8 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       homeSheet(openMenu);
       fabs();
       fallsList();
+      const mm = $(".mt-measure");
+      if (mm) notes.appendChild(mm);      // with the notes (CSS: .shell .mt-measure)
       foldCredits();
       hint();
       setSheet();
@@ -2729,6 +2941,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
   .di, .fk { display: flex; align-items: center; gap: 6px; padding: 1px 4px; border-radius: 4px; }
   .di { cursor: pointer; } .di:hover { background: #f1f3f5; }
   .di.on { background: #e7f0fb; font-weight: 600; } .di.off { opacity: .45; }
+  .di.nb { cursor: default; } .di.nb:hover { background: none; }   /* no bounds to fly to (Minor drainages) */
   .di i, .fk i { width: 14px; height: 4px; border-radius: 2px; flex: none; }
   .di em, .fk em { margin-left: auto; color: #868e96; font-style: normal; font-size: 11px; }
   .fk { padding-left: 18px; color: #495057; }
@@ -2759,6 +2972,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
   @media (max-width: 640px) { .maplibregl-popup-content { max-width: calc(100vw - 36px); } }
   .tip .maplibregl-popup-content { padding: 5px 8px; pointer-events: none; }
   .tip .maplibregl-popup-tip { display: none; }
+  .fall-card .sh-go.fall-prof { background: #e7f0fb; color: #1864ab !important; margin-top: 8px; }   /* profileButton */
   .dw { color: #444; margin: 1px 0 3px; }
   .pp table { border-collapse: collapse; margin: 4px 0 6px; }
   .pp td { padding: 1px 8px 1px 0; vertical-align: top; } .pp td:first-child { color: #7a828c; white-space: nowrap; }
@@ -2955,6 +3169,13 @@ window.streamFilter = (function () {
     const n = el.querySelector(".sfn");
     if (!on()) { n.textContent = "All streams shown"; note.hidden = true; return; }
     const [kept, all, rec] = count(), nl = lakeN(), nm = st.sp ? esc(SPN[st.sp]) : "";
+    // the page's per-reach table (index.js) not here yet: no miles to count, so none are said (not "0 of 0 mi")
+    if (!all) {
+      n.textContent = "Counting the miles of streams…";
+      note.querySelector(".sfnt").innerHTML = `<b>Streams filtered:</b> ${esc(words())}`;
+      note.hidden = false;
+      return;
+    }
     n.innerHTML = `Showing <b>${mi(kept)}</b> of ${mi(all)} mi of streams` +
       (st.sp && !streamSp.has(SPC[st.sp]) ? `<br>no stream here names ${nm}` :
        st.sp && !st.rec && kept ? `<br>${nm}: recorded on ${mi(rec)} mi, designated only on ${mi(Math.max(0, kept - rec))}` :
@@ -2972,6 +3193,7 @@ window.streamFilter = (function () {
     render();
     document.dispatchEvent(new CustomEvent("streamfilter", {detail: Object.assign({}, st)}));
   }
+  const clear = () => { Object.assign(st, NONE, {score: st.score}); apply(); };      // (the score chosen stays)
   function set(change, now) {
     Object.assign(st, change);
     render();
@@ -3028,6 +3250,17 @@ window.streamFilter = (function () {
     fi.addEventListener("input", () => set({fish: +fi.value}, false));
     fi.addEventListener("change", () => set({fish: +fi.value}, true));
     fr.querySelectorAll(".sft button").forEach(t => t.addEventListener("click", () => set({fish: +t.dataset.i}, true)));
+    // a tap on its track puts the thumb there (iOS Safari moves a slider's thumb only when it is dragged: the UI review,
+    // 2026-12-01): a touch or click that ends within a few px of where it began; a drag is the slider's own
+    let tap = null;
+    fi.addEventListener("pointerdown", e => { tap = {x: e.clientX, y: e.clientY}; });
+    fi.addEventListener("pointercancel", () => { tap = null; });
+    fi.addEventListener("pointerup", e => {
+      const t = tap; tap = null;
+      if (!t || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 6) return;
+      const r = fi.getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientX - r.left - THUMB / 2) / Math.max(1, r.width - THUMB)));
+      set({fish: Math.round(f * FISH[1] / FISH[2]) * FISH[2]}, true);
+    });
 
     // each two-thumb slider's thumbs (0 the least, 1 the most): each stops a place short of the other
     Object.keys(RANGES).forEach(k => {
@@ -3086,7 +3319,6 @@ window.streamFilter = (function () {
       sr.querySelector(".sfrec input").addEventListener("change", e => set({rec: e.target.checked}, true));
     }
 
-    const clear = () => { Object.assign(st, NONE, {score: st.score}); apply(); };      // (the score chosen stays)
     el.querySelector(".sfclr").addEventListener("click", clear);
     note = o.note;
     note.classList.add("sfnote");
@@ -3199,6 +3431,13 @@ window.streamFilter = (function () {
                               ...(st.cfsmax ? [["all", ["has", "q"], ["<=", ["to-number", ["get", "q"], 1e12], st.cfsmax]]] : []),
                               ...(st.sp ? [spExpr()] : [])],
           state: () => Object.assign({}, st),
+          // the filters that are on, each its words and the change that takes it off (map_shell.js: a chip each under
+          // "Filter creeks", its × taking it off); update(change) sets the filter, clear() takes them all off
+          active: () => [st.fish ? {t: `${SCORES[st.score][0].toUpperCase() + SCORES[st.score].slice(1)} ${st.fish}+`, off: {fish: 0}} : null,
+                         st.sqmi || st.sqmax ? {t: `Drainage ${sizeWords()}`, off: {sqmi: 0, sqmax: 0}} : null,
+                         st.cfs || st.cfsmax ? {t: `Mean flow ${rangeWords("cfs")}`, off: {cfs: 0, cfsmax: 0}} : null,
+                         st.sp ? {t: spWords()[0].toUpperCase() + spWords().slice(1), off: {sp: "", rec: false}} : null].filter(Boolean),
+          update: change => { if (o) set(change, true); }, clear: () => { if (o) clear(); },
           // the chosen score (above): "" wild, "s" stocked, "b" the better; setScore changes it and filters again
           score: () => st.score, scoreOf, scoreExpr, scoreName: k => SCORES[k === undefined ? st.score : k],
           setScore: k => { st.score = k || ""; if (o) apply(); }};
@@ -3964,7 +4203,7 @@ window.streamSpecs = (function () {
     if (!f) return;
     if (mapGauges().has(f.s) && opts.show) { if (window.innerWidth <= 640) close(); opts.show(f.s); return; }
     if (!f.a || f.y == null) return;
-    const page = opts.kind === "3d" ? "stream_map_3d.html" : "stream_map.html";
+    const page = window.MAP_FLAT || opts.kind !== "3d" ? "stream_map.html" : "stream_map_3d.html";
     location.href = `../${encodeURIComponent(f.a)}/${page}#${(+f.y).toFixed(5)},${(+f.x).toFixed(5)},13&on=gauges&gauge=${f.s}`;
   }
   function fromHash() {
@@ -4134,6 +4373,43 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   }
   if (D.lbl && D.lbl.stale_line) { const e = document.getElementById("asof"); e.textContent = D.lbl.stale_line; e.hidden = false;
     e.title = "These layers' downloads failed when the map was built: they show the last good copy, of that day"; }
+  // ---- the map keeps what you set (the user, 2026-12-02: "when i click from 3d to 2d and when i go from the profile
+  // page back to the main page it always resets everything i had previously selected on the site") ----
+  // What the map shows is its address: the view, then "&on=..&off=..&base=.." (the layers: layer_order.js), the filter
+  // (map_filter.js), "&like=" (map_specs.js), "&q=..&sel=" (the search and what it isolates: map_search.js) and below
+  // "&mode=", "&when=", "&focus=" (the colours, the trout calendar's half-month, the drainage in focus). The page keeps
+  // its own address so as you go (saveState below), so a reload or Back comes to the map as you left it, and the same
+  // in this area's storage (shared by its 2D and 3D maps and every tab: a creek profile opens the map in a tab of its
+  // own). Opened, a page takes what its address says, piece by piece, and the rest from storage: the view, the filter,
+  // the similar streams, the search and each layer a link names win (a profile's "On map" spot, a shared link, the
+  // other map's link). The 3D map keeps its own tilt and turn. "Reset the map" in the menu forgets it (mapState.reset).
+  const ST_KEY = "streams.state.v1." + ((D.lbl || {}).area || location.pathname.split("/").slice(-2)[0]);
+  const stRead = () => { try { return JSON.parse(localStorage.getItem(ST_KEY) || "null"); } catch (e) { return null; } };
+  const stWrite = s => { try { localStorage.setItem(ST_KEY, JSON.stringify(s)); } catch (e) { /* private browsing, full */ } };
+  const splitHash = h => { const [view, ...ps] = String(h || "").replace(/^#/, "").split("&"); return {view, ps: ps.filter(Boolean)}; };
+  const partKey = p => p.slice(0, Math.max(0, p.indexOf("=")));
+  const partVal = p => { try { return decodeURIComponent(p.slice(p.indexOf("=") + 1).replace(/\+/g, " ")); } catch (e) { return ""; } };
+  const setAddress = h => { try { history.replaceState(history.state, "", location.pathname + location.search + (h ? "#" + h : "")); } catch (e) { /* too many */ } };
+  window.mapState = {reset: () => {
+    try { localStorage.removeItem(ST_KEY); localStorage.removeItem("streams.shell.v1"); } catch (e) { /* none kept */ }
+    location.replace(location.pathname + location.search); }};
+  (function restoreState() {
+    const saved = stRead();
+    if (!saved || typeof saved.h !== "string") return;
+    const now = splitHash(location.hash), was = splitHash(saved.h);
+    const GROUPS = [["score", "fish", "sqmi", "cfs", "trout"], ["like"], ["q", "sel"], ["mode"], ["when"], ["focus", "fork"]];
+    let ps = now.ps.filter(p => !["on", "off", "base"].includes(partKey(p)));
+    GROUPS.forEach(ks => { if (!now.ps.some(p => ks.includes(partKey(p)))) ps = ps.concat(was.ps.filter(p => ks.includes(partKey(p)))); });
+    // the layers one by one: what the address turns on or off, the rest as kept; its base map, else the kept one
+    const a = layerLink.parse("#&" + now.ps.join("&")), b = layerLink.parse("#&" + was.ps.join("&"));
+    b.on.forEach(k => { if (!a.off.has(k)) a.on.add(k); });
+    b.off.forEach(k => { if (!a.on.has(k)) a.off.add(k); });
+    let view = now.view;
+    const linked = /^-?[\d.]+,-?[\d.]+/.test(view);
+    if (!linked) view = was.view || "";
+    if (!FLAT && saved.p != null && /^-?[\d.]+,-?[\d.]+,[\d.]+$/.test(view)) view += "," + saved.p + "," + saved.b;
+    setAddress(view + layerLink.part(a.on, a.off, a.base || b.base) + ps.map(p => "&" + p).join(""));
+  })();
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   // imperial units for everything shown (units.py; the data stay metric: drainage in km², elevation and drops in m)
   const SQMI = km2 => { if (km2 == null) return "?"; const v = km2 * 0.386102;
@@ -4276,7 +4552,11 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   // as a tap would (openAt, set by wireInteraction), its layer turned on first if it was off
   const search = window.streamSearch ? streamSearch.init({map, D, open: (...a) => { if (openAt) openAt(...a); },
     layerOn: k => { const cb = document.querySelector(`input[data-o="${k}"]`);
-                    if (cb && !cb.checked) { cb.checked = true; cb.dispatchEvent(new Event("change", {bubbles: true})); } }}) : null;
+                    if (cb && !cb.checked) { cb.checked = true; cb.dispatchEvent(new Event("change", {bubbles: true})); } },
+    // a result isolated ({m: the stream's reaches, lake: its id, d: its drainage}) or, with null, no longer (map3d.html iso)
+    isolate: s => { iso = s; if (s) focus = fork = null; if (map.getLayer("iso-glow")) restyle(); },
+    // a tap inside the isolated result's drainage keeps it (its creeks open as any tap's do); outside, it ends
+    inside: pt => { const a = drainAt(pt); return !!(iso && iso.d) && (a === null || a === iso.d); }}) : null;
   map.addControl(new maplibregl.NavigationControl({visualizePitch: !FLAT, showCompass: !FLAT}), "top-left");
   map.addControl(new maplibregl.FullscreenControl(), "top-left");
   // "my location", as on the 2D map: a dot that follows you once the browser has a fix
@@ -4295,7 +4575,67 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   const LO_OP = 0.85;             // streams-lo's opacity (dimmed with the others by the focus and "Similar streams")
   let openAt = null;   // opens a feature's popup (wireInteraction)
   let calH = null;     // the half-month the fish colours are for (the trout calendar's "When"; null: any time)
-  const focusMul =() => focus ? ["case", ["==", ["get", "d"], focus], 1, 0.1] : 1;
+  // a sub-drainage of the drainage in focus, picked in the list (its fork: k on the reaches from zoom 9): its creeks at
+  // full strength, the rest of the drainage (and its reaches with no k, zoomed out) at 0.45
+  let fork = null;
+  const focusMul = (inV = 1, outV = 0.1) => !focus ? 1 : !fork ? ["case", ["==", ["get", "d"], focus], inV, outV]
+    : ["case", ["all", ["==", ["get", "d"], focus], ["==", ["get", "k"], fork]], inV, ["==", ["get", "d"], focus], 0.45 * inV, outV];
+  // the drainage at a point of the map: the tints' (drawn or not), "" outside them all; with the tints switched off, the
+  // creek's within 16 px, else null (not known)
+  const drainAt = pt => {
+    if (map.getLayer("fork-fill") && map.getLayoutProperty("fork-fill", "visibility") !== "none") {
+      // (a 1 px box: a point asked of the 3D map while a tap is handled often found nothing, its terrain not read yet)
+      const a = map.queryRenderedFeatures([[pt.x - 1, pt.y - 1], [pt.x + 1, pt.y + 1]], {layers: ["fork-fill"]})[0];
+      return a ? a.properties.drainage : "";
+    }
+    const s = map.queryRenderedFeatures([[pt.x - 16, pt.y - 16], [pt.x + 16, pt.y + 16]],
+      {layers: ["streams", "streams-lo"].filter(id => map.getLayer(id))}).find(f => f.properties.d);
+    return s ? s.properties.d : null;
+  };
+  // the line of these features nearest a point of the screen: {q: the feature, x, y: the nearest point on it, d2: its
+  // distance squared}, or null
+  const nearestOn = (fs, pt) => {
+    let best = null;
+    fs.forEach(q => {
+      const g = q.geometry, ls = g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : [];
+      ls.forEach(l => { for (let i = 0; i + 1 < l.length; i++) {
+        const a = map.project(l[i]), b = map.project(l[i + 1]), dx = b.x - a.x, dy = b.y - a.y;
+        const t = Math.max(0, Math.min(1, ((pt.x - a.x) * dx + (pt.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+        const x = a.x + t * dx, y = a.y + t * dy, d2 = (x - pt.x) ** 2 + (y - pt.y) ** 2;
+        if (!best || d2 < best.d2) best = {q, x, y, d2};
+      } });
+    });
+    return best;
+  };
+  // a sub-drainage's extent ([[s, w], [n, e]], as a drainage's b): its tint's in the tiles loaded (its drainage is in view)
+  const forkBounds = name => {
+    let w = 180, s = 90, e = -180, n = -90;
+    map.querySourceFeatures("vt", {sourceLayer: "forks"}).forEach(q => {
+      if (q.properties.fork !== name || q.properties.drainage !== focus) return;
+      const g = q.geometry, rings = g.type === "Polygon" ? g.coordinates : g.coordinates.flat();
+      rings.forEach(r => r.forEach(([x, y]) => { w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y); }));
+    });
+    return w <= e ? [[s, w], [n, e]] : null;
+  };
+  // a search result isolated (map_search.js; the user 2026-12-02: "when i search for a stream or lake i want it to get
+  // isolated like this", the drainage focus): the stream (iso.m, its reaches) or the lake (iso.lake, its id) at full
+  // strength, the rest of its drainage (iso.d) at 0.45, everything else dimmed as the focus dims it; the × in the
+  // search or a tap on the map clears it
+  let iso = null;
+  const isoMul = (inD = 0.45, out = 0.1) => {
+    if (!iso) return 1;
+    const c = [].concat(iso.m ? [iso.m, 1] : [], iso.d ? [["==", ["get", "d"], iso.d], inD] : []);
+    return c.length ? ["case", ...c, out] : out;
+  };
+  // the lakes' fill and edges: a trout species chosen dims the lakes without it (map_filter.js); a lake isolated, the others
+  const lakePaint = () => {
+    if (!map.getLayer("lakes")) return;
+    const lx = window.streamFilter && streamFilter.lakeExpr(), il = iso && iso.lake != null ? ["==", ["id"], iso.lake] : null;
+    map.setPaintProperty("lakes", "fill-opacity", il ? ["case", il, 0.75, 0.12] : lx ? ["case", lx, 0.55, 0.12] : 0.55);
+    ["lakes-o", "lakes-dry"].forEach(id => { if (map.getLayer(id))
+      map.setPaintProperty(id, "line-opacity", il ? ["case", il, 1, 0.25] : lx ? ["case", lx, 1, 0.3] : 1); });
+    ["iso-lake-c", "iso-lake"].forEach(id => { if (map.getLayer(id)) map.setFilter(id, il || ["boolean", false]); });
+  };
   // the same for the streams unlike the reach whose "Similar streams" is on (map_specs.js): x dimTo
   const likeMul = dimTo => { const e = window.streamSpecs && streamSpecs.expr(); return e ? ["case", e, 1, dimTo] : 1; };
   // line width by zoom; `add` widens every stop (casings), since zoom curves can't be nested inside "+"
@@ -4342,6 +4682,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   const roadCoreIds = [], trailLineIds = [];
   let ROAD = {};
   let layerPart = () => "";     // the layers for the 2D map's link (buildLayerPanel sets it, wireInteraction uses it)
+  let saveState = () => {}, restored = false;   // keeps the address and the storage up to date (wireInteraction)
   let streamPopup = null;       // the stream popup open now (wireInteraction), which "Similar streams" closes
   map.on("load", () => {
     map.addLayer({id: "labels-ref", type: "raster", source: "labels", paint: {"raster-opacity": 0.55}});
@@ -4410,8 +4751,13 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
         paint: {"line-color": ["get", "e"], "line-width": 1.2}});
       map.addLayer({id: "lakes-dry", type: "line", source: "lakes", filter: ["get", "dry"], layout: {visibility: "none"},
         paint: {"line-color": ["get", "e"], "line-width": 1.4, "line-dasharray": [3, 2]}});
+      // a lake the search isolated: a white edge and a dark one inside it (lakePaint sets the filter)
+      map.addLayer({id: "iso-lake-c", type: "line", source: "lakes", filter: ["boolean", false], layout: {visibility: "none"},
+        paint: {"line-color": "#ffffff", "line-width": 6, "line-opacity": 0.9}});
+      map.addLayer({id: "iso-lake", type: "line", source: "lakes", filter: ["boolean", false], layout: {visibility: "none"},
+        paint: {"line-color": "#0b3d91", "line-width": 2.6}});
       ov.push(["lakes", D.lake_legend || ("Lakes: <span style='color:#1c7ed6'>■</span> game fish <span style='color:#adb5bd'>■</span> none listed " +
-               "<span style='color:#a5d8ff'>■</span> no record"), "<span style='color:#1c7ed6'>■</span>", ["lakes", "lakes-o", "lakes-dry"], true]);
+               "<span style='color:#a5d8ff'>■</span> no record"), "<span style='color:#1c7ed6'>■</span>", ["lakes", "lakes-o", "lakes-dry", "iso-lake-c", "iso-lake"], true]);
     }
     if (D.lake_depth) {
       src("lake_depth", D.lake_depth);
@@ -4442,10 +4788,14 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     map.addLayer({id: "like-glow", type: "line", source: "streams", filter: ["boolean", false],
       layout: {"line-cap": "round", "line-join": "round", "line-sort-key": ["get", "o"]},
       paint: {"line-color": "#ffd43b", "line-width": zw("wd", 7), "line-opacity": 0.9}});
+    // a stream the search isolated: a white casing under its reaches (restyle sets the filter)
+    map.addLayer({id: "iso-glow", type: "line", source: "streams", filter: ["boolean", false],
+      layout: {"line-cap": "round", "line-join": "round"},
+      paint: {"line-color": "#ffffff", "line-width": zw("wd", 6), "line-opacity": 0.95}});
     map.addLayer({id: "streams", type: "line", source: "streams",
       layout: {"line-cap": "round", "line-join": "round", "line-sort-key": ["get", "o"]},
       paint: {"line-color": ["get", "cd"], "line-width": zw("wd", HOVER(3)), "line-opacity": PX("od")}});
-    ov.unshift(["streams", "Streams (≥0.4 sq mi; ≥0.1 if named or year-round)", "<span style='color:#1864ab'>━</span>", ["streams-lo", "halo", "like-glow", "streams"], true],
+    ov.unshift(["streams", "Streams (≥0.4 sq mi; ≥0.1 if named or year-round)", "<span style='color:#1864ab'>━</span>", ["streams-lo", "halo", "like-glow", "iso-glow", "streams"], true],
                ["basins", "Drainage outlines &amp; names", "<span style='color:#3d4651'>▭</span>",
                 ["fork-fill", "fork-line", "divide", "dlab", "flab"], true]);
 
@@ -4580,19 +4930,26 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     FALL_KINDS.forEach(k => { if (!map.hasImage("fi-" + k)) map.addImage("fi-" + k, fallIcon(k), {pixelRatio: 2}); });
     const fallLayout = {visibility: "none", "icon-image": ["concat", "fi-", ["coalesce", ["get", "ic"], "fall"]],
       "icon-size": ["interpolate", ["linear"], ["zoom"], 7, ["*", 0.8, FALL_SIZE], 13, ["*", 1.2, FALL_SIZE]],
-      "symbol-sort-key": ["-", 0, ["coalesce", ["get", "rk"], 0]], "icon-allow-overlap": ["step", ["zoom"], false, 12, true],
+      "symbol-sort-key": ["-", 0, ["coalesce", ["get", "rk"], 0]], "icon-allow-overlap": true,
       "icon-padding": 1, "text-field": ["step", ["zoom"], "", 10.5, ["coalesce", ["get", "lb"], ""]], "text-size": 11.5,
       "text-font": ["Noto Sans Medium"], "text-offset": [0, 1.25], "text-anchor": "top", "text-optional": true,
       "text-max-width": 9, "text-line-height": 1.1};
     const fallPaint = {"text-color": "#0b3d91", "text-halo-color": "#fff", "text-halo-width": 1.6};
+    // Which icons a zoom shows: never one hiding another (the user, 2026-12-01: "when i zoom in the icon disappears, i
+    // dont want this to happen"; icons that collided hid each other below zoom 12, so one could show at a zoom and be
+    // gone at the next), but fewer far out, by the rank 06_map.py gives (rk: the height or drop in ft up to 300, +60 a
+    // swimming hole, +25 a likely or possible pool, +8 a source, +10 a name): 90 and up below zoom 8, 60 at 8, 45 at
+    // 9, all from 10. The least rank only falls as the map zooms in, so an icon once shown stays (option C of
+    // falls-swim/zoom-out-icons; B, every icon at every zoom, is this filter left out)
+    const fallFilter = [">=", ["coalesce", ["get", "rk"], 0], ["step", ["zoom"], 90, 8, 60, 9, 45, 10, 0]];
     const fallIds = [];
     if (D.unmapped) {
       src("unmapped", D.unmapped);
-      map.addLayer({id: "unmapped", type: "symbol", source: "unmapped", layout: fallLayout, paint: Object.assign({}, fallPaint, {"text-color": "#495057"})});
+      map.addLayer({id: "unmapped", type: "symbol", source: "unmapped", filter: fallFilter, layout: fallLayout, paint: Object.assign({}, fallPaint, {"text-color": "#495057"})});
       fallIds.push("unmapped");
     }
     src("falls", D.falls);
-    map.addLayer({id: "falls", type: "symbol", source: "falls", layout: fallLayout, paint: fallPaint});
+    map.addLayer({id: "falls", type: "symbol", source: "falls", filter: fallFilter, layout: fallLayout, paint: fallPaint});
     fallIds.push("falls");
     ov.push(["falls", (D.lbl || {}).falls || "Waterfalls & swimming holes", "<span style='color:#1971c2'>◆</span>", fallIds]);
     if (D.gauges) {
@@ -4691,11 +5048,22 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     new maplibregl.Marker({color: "#1864ab"}).setLngLat([D.home.lon, D.home.lat])
       .setPopup(new maplibregl.Popup({offset: 25}).setText("Start: " + D.home.label)).addTo(map);
 
+    // the colours, the trout calendar's half-month and the drainage in focus the address says (restoreState)
+    splitHash(location.hash).ps.forEach(p => {
+      const k = partKey(p), v = partVal(p);
+      if (k === "mode") mode = {order: "o", fish: "f"}[v] || "d";
+      else if (k === "when" && /^\d+$/.test(v) && +v < 24) calH = +v;
+      else if (k === "focus" && D.drains.some(d => d.name === v && d.b)) focus = v;
+      else if (k === "fork") fork = v;
+    });
+    // (a sub-drainage only of the drainage in focus)
+    if (fork && !(focus && (D.drains.find(d => d.name === focus).forks || []).some(f => f.name === fork))) fork = null;
     buildLayerPanel(ov);
     wireInteraction();
     restyle();
     go();
     if (search) search.start();     // the search the link carried (map_search.js)
+    restored = true; saveState();   // from now on the address and the storage follow what is shown
     // live gauge readings and My Waters (map_gauges.js): the ★ button under "my location"; a gauge of this map shown by
     // its popup; its dot takes the colour of the newest reading the phone has
     if (window.gaugeLive) {
@@ -4749,24 +5117,34 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     const cal = mode === "f" && calH !== null && !!window.troutCal;
     const k = cal ? "m" : {d: "d", o: "o", f: "f"}[mode];
     map.setPaintProperty("streams", "line-color", PX("c" + k));
-    map.setPaintProperty("streams", "line-width", zw("w" + k, HOVER(3)));
-    map.setPaintProperty("streams", "line-opacity", ["*", PX("o" + k), focusMul(), likeMul(0.12)]);
+    map.setPaintProperty("streams", "line-width", zw("w" + k, iso && iso.m ? ["+", HOVER(3), ["case", iso.m, 1.5, 0]] : HOVER(3)));
+    map.setPaintProperty("streams", "line-opacity", ["*", PX("o" + k), focusMul(), likeMul(0.12), isoMul()]);
     map.setPaintProperty("like-glow", "line-width", zw("w" + k, 7));
+    map.setPaintProperty("iso-glow", "line-width", zw("w" + k, 6));
+    map.setFilter("iso-glow", iso && iso.m ? ["all", iso.m, ["!", ["has", "lk"]]] : ["boolean", false]);
+    lakePaint();
     map.setPaintProperty("halo", "line-width", zw("w" + k, 2.6));
     if (map.getLayer("streams-lo")) {
       map.setPaintProperty("streams-lo", "line-color", PX("c" + k));
       map.setPaintProperty("streams-lo", "line-width", loW("w" + k));
-      map.setPaintProperty("streams-lo", "line-opacity", ["*", LO_OP, focus ? ["case", ["==", ["get", "d"], focus], 1, 0.1] : 1, likeMul(0) === 1 ? 1 : 0.12]);
+      // (its reaches carry no name: a stream isolated, its drainage's at 0.45)
+      map.setPaintProperty("streams-lo", "line-opacity", ["*", LO_OP, focusMul(), likeMul(0) === 1 ? 1 : 0.12,
+                                                          iso ? (iso.d ? ["case", ["==", ["get", "d"], iso.d], 0.45, 0.1] : 0.1) : 1]);
     }
-    map.setPaintProperty("halo", "line-opacity", ["*", focus ? ["case", ["==", ["get", "d"], focus], 0.85, 0] : 0.85, likeMul(0)]);
-    map.setPaintProperty("fork-fill", "fill-opacity", mode !== "d" ? 0 : focus ? ["case", ["==", ["get", "drainage"], focus], 0.1, 0.02] : 0.08);
-    map.setPaintProperty("divide", "line-opacity", focus ? ["case", ["==", ["get", "drainage"], focus], 0.7, 0.2] : 0.6);
-    const lf = focus ? ["==", ["get", "d"], focus] : true;
+    map.setPaintProperty("halo", "line-opacity", ["*", 0.85, focusMul(1, 0), likeMul(0), isoMul(0, 0)]);
+    // the drainage tinted: the one in focus, or the isolated result's (in every colour mode: it says where the result is)
+    const dd = iso ? iso.d : focus;
+    map.setPaintProperty("fork-fill", "fill-opacity", iso ? (dd ? ["case", ["==", ["get", "drainage"], dd], 0.1, mode === "d" ? 0.02 : 0] : 0.02)
+      : mode !== "d" ? 0 : focus ? ["case", ...(fork ? [["all", ["==", ["get", "drainage"], focus], ["==", ["get", "fork"], fork]], 0.16] : []),
+                                    ["==", ["get", "drainage"], focus], fork ? 0.05 : 0.1, 0.02] : 0.08);
+    map.setPaintProperty("divide", "line-opacity", dd ? ["case", ["==", ["get", "drainage"], dd], 0.7, 0.2] : iso ? 0.2 : 0.6);
+    const lf = dd ? ["==", ["get", "d"], dd] : true;
     map.setFilter("dlab", ["all", ["==", ["get", "kind"], "drainage"], lf]);
     map.setFilter("flab", ["all", ["==", ["get", "kind"], "fork"], lf]);
     renderKey();
+    saveState();
   }
-  const focusBar = () => focus ? `<div class="fbar">Showing <b>${esc(focus)}</b> · <a href="#" class="clr">show all</a></div>` : "";
+  const focusBar = () => focus ? `<div class="fbar">Showing <b>${esc(fork || focus)}</b>${fork ? ` in ${esc(focus)}` : ""} · <a href="#" class="clr">show all</a></div>` : "";
   function renderKey() {
     document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("on", b.dataset.m === mode));
     const key = document.getElementById("key");
@@ -4798,22 +5176,45 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       D.drains.forEach(d => (byReg[d.region || "Other"] ??= []).push(d));
       key.innerHTML = `<div class="dm hint">Click a drainage to fly to it${focus ? ` · <a href="#" class="clr">show all</a>` : ""}</div><div class="dl">` +
         Object.entries(byReg).map(([reg, ds]) => (reg !== "Other" ? `<div class="rg">${esc(reg)}</div>` : "") + ds.map(d =>
-          `<div class="di${focus === d.name ? " on" : ""}${focus && focus !== d.name ? " off" : ""}" data-d="${esc(d.name)}">` +
+          `<div class="di${d.b ? "" : " nb"}${focus === d.name ? " on" : ""}${focus && focus !== d.name ? " off" : ""}" data-d="${esc(d.name)}">` +
           `<i style="background:${d.color}"></i><span>${esc(d.name)}</span>${d.km2 ? `<em>${SQMI(d.km2)}</em>` : ""}</div>` +
+          // its sub-drainages: a tap brings one out (class di: the shell folds the phone's sheet on it, as on a drainage)
           (focus === d.name && d.forks && d.forks.length > 1 ? d.forks.map(f =>
-            `<div class="fk"><i style="background:${f.color}"></i>${esc(f.name)}<em>${SQMI(f.km2)}</em></div>`).join("") : "")
+            `<div class="di fk${fork === f.name ? " on" : ""}${fork && fork !== f.name ? " off" : ""}" data-f="${esc(f.name)}">` +
+            `<i style="background:${f.color}"></i><span>${esc(f.name)}</span><em>${SQMI(f.km2)}</em></div>`).join("") : "")
         ).join("")).join("") + "</div>";
-      key.querySelectorAll(".di").forEach(el => el.onclick = () => {
+      // on a phone, framed in the map the top bar, the round buttons and the sheet leave, once the sheet has folded
+      // (map_shell.js folds it on this tap, after this handler): padding 60 put the drainage's ends under them
+      // (minZ: a sub-drainage no farther out than zoom 9, where the reaches carry their fork, k)
+      const fitTo = (b, minZ = 0) => setTimeout(() => {
+        const sh = parseFloat(getComputedStyle(document.body).getPropertyValue("--sheet")) || 0;
+        map.fitBounds([[b[0][1], b[0][0]], [b[1][1], b[1][0]]], {pitch: 55, bearing: map.getBearing(), duration: 2200,
+          padding: window.innerWidth <= 640 ? {top: 80, bottom: sh + 20, left: 20, right: 64} : 60});
+        if (minZ) map.once("moveend", () => { if (map.getZoom() < minZ) map.easeTo({zoom: minZ, duration: 500}); });
+      });
+      key.querySelectorAll(".di[data-d]").forEach(el => el.onclick = () => {
         const d = D.drains.find(x => x.name === el.dataset.d);
         if (!d.b) return;
         focus = focus === d.name ? null : d.name;
+        fork = null;
+        iso = null;
         restyle();
-        if (focus) map.fitBounds([[d.b[0][1], d.b[0][0]], [d.b[1][1], d.b[1][0]]],
-                                 {padding: 60, pitch: 55, bearing: map.getBearing(), duration: 2200});
+        if (focus) fitTo(d.b);
+      });
+      // a sub-drainage: its creeks brought out in the drainage and the map framed on it; tapped again, the whole drainage
+      key.querySelectorAll(".fk[data-f]").forEach(el => el.onclick = () => {
+        fork = fork === el.dataset.f ? null : el.dataset.f;
+        restyle();
+        const d = D.drains.find(x => x.name === focus), v = map.getBounds();
+        if (!fork) return fitTo(d.b);
+        // its extent is read from the tiles loaded: the drainage brought into view first if it isn't (zoomed in elsewhere)
+        if (v.contains([d.b[0][1], d.b[0][0]]) && v.contains([d.b[1][1], d.b[1][0]])) return fitTo(forkBounds(fork) || d.b, 9.05);
+        fitTo(d.b);
+        setTimeout(() => map.once("idle", () => { if (fork) fitTo(forkBounds(fork) || d.b, 9.05); }), 50);
       });
     }
     const clr = key.querySelector(".clr");
-    if (clr) clr.onclick = e => { e.preventDefault(); focus = null; restyle(); };
+    if (clr) clr.onclick = e => { e.preventDefault(); focus = fork = null; restyle(); };
   }
   document.querySelectorAll("#modes button").forEach(b => b.onclick = () => { mode = b.dataset.m; restyle(); });
   document.querySelectorAll(".tg").forEach(b => b.onclick = () => {
@@ -4853,7 +5254,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
                     ["roads", "All roads", id => id.startsWith("road-")]];
     const groupOf = id => GROUPS.find(([, , t]) => t(id) && ov.filter(x => t(x[0])).length > 1);
     const item = ([id, label, sym, , on]) =>
-      `<label class="li"><input type="checkbox" data-o="${id}"${on ? " checked" : ""}><span class="sym">${sym}</span>${label}</label>`;
+      `<label class="li"><input type="checkbox" data-o="${id}"${on ? " checked" : ""}><span class="sym">${sym}</span><span>${label}</span></label>`;
     const placed = new Set();
     document.getElementById("overlays").innerHTML = ov.map(o => {
       const g = groupOf(o[0]);
@@ -4880,9 +5281,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       set("creek-names", ["all", ["has", "n"], [">=", ["get", "o"], 3], k]);
       set("best", ["all", [">=", ["to-number", ["get", "fs"], 0], 55], ["!", ["has", "lk"]], k]);
       // a trout species chosen (map_filter.js): the lakes whose fish list doesn't name it dimmed, the others as they are
-      const lx = window.streamFilter && streamFilter.lakeExpr();
-      if (map.getLayer("lakes")) map.setPaintProperty("lakes", "fill-opacity", lx ? ["case", lx, 0.55, 0.12] : 0.55);
-      ["lakes-o", "lakes-dry"].forEach(id => { if (map.getLayer(id)) map.setPaintProperty(id, "line-opacity", lx ? ["case", lx, 1, 0.3] : 1); });
+      lakePaint();
     };
     const lakeOv = ov.find(x => x[0] === "lakes");
     lakeFilter(!!(lakeOv && lakeOv[4]));
@@ -4983,6 +5382,30 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       (p.burn ? `<tr><td>Fire</td><td class="warn">${esc(p.burn)}</td></tr>` : "") +
       (p.flags ? `<tr><td>Notes</td><td>${esc(p.flags)}</td></tr>` : "") + `</table>${prof}</div>`;
   }
+  // A waterfall's or unmapped find's way to its creek profile, opened at it (the user, 2026-12-02: "when i click on a
+  // possible drop give me the option to go to the drop on the river profile"). A known fall's popup carries the link
+  // (06_map.py). An unmapped find's: the profile that draws its drop and the drop's own point where 06_map.py gives them
+  // (pq, pt); on a map built before them (no lbl.find_links), its creek's name, its icon's point (at its pool) and the
+  // drop's height, which profiles.html matches to the drop on that creek's profile. Once the card is drawn
+  // (map_shell.js, "shell-popup"), the link is a button of its own under the trailhead's directions, "See it on the
+  // creek profile", in place of the card's small Profile action.
+  function findProfile(p, ll) {
+    const q = p.pq && Array.isArray(p.pt) ? `q=${encodeURIComponent(p.pq)}&lat=${p.pt[0]}&lon=${p.pt[1]}`
+      : p.cr && !(D.lbl || {}).find_links ? `q=${encodeURIComponent(p.cr)}&lat=${ll.lat.toFixed(5)}&lon=${ll.lng.toFixed(5)}&h=${p.hm}` : null;
+    return q ? `<a href="profiles.html#${q}" target="_blank">See it on the creek profile ↗</a>` : "";
+  }
+  document.addEventListener("shell-popup", () => { const c = document.querySelector(".sh-pop .fall-card"); if (c) profileButton(c); });
+  function profileButton(el) {
+    const a = el.querySelector(".sh-acts a[href^='profiles.html']");
+    if (!a) return;
+    const b = document.createElement("a");
+    b.className = "sh-go fall-prof"; b.href = a.getAttribute("href"); b.target = "_blank";
+    const svg = a.querySelector("svg");
+    if (svg) b.append(svg);
+    b.append("See it on the creek profile");
+    a.closest(".sh-acts").before(b);
+    a.remove();
+  }
   function wireInteraction() {
     const routes = window.routesMaplibre ? routesMaplibre(map, D) : null;   // a reach's route (map_routes.js)
     const tip = new maplibregl.Popup({closeButton: false, closeOnClick: false, className: "tip", offset: 12, maxWidth: "300px"});
@@ -5061,16 +5484,26 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       if (h) map.setFeatureState(h, {hover: true});
       hovered = h;
     };
+    // Hover is for a mouse. A phone sends a mousemove just before each tap's click (iOS's compatibility events), and
+    // the hover, run a frame later, put the desktop label back over the map after the tap's sheet had opened, and
+    // left the creek widened, until the next tap (2026-12-01). So: none on a screen that can't hover, none for a while
+    // after a touch (an iPad with a trackpad, a touch laptop), and a tap drops the one waiting.
+    const canHover = matchMedia("(hover: hover)").matches;
+    let touchAt = -1e9;
+    map.getCanvasContainer().addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") touchAt = e.timeStamp; }, true);
     const onMove = () => {
       const e = pending;
       pending = null;
+      if (!e) return;
       const f = map.queryRenderedFeatures([[e.point.x - 4, e.point.y - 4], [e.point.x + 4, e.point.y + 4]], {layers: hoverIds})[0];
       map.getCanvas().style.cursor = f ? "pointer" : "";
       if (!f) { tip.remove(); setHover(null); return; }
       tip.setLngLat(e.lngLat).setHTML(tipHtml(f.layer.id, f.properties)).addTo(map);
       setHover(["streams", "trails", "roads"].includes(f.source) && f.id != null ? {source: f.source, id: f.id} : null);
     };
-    map.on("mousemove", e => { if (!pending) requestAnimationFrame(onMove); pending = e; });
+    map.on("mousemove", e => {
+      if (!canHover || e.originalEvent.timeStamp - touchAt < 1500) return;
+      if (!pending) requestAnimationFrame(onMove); pending = e; });
     map.getCanvas().addEventListener("mouseleave", () => { tip.remove(); setHover(null); });
     // On a phone a popup is about as wide as the screen, and MapLibre sets one beside the tapped point wherever that
     // isn't near the middle (anchor left or right) and doesn't pan it into view: a tap near an edge put it partly off the
@@ -5202,39 +5635,108 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     });
     // a popup whose content grew after it opened (map_gauges.js: a gauge's reading came in): placed again on a phone
     document.addEventListener("popup-grow", () => { if (!narrow()) fitDesk(); else if (popped && popped.isOpen()) place(); });
+    // What a tap or click is on. A mouse points to the pixel: the feature within 4 px. A fingertip covers ~40 px and
+    // a creek is a 1-3 px line, so a tap looked 4 px round missed most creeks (it opened nothing, or the land or
+    // wilderness area under the creek): on a touch screen it looks 4, then 10, then 16 px round, the nearest ring with
+    // something in it winning, and within 10 px a line or a point (a creek, a trail, a fall, a gauge) wins over an
+    // area it lies in.
+    const coarse = matchMedia("(pointer: coarse)").matches;
+    const pick = pt => {
+      let area = null;
+      for (const r of coarse ? [4, 10, 16] : [4]) {
+        const fs = map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], {layers: hoverIds});
+        const f = fs.find(x => x.layer.type !== "fill");
+        if (f) return f;
+        area = area || fs[0] || null;
+        if (area && r >= 10) return area;
+      }
+      return area;
+    };
+    let openSeq = 0;     // the popup asked for last (openAt): a record that comes in after a newer tap is dropped
     map.on("click", e => {
+      pending = null; tip.remove(); setHover(null);
+      openSeq++;
       if (window.mapTools && mapTools.measuring()) return;      // a tap adds a measuring point (map_tools.js)
-      let f = map.queryRenderedFeatures([[e.point.x - 4, e.point.y - 4], [e.point.x + 4, e.point.y + 4]], {layers: hoverIds})[0];
+      let f = pick(e.point);
+      // A drainage in focus (the list) or a search result's (map_search.js; its own tap handler ends the isolation outside
+      // the drainage: inside() above). The user 2026-12-02: "when i click on the drainage i want the ability to click on
+      // the streams within that drainage too". A tap outside the focus ends it (and opens what it is on). Inside, zoomed
+      // out, the small creeks are drawn only by streams-lo, whose lines carry no record: a tap on one zooms to it and
+      // opens its card.
+      if (focus && !iso) {
+        const at = drainAt(e.point);
+        if (at !== null && at !== focus) { focus = fork = null; restyle(); }
+      }
+      // Zoomed out (below 10) the small creeks are drawn only by streams-lo, whose lines carry no record, anywhere on the
+      // map (the overview, 2026-12-02: "make it general"): a tap whose nearest line within its reach (16 px a finger, 6 a
+      // mouse) is one of them zooms to that creek and opens its card, a creek of the drainage in focus or isolated where
+      // there is one. A point (a fall, a gauge), a lake under the tap or a line nearer wins as before.
+      const held = iso ? iso.d : focus;
+      if (map.getZoom() < 10 && map.getLayer("streams-lo") && (!f || !["symbol", "circle"].includes(f.layer.type) && !(["lakes", "lake-depth"].includes(f.layer.id) &&
+          map.queryRenderedFeatures([[e.point.x - 1, e.point.y - 1], [e.point.x + 1, e.point.y + 1]], {layers: ["lakes"]}).length))) {
+        const R = coarse ? 16 : 6, box = pt => [[pt.x - R, pt.y - R], [pt.x + R, pt.y + R]];
+        const lo = nearestOn(map.queryRenderedFeatures(box(e.point), {layers: ["streams-lo"]})
+          .filter(q => !held || q.properties.d === held), e.point);
+        const fl = f && f.layer.type === "line" ? nearestOn([f], e.point) : null;
+        if (lo && (!fl || lo.d2 < fl.d2)) {
+          const s = openSeq, ll = map.unproject([lo.x, lo.y]), d = lo.q.properties.d, o = lo.q.properties.o;
+          map.easeTo({center: ll, zoom: 11, duration: 700});
+          map.once("moveend", () => map.once("idle", () => {
+            if (s !== openSeq) return;                       // tapped again since
+            const pt = map.project(ll), r = 24;
+            // the creek of its drainage nearest the spot, one of its order first (at a confluence, not the river it joins)
+            const cs = map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], {layers: ["streams"]})
+              .filter(q => q.properties.d === d);
+            const g = nearestOn(cs.filter(q => q.properties.o === o), pt) || nearestOn(cs, pt);
+            if (g) openAt(ll, pt, "streams", g.q.properties, g.q.id);
+          }));
+          return;
+        }
+      }
       // where nothing else is, with the cell coverage layer on: each carrier's signal there (map_coverage.js)
       if (!f && !(f = window.cellSpot ? cellSpot() : null)) return;
       // a depth contour opens its lake's popup when the lakes are shown: over a deep lake the lines cover much of it
       if (f.layer.id === "lake-depth") f = map.queryRenderedFeatures(e.point, {layers: ["lakes"]})[0] || f;
-      openAt(e.lngLat, e.point, f.layer.id, f.properties, f.id);
+      // a waterfall or an unmapped find opens at its icon's own point, not where the finger touched: its card's link to
+      // the creek profile and its Share use it
+      const at = (f.layer.id === "falls" || f.layer.id === "unmapped") && f.geometry && f.geometry.type === "Point"
+        ? new maplibregl.LngLat(f.geometry.coordinates[0], f.geometry.coordinates[1]) : e.lngLat;
+      openAt(at, e.point, f.layer.id, f.properties, f.id);
     });
     // a feature's popup at a point of the map (point: where it is on the screen); live gauge readings and the trout
     // calendar's gauge line are filled in as it opens (map_gauges.js)
     openAt = (lngLat, point, id, p, fid) => {
       // a reach's, a drop's or a lake's whole record first (its detail: map_tiles.js), then its popup
       const tl = id === "streams" ? "streams" : p.dk ? StreamsTiles.layerOf(id) : null;
+      // Only the newest ask opens: tap A then B on a slow line ended with A's sheet over B's. A record that can't be
+      // had (no connection, not saved) opens a short popup that says so; it did nothing but log the error.
       if (tl && !p.__full) {
-        StreamsTiles.full(tl, p, fid).then(q => openAt(lngLat, point, id, Object.assign(q, {__full: 1}), fid), e => console.error(e));
+        const s = ++openSeq;
+        StreamsTiles.full(tl, p, fid).then(q => { if (s === openSeq) openAt(lngLat, point, id, Object.assign(q, {__full: 1}), fid); },
+          e => { console.error(e); if (s === openSeq) openAt(lngLat, point, id, Object.assign({}, p, {__full: 1, __err: 1}), fid); });
         return;
       }
+      openSeq++;
       // drop and gauge popups are HTML built by 06_map.py from our own data
-      const html = id === "streams" ? streamPop(p) : (id === "land" || id === "land-p") ? landPopup(p, lngLat.lat, lngLat.lng) : id === "parcels-f" ? landParcelPopup(p, lngLat.lat, lngLat.lng) : (id.startsWith("drop") || id === "gauges" || id === "trout" || id === "lakes" || (id === "falls" && p.html)) ? p.html
+      const html = p.__err ? `<div class="pp"><b>${esc(p.n || p.name || (id === "streams" ? "Unnamed creek" : "This place"))}</b>` +
+          (id === "streams" && p.d ? `<div class="dw">${where(p)}</div>` : "") +
+          `<div class="warn" style="margin-top:6px">Couldn't load its details (no connection?). Tap it again to retry.</div></div>`
+        : id === "streams" ? streamPop(p) : (id === "land" || id === "land-p") ? landPopup(p, lngLat.lat, lngLat.lng) : id === "parcels-f" ? landParcelPopup(p, lngLat.lat, lngLat.lng) : (id.startsWith("drop") || id === "gauges" || id === "trout" || id === "lakes" || (id === "falls" && p.html)) ? p.html
         : tipHtml(id, p) + (p.u && id.startsWith("poi") ? `<br><a href="${esc(p.u)}" target="_blank">${id === "poi-access" ?
             esc(String(p.src).split(", ")[0]) : "Forest Service"} page ↗</a>` : "");
       tip.remove();
       // with the cell coverage layer on, each carrier's signal at the spot, at the popup's foot (or the whole popup)
       const cellHtml = window.cellNote ? cellNote(lngLat, !html) : "";
+      if (!html && !cellHtml) return;
       // the page's layout (map_shell.js): every popup is its sheet (phone) or sidebar (desktop), placed by it
       if (window.mapShell && mapShell.on) {
         const ps = new maplibregl.Popup({className: "sh-pop", maxWidth: "none", focusAfterOpen: false})
           .setLngLat(lngLat).setHTML(html + cellHtml).addTo(map);
         closeFirst(ps);
         if (id === "streams") streamPopup = ps;
+        if (id === "unmapped" && !p.html) p.html = findProfile(p, lngLat);      // its card's link to the creek profile
         mapShell.popup(ps, {id, p, fid, lngLat, point});
-        if (routes && id === "streams") routes.show(fid, ps);
+        if (routes && id === "streams" && !p.__err) routes.show(fid, ps);
         if (window.gaugeLive) gaugeLive.fill(ps.getElement());
         return;
       }
@@ -5259,11 +5761,28 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     };
     // keep the 2D link pointed at the current view, with the layers that are on (layerPart, buildLayerPanel)
     const to2d = document.getElementById("to2d");
-    const sync = () => { const c = map.getCenter();
-      to2d.href = `${OTHER}#${c.lat.toFixed(5)},${c.lng.toFixed(5)},${Math.round(map.getZoom()) + 1}` + layerPart() +
-        (window.streamFilter ? streamFilter.part() : "") +          // and the stream filter (map_filter.js)
-        (window.streamSpecs ? streamSpecs.part() : "") +            // and the similar streams (map_specs.js)
-        (window.streamSearch ? streamSearch.part() : ""); };        // and the search (map_search.js)
+    // what is shown after the view: the layers, the stream filter (map_filter.js), the similar streams (map_specs.js),
+    // the search (map_search.js), the colours, the half-month and the focus (restoreState)
+    const shown = () => layerPart() + (window.streamFilter ? streamFilter.part() : "") +
+      (window.streamSpecs ? streamSpecs.part() : "") + (window.streamSearch ? streamSearch.part() : "") +
+      (mode !== "d" ? "&mode=" + (mode === "o" ? "order" : "fish") : "") + (calH !== null ? "&when=" + calH : "") +
+      (focus ? "&focus=" + layerLink.enc(focus) + (fork ? "&fork=" + layerLink.enc(fork) : "") : "");
+    const viewNow = () => { const c = map.getCenter();
+      return `${c.lat.toFixed(5)},${c.lng.toFixed(5)},${+(map.getZoom() + 1).toFixed(2)}`; };
+    let saveT = 0;
+    saveState = () => {
+      if (!restored) return;
+      clearTimeout(saveT);
+      saveT = setTimeout(() => {
+        const v = viewNow(), p = shown();
+        setAddress(v + (FLAT ? "" : `,${Math.round(map.getPitch())},${Math.round(map.getBearing())}`) + p);
+        const old = stRead() || {}, s = {h: v + p, t: Date.now()};
+        if (!FLAT) { s.p = Math.round(map.getPitch()); s.b = Math.round(map.getBearing()); }
+        else if (old.p != null) { s.p = old.p; s.b = old.b; }
+        stWrite(s);
+      }, 300);
+    };
+    const sync = () => { to2d.href = `${OTHER}#${viewNow()}${shown()}`; saveState(); };
     map.on("moveend", sync); sync();
     document.getElementById("layers").addEventListener("change", sync);
     document.addEventListener("streamfilter", sync);

@@ -2391,6 +2391,52 @@
     ]
    }
   },
+  "06p_pages/all": {
+   "box": "all",
+   "changed_data": true,
+   "code": {
+    "scripts/06p_pages.py": "8e9b1e45b129ad866333f9fd08c8a97f24f4902e",
+    "scripts/build_stamp.py": "fc0494c9dd2efc882e71071280dab88aacbb0bce",
+    "scripts/config.py": "ed36eff30c562cb476d564ce53dbd559f7c19c56",
+    "scripts/layer_order.js": "69b59809ccae23be68e565d24ebcadc266946ecb",
+    "scripts/map3d.html": "4f62021fe6e7d425bd521bfaac6bb320088248e0",
+    "scripts/map_calendar.js": "96138b99472e59b7043f7d527fc574b62caf72e6",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_filter.js": "30948179ed5f5421a78250df6282972ae8e4b290",
+    "scripts/map_gauges.js": "7ac2704a20895c2076b0e567aa977353c4e63b47",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_routes.js": "3848e6ba93fba685e6ca01db13960a3bb7fce212",
+    "scripts/map_score.js": "2e1eccff5724b1ae40e3c0ce54e81f97334250ac",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/map_shell.js": "c99cceee3877790f3eb3499871cab4e45d90d6cb",
+    "scripts/map_specs.js": "72c9f1f5e31f18a0ba4cb3da74ed8532029c587b",
+    "scripts/map_tools.js": "75cb1f37c38961f711a9b12f2a22faa8782c594d",
+    "scripts/pages.py": "740338dbcdab38f65a4a037f46ae0de1a0f28c12",
+    "scripts/profiles.html": "61da62053cab5e9e0001bef8225966d63a57d797",
+    "scripts/troutcal.py": "4636d464fae3560bc560587f9e2aa6547e7c70e2",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "cd09b491ca49f0cec142d455e34206077a1c30ce",
+   "edited_during": [],
+   "ended": 1796240923.127588,
+   "ended_at": "2026-12-02 11:48:43",
+   "pid": 23548,
+   "started": 1796240922.7700758,
+   "started_at": "2026-12-02 11:48:42",
+   "status": "ended",
+   "step": "06p_pages",
+   "uncommitted": [],
+   "wrote": {
+    "stream_map.html": [
+     1796240923127338049,
+     443075
+    ],
+    "stream_map_3d.html": [
+     1796240923126116401,
+     443037
+    ]
+   }
+  },
   "07_road_closures/all": {
    "box": "all",
    "changed_data": true,
@@ -3664,69 +3710,69 @@
    "code": {
     "scripts/12_profiles.py": "ad29ce63e1162292c8923c5fcf7f3e9e4423060d",
     "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/build_stamp.py": "fc0494c9dd2efc882e71071280dab88aacbb0bce",
     "scripts/config.py": "ed36eff30c562cb476d564ce53dbd559f7c19c56",
     "scripts/creekprofiles.py": "5835486d79173bd7f225afa03328f738592c34a3",
-    "scripts/map3d.html": "32224baa83db07ca4755f83b978f9ef8fa211718",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map3d.html": "4f62021fe6e7d425bd521bfaac6bb320088248e0",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
     "scripts/map_drainages.js": "5f4c54c8b1293c459f9c75e15ed46bd12bb2bd3c",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
     "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
     "scripts/profilefiles.py": "4c93d8990bbb66834325630d7f27b97651704acc",
-    "scripts/profiles.html": "d6f4132e9358b39b87b6fe1006e0dddedce813df",
+    "scripts/profiles.html": "61da62053cab5e9e0001bef8225966d63a57d797",
     "scripts/units.py": "457d91b748911ac1641330db9f64539d2e8e7af5",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "15b6c6510647b8a71140f4c2b39bfa5e4018f5cf",
+   "commit": "cd09b491ca49f0cec142d455e34206077a1c30ce",
    "edited_during": [],
-   "ended": 1796232811.240653,
-   "ended_at": "2026-12-02 09:33:31",
-   "pid": 75062,
-   "started": 1796232758.996811,
-   "started_at": "2026-12-02 09:32:38",
+   "ended": 1796240921.354305,
+   "ended_at": "2026-12-02 11:48:41",
+   "pid": 23110,
+   "started": 1796240879.7029881,
+   "started_at": "2026-12-02 11:47:59",
    "status": "ended",
    "step": "12_profiles",
    "uncommitted": [],
    "wrote": {
     "profiles.html": [
-     1796232811239364515,
-     47646
+     1796240921351754665,
+     59528
     ],
     "profiles_index.js": [
-     1796232811237487189,
+     1796240921350400307,
      385564
     ],
     "profiles_piru.js": [
-     1796232811112337049,
+     1796240921226372605,
      1083436
     ],
     "profiles_san_bernardino.js": [
-     1796232810917009534,
+     1796240921057957001,
      1898663
     ],
     "profiles_san_gabriel.js": [
-     1796232810763886295,
+     1796240920923233977,
      1926417
     ],
     "profiles_san_jacinto.js": [
-     1796232811166691134,
+     1796240921280404392,
      845169
     ],
     "profiles_santa_ana_mtns.js": [
-     1796232811211040077,
+     1796240921324491621,
      752803
     ],
     "profiles_santa_monica.js": [
-     1796232810788616793,
+     1796240920947577551,
      401773
     ],
     "profiles_sespe.js": [
-     1796232811041804875,
+     1796240921162347425,
      1780599
     ],
     "profiles_sierra_pelona.js": [
-     1796232811117525353,
+     1796240921231655285,
      77713
     ]
    }
