@@ -9,17 +9,18 @@
 #                                    since 5f518d3 a clone's drivers build only in the clone (a baseline from before says so)
 #   baseline.sh list                 the baselines, newest first, with the commit and site commit each was made at
 set -u
-T=/Users/mac/Fishing; B=$T/baselines          # the baselines live only in the project, whichever copy runs this
+source ${0:a:h}/oscompat.sh       # os_cwd, os_cp_clone; FISHING_ROOT (/Users/mac/Fishing on the Mac)
+T=$FISHING_ROOT; B=$T/baselines          # the baselines live only in the project, whichever copy runs this
 case ${1:-} in
 make)
   name=${2:?name}; dst=$B/$name
   [[ -e $dst ]] && { echo "STOP: $dst exists"; exit 1; }
   for p in $(pgrep -f 'run_[a-z_]+\.sh|[0-9][0-9][a-z]?_[a-z_]+\.py'); do
-    [[ $(lsof -a -p $p -d cwd -Fn 2>/dev/null | sed -n 's/^n//p') == $T/scripts ]] && { echo "STOP: a project build runs (pid $p)"; exit 1; }
+    [[ $(os_cwd $p) == $T/scripts ]] && { echo "STOP: a project build runs (pid $p)"; exit 1; }
   done
   [[ -z $(git -C $T status --porcelain -- scripts) ]] || { echo "STOP: scripts/ has uncommitted changes"; exit 1; }
   mkdir -p $dst || exit 1
-  for d in scripts data output; do cp -c -R $T/$d $dst/$d || { echo "STOP: clone of $d failed"; exit 1; }; done
+  for d in scripts data output; do os_cp_clone -R $T/$d $dst/$d || { echo "STOP: clone of $d failed"; exit 1; }; done
   rm -rf $dst/data/.hydro.lock
   { echo "baseline $name made $(date '+%Y-%m-%d %H:%M %Z')"
     echo "code    $(git -C $T log -1 --format='%h %s')"
@@ -31,7 +32,7 @@ clone)
   name=${2:?name}; dst=${3:?dest}; src=$B/$name
   [[ -f $src/BASELINE.txt ]] || { echo "STOP: no baseline $name (baseline.sh list)"; exit 1; }
   [[ -e $dst ]] && { echo "STOP: $dst exists"; exit 1; }
-  mkdir -p $dst && for d in scripts data output; do cp -c -R $src/$d $dst/$d || exit 1; done
+  mkdir -p $dst && for d in scripts data output; do os_cp_clone -R $src/$d $dst/$d || exit 1; done
   ln -s $T/.venv $dst/.venv; cp $src/BASELINE.txt $dst/
   echo "scratch root ready: $dst"; head -3 $src/BASELINE.txt
   echo "Run steps from $dst/scripts with AREA=<area> ../.venv/bin/python <step>.py. Re-run only from the step your change touches."

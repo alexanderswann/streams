@@ -11,6 +11,7 @@
 set -u
 REPO=${REPO:-${0:a:h:h:h}}; cd $REPO || exit 1
 PY=$REPO/.venv/bin/python
+source ${0:a:h:h:h}/scripts/oscompat.sh     # os_cwd, os_md5 (macOS and Linux)
 (( $# >= 2 )) || { echo "usage: install_patches.sh <expected HEAD> <patch>:<md5>:<message file> ..."; exit 2; }
 want=$1; shift
 head=$(git rev-parse --short HEAD)
@@ -19,13 +20,13 @@ head=$(git rev-parse --short HEAD)
 git diff --quiet -- scripts tools audit/scripts && git diff --cached --quiet -- scripts tools audit/scripts ||
   { echo "STOP: scripts/, tools/ or audit/scripts/ have local changes"; git status --short scripts tools audit/scripts; exit 1; }
 for p in $(pgrep -f 'python.* [0-9][0-9a-z_]*\.py'); do
-  cwd=$(lsof -a -p $p -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')
+  cwd=$(os_cwd $p)
   [[ $cwd == $REPO/scripts ]] && { echo "STOP: a pipeline step runs in the project: $(ps -o command= -p $p)"; exit 1; }
 done
 for spec in "$@"; do
   f=${spec%%:*}; rest=${spec#*:}; sum=${rest%%:*}; msg=${rest#*:}
   [[ -f $f && -f $msg ]] || { echo "STOP: missing $f or $msg"; exit 1; }
-  [[ -n $sum && $(md5 -q "$f") == ${sum}* ]] || { echo "STOP: md5 of $(basename $f) is $(md5 -q "$f"), reviewed ${sum:-none}"; exit 1; }
+  [[ -n $sum && $(os_md5 "$f") == ${sum}* ]] || { echo "STOP: md5 of $(basename $f) is $(os_md5 "$f"), reviewed ${sum:-none}"; exit 1; }
   for g in ${(f)"$(git apply --numstat "$f" | cut -f3-)"}; do
     [[ -n $(git status --porcelain -- "$g") ]] && { echo "STOP: $g, which $(basename $f) touches, has local changes"; exit 1; }
   done
