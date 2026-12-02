@@ -18,7 +18,9 @@
 #   audit/tables/build_<area>/ -> <clone root>/worker_checks/build_<area>/   the worker's build check (PREHANDOFF.md)
 # and the clone's scripts/ become main's committed tree (the code that made the data), so promote.py reads the clone as
 # main's. It ends with the overview's next command (run_promote.sh map ... --dry-run first).
-#   env PULL_SSH (default ssh: the command rsync and the checks reach the worker with), VERIFY=0, ALLOW_FAILED=1
+#   env PULL_SSH (default ssh: the command rsync and the checks reach the worker with), VERIFY=0, ALLOW_FAILED=1,
+#       EXPECT (default main: the commit or ref the worker's code must be, e.g. origin/worker-setup in a branch test)
+# The laptop can also send a map itself: push_map.sh, the same checks and copies the other way.
 set -u
 source ${0:a:h:h:h}/scripts/oscompat.sh       # os_cwd; FISHING_ROOT (/Users/mac/Fishing on the Mac)
 P=$FISHING_ROOT
@@ -34,7 +36,7 @@ done
 for p in $(pgrep -f 'run_[a-z_]+\.sh|[0-9][0-9][a-z]?_[a-z_]+\.py'); do
   [[ $(os_cwd $p) == $dest/scripts ]] && { echo "STOP: a build runs in $dest (pid $p)"; exit 1; }
 done
-main=$(git -C $P rev-parse main) || exit 1
+main=$(git -C $P rev-parse --verify "${EXPECT:-main}^{commit}") || exit 1
 
 # ---- the worker's state
 info=$($SSH $host sh -s <<EOF

@@ -5,6 +5,8 @@
 #                                                                 may end) and prints where its log is
 #   zsh ~/Fishing/tools/worker/build_map.sh status [<area>]       how a build is doing, or all builds' last state
 #   FOREGROUND=1 ... build_map.sh <area>                           run it here instead (a terminal you keep open)
+# WORKER_BRANCH (worker.env; default main): the branch built instead of main, e.g. worker-setup while these scripts are
+# tested before they are on main. Everything below that says main means that branch then.
 # Before it starts: the project is on main and has no local changes in scripts/, tools/, audit/ or tests/; it is brought
 # up to origin/main (fast-forward only); the area is one of config.py's AREAS or NEW_AREAS, or a test place in
 # tests/new_areas.json (then AREAS_FILE is set as new_area_test.sh does); never an archived map (config.py refuses);
@@ -53,14 +55,15 @@ fi
 log=${_BUILD_MAP_CHILD:-}
 
 cd $R || exit 1
-# the code: main, clean, up to origin/main
-[[ $(git rev-parse --abbrev-ref HEAD) == main ]] || { echo "STOP: $R is not on main"; exit 1; }
+# the code: main (or WORKER_BRANCH), clean, up to origin's
+B=${WORKER_BRANCH:-main}
+[[ $(git rev-parse --abbrev-ref HEAD) == $B ]] || { echo "STOP: $R is not on $B"; exit 1; }
 dirty=$(git status --porcelain --untracked-files=no -- scripts tools audit tests requirements.txt)
 [[ -z $dirty ]] || { echo "STOP: local changes (a worker builds main's code only):"; echo $dirty; exit 1; }
-git fetch -q origin main || echo "NOTE: could not reach GitHub: building the main here, $(git rev-parse --short HEAD)"
-git merge -q --ff-only origin/main 2>/dev/null || { echo "STOP: main here can't be brought up to origin/main"; exit 1; }
-[[ $(git rev-parse HEAD) == $(git rev-parse origin/main) ]] ||
-  { echo "STOP: main here has commits origin/main lacks (a worker builds GitHub's main only)"; exit 1; }
+git fetch -q origin "$B:refs/remotes/origin/$B" || echo "NOTE: could not reach GitHub: building the $B here, $(git rev-parse --short HEAD)"
+git merge -q --ff-only origin/$B 2>/dev/null || { echo "STOP: $B here can't be brought up to origin/$B"; exit 1; }
+[[ $(git rev-parse HEAD) == $(git rev-parse origin/$B) ]] ||
+  { echo "STOP: $B here has commits origin/$B lacks (a worker builds GitHub's $B only)"; exit 1; }
 commit=$(git rev-parse HEAD)
 # the area
 if ! AREA=$area AREA_SETUP=1 $PY -c "import sys; sys.path.insert(0, 'scripts'); import config" > /dev/null 2>&1; then
@@ -79,7 +82,8 @@ state() {   # state <running|done|failed> [exit] [summary lines...]
   $PY - $R/data/worker_$area.json "$area" "$from" $commit "$t0s" "$1" "${2:-}" "$log" "${@:3}" <<'PY'
 import json, os, sys, time
 p, area, frm, commit, started, st, rc, log, *summary = sys.argv[1:]
-d = dict(area=area, **{"from": frm}, commit=commit, started=started, state=st, log=log, host=os.uname().nodename,
+d = dict(area=area, **{"from": frm}, commit=commit, branch=os.environ.get("WORKER_BRANCH", "main"), started=started,
+         state=st, log=log, host=os.uname().nodename,
          areas_file=os.environ.get("AREAS_FILE", ""), summary=summary)
 if st != "running":
     d.update(ended=time.strftime("%Y-%m-%d %H:%M:%S"), exit=int(rc))
@@ -101,7 +105,7 @@ if command -v powershell.exe > /dev/null; then
 fi
 trap '[[ -n $awake ]] && kill $awake 2>/dev/null' EXIT INT TERM HUP
 
-echo "== build_map $area${from:+ from $from} on $(hostname), code ${commit[1,9]}, $(date '+%Y-%m-%d %H:%M:%S')"
+echo "== build_map $area${from:+ from $from} on $(hostname), code ${commit[1,9]} ($B), $(date '+%Y-%m-%d %H:%M:%S')"
 out=$(mktemp)
 cd $R/scripts && ./run_area.sh $area $from 2>&1 | tee $out
 rc=${pipestatus[1]}
@@ -110,5 +114,5 @@ rm -f $out
 cd $R
 state $( (( rc == 0 )) && echo done || echo failed ) $rc $summary
 echo "== build_map $area ended $(date '+%Y-%m-%d %H:%M:%S'), exit $rc: data/worker_$area.json"
-(( rc == 0 )) && echo "next, on the Mac: zsh /Users/mac/Fishing/tools/worker/pull_map.sh <this machine's ssh host> $area <scratch clone root>"
+(( rc == 0 )) && echo "next: zsh $R/tools/worker/push_map.sh <the Mac's ssh host> $area <scratch clone root on the Mac>   (or, on the Mac, pull_map.sh)"
 exit $rc
