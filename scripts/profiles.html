@@ -111,8 +111,8 @@ svg.spark { flex: none; }
 .note { font-size: 12px; color: var(--mute); margin: 10px 14px 30px; }
 .empty { color: var(--mute); font-size: 13px; padding: 30px 20px; text-align: center; }
 
-/* a computer: the list beside the creek */
-@media (min-width: 900px) {
+/* a computer: the list beside the creek (not a phone on its side: 926-956 px wide but about 430 tall) */
+@media (min-width: 900px) and (min-height: 600px) {
   #app { display: grid; grid-template-columns: 380px 1fr; height: 100vh; }
   #finder { overflow-y: auto; border-right: 1px solid var(--line); }
   #prof { display: block !important; overflow-y: auto; min-height: 0; }
@@ -298,9 +298,11 @@ $("#q").addEventListener("keydown", e => { if (e.key === "Enter" && st.rows[0]) 
 $("#qx").onclick = () => { $("#q").value = st.q = ""; $("#qx").hidden = true; refresh(); };
 
 // =================== one creek ===================
-const wide = () => innerWidth >= 900;
+const WIDE = matchMedia("(min-width: 900px) and (min-height: 600px)");    // as the CSS's computer layout
+const wide = () => WIDE.matches;
 let cur = null, cx = null, view = null;      // the creek, the cursor (a point of its profile), the stretch shown [mi, mi]
-let openSeq = 0;
+let openSeq = 0, listY = 0;
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";   // the page puts the list back itself
 function open(p, opts = {}) {
   const seq = ++openSeq;
   cur = p; cx = null; view = [0, p.len];
@@ -326,17 +328,20 @@ function open(p, opts = {}) {
     <p class="note">Elevation: the channel bottom on the hydro-conditioned USGS 3DEP DEM (33 ft cells), head on the left, mouth
       on the right, so short falls show as steep steps. Fish score, flow and trout water as on the map. Moving along the profile
       moves a ring along the creek on any open map of this area. <a href="../credits.html">Where the data comes from</a>.</p>`;
+  if (!wide() && !$("#finder").hidden) listY = scrollY;     // where the list was, for Back
   $("#prof").hidden = false;
   if (!wide()) $("#finder").hidden = true;
   document.querySelectorAll(".row.cur").forEach(r => r.classList.remove("cur"));
   document.querySelector(`.row[data-k="${p.k}"]`)?.classList.add("cur");
-  $("#pback").onclick = () => history.state && history.state.prof && history.length > 1 ? history.back() : closeProf();
+  // Back goes back only from an entry this page pushed (history.length counts entries ahead too, 2026-12-02)
+  $("#pback").onclick = () => history.state && history.state.back ? history.back() : closeProf();
   setMapLink();
   readout();
   if (!wide()) window.scrollTo(0, 0); else $("#prof").scrollTop = 0;
   const h = "#id=" + encodeURIComponent(p.id);
   clearTimeout(hashT);
-  hist(opts.replace ? "replaceState" : "pushState", { prof: 1 }, h);
+  // back: an entry of this page's own lies behind this one (kept when a creek is re-opened in place)
+  hist(opts.replace ? "replaceState" : "pushState", { prof: 1, back: opts.replace ? !!(history.state && history.state.back) : true }, h);
   return full(p).then(() => {
     if (seq !== openSeq) return;
     if (opts.mi != null) cx = nearest(p.d, opts.mi);
@@ -348,6 +353,7 @@ function closeProf() {
   $("#prof").hidden = true; $("#finder").hidden = false; cur = null;
   clearTimeout(hashT);
   hist("replaceState", null, location.pathname + location.search);
+  window.scrollTo(0, listY);          // the list where it was
 }
 // Back (the phone's swipe too) from a creek to the list, or to the creek before; a link's #id= or #q= opens its creek
 window.addEventListener("popstate", () => { if (location.hash.length > 1) fromHash(); else closeProf(); });
@@ -630,6 +636,11 @@ function fromHash() {
 refresh();
 if (location.hash.length > 1) fromHash();
 if (!cur && wide() && st.rows[0]) open(st.rows[0], { replace: true });
+// a window resized (or a tablet turned) across the computer layout's edge
+WIDE.addEventListener("change", () => {
+  if (wide()) { $("#finder").hidden = false; if (!cur && st.rows[0]) open(st.rows[0], { replace: true }); }
+  else if (cur) $("#finder").hidden = true;
+});
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => cur && cur.d && draw());
 window.__profilesReady = true;     // (tests)
 });
