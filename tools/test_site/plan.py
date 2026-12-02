@@ -4,12 +4,17 @@
 <old scripts dir> holds the code the root's map was built with (the baseline's scripts/, or the last deploy's);
 <new scripts dir> (default <root>/scripts) the code now (main + the patches). The files that differ are matched with the files each step loaded in
 its latest run on this map (output/<map>/build_stamp.json, "code"). Prints one line, "none" or "do" and the actions:
-    run:06_map              a file 06_map reads changed, other than the page template
-    page:map3d.html         06_map: scripts/map3d.html changed: its diff goes into the built pages (pagepatch.py)
-    inline:<file>           06_map: a file it inlines into the pages as it is (_page_file in 06_map.py: map_shell.js,
-                            map_filter.js, the map CSS ...) changed: the new text replaces the old in the pages (inline.py)
-                            page: and inline: come only when every file 06_map reads that changed is one of these (the
-                            page-only fast path, 2026-12-02: no build slot); anything else means run:06_map
+    run:06_map              a file 06_map reads changed, other than the page code (then run:06p_pages after it, where
+                            the code has the pages step)
+    pages:06p_pages         the page code alone changed (pages.PAGE_FILES, pages.py, 06p_pages.py): the two map pages
+                            written again by 06p_pages.py from the map as built, in seconds, no build slot (the user's
+                            split of the map step, 2026-12-02; the page-only fast path)
+    page:map3d.html         (code from before the pages step: 06_map wrote the pages) scripts/map3d.html changed: its
+                            diff goes into the built pages (pagepatch.py)
+    inline:<file>           (the same) a file 06_map inlined into the pages as it is changed: the new text replaces the
+                            old in the pages (inline.py)
+                            pages:, page: and inline: come only when every file 06_map reads that changed is page code
+                            (the page-only fast path, 2026-12-02: no build slot); anything else means run:06_map
     run:12_profiles         a file 12_profiles reads changed, other than the pages
     copy:profiles.html      12_profiles: only the pages changed: the page is copied in, as the step itself does
 then "changed <file>" lines, and "note <step>: <files>" for steps before 06_map that read a changed file: the test map
@@ -45,7 +50,7 @@ for r in runs:
         read.setdefault(s, set()).update(k.removeprefix("scripts/") for k in (r.get("code") or {}))
 hit = {s: sorted(set(changed) & read.get(s, set())) for s in steps}
 # a step's own script, new to this map (no run yet) or not in its record
-for s in ("06_map", "12_profiles"):
+for s in ("06_map", "06p_pages", "12_profiles"):
     if f"{s}.py" in changed:
         hit[s] = sorted(set(hit[s]) | {f"{s}.py"})
 do = []
@@ -53,9 +58,19 @@ do = []
 # map3d.html: they mention them) but read by one step only: 06_map draws map3d.html, 12_profiles copies profiles.html
 h6 = set(hit.get("06_map", [])) - {"profiles.html"}
 h12 = set(hit.get("12_profiles", [])) - {"map3d.html"}
-# the files 06_map puts into the pages as they are (06_map.py: _page_file("<name>")), by the code being deployed
-INLINE = set(re.findall(r'_page_file\("([^"]+)"\)', open(os.path.join(scr, "06_map.py")).read()))
+# the page code, by the code being deployed: what pages.py makes the pages of (06p_pages.py, since 2026-12-02), or before
+# it the files 06_map put into the pages as they are (06_map.py: _page_file("<name>")). A map built before the pages step
+# has no 06p_pages run, and 06_map's record names these files (its comments name map3d.html; its dead folium map reads
+# some of the scripts, which change none of its files)
+STEP_P = os.path.exists(os.path.join(scr, "06p_pages.py"))
+if STEP_P:
+    sys.path.insert(0, scr)
+    import pages
+    INLINE = set(pages.PAGE_FILES) | {"pages.py", "06p_pages.py"}
+else:
+    INLINE = set(re.findall(r'_page_file\("([^"]+)"\)', open(os.path.join(scr, "06_map.py")).read()))
 PAGES = {"map3d.html", "profiles.html"} | INLINE
+h6 |= {f for f in set(changed) & INLINE if STEP_P} | set(hit.get("06p_pages", []))     # the pages step's own code
 # main's drift (the overview, 2026-12-02): a file the patches leave as main has it, changed on main since the root was
 # built, and not page code: the test map keeps that step's old output (noted, as for the steps before 06_map), so a UI
 # patch deploy stays on the page-only fast path. Page code from main still goes in. (deploy.sh: REBUILD_MAIN=1 runs it.)
@@ -67,9 +82,10 @@ if mainscr:
     h6, h12 = h6 - drift, h12 - drift
 if h6:
     if h6 <= {"map3d.html"} | INLINE:
-        do += (["page:map3d.html"] if "map3d.html" in h6 else []) + [f"inline:{f}" for f in sorted(h6 & INLINE)]
+        do += ["pages:06p_pages"] if STEP_P else \
+            (["page:map3d.html"] if "map3d.html" in h6 else []) + [f"inline:{f}" for f in sorted(h6 & INLINE)]
     else:
-        do.append("run:06_map")
+        do += ["run:06_map"] + (["run:06p_pages"] if STEP_P else [])
 if h12:          # 12_profiles copies scripts/profiles.html beside its data; map3d.html is the maps' page, not its
     do.append("copy:profiles.html" if h12 == {"profiles.html"} else "run:12_profiles")
 print("do " + " ".join(do) if do else "none")

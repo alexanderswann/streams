@@ -2504,46 +2504,12 @@ only3d = json.dumps({k: v for k, v in X3D.items() if k not in SHARED_3D.values()
 only3d = only3d.replace("</", "<\\/").replace("<!--", "<\\u0021--")     # as when it was inline in the page's <script>
 with open(f"{MAP_OUT}/map3d_layers.js", "w") as f:
     f.write("if (window.MAP3D) Object.assign(window.MAP3D, " + only3d + ");\n")
-page3d = open(os.path.join(os.path.dirname(__file__), "map3d.html")).read()
-assert page3d.count("</head>") == 1, "map3d.html must have one </head>"
-page3d = page3d.replace("</head>", "<script>" + _page_file("map_filter.js") + "</script>\n<script>"   # the stream filters,
-                        + _page_file("map_specs.js") + "</script>\n</head>")          # the specs and similar streams
-page3d = page3d.replace("</head>", "<script>" + _page_file("map_gauges.js") + "</script>\n</head>")   # live gauges
-tag3d = f'<script src="../{weblib.LOADER}"></script>'
-assert page3d.count(tag3d) == 1, "map3d.html must load lib/streams/load.js once"
-assert page3d.count('StreamsLoad(["map3d_core.js"]') == 1, "map3d.html must run map3d_core.js (tiles.py)"
-assert page3d.count("<!--webapp-->") == 1, "map3d.html must hold <!--webapp--> once (weblib.head goes there)"
-page3d = weblib.localize(page3d.replace("<!--webapp-->", weblib.head("../")), "../")
-with open(f"{MAP_OUT}/stream_map_3d.html", "w") as f:
-    f.write(page3d.replace(tag3d, tag3d + "\n<script>" + _page_file("map_score.js") + "</script>\n<script>"
-                           + _page_file("layer_order.js") + "</script>\n<script>" + _page_file("map_routes.js") + "</script>\n<script>"
-                           + _page_file("map_land.js") + "</script>\n<script>" + _page_file("map_tools.js") + "</script>"
-                           + "\n<script>" + _page_file("map_search.js") + "</script>"      # the map search (names.js: tiles.py)
-                           # the page's layout, phone first (map_shell.js, the user's option A of 2026-11-30)
-                           + "\n<script>" + _page_file("map_shell.js") + "</script>"))
+# the pages (stream_map_3d.html, stream_map.html): 06p_pages.py, after this step (pages.py)
 
 print("streams", len(s_ll), "| drops", len(kp_ll))
 print(kp_ll.groupby(["region", "status"]).size().unstack(fill_value=0).to_string())
 
-# the trout calendar on both pages, after map_score.js (troutcal.py, map_calendar.js)
-troutcal.add_to_pages(MAP_OUT)
-# the cell coverage layer on the 3D page, before its own script reads it (map3d.html: cellMaplibre, cellSpot, cellNote)
-if LBL.get("cell"):
-    _js = _page_file("map_coverage.js")
-    assert "</script" not in _js.lower(), "map_coverage.js must not close its <script>"
-    with open(f"{MAP_OUT}/stream_map_3d.html") as f:
-        _p3 = f.read()
-    with open(f"{MAP_OUT}/stream_map_3d.html", "w") as f:
-        f.write(_p3.replace(tag3d, tag3d + "\n<script>" + _js + "</script>", 1))
-    del _p3, _js
 # vector tiles for the pages (tiles.py: map.pmtiles, detail.pmtiles, map3d_core.js, index.js, and the search's
 # names.js), from the files above
 import tiles
 tiles.build(MAP_OUT)
-# the 2D map: the 3D page as it now stands (its calendar and cell coverage in), flat (map3d.html: window.MAP_FLAT)
-with open(f"{MAP_OUT}/stream_map_3d.html") as f:
-    _p3 = f.read()
-assert _p3.count(tag3d) == 1
-with open(f"{MAP_OUT}/stream_map.html", "w") as f:
-    f.write(_p3.replace(tag3d, "<script>window.MAP_FLAT = 1;</script>\n" + tag3d, 1))
-del _p3

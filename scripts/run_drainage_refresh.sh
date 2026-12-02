@@ -27,7 +27,7 @@ for a in "$@"; do
     done
   fi
   if (( ok )); then
-    for s in 06_map 12_profiles; do
+    for s in 06_map 12_profiles 06p_pages; do
       echo "== $a $s $(date +%H:%M:%S)" >> $LOG
       AREA=$a $PY $s.py >> $LOG 2>&1 || { echo "FAILED $a $s $(date +%H:%M:%S)" >> $LOG; ok=0; break; }
     done

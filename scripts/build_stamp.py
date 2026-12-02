@@ -51,7 +51,7 @@ STEP_RE = re.compile(r"^([0-9]{2}[a-z]?_[a-z0-9_]+|watertemp|lake_bathymetry|fis
 SITE_STEPS = {"13_overview", "14_portable", "15_preview"}       # the site's pages, not an area's step
 TOLERATED = {"05d_lakes", "lake_bathymetry", "07_road_closures", "watertemp",
              "11b_calendar", "11c_land", "11d_parcels", "11e_coverage", "11f_bedrock"}   # the drivers go on without them
-PUBLISHED = {"map3d_data.js": "06_map", "stream_map.html": "06_map", "stream_map_3d.html": "06_map",
+PUBLISHED = {"map3d_data.js": "06_map", "stream_map.html": "06p_pages", "stream_map_3d.html": "06p_pages",  # pages.py
              "stream_map.js": "06_map", "map3d_layers.js": "06_map",   # the 2D page's script, the 3D map's own layers
              "routes_data.js": "06_map",                         # approach_routes.pack(), beside each map
              "profiles_index.js": "12_profiles", "hillshade.png": "05_score",

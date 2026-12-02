@@ -35,9 +35,10 @@
 #     baselines/ (the laptop) the root is seeded once by hand (below). Its code replaced by main's tree and the patches
 #     (git apply, in order; one that doesn't apply stops it), or by the branch's tree in build mode;
 #  2. per map, what changed against the code the map was last built with (plan.py). The page-only fast path: when the
-#     files 06_map reads that changed are only scripts/map3d.html and files it inlines as they are (map_shell.js,
-#     map_filter.js ...), map3d.html's diff goes into the built pages (pagepatch.py) and each inlined file's new text
-#     replaces its old (inline.py); one that finds no place means 06_map instead. scripts/profiles.html alone, for
+#     files that changed are only page code (pages.PAGE_FILES: map3d.html, map_shell.js, map_filter.js ...), 06p_pages.py
+#     writes the two pages again from the map as built, in seconds (code from before the pages step: map3d.html's diff
+#     goes into the built pages, pagepatch.py, and each inlined file's new text replaces its old, inline.py; one that
+#     finds no place means 06_map instead). A change 06_map reads runs 06_map, then 06p_pages. scripts/profiles.html alone, for
 #     12_profiles: the page copied in. Else the step runs, offline (NET_FAIL=1). Changes that feed earlier steps are
 #     listed (the map keeps their old output); FROM=<step> rebuilds from there with run_area.sh;
 #  3. tiles_check on the maps;
@@ -121,6 +122,10 @@ rebuild_maps() { # 2. per map
     for act in ${=plan[1]#do}; do
       [[ $act == none ]] && continue
       case $act in
+        pages:06p_pages)  # the page code alone: the two pages written again from the map as built (seconds, no slot)
+          if (cd $ROOT/scripts && AREA=$m NET_FAIL=1 ../.venv/bin/python 06p_pages.py > $H/logs/pages_$m.log 2>&1); then
+            done_+=("pages written by 06p_pages ($(tail -1 $H/logs/pages_$m.log))")
+          else tail -5 $H/logs/pages_$m.log; die "06p_pages failed on $m ($H/logs/pages_$m.log)"; fi ;;
         page:map3d.html)
           diff -u $ROOT/.base_scripts/map3d.html $ROOT/scripts/map3d.html > $H/logs/map3d.diff
           if $PY $S/pagepatch.py $H/logs/map3d.diff $ROOT/output/$m/stream_map.html $ROOT/output/$m/stream_map_3d.html | sed 's/^/   /'

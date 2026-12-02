@@ -32,8 +32,8 @@ DEST=$SITE/docs
 # session was still rebuilding and had not checked. Two tests, since a build pauses between its steps: no pipeline
 # step or run_*.sh driver running, and nothing in output/ written in the last 15 minutes.
 # With "now" (maps just built and checked), test runs launched from a session's scratchpad folder don't count, unless
-# they run a step that writes published files (03_hydrology, 06_map, 12_profiles, 13_overview, 15_preview) or are a
-# run_*.sh driver from scripts/. On 2026-11-20 scratch-only lake checks kept stopping checked publishes, which were
+# they run a step that writes published files (03_hydrology, 06_map, 06p_pages, 12_profiles, 13_overview, 15_preview)
+# or are a run_*.sh driver from scripts/. On 2026-11-20 scratch-only lake checks kept stopping checked publishes, which were
 # then copied by hand, around every guard here.
 scratch_run() {   # pid: true when the process or one of its parents runs a script kept in a scratchpad folder
   local p=$1 c
@@ -76,7 +76,7 @@ for pid in $(pgrep -f 'run_[a-z_]+\.sh|[0-9][0-9][a-z]?_[a-z_]+\.py'); do
     [[ -n $pcwd && ! ${(L)pcwd} =~ fishing ]] && continue
   fi
   clone_run $pid && continue
-  if [[ $2 == now && ! $cmd =~ '(03_hydrology|06_map|12_profiles|13_overview|15_preview)\.py' &&
+  if [[ $2 == now && ! $cmd =~ '(03_hydrology|06_map|06p_pages|12_profiles|13_overview|15_preview)\.py' &&
         ! $cmd =~ '(^| )(\./|[^ ]*/Fishing/scripts/)run_[a-z_0-9]+\.sh' ]]; then
     scratch_run $pid && continue
   fi

@@ -1,6 +1,7 @@
 #!/bin/zsh
 # Last steps for one or more areas, after run_mid.sh: current road closures, approach times, sun, drive times, the
-# water-temperature fit, context layers, the maps and the creek profiles.
+# water-temperature fit, context layers, the maps (06_map: data and tiles), the creek profiles and the map pages
+# (06p_pages, seconds: `run_area.sh <area> 06p_pages` or `batch.sh 06p_pages` after a change to the page code only).
 #   ./run_late.sh ne_ct        (logs to data/late_<area>.log)
 # Road closures (07): California's feeds in LA; a keyless feed in four of the other areas (none for NE Connecticut).
 # Stops an area at its first failure and goes on to the next area; exits 1 if any area stopped.
@@ -68,6 +69,8 @@ steps() {
   [[ -f ../output/$a/profiles.html ]] || cp profiles.html ../output/$a/profiles.html     # the page; 12_profiles.py writes its data
   run $a "" 12_profiles || return 1
   run $a "" fish_score_diagram ../output/$a/fish_score_diagram.png
+  # the two map pages from the page code and the map as built (pages.py), last: a page-only change rebuilds from here
+  run $a "" 06p_pages || return 1
 }
 
 failed=0

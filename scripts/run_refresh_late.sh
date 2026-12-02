@@ -6,7 +6,7 @@
 # layers up to date, online, before promote.py puts the clone into the project:
 #   from 11   11_context.py (fires, land, critical habitat, trout surveys and stocking, iNaturalist, gauges, debris
 #             flows), watertemp.py, 11b_calendar.py, 11e_coverage.py (cell coverage: it reads the FCC's files again
-#             only where the FCC has revised them), 06_map.py, 12_profiles.py, fish_score_diagram.py
+#             only where the FCC has revised them), 06_map.py, 12_profiles.py, fish_score_diagram.py, 06p_pages.py
 #   from 07   07_road_closures.py first (the closures and their "as of"); 08_hike.py, 10_sun.py and 09_drive.py again
 #             only where the closures came back different (they read road_closures.gpkg and nothing else of 07's;
 #             with the same features their outputs would be the same), then the steps of "from 11"
@@ -95,6 +95,7 @@ steps() {
   [[ -f ../output/$a/profiles.html ]] || cp ../output/la/profiles.html ../output/$a/profiles.html
   run $a "" 12_profiles || return 1
   run $a "" fish_score_diagram ../output/$a/fish_score_diagram.png
+  run $a "" 06p_pages || return 1
 }
 
 failed=0
