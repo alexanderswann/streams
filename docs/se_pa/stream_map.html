@@ -4283,7 +4283,9 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   const showPin = window.mapTools ? mapTools.pin(map, D.tiles.view) : () => {};
 
   let mode = "d", focus = null;
-  const LO_OP = 0.6;              // streams-lo's opacity (dimmed with the others by the focus and "Similar streams")
+  const LO_OP = 0.85;             // streams-lo's opacity (dimmed with the others by the focus and "Similar streams")
+  // streams-lo's width by order: 0.6 px (order 1) to 1.2 px (order 7) at zoom 5, 0.85 to 1.75 px at zoom 9
+  const LO_W = ["interpolate", ["linear"], ["zoom"], 5, ["+", 0.5, ["*", 0.1, OC]], 9, ["+", 0.7, ["*", 0.15, OC]]];
   let openAt = null;   // opens a feature's popup (wireInteraction)
   let calH = null;     // the half-month the fish colours are for (the trout calendar's "When"; null: any time)
   const focusMul =() => focus ? ["case", ["==", ["get", "d"], focus], 1, 0.1] : 1;
@@ -4400,11 +4402,13 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
 
     // streams: white casing on order 3+, then the coloured lines, big rivers drawn last
     // the smaller streams before their own zoom (tiles.py streams-lo, the user 2026-12-01: "i like how it shows how much
-    // water there is around"): thin light lines under all the others, up to zoom 10, where every reach has its own line
+    // water there is around", then "why when im zoomed out the smaller streams still dissapear"): under all the others
+    // up to zoom 10, where every reach has its own line, in the colours of the colour mode (restyle) and widened by
+    // order as the zoomed-in map, only thinner (LO_W)
     if (window.StreamsTiles && ((D.tiles || {}).layers || []).includes("streams-lo"))
       map.addLayer({id: "streams-lo", type: "line", source: "vt", "source-layer": "streams-lo", maxzoom: 10,
-        layout: {"line-cap": "round", "line-join": "round"},
-        paint: {"line-color": "#4f8fc9", "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.4, 9, 0.8], "line-opacity": LO_OP}});
+        layout: {"line-cap": "round", "line-join": "round", "line-sort-key": ["get", "o"]},
+        paint: {"line-color": PX("cd"), "line-width": LO_W, "line-opacity": LO_OP}});
     // the best remote trout water (fish score 55+), a wide orange band under the streams, as the 2D map had it
     map.addLayer({id: "best", type: "line", source: "streams", layout: {visibility: "none", "line-cap": "round", "line-join": "round"},
       filter: ["all", [">=", ["to-number", ["get", "fs"], 0], 55], ["!", ["has", "lk"]]],
@@ -4728,8 +4732,10 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     map.setPaintProperty("streams", "line-opacity", ["*", PX("o" + k), focusMul(), likeMul(0.12)]);
     map.setPaintProperty("like-glow", "line-width", zw("w" + k, 7));
     map.setPaintProperty("halo", "line-width", zw("w" + k, 2.6));
-    if (map.getLayer("streams-lo")) map.setPaintProperty("streams-lo", "line-opacity",
-      ["*", LO_OP, focus ? ["case", ["==", ["get", "d"], focus], 1, 0.1] : 1, likeMul(0) === 1 ? 1 : 0.12]);
+    if (map.getLayer("streams-lo")) {
+      map.setPaintProperty("streams-lo", "line-color", PX("c" + k));
+      map.setPaintProperty("streams-lo", "line-opacity", ["*", LO_OP, focus ? ["case", ["==", ["get", "d"], focus], 1, 0.1] : 1, likeMul(0) === 1 ? 1 : 0.12]);
+    }
     map.setPaintProperty("halo", "line-opacity", ["*", focus ? ["case", ["==", ["get", "d"], focus], 0.85, 0] : 0.85, likeMul(0)]);
     map.setPaintProperty("fork-fill", "fill-opacity", mode !== "d" ? 0 : focus ? ["case", ["==", ["get", "drainage"], focus], 0.1, 0.02] : 0.08);
     map.setPaintProperty("divide", "line-opacity", focus ? ["case", ["==", ["get", "drainage"], focus], 0.7, 0.2] : 0.6);
