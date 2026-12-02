@@ -17,12 +17,16 @@
 #   8. the two private key files, by existence only: ~/.config/usgs/api_key and ~/.config/fcc/bdc_api. They are never
 #      read, printed or copied here; you put them there yourself (README.md)
 #   9. a smoke test: every script compiles, the libraries load, numba compiles, the drivers parse
-#   env FISHING_ROOT, LIDAR_STORE, SITE=0, PYVER (default 3.11.5)
+#   env FISHING_ROOT, LIDAR_STORE, SITE=0, PYVER (default 3.11.5), WORKER_BRANCH (default main: a branch to build
+#       instead, e.g. worker-setup to test these scripts before they are on main; kept in worker.env for build_map.sh)
+# A Claude session on the laptop may run it: where sudo needs a password, step 1 prints the apt command for the user
+# to run in the Ubuntu window, and stops.
 set -euo pipefail
 FISHING_ROOT=${FISHING_ROOT:-$HOME/Fishing}
 LIDAR_STORE=${LIDAR_STORE:-$HOME/fishing-lidar/lidar_tiles_2m}
 REPO=https://github.com/alexanderswann/streams.git
 PYVER=${PYVER:-3.11.5}
+BRANCH=${WORKER_BRANCH:-main}
 MF=$HOME/miniforge3
 ENVP=$MF/envs/fishing-py
 say() { printf '\n== %s\n' "$*"; }
@@ -36,7 +40,14 @@ need=(zsh git rsync curl ca-certificates build-essential procps psmisc unzip bzi
 missing=()
 for p in "${need[@]}"; do dpkg -s "$p" > /dev/null 2>&1 || missing+=("$p"); done
 if (( ${#missing[@]} )); then
-  sudo apt-get update -qq && sudo apt-get install -y -qq "${missing[@]}"
+  if sudo -n true 2> /dev/null || [[ -t 0 ]]; then
+    sudo apt-get update -qq && sudo apt-get install -y -qq "${missing[@]}"
+  else
+    echo "missing: ${missing[*]}. sudo needs your password: in the Ubuntu window, run"
+    echo "  sudo apt-get update && sudo apt-get install -y ${missing[*]}"
+    echo "then run setup_worker.sh again."
+    exit 1
+  fi
 else
   echo "all there"
 fi
@@ -55,15 +66,17 @@ got=$($ENVP/bin/python -c 'import sys; print(sys.version.split()[0])')
 echo "python $got at $ENVP/bin/python"
 [[ $got == "$PYVER" ]] || problems+=("Python is $got, the Mac's is $PYVER")
 
-say "3. the project in $FISHING_ROOT"
+say "3. the project in $FISHING_ROOT (branch $BRANCH)"
 if [[ ! -d $FISHING_ROOT/.git ]]; then
-  git clone -q --branch main $REPO "$FISHING_ROOT"
+  git clone -q --branch $BRANCH $REPO "$FISHING_ROOT"
 else
-  git -C "$FISHING_ROOT" fetch -q origin main
-  if [[ -z $(git -C "$FISHING_ROOT" status --porcelain --untracked-files=no) && $(git -C "$FISHING_ROOT" rev-parse --abbrev-ref HEAD) == main ]]; then
-    git -C "$FISHING_ROOT" merge -q --ff-only origin/main || problems+=("main here has commits origin/main lacks")
+  git -C "$FISHING_ROOT" fetch -q origin "$BRANCH:refs/remotes/origin/$BRANCH"
+  if [[ -n $(git -C "$FISHING_ROOT" status --porcelain --untracked-files=no) ]]; then
+    problems+=("$FISHING_ROOT has local changes: left as it is")
+  elif [[ $(git -C "$FISHING_ROOT" rev-parse --abbrev-ref HEAD) != "$BRANCH" ]]; then
+    git -C "$FISHING_ROOT" checkout -q -B "$BRANCH" "origin/$BRANCH"     # no local changes: nothing is lost
   else
-    problems+=("$FISHING_ROOT has local changes or is not on main: left as it is")
+    git -C "$FISHING_ROOT" merge -q --ff-only "origin/$BRANCH" || problems+=("$BRANCH here has commits origin/$BRANCH lacks")
   fi
 fi
 echo "code $(git -C "$FISHING_ROOT" log -1 --format='%h %s' | cut -c1-100)"
@@ -109,11 +122,12 @@ cat > ~/.config/fishing/worker.env <<EOF
 # written by tools/worker/setup_worker.sh: where the project and the lidar store are on this build machine
 export FISHING_ROOT="$FISHING_ROOT"
 export LIDAR_STORE="$LIDAR_STORE"
+export WORKER_BRANCH="$BRANCH"
 EOF
 for rc in ~/.zshenv ~/.bashrc; do
   grep -q 'fishing/worker.env' $rc 2>/dev/null || echo '[ -f ~/.config/fishing/worker.env ] && . ~/.config/fishing/worker.env' >> $rc
 done
-echo "FISHING_ROOT=$FISHING_ROOT LIDAR_STORE=$LIDAR_STORE (read by zsh, bash and tools/worker/*.sh)"
+echo "FISHING_ROOT=$FISHING_ROOT LIDAR_STORE=$LIDAR_STORE WORKER_BRANCH=$BRANCH (read by zsh, bash and tools/worker/*.sh)"
 
 say "7. the live site, for the build check's comparisons"
 if [[ ${SITE:-1} == 0 ]]; then
