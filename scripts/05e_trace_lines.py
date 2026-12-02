@@ -1,0 +1,271 @@
+"""Creek lines traced on lidar: each reach's drawn line moved onto the lowest ground in 2 m 3DEP lidar where that is
+clearly the channel (tracelines.py's rules). Only the line the maps draw changes: every reach keeps its two ends, its id
+and every value, and every step before 06_map.py works on 05_score.py's lines as before.
+
+The user chose it on 2026-12-01 ("Build it"), after the lidar-lines prototype (north Georgia, LA, the Smokies: the line's
+median height above the channel floor 0.4-0.85 m today, 0.1-0.2 m traced; report lidar-lines-two-maps-report.md in
+the overview's notes). Today's line is kept:
+- within 25 m of every road crossing (culverts and fills: lidar shows the road, not the pipe);
+- in lakes and ponds: the lakes the map draws (lakes.gpkg) and NHD's lakes, ponds and reservoirs of any size
+  (debris basins and settling ponds among them: Lytle Creek's basin, LA, was traced through), and on
+  hydro-flattened water (wide rivers);
+- wherever the trace isn't at least 0.3 m lower than today's line and at the bottom of its own cross-section (the
+  lowest ground on a +-10 m line square to the trace: the +-40 m corridor's minimum was a deeper unmapped ravine
+  in the steep Smokies);
+- where two traced lines would cross (the smaller creek keeps today's);
+- for a reach with no lidar in the store: offline (NET_FAIL, no network, the external drive unplugged), on a full
+  disk, or with no survey there. A dated NOTE says how many.
+
+Lidar: lidarstore.py, one file per lidar tile on the external drive (LIDAR_STORE), only the blocks the creeks need,
+each downloaded once (~1.5 MB per km of creek on a first build). The traced lines are kept by each reach's inputs
+(its line, the lines, roads, lakes and basins in its corridor, the rules), so a rebuild traces only reaches whose
+inputs changed: data/derived/<area>/_shared/traced_lines.gpkg.
+
+Writes output/<area>/streams_traced.gpkg (sid, src: the hash of 05_score's line it was traced from, kept, geometry in
+the area's CRS), which 06_map.py draws in place of a reach's line (or a piece's stretch of it) at 4 m simplification.
+TRACE_PROCS (4) processes trace at once.
+"""
+import os, sys, time, json, hashlib, datetime
+import numpy as np, pandas as pd, geopandas as gpd, shapely, pyogrio
+from shapely.geometry import box
+from config import REGIONS, MAP_OUT, RAW_ROOT, SHARED, SHARED_DERIVED, NATIONAL, EPSG, CRS, AREA
+import lakelidar, lidarstore, tracelines, netfetch
+
+RULES = "tracelines v2 2026-12-01 (across-line floor, NHD basins)"   # change it to trace every reach again
+OUT = f"{MAP_OUT}/streams_traced.gpkg"
+KEEP = f"{SHARED_DERIVED}/traced_lines.gpkg"
+PROCS = int(os.environ.get("TRACE_PROCS", "4"))
+ROAD_TYPES = {"motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link", "secondary",
+              "secondary_link", "tertiary", "tertiary_link", "unclassified", "residential", "service", "track"}
+P = dict(tracelines.P)
+t_start = time.time()
+
+# ---- 05_score.py's reaches, all ranges ----
+done = [r for r in REGIONS if os.path.exists(f"{MAP_OUT}/{r}/streams_scored.gpkg")]
+sc = pd.concat([gpd.read_file(f"{MAP_OUT}/{r}/streams_scored.gpkg",
+                              columns=["sid", "name", "area_km2", "in_lake", "len_drawn_m"]) for r in done],
+               ignore_index=True)
+sc = gpd.GeoDataFrame(sc, crs=4326).to_crs(EPSG)
+sc = sc[sc.geom_type == "LineString"].drop_duplicates("sid").reset_index(drop=True)
+L = sc.geometry.values
+r2 = lambda g: shapely.set_precision(g, 0.01)
+src = np.array([hashlib.sha1(shapely.to_wkb(r2(g))).hexdigest()[:16] for g in L])
+in_lake = (sc.in_lake.fillna(False).astype(bool) & sc.len_drawn_m.fillna(1.0).le(0)).values
+
+# ---- what keeps today's line: roads, lakes the map draws, NHD's lakes, ponds and reservoirs of any size ----
+roads = [gpd.read_file(f"{RAW_ROOT}/{r}/osm_roads.gpkg", columns=["highway"]).to_crs(EPSG)
+         for r in done if os.path.exists(f"{RAW_ROOT}/{r}/osm_roads.gpkg")]
+roads = gpd.GeoDataFrame(pd.concat(roads, ignore_index=True), crs=EPSG) if roads else \
+    gpd.GeoDataFrame(dict(highway=[]), geometry=[], crs=EPSG)
+roads = roads[roads.highway.isin(ROAD_TYPES)].reset_index(drop=True)
+water = []
+if os.path.exists(f"{SHARED_DERIVED}/lakes.gpkg"):
+    water.append(gpd.read_file(f"{SHARED_DERIVED}/lakes.gpkg").to_crs(EPSG).geometry)
+bb = gpd.GeoSeries([box(*v["bbox"]) for v in REGIONS.values()], crs=CRS)
+W_, S_, E_, N_ = bb.to_crs(4269).total_bounds
+n_basin = 0
+for hu in sorted({h for v in REGIONS.values() for h in v["hu4"]}):
+    g = f"{NATIONAL}/NHD_H_{hu}_HU4_GPKG.gpkg"
+    if not os.path.exists(g):
+        continue
+    lyr = next(l for l in pyogrio.list_layers(g)[:, 0] if l.lower() == "nhdwaterbody")
+    wb = gpd.read_file(g, layer=lyr, bbox=(W_, S_, E_, N_))
+    wb.columns = [c.lower() if c != "geometry" else c for c in wb.columns]
+    wb = wb[wb.ftype.isin([390, 436])]
+    n_basin += len(wb)
+    water.append(wb.to_crs(EPSG).geometry.force_2d())
+water = gpd.GeoSeries(pd.concat(water, ignore_index=True) if water else [], crs=EPSG)
+water = water[water.notna() & ~water.is_empty]
+water = gpd.GeoSeries(shapely.make_valid(water.values), crs=EPSG)
+print(f"{len(sc)} reaches ({int(in_lake.sum())} lying in a drawn lake keep their line); {len(roads)} road lines; "
+      f"{len(water)} lakes and NHD waterbodies ({n_basin} from NHD: lakes, ponds, reservoirs, basins)")
+
+# ---- each reach's inputs -> its key: a reach is traced again only when one changed ----
+tree = shapely.STRtree(L)
+rtree = shapely.STRtree(roads.geometry.values)
+wtree = shapely.STRtree(water.values)
+rd_h = np.array([hashlib.sha1(shapely.to_wkb(r2(g))).hexdigest()[:12] for g in roads.geometry.values])
+wa_h = np.array([hashlib.sha1(shapely.to_wkb(shapely.set_precision(g, 0.1))).hexdigest()[:12] for g in water.values])
+corr = shapely.buffer(L, P["W"] + 2)
+key = []
+for i in range(len(L)):
+    oth = sorted(src[j] for j in tree.query(corr[i]) if j != i)
+    rh = sorted(rd_h[rtree.query(corr[i])])
+    wh = sorted(wa_h[wtree.query(corr[i])])
+    key.append(hashlib.sha1("|".join([RULES, src[i], ",".join(oth), ",".join(rh), ",".join(wh)]).encode())
+               .hexdigest()[:20])
+key = np.array(key)
+kept_old = {}
+if os.path.exists(KEEP):
+    k_ = gpd.read_file(KEEP)
+    kept_old = {k: (kp, g) for k, kp, g in zip(k_.key, k_.kept, k_.geometry.values)}
+todo = [i for i in range(len(L)) if not in_lake[i] and L[i].length >= 30 and key[i] not in kept_old]
+if os.environ.get("TRACE_ONLY"):            # a test: only the reaches whose sid matches (e.g. a range's "tellico:")
+    import re
+    todo = [i for i in todo if re.match(os.environ["TRACE_ONLY"], sc.sid.values[i])]
+print(f"traced before with the same inputs: {sum(key[i] in kept_old for i in range(len(L)))}; to trace: {len(todo)}")
+
+# ---- lidar: the blocks the reaches to trace need, downloaded once into the store ----
+store = lidarstore.store_ok()
+offline = os.environ.get("NET_FAIL", "") == "1"
+note = []
+cat = None
+if todo:
+    try:
+        cat, why_ = lidarstore.catalog(tuple(bb.buffer(3000).to_crs(4326).total_bounds), f"{SHARED}/cache")
+        if why_:
+            note.append(why_)
+    except Exception as ex:                       # noqa: BLE001  no catalogue at all: every reach keeps its line
+        note.append(f"no lidar catalogue ({type(ex).__name__}: {str(ex)[:80]})")
+        store = None
+if todo and store is None and cat is not None:
+    note.append(f"the lidar store {lidarstore.STORE} is not there (the external drive unplugged?): nothing was "
+                f"downloaded or written elsewhere")
+elif todo and cat is not None and store is not None:
+    def windows(i):
+        g = L[i]
+        n_ch = max(1, int(np.ceil((g.length - P["OVERLAP"]) / (P["CHUNK"] - P["OVERLAP"]))))
+        s_ = np.linspace(0, g.length, n_ch + 1)
+        for k in range(n_ch):
+            a = max(0.0, s_[k] - (P["OVERLAP"] / 2 if k else 0))
+            b = min(g.length, s_[k + 1] + (P["OVERLAP"] / 2 if k < n_ch - 1 else 0))
+            c = shapely.ops.substring(g, a, b).buffer(P["W"] + 2).bounds
+            yield (np.floor(c[0]), np.floor(c[1]), np.ceil(c[2]), np.ceil(c[3]))
+    t0 = time.time()
+    need = lidarstore.plan(cat, EPSG, [w for i in todo for w in windows(i)]) if not offline else {}
+    miss = {u: b - lidarstore.held(u) for u, b in need.items()}
+    miss = {u: b for u, b in miss.items() if b}
+    nb = sum(len(b) for b in miss.values())
+    print(f"lidar: {len(need)} tiles, {sum(len(b) for b in need.values())} blocks of 1 km needed; {nb} to download "
+          f"into {len(miss)} tile files ({time.time() - t0:.0f} s to plan)", flush=True)
+    if offline:
+        note.append("offline (NET_FAIL=1): no lidar downloaded")
+    elif miss:
+        from concurrent.futures import ThreadPoolExecutor
+        import threading
+        fails, got, stop, lock = [], [0], [None], threading.Lock()
+        def one(u):
+            if stop[0]:
+                return
+            if lidarstore.free_gb() < lidarstore.MIN_FREE_GB:
+                stop[0] = f"under {lidarstore.MIN_FREE_GB} GB free on the store's drive or the main disk"
+                return
+            if netfetch._forced(u):
+                stop[0] = "NET_FAIL"
+                return
+            try:
+                n_ = lidarstore.fetch(u, miss[u])
+                with lock:
+                    got[0] += n_
+            except Exception as ex:               # noqa: BLE001  a tile not downloaded: its reaches keep their line
+                fails.append(f"{os.path.basename(u)}: {str(ex)[:80]}")
+                if len(fails) >= 8 and got[0] == 0:
+                    stop[0] = "no tile could be downloaded (network down?)"
+        with ThreadPoolExecutor(6) as ex_:
+            list(ex_.map(one, sorted(miss)))
+        print(f"lidar downloaded: {got[0]} blocks in {time.time() - t0:.0f} s; {len(fails)} tiles failed"
+              + (f" ({'; '.join(fails[:3])})" if fails else ""), flush=True)
+        if stop[0]:
+            note.append(f"lidar downloads stopped: {stop[0]}")
+        if fails:
+            note.append(f"{len(fails)} lidar tiles not downloaded")
+
+# ---- trace (reading only the store) ----
+res = {}
+if todo and store is not None:
+    roads_u = roads.geometry.values
+    water_u = water.values
+
+    def work(chunk):
+        li = lidarstore.Lidar(cat, EPSG)
+        out = []
+        for i in chunk:
+            c = corr[i]
+            oth = [L[j] for j in tree.query(c) if j != i]
+            rd = roads_u[rtree.query(c)]
+            wt = water_u[wtree.query(c)]
+            try:
+                r = tracelines.trace(L[i], li.read, oth, shapely.union_all(rd) if len(rd) else None,
+                                     shapely.union_all(wt) if len(wt) else None, P)
+                out.append((i, r["kept"], shapely.to_wkb(r["geom"])))
+            except Exception as ex:               # noqa: BLE001  a reach that can't be traced keeps its line
+                out.append((i, f"error:{type(ex).__name__}", shapely.to_wkb(L[i])))
+        return out
+
+    # neighbours together (they read the same tile blocks): sorted along a 2.5 km grid, dealt in runs of 50
+    mid = shapely.line_interpolate_point(L[todo], 0.5, normalized=True)
+    order = np.lexsort((shapely.get_x(mid) // 2500, shapely.get_y(mid) // 2500))
+    ordered = [todo[k] for k in order]
+    chunks = [ordered[k:k + 50] for k in range(0, len(ordered), 50)]
+    t0 = time.time()
+    if PROCS > 1 and len(chunks) > 1:
+        import multiprocessing as mp
+        with mp.get_context("fork").Pool(PROCS) as pool:
+            for k, out in enumerate(pool.imap_unordered(work, chunks)):
+                res.update({i: (kp, shapely.from_wkb(w)) for i, kp, w in out})
+                if k % 50 == 0:
+                    print(f"  {len(res)}/{len(todo)} traced ({time.time() - t0:.0f} s)", flush=True)
+    else:
+        for ch in chunks:
+            res.update({i: (kp, shapely.from_wkb(w)) for i, kp, w in work(ch)})
+    print(f"traced {len(res)} reaches in {time.time() - t0:.0f} s", flush=True)
+
+# ---- every reach's line: traced now, traced before with the same inputs, or today's ----
+kept = np.array(["today"] * len(L), dtype=object)
+geom = L.copy()
+for i in range(len(L)):
+    if in_lake[i]:
+        kept[i] = "in_lake"
+    elif i in res:
+        kept[i], geom[i] = res[i]
+    elif key[i] in kept_old:
+        kept[i], geom[i] = kept_old[key[i]]
+    elif L[i].length < 30:
+        kept[i] = "short"
+    else:
+        kept[i] = "no_lidar"
+# a reach is remembered only when its lidar was all there (a gap or an outage is tried again next build), with its own
+# result, before the crossing rule (which depends on the neighbours')
+remember = np.flatnonzero(np.isin(kept, ["traced", "same", "short", "chunks_disagree", "no_path"]))
+kp = gpd.GeoDataFrame(dict(key=key[remember], kept=kept[remember]), geometry=list(geom[remember]), crs=EPSG)
+
+# ---- crossings: where two lines would cross away from a shared end (5 m), the smaller creek keeps today's ----
+area = sc.area_km2.fillna(0).values
+changed = np.array([kept[i] == "traced" and not shapely.equals_exact(geom[i], L[i], 0) for i in range(len(L))])
+n_cross = 0
+for _ in range(5):
+    t_ = shapely.STRtree(geom)
+    a, b = t_.query(geom, predicate="crosses")
+    bad = set()
+    for i, j in zip(a, b):
+        if i >= j or not (changed[i] or changed[j]):
+            continue
+        ends = shapely.union_all([shapely.points(np.asarray(geom[k].coords)[[0, -1], :2]) for k in (i, j)]).buffer(5)
+        if geom[i].intersection(geom[j]).difference(ends).is_empty:
+            continue
+        k = i if (area[i] < area[j] and changed[i]) or not changed[j] else j
+        bad.add(k)
+    if not bad:
+        break
+    for k in bad:
+        geom[k], kept[k], changed[k] = L[k], "crossing_kept_today", False
+        n_cross += 1
+
+out = gpd.GeoDataFrame(dict(sid=sc.sid.values, src=src, kept=kept), geometry=list(geom), crs=EPSG)
+tmp = OUT + ".tmp.gpkg"
+out.to_file(tmp, driver="GPKG")
+os.replace(tmp, OUT)
+os.makedirs(SHARED_DERIVED, exist_ok=True)
+kp.to_file(KEEP + ".tmp.gpkg", driver="GPKG")
+os.replace(KEEP + ".tmp.gpkg", KEEP)
+
+km = lambda m: f"{out.geometry[m].length.sum() / 1000:,.0f} km"
+vc = pd.Series(kept).value_counts()
+moved = changed & (kept == "traced")
+print(f"creek lines: {int(moved.sum())} reaches drawn on the traced line ({km(moved)}); kept as today: "
+      + ", ".join(f"{k} {v}" for k, v in vc.items() if k != "traced") + f"; {n_cross} kept for a crossing")
+if note or (vc.get("no_lidar", 0) and todo):
+    msg = (f"NOTE {AREA}: {int(vc.get('no_lidar', 0))} reaches keep today's line for want of lidar "
+           f"({datetime.date.today():%b %d}): " + "; ".join(note or ["no survey or gaps there"]))
+    print(msg)
+print(f"05e done in {time.time() - t_start:.0f} s")

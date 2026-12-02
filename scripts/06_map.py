@@ -1201,7 +1201,49 @@ if lw_ is not None and len(lw_):
         s_show.loc[list(sh_new), "geometry"] = gpd.GeoSeries(list(sh_new.values()), crs=EPSG).to_crs(s_show.crs).values
     print(f"creek ends drawn on to the shore of the lake the routing runs them out of or into: {len(sh_gaps)} (median "
           f"{np.median(sh_gaps or [0]):.0f} m, longest {max(sh_gaps or [0]):.0f} m, {sum(sh_gaps):.0f} m in all)")
+# Creek lines traced on lidar (05e_trace_lines.py; the user chose it 2026-12-01): a reach's line, or a piece's stretch of
+# it, is drawn on its traced line, simplified at 4 m, with its own two end points. Only where the piece still lies on
+# the line 05e traced (its ends within 2 m of it, and 05_score's line unchanged since: the src hash): pieces drawn on
+# above (through breaks below dams, on to a lake's shore, across dams) and pieces in a lake keep today's line.
+tr_swap = {}
+if os.path.exists(f"{MAP_OUT}/streams_traced.gpkg"):
+    import hashlib
+    tr_ = gpd.read_file(f"{MAP_OUT}/streams_traced.gpkg")
+    tr_ = tr_[tr_.kept.eq("traced")]
+    sc_ = read("streams_scored.gpkg")[["sid", "geometry"]]
+    sc_ = gpd.GeoDataFrame(sc_, crs=4326).to_crs(EPSG).drop_duplicates("sid").set_index("sid").geometry
+    tr_ = tr_[tr_.sid.isin(sc_.index)]
+    tr_ = tr_[[hashlib.sha1(shapely.to_wkb(shapely.set_precision(sc_[s], 0.01))).hexdigest()[:16] == h
+               for s, h in zip(tr_.sid, tr_.src)]].set_index("sid").geometry
+    sw_g = s_show.geometry.to_crs(EPSG).values
+    sw_lk = s_show.lk_.fillna(False).astype(bool).values if "lk_" in s_show else np.zeros(len(s_show), bool)
+    for k_, (sid_, g_) in enumerate(zip(s_show.sid.astype(str).values, sw_g)):
+        if sw_lk[k_] or sid_ not in tr_.index or g_ is None or g_.geom_type != "LineString" or g_.length < 1:
+            continue
+        R_, T_ = sc_[sid_], tr_[sid_]
+        a_, b_ = shapely.Point(g_.coords[0][:2]), shapely.Point(g_.coords[-1][:2])
+        if R_.distance(a_) > 2 or R_.distance(b_) > 2:
+            continue
+        sa_, sb_ = R_.project(a_), R_.project(b_)
+        if sb_ - sa_ < 1:
+            continue
+        if sa_ < 2 and sb_ > R_.length - 2:
+            rep_ = T_
+        else:
+            ta_, tb_ = T_.project(R_.interpolate(sa_)), T_.project(R_.interpolate(sb_))
+            if tb_ - ta_ <= 1:
+                continue
+            rep_ = shapely.ops.substring(T_, ta_, tb_)
+        if rep_.geom_type != "LineString":
+            continue
+        cs_ = np.asarray(rep_.simplify(4.0).coords)[:, :2]
+        cs_[0], cs_[-1] = g_.coords[0][:2], g_.coords[-1][:2]
+        tr_swap[s_show.index[k_]] = shapely.LineString(cs_)
 s_show = s_show.assign(geometry=shapely.set_precision(s_show.geometry.simplify(0.00008).values, 1e-5))
+if tr_swap:
+    s_show.loc[list(tr_swap), "geometry"] = shapely.set_precision(
+        gpd.GeoSeries(list(tr_swap.values()), crs=EPSG).to_crs(s_show.crs).values, 1e-5)
+print(f"creek lines drawn on their lidar trace (05e_trace_lines.py): {len(tr_swap)} of {len(s_show)} pieces")
 s_show = s_show[~s_show.geometry.is_empty & (s_show.geom_type == "LineString")]
 mid_ll = s_show.geometry.interpolate(0.5, normalized=True)
 nz = lambda v, nd=0: None if pd.isna(v) else round(float(v), nd) if nd else int(round(float(v)))

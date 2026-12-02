@@ -11,7 +11,8 @@ buildslot_acquire "${0:t} $*"
 # down for a minute) before it counts as failed. With the network down they finish on their last good copies, so a
 # failure here means a source with no copy at all (or a fault in the step).
 NET_STEPS=(01_download_dem 02_download_vectors 02b_download_flow 02c_pct 02d_trails 02e_access 02f_known_falls
-           02g_greenness 02h_buried_inputs 05_score 05d_lakes lake_bathymetry 07_road_closures 08_hike 09_drive 11_context watertemp)
+           02g_greenness 02h_buried_inputs 05_score 05d_lakes lake_bathymetry 07_road_closures 08_hike 09_drive 11_context watertemp
+           05e_trace_lines)
 NET_PAUSE=${NET_PAUSE:-120}
 
 # FROM=<step> (run_area.sh's second word): the build starts at that step and leaves the steps before it as they are,
@@ -75,6 +76,9 @@ steps() {
   # rerun yet was read on its own box's areas (05b prints a NOTE then)
   for r in $ranges; do run $a $r 05c_drainages || return 1; done
   for r in $ranges; do run $a $r 05b_flow || return 1; done
+  # creek lines traced on lidar (05e_trace_lines.py: the line the maps draw, on the channel; the user chose it
+  # 2026-12-01): it downloads lidar to the external drive; without it the maps draw 05_score.py's lines
+  run $a "" 05e_trace_lines || echo "NOTE $a: creek lines not traced on lidar this build; the maps draw today's lines" >> $LOG
   run $a "" 02d_trails || return 1
   run $a "" 02e_access || return 1
   # the area's long-distance trail, where config.py lists one (the script stops by itself where there is none)

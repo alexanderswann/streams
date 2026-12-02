@@ -93,9 +93,10 @@ def catalog(bounds_ll, cache):
             js = dict(tiles=[dict(title=x["title"], url=x["downloadURL"], bbox=x["boundingBox"], pub=x.get("publicationDate"))
                              for x in items if x.get("downloadURL", "").endswith(".tif")],
                       units=wu)
-            with open(p + ".tmp", "w") as f:
+            tmp = f"{p}.{os.getpid()}.tmp"      # two builds refreshing it at once each write their own (2026-12-01)
+            with open(tmp, "w") as f:
                 json.dump(js, f)
-            os.replace(p + ".tmp", p)
+            os.replace(tmp, p)
             return js
         js = netfetch.keep_old(p, refresh, "lidar catalogue")
         js = json.load(open(p)) if js is None else js
