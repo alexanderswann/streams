@@ -36,7 +36,8 @@ completeness_swim_misses.csv, and completeness.md (one short table per map).
     audit/scripts/completeness.sh <label> <maps folder>        (the same, as run_all.sh is run)
 """
 import sys, os, re, ast, io, json, glob, zipfile, pickle, hashlib, time
-os.environ.setdefault("AUDIT_CACHE", "/Users/mac/Fishing/audit/cache")
+os.environ.setdefault("AUDIT_CACHE", "/Users/mac/Fishing/audit/cache" if sys.platform == "darwin" else      # a Linux worker:
+                      os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "audit", "cache"))
 import numpy as np, pandas as pd, geopandas as gpd, shapely, pyproj
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *                                   # noqa: F401,F403  (ROOT, SCR, SITE_DIR, TABLES, CACHE, ...)

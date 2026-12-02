@@ -10,7 +10,7 @@ Sides to measure are picked by environment variables:
                   tried before output/<area>/
 config.py is not imported (it creates folders): its AREAS table is read from the source text.
 """
-import ast, json, os, pickle, hashlib, subprocess, warnings
+import ast, json, os, pickle, hashlib, subprocess, sys, warnings
 import numpy as np
 import sitefile                       # a map file, plain or as the site keeps it (<name>.gz)
 
@@ -21,7 +21,9 @@ SCR = f"{ROOT}/scripts"
 CLONE = f"{ROOT}/publish/streams-site"
 SITE_DIR = os.environ.get("SITE_DIR", f"{CLONE}/docs")
 TABLES = os.environ.get("AUDIT_TABLES", f"{ROOT}/audit/tables")
-CACHE = os.environ.get("AUDIT_CACHE", "/private/tmp/claude-501/-Users-mac-Fishing/b1190042-de6e-4861-932a-f7b59d4a72e3/scratchpad/cache")
+# the download cache: on the Mac as it always was; on a Linux build machine (tools/worker/) audit/cache, which is gitignored
+CACHE = os.environ.get("AUDIT_CACHE", "/private/tmp/claude-501/-Users-mac-Fishing/b1190042-de6e-4861-932a-f7b59d4a72e3/scratchpad/cache"
+                       if sys.platform == "darwin" else f"{ROOT}/audit/cache")
 os.makedirs(TABLES, exist_ok=True)
 os.makedirs(CACHE, exist_ok=True)
 

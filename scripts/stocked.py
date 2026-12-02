@@ -8,12 +8,13 @@ scores low there. This score rates it for what it is: water an agency stocks, in
   qualifies  only a reach with stocking or delayed-harvest evidence (11_context.py's stock_prog): on an agency's
              stocked line along half or more of it (its stocked sections, hatchery-supported and delayed-harvest
              classes, heavily stocked streams), or named by one of its stocking sites (TWRA's, CDFW's plants,
-             Vermont's list). Every other reach has no stocked score (null), whatever its fish score
+             Vermont's list, ODFW's sites). Every other reach has no stocked score (null), whatever its fish score
   season     the half-months the reach is stocked and fished (season()): a delayed-harvest section's catch-and-release
              window (DH, by state: the one legal season the maps show, the user's "DH windows only"); else the
              months its agency stocks it: the agency's published schedule for its programme (PROGRAMS), with the
              weeks of its own dated records where the source has them (CT DEEP's and GA DNR's last stocking); in
-             California CDFW's own plants of the last 12 months alone; each with HOLD half-months after the last stocking (stocked fish are mostly caught or gone within
+             California CDFW's own plants of the last 12 months alone, in Oregon and Washington the weeks of ODFW's
+             schedule and WDFW's plants of the year alone; each with HOLD half-months after the last stocking (stocked fish are mostly caught or gone within
              weeks)
   temp_s     the water temperature in that season: the mean over its half-months of the trout calendar's thermal
              credit (troutcal.py: the reach's July-August estimate moved by the area's measured seasonal curve), on
@@ -111,7 +112,8 @@ PROGRAMS = {
     "DE": (hm(3, 16), hm(4, 30)),          # April, before and after the opener
     "CT": (hm(3, 1), hm(5, 15)),           # late February to mid-May
     "VT": (hm(4, 1), hm(5, 31)),           # spring
-}       # (California: CDFW's own plants of the last 12 months, by water: no programme)
+}       # (California: CDFW's own plants of the last 12 months, by water; Oregon and Washington: the weeks ODFW's schedule
+        # and WDFW's plants give, troutdata.py: no programme)
 
 
 def dh_window(state, text=None):

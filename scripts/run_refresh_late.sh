@@ -11,7 +11,7 @@
 #             only where the closures came back different (they read road_closures.gpkg and nothing else of 07's;
 #             with the same features their outputs would be the same), then the steps of "from 11"
 # The steps and their order are run_late.sh's, in the clone's own scripts/ (never the project's), each failure handled
-# as run_late.sh does (a download step tried once more after NET_PAUSE; 07, watertemp, 11b_calendar and 11e_coverage may
+# as run_late.sh does (a download step tried once more after NET_PAUSE when the network failed it; 07, watertemp, 11b_calendar and 11e_coverage may
 # fail with a NOTE; any other failure stops that map). The Adirondack maps run last and adk_northwest last of all: its
 # water-temperature fit reads the other three maps' sites (watertemp.py's group fit). Logs: <clone>/data/late_<map>.log.
 # One build slot for the whole run, in the critical lane where buildslot.sh has one, given up between maps only to a
@@ -22,8 +22,9 @@ set -u
 clone=${1:?clone root}; from=${2:?from 11 or 07}; shift 2
 (( $# )) || { echo "usage: run_refresh_late.sh <clone root> <11|07> <map> ..."; exit 2; }
 [[ $from == 11 || $from == 07 ]] || { echo "from: 11 or 07"; exit 2; }
+source ${0:a:h}/oscompat.sh       # os_mktemp_d, os_cp_clone; FISHING_ROOT (/Users/mac/Fishing on the Mac)
 cd $clone/scripts || exit 1
-[[ ${PWD:A} == /Users/mac/Fishing/scripts ]] && { echo "STOP: that is the project, not a clone"; exit 1; }
+[[ ${PWD:A} == $FISHING_ROOT/scripts ]] && { echo "STOP: that is the project, not a clone"; exit 1; }
 PY=../.venv/bin/python
 unset NET_FAIL http_proxy https_proxy HTTP_PROXY HTTPS_PROXY GDAL_HTTP_PROXY      # online: the point of the refresh
 export PYTHONDONTWRITEBYTECODE=1
@@ -31,21 +32,23 @@ NET_STEPS=(07_road_closures 08_hike 09_drive 11_context watertemp 11e_coverage)
 NET_PAUSE=${NET_PAUSE:-120}
 maps=(${(@)@:#adk_*} ${(@M)@:#adk_*})                               # the Adirondack maps last,
 (( ${maps[(Ie)adk_northwest]} )) && maps=(${maps:#adk_northwest} adk_northwest)   # adk_northwest last of all
+source ${0:a:h}/netretry.sh    # net_failed, why_failed: a download step is tried again only after a network failure
 source ${0:a:h}/buildslot.sh    # the copy beside this script (the project's): the slots are machine-wide, and it has the
 export BUILDSLOT_PRIORITY=critical   # critical lane even when the clone's own copy predates it
 buildslot_acquire "refresh_late from $from: $maps"
 
 run() {   # run <map> <range or ""> <script> [args]: as run_late.sh's run()
-  local try=1
+  local try=1 n0
   while true; do
     echo "== $1/${2:-all} $3 $(date +%H:%M:%S)" >> $LOG
+    n0=$(wc -l < $LOG)
     if [[ -n $2 ]]; then AREA=$1 REGION=$2 $PY $3.py ${@:4} >> $LOG 2>&1; else AREA=$1 $PY $3.py ${@:4} >> $LOG 2>&1; fi \
       && return 0
-    if (( try == 1 && ${NET_STEPS[(Ie)$3]} )); then
+    if (( try == 1 && ${NET_STEPS[(Ie)$3]} )) && net_failed $LOG $n0; then
       echo "RETRY $1/${2:-all} $3 $(date +%H:%M:%S): it downloads; once more in $NET_PAUSE s" >> $LOG
       sleep $NET_PAUSE; try=2
     else
-      echo "FAILED $1/${2:-all} $3 $(date +%H:%M:%S)" >> $LOG; return 1
+      echo "FAILED $1/${2:-all} $3 $(date +%H:%M:%S)" >> $LOG; echo "  why: $(why_failed $LOG $n0)" >> $LOG; return 1
     fi
   done
 }
@@ -69,7 +72,7 @@ steps() {
   local a=$1 r keep
   local ranges=($(AREA=$a $PY -c "import config; print(' '.join(config.REGIONS))"))
   if [[ $from == 07 ]]; then
-    keep=$(mktemp -d -t refresh); [[ -f ../output/$a/road_closures.gpkg ]] && cp -c ../output/$a/road_closures.gpkg $keep/
+    keep=$(os_mktemp_d refresh); [[ -f ../output/$a/road_closures.gpkg ]] && os_cp_clone ../output/$a/road_closures.gpkg $keep/
     run $a "" 07_road_closures || echo "NOTE $a: road closures not fetched; continuing without fresh ones" >> $LOG
     if same_closures $keep/road_closures.gpkg ../output/$a/road_closures.gpkg; then
       echo "== $a: the closures' features are the same as the test's: 08_hike, 10_sun and 09_drive stand" >> $LOG

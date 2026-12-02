@@ -1025,7 +1025,8 @@ evidence gets a **stocked-trout score** (the user, 2026-12-01: "Second score + t
   downloads as the trout records; `11_context.py` writes `stock_*`). No other reach has one.
 - **season:** a delayed-harvest section's catch-and-release window (`stocked.DH`, by state: the one legal season the
   maps show); otherwise the agency's published stocking months (`stocked.PROGRAMS`) with the reach's own stocking
-  dates where the source has them (CDFW's plants alone in California), and a month after the last stocking.
+  dates where the source has them (CDFW's plants alone in California; ODFW's scheduled weeks and WDFW's plants alone
+  in Oregon and Washington), and a month after the last stocking.
 - **temp_s / flow_s:** the trout calendar's thermal credit (rainbow/brown curve) and flow parts (runoff, low water,
   dry months, ice), averaged over the season: the water as it is when it is stocked, not in July–August.
 - **length:** the season's half-months over 16 (8 months full). **size:** as the fish score's, without the brook-trout
@@ -1036,7 +1037,11 @@ evidence gets a **stocked-trout score** (the user, 2026-12-01: "Second score + t
   × 1 where no count is published. PFBC's yearly section allocations (planned, over each section's miles) and
   Vermont's stocking search (actual numbers of the latest year, per water and town, over the miles the map reads its
   sites on), and CT DEEP's annual Fish Stocking Report (PDF, read with pypdf: the adult trout of each stream row of
-  the year it reports, actual, over the miles of DEEP's stocked lines it names by water and town). Popups give the
+  the year it reports, actual, over the miles of DEEP's stocked lines it names by water and town); ODFW's weekly
+  stocking schedule (legal, trophy and brood trout planned this calendar year, at ODFW's stocking sites from its
+  regional Google My Maps, joined by the water's name within the schedule zone's region) and WDFW's fish plants
+  (data.wa.gov: actual catchable trout of the year, on SWIFD's line of the stream's name where one stream in the area
+  has it). Popups give the
   count, its year and whether planned or actual (`sf`).
 - No remoteness and no access bonus (the user: "Neutral"); no warm-water or heat gate (the season stands for them).
 The pages' fish-score key has Wild / Stocked / Best of the two; the score filter and "When" follow it. Popups show

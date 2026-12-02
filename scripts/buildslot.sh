@@ -37,10 +37,19 @@
 # clear. (Copies of this file from before the critical lane read 0c tickets the same way: they sort between 0 and 1.)
 # Tests only: BUILDSLOT_DIR (another folder), BUILDSLOT_KIND (project|critical|scratch), BUILDSLOT_POLL (seconds between
 # looks).
-BUILDSLOT_DIR=${BUILDSLOT_DIR:-/private/tmp/fishing-build-slots}
+# The same on a Linux build machine (tools/worker/), with /tmp for /private/tmp, the project in FISHING_ROOT (default
+# ~/Fishing there) and GNU date: the Mac's lines are the first branch, unchanged.
+if [[ $OSTYPE == darwin* ]]; then
+  BUILDSLOT_DIR=${BUILDSLOT_DIR:-/private/tmp/fishing-build-slots}
+  _bs_project=${FISHING_ROOT:-/Users/mac/Fishing}/scripts
+  _bs_at() { date -r $1 $2 }                     # _bs_at <epoch> +<format>
+else
+  BUILDSLOT_DIR=${BUILDSLOT_DIR:-/tmp/fishing-build-slots}
+  _bs_project=${FISHING_ROOT:-$HOME/Fishing}/scripts
+  _bs_at() { date -d @$1 $2 }
+fi
 _bs_max=2
 _bs_poll=${BUILDSLOT_POLL:-5}
-_bs_project=/Users/mac/Fishing/scripts
 _bs_slot=""
 _bs_ticket=""
 _bs_home=""        # run mode: the folder of the command's script (below); a sourced driver goes by its own folder
@@ -88,7 +97,7 @@ _bs_holders() {   # the holders, for a message
   for s in $BUILDSLOT_DIR/slot.*(N@); do
     info=$(readlink $s 2>/dev/null) || continue
     parts=("${(@s:|:)info}")
-    out+=("${s:t}: $parts[5] ($parts[3], pid $parts[1], since $(date -r $parts[4] +%H:%M))")
+    out+=("${s:t}: $parts[5] ($parts[3], pid $parts[1], since $(_bs_at $parts[4] +%H:%M))")
   done
   print -r -- ${(j:; :)out:-none}
 }
@@ -209,7 +218,7 @@ if [[ $ZSH_EVAL_CONTEXT == toplevel ]]; then     # run as a command, not sourced
       mkdir -p $BUILDSLOT_DIR; _bs_clean
       print -r -- "holders: $(_bs_holders)"
       _bs_frozen && print -r -- "frozen: $(cut -d'|' -f4 $BUILDSLOT_DIR/publish.freeze) is pending (pid $(cut -d'|' -f1 $BUILDSLOT_DIR/publish.freeze)): test runs wait"
-      for f in $BUILDSLOT_DIR/wait.*(N.on); do print -r -- "waiting: ${${$(<$f)#*|}} (pid ${f:e}, since $(date -r $(( 10#${${f:r}:e} )) +%H:%M:%S))"; done
+      for f in $BUILDSLOT_DIR/wait.*(N.on); do print -r -- "waiting: ${${$(<$f)#*|}} (pid ${f:e}, since $(_bs_at $(( 10#${${f:r}:e} )) +%H:%M:%S))"; done
       ;;
     run)
       shift; (( $# )) || { print -r -- "usage: buildslot.sh run <command> [args]"; exit 2; }
