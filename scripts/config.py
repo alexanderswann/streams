@@ -616,6 +616,53 @@ ARCHIVED_AREAS = {
 # box_layout.py, as Lexington's do, before the first build. w_nc, s_sierra, shasta_lassen and or_cascades moved into
 # AREAS on 2026-12-02, their first builds checked, and feather_yuba after them the same day: none waits here now.
 NEW_AREAS = {
+    # Central Pennsylvania's limestone and freestone trout country (the user, 2026-12-02: "spruce creek in PA and rock run
+    # in loyal sock PA", then "i want one map but i want a larger area around spruce creek and a larger area around rock
+    # run", then "fill in this gap" and "add in this cluster of good streams", and "Driftwood Branch,Bennett
+    # Branch,Sinnemahoning Portage,Genesee headwaters"): 48 whole HUC10 watersheds (WBD), so the edge follows the divides,
+    # clipped to Pennsylvania where the Genesee leaves for New York. Around Spruce Creek: the Little Juniata, Shaver,
+    # Standing Stone, Kishacoquillas, the Frankstown Branch below Hollidaysburg (Canoe Creek), the Juniata below
+    # Huntingdon with Raystown Lake and Great Trough Creek (the gap between them filled), Moshannon Creek (Black
+    # Moshannon); State College's Spring Creek, Penns, Fishing, Beech, Buffalo and White Deer creeks and the West Branch
+    # from Lock Haven to Muncy; around Rock Run (Lycoming Creek, Loyalsock State Forest): Lycoming, Loyalsock and Muncy
+    # creeks, all of Pine Creek with its gorge (Babb, Marsh, the West Branch), Kettle Creek with Kettle Creek SP and lower
+    # Kettle Creek (Paddy and Cooks runs), the Sinnemahoning: the First Fork, Driftwood Branch, Bennett Branch (Parker
+    # Dam), Sinnemahoning Portage and Sinnemahoning Creek (Wykoff Run), the Genesee River's headwaters, Young Womans
+    # Creek, and Fishing and Huntington creeks with Ricketts Glen. Left out for little trout water: Altoona's Beaverdam
+    # and upper Frankstown branches. 20,142 km2 (7,777 sq mi); 2,145 mi of PFBC Class A wild trout streams; 32 named falls
+    # (GNIS; 23 at Ricketts Glen)
+    "central_pa": dict(
+        label="Central Pennsylvania: Spruce Creek to Rock Run & Ricketts Glen", outline="data/outlines/central_pa.geojson",
+        crs=26918,
+        # boxes from: .venv/bin/python scripts/box_layout.py data/outlines/central_pa.geojson 26918 28 32 38
+        # (best: rows of 32 km, edge score 321.2; names from the NHD streams with the most length in each box)
+        ranges={
+            "raystown_juniata": dict(label="Raystown Lake, Great Trough Creek & the Juniata below Huntingdon",
+                bbox=(211000, 4441000, 277000, 4482000)),
+            "little_juniata": dict(label="Spruce Creek, Little Juniata, Frankstown Branch, Standing Stone & Kishacoquillas creeks",
+                bbox=(203000, 4482000, 296000, 4508000)),
+            "penns_spring": dict(label="Penns, Spring & Sinking creeks, State College",
+                bbox=(206000, 4508000, 353000, 4531000)),
+            "moshannon_bennett": dict(label="Moshannon & Black Moshannon, the Bennett Branch, Parker Dam & Beech Creek",
+                bbox=(186000, 4531000, 260000, 4574000)),
+            "fishing_white_deer": dict(label="Fishing, Bald Eagle, Buffalo & White Deer creeks, the West Branch at Lock Haven",
+                bbox=(260000, 4531000, 335000, 4574000)),
+            "muncy_huntington": dict(label="Muncy, Fishing & Huntington creeks, Ricketts Glen, the West Branch at Williamsport",
+                bbox=(335000, 4531000, 409000, 4574000)),
+            "kettle_sinnemahoning": dict(label="Kettle Creek, the Driftwood, Bennett & First Fork Sinnemahoning",
+                bbox=(189000, 4574000, 299000, 4608000)),
+            "loyalsock_lycoming": dict(label="Loyalsock & Lycoming creeks, Rock Run, Mill & Muncy creeks",
+                bbox=(299000, 4574000, 410000, 4608000)),
+            "portage_upper_kettle": dict(label="Sinnemahoning Portage, Freeman Run, the West Branch of Pine Creek & Lyman Run",
+                bbox=(207000, 4608000, 294000, 4631000)),
+            "pine_creek_gorge": dict(label="Pine Creek gorge, Babb, Marsh & Stony Fork creeks",
+                bbox=(294000, 4608000, 381000, 4631000)),
+            "upper_pine_genesee": dict(label="Upper Pine Creek & the Genesee River's headwaters",
+                bbox=(252000, 4631000, 314000, 4657000)),
+        },
+        long_trail=[("Mid-State Trail", "MST", r"^Mid[- ]State Trail"),
+                    ("Loyalsock Trail", "LT", r"^Loyalsock Trail")],
+        home=dict(label="19063 Media", lon=-75.3880, lat=39.9172)),
 }
 
 # Areas kept outside this file (2026-11-23): AREAS_FILE names a JSON file of more entries in the same form, for the

@@ -35,8 +35,8 @@ def nhd(layer, bb, cols, where=None):
         lyr = next(l for l in pyogrio.list_layers(f)[:, 0] if l.lower() == layer)
         w = gpd.read_file(f, layer=lyr, bbox=bb, columns=cols, where=where)
         w.columns = [c.lower() if c != "geometry" else c for c in w.columns]
-        if len(w):
-            parts.append(w)
+        if len(w):     # each HU4 in NAD83 lon/lat: some are stored with a height datum (0413: NAD83 + NAVD88), and
+            parts.append(w.to_crs(4269))     # frames of two CRS can't be joined (central_pa, 2026-12-02)
     return pd.concat(parts, ignore_index=True)
 
 
