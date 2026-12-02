@@ -99,10 +99,9 @@ fi
 # linear algebra and Linux's OpenBLAS: the same versions can differ in a last digit there (README.md).
 libs=$(.venv/bin/python - <<'PY'
 import rasterio, pyogrio, pyproj, shapely
-from rasterio import _env
 want = {"rasterio GDAL": "3.10.3", "rasterio PROJ": "9.7.1", "pyogrio GDAL": "3.12.4", "pyproj PROJ": "9.5.1",
         "shapely GEOS": "3.14.1"}
-have = {"rasterio GDAL": rasterio.__gdal_version__, "rasterio PROJ": ".".join(map(str, _env.get_proj_version())),
+have = {"rasterio GDAL": rasterio.__gdal_version__, "rasterio PROJ": rasterio.__proj_version__,
         "pyogrio GDAL": pyogrio.__gdal_version_string__, "pyproj PROJ": pyproj.proj_version_str,
         "shapely GEOS": shapely.geos_version_string}
 for k in want:
