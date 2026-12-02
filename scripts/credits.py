@@ -334,6 +334,24 @@ SOURCES = [
       "Trout waters (rainbow, cutthroat, bull, brook and brown trout) on the Washington side of the maps.", "src:wa_trout",
       "No licence stated on the map service.", None, "Washington Department of Fish and Wildlife, SWIFD",
       hosts=("geodataservices.wdfw.wa.gov",)),
+    S("odfw_stocking", "trout", "Oregon trout stocking schedule and sites", "Oregon Department of Fish and Wildlife",
+      "https://myodfw.com/fishing/species/trout/stocking-schedule",
+      "ODFW's weekly trout stocking schedule (the legal, trophy and brood trout planned for each water and week) and "
+      "its trout stocking sites, which ODFW keeps as four regional Google My Maps "
+      "(https://myodfw.com/articles/trout-stocking-maps).",
+      "Stocking records on the Oregon maps, and the stocked-trout score's season and stocking amount on Oregon's "
+      "stocked streams.", "src:or_trout",
+      "No licence is stated on the schedule page or the sites maps (checked 2026-12-01).", None,
+      "Oregon Department of Fish and Wildlife, trout stocking schedule and stocking sites",
+      hosts=("myodfw.com", "www.google.com")),
+    S("wdfw_plants", "trout", "Washington fish plants", "Washington Department of Fish and Wildlife",
+      "https://data.wa.gov/d/6fex-3r7d",
+      "Every fish release from Washington's hatcheries, with the place, date, species, life stage and number "
+      "released (data.wa.gov, \"WDFW-Fish Plants\").",
+      "The stocked-trout score's season and stocking amount on Washington streams stocked with catchable trout.",
+      "src:wa_trout", "No licence stated on the dataset (checked 2026-12-01).", None,
+      "Washington Department of Fish and Wildlife, WDFW-Fish Plants (data.wa.gov)",
+      hosts=("data.wa.gov",)),
     S("pfbc", "trout", "Pennsylvania Fish and Boat Commission", "Pennsylvania Fish and Boat Commission",
       "https://www.pa.gov/en/agencies/fishandboat.html",
       "Class A wild trout streams, streams with natural trout reproduction, trout special-regulation areas, "
