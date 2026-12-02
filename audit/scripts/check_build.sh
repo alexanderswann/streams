@@ -23,9 +23,11 @@
 # completeness included, which also writes run_all_status.json for the publish gate).
 # A judged check that could not run is NOT RUN, loudly, never a quiet pass (2026-12-02: the notes-folder copy of this
 # check read only a plain map3d_data.js, found none on the site, which keeps map3d_data.js.gz, and printed nothing): a
-# comparison tool that exits non-zero or prints no summary line, or an active map (config.py's AREAS) built here with
-# no old map in OLDMAPS. Then exit 3 (no hard check failed, but the numbers are incomplete). Either folder may hold
-# map3d_data.js plain or as .gz (sitefile.py).
+# comparison tool that exits non-zero or prints no summary line, an OLDMAPS that holds no map at all, or a map built
+# here with no old map in OLDMAPS although a published baseline (baselines/pub_*) has one. Then exit 3 (no hard check
+# failed, but the numbers are incomplete). A map with no old map anywhere (not in OLDMAPS, not in any baseline) is a
+# first build: a new area's first publish or a test place (tests/new_areas.json); it is listed as such, not flagged
+# (2026-12-02). Either folder may hold map3d_data.js plain or as .gz (sitefile.py).
 # Output: audit/tables/<label>/PREHANDOFF.md (the summary a hand-off message carries).
 set -u
 T=${0:a:h:h:h}; PY=$T/.venv/bin/python; TOOLS=$T/audit/scripts
@@ -87,14 +89,24 @@ notrun=()
 gz() { [[ -f $1/map3d_data.js || -f $1/map3d_data.js.gz ]]; }      # plain, or as the site keeps it (sitefile.py)
 active=($($PY -c "import sys; sys.path.insert(0, sys.argv[1]); import sitefile; print(' '.join(sitefile.areas(sys.argv[2], sys.argv[3])))" \
   $TOOLS $root/output $T 2>/dev/null))
-cmp_areas=()
+cmp_areas=(); firsts=()
+oldany=($OLDMAPS/*/map3d_data.js(N) $OLDMAPS/*/map3d_data.js.gz(N))     # none at all: OLDMAPS is the wrong folder
+published() {   # published <area>: the newest published baseline that has a map of it (none: it was never published)
+  local d; for d in $T/baselines/pub_*/output/$1(N/om); do gz $d && { echo ${d:h:h:t}; return 0; }; done; return 1
+}
 for a in ${=AREAS:-$(ls $root/output)}; do
   if ! gz $root/output/$a; then
     [[ -n $AREAS ]] && notrun+=("$a: no map3d_data.js(.gz) in the build ($root/output/$a)")
   elif gz $OLDMAPS/$a; then
     cmp_areas+=$a
-  elif (( ${active[(Ie)$a]} )); then        # an active map with no old copy: the comparison can't run (a new area's first
-    notrun+=("$a: no map3d_data.js(.gz) in OLDMAPS ($OLDMAPS/$a)")      # build is not in AREAS: nothing to compare)
+  elif [[ -z $AREAS ]] && ! (( ${active[(Ie)$a]} )); then
+    :                                       # not an area here (an archived map left in a baseline clone): skipped
+  elif (( ! ${#oldany} )); then
+    notrun+=("$a: OLDMAPS holds no map at all ($OLDMAPS)")
+  elif b=$(published $a); then              # it was published, but OLDMAPS has no copy: the comparison can't run
+    notrun+=("$a: no map3d_data.js(.gz) in OLDMAPS ($OLDMAPS/$a), though baseline $b has one")
+  else
+    firsts+=$a                              # no old map anywhere: a first build, nothing to compare with
   fi
 done
 judged() {   # judged <name> <file> <pattern of its summary line>: NOT RUN when the tool failed or printed no summary
@@ -128,6 +140,9 @@ if (( ${#cmp_areas} )); then
   tail -5 $OUT/outlets.txt | tee -a $R
 elif (( ! ${#notrun} )); then
   say ""; say "- no live map to compare with for these areas"
+fi
+if (( ${#firsts} )); then
+  say ""; say "- first build (no old map in OLDMAPS or any published baseline), not compared: ${(j:, :)firsts}"
 fi
 if (( ${#notrun} )); then
   say ""; say "## NOT RUN (the judged numbers above are incomplete)"
