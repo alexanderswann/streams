@@ -40,6 +40,7 @@ os.environ.setdefault("GDAL_HTTP_RETRY_DELAY", "4")
 os.environ.setdefault("GDAL_HTTP_MULTIRANGE", "YES")
 os.environ.setdefault("GDAL_HTTP_MERGE_CONSECUTIVE_RANGES", "YES")
 os.environ.setdefault("VSI_CACHE", "FALSE")
+os.environ.setdefault("GDAL_CACHEMAX", "256")     # MB per process (GDAL's default is 5 % of the RAM, in each worker)
 import numpy as np, rasterio, shapely
 from rasterio.enums import Resampling
 from rasterio.transform import from_origin
@@ -289,32 +290,36 @@ def fetch(url, blocks):
         return 0
     p = path_of(url)
     os.makedirs(os.path.dirname(p), exist_ok=True)
-    got = {}
+    got = set()
     level, zf = _remote_meta(url)[5:7]
+    tmp = f"{p}.{os.getpid()}.{threading.get_ident()}.tmp.tif"
+    # each block written to the new file as it comes (none held in memory: a tile can have hundreds)
     with _open_remote(url, level) as s:
         crs, T, W, H, nd = s.crs, s.transform, s.width, s.height, s.nodata
-        for bx_, by_ in miss:
-            win = Window(bx_ * BLOCK, by_ * BLOCK, min(BLOCK, W - bx_ * BLOCK), min(BLOCK, H - by_ * BLOCK))
-            a = s.read(1, window=win).astype(np.float32)
-            bad = (a < -1000) | ((a == nd) if nd is not None else False)
-            a = np.round(a * zf, 2) if zf != 1.0 else np.round(a, 2)                     # cm: the trace's own precision, and it packs better
-            a[bad] = NODATA
-            got[(bx_, by_)] = a
-    prof = dict(driver="GTiff", dtype="float32", count=1, width=W, height=H, crs=crs, transform=T, nodata=NODATA,
-                tiled=True, blockxsize=BLOCK, blockysize=BLOCK, compress="deflate", predictor=3, zlevel=6,
-                sparse_ok=True, bigtiff="IF_SAFER")
-    tmp = f"{p}.{os.getpid()}.{threading.get_ident()}.tmp.tif"
-    with rasterio.open(tmp, "w", **prof) as d:
-        if have:
-            with rasterio.open(p) as old:
-                for bx_, by_ in sorted(have):
+        prof = dict(driver="GTiff", dtype="float32", count=1, width=W, height=H, crs=crs, transform=T, nodata=NODATA,
+                    tiled=True, blockxsize=BLOCK, blockysize=BLOCK, compress="deflate", predictor=3, zlevel=6,
+                    sparse_ok=True, bigtiff="IF_SAFER")
+        try:
+            with rasterio.open(tmp, "w", **prof) as d:
+                if have:
+                    with rasterio.open(p) as old:
+                        for bx_, by_ in sorted(have):
+                            win = Window(bx_ * BLOCK, by_ * BLOCK, min(BLOCK, W - bx_ * BLOCK), min(BLOCK, H - by_ * BLOCK))
+                            d.write(old.read(1, window=win), 1, window=win)
+                for bx_, by_ in miss:
                     win = Window(bx_ * BLOCK, by_ * BLOCK, min(BLOCK, W - bx_ * BLOCK), min(BLOCK, H - by_ * BLOCK))
-                    d.write(old.read(1, window=win), 1, window=win)
-        for (bx_, by_), a in got.items():
-            win = Window(bx_ * BLOCK, by_ * BLOCK, a.shape[1], a.shape[0])
-            d.write(a, 1, window=win)
-        d.update_tags(BLOCKS=",".join(f"{x}_{y}" for x, y in sorted(have | set(got))), SOURCE=url,
-                      MADE=time.strftime("%Y-%m-%d %H:%M"))
+                    a = s.read(1, window=win).astype(np.float32)
+                    bad = (a < -1000) | ((a == nd) if nd is not None else False)
+                    a = np.round(a * zf, 2) if zf != 1.0 else np.round(a, 2)             # cm: the trace's own precision, and it packs better
+                    a[bad] = NODATA
+                    d.write(a, 1, window=win)
+                    got.add((bx_, by_))
+                d.update_tags(BLOCKS=",".join(f"{x}_{y}" for x, y in sorted(have | got)), SOURCE=url,
+                              MADE=time.strftime("%Y-%m-%d %H:%M"))
+        except BaseException:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+            raise
     os.replace(tmp, p)
     return len(got)
 
@@ -327,6 +332,12 @@ class Lidar:
         self.tiles = cat.tiles.to_crs(crs)
         self.units = cat.units.to_crs(crs)
         self.units = self.units[self.units.tiles_as.isin(set(self.tiles["project"]))].reset_index(drop=True)
+        self._open = {}
+
+    def close(self):
+        for s in self._open.values():
+            if s is not None:
+                s.close()
         self._open = {}
 
     def _ds(self, url):

@@ -27,6 +27,12 @@ the area's CRS), which 06_map.py draws in place of a reach's line (or a piece's 
 TRACE_PROCS (4) processes trace at once.
 """
 import os, sys, time, json, hashlib, datetime
+if sys.platform.startswith("linux") and "MALLOC_ARENA_MAX" not in os.environ:
+    # glibc gives each thread (downloads, header reads) its own heap, and 1 MB blocks left there are never handed back:
+    # the step grew to 20 GB on a laptop (WSL2, feather_yuba). Two heaps, set before the interpreter starts (glibc reads
+    # it then), so the step starts itself again with it.
+    os.environ.update(MALLOC_ARENA_MAX="2", MALLOC_TRIM_THRESHOLD_="134217728")
+    os.execv(sys.executable, [sys.executable] + sys.argv)
 import numpy as np, pandas as pd, geopandas as gpd, shapely, pyogrio
 from shapely.geometry import box
 from config import REGIONS, MAP_OUT, RAW_ROOT, SHARED, SHARED_DERIVED, NATIONAL, EPSG, CRS, AREA
@@ -225,6 +231,7 @@ if todo and store is not None:
                 out.append((i, r["kept"], shapely.to_wkb(r["geom"])))
             except Exception as ex:               # noqa: BLE001  a reach that can't be traced keeps its line
                 out.append((i, f"error:{type(ex).__name__}", shapely.to_wkb(L[i])))
+        li.close()
         return out
 
     def run(idx):
@@ -236,7 +243,9 @@ if todo and store is not None:
         t0, n0 = time.time(), len(res)
         if PROCS > 1 and len(chunks) > 1:
             import multiprocessing as mp
-            with mp.get_context("fork").Pool(PROCS) as pool:
+            # a worker made anew every 10 chunks (500 reaches): memory a long run leaves behind (allocator
+            # fragmentation, GDAL's caches) is given back, so the build's peak doesn't grow with the area
+            with mp.get_context("fork").Pool(PROCS, maxtasksperchild=10) as pool:
                 for k, out in enumerate(pool.imap_unordered(work, chunks)):
                     res.update({i: (kp, shapely.from_wkb(w)) for i, kp, w in out})
                     if k % 50 == 0:

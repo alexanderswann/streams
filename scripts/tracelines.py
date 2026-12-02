@@ -15,6 +15,7 @@ nearest point of today's line, so the valley's fall along the creek doesn't coun
 floor is flat and shows no channel, to today's line.
 """
 import warnings
+from collections import OrderedDict
 import numpy as np, shapely, scipy.ndimage as ndi
 from skimage.graph import MCP_Geometric
 from rasterio import features
@@ -109,6 +110,13 @@ class Grid:
         cost[~allowed] = np.inf
         self.cost = cost
 
+    def compact(self):
+        """Only what judging a path reads (zs, h, flat): the rest, needed only to find the path, freed."""
+        for k in ("z", "D", "st", "s", "cost"):
+            self.__dict__.pop(k, None)
+        return self
+
+
     def path(self, p0, p1):
         r0, c0 = _rc(self.T, *p0)
         r1, c1 = _rc(self.T, *p1)
@@ -153,6 +161,49 @@ class Grid:
         return arr[r, c]
 
 
+class _Chunks:
+    """A long reach's chunk grids for judging its path: at most KEEP of them held (compacted); one dropped is made
+    again from the store when needed (the same lidar gives the same grid), so a worker's memory doesn't grow with the
+    reach's length."""
+    KEEP = 12       # about 28 MB each at most (a 1.2 km chunk, compacted): only reaches over ~11 km make one again
+
+    def __init__(self, line, read, P):
+        self.L, self.read, self.P = line, read, P
+        self.spec, self.held = [], OrderedDict()
+
+    def __len__(self):
+        return len(self.spec)
+
+    def add(self, g, sub, a, b, wu, others):
+        self.spec.append((sub, a, b, wu, others))
+        self._hold(len(self.spec) - 1, g.compact())
+
+    def _hold(self, k, g):
+        self.held[k] = g
+        self.held.move_to_end(k)
+        while len(self.held) > self.KEEP:
+            self.held.popitem(last=False)
+
+    def grid(self, k):
+        k = k % len(self.spec)
+        if k in self.held:
+            self.held.move_to_end(k)
+            return self.held[k]
+        sub, a, b, wu, others = self.spec[k]
+        corr = sub.buffer(self.P["W"] + 2)
+        z, T, _ = self.read(corr.bounds, corr)
+        g = Grid(sub, z, T, others, self.P).compact()
+        self._hold(k, g)
+        return g
+
+    def index_for(self, p):
+        s_ = self.L.project(shapely.Point(p))
+        for k, (sub, a, b, wu, others) in enumerate(self.spec):
+            if a <= s_ <= b:
+                return k
+        return len(self.spec) - 1
+
+
 def _densify(xy, step=1.0):
     g = shapely.LineString(xy)
     n = max(2, int(np.ceil(g.length / step)) + 1)
@@ -193,7 +244,7 @@ def trace(line, read, others=(), roads=None, lakes=None, P=P, extra=None):
     # chunks (long reaches): traced separately, pinned to today's line, and joined where they agree in the overlap
     n_ch = max(1, int(np.ceil((L.length - P["OVERLAP"]) / (P["CHUNK"] - P["OVERLAP"]))))
     bounds_s = np.linspace(0, L.length, n_ch + 1)
-    parts, grids = [], []
+    parts, grids = [], _Chunks(L, read, P)
     for k in range(n_ch):
         a = max(0.0, bounds_s[k] - (P["OVERLAP"] / 2 if k else 0))
         b = min(L.length, bounds_s[k + 1] + (P["OVERLAP"] / 2 if k < n_ch - 1 else 0))
@@ -202,12 +253,14 @@ def trace(line, read, others=(), roads=None, lakes=None, P=P, extra=None):
         z, T, wu = read(corr.bounds, corr)
         if z is None:
             return dict(geom=L, kept="no_lidar", stats={})
-        g = Grid(sub, z, T, [o for o in others if o.intersects(corr)], P)
+        oth = [o for o in others if o.intersects(corr)]
+        g = Grid(sub, z, T, oth, P)
         xy = g.path(sub.coords[0][:2], sub.coords[-1][:2])
         if xy is None:
             return dict(geom=L, kept="no_path", stats={})
         parts.append(xy)
-        grids.append((g, sub, a, b, wu))
+        grids.add(g, sub, a, b, wu, oth)
+        del g, z
     xy = parts[0]
     for k in range(1, n_ch):
         nxt = parts[k]
@@ -233,25 +286,25 @@ def trace(line, read, others=(), roads=None, lakes=None, P=P, extra=None):
     xy = _densify(_smooth_path(xy, P["SMOOTH"]), 1.0)
     # --- judge each stretch that leaves today's line ---
     def grid_for(p):
-        s_ = L.project(shapely.Point(p))
-        for g, sub, a, b, wu in grids:
-            if a <= s_ <= b:
-                return g
-        return grids[-1][0]
+        return grids.grid(grids.index_for(p))
     def h_along(pts, nm="h"):
         if nm == "hl":      # across-the-path height, chunk by chunk
             if n_ch == 1:
-                return grids[0][0].across(pts)
-            gi = np.array([id(grid_for(p)) for p in pts])
+                return grids.grid(0).across(pts)
+            gi = np.array([grids.index_for(p) for p in pts])
             res = np.full(len(pts), np.nan)
-            for g, *_ in grids:
-                k = gi == id(g)
+            for j in range(len(grids)):
+                k = gi == j
                 if k.sum() >= 2:
-                    res[k] = g.across(pts[k])
+                    res[k] = grids.grid(j).across(pts[k])
             return res
         if n_ch == 1:
-            return grids[0][0].sample(grids[0][0].h, pts)
-        return np.array([grid_for(p).sample(grid_for(p).h, pts[k:k + 1])[0] for k, p in enumerate(pts)])
+            return grids.grid(0).sample(grids.grid(0).h, pts)
+        out_ = []
+        for k, p in enumerate(pts):
+            g = grid_for(p)
+            out_.append(g.sample(g.h, pts[k:k + 1])[0])
+        return np.array(out_)
     Lpts = _densify(np.asarray(L.coords)[:, :2], 1.0)
     P_ = shapely.points(xy)
     dev = shapely.distance(P_, L)
@@ -271,8 +324,8 @@ def trace(line, read, others=(), roads=None, lakes=None, P=P, extra=None):
             sq = L.project(q)
             forced |= np.abs(st - sq) <= P["ROAD_KEEP"]
             out["n_cross"] += 1
-    g0 = grids[0][0]
-    zA, zB = g0.sample(g0.zs, xy[:1])[0], grids[-1][0].sample(grids[-1][0].zs, xy[-1:])[0]
+    g0, g1 = grids.grid(0), grids.grid(-1)
+    zA, zB = g0.sample(g0.zs, xy[:1])[0], g1.sample(g1.zs, xy[-1:])[0]
     down = not (np.isfinite(zA) and np.isfinite(zB) and zA < zB - 1.0)
     run = dev > P["DEV_IN"]
     i = 0
@@ -405,7 +458,7 @@ def trace(line, read, others=(), roads=None, lakes=None, P=P, extra=None):
             out[f"loff1_{nm}"] = float(np.mean(hh > 1.0))
     out.update(h_before=float(np.nanmedian(hb)), h_after=float(np.nanmedian(ha)),
                h90_before=float(np.nanpercentile(hb, 90)), h90_after=float(np.nanpercentile(ha, 90)),
-               hd=float(shapely.hausdorff_distance(geom, L)), workunit=grids[0][4], down=bool(down),
+               hd=float(shapely.hausdorff_distance(geom, L)), workunit=grids.spec[0][3], down=bool(down),
                len_before=L.length, len_after=geom.length, share_traced=float(acc.mean()))
     for nm, hh in (("raw", hb),):
         hh = hh[np.isfinite(hh)]
