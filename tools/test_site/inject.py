@@ -1,7 +1,8 @@
 """Mark a copy of the site as the test version, before weblib.py packs it (deploy.sh).
     python inject.py <docs> <live url> <state json>
 - Every HTML page: noindex, "TEST · " in its title, a "TEST VERSION" bar with a link to the same page on the live site,
-  and, first in its <head>, the storage shim below.
+  and, first in its <head>, the storage shim below. The bar takes its own room at the top: the pages' top bars (placed
+  at var(--top)) move down by its height, so it covers none of the page (2026-12-02).
 - sw.js: the same shim at its top. The test site shares the live site's origin (alexanderswann.github.io), so without
   it the two would share localStorage (the last map, saved maps, My Waters, gauge readings), the offline caches
   ("streams-files-v1" ...) and BroadcastChannels. The shim prefixes every key, cache and channel name with
@@ -43,21 +44,34 @@ SHIM = """(function () {   // the test site's storage, apart from the live site'
   } catch (e) {}
 })();
 """ % P
+BAR_H = 22          # px the pages' top bars move down to sit clear of the test bar (the bar is 20 px tall)
 BAR = """<script>(function () {   // the test site's bar (tools/test_site)
   function bar() {
     if (document.getElementById("test-site-bar")) return;
     var d = document.createElement("div"); d.id = "test-site-bar";
     d.setAttribute("style", "position:fixed;top:env(safe-area-inset-top,0);left:50%%;transform:translateX(-50%%);z-index:2147483647;" +
-      "background:#c2410c;color:#fff;font:600 11px/1.6 -apple-system,system-ui,sans-serif;padding:1px 9px 2px;" +
+      "background:#c2410c;color:#fff;font:600 11px/17px -apple-system,system-ui,sans-serif;padding:1px 9px 2px;height:20px;box-sizing:border-box;" +
       "border-radius:0 0 7px 7px;box-shadow:0 1px 4px rgba(0,0,0,.35);white-space:nowrap;letter-spacing:.03em");
     var a = document.createElement("a"); a.href = "%s" + location.pathname.replace(/^.*?\\/streams-test\\//, "") + location.hash;
     a.textContent = "live map"; a.setAttribute("style", "color:#fff;text-decoration:underline");
     d.appendChild(document.createTextNode("TEST VERSION \\u00b7 ")); d.appendChild(a);
     document.body.appendChild(d);
+    room();
+    // the map's layout (map_shell.js) sets its own --top on <body> when it starts: room again after it does
+    new MutationObserver(room).observe(document.body, {attributes: true, attributeFilter: ["class"]});
+    window.addEventListener("load", room);
+  }
+  // Room for the bar: the pages place their top bars at var(--top) (the phone's safe area, map_shell.js and
+  // profiles.html); the page's own --top plus the bar's height goes on <body>, so they sit just under the bar
+  function room() {
+    var b = document.body;
+    b.style.removeProperty("--top");
+    var t = getComputedStyle(b).getPropertyValue("--top").trim();
+    if (t) b.style.setProperty("--top", "calc(" + t + " + %dpx)");
   }
   if (document.body) bar(); else document.addEventListener("DOMContentLoaded", bar);
 })();</script>
-""" % live
+""" % (live, BAR_H)
 HEAD = ('<meta name="robots" content="noindex, nofollow">\n<script>' + SHIM + "</script>\n")
 
 
