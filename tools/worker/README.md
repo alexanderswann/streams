@@ -8,12 +8,12 @@ is ever published from the laptop.
 laptop (WSL2 Ubuntu)                               Mac
 setup_worker.sh   once
 build_map.sh <map>   full build + checks
-push_map.sh <mac> <map> <clone>   ------------->   (or, from the Mac: pull_map.sh <laptop> <map> <clone>)
+push_map.sh <mac> <map>   -- rsync, files only -->  ~/fishing-inbox/maps/<map>/  (the laptop's key can do nothing else)
+                                                   receive_map.sh <map> <clone>   verify, make the clone, move in
                                                    run_promote.sh map <clone> <map> --from 02f_known_falls
                                                    rebuild from 02f, checks, publish (the overview)
 ```
 A Claude session on the laptop (Remote Control) runs the laptop's column itself, inside WSL, with you approving.
-Or the Mac's sessions run it over SSH. Both use the same scripts.
 
 ## 1. On Windows (you)
 
@@ -61,46 +61,51 @@ scripts only check that they exist; they never read, print or copy them.
 Then run `chmod 600 ~/.config/usgs/api_key ~/.config/fcc/bdc_api`, and run `bash setup_worker.sh` again: step 8 should
 say `present` for both.
 
-**SSH, either way.** To send maps from the laptop (push_map.sh), the Mac needs Remote Login on (System Settings >
-General > Sharing) and the laptop's public key (`ssh-keygen -t ed25519` in Ubuntu, then append
-`~/.ssh/id_ed25519.pub` to the Mac's `~/.ssh/authorized_keys`). For the Mac to reach the laptop (pull_map.sh, and the
-Claude app's SSH connection), add the Mac's public key to `~/.ssh/authorized_keys` in Ubuntu. On the Mac, give the laptop a
+**SSH to the Mac, locked.** For push_map.sh the Mac has Remote Login on, and the laptop's key in its
+`~/.ssh/authorized_keys` with `restrict` and a forced command (`/Users/mac/bin/fishing-inbox-only.sh`). That key can
+only run an rsync that receives into `/Users/mac/fishing-inbox`: no shell, no other folder, no reading. In Ubuntu,
+make the key with `ssh-keygen -t ed25519` and name the Mac in `~/.ssh/config` (for example `Host mac`).
+**Optional, SSH to the laptop** (pull_map.sh, or the Claude app's SSH connection from the Mac): add the Mac's public key to `~/.ssh/authorized_keys` in Ubuntu. On the Mac, give the laptop a
 name in `~/.ssh/config` (for example `Host laptop`) and add the same SSH connection in the Claude app. Test it with
 `ssh laptop 'zsh ~/Fishing/tools/worker/selftest.sh'`. It should end with `all checks ok on Linux`.
 
-## 3. Building a map (the overview session, over SSH)
+## 3. Building a map (the laptop's Claude session, in WSL)
 
 ```bash
-ssh laptop 'zsh ~/Fishing/tools/worker/build_map.sh feather_yuba'
+zsh ~/Fishing/tools/worker/build_map.sh feather_yuba
 ```
 This builds the map on main's code (the laptop's copy is brought up to GitHub's main first) and runs the same check as
-a hand-in (`audit/scripts/check_build.sh`). The build keeps running after SSH disconnects. Check on it with:
+a hand-in (`audit/scripts/check_build.sh`). The build runs on in the background, even after the window or an SSH
+call closes. Check on it with:
 ```bash
-ssh laptop 'zsh ~/Fishing/tools/worker/build_map.sh status feather_yuba'
+zsh ~/Fishing/tools/worker/build_map.sh status feather_yuba
 ```
 The build records its result in `data/worker_<map>.json`. Logs are in `~/fishing-logs/` and `~/Fishing/data/`.
 
 ## 4. Bringing it to the Mac
 
-The overview first makes the clone root on the Mac:
+On the laptop, once the build ended well:
 ```bash
-zsh /Users/mac/Fishing/scripts/baseline.sh clone <newest pub_ baseline> /Users/mac/fishing-scratch-worker-feather_yuba
+zsh ~/Fishing/tools/worker/push_map.sh mac feather_yuba
 ```
-Then either the laptop sends the map (`mac` is the Mac's Host in the laptop's `~/.ssh/config`):
+It sends nothing unless the build ended with exit 0, nothing is still running, and the code is GitHub's main (or the
+`WORKER_BRANCH`) with no local changes. It sends `maps/feather_yuba/` into the Mac's inbox: the map's `data/raw`,
+`data/derived` and `output`, its outline files, the national files of its HU4 units and the ones this build
+downloaded, the logs and the build check. Last it sends `MANIFEST.json`, which holds the commit, the build record, and
+every file's size and sha256. Only changed files travel. The Mac's rsync is openrsync, so it speaks protocol 29.
+
+On the Mac, the overview session:
 ```bash
-zsh ~/Fishing/tools/worker/push_map.sh mac feather_yuba /Users/mac/fishing-scratch-worker-feather_yuba
+zsh /Users/mac/Fishing/tools/worker/receive_map.sh feather_yuba /Users/mac/fishing-scratch-worker-feather_yuba
 ```
-or the Mac fetches it:
-```bash
-zsh /Users/mac/Fishing/tools/worker/pull_map.sh laptop feather_yuba /Users/mac/fishing-scratch-worker-feather_yuba
-```
-Both copy nothing unless the build ended well, nothing is still running, and the laptop's code is exactly
-the Mac's main (`EXPECT=<commit or ref>` names another, e.g. the `worker-setup` commit while testing). They copy
-the map's `data/raw`, `data/derived`, `output`, its outline files, any national downloads
-the Mac lacks, and the logs and build check. A second pass with checksums proves the copy is equal. Then:
+It changes nothing unless the inbox verifies: the manifest's commit is the Mac's main (`EXPECT=<commit>` for a branch
+test), the build ended well, and every file is there with its size and sha256, and nothing else is. Then it makes the
+clone root from the newest `pub_*` baseline (or fills one that exists), sets its `scripts/` to that commit, and moves
+the files in. National files go in only where the clone lacks them. It empties the inbox and prints:
 ```bash
 zsh /Users/mac/Fishing/scripts/run_promote.sh map /Users/mac/fishing-scratch-worker-feather_yuba feather_yuba --label worker_feather_yuba --from 02f_known_falls --dry-run
 ```
+(`pull_map.sh` does the same as push + receive the other way, for when the Mac can reach the laptop.)
 Run it once more without `--dry-run`, then rebuild from `02f_known_falls` (run_area.sh or batch.sh), and publish as
 usual. `promote.py map` takes `data/` only. The base steps (DEM, hydrology, drops: 00_area to 04b) write only `data/`,
 so the laptop saves the Mac all of those; the Mac redraws everything from 02f on, so every published file comes from
@@ -117,9 +122,10 @@ the Mac.
   checks them against the Mac's. Linear algebra (numpy) uses Apple's Accelerate on the Mac and OpenBLAS on Linux, and
   the maths library differs too. So a fitted value can differ in its last digit. `compare_builds.py` measures what
   that does to lines, scores and flows.
-- The Mac's rsync is openrsync. If the laptop's GNU rsync won't talk to it, install rsync on the Mac
-  (`brew install rsync`) and give push_map.sh `MAC_RSYNC=/opt/homebrew/bin/rsync`. The fallback is the Extreme drive
-  by hand.
+- The Mac's rsync is openrsync (protocol 29). push_map.sh uses only `-r -l -t --delete -R` with `--protocol=29`,
+  tested from GNU rsync 3.5 through the forced command. The fallback is the Extreme drive by hand: copy
+  `~/fishing-outbox/maps/<map>/` and `~/fishing-outbox/MANIFEST_<map>.json` (as `MANIFEST.json`) into the Mac's
+  inbox `maps/<map>/`, then run receive_map.sh.
 - The fish-score diagram uses Helvetica Neue, which Linux lacks. That doesn't matter: the Mac redraws it after
   promotion.
 - Mac-only on purpose: `publish_site.sh`, `phone_sync.sh`, `promote.py`, `15_preview.py`, `backup_to_x10.sh`.
@@ -135,8 +141,8 @@ from the other build's, and each reach's scores, flows and water classes, compar
 **Acceptance test, once the laptop is set up.** It uses the small test box `s_sierra_test` (Three Rivers to Mineral
 King, about 400 sq mi; 14 minutes on the Mac). Both machines compute from the same downloads:
 1. Laptop: `zsh ~/Fishing/tools/worker/selftest.sh`, then `zsh ~/Fishing/tools/worker/build_map.sh s_sierra_test`.
-2. Mac: clone a baseline twice, as A and B. Send the map to A (push_map.sh from the laptop, or pull_map.sh),
-   then copy A's `data/raw/s_sierra_test` into B.
+2. Laptop: `push_map.sh mac s_sierra_test`. Mac: `receive_map.sh s_sierra_test A`, then clone a baseline as B
+   and copy A's `data/raw/s_sierra_test` and `scripts/` into B.
 3. Mac: in B, `NET_FAIL=1 ./run_area.sh s_sierra_test 03_hydrology` through `scripts/scratchrun.sh`. With
    `NET_FAIL=1` every download is the laptop's saved copy, so only the machine differs.
 4. Run `compare_builds.py compare A B s_sierra_test`. Pass: 0 mi of line farther than 3 ft, and no fish score or

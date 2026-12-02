@@ -1,62 +1,43 @@
 #!/bin/zsh
-# Send a map built here (tools/worker/build_map.sh) to a scratch clone root on the Mac, by rsync over ssh: pull_map.sh
-# turned around, for a Claude session on the laptop that runs the steps itself (2026-12-01). The same checks, the same
-# copies, the same proof.
-#   zsh ~/Fishing/tools/worker/push_map.sh <the Mac's ssh host> <area> <clone root on the Mac>
-#   <clone root>  made on the Mac beforehand: scripts/baseline.sh clone <baseline> <root> (outside the project, no spaces)
-# It stops, copying nothing, unless: this machine's build of <area> ended with exit 0 (data/worker_<area>.json;
+# Send a map built here (tools/worker/build_map.sh) to the Mac's inbox, for tools/worker/receive_map.sh there
+# (2026-12-01). The laptop's key on the Mac is locked to one thing: an rsync server receiving into
+# /Users/mac/fishing-inbox (a forced command; no shell, no other folders, no reading back). So this script only sends
+# files. Every check that needs the Mac (its main, the clone root, the checksums) is receive_map.sh's.
+#   zsh ~/Fishing/tools/worker/push_map.sh <the Mac's ssh host> <area>
+# It stops, sending nothing, unless: this machine's build of <area> ended with exit 0 (data/worker_<area>.json;
 # ALLOW_FAILED=1 takes one whose steps ran and whose check failed); nothing of <area> still runs here; the code here is
-# exactly the Mac's main (EXPECT: another commit or ref, read in the Mac's project, e.g. origin/worker-setup), with no
-# local changes; and on the Mac the clone root exists with its own scripts/, data/ and output/, outside the project,
-# with nothing building in it.
-# Then, to the Mac: data/raw/<area>/, data/derived/<area>/, output/<area>/ whole; data/outlines/<area>.* and <area>_*;
-# the data/raw/_national files the clone lacks; data/{base,mid,late,checks}_<area>.log and data/worker_<area>.json;
-# audit/tables/build_<area>/ as <clone root>/worker_checks/build_<area>/. A second pass with checksums proves the copies
-# equal (VERIFY=0 leaves it out). Last, the clone's scripts/ become the Mac's main tree (the code that made the data).
-#   env PUSH_SSH (default ssh), MAC_ROOT (default /Users/mac/Fishing), MAC_RSYNC (the Mac's rsync, if its own
-#       openrsync won't talk to this one: e.g. /opt/homebrew/bin/rsync), EXPECT, VERIFY=0, ALLOW_FAILED=1
+# the commit the build ran on, with no local changes, and equal to GitHub's (origin/main, or WORKER_BRANCH's).
+# What goes, as maps/<area>/ in the inbox, laid out like the project (paths from its root):
+#   data/raw/<area>/, data/derived/<area>/, output/<area>/
+#   data/outlines/<area>.* and <area>_*
+#   data/raw/_national/: the NHD and WBD files of the area's HU4 units, and every national file this build downloaded
+#     (the Mac downloads any other one it lacks, as every build does)
+#   data/{base,mid,late,checks}_<area>.log, data/worker_<area>.json, audit/tables/build_<area>/
+#   MANIFEST.json, sent last: the commit, the branch, the build record, and every file's size and sha256
+# The files are staged as hard links in ~/fishing-outbox/maps/<area>/ (no space used) and sent in one rsync, which
+# deletes what an earlier push left there (the old MANIFEST.json included, so a half-arrived push never verifies).
+# The Mac's rsync is openrsync: protocol 29, and only options it has (-r -l -t --delete -R).
+#   env PUSH_SSH (default ssh), RSYNC (default rsync), ALLOW_FAILED=1
 set -u
 [[ -f ~/.config/fishing/worker.env ]] && source ~/.config/fishing/worker.env
 R=${0:a:h:h:h}
 PY=$R/.venv/bin/python
 SSH=${PUSH_SSH:-ssh}
-MR=${MAC_ROOT:-/Users/mac/Fishing}
-host=${1:-}; area=${2:-}; dest=${3:-}
-[[ -n $host && -n $area && -n $dest && $# == 3 ]] || { sed -n '2,8p' ${0:a}; exit 2; }
+RS=${RSYNC:-rsync}
+OUTBOX=~/fishing-outbox
+B=${WORKER_BRANCH:-main}
+host=${1:-}; area=${2:-}
+[[ -n $host && -n $area && $# == 2 ]] || { sed -n '2,9p' ${0:a}; exit 2; }
 [[ $area =~ '^[a-z0-9_]+$' ]] || { echo "STOP: an area is a name like feather_yuba"; exit 2; }
 [[ $area == adk_* ]] && { echo "STOP: the Adirondack maps are archived"; exit 2; }
-[[ $dest == /* && $dest != *' '* ]] || { echo "STOP: give the Mac's clone root as an absolute path without spaces"; exit 2; }
-
-# ---- the Mac's side
-info=$($SSH $host zsh -s <<EOF
-cd /
-echo "main=\$(git -C $MR rev-parse --verify '${EXPECT:-main}^{commit}' 2>/dev/null)"
-d=$dest
-if [[ \$d == $MR || \$d == $MR/* ]]; then echo "dest=is inside the project $MR"
-else
-  bad=""
-  for x in scripts data output; do [[ -d \$d/\$x && ! -L \$d/\$x ]] || bad="\$d/\$x is missing or a link (make it with scripts/baseline.sh clone)"; done
-  echo "dest=\${bad:-ok}"
-fi
-n=0
-for p in \$(pgrep -f 'run_[a-z_]+\.sh|[0-9][0-9][a-z]?_[a-z_]+\.py'); do
-  [[ \$(lsof -a -p \$p -d cwd -Fn 2>/dev/null | sed -n 's/^n//p') == \$d/scripts ]] && n=\$((n + 1))
-done
-echo "busy=\$n"
-EOF
-) || { echo "STOP: could not reach $host with $SSH"; exit 1; }
-val() { local l; for l in "${(@f)info}"; do [[ $l == $1=* ]] && { print -r -- "${l#$1=}"; return 0; }; done }
-main=$(val main)
-fail=()
-[[ -n $main ]] || fail+=("the Mac has no commit ${EXPECT:-main} in $MR")
-[[ $(val dest) == ok ]] || fail+=("on the Mac: $(val dest)")
-(( $(val busy) == 0 )) || fail+=("a build runs in $dest on the Mac")
-
-# ---- this side
 cd $R || exit 1
+
+# ---- this side's checks
+fail=()
 head=$(git rev-parse HEAD)
-[[ -n $main && $head == $main ]] || fail+=("the code here is ${head[1,9]}, the Mac's ${EXPECT:-main} is ${main[1,9]:-none}: build again on it")
 [[ -z $(git status --porcelain --untracked-files=no -- scripts tools audit tests requirements.txt) ]] || fail+=("local changes here")
+git fetch -q origin "${B}:refs/remotes/origin/${B}" 2>/dev/null || echo "NOTE: could not reach GitHub; comparing with the last origin/$B seen"
+[[ $head == $(git rev-parse origin/$B 2>/dev/null) ]] || fail+=("the code here (${head[1,9]}) is not origin/$B's")
 (( $(pgrep -f "(run_area|run_base|run_mid|run_late)\.sh.* $area( |\$)" | wc -l) == 0 )) || fail+=("$area is still building here")
 j=data/worker_$area.json
 if [[ ! -f $j ]]; then
@@ -72,56 +53,85 @@ else
     else fail+=("the build ended with exit $bexit (ALLOW_FAILED=1 takes one whose steps ran and whose check failed)"); fi
   fi
 fi
-(( ${#fail} )) && { print -l -- "STOP, nothing copied:" ${fail/#/  - }; exit 1; }
+for t_ in data/raw/$area data/derived/$area output/$area; do [[ -d $t_ ]] || fail+=("no $t_ here"); done
+(( ${#fail} )) && { print -l -- "STOP, nothing sent:" ${fail/#/  - }; exit 1; }
 
-# ---- the data
-RS=(rsync -a -e "$SSH" ${MAC_RSYNC:+--rsync-path=$MAC_RSYNC})
-push() {   # push <label> <rsync args...>
-  local out
-  out=$("${RS[@]}" --out-format='%n' "${@:2}") || return 1
-  echo "  $1: $(print -r -- "$out" | grep -v '/$' | grep -c .) file(s) sent"
-}
-$SSH $host mkdir -p $dest/data/raw/$area $dest/data/derived/$area $dest/output/$area $dest/data/outlines \
-  $dest/data/raw/_national $dest/worker_checks || { echo "FAILED: mkdir on the Mac"; exit 1; }
-echo "sending to $host:$dest"
-for t_ in data/raw/$area data/derived/$area output/$area; do
-  push $t_ --delete --exclude __pycache__ $R/$t_/ $host:$dest/$t_/ || { echo "FAILED: rsync of $t_"; exit 1; }
-done
-push "data/outlines ($area)" --include="$area.*" --include="${area}_*" --exclude='*' $R/data/outlines/ $host:$dest/data/outlines/ || exit 1
-push "data/raw/_national (new only)" --ignore-existing --exclude __pycache__ $R/data/raw/_national/ $host:$dest/data/raw/_national/ || exit 1
-push "logs and record" --include="base_$area.log" --include="mid_$area.log" --include="late_$area.log" \
-  --include="checks_$area.log" --include="worker_$area.json" --exclude='*' $R/data/ $host:$dest/data/ || exit 1
-if [[ -d audit/tables/build_$area ]]; then
-  push "build check" --delete $R/audit/tables/build_$area/ $host:$dest/worker_checks/build_$area/ || exit 1
-else
-  echo "  build check: none here (CHECKS=0?)"
-fi
-if [[ ${VERIFY:-1} != 0 ]]; then
-  left=0
-  for t_ in data/raw/$area data/derived/$area output/$area; do
-    n=$("${RS[@]}" -c --delete --dry-run --exclude __pycache__ --itemize-changes $R/$t_/ $host:$dest/$t_/) ||
-      { echo "  VERIFY: rsync failed on $t_"; left=1; continue; }
-    n=$(print -r -- "$n" | grep -c .)
-    (( n )) && { echo "  VERIFY: $t_ differs in $n item(s) after the copy"; left=1; }
-  done
-  (( left )) && { echo "STOP: the copy is not equal to this machine's; run again"; exit 1; }
-  echo "verified: the three trees on the Mac equal this machine's, by checksum"
-fi
+# ---- stage (hard links) and write the manifest
+S=$OUTBOX/maps/$area
+rm -rf $S && mkdir -p $S || exit 1
+$PY - $R $S $area $j "$B" <<'PY' || { echo "FAILED: staging"; exit 1; }
+import glob, hashlib, json, os, shutil, sys, time
+root, stage, area, rec_path, branch = sys.argv[1:]
+rec = json.load(open(rec_path))
+def put(rel):
+    src, dst = os.path.join(root, rel), os.path.join(stage, rel)
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    try:
+        os.link(src, dst)
+    except OSError:
+        shutil.copy2(src, dst)
+trees = [f"data/raw/{area}", f"data/derived/{area}", f"output/{area}", f"audit/tables/build_{area}"]
+for t in trees:
+    for d, ds, fs in os.walk(os.path.join(root, t)):
+        ds[:] = [x for x in ds if x != "__pycache__"]
+        os.makedirs(os.path.join(stage, os.path.relpath(d, root)), exist_ok=True)     # empty folders too
+        for f in fs:
+            put(os.path.relpath(os.path.join(d, f), root))
+for p in sorted(glob.glob(f"{root}/data/outlines/{area}.*") + glob.glob(f"{root}/data/outlines/{area}_*")):
+    put(os.path.relpath(p, root))
+for f in ("base", "mid", "late", "checks"):
+    if os.path.exists(f"{root}/data/{f}_{area}.log"):
+        put(f"data/{f}_{area}.log")
+put(f"data/worker_{area}.json")
+# the national files: the area's HU4 units' NHD and WBD files, and those this build downloaded (written after it
+# started: st_mtime, which no download step sets back; not st_ctime, which the hard links below move on)
+nat = f"{root}/data/raw/_national"
+hu4s = set()
+try:
+    w = json.load(open(f"{root}/data/derived/{area}/_shared/area.json"))
+    hu4s = {h for r in w.get("ranges", {}).values() for h in r.get("hu4", ())}
+except FileNotFoundError:
+    pass
+t0 = rec.get("started_epoch") or time.mktime(time.strptime(rec["started"], "%Y-%m-%d %H:%M:%S"))
+national = set()
+for d, ds, fs in os.walk(nat):
+    ds[:] = [x for x in ds if x != "__pycache__"]
+    for f in fs:
+        p = os.path.join(d, f)
+        mine = any(f.startswith(f"NHD_H_{h}_HU4_GPKG.") or f.startswith(f"hu4_{h}") for h in hu4s)
+        if mine or os.stat(p).st_mtime >= t0:
+            national.add(os.path.relpath(p, root))
+for rel in sorted(national):
+    put(rel)
+files = {}
+for d, ds, fs in os.walk(stage):
+    for f in fs:
+        p = os.path.join(d, f)
+        h = hashlib.sha256()
+        with open(p, "rb") as fh:
+            for b in iter(lambda: fh.read(1 << 20), b""):
+                h.update(b)
+        files[os.path.relpath(p, stage)] = [os.path.getsize(p), h.hexdigest()]
+man = dict(area=area, commit=rec["commit"], branch=branch, host=os.uname().nodename,
+           made=time.strftime("%Y-%m-%d %H:%M:%S"), record=rec, hu4=sorted(hu4s), files=dict(sorted(files.items())))
+with open(os.path.join(os.path.dirname(os.path.dirname(stage)), f"MANIFEST_{area}.json"), "w") as f:
+    json.dump(man, f, indent=0)
+gb = sum(v[0] for v in files.values()) / 1e9
+print(f"staged: {len(files)} files, {gb:.2f} GB ({len(national)} national: {', '.join(sorted(os.path.basename(n) for n in national)[:8])}"
+      + (" ..." if len(national) > 8 else "") + ")")
+PY
 
-# ---- the clone's code: the Mac's tree of that commit
-$SSH $host zsh -s <<EOF || { echo "FAILED: setting $dest/scripts to ${main[1,9]} on the Mac"; exit 1; }
-set -e
-t=\$(mktemp -d -t push_map)
-git -C $MR archive $main scripts | tar -x -C \$t
-rsync -a --delete --exclude __pycache__ \$t/scripts/ $dest/scripts/
-rm -rf \$t
-EOF
-echo "clone scripts/ on the Mac = ${main[1,9]}"
+# ---- send: the files (deleting what an earlier push left, the old manifest too), then the manifest
+echo "sending to ${host}:maps/${area}/ (the Mac's inbox)"
+n=$(cd $OUTBOX && $RS -rlt --delete -R --protocol=29 -e "$SSH" --out-format=%n ./maps/$area/ ${host}:) ||
+  { echo "FAILED: rsync of the files (nothing is verified on the Mac until MANIFEST.json arrives)"; exit 1; }
+echo "  $(print -r -- "$n" | grep -v '/$' | grep -c .) file(s) sent (the rest were there already)"
+$RS -t --protocol=29 -e "$SSH" $OUTBOX/MANIFEST_$area.json ${host}:maps/${area}/MANIFEST.json ||
+  { echo "FAILED: rsync of MANIFEST.json"; exit 1; }
+echo "  MANIFEST.json sent"
 cat <<EOF
 
-sent: $host:$dest holds $area as built here (${main[1,9]}).
-The build check: $dest/worker_checks/build_$area/PREHANDOFF.md
+sent: $area as built here (${head[1,9]}, $B) is in the Mac's inbox, maps/$area/.
 Next, on the Mac (the overview session):
-  zsh $MR/scripts/run_promote.sh map $dest $area --label worker_${area}_$(date +%m%d) --from 02f_known_falls --dry-run
-then the same without --dry-run, then the rebuild from 02f_known_falls (promote.py's map mode takes data/ only).
+  zsh /Users/mac/Fishing/tools/worker/receive_map.sh $area <scratch clone root>
 EOF
