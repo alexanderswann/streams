@@ -323,8 +323,13 @@ class Checks:
         if gone:
             self.bad(f"{len(gone)} file(s) under data/raw/_national gone from the clone: {', '.join(gone[:4])}")
         touched = sorted({area_of(p) for p in a_c + r_c + c_c} - {None, "_national"})
-        rebuilt = sorted(m for m in touched if os.path.exists(os.path.join(self.clone, "output", m, "map3d_data.js"))
-                         and os.stat(os.path.join(self.clone, "output", m, "map3d_data.js")).st_mtime > self.made)
+        # redrawn: its map data (06_map) or its pages (06p_pages, the last step of every build) written since the clone
+        # was made; a pages-only rebuild (batch from 06p_pages: a new map in the list, a page change) writes only the
+        # latter (2026-12-02, live13: twelve maps' pages rebuilt beside feather_yuba read as not redrawn)
+        def _new(m, f):
+            q = os.path.join(self.clone, "output", m, f)
+            return os.path.exists(q) and os.stat(q).st_mtime > self.made
+        rebuilt = sorted(m for m in touched if _new(m, "map3d_data.js") or _new(m, "stream_map.html"))
         self.maps = self.a.maps or rebuilt
         say(f"  maps whose files changed in the clone: {', '.join(touched) or 'none'}; maps redrawn: "
             f"{', '.join(rebuilt) or 'none'}")
@@ -332,7 +337,7 @@ class Checks:
             self.bad("no map was redrawn in the clone: nothing to promote")
         for m in self.maps:
             if m not in rebuilt:
-                self.bad(f"{m}: its map was not redrawn in the clone (output/{m}/map3d_data.js is from the baseline)")
+                self.bad(f"{m}: its map was not redrawn in the clone (output/{m}/map3d_data.js and stream_map.html are from the baseline)")
         partial = sorted(set(touched) - set(self.maps))
         if partial:
             self.bad(f"files changed in the clone for maps not promoted ({', '.join(partial)}): promote them too "
