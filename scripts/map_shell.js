@@ -216,6 +216,13 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 .fall-card .fall-swim.swim,.fall-card .fall-swim.likely{background:#e3fafc}.fall-card .fall-swim.swim b{color:#0b7285}.fall-card .fall-swim.possible{background:#e3fafc}.fall-card .fall-found{background:#f1f3f5;color:#343a40}
 .fall-card .fall-note{margin-top:10px;color:#343a40}.fall-card .fall-src{margin-top:6px}
 #shell-toast{position:fixed;z-index:20;left:50%;transform:translateX(-50%);top:calc(var(--top) + 60px);background:#1d2329;color:#fff;border-radius:18px;padding:8px 14px;font:14px system-ui,sans-serif}
+/* a touch screen: the small buttons of the modules (map_tools, map_gauges, map_specs, offline) a fingertip high */
+@media (pointer:coarse){.shell .mt-btns button,.shell .mt-measure .mt-go{min-height:40px;padding-left:14px!important;padding-right:14px!important}
+  .shell .mt-pin-tip button{min-width:36px;min-height:36px}.shell .gfav{min-height:40px;padding:8px 14px}
+  .shell .mwh button{min-width:40px;height:40px}.shell .mwb{min-height:36px;padding:6px 12px}
+  .shell .lknote .lkc{min-height:36px;padding:6px 10px}.shell .ofl button.ob{min-height:40px}}
+/* the measure box with the notes (mapShell.init moves it there): it was fixed at their spot under the bar */
+#shell-notes .mt-measure{position:static!important;margin:0!important;max-width:none}
 /* phone: the map's own buttons at the top are the round ones on the right */
 @media (max-width:640px){
   .shell .maplibregl-ctrl-top-left{display:none}
@@ -622,7 +629,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const hx = $(".sh-hx", hd);
     if (name) { name.classList.add("sh-name"); hx.appendChild(name); }
     if (where) hx.appendChild(where);
-    if (rank) hx.appendChild(make("div", "sh-rank", esc(rank.replace(/^ahead/, "Ahead").replace(/reaches here$/, "creeks on this map"))));
+    if (rank && !useS) hx.appendChild(make("div", "sh-rank", esc(rank.replace(/^ahead/, "Ahead").replace(/reaches here$/, "creeks on this map"))));
     const parts = [hd];
     // how it is now: the calendar's line for this half-month
     const calr = $("tr.calr", tbl), cald = calr && $(".cald", calr);
@@ -868,6 +875,8 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       homeSheet(openMenu);
       fabs();
       fallsList();
+      const mm = $(".mt-measure");
+      if (mm) notes.appendChild(mm);      // with the notes (CSS: .shell .mt-measure)
       foldCredits();
       hint();
       setSheet();

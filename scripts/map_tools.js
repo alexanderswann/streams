@@ -84,6 +84,7 @@ window.mapTools = (function () {
       panel.hidden = !keep;
       box.querySelector(".mt-go").textContent = "Measure";
       map.getCanvas().style.cursor = "";
+      map.doubleClickZoom.enable();
       if (!keep) { pts.length = 0; if (map.getSource("mt")) map.getSource("mt").setData(fc()); }
     };
     box.querySelector(".mt-go").onclick = () => {
@@ -91,11 +92,18 @@ window.mapTools = (function () {
       pts.length = 0; on = true; box.classList.add("on"); panel.hidden = false;
       box.querySelector(".mt-go").textContent = "Cancel";
       map.getCanvas().style.cursor = "crosshair";
+      map.doubleClickZoom.disable();     // a double-tap adds its point once, and doesn't zoom
       draw();
     };
     box.querySelector(".mt-undo").onclick = () => { if (on) { pts.pop(); draw(); } };
     box.querySelector(".mt-done").onclick = () => { if (on) stop(pts.length >= 2); else stop(false); };
-    map.on("click", e => { if (on) { pts.push([e.lngLat.lng, e.lngLat.lat]); draw(); } });
+    let last = null;
+    map.on("click", e => {
+      if (!on) return;
+      // the second tap of a double-tap (within 350 ms and 8 px) is the same point
+      if (last && e.originalEvent.timeStamp - last.t < 350 && Math.hypot(e.point.x - last.x, e.point.y - last.y) < 8) return;
+      last = {t: e.originalEvent.timeStamp, x: e.point.x, y: e.point.y};
+      pts.push([e.lngLat.lng, e.lngLat.lat]); draw(); });
     awake(map);
     map.addControl({onAdd: () => box, onRemove: () => box.remove()}, "bottom-right");
   }
