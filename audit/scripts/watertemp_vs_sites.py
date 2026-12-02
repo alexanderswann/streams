@@ -17,7 +17,7 @@ from popups import reaches
 
 
 def sites(area):
-    c = f"{ROOT}/data/raw/{area}/_shared/cache"
+    c = f"{BROOT}/data/raw/{area}/_shared/cache"
     st = pd.read_csv(f"{c}/wqp_station_temp.csv", low_memory=False)
     rs = pd.read_csv(f"{c}/wqp_result_temp.csv", low_memory=False)
     st = st[st.MonitoringLocationTypeName.astype(str).str.contains("Stream|River", case=False)]
