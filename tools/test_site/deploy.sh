@@ -14,9 +14,10 @@
 #  1. root/: the last deploy's root when it was built from the newest baselines/pub_* and its build ended well, else a
 #     fresh clone of that baseline (scripts/baseline.sh clone; FRESH=1 always); its code replaced by main's tree and the
 #     patches applied (git apply, in order; one that doesn't apply stops it);
-#  2. per map, what changed against the code the map was last built with (plan.py): scripts/map3d.html alone, for
-#     06_map: its diff goes into the built pages (pagepatch.py; a hunk that finds no place means 06_map instead); else
-#     06_map if a file it reads changed; scripts/profiles.html alone, for 12_profiles: the page copied in; else
+#  2. per map, what changed against the code the map was last built with (plan.py). The page-only fast path, no build
+#     slot: when the files 06_map reads that changed are only scripts/map3d.html and files it inlines as they are
+#     (map_shell.js, map_filter.js ...), map3d.html's diff goes into the built pages (pagepatch.py) and each inlined
+#     file's new text replaces its old (inline.py); one that finds no place means 06_map instead. Else 06_map; scripts/profiles.html alone, for 12_profiles: the page copied in; else
 #     12_profiles if a file it reads changed. Run through scripts/scratchrun.sh in the critical lane, offline
 #     (NET_FAIL=1). Changes that feed earlier steps are listed (the map keeps their old output); FROM=<step> rebuilds
 #     from there with run_area.sh;
@@ -106,6 +107,12 @@ for m in $MAPS; do
         if $PY $S/pagepatch.py $H/logs/map3d.diff $ROOT/output/$m/stream_map.html $ROOT/output/$m/stream_map_3d.html | sed 's/^/   /'
            (( ${pipestatus[1]} == 0 )); then done_+=("map3d.html patched into the pages")
         else say "   a map3d.html hunk found no single place in a page: 06_map instead"; run+=(06_map); fi ;;
+      inline:*)          # a file 06_map inlines as it is: the new text for the old in the built pages (inline.py)
+        f=${act#inline:}
+        if $PY $S/inline.py $ROOT/scripts $ROOT/.base_scripts/$f $ROOT/scripts/$f $ROOT/output/$m/stream_map.html \
+             $ROOT/output/$m/stream_map_3d.html | sed 's/^/   /'; (( ${pipestatus[1]} == 0 )); then
+          done_+=("$f swapped into the pages")
+        else run+=(06_map); fi ;;
       copy:profiles.html)
         cp $ROOT/scripts/profiles.html $ROOT/output/$m/profiles.html && done_+=("profiles.html copied in") ;;
       run:*) run+=(${act#run:}) ;;
