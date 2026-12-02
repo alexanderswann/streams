@@ -96,8 +96,12 @@ carry the maps:
   route. With no connection the maps switch to the saved topo and our terrain shading, grey out Esri's and
   OpenTopoMap's layers (their terms don't allow keeping tiles; they are never saved), enlarge a coarser saved tile
   where a zoom isn't saved, and the my-location button reads the phone's GPS. `?offline-test` in a page's address
-  makes the site behave as with no connection, on a computer, until `?offline-test=0` (Test offline now's Done
-  button). A visitor who saves nothing gets the site as before: the worker passes every
+  (and Test offline now) makes the site behave as with no connection for 15 minutes at most, with a bar on every page
+  that says so until when and has "End test" (on a map the first of the notes under the search bar; on other pages
+  clear of their buttons); `?offline-test=0` ends it too (Test offline now's Done button). The
+  libraries and icons every map shares (`lib/`, `icons/`) are kept once per version: a saved map runs the versions it
+  was saved with, any other page the site's own (2026-12-02, the UI review's findings 18 and 19). A visitor who saves
+  nothing gets the site as before: the worker passes every
   request to the network and nothing is kept. **Taking it back:** any change to `scripts/web/sw.js`, once published,
   reaches every phone at its next page load with a connection and takes over at once (the browser asks the site for
   `sw.js` each time, never its own cache: `updateViaCache: "none"`; then `skipWaiting`, `clients.claim`); bump its

@@ -16,8 +16,10 @@
 //    shows a coarser saved tile, enlarged, where the zoom on the screen isn't saved;
 //  - in the Home Screen app, opens the site's own links in the app (a link that opens a new tab would leave it).
 // The "my location" button (map_phone.js; MapLibre's on the 3D map) reads the phone's GPS and needs no network.
-// ?offline-test in a page's address (until ?offline-test=0) makes the site behave as with no connection, for tests on a
-// computer: the worker answers only from what is saved.
+// ?offline-test in a page's address, and "Test offline now", make the site behave as with no connection: the worker
+// answers only from what is saved. The test ends by itself after 15 minutes (TEST_MS), at ?offline-test=0, or with "End
+// test" on the bar every page shows while it is on (a test left on looked like a phone with no signal: the UI review,
+// 2026-12-01, finding 19).
 (function () {
   "use strict";
   if (window.StreamsOffline) return;
@@ -65,7 +67,10 @@
 
   // ---- the worker, the test switch ----
   const q = new URLSearchParams(location.search);
-  let TEST = false;
+  // the test switch: {until: <time>} in the meta cache, which sw.js reads too; past that time it is off (a switch
+  // written before 2026-12-02, with no time, counts as off)
+  const TEST_MS = 15 * 60e3, TESTKEY = ROOT + "offline-meta/test";
+  let TEST = false, TEST_UNTIL = 0;
   const toWorker = msg => { if (CAN && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage(msg); };
   let testRead = Promise.resolve();
   if (CAN) {
@@ -73,18 +78,139 @@
     // kill-switch sw.js (sw.js's head) reaches the phone at its next page load with a connection
     navigator.serviceWorker.register(ROOT + "sw.js", {scope: ROOT, updateViaCache: "none"}).catch(() => {});
     const t = q.get("offline-test");
-    testRead = (t != null ? setTest(t !== "0") : caches.open(META).then(c => c.match(ROOT + "offline-meta/test")).then(r => { TEST = !!r; }))
-      .catch(() => {});
-    navigator.serviceWorker.addEventListener("controllerchange", () => toWorker({test: TEST, offline: !net.on}));
+    testRead = (t != null ? setTest(t !== "0") : readTest()).catch(() => {});
+    navigator.serviceWorker.addEventListener("controllerchange", () => toWorker({test: TEST, until: TEST_UNTIL, offline: !net.on}));
+  }
+  async function readTest() {
+    const c = await caches.open(META), r = await c.match(TESTKEY);
+    let until = 0;
+    if (r) { try { until = +(await r.json()).until || 0; } catch (e) { until = 0; } }
+    if (r && until <= Date.now()) await c.delete(TESTKEY);
+    TEST_UNTIL = until > Date.now() ? until : 0;
+    TEST = !!TEST_UNTIL;
+    if (TEST) toWorker({test: true, until: TEST_UNTIL});
+    testTimer();
   }
   async function setTest(on) {
     TEST = on;
+    TEST_UNTIL = on ? Date.now() + TEST_MS : 0;
     const c = await caches.open(META);
-    if (on) await c.put(ROOT + "offline-meta/test", new Response("1")); else await c.delete(ROOT + "offline-meta/test");
-    toWorker({test: on});
+    if (on) await c.put(TESTKEY, new Response(JSON.stringify({until: TEST_UNTIL}), {headers: {"Content-Type": "application/json"}}));
+    else await c.delete(TESTKEY);
+    toWorker({test: on, until: TEST_UNTIL});
     if (navigator.serviceWorker && navigator.serviceWorker.ready)
-      navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage({test: on}));
+      navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage({test: on, until: TEST_UNTIL}));
+    testTimer();
   }
+  // while the test is on, a bar on every page says so, with the time it ends by itself and "End test"; at that time
+  // the page looks for the connection again (sw.js lets requests through from the same time)
+  let testEnd = null;
+  function testTimer() {
+    clearTimeout(testEnd);
+    if (TEST) testEnd = setTimeout(() => { TEST = false; TEST_UNTIL = 0; toWorker({test: false}); testBar(); check(); },
+                                   Math.max(0, TEST_UNTIL - Date.now()) + 300);
+    testBar();
+  }
+  const endTest = () => { location.href = location.pathname + "?offline-test=0" + location.hash; };
+  function testBar() {
+    let b = document.getElementById("ofl-testbar");
+    if (!TEST) { if (b) { clearInterval(b._t); b.remove(); } room(0); return; }
+    if (!document.body) { document.addEventListener("DOMContentLoaded", testBar, {once: true}); return; }
+    style();
+    if (!b) {
+      b = document.createElement("div"); b.id = "ofl-testbar"; b.setAttribute("role", "status");
+      b.innerHTML = `<span></span><button type="button">End test</button>`;
+      b.querySelector("button").onclick = endTest;
+      document.body.appendChild(b);
+      addEventListener("resize", () => placeBar(b));
+      b._t = setInterval(() => placeBar(b), 1000);   // the page's layout (map_shell.js) comes in after the map
+    }
+    b.querySelector("span").textContent = `Offline test: this ${standalone ? "app" : "site"} acts as if there's no ` +
+      `connection, until ${new Date(TEST_UNTIL).toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"})}`;
+    placeBar(b);
+  }
+  // Where the bar goes: never over a button the page needs while testing.
+  // - a map's layout (map_shell.js): first in its column of notes under the search bar, clear of the round buttons
+  //   at the right (on a computer, the notes in its side panel);
+  // - a page that scrolls (the creek profiles): at the bottom of the screen, with room added at the page's end so all
+  //   of it scrolls clear of the bar;
+  // - any other page: at the top, under the page's own bar there, beside or else below the buttons it would cover.
+  function placeBar(b) {
+    const notes = document.getElementById("shell-notes");
+    if (notes) {
+      if (notes.firstElementChild !== b) notes.prepend(b);
+      b.className = "ofl-note"; b.removeAttribute("style"); room(0);
+      return;
+    }
+    if (b.parentNode !== document.body) document.body.appendChild(b);
+    b.className = "";
+    const s = b.style, H = innerHeight, se = document.scrollingElement || document.documentElement;
+    s.left = "50%"; s.transform = "translateX(-50%)"; s.maxWidth = "";
+    if (se.scrollHeight - roomH() > H + 4) {
+      s.top = "auto"; s.bottom = "calc(env(safe-area-inset-bottom, 0px) + 8px)";
+      for (let i = 0; i < 3; i++) {   // above any button pinned at the bottom
+        const r = b.getBoundingClientRect(), under = buttonsUnder(b, r.top, r.bottom, true);
+        if (!under.length) break;
+        s.bottom = Math.round(H - Math.min(...under.map(u => u.top)) + 8) + "px";
+      }
+      room(Math.round(H - b.getBoundingClientRect().top + 8));
+      return;
+    }
+    room(0);
+    s.bottom = "";
+    let top = 8;
+    for (let x = 4; x < innerWidth; x += 24)   // the page's own bar: a fixed or sticky box at the top, not the whole screen
+      for (const e of document.elementsFromPoint(x, 1)) {
+        if (b.contains(e)) continue;
+        const f = pinned(e), r = f && f.getBoundingClientRect();
+        if (r && r.height && r.bottom < H / 3) top = Math.max(top, Math.round(r.bottom + 8));
+        if (f) break;
+      }
+    for (let i = 0; i < 3; i++) {
+      s.top = top + "px";
+      const r = b.getBoundingClientRect(), under = buttonsUnder(b, r.top, r.bottom, false);
+      if (!under.length) return;
+      const g = widest(under);
+      if (g[1] - g[0] >= 220) { s.left = g[0] + "px"; s.transform = "none"; s.maxWidth = (g[1] - g[0]) + "px"; return; }
+      top = Math.round(Math.max(...under.map(u => u.bottom)) + 8);
+    }
+  }
+  const pinned = e => {
+    for (; e && e.nodeType === 1; e = e.parentElement) { const p = getComputedStyle(e).position; if (p === "fixed" || p === "sticky") return e; }
+    return null;
+  };
+  // the buttons, links and fields the bar would lie over across a band of the screen: at each point what is on top
+  // there, the bar aside (not what a panel over the page hides), but the map's own markers and popups; on a page that
+  // scrolls, only those pinned in place (the rest scroll clear)
+  function buttonsUnder(b, y0, y1, pinnedOnly) {
+    const got = new Set();
+    for (const y of [y0 + 4, (y0 + y1) / 2, y1 - 4])
+      for (let x = 4; x < innerWidth; x += 16) {
+        const e = document.elementsFromPoint(x, y).find(e => !b.contains(e));
+        const c = e && e.closest("a[href], button, input, select, textarea, [role=button], .leaflet-control");
+        if (c && !c.closest(".maplibregl-marker, .maplibregl-popup, .leaflet-marker-pane, .leaflet-popup-pane")
+            && (!pinnedOnly || pinned(c))) got.add(c);
+      }
+    return [...got].map(c => c.getBoundingClientRect()).filter(r => r.width && r.height);
+  }
+  function widest(rects) {   // the widest stretch across the screen clear of these
+    const cuts = rects.map(r => [r.left - 6, r.right + 6]).sort((p, q) => p[0] - q[0]);
+    let best = [8, 8], x = 8;
+    for (const [a, z] of cuts.concat([[innerWidth - 8, innerWidth]])) {
+      if (a - x > best[1] - best[0]) best = [x, a];
+      x = Math.max(x, z);
+    }
+    return best;
+  }
+  // room at the end of a page that scrolls, so its end scrolls clear of the bar at the bottom
+  function room(h) {
+    let r = document.getElementById("ofl-testroom");
+    if (!h) { if (r) r.remove(); return; }
+    if (!r) { r = document.createElement("div"); r.id = "ofl-testroom"; r.setAttribute("aria-hidden", "true"); }
+    if (document.body.lastElementChild !== r) document.body.appendChild(r);
+    r.style.height = h + "px";
+  }
+  const roomH = () => { const r = document.getElementById("ofl-testroom"); return r ? r.offsetHeight : 0; };
 
   // ---- saved records (cache META): an area's files, the base maps kept for it ----
   const metaUrl = (kind, key) => ROOT + "offline-meta/" + kind + "/" + key;
@@ -131,12 +257,60 @@
     const d = new Uint8Array(await crypto.subtle.digest("SHA-256", await blob.arrayBuffer()));
     return Array.from(d.slice(0, 8), b => b.toString(16).padStart(2, "0")).join("");
   }
+  // The shared files (lib/, icons/: weblib.py's "shared") are kept once per version, as <address>?offline-v=<hash>:
+  // sw.js gives each saved map the version its record names and an unsaved map the site's own, so saving or updating
+  // one map never changes the libraries another saved map runs, and a publish reaches the maps not saved at once (the
+  // UI review, 2026-12-01, finding 18: one saved copy per address ran last publish's libraries on every map)
+  const SHARED = /^(lib|icons)\//;
+  const isShared = u => SHARED.test(u.slice(ROOT.length));
+  const vKey = (u, h) => u + "?offline-v=" + h;
+  // Only a worker that reads them there (sw.js from 2026-12-02 says so when asked) gets them per version. Between a
+  // publish and the new worker taking over, a page can run this file under the older worker, which reads each shared
+  // file at its plain address: there they stay, and are saved, until the new worker is in charge (else a map saved
+  // then could miss its libraries with no connection)
+  let swAsk = null;
+  function perVersion() {
+    return swAsk || (swAsk = new Promise(ok => {
+      const c = CAN && navigator.serviceWorker.controller;
+      if (!c || typeof MessageChannel === "undefined") return ok(false);
+      const ch = new MessageChannel(), t = setTimeout(() => ok(false), 1500);
+      ch.port1.onmessage = e => { clearTimeout(t); ok(!!(e.data && e.data.shared === "per-version")); };
+      c.postMessage({ask: "worker"}, [ch.port2]);
+    }));
+  }
+  if (CAN) navigator.serviceWorker.addEventListener("controllerchange", () => { swAsk = null; moved = null; });
+  // the saved copy of a file at that hash: a shared one at its version's address, or at its plain one (a save from
+  // before, or made under an older worker)
+  async function savedCopy(files, u, h) {
+    if (!isShared(u)) return files.match(u);
+    const r = await files.match(vKey(u, h));
+    if (r) return r;
+    const p = await files.match(u);
+    return p && p.headers.get("x-offline-hash") === h ? p : null;
+  }
+  // saves made before (or under an older worker) kept each shared file at its plain address: once the worker reads
+  // them per version, each moves to its own version's (the hash it was saved with), once a page
+  let moved = null;
+  async function migrate() {
+    if (!(await perVersion())) return;
+    return moved || (moved = (async () => {
+      const files = await caches.open(FILES);
+      for (const req of await files.keys()) {
+        const rest = req.url.slice(ROOT.length);
+        if (!SHARED.test(rest) || rest.includes("?")) continue;
+        const r = await files.match(req), h = r && r.headers.get("x-offline-hash");
+        if (h && !(await files.match(vKey(req.url, h)))) await files.put(vKey(req.url, h), r);
+        await files.delete(req);
+      }
+    })().catch(() => {}));
+  }
   // what a save would fetch now: the files missing from the saved copy or saved at another hash (a root file only when
   // missing: the worker keeps those fresh itself)
   async function missing(key, L) {
+    await migrate();
     const files = await caches.open(FILES), out = [];
     for (const f of wanted(key, L)) {
-      const r = await files.match(f[0]);
+      const r = await savedCopy(files, f[0], f[2]);
       if (!r || (f[3] !== "root" && r.headers.get("x-offline-hash") !== f[2])) out.push(f);
     }
     return out;
@@ -174,19 +348,22 @@
     const todo = (await missing(key, L)).filter(f => !(lite && TILEFILE.test(f[0]))), total = todo.reduce((s, f) => s + f[1], 0);
     // a save cut short (the page closed, the phone locked) left the files it had checked in the staging cache: those
     // this save still needs, in the same version, stay and aren't downloaded again (the plan's P2: resumable)
-    const stage = await caches.open(STAGE), got = new Map(), need = new Map(todo.map(f => [f[0], f]));
+    const pv = await perVersion();                 // where each is kept: a shared file under its version (new worker)
+    const K = f => pv && isShared(f[0]) ? vKey(f[0], f[2]) : f[0];
+    const stage = await caches.open(STAGE), got = new Map(), need = new Map(todo.map(f => [K(f), f]));
     for (const req of await stage.keys()) {
       const f = need.get(req.url), r = f && f[3] !== "root" ? await stage.match(req) : null;
       if (r && r.headers.get("x-offline-hash") === f[2]) got.set(req.url, f[1]); else await stage.delete(req);
     }
     const report = () => job.progress([...got.values()].reduce((s, v) => s + v, 0), total, "maps");
-    const rest = todo.filter(f => !got.has(f[0])).sort((a, b) => b[1] - a[1]);
-    await pool(rest, 3, async ([url, n, h, kind]) => {
+    const rest = todo.filter(f => !got.has(K(f))).sort((a, b) => b[1] - a[1]);
+    await pool(rest, 3, async f => {
+      const [url, , h, kind] = f, k = K(f);
       for (let attempt = 0; ; attempt++) {
         job.check();
-        const [blob, type] = await download(url + "?offline-save=" + h, job.signal, b => { got.set(url, b); report(); });
+        const [blob, type] = await download(url + "?offline-save=" + h, job.signal, b => { got.set(k, b); report(); });
         if (kind === "root" || await hashOf(blob) === h) {
-          await stage.put(url, new Response(blob, {headers: {"Content-Type": type, "x-offline-hash": h}}));
+          await stage.put(k, new Response(blob, {headers: {"Content-Type": type, "x-offline-hash": h}}));
           return;
         }
         // the site is being published right now: its files and their list don't match yet
@@ -209,10 +386,14 @@
     document.dispatchEvent(new CustomEvent("streams-saved", {detail: {area: key}}));
     return {bytes, fetched: total};
   }
-  // drop saved files no saved area lists any more (an area removed, or a library a newer site no longer uses)
+  // drop saved files no saved area lists any more (an area removed, or a library version no saved map runs)
   async function sweep() {
-    const keep = new Set();
-    (await allMeta("area")).forEach(m => Object.keys(m.files || {}).forEach(u => keep.add(u)));
+    await migrate();
+    const pv = await perVersion(), keep = new Set();
+    (await allMeta("area")).forEach(m => Object.entries(m.files || {}).forEach(([u, h]) => {
+      keep.add(isShared(u) ? vKey(u, h) : u);
+      if (!pv && isShared(u)) keep.add(u);       // an older worker reads them at their plain address
+    }));
     const files = await caches.open(FILES);
     for (const req of await files.keys()) if (!keep.has(req.url)) await files.delete(req);
   }
@@ -519,7 +700,16 @@
   color: #fff; border-radius: 14px; padding: 5px 12px; font: 600 12px/1.3 system-ui, -apple-system, sans-serif; pointer-events: none;
   text-align: center; width: max-content; max-width: calc(100% - 130px); }
 .leaflet-control-layers-selector:disabled + span { opacity: .45; }
-.ofl-off { opacity: .45; }`;
+.ofl-off { opacity: .45; }
+#ofl-testbar { position: fixed; z-index: 2100; left: 50%; top: 8px; transform: translateX(-50%); width: max-content;
+  max-width: calc(100% - 20px); box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 5px 5px 5px 12px;
+  background: #fff4e6; color: #5c3d0e; border: 1px solid #f59f00; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,.25);
+  font: 600 13px/1.3 system-ui, -apple-system, sans-serif; }
+#ofl-testbar button { flex: none; min-height: 40px; border: 0; border-radius: 9px; padding: 0 12px; background: #e8590c;
+  color: #fff; font: 600 14px system-ui, -apple-system, sans-serif; cursor: pointer; }
+#shell-notes > #ofl-testbar.ofl-note { position: static; transform: none; width: auto; max-width: none; z-index: auto;
+  padding: 4px 4px 4px 10px; border-radius: 10px; background: #fff4e6; box-shadow: 0 1px 6px rgba(0,0,0,.18); font-size: 12.5px; }
+#ofl-testbar.ofl-note span { flex: 1; }`;
   function style() {
     if (document.getElementById("ofl-css")) return;
     const s = document.createElement("style"); s.id = "ofl-css"; s.textContent = CSS; document.head.appendChild(s);
@@ -689,7 +879,7 @@
       // connection, the saved record's own list says what should be there
       let lost = 0;
       if (mx && !Lx) { const files = await caches.open(FILES);
-        for (const u of Object.keys(mx.files || {})) if (!(await files.match(u))) lost++; }
+        for (const [u, h] of Object.entries(mx.files || {})) if (!(await savedCopy(files, u, h))) lost++; }
       if (my !== drawing) return;
       todoBytes = miss ? miss.reduce((s, f) => s + f[1], 0) : null;
       const pb = !mx && miss ? miss.filter(f => !TILEFILE.test(f[0])).reduce((s, f) => s + f[1], 0) : 0;
