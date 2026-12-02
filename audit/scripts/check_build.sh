@@ -24,6 +24,7 @@
 # Output: audit/tables/<label>/PREHANDOFF.md (the summary a hand-off message carries).
 set -u
 T=${0:a:h:h:h}; PY=$T/.venv/bin/python; TOOLS=$T/audit/scripts
+source $T/scripts/oscompat.sh     # os_mktemp_d, os_md5 (macOS and Linux)
 label=${1:-}; root=${2:+${2:a}}; shift 2 2>/dev/null; patches=("$@")
 [[ -n $label && -d ${root:-/nonexistent}/scripts && -d $root/output ]] ||
   { echo "usage: check_build.sh <label> <build root> [<patch> ...]"; exit 2; }
@@ -38,10 +39,10 @@ say "# Build check: $label ($(date '+%Y-%m-%d %H:%M'))"
 say "base $BASE; build $root; live label ${LIVE:-none}; live maps $OLDMAPS${AREAS:+; areas $AREAS}"
 fail=0
 # 1. the chain applies on BASE (a hand-off), or the committed tree as it is (a build)
-W=$(mktemp -d -t check_build); git -C $T archive $BASE | tar -x -C $W; git -C $W init -q 2>/dev/null
+W=$(os_mktemp_d check_build); git -C $T archive $BASE | tar -x -C $W; git -C $W init -q 2>/dev/null
 for p in $patches; do
   if git -C $W apply --check "${p:a}" 2>/dev/null && git -C $W apply "${p:a}"; then
-    say "- applies: ${p:t} (md5 $(md5 -q "$p" | cut -c1-8))"
+    say "- applies: ${p:t} (md5 $(os_md5 "$p" | cut -c1-8))"
   else say "- FAIL: ${p:t} does not apply on base + the patches before it"; fail=1; break; fi
 done
 # 2. compiles, and no unbound names; 3. the build was made with exactly this code

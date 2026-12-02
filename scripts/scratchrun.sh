@@ -10,8 +10,9 @@
 set -u
 (( $# >= 2 )) || { sed -n '2,10p' ${0:a}; exit 2; }
 root=${1:A}; shift
+source ${0:a:h}/oscompat.sh       # FISHING_ROOT: /Users/mac/Fishing on the Mac, ~/Fishing on a Linux worker
 [[ $root == /* && $root != *' '* ]] || { echo "scratchrun: give the root as an absolute path without spaces"; exit 2; }
-P=/Users/mac/Fishing
+P=$FISHING_ROOT
 [[ $root == $P || $root == $P/* ]] && { echo "scratchrun: $root is inside the project; use a scratch clone"; exit 2; }
 [[ -d $root/scripts ]] || { echo "scratchrun: $root has no scripts/ (not a scratch root)"; exit 2; }
 for d in data output; do

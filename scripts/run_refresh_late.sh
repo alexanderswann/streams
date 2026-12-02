@@ -22,8 +22,9 @@ set -u
 clone=${1:?clone root}; from=${2:?from 11 or 07}; shift 2
 (( $# )) || { echo "usage: run_refresh_late.sh <clone root> <11|07> <map> ..."; exit 2; }
 [[ $from == 11 || $from == 07 ]] || { echo "from: 11 or 07"; exit 2; }
+source ${0:a:h}/oscompat.sh       # os_mktemp_d, os_cp_clone; FISHING_ROOT (/Users/mac/Fishing on the Mac)
 cd $clone/scripts || exit 1
-[[ ${PWD:A} == /Users/mac/Fishing/scripts ]] && { echo "STOP: that is the project, not a clone"; exit 1; }
+[[ ${PWD:A} == $FISHING_ROOT/scripts ]] && { echo "STOP: that is the project, not a clone"; exit 1; }
 PY=../.venv/bin/python
 unset NET_FAIL http_proxy https_proxy HTTP_PROXY HTTPS_PROXY GDAL_HTTP_PROXY      # online: the point of the refresh
 export PYTHONDONTWRITEBYTECODE=1
@@ -69,7 +70,7 @@ steps() {
   local a=$1 r keep
   local ranges=($(AREA=$a $PY -c "import config; print(' '.join(config.REGIONS))"))
   if [[ $from == 07 ]]; then
-    keep=$(mktemp -d -t refresh); [[ -f ../output/$a/road_closures.gpkg ]] && cp -c ../output/$a/road_closures.gpkg $keep/
+    keep=$(os_mktemp_d refresh); [[ -f ../output/$a/road_closures.gpkg ]] && os_cp_clone ../output/$a/road_closures.gpkg $keep/
     run $a "" 07_road_closures || echo "NOTE $a: road closures not fetched; continuing without fresh ones" >> $LOG
     if same_closures $keep/road_closures.gpkg ../output/$a/road_closures.gpkg; then
       echo "== $a: the closures' features are the same as the test's: 08_hike, 10_sun and 09_drive stand" >> $LOG

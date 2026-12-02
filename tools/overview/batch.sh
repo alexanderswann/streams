@@ -27,6 +27,7 @@
 #       BASELINES   where the pub_* baselines are (default <project>/baselines)
 set -u
 T=${0:a:h:h:h}; S=${0:a:h}; PY=$T/.venv/bin/python
+source $T/scripts/oscompat.sh     # os_cwd; OS_TMP (/private/tmp on the Mac, /tmp on Linux)
 ROOT=${ROOT:-$T}; ROOT=${ROOT:a}
 (( $# >= 1 )) || { sed -n '2,6p' $0; exit 2; }
 from=$1; shift
@@ -51,7 +52,7 @@ if [[ -z ${OLD:-} ]]; then
 fi
 OLD=${OLD:a}
 [[ -d $OLD ]] || { echo "STOP: no maps folder $OLD"; exit 2; }
-SLOTDIR=${BUILDSLOT_DIR:-/private/tmp/fishing-build-slots}
+SLOTDIR=${BUILDSLOT_DIR:-$OS_TMP/fishing-build-slots}
 exec > >(tee -a $OUT/batch.log) 2>&1
 echo "== batch $LABEL $(date '+%Y-%m-%d %H:%M:%S'): ${from} on ${#maps} map(s): $maps"
 c=$(git -C $T log --oneline -1 2>/dev/null | cut -c1-100); echo "   code ${c:-(the tools' folder is not a git work tree)}"
@@ -65,7 +66,7 @@ fails=0
 # ---- 1-3. the build
 if [[ $from != checks ]]; then
   for p in $(pgrep -f 'run_(area|base|mid|late|rebuild_a)\.sh|[0-9][0-9][a-z]?_[a-z_]+\.py'); do
-    [[ $(lsof -a -p $p -d cwd -Fn 2>/dev/null | sed -n 's/^n//p') == $ROOT/scripts ]] &&
+    [[ $(os_cwd $p) == $ROOT/scripts ]] &&
       { echo "STOP: a build already runs in $ROOT (pid $p: $(ps -o command= -p $p | cut -c1-100))"; exit 1; }
   done
   plan=("${(@f)$(STEPS="$STEPS" $PY - $ROOT $from $maps <<'PY'

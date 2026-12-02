@@ -16,6 +16,7 @@
 # five-place suite at most once a week, overnight, one area at a time. It stops if a project build is running (FORCE=1
 # goes on anyway). DRYRUN=1 sets up the copy and stops before the build.
 P=${0:a:h:h}
+source ${0:a:h}/oscompat.sh       # os_dev, os_cp_clone (macOS and Linux)
 area=$1; base=$2; areas=${3:-}
 [[ -z $area || -z $base ]] && { echo "usage: new_area_test.sh <area> <scratch folder> [areas file]"; exit 2; }
 [[ $base == $P || $base == $P/* ]] && { echo "the scratch folder must be outside the project"; exit 2; }
@@ -31,8 +32,8 @@ git clone -q $P $W && git -C $W checkout -q --detach $head || exit 2
 dirty=$(git -C $P status --porcelain -- scripts tests | head -5)
 ln -s $P/.venv $W/.venv
 mkdir -p $W/data/raw $W/data/derived $W/output
-if [[ $(stat -f %d $P/data/raw/_national) == $(stat -f %d $W/data/raw) ]]; then
-  cp -Rc $P/data/raw/_national $W/data/raw/ || exit 2       # clones: no space used, and no write reaches the project
+if [[ $(os_dev $P/data/raw/_national) == $(os_dev $W/data/raw) ]]; then
+  os_cp_clone -R $P/data/raw/_national $W/data/raw/ || exit 2       # clones: no space used, and no write reaches the project
 else
   echo "the scratch folder is on another disk: the national downloads would be copied in full; use a scratchpad folder"
   exit 2
