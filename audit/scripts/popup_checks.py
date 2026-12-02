@@ -129,8 +129,11 @@ def main(areas):
     S = pd.DataFrame(S)
     S.insert(0, "site", site_name())
     S.round(2).to_csv(f"{TABLES}/popup_checks_summary.csv", index=False)
-    pd.DataFrame(NM).sort_values("miles", ascending=False).to_csv(f"{TABLES}/name_mismatches.csv", index=False)
-    pd.DataFrame(AO).to_csv(f"{TABLES}/access_oddities.csv", index=False)
+    # the same columns when a map has none (a small new box: no name disagreeing with NHD over 1,000 ft, 2026-12-01)
+    pd.DataFrame(NM, columns=["area", "map_name", "nhd_name", "miles", "sq_mi", "fish", "lat", "lon"]) \
+        .sort_values("miles", ascending=False).to_csv(f"{TABLES}/name_mismatches.csv", index=False)
+    pd.DataFrame(AO, columns=["area", "name", "drive_min", "drive_mi", "hike_min", "bike_min", "park", "lat", "lon", "access"]) \
+        .to_csv(f"{TABLES}/access_oddities.csv", index=False)
     pd.set_option("display.width", 250); pd.set_option("display.max_columns", 60)
     print(S.round(2).T.to_string())
 
