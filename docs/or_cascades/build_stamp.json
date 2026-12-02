@@ -1,0 +1,4600 @@
+{
+ "area": "or_cascades",
+ "runs": {
+  "00_area/all": {
+   "box": "all",
+   "changed_data": true,
+   "code": {
+    "scripts/00_area.py": "7b06db01c065108fb50c488ad43b6fdeee81c72f",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/derive.py": "8008a947dd444057b4370462da8214f0e6587ca7",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/sources.py": "39cb790bccddafc37fbad8ec7cd9bb902e001434",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796202538.67462,
+   "ended_at": "2026-12-02 01:08:58",
+   "pid": 97338,
+   "started": 1796202523.4537253,
+   "started_at": "2026-12-02 01:08:43",
+   "status": "ended",
+   "step": "00_area",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "01_download_dem/clackamas_salmon": {
+   "box": "clackamas_salmon",
+   "changed_data": true,
+   "code": {
+    "scripts/01_download_dem.py": "a041067d960b0bfa8958c5dc32c3766c1635c1be",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796202657.4041317,
+   "ended_at": "2026-12-02 01:10:57",
+   "pid": 97897,
+   "started": 1796202650.5945039,
+   "started_at": "2026-12-02 01:10:50",
+   "status": "ended",
+   "step": "01_download_dem",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "01_download_dem/gorge_wa": {
+   "box": "gorge_wa",
+   "changed_data": true,
+   "code": {
+    "scripts/01_download_dem.py": "a041067d960b0bfa8958c5dc32c3766c1635c1be",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796202720.3246334,
+   "ended_at": "2026-12-02 01:12:00",
+   "pid": 98055,
+   "started": 1796202690.8705528,
+   "started_at": "2026-12-02 01:11:30",
+   "status": "ended",
+   "step": "01_download_dem",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "01_download_dem/mckenzie": {
+   "box": "mckenzie",
+   "changed_data": true,
+   "code": {
+    "scripts/01_download_dem.py": "a041067d960b0bfa8958c5dc32c3766c1635c1be",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796202543.512786,
+   "ended_at": "2026-12-02 01:09:03",
+   "pid": 97366,
+   "started": 1796202538.9385207,
+   "started_at": "2026-12-02 01:08:58",
+   "status": "ended",
+   "step": "01_download_dem",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "01_download_dem/molalla_clackamas": {
+   "box": "molalla_clackamas",
+   "changed_data": true,
+   "code": {
+    "scripts/01_download_dem.py": "a041067d960b0bfa8958c5dc32c3766c1635c1be",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796202645.0402846,
+   "ended_at": "2026-12-02 01:10:45",
+   "pid": 97831,
+   "started": 1796202639.4863667,
+   "started_at": "2026-12-02 01:10:39",
+   "status": "ended",
+   "step": "01_download_dem",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "01_download_dem/north_santiam": {
+   "box": "north_santiam",
+   "changed_data": true,
+   "code": {
+    "scripts/01_download_dem.py": "a041067d960b0bfa8958c5dc32c3766c1635c1be",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796202633.6753259,
+   "ended_at": "2026-12-02 01:10:33",
+   "pid": 97728,
+   "started": 1796202628.4611788,
+   "started_at": "2026-12-02 01:10:28",
+   "status": "ended",
+   "step": "01_download_dem",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "01_download_dem/sandy_hood": {
+   "box": "sandy_hood",
+   "changed_data": true,
+   "code": {
+    "scripts/01_download_dem.py": "a041067d960b0bfa8958c5dc32c3766c1635c1be",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796202680.5391448,
+   "ended_at": "2026-12-02 01:11:20",
+   "pid": 97968,
+   "started": 1796202675.2047205,
+   "started_at": "2026-12-02 01:11:15",
+   "status": "ended",
+   "step": "01_download_dem",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "01_download_dem/santiam_pass": {
+   "box": "santiam_pass",
+   "changed_data": true,
+   "code": {
+    "scripts/01_download_dem.py": "a041067d960b0bfa8958c5dc32c3766c1635c1be",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796202623.3852754,
+   "ended_at": "2026-12-02 01:10:23",
+   "pid": 97661,
+   "started": 1796202619.052788,
+   "started_at": "2026-12-02 01:10:19",
+   "status": "ended",
+   "step": "01_download_dem",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "01_download_dem/south_santiam": {
+   "box": "south_santiam",
+   "changed_data": true,
+   "code": {
+    "scripts/01_download_dem.py": "a041067d960b0bfa8958c5dc32c3766c1635c1be",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796202613.7164385,
+   "ended_at": "2026-12-02 01:10:13",
+   "pid": 97597,
+   "started": 1796202609.0609913,
+   "started_at": "2026-12-02 01:10:09",
+   "status": "ended",
+   "step": "01_download_dem",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "02_download_vectors/clackamas_salmon": {
+   "box": "clackamas_salmon",
+   "changed_data": true,
+   "code": {
+    "scripts/02_download_vectors.py": "1769a07705db1b1263df7cc6530fca8e2cea2e15",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796202674.572662,
+   "ended_at": "2026-12-02 01:11:14",
+   "pid": 97932,
+   "started": 1796202657.6621177,
+   "started_at": "2026-12-02 01:10:57",
+   "status": "ended",
+   "step": "02_download_vectors",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "02_download_vectors/gorge_wa": {
+   "box": "gorge_wa",
+   "changed_data": true,
+   "code": {
+    "scripts/02_download_vectors.py": "1769a07705db1b1263df7cc6530fca8e2cea2e15",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796202731.4635358,
+   "ended_at": "2026-12-02 01:12:11",
+   "pid": 98114,
+   "started": 1796202720.5884843,
+   "started_at": "2026-12-02 01:12:00",
+   "status": "ended",
+   "step": "02_download_vectors",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "02_download_vectors/mckenzie": {
+   "box": "mckenzie",
+   "changed_data": true,
+   "code": {
+    "scripts/02_download_vectors.py": "1769a07705db1b1263df7cc6530fca8e2cea2e15",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796202608.754576,
+   "ended_at": "2026-12-02 01:10:08",
+   "pid": 97397,
+   "started": 1796202543.8006408,
+   "started_at": "2026-12-02 01:09:03",
+   "status": "ended",
+   "step": "02_download_vectors",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "02_download_vectors/molalla_clackamas": {
+   "box": "molalla_clackamas",
+   "changed_data": true,
+   "code": {
+    "scripts/02_download_vectors.py": "1769a07705db1b1263df7cc6530fca8e2cea2e15",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796202650.2772326,
+   "ended_at": "2026-12-02 01:10:50",
+   "pid": 97864,
+   "started": 1796202645.2907646,
+   "started_at": "2026-12-02 01:10:45",
+   "status": "ended",
+   "step": "02_download_vectors",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "02_download_vectors/north_santiam": {
+   "box": "north_santiam",
+   "changed_data": true,
+   "code": {
+    "scripts/02_download_vectors.py": "1769a07705db1b1263df7cc6530fca8e2cea2e15",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796202639.1444917,
+   "ended_at": "2026-12-02 01:10:39",
+   "pid": 97798,
+   "started": 1796202633.935945,
+   "started_at": "2026-12-02 01:10:33",
+   "status": "ended",
+   "step": "02_download_vectors",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "02_download_vectors/sandy_hood": {
+   "box": "sandy_hood",
+   "changed_data": true,
+   "code": {
+    "scripts/02_download_vectors.py": "1769a07705db1b1263df7cc6530fca8e2cea2e15",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796202690.278286,
+   "ended_at": "2026-12-02 01:11:30",
+   "pid": 98019,
+   "started": 1796202680.8064647,
+   "started_at": "2026-12-02 01:11:20",
+   "status": "ended",
+   "step": "02_download_vectors",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "02_download_vectors/santiam_pass": {
+   "box": "santiam_pass",
+   "changed_data": true,
+   "code": {
+    "scripts/02_download_vectors.py": "1769a07705db1b1263df7cc6530fca8e2cea2e15",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796202628.1429148,
+   "ended_at": "2026-12-02 01:10:28",
+   "pid": 97694,
+   "started": 1796202623.6882942,
+   "started_at": "2026-12-02 01:10:23",
+   "status": "ended",
+   "step": "02_download_vectors",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "02_download_vectors/south_santiam": {
+   "box": "south_santiam",
+   "changed_data": true,
+   "code": {
+    "scripts/02_download_vectors.py": "1769a07705db1b1263df7cc6530fca8e2cea2e15",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796202618.7318618,
+   "ended_at": "2026-12-02 01:10:18",
+   "pid": 97628,
+   "started": 1796202613.9894261,
+   "started_at": "2026-12-02 01:10:13",
+   "status": "ended",
+   "step": "02_download_vectors",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "02b_download_flow/all": {
+   "box": "all",
+   "changed_data": true,
+   "code": {
+    "scripts/02b_download_flow.py": "b2fdff8f618c97673db677daa0460d07c5342add",
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796204110.459625,
+   "ended_at": "2026-12-02 01:35:10",
+   "pid": 100507,
+   "started": 1796204102.321415,
+   "started_at": "2026-12-02 01:35:02",
+   "status": "ended",
+   "step": "02b_download_flow",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "02c_pct/all": {
+   "box": "all",
+   "changed_data": true,
+   "code": {
+    "scripts/02c_pct.py": "920bfc8d8a210d44fb9fc5a4d3d3d50c87923523",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796211648.5576773,
+   "ended_at": "2026-12-02 03:40:48",
+   "pid": 106558,
+   "started": 1796211641.9751055,
+   "started_at": "2026-12-02 03:40:41",
+   "status": "ended",
+   "step": "02c_pct",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "02d_trails/all": {
+   "box": "all",
+   "changed_data": true,
+   "code": {
+    "scripts/02d_trails.py": "112e88447bc678ea862a3f49a1dfcee386d20715",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/trailrules.py": "9713e0c8d41096c6523132d1f7596105e405321a",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796211499.0554824,
+   "ended_at": "2026-12-02 03:38:19",
+   "pid": 106362,
+   "started": 1796211383.7205708,
+   "started_at": "2026-12-02 03:36:23",
+   "status": "ended",
+   "step": "02d_trails",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "02e_access/all": {
+   "box": "all",
+   "changed_data": true,
+   "code": {
+    "scripts/02e_access.py": "219c9dfd4f53fb320a1b80240c2e0dc0cb0ca04c",
+    "scripts/accesspoints.py": "6a84431727c99bc5417aaa4446c5e1c2bc7b37d0",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/lakesources.py": "fffc3634c69f2bf6385c1a44f205381f7f412b49",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/sources.py": "39cb790bccddafc37fbad8ec7cd9bb902e001434",
+    "scripts/trailrules.py": "9713e0c8d41096c6523132d1f7596105e405321a",
+    "scripts/troutdata.py": "e90800dcba65167f7f942713c31253b0d566584d",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796211641.4907784,
+   "ended_at": "2026-12-02 03:40:41",
+   "pid": 106454,
+   "started": 1796211499.539257,
+   "started_at": "2026-12-02 03:38:19",
+   "status": "ended",
+   "step": "02e_access",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "02f_known_falls/all": {
+   "box": "all",
+   "changed_data": true,
+   "code": {
+    "scripts/02f_known_falls.py": "3aa8254334b0a26cd919d4da7a6ccd3821f6f97e",
+    "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/sources.py": "39cb790bccddafc37fbad8ec7cd9bb902e001434",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796204101.801495,
+   "ended_at": "2026-12-02 01:35:01",
+   "pid": 100246,
+   "started": 1796203973.5986218,
+   "started_at": "2026-12-02 01:32:53",
+   "status": "ended",
+   "step": "02f_known_falls",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "02g_greenness/all": {
+   "box": "all",
+   "changed_data": false,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796205067.9666448,
+   "ended_at": "2026-12-02 01:51:07",
+   "pid": 102343,
+   "started": 1796205067.797284,
+   "started_at": "2026-12-02 01:51:07",
+   "status": "ended",
+   "step": "02g_greenness",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "02h_buried_inputs/clackamas_salmon": {
+   "box": "clackamas_salmon",
+   "changed_data": true,
+   "code": {
+    "scripts/02h_buried_inputs.py": "e76a6513aa62d953be0609d89cbf41727c7b2fb0",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/buried.py": "4f368cd1f33d69fdac40898adc821a2e46c94164",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/troutdata.py": "e90800dcba65167f7f942713c31253b0d566584d",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796204453.9892473,
+   "ended_at": "2026-12-02 01:40:53",
+   "pid": 101305,
+   "started": 1796204445.3971224,
+   "started_at": "2026-12-02 01:40:45",
+   "status": "ended",
+   "step": "02h_buried_inputs",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "02h_buried_inputs/gorge_wa": {
+   "box": "gorge_wa",
+   "changed_data": true,
+   "code": {
+    "scripts/02h_buried_inputs.py": "e76a6513aa62d953be0609d89cbf41727c7b2fb0",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/buried.py": "4f368cd1f33d69fdac40898adc821a2e46c94164",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/troutdata.py": "e90800dcba65167f7f942713c31253b0d566584d",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796204506.544419,
+   "ended_at": "2026-12-02 01:41:46",
+   "pid": 101405,
+   "started": 1796204472.3840048,
+   "started_at": "2026-12-02 01:41:12",
+   "status": "ended",
+   "step": "02h_buried_inputs",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "02h_buried_inputs/mckenzie": {
+   "box": "mckenzie",
+   "changed_data": true,
+   "code": {
+    "scripts/02h_buried_inputs.py": "e76a6513aa62d953be0609d89cbf41727c7b2fb0",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/buried.py": "4f368cd1f33d69fdac40898adc821a2e46c94164",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/troutdata.py": "e90800dcba65167f7f942713c31253b0d566584d",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796204405.492884,
+   "ended_at": "2026-12-02 01:40:05",
+   "pid": 101080,
+   "started": 1796204395.117005,
+   "started_at": "2026-12-02 01:39:55",
+   "status": "ended",
+   "step": "02h_buried_inputs",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "02h_buried_inputs/molalla_clackamas": {
+   "box": "molalla_clackamas",
+   "changed_data": true,
+   "code": {
+    "scripts/02h_buried_inputs.py": "e76a6513aa62d953be0609d89cbf41727c7b2fb0",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/buried.py": "4f368cd1f33d69fdac40898adc821a2e46c94164",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/troutdata.py": "e90800dcba65167f7f942713c31253b0d566584d",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796204444.9639208,
+   "ended_at": "2026-12-02 01:40:44",
+   "pid": 101248,
+   "started": 1796204429.8100424,
+   "started_at": "2026-12-02 01:40:29",
+   "status": "ended",
+   "step": "02h_buried_inputs",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "02h_buried_inputs/north_santiam": {
+   "box": "north_santiam",
+   "changed_data": true,
+   "code": {
+    "scripts/02h_buried_inputs.py": "e76a6513aa62d953be0609d89cbf41727c7b2fb0",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/buried.py": "4f368cd1f33d69fdac40898adc821a2e46c94164",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/troutdata.py": "e90800dcba65167f7f942713c31253b0d566584d",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796204429.4187713,
+   "ended_at": "2026-12-02 01:40:29",
+   "pid": 101204,
+   "started": 1796204422.0894055,
+   "started_at": "2026-12-02 01:40:22",
+   "status": "ended",
+   "step": "02h_buried_inputs",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "02h_buried_inputs/sandy_hood": {
+   "box": "sandy_hood",
+   "changed_data": true,
+   "code": {
+    "scripts/02h_buried_inputs.py": "e76a6513aa62d953be0609d89cbf41727c7b2fb0",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/buried.py": "4f368cd1f33d69fdac40898adc821a2e46c94164",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/troutdata.py": "e90800dcba65167f7f942713c31253b0d566584d",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796204471.9497182,
+   "ended_at": "2026-12-02 01:41:11",
+   "pid": 101349,
+   "started": 1796204454.4302392,
+   "started_at": "2026-12-02 01:40:54",
+   "status": "ended",
+   "step": "02h_buried_inputs",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "02h_buried_inputs/santiam_pass": {
+   "box": "santiam_pass",
+   "changed_data": true,
+   "code": {
+    "scripts/02h_buried_inputs.py": "e76a6513aa62d953be0609d89cbf41727c7b2fb0",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/buried.py": "4f368cd1f33d69fdac40898adc821a2e46c94164",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/troutdata.py": "e90800dcba65167f7f942713c31253b0d566584d",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796204421.6914766,
+   "ended_at": "2026-12-02 01:40:21",
+   "pid": 101160,
+   "started": 1796204410.3817778,
+   "started_at": "2026-12-02 01:40:10",
+   "status": "ended",
+   "step": "02h_buried_inputs",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "02h_buried_inputs/south_santiam": {
+   "box": "south_santiam",
+   "changed_data": true,
+   "code": {
+    "scripts/02h_buried_inputs.py": "e76a6513aa62d953be0609d89cbf41727c7b2fb0",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/buried.py": "4f368cd1f33d69fdac40898adc821a2e46c94164",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/troutdata.py": "e90800dcba65167f7f942713c31253b0d566584d",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796204409.9920967,
+   "ended_at": "2026-12-02 01:40:09",
+   "pid": 101122,
+   "started": 1796204405.8804448,
+   "started_at": "2026-12-02 01:40:05",
+   "status": "ended",
+   "step": "02h_buried_inputs",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "03_hydrology/clackamas_salmon": {
+   "box": "clackamas_salmon",
+   "changed_data": true,
+   "code": {
+    "scripts/03_hydrology.py": "37cd9974f290350ccd76cb0b8f5ea911d47f0332",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/flatlines.py": "0d64d9401216c8487e46f9efdea54f8d6f61dc3e",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796203322.250276,
+   "ended_at": "2026-12-02 01:22:02",
+   "pid": 98637,
+   "started": 1796203186.0138144,
+   "started_at": "2026-12-02 01:19:46",
+   "status": "ended",
+   "step": "03_hydrology",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "03_hydrology/gorge_wa": {
+   "box": "gorge_wa",
+   "changed_data": true,
+   "code": {
+    "scripts/03_hydrology.py": "37cd9974f290350ccd76cb0b8f5ea911d47f0332",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/flatlines.py": "0d64d9401216c8487e46f9efdea54f8d6f61dc3e",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796203552.2323825,
+   "ended_at": "2026-12-02 01:25:52",
+   "pid": 98977,
+   "started": 1796203426.2650526,
+   "started_at": "2026-12-02 01:23:46",
+   "status": "ended",
+   "step": "03_hydrology",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "03_hydrology/mckenzie": {
+   "box": "mckenzie",
+   "changed_data": true,
+   "code": {
+    "scripts/03_hydrology.py": "37cd9974f290350ccd76cb0b8f5ea911d47f0332",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/flatlines.py": "0d64d9401216c8487e46f9efdea54f8d6f61dc3e",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796202799.8360262,
+   "ended_at": "2026-12-02 01:13:19",
+   "pid": 98149,
+   "started": 1796202733.8833003,
+   "started_at": "2026-12-02 01:12:13",
+   "status": "ended",
+   "step": "03_hydrology",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "03_hydrology/molalla_clackamas": {
+   "box": "molalla_clackamas",
+   "changed_data": true,
+   "code": {
+    "scripts/03_hydrology.py": "37cd9974f290350ccd76cb0b8f5ea911d47f0332",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/flatlines.py": "0d64d9401216c8487e46f9efdea54f8d6f61dc3e",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796203183.925444,
+   "ended_at": "2026-12-02 01:19:43",
+   "pid": 98507,
+   "started": 1796203073.772199,
+   "started_at": "2026-12-02 01:17:53",
+   "status": "ended",
+   "step": "03_hydrology",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "03_hydrology/north_santiam": {
+   "box": "north_santiam",
+   "changed_data": true,
+   "code": {
+    "scripts/03_hydrology.py": "37cd9974f290350ccd76cb0b8f5ea911d47f0332",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/flatlines.py": "0d64d9401216c8487e46f9efdea54f8d6f61dc3e",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796203071.5703397,
+   "ended_at": "2026-12-02 01:17:51",
+   "pid": 98384,
+   "started": 1796202968.8193388,
+   "started_at": "2026-12-02 01:16:08",
+   "status": "ended",
+   "step": "03_hydrology",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "03_hydrology/sandy_hood": {
+   "box": "sandy_hood",
+   "changed_data": true,
+   "code": {
+    "scripts/03_hydrology.py": "37cd9974f290350ccd76cb0b8f5ea911d47f0332",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/flatlines.py": "0d64d9401216c8487e46f9efdea54f8d6f61dc3e",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796203424.0359223,
+   "ended_at": "2026-12-02 01:23:44",
+   "pid": 98824,
+   "started": 1796203325.0276427,
+   "started_at": "2026-12-02 01:22:05",
+   "status": "ended",
+   "step": "03_hydrology",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "03_hydrology/santiam_pass": {
+   "box": "santiam_pass",
+   "changed_data": true,
+   "code": {
+    "scripts/03_hydrology.py": "37cd9974f290350ccd76cb0b8f5ea911d47f0332",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/flatlines.py": "0d64d9401216c8487e46f9efdea54f8d6f61dc3e",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796202966.677996,
+   "ended_at": "2026-12-02 01:16:06",
+   "pid": 98281,
+   "started": 1796202882.5128553,
+   "started_at": "2026-12-02 01:14:42",
+   "status": "ended",
+   "step": "03_hydrology",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "03_hydrology/south_santiam": {
+   "box": "south_santiam",
+   "changed_data": true,
+   "code": {
+    "scripts/03_hydrology.py": "37cd9974f290350ccd76cb0b8f5ea911d47f0332",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/flatlines.py": "0d64d9401216c8487e46f9efdea54f8d6f61dc3e",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796202880.4410005,
+   "ended_at": "2026-12-02 01:14:40",
+   "pid": 98206,
+   "started": 1796202801.9147673,
+   "started_at": "2026-12-02 01:13:21",
+   "status": "ended",
+   "step": "03_hydrology",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "03b_stitch/all": {
+   "box": "all",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/03b_stitch.py": "c88e33a043d17af33dbbbf0f0005a604ec71baba",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flatlines.py": "0d64d9401216c8487e46f9efdea54f8d6f61dc3e",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796203844.0669305,
+   "ended_at": "2026-12-02 01:30:44",
+   "pid": 99564,
+   "started": 1796203717.08817,
+   "started_at": "2026-12-02 01:28:37",
+   "status": "ended",
+   "step": "03b_stitch",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "04_knickpoints/clackamas_salmon": {
+   "box": "clackamas_salmon",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/04_knickpoints.py": "bc32cf5e86a1601449b293bdc2f67a711b5fdeae",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796203943.6025023,
+   "ended_at": "2026-12-02 01:32:23",
+   "pid": 100066,
+   "started": 1796203937.2742417,
+   "started_at": "2026-12-02 01:32:17",
+   "status": "ended",
+   "step": "04_knickpoints",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "04_knickpoints/gorge_wa": {
+   "box": "gorge_wa",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/04_knickpoints.py": "bc32cf5e86a1601449b293bdc2f67a711b5fdeae",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796203966.5376327,
+   "ended_at": "2026-12-02 01:32:46",
+   "pid": 100176,
+   "started": 1796203959.814235,
+   "started_at": "2026-12-02 01:32:39",
+   "status": "ended",
+   "step": "04_knickpoints",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "04_knickpoints/mckenzie": {
+   "box": "mckenzie",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/04_knickpoints.py": "bc32cf5e86a1601449b293bdc2f67a711b5fdeae",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796203874.0794635,
+   "ended_at": "2026-12-02 01:31:14",
+   "pid": 99749,
+   "started": 1796203844.7143564,
+   "started_at": "2026-12-02 01:30:44",
+   "status": "ended",
+   "step": "04_knickpoints",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "04_knickpoints/molalla_clackamas": {
+   "box": "molalla_clackamas",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/04_knickpoints.py": "bc32cf5e86a1601449b293bdc2f67a711b5fdeae",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796203932.2584748,
+   "ended_at": "2026-12-02 01:32:12",
+   "pid": 100014,
+   "started": 1796203927.5137117,
+   "started_at": "2026-12-02 01:32:07",
+   "status": "ended",
+   "step": "04_knickpoints",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "04_knickpoints/north_santiam": {
+   "box": "north_santiam",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/04_knickpoints.py": "bc32cf5e86a1601449b293bdc2f67a711b5fdeae",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796203922.5149646,
+   "ended_at": "2026-12-02 01:32:02",
+   "pid": 99964,
+   "started": 1796203917.7973309,
+   "started_at": "2026-12-02 01:31:57",
+   "status": "ended",
+   "step": "04_knickpoints",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "04_knickpoints/sandy_hood": {
+   "box": "sandy_hood",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/04_knickpoints.py": "bc32cf5e86a1601449b293bdc2f67a711b5fdeae",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796203954.8793495,
+   "ended_at": "2026-12-02 01:32:34",
+   "pid": 100123,
+   "started": 1796203950.276911,
+   "started_at": "2026-12-02 01:32:30",
+   "status": "ended",
+   "step": "04_knickpoints",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "04_knickpoints/santiam_pass": {
+   "box": "santiam_pass",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/04_knickpoints.py": "bc32cf5e86a1601449b293bdc2f67a711b5fdeae",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796203913.7531948,
+   "ended_at": "2026-12-02 01:31:53",
+   "pid": 99916,
+   "started": 1796203910.0840495,
+   "started_at": "2026-12-02 01:31:50",
+   "status": "ended",
+   "step": "04_knickpoints",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "04_knickpoints/south_santiam": {
+   "box": "south_santiam",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/04_knickpoints.py": "bc32cf5e86a1601449b293bdc2f67a711b5fdeae",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796203905.8924131,
+   "ended_at": "2026-12-02 01:31:45",
+   "pid": 99852,
+   "started": 1796203901.9096599,
+   "started_at": "2026-12-02 01:31:41",
+   "status": "ended",
+   "step": "04_knickpoints",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "04b_bigcreek_steps/clackamas_salmon": {
+   "box": "clackamas_salmon",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/04b_bigcreek_steps.py": "8514c868904ad71a949bc95e061ea0bc6b6f4bfa",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796203949.9427774,
+   "ended_at": "2026-12-02 01:32:29",
+   "pid": 100094,
+   "started": 1796203943.9207356,
+   "started_at": "2026-12-02 01:32:23",
+   "status": "ended",
+   "step": "04b_bigcreek_steps",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "04b_bigcreek_steps/gorge_wa": {
+   "box": "gorge_wa",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/04b_bigcreek_steps.py": "8514c868904ad71a949bc95e061ea0bc6b6f4bfa",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796203973.1805794,
+   "ended_at": "2026-12-02 01:32:53",
+   "pid": 100207,
+   "started": 1796203966.8470855,
+   "started_at": "2026-12-02 01:32:46",
+   "status": "ended",
+   "step": "04b_bigcreek_steps",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "04b_bigcreek_steps/mckenzie": {
+   "box": "mckenzie",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/04b_bigcreek_steps.py": "8514c868904ad71a949bc95e061ea0bc6b6f4bfa",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796203901.5903103,
+   "ended_at": "2026-12-02 01:31:41",
+   "pid": 99802,
+   "started": 1796203874.4304879,
+   "started_at": "2026-12-02 01:31:14",
+   "status": "ended",
+   "step": "04b_bigcreek_steps",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "04b_bigcreek_steps/molalla_clackamas": {
+   "box": "molalla_clackamas",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/04b_bigcreek_steps.py": "8514c868904ad71a949bc95e061ea0bc6b6f4bfa",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796203936.9404008,
+   "ended_at": "2026-12-02 01:32:16",
+   "pid": 100040,
+   "started": 1796203932.5765367,
+   "started_at": "2026-12-02 01:32:12",
+   "status": "ended",
+   "step": "04b_bigcreek_steps",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "04b_bigcreek_steps/north_santiam": {
+   "box": "north_santiam",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/04b_bigcreek_steps.py": "8514c868904ad71a949bc95e061ea0bc6b6f4bfa",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796203927.1997232,
+   "ended_at": "2026-12-02 01:32:07",
+   "pid": 99989,
+   "started": 1796203922.8356671,
+   "started_at": "2026-12-02 01:32:02",
+   "status": "ended",
+   "step": "04b_bigcreek_steps",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "04b_bigcreek_steps/sandy_hood": {
+   "box": "sandy_hood",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/04b_bigcreek_steps.py": "8514c868904ad71a949bc95e061ea0bc6b6f4bfa",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796203959.5050657,
+   "ended_at": "2026-12-02 01:32:39",
+   "pid": 100149,
+   "started": 1796203955.2121823,
+   "started_at": "2026-12-02 01:32:35",
+   "status": "ended",
+   "step": "04b_bigcreek_steps",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "04b_bigcreek_steps/santiam_pass": {
+   "box": "santiam_pass",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/04b_bigcreek_steps.py": "8514c868904ad71a949bc95e061ea0bc6b6f4bfa",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796203917.4962199,
+   "ended_at": "2026-12-02 01:31:57",
+   "pid": 99940,
+   "started": 1796203914.0674965,
+   "started_at": "2026-12-02 01:31:54",
+   "status": "ended",
+   "step": "04b_bigcreek_steps",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "04b_bigcreek_steps/south_santiam": {
+   "box": "south_santiam",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/04b_bigcreek_steps.py": "8514c868904ad71a949bc95e061ea0bc6b6f4bfa",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796203909.7600355,
+   "ended_at": "2026-12-02 01:31:49",
+   "pid": 99893,
+   "started": 1796203906.2099392,
+   "started_at": "2026-12-02 01:31:46",
+   "status": "ended",
+   "step": "04b_bigcreek_steps",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "05_score/clackamas_salmon": {
+   "box": "clackamas_salmon",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/05_score.py": "921285d916a6e7943e22951521747918b4af0058",
+    "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
+    "scripts/bedrock.py": "a3339722b40f97907a17093b8c7469a2eb886b91",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/buried.py": "4f368cd1f33d69fdac40898adc821a2e46c94164",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/troutdata.py": "e90800dcba65167f7f942713c31253b0d566584d",
+    "scripts/watertemp.py": "9f547cfaf42ef046ba802b91fb84c113b09a1a99",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796204916.3699312,
+   "ended_at": "2026-12-02 01:48:36",
+   "pid": 102138,
+   "started": 1796204845.3008714,
+   "started_at": "2026-12-02 01:47:25",
+   "status": "ended",
+   "step": "05_score",
+   "uncommitted": [],
+   "wrote": {
+    "clackamas_salmon/buried_reaches.gpkg": [
+     1796204912499353679,
+     98304
+    ],
+    "clackamas_salmon/drawn_pieces.gpkg": [
+     1796204912755350498,
+     7114752
+    ],
+    "clackamas_salmon/hillshade.png": [
+     1796204916355306393,
+     1353919
+    ],
+    "clackamas_salmon/hillshade_bounds.json": [
+     1796204916355306393,
+     114
+    ],
+    "clackamas_salmon/known_falls.gpkg": [
+     1796204912843349408,
+     106496
+    ],
+    "clackamas_salmon/stream_reaches_ranked.csv": [
+     1796204912595352486,
+     813230
+    ],
+    "clackamas_salmon/streams_scored.gpkg": [
+     1796204912639351939,
+     8097792
+    ],
+    "clackamas_salmon/trails.gpkg": [
+     1796204912839349455,
+     430080
+    ],
+    "clackamas_salmon/waterfall_candidates.csv": [
+     1796204912551353033,
+     169323
+    ],
+    "clackamas_salmon/waterfall_candidates.gpkg": [
+     1796204912763350402,
+     356352
+    ]
+   }
+  },
+  "05_score/gorge_wa": {
+   "box": "gorge_wa",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/05_score.py": "921285d916a6e7943e22951521747918b4af0058",
+    "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
+    "scripts/bedrock.py": "a3339722b40f97907a17093b8c7469a2eb886b91",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/buried.py": "4f368cd1f33d69fdac40898adc821a2e46c94164",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/troutdata.py": "e90800dcba65167f7f942713c31253b0d566584d",
+    "scripts/watertemp.py": "9f547cfaf42ef046ba802b91fb84c113b09a1a99",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796205067.3809733,
+   "ended_at": "2026-12-02 01:51:07",
+   "pid": 102294,
+   "started": 1796204986.22237,
+   "started_at": "2026-12-02 01:49:46",
+   "status": "ended",
+   "step": "05_score",
+   "uncommitted": [],
+   "wrote": {
+    "gorge_wa/buried_reaches.gpkg": [
+     1796205062873145526,
+     106496
+    ],
+    "gorge_wa/drawn_pieces.gpkg": [
+     1796205063069142928,
+     6397952
+    ],
+    "gorge_wa/hillshade.png": [
+     1796205067369086443,
+     1603391
+    ],
+    "gorge_wa/hillshade_bounds.json": [
+     1796205067369086443,
+     113
+    ],
+    "gorge_wa/known_falls.gpkg": [
+     1796205063217140972,
+     126976
+    ],
+    "gorge_wa/stream_reaches_ranked.csv": [
+     1796205062969144252,
+     709814
+    ],
+    "gorge_wa/streams_scored.gpkg": [
+     1796205063009143721,
+     7225344
+    ],
+    "gorge_wa/trails.gpkg": [
+     1796205063209141077,
+     1040384
+    ],
+    "gorge_wa/waterfall_candidates.csv": [
+     1796205062925144837,
+     378305
+    ],
+    "gorge_wa/waterfall_candidates.gpkg": [
+     1796205063081142769,
+     663552
+    ]
+   }
+  },
+  "05_score/mckenzie": {
+   "box": "mckenzie",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/05_score.py": "921285d916a6e7943e22951521747918b4af0058",
+    "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
+    "scripts/bedrock.py": "a3339722b40f97907a17093b8c7469a2eb886b91",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/buried.py": "4f368cd1f33d69fdac40898adc821a2e46c94164",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/troutdata.py": "e90800dcba65167f7f942713c31253b0d566584d",
+    "scripts/watertemp.py": "9f547cfaf42ef046ba802b91fb84c113b09a1a99",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796204528.046001,
+   "ended_at": "2026-12-02 01:42:08",
+   "pid": 101493,
+   "started": 1796204507.0564578,
+   "started_at": "2026-12-02 01:41:47",
+   "status": "ended",
+   "step": "05_score",
+   "uncommitted": [],
+   "wrote": {
+    "mckenzie/drawn_pieces.gpkg": [
+     1796204525733502002,
+     2674688
+    ],
+    "mckenzie/hillshade.png": [
+     1796204528033428478,
+     830032
+    ],
+    "mckenzie/hillshade_bounds.json": [
+     1796204528033428478,
+     114
+    ],
+    "mckenzie/known_falls.gpkg": [
+     1796204525765500963,
+     98304
+    ],
+    "mckenzie/stream_reaches_ranked.csv": [
+     1796204525685503562,
+     264022
+    ],
+    "mckenzie/streams_scored.gpkg": [
+     1796204525705502911,
+     3018752
+    ],
+    "mckenzie/trails.gpkg": [
+     1796204525761501093,
+     180224
+    ],
+    "mckenzie/waterfall_candidates.csv": [
+     1796204525633505250,
+     235568
+    ],
+    "mckenzie/waterfall_candidates.gpkg": [
+     1796204525745501612,
+     458752
+    ]
+   }
+  },
+  "05_score/molalla_clackamas": {
+   "box": "molalla_clackamas",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/05_score.py": "921285d916a6e7943e22951521747918b4af0058",
+    "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
+    "scripts/bedrock.py": "a3339722b40f97907a17093b8c7469a2eb886b91",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/buried.py": "4f368cd1f33d69fdac40898adc821a2e46c94164",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/troutdata.py": "e90800dcba65167f7f942713c31253b0d566584d",
+    "scripts/watertemp.py": "9f547cfaf42ef046ba802b91fb84c113b09a1a99",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796204844.8285446,
+   "ended_at": "2026-12-02 01:47:24",
+   "pid": 102078,
+   "started": 1796204816.433371,
+   "started_at": "2026-12-02 01:46:56",
+   "status": "ended",
+   "step": "05_score",
+   "uncommitted": [],
+   "wrote": {
+    "molalla_clackamas/drawn_pieces.gpkg": [
+     1796204842016402480,
+     5332992
+    ],
+    "molalla_clackamas/hillshade.png": [
+     1796204844816372847,
+     1333245
+    ],
+    "molalla_clackamas/hillshade_bounds.json": [
+     1796204844816372847,
+     114
+    ],
+    "molalla_clackamas/known_falls.gpkg": [
+     1796204842052402094,
+     98304
+    ],
+    "molalla_clackamas/stream_reaches_ranked.csv": [
+     1796204841932403387,
+     555848
+    ],
+    "molalla_clackamas/streams_scored.gpkg": [
+     1796204841968402998,
+     6037504
+    ],
+    "molalla_clackamas/trails.gpkg": [
+     1796204842048402140,
+     233472
+    ],
+    "molalla_clackamas/waterfall_candidates.csv": [
+     1796204841892403820,
+     224860
+    ],
+    "molalla_clackamas/waterfall_candidates.gpkg": [
+     1796204842028402351,
+     438272
+    ]
+   }
+  },
+  "05_score/north_santiam": {
+   "box": "north_santiam",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/05_score.py": "921285d916a6e7943e22951521747918b4af0058",
+    "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
+    "scripts/bedrock.py": "a3339722b40f97907a17093b8c7469a2eb886b91",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/buried.py": "4f368cd1f33d69fdac40898adc821a2e46c94164",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/troutdata.py": "e90800dcba65167f7f942713c31253b0d566584d",
+    "scripts/watertemp.py": "9f547cfaf42ef046ba802b91fb84c113b09a1a99",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796204815.941438,
+   "ended_at": "2026-12-02 01:46:55",
+   "pid": 102001,
+   "started": 1796204772.7028,
+   "started_at": "2026-12-02 01:46:12",
+   "status": "ended",
+   "step": "05_score",
+   "uncommitted": [],
+   "wrote": {
+    "north_santiam/drawn_pieces.gpkg": [
+     1796204813180852207,
+     6594560
+    ],
+    "north_santiam/hillshade.png": [
+     1796204815928802250,
+     1664143
+    ],
+    "north_santiam/hillshade_bounds.json": [
+     1796204815928802250,
+     114
+    ],
+    "north_santiam/known_falls.gpkg": [
+     1796204813220851806,
+     106496
+    ],
+    "north_santiam/stream_reaches_ranked.csv": [
+     1796204813076853252,
+     827312
+    ],
+    "north_santiam/streams_scored.gpkg": [
+     1796204813120852810,
+     7630848
+    ],
+    "north_santiam/trails.gpkg": [
+     1796204813216851843,
+     253952
+    ],
+    "north_santiam/waterfall_candidates.csv": [
+     1796204813032853693,
+     314425
+    ],
+    "north_santiam/waterfall_candidates.gpkg": [
+     1796204813192852084,
+     565248
+    ]
+   }
+  },
+  "05_score/sandy_hood": {
+   "box": "sandy_hood",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/05_score.py": "921285d916a6e7943e22951521747918b4af0058",
+    "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
+    "scripts/bedrock.py": "a3339722b40f97907a17093b8c7469a2eb886b91",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/buried.py": "4f368cd1f33d69fdac40898adc821a2e46c94164",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/troutdata.py": "e90800dcba65167f7f942713c31253b0d566584d",
+    "scripts/watertemp.py": "9f547cfaf42ef046ba802b91fb84c113b09a1a99",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796204985.6944504,
+   "ended_at": "2026-12-02 01:49:45",
+   "pid": 102258,
+   "started": 1796204916.9206948,
+   "started_at": "2026-12-02 01:48:36",
+   "status": "ended",
+   "step": "05_score",
+   "uncommitted": [],
+   "wrote": {
+    "sandy_hood/buried_reaches.gpkg": [
+     1796204982606340614,
+     151552
+    ],
+    "sandy_hood/drawn_pieces.gpkg": [
+     1796204982778337941,
+     5906432
+    ],
+    "sandy_hood/hillshade.png": [
+     1796204985682293132,
+     1154219
+    ],
+    "sandy_hood/hillshade_bounds.json": [
+     1796204985686293070,
+     114
+    ],
+    "sandy_hood/known_falls.gpkg": [
+     1796204982922335703,
+     122880
+    ],
+    "sandy_hood/stream_reaches_ranked.csv": [
+     1796204982690339309,
+     541082
+    ],
+    "sandy_hood/streams_scored.gpkg": [
+     1796204982722338811,
+     6557696
+    ],
+    "sandy_hood/trails.gpkg": [
+     1796204982914335829,
+     1019904
+    ],
+    "sandy_hood/waterfall_candidates.csv": [
+     1796204982650339930,
+     170947
+    ],
+    "sandy_hood/waterfall_candidates.gpkg": [
+     1796204982790337754,
+     364544
+    ]
+   }
+  },
+  "05_score/santiam_pass": {
+   "box": "santiam_pass",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/05_score.py": "921285d916a6e7943e22951521747918b4af0058",
+    "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
+    "scripts/bedrock.py": "a3339722b40f97907a17093b8c7469a2eb886b91",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/buried.py": "4f368cd1f33d69fdac40898adc821a2e46c94164",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/troutdata.py": "e90800dcba65167f7f942713c31253b0d566584d",
+    "scripts/watertemp.py": "9f547cfaf42ef046ba802b91fb84c113b09a1a99",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796204772.2259216,
+   "ended_at": "2026-12-02 01:46:12",
+   "pid": 101904,
+   "started": 1796204718.880232,
+   "started_at": "2026-12-02 01:45:18",
+   "status": "ended",
+   "step": "05_score",
+   "uncommitted": [],
+   "wrote": {
+    "santiam_pass/drawn_pieces.gpkg": [
+     1796204769741487830,
+     3821568
+    ],
+    "santiam_pass/hillshade.png": [
+     1796204772213462934,
+     907009
+    ],
+    "santiam_pass/hillshade_bounds.json": [
+     1796204772217462895,
+     114
+    ],
+    "santiam_pass/known_falls.gpkg": [
+     1796204769793487295,
+     98304
+    ],
+    "santiam_pass/stream_reaches_ranked.csv": [
+     1796204769673488530,
+     368700
+    ],
+    "santiam_pass/streams_scored.gpkg": [
+     1796204769701488241,
+     4325376
+    ],
+    "santiam_pass/trails.gpkg": [
+     1796204769789487338,
+     278528
+    ],
+    "santiam_pass/waterfall_candidates.csv": [
+     1796204769637488899,
+     227236
+    ],
+    "santiam_pass/waterfall_candidates.gpkg": [
+     1796204769749487747,
+     450560
+    ]
+   }
+  },
+  "05_score/south_santiam": {
+   "box": "south_santiam",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/05_score.py": "921285d916a6e7943e22951521747918b4af0058",
+    "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
+    "scripts/bedrock.py": "a3339722b40f97907a17093b8c7469a2eb886b91",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/buried.py": "4f368cd1f33d69fdac40898adc821a2e46c94164",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/troutdata.py": "e90800dcba65167f7f942713c31253b0d566584d",
+    "scripts/watertemp.py": "9f547cfaf42ef046ba802b91fb84c113b09a1a99",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796204718.3794324,
+   "ended_at": "2026-12-02 01:45:18",
+   "pid": 101552,
+   "started": 1796204528.526695,
+   "started_at": "2026-12-02 01:42:08",
+   "status": "ended",
+   "step": "05_score",
+   "uncommitted": [],
+   "wrote": {
+    "south_santiam/buried_reaches.gpkg": [
+     1796204715762265732,
+     98304
+    ],
+    "south_santiam/drawn_pieces.gpkg": [
+     1796204715942264086,
+     4751360
+    ],
+    "south_santiam/hillshade.png": [
+     1796204718366240157,
+     1227589
+    ],
+    "south_santiam/hillshade_bounds.json": [
+     1796204718370240084,
+     115
+    ],
+    "south_santiam/known_falls.gpkg": [
+     1796204715974263794,
+     106496
+    ],
+    "south_santiam/stream_reaches_ranked.csv": [
+     1796204715854264891,
+     594357
+    ],
+    "south_santiam/streams_scored.gpkg": [
+     1796204715894264525,
+     5517312
+    ],
+    "south_santiam/trails.gpkg": [
+     1796204715966263865,
+     126976
+    ],
+    "south_santiam/waterfall_candidates.csv": [
+     1796204715814265257,
+     421395
+    ],
+    "south_santiam/waterfall_candidates.gpkg": [
+     1796204715958263940,
+     745472
+    ]
+   }
+  },
+  "05b_flow/clackamas_salmon": {
+   "box": "clackamas_salmon",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/05b_flow.py": "52ffcb7df3efccd6dde97adf339fef2037f2ccee",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796205153.065602,
+   "ended_at": "2026-12-02 01:52:33",
+   "pid": 102657,
+   "started": 1796205150.1064827,
+   "started_at": "2026-12-02 01:52:30",
+   "status": "ended",
+   "step": "05b_flow",
+   "uncommitted": [],
+   "wrote": {
+    "clackamas_salmon/flow_drops.csv": [
+     1796205153055821461,
+     56169
+    ],
+    "clackamas_salmon/flow_streams.csv": [
+     1796205153015822054,
+     559323
+    ]
+   }
+  },
+  "05b_flow/gorge_wa": {
+   "box": "gorge_wa",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/05b_flow.py": "52ffcb7df3efccd6dde97adf339fef2037f2ccee",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796205160.0024343,
+   "ended_at": "2026-12-02 01:52:40",
+   "pid": 102707,
+   "started": 1796205156.7752738,
+   "started_at": "2026-12-02 01:52:36",
+   "status": "ended",
+   "step": "05b_flow",
+   "uncommitted": [],
+   "wrote": {
+    "gorge_wa/flow_drops.csv": [
+     1796205159995723377,
+     109881
+    ],
+    "gorge_wa/flow_streams.csv": [
+     1796205159947724051,
+     421958
+    ]
+   }
+  },
+  "05b_flow/mckenzie": {
+   "box": "mckenzie",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/05b_flow.py": "52ffcb7df3efccd6dde97adf339fef2037f2ccee",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796205136.679564,
+   "ended_at": "2026-12-02 01:52:16",
+   "pid": 102530,
+   "started": 1796205134.0337105,
+   "started_at": "2026-12-02 01:52:14",
+   "status": "ended",
+   "step": "05b_flow",
+   "uncommitted": [],
+   "wrote": {
+    "mckenzie/flow_drops.csv": [
+     1796205136672056523,
+     73186
+    ],
+    "mckenzie/flow_streams.csv": [
+     1796205136628057153,
+     178377
+    ]
+   }
+  },
+  "05b_flow/molalla_clackamas": {
+   "box": "molalla_clackamas",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/05b_flow.py": "52ffcb7df3efccd6dde97adf339fef2037f2ccee",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796205149.7704566,
+   "ended_at": "2026-12-02 01:52:29",
+   "pid": 102631,
+   "started": 1796205146.8429909,
+   "started_at": "2026-12-02 01:52:26",
+   "status": "ended",
+   "step": "05b_flow",
+   "uncommitted": [],
+   "wrote": {
+    "molalla_clackamas/flow_drops.csv": [
+     1796205149763868856,
+     77298
+    ],
+    "molalla_clackamas/flow_streams.csv": [
+     1796205149731869292,
+     399075
+    ]
+   }
+  },
+  "05b_flow/north_santiam": {
+   "box": "north_santiam",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/05b_flow.py": "52ffcb7df3efccd6dde97adf339fef2037f2ccee",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796205146.5152361,
+   "ended_at": "2026-12-02 01:52:26",
+   "pid": 102606,
+   "started": 1796205143.4396243,
+   "started_at": "2026-12-02 01:52:23",
+   "status": "ended",
+   "step": "05b_flow",
+   "uncommitted": [],
+   "wrote": {
+    "north_santiam/flow_drops.csv": [
+     1796205146507914012,
+     99032
+    ],
+    "north_santiam/flow_streams.csv": [
+     1796205146467914615,
+     552665
+    ]
+   }
+  },
+  "05b_flow/sandy_hood": {
+   "box": "sandy_hood",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/05b_flow.py": "52ffcb7df3efccd6dde97adf339fef2037f2ccee",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796205156.440077,
+   "ended_at": "2026-12-02 01:52:36",
+   "pid": 102682,
+   "started": 1796205153.3937316,
+   "started_at": "2026-12-02 01:52:33",
+   "status": "ended",
+   "step": "05b_flow",
+   "uncommitted": [],
+   "wrote": {
+    "sandy_hood/flow_drops.csv": [
+     1796205156431771891,
+     56969
+    ],
+    "sandy_hood/flow_streams.csv": [
+     1796205156403772265,
+     398700
+    ]
+   }
+  },
+  "05b_flow/santiam_pass": {
+   "box": "santiam_pass",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/05b_flow.py": "52ffcb7df3efccd6dde97adf339fef2037f2ccee",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796205143.1165898,
+   "ended_at": "2026-12-02 01:52:23",
+   "pid": 102581,
+   "started": 1796205140.2832494,
+   "started_at": "2026-12-02 01:52:20",
+   "status": "ended",
+   "step": "05b_flow",
+   "uncommitted": [],
+   "wrote": {
+    "santiam_pass/flow_drops.csv": [
+     1796205143107965325,
+     73328
+    ],
+    "santiam_pass/flow_streams.csv": [
+     1796205143063965988,
+     256629
+    ]
+   }
+  },
+  "05b_flow/south_santiam": {
+   "box": "south_santiam",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/05b_flow.py": "52ffcb7df3efccd6dde97adf339fef2037f2ccee",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796205139.9518178,
+   "ended_at": "2026-12-02 01:52:19",
+   "pid": 102556,
+   "started": 1796205137.024899,
+   "started_at": "2026-12-02 01:52:17",
+   "status": "ended",
+   "step": "05b_flow",
+   "uncommitted": [],
+   "wrote": {
+    "south_santiam/flow_drops.csv": [
+     1796205139944009882,
+     136226
+    ],
+    "south_santiam/flow_streams.csv": [
+     1796205139888010680,
+     424754
+    ]
+   }
+  },
+  "05c_drainages/clackamas_salmon": {
+   "box": "clackamas_salmon",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/05c_drainages.py": "91f2cd967bf40dfcab9457accfe55c803f27ace6",
+    "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796205113.0456462,
+   "ended_at": "2026-12-02 01:51:53",
+   "pid": 102458,
+   "started": 1796205103.1399965,
+   "started_at": "2026-12-02 01:51:43",
+   "status": "ended",
+   "step": "05c_drainages",
+   "uncommitted": [],
+   "wrote": {
+    "clackamas_salmon/area_streams.csv": [
+     1796205112348419207,
+     178677
+    ],
+    "clackamas_salmon/buried_areas.csv": [
+     1796205112300419988,
+     44
+    ],
+    "clackamas_salmon/drainages.gpkg": [
+     1796205113036408018,
+     1208320
+    ],
+    "clackamas_salmon/stream_drainage.csv": [
+     1796205112344419272,
+     387654
+    ]
+   }
+  },
+  "05c_drainages/gorge_wa": {
+   "box": "gorge_wa",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/05c_drainages.py": "91f2cd967bf40dfcab9457accfe55c803f27ace6",
+    "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796205133.6764953,
+   "ended_at": "2026-12-02 01:52:13",
+   "pid": 102511,
+   "started": 1796205121.5151055,
+   "started_at": "2026-12-02 01:52:01",
+   "status": "ended",
+   "step": "05c_drainages",
+   "uncommitted": [],
+   "wrote": {
+    "gorge_wa/area_streams.csv": [
+     1796205133336103335,
+     118337
+    ],
+    "gorge_wa/buried_areas.csv": [
+     1796205133292103939,
+     122
+    ],
+    "gorge_wa/drainages.gpkg": [
+     1796205133668098789,
+     557056
+    ],
+    "gorge_wa/stream_drainage.csv": [
+     1796205133332103393,
+     300427
+    ]
+   }
+  },
+  "05c_drainages/mckenzie": {
+   "box": "mckenzie",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/05c_drainages.py": "91f2cd967bf40dfcab9457accfe55c803f27ace6",
+    "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796205074.194148,
+   "ended_at": "2026-12-02 01:51:14",
+   "pid": 102362,
+   "started": 1796205068.275015,
+   "started_at": "2026-12-02 01:51:08",
+   "status": "ended",
+   "step": "05c_drainages",
+   "uncommitted": [],
+   "wrote": {
+    "mckenzie/area_streams.csv": [
+     1796205073952996473,
+     48356
+    ],
+    "mckenzie/drainages.gpkg": [
+     1796205074188993088,
+     405504
+    ],
+    "mckenzie/stream_drainage.csv": [
+     1796205073952996473,
+     117917
+    ]
+   }
+  },
+  "05c_drainages/molalla_clackamas": {
+   "box": "molalla_clackamas",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/05c_drainages.py": "91f2cd967bf40dfcab9457accfe55c803f27ace6",
+    "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796205102.8007412,
+   "ended_at": "2026-12-02 01:51:42",
+   "pid": 102439,
+   "started": 1796205094.9503777,
+   "started_at": "2026-12-02 01:51:34",
+   "status": "ended",
+   "step": "05c_drainages",
+   "uncommitted": [],
+   "wrote": {
+    "molalla_clackamas/area_streams.csv": [
+     1796205102232584146,
+     134014
+    ],
+    "molalla_clackamas/drainages.gpkg": [
+     1796205102792576962,
+     1097728
+    ],
+    "molalla_clackamas/stream_drainage.csv": [
+     1796205102228584197,
+     313591
+    ]
+   }
+  },
+  "05c_drainages/north_santiam": {
+   "box": "north_santiam",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/05c_drainages.py": "91f2cd967bf40dfcab9457accfe55c803f27ace6",
+    "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796205094.6210852,
+   "ended_at": "2026-12-02 01:51:34",
+   "pid": 102420,
+   "started": 1796205087.196508,
+   "started_at": "2026-12-02 01:51:27",
+   "status": "ended",
+   "step": "05c_drainages",
+   "uncommitted": [],
+   "wrote": {
+    "north_santiam/area_streams.csv": [
+     1796205094152703589,
+     163634
+    ],
+    "north_santiam/drainages.gpkg": [
+     1796205094612697710,
+     1048576
+    ],
+    "north_santiam/stream_drainage.csv": [
+     1796205094148703640,
+     424902
+    ]
+   }
+  },
+  "05c_drainages/sandy_hood": {
+   "box": "sandy_hood",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/05c_drainages.py": "91f2cd967bf40dfcab9457accfe55c803f27ace6",
+    "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796205121.1768413,
+   "ended_at": "2026-12-02 01:52:01",
+   "pid": 102492,
+   "started": 1796205113.399901,
+   "started_at": "2026-12-02 01:51:53",
+   "status": "ended",
+   "step": "05c_drainages",
+   "uncommitted": [],
+   "wrote": {
+    "sandy_hood/area_streams.csv": [
+     1796205120752293616,
+     113549
+    ],
+    "sandy_hood/buried_areas.csv": [
+     1796205120720294146,
+     340
+    ],
+    "sandy_hood/drainages.gpkg": [
+     1796205121168286731,
+     917504
+    ],
+    "sandy_hood/stream_drainage.csv": [
+     1796205120752293616,
+     284465
+    ]
+   }
+  },
+  "05c_drainages/santiam_pass": {
+   "box": "santiam_pass",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/05c_drainages.py": "91f2cd967bf40dfcab9457accfe55c803f27ace6",
+    "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796205086.8519058,
+   "ended_at": "2026-12-02 01:51:26",
+   "pid": 102401,
+   "started": 1796205080.7517602,
+   "started_at": "2026-12-02 01:51:20",
+   "status": "ended",
+   "step": "05c_drainages",
+   "uncommitted": [],
+   "wrote": {
+    "santiam_pass/area_streams.csv": [
+     1796205086520812284,
+     76960
+    ],
+    "santiam_pass/drainages.gpkg": [
+     1796205086844808087,
+     688128
+    ],
+    "santiam_pass/stream_drainage.csv": [
+     1796205086520812284,
+     199100
+    ]
+   }
+  },
+  "05c_drainages/south_santiam": {
+   "box": "south_santiam",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/05c_drainages.py": "91f2cd967bf40dfcab9457accfe55c803f27ace6",
+    "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796205080.4350603,
+   "ended_at": "2026-12-02 01:51:20",
+   "pid": 102382,
+   "started": 1796205074.5291572,
+   "started_at": "2026-12-02 01:51:14",
+   "status": "ended",
+   "step": "05c_drainages",
+   "uncommitted": [],
+   "wrote": {
+    "south_santiam/area_streams.csv": [
+     1796205080204903591,
+     124367
+    ],
+    "south_santiam/buried_areas.csv": [
+     1796205080180904066,
+     47
+    ],
+    "south_santiam/drainages.gpkg": [
+     1796205080428899154,
+     491520
+    ],
+    "south_santiam/stream_drainage.csv": [
+     1796205080200903670,
+     300559
+    ]
+   }
+  },
+  "05d_lakes/all": {
+   "box": "all",
+   "changed_data": true,
+   "code": {
+    "scripts/05d_lakes.py": "a16e2c4d89498f10bc0be26b5ae96801f7393886",
+    "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/lakedata.py": "0b386bdfe3a3764a19f03c283b5dd973aefdb5f2",
+    "scripts/lakelidar.py": "445d26229cf1d252638b9fead3809bbcb881c649",
+    "scripts/lakesources.py": "fffc3634c69f2bf6385c1a44f205381f7f412b49",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_drainages.js": "5f4c54c8b1293c459f9c75e15ed46bd12bb2bd3c",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/sources.py": "39cb790bccddafc37fbad8ec7cd9bb902e001434",
+    "scripts/troutdata.py": "e90800dcba65167f7f942713c31253b0d566584d",
+    "scripts/units.py": "457d91b748911ac1641330db9f64539d2e8e7af5",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796204394.0615973,
+   "ended_at": "2026-12-02 01:39:54",
+   "pid": 100550,
+   "started": 1796204110.8423016,
+   "started_at": "2026-12-02 01:35:10",
+   "status": "ended",
+   "step": "05d_lakes",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "05e_trace_lines/all": {
+   "box": "all",
+   "changed_data": true,
+   "code": {
+    "scripts/05e_trace_lines.py": "2a85b0f420d51dd047222c4ff8e63c039dd67e2d",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/lakelidar.py": "445d26229cf1d252638b9fead3809bbcb881c649",
+    "scripts/lidarstore.py": "72c740849d8bac46a16b343951766d34c51000c4",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/tracelines.py": "1cc8b50a33d55116273714166ec95df07c48d42e",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796211379.9849198,
+   "ended_at": "2026-12-02 03:36:19",
+   "pid": 102732,
+   "started": 1796205160.313742,
+   "started_at": "2026-12-02 01:52:40",
+   "status": "ended",
+   "step": "05e_trace_lines",
+   "uncommitted": [],
+   "wrote": {
+    "streams_traced.gpkg": [
+     1796211379812756810,
+     48889856
+    ]
+   }
+  },
+  "06_map/all": {
+   "box": "all",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "802ed1da9b80ec73bf2f0ce05fb128069818b1d3",
+    "scripts/05b_flow.py": "52ffcb7df3efccd6dde97adf339fef2037f2ccee",
+    "scripts/05c_drainages.py": "91f2cd967bf40dfcab9457accfe55c803f27ace6",
+    "scripts/05d_lakes.py": "a16e2c4d89498f10bc0be26b5ae96801f7393886",
+    "scripts/06_map.py": "b3f265fb337cf3f8ec4a02c8fc79cbacaebdc861",
+    "scripts/08_hike.py": "97f62f6ad2742e3e84a50369f92248237adf3d8a",
+    "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
+    "scripts/11_context.py": "7f720407e3e7c5c69ba15950574629441aef290a",
+    "scripts/approach_routes.py": "74a3fd2171e5dad87b0b90381b5d3abbe97de72d",
+    "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
+    "scripts/bedrock.py": "a3339722b40f97907a17093b8c7469a2eb886b91",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/channels.py": "4156c101813d257c24e51fbeaeb43f9733600716",
+    "scripts/config.py": "ed36eff30c562cb476d564ce53dbd559f7c19c56",
+    "scripts/creekprofiles.py": "5835486d79173bd7f225afa03328f738592c34a3",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
+    "scripts/footlayer.py": "b122d95f960b8c5cb28bb79f49103d1153cb9ce0",
+    "scripts/gazetteer.py": "6be9d34173df9b181f51a40c36836240eeb9d2e7",
+    "scripts/geomatch.py": "bb5642589bc03a389a39b32544f79dda2887b321",
+    "scripts/geomutil.py": "3200dc0bd1517d3fe8e5d0d1c833846addc29712",
+    "scripts/labelpaths.py": "8a4e0e99968d6b209f849b595495a24059fc8a79",
+    "scripts/lakedata.py": "0b386bdfe3a3764a19f03c283b5dd973aefdb5f2",
+    "scripts/lakelidar.py": "fb81966077b80d7cb4d6fc2e2bf2288914b4591e",
+    "scripts/lakesources.py": "fffc3634c69f2bf6385c1a44f205381f7f412b49",
+    "scripts/landnames.py": "c6cdb86dad886cd15e0cca2101dee4857def2a15",
+    "scripts/layer_order.js": "69b59809ccae23be68e565d24ebcadc266946ecb",
+    "scripts/map3d.html": "32224baa83db07ca4755f83b978f9ef8fa211718",
+    "scripts/map_calendar.js": "96138b99472e59b7043f7d527fc574b62caf72e6",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_drainages.js": "5f4c54c8b1293c459f9c75e15ed46bd12bb2bd3c",
+    "scripts/map_filter.js": "b0bc39a89b339262815ce02b3ad0a285b5a07408",
+    "scripts/map_gauges.js": "579edd2669723ca6f584b1b7713e343708096e1e",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_phone.css": "e9daf3539b10f5f870d835d99366cdc6ec1ddc13",
+    "scripts/map_phone.js": "070c2870ce7dc9ae509ef7742650b7c90c78594e",
+    "scripts/map_routes.js": "d4318c2fa260d086f8db7f66cb91ac9ce077adb7",
+    "scripts/map_score.js": "2e1eccff5724b1ae40e3c0ce54e81f97334250ac",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/map_shell.js": "712ac5f614f88047fd4dd30968b20ba9c6f37dd4",
+    "scripts/map_specs.js": "72c9f1f5e31f18a0ba4cb3da74ed8532029c587b",
+    "scripts/map_style.css": "3b21c70dfc85b609c84ab6dfe41f5a4159c3d00c",
+    "scripts/map_tools.js": "db67a730e200aee4310340413f031a23570cb1c8",
+    "scripts/maplakes.py": "f3788cff8bde6a2c76a3fad5325a7b008b0fcd81",
+    "scripts/mapsearch.py": "666b22b75960a92df33760fd6504cf7d1840daac",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "d6f4132e9358b39b87b6fe1006e0dddedce813df",
+    "scripts/publicland.py": "c6bc97b54f556d65fb1db2b4c28f0e74ddfae369",
+    "scripts/roadclosures.py": "ffaadfda2f2cd58c7cf970a926c7ec378afb90d7",
+    "scripts/scoring.py": "e878343791b8c680ca38f9989356ccbd85c8b877",
+    "scripts/sources.py": "39cb790bccddafc37fbad8ec7cd9bb902e001434",
+    "scripts/stocked.py": "d907f7955e06f429eb22cf90c74abcb99de4fb4f",
+    "scripts/streamspecs.py": "b497bf3d7c88b6b4091f3ab0a39f8883e390a81a",
+    "scripts/tempsites.py": "62579ab5f567f01cb048930c65c31b5c6a9c51cc",
+    "scripts/tilelib.py": "08fcb4d0160068d5581acd20862dcf27a07bb19c",
+    "scripts/tiles.py": "02d27fce41311cf87306a66cdf16e8d69c358d7c",
+    "scripts/troutcal.py": "4636d464fae3560bc560587f9e2aa6547e7c70e2",
+    "scripts/troutdata.py": "36d787484f6ae17ca7761ca48d590f5ca9a33eaa",
+    "scripts/troutspecies.py": "cd1f92de175ce8d834353856376c8999f9aff77b",
+    "scripts/units.py": "457d91b748911ac1641330db9f64539d2e8e7af5",
+    "scripts/watertemp.py": "417dbd8eff77023a86065010b8f7a1ea7e4f327d",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "15b6c6510647b8a71140f4c2b39bfa5e4018f5cf",
+   "edited_during": [],
+   "ended": 1796232916.8553212,
+   "ended_at": "2026-12-02 09:35:16",
+   "pid": 70873,
+   "started": 1796232511.0097,
+   "started_at": "2026-12-02 09:28:31",
+   "status": "ended",
+   "step": "06_map",
+   "uncommitted": [],
+   "wrote": {
+    "clackamas_salmon/channel_streams.csv": [
+     1796232528727392744,
+     128218
+    ],
+    "detail.pmtiles": [
+     1796232889182042228,
+     6442419
+    ],
+    "gorge_wa/channel_streams.csv": [
+     1796232533691057912,
+     73562
+    ],
+    "index.js": [
+     1796232889287659174,
+     1256725
+    ],
+    "lakes.csv": [
+     1796232762342574252,
+     285393
+    ],
+    "lakes.gpx": [
+     1796232762381986978,
+     210191
+    ],
+    "land.pmtiles": [
+     1796232895059710821,
+     1766262
+    ],
+    "land_core.js": [
+     1796232895061114805,
+     27342
+    ],
+    "map.pmtiles": [
+     1796232887891749994,
+     31216173
+    ],
+    "map3d_core.js": [
+     1796232916307713128,
+     1321145
+    ],
+    "map3d_data.js": [
+     1796232791978808287,
+     70527609
+    ],
+    "map3d_layers.js": [
+     1796232792409048839,
+     23084150
+    ],
+    "mckenzie/channel_streams.csv": [
+     1796232514797956913,
+     29716
+    ],
+    "molalla_clackamas/channel_streams.csv": [
+     1796232525298605565,
+     96800
+    ],
+    "names.js": [
+     1796232890685552598,
+     360577
+    ],
+    "north_santiam/channel_streams.csv": [
+     1796232521521995560,
+     112951
+    ],
+    "overview.json": [
+     1796232789322953558,
+     1797044
+    ],
+    "relief.pmtiles": [
+     1796232916249854229,
+     8642559
+    ],
+    "routes_data.js": [
+     1796232790583065860,
+     2233644
+    ],
+    "sandy_hood/channel_streams.csv": [
+     1796232531562473608,
+     73978
+    ],
+    "santiam_pass/channel_streams.csv": [
+     1796232518520762176,
+     52100
+    ],
+    "south_santiam/channel_streams.csv": [
+     1796232517351267169,
+     85714
+    ],
+    "stocked_scores.csv": [
+     1796232704931599898,
+     39027
+    ],
+    "stream_map.html": [
+     1796232916839179546,
+     401513
+    ],
+    "stream_map_3d.html": [
+     1796232792446680283,
+     401475
+    ],
+    "stream_reaches_ranked.csv": [
+     1796232597399909061,
+     16990514
+    ],
+    "streams_drawn.gpkg": [
+     1796232589071744398,
+     41906176
+    ],
+    "waterfall_candidates.csv": [
+     1796232596426439999,
+     5134780
+    ],
+    "waterfall_candidates.gpx": [
+     1796232597526605646,
+     1498741
+    ]
+   }
+  },
+  "07_road_closures/all": {
+   "box": "all",
+   "changed_data": true,
+   "code": {
+    "scripts/07_road_closures.py": "57a52f5ee8ddd255f98257abaaac3d45965545ab",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796211655.551771,
+   "ended_at": "2026-12-02 03:40:55",
+   "pid": 106587,
+   "started": 1796211649.0527992,
+   "started_at": "2026-12-02 03:40:49",
+   "status": "ended",
+   "step": "07_road_closures",
+   "uncommitted": [],
+   "wrote": {
+    "gated_roads.gpkg": [
+     1796211655544345484,
+     1081344
+    ],
+    "road_closures.json": [
+     1796211655504345830,
+     96
+    ]
+   }
+  },
+  "08_hike/clackamas_salmon": {
+   "box": "clackamas_salmon",
+   "changed_data": true,
+   "code": {
+    "scripts/08_hike.py": "97f62f6ad2742e3e84a50369f92248237adf3d8a",
+    "scripts/approach_routes.py": "74a3fd2171e5dad87b0b90381b5d3abbe97de72d",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/footlayer.py": "b122d95f960b8c5cb28bb79f49103d1153cb9ce0",
+    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_routes.js": "d4318c2fa260d086f8db7f66cb91ac9ce077adb7",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/roadclosures.py": "ffaadfda2f2cd58c7cf970a926c7ec378afb90d7",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796212048.980175,
+   "ended_at": "2026-12-02 03:47:28",
+   "pid": 106977,
+   "started": 1796211948.2824712,
+   "started_at": "2026-12-02 03:45:48",
+   "status": "ended",
+   "step": "08_hike",
+   "uncommitted": [],
+   "wrote": {
+    "clackamas_salmon/hike_drops.csv": [
+     1796212045635564308,
+     61459
+    ],
+    "clackamas_salmon/hike_lakes.csv": [
+     1796212045639564315,
+     8085
+    ],
+    "clackamas_salmon/hike_route_starts.csv": [
+     1796212048951562949,
+     284426
+    ],
+    "clackamas_salmon/hike_routes.gpkg": [
+     1796212048943563008,
+     2433024
+    ],
+    "clackamas_salmon/hike_streams.csv": [
+     1796212045635564308,
+     448503
+    ],
+    "clackamas_salmon/trailheads.gpkg": [
+     1796212045651564336,
+     401408
+    ]
+   }
+  },
+  "08_hike/gorge_wa": {
+   "box": "gorge_wa",
+   "changed_data": true,
+   "code": {
+    "scripts/08_hike.py": "97f62f6ad2742e3e84a50369f92248237adf3d8a",
+    "scripts/approach_routes.py": "74a3fd2171e5dad87b0b90381b5d3abbe97de72d",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/footlayer.py": "b122d95f960b8c5cb28bb79f49103d1153cb9ce0",
+    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_routes.js": "d4318c2fa260d086f8db7f66cb91ac9ce077adb7",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/roadclosures.py": "ffaadfda2f2cd58c7cf970a926c7ec378afb90d7",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796212219.2456717,
+   "ended_at": "2026-12-02 03:50:19",
+   "pid": 107161,
+   "started": 1796212119.4169745,
+   "started_at": "2026-12-02 03:48:39",
+   "status": "ended",
+   "step": "08_hike",
+   "uncommitted": [],
+   "wrote": {
+    "gorge_wa/hike_drops.csv": [
+     1796212216223288460,
+     108690
+    ],
+    "gorge_wa/hike_lakes.csv": [
+     1796212216227288460,
+     7788
+    ],
+    "gorge_wa/hike_route_starts.csv": [
+     1796212219215280255,
+     237577
+    ],
+    "gorge_wa/hike_routes.gpkg": [
+     1796212219211280267,
+     2375680
+    ],
+    "gorge_wa/hike_streams.csv": [
+     1796212216219288457,
+     310799
+    ],
+    "gorge_wa/trailheads.gpkg": [
+     1796212216239288458,
+     405504
+    ]
+   }
+  },
+  "08_hike/mckenzie": {
+   "box": "mckenzie",
+   "changed_data": true,
+   "code": {
+    "scripts/08_hike.py": "97f62f6ad2742e3e84a50369f92248237adf3d8a",
+    "scripts/approach_routes.py": "74a3fd2171e5dad87b0b90381b5d3abbe97de72d",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/footlayer.py": "b122d95f960b8c5cb28bb79f49103d1153cb9ce0",
+    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_routes.js": "d4318c2fa260d086f8db7f66cb91ac9ce077adb7",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/roadclosures.py": "ffaadfda2f2cd58c7cf970a926c7ec378afb90d7",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796211702.3203864,
+   "ended_at": "2026-12-02 03:41:42",
+   "pid": 106619,
+   "started": 1796211657.1094124,
+   "started_at": "2026-12-02 03:40:57",
+   "status": "ended",
+   "step": "08_hike",
+   "uncommitted": [],
+   "wrote": {
+    "mckenzie/hike_drops.csv": [
+     1796211699956171928,
+     78237
+    ],
+    "mckenzie/hike_lakes.csv": [
+     1796211699956171928,
+     4172
+    ],
+    "mckenzie/hike_route_starts.csv": [
+     1796211702308194187,
+     115555
+    ],
+    "mckenzie/hike_routes.gpkg": [
+     1796211702304194150,
+     1376256
+    ],
+    "mckenzie/hike_streams.csv": [
+     1796211699952171893,
+     139167
+    ],
+    "mckenzie/trailheads.gpkg": [
+     1796211699964171998,
+     163840
+    ]
+   }
+  },
+  "08_hike/molalla_clackamas": {
+   "box": "molalla_clackamas",
+   "changed_data": true,
+   "code": {
+    "scripts/08_hike.py": "97f62f6ad2742e3e84a50369f92248237adf3d8a",
+    "scripts/approach_routes.py": "74a3fd2171e5dad87b0b90381b5d3abbe97de72d",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/footlayer.py": "b122d95f960b8c5cb28bb79f49103d1153cb9ce0",
+    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_routes.js": "d4318c2fa260d086f8db7f66cb91ac9ce077adb7",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/roadclosures.py": "ffaadfda2f2cd58c7cf970a926c7ec378afb90d7",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796211944.8242958,
+   "ended_at": "2026-12-02 03:45:44",
+   "pid": 106912,
+   "started": 1796211878.1003733,
+   "started_at": "2026-12-02 03:44:38",
+   "status": "ended",
+   "step": "08_hike",
+   "uncommitted": [],
+   "wrote": {
+    "molalla_clackamas/hike_drops.csv": [
+     1796211941911730675,
+     86638
+    ],
+    "molalla_clackamas/hike_lakes.csv": [
+     1796211941915730686,
+     5236
+    ],
+    "molalla_clackamas/hike_route_starts.csv": [
+     1796211944803730173,
+     236723
+    ],
+    "molalla_clackamas/hike_routes.gpkg": [
+     1796211944799730207,
+     2342912
+    ],
+    "molalla_clackamas/hike_streams.csv": [
+     1796211941911730675,
+     342625
+    ],
+    "molalla_clackamas/trailheads.gpkg": [
+     1796211941919730700,
+     237568
+    ]
+   }
+  },
+  "08_hike/north_santiam": {
+   "box": "north_santiam",
+   "changed_data": true,
+   "code": {
+    "scripts/08_hike.py": "97f62f6ad2742e3e84a50369f92248237adf3d8a",
+    "scripts/approach_routes.py": "74a3fd2171e5dad87b0b90381b5d3abbe97de72d",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/footlayer.py": "b122d95f960b8c5cb28bb79f49103d1153cb9ce0",
+    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_routes.js": "d4318c2fa260d086f8db7f66cb91ac9ce077adb7",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/roadclosures.py": "ffaadfda2f2cd58c7cf970a926c7ec378afb90d7",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796211874.2834496,
+   "ended_at": "2026-12-02 03:44:34",
+   "pid": 106831,
+   "started": 1796211811.5130048,
+   "started_at": "2026-12-02 03:43:31",
+   "status": "ended",
+   "step": "08_hike",
+   "uncommitted": [],
+   "wrote": {
+    "north_santiam/hike_drops.csv": [
+     1796211871263869198,
+     105725
+    ],
+    "north_santiam/hike_lakes.csv": [
+     1796211871267869220,
+     10381
+    ],
+    "north_santiam/hike_route_starts.csv": [
+     1796211874259836261,
+     299490
+    ],
+    "north_santiam/hike_routes.gpkg": [
+     1796211874251836375,
+     2965504
+    ],
+    "north_santiam/hike_streams.csv": [
+     1796211871259869177,
+     427392
+    ],
+    "north_santiam/trailheads.gpkg": [
+     1796211871275869262,
+     303104
+    ]
+   }
+  },
+  "08_hike/sandy_hood": {
+   "box": "sandy_hood",
+   "changed_data": true,
+   "code": {
+    "scripts/08_hike.py": "97f62f6ad2742e3e84a50369f92248237adf3d8a",
+    "scripts/approach_routes.py": "74a3fd2171e5dad87b0b90381b5d3abbe97de72d",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/footlayer.py": "b122d95f960b8c5cb28bb79f49103d1153cb9ce0",
+    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_routes.js": "d4318c2fa260d086f8db7f66cb91ac9ce077adb7",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/roadclosures.py": "ffaadfda2f2cd58c7cf970a926c7ec378afb90d7",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796212115.7508166,
+   "ended_at": "2026-12-02 03:48:35",
+   "pid": 107080,
+   "started": 1796212053.9260545,
+   "started_at": "2026-12-02 03:47:33",
+   "status": "ended",
+   "step": "08_hike",
+   "uncommitted": [],
+   "wrote": {
+    "sandy_hood/hike_drops.csv": [
+     1796212113483450701,
+     60531
+    ],
+    "sandy_hood/hike_lakes.csv": [
+     1796212113487450662,
+     6065
+    ],
+    "sandy_hood/hike_route_starts.csv": [
+     1796212115723439792,
+     201527
+    ],
+    "sandy_hood/hike_routes.gpkg": [
+     1796212115719439791,
+     2048000
+    ],
+    "sandy_hood/hike_streams.csv": [
+     1796212113483450701,
+     307958
+    ],
+    "sandy_hood/trailheads.gpkg": [
+     1796212113495450580,
+     331776
+    ]
+   }
+  },
+  "08_hike/santiam_pass": {
+   "box": "santiam_pass",
+   "changed_data": true,
+   "code": {
+    "scripts/08_hike.py": "97f62f6ad2742e3e84a50369f92248237adf3d8a",
+    "scripts/approach_routes.py": "74a3fd2171e5dad87b0b90381b5d3abbe97de72d",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/footlayer.py": "b122d95f960b8c5cb28bb79f49103d1153cb9ce0",
+    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_routes.js": "d4318c2fa260d086f8db7f66cb91ac9ce077adb7",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/roadclosures.py": "ffaadfda2f2cd58c7cf970a926c7ec378afb90d7",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796211808.5984838,
+   "ended_at": "2026-12-02 03:43:28",
+   "pid": 106766,
+   "started": 1796211758.7410455,
+   "started_at": "2026-12-02 03:42:38",
+   "status": "ended",
+   "step": "08_hike",
+   "uncommitted": [],
+   "wrote": {
+    "santiam_pass/hike_drops.csv": [
+     1796211806551969234,
+     83784
+    ],
+    "santiam_pass/hike_lakes.csv": [
+     1796211806551969234,
+     9866
+    ],
+    "santiam_pass/hike_route_starts.csv": [
+     1796211808583961065,
+     157471
+    ],
+    "santiam_pass/hike_routes.gpkg": [
+     1796211808579961133,
+     1679360
+    ],
+    "santiam_pass/hike_streams.csv": [
+     1796211806547969211,
+     210998
+    ],
+    "santiam_pass/trailheads.gpkg": [
+     1796211806559969285,
+     221184
+    ]
+   }
+  },
+  "08_hike/south_santiam": {
+   "box": "south_santiam",
+   "changed_data": true,
+   "code": {
+    "scripts/08_hike.py": "97f62f6ad2742e3e84a50369f92248237adf3d8a",
+    "scripts/approach_routes.py": "74a3fd2171e5dad87b0b90381b5d3abbe97de72d",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/footlayer.py": "b122d95f960b8c5cb28bb79f49103d1153cb9ce0",
+    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_routes.js": "d4318c2fa260d086f8db7f66cb91ac9ce077adb7",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/roadclosures.py": "ffaadfda2f2cd58c7cf970a926c7ec378afb90d7",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796211755.426056,
+   "ended_at": "2026-12-02 03:42:35",
+   "pid": 106685,
+   "started": 1796211704.985602,
+   "started_at": "2026-12-02 03:41:44",
+   "status": "ended",
+   "step": "08_hike",
+   "uncommitted": [],
+   "wrote": {
+    "south_santiam/hike_drops.csv": [
+     1796211753264036707,
+     151356
+    ],
+    "south_santiam/hike_lakes.csv": [
+     1796211753264036707,
+     2044
+    ],
+    "south_santiam/hike_route_starts.csv": [
+     1796211755408031770,
+     258891
+    ],
+    "south_santiam/hike_routes.gpkg": [
+     1796211755404031740,
+     2490368
+    ],
+    "south_santiam/hike_streams.csv": [
+     1796211753260036870,
+     330275
+    ],
+    "south_santiam/trailheads.gpkg": [
+     1796211753272036385,
+     253952
+    ]
+   }
+  },
+  "09_drive/all": {
+   "box": "all",
+   "changed_data": true,
+   "code": {
+    "scripts/09_drive.py": "c07b33f83553bf4cf006c68ced44bb3f4bda7c5c",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/roadclosures.py": "ffaadfda2f2cd58c7cf970a926c7ec378afb90d7",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796212250.3992803,
+   "ended_at": "2026-12-02 03:50:50",
+   "pid": 107242,
+   "started": 1796212223.8655267,
+   "started_at": "2026-12-02 03:50:23",
+   "status": "ended",
+   "step": "09_drive",
+   "uncommitted": [],
+   "wrote": {
+    "clackamas_salmon/trailheads.gpkg": [
+     1796212250323246263,
+     425984
+    ],
+    "gorge_wa/trailheads.gpkg": [
+     1796212250391245479,
+     434176
+    ],
+    "mckenzie/trailheads.gpkg": [
+     1796212250167248065,
+     172032
+    ],
+    "molalla_clackamas/trailheads.gpkg": [
+     1796212250287246682,
+     249856
+    ],
+    "north_santiam/trailheads.gpkg": [
+     1796212250259247006,
+     323584
+    ],
+    "sandy_hood/trailheads.gpkg": [
+     1796212250359245848,
+     352256
+    ],
+    "santiam_pass/trailheads.gpkg": [
+     1796212250227247375,
+     233472
+    ],
+    "south_santiam/trailheads.gpkg": [
+     1796212250199247695,
+     270336
+    ]
+   }
+  },
+  "10_sun/clackamas_salmon": {
+   "box": "clackamas_salmon",
+   "changed_data": true,
+   "code": {
+    "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796212053.4774811,
+   "ended_at": "2026-12-02 03:47:33",
+   "pid": 107048,
+   "started": 1796212049.8053186,
+   "started_at": "2026-12-02 03:47:29",
+   "status": "ended",
+   "step": "10_sun",
+   "uncommitted": [],
+   "wrote": {
+    "clackamas_salmon/sun_drops.csv": [
+     1796212053471550205,
+     27017
+    ],
+    "clackamas_salmon/sun_streams.csv": [
+     1796212053467550200,
+     203360
+    ]
+   }
+  },
+  "10_sun/gorge_wa": {
+   "box": "gorge_wa",
+   "changed_data": true,
+   "code": {
+    "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796212223.355211,
+   "ended_at": "2026-12-02 03:50:23",
+   "pid": 107210,
+   "started": 1796212219.961621,
+   "started_at": "2026-12-02 03:50:19",
+   "status": "ended",
+   "step": "10_sun",
+   "uncommitted": [],
+   "wrote": {
+    "gorge_wa/sun_drops.csv": [
+     1796212223347278964,
+     46926
+    ],
+    "gorge_wa/sun_streams.csv": [
+     1796212223347278964,
+     139477
+    ]
+   }
+  },
+  "10_sun/mckenzie": {
+   "box": "mckenzie",
+   "changed_data": true,
+   "code": {
+    "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796211704.5682313,
+   "ended_at": "2026-12-02 03:41:44",
+   "pid": 106653,
+   "started": 1796211702.805744,
+   "started_at": "2026-12-02 03:41:42",
+   "status": "ended",
+   "step": "10_sun",
+   "uncommitted": [],
+   "wrote": {
+    "mckenzie/sun_drops.csv": [
+     1796211704560185298,
+     30695
+    ],
+    "mckenzie/sun_streams.csv": [
+     1796211704560185298,
+     56730
+    ]
+   }
+  },
+  "10_sun/molalla_clackamas": {
+   "box": "molalla_clackamas",
+   "changed_data": true,
+   "code": {
+    "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796211947.8659856,
+   "ended_at": "2026-12-02 03:45:47",
+   "pid": 106945,
+   "started": 1796211945.315186,
+   "started_at": "2026-12-02 03:45:45",
+   "status": "ended",
+   "step": "10_sun",
+   "uncommitted": [],
+   "wrote": {
+    "molalla_clackamas/sun_drops.csv": [
+     1796211947859712865,
+     37781
+    ],
+    "molalla_clackamas/sun_streams.csv": [
+     1796211947859712865,
+     151768
+    ]
+   }
+  },
+  "10_sun/north_santiam": {
+   "box": "north_santiam",
+   "changed_data": true,
+   "code": {
+    "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796211877.7092772,
+   "ended_at": "2026-12-02 03:44:37",
+   "pid": 106880,
+   "started": 1796211874.7956562,
+   "started_at": "2026-12-02 03:44:34",
+   "status": "ended",
+   "step": "10_sun",
+   "uncommitted": [],
+   "wrote": {
+    "north_santiam/sun_drops.csv": [
+     1796211877703841220,
+     45594
+    ],
+    "north_santiam/sun_streams.csv": [
+     1796211877699841204,
+     189809
+    ]
+   }
+  },
+  "10_sun/sandy_hood": {
+   "box": "sandy_hood",
+   "changed_data": true,
+   "code": {
+    "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796212118.96852,
+   "ended_at": "2026-12-02 03:48:38",
+   "pid": 107129,
+   "started": 1796212116.4438076,
+   "started_at": "2026-12-02 03:48:36",
+   "status": "ended",
+   "step": "10_sun",
+   "uncommitted": [],
+   "wrote": {
+    "sandy_hood/sun_drops.csv": [
+     1796212118959441828,
+     24684
+    ],
+    "sandy_hood/sun_streams.csv": [
+     1796212118959441828,
+     132251
+    ]
+   }
+  },
+  "10_sun/santiam_pass": {
+   "box": "santiam_pass",
+   "changed_data": true,
+   "code": {
+    "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796211811.102127,
+   "ended_at": "2026-12-02 03:43:31",
+   "pid": 106799,
+   "started": 1796211809.085882,
+   "started_at": "2026-12-02 03:43:29",
+   "status": "ended",
+   "step": "10_sun",
+   "uncommitted": [],
+   "wrote": {
+    "santiam_pass/sun_drops.csv": [
+     1796211811095933047,
+     33084
+    ],
+    "santiam_pass/sun_streams.csv": [
+     1796211811095933047,
+     89465
+    ]
+   }
+  },
+  "10_sun/south_santiam": {
+   "box": "south_santiam",
+   "changed_data": true,
+   "code": {
+    "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796211758.345278,
+   "ended_at": "2026-12-02 03:42:38",
+   "pid": 106734,
+   "started": 1796211755.8943903,
+   "started_at": "2026-12-02 03:42:35",
+   "status": "ended",
+   "step": "10_sun",
+   "uncommitted": [],
+   "wrote": {
+    "south_santiam/sun_drops.csv": [
+     1796211758340054734,
+     63101
+    ],
+    "south_santiam/sun_streams.csv": [
+     1796211758336054701,
+     144462
+    ]
+   }
+  },
+  "11_context/all": {
+   "box": "all",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "802ed1da9b80ec73bf2f0ce05fb128069818b1d3",
+    "scripts/05b_flow.py": "52ffcb7df3efccd6dde97adf339fef2037f2ccee",
+    "scripts/05c_drainages.py": "91f2cd967bf40dfcab9457accfe55c803f27ace6",
+    "scripts/05d_lakes.py": "a16e2c4d89498f10bc0be26b5ae96801f7393886",
+    "scripts/08_hike.py": "97f62f6ad2742e3e84a50369f92248237adf3d8a",
+    "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
+    "scripts/11_context.py": "7f720407e3e7c5c69ba15950574629441aef290a",
+    "scripts/approach_routes.py": "74a3fd2171e5dad87b0b90381b5d3abbe97de72d",
+    "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
+    "scripts/bedrock.py": "a3339722b40f97907a17093b8c7469a2eb886b91",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
+    "scripts/footlayer.py": "b122d95f960b8c5cb28bb79f49103d1153cb9ce0",
+    "scripts/geomatch.py": "bb5642589bc03a389a39b32544f79dda2887b321",
+    "scripts/lakedata.py": "0b386bdfe3a3764a19f03c283b5dd973aefdb5f2",
+    "scripts/lakelidar.py": "fb81966077b80d7cb4d6fc2e2bf2288914b4591e",
+    "scripts/lakesources.py": "fffc3634c69f2bf6385c1a44f205381f7f412b49",
+    "scripts/landnames.py": "c6cdb86dad886cd15e0cca2101dee4857def2a15",
+    "scripts/map3d.html": "32224baa83db07ca4755f83b978f9ef8fa211718",
+    "scripts/map_calendar.js": "96138b99472e59b7043f7d527fc574b62caf72e6",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_drainages.js": "5f4c54c8b1293c459f9c75e15ed46bd12bb2bd3c",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_routes.js": "d4318c2fa260d086f8db7f66cb91ac9ce077adb7",
+    "scripts/map_score.js": "54631fcc80ed5f6806abbb4be0727ae1a5dcb00d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "d6f4132e9358b39b87b6fe1006e0dddedce813df",
+    "scripts/publicland.py": "c6bc97b54f556d65fb1db2b4c28f0e74ddfae369",
+    "scripts/roadclosures.py": "ffaadfda2f2cd58c7cf970a926c7ec378afb90d7",
+    "scripts/scoring.py": "c4abbce03a8aece338c793404fd211b041553d5a",
+    "scripts/sources.py": "39cb790bccddafc37fbad8ec7cd9bb902e001434",
+    "scripts/stocked.py": "d907f7955e06f429eb22cf90c74abcb99de4fb4f",
+    "scripts/tempsites.py": "326d952d4f38616b78a828aec42a889248ec4bc4",
+    "scripts/troutcal.py": "4636d464fae3560bc560587f9e2aa6547e7c70e2",
+    "scripts/troutdata.py": "36d787484f6ae17ca7761ca48d590f5ca9a33eaa",
+    "scripts/troutspecies.py": "cd1f92de175ce8d834353856376c8999f9aff77b",
+    "scripts/units.py": "457d91b748911ac1641330db9f64539d2e8e7af5",
+    "scripts/watertemp.py": "417dbd8eff77023a86065010b8f7a1ea7e4f327d",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "e3eafdc2f9ea07933c7cb6dcaaa65bd183785e9a",
+   "edited_during": [],
+   "ended": 1796225797.6117918,
+   "ended_at": "2026-12-02 07:36:37",
+   "pid": 113955,
+   "started": 1796225263.925265,
+   "started_at": "2026-12-02 07:27:43",
+   "status": "ended",
+   "step": "11_context",
+   "uncommitted": [],
+   "wrote": {
+    "clackamas_salmon/context_drops.csv": [
+     1796225714422773883,
+     69859
+    ],
+    "clackamas_salmon/context_streams.csv": [
+     1796225714418763487,
+     821977
+    ],
+    "context/cpad_restricted.gpkg": [
+     1796225352651019692,
+     786432
+    ],
+    "context/critical_habitat.gpkg": [
+     1796225390778974471,
+     188416
+    ],
+    "context/fires.gpkg": [
+     1796225306542485821,
+     2125824
+    ],
+    "context/gauges.gpkg": [
+     1796225483890138160,
+     114688
+    ],
+    "context/non_fs_land.gpkg": [
+     1796225348912754791,
+     1257472
+    ],
+    "context/springs.gpkg": [
+     1796225339438081906,
+     176128
+    ],
+    "context/stocked_waters.gpkg": [
+     1796225465959906586,
+     278528
+    ],
+    "context/trout_evidence.gpkg": [
+     1796225480064539749,
+     172032
+    ],
+    "context/wild_trout_waters.gpkg": [
+     1796225465895657900,
+     200683520
+    ],
+    "context/wilderness.gpkg": [
+     1796225339486248088,
+     761856
+    ],
+    "gorge_wa/context_drops.csv": [
+     1796225797598933323,
+     125223
+    ],
+    "gorge_wa/context_streams.csv": [
+     1796225797594917067,
+     549091
+    ],
+    "mckenzie/context_drops.csv": [
+     1796225545372574074,
+     76444
+    ],
+    "mckenzie/context_streams.csv": [
+     1796225545368573599,
+     249726
+    ],
+    "molalla_clackamas/context_drops.csv": [
+     1796225658088609009,
+     100459
+    ],
+    "molalla_clackamas/context_streams.csv": [
+     1796225658080578046,
+     585452
+    ],
+    "north_santiam/context_drops.csv": [
+     1796225609892584433,
+     100954
+    ],
+    "north_santiam/context_streams.csv": [
+     1796225609892584433,
+     705904
+    ],
+    "sandy_hood/context_drops.csv": [
+     1796225767614946321,
+     68700
+    ],
+    "sandy_hood/context_streams.csv": [
+     1796225767614946321,
+     597728
+    ],
+    "santiam_pass/context_drops.csv": [
+     1796225591305318351,
+     79608
+    ],
+    "santiam_pass/context_streams.csv": [
+     1796225591301303956,
+     330406
+    ],
+    "south_santiam/context_drops.csv": [
+     1796225569810274305,
+     165634
+    ],
+    "south_santiam/context_streams.csv": [
+     1796225569806308591,
+     587924
+    ]
+   }
+  },
+  "11b_calendar/all": {
+   "box": "all",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "802ed1da9b80ec73bf2f0ce05fb128069818b1d3",
+    "scripts/05b_flow.py": "52ffcb7df3efccd6dde97adf339fef2037f2ccee",
+    "scripts/05c_drainages.py": "91f2cd967bf40dfcab9457accfe55c803f27ace6",
+    "scripts/05d_lakes.py": "a16e2c4d89498f10bc0be26b5ae96801f7393886",
+    "scripts/08_hike.py": "97f62f6ad2742e3e84a50369f92248237adf3d8a",
+    "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
+    "scripts/11_context.py": "7f720407e3e7c5c69ba15950574629441aef290a",
+    "scripts/11b_calendar.py": "fa4504598010c4a346868a6af3238641d5f814ab",
+    "scripts/approach_routes.py": "74a3fd2171e5dad87b0b90381b5d3abbe97de72d",
+    "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
+    "scripts/bedrock.py": "a3339722b40f97907a17093b8c7469a2eb886b91",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "ed36eff30c562cb476d564ce53dbd559f7c19c56",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
+    "scripts/footlayer.py": "b122d95f960b8c5cb28bb79f49103d1153cb9ce0",
+    "scripts/geomatch.py": "bb5642589bc03a389a39b32544f79dda2887b321",
+    "scripts/lakedata.py": "0b386bdfe3a3764a19f03c283b5dd973aefdb5f2",
+    "scripts/lakelidar.py": "fb81966077b80d7cb4d6fc2e2bf2288914b4591e",
+    "scripts/lakesources.py": "fffc3634c69f2bf6385c1a44f205381f7f412b49",
+    "scripts/landnames.py": "c6cdb86dad886cd15e0cca2101dee4857def2a15",
+    "scripts/map3d.html": "32224baa83db07ca4755f83b978f9ef8fa211718",
+    "scripts/map_calendar.js": "96138b99472e59b7043f7d527fc574b62caf72e6",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_drainages.js": "5f4c54c8b1293c459f9c75e15ed46bd12bb2bd3c",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_routes.js": "d4318c2fa260d086f8db7f66cb91ac9ce077adb7",
+    "scripts/map_score.js": "2e1eccff5724b1ae40e3c0ce54e81f97334250ac",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "d6f4132e9358b39b87b6fe1006e0dddedce813df",
+    "scripts/publicland.py": "c6bc97b54f556d65fb1db2b4c28f0e74ddfae369",
+    "scripts/roadclosures.py": "ffaadfda2f2cd58c7cf970a926c7ec378afb90d7",
+    "scripts/scoring.py": "e878343791b8c680ca38f9989356ccbd85c8b877",
+    "scripts/sources.py": "39cb790bccddafc37fbad8ec7cd9bb902e001434",
+    "scripts/stocked.py": "d907f7955e06f429eb22cf90c74abcb99de4fb4f",
+    "scripts/tempsites.py": "62579ab5f567f01cb048930c65c31b5c6a9c51cc",
+    "scripts/troutcal.py": "4636d464fae3560bc560587f9e2aa6547e7c70e2",
+    "scripts/troutdata.py": "36d787484f6ae17ca7761ca48d590f5ca9a33eaa",
+    "scripts/troutspecies.py": "cd1f92de175ce8d834353856376c8999f9aff77b",
+    "scripts/units.py": "457d91b748911ac1641330db9f64539d2e8e7af5",
+    "scripts/watertemp.py": "417dbd8eff77023a86065010b8f7a1ea7e4f327d",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "15b6c6510647b8a71140f4c2b39bfa5e4018f5cf",
+   "edited_during": [],
+   "ended": 1796232480.423337,
+   "ended_at": "2026-12-02 09:28:00",
+   "pid": 68645,
+   "started": 1796232446.0082781,
+   "started_at": "2026-12-02 09:27:26",
+   "status": "ended",
+   "step": "11b_calendar",
+   "uncommitted": [],
+   "wrote": {
+    "calendar.json": [
+     1796232480422171589,
+     27618
+    ],
+    "clackamas_salmon/calendar_streams.csv": [
+     1796232480301375654,
+     214420
+    ],
+    "gorge_wa/calendar_streams.csv": [
+     1796232480312220188,
+     148212
+    ],
+    "mckenzie/calendar_streams.csv": [
+     1796232480274568661,
+     60532
+    ],
+    "molalla_clackamas/calendar_streams.csv": [
+     1796232480295256750,
+     159456
+    ],
+    "north_santiam/calendar_streams.csv": [
+     1796232480289567229,
+     199847
+    ],
+    "sandy_hood/calendar_streams.csv": [
+     1796232480306871631,
+     140714
+    ],
+    "santiam_pass/calendar_streams.csv": [
+     1796232480283546701,
+     94660
+    ],
+    "south_santiam/calendar_streams.csv": [
+     1796232480279495418,
+     151858
+    ]
+   }
+  },
+  "11c_land/all": {
+   "box": "all",
+   "changed_data": true,
+   "code": {
+    "scripts/11c_land.py": "43bbbb005c11a5a936582b4af712ab3f6183dc07",
+    "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/county_viewers.csv": "14c866aadfc9148d50a57aa0143ca93fe7e8e18f",
+    "scripts/land_contacts.csv": "dd2321bc1945d65ac20d049af7ae72b585dd5604",
+    "scripts/map3d.html": "32224baa83db07ca4755f83b978f9ef8fa211718",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_routes.js": "d4318c2fa260d086f8db7f66cb91ac9ce077adb7",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "d6f4132e9358b39b87b6fe1006e0dddedce813df",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "e3eafdc2f9ea07933c7cb6dcaaa65bd183785e9a",
+   "edited_during": [],
+   "ended": 1796225850.4126353,
+   "ended_at": "2026-12-02 07:37:30",
+   "pid": 114621,
+   "started": 1796225798.2803984,
+   "started_at": "2026-12-02 07:36:38",
+   "status": "ended",
+   "step": "11c_land",
+   "uncommitted": [],
+   "wrote": {
+    "land_data.js": [
+     1796225850399527525,
+     604556
+    ]
+   }
+  },
+  "11d_parcels/all": {
+   "box": "all",
+   "changed_data": false,
+   "code": {
+    "scripts/11d_parcels.py": "66ec1ec037806c82b168127aa9b8f1338c1af473",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/county_viewers.csv": "14c866aadfc9148d50a57aa0143ca93fe7e8e18f",
+    "scripts/map3d.html": "32224baa83db07ca4755f83b978f9ef8fa211718",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/parcel_sources.csv": "4dd85ec714fdc19fd2c545aaa2a4df073a012a52",
+    "scripts/profiles.html": "d6f4132e9358b39b87b6fe1006e0dddedce813df",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "e3eafdc2f9ea07933c7cb6dcaaa65bd183785e9a",
+   "edited_during": [],
+   "ended": 1796225851.3153293,
+   "ended_at": "2026-12-02 07:37:31",
+   "pid": 114653,
+   "started": 1796225850.760493,
+   "started_at": "2026-12-02 07:37:30",
+   "status": "ended",
+   "step": "11d_parcels",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "11e_coverage/all": {
+   "box": "all",
+   "changed_data": true,
+   "code": {
+    "scripts/11e_coverage.py": "839d7d008f013c5ec739a2f83dc98cba3925f7af",
+    "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "ed36eff30c562cb476d564ce53dbd559f7c19c56",
+    "scripts/map3d.html": "32224baa83db07ca4755f83b978f9ef8fa211718",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "d6f4132e9358b39b87b6fe1006e0dddedce813df",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "15b6c6510647b8a71140f4c2b39bfa5e4018f5cf",
+   "edited_during": [],
+   "ended": 1796232510.303427,
+   "ended_at": "2026-12-02 09:28:30",
+   "pid": 69501,
+   "started": 1796232481.0870662,
+   "started_at": "2026-12-02 09:28:01",
+   "status": "ended",
+   "step": "11e_coverage",
+   "uncommitted": [],
+   "wrote": {
+    "coverage_data.js": [
+     1796232510296351925,
+     877100
+    ]
+   }
+  },
+  "11f_bedrock/all": {
+   "box": "all",
+   "changed_data": true,
+   "code": {
+    "scripts/11f_bedrock.py": "ce9f4b6671f2d5154196817dbb8a9db705e860d8",
+    "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
+    "scripts/bedrock.py": "a3339722b40f97907a17093b8c7469a2eb886b91",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/map3d.html": "32224baa83db07ca4755f83b978f9ef8fa211718",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "d6f4132e9358b39b87b6fe1006e0dddedce813df",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "e3eafdc2f9ea07933c7cb6dcaaa65bd183785e9a",
+   "edited_during": [],
+   "ended": 1796225863.5369518,
+   "ended_at": "2026-12-02 07:37:43",
+   "pid": 114672,
+   "started": 1796225851.6095765,
+   "started_at": "2026-12-02 07:37:31",
+   "status": "ended",
+   "step": "11f_bedrock",
+   "uncommitted": [],
+   "wrote": {
+    "bedrock.gpkg": [
+     1796225852689590428,
+     1011712
+    ],
+    "clackamas_salmon/bedrock_streams.csv": [
+     1796225863523655571,
+     509462
+    ],
+    "gorge_wa/bedrock_streams.csv": [
+     1796225863531633068,
+     323763
+    ],
+    "mckenzie/bedrock_streams.csv": [
+     1796225863499723084,
+     173430
+    ],
+    "molalla_clackamas/bedrock_streams.csv": [
+     1796225863519666823,
+     375341
+    ],
+    "north_santiam/bedrock_streams.csv": [
+     1796225863515678078,
+     525284
+    ],
+    "sandy_hood/bedrock_streams.csv": [
+     1796225863527644319,
+     334964
+    ],
+    "santiam_pass/bedrock_streams.csv": [
+     1796225863507700580,
+     234656
+    ],
+    "south_santiam/bedrock_streams.csv": [
+     1796225863507700580,
+     447066
+    ]
+   }
+  },
+  "12_profiles/all": {
+   "box": "all",
+   "changed_data": true,
+   "code": {
+    "scripts/12_profiles.py": "ad29ce63e1162292c8923c5fcf7f3e9e4423060d",
+    "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "ed36eff30c562cb476d564ce53dbd559f7c19c56",
+    "scripts/creekprofiles.py": "5835486d79173bd7f225afa03328f738592c34a3",
+    "scripts/map3d.html": "32224baa83db07ca4755f83b978f9ef8fa211718",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_drainages.js": "5f4c54c8b1293c459f9c75e15ed46bd12bb2bd3c",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profilefiles.py": "4c93d8990bbb66834325630d7f27b97651704acc",
+    "scripts/profiles.html": "d6f4132e9358b39b87b6fe1006e0dddedce813df",
+    "scripts/units.py": "457d91b748911ac1641330db9f64539d2e8e7af5",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "15b6c6510647b8a71140f4c2b39bfa5e4018f5cf",
+   "edited_during": [],
+   "ended": 1796233063.754889,
+   "ended_at": "2026-12-02 09:37:43",
+   "pid": 78500,
+   "started": 1796232922.5710158,
+   "started_at": "2026-12-02 09:35:22",
+   "status": "ended",
+   "step": "12_profiles",
+   "uncommitted": [],
+   "wrote": {
+    "profiles.html": [
+     1796233063752489903,
+     47646
+    ],
+    "profiles_clackamas_salmon.js": [
+     1796233063231997896,
+     3115045
+    ],
+    "profiles_gorge_wa.js": [
+     1796233063666831533,
+     3510727
+    ],
+    "profiles_index.js": [
+     1796233063749497139,
+     1116121
+    ],
+    "profiles_mckenzie.js": [
+     1796233062511488953,
+     1409955
+    ],
+    "profiles_molalla_clackamas.js": [
+     1796233063041599137,
+     2506880
+    ],
+    "profiles_north_santiam.js": [
+     1796233062893832206,
+     2772604
+    ],
+    "profiles_sandy_hood.js": [
+     1796233063434278123,
+     3285764
+    ],
+    "profiles_santiam_pass.js": [
+     1796233062733786591,
+     1634726
+    ],
+    "profiles_south_santiam.js": [
+     1796233062635012979,
+     2135492
+    ]
+   }
+  },
+  "lake_bathymetry/all": {
+   "box": "all",
+   "changed_data": false,
+   "code": {
+    "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/lake_bathymetry.py": "5e52d9ee6e8454315b00c939957b526bc2d74d4f",
+    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_drainages.js": "5f4c54c8b1293c459f9c75e15ed46bd12bb2bd3c",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
+    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/sources.py": "39cb790bccddafc37fbad8ec7cd9bb902e001434",
+    "scripts/units.py": "457d91b748911ac1641330db9f64539d2e8e7af5",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "edited_during": [],
+   "ended": 1796204394.7265508,
+   "ended_at": "2026-12-02 01:39:54",
+   "pid": 101061,
+   "started": 1796204394.6971827,
+   "started_at": "2026-12-02 01:39:54",
+   "status": "ended",
+   "step": "lake_bathymetry",
+   "uncommitted": [],
+   "wrote": {}
+  },
+  "watertemp/all": {
+   "box": "all",
+   "changed_data": true,
+   "code": {
+    "scripts/02g_greenness.py": "802ed1da9b80ec73bf2f0ce05fb128069818b1d3",
+    "scripts/05b_flow.py": "52ffcb7df3efccd6dde97adf339fef2037f2ccee",
+    "scripts/05c_drainages.py": "91f2cd967bf40dfcab9457accfe55c803f27ace6",
+    "scripts/05d_lakes.py": "a16e2c4d89498f10bc0be26b5ae96801f7393886",
+    "scripts/08_hike.py": "97f62f6ad2742e3e84a50369f92248237adf3d8a",
+    "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
+    "scripts/11_context.py": "7f720407e3e7c5c69ba15950574629441aef290a",
+    "scripts/approach_routes.py": "74a3fd2171e5dad87b0b90381b5d3abbe97de72d",
+    "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
+    "scripts/bedrock.py": "a3339722b40f97907a17093b8c7469a2eb886b91",
+    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/config.py": "ed36eff30c562cb476d564ce53dbd559f7c19c56",
+    "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
+    "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
+    "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
+    "scripts/footlayer.py": "b122d95f960b8c5cb28bb79f49103d1153cb9ce0",
+    "scripts/geomatch.py": "bb5642589bc03a389a39b32544f79dda2887b321",
+    "scripts/lakedata.py": "0b386bdfe3a3764a19f03c283b5dd973aefdb5f2",
+    "scripts/lakelidar.py": "fb81966077b80d7cb4d6fc2e2bf2288914b4591e",
+    "scripts/lakesources.py": "fffc3634c69f2bf6385c1a44f205381f7f412b49",
+    "scripts/landnames.py": "c6cdb86dad886cd15e0cca2101dee4857def2a15",
+    "scripts/map3d.html": "32224baa83db07ca4755f83b978f9ef8fa211718",
+    "scripts/map_calendar.js": "96138b99472e59b7043f7d527fc574b62caf72e6",
+    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map_drainages.js": "5f4c54c8b1293c459f9c75e15ed46bd12bb2bd3c",
+    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
+    "scripts/map_routes.js": "d4318c2fa260d086f8db7f66cb91ac9ce077adb7",
+    "scripts/map_score.js": "2e1eccff5724b1ae40e3c0ce54e81f97334250ac",
+    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "d6f4132e9358b39b87b6fe1006e0dddedce813df",
+    "scripts/publicland.py": "c6bc97b54f556d65fb1db2b4c28f0e74ddfae369",
+    "scripts/roadclosures.py": "ffaadfda2f2cd58c7cf970a926c7ec378afb90d7",
+    "scripts/scoring.py": "e878343791b8c680ca38f9989356ccbd85c8b877",
+    "scripts/sources.py": "39cb790bccddafc37fbad8ec7cd9bb902e001434",
+    "scripts/stocked.py": "d907f7955e06f429eb22cf90c74abcb99de4fb4f",
+    "scripts/tempsites.py": "62579ab5f567f01cb048930c65c31b5c6a9c51cc",
+    "scripts/troutcal.py": "4636d464fae3560bc560587f9e2aa6547e7c70e2",
+    "scripts/troutdata.py": "36d787484f6ae17ca7761ca48d590f5ca9a33eaa",
+    "scripts/troutspecies.py": "cd1f92de175ce8d834353856376c8999f9aff77b",
+    "scripts/units.py": "457d91b748911ac1641330db9f64539d2e8e7af5",
+    "scripts/watertemp.py": "417dbd8eff77023a86065010b8f7a1ea7e4f327d",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "15b6c6510647b8a71140f4c2b39bfa5e4018f5cf",
+   "edited_during": [],
+   "ended": 1796232445.055211,
+   "ended_at": "2026-12-02 09:27:25",
+   "pid": 68323,
+   "started": 1796232423.508682,
+   "started_at": "2026-12-02 09:27:03",
+   "status": "ended",
+   "step": "watertemp",
+   "uncommitted": [],
+   "wrote": {}
+  }
+ }
+}

@@ -305,6 +305,8 @@
     t.slice(8).forEach(k => {
       const v = Number(k.slice(1));
       if (k === "t") r.T = 1.2; else if (k === "c") r.Ch = 0.2; else if (k === "b") r.brook = true;
+      else if (k === "d") { r.Ch = 0.2; r.chWhy = "nhd"; }        // channels.py: in NHD's canal areas
+      else if (k === "u") { r.Ch = 0.2; r.chWhy = "buried"; }     // channels.py: under a city's streets
       else if (k === "x") r.K = 0.5;            // the warm-water gate (scoring.warm_factor)
       else if (k === "w") r.tw = true; else if (k[0] === "B") r.B = v; else if (k[0] === "H") r.H = v;
       else if (k[0] === "C") r.C = v; else if (k[0] === "A") r.A = v; else if (k[0] === "G") r.gr = v;
@@ -365,7 +367,8 @@
     if (r.T !== 1) mult.push(["Trout", "trout found or trout water", r.T]);
     if (r.B !== 1) mult.push(["Fire", "a fire since 2016 (see Fire)", r.B]);
     if (r.H !== 1) mult.push(["Heat", "desert heat gate (see Heat)", r.H]);
-    if (r.Ch !== 1) mult.push(["Channel", "a built channel, by its name", r.Ch]);
+    if (r.Ch !== 1) mult.push(["Channel", r.chWhy === "nhd" ? "a built channel: NHD maps it as a canal or concrete flood channel"
+      : r.chWhy === "buried" ? "buried under the city's streets (culvert or tunnel)" : "a built channel, by its name", r.Ch]);
     // the warm-water gate: summer water estimated at 74 °F or more, with no tailwater, trout survey or wild brook trout
     if (r.K !== 1) mult.push(["Warm water", `est. ${r.wt == null ? "?" : degf(r.wt)} in summer (see Heat)`, r.K]);
     h += mult.map(([a, b, v]) => row(a, esc(b), times(v))).join("");
