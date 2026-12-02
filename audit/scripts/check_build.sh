@@ -21,6 +21,11 @@
 # Judged checks (numbers for the overview and the user, against the live maps where an area has one): drawn lines gone
 # and new, drainage at gauges and NHDPlus points, fish-score moves, lake outlets, the standing audit tables (run_all.sh,
 # completeness included, which also writes run_all_status.json for the publish gate).
+# A judged check that could not run is NOT RUN, loudly, never a quiet pass (2026-12-02: the notes-folder copy of this
+# check read only a plain map3d_data.js, found none on the site, which keeps map3d_data.js.gz, and printed nothing): a
+# comparison tool that exits non-zero or prints no summary line, or an active map (config.py's AREAS) built here with
+# no old map in OLDMAPS. Then exit 3 (no hard check failed, but the numbers are incomplete). Either folder may hold
+# map3d_data.js plain or as .gz (sitefile.py).
 # Output: audit/tables/<label>/PREHANDOFF.md (the summary a hand-off message carries).
 set -u
 T=${0:a:h:h:h}; PY=$T/.venv/bin/python; TOOLS=$T/audit/scripts
@@ -78,31 +83,63 @@ else
   say ""; say "- golden places: golden_check.py is not in this project yet"
 fi
 # 6. against the live maps (areas that have one; a new area has nothing to compare with)
+notrun=()
+gz() { [[ -f $1/map3d_data.js || -f $1/map3d_data.js.gz ]]; }      # plain, or as the site keeps it (sitefile.py)
+active=($($PY -c "import sys; sys.path.insert(0, sys.argv[1]); import sitefile; print(' '.join(sitefile.areas(sys.argv[2], sys.argv[3])))" \
+  $TOOLS $root/output $T 2>/dev/null))
 cmp_areas=()
 for a in ${=AREAS:-$(ls $root/output)}; do
-  [[ -f $root/output/$a/map3d_data.js && ( -f $OLDMAPS/$a/map3d_data.js || -f $OLDMAPS/$a/map3d_data.js.gz ) ]] &&
-    cmp_areas+=$a                           # the site keeps it as map3d_data.js.gz since 2026-11-25 (sitefile.py)
+  if ! gz $root/output/$a; then
+    [[ -n $AREAS ]] && notrun+=("$a: no map3d_data.js(.gz) in the build ($root/output/$a)")
+  elif gz $OLDMAPS/$a; then
+    cmp_areas+=$a
+  elif (( ${active[(Ie)$a]} )); then        # an active map with no old copy: the comparison can't run (a new area's first
+    notrun+=("$a: no map3d_data.js(.gz) in OLDMAPS ($OLDMAPS/$a)")      # build is not in AREAS: nothing to compare)
+  fi
 done
+judged() {   # judged <name> <file> <pattern of its summary line>: NOT RUN when the tool failed or printed no summary
+  local rc=$1 name=$2 f=$3 pat=$4
+  if (( rc != 0 )) || ! grep -qE "$pat" $f; then
+    notrun+=("$name: $( (( rc )) && echo "exit $rc" || echo "no summary line"): $(grep -v '^\s*$' $f | tail -1 | cut -c1-140)")
+    say "- **NOT RUN**: $name (${f:t})"
+  fi
+}
 if (( ${#cmp_areas} )); then
   say ""; say "## Drawn lines, against the live maps (gone = nothing drawn within 40 m now)"
   OLDDIR=$OLDMAPS NOWDIR=$root/output $PY $TOOLS/gone_new.py - $cmp_areas > $OUT/gone_new.txt 2>&1
+  judged $? "lines gone/new (gone_new.py)" $OUT/gone_new.txt '^ALL'
   grep -E '^[a-z_]+ +gone|^ALL' $OUT/gone_new.txt | tee -a $R
   if [[ -z ${QUICK:-} && -n $LIVE && -f $OUT/area_vs_gauges.csv ]]; then
     say ""; say "## Drainage at gauges and NHDPlus points ($LIVE -> $label)"
-    $PY $TOOLS/gauge_area_cmp.py $LIVE $label 2>&1 | tail -5 | tee -a $R
-    $PY $TOOLS/nhdplus_area_cmp.py $LIVE $label 2>&1 | tail -5 | tee -a $R
+    $PY $TOOLS/gauge_area_cmp.py $LIVE $label > $OUT/gauge_area_cmp.txt 2>&1
+    judged $? "drainage at gauges (gauge_area_cmp.py)" $OUT/gauge_area_cmp.txt '.'
+    tail -5 $OUT/gauge_area_cmp.txt | tee -a $R
+    $PY $TOOLS/nhdplus_area_cmp.py $LIVE $label > $OUT/nhdplus_area_cmp.txt 2>&1
+    judged $? "drainage at NHDPlus points (nhdplus_area_cmp.py)" $OUT/nhdplus_area_cmp.txt '.'
+    tail -5 $OUT/nhdplus_area_cmp.txt | tee -a $R
   fi
   say ""; say "## Fish-score moves (full list: score_moves.txt)"
   OLDDIR=$OLDMAPS NOWDIR=$root/output $PY $TOOLS/score_moves.py $cmp_areas > $OUT/score_moves.txt 2>&1
+  judged $? "fish-score moves (score_moves.py)" $OUT/score_moves.txt '^ALL'
   tail -8 $OUT/score_moves.txt | tee -a $R
   say ""; say "## Lake outlets NHD maps (outlets.csv)"
-  (cd $OUT && OLDDIR=$OLDMAPS NOWDIR=$root/output $PY $TOOLS/outlets.py $cmp_areas 2>&1 | tail -5) | tee -a $R
-else
+  (cd $OUT && OLDDIR=$OLDMAPS NOWDIR=$root/output $PY $TOOLS/outlets.py $cmp_areas > $OUT/outlets.txt 2>&1)
+  judged $? "lake outlets (outlets.py)" $OUT/outlets.txt '^ALL'
+  tail -5 $OUT/outlets.txt | tee -a $R
+elif (( ! ${#notrun} )); then
   say ""; say "- no live map to compare with for these areas"
+fi
+if (( ${#notrun} )); then
+  say ""; say "## NOT RUN (the judged numbers above are incomplete)"
+  for x in $notrun; do say "- NOT RUN: $x"; done
 fi
 say ""
 if (( fail )); then
   say "**FAIL** on a hard check (above)."; exit 1
+fi
+if (( ${#notrun} )); then
+  say "Hard checks PASS, but ${#notrun} judged check(s) NOT RUN (above): fix the input and run it again before handing off."
+  exit 3
 fi
 say "Hard checks PASS. The numbers above are for the overview's judgment: list every line lost, every creek"
 say "shown drier, every fish 10+ lower that your change didn't mean to cause, with a reason or a fix."
