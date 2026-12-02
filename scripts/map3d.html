@@ -1062,16 +1062,26 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       if (h) map.setFeatureState(h, {hover: true});
       hovered = h;
     };
+    // Hover is for a mouse. A phone sends a mousemove just before each tap's click (iOS's compatibility events), and
+    // the hover, run a frame later, put the desktop label back over the map after the tap's sheet had opened, and
+    // left the creek widened, until the next tap (2026-12-01). So: none on a screen that can't hover, none for a while
+    // after a touch (an iPad with a trackpad, a touch laptop), and a tap drops the one waiting.
+    const canHover = matchMedia("(hover: hover)").matches;
+    let touchAt = -1e9;
+    map.getCanvasContainer().addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") touchAt = e.timeStamp; }, true);
     const onMove = () => {
       const e = pending;
       pending = null;
+      if (!e) return;
       const f = map.queryRenderedFeatures([[e.point.x - 4, e.point.y - 4], [e.point.x + 4, e.point.y + 4]], {layers: hoverIds})[0];
       map.getCanvas().style.cursor = f ? "pointer" : "";
       if (!f) { tip.remove(); setHover(null); return; }
       tip.setLngLat(e.lngLat).setHTML(tipHtml(f.layer.id, f.properties)).addTo(map);
       setHover(["streams", "trails", "roads"].includes(f.source) && f.id != null ? {source: f.source, id: f.id} : null);
     };
-    map.on("mousemove", e => { if (!pending) requestAnimationFrame(onMove); pending = e; });
+    map.on("mousemove", e => {
+      if (!canHover || e.originalEvent.timeStamp - touchAt < 1500) return;
+      if (!pending) requestAnimationFrame(onMove); pending = e; });
     map.getCanvas().addEventListener("mouseleave", () => { tip.remove(); setHover(null); });
     // On a phone a popup is about as wide as the screen, and MapLibre sets one beside the tapped point wherever that
     // isn't near the middle (anchor left or right) and doesn't pan it into view: a tap near an edge put it partly off the
@@ -1203,9 +1213,29 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     });
     // a popup whose content grew after it opened (map_gauges.js: a gauge's reading came in): placed again on a phone
     document.addEventListener("popup-grow", () => { if (!narrow()) fitDesk(); else if (popped && popped.isOpen()) place(); });
+    // What a tap or click is on. A mouse points to the pixel: the feature within 4 px. A fingertip covers ~40 px and
+    // a creek is a 1-3 px line, so a tap looked 4 px round missed most creeks (it opened nothing, or the land or
+    // wilderness area under the creek): on a touch screen it looks 4, then 10, then 16 px round, the nearest ring with
+    // something in it winning, and within 10 px a line or a point (a creek, a trail, a fall, a gauge) wins over an
+    // area it lies in.
+    const coarse = matchMedia("(pointer: coarse)").matches;
+    const pick = pt => {
+      let area = null;
+      for (const r of coarse ? [4, 10, 16] : [4]) {
+        const fs = map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], {layers: hoverIds});
+        const f = fs.find(x => x.layer.type !== "fill");
+        if (f) return f;
+        area = area || fs[0] || null;
+        if (area && r >= 10) return area;
+      }
+      return area;
+    };
+    let openSeq = 0;     // the popup asked for last (openAt): a record that comes in after a newer tap is dropped
     map.on("click", e => {
+      pending = null; tip.remove(); setHover(null);
+      openSeq++;
       if (window.mapTools && mapTools.measuring()) return;      // a tap adds a measuring point (map_tools.js)
-      let f = map.queryRenderedFeatures([[e.point.x - 4, e.point.y - 4], [e.point.x + 4, e.point.y + 4]], {layers: hoverIds})[0];
+      let f = pick(e.point);
       // where nothing else is, with the cell coverage layer on: each carrier's signal there (map_coverage.js)
       if (!f && !(f = window.cellSpot ? cellSpot() : null)) return;
       // a depth contour opens its lake's popup when the lakes are shown: over a deep lake the lines cover much of it
@@ -1217,12 +1247,20 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     openAt = (lngLat, point, id, p, fid) => {
       // a reach's, a drop's or a lake's whole record first (its detail: map_tiles.js), then its popup
       const tl = id === "streams" ? "streams" : p.dk ? StreamsTiles.layerOf(id) : null;
+      // Only the newest ask opens: tap A then B on a slow line ended with A's sheet over B's. A record that can't be
+      // had (no connection, not saved) opens a short popup that says so; it did nothing but log the error.
       if (tl && !p.__full) {
-        StreamsTiles.full(tl, p, fid).then(q => openAt(lngLat, point, id, Object.assign(q, {__full: 1}), fid), e => console.error(e));
+        const s = ++openSeq;
+        StreamsTiles.full(tl, p, fid).then(q => { if (s === openSeq) openAt(lngLat, point, id, Object.assign(q, {__full: 1}), fid); },
+          e => { console.error(e); if (s === openSeq) openAt(lngLat, point, id, Object.assign({}, p, {__full: 1, __err: 1}), fid); });
         return;
       }
+      openSeq++;
       // drop and gauge popups are HTML built by 06_map.py from our own data
-      const html = id === "streams" ? streamPop(p) : (id === "land" || id === "land-p") ? landPopup(p, lngLat.lat, lngLat.lng) : id === "parcels-f" ? landParcelPopup(p, lngLat.lat, lngLat.lng) : (id.startsWith("drop") || id === "gauges" || id === "trout" || id === "lakes" || (id === "falls" && p.html)) ? p.html
+      const html = p.__err ? `<div class="pp"><b>${esc(p.n || p.name || (id === "streams" ? "Unnamed creek" : "This place"))}</b>` +
+          (id === "streams" && p.d ? `<div class="dw">${where(p)}</div>` : "") +
+          `<div class="warn" style="margin-top:6px">Couldn't load its details (no connection?). Tap it again to retry.</div></div>`
+        : id === "streams" ? streamPop(p) : (id === "land" || id === "land-p") ? landPopup(p, lngLat.lat, lngLat.lng) : id === "parcels-f" ? landParcelPopup(p, lngLat.lat, lngLat.lng) : (id.startsWith("drop") || id === "gauges" || id === "trout" || id === "lakes" || (id === "falls" && p.html)) ? p.html
         : tipHtml(id, p) + (p.u && id.startsWith("poi") ? `<br><a href="${esc(p.u)}" target="_blank">${id === "poi-access" ?
             esc(String(p.src).split(", ")[0]) : "Forest Service"} page ↗</a>` : "");
       tip.remove();
@@ -1235,7 +1273,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
         closeFirst(ps);
         if (id === "streams") streamPopup = ps;
         mapShell.popup(ps, {id, p, fid, lngLat, point});
-        if (routes && id === "streams") routes.show(fid, ps);
+        if (routes && id === "streams" && !p.__err) routes.show(fid, ps);
         if (window.gaugeLive) gaugeLive.fill(ps.getElement());
         return;
       }
