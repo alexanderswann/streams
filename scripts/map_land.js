@@ -311,7 +311,8 @@
     map.addLayer({id: "parcels-l", type: "symbol", ...src("parcels-lbl"), minzoom: OZ, layout: text(11.5),
                   paint: TILED ? {...halo, "text-color": FLAG} : halo});
     let filled = false, fillingP = false, filledP = false, on = false;
-    const legend = () => document.querySelector("#legend .pb");
+    // the key goes in the page layout's place for keys (map_shell.js #shell-keys), where it is seen: #legend is hidden
+    const legend = () => document.getElementById("shell-keys") || document.querySelector("#legend .pb");
     const close = r => { const c = r.map(([la, lo]) => [lo, la]); c.push(c[0]); return c; };
     function fillParcels() {
       if (TILED) { loadParcels(); return; }          // the tiles carry them (PARCELS: land_core.js, for the sources)

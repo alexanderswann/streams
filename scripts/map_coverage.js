@@ -208,7 +208,9 @@
         geometry: {type: "MultiPolygon", coordinates: polys(pick).map(p => p.r.map(close))}}]});
     };
     subs.push(fill);
-    const legend = () => document.querySelector("#legend .pb"), panel = () => document.getElementById("legend");
+    // the key and the carrier picker go in the page layout's place for keys (map_shell.js #shell-keys): #legend is
+    // hidden there
+    const legend = () => document.getElementById("shell-keys") || document.querySelector("#legend .pb"), panel = () => document.getElementById("legend");
     let box = null;
     function syncKey() {
       showKey(legend(), on);

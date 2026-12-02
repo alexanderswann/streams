@@ -90,6 +90,7 @@ body.shell{--top:calc(env(safe-area-inset-top) + 8px);--sheet:150px;-webkit-text
 .sh-chips::-webkit-scrollbar{display:none}
 .sh-chip{flex:none;display:flex;align-items:center;gap:6px;border:1px solid #d0d5db;border-radius:18px;padding:7px 12px;font:500 14px system-ui,sans-serif;background:#fff;color:#212529;cursor:pointer}
 .sh-chip .shi{width:17px;height:17px}.sh-chip.on{background:#1864ab;border-color:#1864ab;color:#fff}
+#shell-keys{flex:none;font-size:13px}#shell-keys:empty{display:none}
 #shell-home .sh-body{overflow-y:auto;min-height:0;margin:0 -14px;padding:4px 14px 0}
 #shell-home:not(.open) .sh-body{display:none}
 #shell-home .sh-more{border:0;background:none;color:#1864ab;font:600 13px system-ui,sans-serif;padding:4px 0;cursor:pointer}
@@ -440,10 +441,15 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     $$("#layers > .sfnote, #layers > .lknote").forEach(n => notes.appendChild(n));
     home = make("section", "sh-sheet"); home.id = "shell-home";
     home.innerHTML = `<div class="sh-grab" role="button" aria-label="Show more"></div>` +
-      `<div class="sh-status" hidden></div><div class="sh-sub">Show on the map</div><div class="sh-chips"></div>` +
+      `<div class="sh-status" hidden></div><div class="sh-sub">Show on the map</div><div class="sh-chips"></div><div id="shell-keys"></div>` +
       `<button type="button" class="sh-more">Colours, legend &amp; drainages ›</button><div class="sh-body"></div>`;
     const body = $(".sh-body", home);
     ["modes", "key", "asof"].forEach(id => { const e = document.getElementById(id); if (e) body.appendChild(e); });
+    // The keys of the layers that bring one (map_land.js: who owns the land; map_coverage.js: cell signal and its
+    // carrier picker) go under the shortcuts, in sight with the sheet folded: they went into the old legend, hidden
+    // here, so the land colours had no key and the coverage was stuck on "Any carrier" (2026-12-01). One made
+    // already (a layer the link turned on) comes along.
+    $$("#legend .pb .landkey, #legend .pb .cellkey").forEach(k => $("#shell-keys", home).appendChild(k));
     side.appendChild(home);
     chips($(".sh-chips", home));
     const toggle = () => { home.classList.toggle("open"); setSheet(); };
