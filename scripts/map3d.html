@@ -294,8 +294,6 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
 
   let mode = "d", focus = null;
   const LO_OP = 0.85;             // streams-lo's opacity (dimmed with the others by the focus and "Similar streams")
-  // streams-lo's width by order: 0.6 px (order 1) to 1.2 px (order 7) at zoom 5, 0.85 to 1.75 px at zoom 9
-  const LO_W = ["interpolate", ["linear"], ["zoom"], 5, ["+", 0.5, ["*", 0.1, OC]], 9, ["+", 0.7, ["*", 0.15, OC]]];
   let openAt = null;   // opens a feature's popup (wireInteraction)
   let calH = null;     // the half-month the fish colours are for (the trout calendar's "When"; null: any time)
   const focusMul =() => focus ? ["case", ["==", ["get", "d"], focus], 1, 0.1] : 1;
@@ -303,9 +301,22 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   const likeMul = dimTo => { const e = window.streamSpecs && streamSpecs.expr(); return e ? ["case", e, 1, dimTo] : 1; };
   // line width by zoom; `add` widens every stop (casings), since zoom curves can't be nested inside "+"
   const HOVER = (px) => ["case", ["boolean", ["feature-state", "hover"], false], px, 0];   // widen the hovered line
-  const ZW = [[8, 0.9], [11, 1.5], [13, 2.4], [16, 4.5]];
-  const zw = (k, add = 0) => ["interpolate", ["exponential", 1.5], ["zoom"],
-    ...ZW.flatMap(([z, f]) => [z, ["+", ["*", PX(k), f], add]])];
+  // A reach's width by zoom, from its width in the colour mode (PX w*: 0.8 px for a small creek up to 5.4 for a big river,
+  // or the fish score's): [zoom, b, g, floor, af] gives b + (width - 0.8) x g, at least floor, plus `add` x af. Zoomed
+  // out the small streams are wider and the rivers narrower than they were (the user, 2026-12-01: "i still have to zoom
+  // in too far for the smaller streams to get larger", "i want the smaller streams to show up like this at further out
+  // zooms" of zoom 11.5, and at zoom 7.5 "it make the larger order streams look way too big"): a small creek 0.6 px at
+  // zoom 5, 1 at 7, 1.5 at 8, 2 at 9, 2.2 at 10, a river at most about 2.4 times that below zoom 10, the casings (add)
+  // narrower too; from zoom 11 the old widths (width x 1.5 at 11, 2.4 at 13, 4.5 at 16), small streams at least 2.3-2.6
+  // px to zoom 13
+  const ZW = [[5, 0.6, 0.15, 0, 0.35], [6, 0.8, 0.2, 0, 0.35], [7, 1.0, 0.25, 0, 0.35], [8, 1.5, 0.35, 0, 0.4],
+              [9, 2.0, 0.6, 0, 0.5], [10, 2.2, 0.9, 0, 0.75], [11, 1.2, 1.5, 2.3, 1], [12, 1.49, 1.86, 2.4, 1],
+              [13, 1.92, 2.4, 2.6, 1], [16, 3.6, 4.5, 0, 1]];
+  const zwStop = (k, add) => ([z, b, g, fl, af]) =>
+    [z, ["+", ["max", fl, ["+", b, ["*", ["max", 0, ["-", PX(k), 0.8]], g]]], ["*", add, af]]];
+  const zw = (k, add = 0) => ["interpolate", ["exponential", 1.5], ["zoom"], ...ZW.flatMap(zwStop(k, add))];
+  // streams-lo (drawn below zoom 10) by the same widths, so a creek keeps its width when it gets its own line
+  const loW = k => ["interpolate", ["exponential", 1.5], ["zoom"], ...ZW.filter(([z]) => z <= 10).flatMap(zwStop(k, 0))];
   // Trails and roads that run beside a creek are drawn shifted to its far side so they don't cover it. 06_map.py tags
   // those runs (sd = side: +1 right of the line's direction, -1 left; so = the creek's order; dm = metres apart); the
   // shift is only what the two line widths need at each zoom. half(z) = half the trail / road width with its edge.
@@ -319,8 +330,9 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   };
   const besideOffset = half => ["interpolate", ["linear"], ["zoom"], ...[10, 11, 12, 13, 14, 15, 16, 17].flatMap(z => {
     const so = ["to-number", ["coalesce", ["get", "so"], 2]];
-    const need = ["+", ["/", ["+", ["*", ["at", so, ["literal", W]], at(ZW, z, 1.5)], ["case", [">=", so, 3], 2.6, 0]], 2],
-                  half(z) + 1];
+    const zf = i => at(ZW.map(s => [s[0], s[i]]), z, 1.5);         // ZW's b, g, floor, af at this zoom (zw above)
+    const need = ["+", ["/", ["+", ["max", zf(3), ["+", zf(1), ["*", ["-", ["at", so, ["literal", W]], 0.8], zf(2)]]],
+                                ["case", [">=", so, 3], 2.6 * zf(4), 0]], 2], half(z) + 1];
     return [z, ["*", ["coalesce", ["get", "sd"], 0],
                 // metres per pixel at 34° N: MapLibre's zoom is one behind Leaflet's at the same scale (512 px tiles),
                 // so it is 64750 / 2^z here, half the 2D map's 129500 / 2^z
@@ -414,11 +426,11 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     // the smaller streams before their own zoom (tiles.py streams-lo, the user 2026-12-01: "i like how it shows how much
     // water there is around", then "why when im zoomed out the smaller streams still dissapear"): under all the others
     // up to zoom 10, where every reach has its own line, in the colours of the colour mode (restyle) and widened by
-    // order as the zoomed-in map, only thinner (LO_W)
+    // order as the zoomed-in map (loW)
     if (window.StreamsTiles && ((D.tiles || {}).layers || []).includes("streams-lo"))
       map.addLayer({id: "streams-lo", type: "line", source: "vt", "source-layer": "streams-lo", maxzoom: 10,
         layout: {"line-cap": "round", "line-join": "round", "line-sort-key": ["get", "o"]},
-        paint: {"line-color": PX("cd"), "line-width": LO_W, "line-opacity": LO_OP}});
+        paint: {"line-color": PX("cd"), "line-width": loW("wd"), "line-opacity": LO_OP}});
     // the best remote trout water (fish score 55+), a wide orange band under the streams, as the 2D map had it
     map.addLayer({id: "best", type: "line", source: "streams", layout: {visibility: "none", "line-cap": "round", "line-join": "round"},
       filter: ["all", [">=", ["to-number", ["get", "fs"], 0], 55], ["!", ["has", "lk"]]],
@@ -744,6 +756,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     map.setPaintProperty("halo", "line-width", zw("w" + k, 2.6));
     if (map.getLayer("streams-lo")) {
       map.setPaintProperty("streams-lo", "line-color", PX("c" + k));
+      map.setPaintProperty("streams-lo", "line-width", loW("w" + k));
       map.setPaintProperty("streams-lo", "line-opacity", ["*", LO_OP, focus ? ["case", ["==", ["get", "d"], focus], 1, 0.1] : 1, likeMul(0) === 1 ? 1 : 0.12]);
     }
     map.setPaintProperty("halo", "line-opacity", ["*", focus ? ["case", ["==", ["get", "d"], focus], 0.85, 0] : 0.85, likeMul(0)]);
