@@ -160,7 +160,7 @@ panel.onAdd = () => {
   d.querySelector("h1").onclick = () => fold(list.style.display !== "none");
   if (window.innerWidth < 600) {                    // a phone: just the title, which opens the list of maps again
     fold(true);
-    d.querySelector("h1").onclick = () => { start.hidden = false; };
+    d.querySelector("h1").onclick = showStart;
   }
   d.querySelectorAll(".a").forEach(bn => bn.onclick = () => { const i = +bn.dataset.i;
     fly(i < 0 ? all : L.latLngBounds(AREAS[i].bounds), {padding: [20, 20], duration: .9}); });
@@ -178,7 +178,12 @@ const cards = (order, miles) => { start.querySelector(".areas").innerHTML = orde
     `<small>${a.reaches.toLocaleString()} creeks · ${a.drains.length} drainages</small></span>` +
     `<span class="far">${miles ? (miles[i] < 1 ? "you're here" : Math.round(miles[i]).toLocaleString() + " mi") + " " : ""}›</span></a>`; }).join(""); };
 cards(AREAS.map((_, i) => i));
-start.querySelector(".tomap").onclick = () => { start.hidden = true; map.invalidateSize(); };
+// The address says which the phone shows: no view = the list, a view (#lat,lon,zoom) = the map. sync() wrote the map's
+// view into it as the page opened, under the list, so Back from a map opened from the list (when the phone loads the
+// page again rather than keeping it) showed the map, not the list (2026-12-01, the UI review). It now writes it only
+// while the map is shown, and the list, opened, takes the view off.
+function showStart() { start.hidden = false; history.replaceState(null, "", location.pathname + location.search); }
+start.querySelector(".tomap").onclick = () => { start.hidden = true; map.invalidateSize(); sync(); };
 start.querySelector(".near").onclick = () => {
   const msg = start.querySelector(".msg");
   if (!navigator.geolocation) { msg.hidden = false; msg.textContent = "This browser can't tell where you are."; return; }
@@ -214,7 +219,7 @@ let lastZ = map.getZoom(), flying = false;
 function fly(b, o) { flying = true; map.flyToBounds(b, o); }   // a flight from the list or a marker, not the user's zoom
 function sync() {
   const c = map.getCenter(), z = map.getZoom(), a = areaAt(c);
-  history.replaceState(null, "", `#${c.lat.toFixed(4)},${c.lng.toFixed(4)},${z}`);
+  if (start.hidden) history.replaceState(null, "", `#${c.lat.toFixed(4)},${c.lng.toFixed(4)},${z}`);
   if (a && z >= OPEN_Z) { open.style.display = "block"; open.textContent = `Open the full ${a.label} map here →`;
     open.href = link(a, "stream_map.html", c, Math.max(11, Math.round(z))); } else open.style.display = "none";
   const crossed = lastZ < OPEN_Z && z >= OPEN_Z;
