@@ -18,6 +18,10 @@ warnings.filterwarnings("ignore")
 # the project this folder is in (a scratch copy's own, when run from one: the new-area test)
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SCR = f"{ROOT}/scripts"
+# the build being judged, whose data/ the checks read (area.json, gauges, lakes, NHD units): a scratch root's maps are
+# judged on its own data, so a map only that root holds (one a laptop built, not promoted yet) has its own (run_all.sh
+# sets it from the maps folder; 2026-12-02: the live12 batch's checks failed on the four new maps, KeyError 'crs')
+BROOT = os.environ.get("AUDIT_BUILD_ROOT") or ROOT
 CLONE = f"{ROOT}/publish/streams-site"
 SITE_DIR = os.environ.get("SITE_DIR", f"{CLONE}/docs")
 TABLES = os.environ.get("AUDIT_TABLES", f"{ROOT}/audit/tables")
@@ -40,7 +44,7 @@ def _worked_out(area):
     """What 00_area.py worked out for an area (data/derived/<area>/_shared/area.json, as config.py's _worked_out reads
     it); {} before it has run."""
     try:
-        with open(f"{ROOT}/data/derived/{area}/_shared/area.json") as f:
+        with open(f"{BROOT}/data/derived/{area}/_shared/area.json") as f:
             return json.load(f)
     except FileNotFoundError:
         return {}
@@ -166,7 +170,7 @@ def nhd_lines(area):
     import geopandas as gpd, pandas as pd
     out = []
     for r in boxes(area):
-        p = f"{ROOT}/data/raw/{area}/{r}/nhd_flowlines.gpkg"
+        p = f"{BROOT}/data/raw/{area}/{r}/nhd_flowlines.gpkg"
         if os.path.exists(p):
             g = gpd.read_file(p)
             g["box"] = r

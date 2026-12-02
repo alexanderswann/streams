@@ -152,6 +152,21 @@ def log_line(project, text):
         f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {text}\n")
 
 
+def since_made(lines, made):
+    """The lines of the runs that started at or after `made` (epoch s), from the first such "== START" line on; a log
+    with no START line at all, whole."""
+    starts = [(i, m) for i, l in enumerate(lines) if (m := re.match(r"== START \S+ (\d\d)-(\d\d) (\d\d):(\d\d):(\d\d)", l))]
+    if not starts:
+        return lines
+    t0 = time.localtime(made)
+    for i, m in starts:
+        mo, d, H, M, S = map(int, m.groups())
+        year = t0.tm_year - (1 if mo > t0.tm_mon + 1 else 0)          # a run from last December, read in January
+        if time.mktime((year, mo, d, H, M, S, 0, 0, -1)) >= made:
+            return lines[i:]
+    return []
+
+
 def area_of(rel):
     m = re.match(r"(?:output|data/raw|data/derived)/([a-z_0-9]+)/", rel)
     return m.group(1) if m else None
@@ -296,7 +311,17 @@ class Checks:
         say("built: the maps rebuilt in the clone")
         a_c, r_c, c_c = diff(self.m_clone, self.m_base)
         self.plan_add, self.plan_del, self.plan_chg = a_c, r_c, c_c
-        touched = sorted({area_of(p) for p in a_c + r_c + c_c} - {None})
+        # data/raw/_national holds inputs every map shares (NHD units, PRISM, the FCC's state files), not a map: a clone
+        # adds to it (a new map's HU4 units) and re-cuts its FCC copies for new boxes (11e). Promoted with the maps, it
+        # is no map of its own to redraw (2026-12-02, the four laptop maps); a file the clone removed there still fails.
+        nat = [p for p in a_c + c_c + r_c if area_of(p) == "_national"]
+        if nat:
+            self.note(f"data/raw/_national: {len([p for p in a_c if area_of(p) == '_national'])} file(s) added, "
+                      f"{len([p for p in c_c if area_of(p) == '_national'])} changed (shared inputs, promoted with the maps)")
+        gone = [p for p in r_c if area_of(p) == "_national"]
+        if gone:
+            self.bad(f"{len(gone)} file(s) under data/raw/_national gone from the clone: {', '.join(gone[:4])}")
+        touched = sorted({area_of(p) for p in a_c + r_c + c_c} - {None, "_national"})
         rebuilt = sorted(m for m in touched if os.path.exists(os.path.join(self.clone, "output", m, "map3d_data.js"))
                          and os.stat(os.path.join(self.clone, "output", m, "map3d_data.js")).st_mtime > self.made)
         self.maps = self.a.maps or rebuilt
@@ -317,7 +342,11 @@ class Checks:
         self.logs = logs
         failed = []
         for lg in logs:
-            for line in open(lg, errors="replace").read().splitlines()[-200000:]:
+            # only the runs started since the clone was made: a log keeps every run before it too (the batch appends to
+            # the maps' logs; a received map brings the worker's), and an old failure a later run made good is not this
+            # build's (2026-12-02). A run's first line: "== START <area> MM-DD HH:MM:SS". The stamps check (below) reads
+            # each step's latest run, wherever it ran.
+            for line in since_made(open(lg, errors="replace").read().splitlines()[-200000:], self.made):
                 m = re.match(r"FAILED (?:s\d+ )?([a-z_0-9]+)/([a-z_0-9]+) (\S+)", line)
                 if m and (not self.a.maps or m.group(1) in self.maps):
                     failed.append((m.group(1), m.group(2), m.group(3), os.path.basename(lg)))

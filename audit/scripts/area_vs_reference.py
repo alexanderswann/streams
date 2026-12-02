@@ -54,7 +54,7 @@ def main(areas):
         to_ll = pyproj.Transformer.from_crs(epsg(a), 4326, always_xy=True)
         clip = area_box_union(a)
         # ---- gauges
-        g = gpd.read_file(f"{ROOT}/data/raw/{a}/_shared/flow/gauge_sites.gpkg").to_crs(epsg(a))
+        g = gpd.read_file(f"{BROOT}/data/raw/{a}/_shared/flow/gauge_sites.gpkg").to_crs(epsg(a))
         g = g[g.drain_area_va.notna() & shapely.contains(clip, g.geometry.values)].reset_index(drop=True)
         ref = g.drain_area_va.to_numpy(float) * SQMI
         near, dist, best, idx = match(g.geometry.values, ref, r)
@@ -64,7 +64,7 @@ def main(areas):
                                end_date=g.end_date))
         G.append(gg); S.append(summarize(gg, "gauge_km2", a, "USGS gauges"))
         # ---- NHDPlus V2 lines of 10 km2+, main paths, 100 m above the lower end
-        n = gpd.read_file(f"{ROOT}/data/raw/{a}/_shared/flow/nhdplus_v2.gpkg").to_crs(epsg(a))
+        n = gpd.read_file(f"{BROOT}/data/raw/{a}/_shared/flow/nhdplus_v2.gpkg").to_crs(epsg(a))
         n = n[(n.totdasqkm >= 10) & (n.divergence != 2) & (n.streamcalc != 0)].reset_index(drop=True)
         geoms = np.array([shapely.line_merge(x) if x.geom_type == "MultiLineString" else x for x in n.geometry.values], dtype=object)
         ok = np.array([x.geom_type == "LineString" and x.length > 250 for x in geoms])

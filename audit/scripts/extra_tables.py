@@ -83,7 +83,7 @@ def main(areas):
             pts = tw[tw.geom_type == "Point"].reset_index(drop=True)
             pts = pts[shapely.contains(area_box_union(a), pts.geometry.values)].reset_index(drop=True)
             dd, _ = nearest_dist(pts.geometry.x.values, pts.geometry.y.values, r.geometry.values, 3000)
-            Lk = gpd.read_file(f"{ROOT}/data/derived/{a}/_shared/lakes.gpkg").to_crs(epsg(a))
+            Lk = gpd.read_file(f"{BROOT}/data/derived/{a}/_shared/lakes.gpkg").to_crs(epsg(a))
             lt = shapely.STRtree(Lk.geometry.values)
             inlake = np.array([len(lt.query(g, predicate="dwithin", distance=40.0)) > 0 for g in pts.geometry.values])
             fnd = pts.trout.fillna(False).astype(bool).to_numpy() if "trout" in pts else np.ones(len(pts), bool)

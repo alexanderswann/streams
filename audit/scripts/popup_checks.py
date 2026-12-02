@@ -24,7 +24,7 @@ def norm(s):
 def sample(area, fname, x, y, root="raw"):
     out = np.full(len(x), np.nan)
     for r_, b in boxes(area).items():
-        p = f"{ROOT}/data/{root}/{area}/{r_}/{fname}"
+        p = f"{BROOT}/data/{root}/{area}/{r_}/{fname}"
         if not os.path.exists(p):
             continue
         x0, y0, x1, y1 = b["bbox"]

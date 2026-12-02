@@ -27,7 +27,7 @@ def table(area, name):
 
 
 def falls(a):
-    kp = f"{ROOT}/data/raw/{a}/_shared/known_falls.gpkg"
+    kp = f"{BROOT}/data/raw/{a}/_shared/known_falls.gpkg"
     wp = table(a, "waterfall_candidates.csv")
     if not os.path.exists(kp) or wp is None:
         return None, None
@@ -53,7 +53,7 @@ def falls(a):
 
 
 def lakes(a):
-    p = f"{ROOT}/data/derived/{a}/_shared/lakes.gpkg"
+    p = f"{BROOT}/data/derived/{a}/_shared/lakes.gpkg"
     if not os.path.exists(p):
         return None, None, None
     L = gpd.read_file(p).to_crs(epsg(a))
@@ -61,7 +61,7 @@ def lakes(a):
     hu4 = sorted({h for b in boxes(a).values() for h in b["hu4"]})
     parts = []
     for h in hu4:
-        g = f"{ROOT}/data/raw/_national/NHD_H_{h}_HU4_GPKG.gpkg"
+        g = f"{BROOT}/data/raw/_national/NHD_H_{h}_HU4_GPKG.gpkg"
         if os.path.exists(g):
             x0, y0, x1, y1 = gpd.GeoSeries([clip], crs=epsg(a)).to_crs(4269).total_bounds
             w = gpd.read_file(g, layer="NHDWaterbody", bbox=(x0, y0, x1, y1), columns=["gnis_name", "ftype", "fcode", "areasqkm"])

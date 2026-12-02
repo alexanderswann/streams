@@ -105,7 +105,7 @@ def state_outline(area):
     # one state ("VT") or several (se_pa's ("PA", "DE", "MD") since 9b9855b), as areaclip.states() reads it
     sts = (st,) if isinstance(st, str) else tuple(st)
     q = ", ".join(f"'{s}'" for s in sts)
-    g = gpd.read_file(f"zip://{ROOT}/data/raw/_national/tl_2024_us_state.zip", where=f"STUSPS IN ({q})")
+    g = gpd.read_file(f"zip://{BROOT}/data/raw/_national/tl_2024_us_state.zip", where=f"STUSPS IN ({q})")
     return shapely.make_valid(g.to_crs(epsg(area)).geometry.union_all())
 
 
@@ -126,7 +126,7 @@ def nhd_waterbodies(area, clip, cols=("gnis_name", "ftype", "fcode", "fcode_desc
     x0, y0, x1, y1 = gpd.GeoSeries([clip], crs=epsg(area)).to_crs(4269).total_bounds
     parts = []
     for h in hu4:
-        g = f"{ROOT}/data/raw/_national/NHD_H_{h}_HU4_GPKG.gpkg"
+        g = f"{BROOT}/data/raw/_national/NHD_H_{h}_HU4_GPKG.gpkg"
         if os.path.exists(g):
             w = gpd.read_file(g, layer="NHDWaterbody", bbox=(x0, y0, x1, y1), columns=list(cols) + ["permanent_identifier"])
             parts.append(w.to_crs(epsg(area)))
@@ -237,7 +237,7 @@ OSM_NOT_LAKE = {"river", "stream", "canal", "ditch", "drain", "wastewater", "bas
 
 
 def osm_lakes(area, clip, state):
-    p = f"{ROOT}/data/raw/{area}/_shared/cache/osm_water.json"
+    p = f"{BROOT}/data/raw/{area}/_shared/cache/osm_water.json"
     if not os.path.exists(p):
         return gpd.GeoDataFrame(geometry=[], crs=epsg(area))
     rows, geoms = [], []
@@ -295,7 +295,7 @@ def lakes(area, clip, state, page, nhd_wb):
                          shown_pct=round(100 * s.shown.mean(), 1), acres=round(s.ha.sum() / ACRE),
                          acres_shown_pct=round(100 * s.ha[s.shown].sum() / max(s.ha.sum(), 1e-9), 1)))
     # state agencies' lake lists, as 11_context.py / troutdata.py cached them (stocked lakes, regulated lakes, access)
-    for p in [q for q in sorted(glob.glob(f"{ROOT}/data/raw/{area}/_shared/cache/trout_*lake*.geojson")) if "access" not in q]:
+    for p in [q for q in sorted(glob.glob(f"{BROOT}/data/raw/{area}/_shared/cache/trout_*lake*.geojson")) if "access" not in q]:
         try:
             g = gpd.read_file(p).to_crs(epsg(area))
         except Exception:                              # noqa: BLE001  (an empty or odd file: skip it)
@@ -389,7 +389,7 @@ def on_map(area, pts, names, F, Ft):
 def raw_falls(area):
     """Every source's points as downloaded (before 02f_known_falls.py's filters and merge), in lon/lat:
     source, name, kind (waterfall / rapids / swimming hole / named feature)."""
-    sh = f"{ROOT}/data/raw/{area}/_shared"
+    sh = f"{BROOT}/data/raw/{area}/_shared"
     rows = []
     unwrap = lambda p: (lambda j: j.get("data") if isinstance(j, dict) and "bbox" in j else j)(json.load(open(p))) if os.path.exists(p) else None
     for el in unwrap(f"{sh}/osm_falls.json") or []:
@@ -411,7 +411,7 @@ def raw_falls(area):
         else:
             k = "named feature"
         rows.append(dict(src="OpenStreetMap", name=nm, kind=k, lon=lon, lat=lat))
-    for r in sorted(glob.glob(f"{ROOT}/data/raw/{area}/*/nhd_points.gpkg")):
+    for r in sorted(glob.glob(f"{BROOT}/data/raw/{area}/*/nhd_points.gpkg")):
         p = gpd.read_file(r)
         p = p[p.ftype == 487].to_crs(4326)
         rows += [dict(src="USGS NHD", name=n if isinstance(n, str) else None, kind="waterfall", lon=g.x, lat=g.y)
@@ -436,12 +436,12 @@ def raw_falls(area):
     seen = set()
     for s_ in states:
         frames = []
-        z = f"{ROOT}/data/raw/_national/gnis/DomesticNames_{s_}_Text.zip"
+        z = f"{BROOT}/data/raw/_national/gnis/DomesticNames_{s_}_Text.zip"
         if os.path.exists(z):
             zz = zipfile.ZipFile(z)
             cur = pd.read_csv(io.StringIO(zz.read(next(n for n in zz.namelist() if n.endswith(".txt"))).decode("utf-8-sig")), sep="|", dtype=str)
             frames.append(cur.rename(columns={"feature_id": "id", "feature_name": "name", "feature_class": "cls", "prim_lat_dec": "lat", "prim_long_dec": "lon"}))
-        o = f"{ROOT}/data/raw/_national/gnis/{s_}_Features_20210825.txt"
+        o = f"{BROOT}/data/raw/_national/gnis/{s_}_Features_20210825.txt"
         if os.path.exists(o):
             old = pd.read_csv(o, sep="|", dtype=str, encoding="utf-8-sig")
             frames.append(old.rename(columns={"FEATURE_ID": "id", "FEATURE_NAME": "name", "FEATURE_CLASS": "cls", "PRIM_LAT_DEC": "lat", "PRIM_LONG_DEC": "lon"}))
@@ -452,7 +452,7 @@ def raw_falls(area):
                     continue
                 seen.add(i)
                 rows.append(dict(src="USGS GNIS", name=n, kind="rapids" if c == "Rapids" else "waterfall", lon=lo, lat=la))
-    for f in sorted(glob.glob(f"{ROOT}/data/known_falls_curated*.csv")):
+    for f in sorted(glob.glob(f"{BROOT}/data/known_falls_curated*.csv")):
         c = pd.read_csv(f, dtype=str, keep_default_na=False)
         c = c[(c.area == area) & (c.kind != "drop") & (c.lat.str.strip() != "")]
         for r in c.itertuples():

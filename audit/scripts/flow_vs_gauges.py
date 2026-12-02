@@ -27,7 +27,7 @@ def cls(share):
 
 
 def gauge_stats(area):
-    p = f"{ROOT}/data/raw/{area}/_shared/flow/gauges_daily.csv.gz"
+    p = f"{BROOT}/data/raw/{area}/_shared/flow/gauges_daily.csv.gz"
     d = pd.read_csv(p, dtype={"site_no": str}, parse_dates=["date"])
     d = d[(d.date.dt.year >= 2011) & d.date.dt.month.isin([7, 8, 9, 10])].dropna(subset=["cfs"])
     d["year"], d["month"] = d.date.dt.year, d.date.dt.month
@@ -44,7 +44,7 @@ def main(areas):
     rows, cross = [], []
     for a in areas:
         r = reaches(a)
-        sites = gpd.read_file(f"{ROOT}/data/raw/{a}/_shared/flow/gauge_sites.gpkg").to_crs(epsg(a))
+        sites = gpd.read_file(f"{BROOT}/data/raw/{a}/_shared/flow/gauge_sites.gpkg").to_crs(epsg(a))
         sites["site_no"] = sites.site_no.astype(str).str.zfill(8)
         st = gauge_stats(a)
         st.index = st.index.astype(str).str.zfill(8)

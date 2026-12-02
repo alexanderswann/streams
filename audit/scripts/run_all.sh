@@ -17,6 +17,9 @@ PY=.venv/bin/python
 label=$1; maps=${2:a}; tabs=${3:+${3:a}}
 [[ -z $label || ! -d $maps ]] && { echo "usage: run_all.sh <label> <maps folder> [tables folder]"; exit 1; }
 export SITE_DIR=$maps SITE_NAME=$label AUDIT_TABLES=$PWD/audit/tables/$label
+# the build being judged (common.BROOT, whose data/ the checks read): the root above its reach tables or maps when that
+# root has data/derived (this project's output/, or a scratch root's), else this project (the live site's folder)
+if [[ -z ${AUDIT_BUILD_ROOT:-} ]]; then b_=${${tabs:-$maps}:h}; [[ -d $b_/data/derived ]] && export AUDIT_BUILD_ROOT=$b_; fi
 [[ -n $tabs ]] && export TABLES_DIR=$tabs
 mkdir -p $AUDIT_TABLES
 failed=()

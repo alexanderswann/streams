@@ -72,7 +72,7 @@ if [[ -z ${QUICK:-} ]]; then
 fi
 # 5. the golden places: problems once fixed, each still fixed in this build (a hard check)
 if [[ -f $TOOLS/golden_check.py ]]; then
-  SITE_DIR=$root/output AUDIT_TABLES=$OUT $PY $TOOLS/golden_check.py ${=AREAS} > $OUT/golden_check.txt 2>&1
+  SITE_DIR=$root/output AUDIT_TABLES=$OUT AUDIT_BUILD_ROOT=$root $PY $TOOLS/golden_check.py ${=AREAS} > $OUT/golden_check.txt 2>&1
   g=$?
   say ""; say "## Golden places (golden_check.txt)"
   grep -E '^(BROKEN|NOT FOUND|NO MAP)|^golden places' $OUT/golden_check.txt | tee -a $R

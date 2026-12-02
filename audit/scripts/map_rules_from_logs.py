@@ -7,7 +7,7 @@ Table: audit/tables/map_rules_by_run.csv (one row per area and run), and the new
 import os, re, sys, glob, datetime as dt
 import pandas as pd
 sys.path.insert(0, os.path.dirname(__file__))
-from common import ROOT, NAMES
+from common import ROOT, BROOT, NAMES
 
 OUT = os.environ.get("AUDIT_TABLES", f"{ROOT}/audit/tables")
 PAT = {
@@ -36,7 +36,7 @@ PAT = {
 
 
 def runs(area):
-    p = f"{ROOT}/data/late_{area}.log"
+    p = f"{BROOT}/data/late_{area}.log"
     if not os.path.exists(p):
         return []
     out, day, cur = [], None, None
