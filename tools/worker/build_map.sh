@@ -1,0 +1,114 @@
+#!/bin/zsh
+# Build one whole map on the Linux build machine (the laptop's WSL2 Ubuntu; README.md), with the same check a hand-in
+# gets (run_area.sh runs audit/scripts/check_build.sh), on main's code exactly (2026-12-01).
+#   zsh ~/Fishing/tools/worker/build_map.sh <area> [from-step]    start it; it runs on in the background (an SSH call
+#                                                                 may end) and prints where its log is
+#   zsh ~/Fishing/tools/worker/build_map.sh status [<area>]       how a build is doing, or all builds' last state
+#   FOREGROUND=1 ... build_map.sh <area>                           run it here instead (a terminal you keep open)
+# Before it starts: the project is on main and has no local changes in scripts/, tools/, audit/ or tests/; it is brought
+# up to origin/main (fast-forward only); the area is one of config.py's AREAS or NEW_AREAS, or a test place in
+# tests/new_areas.json (then AREAS_FILE is set as new_area_test.sh does); never an archived map (config.py refuses);
+# the key files are there (existence only).
+# The build: scripts/run_area.sh <area> [from-step]: run_base, run_mid, run_late in one build slot, then the build check
+# into audit/tables/build_<area>/ (PREHANDOFF.md, run_all_status.json). CHECKS=quick or CHECKS=0 pass through.
+# While it runs, Windows is kept from sleeping (powershell.exe, WSL's way to the Windows side), like caffeinate on the Mac.
+# At the end: data/worker_<area>.json (area, from, commit, times, exit status, run_area's summary lines), which
+# tools/worker/pull_map.sh on the Mac reads before it copies anything. Logs: data/{base,mid,late,checks}_<area>.log and
+# ~/fishing-logs/build_<area>_<time>.log.
+emulate -L zsh
+[[ -f ~/.config/fishing/worker.env ]] && source ~/.config/fishing/worker.env
+source ${0:a:h:h:h}/scripts/oscompat.sh       # FISHING_ROOT (default ~/Fishing here)
+R=${0:a:h:h:h}
+PY=$R/.venv/bin/python
+LOGS=~/fishing-logs
+
+if [[ ${1:-} == status ]]; then
+  for j in $R/data/worker_${2:-*}.json(N); do
+    $PY -c "import json, sys; d = json.load(open(sys.argv[1])); print(f\"{d['area']}: {d['state']}, from {d.get('from') or 'the start'}, code {d['commit'][:9]}, started {d['started']}\" + (f\", ended {d['ended']}, exit {d['exit']}\" if d.get('ended') else '')); [print('  ' + l) for l in d.get('summary', [])]" $j
+    [[ -n ${2:-} ]] && { l=$($PY -c "import json, sys; print(json.load(open(sys.argv[1])).get('log', ''))" $j); [[ -f $l ]] && { echo "  last lines of $l:"; tail -5 $l | sed 's/^/    /'; }; }
+  done
+  exit 0
+fi
+area=${1:-}; from=${2:-}
+[[ -n $area && $# -le 2 ]] || { sed -n '2,8p' ${0:a}; exit 2; }
+[[ $area == adk_* ]] && { echo "STOP: the Adirondack maps are archived: never built"; exit 2; }
+
+if [[ -z ${_BUILD_MAP_CHILD:-} && -z ${FOREGROUND:-} ]]; then     # start it in the background and say where it is
+  mkdir -p $LOGS
+  log=$LOGS/build_${area}_$(date +%Y%m%d_%H%M).log
+  detach=(nohup); command -v setsid > /dev/null && detach=(setsid nohup)     # its own session: an ended SSH call or
+  _BUILD_MAP_CHILD=$log $detach zsh ${0:a} "$@" > $log 2>&1 < /dev/null &     # closed window does not stop it
+  pid=$!
+  sleep 3
+  if kill -0 $pid 2>/dev/null; then
+    echo "started: $area${from:+ from $from}, pid $pid, log $log"
+    echo "follow:  tail -f $log      state: zsh ${0:a} status $area"
+  else
+    wait $pid; rc=$?
+    (( rc == 0 )) && echo "it finished already:" || echo "it stopped at once (exit $rc):"
+    cat $log; exit $rc
+  fi
+  exit 0
+fi
+log=${_BUILD_MAP_CHILD:-}
+
+cd $R || exit 1
+# the code: main, clean, up to origin/main
+[[ $(git rev-parse --abbrev-ref HEAD) == main ]] || { echo "STOP: $R is not on main"; exit 1; }
+dirty=$(git status --porcelain --untracked-files=no -- scripts tools audit tests requirements.txt)
+[[ -z $dirty ]] || { echo "STOP: local changes (a worker builds main's code only):"; echo $dirty; exit 1; }
+git fetch -q origin main || echo "NOTE: could not reach GitHub: building the main here, $(git rev-parse --short HEAD)"
+git merge -q --ff-only origin/main 2>/dev/null || { echo "STOP: main here can't be brought up to origin/main"; exit 1; }
+[[ $(git rev-parse HEAD) == $(git rev-parse origin/main) ]] ||
+  { echo "STOP: main here has commits origin/main lacks (a worker builds GitHub's main only)"; exit 1; }
+commit=$(git rev-parse HEAD)
+# the area
+if ! AREA=$area AREA_SETUP=1 $PY -c "import sys; sys.path.insert(0, 'scripts'); import config" > /dev/null 2>&1; then
+  if $PY -c "import json, sys; sys.exit(0 if sys.argv[2] in json.load(open(sys.argv[1])) else 1)" tests/new_areas.json $area; then
+    export AREAS_FILE=$R/tests/new_areas.json
+    echo "$area: a test place (tests/new_areas.json)"
+  fi
+fi
+AREA=$area AREA_SETUP=1 $PY -c "import sys; sys.path.insert(0, 'scripts'); import config" || exit 2
+for k in ~/.config/usgs/api_key ~/.config/fcc/bdc_api; do
+  [[ -s $k ]] || echo "NOTE: no $k: the steps that need it run without it (slower USGS limits, or no cell coverage)"
+done
+[[ -n ${LIDAR_STORE:-} ]] && echo "lidar store $LIDAR_STORE" || echo "NOTE: LIDAR_STORE is unset (setup_worker.sh sets it)"
+
+state() {   # state <running|done|failed> [exit] [summary lines...]
+  $PY - $R/data/worker_$area.json "$area" "$from" $commit "$t0s" "$1" "${2:-}" "$log" "${@:3}" <<'PY'
+import json, os, sys, time
+p, area, frm, commit, started, st, rc, log, *summary = sys.argv[1:]
+d = dict(area=area, **{"from": frm}, commit=commit, started=started, state=st, log=log, host=os.uname().nodename,
+         areas_file=os.environ.get("AREAS_FILE", ""), summary=summary)
+if st != "running":
+    d.update(ended=time.strftime("%Y-%m-%d %H:%M:%S"), exit=int(rc))
+with open(p + ".tmp", "w") as f:
+    json.dump(d, f, indent=1)
+os.replace(p + ".tmp", p)
+PY
+}
+t0s=$(date '+%Y-%m-%d %H:%M:%S')
+state running
+
+# keep Windows awake while the build runs (WSL2: powershell.exe reaches the Windows side); gone when the build ends
+awake=""
+if command -v powershell.exe > /dev/null; then
+  powershell.exe -NoProfile -NonInteractive -Command '$s = Add-Type -Name P -Namespace W -PassThru -MemberDefinition "[DllImport(\"kernel32.dll\")] public static extern uint SetThreadExecutionState(uint f);"; [void]$s::SetThreadExecutionState([uint32]"0x80000001"); while ($true) { Start-Sleep 60 }' \
+    > /dev/null 2>&1 < /dev/null &
+  awake=$!
+  echo "Windows kept awake while this runs (powershell pid $awake)"
+fi
+trap '[[ -n $awake ]] && kill $awake 2>/dev/null' EXIT INT TERM HUP
+
+echo "== build_map $area${from:+ from $from} on $(hostname), code ${commit[1,9]}, $(date '+%Y-%m-%d %H:%M:%S')"
+out=$(mktemp)
+cd $R/scripts && ./run_area.sh $area $from 2>&1 | tee $out
+rc=${pipestatus[1]}
+summary=("${(@f)$(grep -E '^(steps|checks|stamp):' $out)}")
+rm -f $out
+cd $R
+state $( (( rc == 0 )) && echo done || echo failed ) $rc $summary
+echo "== build_map $area ended $(date '+%Y-%m-%d %H:%M:%S'), exit $rc: data/worker_$area.json"
+(( rc == 0 )) && echo "next, on the Mac: zsh /Users/mac/Fishing/tools/worker/pull_map.sh <this machine's ssh host> $area <scratch clone root>"
+exit $rc
