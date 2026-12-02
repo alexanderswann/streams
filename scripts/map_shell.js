@@ -114,6 +114,7 @@ body.shell{--top:calc(env(safe-area-inset-top) + 8px);--sheet:150px;-webkit-text
 #shell-scrim[hidden],#shell-menu[hidden]{display:none}
 #shell-menu{position:fixed;z-index:11;top:0;bottom:0;left:0;width:min(320px,86vw);background:#fff;overflow-y:auto;
   padding:calc(env(safe-area-inset-top) + 14px) 16px 24px;box-shadow:4px 0 20px rgba(0,0,0,.25);font:15px/1.35 system-ui,-apple-system,sans-serif;color:#1d2329}
+#shell-menu .sh-x{position:absolute;top:calc(env(safe-area-inset-top) + 6px);right:6px;width:44px;height:44px;border:0;background:none;color:#495057;display:flex;align-items:center;justify-content:center;cursor:pointer}
 #shell-menu h2{font-size:20px;margin:2px 0 2px}#shell-menu .sh-sub{color:#6c757d;font-size:13px;margin-bottom:8px}
 #shell-menu .sh-mi{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #edf0f2;color:#1d2329;text-decoration:none;
   background:none;border-left:0;border-right:0;border-top:0;width:100%;font:inherit;text-align:left;cursor:pointer;position:relative}
@@ -223,6 +224,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     border-radius:16px 16px 0 0;z-index:12;padding:12px 14px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -3px 16px rgba(0,0,0,.25)}
   .shell #layers .tg{width:34px;height:34px;border-radius:17px;font-size:20px}
   .shell #layers label.li{font-size:14px}
+  .shell #shell-home .di{min-height:36px}
 }
 /* desktop: a sidebar on the left, the map beside it */
 @media (min-width:641px){
@@ -388,7 +390,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const scrim = make("div"); scrim.id = "shell-scrim"; scrim.hidden = true;
     const m = make("nav"); m.id = "shell-menu"; m.hidden = true; m.setAttribute("aria-label", "Menu");
     const title = (lbl.title || document.title).replace(/ · [23]D$/, "");
-    m.innerHTML = `<h2>Stream maps</h2><div class="sh-sub">${esc(title)}</div>` +
+    m.innerHTML = `<button type="button" class="sh-x" aria-label="Close the menu">${ic("x")}</button><h2>Stream maps</h2><div class="sh-sub">${esc(title)}</div>` +
       `<label class="sh-mi sh-goto">${ic("globe")}<span>Go to another area</span></label>` +
       `<button type="button" class="sh-mi sh-all">${ic("map")}<span>Map of all areas</span></button>` +
       `<a class="sh-mi sh-dim" href="#">${ic("layers")}<span></span></a>` +
@@ -402,6 +404,15 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const open = () => { m.hidden = false; scrim.hidden = false; };
     const close = () => { m.hidden = true; scrim.hidden = true; };
     scrim.addEventListener("click", close);
+    $(".sh-x", m).addEventListener("click", close);
+    // Escape closes what is on top: the menu, else a popup (its sheet or side panel), else the open Map layers panel
+    document.addEventListener("keydown", e => {
+      if (e.key !== "Escape" || e.defaultPrevented || /^(INPUT|SELECT|TEXTAREA)$/.test((e.target || {}).tagName || "")) return;
+      const lay = $("#layers");
+      if (!m.hidden) close();
+      else if (popped) popped.remove();
+      else if (lay && !lay.classList.contains("min")) { const t = $(".tg", lay); if (t) t.click(); }
+    });
     const asel = document.getElementById("areasel");
     if (asel) { asel.title = "Go to another area"; $(".sh-goto", m).appendChild(asel); asel.addEventListener("change", close); }
     else $(".sh-goto", m).remove();
@@ -491,7 +502,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     new ResizeObserver(setSheet).observe(home);
     addEventListener("resize", setSheet);
     // a drainage tapped in the list flies to it: the sheet folds to show the map
-    body.addEventListener("click", e => { if (narrow() && e.target.closest(".di")) { home.classList.remove("open"); setSheet(); } });
+    body.addEventListener("click", e => { if (narrow() && e.target.closest(".di:not(.nb)")) { home.classList.remove("open"); setSheet(); } });
     document.addEventListener("shell-search-focus", () => { home.classList.remove("open"); if (popped) popped.remove(); setSheet(); });
   }
 

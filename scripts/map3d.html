@@ -52,6 +52,7 @@
   .di, .fk { display: flex; align-items: center; gap: 6px; padding: 1px 4px; border-radius: 4px; }
   .di { cursor: pointer; } .di:hover { background: #f1f3f5; }
   .di.on { background: #e7f0fb; font-weight: 600; } .di.off { opacity: .45; }
+  .di.nb { cursor: default; } .di.nb:hover { background: none; }   /* no bounds to fly to (Minor drainages) */
   .di i, .fk i { width: 14px; height: 4px; border-radius: 2px; flex: none; }
   .di em, .fk em { margin-left: auto; color: #868e96; font-style: normal; font-size: 11px; }
   .fk { padding-left: 18px; color: #495057; }
@@ -799,7 +800,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       D.drains.forEach(d => (byReg[d.region || "Other"] ??= []).push(d));
       key.innerHTML = `<div class="dm hint">Click a drainage to fly to it${focus ? ` · <a href="#" class="clr">show all</a>` : ""}</div><div class="dl">` +
         Object.entries(byReg).map(([reg, ds]) => (reg !== "Other" ? `<div class="rg">${esc(reg)}</div>` : "") + ds.map(d =>
-          `<div class="di${focus === d.name ? " on" : ""}${focus && focus !== d.name ? " off" : ""}" data-d="${esc(d.name)}">` +
+          `<div class="di${d.b ? "" : " nb"}${focus === d.name ? " on" : ""}${focus && focus !== d.name ? " off" : ""}" data-d="${esc(d.name)}">` +
           `<i style="background:${d.color}"></i><span>${esc(d.name)}</span>${d.km2 ? `<em>${SQMI(d.km2)}</em>` : ""}</div>` +
           (focus === d.name && d.forks && d.forks.length > 1 ? d.forks.map(f =>
             `<div class="fk"><i style="background:${f.color}"></i>${esc(f.name)}<em>${SQMI(f.km2)}</em></div>`).join("") : "")
@@ -809,8 +810,13 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
         if (!d.b) return;
         focus = focus === d.name ? null : d.name;
         restyle();
-        if (focus) map.fitBounds([[d.b[0][1], d.b[0][0]], [d.b[1][1], d.b[1][0]]],
-                                 {padding: 60, pitch: 55, bearing: map.getBearing(), duration: 2200});
+        // on a phone, framed in the map the top bar, the round buttons and the sheet leave, once the sheet has folded
+        // (map_shell.js folds it on this tap, after this handler): padding 60 put the drainage's ends under them
+        if (focus) setTimeout(() => {
+          const sh = parseFloat(getComputedStyle(document.body).getPropertyValue("--sheet")) || 0;
+          map.fitBounds([[d.b[0][1], d.b[0][0]], [d.b[1][1], d.b[1][0]]], {pitch: 55, bearing: map.getBearing(), duration: 2200,
+            padding: window.innerWidth <= 640 ? {top: 80, bottom: sh + 20, left: 20, right: 64} : 60});
+        });
       });
     }
     const clr = key.querySelector(".clr");
@@ -854,7 +860,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
                     ["roads", "All roads", id => id.startsWith("road-")]];
     const groupOf = id => GROUPS.find(([, , t]) => t(id) && ov.filter(x => t(x[0])).length > 1);
     const item = ([id, label, sym, , on]) =>
-      `<label class="li"><input type="checkbox" data-o="${id}"${on ? " checked" : ""}><span class="sym">${sym}</span>${label}</label>`;
+      `<label class="li"><input type="checkbox" data-o="${id}"${on ? " checked" : ""}><span class="sym">${sym}</span><span>${label}</span></label>`;
     const placed = new Set();
     document.getElementById("overlays").innerHTML = ov.map(o => {
       const g = groupOf(o[0]);
