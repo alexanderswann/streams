@@ -7,7 +7,8 @@ forced non-increasing downstream. Drainage area and the per-reach attributes (fi
 habitat, flow) come from the creek's own DEM channel only (see OWN_CAP). The drainage is the one the map's reaches
 carry (area_full_km2), with the water from outside the map, over dams and past ponds. Drops, mapped falls and gauges
 are snapped onto the profile. Run after 06_map.py (it reads the merged CSV exports).
-Writes output/profiles_data.js (window.PROFILE_DATA, loads from file:// without a server).
+Writes output/<area>/profiles_index.js (window.PROFILE_INDEX: the list) and profiles_<range>.js (each range's profiles in
+full, window.PROFILE_PARTS), and copies the page (scripts/profiles.html) beside them; all load from file:// too.
 
 The stems are the map's, not each range's (creekprofiles.profile_stems, 2026-11-25): a creek is profiled once, each of
 its points read in the range it lies in. Each range's NHD download reaches past its box, and until then a creek near a
@@ -19,10 +20,11 @@ NHD draws a creek to the river's centre line, and where the last of it reads JUM
 END_KM of its end, that is the river (Long Island Creek read the Chattahoochee's 3,655 km2 for its 17, Phipps Brook
 East Canada Creek's 466 for its 5, Harrison Branch the Little Tennessee's 3,974 for its 3).
 """
-import json, re, numpy as np, pandas as pd, geopandas as gpd, rasterio
+import json, re, shutil, numpy as np, pandas as pd, geopandas as gpd, rasterio
 from scipy.ndimage import minimum_filter
 from scipy.spatial import cKDTree
 from config import REGIONS, CRS, ROOT, MAP_OUT, RES, raw_dir, derived_dir
+import profilefiles
 from units import ft, sqmi, imperial_text   # the labels and notes profiles.html shows are imperial; the profile data stay metric
 # which creeks get a profile (profile_stems: MIN_KM, main stems, the map's boxes, the state line; FLOWLINE_FTYPES) and
 # SNAP_FALL: shared with 06_map.py's popup links
@@ -279,6 +281,7 @@ for region in box_of:
         for p in ps:
             p["label"] = f"{name} ({meta['label'].replace(' Mountains', '')}"
             p["label"] += f", {sqmi(p['area_km2'])})" if len(ps) > 1 else ")"
+            p["rk"] = region                       # its range's file (profiles_<range>.js)
         profiles += ps
         n_reg += len(ps)
     print(f"{meta['label']}: {n_reg} creek profiles")
@@ -291,10 +294,10 @@ for p in profiles:
         p[key + "_vals"] = vals
         p[key] = [vals.index(v) if v else -1 for v in p[key]]
 profiles.sort(key=lambda p: (-p["best_score"], p["name"]))
-with open(f"{MAP_OUT}/profiles_data.js", "w") as f:
-    f.write("window.PROFILE_DATA = ")
-    json.dump(dict(generated=pd.Timestamp.now().strftime("%Y-%m-%d %H:%M"), profiles=profiles), f,
-              separators=(",", ":"), allow_nan=False, default=lambda o: None)
-    f.write(";\n")
+
+# ---- 5. the files profiles.html reads: profiles_index.js and profiles_<range>.js (profilefiles.write)
+size_mb, n_files = profilefiles.write(profiles, [k for k in box_of if any(p["rk"] == k for p in profiles)],
+                                      {k: REGIONS[k]["label"] for k in box_of}, MAP_OUT)
+shutil.copyfile(f"{ROOT}/scripts/profiles.html", f"{MAP_OUT}/profiles.html")   # the page, in step with its data
 print(f"{len(profiles)} profiles, {sum(len(p['km']) for p in profiles):,} points, "
-      f"{sum(len(p['drops']) for p in profiles)} drops on profiles")
+      f"{sum(len(p['drops']) for p in profiles)} drops on profiles; profiles_index.js {size_mb:.2f} MB, {n_files} range files")

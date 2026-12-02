@@ -98,6 +98,9 @@ def head(up):
 # search, map_search.js).
 GZ = ("map3d_data.js", "stream_map.js", "map3d_layers.js", "routes_data.js", "profiles_data.js", "land_data.js",
       "parcels_data.js", "coverage_data.js", "map3d_core.js", "index.js", "land_core.js", "names.js")
+# and 12_profiles.py's profiles_index.js and profiles_<range>.js (profilefiles.py; profiles_data.js until 2026-12-01)
+GZ_PAT = re.compile(r"^profiles_[a-z0-9_]+\.js$")
+packed = lambda name: name in GZ or bool(GZ_PAT.match(name))
 # (tiles.py writes map3d_core.js and index.js, loaded the same way, and map.pmtiles and detail.pmtiles, which are not
 # packed: their tiles are gzip-compressed inside, and the pages read them by HTTP range requests, which must get the
 # file's own bytes: a .pmtiles file is served as binary, so GitHub Pages' CDN doesn't compress it on the way)
@@ -136,12 +139,13 @@ def pack(site):
         for f in sorted(os.listdir(os.path.join(site, k))):
             if f.endswith(".html"):
                 with open(os.path.join(site, k, f), encoding="utf-8", errors="replace") as h:
-                    old = sorted(set(_SRC.findall(h.read())) & set(GZ))
+                    old = sorted(s for s in set(_SRC.findall(h.read())) if packed(s))
                 if old:
                     raise SystemExit(f"weblib.pack: {k}/{f} loads {', '.join(old)} with a <script> tag, so the site would "
                                      f"have nothing for it once packed: a page from before 2026-11-25; rebuild "
                                      f"{'the map step (06_map.py)' if f.startswith('stream_map') else 'it from scripts/' + f}")
-    paths = [os.path.join(site, k, f) for k in areas for f in GZ if os.path.isfile(os.path.join(site, k, f))]
+    paths = [os.path.join(site, k, f) for k in areas for f in sorted(os.listdir(os.path.join(site, k)))
+             if packed(f) and os.path.isfile(os.path.join(site, k, f))]
     with concurrent.futures.ThreadPoolExecutor(4) as ex:   # zlib lets go of the GIL while it compresses
         done = list(ex.map(_pack_one, paths))
     kinds = {}

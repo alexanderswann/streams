@@ -139,8 +139,8 @@ def link_m(km2):
 def shown(stem):
     """A profile as profiles.html has it: its stem's points every STEP_M from the stem's start, and its end, as
     12_profiles.py samples them: (the line through them in config.CRS, their latitudes, their longitudes; to 5 places, as
-    profiles_data.js gives them, the line through those). The map's links are measured on this line, the one the profile
-    shows, not on NHD's own, which bends between the points."""
+    the profile files give them (profilefiles.py; profiles_data.js until 2026-12-01), the line through those). The map's
+    links are measured on this line, the one the profile shows, not on NHD's own, which bends between the points."""
     p = shapely.line_interpolate_point(stem, np.r_[np.arange(0, stem.length, STEP_M), stem.length])
     ll = gpd.GeoSeries(p, crs=CRS).to_crs(4326)
     la, lo = np.round(ll.y.to_numpy(), 5), np.round(ll.x.to_numpy(), 5)

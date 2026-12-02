@@ -101,9 +101,11 @@ for a in $($PY -c "import sys; sys.path.insert(0, 'scripts'); import config; pri
   # map3d_data.js, map3d_layers.js or routes_data.js; those three stay: the maps' data files (credits.py names
   # map3d_data.js) and what the audits read on the live site (completeness.py, approach_routes_test.py).
   # relief.pmtiles: the "DEM color relief" overlay as tiles (tiles.py relief()), in place of each range's hillshade.png
-  for f in stream_map.html stream_map_3d.html map3d_data.js map3d_layers.js routes_data.js coverage_data.js profiles.html profiles_data.js map.pmtiles detail.pmtiles map3d_core.js index.js land.pmtiles land_core.js relief.pmtiles names.js build_stamp.json; do
+  for f in stream_map.html stream_map_3d.html map3d_data.js map3d_layers.js routes_data.js coverage_data.js profiles.html map.pmtiles detail.pmtiles map3d_core.js index.js land.pmtiles land_core.js relief.pmtiles names.js build_stamp.json; do
     [[ -f output/$a/$f ]] && cp output/$a/$f $DEST/$a/$f
   done
+  # the creek profiles' files (12_profiles.py: profiles_index.js and one per range; profiles_data.js before 2026-12-01)
+  for f in output/$a/profiles_*.js(N); do cp $f $DEST/$a/; done
 done
 # the web app (weblib.py): the service worker, the offline code, the manifest, the icons and the pages' libraries; then
 # each area's list of the files its folder now holds (<area>/offline.json, read by "Save for offline"), made last so

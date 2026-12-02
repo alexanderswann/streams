@@ -47,7 +47,8 @@ carry the maps:
 - **Compressed on the site** (`weblib.pack`, `scripts/web/lib/streams/`, 2026-11-25): the site keeps each area's big
   files gzip-compressed, as `<name>.gz` (the very bytes of `<name>`, level 9, no name or time in it, so an unchanged
   map gives the same bytes): `map3d_data.js`, `stream_map.js`, `map3d_layers.js`, `routes_data.js`,
-  `profiles_data.js`, `land_data.js`, `parcels_data.js` and `coverage_data.js` (`weblib.GZ`). They were 663 MB of the site's 717 MB, and are 119 MB so: the site went from 717 to
+  `profiles_data.js` (since 2026-12-01 `profiles_index.js` and `profiles_<range>.js`: `weblib.GZ_PAT`), `land_data.js`,
+  `parcels_data.js` and `coverage_data.js` (`weblib.GZ`). They were 663 MB of the site's 717 MB, and are 119 MB so: the site went from 717 to
   171 MB of GitHub Pages' 1 GB, and a saved area takes about a sixth of the room on the phone. Phones download about
   what they did, since Pages already gzipped them on the way. `publish_site.sh` packs them after copying (and stops on
   a page that still loads one of them with a plain `<script src>`, a page from before); `phone_sync.sh` does the same
@@ -327,7 +328,8 @@ its words, with the imperial figure in brackets after each metric one (`units.im
 | `road_closures.csv` / `.gpkg` | Current closures on mountain roads (step 07), routed along the roads; whether the approach times count them (`in_season`, `times`) and the access-line note of those they don't (`note`). `road_closures.json`: when the feeds were read |
 | `gated_roads.gpkg` | OSM roads tagged closed to public vehicles (locked fire roads, gated forest roads) |
 | `lakes.csv` / `lakes.gpx` | The lakes layer's lakes and their facts (Lakes, below) |
-| `profiles.html` | Creek profile viewer: elevation vs. distance for every creek with 2 km or more of channel named in NHD (a link from the map to any other creek says it has no profile), with drops, falls, gauges and fish score / burn / trout-water strips. A hand-made page kept in git, its source `scripts/profiles.html` (no script writes it; `run_late.sh` copies it to a new area). Keep it next to `profiles_data.js` and the map |
+| `profiles.html` | Creek profiles (reworked 2026-12-01, the user's "A: list first"): a list to find a creek (search, best water, near me, drainage, waterfalls, wild trout, unnamed creeks), then one creek: its elevation coloured by fish score with falls, drops, road crossings, gauges and creeks joining, a cursor a finger drags along it, and "Along the creek", head to mouth, with links to its tributaries and the river it flows into. A hand-made page kept in git, its source `scripts/profiles.html`, copied here by `12_profiles.py` with its data |
+| `profiles_index.js` / `profiles_<range>.js` | The profiles' data (`12_profiles.py`, `profilefiles.py`): the list the page shows at once, and each range's profiles in full, loaded when one of its creeks is opened (one `profiles_data.js` until 2026-12-01; `profilefiles.read_all` gives the same list) |
 | `fish_score_diagram.png` | How the fish score is computed (`fish_score_diagram.py`, run by `run_late.sh`; not on the website). It is simpler than the score: it leaves out the channel factor, and its water panel names only the TNC flow model and the diversion gauge, in every area. `scoring.py` is the score |
 | `streams_drawn.gpkg` | The stream lines as `06_map.py` draws them, for checking the drawn map |
 | `routes_data.js` | Each drawn reach's approach route (Approach routes, below), loaded by both maps on the first tap on a reach; keep it next to the map. A range's whole route network is in `<range>/hike_routes.gpkg` (segments: `seg`, `parent`, `kind` 0 bike, 1 on a trail or road, 2 off trail, 3 creek bottom) and `<range>/hike_route_starts.csv` (each reach's, drop's and lake's first segment and the metres of each kind) |
@@ -859,7 +861,9 @@ line of each route whose drive runs on them ("⚠ Teton Park Road closed for win
   there, and the other popups end with the same line. The FCC's API terms ask for the notice "This product uses the FCC
   Data API but is not endorsed or certified by the FCC", in the layer's key and on the credits page. 5G at 35/3 Mbps
   lies inside 5G at 7/1 and isn't read; 3G isn't shown.
-- `12_profiles.py` (after `06_map.py`): long profiles for every named creek (`profiles_data.js`): the longest
+- `12_profiles.py` (after `06_map.py`): long profiles for every named creek (`profiles_index.js` and one
+  `profiles_<range>.js` per range, `profilefiles.py`; with which creek each runs into, its mouth within 300 m of a
+  bigger creek's profile), and the page beside them: the longest
   connected path through its NHD named flowlines, at the channel bottom (the lowest conditioned DEM cell within 20 m,
   only going down downstream), with drops, falls and gauges snapped on and fish score, burn, trout-water and habitat
   strips from the creek's own channel only (reaches named after it, or unnamed ones up to twice its largest named

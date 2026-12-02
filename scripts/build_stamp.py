@@ -54,12 +54,20 @@ TOLERATED = {"05d_lakes", "lake_bathymetry", "07_road_closures", "watertemp",
 PUBLISHED = {"map3d_data.js": "06_map", "stream_map.html": "06_map", "stream_map_3d.html": "06_map",
              "stream_map.js": "06_map", "map3d_layers.js": "06_map",   # the 2D page's script, the 3D map's own layers
              "routes_data.js": "06_map",                         # approach_routes.pack(), beside each map
-             "profiles_data.js": "12_profiles", "hillshade.png": "05_score",
+             "profiles_index.js": "12_profiles", "hillshade.png": "05_score",
              "land_data.js": "11c_land", "parcels_data.js": "11d_parcels",
              "coverage_data.js": "11e_coverage",
              "map.pmtiles": "06_map", "detail.pmtiles": "06_map",          # tiles.py, at the end of 06_map.py
              "map3d_core.js": "06_map", "index.js": "06_map", "land.pmtiles": "06_map", "land_core.js": "06_map",
              "relief.pmtiles": "06_map", "names.js": "06_map"}       # publish_site.sh's map files: the step
+PROFILE_PART = re.compile(r"^profiles_[a-z0-9_]+\.js$")   # 12_profiles.py's per-range files (profilefiles.py)
+
+
+def step_of(name):
+    """The step that writes a published map file of this name, or None."""
+    return PUBLISHED.get(name) or ("12_profiles" if PROFILE_PART.match(name) else None)
+
+
 SKIP_IN_SITE = {"build_stamp.json", "profiles.html"}      # the stamp itself; the page template (scripts/profiles.html)
 WEB_TOP = {"sw.js", "offline.js", "manifest.webmanifest", "offline.json"}   # the web app at the site's root (weblib.py)
 WEB_DIRS = {"lib", "icons"}                               # the pages' libraries and the app's icons (weblib.py), not areas
@@ -310,7 +318,7 @@ def gate(paths):
                     refuse.append(f"{parts[1]}: 13_overview.py's code has uncommitted changes ({', '.join(dirty)})")
             continue
         f = "/".join(parts[2:])
-        if f.endswith(".gz") and os.path.basename(f[:-3]) in PUBLISHED:
+        if f.endswith(".gz") and step_of(os.path.basename(f[:-3])):
             f = f[:-3]                                        # packed by weblib.pack from output/<area>/<file>
         by_area.setdefault(parts[1], []).append(f)
     if web:                                                   # as 13_overview's pages: their code committed
@@ -342,14 +350,14 @@ def gate(paths):
 
         # every map file of the area: changed ones need a clean recorded run; all must be newer than their inputs
         published = [f for f in (os.path.relpath(q, out) for q in glob.glob(f"{out}/*") + glob.glob(f"{out}/*/*"))
-                     if os.path.basename(f) in PUBLISHED]
-        for f in sorted(set(published) | {x for x in files if os.path.basename(x) in PUBLISHED}):
+                     if step_of(os.path.basename(f))]
+        for f in sorted(set(published) | {x for x in files if step_of(os.path.basename(x))}):
             path = f"{out}/{f}"
             if not os.path.exists(path):
                 continue
             st = os.stat(path)
             rec = next((r for r in runs.values() if r.get("wrote", {}).get(f) == [st.st_mtime_ns, st.st_size]), None)
-            writer = rec["step"] if rec else PUBLISHED[os.path.basename(f)]
+            writer = rec["step"] if rec else step_of(os.path.basename(f))
             if f in files:
                 if rec is None:
                     refuse.append(f"{area}/{f}: not written by a recorded step run (killed midway, copied by hand, "
