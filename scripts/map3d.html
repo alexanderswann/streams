@@ -83,6 +83,7 @@
   @media (max-width: 640px) { .maplibregl-popup-content { max-width: calc(100vw - 36px); } }
   .tip .maplibregl-popup-content { padding: 5px 8px; pointer-events: none; }
   .tip .maplibregl-popup-tip { display: none; }
+  .fall-card .sh-go.fall-prof { background: #e7f0fb; color: #1864ab !important; margin-top: 8px; }   /* profileButton */
   .dw { color: #444; margin: 1px 0 3px; }
   .pp table { border-collapse: collapse; margin: 4px 0 6px; }
   .pp td { padding: 1px 8px 1px 0; vertical-align: top; } .pp td:first-child { color: #7a828c; white-space: nowrap; }
@@ -1081,6 +1082,30 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       (p.burn ? `<tr><td>Fire</td><td class="warn">${esc(p.burn)}</td></tr>` : "") +
       (p.flags ? `<tr><td>Notes</td><td>${esc(p.flags)}</td></tr>` : "") + `</table>${prof}</div>`;
   }
+  // A waterfall's or unmapped find's way to its creek profile, opened at it (the user, 2026-12-02: "when i click on a
+  // possible drop give me the option to go to the drop on the river profile"). A known fall's popup carries the link
+  // (06_map.py). An unmapped find's: the profile that draws its drop and the drop's own point where 06_map.py gives them
+  // (pq, pt); on a map built before them (no lbl.find_links), its creek's name, its icon's point (at its pool) and the
+  // drop's height, which profiles.html matches to the drop on that creek's profile. Once the card is drawn
+  // (map_shell.js, "shell-popup"), the link is a button of its own under the trailhead's directions, "See it on the
+  // creek profile", in place of the card's small Profile action.
+  function findProfile(p, ll) {
+    const q = p.pq && Array.isArray(p.pt) ? `q=${encodeURIComponent(p.pq)}&lat=${p.pt[0]}&lon=${p.pt[1]}`
+      : p.cr && !(D.lbl || {}).find_links ? `q=${encodeURIComponent(p.cr)}&lat=${ll.lat.toFixed(5)}&lon=${ll.lng.toFixed(5)}&h=${p.hm}` : null;
+    return q ? `<a href="profiles.html#${q}" target="_blank">See it on the creek profile ↗</a>` : "";
+  }
+  document.addEventListener("shell-popup", () => { const c = document.querySelector(".sh-pop .fall-card"); if (c) profileButton(c); });
+  function profileButton(el) {
+    const a = el.querySelector(".sh-acts a[href^='profiles.html']");
+    if (!a) return;
+    const b = document.createElement("a");
+    b.className = "sh-go fall-prof"; b.href = a.getAttribute("href"); b.target = "_blank";
+    const svg = a.querySelector("svg");
+    if (svg) b.append(svg);
+    b.append("See it on the creek profile");
+    a.closest(".sh-acts").before(b);
+    a.remove();
+  }
   function wireInteraction() {
     const routes = window.routesMaplibre ? routesMaplibre(map, D) : null;   // a reach's route (map_routes.js)
     const tip = new maplibregl.Popup({closeButton: false, closeOnClick: false, className: "tip", offset: 12, maxWidth: "300px"});
@@ -1337,7 +1362,11 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       if (!f && !(f = window.cellSpot ? cellSpot() : null)) return;
       // a depth contour opens its lake's popup when the lakes are shown: over a deep lake the lines cover much of it
       if (f.layer.id === "lake-depth") f = map.queryRenderedFeatures(e.point, {layers: ["lakes"]})[0] || f;
-      openAt(e.lngLat, e.point, f.layer.id, f.properties, f.id);
+      // a waterfall or an unmapped find opens at its icon's own point, not where the finger touched: its card's link to
+      // the creek profile and its Share use it
+      const at = (f.layer.id === "falls" || f.layer.id === "unmapped") && f.geometry && f.geometry.type === "Point"
+        ? new maplibregl.LngLat(f.geometry.coordinates[0], f.geometry.coordinates[1]) : e.lngLat;
+      openAt(at, e.point, f.layer.id, f.properties, f.id);
     });
     // a feature's popup at a point of the map (point: where it is on the screen); live gauge readings and the trout
     // calendar's gauge line are filled in as it opens (map_gauges.js)
@@ -1370,6 +1399,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
           .setLngLat(lngLat).setHTML(html + cellHtml).addTo(map);
         closeFirst(ps);
         if (id === "streams") streamPopup = ps;
+        if (id === "unmapped" && !p.html) p.html = findProfile(p, lngLat);      // its card's link to the creek profile
         mapShell.popup(ps, {id, p, fid, lngLat, point});
         if (routes && id === "streams" && !p.__err) routes.show(fid, ps);
         if (window.gaugeLive) gaugeLive.fill(ps.getElement());
