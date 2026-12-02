@@ -80,7 +80,10 @@ call closes. Check on it with:
 ```bash
 zsh ~/Fishing/tools/worker/build_map.sh status feather_yuba
 ```
-The build records its result in `data/worker_<map>.json`. Logs are in `~/fishing-logs/` and `~/Fishing/data/`.
+It shows the step running now and the logs' newest NOTE, RETRY and FAILED lines. Under each FAILED line, a `why:`
+line gives the step's own last words. A download step is tried again only when the network failed it; anything
+else, such as 00_area.py refusing an outline too big for one box, stops at once. The build records its result in
+`data/worker_<map>.json`. Logs are in `~/fishing-logs/` and `~/Fishing/data/`.
 
 ## 4. Bringing it to the Mac
 

@@ -13,9 +13,11 @@ cd ${0:a:h}          # the scripts folder this driver is in (a scratch copy's ow
 PY=../.venv/bin/python
 source ./hydrolock.sh      # locked(): the hydrology lock, let go however the driver ends (2026-11-23)
 source ./buildslot.sh      # at most 2 heavy builds at once on this Mac, project builds first; the slot goes when the driver ends
+source ./netretry.sh       # net_failed, why_failed: a download step is tried again only after a network failure
 buildslot_acquire "${0:t} $*"
-# Steps that download (netfetch.py): one that fails is run once more after NET_PAUSE s (a network drop, a server
-# down for a minute) before it counts as failed. With the network down they finish on their last good copies, so a
+# Steps that download (netfetch.py): one that fails with a network failure in its output (netretry.sh) is run once
+# more after NET_PAUSE s (a network drop, a server down for a minute) before it counts as failed; any other failure
+# counts at once, with its last line under the FAILED line ("  why: ..."). With the network down they finish on their last good copies, so a
 # failure here means a source with no copy at all (or a fault in the step).
 NET_STEPS=(00_area 01_download_dem 02_download_vectors 02b_download_flow 02c_pct 02d_trails 02e_access 02f_known_falls
            02g_greenness 02h_buried_inputs 05_score 05d_lakes lake_bathymetry 07_road_closures 08_hike 09_drive 11_context watertemp)
@@ -36,16 +38,17 @@ skipped() {   # skipped <area> <range or ""> <step>: true, with a line in the lo
 }
 
 step() {   # step <range or ""> <script>   (area $a, log $LOG)
-  local try=1
+  local try=1 n0
   skipped $a "$1" $2 && return 0
   while true; do
     echo "== $a/${1:-all} $2 $(date +%H:%M:%S)" >> $LOG
+    n0=$(wc -l < $LOG)
     if [[ -n $1 ]]; then AREA=$a REGION=$1 $PY $2.py >> $LOG 2>&1; else AREA=$a $PY $2.py >> $LOG 2>&1; fi && return 0
-    if (( try == 1 && ${NET_STEPS[(Ie)$2]} )); then
+    if (( try == 1 && ${NET_STEPS[(Ie)$2]} )) && net_failed $LOG $n0; then
       echo "RETRY $a/${1:-all} $2 $(date +%H:%M:%S): it downloads; once more in $NET_PAUSE s" >> $LOG
       sleep $NET_PAUSE; try=2
     else
-      echo "FAILED $a/${1:-all} $2 $(date +%H:%M:%S)" >> $LOG
+      echo "FAILED $a/${1:-all} $2 $(date +%H:%M:%S)" >> $LOG; echo "  why: $(why_failed $LOG $n0)" >> $LOG
       $PY build_stamp.py failed $a ${1:-all} $2 >> $LOG 2>&1     # the stamp says so (the publish gate reads it)
       return 1
     fi

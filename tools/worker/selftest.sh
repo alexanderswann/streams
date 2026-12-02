@@ -49,6 +49,31 @@ mkdir -p $T/h/data $T/h/scripts
 out=$(cd $T/h/scripts && LOG=$T/h/log zsh -c "source $R/scripts/hydrolock.sh; step() { [[ -d ../data/.hydro.lock ]] && echo held; }; locked '' x; [[ -d ../data/.hydro.lock ]] && echo left || echo freed")
 chk "hydrolock holds while the step runs, frees after" test "$out" = $'held\nfreed'
 
+# the download retry (netretry.sh): run_base.sh with stand-in steps, in a folder and build slots of its own. A refusal
+# that can only repeat fails at once, with its message under FAILED; a network failure is tried once more.
+if [[ -x $R/.venv/bin/python ]]; then
+  D=$T/drv; mkdir -p $D/scripts $D/data $D/.venv/bin
+  ln -s ${R}/.venv/bin/python $D/.venv/bin/python
+  cp $R/scripts/{run_base.sh,buildslot.sh,hydrolock.sh,netretry.sh} $D/scripts/
+  print -r -- 'import sys' > $D/scripts/build_stamp.py
+  cat > $D/scripts/00_area.py <<'PY'
+import os, sys
+if os.environ["STUB"] == "refuse":
+    sys.exit("the outline needs a box of 35,136 km2, more than one box can hold: split it into ranges")
+print("Traceback (most recent call last):\nnetfetch.NetworkDown: tnmaccess.nationalmap.gov: no answer (selftest)")
+sys.exit(1)
+PY
+  for stub in refuse net; do
+    rm -f $D/data/base_t_$stub.log
+    STUB=$stub NET_PAUSE=1 BUILDSLOT_DIR=$T/slots2 zsh $D/scripts/run_base.sh t_$stub > /dev/null 2>&1
+  done
+  l1=$(<$D/data/base_t_refuse.log); l2=$(<$D/data/base_t_net.log)
+  chk "a refusal fails at once, its message under FAILED" eval '[[ $l1 != *RETRY* && $l1 == *"FAILED t_refuse/all 00_area"*"  why: the outline needs a box"* ]]'
+  chk "a network failure is tried once more" eval '[[ $l2 == *"RETRY t_net/all 00_area"*"FAILED t_net/all 00_area"*"  why: netfetch.NetworkDown"* ]]'
+else
+  print -r -- "skip  the download retry (no .venv)"
+fi
+
 # run_area.sh's argument check; check_build.sh's hard checks on this checkout's committed code
 out=$(cd $R/scripts && ./run_area.sh 2>&1); rc=$?
 chk "run_area.sh usage" eval '(( rc == 2 )) && [[ $out == usage:* ]]'

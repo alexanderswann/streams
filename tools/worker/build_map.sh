@@ -3,7 +3,8 @@
 # gets (run_area.sh runs audit/scripts/check_build.sh), on main's code exactly (2026-12-01).
 #   zsh ~/Fishing/tools/worker/build_map.sh <area> [from-step]    start it; it runs on in the background (an SSH call
 #                                                                 may end) and prints where its log is
-#   zsh ~/Fishing/tools/worker/build_map.sh status [<area>]       how a build is doing, or all builds' last state
+#   zsh ~/Fishing/tools/worker/build_map.sh status [<area>]       how a build is doing, or all builds' last state: the
+#                                                                 step now, and the logs' newest NOTE/RETRY/FAILED/why lines
 #   FOREGROUND=1 ... build_map.sh <area>                           run it here instead (a terminal you keep open)
 # WORKER_BRANCH (worker.env; default main): the branch built instead of main, e.g. worker-setup while these scripts are
 # tested before they are on main. Everything below that says main means that branch then.
@@ -27,6 +28,15 @@ LOGS=~/fishing-logs
 if [[ ${1:-} == status ]]; then
   for j in $R/data/worker_${2:-*}.json(N); do
     $PY -c "import json, sys; d = json.load(open(sys.argv[1])); print(f\"{d['area']}: {d['state']}, from {d.get('from') or 'the start'}, code {d['commit'][:9]}, started {d['started']}\" + (f\", ended {d['ended']}, exit {d['exit']}\" if d.get('ended') else '')); [print('  ' + l) for l in d.get('summary', [])]" $j
+    a=${${j:t:r}#worker_}
+    # the drivers' own logs: the step running now (or the last one run), and their newest NOTE, RETRY, FAILED and
+    # "why:" lines (2026-12-01: w_nc's 00_area refusal looked like a stall from the header alone)
+    lg=($R/data/(base|mid|late)_$a.log(N.Om))      # oldest first; of each, its latest run only (after its last START)
+    if (( ${#lg} )); then
+      echo "  step: $(grep -h '^== [a-z]' $lg[-1] | tail -1)   ($lg[-1]:t)"
+      for l in $lg; do awk '/^== START/ { n = 0; next } { b[++n] = $0 } END { for (i = 1; i <= n; i++) print b[i] }' $l; done |
+        grep -E '^(NOTE|RETRY|FAILED|  why:|== STOPPED)' | tail -${STATUS_LINES:-6} | sed 's/^/  /'
+    fi
     [[ -n ${2:-} ]] && { l=$($PY -c "import json, sys; print(json.load(open(sys.argv[1])).get('log', ''))" $j); [[ -f $l ]] && { echo "  last lines of $l:"; tail -5 $l | sed 's/^/    /'; }; }
   done
   exit 0
