@@ -21,6 +21,26 @@ window.StreamsTiles = (function () {
   "use strict";
   let D = null, map = null, DP = null, base = null, Z = 12, SCALE = {}, proto = null;
   const recs = new Map(), chunks = new Map(), SL = {}, REV = {};
+  // A tile file beside the page, read by byte ranges. A range answered with the whole file is asked once more past the
+  // browser's HTTP cache (pmtiles' "reload"): after a publish every file on the site has a new ETag, and a browser
+  // holding parts of the old file asks for a part it lacks "If-Range" the old one, which the site answers with the whole
+  // new file; pmtiles refuses that ("Server returned no content-length header or content-length exceeding request"),
+  // and for the file's header it lost the file's creeks for that load (2026-12-02). sw.js does the same for the pages
+  // it answers; this covers a page it doesn't (the first load after the publish that brings it, the kill switch).
+  let Ranged = null;
+  function tileFile(url) {
+    if (!Ranged) Ranged = class extends pmtiles.FetchSource {
+      async getBytes(offset, length, signal, etag) {
+        try { return await super.getBytes(offset, length, signal, etag); }
+        catch (e) {
+          if (this.mustReload || !/content-length/.test(String(e && e.message))) throw e;
+          this.mustReload = true;
+          return super.getBytes(offset, length, signal, etag);
+        }
+      }
+    };
+    return new pmtiles.PMTiles(new Ranged(url));
+  }
   // ["get", k] -> ["/", ["get", k], scale] for the numbers kept whole
   function fix(e) {
     if (Array.isArray(e)) {
@@ -55,8 +75,8 @@ window.StreamsTiles = (function () {
         return {data: m[2] ? await hit.arrayBuffer() : JSON.parse(await hit.text())};
       }
     });
-    proto.add(new pmtiles.PMTiles(base + "map.pmtiles"));
-    DP = new pmtiles.PMTiles(base + "detail.pmtiles");
+    proto.add(tileFile(base + "map.pmtiles"));
+    DP = tileFile(base + "detail.pmtiles");
     const addSource = map.addSource.bind(map), addLayer = map.addLayer.bind(map);
     let vt = false;
     map.addSource = function (id, s) {
@@ -106,7 +126,7 @@ window.StreamsTiles = (function () {
   }
   // another tile file beside the page (land.pmtiles: map_land.js; relief.pmtiles: map3d.html), for a source of its own:
   // its pmtiles:// url
-  const archive = name => { proto.add(new pmtiles.PMTiles(base + name)); return "pmtiles://" + base + name; };
+  const archive = name => { proto.add(tileFile(base + name)); return "pmtiles://" + base + name; };
   const layerOf = id => { const L = map && map.getLayer(id); return L ? L.sourceLayer || null : null; };
   // the detail piece of a zoom-Z tile, fetched once (or, with no connection, as saved for a view)
   function chunk(x, y) {
@@ -197,7 +217,7 @@ window.StreamsTiles = (function () {
     const cache = await caches.open(TILES), todo = [];
     let bytes = 0, done = 0, failed = 0;
     for (const [f, z0, z1] of files()) {
-      const pm = f === "detail.pmtiles" ? DP : new pmtiles.PMTiles(base + f);
+      const pm = f === "detail.pmtiles" ? DP : tileFile(base + f);
       const tj = await proto.tile({url: "pmtiles://" + base + f, type: "json"}, new AbortController()).catch(() => null);
       if (f !== "detail.pmtiles" && tj) await cache.put(base + f + "/tilejson", new Response(JSON.stringify(tj.data)));
       for (const c of cells(b, z0, z1)) todo.push([pm, f, ...c]);

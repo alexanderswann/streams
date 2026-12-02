@@ -102,7 +102,10 @@ carry the maps:
   libraries and icons every map shares (`lib/`, `icons/`) are kept once per version: a saved map runs the versions it
   was saved with, any other page the site's own (2026-12-02, the UI review's findings 18 and 19). A visitor who saves
   nothing gets the site as before: the worker passes every
-  request to the network and nothing is kept. **Taking it back:** any change to `scripts/web/sw.js`, once published,
+  request to the network and nothing is kept; a byte range of a tile file that the network answers with the whole file
+  (Pages does, after a publish, when the browser asks "If-Range" for a part it lacks of its old copy) is asked again
+  past the browser's HTTP cache, since pmtiles refuses a whole file (by the worker, and by `lib/streams/map_tiles.js`
+  for a page the worker doesn't answer; 2026-12-02). **Taking it back:** any change to `scripts/web/sw.js`, once published,
   reaches every phone at its next page load with a connection and takes over at once (the browser asks the site for
   `sw.js` each time, never its own cache: `updateViaCache: "none"`; then `skipWaiting`, `clients.claim`); bump its
   `VERSION` to send it out unchanged. The kill switch: copy `scripts/web/sw-passthrough.js` over `scripts/web/sw.js`
