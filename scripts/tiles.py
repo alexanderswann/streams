@@ -19,7 +19,7 @@ wrote (map3d_data.js, map3d_layers.js, routes_data.js), into the same folder:
                   the Census's places and ZIP codes nearby), loaded the first time the search is used.
 The pages read them through lib/streams/map_tiles.js. A layer added to TILED needs its own key there as the page's
 source name (map3d.html: src(k, D[k])). Usage: tiles.py <area output folder>"""
-import gzip, io, json, math, os, sys, time
+import gzip, io, json, math, os, re, sys, time
 import numpy as np
 import shapely
 from shapely.geometry import shape
@@ -57,7 +57,7 @@ TILED = {
 }
 # kept in map3d_core.js: gauges (map_gauges.js recolours them in place), springs, wilderness, closure_areas (small)
 # a reach's own keys kept in its tile (style, filters, specs, Similar streams, hover label, profile link, detail key)
-TILE_KEYS = ["n", "d", "k", "o", "c", "fs", "ss", "fl", "a", "q", "gr", "le", "sp", "np", "g", "lk"]
+TILE_KEYS = ["n", "d", "k", "o", "c", "fs", "ss", "fl", "a", "q", "gr", "le", "sp", "ssp", "np", "g", "lk"]
 LOW_DROP = {"k", "fl", "np", "g"}                      # left out of the tiles below zoom 9 (the popup gets them from detail)
 # numbers kept as whole numbers in the tiles (smaller, and exact: x / scale gives the very double JSON did); the page
 # divides them back (map_tiles.js SCALE)
@@ -102,7 +102,7 @@ def stream_minzoom(p):
     return z
 
 
-IDX = ["fs", "ss", "a", "q", "sp", "gr", "le", "o"]
+IDX = ["fs", "ss", "a", "q", "sp", "ssp", "gr", "le", "o"]
 
 
 def miles(g):
@@ -472,6 +472,9 @@ def build(src, out=None, D=None, R=None):
            "parking": sorted({f["properties"].get("k") for f in (D.get("parking") or {}).get("features", [])} - {None}),
            "drops": sorted({f["properties"].get("s") for f in (D.get("drops") or {}).get("features", [])} - {None}),
            "species": sorted({ch.upper() for f in feats for ch in (f["properties"].get("sp") or "") if ch.isalpha()}),
+           # the kinds (subspecies, runs: 06_map.py "ssp") some reach names, by their ids (map_filter.js's kinds row)
+           "kinds": sorted({re.sub(r"\d", "", t).lower() for f in feats
+                            for t in (f["properties"].get("ssp") or "").split(",") if t}),
            "flow": any(f["properties"].get("q") is not None for f in feats)}
     for k in TILED:
         if D.get(k):

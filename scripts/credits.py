@@ -352,13 +352,19 @@ SOURCES = [
       "https://wgfd.wyo.gov/geospatial-data", "Wyoming Game and Fish Department",
       hosts=("services6.arcgis.com/cWzdqIyxbijuhPLw", "wgfd.wyo.gov"), also=("lakes", "trails")),
     S("streamnet", "trout", "StreamNet fish distribution",
-      "Pacific States Marine Fisheries Commission (StreamNet); data from Idaho Department of Fish and Game",
+      "Pacific States Marine Fisheries Commission (StreamNet and CalFish); data from Idaho Department of Fish and Game, "
+      "Oregon Department of Fish and Wildlife, Washington Department of Fish and Wildlife and California Department of "
+      "Fish and Wildlife",
       "https://www.streamnet.org/",
-      "Fish distribution by stream from the western states' agencies.",
-      "Idaho Fish and Game's Yellowstone cutthroat trout streams on the Idaho side of the Jackson map.",
-      "src:id_trout", "No licence on the map service; StreamNet's data use agreements cover its data downloads.",
+      "Fish distribution by stream from the western states' agencies (the 2026-03-12 compilation for salmon and "
+      "steelhead).",
+      "Idaho Fish and Game's Yellowstone cutthroat trout streams on the Idaho side of the Jackson map; the Chinook, coho, "
+      "sockeye, pink and chum salmon, kokanee, steelhead, golden trout, bull trout and mountain whitefish streams of the "
+      "species filter on the California, Oregon and Washington maps.",
+      ["src:id_trout", "src:cdfw_trout", "src:or_trout", "src:wa_trout"],
+      "No licence on the map service; StreamNet's data use agreements cover its data downloads.",
       "https://www.streamnet.org/resources/exchange-tools/data-agreements/",
-      "StreamNet, Pacific States Marine Fisheries Commission; data from Idaho Department of Fish and Game",
+      "StreamNet and CalFish, Pacific States Marine Fisheries Commission; data from the state fish and wildlife agencies",
       hosts=("gis.psmfc.org",)),
     S("odfw_fhd", "trout", "Oregon Fish Habitat Distribution", "Oregon Department of Fish and Wildlife",
       "https://nrimp.dfw.state.or.us/nrimp/default.aspx?pn=fishhabitatdistdata",
@@ -575,7 +581,8 @@ SOURCES = [
     S("gbif", "lakes", "GBIF occurrence records", "Global Biodiversity Information Facility (GBIF.org)",
       "https://www.gbif.org/",
       "Species records from museums, agencies, surveys and iNaturalist, gathered into one index.",
-      "Dated trout, salmon and char records at lakes; each popup names the record's dataset.", "all",
+      "Dated trout, salmon and char records at lakes, each popup naming the record's dataset; salmon, steelhead and "
+      "char records along streams for the species filter.", "all",
       "GBIF's data user agreement and each dataset's own licence apply.", "https://www.gbif.org/terms/data-user",
       "GBIF.org occurrence records (family Salmonidae); datasets as named in each popup",
       hosts=("api.gbif.org",)),

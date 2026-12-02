@@ -24,6 +24,13 @@
 // (lakeExpr, map3d.html). A lake carries "sp" in the same code (maplakes.py: a capital where a dated record at it names
 // the species, the small letter where the agency's list of its game fish does); the page passes the counts per species
 // (lakeSpecies: [lakes with any, lakes a record names it in]) for the line under the filters and the note.
+// All salmonids (the user, 2026-12-02: "yes add dolly Varden and Arctic char and add salmon, add salmon to all of the
+// other locations too if they have them", then "i want all all salmonids and char"): F golden trout, S steelhead (its
+// own choice, the user: "Own button"), I Gila, J Apache, X Mexican golden trout, T bull trout, D Dolly Varden, H Arctic
+// char, K Chinook, O coho, Y sockeye, E kokanee, P pink, U chum, A Atlantic salmon, W whitefish, Q cisco, read like the
+// trout (troutspecies.py, 11_context.py: a record naming one, or a water a source lists for it: StreamNet's
+// distribution in the western states). The buttons come in rows by group (Trout, Char, Salmon, Grayling, whitefish);
+// the choice is "Species". In the link: "&trout=chinook" as for the trout.
 // The mean annual flow (the user, 2026-11-25, after the r/bluelining thread whose anglers like 3-15 cfs blue lines): a
 // second two-thumb slider like the drainage's, in cfs (any, 0.5, 1, 3, 5, 10, 15, 25, 50, 100, any), on the flow the
 // popups' specs line shows ("q", map_specs.js / streamspecs.py). A stream with no flow estimate can't be placed, so it
@@ -45,13 +52,50 @@ window.streamFilter = (function () {
   const TOP = k => RANGES[k].steps.length;
   const KM2 = 2.589988;                                  // km² in a sq mi: the reaches carry km² (06_map.py "a")
   const THUMB = 26;                                      // the sliders' thumb, px (the tick labels sit under its centre)
-  // the trout species, in the order shown (troutspecies.py): the reaches' code letter, the name, the button's word
-  const SPECIES = [["brook", "B", "brook trout", "Brook"], ["brown", "N", "brown trout", "Brown"],
-                   ["rainbow", "R", "rainbow trout", "Rainbow"], ["cutthroat", "C", "cutthroat trout", "Cutthroat"],
-                   ["lake", "L", "lake trout", "Lake trout"], ["grayling", "G", "grayling", "Grayling"]];
+  // the species (troutspecies.py): key, the reaches' code letter, the name, the button's word, its group (GROUPS: one row
+  // of buttons each, in this order)
+  const GROUPS = ["Trout", "Char", "Salmon", "Grayling, whitefish"];
+  const SPECIES = [["rainbow", "R", "rainbow trout", "Rainbow", 0], ["golden", "F", "golden trout", "Golden", 0],
+                   ["steelhead", "S", "steelhead", "Steelhead", 0], ["cutthroat", "C", "cutthroat trout", "Cutthroat", 0],
+                   ["brown", "N", "brown trout", "Brown", 0], ["gila", "I", "Gila trout", "Gila", 0],
+                   ["apache", "J", "Apache trout", "Apache", 0], ["mexgolden", "X", "Mexican golden trout", "Mexican golden", 0],
+                   ["brook", "B", "brook trout", "Brook", 1], ["lake", "L", "lake trout", "Lake trout", 1],
+                   ["bull", "T", "bull trout", "Bull trout", 1], ["dolly", "D", "Dolly Varden", "Dolly Varden", 1],
+                   ["arcticchar", "H", "Arctic char", "Arctic char", 1],
+                   ["chinook", "K", "Chinook salmon", "Chinook", 2], ["coho", "O", "coho salmon", "Coho", 2],
+                   ["sockeye", "Y", "sockeye salmon", "Sockeye", 2], ["kokanee", "E", "kokanee", "Kokanee", 2],
+                   ["pink", "P", "pink salmon", "Pink", 2], ["chum", "U", "chum salmon", "Chum", 2],
+                   ["atlantic", "A", "Atlantic salmon", "Atlantic salmon", 2],
+                   ["grayling", "G", "grayling", "Grayling", 3], ["whitefish", "W", "whitefish", "Whitefish", 3],
+                   ["cisco", "Q", "cisco", "Cisco", 3]];
   const SPC = Object.fromEntries(SPECIES.map(([k, c]) => [k, c])), SPN = Object.fromEntries(SPECIES.map(([k, , n]) => [k, n]));
-  const st = {fish: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", rec: false, score: ""};   // 0 or "": no limit
-  const NONE = {fish: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", rec: false, score: ""};
+  // the kinds (troutspecies.KINDS: a subspecies, a run, a whitefish species): id -> [its species, its name, its
+  // scientific name]. A reach carries them as "ssp" (06_map.py): ",SNC2019,yct,", the id in capitals with the latest
+  // year where a record names it, small where a designated water does. A species chosen shows a row of the kinds of it
+  // this map's streams or lakes name (the user, 2026-12-02: a kind gets a choice only where a source names it there)
+  const KINDS = {
+    cri: ["rainbow", "coastal rainbow", "O. mykiss irideus"], rbc: ["rainbow", "Columbia River redband", "O. mykiss gairdneri"],
+    rbg: ["rainbow", "Great Basin redband", "O. mykiss newberrii"], rbs: ["rainbow", "McCloud River (Sacramento) redband", "O. mykiss stonei"],
+    rbh: ["rainbow", "Sheepheaven redband", "O. mykiss ssp."], elr: ["rainbow", "Eagle Lake rainbow", "O. mykiss aquilarum"],
+    krr: ["rainbow", "Kern River rainbow", "O. mykiss gilberti"], rbd: ["rainbow", "redband", "O. mykiss ssp."],
+    mxr: ["rainbow", "rainbow trout of Mexico", "O. mykiss ssp."], gsk: ["golden", "California golden (South Fork Kern)", "O. mykiss aguabonita"],
+    glk: ["golden", "Little Kern golden", "O. mykiss whitei"], sts: ["steelhead", "summer run", ""],
+    stw: ["steelhead", "winter run", ""], cks: ["chinook", "spring run", ""],
+    ckm: ["chinook", "summer run", ""], ckf: ["chinook", "fall run", ""],
+    ckw: ["chinook", "winter run", ""], cct: ["cutthroat", "coastal", "O. clarkii clarkii"],
+    wct: ["cutthroat", "westslope", "O. clarkii lewisi"], yct: ["cutthroat", "Yellowstone", "O. clarkii bouvieri"],
+    snc: ["cutthroat", "Snake River finespotted", "O. clarkii behnkei"], bct: ["cutthroat", "Bonneville", "O. clarkii utah"],
+    crc: ["cutthroat", "Colorado River", "O. clarkii pleuriticus"], gbc: ["cutthroat", "greenback", "O. clarkii stomias"],
+    yfc: ["cutthroat", "yellowfin", "O. clarkii macdonaldi"], rgc: ["cutthroat", "Rio Grande", "O. clarkii virginalis"],
+    lct: ["cutthroat", "Lahontan", "O. clarkii henshawi"], pct: ["cutthroat", "Paiute", "O. clarkii seleniris"],
+    alc: ["cutthroat", "Alvord", "O. clarkii alvordensis"], whc: ["cutthroat", "Whitehorse Basin", "O. clarkii ssp."],
+    hct: ["cutthroat", "Humboldt", "O. clarkii ssp."], tar: ["arcticchar", "Taranets char", "S. alpinus taranetzi"],
+    sun: ["arcticchar", "Sunapee trout", "S. alpinus oquassa"], mwf: ["whitefish", "mountain whitefish", "Prosopium williamsoni"],
+    lwf: ["whitefish", "lake whitefish", "Coregonus clupeaformis"], blw: ["whitefish", "Bear Lake whitefish", "Prosopium abyssicola"],
+    bwf: ["whitefish", "Bonneville whitefish", "Prosopium spilonotus"], hwf: ["whitefish", "humpback whitefish", "Coregonus pidschian"],
+    rwf: ["whitefish", "round whitefish", "Prosopium cylindraceum"], bci: ["cisco", "Bonneville cisco", "Prosopium gemmifer"]};
+  const st = {fish: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", kd: "", rec: false, score: ""};   // 0 or "": no limit
+  const NONE = {fish: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", kd: "", rec: false, score: ""};
   // the chosen score: "" wild (the fish score), "s" stocked, "b" the better of the two; its value on a reach (null:
   // none, a reach with no stocked score under "s"), its MapLibre expression (-1: none) and its name
   const SCORES = {"": "wild score", s: "stocked score", b: "best score"};
@@ -66,9 +110,17 @@ window.streamFilter = (function () {
   // a reach has the chosen species: a record names it (the capital) or, unless "recorded only", a designation (small)
   const recorded = (p, k) => (p.sp || "").includes(SPC[k]);
   const hasSp = (p, k) => recorded(p, k) || (p.sp || "").includes(SPC[k].toLowerCase());
+  // ... a kind: its id in capitals (a record) or small (a designation) in "ssp"
+  const recKd = (p, d) => (p.ssp || "").includes("," + d.toUpperCase());
+  const hasKd = (p, d) => recKd(p, d) || (p.ssp || "").includes("," + d + ",");
+  // the choice (a species, or a kind of it): a record names it, or (unless "recorded only") a designation does
+  const recSel = p => st.kd ? recKd(p, st.kd) : recorded(p, st.sp);
+  const hasSel = p => st.kd ? hasKd(p, st.kd) : hasSp(p, st.sp);
+  const selName = () => st.kd ? `${SPN[st.sp]}: ${KINDS[st.kd][1]}` : SPN[st.sp];
   // the lakes with the chosen species (all of them, or those a record names it in, as "recorded only" is set)
-  let lakeSp = {}, streamSp = new Set();               // and the species letters the streams themselves have
-  const lakeN = () => (st.sp && lakeSp[SPC[st.sp]] ? lakeSp[SPC[st.sp]][st.rec ? 1 : 0] : 0) || 0;
+  let lakeSp = {}, streamSp = new Set(), streamKd = new Set(), kindsHere = new Set();   // (the streams' own, and all here)
+  const lakeKey = () => st.kd || SPC[st.sp];
+  const lakeN = () => (st.sp && lakeSp[lakeKey()] ? lakeSp[lakeKey()][st.rec ? 1 : 0] : 0) || 0;
   const lakesWord = n => `${n.toLocaleString("en-US")} lake${n === 1 ? "" : "s"}`;
   // A reach passes "at least t sq mi" when its popup shows t or more, and "at most t sq mi" when it shows t or less: the
   // popups round to 0.01 sq mi under 1, to 0.1 from 1 and to 1 from 100 (map_drainages.js and map3d.html: SQMI), so the
@@ -81,12 +133,12 @@ window.streamFilter = (function () {
   const pass = p => (!st.fish || (scoreOf(p) !== null && scoreOf(p) >= st.fish)) && (!st.sqmi || (p.a || 0) >= minKm2(st.sqmi)) &&
                     (!st.sqmax || (p.a || 0) < maxKm2(st.sqmax)) &&
                     (!st.cfs || (hasQ(p) && p.q >= st.cfs)) && (!st.cfsmax || (hasQ(p) && p.q <= st.cfsmax)) &&
-                    (!st.sp || (st.rec ? recorded(p, st.sp) : hasSp(p, st.sp)));
+                    (!st.sp || (st.rec ? recSel(p) : hasSel(p)));
   // (a number keeps its unit on its line: \u00a0, a space no line breaks at)
   const rangeWords = k => { const R = RANGES[k], a = st[R.lo], b = st[R.hi], u = "\u00a0" + R.unit.replace(" ", "\u00a0");
     return a && b ? `${a}–${b}${u}` : a ? `${a}+${u}` : b ? `up to ${b}${u}` : ""; };
   const sizeWords = () => rangeWords("sqmi");
-  const spWords = () => st.sp ? SPN[st.sp] + (st.rec ? " (recorded)" : "") : "";
+  const spWords = () => st.sp ? selName() + (st.rec ? " (recorded)" : "") : "";
   const words = () => [st.fish ? `${SCORES[st.score]} ${st.fish}+` : "", sizeWords() && `drainage ${sizeWords()}`,
                         rangeWords("cfs") && `mean flow ${rangeWords("cfs")}`, spWords()]
     .filter(Boolean).join(", ");
@@ -113,8 +165,8 @@ window.streamFilter = (function () {
       } else if (k === "trout") {
         let w = v;
         try { w = decodeURIComponent(v); } catch (_) {}      // a broken %-escape: the value as it is
-        const [sp, how] = w.toLowerCase().split("-");
-        if (SPC[sp]) { r.sp = sp; r.rec = how === "recorded"; }
+        const [sel, how] = w.toLowerCase().split("-"), [sp, kd] = sel.split(".");   // "cutthroat.snc-recorded"
+        if (SPC[sp]) { r.sp = sp; r.rec = how === "recorded"; if (KINDS[kd] && KINDS[kd][0] === sp) r.kd = kd; }
       }
     });
     Object.values(RANGES).forEach(R => { if (r[R.hi] && r[R.hi] <= r[R.lo]) r[R.hi] = 0; });
@@ -138,7 +190,7 @@ window.streamFilter = (function () {
     let all = 0, kept = 0, rec = 0;
     F.forEach((f, i) => {
       all += miles[i];
-      if (pass(f.properties)) { kept += miles[i]; if (st.sp && recorded(f.properties, st.sp)) rec += miles[i]; }
+      if (pass(f.properties)) { kept += miles[i]; if (st.sp && recSel(f.properties)) rec += miles[i]; }
     });
     return [kept, all, rec];
   }
@@ -177,9 +229,11 @@ window.streamFilter = (function () {
     // the species: its buttons, "recorded only" (while one is chosen) and what the two words mean
     const sr = el.querySelector(".sfr[data-k=sp]");
     if (sr) {
-      sr.querySelectorAll(".sfc button").forEach(t => t.setAttribute("aria-pressed", String(t.dataset.s === st.sp)));
+      sr.querySelectorAll("button[data-s]").forEach(t => t.setAttribute("aria-pressed", String(t.dataset.s === st.sp)));
+      sr.querySelectorAll(".sfk").forEach(k => { k.hidden = k.dataset.for !== st.sp; });      // the chosen one's kinds
+      sr.querySelectorAll("button[data-kd]").forEach(t => t.setAttribute("aria-pressed", String(t.dataset.kd === st.kd)));
       const sv = sr.querySelector(".sfv");
-      sv.textContent = st.sp ? SPN[st.sp] + (st.rec ? ", recorded" : "") : "any";
+      sv.textContent = st.sp ? selName() + (st.rec ? ", recorded" : "") : "any";
       sv.classList.toggle("any", !st.sp);
       sr.querySelector(".sfrec").hidden = !st.sp;
       sr.querySelector(".sfrec input").checked = st.rec;
@@ -187,7 +241,7 @@ window.streamFilter = (function () {
     el.querySelector(".sfclr").hidden = !on();
     const n = el.querySelector(".sfn");
     if (!on()) { n.textContent = "All streams shown"; note.hidden = true; return; }
-    const [kept, all, rec] = count(), nl = lakeN(), nm = st.sp ? esc(SPN[st.sp]) : "";
+    const [kept, all, rec] = count(), nl = lakeN(), nm = st.sp ? esc(selName()) : "";
     // the page's per-reach table (index.js) not here yet: no miles to count, so none are said (not "0 of 0 mi")
     if (!all) {
       n.textContent = "Counting the miles of streams…";
@@ -196,9 +250,9 @@ window.streamFilter = (function () {
       return;
     }
     n.innerHTML = `Showing <b>${mi(kept)}</b> of ${mi(all)} mi of streams` +
-      (st.sp && !streamSp.has(SPC[st.sp]) ? `<br>no stream here names ${nm}` :
+      (st.sp && !(st.kd ? streamKd.has(st.kd) : streamSp.has(SPC[st.sp])) ? `<br>no stream here names ${nm}` :
        st.sp && !st.rec && kept ? `<br>${nm}: recorded on ${mi(rec)} mi, designated only on ${mi(Math.max(0, kept - rec))}` :
-       st.sp && st.rec && !kept ? `<br>no trout record names ${nm} on these streams` : "") +
+       st.sp && st.rec && !kept ? `<br>no record names ${nm} on these streams` : "") +
       (nl ? `<br>${nm}${st.rec ? " recorded" : ""} in <b>${lakesWord(nl)}</b>; the other lakes dimmed` : "");
     note.querySelector(".sfnt").innerHTML = `<b>Streams filtered:</b> ${esc(words())}<br><span>${mi(kept)} of ${mi(all)} mi shown` +
       (nl ? ` · ${lakesWord(nl)}` : "") + `</span>`;
@@ -207,7 +261,7 @@ window.streamFilter = (function () {
   // hide and show the streams (the page's own way), then tell the page (its links to the other map: "streamfilter")
   function apply() {
     clearTimeout(timer); timer = 0;
-    const key = [st.fish, st.sqmi, st.sqmax, st.cfs, st.cfsmax, st.sp, st.rec, st.score].join("|");
+    const key = [st.fish, st.sqmi, st.sqmax, st.cfs, st.cfsmax, st.sp, st.kd, st.rec, st.score].join("|");
     if (key !== applied) { applied = key; o.apply(on() ? pass : null); }
     render();
     document.dispatchEvent(new CustomEvent("streamfilter", {detail: Object.assign({}, st)}));
@@ -236,6 +290,13 @@ window.streamFilter = (function () {
     Object.keys(lakeSp).forEach(c => seen.add(c));
     have = SPECIES.filter(([, c]) => seen.has(c)).map(([k]) => k);
     if (!have.includes(st.sp)) { st.sp = ""; st.rec = false; }
+    // the kinds the streams name ("ssp") and the lakes (lakeSpecies' three-letter keys): a choice only for those
+    (o.features || []).forEach(f => String((f.properties || {}).ssp || "").split(",").forEach(t => {
+      const d = t.replace(/\d/g, "").toLowerCase();
+      if (KINDS[d]) streamKd.add(d);
+    }));
+    kindsHere = new Set([...streamKd, ...Object.keys(lakeSp).filter(k => KINDS[k])]);
+    if (!kindsHere.has(st.kd) || !st.sp) st.kd = "";
     hasFlow = (o.features || []).some(f => hasQ(f.properties || {}));
     if (!hasFlow) { st.cfs = st.cfsmax = 0; }
     el = document.createElement("div");
@@ -257,11 +318,21 @@ window.streamFilter = (function () {
       range("sqmi") +
       // the mean annual flow, where the reaches carry it
       (hasFlow ? range("cfs", `<div class="sfq" hidden>Streams with no flow estimate are left out</div>`) : "") +
-      // the trout species: a button for each this map's streams have, and "recorded only" while one is chosen
-      (have.length ? `<div class="sfr" data-k="sp">${head("Trout species")}<div class="sfc" role="group" ` +
-        `aria-label="Trout species"><button type="button" data-s="">Any</button>` +
-        have.map(k => `<button type="button" data-s="${k}">${SPECIES.find(x => x[0] === k)[3]}</button>`).join("") +
-        `</div><label class="sfrec" hidden><input type="checkbox"><span>Recorded only<small>a survey, a stocking or a ` +
+      // the species: "Any", then a row per group (Trout, Char, Salmon, Grayling, whitefish) with a button for each
+      // species this map's streams or lakes have, and "recorded only" while one is chosen
+      (have.length ? `<div class="sfr" data-k="sp">${head("Species")}<div class="sfc" role="group" ` +
+        `aria-label="Species"><button type="button" data-s="">Any</button></div>` +
+        GROUPS.map((gname, gi) => { const ks = have.filter(k => SPECIES.find(y => y[0] === k)[4] === gi);
+          return ks.length ? `<div class="sfg"><span>${gname}</span><div class="sfc" role="group" aria-label="${gname}">` +
+            ks.map(k => `<button type="button" data-s="${k}">${SPECIES.find(y => y[0] === k)[3]}</button>`).join("") +
+            `</div></div>` +
+            // under the group, for each of its species with kinds here, the row of them (shown while it is chosen)
+            ks.map(k => { const kd = Object.keys(KINDS).filter(d => KINDS[d][0] === k && kindsHere.has(d));
+              return kd.length ? `<div class="sfk" data-for="${k}" hidden><div class="sfkt">Which ${esc(SPN[k])}</div>` +
+                `<div class="sfc" role="group" aria-label="Which ${esc(SPN[k])}"><button type="button" data-kd="">Any</button>` +
+                kd.map(d => `<button type="button" data-kd="${d}" title="${esc(KINDS[d][2])}">${esc(KINDS[d][1][0].toUpperCase() +
+                  KINDS[d][1].slice(1))}</button>`).join("") + `</div></div>` : ""; }).join("") : ""; }).join("") +
+        `<label class="sfrec" hidden><input type="checkbox"><span>Recorded only<small>a survey, a stocking or a ` +
         `sighting names it here, not only a designated water or an agency's list of a lake's fish</small></span></label></div>` : "") +
       `<div class="sfn"></div>`;
     o.section.insertBefore(el, o.section.firstChild);
@@ -333,8 +404,9 @@ window.streamFilter = (function () {
 
     const sr = el.querySelector(".sfr[data-k=sp]");
     if (sr) {
-      sr.querySelectorAll(".sfc button").forEach(t => t.addEventListener("click", () =>
-        set(t.dataset.s ? {sp: t.dataset.s} : {sp: "", rec: false}, true)));
+      sr.querySelectorAll("button[data-s]").forEach(t => t.addEventListener("click", () =>
+        set(t.dataset.s ? {sp: t.dataset.s, kd: ""} : {sp: "", kd: "", rec: false}, true)));
+      sr.querySelectorAll("button[data-kd]").forEach(t => t.addEventListener("click", () => set({kd: t.dataset.kd}, true)));
       sr.querySelector(".sfrec input").addEventListener("change", e => set({rec: e.target.checked}, true));
     }
 
@@ -394,6 +466,13 @@ window.streamFilter = (function () {
       ".sf .sfc{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 2px}" +
       ".sf .sfc button{min-height:32px;padding:0 11px;border:1px solid #ced4da;border-radius:16px;background:#fff;" +
       "font:inherit;font-size:12px;color:#343a40;cursor:pointer;-webkit-tap-highlight-color:transparent}" +
+      ".sf .sfg{display:flex;gap:6px;align-items:flex-start;margin-top:3px}" +
+      ".sf .sfg>span{flex:none;width:62px;padding-top:7px;font-size:11px;color:#7a828c}.sf .sfg .sfc{margin:0}" +
+      // a chosen species' kinds: a pale box under its row, its buttons a little smaller
+      ".sf .sfk{margin:5px 0 2px;padding:5px 7px 7px;background:#f1f6fc;border-radius:10px}.sf .sfk[hidden]{display:none}" +
+      ".sf .sfkt{font-size:10.5px;color:#56606b;margin-bottom:3px}.sf .sfk .sfc{margin:0}" +
+      ".sf .sfk .sfc button{min-height:30px;font-size:11.5px}" +
+      ".sf .sfk .sfc button[aria-pressed=true]{background:#4c8fd0;border-color:#4c8fd0}" +
       ".sf .sfc button[aria-pressed=true]{background:#1864ab;border-color:#1864ab;color:#fff;font-weight:600}" +
       ".sf .sfrec{display:flex;align-items:flex-start;gap:7px;padding:5px 0 1px;cursor:pointer}.sf .sfrec[hidden]{display:none}" +
       ".sf .sfrec input{flex:none;width:18px;height:18px;margin:0;accent-color:#1864ab}" +
@@ -416,16 +495,28 @@ window.streamFilter = (function () {
   // a trout record names it and "designated" where a designated water does ("" for a reach with none)
   function speciesRow(p) {
     const s = (p && p.sp) || "";
+    const ks = (p && p.ssp) || "";
+    const how = (m, d) => [m ? "recorded" + (m[1] ? " " + m[1] : "") : "", d ? "designated" : ""].filter(Boolean).join(", ");
     const parts = SPECIES.map(([k, c, name]) => {
       const m = s.match(new RegExp(c + "(\\d{4})?")), d = s.includes(c.toLowerCase());
       if (!m && !d) return "";
-      const how = [m ? "recorded" + (m[1] ? " " + m[1] : "") : "", d ? "designated" : ""].filter(Boolean).join(", ");
-      return `<span${k === st.sp ? ' class="sfsp"' : ""}>${name}: ${how}</span>`;
+      // its kinds the reach names: "Snake River finespotted (O. clarkii behnkei), designated"
+      const kd = Object.keys(KINDS).filter(x => KINDS[x][0] === k).map(x => {
+        const km = ks.match(new RegExp("," + x.toUpperCase() + "(\\d{4})?,")), kdz = ks.includes("," + x + ",");
+        return km || kdz ? `<span${x === st.kd ? ' class="sfsp"' : ""}>${esc(KINDS[x][1])}` +
+          (KINDS[x][2] ? ` <i>(${esc(KINDS[x][2])})</i>` : "") + `, ${how(km, kdz)}</span>` : "";
+      }).filter(Boolean);
+      return `<span${k === st.sp && !st.kd ? ' class="sfsp"' : ""}>${name}: ${how(m, d)}</span>` +
+        (kd.length ? ` (${kd.join("; ")})` : "");
     }).filter(Boolean);
     return parts.length ? `<tr><td>Species</td><td>${parts.join(" · ")}</td></tr>` : "";
   }
   // the species test as a MapLibre expression: the reach's "sp" holds the capital (recorded) or the small letter
   const spExpr = () => {
+    if (st.kd) {                     // a kind: its id in capitals (a record) or small between commas (a designation)
+      const v = ["coalesce", ["get", "ssp"], ""], c = "," + st.kd.toUpperCase();
+      return st.rec ? ["in", c, v] : ["any", ["in", c, v], ["in", "," + st.kd + ",", v]];
+    }
     const v = ["coalesce", ["get", "sp"], ""], c = SPC[st.sp];
     return st.rec ? ["in", c, v] : ["any", ["in", c, v], ["in", c.toLowerCase(), v]];
   };
@@ -434,14 +525,14 @@ window.streamFilter = (function () {
           // the lakes (map3d.html): with no species chosen null (every lake as it is), else a MapLibre expression true for
           // a lake whose "sp" names it; lakePass the same test on a lake's properties
           lakeExpr: () => st.sp ? spExpr() : null,
-          lakePass: p => !st.sp || (st.rec ? recorded(p || {}, st.sp) : hasSp(p || {}, st.sp)),
+          lakePass: p => !st.sp || (st.rec ? recSel(p || {}) : hasSel(p || {})),
           // "&fish=60&sqmi=5-25&cfs=3-15&trout=brook" for the link to the other map ("" unfiltered; "&sqmi=5" without a
           // most, "&sqmi=0-25" without a least, the same for "&cfs="; "&trout=brook-recorded": recorded only)
           part: () => (st.score ? "&score=" + (st.score === "s" ? "stocked" : "best") : "") +
                       (st.fish ? "&fish=" + st.fish : "") +
                       (st.sqmi || st.sqmax ? "&sqmi=" + st.sqmi + (st.sqmax ? "-" + st.sqmax : "") : "") +
                       (st.cfs || st.cfsmax ? "&cfs=" + st.cfs + (st.cfsmax ? "-" + st.cfsmax : "") : "") +
-                      (st.sp ? "&trout=" + st.sp + (st.rec ? "-recorded" : "") : ""),
+                      (st.sp ? "&trout=" + st.sp + (st.kd ? "." + st.kd : "") + (st.rec ? "-recorded" : "") : ""),
           // the filter as a MapLibre expression (map3d.html): ["all"] unfiltered
           expr: () => ["all", ...(st.fish ? [[">=", scoreExpr(), st.fish]] : []),
                               ...(st.sqmi ? [[">=", ["to-number", ["get", "a"], 0], minKm2(st.sqmi)]] : []),
@@ -455,7 +546,7 @@ window.streamFilter = (function () {
           active: () => [st.fish ? {t: `${SCORES[st.score][0].toUpperCase() + SCORES[st.score].slice(1)} ${st.fish}+`, off: {fish: 0}} : null,
                          st.sqmi || st.sqmax ? {t: `Drainage ${sizeWords()}`, off: {sqmi: 0, sqmax: 0}} : null,
                          st.cfs || st.cfsmax ? {t: `Mean flow ${rangeWords("cfs")}`, off: {cfs: 0, cfsmax: 0}} : null,
-                         st.sp ? {t: spWords()[0].toUpperCase() + spWords().slice(1), off: {sp: "", rec: false}} : null].filter(Boolean),
+                         st.sp ? {t: spWords()[0].toUpperCase() + spWords().slice(1), off: {sp: "", kd: "", rec: false}} : null].filter(Boolean),
           update: change => { if (o) set(change, true); }, clear: () => { if (o) clear(); },
           // the chosen score (above): "" wild, "s" stocked, "b" the better; setScore changes it and filters again
           score: () => st.score, scoreOf, scoreExpr, scoreName: k => SCORES[k === undefined ? st.score : k],

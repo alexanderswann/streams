@@ -989,7 +989,8 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   // the reaches the filters and Similar streams count miles on (map_filter.js, map_specs.js): first a stand-in that
   // gives the species and the flow slider, then the per-reach table (index.js) once the first view is drawn, and the
   // notes counted again
-  const IDX = [{properties: {sp: D.tiles.classes.species.join(""), q: D.tiles.classes.flow ? 1 : null}, mi: 0}];
+  const IDX = [{properties: {sp: D.tiles.classes.species.join(""), q: D.tiles.classes.flow ? 1 : null,
+                              ssp: "," + (D.tiles.classes.kinds || []).map(k => k.toUpperCase()).join(",") + ","}, mi: 0}];
   map.once("idle", () => StreamsTiles.index().then(F => {
     IDX.length = 0; F.forEach(f => IDX.push(f));
     if (window.streamFilter) streamFilter.recount();

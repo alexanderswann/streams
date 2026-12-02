@@ -59,6 +59,18 @@ Which sources an area has is in config.py (`sources`); all were checked against 
              put on SWIFD's line of that name where the name is one stream's in the area (_wdfw_plants); lakes have
              no place there and the stocked score leaves lakes out
   tu_brook_trout  Trout Unlimited's latest brook trout portfolio (the EBTJV wild brook trout patches), CT to GA
+Salmon, steelhead and char (the user, 2026-12-02: "add salmon to all of the other locations too if they have them"),
+for the species filter only, kept apart from the trout records and waters so that no score reads them (salmon()):
+  streamnet  StreamNet's fish distribution streams (Pacific States Marine Fisheries Commission, the 2026-03-12
+             compilation of the agencies' own: ODFW, WDFW, IDFG, and CDFW's through CalFish), the Chinook, coho,
+             sockeye, pink and chum salmon, kokanee and steelhead lines, where the area has one of those states' trout
+             sources (cdfw_trout, or_trout, wa_trout, id_trout); "Historical" use (no longer there) is left out. Each
+             water's designation says the run, the use and the agency ("Spring Chinook salmon: spawning and rearing
+             (ODFW, via StreamNet)")
+  ct_trout   CT DEEP's fish community samples that found Atlantic salmon (the broodstock fish CT DEEP stocks), as
+             salmon records, from the download the trout records come from; its Atlantic salmon broodstock fishing areas
+             (and kokanee management lakes: lakes, which reaches don't read) as salmon waters
+An adapter adds its salmon records to _sal_ev and its salmon waters to _sal_wa (the Alaska map's, the same way).
 A "no trout" record is only made from an electrofishing sample that lists other species and no trout (CT). Nothing
 else here lowers a score: when unsure, a possible trout stream stays in.
 Downloads are cached for a week in <area>/_shared/cache (REFRESH=1 forces). A source that can't be refreshed keeps its
@@ -156,6 +168,7 @@ def _waters(g, name, designation, buffer=25, brook=False):
 # window where it gives them (TWRA). Lakes are left out: the score is for streams. Collected while _load() reads the
 # sources, from the very downloads the trout records come from (no download of its own)
 _stk = []
+_sal_ev, _sal_wa = [], []      # salmon, steelhead and char records and waters (salmon(); the module doc)
 STOCK_COLS = ["Name", "prog", "note", "dh", "dh_text", "point", "last", "fish", "fish_year", "fish_kind", "fish_mi",
               "fish_key", "hs", "geometry"]
 # The fish counts where a state publishes them (the user, 2026-12-01: "Fish counts where published"): fish (the
@@ -223,6 +236,17 @@ def _ct():
         g = f.loc[keep.index]
         ev.append(_ev(g, "CT DEEP survey", g.Waterbody_Name, keep.year.values, keep.trout.values, keep.label.values,
                       brook=keep.brook.values))
+        # the samples that found salmon (Atlantic salmon, "Atlantic Salmon, Stocked"): salmon records, the latest per
+        # station (trout here means the fish the record is about were found)
+        sal = f[f.sp.str.contains("salmon", case=False)]
+        if len(sal):
+            q = sal.groupby(["Station_ID", "Sample_Year", "sp"]).agg(n=("Quantity", "sum"), i=("Quantity", lambda v: v.index[0]))
+            q = q.reset_index().sort_values("Sample_Year").groupby(["Station_ID", "sp"]).tail(1)
+            g = f.loc[q.i.values]
+            lab = [f"CT DEEP sample {int(y)}: " + re.sub(r"^(.*?), (Wild|Stocked)$", lambda m: f"{m.group(2).lower()} "
+                                                          f"{m.group(1).lower()}", sp_) + (f" ({int(n)})" if pd.notna(n) and n > 0 else "")
+                   for y, sp_, n in zip(q.Sample_Year, q.sp, q.n)]
+            _sal_ev.append(_ev(g, "CT DEEP survey", g.Waterbody_Name, q.Sample_Year.values, True, lab))
     s = fetch("ct_stocked_streams", f"{CT}/Connecticut_Stocked_Streams/FeatureServer/0",
               fields="STREAMS_WATERBODY,STOCKING_TABLE_STOCKDATE,STOCKING_TABLE_MGT")
     k = fetch("ct_stocked_lakes", f"{CT}/Connecticut_Stocked_Lakes/FeatureServer/0", fields="*")
@@ -245,6 +269,12 @@ def _ct():
               fields="MGMT_AREA,FISH_TYPE,STREAM")
     if len(m):
         wa.append(_waters(m, m.STREAM, m.MGMT_AREA.str.strip() + " (CT DEEP)"))
+    # the Atlantic salmon broodstock fishing areas (CT DEEP stocks its retired broodstock salmon there): salmon waters
+    a = _try("ct_mgmt_salmon", f"{CT}/Fisheries_management_Areas/FeatureServer/0", where="FISH_TYPE LIKE '%Salmon%'",
+             fields="MGMT_AREA,FISH_TYPE,STREAM")
+    if len(a):
+        _sal_wa.append(_waters(a, a.STREAM, a.MGMT_AREA.str.strip() + ": " + a.FISH_TYPE.str.strip().str.lower()
+                               + " (CT DEEP)"))
     return ev, wa
 
 
@@ -538,6 +568,28 @@ def _id():
         return [], []
     name = y.StreamName.fillna("").str.replace(r"^Unnamed Stream.*$", "", regex=True)
     return [], [_waters(y, name, "Yellowstone cutthroat trout water (IDFG, via StreamNet)")]
+
+
+# ---- salmon, steelhead and kokanee in the western states (StreamNet; the module doc) ----
+STREAMNET_ALL = ("https://gis.psmfc.org/server/rest/services/StreamNet/FishDistStreams_AllSpecies_20260312/MapServer/0")
+_SN_FISH = {"Chinook Salmon": "Chinook salmon", "Coho Salmon": "coho salmon", "Sockeye Salmon": "sockeye salmon",
+            "Kokanee": "kokanee", "Pink Salmon": "pink salmon", "Chum Salmon": "chum salmon", "Steelhead": "steelhead",
+            "Golden Trout": "golden trout", "Bull Trout": "bull trout", "Mountain Whitefish": "mountain whitefish"}
+_SN_STATES = ("cdfw_trout", "or_trout", "wa_trout", "id_trout")      # the states StreamNet / CalFish compile
+def _streamnet():
+    g = _try("streamnet_salmon", STREAMNET_ALL,
+             where="Species IN ({}) AND UseType NOT LIKE 'Historical%'".format(", ".join(f"'{k}'" for k in _SN_FISH)),
+             fields="StreamName,Species,Run,UseType,CompiledBy")
+    if not len(g):
+        return
+    name = g.StreamName.fillna("").str.replace(r"(?i)^unnamed.*$", "", regex=True)
+    run = g.Run.fillna("").str.strip().where(~g.Run.fillna("").str.strip().isin(["N/A", "Unknown"]), "")
+    fish = g.Species.map(_SN_FISH)
+    use = g.UseType.fillna("").str.strip().str.lower().where(~g.UseType.fillna("").str.strip().isin(["Unknown", ""]), "")
+    by = g.CompiledBy.fillna("").str.strip()
+    des = [(f"{r} {f}" if r else f[0].upper() + f[1:]) + " habitat" + (f": {u}" if u else "")
+           + f" ({b + ', via ' if b else ''}StreamNet)" for r, f, u, b in zip(run, fish, use, by)]
+    _sal_wa.append(_waters(g, name, des))
 
 
 # ---- Pennsylvania ----
@@ -1151,15 +1203,17 @@ def _load():
     global _done
     if _done is None:
         ev, wa = [], []
-        del _stk[:]
-        for src, fn in _BY_SOURCE:
-            if has(src):
-                before, k0 = netfetch.stale_names(), len(_stk)
-                e, w = fn()
+        del _stk[:], _sal_ev[:], _sal_wa[:]
+        for src, fn in _BY_SOURCE + (("streamnet", _streamnet),):
+            if has(src) if src != "streamnet" else any(has(x) for x in _SN_STATES):
+                before, k0, s0, w0 = netfetch.stale_names(), len(_stk), len(_sal_ev), len(_sal_wa)
+                e, w = fn() or ([], [])
                 old = netfetch.stale_names() - before      # this source's downloads read from an earlier copy
                 ev += [netfetch.tag(x, "label", *old) for x in e]
                 wa += [netfetch.tag(x, "Designation", *old) for x in w]
                 _stk[k0:] = [netfetch.tag(x, "note", *old) for x in _stk[k0:]]
+                _sal_ev[s0:] = [netfetch.tag(x, "label", *old) for x in _sal_ev[s0:]]
+                _sal_wa[w0:] = [netfetch.tag(x, "Designation", *old) for x in _sal_wa[w0:]]
         _done = (ev, wa)
     return _done
 
@@ -1174,19 +1228,34 @@ def stocked_waters():
     return out[~out.geometry.is_empty & out.geometry.notna()].reset_index(drop=True)
 
 
+def salmon():
+    """The salmon, steelhead and char records (a list of evidence GeoDataFrames, as evidence()) and waters (one
+    GeoDataFrame in waters()' columns, possibly empty) the sources give: for the species filter only (the module doc)."""
+    _load()
+    ev = [e for e in _sal_ev if len(e)]
+    wa = [w for w in _sal_wa if len(w)]
+    if not wa:
+        return ev, _no_waters()
+    out = gpd.GeoDataFrame(pd.concat(wa, ignore_index=True), crs=CRS)
+    return ev, out[~out.geometry.is_empty & out.geometry.notna()].reset_index(drop=True)
+
+
 def evidence():
     """List of evidence GeoDataFrames (possibly empty)."""
     return [e for e in _load()[0] if len(e)]
+
+
+def _no_waters():
+    return gpd.GeoDataFrame({"Name": pd.Series(dtype=str), "Designation": pd.Series(dtype=str),
+                             "Designation_Boundary": pd.Series(dtype=str), "broad": pd.Series(dtype=bool),
+                             "wild_brook": pd.Series(dtype=bool)}, geometry=[], crs=CRS)
 
 
 def waters():
     """One GeoDataFrame of trout-water polygons (possibly empty), in the columns 11_context.py uses."""
     wa = [w for w in _load()[1] if len(w)]
     if not wa:
-        return gpd.GeoDataFrame({"Name": pd.Series(dtype=str), "Designation": pd.Series(dtype=str),
-                                 "Designation_Boundary": pd.Series(dtype=str), "broad": pd.Series(dtype=bool),
-                                 "wild_brook": pd.Series(dtype=bool)},
-                                geometry=[], crs=CRS)
+        return _no_waters()
     out = gpd.GeoDataFrame(pd.concat(wa, ignore_index=True), crs=CRS)
     return out[~out.geometry.is_empty & out.geometry.notna()].reset_index(drop=True)
 

@@ -1541,21 +1541,37 @@ print(f"stocked-trout score: {props.ss.notna().sum():,} of {int(_q.sum()):,} sto
                               f"trout calendar for them, or their terms don't come to their score)"
                               if props.ss.notna().sum() < _q.sum() else ""))
 # The trout species on each reach, for the species filter and the popups' "Species" line (map_filter.js): per species
-# (troutspecies.CODE: B brook, N brown, R rainbow, C cutthroat, L lake trout) a capital where a trout record names it,
-# with the latest year one did ("B2018"), and the small letter where the reach's own designated waters name it ("b");
-# 11_context.py's spp_found and spp_water. Written only where a reach has one
+# (troutspecies.CODE: B brook, N brown, R rainbow, C cutthroat, L lake trout, G grayling, D Dolly Varden, H Arctic char,
+# S steelhead, K Chinook, O coho, Y sockeye, E kokanee, P pink, U chum, A Atlantic salmon) a capital where a record
+# names it, with the latest year one did ("B2018"), and the small letter where the reach's own designated waters name it
+# ("b"); 11_context.py's spp_found and spp_water. Written only where a reach has one
 import re, troutspecies
+_SPW = "|".join(troutspecies.SPECIES)
 def species_code(found, water):
-    rec = {m.group(1): m.group(2) or "" for m in re.finditer(r"(brook|brown|rainbow|cutthroat|lake)(?: (\d{4}))?",
+    rec = {m.group(1): m.group(2) or "" for m in re.finditer(rf"\b({_SPW})\b(?: (\d{{4}}))?",
                                                              found if isinstance(found, str) else "")}
-    des = set(re.findall(r"brook|brown|rainbow|cutthroat|lake", water if isinstance(water, str) else ""))
+    des = set(re.findall(rf"\b(?:{_SPW})\b", water if isinstance(water, str) else ""))
     c = "".join((troutspecies.CODE[x] + rec[x] if x in rec else "") + (troutspecies.CODE[x].lower() if x in des else "")
                 for x in troutspecies.SPECIES)
     return c or None
 props["sp"] = [species_code(f, w) for f, w in zip(s_show.spp_found, s_show.spp_water)]
+# ... and the kinds (troutspecies.KINDS: a subspecies, a run, a whitefish species) the same way, as "ssp": each kind's
+# three-letter id between commas, in capitals with the latest year where a record names it, small where a designated
+# water does (",SNC2019,yct,"). Written only where a reach has one
+_KDW = "|".join(troutspecies.KINDS)
+def kinds_code(found, water):
+    rec = {m.group(1): m.group(2) or "" for m in re.finditer(rf"\b({_KDW})\b(?: (\d{{4}}))?",
+                                                             found if isinstance(found, str) else "")}
+    des = set(re.findall(rf"\b(?:{_KDW})\b", water if isinstance(water, str) else ""))
+    t = [k.upper() + rec[k] for k in troutspecies.KINDS if k in rec] + [k for k in troutspecies.KINDS if k in des]
+    return "," + ",".join(t) + "," if t else None
+props["ssp"] = [kinds_code(f, w) for f, w in zip(s_show.spp_found, s_show.spp_water)]
 print(f"trout species: {props.sp.notna().sum():,} of {len(props):,} drawn reaches; recorded / designated: " + ", ".join(
     f"{x} {props.sp.str.contains(c, regex=False).sum():,}/{props.sp.str.contains(c.lower(), regex=False).sum():,}"
-    for x, c in troutspecies.CODE.items()))
+    for x, c in troutspecies.CODE.items() if props.sp.str.contains(c, case=False, regex=False).any())
+    + "; kinds recorded / designated: " + (", ".join(
+        f"{k} {props.ssp.str.contains(',' + k.upper(), regex=False).sum():,}/{props.ssp.str.contains(',' + k + ',', regex=False).sum():,}"
+        for k in troutspecies.KINDS if props.ssp.str.contains(k, case=False, regex=False).any()) or "none"))
 s_feat = gpd.GeoDataFrame(props, geometry=s_show.geometry.values, crs=4326).sort_values(["o", "fs"])
 s_feat_lake = s_feat[s_feat._lk.values].drop(columns="_lk")      # the whole reaches lying in a lake (above)
 s_feat = s_feat[~s_feat._lk.values].drop(columns="_lk")
@@ -1839,7 +1855,7 @@ X3D = {"streams": json.loads(s_feat.to_json(na="null", drop_id=True)),
        "streams_lake": json.loads(s_feat_lake.to_json(na="null", drop_id=True)), "forks": f_json, "divides": d_json,
        "drains": drains, "home": HOME, "pct": pct_json, "pct_labels": pct_labels, "lbl": LBL}
 for f_ in X3D["streams"]["features"] + X3D["streams_lake"]["features"]:
-    for k_ in ("np", "pu", "q", "le", "sp", "g", "bk", "dr"):   # "np", "pu", "sp", "g" only where set, the specs where known (above)
+    for k_ in ("np", "pu", "q", "le", "sp", "ssp", "g", "bk", "dr"):   # "np", "pu", "sp", "ssp", "g" only where set, the specs where known (above)
         if f_["properties"].get(k_) is None:
             f_["properties"].pop(k_, None)
 gj = lambda g: json.loads(g.to_json(na="null", drop_id=True))

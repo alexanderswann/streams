@@ -63,6 +63,7 @@ for key in AREAS:
         for f_ in (d.get(k_) or {}).get("features", []):
             f_["properties"].pop("cz", None)
             f_["properties"].pop("sp", None)
+            f_["properties"].pop("ssp", None)
             f_["properties"].pop("pu", None)
     core, extra = pack({k: d.get(k) for k in CORE}), pack({k: d.get(k) for k in EXTRA})
     blobs.append(f'<script type="text/plain" id="core-{key}">{core}</script>\n<script type="text/plain" id="extra-{key}">{extra}</script>')

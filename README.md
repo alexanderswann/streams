@@ -859,6 +859,18 @@ line of each route whose drive runs on them ("⚠ Teton Park Road closed for win
   names the species (`05d_lakes.py`'s records, a state survey or stocking), the small letter where only the agency's
   list of the lake's fish does (Wyoming Game & Fish's). A species chosen in the filter keeps the lakes naming it and
   dims the others; a map offers the species its streams or its lakes name (grayling: Jackson's lakes only).
+  **All salmonids** (2026-12-02, the user: "add salmon to all of the other locations too if they have them", then
+  "i want all all salmonids and char"): 23 species in four groups of buttons (Trout: rainbow, golden, steelhead,
+  cutthroat, brown, Gila, Apache, Mexican golden; Char: brook, lake trout, bull trout, Dolly Varden, Arctic char;
+  Salmon: Chinook, coho, sockeye, kokanee, pink, chum, Atlantic; Grayling, whitefish: grayling, whitefish, cisco), and
+  under a chosen species a row of its kinds (subspecies, runs, the whitefish species) where the map's data names them
+  (`troutspecies.KINDS`; the reaches' and lakes' `ssp`, the link's `&trout=cutthroat.snc`). The added species are read
+  from their own records and waters, which no score reads (`troutdata.salmon()`): StreamNet's 2026 compilation of the
+  western agencies' salmon, steelhead, golden trout, bull trout and mountain whitefish streams (CDFW through CalFish,
+  ODFW, WDFW, IDFG), CT DEEP's samples that found Atlantic salmon and its broodstock areas, GBIF's records of the
+  species along streams (the download `05d_lakes.py` makes for the lakes), and any trout record or water whose words
+  name one (Wyoming's kokanee and whitefish streams). Oncorhynchus nerka by its scientific name is sockeye near a
+  sockeye water, kokanee elsewhere.
 - `11e_coverage.py` (before `06_map.py`): the **cell coverage layer** (`coverage_data.js` beside the map pages, loaded
   the first time the layer is turned on; `map_coverage.js` draws it on both maps). The user, 2026-11-25, from onWater:
   where each carrier has signal, to know where to save an offline map before heading out. The FCC's National Broadband

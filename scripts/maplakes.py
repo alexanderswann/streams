@@ -135,6 +135,16 @@ def load(done):
                 lk.loc[lk.index[i], ["name", "name_src"]] = [w.pop(), "agency list"]
     pt = lk.geometry.representative_point().to_crs(4326)
     lk["lat"], lk["lon"] = pt.y.round(6).values, pt.x.round(6).values
+    # Oncorhynchus nerka at the lake by its scientific name (troutspecies.named's nerka): sockeye where a water a source
+    # lists for sockeye (11_context.py's salmon and trout waters) reaches the lake, kokanee, the lake form, elsewhere
+    lk["nerka"] = "kokanee"
+    sw = [gpd.read_file(p_).to_crs(lk.crs) for p_ in (f"{MAP_OUT}/context/salmon_waters.gpkg",
+                                                     f"{MAP_OUT}/context/wild_trout_waters.gpkg") if os.path.exists(p_)]
+    sw = [w_[[("sockeye" in troutspecies.named(d_)) for d_ in w_.Designation]] for w_ in sw if "Designation" in w_]
+    sw = [w_ for w_ in sw if len(w_)]
+    if sw:
+        su = shapely.union_all(np.concatenate([w_.geometry.values for w_ in sw]))
+        lk.loc[lk.distance(su).to_numpy() <= 100, "nerka"] = "sockeye"
     return lk
 
 
@@ -165,15 +175,35 @@ def species_code(r):
     """The lake's trout species for the species filter, in the reaches' code (06_map.py "sp"; troutspecies.CODE): the
     capital where a dated record at the lake names it (05d_lakes.py's records by their scientific names; the state
     agency's survey and stocking labels at it), the small letter where the agency's list of its game fish does
-    (Wyoming Game & Fish's: Toppings Lake 1, "Grayling"). None for a lake neither names one."""
-    rec = json.loads(r.records) if isinstance(getattr(r, "records", None), str) else []
-    ag = json.loads(r.agency_recs) if isinstance(getattr(r, "agency_recs", None), str) else []
-    found = set().union(set(), *[troutspecies.named(x.get("species")) for x in rec], *[troutspecies.named(l) for l in ag])
-    gf = getattr(r, "game_fish", None)
-    listed = troutspecies.named(gf) if isinstance(gf, str) and gf != "None" else set()
+    (Wyoming Game & Fish's: Toppings Lake 1, "Grayling"). None for a lake neither names one. Salmon, steelhead and char
+    the same way (2026-12-02); a record of Oncorhynchus nerka is the lake's nerka (load: sockeye or kokanee)."""
+    found, listed = _lake_named(r)
     c = "".join((troutspecies.CODE[x] if x in found else "") + (troutspecies.CODE[x].lower() if x in listed else "")
                 for x in troutspecies.SPECIES)
     return c or None
+
+
+def _lake_named(r):
+    """The species and kinds (troutspecies.KINDS) a dated record at the lake names, and those its agency's list does."""
+    rec = json.loads(r.records) if isinstance(getattr(r, "records", None), str) else []
+    ag = json.loads(r.agency_recs) if isinstance(getattr(r, "agency_recs", None), str) else []
+    nk = getattr(r, "nerka", "kokanee") or "kokanee"
+    # (a dated record of a species added on 2026-12-02 counts from troutspecies.RECORDS_SINCE on, as on the streams)
+    old_ = set(troutspecies.ADDED) | {k for k, v in troutspecies.KINDS.items() if v[0] in troutspecies.ADDED}
+    found = set().union(set(), *[troutspecies.named(x.get("species"), nk, with_kinds=True)
+                                 - (old_ if (x.get("year") or 0) < troutspecies.RECORDS_SINCE else set()) for x in rec],
+                        *[troutspecies.named(l, nk, with_kinds=True) for l in ag])
+    gf = getattr(r, "game_fish", None)
+    listed = troutspecies.named(gf, nk, with_kinds=True) if isinstance(gf, str) and gf != "None" else set()
+    return found, listed
+
+
+def kinds_code(r):
+    """The lake's kinds (subspecies, runs, a whitefish species) as the reaches' "ssp" (06_map.py): ",SNC,yct,", the
+    capital where a dated record at the lake names it, small where only its agency's list does. None for none."""
+    found, listed = _lake_named(r)
+    t = [k.upper() for k in troutspecies.KINDS if k in found] + [k for k in troutspecies.KINDS if k in listed and k not in found]
+    return "," + ",".join(t) + "," if t else None
 
 
 def _size(ha):
@@ -286,16 +316,23 @@ def add(m, X3D, done, approach, profile=None):
     lk["c"], lk["e"] = lk.cls.map(FILL), lk.cls.map(EDGE)
     lk["dry"] = lk.water_note.fillna("").str.startswith("no level water")
     lk["sp"] = [species_code(r) for r in lk.itertuples()]
-    g2 = lk[["lid", "c", "e", "dry", "tip", "html", "sp", "geometry"]].copy()
+    lk["ssp"] = [kinds_code(r) for r in lk.itertuples()]
+    g2 = lk[["lid", "c", "e", "dry", "tip", "html", "sp", "ssp", "geometry"]].copy()
     g2["geometry"] = shapely.set_precision(g2.geometry.simplify(2.0).to_crs(4326).values, 1e-6)   # area CRS: metres
     js = json.loads(g2.to_json(drop_id=True))
     for f_ in js["features"]:                                  # "sp" only where a lake has one
-        if f_["properties"].get("sp") is None:
-            f_["properties"].pop("sp", None)
+        for k_ in ("sp", "ssp"):
+            if f_["properties"].get(k_) is None:
+                f_["properties"].pop(k_, None)
     # per species letter: the lakes with any of it and those a dated record names it in (the filter's line and note)
     X3D["lake_species"] = {c_: [int(lk.sp.fillna("").str.contains(c_, case=False).sum()),
                                 int(lk.sp.fillna("").str.contains(c_, case=True).sum())]
                            for c_ in troutspecies.CODE.values() if lk.sp.fillna("").str.contains(c_, case=False).any()}
+    # ... and per kind (its id): the lakes naming it, and those a dated record names it in
+    X3D["lake_species"].update({k_: [int(lk.ssp.fillna("").str.contains("," + k_ + ",", case=False, regex=False).sum()),
+                                     int(lk.ssp.fillna("").str.contains("," + k_.upper() + ",", regex=False).sum())]
+                                for k_ in troutspecies.KINDS
+                                if lk.ssp.fillna("").str.contains("," + k_ + ",", case=False, regex=False).any()})
     full = lk.agency.eq("Wyoming Game & Fish").any()           # a full inventory (game fish or "None") only there
     legend = ("<span style='color:#1c7ed6'>■</span> game fish <span style='color:#adb5bd'>■</span> none listed "
               "<span style='color:#a5d8ff'>■</span> no record") if full else \

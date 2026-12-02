@@ -24,6 +24,8 @@ _EBTJV = ("ME", "NH", "VT", "MA", "CT", "RI", "NY", "NJ", "PA", "DE", "MD", "VA"
 SOURCES = {
     "cdfw_pad": dict(what="CDFW Passage Assessment Database natural barriers", steps="05_score", states=("CA",)),
     "tnc_flows": dict(what="The Nature Conservancy's California Natural Flows model", steps="02b, 05b", states=("CA",)),
+    # (cdfw_trout, or_trout, wa_trout and id_trout also switch on StreamNet's salmon and steelhead streams, which
+    # CalFish and the three agencies compile: troutdata.py's _streamnet, for the species filter)
     "cdfw_trout": dict(what="CDFW trout surveys, stocking and Wild / Heritage Trout Waters", steps="11_context",
                        states=("CA",)),
     "cal_fire": dict(what="CAL FIRE historic fire perimeters", steps="11_context", states=("CA",)),
