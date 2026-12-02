@@ -281,6 +281,16 @@ STEP` swaps in that map's `data/raw` and `data/derived` (with its outline files 
 lacks), logged in `data/promoted.log` and undone by `run_promote.sh undo L` (`--force` after the rebuild), and refuses
 while anything builds; then rebuild the map from STEP.
 
+**The test site** (`tools/test_site/`, 2026-12-02): https://alexanderswann.github.io/streams-test/ shows main plus
+patches under trial on central_vt (`maps.txt`; add `la` there) before they go live, so changes can be tried on the
+phone. `deploy.sh [patch ...]` builds it in a fresh clone of the newest baseline outside the project
+(`TEST_SITE_HOME`, default `/Users/mac/fishing-test-site`): main's code and the patches, then only what they need (a
+`map3d.html`-only change straight into the built pages, else `06_map` and, if touched, `12_profiles`, through
+`scratchrun.sh` in the critical lane; `FROM=<step>` for an earlier step), `tiles_check`, and a page-load check at
+375x812 and 1440x860 before and after the push; `status.sh` says what it holds, `reset.sh` puts back plain main. It is
+its own repo (the live publish empties the live `docs/` each time), and every page carries a TEST VERSION bar, noindex
+and a storage prefix, so its saved maps, settings and offline caches never touch the live site's on the same origin.
+
 **Downloads.** Every download goes through `scripts/netfetch.py`: 15 s to connect, the source's own read timeout, a
 hard limit on each attempt, and a breaker that stops asking a host (or the whole network) that didn't answer three
 (five) requests in a row, for two minutes. A download that still fails is read from its last good copy

@@ -1,0 +1,64 @@
+"""What a test deploy of one map rebuilds (the overview's rule, 2026-12-02: page-only where it can, else 06_map, and
+12_profiles if touched; the test site shows UI experiments, not a full rebuild).
+    python plan.py <root> <map> <old scripts dir>
+<old scripts dir> holds the code the root's map was built with (the baseline's scripts/, or the last deploy's);
+<root>/scripts the code now (main + the patches). The files that differ are matched with the files each step loaded in
+its latest run on this map (output/<map>/build_stamp.json, "code"). Prints one line, "none" or "do" and the actions:
+    run:06_map              a file 06_map reads changed, other than the page template
+    page:map3d.html         06_map: only scripts/map3d.html changed: its diff goes into the built pages (pagepatch.py)
+    run:12_profiles         a file 12_profiles reads changed, other than the pages
+    copy:profiles.html      12_profiles: only the pages changed: the page is copied in, as the step itself does
+then "changed <file>" lines, and "note <step>: <files>" for steps before 06_map that read a changed file: the test map
+keeps their old output (deploy.sh says so; FROM=<step> rebuilds from there). Plumbing that changes no map (drivers,
+build_stamp.py, netfetch.py, buildslot) is left out."""
+import filecmp, json, os, subprocess, sys
+
+root, area, old = sys.argv[1], sys.argv[2], sys.argv[3]
+scr = os.path.join(root, "scripts")
+PLUMBING = {"build_stamp.py", "netfetch.py"}
+steps = subprocess.run([os.path.join(root, ".venv/bin/python"), "build_stamp.py", "steps"], cwd=scr,
+                       capture_output=True, text=True, check=True).stdout.split()
+runs = list(json.load(open(os.path.join(root, "output", area, "build_stamp.json")))["runs"].values())
+
+
+def files(d):
+    out = set()
+    for dp, dn, fn in os.walk(d):
+        dn[:] = [x for x in dn if x != "__pycache__"]
+        out |= {os.path.relpath(os.path.join(dp, f), d) for f in fn if not f.endswith(".pyc") and f != ".DS_Store"}
+    return out
+
+
+a, b = files(old), files(scr)
+changed = sorted(f for f in a | b if (f in a) != (f in b) or not filecmp.cmp(os.path.join(old, f), os.path.join(scr, f),
+                                                                              shallow=False))
+changed = [f for f in changed if f not in PLUMBING and not f.endswith(".sh")]
+read = {}
+for r in runs:
+    s = r.get("step")
+    if s in steps:
+        read.setdefault(s, set()).update(k.removeprefix("scripts/") for k in (r.get("code") or {}))
+hit = {s: sorted(set(changed) & read.get(s, set())) for s in steps}
+# a step's own script, new to this map (no run yet) or not in its record
+for s in ("06_map", "12_profiles"):
+    if f"{s}.py" in changed:
+        hit[s] = sorted(set(hit[s]) | {f"{s}.py"})
+do = []
+# each page template is named in the other step's record (06_map's code list holds profiles.html, 12_profiles' holds
+# map3d.html: they mention them) but read by one step only: 06_map draws map3d.html, 12_profiles copies profiles.html
+h6 = set(hit.get("06_map", [])) - {"profiles.html"}
+h12 = set(hit.get("12_profiles", [])) - {"map3d.html"}
+if h6:
+    do.append("page:map3d.html" if h6 == {"map3d.html"} else "run:06_map")
+if h12:          # 12_profiles copies scripts/profiles.html beside its data; map3d.html is the maps' page, not its
+    do.append("copy:profiles.html" if h12 == {"profiles.html"} else "run:12_profiles")
+print("do " + " ".join(do) if do else "none")
+for f in changed:
+    print(f"changed {f}")
+i6 = steps.index("06_map")
+for s in steps[:i6]:          # config.py is read by every step: named once, not per step
+    h = [f for f in hit.get(s, []) if f not in ("config.py", "map3d.html", "profiles.html")]   # the pages: named, not read
+    if h:
+        print(f"note {s}: {', '.join(h[:5])}" + (" ..." if len(h) > 5 else ""))
+if "config.py" in changed:
+    print("note every step: config.py")

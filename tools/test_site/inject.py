@@ -1,0 +1,120 @@
+"""Mark a copy of the site as the test version, before weblib.py packs it (deploy.sh).
+    python inject.py <docs> <live url> <state json>
+- Every HTML page: noindex, "TEST · " in its title, a "TEST VERSION" bar with a link to the same page on the live site,
+  and, first in its <head>, the storage shim below.
+- sw.js: the same shim at its top. The test site shares the live site's origin (alexanderswann.github.io), so without
+  it the two would share localStorage (the last map, saved maps, My Waters, gauge readings), the offline caches
+  ("streams-files-v1" ...) and BroadcastChannels. The shim prefixes every key, cache and channel name with
+  "streams-test/", so nothing on the test site reads or changes the live site's. (Their service workers are apart
+  already: each one's scope is its own folder.)
+- manifest.webmanifest: "TEST " before its names (an app added to the home screen says which it is).
+- index.html: the test site's own page, saying what this deploy holds (the state json).
+"""
+import html, json, os, re, sys
+
+docs, live, state_path = sys.argv[1], sys.argv[2].rstrip("/") + "/", sys.argv[3]
+state = json.load(open(state_path))
+P = "streams-test/"
+SHIM = """(function () {   // the test site's storage, apart from the live site's on the same origin (tools/test_site)
+  var P = "%s";
+  try {
+    var S = Storage.prototype, g = S.getItem, s = S.setItem, r = S.removeItem, k = S.key;
+    S.getItem = function (x) { return g.call(this, P + x); };
+    S.setItem = function (x, v) { return s.call(this, P + x, v); };
+    S.removeItem = function (x) { return r.call(this, P + x); };
+    S.clear = function () { for (var i = this.length - 1; i >= 0; i--) { var n = k.call(this, i); if (n && n.indexOf(P) === 0) r.call(this, n); } };
+  } catch (e) {}
+  try {
+    if (self.caches) {
+      var C = CacheStorage.prototype, o = C.open, d = C["delete"], h = C.has, ks = C.keys;
+      C.open = function (n) { return o.call(this, P + n); };
+      C["delete"] = function (n) { return d.call(this, P + n); };
+      C.has = function (n) { return h.call(this, P + n); };
+      C.keys = function () { return ks.call(this).then(function (a) { return a.filter(function (n) { return n.indexOf(P) === 0; }).map(function (n) { return n.slice(P.length); }); }); };
+      C.match = function (q, opt) {
+        var me = this;
+        if (opt && opt.cacheName) return o.call(me, P + opt.cacheName).then(function (c) { return c.match(q, opt); });
+        return me.keys().then(function (ns) { return ns.reduce(function (p, n) { return p.then(function (got) { return got || o.call(me, P + n).then(function (c) { return c.match(q, opt); }); }); }, Promise.resolve(undefined)); });
+      };
+    }
+  } catch (e) {}
+  try {
+    if (self.BroadcastChannel) { var B = self.BroadcastChannel; self.BroadcastChannel = function (n) { return new B(P + n); }; self.BroadcastChannel.prototype = B.prototype; }
+  } catch (e) {}
+})();
+""" % P
+BAR = """<script>(function () {   // the test site's bar (tools/test_site)
+  function bar() {
+    if (document.getElementById("test-site-bar")) return;
+    var d = document.createElement("div"); d.id = "test-site-bar";
+    d.setAttribute("style", "position:fixed;top:env(safe-area-inset-top,0);left:50%%;transform:translateX(-50%%);z-index:2147483647;" +
+      "background:#c2410c;color:#fff;font:600 11px/1.6 -apple-system,system-ui,sans-serif;padding:1px 9px 2px;" +
+      "border-radius:0 0 7px 7px;box-shadow:0 1px 4px rgba(0,0,0,.35);white-space:nowrap;letter-spacing:.03em");
+    var a = document.createElement("a"); a.href = "%s" + location.pathname.replace(/^.*?\\/streams-test\\//, "") + location.hash;
+    a.textContent = "live map"; a.setAttribute("style", "color:#fff;text-decoration:underline");
+    d.appendChild(document.createTextNode("TEST VERSION \\u00b7 ")); d.appendChild(a);
+    document.body.appendChild(d);
+  }
+  if (document.body) bar(); else document.addEventListener("DOMContentLoaded", bar);
+})();</script>
+""" % live
+HEAD = ('<meta name="robots" content="noindex, nofollow">\n<script>' + SHIM + "</script>\n")
+
+
+def page(path):
+    t = open(path, encoding="utf-8").read()
+    if "test-site-bar" in t:
+        return False
+    m = re.search(r"<head[^>]*>", t, re.I)
+    t = (t[:m.end()] + "\n" + HEAD + t[m.end():]) if m else HEAD + t
+    t = re.sub(r"<title>(.*?)</title>", lambda x: f"<title>TEST · {x.group(1)}</title>", t, count=1, flags=re.S | re.I)
+    i = t.lower().rfind("</body>")
+    t = (t[:i] + BAR + t[i:]) if i >= 0 else t + BAR
+    open(path, "w", encoding="utf-8").write(t)
+    return True
+
+
+def index():
+    maps = state["maps"]
+    rows = "".join(f'<li><b>{html.escape(m)}</b>: <a href="{m}/stream_map.html">2D map</a> · '
+                   f'<a href="{m}/stream_map_3d.html">3D map</a> · <a href="{m}/profiles.html">creek profiles</a> '
+                   f'<span class="m">({html.escape(state["rebuilt"].get(m, ""))})</span></li>' for m in maps)
+    pats = "".join(f"<li><code>{html.escape(p['name'])}</code> <span class='m'>md5 {p['md5'][:12]}</span></li>"
+                   for p in state["patches"]) or "<li>none: plain main</li>"
+    t = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stream maps (test version)</title>
+<style>body{{font:15px/1.5 -apple-system,system-ui,sans-serif;margin:0;padding:28px 16px;max-width:680px;margin:auto;
+background:#fff;color:#1c1c1c}} h1{{font-size:21px;margin:.2em 0}} .m{{color:#666;font-size:13px}} code{{font-size:13px}}
+li{{margin:.35em 0}} @media (prefers-color-scheme:dark){{body{{background:#161616;color:#e8e8e8}} a{{color:#8ab4ff}} .m{{color:#aaa}}}}</style>
+</head><body><h1>Stream maps: test version</h1>
+<p>Changes are tried here before they go to the <a href="{live}">live maps</a>. Saved maps and settings here are
+kept apart from the live site's.</p>
+<ul>{rows}</ul>
+<p class="m">Deployed {html.escape(state["deployed"])} · main <code>{html.escape(state["main"])}</code> ·
+built from baseline {html.escape(state["baseline"])}</p>
+<p>Patches on top of main:</p><ul>{pats}</ul>
+</body></html>
+"""
+    open(os.path.join(docs, "index.html"), "w", encoding="utf-8").write(t)
+
+
+index()
+n = 0
+for d, _, fs in os.walk(docs):
+    for f in fs:
+        if f.endswith(".html"):
+            n += page(os.path.join(d, f))
+sw = os.path.join(docs, "sw.js")
+if os.path.exists(sw):
+    t = open(sw, encoding="utf-8").read()
+    if "streams-test/" not in t[:2000]:
+        open(sw, "w", encoding="utf-8").write(SHIM + t)
+mf = os.path.join(docs, "manifest.webmanifest")
+if os.path.exists(mf):
+    m = json.load(open(mf))
+    for k in ("name", "short_name"):
+        if k in m and not str(m[k]).startswith("TEST"):
+            m[k] = "TEST " + m[k]
+    json.dump(m, open(mf, "w"), indent=1)
+print(f"inject: {n} page(s) marked; sw.js and the manifest; index.html written")
