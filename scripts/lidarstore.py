@@ -104,6 +104,15 @@ def _unit_m(name):
     return _FT.get(str(name).lower().strip(), None)
 
 
+def _in_units(crs, m, y=None):
+    """m metres in a tile's horizontal units: degrees for a tile in latitude and longitude (y: its latitude there,
+    for the shorter degree of longitude), else feet or metres."""
+    if crs is not None and crs.is_geographic:
+        lat = min(abs(y), 89.0) if y is not None else 60.0
+        return m / (111_000.0 * np.cos(np.radians(lat)))
+    return m / (_unit_m(crs.linear_units) or 1.0) if crs is not None else m
+
+
 def _src_info(s):
     """(overview level or None, heights to metres factor) of an open tile: the coarsest overview whose cell is at most
     2.05 m (the 1 m product's 2 m overview: level 0), and the vertical unit from the tile's compound CRS (else its
@@ -115,7 +124,7 @@ def _src_info(s):
     for k, f in enumerate(s.overviews(1)):
         if cell * f <= 2.05:
             level, best = k, cell * f
-    zf = hu
+    zf = 1.0 if s.crs.is_geographic else hu       # heights in metres unless the CRS says otherwise (never per degree)
     with rasterio.Env(GTIFF_REPORT_COMPD_CS="YES"):
         try:
             with rasterio.open(s.name) as s2:
@@ -179,8 +188,10 @@ def tile_meta(url, tile_bounds_crs=None):
 def blocks_for(meta, bounds_src, pad=8.0):
     """The blocks of a tile's 2 m grid that a window (in the tile's CRS) touches, with pad m around it."""
     crs, T, W, H, _ = meta
-    pad = pad / (_unit_m(crs.linear_units) or 1.0) if crs is not None else pad      # 8 m, in the tile's units
     x0, y0, x1, y1 = bounds_src
+    # 8 m in the tile's units: before 2026-12-02 a tile in degrees took 8 degrees, so every window asked for the
+    # whole tile (feather_yuba: 23,384 blocks into one file, held in memory, 22 GB)
+    pad = _in_units(crs, pad, (y0 + y1) / 2)
     c0, r0 = ~T * (x0 - pad, y1 + pad)
     c1, r1 = ~T * (x1 + pad, y0 - pad)
     c0, c1 = max(0, int(np.floor(min(c0, c1)))), min(W - 1, int(np.floor(max(c0, c1))))
@@ -303,7 +314,7 @@ def plan(cat, crs, windows, gap_fill_only=False):
     return need
 
 
-def fetch(url, blocks):
+def fetch(url, blocks, progress=None):
     """Download the blocks the tile's file doesn't hold yet and write the file anew (temporary name, then renamed).
     Returns the number of blocks downloaded."""
     have = held(url)
@@ -336,6 +347,8 @@ def fetch(url, blocks):
                     a[bad] = NODATA
                     d.write(a, 1, window=win)
                     got.add((bx_, by_))
+                    if progress is not None:
+                        progress()
                 d.update_tags(BLOCKS=",".join(f"{x}_{y}" for x, y in sorted(have | got)), SOURCE=url,
                               MADE=time.strftime("%Y-%m-%d %H:%M"))
         except BaseException:
@@ -388,7 +401,8 @@ class Lidar:
             from rasterio.warp import reproject, transform_bounds
             sb = transform_bounds(self.crs, src.crs, x0, y0, x1, y1)
             l, b, r, t = src.bounds
-            sx0, sy0, sx1, sy1 = max(sb[0] - 8, l), max(sb[1] - 8, b), min(sb[2] + 8, r), min(sb[3] + 8, t)
+            e = _in_units(src.crs, 8.0, (sb[1] + sb[3]) / 2)                             # 8 m, in the tile's units
+            sx0, sy0, sx1, sy1 = max(sb[0] - e, l), max(sb[1] - e, b), min(sb[2] + e, r), min(sb[3] + e, t)
             if sx1 - sx0 < 2 * res or sy1 - sy0 < 2 * res:
                 return a
             win = rasterio.windows.from_bounds(sx0, sy0, sx1, sy1, src.transform).round_offsets().round_lengths()
