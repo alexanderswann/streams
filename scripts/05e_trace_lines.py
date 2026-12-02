@@ -18,7 +18,10 @@ the overview's notes). Today's line is kept:
 
 Lidar: lidarstore.py, one file per lidar tile on the external drive (LIDAR_STORE), only the blocks the creeks need,
 each downloaded once (~1.5 MB per km of creek on a first build). USGS's 1 m DEM first; where it has no ground, the
-gap fill: USGS's OPR DEMs and NOAA Digital Coast's DEMs (lidarstore.catalog(); the user's choice, 2026-12-01). The traced lines are kept by each reach's inputs
+gap fill: USGS's OPR DEMs and NOAA Digital Coast's DEMs (lidarstore.catalog(); the user's choice, 2026-12-01).
+Where no DEM has ground at all, a 2 m ground grid is made from a public point cloud's ground points (USGS's
+usgs-lidar-public surveys, with PDAL from the conda env fishing-pdal, PDAL_BIN; the user's "Yes, download + PDAL",
+2026-12-01): the Smokies park survey of 2011 for the Tennessee side's 249 reaches. The traced lines are kept by each reach's inputs
 (its line, the lines, roads, lakes and basins in its corridor, the rules), so a rebuild traces only reaches whose
 inputs changed: data/derived/<area>/_shared/traced_lines.gpkg.
 
@@ -269,6 +272,36 @@ if todo and store is not None:
         run(gaps)
         print(f"gap fill: {sum(res[i][0] != 'no_lidar' for i in gaps)} of {len(gaps)} reaches without the 1 m "
               f"product's ground traced from USGS OPR or NOAA surveys", flush=True)
+    # still no ground (no DEM there at all): a 2 m ground grid made from a public point cloud's ground points (PDAL)
+    gaps = [i for i in todo if res.get(i, ("",))[0] == "no_lidar"]
+    if gaps and cat is not None and not offline:
+        if not lidarstore.pdal_ok():
+            note.append(f"PDAL not found ({lidarstore.PDAL}): no ground grids made from point clouds")
+        else:
+            n_gaps = len(gaps)
+            for rnd in range(4):                  # a survey whose box holds no ground there: the next one, next round
+                t0 = time.time()
+                try:
+                    cat, need = lidarstore.add_point_clouds(cat, EPSG, [w for i in gaps for w in windows(i)],
+                                                            f"{SHARED}/cache")
+                except Exception as ex:           # noqa: BLE001  no point-cloud index: those reaches keep their line
+                    note.append(f"point-cloud index not read ({type(ex).__name__}: {str(ex)[:60]})")
+                    break
+                miss = {u: b - lidarstore.held(u) for u, b in need.items()}
+                miss = {u: b for u, b in miss.items() if b}
+                print(f"point clouds, round {rnd + 1}: {len(need)} tiles over {len(gaps)} reaches; "
+                      f"{sum(len(b) for b in miss.values())} blocks of 128 m to grid into {len(miss)} tile files "
+                      f"({time.time() - t0:.0f} s to plan)", flush=True)
+                if not need or (not miss and rnd):
+                    break                         # (round 1 with all held from an earlier build: traced on them)
+                if miss:
+                    fetch_all(miss, t0)
+                run(gaps)
+                gaps = [i for i in gaps if res[i][0] == "no_lidar"]
+                if not gaps:
+                    break
+            print(f"point clouds: {n_gaps - len(gaps)} of {n_gaps} reaches with no DEM traced on a ground grid made "
+                  f"from a point cloud", flush=True)
 
 # ---- every reach's line: traced now, traced before with the same inputs, or today's ----
 kept = np.array(["today"] * len(L), dtype=object)

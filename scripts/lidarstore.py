@@ -8,6 +8,9 @@ Three sources, one catalogue (catalog()):
       in the 1 m product (VA_Central_D24, OR_Western_D23, Plumas in 2026);
     - NOAA Digital Coast's DEMs (its STAC index in the noaa-nos-coastal-lidar-pds bucket; state surveys such as North
       Carolina's post-Helene QL1 of 2025).
+  - last, for reaches still without ground: a 2 m ground grid made here from a public point cloud (USGS's
+    usgs-lidar-public EPT surveys, their ground class only) with PDAL (the user's "Yes, download + PDAL", 2026-12-01:
+    the Smokies park survey of 2011 has no DEM, 209 reaches); add_point_clouds().
 Gap fill only, the user's choice of 2026-12-01: where both had ground, a newer survey traced no better line (Smokies with
 NC's 2025 survey 0.43 m above the floor either way, Lexington with VA_Central 0.22 m either way;
 lidar-newer-surveys-ab.md in the overview's notes), and newest-wins would download and trace those reaches again.
@@ -51,6 +54,10 @@ from shapely.geometry import box
 NODATA = -9999.0
 BLOCK = 512
 STORE = os.environ.get("LIDAR_STORE", "/Volumes/Extreme/Claude/Fishing/downloads/lidar_tiles_2m")
+# point clouds: a fixed grid of 1024 m tiles in Web Mercator (the EPT surveys' own CRS), 2 m cells, 128 m blocks
+PDAL = os.environ.get("PDAL_BIN", "/Users/mac/miniconda3/envs/fishing-pdal/bin/pdal")   # conda env fishing-pdal, 2.10.2
+EPT_ROOT = "https://s3-us-west-2.amazonaws.com/usgs-lidar-public"
+PC_TILE, PC_RES, PC_BLOCK = 1024, 2, 64
 MAX_CELL_M = 3.0         # a gap-fill tile coarser than this (after its overviews) is no lidar ground: never read
 MIN_FREE_GB = 22         # stop downloading when the store's drive (or the main disk) would fall under this
 
@@ -85,6 +92,8 @@ def path_of(url):
         proj = url.split("/1m/Projects/")[1].split("/")[0]
     elif "/OPR/Projects/" in url:                  # OPR/<work unit>
         proj = "OPR/" + url.split("/OPR/Projects/")[1].split("/")[1]
+    elif url.startswith("ept://"):                 # PC/<survey>/<ix>_<iy>.tif: a ground grid made here
+        proj = "PC/" + url[6:].split("/")[0]
     elif "noaa-nos-coastal-lidar-pds" in url and "/dem/" in url:
         proj = "NOAA/" + url.split("/dem/")[1].split("/")[0]
     else:
@@ -94,6 +103,21 @@ def path_of(url):
 
 def is_1m(url):
     return "/1m/Projects/" in url
+
+
+def is_pc(url):
+    return url.startswith("ept://")
+
+
+def _bs(url):
+    return PC_BLOCK if is_pc(url) else BLOCK
+
+
+def _pc_grid(url):
+    """(survey, ix, iy, transform) of a point-cloud tile."""
+    name, cell = url[6:].split("/")
+    ix, iy = (int(v) for v in cell[:-4].split("_"))
+    return name, ix, iy, from_origin(ix * PC_TILE, (iy + 1) * PC_TILE, PC_RES, PC_RES)
 
 
 _FT = {"metre": 1.0, "meter": 1.0, "metres": 1.0, "us survey foot": 1200 / 3937, "foot": 0.3048, "foot_us": 1200 / 3937,
@@ -182,10 +206,13 @@ def tile_meta(url, tile_bounds_crs=None):
     if os.path.exists(p):
         with rasterio.open(p) as s:
             return s.crs, s.transform, s.width, s.height, s.nodata
+    if is_pc(url):
+        n = PC_TILE // PC_RES
+        return rasterio.crs.CRS.from_epsg(3857), _pc_grid(url)[3], n, n, NODATA
     return _remote_meta(url)[:5]
 
 
-def blocks_for(meta, bounds_src, pad=8.0):
+def blocks_for(meta, bounds_src, pad=8.0, bs=BLOCK):
     """The blocks of a tile's 2 m grid that a window (in the tile's CRS) touches, with pad m around it."""
     crs, T, W, H, _ = meta
     x0, y0, x1, y1 = bounds_src
@@ -198,7 +225,7 @@ def blocks_for(meta, bounds_src, pad=8.0):
     r0, r1 = max(0, int(np.floor(min(r0, r1)))), min(H - 1, int(np.floor(max(r0, r1))))
     if c1 < c0 or r1 < r0:
         return set()
-    return {(bx, by) for bx in range(c0 // BLOCK, c1 // BLOCK + 1) for by in range(r0 // BLOCK, r1 // BLOCK + 1)}
+    return {(bx, by) for bx in range(c0 // bs, c1 // bs + 1) for by in range(r0 // bs, r1 // bs + 1)}
 
 
 def _cands(units, bx):
@@ -295,7 +322,8 @@ def plan(cat, crs, windows, gap_fill_only=False):
 
     def meta_of(url):
         try:
-            if not is_1m(url) and not os.path.exists(path_of(url)) and _remote_meta(url)[7] > MAX_CELL_M:
+            if not is_1m(url) and not is_pc(url) and not os.path.exists(path_of(url)) and \
+                    _remote_meta(url)[7] > MAX_CELL_M:
                 return url, None                                # a coarse mosaic (NOAA's 5 m sea-level DEMs), not lidar
             return url, tile_meta(url)
         except rasterio.errors.RasterioIOError:
@@ -310,7 +338,7 @@ def plan(cat, crs, windows, gap_fill_only=False):
             continue
         for w in ws:
             sb = transform_bounds(here, meta[0], *w) if meta[0] != here else w
-            need.setdefault(url, set()).update(blocks_for(meta, sb))
+            need.setdefault(url, set()).update(blocks_for(meta, sb, bs=_bs(url)))
     return need
 
 
@@ -321,6 +349,11 @@ def fetch(url, blocks, progress=None):
     miss = sorted(set(blocks) - have)
     if not miss:
         return 0
+    if is_pc(url):
+        n_ = _fetch_pc(url, have, miss)
+        for _ in range(n_ if progress is not None else 0):
+            progress()
+        return n_
     p = path_of(url)
     os.makedirs(os.path.dirname(p), exist_ok=True)
     got = set()
@@ -357,6 +390,181 @@ def fetch(url, blocks, progress=None):
             raise
     os.replace(tmp, p)
     return len(got)
+
+
+def _write_tile(p, prof, have, got, bs, url):
+    """The tile's file anew: its held blocks and the new ones (temporary name, then renamed)."""
+    W, H = prof["width"], prof["height"]
+    tmp = f"{p}.{os.getpid()}.{threading.get_ident()}.tmp.tif"
+    with rasterio.open(tmp, "w", **prof) as d:
+        if have:
+            with rasterio.open(p) as old:
+                for bx_, by_ in sorted(have):
+                    win = Window(bx_ * bs, by_ * bs, min(bs, W - bx_ * bs), min(bs, H - by_ * bs))
+                    d.write(old.read(1, window=win), 1, window=win)
+        for (bx_, by_), a in got.items():
+            d.write(a, 1, window=Window(bx_ * bs, by_ * bs, a.shape[1], a.shape[0]))
+        d.update_tags(BLOCKS=",".join(f"{x}_{y}" for x, y in sorted(set(have) | set(got))), SOURCE=url,
+                      MADE=time.strftime("%Y-%m-%d %H:%M"))
+    os.replace(tmp, p)
+
+
+def _fetch_pc(url, have, miss):
+    """A point-cloud tile's missing blocks: the survey's ground points (class 2) inside them, streamed from its EPT
+    (only the octree nodes over those blocks), gridded at 2 m by PDAL (inverse-distance, holes up to 4 cells filled)."""
+    import subprocess, tempfile
+    name, ix, iy, T = _pc_grid(url)
+    n = PC_TILE // PC_RES
+    polys = []
+    for bx_, by_ in miss:
+        x0, y1 = T * (bx_ * PC_BLOCK, by_ * PC_BLOCK)
+        polys.append(box(x0, y1 - PC_BLOCK * PC_RES, x0 + PC_BLOCK * PC_RES, y1))
+    poly = shapely.union_all(polys).buffer(PC_RES * 4, join_style=2)       # points just outside fill edge cells
+    x0, y1 = T * (0, 0)
+    with tempfile.TemporaryDirectory(prefix="pcgrid") as td:
+        out = f"{td}/g.tif"
+        pipe = [{"type": "readers.ept", "filename": f"{EPT_ROOT}/{name}/ept.json", "polygon": f"{poly.wkt}/EPSG:3857",
+                 "threads": 4},
+                {"type": "filters.range", "limits": "Classification[2:2]"},
+                {"type": "writers.gdal", "filename": out, "resolution": PC_RES, "output_type": "idw", "window_size": 4,
+                 "bounds": f"([{x0},{x0 + PC_TILE - 0.001}],[{y1 - PC_TILE},{y1 - 0.001}])", "data_type": "float32",
+                 "nodata": NODATA}]
+        for k in range(3):   # S3 drops a read now and then ("Could not read from ..."): tried again twice
+            r = subprocess.run([PDAL, "pipeline", "--stdin"], input=json.dumps(pipe), text=True, capture_output=True,
+                               timeout=1800)
+            if r.returncode == 0 or "could not read" not in (r.stderr + r.stdout).lower():
+                break
+            time.sleep(5 * (k + 1))
+        if r.returncode != 0 and "no points" not in (r.stderr + r.stdout).lower():
+            raise RuntimeError(f"pdal: {(r.stderr or r.stdout).strip()[-160:]}")
+        g = np.full((n, n), NODATA, np.float32)
+        if r.returncode == 0 and os.path.exists(out):
+            with rasterio.open(out) as s:
+                a = s.read(1).astype(np.float32)
+            g[:a.shape[0], :a.shape[1]] = a[:n, :n]
+    g[g < -1000] = NODATA
+    g = np.where(g == NODATA, g, np.round(g, 2))
+    got = {(bx_, by_): g[by_ * PC_BLOCK:(by_ + 1) * PC_BLOCK, bx_ * PC_BLOCK:(bx_ + 1) * PC_BLOCK] for bx_, by_ in miss}
+    p = path_of(url)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    prof = dict(driver="GTiff", dtype="float32", count=1, width=n, height=n, crs=rasterio.crs.CRS.from_epsg(3857),
+                transform=T, nodata=NODATA, tiled=True, blockxsize=PC_BLOCK, blockysize=PC_BLOCK, compress="deflate",
+                predictor=3, zlevel=6, sparse_ok=True)
+    _write_tile(p, prof, have, got, PC_BLOCK, url)
+    return len(got)
+
+
+def pdal_ok():
+    import shutil
+    return os.path.exists(PDAL) or shutil.which(PDAL) is not None
+
+
+def ept_index(cache):
+    """USGS's public point-cloud surveys (usgs-lidar-public: name, conforming bounds in EPSG:3857, points), read once a
+    month from each survey's ept.json; kept beside the store (shared by every area), else in the area's cache."""
+    import re, netfetch
+    from concurrent.futures import ThreadPoolExecutor
+    home = f"{STORE}/_index" if store_ok() else cache
+    os.makedirs(home, exist_ok=True)
+    p = f"{home}/ept_index.json"
+    if os.path.exists(p) and time.time() - os.path.getmtime(p) < REFRESH_DAYS * 86400:
+        return json.load(open(p))
+
+    def refresh():
+        names, tok = [], None
+        while True:
+            r = netfetch.get(EPT_ROOT, params={"list-type": 2, "delimiter": "/",
+                                               **({"continuation-token": tok} if tok else {})}, timeout=120)
+            r.raise_for_status()
+            names += re.findall(r"<Prefix>([^<]+)/</Prefix>", r.text)
+            m = re.search(r"<NextContinuationToken>([^<]+)</NextContinuationToken>", r.text)
+            if not m:
+                break
+            tok = m.group(1)
+
+        def one(nm):
+            try:
+                r = netfetch.get(f"{EPT_ROOT}/{nm}/ept.json", timeout=60)
+                if not r.ok:
+                    return None
+                j = r.json()
+                if str(j.get("srs", {}).get("horizontal")) != "3857":
+                    return None
+                b = j.get("boundsConforming") or j["bounds"]
+                return dict(name=nm, bounds=[b[0], b[1], b[3], b[4]], points=j.get("points"))
+            except Exception:                      # noqa: BLE001  a survey without a readable ept.json: not offered
+                return None
+        with ThreadPoolExecutor(16) as ex:
+            idx = [x for x in ex.map(one, names) if x]
+        with open(f"{p}.{os.getpid()}.tmp", "w") as f:
+            json.dump(idx, f)
+        os.replace(f"{p}.{os.getpid()}.tmp", p)
+        return idx
+    js = netfetch.keep_old(p, refresh, "USGS point-cloud index")
+    return json.load(open(p)) if js is None else js
+
+
+def _empty(url, blocks):
+    """The blocks were gridded before and hold no ground (a survey's bounding box over ground it never flew)."""
+    if not blocks or not set(blocks) <= held(url):
+        return False
+    with rasterio.open(path_of(url)) as s:
+        for bx_, by_ in blocks:
+            a = s.read(1, window=Window(bx_ * PC_BLOCK, by_ * PC_BLOCK, PC_BLOCK, PC_BLOCK))
+            if (a != NODATA).any():
+                return False
+    return True
+
+
+def add_point_clouds(cat, crs, windows, cache):
+    """For windows no DEM gives ground: the point-cloud tiles over them, from the newest survey whose blocks there
+    aren't known to be empty (one survey a window per call: call again for the windows still without ground), each
+    survey a unit after every DEM survey in the catalogue. (catalogue, {url: blocks} to make)"""
+    import pandas as pd, geopandas as gpd
+    from rasterio.warp import transform_bounds
+    idx = ept_index(cache)
+    if not idx or not windows:
+        return cat, {}
+    here = rasterio.crs.CRS.from_epsg(crs)
+    merc = rasterio.crs.CRS.from_epsg(3857)
+    eb = [box(*e["bounds"]) for e in idx]
+    tree = shapely.STRtree(eb)
+    need, rows = {}, {}
+    for w in windows:
+        mb = transform_bounds(here, merc, *w)
+        hits = sorted(tree.query(box(*mb), predicate="intersects"),
+                      key=lambda k: _name_date(idx[k]["name"], "1900-01-01"), reverse=True)
+        for k in hits:
+            nm = idx[k]["name"]
+            mine = {}
+            for ix in range(int(mb[0] // PC_TILE), int(mb[2] // PC_TILE) + 1):
+                for iy in range(int(mb[1] // PC_TILE), int(mb[3] // PC_TILE) + 1):
+                    url = f"ept://{nm}/{ix}_{iy}.tif"
+                    b = blocks_for(tile_meta(url), mb, bs=PC_BLOCK)
+                    if b:
+                        mine[url] = (b, (nm, ix, iy))
+            if mine and all(_empty(u, b) for u, (b, _) in mine.items()):
+                continue                            # gridded before, no ground there: the next survey
+            for u, (b, r) in mine.items():
+                need.setdefault(u, set()).update(b)
+                rows[u] = r
+            break                                   # one survey a window per call
+    if not rows:
+        return cat, {}
+    t = pd.DataFrame([dict(title=u[6:], url=u, pub=None, project=f"PC:{nm}", survey=nm, src="pc",
+                           date=_name_date(nm)) for u, (nm, ix, iy) in rows.items()])
+    geo = gpd.GeoSeries([box(ix * PC_TILE, iy * PC_TILE, (ix + 1) * PC_TILE, (iy + 1) * PC_TILE)
+                         for nm, ix, iy in rows.values()], crs=3857).to_crs(4326)
+    t = gpd.GeoDataFrame(t, geometry=geo.values, crs=4326)
+    t["bbox"] = [dict(minX=g.bounds[0], minY=g.bounds[1], maxX=g.bounds[2], maxY=g.bounds[3]) for g in t.geometry]
+    tiles = gpd.GeoDataFrame(pd.concat([cat.tiles, t], ignore_index=True), geometry="geometry", crs=4326)
+    u = t.dissolve("project", aggfunc={"date": "max", "src": "first"}).reset_index().rename(columns={"date": "rank_date"})
+    u["workunit"] = u["project"]
+    u["tiles_as"] = u["project"]
+    units = gpd.GeoDataFrame(pd.concat([cat.units, u[["workunit", "tiles_as", "src", "rank_date", "geometry"]]],
+                                       ignore_index=True), geometry="geometry", crs=4326)
+    cat.tiles, cat.units = tiles, units             # (point clouds last: appended after every DEM survey)
+    return cat, need
 
 
 class Lidar:
@@ -436,7 +644,8 @@ class Lidar:
 
     def read(self, bounds, geom=None, max_gap=0.02):
         """(array, transform, work unit) from the newest survey whose tiles cover the window's centre and that has
-        no gap over max_gap inside geom; (None, transform, None) when none has."""
+        no gap over max_gap inside geom; failing that, from the surveys together (newest first) when they leave no
+        such gap; (None, transform, None) when they don't either."""
         x0, y0, x1, y1 = (float(np.floor(bounds[0])), float(np.floor(bounds[1])),
                           float(np.ceil(bounds[2])), float(np.ceil(bounds[3])))
         T = from_origin(x0, y1, 1.0, 1.0)
@@ -444,6 +653,7 @@ class Lidar:
         m = None
         if geom is not None:
             m = features.geometry_mask([geom], out_shape=(int(y1 - y0), int(x1 - x0)), transform=T, invert=True)
+        mos, mos_wu = None, None
         for _, u in _cands(self.units, bx).iterrows():
             t = self.tiles[(self.tiles["project"] == u["tiles_as"]) & self.tiles.intersects(bx)]
             if not len(t):
@@ -452,20 +662,31 @@ class Lidar:
             for url in t.url:
                 part = self._read_tile(url, x0, y0, x1, y1)
                 a = part if a is None else np.where(np.isnan(a), part, a)
+            mos, mos_wu = (a, str(u["workunit"])) if mos is None else (np.where(np.isnan(mos), a, mos), mos_wu)
             mm = m if m is not None else np.ones(a.shape, bool)
             if mm.any() and np.isnan(a[mm]).mean() > max_gap:
                 continue
-            hole = np.isnan(a) & mm
-            if hole.any() and (~np.isnan(a)).any():
-                # small holes (voids a survey left, under the max_gap share) from the nearest ground, as the 1 m
-                # product's own voids are filled: a path never stops at one
-                import scipy.ndimage as ndi
-                _, (ri, ci) = ndi.distance_transform_edt(np.isnan(a), return_indices=True)
-                a = np.where(hole, a[ri, ci], a)
-            if geom is not None:
-                a = np.where(m, a, np.nan)
-            return a, T, str(u["workunit"])
+            return self._fill(a, mm, m), T, str(u["workunit"])
+        # no one survey covers the window (a reach across two surveys' edge): the surveys together, newest first, each
+        # filling only where the ones before it have no ground (their heights agree within about 0.2 m)
+        if mos is not None:
+            mm = m if m is not None else np.ones(mos.shape, bool)
+            if not (mm.any() and np.isnan(mos[mm]).mean() > max_gap):
+                return self._fill(mos, mm, m), T, mos_wu
         return None, T, None
+
+    @staticmethod
+    def _fill(a, mm, m):
+        hole = np.isnan(a) & mm
+        if hole.any() and (~np.isnan(a)).any():
+            # small holes (voids a survey left, under the max_gap share) from the nearest ground, as the 1 m
+            # product's own voids are filled: a path never stops at one
+            import scipy.ndimage as ndi
+            _, (ri, ci) = ndi.distance_transform_edt(np.isnan(a), return_indices=True)
+            a = np.where(hole, a[ri, ci], a)
+        if m is not None:
+            a = np.where(m, a, np.nan)
+        return a
 
 
 OPR_DATASET = "Original Product Resolution (OPR) Digital Elevation Model (DEM)"
