@@ -335,21 +335,34 @@ function open(p, opts = {}) {
   readout();
   if (!wide()) window.scrollTo(0, 0); else $("#prof").scrollTop = 0;
   const h = "#id=" + encodeURIComponent(p.id);
-  if (opts.replace) history.replaceState({ prof: 1 }, "", h); else history.pushState({ prof: 1 }, "", h);
+  clearTimeout(hashT);
+  hist(opts.replace ? "replaceState" : "pushState", { prof: 1 }, h);
   return full(p).then(() => {
     if (seq !== openSeq) return;
     if (opts.mi != null) cx = nearest(p.d, opts.mi);
-    draw(); readout(); along(); setMapLink(); setHash();
+    draw(); readout(); along(); setMapLink(); setHash(true);
   }, err => { console.error(err); if (seq === openSeq) $("#chart").innerHTML = `<div class="wait">This profile didn't load (no connection?). Try again later.</div>`; });
 }
 function closeProf() {
   if (wide()) return;
   $("#prof").hidden = true; $("#finder").hidden = false; cur = null;
-  history.replaceState(null, "", location.pathname + location.search);
+  clearTimeout(hashT);
+  hist("replaceState", null, location.pathname + location.search);
 }
 // Back (the phone's swipe too) from a creek to the list, or to the creek before; a link's #id= or #q= opens its creek
 window.addEventListener("popstate", () => { if (location.hash.length > 1) fromHash(); else closeProf(); });
-const setHash = () => history.replaceState(history.state, "", "#id=" + encodeURIComponent(cur.id) + (cx != null ? "&mi=" + cur.d.mi[cx].toFixed(3) : ""));
+// The address follows the cursor (#id=&mi=), but not on every move: WebKit (every iPhone browser) throws after 100
+// history updates in 10 s, and a 2-second drag made that many, so the next creek's pushState threw and it never loaded
+// (2026-12-02). The address changes when the finger lifts, or once the mouse rests; a refused update is let go.
+let hashT = 0;
+function hist(how, state, url) {
+  try { history[how](state, "", url); } catch (e) { console.warn("history." + how + " refused:", e.message); }
+}
+function setHash(now) {
+  clearTimeout(hashT);
+  const go = () => cur && cur.d && hist("replaceState", history.state, "#id=" + encodeURIComponent(cur.id) + (cx != null ? "&mi=" + cur.d.mi[cx].toFixed(3) : ""));
+  if (now) go(); else hashT = setTimeout(go, 400);
+}
 const spotText = (p, i) => `${p.name} · ${p.d.mi[i].toFixed(2)} mi · ${n0(p.d.ft[i])} ft`;
 const pinHash = (lat, lon, zoom, text) => `#${lat},${lon},${zoom},pin,${encodeURIComponent(text)}`;
 function setMapLink() {
@@ -378,6 +391,16 @@ const CH = { top: 18, elev: 210, gap: 8, steep: 36, band: 7 };
 function niceStep(x) { const e = Math.pow(10, Math.floor(Math.log10(x))), f = x / e; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * e; }
 function nearest(d, mi) { let lo = 0, hi = d.mi.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (d.mi[m] < mi) lo = m; else hi = m; } return mi - d.mi[lo] <= d.mi[hi] - mi ? lo : hi; }
 const anchor = (x, W) => x > W * .75 ? "end" : x < W * .25 ? "start" : "middle";
+// the cursor moves on its own: a finger's drag no longer redraws the whole chart on every move (stuttered on an iPhone)
+let geo = null;
+function placeCursor() {
+  const g = document.getElementById("gcur"); if (!g || !geo || !cur || !cur.d) return;
+  const d = cur.d, show = cx != null && geo.inView(d.mi[cx]);
+  g.style.display = show ? "" : "none"; if (!show) return;
+  const x = geo.X(d.mi[cx]).toFixed(1);
+  g.firstChild.setAttribute("x1", x); g.firstChild.setAttribute("x2", x);
+  g.lastChild.setAttribute("cx", x); g.lastChild.setAttribute("cy", geo.yE(d.ft[cx]).toFixed(1));
+}
 function draw() {
   const p = cur, d = p.d, el = $("#chart"); if (!d) return;
   const W = el.clientWidth || 360, n = d.mi.length;
@@ -448,9 +471,10 @@ function draw() {
   for (let v = Math.ceil(view[0] / stepMi) * stepMi; v <= view[1] + 1e-9; v += stepMi)
     s += `<text class="g-t" x="${X(v)}" y="${H - 8}" font-size="10.5" text-anchor="${X(v) < 20 ? "start" : X(v) > W - 20 ? "end" : "middle"}">${+v.toFixed(2)} mi</text>`;
   s += `<text class="g-t" x="${L}" y="${CH.top - 6}" font-size="10.5">${view[0] > 0 ? "" : "Head"}</text><text class="g-t" x="${Rr}" y="${CH.top - 6}" font-size="10.5" text-anchor="end">${view[1] < p.len - 1e-6 ? "" : "Mouth"}</text>`;
-  if (cx != null && inView(d.mi[cx])) { const x = X(d.mi[cx]);
-    s += `<line class="g-cur" x1="${x}" x2="${x}" y1="${CH.top}" y2="${H - 20}" stroke-width="1.5" stroke-dasharray="3 3"/><circle class="g-dot" cx="${x}" cy="${yE(d.ft[cx])}" r="7" stroke-width="3"/>`; }
+  s += `<g id="gcur"><line class="g-cur" y1="${CH.top}" y2="${H - 20}" stroke-width="1.5" stroke-dasharray="3 3"/><circle class="g-dot" r="7" stroke-width="3"/></g>`;
   el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${s}</svg>`;
+  geo = { X, yE, inView };
+  placeCursor();
   const has = st => d.drops.some(x => x.status === st);
   $("#key").innerHTML = `<span><i class="ramp">${RAMP.map(c => `<i style="background:${c}"></i>`).join("")}</i>Fish score ${LOW}→100</span>` +
     (d.falls.length ? `<span><svg width="12" height="12" viewBox="0 0 24 24"><path class="g-fall" d="${STAR}"/></svg>Mapped falls</span>` : "") +
@@ -494,7 +518,7 @@ function copyText(t, btn) {
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
 }
 function setCursor(i, scroll) {
-  cx = i; draw(); readout(); setMapLink(); setHash();
+  cx = i; placeCursor(); readout(); setMapLink(); setHash();
   document.querySelectorAll(".ev").forEach(e => e.classList.toggle("sel", Math.abs(+e.dataset.mi - cur.d.mi[i]) < 0.03));
   if (scroll) $("#readout").closest(".card").scrollIntoView({ block: "start", behavior: "smooth" });
 }
@@ -504,16 +528,22 @@ function setCursor(i, scroll) {
   const at = e => { const r = $("#chart").getBoundingClientRect(), x = e.clientX - r.left;
     const mi = view[0] + (x - CH.L) / (CH.R - CH.L) * (view[1] - view[0]); return nearest(cur.d, Math.max(view[0], Math.min(view[1], mi))); };
   const ok = e => cur && cur.d && e.target.closest && e.target.closest("#chart");
+  // moves come faster than frames: keep the last, act on it once a frame
+  let pend = null, raf = 0;
+  const move = e => { pend = e; if (!raf) raf = requestAnimationFrame(() => { raf = 0; const q = pend; pend = null;
+    if (q && cur && cur.d) { setCursor(at(q)); sendSpot("hover"); } }); };
+  const flush = () => { if (raf) { cancelAnimationFrame(raf); raf = 0; } if (pend && cur && cur.d) setCursor(at(pend)); pend = null; };
   document.addEventListener("pointerdown", e => { if (!ok(e)) return; down = { x: e.clientX, moved: false }; setCursor(at(e)); sendSpot("hover"); });
   document.addEventListener("pointermove", e => {
-    if (!down) { if (e.pointerType === "mouse" && ok(e)) { setCursor(at(e)); sendSpot("hover"); } return; }
+    if (!down) { if (e.pointerType === "mouse" && ok(e)) move(e); return; }
     if (Math.abs(e.clientX - down.x) > 4) down.moved = true;
-    setCursor(at(e)); sendSpot("hover"); });
+    move(e); });
   document.addEventListener("pointerup", () => { if (!down) return;
+    flush();
     if (!down.moved && Date.now() - lastTap < 320) {       // a double tap: 3x closer around the spot
       const m = cur.d.mi[cx], w = (view[1] - view[0]) / 3;
       view = [Math.max(0, Math.min(cur.len - w, m - w / 2)), 0]; view[1] = Math.min(cur.len, view[0] + w); draw(); }
-    lastTap = Date.now(); down = null; lastSpot = null; sendSpot("pick"); });
+    lastTap = Date.now(); down = null; lastSpot = null; sendSpot("pick"); setHash(true); });
   document.addEventListener("pointercancel", () => { down = null; });
   let rt = 0; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => cur && cur.d && draw(), 100); });
 })();
@@ -593,7 +623,7 @@ function fromHash() {
     $("#miss").textContent = `No long profile for “${h.get("q")}”: profiles are drawn for creeks with 1.2 miles or more of channel named ` +
       `in the USGS hydrography, and for unnamed creeks that drain 0.77 sq mi and score 50 somewhere. Similar names are below.`;
     $("#miss").hidden = false;
-    history.replaceState(null, "", location.pathname + location.search);
+    hist("replaceState", null, location.pathname + location.search);
     if (wide() && st.rows[0]) open(st.rows[0], { replace: true });
   }
 }
