@@ -30,7 +30,8 @@ W, S = min(_W, HOME["lon"]) - 0.15, min(_S, HOME["lat"]) - 0.15
 E, N = max(_E, HOME["lon"]) + 0.15, max(_N, HOME["lat"]) + 0.15
 ext_path = major_path + ".extent.json"
 ext = json.load(open(ext_path)) if os.path.exists(ext_path) else None
-if not os.path.exists(major_path) or ext is None or not (ext[0] <= W and ext[1] <= S and ext[2] >= E and ext[3] >= N):
+import geomatch     # covers(): the saved box holds this one, give or take a last digit (another machine's reprojection)
+if not os.path.exists(major_path) or ext is None or not geomatch.covers(ext, (W, S, E, N)):
     q = f"""[out:json][timeout:600];
     way["highway"~"^(motorway|trunk|primary|secondary)(_link)?$"]({S},{W},{N},{E}); out geom;"""
     import netfetch      # the mirrors in turn; a timed-out (cut short) answer is not taken

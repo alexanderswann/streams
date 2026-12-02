@@ -77,6 +77,16 @@ def esri(url, bbox, fields, where="1=1", file_as=None):
     return valid_polygons(gpd.GeoDataFrame.from_features(feats, crs=4326)) if feats else gpd.GeoDataFrame(geometry=[], crs=4326)
 
 
+EXTENT_TOL_DEG = 1e-7       # 0.4 in: a box reprojected to degrees on another machine differs in a last digit
+
+
+def covers(ext, env, tol=EXTENT_TOL_DEG):
+    """A saved copy's box [w, s, e, n] holds this box (degrees), give or take tol: the same box reprojected on the
+    Linux build machine and on the Mac differs in a last digit, and a copy made on one is still the copy for the other
+    (2026-12-02: the Mac's offline rebuild of the laptop's s_sierra_test refetched wilderness.gpkg, and stopped)."""
+    return (ext[0] <= env[0] + tol and ext[1] <= env[1] + tol and ext[2] >= env[2] - tol and ext[3] >= env[3] - tol)
+
+
 def wilderness_path():
     """The Forest Service's wilderness areas over all study areas (data/raw/<area>/_shared/wilderness.gpkg, the area's UTM CRS),
     downloaded when missing or when the study areas have outgrown the box it was downloaded for. Shared by
@@ -92,8 +102,7 @@ def wilderness_path():
                         crs=CRS).to_crs(4326).total_bounds
     ext_path = path + ".extent.json"   # the box it was downloaded for
     ext = json.load(open(ext_path)) if os.path.exists(ext_path) else None
-    if not os.path.exists(path) or ext is None or not (ext[0] <= env[0] and ext[1] <= env[1] and ext[2] >= env[2]
-                                                      and ext[3] >= env[3]):
+    if not os.path.exists(path) or ext is None or not covers(ext, env):
         js = netfetch.fetch("GET", "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_Wilderness_01/MapServer/0/query",
                             headers=UA, timeout=300, params=dict(
                               where="1=1", geometry=",".join(map(str, env)), geometryType="esriGeometryEnvelope",
