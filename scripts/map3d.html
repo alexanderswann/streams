@@ -612,19 +612,26 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     FALL_KINDS.forEach(k => { if (!map.hasImage("fi-" + k)) map.addImage("fi-" + k, fallIcon(k), {pixelRatio: 2}); });
     const fallLayout = {visibility: "none", "icon-image": ["concat", "fi-", ["coalesce", ["get", "ic"], "fall"]],
       "icon-size": ["interpolate", ["linear"], ["zoom"], 7, ["*", 0.8, FALL_SIZE], 13, ["*", 1.2, FALL_SIZE]],
-      "symbol-sort-key": ["-", 0, ["coalesce", ["get", "rk"], 0]], "icon-allow-overlap": ["step", ["zoom"], false, 12, true],
+      "symbol-sort-key": ["-", 0, ["coalesce", ["get", "rk"], 0]], "icon-allow-overlap": true,
       "icon-padding": 1, "text-field": ["step", ["zoom"], "", 10.5, ["coalesce", ["get", "lb"], ""]], "text-size": 11.5,
       "text-font": ["Noto Sans Medium"], "text-offset": [0, 1.25], "text-anchor": "top", "text-optional": true,
       "text-max-width": 9, "text-line-height": 1.1};
     const fallPaint = {"text-color": "#0b3d91", "text-halo-color": "#fff", "text-halo-width": 1.6};
+    // Which icons a zoom shows: never one hiding another (the user, 2026-12-01: "when i zoom in the icon disappears, i
+    // dont want this to happen"; icons that collided hid each other below zoom 12, so one could show at a zoom and be
+    // gone at the next), but fewer far out, by the rank 06_map.py gives (rk: the height or drop in ft up to 300, +60 a
+    // swimming hole, +25 a likely or possible pool, +8 a source, +10 a name): 90 and up below zoom 8, 60 at 8, 45 at
+    // 9, all from 10. The least rank only falls as the map zooms in, so an icon once shown stays (option C of
+    // falls-swim/zoom-out-icons; B, every icon at every zoom, is this filter left out)
+    const fallFilter = [">=", ["coalesce", ["get", "rk"], 0], ["step", ["zoom"], 90, 8, 60, 9, 45, 10, 0]];
     const fallIds = [];
     if (D.unmapped) {
       src("unmapped", D.unmapped);
-      map.addLayer({id: "unmapped", type: "symbol", source: "unmapped", layout: fallLayout, paint: Object.assign({}, fallPaint, {"text-color": "#495057"})});
+      map.addLayer({id: "unmapped", type: "symbol", source: "unmapped", filter: fallFilter, layout: fallLayout, paint: Object.assign({}, fallPaint, {"text-color": "#495057"})});
       fallIds.push("unmapped");
     }
     src("falls", D.falls);
-    map.addLayer({id: "falls", type: "symbol", source: "falls", layout: fallLayout, paint: fallPaint});
+    map.addLayer({id: "falls", type: "symbol", source: "falls", filter: fallFilter, layout: fallLayout, paint: fallPaint});
     fallIds.push("falls");
     ov.push(["falls", (D.lbl || {}).falls || "Waterfalls & swimming holes", "<span style='color:#1971c2'>◆</span>", fallIds]);
     if (D.gauges) {
