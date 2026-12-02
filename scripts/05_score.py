@@ -1,6 +1,7 @@
 """Attribute DEM streams + drop candidates (perennial, remoteness, trout-elevation) for one region,
 score them, and write layers for the combined map (06_map.py). Run with REGION=<name>."""
 import json, os, re, time, shapely, numpy as np, pandas as pd, geopandas as gpd, rasterio
+from geomutil import xy_points
 from collections import defaultdict
 from rasterio.warp import calculate_default_transform, reproject, Resampling
 import matplotlib
@@ -1339,7 +1340,7 @@ for i, g in enumerate(geoms):
 # the 12 maps. Not where the lake's water goes on from a cell further off: below Palisades Dam crossbox puts it in at
 # NHD's cell, 480 m from the lake's last reach, and the Snake's first 580 m keeps no name.
 _starts = {end_key(g.coords[0]) for g in geoms}
-_end_tree = shapely.STRtree(shapely.points([g.coords[-1][:2] for g in geoms]))
+_end_tree = shapely.STRtree(xy_points(g.coords[-1][:2] for g in geoms))     # (a box with no reach: an empty tree)
 _low_r = s["low_channel"].to_numpy(bool)     # 03b's lines laid lower along NHD's lines (low_channel): no donor of another
 def donors_of(i):                            # reach, which reads its stem as without them
     """The reaches running into reach i: those ending at its start, else a lake's last reach ending a cell short."""

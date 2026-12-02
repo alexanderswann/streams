@@ -4,6 +4,7 @@ import json, os, colorsys, shapely, numpy as np, pandas as pd, geopandas as gpd,
 from html import escape as hesc
 from branca.element import MacroElement, Template
 import shapely.ops
+from geomutil import xy_points
 import rasterio
 from urllib.parse import quote
 from pyproj import Transformer
@@ -139,8 +140,8 @@ def draw_through(s_ll):
     line = np.array([g is not None and g.geom_type == "LineString" for g in sm]) & ~low_
     rk = s_ll.sid.str.split(":").str[0].values
     pos = np.flatnonzero(line)
-    heads = shapely.STRtree(shapely.points([sm[i].coords[0][:2] for i in pos]))
-    ends = shapely.STRtree(shapely.points([sm[i].coords[-1][:2] for i in pos]))
+    heads = shapely.STRtree(xy_points(sm[i].coords[0][:2] for i in pos))
+    ends = shapely.STRtree(xy_points(sm[i].coords[-1][:2] for i in pos))
     all_lines = shapely.STRtree(sm[pos])
     ras, recs, bur, n_bur, m_bur = {}, [], {}, 0, 0.0
     # 1. each break: the path below it, the reach it runs into (if any) and the reach that ends above it (if any)
@@ -206,7 +207,7 @@ def draw_through(s_ll):
     # an edge) is carried on by the crossing that starts where it ends
     loose = [k for k, r in enumerate(recs) if r["hit"] is None]
     if loose:
-        tails = shapely.STRtree(shapely.points([recs[k]["pts"][-1] for k in loose]))
+        tails = shapely.STRtree(xy_points(recs[k]["pts"][-1] for k in loose))
         for k, r in enumerate(recs):
             if r["up"] is None and r["kind"] == "edge" and r["ex"] is not None:
                 pt = shapely.Point(r["ex"], r["ey"])
@@ -240,7 +241,9 @@ def draw_through(s_ll):
     lo_g = [net_rows(left_out(f"{MAP_OUT}/{r_}")).to_crs(EPSG) for r_ in done
             if os.path.exists(f"{MAP_OUT}/{r_}/buried_reaches.gpkg")]
     lo_g = pd.concat(lo_g, ignore_index=True) if lo_g else None
-    lo_end = shapely.points([g_.coords[-1][:2] for g_ in lo_g.geometry.values]) if lo_g is not None else None
+    if lo_g is not None and not len(lo_g):    # files there, all empty (no buried reach on the map): nothing to read
+        lo_g = None
+    lo_end = xy_points(g_.coords[-1][:2] for g_ in lo_g.geometry.values) if lo_g is not None else None
     lo_km2 = ((lo_g.area_full_km2 if "area_full_km2" in lo_g else lo_g.area_km2).fillna(lo_g.area_km2).to_numpy(float)
               if lo_g is not None else None)
     lo_t = shapely.STRtree(lo_end) if lo_g is not None and len(lo_g) else None
