@@ -49,6 +49,9 @@ GROUPS = [
      "the heat limit in the fish score."),
     ("trout", "Trout waters and trout records", "Designated and documented trout water, and the surveys, stocking and "
      "sightings named in the popups. The fish score draws on these and on most of the sections here."),
+    ("hatches", "Hatches and what to fish with", "The trout calendar's hatches and its flies, spin lures and baits for "
+     "each half-month: the insects' seasons, the water temperatures they hatch at, and the patterns and sizes anglers "
+     "use."),
     ("lakes", "Lakes, depths and lake access", "Lake outlines, levels, depth contours, fish and the ways onto them."),
     ("falls", "Waterfalls and swimming holes", "The known falls and swimming holes; the drops the terrain shows are "
      "under Streams."),
@@ -471,8 +474,53 @@ SOURCES = [
     S("inat", "trout", "iNaturalist", "iNaturalist and its observers", "https://www.inaturalist.org/",
       "Wildlife sightings shared by the public, confirmed by other observers.",
       "Research-grade sightings of rainbow and brown trout (brook and cutthroat trout too in some areas) with an "
-      "exact location, as trout records.", "all", "iNaturalist's terms of use apply.",
+      "exact location, as trout records; and every verifiable sighting's week of the year, of mayflies, caddisflies, "
+      "stoneflies, midges, ants, beetles and grasshoppers round each map, for the trout calendar's hatches and what to "
+      "fish with (counts only).", "all", "iNaturalist's terms of use apply.",
       "https://www.inaturalist.org/pages/terms", hosts=("api.inaturalist.org",)),
+
+    # ---- hatches and what to fish with (troutcal.py FLY_*; facts and pattern names, nothing copied) ----
+    S("nc_hatch", "hatches", "North Carolina Hatch Chart",
+      "North Carolina Wildlife Resources Commission and Trout Unlimited", "https://www.ncwildlife.gov/media/3078/download",
+      "A month-by-month chart of the hatches on North Carolina's trout streams, with patterns and hook sizes (2019).",
+      "The Southeast's hatches, their months and the flies and sizes for them, on the maps' calendars.", "all",
+      "Cited for its facts; nothing reproduced."),
+    S("orvis_hatch", "hatches", "Eastern hatch chart", "Orvis",
+      "https://howtoflyfish.orvis.com/choosing-equipment/equipment-articles/471-eastern-hatch-chart",
+      "The eastern mayfly, caddis and stonefly hatches with their months and hook sizes.",
+      "The Northeast's hatch names and sizes.", "all", "Cited for its facts; nothing reproduced."),
+    S("ffp_greys", "hatches", "Greys River, Wyoming hatch chart", "The Fly Fishing Place",
+      "https://theflyfishingplace.com/pages/greys-river-wyoming-hatch-chart",
+      "A western river's hatches by month (salmonflies, golden stones, PMDs, yellow sallies, mahogany duns, BWOs), with "
+      "sizes.", "The West's hatch months and sizes, checked against the Jackson map's calendar.", "all",
+      "Cited for its facts; nothing reproduced."),
+    S("cutthroat_temps", "hatches", "Water temperatures and bug hatches", "Cutthroat Anglers (Silverthorne, Colorado)",
+      "https://fishcolorado.com/blogs/cutthroat-anglers-blog/water-temperatures-and-bug-hatches-cutthroat-anglers",
+      "The water temperatures at which the West's hatches come off: midges, blue-winged olives, caddis, salmonflies, "
+      "green drakes and PMDs (2016).", "The hatches' water-temperature windows, and that a river falling back through a "
+      "temperature doesn't bring back the hatches it passed.", "all", "Cited for its facts; nothing reproduced."),
+    S("jhfc_salmonfly", "hatches", "The salmonfly pilgrimage", "Jackson Hole Fly Company",
+      "https://jacksonholeflycompany.com/blogs/fly-fishing-tips/salmonfly-pilgrimage-chasing-hatch-up-elevation",
+      "When salmonflies hatch around Jackson, by water temperature and elevation.",
+      "The salmonflies' water temperatures and timing.", "all", "Cited for its facts; nothing reproduced."),
+    S("midcurrent", "hatches", "Hendrickson and Pennsylvania green drake hatches", "MidCurrent",
+      "https://midcurrent.com/v2/how-to-fish-the-hendrickson-hatch-timing-flies-and-techniques/",
+      "The Hendrickson hatch's water temperature, and the green drake's timing on Pennsylvania's freestone streams.",
+      "Those hatches' water temperatures and months.", "all", "Cited for its facts; nothing reproduced.",
+      note="Also its \"Pennsylvania Green Drake hatch\": "
+           "https://midcurrent.com/v2/pennsylvania-green-drake-hatch-timing-rivers-and-how-to-fish-it/"),
+    S("idfg_tips", "hatches", "Catch more trout with these time-tested tips", "Idaho Fish and Game",
+      "https://idfg.idaho.gov/press/catch-more-trout-or-your-first-these-time-tested-tips",
+      "Spin tackle and bait for trout: small inline spinners on rivers and streams, worms in spring.",
+      "The spin lures' sizes and the baits.", "all", "Cited for its facts; nothing reproduced."),
+    S("gadnr_trout", "hatches", "Trout fishing", "Georgia Department of Natural Resources, Wildlife Resources Division",
+      "https://georgiawildlife.com/Fishing/Trout",
+      "Light spinning tackle and the baits for trout, bumped along the bottom of pools.",
+      "The baits and how they are fished.", "all", "Cited for its facts; nothing reproduced."),
+    S("mdc_trout", "hatches", "Trout fishing tips", "Missouri Department of Conservation",
+      "https://mdc.mo.gov/fishing/species/trout/trout-fishing-tips",
+      "Hooks and weights for salmon eggs and other trout baits.", "The baits' hooks.", "all",
+      "Cited for its facts; nothing reproduced."),
 
     # ---- lakes ----
     S("lidar", "lakes", "3DEP 1-meter lidar elevation", "U.S. Geological Survey",

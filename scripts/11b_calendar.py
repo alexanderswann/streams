@@ -13,7 +13,8 @@ Downloads (netfetch.py: time limits, the last good copy when one fails), each ke
   - the USGS Water Data API's daily discharge flags (estimated, ice) since 2000-10-01 at 02b's gauges
     (_shared/calendar/flags_<site>.csv), several gauges to a request
   - iNaturalist's verifiable records by week of the year in the area's boxes: all, mayflies and caddisflies, the big
-    stoneflies, and ants, beetles and grasshoppers (netcache: calendar-inat-*)
+    stoneflies, and ants, beetles and grasshoppers; and, in a box troutcal.FLY_PAD deg round them, all and each of
+    troutcal.FLY_GROUPS' hatches, for what to fish with (netcache: calendar-inat-*)
   AREA=ne_ct ../.venv/bin/python 11b_calendar.py
 """
 import os, json, time, numpy as np, pandas as pd, geopandas as gpd, rasterio
@@ -140,21 +141,25 @@ oxygen = tc.oxygen_season(do_res, temp, elev)
 print(f"oxygen: saturation at {max(oxygen['n'])} sites at most a half-month; by half-month {oxygen['sat']}")
 
 
-def inat(taxa):
+def inat(taxa, pad=None):
+    """Records by week in the area's box padded by tc.HATCH_PAD deg (pad None), or by pad deg (the fly groups)."""
+    d = tc.HATCH_PAD if pad is None else pad
+
     def get():
-        p = dict(swlat=S_ - tc.HATCH_PAD, swlng=W_ - tc.HATCH_PAD, nelat=N_ + tc.HATCH_PAD, nelng=E_ + tc.HATCH_PAD,
+        p = dict(swlat=S_ - d, swlng=W_ - d, nelat=N_ + d, nelng=E_ + d,
                  interval="week_of_year", verifiable="true", **({"taxon_id": taxa} if taxa else {}))
         r = netfetch.fetch("GET", "https://api.inaturalist.org/v1/observations/histogram", headers=UA, timeout=120, params=p)
         return r.json()["results"]["week_of_year"]
-    name = f"calendar-inat-{netfetch.key(taxa or 'all', round(W_, 2), round(S_, 2), round(E_, 2), round(N_, 2))}"
+    box_ = (round(W_, 2), round(S_, 2), round(E_, 2), round(N_, 2)) + (() if pad is None else (pad,))
+    name = f"calendar-inat-{netfetch.key(taxa or 'all', *box_)}"
     return netfetch.last_good(name, get, "iNaturalist records by week")
 
 
-def inat_or_none(taxa, what):
-    """A further iNaturalist series (the big stoneflies, the terrestrials): None, with a NOTE, where it can't be had
-    (the calendar then goes without it)."""
+def inat_or_none(taxa, what, pad=None):
+    """A further iNaturalist series (the big stoneflies, the terrestrials, the fly groups): None, with a NOTE, where it
+    can't be had (the calendar then goes without it)."""
     try:
-        return inat(taxa)
+        return inat(taxa, pad)
     except Exception as e:             # noqa: BLE001 (no answer and no earlier copy)
         print(f"NOTE: iNaturalist {what} not fetched and no earlier copy ({e}); the calendar goes without them")
         return None
@@ -175,6 +180,18 @@ print(f"hatches: {sum(hatch['n']):,} aquatic insect records (mayflies, caddisfli
 print(f"relative to the year's share by half-month: aquatic {hatch['rel']}")
 if hatch.get("terr"):
     print(f"terrestrial {hatch['terr']['rel']}")
+# what to fish with: each hatch group's records in a box tc.FLY_PAD deg round the area (troutcal.FLY_GROUPS)
+try:
+    fly = tc.fly_curves({g["k"]: inat_or_none(g["taxa"], g["k"], tc.FLY_PAD) for g in tc.FLY_GROUPS},
+                        inat(None, tc.FLY_PAD), (W_ + E_) / 2 < tc.FLY_WEST_LON)
+    by_water = {g["k"]: g.get("t") for g in tc.FLY_GROUPS}
+    how = lambda k, v: (" (not here)" if v["n"] < tc.FLY_PRESENT else "" if not by_water[k] and v["n"] >= tc.FLY_TIMED
+                        and max(v["rel"]) >= tc.FLY_PEAK else " (by water temperature)")
+    print(f"hatch groups ({'west' if fly['west'] else 'east'}), records within {tc.FLY_PAD} deg: "
+          + ", ".join(f"{k} {v['n']:,}{how(k, v)}" for k, v in fly["g"].items()))
+except Exception as e:                 # noqa: BLE001 (no answer and no earlier copy: no fly lines)
+    print(f"NOTE: iNaturalist's records round the area not fetched and no earlier copy ({e}); no fly lines")
+    fly = None
 
 # ---- per reach: the horizon, the state and its time zone ----
 states = gpd.read_file(f"zip://{NATIONAL}/tl_2024_us_state.zip", columns=["STUSPS"]).to_crs(4326)
@@ -215,6 +232,6 @@ print(f"time zone UTC{tz0:+d}{' with daylight saving time' if dst0 else ''}" + (
 oxylow = tc.low_oxygen_sites(do_res, do_st, pd.concat(named_reaches, ignore_index=True) if named_reaches else None)
 print(f"low oxygen: {len(oxylow)} oxygen sites with a month at least half under {tc.OXY_LOW[2]:.0f} mg/L"
       + "".join(f"\n  {s[4]} ({s[2]}): " + ", ".join(f"{tc.MON[m - 1]} {lo} of {n}" for m, n, lo, _ in s[7]) for s in oxylow))
-json.dump(tc.table(water, gauges, ice, clarity, oxygen, hatch, int(tz0), bool(dst0), oxylow), open(f"{MAP_OUT}/calendar.json", "w"),
+json.dump(tc.table(water, gauges, ice, clarity, oxygen, hatch, int(tz0), bool(dst0), oxylow, fly), open(f"{MAP_OUT}/calendar.json", "w"),
           separators=(",", ":"))
 print(f"calendar.json: {os.path.getsize(f'{MAP_OUT}/calendar.json'):,} bytes")

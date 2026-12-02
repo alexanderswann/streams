@@ -57,6 +57,10 @@ oxygen) and bugs (as hatches). Each comes from data the area has, the same way i
 Spawning, information only (no part of the score; spawn()): for the trout the reach's records or designations name
 (sp) and wild brook trout water, the half-months each spawns in on the reach's own water and how long its eggs stay
 in the gravel, so the popup can say to watch for redds and not wade on them (the report's K5).
+What to fish with, information only (no part of the score; FLY_* below, map_calendar.js fly(); the user's choice of
+2026-12-02): in each half-month the hatches likely on the reach (FLY_GROUPS: each insect group's iNaturalist season
+round the area at the reach's own timing, else the water temperature it hatches at; in the water it lives in) and a few
+flies, spin lures and baits for them and for the water: the card's "Now" line and the calendar's half-months.
 The trout-research report of 2026-11-30 (the overview's notes, trout-research.md: sections 4.2 and 5, K1-K6) weighed
 each part against the literature; its sources for the parts added then are named where they are used below.
 The page works all of it out from a few numbers per reach (map_calendar.js: cz, the horizon and, where it isn't the
@@ -170,6 +174,129 @@ SPP = {"B": "brook", "N": "brown", "R": "rainbow", "C": "cutthroat"}   # the pag
 # between the dam and the site, which runs at least as low. Below Blue Ridge Dam (1 of 5 October readings) and the Nantahala it finds none.
 OXY_LOW = (4, 0.5, 6.0, 5.0, 2)
 MIN_SITES = 4                                    # a WQP half-month with fewer sites takes its neighbours' values
+
+# ---- what to fish with (map_calendar.js fly(): the card's "Now" line and each half-month's lines; no part of any
+# score). The user, 2026-12-02: "i really like the info about what could be good to fish, can we add more info about
+# that?", choosing "What to fish with": the hatches and likely flies and lures for the season and the water type. On a
+# reach in a half-month, fly() names the hatches likely on and a few flies, spin lures and baits, from these tables:
+#  - FLY_GROUPS: the insect groups anglers name as hatches (iNaturalist taxa), each with the water it lives in (hab:
+#    drainage area km2 and gradient % ranges, None for no bound; a river from FLY_C big km2 has riffles whatever its
+#    gradient, which is small), a weight (which first when several are on; wc: in water under FLY_C dry) and its
+#    named hatches by side of the continent (E, W: east or west of FLY_WEST_LON, as hatch guides split them; * both),
+#    each with the water temperature it comes off at (C; ph: r while the water warms, f while it cools, s while it
+#    warms and through the summer top, * any time) and
+#    its flies: nymph, emerger, dry (null where anglers fish none). Within a group the first hatch whose window holds
+#    the reach's water names it (Quill Gordons, then March Browns, then light Cahills as the water warms).
+#  - When: the group's iNaturalist records by week in a box FLY_PAD deg round the area (fly_curves()), read at the
+#    reach's own timing (hatch_shift(), as the aquatic curve is), on where they reach their year's share and half their
+#    peak, the water within FLY_SLACK C of the hatch's window; where the box has fewer than FLY_TIMED records (most of
+#    the West's groups) or they hardly have a season (peak under FLY_PEAK x the year's share: blue-winged olives, whose
+#    records come mostly from summer lights, not from their spring and fall hatches), and for the groups timed by the
+#    water alone (t), the water temperature: in the window. Either way a hatch that comes as the water warms (ph r) or
+#    cools (f) is named only then, and not on the reach's summer top (within FLY_TOP C of its warmest), where only
+#    summer-long hatches (*) come off: a river that falls back through a temperature doesn't bring back the hatches
+#    it passed (Cutthroat Anglers 2016), and a cold mountain creek's summer is not spring. A group with fewer than
+#    FLY_PRESENT records in the box is not there (no Isonychia or fall Pycnopsyche caddis around Jackson).
+# Water temperatures: midges hatch in almost any water above freezing, steadily from about 42 F; blue-winged olives at
+# 46-56 F in spring and again in fall; the first caddis at about 56 F; salmonflies with the water in the mid 50s; green
+# drakes from about 58 F; PMDs with the day's peak near 60 F (Cutthroat Anglers, "Water Temperatures and Bug Hatches",
+# 2016, daily highs: the calendar's water is a half-month's mean, a few degrees lower); salmonfly nymphs move from about
+# 50 F and come off at 55-58 F (Jackson Hole Fly Company 2026); Hendricksons at about 50-54 F (MidCurrent).
+# Months, sizes and patterns: the North Carolina Hatch Chart (NC Wildlife Resources Commission and Trout Unlimited,
+# 2019: midges, BWOs and early black stoneflies in winter; Quill Gordons and Blue Quills in late March; Hendricksons,
+# March Browns, giant stoneflies and black and mottled brown caddis in April; sulphurs, light Cahills, green sedges in
+# May-June; yellow and golden stoneflies and the dun variant, Isonychia, in summer; terrestrials June-September), the
+# Orvis Eastern Hatch Chart (the Northeast's sizes) and The Fly Fishing Place's Greys River, Wyoming, hatch chart (inside
+# the Jackson map: salmonflies #2-6 and golden stones #6-10 in June, PMDs #16-18 and yellow sallies, then mahogany duns
+# and BWOs in the fall). Pennsylvania green drakes (Ephemera guttulata) come in mid May to early June on freestones
+# (MidCurrent); Hex and white flies (Ephoron) come off soft beds of big slow rivers and lakes; Tricos, white millers and
+# Callibaetis on slow, weedy water.
+FLY_PAD, FLY_PRESENT, FLY_TIMED, FLY_PEAK, FLY_SLACK, FLY_TOP, FLY_WEST_LON = 2.0, 3, 40, 1.5, 1.0, 1.0, -100.0
+FLY_GROUPS = [
+    # key, iNaturalist taxa, weight, hab [area min, area max, gradient min, gradient max], hatches
+    # midges hatch all year (the North Carolina chart lists them in every month), the main hatch in cold water
+    dict(k="midges", taxa="53275", w=0.25, wc=0.6, t=1, hab=[None, None, None, None], v=[
+        ["*", 0.5, 30, "*", "midges", "#18-24", "#20 Zebra Midge", "#20 midge pupa", "#20 Griffith's Gnat"]]),
+    dict(k="bwo", taxa="48009", w=0.8, t=1, hab=[None, None, None, None], v=[
+        ["*", 5.5, 12.5, "*", "BWOs", "#18-22", "#18 Pheasant Tail", "#18 BWO emerger", "#20 Parachute BWO"]]),
+    dict(k="winterstones", taxa="172900,173394", w=0.55, hab=[None, None, 0.3, None], v=[
+        ["*", 3, 10, "*", "little black stoneflies", "#16-18", "#16 black stonefly nymph", None,
+         "#18 black Elk Hair Caddis"]]),
+    dict(k="quills", taxa="81975", w=0.6, hab=[None, None, None, 6], v=[
+        ["E", 6, 12, "r", "Blue Quills", "#16-18", "#18 Pheasant Tail", None, "#18 Blue Quill"],
+        ["W", 7, 14, "f", "Mahogany Duns", "#16", "#16 Pheasant Tail", None, "#16 Mahogany Dun"]]),
+    dict(k="heptageniidae", taxa="48006", w=0.85, hab=[None, None, 0.5, None], v=[
+        ["E", 8, 11.5, "r", "Quill Gordons", "#12-14", "#12 Hare's Ear", "#12 Quill Gordon wet fly", "#12 Quill Gordon"],
+        ["E", 11, 14.5, "r", "March Browns", "#10-12", "#12 March Brown nymph", "#12 March Brown emerger",
+         "#12 March Brown"],
+        ["E", 12.5, 22, "s", "light Cahills", "#14-18", "#14 Hare's Ear", "#14 Cahill emerger", "#14 Light Cahill"],
+        # the West's summer clingers (Pink Alberts, pale evening duns); its spring March Browns (Rhithrogena) are the
+        # Pacific slope's, which no map has yet
+        ["W", 11, 18, "s", "Cahills", "#14-16", "#14 Hare's Ear", "#14 Cahill emerger", "#14 Light Cahill"]]),
+    dict(k="ephemerella", taxa="123602", w=0.9, hab=[None, None, 0.3, None], v=[
+        ["E", 9, 13, "r", "Hendricksons", "#14", "#14 Hendrickson nymph", "#14 Hendrickson emerger", "#14 Red Quill"],
+        ["E", 12.5, 20, "s", "sulphurs", "#14-18", "#16 Pheasant Tail", "#16 sulphur emerger", "#16 Sulphur Parachute"],
+        ["W", 10, 17, "s", "PMDs", "#16-18", "#16 PMD nymph", "#16 PMD emerger", "#16 PMD Sparkle Dun"]]),
+    dict(k="drunella", taxa="173719", w=0.9, hab=[10, None, 0.5, None], v=[
+        ["W", 11, 13.5, "r", "green drakes", "#10-12", "#10 green drake nymph", "#10 green drake emerger",
+         "#10 Green Drake"],
+        ["W", 13.5, 17, "s", "Flavs", "#14-16", "#14 Pheasant Tail", "#14 Flav emerger", "#14 Flav"]]),
+    dict(k="ephemera", taxa="173672", w=0.95, hab=[20, None, None, 2], v=[
+        ["E", 13, 18, "r", "green drakes", "#8-10", "#10 green drake nymph", "#10 green drake emerger",
+         "#10 Green Drake"],
+        ["W", 13, 18, "r", "brown drakes", "#10-12", "#10 brown drake nymph", "#10 brown drake emerger",
+         "#10 Brown Drake"]]),
+    dict(k="isonychia", taxa="177635", w=0.8, hab=[30, None, None, 4], v=[
+        ["E", 15, 23, "*", "Isonychia", "#10-12", "#12 Isonychia nymph", None, "#12 Slate Drake"]]),
+    dict(k="trico", taxa="172898", w=0.75, hab=[50, None, None, 1], v=[
+        ["*", 16, 24, "*", "Tricos", "#22-24", "#22 Pheasant Tail", None, "#22 Trico spinner"]]),
+    dict(k="hex", taxa="51112", w=0.9, hab=[300, None, None, 0.3], v=[
+        ["*", 17, 25, "r", "Hex", "#6-8", "#6 Hex nymph", "#6 Hex emerger", "#6 Hex dun"]]),
+    dict(k="whitefly", taxa="81983", w=0.8, hab=[1000, None, None, 0.3], v=[
+        ["E", 20, 27, "*", "white flies", "#12-14", None, None, "#12 White Wulff"]]),
+    dict(k="callibaetis", taxa="174572", w=0.6, hab=[None, 300, None, 0.3], v=[
+        ["*", 13, 22, "*", "Callibaetis", "#14-16", "#16 Callibaetis nymph", "#16 Callibaetis emerger",
+         "#16 Parachute Adams"]]),
+    dict(k="grannom", taxa="172761,174228,172831", w=0.8, hab=[None, None, 0.3, None], v=[
+        ["E", 9, 14, "r", "black caddis", "#14-16", "#16 caddis pupa", "#16 Sparkle Pupa", "#16 dark Elk Hair Caddis"],
+        ["W", 8, 13, "r", "Mother's Day caddis", "#14-16", "#16 caddis pupa", "#16 Sparkle Pupa",
+         "#16 dark Elk Hair Caddis"]]),
+    dict(k="caddis", taxa="62163", w=0.8, hab=[10, None, 0.3, None], v=[
+        ["*", 12, 22, "*", "tan caddis", "#12-16", "#14 caddis larva", "#14 Sparkle Pupa", "#14 Elk Hair Caddis"]]),
+    dict(k="greensedge", taxa="91754", w=0.5, hab=[None, None, 1, None], v=[
+        ["*", 10, 16, "r", "green sedges", "#14-16", "#14 green rock worm", "#14 green Sparkle Pupa",
+         "#14 light Elk Hair Caddis"]]),
+    dict(k="fallcaddis", taxa="211801", w=0.75, hab=[None, 300, None, None], v=[
+        ["E", 8, 16, "f", "fall caddis", "#8-10", "#10 cased caddis", "#10 caddis pupa", "#10 brown Elk Hair Caddis"]]),
+    dict(k="octcaddis", taxa="173897", w=0.8, hab=[30, None, 0.5, None], v=[
+        ["W", 6, 13, "f", "October caddis", "#8-10", "#8 October caddis pupa", None, "#8 orange Stimulator"]]),
+    dict(k="whitemiller", taxa="176822", w=0.6, hab=[100, None, None, 1], v=[
+        ["E", 18, 26, "*", "white millers", "#12-14", "#14 caddis pupa", None, "#14 white caddis"]]),
+    dict(k="sallies", taxa="85690,177636", w=0.7, hab=[None, None, 0.5, None], v=[
+        ["*", 10, 18, "s", "yellow sallies", "#14-16", "#14 Hare's Ear", None, "#14 Yellow Sally"]]),
+    dict(k="goldens", taxa="154347", w=0.9, hab=[None, None, 0.5, None], v=[
+        ["*", 11, 18, "r", "golden stones", "#6-10", "#8 golden stone nymph", None, "#8 Stimulator"]]),
+    dict(k="salmonflies", taxa="47503", w=1.0, hab=[30, None, 0.5, None], v=[
+        ["W", 10, 15, "r", "salmonflies", "#4-6", "#6 Pat's Rubber Legs", None, "#4 foam salmonfly"],
+        ["E", 9, 15, "r", "giant stoneflies", "#4-8", "#6 black stonefly nymph", None, "#6 Stimulator"]]),
+]
+# The terrestrials (TERR_TAXA's groups, in their own season) and the flies for the water and the season, whatever is
+# hatching: streamers in high or cold water and for big browns at dusk; a worm in high water; an egg where trout spawn
+# (spawn()) or salmon run; a scud on tailwaters and limestone water; attractor dries in summer pocket water and for
+# brook and cutthroat trout; a searching nymph. Spin, by the creek's size (drainage km2): 1/32-1/16 oz on small
+# streams, 1/16-1/8 oz on bigger ones (Idaho Fish and Game: inline spinners #00-#1 on rivers and streams; Mepps and
+# Panther Martin sizes), a size up and bright in high water, slow near the bottom in cold water. Bait, where the water's
+# rules allow it (the maps show no regulations): worms all year (Idaho Fish and Game: the best spring bait), salmon
+# eggs in the fall and winter, crickets or hoppers in late summer, bumped along the bottom of pools (Georgia DNR;
+# Missouri Department of Conservation: a #10-16 hook for eggs).
+FLY_TERR = {"ants": "#16 black ant", "beetles": "#14 foam beetle", "hoppers": "#10 foam hopper"}
+FLY_MORE = dict(streamer=["#10 olive Woolly Bugger", "#6 sculpin streamer"], worm="#12 San Juan worm", egg="#14 egg",
+                scud="#16 scud", attractor=["#14 Parachute Adams", "#12 Stimulator", "#14 Royal Wulff"],
+                nymph=["#16 Pheasant Tail", "#10 Pat's Rubber Legs"])
+FLY_SPIN = [[30, "1/32-1/16-oz inline spinner"], [600, "1/16-1/8-oz spinner or small spoon"],
+            [None, "1/8-1/4-oz spoon or spinner"]]
+FLY_C = dict(cold=7.0, nymph=8.0, dry=11.0, warm=19.0, high=1.8, big=300.0, name=0.3)   # C; flow x typical day; km2;
+# name: the card names a hatch whose weight x season reaches it (summer midges don't crowd out the terrestrials)
 
 # ---- time zones, for the clock times only: each state's standard offset (h) and daylight saving time; states the
 # zone line crosses by a rough line (a reach near it may read an hour off)
@@ -404,6 +531,29 @@ def hatch_curves(aq, allobs, stone=None, terr=None):
         out["terr"] = dict(rel=[round(sum(r[h] for r in g.values()) / len(g), 3) for h in range(HALF)],
                            n=[int(v) for v in sum(_weeks(terr[k]) for k in g)], g=g)
     return out
+
+
+def fly_curves(groups, allobs, west):
+    """The part of LBL["cal"]["fly"] 11b_calendar.py measures: each FLY_GROUPS group's records by week in the box
+    FLY_PAD deg round the area ({key: records}, None where they couldn't be had: the group is left out) as rel (its
+    share by half-month over the year's share among all records there, allobs: _rel()) and n (its records there); west:
+    the area lies west of FLY_WEST_LON (the hatches' names and windows by side)."""
+    L = _weeks(allobs)
+    g = {}
+    for k, v in groups.items():
+        if v is not None:
+            w = _weeks(v)
+            g[k] = dict(n=int(w.sum()), rel=_rel(w, L))
+    return dict(west=bool(west), g=g)
+
+
+def fly_table(fly):
+    """LBL["cal"]["fly"]: fly_curves()'s part with the rules map_calendar.js fly() reads (None: no fly lines)."""
+    if fly is None:
+        return None
+    return dict(fly, groups=[{k: g[k] for k in ("k", "w", "wc", "t", "hab", "v") if k in g} for g in FLY_GROUPS],
+                pres=FLY_PRESENT, timed=FLY_TIMED, peak=FLY_PEAK, slack=FLY_SLACK, top=FLY_TOP, terr=FLY_TERR,
+                more=FLY_MORE, spin=FLY_SPIN, c=FLY_C)
 
 
 # ---- the horizon along each reach ----
@@ -733,9 +883,9 @@ def spawn(p, tab, cal=None):
     return out
 
 
-def table(water, gauges, ice, clarity, oxygen, hatch, tz, dst, oxylow=None):
+def table(water, gauges, ice, clarity, oxygen, hatch, tz, dst, oxylow=None, fly=None):
     """LBL["cal"]: the area's tables, as map_calendar.js reads them. gauges: flow_shapes()'s, each with its ice
-    shares (ice_shapes(), by site) appended; oxylow: low_oxygen_sites()'s."""
+    shares (ice_shapes(), by site) appended; oxylow: low_oxygen_sites()'s; fly: fly_curves()'s."""
     return dict(water=water, gauges=[g + [ice.get(g[4])] for g in gauges], clarity=clarity, oxygen=oxygen, hatch=hatch,
                 oxylow=oxylow or [], oxy_low=list(OXY_LOW),
                 tz=tz, dst=dst, thermal=THERMAL, flow=FLOW, dry=[DRY.start, DRY.stop], year_round=YEAR_ROUND,
@@ -744,7 +894,8 @@ def table(water, gauges, ice, clarity, oxygen, hatch, tz, dst, oxylow=None):
                 hshift=list(HATCH_SHIFT), stone=[STONE_SEASON, STONE_MIN], terr_word=[TERR_WORD, TERR_SEASON],
                 spawn=dict(fall=list(SPAWN_FALL_C), fall_months={k: list(v) for k, v in SPAWN_FALL_MONTHS.items()},
                            eggs=EGGS_UNTIL, spring=list(SPAWN_SPRING_C), spring_min=SPRING_MIN, eggs_spring=EGGS_SPRING,
-                           cutt=CUTT_PEAK, cutt_len=CUTT_LEN, spp=SPP))
+                           cutt=CUTT_PEAK, cutt_len=CUTT_LEN, spp=SPP),
+                fly=fly_table(fly))
 
 
 # ---- the map step (06_map.py) ----

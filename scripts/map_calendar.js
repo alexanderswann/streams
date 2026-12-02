@@ -11,6 +11,9 @@
 // From the trout-research report (2026-11-30, K1-K6; sources in troutcal.py): the aquatic hatches read at the reach's
 // own timing (its water), the big stoneflies with them, the terrestrials beside them, the time of day's "evening often
 // best" and "nymphs near the bottom", and a spawning note for the trout the reach names (sp), information only.
+// What to fish with (the user, 2026-12-02; troutcal.py FLY_*, fly() below): in each half-month the hatches likely on
+// the reach and a few flies, spin lures and baits for them and for the water; the card's "Now" line (map_shell.js)
+// takes the short form, troutCal.fly().
 (function () {
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const CH = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_";
@@ -315,9 +318,91 @@
     return inRun(h, g.a, g.b) ? `${N} spawning: watch for redds (clean, pale gravel), don't wade on them`
       : g.e !== g.b && inRun(h, (g.b + 1) % 24, g.e) ? `${N} eggs in the gravel: step around redds` : ""; }).filter(Boolean);
 
+  // ---- what to fish with (troutcal.py FLY_*: the hatch groups with the water they live in and the temperatures they
+  // come off at, the flies, spin lures and baits; the user's "What to fish with", 2026-12-02). On reach p in
+  // half-month h: the hatches likely on (each group's iNaturalist season round the area, read at the reach's own
+  // timing as the aquatic curve is, else the water's temperature on the right side of the year; in water the group
+  // lives in), a fly for each by the water's temperature (nymph, emerger, dry), then the flies, lures and baits for
+  // the water and the season: terrestrials in their season, a scud on tailwaters and limestone water, an egg where the
+  // reach's trout spawn or salmon run, a worm and streamers in high water, small streamers slow in cold water, a
+  // sculpin streamer at dusk for big browns. {hatch: [{name, sz, fly}], flies, str, short, spin, bait}; null where the
+  // area's tables have no fly part (an older calendar.json)
+  const cap = s => s && s[0].toUpperCase() + s.slice(1);
+  function fly(p, h, cal, sw) {
+    const T = tab(), F = T && T.fly;
+    if (!F || !p) return null;
+    cal = cal || calendar(p);
+    if (!cal) return null;
+    const c = cal[h], t = c.T, C = F.c, side = F.west ? "W" : "E", sp = String(p.sp || "");
+    const a = +p.a || 0, gr = p.gr == null ? null : +p.gr;
+    // the side of the reach's year: warming from its coldest half-month to its warmest, cooling back; within F.top C
+    // of its warmest it is the summer top, where only summer-long hatches (*) come off
+    let hot = 0, cold0 = 0;
+    for (let i = 1; i < 24; i++) { if (cal[i].T > cal[hot].T) hot = i; if (cal[i].T < cal[cold0].T) cold0 = i; }
+    const top = t > cal[hot].T - F.top, side2 = top ? "" : inRun(h, cold0, hot) ? "r" : "f";
+    // the water the group lives in: drainage area (km2) and gradient (%) within its bounds
+    const habOk = b => (b[0] == null || a >= b[0]) && (b[1] == null || a < b[1]) &&
+      (gr == null || ((b[2] == null || a >= C.big || gr >= b[2]) && (b[3] == null || gr <= b[3])));
+    const stage = f => t < C.nymph ? f[0] || f[1] || f[2] : t < C.dry ? f[1] || f[0] || f[2] : f[2] || f[1] || f[0];
+    const hatch = [];
+    for (const g of F.groups) {
+      const d = F.g[g.k];
+      if (!d || d.n < F.pres || !habOk(g.hab)) continue;
+      const pk = d.rel[0] === null ? 0 : Math.max(...d.rel), timed = !g.t && d.n >= F.timed && pk >= F.peak;
+      let s = 0.8;
+      if (timed) { const r = at(d.rel, h - (c.sh || 0)); if (r < Math.max(1, 0.5 * pk)) continue; s = r / pk; }
+      // its named hatch whose window holds the water (timed by the records: the nearest within F.slack), on its side
+      // of the reach's year (warming, cooling; the summer top for summer-long hatches only)
+      const dist = v => t < v[1] ? v[1] - t : t >= v[2] ? t - v[2] : 0;
+      const v = g.v.filter(v => (v[0] === "*" || v[0] === side) && (v[3] === "*" || v[3] === side2 || v[3] === "s" && side2 !== "f"))
+        .sort((x, y) => dist(x) - dist(y))[0];
+      if (!v || dist(v) > (timed ? F.slack : 0)) continue;
+      hatch.push({k: g.k, name: v[4], sz: v[5], fly: stage(v.slice(6, 9)), s: (g.wc && t < C.dry ? g.wc : g.w) * s});
+    }
+    hatch.sort((x, y) => y.s - x.s);
+    // the terrestrials then in their own season (hatchWords' groups), from the water's warm half on
+    const tw = T.terr_word, tg = T.hatch && T.hatch.terr, terr = [];
+    if (tg && c.relT !== null && c.relT >= tw[0] && t >= C.dry)
+      Object.keys(F.terr).forEach(k => { if (tg.g[k] && tg.g[k][h] >= tw[1]) terr.push(F.terr[k]); });
+    const high = c.ratio >= C.high, cold = t < C.cold, big = a >= C.big, brown = /n/i.test(sp);
+    // eggs drift while the reach's trout spawn and the half-month after (spawn()); salmon spawn in the fall
+    // (Sep-Nov), steelhead in the spring (Mar-May)
+    const sws = (sw || spawn(p, cal)).some(x => inRun(h, x[1], (x[2] + 1) % 24));
+    const eggs = sws || (/[koypua]/i.test(sp.replace(/\d/g, "")) && h >= 16 && h <= 21) || (/s/i.test(sp) && h >= 4 && h <= 9);
+    // the named hatches' flies first, then the terrestrials, the water's own (scud, egg, worm), the lesser hatches'
+    const flies = [], add = f => { if (f && !flies.includes(f)) flies.push(f); };
+    hatch.slice(0, 3).filter(x => x.s >= C.name).forEach(x => add(x.fly));
+    terr.forEach(add);
+    if ((c.tw || p.dr) && t >= 4) add(F.more.scud);
+    if (eggs) add(F.more.egg);
+    if (high) add(F.more.worm);
+    hatch.slice(0, 3).forEach(x => add(x.fly));
+    if (!hatch.length && !cold && t >= C.dry)
+      add(gr != null && gr >= 3 ? F.more.attractor[1] : /[bc]/i.test(sp) || c.brook ? F.more.attractor[2] : F.more.attractor[0]);
+    if (flies.length < 3) add(side === "W" && gr != null && gr >= 1 && a >= 30 ? F.more.nymph[1] : F.more.nymph[0]);
+    const sm = big ? F.more.streamer[1] : F.more.streamer[0];
+    const str = cold ? [sm + " slow in deep runs", "small streamers in deep runs"]
+      : high ? [sm + " along the banks", "streamers along the banks"]
+      : big && brown && t < C.warm ? [F.more.streamer[1] + " at dusk", "a sculpin streamer at dusk"] : null;
+    const names = hatch.filter(x => x.s >= C.name).slice(0, 2).map(x => x.name);
+    const pick = flies.slice(0, str ? 2 : 3).concat(str ? [str[1]] : []);
+    const short = (names.length ? cap(names.join(" and ")) + " hatching · try " : "Try ") + pick.join(", ");
+    const sz = F.spin.find(x => x[0] == null || a < x[0])[1];
+    const how = [high ? "a size up and bright" : "", cold ? "slow near the bottom" : ""].filter(Boolean).join(", ");
+    const spin = sz + (how ? ", " + how : "") + (big && brown && !cold ? " · a 3-in minnow plug at dusk" : "");
+    const bait = ["worms", eggs || h >= 18 || h <= 5 ? "salmon eggs" : "", terr.includes(F.terr.hoppers) ? "crickets or hoppers" : "",
+                  p.ss != null ? "dough bait for stocked trout" : ""].filter(Boolean).join(", ");
+    return {hatch, flies, str, short, spin, bait};
+  }
+  const flyLines = k => !k ? "" : `<div class="calfk">` +
+    (k.hatch.length ? `<div><span class="calt">Hatching</span> ${esc(k.hatch.slice(0, 3).map(x => `${x.name} ${x.sz}`).join(", "))}</div>` : "") +
+    `<div><span class="calt">Flies</span> ${esc(k.flies.concat(k.str ? [k.str[0]] : []).join(", "))}</div>` +
+    `<div><span class="calt">Spin</span> ${esc(k.spin)}</div>` +
+    `<div><span class="calt">Bait, where allowed</span> ${esc(k.bait)}</div></div>`;
+
   // g: the USGS gauge on the reach's creek (06_map.py: p.g); under "now" its latest reading, beside the flow's note
-  // (map_gauges.js fills the line when the popup opens)
-  function detail(cal, h, nowH, g, sw, ox) {
+  // (map_gauges.js fills the line when the popup opens); p: the reach, for what to fish with
+  function detail(cal, h, nowH, g, sw, ox, p) {
     const c = cal[h], [, w] = why(c), [lab] = cls(c);
     const line = xs => { const s = xs.filter(Boolean).map(esc).join(" · "); return s && s[0].toUpperCase() + s.slice(1); };
     return `<b>${h === nowH ? "Now, " : ""}${hName(h)}</b>: ${lab} (${c.score})` + (w ? ` · ${w}` : "") +
@@ -326,6 +411,7 @@
       `<div>${line([clarWords(c), [oxyWords(c), ox ? oxNow(ox, h) : ""].filter(Boolean).join(", "), hatchWords(c)])}</div>` +
       `<div>${esc(sunWords(c))} · <i>${esc(todWords(c))}</i></div>` +
       (sw ? spawnNow(sw, h).map(s => `<div>${esc(s)}</div>`).join("") : "") +
+      (p ? flyLines(fly(p, h, cal, sw)) : "") +
       `<div class="cdm calk">Darker = better · tap a half-month · conditions only, not legal seasons</div>`;
   }
 
@@ -364,7 +450,7 @@
     const key = ++seq, nowH = now(), sw = spawn(p, cal), T = tab();
     const ox = oxyNotes(p).map(i => { const s = T.oxylow[i];
       return {s, mi: 111.2 * Math.hypot(p.y - s[1], (p.x - s[0]) * Math.cos(rad(p.y))) / 1.609344}; });
-    kept[key] = {cal, nowH, g: p.g, sw, ox};
+    kept[key] = {cal, nowH, g: p.g, sw, ox, p};
     const cells = cal.map(c => { const [lab, q] = cls(c);
       return `<i class="${q}${c.h === nowH ? " now sel" : ""}" title="${hName(c.h)}: ${lab} ${c.score}"></i>`; }).join("");
     const [best, worst] = summary(cal);
@@ -380,7 +466,7 @@
       (p.dh ? `<div class="calw"><span class="calt">${dhBand ? '<i class="caldk"></i>' : ""}Delayed harvest</span> ${esc(p.dh.replace(/^Delayed harvest /, ""))}</div>` : "") +
       (sw.length ? `<div class="calw"><span class="calt">Spawning</span> ${esc(spawnLine(sw))}</div>` : "") +
       (ox.length ? `<div class="calw"><span class="calt">Oxygen</span> ${esc(oxLine(ox))}</div>` : "") +
-      `<div class="cald">${detail(cal, nowH, nowH, p.g, sw, ox)}</div></td></tr>`;
+      `<div class="cald">${detail(cal, nowH, nowH, p.g, sw, ox, p)}</div></td></tr>`;
   };
   // a tap on the row: the half-month under the finger, its reasons below. The calendar is marked as tapped and the
   // pages re-place the popup ("fs-toggle"): on a phone they keep it in view whole, as they do the fish score's open
@@ -391,7 +477,7 @@
     const r = strip.getBoundingClientRect(), h = Math.min(23, Math.max(0, Math.floor((ev.clientX - r.left) / r.width * 24)));
     strip.querySelectorAll("i").forEach((c, i) => c.classList.toggle("sel", i === h));
     const box = el.parentNode.querySelector(".cald");
-    if (box) { box.innerHTML = detail(k.cal, h, k.nowH, k.g, k.sw, k.ox); if (window.gaugeLive) gaugeLive.fill(box); }
+    if (box) { box.innerHTML = detail(k.cal, h, k.nowH, k.g, k.sw, k.ox, k.p); if (window.gaugeLive) gaugeLive.fill(box); }
     el.parentNode.classList.add("tapped");
     ev.stopPropagation();
     document.dispatchEvent(new CustomEvent("fs-toggle", {detail: el}));
@@ -404,7 +490,7 @@
     window.fsRow.cal = true;
   }
   // the maps' "When" choice: the fish score scaled by how half-month h rates on the creek (null: no calendar here)
-  window.troutCal = {calendar, score, spawn, oxyNotes, name: hName, now,
+  window.troutCal = {calendar, score, spawn, oxyNotes, name: hName, now, fly: (p, h) => fly(p, h == null ? now() : h),
                      fishIn: (p, h) => { const s = score(p, h); return s === null ? null : Math.round(p.fs * s / 100); },
                      ready: () => !!tab()};
 
@@ -424,6 +510,7 @@
       ".q4{background:#104281}.q3{background:#1c5cab}.q2{background:#2a78d6}.q1{background:#5598e7}.q0{background:#86b6ef}" +
       ".cald{margin-top:4px;padding:4px 6px;background:#f4f6f8;border-radius:6px;line-height:1.35}" +
       ".pp .cald b{font-size:12px}.cdm{color:#6b7280}.calk{font-size:10.5px;margin-top:1px}" +
+      ".calfk{margin-top:4px;padding-top:3px;border-top:1px solid #dde2e8}" +
       // the "When" choice under the fish score's colour key (map_drainages.js, map3d.html)
       ".calwhen{display:flex;align-items:center;gap:6px;margin:5px 0 3px;font-size:12px;color:#1d1d1f}" +
       ".calwhen select{font:inherit;font-size:12px;flex:1;min-width:0;border:1px solid #c9ced6;border-radius:5px;" +

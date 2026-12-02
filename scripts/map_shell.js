@@ -158,6 +158,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 .sh-card .sh-now{border-radius:10px;padding:7px 10px;margin-top:10px;background:#f1f3f5}
 .sh-card .sh-now.good{background:#ebf6ec}.sh-card .sh-now.good b{color:#2b8a3e}
 .sh-card .sh-now.fair{background:#fff6e5}.sh-card .sh-now.fair b{color:#b35c00}
+.sh-card .sh-fly{margin-top:4px;padding-top:4px;border-top:1px solid rgba(0,0,0,.08)}
 .sh-card .sh-trip{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:9px;color:#343a40}
 .sh-card .sh-trip span{display:flex;align-items:center;gap:5px}.sh-card .sh-trip .shi{width:18px;height:18px;color:#6c757d}
 .sh-card .sh-warn{margin-top:8px}.sh-card .sh-warn div{color:#a61e4d}
@@ -695,6 +696,10 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       const sc = +((/\((\d+)\)/.exec(first) || [])[1] || 0), tod = $("i", cald);
       const now = make("div", "sh-now " + (sc >= 55 ? "good" : sc >= 35 ? "fair" : ""));
       now.innerHTML = `<b>${esc(first.replace(/^Now, /, "Now (").replace(/:/, "):").replace(/\s*\(\d+\)/, ""))}</b>` + (tod ? ` · ${esc(tod.textContent)}` : "");
+      // what to fish with now: the hatches likely on and a few flies (map_calendar.js troutCal.fly; the user's "What
+      // to fish with", 2026-12-02); the calendar's half-months give more
+      const fk = window.troutCal && troutCal.fly ? troutCal.fly(p) : null;
+      if (fk && fk.short) now.insertAdjacentHTML("beforeend", `<div class="sh-fly">${esc(fk.short)}</div>`);
       parts.push(now);
     }
     const accRow = rowOf(tbl, "Access"), t = accRow ? trip(accRow.cells[1].textContent) : "";
