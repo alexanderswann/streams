@@ -1,6 +1,6 @@
 """What a test deploy of one map rebuilds (the overview's rule, 2026-12-02: page-only where it can, else 06_map, and
 12_profiles if touched; the test site shows UI experiments, not a full rebuild).
-    python plan.py <root> <map> <old scripts dir> [<new scripts dir>]
+    python plan.py <root> <map> <old scripts dir> [<new scripts dir> [<main's scripts dir>]]
 <old scripts dir> holds the code the root's map was built with (the baseline's scripts/, or the last deploy's);
 <new scripts dir> (default <root>/scripts) the code now (main + the patches). The files that differ are matched with the files each step loaded in
 its latest run on this map (output/<map>/build_stamp.json, "code"). Prints one line, "none" or "do" and the actions:
@@ -18,7 +18,8 @@ build_stamp.py, netfetch.py, buildslot) is left out."""
 import filecmp, json, os, re, subprocess, sys
 
 root, area, old = sys.argv[1], sys.argv[2], sys.argv[3]
-scr = sys.argv[4] if len(sys.argv) > 4 else os.path.join(root, "scripts")     # the code now, if not the root's
+scr = sys.argv[4] if len(sys.argv) > 4 and sys.argv[4] else os.path.join(root, "scripts")   # the code now, if not the root's
+mainscr = sys.argv[5] if len(sys.argv) > 5 else None     # main's own code (no patches): its drift is noted, not rebuilt
 PLUMBING = {"build_stamp.py", "netfetch.py"}
 steps = subprocess.run([os.path.join(root, ".venv/bin/python"), "build_stamp.py", "steps"], cwd=scr,
                        capture_output=True, text=True, check=True).stdout.split()
@@ -54,6 +55,16 @@ h6 = set(hit.get("06_map", [])) - {"profiles.html"}
 h12 = set(hit.get("12_profiles", [])) - {"map3d.html"}
 # the files 06_map puts into the pages as they are (06_map.py: _page_file("<name>")), by the code being deployed
 INLINE = set(re.findall(r'_page_file\("([^"]+)"\)', open(os.path.join(scr, "06_map.py")).read()))
+PAGES = {"map3d.html", "profiles.html"} | INLINE
+# main's drift (the overview, 2026-12-02): a file the patches leave as main has it, changed on main since the root was
+# built, and not page code: the test map keeps that step's old output (noted, as for the steps before 06_map), so a UI
+# patch deploy stays on the page-only fast path. Page code from main still goes in. (deploy.sh: REBUILD_MAIN=1 runs it.)
+drift = set()
+if mainscr:
+    same = lambda f: os.path.isfile(os.path.join(mainscr, f)) and os.path.isfile(os.path.join(scr, f)) and \
+        filecmp.cmp(os.path.join(mainscr, f), os.path.join(scr, f), shallow=False)
+    drift = {f for f in (h6 | h12) - PAGES if same(f)}
+    h6, h12 = h6 - drift, h12 - drift
 if h6:
     if h6 <= {"map3d.html"} | INLINE:
         do += (["page:map3d.html"] if "map3d.html" in h6 else []) + [f"inline:{f}" for f in sorted(h6 & INLINE)]
@@ -71,3 +82,6 @@ for s in steps[:i6]:          # config.py is read by every step: named once, not
         print(f"note {s}: {', '.join(h[:5])}" + (" ..." if len(h) > 5 else ""))
 if "config.py" in changed:
     print("note every step: config.py")
+for s, h in (("06_map", sorted(drift & set(hit.get("06_map", [])))), ("12_profiles", sorted(drift & set(hit.get("12_profiles", []))))):
+    if h:
+        print(f"note {s} (main's change, not rebuilt): {', '.join(h[:5])}" + (" ..." if len(h) > 5 else ""))

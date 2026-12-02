@@ -21,6 +21,9 @@
 #    deploy prints the laptop's command: `deploy.sh build origin/test/<label>` there builds the site in its own root and
 #    sends it with tools/worker/push_dir.sh; then `deploy.sh publish <label>` on the Mac takes it from the inbox
 #    (tools/worker/receive_dir.sh's checks), checks the pages, pushes it and deletes the branch.
+#  - main's own changes since a root's build that are not page code (a file the patches leave as main has it) are
+#    noted, not rebuilt: the test map keeps that step's old output, as for the steps before 06_map (the overview,
+#    2026-12-02); REBUILD_MAIN=1 rebuilds them.
 #  - LOCAL=1: the Mac builds it all, as before 2026-12-02 (through scratchrun.sh, in the critical lane): the fallback.
 #    LAPTOP=1: the laptop builds it, even page code only.
 # Each root keeps the code its map was built with (scripts/, and .test_site_built), so the Mac's and the laptop's never
@@ -100,10 +103,18 @@ tree_of() {      # tree_of <commit> <dir>: the commit's tree but output/ (its tr
                  # are old copies a build replaces; unpacked over a built map they broke its creek profiles, 2026-12-02)
   git -C $P archive $1 -- $(git -C $P ls-tree --name-only $1 | grep -vx output) | tar -x -C $2 || die "$1's tree did not unpack"
 }
+main_scripts() { # main_scripts <commit>: its scripts/ in $H/main/, for plan.py (main's own non-page changes are noted, not
+                 # rebuilt: the overview, 2026-12-02); REBUILD_MAIN=1 rebuilds them too
+  MAINSCR=""
+  [[ -n ${REBUILD_MAIN:-} ]] && return
+  rm -rf $H/main; mkdir -p $H/main
+  git -C $P archive $1 -- scripts | tar -x -C $H/main || die "$1's scripts did not unpack"
+  MAINSCR=$H/main/scripts
+}
 rebuild_maps() { # 2. per map
   typeset -gA rebuilt
   for m in $MAPS; do
-    plan=("${(@f)$(cd $ROOT/scripts && ../.venv/bin/python $S/plan.py $ROOT $m $ROOT/.base_scripts)}") || die "plan.py failed on $m"
+    plan=("${(@f)$(cd $ROOT/scripts && ../.venv/bin/python $S/plan.py $ROOT $m $ROOT/.base_scripts "" ${MAINSCR:-})}") || die "plan.py failed on $m"
     say "2. $m: $plan[1]$([[ -n ${FROM:-} ]] && echo " (FROM=$FROM given)")"
     for l in ${plan[2,-1]}; do [[ $l == note* ]] && say "   NOTE ${l#note } (the test map keeps that step's old output)"; done
     run=(); done_=()
@@ -274,6 +285,7 @@ if [[ $MODE == build ]]; then
   main=$(git -C $P rev-parse --short $base)
   code="main $main$( (( ${#pnames} )) && echo " + ${(j:, :)pnames}")"
   say "== test build $(pt) on $(uname -n): $ref ($code), maps $MAPS"
+  main_scripts $base
   root_ready
   tree_of $sha $ROOT
   say "   code: $code"
@@ -299,6 +311,7 @@ code="main $main$( (( ${#patches} )) && echo " + ${(j:, :)pnames}")"
 # where: page code only against this Mac's root -> here, now; a step to run -> the laptop (LOCAL=1: here)
 NEXT=$H/next; rm -rf $NEXT; mkdir -p $NEXT
 git -C $P archive main -- scripts | tar -x -C $NEXT || die "main's scripts did not unpack"
+main_scripts main
 for i in {1..${#patches}}; do
   (( ${#patches} )) || break
   (cd $NEXT && git apply --include='scripts/*' $patches[$i] 2>&1) ||
@@ -312,7 +325,7 @@ elif [[ -z ${LOCAL:-} ]]; then
     where=laptop; why="the Mac's test root has no build to start from"
   else
     for m in $MAPS; do
-      d=$(cd $ROOT/scripts && ../.venv/bin/python $S/plan.py $ROOT $m $ROOT/scripts $NEXT/scripts | head -1) || die "plan.py failed on $m"
+      d=$(cd $ROOT/scripts && ../.venv/bin/python $S/plan.py $ROOT $m $ROOT/scripts $NEXT/scripts ${MAINSCR:-} | head -1) || die "plan.py failed on $m"
       [[ $d == *run:* ]] && { where=laptop; why="$m: $d"; }
     done
   fi
