@@ -129,6 +129,11 @@ the Mac.
   tested from GNU rsync 3.5 through the forced command. The fallback is the Extreme drive by hand: copy
   `~/fishing-outbox/maps/<map>/` and `~/fishing-outbox/MANIFEST_<map>.json` (as `MANIFEST.json`) into the Mac's
   inbox `maps/<map>/`, then run receive_map.sh.
+- Saved downloads (netfetch's last good copies) are named by a hash of the request. A box reprojected on the laptop
+  can differ from the Mac's in a last digit, so floats count to 10 significant digits in that name. The names from
+  before stay readable, so the Mac's existing copies still serve offline runs.
+- The two machines' GDAL builds compress GeoTIFFs differently: the same cells in other bytes. compare_builds.py
+  reads rasters, GeoPackages and tables whose bytes differ, and counts the same content as the same.
 - The fish-score diagram uses Helvetica Neue, which Linux lacks. That doesn't matter: the Mac redraws it after
   promotion.
 - Mac-only on purpose: `publish_site.sh`, `phone_sync.sh`, `promote.py`, `15_preview.py`, `backup_to_x10.sh`.

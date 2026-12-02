@@ -377,9 +377,30 @@ def _dir():
     return d
 
 
+_LEGACY = {}      # key -> the name the same request had before 2026-12-01 (see key())
+
+
+def _even(x):
+    """Floats to 10 significant digits, in lists, tuples and dicts too: a box reprojected on another machine (the
+    Linux build machine, tools/worker/) can differ from the Mac's in a last digit, and its copies must keep one name."""
+    if isinstance(x, float):
+        return float(f"{x:.10g}")
+    if isinstance(x, (list, tuple)):
+        return [_even(v) for v in x]
+    if isinstance(x, dict):
+        return {k: _even(v) for k, v in x.items()}
+    return x
+
+
 def key(*parts):
-    """A short stable name for a request's identity (url, query, box ...)."""
-    return hashlib.sha1(json.dumps(parts, sort_keys=True, default=str).encode()).hexdigest()[:12]
+    """A short stable name for a request's identity (url, query, box ...), the same on every machine: floats count to
+    10 significant digits (2026-12-01; a degree's tenth digit is under 0.4 in). The name the request had before, from
+    the full floats, stays readable: last_good() reads a copy kept under it (the Mac's saved copies, and baselines)."""
+    k = hashlib.sha1(json.dumps(_even(list(parts)), sort_keys=True, default=str).encode()).hexdigest()[:12]
+    old = hashlib.sha1(json.dumps(parts, sort_keys=True, default=str).encode()).hexdigest()[:12]
+    if old != k:
+        _LEGACY[k] = old
+    return k
 
 
 def note(msg):
@@ -437,6 +458,7 @@ def last_good(name, fetch, what, also=()):
     """fetch()'s result, saved as `name`'s last good copy; when fetch() fails, that copy (see the module's docstring),
     or else the first there of the copies under the older names `also`. A Partial answer is used and not saved."""
     path = f"{_dir()}/{name}.json.gz"
+    also = list(also) + [name.replace(k, o) for k, o in _LEGACY.items() if k in name]     # its pre-2026-12-01 name
     olds = [path] + [f"{_dir()}/{a}.json.gz" for a in also]
     _copy_at_hand.append(any(os.path.exists(p) for p in olds))
     try:

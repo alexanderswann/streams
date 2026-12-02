@@ -9,7 +9,9 @@ compare reports:
            3 ft (1 m) from the other's
   reaches  output/<area>/stream_reaches_ranked.csv, by reach id (sid): reaches on one side only; for each column, the
            reaches whose value differs; the fish score's moves (any, 1+, 10+) and the water class's changes
-Exit status 0 when every file has the same bytes, else 1 (the report says how much the differences matter).
+Files whose bytes differ are read: the same raster cells, GeoPackage features or table rows count as "the same
+content" (the two machines' GDAL builds write the same values in other bytes). Exit status 0 when every file has the
+same bytes or content, else 1 (the report says how much the differences matter).
 """
 import hashlib, os, sys
 
@@ -63,6 +65,50 @@ def far(src, other, step=10.0, tol=1.0):
     return float(w[~hit].sum())
 
 
+def same_content(pa, pb):
+    """For two files whose bytes differ: True when what they hold is the same, a reason when it isn't, None when the
+    kind can't be read here. GeoTIFFs: the same grid, georeference, nodata and every cell (the two machines' GDAL
+    wheels compress differently); GeoPackages: every layer's columns, values and geometries; CSV and JSON: the same
+    rows or the same parsed value."""
+    ext = os.path.splitext(pa)[1].lower()
+    try:
+        if ext in (".tif", ".tiff"):
+            import numpy as np, rasterio
+            with rasterio.open(pa) as a, rasterio.open(pb) as b:
+                for k in ("crs", "transform", "width", "height", "count", "dtype", "nodata"):
+                    if a.profile.get(k) != b.profile.get(k):
+                        return f"{k} differs"
+                for i in range(1, a.count + 1):
+                    x, y = a.read(i), b.read(i)
+                    eq = (x == y) | (np.isnan(x) & np.isnan(y)) if x.dtype.kind == "f" else x == y
+                    if not eq.all():
+                        return f"{int((~eq).sum()):,} of {x.size:,} cells differ (band {i})"
+            return True
+        if ext == ".gpkg":
+            import pyogrio, geopandas as gpd, shapely
+            la, lb = (sorted(l for l, _ in pyogrio.list_layers(p)) for p in (pa, pb))
+            if la != lb:
+                return f"layers {la} vs {lb}"
+            for l in la:
+                a, b = gpd.read_file(pa, layer=l), gpd.read_file(pb, layer=l)
+                if list(a.columns) != list(b.columns) or len(a) != len(b):
+                    return f"layer {l}: {len(a)} vs {len(b)} rows or other columns"
+                if "geometry" in a and not all(shapely.to_wkb(a.geometry.values) == shapely.to_wkb(b.geometry.values)):
+                    return f"layer {l}: geometries differ"
+                if not a.drop(columns="geometry", errors="ignore").equals(b.drop(columns="geometry", errors="ignore")):
+                    return f"layer {l}: values differ"
+            return True
+        if ext == ".csv":
+            import pandas as pd
+            return True if pd.read_csv(pa, low_memory=False).equals(pd.read_csv(pb, low_memory=False)) else "rows differ"
+        if ext == ".json":
+            import json
+            return True if json.load(open(pa)) == json.load(open(pb)) else "values differ"
+    except Exception as e:                     # noqa: BLE001 (a file that won't open counts as different)
+        return f"not readable ({type(e).__name__})"
+    return None
+
+
 def manifest(root, area):
     for rel, p in files(root, area).items():
         print(f"{md5(p)}  {os.path.getsize(p):>11}  {rel}")
@@ -70,12 +116,17 @@ def manifest(root, area):
 
 def compare(ra, rb, area):
     fa, fb = files(ra, area), files(rb, area)
-    same, diff = [], []
+    same, alike, diff = [], [], []
     for rel in sorted(set(fa) & set(fb)):
-        (same if os.path.getsize(fa[rel]) == os.path.getsize(fb[rel]) and md5(fa[rel]) == md5(fb[rel]) else diff).append(rel)
+        if os.path.getsize(fa[rel]) == os.path.getsize(fb[rel]) and md5(fa[rel]) == md5(fb[rel]):
+            same.append(rel)
+        else:
+            c = same_content(fa[rel], fb[rel])
+            (alike if c is True else diff).append(rel if c in (True, None) else f"{rel} ({c})")
     only_a, only_b = sorted(set(fa) - set(fb)), sorted(set(fb) - set(fa))
     print(f"# {area}: A {ra}\n#{' ' * (len(area) + 2)}B {rb}\n")
-    print(f"files: {len(same)} the same bytes, {len(diff)} different, {len(only_a)} only in A, {len(only_b)} only in B")
+    print(f"files: {len(same)} the same bytes, {len(alike)} the same content in other bytes (rasters, GeoPackages, "
+          f"tables), {len(diff)} different, {len(only_a)} only in A, {len(only_b)} only in B")
     for label, rows in (("different", diff), ("only in A", only_a), ("only in B", only_b)):
         for rel in rows[:40]:
             print(f"  {label}: {rel}")
