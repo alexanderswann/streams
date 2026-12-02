@@ -238,6 +238,36 @@ SOURCES = [
       "Water Quality Portal. Washington (DC): National Water Quality Monitoring Council, United States Geological "
       "Survey (USGS), Environmental Protection Agency (EPA); 2021. https://doi.org/10.5066/P9QRKUVJ",
       hosts=("www.waterqualitydata.us",)),
+    S("usgs_temp", "temp", "USGS continuous water temperature (daily means)", "U.S. Geological Survey",
+      "https://waterdata.usgs.gov/",
+      "Water temperature logged every 15 minutes at USGS stream gauges, served as daily means by the Water Data API.",
+      "The July–August temperatures of the gauged streams the water-temperature estimate is fitted to: a logger's "
+      "summer, not one reading.",
+      "all", "Public domain for the most part (USGS); USGS asks to be credited.", USGS_TERMS,
+      "U.S. Geological Survey, Water Data for the Nation", hosts=("api.waterdata.usgs.gov",)),
+    S("usgs_temp2024", "temp", "Compilation of multi-agency water temperature observations for U.S. streams, "
+      "1894–2022", "U.S. Geological Survey (Oliver et al., 2024), from the US Forest Service's NorWeST, EcoSHEDS "
+      "(USGS / UMass) and USGS records", "https://doi.org/10.5066/P9EMWZ35",
+      "Daily stream temperatures from many agencies' loggers: in the West the NorWeST loggers of the national forests, "
+      "state agencies, tribes and watershed councils; in the Northeast the EcoSHEDS loggers of Connecticut DEEP, "
+      "Vermont Fish & Wildlife, volunteers and others.",
+      "The July–August temperatures of logged streams the water-temperature estimate is fitted to (the maps show "
+      "the estimate, not the loggers' records).",
+      "all", "CC0 1.0 (public domain); the release asks that the original data providers be acknowledged.",
+      "https://creativecommons.org/publicdomain/zero/1.0/",
+      "Oliver, S.K., et al., 2024, Compilation of multi-agency water temperature observations for U.S. streams, "
+      "1894-2022: U.S. Geological Survey data release, https://doi.org/10.5066/P9EMWZ35; with data from NorWeST "
+      "(US Forest Service), EcoSHEDS (USGS / UMass Amherst) and their contributing agencies",
+      hosts=("www.sciencebase.gov",), accessed=("_national/stream_temp_usgs2024/*.zip",)),
+    S("shen2017", "temp", "Shenandoah National Park air and water temperature loggers, 2012–2016",
+      "U.S. Geological Survey, Leetown Science Center (Johnson, Snyder & Hitt, 2017)",
+      "https://doi.org/10.5066/F7B56H72",
+      "Hourly water temperature at about 120 headwater sites in 17 Shenandoah watersheds.",
+      "The July–August temperatures of Shenandoah's headwater creeks the water-temperature estimate is fitted to.",
+      ["lexington_va"], "Public domain (USGS); USGS asks to be credited.", USGS_TERMS,
+      "Johnson, Z.C., Snyder, C.D., and Hitt, N.P., 2017, Air-water temperature data for the study of groundwater "
+      "influence on stream thermal regime: U.S. Geological Survey data release, https://doi.org/10.5066/F7B56H72",
+      hosts=("www.sciencebase.gov",), accessed=("_national/stream_temp_shen2017/*.csv",)),
     S("tcc", "temp", "Tree canopy cover (NLCD TCC), latest year, 30 m", "USDA Forest Service",
       "https://data.fs.usda.gov/geodata/rastergateway/treecanopycover/",
       "The share of each 30 m cell under tree canopy, mapped from satellite imagery.",
