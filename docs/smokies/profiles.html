@@ -2,11 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Creek Profiles</title>
 <script src="../lib/streams/load.js"></script>
-<script>StreamsLoad.prefetch(["profiles_data.js"]);   // its download starts now, beside Plotly's</script>
-<script src="../lib/plotly-2.35.2/plotly.min.js"></script>
+<script>StreamsLoad.prefetch(["profiles_index.js"]);   // the list's file: its download starts now</script>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
@@ -15,406 +14,478 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Streams">
 <script src="../offline.js"></script>
+<!-- Creek profiles (2026-12-01 rework, the user's choice "A: list first"): a list to find a creek (search, best water,
+     near me, drainage, waterfalls, wild trout), then one creek: a chart a finger reads, and what lies along it.
+     Data: profiles_index.js (the list) and profiles_<range>.js (a range's profiles in full), by 12_profiles.py
+     (profilefiles.py); km, m and km2 there, shown in mi, ft and sq mi here. -->
 <style>
-  :root {
-    color-scheme: light;
-    --surface-0: #f4f3f0; --surface-1: #fcfcfb; --border: #e2e1dc;
-    --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #7b7a75;
-    --grid: #ebeae6; --line: #3b3a37; --accent: #2a78d6;
-    /* drop types: same colors as the map so an entity keeps its color; shapes are the second cue.
-       magenta / yellow / violet pass the all-pairs CVD + normal-vision checks in light and dark (validate_palette.js);
-       mapped-waterfall drops and gauges are neutral ink, told apart by shape */
-    --d-step: #e87ba4; --d-cascade: #eda100; --d-short: #6250d6; --d-mapped: #3b3a37; --d-artifact: #868e96;
-    --gauge: #52514e;
-    --strip-perennial: #2a78d6; --strip-burn: #eb6834; --strip-trout: #008300; --strip-habitat: #e34948;
-    --seq-0: #cde2fb; --seq-1: #86b6ef; --seq-2: #3987e5; --seq-3: #1c5cab; --seq-4: #0d366b;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      color-scheme: dark;
-      --surface-0: #121211; --surface-1: #1a1a19; --border: #2e2e2b;
-      --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8f8e86;
-      --grid: #2a2a27; --line: #d8d7d2; --accent: #3987e5;
-      --strip-perennial: #3987e5; --strip-burn: #d95926; --strip-trout: #2f9e2f; --strip-habitat: #e66767;
-      --seq-0: #184f95; --seq-1: #256abf; --seq-2: #3987e5; --seq-3: #86b6ef; --seq-4: #cde2fb;
-      --d-step: #d55181; --d-cascade: #c98500; --d-short: #9085e9; --d-mapped: #d8d7d2; --d-artifact: #8f8e86; --gauge: #c3c2b7;
-    }
-  }
-  :root[data-theme="dark"] {
-    color-scheme: dark;
-    --surface-0: #121211; --surface-1: #1a1a19; --border: #2e2e2b;
-    --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8f8e86;
-    --grid: #2a2a27; --line: #d8d7d2; --accent: #3987e5;
-    --strip-perennial: #3987e5; --strip-burn: #d95926; --strip-trout: #2f9e2f; --strip-habitat: #e66767;
-    --seq-0: #184f95; --seq-1: #256abf; --seq-2: #3987e5; --seq-3: #86b6ef; --seq-4: #cde2fb;
-    --d-step: #d55181; --d-cascade: #c98500; --d-short: #9085e9; --d-mapped: #d8d7d2; --d-artifact: #8f8e86; --gauge: #c3c2b7;
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--surface-0); color: var(--text-primary);
-         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { max-width: 1180px; margin: 0 auto; padding: 16px; }
-  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; justify-content: space-between; }
-  h1 { font-size: 20px; margin: 0; }
-  .sub { color: var(--text-secondary); font-size: 13px; }
-  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  input[type=search], select { font: inherit; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px;
-         background: var(--surface-1); color: var(--text-primary); min-width: 0; }
-  input[type=search] { width: min(360px, 100%); }
-  a { color: var(--accent); }
-  .btn { font: inherit; padding: 6px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-1);
-         color: var(--text-primary); cursor: pointer; text-decoration: none; display: inline-block; }
-  .btn:hover { border-color: var(--text-muted); }
-  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0 4px; }
-  .chip { font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1);
-          color: var(--text-secondary); cursor: pointer; }
-  .chip:hover, .chip[aria-pressed=true] { color: var(--text-primary); border-color: var(--text-muted); }
-  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-top: 12px; }
-  .title-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline; }
-  .title-row h2 { font-size: 18px; margin: 0; }
-  .stats { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--text-secondary); font-size: 13px; margin-top: 4px; }
-  .stats b { color: var(--text-primary); font-weight: 600; }
-  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--text-secondary); margin: 8px 0 0; }
-  .legend span { display: inline-flex; align-items: center; gap: 6px; }
-  .legend svg { flex: none; }
-  #chart { width: 100%; height: 620px; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-  th { color: var(--text-secondary); font-weight: 600; }
-  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-  .tablewrap { overflow-x: auto; }
-  .muted { color: var(--text-muted); }
-  .note { font-size: 12px; color: var(--text-muted); margin-top: 8px; }
-  /* the clicked spot's details, pinned below the chart */
-  .spot { margin-top: 10px; padding: 10px 12px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-0); }
-  .spot-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .spot-head h3 { font-size: 15px; margin: 0; }
-  .spot dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px 18px; margin: 8px 0 0; }
-  .spot dt { font-size: 12px; color: var(--text-muted); }
-  .spot dd { margin: 0; font-variant-numeric: tabular-nums; }
-  .spot .gps { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
-  .spot .gps .k { font-size: 12px; color: var(--text-muted); }
-  .spot .feats { margin: 10px 0 0; padding-left: 18px; font-size: 13px; color: var(--text-secondary); }
-  .spot .feats li { margin: 3px 0; }
-  .spot .feats b { color: var(--text-primary); font-weight: 600; }
-  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
-  .btn.sm { padding: 3px 9px; font-size: 12px; }
-  .iconbtn { border: 0; background: none; color: var(--text-secondary); font: 20px/1 system-ui, sans-serif; width: 28px; height: 28px;
-             border-radius: 6px; cursor: pointer; }
-  .iconbtn:hover { background: var(--surface-1); color: var(--text-primary); }
-  @media (max-width: 640px) { #chart { height: 560px; } h1 { font-size: 18px; } }
+:root { color-scheme: light; --bg: #f4f5f7; --card: #fff; --line: #e6e8eb; --ink: #1d2329; --ink2: #495057; --mute: #7a828c;
+  --chip: #fff; --chipb: #d0d5db; --press: #f1f3f5; --grid: #eef0f2; --steep: #dee2e6; --steepl: #adb5bd; --band: #f1f3f5;
+  --acc: #1864ab; --good: #2b8a3e; --trout: #2b8a3e; --yr: #4dabf7; --burn: #e8590c; --hab: #c92a2a; --trib: #1c7ed6;
+  --fall: #212529; --gauge: #495057; --sel: #f1f6fc; --top: env(safe-area-inset-top, 0px); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --bg: #121314; --card: #1c1d1f;
+  --line: #2c2e31; --ink: #eceef0; --ink2: #c1c5ca; --mute: #8d949b; --chip: #232528; --chipb: #3a3d41; --press: #2a2c2f;
+  --grid: #2a2c2f; --steep: #3a3d41; --steepl: #5c6167; --band: #2a2c2f; --acc: #4dabf7; --good: #51cf66; --trout: #40c057;
+  --trib: #74c0fc; --fall: #f1f3f5; --gauge: #ced4da; --sel: #1d2a38; } }
+:root[data-theme="dark"] { color-scheme: dark; --bg: #121314; --card: #1c1d1f; --line: #2c2e31; --ink: #eceef0; --ink2: #c1c5ca;
+  --mute: #8d949b; --chip: #232528; --chipb: #3a3d41; --press: #2a2c2f; --grid: #2a2c2f; --steep: #3a3d41; --steepl: #5c6167;
+  --band: #2a2c2f; --acc: #4dabf7; --good: #51cf66; --trout: #40c057; --trib: #74c0fc; --fall: #f1f3f5; --gauge: #ced4da; --sel: #1d2a38; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+button { font: inherit; color: inherit; }
+a { color: var(--acc); }
+[hidden] { display: none !important; }
+.shi { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* the top bar: a rounded field, as the map's */
+.bar { position: sticky; top: 0; z-index: 20; background: var(--bg); padding: calc(var(--top) + 8px) 10px 6px; }
+.field { height: 46px; background: var(--card); border-radius: 23px; box-shadow: 0 1px 6px rgba(0,0,0,.14); display: flex; align-items: center; gap: 4px; padding: 0 6px; }
+.field input { flex: 1; min-width: 0; border: 0; outline: 0; font: 16px system-ui, -apple-system, sans-serif; background: none; color: var(--ink); padding: 8px 4px; }
+.field input::-webkit-search-cancel-button { display: none; }
+.ib { border: 0; background: none; width: 38px; height: 38px; border-radius: 19px; display: flex; align-items: center; justify-content: center; color: var(--ink2); cursor: pointer; flex: none; text-decoration: none; }
+.ib:active { background: var(--press); }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 8px 10px 4px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; display: flex; align-items: center; gap: 6px; border: 1px solid var(--chipb); border-radius: 18px; padding: 6px 12px; font: 500 14px system-ui, sans-serif; background: var(--chip); color: var(--ink); cursor: pointer; position: relative; white-space: nowrap; }
+.chip .shi { width: 16px; height: 16px; }
+.chip.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+.chip select { position: absolute; inset: 0; opacity: 0; font-size: 16px; width: 100%; }
+.count { padding: 2px 14px 6px; font-size: 13px; color: var(--mute); }
+.miss { margin: 4px 10px 8px; padding: 10px 12px; border-radius: 12px; background: var(--card); font-size: 14px; color: var(--ink2); }
+
+/* the list */
+.list { padding: 0 10px 24px; }
+.row { display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 12px; padding: 10px 12px; margin: 0 0 8px; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+.row:active, .row.cur { background: var(--sel); }
+.badge { width: 40px; height: 40px; border-radius: 10px; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; flex: none; }
+.badge b { font-size: 16px; line-height: 1; } .badge span { font-size: 8.5px; letter-spacing: .04em; opacity: .9; margin-top: 1px; }
+.row .txt { flex: 1; min-width: 0; }
+.row .nm { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .sb, .row .mt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .sb { font-size: 12.5px; color: var(--mute); }
+.row .mt { font-size: 13px; color: var(--ink2); }
+.row .mt b { color: var(--good); font-weight: 600; }
+svg.spark { flex: none; }
+.more, #loading { text-align: center; color: var(--mute); font-size: 13px; padding: 10px; }
+#loading { padding: 40px 20px; }
+
+/* one creek */
+#prof { background: var(--bg); min-height: 100vh; }
+.pbar { display: flex; align-items: center; gap: 4px; }
+.pbar .tt { flex: 1; min-width: 0; padding: 0 2px; }
+.pbar .tt b { display: block; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pbar .tt span { display: block; font-size: 12px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.go { border: 0; background: var(--acc); color: #fff; border-radius: 18px; padding: 7px 12px; font: 600 14px system-ui, sans-serif; display: flex; align-items: center; gap: 5px; text-decoration: none; flex: none; }
+.go .shi { width: 17px; height: 17px; }
+.card { background: var(--card); border-radius: 14px; margin: 8px 10px; padding: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+.facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; text-align: center; }
+.facts b { display: block; font-size: 16px; } .facts span { font-size: 11.5px; color: var(--mute); }
+.readout { display: flex; align-items: flex-start; gap: 10px; min-height: 64px; }
+.readout .rd { flex: 1; min-width: 0; }
+.readout .r1 { font-weight: 650; font-size: 15px; }
+.readout .r2 { font-size: 13px; color: var(--ink2); }
+.readout .r3 { font-size: 13px; color: var(--acc); font-weight: 600; margin-top: 2px; }
+.readout .rb { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.sbtn { border: 1px solid var(--chipb); background: var(--chip); border-radius: 16px; padding: 5px 10px; font: 500 13px system-ui, sans-serif; color: var(--ink); text-decoration: none; display: flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; }
+.sbtn .shi { width: 15px; height: 15px; }
+#chart { position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; margin: 4px -4px 0; min-height: 120px; }
+#chart svg { display: block; overflow: visible; }
+#chart .wait { padding: 60px 0; text-align: center; color: var(--mute); font-size: 13px; }
+.g-grid { stroke: var(--grid); } .g-t { fill: var(--mute); } .g-h { paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
+.g-fall { fill: var(--fall); } .g-falt { fill: var(--fall); font-weight: 600; } .g-trib { stroke: var(--trib); } .g-tribt { fill: var(--trib); }
+.g-steep { fill: var(--steep); stroke: var(--steepl); } .g-band { fill: var(--band); } .g-gauge { fill: var(--gauge); }
+.g-road { fill: var(--card); stroke: var(--ink2); } .g-cur { stroke: var(--acc); } .g-dot { fill: var(--card); stroke: var(--acc); }
+.hint { font-size: 12px; color: var(--mute); text-align: center; margin-top: 2px; display: flex; justify-content: center; }
+.key { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--ink2); margin-top: 8px; }
+.key span { display: inline-flex; align-items: center; gap: 5px; }
+.ramp { display: inline-flex; height: 8px; width: 70px; border-radius: 4px; overflow: hidden; } .ramp i { flex: 1; }
+.along h3 { font-size: 15px; margin: 0 0 6px; }
+.ev { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); cursor: pointer; }
+.ev:first-of-type { border-top: 0; }
+.ev .mi { width: 52px; flex: none; font-variant-numeric: tabular-nums; font-size: 13px; color: var(--mute); text-align: right; }
+.ev .ic { width: 22px; flex: none; display: flex; justify-content: center; }
+.ev .tx { flex: 1; min-width: 0; font-size: 14px; }
+.ev .tx small { display: block; color: var(--mute); font-size: 12px; }
+.ev .op { color: var(--acc); font-weight: 600; font-size: 13px; flex: none; text-decoration: none; }
+.ev.sel { background: var(--sel); margin: 0 -12px; padding-left: 12px; padding-right: 12px; }
+.note { font-size: 12px; color: var(--mute); margin: 10px 14px 30px; }
+.empty { color: var(--mute); font-size: 13px; padding: 30px 20px; text-align: center; }
+
+/* a computer: the list beside the creek */
+@media (min-width: 900px) {
+  #app { display: grid; grid-template-columns: 380px 1fr; height: 100vh; }
+  #finder { overflow-y: auto; border-right: 1px solid var(--line); }
+  #prof { display: block !important; overflow-y: auto; min-height: 0; }
+  #prof .back { display: none; }
+  .card { margin: 10px 16px; padding: 14px 16px; }
+}
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <div>
-      <h1>Creek profiles</h1>
-      <div class="sub" id="gen"></div>
+<div id="app">
+  <div id="finder">
+    <div class="bar">
+      <div class="field">
+        <a class="ib" href="stream_map.html" target="_blank" title="The map" aria-label="Open the map"><svg class="shi" viewBox="0 0 24 24"><path d="M9 4l-6 2v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg></a>
+        <input type="search" id="q" placeholder="Search creeks" aria-label="Search creeks" autocomplete="off" enterkeyhint="search">
+        <button class="ib" id="qx" hidden aria-label="Clear the search"><svg class="shi" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
     </div>
-    <div class="controls">
-      <input type="search" id="q" list="creeks" placeholder="Search a creek, e.g. Deep Creek" aria-label="Search creeks">
-      <datalist id="creeks"></datalist>
-      <select id="rangeSel" aria-label="Filter by range">
-        <option value="">All ranges</option>
-      </select>
-      <a class="btn" id="mapLink" href="stream_map.html" target="_blank">Show on map</a>
-    </div>
-  </header>
-  <div class="chips" id="chips" aria-label="Top creeks by fish score"></div>
-  <div class="card" id="missing" role="status" hidden></div>
-
-  <section class="card">
-    <div class="title-row">
-      <h2 id="title">–</h2>
-      <span class="sub" id="where"></span>
-    </div>
-    <div class="stats" id="stats"></div>
-    <div class="legend" id="legend"></div>
-    <div id="chart" role="img" aria-label="Long profile chart"></div>
-    <div class="spot" id="spot" role="region" aria-label="Clicked spot" hidden></div>
-    <div class="note">Distance runs downstream from the channel head (left) to the mouth (right). Elevation is the
-      hydro-conditioned USGS 3DEP DEM (33 ft cells) used by the drop detectors, so short falls look like steep steps rather than vertical
-      drops. Hover the profile and a ring follows along the creek on any open map of this area. Click a spot to keep
-      its details and GPS position below the chart and to send that map to it.</div>
-  </section>
-
-  <section class="card">
-    <div class="title-row"><h2 style="font-size:16px">Drops on this creek</h2><span class="sub" id="dropCount"></span></div>
-    <div class="tablewrap"><table id="dropTable" aria-label="Drops on this creek"></table></div>
-  </section>
-  <p class="note"><a href="../credits.html">Where the data comes from</a>: every source these maps use, with its terms.</p>
-</main>
+    <div class="chips" id="chips"></div>
+    <div class="miss" id="miss" role="status" hidden></div>
+    <div class="count" id="count"></div>
+    <div class="list" id="list"><div id="loading">Loading creek profiles…</div></div>
+  </div>
+  <div id="prof" hidden></div>
+</div>
 
 <script>
-// profiles_data.js through lib/streams/load.js (the site keeps it gzip-compressed: weblib.pack), then this
-StreamsLoad(["profiles_data.js"], function () {
-const DATA = window.PROFILE_DATA;
-const P = DATA.profiles;
-// Imperial units: profiles_data.js (12_profiles.py) is in km, m and km². Each profile gets its distances in miles
-// (mi) and heights in feet (ft) here, once, and everything below shows and works in those.
+// profiles_index.js through lib/streams/load.js (the site keeps it gzip-compressed: weblib.pack), then this
+StreamsLoad(["profiles_index.js"], function () {
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const IC = {
+  back: '<path d="M15 5l-7 7 7 7"/>', map: '<path d="M9 4l-6 2v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+  star: '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>',
+  near: '<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>', fish: '<path d="M3 12c3-4 8-5 12-3l4-3v12l-4-3c-4 2-9 1-12-3z"/>',
+  fall: '<path d="M6 3v6c0 4 3 5 3 9M12 3v8c0 3 2 4 2 8M18 3v6c0 3-2 4-2 8"/>', drain: '<path d="M4 4c4 4 4 8 8 8s4 4 8 8M12 12V4"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/>',
+  az: '<path d="M4 18l3-12 3 12M5 14h4M14 6h6l-6 12h6"/>', all: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  drop: '<path d="M12 3c3 5 6 8 6 11a6 6 0 01-12 0c0-3 3-6 6-11z"/>', road: '<path d="M4 16v-4l2-5h12l2 5v4z"/><circle cx="8" cy="16.5" r="1.6"/><circle cx="16" cy="16.5" r="1.6"/>',
+  gauge: '<path d="M4 18a8 8 0 1116 0"/><path d="M12 18l4-6"/>',
+};
+const STAR = IC.star.match(/d="([^"]+)"/)[1];
+const ic = k => `<svg class="shi" viewBox="0 0 24 24">${IC[k]}</svg>`;
+// the fish score's colours, as the map's (map_shell.js, map3d.html: LOW, LOWCOL, RAMP)
+const LOW = 15, LOWCOL = "#8d9aa8", RAMP = ["#3fb0a8", "#2a93c4", "#2a6fc0", "#3a4fb0", "#4b2f9c", "#3a1670"];
+const fsCol = v => v == null ? "#ced4da" : v < LOW ? LOWCOL : RAMP[Math.min(RAMP.length - 1, Math.floor((v - LOW) / ((100 - LOW) / RAMP.length)))];
+// Imperial units (the data are in km, m and km2)
 const MI = 0.621371, FT = 3.28084, SQMI = 0.386102;
-P.forEach(p => {
-  p.mi = p.km.map(k => k * MI); p.ft = p.z.map(z => z * FT); p.length_mi = p.length_km * MI;
-  p.top_ft = Math.round(p.top_m * FT); p.bottom_ft = Math.round(p.bottom_m * FT);
-  p.drops.forEach(d => { d.mi = d.km * MI; d.drop_ft = Math.round(d.drop * FT);
-                         d.excess_ft = d.excess == null ? null : Math.round(d.excess * FT); });
-  p.falls.forEach(f => { f.mi = f.km * MI; });
-  p.gauges.forEach(g => { g.mi = g.km * MI; });
-});
-const ftText = v => Math.round(v).toLocaleString("en-US");
-const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmtArea = a => { if (a == null) return "–"; const v = a * SQMI; return v >= 100 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v.toFixed(2); };
+const n0 = v => Math.round(v).toLocaleString("en-US");
+const mi1 = v => v < 10 ? v.toFixed(1) : v.toFixed(0);
+// drops by type (05_score.py's statuses): the same colours as the map's
 const DROP = {
-  "unmapped waterfall-like step":     { v: "--d-step",    sym: "triangle-down", label: "Waterfall-like step" },
-  "unmapped cascade":                 { v: "--d-cascade", sym: "diamond",       label: "Cascade / knickpoint" },
-  "unmapped short fall (big creek)":  { v: "--d-short",   sym: "circle",        label: "Short fall / pool (big creek)" },
-  "matches mapped waterfall":         { v: "--d-mapped",  sym: "square",        label: "Drop at a mapped waterfall" },
-  // set aside by 05_score.py: a road crossing or a filled depression, shown so such a step isn't read as a missed fall
-  "likely DEM artifact":              { v: "--d-artifact", sym: "x",            label: "Likely DEM artifact" },
+  "unmapped waterfall-like step":    { c: "#d6336c", label: "Waterfall-like step" },
+  "unmapped cascade":                { c: "#e8a200", label: "Cascade" },
+  "unmapped short fall (big creek)": { c: "#6250d6", label: "Short fall / pool" },
+  "matches mapped waterfall":        { c: "#495057", label: "Drop at a mapped waterfall" },
+  "likely DEM artifact":             { c: "#868e96", label: "Likely DEM artifact" },
 };
 const ARTIFACT = "likely DEM artifact";
-const realDrops = p => p.drops.filter(d => d.status !== ARTIFACT);
-let current = null, pickedMi = null;
-const burnText = (p, i) => p.burn[i] >= 0 ? p.burn_vals[p.burn[i]] : "none since 2016";
-const habText = (p, i) => p.habitat[i] >= 0 ? p.habitat_vals[p.habitat[i]] : "none";
-// drainage (km² in the data) in square miles, to sensible places (older data files carry float32 noise: 12.449999809265137)
-const fmtArea = a => { if (a == null) return "–"; const v = a * SQMI; return v >= 100 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v.toFixed(2); };
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 
-document.getElementById("gen").textContent =
-  `${P.length} creek profiles · generated ${DATA.generated} · ${new Set(P.map(p => p.region)).size} ranges`;
-const ranges = [...new Set(P.map(p => p.region))];
-const rangeSel = document.getElementById("rangeSel");
-ranges.forEach(r => rangeSel.add(new Option(r.replace(" Mountains", ""), r)));
-function fillList() {
-  const dl = document.getElementById("creeks"); dl.innerHTML = "";
-  P.filter(p => !rangeSel.value || p.region === rangeSel.value)
-   .forEach(p => dl.appendChild(new Option(p.label)));
-  const chips = document.getElementById("chips"); chips.innerHTML = "";
-  // the best creeks first, unnamed creeks' profiles left to the search and the map's links (2026-11-30)
-  const seen = new Set();
-  P.filter(p => (!rangeSel.value || p.region === rangeSel.value) && !/^Unnamed /.test(p.name) && !seen.has(p.name) && seen.add(p.name))
-   .slice(0, 10).forEach(p => {
-     const b = document.createElement("button");
-     b.className = "chip"; b.textContent = p.label; b.onclick = () => show(p);
-     b.setAttribute("aria-pressed", current === p);
-     chips.appendChild(b);
-   });
+// ---- the list's creeks (profiles_index.js: profilefiles.py)
+const IDX = window.PROFILE_INDEX, GOOD = IDX.good, R = IDX.regions;
+const P = IDX.profiles.map((e, k) => ({
+  k, id: e.id, name: e.name, lname: e.name.toLowerCase(), region: R[e.r].label, rkey: R[e.r].k, file: R[e.r].file,
+  short: R[e.r].label.replace(/ Mountains$/, ""), area: e.a, len: e.L * MI, top: e.t * FT, bottom: e.b * FT, best: e.s,
+  good: e.g * MI, troutMi: e.tr * MI, nFalls: e.nf, sp: e.sp, ss: e.ss, ll: e.ll, into: e.in || null,
+  unnamed: /^Unnamed /.test(e.name), dist: null,
+}));
+const tribs = P.map(() => []);                       // the creeks that run into each, where they join (mi along it)
+P.forEach(p => { if (p.into) tribs[p.into[0]].push({ k: p.k, mi: p.into[1] * MI }); });
+tribs.forEach(t => t.sort((a, b) => a.mi - b.mi));
+const named = new Map(); P.forEach(p => named.set(p.lname, (named.get(p.lname) || 0) + 1));
+const regions = R.map(r => r.label).sort();
+
+// ---- a creek's profile in full: its range's file, loaded once (profiles_<range>.js)
+const parts = {};
+function full(p) {
+  if (p.d) return Promise.resolve(p);
+  const r = R.find(r => r.k === p.rkey);
+  if (!parts[r.k]) parts[r.k] = StreamsLoad.script(r.file).then(() => {
+    const byId = new Map(); (window.PROFILE_PARTS[r.k] || []).forEach(d => byId.set(d.id, d));
+    P.forEach(q => { if (q.rkey === r.k && byId.has(q.id)) q.d = prep(byId.get(q.id)); });
+  });
+  return parts[r.k].then(() => { if (!p.d) throw new Error("no profile data for " + p.id); return p; });
 }
-rangeSel.onchange = fillList;
-document.getElementById("q").addEventListener("change", e => {
-  const v = e.target.value.trim().toLowerCase();
-  const p = P.find(p => p.label.toLowerCase() === v) || P.find(p => p.label.toLowerCase().includes(v));
-  if (p) show(p);
+function prep(d) {
+  d.mi = d.km.map(x => x * MI); d.ft = d.z.map(z => z * FT);
+  d.drops.forEach(x => { x.mi = x.km * MI; x.ft = Math.round(x.drop * FT); x.exft = x.excess == null ? null : Math.round(x.excess * FT); });
+  d.falls.forEach(x => { x.mi = x.km * MI; });
+  d.gauges.forEach(x => { x.mi = x.km * MI; });
+  return d;
+}
+
+// ---- a small profile, coloured by fish score (sp: 0 at the lowest to 99 at the highest)
+function spark(p, w = 84, h = 30) {
+  const n = p.sp.length, X = i => 1 + i / Math.max(n - 1, 1) * (w - 2), Y = i => 2 + (1 - p.sp[i] / 99) * (h - 4);
+  let s = "";
+  for (let i = 1; i < n; i++) s += `<line x1="${X(i - 1).toFixed(1)}" y1="${Y(i - 1).toFixed(1)}" x2="${X(i).toFixed(1)}" y2="${Y(i).toFixed(1)}" stroke="${fsCol(p.ss[i])}"/>`;
+  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">${s}</svg>`;
+}
+const badge = p => `<div class="badge" style="background:${fsCol(p.best)}" title="Best fish score"><b>${p.best}</b><span>FISH</span></div>`;
+const meta = p => [`${mi1(p.len)} mi`, p.good >= 0.1 ? `<b>${mi1(p.good)} mi good</b>` : "", p.nFalls ? `${p.nFalls} fall${p.nFalls > 1 ? "s" : ""}` : "",
+                   p.troutMi >= 0.1 ? "wild trout" : "", p.dist != null ? `${mi1(p.dist)} mi away` : ""].filter(Boolean).join(" · ");
+const sub = p => p.unnamed && p.into ? `joins ${P[p.into[0]].name} at mile ${mi1(p.into[1] * MI)} · ${p.short}`
+                                     : p.short + (named.get(p.lname) > 1 ? ` · ${fmtArea(p.area)} sq mi` : "");
+
+// =================== finding a creek ===================
+const st = { sort: "best", region: "", falls: false, trout: false, unnamed: false, q: "", shown: 0, rows: [] };
+let here = null;
+function chips() {
+  const c = (id, on, icon, text, extra = "") => `<button class="chip${on ? " on" : ""}" data-c="${id}">${icon ? ic(icon) : ""}${text}${extra}</button>`;
+  $("#chips").innerHTML =
+    c("best", st.sort === "best", "fish", "Best water") +
+    c("near", st.sort === "near", "near", "Near me") +
+    c("region", !!st.region, "drain", st.region ? esc(st.region.split(/,| & /)[0]) : "Drainage",
+      `<select aria-label="Drainage"><option value="">All drainages</option>${regions.map(r => `<option${r === st.region ? " selected" : ""}>${esc(r)}</option>`).join("")}</select>`) +
+    c("falls", st.falls, "fall", "Waterfalls") +
+    c("trout", st.trout, "", "Wild trout") +
+    c("unnamed", st.unnamed, "", "Unnamed too") +
+    c("az", st.sort === "az", "az", "A–Z");
+  $("#chips select").onchange = e => { st.region = e.target.value; refresh(); };
+}
+$("#chips").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b || e.target.tagName === "SELECT") return;
+  const c = b.dataset.c;
+  if (c === "best" || c === "az") st.sort = c;
+  else if (c === "near") return nearMe();
+  else if (c in st) st[c] = !st[c];
+  refresh();
 });
-
-function legendHTML(p) {
-  const shape = (sym, color) => {
-    const s = {
-      "triangle-down": `<polygon points="1,2 11,2 6,11" fill="${color}"/>`,
-      "diamond": `<polygon points="6,0 12,6 6,12 0,6" fill="${color}"/>`,
-      "circle": `<circle cx="6" cy="6" r="5" fill="${color}"/>`,
-      "square": `<rect x="1" y="1" width="10" height="10" rx="2" fill="${color}"/>`,
-      "star": `<polygon points="6,0 7.6,4 12,4.4 8.6,7.2 9.7,12 6,9.4 2.3,12 3.4,7.2 0,4.4 4.4,4" fill="${color}"/>`,
-      "triangle-up": `<polygon points="6,1 11,11 1,11" fill="${color}"/>`,
-      "x": `<path d="M2,2 L10,10 M10,2 L2,10" stroke="${color}" stroke-width="3" stroke-linecap="round"/>`,
-    }[sym];
-    return `<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">${s}</svg>`;
+function nearMe() {
+  const go = pos => {
+    here = pos; st.sort = "near";
+    const cos = Math.cos(pos.lat * Math.PI / 180);
+    P.forEach(p => { let m = 1e9;
+      for (let i = 0; i < p.ll.length; i += 2) m = Math.min(m, Math.hypot(p.ll[i] - pos.lat, (p.ll[i + 1] - pos.lon) * cos));
+      p.dist = m * 111.32 * MI; });
+    refresh();
   };
-  const items = [`<span><svg width="18" height="12" aria-hidden="true"><line x1="0" y1="6" x2="18" y2="6" stroke="${css("--line")}" stroke-width="2"/></svg>Elevation</span>`];
-  const present = new Set(p.drops.map(d => d.status));
-  for (const [k, d] of Object.entries(DROP)) if (present.has(k)) items.push(`<span>${shape(d.sym, css(d.v))}${d.label}</span>`);
-  if (p.falls.length) items.push(`<span>${shape("star", css("--text-primary"))}Mapped waterfall (OSM/NHD)</span>`);
-  if (p.gauges.length) items.push(`<span>${shape("triangle-up", css("--gauge"))}USGS gauge</span>`);
-  return items.join("");
+  if (here) return go(here);
+  if (!navigator.geolocation) return alert("This browser gives no location");
+  navigator.geolocation.getCurrentPosition(g => go({ lat: g.coords.latitude, lon: g.coords.longitude }),
+    () => alert("No location: allow it for this site to list the creeks nearest you"), { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
 }
-
-function render(p) {
-  const ink = css("--text-primary"), ink2 = css("--text-secondary"), muted = css("--text-muted");
-  const grid = css("--grid"), surf = css("--surface-1"), line = css("--line");
-  const n = p.mi.length;
-  const burnAt = i => burnText(p, i), habAt = i => habText(p, i);
-  const custom = p.mi.map((_, i) => [p.grad[i], fmtArea(p.area[i]), p.score[i] ?? "–", burnAt(i), habAt(i),
-                                     p.perennial[i] ? "perennial" : "not perennial (NHD)", p.trout[i] ? "Wild/Heritage Trout Water" : ""]);
-  const traces = [{
-    x: p.mi, y: p.ft, type: "scatter", mode: "lines", name: "Elevation", line: { color: line, width: 2 },
-    customdata: custom, xaxis: "x", yaxis: "y",
-    hovertemplate: "<b>%{x:.2f} mi</b> · %{y:,.0f} ft<br>Gradient %{customdata[0]:.1f}% · drainage %{customdata[1]} sq mi" +
-      "<br>Fish score %{customdata[2]} · %{customdata[5]}<br>Burned: %{customdata[3]}<br>Critical habitat: %{customdata[4]}" +
-      "<br>%{customdata[6]}<extra></extra>",
-  }];
-  // drops, by type (one trace per type so the legend/tooltip stay per entity)
-  const zAt = mi => { let i = p.mi.findIndex(k => k >= mi); if (i < 0) i = n - 1; return p.ft[i]; };
-  for (const [status, d] of Object.entries(DROP)) {
-    const ds = p.drops.filter(x => x.status === status);
-    if (!ds.length) continue;
-    traces.push({
-      x: ds.map(x => x.mi), y: ds.map(x => zAt(x.mi)), type: "scatter", mode: "markers", name: d.label,
-      marker: { symbol: d.sym, size: ds.map(x => Math.max(9, Math.min(18, 7 + x.drop / 6))), color: css(d.v),
-                line: { color: surf, width: 2 } },
-      // bike: the minutes of the approach ridden (08_hike.py bike_min), said only when there is a bike leg
-      customdata: ds.map(x => [x.drop_ft, x.excess_ft ?? "–", x.approach ?? "–", x.bike >= 1 ? ` (${x.bike} by bike)` : "", x.drive ?? "–", x.why ?? ""]),
-      hovertemplate: `<b>${d.label}</b><br>%{x:.2f} mi · drop %{customdata[0]} ft` +
-        (status.includes("big creek") ? " (excess %{customdata[1]} ft)" : "") +
-        (status === ARTIFACT ? "<br>%{customdata[5]}: probably not a real fall<extra></extra>" :
-         "<br>Approach %{customdata[2]} min%{customdata[3]} · drive %{customdata[4]} min<extra></extra>"),
-      xaxis: "x", yaxis: "y",
-    });
-  }
-  // direct labels for named falls; neighbours closer than ~4% of the creek alternate above/below to avoid collisions
-  const falls = [...p.falls].sort((a, b) => a.mi - b.mi);
-  let lastMi = -1e9, flip = false;
-  const fallPos = falls.map(f => { flip = (f.mi - lastMi < p.length_mi * 0.04) ? !flip : false; lastMi = f.mi;
-                                   return flip ? "bottom center" : "top center"; });
-  if (falls.length) traces.push({
-    x: falls.map(f => f.mi), y: falls.map(f => zAt(f.mi)), type: "scatter", mode: "markers+text",
-    name: "Mapped waterfall", text: falls.map(f => f.name === "mapped waterfall" ? "" : f.name),
-    textposition: fallPos, textfont: { color: ink2, size: 11 },
-    marker: { symbol: "star", size: 12, color: ink, line: { color: surf, width: 2 } },
-    hovertemplate: "<b>%{text}</b><br>%{x:.2f} mi<extra>mapped waterfall</extra>", xaxis: "x", yaxis: "y",
-  });
-  if (p.gauges.length) traces.push({
-    x: p.gauges.map(g => g.mi), y: p.gauges.map(g => zAt(g.mi)), type: "scatter", mode: "markers", name: "USGS gauge",
-    marker: { symbol: "triangle-up", size: 12, color: css("--gauge"), line: { color: surf, width: 2 } },
-    customdata: p.gauges.map(g => [g.name, g.cfs, g.status]),
-    hovertemplate: "<b>%{customdata[0]}</b><br>%{customdata[1]} cfs · %{customdata[2]}<extra>gauge</extra>", xaxis: "x", yaxis: "y",
-  });
-  // gradient panel (its own axis: never a second y-scale on the elevation panel)
-  traces.push({ x: p.mi, y: p.grad.map(g => Math.min(g, 80)), type: "scatter", mode: "lines", name: "Gradient",
-    line: { color: ink2, width: 1.5 }, fill: "tozeroy", fillcolor: grid, xaxis: "x", yaxis: "y2",
-    hovertemplate: "%{x:.2f} mi · gradient %{y:.1f}%<extra></extra>" });
-  // attribute strips
-  // one single-row heatmap per strip, placed by number (several 1-row heatmaps on a category axis break Plotly)
-  const stripNames = [];
-  const strip = (name, vals, color, _, text) => ({
-    x: p.mi, y0: stripNames.push(name) - 1, dy: 1, z: [vals], type: "heatmap", xaxis: "x", yaxis: "y3", showscale: false,
-    colorscale: color, zmin: 0, zmax: name === "Fish score" ? 100 : 1, ygap: 3, text: [text],
-    hovertemplate: "%{x:.2f} mi · " + name + ": %{text}<extra></extra>",
-  });
-  const on = c => [[0, surf], [0.5, surf], [0.5001, c], [1, c]];
-  const seq = [[0, css("--seq-0")], [0.25, css("--seq-1")], [0.5, css("--seq-2")], [0.75, css("--seq-3")], [1, css("--seq-4")]];
-  traces.push(strip("Critical habitat", p.habitat.map(v => v >= 0 ? 1 : 0), on(css("--strip-habitat")), 0, p.mi.map((_, i) => habAt(i))));
-  traces.push(strip("Wild trout water", p.trout, on(css("--strip-trout")), 0, p.trout.map(v => v ? "yes" : "no")));
-  traces.push(strip("Burned since 2016", p.burn.map(v => v >= 0 ? 1 : 0), on(css("--strip-burn")), 0, p.mi.map((_, i) => burnAt(i))));
-  traces.push(strip("Perennial (NHD)", p.perennial, on(css("--strip-perennial")), 0, p.perennial.map(v => v ? "yes" : "no")));
-  traces.push(strip("Fish score", p.score.map(v => v ?? null), seq, 0, p.score.map(v => v ?? "–")));
-  if (pickedMi != null) traces.push({ x: [pickedMi], y: [zAt(pickedMi)], type: "scatter", mode: "markers", name: "Picked spot",
-    marker: { symbol: "circle-open", size: 16, color: css("--accent"), line: { width: 2.5 } }, hoverinfo: "skip", xaxis: "x", yaxis: "y" });
-
-  const axis = { gridcolor: grid, zeroline: false, linecolor: grid, tickfont: { color: muted, size: 11 },
-                 title: { font: { color: ink2, size: 12 } } };
-  const layout = {
-    paper_bgcolor: surf, plot_bgcolor: surf, showlegend: false, margin: { l: 120, r: 16, t: 8, b: 44 },
-    font: { family: "system-ui, -apple-system, Segoe UI, sans-serif", color: ink },
-    hovermode: "closest", hoverlabel: { bgcolor: surf, bordercolor: grid, font: { color: ink, size: 12 } },
-    xaxis: { ...axis, title: { ...axis.title, text: "Distance downstream from channel head (miles)" }, anchor: "y3",
-             showspikes: true, spikemode: "across", spikecolor: muted, spikethickness: 1, spikedash: "dot" },
-    yaxis: { ...axis, domain: [0.42, 1], title: { ...axis.title, text: "Elevation (ft)" }, tickformat: ",d" },
-    yaxis2: { ...axis, domain: [0.2, 0.38], title: { ...axis.title, text: "Gradient (%)" }, rangemode: "tozero" },
-    yaxis3: { ...axis, domain: [0, 0.17], showgrid: false, tickfont: { color: ink2, size: 11 }, fixedrange: true,
-              tickvals: stripNames.map((_, i) => i), ticktext: stripNames, range: [-0.5, stripNames.length - 0.5] },
-  };
-  Plotly.react("chart", traces, layout, { responsive: true, displaylogo: false,
-    modeBarButtonsToRemove: ["select2d", "lasso2d", "autoScale2d"] });
+function rank(p, q) {     // 0: no match, else lower first
+  if (!q) return 3;
+  if (p.lname.startsWith(q)) return 1;
+  if (p.lname.includes(" " + q)) return p.unnamed ? 2.5 : 2;
+  if (p.lname.includes(q)) return 2.8;
+  return 0;
 }
-
-function show(p, opts = {}) {
-  current = p; pickedMi = opts.mi ?? null;
-  document.getElementById("missing").hidden = true;
-  document.getElementById("title").textContent = p.label;
-  document.getElementById("where").textContent = p.region;
-  // the average gradient from the metric data (a slope is the same in any unit)
-  const slope = (p.top_m - p.bottom_m) / p.length_km / 10;
-  document.getElementById("stats").innerHTML =
-    `<span>Length <b>${p.length_mi.toFixed(1)} mi</b></span><span>Elevation <b>${ftText(p.top_ft)}–${ftText(p.bottom_ft)} ft</b> (−${ftText(p.top_ft - p.bottom_ft)} ft, avg ${slope.toFixed(1)}%)</span>` +
-    `<span>Drainage at mouth <b>${fmtArea(p.area_km2)} sq mi</b></span><span>Best fish score <b>${p.best_score.toFixed(0)}</b></span>` +
-    `<span>Drops <b>${realDrops(p).length}</b></span>` +
-    (p.drops.length > realDrops(p).length ? `<span>Likely DEM artifacts <b>${p.drops.length - realDrops(p).length}</b></span>` : "");
-  document.getElementById("legend").innerHTML = legendHTML(p);
-  render(p);
-  table(p);
-  spotPanel();
-  setMapLink(pickedMi ?? p.mi[Math.floor(p.mi.length / 2)], pickedMi == null ? 13 : 16);
-  history.replaceState(null, "", "#id=" + encodeURIComponent(p.id) + (pickedMi != null ? "&mi=" + pickedMi.toFixed(3) : ""));
-  document.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", c.textContent === p.label));
+function refresh() {
+  chips();
+  const q = st.q.trim().toLowerCase();
+  let rows = P.filter(p => (!st.region || p.region === st.region) && (!st.falls || p.nFalls) && (!st.trout || p.troutMi >= 0.1) &&
+                           (q || st.unnamed || !p.unnamed || st.sort === "near"));
+  if (q) rows = rows.map(p => [p, rank(p, q)]).filter(r => r[1]).sort((a, b) => a[1] - b[1] || b[0].good - a[0].good).map(r => r[0]);
+  else if (st.sort === "near" && here) rows.sort((a, b) => a.dist - b.dist);
+  else if (st.sort === "az") rows.sort((a, b) => a.lname.localeCompare(b.lname));
+  else rows.sort((a, b) => b.good - a.good || b.best - a.best);
+  st.rows = rows; st.shown = 0;
+  $("#count").textContent = `${rows.length.toLocaleString("en-US")} creek${rows.length === 1 ? "" : "s"}` +
+    (q ? ` matching “${st.q.trim()}”` : st.sort === "near" ? " · nearest first" : st.sort === "az" ? " · A–Z" : ` · most good water first (fish score ${GOOD}+)`) +
+    (st.region ? ` · ${st.region}` : "");
+  $("#list").innerHTML = rows.length ? "" : `<div class="empty">No creek profile matches. Profiles are drawn for creeks with 1.2 miles or more of
+    channel named in the USGS hydrography, and for unnamed creeks that drain 0.77 sq mi and score 50 somewhere.</div>`;
+  more();
 }
-
-// index of the profile point nearest a distance in miles (mi is sorted)
-function nearest(p, mi) {
-  let lo = 0, hi = p.mi.length - 1;
-  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (p.mi[mid] < mi) lo = mid; else hi = mid; }
-  return mi - p.mi[lo] <= p.mi[hi] - mi ? lo : hi;
+const rowHTML = p => `<div class="row${cur === p ? " cur" : ""}" data-k="${p.k}">${badge(p)}<div class="txt"><div class="nm">${esc(p.name)}</div><div class="sb">${esc(sub(p))}</div><div class="mt">${meta(p)}</div></div>${spark(p)}</div>`;
+function more() {
+  const el = $("#list"), next = st.rows.slice(st.shown, st.shown + 40);
+  $("#list .more")?.remove();
+  el.insertAdjacentHTML("beforeend", next.map(rowHTML).join(""));
+  st.shown += next.length;
+  if (st.shown < st.rows.length) { el.insertAdjacentHTML("beforeend", `<div class="more">…${(st.rows.length - st.shown).toLocaleString("en-US")} more</div>`); io.observe($("#list .more")); }
 }
-const spotText = (p, i) => `${p.name} · ${p.mi[i].toFixed(2)} mi · ${ftText(p.ft[i])} ft`;
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); more(); } }), { root: null, rootMargin: "400px" });
+$("#list").addEventListener("click", e => { const r = e.target.closest(".row"); if (r) open(P[+r.dataset.k]); });
+let qt = 0;
+$("#q").addEventListener("input", e => { st.q = e.target.value; $("#qx").hidden = !st.q; $("#miss").hidden = true; clearTimeout(qt); qt = setTimeout(refresh, 120); });
+$("#q").addEventListener("keydown", e => { if (e.key === "Enter" && st.rows[0]) { $("#q").blur(); open(st.rows[0]); } });
+$("#qx").onclick = () => { $("#q").value = st.q = ""; $("#qx").hidden = true; refresh(); };
+
+// =================== one creek ===================
+const wide = () => innerWidth >= 900;
+let cur = null, cx = null, view = null;      // the creek, the cursor (a point of its profile), the stretch shown [mi, mi]
+let openSeq = 0;
+function open(p, opts = {}) {
+  const seq = ++openSeq;
+  cur = p; cx = null; view = [0, p.len];
+  const par = p.into ? P[p.into[0]] : null;
+  $("#prof").innerHTML = `
+    <div class="bar"><div class="field pbar">
+      <button class="ib back" id="pback" aria-label="Back to the list">${ic("back")}</button>
+      <div class="tt"><b>${esc(p.name)}</b><span>${esc(par ? `into ${par.name} · ` : "")}${esc(p.short)}</span></div>
+      <a class="go" id="pmap" href="stream_map.html" target="_blank">${ic("map")}Map</a></div></div>
+    <div class="card facts">
+      <div><b>${mi1(p.len)}</b><span>miles</span></div>
+      <div><b style="color:${p.good >= .1 ? "var(--good)" : "inherit"}">${mi1(p.good)}</b><span>mi good water</span></div>
+      <div><b>${n0(p.top - p.bottom)}</b><span>ft of fall</span></div>
+      <div><b>${fmtArea(p.area)}</b><span>sq mi drains</span></div>
+    </div>
+    <div class="card">
+      <div class="readout" id="readout"></div>
+      <div id="chart" role="img" aria-label="Elevation along ${esc(p.name)}, head to mouth"><div class="wait">Loading the profile…</div></div>
+      <div class="hint" id="hint"></div>
+      <div class="key" id="key"></div>
+    </div>
+    <div class="card along" id="along"></div>
+    <p class="note">Elevation: the channel bottom on the hydro-conditioned USGS 3DEP DEM (33 ft cells), head on the left, mouth
+      on the right, so short falls show as steep steps. Fish score, flow and trout water as on the map. Moving along the profile
+      moves a ring along the creek on any open map of this area. <a href="../credits.html">Where the data comes from</a>.</p>`;
+  $("#prof").hidden = false;
+  if (!wide()) $("#finder").hidden = true;
+  document.querySelectorAll(".row.cur").forEach(r => r.classList.remove("cur"));
+  document.querySelector(`.row[data-k="${p.k}"]`)?.classList.add("cur");
+  $("#pback").onclick = () => history.state && history.state.prof && history.length > 1 ? history.back() : closeProf();
+  setMapLink();
+  readout();
+  if (!wide()) window.scrollTo(0, 0); else $("#prof").scrollTop = 0;
+  const h = "#id=" + encodeURIComponent(p.id);
+  if (opts.replace) history.replaceState({ prof: 1 }, "", h); else history.pushState({ prof: 1 }, "", h);
+  return full(p).then(() => {
+    if (seq !== openSeq) return;
+    if (opts.mi != null) cx = nearest(p.d, opts.mi);
+    draw(); readout(); along(); setMapLink(); setHash();
+  }, err => { console.error(err); if (seq === openSeq) $("#chart").innerHTML = `<div class="wait">This profile didn't load (no connection?). Try again later.</div>`; });
+}
+function closeProf() {
+  if (wide()) return;
+  $("#prof").hidden = true; $("#finder").hidden = false; cur = null;
+  history.replaceState(null, "", location.pathname + location.search);
+}
+// Back (the phone's swipe too) from a creek to the list, or to the creek before; a link's #id= or #q= opens its creek
+window.addEventListener("popstate", () => { if (location.hash.length > 1) fromHash(); else closeProf(); });
+const setHash = () => history.replaceState(history.state, "", "#id=" + encodeURIComponent(cur.id) + (cx != null ? "&mi=" + cur.d.mi[cx].toFixed(3) : ""));
+const spotText = (p, i) => `${p.name} · ${p.d.mi[i].toFixed(2)} mi · ${n0(p.d.ft[i])} ft`;
 const pinHash = (lat, lon, zoom, text) => `#${lat},${lon},${zoom},pin,${encodeURIComponent(text)}`;
-function setMapLink(mi, zoom) {
-  const p = current, i = nearest(p, mi);
-  document.getElementById("mapLink").href = "stream_map.html" +
-    (pickedMi == null ? `#${p.lat[i]},${p.lon[i]},${zoom}` : pinHash(p.lat[i], p.lon[i], zoom, spotText(p, i)));
+function setMapLink() {
+  const p = cur, a = $("#pmap"); if (!a) return;
+  if (!p.d) { const n = p.ll.length / 2, i = Math.floor(n / 2); a.href = `stream_map.html#${p.ll[2 * i]},${p.ll[2 * i + 1]},13`; return; }
+  const i = cx ?? Math.floor(p.d.mi.length / 2);
+  a.href = "stream_map.html" + (cx == null ? `#${p.d.lat[i]},${p.d.lon[i]},13` : pinHash(p.d.lat[i], p.d.lon[i], 16, spotText(p, i)));
 }
 
-// The spot under the mouse, to the area's map open in another tab (map_drainages.js showPin draws it there):
-// "hover" moves the ring, "pick" (a click) also sends the map to it.
+// the spot under the finger, to this area's map open in another tab (map_drainages.js showPin draws a ring there):
+// "hover" moves the ring, "pick" (the finger lifted, a click) also sends that map to it
 const spotChan = "BroadcastChannel" in window ? new BroadcastChannel("streams-profile-spot") : null;
 let spotSeq = 0, lastSpot = null;
-function sendSpot(mi, kind) {
-  const p = current; if (!p || mi == null) return;
-  const i = nearest(p, mi), key = p.id + ":" + i + ":" + kind;
+function sendSpot(kind) {
+  const p = cur; if (!p || !p.d || cx == null) return;
+  const key = p.id + ":" + cx + ":" + kind;
   if (key === lastSpot) return;
   lastSpot = key;
-  const m = { seq: Date.now() + "-" + (spotSeq++), kind, lat: p.lat[i], lon: p.lon[i], text: spotText(p, i) };
+  const m = { seq: Date.now() + "-" + (spotSeq++), kind, lat: p.d.lat[cx], lon: p.d.lon[cx], text: spotText(p, cx) };
   if (spotChan) spotChan.postMessage(m);
   try { localStorage.setItem("streams-profile-spot", JSON.stringify(m)); } catch (_) {}
 }
 
-// The clicked spot's details, kept below the chart: what the hover box says, plus its GPS position and any drop,
-// mapped waterfall or gauge within 200 ft (60 m: 1.5 profile steps; at 100 m twice as many clicks on a drop also
-// list a different one). Stays until another spot or creek is picked, or ×.
-function spotPanel(scroll) {
-  const el = document.getElementById("spot"), p = current;
-  if (!p || pickedMi == null) { el.hidden = true; el.innerHTML = ""; return; }
-  const opening = el.hidden;
-  const i = nearest(p, pickedMi), lat = p.lat[i].toFixed(5), lon = p.lon[i].toFixed(5);
-  const near = xs => xs.filter(x => Math.abs(x.km - p.km[i]) <= 0.06);
-  const item = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
-  const feats = [
-    ...near(p.drops).map(d => `<li><b>${DROP[d.status].label}</b> at ${d.mi.toFixed(2)} mi: drop ${d.drop_ft} ft` +
-      (d.excess_ft != null ? ` (excess ${d.excess_ft} ft)` : "") +
-      (d.status === ARTIFACT ? ` · ${esc(d.why || "set aside")}: probably not a real fall`
-                             : ` · approach ${d.approach ?? "–"} min${d.bike >= 1 ? ` (${d.bike} by bike)` : ""} · drive ${d.drive ?? "–"} min`) +
-      ` · <span class="mono">${d.lat.toFixed(5)}, ${d.lon.toFixed(5)}</span></li>`),
-    ...near(p.falls).map(f => `<li><b>Mapped waterfall</b>: ${esc(f.name)} (${f.mi.toFixed(2)} mi)</li>`),
-    ...near(p.gauges).map(g => `<li><b>USGS gauge</b>: ${g.url ? `<a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.name)}</a>`
-                                                            : esc(g.name)} · ${g.cfs ?? "–"} cfs · ${esc(g.status)}</li>`),
-  ];
-  el.innerHTML = `<div class="spot-head"><h3>${esc(p.name)} at ${p.mi[i].toFixed(2)} mi</h3>
-      <button type="button" class="iconbtn" id="spotClose" title="Close" aria-label="Close the spot details">×</button></div>
-    <dl>${[
-      item("Elevation", `${ftText(p.ft[i])} ft`),
-      item("Gradient", `${p.grad[i].toFixed(1)}%`),
-      item("Drainage", `${fmtArea(p.area[i])} sq mi`),
-      item("Fish score", p.score[i] ?? "–"),
-      item("Flow", p.perennial[i] ? "perennial" : "not perennial (NHD)"),
-      item("Wild trout water", p.trout[i] ? "yes" : "no"),
-      item("Burned", esc(burnText(p, i))),
-      item("Critical habitat", esc(habText(p, i))),
-    ].join("")}</dl>
-    <div class="gps"><span class="k">GPS</span><span class="mono">${lat}, ${lon}</span>
-      <button type="button" class="btn sm" id="spotCopy">Copy</button>
-      <a class="btn sm" href="stream_map.html${pinHash(lat, lon, 16, spotText(p, i))}" target="_blank">Show on map</a>
-      <a class="btn sm" href="https://www.google.com/maps/search/?api=1&query=${lat},${lon}" target="_blank" rel="noopener">Google Maps</a></div>` +
-    (feats.length ? `<ul class="feats">${feats.join("")}</ul>` : "");
-  el.hidden = false;
-  document.getElementById("spotClose").onclick = clearSpot;
-  document.getElementById("spotCopy").onclick = e => copyText(`${lat}, ${lon}`, e.currentTarget);
-  if (scroll && opening) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+// ---- the chart: the elevation line coloured by fish score, steepness, then bands for trout water, flow, fire, habitat
+const CH = { top: 18, elev: 210, gap: 8, steep: 36, band: 7 };
+function niceStep(x) { const e = Math.pow(10, Math.floor(Math.log10(x))), f = x / e; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * e; }
+function nearest(d, mi) { let lo = 0, hi = d.mi.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (d.mi[m] < mi) lo = m; else hi = m; } return mi - d.mi[lo] <= d.mi[hi] - mi ? lo : hi; }
+const anchor = (x, W) => x > W * .75 ? "end" : x < W * .25 ? "start" : "middle";
+function draw() {
+  const p = cur, d = p.d, el = $("#chart"); if (!d) return;
+  const W = el.clientWidth || 360, n = d.mi.length;
+  CH.elev = W > 700 ? Math.min(380, Math.max(210, innerHeight * 0.36)) : 210;       // taller on a computer
+  let i0 = 0, i1 = n - 1;
+  while (i0 < n - 1 && d.mi[i0 + 1] < view[0]) i0++;
+  while (i1 > 0 && d.mi[i1 - 1] > view[1]) i1--;
+  let lo = Infinity, hi = -Infinity;
+  for (let i = i0; i <= i1; i++) { lo = Math.min(lo, d.ft[i]); hi = Math.max(hi, d.ft[i]); }
+  const pad = Math.max((hi - lo) * 0.08, 10); lo -= pad; hi += pad;
+  const L = 6, Rr = W - 6, X = mi => L + (mi - view[0]) / (view[1] - view[0]) * (Rr - L);
+  const yE = v => CH.top + (1 - (v - lo) / (hi - lo)) * CH.elev;
+  const sTop = CH.top + CH.elev + CH.gap, yS = g => sTop + CH.steep - Math.min(g, 25) / 25 * CH.steep;
+  const bands = [["Wild trout", d.trout.some(Boolean), i => d.trout[i], "var(--trout)"],
+                 ["Flows year-round", true, i => d.perennial[i], "var(--yr)"],
+                 ["Burned since 2016", d.burn.some(v => v >= 0), i => d.burn[i] >= 0, "var(--burn)"],
+                 ["Critical habitat", d.habitat.some(v => v >= 0), i => d.habitat[i] >= 0, "var(--hab)"]].filter(b => b[1]);
+  const bTop = sTop + CH.steep + 10, H = bTop + bands.length * (CH.band + 13) + 22;
+  Object.assign(CH, { L, R: Rr });
+  const inView = mi => mi >= view[0] && mi <= view[1], yAt = mi => yE(d.ft[nearest(d, mi)]);
+  let s = "";
+  const stepFt = niceStep((hi - lo) / 4);
+  for (let v = Math.ceil(lo / stepFt) * stepFt; v <= hi; v += stepFt) if (yE(v) > CH.top + 10)
+    s += `<line class="g-grid" x1="${L}" x2="${Rr}" y1="${yE(v)}" y2="${yE(v)}"/><text class="g-t g-h" x="${L + 2}" y="${yE(v) - 3}" font-size="10.5">${n0(v)} ft</text>`;
+  for (let i = i0 + 1; i <= i1; i++)
+    s += `<line x1="${X(d.mi[i - 1]).toFixed(1)}" y1="${yE(d.ft[i - 1]).toFixed(1)}" x2="${X(d.mi[i]).toFixed(1)}" y2="${yE(d.ft[i]).toFixed(1)}" stroke="${fsCol(d.score[i])}" stroke-width="3.2" stroke-linecap="round"/>`;
+  // creeks joining: a tick under the line; the 4 biggest named ones in view labelled, on the first of 2 rows with room
+  const tv = tribs[p.k].filter(t => inView(t.mi));
+  const lab = new Set(tv.filter(t => !P[t.k].unnamed).sort((a, b) => P[b.k].area - P[a.k].area).slice(0, 4).map(t => t.k));
+  const placed = [];
+  tv.forEach(t => { const x = X(t.mi), y = yAt(t.mi);
+    s += `<line class="g-trib" x1="${x}" x2="${x}" y1="${y + 4}" y2="${y + 11}" stroke-width="2"/>`;
+    if (!lab.has(t.k)) return;
+    const txt = P[t.k].name.replace(/ (Creek|Run|Branch|River|Brook|Fork|Hollow)$/, ""), w = txt.length * 5.6 + 6, an = anchor(x, W);
+    const x0 = an === "end" ? x - w : an === "start" ? x : x - w / 2;
+    for (const dy of [22, 34]) { const yy = y + dy;
+      if (placed.some(b => Math.abs(b.y - yy) < 11 && b.x0 < x0 + w && x0 < b.x0 + b.w)) continue;
+      placed.push({ x0, w, y: yy });
+      s += `<text class="g-tribt g-h" x="${x}" y="${yy}" font-size="10" text-anchor="${an}">${esc(txt)}</text>`; break; }
+  });
+  // drops (an artifact at a road: where a road crosses), mapped falls (named ones labelled), gauges
+  d.drops.forEach(x => { if (!inView(x.mi)) return; const px = X(x.mi), y = yAt(x.mi);
+    if (x.status === ARTIFACT) { if (x.why === "road crossing") s += `<g transform="translate(${px},${y - 12})"><rect class="g-road" x="-6" y="-5" width="12" height="10" rx="2" stroke-width="1.5"/></g>`; return; }
+    if (x.status === "matches mapped waterfall") return;
+    s += `<path d="M${px - 5} ${y - 9}h10l-5 8z" fill="${DROP[x.status].c}" stroke="#fff" stroke-width="1.5"/>`; });
+  let lastX = -99, up = true;
+  [...d.falls].sort((a, b) => a.mi - b.mi).forEach(f => { if (!inView(f.mi)) return; const x = X(f.mi), y = yAt(f.mi);
+    s += `<path class="g-fall" transform="translate(${x},${y}) scale(.55) translate(-12,-12)" d="${STAR}" stroke="#fff" stroke-width="2"/>`;
+    if (f.name !== "mapped waterfall") { up = x - lastX < 70 ? !up : true; lastX = x;
+      s += `<text class="g-falt g-h" x="${x}" y="${up ? y - 10 : y + 20}" font-size="11" text-anchor="${anchor(x, W)}">${esc(f.name)}</text>`; } });
+  d.gauges.forEach(g => { if (!inView(g.mi)) return; const x = X(g.mi), y = yAt(g.mi);
+    s += `<path class="g-gauge" d="M${x} ${y - 13}l5 8h-10z" stroke="#fff" stroke-width="1.5"/>`; });
+  // steepness
+  let a = `M${X(d.mi[i0])} ${sTop + CH.steep}`;
+  for (let i = i0; i <= i1; i++) a += `L${X(d.mi[i]).toFixed(1)} ${yS(d.grad[i]).toFixed(1)}`;
+  s += `<text class="g-t" x="${L}" y="${sTop - 1}" font-size="10.5">Steepness (0–25 %)</text><path class="g-steep" d="${a}L${X(d.mi[i1])} ${sTop + CH.steep}Z" stroke-width="1"/>`;
+  bands.forEach(([name, , on, col], b) => {
+    const y = bTop + b * (CH.band + 13) + 11;
+    s += `<text class="g-t" x="${L}" y="${y - 2}" font-size="10.5">${name}</text><rect class="g-band" x="${L}" y="${y}" width="${Rr - L}" height="${CH.band}" rx="2"/>`;
+    let run = null;
+    for (let i = i0; i <= i1 + 1; i++) {
+      const v = i <= i1 && on(i);
+      if (v && run == null) run = i;
+      if (!v && run != null) { s += `<rect x="${X(d.mi[run])}" y="${y}" width="${Math.max(1.5, X(d.mi[i - 1]) - X(d.mi[run]))}" height="${CH.band}" rx="2" style="fill:${col}"/>`; run = null; }
+    }
+  });
+  const stepMi = niceStep((view[1] - view[0]) / 5);
+  for (let v = Math.ceil(view[0] / stepMi) * stepMi; v <= view[1] + 1e-9; v += stepMi)
+    s += `<text class="g-t" x="${X(v)}" y="${H - 8}" font-size="10.5" text-anchor="${X(v) < 20 ? "start" : X(v) > W - 20 ? "end" : "middle"}">${+v.toFixed(2)} mi</text>`;
+  s += `<text class="g-t" x="${L}" y="${CH.top - 6}" font-size="10.5">${view[0] > 0 ? "" : "Head"}</text><text class="g-t" x="${Rr}" y="${CH.top - 6}" font-size="10.5" text-anchor="end">${view[1] < p.len - 1e-6 ? "" : "Mouth"}</text>`;
+  if (cx != null && inView(d.mi[cx])) { const x = X(d.mi[cx]);
+    s += `<line class="g-cur" x1="${x}" x2="${x}" y1="${CH.top}" y2="${H - 20}" stroke-width="1.5" stroke-dasharray="3 3"/><circle class="g-dot" cx="${x}" cy="${yE(d.ft[cx])}" r="7" stroke-width="3"/>`; }
+  el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${s}</svg>`;
+  const has = st => d.drops.some(x => x.status === st);
+  $("#key").innerHTML = `<span><i class="ramp">${RAMP.map(c => `<i style="background:${c}"></i>`).join("")}</i>Fish score ${LOW}→100</span>` +
+    (d.falls.length ? `<span><svg width="12" height="12" viewBox="0 0 24 24"><path class="g-fall" d="${STAR}"/></svg>Mapped falls</span>` : "") +
+    Object.entries(DROP).filter(([k]) => k.startsWith("unmapped") && has(k)).map(([, v]) => `<span><svg width="12" height="10"><path d="M1 1h10l-5 8z" fill="${v.c}"/></svg>${v.label}</span>`).join("") +
+    (d.drops.some(x => x.why === "road crossing") ? `<span><svg width="12" height="10"><rect class="g-road" x="1" y="1" width="10" height="8" rx="2" stroke-width="1.5"/></svg>Road crosses</span>` : "") +
+    (tribs[p.k].length ? `<span><svg width="6" height="10"><line class="g-trib" x1="3" x2="3" y1="1" y2="9" stroke-width="2"/></svg>Creek joins</span>` : "") +
+    (d.gauges.length ? `<span><svg width="12" height="10"><path class="g-gauge" d="M6 1l5 8H1z"/></svg>USGS gauge</span>` : "");
+  $("#hint").innerHTML = view[0] > 0 || view[1] < p.len ? `<button class="sbtn" id="zall">${ic("all")}Whole creek</button>`
+                                                        : "Drag along the profile · double-tap to zoom in";
+  if ($("#zall")) $("#zall").onclick = () => { view = [0, p.len]; draw(); };
 }
-function clearSpot() {
-  pickedMi = null; render(current); spotPanel();
-  setMapLink(current.mi[Math.floor(current.mi.length / 2)], 13);
-  history.replaceState(null, "", "#id=" + encodeURIComponent(current.id));
+
+// what is at the cursor, above the chart, where a finger doesn't cover it
+function readout() {
+  const p = cur, d = p.d, el = $("#readout");
+  if (!d || cx == null) {
+    el.innerHTML = `<div class="rd"><div class="r1">${esc(p.name)}</div><div class="r2">${n0(p.top)} → ${n0(p.bottom)} ft over ${mi1(p.len)} mi · best fish score ${p.best}</div>
+      <div class="r2" style="color:var(--mute)">${d ? "Touch the profile to read any spot on it." : ""}</div></div>`;
+    return;
+  }
+  const i = cx, near = xs => xs.filter(x => Math.abs(x.mi - d.mi[i]) <= 0.04);     // 200 ft: 1.5 profile steps
+  const f = [...near(d.falls).map(x => "★ " + (x.name === "mapped waterfall" ? "Mapped waterfall" : x.name)),
+             ...near(d.drops).map(x => x.status === ARTIFACT ? (x.why === "road crossing" ? "A road crosses here" : `${x.ft} ft step: ${x.why || "set aside"}, probably not a real fall`)
+                                     : x.status === "matches mapped waterfall" ? "" : `${DROP[x.status].label}, ${x.ft} ft drop` + (x.approach != null ? ` · ${x.approach} min walk` : "")),
+             ...near(tribs[p.k]).map(t => `${P[t.k].name} joins`),
+             ...near(d.gauges).map(g => `USGS gauge: ${g.cfs ?? "–"} cfs`)].filter(Boolean);
+  el.innerHTML = `<div class="rd"><div class="r1">Mile ${d.mi[i].toFixed(1)} · ${n0(d.ft[i])} ft · fish <span style="color:${fsCol(d.score[i])}">${d.score[i] ?? "–"}</span></div>
+    <div class="r2">${d.grad[i].toFixed(1)} % steep · ${fmtArea(d.area[i])} sq mi · ${d.perennial[i] ? "flows year-round" : "may run dry"}${d.trout[i] ? " · wild trout" : ""}</div>
+    ${f.length ? `<div class="r3">${esc(f.join(" · "))}</div>` : ""}</div>
+    <div class="rb"><a class="sbtn" target="_blank" href="stream_map.html${pinHash(d.lat[i], d.lon[i], 16, spotText(p, i))}">${ic("map")}On map</a>
+      <button class="sbtn" id="rgps" title="${d.lat[i].toFixed(5)}, ${d.lon[i].toFixed(5)}">${ic("copy")}GPS</button></div>`;
+  $("#rgps").onclick = e => copyText(`${d.lat[i].toFixed(5)}, ${d.lon[i].toFixed(5)}`, e.currentTarget);
 }
 function copyText(t, btn) {
-  const done = () => { btn.textContent = "Copied"; setTimeout(() => { btn.textContent = "Copy"; }, 1200); };
+  const done = () => { btn.lastChild.textContent = "Copied"; setTimeout(() => { btn.lastChild.textContent = "GPS"; }, 1200); };
   const fallback = () => {   // pages opened from disk in some browsers have no clipboard API
     const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select();
     try { if (document.execCommand("copy")) done(); } catch (_) {}
@@ -422,75 +493,115 @@ function copyText(t, btn) {
   };
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
 }
+function setCursor(i, scroll) {
+  cx = i; draw(); readout(); setMapLink(); setHash();
+  document.querySelectorAll(".ev").forEach(e => e.classList.toggle("sel", Math.abs(+e.dataset.mi - cur.d.mi[i]) < 0.03));
+  if (scroll) $("#readout").closest(".card").scrollIntoView({ block: "start", behavior: "smooth" });
+}
+// a finger (or the mouse) along the chart moves the cursor; a vertical swipe still scrolls the page (touch-action: pan-y)
+(function wire() {
+  let down = null, lastTap = 0;
+  const at = e => { const r = $("#chart").getBoundingClientRect(), x = e.clientX - r.left;
+    const mi = view[0] + (x - CH.L) / (CH.R - CH.L) * (view[1] - view[0]); return nearest(cur.d, Math.max(view[0], Math.min(view[1], mi))); };
+  const ok = e => cur && cur.d && e.target.closest && e.target.closest("#chart");
+  document.addEventListener("pointerdown", e => { if (!ok(e)) return; down = { x: e.clientX, moved: false }; setCursor(at(e)); sendSpot("hover"); });
+  document.addEventListener("pointermove", e => {
+    if (!down) { if (e.pointerType === "mouse" && ok(e)) { setCursor(at(e)); sendSpot("hover"); } return; }
+    if (Math.abs(e.clientX - down.x) > 4) down.moved = true;
+    setCursor(at(e)); sendSpot("hover"); });
+  document.addEventListener("pointerup", () => { if (!down) return;
+    if (!down.moved && Date.now() - lastTap < 320) {       // a double tap: 3x closer around the spot
+      const m = cur.d.mi[cx], w = (view[1] - view[0]) / 3;
+      view = [Math.max(0, Math.min(cur.len - w, m - w / 2)), 0]; view[1] = Math.min(cur.len, view[0] + w); draw(); }
+    lastTap = Date.now(); down = null; lastSpot = null; sendSpot("pick"); });
+  document.addEventListener("pointercancel", () => { down = null; });
+  let rt = 0; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => cur && cur.d && draw(), 100); });
+})();
 
-function table(p) {
-  const t = document.getElementById("dropTable");
-  const nReal = realDrops(p).length, nArt = p.drops.length - nReal;
-  document.getElementById("dropCount").textContent = (nReal ? `${nReal} on the profile` : "none detected on this creek") +
-    (nArt ? ` · ${nArt} likely DEM artifact${nArt > 1 ? "s" : ""}` : "");
-  if (!p.drops.length) { t.innerHTML = ""; return; }
-  t.innerHTML = `<thead><tr><th class="num">mi</th><th>Type</th><th class="num">Drop (ft)</th><th class="num">Excess (ft)</th>
-    <th class="num">Drive (min)</th><th class="num">Bike (min)</th><th class="num">Approach (min)</th><th>Map</th></tr></thead><tbody>` +
-    p.drops.map(d => `<tr${d.status === ARTIFACT ? ' class="muted"' : ""}><td class="num">${d.mi.toFixed(2)}</td><td>${DROP[d.status].label}${d.why ? ` (${d.why})` : ""}</td><td class="num">${d.drop_ft}</td>
-      <td class="num">${d.excess_ft ?? "–"}</td><td class="num">${d.drive ?? "–"}</td><td class="num">${d.bike ?? "–"}</td>
-      <td class="num">${d.approach ?? "–"}</td><td><a href="stream_map.html${pinHash(d.lat, d.lon, 16, `${DROP[d.status].label}, ${d.drop_ft} ft · ${p.name} ${d.mi.toFixed(2)} mi`)}" target="_blank">map</a></td></tr>`).join("") +
-    "</tbody>";
+// ---- along the creek, head to mouth: a row for each thing; a tap puts the cursor there
+function along() {
+  const p = cur, d = p.d, ev = [];
+  ev.push({ mi: 0, ic: "drop", t: "Head of the creek", s: `${n0(d.ft[0])} ft` });
+  let run = null;
+  for (let i = 0; i <= d.mi.length; i++) {
+    const v = i < d.mi.length && (d.score[i] ?? 0) >= GOOD;
+    if (v && run == null) run = i;
+    if (!v && run != null) { const len = d.mi[i - 1] - d.mi[run];
+      if (len >= 0.2) ev.push({ mi: d.mi[run], ic: "fish", col: "var(--good)", t: `Good water for ${mi1(len)} mi`, s: `fish score ${GOOD}+ from mile ${d.mi[run].toFixed(1)} to ${d.mi[i - 1].toFixed(1)}` });
+      run = null; }
+  }
+  d.falls.forEach(f => ev.push({ mi: f.mi, ic: "star", t: esc(f.name === "mapped waterfall" ? "Mapped waterfall" : f.name), s: "mapped waterfall (OSM/NHD)" }));
+  d.drops.forEach(x => {
+    if (x.status === ARTIFACT) { if (x.why === "road crossing") ev.push({ mi: x.mi, ic: "road", t: "Road crosses", s: "a way in" }); return; }
+    const acc = x.approach != null ? `${x.approach} min walk${x.bike >= 1 ? ` (${x.bike} by bike)` : ""} · ${x.drive ?? "–"} min drive` : "";
+    ev.push({ mi: x.mi, ic: "fall", col: DROP[x.status].c, t: `${DROP[x.status].label}, ${x.ft} ft` + (x.exft != null && x.status.includes("big creek") ? ` (${x.exft} ft over the creek's slope)` : ""), s: acc });
+  });
+  d.gauges.forEach(g => ev.push({ mi: g.mi, ic: "gauge", t: esc(g.name), s: `USGS gauge · ${g.cfs ?? "–"} cfs · ${esc(g.status)}`, url: g.url }));
+  const tv = tribs[p.k], un = tv.filter(t => P[t.k].unnamed && P[t.k].good < 0.5);
+  tv.filter(t => !un.includes(t)).forEach(t => ev.push({ mi: t.mi, ic: "drain", col: "var(--trib)", t: `${esc(P[t.k].name)} joins`,
+    s: `${fmtArea(P[t.k].area)} sq mi · ${mi1(P[t.k].good)} mi good water`, k: t.k }));
+  const par = p.into ? P[p.into[0]] : null;
+  ev.push({ mi: p.len, ic: "drain", t: par ? `Flows into ${esc(par.name)}` : "Mouth", s: `${n0(d.ft[d.ft.length - 1])} ft${par ? ` · its mile ${(p.into[1] * MI).toFixed(1)}` : ""}`,
+            k: par ? par.k : null, at: par ? p.into[1] * MI : null });
+  ev.sort((a, b) => a.mi - b.mi);
+  $("#along").innerHTML = `<h3>Along the creek</h3>` + ev.map((e, j) => `<div class="ev" data-j="${j}" data-mi="${e.mi}">
+      <span class="mi">${e.mi.toFixed(1)} mi</span><span class="ic" style="color:${e.col || "var(--ink2)"}">${ic(e.ic)}</span>
+      <span class="tx">${e.t}${e.s ? `<small>${e.s}</small>` : ""}</span>${e.k != null ? `<span class="op" data-k="${e.k}">Profile ›</span>` :
+      e.url ? `<a class="op" href="${esc(e.url)}" target="_blank" rel="noopener">USGS ›</a>` : ""}</div>`).join("") +
+    (un.length ? `<div class="note" style="margin:8px 0 0">${un.length} more unnamed creek${un.length > 1 ? "s" : ""} join${un.length > 1 ? "" : "s"} (ticks under the line).</div>` : "");
+  $("#along").onclick = e => {
+    if (e.target.closest("a")) return;
+    const op = e.target.closest(".op");
+    if (op) { const e2 = ev[+op.closest(".ev").dataset.j]; return open(P[+op.dataset.k], { mi: e2.at }); }
+    const r = e.target.closest(".ev"); if (!r) return;
+    setCursor(nearest(d, +r.dataset.mi), true); lastSpot = null; sendSpot("pick");
+  };
 }
 
-function wireClick() {
-  const chart = document.getElementById("chart");
-  chart.on("plotly_click", ev => {
-    const pt = ev.points && ev.points[0]; if (!pt) return;
-    pickedMi = pt.x; render(current); setMapLink(pickedMi, 16); spotPanel(true);
-    lastSpot = null; sendSpot(pickedMi, "pick");
-    history.replaceState(null, "", "#id=" + encodeURIComponent(current.id) + "&mi=" + pickedMi.toFixed(3));
-  });
-  // every panel shares the distance axis, so the strips and gradient move the ring too
-  let raf = 0, hoverMi = null;
-  chart.on("plotly_hover", ev => {
-    const pt = ev.points && ev.points[0]; if (!pt || typeof pt.x !== "number") return;
-    hoverMi = pt.x;
-    if (!raf) raf = requestAnimationFrame(() => { raf = 0; sendSpot(hoverMi, "hover"); });
-  });
-  // leaving the chart puts the ring back on the clicked spot, if there is one (otherwise it stays where it was)
-  chart.on("plotly_unhover", () => { if (pickedMi != null) sendSpot(pickedMi, "hover"); });
-}
-
+// =================== links in: #id=&mi= (km= before 2026-11-19), #q=name&lat=&lon= (the map's popups) ===================
 function fromHash() {
   const h = new URLSearchParams(location.hash.slice(1));
   if (h.get("id")) {
     const p = P.find(p => p.id === h.get("id"));
-    // a spot as mi (km in links made before the page went imperial, 2026-11-19)
-    if (p) return show(p, { mi: h.get("mi") ? parseFloat(h.get("mi")) : h.get("km") ? parseFloat(h.get("km")) * MI : null });
+    if (p) return open(p, { replace: true, mi: h.get("mi") ? parseFloat(h.get("mi")) : h.get("km") ? parseFloat(h.get("km")) * MI : null });
   }
   if (h.get("q")) {
-    // from the map: creek name plus a location, pick the same-named profile passing closest to it
+    // the same-named profile passing closest to the link's point, as creekprofiles.picked() measures the map's links
     const name = h.get("q").toLowerCase(), lat = parseFloat(h.get("lat")), lon = parseFloat(h.get("lon"));
-    let best = null;
-    for (const p of P.filter(p => p.name.toLowerCase() === name)) {
-      for (let i = 0; i < p.lat.length; i++) {
-        const d = (p.lat[i] - lat) ** 2 + ((p.lon[i] - lon) * 0.83) ** 2;
-        if (!best || d < best.d) best = { d, p, mi: p.mi[i] };
-      }
+    let cands = P.filter(p => p.lname === name);
+    if (cands.length > 1 && !isNaN(lat)) {
+      // only those that can be nearest: a profile's points all lie within 1 km of its coarse line's (every 2 km), so one
+      // whose coarse line is more than 1.5 km (0.0135 degrees) further off than the best one's isn't; fewer files to load
+      const cd = p => { let m = 1e9; for (let i = 0; i < p.ll.length; i += 2) m = Math.min(m, (p.ll[i] - lat) ** 2 + ((p.ll[i + 1] - lon) * 0.83) ** 2); return Math.sqrt(m); };
+      const ds = cands.map(cd), lo = Math.min(...ds);
+      cands = cands.filter((p, j) => ds[j] <= lo + 0.0135);
     }
-    if (best) return show(best.p, { mi: isNaN(lat) ? null : best.mi });
-    // no profile under that name (they need 2 km of channel named in the USGS hydrography): say so, instead of
-    // opening the first creek in the list as if it were the one asked for
-    show(P[0]);
-    const miss = document.getElementById("missing");
-    miss.textContent = `No long profile for “${h.get("q")}”: profiles are drawn only for creeks with at least 1.2 miles of ` +
-      `channel named in the USGS hydrography. Showing ${P[0].label} instead; search above for another creek.`;
-    miss.hidden = false;
-    return;
+    if (cands.length) {
+      if (cands.length === 1 && isNaN(lat)) return open(cands[0], { replace: true });
+      return Promise.all(cands.map(full)).then(() => {
+        let best = null;
+        for (const p of cands) for (let i = 0; i < p.d.lat.length; i++) {
+          const dd = (p.d.lat[i] - lat) ** 2 + ((p.d.lon[i] - lon) * 0.83) ** 2;
+          if (!best || dd < best.dd) best = { dd, p, mi: p.d.mi[i] };
+        }
+        open(best ? best.p : cands[0], { replace: true, mi: best && !isNaN(lat) ? best.mi : null });
+      }, () => open(cands[0], { replace: true }));
+    }
+    // no profile under that name: say so, and search for it
+    if (cur && !wide()) closeProf();
+    $("#q").value = st.q = h.get("q"); $("#qx").hidden = false; refresh();
+    $("#miss").textContent = `No long profile for “${h.get("q")}”: profiles are drawn for creeks with 1.2 miles or more of channel named ` +
+      `in the USGS hydrography, and for unnamed creeks that drain 0.77 sq mi and score 50 somewhere. Similar names are below.`;
+    $("#miss").hidden = false;
+    history.replaceState(null, "", location.pathname + location.search);
+    if (wide() && st.rows[0]) open(st.rows[0], { replace: true });
   }
-  show(P[0]);
 }
-
-fillList();
-fromHash();
-wireClick();
-window.addEventListener("hashchange", fromHash);
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => current && (document.getElementById("legend").innerHTML = legendHTML(current), render(current)));
+refresh();
+if (location.hash.length > 1) fromHash();
+if (!cur && wide() && st.rows[0]) open(st.rows[0], { replace: true });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => cur && cur.d && draw());
+window.__profilesReady = true;     // (tests)
 });
 </script>
 <script>if (window.StreamsOffline) StreamsOffline.page();   // ../offline.js: the web app</script>

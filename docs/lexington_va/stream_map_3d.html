@@ -4155,7 +4155,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   const calOf = key => ["index-of", ["slice", ["coalesce", ["get", key], ""], calH, calH + 1], D.tiles.alpha];
   const calV = () => scoreK() === "s" ? ["case", ["has", "ss"], ["max", 0, calOf("hs")], -1]
     : scoreK() === "b" ? ["max", 0, calOf("hm"), calOf("hs")] : ["max", 0, calOf("hm")];
-  const PX = k => ({co: ["at", OC, ["literal", BLUE]], cf: rampX(SV()), wd: WO, wo: WO, wf: wX(SV()), od: OPO, oo: OPO,
+  const PX = k => ({co: ["to-color", ["at", OC, ["literal", BLUE]]], cf: rampX(SV()), wd: WO, wo: WO, wf: wX(SV()), od: OPO, oo: OPO,
                     of: oX(SV()), cm: rampX(calV()), wm: wX(calV()), om: oX(calV())})[k] || ["get", k];
   const FALL_KINDS = ["fall", "cascade", "swim", "likely", "possible", "uncheck"];
   // a fall's icon size: bigger for a taller fall (hm, metres), from 0.62 to 1.12 at 150 ft
