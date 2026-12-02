@@ -136,6 +136,43 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   }
   if (D.lbl && D.lbl.stale_line) { const e = document.getElementById("asof"); e.textContent = D.lbl.stale_line; e.hidden = false;
     e.title = "These layers' downloads failed when the map was built: they show the last good copy, of that day"; }
+  // ---- the map keeps what you set (the user, 2026-12-02: "when i click from 3d to 2d and when i go from the profile
+  // page back to the main page it always resets everything i had previously selected on the site") ----
+  // What the map shows is its address: the view, then "&on=..&off=..&base=.." (the layers: layer_order.js), the filter
+  // (map_filter.js), "&like=" (map_specs.js), "&q=..&sel=" (the search and what it isolates: map_search.js) and below
+  // "&mode=", "&when=", "&focus=" (the colours, the trout calendar's half-month, the drainage in focus). The page keeps
+  // its own address so as you go (saveState below), so a reload or Back comes to the map as you left it, and the same
+  // in this area's storage (shared by its 2D and 3D maps and every tab: a creek profile opens the map in a tab of its
+  // own). Opened, a page takes what its address says, piece by piece, and the rest from storage: the view, the filter,
+  // the similar streams, the search and each layer a link names win (a profile's "On map" spot, a shared link, the
+  // other map's link). The 3D map keeps its own tilt and turn. "Reset the map" in the menu forgets it (mapState.reset).
+  const ST_KEY = "streams.state.v1." + ((D.lbl || {}).area || location.pathname.split("/").slice(-2)[0]);
+  const stRead = () => { try { return JSON.parse(localStorage.getItem(ST_KEY) || "null"); } catch (e) { return null; } };
+  const stWrite = s => { try { localStorage.setItem(ST_KEY, JSON.stringify(s)); } catch (e) { /* private browsing, full */ } };
+  const splitHash = h => { const [view, ...ps] = String(h || "").replace(/^#/, "").split("&"); return {view, ps: ps.filter(Boolean)}; };
+  const partKey = p => p.slice(0, Math.max(0, p.indexOf("=")));
+  const partVal = p => { try { return decodeURIComponent(p.slice(p.indexOf("=") + 1).replace(/\+/g, " ")); } catch (e) { return ""; } };
+  const setAddress = h => { try { history.replaceState(history.state, "", location.pathname + location.search + (h ? "#" + h : "")); } catch (e) { /* too many */ } };
+  window.mapState = {reset: () => {
+    try { localStorage.removeItem(ST_KEY); localStorage.removeItem("streams.shell.v1"); } catch (e) { /* none kept */ }
+    location.replace(location.pathname + location.search); }};
+  (function restoreState() {
+    const saved = stRead();
+    if (!saved || typeof saved.h !== "string") return;
+    const now = splitHash(location.hash), was = splitHash(saved.h);
+    const GROUPS = [["score", "fish", "sqmi", "cfs", "trout"], ["like"], ["q", "sel"], ["mode"], ["when"], ["focus"]];
+    let ps = now.ps.filter(p => !["on", "off", "base"].includes(partKey(p)));
+    GROUPS.forEach(ks => { if (!now.ps.some(p => ks.includes(partKey(p)))) ps = ps.concat(was.ps.filter(p => ks.includes(partKey(p)))); });
+    // the layers one by one: what the address turns on or off, the rest as kept; its base map, else the kept one
+    const a = layerLink.parse("#&" + now.ps.join("&")), b = layerLink.parse("#&" + was.ps.join("&"));
+    b.on.forEach(k => { if (!a.off.has(k)) a.on.add(k); });
+    b.off.forEach(k => { if (!a.on.has(k)) a.off.add(k); });
+    let view = now.view;
+    const linked = /^-?[\d.]+,-?[\d.]+/.test(view);
+    if (!linked) view = was.view || "";
+    if (!FLAT && saved.p != null && /^-?[\d.]+,-?[\d.]+,[\d.]+$/.test(view)) view += "," + saved.p + "," + saved.b;
+    setAddress(view + layerLink.part(a.on, a.off, a.base || b.base) + ps.map(p => "&" + p).join(""));
+  })();
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   // imperial units for everything shown (units.py; the data stay metric: drainage in km², elevation and drops in m)
   const SQMI = km2 => { if (km2 == null) return "?"; const v = km2 * 0.386102;
@@ -365,6 +402,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   const roadCoreIds = [], trailLineIds = [];
   let ROAD = {};
   let layerPart = () => "";     // the layers for the 2D map's link (buildLayerPanel sets it, wireInteraction uses it)
+  let saveState = () => {}, restored = false;   // keeps the address and the storage up to date (wireInteraction)
   let streamPopup = null;       // the stream popup open now (wireInteraction), which "Similar streams" closes
   map.on("load", () => {
     map.addLayer({id: "labels-ref", type: "raster", source: "labels", paint: {"raster-opacity": 0.55}});
@@ -730,11 +768,19 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     new maplibregl.Marker({color: "#1864ab"}).setLngLat([D.home.lon, D.home.lat])
       .setPopup(new maplibregl.Popup({offset: 25}).setText("Start: " + D.home.label)).addTo(map);
 
+    // the colours, the trout calendar's half-month and the drainage in focus the address says (restoreState)
+    splitHash(location.hash).ps.forEach(p => {
+      const k = partKey(p), v = partVal(p);
+      if (k === "mode") mode = {order: "o", fish: "f"}[v] || "d";
+      else if (k === "when" && /^\d+$/.test(v) && +v < 24) calH = +v;
+      else if (k === "focus" && D.drains.some(d => d.name === v && d.b)) focus = v;
+    });
     buildLayerPanel(ov);
     wireInteraction();
     restyle();
     go();
     if (search) search.start();     // the search the link carried (map_search.js)
+    restored = true; saveState();   // from now on the address and the storage follow what is shown
     // live gauge readings and My Waters (map_gauges.js): the ★ button under "my location"; a gauge of this map shown by
     // its popup; its dot takes the colour of the newest reading the phone has
     if (window.gaugeLive) {
@@ -812,6 +858,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     map.setFilter("dlab", ["all", ["==", ["get", "kind"], "drainage"], lf]);
     map.setFilter("flab", ["all", ["==", ["get", "kind"], "fork"], lf]);
     renderKey();
+    saveState();
   }
   const focusBar = () => focus ? `<div class="fbar">Showing <b>${esc(focus)}</b> · <a href="#" class="clr">show all</a></div>` : "";
   function renderKey() {
@@ -1349,11 +1396,28 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     };
     // keep the 2D link pointed at the current view, with the layers that are on (layerPart, buildLayerPanel)
     const to2d = document.getElementById("to2d");
-    const sync = () => { const c = map.getCenter();
-      to2d.href = `${OTHER}#${c.lat.toFixed(5)},${c.lng.toFixed(5)},${Math.round(map.getZoom()) + 1}` + layerPart() +
-        (window.streamFilter ? streamFilter.part() : "") +          // and the stream filter (map_filter.js)
-        (window.streamSpecs ? streamSpecs.part() : "") +            // and the similar streams (map_specs.js)
-        (window.streamSearch ? streamSearch.part() : ""); };        // and the search (map_search.js)
+    // what is shown after the view: the layers, the stream filter (map_filter.js), the similar streams (map_specs.js),
+    // the search (map_search.js), the colours, the half-month and the focus (restoreState)
+    const shown = () => layerPart() + (window.streamFilter ? streamFilter.part() : "") +
+      (window.streamSpecs ? streamSpecs.part() : "") + (window.streamSearch ? streamSearch.part() : "") +
+      (mode !== "d" ? "&mode=" + (mode === "o" ? "order" : "fish") : "") + (calH !== null ? "&when=" + calH : "") +
+      (focus ? "&focus=" + layerLink.enc(focus) : "");
+    const viewNow = () => { const c = map.getCenter();
+      return `${c.lat.toFixed(5)},${c.lng.toFixed(5)},${+(map.getZoom() + 1).toFixed(2)}`; };
+    let saveT = 0;
+    saveState = () => {
+      if (!restored) return;
+      clearTimeout(saveT);
+      saveT = setTimeout(() => {
+        const v = viewNow(), p = shown();
+        setAddress(v + (FLAT ? "" : `,${Math.round(map.getPitch())},${Math.round(map.getBearing())}`) + p);
+        const old = stRead() || {}, s = {h: v + p, t: Date.now()};
+        if (!FLAT) { s.p = Math.round(map.getPitch()); s.b = Math.round(map.getBearing()); }
+        else if (old.p != null) { s.p = old.p; s.b = old.b; }
+        stWrite(s);
+      }, 300);
+    };
+    const sync = () => { to2d.href = `${OTHER}#${viewNow()}${shown()}`; saveState(); };
     map.on("moveend", sync); sync();
     document.getElementById("layers").addEventListener("change", sync);
     document.addEventListener("streamfilter", sync);

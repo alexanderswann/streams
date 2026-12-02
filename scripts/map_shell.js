@@ -459,7 +459,8 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       `<button type="button" class="sh-mi sh-meas">${ic("ruler")}<span>Measure a distance or area</span></button>` +
       `<a class="sh-mi" href="profiles.html">${ic("prof")}<span>Creek profiles</span></a>` +
       `<a class="sh-mi" href="../credits.html">${ic("info")}<span>Data sources &amp; credits</span></a>` +
-      (window.mapReport ? `<button type="button" class="sh-mi sh-rep">${ic("msg")}<span>Report a problem</span></button>` : "");
+      (window.mapReport ? `<button type="button" class="sh-mi sh-rep">${ic("msg")}<span>Report a problem</span></button>` : "") +
+      (window.mapState ? `<button type="button" class="sh-mi sh-reset">${ic("x")}<span>Reset the map<small>Its view, layers, colours and filters back to how it first opens</small></span></button>` : "");
     document.body.append(scrim, m);
     const open = () => { m.hidden = false; scrim.hidden = false; };
     const close = () => { m.hidden = true; scrim.hidden = true; };
@@ -491,6 +492,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     if (mt) $(".sh-meas", m).addEventListener("click", () => { close(); mt.click(); });
     else $(".sh-meas", m).remove();
     if (window.mapReport) $(".sh-rep", m).addEventListener("click", () => { close(); mapReport.open && mapReport.open(); });
+    if (window.mapState) $(".sh-reset", m).addEventListener("click", () => mapState.reset());
     openOffline = () => { const d = $(".sh-oflw", m); if (!d) return; open(); d.open = true; d.scrollIntoView({block: "nearest"}); };
     return open;
   }
@@ -498,6 +500,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
   // ---- the home sheet / sidebar ----
   function setSheet() {
     const h = narrow() ? (popped ? 0 : home.getBoundingClientRect().height) : 0;
+    if (narrow() && !!shKept().open !== home.classList.contains("open")) shKeep({open: home.classList.contains("open")});
     document.body.style.setProperty("--sheet", Math.round(h) + "px");
     // a sheet tall enough (the falls list, the keys) to put the scale and credits over the round buttons hides them
     const fb = document.getElementById("shell-fabs");
@@ -534,6 +537,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     $(".sh-menu", top).addEventListener("click", openMenu);
     $$("#layers > .sfnote, #layers > .lknote").forEach(n => notes.appendChild(n));
     home = make("section", "sh-sheet"); home.id = "shell-home";
+    if (narrow() && shKept().open) home.classList.add("open");      // as it was left (shKeep in setSheet)
     home.innerHTML = `<div class="sh-grab" role="button" aria-label="Show more"></div>` +
       `<div class="sh-status" hidden></div><div class="sh-sub">Show on the map</div><div class="sh-chips"></div>` +
       `<div class="sh-fbar" hidden></div><div class="sh-fbox" hidden></div><div id="shell-keys"></div>` +
@@ -808,7 +812,11 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
   // Tallest and Swimming (both in view); a tap flies there and opens its card. From fs_list (06_map.py, map3d_core.js):
   // [lon, lat, name, icon, height m, height source, creek, drainage km², rank], known falls ("f") and the unmapped
   // finds ("u"); the tabs: Nearest, Tallest, Swimming (known, likely, possible, then by creek size), Unmapped.
-  let flist = null, fsort = "near";
+  // the sheet open or folded (a phone) and the falls list's tab, as you left them (map3d.html keeps the rest)
+  const SH_KEY = "streams.shell.v1";
+  const shKept = () => { try { return JSON.parse(localStorage.getItem(SH_KEY) || "{}") || {}; } catch (e) { return {}; } };
+  const shKeep = c => { try { localStorage.setItem(SH_KEY, JSON.stringify(Object.assign(shKept(), c))); } catch (e) { /* private browsing */ } };
+  let flist = null, fsort = ["near", "tall", "swim", "un"].includes(shKept().fsort) ? shKept().fsort : "near";
   const fallsOn = () => { const c = sw("falls"); return !!(c && c.checked); };
   const fItems = () => { const L = (O.D && O.D.fs_list) || {f: [], u: []};
     return L.f.map((r, i) => ({r, i, layer: "falls"})).concat((L.u || []).map((r, i) => ({r, i, layer: "unmapped"}))); };
@@ -825,7 +833,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     if (window.fallIcon) ["fall", "cascade", "swim", "likely", "possible", "uncheck"].forEach(k => { const cv = document.createElement("canvas");
       cv.width = cv.height = 44; cv.getContext("2d").putImageData(fallIcon(k), 0, 0); icons[k] = cv.toDataURL(); });
     flist = make("section", "fl-box", `<div class="fl-hd"><b>Waterfalls &amp; swimming holes</b><span class="fl-n"></span></div>
-      <div class="fl-tabs"><span data-s="near" class="on">Nearest</span><span data-s="tall">Tallest</span><span data-s="swim">Swimming</span><span data-s="un">Unmapped</span></div><div class="fl-rows"></div>`);
+      <div class="fl-tabs">${[["near", "Nearest"], ["tall", "Tallest"], ["swim", "Swimming"], ["un", "Unmapped"]].map(([k, t]) => `<span data-s="${k}"${k === fsort ? ' class="on"' : ""}>${t}</span>`).join("")}</div><div class="fl-rows"></div>`);
     $(".sh-chips", home).after(flist);
     let here = null;
     M.on("moveend", () => { if (fallsOn()) render(); });
@@ -854,7 +862,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
         <span class="fl-d">${o.d < 10 ? o.d.toFixed(1) : Math.round(o.d)} mi</span></div>`).join("") || `<div class="dm fl-none">None in view: zoom out or move the map.</div>`;
     }
     $(".fl-tabs", flist).addEventListener("click", e => { const t = e.target.closest("[data-s]"); if (!t) return;
-      fsort = t.dataset.s; $$(".fl-tabs span", flist).forEach(x => x.classList.toggle("on", x === t)); render(); });
+      fsort = t.dataset.s; shKeep({fsort}); $$(".fl-tabs span", flist).forEach(x => x.classList.toggle("on", x === t)); render(); });
     $(".fl-rows", flist).addEventListener("click", e => {
       const row = e.target.closest(".fl-r"); if (!row) return;
       const layer = row.dataset.l, i = +row.dataset.i, o = fItems().find(q => q.layer === layer && q.i === i);
