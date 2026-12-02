@@ -95,10 +95,13 @@ fish_score (0-100) = 100 x water x (0.30 size + 0.30 thermal + 0.15 gradient + 0
              at White Water read 24-27 C on April afternoons; the Indian Canyons 17-22 C on March-April mornings).
              Never applied to a reach with trout evidence or below a dam. Air temperature, not a stream-temperature
              model: NorWeST and EPA StreamCat both missed measured summer water temperatures here by 4-6 C (README)
-  channel    x0.2 on a channel that is near-certainly a built conveyance: its name says so (aqueduct, canal, flood
-             control channel, diversion, ditch, flume...) and has no natural word in it (creek, river, wash, brook,
-             branch, fork, run: "Ditch Creek" is a creek), and no trout are recorded there. Channels with natural
-             names stay as they are, concrete or not (the Los Angeles River, Tujunga Wash)
+  channel    x0.2 on a channel that is near-certainly a built conveyance, where no trout are recorded and the water
+             isn't designated trout water: its name says so (aqueduct, canal, flood control channel, diversion,
+             ditch, flume...) with no natural word in it (creek, river, wash, brook, branch, fork, run: "Ditch Creek"
+             is a creek), or its own evidence does (channels.py, the user's choice "Mark down concrete",
+             2026-12-02): half of it or more lies in NHD's CanalDitch areas (the concrete flood channels: the Los
+             Angeles River's concrete reaches, Tujunga Wash), or a city has put it under its streets (OSM's culverts
+             and tunnels, no open water beside it, 40 % impervious cover or more)
 Critical habitat, wilderness and non-Forest-Service land are flags, not score terms.
 """
 import datetime as dt, os, numpy as np, pandas as pd, geopandas as gpd
@@ -448,11 +451,19 @@ ARTIFICIAL = (r"(?i)\b(channel|canal|aqueduct|diversion|ditch|flume|drain|condui
 NATURAL = r"(?i)\b(creek|river|brook|branch|fork|run|wash|stream|bayou|slough|kill)\b"
 
 
-def channel_factor(s):
-    """0.2 on a built conveyance by name (see the module docstring), never where trout are recorded."""
+def channel_why(s):
+    """Why a reach is a built channel (see the module docstring): "name", "nhd" (in NHD's CanalDitch areas), "buried"
+    (under a city's streets; both channels.py's `built`), or "" (not one, or trout are recorded or designated there)."""
     name = s["name"].fillna("").astype(str)
-    built = name.str.contains(ARTIFICIAL) & ~name.str.contains(NATURAL)
-    return np.where(built & ~(trout_signs(s)[0] | s.trout_water.notna()), 0.2, 1.0)
+    by_name = name.str.contains(ARTIFICIAL) & ~name.str.contains(NATURAL)
+    own = (s["built"].fillna("").astype(str) if "built" in s else pd.Series("", index=s.index))
+    why = np.where(by_name, "name", own.where(own.isin(["nhd", "buried"]), "").to_numpy(object))
+    return np.where(trout_signs(s)[0] | s.trout_water.notna(), "", why)
+
+
+def channel_factor(s):
+    """0.2 on a built conveyance (channel_why), 1 elsewhere."""
+    return np.where(channel_why(s) != "", 0.2, 1.0)
 
 
 def heat_factor(s):
@@ -813,6 +824,7 @@ def score(s, left_out=None):
     s["heat_factor"] = np.round(heat, 2)
     s["tailwater"] = tw.where(tw.ne(""), None)
     s["channel_factor"] = chan
+    s["channel_why"] = pd.Series(channel_why(s), index=s.index).where(lambda v: v.ne(""), None)
     s["warm_factor"] = warm_f
     # a lake's second outlet on its creek's water (above), and the evidence behind it for the maps: its creek's, or the
     # line's below where that caps it

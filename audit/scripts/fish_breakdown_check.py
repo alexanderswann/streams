@@ -40,7 +40,7 @@ def rebuilt(p):
     for k in t[8:]:
         if k == "t": T = 1.2
         elif k == "b": brook = True        # wild brook trout water: gradient best to 12 % (scoring.BROOK_GRAD_TOP)
-        elif k == "c": CH = 0.2
+        elif k in ("c", "d", "u"): CH = 0.2   # a built channel: by name, NHD's canal areas, buried (channels.py)
         elif k == "x": K = 0.5
         elif k == "w": tw = True
         elif k[0] == "B": B = float(k[1:])

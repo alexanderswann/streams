@@ -45,6 +45,7 @@ import crossbox
 import areaclip      # an area that stops at a state line (config clip_state) shows nothing past it
 import approach_routes   # each reach's route from its trailhead, drawn on a click (08_hike.py builds them)
 import bedrock       # the rock under each reach and its watershed's share on limestone (11f_bedrock.py)
+import channels      # built channels on their own evidence: NHD's canal areas, creeks under a city (channels.py)
 DRAINS_MIN = bedrock.DRAINS_MIN    # a popup's "Drains" line from this share of the watershed on limestone (the credit too)
 import weblib        # the pages' libraries from the site's lib/, and the offline web app (sw.js, offline.js)
 
@@ -105,7 +106,7 @@ def net_rows(d_):
     low_channel 1 and 2): the paths drawn through below dams and at the edges read the 0.25 km2 network's reaches."""
     return d_[pd.to_numeric(d_["low_channel"], errors="coerce").fillna(0).to_numpy() == 0] if "low_channel" in d_ else d_
 _lo = [left_out(d_) for d_ in dirs if os.path.exists(f"{d_}/buried_reaches.gpkg")]
-s_ll = score(bedrock.attach(attach(s_ll.drop(columns="fish_score"), "sid", dirs, "streams"), dirs),
+s_ll = score(channels.attach(bedrock.attach(attach(s_ll.drop(columns="fish_score"), "sid", dirs, "streams"), dirs), dirs),
              left_out=pd.concat(_lo, ignore_index=True) if _lo else None)
 # the share of this area's reaches that score lower: the score was tuned on LA's mostly dry channels and runs high
 # everywhere else, so the standing within the area says more than the number
@@ -658,7 +659,7 @@ for c_ in CONTEXT + FLOWC:   # older context files may lack a column
 kp_ll.drop(columns="geometry").to_csv(f"{MAP_OUT}/waterfall_candidates.csv", index=False)
 mid = s_ll.geometry.interpolate(0.5, normalized=True)
 s_ll.assign(lat=mid.y.round(6), lon=mid.x.round(6)).sort_values("fish_score", ascending=False)[
-    ["sid", "region", "drainage", "fork", "name", "flow", *FLOWC, *[c_ for c_ in ("in_lake", "len_drawn_m") if c_ in s_ll], "water_term", "fish_score", "thermal", "water_aug", "water_outlet", "outlet_m", "tailwater", "burn_factor", "trout_factor", "brook_size", "heat_factor", "channel_factor", "warm_factor", "area_rank_pct", "area_km2", "area_edge_km2", "area_full_km2", "strahler", "elev_m",
+    ["sid", "region", "drainage", "fork", "name", "flow", *FLOWC, *[c_ for c_ in ("in_lake", "len_drawn_m") if c_ in s_ll], "water_term", "fish_score", "thermal", "water_aug", "water_outlet", "outlet_m", "tailwater", "burn_factor", "trout_factor", "brook_size", "heat_factor", "channel_factor", "channel_why", "warm_factor", "area_rank_pct", "area_km2", "area_edge_km2", "area_full_km2", "strahler", "elev_m",
      "gradient_pct", "len_m", "approach_med_min", "bike_med_min"] + ACCESS + CONTEXT + ["q_ann_cfs", "elev_low_m", "lat", "lon", "rock", "carb_ws"]
 ].to_csv(f"{MAP_OUT}/stream_reaches_ranked.csv", index=False)
 
@@ -1314,6 +1315,7 @@ def fs_parts(s):
     col = lambda c: (pd.to_numeric(s[c], errors="coerce") if c in s else pd.Series(np.nan, index=s.index)).to_numpy(float)
     W, S, C1, B, H, BIG = (col(c) for c in ("t_water", "t_size", "t_cool", "t_burn", "t_heat", "t_big"))
     T, CH, FS = col("trout_factor"), col("channel_factor"), col("fish_score")
+    why = (s["channel_why"].fillna("").astype(str).to_numpy() if "channel_why" in s else np.full(len(s), ""))
     K = col("warm_factor") if "warm_factor" in s else np.ones(len(s))
     K = np.where(np.isnan(K), 1.0, K)
     CP, SP, NN, AM, BM = col("canopy_pct"), col("shade_pct"), col("northness"), col("approach_med_min"), col("bike_med_min")
@@ -1330,7 +1332,8 @@ def fs_parts(s):
             continue
         nn = 0.0 if np.isnan(NN[i]) else float(NN[i])
         k = int(round(nn * 100))
-        flags = [f for f, on in (("t", T[i] == 1.2), ("b", brook[i]), ("w", tw[i]), ("c", CH[i] == 0.2),
+        flags = [f for f, on in (("t", T[i] == 1.2), ("b", brook[i]), ("w", tw[i]), ("c", CH[i] == 0.2 and why[i] not in ("nhd", "buried")),
+                                 ("d", CH[i] == 0.2 and why[i] == "nhd"), ("u", CH[i] == 0.2 and why[i] == "buried"),
                                  ("x", K[i] == 0.5)) if on]
         if round(float(GR[i]), 1) != GR[i]:          # the page reads gr, the gradient to one decimal
             flags.append("G" + _fs_dec(GR[i]))
@@ -1464,10 +1467,15 @@ props = pd.DataFrame({
                                      f"{w} (no bikes)" if isinstance(w, str) else "",
                                      f"⚠ {a}" if isinstance(a, str) else
                                      "⚠ non-Forest-Service land" if isinstance(o, str) else "",
-                                     "built channel (aqueduct, canal or flood-control channel by name): fish score × 0.2"
+                                     ("built channel (NHD maps it as a canal or concrete flood-control channel): "
+                                      "fish score × 0.2" if cw == "nhd" else
+                                      "buried: runs under the city's streets (OpenStreetMap: culvert or tunnel): "
+                                      "fish score × 0.2" if cw == "buried" else
+                                      "built channel (aqueduct, canal or flood-control channel by name): fish score × 0.2")
                                      if ch < 1 else "") if x)
-              for c, w, o, a, ch in zip(s_show.crit_habitat, s_show.wilderness, s_show.non_fs_land, s_show.cpad_access,
-                                        s_show.channel_factor)],
+              for c, w, o, a, ch, cw in zip(s_show.crit_habitat, s_show.wilderness, s_show.non_fs_land,
+                                            s_show.cpad_access, s_show.channel_factor,
+                                            s_show["channel_why"] if "channel_why" in s_show else [None] * len(s_show))],
     # where the reach stands among this area's reaches (scores aren't comparable between areas)
     "rk": s_show.area_rank_pct.astype(int),
     "fx": fx_,                                    # the score's terms, for its breakdown (fs_parts above)
