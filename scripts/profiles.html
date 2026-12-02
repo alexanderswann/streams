@@ -107,7 +107,18 @@ svg.spark { flex: none; }
 .ev .tx { flex: 1; min-width: 0; font-size: 14px; }
 .ev .tx small { display: block; color: var(--mute); font-size: 12px; }
 .ev .op { color: var(--acc); font-weight: 600; font-size: 13px; flex: none; text-decoration: none; }
-.ev.sel { background: var(--sel); margin: 0 -12px; padding-left: 12px; padding-right: 12px; }
+.ev .acts { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.ev .omap { display: flex; align-items: center; gap: 3px; white-space: nowrap; }
+.ev .omap svg { width: 13px; height: 13px; }
+.ev.sel { background: var(--sel); margin: 0 -12px; padding-left: 12px; padding-right: 12px; box-shadow: inset 3px 0 var(--acc); }
+.ev.sel + .ev { border-top-color: transparent; }
+/* the readout and chart stay under the header while the list scrolls, where the screen has room (2026-12-02) */
+.card.pin { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; padding-bottom: 2px; scroll-margin-top: var(--pin-top, 56px); }
+.card.keyc { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; padding-top: 2px; }
+@media (min-height: 740px) { .card.pin { position: sticky; top: var(--pin-top, 56px); z-index: 15; box-shadow: 0 6px 8px -6px rgba(0,0,0,.2); } }
+#selpill { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 30;
+  max-width: calc(100% - 32px); border: 0; border-radius: 18px; padding: 8px 14px; background: var(--acc); color: #fff;
+  font: 600 13px system-ui, sans-serif; box-shadow: 0 2px 10px rgba(0,0,0,.25); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .note { font-size: 12px; color: var(--mute); margin: 10px 14px 30px; }
 .empty { color: var(--mute); font-size: 13px; padding: 30px 20px; text-align: center; }
 
@@ -305,22 +316,25 @@ let openSeq = 0, listY = 0;
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";   // the page puts the list back itself
 function open(p, opts = {}) {
   const seq = ++openSeq;
+  hidePill();
   cur = p; cx = null; view = [0, p.len];
   const par = p.into ? P[p.into[0]] : null;
   $("#prof").innerHTML = `
     <div class="bar"><div class="field pbar">
       <button class="ib back" id="pback" aria-label="Back to the list">${ic("back")}</button>
       <div class="tt"><b>${esc(p.name)}</b><span>${esc(par ? `into ${par.name} · ` : "")}${esc(p.short)}</span></div>
-      <a class="go" id="pmap" href="stream_map.html" target="_blank">${ic("map")}Map</a></div></div>
+      <a class="go" id="pmap" href="${MAPPAGE}" target="_blank">${ic("map")}Map</a></div></div>
     <div class="card facts">
       <div><b>${mi1(p.len)}</b><span>miles</span></div>
       <div><b style="color:${p.good >= .1 ? "var(--good)" : "inherit"}">${mi1(p.good)}</b><span>mi good water</span></div>
       <div><b>${n0(p.top - p.bottom)}</b><span>ft of fall</span></div>
       <div><b>${fmtArea(p.area)}</b><span>sq mi drains</span></div>
     </div>
-    <div class="card">
+    <div class="card pin">
       <div class="readout" id="readout"></div>
       <div id="chart" role="img" aria-label="Elevation along ${esc(p.name)}, head to mouth"><div class="wait">Loading the profile…</div></div>
+    </div>
+    <div class="card keyc">
       <div class="hint" id="hint"></div>
       <div class="key" id="key"></div>
     </div>
@@ -329,7 +343,7 @@ function open(p, opts = {}) {
       on the right, so short falls show as steep steps. Fish score, flow and trout water as on the map. Moving along the profile
       moves a ring along the creek on any open map of this area. <a href="../credits.html">Where the data comes from</a>.</p>`;
   if (!wide() && !$("#finder").hidden) listY = scrollY;     // where the list was, for Back
-  $("#prof").hidden = false;
+  $("#prof").hidden = false; pinTop();
   if (!wide()) $("#finder").hidden = true;
   document.querySelectorAll(".row.cur").forEach(r => r.classList.remove("cur"));
   document.querySelector(`.row[data-k="${p.k}"]`)?.classList.add("cur");
@@ -346,11 +360,12 @@ function open(p, opts = {}) {
     if (seq !== openSeq) return;
     if (opts.mi != null) cx = nearest(p.d, opts.mi);
     draw(); readout(); along(); setMapLink(); setHash(true);
+    if (cx != null) setCursor(cx);      // a link's spot: its row in the list too
   }, err => { console.error(err); if (seq === openSeq) $("#chart").innerHTML = `<div class="wait">This profile didn't load (no connection?). Try again later.</div>`; });
 }
 function closeProf() {
   if (wide()) return;
-  $("#prof").hidden = true; $("#finder").hidden = false; cur = null;
+  $("#prof").hidden = true; $("#finder").hidden = false; cur = null; hidePill();
   clearTimeout(hashT);
   hist("replaceState", null, location.pathname + location.search);
   window.scrollTo(0, listY);          // the list where it was
@@ -369,13 +384,15 @@ function setHash(now) {
   const go = () => cur && cur.d && hist("replaceState", history.state, "#id=" + encodeURIComponent(cur.id) + (cx != null ? "&mi=" + cur.d.mi[cx].toFixed(3) : ""));
   if (now) go(); else hashT = setTimeout(go, 400);
 }
+// The map the user came from, 2D or 3D, for every link to it (the user, 2026-12-02); 2D when the page was opened otherwise
+const MAPPAGE = /stream_map_3d\.html/.test(document.referrer) ? "stream_map_3d.html" : "stream_map.html";
 const spotText = (p, i) => `${p.name} · ${p.d.mi[i].toFixed(2)} mi · ${n0(p.d.ft[i])} ft`;
 const pinHash = (lat, lon, zoom, text) => `#${lat},${lon},${zoom},pin,${encodeURIComponent(text)}`;
 function setMapLink() {
   const p = cur, a = $("#pmap"); if (!a) return;
-  if (!p.d) { const n = p.ll.length / 2, i = Math.floor(n / 2); a.href = `stream_map.html#${p.ll[2 * i]},${p.ll[2 * i + 1]},13`; return; }
+  if (!p.d) { const n = p.ll.length / 2, i = Math.floor(n / 2); a.href = `${MAPPAGE}#${p.ll[2 * i]},${p.ll[2 * i + 1]},13`; return; }
   const i = cx ?? Math.floor(p.d.mi.length / 2);
-  a.href = "stream_map.html" + (cx == null ? `#${p.d.lat[i]},${p.d.lon[i]},13` : pinHash(p.d.lat[i], p.d.lon[i], 16, spotText(p, i)));
+  a.href = MAPPAGE + (cx == null ? `#${p.d.lat[i]},${p.d.lon[i]},13` : pinHash(p.d.lat[i], p.d.lon[i], 16, spotText(p, i)));
 }
 
 // the spot under the finger, to this area's map open in another tab (map_drainages.js showPin draws a ring there):
@@ -436,29 +453,34 @@ function draw() {
   // creeks joining: a tick under the line; the 4 biggest named ones in view labelled, on the first of 2 rows with room
   const tv = tribs[p.k].filter(t => inView(t.mi));
   const lab = new Set(tv.filter(t => !P[t.k].unnamed).sort((a, b) => P[b.k].area - P[a.k].area).slice(0, 4).map(t => t.k));
-  const placed = [];
+  const placed = [], marks = [];      // marks: {x, y, key} for a tap to find the feature under the finger
+  const mark = (x, y, key) => marks.push({ x, y, key });
   tv.forEach(t => { const x = X(t.mi), y = yAt(t.mi);
     s += `<line class="g-trib" x1="${x}" x2="${x}" y1="${y + 4}" y2="${y + 11}" stroke-width="2"/>`;
+    mark(x, y + 7, "t" + t.k);
     if (!lab.has(t.k)) return;
     const txt = P[t.k].name.replace(/ (Creek|Run|Branch|River|Brook|Fork|Hollow)$/, ""), w = txt.length * 5.6 + 6, an = anchor(x, W);
     const x0 = an === "end" ? x - w : an === "start" ? x : x - w / 2;
     for (const dy of [22, 34]) { const yy = y + dy;
       if (placed.some(b => Math.abs(b.y - yy) < 11 && b.x0 < x0 + w && x0 < b.x0 + b.w)) continue;
-      placed.push({ x0, w, y: yy });
+      placed.push({ x0, w, y: yy }); mark(x0 + w / 2, yy - 4, "t" + t.k);
       s += `<text class="g-tribt g-h" x="${x}" y="${yy}" font-size="10" text-anchor="${an}">${esc(txt)}</text>`; break; }
   });
   // drops (an artifact at a road: where a road crosses), mapped falls (named ones labelled), gauges
-  d.drops.forEach(x => { if (!inView(x.mi)) return; const px = X(x.mi), y = yAt(x.mi);
-    if (x.status === ARTIFACT) { if (x.why === "road crossing") s += `<g transform="translate(${px},${y - 12})"><rect class="g-road" x="-6" y="-5" width="12" height="10" rx="2" stroke-width="1.5"/></g>`; return; }
+  d.drops.forEach((x, j) => { if (!inView(x.mi)) return; const px = X(x.mi), y = yAt(x.mi);
+    if (x.status === ARTIFACT) { if (x.why === "road crossing") { s += `<g transform="translate(${px},${y - 12})"><rect class="g-road" x="-6" y="-5" width="12" height="10" rx="2" stroke-width="1.5"/></g>`; mark(px, y - 12, "d" + j); } return; }
     if (x.status === "matches mapped waterfall") return;
-    s += `<path d="M${px - 5} ${y - 9}h10l-5 8z" fill="${DROP[x.status].c}" stroke="#fff" stroke-width="1.5"/>`; });
+    s += `<path d="M${px - 5} ${y - 9}h10l-5 8z" fill="${DROP[x.status].c}" stroke="#fff" stroke-width="1.5"/>`; mark(px, y - 5, "d" + j); });
   let lastX = -99, up = true;
-  [...d.falls].sort((a, b) => a.mi - b.mi).forEach(f => { if (!inView(f.mi)) return; const x = X(f.mi), y = yAt(f.mi);
+  d.falls.map((f, j) => [f, j]).sort((a, b) => a[0].mi - b[0].mi).forEach(([f, j]) => { if (!inView(f.mi)) return; const x = X(f.mi), y = yAt(f.mi);
     s += `<path class="g-fall" transform="translate(${x},${y}) scale(.55) translate(-12,-12)" d="${STAR}" stroke="#fff" stroke-width="2"/>`;
+    mark(x, y, "f" + j);
     if (f.name !== "mapped waterfall") { up = x - lastX < 70 ? !up : true; lastX = x;
-      s += `<text class="g-falt g-h" x="${x}" y="${up ? y - 10 : y + 20}" font-size="11" text-anchor="${anchor(x, W)}">${esc(f.name)}</text>`; } });
-  d.gauges.forEach(g => { if (!inView(g.mi)) return; const x = X(g.mi), y = yAt(g.mi);
-    s += `<path class="g-gauge" d="M${x} ${y - 13}l5 8h-10z" stroke="#fff" stroke-width="1.5"/>`; });
+      const an = anchor(x, W), w = f.name.length * 6, ty = up ? y - 10 : y + 20;
+      mark(an === "end" ? x - w / 2 : an === "start" ? x + w / 2 : x, ty - 4, "f" + j);
+      s += `<text class="g-falt g-h" x="${x}" y="${ty}" font-size="11" text-anchor="${an}">${esc(f.name)}</text>`; } });
+  d.gauges.forEach((g, j) => { if (!inView(g.mi)) return; const x = X(g.mi), y = yAt(g.mi);
+    s += `<path class="g-gauge" d="M${x} ${y - 13}l5 8h-10z" stroke="#fff" stroke-width="1.5"/>`; mark(x, y - 9, "g" + j); });
   // steepness
   let a = `M${X(d.mi[i0])} ${sTop + CH.steep}`;
   for (let i = i0; i <= i1; i++) a += `L${X(d.mi[i]).toFixed(1)} ${yS(d.grad[i]).toFixed(1)}`;
@@ -479,7 +501,7 @@ function draw() {
   s += `<text class="g-t" x="${L}" y="${CH.top - 6}" font-size="10.5">${view[0] > 0 ? "" : "Head"}</text><text class="g-t" x="${Rr}" y="${CH.top - 6}" font-size="10.5" text-anchor="end">${view[1] < p.len - 1e-6 ? "" : "Mouth"}</text>`;
   s += `<g id="gcur"><line class="g-cur" y1="${CH.top}" y2="${H - 20}" stroke-width="1.5" stroke-dasharray="3 3"/><circle class="g-dot" r="7" stroke-width="3"/></g>`;
   el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${s}</svg>`;
-  geo = { X, yE, inView };
+  geo = { X, yE, inView, marks };
   placeCursor();
   const has = st => d.drops.some(x => x.status === st);
   $("#key").innerHTML = `<span><i class="ramp">${RAMP.map(c => `<i style="background:${c}"></i>`).join("")}</i>Fish score ${LOW}→100</span>` +
@@ -510,7 +532,7 @@ function readout() {
   el.innerHTML = `<div class="rd"><div class="r1">Mile ${d.mi[i].toFixed(1)} · ${n0(d.ft[i])} ft · fish <span style="color:${fsCol(d.score[i])}">${d.score[i] ?? "–"}</span></div>
     <div class="r2">${d.grad[i].toFixed(1)} % steep · ${fmtArea(d.area[i])} sq mi · ${d.perennial[i] ? "flows year-round" : "may run dry"}${d.trout[i] ? " · wild trout" : ""}</div>
     ${f.length ? `<div class="r3">${esc(f.join(" · "))}</div>` : ""}</div>
-    <div class="rb"><a class="sbtn" target="_blank" href="stream_map.html${pinHash(d.lat[i], d.lon[i], 16, spotText(p, i))}">${ic("map")}On map</a>
+    <div class="rb"><a class="sbtn" target="_blank" href="${MAPPAGE}${pinHash(d.lat[i], d.lon[i], 16, spotText(p, i))}">${ic("map")}On map</a>
       <button class="sbtn" id="rgps" title="${d.lat[i].toFixed(5)}, ${d.lon[i].toFixed(5)}">${ic("copy")}GPS</button></div>`;
   $("#rgps").onclick = e => copyText(`${d.lat[i].toFixed(5)}, ${d.lon[i].toFixed(5)}`, e.currentTarget);
 }
@@ -523,10 +545,59 @@ function copyText(t, btn) {
   };
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
 }
-function setCursor(i, scroll) {
+// The list row of what is at the cursor (2026-12-02, the user: "when i click on a feature in the profile highlight that
+// feature in the list below the profile"): the row tapped; else the feature drawn within 6 px of the cursor (the nearest);
+// else a row with nothing drawn (the head, good water) within 0.03 mi or 6 px.
+function rowAt(i) {
+  const d = cur.d, rows = [...document.querySelectorAll("#along .ev")]; if (!rows.length || !geo) return null;
+  const x = geo.X(d.mi[i]), tol = Math.max(0.03, 6 / Math.max(1, geo.X(1) - geo.X(0)));
+  let best = null, bd = 7;
+  for (const m of geo.marks) { const dx = Math.abs(m.x - x); if (dx < bd) { const r = rows.find(r => r.dataset.key === m.key); if (r) { best = r; bd = dx; } } }
+  if (best) return best;
+  const drawn = new Set(geo.marks.map(m => m.key));
+  let bm = tol + 1e-9;
+  for (const r of rows) { if (drawn.has(r.dataset.key)) continue; const dm = Math.abs(+r.dataset.mi - d.mi[i]); if (dm <= bm) { best = r; bm = dm; } }
+  return best;
+}
+function setCursor(i, scroll, row) {
   cx = i; placeCursor(); readout(); setMapLink(); setHash();
-  document.querySelectorAll(".ev").forEach(e => e.classList.toggle("sel", Math.abs(+e.dataset.mi - cur.d.mi[i]) < 0.03));
-  if (scroll) $("#readout").closest(".card").scrollIntoView({ block: "start", behavior: "smooth" });
+  const sel = row || rowAt(i);
+  document.querySelectorAll("#along .ev").forEach(e => e.classList.toggle("sel", e === sel));
+  if (!sel) hidePill();
+  if (scroll && !pinned()) $("#readout").closest(".card").scrollIntoView({ block: "start", behavior: "smooth" });
+  return sel;
+}
+// The highlighted row into view without taking the chart off the screen: scroll at most until the chart's top meets the
+// header; if the row is still below, a pill at the bottom names it, and a tap on the pill goes to it.
+let pillObs = null;
+const pinTop = () => { const b = $("#prof .bar"); if (b) $("#prof").style.setProperty("--pin-top", b.offsetHeight + "px"); };
+const pinned = () => { const c = $("#prof .pin"); return c && getComputedStyle(c).position === "sticky" ? c : null; };
+function hidePill() { const b = $("#selpill"); if (b) b.hidden = true; if (pillObs) { pillObs.disconnect(); pillObs = null; } }
+function reveal(row) {
+  hidePill(); if (!row) return;
+  const box = wide() ? $("#prof") : null, scroller = box || document.scrollingElement;
+  const vb = box ? box.getBoundingClientRect() : { top: 0, bottom: innerHeight };
+  const barB = $("#prof .bar") ? $("#prof .bar").getBoundingClientRect().bottom : vb.top;
+  const pin = pinned(), r = row.getBoundingClientRect(), bottom = vb.bottom - 10;
+  if (pin) {                // the chart stays: the row goes just under it
+    const now = pin.getBoundingClientRect().bottom + 6, stuck = Math.max(vb.top, barB) + pin.offsetHeight + 6;
+    if (r.top >= now && r.bottom <= bottom) return;
+    scroller.scrollBy({ top: r.top - stuck - 8, behavior: "smooth" }); return;
+  }
+  const top = Math.max(vb.top, barB) + 6, cardTop = $("#readout").getBoundingClientRect().top - 6;
+  if (r.top >= top && r.bottom <= bottom) return;
+  if (r.bottom > bottom) {
+    const need = r.bottom - bottom, may = Math.max(0, cardTop - top);
+    if (may > 0) scroller.scrollBy({ top: Math.min(need, may), behavior: "smooth" });
+    if (need <= may) return;
+  } else { scroller.scrollBy({ top: r.top - top, behavior: "smooth" }); return; }
+  let b = $("#selpill");
+  if (!b) { b = document.createElement("button"); b.id = "selpill"; document.body.appendChild(b); }
+  b.textContent = "↓ " + row.querySelector(".tx").firstChild.textContent.trim() + " in the list";
+  b.hidden = false;
+  b.onclick = () => { hidePill(); row.scrollIntoView({ block: "center", behavior: "smooth" }); };
+  pillObs = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) hidePill(); }, { root: box, threshold: 0.9 });
+  pillObs.observe(row);
 }
 // a finger (or the mouse) along the chart moves the cursor; a vertical swipe still scrolls the page (touch-action: pan-y)
 (function wire() {
@@ -544,54 +615,112 @@ function setCursor(i, scroll) {
     if (!down) { if (e.pointerType === "mouse" && ok(e)) move(e); return; }
     if (Math.abs(e.clientX - down.x) > 4) down.moved = true;
     move(e); });
-  document.addEventListener("pointerup", () => { if (!down) return;
+  // the feature drawn nearest a tap, within 22 px (a fingertip)
+  const hit = e => { if (!geo) return null; const r = $("#chart").getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    let best = null, bd = 22; for (const m of geo.marks) { const dd = Math.hypot(m.x - x, m.y - y); if (dd < bd) { bd = dd; best = m; } }
+    return best && [...document.querySelectorAll("#along .ev")].find(r => r.dataset.key === best.key) ? best : null; };
+  document.addEventListener("pointerup", e => { if (!down) return;
     flush();
+    if (cur && cur.d) {
+      const m = !down.moved ? hit(e) : null;
+      const row = m ? document.querySelector(`#along .ev[data-key="${m.key}"]`) : null;
+      reveal(row ? setCursor(nearest(cur.d, +row.dataset.mi), false, row) : document.querySelector("#along .ev.sel"));
+    }
     if (!down.moved && Date.now() - lastTap < 320) {       // a double tap: 3x closer around the spot
       const m = cur.d.mi[cx], w = (view[1] - view[0]) / 3;
       view = [Math.max(0, Math.min(cur.len - w, m - w / 2)), 0]; view[1] = Math.min(cur.len, view[0] + w); draw(); }
     lastTap = Date.now(); down = null; lastSpot = null; sendSpot("pick"); setHash(true); });
   document.addEventListener("pointercancel", () => { down = null; });
-  let rt = 0; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => cur && cur.d && draw(), 100); });
+  let rt = 0; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { pinTop(); if (cur && cur.d) draw(); }, 100); });
 })();
 
 // ---- along the creek, head to mouth: a row for each thing; a tap puts the cursor there
 function along() {
   const p = cur, d = p.d, ev = [];
-  ev.push({ mi: 0, ic: "drop", t: "Head of the creek", s: `${n0(d.ft[0])} ft` });
+  const at = mi => { const i = nearest(d, mi); return [d.lat[i], d.lon[i]]; };
+  ev.push({ mi: 0, ic: "drop", t: "Head of the creek", s: `${n0(d.ft[0])} ft`, key: "h", pt: at(0), lab: `Head of ${p.name}` });
   let run = null;
   for (let i = 0; i <= d.mi.length; i++) {
     const v = i < d.mi.length && (d.score[i] ?? 0) >= GOOD;
     if (v && run == null) run = i;
     if (!v && run != null) { const len = d.mi[i - 1] - d.mi[run];
-      if (len >= 0.2) ev.push({ mi: d.mi[run], ic: "fish", col: "var(--good)", t: `Good water for ${mi1(len)} mi`, s: `fish score ${GOOD}+ from mile ${d.mi[run].toFixed(1)} to ${d.mi[i - 1].toFixed(1)}` });
+      if (len >= 0.2) ev.push({ mi: d.mi[run], ic: "fish", col: "var(--good)", t: `Good water for ${mi1(len)} mi`, s: `fish score ${GOOD}+ from mile ${d.mi[run].toFixed(1)} to ${d.mi[i - 1].toFixed(1)}`,
+                                fit: [run, i - 1], lab: `${p.name}: good water, ${mi1(len)} mi` });
       run = null; }
   }
-  d.falls.forEach(f => ev.push({ mi: f.mi, ic: "star", t: esc(f.name === "mapped waterfall" ? "Mapped waterfall" : f.name), s: "mapped waterfall (OSM/NHD)" }));
-  d.drops.forEach(x => {
-    if (x.status === ARTIFACT) { if (x.why === "road crossing") ev.push({ mi: x.mi, ic: "road", t: "Road crosses", s: "a way in" }); return; }
+  d.falls.forEach((f, j) => ev.push({ mi: f.mi, ic: "star", t: esc(f.name === "mapped waterfall" ? "Mapped waterfall" : f.name), s: "mapped waterfall (OSM/NHD)", key: "f" + j,
+                                       pt: at(f.mi), find: "fw", lab: f.name === "mapped waterfall" ? `Waterfall on ${p.name}` : f.name }));
+  d.drops.forEach((x, j) => {
+    const xpt = x.lat != null ? [x.lat, x.lon] : at(x.mi);
+    if (x.status === ARTIFACT) { if (x.why === "road crossing") ev.push({ mi: x.mi, ic: "road", t: "Road crosses", s: "a way in", key: "d" + j, pt: xpt, lab: `A road crosses ${p.name}` }); return; }
     const acc = x.approach != null ? `${x.approach} min walk${x.bike >= 1 ? ` (${x.bike} by bike)` : ""} · ${x.drive ?? "–"} min drive` : "";
-    ev.push({ mi: x.mi, ic: "fall", col: DROP[x.status].c, t: `${DROP[x.status].label}, ${x.ft} ft` + (x.exft != null && x.status.includes("big creek") ? ` (${x.exft} ft over the creek's slope)` : ""), s: acc });
+    ev.push({ mi: x.mi, ic: "fall", col: DROP[x.status].c, t: `${DROP[x.status].label}, ${x.ft} ft` + (x.exft != null && x.status.includes("big creek") ? ` (${x.exft} ft over the creek's slope)` : ""), s: acc, key: "d" + j,
+             pt: xpt, find: "fw", lab: `${DROP[x.status].label}, ${x.ft} ft (${p.name})` });
   });
-  d.gauges.forEach(g => ev.push({ mi: g.mi, ic: "gauge", t: esc(g.name), s: `USGS gauge · ${g.cfs ?? "–"} cfs · ${esc(g.status)}`, url: g.url }));
+  d.gauges.forEach((g, j) => ev.push({ mi: g.mi, ic: "gauge", t: esc(g.name), s: `USGS gauge · ${g.cfs ?? "–"} cfs · ${esc(g.status)}`, url: g.url, key: "g" + j, pt: at(g.mi), find: "g", lab: g.name }));
   const tv = tribs[p.k], un = tv.filter(t => P[t.k].unnamed && P[t.k].good < 0.5);
   tv.filter(t => !un.includes(t)).forEach(t => ev.push({ mi: t.mi, ic: "drain", col: "var(--trib)", t: `${esc(P[t.k].name)} joins`,
-    s: `${fmtArea(P[t.k].area)} sq mi · ${mi1(P[t.k].good)} mi good water`, k: t.k }));
+    s: `${fmtArea(P[t.k].area)} sq mi · ${mi1(P[t.k].good)} mi good water`, k: t.k, key: "t" + t.k, pt: at(t.mi), find: "s", nm: P[t.k].name, lab: `${P[t.k].name} joins ${p.name}` }));
   const par = p.into ? P[p.into[0]] : null;
   ev.push({ mi: p.len, ic: "drain", t: par ? `Flows into ${esc(par.name)}` : "Mouth", s: `${n0(d.ft[d.ft.length - 1])} ft${par ? ` · its mile ${(p.into[1] * MI).toFixed(1)}` : ""}`,
-            k: par ? par.k : null, at: par ? p.into[1] * MI : null });
+            k: par ? par.k : null, at: par ? p.into[1] * MI : null, key: "m", pt: at(p.len), lab: par ? `${p.name} flows into ${par.name}` : `Mouth of ${p.name}` });
   ev.sort((a, b) => a.mi - b.mi);
-  $("#along").innerHTML = `<h3>Along the creek</h3>` + ev.map((e, j) => `<div class="ev" data-j="${j}" data-mi="${e.mi}">
+  $("#along").innerHTML = `<h3>Along the creek</h3>` + ev.map((e, j) => `<div class="ev" data-j="${j}" data-mi="${e.mi}"${e.key ? ` data-key="${e.key}"` : ""}>
       <span class="mi">${e.mi.toFixed(1)} mi</span><span class="ic" style="color:${e.col || "var(--ink2)"}">${ic(e.ic)}</span>
-      <span class="tx">${e.t}${e.s ? `<small>${e.s}</small>` : ""}</span>${e.k != null ? `<span class="op" data-k="${e.k}">Profile ›</span>` :
-      e.url ? `<a class="op" href="${esc(e.url)}" target="_blank" rel="noopener">USGS ›</a>` : ""}</div>`).join("") +
+      <span class="tx">${e.t}${e.s ? `<small>${e.s}</small>` : ""}</span><span class="acts">${e.k != null ? `<span class="op" data-k="${e.k}">Profile ›</span>` :
+      e.url ? `<a class="op" href="${esc(e.url)}" target="_blank" rel="noopener">USGS ›</a>` : ""}<a class="op omap" target="_blank" href="${esc(mapLink(e))}">${ic("map")}On map</a></span></div>`).join("") +
     (un.length ? `<div class="note" style="margin:8px 0 0">${un.length} more unnamed creek${un.length > 1 ? "s" : ""} join${un.length > 1 ? "" : "s"} (ticks under the line).</div>` : "");
+  names().then(() => { if (cur === p) document.querySelectorAll("#along .omap").forEach((a, j) => { a.href = mapLink(ev[j]); }); }, () => {});
   $("#along").onclick = e => {
     if (e.target.closest("a")) return;
     const op = e.target.closest(".op");
     if (op) { const e2 = ev[+op.closest(".ev").dataset.j]; return open(P[+op.dataset.k], { mi: e2.at }); }
     const r = e.target.closest(".ev"); if (!r) return;
-    setCursor(nearest(d, +r.dataset.mi), true); lastSpot = null; sendSpot("pick");
+    setCursor(nearest(d, +r.dataset.mi), true, r); lastSpot = null; sendSpot("pick");
   };
+}
+
+// ---- a row's "On map" (the user, 2026-12-02: "I want to have a button that brings me to each of these features on the
+// main map"): the map's own links, the target only. A feature the map can search for (a named fall or swimming hole
+// within 200 m, a gauge within 300 m, a creek of that name passing the spot: names.js, the map search's list) opens as a
+// search result would: its popup, a creek shown whole. Anything else is the profile's pin at zoom 16 (the chart's
+// "On map"), a good-water stretch fitted.
+let NAMES = null, namesE = null;      // names.js, loaded when the first creek opens (and saved for offline with the area)
+function names() {
+  if (!NAMES) NAMES = (window.StreamsLoad && StreamsLoad.script ? StreamsLoad.script("names.js") : Promise.reject(new Error("no loader")))
+    .then(() => { namesE = (window.STREAMS_NAMES || {}).e || []; return namesE; });
+  return NAMES;
+}
+function nameIndex(e) {
+  if (!namesE || !e.find || !e.pt) return -1;
+  const [la, lo] = e.pt, kx = Math.cos(la * Math.PI / 180), m = (a, b) => Math.hypot(a - la, (b - lo) * kx) * 111320;
+  let best = -1, bd = e.find === "g" ? 300 : 200;
+  namesE.forEach((n, j) => {
+    if (!e.find.includes(n[0])) return;
+    if (n[0] === "s") {           // a creek: its name, and the box of its reaches around the spot (about 250 m of slack: a creek's drawn reaches can stop short of the river)
+      if (n[1].toLowerCase() !== (e.nm || "").toLowerCase()) return;
+      const w = n[5], sl = 0.0025;
+      if (Array.isArray(w) && w.length === 4 && lo >= w[0] - sl && la >= w[1] - sl && lo <= w[2] + sl && la <= w[3] + sl) {
+        const dd = m(n[4], n[3]); if (best < 0 || namesE[best][0] !== "s" || dd < bd) { best = j; bd = dd; } }
+      return;
+    }
+    const dd = m(n[4], n[3]); if (dd < bd) { best = j; bd = dd; }
+  });
+  return best;
+}
+function mapLink(e) {
+  const p = cur, d = p.d;
+  if (e.fit) {                  // a stretch: its middle, at the zoom that shows it all on a phone (the link's zoom is one over MapLibre's)
+    let s = 90, n = -90, w = 180, ea = -180;
+    for (let i = e.fit[0]; i <= e.fit[1]; i++) { s = Math.min(s, d.lat[i]); n = Math.max(n, d.lat[i]); w = Math.min(w, d.lon[i]); ea = Math.max(ea, d.lon[i]); }
+    const la = (s + n) / 2, kx = Math.cos(la * Math.PI / 180);
+    const zx = Math.log2(330 * 360 / 256 / Math.max(ea - w, 1e-5)), zy = Math.log2(420 * 360 * kx / 256 / Math.max(n - s, 1e-5));
+    const z = Math.max(11, Math.min(16, Math.floor((Math.min(zx, zy) - 0.3) * 2) / 2)) + 1;
+    return MAPPAGE + pinHash(la.toFixed(5), ((w + ea) / 2).toFixed(5), z, e.lab);
+  }
+  const [la, lo] = e.pt, j = nameIndex(e);
+  if (j >= 0) return `${MAPPAGE}#${la.toFixed(5)},${lo.toFixed(5)},16&q=${encodeURIComponent(namesE[j][1]).replace(/%20/g, "+")}&sel=${j}`;
+  return MAPPAGE + pinHash(la.toFixed(5), lo.toFixed(5), 16, e.lab);
 }
 
 // =================== links in: #id=&mi= (km= before 2026-11-19), #q=name&lat=&lon= (the map's popups) ===================
@@ -643,6 +772,7 @@ WIDE.addEventListener("change", () => {
 });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => cur && cur.d && draw());
 window.__profilesReady = true;     // (tests)
+window.__profMarks = () => geo ? geo.marks : [];     // (tests: where the chart's features are drawn)
 });
 </script>
 <script>if (window.StreamsOffline) StreamsOffline.page();   // ../offline.js: the web app</script>
