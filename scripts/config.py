@@ -355,6 +355,127 @@ AREAS = {
                                # the east edge stops just short of Cedar Cliff Lake
                                bbox=(272000, 3898000, 308700, 3922000)),
         }),
+    # ---- Built on the laptop (tools/worker/, WSL2) on e3eafdc and checked; moved here from NEW_AREAS on 2026-12-02
+    # (the user's standing word: "Add when it passes").
+    # The Blue Ridge escarpment from the Cullasaja Gorge, Highlands and Cashiers through Panthertown, Toxaway, Gorges
+    # State Park, Pisgah, DuPont, Brevard, Saluda, the Green River and Hickory Nut Gorge, then north-east past Old Fort,
+    # the Black Mountains, Linville Gorge, Wilson Creek and Grandfather to Boone, and on north to the Virginia line: western
+    # Ashe with Jefferson and the South Fork New River's headwaters, the Tennessee line on the west. There it meets the
+    # Lexington map's 3-hour oval (the user, 2026-11-30: "Stretch WNC north to meet"): the shared 25.5 km of edge is the
+    # oval's own line, so the two touch without overlapping; re-fit this edge if that oval is redrawn. With the South
+    # Carolina side (Jocassee Gorges, Table Rock, Caesars Head) and the South Mountains. 14,817 km2: NC 12,575, SC 2,028,
+    # TN 214; 861 known falls. It meets the Smokies and North Georgia maps' boxes without overlapping them. Lake Jocassee
+    # is inside whole and Lake Keowee outside: the two touch at Jocassee Dam (268 m), and the edge passes between them
+    # there. Two long trails (the user, 2026-11-30: "both"): the Mountains-to-Sea Trail along the Parkway, and the
+    # Appalachian Trail at the Roan.
+    "w_nc": dict(
+        label="Western North Carolina", outline="data/outlines/w_nc.geojson",
+        # boxes from: .venv/bin/python scripts/box_layout.py data/outlines/w_nc.geojson 26917 28 32 38
+        # (best: rows of 28 km, edge score 237.1; names from the NHD streams with the most length in each box)
+        ranges={
+            "saluda_tyger": dict(label="Upper Saluda, Tyger & Whitewater rivers, Jocassee Gorges",
+                bbox=(268000, 3863000, 415000, 3883000)),
+            "french_broad_head": dict(label="French Broad's headwaters, Davidson, Mills & Cullasaja rivers",
+                bbox=(268000, 3883000, 356000, 3919000)),
+            "green_pacolet": dict(label="Green, Pacolet & Hungry rivers, Saluda",
+                bbox=(356000, 3883000, 439000, 3919000)),
+            "swannanoa_broad": dict(label="Swannanoa, Broad & First Broad rivers, Hickory Nut Gorge",
+                bbox=(305000, 3919000, 456000, 3942000)),
+            "upper_catawba": dict(label="Upper Catawba, South Toe & Linville rivers, Black Mountains",
+                bbox=(341000, 3942000, 456000, 3972000)),
+            "toe_wilson": dict(label="North Toe & Cane rivers, Wilson Creek & Johns River",
+                bbox=(365000, 3972000, 459000, 4001000)),
+            "watauga_new": dict(label="Watauga & South Fork New rivers, Elk River, Boone",
+                bbox=(380000, 4001000, 467000, 4029000)),
+            "north_fork_new": dict(label="North Fork New River & Big Laurel Creek, western Ashe",
+                bbox=(430000, 4029000, 465000, 4054000)),
+        },
+        long_trail=[("Mountains-to-Sea Trail", "MST", r"Mountains[- ]to[- ]Sea"),
+                    ("Appalachian Trail", "AT", r"Appalachian (National Scenic )?Trail")],
+        home=dict(label="30305 Atlanta (Buckhead)", lon=-84.3850, lat=33.8317)),
+    # Kennedy Meadows to Mammoth: the Sierra from the Kern canyon above Kernville and Kennedy Meadows north through Sequoia
+    # and Kings Canyon, the Kaweah forks (Three Rivers on the edge), the Tule forks, Pine Flat, Shaver, Huntington,
+    # Mammoth Pool and Bass Lake, to Devils Postpile and Mammoth Lakes (37.72 N; June Lake, Crowley Lake and Yosemite out).
+    # The east edge keeps to the foot of the range, 5 km or more from the Owens River and the Los Angeles Aqueduct; the
+    # valley towns stay just outside. 15,934 km2, all California; 236 known falls.
+    "s_sierra": dict(
+        label="Southern Sierra Nevada", outline="data/outlines/s_sierra.geojson",
+        # boxes from: .venv/bin/python scripts/box_layout.py data/outlines/s_sierra.geojson 26911 28 32 38
+        # (best: rows of 28 km, edge score 221.5; names from the NHD streams with the most length in each box)
+        ranges={
+            "lower_kern": dict(label="Kern & South Fork Kern rivers, Deer & White rivers",
+                bbox=(332000, 3958000, 409000, 3987000)),
+            "tule_little_kern": dict(label="Tule River's forks, Little Kern & Fish Creek",
+                bbox=(327000, 3987000, 409000, 4017000)),
+            "kaweah_south": dict(label="South & East Fork Kaweah, Golden Trout Creek",
+                bbox=(322000, 4017000, 404000, 4042000)),
+            "kaweah_north": dict(label="Kaweah's Marble, Middle & North forks, upper Kern",
+                bbox=(305000, 4042000, 403000, 4065000)),
+            "kings_south": dict(label="Kings & South Fork Kings rivers, Bubbs Creek",
+                bbox=(285000, 4065000, 394000, 4091000)),
+            "kings_north": dict(label="North & Middle Fork Kings, Dinkey Creek, Evolution",
+                bbox=(285000, 4091000, 386000, 4120000)),
+            "san_joaquin_west": dict(label="San Joaquin River, Big, Kaiser & Chiquito creeks",
+                bbox=(260000, 4120000, 318000, 4155000)),
+            "mono_piute": dict(label="South Fork San Joaquin, Mono, Piute & McGee creeks",
+                bbox=(318000, 4120000, 377000, 4155000)),
+            "middle_fork_sj": dict(label="Middle Fork San Joaquin, Mammoth & Hot creeks",
+                bbox=(286000, 4155000, 343000, 4176000)),
+        },
+        long_trail=("Pacific Crest Trail", "PCT", r"^PCT|Pacific Crest"),
+        home=dict(label="90404 Santa Monica", lon=-118.4735, lat=34.0275)),
+    # Mount Shasta, the McCloud, Burney, Hat Creek and Lassen: Weed, Mount Shasta, Dunsmuir, Castle Crags and the upper
+    # Sacramento; the McCloud; Burney Falls, Lake Britton and the Pit; Fall River Mills, Hat Creek and Old Station;
+    # Lassen Volcanic NP, Mineral, Battle, Mill and Deer creeks. Shasta Lake (3.7 km or more from the edge), Redding,
+    # Whiskeytown and Lake Almanor stay out. 10,021 km2, all California; 66 known falls. The second northern California
+    # map: built after feather_yuba.
+    "shasta_lassen": dict(
+        label="Mount Shasta, McCloud & Lassen", outline="data/outlines/shasta_lassen.geojson",
+        # boxes from: .venv/bin/python scripts/box_layout.py data/outlines/shasta_lassen.geojson 26910 28 32 38
+        # (best: rows of 38 km, edge score 141.6; names from the NHD streams with the most length in each box)
+        ranges={
+            "deer_mill": dict(label="Deer, Mill & Antelope creeks",
+                bbox=(589000, 4433000, 651000, 4465000)),
+            "battle_cow": dict(label="Battle & Cow creeks, Lassen's west side",
+                bbox=(578000, 4465000, 651000, 4507000)),
+            "mccloud_upper_sac": dict(label="McCloud & upper Sacramento rivers, Castle Crags",
+                bbox=(534000, 4507000, 592000, 4569000)),
+            "pit_burney_hat": dict(label="Pit River, Burney, Hat Creek & Fall River",
+                bbox=(592000, 4507000, 651000, 4569000)),
+            "shasta_north": dict(label="Mount Shasta's north side: Ash, Mud & Wagon creeks",
+                bbox=(536000, 4569000, 601000, 4596000)),
+        },
+        long_trail=("Pacific Crest Trail", "PCT", r"^PCT|Pacific Crest"),
+        home=dict(label="90404 Santa Monica", lon=-118.4735, lat=34.0275)),
+    # The Columbia River Gorge on both banks (Camas and Troutdale to Hood River and Mosier; Stevenson, Carson, the Wind
+    # and Little White Salmon in Washington), Mount Hood and the Hood River valley, the Sandy, Clackamas and Molalla,
+    # Silver Falls and the Little North Santiam, the North Santiam with Detroit Lake, the South Santiam above Sweet Home
+    # with Green Peter and Foster, and the McKenzie from Vida to Clear Lake; the edge follows the Cascade crest. Portland,
+    # Salem, the Willamette Valley floor and Eugene stay out. 17,154 km2: OR 14,800, WA 2,354; 415 known falls.
+    "or_cascades": dict(
+        label="Columbia Gorge & the Oregon Cascades", outline="data/outlines/or_cascades.geojson",
+        # boxes from: .venv/bin/python scripts/box_layout.py data/outlines/or_cascades.geojson 26910 28 32 38
+        # (best: rows of 32 km, edge score 1,014.8; names from the NHD streams with the most length in each box)
+        ranges={
+            "mckenzie": dict(label="McKenzie River, Horse & Quartz creeks",
+                bbox=(547000, 4866000, 605000, 4900000)),
+            "south_santiam": dict(label="South & Middle Santiam, Quartzville Creek",
+                bbox=(516000, 4900000, 566000, 4942000)),
+            "santiam_pass": dict(label="North Santiam headwaters & Santiam Pass",
+                bbox=(566000, 4900000, 617000, 4942000)),
+            "north_santiam": dict(label="North Santiam, Little North Santiam & Breitenbush",
+                bbox=(515000, 4942000, 618000, 4967000)),
+            "molalla_clackamas": dict(label="Molalla, Abiqua & upper Clackamas",
+                bbox=(514000, 4967000, 617000, 4994000)),
+            "clackamas_salmon": dict(label="Clackamas, Salmon & White rivers, Eagle Creek",
+                bbox=(516000, 4994000, 632000, 5024000)),
+            "sandy_hood": dict(label="Sandy, Bull Run & Hood rivers",
+                bbox=(536000, 5024000, 632000, 5049000)),
+            "gorge_wa": dict(label="Columbia Gorge: Washougal, Wind & White Salmon rivers",
+                bbox=(537000, 5049000, 632000, 5087000)),
+        },
+        long_trail=("Pacific Crest Trail", "PCT", r"^PCT|Pacific Crest"),
+        home=dict(label="97205 Portland (downtown)", lon=-122.6866, lat=45.5190)),
 }
 
 # ---- Archived areas (2026-11-30). The user: "archive everything to do with the Adirondacks for now, i dont want them
@@ -465,75 +586,9 @@ ARCHIVED_AREAS = {
 # northern California "Both, as two maps" (the Feather–Yuba–American foothills now, Shasta–Lassen later); Oregon "Add
 # the McKenzie", keeping the Washington side of the Gorge. Homes: the overview's defaults, which the user may change.
 # The outlines are 10,000-17,000 km2: past what one box holds (derive.py's MAX_BOX_KM2), so their range boxes come from
-# box_layout.py, as Lexington's do, before the first build.
+# box_layout.py, as Lexington's do, before the first build. w_nc, s_sierra, shasta_lassen and or_cascades moved into
+# AREAS on 2026-12-02, their first builds checked; feather_yuba waits here.
 NEW_AREAS = {
-    # The Blue Ridge escarpment from the Cullasaja Gorge, Highlands and Cashiers through Panthertown, Toxaway, Gorges
-    # State Park, Pisgah, DuPont, Brevard, Saluda, the Green River and Hickory Nut Gorge, then north-east past Old Fort,
-    # the Black Mountains, Linville Gorge, Wilson Creek and Grandfather to Boone, and on north to the Virginia line: western
-    # Ashe with Jefferson and the South Fork New River's headwaters, the Tennessee line on the west. There it meets the
-    # Lexington map's 3-hour oval (the user, 2026-11-30: "Stretch WNC north to meet"): the shared 25.5 km of edge is the
-    # oval's own line, so the two touch without overlapping; re-fit this edge if that oval is redrawn. With the South
-    # Carolina side (Jocassee Gorges, Table Rock, Caesars Head) and the South Mountains. 14,817 km2: NC 12,575, SC 2,028,
-    # TN 214; 861 known falls. It meets the Smokies and North Georgia maps' boxes without overlapping them. Lake Jocassee
-    # is inside whole and Lake Keowee outside: the two touch at Jocassee Dam (268 m), and the edge passes between them
-    # there. Two long trails (the user, 2026-11-30: "both"): the Mountains-to-Sea Trail along the Parkway, and the
-    # Appalachian Trail at the Roan.
-    "w_nc": dict(
-        label="Western North Carolina", outline="data/outlines/w_nc.geojson",
-        # boxes from: .venv/bin/python scripts/box_layout.py data/outlines/w_nc.geojson 26917 28 32 38
-        # (best: rows of 28 km, edge score 237.1; names from the NHD streams with the most length in each box)
-        ranges={
-            "saluda_tyger": dict(label="Upper Saluda, Tyger & Whitewater rivers, Jocassee Gorges",
-                bbox=(268000, 3863000, 415000, 3883000)),
-            "french_broad_head": dict(label="French Broad's headwaters, Davidson, Mills & Cullasaja rivers",
-                bbox=(268000, 3883000, 356000, 3919000)),
-            "green_pacolet": dict(label="Green, Pacolet & Hungry rivers, Saluda",
-                bbox=(356000, 3883000, 439000, 3919000)),
-            "swannanoa_broad": dict(label="Swannanoa, Broad & First Broad rivers, Hickory Nut Gorge",
-                bbox=(305000, 3919000, 456000, 3942000)),
-            "upper_catawba": dict(label="Upper Catawba, South Toe & Linville rivers, Black Mountains",
-                bbox=(341000, 3942000, 456000, 3972000)),
-            "toe_wilson": dict(label="North Toe & Cane rivers, Wilson Creek & Johns River",
-                bbox=(365000, 3972000, 459000, 4001000)),
-            "watauga_new": dict(label="Watauga & South Fork New rivers, Elk River, Boone",
-                bbox=(380000, 4001000, 467000, 4029000)),
-            "north_fork_new": dict(label="North Fork New River & Big Laurel Creek, western Ashe",
-                bbox=(430000, 4029000, 465000, 4054000)),
-        },
-        long_trail=[("Mountains-to-Sea Trail", "MST", r"Mountains[- ]to[- ]Sea"),
-                    ("Appalachian Trail", "AT", r"Appalachian (National Scenic )?Trail")],
-        home=dict(label="30305 Atlanta (Buckhead)", lon=-84.3850, lat=33.8317)),
-    # Kennedy Meadows to Mammoth: the Sierra from the Kern canyon above Kernville and Kennedy Meadows north through Sequoia
-    # and Kings Canyon, the Kaweah forks (Three Rivers on the edge), the Tule forks, Pine Flat, Shaver, Huntington,
-    # Mammoth Pool and Bass Lake, to Devils Postpile and Mammoth Lakes (37.72 N; June Lake, Crowley Lake and Yosemite out).
-    # The east edge keeps to the foot of the range, 5 km or more from the Owens River and the Los Angeles Aqueduct; the
-    # valley towns stay just outside. 15,934 km2, all California; 236 known falls.
-    "s_sierra": dict(
-        label="Southern Sierra Nevada", outline="data/outlines/s_sierra.geojson",
-        # boxes from: .venv/bin/python scripts/box_layout.py data/outlines/s_sierra.geojson 26911 28 32 38
-        # (best: rows of 28 km, edge score 221.5; names from the NHD streams with the most length in each box)
-        ranges={
-            "lower_kern": dict(label="Kern & South Fork Kern rivers, Deer & White rivers",
-                bbox=(332000, 3958000, 409000, 3987000)),
-            "tule_little_kern": dict(label="Tule River's forks, Little Kern & Fish Creek",
-                bbox=(327000, 3987000, 409000, 4017000)),
-            "kaweah_south": dict(label="South & East Fork Kaweah, Golden Trout Creek",
-                bbox=(322000, 4017000, 404000, 4042000)),
-            "kaweah_north": dict(label="Kaweah's Marble, Middle & North forks, upper Kern",
-                bbox=(305000, 4042000, 403000, 4065000)),
-            "kings_south": dict(label="Kings & South Fork Kings rivers, Bubbs Creek",
-                bbox=(285000, 4065000, 394000, 4091000)),
-            "kings_north": dict(label="North & Middle Fork Kings, Dinkey Creek, Evolution",
-                bbox=(285000, 4091000, 386000, 4120000)),
-            "san_joaquin_west": dict(label="San Joaquin River, Big, Kaiser & Chiquito creeks",
-                bbox=(260000, 4120000, 318000, 4155000)),
-            "mono_piute": dict(label="South Fork San Joaquin, Mono, Piute & McGee creeks",
-                bbox=(318000, 4120000, 377000, 4155000)),
-            "middle_fork_sj": dict(label="Middle Fork San Joaquin, Mammoth & Hot creeks",
-                bbox=(286000, 4155000, 343000, 4176000)),
-        },
-        long_trail=("Pacific Crest Trail", "PCT", r"^PCT|Pacific Crest"),
-        home=dict(label="90404 Santa Monica", lon=-118.4735, lat=34.0275)),
     # The Feather, Yuba and American rivers, Chico to Truckee: Big Chico and Butte creeks, Lake Oroville (whole, with the
     # Thermalito pools), Feather Falls, the Middle Fork Feather, the Lakes Basin, the North, Middle and South Yuba, the Bear,
     # the American's forks from Auburn up to the crest west of Lake Tahoe, the Rubicon and the South Fork at Coloma. Folsom
@@ -559,58 +614,6 @@ NEW_AREAS = {
         },
         long_trail=("Pacific Crest Trail", "PCT", r"^PCT|Pacific Crest"),
         home=dict(label="90404 Santa Monica", lon=-118.4735, lat=34.0275)),
-    # Mount Shasta, the McCloud, Burney, Hat Creek and Lassen: Weed, Mount Shasta, Dunsmuir, Castle Crags and the upper
-    # Sacramento; the McCloud; Burney Falls, Lake Britton and the Pit; Fall River Mills, Hat Creek and Old Station;
-    # Lassen Volcanic NP, Mineral, Battle, Mill and Deer creeks. Shasta Lake (3.7 km or more from the edge), Redding,
-    # Whiskeytown and Lake Almanor stay out. 10,021 km2, all California; 66 known falls. The second northern California
-    # map: built after feather_yuba.
-    "shasta_lassen": dict(
-        label="Mount Shasta, McCloud & Lassen", outline="data/outlines/shasta_lassen.geojson",
-        # boxes from: .venv/bin/python scripts/box_layout.py data/outlines/shasta_lassen.geojson 26910 28 32 38
-        # (best: rows of 38 km, edge score 141.6; names from the NHD streams with the most length in each box)
-        ranges={
-            "deer_mill": dict(label="Deer, Mill & Antelope creeks",
-                bbox=(589000, 4433000, 651000, 4465000)),
-            "battle_cow": dict(label="Battle & Cow creeks, Lassen's west side",
-                bbox=(578000, 4465000, 651000, 4507000)),
-            "mccloud_upper_sac": dict(label="McCloud & upper Sacramento rivers, Castle Crags",
-                bbox=(534000, 4507000, 592000, 4569000)),
-            "pit_burney_hat": dict(label="Pit River, Burney, Hat Creek & Fall River",
-                bbox=(592000, 4507000, 651000, 4569000)),
-            "shasta_north": dict(label="Mount Shasta's north side: Ash, Mud & Wagon creeks",
-                bbox=(536000, 4569000, 601000, 4596000)),
-        },
-        long_trail=("Pacific Crest Trail", "PCT", r"^PCT|Pacific Crest"),
-        home=dict(label="90404 Santa Monica", lon=-118.4735, lat=34.0275)),
-    # The Columbia River Gorge on both banks (Camas and Troutdale to Hood River and Mosier; Stevenson, Carson, the Wind
-    # and Little White Salmon in Washington), Mount Hood and the Hood River valley, the Sandy, Clackamas and Molalla,
-    # Silver Falls and the Little North Santiam, the North Santiam with Detroit Lake, the South Santiam above Sweet Home
-    # with Green Peter and Foster, and the McKenzie from Vida to Clear Lake; the edge follows the Cascade crest. Portland,
-    # Salem, the Willamette Valley floor and Eugene stay out. 17,154 km2: OR 14,800, WA 2,354; 415 known falls.
-    "or_cascades": dict(
-        label="Columbia Gorge & the Oregon Cascades", outline="data/outlines/or_cascades.geojson",
-        # boxes from: .venv/bin/python scripts/box_layout.py data/outlines/or_cascades.geojson 26910 28 32 38
-        # (best: rows of 32 km, edge score 1,014.8; names from the NHD streams with the most length in each box)
-        ranges={
-            "mckenzie": dict(label="McKenzie River, Horse & Quartz creeks",
-                bbox=(547000, 4866000, 605000, 4900000)),
-            "south_santiam": dict(label="South & Middle Santiam, Quartzville Creek",
-                bbox=(516000, 4900000, 566000, 4942000)),
-            "santiam_pass": dict(label="North Santiam headwaters & Santiam Pass",
-                bbox=(566000, 4900000, 617000, 4942000)),
-            "north_santiam": dict(label="North Santiam, Little North Santiam & Breitenbush",
-                bbox=(515000, 4942000, 618000, 4967000)),
-            "molalla_clackamas": dict(label="Molalla, Abiqua & upper Clackamas",
-                bbox=(514000, 4967000, 617000, 4994000)),
-            "clackamas_salmon": dict(label="Clackamas, Salmon & White rivers, Eagle Creek",
-                bbox=(516000, 4994000, 632000, 5024000)),
-            "sandy_hood": dict(label="Sandy, Bull Run & Hood rivers",
-                bbox=(536000, 5024000, 632000, 5049000)),
-            "gorge_wa": dict(label="Columbia Gorge: Washougal, Wind & White Salmon rivers",
-                bbox=(537000, 5049000, 632000, 5087000)),
-        },
-        long_trail=("Pacific Crest Trail", "PCT", r"^PCT|Pacific Crest"),
-        home=dict(label="97205 Portland (downtown)", lon=-122.6866, lat=45.5190)),
 }
 
 # Areas kept outside this file (2026-11-23): AREAS_FILE names a JSON file of more entries in the same form, for the
