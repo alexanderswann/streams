@@ -108,6 +108,9 @@ def encode_geoms(geoms, kind, tx, ty, z, buf):
     # tile units
     X = np.rint((coords[:, 0] - x0[pidx[cidx]]) * (EXTENT / ts)).astype(np.int64)
     Y = np.rint((y1[pidx[cidx]] - coords[:, 1]) * (EXTENT / ts)).astype(np.int64)
+    if kind == 1:                                     # a point less than half a unit from the right or bottom edge
+        X = np.where(X == EXTENT, EXTENT - 1, X)      # rounds to EXTENT, outside the tile MapLibre draws it in
+        Y = np.where(Y == EXTENT, EXTENT - 1, Y)
     if kind == 3:
         # drop the closing point of each ring
         last = np.r_[cidx[1:] != cidx[:-1], True]
@@ -254,7 +257,13 @@ class TileSet:
             ty0 = np.clip(np.floor((HALF - bb[:, 3] - bpad) / ts), 0, n - 1).astype(np.int64)
             ty1 = np.clip(np.floor((HALF - bb[:, 1] + bpad) / ts), 0, n - 1).astype(np.int64)
             if kind == 1:
-                tx1, ty1 = tx0, ty0                    # a point goes in its own tile only
+                # a point goes in the tile it lies in, found without the clip buffer: MapLibre draws a point only inside
+                # its tile (0 <= x, y < EXTENT), so one within the buffer of a tile's left or top edge, put in the
+                # neighbour, was drawn nowhere at that zoom and at every zoom past the last (the user, 2026-12-01: "when
+                # i zoom in the icon disappears", a possible pool on the North Branch Middlebury River)
+                tx0 = np.clip(np.floor((bb[:, 0] + HALF) / ts), 0, n - 1).astype(np.int64)
+                ty0 = np.clip(np.floor((HALF - bb[:, 3]) / ts), 0, n - 1).astype(np.int64)
+                tx1, ty1 = tx0, ty0
             nx, ny = tx1 - tx0 + 1, ty1 - ty0 + 1
             cnt = nx * ny
             f_rep = np.repeat(sel, cnt)                 # position in merc

@@ -181,7 +181,12 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 .fl-tabs span{flex:1;text-align:center;padding:6px 0;font:13px system-ui,sans-serif;border-radius:7px;color:#495057;cursor:pointer}
 .fl-tabs span.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:600;color:#111}
 .fall-card .sh-badge.un{background:#fff!important;border:2.5px dashed currentColor}
-.fl-rows{max-height:40vh;overflow-y:auto;margin:0 -14px;padding:0 14px}#shell-home:not(.open) .fl-rows{max-height:150px}
+.fl-rows{max-height:40vh;overflow-y:auto;margin:0 -14px;padding:0 14px}
+/* the list open takes most of the panel (the user, 2026-12-01: "the list is super small and only displays 3 at a time"):
+   on the phone sheet's first height most of the screen's lower half; opened, the whole list with the legend below it, the
+   sheet scrolling; on the side panel the panel's height less the bars above it, the legend below it */
+#shell-home.fl-on{overflow-y:auto}#shell-home.fl-on .sh-body{flex:none;overflow:visible;min-height:auto}
+#shell-home.open .fl-rows{max-height:none;overflow:visible}
 .fl-r{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f1f3f5;cursor:pointer}.fl-r img{width:28px;height:28px;flex:none}
 .fl-r b{display:block;font-size:14px}.fl-r small{color:#6c757d;font-size:12.5px}.fl-d{margin-left:auto;color:#495057;font-size:13px;white-space:nowrap}
 .fall-card .fall-swim.swim,.fall-card .fall-swim.likely{background:#e3fafc}.fall-card .fall-swim.swim b{color:#0b7285}.fall-card .fall-swim.possible{background:#e3fafc}.fall-card .fall-found{background:#f1f3f5;color:#343a40}
@@ -208,6 +213,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
   #shell-home.sh-sheet{position:static;box-shadow:none;border-radius:0;max-height:none;flex:1;min-height:0;padding:6px 18px 12px}
   #shell-home .sh-grab,#shell-home .sh-more{display:none}
   #shell-home .sh-body{display:block!important;flex:1}
+  #shell-home .fl-rows,#shell-home.open .fl-rows{max-height:max(240px,calc(100vh - 330px));overflow-y:auto}
   #shell-fabs{display:none}
   .sh-chips{flex-wrap:wrap;overflow:visible}
   #shell-hint{left:calc(50% + 190px);bottom:auto;top:42%}
@@ -711,7 +717,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
                ic: o.r[3], hm: o.r[4], hs: o.r[5], cr: o.r[6], akm: o.r[7]}, f ? f.id : i);
       });
     });
-    const sync = () => { flist.hidden = !fallsOn(); render(); setSheet(); };
+    const sync = () => { flist.hidden = !fallsOn(); home.classList.toggle("fl-on", !flist.hidden); render(); setSheet(); };
     $("#layers").addEventListener("change", () => setTimeout(sync));
     sync();
   }
