@@ -213,6 +213,20 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 .sh-filter .sh-fjump::after{content:"›";margin-left:auto;color:#adb5bd;font-size:16px}
 .fl-r{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f1f3f5;cursor:pointer}.fl-r img{width:28px;height:28px;flex:none}
 .fl-r b{display:block;font-size:14px}.fl-r small{color:#6c757d;font-size:12.5px}.fl-d{margin-left:auto;color:#495057;font-size:13px;white-space:nowrap}
+/* Directions: Google Maps, Apple Maps or the trailhead's coordinates (dirPick) */
+#sh-dir{position:fixed;inset:0;z-index:19;background:rgba(0,0,0,.32);display:flex;align-items:flex-end;justify-content:center}
+#sh-dir[hidden]{display:none}
+#sh-dir .dbox{background:#fff;width:100%;max-width:420px;box-sizing:border-box;border-radius:16px 16px 0 0;padding:14px 16px calc(12px + env(safe-area-inset-bottom));
+  font:15px system-ui,sans-serif;color:#1d2329;box-shadow:0 -3px 16px rgba(0,0,0,.25)}
+@media (min-width:641px){#sh-dir{align-items:center}#sh-dir .dbox{border-radius:16px}}
+#sh-dir .dhd{font-weight:600;font-size:16px;margin:2px 0 4px}
+#sh-dir .dopt{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:50px;padding:0 14px;margin-top:8px;border:1px solid #dee2e6;
+  border-radius:12px;background:#fff;color:#1d2329!important;font:600 16px system-ui,sans-serif;text-decoration:none;cursor:pointer}
+#sh-dir .dopt .shi{width:22px;height:22px;color:#1864ab}#sh-dir .dopt.last{border-color:#1864ab;background:#e7f0fb}
+#sh-dir .dopt small{margin-left:auto;font-weight:400;font-size:12px;color:#6c757d}
+#sh-dir .dll{margin-top:12px;padding:9px;text-align:center;font:600 17px ui-monospace,Menlo,monospace;background:#f1f3f5;border-radius:8px;
+  -webkit-user-select:all;user-select:all;-webkit-touch-callout:default}
+#sh-dir .dno{display:block;width:100%;min-height:44px;margin-top:6px;border:0;background:none;color:#495057;font:15px system-ui,sans-serif;cursor:pointer}
 .fall-card .fall-swim.swim,.fall-card .fall-swim.likely{background:#e3fafc}.fall-card .fall-swim.swim b{color:#0b7285}.fall-card .fall-swim.possible{background:#e3fafc}.fall-card .fall-found{background:#f1f3f5;color:#343a40}
 .fall-card .fall-note{margin-top:10px;color:#343a40}.fall-card .fall-src{margin-top:6px}
 #shell-toast{position:fixed;z-index:20;left:50%;transform:translateX(-50%);top:calc(var(--top) + 60px);background:#1d2329;color:#fff;border-radius:18px;padding:8px 14px;font:14px system-ui,sans-serif}
@@ -279,6 +293,45 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const ll = `${(+lat).toFixed(5)},${(+lon).toFixed(5)}`;
     return apple ? `https://maps.apple.com/?daddr=${ll}&dirflg=d` : `https://www.google.com/maps/dir/?api=1&destination=${ll}&travelmode=driving`;
   };
+  // Directions (the user, 2026-12-02: "for the driving directions i want the option to open in google maps, apple maps,
+  // and also just give/copy the coordinates"): a tap on any Directions button (a.sh-go with the trailhead in data-ll; its
+  // href stays the one-app link above) opens this chooser. The choice last made comes first (localStorage, this device)
+  const DIRK = "streams-dir-last";
+  function dirPick(lat, lon) {
+    const ll = `${(+lat).toFixed(5)}, ${(+lon).toFixed(5)}`, q = ll.replace(" ", "");
+    let last = ""; try { last = localStorage.getItem(DIRK) || ""; } catch (e) { /* private mode */ }
+    const opts = [["g", `https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=driving`, "Google Maps"],
+      ["a", `https://maps.apple.com/?daddr=${q}&dirflg=d`, "Apple Maps"], ["c", "", "Copy coordinates"]]
+      .sort((x, y) => (y[0] === last) - (x[0] === last));
+    const COPY = '<svg class="shi" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/></svg>';
+    let d = document.getElementById("sh-dir");
+    if (!d) {
+      d = make("div"); d.id = "sh-dir"; document.body.appendChild(d);
+      d.addEventListener("click", e => { if (e.target === d || e.target.closest(".dno")) d.hidden = true; });
+    }
+    d.innerHTML = `<div class="dbox" role="dialog" aria-label="Directions to the trailhead"><div class="dhd">Directions to the trailhead</div>` +
+      opts.map(([k, u, t]) => `<${u ? `a href="${u}" target="_blank" rel="noopener"` : `button type="button"`} class="dopt${k === last ? " last" : ""}" data-k="${k}">` +
+        `${k === "c" ? COPY : ic("map")}${t}${k === last ? "<small>last used</small>" : ""}</${u ? "a" : "button"}>`).join("") +
+      `<div class="dll">${ll}</div><button type="button" class="dno">Cancel</button></div>`;
+    d.hidden = false;
+    const box = d.querySelector(".dll");
+    d.querySelectorAll(".dopt").forEach(b => b.addEventListener("click", () => {
+      try { localStorage.setItem(DIRK, b.dataset.k); } catch (e) { /* private mode */ }
+      if (b.dataset.k !== "c") { d.hidden = true; return; }
+      const done = () => { d.hidden = true; toast(`Copied ${ll}`); };
+      // no clipboard (an old phone, not https): the coordinates selected for a long-press
+      const byHand = () => {
+        const r = document.createRange(); r.selectNodeContents(box); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+        let ok = false; try { ok = document.execCommand("copy"); } catch (e) { /* not allowed */ }
+        if (ok) done(); else toast("Long-press the coordinates to copy them");
+      };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(ll).then(done, byHand); else byHand();
+    }));
+  }
+  document.addEventListener("click", e => {
+    const a = e.target.closest && e.target.closest("a.sh-go[data-ll]");
+    if (a) { e.preventDefault(); const [la, lo] = a.dataset.ll.split(","); dirPick(la, lo); }
+  }, true);
 
   let M = null, O = {}, home = null, popped = null, openOffline = () => {};
 
@@ -697,7 +750,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       if (!el.isConnected) { document.removeEventListener("route-ready", onRoute); return; }
       if (e.detail.el !== el) return;
       const r = e.detail.r, last = r && r.runs.length ? r.runs[r.runs.length - 1].ll : null, th = last && last[last.length - 1];
-      if (th) { go.href = dirUrl(th[0], th[1]); go.hidden = false; }
+      if (th) { go.href = dirUrl(th[0], th[1]); go.dataset.ll = `${+th[0]},${+th[1]}`; go.hidden = false; }
       const see = $(".rts", el), rb = $(".sh-a-route", el);
       if (see) { rb.hidden = false; rb.onclick = () => see.click(); }
     };
@@ -741,7 +794,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       <div class="sh-hx"><b class="sh-name">${esc(name)}</b><div class="dw">${name === kind ? (p.cr ? "On " + esc(p.cr) : "") : esc(kind) + (p.cr ? " on " + esc(p.cr) : "")}</div>
       <div class="sh-rank">${[a != null ? `Creek drains ${aTxt} sq mi` : "", p.wc ? esc(p.wc) : "", hm == null ? "" : p.hs === "l" ? "height as listed" : "drop from elevation data, not the fall's own height"].filter(Boolean).join(" · ")}</div></div></div>
       ${found}${swim ? `<div class="sh-now fall-swim ${ic0}">${swim}</div>` : ""}${legs ? `<div class="sh-trip">${legs}</div>` : ""}
-      ${p.th ? `<a class="sh-go" target="_blank" rel="noopener" href="${dirUrl(p.th[0], p.th[1])}">${ic("car")}Directions to the trailhead</a>` : ""}
+      ${p.th ? `<a class="sh-go" target="_blank" rel="noopener" href="${dirUrl(p.th[0], p.th[1])}" data-ll="${+p.th[0]},${+p.th[1]}">${ic("car")}Directions to the trailhead</a>` : ""}
       <div class="sh-acts"><button type="button" class="sh-act sh-a-share">${ic("share")}Share</button>
       ${prof ? `<a class="sh-act" href="${esc(prof.getAttribute("href"))}" target="_blank">${ic("prof")}Profile</a>` : ""}
       ${srcA ? `<a class="sh-act" href="${esc(srcA.getAttribute("href"))}" target="_blank" rel="noopener">${ic("info")}Source</a>` : ""}</div>
