@@ -194,8 +194,11 @@ for st in S:
     if ok.mean() < 0.8:
         continue          # mostly outside the DEM
     z = np.interp(dist, dist[ok], z[ok])
-    if z[0] < z[-1]:      # orient head -> mouth
+    if z[0] < z[-1]:      # orient head -> mouth, its distances too: a stem drawn from its mouth has its short step
+        # (stations) at the head, and until 2026-12-01 its profile kept the stem's count, so its km, its gradients' windows
+        # and where its drops, falls and gauges sit read up to 40 m long between its ends
         x, y, z, reg, near, ar_raw = x[::-1], y[::-1], z[::-1], reg[::-1], near[::-1], ar_raw[::-1]
+        dist = dist[-1] - dist[::-1]
     # tidewater: the stem ends where its creek reaches it, and a creek that starts there has none (creekprofiles.above_tide
     # reads it as here, for the map's links too); a point left there would be a second reading of it
     n_tidal += bool((z <= SEA_M).any())
