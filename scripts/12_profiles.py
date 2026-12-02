@@ -14,7 +14,8 @@ The stems are the map's, not each range's (creekprofiles.profile_stems, 2026-11-
 its points read in the range it lies in. Each range's NHD download reaches past its box, and until then a creek near a
 box edge got one profile per range, the copy in the next range reading that range's edge cells over and over (493
 profiles shared half their line or more with another of the same name). A profile stops where its creek reaches
-tidewater (SEA_M, as 05c_drainages.py ends a drainage there; the map draws no reach on it): the tidal Delaware's
+tidewater (SEA_M on its channel bottom, creekprofiles.above_tide, which the map's links read too; as 05c_drainages.py
+ends a drainage there, the map draws no reach on it): the tidal Delaware's
 copies read its flats' own trickle (310 and 1,017 km2 for 21,000). And the river a creek runs into is not its water:
 NHD draws a creek to the river's centre line, and where the last of it reads JUMP times its drainage or more within
 END_KM of its end, that is the river (Long Island Creek read the Chattahoochee's 3,655 km2 for its 17, Phipps Brook
@@ -28,11 +29,12 @@ import profilefiles
 from units import ft, sqmi, imperial_text   # the labels and notes profiles.html shows are imperial; the profile data stay metric
 # which creeks get a profile (profile_stems: MIN_KM, main stems, the map's boxes, the state line; FLOWLINE_FTYPES) and
 # SNAP_FALL: shared with 06_map.py's popup links
-from creekprofiles import (SNAP_FALL, IN_MAP_KM, STEP_M, profile_stems, unique_lines, reach_lines, all_lines, fill_names,
-                           unnamed_stems, unnamed_reaches)
+from creekprofiles import (SNAP_FALL, BOTTOM_M, SEA_M, stations, profile_stems, unique_lines, reach_lines, all_lines,
+                           fill_names, unnamed_stems, unnamed_reaches)
 
-# STEP_M: the spacing of a profile's points along its stem, shared with 06_map.py's popup links (creekprofiles.shown)
-BOTTOM_M = 20         # channel-bottom search radius around the NHD line
+# stations: a profile's points along its stem (every STEP_M and its end), shared with 06_map.py's popup links (shown)
+# BOTTOM_M (the channel-bottom search radius around the NHD line) and SEA_M (tidewater): creekprofiles, whose stems
+# end at tidewater as read here (above_tide), for the map's links as for the profiles
 AREA_M = 60           # drainage-area search radius (NHD lines sit up to ~60 m off the D8 channel: 58 m on lower Cabin Creek)
 # The creek's own channel: DEM reaches named after it, or unnamed ones up to OWN_CAP[0] x its largest named reach +
 # OWN_CAP[1] km2 (headwaters, links the name vote missed). Its drainage and reach attributes come only from these.
@@ -40,7 +42,6 @@ OWN_CAP = (2.0, 1.0)
 KNN = 64              # nearest reach points searched for each profile point's own reach
 GRAD_HALF_M = 60      # gradient over +/- this distance
 SNAP_DROP, SNAP_GAUGE = 80, 250
-SEA_M = 0.5           # m: tidewater, where a profile ends (05c_drainages.SEA_M)
 JUMP = (5.0, 25.0)    # x and km2: a rise this sharp ...
 END_SHARE, END_KM = 0.2, 2.0   # ... in a profile's last fifth and last 2 km is the river the creek runs into
 
@@ -91,7 +92,7 @@ box_of = list(REGIONS)
 bboxes = np.array([REGIONS[r_]["bbox"] for r_ in box_of], float)
 S = []                    # per stem: the profile points and what each is read from
 for name, ln in stems:
-    dist = np.r_[np.arange(0, ln.length, STEP_M), ln.length]
+    dist = stations(ln.length)       # every STEP_M from the stem's start, and its end (as the map's links read them)
     p = [ln.interpolate(d) for d in dist]
     x, y = np.array([q.x for q in p]), np.array([q.y for q in p])
     inb = (x[:, None] >= bboxes[:, 0]) & (x[:, None] < bboxes[:, 2]) & (y[:, None] >= bboxes[:, 1]) & (y[:, None] < bboxes[:, 3])
@@ -195,14 +196,9 @@ for st in S:
     z = np.interp(dist, dist[ok], z[ok])
     if z[0] < z[-1]:      # orient head -> mouth
         x, y, z, reg, near, ar_raw = x[::-1], y[::-1], z[::-1], reg[::-1], near[::-1], ar_raw[::-1]
-    # tidewater: the profile ends where its creek reaches it (none where it starts there)
-    sea = np.flatnonzero(z <= SEA_M)
-    if len(sea):
-        n_tidal += 1
-        e = sea[0]
-        if e == 0 or dist[e - 1] < IN_MAP_KM * 1000:
-            continue
-        dist, x, y, z, reg, near, ar_raw = dist[:e], x[:e], y[:e], z[:e], reg[:e], near[:e], ar_raw[:e]
+    # tidewater: the stem ends where its creek reaches it, and a creek that starts there has none (creekprofiles.above_tide
+    # reads it as here, for the map's links too); a point left there would be a second reading of it
+    n_tidal += bool((z <= SEA_M).any())
     z = np.minimum.accumulate(z)
     lo = np.searchsorted(dist, dist - GRAD_HALF_M); hi = np.clip(np.searchsorted(dist, dist + GRAD_HALF_M), 0, len(dist) - 1)
     grad = np.where(dist[hi] > dist[lo], (z[lo] - z[hi]) / (dist[hi] - dist[lo]) * 100, 0)
@@ -285,7 +281,8 @@ for region in box_of:
         profiles += ps
         n_reg += len(ps)
     print(f"{meta['label']}: {n_reg} creek profiles")
-print(f"profiles ending at tidewater: {n_tidal}; a river's water at a creek's end left out: {n_jump}")
+print(f"profiles with a point at tidewater (none expected: creekprofiles.above_tide ends the stems there): {n_tidal}; "
+      f"a river's water at a creek's end left out: {n_jump}")
 
 # compact: repeated labels as indexes into a per-profile lookup list
 for p in profiles:

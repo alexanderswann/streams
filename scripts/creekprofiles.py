@@ -23,7 +23,8 @@ Since 2026-11-30 a creek has one spelling whatever its case (NHD's first), a cre
 (unnamed_stems, "Unnamed tributary of <river>"), and a braided river's arms, which carry little drainage of their own,
 link its profile by the river's size near them (reach_links: RIVER_M, CHAIN_M, on rivers of BRAID_KM2 or more). The
 map's links are measured on the profiles as profiles.html opens and shows them (picked, shown), and a reach no source
-names links its creek's profile only where it lies along it (ProfileLines.unnamed_at).
+names links its creek's profile only where it lies along it (ProfileLines.unnamed_at). Since 2026-12-01 the map's
+stems end at tidewater as the profiles do (above_tide: the channel bottom at or below SEA_M, none from a head there).
 """
 import functools, os
 import areaclip
@@ -36,13 +37,18 @@ import shapely.ops
 from shapely.geometry import LineString
 from shapely.ops import linemerge, nearest_points, unary_union
 import geopandas as gpd
-from config import REGIONS, CRS, MAP_OUT, derived_dir
+from rasterio.windows import Window
+from scipy.ndimage import minimum_filter
+from config import REGIONS, CRS, MAP_OUT, RES, derived_dir
 
 MIN_KM = 2.0          # skip shorter creeks
 FORKS = True          # each fork of a creek MIN_KM or longer gets a profile of its own, not only its longest path
 IN_MAP_KM = 0.5       # ... and the piece of a creek the map's boxes cut that is shorter than this
 SEA_M = 0.5           # m: tidewater, where a profile ends (05c_drainages.SEA_M ends a drainage there; 05_score.py
                       # draws no reach on it)
+BOTTOM_M = 20         # m: a profile's elevation is its channel bottom, the lowest filled-DEM cell within this of its
+                      # line (absorbs the small offsets between NHD lines and the 10 m DEM: 12_profiles.py), and
+                      # tidewater is read on it (above_tide)
 SNAP_FALL = 150       # a known fall within this of a profile is drawn on it (m)
 BRAID_KM2 = 100.0     # a reach's link to its creek's profile reaches SNAP_FALL x (drainage / this) ** 0.25 on a river
 FLOWLINE_FTYPES = {460, 558, 334}   # StreamRiver, ArtificialPath (through ponds / reservoirs), Connector
@@ -68,6 +74,14 @@ RIVER_M = 500.0
 CHAIN_M = 3000.0          # (reach_links) past link_m of its own size, up to twice the river's, a reach links where
                           # reaches of its name, each touching the next, lead within this to one that links the same profile
 STEP_M = 40.0             # a profile's points lie this far apart along its stem (12_profiles.py samples it so; shown)
+
+
+def stations(length):
+    """Where a stem of this length (m) has its profile's points: every STEP_M from its start, and its end (12_profiles.py,
+    shown, above_tide). An end within 1 cm past the last of them is that point: a stem above_tide cuts at one of them
+    comes back that much longer in floating point, and gave its profile a second point at its end."""
+    d = np.arange(0, length, STEP_M)
+    return np.r_[d[:-1] if len(d) > 1 and length - d[-1] < 0.01 else d, length]
 
 
 def main_stems(lines):
@@ -137,11 +151,11 @@ def link_m(km2):
 
 
 def shown(stem):
-    """A profile as profiles.html has it: its stem's points every STEP_M from the stem's start, and its end, as
+    """A profile as profiles.html has it: its stem's points (stations: every STEP_M from the stem's start, and its end), as
     12_profiles.py samples them: (the line through them in config.CRS, their latitudes, their longitudes; to 5 places, as
     the profile files give them (profilefiles.py; profiles_data.js until 2026-12-01), the line through those). The map's
     links are measured on this line, the one the profile shows, not on NHD's own, which bends between the points."""
-    p = shapely.line_interpolate_point(stem, np.r_[np.arange(0, stem.length, STEP_M), stem.length])
+    p = shapely.line_interpolate_point(stem, stations(stem.length))
     ll = gpd.GeoSeries(p, crs=CRS).to_crs(4326)
     la, lo = np.round(ll.y.to_numpy(), 5), np.round(ll.x.to_numpy(), 5)
     xy = gpd.GeoSeries(gpd.points_from_xy(lo, la), crs=4326).to_crs(CRS)
@@ -267,47 +281,79 @@ def unique_lines(nhd, reaches=None, filled=None):
     return nhd[nhd.gnis_name.notna() & (nhd.ftype.isin(FLOWLINE_FTYPES) | nhd.gap)]
 
 
-@functools.lru_cache(1)
-def _dems():
-    return {r: rasterio.open(f"{derived_dir(r)}/dem_filled.tif") for r in REGIONS
-            if os.path.exists(f"{derived_dir(r)}/dem_filled.tif")}
+@functools.lru_cache(None)
+def _tide_bits(r):
+    """Range r's cells at tidewater as a profile reads it (12_profiles.py: the channel bottom, the lowest dem_filled.tif
+    cell within BOTTOM_M, NaN read as high ground, at or below SEA_M), one bit a cell, with the raster's inverse transform
+    and shape; None where the range has none (inland: its lowest cell is above SEA_M) or no DEM."""
+    p = f"{derived_dir(r)}/dem_filled.tif"
+    if not os.path.exists(p):
+        return None
+    with rasterio.open(p) as ds:
+        zf = np.nan_to_num(ds.read(1).astype("float32"), nan=1e5)
+        inv, shape = ~ds.transform, (ds.height, ds.width)
+    if float(zf.min()) > SEA_M:
+        return None
+    return inv, shape, np.packbits(minimum_filter(zf, size=2 * int(BOTTOM_M / RES) + 1).ravel() <= SEA_M)
 
 
-def _ground(xs, ys):
-    """dem_filled.tif at the points, from the range each lies in (NaN outside them)."""
-    z = np.full(len(xs), np.nan)
-    for r, ds in _dems().items():
-        cc, rr = ~ds.transform * (xs, ys)
-        rr, cc = np.floor(rr), np.floor(cc)
-        # inside the raster itself (a point on a box's lower edge lies a row past it: sampled there, it read 0 m)
-        m = (rr >= 0) & (rr < ds.height) & (cc >= 0) & (cc < ds.width) & np.isnan(z)
-        if m.any():
-            v = np.array([q[0] for q in ds.sample(zip(xs[m], ys[m]))], float)
-            z[m] = np.where(v < -1000, np.nan, v)
-    return z
+def _cells(inv, shape, xs, ys):
+    """The raster cells (rows, columns) of points, clipped to the raster, as 12_profiles.py reads them."""
+    c, r = inv * (xs, ys)
+    return np.clip(r.astype(int), 0, shape[0] - 1), np.clip(c.astype(int), 0, shape[1] - 1)
+
+
+def _bottom_at(r, xs, ys):
+    """The channel bottom at points of range r, as 12_profiles.py reads it (the filter over the whole raster): read from a
+    window around them with room for the filter, so each point's cells are the whole raster's."""
+    k = int(BOTTOM_M / RES)
+    with rasterio.open(f"{derived_dir(r)}/dem_filled.tif") as ds:
+        rr, cc = _cells(~ds.transform, (ds.height, ds.width), xs, ys)
+        r0, c0 = max(int(rr.min()) - k - 1, 0), max(int(cc.min()) - k - 1, 0)
+        r1, c1 = min(int(rr.max()) + k + 2, ds.height), min(int(cc.max()) + k + 2, ds.width)
+        w = np.nan_to_num(ds.read(1, window=Window(c0, r0, c1 - c0, r1 - r0)).astype("float32"), nan=1e5)
+    return minimum_filter(w, size=2 * k + 1)[rr - r0, cc - c0]
 
 
 def above_tide(stem):
-    """The longest stretch of the stem above tidewater (ground at or below SEA_M), or None where it has no point above
-    it: the tidal Delaware below Trenton had two profiles of 0 m, reading the flats' own trickle for the river's 21,000
-    km2."""
-    d = np.r_[np.arange(0, stem.length, 40.0), stem.length]
+    """The stem down to tidewater, read as 12_profiles.py reads a profile; None where its head is at tidewater itself (a
+    tidal river: the tidal Delaware below Trenton had two profiles of 0 m, reading the flats' own trickle for the river's
+    21,000 km2). Its points every STEP_M from its start, each in the range whose box holds it, are at tidewater where
+    their channel bottom (_bottom_at) is at or below SEA_M; from its head, the end whose channel bottom is higher, it ends
+    at the point before the first such one. One rule for the profiles and the map's links since 2026-12-01: reading the
+    ground at its line, 06_map.py had kept the tidal Christina River's lower 13.5 km, which 12_profiles.py gives no
+    profile (its head reads 0.25 m), and its 15 reaches there linked the river's profile 10-13 km upstream."""
+    d = stations(stem.length)
     p = shapely.line_interpolate_point(stem, d)
-    z = _ground(shapely.get_x(p), shapely.get_y(p))
-    sea = np.isfinite(z) & (z <= SEA_M)
-    if not sea.any():
+    x, y = shapely.get_x(p), shapely.get_y(p)
+    rs = list(REGIONS)
+    bb = np.array([REGIONS[r]["bbox"] for r in rs], float)
+    inb = (x[:, None] >= bb[:, 0]) & (x[:, None] < bb[:, 2]) & (y[:, None] >= bb[:, 1]) & (y[:, None] < bb[:, 3])
+    reg = np.where(inb.any(axis=1), inb.argmax(axis=1), -1)
+    hit = False
+    for i in np.unique(reg[reg >= 0]):            # a quick look first: most stems have no cell at tidewater
+        t = _tide_bits(rs[i])
+        if t is not None:
+            rr, cc = _cells(t[0], t[1], x[reg == i], y[reg == i])
+            f = rr * t[1][1] + cc
+            hit = hit or bool(((t[2][f >> 3] >> (7 - (f & 7))) & 1).any())
+    if not hit:
         return stem
-    best, run = None, None                           # (first, last) index of the longest run of points above tide
-    for i in range(len(d)):
-        if sea[i]:
-            run = None
-            continue
-        run = (run[0], i) if run else (i, i)
-        if best is None or d[run[1]] - d[run[0]] > d[best[1]] - d[best[0]]:
-            best = run
-    if best is None or d[best[1]] - d[best[0]] < 1:
+    z = np.full(len(d), 1e5)
+    for i in np.unique(reg[reg >= 0]):
+        z[reg == i] = _bottom_at(rs[i], x[reg == i], y[reg == i])
+    ok = z < 1e4
+    if not ok.any():
+        return stem
+    z = np.interp(d, d[ok], z[ok])
+    o = np.arange(len(d))[::-1] if z[0] < z[-1] else np.arange(len(d))     # head -> mouth, as 12_profiles.py turns it
+    sea = np.flatnonzero(z[o] <= SEA_M)
+    if not len(sea):
+        return stem
+    k = o[:sea[0]]
+    if not len(k) or d[k.max()] - d[k.min()] < 1:
         return None
-    return shapely.ops.substring(stem, float(d[best[0]]), float(d[best[1]]))
+    return shapely.ops.substring(stem, float(d[k.min()]), float(d[k.max()]))
 
 
 def in_map(stems):
