@@ -20,7 +20,7 @@
 # main's. It ends with the overview's next command (run_promote.sh map ... --dry-run first).
 #   env PULL_SSH (default ssh: the command rsync and the checks reach the worker with), VERIFY=0, ALLOW_FAILED=1,
 #       EXPECT (default main: the commit or ref the worker's code must be, e.g. origin/worker-setup in a branch test)
-# The laptop can also send a map itself: push_map.sh, the same checks and copies the other way.
+# The usual way is the other: the laptop sends (push_map.sh, into the inbox) and the Mac takes it in (receive_map.sh).
 set -u
 source ${0:a:h:h:h}/scripts/oscompat.sh       # os_cwd; FISHING_ROOT (/Users/mac/Fishing on the Mac)
 P=$FISHING_ROOT

@@ -60,7 +60,7 @@ B=${WORKER_BRANCH:-main}
 [[ $(git rev-parse --abbrev-ref HEAD) == $B ]] || { echo "STOP: $R is not on $B"; exit 1; }
 dirty=$(git status --porcelain --untracked-files=no -- scripts tools audit tests requirements.txt)
 [[ -z $dirty ]] || { echo "STOP: local changes (a worker builds main's code only):"; echo $dirty; exit 1; }
-git fetch -q origin "$B:refs/remotes/origin/$B" || echo "NOTE: could not reach GitHub: building the $B here, $(git rev-parse --short HEAD)"
+git fetch -q origin "${B}:refs/remotes/origin/${B}" || echo "NOTE: could not reach GitHub: building the $B here, $(git rev-parse --short HEAD)"
 git merge -q --ff-only origin/$B 2>/dev/null || { echo "STOP: $B here can't be brought up to origin/$B"; exit 1; }
 [[ $(git rev-parse HEAD) == $(git rev-parse origin/$B) ]] ||
   { echo "STOP: $B here has commits origin/$B lacks (a worker builds GitHub's $B only)"; exit 1; }
@@ -82,7 +82,8 @@ state() {   # state <running|done|failed> [exit] [summary lines...]
   $PY - $R/data/worker_$area.json "$area" "$from" $commit "$t0s" "$1" "${2:-}" "$log" "${@:3}" <<'PY'
 import json, os, sys, time
 p, area, frm, commit, started, st, rc, log, *summary = sys.argv[1:]
-d = dict(area=area, **{"from": frm}, commit=commit, branch=os.environ.get("WORKER_BRANCH", "main"), started=started,
+t0 = time.mktime(time.strptime(started, "%Y-%m-%d %H:%M:%S"))       # push_map.sh: national files newer than this
+d = dict(area=area, **{"from": frm}, commit=commit, started_epoch=t0, branch=os.environ.get("WORKER_BRANCH", "main"), started=started,
          state=st, log=log, host=os.uname().nodename,
          areas_file=os.environ.get("AREAS_FILE", ""), summary=summary)
 if st != "running":
@@ -114,5 +115,5 @@ rm -f $out
 cd $R
 state $( (( rc == 0 )) && echo done || echo failed ) $rc $summary
 echo "== build_map $area ended $(date '+%Y-%m-%d %H:%M:%S'), exit $rc: data/worker_$area.json"
-(( rc == 0 )) && echo "next: zsh $R/tools/worker/push_map.sh <the Mac's ssh host> $area <scratch clone root on the Mac>   (or, on the Mac, pull_map.sh)"
+(( rc == 0 )) && echo "next: zsh $R/tools/worker/push_map.sh <the Mac's ssh host> $area   (then, on the Mac, receive_map.sh)"
 exit $rc
