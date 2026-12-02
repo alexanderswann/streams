@@ -254,11 +254,33 @@ def plan(cat, crs, windows, gap_fill_only=False):
     units = units.reset_index(drop=True)
     from concurrent.futures import ThreadPoolExecutor
     wins = {}                                                   # url -> the windows it serves
+    # surveys_for(), window by window, on spatial indexes (the whole tables filtered for each window took an hour on
+    # Lexington's 100k windows)
+    ttree, utree = shapely.STRtree(tiles.geometry.values), shapely.STRtree(units.geometry.values)
+    tgeom, tproj, turl = tiles.geometry.values, tiles["project"].values, tiles.url.values
+    uas = units.tiles_as.values
+    usrc = units["src"].astype(str).values if "src" in units.columns else np.array(["1m"] * len(units), dtype=object)
     for w in windows:
         bx = box(*w)
-        for u, t in surveys_for(tiles, units, bx):
-            for url in t.url:
+        ti = np.sort(ttree.query(bx, predicate="intersects"))
+        uk = set(utree.query(bx.centroid, predicate="intersects").tolist())
+        uk |= {k for k in utree.query(bx, predicate="intersects").tolist() if usrc[k] != "1m"}
+        cover, spare, srcs = None, False, []
+        for k in sorted(uk):                                    # catalogue order
+            tk = ti[tproj[ti] == uas[k]]
+            if not len(tk):
+                continue
+            srcs.append(usrc[k])
+            for url in turl[tk]:
                 wins.setdefault(url, []).append(w)
+            if spare:
+                break
+            g = shapely.union_all(tgeom[tk])
+            cover = g if cover is None else cover.union(g)
+            if cover.buffer(1e-6).contains(bx):
+                if all(v == "1m" for v in srcs):
+                    break
+                spare = True
 
     def meta_of(url):
         try:
