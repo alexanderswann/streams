@@ -91,7 +91,7 @@ def _post(url, **params):
             pass
         if attempt < 3:
             netfetch.wait(5 * (attempt + 1), url)
-    raise RuntimeError(f"no answer from {url}")
+    raise netfetch.FetchError(f"no answer from {url}")
 
 
 def fetch(key, url, where="1=1", fields="*"):

@@ -103,7 +103,7 @@ def esri_lines(url, bbox, fields):
             if attempt < 3:
                 netfetch.wait(10 * (attempt + 1), url)
         if "features" not in js:    # a server that is down is not a layer with nothing in the box: stop, don't return less
-            raise RuntimeError(f"{url}: no usable answer after 4 tries ({str(js)[:200]})")
+            raise netfetch.FetchError(f"{url}: no usable answer after 4 tries ({str(js)[:200]})")   # a network failure (netretry.sh)
         batch = js["features"]
         feats += [f for f in batch if f.get("geometry")]
         if len(batch) < 1000 and not js.get("properties", {}).get("exceededTransferLimit"):

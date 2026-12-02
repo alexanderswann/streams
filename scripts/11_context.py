@@ -96,7 +96,7 @@ def esri(url, where="1=1", fields="*", page=1000, what=None):
                     size = max(1, size // 4)        # feature (ten whole-forest parcel maps are too much for one answer)
                 netfetch.wait(5 * min(attempt + 1, 4), url)
             if js is None:
-                raise RuntimeError(f"no usable answer from {url}")
+                raise netfetch.FetchError(f"no usable answer from {url}")      # a network failure (netretry.sh)
             batch = js["features"]
             feats += batch
             if len(batch) < size or not js.get("properties", {}).get("exceededTransferLimit", len(batch) == size):
@@ -619,7 +619,7 @@ def canopy_tif(r, tile=1500):
                         if attempt < 3:
                             netfetch.wait(15 * (attempt + 1), TCC)
                 else:
-                    raise RuntimeError("canopy cover download failed")
+                    raise netfetch.FetchError("canopy cover download failed")
                 arr[ty:ty + min(h, a.shape[0]), tx:tx + min(w, a.shape[1])] = a[:h, :w]
         with rasterio.open(p_ + ".tmp", "w", driver="GTiff", height=h_, width=w_, count=1, dtype="uint8", crs=CRS,
                            transform=from_origin(x0, y1, 30, 30), nodata=255, compress="deflate") as dst:
@@ -681,7 +681,7 @@ def chunks(xs, n):
     return [xs[i:i + n] for i in range(0, len(xs), n)]
 def answer(r, what):
     if r is None:
-        raise RuntimeError(f"no answer from USGS for {what}")
+        raise netfetch.FetchError(f"no answer from USGS for {what}")
     return r.json()
 # Latest discharge of each gauge in the box that reported in the last 183 days: the API also keeps long-retired gauges
 # with their last reading (WaterServices' siteStatus=active left those out). Times come in UTC and are kept so

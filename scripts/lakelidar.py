@@ -47,7 +47,7 @@ def _get(url, **params):
             pass
         if attempt < 4:
             netfetch.wait(5 * (attempt + 1), url)
-    raise RuntimeError(f"no answer from {url}")
+    raise netfetch.FetchError(f"no answer from {url}")
 
 
 class Catalog:
@@ -77,7 +77,7 @@ def catalog(bounds_ll, cache):
                 d = _get(TNM, datasets="Digital Elevation Model (DEM) 1 meter", bbox=f"{w},{s},{e},{n}", max=500,
                          offset=off, outputFormat="JSON")
                 if "items" not in d:        # an error answered as HTTP 200: not a catalogue
-                    raise RuntimeError(f"TNM products answered without items: {str(d)[:160]}")
+                    raise netfetch.FetchError(f"TNM products answered without items: {str(d)[:160]}")
                 items += d.get("items", [])
                 off += 500
                 if off >= d.get("total", 0):
@@ -89,7 +89,7 @@ def catalog(bounds_ll, cache):
             # From 2026-11-30 the 3DEP index answered every query with HTTP 200 and {"error": {"code": 400, "message":
             # "Failed to execute query."}}. An error is no catalogue: raising lets keep_old keep the last one.
             if "features" not in wu:
-                raise RuntimeError(f"3DEP work units answered without features: {str(wu)[:160]}")
+                raise netfetch.FetchError(f"3DEP work units answered without features: {str(wu)[:160]}")
             js = dict(tiles=[dict(title=x["title"], url=x["downloadURL"], bbox=x["boundingBox"], pub=x.get("publicationDate"))
                              for x in items if x.get("downloadURL", "").endswith(".tif")],
                       units=wu)

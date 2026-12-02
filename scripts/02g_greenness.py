@@ -45,7 +45,7 @@ def search(bbox_ll, year):
         except Exception:
             if k < 4:
                 netfetch.wait(5 * (k + 1), STAC)
-    raise RuntimeError(f"Earth Search: no answer for {bbox_ll} {year}")
+    raise netfetch.FetchError(f"Earth Search: no answer for {bbox_ll} {year}")
 
 
 _OFF = {}

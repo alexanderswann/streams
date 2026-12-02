@@ -60,16 +60,25 @@ if [[ -x $R/.venv/bin/python ]]; then
 import os, sys
 if os.environ["STUB"] == "refuse":
     sys.exit("the outline needs a box of 35,136 km2, more than one box can hold: split it into ranges")
+class FetchError(RuntimeError):      # as netfetch.FetchError: what geomatch.py raises when a server gives up (2026-12-02)
+    pass
+if os.environ["STUB"] == "giveup":
+    raise FetchError("https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_02/MapServer/1: no usable answer after 4 tries ({})")
+if os.environ["STUB"] == "giveup_plain":
+    raise RuntimeError("no usable answer from https://example.invalid/layer")
 print("Traceback (most recent call last):\nnetfetch.NetworkDown: tnmaccess.nationalmap.gov: no answer (selftest)")
 sys.exit(1)
 PY
-  for stub in refuse net; do
+  for stub in refuse net giveup giveup_plain; do
     rm -f $D/data/base_t_$stub.log
     STUB=$stub NET_PAUSE=1 BUILDSLOT_DIR=$T/slots2 zsh $D/scripts/run_base.sh t_$stub > /dev/null 2>&1
   done
   l1=$(<$D/data/base_t_refuse.log); l2=$(<$D/data/base_t_net.log)
   chk "a refusal fails at once, its message under FAILED" eval '[[ $l1 != *RETRY* && $l1 == *"FAILED t_refuse/all 00_area"*"  why: the outline needs a box"* ]]'
   chk "a network failure is tried once more" eval '[[ $l2 == *"RETRY t_net/all 00_area"*"FAILED t_net/all 00_area"*"  why: netfetch.NetworkDown"* ]]'
+  l3=$(<$D/data/base_t_giveup.log); l4=$(<$D/data/base_t_giveup_plain.log)
+  chk "a server that gives up after its tries (FetchError) is tried once more" eval '[[ $l3 == *"RETRY t_giveup/all 00_area"*"FAILED t_giveup/all 00_area"*"  why: "*"FetchError: "*"no usable answer"* ]]'
+  chk "\"no usable answer\" in a plain error is tried once more" eval '[[ $l4 == *"RETRY t_giveup_plain/all 00_area"* ]]'
 else
   print -r -- "skip  the download retry (no .venv)"
 fi
