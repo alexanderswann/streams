@@ -1,8 +1,8 @@
 """What a test deploy of one map rebuilds (the overview's rule, 2026-12-02: page-only where it can, else 06_map, and
 12_profiles if touched; the test site shows UI experiments, not a full rebuild).
-    python plan.py <root> <map> <old scripts dir>
+    python plan.py <root> <map> <old scripts dir> [<new scripts dir>]
 <old scripts dir> holds the code the root's map was built with (the baseline's scripts/, or the last deploy's);
-<root>/scripts the code now (main + the patches). The files that differ are matched with the files each step loaded in
+<new scripts dir> (default <root>/scripts) the code now (main + the patches). The files that differ are matched with the files each step loaded in
 its latest run on this map (output/<map>/build_stamp.json, "code"). Prints one line, "none" or "do" and the actions:
     run:06_map              a file 06_map reads changed, other than the page template
     page:map3d.html         06_map: scripts/map3d.html changed: its diff goes into the built pages (pagepatch.py)
@@ -18,7 +18,7 @@ build_stamp.py, netfetch.py, buildslot) is left out."""
 import filecmp, json, os, re, subprocess, sys
 
 root, area, old = sys.argv[1], sys.argv[2], sys.argv[3]
-scr = os.path.join(root, "scripts")
+scr = sys.argv[4] if len(sys.argv) > 4 else os.path.join(root, "scripts")     # the code now, if not the root's
 PLUMBING = {"build_stamp.py", "netfetch.py"}
 steps = subprocess.run([os.path.join(root, ".venv/bin/python"), "build_stamp.py", "steps"], cwd=scr,
                        capture_output=True, text=True, check=True).stdout.split()
