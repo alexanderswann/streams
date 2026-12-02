@@ -64,6 +64,7 @@ LOW_DROP = {"k", "fl", "np", "g"}                      # left out of the tiles b
 SCALE = {"a": 100, "q": 100, "gr": 10}
 MINZ_TRAIL = {1: 10, 2: 11, 3: 12, 4: 13}
 LO_SIMPLIFY = 8.0            # streams-lo: one pixel (tile units, 4096 to a 512 px tile), its lines being thin
+LO_KEYS = ("o", "cd", "fs", "ss", "hm", "hs", "d")   # streams-lo: what map3d.html colours and widens it by, and the focus
 MINZ_ROAD = {"dirt": 11}
 # the trout calendar's "When" colours: each half-month's fish score x calendar score (map_calendar.js fishIn, the same
 # sum in troutcal.calendar), 0-100, one character each (ALPHA[v]); map3d.html reads them with
@@ -401,15 +402,18 @@ def build(src, out=None, D=None, R=None):
     print(f"streams {len(feats):,} reaches -> {nf:,} tile features; by first zoom",
           dict(zip(*np.unique(mz, return_counts=True))), f"{time.time() - t0:.0f} s", flush=True)
     # the smaller streams before their own zoom (the user, 2026-12-01: "when i zoom out i dont wan the smaller streams
-    # to dissapear, i like how it shows how much water there is around"): each reach outside lakes as a thin line in
-    # streams-lo, from the zoom its length reaches a pixel at (shorter, it draws nothing) to the zoom before its own
-    # line in streams; the geometry simplified to LO_SIMPLIFY, only the drainage (d) kept for the drainage focus
+    # to dissapear, i like how it shows how much water there is around"; then "why when im zoomed out the smaller
+    # streams still dissapear"): each reach outside lakes as a thinner line in streams-lo up to the zoom before its own
+    # line in streams, with what its colour and width read in every colour mode (LO_KEYS), so the zoomed-out map looks
+    # like the zoomed-in one. From the first zoom, but a headwater reach (order 1) only from the zoom its length
+    # reaches a pixel at: a creek or river of short reaches stays whole. The geometry simplified to LO_SIMPLIFY
     lo = np.flatnonzero(mz[:n0] > ts.minzoom)
     if len(lo):
         g = np.array(geoms, dtype=object)[lo]
         px = 2 * tilelib.HALF / (512 * np.maximum(shapely.length(tilelib.to_merc(g)), 1.0))
         z0 = np.clip(np.ceil(np.log2(px)), ts.minzoom, 13).astype(int)
-        nl = ts.add_layer("streams-lo", g, [{"d": props[i]["d"]} if "d" in props[i] else {} for i in lo],
+        z0[np.array([(props[i].get("o") or 1) > 1 for i in lo])] = ts.minzoom
+        nl = ts.add_layer("streams-lo", g, [{k: props[i][k] for k in LO_KEYS if k in props[i]} for i in lo],
                           minzoom=z0, maxzoom=mz[lo] - 1, simplify=LO_SIMPLIFY)
         print(f"streams-lo {len(lo):,} reaches -> {nl:,} tile features; by first zoom",
               dict(zip(*np.unique(z0[z0 < mz[lo]], return_counts=True))), f"{time.time() - t0:.0f} s", flush=True)
