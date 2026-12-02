@@ -1,4 +1,19 @@
-"""3DEP lidar (bare earth) at 2 m, kept one file per lidar tile, for 05e_trace_lines.py.
+"""Lidar (bare earth) near 2 m, kept one file per lidar tile, for 05e_trace_lines.py.
+
+Three sources, one catalogue (catalog()):
+  - USGS 3DEP's 1 m DEM (the TNM Access API), read at its 2 m overview: first wherever it has ground, its surveys
+    newest first;
+  - where it has none (no tile, or a gap in its tiles), the gap fill, newest survey first:
+    - USGS's "original product resolution" (OPR) DEMs: surveys at their own cell size (0.5-1 m), among them ones not yet
+      in the 1 m product (VA_Central_D24, OR_Western_D23, Plumas in 2026);
+    - NOAA Digital Coast's DEMs (its STAC index in the noaa-nos-coastal-lidar-pds bucket; state surveys such as North
+      Carolina's post-Helene QL1 of 2025).
+Gap fill only, the user's choice of 2026-12-01: where both had ground, a newer survey traced no better line (Smokies with
+NC's 2025 survey 0.43 m above the floor either way, Lexington with VA_Central 0.22 m either way;
+lidar-newer-surveys-ab.md in the overview's notes), and newest-wins would download and trace those reaches again.
+A tile is read at its overview nearest 2 m (never coarser than 2.05 m), its heights turned into metres (US survey
+feet in North Carolina's and Connecticut's tiles), in its own horizontal CRS; a tile in another CRS than the area's is
+reprojected when read.
 
 The store (LIDAR_STORE, by default /Volumes/Extreme/Claude/Fishing/downloads/lidar_tiles_2m, on the external drive) holds,
 for each 1 m DEM tile of USGS's that a build needed, one GeoTIFF of the tile's own 2 m overview (the mean of each 2 x 2
@@ -35,6 +50,7 @@ from shapely.geometry import box
 NODATA = -9999.0
 BLOCK = 512
 STORE = os.environ.get("LIDAR_STORE", "/Volumes/Extreme/Claude/Fishing/downloads/lidar_tiles_2m")
+MAX_CELL_M = 3.0         # a gap-fill tile coarser than this (after its overviews) is no lidar ground: never read
 MIN_FREE_GB = 22         # stop downloading when the store's drive (or the main disk) would fall under this
 
 
@@ -64,8 +80,52 @@ def free_gb():
 
 
 def path_of(url):
-    proj = url.split("/1m/Projects/")[1].split("/")[0] if "/1m/Projects/" in url else "other"
+    if "/1m/Projects/" in url:
+        proj = url.split("/1m/Projects/")[1].split("/")[0]
+    elif "/OPR/Projects/" in url:                  # OPR/<work unit>
+        proj = "OPR/" + url.split("/OPR/Projects/")[1].split("/")[1]
+    elif "noaa-nos-coastal-lidar-pds" in url and "/dem/" in url:
+        proj = "NOAA/" + url.split("/dem/")[1].split("/")[0]
+    else:
+        proj = "other"
     return f"{STORE}/{proj}/{os.path.basename(url)}"
+
+
+def is_1m(url):
+    return "/1m/Projects/" in url
+
+
+_FT = {"metre": 1.0, "meter": 1.0, "metres": 1.0, "us survey foot": 1200 / 3937, "foot": 0.3048, "foot_us": 1200 / 3937,
+       "international foot": 0.3048}
+
+
+def _unit_m(name):
+    return _FT.get(str(name).lower().strip(), None)
+
+
+def _src_info(s):
+    """(overview level or None, heights to metres factor) of an open tile: the coarsest overview whose cell is at most
+    2.05 m (the 1 m product's 2 m overview: level 0), and the vertical unit from the tile's compound CRS (else its
+    horizontal unit)."""
+    from pyproj import CRS as PCRS
+    hu = 111_000.0 if s.crs.is_geographic else (_unit_m(s.crs.linear_units) or 1.0)
+    cell = abs(s.res[0]) * hu
+    level, best = None, cell
+    for k, f in enumerate(s.overviews(1)):
+        if cell * f <= 2.05:
+            level, best = k, cell * f
+    zf = hu
+    with rasterio.Env(GTIFF_REPORT_COMPD_CS="YES"):
+        try:
+            with rasterio.open(s.name) as s2:
+                c = PCRS.from_wkt(s2.crs.to_wkt())
+                for sub in (c.sub_crs_list or []):
+                    for a in sub.axis_info:
+                        if a.direction == "up" or "height" in a.name.lower():
+                            zf = _unit_m(a.unit_name) or zf
+        except Exception:                          # noqa: BLE001  no compound CRS: the horizontal unit
+            pass
+    return level, zf, best
 
 
 def held(url):
@@ -84,13 +144,23 @@ _meta = {}
 _meta_lock = threading.Lock()
 
 
+def _open_remote(url, level):
+    return rasterio.open("/vsicurl/" + url, **({} if level is None else dict(overview_level=level)))
+
+
 def _remote_meta(url):
-    """(crs, transform, width, height, nodata) of the tile's 2 m overview (read from its header once)."""
+    """(crs, transform, width, height, nodata, overview level, heights to metres) of the tile's grid nearest 2 m (read
+    from its header once). The 1 m product: its 2 m overview, in metres."""
     with _meta_lock:
         if url in _meta:
             return _meta[url]
-    with rasterio.open("/vsicurl/" + url, overview_level=0) as s:
-        m = (s.crs, s.transform, s.width, s.height, s.nodata)
+    if is_1m(url):
+        level, zf, cell = 0, 1.0, 2.0
+    else:
+        with rasterio.open("/vsicurl/" + url) as s:
+            level, zf, cell = _src_info(s)
+    with _open_remote(url, level) as s:
+        m = (s.crs, s.transform, s.width, s.height, s.nodata, level, zf, cell)
     with _meta_lock:
         _meta[url] = m
     return m
@@ -102,12 +172,13 @@ def tile_meta(url, tile_bounds_crs=None):
     if os.path.exists(p):
         with rasterio.open(p) as s:
             return s.crs, s.transform, s.width, s.height, s.nodata
-    return _remote_meta(url)
+    return _remote_meta(url)[:5]
 
 
 def blocks_for(meta, bounds_src, pad=8.0):
     """The blocks of a tile's 2 m grid that a window (in the tile's CRS) touches, with pad m around it."""
     crs, T, W, H, _ = meta
+    pad = pad / (_unit_m(crs.linear_units) or 1.0) if crs is not None else pad      # 8 m, in the tile's units
     x0, y0, x1, y1 = bounds_src
     c0, r0 = ~T * (x0 - pad, y1 + pad)
     c1, r1 = ~T * (x1 + pad, y0 - pad)
@@ -118,41 +189,94 @@ def blocks_for(meta, bounds_src, pad=8.0):
     return {(bx, by) for bx in range(c0 // BLOCK, c1 // BLOCK + 1) for by in range(r0 // BLOCK, r1 // BLOCK + 1)}
 
 
+def _cands(units, bx):
+    """The surveys a window may read, in catalogue order: the 1 m product's over the window's centre; the gap fill's
+    anywhere over the window (their work units' outlines can stop short of their own tiles)."""
+    hit = units.intersects(bx.centroid)
+    if "src" in units.columns:
+        hit |= (units["src"] != "1m") & units.intersects(bx)
+    return units[hit]
+
+
 def surveys_for(cat_tiles, cat_units, bx):
-    """[(work unit row, tiles)] covering a window's centre, newest first: the first, and the next ones while the
-    tiles so far leave part of the window uncovered (as Lidar.read tries them)."""
-    c = bx.centroid
-    out, cover = [], None
-    for _, u in cat_units[cat_units.intersects(c)].iterrows():
+    """[(work unit row, tiles)] covering a window's centre, in catalogue order: the first, and the next ones while the
+    tiles so far leave part of the window uncovered (as Lidar.read tries them). A 1 m product tile is filled with
+    ground; an OPR or NOAA tile's footprint may hold data only in part (a river survey's corridor, a survey's edge), so
+    behind those the next survey is planned too, for Lidar.read to fall back on."""
+    out, cover, spare = [], None, False
+    for _, u in _cands(cat_units, bx).iterrows():
         t = cat_tiles[(cat_tiles["project"] == u["tiles_as"]) & cat_tiles.intersects(bx)]
         if not len(t):
             continue
         out.append((u, t))
+        if spare:
+            break
         g = shapely.union_all(t.geometry.values)
         cover = g if cover is None else cover.union(g)
         if cover.buffer(1e-6).contains(bx):
-            break
+            if all(str(v.get("src", "1m")) == "1m" for v, _ in out):
+                break
+            spare = True
     return out
 
 
-def plan(cat, crs, windows):
-    """{url: blocks} the windows need (windows: (x0, y0, x1, y1) in crs)."""
-    from rasterio.warp import transform_bounds
+def newest(cat, crs, boxes):
+    """[(work unit, source)] of the first survey (catalogue order: the 1 m product, then the gap fill) with tiles over
+    each box's centre ("", "" where none)."""
     tiles = cat.tiles.to_crs(crs)
     units = cat.units.to_crs(crs)
     units = units[units.tiles_as.isin(set(tiles["project"]))].reset_index(drop=True)
-    need = {}
+    ttree, utree = shapely.STRtree(tiles.geometry.values), shapely.STRtree(units.geometry.values)
+    tproj = tiles["project"].values
+    out = []
+    for b in boxes:
+        bx = box(*b)
+        here = set(tproj[ttree.query(bx, predicate="intersects")])
+        hit = ""
+        for k in sorted(utree.query(bx.centroid, predicate="intersects")):     # units in catalogue order
+            if units.tiles_as.iat[k] in here:
+                hit = k
+                break
+        out.append(("", "") if hit == "" else (str(units.workunit.iat[hit]), str(units.src.iat[hit])))
+    return out
+
+
+def plan(cat, crs, windows, gap_fill_only=False):
+    """{url: blocks} the windows need (windows: (x0, y0, x1, y1) in crs). gap_fill_only: from the OPR and NOAA surveys
+    alone (for reaches the 1 m product left without ground: a gap inside its tiles)."""
+    from rasterio.warp import transform_bounds
+    tiles = cat.tiles.to_crs(crs)
+    units = cat.units.to_crs(crs)
+    units = units[units.tiles_as.isin(set(tiles["project"]))]
+    if gap_fill_only:
+        units = units[units["src"] != "1m"]
+    units = units.reset_index(drop=True)
+    from concurrent.futures import ThreadPoolExecutor
+    wins = {}                                                   # url -> the windows it serves
     for w in windows:
         bx = box(*w)
         for u, t in surveys_for(tiles, units, bx):
             for url in t.url:
-                try:
-                    meta = tile_meta(url)
-                except rasterio.errors.RasterioIOError:
-                    continue                                    # header not readable now (offline): nothing planned
-                sb = transform_bounds(rasterio.crs.CRS.from_epsg(crs), meta[0], *w) if meta[0] != \
-                    rasterio.crs.CRS.from_epsg(crs) else w
-                need.setdefault(url, set()).update(blocks_for(meta, sb))
+                wins.setdefault(url, []).append(w)
+
+    def meta_of(url):
+        try:
+            if not is_1m(url) and not os.path.exists(path_of(url)) and _remote_meta(url)[7] > MAX_CELL_M:
+                return url, None                                # a coarse mosaic (NOAA's 5 m sea-level DEMs), not lidar
+            return url, tile_meta(url)
+        except rasterio.errors.RasterioIOError:
+            return url, None                                    # header not readable now (offline): nothing planned
+    with ThreadPoolExecutor(16) as ex:                          # headers of tiles not held yet: 16 at once
+        metas = dict(ex.map(meta_of, sorted(wins)))
+    here = rasterio.crs.CRS.from_epsg(crs)
+    need = {}
+    for url, ws in wins.items():
+        meta = metas.get(url)
+        if meta is None:
+            continue
+        for w in ws:
+            sb = transform_bounds(here, meta[0], *w) if meta[0] != here else w
+            need.setdefault(url, set()).update(blocks_for(meta, sb))
     return need
 
 
@@ -166,13 +290,14 @@ def fetch(url, blocks):
     p = path_of(url)
     os.makedirs(os.path.dirname(p), exist_ok=True)
     got = {}
-    with rasterio.open("/vsicurl/" + url, overview_level=0) as s:
+    level, zf = _remote_meta(url)[5:7]
+    with _open_remote(url, level) as s:
         crs, T, W, H, nd = s.crs, s.transform, s.width, s.height, s.nodata
         for bx_, by_ in miss:
             win = Window(bx_ * BLOCK, by_ * BLOCK, min(BLOCK, W - bx_ * BLOCK), min(BLOCK, H - by_ * BLOCK))
             a = s.read(1, window=win).astype(np.float32)
             bad = (a < -1000) | ((a == nd) if nd is not None else False)
-            a = np.round(a, 2)                     # cm: the trace's own precision, and it packs better
+            a = np.round(a * zf, 2) if zf != 1.0 else np.round(a, 2)                     # cm: the trace's own precision, and it packs better
             a[bad] = NODATA
             got[(bx_, by_)] = a
     prof = dict(driver="GTiff", dtype="float32", count=1, width=W, height=H, crs=crs, transform=T, nodata=NODATA,
@@ -237,9 +362,15 @@ class Lidar:
             arr = src.read(1, window=win).astype(np.float32)
             arr[arr < -1000] = NODATA
             dst = np.full((H, W), NODATA, np.float32)
-            reproject(arr, dst, src_transform=src.window_transform(win), src_crs=src.crs,
-                      dst_transform=from_origin(x0, y1, res, res), dst_crs=self.crs, resampling=Resampling.bilinear,
-                      src_nodata=NODATA, dst_nodata=NODATA)
+            kw = dict(src_transform=src.window_transform(win), src_crs=src.crs, dst_transform=from_origin(x0, y1, res, res),
+                      dst_crs=self.crs, src_nodata=NODATA, dst_nodata=NODATA)
+            reproject(arr, dst, resampling=Resampling.bilinear, **kw)
+            if (dst == NODATA).any():
+                # bilinear leaves the half cell along the tile's edge empty (it needs the next tile's cells): a seam of
+                # no data between two tiles of a survey, which no path crosses. Those cells from the nearest cell.
+                near = np.full((H, W), NODATA, np.float32)
+                reproject(arr, near, resampling=Resampling.nearest, **kw)
+                dst = np.where(dst == NODATA, near, dst)
             dst[dst == NODATA] = np.nan
             return dst
         l, b, r, t = src.bounds
@@ -266,7 +397,7 @@ class Lidar:
         m = None
         if geom is not None:
             m = features.geometry_mask([geom], out_shape=(int(y1 - y0), int(x1 - x0)), transform=T, invert=True)
-        for _, u in self.units[self.units.intersects(bx.centroid)].iterrows():
+        for _, u in _cands(self.units, bx).iterrows():
             t = self.tiles[(self.tiles["project"] == u["tiles_as"]) & self.tiles.intersects(bx)]
             if not len(t):
                 continue
@@ -277,10 +408,198 @@ class Lidar:
             mm = m if m is not None else np.ones(a.shape, bool)
             if mm.any() and np.isnan(a[mm]).mean() > max_gap:
                 continue
+            hole = np.isnan(a) & mm
+            if hole.any() and (~np.isnan(a)).any():
+                # small holes (voids a survey left, under the max_gap share) from the nearest ground, as the 1 m
+                # product's own voids are filled: a path never stops at one
+                import scipy.ndimage as ndi
+                _, (ri, ci) = ndi.distance_transform_edt(np.isnan(a), return_indices=True)
+                a = np.where(hole, a[ri, ci], a)
             if geom is not None:
                 a = np.where(m, a, np.nan)
             return a, T, str(u["workunit"])
         return None, T, None
+
+
+OPR_DATASET = "Original Product Resolution (OPR) Digital Elevation Model (DEM)"
+NOAA = "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com"
+REFRESH_DAYS = 30
+
+
+def _name_date(name, fallback=None):
+    """A survey's year from its name (..._2015, ..._D24, ..._B22 -> mid-year), else the fallback date."""
+    import re
+    m = re.search(r"_((?:19|20)\d\d)(?:_|$)", name) or re.search(r"_[A-Z]((?:1|2)\d)(?:_|$)", name)
+    if not m:
+        return fallback
+    y = m.group(1)
+    return f"{y if len(y) == 4 else '20' + y}-07-01"
+
+
+def _opr_tiles(bounds_ll):
+    import lakelidar
+    w, s, e, n = bounds_ll
+    out, off = [], 0
+    while True:
+        d = lakelidar._get(lakelidar.TNM, datasets=OPR_DATASET, bbox=f"{w},{s},{e},{n}", max=500, offset=off,
+                           outputFormat="JSON")
+        for x in d.get("items", []):
+            u = x.get("downloadURL", "")
+            if not u.endswith(".tif") or "/OPR/Projects/" not in u:
+                continue
+            proj, wu = u.split("/OPR/Projects/")[1].split("/")[:2]
+            out.append(dict(title=x["title"], url=u, bbox=x["boundingBox"], pub=x.get("publicationDate"),
+                            project=wu, survey=proj, src="opr", date=_name_date(wu, _name_date(proj, x.get("publicationDate")))))
+        off += 500
+        if off >= d.get("total", 0):
+            break
+    return out
+
+
+def _noaa_tiles(bounds_ll, cache):
+    """NOAA's DEM tiles over the box, from each dataset's STAC (collections listed once a month for all of NOAA's
+    DEMs, kept in noaa_collections.json; items read only for the collections over the box)."""
+    import re, netfetch
+    from concurrent.futures import ThreadPoolExecutor
+    w, s, e, n = bounds_ll
+    pc = f"{cache}/noaa_collections.json"
+    cols = None
+    if os.path.exists(pc) and time.time() - os.path.getmtime(pc) < REFRESH_DAYS * 86400:
+        cols = json.load(open(pc))
+    if cols is None:
+        names, tok = [], None
+        while True:
+            r = netfetch.get(NOAA + "/", params={"list-type": 2, "prefix": "dem/", "delimiter": "/",
+                                                  **({"continuation-token": tok} if tok else {})}, timeout=120)
+            r.raise_for_status()
+            names += re.findall(r"<Prefix>dem/([^<]+)/</Prefix>", r.text)
+            m = re.search(r"<NextContinuationToken>([^<]+)</NextContinuationToken>", r.text)
+            if not m:
+                break
+            tok = m.group(1)
+
+        def col(nm):
+            try:
+                r = netfetch.get(f"{NOAA}/dem/{nm}/stac/collection.json", timeout=60)
+                if not r.ok:
+                    return None
+                j = r.json()
+                return dict(name=nm, title=j.get("title"), bbox=j["extent"]["spatial"]["bbox"][0],
+                            end=(j["extent"].get("temporal", {}).get("interval") or [[None, None]])[0][1])
+            except Exception:                      # noqa: BLE001  a dataset without a STAC: not offered
+                return None
+        with ThreadPoolExecutor(12) as ex:
+            cols = [c for c in ex.map(col, names) if c]
+        with open(f"{pc}.{os.getpid()}.tmp", "w") as f:
+            json.dump(cols, f)
+        os.replace(f"{pc}.{os.getpid()}.tmp", pc)
+    out = []
+    for c in cols:
+        b = c["bbox"]
+        if b[0] > e or b[2] < w or b[1] > n or b[3] < s:
+            continue
+        lst = netfetch.get(NOAA + "/", params={"list-type": 2, "prefix": f"dem/{c['name']}/stac/", "delimiter": "/"},
+                           timeout=60)                  # the items file (noaa_items_m<id>.ndjson)
+        lst.raise_for_status()
+        nd = [k for k in re.findall(r"<Key>([^<]+)</Key>", lst.text) if k.endswith(".ndjson")]
+        if not nd:
+            continue
+        r = netfetch.get(f"{NOAA}/{nd[0]}", timeout=600)
+        r.raise_for_status()
+        for line in r.text.splitlines():
+            if not line.strip():
+                continue
+            it = json.loads(line)
+            ib = it.get("bbox")
+            href = (it.get("assets", {}).get("data") or {}).get("href", "")
+            if not ib or not href.endswith(".tif") or ib[0] > e or ib[2] < w or ib[1] > n or ib[3] < s:
+                continue
+            pr = it.get("properties", {})
+            d = (pr.get("end_datetime") or pr.get("datetime") or c.get("end") or "")[:10] or None
+            out.append(dict(title=it.get("id"), url=href,
+                            bbox=dict(minX=ib[0], minY=ib[1], maxX=ib[2], maxY=ib[3]), pub=pr.get("created"),
+                            project=c["name"], survey=c["name"], src="noaa", date=d))
+    return out
+
+
+def more_tiles(bounds_ll, cache):
+    """OPR and NOAA tiles over the box (lidar_more.json, refreshed monthly; a refresh that fails keeps the last copy).
+    (rows, note or None)"""
+    import netfetch
+    p = f"{cache}/lidar_more.json"
+    if os.path.exists(p) and time.time() - os.path.getmtime(p) < REFRESH_DAYS * 86400 and os.environ.get("REFRESH") != "1":
+        return json.load(open(p)), None
+    notes = []
+
+    def refresh():
+        rows, failed = [], []
+        for what, f in (("USGS OPR tile list", lambda: _opr_tiles(bounds_ll)),
+                        ("NOAA Digital Coast index", lambda: _noaa_tiles(bounds_ll, cache))):
+            try:
+                rows += f()
+            except Exception as ex:                # noqa: BLE001  one source down: the other still read
+                failed.append(f"{what} not read ({type(ex).__name__}: {str(ex)[:60]})")
+        notes.extend(failed)
+        if failed and os.path.exists(p):
+            raise RuntimeError("; ".join(failed))  # the last whole copy stays
+        with open(f"{p}.{os.getpid()}.tmp", "w") as f_:
+            json.dump(rows, f_)
+        os.replace(f"{p}.{os.getpid()}.tmp", p)
+        if failed:                                 # a partial list: tried again on the next build
+            old = time.time() - (REFRESH_DAYS + 1) * 86400
+            os.utime(p, (old, old))
+        return rows
+    try:
+        rows = netfetch.keep_old(p, refresh, "OPR and NOAA lidar lists")
+    except Exception:                              # noqa: BLE001  never fetched: the 1 m product alone
+        return [], "; ".join(notes) or "OPR and NOAA lidar lists not fetched"
+    if rows is None:
+        rows = json.load(open(p))
+        notes.append("OPR and NOAA lists not refreshed: the last copy used")
+    return rows, ("; ".join(notes) or None)
+
+
+def _add_more(c, rows):
+    """The catalogue with OPR and NOAA tiles and their surveys added, all surveys ranked newest first."""
+    import pandas as pd, geopandas as gpd
+    tiles, units = c.tiles.copy(), c.units.copy()
+    tiles["src"] = "1m"
+    names1 = set(tiles["project"].dropna())
+    if "project" in units.columns:
+        names1 |= set(units.loc[units.tiles_as.isin(names1), "project"].dropna())
+    if rows:
+        t = pd.DataFrame(rows)
+        # a survey already in the 1 m product is read there (OPR holds the same surveys, at their own cell size)
+        t = t[~((t.src == "opr") & (t["project"].isin(names1) | t.survey.isin(names1)))]
+        t = gpd.GeoDataFrame(t, geometry=[box(b["minX"], b["minY"], b["maxX"], b["maxY"]) for b in t.bbox], crs=4326)
+        tiles = gpd.GeoDataFrame(pd.concat([tiles, t], ignore_index=True), geometry="geometry", crs=4326)
+    have = set(tiles["project"].dropna())
+    if "project" in units.columns:
+        units["tiles_as"] = [wk if wk in have else pr for wk, pr in zip(units["workunit"], units["project"])]
+    units["src"] = units["tiles_as"].map(tiles.drop_duplicates("project").set_index("project")["src"]).fillna("1m")
+    if "end" in units.columns:
+        units["rank_date"] = units["end"]
+    else:                                          # no work-unit index: the year in the survey's name, else publication
+        units["rank_date"] = [_name_date(str(k), str(p)[:10] if p is not None else None)
+                              for k, p in zip(units["tiles_as"], units.get("pub", [None] * len(units)))]
+    extra = sorted(set(tiles.loc[tiles.src != "1m", "project"]) - set(units["tiles_as"]))
+    if extra:
+        t = tiles[tiles["project"].isin(extra)]
+        u = t.dissolve("project", aggfunc={"date": "max", "src": "first"}).reset_index()
+        u = u.rename(columns={"date": "rank_date"})
+        u["workunit"] = u["project"]
+        u["tiles_as"] = u["project"]
+        units = gpd.GeoDataFrame(pd.concat([units, u[["workunit", "tiles_as", "src", "rank_date", "geometry"]]],
+                                           ignore_index=True), geometry="geometry", crs=4326)
+    d = pd.to_datetime(units["rank_date"].astype(str).str[:10], errors="coerce")
+    # the 1 m product's surveys first, newest first; then the gap fill, newest first (OPR before NOAA on a tie)
+    units["_gap"] = (units["src"] != "1m").astype(int)
+    units["_pri"] = units["src"].map({"1m": 0, "opr": 1, "noaa": 2}).fillna(3)
+    units["_d"] = d.fillna(pd.Timestamp("1900-01-01"))
+    units = units.sort_values(["_gap", "_d", "_pri"], ascending=[True, False, True]).drop(
+        columns=["_gap", "_pri", "_d"]).reset_index(drop=True)
+    c.tiles, c.units = tiles, units
+    return c
 
 
 def catalog(bounds_ll, cache):
@@ -289,8 +608,9 @@ def catalog(bounds_ll, cache):
     newest publication first. Kept apart (lidar_tiles_only.json), so 05d_lakes.py never reads it. (catalog, note)"""
     import pandas as pd, geopandas as gpd, lakelidar
     os.makedirs(cache, exist_ok=True)             # a new area's first build has no cache folder yet
+    more, why_more = more_tiles(bounds_ll, cache) if os.environ.get("LIDAR_MORE", "1") == "1" else ([], None)
     try:
-        return lakelidar.catalog(bounds_ll, cache), None
+        return _add_more(lakelidar.catalog(bounds_ll, cache), more), why_more
     except Exception as ex:                       # noqa: BLE001
         why = f"{type(ex).__name__}: {str(ex)[:80]}"
     p = f"{cache}/lidar_tiles_only.json"
@@ -315,10 +635,14 @@ def catalog(bounds_ll, cache):
         if not os.path.exists(p):
             raise
         js = json.load(open(p))
-    t = pd.DataFrame(js)
-    t["project"] = t.url.str.extract(r"/1m/Projects/([^/]+)/")[0]
+    # (no 1 m tiles at all, as over the Oregon Cascades in 2026: an empty catalogue, the gap fill added below)
+    t = pd.DataFrame(js, columns=["title", "url", "bbox", "pub"])
+    t["project"] = t["url"].str.extract(r"/1m/Projects/([^/]+)/")[0]
     tiles = gpd.GeoDataFrame(t, geometry=[box(b["minX"], b["minY"], b["maxX"], b["maxY"]) for b in t.bbox], crs=4326)
-    u = tiles.dissolve("project", aggfunc={"pub": "max"}).reset_index()
+    if len(tiles):
+        u = tiles.dissolve("project", aggfunc={"pub": "max"}).reset_index()
+    else:
+        u = gpd.GeoDataFrame(dict(project=[], pub=[]), geometry=[], crs=4326)
     u["workunit"] = u["project"]
     u["tiles_as"] = u["project"]
     u = u.sort_values("pub", ascending=False).reset_index(drop=True)
@@ -327,4 +651,6 @@ def catalog(bounds_ll, cache):
         pass
     c = Cat()
     c.tiles, c.units = tiles, gpd.GeoDataFrame(u, geometry="geometry", crs=4326)
-    return c, f"the work-unit index failed ({why}): surveys ranked by tile publication date"
+    why = (f"the work-unit index failed ({why}): surveys ranked by the year in their names" if len(tiles) else
+           "no USGS 1 m DEM tiles here: the gap fill alone")
+    return _add_more(c, more), "; ".join(x for x in (why, why_more) if x)

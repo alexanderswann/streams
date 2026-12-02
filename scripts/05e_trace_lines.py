@@ -17,7 +17,8 @@ the overview's notes). Today's line is kept:
   disk, or with no survey there. A dated NOTE says how many.
 
 Lidar: lidarstore.py, one file per lidar tile on the external drive (LIDAR_STORE), only the blocks the creeks need,
-each downloaded once (~1.5 MB per km of creek on a first build). The traced lines are kept by each reach's inputs
+each downloaded once (~1.5 MB per km of creek on a first build). USGS's 1 m DEM first; where it has no ground, the
+gap fill: USGS's OPR DEMs and NOAA Digital Coast's DEMs (lidarstore.catalog(); the user's choice, 2026-12-01). The traced lines are kept by each reach's inputs
 (its line, the lines, roads, lakes and basins in its corridor, the rules), so a rebuild traces only reaches whose
 inputs changed: data/derived/<area>/_shared/traced_lines.gpkg.
 
@@ -32,6 +33,7 @@ from config import REGIONS, MAP_OUT, RAW_ROOT, SHARED, SHARED_DERIVED, NATIONAL,
 import lakelidar, lidarstore, tracelines, netfetch
 
 RULES = "tracelines v2 2026-12-01 (across-line floor, NHD basins)"   # change it to trace every reach again
+# (a newer survey over a reach traces it again by itself: the catalogue's newest survey is kept with each trace)
 OUT = f"{MAP_OUT}/streams_traced.gpkg"
 KEEP = f"{SHARED_DERIVED}/traced_lines.gpkg"
 PROCS = int(os.environ.get("TRACE_PROCS", "4"))
@@ -95,29 +97,56 @@ for i in range(len(L)):
     key.append(hashlib.sha1("|".join([RULES, src[i], ",".join(oth), ",".join(rh), ",".join(wh)]).encode())
                .hexdigest()[:20])
 key = np.array(key)
-kept_old = {}
+kept_old, sv_old = {}, {}
 if os.path.exists(KEEP):
     k_ = gpd.read_file(KEEP)
     kept_old = {k: (kp, g) for k, kp, g in zip(k_.key, k_.kept, k_.geometry.values)}
-todo = [i for i in range(len(L)) if not in_lake[i] and L[i].length >= 30 and key[i] not in kept_old]
-if os.environ.get("TRACE_ONLY"):            # a test: only the reaches whose sid matches (e.g. a range's "tellico:")
-    import re
-    todo = [i for i in todo if re.match(os.environ["TRACE_ONLY"], sc.sid.values[i])]
-print(f"traced before with the same inputs: {sum(key[i] in kept_old for i in range(len(L)))}; to trace: {len(todo)}")
+    if "sv" in k_.columns:
+        sv_old = dict(zip(k_.key, k_.sv.fillna("")))
 
-# ---- lidar: the blocks the reaches to trace need, downloaded once into the store ----
+# ---- lidar catalogue: each reach's newest survey (a reach is traced again when a newer survey covers it) ----
 store = lidarstore.store_ok()
 offline = os.environ.get("NET_FAIL", "") == "1"
 note = []
 cat = None
-if todo:
+sv = np.array([""] * len(L), dtype=object)
+sv_src = np.array([""] * len(L), dtype=object)
+need_lidar = [i for i in range(len(L)) if not in_lake[i] and L[i].length >= 30]
+if need_lidar:
     try:
         cat, why_ = lidarstore.catalog(tuple(bb.buffer(3000).to_crs(4326).total_bounds), f"{SHARED}/cache")
         if why_:
             note.append(why_)
+        top = lidarstore.newest(cat, EPSG, [corr[i].bounds for i in need_lidar])
+        for i, (wk, sr) in zip(need_lidar, top):
+            sv[i], sv_src[i] = wk, sr
     except Exception as ex:                       # noqa: BLE001  no catalogue at all: every reach keeps its line
         note.append(f"no lidar catalogue ({type(ex).__name__}: {str(ex)[:80]})")
-        store = None
+        cat = None
+
+
+def stale(i):
+    """Traced before from an older survey than the newest one now over it (before 2026-12-01's OPR and NOAA sources a
+    reach's survey wasn't kept: it was the 1 m product's)."""
+    if cat is None or key[i] not in kept_old:
+        return False
+    if key[i] in sv_old:
+        return sv_old[key[i]] != sv[i]
+    return sv_src[i] not in ("1m", "")
+
+
+todo = [i for i in need_lidar if key[i] not in kept_old or (stale(i) and not offline)]   # (offline: the old trace)
+if os.environ.get("TRACE_ONLY"):            # a test: only the reaches whose sid matches (e.g. a range's "tellico:")
+    import re
+    todo = [i for i in todo if re.match(os.environ["TRACE_ONLY"], sc.sid.values[i])]
+n_stale = sum(stale(i) for i in todo)
+print(f"traced before with the same inputs: {sum(key[i] in kept_old for i in range(len(L)))} ({n_stale} of them "
+      f"under a newer survey now); to trace: {len(todo)}; newest survey by source: "
+      + ", ".join(f"{k or 'none'} {v}" for k, v in pd.Series(sv_src[need_lidar]).value_counts().items()))
+
+# ---- lidar: the blocks the reaches to trace need, downloaded once into the store ----
+if todo and cat is None:
+    store = None
 if todo and store is None and cat is not None:
     note.append(f"the lidar store {lidarstore.STORE} is not there (the external drive unplugged?): nothing was "
                 f"downloaded or written elsewhere")
@@ -131,16 +160,19 @@ elif todo and cat is not None and store is not None:
             b = min(g.length, s_[k + 1] + (P["OVERLAP"] / 2 if k < n_ch - 1 else 0))
             c = shapely.ops.substring(g, a, b).buffer(P["W"] + 2).bounds
             yield (np.floor(c[0]), np.floor(c[1]), np.ceil(c[2]), np.ceil(c[3]))
-    t0 = time.time()
-    need = lidarstore.plan(cat, EPSG, [w for i in todo for w in windows(i)]) if not offline else {}
-    miss = {u: b - lidarstore.held(u) for u, b in need.items()}
-    miss = {u: b for u, b in miss.items() if b}
-    nb = sum(len(b) for b in miss.values())
-    print(f"lidar: {len(need)} tiles, {sum(len(b) for b in need.values())} blocks of 1 km needed; {nb} to download "
-          f"into {len(miss)} tile files ({time.time() - t0:.0f} s to plan)", flush=True)
-    if offline:
-        note.append("offline (NET_FAIL=1): no lidar downloaded")
-    elif miss:
+    def download(idx, gap_fill_only=False):
+        t0 = time.time()
+        need = lidarstore.plan(cat, EPSG, [w for i in idx for w in windows(i)], gap_fill_only) if not offline else {}
+        miss = {u: b - lidarstore.held(u) for u, b in need.items()}
+        miss = {u: b for u, b in miss.items() if b}
+        nb = sum(len(b) for b in miss.values())
+        print(f"lidar{' (gap fill)' if gap_fill_only else ''}: {len(need)} tiles, {sum(len(b) for b in need.values())} "
+              f"blocks of 1 km needed; {nb} to download into {len(miss)} tile files ({time.time() - t0:.0f} s to plan)",
+              flush=True)
+        if not offline and miss:
+            fetch_all(miss, t0)
+
+    def fetch_all(miss, t0):
         from concurrent.futures import ThreadPoolExecutor
         import threading
         fails, got, stop, lock = [], [0], [None], threading.Lock()
@@ -169,6 +201,9 @@ elif todo and cat is not None and store is not None:
             note.append(f"lidar downloads stopped: {stop[0]}")
         if fails:
             note.append(f"{len(fails)} lidar tiles not downloaded")
+    if offline:
+        note.append("offline (NET_FAIL=1): no lidar downloaded")
+    download(todo)
 
 # ---- trace (reading only the store) ----
 res = {}
@@ -192,23 +227,33 @@ if todo and store is not None:
                 out.append((i, f"error:{type(ex).__name__}", shapely.to_wkb(L[i])))
         return out
 
-    # neighbours together (they read the same tile blocks): sorted along a 2.5 km grid, dealt in runs of 50
-    mid = shapely.line_interpolate_point(L[todo], 0.5, normalized=True)
-    order = np.lexsort((shapely.get_x(mid) // 2500, shapely.get_y(mid) // 2500))
-    ordered = [todo[k] for k in order]
-    chunks = [ordered[k:k + 50] for k in range(0, len(ordered), 50)]
-    t0 = time.time()
-    if PROCS > 1 and len(chunks) > 1:
-        import multiprocessing as mp
-        with mp.get_context("fork").Pool(PROCS) as pool:
-            for k, out in enumerate(pool.imap_unordered(work, chunks)):
-                res.update({i: (kp, shapely.from_wkb(w)) for i, kp, w in out})
-                if k % 50 == 0:
-                    print(f"  {len(res)}/{len(todo)} traced ({time.time() - t0:.0f} s)", flush=True)
-    else:
-        for ch in chunks:
-            res.update({i: (kp, shapely.from_wkb(w)) for i, kp, w in work(ch)})
-    print(f"traced {len(res)} reaches in {time.time() - t0:.0f} s", flush=True)
+    def run(idx):
+        # neighbours together (they read the same tile blocks): sorted along a 2.5 km grid, dealt in runs of 50
+        mid = shapely.line_interpolate_point(L[idx], 0.5, normalized=True)
+        order = np.lexsort((shapely.get_x(mid) // 2500, shapely.get_y(mid) // 2500))
+        ordered = [idx[k] for k in order]
+        chunks = [ordered[k:k + 50] for k in range(0, len(ordered), 50)]
+        t0, n0 = time.time(), len(res)
+        if PROCS > 1 and len(chunks) > 1:
+            import multiprocessing as mp
+            with mp.get_context("fork").Pool(PROCS) as pool:
+                for k, out in enumerate(pool.imap_unordered(work, chunks)):
+                    res.update({i: (kp, shapely.from_wkb(w)) for i, kp, w in out})
+                    if k % 50 == 0:
+                        print(f"  {len(res) - n0}/{len(idx)} traced ({time.time() - t0:.0f} s)", flush=True)
+        else:
+            for ch in chunks:
+                res.update({i: (kp, shapely.from_wkb(w)) for i, kp, w in work(ch)})
+        print(f"traced {len(idx)} reaches in {time.time() - t0:.0f} s", flush=True)
+    run(todo)
+    # the 1 m product's gaps (no tile, or no ground inside its tiles): those reaches once more, with the gap fill's
+    # blocks (USGS OPR and NOAA surveys) downloaded for them
+    gaps = [i for i in todo if res.get(i, ("",))[0] == "no_lidar"]
+    if gaps and cat is not None and not offline and (cat.units["src"] != "1m").any():
+        download(gaps, gap_fill_only=True)
+        run(gaps)
+        print(f"gap fill: {sum(res[i][0] != 'no_lidar' for i in gaps)} of {len(gaps)} reaches without the 1 m "
+              f"product's ground traced from USGS OPR or NOAA surveys", flush=True)
 
 # ---- every reach's line: traced now, traced before with the same inputs, or today's ----
 kept = np.array(["today"] * len(L), dtype=object)
@@ -218,7 +263,7 @@ for i in range(len(L)):
         kept[i] = "in_lake"
     elif i in res:
         kept[i], geom[i] = res[i]
-    elif key[i] in kept_old:
+    elif key[i] in kept_old:                       # (a stale one not traced again now: its earlier trace)
         kept[i], geom[i] = kept_old[key[i]]
     elif L[i].length < 30:
         kept[i] = "short"
@@ -227,7 +272,11 @@ for i in range(len(L)):
 # a reach is remembered only when its lidar was all there (a gap or an outage is tried again next build), with its own
 # result, before the crossing rule (which depends on the neighbours')
 remember = np.flatnonzero(np.isin(kept, ["traced", "same", "short", "chunks_disagree", "no_path"]))
-kp = gpd.GeoDataFrame(dict(key=key[remember], kept=kept[remember]), geometry=list(geom[remember]), crs=EPSG)
+# with the survey it was traced from (the newest over it then); one kept from before keeps its recorded survey
+sv_keep = np.array([sv[i] if i in res or (cat is not None and key[i] in kept_old and not stale(i))
+                    else sv_old.get(key[i], "") for i in range(len(L))], dtype=object)
+kp = gpd.GeoDataFrame(dict(key=key[remember], kept=kept[remember], sv=sv_keep[remember]), geometry=list(geom[remember]),
+                      crs=EPSG)
 
 # ---- crossings: where two lines would cross away from a shared end (5 m), the smaller creek keeps today's ----
 area = sc.area_km2.fillna(0).values
