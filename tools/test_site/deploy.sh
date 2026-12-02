@@ -326,11 +326,20 @@ where=here
 if [[ -n ${LAPTOP:-} ]]; then
   where=laptop; why="LAPTOP=1"
 elif [[ -z ${LOCAL:-} ]]; then
-  if [[ -n ${FROM:-} || -n ${FRESH:-} || ! -f $ROOT/.test_site_built || $(head -1 $ROOT/.test_site_built 2>/dev/null) != $B ]]; then
-    where=laptop; why="the Mac's test root has no build to start from"
+  # planned against the root's build, or, when the root is from an older baseline (or none), against the newest
+  # baseline's: a fresh clone of it plus page code is quick here too (a publish makes a new baseline every time)
+  if [[ -z ${FRESH:-} && -f $ROOT/.test_site_built && $(head -1 $ROOT/.test_site_built 2>/dev/null) == $B ]]; then
+    PR=$ROOT
+  elif [[ $B != seed ]]; then
+    PR=$P/baselines/$B
+  else
+    PR=""
+  fi
+  if [[ -n ${FROM:-} || -z $PR ]]; then
+    where=laptop; why=${FROM:+"FROM=$FROM"}; why=${why:-"no built root here to start from"}
   else
     for m in $MAPS; do
-      d=$(cd $ROOT/scripts && ../.venv/bin/python $S/plan.py $ROOT $m $ROOT/scripts $NEXT/scripts ${MAINSCR:-} | head -1) || die "plan.py failed on $m"
+      d=$(cd $PR/scripts && $PY $S/plan.py $PR $m $PR/scripts $NEXT/scripts ${MAINSCR:-} | head -1) || die "plan.py failed on $m"
       [[ $d == *run:* ]] && { where=laptop; why="$m: $d"; }
     done
   fi

@@ -26,7 +26,7 @@ root, area, old = sys.argv[1], sys.argv[2], sys.argv[3]
 scr = sys.argv[4] if len(sys.argv) > 4 and sys.argv[4] else os.path.join(root, "scripts")   # the code now, if not the root's
 mainscr = sys.argv[5] if len(sys.argv) > 5 else None     # main's own code (no patches): its drift is noted, not rebuilt
 PLUMBING = {"build_stamp.py", "netfetch.py"}
-steps = subprocess.run([os.path.join(root, ".venv/bin/python"), "build_stamp.py", "steps"], cwd=scr,
+steps = subprocess.run([sys.executable, "build_stamp.py", "steps"], cwd=scr,
                        capture_output=True, text=True, check=True).stdout.split()
 runs = list(json.load(open(os.path.join(root, "output", area, "build_stamp.json")))["runs"].values())
 
@@ -70,6 +70,9 @@ if STEP_P:
 else:
     INLINE = set(re.findall(r'_page_file\("([^"]+)"\)', open(os.path.join(scr, "06_map.py")).read()))
 PAGES = {"map3d.html", "profiles.html"} | INLINE
+# 12_profiles' record names the maps' page code too (modules it imports mention those files: units.py, weblib.py), but
+# it only copies profiles.html: the maps' page code is not its input (the sandbox's first build ran 12_profiles for it)
+h12 -= INLINE
 h6 |= {f for f in set(changed) & INLINE if STEP_P} | set(hit.get("06p_pages", []))     # the pages step's own code
 # main's drift (the overview, 2026-12-02): a file the patches leave as main has it, changed on main since the root was
 # built, and not page code: the test map keeps that step's old output (noted, as for the steps before 06_map), so a UI
@@ -93,7 +96,7 @@ for f in changed:
     print(f"changed {f}")
 i6 = steps.index("06_map")
 for s in steps[:i6]:          # config.py is read by every step: named once, not per step
-    h = [f for f in hit.get(s, []) if f not in ("config.py", "map3d.html", "profiles.html")]   # the pages: named, not read
+    h = [f for f in hit.get(s, []) if f != "config.py" and f not in PAGES]     # the page code: named in comments, not read
     if h:
         print(f"note {s}: {', '.join(h[:5])}" + (" ..." if len(h) > 5 else ""))
 if "config.py" in changed:
