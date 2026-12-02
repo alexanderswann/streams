@@ -36,6 +36,7 @@ window.streamSearch = (function () {
     z: ["ZIP code", "#", "#495057"],
     x: ["Point", "⌖", "#495057"],
   };
+  const ISO = {s: 1, l: 1};               // the kinds a pick isolates (map3d.html iso)
   const BONUS = {s: 6, l: 5, f: 5, w: 5, g: 4, a: 3, h: 3, d: 4, c: 4, z: 4, x: 9};
   // the same word written short and long, either side ("Mt LeConte", "Pigeon R Nr Hepco", "Mill Cr")
   const CANON = {mt: "mount", mtn: "mountain", ft: "fort", st: "saint", ste: "sainte", cr: "creek", ck: "creek",
@@ -188,6 +189,35 @@ window.streamSearch = (function () {
   }
   // (moved: the map went to the result; a pick from the link keeps the view it opens with, and if that view doesn't
   // draw the feature, from the 2D map's view on the tilted 3D one, say, it goes to the result then)
+  // ---- a stream or lake isolated (map3d.html iso; the user 2026-12-02: "when i search for a stream or lake i want it
+  // to get isolated like this, not just zoom to its general area", the drainage focus) ----
+  // a stream's reaches: its name (and its side channels') with their points within its extent, so another creek of the
+  // same name elsewhere stays out (xi, yi: a reach's point x 1e5, tiles.py); a lake: its feature id
+  let isolated = false;
+  function isoSpec(e) {
+    if (e[0] === "l") return {lake: e[6], d: null};
+    const [w, s, ea, n] = e[5], P = 0.002;
+    return {d: null, m: ["all", ["in", ["get", "n"], ["literal", [e[1], e[1] + " (side channel)"]]],
+      [">=", ["get", "xi"], Math.floor((w - P) * 1e5)], ["<=", ["get", "xi"], Math.ceil((ea + P) * 1e5)],
+      [">=", ["get", "yi"], Math.floor((s - P) * 1e5)], ["<=", ["get", "yi"], Math.ceil((n + P) * 1e5)]]};
+  }
+  function isolate(s) {
+    if (!o.isolate || (!s && !isolated)) return;
+    isolated = !!s;
+    o.isolate(s);
+  }
+  // the drainage it lies in, tinted with it: a stream's own (its record's d); a lake's, the one most of the reaches
+  // with their points in it lie in (a lake's record names none)
+  function isoDrainage(e, p) {
+    if (e[0] !== "l") return p.d || null;
+    const [w, s, ea, n] = Array.isArray(e[5]) ? e[5] : [e[3], e[4], e[3], e[4]], c = {};
+    o.map.querySourceFeatures("vt", {sourceLayer: "streams"}).forEach(f => {
+      const q = f.properties, x = q.xi / 1e5, y = q.yi / 1e5;
+      if (q.d && x >= w && x <= ea && y >= s && y <= n) c[q.d] = (c[q.d] || 0) + (q.lk ? 3 : 1);
+    });
+    const best = Object.entries(c).sort((a, b) => b[1] - a[1])[0];
+    return best ? best[0] : null;
+  }
   function popup(e, moved, tries = 4, g = gen) {
     if (g !== gen) return;                       // a newer pick (or the search cleared) since: not this one's card
     const k = K[e[0]], p = featureProps(e, k);
@@ -196,6 +226,7 @@ window.streamSearch = (function () {
       else if (tries > 0) setTimeout(() => popup(e, true, tries - 1, g), 500);   // (an idle map sends no more "idle")
       return;
     }
+    if (ISO[e[0]] && isolated) isolate(Object.assign(isoSpec(e), {d: isoDrainage(e, p)}));
     const ll = new maplibregl.LngLat(e[3], e[4]);
     if (window.mapShell && typeof mapShell.show === "function") mapShell.show(ll, k[4], p, e[6]);
     else o.open(ll, o.map.project(ll), k[4], p, e[6]);
@@ -249,6 +280,8 @@ window.streamSearch = (function () {
     document.querySelectorAll(".maplibregl-popup:not(.tip) .maplibregl-popup-close-button").forEach(b => b.click());
     const k = K[e[0]];
     if (k[3]) o.layerOn(k[3]);
+    // a stream or lake isolated at once (its drainage once its record is read: popup); anything else ends it
+    if (ISO[e[0]] && (e[0] === "l" || Array.isArray(e[5]))) { isolated = false; isolate(isoSpec(e)); } else isolate(null);
     const after = () => { if (k[3]) popup(e, move); else showMarker(e); };
     if (move) {
       const cam = camera(e);
@@ -326,11 +359,13 @@ window.streamSearch = (function () {
     });
     list.addEventListener("click", ev => { const r = ev.target.closest(".ssr"); if (r) choose(+r.dataset.j); });
     box.querySelector(".ssx").addEventListener("click", () => {
-      gen++; inp.value = ""; st.q = ""; st.sel = -1; removeMarker(); render(); inp.focus(); changed();
+      gen++; inp.value = ""; st.q = ""; st.sel = -1; removeMarker(); isolate(null); render(); inp.focus(); changed();
     });
     box.querySelector(".ssc").addEventListener("click", closeBox);
     // a touch on the map, or a popup opened there, puts the search away
     map.getCanvas().addEventListener("pointerdown", () => { if (opened) closeBox(); });
+    // a tap on the map ends the isolation (a drag doesn't: "click" is a tap)
+    map.on("click", () => isolate(null));
     if (window.visualViewport) window.visualViewport.addEventListener("resize", () => { if (opened) fit(); });
     // a map wider than a phone: "/" opens the search, as on many sites
     document.addEventListener("keydown", ev => {

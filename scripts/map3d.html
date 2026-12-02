@@ -278,7 +278,9 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   // as a tap would (openAt, set by wireInteraction), its layer turned on first if it was off
   const search = window.streamSearch ? streamSearch.init({map, D, open: (...a) => { if (openAt) openAt(...a); },
     layerOn: k => { const cb = document.querySelector(`input[data-o="${k}"]`);
-                    if (cb && !cb.checked) { cb.checked = true; cb.dispatchEvent(new Event("change", {bubbles: true})); } }}) : null;
+                    if (cb && !cb.checked) { cb.checked = true; cb.dispatchEvent(new Event("change", {bubbles: true})); } },
+    // a result isolated ({m: the stream's reaches, lake: its id, d: its drainage}) or, with null, no longer (map3d.html iso)
+    isolate: s => { iso = s; if (s) focus = null; if (map.getLayer("iso-glow")) restyle(); }}) : null;
   map.addControl(new maplibregl.NavigationControl({visualizePitch: !FLAT, showCompass: !FLAT}), "top-left");
   map.addControl(new maplibregl.FullscreenControl(), "top-left");
   // "my location", as on the 2D map: a dot that follows you once the browser has a fix
@@ -298,6 +300,25 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   let openAt = null;   // opens a feature's popup (wireInteraction)
   let calH = null;     // the half-month the fish colours are for (the trout calendar's "When"; null: any time)
   const focusMul =() => focus ? ["case", ["==", ["get", "d"], focus], 1, 0.1] : 1;
+  // a search result isolated (map_search.js; the user 2026-12-02: "when i search for a stream or lake i want it to get
+  // isolated like this", the drainage focus): the stream (iso.m, its reaches) or the lake (iso.lake, its id) at full
+  // strength, the rest of its drainage (iso.d) at 0.45, everything else dimmed as the focus dims it; the × in the
+  // search or a tap on the map clears it
+  let iso = null;
+  const isoMul = (inD = 0.45, out = 0.1) => {
+    if (!iso) return 1;
+    const c = [].concat(iso.m ? [iso.m, 1] : [], iso.d ? [["==", ["get", "d"], iso.d], inD] : []);
+    return c.length ? ["case", ...c, out] : out;
+  };
+  // the lakes' fill and edges: a trout species chosen dims the lakes without it (map_filter.js); a lake isolated, the others
+  const lakePaint = () => {
+    if (!map.getLayer("lakes")) return;
+    const lx = window.streamFilter && streamFilter.lakeExpr(), il = iso && iso.lake != null ? ["==", ["id"], iso.lake] : null;
+    map.setPaintProperty("lakes", "fill-opacity", il ? ["case", il, 0.75, 0.12] : lx ? ["case", lx, 0.55, 0.12] : 0.55);
+    ["lakes-o", "lakes-dry"].forEach(id => { if (map.getLayer(id))
+      map.setPaintProperty(id, "line-opacity", il ? ["case", il, 1, 0.25] : lx ? ["case", lx, 1, 0.3] : 1); });
+    ["iso-lake-c", "iso-lake"].forEach(id => { if (map.getLayer(id)) map.setFilter(id, il || ["boolean", false]); });
+  };
   // the same for the streams unlike the reach whose "Similar streams" is on (map_specs.js): x dimTo
   const likeMul = dimTo => { const e = window.streamSpecs && streamSpecs.expr(); return e ? ["case", e, 1, dimTo] : 1; };
   // line width by zoom; `add` widens every stop (casings), since zoom curves can't be nested inside "+"
@@ -412,8 +433,13 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
         paint: {"line-color": ["get", "e"], "line-width": 1.2}});
       map.addLayer({id: "lakes-dry", type: "line", source: "lakes", filter: ["get", "dry"], layout: {visibility: "none"},
         paint: {"line-color": ["get", "e"], "line-width": 1.4, "line-dasharray": [3, 2]}});
+      // a lake the search isolated: a white edge and a dark one inside it (lakePaint sets the filter)
+      map.addLayer({id: "iso-lake-c", type: "line", source: "lakes", filter: ["boolean", false], layout: {visibility: "none"},
+        paint: {"line-color": "#ffffff", "line-width": 6, "line-opacity": 0.9}});
+      map.addLayer({id: "iso-lake", type: "line", source: "lakes", filter: ["boolean", false], layout: {visibility: "none"},
+        paint: {"line-color": "#0b3d91", "line-width": 2.6}});
       ov.push(["lakes", D.lake_legend || ("Lakes: <span style='color:#1c7ed6'>■</span> game fish <span style='color:#adb5bd'>■</span> none listed " +
-               "<span style='color:#a5d8ff'>■</span> no record"), "<span style='color:#1c7ed6'>■</span>", ["lakes", "lakes-o", "lakes-dry"], true]);
+               "<span style='color:#a5d8ff'>■</span> no record"), "<span style='color:#1c7ed6'>■</span>", ["lakes", "lakes-o", "lakes-dry", "iso-lake-c", "iso-lake"], true]);
     }
     if (D.lake_depth) {
       src("lake_depth", D.lake_depth);
@@ -444,10 +470,14 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     map.addLayer({id: "like-glow", type: "line", source: "streams", filter: ["boolean", false],
       layout: {"line-cap": "round", "line-join": "round", "line-sort-key": ["get", "o"]},
       paint: {"line-color": "#ffd43b", "line-width": zw("wd", 7), "line-opacity": 0.9}});
+    // a stream the search isolated: a white casing under its reaches (restyle sets the filter)
+    map.addLayer({id: "iso-glow", type: "line", source: "streams", filter: ["boolean", false],
+      layout: {"line-cap": "round", "line-join": "round"},
+      paint: {"line-color": "#ffffff", "line-width": zw("wd", 6), "line-opacity": 0.95}});
     map.addLayer({id: "streams", type: "line", source: "streams",
       layout: {"line-cap": "round", "line-join": "round", "line-sort-key": ["get", "o"]},
       paint: {"line-color": ["get", "cd"], "line-width": zw("wd", HOVER(3)), "line-opacity": PX("od")}});
-    ov.unshift(["streams", "Streams (≥0.4 sq mi; ≥0.1 if named or year-round)", "<span style='color:#1864ab'>━</span>", ["streams-lo", "halo", "like-glow", "streams"], true],
+    ov.unshift(["streams", "Streams (≥0.4 sq mi; ≥0.1 if named or year-round)", "<span style='color:#1864ab'>━</span>", ["streams-lo", "halo", "like-glow", "iso-glow", "streams"], true],
                ["basins", "Drainage outlines &amp; names", "<span style='color:#3d4651'>▭</span>",
                 ["fork-fill", "fork-line", "divide", "dlab", "flab"], true]);
 
@@ -751,19 +781,27 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     const cal = mode === "f" && calH !== null && !!window.troutCal;
     const k = cal ? "m" : {d: "d", o: "o", f: "f"}[mode];
     map.setPaintProperty("streams", "line-color", PX("c" + k));
-    map.setPaintProperty("streams", "line-width", zw("w" + k, HOVER(3)));
-    map.setPaintProperty("streams", "line-opacity", ["*", PX("o" + k), focusMul(), likeMul(0.12)]);
+    map.setPaintProperty("streams", "line-width", zw("w" + k, iso && iso.m ? ["+", HOVER(3), ["case", iso.m, 1.5, 0]] : HOVER(3)));
+    map.setPaintProperty("streams", "line-opacity", ["*", PX("o" + k), focusMul(), likeMul(0.12), isoMul()]);
     map.setPaintProperty("like-glow", "line-width", zw("w" + k, 7));
+    map.setPaintProperty("iso-glow", "line-width", zw("w" + k, 6));
+    map.setFilter("iso-glow", iso && iso.m ? ["all", iso.m, ["!", ["has", "lk"]]] : ["boolean", false]);
+    lakePaint();
     map.setPaintProperty("halo", "line-width", zw("w" + k, 2.6));
     if (map.getLayer("streams-lo")) {
       map.setPaintProperty("streams-lo", "line-color", PX("c" + k));
       map.setPaintProperty("streams-lo", "line-width", loW("w" + k));
-      map.setPaintProperty("streams-lo", "line-opacity", ["*", LO_OP, focus ? ["case", ["==", ["get", "d"], focus], 1, 0.1] : 1, likeMul(0) === 1 ? 1 : 0.12]);
+      // (its reaches carry no name: a stream isolated, its drainage's at 0.45)
+      map.setPaintProperty("streams-lo", "line-opacity", ["*", LO_OP, focus ? ["case", ["==", ["get", "d"], focus], 1, 0.1] : 1, likeMul(0) === 1 ? 1 : 0.12,
+                                                          iso ? (iso.d ? ["case", ["==", ["get", "d"], iso.d], 0.45, 0.1] : 0.1) : 1]);
     }
-    map.setPaintProperty("halo", "line-opacity", ["*", focus ? ["case", ["==", ["get", "d"], focus], 0.85, 0] : 0.85, likeMul(0)]);
-    map.setPaintProperty("fork-fill", "fill-opacity", mode !== "d" ? 0 : focus ? ["case", ["==", ["get", "drainage"], focus], 0.1, 0.02] : 0.08);
-    map.setPaintProperty("divide", "line-opacity", focus ? ["case", ["==", ["get", "drainage"], focus], 0.7, 0.2] : 0.6);
-    const lf = focus ? ["==", ["get", "d"], focus] : true;
+    map.setPaintProperty("halo", "line-opacity", ["*", focus ? ["case", ["==", ["get", "d"], focus], 0.85, 0] : 0.85, likeMul(0), isoMul(0, 0)]);
+    // the drainage tinted: the one in focus, or the isolated result's (in every colour mode: it says where the result is)
+    const dd = iso ? iso.d : focus;
+    map.setPaintProperty("fork-fill", "fill-opacity", iso ? (dd ? ["case", ["==", ["get", "drainage"], dd], 0.1, mode === "d" ? 0.02 : 0] : 0.02)
+      : mode !== "d" ? 0 : focus ? ["case", ["==", ["get", "drainage"], focus], 0.1, 0.02] : 0.08);
+    map.setPaintProperty("divide", "line-opacity", dd ? ["case", ["==", ["get", "drainage"], dd], 0.7, 0.2] : iso ? 0.2 : 0.6);
+    const lf = dd ? ["==", ["get", "d"], dd] : true;
     map.setFilter("dlab", ["all", ["==", ["get", "kind"], "drainage"], lf]);
     map.setFilter("flab", ["all", ["==", ["get", "kind"], "fork"], lf]);
     renderKey();
@@ -809,6 +847,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
         const d = D.drains.find(x => x.name === el.dataset.d);
         if (!d.b) return;
         focus = focus === d.name ? null : d.name;
+        iso = null;
         restyle();
         // on a phone, framed in the map the top bar, the round buttons and the sheet leave, once the sheet has folded
         // (map_shell.js folds it on this tap, after this handler): padding 60 put the drainage's ends under them
@@ -887,9 +926,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       set("creek-names", ["all", ["has", "n"], [">=", ["get", "o"], 3], k]);
       set("best", ["all", [">=", ["to-number", ["get", "fs"], 0], 55], ["!", ["has", "lk"]], k]);
       // a trout species chosen (map_filter.js): the lakes whose fish list doesn't name it dimmed, the others as they are
-      const lx = window.streamFilter && streamFilter.lakeExpr();
-      if (map.getLayer("lakes")) map.setPaintProperty("lakes", "fill-opacity", lx ? ["case", lx, 0.55, 0.12] : 0.55);
-      ["lakes-o", "lakes-dry"].forEach(id => { if (map.getLayer(id)) map.setPaintProperty(id, "line-opacity", lx ? ["case", lx, 1, 0.3] : 1); });
+      lakePaint();
     };
     const lakeOv = ov.find(x => x[0] === "lakes");
     lakeFilter(!!(lakeOv && lakeOv[4]));
