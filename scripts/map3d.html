@@ -1272,6 +1272,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       tip.remove();
       // with the cell coverage layer on, each carrier's signal at the spot, at the popup's foot (or the whole popup)
       const cellHtml = window.cellNote ? cellNote(lngLat, !html) : "";
+      if (!html && !cellHtml) return;
       // the page's layout (map_shell.js): every popup is its sheet (phone) or sidebar (desktop), placed by it
       if (window.mapShell && mapShell.on) {
         const ps = new maplibregl.Popup({className: "sh-pop", maxWidth: "none", focusAfterOpen: false})

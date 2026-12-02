@@ -103,7 +103,8 @@
   }
   // the popup for piece p tapped at lat, lon (both maps)
   function popup(p, lat, lon) {
-    if (!D) return "";
+    if (!D) return `<div class="pp lp"><strong>${swatch(p.c in CLS ? p.c : 3)}${esc((CLS[p.c] || CLS[3]).t)}</strong>` +
+      `<div class="dm" style="margin-top:4px">Its owner and access records haven't loaded (no connection?). Tap it again in a moment.</div></div>`;
     const k = CLS[p.c] || CLS[3], easement = !!p.e, name = S(p.n), own = S(p.o);
     const title = p.c === 3 ? (easement ? "Private land under a conservation easement" : "Private land") : k.t;
     const o = p.k !== undefined && p.k !== null ? D.o[p.k] : null;

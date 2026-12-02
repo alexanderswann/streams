@@ -509,7 +509,7 @@
     if (!f) return;
     if (mapGauges().has(f.s) && opts.show) { if (window.innerWidth <= 640) close(); opts.show(f.s); return; }
     if (!f.a || f.y == null) return;
-    const page = opts.kind === "3d" ? "stream_map_3d.html" : "stream_map.html";
+    const page = window.MAP_FLAT || opts.kind !== "3d" ? "stream_map.html" : "stream_map_3d.html";
     location.href = `../${encodeURIComponent(f.a)}/${page}#${(+f.y).toFixed(5)},${(+f.x).toFixed(5)},13&on=gauges&gauge=${f.s}`;
   }
   function fromHash() {

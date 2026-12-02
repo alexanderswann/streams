@@ -274,8 +274,11 @@
           return s.x < p.left - 4 || s.y < p.top - 4 || s.x > m.width - p.right + 4 || s.y > m.height - p.bottom + 4;
         }));
       };
+      let mine = false;
+      const cc = map.getCanvasContainer(), grab = () => { mine = true; };
+      ["pointerdown", "wheel"].forEach(t => cc.addEventListener(t, grab, {capture: true, passive: true}));
       const check = n => {
-        if (!n || !out()) return;
+        if (!n || mine || !out()) { ["pointerdown", "wheel"].forEach(t => cc.removeEventListener(t, grab, {capture: true})); return; }
         map.once("moveend", () => check(n - 1));
         map.fitBounds(bb, {padding: p, maxZoom: map.getZoom() - 0.5, duration: 300});
       };
