@@ -182,6 +182,12 @@ elif todo and cat is not None and store is not None:
         from concurrent.futures import ThreadPoolExecutor
         import threading
         fails, got, stop, lock = [], [0], [None], threading.Lock()
+        n_all, done_ = sum(len(b) for b in miss.values()), [0]
+        def tick():                                   # a line every 500 blocks: a long download is seen to move
+            with lock:
+                done_[0] += 1
+                if done_[0] % 500 == 0:
+                    print(f"  lidar: {done_[0]}/{n_all} blocks downloaded ({time.time() - t0:.0f} s)", flush=True)
         def one(u):
             if stop[0]:
                 return
@@ -192,7 +198,7 @@ elif todo and cat is not None and store is not None:
                 stop[0] = "NET_FAIL"
                 return
             try:
-                n_ = lidarstore.fetch(u, miss[u])
+                n_ = lidarstore.fetch(u, miss[u], tick)
                 with lock:
                     got[0] += n_
             except Exception as ex:               # noqa: BLE001  a tile not downloaded: its reaches keep their line
