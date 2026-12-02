@@ -281,6 +281,9 @@
 // Each line gives what the reach reads, in the popup's own words and imperial units (units.py), and what it adds or
 // multiplies. 06_map.py checks that every drawn reach's fx comes to its score, and audit/scripts/fish_breakdown_check.js
 // runs this file on every reach of every map.
+// The stocked-trout score (stocked.py; the user, 2026-12-01) has its own row under it where a reach has one (ss), with
+// its breakdown from sx the same way (ssParts): 100 × flow_s × (0.35 temp_s + 0.20 length + 0.25 size + 0.20 wading)
+// × DH × amount (where the state publishes its counts: sf) × burn. The fish score is the maps' wild-trout score: its row is "Wild score".
 (function () {
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const clip = v => Math.min(Math.max(v, 0), 1);
@@ -370,16 +373,79 @@
     const half = r.x * 2 === Math.round(r.x * 2) && r.x % 1 !== 0;
     h += row("Score", `${hab.toFixed(1)} ${mult.map(m => times(m[2])).join(" ")} = ${r.raw.toFixed(1)}` +
              (r.raw > 100 ? ", capped at 100" : "") + (half ? ", a half rounding to even" : ""), `<b>${p.fs}</b>`, "fsf");
-    return `<div class="fsh">How the ${esc(p.fs)} is made</div><table>${h}</table>`;
+    return `<div class="fsh">How the wild ${esc(p.fs)} is made</div><table>${h}</table>`;
   }
 
-  // the popup's "Fish score" line, with the breakdown under it where the reach has its terms
+  // ---- the stocked-trout score (stocked.py): sx -> its terms; the season's half-months from its runs of letters
+  const CH = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_";
+  const MONS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const LASTD = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const SW = [0.35, 0.20, 0.25, 0.20], DHB = 1.2, SFULL = 16;     // stocked.WEIGHTS, DH_BONUS, SEASON_FULL
+  const span = (a, b) => { const o = []; for (let h = a; ; h = (h + 1) % 24) { o.push(h); if (h === b) break; } return o; };
+  function ssParts(p) {
+    if (!p || p.ss == null || typeof p.sx !== "string" || p.gr == null) return null;
+    const t = p.sx.split(" ");
+    const r = {Q: num(t[0]), Tm: num(t[1]), S: num(t[2]), Wd: num(t[3]), Tc: num(t[4]), how: t[6], dh: false, B: 1, F: 1};
+    r.runs = (t[5] || "").split(",").filter(Boolean).map(x => [CH.indexOf(x[0]), CH.indexOf(x[1])]);
+    r.hs = new Set(r.runs.flatMap(([a, b]) => span(a, b)));
+    t.slice(7).forEach(k => { if (k === "D") r.dh = true; else if (k[0] === "B") r.B = Number(k.slice(1));
+                              else if (k[0] === "F") r.F = Number(k.slice(1)); });    // the stocking amount (stocked.AMOUNT)
+    r.Ln = Math.min(r.hs.size / SFULL, 1);
+    r.habitat = SW[0] * r.Tm + SW[1] * r.Ln + SW[2] * r.S + SW[3] * r.Wd;
+    r.raw = 100 * r.Q * r.habitat * (r.dh ? DHB : 1) * r.F * r.B;
+    r.x = Math.min(Math.max(r.raw, 0), 100);
+    r.score = rint(r.x);
+    return r;
+  }
+  // "Oct 1–Jun 15" for the season's runs of half-months
+  const seasonWords = r => r.runs.length === 1 && r.hs.size === 24 ? "all year" : r.runs.map(([a, b]) =>
+    `${MONS[a >> 1]} ${a % 2 ? 16 : 1}–${MONS[b >> 1]} ${b % 2 ? LASTD[b >> 1] : 15}`).join(", ");
+  function ssTable(p, r) {
+    const hab = 100 * r.habitat;
+    const pts = tenths([35 * r.Tm, 20 * r.Ln, 25 * r.S, 20 * r.Wd], hab), full = [35, 20, 25, 20];
+    const how = r.how === "d" ? "the delayed-harvest window" : r.how === "r" ? "its own stockings" : "when the agency stocks it";
+    const rows = [
+      ["Water temp", `about ${r.Tc == null ? "?" : degf(r.Tc)} on average in season`, r.Tm < 1 ? "best 50–64\u00a0°F" : ""],
+      ["Season", `${seasonWords(r)} (${how})`, r.Ln < 1 ? "full from 8 months" : ""],
+      ["Size", sqmi(p.a), r.S <= 0 ? `none under ${sqmi(1)}` : r.S < 1 ? `full from ${sqmi(50)}` : ""],
+      ["Wading", `gradient ${(+p.gr).toFixed(1)}%` + (p.q != null && +p.q > 300 ? `, about ${Math.round(+p.q).toLocaleString("en-US")}\u00a0cfs mean` : ""),
+       r.Wd < 1 ? "best 0.5–5%, under 300\u00a0cfs" : ""]];
+    const row = (a, b, c, cls) => `<tr${cls ? ` class="${cls}"` : ""}><td>${a}</td><td>${b}</td><td>${c}</td></tr>`;
+    let h = rows.map(([a, b, x], i) => row(a, esc(b) + (x ? `<span class="fsx"> (${esc(x)})</span>` : ""),
+                                           `${pts[i]}<span class="fsm"> of ${full[i]}</span>`)).join("") +
+      row("Stocked water", "", `${hab.toFixed(1)}<span class="fsm"> of 100</span>`, "fss");
+    const mult = [["In-season flow", "runoff, low water or ice in its season", r.Q]];
+    if (r.dh) mult.push(["Delayed harvest", "catch and release keeps the fish", DHB]);
+    // the state's published count (stocked.AMOUNT: 170 a mile or fewer × 0.85, 1,550 or more × 1.15)
+    if (r.F !== 1) mult.push(["Stocking amount", p.sf || "trout stocked a mile a year", r.F]);
+    if (r.B !== 1) mult.push(["Fire", "a fire since 2016 (see Fire)", r.B]);
+    h += mult.map(([a, b, v]) => row(a, esc(b), times(v))).join("");
+    const half = r.x * 2 === Math.round(r.x * 2) && r.x % 1 !== 0;
+    h += row("Score", `${hab.toFixed(1)} ${mult.map(m => times(m[2])).join(" ")} = ${r.raw.toFixed(1)}` +
+             (r.raw > 100 ? ", capped at 100" : "") + (half ? ", a half rounding to even" : ""), `<b>${p.ss}</b>`, "fsf");
+    return `<div class="fsh">How the stocked ${esc(p.ss)} is made</div><table>${h}</table>` +
+      `<div class="fsk">No remoteness here: stocked fish are put where people reach them.</div>`;
+  }
+  // the popup's stocked lines: the score (with its breakdown), what the agency says, and the delayed-harvest rule
+  window.ssRow = function (p) {
+    if (!p) return "";
+    const info = (p.st ? `<tr class="str"><td>Stocking</td><td>${esc(p.st)}${p.sf ? `<div class="dm">${esc(p.sf)}</div>` : ""}</td></tr>` : "") +
+      (p.dh ? `<tr class="dhr"><td>Delayed harvest</td><td>${esc(p.dh.replace(/^Delayed harvest /, ""))}</td></tr>` : "");
+    if (p.ss == null) return info;
+    const r = ssParts(p), head = `<b class="fsn">${esc(p.ss)}</b> · stocked trout${r && r.dh ? ", delayed harvest" : ""}`;
+    if (!r) return `<tr><td>Stocked score</td><td>${head}</td></tr>` + info;
+    return `<tr class="fsr ssr" onclick="fsTap(this)" onmouseenter="fsFit(this)"><td>Stocked score</td><td>${head}` +
+      `<span class="fsi" title="How the score is made">ⓘ</span><div class="fsb">${ssTable(p, r)}</div></td></tr>` + info;
+  };
+
+  // the popup's wild score line ("Wild score": the fish score), with the breakdown under it where the reach has its
+  // terms; then the stocked score's lines where the reach has them
   window.fsRow = function (p) {
     const head = `<b class="fsn">${esc(p.fs)}</b>${p.rk != null ? ` · ahead of ${esc(p.rk)}% of reaches here` : ""}`;
     const r = fsParts(p);
-    if (!r) return `<tr><td>Fish score</td><td>${head}</td></tr>`;
-    return `<tr class="fsr" onclick="fsTap(this)" onmouseenter="fsFit(this)"><td>Fish score</td><td>${head}` +
-      `<span class="fsi" title="How the score is made">ⓘ</span><div class="fsb">${table(p, r)}</div></td></tr>`;
+    if (!r) return `<tr class="fwr"><td>Wild score</td><td>${head}</td></tr>` + window.ssRow(p);
+    return `<tr class="fsr fwr" onclick="fsTap(this)" onmouseenter="fsFit(this)"><td>Wild score</td><td>${head}` +
+      `<span class="fsi" title="How the score is made">ⓘ</span><div class="fsb">${table(p, r)}</div></td></tr>` + window.ssRow(p);
   };
   // a tap or click: open or fold, place it, and tell the page (map_phone.js pans a Leaflet popup clear of the controls)
   window.fsTap = tr => {
@@ -405,6 +471,7 @@
     if (hidden) b.style.display = "";
   };
   window.fsParts = fsParts;
+  window.ssParts = ssParts;
 
   if (typeof document !== "undefined" && !document.getElementById("fs-style")) {
     const st = document.createElement("style");
@@ -419,7 +486,7 @@
       ".pp .fsb td{padding:1px 6px 1px 0;vertical-align:top;color:#1d1d1f;white-space:normal}" +
       ".pp .fsb td:first-child{color:#6b7280;white-space:nowrap}" +
       ".pp .fsb td:last-child{text-align:right;white-space:nowrap;padding-right:0;font-variant-numeric:tabular-nums}" +
-      ".fsb .fsm{color:#8a929c;font-size:11px}.fsb tr.fss td,.fsb tr.fsf td{border-top:1px solid #e3e7ec;padding-top:2px}" +
+      ".fsb .fsm{color:#8a929c;font-size:11px}.fsb .fsk{color:#6b7280;font-size:11px;margin-top:3px}.fsb tr.fss td,.fsb tr.fsf td{border-top:1px solid #e3e7ec;padding-top:2px}" +
       ".fsb tr.fsf td{padding-bottom:0}" +
       // the narrowest phones (320 px): no hints or heading, a smaller face, so the whole breakdown fits on the screen
       "@media (max-width:360px){.fsb .fsx,.fsb .fsh{display:none}.fsb{font-size:11px;padding:5px 6px 4px}" +
@@ -1991,6 +2058,17 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 .shell .sh-pop .sh-sec td.calc{border-top:0;padding-top:0}
 .shell .sh-pop .sh-sec .calh{display:none}
 .shell .sh-pop .lkb{font-size:13px}
+.fl-box{margin:6px -14px 0;padding:0 14px;border-top:1px solid #edf0f2}.fl-box[hidden]{display:none}
+.fl-hd{display:flex;align-items:baseline;gap:8px;padding:8px 0 2px;font-size:15px}.fl-hd .fl-n{margin-left:auto;color:#868e96;font-size:12px}
+.fl-tabs{display:flex;background:#f1f3f5;border-radius:9px;padding:2px;margin:4px 0}
+.fl-tabs span{flex:1;text-align:center;padding:6px 0;font:13px system-ui,sans-serif;border-radius:7px;color:#495057;cursor:pointer}
+.fl-tabs span.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:600;color:#111}
+.fall-card .sh-badge.un{background:#fff!important;border:2.5px dashed currentColor}
+.fl-rows{max-height:40vh;overflow-y:auto;margin:0 -14px;padding:0 14px}#shell-home:not(.open) .fl-rows{max-height:150px}
+.fl-r{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f1f3f5;cursor:pointer}.fl-r img{width:28px;height:28px;flex:none}
+.fl-r b{display:block;font-size:14px}.fl-r small{color:#6c757d;font-size:12.5px}.fl-d{margin-left:auto;color:#495057;font-size:13px;white-space:nowrap}
+.fall-card .fall-swim.swim,.fall-card .fall-swim.likely{background:#e3fafc}.fall-card .fall-swim.swim b{color:#0b7285}.fall-card .fall-swim.possible{background:#e3fafc}.fall-card .fall-found{background:#f1f3f5;color:#343a40}
+.fall-card .fall-note{margin-top:10px;color:#343a40}.fall-card .fall-src{margin-top:6px}
 #shell-toast{position:fixed;z-index:20;left:50%;transform:translateX(-50%);top:calc(var(--top) + 60px);background:#1d2329;color:#fff;border-radius:18px;padding:8px 14px;font:14px system-ui,sans-serif}
 /* phone: the map's own buttons at the top are the round ones on the right */
 @media (max-width:640px){
@@ -2068,6 +2146,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       if (!b) return;
       const c = live.find(x => x.k === b.dataset.k), on = !b.classList.contains("on");
       c.ids.forEach(id => setSw(id, on));
+      if (c.k === "falls" && on) fallsFrame();
       if (c.mode) { const m = $(`#modes button[data-m="${on ? c.mode : "d"}"]`); if (m) m.click(); }
       sync();
     });
@@ -2106,7 +2185,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     // keeps its "all drops & waterfalls" switch), the drop types folded under it
     const fg = groups.find(g => g.dataset.g === "falls");
     if (fg && falls) {
-      const twin = make("label", "li", `<input type="checkbox"><span class="sym">${(falls.closest("label").querySelector(".sym") || {}).innerHTML || ""}</span>Known waterfalls &amp; swimming holes`);
+      const twin = make("label", "li", `<input type="checkbox"><span class="sym">${(falls.closest("label").querySelector(".sym") || {}).innerHTML || ""}</span>Waterfalls &amp; swimming holes`);
       const tc = twin.querySelector("input");
       tc.checked = falls.checked;
       tc.addEventListener("change", () => { if (falls.checked !== tc.checked) falls.click(); });
@@ -2320,10 +2399,15 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     if (!tbl) return;
     pp.classList.add("sh-card");
     const name = $(":scope > b", pp), where = $(":scope > .dw", pp);
-    const fsr = $("tr.fsr", tbl), fsb = fsr && $(".fsb", fsr);
+    const fsr = $("tr.fwr", tbl) || $("tr.fsr", tbl), fsb = fsr && $(".fsb", fsr);
     const rank = fsr ? (/ahead of[^ⓘ]*/.exec(fsr.cells[1].textContent) || [""])[0].trim() : "";
     const fs = Math.round(+p.fs || 0);
-    const hd = make("div", "sh-hd", `<div class="sh-badge" style="background:${fsCol(fs)}"><b>${fs}</b><span>FISH</span></div><div class="sh-hx"></div>`);
+    // the badge: the score the fish key's toggle chose (map_filter.js), WILD by default; STOCKED where the stocked
+    // score is chosen (or is the better under "Best") and the reach has one (stocked.py)
+    const sk = window.streamFilter ? streamFilter.score() : "", ss = p.ss == null ? null : Math.round(+p.ss);
+    const useS = ss !== null && (sk === "s" || (sk === "b" && ss > fs));
+    const bv = useS ? ss : fs;
+    const hd = make("div", "sh-hd", `<div class="sh-badge" style="background:${fsCol(bv)}"><b>${bv}</b><span>${useS ? "STOCKED" : "WILD"}</span></div><div class="sh-hx"></div>`);
     const hx = $(".sh-hx", hd);
     if (name) { name.classList.add("sh-name"); hx.appendChild(name); }
     if (where) hx.appendChild(where);
@@ -2360,17 +2444,27 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       rows.forEach(r => $("table", d).appendChild(r));
       return d;
     };
-    const why = fsb ? make("details", "sh-sec", `<summary>Why it scores ${fs}<span class="v">${esc(rank.replace(/^ahead of /, "").replace(/ of reaches here/, " here"))}</span></summary><div></div>`) : null;
+    const why = fsb ? make("details", "sh-sec", `<summary>Why it scores ${fs} wild<span class="v">${esc(rank.replace(/^ahead of /, "").replace(/ of reaches here/, " here"))}</span></summary><div></div>`) : null;
     if (why) $("div", why).appendChild(fsb);
+    // the stocked-trout score (map_score.js ssRow): its breakdown, the agency's words and the delayed-harvest rule
+    const ssr = $("tr.ssr", tbl), ssb = ssr && $(".fsb", ssr);
+    const stock = (ssr || rowOf(tbl, "Stocking")) ? make("details", "sh-sec",
+      `<summary>${ss !== null ? `Stocked water: ${ss}` : "Stocked water"}<span class="v">${p.dh ? "delayed harvest" : ""}</span></summary><div><table></table></div>`) : null;
+    if (stock) {
+      if (ssb) $("div", stock).prepend(ssb);
+      [rowOf(tbl, "Stocking"), rowOf(tbl, "Delayed harvest")].filter(Boolean).forEach(r => $("table", stock).appendChild(r));
+      if (useS) stock.open = false;
+    }
     const best = calr ? (($(".calh", calr) || {}).textContent || "").replace(/^Best time\s*/, "") : "";
     const route = $("tr.rtr", tbl);
-    const secs = [why,
+    const secs = [...(useS ? [stock, why] : [why, stock]),
       sec("Best time", esc(best), [calr]),
       sec("Getting there", "", [accRow, route]),
       sec("Water", "", [$("tr.spr", tbl), rowOf(tbl, "Summer flow") || rowOf(tbl, "NHD flow"), rowOf(tbl, "Sun"),
                      rowOf(tbl, "Bedrock"), rowOf(tbl, "Drains")]),     // 11f_bedrock.py: the rock, and its limestone share
       sec("Trout", "", [rowOf(tbl, "Trout"), rowOf(tbl, "Species")])];
     if (fsr) fsr.remove();
+    if (ssr) ssr.remove();
     warn.forEach(r => r.remove());
     const rest = [...tbl.rows];
     secs.push(sec("More details", "", rest));
@@ -2400,6 +2494,109 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     if (navigator.share) navigator.share({title: name || document.title, url}).catch(() => {});
     else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast("Link copied"), () => toast(url));
     else toast(url);
+  }
+
+  // ---- waterfalls and swimming holes (the user, 2026-12-01: option 3 of falls-swim) ----
+  // A fall's card: its height (as its source gives it, or the terrain's drop, said so), the creek it's on and its size
+  // and summer flow, why it's marked for swimming (known, likely, possible), drive and walk-in times, Directions to the
+  // trailhead of its creek's approach (only that point's coordinates), Share, its creek's profile, its source page.
+  const FT = 3.28084, SQ = 0.386102;
+  const FALL_COL = {fall: "#1971c2", cascade: "#4dabf7", swim: "#0c8599", likely: "#15aabf", possible: "#0c8599", uncheck: "#1971c2"};
+  const hText = (hm, hs) => hm == null ? "" : hs === "l" ? `${Math.round(hm * FT)} ft` : `≈${Math.round(hm * FT)} ft drop`;
+  function fallCard(el, p, info) {
+    const c = $(".maplibregl-popup-content", el), x = $(".maplibregl-popup-close-button", c);
+    const old = document.createElement("div");
+    old.innerHTML = p.html || "";
+    const prof = $("a[href^='profiles.html']", old), srcA = [...old.querySelectorAll("a")].find(a => /Source page/.test(a.textContent));
+    const un = info.id === "unmapped", ic0 = p.ic || (un ? "uncheck" : "fall"), hm = p.hm == null ? null : +p.hm;
+    const kind = String(p.kind || "waterfall").replace(/^./, m => m.toUpperCase());
+    const name = String(p.name || kind).replace(/^./, m => m.toUpperCase());
+    const a = p.akm != null ? +p.akm * SQ : null, aTxt = a == null ? "" : a >= 100 ? Math.round(a) : a >= 1 ? a.toFixed(1) : a.toFixed(2);
+    const swim = ic0 === "swim" ? `<b>Known swimming hole</b> · ${esc(p.src || "")}`
+      : ic0 === "likely" ? `<b>Likely plunge pool</b>: ${p.hs === "l" ? `a ${Math.round(hm * FT)}-ft ${esc(String(p.kind || "waterfall"))}` : `a ${esc(String(p.kind || "waterfall"))}`} on a creek of ${aTxt} sq mi that flows all summer`
+      : ic0 === "possible" ? `<b>Possible pool, not checked</b>: a drop of about ${Math.round(hm * FT)} ft on a creek of ${aTxt} sq mi that flows all summer` : "";
+    // how an unmapped find was found, and that nobody has checked it
+    const found = un ? `<div class="sh-now fall-found"><b>Found in the elevation data</b>: the creek drops about ${Math.round(hm * FT)} ft${p.run != null ? ` over ${Math.round(+p.run * FT)} ft` : ""} here, a step no map or waterfall guide lists. Nobody has checked it: it may be a fall, a cascade or a steep run.</div>` : "";
+    const legs = [p.dr != null ? `<span>${ic("car")}${mins(+p.dr)} drive</span>` : "", p.ap != null ? `<span>${ic("boot")}${+p.ap > 0 ? mins(+p.ap) + " walk in" : "at the road"}</span>` : ""].join("");
+    const badge = hm != null ? `<b>${Math.round(hm * FT)}</b><span>${p.hs === "l" ? "FEET" : "FT DROP"}</span>` : `<b>≋</b><span>${/swim/.test(ic0) ? "SWIM" : "FALLS"}</span>`;
+    const html = `<div class="pp sh-card fall-card"><div class="sh-hd"><div class="sh-badge${un ? " un" : ""}" style="${un ? "color" : "background"}:${FALL_COL[ic0] || FALL_COL.fall}">${badge}</div>
+      <div class="sh-hx"><b class="sh-name">${esc(name)}</b><div class="dw">${name === kind ? (p.cr ? "On " + esc(p.cr) : "") : esc(kind) + (p.cr ? " on " + esc(p.cr) : "")}</div>
+      <div class="sh-rank">${[a != null ? `Creek drains ${aTxt} sq mi` : "", p.wc ? esc(p.wc) : "", hm == null ? "" : p.hs === "l" ? "height as listed" : "drop from elevation data, not the fall's own height"].filter(Boolean).join(" · ")}</div></div></div>
+      ${found}${swim ? `<div class="sh-now fall-swim ${ic0}">${swim}</div>` : ""}${legs ? `<div class="sh-trip">${legs}</div>` : ""}
+      ${p.th ? `<a class="sh-go" target="_blank" rel="noopener" href="${dirUrl(p.th[0], p.th[1])}">${ic("car")}Directions to the trailhead</a>` : ""}
+      <div class="sh-acts"><button type="button" class="sh-act sh-a-share">${ic("share")}Share</button>
+      ${prof ? `<a class="sh-act" href="${esc(prof.getAttribute("href"))}" target="_blank">${ic("prof")}Profile</a>` : ""}
+      ${srcA ? `<a class="sh-act" href="${esc(srcA.getAttribute("href"))}" target="_blank" rel="noopener">${ic("info")}Source</a>` : ""}</div>
+      ${p.note ? `<div class="fall-note">${esc(p.note)}</div>` : ""}<div class="dm fall-src">${un ? "Source: USGS 3DEP elevation data (this map's own search for steps)" : "Source: " + esc(p.src || "")}</div></div>`;
+    [...c.childNodes].forEach(n => { if (n !== x) n.remove(); });
+    c.insertAdjacentHTML("beforeend", html);
+    $(".sh-a-share", c).addEventListener("click", () => share({n: name}, info));
+  }
+
+  // The list in the sheet while the falls are on: Nearest (to your location once the map has it, else the map's middle),
+  // Tallest and Swimming (both in view); a tap flies there and opens its card. From fs_list (06_map.py, map3d_core.js):
+  // [lon, lat, name, icon, height m, height source, creek, drainage km², rank], known falls ("f") and the unmapped
+  // finds ("u"); the tabs: Nearest, Tallest, Swimming (known, likely, possible, then by creek size), Unmapped.
+  let flist = null, fsort = "near";
+  const fallsOn = () => { const c = sw("falls"); return !!(c && c.checked); };
+  const fItems = () => { const L = (O.D && O.D.fs_list) || {f: [], u: []};
+    return L.f.map((r, i) => ({r, i, layer: "falls"})).concat((L.u || []).map((r, i) => ({r, i, layer: "unmapped"}))); };
+  function fallsFrame() {
+    if (M.getZoom() >= 8.5) return;
+    const xs = fItems().map(o => o.r[0]), ys = fItems().map(o => o.r[1]);
+    if (!xs.length) return;
+    M.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]],
+      {padding: {top: 80, bottom: (parseFloat(getComputedStyle(document.body).getPropertyValue("--sheet")) || 0) + 20, left: 20, right: narrow() ? 64 : 20}, maxZoom: 10, duration: 800});
+  }
+  function fallsList() {
+    if (!fItems().length || !home) return;
+    const icons = {};
+    if (window.fallIcon) ["fall", "cascade", "swim", "likely", "possible", "uncheck"].forEach(k => { const cv = document.createElement("canvas");
+      cv.width = cv.height = 44; cv.getContext("2d").putImageData(fallIcon(k), 0, 0); icons[k] = cv.toDataURL(); });
+    flist = make("section", "fl-box", `<div class="fl-hd"><b>Waterfalls &amp; swimming holes</b><span class="fl-n"></span></div>
+      <div class="fl-tabs"><span data-s="near" class="on">Nearest</span><span data-s="tall">Tallest</span><span data-s="swim">Swimming</span><span data-s="un">Unmapped</span></div><div class="fl-rows"></div>`);
+    $(".sh-chips", home).after(flist);
+    let here = null;
+    M.on("moveend", () => { if (fallsOn()) render(); });
+    const ctl = (M._controls || []).find(c => c instanceof maplibregl.GeolocateControl);
+    if (ctl) ctl.on("geolocate", e => { here = {lng: e.coords.longitude, lat: e.coords.latitude}; render(); });
+    const miles = (o, c) => { const r = Math.PI / 180, a = Math.sin((o.r[1] - c.lat) * r / 2) ** 2 + Math.cos(c.lat * r) * Math.cos(o.r[1] * r) * Math.sin((o.r[0] - c.lng) * r / 2) ** 2;
+      return 2 * 3958.8 * Math.asin(Math.sqrt(a)); };
+    // Tallest: heights a source gives first, then the terrain's drops (a drop over a step's whole run, larger than a fall)
+    const tallKey = o => (o.r[5] === "l" ? 10000 : 0) + (o.r[4] || 0);
+    const swimKey = o => ({swim: 3000, likely: 2000, possible: 1000}[o.r[3]] || 0) + (o.r[7] || 0) * SQ;
+    function render() {
+      if (!flist || flist.hidden) return;
+      const b = M.getBounds(), c = here || M.getCenter();
+      let xs = fItems().filter(o => fsort === "near" || b.contains([o.r[0], o.r[1]]));
+      if (fsort === "swim") xs = xs.filter(o => /swim|likely|possible/.test(o.r[3]));
+      if (fsort === "un") xs = xs.filter(o => o.layer === "unmapped");
+      xs.forEach(o => { o.d = miles(o, c); });
+      xs.sort(fsort === "near" ? (p, q) => p.d - q.d : fsort === "tall" ? (p, q) => tallKey(q) - tallKey(p) : fsort === "un" ? (p, q) => (q.r[4] || 0) - (p.r[4] || 0)
+        : (p, q) => swimKey(q) - swimKey(p));
+      $(".fl-n", flist).textContent = fsort === "near" ? (here ? "from you" : "from the map's middle") : `${xs.length} in view`;
+      $(".fl-rows", flist).innerHTML = xs.slice(0, 40).map(o => `<div class="fl-r" data-l="${o.layer}" data-i="${o.i}">${icons[o.r[3]] ? `<img src="${icons[o.r[3]]}" alt="">` : ""}
+        <div><b>${esc(o.r[2])}</b><small>${[hText(o.r[4], o.r[5]), {swim: "swimming hole", likely: "likely pool", possible: "possible pool", uncheck: "unmapped"}[o.r[3]] || "", o.r[6] || ""].filter(Boolean).map(esc).join(" · ")}</small></div>
+        <span class="fl-d">${o.d < 10 ? o.d.toFixed(1) : Math.round(o.d)} mi</span></div>`).join("") || `<div class="dm fl-none">None in view: zoom out or move the map.</div>`;
+    }
+    $(".fl-tabs", flist).addEventListener("click", e => { const t = e.target.closest("[data-s]"); if (!t) return;
+      fsort = t.dataset.s; $$(".fl-tabs span", flist).forEach(x => x.classList.toggle("on", x === t)); render(); });
+    $(".fl-rows", flist).addEventListener("click", e => {
+      const row = e.target.closest(".fl-r"); if (!row) return;
+      const layer = row.dataset.l, i = +row.dataset.i, o = fItems().find(q => q.layer === layer && q.i === i);
+      M.easeTo({center: [o.r[0], o.r[1]], zoom: Math.max(M.getZoom(), 13.5), duration: 700});
+      // its own record: drawn on the screen, else in the tiles loaded (its card then reads the rest, as a tap's does)
+      M.once("idle", () => {
+        const sl = layer === "unmapped" ? "unmapped" : "falls", ll = new maplibregl.LngLat(o.r[0], o.r[1]);
+        let f = M.queryRenderedFeatures({layers: [layer]}).find(q => q.id === i);
+        if (!f && M.getSource("vt")) f = M.querySourceFeatures("vt", {sourceLayer: sl}).find(q => q.id === i);
+        O.open(ll, M.project(ll), layer, f ? f.properties : {name: o.r[2], kind: layer === "unmapped" && o.r[3] === "possible" ? "Unmapped fall" : o.r[2],
+               ic: o.r[3], hm: o.r[4], hs: o.r[5], cr: o.r[6], akm: o.r[7]}, f ? f.id : i);
+      });
+    });
+    const sync = () => { flist.hidden = !fallsOn(); render(); setSheet(); };
+    $("#layers").addEventListener("change", () => setTimeout(sync));
+    sync();
   }
 
   // ---- a popup as the sheet ----
@@ -2433,6 +2630,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     popped = pop;
     document.body.classList.add("pop-open");
     if (info.id === "streams") card(el, info.p, info);
+    if (info.id === "falls" || info.id === "unmapped") fallCard(el, info.p, info);
     if (narrow()) {
       dragSheet(pop, el);
       // what was tapped stays in sight above the sheet
@@ -2455,6 +2653,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       const openMenu = menu(ofl);
       homeSheet(openMenu);
       fabs();
+      fallsList();
       foldCredits();
       hint();
       setSheet();
@@ -2588,6 +2787,10 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 // popups' specs line shows ("q", map_specs.js / streamspecs.py). A stream with no flow estimate can't be placed, so it
 // leaves the map while a flow limit is set, and the slider says so. In the link: "&cfs=3-15" ("&cfs=3", "&cfs=0-15").
 // Shown only where the reaches carry q.
+// Which score (the user, 2026-12-01: "Second score + toggle"): the fish-score key's Wild / Stocked / Best of the two
+// (map3d.html) sets it here (setScore), so the fish score slider, the miles it counts and the note read the chosen score:
+// the fish score (fs, the wild-trout score), the stocked-trout score (ss, stocked.py; a reach without one has none) or
+// the better of the two. It goes along in the link as "&score=stocked" / "&score=best" (none: wild).
 // Shared by map_drainages.js (2D) and map3d.html (3D), inlined by 06_map.py: each page says where the sliders and the
 // note go and how it hides a stream (init below). Its styles are its own (the end of this file).
 window.streamFilter = (function () {
@@ -2605,8 +2808,15 @@ window.streamFilter = (function () {
                    ["rainbow", "R", "rainbow trout", "Rainbow"], ["cutthroat", "C", "cutthroat trout", "Cutthroat"],
                    ["lake", "L", "lake trout", "Lake trout"], ["grayling", "G", "grayling", "Grayling"]];
   const SPC = Object.fromEntries(SPECIES.map(([k, c]) => [k, c])), SPN = Object.fromEntries(SPECIES.map(([k, , n]) => [k, n]));
-  const st = {fish: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", rec: false};   // 0 or "": no limit
-  const NONE = {fish: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", rec: false};
+  const st = {fish: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", rec: false, score: ""};   // 0 or "": no limit
+  const NONE = {fish: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", rec: false, score: ""};
+  // the chosen score: "" wild (the fish score), "s" stocked, "b" the better of the two; its value on a reach (null:
+  // none, a reach with no stocked score under "s"), its MapLibre expression (-1: none) and its name
+  const SCORES = {"": "wild score", s: "stocked score", b: "best score"};
+  const scoreOf = p => st.score === "s" ? (p.ss == null ? null : +p.ss)
+    : st.score === "b" ? Math.max(+p.fs || 0, p.ss == null ? 0 : +p.ss) : +p.fs;
+  const FSX = ["to-number", ["get", "fs"], 0], SSX = ["to-number", ["get", "ss"], -1];
+  const scoreExpr = k => (k === undefined ? st.score : k) === "s" ? SSX : (k === undefined ? st.score : k) === "b" ? ["max", FSX, SSX] : FSX;
   let o = null, el = null, note = null, miles = null, timer = 0, applied = "", have = [], hasFlow = false;
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -2626,7 +2836,7 @@ window.streamFilter = (function () {
   // the flow: the popups show it as 06_map.py rounds it (whole cfs from 10, tenths from 1, hundredths under 1), so the
   // reach's q is compared as it is; one with no flow estimate passes no flow limit
   const hasQ = p => p.q !== undefined && p.q !== null;
-  const pass = p => (!st.fish || p.fs >= st.fish) && (!st.sqmi || (p.a || 0) >= minKm2(st.sqmi)) &&
+  const pass = p => (!st.fish || (scoreOf(p) !== null && scoreOf(p) >= st.fish)) && (!st.sqmi || (p.a || 0) >= minKm2(st.sqmi)) &&
                     (!st.sqmax || (p.a || 0) < maxKm2(st.sqmax)) &&
                     (!st.cfs || (hasQ(p) && p.q >= st.cfs)) && (!st.cfsmax || (hasQ(p) && p.q <= st.cfsmax)) &&
                     (!st.sp || (st.rec ? recorded(p, st.sp) : hasSp(p, st.sp)));
@@ -2635,7 +2845,7 @@ window.streamFilter = (function () {
     return a && b ? `${a}–${b}${u}` : a ? `${a}+${u}` : b ? `up to ${b}${u}` : ""; };
   const sizeWords = () => rangeWords("sqmi");
   const spWords = () => st.sp ? SPN[st.sp] + (st.rec ? " (recorded)" : "") : "";
-  const words = () => [st.fish ? `fish score ${st.fish}+` : "", sizeWords() && `drainage ${sizeWords()}`,
+  const words = () => [st.fish ? `${SCORES[st.score]} ${st.fish}+` : "", sizeWords() && `drainage ${sizeWords()}`,
                         rangeWords("cfs") && `mean flow ${rangeWords("cfs")}`, spWords()]
     .filter(Boolean).join(", ");
   // a two-thumb slider's thumbs as places on its track: the least (0: none) and the most (its TOP: none)
@@ -2650,7 +2860,8 @@ window.streamFilter = (function () {
     const r = Object.assign({}, NONE);
     String(hash || "").replace(/^#/, "").split("&").slice(1).forEach(p => {
       const i = p.indexOf("="), k = p.slice(0, i), v = p.slice(i + 1);
-      if (k === "fish") {
+      if (k === "score") r.score = v === "stocked" ? "s" : v === "best" ? "b" : "";
+      else if (k === "fish") {
         const f = parseFloat(v);
         if (f > 0) r.fish = Math.min(FISH[1], Math.floor(f / FISH[2]) * FISH[2]);
       } else if (RANGES[k]) {
@@ -2695,6 +2906,8 @@ window.streamFilter = (function () {
   function render() {
     if (!el) return;
     const fr = el.querySelector(".sfr[data-k=fish]"), fi = fr.querySelector("input"), fv = fr.querySelector(".sfv");
+    const fl = fr.querySelector(".sfl span");          // its name: the score the key's toggle chose (wild, stocked, best)
+    if (fl) fl.textContent = SCORES[st.score][0].toUpperCase() + SCORES[st.score].slice(1);
     if (+fi.value !== st.fish) fi.value = st.fish;
     fi.style.setProperty("--p", at(st.fish, FISH[1]));
     fv.textContent = st.fish ? `at least ${st.fish}` : "any";
@@ -2745,7 +2958,7 @@ window.streamFilter = (function () {
   // hide and show the streams (the page's own way), then tell the page (its links to the other map: "streamfilter")
   function apply() {
     clearTimeout(timer); timer = 0;
-    const key = [st.fish, st.sqmi, st.sqmax, st.cfs, st.cfsmax, st.sp, st.rec].join("|");
+    const key = [st.fish, st.sqmi, st.sqmax, st.cfs, st.cfsmax, st.sp, st.rec, st.score].join("|");
     if (key !== applied) { applied = key; o.apply(on() ? pass : null); }
     render();
     document.dispatchEvent(new CustomEvent("streamfilter", {detail: Object.assign({}, st)}));
@@ -2864,7 +3077,7 @@ window.streamFilter = (function () {
       sr.querySelector(".sfrec input").addEventListener("change", e => set({rec: e.target.checked}, true));
     }
 
-    const clear = () => { Object.assign(st, NONE); apply(); };
+    const clear = () => { Object.assign(st, NONE, {score: st.score}); apply(); };      // (the score chosen stays)
     el.querySelector(".sfclr").addEventListener("click", clear);
     note = o.note;
     note.classList.add("sfnote");
@@ -2964,18 +3177,22 @@ window.streamFilter = (function () {
           lakePass: p => !st.sp || (st.rec ? recorded(p || {}, st.sp) : hasSp(p || {}, st.sp)),
           // "&fish=60&sqmi=5-25&cfs=3-15&trout=brook" for the link to the other map ("" unfiltered; "&sqmi=5" without a
           // most, "&sqmi=0-25" without a least, the same for "&cfs="; "&trout=brook-recorded": recorded only)
-          part: () => (st.fish ? "&fish=" + st.fish : "") +
+          part: () => (st.score ? "&score=" + (st.score === "s" ? "stocked" : "best") : "") +
+                      (st.fish ? "&fish=" + st.fish : "") +
                       (st.sqmi || st.sqmax ? "&sqmi=" + st.sqmi + (st.sqmax ? "-" + st.sqmax : "") : "") +
                       (st.cfs || st.cfsmax ? "&cfs=" + st.cfs + (st.cfsmax ? "-" + st.cfsmax : "") : "") +
                       (st.sp ? "&trout=" + st.sp + (st.rec ? "-recorded" : "") : ""),
           // the filter as a MapLibre expression (map3d.html): ["all"] unfiltered
-          expr: () => ["all", ...(st.fish ? [[">=", ["to-number", ["get", "fs"], 0], st.fish]] : []),
+          expr: () => ["all", ...(st.fish ? [[">=", scoreExpr(), st.fish]] : []),
                               ...(st.sqmi ? [[">=", ["to-number", ["get", "a"], 0], minKm2(st.sqmi)]] : []),
                               ...(st.sqmax ? [["<", ["to-number", ["get", "a"], 0], maxKm2(st.sqmax)]] : []),
                               ...(st.cfs ? [["all", ["has", "q"], [">=", ["to-number", ["get", "q"], -1], st.cfs]]] : []),
                               ...(st.cfsmax ? [["all", ["has", "q"], ["<=", ["to-number", ["get", "q"], 1e12], st.cfsmax]]] : []),
                               ...(st.sp ? [spExpr()] : [])],
-          state: () => Object.assign({}, st)};
+          state: () => Object.assign({}, st),
+          // the chosen score (above): "" wild, "s" stocked, "b" the better; setScore changes it and filters again
+          score: () => st.score, scoreOf, scoreExpr, scoreName: k => SCORES[k === undefined ? st.score : k],
+          setScore: k => { st.score = k || ""; if (o) apply(); }};
 })();
 </script>
 <script>// Stream specs in the stream popups, and "Similar streams" (the user, 2026-11-25, after an r/bluelining thread on an
@@ -3930,10 +4147,56 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   const rampX = v => ["step", v, LOWCOL, ...RAMP.flatMap((c, i) => [LOW + (100 - LOW) * i / RAMP.length, c])];
   const wX = v => ["case", ["<", v, LOW], WO, ["max", WO, ["+", 1.6, ["/", ["*", 2.4, ["-", v, LOW]], 100 - LOW]]]];
   const oX = v => ["case", ["<", v, LOW], ["*", OPO, 0.6], OPO];
-  const FSV = ["to-number", ["get", "fs"], 0];
-  const calV = () => ["max", 0, ["index-of", ["slice", ["coalesce", ["get", "hm"], ""], calH, calH + 1], D.tiles.alpha]];
-  const PX = k => ({co: ["at", OC, ["literal", BLUE]], cf: rampX(FSV), wd: WO, wo: WO, wf: wX(FSV), od: OPO, oo: OPO,
-                    of: oX(FSV), cm: rampX(calV()), wm: wX(calV()), om: oX(calV())})[k] || ["get", k];
+  // the score the fish colours show (the key's Wild / Stocked / Best toggle, kept by map_filter.js: the user,
+  // 2026-12-01): the fish score fs (the wild-trout score), the stocked-trout score ss (stocked.py; -1 where a reach has
+  // none: gray, as under LOW) or the better of the two; for "When" the half-month's of each (hm, hs: tiles.py)
+  const scoreK = () => window.streamFilter ? streamFilter.score() : "";
+  const FSV0 = ["to-number", ["get", "fs"], 0], SSV0 = ["to-number", ["get", "ss"], -1];
+  const SV = () => ({s: SSV0, b: ["max", FSV0, SSV0]})[scoreK()] || FSV0;
+  const calOf = key => ["index-of", ["slice", ["coalesce", ["get", key], ""], calH, calH + 1], D.tiles.alpha];
+  const calV = () => scoreK() === "s" ? ["case", ["has", "ss"], ["max", 0, calOf("hs")], -1]
+    : scoreK() === "b" ? ["max", 0, calOf("hm"), calOf("hs")] : ["max", 0, calOf("hm")];
+  const PX = k => ({co: ["at", OC, ["literal", BLUE]], cf: rampX(SV()), wd: WO, wo: WO, wf: wX(SV()), od: OPO, oo: OPO,
+                    of: oX(SV()), cm: rampX(calV()), wm: wX(calV()), om: oX(calV())})[k] || ["get", k];
+  const FALL_KINDS = ["fall", "cascade", "swim", "likely", "possible", "uncheck"];
+  // a fall's icon size: bigger for a taller fall (hm, metres), from 0.62 to 1.12 at 150 ft
+  const FALL_SIZE = ["+", 0.62, ["/", ["min", ["*", ["coalesce", ["get", "hm"], 4], 3.28084], 150], 300]];
+  // the waterfall and swimming icons (44 px, shown at 22): a waterfall, a lighter cascade, a swimmer for a known
+  // swimming hole, a paler one for a likely plunge pool; on a white disc in a bold dashed ring, what only the terrain
+  // shows: an unmapped fall (blue), a possible pool (teal)
+  function fallIcon(kind) {
+    const S = 44, c = document.createElement("canvas");
+    c.width = c.height = S;
+    const g = c.getContext("2d");
+    const ring = (fill, stroke, w, dash) => { g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 3, 0, 7); g.fillStyle = fill; g.fill();
+      g.lineWidth = w; g.strokeStyle = stroke; if (dash) g.setLineDash(dash); g.stroke(); g.setLineDash([]); };
+    g.lineCap = "round"; g.lineJoin = "round";
+    if (kind === "uncheck") {
+      ring("#fff", "#1971c2", 3.5, [5, 3]);
+      g.strokeStyle = "#1971c2"; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(12, 13); g.lineTo(26, 13); g.quadraticCurveTo(30, 13, 30, 18); g.lineTo(30, 30); g.stroke();
+      g.beginPath(); g.moveTo(24, 18); g.lineTo(24, 30); g.stroke();
+      g.beginPath(); g.moveTo(13, 34); g.quadraticCurveTo(18, 30, 22, 34); g.quadraticCurveTo(27, 38, 32, 34); g.stroke();
+    } else if (kind === "fall" || kind === "cascade") {
+      ring(kind === "fall" ? "#1971c2" : "#4dabf7", "#fff", 3);
+      g.strokeStyle = "#fff"; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(12, 13); g.lineTo(26, 13); g.quadraticCurveTo(30, 13, 30, 18); g.lineTo(30, 30); g.stroke();
+      g.beginPath(); g.moveTo(24, 18); g.lineTo(24, 30); g.stroke();
+      g.beginPath(); g.moveTo(13, 34); g.quadraticCurveTo(18, 30, 22, 34); g.quadraticCurveTo(27, 38, 32, 34); g.stroke();
+    } else if (kind === "possible") {
+      ring("#fff", "#0c8599", 3.5, [5, 3]);
+      g.strokeStyle = "#0c8599"; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(12, 24); g.quadraticCurveTo(17, 19, 22, 24); g.quadraticCurveTo(27, 29, 32, 24); g.stroke();
+    } else {
+      ring(kind === "swim" ? "#0c8599" : "#15aabf", "#fff", 3);
+      g.fillStyle = "#fff"; g.beginPath(); g.arc(28, 15, 4, 0, 7); g.fill();
+      g.strokeStyle = "#fff"; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(11, 25); g.quadraticCurveTo(16, 20, 21, 25); g.quadraticCurveTo(26, 30, 32, 25); g.stroke();
+      g.beginPath(); g.moveTo(11, 32); g.quadraticCurveTo(16, 27, 21, 32); g.quadraticCurveTo(26, 37, 32, 32); g.stroke();
+    }
+    return g.getImageData(0, 0, S, S);
+  }
+  window.fallIcon = fallIcon;         // map_shell.js: the list's icons
   const labelPts = {type: "FeatureCollection", features: []};
   D.drains.forEach(d => {
     if (!d.lab) return;
@@ -4020,6 +4283,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   const showPin = window.mapTools ? mapTools.pin(map, D.tiles.view) : () => {};
 
   let mode = "d", focus = null;
+  const LO_OP = 0.6;              // streams-lo's opacity (dimmed with the others by the focus and "Similar streams")
   let openAt = null;   // opens a feature's popup (wireInteraction)
   let calH = null;     // the half-month the fish colours are for (the trout calendar's "When"; null: any time)
   const focusMul =() => focus ? ["case", ["==", ["get", "d"], focus], 1, 0.1] : 1;
@@ -4135,6 +4399,12 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     }
 
     // streams: white casing on order 3+, then the coloured lines, big rivers drawn last
+    // the smaller streams before their own zoom (tiles.py streams-lo, the user 2026-12-01: "i like how it shows how much
+    // water there is around"): thin light lines under all the others, up to zoom 10, where every reach has its own line
+    if (window.StreamsTiles && ((D.tiles || {}).layers || []).includes("streams-lo"))
+      map.addLayer({id: "streams-lo", type: "line", source: "vt", "source-layer": "streams-lo", maxzoom: 10,
+        layout: {"line-cap": "round", "line-join": "round"},
+        paint: {"line-color": "#4f8fc9", "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.4, 9, 0.8], "line-opacity": LO_OP}});
     // the best remote trout water (fish score 55+), a wide orange band under the streams, as the 2D map had it
     map.addLayer({id: "best", type: "line", source: "streams", layout: {visibility: "none", "line-cap": "round", "line-join": "round"},
       filter: ["all", [">=", ["to-number", ["get", "fs"], 0], 55], ["!", ["has", "lk"]]],
@@ -4150,7 +4420,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     map.addLayer({id: "streams", type: "line", source: "streams",
       layout: {"line-cap": "round", "line-join": "round", "line-sort-key": ["get", "o"]},
       paint: {"line-color": ["get", "cd"], "line-width": zw("wd", HOVER(3)), "line-opacity": PX("od")}});
-    ov.unshift(["streams", "Streams (≥0.4 sq mi; ≥0.1 if named or year-round)", "<span style='color:#1864ab'>━</span>", ["halo", "like-glow", "streams"], true],
+    ov.unshift(["streams", "Streams (≥0.4 sq mi; ≥0.1 if named or year-round)", "<span style='color:#1864ab'>━</span>", ["streams-lo", "halo", "like-glow", "streams"], true],
                ["basins", "Drainage outlines &amp; names", "<span style='color:#3d4651'>▭</span>",
                 ["fork-fill", "fork-line", "divide", "dlab", "flab"], true]);
 
@@ -4278,10 +4548,28 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
                 "circle-stroke-color": "#fff", "circle-stroke-width": 1.2}});
       ov.push([id, "Drops: " + k, `<span style='color:${c}'>●</span>`, [id, id + "-pool"]]);
     });
+    // Waterfalls and swimming holes (the user, 2026-12-01, option 3 of falls-swim): an icon by kind (06_map.py ic: a
+    // waterfall, a cascade, a known swimming hole, a likely plunge pool; dashed for what only the terrain shows, an
+    // unmapped fall or a possible pool: "the unmapped ones are critical to include"), bigger for a taller fall; where they crowd the higher rank (rk) shows; names and heights (lb) from zoom 10.5.
+    // One switch for both layers. The icons are drawn here (fallIcon), and the sheet's list (map_shell.js) uses them.
+    FALL_KINDS.forEach(k => { if (!map.hasImage("fi-" + k)) map.addImage("fi-" + k, fallIcon(k), {pixelRatio: 2}); });
+    const fallLayout = {visibility: "none", "icon-image": ["concat", "fi-", ["coalesce", ["get", "ic"], "fall"]],
+      "icon-size": ["interpolate", ["linear"], ["zoom"], 7, ["*", 0.8, FALL_SIZE], 13, ["*", 1.2, FALL_SIZE]],
+      "symbol-sort-key": ["-", 0, ["coalesce", ["get", "rk"], 0]], "icon-allow-overlap": ["step", ["zoom"], false, 12, true],
+      "icon-padding": 1, "text-field": ["step", ["zoom"], "", 10.5, ["coalesce", ["get", "lb"], ""]], "text-size": 11.5,
+      "text-font": ["Noto Sans Medium"], "text-offset": [0, 1.25], "text-anchor": "top", "text-optional": true,
+      "text-max-width": 9, "text-line-height": 1.1};
+    const fallPaint = {"text-color": "#0b3d91", "text-halo-color": "#fff", "text-halo-width": 1.6};
+    const fallIds = [];
+    if (D.unmapped) {
+      src("unmapped", D.unmapped);
+      map.addLayer({id: "unmapped", type: "symbol", source: "unmapped", layout: fallLayout, paint: Object.assign({}, fallPaint, {"text-color": "#495057"})});
+      fallIds.push("unmapped");
+    }
     src("falls", D.falls);
-    map.addLayer({id: "falls", type: "circle", source: "falls", layout: {visibility: "none"},
-      paint: {"circle-radius": 5.5, "circle-color": "#74c0fc", "circle-stroke-color": "#0b3d91", "circle-stroke-width": 2}});
-    ov.push(["falls", (D.lbl || {}).falls || "Known waterfalls (OSM + NHD + CDFW surveys)", "<span style='color:#0b3d91'>◆</span>", ["falls"]]);
+    map.addLayer({id: "falls", type: "symbol", source: "falls", layout: fallLayout, paint: fallPaint});
+    fallIds.push("falls");
+    ov.push(["falls", (D.lbl || {}).falls || "Waterfalls & swimming holes", "<span style='color:#1971c2'>◆</span>", fallIds]);
     if (D.gauges) {
       src("gauges", D.gauges);
       map.addLayer({id: "gauges", type: "circle", source: "gauges", layout: {visibility: "none"},
@@ -4440,6 +4728,8 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     map.setPaintProperty("streams", "line-opacity", ["*", PX("o" + k), focusMul(), likeMul(0.12)]);
     map.setPaintProperty("like-glow", "line-width", zw("w" + k, 7));
     map.setPaintProperty("halo", "line-width", zw("w" + k, 2.6));
+    if (map.getLayer("streams-lo")) map.setPaintProperty("streams-lo", "line-opacity",
+      ["*", LO_OP, focus ? ["case", ["==", ["get", "d"], focus], 1, 0.1] : 1, likeMul(0) === 1 ? 1 : 0.12]);
     map.setPaintProperty("halo", "line-opacity", ["*", focus ? ["case", ["==", ["get", "d"], focus], 0.85, 0] : 0.85, likeMul(0)]);
     map.setPaintProperty("fork-fill", "fill-opacity", mode !== "d" ? 0 : focus ? ["case", ["==", ["get", "drainage"], focus], 0.1, 0.02] : 0.08);
     map.setPaintProperty("divide", "line-opacity", focus ? ["case", ["==", ["get", "drainage"], focus], 0.7, 0.2] : 0.6);
@@ -4453,14 +4743,23 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("on", b.dataset.m === mode));
     const key = document.getElementById("key");
     if (mode === "f") {
-      const tc = window.troutCal && troutCal.ready() ? troutCal : null;
-      key.innerHTML = focusBar() + `<div class="ramp"><i style="background:${LOWCOL};flex:.9"></i>${RAMP.map(c => `<i style="background:${c}"></i>`).join("")}</div>
-        <div class="rl"><span>0</span><span>${LOW}</span><span>fish score</span><span>100</span></div>` +
-        (tc ? `<label class="calwhen">When <select>${[`<option value="">any time (the fish score)</option>`].concat(
+      const tc = window.troutCal && troutCal.ready() ? troutCal : null, sk = scoreK();
+      const SN = {"": "wild trout score", s: "stocked trout score", b: "best of wild and stocked"};
+      // Wild / Stocked / Best of the two (map_filter.js keeps the choice: the slider and the link follow it)
+      key.innerHTML = focusBar() + (window.streamFilter ? `<div class="seg sco" role="group" aria-label="Which score">` +
+        [["", "Wild"], ["s", "Stocked"], ["b", "Best"]].map(([k, w]) =>
+          `<button type="button" data-k="${k}" aria-pressed="${k === sk}"${k === sk ? ' class="on"' : ""}>${w}</button>`).join("") + `</div>` : "") +
+        `<div class="ramp"><i style="background:${LOWCOL};flex:.9"></i>${RAMP.map(c => `<i style="background:${c}"></i>`).join("")}</div>
+        <div class="rl"><span>0</span><span>${LOW}</span><span>${SN[sk]}</span><span>100</span></div>` +
+        (tc ? `<label class="calwhen">When <select>${[`<option value="">any time (the score)</option>`].concat(
           Array.from({length: 24}, (_, h) => `<option value="${h}"${h === calH ? " selected" : ""}>${tc.name(h)}` +
             `${h === tc.now() ? " (now)" : ""}</option>`)).join("")}</select></label>` : "") +
-        `<div class="dm">${calH === null || !tc ? `Gray = under ${LOW} (dry, tiny or burned). Wider = better.`
-          : `The fish score × how ${tc.name(calH)} rates on each creek (trout calendar, in its popup). Gray = under ${LOW}.`}</div>`;
+        `<div class="dm">${(sk === "s" ? "Stocked water only, rated in its stocking or delayed-harvest season; no remoteness. "
+            : sk === "b" ? "The better of the wild and the stocked score on each creek. " : "") +
+          (calH === null || !tc ? `Gray = ${sk === "s" ? "not stocked or " : ""}under ${LOW}${sk ? "" : " (dry, tiny or burned)"}. Wider = better.`
+          : `The score × how ${tc.name(calH)} rates on each creek (trout calendar, in its popup)` +
+            (sk ? "; stocked water out of its season counts a third" : "") + `. Gray = under ${LOW}.`)}</div>`;
+      key.querySelectorAll(".sco button").forEach(b => b.onclick = () => { streamFilter.setScore(b.dataset.k); restyle(); });
       const sel = key.querySelector(".calwhen select");
       if (sel) sel.onchange = () => { calH = sel.value === "" ? null : +sel.value; restyle(); };
     } else if (mode === "o") {
@@ -4546,6 +4845,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       const k = ["all", lakesOn ? ["!", ["has", "lk"]] : ["all"], window.streamFilter ? streamFilter.expr() : ["all"]];
       const set = (id, f) => { if (map.getLayer(id)) map.setFilter(id, f); };
       set("streams", k);
+      set("streams-lo", ["boolean", !(window.streamFilter && streamFilter.expr().length > 1)]);   // a filter on: the reaches it lets through only
       set("halo", ["all", [">=", ["get", "o"], 3], k]);
       const le = window.streamSpecs && streamSpecs.expr();
       set("like-glow", le ? ["all", k, le] : ["boolean", false]);
@@ -4658,13 +4958,15 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   function wireInteraction() {
     const routes = window.routesMaplibre ? routesMaplibre(map, D) : null;   // a reach's route (map_routes.js)
     const tip = new maplibregl.Popup({closeButton: false, closeOnClick: false, className: "tip", offset: 12, maxWidth: "300px"});
-    const hoverIds = ["poi-trailhead", "poi-parking", "poi-access", "pct-core", ...trailLineIds, ...roadCoreIds, "streams", "falls", "gauges", "trout", "springs", "trailheads", "closures", "fires", "lakes", "lake-depth", "wild_trout_waters", "wilderness",
+    const hoverIds = ["poi-trailhead", "poi-parking", "poi-access", "pct-core", ...trailLineIds, ...roadCoreIds, "streams", "falls", "unmapped", "gauges", "trout", "springs", "trailheads", "closures", "fires", "lakes", "lake-depth", "wild_trout_waters", "wilderness",
                       "critical_habitat", "non_fs_land", ...Object.keys(D.drop_colors).map((_, i) => "drop" + i), "land", "land-p", "parcels-f", "bedrock"]
       .filter(id => map.getLayer(id));
     const tipHtml = (id, p) => {
-      if (id === "streams") return `<b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where(p)}</div>Order ${p.o} · ${SQMI(p.a)} · ${esc(p.fl)} · fish ${p.fs}`;
+      if (id === "streams") return `<b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where(p)}</div>Order ${p.o} · ${SQMI(p.a)} · ${esc(p.fl)} · wild ${p.fs}` +
+        (p.ss != null ? ` · stocked ${p.ss}` : "");
       if (id.startsWith("drop")) return `${FEET(p.h)} drop · ${esc(p.s)}`;
       if (id === "falls") return `${esc(p.name)} (${esc(p.src)})` + (p.note ? `<br><span class="dm">${esc(p.note)}</span>` : "");
+      if (id === "unmapped") return esc((p.lb || "Unmapped fall").replace("\n", " · ")) + `<br><span class="dm">found in the elevation data, not checked</span>`;
       if (id === "trout" || id === "springs") return esc(p.tip);
       if (id === "closures") return `<b>${esc(p.road)}</b> · ${esc(p.severity)}<br>${esc(p.when)} ${esc(p.reason)}` +
                                     (p.times ? `<br><span class="dm">Approach times: ${esc(p.times)}</span>` : "");
@@ -5334,10 +5636,16 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     const cells = cal.map(c => { const [lab, q] = cls(c);
       return `<i class="${q}${c.h === nowH ? " now sel" : ""}" title="${hName(c.h)}: ${lab} ${c.score}"></i>`; }).join("");
     const [best, worst] = summary(cal);
+    // a delayed-harvest section: its catch-and-release window under the half-months (the one legal season the maps
+    // show, the user's "DH windows only", 2026-12-01), from the stocked score's season (map_score.js ssParts, stocked.py)
+    const sr = window.ssParts ? window.ssParts(p) : null, dhw = sr && sr.dh && sr.how === "d" ? sr.hs : null;
+    const dhBand = dhw ? `<div class="caldh" title="Delayed harvest">${Array.from({length: 24}, (_, h) =>
+      `<i${dhw.has(h) ? ' class="on"' : ""}></i>`).join("")}</div>` : "";
     return `<tr class="calr"><td colspan="2" class="calc"><div class="calh"><span class="calt">Best time</span> ${best}</div>` +
-      `<div class="cal" data-k="${key}" onclick="calTap(event,this)"><div class="cals">${cells}</div>` +
+      `<div class="cal" data-k="${key}" onclick="calTap(event,this)"><div class="cals">${cells}</div>${dhBand}` +
       `<div class="calm">${MON.map(m => `<span>${m[0]}</span>`).join("")}</div></div>` +
       (worst ? `<div class="calw"><span class="calt">Worst</span> ${worst}</div>` : "") +
+      (p.dh ? `<div class="calw"><span class="calt">${dhBand ? '<i class="caldk"></i>' : ""}Delayed harvest</span> ${esc(p.dh.replace(/^Delayed harvest /, ""))}</div>` : "") +
       (sw.length ? `<div class="calw"><span class="calt">Spawning</span> ${esc(spawnLine(sw))}</div>` : "") +
       (ox.length ? `<div class="calw"><span class="calt">Oxygen</span> ${esc(oxLine(ox))}</div>` : "") +
       `<div class="cald">${detail(cal, nowH, nowH, p.g, sw, ox)}</div></td></tr>`;
@@ -5378,6 +5686,8 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       ".cals{display:grid;grid-template-columns:repeat(24,1fr);gap:1px}.cals i{height:16px;border-radius:2px;position:relative}" +
       ".cals i.sel{box-shadow:0 0 0 1.5px #fff,0 0 0 3px #1d1d1f;z-index:1}" +
       ".cals i.now::after{content:'';position:absolute;left:50%;bottom:2px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#fff}" +
+      ".caldh{display:grid;grid-template-columns:repeat(24,1fr);gap:1px;margin-top:2px}.caldh i{height:4px;border-radius:1px}" +
+      ".caldh i.on,.caldk{background:#e8590c}.caldk{display:inline-block;width:10px;height:4px;border-radius:1px;margin:0 4px 2px 0}" +
       ".calm{display:grid;grid-template-columns:repeat(12,1fr);font-size:10px;color:#6b7280;text-align:center;margin-top:1px}" +
       ".q4{background:#104281}.q3{background:#1c5cab}.q2{background:#2a78d6}.q1{background:#5598e7}.q0{background:#86b6ef}" +
       ".cald{margin-top:4px;padding:4px 6px;background:#f4f6f8;border-radius:6px;line-height:1.35}" +
