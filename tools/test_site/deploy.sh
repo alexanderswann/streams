@@ -79,7 +79,10 @@ else
   say "1. root: a fresh clone of baseline $B ($(sed -n 2p $ROOT/BASELINE.txt | cut -c9-80))"
   mv $ROOT/scripts $ROOT/.base_scripts || exit 1
 fi
-git -C $P archive main | tar -x -C $ROOT || die "main's tree did not unpack"
+# main's tree, but output/: its tracked pages (output/<map>/profiles.html) are old copies a build replaces with
+# scripts/profiles.html; unpacked over a built map they broke its creek profiles (2026-12-02)
+git -C $P archive main -- $(git -C $P ls-tree --name-only main | grep -vx output) | tar -x -C $ROOT ||
+  die "main's tree did not unpack"
 for i in {1..${#patches}}; do
   (( ${#patches} )) || break
   (cd $ROOT && git apply --check $patches[$i] 2>&1 && git apply $patches[$i]) ||
@@ -128,6 +131,8 @@ for m in $MAPS; do
       { tail -15 $H/logs/rebuild_$m.log; die "the rebuild of $m failed ($H/logs/rebuild_$m.log)"; }
     done_+=("$what rebuilt in $(( ($(date +%s) - t0 + 59) / 60 )) min")
   fi
+  # the creek profiles' page as 12_profiles leaves it (it copies scripts/profiles.html beside its data at its end)
+  [[ -f $ROOT/output/$m/profiles_index.js ]] && cp $ROOT/scripts/profiles.html $ROOT/output/$m/profiles.html
   rebuilt[$m]=${(j:; :)done_:-nothing it shows changed since its last build}
   say "   $m: $rebuilt[$m]"
 done
