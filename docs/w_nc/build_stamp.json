@@ -3121,7 +3121,7 @@
    "code": {
     "scripts/06p_pages.py": "8e9b1e45b129ad866333f9fd08c8a97f24f4902e",
     "scripts/build_stamp.py": "fc0494c9dd2efc882e71071280dab88aacbb0bce",
-    "scripts/config.py": "ed36eff30c562cb476d564ce53dbd559f7c19c56",
+    "scripts/config.py": "4559f6e129f3a8f814f7d3b73daa6f382363a51b",
     "scripts/layer_order.js": "69b59809ccae23be68e565d24ebcadc266946ecb",
     "scripts/map3d.html": "4f62021fe6e7d425bd521bfaac6bb320088248e0",
     "scripts/map_calendar.js": "96138b99472e59b7043f7d527fc574b62caf72e6",
@@ -3140,23 +3140,23 @@
     "scripts/troutcal.py": "4636d464fae3560bc560587f9e2aa6547e7c70e2",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "cd09b491ca49f0cec142d455e34206077a1c30ce",
+   "commit": "f23d9433ce535b962a5694c9e1f3abacbf5d3f92",
    "edited_during": [],
-   "ended": 1796241079.061101,
-   "ended_at": "2026-12-02 11:51:19",
-   "pid": 25281,
-   "started": 1796241078.709057,
-   "started_at": "2026-12-02 11:51:18",
+   "ended": 1796252373.886368,
+   "ended_at": "2026-12-02 14:59:33",
+   "pid": 51064,
+   "started": 1796252373.599106,
+   "started_at": "2026-12-02 14:59:33",
    "status": "ended",
    "step": "06p_pages",
    "uncommitted": [],
    "wrote": {
     "stream_map.html": [
-     1796241079060923279,
+     1796252373885752912,
      443075
     ],
     "stream_map_3d.html": [
-     1796241079059848801,
+     1796252373884506931,
      443037
     ]
    }

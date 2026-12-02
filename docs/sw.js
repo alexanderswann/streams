@@ -22,7 +22,7 @@
 // a connection (offline.js registers it with updateViaCache "none", so the browser asks the site for it each time, past
 // its HTTP cache), and skipWaiting / clients.claim below put the new worker in charge at once, open pages included.
 // web/sw-passthrough.js, published in its place, is the kill switch: a worker that answers nothing.
-const VERSION = "2026-12-02a";   // shown on the no-connection page; change it to send this file out again as it is
+const VERSION = "2026-12-02b";   // shown on the no-connection page; change it to send this file out again as it is
 const FILES = "streams-files-v1", TILES = "streams-tiles-v1", META = "streams-meta-v1";
 const ROOT = new URL("./", self.location).href;
 const TILE = /^https:\/\/(basemap\.nationalmap\.gov\/arcgis\/rest\/services\/(USGSTopo|USGSImageryOnly)\/MapServer\/tile\/|s3\.amazonaws\.com\/elevation-tiles-prod\/terrarium\/)/;
@@ -89,7 +89,7 @@ async function siteFile(req, u, clientId) {
   if (saved && !top) return part(saved, req);
   if (testOn() && await readTest()) return saved ? part(saved, req) : fallback(req);
   try {
-    if (!saved) return await fetch(req);
+    if (!saved) return await ranged(req);
     const net = await within(fetch(req), 3000), tag = net.headers.get("etag");
     if (net.ok && net.type === "basic" && !net.redirected && !(tag && tag === saved.headers.get("etag"))) {
       const body = await net.clone().blob(), h = new Headers(net.headers);
@@ -114,7 +114,7 @@ async function shared(req, key, clientId) {
   }
   if (testOn() && await readTest()) { const s = await anySaved(files, key); return s ? part(s, req) : fallback(req); }
   try {
-    return await fetch(req);
+    return await ranged(req);
   } catch (err) {
     const s = await anySaved(files, key);
     return s ? part(s, req) : fallback(req);
@@ -149,6 +149,20 @@ async function anySaved(files, key) {
   for (const a of recs) { const r = await files.match(key + "?offline-v=" + a.files[key]); if (r) return r; }
   for (const k of await files.keys()) if (k.url.startsWith(key + "?offline-v=")) return files.match(k);
   return (await files.match(key)) || null;
+}
+
+// A file of the site from the network. A byte range (an area's tile files where they aren't saved: map.pmtiles,
+// detail.pmtiles...) must come back as that range (206): pmtiles refuses a whole file ("Server returned no
+// content-length header or content-length exceeding request"). Every publish gives every file on the site a new ETag
+// (Pages' ETag is the file's time and size), and a browser holding parts of the old file in its HTTP cache asks for a
+// part it lacks "If-Range" the old ETag; the site then sends the whole new file (200), which Chrome hands on as the
+// answer to the range (2026-12-02: the first load after the publish of 39cd2ca drew few creeks, a reload all). Such an
+// answer is dropped unread and the range asked again past the HTTP cache.
+async function ranged(req) {
+  const r = await fetch(req);
+  if (r.status !== 200 || !req.headers.has("range")) return r;
+  if (r.body) r.body.cancel().catch(() => {});
+  return fetch(req, {cache: "no-store"});
 }
 
 // A saved file asked for by a byte range (the maps' vector tiles, map.pmtiles and detail.pmtiles: lib/streams/
