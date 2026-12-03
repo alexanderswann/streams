@@ -1963,7 +1963,7 @@ def drop_creek(stream, pt, lat, lon):
 _kp_xy = gpd.GeoSeries(gpd.points_from_xy(kp_ll.lon, kp_ll.lat), crs=4326).to_crs(EPSG).values
 _drop_creek = {i_: drop_creek(s_, p_, round(la_, 5), round(lo_, 5)) if st_ in creekprofiles.PROFILE_DROPS else None
                for i_, s_, st_, p_, la_, lo_ in zip(kp_ll.index, kp_ll.stream, kp_ll.status, _kp_xy, kp_ll.lat, kp_ll.lon)}
-drops3d = []
+_drop_html = {}
 
 # magenta / yellow / violet: validated all-pairs for color-blind separation and kept clear of the blue-green streams;
 # drops at mapped waterfalls are neutral ink (same encoding as profiles.html)
@@ -2003,20 +2003,13 @@ for r in kp_ll.rename(columns={"pass": "pass_n"}).itertuples():   # "pass" is a 
     folium.CircleMarker([r.lat, r.lon], radius=3 + min(r.drop_m, 80) / 8, color=color[r.status], weight=1.5,
                         fill=True, fill_opacity=0.7, popup=folium.Popup(html, max_width=300),
                         tooltip=f"{ft(r.drop_m)} drop").add_to(groups[r.status])
-    drops3d.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [r.lon, r.lat]},
-                    "properties": {"s": r.status, "c": color[r.status], "h": round(float(r.drop_m), 1), "html": html,
-                                   "pool": [r.pool_lon, r.pool_lat] if r.status in SHOW else None}})
+    _drop_html[r.Index] = html          # its card's "From the terrain data" (the drop layers: below)
     if r.status in SHOW:
         folium.CircleMarker([r.pool_lat, r.pool_lon], radius=3, color="#0b7285", fill=True, fill_opacity=1,
                             tooltip="plunge pool / base").add_to(groups[r.status])
 for g in groups.values():
     g.add_to(m)
-X3D["drops"] = {"type": "FeatureCollection", "features": drops3d}
-X3D["drop_colors"] = color
-# The drop layers by status and their pools stay beside falls-finder-v2's finds (the user, 2026-12-02: "i did not ask to
-# fully get rid of all of these, i like them because the pool is different than the drop but i dont think the way it is
-# being displayed on the map is the best, bring back all of the different options but make the UI better"): the
-# layer panel's "All drops found in the terrain" keeps every status and the pools; their display is being redone
+X3D["drop_colors"] = color          # the drop layers themselves: after the unmapped finds (below)
 # Diamond and triangle symbols as small SVG icons: folium's RegularPolygonMarker (leaflet-dvf) needs the SVG renderer
 # and throws on this canvas map whenever the layer is shown and the map moves
 FALL_SVG = ('<svg width="16" height="16" viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" '
@@ -2210,7 +2203,7 @@ if FF is not None and len(_pp):
     _pl = gpd.GeoSeries([g for g in _pl if g is not None], crs=EPSG).to_crs(4326)
     _pp_xy = list(zip(_xy.x.values, _xy.y.values))
     _pp_pool = [([round(a_, 5), round(b_, 5)], m_) for a_, b_, m_ in zip(_pl.x.values, _pl.y.values, _pm)]
-_pools = []
+_pools, _find_at = [], {}
 # each find's drop top (its own point), in metres: where its profile link is measured (below)
 _pp_top = gpd.GeoSeries(gpd.points_from_xy(_pp.lon, _pp.lat), crs=4326).to_crs(EPSG).values if len(_pp) else []
 for (x_, y_), r, j_, (pl_, pm_), fn_, pt_ in zip(_pp_xy, _pp.itertuples(), _pp_reach, _pp_pool, _foot_nm, _pp_top):
@@ -2246,8 +2239,122 @@ for (x_, y_), r, j_, (pl_, pm_), fn_, pt_ in zip(_pp_xy, _pp.itertuples(), _pp_r
                                   "lb": ("Possible pool" if pool else "Unmapped fall") + "\n" + height_text(hm_, hs_),
                                   **info, **lk}})
     fs_list["u"].append([round(x_, 5), round(y_, 5), "Possible pool" if pool else kind_, ic, hm_, hs_, info.get("cr"), info.get("akm"), rk, cf])
+    if FF is not None and pd.notna(getattr(r, "did", np.nan)):
+        _find_at[r.did] = (cf, hm_, run_)      # the drop layers' twin of this find (below): its height as the finds give it
 X3D["unmapped"] = {"type": "FeatureCollection", "features": _pools}
 LBL["find_links"] = 1      # the unmapped finds carry pq, pt where their profile draws them; the page guesses no other (map3d.html)
+# ---- The drops found in the terrain, each status a layer of its own in "All drops found in the terrain" (the user,
+# 2026-12-02: "i did not ask to fully get rid of all of these, i like them because the pool is different than the drop
+# but i dont think the way it is being displayed on the map is the best, bring back all of the different options but
+# make the UI better"). Every mark says what it is (map3d.html draws them, map_shell.js dropCard is their card):
+#   drops       a drop's top: an icon by status (drop_what: its short name, what the status means in plain words),
+#               on the drawn creek (snapped to the nearest drawn reach within DROP_ON_CREEK_M; a drop farther off every
+#               drawn creek isn't drawn), with a label (lb: what it is and its height) from zoom 13;
+#   drop_pools  its pool or base (the statuses SHOW: 05_score.py's pool_lat, pool_lon), at its foot on the drawn creek;
+#   drop_links  the creek between the two, so a drop and its pool read as one find.
+# The pool and the line open the drop's card (di: the drop's number; their tiles carry its detail key, tiles.py). A
+# drop that is a listed fall (matches mapped waterfall: the listed fall nearest it within DROP_TWIN_M) stands at that
+# fall's icon (tw "f"): with the Waterfalls & swimming holes layer on, the page hides its own mark and label (the fall's
+# icon is the drop) and keeps its pool and line. One 05f_falls.py shows as an unmapped find (tw "u") keeps its own top
+# and takes the find's height (one height for one drop); with that layer on, the page hides all its marks: the find's
+# icon (at its top, or at its pool for a possible pool) and card stand for the drop and its pool. A drop's card says
+# how far its mark moved onto the creek (sn, m), where its pool is (pm: along the creek from the top, m) and whose twin
+# it is (kf: the listed fall's name; ucf: the find's confidence).
+DROP_ON_CREEK_M, DROP_TWIN_M = 60, 200
+from shapely.ops import substring as _substring
+from shapely.geometry import mapping as _mapping
+DROP_WHAT = {   # n: the label's word; t: the card's plain words; the status names stay as the layer list gives them
+    "unmapped waterfall-like step": ("Step", "A sharp step in the creek, steep like a waterfall, that no map or "
+                                     "waterfall guide lists. Nobody has checked it: it may be a fall."),
+    "unmapped short fall (big creek)": ("Short fall", "A short, sharp drop on a big creek (a ledge or a small fall) "
+                                        "that no map lists. Nobody has checked it."),
+    "unmapped cascade": ("Cascade", "The creek steepens into a run of small drops here (a cascade), not one plunge. "
+                         "No map lists it, and nobody has checked it."),
+    "matches mapped waterfall": ("Fall", "The terrain's drop at a waterfall a map or guide lists."),
+    "steep reach": ("Steep reach", "A steep stretch of creek with no single step: rapids or boulders, most likely "
+                    "no fall."),
+    "dam / weir": ("Dam", "A dam or weir: the drop is built, not a fall."),
+    "likely DEM artifact": ("Artifact", "A step in the elevation data, not in the creek, most likely; nothing to see "
+                            "on the ground."),
+}
+_dk_ll = gpd.GeoSeries(gpd.points_from_xy(kp_ll.lon, kp_ll.lat), crs=4326).to_crs(EPSG).values
+_dk_pool = gpd.GeoSeries(gpd.points_from_xy(kp_ll.pool_lon.fillna(kp_ll.lon), kp_ll.pool_lat.fillna(kp_ll.lat)),
+                         crs=4326).to_crs(EPSG).values
+_dk_reach, _dk_preach = near_reach(_dk_ll), near_reach(_dk_pool)
+_kf_tree = shapely.STRtree(_kf_m) if len(_kf_m) else None
+_kf_label = [fall_label(r_) for r_ in known_falls.itertuples()]
+_to_ll = lambda gs: gpd.GeoSeries(gs, crs=EPSG).to_crs(4326).values
+_drop_feats, _pool_feats, _link_feats, _off, _moved = [], [], [], 0, []
+for k_, r in enumerate(kp_ll.itertuples()):
+    j_ = _dk_reach[k_]
+    top = _dk_ll[k_]
+    if j_ < 0 or shapely.distance(top, _rg[j_]) > DROP_ON_CREEK_M:
+        _off += 1
+        continue
+    ln_ = _rg[j_]
+    at_ = ln_.project(top)
+    top_c = ln_.interpolate(at_)                 # on the drawn creek
+    sn_ = float(shapely.distance(top, top_c))
+    tw_, kfn_, ucf_ = None, None, None
+    if r.status == "matches mapped waterfall" and _kf_tree is not None:
+        i_ = _kf_tree.nearest(top)
+        if shapely.distance(top, _kf_m[i_]) <= DROP_TWIN_M:
+            tw_, kfn_, top_c = "f", _kf_label[i_], _kf_m[i_]
+    did_ = getattr(r, "did", None)
+    hm_, run_ = round(float(r.drop_m), 1), r.run_m
+    if tw_ is None and did_ in _find_at:          # an unmapped find: its own top on the creek, the find's height (one
+        ucf_, hm_, run_ = _find_at[did_]           # height for one drop: 05f's steepest stretch, not the whole run)
+        tw_ = "u"
+    lb_ = (kfn_ or DROP_WHAT.get(r.status, ("Drop",))[0]) + " " + height_text(hm_, "t").replace(" drop", "")
+    pool_ll, pm_, link = None, None, None
+    if r.status in SHOW and pd.notna(r.pool_lat):
+        jp = _dk_preach[k_]
+        if jp >= 0 and shapely.distance(_dk_pool[k_], _rg[jp]) <= DROP_ON_CREEK_M:
+            if jp == j_:                           # along the same drawn reach: the creek between them
+                bt_ = ln_.project(_dk_pool[k_])
+                pool_c = ln_.interpolate(bt_)
+                link = _substring(ln_, min(at_, bt_), max(at_, bt_)) if abs(bt_ - at_) > 1 else None
+                pm_ = abs(bt_ - at_)
+            else:                                  # its foot on the next reach: a straight line
+                pool_c = _rg[jp].interpolate(_rg[jp].project(_dk_pool[k_]))
+                pm_ = float(shapely.distance(top_c, pool_c))
+            if tw_ == "f" or link is None:
+                link = shapely.LineString([top_c, pool_c]) if shapely.distance(top_c, pool_c) > 1 else None
+            pool_ll = pool_c
+    di = len(_drop_feats)
+    # the tiles keep s, c, h, lb, tw (style, label, filter); the rest comes with the tap (tiles.py)
+    tp = {"s": r.status, "c": color[r.status], "h": hm_, "lb": lb_, **({"tw": tw_} if tw_ else {})}
+    g_ = _to_ll([top_c])[0]
+    _drop_feats.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [round(g_.x, 6), round(g_.y, 6)]},
+                        "properties": {**tp, "html": _drop_html.get(r.Index, ""),
+                                       "cr": r.stream if isinstance(r.stream, str) and r.stream else None,
+                                       "akm": round(float(r.area_km2), 2), "run": round(float(run_), 1) if pd.notna(run_) else None,
+                                       "wc": r.water_class if isinstance(r.water_class, str) and r.water_class != "no data" else None,
+                                       "sn": round(sn_) if tw_ != "f" else None, "pm": round(pm_) if pm_ is not None else None,
+                                       "kf": kfn_, "ucf": int(ucf_) if ucf_ is not None and pd.notna(ucf_) else None,
+                                       "why": None if r.status != "likely DEM artifact" else
+                                       "a road crossing (a culvert or a bridge)" if str(r.road_crossing) == "True" else
+                                       f"a hollow the elevation data was filled across ({ft(r.fill_max_m)}: a dam, culvert, "
+                                       f"bridge deck or bad data)"}})
+    if sn_ >= 5 and tw_ != "f":
+        _moved.append(sn_)
+    if pool_ll is not None:
+        pg_ = _to_ll([pool_ll])[0]
+        _pool_feats.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [round(pg_.x, 6), round(pg_.y, 6)]},
+                            "properties": {**tp, "di": di}})
+    if link is not None:
+        lg_ = _to_ll([link])[0]
+        _link_feats.append({"type": "Feature", "geometry": _mapping(shapely.set_precision(lg_, 1e-6)),
+                            "properties": {**tp, "di": di}})
+X3D["drops"] = {"type": "FeatureCollection", "features": _drop_feats}
+X3D["drop_pools"] = {"type": "FeatureCollection", "features": _pool_feats}
+X3D["drop_links"] = {"type": "FeatureCollection", "features": _link_feats}
+X3D["drop_what"] = {k_: {"n": n_, "t": t_, "p": int(k_ in SHOW)} for k_, (n_, t_) in DROP_WHAT.items()}
+print(f"drops: {len(_drop_feats):,} on the drawn creeks ({len(_moved):,} moved onto them over 16 ft, median "
+      f"{ft(float(np.median(_moved))) if _moved else '-'}), {_off:,} off every drawn creek (over {ft(DROP_ON_CREEK_M)}) "
+      f"not drawn; twins of a listed fall {sum(f_['properties'].get('tw') == 'f' for f_ in _drop_feats)}, of an "
+      f"unmapped find {sum(f_['properties'].get('tw') == 'u' for f_ in _drop_feats)}; pools {len(_pool_feats):,}, "
+      f"lines {len(_link_feats):,}")
 X3D["fs_list"] = fs_list
 print("falls:", dict(pd.Series([f_["ic"] for f_ in fall_rows]).value_counts()), "| height listed",
       sum(f_["hs"] == "l" for f_ in fall_rows), "lidar", sum(f_["hs"] == "d" for f_ in fall_rows), "terrain",

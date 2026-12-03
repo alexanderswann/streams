@@ -230,6 +230,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 #sh-dir .dno{display:block;width:100%;min-height:44px;margin-top:6px;border:0;background:none;color:#495057;font:15px system-ui,sans-serif;cursor:pointer}
 .fall-card .fall-swim.swim,.fall-card .fall-swim.likely{background:#e3fafc}.fall-card .fall-swim.swim b{color:#0b7285}.fall-card .fall-swim.possible{background:#e3fafc}.fall-card .fall-found{background:#f1f3f5;color:#343a40}.pool-ring{width:22px;height:22px;border-radius:50%;border:3px solid #0c8599;background:rgba(12,133,153,.18);box-shadow:0 0 0 2px #fff}
 .fall-card .fall-note{margin-top:10px;color:#343a40}.fall-card .fall-src{margin-top:6px}
+.drop-card .sh-name img{vertical-align:-3px}.drop-card .drop-pts{margin:8px 0 0;padding-left:18px;color:#343a40}.drop-card .drop-pts li{margin:3px 0}.drop-card .drop-more{margin-top:8px}.drop-card .drop-more summary{cursor:pointer;color:#1971c2}.drop-card .drop-more .dm{margin-top:4px;line-height:1.45}
 #shell-toast{position:fixed;z-index:20;left:50%;transform:translateX(-50%);top:calc(var(--top) + 60px);background:#1d2329;color:#fff;border-radius:18px;padding:8px 14px;font:14px system-ui,sans-serif}
 /* a touch screen: the small buttons of the modules (map_tools, map_gauges, map_specs, offline) a fingertip high */
 @media (pointer:coarse){.shell .mt-btns button,.shell .mt-measure .mt-go{min-height:40px;padding-left:14px!important;padding-right:14px!important}
@@ -837,6 +838,46 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     $(".sh-a-share", c).addEventListener("click", () => share({n: name}, info));
   }
 
+  // A drop found in the terrain (the drop layers, map3d.html; the user, 2026-12-02: "bring back all of the different
+  // options but make the UI better"): its card says what the drop's status means in plain words (06_map.py drop_what),
+  // how much the creek drops there, where its pool is (the teal mark at its foot, joined by the line in its colour), how
+  // far its mark moved onto the drawn creek, and the listed fall or unmapped find it is; the terrain's numbers fold
+  // under "From the terrain data".
+  function dropCard(el, p, info) {
+    const c = $(".maplibregl-popup-content", el), x = $(".maplibregl-popup-close-button", c);
+    const old = document.createElement("div");
+    old.innerHTML = p.html || "";
+    const prof = $("a[href^='profiles.html']", old), sat = [...old.querySelectorAll("a")].find(a => /Satellite/.test(a.textContent));
+    const W = ((O.D || {}).drop_what || {})[p.s] || {}, col = ((O.D || {}).drop_colors || {})[p.s] || "#495057";
+    const cap = s => String(s || "").replace(/^./, m => m.toUpperCase());
+    const hm = p.h == null ? null : +p.h, hf = hm == null ? null : Math.round(hm * FT);
+    const name = p.kf ? String(p.kf) : cap(p.s || "Drop");
+    const a = p.akm != null ? +p.akm * SQ : null, aTxt = a == null ? "" : a >= 100 ? Math.round(a) : a >= 1 ? a.toFixed(1) : a.toFixed(2);
+    const r5 = m => Math.max(5, Math.round(+m * FT / 5) * 5);
+    const icon = window.dropIcon ? `<img src="${dropIcon(p.s, col).toDataURL()}" alt="" style="width:20px;height:20px">` : "";
+    const what = `<div class="sh-now fall-found"><b>${esc(cap(p.s))}</b>: ${esc(W.t || "a step the elevation data shows.")}` +
+      (p.kf ? ` This one is <b>${esc(String(p.kf))}</b>.` : "") + (p.why ? ` Here: ${esc(String(p.why))}.` : "") + `</div>`;
+    const lines = [
+      hf != null ? `The creek drops about <b>${hf} ft</b>${p.run != null ? ` over ${Math.round(+p.run * FT)} ft` : ""} here (${p.tw === "u" ? "the finder's height: the steepest stretch of its step" : "the elevation data's step from its top to its foot, not a fall's own height"}).` : "",
+      p.pm != null ? `<b>Its pool or base</b>: the teal ${window.poolIcon ? `<img src="${poolIcon(col).toDataURL()}" alt="" style="width:14px;height:14px;vertical-align:-2px">` : ""} mark about ${r5(p.pm)} ft downstream, at the drop's foot, joined to it by the line in its colour.` : "",
+      p.tw === "f" ? `With <b>Waterfalls &amp; swimming holes</b> on, the drop is that fall's icon (one mark, not two); its pool stays.` :
+      p.tw === "u" ? `The finder also shows it as an unmapped find${{3: " (high confidence)", 2: " (medium confidence)", 1: " (low confidence)"}[+p.ucf] || ""}: with <b>Waterfalls &amp; swimming holes</b> on, that find's icon and card stand for this drop and its pool, and these marks hide.` : "",
+      p.sn != null && +p.sn >= 5 ? `Its mark is moved ${r5(p.sn)} ft onto the creek as the map draws it (the elevation data's channel runs beside the mapped line).` : ""
+    ].filter(Boolean).map(s => `<li>${s}</li>`).join("");
+    const html = `<div class="pp sh-card fall-card drop-card"><div class="sh-hd"><div class="sh-badge" style="background:${col}">${hf != null ? `<b>${hf}</b><span>FT DROP</span>` : "<b>≋</b><span>DROP</span>"}</div>
+      <div class="sh-hx"><b class="sh-name">${icon} ${esc(name)}</b><div class="dw">${p.kf ? esc(cap(p.s)) + (p.cr ? " on " + esc(p.cr) : "") : p.cr ? "On " + esc(p.cr) : "On an unnamed creek"}</div>
+      <div class="sh-rank">${[a != null ? `Creek drains ${aTxt} sq mi` : "", p.wc ? esc(p.wc) : "", "found in the elevation data"].filter(Boolean).join(" · ")}</div></div></div>
+      ${what}${lines ? `<ul class="drop-pts">${lines}</ul>` : ""}
+      <div class="sh-acts"><button type="button" class="sh-act sh-a-share">${ic("share")}Share</button>
+      ${prof ? `<a class="sh-act" href="${esc(prof.getAttribute("href"))}" target="_blank">${ic("prof")}Profile</a>` : ""}
+      ${sat ? `<a class="sh-act" href="${esc(sat.getAttribute("href"))}" target="_blank" rel="noopener">${ic("info")}Satellite</a>` : ""}</div>
+      ${p.html ? `<details class="drop-more"><summary>From the terrain data</summary><div class="dm">${p.html}</div></details>` : ""}
+      <div class="dm fall-src">Source: USGS 3DEP elevation data (this map's own search for steps)</div></div>`;
+    [...c.childNodes].forEach(n => { if (n !== x) n.remove(); });
+    c.insertAdjacentHTML("beforeend", html);
+    $(".sh-a-share", c).addEventListener("click", () => share({n: name}, info));
+  }
+
   // The list in the sheet while the falls are on: Nearest (to your location once the map has it, else the map's middle),
   // Tallest and Swimming (both in view); a tap flies there and opens its card. From fs_list (06_map.py, map3d_core.js):
   // [lon, lat, name, icon, height m, height source, creek, drainage km², rank, confidence (finds: 3 high .. 1 low)], known
@@ -943,6 +984,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     document.body.classList.add("pop-open");
     if (info.id === "streams") card(el, info.p, info);
     if (info.id === "falls" || info.id === "unmapped") fallCard(el, info.p, info, pop);
+    if (/^drop\d+$/.test(info.id) && info.p && info.p.s && !info.p.__err) dropCard(el, info.p, info);
     if (narrow()) {
       dragSheet(pop, el);
       // what was tapped stays in sight above the sheet

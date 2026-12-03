@@ -36,7 +36,11 @@ TILED = {
     "roads": (10, 13, 2.0, ()),                      # per road from its class (map3d.html ROAD)
     "parking": (11, 13, 0, ()),
     "trailheads": (11, 13, 0, ()),
-    "drops": (10, 13, 0, ("html",)),
+    # the drops found in the terrain (06_map.py): the top's icon, label and filter keys in the tile, its card's with the
+    # tap; its pool and the creek between them carry the drop's number (di) and its detail key (dk: below)
+    "drops": (10, 13, 0, ("html", "cr", "akm", "run", "wc", "sn", "pm", "kf", "ucf", "why")),
+    "drop_pools": (10, 13, 0, ()),
+    "drop_links": (10, 13, 0, ()),
     "wild_trout_waters": (9, 13, 3.0, ()),
     "non_fs_land": (9, 13, 4.0, ()),
     "cpad_restricted": (10, 13, 4.0, ()),
@@ -421,11 +425,15 @@ def build(src, out=None, D=None, R=None):
               dict(zip(*np.unique(z0[z0 < mz[lo]], return_counts=True))), f"{time.time() - t0:.0f} s", flush=True)
 
     # ---- the other tiled layers
+    drop_dk = {}                                    # a drop's number -> its detail key
     for name, (z0, z1, simp, moved) in TILED.items():
         fc = D.get(name)
         if not fc or not fc.get("features"):
             continue
         g, pr, js = [], [], []                        # js: each feature's own number (its id, and its detail key)
+        if name in ("drop_pools", "drop_links"):      # a drop's pool and line open the drop's card: its detail key
+            fc = {"features": [dict(f, properties=dict(f["properties"], dk=drop_dk.get(f["properties"]["di"])))
+                               for f in fc["features"]]}
         for j, f in enumerate(fc["features"]):
             if not f.get("geometry"):
                 continue
@@ -451,11 +459,8 @@ def build(src, out=None, D=None, R=None):
             continue
         nf = ts.add_layer(name, np.array(g, dtype=object), pr, minzoom=z0, maxzoom=z1, simplify=simp,
                           ids=np.array(js))
-        if name == "drops":                         # the pools at the drops' feet (map3d.html: pools)
-            pl = [(shapely.Point(p["pool"]), {"s": p["s"]}) for p in pr if p.get("pool")]
-            if pl:
-                ts.add_layer("pools", np.array([a for a, _ in pl], dtype=object), [b for _, b in pl], minzoom=z0,
-                             maxzoom=z1, simplify=0)
+        if name == "drops":
+            drop_dk.update({j: q.get("dk") for j, q in zip(js, pr)})
         print(f"{name} {len(g):,} -> {nf:,} tile features, {time.time() - t0:.0f} s", flush=True)
 
     info = ts.write_pmtiles(f"{out}/map.pmtiles", name=os.path.basename(src.rstrip("/")))
