@@ -77,11 +77,12 @@ def store_ok():
 
 
 def free_gb():
-    import shutil
+    # macOS: purgeable space (iCloud copies, caches) counts, as Finder shows it (diskfree.py; the user, 2026-12-02)
+    import diskfree
     out = []
     for p in (STORE, "/"):
         try:
-            out.append(shutil.disk_usage(p).free / 1e9)
+            out.append(diskfree.free_gb(p))
         except OSError:
             pass
     return min(out) if out else 0.0

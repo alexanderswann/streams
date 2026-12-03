@@ -175,7 +175,8 @@ def download(f, dest):
     hand = f"{ZIPS}/{f['file_name']}.zip"
     if os.path.exists(hand) and zipfile.is_zipfile(hand):
         return hand
-    free = shutil.disk_usage(DIR).free / 1e9
+    import diskfree                           # macOS: purgeable space counts (diskfree.py)
+    free = diskfree.free_gb(DIR)
     if free < MIN_FREE_GB:
         raise Stop(f"{free:.1f} GB free on the disk, under FCC_MIN_FREE_GB={MIN_FREE_GB:g}")
     if STOP_AT and dt.datetime.now().strftime("%H:%M") >= STOP_AT:
