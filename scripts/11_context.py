@@ -899,8 +899,8 @@ gauges["url"] = "https://waterdata.usgs.gov/monitoring-location/" + gauges.site
 # no percentile history)
 CDEC = [("PIR", 20, "Piru Creek above Pyramid Lake (CDEC)", 34.665, -118.823),
         ("PYM", 23, "Pyramid Dam release to lower Piru Creek (CDEC)", 34.644153, -118.764528)]
-if not has("cdec"):
-    CDEC = []
+# only the stations on this map (until 2026-12-02 every California map listed LA's two Piru Creek gauges)
+CDEC = [c for c in CDEC if has("cdec") and gpd.GeoSeries([shapely.Point(c[4], c[3])], crs=4326).to_crs(CRS).intersects(area_u).iat[0]]
 try:     # (its readings carry their times: a last good copy shows its own)
     js = [] if not CDEC else netfetch.last_good("cdec-piru", lambda: answer(get(
         "https://cdec.water.ca.gov/dynamicapp/req/JSONDataServlet", Stations=",".join(c[0] for c in CDEC),
