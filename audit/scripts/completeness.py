@@ -77,16 +77,13 @@ def page_layers(area, site_dir=None):
     path = f"{site_dir or SITE_DIR}/{area}/map3d_layers.js"
     if not sitefile.exists(path):
         path = f"{site_dir or SITE_DIR}/{area}/stream_map_3d.html"
-    raw = sitefile.read_bytes(path)
-    pk = f"{CACHE}/page_{area}_{hashlib.sha1(raw).hexdigest()[:16]}.pkl"
-    if os.path.exists(pk):
-        return pickle.load(open(pk, "rb"))
-    s = raw.decode("utf-8")
-    k = "Object.assign(window.MAP3D, "
-    d, _ = json.JSONDecoder().raw_decode(s[s.index(k) + len(k):])
-    d["_bytes"] = {n: len(json.dumps(v, separators=(",", ":"))) for n, v in d.items() if isinstance(v, dict)}
-    pickle.dump(d, open(pk, "wb"))
-    return d
+    def parse(raw):
+        s = raw.decode("utf-8")
+        k = "Object.assign(window.MAP3D, "
+        d, _ = json.JSONDecoder().raw_decode(s[s.index(k) + len(k):])
+        d["_bytes"] = {n: len(json.dumps(v, separators=(",", ":"))) for n, v in d.items() if isinstance(v, dict)}
+        return d
+    return cached_parse("page", area, sitefile.read_bytes(path), parse)      # common.py: gzip'd, the newest kept
 
 
 def layer_gdf(area, layer, d=None):

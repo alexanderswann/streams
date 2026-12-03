@@ -10,7 +10,7 @@ Sides to measure are picked by environment variables:
                   tried before output/<area>/
 config.py is not imported (it creates folders): its AREAS table is read from the source text.
 """
-import ast, json, os, pickle, hashlib, subprocess, sys, warnings
+import ast, gzip, json, os, pickle, hashlib, re, subprocess, sys, warnings
 import numpy as np
 import sitefile                       # a map file, plain or as the site keeps it (<name>.gz)
 
@@ -25,9 +25,9 @@ BROOT = os.environ.get("AUDIT_BUILD_ROOT") or ROOT
 CLONE = f"{ROOT}/publish/streams-site"
 SITE_DIR = os.environ.get("SITE_DIR", f"{CLONE}/docs")
 TABLES = os.environ.get("AUDIT_TABLES", f"{ROOT}/audit/tables")
-# the download cache: on the Mac as it always was; on a Linux build machine (tools/worker/) audit/cache, which is gitignored
-CACHE = os.environ.get("AUDIT_CACHE", "/private/tmp/claude-501/-Users-mac-Fishing/b1190042-de6e-4861-932a-f7b59d4a72e3/scratchpad/cache"
-                       if sys.platform == "darwin" else f"{ROOT}/audit/cache")
+# parsed maps (cached_parse): the project's audit/cache (gitignored), AUDIT_CACHE where a run wants another. Until
+# 2026-12-03 the Mac's default was one session's scratchpad, which a restart or a cleanup can wipe.
+CACHE = os.environ.get("AUDIT_CACHE", f"{ROOT}/audit/cache")
 os.makedirs(TABLES, exist_ok=True)
 os.makedirs(CACHE, exist_ok=True)
 
@@ -106,18 +106,50 @@ def boxes(area):
     return AREAS[area]["ranges"]
 
 
+CACHE_KEEP = int(os.environ.get("AUDIT_CACHE_KEEP", "4"))   # parsed maps kept per kind and area, last used first
+
+
+def cached_parse(kind, area, raw, parse):
+    """parse(raw), kept in CACHE as a gzip'd pickle named by kind, area and raw's hash. A hit marks the file used; a
+    new one leaves the CACHE_KEEP most recently used of its kind and area and deletes the rest. Until 2026-12-03 the
+    pickles were plain and never deleted: 24 GB in 11 days, 84 % of it maps no build or site held any more (a plain
+    .pkl from then is still read). gzip, not zstd: the standard library has it on the Mac and the Linux worker."""
+    stem = f"{CACHE}/{kind}_{area}_{hashlib.sha1(raw).hexdigest()[:16]}"
+    for pk, op in ((f"{stem}.pkl.gz", gzip.open), (f"{stem}.pkl", open)):
+        try:
+            with op(pk, "rb") as f:
+                d = pickle.load(f)
+            os.utime(pk)
+            return d
+        except (FileNotFoundError, EOFError, pickle.UnpicklingError, gzip.BadGzipFile):
+            pass                                           # not there, or another run deleted it or is writing it
+    d = parse(raw)
+    tmp = f"{stem}.{os.getpid()}.tmp"
+    with gzip.open(tmp, "wb", compresslevel=3) as f:
+        pickle.dump(d, f, protocol=pickle.HIGHEST_PROTOCOL)
+    os.replace(tmp, f"{stem}.pkl.gz")
+    own = re.compile(rf"{kind}_{re.escape(area)}_[0-9a-f]{{16}}\.pkl(\.gz)?")     # not another area's (ne_ct, not ne)
+    mine = [os.path.join(CACHE, x) for x in os.listdir(CACHE) if own.fullmatch(x)]
+    def used(p):
+        try:
+            return os.stat(p).st_mtime
+        except FileNotFoundError:
+            return 0
+    for old in sorted(mine, key=used, reverse=True)[CACHE_KEEP:]:
+        try:
+            os.remove(old)
+        except FileNotFoundError:
+            pass
+    return d
+
+
 def load_map(area, site_dir=None):
     """The MAP3D object of an area's published map3d_data.js (cached as a pickle keyed by the file's hash)."""
     path = f"{site_dir or SITE_DIR}/{area}/map3d_data.js"
-    raw = sitefile.read_bytes(path)
-    key = hashlib.sha1(raw).hexdigest()[:16]
-    pk = f"{CACHE}/map_{area}_{key}.pkl"
-    if os.path.exists(pk):
-        return pickle.load(open(pk, "rb"))
-    s = raw.decode("utf-8")
-    d = json.loads(s[s.index("{"):s.rindex("}") + 1])
-    pickle.dump(d, open(pk, "wb"))
-    return d
+    def parse(raw):
+        s = raw.decode("utf-8")
+        return json.loads(s[s.index("{"):s.rindex("}") + 1])
+    return cached_parse("map", area, sitefile.read_bytes(path), parse)
 
 
 def streams_gdf(area, layer="streams", site_dir=None, project=True):
