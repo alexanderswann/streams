@@ -116,7 +116,7 @@
     <div id="terr2d" hidden><label class="li"><input type="checkbox" id="hshade" checked>Terrain shading</label></div>
     <div id="terr3d"><div class="row"><span class="dm">Height ×</span><input id="exag" type="range" min="0" max="3" step="0.1" value="1.6"><span id="exv">1.6</span></div>
     <div class="btns"><button id="tilt">Flat (2D)</button><button id="north">Face north</button></div>
-    <div class="dm" style="margin-top:4px">Right-drag or Ctrl-drag to tilt and turn. Two fingers on a trackpad or phone.</div></div>
+    <div class="dm" style="margin-top:4px">Scroll or pinch to zoom (Ctrl + scroll too). Option/Alt + scroll, right-drag or Ctrl-drag to tilt and turn. Two fingers on a phone.</div></div>
     <div class="sec">Basemap</div><div id="bases"></div>
     <div class="sec">Overlays</div><div id="overlays"></div>
   </div>
@@ -351,6 +351,41 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   map.once("load", () => { started = true; });
   map.on("error", e => { console.error(e && e.error ? e.error : e); if (!started) map.triggerRepaint(); });
   if (FLAT) map.touchZoomRotate.disableRotation();
+  // ---- the mouse wheel: one kind and one direction a gesture (the user, 2026-12-02: "sometimes when im scrolling in 3d
+  // while holding control my mouse randomly reverses direction") ----
+  // MapLibre's scroll zoom guesses, event by event, whether a wheel event comes from a mouse wheel (an eased step of
+  // ~0.15 zoom a notch) or a trackpad (applied at once, 4-5 times as fast a pixel): a notch of 100 px could take either,
+  // a smooth-scrolling mouse's small events and a notch's momentum tail flipped it inside one gesture (steps of 0.01
+  // and 0.55 zoom in one Ctrl + scroll, tested), and an odd event of the other sign (a wheel's bounce) zoomed back.
+  // Here every wheel event is read before MapLibre sees it: a gesture (events under 300 ms apart) keeps the kind and
+  // the direction of its first event, events the other way are dropped (a full notch the other way starts a new
+  // gesture), and MapLibre gets the gesture in the form it reads as that kind, every time: a mouse wheel's (deltaMode
+  // lines, or a first event of 50 px or more) as whole multiples of 4.000244 px (always "wheel"), anything finer (a
+  // trackpad, a pinch: Ctrl set by the browser, a smooth-scrolling mouse) in pieces under 4 px (always "trackpad").
+  // Ctrl + scroll zooms as scroll does; Option/Alt + scroll tilts the 3D map. A phone sends no wheel events.
+  (function wheel() {
+    const box = map.getContainer(), inner = map.getCanvasContainer(), ours = new WeakSet(), VR = 4.000244140625;
+    let g = null;     // the gesture: {t: last event's time, sign, fine}
+    box.addEventListener("wheel", e => {
+      if (ours.has(e) || !inner.contains(e.target)) return;      // a popup or panel over the map scrolls as it does
+      const px = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 800 : 1);
+      if (!px) return;
+      e.preventDefault(); e.stopPropagation();
+      if (!FLAT && e.altKey) {                      // Option/Alt + scroll: tilt
+        map.jumpTo({pitch: Math.max(0, Math.min(map.getMaxPitch(), map.getPitch() - px * 0.08))});
+        return;
+      }
+      const now = e.timeStamp, s = Math.sign(px);
+      if (!g || now - g.t > 300 || (s !== g.sign && !g.fine && Math.abs(px) >= 50))
+        g = {sign: s, fine: e.deltaMode === 0 && Math.abs(px) < 50};
+      g.t = now;
+      if (s !== g.sign) return;                     // the other way inside a gesture: a bounce, dropped
+      const send = d => { const w = new WheelEvent("wheel", {deltaY: d, deltaMode: 0, clientX: e.clientX, clientY: e.clientY,
+        shiftKey: e.shiftKey, bubbles: true, cancelable: true}); ours.add(w); inner.dispatchEvent(w); };
+      if (g.fine) { let left = Math.abs(px); while (left > 0) { const d = Math.min(3.9, left); send(s * d); left -= d; } }
+      else send(s * Math.max(1, Math.round(Math.abs(px) / VR)) * VR);
+    }, {capture: true, passive: false});
+  })();
   // the map search (map_search.js): in the shell's bar (map_shell.js), else a button heading the controls at the top
   // left; a feature it finds opens its popup
   // as a tap would (openAt, set by wireInteraction), its layer turned on first if it was off
