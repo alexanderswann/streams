@@ -289,6 +289,16 @@ habitat = habitat[~habitat.is_empty & (habitat.area > 1000)]
 habitat.to_crs(4326).to_file(f"{CTX}/critical_habitat.gpkg")
 print("critical habitat", habitat.species.value_counts().to_dict())
 
+# ---- dams (National Inventory of Dams, USACE): the deep reservoirs whose rivers are cold tailwaters (tailwaters.py,
+# read by scoring.py). Dams of 25 ft or more; the rule takes those of tailwaters.DAM_MIN_FT
+nid = esri("https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/NID_v1/FeatureServer/0",
+           where="NID_HEIGHT >= 25", fields="NIDID,NAME,OTHER_NAMES,RIVER_OR_STREAM,NID_HEIGHT,NORMAL_STORAGE,PURPOSES,NUMBER_OF_LOCKS",
+           what="National Inventory of Dams")
+nid = nid[nid.geometry.notna()] if len(nid) else nid
+(nid if len(nid) else gpd.GeoDataFrame({"NAME": pd.Series(dtype=str), "NID_HEIGHT": pd.Series(dtype=float)},
+                                       geometry=[], crs=CRS)).to_crs(4326).to_file(f"{CTX}/nid_dams.gpkg")
+print("dams (NID, 25 ft+):", len(nid))
+
 # ---- wild trout waters ----
 trout = netfetch.tag(esri("https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1356_fpu/FeatureServer/0",
                           fields="Name,Designation,Designation_Boundary", what="CDFW Wild Trout Waters"),

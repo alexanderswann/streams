@@ -29,7 +29,7 @@ fish_score (0-100) = 100 x water x (0.30 size + 0.30 thermal + 0.15 gradient + 0
              summers since 2011, within flowlib.GAUGE_KM on its model line, 2/3-1.5 x its drainage; not a canal):
              0.05 + 0.95 x its share of summers flowing. It raises a reach anywhere (Piru Creek below Pyramid Dam flows
              every summer on its releases), and lowers one only at or below the gauge and where no trout are known on
-             the creek it stands for. (3) A tailwater (TAILWATERS) with no gauge record on the reach: full, since its
+             the creek it stands for. (3) A tailwater (tailwaters.py) with no gauge record on the reach: full, since its
              dam's releases keep it flowing every summer, which the natural-flow model can't see. (4) Below a gauged
              diversion (flowlib.DIVERSIONS) the model can't see the water leave in a canal: where the USGS gauge just
              below kept flowing in under half of 5+ summers since 2011, and no trout are known on the reach, the gauge's
@@ -62,9 +62,10 @@ fish_score (0-100) = 100 x water x (0.30 size + 0.30 thermal + 0.15 gradient + 0
              temperatures. No penalty for cold. Where there's no estimate the term is neutral (0.5). Shade combines
              the terrain's shade (share of mid-July daylight) with the tree canopy along the reach (USFS canopy
              cover, latest year): 1 - (1 - terrain) x (1 - 0.8 canopy); 45%+ is full credit.
-             A tailwater below a dam that releases cold water from the reservoir's bottom (TAILWATERS: the West Fork
-             San Gabriel below Cogswell, Piru Creek below Pyramid) gets the water-temperature part in full: the
-             estimate knows nothing of the dam
+             A tailwater below a dam that releases cold water from the reservoir's bottom (tailwaters.py: a lake of
+             100+ acres behind a dam of 100+ ft in the National Inventory of Dams, with trout evidence below it; Piru
+             Creek below Pyramid, the Chattahoochee below Buford, the Smith below Philpott) gets the water-temperature
+             part in full: the estimate knows nothing of the dam
   gradient   1-8% best (pool-riffle to step-pool), falling to nothing 10 points past it; on wild brook trout water
              (brook_water) 1-12% (BROOK_GRAD_TOP): brook trout hold the steep step-pool headwaters, and that water was
              marked down for wadeability, not for its trout (the user's choice, 2026-11-30, trout-research R5)
@@ -268,26 +269,11 @@ WATER_FULL, WATER_ZERO = 20.0, 25.0
 # A reach that starts just below a lake: the maps name its warm first stretch (water_outlet, outlet_m) where that
 # stretch is estimated this much warmer than the reach as a whole and is at least this long
 OUTLET_NOTE_C, OUTLET_NOTE_M = 1.0, 50.0
-# Dams known to release cold water from the bottom of the reservoir into a trout fishery below ("tailwaters"). The
-# river below the dam, down to the next reservoir, takes the elevation part of the thermal term in full:
-# dam -> (river, highest elevation of the tailwater in m)
-_TAILWATERS = {
-    "la": {"Cogswell Reservoir": ("West Fork San Gabriel River", 715), "Pyramid Lake": ("Piru Creek", 700)},
-    # Buford Dam releases from the bottom of Lake Lanier: the Chattahoochee is trout water for 48 miles below it,
-    # through Bull Sluice Lake (Morgan Falls Dam, a small run-of-river pool) to Peachtree Creek in Atlanta. Blue
-    # Ridge Dam does the same for the Toccoa down to the Tennessee line. Bull Sluice Lake's line sits under its own
-    # water (260 m on the DEM) and over the river below Morgan Falls Dam (242 m): at 265 m a reach of the lake's stretch
-    # lying outside its outline (hooch_tailwater:s1492) was named Bull Sluice Lake's tailwater, though above the dam
-    "n_georgia": {"Lake Sidney Lanier": ("Chattahoochee River", 285), "Bull Sluice Lake": ("Chattahoochee River", 250),
-                  "Blue Ridge Lake": ("Toccoa River", 475)},
-    # Nantahala Lake's water reaches the river from the bottom of the lake: through the tunnel to the powerhouse at
-    # Beechertown, where the cold tailwater starts that runs through the gorge to Fontana Lake, and as the minimum flow
-    # into the bypassed reach below the dam (the river is at 848 m just below it on the 10 m DEM; the lake at 917 m)
-    "smokies": {"Nantahala Lake": ("Nantahala River", 850)},
-}
-# Jackson: the Snake below Jackson Lake Dam and Palisades Dam (both on the map since 2026-11-19) is cold water anyway
-# (13.1 C measured below Palisades at Irwin, 7 readings). Vermont, Connecticut, Lexington: none known.
-TAILWATERS = _TAILWATERS.get(watertemp.AREA, {})
+# Tailwaters: the trout rivers below deep reservoirs, which release cold water from below the lake's warm surface layer.
+# Worked out on every map from the National Inventory of Dams, the lakes' outlines and the trout evidence below the
+# dam (tailwaters.py; the one-map audit's F9, 2026-12-02, the user's "Yes, add dams data"). Until then a hand list of
+# six dams on three maps (LA: Cogswell, Pyramid; north Georgia: Buford, Morgan Falls, Blue Ridge; the Smokies:
+# Nantahala), all of which the rule finds
 
 
 def dam_of(s):
@@ -396,17 +382,32 @@ def side_lines_below(s):
     return np.array(rows, int), np.array(below, int)
 
 
+def find_tailwaters(s):
+    """The reservoir's name on each cold tailwater reach (tailwaters.py), else ''; the reservoirs' rivers printed."""
+    import tailwaters
+    from config import MAP_OUT, SHARED_DERIVED, EPSG
+    out = pd.Series("", index=s.index)
+    lp, dp = f"{SHARED_DERIVED}/lakes.gpkg", f"{MAP_OUT}/context/nid_dams.gpkg"
+    if not isinstance(s, gpd.GeoDataFrame) or not os.path.exists(lp) or not os.path.exists(dp):
+        print(f"NOTE tailwaters: none worked out ({lp if not os.path.exists(lp) else dp} missing)")
+        return out
+    pos = trout_signs(s)[0]
+    ev = (pos | s.trout_water.notna()).to_numpy() if "trout_water" in s else pos.to_numpy()
+    found, table = tailwaters.find(s, ev, gpd.read_file(lp), gpd.read_file(dp), EPSG)
+    if len(table):     # one line per river (a braided outlet starts several walks down the same water)
+        table = table.drop_duplicates(["reservoir", "river", "first_mi_share", "tailwater_mi"])
+        table = table[(table.tailwater_mi > 0) | (table.first_mi_share < tailwaters.EVIDENCE_SHARE)]
+        print("tailwaters (reservoir, dam, river, share of its first 10 mi with trout evidence, mi):")
+        for r in table.itertuples():
+            print(f"  {r.reservoir} ({r.dam}, {r.dam_ft:g} ft, {r.lake_acres} acres): {r.river or 'unnamed'} "
+                  f"{r.first_mi_share:.0%} -> {r.tailwater_mi} mi" + ("" if r.tailwater_mi else " (not a tailwater)"))
+    return out.where(~s.sid.isin(list(found)), s.sid.map(found)).fillna("")
+
+
 def tailwater(s):
-    """The dam's name where a reach is a cold tailwater below it (TAILWATERS), else ''. Below the flow model's
-    below-dam flag, the river's main stem (20+ km2) by name, down to the next reservoir."""
-    dam, out = dam_of(s), pd.Series("", index=s.index)
-    # the main stem by its full drainage: the box's own routing starts the river again below the dam (the Toccoa
-    # below Blue Ridge Dam showed 3-7 km2 of its 490)
-    big = num(s, "area_full_km2").fillna(s.area_km2) if "area_full_km2" in s else s.area_km2
-    for d, (river, top) in TAILWATERS.items():
-        on = dam.eq(d) | (s["name"].fillna("").eq(river) & (s.elev_m <= top) & (big >= 20) & dam.eq(""))
-        out = out.where(~on, d)
-    return out
+    """The reservoir's name where a reach is a cold tailwater below it, else '' (score() works them out once,
+    find_tailwaters(), into the column _tw)."""
+    return s["_tw"] if "_tw" in s else find_tailwaters(s)
 
 
 def trout_signs(s):
@@ -586,6 +587,7 @@ def borrowed(s, cls):
 
 def score(s, left_out=None):
     # left_out: the reaches 05_score.py left out as buried (06_map.py reads buried_reaches.gpkg), for (1)'s creeks
+    s["_tw"] = find_tailwaters(s)
     nhd_water = s.flow.map({"perennial": 1.0, "intermittent": 0.35, "unmapped": 0.15, "ephemeral": 0.05}).fillna(0.3)
     cls = s["water_class"].fillna("no data") if "water_class" in s else pd.Series("no data", index=s.index)
     water = num(s, "water")
@@ -708,7 +710,7 @@ def score(s, left_out=None):
     cls2[rec] = pd.cut(gsh[rec], [-1, 0.2, 0.5, 0.85, 1.0], labels=["mostly dry", "seasonal", "usually flows",
                                                                      "year-round"]).astype(str)
     rule[rec] = "gauge"
-    # (3) a tailwater (TAILWATERS) flows every summer on its dam's releases, which the natural-flow model can't see: it
+    # (3) a tailwater (tailwaters.py) flows every summer on its dam's releases, which the natural-flow model can't see: it
     # scales the creek's own ground below the dam. Piru Creek below Pyramid Dam read mostly dry or seasonal on 28 of its
     # reaches, and on about 20 more once the routing stopped leaking Pyramid Lake's own shores into that ground
     # (03b_stitch.route_lake, 2026-11-21). A gauge record on the reach (2) still stands: it is measured.
@@ -823,6 +825,7 @@ def score(s, left_out=None):
     s["brook_size"] = np.asarray(brook, bool)      # sized as wild brook trout water (brook_water)
     s["heat_factor"] = np.round(heat, 2)
     s["tailwater"] = tw.where(tw.ne(""), None)
+    s.drop(columns="_tw", inplace=True)
     s["channel_factor"] = chan
     s["channel_why"] = pd.Series(channel_why(s), index=s.index).where(lambda v: v.ne(""), None)
     s["warm_factor"] = warm_f

@@ -16,7 +16,7 @@ oxygen) and bugs (as hatches). Each comes from data the area has, the same way i
           alike" (k = 0) and 2.4-3.3 C for "a site keeps its summer difference all year" (k = 1); a k below 0 in winter
           (spring-fed water warmer then) was no better on any map. Wild brook trout water (fx flag b) is judged on
           brook trout's limits, other water on brown and rainbow trout's. A tailwater (fx flag w: a dam releasing from
-          the bottom of its lake, scoring.TAILWATERS) is held within TAILWATER_C.
+          the bottom of its lake, tailwaters.py) is held within TAILWATER_C.
   flow    runoff and low water: the half-month's typical day against the reach's typical day of the year
           (flow_shapes(): each of the area's USGS gauges' median daily flow in that half-month over its median day,
           blended over the gauges by likeness of drainage area and distance). Runoff, snowmelt and spring rain over
