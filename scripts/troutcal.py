@@ -215,17 +215,17 @@ FLY_PAD, FLY_PRESENT, FLY_TIMED, FLY_PEAK, FLY_SLACK, FLY_TOP, FLY_WEST_LON = 2.
 FLY_GROUPS = [
     # key, iNaturalist taxa, weight, hab [area min, area max, gradient min, gradient max], hatches
     # midges hatch all year (the North Carolina chart lists them in every month), the main hatch in cold water
-    dict(k="midges", taxa="53275", w=0.25, wc=0.6, t=1, hab=[None, None, None, None], v=[
+    dict(k="midges", taxa="53275", sx=[], w=0.25, wc=0.6, t=1, hab=[None, None, None, None], v=[
         ["*", 0.5, 30, "*", "midges", "#18-24", "#20 Zebra Midge", "#20 midge pupa", "#20 Griffith's Gnat"]]),
-    dict(k="bwo", taxa="48009", w=0.8, t=1, hab=[None, None, None, None], v=[
+    dict(k="bwo", taxa="48009", sx=["Baetidae"], w=0.8, t=1, hab=[None, None, None, None], v=[
         ["*", 5.5, 12.5, "*", "BWOs", "#18-22", "#18 Pheasant Tail", "#18 BWO emerger", "#20 Parachute BWO"]]),
-    dict(k="winterstones", taxa="172900,173394", w=0.55, hab=[None, None, 0.3, None], v=[
+    dict(k="winterstones", taxa="172900,173394", sx=["Capniidae", "Taeniopterygidae"], w=0.55, hab=[None, None, 0.3, None], v=[
         ["*", 3, 10, "*", "little black stoneflies", "#16-18", "#16 black stonefly nymph", None,
          "#18 black Elk Hair Caddis"]]),
-    dict(k="quills", taxa="81975", w=0.6, hab=[None, None, None, 6], v=[
+    dict(k="quills", taxa="81975", sx=["Leptophlebiidae"], w=0.6, hab=[None, None, None, 6], v=[
         ["E", 6, 12, "r", "Blue Quills", "#16-18", "#18 Pheasant Tail", None, "#18 Blue Quill"],
         ["W", 7, 14, "f", "Mahogany Duns", "#16", "#16 Pheasant Tail", None, "#16 Mahogany Dun"]]),
-    dict(k="heptageniidae", taxa="48006", w=0.85, hab=[None, None, 0.5, None], v=[
+    dict(k="heptageniidae", taxa="48006", sx=["Heptageniidae"], w=0.85, hab=[None, None, 0.5, None], v=[
         ["E", 8, 11.5, "r", "Quill Gordons", "#12-14", "#12 Hare's Ear", "#12 Quill Gordon wet fly", "#12 Quill Gordon"],
         ["E", 11, 14.5, "r", "March Browns", "#10-12", "#12 March Brown nymph", "#12 March Brown emerger",
          "#12 March Brown"],
@@ -233,50 +233,50 @@ FLY_GROUPS = [
         # the West's summer clingers (Pink Alberts, pale evening duns); its spring March Browns (Rhithrogena) are the
         # Pacific slope's, which no map has yet
         ["W", 11, 18, "s", "Cahills", "#14-16", "#14 Hare's Ear", "#14 Cahill emerger", "#14 Light Cahill"]]),
-    dict(k="ephemerella", taxa="123602", w=0.9, hab=[None, None, 0.3, None], v=[
+    dict(k="ephemerella", taxa="123602", sx=["g:Ephemerella"], w=0.9, hab=[None, None, 0.3, None], v=[
         ["E", 9, 13, "r", "Hendricksons", "#14", "#14 Hendrickson nymph", "#14 Hendrickson emerger", "#14 Red Quill"],
         ["E", 12.5, 20, "s", "sulphurs", "#14-18", "#16 Pheasant Tail", "#16 sulphur emerger", "#16 Sulphur Parachute"],
         ["W", 10, 17, "s", "PMDs", "#16-18", "#16 PMD nymph", "#16 PMD emerger", "#16 PMD Sparkle Dun"]]),
-    dict(k="drunella", taxa="173719", w=0.9, hab=[10, None, 0.5, None], v=[
+    dict(k="drunella", taxa="173719", sx=["g:Drunella"], w=0.9, hab=[10, None, 0.5, None], v=[
         ["W", 11, 13.5, "r", "green drakes", "#10-12", "#10 green drake nymph", "#10 green drake emerger",
          "#10 Green Drake"],
         ["W", 13.5, 17, "s", "Flavs", "#14-16", "#14 Pheasant Tail", "#14 Flav emerger", "#14 Flav"]]),
-    dict(k="ephemera", taxa="173672", w=0.95, hab=[20, None, None, 2], v=[
+    dict(k="ephemera", taxa="173672", sx=["g:Ephemera"], w=0.95, hab=[20, None, None, 2], v=[
         ["E", 13, 18, "r", "green drakes", "#8-10", "#10 green drake nymph", "#10 green drake emerger",
          "#10 Green Drake"],
         ["W", 13, 18, "r", "brown drakes", "#10-12", "#10 brown drake nymph", "#10 brown drake emerger",
          "#10 Brown Drake"]]),
-    dict(k="isonychia", taxa="177635", w=0.8, hab=[30, None, None, 4], v=[
+    dict(k="isonychia", taxa="177635", sx=["g:Isonychia"], w=0.8, hab=[30, None, None, 4], v=[
         ["E", 15, 23, "*", "Isonychia", "#10-12", "#12 Isonychia nymph", None, "#12 Slate Drake"]]),
-    dict(k="trico", taxa="172898", w=0.75, hab=[50, None, None, 1], v=[
+    dict(k="trico", taxa="172898", sx=["g:Tricorythodes"], w=0.75, hab=[50, None, None, 1], v=[
         ["*", 16, 24, "*", "Tricos", "#22-24", "#22 Pheasant Tail", None, "#22 Trico spinner"]]),
-    dict(k="hex", taxa="51112", w=0.9, hab=[300, None, None, 0.3], v=[
+    dict(k="hex", taxa="51112", sx=["g:Hexagenia"], w=0.9, hab=[300, None, None, 0.3], v=[
         ["*", 17, 25, "r", "Hex", "#6-8", "#6 Hex nymph", "#6 Hex emerger", "#6 Hex dun"]]),
-    dict(k="whitefly", taxa="81983", w=0.8, hab=[1000, None, None, 0.3], v=[
+    dict(k="whitefly", taxa="81983", sx=["g:Ephoron"], w=0.8, hab=[1000, None, None, 0.3], v=[
         ["E", 20, 27, "*", "white flies", "#12-14", None, None, "#12 White Wulff"]]),
-    dict(k="callibaetis", taxa="174572", w=0.6, hab=[None, 300, None, 0.3], v=[
+    dict(k="callibaetis", taxa="174572", sx=["g:Callibaetis"], w=0.6, hab=[None, 300, None, 0.3], v=[
         ["*", 13, 22, "*", "Callibaetis", "#14-16", "#16 Callibaetis nymph", "#16 Callibaetis emerger",
          "#16 Parachute Adams"]]),
-    dict(k="grannom", taxa="172761,174228,172831", w=0.8, hab=[None, None, 0.3, None], v=[
+    dict(k="grannom", taxa="172761,174228,172831", sx=["Brachycentridae", "Glossosomatidae", "g:Chimarra"], w=0.8, hab=[None, None, 0.3, None], v=[
         ["E", 9, 14, "r", "black caddis", "#14-16", "#16 caddis pupa", "#16 Sparkle Pupa", "#16 dark Elk Hair Caddis"],
         ["W", 8, 13, "r", "Mother's Day caddis", "#14-16", "#16 caddis pupa", "#16 Sparkle Pupa",
          "#16 dark Elk Hair Caddis"]]),
-    dict(k="caddis", taxa="62163", w=0.8, hab=[10, None, 0.3, None], v=[
+    dict(k="caddis", taxa="62163", sx=["Hydropsychidae"], w=0.8, hab=[10, None, 0.3, None], v=[
         ["*", 12, 22, "*", "tan caddis", "#12-16", "#14 caddis larva", "#14 Sparkle Pupa", "#14 Elk Hair Caddis"]]),
-    dict(k="greensedge", taxa="91754", w=0.5, hab=[None, None, 1, None], v=[
+    dict(k="greensedge", taxa="91754", sx=["g:Rhyacophila"], w=0.5, hab=[None, None, 1, None], v=[
         ["*", 10, 16, "r", "green sedges", "#14-16", "#14 green rock worm", "#14 green Sparkle Pupa",
          "#14 light Elk Hair Caddis"]]),
-    dict(k="fallcaddis", taxa="211801", w=0.75, hab=[None, 300, None, None], v=[
+    dict(k="fallcaddis", taxa="211801", sx=["g:Pycnopsyche"], w=0.75, hab=[None, 300, None, None], v=[
         ["E", 8, 16, "f", "fall caddis", "#8-10", "#10 cased caddis", "#10 caddis pupa", "#10 brown Elk Hair Caddis"]]),
-    dict(k="octcaddis", taxa="173897", w=0.8, hab=[30, None, 0.5, None], v=[
+    dict(k="octcaddis", taxa="173897", sx=["g:Dicosmoecus"], w=0.8, hab=[30, None, 0.5, None], v=[
         ["W", 6, 13, "f", "October caddis", "#8-10", "#8 October caddis pupa", None, "#8 orange Stimulator"]]),
-    dict(k="whitemiller", taxa="176822", w=0.6, hab=[100, None, None, 1], v=[
+    dict(k="whitemiller", taxa="176822", sx=["g:Nectopsyche"], w=0.6, hab=[100, None, None, 1], v=[
         ["E", 18, 26, "*", "white millers", "#12-14", "#14 caddis pupa", None, "#14 white caddis"]]),
-    dict(k="sallies", taxa="85690,177636", w=0.7, hab=[None, None, 0.5, None], v=[
+    dict(k="sallies", taxa="85690,177636", sx=["Chloroperlidae", "g:Isoperla"], w=0.7, hab=[None, None, 0.5, None], v=[
         ["*", 10, 18, "s", "yellow sallies", "#14-16", "#14 Hare's Ear", None, "#14 Yellow Sally"]]),
-    dict(k="goldens", taxa="154347", w=0.9, hab=[None, None, 0.5, None], v=[
+    dict(k="goldens", taxa="154347", sx=["Perlidae"], w=0.9, hab=[None, None, 0.5, None], v=[
         ["*", 11, 18, "r", "golden stones", "#6-10", "#8 golden stone nymph", None, "#8 Stimulator"]]),
-    dict(k="salmonflies", taxa="47503", w=1.0, hab=[30, None, 0.5, None], v=[
+    dict(k="salmonflies", taxa="47503", sx=["Pteronarcyidae"], w=1.0, hab=[30, None, 0.5, None], v=[
         ["W", 10, 15, "r", "salmonflies", "#4-6", "#6 Pat's Rubber Legs", None, "#4 foam salmonfly"],
         ["E", 9, 15, "r", "giant stoneflies", "#4-8", "#6 black stonefly nymph", None, "#6 Stimulator"]]),
 ]
@@ -289,6 +289,18 @@ FLY_GROUPS = [
 # rules allow it (the maps show no regulations): worms all year (Idaho Fish and Game: the best spring bait), salmon
 # eggs in the fall and winter, crickets or hoppers in late summer, bumped along the bottom of pools (Georgia DNR;
 # Missouri Department of Conservation: a #10-16 hook for eggs).
+# Insect samples near the reach (benthic.py; the user's "Yes, add them", 2026-12-02): the National Aquatic Monitoring
+# Center's ("the Bug Lab", Utah State University) and the Water Quality Portal's stream samples (the states', the Park
+# Service's, EPA's National Rivers and Streams Assessment), each group by its families and genera (sx; midges are in
+# every sample and the Portal names them by genera this table doesn't list, so they go by the water alone). Sites
+# within FLY_SAMPLE km km of the reach, on water of about its size (drainage within dex decades; a site off the drawn
+# streams counts by distance alone): a group found there is there, before any iNaturalist count; a group not found in
+# absent or more of their samples is not, whatever the region's records; with fewer samples the region's records
+# decide as before. Where a group's pupae are in pupae or more of the area's samples, a half-month whose samples held
+# them (a half-month either side, at the reach's own timing) has it on, whatever the records or the water say: the
+# samples are mostly summer's (agencies sample in their summer index periods), so their pupae add half-months and
+# never take any away.
+FLY_SAMPLE = dict(km=20.0, dex=1.0, absent=3, pupae=6)
 FLY_TERR = {"ants": "#16 black ant", "beetles": "#14 foam beetle", "hoppers": "#10 foam hopper"}
 FLY_MORE = dict(streamer=["#10 olive Woolly Bugger", "#6 sculpin streamer"], worm="#12 San Juan worm", egg="#14 egg",
                 scud="#16 scud", attractor=["#14 Parachute Adams", "#12 Stimulator", "#14 Royal Wulff"],
@@ -551,7 +563,12 @@ def fly_table(fly):
     """LBL["cal"]["fly"]: fly_curves()'s part with the rules map_calendar.js fly() reads (None: no fly lines)."""
     if fly is None:
         return None
-    return dict(fly, groups=[{k: g[k] for k in ("k", "w", "wc", "t", "hab", "v") if k in g} for g in FLY_GROUPS],
+    smp = fly.get("samples")
+    if smp:
+        fly = dict(fly, samples=None, smp=dict(FLY_SAMPLE, sites=smp["sites"], pu=smp["pupae"]))
+    return dict({k: v for k, v in fly.items() if k != "samples"},
+                groups=[dict({k: g[k] for k in ("k", "w", "wc", "t", "hab", "v") if k in g}, s=int(bool(g["sx"])))
+                        for g in FLY_GROUPS],
                 pres=FLY_PRESENT, timed=FLY_TIMED, peak=FLY_PEAK, slack=FLY_SLACK, top=FLY_TOP, terr=FLY_TERR,
                 more=FLY_MORE, spin=FLY_SPIN, c=FLY_C)
 

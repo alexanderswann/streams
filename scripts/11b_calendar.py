@@ -19,7 +19,7 @@ Downloads (netfetch.py: time limits, the last good copy when one fails), each ke
 """
 import os, json, time, numpy as np, pandas as pd, geopandas as gpd, rasterio
 from shapely.geometry import box
-from config import REGIONS, CRS, SHARED, MAP_OUT, NATIONAL, raw_dir, out_dir
+from config import REGIONS, CRS, SHARED, MAP_OUT, NATIONAL, AREA, raw_dir, out_dir
 import netfetch
 import troutcal as tc
 
@@ -199,8 +199,8 @@ rows, named_reaches = {}, []
 for r in REGIONS:
     if not os.path.exists(f"{out_dir(r)}/streams_scored.gpkg"):
         continue
-    s = gpd.read_file(f"{out_dir(r)}/streams_scored.gpkg", columns=["sid", "name", "elev_m"]).to_crs(CRS)
-    named_reaches.append(s[["name", "elev_m", "geometry"]])
+    s = gpd.read_file(f"{out_dir(r)}/streams_scored.gpkg", columns=["sid", "name", "elev_m", "area_km2"]).to_crs(CRS)
+    named_reaches.append(s[["name", "elev_m", "area_km2", "geometry"]])
     fr = (np.arange(PTS) + 0.5) / PTS
     pts = [g.interpolate(f, normalized=True) for g in s.geometry for f in fr]
     with rasterio.open(f"{raw_dir(r)}/dem_10m.tif") as src:
@@ -232,6 +232,24 @@ print(f"time zone UTC{tz0:+d}{' with daylight saving time' if dst0 else ''}" + (
 oxylow = tc.low_oxygen_sites(do_res, do_st, pd.concat(named_reaches, ignore_index=True) if named_reaches else None)
 print(f"low oxygen: {len(oxylow)} oxygen sites with a month at least half under {tc.OXY_LOW[2]:.0f} mg/L"
       + "".join(f"\n  {s[4]} ({s[2]}): " + ", ".join(f"{tc.MON[m - 1]} {lo} of {n}" for m, n, lo, _ in s[7]) for s in oxylow))
+# the stream-insect samples near the area's reaches (benthic.py): which hatch groups live near each, for the pages
+if fly is not None:
+    try:
+        import benthic
+        smp = benthic.sites(AREA, (W_, S_, E_, N_), gpd.GeoDataFrame(pd.concat(named_reaches, ignore_index=True), crs=CRS),
+                            [g["sx"] for g in tc.FLY_GROUPS], tc.FLY_SAMPLE["km"], f"{CAL}/benthic_sites.json") \
+            if named_reaches else None
+    except Exception as e:             # noqa: BLE001 (any failure: the calendar goes without the samples)
+        print(f"NOTE: the insect samples not read ({e}); the hatches go by the region's records and the water")
+        smp = None
+    if smp:
+        fly["samples"] = smp
+        found = [sum(1 for x in smp["sites"] if x[3] >> i & 1) for i in range(len(tc.FLY_GROUPS))]
+        print(f"insect samples: {smp['n']:,} at {len(smp['sites']):,} sites within {tc.FLY_SAMPLE['km']:.0f} km of the "
+              f"reaches; sites finding each group: " + ", ".join(f"{g['k']} {n}" for g, n in zip(tc.FLY_GROUPS, found)
+                                                               if g["sx"]))
+        pu = {tc.FLY_GROUPS[int(i)]["k"]: sum(v) for i, v in smp["pupae"].items()}
+        print(f"  samples with pupae: {pu or 'none'}")
 json.dump(tc.table(water, gauges, ice, clarity, oxygen, hatch, int(tz0), bool(dst0), oxylow, fly), open(f"{MAP_OUT}/calendar.json", "w"),
           separators=(",", ":"))
 print(f"calendar.json: {os.path.getsize(f'{MAP_OUT}/calendar.json'):,} bytes")

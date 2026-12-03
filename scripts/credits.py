@@ -235,12 +235,13 @@ SOURCES = [
       "https://www.waterqualitydata.us/",
       "Water measurements from USGS, EPA and many state, tribal and local agencies.",
       "The measured July–August water temperatures of stream sites that the water-temperature estimate is fitted "
-      "to and checked against.",
+      "to and checked against; and the stream-insect (benthic macroinvertebrate) samples of the states, the National "
+      "Park Service and EPA's National Rivers and Streams Assessment, for which hatches live near each creek.",
       "all", "No licence stated on the portal's pages; it asks for the citation below.",
       "https://www.waterqualitydata.us/portal_userguide/",
       "Water Quality Portal. Washington (DC): National Water Quality Monitoring Council, United States Geological "
       "Survey (USGS), Environmental Protection Agency (EPA); 2021. https://doi.org/10.5066/P9QRKUVJ",
-      hosts=("www.waterqualitydata.us",)),
+      hosts=("www.waterqualitydata.us",), also=("hatches",)),
     S("usgs_temp", "temp", "USGS continuous water temperature (daily means)", "U.S. Geological Survey",
       "https://waterdata.usgs.gov/",
       "Water temperature logged every 15 minutes at USGS stream gauges, served as daily means by the Water Data API.",
@@ -491,6 +492,15 @@ SOURCES = [
       "A month-by-month chart of the hatches on North Carolina's trout streams, with patterns and hook sizes (2019).",
       "The Southeast's hatches, their months and the flies and sizes for them, on the maps' calendars.", "all",
       "Cited for its facts; nothing reproduced."),
+    S("namc", "hatches", "Aquatic invertebrate database (MAPIT)",
+      "National Aquatic Monitoring Center (the Bug Lab), Utah State University and the Bureau of Land Management",
+      "https://qanr.usu.edu/research/namc/database",
+      "Stream-insect samples the lab processed or took in (the BLM's, the Forest Service's, EPA's, USGS's NAWQA and "
+      "others'), each taxon with its family, genus, life stage and count, served by its MAPIT map's public feature "
+      "service.", "Which hatches live near each creek (sites within 12 mi on water of about its size), and when "
+      "caddis pupae are in the samples.", "all",
+      "Public; the lab asks users to collaborate with it and acknowledge it before extensive use of the data.",
+      "https://qanr.usu.edu/research/namc/database", hosts=("services1.arcgis.com/WTeo28TIuKuIFAJu",)),
     S("orvis_hatch", "hatches", "Eastern hatch chart", "Orvis",
       "https://howtoflyfish.orvis.com/choosing-equipment/equipment-articles/471-eastern-hatch-chart",
       "The eastern mayfly, caddis and stonefly hatches with their months and hook sizes.",
