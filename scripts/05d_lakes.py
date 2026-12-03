@@ -867,44 +867,128 @@ lk["drainage"], lk["fork"] = None, None
 
 
 # ---- 6. dated fish records at the lake (GBIF: agency surveys, iNaturalist, USGS NAS, museums) ----
+GBIF_CELL = 0.5          # the query's cells (degrees): GBIF answers a small box's pages fast, a big one's deep pages slowly
+GBIF_MAX = 90000         # a cell with more records than this is cut in four (GBIF pages to 100,000 at most)
+GBIF_COLS = ["gbif", "dataset", "species", "common", "year", "date", "lat", "lon", "uncert", "status", "basis", "locality",
+             "withheld"]
+
+
 def gbif_salmonids():
     """Every georeferenced trout / salmon / char / grayling / whitefish record in the area (GBIF family Salmonidae),
-    cached a week."""
+    cached a week (gbif_salmonidae.csv, which 11_context.py reads too). Asked cell by cell (_gbif_cells: GBIF_CELL
+    degrees, each paged and kept as its own last good copy), so a map of many boxes isn't one query whose deep pages
+    outrun the time limit (central_pa, 2026-12-02: "no complete answer within 255 s", three times), and a retry asks
+    only for the cells it lacks. Cells that can't be read and have no copy leave the table short: used as it is with a
+    NOTE, not kept; none read at all and no table kept from before: the lakes are drawn without their fish records."""
     p = f"{CACHE}/gbif_salmonidae.csv"
     if os.path.exists(p) and os.environ.get("REFRESH") != "1" and time.time() - os.path.getmtime(p) < 7 * 86400:
         return pd.read_csv(p)
-    t = netfetch.keep_old(p, lambda: _gbif(p), "GBIF trout records")
-    return pd.read_csv(p) if t is None else t
-
-def _gbif(p):
-    w, s, e, n = boxes.to_crs(4326).total_bounds
-    fam = netfetch.fetch("GET", "https://api.gbif.org/v1/species/match", params=dict(name="Salmonidae", rank="FAMILY",
-                         kingdom="Animalia"), headers=UA, timeout=60).json()["usageKey"]
-    recs, off = [], 0
-    while True:
-        r = netfetch.fetch("GET", "https://api.gbif.org/v1/occurrence/search", headers=UA, timeout=120, params=dict(
-            familyKey=fam, decimalLatitude=f"{s - 0.02},{n + 0.02}", decimalLongitude=f"{w - 0.02},{e + 0.02}",
-            hasCoordinate="true", hasGeospatialIssue="false", limit=300, offset=off)).json()
-        recs += r["results"]
-        off += 300
-        if r.get("endOfRecords") or off >= 100000:
-            break
-    names = {}
-    for k in {x["datasetKey"] for x in recs}:
-        names[k] = netfetch.fetch("GET", f"https://api.gbif.org/v1/dataset/{k}", headers=UA, timeout=60).json().get("title", k)
-    t = pd.DataFrame([dict(gbif=x.get("key"), dataset=names[x["datasetKey"]], species=x.get("species"),
-                           common=x.get("vernacularName"), year=x.get("year"), date=(x.get("eventDate") or "")[:10],
-                           lat=x.get("decimalLatitude"), lon=x.get("decimalLongitude"),
-                           uncert=x.get("coordinateUncertaintyInMeters"), status=x.get("occurrenceStatus"),
-                           basis=x.get("basisOfRecord"), locality=x.get("locality") or x.get("waterBody"),
-                           withheld=x.get("informationWithheld")) for x in recs],
-                     # the columns named, so that an area with no record keeps a table (header only) that the next
-                     # run, or an offline one, can read: an empty answer is a last good copy too
-                     columns=["gbif", "dataset", "species", "common", "year", "date", "lat", "lon", "uncert", "status",
-                              "basis", "locality", "withheld"])
+    try:
+        fam = netfetch.last_good("gbif-salmonidae-key", lambda: netfetch.fetch(
+            "GET", "https://api.gbif.org/v1/species/match", params=dict(name="Salmonidae", rank="FAMILY",
+            kingdom="Animalia"), headers=UA, timeout=60).json()["usageKey"], "GBIF's Salmonidae key")
+    except Exception as e:          # noqa: BLE001
+        return _gbif_none(p, e)
+    recs, missing = [], []
+    for c in _gbif_cells():
+        name = f"gbif-salmonidae-{netfetch.key(fam, *[round(v, 4) for v in c])}"
+        got = netfetch.fresh_copy(name, 7)
+        if got is None:
+            try:
+                got = netfetch.last_good(name, lambda c=c: _gbif_cell(fam, c), "GBIF trout records")
+            except Exception as e:  # noqa: BLE001 (a cell neither read nor kept: the others still count)
+                missing.append((c, e))
+                continue
+        recs += got
+    if missing and not recs:
+        return _gbif_none(p, missing[0][1])
+    t = _gbif_table(recs)
+    if missing:
+        netfetch.note(f"GBIF trout records: {len(missing)} of the area's cells not read ({netfetch._short(missing[0][1])}); "
+                      f"the lakes there are drawn without their dated fish records this build (the table isn't kept)")
+        return t
     t.to_csv(p + ".tmp", index=False)
     os.replace(p + ".tmp", p)
     return t
+
+
+def _gbif_none(p, e):
+    """No record read: the last table kept, else an empty one and a NOTE (the lakes drawn without their fish records)."""
+    if os.path.exists(p):
+        netfetch.note(f"GBIF trout records not read ({netfetch._short(e)}); the table of "
+                      f"{time.strftime('%Y-%m-%d', time.localtime(os.path.getmtime(p)))} used")
+        return pd.read_csv(p)
+    netfetch.note(f"GBIF trout records not read ({netfetch._short(e)}); the lakes are drawn without their dated fish "
+                  "records this build")
+    return pd.DataFrame(columns=GBIF_COLS)
+
+
+def _gbif_cells():
+    """The GBIF_CELL-degree cells (W, S, E, N, on a whole grid) that touch the map's boxes, padded 0.02 degree."""
+    w, s, e, n = boxes.to_crs(4326).total_bounds
+    w, s, e, n = w - 0.02, s - 0.02, e + 0.02, n + 0.02
+    u = gpd.GeoSeries(boxes.to_crs(4326).buffer(0.02), crs=4326).union_all()
+    out = []
+    for x in np.arange(np.floor(w / GBIF_CELL) * GBIF_CELL, e, GBIF_CELL):
+        for y in np.arange(np.floor(s / GBIF_CELL) * GBIF_CELL, n, GBIF_CELL):
+            c = (max(x, w), max(y, s), min(x + GBIF_CELL, e), min(y + GBIF_CELL, n))
+            if c[0] < c[2] and c[1] < c[3] and u.intersects(box(*c)):
+                out.append(tuple(float(v) for v in c))
+    return out
+
+
+def _gbif_cell(fam, c):
+    """Every Salmonidae record in cell c (W, S, E, N), page by page; a cell over GBIF_MAX records cut in four. A list
+    of GBIF's records, trimmed to the fields _gbif_table reads."""
+    q = dict(familyKey=fam, decimalLatitude=f"{c[1]},{c[3]}", decimalLongitude=f"{c[0]},{c[2]}", hasCoordinate="true",
+             hasGeospatialIssue="false")
+    get = lambda **kw: netfetch.fetch("GET", "https://api.gbif.org/v1/occurrence/search", headers=UA, timeout=120,
+                                      params=dict(q, **kw)).json()
+    n = get(limit=0)["count"]
+    if n > GBIF_MAX and c[2] - c[0] > 0.01:
+        mx, my = (c[0] + c[2]) / 2, (c[1] + c[3]) / 2
+        return sum((_gbif_cell(fam, b) for b in ((c[0], c[1], mx, my), (mx, c[1], c[2], my), (c[0], my, mx, c[3]),
+                                                 (mx, my, c[2], c[3]))), [])
+    keep = ("key", "datasetKey", "species", "vernacularName", "year", "eventDate", "decimalLatitude", "decimalLongitude",
+            "coordinateUncertaintyInMeters", "occurrenceStatus", "basisOfRecord", "locality", "waterBody",
+            "informationWithheld")
+    recs, off = [], 0
+    while off < n and off < 100000:
+        r = get(limit=300, offset=off)
+        recs += [{k: x.get(k) for k in keep} for x in r["results"]]
+        off += 300
+        if r.get("endOfRecords") or not r["results"]:
+            break
+    return recs
+
+
+def _gbif_table(recs):
+    """GBIF's records as the table 05d and 11_context read (GBIF_COLS), each record once (cells share their edges),
+    with its dataset's title (read once a dataset, kept)."""
+    recs = list({x.get("key"): x for x in recs}.values())
+    keys = sorted({x["datasetKey"] for x in recs if x.get("datasetKey")})
+    have = netfetch.fresh_copy("gbif-dataset-titles", 3650) or {}
+    if set(keys) - set(have):
+        def fetch():
+            out = dict(have)
+            for k in set(keys) - set(have):
+                out[k] = netfetch.fetch("GET", f"https://api.gbif.org/v1/dataset/{k}", headers=UA,
+                                        timeout=60).json().get("title", k)
+            return out
+        try:
+            have = netfetch.last_good("gbif-dataset-titles", fetch, "GBIF's dataset titles")
+        except Exception:           # noqa: BLE001 (a title not read: its key stands in)
+            pass
+    return pd.DataFrame([dict(gbif=x.get("key"), dataset=have.get(x.get("datasetKey"), x.get("datasetKey")),
+                              species=x.get("species"), common=x.get("vernacularName"), year=x.get("year"),
+                              date=(x.get("eventDate") or "")[:10], lat=x.get("decimalLatitude"),
+                              lon=x.get("decimalLongitude"), uncert=x.get("coordinateUncertaintyInMeters"),
+                              status=x.get("occurrenceStatus"), basis=x.get("basisOfRecord"),
+                              locality=x.get("locality") or x.get("waterBody"), withheld=x.get("informationWithheld"))
+                         for x in recs],
+                        # the columns named, so that an area with no record keeps a table (header only) that the next
+                        # run, or an offline one, can read: an empty answer is a last good copy too
+                        columns=GBIF_COLS)
 
 SHORT = {"Multistate Aquatic Resources Information System - MARIS - Fish": "MARIS (state fish survey)",
          "iNaturalist Research-grade Observations": "iNaturalist", "USGS Nonindigenous Aquatic Species database": "USGS NAS"}
