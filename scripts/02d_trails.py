@@ -397,10 +397,10 @@ pct = gu.route.fillna("").str.contains("PCT|Pacific Crest", case=False) | \
 # the other long trails closed to bikes over their whole length: the Appalachian Trail, and Vermont's Long Trail
 at = (gu.route.fillna("") + "|" + gu["name"].fillna("")).str.contains(r"Appalachian (?:National Scenic )?Trail", case=False)
 lt = (gu.route.fillna("") + "|" + gu["name"].fillna("")).str.contains(r"\bLong Trail\b(?! Road)")
-# National Park Service trails are closed to bikes unless a park designates them (36 CFR 4.30). In LA the Santa
-# Monica Mountains inventory above says which are, so the blanket rule is for the other areas (Grand Teton,
-# Blue Ridge Parkway, Chattahoochee River NRA)
-nps_trail = agency.str.contains("National Park Service|NPS", case=False) & (gu.kind == "trail") & (not LA)
+# National Park Service trails are closed to bikes unless a park designates them (36 CFR 4.30). Where a park's own
+# inventory says which are (the Santa Monica Mountains), its yes or no comes first in the rules below; this is for every
+# other NPS trail, LA's included (until 2026-12-02 the rule was off on the whole LA map)
+nps_trail = agency.str.contains("National Park Service|NPS", case=False) & (gu.kind == "trail")
 mtb = gu["mtb:scale"] if "mtb:scale" in gu else pd.Series(None, index=gu.index)
 rules = [
     (gu.get("water_trail", pd.Series(False, index=gu.index)).fillna(False).astype(bool), "no", "a water trail"),
