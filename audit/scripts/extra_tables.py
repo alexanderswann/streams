@@ -14,7 +14,7 @@ import sys, os, re
 import numpy as np, pandas as pd, geopandas as gpd, shapely
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *
-from popups import reaches
+from popups import os, reaches
 from fish_score_audit import table, terms
 from streams_vs_nhd import d8_area_near
 from falls_lakes_checks import lakes
@@ -34,7 +34,17 @@ def auc(pos, neg):
 def main(areas):
     TV, DRY, PER, OFF, SV, LK = [], [], [], [], [], []
     src = open(f"{SCR}/05d_lakes.py").read()
-    mins = {k: float(v) for k, v in re.findall(r'"(\w+)":\s*([\d.]+)', re.search(r"BUILT\s*=\s*\{(.*?)\}", src, re.S).group(1))}
+    # the smallest unlisted pond each map keeps: typed per map in 05d_lakes.py (BUILT) until 2026-12-02, worked out per map
+    # since (pond_cutoff, onemap-ponds): then read from the map's own 05d log line "unlisted ponds kept from X ha"
+    m_ = re.search(r"BUILT\s*=\s*\{(.*?)\}", src, re.S)
+    mins = {k: float(v) for k, v in re.findall(r'"(\w+)":\s*([\d.]+)', m_.group(1))} if m_ else {}
+    for a in areas:
+        for lg in (f"{BROOT}/data/mid_{a}.log", f"{BROOT}/data/base_{a}.log"):
+            if os.path.exists(lg):
+                hit = re.findall(r"unlisted ponds kept from ([\d.]+) ha", open(lg, errors="replace").read())
+                if hit:
+                    mins[a] = float(hit[-1])
+                    break
     for a in areas:
         p = table(a)
         if p is None:
