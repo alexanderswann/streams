@@ -155,3 +155,18 @@ King, about 400 sq mi; 14 minutes on the Mac). Both machines compute from the sa
    `NET_FAIL=1` every download is the laptop's saved copy, so only the machine differs.
 4. Run `compare_builds.py compare A B s_sierra_test`. Pass: 0 mi of line farther than 3 ft, and no fish score or
    water class moves.
+
+## The worker decides nothing (the user, 2026-12-03)
+
+"the other laptop is your slave it should be making no decsions of its own you tell it what to do and it does it, no
+more questions coming up over therer they will all run through you".
+
+- The worker runs exactly what the Mac's overview session sends: a frozen `worker-build-<sha>` branch, the area, the
+  start step and the checks. Nothing else.
+- It writes no code, edits nothing on the branch, picks no area, step, order or retry on its own, and asks its own
+  user nothing about the work.
+- Every question, failure, choice or surprise goes to the overview as a message, with the log tail and the exact
+  error. Then the worker waits for the overview's instruction. The overview decides, or asks the user on the Mac.
+- It returns results only through the inbox (`handins/<area>/`) and the frozen branch push, then reports "done" with
+  sha256 sums.
+- Network or disk trouble: retry once as `netfetch` does, then report. Never work around a failure on its own.

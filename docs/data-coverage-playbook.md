@@ -1,0 +1,207 @@
+# Data coverage playbook: how every source is found, read and checked
+
+How the stream maps get every piece of public data for every state they cross. Use it for today's 34 states and for any
+state or map added later. Started 2026-12-03 at the user's word: "record how this is being done as more states could be
+added in the future, catalog EVERYTHING you are doing". Keep it current: edit it in the same commit as any change to
+how sources are found, read or checked.
+
+Units: the data and code are metric; the maps and every message to the user use feet, miles, square miles, acres and °F.
+
+## 1. Why this exists (the user's words, 2026-12-02/03)
+
+- "i asked for all stocking data to be added": Otter Creek (VT) showed brook trout only. The map read Vermont's 2021
+  point layer, not the state's full 2026 stocking list with browns and rainbows.
+- "those exist and should be accounted for": each state's per-river stocking reports had never been looked for.
+- "everything, and i mean everything": state lidar (VT's own program), streams, insects, waterfalls, every kind of data.
+- "why are you leaving out landowner data for certian states?": owner names came from a hand county list of 2026-11-25
+  that no map added later extended.
+- "you already had many issues with these hand built lists and given that is a known issue why would you not address
+  it": fix the class of bug, not the next case.
+- "it should be so clear when i say everything, that mean every piece of data for every single state no exceptions
+  what so ever".
+- "dont ask be about single data source changes now, create a list evaluate what is missing, and we will make one big
+  upgrade at onace".
+
+The common cause: each reader took the first product an agency published, coverage came from hand lists, and the
+checks compared a map only with the sources it already read. So nothing showed what was absent.
+
+## 2. Rules
+
+1. **"Everything" means every data kind (section 3) for every state and county a map crosses.** Nothing is out of
+   scope unless the user says so; the user's exclusions are listed in section 8.
+2. **Coverage is derived, never hand-listed.** A map's states and counties come from its outline
+   (`scripts/derive.py` `settings()`: `states`, counties as `11c_land.py` names them). Sources apply by state or
+   location (`sources.covering()`), never by map name. A curated fact (a waterfall, a closure) is keyed by its location,
+   so every map whose outline holds it picks it up.
+3. **Inventory before reading.** For each state and kind, list every product the agency publishes before choosing
+   what to read: layers, reports, dated schedules, archives, APIs, PDFs, spreadsheets.
+4. **Read the newest full product.** An older year, one layer of several, or "designations only" where per-water
+   records exist counts as partial.
+5. **Recall against every product in the inventory, not only the one read.** A source is "covered" only when its
+   inventory row has been checked against the drawn map, with the misses named.
+6. **Independent review.** The inventory and its second pass are done by a session that did not write the readers.
+7. **One upgrade.** Data-source changes are held, built on one stack, tested together, and go live in one batch after
+   the user's single go-ahead on the whole evaluated list. Sessions don't ask the user about single sources; they
+   apply section 8's rules and log each choice.
+8. **Public pages only.** Never past a CAPTCHA, Cloudflare/Incapsula check, login or bot block: record "blocked" and
+   move on. No angler apps (Fishbrain stopped 2026-12-02). Google and Apple Maps only by hand, tagged (2026-11-22).
+
+## 3. The data kinds (every one, for every state)
+
+| # | Kind | What to look for | Read today by |
+|---|---|---|---|
+| 1 | Elevation and lidar | federal 3DEP (DEM, 1 m, point clouds), NOAA coastal/topobathy, **every state lidar program** (DEMs, point clouds, hydro-flattened, breaklines), newest flights | `lidarstore.py` (3DEP, NOAA only) |
+| 2 | Streams and hydrography | NHD HR, NHDPlus V2/HR, WBD, state lidar-derived stream layers, flow-permanence studies, dams, diversions | `02_*`, `03_hydrology.py`, `03b_stitch.py` |
+| 3 | Flow | USGS gauges, state gauge networks (CDEC...), flow models (TNC CA), Alaska drainage-plus-gauge fit | `02b_download_flow.py`, `flowlib.py`, `akflow.py` |
+| 4a | Stocking | yearly list, **per-water reports with dates, counts, species**, schedules, archives, APIs | `troutdata.py`, `stocked.py` |
+| 4b | Wild and designated water, regulations | wild trout classes, catch-and-release, Delayed Harvest, trophy, heritage, special regulations | `troutdata.py` |
+| 4c | Fish surveys | agency electrofishing samples, NFHP, EPA NRSA, WQP fish | `troutdata.py` |
+| 4d | Species (salmonids only) | GBIF all freshwater fish cut to salmonids, iNaturalist research grade, USGS datasets, museum records, state atlases, AWC (AK), critical habitat | `troutdata.py`, `troutspecies.py` |
+| 5 | Insects and hatches | state benthic macroinvertebrate monitoring, EPA NRSA/WSA, MAPIT, hatch charts | trout calendar (`11b_calendar.py`) |
+| 6 | Water temperature, quality, springs | USGS continuous, NS204 compilation, state and federal logger networks, WQP, PRISM/CHELSA air, groundwater, springs | `watertemp.py` |
+| 7 | Lakes | depth maps, lake surveys, lake fish surveys, NLA, NOAA charts | `lakedata.py`, `lakesources.py`, `05d_lakes.py` |
+| 8 | Waterfalls, swimming holes, barriers | GNIS, Wikidata, Overture, OSM, park and geological survey inventories, gazetteers, fish barrier and culvert layers | `02f_known_falls.py`, `05f_falls.py` |
+| 9 | Access, trails, roads, closures | OSM, NDT, USFS (incl. MVUM), parks, fishing access and easements, state trails, parking, every 511/DOT and park/forest closure feed | `02d_trails.py`, `02e_access.py`, `07_road_closures.py` |
+| 10 | Land and owners | PAD-US, state protected areas, land managers' pages, **owner-name parcel layers for every county**, county record links | `11c_land.py`, `11d_parcels.py`, `parcel_sources.csv`, `county_viewers.csv` |
+| 11 | Fire, geology, soils, climate, snow, land cover | WFIGS/state perimeters, BAER, debris flow, SGMC (lower 48), state geology (AK), soils, snow, NLCD | `11_context.py`, `11f_bedrock.py` |
+| 12 | Everything else on the maps | cell coverage (FCC), base maps, place names, towns, ZIP codes | `11e_coverage.py`, `06_map.py` |
+
+A new kind the user names goes into this table first, then into the inventory for every state.
+
+## 4. Where to search, per state (the checklist)
+
+For every state and every kind, search all of these, then do a second, adversarial pass that looks only for what the
+first pass missed:
+
+1. The agency's own site (fish and wildlife, environment/water quality, natural resources, geological survey, DOT,
+   parks, forestry, GIS office), including its data, reports and publications pages.
+2. The agency's ArcGIS Online org and Hub site, and its ArcGIS REST services directory (MapServer/FeatureServer lists).
+3. The state open-data portal (Socrata `data.<state>.gov`, CKAN) and the state GIS clearinghouse (VCGI, PASDA, NC
+   OneMap, CT ECO, MassGIS, NYS GIS, VGIN, MD iMAP, NJGIN, DOGAMI, WA DNR portal, IDL, WyGISC, AK DGGS, and the like).
+4. University and research archives: EDI, ScienceBase, Dryad, Zenodo, Figshare, university library repositories.
+5. Federal products covering the state: USGS, USFS, NPS, BLM, USFWS, NOAA, EPA, NRCS, BIA and tribal agencies.
+6. The agency's document library for PDFs and spreadsheets (annual stocking reports, survey reports, schedules).
+
+Each product found becomes one row in `data/agency_inventory.csv`:
+
+| column | meaning |
+|---|---|
+| state | two letters |
+| kind | section 3's number and name |
+| product | the agency's name for it |
+| url | the page or service |
+| format | layer, API, CSV, PDF, page, archive |
+| holds | dates, counts, species, geometry, years covered |
+| automatable | yes, no (and why) |
+| read_by_pipeline | yes, partial, no, in-progress |
+| status | open, blocked, terms forbid, none published, user skipped |
+| gap_size | what reading it would change: miles, reaches, maps |
+| owner | the session or reader that will read it |
+
+The human-readable summary is `docs/agency-data-inventory.md`.
+
+## 5. Checks that stop gaps from coming back
+
+- **Coverage matrix** (`audit/scripts/coverage_matrix.py`, in `run_all.sh`): every map × every state or county it
+  crosses × every kind. It fails on any cell with no source read and no recorded reason. Allowed reasons: "none
+  published", "terms forbid", "blocked", "user skipped".
+- **Recall checks per product:** `stocking_recall.py` holds each map to every stocking list and per-water report;
+  `completeness.sh` to falls, swimming holes, lakes and streams references. Each new kind gets its recall check.
+- **New-area test:** a made-up area crossing several states must get every kind of source from its config entry
+  alone. Any hand edit it needs is a failure.
+- **No map names outside `config.py`:** a grep check over `scripts/` and data files keyed by map.
+
+## 6. Adding a state or a map (checklist)
+
+1. Add the outline and config entry (`config.py` `NEW_AREAS`; boxes from `box_layout.py`). Add no `sources=` tuple:
+   sources come from the outline's states.
+2. Run the inventory (section 4) for any state not yet in `data/agency_inventory.csv`, both passes.
+3. Write or extend readers for every open row the map crosses. Each reader is keyed by state or location.
+4. Owner-name parcel layers and county record links for every new county, under the user's parcel rule (section 8).
+5. Build in a scratch clone; run `run_all.sh` with the coverage matrix and recall checks; hand in with prehandoff.
+6. The overview reviews the gate rows, promotes, publishes, checks the map at phone size, and updates the tracker.
+
+## 7. How the work is organized now (2026-12-03)
+
+| Role | Session | Scope |
+|---|---|---|
+| Overview | local_e3cdfffb | installs, builds, gates, publishes; keeps this playbook, the tracker and the one-upgrade list |
+| Independent inventory + coverage matrix | local_7e054c05 (max effort) | sections 3-5 for 34 states: AL, AK, AZ, CA, CO, CT, DE, GA, HI, ID, KY, ME, MD, MA, MS, MT, NV, NH, NJ, NM, NY, NC, OH, OR, PA, RI, SC, TN, UT, VT, VA, WA, WV, WY |
+| Stocking, missing states, wild/designated | local_17ba4524 | stocking v4, spread v4, stocking-not-wild, per-water stocking, WV/NJ/MD/MA/RI/SC sources, derived `sources=` |
+| Species sources | local_88f34843 | GBIF salmonids, USGS sets, VAFWIS, UW Wyoming, CDFW lakes, NFHP, WQP, EDI |
+| Owner names | local_5625d74f | parcel layers and county links for every county |
+| Lidar | local_adabe3da | state lidar programs, newest-survey ranking, point-count check |
+| Hand-list removal | local_c8779bfa | every hand list in code and data; the new-area test |
+| Alaska | this Mac (branch `alaska-kenai`); the laptop builds frozen branches only | glacier flows, Alaska water temperature, Dolly Varden, lidar |
+
+Open requests and the proof that closes each: the private tracker page
+https://claude.ai/artifact/PZVQMWYPYHfrgHwLqEzYyk, updated at every status report.
+
+## 8. The user's standing content rules
+
+- Fish species: **the maps show salmonids only**: trout, char (incl. Dolly Varden, Arctic char), salmon, grayling,
+  whitefish, cisco ("i want all all salmonids and char"; "only add the fish I have mentioned", 2026-12-03). **But collect
+  and keep every fish species** in the stored data ("i only want these and char in my map but still collect data on
+  all fish if we want to change in the future", 2026-12-03). Readers download and store all species. The cut to
+  salmonids happens only where the map, popups, filters and scores read the data, through one constant (the shown
+  species list), so widening it later needs no new download or reader.
+- **Brook trout are a char, and must never get lost because of it** ("brook trout are technically a char but dont
+  forget abou them", 2026-12-03). Records are matched by species (Salvelinus fontinalis), never by genus alone: a
+  Salvelinus record without a species is "char", never brook trout, and a brook trout record is always brook trout.
+  The other chars are kept by species too: lake trout, bull trout, Dolly Varden, Arctic char. Brook trout keep their
+  own filter button, their EBTJV patches, the wild brook trout sizing (`brook_size`) and their popup name, even though
+  `troutspecies.py` groups them under Char. Hybrids are kept as such: tiger trout (brown × brook) and splake
+  (brook × lake). Every reader's hand-in shows brook trout miles per map before and after.
+- Owner names: official layers whose terms allow reuse, or that publish owner names openly with no reuse terms stated.
+  Never a layer whose terms restrict or forbid it (Cobb, Fulton, Bedford, Berks, Lancaster counties, Philadelphia's
+  licence), never a data broker. Private individuals' contact only through links to county records.
+- Delaware's tentative stocking schedule PDF: skipped ("Skip Delaware", 2026-12-03). Delaware's other data is in scope.
+- Fishbrain and angler apps: stopped ("stop pulling fishbrain for now and focus on real studies and observations").
+- Google and Apple Maps places: allowed by hand, tagged with their source; no sweeps.
+- Every source and its licence goes on the credits page (`credits.py`).
+
+## 9. The one-upgrade process
+
+1. The inventory and coverage matrix are complete for every state, with a gap size and owner on every open row.
+2. The overview turns them into one evaluated list for the user: what each gap changes on the maps, effort, and
+   which patches are built.
+3. The user gives one go-ahead on the whole list.
+4. All data patches are stacked and rebased together. Base first: hand-list removal and derived sources, then the
+   readers. One prehandoff runs on every map.
+5. One batch: rebuild from the earliest step any patch needs, on every map. Gate rows get a reason for every judged
+   move. Then promote, publish, check at phone size, and update the tracker and this playbook.
+
+## 10. How a change goes live (the overview's routine)
+
+1. A session hands in a patch with its md5, commit message and prehandoff. The overview checks the md5 and runs
+   `git apply --check` on main.
+2. Install on main with the session's message: `git apply`, then commit ending with the Co-Authored-By line.
+3. Rebuild in a scratch clone (`scripts/baseline.sh clone`). Sync scripts from main (`git archive main scripts`) and
+   gitlink before the batch, then run `tools/overview/batch.sh <from-step> maps`.
+4. Read every gate row. FAIL stops the batch; JUDGE needs a written reason for each move.
+5. Then:
+   - `run_promote.sh check` and `promote --label`;
+   - `tools/overview/publish_when_free.sh` (never around the publish guard or the B9 gate);
+   - `baseline.sh make pub_<site>`;
+   - check the live site from `publish/streams-site/docs` and on a phone-size screen;
+   - back up to the external drive.
+6. Report to the user in PT with imperial units, and update the tracker.
+
+## 11. Operating rules (the user, 2026-12-03)
+
+"write a rule so none of these fuck ups happen again, dont forget about stuff on the laptop dont forget about other
+things, the other laptop is your slave it should be making no decsions of its own you tell it what to do and it does
+it, no more questions coming up over therer they will all run through you".
+
+1. Check before stating: every status comes from the files, logs, branches or live site at that moment.
+2. One tracker holds every request and every piece of work in progress, the laptop's included; an item closes only
+   with its proof on the live maps.
+3. Before every status report, sweep:
+   - the batch logs and build slots;
+   - the laptop's inbox, branches and last message;
+   - every linked session;
+   - the tracker.
+4. The laptop decides nothing: it builds exactly what the overview sends (`tools/worker/README.md`, "The worker
+   decides nothing") and sends every question, failure or choice to the overview.
+5. "Everything" means every data kind for every state and county; coverage is derived, never hand-listed.
+6. When a kind of bug repeats, remove the pattern everywhere and add a check that fails on it.
