@@ -6,7 +6,10 @@
 //  - adds "Offline use" to an area map's layer panel (2D and 3D): Save this area (both maps, their data, the creek
 //    profiles, the terrain shading and the libraries the pages use; the size first, a progress bar while saving, then
 //    "saved on <date>", and "update available" once the site's copy differs: each area's offline.json, written at
-//    publish (weblib.py), lists its files with a hash, and its version is a hash of them all); and the USGS topo base map
+//    publish (weblib.py), lists its files with a hash, and its version is a hash of them all). With a connection the
+//    pages run the site's copy all the same (sw.js); the saved one is for no connection, so it updates by itself where
+//    the update is small (or on Wi-Fi, where the browser says so), and else a note over the map offers it with its
+//    size (the user, 2026-12-02: a saved map ran the page it was saved with after each publish); and the USGS topo base map
 //    for the whole area to zoom 13 or lower, or for the view on the screen to zoom 16, with the AWS terrain tiles the 3D
 //    map needs at a low zoom (the sizes shown first; whole areas at zoom 15 or more are not offered: about 150 MB for
 //    NE Connecticut and 1.4 GB for LA). USGS topo is public domain; Esri's and OpenTopoMap's tiles are never kept, as
@@ -270,13 +273,49 @@
   // then could miss its libraries with no connection)
   let swAsk = null;
   function perVersion() {
-    return swAsk || (swAsk = new Promise(ok => {
+    return swAsk || (swAsk = askWorker().then(a => !!(a && a.shared === "per-version")));
+  }
+  // the worker's answer: {version, shared, set}, set being the set this page runs ("site": the site's copy, "saved":
+  // its saved copy, which the worker gives a saved map where the network doesn't answer; null: not a saved map's page).
+  // Asked afresh each time: a page's set goes to "saved" when the network goes
+  function askWorker() {
+    return new Promise(ok => {
       const c = CAN && navigator.serviceWorker.controller;
-      if (!c || typeof MessageChannel === "undefined") return ok(false);
-      const ch = new MessageChannel(), t = setTimeout(() => ok(false), 1500);
-      ch.port1.onmessage = e => { clearTimeout(t); ok(!!(e.data && e.data.shared === "per-version")); };
+      if (!c || typeof MessageChannel === "undefined") return ok(null);
+      const ch = new MessageChannel(), t = setTimeout(() => ok(null), 1500);
+      ch.port1.onmessage = e => { clearTimeout(t); ok(e.data || null); };
       c.postMessage({ask: "worker"}, [ch.port2]);
-    }));
+    });
+  }
+  const runsSaved = () => askWorker().then(a => !!(a && a.set === "saved"));
+  // The first load after the publish that brings sw.js 2026-12-03a, on a phone with this map saved: the worker before it
+  // answered the page from the saved copy (it ran every saved map on its saved copy, connection or not), and the new one
+  // took over during the load (its set for the page is a guess). With a connection, where the site's copy of the map is
+  // newer than the one the page was loaded from, the page loads again, once, and so shows the site's copy now (the
+  // overview, 2026-12-02: "online it must show the new page", for a phone that saved the map under an older publish).
+  // The version the page was loaded from is the saved record's as this file starts: the new worker can take over after
+  // the panel's update by itself has already brought the record to the site's version (the test site, 2026-12-02: the
+  // page stayed on its saved copy for that load). A save running in the page ends first (cut off, it would leave the
+  // saved copy half-stored)
+  const FRESH = "streams-fresh/";
+  const shownAt = CAN && areaKey ? getMeta("area", areaKey).then(r => r ? r.version : null, () => null) : Promise.resolve(null);
+  async function freshPage() {
+    try {
+      await testRead;
+      if (!CAN || !areaKey || TEST || !navigator.onLine || sessionStorage.getItem(FRESH + areaKey)) return;
+      const a = await askWorker();
+      if (!a || a.set !== "saved" || !a.guessed) return;
+      const [shown, site] = await Promise.all([shownAt,
+        fetch(ROOT + areaKey + "/offline.json", {cache: "no-store"}).then(r => r.ok ? r.json() : null, () => null)]);
+      if (!shown || !site || site.version === shown) return;
+      sessionStorage.setItem(FRESH + areaKey, "1");
+      for (let i = 0; job && i < 240; i++) await sleep(500);
+      location.reload();
+    } catch (e) { /* the page stays as it is */ }
+  }
+  if (CAN) {
+    navigator.serviceWorker.addEventListener("controllerchange", () => { freshPage(); });
+    if (navigator.serviceWorker.controller) setTimeout(freshPage, 0);
   }
   if (CAN) navigator.serviceWorker.addEventListener("controllerchange", () => { swAsk = null; moved = null; });
   // the saved copy of a file at that hash: a shared one at its version's address, or at its plain one (a save from
@@ -569,6 +608,11 @@
   // Not in a Safari tab on an iPhone (what it keeps there is cleared after 7 days; the Home Screen app keeps it), nor
   // more than once in 90 s or 8 times an hour. A save you start stops an automatic one first.
   const AUTO = {keep: true, budget: 300e6, update: true, maxUpdate: 20e6, img: false};   // img: "with satellite", last choice
+  // on Wi-Fi a saved map's update of any size goes by itself (the overview, 2026-12-02: "optionally refresh it
+  // automatically on Wi-Fi only, if the browser can tell"): where the browser says so (Chrome on Android; an iPhone's
+  // and computers' browsers don't), and not with the phone's data saver on
+  const tellsWifi = () => !!(navigator.connection && typeof navigator.connection.type === "string");
+  const onWifi = () => { const c = navigator.connection; return !!(c && !c.saveData && (c.type === "wifi" || c.type === "ethernet")); };
   async function settings(change) {
     const s = Object.assign({}, AUTO, (await getMeta("settings", "auto")) || {});
     if (change) { Object.assign(s, change); await putMeta("settings", "auto", s); }
@@ -659,6 +703,41 @@
     : e.message === "changing" ? "The site is being updated right now: try again in a few minutes."
     : !navigator.onLine || /fetch|network|load failed/i.test(e.message) ? "No connection: saving needs one." : "Couldn't save: " + e.message;
 
+  // ---- the note over a saved map whose copy on the site has changed (the overview, 2026-12-02: "a clearer prompt when
+  // the site has changed (e.g. a banner 'This map was updated · update your saved copy (N MB)')"): in the layout's
+  // column of notes under the search bar (map_shell.js; on a computer, its side panel), after the offline test's bar,
+  // with the update's size, Update and ✕ (closed for that version of the map); while the update runs it says how far,
+  // then that the saved copy is up to date. s: null (none), or {text, button, close, done, go(), shut()}
+  let updState = null, updTries = 0;
+  function updNote(s) {
+    updState = s;
+    let b = document.getElementById("ofl-updbar");
+    if (!s) { if (b) b.remove(); return; }
+    const notes = document.getElementById("shell-notes");
+    if (!notes) {          // the layout comes in after the map
+      if (updTries++ < 60) setTimeout(() => { if (updState === s) updNote(s); }, 500);
+      return;
+    }
+    style();
+    if (!b) {
+      b = document.createElement("div"); b.id = "ofl-updbar"; b.setAttribute("role", "status");
+      b.innerHTML = `<span></span><button type="button" class="u"></button><button type="button" class="x" aria-label="Not now">✕</button>`;
+      b.addEventListener("click", e => {
+        const t = e.target.closest("button");
+        if (!t || !updState) return;
+        e.stopPropagation();
+        if (t.classList.contains("x")) { if (updState.shut) updState.shut(); } else if (updState.go) updState.go();
+      });
+    }
+    const test = document.getElementById("ofl-testbar");
+    if (b.parentNode !== notes) { if (test && test.parentNode === notes) test.after(b); else notes.prepend(b); }
+    b.querySelector("span").textContent = s.text;
+    const u = b.querySelector(".u");
+    u.hidden = !s.button; u.textContent = s.button || "";
+    b.querySelector(".x").hidden = !s.close;
+    b.classList.toggle("done", !!s.done);
+  }
+
   // ---- the panel (an area's maps) ----
   const CSS = `
 .ofl { border-top: 1px solid #dee2e6; margin-top: 8px; padding-top: 7px; font: 12px/1.35 system-ui, -apple-system, sans-serif; color: #1d1d1f; }
@@ -709,7 +788,15 @@
   color: #fff; font: 600 14px system-ui, -apple-system, sans-serif; cursor: pointer; }
 #shell-notes > #ofl-testbar.ofl-note { position: static; transform: none; width: auto; max-width: none; z-index: auto;
   padding: 4px 4px 4px 10px; border-radius: 10px; background: #fff4e6; box-shadow: 0 1px 6px rgba(0,0,0,.18); font-size: 12.5px; }
-#ofl-testbar.ofl-note span { flex: 1; }`;
+#ofl-testbar.ofl-note span { flex: 1; }
+#shell-notes > #ofl-updbar { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; border-radius: 10px;
+  background: #e7f5ff; color: #0b3a66; box-shadow: 0 1px 6px rgba(0,0,0,.18); font: 600 12.5px/1.3 system-ui, -apple-system, sans-serif; }
+#ofl-updbar span { flex: 1; min-width: 0; }
+#ofl-updbar button { flex: none; min-height: 40px; border: 0; border-radius: 9px; cursor: pointer; font: 600 13px system-ui, -apple-system, sans-serif; }
+#ofl-updbar button.u { padding: 0 11px; background: #1864ab; color: #fff; }
+#ofl-updbar button.x { width: 36px; padding: 0; background: transparent; color: #495057; font-size: 15px; }
+#ofl-updbar button[hidden] { display: none; }
+#shell-notes > #ofl-updbar.done { background: #ebfbee; color: #2b8a3e; min-height: 30px; }`;
   function style() {
     if (document.getElementById("ofl-css")) return;
     const s = document.createElement("style"); s.id = "ofl-css"; s.textContent = CSS; document.head.appendChild(s);
@@ -949,6 +1036,7 @@
           : ready ? ["No connection · the view you got ready works", "ok", "view saved"]
           : nReg ? ["No connection · only the places you saved", "warn", "places saved"]
           : ["No connection · this map isn't saved", "warn", "not saved"])
+        : ready && upd ? ["Ready offline · update available ›", "warn", "update available"]
         : ready ? [`✓ Ready offline · ${sd}`, "ok", "✓ Ready offline"]
         : mx && !mx.lite && (upd || lost) ? [`Saved ${sd} · ${lost ? "incomplete" : "update available"}`, "warn", lost ? "incomplete" : "update available"]
         : mx && !mx.lite ? [`Saved ${sd} · Get ready adds the topo ›`, "", `saved ${sd}`]
@@ -965,9 +1053,11 @@
           area around me<div class="odim">up to ${MB(st.budget)} of all maps${kept ? ` · kept now: ${MB(kept)}` : ""}` +
           `${iOS && !standalone ? " · in the Home Screen app" : ""}</div></span></label>
         <label class="ochk"><input type="checkbox" data-set="update"${st.update ? " checked" : ""}><span>Update saved maps by
-          themselves<div class="odim">up to ${MB(st.maxUpdate)}; a bigger update asks first</div></span></label>
+          themselves<div class="odim">up to ${MB(st.maxUpdate)}${tellsWifi() ? ", any size on Wi-Fi" : ""}; a bigger update
+          asks first (a note over the map)</div></span></label>
         ${autoNote ? `<div class="odim oerr">${esc(autoNote)}</div>` : ""}`;
-      if (upd && Lx && mx && net.on && !job) autoUpdate(Lx, mx, st);
+      if (upd && Lx && mx && net.on && !job) offerUpdate(Lx, mx, st);
+      else if (!job && !(updState && updState.done)) updNote(null);
       if (se) $(".ofoot").textContent = `Kept on this device: ${MB(se.usage)}` + (room != null ? ` · room for ${MB(room)} more` : "");
       if (mx || (rec && rec.regions.length)) {
         const kept = await keepForGood(standalone);
@@ -975,24 +1065,52 @@
       }
       if (opts.onSaved) opts.onSaved();
     }
-    // a saved map's update, no bigger than the limit, by itself; a map saved for its views gets its views' map data
-    // again too (the pages and the view's tiles stay one version)
-    async function autoUpdate(Lx, mx, st) {
-      const tag = key + "@" + Lx.version;
-      if (!st.update || updTried.has(tag)) return;
+    // A saved map whose copy on the site differs: updated by itself where the switch is on and the update is no bigger
+    // than its limit (any size on Wi-Fi, where the browser says so), once per version and page; else the note over the
+    // map offers it, unless closed for this version. A map saved for its views gets its views' map data again too
+    // where a tile file changed (the pages and the views' tiles stay one version). Online the page runs the site's copy
+    // already (sw.js): the update is for use with no connection
+    async function updatePlan(Lx, mx) {
       const rec = await getMeta("tiles", key);
       // the views' map data again only where a tile file changed (or the save is from before the hashes were kept)
       const now = tileHashes(Lx), was = mx.tiles;
       const changed = !was || Object.keys(now).some(f => now[f] !== was[f]);
       const views = mx.lite && changed && window.StreamsTiles ? (rec ? rec.regions.filter(r => r.data) : []) : [];
-      const bytes = (todoBytes || 0) + views.reduce((t, r) => t + StreamsTiles.estimate(r.b).bytes, 0);
-      if (bytes > st.maxUpdate) return;
-      updTried.add(tag);
-      await run(async j => {
-        const r = await saveArea(key, mx.lite ? null : opts.label, j, mx.lite);
-        for (const v of views) await StreamsTiles.saveView(v.b, j);
-        msg(`Updated by itself: ${MB(r.fetched)} downloaded. Reload the page to see the new maps.`, "ook");
-      });
+      return {views, bytes: (todoBytes || 0) + views.reduce((t, r) => t + StreamsTiles.estimate(r.b).bytes, 0)};
+    }
+    let updErr = "", offering = null, updRun = false;
+    function offerUpdate(Lx, mx, st) {     // one at a time (a draw can start while the last one's offer is deciding)
+      return offering || (offering = (async () => {
+        const p = await updatePlan(Lx, mx), tag = key + "@" + Lx.version;
+        if (st.update && !updTried.has(tag) && p.bytes <= (onWifi() ? Infinity : st.maxUpdate)) {
+          updTried.add(tag);
+          offering = null;
+          return updateSaved(Lx, mx, p, true);
+        }
+        if ((await getMeta("updnote", key)) === Lx.version) return updNote(null);
+        updNote({text: (updErr ? updErr + " " : "") + (Lx.version !== mx.version
+                  ? `This map was updated · your saved copy is from ${dayS(mx.saved)}` : "Your saved copy of this map is missing files"),
+                 button: `Update · ${MB(p.bytes)}`, close: true,
+                 go: () => updateSaved(Lx, mx, p, false),
+                 shut: () => { updNote(null); putMeta("updnote", key, Lx.version).catch(() => {}); }});
+      })().finally(() => { offering = null; }));
+    }
+    async function updateSaved(Lx, mx, p, auto) {
+      updErr = "";
+      updRun = !auto;
+      try { await run(async j => {
+        try {
+          const r = await saveArea(key, mx.lite ? null : opts.label, j, mx.lite);
+          for (const v of p.views) await StreamsTiles.saveView(v.b, j);
+          const old = await runsSaved();      // this page runs its saved copy (the network didn't answer it)
+          msg(`Saved copy updated${auto ? " by itself" : ""}: ${MB(r.fetched)} downloaded.` +
+              (old ? " Reload the page to see the new maps." : ""), "ook");
+          if (!auto || old) {
+            updNote({text: "✓ Your saved copy is up to date" + (old ? ": reload the page to see the new maps" : ""), done: true, close: false});
+            setTimeout(() => { if (updState && updState.done) updNote(null); }, 6000);
+          }
+        } catch (e) { updErr = e && e.name === "AbortError" ? "" : why(e); throw e; }
+      }); } finally { updRun = false; }
     }
     const bar = (done, total, what) => {
       $(".obar i").style.width = (total ? Math.min(100, done / total * 100) : 0).toFixed(1) + "%";
@@ -1001,6 +1119,8 @@
       if (job && !job.auto) {            // the sheet's line and the menu say it too (the panel may be closed)
         const p = total ? Math.floor(Math.min(1, done / total) * 100) : 0;
         if (p !== pc) { pc = p; shell(`${readyRun ? "Getting ready for offline" : "Saving for offline"}: ${what === "tiles" ? "base map" : "map data"} ${p}% · keep the app open`, "", `saving… ${p}%`); }
+        // the note over the map, when the update is the one it offered
+        if (updRun && updState && !updState.done) updNote({text: `Updating your saved copy… ${what === "store" ? 100 : p}%`, button: null, close: false});
       }
     };
     // Get ready (the plan's P2; the user: "Whole map + topo"): the map's files whole and the USGS topo to zoom 13 with
@@ -1080,7 +1200,8 @@
       else if (act === "area") await run(async j => {
         const was = meta && !meta.lite;
         const r = await saveArea(key, opts.label, j);
-        msg(was ? `Updated (${MB(r.fetched)} downloaded). Reload the page to see the new maps.`
+        // online the page runs the site's copy already (sw.js); one running its saved copy shows the update at a reload
+        msg(was ? `Saved copy updated (${MB(r.fetched)} downloaded).` + ((await runsSaved()) ? " Reload the page to see the new maps." : "")
           : `Saved: ${MB(r.bytes)}${r.fetched < r.bytes ? ` (${MB(r.fetched)} downloaded)` : ""}. It opens without a connection now.`, "ook");
         refresh(true);
       });

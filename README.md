@@ -85,8 +85,9 @@ carry the maps:
   creek profiles, the topo and terrain at the middle of the screen, a GPS fix). **By itself** (two switches, on): the
   view you stop on (zoom 11 or more, still for 8 s) and the area around you (only where location is already allowed;
   the newest three) are kept, 10 x 10 mi to zoom 15 with their map data, up to 300 MB of all maps, those used longest
-  ago going first; a saved map updates itself when the update is 20 MB or less, a bigger one shows "update available"
-  (only changed files download). The panel asks the browser to keep the saves for good (`navigator.storage.persist()`)
+  ago going first; a saved map updates itself when the update is 20 MB or less (any size on Wi-Fi, where the browser
+  says so: Chrome on Android), a bigger one shows "update available" and a note over the map with its size, Update and
+  ✕ (only changed files download). The panel asks the browser to keep the saves for good (`navigator.storage.persist()`)
   and says what it answered. **Backups for other apps:** GPX and KML for Gaia GPS and onX (`lib/streams/export.js`: the
   whole map's creeks scoring 55 or more, its falls and trailheads, or the view; at most 1,000 items and 4 MB a file),
   and a map PDF of the view (`lib/streams/mappdf.js`: USGS topo with our creeks, falls and trailheads, georeferenced,
@@ -98,9 +99,16 @@ carry the maps:
   where a zoom isn't saved, and the my-location button reads the phone's GPS. `?offline-test` in a page's address
   (and Test offline now) makes the site behave as with no connection for 15 minutes at most, with a bar on every page
   that says so until when and has "End test" (on a map the first of the notes under the search bar; on other pages
-  clear of their buttons); `?offline-test=0` ends it too (Test offline now's Done button). The
-  libraries and icons every map shares (`lib/`, `icons/`) are kept once per version: a saved map runs the versions it
-  was saved with, any other page the site's own (2026-12-02, the UI review's findings 18 and 19). A visitor who saves
+  clear of their buttons); `?offline-test=0` ends it too (Test offline now's Done button). With a connection every
+  page runs the site's copy, saved or not (its page, data, tile files and libraries); a saved map runs its saved copy
+  where the network doesn't give its page within 3 s or one of its files within 10 s (no connection, no data), and then
+  for the rest of that page's load, so no page mixes two publishes (2026-12-02: a map saved on the test site went on
+  running the page it was saved with after each deploy, and so did the live site's saved maps after each publish). A
+  saved map's page is asked of the site itself, past the browser's HTTP cache (Pages lets a browser keep a page 10
+  minutes; right after a visit, with no connection, that copy answered instead of the saved one: 2026-12-03). The
+  libraries and icons every map shares (`lib/`, `icons/`) are kept once per version: a saved map running its saved
+  copy runs the versions it was saved with, any other page the site's own (2026-12-02, the UI review's findings 18
+  and 19). A visitor who saves
   nothing gets the site as before: the worker passes every
   request to the network and nothing is kept; a byte range of a tile file that the network answers with the whole file
   (Pages does, after a publish, when the browser asks "If-Range" for a part it lacks of its old copy) is asked again
