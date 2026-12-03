@@ -39,13 +39,14 @@ if sys.platform.startswith("linux") and "MALLOC_ARENA_MAX" not in os.environ:
 import numpy as np, pandas as pd, geopandas as gpd, shapely, pyogrio
 from shapely.geometry import box
 from config import REGIONS, MAP_OUT, RAW_ROOT, SHARED, SHARED_DERIVED, NATIONAL, EPSG, CRS, AREA
-import lakelidar, lidarstore, tracelines, netfetch
+import lakelidar, lidarstore, tracelines, tracework, netfetch
 
 RULES = "tracelines v2 2026-12-01 (across-line floor, NHD basins)"   # change it to trace every reach again
 # (a newer survey over a reach traces it again by itself: the catalogue's newest survey is kept with each trace)
 OUT = f"{MAP_OUT}/streams_traced.gpkg"
 KEEP = f"{SHARED_DERIVED}/traced_lines.gpkg"
 PROCS = int(os.environ.get("TRACE_PROCS", "4"))
+STALL = int(os.environ.get("TRACE_STALL_S", "1800"))     # no chunk back from the workers this long: traced here
 ROAD_TYPES = {"motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link", "secondary",
               "secondary_link", "tertiary", "tertiary_link", "unclassified", "residential", "service", "track"}
 P = dict(tracelines.P)
@@ -226,21 +227,13 @@ if todo and store is not None:
     roads_u = roads.geometry.values
     water_u = water.values
 
-    def work(chunk):
-        li = lidarstore.Lidar(cat, EPSG)
+    def task(chunk):
+        # everything a worker needs for its reaches (tracework.py: spawned workers share nothing with this process)
         out = []
         for i in chunk:
             c = corr[i]
-            oth = [L[j] for j in tree.query(c) if j != i]
-            rd = roads_u[rtree.query(c)]
-            wt = water_u[wtree.query(c)]
-            try:
-                r = tracelines.trace(L[i], li.read, oth, shapely.union_all(rd) if len(rd) else None,
-                                     shapely.union_all(wt) if len(wt) else None, P)
-                out.append((i, r["kept"], shapely.to_wkb(r["geom"])))
-            except Exception as ex:               # noqa: BLE001  a reach that can't be traced keeps its line
-                out.append((i, f"error:{type(ex).__name__}", shapely.to_wkb(L[i])))
-        li.close()
+            out.append((i, L[i], [L[j] for j in tree.query(c) if j != i], roads_u[rtree.query(c)],
+                        water_u[wtree.query(c)]))
         return out
 
     def run(idx):
@@ -250,18 +243,34 @@ if todo and store is not None:
         ordered = [idx[k] for k in order]
         chunks = [ordered[k:k + 50] for k in range(0, len(ordered), 50)]
         t0, n0 = time.time(), len(res)
+        left = set(range(len(chunks)))
         if PROCS > 1 and len(chunks) > 1:
+            # spawned, not forked: a forked worker waited forever in rasterio.open on a lock GDAL held in this
+            # process when it forked (ne_ct on Linux, 2026-12-02). And a guard: no chunk back for STALL s, the pool
+            # is stopped and the chunks still out are traced here, one after another
             import multiprocessing as mp
-            # a worker made anew every 10 chunks (500 reaches): memory a long run leaves behind (allocator
-            # fragmentation, GDAL's caches) is given back, so the build's peak doesn't grow with the area
-            with mp.get_context("fork").Pool(PROCS, maxtasksperchild=10) as pool:
-                for k, out in enumerate(pool.imap_unordered(work, chunks)):
+            with tracework.pool(PROCS, cat.tiles, cat.units, EPSG, P) as pool:
+                it = pool.imap_unordered(tracework.work, ((c, task(ch)) for c, ch in enumerate(chunks)))
+                k = 0
+                while left:
+                    try:
+                        cid, out = it.next(timeout=STALL)
+                    except StopIteration:
+                        break
+                    except mp.TimeoutError:
+                        note.append(f"trace workers stalled (no chunk back in {STALL} s): {len(left)} chunks of 50 "
+                                    f"reaches traced in the main process instead")
+                        print(f"NOTE: {note[-1]}", flush=True)
+                        break
+                    left.discard(cid)
                     res.update({i: (kp, shapely.from_wkb(w)) for i, kp, w in out})
                     if k % 50 == 0:
                         print(f"  {len(res) - n0}/{len(idx)} traced ({time.time() - t0:.0f} s)", flush=True)
-        else:
-            for ch in chunks:
-                res.update({i: (kp, shapely.from_wkb(w)) for i, kp, w in work(ch)})
+                    k += 1
+        if left:
+            tracework.init(cat.tiles, cat.units, EPSG, P)
+            for c in sorted(left):
+                res.update({i: (kp, shapely.from_wkb(w)) for i, kp, w in tracework.work((c, task(chunks[c])))[1]})
         print(f"traced {len(idx)} reaches in {time.time() - t0:.0f} s", flush=True)
     run(todo)
     # the 1 m product's gaps (no tile, or no ground inside its tiles): those reaches once more, with the gap fill's
