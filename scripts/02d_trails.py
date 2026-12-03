@@ -87,26 +87,27 @@ import netfetch
 
 def esri_lines(url, bbox, fields):
     """All features of an ArcGIS layer in a lon/lat box, paging through the server's record limit."""
-    feats, off = [], 0
+    feats, off, page = [], 0, 1000
     while True:
         for attempt in range(4):
             try:
                 r = netfetch.get(f"{url}/query", headers=UA, timeout=300, params=dict(
                     where="1=1", geometry=",".join(map(str, bbox)), geometryType="esriGeometryEnvelope", inSR=4326,
                     spatialRel="esriSpatialRelIntersects", outFields=fields, outSR=4326, f="geojson",
-                    resultOffset=off, resultRecordCount=1000))
+                    resultOffset=off, resultRecordCount=page))
                 js = r.json()
                 if "features" in js:
                     break
             except (requests.RequestException, ValueError):
                 js = {}
+            page = max(page // 4, 25)       # a page too big for the server is asked for again smaller (geomatch.esri)
             if attempt < 3:
                 netfetch.wait(10 * (attempt + 1), url)
         if "features" not in js:    # a server that is down is not a layer with nothing in the box: stop, don't return less
             raise netfetch.FetchError(f"{url}: no usable answer after 4 tries ({str(js)[:200]})")   # a network failure (netretry.sh)
         batch = js["features"]
         feats += [f for f in batch if f.get("geometry")]
-        if len(batch) < 1000 and not js.get("properties", {}).get("exceededTransferLimit"):
+        if len(batch) < page and not js.get("properties", {}).get("exceededTransferLimit"):
             break
         off += len(batch)
     return gpd.GeoDataFrame.from_features(feats, crs=4326) if feats else gpd.GeoDataFrame(geometry=[], crs=4326)

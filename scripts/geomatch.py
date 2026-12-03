@@ -37,7 +37,7 @@ def esri(url, bbox, fields, where="1=1", file_as=None):
     that name with its box, and offline a copy fetched for another box is cut to this one (the features that meet it,
     as the server answers), with a NOTE when it doesn't cover all of it."""
     def fetch():
-        feats, off = [], 0
+        feats, off, page = [], 0, 1000
         while True:
             js = {}
             for attempt in range(4):
@@ -45,19 +45,20 @@ def esri(url, bbox, fields, where="1=1", file_as=None):
                     r = netfetch.get(f"{url}/query", headers=UA, timeout=300, params=dict(
                         where=where, geometry=",".join(map(str, bbox)), geometryType="esriGeometryEnvelope", inSR=4326,
                         spatialRel="esriSpatialRelIntersects", outFields=fields, outSR=4326, f="geojson",
-                        resultOffset=off, resultRecordCount=1000))
+                        resultOffset=off, resultRecordCount=page))
                     js = r.json()
                     if "features" in js:
                         break
                 except (requests.RequestException, ValueError):
                     js = {}
-                if attempt < 3:
-                    netfetch.wait(10 * (attempt + 1), url)
+                page = max(page // 4, 25)       # a page too big for the server (an error page or a time-out) is asked
+                if attempt < 3:                 # for again smaller: DCNR's lake depth bands, 979 polygons of ~85 KB
+                    netfetch.wait(10 * (attempt + 1), url)    # each, fail 1,000 at a time and answer 200 (2026-12-03)
             if "features" not in js:    # a server that is down is not a layer with nothing in the box: stop, don't return less
                 raise netfetch.FetchError(f"{url}: no usable answer after 4 tries ({str(js)[:200]})")   # a network failure (netretry.sh)
             batch = js["features"]
             feats += [f for f in batch if f.get("geometry")]
-            if len(batch) < 1000 and not js.get("properties", {}).get("exceededTransferLimit"):
+            if len(batch) < page and not js.get("properties", {}).get("exceededTransferLimit"):
                 break
             off += len(batch)
         return feats
@@ -103,11 +104,10 @@ def wilderness_path():
     ext_path = path + ".extent.json"   # the box it was downloaded for
     ext = json.load(open(ext_path)) if os.path.exists(ext_path) else None
     if not os.path.exists(path) or ext is None or not covers(ext, env):
-        js = netfetch.fetch("GET", "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_Wilderness_01/MapServer/0/query",
-                            headers=UA, timeout=300, params=dict(
-                              where="1=1", geometry=",".join(map(str, env)), geometryType="esriGeometryEnvelope",
-                              inSR=4326, outSR=EPSG, outFields="WILDERNESSNAME", f="geojson")).json()
-        w = gpd.GeoDataFrame.from_features(js["features"], crs=CRS)
+        # through esri(): an answer without "features" (an error body sent as HTTP 200: the laptop's n_georgia build
+        # stopped on one, 2026-12-03, KeyError 'features') is a failure, retried, then the last good copy with a NOTE
+        w = esri("https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_Wilderness_01/MapServer/0", env,
+                 "WILDERNESSNAME").to_crs(CRS)
         if has("nys_forest_preserve"):
             ny = esri("https://services6.arcgis.com/DZHaqZm9cxOD4CWM/ArcGIS/rest/services/NYS_DEC_Lands/FeatureServer/0",
                       env, "FACILITY,CLASS", where="CLASS IN ('WILDERNESS','PRIMITIVE','CANOE AREA')")
