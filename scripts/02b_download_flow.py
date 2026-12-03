@@ -28,6 +28,7 @@ import netfetch
 import nhdplus
 import nwm
 
+ALASKA = "AK" in AREA_STATES    # no NHDPlus V2 there: the same table from NHDPlus HR and the gauges (akflow.py)
 FLOW = f"{SHARED}/flow"
 os.makedirs(f"{FLOW}/nf_batches", exist_ok=True)
 UA = {"User-Agent": "la-stream-analysis/0.1 (personal GIS project)"}
@@ -73,7 +74,16 @@ def get(url, headers=None, **kw):
 # ---- NHDPlus V2 flowlines ----
 v2_path = f"{FLOW}/nhdplus_v2.gpkg"
 v2_meta = v2_path + ".regions.json"     # the ranges the cached download covers: re-download when ranges are added
-if not os.path.exists(v2_path) or not os.path.exists(v2_meta) or set(json.load(open(v2_meta))) != set(REGIONS):
+if ALASKA:
+    import akflow
+    v2 = akflow.flowlines()
+    v2.to_file(v2_path + ".tmp.gpkg", driver="GPKG")       # its flow columns are filled once the gauges are in
+    os.replace(v2_path + ".tmp.gpkg", v2_path)
+    # the gauges that scale the flows are looked for over the whole units, not only the boxes (akflow.flowlines)
+    area = gpd.GeoSeries([box(*v2.total_bounds)], crs=CRS)
+    boxes = area.to_crs(4326).bounds.values
+    json.dump(sorted(REGIONS), open(v2_meta, "w"))
+elif not os.path.exists(v2_path) or not os.path.exists(v2_meta) or set(json.load(open(v2_meta))) != set(REGIONS):
     # from EPA's bulk files of NHDPlus V2.1 since 2026-12-15 (nhdplus.py: the USGS WFS is gone). With the columns:
     # divergence / streamcalc / dnminorhyd are NHDPlus's marks for split channels (flowlib.minor_arms), since
     # 2026-11-19. A table cached before then has none; delete it (and its .regions.json) to fetch them
@@ -252,6 +262,12 @@ rights.records(area.to_crs(4326).union_all())
 # the tables that are only stored (add12.py, 2026-12-10): DRBC dockets, SRBC mitigation releases, CDEC's other sensors
 import add12
 add12.store(area.to_crs(4326).union_all())
+
+# ---- Alaska: the table's own monthly means from the gauges, before the yearly index below reads them ----
+if ALASKA:
+    v2 = akflow.in_boxes(akflow.fill_flows(v2, gpd.read_file(f"{FLOW}/gauge_sites.gpkg"), dv))
+    v2.to_file(v2_path + ".tmp.gpkg", driver="GPKG")
+    os.replace(v2_path + ".tmp.gpkg", v2_path)
 
 # ---- outside California: EROM monthly means x the gauges' index of each year ----
 if not has("tnc_flows"):

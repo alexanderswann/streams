@@ -100,10 +100,12 @@ def catalog(bounds_ll, cache):
             return js
         js = netfetch.keep_old(p, refresh, "lidar catalogue")
         js = json.load(open(p)) if js is None else js
-    t = pd.DataFrame(js["tiles"])
-    t["project"] = t.url.str.extract(r"/1m/Projects/([^/]+)/")[0]
+    t = pd.DataFrame(js["tiles"], columns=["title", "url", "bbox", "pub"])    # (a place with no 1 m tile at all: Alaska)
+    t["project"] = t.url.astype("object").str.extract(r"/1m/Projects/([^/]+)/")[0]
     tiles = gpd.GeoDataFrame(t, geometry=[box(b["minX"], b["minY"], b["maxX"], b["maxY"]) for b in t.bbox], crs=4326)
-    u = gpd.GeoDataFrame.from_features(js["units"]["features"], crs=4326)
+    u = gpd.GeoDataFrame.from_features(js["units"]["features"], crs=4326) if js["units"]["features"] else \
+        gpd.GeoDataFrame({c: pd.Series(dtype="object") for c in ("workunit", "project", "ql")}
+                         | {c: pd.Series(dtype="float64") for c in ("collect_start", "collect_end")}, geometry=[], crs=4326)
     u["start"] = pd.to_datetime(u.collect_start, unit="ms").dt.date.astype(str)
     u["end"] = pd.to_datetime(u.collect_end, unit="ms").dt.date.astype(str)
     # a tile's project is named after either the work unit or the project (WY_GrandTetonElkRefuge_2014 is a work unit

@@ -21,7 +21,7 @@ farmed limestone valleys of Lexington and central Vermont (the side-session note
 import os
 import numpy as np, pandas as pd, geopandas as gpd, shapely
 from shapely.geometry import box
-from config import AREA, REGIONS, CRS, MAP_OUT, out_dir
+from config import AREA, REGIONS, CRS, MAP_OUT, out_dir, AREA_STATES
 import areaclip, bedrock
 
 SIMPLIFY_M = 20         # the layer's outlines, simplified by this much (the state maps are 1:50,000 to 1:1,000,000)
@@ -32,8 +32,12 @@ for p in [LAYER] + [f"{out_dir(r)}/{bedrock.FILE}" for r in REGIONS]:
     if os.path.exists(p):
         os.remove(p)
 
+if "AK" in AREA_STATES:      # SGMC maps the conterminous states only: no bedrock layer or lines (2026-12-02)
+    print(f"NOTE {AREA}: no bedrock layer: the USGS compilation (SGMC) covers the lower 48 only")
+    raise SystemExit(0)
+
 bedrock.ensure()
-boxes = shapely.union_all([box(*v["bbox"]) for v in REGIONS.values()])
+boxes =shapely.union_all([box(*v["bbox"]) for v in REGIONS.values()])
 geo = bedrock.polygons(bedrock._area_bounds())
 geo = geo[geo.intersects(boxes)].copy()
 geo["geometry"] = shapely.make_valid(shapely.intersection(geo.geometry.values, boxes))
