@@ -33,7 +33,9 @@
 #  1. root/: the last deploy's root when its build ended well (and, on a machine with baselines/, was built from the
 #     newest pub_*), else a fresh clone of that baseline (scripts/baseline.sh clone; FRESH=1 always). Without
 #     baselines/ (the laptop) the root is seeded once by hand (below). Its code replaced by main's tree and the patches
-#     (git apply, in order; one that doesn't apply stops it), or by the branch's tree in build mode;
+#     (git apply, in order; one that doesn't apply stops it), or by the branch's tree in build mode. On a root built on,
+#     the code files the last deploy wrote (root/.test_site_code) that the new tree hasn't go first, so a file a patch
+#     added outside scripts/ never stays behind or blocks the same patch ("already exists");
 #  2. per map, what changed against the code the map was last built with (plan.py). The page-only fast path: when the
 #     files that changed are only page code (pages.PAGE_FILES: map3d.html, map_shell.js, map_filter.js ...), 06p_pages.py
 #     writes the two pages again from the map as built, in seconds (code from before the pages step: map3d.html's diff
@@ -103,6 +105,37 @@ root_ready() {   # the last deploy's root, if its build ended well and fits; els
 tree_of() {      # tree_of <commit> <dir>: the commit's tree but output/ (its tracked pages, output/<map>/profiles.html,
                  # are old copies a build replaces; unpacked over a built map they broke its creek profiles, 2026-12-02)
   git -C $P archive $1 -- $(git -C $P ls-tree --name-only $1 | grep -vx output) | tar -x -C $2 || die "$1's tree did not unpack"
+}
+code_list() {    # code_list <commit> [<patch> ...]: the code files a deploy writes into the root: the commit's tree but
+                 # output/, and every path the patches touch
+  { git -C $P ls-tree -r --name-only $1 | grep -v '^output/'
+    for p in "${@:2}"; do sed -n -e 's#^--- a/##p' -e 's#^+++ b/##p' $p; done } | cut -f1 | sort -u
+}
+clear_old_code() { # clear_old_code <commit> [<patch> ...]: on a root built on, the code files the last deploy wrote
+                 # (.test_site_code) that this one won't write go first. Unpacking a tree only adds and overwrites, so a
+                 # file a patch added outside scripts/ (audit/scripts/card_fields.py, 2026-12-02) stayed behind and the
+                 # same patch then stopped on "already exists" (scripts/ is replaced whole: root_ready)
+  local old=$ROOT/.test_site_code new=$H/next_code tree=$H/next_tree n=0 f
+  code_list "$@" > $new || die "code_list"
+  code_list $1 > $tree || die "code_list"
+  if [[ -f $old ]]; then
+    # against the commit's tree alone: a file a patch adds goes too, and the patch adds it again
+    for f in ${(f)"$(comm -23 $old $tree)"}; do
+      [[ $f == scripts/* || -z $f ]] && continue
+      [[ -e $ROOT/$f || -L $ROOT/$f ]] && { rm -f $ROOT/$f && n=$((n + 1)); }
+    done
+    (( n )) && say "   $n file(s) the last deploy's code added outside scripts/: removed before this one's"
+  fi
+  mv $new $ROOT/.test_site_code; rm -f $tree
+}
+new_files_clear() { # new_files_clear <patch>: a file the patch creates that the root has although main's tree hasn't is
+                 # what an earlier deploy's patch left (a root from before .test_site_code): it goes, so the patch applies
+  local f
+  for f in ${(f)"$(awk '/^--- \/dev\/null/ {n = 1; next} n && /^\+\+\+ b\// {sub(/^\+\+\+ b\//, ""); sub(/\t.*/, ""); print} {n = 0}' $1)"}; do
+    [[ -n $f && -e $ROOT/$f ]] || continue
+    git -C $P cat-file -e main:$f 2>/dev/null && continue
+    rm -f $ROOT/$f && say "   $f: left by an earlier deploy's patch, removed before ${1:t} adds it"
+  done
 }
 main_scripts() { # main_scripts <commit>: its scripts/ in $H/main/, for plan.py (main's own non-page changes are noted, not
                  # rebuilt: the overview, 2026-12-02); REBUILD_MAIN=1 rebuilds them too
@@ -292,6 +325,7 @@ if [[ $MODE == build ]]; then
   say "== test build $(pt) on $(uname -n): $ref ($code), maps $MAPS"
   main_scripts $base
   root_ready
+  clear_old_code $sha
   tree_of $sha $ROOT
   say "   code: $code"
   rebuild_maps
@@ -370,9 +404,11 @@ fi
 
 # ---- here (the Mac): 1. the root, 2.-4., 5.-6.
 root_ready
+clear_old_code main $patches
 tree_of main $ROOT
 for i in {1..${#patches}}; do
   (( ${#patches} )) || break
+  new_files_clear $patches[$i]
   (cd $ROOT && git apply --check $patches[$i] 2>&1 && git apply $patches[$i]) ||
     die "$pnames[$i] does not apply on main $main + the patches before it"
 done
