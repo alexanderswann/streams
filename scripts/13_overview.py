@@ -58,6 +58,9 @@ __WEBAPP__<style>
   body { font: 13px/1.4 system-ui, -apple-system, sans-serif; color: #1d1d1f; }
   .panel { background: rgba(255,255,255,.96); border-radius: 10px; box-shadow: 0 1px 8px rgba(0,0,0,.25); padding: 10px 12px; max-width: 250px; }
   .panel h1 { font-size: 14px; margin: 0 0 6px; }
+  /* the list scrolls inside the panel when the maps outgrow the window (13 maps ran off the bottom, 2026-12-02) */
+  .panel .list { max-height: calc(100vh - 210px); max-height: calc(100dvh - 210px); overflow-y: auto; -webkit-overflow-scrolling: touch;
+                 overscroll-behavior: contain; margin-right: -6px; padding-right: 6px; }
   .panel .a { display: block; width: 100%; text-align: left; border: 0; background: none; font: inherit; padding: 5px 4px; border-radius: 6px; cursor: pointer; color: inherit; }
   .panel .a:hover { background: #eef2f7; }
   .panel .a small { color: #6b7280; display: block; }
