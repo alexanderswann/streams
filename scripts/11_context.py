@@ -7,7 +7,7 @@
   - USGS real-time streamflow gauges vs. the daily percentiles for today's date (USGS Water Data APIs), plus CDEC's
     two Piru Creek gauges (above Pyramid Lake, and the dam's release to lower Piru Creek)
   - Trout evidence: CDFW Heritage & Wild Trout Program surveys (trout found or not), CDFW trout stocking in the last
-    12 months, and iNaturalist research-grade rainbow / brown trout sightings with an exact location
+    12 months, and iNaturalist research-grade rainbow / brown / brook trout and cutthroat sightings with an exact location
   - Springs and seeps (NHD)
   - August mean air temperature along each reach (PRISM 1991-2020 normal, 800 m) for the desert heat gate in
     scoring.py, and at each trout record (the gate starts above the hottest one)
@@ -435,10 +435,10 @@ def inat(taxon):
             time.sleep(1.1)   # iNaturalist asks API users for about one request a second
         return rows
     return netfetch.last_good(f"inat-{netfetch.key(taxon, W, S, E, N)}", fetch, "iNaturalist")
-# rainbow and brown trout everywhere; brook trout and cutthroat where they live (none of either in the LA ranges)
-obs = inat("Oncorhynchus mykiss") + inat("Salmo trutta")
-if not CA:
-    obs += inat("Salvelinus fontinalis") + inat("Oncorhynchus clarkii")
+# rainbow, brown, brook trout and cutthroat on every map, California's too (the user, 2026-12-02: "Yes, count them";
+# brook trout live in the Sierra and the Cascades). A box with none of a species asks for it and gets nothing.
+obs = (inat("Oncorhynchus mykiss") + inat("Salmo trutta") + inat("Salvelinus fontinalis")
+       + inat("Oncorhynchus clarkii"))
 if obs:
     tx = [o.get("taxon") or {} for o in obs]
     nat = gpd.GeoDataFrame(dict(
