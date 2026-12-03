@@ -15,6 +15,13 @@ from common import *
 
 SNAP = os.environ.get("TABLES_DIR", "")
 THIS_YEAR = 2026
+# the tables' columns, named once: a place with no row for one of them (a small test place with no trout reach under 40,
+# or no table at all) still writes it with its columns, where a frame built from no rows has none and pivoting or grouping
+# it by "area" raised KeyError (kenai_test, 2026-12-03)
+T_COLS = ["area", "term", "mean", "sd", "share_at_max_pct", "corr_with_score"]
+P_COLS = ["area", "rule", "reaches", "miles", "with_trout_evidence", "was_60_plus_without"]
+LOW_COLS = ["area", "sid", "name", "fish", "sq_mi", "water_class", "water_term", "size", "thermal", "remote", "burn",
+            "trout_factor", "water_f", "record", "lat", "lon"]
 
 
 def table(area):
@@ -99,14 +106,14 @@ def main(areas):
                             record=str(q.trout_water if isinstance(q.trout_water, str) else q.trout_ev)[:90], lat=q.lat, lon=q.lon))
         print(a, "done", flush=True)
     pd.set_option("display.width", 260); pd.set_option("display.max_rows", 400); pd.set_option("display.max_colwidth", 60)
-    S = pd.DataFrame(S); S.round(1).to_csv(f"{TABLES}/fish_score_summary.csv", index=False); print(S.round(1).to_string(index=False))
-    T = pd.DataFrame(T); T.round(3).to_csv(f"{TABLES}/fish_score_terms.csv", index=False)
+    S = pd.DataFrame(S, columns=None if S else ["area"]); S.round(1).to_csv(f"{TABLES}/fish_score_summary.csv", index=False); print(S.round(1).to_string(index=False))
+    T = pd.DataFrame(T, columns=T_COLS); T.round(3).to_csv(f"{TABLES}/fish_score_terms.csv", index=False)
     print(T.pivot(index="term", columns="area", values="mean").round(2).to_string())
     print(T.pivot(index="term", columns="area", values="corr_with_score").round(2).to_string())
-    P = pd.DataFrame(P); P.to_csv(f"{TABLES}/fish_score_penalties.csv", index=False)
+    P = pd.DataFrame(P, columns=P_COLS); P.to_csv(f"{TABLES}/fish_score_penalties.csv", index=False)
     print(P.pivot(index="rule", columns="area", values="reaches").to_string())
     print(P.pivot(index="rule", columns="area", values="with_trout_evidence").to_string())
-    LOW = pd.DataFrame(LOW); LOW.to_csv(f"{TABLES}/trout_low_scores.csv", index=False)
+    LOW = pd.DataFrame(LOW, columns=LOW_COLS); LOW.to_csv(f"{TABLES}/trout_low_scores.csv", index=False)
     print("trout on record, score under 40:", LOW.groupby("area").size().to_dict())
 
 

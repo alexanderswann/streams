@@ -15,6 +15,10 @@ from common import *
 from popups import reaches
 
 ORDER = ["mostly dry", "seasonal", "usually flows", "year-round"]
+# the pair table's columns, named once: a place with no pair at all (a small test place) still writes a table with them,
+# where a frame built from no rows has no columns and sorting it by "area" raised KeyError (kenai_test, 2026-12-03)
+COLS = ["area", "lat", "lon", "km2", "class_steps", "fish_diff", "low_name", "low_fish", "low_flow", "low_len_mi",
+        "low_rule", "high_name", "high_fish", "high_flow", "low_trout", "high_trout", "low_heat", "high_heat"]
 
 
 def main(areas):
@@ -56,14 +60,14 @@ def main(areas):
                                      high_name=r.name.iat[high], high_fish=int(fish[high]), high_flow=r.flow_shown.iat[high],
                                      low_trout=bool(r.trout.iat[low]), high_trout=bool(r.trout.iat[high]),
                                      low_heat=r.heat_factor.iat[low], high_heat=r.heat_factor.iat[high]))
-        d = pd.DataFrame(rows)
-        d = d[d.area == a] if len(d) else d
+        d = pd.DataFrame(rows, columns=COLS)
+        d = d[d.area == a]
         S.append(dict(area=a, pairs=len(d), flow_2_steps=int((d.class_steps >= 2).sum()) if len(d) else 0,
                       fish_30=int((d.fish_diff >= 30).sum()) if len(d) else 0,
                       reservoir_side=int(d.low_flow.str.contains("reservoir").sum()) if len(d) else 0,
                       low_side_mi=round(d.drop_duplicates(["low_name", "low_len_mi", "low_fish"]).low_len_mi.sum(), 1) if len(d) else 0))
         print(a, "done", flush=True)
-    D = pd.DataFrame(rows).sort_values(["area", "km2"], ascending=[True, False])
+    D = pd.DataFrame(rows, columns=COLS).sort_values(["area", "km2"], ascending=[True, False])
     D.to_csv(f"{TABLES}/drawn_jumps.csv", index=False)
     S = pd.DataFrame(S)
     S.insert(0, "site", site_name())
