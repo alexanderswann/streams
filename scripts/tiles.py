@@ -335,7 +335,7 @@ def land(src, out):
         if lg:
             n["parcels-lbl"] = lt.add_layer("parcels-lbl", np.array(lg, dtype=object), lp, minzoom=13, simplify=0)
     info = lt.write_pmtiles(f"{out}/land.pmtiles", name="land")
-    n["zb"] = info["zb"]
+    n["zb"], n["maxzoom"] = info["zb"], lt.maxzoom
     core = "window.LAND=" + json.dumps({k: v for k, v in L.items() if k != "f"}, separators=(",", ":"))
     if P:
         core += ";\nwindow.PARCELS=" + json.dumps({**{k: v for k, v in P.items() if k not in ("f", "s")}, "s": []}, separators=(",", ":"))
@@ -505,7 +505,10 @@ def build(src, out=None, D=None, R=None):
                      # mean tile bytes by zoom of each tile file (map_tiles.js estimate(): a view's size before saving)
                      "zb": {"map.pmtiles": info["zb"], "detail.pmtiles": dinfo["zb"], **({"land.pmtiles": lnd["zb"]} if lnd else {}),
                             **({"relief.pmtiles": rel["zb"]} if rel else {})},
-                     "detail_z": DETAIL_Z, "layers": layers, "bounds": ts.bounds}
+                     "detail_z": DETAIL_Z, "layers": layers, "bounds": ts.bounds,
+                     # the deepest zoom of the vector tiles that hold icons and labels (map.pmtiles, land.pmtiles): the
+                     # 3D page's terrain elevation goes no deeper (map3d.html TILE_Z: else every icon floats off its creek)
+                     "maxzoom": min([ts.maxzoom] + ([lnd["maxzoom"]] if lnd else []))}
     js = "window.MAP3D=" + json.dumps(core, separators=(",", ":")).replace("</", "<\\/").replace("<!--", "<\\u0021--") + ";\n"
     open(f"{out}/map3d_core.js", "w").write(js)
     print("map3d_core.js", len(js), "bytes; gz", len(gzip.compress(js.encode(), 9)), f"; {time.time() - t0:.0f} s")

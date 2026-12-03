@@ -301,8 +301,14 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   // ---- map + terrain ----
   const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services";
   const raster = (tiles, attribution, maxzoom = 19) => ({type: "raster", tiles: [tiles], tileSize: 256, attribution, maxzoom});
+  // The terrain's elevation goes no deeper than the map's own tiles (tiles.py: zoom 13), the hillshade to zoom 15. MapLibre
+  // raises each icon and label by the elevation tile at its vector tile's zoom (one per tile, on the graphics card),
+  // while lines and fills drape on the terrain as drawn: with the terrain from zoom 15 and the tiles stopping at 13,
+  // every icon read a coarser (or, before it loaded, a far coarser) elevation than the creek under it and floated off
+  // it, most in gorges and away from the screen's middle (2026-12-03, Middlebury: 93 px above its own creek line).
+  const TILE_Z = (D.tiles || {}).maxzoom || 13;
   const DEM = {type: "raster-dem", tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
-               encoding: "terrarium", tileSize: 256, maxzoom: 15,
+               encoding: "terrarium", tileSize: 256, maxzoom: Math.min(15, TILE_Z),
                attribution: "Terrain: Mapzen / AWS Terrain Tiles (USGS 3DEP)"};
   const BASES = [
     ["gray", "Light gray + terrain (default)", raster(`${ESRI}/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`, "Esri, HERE, Garmin", 16)],
@@ -322,7 +328,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     glyphs: new URL("../lib/glyphs/", location.href).href + "{fontstack}/{range}.pbf",
     sources: Object.fromEntries([...BASES.map(([k, , s]) => [k, s]),
       ["labels", raster(`${ESRI}/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}`, "Esri", 16)],
-      ["dem", DEM], ["hs", {...DEM}]]),
+      ["dem", DEM], ["hs", {...DEM, maxzoom: 15}]]),
     layers: [
       {id: "bg", type: "background", paint: {"background-color": "#eef0f2"}},
       ...BASES.map(([k], i) => ({id: "base-" + k, type: "raster", source: k, layout: {visibility: i ? "none" : "visible"}})),
