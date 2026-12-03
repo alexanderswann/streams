@@ -2080,6 +2080,12 @@ def height_text(hm, hs):
 _kf_m = known_falls.geometry.to_crs(EPSG).values
 _kf_reach = near_reach(_kf_m)
 _matched = kp_ll[kp_ll.status == "matches mapped waterfall"]
+# a listed fall's lidar step (05f_falls.py's falls_known_lidar.csv: the step at the fall's own point on the creek's lidar
+# bed), its height where no source gives one: hs "d", the drop lidar measures there (no longer the 10 m step's drop over
+# its whole run, 1.6 x a guide's height on 307 listed falls)
+_kl_p = f"{MAP_OUT}/falls_known_lidar.csv"
+_kl = pd.read_csv(_kl_p) if os.path.exists(_kl_p) else pd.DataFrame()
+_kl_t = shapely.STRtree(gpd.GeoSeries(gpd.points_from_xy(_kl.lon, _kl.lat), crs=4326).to_crs(EPSG).values) if len(_kl) else None
 _mt = shapely.STRtree(_matched.geometry.to_crs(EPSG).values) if len(_matched) else None
 fall_rows, fs_list = [], {"f": [], "u": []}
 for i_, r in enumerate(known_falls.itertuples()):
@@ -2089,6 +2095,10 @@ for i_, r in enumerate(known_falls.itertuples()):
     if kind_ in ("waterfall", "cascade"):
         hm = listed_height(r.note)
         hs = "l" if hm else ""
+        if hm is None and _kl_t is not None:          # the lidar step at the fall (05f_falls.py): "d"
+            near = _kl_t.query(_kf_m[i_], predicate="dwithin", distance=30)
+            if len(near):
+                hm, hs = float(_kl.h_m.iloc[near[np.argmin(shapely.distance(_kf_m[i_], _kl_t.geometries[near]))]]), "d"
         if hm is None and _mt is not None:
             near = _mt.query(_kf_m[i_], predicate="dwithin", distance=150)
             if len(near):
@@ -2115,6 +2125,19 @@ X3D["falls"] = gj(known_falls[["name", "src", "note", "kind", "html", "geometry"
 UNMAPPED = {"unmapped waterfall-like step": "Unmapped waterfall-like step", "unmapped short fall (big creek)": "Unmapped short fall",
             "unmapped cascade": "Unmapped cascade"}
 _pp = kp_ll[kp_ll.status.isin(list(UNMAPPED))]
+# Since 2026-12-02 (falls-finder-v2) the finds are 05f_falls.py's where it ran: each 10 m find checked on the creek's lidar
+# bed (kept with lidar's height and kind, or set aside where lidar shows no step), steps only lidar shows, dams, road
+# crossings and lake outlets set aside, each with a confidence (cf: 3 high, 2 medium, 1 low) and a plain why (wy)
+_ff_p = f"{MAP_OUT}/falls_finds.gpkg"
+FF = gpd.read_file(_ff_p) if os.path.exists(_ff_p) else None
+if FF is not None:
+    FF = FF[FF.status == "shown"].sort_values(["conf", "h_m"], ascending=False)
+    _acc = [c_ for c_ in ("th_lat", "th_lon", "approach_min", "drive_min") if c_ in kp_ll]
+    if _acc and "did" in kp_ll:       # a 10 m find's own approach (08_hike.py, 09_drive.py: by its did)
+        FF = FF.join(kp_ll.drop_duplicates("did").set_index("did")[_acc], on="did")
+    _pp = FF
+FIND_KIND = {"fall": "Unmapped waterfall", "cascade": "Unmapped cascade", "steep drop": "Unmapped drop",
+             "short fall": "Unmapped short fall"}
 _pp_xy = [(r.pool_lon, r.pool_lat) if pd.notna(r.pool_lat) else (r.lon, r.lat) for r in _pp.itertuples()]
 _pp_reach = near_reach(gpd.GeoSeries(gpd.points_from_xy([x_ for x_, _ in _pp_xy], [y_ for _, y_ in _pp_xy]), crs=4326).to_crs(EPSG).values) if len(_pp) else []
 _pools = []
@@ -2128,20 +2151,27 @@ for (x_, y_), r, j_ in zip(_pp_xy, _pp.itertuples(), _pp_reach):
         ap_, dr_ = getattr(r, "approach_min", np.nan), getattr(r, "drive_min", np.nan)
         info.update(th=[round(float(r.th_lat), 5), round(float(r.th_lon), 5)], ap=int(round(ap_)) if pd.notna(ap_) else None,
                     dr=int(round(dr_)) if pd.notna(dr_) else info.get("dr"))
-    hm_ = round(float(r.drop_m), 1)
-    pool = hm_ >= SWIM_H and r.area_km2 >= SWIM_KM2 and str(info.get("wc") or "").startswith("year-round")
+    if FF is not None:         # 05f: its height (lidar "d" or the 10 m data's steepest 30 m "t"), kind, pool, confidence
+        hm_, hs_, pool, cf, wy = round(float(r.h_m), 1), r.hs, bool(r.pool), int(r.conf), r.why
+        kind_ = FIND_KIND.get(r.kind, "Unmapped drop")
+        run_ = r.len_m
+    else:
+        hm_, hs_, cf, wy, run_ = round(float(r.drop_m), 1), "t", None, None, r.run_m
+        pool = hm_ >= SWIM_H and r.area_km2 >= SWIM_KM2 and str(info.get("wc") or "").startswith("year-round")
+        kind_ = UNMAPPED[r.status]
     ic = "possible" if pool else "uncheck"
-    kind_ = UNMAPPED[r.status]
-    rk = int(min(hm_ * FT_PER_M, 300) + (25 if pool else 0))
+    # where icons crowd: the surer and taller first (a high-confidence find outranks a 120 ft taller low one)
+    rk = int(min(hm_ * FT_PER_M, 300) + (25 if pool else 0) + 40 * ((cf or 1) - 1))
     _pools.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [round(x_, 5), round(y_, 5)]},
-                   "properties": {"name": "Possible pool" if pool else kind_, "kind": kind_, "ic": ic, "hm": hm_, "hs": "t",
-                                  "run": round(float(r.run_m), 1) if pd.notna(r.run_m) else None, "rk": rk,
-                                  "lb": ("Possible pool" if pool else "Unmapped fall") + "\n" + height_text(hm_, "t"), **info}})
-    fs_list["u"].append([round(x_, 5), round(y_, 5), "Possible pool" if pool else kind_, ic, hm_, "t", info.get("cr"), info.get("akm"), rk])
+                   "properties": {"name": "Possible pool" if pool else kind_, "kind": kind_, "ic": ic, "hm": hm_, "hs": hs_,
+                                  "run": round(float(run_), 1) if pd.notna(run_) else None, "rk": rk, "cf": cf, "wy": wy,
+                                  "lb": ("Possible pool" if pool else "Unmapped fall") + "\n" + height_text(hm_, hs_), **info}})
+    fs_list["u"].append([round(x_, 5), round(y_, 5), "Possible pool" if pool else kind_, ic, hm_, hs_, info.get("cr"), info.get("akm"), rk, cf])
 X3D["unmapped"] = {"type": "FeatureCollection", "features": _pools}
 X3D["fs_list"] = fs_list
 print("falls:", dict(pd.Series([f_["ic"] for f_ in fall_rows]).value_counts()), "| height listed",
-      sum(f_["hs"] == "l" for f_ in fall_rows), "terrain", sum(f_["hs"] == "t" for f_ in fall_rows),
+      sum(f_["hs"] == "l" for f_ in fall_rows), "lidar", sum(f_["hs"] == "d" for f_ in fall_rows), "terrain",
+      sum(f_["hs"] == "t" for f_ in fall_rows),
       "| on a creek", int((_kf_reach >= 0).sum()), "| unmapped", len(_pools), "of which possible pools",
       sum(f_["properties"]["ic"] == "possible" for f_ in _pools))
 
