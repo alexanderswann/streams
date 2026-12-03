@@ -2,7 +2,7 @@
 AREA only. Run before 05_score.py, which cuts the stream links at the lakes' shores (and so before 05b_flow.py and
 08_hike.py, which read the outlines too: a lake blocks walking, and each lake gets an approach time to its nearest
 shore). Nothing here reads the reaches or their drainages, so the lakes can be built first (run_mid.sh). 06_map.py adds access, drive times and trout sightings and draws
-them. Built so far for the areas in BUILT (the Jackson pilot, 2026-11-19); elsewhere the script says so and stops.
+them. Built for every map (the Jackson pilot, 2026-11-19).
 
 Each attribute comes from the best source there is for it, and the sources are checked against each other:
 - Outline: NHD High Resolution waterbodies (USGS, 1:24,000 or better: NHDWaterbody in the HU4 GeoPackages), lakes /
@@ -39,28 +39,31 @@ import areaclip
 import sources
 from units import ft        # the notes the map popups show are in feet (units.py); the columns stay metric
 
-# Areas with lakes, and the size from which an unlisted pond is kept. An area goes into BUILT once its lakes have been
-# checked, because any build of it (run_mid.sh) then puts them on its map. A PLANNED area can be built into a file of
-# one's choosing to check it first: LAKES_OUT=/some/where/lakes.gpkg AREA=<area> 05d_lakes.py
-BUILT = {"jackson": 0.5, "ne_ct": 1.0, "central_vt": 1.0, "lexington_va": 0.5, "n_georgia": 2.0, "la": 1.0,
-         "se_pa": 1.0, "smokies": 0.5, "adk_high_peaks": 1.0, "adk_northwest": 1.0, "adk_southwest": 1.0, "adk_southeast": 1.0}
-# North Georgia: 1,835 farm ponds of 0.5-2 ha. SE Pennsylvania: 450 suburban and farm ponds of 0.5-2 ha, few named. The
-# Smokies: mountains with few ponds (178 NHD lakes of 0.5 ha or more), as Lexington. The Adirondacks: natural ponds, as
-# central Vermont; 1 ha keeps the small brook trout ponds (2.5 acres and up)
-PLANNED = {}
-# A new area (2026-11-23): unlisted ponds from 1 ha, the size most maps use. PROVISIONAL, until the user's smallest-lake
-# decision (the new-area plan's B7), which replaces BUILT and this default alike. It reaches only areas not in BUILT
-# (the new-area tests, which need lakes to be tested at all); the 12 maps are all in BUILT and unchanged
-NEW_AREA_HA = 1.0       # provisional, until the user's smallest-lake decision (B7)
-if AREA not in BUILT and not (AREA in PLANNED and os.environ.get("LAKES_OUT")):
-    print(f"NOTE lakes: {AREA} is not in BUILT: unlisted ponds kept from {NEW_AREA_HA:g} ha, a provisional size for a new "
-          f"area until the user's smallest-lake decision (B7)")
-    BUILT[AREA] = NEW_AREA_HA
+# The size from which an unlisted, unnamed pond is kept: worked out from the map's own pond count (the user, 2026-12-02:
+# "Per map, from pond count"). The smallest size of POND_LADDER_HA that leaves at most POND_DENSITY unnamed NHD ponds
+# under 2 ha (5 acres) per 100 sq mi: mountains with few ponds keep them from 0.5 ha (1.2 acres), farm-pond country
+# from 1 or 2 ha. Until 2026-12-02 the size was typed per map (BUILT: 0.5-2 ha), new maps 1 ha. Fitted on the 8 typed
+# maps: 6 keep their size; LA goes to 0.5 ha (6 such ponds per 100 sq mi) and north Georgia to 1 ha (11 above 1 ha)
+POND_LADDER_HA = (0.5, 1.0, 2.0, 4.0)
+POND_DENSITY = 20.0          # unnamed ponds from the cutoff up to 2 ha, per 100 sq mi
+POND_TOP_HA = 2.0
+
+
+def pond_cutoff(ha, unnamed, sqmi):
+    """The smallest size of POND_LADDER_HA whose unnamed ponds below POND_TOP_HA number at most POND_DENSITY per
+    100 sq mi of the map (ha, unnamed: arrays over the map's NHD lakes and ponds)."""
+    ha, unnamed = np.asarray(ha, float), np.asarray(unnamed, bool)
+    for s in POND_LADDER_HA:
+        if s >= POND_TOP_HA or ((ha >= s) & (ha < POND_TOP_HA) & unnamed).sum() <= POND_DENSITY * sqmi / 100:
+            return s
+    return POND_LADDER_HA[-1]
+
+
 # the states whose own lake lists are read (lakesources.py): worked out from the area's outline by 00_area.py; the 12
 # maps of 2026-11-22 keep theirs (sources.HAND) until the new-area plan's B2
 LAKE_STATES = sources.pick("lake_states", AREA, WORKED_OUT.get("lake_states", ()))
 
-MIN_HA = BUILT.get(AREA, PLANNED.get(AREA))   # lakes and ponds smaller than this are kept only when an agency lists them
+MIN_HA = None   # lakes and ponds smaller than this are kept only when an agency lists them: pond_cutoff(), below
 NAMED_MIN_HA = 0.1     # ... or when they have a name (GNIS, in NHD) and are this big: 359 named ponds were left out on the
                        # 12 maps under their floors on 2026-11-22, 152 of them in North Georgia (2 ha floor)
 LEVEL_TOL_M = 0.3        # a DEM cell within this of the lake's median elevation is on its water surface
@@ -387,6 +390,11 @@ for d in DEPTHS_HERE + SURVEYS_HERE:
     p_ = _locate(d["at"], d.get("crs", 4326))
     near_ = [i for i in lk.sindex.query(p_.buffer(1500), predicate="intersects") if key(d["lake"]) == key(lk.gnis_name.iat[i])]
     surveyed |= set(near_[:1])
+_pond_zone = U if areaclip.outline() is None else U.intersection(areaclip.outline())
+_mid = lk.geometry.representative_point().within(_pond_zone).values
+MIN_HA = pond_cutoff(lk.ha.values[_mid], lk.gnis_name.isna().values[_mid], _pond_zone.area / 2.58999e6)
+print(f"unlisted ponds kept from {MIN_HA:g} ha ({MIN_HA * 2.47105:.1f} acres): {int((lk.gnis_name.isna().values[_mid] & (lk.ha.values[_mid] >= MIN_HA) & (lk.ha.values[_mid] < POND_TOP_HA)).sum())} "
+      f"unnamed ponds of that size to {POND_TOP_HA * 2.47105:.0f} acres on {_pond_zone.area / 2.58999e6:,.0f} sq mi")
 named_ = lk.gnis_name.notna() & (lk.ha >= NAMED_MIN_HA)
 keep = (lk.ha >= MIN_HA) | lk.agency.notna() | lk.index.isin(list(surveyed)) | named_
 print(f"kept {int(keep.sum())} lakes: {int((lk.ha >= MIN_HA).sum())} of {MIN_HA} ha or more, "
