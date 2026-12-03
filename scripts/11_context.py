@@ -52,10 +52,10 @@ import landnames    # which land holdings' names the maps print: never a private
 import netfetch     # every download: timeouts, a breaker, and the last good copy when one fails (2026-11-22)
 
 FIRE_SINCE = 2016
-# USFWS critical habitat kept as "stream species": LA's by name; elsewhere any fish, mussel or stream amphibian
-AQUATIC = ["Arroyo (=arroyo southwestern) toad", "Santa Ana sucker", "Mountain yellow-legged frog",
-           "California red-legged frog", "tidewater goby"]
-AQUATIC_RE = (r"(?i)\b(trout|salmon|sturgeon|darter|shiner|chub|dace|sucker|madtom|logperch|minnow|sculpin|"
+# USFWS critical habitat kept as "stream species": any fish, mussel or stream amphibian, on every map. (Until 2026-12-02
+# California's maps kept LA's five species by name, so the Sierra's frogs, toads and trout went missing; the test is the
+# same everywhere now, and LA keeps its five: tidewater goby is in it)
+AQUATIC_RE = (r"(?i)\b(trout|salmon|sturgeon|darter|shiner|chub|dace|sucker|madtom|logperch|minnow|sculpin|goby|"
               r"mussel|pearlymussel|pigtoe|mucket|elktoe|kidneyshell|rabbitsfoot|combshell|riffleshell|bean|"
               r"hellbender|waterdog|crayfish|frog|toad)\b")
 CTX = f"{MAP_OUT}/context"
@@ -252,14 +252,31 @@ fws = esri("https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/US
            fields="comname,unitname,effectdate", what="USFWS critical habitat")
 CA = has("cdfw_trout")
 if len(fws):
-    fws = fws[fws.comname.isin(AQUATIC) if CA else fws.comname.fillna("").str.contains(AQUATIC_RE)]
+    fws = fws[fws.comname.fillna("").str.contains(AQUATIC_RE)]
 fws = fws.rename(columns={"comname": "species", "unitname": "unit"}) if len(fws) else fws.assign(species=None, unit=None)
 fws = netfetch.tag(fws, "unit", "USFWS critical habitat")
+# NOAA's critical habitat of the river fish it lists (salmon, steelhead, sturgeon, eulachon), on every map, each piece
+# named for its own listed unit: "Steelhead [California Central Valley DPS]" -> "California Central Valley steelhead",
+# "Salmon, Chinook [Upper Willamette River ESU]" -> "Upper Willamette River Chinook salmon". (Until 2026-12-02 only
+# California's maps read it, every piece named "Southern California steelhead", LA's: Shasta's Central Valley fish too)
 nmfs = esri("https://services2.arcgis.com/C8EMgrsFcRFL6LrL/arcgis/rest/services/NMFS_ESA_Critical_Habitat_gdb/FeatureServer/0",
-            where="COMNAME LIKE '%teelhead%'", fields="COMNAME,LISTENTITY", what="NMFS critical habitat") \
-    if CA else gpd.GeoDataFrame(geometry=[], crs=CRS)
-nmfs = netfetch.tag(nmfs.assign(species="Southern California steelhead", unit=nmfs.get("LISTENTITY")), "unit",
-                    "NMFS critical habitat")
+            where="COMNAME LIKE '%teelhead%' OR COMNAME LIKE 'Salmon%' OR COMNAME LIKE 'Sturgeon%' OR COMNAME LIKE 'Eulachon%'",
+            fields="COMNAME,LISTENTITY", what="NMFS critical habitat")
+
+
+def nmfs_name(com, unit):
+    """A NOAA listed unit as words: its population before the species ("DPS" / "ESU" dropped), a sturgeon's after."""
+    parts = [w.strip() for w in str(com or "").split(",") if w.strip()]
+    sp = " ".join(reversed(parts)).lower().replace("chinook", "Chinook")     # "Salmon, coho" -> "coho salmon"
+    m = re.search(r"\[(.*?)\]", str(unit or ""))
+    pop = re.sub(r"\s*\b(?:DPS|ESU)\b", "", m.group(1)).strip() if m else ""
+    if "sturgeon" in sp:
+        return sp[:1].upper() + sp[1:] + (f" ({pop})" if pop else "")
+    return f"{pop} {sp}" if pop else sp[:1].upper() + sp[1:]
+
+
+nmfs = netfetch.tag(nmfs.assign(species=[nmfs_name(c, u) for c, u in zip(nmfs.get("COMNAME", []), nmfs.get("LISTENTITY", []))]
+                                if len(nmfs) else None, unit=nmfs.get("LISTENTITY")), "unit", "NMFS critical habitat")
 habitat = pd.concat([fws[["species", "unit", "geometry"]],
                      nmfs[["species", "unit", "geometry"]].assign(geometry=nmfs.buffer(30))], ignore_index=True)
 habitat = gpd.GeoDataFrame(habitat, crs=CRS)
