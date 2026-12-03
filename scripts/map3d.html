@@ -675,6 +675,9 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
                 "line-width": 5, "line-opacity": 0.85}});
       ov.push(["closures", `Road closures (fetched ${esc(D.closures_fetched)})`, "<span style='color:#c92a2a'>▬</span>", ["closures"]]);
     }
+    // the drop dots by status and their pools: only on a map built before 05f_falls.py (falls-finder-v2), whose finds
+    // are the drops shown since, each an icon with its card (06_map.py leaves drop_colors empty then)
+    if (Object.keys(D.drop_colors || {}).length) {
     const pools = {type: "FeatureCollection", features: D.drops.features.filter(f => f.properties.pool).map(f => ({
       type: "Feature", geometry: {type: "Point", coordinates: f.properties.pool}, properties: {s: f.properties.s}}))};
     src("drops", D.drops); src("pools", pools);
@@ -687,6 +690,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
                 "circle-stroke-color": "#fff", "circle-stroke-width": 1.2}});
       ov.push([id, "Drops: " + k, `<span style='color:${c}'>●</span>`, [id, id + "-pool"]]);
     });
+    }
     // Waterfalls and swimming holes (the user, 2026-12-01, option 3 of falls-swim): an icon by kind (06_map.py ic: a
     // waterfall, a cascade, a known swimming hole, a likely plunge pool; dashed for what only the terrain shows, an
     // unmapped fall or a possible pool: "the unmapped ones are critical to include"), bigger for a taller fall; where they crowd the higher rank (rk) shows; names and heights (lb) from zoom 10.5.
@@ -1175,7 +1179,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     const routes = window.routesMaplibre ? routesMaplibre(map, D) : null;   // a reach's route (map_routes.js)
     const tip = new maplibregl.Popup({closeButton: false, closeOnClick: false, className: "tip", offset: 12, maxWidth: "300px"});
     const hoverIds = ["poi-trailhead", "poi-parking", "poi-access", "pct-core", ...trailLineIds, ...roadCoreIds, "streams", "falls", "unmapped", "gauges", "trout", "springs", "trailheads", "closures", "fires", "lakes", "lake-depth", "wild_trout_waters", "wilderness",
-                      "critical_habitat", "non_fs_land", ...Object.keys(D.drop_colors).map((_, i) => "drop" + i), "land", "land-p", "parcels-f", "bedrock"]
+                      "critical_habitat", "non_fs_land", ...Object.keys(D.drop_colors || {}).map((_, i) => "drop" + i), "land", "land-p", "parcels-f", "bedrock"]
       .filter(id => map.getLayer(id));
     const tipHtml = (id, p) => {
       if (id === "streams") return `<b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where(p)}</div>Order ${p.o} · ${SQMI(p.a)} · ${esc(p.fl)} · wild ${p.fs}` +
