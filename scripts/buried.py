@@ -39,7 +39,7 @@ import os, json, time, collections
 import numpy as np, pandas as pd, geopandas as gpd, shapely, shapely.ops, rasterio
 from scipy.ndimage import uniform_filter
 from pyproj import Transformer
-from config import CRS, EPSG, RAW, MAP_OUT, REGION, XMIN, YMIN, XMAX, YMAX, DERIVED_ROOT
+from config import CRS, EPSG, RAW, MAP_OUT, REGION, XMIN, YMIN, XMAX, YMAX, DERIVED_ROOT, AREA_STATES
 import netfetch
 
 IMP_MIN = 40.0                            # % impervious along the reach
@@ -51,6 +51,9 @@ STEP_M = 20.0
 MARGIN_M = 1000.0                         # the downloads reach this far past the range's box
 WCS = "https://www.mrlc.gov/geoserver/mrlc_download/wcs"
 COVERAGE = "mrlc_download__NLCD_2021_Impervious_L48"
+IMP_CRS, IMP_AXES = 5070, ("X", "Y")
+if "AK" in AREA_STATES:                   # the lower 48's grid stops at the border: MRLC's Alaska grid (2016), whose
+    COVERAGE, IMP_CRS, IMP_AXES = "mrlc_download__NLCD_2016_Impervious_AK", 3338, ("x", "y")    # axes it names x, y
 WATERWAYS = "river|stream|brook|canal|ditch|drain|tidal_channel|culvert"
 LIFECYCLE = ("disused", "abandoned", "was", "razed", "demolished", "historic", "removed")   # was:waterway etc.
 
@@ -64,9 +67,10 @@ def _bounds(epsg_to, margin=MARGIN_M):
 
 
 def impervious_tif():
-    """The range's NLCD 2021 impervious cover, % per 30 m cell (over 100 is no data), as MRLC serves it (EPSG:5070)."""
+    """The range's NLCD 2021 impervious cover, % per 30 m cell (over 100 is no data), as MRLC serves it (EPSG:5070;
+    in Alaska 2016's, EPSG:3338)."""
     p = f"{RAW}/nlcd_impervious.tif"
-    x0, y0, x1, y1 = _bounds(5070)
+    x0, y0, x1, y1 = _bounds(IMP_CRS)
     if os.path.exists(p):
         with rasterio.open(p) as src:
             b = src.bounds
@@ -78,8 +82,8 @@ def impervious_tif():
         r = netfetch.fetch("GET", WCS, headers=netfetch.UA, timeout=300, tries=4,
                            ok=lambda q: q.ok and q.content[:4] in (b"II*\x00", b"MM\x00*"),
                            params=[("service", "WCS"), ("version", "2.0.1"), ("request", "GetCoverage"),
-                                   ("CoverageId", COVERAGE), ("subset", f"X({x0:.0f},{x1:.0f})"),
-                                   ("subset", f"Y({y0:.0f},{y1:.0f})"), ("format", "image/geotiff")])
+                                   ("CoverageId", COVERAGE), ("subset", f"{IMP_AXES[0]}({x0:.0f},{x1:.0f})"),
+                                   ("subset", f"{IMP_AXES[1]}({y0:.0f},{y1:.0f})"), ("format", "image/geotiff")])
         with open(p + ".tmp", "wb") as f:
             f.write(r.content)
         os.replace(p + ".tmp", p)
@@ -151,7 +155,7 @@ def _impervious(x, y):
     a[~ok] = 0
     w = uniform_filter(ok.astype("float32"), 3)
     m = np.where(w > 0, uniform_filter(a, 3) / np.maximum(w, 1e-6), np.nan)
-    X, Y = Transformer.from_crs(EPSG, 5070, always_xy=True).transform(x, y)
+    X, Y = Transformer.from_crs(EPSG, IMP_CRS, always_xy=True).transform(x, y)
     c, r = ~T * (np.asarray(X), np.asarray(Y))
     c, r = np.floor(c).astype(int), np.floor(r).astype(int)
     v = (r >= 0) & (r < m.shape[0]) & (c >= 0) & (c < m.shape[1])

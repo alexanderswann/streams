@@ -592,8 +592,69 @@ def _streamnet():
     _sal_wa.append(_waters(g, name, des))
 
 
+# ---- Alaska: ADF&G's Anadromous Waters Catalog ----
+AWC_ZIP = "https://www.adfg.alaska.gov/static-sf/AWC/GDB/2026GDB_scn.zip"      # Southcentral (the Kenai's region)
+AWC_NAME = "ADF&G Anadromous Waters Catalog 2026"
+_AWC_FISH = {"DV": "Dolly Varden", "CT": "cutthroat trout",                      # trout and char: trout water
+             "SH": "steelhead", "K": "Chinook salmon", "CO": "coho salmon", "S": "sockeye salmon", "P": "pink salmon",
+             "CH": "chum salmon"}                                                # salmon and steelhead: the filter only
+_AWC_TROUT = ("DV", "CT")
+_AWC_USE = {"s": "spawning", "r": "rearing", "p": "present"}
+
+
+def _awc_fish(spec):
+    """{AWC species code: "spawning and rearing" / "present"} from a point's SPECIES ("COrs,DVp")."""
+    out = {}
+    for t in str(spec or "").split(","):
+        m = re.match(r"\s*([A-Z]+)([a-z]*)\s*$", t)
+        if m and m.group(1) in _AWC_FISH:
+            out.setdefault(m.group(1), set()).update(c for c in m.group(2) if c in _AWC_USE)
+    return out
+
+
+def _ak():
+    """The catalog's streams with the species its points record on each (by AWC code). It lists anadromous fish only:
+    resident rainbow trout are not in it, so no catalog entry never means no trout."""
+    import zipfile, glob, pyogrio
+    from config import NATIONAL
+    z, d = f"{NATIONAL}/adfg_awc_2026_scn.zip", f"{NATIONAL}/adfg_awc_2026_scn"
+    if not os.path.exists(z):
+        r = netfetch.fetch("GET", AWC_ZIP, timeout=900, headers=UA)
+        with open(z + ".tmp", "wb") as f:
+            f.write(r.content)
+        os.replace(z + ".tmp", z)
+    if not glob.glob(f"{d}/**/*.gdb", recursive=True):
+        zipfile.ZipFile(z).extractall(d)
+    gdb = glob.glob(f"{d}/**/*.gdb", recursive=True)[0]
+    crs = pyogrio.read_info(gdb, layer="scn_stream")["crs"]
+    bb = tuple(gpd.GeoSeries([_area_u], crs=CRS).to_crs(crs).total_bounds)
+    s = gpd.read_file(gdb, layer="scn_stream", bbox=bb, columns=["AWC_CODE", "NAME"]).to_crs(CRS)
+    s = s[s.intersects(_area_u)]
+    if not len(s):
+        return [], []
+    pts = pyogrio.read_dataframe(gdb, layer="scn_point", columns=["AWC_CODE", "NAME", "SPECIES"], read_geometry=False)
+    pts = pts[pts.AWC_CODE.isin(set(s.AWC_CODE))]
+    fish = {}
+    for code, spec in zip(pts.AWC_CODE, pts.SPECIES):
+        for k, use in _awc_fish(spec).items():
+            fish.setdefault(code, {}).setdefault(k, set()).update(use)
+    names = pts.dropna(subset=["NAME"]).drop_duplicates("AWC_CODE").set_index("AWC_CODE").NAME
+    s = s.assign(name=s.NAME.fillna(s.AWC_CODE.map(names)).fillna(""))
+    s.geometry = shapely.force_2d(s.geometry.values)
+    trout = []
+    for k, label in _AWC_FISH.items():
+        has_k = s.AWC_CODE.map(lambda c: k in fish.get(c, {}))
+        g = s[has_k]
+        if not len(g):
+            continue
+        use = [" and ".join(_AWC_USE[u] for u in "sr" if u in fish[c][k]) or "present" for c in g.AWC_CODE]
+        des = [f"{label[0].upper()}{label[1:]}: {u} ({AWC_NAME})" for u in use]
+        (trout if k in _AWC_TROUT else _sal_wa).append(_waters(g, g.name, des))
+    return [], trout
+
+
 # ---- Pennsylvania ----
-PFBC = "https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services"
+PFBC ="https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services"
 # PFBC's Class A wild trout layer: its own map services leave it out, DCNR's Conservation Explorer serves it
 PA_CLASS_A = "https://conservationexplorer.dcnr.pa.gov/arcgis/rest/services/PA_Public/ClassAStreams/MapServer/0"
 
@@ -1197,7 +1258,8 @@ def _tu():
 
 _BY_SOURCE = (("ct_trout", _ct), ("vt_trout", _vt), ("va_trout", _va), ("ga_trout", _ga), ("wy_trout", _wy),
               ("id_trout", _id), ("pa_trout", _pa), ("de_trout", _de), ("ebci_trout", _ebci), ("nc_trout", _nc),
-              ("tn_trout", _tn), ("grsm_trout", _grsm), ("ny_trout", _ny), ("or_trout", _or), ("wa_trout", _wa), ("tu_brook_trout", _tu))       # state designations first: a reach's label is the first that covers it
+              ("tn_trout", _tn), ("grsm_trout", _grsm), ("ny_trout", _ny), ("or_trout", _or), ("wa_trout", _wa), ("ak_trout", _ak),
+              ("tu_brook_trout", _tu))       # state designations first: a reach's label is the first that covers it
 _done = None
 def _load():
     global _done

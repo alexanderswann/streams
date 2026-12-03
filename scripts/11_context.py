@@ -43,7 +43,7 @@ from rasterio.transform import from_origin
 from rasterio.windows import from_bounds
 from scipy.ndimage import uniform_filter
 from shapely.geometry import box
-from config import REGIONS, CRS, EPSG, MAP_OUT, SHARED, NATIONAL, ROOT, raw_dir, has
+from config import REGIONS, CRS, EPSG, MAP_OUT, SHARED, NATIONAL, ROOT, raw_dir, has, AREA_STATES
 from scoring import HEAT_START
 from geomatch import wilderness_path, valid_polygons
 import troutdata
@@ -777,6 +777,9 @@ def canopy_tif(r, tile=1500):
     p_ = f"{raw_dir(r)}/canopy_tcc.tif"
     if os.path.exists(p_) and time.time() - os.path.getmtime(p_) < 90 * 86400:
         return p_
+    if "AK" in AREA_STATES:
+        netfetch.keep_old(p_, lambda: _canopy_alaska(r, p_), f"tree canopy cover ({r})")
+        return p_
     def fetch():     # (an older raster stays when the download fails: netfetch.keep_old)
         t1 = netfetch.fetch("GET", TCC, params={"f": "json"}, headers=UA, timeout=120).json()["timeInfo"]["timeExtent"][1]
         x0, y0, x1, y1 = REGIONS[r]["bbox"]
@@ -806,6 +809,31 @@ def canopy_tif(r, tile=1500):
         os.replace(p_ + ".tmp", p_)
     netfetch.keep_old(p_, fetch, f"tree canopy cover ({r})")
     return p_
+
+def _canopy_alaska(r, p_):
+    """The same raster for an Alaska range: the USFS tree canopy layer covers only the Southeast there, so MRLC's NLCD
+    2011 tree canopy for Alaska (percent, 30 m, EPSG:3338), put on the range's own 30 m grid."""
+    from rasterio.warp import reproject, transform_bounds, Resampling
+    x0, y0, x1, y1 = REGIONS[r]["bbox"]
+    w_, h_ = int(np.ceil((x1 - x0) / 30)), int(np.ceil((y1 - y0) / 30))
+    bx0, by0, bx1, by1 = transform_bounds(CRS, "EPSG:3338", x0, y0, x1, y1)
+    rr = netfetch.fetch("GET", "https://www.mrlc.gov/geoserver/mrlc_download/wcs", headers=UA, timeout=600, tries=4,
+                        ok=lambda q: q.ok and q.content[:4] in (b"II*\x00", b"MM\x00*"),
+                        params=[("service", "WCS"), ("version", "2.0.1"), ("request", "GetCoverage"),
+                                ("CoverageId", "mrlc_download__NLCD_2011_Tree_Canopy_AK"),
+                                ("subset", f"x({bx0 - 300:.0f},{bx1 + 300:.0f})"),       # (this grid's axes are x, y)
+                                ("subset", f"y({by0 - 300:.0f},{by1 + 300:.0f})"), ("format", "image/geotiff")])
+    arr = np.full((h_, w_), 255, np.uint8)
+    with rasterio.MemoryFile(rr.content) as mf, mf.open() as src:
+        a = src.read(1).astype(np.uint8)
+        a[a > 100] = 255
+        reproject(a, arr, src_transform=src.transform, src_crs=src.crs, dst_transform=from_origin(x0, y1, 30, 30),
+                  dst_crs=CRS, src_nodata=255, dst_nodata=255, resampling=Resampling.nearest)
+    with rasterio.open(p_ + ".tmp", "w", driver="GTiff", height=h_, width=w_, count=1, dtype="uint8", crs=CRS,
+                       transform=from_origin(x0, y1, 30, 30), nodata=255, compress="deflate") as dst:
+        dst.write(arr, 1)
+    os.replace(p_ + ".tmp", p_)
+
 
 def canopy_pct(gdf, r):
     """Mean canopy cover within ~45 m of the channel: 3 x 3 cell means at points every 30 m along each reach."""

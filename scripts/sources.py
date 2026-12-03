@@ -66,6 +66,9 @@ SOURCES = {
                      steps="troutdata", states=("OR",)),
     "wa_trout": dict(what="Washington Department of Fish and Wildlife's statewide fish distribution (SWIFD), the trout species",
                      steps="troutdata", states=("WA",)),
+    "ak_trout": dict(what="ADF&G's Anadromous Waters Catalog: Dolly Varden and cutthroat as trout water, salmon and "
+                          "steelhead for the species filter",
+                     steps="troutdata", states=("AK",)),
     "tu_brook_trout": dict(what="Trout Unlimited / EBTJV wild brook trout patches (the eastern brook trout's range)",
                            steps="troutdata", states=_EBTJV),
     # Grand Teton National Park; Teton County, Wyoming

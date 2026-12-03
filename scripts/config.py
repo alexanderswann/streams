@@ -666,6 +666,30 @@ ARCHIVED_AREAS = {
 # AREAS on 2026-12-02, their first builds checked, and feather_yuba after them the same day;
 # central_pa on 2026-12-03 (built on the laptop): none waits here now.
 NEW_AREAS = {
+    # The western Kenai Peninsula (the user, 2026-12-02: "i also want to add another location around the town of soldatna
+    # in AK", "Kenai + Kasilof + south"; docs/alaska-soldotna.md): 17 whole HUC10 watersheds, so the edge follows the
+    # divides: the Kenai River basin, the Kasilof with Tustumena Lake, and the Ninilchik, Deep Creek and Anchor rivers.
+    # 9,217 km2 (3,559 sq mi). The first Alaska map: derive.py's in_alaska() and the sources it names. No long trail:
+    # OpenStreetMap has no route relation for the Resurrection Pass Trail (2026-12-03). Home: the user's "Soldotna"
+    "kenai": dict(
+        label="Kenai Peninsula: Soldotna, the Kenai & Kasilof", outline="data/outlines/kenai.geojson", crs=26905,
+        # boxes from: .venv/bin/python scripts/box_layout.py data/outlines/kenai.geojson 26905 28 32 38
+        # (best: rows of 28 km, edge score 191.4; names from the NHD streams with the most length in each box)
+        ranges={
+            "anchor": dict(label="Anchor River & its North Fork", bbox=(560000, 6612000, 606000, 6633000)),
+            "deep_creek": dict(label="Deep Creek & Clam Creek", bbox=(563000, 6633000, 674000, 6657000)),
+            "kasilof_tustumena": dict(label="Kasilof River, Tustumena Lake, Crooked Creek & the Ninilchik",
+                bbox=(569000, 6657000, 646000, 6691000)),
+            "killey_snow": dict(label="Killey River, Benjamin Creek & the South Fork Snow River",
+                bbox=(646000, 6657000, 723000, 6691000)),
+            "lower_kenai": dict(label="Lower Kenai River, Soldotna, Funny River & Skilak Lake",
+                bbox=(587000, 6691000, 659000, 6718000)),
+            "upper_kenai": dict(label="Upper Kenai River, Kenai Lake, Russian River & Quartz Creek",
+                bbox=(659000, 6691000, 731000, 6718000)),
+            "moose_quartz": dict(label="Moose River, Juneau Creek & the northern drainages",
+                bbox=(588000, 6718000, 731000, 6744000)),
+        },
+        home=dict(label="99669 Soldotna", lon=-151.0583, lat=60.4878)),
 }
 
 # Areas kept outside this file (2026-11-23): AREAS_FILE names a JSON file of more entries in the same form, for the

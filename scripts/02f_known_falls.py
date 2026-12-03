@@ -477,7 +477,7 @@ d = pd.DataFrame(rows)
 d = gpd.GeoDataFrame(d, geometry=gpd.points_from_xy(d.lon, d.lat), crs=4326).to_crs(CRS)
 d = d[d.within(keep_zone)].reset_index(drop=True)
 # features that aren't tagged as falls must be on a stream
-offstream = ~d.onstream & ~np.array([on_stream(p) for p in d.geometry])
+offstream = ~d.onstream.astype(bool) & ~np.array([on_stream(p) for p in d.geometry], dtype=bool)   # (no falls: bool still)
 print(f"OSM: {n_osm['falls']} falls, {n_osm['rapids']} named rapids, {n_osm['swim']} swimming spots and creek pools, "
       f"{n_osm['named']} other named features, {n_osm['dropped']} named features left out (a business, a road, too big); "
       f"{int(offstream.sum())} more left out as not on a stream: {sorted(d[offstream].name.dropna())[:12]}")
@@ -538,6 +538,19 @@ for src_, idx in d.groupby("src").groups.items():
                 drop.add(j if kj >= ki else i)      # keep the better placed of the two
 d = d.drop(index=list(drop)).reset_index(drop=True)
 xy = np.c_[d.geometry.x, d.geometry.y]
+
+# an area where no source names any fall (flat country: the first Kenai test box, 2026-12-03): empty files with the
+# usual columns, so the steps that read them find none
+if not len(d):
+    kf = gpd.GeoDataFrame({c: pd.Series(dtype=t) for c, t in (("name", "object"), ("src", "object"), ("kind", "object"),
+                          ("precise", "bool"), ("note", "object"), ("url", "object"), ("n_src", "int64"),
+                          ("home_lon", "float64"), ("home_lat", "float64"))}, geometry=gpd.GeoSeries([], crs=4326))
+    kf.to_file(OUTF + ".tmp.gpkg", driver="GPKG", geometry_type="Point")
+    os.replace(OUTF + ".tmp.gpkg", OUTF)
+    kf[["name", "src", "kind", "geometry"]].assign(cl=pd.Series(dtype="int64")).to_file(
+        f"{SHARED}/known_falls_points.gpkg", driver="GPKG", geometry_type="Point")
+    print(f"{AREA_LABEL}: no source names a fall here -> 0 known falls")
+    raise SystemExit(0)
 
 # ---- merge one fall's points across sources ----
 # candidate pairs, best first: same name (one name's words within the other's, up to 500 m; exactly the same name, up

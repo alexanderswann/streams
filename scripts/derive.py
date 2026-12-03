@@ -32,6 +32,7 @@ EQUAL_AREA = 5070            # NAD83 / Conus Albers, for areas
 MIN_STATE_KM2 = 0.1          # a state the outline only touches along its line doesn't count
 MAX_BOX_KM2 = 3800           # the largest box built so far (n_georgia's blue_ridge, about 3,800 km2)
 LOWER_48 = (-125.0, 24.0, -66.5, 49.5)
+ALASKA = (-180.0, 51.0, -129.0, 72.0)
 
 
 def outline_ll(entry):
@@ -50,11 +51,17 @@ def outline_ll(entry):
     else:
         path = o if os.path.isabs(o) else os.path.join(ROOT, o)
         geom = shapely.make_valid(gpd.read_file(path).to_crs(4326).union_all())
-    lw, ls, le, ln = LOWER_48
-    if not geom.within(sbox(lw, ls, le, ln)):
-        raise SystemExit("the outline reaches outside the lower 48: Alaska and Hawaii need their own elevation, flow "
-                         "and climate sources (not built yet)")
+    if not (geom.within(sbox(*LOWER_48)) or in_alaska(geom)):
+        raise SystemExit("the outline reaches outside the lower 48 and Alaska: Hawaii and other places need their own "
+                         "elevation, flow and climate sources (not built yet)")
     return geom
+
+
+def in_alaska(geom):
+    """Whether a lon/lat shape lies in mainland Alaska and its near islands (east of 180: the far Aleutians are out).
+    Alaska areas take their flows from NHDPlus HR drainage and the gauges (akflow.py), their air normals from
+    PRISM's Alaska grid (watertemp.py's air_tif) and their fish from ADF&G's catalog (troutdata.py's ak_trout)."""
+    return geom.within(sbox(*ALASKA))
 
 
 def utm_epsg(outline):

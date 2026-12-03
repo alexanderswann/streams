@@ -632,10 +632,18 @@ def level_paths():
     reads the flowlines from, for the same boxes (each range's box and 2 km around it). 05c_drainages.py uses it to keep
     a river's trunk on the arm NHDPlus continues it up. Cached in FLOW; fetched again when ranges are added."""
     import netfetch
+    from config import AREA_STATES
     path, meta = f"{FLOW}/nhdplus_v2_paths.csv", f"{FLOW}/nhdplus_v2_paths.csv.regions.json"
     if os.path.exists(path) and os.path.exists(meta) and set(json.load(open(meta))) == set(REGIONS):
         return pd.read_csv(path)
     os.makedirs(FLOW, exist_ok=True)
+    if "AK" in AREA_STATES:                      # NHDPlus HR's main paths: V2 has none there (akflow.py)
+        import akflow
+        t = akflow.level_paths()
+        t.to_csv(path + ".tmp", index=False)
+        os.replace(path + ".tmp", path)
+        json.dump(sorted(REGIONS), open(meta, "w"))
+        return t
     area = gpd.GeoSeries([box(*v["bbox"]).buffer(2000) for v in REGIONS.values()], crs=CRS)
     rows = []
     for w, s, e, n in area.to_crs(4326).bounds.values:

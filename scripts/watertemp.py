@@ -94,7 +94,7 @@ data/validate_heat.py uses).
 """
 import os, json, time, datetime as dt, requests, rasterio, numpy as np, pandas as pd, geopandas as gpd
 from shapely.geometry import box
-from config import REGIONS, CRS, SHARED, NATIONAL, AREA, AREAS, A, RAW_ROOT, raw_dir, out_dir
+from config import REGIONS, CRS, SHARED, NATIONAL, AREA, AREAS, A, RAW_ROOT, raw_dir, out_dir, AREA_STATES
 
 FIT = f"{SHARED}/water_temp_fit.json"
 SITES = f"{SHARED}/water_temp_sites.csv"     # this area's measured sites, for the fits of the maps it shares one with
@@ -143,6 +143,8 @@ def air_tif():
     from rasterio.windows import from_bounds
     W, S, E, N = gpd.GeoSeries([box(*v["bbox"]).buffer(3000) for v in REGIONS.values()], crs=CRS).to_crs(4326).total_bounds
     p_ = f"{SHARED}/prism_tmean_aug.tif"
+    if "AK" in AREA_STATES:
+        return _air_tif_alaska(p_, (W, S, E, N))
     if os.path.exists(p_):
         with rasterio.open(p_) as src:
             b = src.bounds
@@ -155,6 +157,41 @@ def air_tif():
         os.replace(z + ".part", z)
     with rasterio.open(f"/vsizip/{z}/{os.path.basename(PRISM)}.tif") as src:
         win = from_bounds(W - 0.05, S - 0.05, E + 0.05, N + 0.05, src.transform).round_offsets().round_lengths()
+        a = src.read(1, window=win)
+        prof = dict(driver="GTiff", height=a.shape[0], width=a.shape[1], count=1, dtype=a.dtype, crs=src.crs,
+                    transform=src.window_transform(win), nodata=src.nodata, compress="deflate")
+    with rasterio.open(p_ + ".tmp", "w", **prof) as dst:
+        dst.write(a, 1)
+    os.replace(p_ + ".tmp", p_)
+    return p_
+
+
+AK_PRISM = ("https://data.snap.uaf.edu/data/Base/AK_771m/historical/PRISM/prism_mean_air_temperature_771m/"
+            "tas_AK_771m_PRISM_1971_2000_historical.zip")
+
+
+def _air_tif_alaska(p_, bounds_ll):
+    """Alaska's August mean air normal: PRISM at 771 m, 1971-2000, as UAF's SNAP serves it (EPSG:3338, deg C). The
+    lower 48's grid stops at the border. Clipped to the area like the national file; air_at() and 11_context.py read it
+    in its own CRS."""
+    import netfetch
+    from rasterio.warp import transform_bounds
+    from rasterio.windows import from_bounds
+    z = f"{NATIONAL}/ak_prism_tmean_1971_2000.zip"
+    if not os.path.exists(z):
+        r = netfetch.fetch("GET", AK_PRISM, timeout=1200, headers={"User-Agent": "stream-analysis/0.1 (personal GIS project)"})
+        with open(z + ".tmp", "wb") as f:
+            f.write(r.content)
+        os.replace(z + ".tmp", z)
+    member = "tas_AK_771m_PRISM_1971_2000_historical/tas_mean_c_ak_prism_08_1971_2000.tif"
+    with rasterio.open(f"/vsizip/{z}/{member}") as src:
+        b = transform_bounds("EPSG:4326", src.crs, *bounds_ll)
+        if os.path.exists(p_):
+            with rasterio.open(p_) as old:
+                o = old.bounds
+            if o.left <= b[0] and o.bottom <= b[1] and o.right >= b[2] and o.top >= b[3]:
+                return p_
+        win = from_bounds(b[0] - 3000, b[1] - 3000, b[2] + 3000, b[3] + 3000, src.transform).round_offsets().round_lengths()
         a = src.read(1, window=win)
         prof = dict(driver="GTiff", height=a.shape[0], width=a.shape[1], count=1, dtype=a.dtype, crs=src.crs,
                     transform=src.window_transform(win), nodata=src.nodata, compress="deflate")
