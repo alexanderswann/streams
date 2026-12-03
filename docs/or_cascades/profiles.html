@@ -95,6 +95,11 @@ svg.spark { flex: none; }
 .g-fall { fill: var(--fall); } .g-falt { fill: var(--fall); font-weight: 600; } .g-trib { stroke: var(--trib); } .g-tribt { fill: var(--trib); }
 .g-steep { fill: var(--steep); stroke: var(--steepl); } .g-band { fill: var(--band); } .g-gauge { fill: var(--gauge); }
 .g-road { fill: var(--card); stroke: var(--ink2); } .g-cur { stroke: var(--acc); } .g-dot { fill: var(--card); stroke: var(--acc); }
+#gcur .g-pinhead { display: none; fill: var(--acc); }
+#gcur.pinned .g-cur { stroke-dasharray: none; stroke-width: 2; } #gcur.pinned .g-pinhead { display: inline; } #gcur.pinned .g-dot { fill: var(--acc); stroke: var(--card); }
+.g-ghost { stroke: var(--mute); stroke-width: 1.2; stroke-dasharray: 2 3; opacity: .7; pointer-events: none; }
+.pinchip { display: inline-flex; align-items: center; gap: 2px; background: var(--sel); color: var(--acc); border-radius: 12px; padding: 1px 2px 1px 8px; margin-right: 2px; }
+.pinchip button { border: 0; background: none; color: var(--ink2); font: 600 17px/1 system-ui, sans-serif; width: 26px; height: 24px; cursor: pointer; padding: 0; }
 .hint { font-size: 12px; color: var(--mute); text-align: center; margin-top: 2px; display: flex; justify-content: center; }
 .key { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--ink2); margin-top: 8px; }
 .key span { display: inline-flex; align-items: center; gap: 5px; }
@@ -312,13 +317,17 @@ $("#qx").onclick = () => { $("#q").value = st.q = ""; $("#qx").hidden = true; re
 const WIDE = matchMedia("(min-width: 900px) and (min-height: 600px)");    // as the CSS's computer layout
 const wide = () => WIDE.matches;
 let cur = null, cx = null, view = null;      // the creek, the cursor (a point of its profile), the stretch shown [mi, mi]
+// pinned: the cursor holds a spot (a tap or a click, a feature, a row, a link's #mi=) until let go (×, Esc, a click on it
+// again); unpinned, a mouse over the chart previews and a phone shows the creek's summary (the user, 2026-12-02: "freeze
+// the bar ... i click on something then i try to scroll down and it moves off of what i was hovering over")
+let pinned = false;
 let atDrop = null;     // the drop a map's "See it on the creek profile" opened this profile at: ringed and named (draw)
 let openSeq = 0, listY = 0;
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";   // the page puts the list back itself
 function open(p, opts = {}) {
   const seq = ++openSeq;
   hidePill();
-  cur = p; cx = null; view = [0, p.len]; atDrop = opts.at || null;
+  cur = p; cx = null; view = [0, p.len]; pinned = false; atDrop = opts.at || null;
   const par = p.into ? P[p.into[0]] : null;
   $("#prof").innerHTML = `
     <div class="bar"><div class="field pbar">
@@ -359,7 +368,7 @@ function open(p, opts = {}) {
   hist(opts.replace ? "replaceState" : "pushState", { prof: 1, back: opts.replace ? !!(history.state && history.state.back) : true }, h);
   return full(p).then(() => {
     if (seq !== openSeq) return;
-    if (opts.mi != null) cx = nearest(p.d, opts.mi);
+    if (opts.mi != null) { cx = nearest(p.d, opts.mi); pinned = true; }
     draw(); readout(); along(); setMapLink(); setHash(true);
     if (cx != null) setCursor(cx);      // a link's spot: its row in the list too
   }, err => { console.error(err); if (seq === openSeq) $("#chart").innerHTML = `<div class="wait">This profile didn't load (no connection?). Try again later.</div>`; });
@@ -382,10 +391,11 @@ function hist(how, state, url) {
 }
 function setHash(now) {
   clearTimeout(hashT);
-  const go = () => cur && cur.d && hist("replaceState", history.state, "#id=" + encodeURIComponent(cur.id) + (cx != null ? "&mi=" + cur.d.mi[cx].toFixed(3) : ""));
+  const go = () => cur && cur.d && hist("replaceState", history.state, "#id=" + encodeURIComponent(cur.id) + (pinned && cx != null ? "&mi=" + cur.d.mi[cx].toFixed(3) : ""));
   if (now) go(); else hashT = setTimeout(go, 400);
 }
 // The map the user came from, 2D or 3D, for every link to it (the user, 2026-12-02); 2D when the page was opened otherwise
+const HOVER = matchMedia("(hover: hover) and (pointer: fine)").matches;     // a mouse: hovering previews
 const MAPPAGE = /stream_map_3d\.html/.test(document.referrer) ? "stream_map_3d.html" : "stream_map.html";
 const spotText = (p, i) => `${p.name} · ${p.d.mi[i].toFixed(2)} mi · ${n0(p.d.ft[i])} ft`;
 const pinHash = (lat, lon, zoom, text) => `#${lat},${lon},${zoom},pin,${encodeURIComponent(text)}`;
@@ -420,10 +430,18 @@ let geo = null;
 function placeCursor() {
   const g = document.getElementById("gcur"); if (!g || !geo || !cur || !cur.d) return;
   const d = cur.d, show = cx != null && geo.inView(d.mi[cx]);
-  g.style.display = show ? "" : "none"; if (!show) return;
+  g.style.display = show ? "" : "none"; g.classList.toggle("pinned", pinned); if (!show) return;
   const x = geo.X(d.mi[cx]).toFixed(1);
   g.firstChild.setAttribute("x1", x); g.firstChild.setAttribute("x2", x);
+  g.children[1].setAttribute("transform", `translate(${x},0)`);
   g.lastChild.setAttribute("cx", x); g.lastChild.setAttribute("cy", geo.yE(d.ft[cx]).toFixed(1));
+}
+// the faint line under the mouse while a spot is held (i: a profile point, or null to hide it)
+function ghost(i) {
+  const g = document.getElementById("gghost"); if (!g || !geo || !cur || !cur.d) return;
+  const show = i != null && i !== cx && geo.inView(cur.d.mi[i]);
+  g.style.display = show ? "" : "none"; if (!show) return;
+  const x = geo.X(cur.d.mi[i]).toFixed(1); g.setAttribute("x1", x); g.setAttribute("x2", x);
 }
 function draw() {
   const p = cur, d = p.d, el = $("#chart"); if (!d) return;
@@ -505,7 +523,8 @@ function draw() {
   for (let v = Math.ceil(view[0] / stepMi) * stepMi; v <= view[1] + 1e-9; v += stepMi)
     s += `<text class="g-t" x="${X(v)}" y="${H - 8}" font-size="10.5" text-anchor="${X(v) < 20 ? "start" : X(v) > W - 20 ? "end" : "middle"}">${+v.toFixed(2)} mi</text>`;
   s += `<text class="g-t" x="${L}" y="${CH.top - 6}" font-size="10.5">${view[0] > 0 ? "" : "Head"}</text><text class="g-t" x="${Rr}" y="${CH.top - 6}" font-size="10.5" text-anchor="end">${view[1] < p.len - 1e-6 ? "" : "Mouth"}</text>`;
-  s += `<g id="gcur"><line class="g-cur" y1="${CH.top}" y2="${H - 20}" stroke-width="1.5" stroke-dasharray="3 3"/><circle class="g-dot" r="7" stroke-width="3"/></g>`;
+  s += `<line id="gghost" class="g-ghost" y1="${CH.top}" y2="${H - 20}" style="display:none"/>`;
+  s += `<g id="gcur"><line class="g-cur" y1="${CH.top}" y2="${H - 20}" stroke-width="1.5" stroke-dasharray="3 3"/><path class="g-pinhead" d="M-6 ${CH.top - 9}h12l-6 8z"/><circle class="g-dot" r="7" stroke-width="3"/></g>`;
   el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${s}</svg>`;
   geo = { X, yE, inView, marks };
   placeCursor();
@@ -517,7 +536,7 @@ function draw() {
     (tribs[p.k].length ? `<span><svg width="6" height="10"><line class="g-trib" x1="3" x2="3" y1="1" y2="9" stroke-width="2"/></svg>Creek joins</span>` : "") +
     (d.gauges.length ? `<span><svg width="12" height="10"><path class="g-gauge" d="M6 1l5 8H1z"/></svg>USGS gauge</span>` : "");
   $("#hint").innerHTML = view[0] > 0 || view[1] < p.len ? `<button class="sbtn" id="zall">${ic("all")}Whole creek</button>`
-                                                        : "Drag along the profile · double-tap to zoom in";
+                                                        : HOVER ? "Click to hold a spot · double-click to zoom in · ← → step along" : "Tap to hold a spot · drag sideways to move it · double-tap to zoom in";
   if ($("#zall")) $("#zall").onclick = () => { view = [0, p.len]; draw(); };
 }
 
@@ -526,7 +545,7 @@ function readout() {
   const p = cur, d = p.d, el = $("#readout");
   if (!d || cx == null) {
     el.innerHTML = `<div class="rd"><div class="r1">${esc(p.name)}</div><div class="r2">${n0(p.top)} → ${n0(p.bottom)} ft over ${mi1(p.len)} mi · best fish score ${p.best}</div>
-      <div class="r2" style="color:var(--mute)">${d ? "Touch the profile to read any spot on it." : ""}</div></div>`;
+      <div class="r2" style="color:var(--mute)">${d ? (HOVER ? "Point at the profile to read it; click to hold a spot." : "Tap the profile to hold a spot; drag sideways to move it.") : ""}</div></div>`;
     return;
   }
   const i = cx, near = xs => xs.filter(x => Math.abs(x.mi - d.mi[i]) <= 0.04);     // 200 ft: 1.5 profile steps
@@ -535,12 +554,15 @@ function readout() {
                                      : x.status === "matches mapped waterfall" ? "" : `${DROP[x.status].label}, ${x.ft} ft drop` + (x.approach != null ? ` · ${x.approach} min walk` : "")),
              ...near(tribs[p.k]).map(t => `${P[t.k].name} joins`),
              ...near(d.gauges).map(g => `USGS gauge: ${g.cfs ?? "–"} cfs`)].filter(Boolean);
-  el.innerHTML = `<div class="rd"><div class="r1">Mile ${d.mi[i].toFixed(1)} · ${n0(d.ft[i])} ft · fish <span style="color:${fsCol(d.score[i])}">${d.score[i] ?? "–"}</span></div>
+  const mile = pinned ? `<span class="pinchip" title="This spot is held">📍 Mile ${d.mi[i].toFixed(1)}<button id="unpin" aria-label="Let go of this spot" title="Let go (Esc)">×</button></span>`
+                      : `Mile ${d.mi[i].toFixed(1)}`;
+  el.innerHTML = `<div class="rd"><div class="r1">${mile} · ${n0(d.ft[i])} ft · fish <span style="color:${fsCol(d.score[i])}">${d.score[i] ?? "–"}</span></div>
     <div class="r2">${d.grad[i].toFixed(1)} % steep · ${fmtArea(d.area[i])} sq mi · ${d.perennial[i] ? "flows year-round" : "may run dry"}${d.trout[i] ? " · wild trout" : ""}</div>
     ${f.length ? `<div class="r3">${esc(f.join(" · "))}</div>` : ""}</div>
     <div class="rb"><a class="sbtn" target="_blank" href="${MAPPAGE}${pinHash(d.lat[i], d.lon[i], 16, spotText(p, i))}">${ic("map")}On map</a>
       <button class="sbtn" id="rgps" title="${d.lat[i].toFixed(5)}, ${d.lon[i].toFixed(5)}">${ic("copy")}GPS</button></div>`;
   $("#rgps").onclick = e => copyText(`${d.lat[i].toFixed(5)}, ${d.lon[i].toFixed(5)}`, e.currentTarget);
+  if ($("#unpin")) $("#unpin").onclick = unpin;
 }
 function copyText(t, btn) {
   const done = () => { btn.lastChild.textContent = "Copied"; setTimeout(() => { btn.lastChild.textContent = "GPS"; }, 1200); };
@@ -570,21 +592,21 @@ function setCursor(i, scroll, row) {
   const sel = row || rowAt(i);
   document.querySelectorAll("#along .ev").forEach(e => e.classList.toggle("sel", e === sel));
   if (!sel) hidePill();
-  if (scroll && !pinned()) $("#readout").closest(".card").scrollIntoView({ block: "start", behavior: "smooth" });
+  if (scroll && !chartPinned()) $("#readout").closest(".card").scrollIntoView({ block: "start", behavior: "smooth" });
   return sel;
 }
 // The highlighted row into view without taking the chart off the screen: scroll at most until the chart's top meets the
 // header; if the row is still below, a pill at the bottom names it, and a tap on the pill goes to it.
 let pillObs = null;
 const pinTop = () => { const b = $("#prof .bar"); if (b) $("#prof").style.setProperty("--pin-top", b.offsetHeight + "px"); };
-const pinned = () => { const c = $("#prof .pin"); return c && getComputedStyle(c).position === "sticky" ? c : null; };
+const chartPinned = () => { const c = $("#prof .pin"); return c && getComputedStyle(c).position === "sticky" ? c : null; };
 function hidePill() { const b = $("#selpill"); if (b) b.hidden = true; if (pillObs) { pillObs.disconnect(); pillObs = null; } }
 function reveal(row) {
   hidePill(); if (!row) return;
   const box = wide() ? $("#prof") : null, scroller = box || document.scrollingElement;
   const vb = box ? box.getBoundingClientRect() : { top: 0, bottom: innerHeight };
   const barB = $("#prof .bar") ? $("#prof .bar").getBoundingClientRect().bottom : vb.top;
-  const pin = pinned(), r = row.getBoundingClientRect(), bottom = vb.bottom - 10;
+  const pin = chartPinned(), r = row.getBoundingClientRect(), bottom = vb.bottom - 10;
   if (pin) {                // the chart stays: the row goes just under it
     const now = pin.getBoundingClientRect().bottom + 6, stuck = Math.max(vb.top, barB) + pin.offsetHeight + 6;
     if (r.top >= now && r.bottom <= bottom) return;
@@ -606,37 +628,92 @@ function reveal(row) {
   pillObs.observe(row);
 }
 // a finger (or the mouse) along the chart moves the cursor; a vertical swipe still scrolls the page (touch-action: pan-y)
+// hold a spot (and its row), let it go
+function pinAt(i, row, scroll) {
+  pinned = true; ghost(null);
+  const sel = setCursor(i, scroll, row);
+  lastSpot = null; sendSpot("pick"); setHash(true);
+  return sel;
+}
+function unpin() {
+  if (!cur || !cur.d) return;
+  pinned = false; cx = null; ghost(null); placeCursor(); readout(); setMapLink(); hidePill();
+  document.querySelectorAll("#along .ev.sel").forEach(e => e.classList.remove("sel"));
+  setHash(true);
+}
+// A mouse: moving previews the spot under it while nothing is held, else a faint ghost line; a click holds the spot
+// (the feature drawn within 22 px when there is one); a click on the held spot again lets it go; dragging with the
+// button down moves the held spot. A finger: nothing on touching; a tap holds the spot; a drag that starts sideways
+// (decided after 8 px) moves the held spot along the creek; one that starts up or down is the page scrolling and the
+// held spot stays. A double tap or click zooms in 3x around the held spot. ← → step a held spot, Esc lets it go.
 (function wire() {
-  let down = null, lastTap = 0;
-  const at = e => { const r = $("#chart").getBoundingClientRect(), x = e.clientX - r.left;
+  let down = null, lastTap = { t: 0, x: -99 };
+  const pt = e => { const r = $("#chart").getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const at = e => { const x = pt(e)[0];
     const mi = view[0] + (x - CH.L) / (CH.R - CH.L) * (view[1] - view[0]); return nearest(cur.d, Math.max(view[0], Math.min(view[1], mi))); };
   const ok = e => cur && cur.d && e.target.closest && e.target.closest("#chart");
+  const live = () => cur && cur.d;
   // moves come faster than frames: keep the last, act on it once a frame
-  let pend = null, raf = 0;
-  const move = e => { pend = e; if (!raf) raf = requestAnimationFrame(() => { raf = 0; const q = pend; pend = null;
-    if (q && cur && cur.d) { setCursor(at(q)); sendSpot("hover"); } }); };
-  const flush = () => { if (raf) { cancelAnimationFrame(raf); raf = 0; } if (pend && cur && cur.d) setCursor(at(pend)); pend = null; };
-  document.addEventListener("pointerdown", e => { if (!ok(e)) return; down = { x: e.clientX, moved: false }; setCursor(at(e)); sendSpot("hover"); });
-  document.addEventListener("pointermove", e => {
-    if (!down) { if (e.pointerType === "mouse" && ok(e)) move(e); return; }
-    if (Math.abs(e.clientX - down.x) > 4) down.moved = true;
-    move(e); });
+  let pend = null, raf = 0, hovering = false;
+  const frame = fn => e => { pend = e; if (!raf) raf = requestAnimationFrame(() => { raf = 0; const q = pend; pend = null; if (q && live()) fn(q); }); };
+  const scrub = frame(q => { setCursor(at(q)); sendSpot("hover"); });
+  const hover = frame(q => { if (pinned) ghost(at(q)); else { hovering = true; setCursor(at(q)); sendSpot("hover"); } });
+  const stopFrames = () => { if (raf) { cancelAnimationFrame(raf); raf = 0; } pend = null; };
+  const endHover = () => { stopFrames(); ghost(null);
+    if (hovering && !pinned && live()) { hovering = false; cx = null; placeCursor(); readout(); setMapLink();
+      document.querySelectorAll("#along .ev.sel").forEach(e => e.classList.remove("sel")); } hovering = false; };
   // the feature drawn nearest a tap, within 22 px (a fingertip)
-  const hit = e => { if (!geo) return null; const r = $("#chart").getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  const hit = e => { if (!geo) return null; const [x, y] = pt(e);
     let best = null, bd = 22; for (const m of geo.marks) { const dd = Math.hypot(m.x - x, m.y - y); if (dd < bd) { bd = dd; best = m; } }
-    return best && [...document.querySelectorAll("#along .ev")].find(r => r.dataset.key === best.key) ? best : null; };
-  document.addEventListener("pointerup", e => { if (!down) return;
-    flush();
-    if (cur && cur.d) {
-      const m = !down.moved ? hit(e) : null;
-      const row = m ? document.querySelector(`#along .ev[data-key="${m.key}"]`) : null;
-      reveal(row ? setCursor(nearest(cur.d, +row.dataset.mi), false, row) : document.querySelector("#along .ev.sel"));
+    return best ? document.querySelector(`#along .ev[data-key="${best.key}"]`) : null; };
+  const zoomIn = () => { const m = cur.d.mi[cx], w = (view[1] - view[0]) / 3;
+    view = [Math.max(0, Math.min(cur.len - w, m - w / 2)), 0]; view[1] = Math.min(cur.len, view[0] + w); draw(); };
+  const tap = e => {                       // a tap or a click, not a drag
+    const [x] = pt(e), now = Date.now(), dbl = now - lastTap.t < 320 && Math.abs(x - lastTap.x) < 30;
+    lastTap = { t: now, x };
+    if (dbl) { if (cx == null) pinAt(at(e)); zoomIn(); lastTap = { t: 0, x: -99 }; return; }
+    const row = hit(e);
+    if (e.pointerType === "mouse" && pinned && !row && cx != null && Math.abs(geo.X(cur.d.mi[cx]) - x) <= 6) return unpin();
+    reveal(row ? pinAt(nearest(cur.d, +row.dataset.mi), row) : pinAt(at(e)));
+  };
+  document.addEventListener("pointerdown", e => {
+    if (!ok(e) || e.button > 0) return;
+    stopFrames(); down = { x: e.clientX, y: e.clientY, mode: null, mouse: e.pointerType === "mouse" };
+  });
+  document.addEventListener("pointermove", e => {
+    if (!down) { if (e.pointerType === "mouse") { if (ok(e)) hover(e); else if (hovering || raf || pinned) endHover(); } return; }
+    if (!down.mode) {
+      const dx = e.clientX - down.x, dy = e.clientY - down.y;
+      if (Math.hypot(dx, dy) < 8) return;
+      down.mode = down.mouse || Math.abs(dx) > Math.abs(dy) ? "scrub" : "scroll";
+      if (down.mode === "scroll") { down = null; return; }      // the page scrolls; the held spot stays
+      pinned = true; ghost(null); hovering = false;
     }
-    if (!down.moved && Date.now() - lastTap < 320) {       // a double tap: 3x closer around the spot
-      const m = cur.d.mi[cx], w = (view[1] - view[0]) / 3;
-      view = [Math.max(0, Math.min(cur.len - w, m - w / 2)), 0]; view[1] = Math.min(cur.len, view[0] + w); draw(); }
-    lastTap = Date.now(); down = null; lastSpot = null; sendSpot("pick"); setHash(true); });
-  document.addEventListener("pointercancel", () => { down = null; });
+    scrub(e);
+  });
+  document.addEventListener("pointerup", e => {
+    if (!down) return;
+    const d0 = down; down = null;
+    if (!live()) return;
+    if (!d0.mode) return tap(e);
+    stopFrames(); setCursor(at(e)); lastSpot = null; sendSpot("pick"); setHash(true);
+    reveal(document.querySelector("#along .ev.sel"));
+  });
+  document.addEventListener("pointercancel", () => { down = null; stopFrames(); });    // the browser took the touch (a scroll)
+  document.addEventListener("mouseleave", endHover);
+  document.addEventListener("keydown", e => {
+    if (!live() || e.altKey || e.ctrlKey || e.metaKey || (e.target.closest && e.target.closest("input, textarea, select"))) return;
+    if (e.key === "Escape" && pinned) { unpin(); return; }
+    if (!pinned || cx == null || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+    e.preventDefault();
+    const d = cur.d, n = d.mi.length;
+    let i0 = 0, i1 = n - 1; while (i0 < n - 1 && d.mi[i0] < view[0]) i0++; while (i1 > 0 && d.mi[i1] > view[1]) i1--;
+    const step = Math.max(1, Math.round((i1 - i0) / 150)) * (e.shiftKey ? 10 : 1);
+    const i = Math.max(0, Math.min(n - 1, cx + (e.key === "ArrowLeft" ? -step : step)));
+    if (!(d.mi[i] >= view[0] && d.mi[i] <= view[1])) {          // past the zoomed stretch: slide it along
+      const w = view[1] - view[0]; view[0] = Math.max(0, Math.min(cur.len - w, d.mi[i] - w / 2)); view[1] = view[0] + w; draw(); }
+    setCursor(i); sendSpot("pick"); setHash();
+  });
   let rt = 0; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { pinTop(); if (cur && cur.d) draw(); }, 100); });
 })();
 
@@ -682,7 +759,7 @@ function along() {
     const op = e.target.closest(".op");
     if (op) { const e2 = ev[+op.closest(".ev").dataset.j]; return open(P[+op.dataset.k], { mi: e2.at }); }
     const r = e.target.closest(".ev"); if (!r) return;
-    setCursor(nearest(d, +r.dataset.mi), true, r); lastSpot = null; sendSpot("pick");
+    pinAt(nearest(d, +r.dataset.mi), r, true);
   };
 }
 

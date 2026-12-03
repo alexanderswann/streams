@@ -340,23 +340,23 @@
    "changed_data": true,
    "code": {
     "scripts/02c_pct.py": "920bfc8d8a210d44fb9fc5a4d3d3d50c87923523",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796201839.583672,
-   "ended_at": "2026-12-02 00:57:19",
-   "pid": 93913,
-   "started": 1796201832.5937781,
-   "started_at": "2026-12-02 00:57:12",
+   "ended": 1796293933.77499,
+   "ended_at": "2026-12-03 02:32:13",
+   "pid": 53217,
+   "started": 1796293927.167725,
+   "started_at": "2026-12-03 02:32:07",
    "status": "ended",
    "step": "02c_pct",
    "uncommitted": [],
@@ -366,26 +366,26 @@
    "box": "all",
    "changed_data": true,
    "code": {
-    "scripts/02d_trails.py": "112e88447bc678ea862a3f49a1dfcee386d20715",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
-    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/02d_trails.py": "b4759bcc7b221a6cda23fbe237f7531493146548",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
+    "scripts/geomatch.py": "a8cbb0f75222c66f8f0623838cf985a7ed31c4a1",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/trailrules.py": "9713e0c8d41096c6523132d1f7596105e405321a",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796201738.8172648,
-   "ended_at": "2026-12-02 00:55:38",
-   "pid": 92989,
-   "started": 1796201678.6049392,
-   "started_at": "2026-12-02 00:54:38",
+   "ended": 1796293311.258529,
+   "ended_at": "2026-12-03 02:21:51",
+   "pid": 18444,
+   "started": 1796293290.808128,
+   "started_at": "2026-12-03 02:21:30",
    "status": "ended",
    "step": "02d_trails",
    "uncommitted": [],
@@ -397,28 +397,31 @@
    "code": {
     "scripts/02e_access.py": "219c9dfd4f53fb320a1b80240c2e0dc0cb0ca04c",
     "scripts/accesspoints.py": "6a84431727c99bc5417aaa4446c5e1c2bc7b37d0",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
-    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
+    "scripts/geomatch.py": "a8cbb0f75222c66f8f0623838cf985a7ed31c4a1",
     "scripts/lakesources.py": "fffc3634c69f2bf6385c1a44f205381f7f412b49",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
-    "scripts/sources.py": "39cb790bccddafc37fbad8ec7cd9bb902e001434",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_calendar.js": "0a4fb904b9695f3b6387aa3e35fb648714d4e3ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_score.js": "2e1eccff5724b1ae40e3c0ce54e81f97334250ac",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
+    "scripts/sources.py": "3c322eba366a4ba210b16d1aad04fcc7685acd69",
     "scripts/trailrules.py": "9713e0c8d41096c6523132d1f7596105e405321a",
-    "scripts/troutdata.py": "e90800dcba65167f7f942713c31253b0d566584d",
+    "scripts/troutcal.py": "4a4919a33e2351087c2c6e16ce95b283c79f5884",
+    "scripts/troutdata.py": "9dfd93640413fb356bc553d31b3bda0c634ca261",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796201832.1088,
-   "ended_at": "2026-12-02 00:57:12",
-   "pid": 93281,
-   "started": 1796201739.2206337,
-   "started_at": "2026-12-02 00:55:39",
+   "ended": 1796293926.750138,
+   "ended_at": "2026-12-03 02:32:06",
+   "pid": 38094,
+   "started": 1796293649.195424,
+   "started_at": "2026-12-03 02:27:29",
    "status": "ended",
    "step": "02e_access",
    "uncommitted": [],
@@ -458,26 +461,26 @@
    "box": "all",
    "changed_data": false,
    "code": {
-    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/02g_greenness.py": "802ed1da9b80ec73bf2f0ce05fb128069818b1d3",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
     "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
     "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796200162.169058,
-   "ended_at": "2026-12-02 00:29:22",
-   "pid": 86740,
-   "started": 1796200161.9738007,
-   "started_at": "2026-12-02 00:29:21",
+   "ended": 1796292174.807623,
+   "ended_at": "2026-12-03 02:02:54",
+   "pid": 57309,
+   "started": 1796292174.514484,
+   "started_at": "2026-12-03 02:02:54",
    "status": "ended",
    "step": "02g_greenness",
    "uncommitted": [],
@@ -485,28 +488,32 @@
   },
   "02h_buried_inputs/battle_cow": {
    "box": "battle_cow",
-   "changed_data": true,
+   "changed_data": false,
    "code": {
     "scripts/02h_buried_inputs.py": "e76a6513aa62d953be0609d89cbf41727c7b2fb0",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
     "scripts/buried.py": "4f368cd1f33d69fdac40898adc821a2e46c94164",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
-    "scripts/troutdata.py": "e90800dcba65167f7f942713c31253b0d566584d",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
+    "scripts/geomatch.py": "a8cbb0f75222c66f8f0623838cf985a7ed31c4a1",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_calendar.js": "0a4fb904b9695f3b6387aa3e35fb648714d4e3ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_score.js": "2e1eccff5724b1ae40e3c0ce54e81f97334250ac",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
+    "scripts/troutcal.py": "4a4919a33e2351087c2c6e16ce95b283c79f5884",
+    "scripts/troutdata.py": "9dfd93640413fb356bc553d31b3bda0c634ca261",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796199998.4859796,
-   "ended_at": "2026-12-02 00:26:38",
-   "pid": 85482,
-   "started": 1796199984.7157087,
-   "started_at": "2026-12-02 00:26:24",
+   "ended": 1796292050.46208,
+   "ended_at": "2026-12-03 02:00:50",
+   "pid": 50622,
+   "started": 1796292050.274339,
+   "started_at": "2026-12-03 02:00:50",
    "status": "ended",
    "step": "02h_buried_inputs",
    "uncommitted": [],
@@ -514,28 +521,32 @@
   },
   "02h_buried_inputs/deer_mill": {
    "box": "deer_mill",
-   "changed_data": true,
+   "changed_data": false,
    "code": {
     "scripts/02h_buried_inputs.py": "e76a6513aa62d953be0609d89cbf41727c7b2fb0",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
     "scripts/buried.py": "4f368cd1f33d69fdac40898adc821a2e46c94164",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
-    "scripts/troutdata.py": "e90800dcba65167f7f942713c31253b0d566584d",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
+    "scripts/geomatch.py": "a8cbb0f75222c66f8f0623838cf985a7ed31c4a1",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_calendar.js": "0a4fb904b9695f3b6387aa3e35fb648714d4e3ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_score.js": "2e1eccff5724b1ae40e3c0ce54e81f97334250ac",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
+    "scripts/troutcal.py": "4a4919a33e2351087c2c6e16ce95b283c79f5884",
+    "scripts/troutdata.py": "9dfd93640413fb356bc553d31b3bda0c634ca261",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796199984.3052437,
-   "ended_at": "2026-12-02 00:26:24",
-   "pid": 85413,
-   "started": 1796199977.044531,
-   "started_at": "2026-12-02 00:26:17",
+   "ended": 1796292049.7618508,
+   "ended_at": "2026-12-03 02:00:49",
+   "pid": 50503,
+   "started": 1796292049.55274,
+   "started_at": "2026-12-03 02:00:49",
    "status": "ended",
    "step": "02h_buried_inputs",
    "uncommitted": [],
@@ -543,28 +554,32 @@
   },
   "02h_buried_inputs/mccloud_upper_sac": {
    "box": "mccloud_upper_sac",
-   "changed_data": true,
+   "changed_data": false,
    "code": {
     "scripts/02h_buried_inputs.py": "e76a6513aa62d953be0609d89cbf41727c7b2fb0",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
     "scripts/buried.py": "4f368cd1f33d69fdac40898adc821a2e46c94164",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
-    "scripts/troutdata.py": "e90800dcba65167f7f942713c31253b0d566584d",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
+    "scripts/geomatch.py": "a8cbb0f75222c66f8f0623838cf985a7ed31c4a1",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_calendar.js": "0a4fb904b9695f3b6387aa3e35fb648714d4e3ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_score.js": "2e1eccff5724b1ae40e3c0ce54e81f97334250ac",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
+    "scripts/troutcal.py": "4a4919a33e2351087c2c6e16ce95b283c79f5884",
+    "scripts/troutdata.py": "9dfd93640413fb356bc553d31b3bda0c634ca261",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796200014.9153016,
-   "ended_at": "2026-12-02 00:26:54",
-   "pid": 85571,
-   "started": 1796199998.9039044,
-   "started_at": "2026-12-02 00:26:38",
+   "ended": 1796292051.198625,
+   "ended_at": "2026-12-03 02:00:51",
+   "pid": 50672,
+   "started": 1796292050.969505,
+   "started_at": "2026-12-03 02:00:50",
    "status": "ended",
    "step": "02h_buried_inputs",
    "uncommitted": [],
@@ -572,28 +587,32 @@
   },
   "02h_buried_inputs/pit_burney_hat": {
    "box": "pit_burney_hat",
-   "changed_data": true,
+   "changed_data": false,
    "code": {
     "scripts/02h_buried_inputs.py": "e76a6513aa62d953be0609d89cbf41727c7b2fb0",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
     "scripts/buried.py": "4f368cd1f33d69fdac40898adc821a2e46c94164",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
-    "scripts/troutdata.py": "e90800dcba65167f7f942713c31253b0d566584d",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
+    "scripts/geomatch.py": "a8cbb0f75222c66f8f0623838cf985a7ed31c4a1",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_calendar.js": "0a4fb904b9695f3b6387aa3e35fb648714d4e3ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_score.js": "2e1eccff5724b1ae40e3c0ce54e81f97334250ac",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
+    "scripts/troutcal.py": "4a4919a33e2351087c2c6e16ce95b283c79f5884",
+    "scripts/troutdata.py": "9dfd93640413fb356bc553d31b3bda0c634ca261",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796200022.0880737,
-   "ended_at": "2026-12-02 00:27:02",
-   "pid": 85657,
-   "started": 1796200015.354252,
-   "started_at": "2026-12-02 00:26:55",
+   "ended": 1796292051.904576,
+   "ended_at": "2026-12-03 02:00:51",
+   "pid": 50678,
+   "started": 1796292051.712673,
+   "started_at": "2026-12-03 02:00:51",
    "status": "ended",
    "step": "02h_buried_inputs",
    "uncommitted": [],
@@ -601,28 +620,32 @@
   },
   "02h_buried_inputs/shasta_north": {
    "box": "shasta_north",
-   "changed_data": true,
+   "changed_data": false,
    "code": {
     "scripts/02h_buried_inputs.py": "e76a6513aa62d953be0609d89cbf41727c7b2fb0",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
     "scripts/buried.py": "4f368cd1f33d69fdac40898adc821a2e46c94164",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
-    "scripts/troutdata.py": "e90800dcba65167f7f942713c31253b0d566584d",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
+    "scripts/geomatch.py": "a8cbb0f75222c66f8f0623838cf985a7ed31c4a1",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_calendar.js": "0a4fb904b9695f3b6387aa3e35fb648714d4e3ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_score.js": "2e1eccff5724b1ae40e3c0ce54e81f97334250ac",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
+    "scripts/troutcal.py": "4a4919a33e2351087c2c6e16ce95b283c79f5884",
+    "scripts/troutdata.py": "9dfd93640413fb356bc553d31b3bda0c634ca261",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796200028.1261315,
-   "ended_at": "2026-12-02 00:27:08",
-   "pid": 85708,
-   "started": 1796200022.5408163,
-   "started_at": "2026-12-02 00:27:02",
+   "ended": 1796292052.5958421,
+   "ended_at": "2026-12-03 02:00:52",
+   "pid": 50722,
+   "started": 1796292052.413471,
+   "started_at": "2026-12-03 02:00:52",
    "status": "ended",
    "step": "02h_buried_inputs",
    "uncommitted": [],
@@ -1103,71 +1126,100 @@
    "box": "battle_cow",
    "changed_data": true,
    "code": {
-    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
-    "scripts/05_score.py": "921285d916a6e7943e22951521747918b4af0058",
+    "scripts/02g_greenness.py": "802ed1da9b80ec73bf2f0ce05fb128069818b1d3",
+    "scripts/05_score.py": "85736cab041b63d384f2cccfa93ba41934b87e23",
+    "scripts/05b_flow.py": "52ffcb7df3efccd6dde97adf339fef2037f2ccee",
+    "scripts/05c_drainages.py": "91f2cd967bf40dfcab9457accfe55c803f27ace6",
+    "scripts/05d_lakes.py": "01491adaef08b1073e14cfeb967340080522080d",
+    "scripts/08_hike.py": "97f62f6ad2742e3e84a50369f92248237adf3d8a",
+    "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
+    "scripts/11_context.py": "1b6c8a735103274fb20918e8db3c9d6b63f1061d",
+    "scripts/approach_routes.py": "74a3fd2171e5dad87b0b90381b5d3abbe97de72d",
     "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
     "scripts/bedrock.py": "a3339722b40f97907a17093b8c7469a2eb886b91",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
     "scripts/buried.py": "4f368cd1f33d69fdac40898adc821a2e46c94164",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
     "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
     "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
-    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
-    "scripts/troutdata.py": "e90800dcba65167f7f942713c31253b0d566584d",
-    "scripts/watertemp.py": "9f547cfaf42ef046ba802b91fb84c113b09a1a99",
+    "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
+    "scripts/footlayer.py": "b122d95f960b8c5cb28bb79f49103d1153cb9ce0",
+    "scripts/geomatch.py": "a8cbb0f75222c66f8f0623838cf985a7ed31c4a1",
+    "scripts/geomutil.py": "3200dc0bd1517d3fe8e5d0d1c833846addc29712",
+    "scripts/lakedata.py": "0b386bdfe3a3764a19f03c283b5dd973aefdb5f2",
+    "scripts/lakelidar.py": "fb81966077b80d7cb4d6fc2e2bf2288914b4591e",
+    "scripts/lakesources.py": "fffc3634c69f2bf6385c1a44f205381f7f412b49",
+    "scripts/landnames.py": "c6cdb86dad886cd15e0cca2101dee4857def2a15",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_calendar.js": "0a4fb904b9695f3b6387aa3e35fb648714d4e3ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_drainages.js": "5f4c54c8b1293c459f9c75e15ed46bd12bb2bd3c",
+    "scripts/map_filter.js": "3c2663202f20fd7ceb733ff18bcd333c675bf798",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_routes.js": "3848e6ba93fba685e6ca01db13960a3bb7fce212",
+    "scripts/map_score.js": "2e1eccff5724b1ae40e3c0ce54e81f97334250ac",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
+    "scripts/publicland.py": "c6bc97b54f556d65fb1db2b4c28f0e74ddfae369",
+    "scripts/roadclosures.py": "ffaadfda2f2cd58c7cf970a926c7ec378afb90d7",
+    "scripts/scoring.py": "b5e4b0823d898dc58928ec309f7ae1455b71a221",
+    "scripts/sources.py": "3c322eba366a4ba210b16d1aad04fcc7685acd69",
+    "scripts/stocked.py": "d907f7955e06f429eb22cf90c74abcb99de4fb4f",
+    "scripts/tailwaters.py": "0f27c01f0ddc501696f6cf72b5ce4ec182d4874f",
+    "scripts/tempsites.py": "62579ab5f567f01cb048930c65c31b5c6a9c51cc",
+    "scripts/troutcal.py": "4a4919a33e2351087c2c6e16ce95b283c79f5884",
+    "scripts/troutdata.py": "9dfd93640413fb356bc553d31b3bda0c634ca261",
+    "scripts/troutspecies.py": "debee7e8faa3d164cd72385ff8408a0db4c466bc",
+    "scripts/units.py": "457d91b748911ac1641330db9f64539d2e8e7af5",
+    "scripts/watertemp.py": "417dbd8eff77023a86065010b8f7a1ea7e4f327d",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796200069.1414516,
-   "ended_at": "2026-12-02 00:27:49",
-   "pid": 85978,
-   "started": 1796200043.939801,
-   "started_at": "2026-12-02 00:27:23",
+   "ended": 1796292102.30145,
+   "ended_at": "2026-12-03 02:01:42",
+   "pid": 52282,
+   "started": 1796292080.73372,
+   "started_at": "2026-12-03 02:01:20",
    "status": "ended",
    "step": "05_score",
    "uncommitted": [],
    "wrote": {
     "battle_cow/drawn_pieces.gpkg": [
-     1796200064687639700,
-     5378048
+     1796292099696175376,
+     5398528
     ],
     "battle_cow/hillshade.png": [
-     1796200069123642469,
-     1176378
+     1796292102294069132,
+     1174537
     ],
     "battle_cow/hillshade_bounds.json": [
-     1796200069127642462,
+     1796292102295939657,
      114
     ],
     "battle_cow/known_falls.gpkg": [
-     1796200064727639614,
+     1796292099749391788,
      110592
     ],
     "battle_cow/stream_reaches_ranked.csv": [
-     1796200064599639891,
-     438560
+     1796292099546511939,
+     438824
     ],
     "battle_cow/streams_scored.gpkg": [
-     1796200064635639813,
+     1796292099616414072,
      5902336
     ],
     "battle_cow/trails.gpkg": [
-     1796200064723639620,
+     1796292099741836521,
      229376
     ],
     "battle_cow/waterfall_candidates.csv": [
-     1796200064559639979,
+     1796292099495381138,
      98684
     ],
     "battle_cow/waterfall_candidates.gpkg": [
-     1796200064695639683,
+     1796292099708184618,
      249856
     ]
    }
@@ -1176,71 +1228,100 @@
    "box": "deer_mill",
    "changed_data": true,
    "code": {
-    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
-    "scripts/05_score.py": "921285d916a6e7943e22951521747918b4af0058",
+    "scripts/02g_greenness.py": "802ed1da9b80ec73bf2f0ce05fb128069818b1d3",
+    "scripts/05_score.py": "85736cab041b63d384f2cccfa93ba41934b87e23",
+    "scripts/05b_flow.py": "52ffcb7df3efccd6dde97adf339fef2037f2ccee",
+    "scripts/05c_drainages.py": "91f2cd967bf40dfcab9457accfe55c803f27ace6",
+    "scripts/05d_lakes.py": "01491adaef08b1073e14cfeb967340080522080d",
+    "scripts/08_hike.py": "97f62f6ad2742e3e84a50369f92248237adf3d8a",
+    "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
+    "scripts/11_context.py": "1b6c8a735103274fb20918e8db3c9d6b63f1061d",
+    "scripts/approach_routes.py": "74a3fd2171e5dad87b0b90381b5d3abbe97de72d",
     "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
     "scripts/bedrock.py": "a3339722b40f97907a17093b8c7469a2eb886b91",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
     "scripts/buried.py": "4f368cd1f33d69fdac40898adc821a2e46c94164",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
     "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
     "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
-    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
-    "scripts/troutdata.py": "e90800dcba65167f7f942713c31253b0d566584d",
-    "scripts/watertemp.py": "9f547cfaf42ef046ba802b91fb84c113b09a1a99",
+    "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
+    "scripts/footlayer.py": "b122d95f960b8c5cb28bb79f49103d1153cb9ce0",
+    "scripts/geomatch.py": "a8cbb0f75222c66f8f0623838cf985a7ed31c4a1",
+    "scripts/geomutil.py": "3200dc0bd1517d3fe8e5d0d1c833846addc29712",
+    "scripts/lakedata.py": "0b386bdfe3a3764a19f03c283b5dd973aefdb5f2",
+    "scripts/lakelidar.py": "fb81966077b80d7cb4d6fc2e2bf2288914b4591e",
+    "scripts/lakesources.py": "fffc3634c69f2bf6385c1a44f205381f7f412b49",
+    "scripts/landnames.py": "c6cdb86dad886cd15e0cca2101dee4857def2a15",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_calendar.js": "0a4fb904b9695f3b6387aa3e35fb648714d4e3ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_drainages.js": "5f4c54c8b1293c459f9c75e15ed46bd12bb2bd3c",
+    "scripts/map_filter.js": "3c2663202f20fd7ceb733ff18bcd333c675bf798",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_routes.js": "3848e6ba93fba685e6ca01db13960a3bb7fce212",
+    "scripts/map_score.js": "2e1eccff5724b1ae40e3c0ce54e81f97334250ac",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
+    "scripts/publicland.py": "c6bc97b54f556d65fb1db2b4c28f0e74ddfae369",
+    "scripts/roadclosures.py": "ffaadfda2f2cd58c7cf970a926c7ec378afb90d7",
+    "scripts/scoring.py": "b5e4b0823d898dc58928ec309f7ae1455b71a221",
+    "scripts/sources.py": "3c322eba366a4ba210b16d1aad04fcc7685acd69",
+    "scripts/stocked.py": "d907f7955e06f429eb22cf90c74abcb99de4fb4f",
+    "scripts/tailwaters.py": "0f27c01f0ddc501696f6cf72b5ce4ec182d4874f",
+    "scripts/tempsites.py": "62579ab5f567f01cb048930c65c31b5c6a9c51cc",
+    "scripts/troutcal.py": "4a4919a33e2351087c2c6e16ce95b283c79f5884",
+    "scripts/troutdata.py": "9dfd93640413fb356bc553d31b3bda0c634ca261",
+    "scripts/troutspecies.py": "debee7e8faa3d164cd72385ff8408a0db4c466bc",
+    "scripts/units.py": "457d91b748911ac1641330db9f64539d2e8e7af5",
+    "scripts/watertemp.py": "417dbd8eff77023a86065010b8f7a1ea7e4f327d",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796200043.4531612,
-   "ended_at": "2026-12-02 00:27:23",
-   "pid": 85863,
-   "started": 1796200028.5368068,
-   "started_at": "2026-12-02 00:27:08",
+   "ended": 1796292080.110841,
+   "ended_at": "2026-12-03 02:01:20",
+   "pid": 50728,
+   "started": 1796292053.073018,
+   "started_at": "2026-12-03 02:00:53",
    "status": "ended",
    "step": "05_score",
    "uncommitted": [],
    "wrote": {
     "deer_mill/drawn_pieces.gpkg": [
-     1796200041295655389,
+     1796292078558391638,
      2293760
     ],
     "deer_mill/hillshade.png": [
-     1796200043439658479,
-     661781
+     1796292080103619605,
+     659750
     ],
     "deer_mill/hillshade_bounds.json": [
-     1796200043439658479,
-     116
+     1796292080104776537,
+     115
     ],
     "deer_mill/known_falls.gpkg": [
-     1796200041315655417,
+     1796292078588696039,
      98304
     ],
     "deer_mill/stream_reaches_ranked.csv": [
-     1796200041259655338,
+     1796292078486640148,
      175482
     ],
     "deer_mill/streams_scored.gpkg": [
-     1796200041271655355,
+     1796292078520805225,
      2531328
     ],
     "deer_mill/trails.gpkg": [
-     1796200041311655411,
+     1796292078581783281,
      118784
     ],
     "deer_mill/waterfall_candidates.csv": [
-     1796200041231655300,
+     1796292078444852346,
      53584
     ],
     "deer_mill/waterfall_candidates.gpkg": [
-     1796200041303655398,
+     1796292078567730887,
      180224
     ]
    }
@@ -1249,75 +1330,104 @@
    "box": "mccloud_upper_sac",
    "changed_data": true,
    "code": {
-    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
-    "scripts/05_score.py": "921285d916a6e7943e22951521747918b4af0058",
+    "scripts/02g_greenness.py": "802ed1da9b80ec73bf2f0ce05fb128069818b1d3",
+    "scripts/05_score.py": "85736cab041b63d384f2cccfa93ba41934b87e23",
+    "scripts/05b_flow.py": "52ffcb7df3efccd6dde97adf339fef2037f2ccee",
+    "scripts/05c_drainages.py": "91f2cd967bf40dfcab9457accfe55c803f27ace6",
+    "scripts/05d_lakes.py": "01491adaef08b1073e14cfeb967340080522080d",
+    "scripts/08_hike.py": "97f62f6ad2742e3e84a50369f92248237adf3d8a",
+    "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
+    "scripts/11_context.py": "1b6c8a735103274fb20918e8db3c9d6b63f1061d",
+    "scripts/approach_routes.py": "74a3fd2171e5dad87b0b90381b5d3abbe97de72d",
     "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
     "scripts/bedrock.py": "a3339722b40f97907a17093b8c7469a2eb886b91",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
     "scripts/buried.py": "4f368cd1f33d69fdac40898adc821a2e46c94164",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
     "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
     "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
-    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
-    "scripts/troutdata.py": "e90800dcba65167f7f942713c31253b0d566584d",
-    "scripts/watertemp.py": "9f547cfaf42ef046ba802b91fb84c113b09a1a99",
+    "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
+    "scripts/footlayer.py": "b122d95f960b8c5cb28bb79f49103d1153cb9ce0",
+    "scripts/geomatch.py": "a8cbb0f75222c66f8f0623838cf985a7ed31c4a1",
+    "scripts/geomutil.py": "3200dc0bd1517d3fe8e5d0d1c833846addc29712",
+    "scripts/lakedata.py": "0b386bdfe3a3764a19f03c283b5dd973aefdb5f2",
+    "scripts/lakelidar.py": "fb81966077b80d7cb4d6fc2e2bf2288914b4591e",
+    "scripts/lakesources.py": "fffc3634c69f2bf6385c1a44f205381f7f412b49",
+    "scripts/landnames.py": "c6cdb86dad886cd15e0cca2101dee4857def2a15",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_calendar.js": "0a4fb904b9695f3b6387aa3e35fb648714d4e3ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_drainages.js": "5f4c54c8b1293c459f9c75e15ed46bd12bb2bd3c",
+    "scripts/map_filter.js": "3c2663202f20fd7ceb733ff18bcd333c675bf798",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_routes.js": "3848e6ba93fba685e6ca01db13960a3bb7fce212",
+    "scripts/map_score.js": "2e1eccff5724b1ae40e3c0ce54e81f97334250ac",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
+    "scripts/publicland.py": "c6bc97b54f556d65fb1db2b4c28f0e74ddfae369",
+    "scripts/roadclosures.py": "ffaadfda2f2cd58c7cf970a926c7ec378afb90d7",
+    "scripts/scoring.py": "b5e4b0823d898dc58928ec309f7ae1455b71a221",
+    "scripts/sources.py": "3c322eba366a4ba210b16d1aad04fcc7685acd69",
+    "scripts/stocked.py": "d907f7955e06f429eb22cf90c74abcb99de4fb4f",
+    "scripts/tailwaters.py": "0f27c01f0ddc501696f6cf72b5ce4ec182d4874f",
+    "scripts/tempsites.py": "62579ab5f567f01cb048930c65c31b5c6a9c51cc",
+    "scripts/troutcal.py": "4a4919a33e2351087c2c6e16ce95b283c79f5884",
+    "scripts/troutdata.py": "9dfd93640413fb356bc553d31b3bda0c634ca261",
+    "scripts/troutspecies.py": "debee7e8faa3d164cd72385ff8408a0db4c466bc",
+    "scripts/units.py": "457d91b748911ac1641330db9f64539d2e8e7af5",
+    "scripts/watertemp.py": "417dbd8eff77023a86065010b8f7a1ea7e4f327d",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796200100.9351556,
-   "ended_at": "2026-12-02 00:28:20",
-   "pid": 86150,
-   "started": 1796200069.6678572,
-   "started_at": "2026-12-02 00:27:49",
+   "ended": 1796292129.328265,
+   "ended_at": "2026-12-03 02:02:09",
+   "pid": 53471,
+   "started": 1796292102.913024,
+   "started_at": "2026-12-03 02:01:42",
    "status": "ended",
    "step": "05_score",
    "uncommitted": [],
    "wrote": {
     "mccloud_upper_sac/buried_reaches.gpkg": [
-     1796200094927643101,
+     1796292125899878076,
      98304
     ],
     "mccloud_upper_sac/drawn_pieces.gpkg": [
-     1796200095111643175,
+     1796292126127132247,
      4222976
     ],
     "mccloud_upper_sac/hillshade.png": [
-     1796200100919647229,
-     1444952
+     1796292129318989771,
+     1440583
     ],
     "mccloud_upper_sac/hillshade_bounds.json": [
-     1796200100919647229,
-     114
+     1796292129320098660,
+     113
     ],
     "mccloud_upper_sac/known_falls.gpkg": [
-     1796200095147643189,
+     1796292126183121070,
      106496
     ],
     "mccloud_upper_sac/stream_reaches_ranked.csv": [
-     1796200095043643146,
+     1796292125992403757,
      473317
     ],
     "mccloud_upper_sac/streams_scored.gpkg": [
-     1796200095071643158,
+     1796292126053494273,
      4820992
     ],
     "mccloud_upper_sac/trails.gpkg": [
-     1796200095143643187,
+     1796292126175331967,
      217088
     ],
     "mccloud_upper_sac/waterfall_candidates.csv": [
-     1796200094963643115,
+     1796292125940142525,
      233902
     ],
     "mccloud_upper_sac/waterfall_candidates.gpkg": [
-     1796200095119643180,
+     1796292126144236139,
      450560
     ]
    }
@@ -1326,75 +1436,104 @@
    "box": "pit_burney_hat",
    "changed_data": true,
    "code": {
-    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
-    "scripts/05_score.py": "921285d916a6e7943e22951521747918b4af0058",
+    "scripts/02g_greenness.py": "802ed1da9b80ec73bf2f0ce05fb128069818b1d3",
+    "scripts/05_score.py": "85736cab041b63d384f2cccfa93ba41934b87e23",
+    "scripts/05b_flow.py": "52ffcb7df3efccd6dde97adf339fef2037f2ccee",
+    "scripts/05c_drainages.py": "91f2cd967bf40dfcab9457accfe55c803f27ace6",
+    "scripts/05d_lakes.py": "01491adaef08b1073e14cfeb967340080522080d",
+    "scripts/08_hike.py": "97f62f6ad2742e3e84a50369f92248237adf3d8a",
+    "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
+    "scripts/11_context.py": "1b6c8a735103274fb20918e8db3c9d6b63f1061d",
+    "scripts/approach_routes.py": "74a3fd2171e5dad87b0b90381b5d3abbe97de72d",
     "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
     "scripts/bedrock.py": "a3339722b40f97907a17093b8c7469a2eb886b91",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
     "scripts/buried.py": "4f368cd1f33d69fdac40898adc821a2e46c94164",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
     "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
     "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
-    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
-    "scripts/troutdata.py": "e90800dcba65167f7f942713c31253b0d566584d",
-    "scripts/watertemp.py": "9f547cfaf42ef046ba802b91fb84c113b09a1a99",
+    "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
+    "scripts/footlayer.py": "b122d95f960b8c5cb28bb79f49103d1153cb9ce0",
+    "scripts/geomatch.py": "a8cbb0f75222c66f8f0623838cf985a7ed31c4a1",
+    "scripts/geomutil.py": "3200dc0bd1517d3fe8e5d0d1c833846addc29712",
+    "scripts/lakedata.py": "0b386bdfe3a3764a19f03c283b5dd973aefdb5f2",
+    "scripts/lakelidar.py": "fb81966077b80d7cb4d6fc2e2bf2288914b4591e",
+    "scripts/lakesources.py": "fffc3634c69f2bf6385c1a44f205381f7f412b49",
+    "scripts/landnames.py": "c6cdb86dad886cd15e0cca2101dee4857def2a15",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_calendar.js": "0a4fb904b9695f3b6387aa3e35fb648714d4e3ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_drainages.js": "5f4c54c8b1293c459f9c75e15ed46bd12bb2bd3c",
+    "scripts/map_filter.js": "3c2663202f20fd7ceb733ff18bcd333c675bf798",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_routes.js": "3848e6ba93fba685e6ca01db13960a3bb7fce212",
+    "scripts/map_score.js": "2e1eccff5724b1ae40e3c0ce54e81f97334250ac",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
+    "scripts/publicland.py": "c6bc97b54f556d65fb1db2b4c28f0e74ddfae369",
+    "scripts/roadclosures.py": "ffaadfda2f2cd58c7cf970a926c7ec378afb90d7",
+    "scripts/scoring.py": "b5e4b0823d898dc58928ec309f7ae1455b71a221",
+    "scripts/sources.py": "3c322eba366a4ba210b16d1aad04fcc7685acd69",
+    "scripts/stocked.py": "d907f7955e06f429eb22cf90c74abcb99de4fb4f",
+    "scripts/tailwaters.py": "0f27c01f0ddc501696f6cf72b5ce4ec182d4874f",
+    "scripts/tempsites.py": "62579ab5f567f01cb048930c65c31b5c6a9c51cc",
+    "scripts/troutcal.py": "4a4919a33e2351087c2c6e16ce95b283c79f5884",
+    "scripts/troutdata.py": "9dfd93640413fb356bc553d31b3bda0c634ca261",
+    "scripts/troutspecies.py": "debee7e8faa3d164cd72385ff8408a0db4c466bc",
+    "scripts/units.py": "457d91b748911ac1641330db9f64539d2e8e7af5",
+    "scripts/watertemp.py": "417dbd8eff77023a86065010b8f7a1ea7e4f327d",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796200135.6115706,
-   "ended_at": "2026-12-02 00:28:55",
-   "pid": 86424,
-   "started": 1796200101.5956483,
-   "started_at": "2026-12-02 00:28:21",
+   "ended": 1796292158.934176,
+   "ended_at": "2026-12-03 02:02:38",
+   "pid": 54838,
+   "started": 1796292129.9930801,
+   "started_at": "2026-12-03 02:02:09",
    "status": "ended",
    "step": "05_score",
    "uncommitted": [],
    "wrote": {
     "pit_burney_hat/buried_reaches.gpkg": [
-     1796200129878827175,
+     1796292155753588773,
      98304
     ],
     "pit_burney_hat/drawn_pieces.gpkg": [
-     1796200130086716272,
+     1796292156072070774,
      6979584
     ],
     "pit_burney_hat/hillshade.png": [
-     1796200135595814187,
-     1220306
+     1796292158927574686,
+     1217955
     ],
     "pit_burney_hat/hillshade_bounds.json": [
-     1796200135595814187,
+     1796292158928175485,
      114
     ],
     "pit_burney_hat/known_falls.gpkg": [
-     1796200130118699251,
+     1796292156115394305,
      98304
     ],
     "pit_burney_hat/stream_reaches_ranked.csv": [
-     1796200129978773772,
+     1796292155866494140,
      576611
     ],
     "pit_burney_hat/streams_scored.gpkg": [
-     1796200130018752443,
+     1796292155954916476,
      7712768
     ],
     "pit_burney_hat/trails.gpkg": [
-     1796200130114701379,
+     1796292156108376546,
      172032
     ],
     "pit_burney_hat/waterfall_candidates.csv": [
-     1796200129930799404,
+     1796292155808281871,
      94217
     ],
     "pit_burney_hat/waterfall_candidates.gpkg": [
-     1796200130094712018,
+     1796292156084244144,
      241664
     ]
    }
@@ -1403,75 +1542,104 @@
    "box": "shasta_north",
    "changed_data": true,
    "code": {
-    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
-    "scripts/05_score.py": "921285d916a6e7943e22951521747918b4af0058",
+    "scripts/02g_greenness.py": "802ed1da9b80ec73bf2f0ce05fb128069818b1d3",
+    "scripts/05_score.py": "85736cab041b63d384f2cccfa93ba41934b87e23",
+    "scripts/05b_flow.py": "52ffcb7df3efccd6dde97adf339fef2037f2ccee",
+    "scripts/05c_drainages.py": "91f2cd967bf40dfcab9457accfe55c803f27ace6",
+    "scripts/05d_lakes.py": "01491adaef08b1073e14cfeb967340080522080d",
+    "scripts/08_hike.py": "97f62f6ad2742e3e84a50369f92248237adf3d8a",
+    "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
+    "scripts/11_context.py": "1b6c8a735103274fb20918e8db3c9d6b63f1061d",
+    "scripts/approach_routes.py": "74a3fd2171e5dad87b0b90381b5d3abbe97de72d",
     "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
     "scripts/bedrock.py": "a3339722b40f97907a17093b8c7469a2eb886b91",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
     "scripts/buried.py": "4f368cd1f33d69fdac40898adc821a2e46c94164",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
     "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
     "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
-    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
-    "scripts/troutdata.py": "e90800dcba65167f7f942713c31253b0d566584d",
-    "scripts/watertemp.py": "9f547cfaf42ef046ba802b91fb84c113b09a1a99",
+    "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
+    "scripts/footlayer.py": "b122d95f960b8c5cb28bb79f49103d1153cb9ce0",
+    "scripts/geomatch.py": "a8cbb0f75222c66f8f0623838cf985a7ed31c4a1",
+    "scripts/geomutil.py": "3200dc0bd1517d3fe8e5d0d1c833846addc29712",
+    "scripts/lakedata.py": "0b386bdfe3a3764a19f03c283b5dd973aefdb5f2",
+    "scripts/lakelidar.py": "fb81966077b80d7cb4d6fc2e2bf2288914b4591e",
+    "scripts/lakesources.py": "fffc3634c69f2bf6385c1a44f205381f7f412b49",
+    "scripts/landnames.py": "c6cdb86dad886cd15e0cca2101dee4857def2a15",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_calendar.js": "0a4fb904b9695f3b6387aa3e35fb648714d4e3ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_drainages.js": "5f4c54c8b1293c459f9c75e15ed46bd12bb2bd3c",
+    "scripts/map_filter.js": "3c2663202f20fd7ceb733ff18bcd333c675bf798",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_routes.js": "3848e6ba93fba685e6ca01db13960a3bb7fce212",
+    "scripts/map_score.js": "2e1eccff5724b1ae40e3c0ce54e81f97334250ac",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
+    "scripts/publicland.py": "c6bc97b54f556d65fb1db2b4c28f0e74ddfae369",
+    "scripts/roadclosures.py": "ffaadfda2f2cd58c7cf970a926c7ec378afb90d7",
+    "scripts/scoring.py": "b5e4b0823d898dc58928ec309f7ae1455b71a221",
+    "scripts/sources.py": "3c322eba366a4ba210b16d1aad04fcc7685acd69",
+    "scripts/stocked.py": "d907f7955e06f429eb22cf90c74abcb99de4fb4f",
+    "scripts/tailwaters.py": "0f27c01f0ddc501696f6cf72b5ce4ec182d4874f",
+    "scripts/tempsites.py": "62579ab5f567f01cb048930c65c31b5c6a9c51cc",
+    "scripts/troutcal.py": "4a4919a33e2351087c2c6e16ce95b283c79f5884",
+    "scripts/troutdata.py": "9dfd93640413fb356bc553d31b3bda0c634ca261",
+    "scripts/troutspecies.py": "debee7e8faa3d164cd72385ff8408a0db4c466bc",
+    "scripts/units.py": "457d91b748911ac1641330db9f64539d2e8e7af5",
+    "scripts/watertemp.py": "417dbd8eff77023a86065010b8f7a1ea7e4f327d",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796200161.6381698,
-   "ended_at": "2026-12-02 00:29:21",
-   "pid": 86599,
-   "started": 1796200136.2356539,
-   "started_at": "2026-12-02 00:28:56",
+   "ended": 1796292174.2306519,
+   "ended_at": "2026-12-03 02:02:54",
+   "pid": 56489,
+   "started": 1796292159.481741,
+   "started_at": "2026-12-03 02:02:39",
    "status": "ended",
    "step": "05_score",
    "uncommitted": [],
    "wrote": {
     "shasta_north/buried_reaches.gpkg": [
-     1796200159073760474,
+     1796292172723903466,
      114688
     ],
     "shasta_north/drawn_pieces.gpkg": [
-     1796200159169715179,
+     1796292172861617453,
      2658304
     ],
     "shasta_north/hillshade.png": [
-     1796200161624560624,
-     512790
+     1796292174225049558,
+     512242
     ],
     "shasta_north/hillshade_bounds.json": [
-     1796200161628558752,
+     1796292174226028113,
      114
     ],
     "shasta_north/known_falls.gpkg": [
-     1796200159209696308,
+     1796292172921596537,
      98304
     ],
     "shasta_north/stream_reaches_ranked.csv": [
-     1796200159129734051,
+     1796292172790688932,
      192165
     ],
     "shasta_north/streams_scored.gpkg": [
-     1796200159145726504,
+     1796292172820884498,
      2908160
     ],
     "shasta_north/trails.gpkg": [
-     1796200159205698196,
+     1796292172914001062,
      258048
     ],
     "shasta_north/waterfall_candidates.csv": [
-     1796200159101747264,
+     1796292172750082687,
      141428
     ],
     "shasta_north/waterfall_candidates.gpkg": [
-     1796200159181709517,
+     1796292172875361343,
      315392
     ]
    }
@@ -1480,39 +1648,39 @@
    "box": "battle_cow",
    "changed_data": true,
    "code": {
-    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/02g_greenness.py": "802ed1da9b80ec73bf2f0ce05fb128069818b1d3",
     "scripts/05b_flow.py": "52ffcb7df3efccd6dde97adf339fef2037f2ccee",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
     "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
     "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
     "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796200214.644673,
-   "ended_at": "2026-12-02 00:30:14",
-   "pid": 87070,
-   "started": 1796200212.3612816,
-   "started_at": "2026-12-02 00:30:12",
+   "ended": 1796292219.278368,
+   "ended_at": "2026-12-03 02:03:39",
+   "pid": 59704,
+   "started": 1796292216.925438,
+   "started_at": "2026-12-03 02:03:36",
    "status": "ended",
    "step": "05b_flow",
    "uncommitted": [],
    "wrote": {
     "battle_cow/flow_drops.csv": [
-     1796200214636065183,
+     1796292219276806730,
      32645
     ],
     "battle_cow/flow_streams.csv": [
-     1796200214612067611,
-     289849
+     1796292219260128926,
+     289998
     ]
    }
   },
@@ -1520,38 +1688,38 @@
    "box": "deer_mill",
    "changed_data": true,
    "code": {
-    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/02g_greenness.py": "802ed1da9b80ec73bf2f0ce05fb128069818b1d3",
     "scripts/05b_flow.py": "52ffcb7df3efccd6dde97adf339fef2037f2ccee",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
     "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
     "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
     "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796200212.0222697,
-   "ended_at": "2026-12-02 00:30:12",
-   "pid": 87043,
-   "started": 1796200210.0835063,
-   "started_at": "2026-12-02 00:30:10",
+   "ended": 1796292216.571266,
+   "ended_at": "2026-12-03 02:03:36",
+   "pid": 59508,
+   "started": 1796292214.61991,
+   "started_at": "2026-12-03 02:03:34",
    "status": "ended",
    "step": "05b_flow",
    "uncommitted": [],
    "wrote": {
     "deer_mill/flow_drops.csv": [
-     1796200212016137267,
+     1796292216570167328,
      19256
     ],
     "deer_mill/flow_streams.csv": [
-     1796200211984135713,
+     1796292216547967618,
      124081
     ]
    }
@@ -1560,38 +1728,38 @@
    "box": "mccloud_upper_sac",
    "changed_data": true,
    "code": {
-    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/02g_greenness.py": "802ed1da9b80ec73bf2f0ce05fb128069818b1d3",
     "scripts/05b_flow.py": "52ffcb7df3efccd6dde97adf339fef2037f2ccee",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
     "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
     "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
     "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796200217.5524633,
-   "ended_at": "2026-12-02 00:30:17",
-   "pid": 87112,
-   "started": 1796200214.9851623,
-   "started_at": "2026-12-02 00:30:14",
+   "ended": 1796292222.387885,
+   "ended_at": "2026-12-03 02:03:42",
+   "pid": 59801,
+   "started": 1796292219.631086,
+   "started_at": "2026-12-03 02:03:39",
    "status": "ended",
    "step": "05b_flow",
    "uncommitted": [],
    "wrote": {
     "mccloud_upper_sac/flow_drops.csv": [
-     1796200217543991764,
-     80004
+     1796292222385876201,
+     80010
     ],
     "mccloud_upper_sac/flow_streams.csv": [
-     1796200217503990067,
+     1796292222350326023,
      307295
     ]
    }
@@ -1600,38 +1768,38 @@
    "box": "pit_burney_hat",
    "changed_data": true,
    "code": {
-    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/02g_greenness.py": "802ed1da9b80ec73bf2f0ce05fb128069818b1d3",
     "scripts/05b_flow.py": "52ffcb7df3efccd6dde97adf339fef2037f2ccee",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
     "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
     "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
     "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796200220.585539,
-   "ended_at": "2026-12-02 00:30:20",
-   "pid": 87137,
-   "started": 1796200217.87849,
-   "started_at": "2026-12-02 00:30:17",
+   "ended": 1796292225.468229,
+   "ended_at": "2026-12-03 02:03:45",
+   "pid": 60046,
+   "started": 1796292222.735692,
+   "started_at": "2026-12-03 02:03:42",
    "status": "ended",
    "step": "05b_flow",
    "uncommitted": [],
    "wrote": {
     "pit_burney_hat/flow_drops.csv": [
-     1796200220580127695,
+     1796292225466097583,
      33979
     ],
     "pit_burney_hat/flow_streams.csv": [
-     1796200220544126006,
+     1796292225441391256,
      397575
     ]
    }
@@ -1640,38 +1808,38 @@
    "box": "shasta_north",
    "changed_data": true,
    "code": {
-    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/02g_greenness.py": "802ed1da9b80ec73bf2f0ce05fb128069818b1d3",
     "scripts/05b_flow.py": "52ffcb7df3efccd6dde97adf339fef2037f2ccee",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
     "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
     "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
     "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796200223.3080323,
-   "ended_at": "2026-12-02 00:30:23",
-   "pid": 87179,
-   "started": 1796200220.920916,
-   "started_at": "2026-12-02 00:30:20",
+   "ended": 1796292228.077404,
+   "ended_at": "2026-12-03 02:03:48",
+   "pid": 60101,
+   "started": 1796292225.830882,
+   "started_at": "2026-12-03 02:03:45",
    "status": "ended",
    "step": "05b_flow",
    "uncommitted": [],
    "wrote": {
     "shasta_north/flow_drops.csv": [
-     1796200223299990286,
+     1796292228076077666,
      43627
     ],
     "shasta_north/flow_streams.csv": [
-     1796200223243995040,
+     1796292228045953559,
      118072
     ]
    }
@@ -1680,43 +1848,43 @@
    "box": "battle_cow",
    "changed_data": true,
    "code": {
-    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/02g_greenness.py": "802ed1da9b80ec73bf2f0ce05fb128069818b1d3",
     "scripts/05c_drainages.py": "91f2cd967bf40dfcab9457accfe55c803f27ace6",
     "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
     "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
     "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796200179.415902,
-   "ended_at": "2026-12-02 00:29:39",
-   "pid": 86812,
-   "started": 1796200169.24968,
-   "started_at": "2026-12-02 00:29:29",
+   "ended": 1796292188.938186,
+   "ended_at": "2026-12-03 02:03:08",
+   "pid": 57678,
+   "started": 1796292180.785246,
+   "started_at": "2026-12-03 02:03:00",
    "status": "ended",
    "step": "05c_drainages",
    "uncommitted": [],
    "wrote": {
     "battle_cow/area_streams.csv": [
-     1796200178928072073,
-     85525
+     1796292188434323130,
+     85575
     ],
     "battle_cow/drainages.gpkg": [
-     1796200179408094399,
+     1796292188935533880,
      851968
     ],
     "battle_cow/stream_drainage.csv": [
-     1796200178924071891,
-     240651
+     1796292188429762653,
+     240797
     ]
    }
   },
@@ -1724,42 +1892,42 @@
    "box": "deer_mill",
    "changed_data": true,
    "code": {
-    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/02g_greenness.py": "802ed1da9b80ec73bf2f0ce05fb128069818b1d3",
     "scripts/05c_drainages.py": "91f2cd967bf40dfcab9457accfe55c803f27ace6",
     "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
     "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
     "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796200168.889597,
-   "ended_at": "2026-12-02 00:29:28",
-   "pid": 86759,
-   "started": 1796200162.5024824,
-   "started_at": "2026-12-02 00:29:22",
+   "ended": 1796292180.410731,
+   "ended_at": "2026-12-03 02:03:00",
+   "pid": 57315,
+   "started": 1796292175.165993,
+   "started_at": "2026-12-03 02:02:55",
    "status": "ended",
    "step": "05c_drainages",
    "uncommitted": [],
    "wrote": {
     "deer_mill/area_streams.csv": [
-     1796200168639159103,
+     1796292180146638914,
      35012
     ],
     "deer_mill/drainages.gpkg": [
-     1796200168883112795,
+     1796292180408727921,
      434176
     ],
     "deer_mill/stream_drainage.csv": [
-     1796200168639159103,
+     1796292180144857849,
      96255
     ]
    }
@@ -1768,46 +1936,46 @@
    "box": "mccloud_upper_sac",
    "changed_data": true,
    "code": {
-    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/02g_greenness.py": "802ed1da9b80ec73bf2f0ce05fb128069818b1d3",
     "scripts/05c_drainages.py": "91f2cd967bf40dfcab9457accfe55c803f27ace6",
     "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
     "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
     "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796200190.6786296,
-   "ended_at": "2026-12-02 00:29:50",
-   "pid": 86878,
-   "started": 1796200179.7771037,
-   "started_at": "2026-12-02 00:29:39",
+   "ended": 1796292198.307738,
+   "ended_at": "2026-12-03 02:03:18",
+   "pid": 58140,
+   "started": 1796292189.3315752,
+   "started_at": "2026-12-03 02:03:09",
    "status": "ended",
    "step": "05c_drainages",
    "uncommitted": [],
    "wrote": {
     "mccloud_upper_sac/area_streams.csv": [
-     1796200190368128710,
+     1796292197989792770,
      103873
     ],
     "mccloud_upper_sac/buried_areas.csv": [
-     1796200190320132046,
+     1796292197926062885,
      46
     ],
     "mccloud_upper_sac/drainages.gpkg": [
-     1796200190672107578,
+     1796292198305458359,
      524288
     ],
     "mccloud_upper_sac/stream_drainage.csv": [
-     1796200190364128987,
+     1796292197986748563,
      220354
     ]
    }
@@ -1816,46 +1984,46 @@
    "box": "pit_burney_hat",
    "changed_data": true,
    "code": {
-    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/02g_greenness.py": "802ed1da9b80ec73bf2f0ce05fb128069818b1d3",
     "scripts/05c_drainages.py": "91f2cd967bf40dfcab9457accfe55c803f27ace6",
     "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
     "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
     "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796200203.6281495,
-   "ended_at": "2026-12-02 00:30:03",
-   "pid": 86932,
-   "started": 1796200191.0441842,
-   "started_at": "2026-12-02 00:29:51",
+   "ended": 1796292209.020405,
+   "ended_at": "2026-12-03 02:03:29",
+   "pid": 58696,
+   "started": 1796292198.684191,
+   "started_at": "2026-12-03 02:03:18",
    "status": "ended",
    "step": "05c_drainages",
    "uncommitted": [],
    "wrote": {
     "pit_burney_hat/area_streams.csv": [
-     1796200203132116892,
+     1796292208524297476,
      127137
     ],
     "pit_burney_hat/buried_areas.csv": [
-     1796200203084114505,
+     1796292208459254658,
      77
     ],
     "pit_burney_hat/drainages.gpkg": [
-     1796200203620141179,
+     1796292209018086503,
      860160
     ],
     "pit_burney_hat/stream_drainage.csv": [
-     1796200203128116695,
+     1796292208519937251,
      248434
     ]
    }
@@ -1864,46 +2032,46 @@
    "box": "shasta_north",
    "changed_data": true,
    "code": {
-    "scripts/02g_greenness.py": "2a754353558a1aa32338ea60fa2a98ef474d6a03",
+    "scripts/02g_greenness.py": "802ed1da9b80ec73bf2f0ce05fb128069818b1d3",
     "scripts/05c_drainages.py": "91f2cd967bf40dfcab9457accfe55c803f27ace6",
     "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
     "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
     "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796200209.7528746,
-   "ended_at": "2026-12-02 00:30:09",
-   "pid": 87004,
-   "started": 1796200203.967585,
-   "started_at": "2026-12-02 00:30:03",
+   "ended": 1796292214.254335,
+   "ended_at": "2026-12-03 02:03:34",
+   "pid": 59231,
+   "started": 1796292209.396713,
+   "started_at": "2026-12-03 02:03:29",
    "status": "ended",
    "step": "05c_drainages",
    "uncommitted": [],
    "wrote": {
     "shasta_north/area_streams.csv": [
-     1796200209468018225,
+     1796292213946131809,
      36446
     ],
     "shasta_north/buried_areas.csv": [
-     1796200209448017327,
+     1796292213915441945,
      209
     ],
     "shasta_north/drainages.gpkg": [
-     1796200209744030612,
+     1796292214252275231,
      495616
     ],
     "shasta_north/stream_drainage.csv": [
-     1796200209464018046,
+     1796292213944576580,
      87008
     ]
    }
@@ -1912,33 +2080,36 @@
    "box": "all",
    "changed_data": true,
    "code": {
-    "scripts/05d_lakes.py": "a16e2c4d89498f10bc0be26b5ae96801f7393886",
+    "scripts/05d_lakes.py": "01491adaef08b1073e14cfeb967340080522080d",
     "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
-    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
+    "scripts/geomatch.py": "a8cbb0f75222c66f8f0623838cf985a7ed31c4a1",
     "scripts/lakedata.py": "0b386bdfe3a3764a19f03c283b5dd973aefdb5f2",
-    "scripts/lakelidar.py": "445d26229cf1d252638b9fead3809bbcb881c649",
+    "scripts/lakelidar.py": "fb81966077b80d7cb4d6fc2e2bf2288914b4591e",
     "scripts/lakesources.py": "fffc3634c69f2bf6385c1a44f205381f7f412b49",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_calendar.js": "0a4fb904b9695f3b6387aa3e35fb648714d4e3ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
     "scripts/map_drainages.js": "5f4c54c8b1293c459f9c75e15ed46bd12bb2bd3c",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
-    "scripts/sources.py": "39cb790bccddafc37fbad8ec7cd9bb902e001434",
-    "scripts/troutdata.py": "e90800dcba65167f7f942713c31253b0d566584d",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_score.js": "2e1eccff5724b1ae40e3c0ce54e81f97334250ac",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
+    "scripts/sources.py": "3c322eba366a4ba210b16d1aad04fcc7685acd69",
+    "scripts/troutcal.py": "4a4919a33e2351087c2c6e16ce95b283c79f5884",
+    "scripts/troutdata.py": "9dfd93640413fb356bc553d31b3bda0c634ca261",
     "scripts/units.py": "457d91b748911ac1641330db9f64539d2e8e7af5",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796199976.0437002,
-   "ended_at": "2026-12-02 00:26:16",
-   "pid": 84254,
-   "started": 1796199729.24309,
-   "started_at": "2026-12-02 00:22:09",
+   "ended": 1796292048.2691689,
+   "ended_at": "2026-12-03 02:00:48",
+   "pid": 46264,
+   "started": 1796291970.124717,
+   "started_at": "2026-12-03 01:59:30",
    "status": "ended",
    "step": "05d_lakes",
    "uncommitted": [],
@@ -1948,34 +2119,83 @@
    "box": "all",
    "changed_data": true,
    "code": {
-    "scripts/05e_trace_lines.py": "2a85b0f420d51dd047222c4ff8e63c039dd67e2d",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
-    "scripts/lakelidar.py": "445d26229cf1d252638b9fead3809bbcb881c649",
-    "scripts/lidarstore.py": "72c740849d8bac46a16b343951766d34c51000c4",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
-    "scripts/tracelines.py": "1cc8b50a33d55116273714166ec95df07c48d42e",
+    "scripts/05e_trace_lines.py": "4d0924df6be3d7fe177444f40e257405da8d7fe7",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
+    "scripts/diskfree.py": "f8bf457228f6c84d34989d928e9b3f4258e67928",
+    "scripts/lakelidar.py": "fb81966077b80d7cb4d6fc2e2bf2288914b4591e",
+    "scripts/lidarstore.py": "3f2433c365c9ed0883c8210a83d3fccb3211ec47",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
+    "scripts/tracelines.py": "c6691a00c4407d2e5dab5eaf6621037c5fb82d09",
+    "scripts/tracework.py": "6351ac46711e08960c258798c96182ab9728857b",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796201677.9078774,
-   "ended_at": "2026-12-02 00:54:37",
-   "pid": 87221,
-   "started": 1796200223.6277542,
-   "started_at": "2026-12-02 00:30:23",
+   "ended": 1796293290.1126342,
+   "ended_at": "2026-12-03 02:21:30",
+   "pid": 60327,
+   "started": 1796292228.392527,
+   "started_at": "2026-12-03 02:03:48",
    "status": "ended",
    "step": "05e_trace_lines",
    "uncommitted": [],
    "wrote": {
     "streams_traced.gpkg": [
-     1796201677808692857,
-     25686016
+     1796293289973732445,
+     25735168
+    ]
+   }
+  },
+  "05f_falls/all": {
+   "box": "all",
+   "changed_data": true,
+   "code": {
+    "scripts/05f_falls.py": "3aa3b94e122d265bc7776170f653cb643677bcbe",
+    "scripts/bedprofile.py": "59b636a1b7287fe00c39d90fa730c49facded18a",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
+    "scripts/diskfree.py": "f8bf457228f6c84d34989d928e9b3f4258e67928",
+    "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
+    "scripts/lakelidar.py": "fb81966077b80d7cb4d6fc2e2bf2288914b4591e",
+    "scripts/lidarstore.py": "3f2433c365c9ed0883c8210a83d3fccb3211ec47",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/map_specs.js": "72c9f1f5e31f18a0ba4cb3da74ed8532029c587b",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
+    "scripts/streamspecs.py": "b497bf3d7c88b6b4091f3ab0a39f8883e390a81a",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
+   "edited_during": [],
+   "ended": 1796294577.116538,
+   "ended_at": "2026-12-03 02:42:57",
+   "pid": 87472,
+   "started": 1796294554.467377,
+   "started_at": "2026-12-03 02:42:34",
+   "status": "ended",
+   "step": "05f_falls",
+   "uncommitted": [],
+   "wrote": {
+    "falls_checked.csv": [
+     1796294577115082359,
+     250003
+    ],
+    "falls_finds.gpkg": [
+     1796294577105386808,
+     540672
+    ],
+    "falls_known_lidar.csv": [
+     1796294577089352724,
+     280
     ]
    }
   },
@@ -1986,15 +2206,15 @@
     "scripts/02g_greenness.py": "802ed1da9b80ec73bf2f0ce05fb128069818b1d3",
     "scripts/05b_flow.py": "52ffcb7df3efccd6dde97adf339fef2037f2ccee",
     "scripts/05c_drainages.py": "91f2cd967bf40dfcab9457accfe55c803f27ace6",
-    "scripts/05d_lakes.py": "a16e2c4d89498f10bc0be26b5ae96801f7393886",
-    "scripts/06_map.py": "a015970044cbd3273d16886052fee77f8afb3727",
+    "scripts/05d_lakes.py": "01491adaef08b1073e14cfeb967340080522080d",
+    "scripts/06_map.py": "a7820036b6cd9834642083a6017b51e4d9ea76cf",
     "scripts/08_hike.py": "97f62f6ad2742e3e84a50369f92248237adf3d8a",
     "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
-    "scripts/11_context.py": "c2f2fb25d89dcea1d0109bc53e2457d83afb50a0",
+    "scripts/11_context.py": "1b6c8a735103274fb20918e8db3c9d6b63f1061d",
     "scripts/approach_routes.py": "74a3fd2171e5dad87b0b90381b5d3abbe97de72d",
     "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
     "scripts/bedrock.py": "a3339722b40f97907a17093b8c7469a2eb886b91",
-    "scripts/build_stamp.py": "fc0494c9dd2efc882e71071280dab88aacbb0bce",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
     "scripts/channels.py": "4156c101813d257c24e51fbeaeb43f9733600716",
     "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
     "scripts/creekprofiles.py": "5835486d79173bd7f225afa03328f738592c34a3",
@@ -2011,7 +2231,7 @@
     "scripts/lakesources.py": "fffc3634c69f2bf6385c1a44f205381f7f412b49",
     "scripts/landnames.py": "c6cdb86dad886cd15e0cca2101dee4857def2a15",
     "scripts/layer_order.js": "69b59809ccae23be68e565d24ebcadc266946ecb",
-    "scripts/map3d.html": "061551708f2162d7178d683b8c933f2524d54a75",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
     "scripts/map_calendar.js": "0a4fb904b9695f3b6387aa3e35fb648714d4e3ba",
     "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
     "scripts/map_drainages.js": "5f4c54c8b1293c459f9c75e15ed46bd12bb2bd3c",
@@ -2023,114 +2243,135 @@
     "scripts/map_routes.js": "3848e6ba93fba685e6ca01db13960a3bb7fce212",
     "scripts/map_score.js": "2e1eccff5724b1ae40e3c0ce54e81f97334250ac",
     "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
-    "scripts/map_shell.js": "ffa705f09847c8c455c3a763b450e09a18ec0d21",
+    "scripts/map_shell.js": "b40907ecb0524bb2c1c126cc370b71d5213bb959",
     "scripts/map_specs.js": "72c9f1f5e31f18a0ba4cb3da74ed8532029c587b",
     "scripts/map_style.css": "3b21c70dfc85b609c84ab6dfe41f5a4159c3d00c",
     "scripts/maplakes.py": "6eea621fba947676f7a0cfef31e50859f38fb7ca",
     "scripts/mapsearch.py": "666b22b75960a92df33760fd6504cf7d1840daac",
     "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
-    "scripts/profiles.html": "61da62053cab5e9e0001bef8225966d63a57d797",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/publicland.py": "c6bc97b54f556d65fb1db2b4c28f0e74ddfae369",
     "scripts/roadclosures.py": "ffaadfda2f2cd58c7cf970a926c7ec378afb90d7",
-    "scripts/scoring.py": "e878343791b8c680ca38f9989356ccbd85c8b877",
+    "scripts/scoring.py": "b5e4b0823d898dc58928ec309f7ae1455b71a221",
     "scripts/sources.py": "3c322eba366a4ba210b16d1aad04fcc7685acd69",
     "scripts/stocked.py": "d907f7955e06f429eb22cf90c74abcb99de4fb4f",
     "scripts/streamspecs.py": "b497bf3d7c88b6b4091f3ab0a39f8883e390a81a",
+    "scripts/tailwaters.py": "0f27c01f0ddc501696f6cf72b5ce4ec182d4874f",
     "scripts/tempsites.py": "62579ab5f567f01cb048930c65c31b5c6a9c51cc",
     "scripts/tilelib.py": "08fcb4d0160068d5581acd20862dcf27a07bb19c",
-    "scripts/tiles.py": "eb14e9f36c78a373c8dcecf99b45e1f1a6d6aa66",
-    "scripts/troutcal.py": "2804913d1885acb48a775b2a0f5d583583e0d28b",
+    "scripts/tiles.py": "4be6d37b28996dcd4153202781cf6154fa877c0d",
+    "scripts/troutcal.py": "4a4919a33e2351087c2c6e16ce95b283c79f5884",
     "scripts/troutdata.py": "9dfd93640413fb356bc553d31b3bda0c634ca261",
     "scripts/troutspecies.py": "debee7e8faa3d164cd72385ff8408a0db4c466bc",
     "scripts/units.py": "457d91b748911ac1641330db9f64539d2e8e7af5",
     "scripts/watertemp.py": "417dbd8eff77023a86065010b8f7a1ea7e4f327d",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "15028b1d2d33d94bb8edb74120c5778a6a3e8407",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796275922.721983,
-   "ended_at": "2026-12-02 21:32:02",
-   "pid": 1964,
-   "started": 1796275803.866994,
-   "started_at": "2026-12-02 21:30:03",
+   "ended": 1796294704.4697301,
+   "ended_at": "2026-12-03 02:45:04",
+   "pid": 88762,
+   "started": 1796294577.747355,
+   "started_at": "2026-12-03 02:42:57",
    "status": "ended",
    "step": "06_map",
    "uncommitted": [],
    "wrote": {
+    "battle_cow/channel_streams.csv": [
+     1796294580816731255,
+     55564
+    ],
+    "deer_mill/channel_streams.csv": [
+     1796294579674665842,
+     21799
+    ],
     "detail.pmtiles": [
-     1796275908605917223,
-     2402339
+     1796294690907582468,
+     2461374
     ],
     "index.js": [
-     1796275908636326357,
-     573703
+     1796294690935245781,
+     576161
     ],
     "lakes.csv": [
-     1796275876855692306,
-     135463
+     1796294659495242908,
+     194204
     ],
     "lakes.gpx": [
-     1796275876866343438,
-     91248
+     1796294659508413852,
+     134560
     ],
     "land.pmtiles": [
-     1796275911477963474,
-     823453
+     1796294693928375562,
+     853551
     ],
     "land_core.js": [
-     1796275911478818167,
+     1796294693929126548,
      5559
     ],
     "map.pmtiles": [
-     1796275908250698011,
-     13034307
+     1796294690585954484,
+     13140544
     ],
     "map3d_core.js": [
-     1796275922533945888,
-     773644
+     1796294704350853261,
+     770039
     ],
     "map3d_data.js": [
-     1796275878544865466,
-     30179555
+     1796294661131988711,
+     30366436
     ],
     "map3d_layers.js": [
-     1796275878620089130,
-     5942308
+     1796294661206107100,
+     6468934
+    ],
+    "mccloud_upper_sac/channel_streams.csv": [
+     1796294581907734526,
+     74381
     ],
     "names.js": [
-     1796275909145435289,
-     100475
+     1796294691441303776,
+     100618
     ],
     "overview.json": [
-     1796275877788088958,
+     1796294660202250037,
      1094118
     ],
+    "pit_burney_hat/channel_streams.csv": [
+     1796294583264718985,
+     87604
+    ],
     "relief.pmtiles": [
-     1796275922507455222,
+     1796294704327637992,
      4395507
     ],
     "routes_data.js": [
-     1796275878174266836,
-     878554
+     1796294660761122472,
+     879771
+    ],
+    "shasta_north/channel_streams.csv": [
+     1796294584244516464,
+     24440
     ],
     "stocked_scores.csv": [
-     1796275835331736024,
+     1796294618676055436,
      23919
     ],
     "stream_reaches_ranked.csv": [
-     1796275815462066709,
-     5845788
+     1796294599427634192,
+     5869160
     ],
     "streams_drawn.gpkg": [
-     1796275811820349692,
-     21110784
+     1796294595871395935,
+     21114880
     ],
     "waterfall_candidates.csv": [
-     1796275815154609678,
-     1389982
+     1796294599161629879,
+     1396813
     ],
     "waterfall_candidates.gpx": [
-     1796275815490379299,
+     1796294599482328188,
      331500
     ]
    }
@@ -2140,10 +2381,10 @@
    "changed_data": true,
    "code": {
     "scripts/06p_pages.py": "8e9b1e45b129ad866333f9fd08c8a97f24f4902e",
-    "scripts/build_stamp.py": "fc0494c9dd2efc882e71071280dab88aacbb0bce",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
     "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
     "scripts/layer_order.js": "69b59809ccae23be68e565d24ebcadc266946ecb",
-    "scripts/map3d.html": "061551708f2162d7178d683b8c933f2524d54a75",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
     "scripts/map_calendar.js": "0a4fb904b9695f3b6387aa3e35fb648714d4e3ba",
     "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
     "scripts/map_filter.js": "3c2663202f20fd7ceb733ff18bcd333c675bf798",
@@ -2152,32 +2393,32 @@
     "scripts/map_routes.js": "3848e6ba93fba685e6ca01db13960a3bb7fce212",
     "scripts/map_score.js": "2e1eccff5724b1ae40e3c0ce54e81f97334250ac",
     "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
-    "scripts/map_shell.js": "ffa705f09847c8c455c3a763b450e09a18ec0d21",
+    "scripts/map_shell.js": "b40907ecb0524bb2c1c126cc370b71d5213bb959",
     "scripts/map_specs.js": "72c9f1f5e31f18a0ba4cb3da74ed8532029c587b",
     "scripts/map_tools.js": "75cb1f37c38961f711a9b12f2a22faa8782c594d",
     "scripts/pages.py": "740338dbcdab38f65a4a037f46ae0de1a0f28c12",
-    "scripts/profiles.html": "61da62053cab5e9e0001bef8225966d63a57d797",
-    "scripts/troutcal.py": "2804913d1885acb48a775b2a0f5d583583e0d28b",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
+    "scripts/troutcal.py": "4a4919a33e2351087c2c6e16ce95b283c79f5884",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "15028b1d2d33d94bb8edb74120c5778a6a3e8407",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796275952.934046,
-   "ended_at": "2026-12-02 21:32:32",
-   "pid": 10249,
-   "started": 1796275952.672331,
-   "started_at": "2026-12-02 21:32:32",
+   "ended": 1796294733.678486,
+   "ended_at": "2026-12-03 02:45:33",
+   "pid": 97196,
+   "started": 1796294733.383342,
+   "started_at": "2026-12-03 02:45:33",
    "status": "ended",
    "step": "06p_pages",
    "uncommitted": [],
    "wrote": {
     "stream_map.html": [
-     1796275952933546005,
-     461720
+     1796294733678287137,
+     464288
     ],
     "stream_map_3d.html": [
-     1796275952932140156,
-     461682
+     1796294733677254714,
+     464250
     ]
    }
   },
@@ -2185,34 +2426,43 @@
    "box": "all",
    "changed_data": true,
    "code": {
-    "scripts/07_road_closures.py": "57a52f5ee8ddd255f98257abaaac3d45965545ab",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/07_road_closures.py": "e839d29a4bf9c186f4ca0948b4b0167ce1dfc185",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
+    "scripts/geomatch.py": "a8cbb0f75222c66f8f0623838cf985a7ed31c4a1",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796201855.5357459,
-   "ended_at": "2026-12-02 00:57:35",
-   "pid": 93962,
-   "started": 1796201839.9844635,
-   "started_at": "2026-12-02 00:57:19",
+   "ended": 1796293960.708459,
+   "ended_at": "2026-12-03 02:32:40",
+   "pid": 53614,
+   "started": 1796293934.237827,
+   "started_at": "2026-12-03 02:32:14",
    "status": "ended",
    "step": "07_road_closures",
    "uncommitted": [],
    "wrote": {
     "gated_roads.gpkg": [
-     1796201855529544412,
+     1796293960705773795,
      1052672
     ],
+    "road_closures.csv": [
+     1796293960682306505,
+     413
+    ],
+    "road_closures.gpkg": [
+     1796293960680798455,
+     110592
+    ],
     "road_closures.json": [
-     1796201855509545102,
+     1796293960683004342,
      96
     ]
    }
@@ -2223,54 +2473,54 @@
    "code": {
     "scripts/08_hike.py": "97f62f6ad2742e3e84a50369f92248237adf3d8a",
     "scripts/approach_routes.py": "74a3fd2171e5dad87b0b90381b5d3abbe97de72d",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
     "scripts/footlayer.py": "b122d95f960b8c5cb28bb79f49103d1153cb9ce0",
-    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_routes.js": "d4318c2fa260d086f8db7f66cb91ac9ce077adb7",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/geomatch.py": "a8cbb0f75222c66f8f0623838cf985a7ed31c4a1",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_routes.js": "3848e6ba93fba685e6ca01db13960a3bb7fce212",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/roadclosures.py": "ffaadfda2f2cd58c7cf970a926c7ec378afb90d7",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796202012.5017571,
-   "ended_at": "2026-12-02 01:00:12",
-   "pid": 94372,
-   "started": 1796201921.030182,
-   "started_at": "2026-12-02 00:58:41",
+   "ended": 1796294066.206039,
+   "ended_at": "2026-12-03 02:34:26",
+   "pid": 57225,
+   "started": 1796294000.871949,
+   "started_at": "2026-12-03 02:33:20",
    "status": "ended",
    "step": "08_hike",
    "uncommitted": [],
    "wrote": {
     "battle_cow/hike_drops.csv": [
-     1796202009595336349,
+     1796294061425720190,
      32845
     ],
     "battle_cow/hike_lakes.csv": [
-     1796202009595336349,
-     9177
+     1796294061428041286,
+     13370
     ],
     "battle_cow/hike_route_starts.csv": [
-     1796202012483204970,
-     145850
+     1796294066188430950,
+     148007
     ],
     "battle_cow/hike_routes.gpkg": [
-     1796202012479205151,
-     1630208
+     1796294066183843842,
+     1654784
     ],
     "battle_cow/hike_streams.csv": [
-     1796202009591336532,
-     228678
+     1796294061423825055,
+     228807
     ],
     "battle_cow/trailheads.gpkg": [
-     1796202009607335802,
-     270336
+     1796294061442012317,
+     286720
     ]
    }
   },
@@ -2280,54 +2530,54 @@
    "code": {
     "scripts/08_hike.py": "97f62f6ad2742e3e84a50369f92248237adf3d8a",
     "scripts/approach_routes.py": "74a3fd2171e5dad87b0b90381b5d3abbe97de72d",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
     "scripts/footlayer.py": "b122d95f960b8c5cb28bb79f49103d1153cb9ce0",
-    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_routes.js": "d4318c2fa260d086f8db7f66cb91ac9ce077adb7",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/geomatch.py": "a8cbb0f75222c66f8f0623838cf985a7ed31c4a1",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_routes.js": "3848e6ba93fba685e6ca01db13960a3bb7fce212",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/roadclosures.py": "ffaadfda2f2cd58c7cf970a926c7ec378afb90d7",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796201918.3103101,
-   "ended_at": "2026-12-02 00:58:38",
-   "pid": 94070,
-   "started": 1796201856.587688,
-   "started_at": "2026-12-02 00:57:36",
+   "ended": 1796293998.1223822,
+   "ended_at": "2026-12-03 02:33:18",
+   "pid": 55076,
+   "started": 1796293961.647651,
+   "started_at": "2026-12-03 02:32:41",
    "status": "ended",
    "step": "08_hike",
    "uncommitted": [],
    "wrote": {
     "deer_mill/hike_drops.csv": [
-     1796201916347080970,
+     1796293994834817178,
      19272
     ],
     "deer_mill/hike_lakes.csv": [
-     1796201916351080796,
-     557
+     1796293994836596562,
+     616
     ],
     "deer_mill/hike_route_starts.csv": [
-     1796201918303001329,
-     61536
+     1796293998114970986,
+     61558
     ],
     "deer_mill/hike_routes.gpkg": [
-     1796201918299001475,
-     806912
+     1796293998110656130,
+     823296
     ],
     "deer_mill/hike_streams.csv": [
-     1796201916347080970,
-     95555
+     1796293994833296129,
+     95632
     ],
     "deer_mill/trailheads.gpkg": [
-     1796201916359080448,
-     172032
+     1796293994846591365,
+     180224
     ]
    }
   },
@@ -2337,54 +2587,54 @@
    "code": {
     "scripts/08_hike.py": "97f62f6ad2742e3e84a50369f92248237adf3d8a",
     "scripts/approach_routes.py": "74a3fd2171e5dad87b0b90381b5d3abbe97de72d",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
     "scripts/footlayer.py": "b122d95f960b8c5cb28bb79f49103d1153cb9ce0",
-    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_routes.js": "d4318c2fa260d086f8db7f66cb91ac9ce077adb7",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/geomatch.py": "a8cbb0f75222c66f8f0623838cf985a7ed31c4a1",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_routes.js": "3848e6ba93fba685e6ca01db13960a3bb7fce212",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/roadclosures.py": "ffaadfda2f2cd58c7cf970a926c7ec378afb90d7",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796202122.7993593,
-   "ended_at": "2026-12-02 01:02:02",
-   "pid": 94847,
-   "started": 1796202016.6504226,
-   "started_at": "2026-12-02 01:00:16",
+   "ended": 1796294149.361074,
+   "ended_at": "2026-12-03 02:35:49",
+   "pid": 60969,
+   "started": 1796294070.00325,
+   "started_at": "2026-12-03 02:34:30",
    "status": "ended",
    "step": "08_hike",
    "uncommitted": [],
    "wrote": {
     "mccloud_upper_sac/hike_drops.csv": [
-     1796202119834940228,
+     1796294143824644171,
      94042
     ],
     "mccloud_upper_sac/hike_lakes.csv": [
-     1796202119834940228,
-     3316
+     1796294143826712056,
+     4495
     ],
     "mccloud_upper_sac/hike_route_starts.csv": [
-     1796202122774822113,
-     189206
+     1796294149342686980,
+     189712
     ],
     "mccloud_upper_sac/hike_routes.gpkg": [
-     1796202122770822276,
-     1769472
+     1796294149336485114,
+     1777664
     ],
     "mccloud_upper_sac/hike_streams.csv": [
-     1796202119822940678,
-     272095
+     1796294143821059277,
+     272076
     ],
     "mccloud_upper_sac/trailheads.gpkg": [
-     1796202119842939927,
-     258048
+     1796294143838514202,
+     274432
     ]
    }
   },
@@ -2394,54 +2644,54 @@
    "code": {
     "scripts/08_hike.py": "97f62f6ad2742e3e84a50369f92248237adf3d8a",
     "scripts/approach_routes.py": "74a3fd2171e5dad87b0b90381b5d3abbe97de72d",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
     "scripts/footlayer.py": "b122d95f960b8c5cb28bb79f49103d1153cb9ce0",
-    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_routes.js": "d4318c2fa260d086f8db7f66cb91ac9ce077adb7",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/geomatch.py": "a8cbb0f75222c66f8f0623838cf985a7ed31c4a1",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_routes.js": "3848e6ba93fba685e6ca01db13960a3bb7fce212",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/roadclosures.py": "ffaadfda2f2cd58c7cf970a926c7ec378afb90d7",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796202239.448363,
-   "ended_at": "2026-12-02 01:03:59",
-   "pid": 95369,
-   "started": 1796202127.5561292,
-   "started_at": "2026-12-02 01:02:07",
+   "ended": 1796294232.4218838,
+   "ended_at": "2026-12-03 02:37:12",
+   "pid": 65637,
+   "started": 1796294153.326101,
+   "started_at": "2026-12-03 02:35:53",
    "status": "ended",
    "step": "08_hike",
    "uncommitted": [],
    "wrote": {
     "pit_burney_hat/hike_drops.csv": [
-     1796202235874577267,
+     1796294226610220473,
      34634
     ],
     "pit_burney_hat/hike_lakes.csv": [
-     1796202235878577275,
-     10386
+     1796294226612796278,
+     15740
     ],
     "pit_burney_hat/hike_route_starts.csv": [
-     1796202239430596948,
-     197318
+     1796294232399755375,
+     199753
     ],
     "pit_burney_hat/hike_routes.gpkg": [
-     1796202239426596916,
-     1896448
+     1796294232393644926,
+     1941504
     ],
     "pit_burney_hat/hike_streams.csv": [
-     1796202235874577267,
-     323496
+     1796294226608650423,
+     323422
     ],
     "pit_burney_hat/trailheads.gpkg": [
-     1796202235886577294,
-     331776
+     1796294226626754143,
+     356352
     ]
    }
   },
@@ -2451,54 +2701,54 @@
    "code": {
     "scripts/08_hike.py": "97f62f6ad2742e3e84a50369f92248237adf3d8a",
     "scripts/approach_routes.py": "74a3fd2171e5dad87b0b90381b5d3abbe97de72d",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
     "scripts/footlayer.py": "b122d95f960b8c5cb28bb79f49103d1153cb9ce0",
-    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_routes.js": "d4318c2fa260d086f8db7f66cb91ac9ce077adb7",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/geomatch.py": "a8cbb0f75222c66f8f0623838cf985a7ed31c4a1",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_routes.js": "3848e6ba93fba685e6ca01db13960a3bb7fce212",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/roadclosures.py": "ffaadfda2f2cd58c7cf970a926c7ec378afb90d7",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796202289.6807542,
-   "ended_at": "2026-12-02 01:04:49",
-   "pid": 95915,
-   "started": 1796202244.0135949,
-   "started_at": "2026-12-02 01:04:04",
+   "ended": 1796294269.493621,
+   "ended_at": "2026-12-03 02:37:49",
+   "pid": 70275,
+   "started": 1796294236.781617,
+   "started_at": "2026-12-03 02:37:16",
    "status": "ended",
    "step": "08_hike",
    "uncommitted": [],
    "wrote": {
     "shasta_north/hike_drops.csv": [
-     1796202288232618819,
+     1796294266897652570,
      50525
     ],
     "shasta_north/hike_lakes.csv": [
-     1796202288240618835,
-     1405
+     1796294266899563497,
+     2160
     ],
     "shasta_north/hike_route_starts.csv": [
-     1796202289668564875,
-     78262
+     1796294269484315736,
+     78620
     ],
     "shasta_north/hike_routes.gpkg": [
-     1796202289668564875,
+     1796294269479236668,
      872448
     ],
     "shasta_north/hike_streams.csv": [
-     1796202288228618813,
-     97952
+     1796294266895474934,
+     97877
     ],
     "shasta_north/trailheads.gpkg": [
-     1796202288248618852,
-     188416
+     1796294266909270798,
+     196608
     ]
    }
   },
@@ -2506,47 +2756,48 @@
    "box": "all",
    "changed_data": true,
    "code": {
-    "scripts/09_drive.py": "c07b33f83553bf4cf006c68ced44bb3f4bda7c5c",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/09_drive.py": "95a8170559f5b2a90ccad6c94d67371cdbc8c7c1",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
+    "scripts/geomatch.py": "a8cbb0f75222c66f8f0623838cf985a7ed31c4a1",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/roadclosures.py": "ffaadfda2f2cd58c7cf970a926c7ec378afb90d7",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796202373.041511,
-   "ended_at": "2026-12-02 01:06:13",
-   "pid": 96201,
-   "started": 1796202292.2630718,
-   "started_at": "2026-12-02 01:04:52",
+   "ended": 1796294279.535368,
+   "ended_at": "2026-12-03 02:37:59",
+   "pid": 72221,
+   "started": 1796294271.899928,
+   "started_at": "2026-12-03 02:37:51",
    "status": "ended",
    "step": "09_drive",
    "uncommitted": [],
    "wrote": {
     "battle_cow/trailheads.gpkg": [
-     1796202372905129496,
-     286720
+     1796294279497668610,
+     290816
     ],
     "deer_mill/trailheads.gpkg": [
-     1796202372865131198,
+     1796294279484335081,
      180224
     ],
     "mccloud_upper_sac/trailheads.gpkg": [
-     1796202372949127623,
+     1796294279510232884,
      274432
     ],
     "pit_burney_hat/trailheads.gpkg": [
-     1796202372989125919,
-     356352
+     1796294279524869211,
+     360448
     ],
     "shasta_north/trailheads.gpkg": [
-     1796202373033124074,
+     1796294279534449553,
      196608
     ]
    }
@@ -2556,33 +2807,33 @@
    "changed_data": true,
    "code": {
     "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796202016.1475804,
-   "ended_at": "2026-12-02 01:00:16",
-   "pid": 94796,
-   "started": 1796202013.213201,
-   "started_at": "2026-12-02 01:00:13",
+   "ended": 1796294069.472964,
+   "ended_at": "2026-12-03 02:34:29",
+   "pid": 60886,
+   "started": 1796294066.888149,
+   "started_at": "2026-12-03 02:34:26",
    "status": "ended",
    "step": "10_sun",
    "uncommitted": [],
    "wrote": {
     "battle_cow/sun_drops.csv": [
-     1796202016143067690,
+     1796294069471561648,
      13824
     ],
     "battle_cow/sun_streams.csv": [
-     1796202016143067690,
-     99179
+     1796294069470137058,
+     99246
     ]
    }
   },
@@ -2591,32 +2842,32 @@
    "changed_data": true,
    "code": {
     "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796201920.5780067,
-   "ended_at": "2026-12-02 00:58:40",
-   "pid": 94323,
-   "started": 1796201918.9608824,
-   "started_at": "2026-12-02 00:58:38",
+   "ended": 1796294000.3337972,
+   "ended_at": "2026-12-03 02:33:20",
+   "pid": 57071,
+   "started": 1796293998.77503,
+   "started_at": "2026-12-03 02:33:18",
    "status": "ended",
    "step": "10_sun",
    "uncommitted": [],
    "wrote": {
     "deer_mill/sun_drops.csv": [
-     1796201920574918466,
+     1796294000332685090,
      7709
     ],
     "deer_mill/sun_streams.csv": [
-     1796201920574918466,
+     1796294000331877044,
      40813
     ]
    }
@@ -2626,33 +2877,33 @@
    "changed_data": true,
    "code": {
     "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796202127.0400364,
-   "ended_at": "2026-12-02 01:02:07",
-   "pid": 95320,
-   "started": 1796202123.6404624,
-   "started_at": "2026-12-02 01:02:03",
+   "ended": 1796294152.8155031,
+   "ended_at": "2026-12-03 02:35:52",
+   "pid": 65442,
+   "started": 1796294150.060731,
+   "started_at": "2026-12-03 02:35:50",
    "status": "ended",
    "step": "10_sun",
    "uncommitted": [],
    "wrote": {
     "mccloud_upper_sac/sun_drops.csv": [
-     1796202127034649109,
+     1796294152814193001,
      38148
     ],
     "mccloud_upper_sac/sun_streams.csv": [
-     1796202127034649109,
-     117214
+     1796294152812411117,
+     117210
     ]
    }
   },
@@ -2661,33 +2912,33 @@
    "changed_data": true,
    "code": {
     "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796202243.519177,
-   "ended_at": "2026-12-02 01:04:03",
-   "pid": 95864,
-   "started": 1796202240.1240683,
-   "started_at": "2026-12-02 01:04:00",
+   "ended": 1796294236.2616692,
+   "ended_at": "2026-12-03 02:37:16",
+   "pid": 70109,
+   "started": 1796294233.117462,
+   "started_at": "2026-12-03 02:37:13",
    "status": "ended",
    "step": "10_sun",
    "uncommitted": [],
    "wrote": {
     "pit_burney_hat/sun_drops.csv": [
-     1796202243514465939,
+     1796294236260226022,
      14601
     ],
     "pit_burney_hat/sun_streams.csv": [
-     1796202243506466366,
-     142189
+     1796294236259230767,
+     142183
     ]
    }
   },
@@ -2696,33 +2947,33 @@
    "changed_data": true,
    "code": {
     "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796202291.6563802,
-   "ended_at": "2026-12-02 01:04:51",
-   "pid": 96168,
-   "started": 1796202290.194752,
-   "started_at": "2026-12-02 01:04:50",
+   "ended": 1796294271.327222,
+   "ended_at": "2026-12-03 02:37:51",
+   "pid": 72140,
+   "started": 1796294269.982369,
+   "started_at": "2026-12-03 02:37:49",
    "status": "ended",
    "step": "10_sun",
    "uncommitted": [],
    "wrote": {
     "shasta_north/sun_drops.csv": [
-     1796202291648408796,
+     1796294271326091324,
      20314
     ],
     "shasta_north/sun_streams.csv": [
-     1796202291648408796,
-     42463
+     1796294271324592358,
+     42462
     ]
    }
   },
@@ -2733,14 +2984,14 @@
     "scripts/02g_greenness.py": "802ed1da9b80ec73bf2f0ce05fb128069818b1d3",
     "scripts/05b_flow.py": "52ffcb7df3efccd6dde97adf339fef2037f2ccee",
     "scripts/05c_drainages.py": "91f2cd967bf40dfcab9457accfe55c803f27ace6",
-    "scripts/05d_lakes.py": "a16e2c4d89498f10bc0be26b5ae96801f7393886",
+    "scripts/05d_lakes.py": "01491adaef08b1073e14cfeb967340080522080d",
     "scripts/08_hike.py": "97f62f6ad2742e3e84a50369f92248237adf3d8a",
     "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
-    "scripts/11_context.py": "c2f2fb25d89dcea1d0109bc53e2457d83afb50a0",
+    "scripts/11_context.py": "1b6c8a735103274fb20918e8db3c9d6b63f1061d",
     "scripts/approach_routes.py": "74a3fd2171e5dad87b0b90381b5d3abbe97de72d",
     "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
     "scripts/bedrock.py": "a3339722b40f97907a17093b8c7469a2eb886b91",
-    "scripts/build_stamp.py": "fc0494c9dd2efc882e71071280dab88aacbb0bce",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
     "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
     "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
     "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
@@ -2751,7 +3002,7 @@
     "scripts/lakelidar.py": "fb81966077b80d7cb4d6fc2e2bf2288914b4591e",
     "scripts/lakesources.py": "fffc3634c69f2bf6385c1a44f205381f7f412b49",
     "scripts/landnames.py": "c6cdb86dad886cd15e0cca2101dee4857def2a15",
-    "scripts/map3d.html": "061551708f2162d7178d683b8c933f2524d54a75",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
     "scripts/map_calendar.js": "0a4fb904b9695f3b6387aa3e35fb648714d4e3ba",
     "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
     "scripts/map_drainages.js": "5f4c54c8b1293c459f9c75e15ed46bd12bb2bd3c",
@@ -2761,118 +3012,123 @@
     "scripts/map_score.js": "2e1eccff5724b1ae40e3c0ce54e81f97334250ac",
     "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
     "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
-    "scripts/profiles.html": "61da62053cab5e9e0001bef8225966d63a57d797",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/publicland.py": "c6bc97b54f556d65fb1db2b4c28f0e74ddfae369",
     "scripts/roadclosures.py": "ffaadfda2f2cd58c7cf970a926c7ec378afb90d7",
-    "scripts/scoring.py": "e878343791b8c680ca38f9989356ccbd85c8b877",
+    "scripts/scoring.py": "b5e4b0823d898dc58928ec309f7ae1455b71a221",
     "scripts/sources.py": "3c322eba366a4ba210b16d1aad04fcc7685acd69",
     "scripts/stocked.py": "d907f7955e06f429eb22cf90c74abcb99de4fb4f",
+    "scripts/tailwaters.py": "0f27c01f0ddc501696f6cf72b5ce4ec182d4874f",
     "scripts/tempsites.py": "62579ab5f567f01cb048930c65c31b5c6a9c51cc",
-    "scripts/troutcal.py": "2804913d1885acb48a775b2a0f5d583583e0d28b",
+    "scripts/troutcal.py": "4a4919a33e2351087c2c6e16ce95b283c79f5884",
     "scripts/troutdata.py": "9dfd93640413fb356bc553d31b3bda0c634ca261",
     "scripts/troutspecies.py": "debee7e8faa3d164cd72385ff8408a0db4c466bc",
     "scripts/units.py": "457d91b748911ac1641330db9f64539d2e8e7af5",
     "scripts/watertemp.py": "417dbd8eff77023a86065010b8f7a1ea7e4f327d",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": null,
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796259874.398279,
-   "ended_at": "2026-12-02 17:04:34",
-   "pid": 22490,
-   "started": 1796259715.954119,
-   "started_at": "2026-12-02 17:01:55",
+   "ended": 1796294450.935084,
+   "ended_at": "2026-12-03 02:40:50",
+   "pid": 72689,
+   "started": 1796294280.2786582,
+   "started_at": "2026-12-03 02:38:00",
    "status": "ended",
    "step": "11_context",
-   "uncommitted": null,
+   "uncommitted": [],
    "wrote": {
     "battle_cow/context_drops.csv": [
-     1796259855070038355,
-     15007
+     1796294441332946722,
+     15365
     ],
     "battle_cow/context_streams.csv": [
-     1796259855068503118,
-     228075
+     1796294441331798549,
+     235765
     ],
     "context/cpad_restricted.gpkg": [
-     1796259774722118907,
+     1796294395091302026,
      176128
     ],
     "context/critical_habitat.gpkg": [
-     1796259807947547993,
-     602112
+     1796294410261593770,
+     872448
     ],
     "context/fires.gpkg": [
-     1796259748592650487,
+     1796294360236913208,
      4603904
     ],
     "context/gauges.gpkg": [
-     1796259824608037479,
+     1796294424624513359,
+     98304
+    ],
+    "context/nid_dams.gpkg": [
+     1796294410688590304,
      98304
     ],
     "context/non_fs_land.gpkg": [
-     1796259774197489323,
+     1796294394486824518,
      1794048
     ],
     "context/salmon_evidence.gpkg": [
-     1796259822824810496,
+     1796294423318048373,
      98304
     ],
     "context/salmon_waters.gpkg": [
-     1796259812730846964,
+     1796294411671845134,
      2531328
     ],
     "context/springs.gpkg": [
-     1796259766630951319,
+     1796294377631756760,
      237568
     ],
     "context/stocked_waters.gpkg": [
-     1796259813640118843,
+     1796294412534755582,
      98304
     ],
     "context/trout_evidence.gpkg": [
-     1796259822225215490,
-     143360
+     1796294423042821470,
+     147456
     ],
     "context/wild_trout_waters.gpkg": [
-     1796259808974934549,
+     1796294411521508345,
      471040
     ],
     "context/wilderness.gpkg": [
-     1796259766670046748,
+     1796294377641785937,
      184320
     ],
     "deer_mill/context_drops.csv": [
-     1796259839701727012,
-     13031
+     1796294431773185023,
+     14011
     ],
     "deer_mill/context_streams.csv": [
-     1796259839698836709,
-     126733
+     1796294431771999766,
+     140210
     ],
     "mccloud_upper_sac/context_drops.csv": [
-     1796259862186672319,
+     1796294445058805621,
      49242
     ],
     "mccloud_upper_sac/context_streams.csv": [
-     1796259862182759331,
-     258865
+     1796294445056636234,
+     258978
     ],
     "pit_burney_hat/context_drops.csv": [
-     1796259870931743498,
+     1796294449438560494,
      13542
     ],
     "pit_burney_hat/context_streams.csv": [
-     1796259870930184219,
-     280269
+     1796294449437481114,
+     280333
     ],
     "shasta_north/context_drops.csv": [
-     1796259874352880202,
+     1796294450923557042,
      26011
     ],
     "shasta_north/context_streams.csv": [
-     1796259874351599429,
-     88771
+     1796294450922073576,
+     88933
     ]
    }
   },
@@ -2883,16 +3139,16 @@
     "scripts/02g_greenness.py": "802ed1da9b80ec73bf2f0ce05fb128069818b1d3",
     "scripts/05b_flow.py": "52ffcb7df3efccd6dde97adf339fef2037f2ccee",
     "scripts/05c_drainages.py": "91f2cd967bf40dfcab9457accfe55c803f27ace6",
-    "scripts/05d_lakes.py": "a16e2c4d89498f10bc0be26b5ae96801f7393886",
+    "scripts/05d_lakes.py": "01491adaef08b1073e14cfeb967340080522080d",
     "scripts/08_hike.py": "97f62f6ad2742e3e84a50369f92248237adf3d8a",
     "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
-    "scripts/11_context.py": "c2f2fb25d89dcea1d0109bc53e2457d83afb50a0",
+    "scripts/11_context.py": "1b6c8a735103274fb20918e8db3c9d6b63f1061d",
     "scripts/11b_calendar.py": "2af74fe5170898abb47f204139b6085fe066522d",
     "scripts/approach_routes.py": "74a3fd2171e5dad87b0b90381b5d3abbe97de72d",
     "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
     "scripts/bedrock.py": "a3339722b40f97907a17093b8c7469a2eb886b91",
     "scripts/benthic.py": "755982b8b22411002502e7eaa588edf412236b45",
-    "scripts/build_stamp.py": "fc0494c9dd2efc882e71071280dab88aacbb0bce",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
     "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
     "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
     "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
@@ -2903,7 +3159,7 @@
     "scripts/lakelidar.py": "fb81966077b80d7cb4d6fc2e2bf2288914b4591e",
     "scripts/lakesources.py": "fffc3634c69f2bf6385c1a44f205381f7f412b49",
     "scripts/landnames.py": "c6cdb86dad886cd15e0cca2101dee4857def2a15",
-    "scripts/map3d.html": "061551708f2162d7178d683b8c933f2524d54a75",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
     "scripts/map_calendar.js": "0a4fb904b9695f3b6387aa3e35fb648714d4e3ba",
     "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
     "scripts/map_drainages.js": "5f4c54c8b1293c459f9c75e15ed46bd12bb2bd3c",
@@ -2913,53 +3169,54 @@
     "scripts/map_score.js": "2e1eccff5724b1ae40e3c0ce54e81f97334250ac",
     "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
     "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
-    "scripts/profiles.html": "61da62053cab5e9e0001bef8225966d63a57d797",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/publicland.py": "c6bc97b54f556d65fb1db2b4c28f0e74ddfae369",
     "scripts/roadclosures.py": "ffaadfda2f2cd58c7cf970a926c7ec378afb90d7",
-    "scripts/scoring.py": "e878343791b8c680ca38f9989356ccbd85c8b877",
+    "scripts/scoring.py": "b5e4b0823d898dc58928ec309f7ae1455b71a221",
     "scripts/sources.py": "3c322eba366a4ba210b16d1aad04fcc7685acd69",
     "scripts/stocked.py": "d907f7955e06f429eb22cf90c74abcb99de4fb4f",
+    "scripts/tailwaters.py": "0f27c01f0ddc501696f6cf72b5ce4ec182d4874f",
     "scripts/tempsites.py": "62579ab5f567f01cb048930c65c31b5c6a9c51cc",
-    "scripts/troutcal.py": "2804913d1885acb48a775b2a0f5d583583e0d28b",
+    "scripts/troutcal.py": "4a4919a33e2351087c2c6e16ce95b283c79f5884",
     "scripts/troutdata.py": "9dfd93640413fb356bc553d31b3bda0c634ca261",
     "scripts/troutspecies.py": "debee7e8faa3d164cd72385ff8408a0db4c466bc",
     "scripts/units.py": "457d91b748911ac1641330db9f64539d2e8e7af5",
     "scripts/watertemp.py": "417dbd8eff77023a86065010b8f7a1ea7e4f327d",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": null,
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796260102.925065,
-   "ended_at": "2026-12-02 17:08:22",
-   "pid": 33897,
-   "started": 1796259934.191527,
-   "started_at": "2026-12-02 17:05:34",
+   "ended": 1796294516.187381,
+   "ended_at": "2026-12-03 02:41:56",
+   "pid": 84146,
+   "started": 1796294491.923336,
+   "started_at": "2026-12-03 02:41:31",
    "status": "ended",
    "step": "11b_calendar",
-   "uncommitted": null,
+   "uncommitted": [],
    "wrote": {
     "battle_cow/calendar_streams.csv": [
-     1796259962468398651,
-     105864
+     1796294515124016460,
+     105932
     ],
     "calendar.json": [
-     1796260102923853182,
-     35696
+     1796294516187177835,
+     35689
     ],
     "deer_mill/calendar_streams.csv": [
-     1796259962458951186,
+     1796294515120710943,
      43351
     ],
     "mccloud_upper_sac/calendar_streams.csv": [
-     1796259962474405595,
+     1796294515127550520,
      122679
     ],
     "pit_burney_hat/calendar_streams.csv": [
-     1796259962483254675,
+     1796294515131888335,
      152116
     ],
     "shasta_north/calendar_streams.csv": [
-     1796259962488512939,
+     1796294515134248389,
      44872
     ]
    }
@@ -2970,33 +3227,33 @@
    "code": {
     "scripts/11c_land.py": "43bbbb005c11a5a936582b4af712ab3f6183dc07",
     "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
-    "scripts/build_stamp.py": "fc0494c9dd2efc882e71071280dab88aacbb0bce",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
     "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
     "scripts/county_viewers.csv": "14c866aadfc9148d50a57aa0143ca93fe7e8e18f",
     "scripts/land_contacts.csv": "dd2321bc1945d65ac20d049af7ae72b585dd5604",
-    "scripts/map3d.html": "061551708f2162d7178d683b8c933f2524d54a75",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
     "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
     "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
     "scripts/map_routes.js": "3848e6ba93fba685e6ca01db13960a3bb7fce212",
     "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
     "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
-    "scripts/profiles.html": "61da62053cab5e9e0001bef8225966d63a57d797",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": null,
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796259902.186578,
-   "ended_at": "2026-12-02 17:05:02",
-   "pid": 30717,
-   "started": 1796259875.516323,
-   "started_at": "2026-12-02 17:04:35",
+   "ended": 1796294477.428975,
+   "ended_at": "2026-12-03 02:41:17",
+   "pid": 81947,
+   "started": 1796294451.2772732,
+   "started_at": "2026-12-03 02:40:51",
    "status": "ended",
    "step": "11c_land",
-   "uncommitted": null,
+   "uncommitted": [],
    "wrote": {
     "land_data.js": [
-     1796259902175995996,
-     243548
+     1796294477428451598,
+     255385
     ]
    }
   },
@@ -3005,59 +3262,60 @@
    "changed_data": false,
    "code": {
     "scripts/11d_parcels.py": "66ec1ec037806c82b168127aa9b8f1338c1af473",
-    "scripts/build_stamp.py": "fc0494c9dd2efc882e71071280dab88aacbb0bce",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
     "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
     "scripts/county_viewers.csv": "14c866aadfc9148d50a57aa0143ca93fe7e8e18f",
-    "scripts/map3d.html": "061551708f2162d7178d683b8c933f2524d54a75",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
     "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
     "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
     "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
     "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
     "scripts/parcel_sources.csv": "4dd85ec714fdc19fd2c545aaa2a4df073a012a52",
-    "scripts/profiles.html": "61da62053cab5e9e0001bef8225966d63a57d797",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": null,
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796259904.773291,
-   "ended_at": "2026-12-02 17:05:04",
-   "pid": 32174,
-   "started": 1796259903.325912,
-   "started_at": "2026-12-02 17:05:03",
+   "ended": 1796294478.102474,
+   "ended_at": "2026-12-03 02:41:18",
+   "pid": 83375,
+   "started": 1796294477.7378318,
+   "started_at": "2026-12-03 02:41:17",
    "status": "ended",
    "step": "11d_parcels",
-   "uncommitted": null,
+   "uncommitted": [],
    "wrote": {}
   },
   "11e_coverage/all": {
    "box": "all",
    "changed_data": true,
    "code": {
-    "scripts/11e_coverage.py": "839d7d008f013c5ec739a2f83dc98cba3925f7af",
+    "scripts/11e_coverage.py": "8005f17fc2ddda96936e51a329c8a988d2fa0a72",
     "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
-    "scripts/build_stamp.py": "fc0494c9dd2efc882e71071280dab88aacbb0bce",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
     "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
-    "scripts/map3d.html": "061551708f2162d7178d683b8c933f2524d54a75",
+    "scripts/diskfree.py": "f8bf457228f6c84d34989d928e9b3f4258e67928",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
     "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
     "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
     "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
     "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
-    "scripts/profiles.html": "61da62053cab5e9e0001bef8225966d63a57d797",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "15028b1d2d33d94bb8edb74120c5778a6a3e8407",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796275803.281909,
-   "ended_at": "2026-12-02 21:30:03",
-   "pid": 99543,
-   "started": 1796275765.36951,
-   "started_at": "2026-12-02 21:29:25",
+   "ended": 1796294554.148061,
+   "ended_at": "2026-12-03 02:42:34",
+   "pid": 85454,
+   "started": 1796294516.664476,
+   "started_at": "2026-12-03 02:41:56",
    "status": "ended",
    "step": "11e_coverage",
    "uncommitted": [],
    "wrote": {
     "coverage_data.js": [
-     1796275803281498562,
+     1796294554147364627,
      606062
     ]
    }
@@ -3069,49 +3327,49 @@
     "scripts/11f_bedrock.py": "ce9f4b6671f2d5154196817dbb8a9db705e860d8",
     "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
     "scripts/bedrock.py": "a3339722b40f97907a17093b8c7469a2eb886b91",
-    "scripts/build_stamp.py": "fc0494c9dd2efc882e71071280dab88aacbb0bce",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
     "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
-    "scripts/map3d.html": "061551708f2162d7178d683b8c933f2524d54a75",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
     "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
     "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
     "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
     "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
-    "scripts/profiles.html": "61da62053cab5e9e0001bef8225966d63a57d797",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": null,
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796259920.087342,
-   "ended_at": "2026-12-02 17:05:20",
-   "pid": 32361,
-   "started": 1796259905.612869,
-   "started_at": "2026-12-02 17:05:05",
+   "ended": 1796294485.677081,
+   "ended_at": "2026-12-03 02:41:25",
+   "pid": 83381,
+   "started": 1796294478.427923,
+   "started_at": "2026-12-03 02:41:18",
    "status": "ended",
    "step": "11f_bedrock",
-   "uncommitted": null,
+   "uncommitted": [],
    "wrote": {
     "battle_cow/bedrock_streams.csv": [
-     1796259920039292478,
-     317792
+     1796294485663818260,
+     318000
     ],
     "bedrock.gpkg": [
-     1796259907291147664,
+     1796294479114396410,
      475136
     ],
     "deer_mill/bedrock_streams.csv": [
-     1796259920031337373,
+     1796294485659011485,
      134230
     ],
     "mccloud_upper_sac/bedrock_streams.csv": [
-     1796259920051110862,
+     1796294485668694453,
      335333
     ],
     "pit_burney_hat/bedrock_streams.csv": [
-     1796259920074393458,
+     1796294485674530900,
      416260
     ],
     "shasta_north/bedrock_streams.csv": [
-     1796259920085106280,
+     1796294485676700453,
      115612
     ]
    }
@@ -3120,60 +3378,60 @@
    "box": "all",
    "changed_data": true,
    "code": {
-    "scripts/12_profiles.py": "ad29ce63e1162292c8923c5fcf7f3e9e4423060d",
+    "scripts/12_profiles.py": "7b68391443f1c49fc74f42ab5c8d82e58657fb06",
     "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
-    "scripts/build_stamp.py": "fc0494c9dd2efc882e71071280dab88aacbb0bce",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
     "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
     "scripts/creekprofiles.py": "5835486d79173bd7f225afa03328f738592c34a3",
-    "scripts/map3d.html": "061551708f2162d7178d683b8c933f2524d54a75",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
     "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
     "scripts/map_drainages.js": "5f4c54c8b1293c459f9c75e15ed46bd12bb2bd3c",
     "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
     "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
     "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
     "scripts/profilefiles.py": "4c93d8990bbb66834325630d7f27b97651704acc",
-    "scripts/profiles.html": "61da62053cab5e9e0001bef8225966d63a57d797",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/units.py": "457d91b748911ac1641330db9f64539d2e8e7af5",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "15028b1d2d33d94bb8edb74120c5778a6a3e8407",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796275951.693405,
-   "ended_at": "2026-12-02 21:32:31",
-   "pid": 8615,
-   "started": 1796275924.459442,
-   "started_at": "2026-12-02 21:32:04",
+   "ended": 1796294732.342852,
+   "ended_at": "2026-12-03 02:45:32",
+   "pid": 95653,
+   "started": 1796294705.899242,
+   "started_at": "2026-12-03 02:45:05",
    "status": "ended",
    "step": "12_profiles",
    "uncommitted": [],
    "wrote": {
     "profiles.html": [
-     1796275951692490095,
-     59528
+     1796294732341564567,
+     65130
     ],
     "profiles_battle_cow.js": [
-     1796275951323222398,
-     2075094
+     1796294731999969119,
+     2085785
     ],
     "profiles_deer_mill.js": [
-     1796275951189705209,
-     1112210
+     1796294731887015294,
+     1113303
     ],
     "profiles_index.js": [
-     1796275951691066955,
-     420768
+     1796294732340529938,
+     421769
     ],
     "profiles_mccloud_upper_sac.js": [
-     1796275951477797856,
-     2781633
+     1796294732150744323,
+     2782627
     ],
     "profiles_pit_burney_hat.js": [
-     1796275951609931445,
-     2103192
+     1796294732264560823,
+     2103422
     ],
     "profiles_shasta_north.js": [
-     1796275951664603996,
-     930232
+     1796294732315299706,
+     930275
     ]
    }
   },
@@ -3182,28 +3440,28 @@
    "changed_data": false,
    "code": {
     "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
-    "scripts/build_stamp.py": "bc0fafb61abc626bb3816bfd111ac4e784a82e86",
-    "scripts/config.py": "579eb8ad5ccae8709d6b6dbc7735f2378709a701",
-    "scripts/geomatch.py": "a79f22ad9be92a791bb2596bc5ee1708f4438d56",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
+    "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
+    "scripts/geomatch.py": "a8cbb0f75222c66f8f0623838cf985a7ed31c4a1",
     "scripts/lake_bathymetry.py": "5e52d9ee6e8454315b00c939957b526bc2d74d4f",
-    "scripts/map3d.html": "68954ff2871f0e53fe29465bc9f51d1e1436d17d",
-    "scripts/map_coverage.js": "f8596c544b9a57d8a5cae01332b9853074b28e19",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
     "scripts/map_drainages.js": "5f4c54c8b1293c459f9c75e15ed46bd12bb2bd3c",
-    "scripts/map_land.js": "3ba14d16cca34b9c25ed960341d138e1c30e8a2d",
-    "scripts/map_search.js": "1f0cd939b4b8223561ccab0dc405a9ebe386c7d2",
-    "scripts/netfetch.py": "217f06a71066995d8c059e9d22fa8f8d2713f7f6",
-    "scripts/profiles.html": "326c2ea01c9c831caaf004dba495520a8c749926",
-    "scripts/sources.py": "39cb790bccddafc37fbad8ec7cd9bb902e001434",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
+    "scripts/sources.py": "3c322eba366a4ba210b16d1aad04fcc7685acd69",
     "scripts/units.py": "457d91b748911ac1641330db9f64539d2e8e7af5",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "f73f19a58dda047849fbe200fb9712f26aecd85a",
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796199976.6373634,
-   "ended_at": "2026-12-02 00:26:16",
-   "pid": 85394,
-   "started": 1796199976.6056285,
-   "started_at": "2026-12-02 00:26:16",
+   "ended": 1796292049.073338,
+   "ended_at": "2026-12-03 02:00:49",
+   "pid": 50423,
+   "started": 1796292048.981544,
+   "started_at": "2026-12-03 02:00:48",
    "status": "ended",
    "step": "lake_bathymetry",
    "uncommitted": [],
@@ -3216,14 +3474,14 @@
     "scripts/02g_greenness.py": "802ed1da9b80ec73bf2f0ce05fb128069818b1d3",
     "scripts/05b_flow.py": "52ffcb7df3efccd6dde97adf339fef2037f2ccee",
     "scripts/05c_drainages.py": "91f2cd967bf40dfcab9457accfe55c803f27ace6",
-    "scripts/05d_lakes.py": "a16e2c4d89498f10bc0be26b5ae96801f7393886",
+    "scripts/05d_lakes.py": "01491adaef08b1073e14cfeb967340080522080d",
     "scripts/08_hike.py": "97f62f6ad2742e3e84a50369f92248237adf3d8a",
     "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
-    "scripts/11_context.py": "c2f2fb25d89dcea1d0109bc53e2457d83afb50a0",
+    "scripts/11_context.py": "1b6c8a735103274fb20918e8db3c9d6b63f1061d",
     "scripts/approach_routes.py": "74a3fd2171e5dad87b0b90381b5d3abbe97de72d",
     "scripts/areaclip.py": "ef46806982f00e62cb464278f9a49357d544bd1e",
     "scripts/bedrock.py": "a3339722b40f97907a17093b8c7469a2eb886b91",
-    "scripts/build_stamp.py": "fc0494c9dd2efc882e71071280dab88aacbb0bce",
+    "scripts/build_stamp.py": "29b9eef06c3199cb11be7182954c5d182a894e26",
     "scripts/config.py": "3ce3a84d1b0293693fadb4f6c00a7c309c92264a",
     "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
     "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
@@ -3234,7 +3492,7 @@
     "scripts/lakelidar.py": "fb81966077b80d7cb4d6fc2e2bf2288914b4591e",
     "scripts/lakesources.py": "fffc3634c69f2bf6385c1a44f205381f7f412b49",
     "scripts/landnames.py": "c6cdb86dad886cd15e0cca2101dee4857def2a15",
-    "scripts/map3d.html": "061551708f2162d7178d683b8c933f2524d54a75",
+    "scripts/map3d.html": "d2f8571b91a6ba7064ef7333e8bfd91a898c86ba",
     "scripts/map_calendar.js": "0a4fb904b9695f3b6387aa3e35fb648714d4e3ba",
     "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
     "scripts/map_drainages.js": "5f4c54c8b1293c459f9c75e15ed46bd12bb2bd3c",
@@ -3244,30 +3502,31 @@
     "scripts/map_score.js": "2e1eccff5724b1ae40e3c0ce54e81f97334250ac",
     "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
     "scripts/netfetch.py": "4659b976d0e5206fbf7f36f8bf3501851cbf9467",
-    "scripts/profiles.html": "61da62053cab5e9e0001bef8225966d63a57d797",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/publicland.py": "c6bc97b54f556d65fb1db2b4c28f0e74ddfae369",
     "scripts/roadclosures.py": "ffaadfda2f2cd58c7cf970a926c7ec378afb90d7",
-    "scripts/scoring.py": "e878343791b8c680ca38f9989356ccbd85c8b877",
+    "scripts/scoring.py": "b5e4b0823d898dc58928ec309f7ae1455b71a221",
     "scripts/sources.py": "3c322eba366a4ba210b16d1aad04fcc7685acd69",
     "scripts/stocked.py": "d907f7955e06f429eb22cf90c74abcb99de4fb4f",
+    "scripts/tailwaters.py": "0f27c01f0ddc501696f6cf72b5ce4ec182d4874f",
     "scripts/tempsites.py": "62579ab5f567f01cb048930c65c31b5c6a9c51cc",
-    "scripts/troutcal.py": "2804913d1885acb48a775b2a0f5d583583e0d28b",
+    "scripts/troutcal.py": "4a4919a33e2351087c2c6e16ce95b283c79f5884",
     "scripts/troutdata.py": "9dfd93640413fb356bc553d31b3bda0c634ca261",
     "scripts/troutspecies.py": "debee7e8faa3d164cd72385ff8408a0db4c466bc",
     "scripts/units.py": "457d91b748911ac1641330db9f64539d2e8e7af5",
     "scripts/watertemp.py": "417dbd8eff77023a86065010b8f7a1ea7e4f327d",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": null,
+   "commit": "fd43cb802f286916c8aaa08efc805cb807a23409",
    "edited_during": [],
-   "ended": 1796259933.390174,
-   "ended_at": "2026-12-02 17:05:33",
-   "pid": 33203,
-   "started": 1796259921.928768,
-   "started_at": "2026-12-02 17:05:21",
+   "ended": 1796294491.5117939,
+   "ended_at": "2026-12-03 02:41:31",
+   "pid": 83813,
+   "started": 1796294486.145845,
+   "started_at": "2026-12-03 02:41:26",
    "status": "ended",
    "step": "watertemp",
-   "uncommitted": null,
+   "uncommitted": [],
    "wrote": {}
   }
  }
