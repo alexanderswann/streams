@@ -49,10 +49,18 @@ for r in runs:
     if s in steps:
         read.setdefault(s, set()).update(k.removeprefix("scripts/") for k in (r.get("code") or {}))
 hit = {s: sorted(set(changed) & read.get(s, set())) for s in steps}
-# a step's own script, new to this map (no run yet) or not in its record
-for s in ("06_map", "06p_pages", "12_profiles"):
+# a step's own script, new to this map (no run yet) or not in its record, and the changed modules a changed step
+# script imports (a new step and its new module, e.g. 05f_falls.py and bedprofile.py, 2026-12-02: listed before as
+# nothing, so a deploy had to be given FROM= by hand); for a step before 06_map they come out as a note with its FROM=
+_mods = {f[:-3] for f in changed if f.endswith(".py") and "/" not in f}
+for s in steps:
     if f"{s}.py" in changed:
         hit[s] = sorted(set(hit[s]) | {f"{s}.py"})
+        sp = os.path.join(scr, f"{s}.py")
+        if os.path.exists(sp):
+            txt = open(sp).read()
+            hit[s] = sorted(set(hit[s]) | {f"{m}.py" for m in _mods if m != s and
+                                          re.search(rf"^\s*(?:import|from)\b[^\n]*\b{re.escape(m)}\b", txt, re.M)})
 do = []
 # each page template is named in the other step's record (06_map's code list holds profiles.html, 12_profiles' holds
 # map3d.html: they mention them) but read by one step only: 06_map draws map3d.html, 12_profiles copies profiles.html
@@ -98,7 +106,8 @@ i6 = steps.index("06_map")
 for s in steps[:i6]:          # config.py is read by every step: named once, not per step
     h = [f for f in hit.get(s, []) if f != "config.py" and f not in PAGES]     # the page code: named in comments, not read
     if h:
-        print(f"note {s}: {', '.join(h[:5])}" + (" ..." if len(h) > 5 else ""))
+        print(f"note {s}: {', '.join(h[:5])}" + (" ..." if len(h) > 5 else "") +
+              (f" (its own script changed: FROM={s})" if f"{s}.py" in h else ""))
 if "config.py" in changed:
     print("note every step: config.py")
 for s, h in (("06_map", sorted(drift & set(hit.get("06_map", [])))), ("12_profiles", sorted(drift & set(hit.get("12_profiles", []))))):
