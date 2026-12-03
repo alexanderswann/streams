@@ -21,7 +21,10 @@
   - CDFW Heritage and Wild Trout Waters (special regulations, strong sign of wild trout)
   - Wild brook trout water (outside California, troutdata.py's wild_brook): brook_water, a designation of wild brook
     trout covering the reach (any of them, where trout_water names only the first), and brook_found, the latest year a
-    survey found wild brook trout on the creek. scoring.py sizes that water for brook trout
+    survey found wild brook trout on the creek. scoring.py sizes that water for brook trout. A designation given
+    as an area (a brook trout patch, a state's catchment) is read by a stream of 10 sq mi or more only where it drains it:
+    half of its drainage inside the polygon (patch_own, patchshare.py), so a river passing through keeps none of it;
+    smaller creeks keep it
   - Trout species, for the maps' species filter (troutspecies.py; nothing here changes a score): spp_found, the species
     the reach's trout records name with the latest year of each ("brook 2018, brown 2024"), and spp_water, the species
     its own designated waters name ("brook, cutthroat"), each followed by the kinds the words name (troutspecies.KINDS:
@@ -50,6 +53,7 @@ import troutspecies   # the trout species a record or a designated water names, 
 import publicland     # which PAD-US "restricted" holdings are open on foot (2026-11-24)
 import landnames    # which land holdings' names the maps print: never a private individual's (2026-11-24)
 import netfetch     # every download: timeouts, a breaker, and the last good copy when one fails (2026-11-22)
+import patchshare   # how much of a reach's drainage lies inside a patch or catchment polygon (2026-12-02)
 
 FIRE_SINCE = 2016
 # USFWS critical habitat kept as "stream species": any fish, mussel or stream amphibian, on every map. (Until 2026-12-02
@@ -561,6 +565,46 @@ def cut_lines(s):
 CREEK_SHARE = 0.25      # of a link's creek a designation must cover to be read on every creek piece of the link
 NAME_NEAR_M = 90.0      # a designation naming the reach's own creek is read this far: 05_score.py's name vote (60 m) + 30 m
 OWN_SHARE = 0.5         # of a reach's own line designated waters must lie along to be its own (attrs: trout_water_own)
+PATCH_SHARE = 0.5       # of a reach's drainage a patch or catchment must hold for the reach to read its designation
+PATCH_RIVER_KM2 = 25.9  # ... asked only of streams this big (10 sq mi) or bigger; a smaller creek touching a patch keeps
+                        # it, the benefit of the doubt (the user, 2026-12-02: "Rivers only; keep small creeks"). Four in
+                        # five of the 327 survey sites that found wild brook trout (CT DEEP, TWRA, NCWRC, GA DNR) lie on
+                        # streams of 10 sq mi or less (80th percentile 8.3, 85th 14.0); every "brook trout only" river of
+                        # 50 sq mi or more is far above it
+def patch_own(t, gdf, key, region):
+    """t (attrs' designated waters per reach) without the patch and catchment designations (broad: an area, not a
+    mapped stream line) a reach only passes through. A patch's designation speaks for its own streams: a reach reads it
+    where PATCH_SHARE of its drainage lies inside the polygon, on the box's D8 paths (patchshare.py). Otter Creek near
+    Leicester drains 1,233 km2 (476 sq mi) where it crosses a 286 km2 EBTJV patch of "brook trout only", and read it:
+    the popup, the score's brook trout sizing and the calendar called a warm valley river with browns, bass and pike a
+    brook-trout-only stream (the user, 2026-12-02). A reach also keeps it where the water reaching it from outside the
+    polygon is no more than the polygon holds: patch and catchment edges follow 1:100,000 catchments, not the 10 m
+    divides, and a patch's own creek whose head lies a little outside them kept it so (measured on five maps: of the
+    small creeks it gave up for a share alone, half on the central VT, NE CT, western NC and Smokies maps, while every
+    "brook trout only" river of 50 sq mi or more lost it there as before). Where the reach has no cell inside the
+    polygon (it touches it within the 30 m it reads), or the polygon runs past the box (the count there is a floor),
+    its drainage must be no bigger than the polygon."""
+    b = t["broad"].fillna(False).astype(bool).to_numpy()
+    if not b.any():
+        return t
+    j_all = np.unique(t["index_right"].to_numpy()[b])
+    ins = patchshare.inside_km2(region, fishw.loc[j_all, ["geometry"]], gdf[[key, "geometry"]], key)
+    inside = {(k_, j_): (x_, p_) for k_, j_, x_, p_ in zip(ins[key], ins.poly, ins.inside_km2, ins.past_box)}
+    full = gdf.set_index(key)["area_km2"].astype(float)       # the box's own; the whole drainage where 03b wrote it
+    if os.path.exists(f"{MAP_OUT}/{region}/area_streams.csv"):
+        full = pd.read_csv(f"{MAP_OUT}/{region}/area_streams.csv").set_index("sid").area_full_km2.reindex(full.index).fillna(full)
+    pk = fishw.geometry.area / 1e6
+    keep = np.ones(len(t), bool)
+    for i_, (k_, j_) in enumerate(zip(t[key], t["index_right"])):
+        if not b[i_]:
+            continue
+        af = full.get(k_, np.nan)
+        if not af >= PATCH_RIVER_KM2:          # a creek (or no size known): keeps it
+            continue
+        fits = af <= pk[j_] * (1 + 1e-6)
+        x_ = inside.get((k_, j_))
+        keep[i_] = fits if x_ is None else (x_[0] >= PATCH_SHARE * af or af - x_[0] <= pk[j_] or (bool(x_[1]) and fits))
+    return t[keep]
 def creek_lines(s):
     """The creek each reach is part of for the designated trout waters it reads (attrs). 05_score.py cuts a link where
     it crosses the shore of a lake the map draws, at the outlet of a lake that passes its water on, and 200 m below a
@@ -937,7 +981,7 @@ print("gauges", len(gauges), gauges.status.value_counts().to_dict())
 
 # ---- per-reach / per-drop attributes ----
 fire_s = fires.sort_values("year", ascending=False)
-def attrs(gdf, key, buf):
+def attrs(gdf, key, buf, region=None):
     g = gdf[[key, "geometry"]].copy()
     g["geometry"] = g.buffer(buf)
     if key == "sid":    # the two pieces of a line cut below a lake: each the whole line's buffer (cut_lines)
@@ -1032,6 +1076,9 @@ def attrs(gdf, key, buf):
                         add_.append(m_.assign(**{key: gdf.at[i_, key], "_line_own": True}).set_axis(pd.Index([i_] * len(m_))))
                 if add_:
                     t = pd.concat([t] + add_)
+    # a patch's or catchment's designation, only on the streams that are its own (patch_own)
+    if key == "sid" and region is not None and len(t):
+        t = patch_own(t, gdf, key, region)
     t["own"] = [same_water(a, b) for a, b in zip(names.reindex(t.index), t.Name)]
     # the label shown: the reach's own creek's first, its line's creek's on an unnamed piece of a cut line (above)
     t["_lbl"] = t["own"].astype(bool) | (t["_line_own"].fillna(False).astype(bool) if "_line_own" in t else False)
@@ -1090,7 +1137,7 @@ def attrs(gdf, key, buf):
 for r in REGIONS:
     s = gpd.read_file(f"{MAP_OUT}/{r}/streams_scored.gpkg").to_crs(CRS)
     d = gpd.read_file(f"{MAP_OUT}/{r}/waterfall_candidates.gpkg").to_crs(CRS)
-    cs, cd = attrs(s, "sid", 30), attrs(d, "did", 60)
+    cs, cd = attrs(s, "sid", 30, r), attrs(d, "did", 60)
     cs["canopy_pct"] = canopy_pct(s, r)
     cs["air_aug"] = air_along(s)
     cs = cs.merge(trout_attrs(s), on="sid", how="left")
