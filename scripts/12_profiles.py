@@ -21,7 +21,7 @@ NHD draws a creek to the river's centre line, and where the last of it reads JUM
 END_KM of its end, that is the river (Long Island Creek read the Chattahoochee's 3,655 km2 for its 17, Phipps Brook
 East Canada Creek's 466 for its 5, Harrison Branch the Little Tennessee's 3,974 for its 3).
 """
-import json, re, shutil, numpy as np, pandas as pd, geopandas as gpd, rasterio
+import os, json, re, shutil, numpy as np, pandas as pd, geopandas as gpd, rasterio
 from scipy.ndimage import minimum_filter
 from scipy.spatial import cKDTree
 from config import REGIONS, CRS, ROOT, MAP_OUT, RES, raw_dir, derived_dir
@@ -52,6 +52,31 @@ drops_all = pd.read_csv(f"{MAP_OUT}/waterfall_candidates.csv")
 SHOW = {"unmapped waterfall-like step", "unmapped cascade", "unmapped short fall (big creek)", "matches mapped waterfall",
         "likely DEM artifact"}
 drops_all = drops_all[drops_all.status.isin(SHOW)]
+drops_all["why_v2"] = None
+# the unmapped finds as the map shows them (05f_falls.py, falls-finder-v2, 2026-12-02), so a find's card and its creek
+# profile agree: a 10 m find 05f kept takes its height (the drop over its steepest 65-100 ft) and kind; one it set
+# aside shows as set aside, with its reason; one it merged into a neighbour's lidar step goes; and the finds 05f added
+# (plunges lidar shows on 10 m "steep reaches", steps only lidar shows) join, at their lidar step's top
+_ff_p = f"{MAP_OUT}/falls_finds.gpkg"
+if os.path.exists(_ff_p):
+    _FF = gpd.read_file(_ff_p)
+    _K2S = {"fall": "unmapped waterfall-like step", "cascade": "unmapped cascade", "steep drop": "unmapped cascade",
+            "short fall": "unmapped short fall (big creek)"}
+    _st = _FF.dropna(subset=["did"]).drop_duplicates("did").set_index("did")
+    _unm = drops_all.status.str.startswith("unmapped").to_numpy()
+    _s = drops_all.did.map(_st.status).fillna("")
+    _shown = _unm & _s.eq("shown").to_numpy()
+    _aside = _unm & _s.str.startswith("set aside").to_numpy()
+    drops_all.loc[_shown, "drop_m"] = drops_all.did[_shown].map(_st.h_m).values
+    drops_all.loc[_shown, "status"] = drops_all.did[_shown].map(_st.kind).map(_K2S).fillna("unmapped cascade").values
+    drops_all.loc[_aside, "status"] = "likely DEM artifact"
+    drops_all.loc[_aside, "why_v2"] = _s[_aside].str.replace("set aside: ", "", regex=False).values
+    drops_all = drops_all[~(_unm & ~_shown & ~_aside)]
+    _new = _FF[(_FF.status == "shown") & ~_FF.did.isin(set(drops_all.did))]
+    if len(_new):
+        drops_all = pd.concat([drops_all, pd.DataFrame(dict(
+            did=_new.did.values, drop_m=_new.h_m.values, status=_new.kind.map(_K2S).fillna("unmapped cascade").values,
+            kind=_new.kind.values, lat=_new.lat.values, lon=_new.lon.values))], ignore_index=True)
 gauges = gpd.read_file(f"{MAP_OUT}/context/gauges.gpkg").to_crs(CRS)
 to_ll = lambda x, y: gpd.GeoSeries(gpd.points_from_xy(x, y), crs=CRS).to_crs(4326)
 
@@ -241,6 +266,7 @@ for st in S:
                   # why an artifact was set aside (05_score.py): a drivable road within 40 m, or a step in a
                   # depression the DEM fill raised more than 2 m (dam, culvert, bridge deck, bad pixels)
                   why=None if r_.status != "likely DEM artifact" else
+                      r_.why_v2 if isinstance(r_.why_v2, str) else
                       "road crossing" if str(r_.road_crossing) == "True" else
                       f"filled depression ({ft(r_.fill_max_m)})")
              for kk, r_ in sorted(zip(km[on], drops_all[on].itertuples()), key=lambda t: t[0])]

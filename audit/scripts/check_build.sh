@@ -138,6 +138,21 @@ if (( ${#cmp_areas} )); then
   (cd $OUT && OLDDIR=$OLDMAPS NOWDIR=$root/output $PY $TOOLS/outlets.py $cmp_areas > $OUT/outlets.txt 2>&1)
   judged $? "lake outlets (outlets.py)" $OUT/outlets.txt '^ALL'
   tail -5 $OUT/outlets.txt | tee -a $R
+  # the unmapped finds' cards (falls-finder-v2, 2026-12-02: a test card had lost its creek, drainage, drive and walk,
+  # and nothing caught it): for the finds the live map and this build both show, every card field the live card fills
+  # (creek, drainage, summer flow, trailhead, walk, drive, run) is filled here too. A hard check: more than 2 finds of a
+  # map losing a field fails
+  say ""; say "## Unmapped-find cards, against the live maps (card_fields.py)"
+  : > $OUT/card_fields.txt
+  for a in $cmp_areas; do
+    [[ -f $OLDMAPS/$a/detail.pmtiles && -f $root/output/$a/detail.pmtiles ]] || continue
+    print -r -- "== $a" >> $OUT/card_fields.txt
+    $PY $TOOLS/card_fields.py $OLDMAPS/$a $root/output/$a --max-lost 2 >> $OUT/card_fields.txt 2>&1
+    rc=$?
+    if (( rc == 1 )); then say "- FAIL: $a: unmapped-find cards lost a field (card_fields.txt)"; fail=1
+    elif (( rc != 0 )); then notrun+=("card fields $a: exit $rc"); fi
+  done
+  grep -E '^== |^finds:|CARD FIELDS|lost on v2 +[1-9]' $OUT/card_fields.txt | tee -a $R
 elif (( ! ${#notrun} )); then
   say ""; say "- no live map to compare with for these areas"
 fi
