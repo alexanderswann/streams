@@ -1978,12 +1978,10 @@ for g in groups.values():
     g.add_to(m)
 X3D["drops"] = {"type": "FeatureCollection", "features": drops3d}
 X3D["drop_colors"] = color
-# Where 05f_falls.py ran (falls-finder-v2), its finds are the drops the map shows, each an icon with its card: the
-# unlabelled drop dots by status and the pool dots beside them go (the user, 2026-12-02: "the small green dots can still
-# be very confusing, its not clear what they are where they came from and how they relate to anyting else")
-if os.path.exists(f"{MAP_OUT}/falls_finds.gpkg"):
-    X3D["drops"] = {"type": "FeatureCollection", "features": []}
-    X3D["drop_colors"] = {}
+# The drop layers by status and their pools stay beside falls-finder-v2's finds (the user, 2026-12-02: "i did not ask to
+# fully get rid of all of these, i like them because the pool is different than the drop but i dont think the way it is
+# being displayed on the map is the best, bring back all of the different options but make the UI better"): the
+# layer panel's "All drops found in the terrain" keeps every status and the pools; their display is being redone
 # Diamond and triangle symbols as small SVG icons: folium's RegularPolygonMarker (leaflet-dvf) needs the SVG renderer
 # and throws on this canvas map whenever the layer is shown and the map moves
 FALL_SVG = ('<svg width="16" height="16" viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" '
