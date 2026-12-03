@@ -27,10 +27,10 @@ from scipy.spatial import cKDTree
 from config import REGIONS, CRS, ROOT, MAP_OUT, RES, raw_dir, derived_dir
 import profilefiles
 from units import ft, sqmi, imperial_text   # the labels and notes profiles.html shows are imperial; the profile data stay metric
-# which creeks get a profile (profile_stems: MIN_KM, main stems, the map's boxes, the state line; FLOWLINE_FTYPES) and
-# SNAP_FALL: shared with 06_map.py's popup links
-from creekprofiles import (SNAP_FALL, BOTTOM_M, SEA_M, stations, profile_stems, unique_lines, reach_lines, all_lines,
-                           fill_names, unnamed_stems, unnamed_reaches)
+# which creeks get a profile (profile_stems: MIN_KM, main stems, the map's boxes, the state line; FLOWLINE_FTYPES), and
+# SNAP_FALL, SNAP_DROP and PROFILE_DROPS (which drops a profile draws, how near): shared with 06_map.py's popup links
+from creekprofiles import (SNAP_FALL, SNAP_DROP, PROFILE_DROPS, BOTTOM_M, SEA_M, stations, profile_stems, unique_lines,
+                           reach_lines, all_lines, fill_names, unnamed_stems, unnamed_reaches)
 
 # stations: a profile's points along its stem (every STEP_M and its end), shared with 06_map.py's popup links (shown)
 # BOTTOM_M (the channel-bottom search radius around the NHD line) and SEA_M (tidewater): creekprofiles, whose stems
@@ -41,20 +41,19 @@ AREA_M = 60           # drainage-area search radius (NHD lines sit up to ~60 m o
 OWN_CAP = (2.0, 1.0)
 KNN = 64              # nearest reach points searched for each profile point's own reach
 GRAD_HALF_M = 60      # gradient over +/- this distance
-SNAP_DROP, SNAP_GAUGE = 80, 250
+SNAP_GAUGE = 250
 JUMP = (5.0, 25.0)    # x and km2: a rise this sharp ...
 END_SHARE, END_KM = 0.2, 2.0   # ... in a profile's last fifth and last 2 km is the river the creek runs into
 
 reaches = pd.read_csv(f"{MAP_OUT}/stream_reaches_ranked.csv")
 drops_all = pd.read_csv(f"{MAP_OUT}/waterfall_candidates.csv")
 # likely DEM artifacts too, drawn apart in the viewer, so a step in the profile that is a road crossing or a filled
-# depression says so rather than looking like a missed fall
-SHOW = {"unmapped waterfall-like step", "unmapped cascade", "unmapped short fall (big creek)", "matches mapped waterfall",
-        "likely DEM artifact"}
-drops_all = drops_all[drops_all.status.isin(SHOW)]
+# depression says so rather than looking like a missed fall (PROFILE_DROPS)
+drops_all = drops_all[drops_all.status.isin(PROFILE_DROPS)]
 drops_all["why_v2"] = None
 # the unmapped finds as the map shows them (05f_falls.py, falls-finder-v2, 2026-12-02), so a find's card and its creek
-# profile agree: a 10 m find 05f kept takes its height (the drop over its steepest 65-100 ft) and kind; one it set
+# profile agree: a 10 m find 05f kept takes its height (the drop over its steepest 65-100 ft), kind and place (the top
+# of its step, where the map's icon and its card's "See it on the creek profile" link stand: 06_map.py); one it set
 # aside shows as set aside, with its reason; one it merged into a neighbour's lidar step goes; and the finds 05f added
 # (plunges lidar shows on 10 m "steep reaches", steps only lidar shows) join, at their lidar step's top
 _ff_p = f"{MAP_OUT}/falls_finds.gpkg"
@@ -69,6 +68,8 @@ if os.path.exists(_ff_p):
     _aside = _unm & _s.str.startswith("set aside").to_numpy()
     drops_all.loc[_shown, "drop_m"] = drops_all.did[_shown].map(_st.h_m).values
     drops_all.loc[_shown, "status"] = drops_all.did[_shown].map(_st.kind).map(_K2S).fillna("unmapped cascade").values
+    drops_all.loc[_shown, "lat"] = drops_all.did[_shown].map(_st.lat).values
+    drops_all.loc[_shown, "lon"] = drops_all.did[_shown].map(_st.lon).values
     drops_all.loc[_aside, "status"] = "likely DEM artifact"
     drops_all.loc[_aside, "why_v2"] = _s[_aside].str.replace("set aside: ", "", regex=False).values
     drops_all = drops_all[~(_unm & ~_shown & ~_aside)]

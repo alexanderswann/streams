@@ -1872,11 +1872,17 @@ X3D["trail_labels"] = trail_labels
 X3D["roads"], X3D["parking"] = roads_json, park_json
 
 # ---- the creek profile a drop or a known fall is on (the user, 2026-11-23: "when i clicked a known waterfall like this
-# make a link to the creek profile"). Their popups link to it as the streams' do (profiles.html#q=name&lat=&lon= opens
-# that creek's profile at the spot), and only where 12_profiles.py draws that creek's profile within SNAP_FALL of the
-# point (creekprofiles.py, its rule): no link that would find no profile (a creek under MIN_KM), nor one that would
-# open a creek of the same name elsewhere on the map. A known fall's creek: the drawn creek its source's note names
-# ("on Long Creek"), within SNAP_FALL of the fall; else the nearest drawn creek, if it is within FALL_NEAR_M and named.
+# make a link to the creek profile"; 2026-12-02, of the unmapped finds and possible pools: "when i click on a possible
+# drop give me the option to go to the drop on the river profile"). Their popups and cards link to it as the streams'
+# do (profiles.html#q=name&lat=&lon= opens that creek's profile with its cursor at the spot: a drop's own point, which
+# the profile's data holds, so the page puts its cursor on that drop and marks it), and only where the profile that
+# link opens draws the drop or fall (creekprofiles.ProfileLines.marks: a point of it within SNAP_DROP of a drop of the
+# kinds a profile draws, PROFILE_DROPS, or within SNAP_FALL of a known fall, as 12_profiles.py snaps them): no link
+# that would find no profile (a creek under MIN_KM), one of the same name elsewhere on the map, or the creek's profile
+# without the drop on it (until 2026-12-02 a drop linked where its creek's line passed within SNAP_FALL, 150 m, and the
+# profile showed it only within SNAP_DROP, 80 m). The creek: a drop's stream; a known fall's, the drawn creek its
+# source's note names ("on Long Creek"), within SNAP_FALL of the fall, else the nearest drawn creek within FALL_NEAR_M;
+# where the creek has no name, the unnamed creek's profile its drawn reach links ("pu", above).
 # Measured on the 12 maps (2,158 known falls, 2026-11-23): where a note names the creek and that creek is drawn nearby,
 # its line lies within 30 m of the fall for 90% of them and within 100 m for 95%, and the nearest drawn creek is the
 # named one for 97%; beyond 100 m most falls lie on creeks too small to draw, and the nearest drawn one is another.
@@ -1888,6 +1894,14 @@ def profile_link(creek, lat, lon):
     """The streams' "Open <creek> profile ↗" link (map_drainages.js), for a spot on that creek."""
     return (f"<a href='profiles.html#q={quote(creek)}&lat={lat:.5f}&lon={lon:.5f}' target='_blank'>"
             f"Open {hesc(creek)} profile ↗</a>")
+
+
+def see_link(q, lat, lon):
+    """A drop's or known fall's "See it on the creek profile" (above): the profile `q` names (a creek, or the title of
+    an unnamed creek's profile), opened at lat, lon, the drop's or fall's own point (map_shell.js makes it the card's
+    button)."""
+    return (f"<a href='profiles.html#q={quote(q)}&lat={lat:.5f}&lon={lon:.5f}' target='_blank'>"
+            f"See it on the creek profile ↗</a>")
 
 
 _creek_key = lambda s: re.sub(r"\s+", " ", re.sub(r"^the\s+", "", s.lower().replace("’", "'"))).strip()
@@ -1910,24 +1924,45 @@ _rk = np.array([_creek_key(n_) if isinstance(n_, str) else "" for n_ in _rn])
 _rtree = shapely.STRtree(_rg)
 
 
-def fall_creek(note, pt):
-    """The creek whose profile a known fall's popup links to (above), or None. pt: the fall, in metres (EPSG)."""
+_rpu = un_prof.values       # the title of the unnamed creek's profile an unnamed drawn reach links, else None
+
+
+def reach_q(j):
+    """The profile a spot on the drawn reach j links (its "q"): the creek's name, or the title of the unnamed creek's
+    profile the reach links, or None."""
+    return _rn[j] if _rk[j] else (_rpu[j] if isinstance(_rpu[j], str) and _rpu[j] else None)
+
+
+def fall_creek(note, pt, lat, lon):
+    """The profile a known fall's popup links to (above), or None. pt: the fall, in metres (EPSG); lat, lon: as the link
+    gives it."""
     near = _rtree.query(pt, predicate="dwithin", distance=creekprofiles.SNAP_FALL)
     if not len(near):
         return None
     d = shapely.distance(pt, _rg[near])
+    on = lambda q: q if PROFILES.marks(q, pt, lat, lon, creekprofiles.SNAP_FALL) else None
     for c_ in note_creeks(note):
         named = _rk[near] == c_
         if named.any():
-            j = near[named][np.argmin(d[named])]
-            return _rn[j] if PROFILES.passes(_rn[j], pt) else None
-    j = near[np.argmin(d)]
-    return _rn[j] if d.min() <= FALL_NEAR_M and _rk[j] and PROFILES.passes(_rn[j], pt) else None
+            return on(_rn[near[named][np.argmin(d[named])]])
+    return on(reach_q(near[np.argmin(d)])) if d.min() <= FALL_NEAR_M else None
 
 
-# a drop sits on its reach (its stream's name): the link where that creek's profile passes it
-_drop_creek = {i_: s_ if PROFILES.passes(s_, p_) else None
-               for i_, s_, p_ in zip(kp_ll.index, kp_ll.stream, kp_ll.geometry.to_crs(EPSG).values)}
+def drop_creek(stream, pt, lat, lon):
+    """The profile a drop's popup links to (above), or None: its stream's; on a creek no source names, the profile its
+    nearest drawn reach within FALL_NEAR_M links."""
+    q = stream if isinstance(stream, str) and stream else None
+    if q is None:
+        near = _rtree.query(pt, predicate="dwithin", distance=FALL_NEAR_M)
+        q = reach_q(near[np.argmin(shapely.distance(pt, _rg[near]))]) if len(near) else None
+    return q if PROFILES.marks(q, pt, lat, lon, creekprofiles.SNAP_DROP) else None
+
+
+# a drop of a kind the profiles draw: the link where the profile it opens draws it, at its own point (lat, lon as
+# waterfall_candidates.csv gives them to 12_profiles.py)
+_kp_xy = gpd.GeoSeries(gpd.points_from_xy(kp_ll.lon, kp_ll.lat), crs=4326).to_crs(EPSG).values
+_drop_creek = {i_: drop_creek(s_, p_, round(la_, 5), round(lo_, 5)) if st_ in creekprofiles.PROFILE_DROPS else None
+               for i_, s_, st_, p_, la_, lo_ in zip(kp_ll.index, kp_ll.stream, kp_ll.status, _kp_xy, kp_ll.lat, kp_ll.lon)}
 drops3d = []
 
 # magenta / yellow / violet: validated all-pairs for color-blind separation and kept clear of the blue-green streams;
@@ -1964,7 +1999,7 @@ for r in kp_ll.rename(columns={"pass": "pass_n"}).itertuples():   # "pass" is a 
                if isinstance(r._asdict().get("closure_road"), str) else "") +
             f"Top {r.lat}, {r.lon}<br>Pool/base {r.pool_lat}, {r.pool_lon}<br>"
             f"<a href='{gm}' target='_blank'>Satellite view</a>"
-            + (" · " + profile_link(_drop_creek[r.Index], r.lat, r.lon) if _drop_creek[r.Index] else ""))
+            + ("<br>" + see_link(_drop_creek[r.Index], r.lat, r.lon) if _drop_creek[r.Index] else ""))
     folium.CircleMarker([r.lat, r.lon], radius=3 + min(r.drop_m, 80) / 8, color=color[r.status], weight=1.5,
                         fill=True, fill_opacity=0.7, popup=folium.Popup(html, max_width=300),
                         tooltip=f"{ft(r.drop_m)} drop").add_to(groups[r.status])
@@ -2011,9 +2046,10 @@ def fall_html(r):
     url = r.url if isinstance(r.url, str) and r.url.startswith("http") else ""
     return (f"<b>{hesc(nm_)}</b>" + (f" · {hesc(kind_)}" if kind_ else "") + f"<br><span style='color:#6b7280'>{hesc(r.src)}</span>"
             + (f"<br>{hesc(note)}" if note else "")
-            + (f"<br>{profile_link(r.creek, r.geometry.y, r.geometry.x)}" if isinstance(r.creek, str) else "")
+            + (f"<br>{see_link(r.creek, r.geometry.y, r.geometry.x)}" if isinstance(r.creek, str) else "")
             + (f"<br><a href='{hesc(url)}' target='_blank'>Source page ↗</a>" if url else ""))
-known_falls["creek"] = [fall_creek(n_, p_) for n_, p_ in zip(known_falls.note, known_falls.geometry.to_crs(EPSG).values)]
+known_falls["creek"] = [fall_creek(n_, p_, round(g_.y, 5), round(g_.x, 5)) for n_, p_, g_ in
+                        zip(known_falls.note, known_falls.geometry.to_crs(EPSG).values, known_falls.geometry)]
 known_falls["html"] = [fall_html(r) for r in known_falls.itertuples()]
 kf = folium.FeatureGroup(name=f"<span style='color:#0b3d91'>◆</span> {LBL['falls']}", show=False)
 for r in known_falls.itertuples():
@@ -2175,7 +2211,9 @@ if FF is not None and len(_pp):
     _pp_xy = list(zip(_xy.x.values, _xy.y.values))
     _pp_pool = [([round(a_, 5), round(b_, 5)], m_) for a_, b_, m_ in zip(_pl.x.values, _pl.y.values, _pm)]
 _pools = []
-for (x_, y_), r, j_, (pl_, pm_), fn_ in zip(_pp_xy, _pp.itertuples(), _pp_reach, _pp_pool, _foot_nm):
+# each find's drop top (its own point), in metres: where its profile link is measured (below)
+_pp_top = gpd.GeoSeries(gpd.points_from_xy(_pp.lon, _pp.lat), crs=4326).to_crs(EPSG).values if len(_pp) else []
+for (x_, y_), r, j_, (pl_, pm_), fn_, pt_ in zip(_pp_xy, _pp.itertuples(), _pp_reach, _pp_pool, _foot_nm, _pp_top):
     info = reach_info(j_)
     info["cr"] = info.get("cr") or (r.stream if isinstance(r.stream, str) and r.stream else None) or fn_
     info["akm"] = round(float(r.area_km2), 2)
@@ -2196,19 +2234,28 @@ for (x_, y_), r, j_, (pl_, pm_), fn_ in zip(_pp_xy, _pp.itertuples(), _pp_reach,
     ic = "possible" if pool else "uncheck"
     # where icons crowd: the surer and taller first (a high-confidence find outranks a 120 ft taller low one)
     rk = int(min(hm_ * FT_PER_M, 300) + (25 if pool else 0) + 40 * ((cf or 1) - 1))
+    # its card's "See it on the creek profile" (map_shell.js): pq the profile, pt the drop's own point [lat, lon] (the
+    # icon stands at its top, its pool below), where the profile that link opens draws the drop (12_profiles.py draws
+    # 05f's finds at their own point; drop_creek, above)
+    q_ = drop_creek(r.stream, pt_, round(float(r.lat), 5), round(float(r.lon), 5)) if FF is not None else _drop_creek.get(r.Index)
+    lk = {"pq": q_, "pt": [round(float(r.lat), 5), round(float(r.lon), 5)]} if q_ else {}
     _pools.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [round(x_, 5), round(y_, 5)]},
                    "properties": {"name": "Possible pool" if pool else kind_, "kind": kind_, "ic": ic, "hm": hm_, "hs": hs_,
                                   "run": round(float(run_), 1) if pd.notna(run_) else None, "rk": rk, "cf": cf, "wy": wy,
                                   "pl": pl_, "pm": pm_,
-                                  "lb": ("Possible pool" if pool else "Unmapped fall") + "\n" + height_text(hm_, hs_), **info}})
+                                  "lb": ("Possible pool" if pool else "Unmapped fall") + "\n" + height_text(hm_, hs_),
+                                  **info, **lk}})
     fs_list["u"].append([round(x_, 5), round(y_, 5), "Possible pool" if pool else kind_, ic, hm_, hs_, info.get("cr"), info.get("akm"), rk, cf])
 X3D["unmapped"] = {"type": "FeatureCollection", "features": _pools}
+LBL["find_links"] = 1      # the unmapped finds carry pq, pt where their profile draws them; the page guesses no other (map3d.html)
 X3D["fs_list"] = fs_list
 print("falls:", dict(pd.Series([f_["ic"] for f_ in fall_rows]).value_counts()), "| height listed",
       sum(f_["hs"] == "l" for f_ in fall_rows), "lidar", sum(f_["hs"] == "d" for f_ in fall_rows), "terrain",
       sum(f_["hs"] == "t" for f_ in fall_rows),
       "| on a creek", int((_kf_reach >= 0).sum()), "| unmapped", len(_pools), "of which possible pools",
-      sum(f_["properties"]["ic"] == "possible" for f_ in _pools))
+      sum(f_["properties"]["ic"] == "possible" for f_ in _pools), "| linking the profile that draws them: known falls",
+      int(known_falls.creek.notna().sum()), "unmapped", sum("pq" in f_["properties"] for f_ in _pools), "drops",
+      sum(v is not None for v in _drop_creek.values()))
 
 def r6(gs):
     """Outlines from other sources (road closures, PAD-US, USFS land status, state trout waters, critical habitat,

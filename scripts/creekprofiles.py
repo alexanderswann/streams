@@ -50,6 +50,12 @@ BOTTOM_M = 20         # m: a profile's elevation is its channel bottom, the lowe
                       # line (absorbs the small offsets between NHD lines and the 10 m DEM: 12_profiles.py), and
                       # tidewater is read on it (above_tide)
 SNAP_FALL = 150       # a known fall within this of a profile is drawn on it (m)
+SNAP_DROP = 80        # a drop within this of one of a profile's points is drawn on it (m; 12_profiles.py)
+# the drops (05_score.py's statuses) a profile draws or names (12_profiles.py; profiles.html: a mapped waterfall's as its
+# star, an artifact where a road crosses, the rest as a step of their colour), and the only ones a drop's popup links to
+# its creek's profile (06_map.py)
+PROFILE_DROPS = frozenset({"unmapped waterfall-like step", "unmapped cascade", "unmapped short fall (big creek)",
+                           "matches mapped waterfall", "likely DEM artifact"})
 BRAID_KM2 = 100.0     # a reach's link to its creek's profile reaches SNAP_FALL x (drainage / this) ** 0.25 on a river
 FLOWLINE_FTYPES = {460, 558, 334}   # StreamRiver, ArtificialPath (through ponds / reservoirs), Connector
 STREAM_FTYPES = (460, 558, 334)
@@ -468,7 +474,7 @@ class ProfileLines:
         lines = unique_lines(None, filled=filled)
         # by name whatever its case, as profiles.html matches a link's (fill_names gives each creek one spelling)
         self._by_name = {n.lower(): g for n, g in lines.groupby("gnis_name")}
-        self._stems, self._shown, self._joined = {}, {}, {}
+        self._stems, self._shown, self._joined, self._pts = {}, {}, {}, {}
         # the creeks no source names (unnamed_stems), when the map's unnamed reaches are given, as their profiles show
         self.unnamed = unnamed_stems(filled, unnamed) if unnamed is not None else []
         self._u_shown = [shown(s) for _, s in self.unnamed]
@@ -522,6 +528,28 @@ class ProfileLines:
         """True where a profile of the creek `name` passes within `within` metres of the point `pt` (same CRS)."""
         st = self.stems(name) if isinstance(name, str) and name else []
         return bool(st) and float(np.min(shapely.distance(pt, np.asarray(st, dtype=object)))) <= within
+
+    def marks(self, q, pt, lat, lon, within):
+        """True where the profile a link to `q` (a creek's name, or the title of an unnamed creek's profile) at lat, lon
+        opens (picked) has one of its points within `within` metres of `pt` (config.CRS): 12_profiles.py draws a drop
+        (SNAP_DROP) or a known fall (SNAP_FALL) that near one of a profile's points on it, so a drop's or fall's popup
+        links only a profile that shows it, at it (the user, 2026-12-02: "when i click on a possible drop give me the
+        option to go to the drop on the river profile"). Measured as 12_profiles.py snaps them: to its stem's points
+        (stations) before the profile files round them (a cascade 80 m from the White River's rounded points is drawn
+        on it, 2026-12-02)."""
+        if not isinstance(q, str) or not q:
+            return False
+        c, st = self.shown(q), self.stems(q)
+        if not c:
+            ii = self._u_by.get(q.lower(), [])
+            c, st = [self._u_shown[i] for i in ii], [self.unnamed[i][1] for i in ii]
+        if not c:
+            return False
+        k = picked(c, lat, lon)
+        if (q.lower(), k) not in self._pts:
+            self._pts[q.lower(), k] = shapely.get_coordinates(shapely.line_interpolate_point(st[k], stations(st[k].length)))
+        xy = self._pts[q.lower(), k]
+        return float(np.min(np.hypot(xy[:, 0] - pt.x, xy[:, 1] - pt.y))) < within
 
     def down_to(self, name, pt, on=30.0, within=SNAP_FALL):
         """Where a creek `name` that starts at `pt` (a lake's outlet) reaches a profile of its own name below: the
