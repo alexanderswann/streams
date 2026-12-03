@@ -50,7 +50,8 @@ be left out with only a print (run_late.sh then keeps the last whole closure lis
 import json, os, re, time, datetime as dt, requests, shapely, numpy as np, pandas as pd, geopandas as gpd, networkx as nx
 from shapely.geometry import LineString, Point, box, shape
 from shapely.ops import substring
-from config import REGIONS, CRS, EPSG, ROOT, MAP_OUT, raw_dir, has
+from config import REGIONS, CRS, EPSG, ROOT, MAP_OUT, MIN_RELIEF_M, raw_dir, has
+from geomatch import relief_at
 import netfetch
 CA = has("ca_closures")
 
@@ -98,13 +99,14 @@ def text_end(text):
                   if d >= NOW - dt.timedelta(days=60))
     name = dt.date(2001, mon, 1).strftime("%b")
     return end, (f"{part}-{name}" if part and not m.group(3) else f"{name} {day}" if m.group(3) else name)
-# Mountain highways only; urban freeway night work along the foothills would bury the map
-ROUTES = {"SR-1", "SR-2", "SR-18", "SR-23", "SR-27", "SR-38", "SR-39", "SR-138", "SR-142", "SR-173", "SR-189",
-          "SR-330",
-          "SR-33", "SR-150", "SR-126",   # Sespe / Ojai / Fillmore
-          "SR-243", "SR-74",             # San Jacinto (Idyllwild) and the Ortega Highway (Santa Ana Mountains)
-          "I-5"}                         # the Grapevine, for Piru / Pyramid / Mt. Pinos
-FULL_ONLY = {"I-5"}                      # freeway: only full closures matter for access
+# Every Caltrans district, every state route and interstate inside the map (until 2026-12-02: LA's districts 6, 7, 8 and
+# 12 and a list of LA's mountain highways, so the Sierra, Shasta and Feather maps got no Caltrans closures at all). On a
+# conventional highway a full closure counts, and a lane closure where the road has two lanes or fewer (one-way traffic
+# control on a mountain road). On a freeway, a connector or a city street only a full closure counts, and only in the
+# map's mountain terrain (MIN_RELIEF_M of relief within 1 km, as the road layer's test): a city's night freeway work
+# would bury the map. A closed ramp or rest area alone isn't drawn (it closes no road)
+CALTRANS_DISTRICTS = range(1, 13)
+LANE_MAX = 2
 # Caltrans "facility" values that aren't the highway's own lanes (the others seen: Mainline, Conventional Hwy)
 SIDE = re.compile(r"ramp|connector|rest area|vista|weigh|inspection|park\s*(?:and|&)\s*ride", re.I)
 
@@ -169,13 +171,11 @@ to_utm = lambda lon, lat: gpd.GeoSeries([Point(lon, lat)], crs=4326).to_crs(CRS)
 rows = []
 
 # ---- Caltrans LCS ----
-for d in ((6, 7, 8, 12) if CA else ()):
+for d in (CALTRANS_DISTRICTS if CA else ()):
     data = get_json(f"https://cwwp2.dot.ca.gov/data/d{d}/lcs/lcsStatusD{d:02d}.json", what="Caltrans", need="data")["data"]
     seen = set()
     for rec in data:
         l = rec["lcs"]; c = l["closure"]; b = l["location"]["begin"]; e = l["location"]["end"]
-        if b["beginRoute"] not in ROUTES:
-            continue
         key = (c["closureID"], c["logNumber"])
         if key in seen:
             continue
@@ -194,7 +194,9 @@ for d in ((6, 7, 8, 12) if CA else ()):
         # and a truck escape ramp used to count as full closures of I-5, and the routing cut the freeway there
         side = bool(SIDE.search(c.get("facility") or ""))
         full = not side and (c["typeOfClosure"] == "Full" or c["lanesClosed"] == c["totalExistingLanes"])
-        if b["beginRoute"] in FULL_ONLY and not full:
+        lanes = pd.to_numeric(str(c.get("totalExistingLanes") or "").strip(), errors="coerce")
+        conv = "conventional" in (c.get("facility") or "").lower()
+        if side or not (full or (conv and pd.notna(lanes) and lanes <= LANE_MAX)):
             continue
         line, placed = route(p, q)
         rows.append(dict(
@@ -209,7 +211,14 @@ for d in ((6, 7, 8, 12) if CA else ()):
             end="indefinite" if end is None else end.strftime("%Y-%m-%d %H:%M"),
             when="active now" if start <= NOW else "upcoming (7 days)",
             long_term=indefinite or (end is not None and end - start > dt.timedelta(days=7)),
-            t0=start, t1=end, placed=placed, geometry=line))
+            t0=start, t1=end, placed=placed, geometry=line, _ends=None if conv else (p, q)))
+_ends = [i for i, r in enumerate(rows) if r.get("_ends")]
+if _ends:      # freeways, connectors and city streets: only in the map's mountain terrain, tested at either end
+    _pts = gpd.GeoSeries([Point(e) for i in _ends for e in rows[i]["_ends"]], crs=CRS)
+    _mtn = (relief_at(_pts, REGIONS, ROOT) >= MIN_RELIEF_M).reshape(-1, 2).any(axis=1)
+    rows = [r for k, r in enumerate(rows) if k not in {i for i, m in zip(_ends, _mtn) if not m}]
+for r in rows:
+    r.pop("_ends", None)
 if CA:
     print("Caltrans", len(rows))
 
