@@ -1659,8 +1659,9 @@ if os.path.exists(f"{SHARED}/trails.gpkg"):
     col_ = lambda c, d=None: tr[c] if c in tr else pd.Series(d, index=tr.index)
     def agency(s):
         s = str(s)
-        for k, v in (("Forest Service", "USFS"), ("National Park", "NPS"), ("State Park", "CA State Parks"),
-                     ("Los Angeles County", "LA County Parks")):
+        # (until 2026-12-02 any "State Park" agency read "CA State Parks" and "Los Angeles County" "LA County Parks",
+        # LA's names: New Jersey's, Washington's and New York's parks said California. Others keep their own name)
+        for k, v in (("Forest Service", "USFS"), ("National Park", "NPS"), ("California State Park", "CA State Parks")):
             if k.lower() in s.lower():
                 return v
         return s[:40]
