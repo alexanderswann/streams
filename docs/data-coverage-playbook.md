@@ -209,3 +209,7 @@ it, no more questions coming up over therer they will all run through you".
    multi-map test or prehandoff build, the data upgrade's full rebuild, and Alaska. Sessions push a frozen
    `worker-build-<sha>` branch and ask the overview, which orders the laptop one build at a time. The Mac keeps code,
    checks, 06_map/06p-only rebuilds and publishes.
+8. No bulk queries to shared public services (2026-12-10: the public Overpass servers banned or refused this network
+   after research agents ran large OSM queries on top of the builds' own). Research and counting read local extracts
+   (Geofabrik .osm.pbf) or downloaded files; builds read OSM from local extracts. A refusal is never retried or routed
+   around: use the saved copy and report it.
