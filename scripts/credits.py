@@ -958,21 +958,36 @@ SOURCES = [
 ]
 
 
+def _parcel_used():
+    """{source key: the maps whose built parcels_data.js took names from it} (11d_parcels.py writes the key with each
+    source since 2026-12-03): a statewide row ("*, NC") is credited on every map it served, with no list kept by hand"""
+    import json
+    used = {}
+    for a in AREAS:
+        p = os.path.join(ROOT, "output", a, "parcels_data.js")
+        try:
+            P = json.loads(open(p).read().split("=", 1)[1].rstrip().rstrip(";"))
+        except (OSError, ValueError, IndexError):
+            continue
+        for s in P.get("src") or []:
+            if len(s) > 5 and s[5]:
+                used.setdefault(s[5], set()).add(a)
+    return used
+
+
 def _parcel_layers():
-    """One entry per official parcel layer 11d_parcels.py reads for owners' names (scripts/parcel_sources.csv)."""
-    import csv
-    path = os.path.join(HERE, "parcel_sources.csv")
-    if not os.path.exists(path):
-        return []
-    with open(path, newline="", encoding="utf-8") as f:
-        rows = list(csv.DictReader(ln for ln in f if not ln.startswith("#")))
+    """One entry per official parcel layer 11d_parcels.py reads for owners' names (scripts/parcel_sources.csv); its maps:
+    every map whose built parcels_data.js took names from it (never a list kept by hand)"""
+    import parcelsrc
+    rows = parcelsrc.sources()
+    used = _parcel_used()
     where = lambda u: re.sub(r"^https?://", "", u).split("/rest/")[0] if u else ""       # host and service folder
     return [S("parcels_" + r["key"], "land", f"{r['name']} (owners' names)", r["publisher"], r["terms"] or r["url"],
               "Parcel outlines with their owners' names, as the publisher gives them" +
               (f", as of {r['as_of']}" if r["as_of"] else "") + ".",
               "The owners' names of the private parcels beside the map's streams and lakes, in the land-ownership "
               "layer, where each popup names this source and its date. Never a mailing address, phone or e-mail.",
-              tuple(m for m in r["maps"].split(";") if m), r["licence"][:1].upper() + r["licence"][1:] + ".",
+              tuple("out:" + k for k in sorted(used.get(r["key"], ()))), r["licence"][:1].upper() + r["licence"][1:] + ".",
               r["terms"] or None, f"{r['publisher']}, {r['name']}",
               hosts=tuple(h for h in (where(r["url"]), where(r["table"])) if h))
             for r in rows]
@@ -1091,6 +1106,8 @@ def areas_of(s):
             keys += [k for k, v in AREAS.items() if w[4:] in v.get("sources", ())]
         elif w.startswith("cfg:"):
             keys += [k for k, v in AREAS.items() if v.get(w[4:])]
+        elif w.startswith("out:"):          # this map's built output read the source (_parcel_used())
+            keys += [w[4:]] if w[4:] in AREAS else []
         else:
             keys += [k for k in AREAS if fnmatch.fnmatchcase(k, w)]
     vis = _visible()

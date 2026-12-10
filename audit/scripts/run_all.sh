@@ -3,7 +3,7 @@
 # golden places (golden_check.py: problems once fixed, each still fixed on these maps; audit/golden_places.csv). Read-only on the project; tables go to
 # audit/tables/<label>/, with the report's per-area tables in report_tables.md and the completeness table in completeness.md
 # (completeness.py: streams, lakes, falls and swimming holes against every independent list we may use; completeness.sh
-# runs it alone).
+# runs it alone). parcel_coverage.py: every county under every map has an owner-name parcel layer or a recorded reason.
 #   audit/scripts/run_all.sh <label> <folder with <area>/map3d_data.js> [folder with <area>/stream_reaches_ranked.csv ...]
 #   audit/scripts/run_all.sh live_<site commit> publish/streams-site/docs
 #   audit/scripts/run_all.sh build output output          (a finished local build, before it is published)
@@ -25,7 +25,7 @@ mkdir -p $AUDIT_TABLES
 failed=()
 rm -f $AUDIT_TABLES/run_all_status.json
 for s in provenance_steps streams_vs_nhd area_vs_reference flow_vs_gauges drawn_jumps popup_checks fish_score_audit falls_lakes_checks \
-         watertemp_vs_sites extra_tables completeness golden_check report_tables; do
+         watertemp_vs_sites extra_tables completeness parcel_coverage golden_check report_tables; do
   echo "== $s $(date +%H:%M:%S)"
   if [[ $s == report_tables ]]; then $PY audit/scripts/$s.py $label > /dev/null 2>&1 || { echo "FAILED $s"; failed+=$s; }; continue; fi
   if [[ $s == provenance_steps ]]; then args=(); else args=(${=AUDIT_AREAS}); fi
