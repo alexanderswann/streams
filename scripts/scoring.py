@@ -418,13 +418,27 @@ def trout_signs(s):
     return pos, (absent >= THIS_YEAR - 10) & ~pos
 
 
+BROOK_OLD_FIND_KM2 = 129.5  # (50 sq mi) a survey's wild brook trout find older than 10 years sizes only a stream smaller
+                            # than this: brook v3's rivers ("brook trout only" on 50 sq mi or more was what it cleared)
 def brook_water(s):
     """Wild brook trout water, sized for brook trout (BROOK_SCALE): a designation of wild brook trout covers the reach
     (11_context.py's brook_water: a brook trout patch, a state's wild brook trout stream or catchment), or a survey
-    found wild brook trout on the creek in the last 10 years with no later survey finding none (brook_found, matched as
-    trout_found is). Not a stocking list, and not an iNaturalist sighting: neither tells wild fish from stocked."""
+    found wild brook trout on the creek with no later survey finding none (brook_found, matched as trout_found is):
+    in the last 10 years on any stream, and before that on a stream under 50 sq mi (BROOK_OLD_FIND_KM2). Not a
+    stocking list, and not an iNaturalist sighting: neither tells wild fish from stocked.
+    A creek's older find counts (2026-12-10): the trout factor's window (trout_signs) asks how sure trout are there
+    now; this asks what water it is, and a creek's wild brook trout population a survey found stays brook water until
+    a later survey finds none. Diamond Ledge Brook, Mill Brook and the Little River (NE CT; CT DEEP 2014:
+    56 wild brook trout on Diamond Ledge Brook) lost their brook sizing when the brook trout patch they lie in stopped
+    speaking for them (11_context.py's patch_own, 2026-12-02), though CT's own samples found wild brook trout there."""
     found, absent = num(s, "brook_found"), num(s, "trout_absent")
-    rec = (found >= THIS_YEAR - 10) & (absent.isna() | (found >= absent))
+    kept = found.notna() & (absent.isna() | (found >= absent))
+    # a find of the last 10 years on any stream; an older one on a stream under 50 sq mi: a 2009 find of wild brook
+    # trout on the Quinebaug (370-460 sq mi there) made the river brook water and spared it the warm-water gate (fish
+    # 37 -> 75), the very river brook v3 took the patch off; Diamond Ledge Brook (14.7 sq mi where CT DEEP found 56 wild
+    # brook trout in 2014) keeps it
+    big = num(s, "area_full_km2").fillna(num(s, "area_km2")) if "area_full_km2" in s else num(s, "area_km2")
+    rec = kept & ((found >= THIS_YEAR - 10) | (big < BROOK_OLD_FIND_KM2))
     return rec | (s["brook_water"].notna() if "brook_water" in s else False)
 
 
