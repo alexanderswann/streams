@@ -225,6 +225,7 @@ def fetch(method, url, tries=3, pause=(5, 15, 30), ok=None, **kw):
 
 OVERPASS = ("https://overpass.openstreetmap.fr/api/interpreter", "https://overpass-api.de/api/interpreter")
 UA = {"User-Agent": "la-stream-analysis/0.1 (personal GIS project)"}
+_REFUSED = {}          # mirror url -> why, for mirrors that refuse this address for good (see overpass())
 
 
 def overpass(q, tries=14, read=None):
@@ -238,11 +239,27 @@ def overpass(q, tries=14, read=None):
     if read is None:
         m = re.search(r"\[timeout:(\d+)\]", q)
         read = int(m.group(1)) + 60 if m else 900
+    # A mirror that refuses this address for good (2026-12-10: overpass-api.de answers "Your queries are permanently
+    # banned", overpass.openstreetmap.fr 403 "only available to white-listed usages") is never retried: each retry
+    # cost up to ~40 min a call, and the callers keep their last good copy. Both refusing, or OVERPASS_OFF=1: fail at
+    # once. The lasting fix is local OSM extracts instead of the public Overpass servers.
+    if os.environ.get("OVERPASS_OFF", "") == "1":
+        raise RuntimeError("Overpass failed: OVERPASS_OFF=1")
     for attempt in range(tries):
-        url, answered = OVERPASS[attempt % 2], False
+        live = [u for u in OVERPASS if u not in _REFUSED]
+        if not live:
+            raise RuntimeError("Overpass failed: every public mirror refuses this address (" +
+                               "; ".join(f"{_host(u)}: {w}" for u, w in _REFUSED.items()) + ")")
+        url, answered = live[attempt % len(live)], False
         try:
             r = request("POST", url, data={"data": q}, timeout=(20, read), headers=UA)
             answered = True
+            body = (r.text or "")[:400].lower()
+            if r.status_code == 403 or "permanently banned" in body or "white-listed" in body:
+                _REFUSED[url] = f"HTTP {r.status_code}: {' '.join(r.text.split())[:120]}"
+                print(f"NOTE Overpass ({_host(url)}) refuses this address for good, not tried again this run: "
+                      f"{_REFUSED[url]}", flush=True)
+                continue
             if r.ok:
                 js = r.json()
                 if "elements" in js and "error" not in str(js.get("remark", "")).lower():
