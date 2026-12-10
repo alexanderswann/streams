@@ -276,3 +276,8 @@ The user: "dont worry about the robots.txt". A general robots.txt Disallow doesn
 reading with Claude's agents a host that refuses them by name (www.sciencebase.gov and others: `User-agent:
 Claude-User` / `ClaudeBot` / `Claude-Web` / `anthropic-ai` with `Disallow: /`), writing a script to get around such a
 refusal, or getting past a ban, a sign-in or a CAPTCHA. Those sources are needs_user, with the URL.
+   OSM in the pipeline: every step's Overpass query is answered by `osmlocal.query(q)` from Geofabrik's state extracts
+   (`osmsource.py`: the states a query's box reaches, from Geofabrik's own outlines; downloaded through netfetch, kept
+   current with the daily change files, the last good copy kept). Research uses the same call. A new query must stay
+   inside the Overpass subset osmlocal reads and the tags its STORE keeps (it raises Unsupported otherwise: add the
+   tag to STORE, bump STORE_VERSION). `audit/scripts/osmlocal_diff.py` checks the answers against saved copies.
