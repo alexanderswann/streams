@@ -1,8 +1,8 @@
 """Wyoming Game and Fish's Fish Stocking Report (wgfapps.wyo.gov/FishStock, public, no sign-in): every stocking since
 1985 by water, with the month, species or strain, number and average length (the user, 2026-12-03: "have you found the
-specific stocking reports for the different rivers? those exist and should be accounted for"). WGFD offers no export or
-API: the report is an ASP.NET form, read here as a browser does, one county at a time from a start year (30 rows a page,
-paged), a few seconds apart.
+specific stocking reports for the different rivers? those exist and should be accounted for"). WGFD offers no API: the
+report is an ASP.NET form, read here as a browser does, one county at a time: a search from a start year to this year,
+then the page's own "Export All (.csv)" (every row of the search, no page cap), a few seconds apart.
 
 rows(counties, start_year): a DataFrame of month ("2026-09"), species, number, length_in, water, county; empty where it
 can't be read (the caller's NOTE). Each county's rows are kept as their own last good copy (netfetch)."""
@@ -33,46 +33,32 @@ def _combo(v):
                        "checkedItemsTextOverflows": False})
 
 
-def _grid(page):
-    """(rows, pages, next control name) of a result page."""
-    t = page[page.find("FishStockGrid_ctl00"):]
-    m = re.search(r"(\d[\d,]*)\s+items\s+in\s+(\d+)\s+pages?", re.sub(r"<[^>]*>", " ", t))
-    pages = int(m.group(2)) if m else 1
-    rows = [[html.unescape(re.sub(r"<[^>]*>", "", c)).strip() for c in re.findall(r"<td[^>]*>(.*?)</td>", r_, re.S)]
-            for r_ in re.findall(r'<tr class="rg(?:Alt)?Row"[^>]*>(.*?)</tr>', t, re.S)]
-    nxt = re.search(r'name="(ctl00\$MainContent\$FishStockGrid\$ctl00\$ctl03\$ctl01\$ctl\d+)"[^>]*rgPageNext', page)
-    return rows, pages, nxt.group(1) if nxt else None
-
-
 def _county(county, start_year):
+    """Every stocking in a county from start_year to this year: the search, then its CSV export, as rows of the report's
+    columns (when, species, number, length, water, county)."""
+    import csv, io, datetime as dt
+    year = lambda y: json.dumps({"enabled": True, "logEntries": [], "selectedIndex": int(y) - FIRST_YEAR,
+                                 "selectedText": str(y), "selectedValue": str(y)})
     r = netfetch.fetch("GET", URL, headers=UA, tries=3, timeout=(20, 120))
-    jar, page = r.cookies, r.text           # the form's session cookie, carried by hand (netfetch has no session)
+    jar = r.cookies                         # the form's session cookie, carried by hand (netfetch has no session)
     form = {"__EVENTTARGET": "", "__EVENTARGUMENT": "", "ctl00$MainContent$Species": "",
             "ctl00_MainContent_Species_ClientState": "", "ctl00$MainContent$WaterName": "",
             "ctl00_MainContent_WaterName_ClientState": "", "ctl00$MainContent$CountyDropDownList": county,
             "ctl00_MainContent_CountyDropDownList_ClientState": _combo(county),
-            "ctl00_MainContent_StartDateDropDownList_ClientState": json.dumps(
-                {"enabled": True, "logEntries": [], "selectedIndex": int(start_year) - FIRST_YEAR,
-                 "selectedText": str(start_year), "selectedValue": str(start_year)})}
+            "ctl00_MainContent_StartDateDropDownList_ClientState": year(start_year),
+            "ctl00_MainContent_EndDateDropDownList_ClientState": year(dt.date.today().year)}
     time.sleep(PAUSE_S)
-    r = netfetch.fetch("POST", URL, headers=UA, cookies=jar, tries=3, timeout=(20, 180),
-                       data={**_hidden(page), **form, "ctl00$MainContent$Search": "Search"})
+    r = netfetch.fetch("POST", URL, headers=UA, cookies=jar, tries=3, timeout=(20, 300),
+                       data={**_hidden(r.text), **form, "ctl00$MainContent$Search": "Search"})
     jar.update(r.cookies)
-    page = r.text
-    rows, pages, nxt = _grid(page)
-    if pages * 30 >= 500:
-        raise RuntimeError(f"WGFD's stocking report: {county} County from {start_year} passes the report's 500-row cap")
-    for _ in range(pages - 1):
-        if not nxt:
-            raise RuntimeError(f"WGFD's stocking report: no next page for {county} County")
-        time.sleep(PAUSE_S)
-        r = netfetch.fetch("POST", URL, headers=UA, cookies=jar, data={**_hidden(page), **form, "__EVENTTARGET": nxt}, tries=3,
-                           timeout=(20, 180))
-        jar.update(r.cookies)
-        page = r.text
-        r_, _, nxt = _grid(page)
-        rows += r_
-    return [r_ for r_ in rows if len(r_) >= 6]
+    time.sleep(PAUSE_S)
+    e = netfetch.fetch("POST", URL, headers=UA, cookies=jar, tries=3, timeout=(20, 300),
+                       data={**_hidden(r.text), **form, "ctl00$MainContent$Export": "Export All (.csv)"})
+    if "csv" not in (e.headers.get("content-type") or ""):
+        raise RuntimeError(f"WGFD's stocking report: no CSV for {county} County")
+    rows = list(csv.reader(io.StringIO(e.content.decode("utf-8", "replace"))))
+    # StockingMonth ("2026 09 SEPTEMBER"), Species, NumberStocked, Length, WaterName, County, WaterId
+    return [[f"{r_[0][8:11]} {r_[0][:4]}", r_[1], r_[2], r_[3], r_[4], r_[5]] for r_ in rows[1:] if len(r_) >= 6]
 
 
 def rows(counties, start_year):

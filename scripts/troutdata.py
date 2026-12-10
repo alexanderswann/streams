@@ -787,14 +787,18 @@ def _va():
 
 
 VA_DAILY = "https://dwr.virginia.gov/fishing/trout-stocking-schedule/"
+VA_FIRST_YEAR = 2016        # the archive's first stockings (October 2016)
 def _va_dated():
     """Virginia DWR's Daily Trout Stocking Schedule and its archive (2016 on; date, county, the water with its stretch
-    in brackets, species; no counts), the last STOCK_YEARS years, a year a request. A water on DWR's stocked trout reach
-    of the same name (its "Waterbody", stretch words included), else on NHD's lines of its name in its county."""
+    in brackets, species; no counts), every year from VA_FIRST_YEAR, a year a request a few seconds apart: a past year
+    is read once and kept (it no longer changes), this year's each day. All of them go to stock_events; _dated places the
+    last STOCK_YEARS. A water on DWR's stocked trout reach of the same name (its "Waterbody", stretch words included),
+    else on NHD's lines of its name in its county."""
     rows = []
-    for y in range(THIS_YEAR - STOCK_YEARS + 1, THIS_YEAR + 1):
+    for y in range(VA_FIRST_YEAR, THIS_YEAR + 1):
         key = f"va-daily-stocking-{y}"
         def fetch_(y=y):
+            time.sleep(3)
             r = netfetch.get(VA_DAILY, headers=UA, timeout=(20, 180),
                              params={"start_date": f"01/01/{y}", "end_date": f"12/31/{y}"})
             t = r.text[r.text.find('id="stocking-table"'):]
@@ -811,7 +815,7 @@ def _va_dated():
                 raise RuntimeError("Virginia's stocking schedule: no table on the page")
             return {"rows": out}
         try:
-            d = netfetch.fresh_copy(key, 1 if y == THIS_YEAR else 60) or netfetch.last_good(
+            d = netfetch.fresh_copy(key, 1 if y == THIS_YEAR else 10 ** 6) or netfetch.last_good(
                 key, fetch_, f"Virginia DWR's daily stocking schedule ({y})")
         except netfetch.NetworkDown:
             raise
@@ -977,7 +981,7 @@ def _md():
     t = pd.DataFrame(d["rows"])
     if not len(t):
         return [], _md_waters()
-    ln = fetch("md_trout_lines", MD_LINES, fields="FKintLocationID,LOCATION")
+    ln = _try("md_trout_lines", MD_LINES, fields="FKintLocationID,LOCATION")
     line = {} if not len(ln) else {k_: shapely.line_merge(g_.union_all()) for k_, g_ in ln.groupby("FKintLocationID")}
     t = t.assign(date=pd.to_datetime(t.ActivityDate, errors="coerce").dt.strftime("%Y-%m-%d"), where=t.LOCATION,
                  water=t.LOCATION.fillna("").str.replace(r"\s*[-(].*$", "", regex=True).str.strip(),
@@ -1000,12 +1004,12 @@ def _md_waters():
     rainbow; read as a patch is, patch_own), and DNR's trout management areas (catch and return, delayed harvest,
     trophy trout, zero creel)."""
     wa = []
-    u = fetch("md_use_trout", MD_USE, where="Des_Use IN ('III', 'III-P', 'IV', 'IV-P')", fields="Stream_Name,Des_Use")
+    u = _try("md_use_trout", MD_USE, where="Des_Use IN ('III', 'III-P', 'IV', 'IV-P')", fields="Stream_Name,Des_Use")
     if len(u):
         nat = u.Des_Use.fillna("").str.startswith("III")
         wa.append(_waters(u, u.Stream_Name, np.where(nat, "Natural trout water, Use III (MDE)",
                                                      "Recreational trout water, Use IV (MDE)")))
-    w = fetch("md_trout_sheds", MD_SHEDS, fields="Brook_Trou,Wild_Brown,Wild_Rainb")
+    w = _try("md_trout_sheds", MD_SHEDS, fields="Brook_Trou,Wild_Brown,Wild_Rainb")
     if len(w):
         y = lambda c: w[c].fillna("").astype(str).str.strip().str.upper().eq("Y")
         sp = [", ".join(n for n, v in (("brook", b), ("brown", r_), ("rainbow", rb)) if v) for b, r_, rb in
@@ -1015,7 +1019,7 @@ def _md_waters():
             wa.append(_waters(w[k], "Maryland DNR wild trout watershed",
                               [f"Wild trout watershed ({x} trout) (MD DNR)" for x, kk in zip(sp, k) if kk],
                               brook=y("Brook_Trou")[k].values))
-    f = fetch("md_trout_fma", MD_FMA, fields="LOCATION,TYPE")
+    f = _try("md_trout_fma", MD_FMA, fields="LOCATION,TYPE")
     if len(f):
         f = f[f.TYPE.fillna("").str.contains("Catch|Delayed|Trophy|Zero Creel|Put", case=False)]
         wa.append(_waters(f, f.LOCATION.fillna("").str.replace(r"\s*[-(].*$", "", regex=True),
@@ -1692,8 +1696,9 @@ _STATE_ABBR = {"30": "MT", "08": "CO", "49": "UT", "32": "NV", "35": "NM", "04":
 
 
 def _wgfd_stocking():
-    """Wyoming Game and Fish's Fish Stocking Report (wgfdstock.py): every stocking of the last STOCK_YEARS years in the
-    study area's Wyoming counties, by water, month, species, number and size. A water on its Fishing Guide line (the
+    """Wyoming Game and Fish's Fish Stocking Report (wgfdstock.py): every stocking since 1985 (wgfdstock.FIRST_YEAR) in
+    the study area's Wyoming counties, by water, month, species, number and size, all of them kept (stock_events);
+    _dated places the last STOCK_YEARS. A water on its Fishing Guide line (the
     report's names are the guide's, ignoring case: "Green River (Below New Fork River)"), else on NHD's lines of its
     name in its county. Until 2026-12-03 the map read no Wyoming stocking (the module doc called it an app only)."""
     import wgfdstock
@@ -1702,7 +1707,7 @@ def _wgfd_stocking():
     cty = [c_ for c_ in wgfdstock.COUNTIES if _tkey(c_) in keys]
     if not cty:
         return []
-    t = wgfdstock.rows(cty, THIS_YEAR - STOCK_YEARS + 1)
+    t = wgfdstock.rows(cty, wgfdstock.FIRST_YEAR)
     if not len(t):
         return []
     guide = fetch("wy_guide_lines", f"{WY}/Streams_FishingGuide_PublicView/FeatureServer/0", fields="WaterName")
@@ -1757,6 +1762,113 @@ def _pfbc_stocked():
     return (max(yrs), yrs[max(yrs)]) if yrs else (None, None)
 
 
+PFBC_SCHEDULE = "https://fbweb.pa.gov/TroutStocking/Home/Secondpage"
+PFBC_SEED = os.path.normpath(os.path.join(NATIONAL, "..", "..", "seed", "pfbc"))      # data/seed/pfbc (in git)
+_pfbc_seeds = {}
+
+
+def _pfbc_seed(year, county):
+    """A season's stockings in a county from data/seed/pfbc/pfbc_schedule_<year>.csv (its README): the fallback when
+    PFBC's schedule can be read neither live nor from netfetch's copy. None where the file has no such season."""
+    if year not in _pfbc_seeds:
+        f = os.path.join(PFBC_SEED, f"pfbc_schedule_{year}.csv")
+        _pfbc_seeds[year] = pd.read_csv(f, dtype=str, keep_default_na=False) if os.path.exists(f) else None
+    t = _pfbc_seeds[year]
+    if t is None:
+        return None
+    t = t[t.county.str.lower() == str(county).lower()]
+    return {"rows": [dict(county=r.county, water=r.water, section=r.section, week=r.week == "1", date=r.date,
+                          species=[x.strip() for x in r.species.split(",") if x.strip()], meet=r.meet, hatchery=r.hatchery,
+                          regulation=r.regulation, upper=r.upper, lower=r.lower, ll=[x for x in (r.upper_ll, r.lower_ll) if x])
+                     for r in t.itertuples()]}
+
+
+def _pfbc_parse(t, county):
+    """The stockings of one county's schedule page: water, section, date ("YYYY-MM-DD"; a "week of" date as given),
+    week (True for a week), species, meeting place, hatchery, regulation, the section's limits and their lat/long."""
+    t = re.sub(r"<style.*?</style>|<script.*?</script>", "", t, flags=re.S)
+    L = [l.strip() for l in html.unescape(re.sub(r"<[^>]+>", "\n", t)).splitlines() if l.strip()]
+    head = lambda i: (re.match(r"^(.+),(\d+)$", L[i]) and i + 1 < len(L)
+                      and re.match(r"^(WeekOf|Week Of|Date)\s*:\s*(\d{2})-(\d{2})-(\d{4})", L[i + 1]))
+    out, i = [], 0
+    while i < len(L):
+        if not head(i):
+            i += 1
+            continue
+        m, d = re.match(r"^(.+),(\d+)$", L[i]), re.match(r"^(WeekOf|Week Of|Date)\s*:\s*(\d{2})-(\d{2})-(\d{4})", L[i + 1])
+        r = dict(county=county, water=m.group(1).strip(), section=m.group(2), week="eek" in d.group(1),
+                 date=f"{d.group(4)}-{d.group(2)}-{d.group(3)}", species=[], ll=[])
+        j = i + 2
+        while j < len(L) and not head(j):
+            k = L[j]
+            if k == "Species Stocked:":
+                j += 1
+                while j < len(L) and not L[j].endswith(":"):
+                    if L[j] not in ("Trout Image", "X", "Print Results"):
+                        r["species"].append(L[j].lower())
+                    j += 1
+                continue
+            for lab, key in (("Meeting Place:", "meet"), ("Hatchery:", "hatchery"), ("Regulation:", "regulation"),
+                             ("Upper Limit:", "upper"), ("Lower Limit:", "lower")):
+                if k == lab and j + 1 < len(L) and not L[j + 1].endswith(":"):
+                    r[key] = L[j + 1]
+            if k == "Lat & Long:" and j + 1 < len(L):
+                r["ll"].append(L[j + 1])
+            j += 1
+        out.append(r)
+        i = j
+    return out
+
+
+def _pfbc_dated(counties):
+    """PFBC's trout stocking schedule (fbweb.pa.gov/TroutStocking): this year's stockings in each county, by date or
+    week, read a county a request a few seconds apart, kept a week (netfetch.fresh_copy) and each year's last read kept
+    for good: PFBC shows only the current season, so a year's copy is its only record once the next season replaces it.
+    Where a season can be read neither live nor from that copy, the copy in data/seed/pfbc (_pfbc_seed).
+    {"<water key>|<section>": dict(n, last, last_words, hs, year)} for the newest year with stockings; every stocking
+    of every year read goes to stock_events (_events)."""
+    out, years = {}, {}
+    for c in counties:
+        for y in range(THIS_YEAR - 10, THIS_YEAR + 1):
+            key = f"pfbc-schedule-{y}-{_wkey(c).replace(' ', '-')}"
+            d = netfetch.fresh_copy(key, 7 if y == THIS_YEAR else 10 ** 6)
+            if d is None and y == THIS_YEAR:
+                def fetch_(c=c, y=y):
+                    time.sleep(3)
+                    r = netfetch.fetch("POST", PFBC_SCHEDULE, headers=UA, timeout=(20, 180), json={
+                        "County": c, "StartDate": f"01/01/{y}", "EndDate": f"12/31/{y}", "PageNumber": "", "Water": "",
+                        "Season": ""})
+                    if "Stocking Search Results" not in r.text:
+                        raise RuntimeError(f"PFBC's schedule for {c} County: no results page")
+                    return {"rows": _pfbc_parse(r.text, c)}
+                try:
+                    d = netfetch.last_good(key, fetch_, f"PFBC's stocking schedule ({c} County, {y})")
+                except netfetch.NetworkDown as e:      # the seed is the copy at hand; with none, the drop stops the step
+                    d = _pfbc_seed(y, c)
+                    if d is None:
+                        raise
+                    print(f"NOTE: PFBC's stocking schedule for {c} County not read ({netfetch._short(e)}); "
+                          f"the season's seed copy is used (data/seed/pfbc)")
+                except (RuntimeError, requests.RequestException, ValueError) as e:
+                    d = _pfbc_seed(y, c)
+                    print(f"NOTE: PFBC's stocking schedule for {c} County not read ({netfetch._short(e)})"
+                          + ("; the season's seed copy is used (data/seed/pfbc)" if d else ""))
+            if d is None and y < THIS_YEAR:          # a past season this machine never read: the seed copy, if any
+                d = _pfbc_seed(y, c)
+            for r in (d or {}).get("rows", []):
+                _events.append(dict(state="PA", source="PFBC's stocking schedule", water=r["water"],
+                                    where=f"section {r['section']}: {r.get('upper', '')} to {r.get('lower', '')}".strip(),
+                                    date=r["date"], species=", ".join(r["species"]), number=np.nan))
+                years.setdefault(f"{_wkey(r['water'])}|{r['section']}", {}).setdefault(int(r["date"][:4]), []).append(r)
+    for k, by in years.items():
+        y = max(by)
+        dates = sorted(r["date"] for r in by[y])
+        out[k] = dict(n=len(dates), last=dates[-1], year=y, hs=_halfmonths(dates),
+                      last_words=pd.Timestamp(dates[-1]).strftime("%b %-d, %Y")
+                      + (" (week of)" if any(r["week"] and r["date"] == dates[-1] for r in by[y]) else ""))
+    return out
+
+
 def _pa():
     ev, wa = [], []
     a = fetch("pa_class_a", PA_CLASS_A, fields="WtrName,Fishery")
@@ -1791,9 +1903,16 @@ def _pa():
         n_ = num("TotalAdultStocked_minusBrood")
         mi_ = num("Length_MI_")
         sec_ = s["SecNum"].astype(str) if "SecNum" in s else pd.Series("", index=s.index)
+        # PFBC's stocking schedule, by date (_pfbc_dated): each section's dates this year give its season (hs) and its
+        # last stocking; every stocking of every year read is kept (stock_events)
+        dd = _pfbc_dated(sorted(set(s["County"].dropna().astype(str))) if "County" in s else [])
+        key_ = (s.WtrName.map(_wkey) + "|" + sec_).values
+        sched = [dd.get(k_) for k_ in key_]
         _stocked(s, s.WtrName, np.where(dh_, "PA:DH", "PA:stocked"),
                  [f"stocked with trout in {int(y_)}" + (f" ({w_})" if w_ else "") + (f"; {r_}" if r_ and r_ != "Stocked Trout Water" else "")
-                  + " (PFBC)" for y_, w_, r_ in zip(y, what, reg)], dh=dh_.values,
+                  + (f"; on PFBC's {d_['year']} schedule {d_['n']}x, the last on {d_['last_words']}" if d_ else "")
+                  + " (PFBC)" for y_, w_, r_, d_ in zip(y, what, reg, sched)], dh=dh_.values,
+                 last=[d_["last"] if d_ else None for d_ in sched], hs=[d_["hs"] if d_ else None for d_ in sched],
                  fish=n_.where(n_ > 0).values, fish_year=y.values, fish_kind="planned", fish_mi=mi_.where(mi_ > 0).values,
                  fish_key=("PA|" + s.WtrName.astype(str) + "|" + sec_).values)
     k = fetch("pa_stocked_lakes", f"{PFBC}/PFBC_Stocked_Trout_Waters/MapServer/5", fields="WtrName,GNIS_NAME")
