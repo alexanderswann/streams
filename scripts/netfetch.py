@@ -229,7 +229,14 @@ _REFUSED = {}          # mirror url -> why, for mirrors that refuse this address
 
 
 def overpass(q, tries=14, read=None):
-    """The elements of an Overpass query, from the two public mirrors in turn (the kumi mirror stopped answering in
+    """The elements of an Overpass query. Since 2026-12-10 from the local OpenStreetMap extracts (osmlocal.py, on
+    Geofabrik's state extracts, osmsource.py): the public servers no longer serve this project (below). A query outside
+    what osmlocal answers raises osmlocal.Unsupported (a ValueError: the step stops rather than use a wrong answer);
+    when the extracts can't be had (no copy and no network) the error is a RuntimeError, as before, and the callers go
+    on to their last good copy. OVERPASS=1 adds the public servers as a fallback after a local failure (off by
+    default: a bulk query there gets this address banned).
+
+    The public servers, with OVERPASS=1: from the two public mirrors in turn (the kumi mirror stopped answering in
     Nov 2026). A busy mirror (502 / 429 / 504 under load; each allows about two queries at once per address, so ranges
     running side by side queue up) is waited for, longer each time (30 s, up to 2 min: ~25 min over 14 tries); one that
     doesn't answer at all is passed over after 5 s. An answer whose "remark" carries a runtime error (the query timed
@@ -243,6 +250,16 @@ def overpass(q, tries=14, read=None):
     # banned", overpass.openstreetmap.fr 403 "only available to white-listed usages") is never retried: each retry
     # cost up to ~40 min a call, and the callers keep their last good copy. Both refusing, or OVERPASS_OFF=1: fail at
     # once. The lasting fix is local OSM extracts instead of the public Overpass servers.
+    import osmlocal
+    try:
+        return osmlocal.query(q)
+    except osmlocal.Unsupported:
+        raise
+    except Exception as e:             # noqa: BLE001 (no extract and no network; a broken extract)
+        if os.environ.get("OVERPASS", "") != "1":
+            raise RuntimeError(f"Overpass failed: the local OpenStreetMap extracts can't answer ({_short(e)})") from e
+        print(f"NOTE the local OpenStreetMap extracts can't answer ({_short(e)}); asking the public servers "
+              f"(OVERPASS=1)", flush=True)
     if os.environ.get("OVERPASS_OFF", "") == "1":
         raise RuntimeError("Overpass failed: OVERPASS_OFF=1")
     for attempt in range(tries):

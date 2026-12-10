@@ -35,6 +35,17 @@ def lonlat_box(area, pad=0.01):
 
 
 def overpass(q, tries=8):
+    """The query's elements from the local OpenStreetMap extracts (scripts/osmlocal.py, 2026-12-10: the public servers
+    banned this address); OVERPASS=1 asks the public mirrors when the extracts can't answer."""
+    sys.path.insert(0, f"{ROOT}/scripts")
+    import osmlocal
+    try:
+        return osmlocal.query(q)
+    except osmlocal.Unsupported:
+        raise
+    except Exception:                  # noqa: BLE001
+        if os.environ.get("OVERPASS", "") != "1":
+            raise
     for i in range(tries):
         try:
             r = requests.post(MIRRORS[i % 2], data={"data": q}, timeout=(20, 400), headers=UA)

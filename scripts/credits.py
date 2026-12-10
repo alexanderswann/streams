@@ -629,14 +629,16 @@ SOURCES = [
     # ---- trails, roads, parking ----
     S("osm", "trails", "OpenStreetMap", "OpenStreetMap contributors (OpenStreetMap Foundation)",
       "https://www.openstreetmap.org/",
-      "The free, editable map of the world, made by volunteers.",
+      "The free, editable map of the world, made by volunteers. Read from Geofabrik's daily extracts of each state "
+      "(download.geofabrik.de).",
       "Trails and fire roads, the long trail (Pacific Crest, Appalachian, Long Trail, Horse-Shoe, "
       "Northville–Placid), roads, parking and road conditions, the road network for drive times, gated roads, "
       "stream names NHD lacks, lakes NHD misses, and waterfalls, rapids, creek pools and swimming holes.",
       "all",
       "Open Database License (ODbL): free to use with credit; a database made from it and shared publicly is to be "
-      "offered under the ODbL too.", "https://www.openstreetmap.org/copyright", "© OpenStreetMap contributors",
-      hosts=("overpass-api.de", "overpass.openstreetmap.fr", "www.openstreetmap.org"),
+      "offered under the ODbL too.", "https://www.openstreetmap.org/copyright",
+      "© OpenStreetMap contributors; extracts by Geofabrik GmbH",
+      hosts=("download.geofabrik.de", "overpass-api.de", "overpass.openstreetmap.fr", "www.openstreetmap.org"),
       also=("streams", "lakes", "falls", "closures"), odbl=True),
     S("usgs_trails", "trails", "National Digital Trails", "U.S. Geological Survey (The National Map)",
       "https://www.usgs.gov/national-digital-trails",

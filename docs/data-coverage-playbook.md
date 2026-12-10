@@ -213,3 +213,8 @@ it, no more questions coming up over therer they will all run through you".
    after research agents ran large OSM queries on top of the builds' own). Research and counting read local extracts
    (Geofabrik .osm.pbf) or downloaded files; builds read OSM from local extracts. A refusal is never retried or routed
    around: use the saved copy and report it.
+   OSM in the pipeline: every step's Overpass query is answered by `osmlocal.query(q)` from Geofabrik's state extracts
+   (`osmsource.py`: the states a query's box reaches, from Geofabrik's own outlines; downloaded through netfetch, kept
+   current with the daily change files, the last good copy kept). Research uses the same call. A new query must stay
+   inside the Overpass subset osmlocal reads and the tags its STORE keeps (it raises Unsupported otherwise: add the
+   tag to STORE, bump STORE_VERSION). `audit/scripts/osmlocal_diff.py` checks the answers against saved copies.
