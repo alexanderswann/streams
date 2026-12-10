@@ -206,10 +206,14 @@ _lists = []        # each state's full stocking list, placed or not (stock_lists
 
 def _spp_named(text):
     """The trout and char a stocking list's words name (troutspecies.named, its Trout and Char groups: not kokanee or
-    salmon), for keeping its trout rows."""
+    salmon), for keeping its trout rows. A trout hybrid stocked (tiger trout, splake, a cutbow: troutspecies names no
+    species for it) is a trout stocking too: "hybrid" (2026-12-03)."""
     import troutspecies
     keep = {k for g, ks in troutspecies.GROUPS if g in ("Trout", "Char") for k in ks}
-    return troutspecies.named(str(text)) & keep
+    out = troutspecies.named(str(text)) & keep
+    if re.search(r"(?i)\b(?:tiger\s+trout|splake|cutbow)\b", str(text)):
+        out = out | {"hybrid"}
+    return out
 
 
 def _tkey(n):
@@ -283,6 +287,8 @@ def _stretch(water, towns, county, state):
 def _along(geom, every=STRETCH_EVERY_M):
     """Points every `every` m along a (multi)line, at least one per part."""
     pts = []
+    if geom is not None and geom.geom_type in ("Point", "MultiPoint"):      # a stocking site is its own record
+        return list(getattr(geom, "geoms", [geom]))
     for ln in getattr(geom, "geoms", [geom]):
         if ln.geom_type != "LineString" or ln.length == 0:
             continue
@@ -327,8 +333,72 @@ def _recent(when):
 
 # ---- Connecticut ----
 CT = "https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services"
+CT_DAILY = "https://portal.ct.gov/-/media/deep/fishing/weekly_reports/currentstockingreport.pdf"
+def _ct_dated():
+    """CT DEEP's current stocking report ("The Daily Cast", a PDF replaced each season: every water planned for the
+    season, its management type and towns, and the dates it was stocked; no counts), each stream on NHD's lines of its
+    name in its towns. The water's name and its towns are told apart by Connecticut's own towns (TIGERweb)."""
+    key = "ct-daily-stocking"
+    try:
+        d = netfetch.fresh_copy(key, 1) or netfetch.last_good(key, lambda: {"text": "\n".join(
+            pg.extract_text() or "" for pg in __import__("pypdf").PdfReader(io.BytesIO(netfetch.get(
+                CT_DAILY, headers=UA, timeout=(20, 180)).content)).pages)}, "CT DEEP's current stocking report")
+    except netfetch.NetworkDown:
+        raise
+    except (requests.RequestException, ValueError, ImportError) as e:
+        print(f"NOTE: CT DEEP's current stocking report not read ({netfetch._short(e)})")
+        return []
+    text = d["text"]
+    m = re.search(r"as of (\d{1,2})/(\d{1,2})/(\d{4})", text)
+    if not m:
+        return []
+    asof = dt.date(int(m.group(3)), int(m.group(1)), int(m.group(2)))
+    i, j = text.find("Table 1"), text.find("Table 2")
+    body = text[i:j if j > i else None]
+    towns = set(_places("09").key)
+    DATES = r"((?:\d{1,2}/\d{1,2}(?:\s*\([^)]*\))?[;,]?\s*)+)$"
+    rows, buf = [], ""
+    for ln in body.splitlines():
+        ln = ln.strip()
+        if not ln or ln.startswith(("CT DEEP", "Table", "Waterbody -")):
+            continue
+        buf = f"{buf} {ln}".strip()
+        md = re.search(DATES, buf)
+        if not md:
+            continue
+        head, dates = buf[:md.start()].strip(), md.group(1)
+        buf = ""
+        words = head.replace(",", " , ").split()
+        k = len(words)                      # where the towns start: the longest run of town names at the end
+        while k > 0:
+            for n in (3, 2, 1):
+                w_ = [x for x in words[max(0, k - n):k] if x != ","]
+                if k - n >= 0 and w_ and _tkey(" ".join(w_)) in towns:
+                    k -= n
+                    break
+            else:
+                break
+            while k > 0 and words[k - 1] == ",":
+                k -= 1
+        name = " ".join(words[:k]).replace(" ,", ",").strip()
+        tw = [x.strip() for x in " ".join(words[k:]).split(",") if x.strip()]
+        water = re.sub(r"\s*[–-]\s*(?:TMA|TML|WTMA.*|CFW|TP|Trout Park|OPEN|Open)\b.*$", "", name).strip()
+        mw = list(re.finditer(r"(?i)\b(?:brook|river|creek|stream|run|branch|fork|outlet|lake|pond|reservoir)\b", water))
+        if mw:                               # the water's name ends at its last stream or lake word (not a town's)
+            water = water[:mw[-1].end()]
+        for dm in re.findall(r"(\d{1,2})/(\d{1,2})", dates):
+            dd = dt.date(asof.year, int(dm[0]), int(dm[1]))
+            if dd > asof:
+                dd = dt.date(asof.year - 1, int(dm[0]), int(dm[1]))
+            rows.append(dict(date=dd.isoformat(), where=name, water=re.sub(r"\s*\(.*?\)", "", water).strip(), towns=tw))
+    if not rows:
+        return []
+    t = pd.DataFrame(rows).assign(geometry=None, county=[[]] * len(rows), species="", number=np.nan)
+    return _dated(t, "09", "CT", "CT DEEP's current stocking report (per water)", "CT DEEP", "CT DEEP stocking")
+
+
 def _ct():
-    ev, wa = [], []
+    ev, wa = _ct_dated(), []      # first: a reach both read takes its dated stockings (stocked.attrs keeps the first)
     f = fetch("ct_fish", f"{CT}/fish_community_data/FeatureServer/0", where="Sample_Year >= 2000",
               fields="Station_ID,Sample_Year,Sample_Type,Sample_ID,Fish_Species,Waterbody_Name,Quantity")
     if len(f):
@@ -546,6 +616,10 @@ def _vt():
     # species and fish (_stretch); the 2021 point layer below only for waters the search places nowhere on the map
     placed = set()
     if d:
+        _events.extend(dict(state="VT", source="Vermont's stocking search", water=r_[1], where=r_[3] or r_[2],
+                            date=str(pd.to_datetime(r_[9], format="%m/%d/%y", errors="coerce").date()) if r_[9] else str(d["year"]),
+                            species=r_[4], number=pd.to_numeric(str(r_[6] if d["kind"] == "actual" else r_[5]).replace(",", ""),
+                                                                errors="coerce")) for r_ in d["rows"])
         rows = pd.DataFrame([r_ for r_ in d["rows"] if re.search(r"BKT|RBT|BNT|BRT", r_[4])],
                             columns=["year", "water", "towns", "stretch", "sp", "planned", "actual", "age", "len", "date",
                                      "county"]) if d["rows"] else pd.DataFrame()
@@ -563,19 +637,24 @@ def _vt():
                 continue
             sp_ = ", ".join(sorted(set(g_.sp)))
             where_ = st_ or t_
+            # (the dates stocked, 2026-12-03: the search gives each stocking's date; unused until then)
+            dd_ = pd.to_datetime(g_.date, format="%m/%d/%y", errors="coerce").dropna()
             sites.append(dict(water=w_, sp=sp_, where=where_, n=int(g_.n.sum()), key=f"VT{d['year']}|{_wkey(w_)}|{t_.lower()}",
-                              geometry=geom))
+                              last=dd_.max().strftime("%Y-%m-%d") if len(dd_) else None,
+                              hs=_halfmonths(dd_.dt.strftime("%Y-%m-%d")) if len(dd_) else None, geometry=geom))
             placed.add(_wkey(w_))
         if sites:
             st = gpd.GeoDataFrame(sites, crs=CRS)
-            lab = [f"on Vermont's {d['year']} trout stocking list ({x.sp}): {x.where}" for x in st.itertuples()]
+            lab = [f"on Vermont's {d['year']} trout stocking list ({x.sp}): {x.where}"
+                   + (f"; last stocked {pd.Timestamp(x.last):%b %-d, %Y}" if isinstance(x.last, str) else "") for x in st.itertuples()]
             pts = [(i_, p_) for i_, g_ in zip(st.index, st.geometry) for p_ in _along(g_)]
             if pts:
                 pg = gpd.GeoDataFrame(dict(i=[i_ for i_, _ in pts]), geometry=[p_ for _, p_ in pts], crs=CRS)
                 ev.append(_ev(pg, "VT F&W stocking", st.water.reindex(pg.i).values, int(d["year"]), True,
                               [lab[st.index.get_loc(i_)] for i_ in pg.i]))
             _stocked(st, st.water, "VT", lab, fish=st.n.where(st.n > 0), fish_year=int(d["year"]),
-                     fish_kind="actual" if d["kind"] == "actual" else "planned", fish_key=st.key)
+                     fish_kind="actual" if d["kind"] == "actual" else "planned", fish_key=st.key,
+                     last=st["last"].values, hs=st.hs.where(st.hs.fillna("").ne(""), None).values)
     if len(s):
         s = s[s.Species.fillna("").str.contains("BKT|RBT|BNT|trout", case=False)]
         g = s.dissolve(by="Waterbody", aggfunc={"Species": lambda v: ", ".join(sorted(set(", ".join(v).replace(" ", "").split(","))))}).reset_index()
@@ -671,6 +750,7 @@ def _va():
         wa.append(_waters(c, c.NAME, ["Wild trout stream, class " + k.strip() + (f" ({s} trout)" if s else "") + " (VA DWR)"
                                       for k, s in zip(c.CLASS_1, spp)],
                           brook=[str(v).upper().startswith("Y") for v in c.BROOK]))
+    ev += _va_dated()        # first: a reach both read takes its dated stockings (stocked.attrs keeps the first of equals)
     code = {"PNT": "put-and-take", "DH": "delayed harvest", "SR": "special regulation", "WT": "wild trout water also stocked"}
     # The reaches layer lists wild trout water (WT) beside the stocked reaches, most of it never stocked: its species
     # flags and stocking frequency are empty there (117 WT reaches statewide, 94 of 236 reaches in the Lexington map's
@@ -705,10 +785,652 @@ def _va():
     return ev, wa
 
 
+
+VA_DAILY = "https://dwr.virginia.gov/fishing/trout-stocking-schedule/"
+def _va_dated():
+    """Virginia DWR's Daily Trout Stocking Schedule and its archive (2016 on; date, county, the water with its stretch
+    in brackets, species; no counts), the last STOCK_YEARS years, a year a request. A water on DWR's stocked trout reach
+    of the same name (its "Waterbody", stretch words included), else on NHD's lines of its name in its county."""
+    rows = []
+    for y in range(THIS_YEAR - STOCK_YEARS + 1, THIS_YEAR + 1):
+        key = f"va-daily-stocking-{y}"
+        def fetch_(y=y):
+            r = netfetch.get(VA_DAILY, headers=UA, timeout=(20, 180),
+                             params={"start_date": f"01/01/{y}", "end_date": f"12/31/{y}"})
+            t = r.text[r.text.find('id="stocking-table"'):]
+            t = t[:t.find("</table>")]
+            out = []
+            for tr in re.findall(r"<tr>(.*?)</tr>", t, re.S)[1:]:
+                td = re.findall(r"<td[^>]*>(.*?)</td>", tr, re.S)
+                if len(td) < 5:
+                    continue
+                txt = [html.unescape(re.sub(r"<[^>]*>", " ", x)).strip() for x in td]
+                sp = [html.unescape(x).strip() for x in re.findall(r"<li>(.*?)</li>", td[4], re.S)]
+                out.append([txt[0], txt[1], re.sub(r"\s*\[[^\]]*\]", "", txt[2]).strip(), ", ".join(sp)])
+            if not out and "stocking-table" not in r.text:
+                raise RuntimeError("Virginia's stocking schedule: no table on the page")
+            return {"rows": out}
+        try:
+            d = netfetch.fresh_copy(key, 1 if y == THIS_YEAR else 60) or netfetch.last_good(
+                key, fetch_, f"Virginia DWR's daily stocking schedule ({y})")
+        except netfetch.NetworkDown:
+            raise
+        except (RuntimeError, requests.RequestException, ValueError) as e:
+            print(f"NOTE: Virginia DWR's daily stocking schedule for {y} not read ({netfetch._short(e)})")
+            continue
+        rows += d["rows"]
+    if not rows:
+        return []
+    t = pd.DataFrame(rows, columns=["day", "county", "where", "species"])
+    t["date"] = pd.to_datetime(t.day, format="%B %d, %Y", errors="coerce").dt.strftime("%Y-%m-%d")
+    t = t[t["date"].notna() & t["where"].str.strip().ne("")]
+    reach = fetch("va_stock_reaches_sp", f"{VA}/DWR_Stocked_Trout_Reaches/FeatureServer/0",
+                  fields="Waterbody,Designation,StockSched,RainbowTrout,BrownTrout,BrookTrout")
+    line = {}
+    if len(reach):
+        for n_, g_ in reach.groupby(reach.Waterbody.fillna("").str.strip().str.lower()):
+            line[n_] = shapely.line_merge(g_.union_all())
+    t = t.assign(water=t["where"].str.replace(r"\s*\(.*?\)", "", regex=True).str.strip(),
+                 geometry=[line.get(w_.strip().lower()) for w_ in t["where"]], towns=[[]] * len(t),
+                 county=[[re.sub(r"(?i)\s+county$", "", c_).strip()] for c_ in t.county], number=np.nan)
+    return _dated(t, "51", "VA:stocked", "Virginia DWR's daily stocking schedule (per water)", "VA DWR", "VA DWR stocking")
+
+
+# ---- West Virginia (2026-12-03: a quarter of the Lexington map, which read no West Virginia trout water) ----
+WV_STOCKED = ("https://services9.arcgis.com/SQbkdxLkuQJuLGtx/ArcGIS/rest/services/West_Virginia_Stocked_Trout_Streams/"
+              "FeatureServer/33")
+WV_DIST = "https://services6.arcgis.com/cGI8zn9Oo7U9dF6z/arcgis/rest/services/WV_NHD_TroutDistribution/FeatureServer/0"
+WV_DAILY = ("https://docs.google.com/spreadsheets/d/1jSvuo0wXsiUPg0Qppb_XGDqe4SqPP8KRQXIYytCkgHY/gviz/tq"
+            "?tqx=out:csv&sheet=Sheet1")
+WV_CODES = {"BA": "once in January and once in March", "BW": "twice a month February to April and once in May",
+            "BW-F": "twice a month February to April, once in May and twice in October",
+            "BW-Q": "twice a month February to April and once in May", "M": "once a month February to May",
+            "M-F": "once a month February to May and twice in October", "MJ": "once a month January to April",
+            "MJ-F": "once a month January to April and twice in October", "Q": "once in March",
+            "RR": "twice each spring by railroad", "W": "every week March to May, from January",
+            "W-F": "every week March to May, from January, and twice in October", "Y": "once in April",
+            "XBW-F": "twice a month February to April, once in May and twice in October", "V": "on a varying schedule"}
+def _wv():
+    """WVDNR's stocked trout streams (lines with the stretch stocked, its counties and its stocking frequency: the
+    state's list), and its daily list of the waters stocked each day (a public sheet behind wvdnr.gov/fishing/fish-
+    stocking; January 2025 on; the water and its stretch in words, no counts or species): each day's water on the
+    stocked line of its name (the stretch in its parentheses where the line's extent names it), else NHD's lines of its
+    name in the line's counties."""
+    wa = []
+    # wild trout water (2026-12-03): WVDNR's trout distribution on NHDPlus reaches, the verified and high-likelihood
+    # ones (its "good likelihood" reaches are a model's guess and left out); and its regulation streams it does not stock
+    # (catch-and-release, fly-fishing only: Seneca, Red, Otter, Tea creeks ...), wild trout water
+    w = fetch("wv_trout_dist", WV_DIST, where="w_TRT_vali IN (1, 2)", fields="GNIS_NAME,w_TRT_vali")
+    if len(w):
+        wa.append(_waters(w, w.GNIS_NAME, ["Wild trout water (WVDNR's trout distribution, "
+                                            + ("verified" if str(v) == "1" else "high likelihood") + ")" for v in w.w_TRT_vali]))
+    s = fetch("wv_stocked", WV_STOCKED, fields="Name,StockCode,StockExtent,County_1,County_2,County_3,RegType")
+    if not len(s):
+        return [], wa
+    ns = s[s.StockCode.fillna("").eq("NS")]
+    if len(ns):
+        wa.append(_waters(ns, ns.Name, ["Wild trout stream, " + str(r).lower() + ", not stocked (WVDNR)" for r in ns.RegType.fillna("special regulation")]))
+    s = s[s.StockCode.fillna("").ne("NS") & s.StockCode.fillna("").ne("MD")]
+    how = [WV_CODES.get(str(c).strip(), "") for c in s.StockCode]
+    lab = ["WVDNR stocked trout stream" + (f", stocked {h}" if h else "") + (f": {e}" if isinstance(e, str) and e.strip() else "")
+           for h, e in zip(how, s.StockExtent)]
+    _stocked(s, s.Name, "WV", [l_ + " (WVDNR)" for l_ in lab])
+    _lists.extend(dict(state="WV", source="WVDNR's stocked trout streams", year=THIS_YEAR, water=str(n_).strip(),
+                       where=str(e_ or n_), species="trout", geometry=g_) for n_, e_, g_ in zip(s.Name, s.StockExtent, s.geometry))
+    ev = [_ev(s, "WVDNR stocking", s.Name, THIS_YEAR, True, lab)]
+    key = "wv-daily-stocking"
+    try:
+        d = netfetch.fresh_copy(key, 1) or netfetch.last_good(key, lambda: {"csv": netfetch.get(
+            WV_DAILY, headers=UA, timeout=(20, 120)).text}, "WVDNR's daily stocking list")
+    except netfetch.NetworkDown:
+        raise
+    except (requests.RequestException, ValueError) as e:
+        print(f"NOTE: WVDNR's daily stocking list not read ({netfetch._short(e)})")
+        return ev, wa
+    t = pd.read_csv(io.StringIO(d["csv"]), usecols=[0, 1], names=["day", "waters"], header=0, dtype=str)
+    rows = [(dd, w_.strip()) for dd, ws in zip(t.day, t.waters.fillna("")) for w_ in str(ws).splitlines() if w_.strip()]
+    if not rows:
+        return ev, wa
+    t = pd.DataFrame(rows, columns=["day", "where"])
+    t["date"] = pd.to_datetime(t.day, format="%m/%d/%Y", errors="coerce").dt.strftime("%Y-%m-%d")
+    t = t[t["date"].notna()]
+    nm = s.Name.fillna("").str.strip().str.lower()
+    def place(where):
+        base = re.sub(r"\s*\(.*?\)", "", where).strip().lower()
+        g_ = s[nm == base]
+        m = re.search(r"\((.*?)\)", where)
+        if m and len(g_) > 1:
+            w_ = g_[g_.StockExtent.fillna("").str.contains(re.escape(m.group(1).split()[0]), case=False)]
+            g_ = w_ if len(w_) else g_
+        return (shapely.line_merge(g_.union_all()) if len(g_) else None,
+                sorted({c for c in g_[["County_1", "County_2", "County_3"]].values.ravel() if isinstance(c, str) and c}))
+    pc = {w_: place(w_) for w_ in t["where"].unique()}
+    t = t.assign(water=t["where"].str.replace(r"\s*\(.*?\)", "", regex=True).str.strip(),
+                 geometry=[pc[w_][0] for w_ in t["where"]], county=[pc[w_][1] for w_ in t["where"]],
+                 towns=[[]] * len(t), species="", number=np.nan)
+    return ev + _dated(t, "54", "WV", "WVDNR's daily stocking list (per water)", "WVDNR", "WVDNR stocking"), wa
+
+
+# ---- Massachusetts, Rhode Island, Maryland, South Carolina (2026-12-03: parts of the NE CT, SE PA, western NC and
+# north Georgia maps whose states were never read) ----
+MA_STOCK = "https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/StockedFish_View/FeatureServer/0"
+MA_CODES = {"RT": "rainbow trout", "BT": "brown trout", "BK": "brook trout", "TT": "tiger trout"}
+def _ma():
+    """MassWildlife's trout stocking report (the table behind mass.gov/trout: water and town, species, date stocked;
+    the season's stockings), each water on NHD's lines of its name in its town."""
+    try:
+        r = netfetch.get(f"{MA_STOCK}/query", headers=UA, timeout=(20, 120), params=dict(
+            where="1=1", outFields="Waterbody,Town,Species,Stocked_Date", returnGeometry="false", f="json",
+            resultRecordCount=5000))
+        rows = [f["attributes"] for f in r.json().get("features", [])]
+    except netfetch.NetworkDown:
+        raise
+    except (requests.RequestException, ValueError) as e:
+        print(f"NOTE: MassWildlife's stocking report not read ({netfetch._short(e)})")
+        return [], _ma_cfr()
+    if not rows:
+        return [], _ma_cfr()
+    t = pd.DataFrame(rows)
+    t["date"] = pd.to_datetime(t.Stocked_Date, unit="ms", errors="coerce").dt.strftime("%Y-%m-%d")
+    t = t[t["date"].notna()]
+    t = t.assign(water=t.Waterbody.fillna("").str.replace(r"\s+-\s+[^-]*$", "", regex=True).str.strip(),
+                 where=t.Waterbody, towns=[[x] for x in t.Town.fillna("")], county=[[]] * len(t), geometry=None,
+                 species=t.Species.map(lambda v: MA_CODES.get(str(v).strip(), str(v))), number=np.nan)
+    return _dated(t, "25", "MA", "MassWildlife's trout stocking report (per water)", "MassWildlife", "MassWildlife stocking"), _ma_cfr()
+
+
+MA_CFR = "https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/DFW_CFR/FeatureServer/0"
+def _ma_cfr():
+    """MassWildlife's Coldwater Fisheries Resources: waters where coldwater fish (brook, brown and rainbow trout,
+    landlocked salmon and others) are born or use for a life stage (321 CMR 5.02), wild coldwater water."""
+    c = fetch("ma_cfr", MA_CFR, fields="STREAMNAME")
+    return [_waters(c, c.STREAMNAME, "Coldwater fisheries resource: wild coldwater fish reproduce (MassWildlife)")] if len(c) else []
+
+
+RI_WATERS = "https://risegis.ri.gov/hosting/rest/services/RIDEM/surface_water/FeatureServer/0"
+def _ri():
+    """RIDEM's rivers layer marks the trout-stocked ones (Trout = Yes): its stocked list (no dates; RIDEM's stocking
+    pages refuse automated reading)."""
+    s = fetch("ri_trout_rivers", RI_WATERS, where="Trout = 'Yes'", fields="NAME")
+    if not len(s):
+        return [], []
+    _stocked(s, s.NAME, "RI", "a RIDEM trout-stocked river (RIDEM)")
+    _lists.extend(dict(state="RI", source="RIDEM's trout-stocked rivers", year=THIS_YEAR, water=str(n_).strip(),
+                       where=str(n_), species="trout", geometry=g_) for n_, g_ in zip(s.NAME, s.geometry))
+    return [_ev(s, "RIDEM stocking", s.NAME, THIS_YEAR, True, "stocked with trout (RIDEM)")], []
+
+
+MD_API = "https://webapps02.dnr.state.md.us/DNRTroutStockingAPI/api/RecentStockings"
+MD_LINES = "https://dnr.geodata.md.gov/dnrdata/rest/services/Fisheries/TroutStockingActivities/MapServer/1"
+def _md():
+    """Maryland DNR's trout stockings (its stocking API: each stocking this year with the date, number and species), on
+    DNR's own line of the stocked location (by its location ID), else NHD's lines of the water in its county."""
+    key = "md-trout-stocking"
+    try:
+        d = netfetch.fresh_copy(key, 1) or netfetch.last_good(key, lambda: {"rows": netfetch.get(
+            MD_API, headers=UA, timeout=(20, 120)).json()}, "Maryland DNR's trout stockings")
+    except netfetch.NetworkDown:
+        raise
+    except (requests.RequestException, ValueError) as e:
+        print(f"NOTE: Maryland DNR's trout stockings not read ({netfetch._short(e)})")
+        return [], _md_waters()
+    t = pd.DataFrame(d["rows"])
+    if not len(t):
+        return [], _md_waters()
+    ln = fetch("md_trout_lines", MD_LINES, fields="FKintLocationID,LOCATION")
+    line = {} if not len(ln) else {k_: shapely.line_merge(g_.union_all()) for k_, g_ in ln.groupby("FKintLocationID")}
+    t = t.assign(date=pd.to_datetime(t.ActivityDate, errors="coerce").dt.strftime("%Y-%m-%d"), where=t.LOCATION,
+                 water=t.LOCATION.fillna("").str.replace(r"\s*[-(].*$", "", regex=True).str.strip(),
+                 geometry=[line.get(k_) for k_ in t.FKintLocationID], towns=[[]] * len(t),
+                 county=[[c_] for c_ in t.County.fillna("")],
+                 species=t.Species.fillna("").map(lambda v: ", ".join(
+                     {"Rainbow": "rainbow trout", "Golden": "golden rainbow trout", "Brown": "brown trout",
+                      "Brook": "brook trout"}.get(x.strip(), x.strip()) for x in str(v).split("/") if x.strip())),
+                 number=pd.to_numeric(t.NumOfFish, errors="coerce"))
+    return _dated(t[t["date"].notna()], "24", "MD", "Maryland DNR's trout stockings (per water)", "MD DNR",
+                  "MD DNR stocking"), _md_waters()
+
+
+MD_USE = "https://mde.geodata.md.gov/mdedata/rest/services/WSA_Water_Quality/MD_UseClasses/MapServer/1"
+MD_SHEDS = "https://services.arcgis.com/njFNhDsUCentVYJW/arcgis/rest/services/CRMT_Trout_26Update/FeatureServer/0"
+MD_FMA = "https://dnr.geodata.md.gov/dnrdata/rest/services/Biota/FisheriesManagementAreas/FeatureServer/3"
+def _md_waters():
+    """Maryland's trout waters: MDE's designated uses (Use III, nontidal cold water: natural trout waters; Use IV,
+    recreational trout waters: stocked or holdover), DNR's wild trout watersheds by species (HUC12 areas: brook, brown,
+    rainbow; read as a patch is, patch_own), and DNR's trout management areas (catch and return, delayed harvest,
+    trophy trout, zero creel)."""
+    wa = []
+    u = fetch("md_use_trout", MD_USE, where="Des_Use IN ('III', 'III-P', 'IV', 'IV-P')", fields="Stream_Name,Des_Use")
+    if len(u):
+        nat = u.Des_Use.fillna("").str.startswith("III")
+        wa.append(_waters(u, u.Stream_Name, np.where(nat, "Natural trout water, Use III (MDE)",
+                                                     "Recreational trout water, Use IV (MDE)")))
+    w = fetch("md_trout_sheds", MD_SHEDS, fields="Brook_Trou,Wild_Brown,Wild_Rainb")
+    if len(w):
+        y = lambda c: w[c].fillna("").astype(str).str.strip().str.upper().eq("Y")
+        sp = [", ".join(n for n, v in (("brook", b), ("brown", r_), ("rainbow", rb)) if v) for b, r_, rb in
+              zip(y("Brook_Trou"), y("Wild_Brown"), y("Wild_Rainb"))]
+        k = np.array([bool(x) for x in sp])
+        if k.any():
+            wa.append(_waters(w[k], "Maryland DNR wild trout watershed",
+                              [f"Wild trout watershed ({x} trout) (MD DNR)" for x, kk in zip(sp, k) if kk],
+                              brook=y("Brook_Trou")[k].values))
+    f = fetch("md_trout_fma", MD_FMA, fields="LOCATION,TYPE")
+    if len(f):
+        f = f[f.TYPE.fillna("").str.contains("Catch|Delayed|Trophy|Zero Creel|Put", case=False)]
+        wa.append(_waters(f, f.LOCATION.fillna("").str.replace(r"\s*[-(].*$", "", regex=True),
+                          [f"Trout management area: {t_} (MD DNR)" for t_ in f.TYPE]))
+    return wa
+
+
+
+NJ_FW = "https://services1.arcgis.com/QWdNfRs7lkPq4g4Q/arcgis/rest/services"
+NJ_SWQS = "https://mapsdep.nj.gov/arcgis/rest/services/Features/Hydrography/MapServer/7"
+def _nj():
+    """New Jersey (2026-12-03: no map reaches it yet; se_pa stops at the state line, but a map that crosses it reads
+    it): NJ Fish & Wildlife's wild trout streams (native brook trout, wild brown trout enhancement, several wild trout
+    species), trout conservation and catch-and-release areas (its fishing regulation streams), NJDEP's trout production
+    and trout maintenance water classes (N.J.A.C. 7:9B), and its trout-stocked streams with the season's schedule
+    (planned dates and the number of trout; dep.nj.gov's own pages refuse automated reading)."""
+    wa = []
+    r = fetch("nj_reg_streams", f"{NJ_FW}/Freshwater_Fishing_Regulation_Streams/FeatureServer/9",
+              where="CLASS LIKE 'Wild Trout%' OR CLASS = 'Trout Conservation Area' OR CLASS = 'Catch and Release Area'",
+              fields="STREAM,GNIS_NAME,CLASS")
+    if len(r):
+        wa.append(_waters(r, r.GNIS_NAME.fillna(r.STREAM), [f"{c} (NJ Fish & Wildlife)" for c in r.CLASS],
+                          brook=r.CLASS.fillna("").str.contains("Brook").values))
+    q = fetch("nj_swqs_trout", NJ_SWQS, where="CATEGORY LIKE '%-TP%' OR CATEGORY LIKE '%-TM%'", fields="NAMECK,CATEGORY")
+    if len(q):
+        tp = q.CATEGORY.fillna("").str.contains("-TP")
+        wa.append(_waters(q, q.NAMECK, np.where(tp, "Trout production water: trout spawn or nurse here (NJDEP class)",
+                                                "Trout maintenance water: supports trout all year (NJDEP class)")))
+    s_ = fetch("nj_stocked", f"{NJ_FW}/Trout_Stocked_Streams_in_New_Jersey/FeatureServer/51", fields="NAME,GNIS_NAME,STREAM_ID")
+    if not len(s_):
+        return [], wa
+    _stocked(s_, s_.GNIS_NAME.fillna(s_.NAME), "NJ", "a NJ Fish & Wildlife trout-stocked stream (NJ Fish & Wildlife)")
+    _lists.extend(dict(state="NJ", source="NJ Fish & Wildlife's trout-stocked streams", year=THIS_YEAR,
+                       water=str(g_ or n_).strip(), where=str(n_), species="trout", geometry=geo)
+                  for n_, g_, geo in zip(s_.NAME, s_.GNIS_NAME, s_.geometry))
+    ev = [_ev(s_, "NJ F&W stocking", s_.GNIS_NAME.fillna(s_.NAME), THIS_YEAR, True, "stocked with trout (NJ Fish & Wildlife)")]
+    try:
+        rq = netfetch.get(f"{NJ_FW}/Trout_Stocked_Streams_in_New_Jersey/FeatureServer/53/query", headers=UA, timeout=(20, 120),
+                          params=dict(where="1=1", outFields="PERIOD,DATES,NUM_TROUT,STREAM_ID", f="json", resultRecordCount=5000))
+        sch = pd.DataFrame([f_["attributes"] for f_ in rq.json().get("features", [])])
+    except netfetch.NetworkDown:
+        raise
+    except (requests.RequestException, ValueError) as e:
+        print(f"NOTE: NJ Fish & Wildlife's stocking schedule not read ({netfetch._short(e)})")
+        return ev, wa
+    if not len(sch):
+        return ev, wa
+    line = {k_: (shapely.line_merge(g_.union_all()), str(g_.GNIS_NAME.iloc[0] or g_.NAME.iloc[0]), str(g_.NAME.iloc[0]))
+            for k_, g_ in s_.groupby("STREAM_ID")}
+    sch["date"] = pd.to_datetime(sch.DATES, format="%m/%d/%Y", errors="coerce")
+    sch = sch[sch["date"].notna() & (sch["date"].dt.date <= dt.date.today()) & sch.STREAM_ID.isin(line.keys())]
+    if not len(sch):
+        return ev, wa
+    t = pd.DataFrame(dict(date=sch["date"].dt.strftime("%Y-%m-%d").values,
+                          geometry=[line[k_][0] for k_ in sch.STREAM_ID], water=[line[k_][1] for k_ in sch.STREAM_ID],
+                          where=[line[k_][2] for k_ in sch.STREAM_ID], towns=[[]] * len(sch), county=[[]] * len(sch),
+                          species="", number=pd.to_numeric(sch.NUM_TROUT, errors="coerce").values))
+    return ev + _dated(t, "34", "NJ", "NJ Fish & Wildlife's stocking schedule (per water, planned dates)",
+                       "NJ Fish & Wildlife", "NJ F&W stocking", planned=True), wa
+
+
+# ---- Montana, Colorado (2026-12-03: the user's states no map reaches yet, read by state so a map there has them) ----
+MT_PLANTS = "https://services3.arcgis.com/Cdxz8r11hT0MGzg1/arcgis/rest/services/FISH_PLANTS/FeatureServer/0"
+def _mt():
+    """Montana FWP's fish stocking records (its "Montana Fish Stocking Locations": every stocking since 1923 at its
+    site, with the date, species and strain, number and size; all species kept, stock_events), the last STOCK_YEARS
+    years: each water's stocking sites."""
+    y0 = THIS_YEAR - STOCK_YEARS + 1
+    p = fetch(f"mt_plants_{y0}", MT_PLANTS, where=f"PLANTDATE >= DATE '{y0}-01-01'",
+              fields="WATERBODY,SPECIES,STRAIN,PLANTDATE,NUMFISH,FISHSIZE,LOCCOMMENT")
+    if not len(p):
+        return [], []
+    d = pd.to_datetime(pd.to_numeric(p.PLANTDATE, errors="coerce"), unit="ms", errors="coerce")
+    t = p.assign(date=d.dt.strftime("%Y-%m-%d"), water=p.WATERBODY.fillna("").map(_plain_name), where=p.WATERBODY,
+                 species=(p.SPECIES.fillna("") + np.where(p.STRAIN.fillna("").ne(""), " (" + p.STRAIN.fillna("") + ")", "")),
+                 number=pd.to_numeric(p.NUMFISH, errors="coerce"), towns=[[]] * len(p), county=[[]] * len(p))
+    t = t[t["date"].notna()]
+    return _dated(t, "30", "MT", "Montana FWP's fish stocking records (per water)", "Montana FWP", "MT FWP stocking"), []
+
+
+CO_ATLAS = "https://ndismaps.nrel.colostate.edu/arcgis/rest/services/FishingAtlas2025/NonDisplay2025/MapServer/0"
+CO_WEEKLY = "https://cpw.state.co.us/activities/fishing/fishing-awards-and-records/fish-stocking-report"
+def _co():
+    """Colorado Parks and Wildlife: the Fishing Atlas's fishing spots marked stocked (catchable or sub-catchable trout:
+    CPW's list, no dates), and CPW's weekly trout stocking report (the waters stocked each week, ~10" catchable trout;
+    no counts; kept a week a build, _kept_weeks), placed at the report's own Atlas spot. CPW publishes no per-stocking
+    counts or species (its yearly distribution schedule is a scanned PDF)."""
+    a = fetch("co_atlas_spots", CO_ATLAS, fields="UNI_ID,FA_NAME,DOW_NAME,COUNTYNAME,STOCKED")
+    if not len(a):
+        return [], []
+    st_ = a[a.STOCKED.fillna("").str.contains("trout|catchable", case=False)]
+    st_ = st_[~st_.FA_NAME.fillna(st_.DOW_NAME).fillna("").map(_is_lake)]
+    if len(st_):
+        nm = st_.FA_NAME.fillna(st_.DOW_NAME)
+        _stocked(st_, nm, "CO", [f"stocked with {str(x).lower()} (CPW's Fishing Atlas) (CPW)" for x in st_.STOCKED])
+        _lists.extend(dict(state="CO", source="CPW's Fishing Atlas stocked waters", year=THIS_YEAR, water=str(n_),
+                           where=str(n_), species="trout", geometry=g_) for n_, g_ in zip(nm, st_.geometry))
+    rows = []
+    try:
+        h = netfetch.get(CO_WEEKLY, headers=UA, timeout=(20, 120)).text
+        h = h[h.find("<tbody"):]
+        for w_, dd, v in re.findall(r"<tr>\s*<th>(.*?)</th>.*?(\d{1,2}/\d{1,2}/\d{4}).*?value=(\d+)", h, re.S):
+            m_, d_, y_ = dd.split("/")
+            rows.append(dict(date=f"{y_}-{int(m_):02d}-{int(d_):02d}", where=html.unescape(w_).strip(), uni=int(v)))
+    except netfetch.NetworkDown:
+        raise
+    except (requests.RequestException, ValueError) as e:
+        print(f"NOTE: CPW's weekly trout stocking report not read ({netfetch._short(e)}); the weeks kept before are used")
+    t = _kept_weeks("co-weekly-stocking", rows)
+    if not len(t):
+        return [], []
+    spot = {int(u): g_ for u, g_ in zip(a.UNI_ID, a.geometry) if pd.notna(u)}
+    t = t.assign(water=t["where"], geometry=[spot.get(int(u)) for u in t.uni], towns=[[]] * len(t), county=[[]] * len(t),
+                 species="", number=np.nan)
+    return _dated(t, "08", "CO", "CPW's weekly trout stocking report (per water)", "CPW", "CPW stocking"), []
+
+
+# ---- Utah, Nevada, New Mexico, Arizona, New Hampshire, Kentucky (2026-12-03: the user's states no map reaches yet) ----
+UT_REPORT = "https://dwrapps.utah.gov/fishstocking/Fish"
+UT_WORDS = {"CR": "Creek", "R": "River", "RES": "Reservoir", "L": "Lake", "FK": "Fork", "N": "North", "S": "South",
+            "E": "East", "W": "West", "MID": "Middle", "LT": "Little", "BR": "Branch", "PD": "Pond", "SPR": "Spring"}
+def _ut():
+    """Utah DWR's fish stocking report (a page a year: water, county, species, number, length, date stocked; 2002 on),
+    the last STOCK_YEARS years, each water on NHD's lines of its name in its county (Utah abbreviates: "MILL CR",
+    "PROVO R")."""
+    rows = []
+    for y in range(THIS_YEAR - STOCK_YEARS + 1, THIS_YEAR + 1):
+        key = f"ut-stocking-{y}"
+        def fetch_(y=y):
+            h = netfetch.get(UT_REPORT, headers=UA, params={"y": y}, timeout=(20, 180)).text
+            out = []
+            for tr in re.findall(r'<tr class="table\d">(.*?)</tr>', h, re.S):
+                c = dict(re.findall(r'<td class="(\w+)"[^>]*>(.*?)</td>', tr, re.S))
+                if c.get("watername"):
+                    out.append([html.unescape(c.get(k, "")).strip() for k in ("watername", "county", "species", "quantity",
+                                                                              "length", "stockdate")])
+            return {"rows": out}
+        try:
+            d = netfetch.fresh_copy(key, 1 if y == THIS_YEAR else 60) or netfetch.last_good(key, fetch_, f"Utah DWR's stocking report ({y})")
+        except netfetch.NetworkDown:
+            raise
+        except (requests.RequestException, ValueError) as e:
+            print(f"NOTE: Utah DWR's stocking report for {y} not read ({netfetch._short(e)})")
+            continue
+        rows += d["rows"]
+    if not rows:
+        return [], []
+    t = pd.DataFrame(rows, columns=["where", "county", "species", "number", "length", "day"])
+    t["date"] = pd.to_datetime(t.day, format="%m/%d/%Y", errors="coerce").dt.strftime("%Y-%m-%d")
+    t = t[t["date"].notna()]
+    t = t.assign(water=[" ".join(UT_WORDS.get(w_, w_.title()) for w_ in str(n_).split()) for n_ in t["where"]],
+                 county=[[c_.title()] for c_ in t.county], towns=[[]] * len(t), geometry=None,
+                 number=pd.to_numeric(t.number.str.replace(",", ""), errors="coerce"), species=t.species.str.title())
+    return _dated(t, "49", "UT", "Utah DWR's fish stocking report (per water)", "Utah DWR", "UDWR stocking"), []
+
+
+NV_WATERS = "https://www.ndow.org/wp-json/wp/v2/waters"
+def _nv():
+    """NDOW's stocking updates (each water's page on ndow.org keeps its stockings: number, species, length, date;
+    read through the site's public API, 100 waters a request), each water on NHD's lines of its name in the study
+    area's Nevada part (the API gives no county)."""
+    key = "nv-stocking-updates"
+    def fetch_():
+        out, page = [], 1
+        while True:
+            r = netfetch.get(NV_WATERS, headers=UA, timeout=(20, 120), params={"per_page": 100, "page": page,
+                                                                                "_fields": "title,acf.stocking_updates"})
+            if r.status_code == 400:
+                break
+            w = r.json()
+            if not w:
+                break
+            for x in w:
+                for u in ((x.get("acf") or {}).get("stocking_updates") or []):
+                    out.append([html.unescape((x.get("title") or {}).get("rendered", "")), u.get("date_stocked"), u.get("species"),
+                                u.get("stocked"), u.get("inches")])
+            if page >= int(r.headers.get("X-WP-TotalPages", page)):
+                break
+            page += 1
+            time.sleep(1)
+        return {"rows": out}
+    try:
+        d = netfetch.fresh_copy(key, 1) or netfetch.last_good(key, fetch_, "NDOW's stocking updates")
+    except netfetch.NetworkDown:
+        raise
+    except (requests.RequestException, ValueError) as e:
+        print(f"NOTE: NDOW's stocking updates not read ({netfetch._short(e)})")
+        return [], []
+    if not d["rows"]:
+        return [], []
+    t = pd.DataFrame(d["rows"], columns=["where", "day", "species", "number", "inches"])
+    t["date"] = pd.to_datetime(t.day.astype(str), format="%Y%m%d", errors="coerce").dt.strftime("%Y-%m-%d")
+    t = t[t["date"].notna()]
+    t = t.assign(water=t["where"], geometry=None, towns=[[]] * len(t), county=[[]] * len(t),
+                 number=pd.to_numeric(t.number, errors="coerce"))
+    return _dated(t, "32", "NV", "NDOW's stocking updates (per water)", "NDOW", "NDOW stocking"), []
+
+
+NM_STREAMS = "https://services2.arcgis.com/CjbW1bVhK4dB3WOa/arcgis/rest/services/FishingStreams/FeatureServer/0"
+def _nm():
+    """NMDGF's fishing streams with their management (put-and-take, put-grow-and-take, wild with supplemental stocking:
+    stocked; wild: wild trout water). Its weekly stocking report PDFs (2020 on) wait for a map in New Mexico."""
+    f = fetch("nm_fishing_streams", NM_STREAMS, fields="Name_NHD,Management1,Management2,Management3")
+    if not len(f):
+        return [], []
+    m = f[["Management1", "Management2", "Management3"]].fillna("").astype(str)
+    stocked = m.isin(["PT", "PGT", "WPGT", "WSS"]).any(axis=1)
+    wild = m.isin(["W", "WPGT", "WSS"]).any(axis=1)
+    wa = [_waters(f[wild], f.Name_NHD[wild], "Wild trout water (NMDGF)")] if wild.any() else []
+    s_ = f[stocked]
+    if len(s_):
+        _stocked(s_, s_.Name_NHD, "NM", "a NMDGF stocked trout stream (NMDGF)")
+        _lists.extend(dict(state="NM", source="NMDGF's stocked fishing streams", year=THIS_YEAR, water=str(n_), where=str(n_),
+                           species="trout", geometry=g_) for n_, g_ in zip(s_.Name_NHD, s_.geometry))
+    return [], wa
+
+
+AZ_WATERS = ("https://utility.arcgis.com/usrsvcs/servers/a463165bec8d46a1927bcd8c3788aa19/rest/services/NEW_fishingWaters/"
+             "FeatureServer/7")
+def _az():
+    """AZGFD's fishing waters (points: stocked or not, the stocking in words, wild or stocked trout); its stocking
+    schedule's pages refuse automated reading, so no dates."""
+    a = fetch("az_fishing_waters", AZ_WATERS, fields="Water_Name,Stocking,Stocking_Details,Wild_or_Stocked_Trout_Challenge")
+    if not len(a):
+        return [], []
+    s_ = a[a.Stocking.fillna("").str.strip().str.lower().eq("yes") & ~a.Water_Name.fillna("").map(_is_lake)]
+    if len(s_):
+        _stocked(s_, s_.Water_Name, "AZ", [f"stocked (AZGFD)" + (f": {re.sub(r'<[^>]*>', ' ', str(x)).strip()[:160]}"
+                                                                if isinstance(x, str) and x.strip() else "") for x in s_.Stocking_Details])
+        _lists.extend(dict(state="AZ", source="AZGFD's stocked fishing waters", year=THIS_YEAR, water=str(n_), where=str(n_),
+                           species="trout", geometry=g_) for n_, g_ in zip(s_.Water_Name, s_.geometry))
+    return [], []
+
+
+NH_STOCK = "https://services8.arcgis.com/hg1B9Egwk1I5p300/arcgis/rest/services/FishStocking_view/FeatureServer"
+NH_CODES = {"EBT": "brook trout", "RT": "rainbow trout", "BT": "brown trout", "LLS": "landlocked salmon", "TT": "tiger trout",
+            "LT": "lake trout"}
+def _nh():
+    """NH Fish and Game's stocking report (its stocking map's data: each stocking card, the water and town, the date,
+    and each species' number and age class; this season), on its own stocked stream lines (by water and town)."""
+    ln = fetch("nh_stocked_streams", f"{NH_STOCK}/2", fields="BOW_TOWN,BOW,TOWN,GNIS_Name")
+    def table(i):
+        out, off = [], 0
+        while True:
+            r = netfetch.get(f"{NH_STOCK}/{i}/query", headers=UA, timeout=(20, 120), params=dict(
+                where="1=1", outFields="*", f="json", resultOffset=off, resultRecordCount=1000)).json()
+            out += [f_["attributes"] for f_ in r.get("features", [])]
+            if not r.get("exceededTransferLimit"):
+                return out
+            off += 1000
+    key = "nh-stocking-cards"
+    try:
+        d = netfetch.fresh_copy(key, 1) or netfetch.last_good(key, lambda: {"cards": table(4), "fish": table(5)},
+                                                              "NH Fish and Game's stocking report")
+    except netfetch.NetworkDown:
+        raise
+    except (requests.RequestException, ValueError) as e:
+        print(f"NOTE: NH Fish and Game's stocking report not read ({netfetch._short(e)})")
+        return [], []
+    c, f = pd.DataFrame(d["cards"]), pd.DataFrame(d["fish"])
+    if not len(c) or not len(f):
+        return [], []
+    t = f.merge(c, left_on="stockcardguid", right_on="GlobalID", how="inner", suffixes=("", "_c"))
+    line = {} if not len(ln) else {k_: (shapely.line_merge(g_.union_all()), str(g_.GNIS_Name.iloc[0] or g_.BOW.iloc[0]))
+                                   for k_, g_ in ln.groupby("BOW_TOWN")}
+    t = t.assign(date=pd.to_datetime(t.STOCK_DATE, unit="ms", errors="coerce").dt.strftime("%Y-%m-%d"),
+                 where=t.BOW.fillna("") + " (" + t.TOWN.fillna("") + ")",
+                 water=[line.get(k_, (None, b_))[1] for k_, b_ in zip(t.BOW_TOWN, t.BOW)],
+                 geometry=[line.get(k_, (None,))[0] for k_ in t.BOW_TOWN], towns=[[x] for x in t.TOWN.fillna("")],
+                 county=[[x] for x in t.COUNTY.fillna("")], species=t.SPECIES.map(lambda v: NH_CODES.get(str(v), str(v))),
+                 number=pd.to_numeric(t.FISH_NUMBER, errors="coerce"))
+    return _dated(t[t["date"].notna()], "33", "NH", "NH Fish and Game's stocking report (per water)", "NH Fish and Game",
+                  "NHFG stocking"), []
+
+
+KY_MAPS = {2025: "1w2nRfFaOcYg6aY_6AD8BuiceufgpK1k", 2024: "16l089BVyi0jcsaL1OZ_vuAOvl32-Kvo"}
+def _ky():
+    """KDFWR's fish stocking maps (a public Google My Maps a year: each stocking site with the year's number of each
+    species, every species; its dated monthly trout pages refuse automated reading), the newest years: trout sites
+    are stocked water with the year's counts (a site's count over the reaches its water's sites are read on)."""
+    import xml.etree.ElementTree as ET
+    rows = []
+    for y, mid in sorted(KY_MAPS.items()):
+        if y <= THIS_YEAR - STOCK_YEARS:
+            continue
+        key = f"ky-stocking-{y}"
+        try:
+            d = netfetch.fresh_copy(key, 30) or netfetch.last_good(key, lambda mid=mid: {"kml": netfetch.get(
+                f"https://www.google.com/maps/d/kml?mid={mid}&forcekml=1", headers=UA, timeout=(20, 180)).text},
+                f"KDFWR's stocking map ({y})")
+        except netfetch.NetworkDown:
+            raise
+        except (requests.RequestException, ValueError) as e:
+            print(f"NOTE: KDFWR's stocking map for {y} not read ({netfetch._short(e)})")
+            continue
+        ns = {"k": "http://www.opengis.net/kml/2.2"}
+        for pm in ET.fromstring(d["kml"].encode()).iter("{http://www.opengis.net/kml/2.2}Placemark"):
+            nm = (pm.findtext("k:name", default="", namespaces=ns) or "").strip()
+            co = (pm.findtext(".//k:coordinates", default="", namespaces=ns) or "").strip().split(",")
+            for dt_ in pm.iter("{http://www.opengis.net/kml/2.2}Data"):
+                n_ = pd.to_numeric(str(dt_.findtext("k:value", default="", namespaces=ns)).replace(",", ""), errors="coerce")
+                if len(co) >= 2 and n_ == n_ and n_ > 0 and dt_.get("name") not in ("Latitude", "Longitude"):
+                    rows.append(dict(year=y, where=nm, species=dt_.get("name"), number=n_, x=float(co[0]), y=float(co[1])))
+    if not rows:
+        return [], []
+    t = pd.DataFrame(rows)
+    _events.extend(dict(state="KY", source="KDFWR's stocking maps", water=r_.where.split(":")[0].strip(), where=r_.where,
+                        date=str(r_.year), species=r_.species, number=r_.number) for r_ in t.itertuples())
+    t = t[t.species.map(lambda v: bool(_spp_named(v)))]
+    t = t[~t["where"].str.split(":").str[0].map(_is_lake)]
+    if not len(t):
+        return [], []
+    g = gpd.GeoDataFrame(t, geometry=gpd.points_from_xy(t.x, t.y), crs=4326).to_crs(CRS)
+    g = g[g.intersects(_area_u)]
+    if not len(g):
+        return [], []
+    by = g.groupby(["where", "year"]).agg(number=("number", "sum"), sp=("species", lambda v: ", ".join(sorted(set(v)))),
+                                         geometry=("geometry", "first")).reset_index()
+    by = gpd.GeoDataFrame(by, geometry="geometry", crs=CRS)
+    w_ = by["where"].str.split(":").str[0].str.strip()
+    lab = [f"KDFWR stocked {int(n):,} {sp.lower()} here in {y} (KDFWR)" for n, sp, y in zip(by.number, by.sp, by.year)]
+    _stocked(by, w_, "KY", lab, fish=by.number, fish_year=by.year, fish_kind="actual", fish_key=["KY|" + _wkey(x) for x in w_])
+    _lists.extend(dict(state="KY", source="KDFWR's stocking maps", year=int(y_), water=x, where=wh, species=sp, geometry=g_)
+                  for x, wh, sp, y_, g_ in zip(w_, by["where"], by.sp, by.year, by.geometry))
+    return [_ev(by, "KDFWR stocking", w_, by.year, True, lab)], []
+
+SC_WEEKLY = "https://www.dnr.sc.gov/fish/stocking/results.html"
+def _sc():
+    """SCDNR's weekly trout stocking summary (this week's and last week's stocked rivers and lakes by day; no counts
+    per water, no archive: each build reads what it shows), on NHD's lines of the river's name in the study area's
+    South Carolina part. Only the table's day and water cells are read."""
+    key = "sc-weekly-stocking"
+    try:
+        d = netfetch.fresh_copy(key, 1) or netfetch.last_good(key, lambda: {"html": netfetch.get(
+            SC_WEEKLY, headers=UA, timeout=(20, 120)).text}, "SCDNR's weekly trout stocking summary")
+    except netfetch.NetworkDown:
+        raise
+    except (requests.RequestException, ValueError) as e:
+        print(f"NOTE: SCDNR's weekly trout stocking summary not read ({netfetch._short(e)})")
+        return [], _sc_waters()
+    rows = []
+    for _, yr, body in re.findall(r"(\w+ \d{1,2}, \d{4}) through \w+ \d{1,2}, (\d{4})(.*?)</table>", d["html"], re.S):
+        yr = int(yr)
+        for day, water in re.findall(r"<td[^>]*>\s*\w+day\s+(\d{1,2}/\d{1,2})\s*</td>\s*<td[^>]*>(.*?)</td>", body, re.S):
+            w_ = html.unescape(re.sub(r"<[^>]*>", "", water)).strip()
+            for part in re.split(r",\s*|\s+and\s+", w_):
+                part = part.strip()
+                if part and not re.search(r"(?i)state park", part):
+                    m_, d_ = day.split("/")
+                    rows.append(dict(date=f"{yr}-{int(m_):02d}-{int(d_):02d}", where=part,
+                                     water=re.sub(r"(?i)^(?:lower|upper)\s+|\s*\(.*?\)", "", part).replace(" of the ", " ").strip()))
+    t = _kept_weeks("sc-weekly-stocking", rows)
+    if not len(t):
+        return [], _sc_waters()
+    t = t.assign(geometry=None, towns=[[]] * len(t), county=[[]] * len(t), species="", number=np.nan)
+    return _dated(t, "45", "SC", "SCDNR's weekly trout stocking summary (per water)", "SCDNR", "SCDNR stocking"), _sc_waters()
+
+
+SC_CLASSES = "https://gis.des.sc.gov/gisserver/rest/services/water/Water_Classifications/MapServer/0"
+def _sc_waters():
+    """South Carolina's trout water classes (R.61-69, SCDES): Trout Natural (TN, waters that support reproducing trout),
+    Trout Put-Grow-Take (TPGT) and Trout Put-Take (TPT). Many trout waters are Outstanding Resource Waters with no trout
+    class (the Chattooga's main stem), which this leaves to the other sources."""
+    c = fetch("sc_trout_classes", SC_CLASSES, where="H2OCLASS IN ('TN', 'TPGT', 'TPT')", fields="HYDNAME,H2OCLASS")
+    if not len(c):
+        return []
+    name = {"TN": "Trout Natural water: reproducing trout (SC water class)",
+            "TPGT": "Trout Put-Grow-Take water (SC water class)", "TPT": "Trout Put-Take water (SC water class)"}
+    return [_waters(c, c.HYDNAME, [name.get(str(k).strip(), "Trout water (SC water class)") for k in c.H2OCLASS])]
+
 # ---- Georgia ----
 GA = "https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services"
+def _kept_weeks(prefix, rows):
+    """A weekly report that shows only this week (Georgia's, South Carolina's): this week's rows kept as their own copy
+    (netfetch, named for the week), then every week kept so far read back: the history builds up, a week a build."""
+    import glob, gzip, json
+    if rows:
+        wk = max(r_["date"] for r_ in rows)
+        netfetch.last_good(f"{prefix}-{wk}", lambda: rows, f"{prefix} {wk}")
+    out = []
+    for p_ in sorted(glob.glob(f"{netfetch._dir()}/{prefix}-*.json.gz")):
+        try:
+            with gzip.open(p_, "rt") as f:
+                out += json.load(f)["data"]
+        except (OSError, ValueError, KeyError):
+            continue
+    return pd.DataFrame(out).drop_duplicates(subset=["date", "where"]) if out else pd.DataFrame()
+
+
+GA_WEEKLY = "https://georgiawildlife.com/sites/default/files/wrd/pdf/trout/Weekly_Stocking_Report.pdf"
+def _ga_dated():
+    """GA WRD's Weekly Trout Stocking Report (a PDF of this week's stockings: date, county, water with its section
+    marks; replaced each week; no counts or species), kept a week a build (_kept_weeks), each water on NHD's lines of
+    its name in its county."""
+    rows = []
+    try:
+        pdf = netfetch.get(GA_WEEKLY, headers=UA, timeout=(20, 120)).content
+        text = "\n".join(pg.extract_text(extraction_mode="layout") or "" for pg in __import__("pypdf").PdfReader(io.BytesIO(pdf)).pages)
+        for m in re.finditer(r"^\s*(\d{1,2})/(\d{1,2})/(\d{4})\s{2,}(\S.*?)\s{2,}(\S.*?)\s*$", text, re.M):
+            rows.append(dict(date=f"{m.group(3)}-{int(m.group(1)):02d}-{int(m.group(2)):02d}", county=m.group(4).strip(),
+                             where=m.group(5).strip()))
+    except netfetch.NetworkDown:
+        raise
+    except (requests.RequestException, ValueError, ImportError) as e:
+        print(f"NOTE: GA WRD's weekly stocking report not read ({netfetch._short(e)}); the weeks kept before are used")
+    t = _kept_weeks("ga-weekly-stocking", rows)
+    if not len(t):
+        return []
+    t = t.assign(water=t["where"].str.replace(r"\s*\(.*?\)", "", regex=True).str.strip(), county=[[c_] for c_ in t.county],
+                 geometry=None, towns=[[]] * len(t), species="", number=np.nan)
+    return _dated(t, "13", "GA:stocked", "GA WRD's weekly stocking reports (per water)", "GA WRD", "GA DNR stocking")
+
+
 def _ga():
-    ev, wa = [], []
+    ev, wa = _ga_dated(), []      # first: a reach both read takes its dated stockings (stocked.attrs keeps the first)
     t = fetch("ga_trout_streams", f"{GA}/Georgia_Trout_Streams_Public_Download_All_Layers/FeatureServer/1",
               fields="Name,Spec_Reg,Delay_har,Hvy_stock")
     if len(t):
@@ -765,7 +1487,7 @@ def _wy():
     c = fetch("wy_cutt", f"{WY}/CuttslamRivers/FeatureServer/0", fields="Species,WaterName")
     if len(c):
         wa.append(_waters(c, c.WaterName, "Native " + c.Species.fillna("cutthroat").str.strip() + " water (WGFD)"))
-    return [], wa
+    return _wgfd_stocking(), wa
 
 
 # ---- Idaho ----
@@ -811,7 +1533,10 @@ def _idfg_stocking():
     if not len(r):
         return []
     r["year"] = pd.to_numeric(r.stocked.astype(str).str[-4:], errors="coerce")
-    r = r[(r.year > THIS_YEAR - STOCK_YEARS) & r.spp.fillna("").map(lambda v: bool(_spp_named(v)))]
+    r = r[r.year > THIS_YEAR - STOCK_YEARS]
+    _events.extend(dict(state="ID", source="IDFG's stocking records", water=w_, where=str(l_) + " County", date=str(d_),
+                        species=str(sp_), number=n_) for w_, l_, d_, sp_, n_ in zip(r["name"], r["loc"], r["stocked"], r["spp"], r["n"]))
+    r = r[r.spp.fillna("").map(lambda v: bool(_spp_named(v)))]
     ev = []
     sites = []
     for (w_, loc_), g_ in r.groupby(["name", "loc"]):
@@ -840,6 +1565,156 @@ def _idfg_stocking():
     _stocked(st, st.water, "ID", [l_ + " (IDFG)" for l_ in lab], fish=st.n.where(st.n > 0), fish_year=st.year,
              fish_kind="actual", fish_key=["ID|" + _wkey(w_) for w_ in st.water])
     return ev
+
+
+# ---- the agencies' per-water stocking reports (2026-12-03) ----
+# The user, 2026-12-03: "have you found the specific stocking reports for the different rivers? those exist and should
+# be accounted for". Beside each state's yearly list or plan, most agencies publish each water's stockings with their
+# dates (and some the number and the species): Wyoming's Fish Stocking Report, Virginia's daily stocking archive,
+# Maryland's stocking API, ... Each is read into one table (_dated: one row per stocking) and placed here: a water on
+# the line its report or the state's own layer gives, else on NHD's lines of its name in its towns or county
+# (_stretch). A placed water is a stocked water (the latest date, the half-months of the last 12 months' dates, the
+# latest year's count where the report gives counts) and its records name the species stocked; every water the report
+# names is a row of the map's full lists, under the report's own name, for stocking_recall.py.
+_events = []       # every stocking the per-water reports give, every species (stock_events(); the map reads trout)
+
+
+def stock_events():
+    """Every stocking the agencies' per-water reports give, of every species (the user, 2026-12-03: "still collect data
+    on all fish"): state, source, water, where, date, species, number. Only trout and char stockings mark stocked water
+    or become the map's records (_dated)."""
+    _load()
+    if not _events:
+        return pd.DataFrame(columns=["state", "source", "water", "where", "date", "species", "number"])
+    return pd.DataFrame(_events)
+
+
+def _halfmonths(dates):
+    """troutcal.CHARS letters of the half-months of these dates (a "YYYY-MM" month: both its halves)."""
+    import troutcal
+    hs = set()
+    for d in dates:
+        d = str(d)
+        m = re.match(r"(\d{4})-(\d{2})(?:-(\d{2}))?", d)
+        if not m:
+            continue
+        k = 2 * (int(m.group(2)) - 1)
+        hs |= {k, k + 1} if m.group(3) is None else {k + (int(m.group(3)) >= 16)}
+    return "".join(troutcal.CHARS[h] for h in sorted(hs))
+
+
+def _is_lake(name):
+    """A lake by its name: its last lake word comes after its last stream word ("Mink Creek Lake", "Swift Creek
+    Reservoir, Upper"; not "Mill Pond Brook")."""
+    lk = [m.end() for m in re.finditer(LAKE + r"|\b[Pp][Dd]\b", str(name))]
+    rn = [m.end() for m in re.finditer(RUNNING, str(name))]
+    return bool(lk) and (not rn or lk[-1] > rn[-1])
+
+
+def _plain_name(name):
+    """A report's inverted name as NHD names the stream: "Piney Creek, Middle" -> "Middle Piney Creek", "Buffalo
+    Fork, South" -> "South Buffalo Fork"; a part word ("Lower", "Upper", "Section 2") dropped."""
+    n = re.sub(r"\s*\(.*?\)\s*", " ", str(name)).strip()
+    n = re.sub(r"(?i)\s+section\s+\d+.*$", "", n)
+    m = re.match(r"(?i)^(.*?),\s*((?:north|south|east|west|middle|little)(?:\s+fork)?)$", n)
+    if m:
+        n = f"{m.group(2)} {m.group(1)}"
+    n = re.sub(r"(?i),?\s+(?:lower|upper|middle)$", "", n)
+    return re.sub(r"\s+", " ", n).strip().title()
+
+
+def _dated(t, state, prog, source, who, kind, planned=False):
+    """Place a per-water stocking report and record it. t: one row per stocking, columns water, date ("YYYY-MM-DD" or
+    "YYYY-MM"), species (words; may be ""), number (may be NaN), and where it lies: geometry (a line of the water from
+    the report or the state's layer, may be None), towns (list), county (list), where (the report's place words).
+    Returns trout records (for the species filter and popup)."""
+    if not len(t):
+        return []
+    t = t.copy()
+    t["date"] = t["date"].astype(str)
+    _events.extend(dict(state=_STATE_ABBR.get(state, state), source=source, water=w_, where=wh_, date=d_, species=sp_,
+                        number=n_) for w_, wh_, d_, sp_, n_ in zip(t.water, t["where"].astype(str), t["date"],
+                                                                    t.species.fillna("").astype(str), t.number))
+    # what the map reads: trout and char stockings (a report that names no species stocks trout only)
+    sp_ = t.species.fillna("").astype(str)
+    t = t[sp_.str.strip().eq("") | sp_.map(lambda v: bool(_spp_named(v)))]
+    t["year"] = pd.to_numeric(t["date"].str[:4], errors="coerce")
+    t = t[t.year > THIS_YEAR - STOCK_YEARS]
+    t = t[t.water.fillna("").str.count(r"[A-Za-z]") >= 3]
+    t = t[~t.water.map(_is_lake) & ~t["where"].fillna("").map(_is_lake)]       # the stocked score is for streams
+    if not len(t):
+        return []
+    sites, ev = [], []
+    for w_, g_ in t.groupby(t.water.str.strip() + "|" + t["where"].fillna("").astype(str)):
+        water, where = w_.split("|", 1)
+        geom = next((x for x in g_.geometry if x is not None and not getattr(x, "is_empty", True)), None)
+        if geom is None:
+            towns = sorted({x for l_ in g_.towns for x in (l_ or [])})
+            counties = sorted({x for l_ in g_.county for x in (l_ or [])})
+            if not towns and not counties:      # a report that names no place: the state's part of the study area
+                pl = _places(state)
+                counties = pl[pl.kind == "county"].key.tolist()
+            geom = _stretch(water, towns, counties, state)
+        sp_ = sorted({x.strip() for v_ in g_.species.fillna("") for x in str(v_).split(",") if x.strip()})
+        _lists.append(dict(state=_STATE_ABBR.get(state, state), source=source, year=int(g_.year.max()), water=water,
+                           where=where or water, species=", ".join(sp_), geometry=geom))
+        if geom is None or geom.is_empty:
+            continue
+        last = max(g_["date"])
+        recent = g_[g_["date"] >= f"{THIS_YEAR - 1}{last[4:]}"] if len(last) >= 7 else g_
+        n_ = pd.to_numeric(g_.number, errors="coerce")
+        ny = n_[g_.year == g_.year.max()]
+        sites.append(dict(water=water, where=where, last=last, n=ny.sum() if ny.notna().any() else np.nan,
+                          year=int(g_.year.max()), nst=len(g_[g_.year == g_.year.max()]),
+                          sp=", ".join(sp_), hs=_halfmonths(recent["date"]), geometry=geom))
+    if not sites:
+        return []
+    st = gpd.GeoDataFrame(sites, crs=CRS)
+    when = lambda d: (pd.Timestamp(d).strftime("%b %-d, %Y") if len(d) >= 10 else pd.Timestamp(d + "-01").strftime("%B %Y"))
+    lab = [(f"on {who}'s {x.year} stocking schedule, {x.nst} stocking{'s' if x.nst > 1 else ''}, the last on {when(x.last)}" if planned else
+            f"{who} stocked it {x.nst}x in {x.year}, last {when(x.last)}") + (f" ({x.sp})" if x.sp else "")
+           + (f", {int(x.n):,} fish" if x.n == x.n and x.n > 0 else "") + (f": {x.where}" if x.where and _wkey(x.where) != _wkey(x.water) else "")
+           for x in st.itertuples()]
+    pts = [(i_, p_) for i_, g_ in zip(st.index, st.geometry) for p_ in _along(g_)]
+    if pts:
+        pg = gpd.GeoDataFrame(dict(i=[i_ for i_, _ in pts]), geometry=[p_ for _, p_ in pts], crs=CRS)
+        ev.append(_ev(pg, kind, st.water.reindex(pg.i).values, st.year.reindex(pg.i).values, True,
+                      [lab[st.index.get_loc(i_)] for i_ in pg.i]))
+    _stocked(st, st.water, prog, [f"{l_} ({who})" for l_ in lab], last=[x[:10] if len(x) >= 10 else x + "-15" for x in st["last"]],
+             fish=st.n.where(st.n > 0), fish_year=st.year, fish_kind="actual",
+             fish_key=[f"{prog}|{_wkey(w_)}|{wh_}" for w_, wh_ in zip(st.water, st["where"])],
+             hs=st.hs.where(st.hs.ne(""), None))
+    return ev
+
+
+_STATE_ABBR = {"30": "MT", "08": "CO", "49": "UT", "32": "NV", "35": "NM", "04": "AZ", "33": "NH", "21": "KY", "56": "WY", "51": "VA", "54": "WV", "24": "MD", "25": "MA", "34": "NJ", "36": "NY", "09": "CT", "42": "PA",
+               "37": "NC", "45": "SC", "47": "TN", "13": "GA", "06": "CA", "41": "OR", "53": "WA", "16": "ID", "50": "VT"}
+
+
+def _wgfd_stocking():
+    """Wyoming Game and Fish's Fish Stocking Report (wgfdstock.py): every stocking of the last STOCK_YEARS years in the
+    study area's Wyoming counties, by water, month, species, number and size. A water on its Fishing Guide line (the
+    report's names are the guide's, ignoring case: "Green River (Below New Fork River)"), else on NHD's lines of its
+    name in its county. Until 2026-12-03 the map read no Wyoming stocking (the module doc called it an app only)."""
+    import wgfdstock
+    pl = _places("56")
+    keys = set(pl[pl.kind == "county"].key)
+    cty = [c_ for c_ in wgfdstock.COUNTIES if _tkey(c_) in keys]
+    if not cty:
+        return []
+    t = wgfdstock.rows(cty, THIS_YEAR - STOCK_YEARS + 1)
+    if not len(t):
+        return []
+    guide = fetch("wy_guide_lines", f"{WY}/Streams_FishingGuide_PublicView/FeatureServer/0", fields="WaterName")
+    line = {}
+    if len(guide):
+        for n_, g_ in guide.groupby(guide.WaterName.fillna("").str.upper().str.strip()):
+            line[n_] = shapely.line_merge(g_.union_all())
+    t = t.assign(date=t.month, geometry=[line.get(w_.upper().strip()) for w_ in t.water], towns=[[]] * len(t),
+                 county=[[c_.title()] for c_ in t.county], where=t.water,
+                 water=t.water.map(_plain_name),
+                 species=t.species.str.title())
+    return _dated(t, "56", "WY", "WGFD's stocking report (per water)", "WGFD", "WGFD stocking")
 
 
 # ---- salmon, steelhead and kokanee in the western states (StreamNet; the module doc) ----
@@ -990,8 +1865,60 @@ def nc_lake_entries(k):
     return k[keep].assign(DISPL_NAME=nm[keep])
 
 
+NC_SCHEDULE = "https://ncpaws.org/PAWS/Fish/Stocking/Reports/RSReports.aspx?ReportType=Public"
+NC_MONTHS = {"APRIL": 4, "MAY": 5, "JUNE": 6, "JULY": 7, "AUGUST": 8, "OCT": 10, "NOV": 11, "DEC": 12}
+def _nc_dated():
+    """NCWRC's trout stocking schedule (its public report: each Hatchery Supported water by county, the day of each
+    month April-December it is stocked; no counts or species; 2026 cut back for the Setzer hatchery's renovation), the
+    dates up to today, each water on NHD's lines of its name in its county. The report's PDF runs some words together
+    ("LINVILLERIVER"): a name is matched to NHD's spelling without spaces."""
+    key = "nc-stocking-schedule"
+    try:
+        d = netfetch.fresh_copy(key, 7) or netfetch.last_good(key, lambda: {"pages": [
+            pg.extract_text(extraction_mode="layout") or "" for pg in __import__("pypdf").PdfReader(io.BytesIO(
+                netfetch.get(NC_SCHEDULE, headers=UA, timeout=(20, 300)).content)).pages]}, "NCWRC's trout stocking schedule")
+    except netfetch.NetworkDown:
+        raise
+    except (requests.RequestException, ValueError, ImportError) as e:
+        print(f"NOTE: NCWRC's trout stocking schedule not read ({netfetch._short(e)})")
+        return []
+    nl = _named_lines()
+    spelled = {re.sub(r"[^a-z]", "", str(n).lower()): n for n in nl.gnis_name.dropna().unique()}
+    today = dt.date.today()
+    rows = []
+    for page in d["pages"]:
+        mc = re.search(r"COUNTY:\s*([A-Z][A-Z ]+?)\s{2,}", page)
+        my = re.search(r"YEAR:\s*(\d{4})", page)
+        hd = next((ln for ln in page.splitlines() if "STREAM" in ln and "APRIL" in ln), None)
+        if not (mc and my and hd):
+            continue
+        cols = [(m.start() + len(m.group()) / 2, NC_MONTHS[m.group()]) for m in re.finditer(r"APRIL|MAY|JUNE|JULY|AUGUST|OCT|NOV|DEC", hd)]
+        name_end = cols[0][0] - 6
+        for ln in page.splitlines()[page.splitlines().index(hd) + 1:]:
+            nm = ln[:int(name_end)].strip()
+            days = [(m.start(), int(m.group())) for m in re.finditer(r"\b\d{1,2}\b", ln) if m.start() > name_end]
+            if not nm or not days or not re.search(r"[A-Z]{3}", nm):
+                continue
+            plain = re.sub(r"\s*\(.*?\)?$", "", nm).strip()
+            water = spelled.get(re.sub(r"[^a-z]", "", plain.lower()), plain.title())
+            for x, day in days:
+                mon = min(cols, key=lambda c: abs(c[0] - x))[1]
+                try:
+                    dd = dt.date(int(my.group(1)), mon, day)
+                except ValueError:
+                    continue
+                if dd <= today:
+                    rows.append(dict(date=dd.isoformat(), where=re.sub(r"\s+", " ", nm).title(), water=water,
+                                     county=[mc.group(1).strip().title()]))
+    if not rows:
+        return []
+    t = pd.DataFrame(rows).assign(geometry=None, towns=[[]] * len(rows), species="", number=np.nan)
+    return _dated(t, "37", "NC:HS", "NCWRC's trout stocking schedule (per water, planned dates)", "NCWRC", "NCWRC stocking",
+                  planned=True)
+
+
 def _nc():
-    ev, wa = [], []
+    ev, wa = _nc_dated(), []      # first: a reach both read takes its dated stockings (stocked.attrs keeps the first)
     yr, svc = _ncwrc_newest("Streams")
     s = _try(f"nc_pmtw_streams_{yr}", f"{NCWRC}/{svc}/FeatureServer/0",
              fields="Displ_Name,FIRST_Reg_Name,FIRST_Reg_Descri,FIRST_WRC_CLASS,FIRST_MHTW_City")
@@ -1034,8 +1961,9 @@ TWRA = "https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services"
 def _tn():
     ev, wa = [], []
     # the stocking sites of TWRA's current program (its fishing map's layer; no dates in it)
-    s = _try("tn_stocking", f"{TWRA}/TWRA_Trout_Stocking_Locations/FeatureServer/0",
-             fields="StreamName,StockingProgram,WaterClass,Species,DelayedHarvestSeason,DailyPermitRequired")
+    # (with each site's NumStocked, 2026-12-03: TWRA's yearly number for the site, no date; set on about 3 sites in 5)
+    s = _try("tn_stocking_n", f"{TWRA}/TWRA_Trout_Stocking_Locations/FeatureServer/0",
+             fields="StreamName,StockingProgram,WaterClass,Species,DelayedHarvestSeason,DailyPermitRequired,NumStocked")
     if len(s):
         s = s[s.StreamName.fillna("").str.strip().ne("")]
         sp = s.Species.fillna("").str.split("_").map(lambda v: " and ".join([", ".join(v[:-1]), v[-1]] if len(v) > 2 else v))
@@ -1048,7 +1976,10 @@ def _tn():
         dh_ = ~s.DelayedHarvestSeason.map(none).astype(bool)
         _stocked(s[~lake], s.StreamName.str.strip()[~lake], "TN:" + s.StockingProgram.fillna("Seasonal").astype(str).str.lower()[~lake],
                  [l_ + " (TWRA)" for l_, k_ in zip(label, lake) if not k_], dh=dh_[~lake].values,
-                 dh_text=s.DelayedHarvestSeason.where(dh_, None)[~lake].values)
+                 dh_text=s.DelayedHarvestSeason.where(dh_, None)[~lake].values,
+                 fish=pd.to_numeric(s.NumStocked, errors="coerce").where(lambda v: v > 0)[~lake].values
+                 if "NumStocked" in s else None, fish_year=THIS_YEAR, fish_kind="planned",
+                 fish_key=["TN|" + _wkey(n_) for n_ in s.StreamName.str.strip()[~lake]])
     # TWRA's wadeable-stream electrofishing samples (one row per species per sample, 1996-2022). A sample of 2+ other
     # species and no trout is a no-trout record, as Connecticut's are
     f = _try("tn_surveys", f"{TWRA}/TADS_WadeSites2022/FeatureServer/0", fields="SITECODE,WATERNAME,YEAR_1,Common_Name,NUM_FISH")
@@ -1627,13 +2558,16 @@ def _ca_plan():
 
 _BY_SOURCE = (("cdfw_trout", _ca_plan), ("ct_trout", _ct), ("vt_trout", _vt), ("va_trout", _va), ("ga_trout", _ga), ("wy_trout", _wy),
               ("id_trout", _id), ("pa_trout", _pa), ("de_trout", _de), ("ebci_trout", _ebci), ("nc_trout", _nc),
-              ("tn_trout", _tn), ("grsm_trout", _grsm), ("ny_trout", _ny), ("or_trout", _or), ("wa_trout", _wa), ("tu_brook_trout", _tu))       # state designations first: a reach's label is the first that covers it
+              ("tn_trout", _tn), ("grsm_trout", _grsm), ("ny_trout", _ny), ("or_trout", _or), ("wa_trout", _wa), ("wv_trout", _wv), ("ma_trout", _ma), ("ri_trout", _ri), ("md_trout", _md),
+              ("sc_trout", _sc), ("nj_trout", _nj), ("mt_trout", _mt), ("co_trout", _co), ("ut_trout", _ut), ("nv_trout", _nv),
+              ("nm_trout", _nm), ("az_trout", _az), ("nh_trout", _nh), ("ky_trout", _ky),
+              ("tu_brook_trout", _tu))       # state designations first: a reach's label is the first that covers it
 _done = None
 def _load():
     global _done
     if _done is None:
         ev, wa = [], []
-        del _stk[:], _sal_ev[:], _sal_wa[:], _lists[:]
+        del _stk[:], _sal_ev[:], _sal_wa[:], _lists[:], _events[:]
         for src, fn in _BY_SOURCE + (("streamnet", _streamnet),):
             if has(src) if src != "streamnet" else any(has(x) for x in _SN_STATES):
                 before, k0, s0, w0 = netfetch.stale_names(), len(_stk), len(_sal_ev), len(_sal_wa)
