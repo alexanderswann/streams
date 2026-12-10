@@ -821,8 +821,10 @@ line of each route whose drive runs on them ("⚠ Teton Park Road closed for win
   `trailheads.gpkg`.
 - `10_sun.py` (per range): hours of direct sun on the water on July 15, from horizons traced in 36 directions out to
   3 km, and `northness`, the aspect of the mountainside within 1 km. Trees aren't in it; `11_context.py` adds them.
-- `11_context.py`: fire perimeters since 2016 (CAL FIRE in LA, NIFC elsewhere, WFIGS for this year's, else the
-  Forest Service BAER map's outline), each reach's soil burn severity (BAER) and the USGS post-fire debris-flow hazard
+- `11_context.py`: fire perimeters since 2016 (CAL FIRE in California with WFIGS for this year's; elsewhere NIFC's
+  history and WFIGS's all-years wildfires, the history being thin after 2019; else the Forest Service BAER map's
+  outline), each reach's burn severity (BAER's soil burn severity, else LANDFIRE's annual disturbance, whose CONUS
+  zips for 2020 on are kept in `data/raw/_national/landfire_dist`) and the USGS post-fire debris-flow hazard
   below burns of the last 4 years, USFS tree canopy cover (NLCD TCC, latest year), USGS real-time gauges against the
   daily percentiles for today's date (and CDEC's two Piru Creek gauges in LA), wilderness and land ownership, critical
   habitat for stream species, designated trout waters, trout evidence, springs, the August mean air temperature along
@@ -989,10 +991,12 @@ loses score only where the harm is near-certain; when unsure, a possible trout s
   minute ridden counted twice (`RIDE_REMOTENESS`): most anglers walk in, so a road closed to cars keeps most out.
 - **burn:** fire since 2016, ×0.4 if ≤2 years ago, ×0.9 if 3–5, nothing after (the user's choice, 2026-11-30: trout
   connected to unburned water recover in about 1–4 years; until then ×0.7 at 3–5 and ×0.9 at 6–9), scaled by the fire's soil burn severity
-  where the Forest Service mapped it (BAER): high 100%, moderate 75%, low 40%, very low 15%. A channel takes the ash
+  where the Forest Service mapped it (BAER), else the burn severity LANDFIRE's annual disturbance gives fires since
+  2020 (2026-12-10): high 100%, moderate 75%, low 40%, very low 15%. A channel takes the ash
   of the slopes above it, so the USGS post-fire debris-flow hazard sets a floor (high 100%, moderate 75%, low 40%),
-  and marks down a reach below a burn too. Where neither maps the severity, the fire marks nothing down; the BAER layer
-  holds only recent fires, so that is most of LA's 2017–2022 fires (Thomas, Bobcat, Woolsey) and all outside LA.
+  aged from its own fire's year, and marks down a reach below a burn too (the stronger of the two terms counts). Where none maps the severity, the fire marks nothing down: the fires before
+  2020 that BAER didn't map (LA's Thomas and Woolsey fires; they count for nothing by now anyway) and the newest ones
+  until LANDFIRE publishes their year.
 - **trout:** ×1.2 with evidence of trout (found in the last 10 years by a state survey, stocking or an iNaturalist
   sighting, with no later survey finding none) or on a designated trout water or wild trout patch. A survey that found
   no trout marks nothing down (a later survey of the reach often finds them); the popups still list empty samples.

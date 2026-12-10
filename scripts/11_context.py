@@ -1,8 +1,10 @@
 """Context layers for all study areas, plus per-reach / per-drop attributes:
   - Fire perimeters since FIRE_SINCE (burn scars degrade trout habitat for years): CAL FIRE's historic perimeters
-    (published once a year), this year's interagency perimeters (WFIGS), and for a fire in neither the outline of its
-    Forest Service BAER soil burn severity map
-  - Soil burn severity (BAER) of a reach's latest fire, and the USGS post-fire debris-flow hazard below recent burns
+    (published once a year) and this year's interagency perimeters (WFIGS) in California; elsewhere the interagency
+    history (NIFC) and WFIGS's all-years wildfires (the history is thin after 2019); and for a fire in none the outline
+    of its Forest Service BAER soil burn severity map
+  - Burn severity of a reach's latest fire: BAER's soil burn severity, else LANDFIRE's annual disturbance severity
+    (burn_sev_src says which), and the USGS post-fire debris-flow hazard below recent burns
   - USFS tree canopy cover (NLCD TCC, latest year, so it reflects recent fires) along each reach: riparian shade
   - USGS real-time streamflow gauges vs. the daily percentiles for today's date (USGS Water Data APIs), plus CDEC's
     two Piru Creek gauges (above Pyramid Lake, and the dam's release to lower Piru Creek)
@@ -143,18 +145,25 @@ else:
     fires = gpd.GeoDataFrame({"fire": pd.Series(dtype=str), "year": pd.Series(dtype=int), "acres": pd.Series(dtype=float),
                               "src": pd.Series(dtype=str)}, geometry=[], crs=CRS)
 # CAL FIRE publishes once a year: this year's fires come from the interagency year-to-date perimeters (WFIGS), and a
-# fire in neither from the outline of its Forest Service BAER soil burn severity map (e.g. the 2026 Bouquet Fire)
+# fire in neither from the outline of its Forest Service BAER soil burn severity map (e.g. the 2026 Bouquet Fire).
+# Outside California the history layer stops being whole after 2019 (counted 2026-12-10: 2,555-3,533 perimeters a year
+# for 2016-19, then 151 for 2020 and 31-60 a year for 2021-24), so there the wildfires come from WFIGS's all-years
+# layer (1,380 of 10+ acres in 2020 alone: Oregon's Labor Day fires), each fire the history layer lacks by name and year
 SEV = {"Very Low or Unburned": 0.15, "Low": 0.4, "Moderate": 0.75, "High": 1.0}   # share of the full burn penalty
 known = set(zip(fires.fire.str.lower(), fires.year))
-wf = esri("https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_YearToDate/"
-          "FeatureServer/0", where="attr_IncidentTypeCategory = 'WF'",
-          fields="poly_IncidentName,poly_GISAcres,attr_FireDiscoveryDateTime", what="WFIGS perimeters")
+WF_WHAT = "WFIGS perimeters" if has("cal_fire") else "WFIGS perimeters (all years)"
+wf = esri("https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/"
+          + ("WFIGS_Interagency_Perimeters_YearToDate" if has("cal_fire") else "WFIGS_Interagency_Perimeters") + "/FeatureServer/0",
+          where="attr_IncidentTypeCategory = 'WF'"
+                + ("" if has("cal_fire") else f" AND attr_FireDiscoveryDateTime >= DATE '{FIRE_SINCE}-01-01'"),
+          fields="poly_IncidentName,poly_GISAcres,attr_FireDiscoveryDateTime", what=WF_WHAT)
 if len(wf):
     wf = wf.assign(fire=wf.poly_IncidentName.str.strip().str.title(), acres=wf.poly_GISAcres.astype(float),
                    year=pd.to_datetime(wf.attr_FireDiscoveryDateTime, unit="ms").dt.year)
+    wf = wf[wf.fire.notna().values & wf.year.notna().values].assign(geometry=lambda d: d.geometry.buffer(0))
     wf = wf[(wf.acres >= 10).values & np.array([(f.lower(), y) not in known for f, y in zip(wf.fire, wf.year)], bool)]
     wf = wf.dissolve(by=["fire", "year"], as_index=False, aggfunc={"acres": "max"}).assign(
-        src="WFIGS" + netfetch.asof("WFIGS perimeters"))
+        src="WFIGS" + netfetch.asof(WF_WHAT))
     known |= set(zip(wf.fire.str.lower(), wf.year))
 baer = esri("https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_BurnedAreaEmergencyResponse_01/MapServer/1",
             fields="baer_name,soil_burn_severity,est_containment_date,created_date", what="BAER burn severity")
@@ -176,10 +185,14 @@ if len(baer):
 if len(wf):
     fires = gpd.GeoDataFrame(pd.concat([fires, wf[["fire", "year", "acres", "src", "geometry"]]], ignore_index=True), crs=CRS)
 fires["year"] = fires.year.astype(int)
+# the history layer gives a perimeter of unknown year as 9999: no age, so no burn term (until 2026-12-10 such fires
+# counted as this year's, x0.4 on 64 reaches of the Oregon Cascades' map, most of them "Unknown" or "Lightly Burned")
+print("fires of no known year left out:", sorted(set(fires[fires.year > dt.date.today().year].fire)))
+fires = fires[fires.year <= dt.date.today().year]
 fires.to_crs(4326).to_file(f"{CTX}/fires.gpkg")
 print("fires", len(fires), fires.src.value_counts().to_dict(), "| big:",
       sorted(fires[fires.acres > 5000].apply(lambda r: f"{r.fire} {r.year}", axis=1)),
-      "| added this year:", sorted(f"{r.fire} {r.year} ({r.acres:.0f} ac)" for r in fires[~fires.src.str.startswith(HIST)].itertuples()
+      "| added (WFIGS, BAER):", sorted(f"{r.fire} {r.year} ({r.acres:.0f} ac)" for r in fires[~fires.src.str.startswith(HIST)].itertuples()
                                    if r.acres >= 100))
 print("BAER burn severity polygons", len(baer), sorted(set(baer.fire + " " + baer.year.astype(str))) if len(baer) else [])
 # USGS post-fire debris-flow hazard (combined likelihood and volume class) for channels below burns of the last 4
@@ -191,6 +204,91 @@ if len(dfh):
     dfh["year"] = pd.to_numeric(dfh.fire_id.str.extract(r"((?:19|20)\d\d)")[0], errors="coerce")
     dfh = dfh[dfh.hz.notna() & (dfh.year >= dt.date.today().year - 4)][["hz", "year", "geometry"]]
 print("debris-flow hazard segments", len(dfh))
+
+# Burn severity where BAER didn't map a fire: LANDFIRE's final annual disturbance (30 m, every wildfire LANDFIRE mapped
+# that fiscal year, October to September: Dist24 holds fires of late 2023 and of 2024), its severity from MTBS, RAVG, BARC,
+# the Park Service or LANDFIRE's own dNBR. BAER keeps the first claim (it maps the soil, which is what feeds the floods
+# that harm trout; LANDFIRE's severity is the vegetation's), and a fire neither maps still marks nothing down (scoring.py).
+# Added 2026-12-10 (gap #5 of the data inventory: of the fires outside California since 2020 only BAER's few had a
+# severity). The CONUS zips (about 100 MB a year) are kept in NATIONAL and read in place, a box at a time.
+# Fires of 2020 count for nothing in the score from 2026 (scoring.BURN_YEARS) and get a severity for the popups only.
+LF_DIST = {2020: "LF2020_Dist20", 2021: "LF2022_Dist21", 2022: "LF2022_Dist22", 2023: "LF2023_Dist23",
+           2024: "LF2024_Dist24", 2025: "LF2025_Dist25"}     # fiscal year -> LANDFIRE's product (the version that holds it)
+# as BAER's (SEV); "Increased Green" and "No Severity" carry none, and no prescribed fire counts. Products before LF 2022
+# have an older legend: DIST_YEAR and SOURCE1 for CALENDAR_YR and PRIMARY_SOURCE, "Medium" for "Moderate", and mixed
+# classes ("Low-Medium", "High-Medium" ...), each counted midway between its two
+LF_SEV = {"Unburned/Low": 0.15, "Low": 0.4, "Moderate": 0.75, "High": 1.0}
+LF_SEV_OLD = {"Medium": 0.75, "Low-Medium": 0.575, "Medium-Low": 0.575, "Medium-High": 0.875, "High-Medium": 0.875}
+LF_FIRE = {"Fire", "Wildfire", "Wildland Fire Use", "Wildland Fire"}
+LF_DIR = f"{NATIONAL}/landfire_dist"
+LF_RANK = {v: i + 1 for i, v in enumerate(sorted(set(LF_SEV.values()) | set(LF_SEV_OLD.values())))}   # severity -> 1..9
+
+
+def lf_zip(name):
+    """LANDFIRE's CONUS zip for one product, downloaded once (a part file renamed when whole), or None with a NOTE."""
+    z = f"{LF_DIR}/{name}_CONUS.zip"
+    if os.path.exists(z):
+        return z
+    os.makedirs(LF_DIR, exist_ok=True)
+    try:
+        with netfetch.get(f"https://landfire.gov/data-downloads/CONUS_Disturbance/{name}_CONUS.zip", headers=UA,
+                          stream=True, timeout=600) as r:
+            r.raise_for_status()
+            with open(z + ".part", "wb") as f:
+                for chunk in r.iter_content(1 << 20):
+                    f.write(chunk)
+        os.replace(z + ".part", z)
+        return z
+    except Exception as e:      # no copy: that year's fires keep BAER's severity only
+        netfetch.note(f"LANDFIRE {name} not downloaded ({type(e).__name__}): its fires have BAER's burn severity only")
+        return None
+
+
+def lf_severity():
+    """The wildfire severity LANDFIRE mapped in the study area since 2020: polygons of (year, sev), in CRS."""
+    import zipfile, rasterio.features
+    from rasterio.warp import transform_bounds
+    parts = []
+    for fy, name in LF_DIST.items():
+        z = lf_zip(name)
+        if z is None:
+            continue
+        with zipfile.ZipFile(z) as zf:
+            csv = next(n for n in zf.namelist() if n.lower().endswith(".csv") and "/csv_data/" in n.lower())
+            leg = pd.read_csv(zf.open(csv), encoding="utf-8-sig", dtype=str)
+            tif = next(n for n in zf.namelist() if n.lower().endswith(".tif"))
+        leg = leg.rename(columns={"DIST_YEAR": "CALENDAR_YR", "SOURCE1": "PRIMARY_SOURCE"})
+        sev_ = {**LF_SEV, **LF_SEV_OLD}
+        leg = leg[leg.DIST_TYPE.isin(LF_FIRE) & leg.SEVERITY.isin(sev_)
+                  & ~leg.PRIMARY_SOURCE.fillna("").str.contains("Prescribed", case=False)]
+        # one code per (calendar year, severity) for the polygons: year * 10 + the severity's rank
+        code = {int(v): int(y) * 10 + LF_RANK[sev_[s]] for v, y, s in zip(leg.VALUE, leg.CALENDAR_YR, leg.SEVERITY)}
+        with rasterio.open(f"/vsizip/{z}/{tif}") as src:
+            b = transform_bounds(CRS, src.crs, *area_u.bounds)
+            win = from_bounds(*b, src.transform).round_offsets().round_lengths()
+            a = src.read(1, window=win, boundless=True, fill_value=0)
+            tr, lcrs = src.window_transform(win), src.crs
+        lut = np.zeros(1 << 16, np.int32)
+        for v, c in code.items():
+            lut[v & 0xFFFF] = c
+        c_ = lut[a.astype(np.int64) & 0xFFFF]
+        if not c_.any():
+            continue
+        shp = [(shapely.geometry.shape(g), int(v)) for g, v in rasterio.features.shapes(c_, mask=c_ > 0, transform=tr)]
+        p_ = gpd.GeoDataFrame({"code": [v for _, v in shp]}, geometry=[g for g, _ in shp], crs=lcrs).to_crs(CRS)
+        parts.append(p_)
+        print(f"LANDFIRE {name}: {len(p_)} wildfire severity polygons, {int((c_ > 0).sum()) * 0.2224:,.0f} acres")
+    if not parts:
+        return gpd.GeoDataFrame({"year": pd.Series(dtype=int), "sev": pd.Series(dtype=float)}, geometry=[], crs=CRS)
+    p_ = pd.concat(parts, ignore_index=True)
+    p_ = p_.assign(year=p_.code // 10, sev=(p_.code % 10).map({r: v for v, r in LF_RANK.items()}))
+    p_ = p_[p_.intersects(area_u)]
+    return gpd.GeoDataFrame(p_.dissolve(by=["year", "sev"], as_index=False)[["year", "sev", "geometry"]]
+                            .explode(index_parts=False, ignore_index=True), crs=CRS)
+
+
+lfsev = lf_severity()
+print("LANDFIRE burn severity polygons", len(lfsev), lfsev.year.value_counts().sort_index().to_dict() if len(lfsev) else {})
 
 # ---- springs and seeps (NHD points, FType 458) from every range's NHD download ----
 sp_ = [gpd.read_file(p_).to_crs(CRS) for p_ in (f"{raw_dir(r)}/nhd_points.gpkg" for r in REGIONS) if os.path.exists(p_)]
@@ -1114,16 +1212,43 @@ def attrs(gdf, key, buf, region=None):
                                     .length / max(line_[k_].length, 1e-9)) >= OWN_SHARE - 1e-9:
                     water.setdefault(k_, set()).add(x_)
         out["spp_water"] = out[key].map({k_: ", ".join(troutspecies.ordered(v)) for k_, v in water.items()})
-    if len(baer):   # area-weighted soil burn severity of the reach's latest fire, where BAER mapped it (>= 30 % cover)
+    if len(baer):   # area-weighted soil burn severity of the reach's latest fire, where BAER mapped it (>= 30 % cover):
+        # BAER's maps of that year on the reach, whatever their name. Until 2026-12-10 the name had to match the
+        # perimeter's, and a complex BAER mapped as one (Virginia's North Zone Complex, 2024) lost its severity on the
+        # reaches whose latest perimeter is one of its fires (Capon, Waterfall Mountain: WFIGS's all-years layer)
         x = gpd.overlay(g, baer, how="intersection", keep_geom_type=True)
         if len(x):
             x["a"] = x.area
             x["w"] = x.sev * x.a
-            agg = x.groupby([key, "fire", "year"])[["w", "a"]].sum()
+            agg = x.groupby([key, "year"])[["w", "a"]].sum()
             agg = agg[agg.a.values / g.set_index(key).area.reindex(agg.index.get_level_values(0)).values >= 0.3]
-            lk = {(k_, f.lower(), int(y)): round(w / a, 2) for (k_, f, y), w, a in zip(agg.index, agg.w, agg.a)}
-            out["burn_sev"] = [lk.get((k_, str(f).lower(), int(y)), np.nan) if pd.notna(y) else np.nan
-                               for k_, f, y in zip(out[key], out.burn_fire, out.burn_year)]
+            lk = {(k_, int(y)): round(w / a, 2) for (k_, y), w, a in zip(agg.index, agg.w, agg.a)}
+            out["burn_sev"] = [lk.get((k_, int(y)), np.nan) if pd.notna(y) else np.nan
+                               for k_, y in zip(out[key], out.burn_year)]
+    if "burn_sev" not in out:
+        out["burn_sev"] = np.nan
+    out["burn_sev_src"] = np.where(out.burn_sev.notna(), "BAER", None)
+    # where BAER has none: LANDFIRE's severity of the same year inside the reach's latest fire's perimeter, area-weighted
+    # over the reach's buffer, where it covers >= 30 % of it (as BAER's)
+    need = out.burn_sev.isna().to_numpy() & out.burn_year.notna().to_numpy() & out.burn_year.isin(lfsev.year).to_numpy()
+    if len(lfsev) and need.any():
+        gn = g[need].merge(out.loc[need, [key, "burn_fire", "burn_year"]], on=key)
+        per = fire_s.drop_duplicates(["fire", "year"]).set_index(["fire", "year"]).geometry
+        gn["geometry"] = shapely.intersection(gn.geometry.values,
+                                              per.reindex(list(zip(gn.burn_fire, gn.burn_year.astype(int)))).values)
+        gn = gn[~gn.geometry.is_empty & gn.geometry.notna()]
+        x = gpd.overlay(gn, lfsev, how="intersection", keep_geom_type=True)
+        x = x[x.year.astype(int).values == x.burn_year.astype(int).values]
+        if len(x):
+            x["a"] = x.area
+            x["w"] = x.sev * x.a
+            agg = x.groupby(key)[["w", "a"]].sum()
+            agg = agg[agg.a.values / g.set_index(key).area.reindex(agg.index).values >= 0.3]
+            lf = (agg.w / agg.a).round(2)
+            fill = out[key].map(lf).to_numpy(float)
+            take = np.isnan(out.burn_sev.to_numpy(float)) & ~np.isnan(fill)
+            out.loc[take, "burn_sev"] = fill[take]
+            out.loc[take, "burn_sev_src"] = "LANDFIRE"
     if len(dfh):    # highest post-fire debris-flow hazard on the channel
         dj = gpd.sjoin(g, dfh, predicate="intersects")
         if len(dj):

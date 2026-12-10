@@ -29,7 +29,7 @@ LBL = dict(
     flow="TNC Natural Flows model" if has("tnc_flows") else "NHDPlus mean flow × this area's gauge records",
     falls="Waterfalls &amp; swimming holes: known (OSM, USGS, " + ("CDFW surveys, " if has("cdfw_pad") else "")
           + "guidebooks), likely and possible pools",
-    fires="Fire perimeters since 2016 (" + ("CAL FIRE" if has("cal_fire") else "NIFC") + "; this year's: WFIGS, BAER)",
+    fires="Fire perimeters since 2016 (" + ("CAL FIRE; this year's: WFIGS" if has("cal_fire") else "NIFC, WFIGS") + ", BAER)",
     fire_src="CAL FIRE" if has("cal_fire") else "NIFC",
     trout_waters="CDFW Wild / Heritage Trout Waters" if CA else "Trout waters (state designations, brook trout patches)",
     access="Restricted or no public access (" + ("CPAD" if has("cpad") else "PAD-US") + ")",
@@ -646,7 +646,7 @@ LBL["acc_asof"] = ("Times for summer (mid-July)" if _rc is None else
 # ---- merged exports ----
 ACCESS = ["drive_min", "drive_km", "th_road", "th_lat", "th_lon", "bike_min", "bike_check", "bike_check_min", "walk_min",
           "approach_min", "th_closed"]
-CONTEXT = ["sun_hours", "shade_pct", "northness", "canopy_pct", "air_aug", "burn_fire", "burn_year", "burn_sev", "debris_flow",
+CONTEXT = ["sun_hours", "shade_pct", "northness", "canopy_pct", "air_aug", "burn_fire", "burn_year", "burn_sev", "burn_sev_src", "debris_flow",
            "trout_water", "trout_found", "trout_absent", "trout_survey", "trout_ev", "brook_water", "brook_found", "crit_habitat",
            "wilderness", "non_fs_land", "cpad_access", "spp_found", "spp_water"]
 FLOWC = ["water_class", "dry_cfs", "dry_cfs_drought", "flow_years", "flow_src", "below_dam",   # 05b_flow.py
@@ -933,9 +933,11 @@ def summer_flow(r):
             + (f" · {gauge}" if gauge else "") + f" · NHD: {r.flow}")
 
 
-def sev_label(v):
-    return ("mostly high soil burn severity" if v >= 0.85 else "moderate to high soil burn severity" if v >= 0.6
-            else "low to moderate soil burn severity" if v >= 0.3 else "very low soil burn severity")
+def sev_label(v, src=None):
+    """BAER maps the soil's burn severity, LANDFIRE the vegetation's (11_context.py, burn_sev_src)"""
+    what = "burn severity (LANDFIRE)" if src == "LANDFIRE" else "soil burn severity"
+    return ("mostly high " if v >= 0.85 else "moderate to high " if v >= 0.6
+            else "low to moderate " if v >= 0.3 else "very low ") + what
 
 
 # how this area's water-temperature estimate is made (watertemp.py), for the popups
@@ -1475,9 +1477,11 @@ props = pd.DataFrame({
            for a, f, w, k in zip(pd.to_numeric(s_show.air_aug), s_show.heat_factor, pd.to_numeric(s_show.water_aug),
                                  s_show["warm_factor"] if "warm_factor" in s_show else [1.0] * len(s_show))],
     "burn": [" · ".join(x for x in (
-                 f"{f} fire {y:.0f}" + (f" ({sev_label(sv)})" if pd.notna(sv) else "") if pd.notna(y) else "",
+                 f"{f} fire {y:.0f}" + (f" ({sev_label(sv, ss)})" if pd.notna(sv) else "") if pd.notna(y) else "",
                  f"⚠ debris-flow hazard {dfl}" if isinstance(dfl, str) else "") if x)
-             for f, y, sv, dfl in zip(s_show.burn_fire, s_show.burn_year, pd.to_numeric(s_show.burn_sev), s_show.debris_flow)],
+             for f, y, sv, ss, dfl in zip(s_show.burn_fire, s_show.burn_year, pd.to_numeric(s_show.burn_sev),
+                                          s_show["burn_sev_src"] if "burn_sev_src" in s_show else [None] * len(s_show),
+                                          s_show.debris_flow)],
     # the brook trout designation the size term reads (scoring.brook_water), where another designation is the label
     "tr": [" · ".join(x for x in (t if isinstance(t, str) else "", b if isinstance(b, str) and b != t else "",
                                   e if isinstance(e, str) else "") if x)

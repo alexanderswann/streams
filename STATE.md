@@ -124,7 +124,7 @@ means it was measured on every map before it went in.
 |---|---|---|---|
 | The score | 100 x water x (0.30 size + 0.30 thermal + 0.15 gradient + 0.25 remoteness) x burn x trout x heat x channel, capped at 100 | `scripts/scoring.py:3` | |
 | Trout | x1.2 with trout found in the last 10 years (no later survey finding none) or on a designated trout water or wild trout patch; a survey that found none marks nothing down | `scripts/scoring.py:339` | `945d3ac` |
-| Burn | fire 2 years ago or less x0.4, 3-5 x0.9, 6+ nothing (the user's "Burn recovery", 2026-11-30; until then 3-5 x0.7, 6-9 x0.9), scaled by the mapped soil burn severity; unmapped severity marks nothing down | `scripts/scoring.py:BURN_YEARS` | `945d3ac`, (this commit) |
+| Burn | fire 2 years ago or less x0.4, 3-5 x0.9, 6+ nothing (the user's "Burn recovery", 2026-11-30; until then 3-5 x0.7, 6-9 x0.9), scaled by the mapped burn severity (BAER, else LANDFIRE's for fires since 2020, 2026-12-10); unmapped severity marks nothing down | `scripts/scoring.py:BURN_YEARS` | `945d3ac`, (this commit) |
 | Gradient best band: 1-8 %, nothing 10 points past it; on wild brook trout water 1-12 % (the user's "Steep brook creeks", 2026-11-30) | 8 %, 12 % | `scripts/scoring.py:GRAD_TOP` | (this commit) |
 | Heat | from 29 °C (84 °F) of August air down to x0.2 at 30.5 °C (87 °F); never where trout are known or below a dam | `scripts/scoring.py:165` | |
 | Built channel by name | x0.2, never where trout are recorded | `scripts/scoring.py:352` | |

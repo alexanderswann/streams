@@ -778,7 +778,8 @@ SOURCES = [
     S("nifc", "fires", "Interagency fire perimeters (history and this year, WFIGS)",
       "National Interagency Fire Center", "https://data-nifc.opendata.arcgis.com/",
       "Every agency's fire perimeters in one layer, and this year's perimeters as fires burn.",
-      "Fire perimeters since 2016 outside California, and this year's everywhere.", "all",
+      "Fire perimeters since 2016 outside California (the history layer, and WFIGS's all-years wildfires: the history "
+      "is thin after 2019), and this year's everywhere.", "all",
       "No licence stated on the layers (a disclaimer only).", None,
       "National Interagency Fire Center", hosts=("services3.arcgis.com/T4QMspbfLg3qTGWY",)),
     S("baer", "fires", "Burned Area Emergency Response (BAER) soil burn severity", "USDA Forest Service",
@@ -790,6 +791,14 @@ SOURCES = [
       "Modelled likelihood and size of debris flows below recent burns.",
       "The debris-flow hazard below recent fires in the popups.", "all", PUBLIC_USGS, USGS_TERMS,
       "U.S. Geological Survey", hosts=("services.arcgis.com/v01gqwM5QqNysAAi",)),
+    S("landfire_dist", "fires", "LANDFIRE Annual Disturbance (2020 on)", "LANDFIRE (USDA Forest Service and U.S. Department "
+      "of the Interior), produced at USGS EROS", "https://doi.org/10.5066/P1XVKXRL",
+      "Each year's disturbances at 30 m, with the burn severity of the wildfires (from MTBS, RAVG, BARC, the Park "
+      "Service or LANDFIRE's own dNBR).",
+      "The burn severity of a fire since 2020 that the Forest Service's BAER didn't map, in the fish score's burn term "
+      "and the popups.", "all",
+      "Public domain: CC0 1.0 (the products' metadata: \"no use constraints\").", "https://landfire.gov",
+      "LANDFIRE, U.S. Department of the Interior and U.S. Department of Agriculture", hosts=("landfire.gov",)),
 
     # ---- land ----
     S("padus", "land", "Protected Areas Database of the United States (PAD-US) 4.1",

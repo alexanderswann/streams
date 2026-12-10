@@ -72,10 +72,11 @@ fish_score (0-100) = 100 x water x (0.30 size + 0.30 thermal + 0.15 gradient + 0
   remoteness typical bike+hike approach along the reach, 0 -> 120+ minutes, each minute ridden counted RIDE_REMOTENESS
              times: most anglers walk in, so a road closed to cars keeps most of them out
   burn       fire since 2016: <=2 years ago x0.4, 3-5 x0.9, 6+ nothing (BURN_YEARS), scaled by the fire's soil burn severity where the
-             Forest Service mapped it (BAER): high 100%, moderate 75%, low 40%, very low 15%. A channel also takes the
+             Forest Service mapped it (BAER), else LANDFIRE's burn severity for fires since 2020 (11_context.py,
+             2026-12-10): high 100%, moderate 75%, low 40%, very low 15%. A channel also takes the
              ash and sediment of the burned slopes above it, so the USGS post-fire debris-flow hazard sets a floor (high
-             100%, moderate 75%, low 40%), and a reach below a recent burn that didn't burn itself is penalised from the
-             hazard's fire year. Where neither maps the severity, the fire marks nothing down (burn_factor): a burn of
+             100%, moderate 75%, low 40%) aged from the hazard's own fire year: the term is the stronger of the reach's own
+             fire and the hazard below a recent burn (a reach that didn't burn, or burned in an older fire). Where neither maps the severity, the fire marks nothing down (burn_factor): a burn of
              unknown severity is no near-certain harm. On LA's burned creeks with no severity map (the 2017-2022 fires:
              the BAER layer holds only recent ones) trout were recorded after the fire on 12% of those draining 10 km2
              or more, against 9% of unburned ones (2026-11-22)
@@ -205,7 +206,7 @@ BURN_YEARS = ((2, 0.4), (5, 0.9))
 
 
 def burn_factor(year, sev=None):
-    """The burn term from the fire's year and its severity (0-1, BAER or the debris-flow hazard). A severity nobody
+    """The burn term from the fire's year and its severity (0-1, BAER, LANDFIRE or the debris-flow hazard). A severity nobody
     mapped counts as none: the fire marks nothing down (module docstring)."""
     yrs = THIS_YEAR - year
     f = np.where(pd.isna(year), 1.0, np.select([yrs <= y for y, _ in BURN_YEARS], [v for _, v in BURN_YEARS], 1.0))
@@ -815,10 +816,12 @@ def score(s, left_out=None):
     dfl = s["debris_flow"].fillna("").astype(str) if "debris_flow" in s else pd.Series("", index=s.index)
     d_sev = dfl.str.split(" ").str[0].map(DEBRIS)
     d_year = pd.to_numeric(dfl.str.extract(r"((?:19|20)\d\d)")[0], errors="coerce")
-    sev = pd.Series(np.fmax(num(s, "burn_sev").values, d_sev.values), index=s.index)
-    year = num(s, "burn_year").fillna(d_year)
-    sev = sev.where(num(s, "burn_year").notna() | d_year.isna(), d_sev)   # below a burn: the hazard is the severity
-    burn = burn_factor(year, sev)
+    # the stronger of the reach's own latest fire (its year, its mapped severity) and the debris-flow hazard below a
+    # recent burn (that hazard's fire year, its class). Until 2026-12-10 the hazard's class was aged by the reach's own
+    # fire year when it had one, so a creek in a 2020 perimeter below a 2026 burn's hazard counted the hazard 6 years
+    # old (the Clackamas below the Riverside Fire, once WFIGS's all-years perimeters reached Oregon); for one fire the
+    # two give the same term as before
+    burn = np.fmin(burn_factor(num(s, "burn_year"), num(s, "burn_sev")), burn_factor(d_year, d_sev))
     trout, heat, chan = trout_factor(s), heat_factor(s), channel_factor(s)
     warm_f = warm_factor(s, wt, tw)
     s = s.copy()
