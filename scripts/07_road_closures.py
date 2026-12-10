@@ -50,7 +50,9 @@ be left out with only a print (run_late.sh then keeps the last whole closure lis
 import json, os, re, time, datetime as dt, requests, shapely, numpy as np, pandas as pd, geopandas as gpd, networkx as nx
 from shapely.geometry import LineString, Point, box, shape
 from shapely.ops import substring
-from config import REGIONS, CRS, EPSG, ROOT, MAP_OUT, MIN_RELIEF_M, AREA_COUNTIES, raw_dir, has
+from config import REGIONS, CRS, EPSG, ROOT, MAP_OUT, AREA_COUNTIES, raw_dir, has
+from areaterrain import min_relief_m
+MIN_RELIEF_M = min_relief_m()
 from geomatch import relief_at
 import netfetch
 CA = has("ca_closures")

@@ -24,7 +24,9 @@ Map attribution: trails and fire roads (c) OpenStreetMap contributors (ODbL), US
 """
 import os, re, time, requests, numpy as np, pandas as pd, geopandas as gpd, rasterio, shapely
 from scipy.ndimage import maximum_filter, minimum_filter
-from config import REGIONS, CRS, ROOT, SHARED, raw_dir, has, MIN_RELIEF_M
+from config import REGIONS, CRS, ROOT, SHARED, raw_dir, has
+from areaterrain import min_relief_m
+MIN_RELIEF_M = min_relief_m()     # worked out from the map's own creeks' relief (areaterrain.py)
 from geomatch import wilderness_path
 import trailrules
 
