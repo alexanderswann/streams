@@ -42,38 +42,64 @@ SEA_M = 0.5
 SEA_MAJOR_KM2 = 5
 # canals and flood-control channels catch DEM flow on the valley floor; never name a drainage after them
 ARTIFICIAL = re.compile(r"aqueduct|canal|ditch|diversion|drain\b|conduit|spreading|feeder", re.I)
+# Errata of NHD names, each keyed by the ground it lies on, never a map or box name (2026-12-03): a lon/lat box (west,
+# south, east, north) around where it was found; a box of any map that overlaps it takes it (the user kept them as
+# errata, 2026-12-02: "Keep as errata"). Until 2026-12-03 they were keyed by the box they were found in.
 # drainages whose lower reaches have no NHD name, so the trunk rule lands on a tributary
-NAME_FIX = {("santa_monica", "Garapito Creek"): "Topanga Creek",
+NAME_FIX = {((-118.95, 34.0, -118.45, 34.17), "Garapito Creek"): "Topanga Creek",
             # the basin above Pyramid Lake: Gorman Creek comes in beside the dam and took the vote from Piru Creek
-            ("piru", "Gorman Creek"): "Piru Creek",
+            ((-118.9, 34.39, -118.47, 34.86), "Gorman Creek"): "Piru Creek",
             # the Santa Clara River valley stretch of the Piru box; a short wash near the outlet won the name vote
-            ("piru", "Real Wash"): "Santa Clara River",
+            ((-118.9, 34.39, -118.47, 34.86), "Real Wash"): "Santa Clara River",
             # Cuddy Creek runs into Castac Lake at Lebec, which spills to Grapevine Creek: one drainage, as before
             # the boxes were routed together (then the box edge cut Cuddy Creek off above the lake)
-            ("piru", "Cuddy Creek"): "Grapevine Creek",
+            ((-118.9, 34.39, -118.47, 34.86), "Cuddy Creek"): "Grapevine Creek",
             # the Toccoa is the Ocoee once it is over the Tennessee line, where NHD's name won the vote in the box
             # that holds its last few kilometres; it is the Toccoa to anyone fishing it in Georgia
-            ("cohutta", "Ocoee River"): "Toccoa River",
+            ((-84.98, 34.41, -84.34, 35.02), "Ocoee River"): "Toccoa River",
             # the Little Tennessee's arm of Fontana Lake in the Smokies' le_conte box: the lake's centreline carries no
             # river name there, so the one named creek in the basin, Fishtrap Branch, won the vote, and 06_map.py
             # passed the name up the Little Tennessee, Alarka, Burningtown and Tellico creeks across the box edges
-            ("le_conte", "Fishtrap Branch"): "Little Tennessee River",
+            ((-83.64, 35.41, -83.22, 35.87), "Fishtrap Branch"): "Little Tennessee River",
             # the box reaches the desert floor, where the creek is mapped as a wash
-            ("san_gabriel", "Big Rock Wash"): "Big Rock Creek",
+            ((-118.47, 34.13, -117.54, 34.52), "Big Rock Wash"): "Big Rock Creek",
             # Bouquet Canyon's stretch through the box's north-west corner, on its way from the Sierra Pelona to the
             # Santa Clara; its channel has no NHD name, so the tributary Texas Canyon won the vote
-            ("san_gabriel", "Texas Canyon"): "Bouquet Canyon"}
+            ((-118.47, 34.13, -117.54, 34.52), "Texas Canyon"): "Bouquet Canyon"}
 # forks NHD names oddly: the East Fork is just "San Gabriel River"; the Mojave trunk here is Deep Creek's canyon
 FORK_FIX = {
             # (the East Fork San Gabriel was a fork named after Iron Fork and then Prairie Fork, and renamed here; since the
             # trunk follows NHDPlus's main path, 2026-11-20, the East Fork is the San Gabriel's trunk, as NHD names it)
             # lower Bouquet Canyon (with Haskell Canyon), from where it enters the Piru box to the Santa Clara at
             # Saugus; its channel has no NHD name. Joins the stretch upstream in the San Gabriel box (NAME_FIX)
-            ("piru", "Santa Clara River", "Santa Clara River, unnamed fork"): "Bouquet Canyon",
-            ("san_bernardino", "Mojave River", "Mojave River"): "Deep Creek",
+            ((-118.9, 34.39, -118.47, 34.86), "Santa Clara River", "Santa Clara River, unnamed fork"): "Bouquet Canyon",
+            ((-117.54, 34.05, -116.65, 34.37), "Mojave River", "Mojave River"): "Deep Creek",
             # the Little Tennessee's own stretch through Fontana Lake in the le_conte box (NAME_FIX above)
-            ("le_conte", "Little Tennessee River", "Fishtrap Branch"): "Little Tennessee River",
-            ("san_bernardino", "Mojave River", "Deep Creek"): "Upper Deep Creek"}
+            ((-83.64, 35.41, -83.22, 35.87), "Little Tennessee River", "Fishtrap Branch"): "Little Tennessee River",
+            ((-117.54, 34.05, -116.65, 34.37), "Mojave River", "Deep Creek"): "Upper Deep Creek"}
+def _here():
+    """This box (REGION) in lon/lat, for the errata above."""
+    import shapely, geopandas as gpd
+    return gpd.GeoSeries([shapely.box(*REGIONS[REGION]["bbox"])], crs=CRS).to_crs(4326).iloc[0]
+
+
+_HERE = None
+
+
+def fixed(table, *key):
+    """The erratum of `table` (NAME_FIX or FORK_FIX) for key (a name, or a drainage and a fork) whose ground overlaps
+    this box, else the key's last part."""
+    global _HERE
+    import shapely
+    if _HERE is None:
+        _HERE = _here()
+    for k, v in table.items():
+        w, s, e, n_ = k[0]          # a box shrunk by about a mile, so a neighbouring box that only shares its edge
+        if k[1:] == key and _HERE.intersection(shapely.box(w + .02, s + .02, e - .02, n_ - .02)).area > 0:   # doesn't take it
+            return v
+    return key[-1]
+
+
 def tidy(n):
     """'San Antonio Creek Channel' -> 'San Antonio Creek', 'Lytle Creek Wash' -> 'Lytle Creek'."""
     return re.sub(r"((?:Creek|River)) (?:Channel|Wash)$", r"\1", n) if n else n
@@ -428,12 +454,12 @@ def name_roots():
     for o in major.index:
         c = candidates(streams[streams.root == o], 0.8)
         n = tidy(c[0]) if c else None
-        dn[int(o)] = NAME_FIX.get((REGION, n), n)
+        dn[int(o)] = fixed(NAME_FIX, n)
     for s_ in sorted(promoted, key=lambda v: -a_full[v]):           # bigger rivers pick first
         below = chain[s_][1:]
         parent = next((c_ for c_ in below if c_ in promoted), int(outlet[s_]))
         taken = {dn.get(parent)} | {dn.get(q) for q in promoted if q != s_ and q in dn}
-        c = [NAME_FIX.get((REGION, tidy(n)), tidy(n)) for n in candidates(streams[streams.root == s_], 0.8)]
+        c = [fixed(NAME_FIX, tidy(n)) for n in candidates(streams[streams.root == s_], 0.8)]
         dn[s_] = next((n for n in c if n and n not in taken), None)
     return dn
 
@@ -461,7 +487,7 @@ for o, sub in streams[streams.drainage != MINOR].groupby("root"):
         nm = nm or f"{dname[int(o)]}, unnamed fork"
         used.add(nm)
         uname[int(u)] = nm
-uname = {u: FORK_FIX.get((REGION, dname[int(root[u])], n), n) for u, n in uname.items()}
+uname = {u: fixed(FORK_FIX, dname[int(root[u])], n) for u, n in uname.items()}
 # ---- ponds and small reservoirs ----
 # Flow paths end in every lake that holds level water (03_hydrology.py), so the basin above a pond is cut off from
 # the creek below its dam. One big enough keeps a name of its own (above); the rest were left unnamed, which drew
