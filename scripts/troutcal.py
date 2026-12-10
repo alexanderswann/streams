@@ -161,7 +161,12 @@ SPRING_MIN, EGGS_SPRING = 3, 4
 # half-months after the reach's flow peaks (its gauges' year, March-August) where it peaks at CUTT_PEAK x its typical
 # day or more, else the rainbows' window.
 CUTT_PEAK, CUTT_LEN = 1.5, 3
-SPP = {"B": "brook", "N": "brown", "R": "rainbow", "C": "cutthroat"}   # the pages' sp letters (troutspecies.CODE)
+SPP = {"B": "brook", "N": "brown", "R": "rainbow", "C": "cutthroat"}
+def sp_letters(p):
+    """The trout a reach's "sp" names (recorded here or designated) and those reported nearby ("spn": 06_map.py,
+    spread.py), as capital letters (map_calendar.js spLetters)."""
+    return (re.sub(r"[^A-Z]", "", str(p.get("sp") or "").upper())
+            + "".join(t.split(":")[0] for t in str(p.get("spn") or "").split(",") if t))   # the pages' sp letters (troutspecies.CODE)
 # ---- low oxygen below dams (a note, no part of the score: the user's choice of 2026-11-30, "Buford fall oxygen
 # note"). A bottom release can run low in oxygen in late summer and fall, before its lake turns over (TVA targets about
 # 4 mg/L below its dams, EPA's 1-day minimum). The trout-research measurement (R8, 2026-11-30) found it only in the
@@ -857,7 +862,7 @@ def spawn(p, tab, cal=None):
     if P is None:
         return []
     sw = tab.get("spawn")
-    sp = {sw["spp"][c] for c in (p.get("sp") or "").upper() if c in sw["spp"]} if sw else set()
+    sp = {sw["spp"][c] for c in sp_letters(p) if c in sw["spp"]} if sw else set()
     if P["brook"]:
         sp.add("brook")
     if not sw or not sp:
