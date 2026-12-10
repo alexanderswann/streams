@@ -45,6 +45,7 @@ import crossbox
 import areaclip      # an area that stops at a state line (config clip_state) shows nothing past it
 import approach_routes   # each reach's route from its trailhead, drawn on a click (08_hike.py builds them)
 import bedrock       # the rock under each reach and its watershed's share on limestone (11f_bedrock.py)
+import drawsmooth    # creek lines smoothed for drawing, never moved more than 3 m (drawsmooth.py)
 import channels      # built channels on their own evidence: NHD's canal areas, creeks under a city (channels.py)
 DRAINS_MIN = bedrock.DRAINS_MIN    # a popup's "Drains" line from this share of the watershed on limestone (the credit too)
 import weblib        # the pages' libraries from the site's lib/, and the offline web app (sw.js, offline.js)
@@ -1210,10 +1211,16 @@ if lw_ is not None and len(lw_):
 # the line 05e traced (its ends within 2 m of it, and 05_score's line unchanged since: the src hash): pieces drawn on
 # above (through breaks below dams, on to a lake's shore, across dams) and pieces in a lake keep today's line.
 tr_swap = {}
+# NHD HR's flowlines, for the stretches drawn on them (drawsmooth.py: a river that is water in the lidar, grid-path stretches)
+from config import raw_dir as _rawd
+_nf = [gpd.read_file(f"{_rawd(r_)}/nhd_flowlines.gpkg", columns=["ftype"]).to_crs(EPSG) for r_ in REGIONS
+       if os.path.exists(f"{_rawd(r_)}/nhd_flowlines.gpkg")]
+_nf = pd.concat(_nf, ignore_index=True) if _nf else None
+nhd_draw = drawsmooth.NHD(_nf.geometry.values, _nf.ftype.values) if _nf is not None and len(_nf) else None
 if os.path.exists(f"{MAP_OUT}/streams_traced.gpkg"):
     import hashlib
     tr_ = gpd.read_file(f"{MAP_OUT}/streams_traced.gpkg")
-    tr_ = tr_[tr_.kept.eq("traced")]
+    tr_ = tr_[tr_.kept.isin(["traced", "same"])]   # "same": traced, no stretch more than 4 m off; still lidar's line
     sc_ = read("streams_scored.gpkg")[["sid", "geometry"]]
     sc_ = gpd.GeoDataFrame(sc_, crs=4326).to_crs(EPSG).drop_duplicates("sid").set_index("sid").geometry
     tr_ = tr_[tr_.sid.isin(sc_.index)]
@@ -1240,10 +1247,15 @@ if os.path.exists(f"{MAP_OUT}/streams_traced.gpkg"):
             rep_ = shapely.ops.substring(T_, ta_, tb_)
         if rep_.geom_type != "LineString":
             continue
-        cs_ = np.asarray(rep_.simplify(4.0).coords)[:, :2]
+        cs_ = np.asarray(drawsmooth.draw(rep_, R_, nhd_draw).coords)[:, :2]   # grid-path and river-water stretches
         cs_[0], cs_[-1] = g_.coords[0][:2], g_.coords[-1][:2]
         tr_swap[s_show.index[k_]] = shapely.LineString(cs_)
-s_show = s_show.assign(geometry=shapely.set_precision(s_show.geometry.simplify(0.00008).values, 1e-5))
+# every other piece is the 10 m grid's flow path (or NHD's line): drawn on NHD HR's line where one matches it, the rest
+# smoothed, never more than 3 m off
+# (drawsmooth.py; until 2026-12-03 simplified at 0.00008 degrees, long straight runs with sharp corners)
+s_show = s_show.assign(geometry=shapely.set_precision(gpd.GeoSeries(
+    [g_ if k_ in tr_swap else drawsmooth.draw(g_, None, nhd_draw) for k_, g_ in zip(s_show.index, s_show.geometry.to_crs(EPSG).values)],
+    crs=EPSG).to_crs(s_show.crs).values, 1e-5))
 if tr_swap:
     s_show.loc[list(tr_swap), "geometry"] = shapely.set_precision(
         gpd.GeoSeries(list(tr_swap.values()), crs=EPSG).to_crs(s_show.crs).values, 1e-5)
