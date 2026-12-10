@@ -14,14 +14,18 @@ plan (cdfw_trout: the species each water is stocked with, _ca_plan; 2026-12-02).
 stock_lists(): each state's full stocking list, placed or not, which audit/scripts/stocking_recall.py holds each map to.
 
 Which sources an area has is in config.py (`sources`); all were checked against the live services on 2026-11-18:
-  ct_trout   CT DEEP: fish community samples (species per sample, wild / stocked told apart), stocked streams (with
+  ct_trout   CT DEEP: fish community samples since RECORDS_SINCE (every species per sample, wild / stocked trout told
+             apart: fish(); 2026-12-02), stocked streams (with
              the species its yearly stocking report gives each: 2026-12-02) and
              lakes (latest stocking date), fisheries management areas (Wild Trout / Trout Management Areas, trophy
              trout streams)
   vt_trout   Vermont Fish & Wildlife: brook trout waters (catchments with wild brook trout or mixed wild trout),
              the stocking search's current list (every stocked stretch, its towns, species and fish: placed on the
              water's NHD lines in its towns, _stretch; 2026-12-02), the 2021 stocking list where the search places
-             nothing. Vermont publishes no survey layer with species per site
+             nothing. Vermont's GIS has no survey layer with species per site (VT DEC's fish sites carry an IBI
+             rating and a report link only), but VT Fish & Wildlife's survey records are public with their species:
+             the "Fishes of Vermont" atlas (Vermont Center for Ecostudies, on GBIF, CC BY 4.0), not read by this
+             adapter (corrected 2026-12-02; this said Vermont published no species per site)
   va_trout   Virginia DWR: cold water stream survey (wild trout streams, classes I-IV), stocked trout reaches and lakes
              with the species stocked (its wild trout reaches with no species or frequency are not stocked; 2026-12-02)
   ga_trout   Georgia DNR: designated trout streams, recently stocked streams, this year's standardized trout sampling
@@ -44,7 +48,8 @@ Which sources an area has is in config.py (`sources`); all were checked against 
              Mountain Heritage town reaches). Not the game lands' blanket "Wild Trout Waters unless otherwise noted",
              which is drawn on every creek there. No dated stocking or survey layer is published
   tn_trout   Tennessee WRA (checked 2026-11-19): its trout stocking sites (current program, no dates), its wadeable-stream
-             electrofishing samples (species per sample, 1996-2022) and the 2016 brook trout genetics collections
+             electrofishing samples (every species per sample, 1994-2022: fish(); a sample with no trout is a no-trout
+             record only where it took all fish, TARSPP "ALL": 2026-12-02) and the 2016 brook trout genetics collections
   grsm_trout Great Smoky Mountains National Park's trout distribution (species per stream segment; the park's
              "No Fish" code marks unsampled streams and is not used; "Internal NPS Only" segments are left out)
   ebci_trout the Eastern Band of Cherokee Indians' fishing zones: the Raven Fork trophy section and the Enterprise Waters
@@ -91,8 +96,9 @@ earlier download, with a dated NOTE, and its records' labels and its waters' des
 """
 import os, io, re, html, time, datetime as dt, requests, shapely, numpy as np, pandas as pd, geopandas as gpd
 from shapely.geometry import box
-from config import REGIONS, CRS, EPSG, SHARED, NATIONAL, has
-import netfetch
+from config import REGIONS, CRS, EPSG, SHARED, NATIONAL, ROOT, has
+import netfetch, fishspecies
+from troutspecies import RECORDS_SINCE
 from geomatch import valid_polygons
 
 UA = {"User-Agent": "stream-analysis/0.1 (personal GIS project)"}
@@ -181,6 +187,34 @@ def _waters(g, name, designation, buffer=25, brook=False):
 # sources, from the very downloads the trout records come from (no download of its own)
 _stk = []
 _sal_ev, _sal_wa = [], []      # salmon, steelhead and char records and waters (salmon(); the module doc)
+# Every species of every survey sample a source lists (fish(); the user, 2026-12-02: "we MUST have all of the most
+# updated a accurate data"): one row per sample, its species (fishspecies.name, trout included) and whether it took
+# every fish it found (full: a community sample) or targeted some (a darter or bass study), which says whether a
+# sample with no trout is a sign of no trout (only a full one is). Collected from the very downloads the trout records
+# come from
+_fish = []
+FISH_COLS = ["kind", "water", "year", "species", "full", "label", "geometry"]
+
+
+def _samples(f, keys, sp, water, year, full, kind, what):
+    """f: one row per species per sample (a survey layer's rows), grouped into samples by the columns `keys`; sp, water
+    and year its columns; full a boolean Series (f's index): the sample took every fish. Adds one fish record per
+    sample to _fish: its species (fishspecies.name; "No fish in sample" rows give a sample with none) and the label
+    "<what> <year>"."""
+    f = f.assign(_n=f[sp].map(fishspecies.name), _full=full.reindex(f.index).fillna(False).astype(bool))
+    rows = []
+    for _, g in f.groupby(keys, sort=False):
+        y = pd.to_numeric(g[year], errors="coerce").max()
+        rows.append((g.index[0], y, ", ".join(sorted({x for x in g._n if isinstance(x, str) and x})), bool(g._full.any())))
+    if not rows:
+        return
+    r = pd.DataFrame(rows, columns=["i", "year", "species", "full"])
+    g = f.loc[r.i.values]
+    wat = g[water].fillna("").astype(str).str.replace(r"\s*\(.*?\)", "", regex=True).str.strip().str.title()
+    _fish.append(gpd.GeoDataFrame(dict(kind=kind, water=wat.values, year=r.year.values, species=r.species.values,
+                                       full=r.full.values,
+                                       label=[f"{what} {int(y_)}" if pd.notna(y_) else what for y_ in r.year]),
+                                  geometry=(_mid(g) if not (g.geom_type == "Point").all() else g.geometry).values, crs=CRS))
 STOCK_COLS = ["Name", "prog", "note", "dh", "dh_text", "point", "last", "fish", "fish_year", "fish_kind", "fish_mi",
               "fish_key", "hs", "geometry"]
 # The fish counts where a state publishes them (the user, 2026-12-01: "Fish counts where published"): fish (the
@@ -399,12 +433,16 @@ def _ct_dated():
 
 def _ct():
     ev, wa = _ct_dated(), []      # first: a reach both read takes its dated stockings (stocked.attrs keeps the first)
-    f = fetch("ct_fish", f"{CT}/fish_community_data/FeatureServer/0", where="Sample_Year >= 2000",
+    # (every sample since troutspecies.RECORDS_SINCE, as the other states' surveys; until 2026-12 only since 2000)
+    f = fetch("ct_fish_since", f"{CT}/fish_community_data/FeatureServer/0", where=f"Sample_Year >= {RECORDS_SINCE}",
               fields="Station_ID,Sample_Year,Sample_Type,Sample_ID,Fish_Species,Waterbody_Name,Quantity")
     if len(f):
         f["sp"] = f.Fish_Species.fillna("").str.strip()
         f["is_trout"] = f.sp.str.contains("Trout", case=False)
         f["efish"] = f.Sample_Type.fillna("").str.contains("lectrofishing")
+        # every species of every sample (stored: fish()); an electrofishing sample takes every fish
+        _samples(f, ["Station_ID", "Sample_Year"], "Fish_Species", "Waterbody_Name", "Sample_Year", f.efish,
+                 "CT DEEP survey", "CT DEEP sample")
         rows = []
         for (st, yr), g in f.groupby(["Station_ID", "Sample_Year"]):
             t = g[g.is_trout]
@@ -739,8 +777,23 @@ def _vt_counts(d):
 
 # ---- Virginia ----
 VA = "https://services.dwr.virginia.gov/arcgis/rest/services/HUB_Layers"
+# DWR's Fish and Wildlife Information Service: every species observation it holds (its aquatic species database, the
+# warm water stream surveys, collection permits' reports, VCU's INSTAR samples...), 116,000 fish records in the
+# Lexington box (the sources audit, 2026-12-02). Obscured records (Obscure = 1: rare species' sites) and excluded ones
+# are left out; observers' names are not read. TargetSpp says when a survey looked for some species only, and no
+# source says it took every fish, so these are records of what was found (presence), never of trout absent
+VAFWIS = "https://services.dwr.virginia.gov/arcgis/rest/services/VAFWIS/Species_Observations_All_Distrib/MapServer/0"
 def _va():
     ev, wa = [], []
+    o = _try("va_fwis_fish", VAFWIS, where="TaxaGrp = 'Fish' AND (Obscure = 0 OR Obscure IS NULL)",
+             fields="ObsID,COMMON_NAME,ObsDate,Waterbody,DB_Description,Exclude")
+    if len(o):
+        o = o[~o.Exclude.fillna("").astype(str).str.strip().str.upper().isin(["Y", "YES", "1", "TRUE"])]
+        o["year"] = _ms(o.ObsDate).dt.year
+        o = o[o.year >= RECORDS_SINCE]
+        if len(o):
+            _samples(o, ["ObsID"], "COMMON_NAME", "Waterbody", "year", pd.Series(False, index=o.index),
+                     "VAFWIS observation", "VA DWR record")
     c = fetch("va_coldwater", f"{VA}/DWR_Cold_Water_Stream_Survey_Trout_Streams/FeatureServer/0",
               fields="NAME,CLASS_1,BROOK,BROWN,RAINBOW")
     if len(c):
@@ -1487,6 +1540,15 @@ def _wy():
     c = fetch("wy_cutt", f"{WY}/CuttslamRivers/FeatureServer/0", fields="Species,WaterName")
     if len(c):
         wa.append(_waters(c, c.WaterName, "Native " + c.Species.fillna("cutthroat").str.strip() + " water (WGFD)"))
+    # every fish of the University of Wyoming's stream species dataset (uwfish.py: WGFD's RiverStation surveys among
+    # its sources; presence records)
+    import uwfish
+    u = uwfish.samples((_W, _S, _E, _N), _area_u)
+    if len(u):
+        _fish.append(gpd.GeoDataFrame(dict(kind="UW stream species record", water=u.water.str.title().values,
+                                           year=u.year.values, species=u.species.values, full=False,
+                                           label=[f"University of Wyoming stream species record {y}" for y in u.year]),
+                                      geometry=u.geometry.values, crs=CRS))
     return _wgfd_stocking(), wa
 
 
@@ -1982,10 +2044,16 @@ def _tn():
                  fish_key=["TN|" + _wkey(n_) for n_ in s.StreamName.str.strip()[~lake]])
     # TWRA's wadeable-stream electrofishing samples (one row per species per sample, 1996-2022). A sample of 2+ other
     # species and no trout is a no-trout record, as Connecticut's are
-    f = _try("tn_surveys", f"{TWRA}/TADS_WadeSites2022/FeatureServer/0", fields="SITECODE,WATERNAME,YEAR_1,Common_Name,NUM_FISH")
+    # (TARSPP, the sample's target: "ALL" / "ALL FISH" for a sample of every fish, 13,201 of 13,658 rows; the rest
+    # darter, dace and chub studies, whose missing trout say nothing)
+    f = _try("tn_surveys_all", f"{TWRA}/TADS_WadeSites2022/FeatureServer/0",
+             fields="SITECODE,WATERNAME,YEAR_1,Common_Name,NUM_FISH,TARSPP,SAMPLE_TYP")
     if len(f):
         f["sp"] = f.Common_Name.fillna("").str.strip()
         f["is_trout"] = f.sp.str.contains("trout", case=False)
+        f["all"] = f.TARSPP.fillna("").str.contains(r"(?i)\ball\b")
+        _samples(f, ["SITECODE", "YEAR_1"], "Common_Name", "WATERNAME", "YEAR_1", f["all"], "TWRA survey",
+                 "TWRA electrofishing sample")
         rows = []
         for (st, yr), g in f.groupby(["SITECODE", "YEAR_1"]):
             t = g[g.is_trout]
@@ -1994,7 +2062,7 @@ def _tn():
                 rows.append((g.index[0], yr, True, f"TWRA electrofishing sample {int(yr)}: "
                              + ", ".join(sp_ + (f" ({int(n)})" if pd.notna(n) and n > 0 else "") for sp_, n in q.items()),
                              "brook trout" in q.index))
-            elif g.sp.str.lower().nunique() >= 2:
+            elif g["all"].any() and g.sp.str.lower().nunique() >= 2:      # a sample of every fish, and no trout
                 rows.append((g.index[0], yr, False, f"TWRA electrofishing sample {int(yr)}: no trout ({g.sp.str.lower().nunique()} other species)",
                              False))
         if rows:
@@ -2556,6 +2624,165 @@ def _ca_plan():
     return [_ev(pg, "CDFW stocking plan", st.water.reindex(pg.i).values, d["year"], True,
                 st.label.reindex(pg.i).values)], []
 
+# ---- the Water Quality Portal's fish community samples, on every map (wqpfish.py) ----
+WQP_ORGS = {"21NC01WQ": "NC DEQ", "21NC03WQ": "NC DEQ", "GAEPD": "GA EPD", "GAEPD_WQX": "GA EPD", "NJDEP_BFBM": "NJDEP",
+            "IDEQ_WQX": "Idaho DEQ", "TDECWR": "TDEC", "NARS_WQX": "EPA NRSA", "NARS": "EPA NRSA",
+            "DRBC": "Delaware River Basin Commission", "11NPSWRD_WQX": "National Park Service"}
+WQP_SKIP = ("CT_DEP01_WQX",)       # CT DEEP's own samples, read whole from its layer (_ct)
+# the water a Portal site's name names: "Big Laurel Ck at SR 1234 nr Marshall" -> "Big Laurel Ck"
+WQP_AT = re.compile(r"(?i)\s+(?:at|nr\.?|near|above|abv\.?|below|blw\.?|upstream|downstream|@|off|in|from|-|,).*$")
+
+
+def _wqp():
+    """Every fish community sample the Water Quality Portal holds on the map (wqpfish.samples): all its species to
+    fish() (full samples: the programs sample every fish), and, as CT DEEP's, the trout records: per site its latest
+    sample with trout, and its latest of 2 species or more with none ("no trout")."""
+    import wqpfish
+    s = wqpfish.samples((_W, _S, _E, _N), _area_u)
+    s = s[~s.org.isin(WQP_SKIP)] if len(s) else s
+    if not len(s):
+        return [], []
+    who = s.org.map(lambda o: WQP_ORGS.get(o, o))
+    s["water"] = s.water.fillna("").str.replace(WQP_AT, "", regex=True).str.replace(r"\b(?:Ck|Cr|Crk)\b\.?", "Creek", regex=True)\
+        .str.replace(r"\bR\b\.?$", "River", regex=True).str.strip().str.title()
+    return [_community(s, who)], []
+
+
+def _community(s, who):
+    """Community samples (s: water, year, species, geometry; who: each one's agency) that took every fish: all their
+    species to fish() (full), and, as CT DEEP's, the trout records: per site its latest sample with trout, and its
+    latest of 2 species or more with none ("no trout")."""
+    s = s.assign(who=pd.Series(who, index=s.index).values)
+    s["trout"] = [any(fishspecies.is_trout(x) for x in str(v).split(", ")) for v in s.species]
+    _fish.append(gpd.GeoDataFrame(dict(kind=[f"{w} survey" for w in s.who], water=s.water.values, year=s.year.values,
+                                       species=s.species.values, full=True,
+                                       label=[f"{w} fish sample {int(y)}" for w, y in zip(s.who, s.year)]),
+                                  geometry=s.geometry.values, crs=CRS))
+    n = s.species.str.split(", ").map(lambda v: len([x for x in v if x]))
+    s = s.assign(n=n.values, site=[f"{g.x:.0f},{g.y:.0f}" for g in s.geometry])
+    s = s[s.trout | (s.n >= 2)].sort_values("year")
+    keep = s.groupby(["site", "trout"]).tail(1)
+    tr = keep.species.str.split(", ").map(lambda v: ", ".join(x for x in v if fishspecies.is_trout(x)))
+    lab = [f"{w} fish sample {int(y)}: " + (t_ if f_ else f"no trout ({k} other species)")
+           for w, y, t_, f_, k in zip(keep.who, keep.year, tr, keep.trout, keep.n)]
+    return _ev(keep, [f"{w} survey" for w in keep.who], keep.water, keep.year.values, keep.trout.values, lab, lake=False,
+               brook=tr.str.contains("brook trout").values)
+
+
+# USGS's compilation of brook trout counts in southern Appalachia, 1958-2021 (ScienceBase 6439af5dd34ee8d4ade231f8,
+# doi:10.5066/P9DQID6G, public domain): 7,939 samples by ten agencies and universities (Shenandoah National Park, VA
+# DWR, NCWRC, TWRA, GA DNR, the Smokies...), YOY and adults per pass, zero catches kept (the sources audit's studies
+# list, 2026-12-03). A sample that caught brook trout is a trout record (wild brook trout: the counts are of wild fish).
+# A zero catch says only that no brook trout were caught, not that no trout were (the samples count brook trout
+# alone), so it is no "no trout" record. Samples with no coordinates (some GA DNR rows give a COMID only) are left out
+USGS_BKT_ITEM = "https://www.sciencebase.gov/catalog/item/6439af5dd34ee8d4ade231f8"
+
+
+def _usgs_bkt():
+    p = f"{NATIONAL}/usgs_se_brook_trout/SE_BKT_SampleCounts.csv"
+    if not os.path.exists(p):
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+
+        def refresh():
+            fs = netfetch.fetch("GET", USGS_BKT_ITEM, params=dict(format="json"), headers=UA, timeout=60).json()["files"]
+            u = next(f["url"] for f in fs if f["name"] == "SE_BKT_SampleCounts.csv")
+            open(p + ".tmp", "wb").write(netfetch.fetch("GET", u, headers=UA, timeout=300).content)
+            os.replace(p + ".tmp", p)
+        try:
+            netfetch.keep_old(p, refresh, "USGS's southern Appalachian brook trout counts")
+        except Exception as e:     # noqa: BLE001
+            print(f"NOTE: USGS's southern Appalachian brook trout counts not read ({netfetch._short(e)}); left out")
+            return [], []
+    t = pd.read_csv(p, na_values=["NA"])
+    t = t[t.Latitude.between(_S, _N) & t.Longitude.between(_W, _E)]
+    if not len(t):
+        return [], []
+    n = t.filter(regex=r"^pass\d_(?:YOY|Adult)$").sum(axis=1, min_count=1)
+    t = t.assign(n=n, year=pd.to_datetime(t.SampleDate, errors="coerce", format="%m/%d/%Y").dt.year)
+    t = t[(t.n > 0) & (t.year >= RECORDS_SINCE)]
+    g = gpd.GeoDataFrame(t, geometry=gpd.points_from_xy(t.Longitude, t.Latitude), crs=4326).to_crs(CRS)
+    g = g[g.intersects(_area_u)]
+    if not len(g):
+        return [], []
+    g = g.sort_values("year").groupby([g.Latitude.round(5), g.Longitude.round(5)]).tail(1)    # each site's latest
+    lab = [f"{s_} brook trout sample {int(y)}: brook trout ({int(k)})" for s_, y, k in zip(g.Source, g.year, g.n)]
+    return [_ev(g, "USGS brook trout survey", g.StreamName.fillna("").astype(str), g.year.values, True, lab, lake=False,
+                brook=True)], []
+
+
+# Field studies' fish samples from EDI (the Environmental Data Initiative), converted to one table by
+# tools/edi_fish.py from the packages the user's EDI account downloaded (2026-12-03): Coweeta LTER's fish communities
+# and assemblages, Peeks Creek and six reference streams (USFS), the H.J. Andrews Forest's stream vertebrates and Mack
+# Creek's cutthroat. Every sample took every fish it met (multi-pass electrofishing), so they are community samples
+# (_community). Only samples with coordinates are kept in data/edi_fish_samples.csv (the Sierra Lakes Inventory
+# withholds its lakes' places)
+EDI_FISH = f"{ROOT}/data/edi_fish_samples.csv"
+EDI_WHO = {"knb-lter-cwt": "Coweeta LTER", "knb-lter-and": "Andrews Forest LTER", "edi.704": "USFS Peeks Creek"}
+
+
+def _edi():
+    if not os.path.exists(EDI_FISH):
+        return [], []
+    t = pd.read_csv(EDI_FISH)
+    t = t[t.lat.between(_S, _N) & t.lon.between(_W, _E)]
+    if not len(t):
+        return [], []
+    g = gpd.GeoDataFrame(t.assign(species=t.species.fillna(""), water=t.water.fillna("")),
+                         geometry=gpd.points_from_xy(t.lon, t.lat), crs=4326).to_crs(CRS)
+    g = g[g.intersects(_area_u)]
+    if not len(g):
+        return [], []
+    who = [next((v for k, v in EDI_WHO.items() if p_.startswith(k)), p_) for p_ in g.package]
+    return [_community(g, who)], []
+
+
+def _nfhp():
+    """NFHP's 2010 community fish data (nfhpfish.py: whole-community samples, 1990-2008), as the Portal's."""
+    import nfhpfish
+    s = nfhpfish.samples((_W, _S, _E, _N), _area_u)
+    return ([_community(s, s.source)] if len(s) else []), []
+
+
+# CDFW's "Fish - High Mountain Lakes" [ds102] (BIOS, CC BY 4.0): every species caught in each lake survey, 1995-2010
+# (CDFW's own, the Sierra Lakes Inventory Project's part, Redwood Sciences Lab's; the national parks are not in it), all
+# stored (fish()). A survey is a lake and a year: a record at the lake (lake True, which no creek reads) naming the
+# salmonids it caught (hybrids name none), or, where it caught none of them, a record of none ("no fish caught", or "no
+# trout, char or salmon caught (N other species)"): the lakes' fish class and their species (maplakes.py), never a score
+CDFW_LAKES = "https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds102_fmu/FeatureServer/0"
+
+
+def _cdfw_lakes():
+    g = _try("cdfw_lakes", CDFW_LAKES, fields="SpeciesName,ScientificName,SurveyDate,FishCount,FishNotPresent,"
+             "CaLakesID,HML_ID,LakeName")
+    if not len(g):
+        return [], []
+    g["yr"] = _ms(g.SurveyDate).dt.year
+    g = g[g.yr >= RECORDS_SINCE]
+    g["lake_id"] = g.CaLakesID.fillna(g.HML_ID).astype(str)
+    # every species of each survey (fish(): stored, the map reads the shown ones); "Unknown fish or herp" names none
+    _samples(g, ["lake_id", "yr"], "SpeciesName", "LakeName", "yr", pd.Series(False, index=g.index),
+             "CDFW lake survey", "CDFW lake survey")
+    g["sal"] = [bool(n_) and fishspecies.is_trout(n_) and fishspecies.shown(fishspecies.name(n_))
+                and not re.search(r"(?i)hybrid", str(n_)) for n_ in g.SpeciesName.fillna("")]
+    rows = []
+    for (lk, y), x in g.groupby(["lake_id", "yr"]):
+        mine = x[x.sal]
+        if len(mine):
+            q = mine.groupby(mine.SpeciesName.map(fishspecies.name)).FishCount.apply(
+                lambda v: pd.to_numeric(v, errors="coerce").sum(min_count=1))
+            what = ", ".join(s_ + (f" ({int(k)})" if pd.notna(k) and k > 0 else "") for s_, k in q.items())
+            rows.append((x.index[0], y, True, f"CDFW lake survey {int(y)}: {what}"))
+        else:
+            other = x.SpeciesName.dropna().map(fishspecies.name).dropna().nunique()
+            rows.append((x.index[0], y, False, f"CDFW lake survey {int(y)}: " + (
+                f"no trout, char or salmon caught ({other} other species)" if other else "no fish caught")))
+    if not rows:
+        return [], []
+    r = pd.DataFrame(rows, columns=["i", "year", "trout", "label"])
+    x = g.loc[r.i.values]
+    return [_ev(x, "CDFW lake survey", x.LakeName, r.year.values, r.trout.values, r.label.values, lake=True)], []
+
+
 _BY_SOURCE = (("cdfw_trout", _ca_plan), ("ct_trout", _ct), ("vt_trout", _vt), ("va_trout", _va), ("ga_trout", _ga), ("wy_trout", _wy),
               ("id_trout", _id), ("pa_trout", _pa), ("de_trout", _de), ("ebci_trout", _ebci), ("nc_trout", _nc),
               ("tn_trout", _tn), ("grsm_trout", _grsm), ("ny_trout", _ny), ("or_trout", _or), ("wa_trout", _wa), ("wv_trout", _wv), ("ma_trout", _ma), ("ri_trout", _ri), ("md_trout", _md),
@@ -2567,10 +2794,13 @@ def _load():
     global _done
     if _done is None:
         ev, wa = [], []
-        del _stk[:], _sal_ev[:], _sal_wa[:], _lists[:], _events[:]
-        for src, fn in _BY_SOURCE + (("streamnet", _streamnet),):
-            if has(src) if src != "streamnet" else any(has(x) for x in _SN_STATES):
-                before, k0, s0, w0 = netfetch.stale_names(), len(_stk), len(_sal_ev), len(_sal_wa)
+        del _stk[:], _sal_ev[:], _sal_wa[:], _lists[:], _events[:], _fish[:]
+        for src, fn in _BY_SOURCE + (("streamnet", _streamnet), ("wqp_fish", _wqp), ("nfhp_fish", _nfhp),
+                                      ("usgs_bkt", _usgs_bkt), ("edi_fish", _edi), ("cdfw_lakes", _cdfw_lakes)):
+            if src in ("wqp_fish", "nfhp_fish", "usgs_bkt", "edi_fish") or (has(src) if src not in ("streamnet", "cdfw_lakes")
+                                                                             else any(has(x) for x in _SN_STATES) if src == "streamnet"
+                                                                             else has("cdfw_trout")):
+                before, k0, s0, w0, f0 = netfetch.stale_names(), len(_stk), len(_sal_ev), len(_sal_wa), len(_fish)
                 e, w = fn() or ([], [])
                 old = netfetch.stale_names() - before      # this source's downloads read from an earlier copy
                 ev += [netfetch.tag(x, "label", *old) for x in e]
@@ -2578,6 +2808,7 @@ def _load():
                 _stk[k0:] = [netfetch.tag(x, "note", *old) for x in _stk[k0:]]
                 _sal_ev[s0:] = [netfetch.tag(x, "label", *old) for x in _sal_ev[s0:]]
                 _sal_wa[w0:] = [netfetch.tag(x, "Designation", *old) for x in _sal_wa[w0:]]
+                _fish[f0:] = [netfetch.tag(x, "label", *old) for x in _fish[f0:]]
         _done = (ev, wa)
     return _done
 
@@ -2591,6 +2822,18 @@ def stock_lists():
     if not _lists:
         return gpd.GeoDataFrame(dict(state=[], source=[], year=[], water=[], where=[], species=[]), geometry=[], crs=CRS)
     return gpd.GeoDataFrame(pd.DataFrame(_lists), geometry="geometry", crs=CRS)
+
+
+def fish():
+    """Every species of every survey sample the sources list (_samples; FISH_COLS), one row per sample, in the area's
+    CRS; possibly empty. All species are kept (the user, 2026-12-03: "still collect data on all fish if we want to change
+    in the future"); what the maps show is cut where they read it (fishspecies.shown)."""
+    _load()
+    f = [x for x in _fish if len(x)]
+    if not f:
+        return gpd.GeoDataFrame({c: [] for c in FISH_COLS if c != "geometry"}, geometry=[], crs=CRS)
+    out = gpd.GeoDataFrame(pd.concat(f, ignore_index=True), crs=CRS)
+    return out[out.geometry.notna() & ~out.geometry.is_empty].reset_index(drop=True)
 
 
 def stocked_waters():

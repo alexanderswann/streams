@@ -237,7 +237,10 @@ SOURCES = [
       "Water measurements from USGS, EPA and many state, tribal and local agencies.",
       "The measured July–August water temperatures of stream sites that the water-temperature estimate is fitted "
       "to and checked against; and the stream-insect (benthic macroinvertebrate) samples of the states, the National "
-      "Park Service and EPA's National Rivers and Streams Assessment, for which hatches live near each creek.",
+      "Park Service and EPA's National Rivers and Streams Assessment, for which hatches live near each creek; and the "
+      "fish community samples of the states (NC DEQ, GA EPD, NJDEP, Idaho DEQ, TDEC), EPA's National Rivers and "
+      "Streams Assessment and the National Park Service: the trout, char, salmon and whitefish each found, for the "
+      "species filter and the popup, and their trout records (trout found, or a sample of every fish with none).",
       "all", "No licence stated on the portal's pages; it asks for the citation below.",
       "https://www.waterqualitydata.us/portal_userguide/",
       "Water Quality Portal. Washington (DC): National Water Quality Monitoring Council, United States Geological "
@@ -294,7 +297,9 @@ SOURCES = [
       "Designated Heritage and Wild Trout Waters, the Heritage and Wild Trout Program's surveys, and trout planting "
       "(stocking) locations; and its yearly Provisional Stocking Document (every water it plans to stock, with the "
       "species, size, program and months).",
-      "Trout waters on the map, the surveys (trout found or not), the last year's stocking and the species each water "
+      "Trout waters on the map, the surveys (trout found or not), the trout, char and salmon its high mountain lake "
+      "surveys [ds102] caught (CDFW's, the Sierra Lakes Inventory Project's and Redwood Sciences Lab's, 1995–2010: "
+      "the lakes' fish), the last year's stocking and the species each water "
       "is stocked with in the popups and the "
       "fish score; the public boat launches of its fishing guide (California's boating facility survey) as official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).",
       "src:cdfw_trout", "CC BY 4.0: free to use with credit; BIOS's citation satisfies it.", CC_BY,
@@ -329,8 +334,10 @@ SOURCES = [
     S("va_dwr", "trout", "Virginia Department of Wildlife Resources", "Virginia Department of Wildlife Resources",
       "https://dwr.virginia.gov/",
       "The cold-water stream survey (wild trout streams, classes I–IV), stocked trout reaches and lakes, public "
-      "fishing lakes, and the Lake Robertson depth map.",
-      "Trout waters and stocking records, lake access and boat rules, Lake Robertson's depth" + _acc("vadwr", "; its "
+      "fishing lakes, the Lake Robertson depth map, and the Fish and Wildlife Information Service's species "
+      "observations (fish surveys, collection permits' reports and other records; rare species' sites withheld).",
+      "Trout waters and stocking records, the trout species DWR's observations record (the species filter and the "
+      "popup), lake access and boat rules, Lake Robertson's depth" + _acc("vadwr", "; its "
       "boating access locations as official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" "
       "layer, where routes may start)") + ".",
       "src:va_trout",
@@ -749,11 +756,75 @@ SOURCES = [
     S("gbif", "lakes", "GBIF occurrence records", "Global Biodiversity Information Facility (GBIF.org)",
       "https://www.gbif.org/",
       "Species records from museums, agencies, surveys and iNaturalist, gathered into one index.",
-      "Dated trout, salmon and char records at lakes, each popup naming the record's dataset; salmon, steelhead and "
-      "char records along streams for the species filter.", "all",
-      "GBIF's data user agreement and each dataset's own licence apply.", "https://www.gbif.org/terms/data-user",
-      "GBIF.org occurrence records (family Salmonidae); datasets as named in each popup",
+      "Dated trout, salmon and char records at lakes, each popup naming the record's dataset; and the trout, char, "
+      "salmon and grayling records along the streams (the state agencies' surveys GBIF serves, museum collections, "
+      "iNaturalist sightings) for the species filter and the popup, which name each record's dataset; and the common "
+      "names of the species the surveys name by their scientific names.", "all",
+      "GBIF's data user agreement and each dataset's own licence apply (CC0, CC BY 4.0 or CC BY-NC 4.0: credited "
+      "below and in each popup).", "https://www.gbif.org/terms/data-user",
+      "GBIF.org occurrence records (the freshwater fish families; the maps show the salmonids); datasets as named in "
+      "each popup",
       hosts=("api.gbif.org",)),
+    S("fishes_vt", "trout", "Fishes of Vermont", "Vermont Fish & Wildlife Department and the Vermont Center for Ecostudies",
+      "https://www.gbif.org/dataset/887ae40c-f895-45a9-8ce6-eba6f12c5371",
+      "Vermont Fish & Wildlife's fish atlas records (Langdon, Ferguson and Cox's Fishes of Vermont), every species "
+      "found at each site, published through GBIF.",
+      "The trout, salmon and char recorded on Vermont's streams, for the species filter and the popup; no score "
+      "reads them.", "src:vt_trout", "CC BY 4.0: free to use with credit.", CC_BY,
+      "Fishes of Vermont. Vermont Center for Ecostudies, via GBIF.org", hosts=("api.gbif.org",)),
+    S("maris", "trout", "MARIS (Multistate Aquatic Resources Information System)",
+      "The state fish and wildlife agencies of MARIS (Pennsylvania Fish & Boat Commission, Georgia DNR, New Jersey "
+      "DEP, Wyoming Game & Fish, Maryland DNR and others)", "https://www.gbif.org/",
+      "The state agencies' fish survey records, species per site, 1944–2010, as GBIF keeps them (MARIS's own site is "
+      "gone); points rounded to about 0.7 mi.",
+      "The trout, char and grayling the surveys found, for the species filter and the popup, always as reported "
+      "nearby (the point says the stream only roughly); no score reads them.", "all", "CC BY 4.0: free to use with credit.", CC_BY,
+      "MARIS, the Multistate Aquatic Resources Information System, via GBIF.org", hosts=("api.gbif.org",)),
+    S("usgs_bkt", "trout", "Brook trout abundance in streams across southern Appalachia, 1958–2021",
+      "U.S. Geological Survey (Eastern Ecological Science Center), from ten agencies and universities",
+      "https://doi.org/10.5066/P9DQID6G",
+      "7,939 brook trout samples (young of the year and adults per pass, zero catches included) by Shenandoah and Great "
+      "Smoky Mountains National Parks, VA DWR, NCWRC, TWRA, GA DNR, SC DNR, Clemson and others.",
+      "Wild brook trout records on the southern maps (the samples that caught brook trout since 1990): the popup, the "
+      "species filter and the fish score's trout records.", "all", "Public domain (USGS data release).", None,
+      "Brook trout abundance in streams across southern Appalachia 1958-2021. U.S. Geological Survey data release, "
+      "https://doi.org/10.5066/P9DQID6G", hosts=("www.sciencebase.gov",)),
+    S("edi_coweeta", "trout", "Coweeta LTER and Peeks Creek fish studies (EDI)",
+      "Coweeta Long Term Ecological Research Program (University of Georgia) and the USDA Forest Service",
+      "https://portal.edirepository.org/",
+      "Fish community samples of the upper Little Tennessee basin's streams, 1984-2022: Coweeta Creek's assemblages, "
+      "Coweeta's 100 m sites, 48 reaches of 2009-11, and Peeks Creek and six reference streams.",
+      "The trout the samples found, for the species filter and the popup, and their trout records (trout found, or "
+      "none in a sample of every fish).", "all", "knb-lter-cwt.3100.14: publicly available; edi.704.2: CC BY 4.0; knb-lter-cwt.3006.1: not specified; knb-lter-cwt.3047.13: publicly available", None,
+      "Coweeta Long Term Ecological Research Program and J. Kirsch. 2014. A multi-scaled approach to evaluating the fish community structure within southern Appalachian streams, 2011 ver 14. Environmental Data Initiative. Package ID knb-lter-cwt.3100.14. McLarney, W.O., J.R. Meador, and J.P. Love. 2025. Fish and crayfish density and count data for Peeks Creek, Macon County, NC, USA 2005-2014, 2019, and 2022 following a catastrophic debris flow, as well as six reference streams ver 2. Environmental Data Initiative. https://doi.org/10.6073/pasta/cb283a0aed56b9d32fb41cb7b251ebfa. Coweeta Long Term Ecological Research Program and G.D. Grossman. 2003. Fish collections at Coweeta LTER 100 m stream sites from 1991 to 1998 ver 1. Environmental Data Initiative. Package ID knb-lter-cwt.3006.1. Coweeta Long Term Ecological Research Program and G.D. Grossman. 2007. Stream fish assemblage stability in a southern Appalachian stream at the Coweeta Hydrologic Laboratory from 1984 to 1995 ver 13. Environmental Data Initiative. Package ID knb-lter-cwt.3047.13.", hosts=()),
+    S("edi_andrews", "trout", "H.J. Andrews Experimental Forest stream vertebrate studies (EDI)",
+      "Andrews Forest Long Term Ecological Research Program (Oregon State University) and the USDA Forest Service",
+      "https://andrewsforest.oregonstate.edu/",
+      "Stream vertebrate samples (cutthroat trout, sculpins) in the Andrews Forest, 1987-2025, and the end-of-fish "
+      "points: the upstream-most fish on Lookout, Mack and McRae Creeks.",
+      "The trout the samples found (the species filter and the popup), their trout records, and the "
+      "end-of-fish points, where a fish record stops spreading upstream.", "all", "knb-lter-and.5484.4: CC BY 4.0; knb-lter-and.4027.17: CC BY 4.0",
+      "https://creativecommons.org/licenses/by/4.0/", "Johnson, S.L. and B.E. Penaluna. 2026. Aquatic vertebrate populations in streams throughout the HJ Andrews Experimental Forest, 2013 to 2019 ver 4. Environmental Data Initiative. https://doi.org/10.6073/pasta/d2c2b2579a2a5d9f3a441ff0127d0f28. Gregory, S.V. and I. Arismendi. 2026. Aquatic Vertebrate Population Study in Mack Creek, Andrews Experimental Forest, 1987 to present ver 17. Environmental Data Initiative. https://doi.org/10.6073/pasta/bea00de12cb82109fbb609a776dd5f74.", hosts=()),
+    S("nfhp_fish", "trout", "NFHP 2010 Community Fish Data", "National Fish Habitat Partnership and the U.S. Geological "
+      "Survey", "https://www.sciencebase.gov/catalog/item/521519e0e4b06d85e095c50f",
+      "19,974 whole-community electrofishing samples, 1990–2008, gathered from the states (Vermont Fish & Wildlife, "
+      "NY DEC...), USGS's National Water-Quality Assessment, EPA's EMAP and REMAP surveys and others, every species "
+      "with its count.",
+      "The trout, char, salmon and whitefish the samples found, for the species filter and the popup, and their trout "
+      "records (trout found, or none in a sample of every fish).", "all", "Public (USGS data release; open and non-proprietary).",
+      None, "National Fish Habitat Partnership (NFHP) 2010 Community Fish Data. U.S. Geological Survey, ScienceBase",
+      hosts=("www.sciencebase.gov",)),
+    S("uw_species", "trout", "Stream Species Dataset (v1.1.3)", "University of Wyoming and the U.S. Geological Survey",
+      "https://doi.org/10.5066/P13OGUSE",
+      "Fish sampling events in Wyoming, Montana, eastern Idaho and the states around, 1800–2022, with the species "
+      "recorded in each, compiled from Wyoming Game & Fish's RiverStation survey database, Montana FWP, the Forest "
+      "Service and others.",
+      "The trout, char, grayling and whitefish recorded on the Jackson map's streams and lakes, for the species filter "
+      "and the popup (presence only); no score reads them.", "src:wy_trout", "CC0 1.0 (public domain).",
+      "https://creativecommons.org/publicdomain/zero/1.0/",
+      "Dataset of Species Presence Locations for 116 Freshwater Fish Species in Wyoming, Montana, and the Surrounding "
+      "States from 1800 – 2022. U.S. Geological Survey data release, https://doi.org/10.5066/P13OGUSE",
+      hosts=("www.sciencebase.gov",)),
 
     # ---- falls ----
     S("gnis", "falls", "Geographic Names Information System (GNIS)", "U.S. Geological Survey",

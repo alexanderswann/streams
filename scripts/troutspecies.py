@@ -54,6 +54,12 @@ GROUPS = (("Trout", ("rainbow", "golden", "steelhead", "cutthroat", "brown", "gi
 # a museum's or a survey's record of one of these counts from this year on (an undated one not at all): the 1870s
 # Chinook and bull trout of the McCloud, caught before Shasta Dam, say nothing of the river today (2026-12-02)
 RECORDS_SINCE = 1990
+# The species the map, popups, filters and scores read: the salmonids (trout, char, salmon, grayling, whitefish, cisco).
+# Readers store every fish species they see (11_context.py's fish_evidence.gpkg); what is drawn or scored goes through
+# SHOWN (the user, 2026-12-03: "i only want these and char in my map but still collect data on all fish if we want to
+# change in the future"; docs/data-coverage-playbook.md, section 8). Widening the map later: SHOWN, or SPECIES, CODE
+# and GROUPS, in this one file
+SHOWN = frozenset(SPECIES)
 ADDED = SPECIES[6:]     # the species added on 2026-12-02 (salmon, steelhead, char, golden trout, whitefish ...)
 NAMES = {"brook": "brook trout", "brown": "brown trout", "rainbow": "rainbow trout", "cutthroat": "cutthroat trout",
          "lake": "lake trout", "grayling": "grayling", "golden": "golden trout", "steelhead": "steelhead",
@@ -218,3 +224,8 @@ def named(text, nerka="sockeye", with_kinds=False):
 def ordered(spp):
     """Species in the maps' order, then the kinds in KINDS' order."""
     return [s for s in SPECIES if s in spp] + [k for k in KINDS if k in spp]
+
+
+def shown(text):
+    """The species of SHOWN a text names (named()): what the maps may draw from a stored record of any fish."""
+    return named(text) & SHOWN

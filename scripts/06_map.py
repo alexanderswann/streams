@@ -1561,19 +1561,44 @@ def species_code(found, water):
 # change, down to a dam, a 5x size or a 3.6 F temperature change, 6.2 mi at most), in "spn": the species' code, the
 # record (LBL["sprec"]) and how far up or down ("N:12:d4"). Beyond that nothing: a species no record names is not shown
 import spread
-_rec = []
+_rec, _tk = [], set()
 for n_ in ("trout_evidence", "salmon_evidence"):
     x_ = ctx(n_)
     if x_ is not None:
         x_ = x_.to_crs(CRS)
+        if n_ == "trout_evidence":
+            _tk = set(x_.kind)      # the kinds of the trout records (below: fish_evidence's of these kinds are in them)
         x_ = x_[~x_.lake.astype(bool) & x_.trout.astype(bool)]
         _rec.append(x_.assign(place=None, wild_brook=x_["wild_brook"] if "wild_brook" in x_ else False))
 _here, _near, LBL["sprec"] = {}, {}, []
+# the records of species the maps show (fishspecies.shown: the salmonids; 11_context.py's fish_evidence stores every
+# species) that aren't trout records already join the trout's tiers: shown, never scored (GBIF's: the agencies' surveys
+# it serves, Fishes of Vermont, the museums; VA DWR's observations; the Wyoming stream species data). A kind the trout
+# records have (CT DEEP's and TWRA's samples, the Water Quality Portal's, NFHP's, EDI's, CDFW's lake surveys,
+# iNaturalist's sightings) is there already. Of GBIF's, the salmon, steelhead and char (and Oncorhynchus nerka) are the
+# salmon records' (salmon_evidence), and iNaturalist's rainbow, brown, brook trout and cutthroat come from its own API
+import fishspecies
+_fev = ctx("fish_evidence")
+_API4, _SAL = {"rainbow", "brown", "brook", "cutthroat"}, set(troutspecies.ADDED) | {"nerka"}
+def _shown_of(kind, species):
+    out = []
+    for x in str(species or "").split(", "):
+        if not x or not fishspecies.shown(x):
+            continue
+        k = troutspecies.named(x)
+        if kind.startswith("GBIF record") or kind == "iNaturalist (GBIF)":
+            if k & _SAL or (kind == "iNaturalist (GBIF)" and k & _API4):
+                continue
+        out.append(x)
+    return out
+if _fev is not None and len(_fev):
+    _gt = _fev[~_fev.kind.isin(_tk)].to_crs(CRS)
+    _gs = [_shown_of(k_, s_) for k_, s_ in zip(_gt.kind, _gt.species)]
+    _gt, _gs = _gt[[bool(x_) for x_ in _gs]], [x_ for x_ in _gs if x_]
+    if len(_gt):
+        _rec.append(_gt.assign(trout=True, lake=False, wild_brook=False, place=None,
+                               label=[f"{l_}: {', '.join(s_)}" for l_, s_ in zip(_gt.label, _gs)]))
 if _rec:
-    _rec = gpd.GeoDataFrame(pd.concat(_rec, ignore_index=True), crs=CRS)
-    _rec["spp"] = [(troutspecies.named(str(l_)) | ({"brook"} if b_ else set())) & set(troutspecies.SPECIES)
-                   for l_, b_ in zip(_rec.label, _rec.wild_brook.fillna(False).astype(bool))]
-    _rec["kinds"] = [troutspecies.named(str(l_), with_kinds=True) & set(troutspecies.KINDS) for l_ in _rec.label]
     _sr = s_ll[["sid", "name", "area_full_km2", "water_aug", "in_lake", "geometry"]].to_crs(CRS).reset_index(drop=True)
     _dams, _falls = [], []
     for r_ in REGIONS:
@@ -1584,9 +1609,21 @@ if _rec:
         if os.path.exists(f"{MAP_OUT}/{r_}/waterfall_candidates.gpkg"):
             w_ = gpd.read_file(f"{MAP_OUT}/{r_}/waterfall_candidates.gpkg").to_crs(CRS)
             _falls.append(gpd.GeoDataFrame(dict(height_m=pd.to_numeric(w_.drop_m, errors="coerce")), geometry=w_.geometry, crs=CRS))
-    _here, _near, LBL["sprec"] = spread.tiers(
-        _sr, _rec, gpd.GeoDataFrame(pd.concat(_dams, ignore_index=True), crs=CRS) if _dams else None,
-        gpd.GeoDataFrame(pd.concat(_falls, ignore_index=True), crs=CRS) if _falls else None)
+    # ... and the studies' end-of-fish points (data/edi_fish_limits.csv: the H.J. Andrews Forest's upstream-most fish
+    # on Lookout, Mack and McRae Creeks): no fish above them, so a record stops there going up, as at a high fall
+    if os.path.exists(f"{ROOT}/data/edi_fish_limits.csv"):
+        _lim = pd.read_csv(f"{ROOT}/data/edi_fish_limits.csv")
+        if len(_lim):
+            _falls.append(gpd.GeoDataFrame(dict(height_m=float(spread.FALL_M)),
+                                           geometry=gpd.points_from_xy(_lim.lon, _lim.lat), crs=4326).to_crs(CRS))
+    _net = spread.prepare(_sr, gpd.GeoDataFrame(pd.concat(_dams, ignore_index=True), crs=CRS) if _dams else None,
+                          gpd.GeoDataFrame(pd.concat(_falls, ignore_index=True), crs=CRS) if _falls else None)
+    if _rec:
+        _rec = gpd.GeoDataFrame(pd.concat(_rec, ignore_index=True), crs=CRS)
+        _rec["spp"] = [(troutspecies.named(str(l_)) | ({"brook"} if b_ else set())) & set(troutspecies.SPECIES)
+                       for l_, b_ in zip(_rec.label, _rec.wild_brook.fillna(False).astype(bool))]
+        _rec["kinds"] = [troutspecies.named(str(l_), with_kinds=True) & set(troutspecies.KINDS) for l_ in _rec.label]
+        _here, _near, LBL["sprec"] = spread.tiers(_sr, _rec, net=_net)
 s_show["spp_found"] = s_show.sid.map(_here)
 props["spn"] = s_show.sid.map(_near).values
 props["sp"] = [species_code(f, w) for f, w in zip(s_show.spp_found, s_show.spp_water)]
