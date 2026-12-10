@@ -10,6 +10,9 @@ be). For every listed stretch of a stream:
   marked             one of those reaches is marked stocked (stock_note, the stocked score's)
   species            the species the list stocks there, against the species those reaches show (spp_found, the popup's
                      and the filter's)
+  dated              for an agency's per-water stocking report (a source "(per water ...)": Wyoming's, Virginia's
+                     daily schedule, ... 2026-12-03), the marked reaches' stocked note names the report's latest year:
+                     its dates reached the map, not only another list's mark
 Lake and reservoir reaches are left out (the stocked score is for streams). Misses are listed with the miles of the
 stream's reaches (imperial). The check fails where a map's misses pass
 MAX_MISS of its listed stretches named on it, for marking or for species.
@@ -23,6 +26,14 @@ from common import NAMES, BROOT, TABLES, ROOT
 sys.path.insert(0, f"{ROOT}/scripts")
 import troutspecies
 
+# A state's per-water stocking report that no build reads, and why (2026-12-03): the recall rows say so, so that a
+# missing dated row reads as a choice or a block, not a miss
+PER_WATER_NOTE = {
+    "DE": "DNREC's per-water stocking schedule (a PDF) left out by the user's choice (\"Skip Delaware\", 2026-12-03)",
+    "RI": "RIDEM's stocking pages refuse automated reading: its rivers layer's stocked flag only",
+    "MA": "mass.gov refuses automated reading: the stocking map's own table read (this season only)",
+    "TN": "tn.gov's dated stocking tables refuse automated reading: TWRA's stocking layer (sites, NumStocked) read",
+}
 NEAR_M = 200
 MAX_MISS = 0.05
 MI = 1609.344
@@ -91,7 +102,8 @@ for a in areas:
     lst["k"] = lst.water.map(key)
     named_anywhere = set(d.k[d["name"].notna()])
     for (st, src), g in lst.groupby(["state", "source"]):
-        n_list = n_named = n_marked = n_sp = n_sp_ok = n_unplaced = 0
+        n_list = n_named = n_marked = n_sp = n_sp_ok = n_unplaced = n_dated = 0
+        per_water = "(per water" in src          # an agency's per-water stocking report: its stockings' dates
         for x in g.itertuples():
             n_list += 1
             same = d[d.k == x.k]
@@ -104,6 +116,9 @@ for a in areas:
             n_named += 1
             marked = on.stock_note.notna().any()
             n_marked += marked
+            # a per-water report's stretch: its marked reaches name the report's latest year (its dates are on the map)
+            dated = bool(marked and per_water and on.stock_note.dropna().astype(str).str.contains(str(int(x.year))).any())
+            n_dated += dated
             want = species(x.species)
             have = set().union(*[shown(v) for v in on.spp_found.dropna()]) if on.spp_found.notna().any() else set()
             lack = want - have
@@ -119,7 +134,10 @@ for a in areas:
                          not_placed=n_unplaced, named_on_map=n_named, marked=n_marked,
                          marked_pct=round(100 * n_marked / n_named, 1) if n_named else np.nan,
                          species_checked=n_sp, species_ok=n_sp_ok,
-                         species_pct=round(100 * n_sp_ok / n_sp, 1) if n_sp else np.nan))
+                         species_pct=round(100 * n_sp_ok / n_sp, 1) if n_sp else np.nan,
+                         note=PER_WATER_NOTE.get(st, ""),
+                         dated=n_dated if per_water else np.nan,
+                         dated_pct=round(100 * n_dated / n_marked, 1) if per_water and n_marked else np.nan))
 t_ = pd.DataFrame(rows)
 m_ = pd.DataFrame(misses)
 os.makedirs(TABLES, exist_ok=True)
@@ -129,6 +147,8 @@ for x in t_.itertuples():
     if getattr(x, "named_on_map", 0) and isinstance(x.named_on_map, (int, np.integer)) and x.named_on_map > 0:
         if (x.named_on_map - x.marked) > MAX_MISS * x.named_on_map:
             fail.append(f"{x.map} {x.state} ({x.source}): {x.named_on_map - x.marked} of {x.named_on_map} listed stretches named on the map not marked stocked")
+        if "(per water" in x.source and x.marked and (x.marked - x.dated) > MAX_MISS * x.marked:
+            fail.append(f"{x.map} {x.state} ({x.source}): {x.marked - x.dated} of {x.marked} marked stretches don't show the report's dates")
         if x.species_checked and (x.species_checked - x.species_ok) > MAX_MISS * x.species_checked:
             fail.append(f"{x.map} {x.state} ({x.source}): species missing on {x.species_checked - x.species_ok} of {x.species_checked} stretches")
 with open(f"{TABLES}/stocking_recall.md", "w") as f:
