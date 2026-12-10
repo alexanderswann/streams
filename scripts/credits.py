@@ -554,9 +554,10 @@ SOURCES = [
     S("pfbc", "trout", "Pennsylvania Fish and Boat Commission", "Pennsylvania Fish and Boat Commission",
       "https://www.pa.gov/en/agencies/fishandboat.html",
       "Class A wild trout streams, streams with natural trout reproduction, trout special-regulation areas, "
-      "stocked trout sections and lakes, lake access points, lake regulations and boating rules, and its lake "
-      "survey reports.",
-      "Trout waters and stocking records, the stocked trout lakes, lake access, rules and some lake depths and fish.",
+      "stocked trout sections and lakes, the trout stocking schedule (each section's stocking dates, kept season by "
+      "season), lake access points, lake regulations and boating rules, and its lake survey reports.",
+      "Trout waters and stocking records, a stocked section's dates and season, the stocked trout lakes, lake access, "
+      "rules and some lake depths and fish.",
       "src:pa_trout",
       "No licence stated on PFBC's map services. Its fishing and boating access areas (PASDA): free to use with credit "
       "to PFBC; a changed copy is to say how it was changed (the map keeps each site's name, water, kind, parking and "
