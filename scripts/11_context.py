@@ -418,6 +418,9 @@ if CA and len(stock_w) and (stock_w.prog == "CA").any():
         state="CA", source="CDFW fish plants (last 12 months)", year=dt.date.today().year, water=_ca.Name.values,
         where=_ca.note.values, species="trout"), geometry=_ca.geometry.values, crs=CRS)], ignore_index=True), crs=CRS)
 _sl.to_crs(4326).to_file(f"{CTX}/stock_list.gpkg")
+# every stocking the agencies' per-water reports give, every species (troutdata.stock_events; the user, 2026-12-03:
+# "still collect data on all fish"): kept for later, read by no map step
+troutdata.stock_events().to_csv(f"{CTX}/stock_events.csv", index=False)
 print("stocked water", stock_w.groupby(["prog", "dh", "point"]).size().to_dict() if len(stock_w) else {})
 def inat(taxon):
     """Research-grade iNaturalist sightings of a taxon in the study box with an exact (not obscured) location: the

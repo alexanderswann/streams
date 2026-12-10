@@ -183,7 +183,10 @@ def named(text, nerka="sockeye", with_kinds=False):
     with_kinds: the kinds it names as well (kinds(); each also names its species)."""
     if not isinstance(text, str) or not text:
         return set()
-    out = set()
+    # a hybrid's cross code names its parents, not its species: Wyoming's "TIGER TROUT (BKT X BNT)" is a tiger trout
+    # (2026-12-03); a Temiscamie cross or strain is a brook trout (Wyoming's "BROOK X TEMISCAMIE", "TEMISCAMIE BROOK")
+    text = re.sub(r"\(\s*[A-Za-z]{2,4}\s*[xX]\s*[A-Za-z]{2,4}\s*\)", "", text)
+    out = {"brook"} if re.search(r"(?i)\btemiscamie\b", text) else set()
     for m in _LIST.finditer(text):
         out |= {_LIST_SP.get(w.lower(), w.lower()) for w in re.findall(rf"(?i){_KIND}", m.group(1))}
     out |= {m.group(1).lower() for m in _COUNTED.finditer(text)}
