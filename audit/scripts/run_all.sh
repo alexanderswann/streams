@@ -25,7 +25,7 @@ mkdir -p $AUDIT_TABLES
 failed=()
 rm -f $AUDIT_TABLES/run_all_status.json
 for s in provenance_steps streams_vs_nhd area_vs_reference flow_vs_gauges drawn_jumps popup_checks fish_score_audit falls_lakes_checks \
-         watertemp_vs_sites extra_tables completeness golden_check report_tables; do
+         watertemp_vs_sites extra_tables completeness golden_check lidar_currency report_tables; do
   echo "== $s $(date +%H:%M:%S)"
   if [[ $s == report_tables ]]; then $PY audit/scripts/$s.py $label > /dev/null 2>&1 || { echo "FAILED $s"; failed+=$s; }; continue; fi
   if [[ $s == provenance_steps ]]; then args=(); else args=(${=AUDIT_AREAS}); fi
