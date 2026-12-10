@@ -202,7 +202,11 @@ def on_stream(pt):
 
 
 # ---- OpenStreetMap ----
-FW = "[Ff]alls?\\b|[Cc]ascades?|[Cc]ataract|[Pp]otholes?|[Ff]lume|[Pp]unch ?[Bb]owl|[Ss]wimming [Hh]ole"
+# "Falls" or "Fall" as a word's end ("Northfield Falls Park", "Thatcher Brook Waterfall", not "Fallsburg"). Until
+# 2026-12-10 this read [Ff]alls?\b, and \b in an Overpass string is a backspace, not a word boundary: that part never
+# matched (osmlocal.py reads strings as Overpass does), and parks, ponds and attractions named for falls were missing
+# (six in central_vt). A bracket and an end anchor mean the same in Overpass's regexes and in Python's.
+FW = "[Ff]alls?([^A-Za-z]|$)|[Cc]ascades?|[Cc]ataract|[Pp]otholes?|[Ff]lume|[Pp]unch ?[Bb]owl|[Ss]wimming [Hh]ole"
 def osm_query(bb):
     return f"""[out:json][timeout:600];
 (nwr["waterway"="waterfall"]{bb}; nwr["natural"="waterfall"]{bb}; nwr["waterway"="rapids"]["name"]{bb};
