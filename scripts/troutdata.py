@@ -129,8 +129,14 @@ def fetch(key, url, where="1=1", fields="*"):
                     inSR=4326, spatialRel="esriSpatialRelIntersects", returnIdsOnly="true", f="json").json().get("objectIds") or []
         feats = []
         for i in range(0, len(ids), 150):
+            # (plain x, y: a layer with z or m values, PA DEP's Chapter 93 streams, would give 4 numbers a point)
             feats += _post(f"{url}/query", objectIds=",".join(map(str, ids[i:i + 150])), outFields=fields, outSR=EPSG,
-                           f="geojson").json()["features"]
+                           returnZ="false", returnM="false", f="geojson").json()["features"]
+        def xy(c):          # each coordinate to x, y (the server can keep z and m in GeoJSON whatever it is asked)
+            return [xy(v) for v in c] if c and isinstance(c[0], list) else c[:2]
+        for f_ in feats:
+            if f_.get("geometry") and f_["geometry"].get("coordinates") is not None:
+                f_["geometry"]["coordinates"] = xy(f_["geometry"]["coordinates"])
         g = gpd.GeoDataFrame.from_features(feats, crs=CRS) if feats else _EMPTY
         with open(p + ".tmp", "w") as f:
             f.write(g.to_json() if len(g) else '{"type": "FeatureCollection", "features": []}')
@@ -1017,9 +1023,9 @@ def _md_waters():
     wa = []
     u = fetch("md_use_trout", MD_USE, where="Des_Use IN ('III', 'III-P', 'IV', 'IV-P')", fields="Stream_Name,Des_Use")
     if len(u):
-        nat = u.Des_Use.fillna("").str.startswith("III")
-        wa.append(_waters(u, u.Stream_Name, np.where(nat, "Natural trout water, Use III (MDE)",
-                                                     "Recreational trout water, Use IV (MDE)")))
+        nat = u.Des_Use.fillna("").str.startswith("III").values
+        wa.append(_waters(u[nat], u.Stream_Name[nat], "Natural trout water, Use III (MDE)"))
+        _class_waters(u[~nat], u.Stream_Name[~nat], "Recreational trout water (stocked or holdover), Use IV (MDE)")
     w = fetch("md_trout_sheds", MD_SHEDS, fields="Brook_Trou,Wild_Brown,Wild_Rainb")
     if len(w):
         y = lambda c: w[c].fillna("").astype(str).str.strip().str.upper().eq("Y")
@@ -1397,9 +1403,11 @@ def _sc_waters():
     c = fetch("sc_trout_classes", SC_CLASSES, where="H2OCLASS IN ('TN', 'TPGT', 'TPT')", fields="HYDNAME,H2OCLASS")
     if not len(c):
         return []
-    name = {"TN": "Trout Natural water: reproducing trout (SC water class)",
-            "TPGT": "Trout Put-Grow-Take water (SC water class)", "TPT": "Trout Put-Take water (SC water class)"}
-    return [_waters(c, c.HYDNAME, [name.get(str(k).strip(), "Trout water (SC water class)") for k in c.H2OCLASS])]
+    k = c.H2OCLASS.fillna("").astype(str).str.strip()
+    _class_waters(c[k.ne("TN")], c.HYDNAME[k.ne("TN")], ["Trout put-grow-take water (SC water class)" if x == "TPGT" else
+                                                         "Trout put-take water (SC water class)" for x in k[k.ne("TN")]])
+    tn = c[k.eq("TN")]
+    return [_waters(tn, tn.HYDNAME, "Trout natural water: reproducing trout (SC water class)")] if len(tn) else []
 
 # ---- Georgia ----
 GA = "https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services"
@@ -1592,6 +1600,28 @@ def _idfg_stocking():
 # latest year's count where the report gives counts) and its records name the species stocked; every water the report
 # names is a row of the map's full lists, under the report's own name, for stocking_recall.py.
 _events = []       # every stocking the per-water reports give, every species (stock_events(); the map reads trout)
+# state water classes that are no trout designation (2026-12-10): stocked-trout-only classes (PA TSF, MD Use IV, VA
+# Class V, GA secondary trout, SC put-grow-take) and cold-water habitat classes that name no trout (CA COLD, WA DNR
+# temperature classes): the popup's "Water class" line, read by no score (the user's "Stocked score only": a class for
+# stocked trout is no sign of wild trout)
+_classes = []
+
+
+def _class_waters(g, name, label, buffer=25):
+    if len(g):
+        geom = g.geometry if g.geom_type.isin(["Polygon", "MultiPolygon"]).all() else g.buffer(buffer)
+        _classes.append(gpd.GeoDataFrame(dict(Name=pd.Series(name, index=g.index).fillna("").astype(str).str.strip(),
+                                              label=pd.Series(label, index=g.index)),
+                                         geometry=shapely.make_valid(geom.values), crs=CRS))
+
+
+def water_classes():
+    """The state water classes that are no trout designation (_classes): Name, label, geometry; possibly empty."""
+    _load()
+    c = [x for x in _classes if len(x)]
+    if not c:
+        return gpd.GeoDataFrame(dict(Name=[], label=[]), geometry=[], crs=CRS)
+    return gpd.GeoDataFrame(pd.concat(c, ignore_index=True), crs=CRS)
 
 
 def stock_events():
@@ -1835,11 +1865,14 @@ def _pa():
               "USE_DESCRIPTION LIKE '%TSF%'", fields="GNIS_NAME,USE_DESCRIPTION")
     if len(c):
         c = c[c.USE_DESCRIPTION.fillna("").str.contains(PA_TROUT_USES)]
-        wa.append(_waters(c, c.GNIS_NAME.fillna(""), [f"Designated use {str(u).split('(')[0].strip()}: "
-                                                    f"{str(u).split('(')[-1].rstrip(')').lower()} (PA DEP Chapter 93)" for u in c.USE_DESCRIPTION]))
+        lab = [f"Designated use {str(u).split('(')[0].strip()}: {str(u).split('(')[-1].rstrip(')').lower()} (PA DEP Chapter 93)"
+               for u in c.USE_DESCRIPTION]
+        tsf = c.USE_DESCRIPTION.fillna("").str.contains(r"\bTSF\b").values      # trout stocking: a class, not wild trout
+        wa.append(_waters(c[~tsf], c.GNIS_NAME.fillna("")[~tsf], [l_ for l_, k_ in zip(lab, tsf) if not k_]))
+        _class_waters(c[tsf], c.GNIS_NAME.fillna("")[tsf], [l_ for l_, k_ in zip(lab, tsf) if k_])
     x = fetch("pa_ch93_existing", PA_CH93_EXIST, fields="GNIS_NAME,USE_DESCRIPTION,QUALIFIER")
     if len(x):
-        x = x[x.USE_DESCRIPTION.fillna("").str.contains(PA_TROUT_USES)]
+        x = x[x.USE_DESCRIPTION.fillna("").str.contains(r"\b(?:CWF|EV)\b")]
         wa.append(_waters(x, x.GNIS_NAME.fillna(""), [f"Existing use {str(u).split('(')[0].strip()}"
                                                     + (f": {str(q).strip().lower()}" if isinstance(q, str) and q.strip() else "")
                                                     + " (PA DEP Chapter 93)" for u, q in zip(x.USE_DESCRIPTION, x.QUALIFIER)],
@@ -2647,7 +2680,7 @@ def _load():
     global _done
     if _done is None:
         ev, wa = [], []
-        del _stk[:], _sal_ev[:], _sal_wa[:], _lists[:], _events[:]
+        del _stk[:], _sal_ev[:], _sal_wa[:], _lists[:], _events[:], _classes[:]
         for src, fn in _BY_SOURCE + (("streamnet", _streamnet),):
             if has(src) if src != "streamnet" else any(has(x) for x in _SN_STATES):
                 before, k0, s0, w0 = netfetch.stale_names(), len(_stk), len(_sal_ev), len(_sal_wa)

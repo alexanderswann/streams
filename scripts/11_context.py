@@ -333,6 +333,8 @@ print("salmon waters", salmon_w.Designation.str.replace(r":.*| \(.*", "", regex=
 fishw = gpd.GeoDataFrame(pd.concat([trout.assign(_sal=False), salmon_w.assign(_sal=True)], ignore_index=True), crs=CRS) \
     if len(salmon_w) else trout.assign(_sal=False)
 fishw["broad"] = fishw.broad.fillna(False).astype(bool)
+# the state water classes that are no trout designation (troutdata.water_classes, 2026-12-10): the popup's "Water class"
+wclass = troutdata.water_classes().to_crs(CRS)
 fishw["wild_brook"] = fishw.wild_brook.fillna(False).astype(bool)
 trout_spp = {j_: troutspecies.named(d_, with_kinds=True) | ({"brook"} if b_ and not s_ else set())
              for j_, d_, b_, s_ in zip(fishw.index, fishw.Designation, fishw.wild_brook, fishw._sal)}
@@ -1106,6 +1108,12 @@ def attrs(gdf, key, buf, region=None):
     # wild brook trout water, from any designation that covers the reach: a state's line (NY's class T, Georgia's
     # designated streams) is the label above and would hide the brook trout patch under it
     out["brook_water"] = out[key].map(t[t.wild_brook.astype(bool)].groupby(key).label.first())
+    # the state water class covering most of the reach (no score reads it)
+    if key == "sid" and len(wclass):
+        u_ = gpd.sjoin(g, wclass[["label", "geometry"]], predicate="intersects")
+        if len(u_):
+            u_["cover"] = shapely.area(shapely.intersection(u_.geometry.values, wclass.geometry.reindex(u_.index_right).values))
+            out["state_class"] = out[key].map(u_.sort_values("cover", ascending=False).groupby(key).label.first())
     # the reach's own trout water, which scoring.py's water (5) takes for water every summer: designated waters along
     # OWN_SHARE of the reach's own line (within buf of them, together: a river's line can come in short segments, a
     # patch is an area), or one naming its own creek. A tributary's 30 m touches the river's line at its mouth and

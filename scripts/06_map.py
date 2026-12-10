@@ -647,8 +647,8 @@ LBL["acc_asof"] = ("Times for summer (mid-July)" if _rc is None else
 ACCESS = ["drive_min", "drive_km", "th_road", "th_lat", "th_lon", "bike_min", "bike_check", "bike_check_min", "walk_min",
           "approach_min", "th_closed"]
 CONTEXT = ["sun_hours", "shade_pct", "northness", "canopy_pct", "air_aug", "burn_fire", "burn_year", "burn_sev", "debris_flow",
-           "trout_water", "trout_found", "trout_stocked", "trout_absent", "trout_survey", "trout_ev", "brook_water", "brook_found", "crit_habitat",
-           "wilderness", "non_fs_land", "cpad_access", "spp_found", "spp_water"]
+           "trout_water", "trout_found", "trout_stocked", "trout_absent", "trout_survey", "trout_ev", "brook_water", "brook_found", "state_class",
+           "crit_habitat", "wilderness", "non_fs_land", "cpad_access", "spp_found", "spp_water"]
 FLOWC = ["water_class", "dry_cfs", "dry_cfs_drought", "flow_years", "flow_src", "below_dam",   # 05b_flow.py
          "below_div", "div_share", "div_years", "gauge_name", "gauge_share", "gauge_years", "green_p90",
          "model_class", "water_floor", "borrowed_via", "water_by_gauge", "water_rule"]       # (the last two: scoring.py)
@@ -1482,6 +1482,8 @@ props = pd.DataFrame({
     "tr": [" · ".join(x for x in (t if isinstance(t, str) else "", b if isinstance(b, str) and b != t else "",
                                   e if isinstance(e, str) else "") if x)
            for t, b, e in zip(s_show.trout_water, s_show.brook_water, s_show.trout_ev)],
+    # the state water class that is no trout designation (11_context.py's state_class; no score reads it)
+    "uc": [c if isinstance(c, str) and c else None for c in s_show.state_class],
     "flags": [" · ".join(x for x in (f"⚠ critical habitat: {c}" if isinstance(c, str) else "",
                                      f"{w} (no bikes)" if isinstance(w, str) else "",
                                      f"⚠ {a}" if isinstance(a, str) else
@@ -1913,7 +1915,7 @@ X3D = {"streams": json.loads(s_feat.to_json(na="null", drop_id=True)),
        "streams_lake": json.loads(s_feat_lake.to_json(na="null", drop_id=True)), "forks": f_json, "divides": d_json,
        "drains": drains, "home": HOME, "pct": pct_json, "pct_labels": pct_labels, "lbl": LBL}
 for f_ in X3D["streams"]["features"] + X3D["streams_lake"]["features"]:
-    for k_ in ("np", "pu", "q", "le", "sp", "ssp", "spn", "g", "bk", "dr"):   # "np", "pu", "sp", "ssp", "spn", "g" only where set, the specs where known (above)
+    for k_ in ("np", "pu", "q", "le", "sp", "ssp", "spn", "g", "bk", "dr", "uc"):   # "np", "pu", "sp", "ssp", "spn", "g", "uc" only where set, the specs where known (above)
         if f_["properties"].get(k_) is None:
             f_["properties"].pop(k_, None)
 gj = lambda g: json.loads(g.to_json(na="null", drop_id=True))

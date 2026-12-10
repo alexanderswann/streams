@@ -131,6 +131,7 @@ function initDrainageMap(map, ctrl) {
       (window.routeRow ? routeRow(p) : "") +     // map_routes.js: the route's miles, filled in as it is drawn
       (p.sun ? `<tr><td>Sun</td><td>${esc(p.sun)}</td></tr>` : "") +
       (p.tr ? `<tr><td>Trout</td><td>${esc(p.tr)}</td></tr>` : "") +
+      (p.uc ? `<tr><td>Water class</td><td>${esc(p.uc)}</td></tr>` : "") +     // a state class no score reads
       (p.bk ? `<tr><td>Bedrock</td><td>${esc(p.bk)}</td></tr>` : "") +
       (p.dr ? `<tr><td>Drains</td><td>${esc(p.dr)}</td></tr>` : "") +
       (window.streamFilter ? streamFilter.speciesRow(p) : "") +    // map_filter.js: the trout species, recorded or designated
