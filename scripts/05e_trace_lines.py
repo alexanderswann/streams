@@ -45,6 +45,8 @@ RULES = "tracelines v2 2026-12-01 (across-line floor, NHD basins)"   # change it
 # (a newer survey over a reach traces it again by itself: the catalogue's newest survey is kept with each trace)
 OUT = f"{MAP_OUT}/streams_traced.gpkg"
 KEEP = f"{SHARED_DERIVED}/traced_lines.gpkg"
+# lidar's whole path per reach key, as traced (2026-12-03: so a drawing change never needs a re-trace)
+RAW = f"{SHARED_DERIVED}/traced_raw.gpkg"
 PROCS = int(os.environ.get("TRACE_PROCS", "4"))
 STALL = int(os.environ.get("TRACE_STALL_S", "1800"))     # no chunk back from the workers this long: traced here
 ROAD_TYPES = {"motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link", "secondary",
@@ -222,7 +224,7 @@ elif todo and cat is not None and store is not None:
     download(todo)
 
 # ---- trace (reading only the store) ----
-res = {}
+res, raws = {}, {}      # raws: each traced reach's whole lidar path (WKB), kept in RAW
 if todo and store is not None:
     roads_u = roads.geometry.values
     water_u = water.values
@@ -263,14 +265,17 @@ if todo and store is not None:
                         print(f"NOTE: {note[-1]}", flush=True)
                         break
                     left.discard(cid)
-                    res.update({i: (kp, shapely.from_wkb(w)) for i, kp, w in out})
+                    res.update({i: (kp, shapely.from_wkb(w)) for i, kp, w, _ in out})
+                    raws.update({i: rw for i, _, _, rw in out if rw is not None})
                     if k % 50 == 0:
                         print(f"  {len(res) - n0}/{len(idx)} traced ({time.time() - t0:.0f} s)", flush=True)
                     k += 1
         if left:
             tracework.init(cat.tiles, cat.units, EPSG, P)
             for c in sorted(left):
-                res.update({i: (kp, shapely.from_wkb(w)) for i, kp, w in tracework.work((c, task(chunks[c])))[1]})
+                out = tracework.work((c, task(chunks[c])))[1]
+                res.update({i: (kp, shapely.from_wkb(w)) for i, kp, w, _ in out})
+                raws.update({i: rw for i, _, _, rw in out if rw is not None})
         print(f"traced {len(idx)} reaches in {time.time() - t0:.0f} s", flush=True)
     run(todo)
     # the 1 m product's gaps (no tile, or no ground inside its tiles): those reaches once more, with the gap fill's
@@ -364,6 +369,17 @@ os.replace(tmp, OUT)
 os.makedirs(SHARED_DERIVED, exist_ok=True)
 kp.to_file(KEEP + ".tmp.gpkg", driver="GPKG")
 os.replace(KEEP + ".tmp.gpkg", KEEP)
+# the raw lidar paths: those traced now, and those kept from before whose reach is unchanged (its key still in use)
+now_keys = set(key.tolist())
+rk = {key[i]: shapely.from_wkb(w) for i, w in raws.items()}
+if os.path.exists(RAW):
+    raw_old = gpd.read_file(RAW)
+    for k_, g_ in zip(raw_old.key, raw_old.geometry.values):
+        if k_ in now_keys and k_ not in rk:
+            rk[k_] = g_
+if rk:
+    gpd.GeoDataFrame(dict(key=list(rk)), geometry=list(rk.values()), crs=EPSG).to_file(RAW + ".tmp.gpkg", driver="GPKG")
+    os.replace(RAW + ".tmp.gpkg", RAW)
 
 km = lambda m: f"{out.geometry[m].length.sum() / 1000:,.0f} km"
 vc = pd.Series(kept).value_counts()

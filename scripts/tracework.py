@@ -25,7 +25,9 @@ def init(tiles, units, crs, P):
 
 
 def work(task):
-    """task: (chunk id, [(i, line, other lines, roads, lakes)]) -> (chunk id, [(i, kept, wkb)])"""
+    """task: (chunk id, [(i, line, other lines, roads, lakes)]) -> (chunk id, [(i, kept, wkb, raw wkb or None)]).
+    raw: lidar's whole lowest path along the reach, lightly smoothed, before any stretch is judged (kept so a drawing
+    change never needs a new trace)."""
     import shapely, tracelines
     cid, rows = task
     out = []
@@ -33,9 +35,13 @@ def work(task):
         try:
             r = tracelines.trace(line, _li.read, oth, shapely.union_all(rd) if len(rd) else None,
                                  shapely.union_all(wt) if len(wt) else None, _P)
-            out.append((i, r["kept"], shapely.to_wkb(r["geom"])))
+            raw = None
+            if r.get("raw") is not None and len(r["raw"]) > 1:
+                xy = tracelines._smooth_path(tracelines._densify(r["raw"], 1.0), _P["SMOOTH"])
+                raw = shapely.to_wkb(shapely.LineString(xy).simplify(0.3))
+            out.append((i, r["kept"], shapely.to_wkb(r["geom"]), raw))
         except Exception as ex:               # noqa: BLE001  a reach that can't be traced keeps its line
-            out.append((i, f"error:{type(ex).__name__}", shapely.to_wkb(line)))
+            out.append((i, f"error:{type(ex).__name__}", shapely.to_wkb(line), None))
     _li.close()                               # the tile files a task opened, closed after it
     return cid, out
 
