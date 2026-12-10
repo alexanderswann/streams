@@ -412,7 +412,8 @@ def tailwater(s):
 
 def trout_signs(s):
     """(found, none): trout found in the last 10 years with no later survey finding none; the latest survey in the
-    last 10 years found none."""
+    last 10 years found none. Found: a survey or a sighting (11_context.py's trout_found), never a stocking list,
+    which counts for the stocked score alone (the user, 2026-12-02: "Stocked score only")."""
     found, absent = num(s, "trout_found"), num(s, "trout_absent")
     pos = (found >= THIS_YEAR - 10) & (absent.isna() | (found >= absent))
     return pos, (absent >= THIS_YEAR - 10) & ~pos

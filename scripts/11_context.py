@@ -654,7 +654,8 @@ def same_water(a, b):
     return bool(x) and bool(y) and (x == y or difflib.SequenceMatcher(None, " ".join(x), " ".join(y)).ratio() >= 0.85)
 
 def trout_attrs(s, ev_=None):
-    """Per reach: latest year trout were found (CDFW survey, stocking, iNaturalist), latest CDFW survey year that
+    """Per reach: latest year trout were found (a survey or an iNaturalist sighting; trout_stocked, the latest year a
+    stocking list names the creek, apart: 2026-12-02), latest CDFW survey year that
     found none, latest year a survey found wild brook trout (brook_found), latest year a survey found trout
     (trout_survey), and a summary. Surveys and stocking count
     for the creek of the same name within 5 km of the point
@@ -725,7 +726,12 @@ def trout_attrs(s, ev_=None):
         h = h[ok_]
     h = h.drop(columns=["line", "e"])
     pos, neg = h[h.trout], h[~h.trout & h.kind.str.endswith("survey")]
-    out["trout_found"] = out.sid.map(pos.groupby("sid").year.max())
+    # the wild score's trout found: wild evidence only (a survey, a sighting), not a stocking list (the user,
+    # 2026-12-02: "Stocked score only": stocking counts for the stocked score and the species list, not the wild
+    # score, which takes stocked water for trout water no more). Stocking stays in trout_ev, spp_found and stock_*
+    wild_ = pos[~pos.kind.str.contains("stocking", case=False)]
+    out["trout_found"] = out.sid.map(wild_.groupby("sid").year.max())
+    out["trout_stocked"] = out.sid.map(pos[pos.kind.str.contains("stocking", case=False)].groupby("sid").year.max())
     out["trout_absent"] = out.sid.map(neg.groupby("sid").year.max())
     out["brook_found"] = out.sid.map(h[h.brook].groupby("sid").year.max())
     # the latest year a survey (an agency's sampling, not a stocking list or an iNaturalist sighting) found trout: what
