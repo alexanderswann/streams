@@ -546,6 +546,14 @@ SOURCES = [
       "survey date, and the date is shown.", "all", PUBLIC_USGS, USGS_TERMS,
       "U.S. Geological Survey, 3D Elevation Program",
       hosts=("tnmaccess.nationalmap.gov", "index.nationalmap.gov")),
+    S("dogami_lidar", "streams", "Oregon lidar bare-earth mosaic", "Oregon Department of Geology and Mineral Industries",
+      "https://www.oregon.gov/dogami/lidar/Pages/index.aspx",
+      "DOGAMI's statewide mosaic of its lidar surveys' bare-earth models (about 3 ft cells), with USFS, ODF and "
+      "county surveys that USGS's and NOAA's lists don't hold.",
+      "Creek lines traced on lidar in Oregon, survey by survey, where it is the newest survey over a reach.",
+      ["or_cascades"], "Published openly by DOGAMI on its public map services; credited to DOGAMI as its pages ask.",
+      "https://www.oregon.gov/dogami/lidar/Pages/index.aspx", "Oregon Department of Geology and Mineral Industries, "
+      "lidar bare-earth mosaic", hosts=("gis.dogami.oregon.gov",)),
     S("nla", "lakes", "National Lakes Assessment (2007, 2012, 2017, 2022)", "U.S. Environmental Protection Agency",
       "https://www.epa.gov/national-aquatic-resource-surveys/nla",
       "A national survey of lakes, with a sonar depth at each lake's index site.",

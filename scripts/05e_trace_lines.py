@@ -362,7 +362,11 @@ for _ in range(5):
         geom[k], kept[k], changed[k] = L[k], "crossing_kept_today", False
         n_cross += 1
 
-out = gpd.GeoDataFrame(dict(sid=sc.sid.values, src=src, kept=kept), geometry=list(geom), crs=EPSG)
+# sv: the survey each reach was traced from ("" for none), for the age check (lidarstore.years_behind; the audit's
+# lidar_currency.py reads it too)
+out = gpd.GeoDataFrame(dict(sid=sc.sid.values, src=src, kept=kept,
+                            sv=np.where(np.isin(kept, ["traced", "same", "chunks_disagree", "no_path"]), sv_keep, "")),
+                       geometry=list(geom), crs=EPSG)
 tmp = OUT + ".tmp.gpkg"
 out.to_file(tmp, driver="GPKG")
 os.replace(tmp, OUT)
@@ -379,4 +383,17 @@ if note or (vc.get("no_lidar", 0) and todo):
     msg = (f"NOTE {AREA}: {int(vc.get('no_lidar', 0))} reaches keep today's line for want of lidar "
            f"({datetime.date.today():%b %d}): " + "; ".join(note or ["no survey or gaps there"]))
     print(msg)
+# the age check (2026-12-10): miles traced from a survey 5 or more years older than the newest over the reach; any
+# is a NOTE (the newest is read first, so these are reaches its gaps sent to an older one, or not traced again)
+if cat is not None:
+    try:
+        yb = lidarstore.years_behind(cat, EPSG, L, out.sv.values)
+        old5 = yb >= 5
+        if old5.any():
+            print(f"NOTE {AREA}: {out.geometry[old5].length.sum() / 1609.344:,.0f} mi ({int(old5.sum())} reaches) traced "
+                  f"from a survey 5 or more years older than the newest over them")
+        else:
+            print("age check: no reach traced from a survey 5 or more years older than the newest over it")
+    except Exception as ex:                       # noqa: BLE001  the check only
+        print(f"NOTE {AREA}: the survey age check did not run ({type(ex).__name__}: {str(ex)[:80]})")
 print(f"05e done in {time.time() - t_start:.0f} s")

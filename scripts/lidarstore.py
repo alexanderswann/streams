@@ -58,6 +58,11 @@ STORE = os.environ.get("LIDAR_STORE", "/Volumes/Extreme/Claude/Fishing/downloads
 PDAL = os.environ.get("PDAL_BIN", "/Users/mac/miniconda3/envs/fishing-pdal/bin/pdal")   # conda env fishing-pdal, 2.10.2
 EPT_ROOT = "https://s3-us-west-2.amazonaws.com/usgs-lidar-public"
 PC_TILE, PC_RES, PC_BLOCK = 1024, 2, 64
+# DOGAMI's lidar (Oregon, 2026-12-10): its bare-earth mosaic of 262 surveys, read survey by survey (exportImage locked
+# to one source raster), at 2 m on a grid of 2048 m tiles in Web Mercator (128 m blocks), heights in feet
+DOGAMI = "https://gis.dogami.oregon.gov/arcgis/rest/services/lidar/DIGITAL_TERRAIN_MODEL_MOSAIC/ImageServer"
+DG_TILE = 2048
+DG_BOX = (-124.8, 41.9, -116.4, 46.35)      # the mosaic's extent (lon, lat): a map outside it never asks
 MAX_CELL_M = 3.0         # a gap-fill tile coarser than this (after its overviews) is no lidar ground: never read
 MIN_FREE_GB = 22         # stop downloading when the store's drive (or the main disk) would fall under this
 
@@ -95,6 +100,8 @@ def path_of(url):
         proj = "OPR/" + url.split("/OPR/Projects/")[1].split("/")[1]
     elif url.startswith("ept://"):                 # PC/<survey>/<ix>_<iy>.tif: a ground grid made here
         proj = "PC/" + url[6:].split("/")[0]
+    elif url.startswith("dogami://"):              # DOGAMI/<raster id>_<survey>/<ix>_<iy>.tif
+        proj = "DOGAMI/" + url[9:].split("/")[0]
     elif "noaa-nos-coastal-lidar-pds" in url and "/dem/" in url:
         proj = "NOAA/" + url.split("/dem/")[1].split("/")[0]
     else:
@@ -110,15 +117,25 @@ def is_pc(url):
     return url.startswith("ept://")
 
 
+def is_dg(url):
+    return url.startswith("dogami://")
+
+
+def is_grid(url):
+    """A tile on a grid made here (Web Mercator, 2 m): a point cloud's ground, or a survey of DOGAMI's mosaic."""
+    return is_pc(url) or is_dg(url)
+
+
 def _bs(url):
-    return PC_BLOCK if is_pc(url) else BLOCK
+    return PC_BLOCK if is_grid(url) else BLOCK
 
 
 def _pc_grid(url):
-    """(survey, ix, iy, transform) of a point-cloud tile."""
-    name, cell = url[6:].split("/")
+    """(survey, ix, iy, transform) of a grid tile (a point cloud's or DOGAMI's)."""
+    name, cell = url.split("://", 1)[1].split("/")
     ix, iy = (int(v) for v in cell[:-4].split("_"))
-    return name, ix, iy, from_origin(ix * PC_TILE, (iy + 1) * PC_TILE, PC_RES, PC_RES)
+    t = DG_TILE if is_dg(url) else PC_TILE
+    return name, ix, iy, from_origin(ix * t, (iy + 1) * t, PC_RES, PC_RES)
 
 
 _FT = {"metre": 1.0, "meter": 1.0, "metres": 1.0, "us survey foot": 1200 / 3937, "foot": 0.3048, "foot_us": 1200 / 3937,
@@ -207,8 +224,8 @@ def tile_meta(url, tile_bounds_crs=None):
     if os.path.exists(p):
         with rasterio.open(p) as s:
             return s.crs, s.transform, s.width, s.height, s.nodata
-    if is_pc(url):
-        n = PC_TILE // PC_RES
+    if is_grid(url):
+        n = (DG_TILE if is_dg(url) else PC_TILE) // PC_RES
         return rasterio.crs.CRS.from_epsg(3857), _pc_grid(url)[3], n, n, NODATA
     return _remote_meta(url)[:5]
 
@@ -323,7 +340,7 @@ def plan(cat, crs, windows, gap_fill_only=False):
 
     def meta_of(url):
         try:
-            if not is_1m(url) and not is_pc(url) and not os.path.exists(path_of(url)) and \
+            if not is_1m(url) and not is_grid(url) and not os.path.exists(path_of(url)) and \
                     _remote_meta(url)[7] > MAX_CELL_M:
                 return url, None                                # a coarse mosaic (NOAA's 5 m sea-level DEMs), not lidar
             return url, tile_meta(url)
@@ -350,8 +367,8 @@ def fetch(url, blocks, progress=None):
     miss = sorted(set(blocks) - have)
     if not miss:
         return 0
-    if is_pc(url):
-        n_ = _fetch_pc(url, have, miss)
+    if is_grid(url):
+        n_ = (_fetch_dg if is_dg(url) else _fetch_pc)(url, have, miss)
         for _ in range(n_ if progress is not None else 0):
             progress()
         return n_
@@ -453,6 +470,84 @@ def _fetch_pc(url, have, miss):
                 predictor=3, zlevel=6, sparse_ok=True)
     _write_tile(p, prof, have, got, PC_BLOCK, url)
     return len(got)
+
+
+def _fetch_dg(url, have, miss):
+    """A DOGAMI tile's missing blocks: one export of the box they span, locked to the tile's survey (its source raster
+    in the mosaic), at 2 m, feet to metres; cells the survey doesn't cover stay no data."""
+    import netfetch
+    from rasterio.io import MemoryFile
+    name, ix, iy, T = _pc_grid(url)
+    oid = int(name.split("_", 1)[0])
+    n = DG_TILE // PC_RES
+    c0, c1 = min(b[0] for b in miss) * PC_BLOCK, (max(b[0] for b in miss) + 1) * PC_BLOCK
+    r0, r1 = min(b[1] for b in miss) * PC_BLOCK, (max(b[1] for b in miss) + 1) * PC_BLOCK
+    x0, y1 = T * (c0, r0)
+    x1, y0 = T * (c1, r1)
+    rule = json.dumps({"mosaicMethod": "esriMosaicLockRaster", "lockRasterIds": [oid]})
+    r = netfetch.get(f"{DOGAMI}/exportImage", timeout=300, params=dict(
+        bbox=f"{x0},{y0},{x1},{y1}", bboxSR=3857, imageSR=3857, size=f"{c1 - c0},{r1 - r0}", format="tiff",
+        pixelType="F32", noData=NODATA, noDataInterpretation="esriNoDataMatchAny",
+        interpolation="RSP_BilinearInterpolation", mosaicRule=rule, f="image"))
+    r.raise_for_status()
+    if not r.content[:4] in (b"II*\x00", b"MM\x00*"):
+        raise RuntimeError(f"DOGAMI exportImage: no image ({r.text[:120]})")
+    with MemoryFile(r.content) as mf, mf.open() as src:
+        a = src.read(1).astype(np.float32)
+    g = np.full((n, n), NODATA, np.float32)
+    h_, w_ = min(a.shape[0], r1 - r0), min(a.shape[1], c1 - c0)
+    part = a[:h_, :w_]
+    part = np.where((part <= -1000) | (part == NODATA) | ~np.isfinite(part), NODATA, np.round(part * 0.3048, 2))
+    g[r0:r0 + h_, c0:c0 + w_] = part
+    got = {(bx_, by_): g[by_ * PC_BLOCK:(by_ + 1) * PC_BLOCK, bx_ * PC_BLOCK:(bx_ + 1) * PC_BLOCK] for bx_, by_ in miss}
+    p = path_of(url)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    prof = dict(driver="GTiff", dtype="float32", count=1, width=n, height=n, crs=rasterio.crs.CRS.from_epsg(3857),
+                transform=T, nodata=NODATA, tiled=True, blockxsize=PC_BLOCK, blockysize=PC_BLOCK, compress="deflate",
+                predictor=3, zlevel=6, sparse_ok=True)
+    _write_tile(p, prof, have, got, PC_BLOCK, url)
+    return len(got)
+
+
+def _dogami_tiles(bounds_ll):
+    """DOGAMI's surveys over the box, as tile rows on its grid (each survey's footprint, clipped to the box): one per
+    survey and 2048 m tile, dated by the survey's year (its ZOrder). [] for a box outside Oregon."""
+    import netfetch
+    from shapely.geometry import Polygon
+    from pyproj import Transformer
+    w, s, e, n = bounds_ll
+    if e < DG_BOX[0] or w > DG_BOX[2] or n < DG_BOX[1] or s > DG_BOX[3]:
+        return []
+    r = netfetch.get(f"{DOGAMI}/query", timeout=300, params=dict(
+        where="Category = 1 AND Name NOT LIKE 'Ov%' AND ZOrder < 2050", geometry=f"{w},{s},{e},{n}",
+        geometryType="esriGeometryEnvelope", inSR=4326, spatialRel="esriSpatialRelIntersects",
+        outFields="OBJECTID,Name,ZOrder", returnGeometry="true", outSR=3857, f="json"))
+    r.raise_for_status()
+    j = r.json()
+    if "error" in j:
+        raise RuntimeError(f"DOGAMI query: {j['error']}")
+    to_ll = Transformer.from_crs(3857, 4326, always_xy=True)
+    to_m = Transformer.from_crs(4326, 3857, always_xy=True)
+    bx = box(*to_m.transform_bounds(w, s, e, n))
+    out = []
+    for f in j.get("features", []):
+        a = f["attributes"]
+        rings = f["geometry"]["rings"]
+        fp = shapely.make_valid(shapely.union_all([Polygon(rg) for rg in rings])).intersection(bx)
+        if fp.is_empty:
+            continue
+        nm = f"{a['OBJECTID']}_{a['Name']}"
+        b = fp.bounds
+        for ix in range(int(b[0] // DG_TILE), int(b[2] // DG_TILE) + 1):
+            for iy in range(int(b[1] // DG_TILE), int(b[3] // DG_TILE) + 1):
+                tb = box(ix * DG_TILE, iy * DG_TILE, (ix + 1) * DG_TILE, (iy + 1) * DG_TILE)
+                if not fp.intersects(tb):
+                    continue
+                lw, ls_, le, ln = to_ll.transform_bounds(*tb.bounds)
+                out.append(dict(title=f"{a['Name']} {ix}_{iy}", url=f"dogami://{nm}/{ix}_{iy}.tif",
+                                bbox=dict(minX=lw, minY=ls_, maxX=le, maxY=ln), pub=None, project=f"DG:{nm}",
+                                survey=a["Name"], src="dogami", date=f"{int(a['ZOrder'])}-07-01"))
+    return out
 
 
 def pdal_ok():
@@ -734,7 +829,11 @@ def _noaa_tiles(bounds_ll, cache):
     pc = f"{cache}/noaa_collections.json"
     cols = None
     if os.path.exists(pc) and time.time() - os.path.getmtime(pc) < REFRESH_DAYS * 86400:
-        cols = json.load(open(pc))
+        j = json.load(open(pc))
+        # a whole list only (dict with every dataset the bucket listed accounted for); the old plain list could be
+        # partial: a collection whose request failed was dropped (w_nc 2026-12: 76 of 498, NC_postHelene_2025 missing)
+        if isinstance(j, dict) and j.get("listed") == len(j.get("cols", [])) + len(j.get("no_stac", [])):
+            cols = j["cols"]
     if cols is None:
         names, tok = [], None
         while True:
@@ -748,19 +847,24 @@ def _noaa_tiles(bounds_ll, cache):
             tok = m.group(1)
 
         def col(nm):
+            """(name, collection or None): None only for a dataset that has no STAC (404, or a collection without the
+            fields read); a request that fails (after netfetch's tries) raises, so the whole refresh fails."""
+            r = netfetch.fetch("GET", f"{NOAA}/dem/{nm}/stac/collection.json", timeout=60,
+                               ok=lambda r_: r_.status_code in (200, 403, 404))
+            if r.status_code != 200:
+                return nm, None
             try:
-                r = netfetch.get(f"{NOAA}/dem/{nm}/stac/collection.json", timeout=60)
-                if not r.ok:
-                    return None
                 j = r.json()
-                return dict(name=nm, title=j.get("title"), bbox=j["extent"]["spatial"]["bbox"][0],
-                            end=(j["extent"].get("temporal", {}).get("interval") or [[None, None]])[0][1])
-            except Exception:                      # noqa: BLE001  a dataset without a STAC: not offered
-                return None
+                return nm, dict(name=nm, title=j.get("title"), bbox=j["extent"]["spatial"]["bbox"][0],
+                                end=(j["extent"].get("temporal", {}).get("interval") or [[None, None]])[0][1])
+            except (ValueError, KeyError, IndexError, TypeError):
+                return nm, None
         with ThreadPoolExecutor(12) as ex:
-            cols = [c for c in ex.map(col, names) if c]
+            got = list(ex.map(col, names))
+        cols = [c for _, c in got if c]
+        no_stac = [nm for nm, c in got if c is None]
         with open(f"{pc}.{os.getpid()}.tmp", "w") as f:
-            json.dump(cols, f)
+            json.dump(dict(listed=len(names), cols=cols, no_stac=no_stac), f)
         os.replace(f"{pc}.{os.getpid()}.tmp", pc)
     out = []
     for c in cols:
@@ -791,19 +895,91 @@ def _noaa_tiles(bounds_ll, cache):
     return out
 
 
+def noaa_list_whole(cache):
+    """Whether the area's NOAA collection list is a whole one (every dataset the bucket listed accounted for); a
+    tile list built on a partial one is made again (w_nc 2026-12: 76 of 498 collections)."""
+    pc = f"{cache}/noaa_collections.json"
+    try:
+        j = json.load(open(pc))
+    except (OSError, ValueError):
+        return False
+    return isinstance(j, dict) and j.get("listed") == len(j.get("cols", [])) + len(j.get("no_stac", []))
+
+
+def _drop_coarse(c, cache):
+    """The catalogue without OPR and NOAA surveys coarser than MAX_CELL_M (NOAA's 5 m sea-level mosaics): one tile's
+    header each, kept in survey_cells.json. Until 2026-12-10 they stayed in and were skipped only after taking one of a
+    window's two planned surveys. A header not readable now (offline): the survey stays (plan() still skips it)."""
+    p = f"{cache}/survey_cells.json"
+    try:
+        cells = json.load(open(p))
+    except (OSError, ValueError):
+        cells = {}
+    new = False
+    for pr in sorted(set(c.tiles.loc[c.tiles["src"].isin(["opr", "noaa"]), "project"].dropna())):
+        if pr in cells:
+            continue
+        url = c.tiles.loc[c.tiles["project"] == pr, "url"].iat[0]
+        try:
+            cells[pr] = float(_remote_meta(url)[7])
+            new = True
+        except Exception:                          # noqa: BLE001  not now: tried next build
+            pass
+    if new:
+        with open(f"{p}.{os.getpid()}.tmp", "w") as f:
+            json.dump(cells, f)
+        os.replace(f"{p}.{os.getpid()}.tmp", p)
+    coarse = {pr for pr, v in cells.items() if v > MAX_CELL_M}
+    if coarse:
+        c.tiles = c.tiles[~c.tiles["project"].isin(coarse)].reset_index(drop=True)
+        c.units = c.units[~c.units["tiles_as"].isin(coarse)].reset_index(drop=True)
+    return c
+
+
+def unit_years(cat):
+    """{work unit: year} of the catalogue's surveys (their rank date)."""
+    import pandas as pd
+    y = pd.to_datetime(cat.units["rank_date"].astype(str).str[:10], errors="coerce").dt.year
+    return {str(w): int(v) for w, v in zip(cat.units["workunit"], y) if v == v}
+
+
+def years_behind(cat, crs, lines, read):
+    """Per reach: how many years older the survey it was read from (read: work unit, "" for none) is than the newest
+    survey over its midpoint (a survey whose outline and tiles both reach it); 0 where none newer, NaN unknown."""
+    tiles = cat.tiles.to_crs(crs)
+    units = cat.units.to_crs(crs)
+    units = units[units.tiles_as.isin(set(tiles["project"]))].reset_index(drop=True)
+    yr = unit_years(cat)
+    uy = np.array([yr.get(str(w), np.nan) for w in units["workunit"]], float)
+    ttree, utree = shapely.STRtree(tiles.geometry.values), shapely.STRtree(units.geometry.values)
+    tproj, uas = tiles["project"].values, units.tiles_as.values
+    mid = shapely.line_interpolate_point(np.asarray(lines, dtype=object), 0.5, normalized=True)
+    out = np.full(len(mid), np.nan)
+    for i, p in enumerate(mid):
+        if not read[i] or read[i] not in yr:
+            continue
+        here = set(tproj[ttree.query(p, predicate="intersects")])
+        ks = [k for k in utree.query(p, predicate="intersects") if uas[k] in here and uy[k] == uy[k]]
+        newest = max((uy[k] for k in ks), default=yr[read[i]])
+        out[i] = max(0.0, newest - yr[read[i]])
+    return out
+
+
 def more_tiles(bounds_ll, cache):
     """OPR and NOAA tiles over the box (lidar_more.json, refreshed monthly; a refresh that fails keeps the last copy).
     (rows, note or None)"""
     import netfetch
     p = f"{cache}/lidar_more.json"
-    if os.path.exists(p) and time.time() - os.path.getmtime(p) < REFRESH_DAYS * 86400 and os.environ.get("REFRESH") != "1":
+    if os.path.exists(p) and time.time() - os.path.getmtime(p) < REFRESH_DAYS * 86400 and os.environ.get("REFRESH") != "1" \
+            and noaa_list_whole(cache):
         return json.load(open(p)), None
     notes = []
 
     def refresh():
         rows, failed = [], []
         for what, f in (("USGS OPR tile list", lambda: _opr_tiles(bounds_ll)),
-                        ("NOAA Digital Coast index", lambda: _noaa_tiles(bounds_ll, cache))):
+                        ("NOAA Digital Coast index", lambda: _noaa_tiles(bounds_ll, cache)),
+                        ("DOGAMI lidar mosaic", lambda: _dogami_tiles(bounds_ll))):
             try:
                 rows += f()
             except Exception as ex:                # noqa: BLE001  one source down: the other still read
@@ -840,6 +1016,12 @@ def _add_more(c, rows):
         t = pd.DataFrame(rows)
         # a survey already in the 1 m product is read there (OPR holds the same surveys, at their own cell size)
         t = t[~((t.src == "opr") & (t["project"].isin(names1) | t.survey.isin(names1)))]
+        # a NOAA survey ranked by the year in its name when it has one, as an OPR survey is: its STAC end date can be
+        # a reprocessing date (OLC_lanecnty_2015_8870 says 2026-10-30, and came before OR_Western_D23's 2023 survey)
+        t["date"] = [_name_date(str(s_), d_) if sr_ == "noaa" else d_ for s_, sr_, d_ in zip(t.survey, t.src, t.date)]
+        # NOAA's sea-level-rise viewer DEMs (SLR_*) are mosaics of older surveys, dated by the mosaic, not a flight
+        # (CT's says 2023 and came before RI's 2022 survey on ne_ct): ranked last, a gap's fill only
+        t.loc[(t.src == "noaa") & t.survey.astype(str).str.startswith("SLR_"), "date"] = "1900-01-01"
         t = gpd.GeoDataFrame(t, geometry=[box(b["minX"], b["minY"], b["maxX"], b["maxY"]) for b in t.bbox], crs=4326)
         tiles = gpd.GeoDataFrame(pd.concat([tiles, t], ignore_index=True), geometry="geometry", crs=4326)
     have = set(tiles["project"].dropna())
@@ -851,9 +1033,16 @@ def _add_more(c, rows):
     else:                                          # no work-unit index: the year in the survey's name, else publication
         units["rank_date"] = [_name_date(str(k), str(p)[:10] if p is not None else None)
                               for k, p in zip(units["tiles_as"], units.get("pub", [None] * len(units)))]
-    extra = sorted(set(tiles.loc[tiles.src != "1m", "project"]) - set(units["tiles_as"]))
+    # every tile project a survey: an OPR or NOAA one, and a 1 m product project whose name matches no work unit
+    # (lexington_va 2026-12: VA_FEMA-NRCS_SouthCentral_2017_D17's 229 tiles were never read, and their OPR copy was
+    # dropped as already in the 1 m product), dated by the year in its name, else its tiles' publication
+    extra = sorted(set(tiles["project"].dropna()) - set(units["tiles_as"]))
     if extra:
-        t = tiles[tiles["project"].isin(extra)]
+        t = tiles[tiles["project"].isin(extra)].copy()
+        if "date" not in t.columns:
+            t["date"] = None
+        t["date"] = [d_ if isinstance(d_, str) and d_ else _name_date(str(p_), str(pb_)[:10] if pb_ is not None else None)
+                     for d_, p_, pb_ in zip(t["date"], t["project"], t.get("pub", [None] * len(t)))]
         u = t.dissolve("project", aggfunc={"date": "max", "src": "first"}).reset_index()
         u = u.rename(columns={"date": "rank_date"})
         u["workunit"] = u["project"]
@@ -861,12 +1050,14 @@ def _add_more(c, rows):
         units = gpd.GeoDataFrame(pd.concat([units, u[["workunit", "tiles_as", "src", "rank_date", "geometry"]]],
                                            ignore_index=True), geometry="geometry", crs=4326)
     d = pd.to_datetime(units["rank_date"].astype(str).str[:10], errors="coerce")
-    # the 1 m product's surveys first, newest first; then the gap fill, newest first (OPR before NOAA on a tie)
-    units["_gap"] = (units["src"] != "1m").astype(int)
-    units["_pri"] = units["src"].map({"1m": 0, "opr": 1, "noaa": 2}).fillna(3)
+    # newest survey first, whatever its source; on the same year the 1 m product, then OPR, then NOAA (the user's
+    # default 2026-12-03: newest, finest survey first; until 2026-12-10 the 1 m product came first and OPR and NOAA
+    # surveys only filled its gaps, so a 2023-25 survey never replaced a 2014-17 one: w_nc, lexington_va, ne_ct, smokies)
+    units["_y"] = d.dt.year.fillna(1900).astype(int)
+    units["_pri"] = units["src"].map({"1m": 0, "opr": 1, "noaa": 2, "dogami": 3}).fillna(4)
     units["_d"] = d.fillna(pd.Timestamp("1900-01-01"))
-    units = units.sort_values(["_gap", "_d", "_pri"], ascending=[True, False, True]).drop(
-        columns=["_gap", "_pri", "_d"]).reset_index(drop=True)
+    units = units.sort_values(["_y", "_pri", "_d"], ascending=[False, True, False]).drop(
+        columns=["_y", "_pri", "_d"]).reset_index(drop=True)
     c.tiles, c.units = tiles, units
     return c
 
@@ -879,7 +1070,7 @@ def catalog(bounds_ll, cache):
     os.makedirs(cache, exist_ok=True)             # a new area's first build has no cache folder yet
     more, why_more = more_tiles(bounds_ll, cache) if os.environ.get("LIDAR_MORE", "1") == "1" else ([], None)
     try:
-        return _add_more(lakelidar.catalog(bounds_ll, cache), more), why_more
+        return _drop_coarse(_add_more(lakelidar.catalog(bounds_ll, cache), more), cache), why_more
     except Exception as ex:                       # noqa: BLE001
         why = f"{type(ex).__name__}: {str(ex)[:80]}"
     p = f"{cache}/lidar_tiles_only.json"
@@ -922,4 +1113,4 @@ def catalog(bounds_ll, cache):
     c.tiles, c.units = tiles, gpd.GeoDataFrame(u, geometry="geometry", crs=4326)
     why = (f"the work-unit index failed ({why}): surveys ranked by the year in their names" if len(tiles) else
            "no USGS 1 m DEM tiles here: the gap fill alone")
-    return _add_more(c, more), "; ".join(x for x in (why, why_more) if x)
+    return _drop_coarse(_add_more(c, more), cache), "; ".join(x for x in (why, why_more) if x)
