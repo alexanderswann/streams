@@ -11,10 +11,12 @@ RES = 10                      # m, USGS 3DEP 1/3 arc-second
 TILE = 1500                   # px per download tile (large requests 500 on the server)
 STREAM_KM2 = 0.25             # channel initiation (2,500 cells at 10 m): 03b_stitch.py's stream lines start here
 
-# Per area: crs = NAD83 / UTM zone (EPSG code); home = drive-time origin; ranges = {key: dict(label, hu4, bbox)} with
-# bbox in that zone's metres and hu4 the NHD 4-digit hydrologic units that cover the box. Boxes of one area must not
+# Per area: crs = NAD83 / UTM zone (EPSG code); home = drive-time origin; ranges = {key: dict(label, bbox)} with
+# bbox in that zone's metres (each box's NHD 4-digit units are worked out, 00_area.py). Boxes of one area must not
 # overlap, or streams get drawn twice.
-# sources = the data sources that exist only for that area (has("name") in the scripts); everything else is national:
+# Worked out for every area from its outline (00_area.py, derive.py, sources.py; never typed here): the states and
+# counties it reaches into and the data sources that exist only for some places (has("name") in the scripts);
+# everything else is national:
 #   cdfw_pad   CDFW Passage Assessment Database natural barriers (05_score.py)
 #   tnc_flows  The Nature Conservancy's California Natural Flows model (02b_download_flow.py, 05b_flow.py)
 #   late_summer_green  Sentinel-2 greenness along each channel in late summer (02g_greenness.py, 05b_flow.py), which
@@ -63,44 +65,43 @@ STREAM_KM2 = 0.25             # channel initiation (2,500 cells at 10 m): 03b_st
 #   polygon file (any GDAL format, absolute or relative to the project). 00_area.py, the first step of run_base.sh,
 #   works out what the entry leaves out and writes it to data/derived/<area>/_shared/area.json (derive.py): crs (the
 #   UTM zone holding most of the outline), ranges (for now one box around the outline, at most 3,800 km2), each box's
-#   hu4 (the WBD 4-digit units it meets), the states it reaches into, and sources (sources.py's coverage tests). A value
-#   the entry gives by hand wins; 00_area.py prints how the worked-out one differs. An entry may give both an outline
+#   hu4 (the WBD 4-digit units it meets), the states and counties it reaches into, its summer rain (PRISM), and sources
+#   (sources.py's coverage tests). An entry may give its own zone and boxes (most maps do); everything else is always
+#   worked out (no hand lists, 2026-12-03). An entry may give both an outline
 #   file and its boxes (lexington_va): the map then stops at the outline (areaclip.py), and the states and sources
 #   follow the outline. Boxes for a big outline: box_layout.py.
 AREAS = {
     "la": dict(
         label="LA mountains", crs=26911,
-        sources=("cdfw_pad", "tnc_flows", "cdfw_trout", "cal_fire", "cpad", "cdec", "ca_closures", "pct",
-                 "la_trail_layers", "late_summer_green"),
         elev_band=(700, 2300, 400), artificial_path="other", minor_label="Minor front-range drainages",
         long_trail=("Pacific Crest Trail", "PCT", r"^PCT|Pacific Crest"),
         # ZIP 90404 (Santa Monica), approximate ZCTA centroid
         home=dict(label="90404 Santa Monica", lon=-118.4735, lat=34.0275),
         ranges={
-            "san_gabriel": dict(label="San Gabriel Mountains", hu4=("1807", "1809"),
+            "san_gabriel": dict(label="San Gabriel Mountains",
                                 # Tujunga/La Cañada east to Lytle Creek; foothills north to Little Rock / Big Rock
                                 bbox=(365000, 3778000, 450000, 3820000)),
-            "santa_monica": dict(label="Santa Monica Mountains", hu4=("1807",),
+            "santa_monica": dict(label="Santa Monica Mountains",
                                  # Point Mugu east to Sepulveda Pass; coast north to the Simi Hills
                                  bbox=(320000, 3764000, 366000, 3782000)),
-            "san_bernardino": dict(label="San Bernardino Mountains", hu4=("1807", "1809", "1810"),
+            "san_bernardino": dict(label="San Bernardino Mountains",
                                    # Lytle Creek / Cajon Pass east to Whitewater; foothills north to Deep Creek /
                                    # Holcomb. The west edge meets the San Gabriel box, so Lytle Creek's canyon has no gap
                                    bbox=(450000, 3768000, 532000, 3803000)),
             # Los Padres front ranges, in three boxes that meet edge to edge (and the San Gabriels at x=365000)
-            "sespe": dict(label="Sespe, Topatopa & Mt. Pinos", hu4=("1807", "1806", "1803"),
+            "sespe": dict(label="Sespe, Topatopa & Mt. Pinos",
                           # Matilija / Ojai east to the Sespe gorge; Fillmore north to Mt. Pinos, Lockwood, Frazier Park
                           bbox=(275000, 3806000, 326000, 3867000)),
-            "piru": dict(label="Piru Creek & Castaic", hu4=("1807", "1809", "1803"),
+            "piru": dict(label="Piru Creek & Castaic",
                          # Lake Piru and Castaic north to Pyramid Lake, Gorman and the Grapevine
                          bbox=(326000, 3807000, 365000, 3859000)),
-            "sierra_pelona": dict(label="Sierra Pelona", hu4=("1807", "1809"),
+            "sierra_pelona": dict(label="Sierra Pelona",
                                   # Bouquet and San Francisquito canyons, Lake Hughes; north of the San Gabriel box
                                   bbox=(365000, 3820000, 383000, 3851000)),
-            "san_jacinto": dict(label="San Jacinto Mountains", hu4=("1807", "1810"),
+            "san_jacinto": dict(label="San Jacinto Mountains",
                                 # Idyllwild, Fuller Ridge and Snow Creek east to the Palm Springs canyons
                                 bbox=(511000, 3717000, 547000, 3757000)),
-            "santa_ana_mtns": dict(label="Santa Ana Mountains", hu4=("1807",),
+            "santa_ana_mtns": dict(label="Santa Ana Mountains",
                                    # Black Star / Silverado south to Trabuco, Ortega and Tenaja; kept 4 km off the coast
                                    bbox=(435000, 3707000, 471000, 3752000)),
         }),
@@ -125,57 +126,55 @@ AREAS = {
     # x 506 crosses no creek twice.
     "jackson": dict(
         label="Jackson Hole, Grand Teton & Teton Valley", crs=26912,
-        sources=("wy_trout", "id_trout", "grte_roads", "teton_county", "id_511", "late_summer_green"),
         home=dict(label="83001 Jackson (town square; the ZIP spans the valley)", lon=-110.7624, lat=43.4799),
         ranges={
-            "teton_snake": dict(label="Tetons & Snake River", hu4=("1704",),
+            "teton_snake": dict(label="Tetons & Snake River",
                                 # the Teton east slope south of Jenny Lake (Phelps, Taggart, Bradley lakes, Death and
                                 # Granite canyons), Jackson Hole from Moose to Jackson, Teton Pass, the north Snake River Range
                                 bbox=(495000, 4800000, 528000, 4842000)),
-            "gros_ventre": dict(label="Gros Ventre", hu4=("1704",),
+            "gros_ventre": dict(label="Gros Ventre",
                                 # Gros Ventre River and range, Slide Lake, Flat Creek headwaters
                                 bbox=(528000, 4800000, 558000, 4842000)),
-            "hoback": dict(label="Hoback & Snake River Canyon", hu4=("1704", "1404"),
+            "hoback": dict(label="Hoback & Snake River Canyon",
                            # Hoback River (Granite, Cliff, Shoal creeks), Hoback Range, Snake River Canyon down to
                            # 4 km above Alpine, the lower Greys River
                            bbox=(506000, 4766000, 558000, 4800000)),
-            "jackson_lake": dict(label="Jackson Lake, Jenny Lake & the northern Tetons", hu4=("1704",),
+            "jackson_lake": dict(label="Jackson Lake, Jenny Lake & the northern Tetons",
                                  # the north of Grand Teton NP: Jenny, String and Leigh lakes, Cascade Canyon, Jackson Lake
                                  # and its dam, Colter Bay, Signal Mountain, Moran, Oxbow Bend, Two Ocean and Emma Matilda
                                  # lakes, Pacific Creek's lower course, the northern Tetons (Webb Canyon, Owl and Berry
                                  # creeks, Bitch Creek's head), the Rockefeller Parkway, Polecat Creek
                                  bbox=(495000, 4842000, 548000, 4885000)),
-            "buffalo_fork": dict(label="Buffalo Fork valley", hu4=("1704",),
+            "buffalo_fork": dict(label="Buffalo Fork valley",
                                  # the Buffalo Fork east of Moran, between the Jackson Lake box (whose east edge stays at
                                  # x 548) and the Gros Ventre box
                                  bbox=(548000, 4842000, 558000, 4856000)),
-            "teton_valley": dict(label="Teton Valley, Idaho: Driggs, Victor & the Teton River", hu4=("1704",),
+            "teton_valley": dict(label="Teton Valley, Idaho: Driggs, Victor & the Teton River",
                                  # the Tetons' west slope in Idaho (Teton, Darby, Fox, Moose and Trail creeks), the Teton
                                  # River from Victor past Driggs and Tetonia to Badger and Bitch creeks, the Big Holes'
                                  # east side, Pine Creek Pass, Palisades Creek and the Snake below Palisades Dam to Irwin
                                  bbox=(476000, 4800000, 495000, 4878000)),
-            "palisades": dict(label="Palisades Reservoir & Alpine", hu4=("1704",),
+            "palisades": dict(label="Palisades Reservoir & Alpine",
                               # the reservoir from Alpine to the dam, Alpine, the mouths of the Greys and Salt rivers,
                               # McCoy, Bear, Big Elk and Little Elk creeks
                               bbox=(476000, 4767000, 506000, 4800000)),
         }),
     "n_georgia": dict(
         label="North Georgia mountains", crs=26917,   # the west boxes reach ~1 degree past zone 17; error < 0.2%
-        sources=("ga_trout", "tu_brook_trout", "gdot_511"),
         long_trail=("Appalachian Trail", "AT", r"Appalachian (National Scenic )?Trail"),
         home=dict(label="30305 Atlanta (Buckhead)", lon=-84.3850, lat=33.8317),
         ranges={
-            "cohutta": dict(label="Cohutta, Conasauga & Jacks", hu4=("0315", "0602"),
+            "cohutta": dict(label="Cohutta, Conasauga & Jacks",
                             bbox=(137000, 3815000, 193000, 3880000)),
-            "blue_ridge": dict(label="Toccoa, Blue Ridge & Chattahoochee headwaters", hu4=("0602", "0313", "0315"),
+            "blue_ridge": dict(label="Toccoa, Blue Ridge & Chattahoochee headwaters",
                                bbox=(193000, 3815000, 252000, 3880000)),
-            "rabun": dict(label="Rabun, Chattooga & Tallulah", hu4=("0306", "0313", "0601", "0602"),
+            "rabun": dict(label="Rabun, Chattooga & Tallulah",
                           bbox=(252000, 3815000, 309000, 3880000)),
-            "hooch_tailwater": dict(label="Chattahoochee tailwater (Buford Dam to Atlanta)", hu4=("0313", "0307", "0315"),
+            "hooch_tailwater": dict(label="Chattahoochee tailwater (Buford Dam to Atlanta)",
                                     bbox=(177000, 3744000, 219000, 3790000)),
         }),
     "central_vt": dict(
-        label="Central Vermont", crs=26918, sources=("vt_trout", "tu_brook_trout", "ne_compass"),
+        label="Central Vermont", crs=26918,
         long_trail=("Long Trail", "LT", r"^Long Trail\b"),
         home=dict(label="05753 Middlebury", lon=-73.1673, lat=44.0153),
         clip_state="VT",       # the map ends at the New York line in Lake Champlain (areaclip.py)
@@ -193,20 +192,19 @@ AREAS = {
             # meanders up to y 4949320 near Fairfax, nor a reservoir: Green River Reservoir reaches y 4948941 and
             # Arrowhead Mountain Lake crosses 4949500). Adds the north side of Smugglers Notch, the whole Brewster River,
             # Morrisville, Hyde Park, Johnson, Jeffersonville, Cambridge and Fairfax.
-            "stowe_lamoille": dict(label="Stowe & upper Lamoille", hu4=("0430",), bbox=(625000, 4913000, 705000, 4950000)),
-            "mad_winooski": dict(label="Mad River, Winooski & New Haven River", hu4=("0430", "0108"), bbox=(625000, 4880000, 705000, 4913000)),
-            "white_river": dict(label="Middlebury River, Breadloaf & White River", hu4=("0108", "0430"),
+            "stowe_lamoille": dict(label="Stowe & upper Lamoille", bbox=(625000, 4913000, 705000, 4950000)),
+            "mad_winooski": dict(label="Mad River, Winooski & New Haven River", bbox=(625000, 4880000, 705000, 4913000)),
+            "white_river": dict(label="Middlebury River, Breadloaf & White River",
                                 bbox=(625000, 4845000, 705000, 4880000)),
         }),
     "ne_ct": dict(
         label="Northeastern Connecticut", crs=26918,   # straddles the 18N / 19N line at 72 W
         min_relief=30,                                  # hills of 100-250 m: LA's 100 m test would drop most paths
-        sources=("ct_trout", "tu_brook_trout"),
         home=dict(label="06281 Woodstock", lon=-71.9740, lat=41.9480),
         ranges={
-            "natchaug": dict(label="Natchaug, Fenton & Willimantic", hu4=("0110", "0108"),
+            "natchaug": dict(label="Natchaug, Fenton & Willimantic",
                              bbox=(719000, 4603000, 745000, 4661000)),
-            "quinebaug": dict(label="Quinebaug, Five Mile & Moosup", hu4=("0110", "0109"),
+            "quinebaug": dict(label="Quinebaug, Five Mile & Moosup",
                               bbox=(745000, 4603000, 772000, 4661000)),
         }),
     # Grown on 2026-11-30 to an oval around everything within a two-hour drive of Lexington, as one map (user: "i want to
@@ -220,7 +218,7 @@ AREAS = {
     # is over 3,800 km2, no edge cuts a lake of 8 ha or more. The old map's two boxes (x 609-673 km, y 4,156-4,214 km)
     # lie inside craig_catawba, jackson_cowpasture, lexington_blue_ridge and anthony_bath.
     "lexington_va": dict(
-        label="Lexington, Virginia", crs=26917, sources=("va_trout", "tu_brook_trout", "vdot_511", "blri_roads"),
+        label="Lexington, Virginia", crs=26917,
         outline="data/outlines/lexington_va_oval.geojson",
         long_trail=("Appalachian Trail", "AT", r"Appalachian (National Scenic )?Trail"),
         home=dict(label="24450 Lexington", lon=-79.4428, lat=37.7840),
@@ -285,26 +283,25 @@ AREAS = {
         label="Southeastern Pennsylvania", crs=26918,
         min_relief=30,                                  # valleys 40-120 m deep: the 100 m test would drop most paths
         clip_state=("PA", "DE", "MD"),    # the map ends at the New Jersey line in the Delaware River (areaclip.py)
-        sources=("pa_trout", "de_trout", "tu_brook_trout"),
         long_trail=("Horse-Shoe Trail", "HST", r"^Horse-?Shoe Trail"),
         home=dict(label="19063 Media", lon=-75.3880, lat=39.9172),
         ranges={
-            "brandywine": dict(label="Brandywine, French Creek & White Clay", hu4=("0204", "0205", "0206"),
+            "brandywine": dict(label="Brandywine, French Creek & White Clay",
                                # Hay Creek and French Creek south through both Brandywine branches to White Clay Creek,
                                # the Christina and northern Delaware down to Wilmington Manor; Honey Brook / Morgantown
                                # east to West Chester
                                bbox=(418000, 4390500, 453000, 4461000)),
-            "ridley_valley": dict(label="Ridley, Crum & Darby, Valley Creek & the Wissahickon", hu4=("0204",),
+            "ridley_valley": dict(label="Ridley, Crum & Darby, Valley Creek & the Wissahickon",
                                   # Media's creeks, Valley Forge, the lower Perkiomen and the Wissahickon; Chester and
                                   # the airport north to Schwenksville and Lansdale
                                   bbox=(453000, 4408000, 487000, 4461000)),
             "claymont": dict(label="Naamans & Shellpot creeks, Claymont, Marcus Hook & the Wilmington riverfront",
-                             hu4=("0204",),
+
                              # Wilmington east of the Brandywine down to the Christina's mouth, Brandywine Hundred,
                              # Claymont and Marcus Hook to the river (the rest is river and New Jersey)
                              bbox=(453000, 4390500, 468000, 4408000)),
             "pennypack_neshaminy": dict(label="Pennypack, Tacony, Poquessing & Neshaminy creeks: Philadelphia to Morrisville",
-                                        hu4=("0204",),
+
                                         # Philadelphia east of Broad Street from the Navy Yard to the Bucks County line,
                                         # Cheltenham, Abington and the Pennypack's head in Hatboro, and Bucks County from
                                         # Bensalem and Bristol up the river to Morrisville, Yardley and Washington
@@ -325,32 +322,30 @@ AREAS = {
     # lower half of Citico Creek); its dam is 30 km outside the map in any case.
     "smokies": dict(
         label="Great Smoky Mountains", crs=26917,
-        sources=("nc_trout", "tn_trout", "grsm_trout", "ebci_trout", "tu_brook_trout", "grsm_falls",
-                 "blri_roads", "ncdot_tims", "tdot_smartway", "grsm_roads", "cherokee_nf"),
         long_trail=("Appalachian Trail", "AT", r"Appalachian (National Scenic )?Trail"),
         home=dict(label="30305 Atlanta (Buckhead)", lon=-84.3850, lat=33.8317),
         ranges={
-            "cades_cove": dict(label="Abrams Creek, Cades Cove, Little River & Twentymile", hu4=("0601",),
+            "cades_cove": dict(label="Abrams Creek, Cades Cove, Little River & Twentymile",
                                # Chilhowee and Calderwood east to Tremont and the Hazel Creek divide; Fontana Dam north
                                # past Walland and Wears Valley
                                bbox=(226000, 3922000, 262000, 3966000)),
-            "le_conte": dict(label="Elkmont, Gatlinburg, Greenbrier, Deep Creek & the Oconaluftee", hu4=("0601",),
+            "le_conte": dict(label="Elkmont, Gatlinburg, Greenbrier, Deep Creek & the Oconaluftee",
                              # Elkmont and Clingmans Dome east to Smokemont and Cherokee; Bryson City north to Pigeon Forge
                              bbox=(262000, 3922000, 298000, 3972000)),
-            "cataloochee": dict(label="Raven Fork, Cosby, Big Creek, Cataloochee & Maggie Valley", hu4=("0601",),
+            "cataloochee": dict(label="Raven Fork, Cosby, Big Creek, Cataloochee & Maggie Valley",
                                 # Straight Fork and Balsam Mountain east to Max Patch; Soco Gap and Waynesville north to
                                 # Cosby and the Pigeon River gorge
                                 bbox=(298000, 3922000, 324000, 3970000)),
-            "tellico": dict(label="Tellico River, Bald River & Citico Creek", hu4=("0601", "0602"),
+            "tellico": dict(label="Tellico River, Bald River & Citico Creek",
                             # Tellico Plains east to the North Carolina line; the Tellico headwaters north to Tellico Lake
                             bbox=(198000, 3901000, 226000, 3940000)),
-            "snowbird": dict(label="Snowbird, Santeetlah & Joyce Kilmer", hu4=("0601", "0602"),
+            "snowbird": dict(label="Snowbird, Santeetlah & Joyce Kilmer",
                              # the Snowbird backcountry, Santeetlah Creek and Lake, Robbinsville
                              bbox=(226000, 3901000, 250000, 3922000)),
-            "nantahala": dict(label="Nantahala Lake, Gorge & Wesser", hu4=("0601", "0602"),
+            "nantahala": dict(label="Nantahala Lake, Gorge & Wesser",
                               # the lake and its dam, the river below the powerhouse through the gorge to Wesser
                               bbox=(250000, 3886000, 272000, 3922000)),
-            "tuckasegee": dict(label="Tuckasegee, Alarka & Dillsboro", hu4=("0601",),
+            "tuckasegee": dict(label="Tuckasegee, Alarka & Dillsboro",
                                # Bryson City's south side east through Dillsboro and Sylva to Cullowhee and Caney Fork;
                                # the east edge stops just short of Cedar Cliff Lake
                                bbox=(272000, 3898000, 308700, 3922000)),
@@ -584,70 +579,66 @@ ARCHIVED_AREAS = {
     "adk_high_peaks": dict(
         label="Adirondacks: High Peaks & Lake Placid", crs=26918, hidden=True, water_temp_group="adirondack",
         min_relief=50,     # the Champlain valley and the northern plains are gentle; the peaks pass any test
-        sources=("ny_trout", "tu_brook_trout", "nys_forest_preserve"),
         long_trail=("Northville-Placid Trail", "NPT", r"^Northville.?Placid"),
         home=dict(label="05753 Middlebury", lon=-73.1673, lat=44.0153),
         ranges={
-            "high_peaks": dict(label="High Peaks, Keene Valley, Newcomb & the Cold River", hu4=("0202", "0429", "0430"),
+            "high_peaks": dict(label="High Peaks, Keene Valley, Newcomb & the Cold River",
                                bbox=(556800, 4866100, 610500, 4898000)),
-            "boquet": dict(label="Boquet, Elizabethtown, Moriah & Port Henry", hu4=("0202", "0430"),
+            "boquet": dict(label="Boquet, Elizabethtown, Moriah & Port Henry",
                            bbox=(610500, 4866100, 637500, 4898000)),
-            "saranac": dict(label="Saranac Lakes, Lake Placid, Keene & Jay", hu4=("0429", "0430"),
+            "saranac": dict(label="Saranac Lakes, Lake Placid, Keene & Jay",
                             bbox=(550400, 4898000, 609400, 4914000)),
-            "wilmington": dict(label="St. Regis Lakes, Whiteface, Wilmington & Au Sable Forks", hu4=("0429", "0430"),
+            "wilmington": dict(label="St. Regis Lakes, Whiteface, Wilmington & Au Sable Forks",
                                bbox=(544400, 4914000, 609400, 4938000)),
-            "champlain": dict(label="Ausable Chasm, Keeseville, Willsboro & Westport", hu4=("0430",),
+            "champlain": dict(label="Ausable Chasm, Keeseville, Willsboro & Westport",
                               bbox=(609400, 4898000, 637500, 4944700)),
-            "chateaugay": dict(label="Meacham, Loon Lake, the Chateaugay Lakes & Chazy Lake", hu4=("0429", "0430"),
+            "chateaugay": dict(label="Meacham, Loon Lake, the Chateaugay Lakes & Chazy Lake",
                                bbox=(544400, 4938000, 609400, 4971500)),
         }),
     "adk_northwest": dict(
         label="Adirondacks: Long Lake, Tupper & Cranberry", crs=26918, min_relief=50, hidden=True, water_temp_group="adirondack",
-        sources=("ny_trout", "tu_brook_trout", "nys_forest_preserve"),
         long_trail=("Northville-Placid Trail", "NPT", r"^Northville.?Placid"),
         home=dict(label="05753 Middlebury", lon=-73.1673, lat=44.0153),
         ranges={
-            "beaver": dict(label="Stillwater, Beaver River, Cranberry Lake & Five Ponds", hu4=("0414", "0429"),
+            "beaver": dict(label="Stillwater, Beaver River, Cranberry Lake & Five Ponds",
                            bbox=(471600, 4850200, 522000, 4898000)),
             "long_lake": dict(label="Raquette Lake, Blue Mountain Lake, Long Lake & Little Tupper",
-                              hu4=("0202", "0414", "0429", "0430"), bbox=(522000, 4848800, 556800, 4898000)),
-            "tupper": dict(label="Tupper Lake's north side, Piercefield, Massawepie & Newton Falls", hu4=("0429", "0430"),
+                              bbox=(522000, 4848800, 556800, 4898000)),
+            "tupper": dict(label="Tupper Lake's north side, Piercefield, Massawepie & Newton Falls",
                            bbox=(481000, 4898000, 550400, 4914000)),
-            "st_regis": dict(label="Carry Falls, the Raquette reservoirs & the St. Regis", hu4=("0429",),
+            "st_regis": dict(label="Carry Falls, the Raquette reservoirs & the St. Regis",
                              bbox=(491000, 4914000, 544400, 4934000)),
-            "lake_ozonia": dict(label="Lake Ozonia, the Deer and Little Salmon rivers", hu4=("0429",),
+            "lake_ozonia": dict(label="Lake Ozonia, the Deer and Little Salmon rivers",
                                 bbox=(505600, 4934000, 544400, 4960000)),
         }),
     "adk_southwest": dict(
         label="Adirondacks: Old Forge & West Canada Lakes", crs=26918, min_relief=50, hidden=True, water_temp_group="adirondack",
-        sources=("ny_trout", "tu_brook_trout", "nys_forest_preserve"),
         long_trail=("Northville-Placid Trail", "NPT", r"^Northville.?Placid"),
         home=dict(label="05753 Middlebury", lon=-73.1673, lat=44.0153),
         ranges={
             "moose": dict(label="Old Forge, the Fulton Chain, Moose River Plains & Lyons Falls",
-                          hu4=("0202", "0414", "0429"), bbox=(463000, 4812700, 522000, 4850200)),
-            "west_canada_lakes": dict(label="West Canada Lakes, Cedar Lakes & Sagamore", hu4=("0202", "0414", "0429"),
+                          bbox=(463000, 4812700, 522000, 4850200)),
+            "west_canada_lakes": dict(label="West Canada Lakes, Cedar Lakes & Sagamore",
                                       bbox=(522000, 4818000, 539300, 4848800)),
-            "west_canada": dict(label="West Canada Creek, Hinckley & Forestport", hu4=("0202", "0414"),
+            "west_canada": dict(label="West Canada Creek, Hinckley & Forestport",
                                 bbox=(479800, 4775500, 522000, 4812700)),
-            "speculator": dict(label="Piseco, Speculator, Caroga & the West Branch Sacandaga", hu4=("0202", "0414"),
+            "speculator": dict(label="Piseco, Speculator, Caroga & the West Branch Sacandaga",
                                bbox=(522000, 4765000, 556400, 4818000)),
         }),
     "adk_southeast": dict(
         label="Adirondacks: Hudson, Indian Lake & Lake George", crs=26918, min_relief=50, hidden=True, water_temp_group="adirondack",
-        sources=("ny_trout", "tu_brook_trout", "nys_forest_preserve"),
         long_trail=("Northville-Placid Trail", "NPT", r"^Northville.?Placid"),
         home=dict(label="05753 Middlebury", lon=-73.1673, lat=44.0153),
         ranges={
-            "indian_lake": dict(label="Indian Lake, Cedar River, North Creek & Gore Mountain", hu4=("0202", "0429"),
+            "indian_lake": dict(label="Indian Lake, Cedar River, North Creek & Gore Mountain",
                                 bbox=(539300, 4818000, 594000, 4848800)),
-            "minerva": dict(label="Hudson Gorge, Minerva & the Essex Chain", hu4=("0202",),
+            "minerva": dict(label="Hudson Gorge, Minerva & the Essex Chain",
                             bbox=(556800, 4848800, 594000, 4866100)),
-            "siamese": dict(label="Siamese Ponds, Wells & Stony Creek", hu4=("0202",),
+            "siamese": dict(label="Siamese Ponds, Wells & Stony Creek",
                             bbox=(556400, 4800000, 594000, 4818000)),
-            "sacandaga": dict(label="Great Sacandaga Lake, Northville & Lake Luzerne", hu4=("0202", "0430"),
+            "sacandaga": dict(label="Great Sacandaga Lake, Northville & Lake Luzerne",
                               bbox=(556400, 4766800, 605000, 4800000)),
-            "lake_george": dict(label="Lake George, Schroon Lake, Brant Lake & Pharaoh", hu4=("0202", "0430"),
+            "lake_george": dict(label="Lake George, Schroon Lake, Brant Lake & Pharaoh",
                                 bbox=(594000, 4800000, 640500, 4866100)),
         }),
 }
@@ -699,6 +690,7 @@ def _worked_out(area):
         return {}
 
 
+worked_out = _worked_out        # any area's worked-out settings: its sources, states, counties (credits, overview)
 WORKED_OUT = _worked_out(AREA)
 A = dict(AREAS[AREA])
 for _k in ("crs", "ranges"):
@@ -707,23 +699,25 @@ for _k in ("crs", "ranges"):
     if _k in WORKED_OUT:
         A[_k] = WORKED_OUT[_k]
     elif os.environ.get("AREA_SETUP"):      # 00_area.py itself, about to work them out: placeholders it doesn't read
-        A[_k] = None if _k == "crs" else {AREA: dict(label=A["label"], hu4=(), bbox=(0, 0, 1, 1))}
+        A[_k] = None if _k == "crs" else {AREA: dict(label=A["label"], bbox=(0, 0, 1, 1))}
     else:
         raise SystemExit(f"AREA={AREA}: config.py gives no {_k} and none is worked out yet: run 00_area.py first "
                          f"(run_base.sh does)")
 if "ranges" not in AREAS[AREA]:
     A["ranges"] = {k: dict(label=r["label"], hu4=tuple(r.get("hu4", ())), bbox=tuple(r["bbox"]))
                    for k, r in A["ranges"].items()}
-else:                                       # boxes laid by hand: a box without hu4 takes the worked-out one
+else:                                       # boxes laid by hand: each takes its worked-out NHD units
     _dr = WORKED_OUT.get("ranges", {})
-    if any("hu4" not in r for r in A["ranges"].values()):
-        A["ranges"] = {k: (r if "hu4" in r else dict(r, hu4=tuple(_dr.get(k, {}).get("hu4", ()))))
-                       for k, r in A["ranges"].items()}
-if "sources" not in A:
-    A["sources"] = tuple(WORKED_OUT.get("sources", ()))
-# the states the area reaches into (derive.states; only clip_state's where the area stops at a state line); () until
-# 00_area.py has run. The 12 maps of 2026-11-22 keep their own per-area tables (sources.HAND) until B2.
-AREA_STATES = tuple(WORKED_OUT.get("states", ()))
+    A["ranges"] = {k: dict(r, hu4=tuple(_dr.get(k, {}).get("hu4", ()))) for k, r in A["ranges"].items()}
+# what the outline reaches into, worked out by 00_area.py (derive.py): no entry lists sources, states, counties or HUC
+# units by hand since 2026-12-03 (the user: "you already had many issues with these hand built lists"). Missing only
+# before 00_area.py has run for the area: then every step but 00_area.py itself stops here rather than build with none
+if "sources" not in WORKED_OUT and not os.environ.get("AREA_SETUP"):
+    raise SystemExit(f"AREA={AREA}: no worked-out settings ({AREA} has no area.json): run 00_area.py first "
+                     f"(run_base.sh does)")
+A["sources"] = tuple(WORKED_OUT.get("sources", ()))
+AREA_STATES = tuple(WORKED_OUT.get("states", ()))          # derive.states; clip_state's where the map stops at a line
+AREA_COUNTIES = tuple(WORKED_OUT.get("counties", ()))      # derive.counties: 5-digit GEOIDs
 AREA_LABEL = A["label"]
 EPSG = A["crs"]
 CRS = f"EPSG:{EPSG}"

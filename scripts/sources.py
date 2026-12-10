@@ -7,16 +7,17 @@ OSM, iNaturalist, GBIF, GNIS by state). A source here is on for an area when the
           a trail corridor or one lake. They are rough and drawn generously: a source switched on where it has
           nothing finds nothing, one switched off loses its data. The source registry (B13) replaces them with the
           units' own outlines.
-  hand    not worked out from the outline yet: on only where config.py lists it (late_summer_green: the climate test
-          that decides it is the new-area plan's B7).
-00_area.py works out each area's list (derive.sources) and writes it to data/derived/<area>/_shared/area.json. An area
-whose config entry lists sources by hand keeps that list: the 12 maps of 2026-11-22 do, and 00_area.py prints how
-the worked-out list differs (the agenda of B2, which switches them over once the differences are measured).
-
-HAND below holds the 12 maps' other per-area tables as they stood on 2026-11-22 (the states whose GNIS falls 02f
-reads, the depth-survey adapters lake_bathymetry.py runs, the states whose lake lists lakesources.py reads), so that
-the change to worked-out values alters no input on those maps; a new area takes the worked-out values. pick() is the
-one place that chooses.
+  dry_summer  and the area's median July-September precipitation (PRISM normals, derive.summer_precip_mm) is under
+          DRY_SUMMER_MM: late_summer_green, Sentinel-2's late-summer greenness, which finds creeks the flow model
+          rates flowing that are bare, so near-certainly dry, in summer. Only where summer drought browns the slopes:
+          in the humid areas every channel is green then and the test changed nothing (measured 2026-11-20). The 13
+          maps of 2026-12-03 split at 4.2 in (Jackson) and 12.4 in (Lexington, central Vermont, NE Connecticut); an
+          area outside PRISM's grid (Alaska) runs the test
+00_area.py works out each area's list (derive.sources) and writes it to data/derived/<area>/_shared/area.json; config.py
+reads every area's sources from there. No area lists them by hand: until 2026-12-03 the 12 maps of 2026-11-22 kept
+their typed lists and the per-area tables in HAND (the states whose GNIS falls 02f reads, the depth-survey adapters, the
+states whose lake lists lakesources.py reads), so north Georgia's North Carolina and Tennessee slivers never got those
+states' trout data or lake lists.
 """
 
 # ---- area-specific sources: name -> what it is, the steps that read it, its coverage ----
@@ -37,7 +38,7 @@ SOURCES = {
     "la_trail_layers": dict(what="NPS Santa Monica Mountains, State Parks and LA County Eaton Fire trail layers",
                             steps="02d, 02e", states=("CA",), boxes=((-119.10, 33.70, -117.60, 34.85),)),
     "late_summer_green": dict(what="Sentinel-2 greenness along each channel in late summer", steps="02g, 05b",
-                              hand=True),
+                              dry_summer=True),
     "ct_trout": dict(what="Connecticut DEEP trout surveys, stocking and trout waters", steps="troutdata", states=("CT",)),
     "vt_trout": dict(what="Vermont F&W trout data", steps="troutdata", states=("VT",)),
     "va_trout": dict(what="Virginia DWR trout data", steps="troutdata", states=("VA",)),
@@ -112,38 +113,11 @@ LAKE_LISTS = {"CT": "CT DEEP boat launches, management areas, lake rules and sto
               "NC": "NCWRC boating access, public fishing areas and mountain trout impoundments; with Tennessee's",
               "TN": "TWRA access sites, TVA ramps and the NC-TN reciprocal licence; with North Carolina's"}
 
-# ---- the 12 maps' per-area values as they stood on 2026-11-22 (see the docstring) ----
-_TWELVE = ("la", "jackson", "n_georgia", "central_vt", "ne_ct", "lexington_va", "se_pa", "smokies", "adk_high_peaks",
-           "adk_northwest", "adk_southwest", "adk_southeast")
-HAND = {
-    # states each area's boxes reach into, for GNIS (02f_known_falls.py's STATES until 2026-11-23)
-    "gnis_states": {"la": ("CA",), "jackson": ("WY", "ID"), "n_georgia": ("GA", "NC", "SC", "TN"),
-                    "central_vt": ("VT",), "ne_ct": ("CT", "MA", "RI"), "lexington_va": ("VA", "WV"),
-                    "se_pa": ("PA", "DE", "MD", "NJ"), "smokies": ("TN", "NC"),
-                    # the Adirondack maps' east edges cross Lake Champlain to the Vermont shore
-                    "adk_high_peaks": ("NY", "VT"), "adk_northwest": ("NY",), "adk_southwest": ("NY",),
-                    "adk_southeast": ("NY", "VT")},
-    # lake_bathymetry.py's ADAPTERS until 2026-11-23
-    "bathymetry": {"ne_ct": ("ct_contours",), "central_vt": ("vt_soundings", "noaa_champlain"),
-                   "la": ("usgs_little_rock",), "se_pa": ("dcnr_bands", "usgs_chambers"),
-                   "adk_high_peaks": ("noaa_champlain",), "adk_southeast": ("noaa_champlain",),
-                   "jackson": (), "n_georgia": (), "lexington_va": (), "smokies": (), "adk_northwest": (),
-                   "adk_southwest": ()},
-    # the states whose lake lists lakesources.py read for each map (its branches by area name until 2026-11-23)
-    "lake_states": {"ne_ct": ("CT",), "central_vt": ("VT",), "lexington_va": ("VA",), "se_pa": ("PA",),
-                    "smokies": ("NC", "TN"), "adk_high_peaks": ("NY",), "adk_northwest": ("NY",),
-                    "adk_southwest": ("NY",), "adk_southeast": ("NY",), "la": (), "jackson": (), "n_georgia": ()},
-}
-assert all(set(t) == set(_TWELVE) for t in HAND.values())
+DRY_SUMMER_MM = 200.0     # 7.9 in of July-September precipitation (PRISM normal, the area's median): a dry late summer
 
 
-def pick(kind, area, derived):
-    """The value an area uses: the hand value for the 12 maps of 2026-11-22, else the worked-out one."""
-    return tuple(HAND[kind][area]) if area in HAND[kind] else tuple(derived)
-
-
-def _meets(entry, states, boxes_hit):
-    if entry.get("hand"):
+def _meets(entry, states, boxes_hit, summer_mm=None):
+    if entry.get("dry_summer") and summer_mm is not None and summer_mm >= DRY_SUMMER_MM:
         return False
     if "states" in entry and not set(entry["states"]) & set(states):
         return False
@@ -152,7 +126,8 @@ def _meets(entry, states, boxes_hit):
     return True
 
 
-def covering(table, states, boxes_hit):
+def covering(table, states, boxes_hit, summer_mm=None):
     """The names in `table` (SOURCES or BATHYMETRY) whose coverage the area meets, in the table's order.
-    states: the area's states; boxes_hit(boxes) -> True when the area's outline meets one of the lon/lat boxes."""
-    return tuple(n for n, e in table.items() if _meets(e, states, boxes_hit))
+    states: the area's states; boxes_hit(boxes) -> True when the area's outline meets one of the lon/lat boxes;
+    summer_mm: its median July-September precipitation (None: unknown, as outside PRISM's grid)."""
+    return tuple(n for n, e in table.items() if _meets(e, states, boxes_hit, summer_mm))

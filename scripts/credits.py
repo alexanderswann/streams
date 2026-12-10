@@ -19,7 +19,7 @@ ARCHIVED_AREAS: the Adirondacks since 2026-11-30) and the sources only they use.
 """
 import datetime as dt, fnmatch, glob, html, os, re
 import pandas as pd
-from config import AREAS, ROOT
+from config import AREAS, ROOT, worked_out
 from flowlib import GREEN_YEARS     # the late summers of Sentinel-2 greenness (02g_greenness.py)
 from accesspoints import LEFT_OUT as _ACC_OUT     # access sources left out for their terms (accesspoints.py)
 _acc = lambda key, text: "" if key in _ACC_OUT else text
@@ -1082,7 +1082,7 @@ def areas_of(s):
         if w == "all":
             keys += list(AREAS)
         elif w.startswith("src:"):
-            keys += [k for k, v in AREAS.items() if w[4:] in v.get("sources", ())]
+            keys += [k for k in AREAS if w[4:] in worked_out(k).get("sources", ())]
         elif w.startswith("cfg:"):
             keys += [k for k, v in AREAS.items() if v.get(w[4:])]
         elif w.startswith("out:"):          # this map's built output read the source (_parcel_used())
