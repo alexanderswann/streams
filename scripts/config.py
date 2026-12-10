@@ -1,6 +1,6 @@
 """Study areas + shared settings.
 
-An AREA (env var AREA, default "la") is one map: its own UTM zone, home point, ranges and data sources. Each area is
+An AREA (env var AREA; a tool run without it takes the first map) is one map: its own UTM zone, home point, ranges and data sources. Each area is
 split into range boxes (env var REGION, default the area's first range) that meet edge to edge. Per-area data lives
 in data/raw/<area>/<range>, data/derived/<area>/<range> and output/<area>/; files shared by an area's ranges in
 data/raw/<area>/_shared; national downloads reused by every area (NHD HU4 GeoPackages, PRISM) in data/raw/_national.
@@ -47,11 +47,9 @@ STREAM_KM2 = 0.25             # channel initiation (2,500 cells at 10 m): 03b_st
 #   such tuples where a map has more than one (2026-11-30, the user's "both" for western North Carolina: the
 #   Mountains-to-Sea Trail and the Appalachian Trail): one layer named for all of them, each line and label with its own
 #   trail's name.
-# elev_band = (lo, hi, soft) in m for 05_score.py's first-pass score (None: no elevation term).
-# min_relief = metres of relief within 1 km that count as "mountain terrain" for the trail, road and parking
-#   filters (02d, 02e; default 100). Lower in gentle country, where the creeks are in hills, not mountains.
-# artificial_path = the flow class of NHD artificial paths (river and lake centrelines): "other" in LA, where they
-#   run through dry washes and reservoirs; "perennial" in wet country, where they are the rivers themselves.
+# The relief that counts as mountain terrain and the flow class of NHD's artificial paths are worked out from each
+#   map's own NHD lines and DEM (areaterrain.py), never typed here (until 2026-12-03: LA's elevation band and
+#   artificial_path="other", and min_relief=30 for northeastern Connecticut and southeastern Pennsylvania).
 # clip_state = the state an area stops at where its boxes reach past a state line (areaclip.py): central Vermont's
 #   west edge is the New York line down the middle of Lake Champlain. Several states where the map covers more than
 #   one: southeastern Pennsylvania keeps Pennsylvania, Delaware and Maryland and stops at the New Jersey line in the
@@ -73,7 +71,7 @@ STREAM_KM2 = 0.25             # channel initiation (2,500 cells at 10 m): 03b_st
 AREAS = {
     "la": dict(
         label="LA mountains", crs=26911,
-        elev_band=(700, 2300, 400), artificial_path="other", minor_label="Minor front-range drainages",
+        minor_label="Minor front-range drainages",
         long_trail=("Pacific Crest Trail", "PCT", r"^PCT|Pacific Crest"),
         # ZIP 90404 (Santa Monica), approximate ZCTA centroid
         home=dict(label="90404 Santa Monica", lon=-118.4735, lat=34.0275),
@@ -199,7 +197,6 @@ AREAS = {
         }),
     "ne_ct": dict(
         label="Northeastern Connecticut", crs=26918,   # straddles the 18N / 19N line at 72 W
-        min_relief=30,                                  # hills of 100-250 m: LA's 100 m test would drop most paths
         home=dict(label="06281 Woodstock", lon=-71.9740, lat=41.9480),
         ranges={
             "natchaug": dict(label="Natchaug, Fenton & Willimantic",
@@ -281,7 +278,6 @@ AREAS = {
     # five times) and every lake; the east edge lies past Pennsylvania's last land at the Bordentown bend (523.5 km).
     "se_pa": dict(
         label="Southeastern Pennsylvania", crs=26918,
-        min_relief=30,                                  # valleys 40-120 m deep: the 100 m test would drop most paths
         clip_state=("PA", "DE", "MD"),    # the map ends at the New Jersey line in the Delaware River (areaclip.py)
         long_trail=("Horse-Shoe Trail", "HST", r"^Horse-?Shoe Trail"),
         home=dict(label="19063 Media", lon=-75.3880, lat=39.9172),
@@ -578,7 +574,6 @@ ARCHIVED_AREAS = {
     # page lists or links them. Take hidden=True out of all four to show them again.
     "adk_high_peaks": dict(
         label="Adirondacks: High Peaks & Lake Placid", crs=26918, hidden=True, water_temp_group="adirondack",
-        min_relief=50,     # the Champlain valley and the northern plains are gentle; the peaks pass any test
         long_trail=("Northville-Placid Trail", "NPT", r"^Northville.?Placid"),
         home=dict(label="05753 Middlebury", lon=-73.1673, lat=44.0153),
         ranges={
@@ -596,7 +591,7 @@ ARCHIVED_AREAS = {
                                bbox=(544400, 4938000, 609400, 4971500)),
         }),
     "adk_northwest": dict(
-        label="Adirondacks: Long Lake, Tupper & Cranberry", crs=26918, min_relief=50, hidden=True, water_temp_group="adirondack",
+        label="Adirondacks: Long Lake, Tupper & Cranberry", crs=26918, hidden=True, water_temp_group="adirondack",
         long_trail=("Northville-Placid Trail", "NPT", r"^Northville.?Placid"),
         home=dict(label="05753 Middlebury", lon=-73.1673, lat=44.0153),
         ranges={
@@ -612,7 +607,7 @@ ARCHIVED_AREAS = {
                                 bbox=(505600, 4934000, 544400, 4960000)),
         }),
     "adk_southwest": dict(
-        label="Adirondacks: Old Forge & West Canada Lakes", crs=26918, min_relief=50, hidden=True, water_temp_group="adirondack",
+        label="Adirondacks: Old Forge & West Canada Lakes", crs=26918, hidden=True, water_temp_group="adirondack",
         long_trail=("Northville-Placid Trail", "NPT", r"^Northville.?Placid"),
         home=dict(label="05753 Middlebury", lon=-73.1673, lat=44.0153),
         ranges={
@@ -626,7 +621,7 @@ ARCHIVED_AREAS = {
                                bbox=(522000, 4765000, 556400, 4818000)),
         }),
     "adk_southeast": dict(
-        label="Adirondacks: Hudson, Indian Lake & Lake George", crs=26918, min_relief=50, hidden=True, water_temp_group="adirondack",
+        label="Adirondacks: Hudson, Indian Lake & Lake George", crs=26918, hidden=True, water_temp_group="adirondack",
         long_trail=("Northville-Placid Trail", "NPT", r"^Northville.?Placid"),
         home=dict(label="05753 Middlebury", lon=-73.1673, lat=44.0153),
         ranges={
@@ -724,9 +719,6 @@ CRS = f"EPSG:{EPSG}"
 HOME = A["home"]
 REGIONS = A["ranges"]
 SOURCES = frozenset(A.get("sources", ()))
-ELEV_BAND = A.get("elev_band")
-ARTIFICIAL_PATH = A.get("artificial_path", "perennial")
-MIN_RELIEF_M = A.get("min_relief", 100)
 # the long-distance trails: LONG_TRAILS a list of (name, ref, pattern), empty where there is none (an AREAS_FILE entry's
 # one trail comes as a JSON list of three strings); LONG_TRAIL the first of them, or None; LONG_TRAIL_NAME the layer's
 # name (the names joined with " & " where there are several)
