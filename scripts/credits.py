@@ -12,13 +12,17 @@ reading a new source, add it here; the build names any that is missing:
   guides()    the waterfall guides named in data/known_falls_curated*.csv, with the points each gave; a guide not in
               GUIDES is listed with no terms, and gets a NOTE too
 Terms are as each publisher's own pages state them (read on TERMS_READ); where they state none, the entry says so.
-Maps: "all", area keys (fnmatch patterns: "adk_*"), "src:<key>" (an area's config.py source), "cfg:<key>" (a config.py
-setting an area has, as clip_state) or "state:<XX>" (the areas that reach into a state, as 00_area.py works them out). Hidden areas (config.py hidden=True) and the sources only they use are left off
+Maps: "all", or forms worked out for each map, never its name (2026-12-03): "src:<key>" (a source its outline's
+coverage gives it, area.json), "st:<XX>[,<YY>]" (it reaches into one of those states), "bath:<survey>" (a lake depth
+survey that covers it), "acc:<label>" (its built access points name that source, parking_trailheads.gpkg),
+"pts:<files>" (a site of those files under data/raw lies in its outline), "lakedata" (a lake report's record lies in
+it, lakedata.py), "cty:<Name County, ST>;..." (it reaches into one of those counties), "out:<area>" (that map's built
+output read the source: the parcel layers, from parcels_data.js) or "cfg:<key>" (a config.py setting it has). Hidden areas (config.py hidden=True) and the sources only they use are left off
 the page, as everywhere else on the site; they come back with the flag. So are archived areas (config.py's
 ARCHIVED_AREAS: the Adirondacks since 2026-11-30) and the sources only they use.
 """
 import datetime as dt, fnmatch, glob, html, os, re
-import pandas as pd
+import numpy as np, pandas as pd
 from config import AREAS, ROOT, worked_out
 from flowlib import GREEN_YEARS     # the late summers of Sentinel-2 greenness (02g_greenness.py)
 from accesspoints import LEFT_OUT as _ACC_OUT     # access sources left out for their terms (accesspoints.py)
@@ -175,7 +179,7 @@ SOURCES = [
       "Vermont's 1:5,000 stream lines (the lines of NHD high resolution in Vermont), each classed perennial or "
       "intermittent by the USGS model of Vermont streams (Scientific Investigations Report 2006-5217).",
       STATE_USE,
-      "central_vt", "Acknowledgment of the originating agencies is appreciated (VCGI's terms); no warranty.",
+      ["st:VT"], "Acknowledgment of the originating agencies is appreciated (VCGI's terms); no warranty.",
       "https://geodata.vermont.gov/", "Vermont Center for Geographic Information / Vermont Agency of Natural Resources",
       hosts=("hub.arcgis.com/api/download/v1/items",)),
     S("vt_ephemeral", "streams", "Vermont Ephemeral Drainage Network",
@@ -185,32 +189,32 @@ SOURCES = [
       "Permit.",
       STATE_USE + " Its call is stored on each reach and shown in the popup only where no map calls the creek "
       "intermittent or perennial.",
-      "central_vt", NONE_STATED, None, "Vermont Agency of Natural Resources",
+      ["st:VT"], NONE_STATED, None, "Vermont Agency of Natural Resources",
       hosts=("hub.arcgis.com/api/download/v1/items",)),
     S("va_dcr_perennial", "streams", "Perennial Streams (Chesapeake Bay watershed)",
       "Virginia Department of Conservation and Recreation",
       "https://www.dcr.virginia.gov/soil-and-water/",
       "Virginia's map of perennial and intermittent streams, by the Soil and Water Conservation Board's method.",
-      STATE_USE, "lexington_va", NONE_STATED, None, "Virginia Department of Conservation and Recreation"),
+      STATE_USE, ["st:VA"], NONE_STATED, None, "Virginia Department of Conservation and Recreation"),
     S("odf_flow_line", "streams", "Statewide Flow Line (Private Forest Accord stream network)",
       "Oregon Department of Forestry",
       "https://www.oregon.gov/odf/working/pages/forestpracticesact.aspx",
       "Oregon's lidar-modelled stream network with fish presence (survey, model or assumed) and stream permanence.",
       STATE_USE + " Only the permanence a survey set is read (the rest is NHD's); its fish presence is shown in the "
       "popup only where a survey or the creek's physical features found it.",
-      "or_cascades", "ODF states no licence; its notes say the network has some conflation and stream-modelling "
+      ["st:OR"], "ODF states no licence; its notes say the network has some conflation and stream-modelling "
       "errors.", None, "Oregon Department of Forestry", hosts=("www.arcgis.com/sharing/rest/content/items",)),
     S("blm_or_hydro", "streams", "BLM OR/WA Hydrography Flowline", "Bureau of Land Management, Oregon/Washington",
       "https://gbp-blm-egis.hub.arcgis.com/",
       "NHD high-resolution lines with BLM's flow regime (perennial, intermittent, ephemeral) and fish-bearing flags.",
-      STATE_USE + " Its fish presence or absence is shown in the popup only where BLM verified it.", "or_cascades",
+      STATE_USE + " Its fish presence or absence is shown in the popup only where BLM verified it.", ["st:OR"],
       "Provided 'as is' by BLM; the user bears the risk of use (BLM's disclaimer).", None,
       "Bureau of Land Management, Oregon/Washington State Office"),
     S("nc_atlas", "streams", "North Carolina ATLAS Hydrography 2.1",
       "North Carolina Department of Transportation and Department of Environmental Quality",
       "https://www.ncdot.gov/",
       "North Carolina's lidar-derived streams, modelled to flow at least three months a year.",
-      STATE_USE, ("w_nc", "smokies", "n_georgia"), "NCDOT's disclaimer: no liability for errors; not a legal "
+      STATE_USE, ["st:NC"], "NCDOT's disclaimer: no liability for errors; not a legal "
       "document.", None,
       "North Carolina Department of Transportation (ATLAS)"),
     S("tiger", "streams", "TIGER/Line state outlines (2024)", "U.S. Census Bureau",
@@ -290,20 +294,20 @@ SOURCES = [
       "Oregon's water rights at their points of diversion: source, use, rate and season.",
       "The rates of the rights that take water away from a creek (irrigation, towns, stock, industry), added up "
       "down the creek, to find where a gauge below a diversion tells how often the creek runs dry.",
-      ["state:OR"], NONE_STATED, None, "Oregon Water Resources Department", hosts=("gis.wrd.state.or.us",)),
+      ["st:OR"], NONE_STATED, None, "Oregon Water Resources Department", hosts=("gis.wrd.state.or.us",)),
     S("calwatrs", "flow", "CalWATRS water rights: geospatial relationships", "California State Water Resources Control Board",
       "https://data.ca.gov/dataset/calwatrs",
       "California's water rights with their points of diversion, purposes of use and diversion rates.",
       "The rates of active rights that take water away from a creek, added up down the creek, to find where a "
       "gauge below a diversion tells how often the creek runs dry.",
-      ["state:CA"], "Creative Commons Attribution 4.0 (CC BY 4.0), as data.ca.gov lists it.", None,
+      ["st:CA"], "Creative Commons Attribution 4.0 (CC BY 4.0), as data.ca.gov lists it.", None,
       "California State Water Resources Control Board, CalWATRS", hosts=("data.ca.gov",)),
     S("srbc_withdrawals", "flow", "Water Application and Approval Viewer: approved projects",
       "Susquehanna River Basin Commission", "https://gis.srbc.gov/arcgis/rest/services/Mapping/wrp_staging/MapServer",
       "The Commission's approved water withdrawals in the Susquehanna basin, with their sources and quantities.",
       "Approved surface-water withdrawals (power plants left out), added up down the creek, to find where a gauge "
       "below a diversion tells how often the creek runs dry.",
-      ["state:PA"], NONE_STATED, None, "Susquehanna River Basin Commission", hosts=("gis.srbc.gov",)),
+      ["st:PA"], NONE_STATED, None, "Susquehanna River Basin Commission", hosts=("gis.srbc.gov",)),
     S("noaa_nwps", "flow", "National Water Prediction Service API (NWPS)", "NOAA National Weather Service",
       "https://api.water.noaa.gov/nwps/v1/docs/",
       "The river gauges the Weather Service reads and forecasts for, with their latest stage and flow.",
@@ -368,7 +372,7 @@ SOURCES = [
       "https://doi.org/10.5066/F7B56H72",
       "Hourly water temperature at about 120 headwater sites in 17 Shenandoah watersheds.",
       "The July–August temperatures of Shenandoah's headwater creeks the water-temperature estimate is fitted to.",
-      ["lexington_va"], "Public domain (USGS); USGS asks to be credited.", USGS_TERMS,
+      "pts:_national/stream_temp_shen2017/summer_sites.csv", "Public domain (USGS); USGS asks to be credited.", USGS_TERMS,
       "Johnson, Z.C., Snyder, C.D., and Hitt, N.P., 2017, Air-water temperature data for the study of groundwater "
       "influence on stream thermal regime: U.S. Geological Survey data release, https://doi.org/10.5066/F7B56H72",
       hosts=("www.sciencebase.gov",), accessed=("_national/stream_temp_shen2017/*.csv",)),
@@ -377,7 +381,7 @@ SOURCES = [
       "https://www.sciencebase.gov/catalog/item/635c2482d34ebe442504b33b",
       "Daily stream temperature at 204 loggers on brook trout streams from north Georgia to Pennsylvania.",
       "The July–August temperatures of brook trout headwaters the water-temperature estimate is fitted to.",
-      ["smokies", "n_georgia", "lexington_va", "w_nc"], "CC0 1.0 (public domain dedication).", USGS_TERMS,
+      "pts:_national/stream_temp_ns204/summer_sites.csv", "CC0 1.0 (public domain dedication).", USGS_TERMS,
       "Valentine, G.P., Dolloff, C.A., and Kanno, Y., 2024, Paired air and stream temperature measurements in the "
       "Southeastern United States from 2010 to 2015: U.S. Geological Survey data release",
       hosts=("www.sciencebase.gov",), accessed=("_national/stream_temp_ns204/*.csv",)),
@@ -417,7 +421,7 @@ SOURCES = [
       "Trout waters and stocking records, lake access and rules, and lake depth contours" + _acc("vtfw", "; its fishing "
       "access areas as official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where "
       "routes may start)") + ".",
-      ["src:vt_trout"] + ([] if "vtfw" in _ACC_OUT else ["adk_high_peaks", "adk_southeast"]),
+      ["src:vt_trout"] + ([] if "vtfw" in _ACC_OUT else ["acc:Vermont F&W"]),
       "Fishing access areas: Creative Commons Attribution-ShareAlike 4.0 (Vermont Open Geodata Portal): free to use "
       "with credit, and what the maps make from them (the access lines in Vermont lake popups" + _acc("vtfw", " and the "
       "access points") + ") is shared under the same licence. No licence stated on the other layers.", CC_BY_SA,
@@ -534,7 +538,7 @@ SOURCES = [
       "areas.",
       "Trout waters and their classes, trout lakes NHD lacks, and lake access; the boating access and public fishing "
       "areas as official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).",
-      ["src:nc_trout", "n_georgia"],
+      ["src:nc_trout", "acc:NCWRC"],
       "Boating and fishing areas: free and unrestricted use. Products from the trout waters should cite NCWRC as "
       "below.", None,
       "The source of the North Carolina Wildlife Resources Commission Public Mountain Trout Waters data is North "
@@ -574,7 +578,7 @@ SOURCES = [
       "DEC's fish stocking lists since 2011, its recommended fishing lakes and ponds, points of interest on DEC "
       "lands, its boat launch list and the Public Fishing Rights parking areas.",
       "Lake stocking records, the lake fishing list and launches; the boat launches, fishing access sites, piers and "
-      "fishing rights parking as official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).", ["adk_*"],
+      "fishing rights parking as official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).", ["st:NY"],
       "Open NY Terms of Use.", "https://data.ny.gov/dataset/OPEN-NY-Terms-Of-Use/77gx-ii52",
       hosts=("data.ny.gov", "dec.ny.gov"), also=("lakes", "trails")),
     S("tu_ebtjv", "trout", "Brook trout portfolio (wild brook trout patches)",
@@ -674,29 +678,29 @@ SOURCES = [
       "DOGAMI's statewide mosaic of its lidar surveys' bare-earth models (about 3 ft cells), with USFS, ODF and "
       "county surveys that USGS's and NOAA's lists don't hold.",
       "Creek lines traced on lidar in Oregon, survey by survey, where it is the newest survey over a reach.",
-      ["or_cascades"], "Published openly by DOGAMI on its public map services; credited to DOGAMI as its pages ask.",
+      ["st:OR"], "Published openly by DOGAMI on its public map services; credited to DOGAMI as its pages ask.",
       "https://www.oregon.gov/dogami/lidar/Pages/index.aspx", "Oregon Department of Geology and Mineral Industries, "
       "lidar bare-earth mosaic", hosts=("gis.dogami.oregon.gov",)),
     S("psu_lidar", "streams", "Penn State lidar on PASDA (Stone Valley 2020, University Park campus 2025)", "The Pennsylvania State University, via PASDA",
       "https://www.pasda.psu.edu/", "A 2020 leaf-off lidar DEM of Stone Valley Experimental Forest (1 m) and the 2025 classified lidar of the University Park campus area.",
-      "Creek lines near State College and Huntingdon traced on lidar where these are newer than the state surveys.", ["central_pa"],
+      "Creek lines near State College and Huntingdon traced on lidar where these are newer than the state surveys.", ["cty:Centre County, PA;Huntingdon County, PA"],
       "Published openly for download on PASDA; credited to Penn State and PASDA.", "https://www.pasda.psu.edu/",
       "The Pennsylvania State University, lidar (Stone Valley 2020; University Park campus 2025), via PASDA",
       hosts=("www.pasda.psu.edu/download/stonevalley", "www.pasda.psu.edu/download/psu_opp")),
     S("dwr_lidar", "streams", "California DWR lidar elevation (Oroville 2015, State Water Project 2016)",
       "California Department of Water Resources", "https://gis.water.ca.gov/",
       "DWR's bare-earth lidar DEMs around Lake Oroville (2015) and along the State Water Project (2016), served by DWR.",
-      "Creek lines traced on lidar where USGS and NOAA hold no ground.", ["la", "feather_yuba"],
+      "Creek lines traced on lidar where USGS and NOAA hold no ground.", ["st:CA"],
       "Published openly on DWR's public map services; DWR makes no warranty; credited to DWR.", "https://gis.water.ca.gov/",
       "California Department of Water Resources, lidar elevation", hosts=("gis.water.ca.gov",)),
     S("dggs_lidar", "streams", "Alaska DGGS lidar elevation (Homer 2019)", "Alaska Division of Geological & Geophysical Surveys",
       "https://dggs.alaska.gov/", "DGGS's 2019 bare-earth lidar DTM of the Homer area (about 1.6 ft cells).",
-      "Creek lines traced on lidar on the Kenai map where it is newer than the other surveys.", ["kenai"],
+      "Creek lines traced on lidar on the Kenai map where it is newer than the other surveys.", ["st:AK"],
       "Published openly on DGGS's public map services; credited to DGGS.", "https://dggs.alaska.gov/",
       "Alaska Division of Geological & Geophysical Surveys, Homer 2019 lidar", hosts=("maps.dggs.alaska.gov",)),
     S("vcgi_uav_lidar", "streams", "UVM post-flood drone lidar (VCGI open data)", "University of Vermont Spatial Analysis Lab, via VCGI",
       "https://vcgi.vermont.gov/", "Drone lidar DEMs of flood and landslide sites after the 2023 and 2024 Vermont floods.",
-      "Creek lines at those sites traced on the post-flood ground.", ["central_vt"],
+      "Creek lines at those sites traced on the post-flood ground.", ["st:VT"],
       "Published openly on VCGI's open-data store; credited to UVM and VCGI.", "https://vcgi.vermont.gov/",
       "University of Vermont Spatial Analysis Lab / VCGI, post-flood UAS lidar", hosts=("vtopendata-prd.s3.us-east-2.amazonaws.com",)),
     S("nla", "lakes", "National Lakes Assessment (2007, 2012, 2017, 2022)", "U.S. Environmental Protection Agency",
@@ -711,13 +715,13 @@ SOURCES = [
       hosts=("www.epa.gov",), accessed=("_national/nla/*",)),
     S("usgs_lakes", "lakes", "USGS lake surveys", "U.S. Geological Survey", "https://www.sciencebase.gov/",
       "The multibeam survey of Little Rock Reservoir (2022, doi:10.5066/P9BQW35E) and the sonar survey of Chambers "
-      "Lake (2014).", "Depth contours and depths of those two lakes.", ["la", "se_pa"], PUBLIC_USGS, USGS_TERMS,
+      "Lake (2014).", "Depth contours and depths of those two lakes.", ["bath:usgs_little_rock", "bath:usgs_chambers"], PUBLIC_USGS, USGS_TERMS,
       "U.S. Geological Survey", hosts=("www.sciencebase.gov", "pubs.usgs.gov")),
     S("noaa_enc", "lakes", "NOAA electronic navigational charts 14781–14784",
       "NOAA Office of Coast Survey", "https://charts.noaa.gov/ENCs/ENCs.shtml",
       "The Lake Champlain charts, with about 12,000 soundings from the lake surveys of 1870–1939.",
       "Lake Champlain's depth contours, below low lake level (the charts' datum); not for navigation.",
-      ["central_vt", "adk_high_peaks", "adk_southeast"],
+      ["bath:noaa_champlain"],
       "May be used and redistributed without restriction, with NOAA's user agreement shown and NOAA named, so users "
       "know where the charts come from; copies are not official charts.",
       "https://charts.noaa.gov/ENCs/Agreement.shtml", "NOAA Office of Coast Survey, ENC charts 14781–14784",
@@ -728,12 +732,12 @@ SOURCES = [
       "Hopewell, Scotts Run), and the Bureau of Forestry's waterways with publicly owned streambeds (Nav_waters, from "
       "DEP's Submerged Lands License Program list).",
       "Lake access and depth contours; the stream popups' public streambed line on the listed streams.",
-      ["se_pa", "central_pa"], NONE_STATED,
+      ["bath:dcnr_bands", "st:PA"], NONE_STATED,
       hosts=("www.gis.dcnr.pa.gov", "maps.dcnr.pa.gov")),
     S("tva", "lakes", "TVA recreation sites", "Tennessee Valley Authority", "https://www.tva.com/",
       "The Tennessee Valley Authority's boat ramps and recreation areas.",
-      "Boat ramps on the Smokies' and north Georgia's TVA reservoirs: lake access, and official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).",
-      ["smokies", "n_georgia"], NONE_STATED, hosts=("services.arcgis.com/w8auYAijfGK1Mydj", "www.tva.com"), also=("trails",)),
+      "Boat ramps on TVA's reservoirs: lake access, and official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).",
+      ["acc:TVA"], NONE_STATED, hosts=("services.arcgis.com/w8auYAijfGK1Mydj", "www.tva.com"), also=("trails",)),
     S("lake_reports", "lakes", "Lake depths and fish surveys from reports",
       "National Park Service, Bureau of Reclamation, Virginia DWR, PA DCNR and PFBC, and published studies",
       "https://irma.nps.gov/DataStore/",
@@ -741,7 +745,7 @@ SOURCES = [
       "Jenny and Jackson Lakes (Larsen et al. 2016; McGlue et al. 2023), Reclamation's survey of Lake Arrowhead, "
       "Virginia DWR's Lake Robertson map, DCNR's depth maps and PFBC's lake surveys.",
       "Lake depths and gill-net or trap-net fish records; each lake's popup names its report and links it.",
-      ["jackson", "la", "lexington_va", "se_pa"],
+      "lakedata",
       "Figures read from each report and credited to it in the popup.",
       hosts=("irma.nps.gov", "par.nsf.gov", "data.usbr.gov", "dwr.virginia.gov")),
     S("gbif", "lakes", "GBIF occurrence records", "Global Biodiversity Information Facility (GBIF.org)",
@@ -770,7 +774,7 @@ SOURCES = [
       "https://wildlife.ca.gov/Data/BIOS",
       "An inventory of fish passage assessments: barriers, natural and built.",
       "Natural barriers (falls, cascades, chutes) as known falls, with their notes; every site (road crossings, dams, "
-      "diversions) on the Fish barriers layer.", ["src:cdfw_pad", "state:CA"],
+      "diversions) on the Fish barriers layer.", ["src:cdfw_pad", "st:CA"],
       "No licence stated on the layer.", None, "California Department of Fish and Wildlife, Passage Assessment "
       "Database [ds69]", hosts=("services2.arcgis.com/Uq9r85Potqm3MfRV",)),
     # the agencies' waterfall and barrier inventories (agencyfalls.py, barriers.py; part B of the data upgrade,
@@ -792,25 +796,25 @@ SOURCES = [
     S("tu_sarp_lidar", "falls", "Lidar waterfalls of the Nantahala and Pisgah", "Trout Unlimited and SARP",
       "https://www.tu.org/", "Drops of 15 ft or more on larger creeks found in lidar, each looked at on imagery.",
       "Those with a waterfall seen on imagery as known falls (lidar's drop given, not as the fall's height).",
-      "state:NC", "Shared for public use with credit to Trout Unlimited and SARP (the layer's sharing).", None,
+      "st:NC", "Shared for public use with credit to Trout Unlimited and SARP (the layer's sharing).", None,
       "Trout Unlimited and Southeast Aquatic Resources Partnership", hosts=("services.arcgis.com/QVENGdaPbd4LUkLV",)),
     S("odfw_fpb", "falls", "Oregon Fish Passage Barrier inventory", "Oregon Department of Fish and Wildlife",
       "https://nrimp.dfw.state.or.us/nrimp/default.aspx?pn=fishbarrierdata",
       "Oregon's fish passage barriers under the Oregon Fish Passage Barrier Data Standard, from ODFW, ODOT, BLM, "
       "the Forest Service, tribes and watershed councils.",
       "Natural falls and cascades as known falls, with their heights; the built barriers on the Fish barriers layer.",
-      "state:OR", NONE_STATED, None, "Oregon Department of Fish and Wildlife, Oregon Fish Passage Barrier Data",
+      "st:OR", NONE_STATED, None, "Oregon Department of Fish and Wildlife, Oregon Fish Passage Barrier Data",
       hosts=("nrimp.dfw.state.or.us",), also=("trout",)),
     S("blm_or_fpb", "falls", "BLM Oregon/Washington fish passage barriers", "Bureau of Land Management, Oregon State Office",
       "https://gbp-blm-egis.hub.arcgis.com/",
       "Fish passage barriers on BLM land in Oregon and Washington (the same data standard).",
       "Waterfalls and cascades as known falls; culverts, dams and weirs on the Fish barriers layer.",
-      ["state:OR", "state:WA"], GOV_NO_TERMS, None, "Bureau of Land Management",
+      ["st:OR", "st:WA"], GOV_NO_TERMS, None, "Bureau of Land Management",
       hosts=("services1.arcgis.com/KbxwQRRfWyEYLgp4",), also=("trout",)),
     S("tn_landforms", "falls", "Tennessee Landforms", "Tennessee Landforms (Tennessee Tech University)",
       "https://www.tnlandforms.com/",
       "A survey of Tennessee's natural features: waterfalls, arches, sinkholes, springs, with heights and access.",
-      "Waterfalls as known falls, with their heights.", "state:TN",
+      "Waterfalls as known falls, with their heights.", "st:TN",
       "CC BY-NC-SA 4.0: free for non-commercial use with credit, and what is made from it is shared alike.",
       "https://creativecommons.org/licenses/by-nc-sa/4.0/", "Tennessee Landforms, tnlandforms.com (CC BY-NC-SA 4.0)",
       hosts=("services8.arcgis.com/qJpn8feEWHB40aWm",)),
@@ -828,37 +832,37 @@ SOURCES = [
     S("thrive_falls", "falls", "THRIVE region waterfalls", "University of Tennessee at Chattanooga",
       "https://www.utc.edu/",
       "Waterfalls of the 16-county Chattanooga THRIVE region (Tennessee, Georgia, Alabama), some with the height in the name.",
-      "Falls as known falls.", ['state:TN', 'state:GA', 'state:AL'], NONE_STATED, None,
+      "Falls as known falls.", ['st:TN', 'st:GA', 'st:AL'], NONE_STATED, None,
       "University of Tennessee at Chattanooga, THRIVE region waterfalls", hosts=('services.arcgis.com/UnTXoPXBYERF0OH6',)),
     S("nj_falls", "falls", "Natural waterfalls in New Jersey", "NJ Geological and Water Survey (NJDEP)",
       "https://dep.nj.gov/njgws/",
       "A statewide survey of natural waterfalls of 4 ft and more, with measured heights.",
-      "Falls as known falls, with their heights.", "state:NJ", NONE_STATED, None,
+      "Falls as known falls, with their heights.", "st:NJ", NONE_STATED, None,
       "New Jersey Geological and Water Survey, Natural Waterfalls in New Jersey", hosts=('services1.arcgis.com/QWdNfRs7lkPq4g4Q',)),
     S("wv_falls", "falls", "WV Atlas waterfalls", "West Virginia GIS Technical Center",
       "https://wvgis.wvu.edu/",
       "Waterfall points of the West Virginia Atlas.",
-      "Falls as known falls.", "state:WV", NONE_STATED, None,
+      "Falls as known falls.", "st:WV", NONE_STATED, None,
       "West Virginia GIS Technical Center, WV Atlas", hosts=('services.arcgis.com/xdbDcZrQnv51VAwh',)),
     S("pa_falls", "falls", "Pennsylvania waterfall lists", "Pennsylvania DCNR, Towson University and Sullivan County",
       "https://www.pa.gov/agencies/dcnr",
       "Waterfalls of the state parks and forests (DCNR's map tour), Ricketts Glen's falls with heights, Sullivan County's falls, and DCNR's geoheritage features.",
-      "Falls as known falls.", "state:PA", NONE_STATED, None,
+      "Falls as known falls.", "st:PA", NONE_STATED, None,
       "Pennsylvania DCNR; Towson University (Ricketts Glen falls); Sullivan County, PA", hosts=('services.arcgis.com/CPq7UDkBXVRqtgLR',)),
     S("tu_nc_barrier_survey", "falls", "2023 natural barrier survey (western NC)", "Trout Unlimited",
       "https://www.tu.org/",
       "Field-measured drops with pool depths on western North Carolina trout streams, summer 2023.",
-      "Drops as known falls, with their measured heights.", "state:NC", NONE_STATED, None,
+      "Drops as known falls, with their measured heights.", "st:NC", NONE_STATED, None,
       "Trout Unlimited, 2023 Natural Barrier Survey", hosts=('services1.arcgis.com/754BERmVIq3RqSf8',)),
     S("vt_sga_falls", "falls", "Stream geomorphic assessment: field-mapped falls", "Vermont Agency of Natural Resources",
       "https://dec.vermont.gov/watershed/rivers",
       "Grade controls mapped in the field along Phase 2 stream geomorphic assessment reaches, among them waterfalls.",
-      "Falls as known falls.", "state:VT", NONE_STATED, None,
+      "Falls as known falls.", "st:VT", NONE_STATED, None,
       "Vermont Agency of Natural Resources, Stream Geomorphic Assessment Phase 2", hosts=('anrmaps.vermont.gov',)),
     S("mt_yct_barriers", "falls", "Yellowstone cutthroat barriers", "Montana Fish, Wildlife & Parks",
       "https://fwp.mt.gov/",
       "Barriers above Yellowstone cutthroat populations: falls, cascades, culverts, diversions.",
-      "Falls and cascades as known falls.", ['state:MT', 'state:WY', 'state:ID'], NONE_STATED, None,
+      "Falls and cascades as known falls.", ['st:MT', 'st:WY', 'st:ID'], NONE_STATED, None,
       "Montana Fish, Wildlife & Parks, Yellowstone cutthroat trout assessment", hosts=('fwp-gis.mt.gov',)),
     S("swimmingholes_list", "falls", "swimmingholes.org listings", "swimmingholes.org (an ArcGIS copy of its 2014 snapshot)",
       "https://www.swimmingholes.org/",
@@ -868,49 +872,49 @@ SOURCES = [
     S("or_swim_holes", "falls", "Northwest Oregon swim holes", "Portland State University students",
       "https://www.pdx.edu/",
       "Swimming holes of northwest Oregon with ratings and access.",
-      "Swimming holes.", "state:OR", NONE_STATED, None,
+      "Swimming holes.", "st:OR", NONE_STATED, None,
       "Portland State University, Northwest Oregon Swim Holes", hosts=('services2.arcgis.com/6Miy5NqQWjMYTGFY',)),
     S("va_access_points", "falls", "Virginia aquatic recreation access points", "Virginia Department of Conservation and Recreation",
       "https://www.dcr.virginia.gov/",
       "Fishing, swimming and boating access points of Virginia.",
-      "Swimming access points as swimming holes.", "state:VA", NONE_STATED, None,
+      "Swimming access points as swimming holes.", "st:VA", NONE_STATED, None,
       "Virginia DCR, Aquatic recreation access points", hosts=('services1.arcgis.com/PxUNqSbaWFvFgHnJ',)),
     S("md_fish_blockage", "trout", "Maryland fish blockage locations", "Maryland Department of Natural Resources",
       "https://data.imap.maryland.gov/", "Dams, culverts and other structures that block fish, mapped by DNR.",
-      "The Fish barriers layer on the Maryland side.", "state:MD", NONE_STATED, None, "Maryland DNR (MD iMAP)",
+      "The Fish barriers layer on the Maryland side.", "st:MD", NONE_STATED, None, "Maryland DNR (MD iMAP)",
       hosts=("mdgeodata.md.gov",)),
     S("pa_breached_dams", "trout", "Historic and breached dams of Pennsylvania", "Pennsylvania Department of Environmental Protection",
       "https://www.pa.gov/agencies/dep", "Dams no longer operating, taken from old quadrangle maps with the dam safety inventory's attributes.",
-      "The Fish barriers layer (breached ones shown as removed).", "state:PA", NONE_STATED, None,
+      "The Fish barriers layer (breached ones shown as removed).", "st:PA", NONE_STATED, None,
       "Pennsylvania Department of Environmental Protection", hosts=("gis.dep.pa.gov",)),
     S("wdfw_fpb", "trout", "Washington Fish Passage Barrier inventory", "Washington Department of Fish and Wildlife",
       "https://wdfw.wa.gov/species-habitats/habitat-recovery/fish-passage",
       "Road crossings, dams and other instream structures and natural barriers, with their fish passage status, from "
       "WDFW's Fish Passage and Diversion Screening Inventory.",
       "The Fish barriers layer and the stream popups' \"Fish barrier downstream\" line on the Washington side.",
-      "state:WA", NONE_STATED, None, "Washington Department of Fish and Wildlife, Fish Passage and Diversion Screening "
+      "st:WA", NONE_STATED, None, "Washington Department of Fish and Wildlife, Fish Passage and Diversion Screening "
       "Inventory", hosts=("geodataservices.wdfw.wa.gov",)),
     S("massdot_culverts", "trout", "MassDOT culvert inventory", "Massachusetts Department of Transportation",
       "https://geo-massdot.opendata.arcgis.com/", "Culverts under state roads, with their shape and size.",
-      "Culverts on the Fish barriers layer (passage not assessed) on the Massachusetts side.", "state:MA", NONE_STATED,
+      "Culverts on the Fish barriers layer (passage not assessed) on the Massachusetts side.", "st:MA", NONE_STATED,
       None, "Massachusetts Department of Transportation", hosts=("gis.massdot.state.ma.us",)),
     S("ma_sxp", "trout", "Massachusetts Stream Crossings", "U.S. Geological Survey and the University of Massachusetts "
       "Amherst, with MassDEP", "https://www.usgs.gov/centers/new-england-water-science-center",
       "Road-stream crossings of the statewide culvert design tool, with their streams and roads.",
-      "Road crossings on the Fish barriers layer (passage not assessed) on the Massachusetts side.", "state:MA",
+      "Road crossings on the Fish barriers layer (passage not assessed) on the Massachusetts side.", "st:MA",
       PUBLIC_USGS, USGS_TERMS, "U.S. Geological Survey and University of Massachusetts Amherst",
       hosts=("services.arcgis.com/v01gqwM5QqNysAAi",)),
     S("ma_der", "trout", "Restore Aquatic Connectivity for Flood Resilience",
       "Massachusetts Division of Ecological Restoration, with The Nature Conservancy",
       "https://www.mass.gov/orgs/division-of-ecological-restoration",
       "Dams and culverts whose removal or replacement would most help fish and lower flood risk.",
-      "Those crossings and dams on the Fish barriers layer, flagged for restoration.", "state:MA", NONE_STATED, None,
+      "Those crossings and dams on the Fish barriers layer, flagged for restoration.", "st:MA", NONE_STATED, None,
       "Massachusetts Division of Ecological Restoration and The Nature Conservancy",
       hosts=("services1.arcgis.com/7iJyYTjCtKsZS1LR",)),
     S("ncdot_structures", "trout", "NCDOT structure inventory", "North Carolina Department of Transportation",
       "https://connect.ncdot.gov/resources/gis/", "Bridges, pipes and culverts under the state's roads.",
       "Pipes and culverts on the Fish barriers layer (passage not assessed) on the North Carolina side; bridges left "
-      "out.", "state:NC", NONE_STATED, None, "North Carolina Department of Transportation",
+      "out.", "st:NC", NONE_STATED, None, "North Carolina Department of Transportation",
       hosts=("gis11.services.ncdot.gov",)),
     S("overture", "falls", "Overture Maps places", "Overture Maps Foundation", "https://overturemaps.org/",
       "Open map data from Meta, Microsoft, Foursquare and others.",
@@ -954,7 +958,7 @@ SOURCES = [
       "State Parks' trail routes with their allowed uses, and the Santa Monica Mountains trail inventory State Parks "
       "hosts; its parking lots, park entrances and off-highway-vehicle trailheads (the Santa Monica Mountains "
       "inventory's system trailheads among them).", "Which LA trails allow mountain bikes; trailheads and parking as "
-      "route starts on the California maps.", ["la", "s_sierra", "feather_yuba", "shasta_lassen"],
+      "route starts on the California maps.", ["st:CA"],
       "© California State Parks, all rights reserved: for free personal or public-sector use, credited to California "
       "State Parks, not to be sold or altered; commercial use needs its approval.",
       "https://www.parks.ca.gov/?page_id=29682", "California State Parks",
@@ -963,16 +967,15 @@ SOURCES = [
     S("blm_rec", "trails", "BLM recreation sites and facilities", "Bureau of Land Management",
       "https://www.blm.gov/visit", "Recreation facilities (trailheads, day-use areas, boat launches) and the "
       "recreation sites where fishing is offered (from Recreation.gov's RIDB).",
-      "Trailheads and parking areas as route starts (approach routes begin there and are named after them); boat launches and fishing sites as official access sites.", ["la", "s_sierra", "feather_yuba",
-      "shasta_lassen", "or_cascades", "jackson"], "Public domain (a U.S. Government work); no restriction stated.", None, "Bureau of Land Management",
+      "Trailheads and parking areas as route starts (approach routes begin there and are named after them); boat launches and fishing sites as official access sites.", ["acc:BLM", "acc:BLM fishing sites"], "Public domain (a U.S. Government work); no restriction stated.", None, "Bureau of Land Management",
       hosts=("gis.blm.gov", "services1.arcgis.com/KbxwQRRfWyEYLgp4"), also=("land",)),
     S("fltfi", "trails", "Federal Lands Transportation Facility Inventory: parking areas",
       "Federal Highway Administration, Office of Federal Lands Highway", "https://highways.dot.gov/federal-lands",
       "The parking areas of all federal land agencies, with their public access and seasonal closure dates.",
-      "Trailheads and parking areas as route starts (approach routes begin there and are named after them).", "all", "Public domain (a U.S. Government work); no restriction stated.", None, "Federal Highway Administration, Federal Lands Highway",
+      "Trailheads and parking areas as route starts (approach routes begin there and are named after them).", ["acc:FLTFI (FHWA)"], "Public domain (a U.S. Government work); no restriction stated.", None, "Federal Highway Administration, Federal Lands Highway",
       hosts=("services3.arcgis.com/9Ij3DUv1U3250Rno",)),
     S("usace_rec", "trails", "USACE recreation areas", "U.S. Army Corps of Engineers", "https://corpslakes.erdc.dren.mil/",
-      "Day-use areas and land access points at the Corps' lakes.", "Trailheads and parking areas as route starts (approach routes begin there and are named after them).", "all", "Public domain (a U.S. Government work); no restriction stated.", None,
+      "Day-use areas and land access points at the Corps' lakes.", "Trailheads and parking areas as route starts (approach routes begin there and are named after them).", ["acc:USACE"], "Public domain (a U.S. Government work); no restriction stated.", None,
       "U.S. Army Corps of Engineers", hosts=("services7.arcgis.com/n1YM8pTrFmm7L4hs", "services2.arcgis.com/sdTb0lsRURdKFejG"),
       also=("land",)),
     S("bor_mapland", "land", "Reclamation MAPLand Act easement areas", "Bureau of Reclamation",
@@ -983,68 +986,68 @@ SOURCES = [
     S("tn_rec_areas", "land", "Tennessee statewide recreation areas", "State of Tennessee, Strategic Technology "
       "Solutions GIS", "https://www.tn.gov/finance/sts-gis.html", "Parks and recreation areas of every level of "
       "government in Tennessee, with who manages them.", "Public recreation land on the land layer.",
-      ["smokies", "w_nc", "n_georgia"], "No licence or terms stated on the data's own pages.", None,
+      ["st:TN"], "No licence or terms stated on the data's own pages.", None,
       "State of Tennessee STS-GIS", hosts=("services1.arcgis.com/YuVBSS7Y1of2Qud1",)),
     S("ca_dwr_swp", "trails", "State Water Project recreation sites", "California Department of Water Resources",
       "https://water.ca.gov/What-We-Do/Recreation", "Recreation sites at the State Water Project's lakes (Oroville, "
-      "Castaic, Pyramid ...).", "Trailheads and parking areas as route starts (approach routes begin there and are named after them).", ["la", "feather_yuba", "s_sierra", "shasta_lassen"], "No licence or terms stated on the data's own pages.", None,
+      "Castaic, Pyramid ...).", "Trailheads and parking areas as route starts (approach routes begin there and are named after them).", ["acc:DWR State Water Project"], "No licence or terms stated on the data's own pages.", None,
       "California Department of Water Resources", hosts=("services.arcgis.com/aa38u6OgfNoCkTJ6",)),
     S("ca_coastal", "trails", "Coastal access locations", "California Coastal Commission",
       "https://www.coastal.ca.gov/YourCoast/", "Public coastal access points with parking.", "Trailheads and parking areas as route starts (approach routes begin there and are named after them) on the LA map's coast.",
-      ["la"], "A disclaimer and indemnification only (the item's licence text).", None, "California Coastal Commission",
+      ["acc:CA Coastal Commission"], "A disclaimer and indemnification only (the item's licence text).", None, "California Coastal Commission",
       hosts=("services3.arcgis.com/5aaQCuq3e4GRvkFG",)),
     S("md_dnr_access", "trails", "Maryland public angler access sites", "Maryland Department of Natural Resources",
       "https://dnr.maryland.gov/fisheries/", "Public angler access sites (ramps, piers, soft launches, shore fishing).",
-      "Official fishing access sites on se_pa's Maryland edge.", ["se_pa"], "No licence or terms stated on the data's own pages.", None,
+      "Official fishing access sites on se_pa's Maryland edge.", ["acc:Maryland DNR"], "No licence or terms stated on the data's own pages.", None,
       "Maryland Department of Natural Resources, Fishing and Boating Services", hosts=("services.arcgis.com/njFNhDsUCentVYJW",)),
     S("jackson_nc", "trails", "Jackson County trails and trailheads", "Jackson County, North Carolina, GIS",
-      "https://gis.jacksonnc.org/", "The county's trailheads (Panthertown, Cashiers ...).", "Trailheads and parking areas as route starts (approach routes begin there and are named after them).", ["w_nc", "smokies"],
+      "https://gis.jacksonnc.org/", "The county's trailheads (Panthertown, Cashiers ...).", "Trailheads and parking areas as route starts (approach routes begin there and are named after them).", ["acc:Jackson County NC"],
       "No licence or terms stated on the data's own pages.", None, "Jackson County, NC, GIS", hosts=("gis.jacksonnc.org",)),
     S("oregon_rec", "trails", "Oregon's boating access, parks, state forests and Sno-Parks",
       "Oregon State Marine Board, Oregon Parks and Recreation Department, Oregon Department of Forestry, ODFW, ODOT",
       "https://www.oregon.gov/osmb/", "The Marine Board's boating access sites (ramps, hand launches, parking, open "
       "dates), the state parks' sites and day-use fee parks, the state forests' recreation facilities, ODFW's accessible "
-      "angling sites and ODOT's Sno-Parks.", "Official boat ramps and launches; trailheads and parking areas as route starts (approach routes begin there and are named after them).", ["or_cascades"],
+      "angling sites and ODOT's Sno-Parks.", "Official boat ramps and launches; trailheads and parking areas as route starts (approach routes begin there and are named after them).", ["acc:ODF", "acc:ODFW", "acc:ODOT Sno-Parks", "acc:Oregon Parks", "acc:Oregon State Marine Board"],
       "No licence or terms stated on the data's own pages.", None, "Oregon State Marine Board; Oregon Parks and Recreation Department; Oregon Department of Forestry; "
       "Oregon Department of Fish and Wildlife; Oregon Department of Transportation",
       hosts=("services.arcgis.com/uUvqNMGPm7axC2dD",)),
     S("oregon_metro", "trails", "Metro parks access points", "Oregon Metro", "https://www.oregonmetro.gov/parks",
-      "Access points of Metro's parks and natural areas.", "Trailheads and parking areas as route starts (approach routes begin there and are named after them).", ["or_cascades"], "No licence or terms stated on the data's own pages.", None, "Oregon Metro",
+      "Access points of Metro's parks and natural areas.", "Trailheads and parking areas as route starts (approach routes begin there and are named after them).", ["acc:Oregon Metro"], "No licence or terms stated on the data's own pages.", None, "Oregon Metro",
       hosts=("services2.arcgis.com/McQ0OlIABe29rJJy",)),
     S("pgc", "trails", "Pennsylvania Game Commission infrastructure", "Pennsylvania Game Commission",
       "https://www.pgc.pa.gov/", "State Game Lands' parking areas, boat launches, "
       "gates and roads (open, open seasonally or closed to vehicles).",
       "Game-land parking as route starts; boat launches as official access sites; closed and seasonal gates and roads "
-      "in the approach times.", ["central_pa", "se_pa"],
+      "in the approach times.", ["acc:PGC"],
       "No licence stated; the Commission asks to be cited.", None, "Pennsylvania Game Commission",
       hosts=("services1.arcgis.com/k8yxvICm95iIFicb", "pgcmaps.pa.gov"), also=("closures",)),
     S("tn_parks", "trails", "Tennessee State Parks recreation assets", "Tennessee Department of Environment and "
       "Conservation, Bureau of Parks and Conservation", "https://tnstateparks.com/", "The state parks' trailheads, "
       "parking, paddling access and boat ramps.", "Trailheads and parking areas as route starts (approach routes begin there and are named after them); launches as official access sites.",
-      ["smokies", "w_nc", "n_georgia"], "No licence or terms stated on the data's own pages.", None, "Tennessee State Parks (TDEC)",
+      ["acc:TN State Parks"], "No licence or terms stated on the data's own pages.", None, "Tennessee State Parks (TDEC)",
       hosts=("services5.arcgis.com/bPacKTm9cauMXVfn",)),
     S("va_dcr", "trails", "Virginia DCR trailheads, state park facilities and aquatic access",
       "Virginia Department of Conservation and Recreation", "https://www.dcr.virginia.gov/",
       "Virginia's statewide trailheads, the state parks' facilities, and DCR's 2021 compilation of aquatic recreation "
       "access points (fishing access among them).", "Trailheads and parking areas as route starts (approach routes begin there and are named after them); fishing access points as official access sites.",
-      ["lexington_va"], "No licence or terms stated on the data's own pages.", None, "Virginia Department of Conservation and Recreation",
+      ["acc:Virginia DCR", "acc:Virginia State Parks"], "No licence or terms stated on the data's own pages.", None, "Virginia Department of Conservation and Recreation",
       hosts=("services1.arcgis.com/PxUNqSbaWFvFgHnJ",)),
     S("vrc", "trails", "Vermont River Conservancy projects", "Vermont River Conservancy", "https://www.vermontriverconservancy.org/",
       "The Conservancy's conserved river access: fishing, swimming and paddlers' access.",
-      "Official access sites on the Vermont map.", ["central_vt"], "No licence or terms stated on the data's own pages.", None, "Vermont River Conservancy",
+      "Official access sites on the Vermont map.", ["acc:Vermont River Conservancy"], "No licence or terms stated on the data's own pages.", None, "Vermont River Conservancy",
       hosts=("services6.arcgis.com/euMyfvImpzojNGVz",)),
     S("wa_rec", "trails", "Washington's recreation sites, boat launches and Sno-Parks",
       "Washington DNR, Department of Ecology, State Parks and Recreation Commission",
       "https://www.dnr.wa.gov/Recreation", "DNR's recreation sites (trailheads, day-use areas), Ecology's lake boat "
       "launches, the State Parks' parking areas, boat launches and Sno-Parks.",
-      "Trailheads and parking areas as route starts (approach routes begin there and are named after them); boat launches as official access sites.", ["or_cascades"], "Published as is (the items' disclaimers); no "
+      "Trailheads and parking areas as route starts (approach routes begin there and are named after them); boat launches as official access sites.", ["acc:WA DNR", "acc:WA Ecology", "acc:WA State Parks"], "Published as is (the items' disclaimers); no "
       "licence stated.", None, "Washington State Department of Natural Resources; Washington State Department of "
       "Ecology; Washington State Parks and Recreation Commission",
       hosts=("gis.dnr.wa.gov", "gis.ecology.wa.gov", "services5.arcgis.com/4LKAHwqnBooVDUlX")),
     S("wvdnr", "trails", "West Virginia public fishing access sites and parking areas",
       "West Virginia Division of Natural Resources", "https://wvdnr.gov/",
       "WVDNR's public fishing access sites (launches, piers, parking) and its wildlife management areas' parking.",
-      "Official access sites and parking on lexington_va's West Virginia side.", ["lexington_va"],
+      "Official access sites and parking on lexington_va's West Virginia side.", ["acc:WVDNR"],
       "Free to use with credit to the West Virginia Division of Natural Resources and a link to its site; derived data "
       "only (an exact copy may not be passed on); not an official WVDNR product, and no endorsement.",
       "https://www.arcgis.com/home/item.html?id=6ece3d6f397c41c7ac44071b1e8307da",
@@ -1052,7 +1055,7 @@ SOURCES = [
       note="Changed here: reduced to names, types, waters and parking, merged with other agencies' sites within 75 m.",
       hosts=("services9.arcgis.com/SQbkdxLkuQJuLGtx", "wvdnr.gov")),
     S("wvgis", "trails", "West Virginia trails points of interest", "West Virginia GIS Technical Center",
-      "https://wvgis.wvu.edu/", "Trail parking and water access points.", "Trailheads and parking areas as route starts (approach routes begin there and are named after them).", ["lexington_va"], "No licence or terms stated on the data's own pages.", None,
+      "https://wvgis.wvu.edu/", "Trail parking and water access points.", "Trailheads and parking areas as route starts (approach routes begin there and are named after them).", ["acc:WV GIS Technical Center"], "No licence or terms stated on the data's own pages.", None,
       "WV GIS Technical Center", hosts=("services.wvgis.wvu.edu",)),
     S("nps_poi", "trails", "National Park Service points of interest", "National Park Service",
       "https://www.nps.gov/subjects/digital/nps-data-api.htm",
@@ -1060,37 +1063,37 @@ SOURCES = [
       "the national parking-lot layer, the Smokies' and Grand Teton's parking areas, the Snake River's float landings "
       "and the Appalachian Trail's parking areas.",
       "The boat launches and water access as official fishing access sites and boat ramps (the \"Fishing access & boat "
-      "ramps\" layer, where routes may start); trailheads and public parking as route starts.", "all", NPS_PUBLIC,
+      "ramps\" layer, where routes may start); trailheads and public parking as route starts.", ["acc:NPS"], NPS_PUBLIC,
       NPS_TERMS, "National Park Service", hosts=("mapservices.nps.gov", "www.nps.gov")),
     S("idfg", "trails", "Idaho Fish and Game fishing and boating access sites", "Idaho Department of Fish and Game",
       "https://data-idfggis.opendata.arcgis.com/",
       "IDFG's public fishing and boating access sites, with ramps and docks.",
-      "The access sites on the Idaho side of the Jackson map (Teton Valley, the Palisades) as "
-      "official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).", ["jackson"],
+      "The access sites in Idaho as "
+      "official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).", ["acc:IDFG"],
       "No licence stated; a disclaimer leaves it to users to judge the data's fitness and releases IDFG from liability.",
       None, "Idaho Department of Fish and Game, IFWIS", hosts=("gisportal-idfg.idaho.gov", "idfg.idaho.gov")),
     S("scdnr", "trails", "South Carolina public water access", "South Carolina Department of Natural Resources",
       "https://data-scdnr.opendata.arcgis.com/",
       "SCDNR's public water access sites: boat ramps, paddle launches, piers and bank fishing.",
-      "The access sites on the South Carolina side of the north Georgia map (the Chattooga, Tugaloo and Hartwell) as "
-      "official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).", ["n_georgia"],
+      "The access sites in South Carolina (the Chattooga, Tugaloo, Hartwell, Jocassee...) as "
+      "official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).", ["acc:SCDNR"],
       "No licence stated; published \"to promote outdoor recreation\" with an as-is disclaimer.", None,
       "South Carolina Department of Natural Resources", hosts=("services.arcgis.com/acgZYxoN5Oj8pDLa", "www.dnr.sc.gov")),
     S("ma_ofba", "trails", "Massachusetts fishing and boating access sites (MassGIS)",
       "Massachusetts Office of Fishing and Boating Access; MassGIS",
       "https://www.mass.gov/orgs/office-of-fishing-and-boating-access",
       "The state's public fishing and boating access sites.",
-      "The access sites on the Massachusetts side of the northeastern Connecticut map as "
+      "The access sites in Massachusetts as "
       "official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).",
-      [] if "maofba" in _ACC_OUT else ["ne_ct"],
+      [] if "maofba" in _ACC_OUT else ["acc:Massachusetts OFBA"],
       "No licence stated on the item; MassGIS describes its data as public records.", None,
       "MassGIS (Bureau of Geographic Information), Commonwealth of Massachusetts; Office of Fishing and Boating Access",
       hosts=("services1.arcgis.com/hGdibHYSPO59RG1h", "www.mass.gov")),
     S("rigis", "trails", "Rhode Island fishing and boating access (RIGIS)",
       "Rhode Island Department of Environmental Management; RIGIS", "https://www.rigis.org/",
       "Freshwater and saltwater fishing access, small-craft launches and trailer ramps.",
-      "The freshwater sites on the Rhode Island side of the northeastern Connecticut map as "
-      "official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).", ["ne_ct"],
+      "The freshwater sites in Rhode Island as "
+      "official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).", ["acc:RIDEM"],
       "Provided as is; RIGIS asks that both RIGIS and the producer be acknowledged.", None,
       "RIGIS and the Rhode Island Department of Environmental Management",
       hosts=("services2.arcgis.com/S8zZg9pg23JUEexQ", "dem.ri.gov", "www.rigis.org",
@@ -1129,13 +1132,13 @@ SOURCES = [
       "Delaware DOT; Maryland DOT State Highway Administration; Washington State DOT",
       "https://datahub.transportation.gov/d/69qe-yiui", "The states' work zones in the national Work Zone Data Exchange "
       "format, with which lanes are closed; WSDOT's road alerts.", "Closed roads on se_pa's Delaware and Maryland edges "
-      "and the Washington side of or_cascades.", ["se_pa", "or_cascades"],
+      "and the Washington side of or_cascades.", ["st:DE,MD,WA"],
       "Published as open data (CC0) under the WZDx program.", None,
       "DelDOT; MDOT SHA; WSDOT", hosts=("wzdx.e-dot.com", "filter.ritis.org", "wzdx.wsdot.wa.gov", "data.wsdot.wa.gov")),
     S("county_closures_more", "closures", "County road closures (Inyo, Mono, Fresno; Clark County, WA)",
       "Inyo County; Mono County; Fresno County; Clark County, Washington",
       "https://www.inyocounty.us/", "The counties' current road closures and their reasons (winter closures, damage, "
-      "construction).", "Closed roads on the Sierra maps and or_cascades.", ["s_sierra", "or_cascades"], "No licence or terms stated on the data's own pages.", None,
+      "construction).", "Closed roads on the Sierra maps and or_cascades.", ["cty:Inyo County, CA;Mono County, CA;Fresno County, CA;Clark County, WA"], "No licence or terms stated on the data's own pages.", None,
       "Inyo, Mono and Fresno Counties; Clark County, WA",
       hosts=("services.arcgis.com/0jRlQ17Qmni5zEMr", "services.arcgis.com/rQj5FcfuWPllzwY8", "gisprod10.co.fresno.ca.us",
              "gis.clark.wa.gov")),
@@ -1143,7 +1146,7 @@ SOURCES = [
       "Vermont Agency of Transportation; Oregon Department of Forestry; South Carolina DOT",
       "https://maps.vtrans.vermont.gov/", "VTrans's highway segment closures, the Oregon state forests' road closures "
       "and gates, and South Carolina's bridges closed to travel.", "Closed roads and gates in the approach times.",
-      ["central_vt", "or_cascades", "w_nc", "n_georgia"], "No licence or terms stated on the data's own pages.", None,
+      ["st:VT,OR,SC"], "No licence or terms stated on the data's own pages.", None,
       "VTrans; Oregon Department of Forestry; SCDOT",
       hosts=("maps.vtrans.vermont.gov", "gis.odf.oregon.gov", "services1.arcgis.com/VaY7cY9pvUYUP1Lf")),
     S("nbi", "closures", "National Bridge Inventory", "Federal Highway Administration (via the Bureau of Transportation "
@@ -1153,7 +1156,7 @@ SOURCES = [
       "FHWA National Bridge Inventory (BTS NTAD)", hosts=("services.arcgis.com/xOi1kZaI0eWDREZv",)),
     S("r06_orders", "closures", "Forest Service closure orders (Regions 4 and 6)", "USDA Forest Service",
       "https://www.fs.usda.gov/r06/alerts", "The forests' fire and other closure orders drawn as areas, with their "
-      "order numbers and dates.", "The \"Closure orders\" layer.", ["or_cascades", "jackson"], "Public domain (a U.S. Government work); no restriction stated.", None,
+      "order numbers and dates.", "The \"Closure orders\" layer.", ["st:OR,WY"], "Public domain (a U.S. Government work); no restriction stated.", None,
       "USDA Forest Service", hosts=("services1.arcgis.com/gGHDlz6USftL5Pau",)),
     S("ridb", "access", "Recreation Information Database (Recreation.gov)", "Recreation.gov for the federal land "
       "agencies", "https://ridb.recreation.gov/download",
@@ -1237,12 +1240,12 @@ SOURCES = [
       "The public trust parcels of the rivers and lakes the Department holds navigable (Navigable Waters), and which "
       "state endowment land the public can legally reach.",
       "The stream popups' navigable water line on those rivers' reaches; endowment land's public access on the land "
-      "layer.", ["jackson"], NONE_STATED,
+      "layer.", ["st:ID"], NONE_STATED,
       "Idaho Department of Lands", hosts=("gis1.idl.idaho.gov", "services2.arcgis.com/1cvrwLhZRFh3okEF")),
     S("or_dsl", "land", "Oregon-owned waterways", "Oregon Department of State Lands",
       "https://www.oregon.gov/dsl/waterways/Pages/maps.aspx",
       "Waterways the State of Oregon owns: declared title-navigable by legislative, judicial or administrative "
-      "proceedings, or tidal.", "The stream popups' state-owned waterway line on those reaches.", ["or_cascades"],
+      "proceedings, or tidal.", "The stream popups' state-owned waterway line on those reaches.", ["st:OR"],
       NONE_STATED, "Oregon Department of State Lands", hosts=("maps.dsl.state.or.us",)),
     S("land_contacts", "land", "Land managers' and land trusts' own web pages", "Each agency, tribe and non-profit named",
       "", "The website and main office phone each organization publishes on its own pages, read there by hand "
@@ -1534,42 +1537,113 @@ def _visible():
     return [k for k, v in AREAS.items() if not v.get("hidden")]
 
 
-def _states_of(area):
-    """The states an area reaches into (00_area.py's area.json; the 12 maps of 2026-11-22: their GNIS states)."""
-    import config, sources
-    return set(config._worked_out(area).get("states", ())) | set(sources.HAND["gnis_states"].get(area, ()))
+def _bounds(k):
+    """An area's outline bounds in lon/lat (area.json), or None."""
+    b = worked_out(k).get("outline_ll")
+    return tuple(b) if b else None
+
+
+def _inside(k, lon, lat):
+    """Whether each lon/lat lies in an area's outline bounds (all False for an area not worked out yet)."""
+    import numpy as np
+    b = _bounds(k)
+    if b is None:
+        return np.zeros(np.shape(lon), bool) if np.ndim(lon) else False
+    return (lon >= b[0]) & (lon <= b[2]) & (lat >= b[1]) & (lat <= b[3])
+
+
+_CTY = None
+
+
+def _geoids(names):
+    """5-digit GEOIDs of counties named "Name County, ST" (Connecticut: "... Planning Region, CT"), as TIGER/Line 2024
+    names them (derive.COUNTIES_ZIP); a "*, ST" row: every county of the state."""
+    global _CTY
+    if _CTY is None:
+        import geopandas as gpd, derive
+        c = gpd.read_file(f"zip://{derive._download(derive.COUNTIES_ZIP, derive.COUNTIES_URL)}",
+                          columns=["GEOID", "NAMELSAD", "STATEFP"], ignore_geometry=True)
+        st = gpd.read_file(f"zip://{derive._download(derive.STATES_ZIP, derive.STATES_URL)}",
+                           columns=["STATEFP", "STUSPS"], ignore_geometry=True)
+        _CTY = c.merge(st, on="STATEFP")
+    out = set()
+    for nm in (x.strip() for x in names.split(";") if x.strip()):
+        name, _, st = nm.rpartition(",")
+        st, name = st.strip(), name.strip()
+        hit = _CTY[(_CTY.STUSPS == st) & ((name == "*") | (_CTY.NAMELSAD.str.lower() == name.lower()))]
+        out |= set(hit.GEOID)
+    return out
+
+
+def _acc_labels(k):
+    """The access-point sources a map's built access layer names (02e_access.py's parking_trailheads.gpkg `source`)."""
+    p = f"{RAW}/{k}/_shared/parking_trailheads.gpkg"
+    if not os.path.exists(p):
+        return set()
+    import geopandas as gpd
+    src = gpd.read_file(p, columns=["source"], ignore_geometry=True).source.dropna()
+    return set(x.strip() for v in src for x in str(v).split(","))
+
+
+def _lake_records():
+    import lakedata
+    return [d for t_ in (lakedata.DEPTHS, lakedata.SURVEYS) for d in (sum(t_.values(), []) if isinstance(t_, dict) else t_)]
 
 
 def areas_of(s):
-    """The visible areas a source covers, in config.py's order."""
+    """The visible areas a source covers, in config.py's order. Never a list of maps typed in (2026-12-03): each form
+    is worked out from the maps' outlines and what their builds read (module docstring)."""
     want = ["all"] if s["maps"] == "all" else ([s["maps"]] if isinstance(s["maps"], str) else list(s["maps"]))
     keys = []
     for w in want:
+        kind, _, arg = w.partition(":")
         if w == "all":
             keys += list(AREAS)
-        elif w.startswith("src:"):
-            keys += [k for k in AREAS if w[4:] in worked_out(k).get("sources", ())]
-        elif w.startswith("cfg:"):
-            keys += [k for k, v in AREAS.items() if v.get(w[4:])]
-        elif w.startswith("state:"):                # the areas whose worked-out states (00_area.py) include it
-            keys += [k for k in AREAS if w[6:] in _states_of(k)]
-        elif w.startswith("out:"):          # this map's built output read the source (_parcel_used())
-            keys += [w[4:]] if w[4:] in AREAS else []
+        elif kind == "src":
+            keys += [k for k in AREAS if arg in worked_out(k).get("sources", ())]
+        elif kind == "st":
+            keys += [k for k in AREAS if set(arg.split(",")) & set(worked_out(k).get("states", ()))]
+        elif kind == "bath":
+            keys += [k for k in AREAS if arg in worked_out(k).get("bathymetry", ())]
+        elif kind == "acc":
+            keys += [k for k in AREAS if arg in _acc_labels(k)]
+        elif kind == "pts":
+            files = glob.glob(f"{RAW}/{arg}")
+            pts = pd.concat([pd.read_csv(p_, usecols=["lat", "lon"]) for p_ in files]) if files else None
+            keys += [k for k in AREAS if pts is not None and bool(np.any(_inside(k, pts.lon.values, pts.lat.values)))]
+        elif kind == "lakedata":
+            at = [d["at"] for d in _lake_records() if d.get("crs", 4326) == 4326]
+            keys += [k for k in AREAS if any(_inside(k, x, y) for x, y in at)]
+        elif kind == "cty":
+            want_c = _geoids(arg)
+            keys += [k for k in AREAS if want_c & set(worked_out(k).get("counties", ()))]
+        elif kind == "out":
+            keys += [arg] if arg in AREAS else []      # the map's built output read the source (parcels_data.js)
+        elif kind == "tbl":
+            keys += [k for k in AREAS if set(arg.split(";")) & _acc_labels(k)]
+        elif kind == "cfg":
+            keys += [k for k, v in AREAS.items() if v.get(arg)]
         else:
-            keys += [k for k in AREAS if fnmatch.fnmatchcase(k, w)]
+            raise ValueError(f"credits.py: {s['key']}: maps {w!r} is not a derived form (no map names, 2026-12-03)")
     vis = _visible()
     return [k for k in AREAS if k in keys and k in vis]
 
 
 def guides(visible_only=True):
-    """[(name, points)] of the curated lists' sources, most points first: on the maps shown, or on every map."""
+    """[(name, points)] of the curated lists' sources, most points first: the rows whose point lies on a map shown (or
+    on any map), by location (no row names its map since 2026-12-03)."""
     rows = []
+    keys = _visible() if visible_only else list(AREAS)
     for p in sorted(glob.glob(f"{ROOT}/data/known_falls_curated*.csv")):
-        t = pd.read_csv(p, usecols=["area", "source"])
-        rows.append(t[t.area.isin(_visible() if visible_only else list(AREAS))])
+        t = pd.read_csv(p, dtype=str, keep_default_na=False)
+        lon, lat = pd.to_numeric(t.lon, errors="coerce"), pd.to_numeric(t.lat, errors="coerce")
+        on = pd.Series(False, index=t.index)
+        for k in keys:
+            on |= pd.Series(_inside(k, lon.values, lat.values), index=t.index).fillna(False)
+        rows.append(t[on])
     if not rows:
         return []
-    src = pd.concat(rows).source.dropna().str.split(" · ").explode().str.strip()
+    src = pd.concat(rows).source.replace("", None).dropna().str.split(" · ").explode().str.strip()
     return list(src[src != ""].value_counts().items())
 
 
