@@ -159,10 +159,16 @@
   }
   // the reach's spawning windows, information only: [[species, first, last, eggs' last half-month], ...] for the trout
   // its sp names and wild brook trout water (troutcal.spawn())
+  // the trout the reach's "sp" names (recorded here or designated) and those reported nearby along like water ("spn":
+  // 06_map.py, spread.py), as capital letters: the calendar's species read the same as before the two tiers (2026-12-02)
+  function spLetters(p) {
+    return String(p.sp || "").toUpperCase().replace(/[^A-Z]/g, "") +
+      String(p.spn || "").split(",").map(t => t.split(":")[0]).join("");
+  }
   function spawn(p, cal) {
     const T = tab(), P = T && p ? prep(T, p) : null, sw = T && T.spawn;
     if (!P || !sw) return [];
-    const sp = new Set([...String(p.sp || "").toUpperCase()].filter(c => sw.spp[c]).map(c => sw.spp[c]));
+    const sp = new Set([...spLetters(p)].filter(c => sw.spp[c]).map(c => sw.spp[c]));
     if (P.brook) sp.add("brook");
     if (!sp.size) return [];
     cal = cal || calendar(p);
@@ -349,7 +355,7 @@
     if (!F || !p) return null;
     cal = cal || calendar(p);
     if (!cal) return null;
-    const c = cal[h], t = c.T, C = F.c, side = F.west ? "W" : "E", sp = String(p.sp || "");
+    const c = cal[h], t = c.T, C = F.c, side = F.west ? "W" : "E", sp = spLetters(p);
     const a = +p.a || 0, gr = p.gr == null ? null : +p.gr;
     // the side of the reach's year: warming from its coldest half-month to its warmest, cooling back; within F.top C
     // of its warmest it is the summer top, where only summer-long hatches (*) come off
