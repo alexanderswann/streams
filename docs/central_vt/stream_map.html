@@ -2167,6 +2167,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 #sh-dir .dno{display:block;width:100%;min-height:44px;margin-top:6px;border:0;background:none;color:#495057;font:15px system-ui,sans-serif;cursor:pointer}
 .fall-card .fall-swim.swim,.fall-card .fall-swim.likely{background:#e3fafc}.fall-card .fall-swim.swim b{color:#0b7285}.fall-card .fall-swim.possible{background:#e3fafc}.fall-card .fall-found{background:#f1f3f5;color:#343a40}.pool-ring{width:22px;height:22px;border-radius:50%;border:3px solid #0c8599;background:rgba(12,133,153,.18);box-shadow:0 0 0 2px #fff}
 .fall-card .fall-note{margin-top:10px;color:#343a40}.fall-card .fall-src{margin-top:6px}
+.drop-card .sh-name img{vertical-align:-3px}.drop-card .drop-pts{margin:8px 0 0;padding-left:18px;color:#343a40}.drop-card .drop-pts li{margin:3px 0}.drop-card .drop-more{margin-top:8px}.drop-card .drop-more summary{cursor:pointer;color:#1971c2}.drop-card .drop-more .dm{margin-top:4px;line-height:1.45}
 #shell-toast{position:fixed;z-index:20;left:50%;transform:translateX(-50%);top:calc(var(--top) + 60px);background:#1d2329;color:#fff;border-radius:18px;padding:8px 14px;font:14px system-ui,sans-serif}
 /* a touch screen: the small buttons of the modules (map_tools, map_gauges, map_specs, offline) a fingertip high */
 @media (pointer:coarse){.shell .mt-btns button,.shell .mt-measure .mt-go{min-height:40px;padding-left:14px!important;padding-right:14px!important}
@@ -2774,6 +2775,46 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     $(".sh-a-share", c).addEventListener("click", () => share({n: name}, info));
   }
 
+  // A drop found in the terrain (the drop layers, map3d.html; the user, 2026-12-02: "bring back all of the different
+  // options but make the UI better"): its card says what the drop's status means in plain words (06_map.py drop_what),
+  // how much the creek drops there, where its pool is (the teal mark at its foot, joined by the line in its colour), how
+  // far its mark moved onto the drawn creek, and the listed fall or unmapped find it is; the terrain's numbers fold
+  // under "From the terrain data".
+  function dropCard(el, p, info) {
+    const c = $(".maplibregl-popup-content", el), x = $(".maplibregl-popup-close-button", c);
+    const old = document.createElement("div");
+    old.innerHTML = p.html || "";
+    const prof = $("a[href^='profiles.html']", old), sat = [...old.querySelectorAll("a")].find(a => /Satellite/.test(a.textContent));
+    const W = ((O.D || {}).drop_what || {})[p.s] || {}, col = ((O.D || {}).drop_colors || {})[p.s] || "#495057";
+    const cap = s => String(s || "").replace(/^./, m => m.toUpperCase());
+    const hm = p.h == null ? null : +p.h, hf = hm == null ? null : Math.round(hm * FT);
+    const name = p.kf ? String(p.kf) : cap(p.s || "Drop");
+    const a = p.akm != null ? +p.akm * SQ : null, aTxt = a == null ? "" : a >= 100 ? Math.round(a) : a >= 1 ? a.toFixed(1) : a.toFixed(2);
+    const r5 = m => Math.max(5, Math.round(+m * FT / 5) * 5);
+    const icon = window.dropIcon ? `<img src="${dropIcon(p.s, col).toDataURL()}" alt="" style="width:20px;height:20px">` : "";
+    const what = `<div class="sh-now fall-found"><b>${esc(cap(p.s))}</b>: ${esc(W.t || "a step the elevation data shows.")}` +
+      (p.kf ? ` This one is <b>${esc(String(p.kf))}</b>.` : "") + (p.why ? ` Here: ${esc(String(p.why))}.` : "") + `</div>`;
+    const lines = [
+      hf != null ? `The creek drops about <b>${hf} ft</b>${p.run != null ? ` over ${Math.round(+p.run * FT)} ft` : ""} here (${p.tw === "u" ? "the finder's height: the steepest stretch of its step" : "the elevation data's step from its top to its foot, not a fall's own height"}).` : "",
+      p.pm != null ? `<b>Its pool or base</b>: the teal ${window.poolIcon ? `<img src="${poolIcon(col).toDataURL()}" alt="" style="width:14px;height:14px;vertical-align:-2px">` : ""} mark about ${r5(p.pm)} ft downstream, at the drop's foot, joined to it by the line in its colour.` : "",
+      p.tw === "f" ? `With <b>Waterfalls &amp; swimming holes</b> on, the drop is that fall's icon (one mark, not two); its pool stays.` :
+      p.tw === "u" ? `The finder also shows it as an unmapped find${{3: " (high confidence)", 2: " (medium confidence)", 1: " (low confidence)"}[+p.ucf] || ""}: with <b>Waterfalls &amp; swimming holes</b> on, that find's icon and card stand for this drop and its pool, and these marks hide.` : "",
+      p.sn != null && +p.sn >= 5 ? `Its mark is moved ${r5(p.sn)} ft onto the creek as the map draws it (the elevation data's channel runs beside the mapped line).` : ""
+    ].filter(Boolean).map(s => `<li>${s}</li>`).join("");
+    const html = `<div class="pp sh-card fall-card drop-card"><div class="sh-hd"><div class="sh-badge" style="background:${col}">${hf != null ? `<b>${hf}</b><span>FT DROP</span>` : "<b>≋</b><span>DROP</span>"}</div>
+      <div class="sh-hx"><b class="sh-name">${icon} ${esc(name)}</b><div class="dw">${p.kf ? esc(cap(p.s)) + (p.cr ? " on " + esc(p.cr) : "") : p.cr ? "On " + esc(p.cr) : "On an unnamed creek"}</div>
+      <div class="sh-rank">${[a != null ? `Creek drains ${aTxt} sq mi` : "", p.wc ? esc(p.wc) : "", "found in the elevation data"].filter(Boolean).join(" · ")}</div></div></div>
+      ${what}${lines ? `<ul class="drop-pts">${lines}</ul>` : ""}
+      <div class="sh-acts"><button type="button" class="sh-act sh-a-share">${ic("share")}Share</button>
+      ${prof ? `<a class="sh-act" href="${esc(prof.getAttribute("href"))}" target="_blank">${ic("prof")}Profile</a>` : ""}
+      ${sat ? `<a class="sh-act" href="${esc(sat.getAttribute("href"))}" target="_blank" rel="noopener">${ic("info")}Satellite</a>` : ""}</div>
+      ${p.html ? `<details class="drop-more"><summary>From the terrain data</summary><div class="dm">${p.html}</div></details>` : ""}
+      <div class="dm fall-src">Source: USGS 3DEP elevation data (this map's own search for steps)</div></div>`;
+    [...c.childNodes].forEach(n => { if (n !== x) n.remove(); });
+    c.insertAdjacentHTML("beforeend", html);
+    $(".sh-a-share", c).addEventListener("click", () => share({n: name}, info));
+  }
+
   // The list in the sheet while the falls are on: Nearest (to your location once the map has it, else the map's middle),
   // Tallest and Swimming (both in view); a tap flies there and opens its card. From fs_list (06_map.py, map3d_core.js):
   // [lon, lat, name, icon, height m, height source, creek, drainage km², rank, confidence (finds: 3 high .. 1 low)], known
@@ -2880,6 +2921,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     document.body.classList.add("pop-open");
     if (info.id === "streams") card(el, info.p, info);
     if (info.id === "falls" || info.id === "unmapped") fallCard(el, info.p, info, pop);
+    if (/^drop\d+$/.test(info.id) && info.p && info.p.s && !info.p.__err) dropCard(el, info.p, info);
     if (narrow()) {
       dragSheet(pop, el);
       // what was tapped stays in sight above the sheet
@@ -2981,6 +3023,12 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
   .sec:first-child { margin-top: 2px; }
   label.li { display: flex; align-items: center; gap: 6px; padding: 1px 0; cursor: pointer; }
   label.li .sym { flex: none; width: 20px; text-align: center; }
+  /* a drop layer's swatch: its top's icon, the creek line and its pool, as the map draws them (the drop layers) */
+  label.li .sym:has(> .dsym) { width: 40px; text-align: left; }
+  .dsym { display: inline-flex; align-items: center; vertical-align: middle; }
+  .dsym img:first-child { width: 18px; height: 18px; }
+  .dsym img + i { display: inline-block; width: 6px; height: 3px; border-radius: 2px; margin: 0 -1px; }
+  .dsym i + img { width: 14px; height: 14px; }
   /* a group of entries with one switch for them all: on, off, or mixed ("2 of 8") */
   .grp > label.li { font-weight: 600; }
   .grp .gn { margin-left: auto; padding-left: 6px; color: #7a828c; font-weight: 400; font-size: 11px; white-space: nowrap; }
@@ -4467,7 +4515,7 @@ window.streamSpecs = (function () {
     <div id="terr2d" hidden><label class="li"><input type="checkbox" id="hshade" checked>Terrain shading</label></div>
     <div id="terr3d"><div class="row"><span class="dm">Height ×</span><input id="exag" type="range" min="0" max="3" step="0.1" value="1.6"><span id="exv">1.6</span></div>
     <div class="btns"><button id="tilt">Flat (2D)</button><button id="north">Face north</button></div>
-    <div class="dm" style="margin-top:4px">Right-drag or Ctrl-drag to tilt and turn. Two fingers on a trackpad or phone.</div></div>
+    <div class="dm" style="margin-top:4px">Scroll or pinch to zoom (Ctrl + scroll too). Option/Alt + scroll, right-drag or Ctrl-drag to tilt and turn. Two fingers on a phone.</div></div>
     <div class="sec">Basemap</div><div id="bases"></div>
     <div class="sec">Overlays</div><div id="overlays"></div>
   </div>
@@ -4603,6 +4651,40 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     return g.getImageData(0, 0, S, S);
   }
   window.fallIcon = fallIcon;         // map_shell.js: the list's icons
+  // a drop's icon by its status (the drop layers, below; map_shell.js: its card), 40 px shown at 20: its shape says what it
+  // is without its colour (a fall-like step a triangle, a short fall a square, a cascade stairs, a listed fall a diamond,
+  // a steep reach a chevron, a dam a bar, an artifact a crossed disc), on a white edge
+  const DROP_SHAPE = {"unmapped waterfall-like step": "tri", "unmapped short fall (big creek)": "sq", "unmapped cascade": "stairs",
+                      "matches mapped waterfall": "dia", "steep reach": "chev", "dam / weir": "bar", "likely DEM artifact": "x"};
+  function dropIcon(s, c) {
+    const S = 40, cv = document.createElement("canvas");
+    cv.width = cv.height = S;
+    const g = cv.getContext("2d"), sh = DROP_SHAPE[s] || "dot";
+    const poly = pts => { g.beginPath(); pts.forEach(([x, y], j) => j ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
+    g.lineJoin = "round"; g.lineCap = "round";
+    if (sh === "tri") poly([[5, 8], [35, 8], [20, 34]]);
+    else if (sh === "sq") poly([[9, 9], [31, 9], [31, 31], [9, 31]]);
+    else if (sh === "stairs") poly([[4, 6], [15, 6], [15, 15], [25, 15], [25, 24], [36, 24], [36, 34], [4, 34]]);
+    else if (sh === "dia") poly([[20, 3], [37, 20], [20, 37], [3, 20]]);
+    else if (sh === "chev") poly([[5, 9], [20, 21], [35, 9], [35, 20], [20, 33], [5, 20]]);
+    else if (sh === "bar") poly([[3, 13], [37, 13], [37, 27], [3, 27]]);
+    else { g.beginPath(); g.arc(20, 20, 14, 0, 7); }
+    g.fillStyle = c; g.fill(); g.lineWidth = 3; g.strokeStyle = "#fff"; g.stroke();
+    if (sh === "x") { g.beginPath(); g.moveTo(14, 14); g.lineTo(26, 26); g.moveTo(26, 14); g.lineTo(14, 26); g.lineWidth = 3.5; g.stroke(); }
+    return cv;
+  }
+  // a drop's pool or base (32 px shown at 16): a teal disc with a wave, ringed in its drop's colour
+  function poolIcon(c) {
+    const S = 32, cv = document.createElement("canvas");
+    cv.width = cv.height = S;
+    const g = cv.getContext("2d");
+    g.beginPath(); g.arc(16, 16, 12.5, 0, 7); g.fillStyle = "#0c8599"; g.fill(); g.lineWidth = 4; g.strokeStyle = c; g.stroke();
+    g.beginPath(); g.arc(16, 16, 15, 0, 7); g.lineWidth = 1.5; g.strokeStyle = "#fff"; g.stroke();
+    g.beginPath(); g.moveTo(8, 17); g.quadraticCurveTo(12, 12, 16, 17); g.quadraticCurveTo(20, 22, 24, 17);
+    g.lineWidth = 2.5; g.lineCap = "round"; g.strokeStyle = "#fff"; g.stroke();
+    return cv;
+  }
+  window.dropIcon = dropIcon; window.poolIcon = poolIcon;     // map_shell.js: a drop's card
   const labelPts = {type: "FeatureCollection", features: []};
   D.drains.forEach(d => {
     if (!d.lab) return;
@@ -4618,8 +4700,14 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   // ---- map + terrain ----
   const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services";
   const raster = (tiles, attribution, maxzoom = 19) => ({type: "raster", tiles: [tiles], tileSize: 256, attribution, maxzoom});
+  // The terrain's elevation goes no deeper than the map's own tiles (tiles.py: zoom 13), the hillshade to zoom 15. MapLibre
+  // raises each icon and label by the elevation tile at its vector tile's zoom (one per tile, on the graphics card),
+  // while lines and fills drape on the terrain as drawn: with the terrain from zoom 15 and the tiles stopping at 13,
+  // every icon read a coarser (or, before it loaded, a far coarser) elevation than the creek under it and floated off
+  // it, most in gorges and away from the screen's middle (2026-12-03, Middlebury: 93 px above its own creek line).
+  const TILE_Z = (D.tiles || {}).maxzoom || 13;
   const DEM = {type: "raster-dem", tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
-               encoding: "terrarium", tileSize: 256, maxzoom: 15,
+               encoding: "terrarium", tileSize: 256, maxzoom: Math.min(15, TILE_Z),
                attribution: "Terrain: Mapzen / AWS Terrain Tiles (USGS 3DEP)"};
   const BASES = [
     ["gray", "Light gray + terrain (default)", raster(`${ESRI}/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`, "Esri, HERE, Garmin", 16)],
@@ -4639,7 +4727,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     glyphs: new URL("../lib/glyphs/", location.href).href + "{fontstack}/{range}.pbf",
     sources: Object.fromEntries([...BASES.map(([k, , s]) => [k, s]),
       ["labels", raster(`${ESRI}/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}`, "Esri", 16)],
-      ["dem", DEM], ["hs", {...DEM}]]),
+      ["dem", DEM], ["hs", {...DEM, maxzoom: 15}]]),
     layers: [
       {id: "bg", type: "background", paint: {"background-color": "#eef0f2"}},
       ...BASES.map(([k], i) => ({id: "base-" + k, type: "raster", source: k, layout: {visibility: i ? "none" : "visible"}})),
@@ -4668,6 +4756,41 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   map.once("load", () => { started = true; });
   map.on("error", e => { console.error(e && e.error ? e.error : e); if (!started) map.triggerRepaint(); });
   if (FLAT) map.touchZoomRotate.disableRotation();
+  // ---- the mouse wheel: one kind and one direction a gesture (the user, 2026-12-02: "sometimes when im scrolling in 3d
+  // while holding control my mouse randomly reverses direction") ----
+  // MapLibre's scroll zoom guesses, event by event, whether a wheel event comes from a mouse wheel (an eased step of
+  // ~0.15 zoom a notch) or a trackpad (applied at once, 4-5 times as fast a pixel): a notch of 100 px could take either,
+  // a smooth-scrolling mouse's small events and a notch's momentum tail flipped it inside one gesture (steps of 0.01
+  // and 0.55 zoom in one Ctrl + scroll, tested), and an odd event of the other sign (a wheel's bounce) zoomed back.
+  // Here every wheel event is read before MapLibre sees it: a gesture (events under 300 ms apart) keeps the kind and
+  // the direction of its first event, events the other way are dropped (a full notch the other way starts a new
+  // gesture), and MapLibre gets the gesture in the form it reads as that kind, every time: a mouse wheel's (deltaMode
+  // lines, or a first event of 50 px or more) as whole multiples of 4.000244 px (always "wheel"), anything finer (a
+  // trackpad, a pinch: Ctrl set by the browser, a smooth-scrolling mouse) in pieces under 4 px (always "trackpad").
+  // Ctrl + scroll zooms as scroll does; Option/Alt + scroll tilts the 3D map. A phone sends no wheel events.
+  (function wheel() {
+    const box = map.getContainer(), inner = map.getCanvasContainer(), ours = new WeakSet(), VR = 4.000244140625;
+    let g = null;     // the gesture: {t: last event's time, sign, fine}
+    box.addEventListener("wheel", e => {
+      if (ours.has(e) || !inner.contains(e.target)) return;      // a popup or panel over the map scrolls as it does
+      const px = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 800 : 1);
+      if (!px) return;
+      e.preventDefault(); e.stopPropagation();
+      if (!FLAT && e.altKey) {                      // Option/Alt + scroll: tilt
+        map.jumpTo({pitch: Math.max(0, Math.min(map.getMaxPitch(), map.getPitch() - px * 0.08))});
+        return;
+      }
+      const now = e.timeStamp, s = Math.sign(px);
+      if (!g || now - g.t > 300 || (s !== g.sign && !g.fine && Math.abs(px) >= 50))
+        g = {sign: s, fine: e.deltaMode === 0 && Math.abs(px) < 50};
+      g.t = now;
+      if (s !== g.sign) return;                     // the other way inside a gesture: a bounce, dropped
+      const send = d => { const w = new WheelEvent("wheel", {deltaY: d, deltaMode: 0, clientX: e.clientX, clientY: e.clientY,
+        shiftKey: e.shiftKey, bubbles: true, cancelable: true}); ours.add(w); inner.dispatchEvent(w); };
+      if (g.fine) { let left = Math.abs(px); while (left > 0) { const d = Math.min(3.9, left); send(s * d); left -= d; } }
+      else send(s * Math.max(1, Math.round(Math.abs(px) / VR)) * VR);
+    }, {capture: true, passive: false});
+  })();
   // the map search (map_search.js): in the shell's bar (map_shell.js), else a button heading the controls at the top
   // left; a feature it finds opens its popup
   // as a tap would (openAt, set by wireInteraction), its layer turned on first if it was off
@@ -5032,9 +5155,63 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
                 "line-width": 5, "line-opacity": 0.85}});
       ov.push(["closures", `Road closures (fetched ${esc(D.closures_fetched)})`, "<span style='color:#c92a2a'>▬</span>", ["closures"]]);
     }
-    // the drop dots by status and their pools: only on a map built before 05f_falls.py (falls-finder-v2), whose finds
-    // are the drops shown since, each an icon with its card (06_map.py leaves drop_colors empty then)
-    if (Object.keys(D.drop_colors || {}).length) {
+    // The drops found in the terrain, a layer per status ("All drops found in the terrain"; the user, 2026-12-02: "i like
+    // them because the pool is different than the drop but i dont think the way it is being displayed on the map is the
+    // best"): each drop's top an icon by status (dropIcon: its shape and colour), on the drawn creek; its pool or base
+    // a pool mark (poolIcon: a teal disc ringed in the drop's colour) at its foot; the creek between them a line in the
+    // drop's colour, so the two read as one; and from zoom 12.5 a label, what it is and its height (06_map.py lb). Any of
+    // the three opens the drop's card (map_shell.js dropCard). A drop that is a listed fall or an unmapped find (tw)
+    // stands at that icon: while Waterfalls & swimming holes is on, its own mark and label hide (dropTwins).
+    // The panel's swatch for each is the same two icons. (A map built before 2026-12-03 has the plain dots: below.)
+    const DW = D.drop_what;
+    if (Object.keys(D.drop_colors || {}).length && DW) {
+      src("drops", D.drops); src("drop_pools", D.drop_pools || {type: "FeatureCollection", features: []});
+      src("drop_links", D.drop_links || {type: "FeatureCollection", features: []});
+      const SZ = ["+", 0.75, ["/", ["min", ["coalesce", ["get", "h"], 3], 40], 80]];      // taller drops a little bigger
+      Object.entries(D.drop_colors).forEach(([k, c], i) => {
+        const id = "drop" + i, is = ["==", ["get", "s"], k];
+        if (!map.hasImage("dt-" + i)) map.addImage("dt-" + i, dropIcon(k, c).getContext("2d").getImageData(0, 0, 40, 40), {pixelRatio: 2});
+        if (!map.hasImage("dp-" + i)) map.addImage("dp-" + i, poolIcon(c).getContext("2d").getImageData(0, 0, 32, 32), {pixelRatio: 2});
+        map.addLayer({id: id + "-link", type: "line", source: "drop_links", filter: is, layout: {visibility: "none", "line-cap": "round"},
+          paint: {"line-color": c, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 2, 15, 4], "line-opacity": 0.9}});
+        // the label under its two marks: symbols place from the top layer down, so the drop and its pool hold their
+        // places first and the label takes a side clear of both (never over the pool mark)
+        map.addLayer({id: id + "-lb", type: "symbol", source: "drops", filter: is, minzoom: 12.5,
+          layout: {visibility: "none", "text-field": ["get", "lb"], "text-font": ["Noto Sans Medium"], "text-size": 12,
+                   "text-variable-anchor": ["left", "right", "top", "bottom"], "text-max-width": 9,
+                   // clear of its own icon (half its width, 10 px a size unit, plus 8 px), in ems of the 12 px text
+                   "text-radial-offset": ["interpolate", ["linear"], ["zoom"], 10, ["/", ["+", ["*", 7.5, SZ], 8], 12],
+                                          14, ["/", ["+", ["*", 13, SZ], 8], 12], 17, ["/", ["+", ["*", 16, SZ], 8], 12]]},
+          paint: {"text-color": "#343a40", "text-halo-color": "#fff", "text-halo-width": 1.6}});
+        map.addLayer({id: id + "-pool", type: "symbol", source: "drop_pools", filter: is,
+          layout: {visibility: "none", "icon-image": "dp-" + i, "icon-allow-overlap": true,
+                   "icon-size": ["interpolate", ["linear"], ["zoom"], 10, 0.7, 14, 1.15, 17, 1.4]}});
+        map.addLayer({id, type: "symbol", source: "drops", filter: is,
+          layout: {visibility: "none", "icon-image": "dt-" + i, "icon-allow-overlap": true,
+                   "symbol-sort-key": ["-", 0, ["coalesce", ["get", "h"], 0]],
+                   "icon-size": ["interpolate", ["linear"], ["zoom"], 10, ["*", 0.75, SZ], 14, ["*", 1.3, SZ], 17, ["*", 1.6, SZ]]}});
+        const sym = `<span class="dsym"><img src="${dropIcon(k, c).toDataURL()}" alt="">` +
+          ((DW[k] || {}).p ? `<i style="background:${c}"></i><img src="${poolIcon(c).toDataURL()}" alt="">` : "") + "</span>";
+        ov.push([id, "Drops: " + k, sym, [id + "-link", id + "-pool", id, id + "-lb"]]);
+      });
+      // while the waterfalls are shown, no twin: a drop that is a listed fall (tw "f") is the fall's icon (its own mark
+      // and label hide, its pool and line stay); one that is an unmapped find (tw "u") is the find's icon and card,
+      // which stand for its pool too (all its marks hide)
+      let twinOn = null;
+      const dropTwins = () => {
+        const on = !!map.getLayer("falls") && map.getLayoutProperty("falls", "visibility") === "visible";
+        if (on === twinOn) return;
+        twinOn = on;
+        Object.keys(D.drop_colors).forEach((k, i) => {
+          const is = ["==", ["get", "s"], k];
+          const top = on ? ["all", is, ["!", ["has", "tw"]]] : is, foot = on ? ["all", is, ["!=", ["get", "tw"], "u"]] : is;
+          ["drop" + i, "drop" + i + "-lb"].forEach(l => map.setFilter(l, top));
+          ["drop" + i + "-pool", "drop" + i + "-link"].forEach(l => map.setFilter(l, foot));
+        });
+      };
+      map.on("styledata", dropTwins);
+      map.once("idle", dropTwins);
+    } else if (Object.keys(D.drop_colors || {}).length) {
     const pools = {type: "FeatureCollection", features: D.drops.features.filter(f => f.properties.pool).map(f => ({
       type: "Feature", geometry: {type: "Point", coordinates: f.properties.pool}, properties: {s: f.properties.s}}))};
     src("drops", D.drops); src("pools", pools);
@@ -5536,12 +5713,13 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     const routes = window.routesMaplibre ? routesMaplibre(map, D) : null;   // a reach's route (map_routes.js)
     const tip = new maplibregl.Popup({closeButton: false, closeOnClick: false, className: "tip", offset: 12, maxWidth: "300px"});
     const hoverIds = ["poi-trailhead", "poi-parking", "poi-access", "pct-core", ...trailLineIds, ...roadCoreIds, "streams", "falls", "unmapped", "gauges", "trout", "springs", "trailheads", "closures", "fires", "lakes", "lake-depth", "wild_trout_waters", "wilderness",
-                      "critical_habitat", "non_fs_land", ...Object.keys(D.drop_colors || {}).map((_, i) => "drop" + i), "land", "land-p", "parcels-f", "bedrock"]
+                      "critical_habitat", "non_fs_land", ...Object.keys(D.drop_colors || {}).flatMap((_, i) => ["drop" + i, "drop" + i + "-pool", "drop" + i + "-link"]), "land", "land-p", "parcels-f", "bedrock"]
       .filter(id => map.getLayer(id));
     const tipHtml = (id, p) => {
       if (id === "streams") return `<b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where(p)}</div>Order ${p.o} · ${SQMI(p.a)} · ${esc(p.fl)} · wild ${p.fs}` +
         (p.ss != null ? ` · stocked ${p.ss}` : "");
-      if (id.startsWith("drop")) return `${FEET(p.h)} drop · ${esc(p.s)}`;
+      if (/^drop\d+-pool$/.test(id)) return `Pool or base of: ${esc(p.lb || p.s)}<br><span class="dm">${esc(p.s)} · tap for its card</span>`;
+      if (id.startsWith("drop")) return `${esc(p.lb || FEET(p.h) + " drop")}<br><span class="dm">${esc(p.s)}</span>`;
       if (id === "falls") return `${esc(p.name)} (${esc(p.src)})` + (p.note ? `<br><span class="dm">${esc(p.note)}</span>` : "");
       if (id === "unmapped") return esc((p.lb || "Unmapped fall").replace("\n", " · ")) + `<br><span class="dm">found in the elevation data, not checked</span>`;
       if (id === "trout" || id === "springs") return esc(p.tip);
@@ -5827,6 +6005,9 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       // the creek profile and its Share use it
       const at = (f.layer.id === "falls" || f.layer.id === "unmapped") && f.geometry && f.geometry.type === "Point"
         ? new maplibregl.LngLat(f.geometry.coordinates[0], f.geometry.coordinates[1]) : e.lngLat;
+      // a drop's pool or the creek line to it opens the drop's own card (06_map.py di: the drop's number)
+      const dp = /^(drop\d+)-(pool|link)$/.exec(f.layer.id);
+      if (dp && f.properties.di != null) return openAt(at, e.point, dp[1], f.properties, +f.properties.di);
       openAt(at, e.point, f.layer.id, f.properties, f.id);
     });
     // a feature's popup at a point of the map (point: where it is on the screen); live gauge readings and the trout
