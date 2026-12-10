@@ -868,15 +868,21 @@ def _wv():
     # ones (its "good likelihood" reaches are a model's guess and left out); and its regulation streams it does not stock
     # (catch-and-release, fly-fishing only: Seneca, Red, Otter, Tea creeks ...), wild trout water
     w = _try("wv_trout_dist", WV_DIST, where="w_TRT_vali IN (1, 2)", fields="GNIS_NAME,w_TRT_vali")
+    # the check against the maps' trout records (2026-12-10; the overview: score a class only where its reaches show trout
+    # about as often as the existing designations do): verified reaches 1.87 times as often, high-likelihood ones 0.68
+    # times: the verified ones are designated trout water, the high-likelihood ones a class (the popup's Water class line)
     if len(w):
-        wa.append(_waters(w, w.GNIS_NAME, ["Wild trout water (WVDNR's trout distribution, "
-                                            + ("verified" if str(v) == "1" else "high likelihood") + ")" for v in w.w_TRT_vali]))
+        ver = w.w_TRT_vali.astype(str).eq("1").values
+        if ver.any():
+            wa.append(_waters(w[ver], w.GNIS_NAME[ver], "Wild trout water (WVDNR's trout distribution, verified)"))
+        _class_waters(w[~ver], w.GNIS_NAME[~ver], "Trout water, high likelihood (WVDNR's trout distribution)")
     s = _try("wv_stocked", WV_STOCKED, fields="Name,StockCode,StockExtent,County_1,County_2,County_3,RegType")
     if not len(s):
         return [], wa
     ns = s[s.StockCode.fillna("").eq("NS")]
     if len(ns):
-        wa.append(_waters(ns, ns.Name, ["Wild trout stream, " + str(r).lower() + ", not stocked (WVDNR)" for r in ns.RegType.fillna("special regulation")]))
+        # trout found on 0.16 times as many of their reaches as on the existing designations (2026-12-10): a class
+        _class_waters(ns, ns.Name, ["Wild trout stream, " + str(r).lower() + ", not stocked (WVDNR)" for r in ns.RegType.fillna("special regulation")])
     s = s[s.StockCode.fillna("").ne("NS") & s.StockCode.fillna("").ne("MD")]
     how = [WV_CODES.get(str(c).strip(), "") for c in s.StockCode]
     reg = s.RegType.fillna("").astype(str).str.strip()
@@ -888,8 +894,11 @@ def _wv():
     # the regulation waters it stocks (catch-and-release, fly-fishing only, delayed harvest, children and Class Q):
     # designated trout water, as other states' special-regulation streams are (2026-12-10)
     rg = s[reg.ne("") & reg.ne("General") & ~reg.str.contains("Maryland", case=False)]
-    if len(rg):
-        wa.append(_waters(rg, rg.Name, [f"Trout water, {str(r_).lower()} (WVDNR)" for r_ in rg.RegType]))
+    # (fly fishing only: no trout record on its reaches, 2026-12-10: a class)
+    fly = rg.RegType.fillna("").str.contains("fly", case=False).values
+    if (~fly).any():
+        wa.append(_waters(rg[~fly], rg.Name[~fly], [f"Trout water, {str(r_).lower()} (WVDNR)" for r_ in rg.RegType[~fly]]))
+    _class_waters(rg[fly], rg.Name[fly], [f"Trout water, {str(r_).lower()} (WVDNR)" for r_ in rg.RegType[fly]])
     # WVDEP's designated trout use (Category B2 trout waters, 47CSR2): the whole stream, or part of it (its extent)
     b2 = _try("wv_b2_trout", WV_B2, fields="wv_strname,trout_e_p,trout_rch")
     if len(b2):
@@ -1407,7 +1416,7 @@ def _nc_tr():
 OR_DEQ = "https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/Oregon_WQ_Standards/FeatureServer/0"
 def _or_deq():
     """Oregon DEQ's fish use designations: bull trout spawning and juvenile rearing, and redband or Lahontan cutthroat
-    trout (designated trout water). Its core cold water and salmon-and-trout rearing uses cover most of the map's
+    trout (classes, after the check against the maps' trout records). Its core cold water and salmon-and-trout rearing uses cover most of the map's
     streams (90,771 reaches in the or_cascades box) and are left out (ODFW's own distribution is read)."""
     o = _try("or_deq_fish_use", OR_DEQ, where="Temperature_Criteria LIKE '%Bull Trout%' OR Temperature_Criteria LIKE '%Redband%'",
               fields="GNIS_Name,Temperature_Criteria")
@@ -1415,7 +1424,10 @@ def _or_deq():
         return [], []
     lab = ["Bull trout spawning and juvenile rearing water (OR DEQ fish use)" if "Bull" in str(c) else
            "Redband or Lahontan cutthroat trout water (OR DEQ fish use)" for c in o.Temperature_Criteria]
-    return [], [_waters(o, o.GNIS_Name.fillna(""), lab)]
+    # trout found on 0.77 times as many of the bull trout reaches as on the existing designations (2026-12-10; redband and
+    # Lahontan cutthroat waters are on no map, unmeasured): classes
+    _class_waters(o, o.GNIS_Name.fillna(""), lab)
+    return [], []
 
 
 WDFW_RULES = "https://services.arcgis.com/rcya3vExsaVBGUDp/arcgis/rest/services/Trout_Rules_WDFW/FeatureServer"
@@ -1440,6 +1452,33 @@ def _ca_uses():
         if len(c):
             _class_waters(c, c.wb_name.fillna(""), lab)
     return [], []
+
+
+WGFD_CLASS = "https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/Stream_Classifications/FeatureServer/0"
+WY_DEQ_USES = ("https://services6.arcgis.com/TtxLb6QYNGSSARuk/arcgis/rest/services/"
+               "Designated_Uses_WY_DEQ_gdb/FeatureServer/2")
+_WGFD_RIBBON = {"blue": "Blue Ribbon trout stream: 600 lb or more of trout a mile",
+                "red": "Red Ribbon trout stream: 300-599 lb of trout a mile",
+                "yellow": "Yellow Ribbon trout stream: 50-299 lb of trout a mile",
+                "green": "Green Ribbon trout stream: 1-49 lb of trout a mile"}
+def _wy_classes():
+    """WGFD's stream classification (pounds of trout a mile from its surveys): the four ribbon colours are designated trout
+    water; orange (cool or warm water game fish) and clear (no trout present) are classes. WY DEQ's cold-water aquatic
+    life use names no trout: a class."""
+    wa = []
+    c = _try("wgfd_stream_class", WGFD_CLASS, fields="strWaterNa,strClass")
+    if len(c):
+        k = c.strClass.fillna("").str.strip().str.lower()
+        rib = k.isin(list(_WGFD_RIBBON)).values
+        if rib.any():
+            wa.append(_waters(c[rib], c.strWaterNa.fillna("")[rib], [f"{_WGFD_RIBBON[x]} (WGFD)" for x in k[rib]]))
+        o = k.eq("orange").values
+        _class_waters(c[o], c.strWaterNa.fillna("")[o], "Cool or warm water game fish stream (WGFD stream class)")
+        n = k.eq("clear").values
+        _class_waters(c[n], c.strWaterNa.fillna("")[n], "No trout present (WGFD stream class)")
+    u = _try("wy_deq_uses", WY_DEQ_USES, where="USE_AQUATIC_LIFE = 'Yes-Coldwater Aquatic Life'", fields="GNIS_Name")
+    _class_waters(u, u.GNIS_Name.fillna("") if len(u) else [], "Cold-water aquatic life use (WY DEQ)")
+    return [], wa
 
 SC_WEEKLY = "https://www.dnr.sc.gov/fish/stocking/results.html"
 def _sc():
@@ -1484,8 +1523,9 @@ def _sc_waters():
     k = c.H2OCLASS.fillna("").astype(str).str.strip()
     _class_waters(c[k.ne("TN")], c.HYDNAME[k.ne("TN")], ["Trout put-grow-take water (SC water class)" if x == "TPGT" else
                                                          "Trout put-take water (SC water class)" for x in k[k.ne("TN")]])
-    tn = c[k.eq("TN")]
-    return [_waters(tn, tn.HYDNAME, "Trout natural water: reproducing trout (SC water class)")] if len(tn) else []
+    # TN: trout found on 0.18 times as many of its reaches as on the existing designations (2026-12-10): a class too
+    _class_waters(c[k.eq("TN")], c.HYDNAME[k.eq("TN")], "Trout natural water: reproducing trout (SC water class)")
+    return []
 
 # ---- Georgia ----
 GA = "https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services"
@@ -1954,6 +1994,10 @@ def _pa():
     x = _try("pa_ch93_existing", PA_CH93_EXIST, fields="GNIS_NAME,USE_DESCRIPTION,QUALIFIER")
     if len(x):
         x = x[x.USE_DESCRIPTION.fillna("").str.contains(r"\b(?:CWF|EV)\b")]
+        # plain CWF is a class, as the designated one is (the overview, 2026-12-10)
+        pc = x.USE_DESCRIPTION.fillna("").str.match(r"^CWF\b").values
+        _class_waters(x[pc], x.GNIS_NAME.fillna("")[pc], [f"Existing use CWF (PA DEP Chapter 93)"] * int(pc.sum()))
+        x = x[~pc]
         wa.append(_waters(x, x.GNIS_NAME.fillna(""), [f"Existing use {str(u).split('(')[0].strip()}"
                                                     + (f": {str(q).strip().lower()}" if isinstance(q, str) and q.strip() else "")
                                                     + " (PA DEP Chapter 93)" for u, q in zip(x.USE_DESCRIPTION, x.QUALIFIER)],
@@ -2754,7 +2798,7 @@ _BY_SOURCE = (("cdfw_trout", _ca_plan), ("ct_trout", _ct), ("vt_trout", _vt), ("
               ("id_trout", _id), ("pa_trout", _pa), ("de_trout", _de), ("ebci_trout", _ebci), ("nc_trout", _nc),
               ("tn_trout", _tn), ("grsm_trout", _grsm), ("ny_trout", _ny), ("or_trout", _or), ("wa_trout", _wa), ("wv_trout", _wv), ("ma_trout", _ma), ("ri_trout", _ri), ("md_trout", _md),
               ("sc_trout", _sc), ("nj_trout", _nj), ("ga_trout", _ga_uses), ("va_trout", _va_deq), ("nc_trout", _nc_tr),
-              ("or_trout", _or_deq), ("wa_trout", _wa_rules), ("cdfw_trout", _ca_uses), ("mt_trout", _mt), ("co_trout", _co), ("ut_trout", _ut), ("nv_trout", _nv),
+              ("or_trout", _or_deq), ("wa_trout", _wa_rules), ("cdfw_trout", _ca_uses), ("wy_trout", _wy_classes), ("mt_trout", _mt), ("co_trout", _co), ("ut_trout", _ut), ("nv_trout", _nv),
               ("nm_trout", _nm), ("az_trout", _az), ("nh_trout", _nh), ("ky_trout", _ky),
               ("tu_brook_trout", _tu))       # state designations first: a reach's label is the first that covers it
 _done = None
