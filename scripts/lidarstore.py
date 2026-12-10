@@ -600,6 +600,97 @@ def ept_index(cache):
     return json.load(open(p)) if js is None else js
 
 
+EPT_NODE_M = 2048        # a survey's points are looked up in its octree down to nodes this size (or smaller)
+_hier, _hier_lock, _cells = {}, threading.Lock(), {}
+
+
+def _ept_hier(name):
+    """(cube x0, y0, span, {node key: points}) of a survey's EPT octree, down to the first depth whose nodes are
+    EPT_NODE_M or smaller, fetching subpages only above it; kept beside the store (the octree of a published survey
+    doesn't change). None when it can't be read (offline): nothing is skipped then."""
+    import netfetch
+    with _hier_lock:
+        if name in _hier:
+            return _hier[name]
+    home = f"{STORE}/_index/ept_hier" if store_ok() else None
+    p = f"{home}/{name}.json" if home else None
+    out = None
+    if p and os.path.exists(p):
+        try:
+            with open(p) as f:
+                j = json.load(f)
+            out = (j["x0"], j["y0"], j["span"], j["nodes"])
+        except (ValueError, KeyError, OSError):    # a damaged copy: read again below
+            out = None
+    if out is None:
+        try:
+            r = netfetch.get(f"{EPT_ROOT}/{name}/ept.json", timeout=60)
+            r.raise_for_status()
+            b = r.json()["bounds"]
+            x0, y0, span = b[0], b[1], b[3] - b[0]
+            deep = 0
+            while span / 2 ** deep > EPT_NODE_M:
+                deep += 1
+            nodes, pages = {}, ["0-0-0-0"]
+            while pages:
+                pg = pages.pop()
+                r = netfetch.get(f"{EPT_ROOT}/{name}/ept-hierarchy/{pg}.json", timeout=60)
+                r.raise_for_status()
+                for k, v in r.json().items():
+                    d = int(k.split("-")[0])
+                    if d > deep:
+                        continue
+                    if v == -1 and d < deep:
+                        pages.append(k)     # a subpage above the depth looked up: its nodes are needed
+                    elif v != -1 or k not in nodes:
+                        nodes[k] = v        # (-1 at the depth looked up: the node has points, its page not read)
+            out = (x0, y0, span, nodes)
+            if p:
+                os.makedirs(home, exist_ok=True)
+                with open(f"{p}.{os.getpid()}.tmp", "w") as f:
+                    json.dump(dict(x0=x0, y0=y0, span=span, nodes=nodes), f)
+                os.replace(f"{p}.{os.getpid()}.tmp", p)
+        except Exception:                          # noqa: BLE001  not read now: every tile still tried
+            out = None
+    with _hier_lock:
+        _hier[name] = out
+    return out
+
+
+def _ept_cells(name, h):
+    """(x0, y0, span, {depth: {(x, y)}}) of the octree's nodes with no child read: its ends, as columns."""
+    if name not in _cells:
+        x0, y0, span, nodes = h
+        keys = {tuple(int(v) for v in k.split("-")) for k in nodes}
+        deep = max((k[0] for k in keys), default=0)
+        cells = {}
+        for d, x, y, z in keys:
+            if d < deep and any((d + 1, 2 * x + i, 2 * y + j, 2 * z + k) in keys
+                                for i in (0, 1) for j in (0, 1) for k in (0, 1)):
+                continue
+            cells.setdefault(d, set()).add((x, y))
+        _cells[name] = (x0, y0, span, cells)
+    return _cells[name]
+
+
+def ept_has_points(name, bounds):
+    """Whether a survey's octree has points over a box (EPSG:3857): its nodes at the deepest depth read (2 km or
+    smaller) that touch the box. A survey's bounding box can hold large stretches it never flew (or_cascades,
+    2026-12-03: 561,000 blocks gridded, 78 min, for 98 reaches); a node with points there may still hold no ground."""
+    h = _ept_hier(name)
+    if h is None:
+        return True
+    x0, y0, span, cells = _ept_cells(name, h)
+    bx0, by0, bx1, by1 = bounds
+    for d, xy in cells.items():                # the octree's ends at each depth (a sparse part can end shallower)
+        s = span / 2 ** d
+        for ix in range(max(0, int((bx0 - x0) // s)), int((bx1 - x0) // s) + 1):
+            for iy in range(max(0, int((by0 - y0) // s)), int((by1 - y0) // s) + 1):
+                if (ix, iy) in xy:
+                    return True
+    return False
+
+
 def _empty(url, blocks):
     """The blocks were gridded before and hold no ground (a survey's bounding box over ground it never flew)."""
     if not blocks or not set(blocks) <= held(url):
@@ -637,10 +728,12 @@ def add_point_clouds(cat, crs, windows, cache):
                 for iy in range(int(mb[1] // PC_TILE), int(mb[3] // PC_TILE) + 1):
                     url = f"ept://{nm}/{ix}_{iy}.tif"
                     b = blocks_for(tile_meta(url), mb, bs=PC_BLOCK)
-                    if b:
+                    tb = (max(mb[0], ix * PC_TILE), max(mb[1], iy * PC_TILE),
+                          min(mb[2], (ix + 1) * PC_TILE), min(mb[3], (iy + 1) * PC_TILE))
+                    if b and ept_has_points(nm, tb):
                         mine[url] = (b, (nm, ix, iy))
-            if mine and all(_empty(u, b) for u, (b, _) in mine.items()):
-                continue                            # gridded before, no ground there: the next survey
+            if not mine or all(_empty(u, b) for u, (b, _) in mine.items()):
+                continue                            # no points there, or gridded before with no ground: the next survey
             for u, (b, r) in mine.items():
                 need.setdefault(u, set()).update(b)
                 rows[u] = r
