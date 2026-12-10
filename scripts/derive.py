@@ -1,7 +1,7 @@
 """An area's settings worked out from its outline (the new-area plan's B1, 2026-11-23).
 
-00_area.py calls these for one area and writes the result to data/derived/<area>/_shared/area.json; derive_check.py
-calls them for every area and compares them with the values config.py and the per-area tables give by hand.
+00_area.py calls these for one area and writes the result to data/derived/<area>/_shared/area.json, which config.py
+reads (config.worked_out(area) for any area).
 
   outline_ll(entry)        the area's outline in lon/lat: the outline its config entry gives (a lon/lat rectangle
                            (w, s, e, n), or a polygon file any GDAL format holds), else its boxes' union. An entry may
@@ -15,7 +15,13 @@ calls them for every area and compares them with the values config.py and the pe
   hu4(bbox, epsg)          the NHD 4-digit units whose WBD outlines meet a box as 02_download_vectors.py reads it
                            (the box's lon/lat bounds), from the USGS WBD service, kept by extent in
                            data/raw/_national/wbd/
-  sources / bathymetry     the coverage tests of sources.py
+  counties(outline)        the counties the outline reaches into, as 5-digit GEOIDs (TIGER/Line 2024; the same
+                           0.1 km2 rule as the states)
+  summer_precip_mm(outline) the outline's median July-September precipitation (PRISM 1991-2020 normals, 800 m), for
+                           the sources only a dry late summer calls for (sources.DRY_SUMMER_MM: late_summer_green)
+  sources / bathymetry     the coverage tests of sources.py; gnis_states and lake_states follow the states
+Every value comes from the outline: no map has a list typed in for it (2026-12-03, the user: "you already had many
+issues with these hand built lists"). derive_check.py, which compared them with the hand tables, is gone with them.
 """
 import hashlib, json, math, os
 import geopandas as gpd, shapely
@@ -30,6 +36,10 @@ WBD = "https://hydro.nationalmap.gov/arcgis/rest/services/wbd/MapServer/2/query"
 UA = {"User-Agent": "stream-analysis/0.1 (personal GIS project)"}
 EQUAL_AREA = 5070            # NAD83 / Conus Albers, for areas
 MIN_STATE_KM2 = 0.1          # a state the outline only touches along its line doesn't count
+COUNTIES_ZIP = f"{NATIONAL}/tl_2024_us_county.zip"     # the same TIGER/Line 2024 as the states (and coverage_matrix.py)
+COUNTIES_URL = "https://www2.census.gov/geo/tiger/TIGER2024/COUNTY/tl_2024_us_county.zip"
+PRISM_PPT = "ftp://prism.oregonstate.edu/normals/us/800m/ppt/monthly/prism_ppt_us_30s_2020{m:02d}_avg_30y"
+SUMMER_MONTHS = (7, 8, 9)
 MAX_BOX_KM2 = 3800           # the largest box built so far (n_georgia's blue_ridge, about 3,800 km2)
 LOWER_48 = (-125.0, 24.0, -66.5, 49.5)
 
@@ -113,6 +123,60 @@ def states(outline, clip_state=None):
     return tuple(km2), km2
 
 
+def _download(path, url):
+    if not os.path.exists(path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        if url.startswith("ftp://"):          # PRISM's normals: FTP, which requests doesn't speak (as watertemp.py)
+            netfetch.urlretrieve(url, path + ".tmp")
+        else:
+            r = netfetch.fetch("GET", url, timeout=900, headers=UA)
+            with open(path + ".tmp", "wb") as f:
+                f.write(r.content)
+        os.replace(path + ".tmp", path)
+    return path
+
+
+_COUNTIES = None
+
+
+def counties(outline, keep_states=None):
+    """(GEOIDs in descending order of the outline's area in them, {GEOID: km2}); with keep_states (clip_state's
+    codes), only the counties of those states."""
+    global _COUNTIES
+    if _COUNTIES is None:
+        c = gpd.read_file(f"zip://{_download(COUNTIES_ZIP, COUNTIES_URL)}", columns=["GEOID", "STATEFP"])
+        fips = gpd.read_file(f"zip://{_download(STATES_ZIP, STATES_URL)}", columns=["STATEFP", "STUSPS"], ignore_geometry=True)
+        _COUNTIES = c.merge(fips, on="STATEFP").to_crs(EQUAL_AREA)
+    o = gpd.GeoSeries([outline.segmentize(0.01)], crs=4326).to_crs(EQUAL_AREA).iloc[0]
+    hit = _COUNTIES[_COUNTIES.intersects(o)]
+    if keep_states:
+        hit = hit[hit.STUSPS.isin(keep_states)]
+    km2 = {r.GEOID: shapely.intersection(r.geometry, o).area / 1e6 for r in hit.itertuples()}
+    km2 = {k: round(v, 1) for k, v in sorted(km2.items(), key=lambda kv: -kv[1]) if v >= MIN_STATE_KM2}
+    return tuple(km2), km2
+
+
+def summer_precip_mm(outline):
+    """The outline's median July-September precipitation, mm (PRISM 1991-2020 normals, 800 m, the lower 48); None
+    outside PRISM's grid (Alaska, Hawaii)."""
+    import numpy as np, rasterio, rasterio.mask
+    tot = 0.0
+    for m in SUMMER_MONTHS:
+        base = PRISM_PPT.format(m=m)
+        z = _download(f"{NATIONAL}/prism_ppt_{m:02d}_us.zip", base + ".zip")
+        with rasterio.open(f"/vsizip/{z}/{os.path.basename(base)}.tif") as src:
+            g = gpd.GeoSeries([outline], crs=4326).to_crs(src.crs)
+            try:
+                arr, _ = rasterio.mask.mask(src, list(g.geometry), crop=True, nodata=-9999)
+            except ValueError:            # the outline lies outside the grid
+                return None
+            v = arr[0][arr[0] > -9000]
+            if not v.size:
+                return None
+            tot += float(np.median(v))
+    return round(tot, 1)
+
+
 def _bounds_ll(bbox, epsg):
     """A box's lon/lat bounds as 02_download_vectors.py takes them (edges cut every km before reprojecting)."""
     return tuple(gpd.GeoSeries([sbox(*bbox).segmentize(1000)], crs=epsg).to_crs(4326).total_bounds)
@@ -148,8 +212,8 @@ def _boxes_hit(outline):
     return lambda boxes: any(outline.intersects(sbox(*b)) for b in boxes)
 
 
-def area_sources(outline, st):
-    return sources.covering(sources.SOURCES, st, _boxes_hit(outline))
+def area_sources(outline, st, summer_mm=None):
+    return sources.covering(sources.SOURCES, st, _boxes_hit(outline), summer_mm)
 
 
 def bathymetry(outline, st):
@@ -169,8 +233,13 @@ def settings(area, entry, need_hu4=True):
         for r in ranges.values():
             r["hu4"] = hu4(r["bbox"], crs)
     st, km2 = states(o, entry.get("clip_state"))
+    edge = tuple(s for s in states(o)[0] if s not in st)   # states the outline reaches past a clip_state line (boundary water)
+    co, co_km2 = counties(o, st if entry.get("clip_state") else None)
+    summer = summer_precip_mm(o)
     w, s, e, n = o.bounds
     # crs: the zone the ranges' boxes are in (config's, where it gives one); crs_derived: the zone holding most of
     # the outline, which a new area is built in
     return dict(area=area, crs=crs, crs_derived=epsg, outline_ll=[round(v, 5) for v in (w, s, e, n)], ranges=ranges,
-                states=st, states_km2=km2, sources=area_sources(o, st), bathymetry=bathymetry(o, st))
+                states=st, states_km2=km2, edge_states=edge, counties=co, counties_km2=co_km2, summer_precip_mm=summer,
+                sources=area_sources(o, st, summer), bathymetry=bathymetry(o, st),
+                gnis_states=st, lake_states=tuple(x for x in st if x in sources.LAKE_LISTS))

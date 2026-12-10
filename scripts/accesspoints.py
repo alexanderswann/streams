@@ -11,7 +11,7 @@ parking True where the source says the site has a lot (or a car-top launch has i
         there is none, None where it doesn't say. 08_hike.py starts approach routes at sites with parking.
 status  the source's own word when the site is closed or limited ("closed", "seasonal"); None when it says nothing.
 
-Sources, by the states an area's boxes reach into (sources.pick("gnis_states")), each credited in credits.py with its
+Sources, by the states an area's boxes reach into (worked out from its outline, 00_area.py), each credited in credits.py with its
 terms; a source whose terms forbid reuse, or ask to be contacted first, is left out (New York DEC's ArcGIS layers:
 data.ny.gov's copies are used; MassWildlife's own access and parking layers, which ask to be contacted first). West
 Virginia DNR's terms now allow derived data with credit and a link (2026-12-10), and Maryland's angler access has a site
@@ -448,9 +448,8 @@ def near_water(points, dist=WATER_M):
 
 def area_states():
     """The states the area's boxes reach into (02f_known_falls.py's list)."""
-    import sources
-    from config import AREA, WORKED_OUT, AREA_STATES
-    return sources.pick("gnis_states", AREA, WORKED_OUT.get("gnis_states", AREA_STATES))
+    from config import WORKED_OUT, AREA_STATES
+    return tuple(WORKED_OUT.get("gnis_states", AREA_STATES))
 
 
 def area_bounds():

@@ -59,9 +59,8 @@ def pond_cutoff(ha, unnamed, sqmi):
     return POND_LADDER_HA[-1]
 
 
-# the states whose own lake lists are read (lakesources.py): worked out from the area's outline by 00_area.py; the 12
-# maps of 2026-11-22 keep theirs (sources.HAND) until the new-area plan's B2
-LAKE_STATES = sources.pick("lake_states", AREA, WORKED_OUT.get("lake_states", ()))
+# the states whose own lake lists are read (lakesources.py): worked out from the area's outline by 00_area.py
+LAKE_STATES = tuple(WORKED_OUT.get("lake_states", ()))
 
 MIN_HA = None   # lakes and ponds smaller than this are kept only when an agency lists them: pond_cutoff(), below
 NAMED_MIN_HA = 0.1     # ... or when they have a name (GNIS, in NHD) and are this big: 359 named ponds were left out on the

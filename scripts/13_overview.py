@@ -14,7 +14,7 @@ offline.js, the manifest, the icons and lib/ into output/, where publish_site.sh
 shows the saved USGS topo, and the list marks the areas saved on the device.
 """
 import json, os, datetime as dt
-from config import AREAS, ROOT
+from config import AREAS, ROOT, worked_out
 import weblib
 
 OUT = f"{ROOT}/output"
@@ -245,7 +245,7 @@ _page_file = lambda f_: open(os.path.join(os.path.dirname(os.path.abspath(__file
 html = html.replace("__PHONE_CSS__", _page_file("map_phone.css")).replace("__PHONE_JS__", _page_file("map_phone.js"))
 # the Copernicus credit (flowlib.SENTINEL_CREDIT) where an area shown here has the late_summer_green source
 from flowlib import SENTINEL_CREDIT
-html = html.replace("__SENTINEL__", " · " + SENTINEL_CREDIT if any("late_summer_green" in AREAS[a["key"]].get("sources", ())
+html = html.replace("__SENTINEL__", " · " + SENTINEL_CREDIT if any("late_summer_green" in worked_out(a["key"]).get("sources", ())
                                                                   for a in areas) else "")
 with open(f"{OUT}/index.html", "w", encoding="utf-8") as f:
     f.write(html)

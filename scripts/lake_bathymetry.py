@@ -423,11 +423,10 @@ def noaa_champlain(lk, bounds_ll):
     return rows, facts
 
 
-# the surveys that cover the area: sources.BATHYMETRY's coverage tests, worked out by 00_area.py (the 12 maps of
-# 2026-11-22 keep the lists typed in for them, sources.HAND, until the new-area plan's B2)
+# the surveys that cover the area: sources.BATHYMETRY's coverage tests, worked out by 00_area.py
 SURVEYS = {f.__name__: f for f in (ct_contours, vt_soundings, noaa_champlain, usgs_little_rock, dcnr_bands, usgs_chambers)}
 assert set(SURVEYS) == set(sources.BATHYMETRY)
-ADAPTERS = [SURVEYS[n] for n in sources.pick("bathymetry", AREA, WORKED_OUT.get("bathymetry", ()))]
+ADAPTERS = [SURVEYS[n] for n in WORKED_OUT.get("bathymetry", ())]
 
 
 def main():
