@@ -647,7 +647,7 @@ LBL["acc_asof"] = ("Times for summer (mid-July)" if _rc is None else
 ACCESS = ["drive_min", "drive_km", "th_road", "th_lat", "th_lon", "bike_min", "bike_check", "bike_check_min", "walk_min",
           "approach_min", "th_closed"]
 CONTEXT = ["sun_hours", "shade_pct", "northness", "canopy_pct", "air_aug", "burn_fire", "burn_year", "burn_sev", "debris_flow",
-           "trout_water", "trout_found", "trout_absent", "trout_survey", "trout_ev", "brook_water", "brook_found", "crit_habitat",
+           "trout_water", "trout_found", "trout_stocked", "trout_absent", "trout_survey", "trout_ev", "brook_water", "brook_found", "crit_habitat",
            "wilderness", "non_fs_land", "cpad_access", "spp_found", "spp_water"]
 FLOWC = ["water_class", "dry_cfs", "dry_cfs_drought", "flow_years", "flow_src", "below_dam",   # 05b_flow.py
          "below_div", "div_share", "div_years", "gauge_name", "gauge_share", "gauge_years", "green_p90",
