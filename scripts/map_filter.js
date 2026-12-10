@@ -107,9 +107,11 @@ window.streamFilter = (function () {
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const on = () => !!(st.fish || st.sqmi || st.sqmax || st.cfs || st.cfsmax || st.sp);
-  // a reach has the chosen species: a record names it (the capital) or, unless "recorded only", a designation (small)
+  // a reach has the chosen species: a record on the reach names it (the capital), or, unless "recorded here only", a
+  // designation does (small) or a record reported nearby along like water does (06_map.py's "spn", spread.py)
   const recorded = (p, k) => (p.sp || "").includes(SPC[k]);
-  const hasSp = (p, k) => recorded(p, k) || (p.sp || "").includes(SPC[k].toLowerCase());
+  const nearby = (p, k) => (p.spn || "").split(",").some(t => t.split(":")[0] === SPC[k]);
+  const hasSp = (p, k) => recorded(p, k) || (p.sp || "").includes(SPC[k].toLowerCase()) || nearby(p, k);
   // ... a kind: its id in capitals (a record) or small (a designation) in "ssp"
   const recKd = (p, d) => (p.ssp || "").includes("," + d.toUpperCase());
   const hasKd = (p, d) => recKd(p, d) || (p.ssp || "").includes("," + d + ",");
@@ -233,7 +235,7 @@ window.streamFilter = (function () {
       sr.querySelectorAll(".sfk").forEach(k => { k.hidden = k.dataset.for !== st.sp; });      // the chosen one's kinds
       sr.querySelectorAll("button[data-kd]").forEach(t => t.setAttribute("aria-pressed", String(t.dataset.kd === st.kd)));
       const sv = sr.querySelector(".sfv");
-      sv.textContent = st.sp ? selName() + (st.rec ? ", recorded" : "") : "any";
+      sv.textContent = st.sp ? selName() + (st.rec ? ", recorded here" : "") : "any";
       sv.classList.toggle("any", !st.sp);
       sr.querySelector(".sfrec").hidden = !st.sp;
       sr.querySelector(".sfrec input").checked = st.rec;
@@ -251,7 +253,7 @@ window.streamFilter = (function () {
     }
     n.innerHTML = `Showing <b>${mi(kept)}</b> of ${mi(all)} mi of streams` +
       (st.sp && !(st.kd ? streamKd.has(st.kd) : streamSp.has(SPC[st.sp])) ? `<br>no stream here names ${nm}` :
-       st.sp && !st.rec && kept ? `<br>${nm}: recorded on ${mi(rec)} mi, designated only on ${mi(Math.max(0, kept - rec))}` :
+       st.sp && !st.rec && kept ? `<br>${nm}: recorded here on ${mi(rec)} mi, reported nearby or designated on ${mi(Math.max(0, kept - rec))}` :
        st.sp && st.rec && !kept ? `<br>no record names ${nm} on these streams` : "") +
       (nl ? `<br>${nm}${st.rec ? " recorded" : ""} in <b>${lakesWord(nl)}</b>; the other lakes dimmed` : "");
     note.querySelector(".sfnt").innerHTML = `<b>Streams filtered:</b> ${esc(words())}<br><span>${mi(kept)} of ${mi(all)} mi shown` +
@@ -281,10 +283,12 @@ window.streamFilter = (function () {
   function init(opts) {
     o = opts;
     Object.assign(st, parse(location.hash));
-    // the species some stream on this map has (a record or a designation naming it): only those are offered, and one in
+    // the species some stream on this map has (a record, a designation or a nearby report naming it): only those are offered, and one in
     // the link that none has is left out
     const seen = new Set();
-    (o.features || []).forEach(f => { for (const ch of (f.properties || {}).sp || "") seen.add(ch.toUpperCase()); });
+    (o.features || []).forEach(f => { const q = f.properties || {};
+      for (const ch of q.sp || "") if (/[A-Za-z]/.test(ch)) seen.add(ch.toUpperCase());
+      String(q.spn || "").split(",").forEach(t => { if (t) seen.add(t.split(":")[0]); }); });   // ... or reported nearby
     streamSp = new Set(seen);
     lakeSp = o.lakeSpecies || {};                      // the species the lakes name count as well (maplakes.py)
     Object.keys(lakeSp).forEach(c => seen.add(c));
@@ -332,8 +336,9 @@ window.streamFilter = (function () {
                 `<div class="sfc" role="group" aria-label="Which ${esc(SPN[k])}"><button type="button" data-kd="">Any</button>` +
                 kd.map(d => `<button type="button" data-kd="${d}" title="${esc(KINDS[d][2])}">${esc(KINDS[d][1][0].toUpperCase() +
                   KINDS[d][1].slice(1))}</button>`).join("") + `</div></div>` : ""; }).join("") : ""; }).join("") +
-        `<label class="sfrec" hidden><input type="checkbox"><span>Recorded only<small>a survey, a stocking or a ` +
-        `sighting names it here, not only a designated water or an agency's list of a lake's fish</small></span></label></div>` : "") +
+        `<label class="sfrec" hidden><input type="checkbox"><span>Recorded here only<small>a survey, a stocking, a ` +
+        `sighting names it on this water, not only nearby along the same water, a designated ` +
+        `water or an agency's list of a lake's fish</small></span></label></div>` : "") +
       `<div class="sfn"></div>`;
     o.section.insertBefore(el, o.section.firstChild);
     const fr = el.querySelector(".sfr[data-k=fish]"), fi = fr.querySelector("input");
@@ -496,17 +501,26 @@ window.streamFilter = (function () {
   function speciesRow(p) {
     const s = (p && p.sp) || "";
     const ks = (p && p.ssp) || "";
-    const how = (m, d) => [m ? "recorded" + (m[1] ? " " + m[1] : "") : "", d ? "designated" : ""].filter(Boolean).join(", ");
+    // "reported nearby": the record (LBL.sprec) and how far along the water: "CT DEEP survey 2019, Kahn Brook, 4 mi
+    // downstream"
+    const rec = ((window.LBL || (window.MAP3D || {}).lbl || {}).sprec) || [];
+    const near = {};
+    String((p && p.spn) || "").split(",").filter(Boolean).forEach(t => {
+      const [c, i, w] = t.split(":"), m = /^([ud])(\d+)$/.exec(w || "");
+      near[c] = `${rec[+i] || "a record"}` + (m ? `, ${m[2]} mi ${m[1] === "u" ? "upstream" : "downstream"}` : "");
+    });
+    const how = (m, d, n) => [m ? "recorded here" + (m[1] ? " " + m[1] : "") : "", d ? "designated" : "",
+                              !m && n ? "reported nearby (" + esc(n) + ")" : ""].filter(Boolean).join(", ");
     const parts = SPECIES.map(([k, c, name]) => {
-      const m = s.match(new RegExp(c + "(\\d{4})?")), d = s.includes(c.toLowerCase());
-      if (!m && !d) return "";
+      const m = s.match(new RegExp(c + "(\\d{4})?")), d = s.includes(c.toLowerCase()), n = near[c];
+      if (!m && !d && !n) return "";
       // its kinds the reach names: "Snake River finespotted (O. clarkii behnkei), designated"
       const kd = Object.keys(KINDS).filter(x => KINDS[x][0] === k).map(x => {
         const km = ks.match(new RegExp("," + x.toUpperCase() + "(\\d{4})?,")), kdz = ks.includes("," + x + ",");
         return km || kdz ? `<span${x === st.kd ? ' class="sfsp"' : ""}>${esc(KINDS[x][1])}` +
           (KINDS[x][2] ? ` <i>(${esc(KINDS[x][2])})</i>` : "") + `, ${how(km, kdz)}</span>` : "";
       }).filter(Boolean);
-      return `<span${k === st.sp && !st.kd ? ' class="sfsp"' : ""}>${name}: ${how(m, d)}</span>` +
+      return `<span${k === st.sp && !st.kd ? ' class="sfsp"' : ""}>${name}: ${how(m, d, n)}</span>` +
         (kd.length ? ` (${kd.join("; ")})` : "");
     }).filter(Boolean);
     return parts.length ? `<tr><td>Species</td><td>${parts.join(" · ")}</td></tr>` : "";
@@ -517,8 +531,8 @@ window.streamFilter = (function () {
       const v = ["coalesce", ["get", "ssp"], ""], c = "," + st.kd.toUpperCase();
       return st.rec ? ["in", c, v] : ["any", ["in", c, v], ["in", "," + st.kd + ",", v]];
     }
-    const v = ["coalesce", ["get", "sp"], ""], c = SPC[st.sp];
-    return st.rec ? ["in", c, v] : ["any", ["in", c, v], ["in", c.toLowerCase(), v]];
+    const v = ["coalesce", ["get", "sp"], ""], c = SPC[st.sp], n = ["concat", ",", ["coalesce", ["get", "spn"], ""]];
+    return st.rec ? ["in", c, v] : ["any", ["in", c, v], ["in", c.toLowerCase(), v], ["in", "," + c + ":", n]];
   };
 
   return {init, pass, parse, on, speciesRow, recount: render,
