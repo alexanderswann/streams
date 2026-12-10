@@ -12,7 +12,7 @@ from labelpaths import label_paths
 from folium.plugins import MeasureControl, MousePosition, Fullscreen
 import matplotlib
 from matplotlib import colors
-from config import REGIONS, MAP_OUT, HOME, SHARED, EPSG, AREA_LABEL, MINOR, LONG_TRAIL, LONG_TRAILS, LONG_TRAIL_NAME, AREA, AREAS, has
+from config import REGIONS, MAP_OUT, HOME, SHARED, EPSG, AREA_LABEL, MINOR, LONG_TRAIL, LONG_TRAILS, LONG_TRAIL_NAME, AREA, AREAS, has, CRS, ROOT
 from units import ft, mi, sqmi, degf, degf_diff, imperial_text, FT_PER_M   # what the maps show is imperial (units.py)
 # Layer names and credits that depend on the area's data sources (config.py); both maps read them (window.LBL, D.lbl)
 CA = has("cdfw_trout")
@@ -1573,6 +1573,41 @@ def species_code(found, water):
     c = "".join((troutspecies.CODE[x] + rec[x] if x in rec else "") + (troutspecies.CODE[x].lower() if x in des else "")
                 for x in troutspecies.SPECIES)
     return c or None
+# ... in two tiers (spread.py; the user, 2026-12-02: "we dont want to give a river credit for fish it does not have but
+# we also do not want to take away when fish actually do exist but the evidence is thin"): "recorded here" where a
+# record (a survey, a stocking, a sighting) lies on the reach, the capital in "sp" as before; and
+# "reported nearby" along connected water like the record's own (spread.walk: up to a dam, a 20 ft fall or a 5x size
+# change, down to a dam, a 5x size or a 3.6 F temperature change, 6.2 mi at most), in "spn": the species' code, the
+# record (LBL["sprec"]) and how far up or down ("N:12:d4"). Beyond that nothing: a species no record names is not shown
+import spread
+_rec = []
+for n_ in ("trout_evidence", "salmon_evidence"):
+    x_ = ctx(n_)
+    if x_ is not None:
+        x_ = x_.to_crs(CRS)
+        x_ = x_[~x_.lake.astype(bool) & x_.trout.astype(bool)]
+        _rec.append(x_.assign(place=None, wild_brook=x_["wild_brook"] if "wild_brook" in x_ else False))
+_here, _near, LBL["sprec"] = {}, {}, []
+if _rec:
+    _rec = gpd.GeoDataFrame(pd.concat(_rec, ignore_index=True), crs=CRS)
+    _rec["spp"] = [(troutspecies.named(str(l_)) | ({"brook"} if b_ else set())) & set(troutspecies.SPECIES)
+                   for l_, b_ in zip(_rec.label, _rec.wild_brook.fillna(False).astype(bool))]
+    _rec["kinds"] = [troutspecies.named(str(l_), with_kinds=True) & set(troutspecies.KINDS) for l_ in _rec.label]
+    _sr = s_ll[["sid", "name", "area_full_km2", "water_aug", "in_lake", "geometry"]].to_crs(CRS).reset_index(drop=True)
+    _dams, _falls = [], []
+    for r_ in REGIONS:
+        for f_, ft_ in ((f"{raw_dir(r_)}/nhd_points.gpkg", True), (f"{raw_dir(r_)}/osm_dams.gpkg", False)):
+            if os.path.exists(f_):
+                d_ = gpd.read_file(f_).to_crs(CRS)
+                _dams.append(d_[d_.ftype == 343][["geometry"]] if ft_ and "ftype" in d_ else d_[["geometry"]] if not ft_ else d_.iloc[:0][["geometry"]])
+        if os.path.exists(f"{MAP_OUT}/{r_}/waterfall_candidates.gpkg"):
+            w_ = gpd.read_file(f"{MAP_OUT}/{r_}/waterfall_candidates.gpkg").to_crs(CRS)
+            _falls.append(gpd.GeoDataFrame(dict(height_m=pd.to_numeric(w_.drop_m, errors="coerce")), geometry=w_.geometry, crs=CRS))
+    _here, _near, LBL["sprec"] = spread.tiers(
+        _sr, _rec, gpd.GeoDataFrame(pd.concat(_dams, ignore_index=True), crs=CRS) if _dams else None,
+        gpd.GeoDataFrame(pd.concat(_falls, ignore_index=True), crs=CRS) if _falls else None)
+s_show["spp_found"] = s_show.sid.map(_here)
+props["spn"] = s_show.sid.map(_near).values
 props["sp"] = [species_code(f, w) for f, w in zip(s_show.spp_found, s_show.spp_water)]
 # ... and the kinds (troutspecies.KINDS: a subspecies, a run, a whitefish species) the same way, as "ssp": each kind's
 # three-letter id between commas, in capitals with the latest year where a record names it, small where a designated
@@ -1588,6 +1623,9 @@ props["ssp"] = [kinds_code(f, w) for f, w in zip(s_show.spp_found, s_show.spp_wa
 print(f"trout species: {props.sp.notna().sum():,} of {len(props):,} drawn reaches; recorded / designated: " + ", ".join(
     f"{x} {props.sp.str.contains(c, regex=False).sum():,}/{props.sp.str.contains(c.lower(), regex=False).sum():,}"
     for x, c in troutspecies.CODE.items() if props.sp.str.contains(c, case=False, regex=False).any())
+    + "; reported nearby: " + (", ".join(f"{x} {props.spn.fillna('').str.contains(c + ':', regex=False).sum():,}"
+                                       for x, c in troutspecies.CODE.items()
+                                       if props.spn.fillna('').str.contains(c + ':', regex=False).any()) or "none")
     + "; kinds recorded / designated: " + (", ".join(
         f"{k} {props.ssp.str.contains(',' + k.upper(), regex=False).sum():,}/{props.ssp.str.contains(',' + k + ',', regex=False).sum():,}"
         for k in troutspecies.KINDS if props.ssp.str.contains(k, case=False, regex=False).any()) or "none"))
@@ -1875,7 +1913,7 @@ X3D = {"streams": json.loads(s_feat.to_json(na="null", drop_id=True)),
        "streams_lake": json.loads(s_feat_lake.to_json(na="null", drop_id=True)), "forks": f_json, "divides": d_json,
        "drains": drains, "home": HOME, "pct": pct_json, "pct_labels": pct_labels, "lbl": LBL}
 for f_ in X3D["streams"]["features"] + X3D["streams_lake"]["features"]:
-    for k_ in ("np", "pu", "q", "le", "sp", "ssp", "g", "bk", "dr"):   # "np", "pu", "sp", "ssp", "g" only where set, the specs where known (above)
+    for k_ in ("np", "pu", "q", "le", "sp", "ssp", "spn", "g", "bk", "dr"):   # "np", "pu", "sp", "ssp", "spn", "g" only where set, the specs where known (above)
         if f_["properties"].get(k_) is None:
             f_["properties"].pop(k_, None)
 gj = lambda g: json.loads(g.to_json(na="null", drop_id=True))

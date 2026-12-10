@@ -63,7 +63,7 @@ TILED = {
 }
 # kept in map3d_core.js: gauges (map_gauges.js recolours them in place), springs, wilderness, closure_areas (small)
 # a reach's own keys kept in its tile (style, filters, specs, Similar streams, hover label, profile link, detail key)
-TILE_KEYS = ["n", "d", "k", "o", "c", "fs", "ss", "fl", "a", "q", "gr", "le", "sp", "ssp", "np", "g", "lk"]
+TILE_KEYS = ["n", "d", "k", "o", "c", "fs", "ss", "fl", "a", "q", "gr", "le", "sp", "ssp", "spn", "np", "g", "lk"]
 LOW_DROP = {"k", "fl", "np", "g"}                      # left out of the tiles below zoom 9 (the popup gets them from detail)
 # numbers kept as whole numbers in the tiles (smaller, and exact: x / scale gives the very double JSON did); the page
 # divides them back (map_tiles.js SCALE)
@@ -108,7 +108,7 @@ def stream_minzoom(p):
     return z
 
 
-IDX = ["fs", "ss", "a", "q", "sp", "ssp", "gr", "le", "o"]
+IDX = ["fs", "ss", "a", "q", "sp", "ssp", "spn", "gr", "le", "o"]
 
 
 def miles(g):
@@ -478,7 +478,8 @@ def build(src, out=None, D=None, R=None):
            "trails": sorted({(f["properties"].get("rk"), f["properties"].get("k")) for f in (D.get("trails") or {}).get("features", [])}, key=str),
            "parking": sorted({f["properties"].get("k") for f in (D.get("parking") or {}).get("features", [])} - {None}),
            "drops": sorted({f["properties"].get("s") for f in (D.get("drops") or {}).get("features", [])} - {None}),
-           "species": sorted({ch.upper() for f in feats for ch in (f["properties"].get("sp") or "") if ch.isalpha()}),
+           "species": sorted({ch.upper() for f in feats for ch in (f["properties"].get("sp") or "") if ch.isalpha()}
+                             | {t.split(":")[0] for f in feats for t in (f["properties"].get("spn") or "").split(",") if t}),
            # the kinds (subspecies, runs: 06_map.py "ssp") some reach names, by their ids (map_filter.js's kinds row)
            "kinds": sorted({re.sub(r"\d", "", t).lower() for f in feats
                             for t in (f["properties"].get("ssp") or "").split(",") if t}),
