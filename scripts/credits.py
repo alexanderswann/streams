@@ -174,8 +174,9 @@ SOURCES = [
     S("tigerweb", "lakes", "TIGERweb counties and towns", "U.S. Census Bureau", "https://tigerweb.geo.census.gov/",
       "The Census Bureau's map service of counties and towns.",
       "The county of each piece of private land on the land-ownership layer, whose popup links to that county's parcel "
-      "viewer; and New York's lake stocking lists, which name a town, not a place: a record goes to the lake of its "
-      "name in that town.",
+      "viewer; New York's lake stocking lists, which name a town, not a place: a record goes to the lake of its "
+      "name in that town; and the states' stocking lists that name a stretch by its towns or county (Vermont, Idaho, "
+      "California, Washington): the stretch goes on the stream of its name there.",
       "all", "No licence stated; the Census Bureau asks to be cited as the source.",
       "https://www.census.gov/about/policies/citation.html", "U.S. Census Bureau, TIGERweb",
       hosts=("tigerweb.geo.census.gov",), also=("land",)),
@@ -291,14 +292,16 @@ SOURCES = [
     S("cdfw", "trout", "California Department of Fish and Wildlife (BIOS)",
       "California Department of Fish and Wildlife", "https://wildlife.ca.gov/Data/BIOS",
       "Designated Heritage and Wild Trout Waters, the Heritage and Wild Trout Program's surveys, and trout planting "
-      "(stocking) locations.",
-      "Trout waters on the map, the surveys (trout found or not) and the last year's stocking in the popups and the "
+      "(stocking) locations; and its yearly Provisional Stocking Document (every water it plans to stock, with the "
+      "species, size, program and months).",
+      "Trout waters on the map, the surveys (trout found or not), the last year's stocking and the species each water "
+      "is stocked with in the popups and the "
       "fish score; the public boat launches of its fishing guide (California's boating facility survey) as official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).",
       "src:cdfw_trout", "CC BY 4.0: free to use with credit; BIOS's citation satisfies it.", CC_BY,
       "California Department of Fish and Wildlife, Biogeographic Information and Observation System (BIOS): "
       "Designated Heritage and Wild Trout Waters [ds1356], Planting Location [ds2897], Heritage and Wild Trout "
       "Program data. https://wildlife.ca.gov/Data/BIOS",
-      hosts=("services2.arcgis.com/Uq9r85Potqm3MfRV", "wildlife.ca.gov"), also=("trails",)),
+      hosts=("services2.arcgis.com/Uq9r85Potqm3MfRV", "wildlife.ca.gov", "nrm.dfg.ca.gov"), also=("trails",)),
     S("ct_deep", "trout", "Connecticut DEEP fisheries data",
       "Connecticut Department of Energy and Environmental Protection",
       "https://portal.ct.gov/deep/fishing",
@@ -311,8 +314,8 @@ SOURCES = [
       hosts=("services1.arcgis.com/FjPcSmEFuDYlIdKC", "portal.ct.gov", "www.ct.gov"), also=("lakes", "trails")),
     S("vt_anr", "trout", "Vermont Fish & Wildlife and Agency of Natural Resources",
       "Vermont Agency of Natural Resources", "https://vtfishandwildlife.com/",
-      "Brook trout waters (catchments with wild brook trout), the 2021 stocking list and its Fish Stocking Search (the "
-      "fish stocked in each water), fishing access areas, "
+      "Brook trout waters (catchments with wild brook trout), the stocking search (every stocked stretch, its towns, "
+      "species and fish) and the 2021 stocking list, fishing access areas, "
       "special-regulation lakes, and lake soundings (bathymetry, compiled 2020).",
       "Trout waters and stocking records, lake access and rules, and lake depth contours" + _acc("vtfw", "; its fishing "
       "access areas as official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where "
@@ -322,8 +325,7 @@ SOURCES = [
       "with credit, and what the maps make from them (the access lines in Vermont lake popups" + _acc("vtfw", " and the "
       "access points") + ") is shared under the same licence. No licence stated on the other layers.", CC_BY_SA,
       "Vermont Agency of Natural Resources, Fish & Wildlife Department",
-      hosts=("anrmaps.vermont.gov", "vtfishandwildlife.com", "anrweb.vt.gov/fwd/fw/fishstockingsearch.aspx"),
-      also=("lakes", "trails"), bysa=True),
+      hosts=("anrmaps.vermont.gov", "vtfishandwildlife.com", "anrweb.vt.gov"), also=("lakes", "trails"), bysa=True),
     S("va_dwr", "trout", "Virginia Department of Wildlife Resources", "Virginia Department of Wildlife Resources",
       "https://dwr.virginia.gov/",
       "The cold-water stream survey (wild trout streams, classes I–IV), stocked trout reaches and lakes, public "
@@ -399,7 +401,8 @@ SOURCES = [
       "https://data.wa.gov/d/6fex-3r7d",
       "Every fish release from Washington's hatcheries, with the place, date, species, life stage and number "
       "released (data.wa.gov, \"WDFW-Fish Plants\").",
-      "The stocked-trout score's season and stocking amount on Washington streams stocked with catchable trout.",
+      "The stocked-trout score's season and stocking amount on Washington streams stocked with catchable trout, and "
+      "their species in the popups and the species filter.",
       "src:wa_trout", "No licence stated on the dataset (checked 2026-12-01).", None,
       "Washington Department of Fish and Wildlife, WDFW-Fish Plants (data.wa.gov)",
       hosts=("data.wa.gov",)),
@@ -527,6 +530,14 @@ SOURCES = [
       "Those hatches' water temperatures and months.", "all", "Cited for its facts; nothing reproduced.",
       note="Also its \"Pennsylvania Green Drake hatch\": "
            "https://midcurrent.com/v2/pennsylvania-green-drake-hatch-timing-rivers-and-how-to-fish-it/"),
+    S("idfg_stocking", "trout", "Idaho Fish and Game stocking records", "Idaho Department of Fish and Game",
+      "https://idfg.idaho.gov/ifwis/fishingplanner/stocking",
+      "Every fish IDFG has stocked since 1968: the water, its counties, species and strain, number, size and date "
+      "(its Fishing Planner).",
+      "Stocked streams of the last three years, with their species, in the popups, the species filter and the "
+      "stocked-trout score.",
+      "src:id_trout", "No licence stated.", None, "Idaho Department of Fish and Game, Fishing Planner stocking records",
+      hosts=("idfg.idaho.gov",)),
     S("idfg_tips", "hatches", "Catch more trout with these time-tested tips", "Idaho Fish and Game",
       "https://idfg.idaho.gov/press/catch-more-trout-or-your-first-these-time-tested-tips",
       "Spin tackle and bait for trout: small inline spinners on rivers and streams, worms in spring.",
