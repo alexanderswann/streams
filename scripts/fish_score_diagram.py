@@ -171,7 +171,7 @@ ax.set_xlabel("years since fire (fires since 2016)"); ax.set_ylabel("burn severi
 for sp in ax.spines.values(): sp.set_visible(False)
 ax.tick_params(length=0, labelsize=8.8)
 ax.set_title("B  burn", loc="left", fontsize=11.5, weight="bold", color=INK, pad=20)
-ax.text(0, 1.03, "1 − (1 − age factor) × severity;  max of BAER severity and USGS debris-flow hazard",
+ax.text(0, 1.03, "1 − (1 − age factor) × severity;  the stronger of the fire (BAER, else LANDFIRE) and the USGS debris-flow hazard",
         transform=ax.transAxes, fontsize=8.6, color=INK2, va="bottom")
 pos = ax.get_position(); ax.set_position([pos.x0 + 0.02, pos.y0, pos.width * 0.8, pos.height])
 
