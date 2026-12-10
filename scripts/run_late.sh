@@ -67,7 +67,10 @@ steps() {
   run $a "" 11e_coverage || echo "NOTE $a: no cell coverage layer this build (11e_coverage.py failed; it left no old one)" >> $LOG
   # the unmapped falls checked again on the creeks' lidar (05f_falls.py, falls-finder-v2, 2026-12-02): it reads the
   # store 05e_trace_lines filled; without it the map shows 05_score's 10 m finds as before
-  run $a "" 05f_falls || echo "NOTE $a: falls not checked on lidar this build (05f_falls.py failed); the map shows the 10 m finds" >> $LOG
+  # (a run that stopped on a lidar share below the map's last build stops the map's build: lidarshare.py, 2026-12-10)
+  local t5=$(date +%s)
+  run $a "" 05f_falls || { $PY lidarshare.py stopped $a 05f_falls $t5 >> $LOG && return 1
+    echo "NOTE $a: falls not checked on lidar this build (05f_falls.py failed); the map shows the 10 m finds" >> $LOG; }
   run $a "" 06_map || return 1
   [[ -f ../output/$a/profiles.html ]] || cp profiles.html ../output/$a/profiles.html     # the page; 12_profiles.py writes its data
   run $a "" 12_profiles || return 1
