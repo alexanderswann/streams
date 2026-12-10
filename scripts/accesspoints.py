@@ -13,8 +13,9 @@ status  the source's own word when the site is closed or limited ("closed", "sea
 
 Sources, by the states an area's boxes reach into (sources.pick("gnis_states")), each credited in credits.py with its
 terms; a source whose terms forbid reuse, or ask to be contacted first, is left out (New York DEC's ArcGIS layers:
-data.ny.gov's copies are used; MassWildlife's own access layer; West Virginia DNR's, which forbids passing on its data;
-Maryland DNR's public water access has no site in any map's boxes and is left out until one does):
+data.ny.gov's copies are used; MassWildlife's own access and parking layers, which ask to be contacted first). West
+Virginia DNR's terms now allow derived data with credit and a link (2026-12-10), and Maryland's angler access has a site
+in se_pa's box: both are read, with the other agencies' layers, from accesstable.py's one table:
     all     USFS recreation sites (fishing and boating sites), the National Park Service's points of interest (boat
             launches, canoe and kayak access, water access), TVA's boat ramps
     CA      CDFW's fishing guide: the public boat launches (California's Division of Boating and Waterways survey)
@@ -33,6 +34,11 @@ Maryland DNR's public water access has no site in any map's boxes and is left ou
     VT      Vermont Fish & Wildlife's fishing access areas (CC BY-SA 4.0: these points are shared under it too)
     NY      DEC's boat launches, fishing access sites and piers, its boat launch list and its Public Fishing Rights
             parking areas (data.ny.gov, Open NY terms)
+    and accesstable.py's SOURCES (kind "access"): BLM, TVA's stream access sites, NPS float landings; CDFW's piers;
+            Georgia's public fishing areas and accessible trout sites; Maryland's angler access; Oregon's boating access
+            and parks; PGC's launches; Tennessee's state parks; Virginia DCR's and DWR's access, piers and WMA ramps;
+            Vermont's family fishing sites and the River Conservancy's access; Washington's launches and WDFW's water
+            access and shore fishing; WVDNR's fishing access sites
 A source that can't be read is left out with a note (as lakesources.py does), not the step.
 """
 import os, re, json, time, numpy as np, pandas as pd, geopandas as gpd, shapely
@@ -276,12 +282,25 @@ def ncwrc(bb):
 
 
 def twra(bb):
-    """TWRA's access sites: boat launches and fishing sites (not marinas)."""
-    t = _g(TWRA, bb, "Name,Waterway,Type", where="Type IN ('Boat Launch','Fishing Site')")
+    """TWRA's access sites: boat launches, paddle access and fishing sites (not marinas), with their parking, hours,
+    fee and the months a site is closed (2026-12-10: the fields read beside the names)."""
+    t = _g(TWRA, bb, "Name,Waterway,Type,Parking,Spaces,Hours_Open,OpenYearRound,ClosedMonths,AccessFee",
+           where="Type IN ('Boat Launch','Fishing Site','Paddle Boat Access')")
     if t is None:
         return None
-    return _out(t, name=t.Name.map(clean), atype=t.Type.map({"Boat Launch": "boat ramp", "Fishing Site": "walk-in access"}),
-                water=t.Waterway.map(clean), source="TWRA", url="https://www.tn.gov/twra/boating/boating-access-sites.html")
+    for c in ("Parking", "Spaces", "Hours_Open", "OpenYearRound", "ClosedMonths", "AccessFee"):
+        if c not in t:
+            t[c] = None
+    park = [", ".join(x for x in (clean(s), f"{clean(p).lower()} lot" if clean(p) else None) if x) or None
+            for p, s in zip(t.Parking, t.Spaces)]
+    note = [" · ".join(x for x in (f"parking: {k}" if k else None, clean(h),
+                                   f"closed {clean(m)}" if clean(m) and str(o).strip() == "No" else None,
+                                   "fee" if str(f).strip() == "Yes" else None) if x) or None
+            for k, h, o, m, f in zip(park, t.Hours_Open, t.OpenYearRound, t.ClosedMonths, t.AccessFee)]
+    return _out(t, name=t.Name.map(clean), atype=t.Type.map({"Boat Launch": "boat ramp", "Fishing Site": "walk-in access",
+                                                             "Paddle Boat Access": "hand launch"}),
+                water=t.Waterway.map(clean), source="TWRA", url="https://www.tn.gov/twra/boating/boating-access-sites.html",
+                parking=[True if k else None for k in park], note=note)
 
 
 def vadwr(bb):
@@ -457,6 +476,12 @@ def official(states, bounds_ll, merge_m=75.0):
                 g = g[g.atype.isin(TYPES)]
                 print(f"  access points: {f.__name__} {len(g)}")
                 parts.append(g)
+    import accesstable          # the other agencies' fishing and boating access, from one table (2026-12-10)
+    t = accesstable.read(states, bounds_ll, kinds=("access",))
+    if len(t):
+        t = t[t.atype.isin(TYPES)]
+        print(f"  access points: accesstable {len(t)}")
+        parts.append(t[COLS])
     if not parts:
         return gpd.GeoDataFrame({c: [] for c in COLS[:-1]}, geometry=[], crs=4326)
     a = gpd.GeoDataFrame(pd.concat(parts, ignore_index=True), crs=4326)

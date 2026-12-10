@@ -23,8 +23,9 @@ only", no osm_id), classed like the others by their USFS layer, level and MVUM d
 like a fire road, flagged.
 
 Parking: OSM amenity=parking that is public, in mountain terrain or within 300 m of a trail.
-Trailheads: OSM highway=trailhead, USFS recreation sites of type trailhead, and USFS recreation opportunities marked
-"Trailhead" (with the forest's page link); points within 150 m of each other are merged, official names first.
+Trailheads: OSM highway=trailhead, USFS recreation sites of type trailhead, USFS recreation opportunities marked
+"Trailhead" (with the forest's page link), and the other agencies' trailheads and parking areas of accesstable.py
+(their parking by the same rules as an OSM lot); points within 150 m of each other are merged, official names first.
 Official fishing access sites and boat ramps (the user, 2026-11-25; accesspoints.py: the states' fish and wildlife
 agencies, USFS, NPS, TVA), kind "access" with their type (atype) and water: inside the map's boxes and within 1 km of
 the water the map draws; an OSM lot within 150 m of one is its parking (one point, not two).
@@ -39,7 +40,7 @@ import os, re, html, json, time, numpy as np, pandas as pd, geopandas as gpd, sh
 from config import REGIONS, CRS, ROOT, SHARED, SHARED_DERIVED, has, MIN_RELIEF_M
 from geomatch import overpass, esri, relief_at, follow, wilderness_path
 import netfetch
-import trailrules, accesspoints
+import trailrules, accesspoints, accesstable
 
 EDW = "https://apps.fs.usda.gov/arcx/rest/services/EDW"
 TAGS = ["name", "ref", "highway", "service", "surface", "tracktype", "smoothness", "4wd_only", "access",
@@ -251,6 +252,29 @@ for bb in boxes.values():
     if len(b):
         th_parts.append(gpd.GeoDataFrame(dict(kind="trailhead", name=b.site_name.str.title(), url=None, note=None,
                                               source="USFS", rank_=1), geometry=b.geometry, crs=4326))
+# the agencies' other trailheads and parking areas (accesstable.py: the states' parks, trails and wildlife agencies,
+# NPS, BLM, FHWA's federal lands inventory; 2026-12-10): inside the boxes; a parking area by the same rules as an OSM
+# lot (in mountain terrain, near a trail, or named for a trail or the water), a trailhead anywhere
+ot = accesstable.read(accesspoints.area_states(), accesspoints.area_bounds(), kinds=("trailhead", "parking")).to_crs(CRS)
+if len(ot):
+    ot = ot[ot.within(shapely.union_all([shapely.box(*r["bbox"]) for r in REGIONS.values()])).values].reset_index(drop=True)
+if len(ot):
+    lot_ = (ot.kind == "parking").values
+    ok_ = ~lot_
+    if lot_.any():
+        rel_ = np.asarray(relief_at(ot.geometry[lot_], REGIONS, ROOT))
+        nt_ = np.zeros(int(lot_.sum()), bool)
+        if len(trail_lines):
+            nt_[np.unique(tt.query(ot.geometry.values[lot_], predicate="dwithin", distance=300)[0])] = True
+        named_ = ot["name"][lot_].fillna("").str.contains(r"\b(?:trails?|trailhead|greenway|boat|launch|fishing|canoe|"
+                                                         r"kayak|angler\w*|access)\b", case=False).values
+        ok_[lot_] = (rel_ >= MIN_RELIEF_M) | nt_ | named_
+    ot = ot[ok_]
+    print("agencies' trailheads and parking (accesstable.py):", ot.kind.value_counts().to_dict(),
+          ot.source.value_counts().head(12).to_dict())
+    th_parts.append(gpd.GeoDataFrame(dict(kind=ot.kind.values, name=ot["name"].values, url=ot.url.values,
+                                          note=ot.note.values, source=ot.source.values, rank_=1,
+                                          status=ot.status.values), geometry=ot.to_crs(4326).geometry.values, crs=4326))
 fs_th = gpd.GeoDataFrame(pd.concat(th_parts, ignore_index=True), crs=4326).to_crs(CRS) if th_parts else \
     gpd.GeoDataFrame(geometry=[], crs=CRS)
 # official fishing access sites and boat ramps (the user, 2026-11-25; accesspoints.py): inside the map's boxes and by the
