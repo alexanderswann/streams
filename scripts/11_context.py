@@ -421,6 +421,26 @@ _sl.to_crs(4326).to_file(f"{CTX}/stock_list.gpkg")
 # every stocking the agencies' per-water reports give, every species (troutdata.stock_events; the user, 2026-12-03:
 # "still collect data on all fish"): kept for later, read by no map step
 troutdata.stock_events().to_csv(f"{CTX}/stock_events.csv", index=False)
+# ---- every fish species the surveys and the data releases record (troutdata.fish(): one row per sample, every species
+# it found), and GBIF's records of every freshwater fish (gbiffish.py: the agencies' surveys GBIF serves, Fishes of
+# Vermont, the museums, iNaturalist), all stored in fish_evidence.gpkg (the user, 2026-12-03: "i only want these and char
+# in my map but still collect data on all fish if we want to change in the future"). 06_map.py shows the species
+# troutspecies.SHOWN names (the salmonids) in the trout tiers; no score reads them. (The species session's readers,
+# scratchpad rb8, 2026-12-02)
+import gbiffish
+fish_ev = troutdata.fish()
+_gb = gbiffish.records((W, S, E, N), area_u)
+if len(_gb):
+    fish_ev = gpd.GeoDataFrame(pd.concat([fish_ev, _gb], ignore_index=True), crs=CRS)
+    print(f"GBIF fish records: {len(_gb):,} places and years ({int(_gb.kind.eq('GBIF record (coarse)').sum()):,} coarse)")
+if len(fish_ev):
+    import fishspecies
+    _all = {x for s_ in fish_ev.species for x in str(s_ or "").split(", ") if x}
+    print(f"fish records (fish_evidence): {len(fish_ev):,}, {len(_all)} species stored, "
+          f"{sum(fishspecies.shown(x) for x in _all)} shown;", fish_ev.kind.value_counts().to_dict())
+    fish_ev.to_crs(4326).to_file(f"{CTX}/fish_evidence.gpkg")
+elif os.path.exists(f"{CTX}/fish_evidence.gpkg"):
+    os.remove(f"{CTX}/fish_evidence.gpkg")
 print("stocked water", stock_w.groupby(["prog", "dh", "point"]).size().to_dict() if len(stock_w) else {})
 def inat(taxon):
     """Research-grade iNaturalist sightings of a taxon in the study box with an exact (not obscured) location: the

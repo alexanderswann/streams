@@ -1,0 +1,143 @@
+"""GBIF's records of every freshwater fish on a map: the state agencies' surveys GBIF serves (MARIS: Pennsylvania Fish &
+Boat, Georgia DNR, New Jersey DEP, Wyoming Game & Fish, Maryland DNR), Vermont Fish & Wildlife's "Fishes of Vermont"
+atlas, the museums' collections and iNaturalist's research-grade sightings (the sources audit, 2026-12-02: GBIF was read
+for the salmon family alone and reached the lakes only; Fishes of Vermont holds Otter Creek's browns, pike and bass).
+
+records(bounds, area_u): one row per dataset, place and year, with the species found there (common names, ", "),
+every species stored (11_context.py's fish_evidence; the user, 2026-12-03: "still collect data on all fish if we want to
+change in the future"); 06_map.py shows the species fishspecies.shown() names, in the trout tiers: presence only, never
+a sign of absence, never a score. iNaturalist's records here are "iNaturalist (GBIF)": the ones of the species
+11_context.py reads from iNaturalist itself are shown from there.
+  - The taxa: the freshwater fish families (FAMILIES) and, of the families mostly at sea (sculpins, gobies, herrings,
+    drums), their freshwater genera (GENERA): a box on the coast (LA's) holds hundreds of thousands of kelp-forest
+    records of the marine ones. Each name is matched to GBIF's backbone and used only where it matches at its rank.
+  - Kept: present (not absent), since troutspecies.RECORDS_SINCE, a location good to UNCERT_M (or not stated), not a
+    fossil, a living or material sample or a machine's (acoustic tags), not obscured, named to its species. Datasets of
+    tagged fish (telemetry) are left out by their titles.
+  - coarse: a record whose point is rounded to 0.01 degree (MARIS's: about 0.7 mi), which says the stream only to
+    within that: spread.py reports it nearby, never on a reach.
+  - water: the record's water body, or its locality where that names one ("Inman Pond").
+Downloads: GBIF's occurrence search, 300 a page, per taxon and box, kept with netfetch's last good copy (DAYS days)."""
+import os, re, json, time
+import numpy as np, pandas as pd, geopandas as gpd
+from config import SHARED, CRS
+import netfetch
+from troutspecies import RECORDS_SINCE
+
+API = "https://api.gbif.org/v1"
+BACKBONE = "d7dddbf4-2cf0-4f39-9b2a-bb099caae36c"      # GBIF's backbone taxonomy
+UA = {"User-Agent": "stream-analysis/0.1 (personal GIS project)"}
+DAYS = 30
+UNCERT_M = 1500
+FAMILIES = ("Salmonidae", "Centrarchidae", "Esocidae", "Umbridae", "Percidae", "Cyprinidae", "Leuciscidae",
+            "Xenocyprididae", "Tincidae", "Gobionidae", "Acheilognathidae", "Catostomidae", "Ictaluridae", "Fundulidae",
+            "Poeciliidae", "Petromyzontidae", "Anguillidae", "Moronidae", "Acipenseridae", "Lotidae", "Lepisosteidae",
+            "Amiidae", "Gasterosteidae", "Percopsidae", "Aphredoderidae", "Elassomatidae", "Cyprinodontidae",
+            "Hiodontidae", "Polyodontidae", "Cichlidae", "Goodeidae", "Amblyopsidae", "Characidae")
+GENERA = ("Cottus", "Neogobius", "Proterorhinus", "Dorosoma", "Alosa", "Aplodinotus", "Labidesthes")
+SKIP_BASIS = ("FOSSIL_SPECIMEN", "LIVING_SPECIMEN", "MATERIAL_SAMPLE", "MATERIAL_CITATION", "MACHINE_OBSERVATION")
+SKIP_DATASET = re.compile(r"(?i)telemetry|acoustic|tagg?ed|tag detections|receiver")
+WATER = re.compile(r"(?i)\b(?:creek|brook|river|run|branch|fork|kill|stream|pond|lake|reservoir|spring|prong|hollow)\b")
+FIELDS = ("datasetKey", "species", "year", "decimalLatitude", "decimalLongitude", "coordinateUncertaintyInMeters",
+          "basisOfRecord", "occurrenceStatus", "locality", "waterBody", "informationWithheld")
+
+
+def _get(path, **params):
+    return netfetch.fetch("GET", f"{API}/{path}", tries=3, timeout=120, headers=UA, params=params).json()
+
+
+def taxon_keys():
+    """GBIF backbone keys of FAMILIES and GENERA: only a name matched exactly at its rank (a loose match can land on a
+    kingdom); kept with the last good copy."""
+    def fetch():
+        out = {}
+        for rank, names in (("FAMILY", FAMILIES), ("GENUS", GENERA)):
+            for n in names:
+                m = _get("species/match", name=n, rank=rank, kingdom="Animalia", strict="true")
+                if m.get("rank") == rank and m.get("canonicalName") == n and m.get("usageKey"):
+                    out[n] = m["usageKey"]
+                else:      # a homonym (a mollusc's or a worm's synonym of the same name) stops the match: the
+                    # backbone's accepted taxon of that name and rank, outside the invertebrates' phyla
+                    for x in _get("species/search", q=n, rank=rank, datasetKey=BACKBONE, limit=20).get("results", []):
+                        if (x.get("canonicalName") == n and x.get("taxonomicStatus") == "ACCEPTED"
+                                and x.get("kingdom") == "Animalia" and x.get("phylum") in (None, "Chordata")):
+                            out[n] = x["key"]
+                            break
+                time.sleep(0.2)
+        return out
+    return netfetch.last_good("gbif-fish-taxa", fetch, "GBIF's fish families")
+
+
+def _search(key, box):
+    """Every record of taxon `key` in box (W, S, E, N), page by page; a box over GBIF's paging limit is cut in four."""
+    W, S, E, N = box
+    q = dict(taxonKey=key, decimalLatitude=f"{S:.4f},{N:.4f}", decimalLongitude=f"{W:.4f},{E:.4f}",
+             year=f"{RECORDS_SINCE},2100", hasCoordinate="true", hasGeospatialIssue="false")
+    n = _get("occurrence/search", limit=0, **q)["count"]
+    if n > 90000 and (E - W) > 0.05:
+        mx, my = (W + E) / 2, (S + N) / 2
+        return sum((_search(key, b) for b in ((W, S, mx, my), (mx, S, E, my), (W, my, mx, N), (mx, my, E, N))), [])
+    out, off = [], 0
+    while off < min(n, 99900):
+        r = _get("occurrence/search", limit=300, offset=off, **q)
+        out += [{k: x.get(k) for k in FIELDS} for x in r.get("results", [])]
+        if r.get("endOfRecords") or not r.get("results"):
+            break
+        off += 300
+        time.sleep(0.2)
+    return out
+
+
+def _dataset_titles(keys):
+    def fetch():
+        return {k: _get(f"dataset/{k}").get("title", "") for k in keys}
+    have = netfetch.fresh_copy("gbif-fish-datasets", 3650) or {}
+    if set(keys) - set(have):
+        have = {**have, **netfetch.last_good("gbif-fish-datasets", lambda: {**have, **fetch()}, "GBIF's dataset titles")}
+    return have
+
+
+def records(bounds, area_u):
+    """See the module doc. Empty where GBIF can't be read (a NOTE)."""
+    import fishspecies, wqpfish
+    W, S, E, N = bounds
+    rows = []
+    try:
+        for name, key in sorted(taxon_keys().items()):
+            tag = f"gbif-fish-{key}-{netfetch.key(round(W, 3), round(S, 3), round(E, 3), round(N, 3))}"
+            got = netfetch.fresh_copy(tag, DAYS) or netfetch.last_good(tag, lambda: _search(key, bounds), f"GBIF's {name} records")
+            rows += got
+    except Exception as e:          # noqa: BLE001
+        print(f"NOTE: GBIF's fish records not read ({netfetch._short(e)}); the species filter has the agencies' samples only")
+        return gpd.GeoDataFrame(dict(kind=[], water=[], year=[], species=[], full=[], label=[]), geometry=[], crs=CRS)
+    t = pd.DataFrame(rows, columns=list(FIELDS))
+    u = pd.to_numeric(t.coordinateUncertaintyInMeters, errors="coerce")
+    t = t[t.species.notna() & ~t.occurrenceStatus.fillna("").isin(["ABSENT", "NOT_DETECTED"])     # (PRESENT, DETECTED)
+          & (pd.to_numeric(t.year, errors="coerce") >= RECORDS_SINCE) & (u.isna() | (u <= UNCERT_M))
+          & ~t.basisOfRecord.isin(SKIP_BASIS)
+          & ~t.informationWithheld.fillna("").str.contains("obscured|withheld|uncertainty increased", case=False)]
+    if not len(t):
+        return gpd.GeoDataFrame(dict(kind=[], water=[], year=[], species=[], full=[], label=[]), geometry=[], crs=CRS)
+    titles = _dataset_titles(sorted(set(t.datasetKey)))
+    t = t.assign(title=t.datasetKey.map(titles).fillna(""))
+    t = t[~t.title.str.contains(SKIP_DATASET)]
+    lat, lon = t.decimalLatitude.astype(float), t.decimalLongitude.astype(float)
+    t = t.assign(lat=lat, lon=lon, coarse=(np.abs(lat * 100 - np.round(lat * 100)) < 1e-6)
+                 & (np.abs(lon * 100 - np.round(lon * 100)) < 1e-6))
+    w = t.waterBody.fillna("").astype(str)
+    loc = t.locality.fillna("").astype(str).str.replace(r"\s*[,;(].*$", "", regex=True)\
+        .str.replace(r"(?i)\s+(?:near|nr\.?|at|above|below|abv\.?|blw\.?|in|from|off|upstream|downstream|@)\s.*$", "",
+                     regex=True).str.strip()
+    t["water"] = np.where(w.str.len() > 0, w, np.where(loc.str.contains(WATER) & (loc.str.len() < 60), loc, ""))
+    t["cn"] = [fishspecies.name(wqpfish.common_name(s)) for s in t.species]
+    t = t[t.cn.notna() & (t.cn != "")]
+    short = lambda s: re.sub(r"(?i)^MARIS.*", "MARIS (state agency surveys)", re.sub(r"\s*\(.*?\)\s*$", "", s))[:60]
+    out = []
+    for (title, la, lo, yr), g in t.groupby(["title", t.lat.round(5), t.lon.round(5), "year"], sort=False):
+        out.append(dict(kind="GBIF record (coarse)" if g.coarse.iat[0] else
+                        ("iNaturalist (GBIF)" if title.startswith("iNaturalist") else "GBIF record"),
+                        water=g.water.iat[0], year=int(yr), species=", ".join(sorted(set(g.cn))), full=False,
+                        label=f"{short(title) or 'GBIF record'} {int(yr)}", lon=lo, lat=la))
+    o = pd.DataFrame(out)
+    g = gpd.GeoDataFrame(o.drop(columns=["lon", "lat"]), geometry=gpd.points_from_xy(o.lon, o.lat), crs=4326).to_crs(CRS)
+    return g[g.intersects(area_u)].reset_index(drop=True)
