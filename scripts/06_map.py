@@ -84,6 +84,13 @@ if has("late_summer_green"):
 closures = gpd.read_file(f"{MAP_OUT}/road_closures.gpkg") if os.path.exists(f"{MAP_OUT}/road_closures.gpkg") else None
 gated = gpd.read_file(f"{MAP_OUT}/gated_roads.gpkg") if os.path.exists(f"{MAP_OUT}/gated_roads.gpkg") else None
 closures, gated = areaclip.cut(closures), areaclip.cut(gated)
+# the agencies' gates and gated roads (closuretable.py, 2026-12-10) are a layer of their own, not today's closures
+agate = None
+if closures is not None and "gate" in closures and closures.gate.fillna("").ne("").any():
+    _g = closures.gate.fillna("").ne("")
+    agate, closures = closures[_g].reset_index(drop=True), closures[~_g].reset_index(drop=True)
+orders = gpd.read_file(f"{MAP_OUT}/closure_orders.gpkg") if os.path.exists(f"{MAP_OUT}/closure_orders.gpkg") else None
+orders = areaclip.cut(orders)
 if closures is not None and len(closures):
     # nearest full closure within 3 km of each drop, for the popup
     full = closures[closures.severity.str.startswith("full")].to_crs(EPSG).reset_index(drop=True)
@@ -648,7 +655,7 @@ ACCESS = ["drive_min", "drive_km", "th_road", "th_lat", "th_lon", "bike_min", "b
           "approach_min", "th_closed"]
 CONTEXT = ["sun_hours", "shade_pct", "northness", "canopy_pct", "air_aug", "burn_fire", "burn_year", "burn_sev", "debris_flow",
            "trout_water", "trout_found", "trout_absent", "trout_survey", "trout_ev", "brook_water", "brook_found", "crit_habitat",
-           "wilderness", "non_fs_land", "cpad_access", "public_bed", "spp_found", "spp_water"]
+           "wilderness", "non_fs_land", "cpad_access", "public_bed", "water_rule", "spp_found", "spp_water"]
 FLOWC = ["water_class", "dry_cfs", "dry_cfs_drought", "flow_years", "flow_src", "below_dam",   # 05b_flow.py
          "below_div", "div_share", "div_years", "gauge_name", "gauge_share", "gauge_years", "green_p90",
          "model_class", "water_floor", "borrowed_via", "water_by_gauge", "water_rule"]       # (the last two: scoring.py)
@@ -1482,7 +1489,8 @@ props = pd.DataFrame({
     "tr": [" · ".join(x for x in (t if isinstance(t, str) else "", b if isinstance(b, str) and b != t else "",
                                   e if isinstance(e, str) else "") if x)
            for t, b, e in zip(s_show.trout_water, s_show.brook_water, s_show.trout_ev)],
-    "flags": [" · ".join(x for x in (pb if isinstance(pb, str) else "",
+    "flags": [" · ".join(x for x in (f"⚠ {wrl}" if isinstance(wrl, str) else "",
+                                     pb if isinstance(pb, str) else "",
                                      f"⚠ critical habitat: {c}" if isinstance(c, str) else "",
                                      f"{w} (no bikes)" if isinstance(w, str) else "",
                                      f"⚠ {a}" if isinstance(a, str) else
@@ -1493,7 +1501,7 @@ props = pd.DataFrame({
                                       "fish score × 0.2" if cw == "buried" else
                                       "built channel (aqueduct, canal or flood-control channel by name): fish score × 0.2")
                                      if ch < 1 else "") if x)
-              for pb, c, w, o, a, ch, cw in zip(s_show.public_bed, s_show.crit_habitat, s_show.wilderness,
+              for wrl, pb, c, w, o, a, ch, cw in zip(s_show.water_rule, s_show.public_bed, s_show.crit_habitat, s_show.wilderness,
                                                 s_show.non_fs_land, s_show.cpad_access, s_show.channel_factor,
                                                 s_show["channel_why"] if "channel_why" in s_show else [None] * len(s_show))],
     # where the reach stands among this area's reaches (scores aren't comparable between areas)
@@ -2426,6 +2434,26 @@ if closures is not None and len(closures):
                                                           "End / reopen", "Approach times", "Source"])).add_to(m)
     X3D["closures"] = gj(c_show[["road", "from", "to", "severity", "reason", "when", "start", "end", "times", "source", "geometry"]])
     X3D["closures_fetched"] = str(fetched)
+if agate is not None and len(agate):
+    a_show = agate.assign(**{c: agate[c].fillna("") for c in ("road", "reason", "times", "source")},
+                          geometry=r6(agate.geometry))
+    folium.GeoJson(a_show[["road", "reason", "times", "source", "gate", "geometry"]].to_json(),
+                   name="<span style='color:#862e9c'>▬</span> Gated roads and gates (agencies)", show=False,
+                   style_function=lambda f: {"color": "#862e9c", "weight": 4 if f["properties"]["gate"] == "closed" else 3,
+                                             "opacity": 0.85,
+                                             "dashArray": None if f["properties"]["gate"] == "closed" else "6 5"},
+                   tooltip=folium.GeoJsonTooltip(["road", "reason", "times", "source"],
+                                                 aliases=["Road", "Closed", "Approach times", "Source"])).add_to(m)
+if orders is not None and len(orders):
+    o_show = orders.assign(**{c: orders[c].fillna("") for c in ("name", "kind", "reason", "start", "end", "source")},
+                           geometry=r6(orders.geometry))
+    folium.GeoJson(o_show[["name", "kind", "reason", "start", "end", "source", "geometry"]].to_json(),
+                   name="<span style='color:#c92a2a'>▧</span> Closure orders (forests, parks)", show=False,
+                   style_function=lambda f: {"color": "#c92a2a", "weight": 2, "dashArray": "6 4", "fillColor": "#c92a2a",
+                                             "fillOpacity": 0.08},
+                   tooltip=folium.GeoJsonTooltip(["name", "kind", "reason", "start", "end", "source"],
+                                                 aliases=["Order", "Kind", "Details", "From", "Until", "Source"])).add_to(m)
+    X3D["closure_orders"] = gj(o_show[["name", "kind", "reason", "start", "end", "source", "geometry"]])
 if gated is not None and len(gated) and roads_json is None:   # older runs: the access-road layer replaces this
     folium.GeoJson(gated.assign(geometry=shapely.set_precision(gated.geometry.simplify(0.0001).values, 1e-5)).to_json(),
                    name="Gated / no public vehicles (OSM)", show=False,

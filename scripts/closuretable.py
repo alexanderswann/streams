@@ -1,0 +1,222 @@
+"""The agencies' closures beyond 07_road_closures.py's own feeds, as one table (inventory gaps #14, 2026-12-10; the
+ledger, access-closures/ledger.csv in the overview's notes, gives every row read or the reason it isn't).
+
+Four kinds, each a list of entries (state "US" = every map; read only for the states a map crosses):
+  GATES   roads an agency keeps closed to public vehicles, and its gates: a closure with no dates. f(attrs) gives
+          (status, name, reason) or None: status "closed" (shut in mid-July: counted in the approach times, ridden by
+          bike as a closed road) or "season" (opened only in seasons the source doesn't date: shown, not counted)
+  LIVE    current closures from the agencies' ArcGIS layers: f(attrs) gives dict(road, severity, reason, start, end)
+          (severity "full closure", "lane / one-way" or "trail closure"; start and end datetimes or None) or None
+  WZDX    work-zone feeds in the national WZDx format (keyless), read as 07 reads New England Compass's
+  AREAS   closure orders drawn as areas (Forest Service orders, state parks' long-term trail closures): f(attrs) gives
+          dict(name, kind, reason, start, end, link) or None; drawn as their own layer, never cut from the roads (an
+          order's area holds open roads too)
+WATERS (fishing closed to the public, or restricted, on a stream) is read by 11_context.py for the reach popups.
+
+Codes were read from each layer's domains on 2026-12-10 (PGC USE_TYPE A administrative closed, S open seasonally, G
+and P open; GATE_TYPE P public, S seasonal, A administrative; WVDNR PublicMotorAccess 0 closed, 1 open, 2 seasonal;
+Inyo open_closed 1 CLOSED, closuredescription 0 annual winter closure ...).
+"""
+import re, datetime as dt
+import numpy as np
+
+
+def _s(v):
+    if v is None or (isinstance(v, float) and np.isnan(v)):
+        return None
+    v = re.sub(r"\s+", " ", str(v)).strip()
+    return v or None
+
+
+def _ms(v):
+    try:
+        return dt.datetime.fromtimestamp(float(v) / 1000) if v not in (None, "") and not (isinstance(v, float) and np.isnan(v)) else None
+    except (TypeError, ValueError, OverflowError, OSError):
+        return None
+
+
+def E(key, state, url, fields, fn, where="1=1", source=None):
+    return dict(key=key, state=state, url=url, fields=fields, fn=fn, where=where, source=source or key)
+
+
+SEASONS = "opened to vehicles only in set seasons the source doesn't date: not counted"
+
+GATES = [
+    E("PGC game land roads", "PA", "https://pgcmaps.pa.gov/arcgis/rest/services/PGC/NEW_PUBLIC/MapServer/7",
+      "STNAME,SGL,USE_TYPE", lambda r: (
+          ("closed", _s(r.get("STNAME")) or f"State Game Land {_s(r.get('SGL')) or ''} road".strip(),
+           "Game land road closed to vehicle travel (administrative)") if r.get("USE_TYPE") == "A" else
+          ("closed", _s(r.get("STNAME")) or f"State Game Land {_s(r.get('SGL')) or ''} road".strip(),
+           "Game land road open to vehicles only in set seasons (the fall hunting seasons and spring gobbler); "
+           "closed in summer") if r.get("USE_TYPE") == "S" else None),
+      where="USE_TYPE IN ('A','S')", source="Pennsylvania Game Commission"),
+    E("PGC game land gates", "PA", "https://pgcmaps.pa.gov/arcgis/rest/services/PGC/NEW_PUBLIC/MapServer/3",
+      "SGL,GATE_TYPE,CURRENT_,GATE_ID", lambda r: (
+          "closed", f"State Game Land {_s(r.get('SGL')) or ''} gate".strip(),
+          "Administrative gate (closed to vehicles)" if r.get("GATE_TYPE") == "A" else
+          "Seasonal gate (open in set hunting seasons; closed in summer)"),
+      where="CURRENT_='Y' AND GATE_TYPE IN ('A','S')", source="Pennsylvania Game Commission"),
+    E("PA state forest hunting roads", "PA", "https://www.gis.dcnr.pa.gov/agsprod/rest/services/BOF/HuntStateForest/MapServer/9",
+      "Name,Notes", lambda r: ("closed", _s(r.get("Name")) or "State forest gated road",
+                               "State forest gated road, opened to vehicles only for the deer seasons; closed in summer"),
+      source="DCNR Bureau of Forestry"),
+    E("Allegheny NF seasonal roads", "PA", "https://apps.fs.usda.gov/fsgisx02/rest/services/r09/r09anf_RoadStatusDuringHuntingSeason_01/MapServer/0",
+      "id,seasonal", lambda r: ("season", f"FS {_s(r.get('id'))}" if _s(r.get("id")) else "Forest road",
+                                f"Allegheny NF seasonal road, {SEASONS}") if _s(r.get("seasonal")) == "seasonal" else None,
+      source="Allegheny NF (USFS)"),
+    E("Georgia WMA roads", "GA", "https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/WRD_WMA_Public/FeatureServer/12",
+      "PropName,Name,Status,Access", lambda r: (
+          ("closed", _s(r.get("Name")) or f"{(_s(r.get('PropName')) or 'WMA').title()} road",
+           f"WMA road {(_s(r.get('Status')) or 'closed').lower()}") if re.match(r"(?i)closed|no vehicular", _s(r.get("Status")) or "")
+          else ("closed", _s(r.get("Name")) or f"{(_s(r.get('PropName')) or 'WMA').title()} road",
+                "WMA road for administrative use only") if _s(r.get("Access")) == "Administrative"
+          else ("season", _s(r.get("Name")) or f"{(_s(r.get('PropName')) or 'WMA').title()} road",
+                f"WMA road {SEASONS}") if _s(r.get("Access")) == "Seasonal" else None),
+      source="Georgia DNR"),
+    E("NCWRC game land roads", "NC", "https://services1.arcgis.com/YfqBAUM5nWR3yhGP/arcgis/rest/services/GLtrails_roads/FeatureServer/1",
+      "FNAME,GML_RD_TYP,GLNAME", lambda r: (
+          ("closed", _s(r.get("FNAME")) or f"{_s(r.get('GLNAME')) or 'Game land'} road",
+           "Game land road for disabled sportsman permit holders only") if re.match(r"(?i)disabled", _s(r.get("GML_RD_TYP")) or "")
+          else ("season", _s(r.get("FNAME")) or f"{_s(r.get('GLNAME')) or 'Game land'} road",
+                f"Game land hunter access road, {SEASONS}")),
+      source="NC Wildlife Resources Commission"),
+    E("Virginia DWR WMA roads", "VA", "https://services.dwr.virginia.gov/arcgis/rest/services/HUB_Layers/DWR_WMA_Road_Features/FeatureServer/0",
+      "WMA,Name,Type", lambda r: (
+          ("closed", _s(r.get("Name")) or f"{_s(r.get('WMA')) or 'WMA'} road", "WMA road closed to vehicles")
+          if _s(r.get("Type")) == "Closed to Vehicles" else
+          ("season", _s(r.get("Name")) or f"{_s(r.get('WMA')) or 'WMA'} road", f"WMA seasonal road, {SEASONS}")
+          if _s(r.get("Type")) == "Seasonal Road" else None),
+      source="Virginia DWR"),
+    E("Virginia State Parks gates", "VA", "https://services1.arcgis.com/PxUNqSbaWFvFgHnJ/arcgis/rest/services/Gates_AMGMT_phase2_VIEW/FeatureServer/42",
+      "Status", lambda r: ("closed", "State park gate", "Gate normally closed (Virginia State Parks)")
+      if _s(r.get("Status")) == "Normally Closed" else None, source="Virginia DCR"),
+    E("WVDNR roads", "WV", "https://services9.arcgis.com/SQbkdxLkuQJuLGtx/arcgis/rest/services/WVDNR_Roads/FeatureServer/45",
+      "RouteName_09,PublicMotorAccess_WVDNR", lambda r: (
+          ("closed", _s(r.get("RouteName_09")) or "WMA road", "Not open to public motor vehicle use (WVDNR)")
+          if r.get("PublicMotorAccess_WVDNR") == 0 else
+          ("season", _s(r.get("RouteName_09")) or "WMA road", f"Seasonally open to public motor vehicles, {SEASONS[:-17]}")
+          if r.get("PublicMotorAccess_WVDNR") == 2 else None),
+      source="West Virginia DNR"),
+    E("ODF gates", "OR", "https://gis.odf.oregon.gov/ags3/rest/services/Basemaps/ProtectionMap/MapServer/34",
+      "GateName,SeasonUse,AccessDescription", lambda r: (
+          ("closed", _s(r.get("GateName")) or "Forest gate", "Gate closed year-round (Oregon Department of Forestry)")
+          if _s(r.get("SeasonUse")) == "Permanent" else
+          ("season", _s(r.get("GateName")) or "Forest gate", f"Seasonal gate, {SEASONS}")
+          if _s(r.get("SeasonUse")) == "Seasonal" else None),
+      source="Oregon Department of Forestry"),
+]
+
+LIVE = [
+    E("Inyo County", "CA", "https://services.arcgis.com/0jRlQ17Qmni5zEMr/arcgis/rest/services/Road_Closures_edits_view/FeatureServer/2",
+      "inyo_name,open_closed,closuredescription,locationdescription", lambda r: dict(
+          road=_s(r.get("inyo_name")), severity="full closure",
+          reason=" · ".join(x for x in ({"0": "Annual winter closure", "1": "Construction", "2": "Road damaged",
+                                         "3": "Flooding", "4": "Avalanche danger", "5": "Fire", "6": "Emergency closure",
+                                         "7": "Heavy winter conditions"}.get(str(r.get("closuredescription")), ""),
+                                        _s(r.get("locationdescription")) or "") if x),
+          start=None, end=None) if str(r.get("open_closed")) == "1" else None, source="Inyo County"),
+    E("Mono County", "CA", "https://services.arcgis.com/rQj5FcfuWPllzwY8/arcgis/rest/services/Mono_County_Road_Segment_Closures_Public_View/FeatureServer/0",
+      "FullStreetName,Notes,status", lambda r: dict(road=_s(r.get("FullStreetName")), severity="full closure",
+                                                    reason=_s(r.get("Notes")) or "", start=None, end=None)
+      if _s(r.get("status")) == "Closed" else None, source="Mono County"),
+    E("Fresno County", "CA", "https://gisprod10.co.fresno.ca.us/server/rest/services/Hosted/Fresno_County_Road_Closures_Public/FeatureServer/0",
+      "blocknm,locdesc,blocktype,comment,fullclose,active,startdate,enddate", lambda r: dict(
+          road=_s(r.get("blocknm")), severity="full closure" if _s(r.get("fullclose")) == "Yes" else "lane / one-way",
+          reason=" · ".join(x for x in (_s(r.get("blocktype")), _s(r.get("locdesc")), _s(r.get("comment"))) if x),
+          start=_ms(r.get("startdate")), end=_ms(r.get("enddate"))) if _s(r.get("active")) == "Yes" else None,
+      source="Fresno County"),
+    E("Oregon state forest closures", "OR", "https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/Road_Closures/FeatureServer/5",
+      "Incident_Name,Comments,Status", lambda r: dict(road=_s(r.get("Incident_Name")), severity="full closure",
+                                                      reason=_s(r.get("Comments")) or "", start=None, end=None)
+      if _s(r.get("Status")) == "Actual" else None, source="Oregon Department of Forestry"),
+    E("WSDOT road alerts", "WA", "https://data.wsdot.wa.gov/arcgis/rest/services/TravelInformation/TravelInfoRoadAlerts/FeatureServer/2",
+      "Road,HeadlineMessage,EventCategoryDescription,RoadClosedFlag", lambda r: dict(
+          road=_s(r.get("Road")), severity="full closure",
+          reason=" · ".join(x for x in (_s(r.get("EventCategoryDescription")), _s(r.get("HeadlineMessage"))) if x),
+          start=None, end=None) if str(r.get("RoadClosedFlag")).lower() in ("1", "true", "y", "yes") else None,
+      source="WSDOT"),
+    E("Clark County WA", "WA", "https://gis.clark.wa.gov/arcgisfed/rest/services/Hosted/RoadClosures_public_0f5e6cf1378b4b1b97cf533967f0b7bd/FeatureServer/0",
+      "street,reason,accessallowed,description,starttime,endtime,activeincid", lambda r: dict(
+          road=_s(r.get("street")), severity="full closure",
+          reason=" · ".join(x for x in (_s(r.get("reason")), _s(r.get("description")),
+                                        f"access: {_s(r.get('accessallowed'))}" if _s(r.get("accessallowed")) else "") if x),
+          start=_ms(r.get("starttime")), end=_ms(r.get("endtime"))) if _s(r.get("activeincid")) == "Yes" else None,
+      source="Clark County, WA"),
+    E("SCDOT closed bridges", "SC", "https://services1.arcgis.com/VaY7cY9pvUYUP1Lf/arcgis/rest/services/Bridges_Closed_To_Travel/FeatureServer/0",
+      "CROSSING,LOCATION,ONRteTypNa,ONRteNum", lambda r: dict(
+          road=" ".join(x for x in (_s(r.get("ONRteTypNa")), _s(r.get("ONRteNum"))) if x) or _s(r.get("LOCATION")),
+          severity="full closure", reason=f"Bridge closed to travel over {_s(r.get('CROSSING')) or 'a crossing'}",
+          start=None, end=None), source="SCDOT"),
+    # the yearly National Bridge Inventory: a bridge coded K (closed to all traffic) over water only (a creek, a river:
+    # its point closes every road through a 60 m ring, so one over another road would close that road too)
+    E("NBI closed bridges", "US", "https://services.arcgis.com/xOi1kZaI0eWDREZv/arcgis/rest/services/NTAD_National_Bridge_Inventory/FeatureServer/0",
+      "FACILITY_CARRIED_007,FEATURES_DESC_006A,LOCATION_009,OPEN_CLOSED_POSTED_041", lambda r: dict(
+          road=(_s(r.get("FACILITY_CARRIED_007")) or "").strip("'\" ") or None, severity="full closure",
+          reason=f"Bridge closed to all traffic over {(_s(r.get('FEATURES_DESC_006A')) or '').strip(chr(39) + chr(34) + ' ').title()} "
+                 "(National Bridge Inventory, yearly)", start=None, end=None)
+      if re.search(r"(?i)\b(creek|river|run|branch|fork|brook|stream|kill|cr\.?|riv\.?|br\.?|trib\w*)\b",
+                   _s(r.get("FEATURES_DESC_006A")) or "") else None,
+      where="OPEN_CLOSED_POSTED_041='K'", source="FHWA National Bridge Inventory"),
+    E("Washington State Parks winter closures", "WA", "https://services5.arcgis.com/4LKAHwqnBooVDUlX/arcgis/rest/services/Temporary_Closure_(Public)/FeatureServer/0",
+      "Name", lambda r: dict(road=_s(r.get("Name")), severity="trail closure", reason="Winter trail closure", start=None,
+                             end=None), source="Washington State Parks"),
+    E("Oroville trail closures", "CA", "https://services.arcgis.com/aa38u6OgfNoCkTJ6/arcgis/rest/services/2024_Trail_Closures/FeatureServer/0",
+      "TrailName,Trailmgmt", lambda r: dict(road=_s(r.get("TrailName")), severity="trail closure",
+                                            reason="Trail closed (Oroville Wildlife Area, California DWR; no end date)",
+                                            start=None, end=None), source="California DWR"),
+    E("VTrans closures", "VT", "https://maps.vtrans.vermont.gov/arcgis/rest/services/Damage/ICS_COPS_Highway_Segment_Closures/MapServer/1",
+      "desc_,startLocation_roadway,CREATE_DATE", lambda r: dict(road=_s(r.get("startLocation_roadway")),
+                                                                severity="full closure", reason=_s(r.get("desc_")) or "",
+                                                                start=_ms(r.get("CREATE_DATE")), end=None),
+      source="VTrans"),
+]
+
+WZDX = [("DelDOT", "DE", "https://wzdx.e-dot.com/del_dot_feed_wzdx_v4.1.geojson"),
+        ("MDOT SHA", "MD", "https://filter.ritis.org/wzdx_v4.1/mdot.geojson"),
+        ("WSDOT", "WA", "https://wzdx.wsdot.wa.gov/api/v4/WorkZoneFeed")]
+
+AREAS = [
+    E("R04 forest orders", "US", "https://apps.fs.usda.gov/fsgisx02/rest/services/r04/R04_Alerts_And_Closures_01/MapServer/0",
+      "forestname,ordername,ordernum,ordertype,description,startdate,enddate,rescinddate,hyperlink,temporaltype",
+      lambda r: dict(name=_s(r.get("ordername")), kind=_s(r.get("ordertype")),
+                     reason=" · ".join(x for x in (_s(r.get("forestname")), _s(r.get("ordernum")),
+                                                   _s(r.get("temporaltype")), (_s(r.get("description")) or "")[:200]) if x),
+                     start=_ms(r.get("startdate")), end=_ms(r.get("rescinddate")) or _ms(r.get("enddate")),
+                     link=_s(r.get("hyperlink")))
+      if re.search(r"(?i)closure|prohibition", _s(r.get("ordertype")) or "") else None, source="USFS Region 4"),
+    E("R06 fire closure orders", "US", "https://services1.arcgis.com/gGHDlz6USftL5Pau/arcgis/rest/services/R06_FireClosureOrders_PublicView/FeatureServer/0",
+      "ForestUnit,FireName,ClosureOrderName,ClosureOrderNumber,ClosureDescription,ClosureStatus,ClosureStartDate,ClosureEndDate",
+      lambda r: dict(name=_s(r.get("ClosureOrderName")) or _s(r.get("FireName")), kind="Fire closure",
+                     reason=" · ".join(x for x in (_s(r.get("ForestUnit")), _s(r.get("ClosureOrderNumber")),
+                                                   (_s(r.get("ClosureDescription")) or "")[:200]) if x),
+                     start=_ms(r.get("ClosureStartDate")), end=_ms(r.get("ClosureEndDate")), link=None)
+      if _s(r.get("ClosureStatus")) in ("Active", "Signed") else None, source="USFS Region 6"),
+    E("Angeles District trail closures", "CA", "https://services2.arcgis.com/AhxrK3F6WM8ECvDi/arcgis/rest/services/Angeles_Long_Term_Trail_Closures/FeatureServer/0",
+      "*", lambda r: dict(name="Long-term trail closure", kind="Trail closure",
+                          reason="California State Parks, Angeles District (fire area; no dates)", start=None, end=None,
+                          link=None), source="California State Parks"),
+]
+
+WATERS = [
+    E("Cherokee enrolled-only waters", "NC", "https://services.arcgis.com/IT5YbezrAr6F9SXt/arcgis/rest/services/Fish_Zone_Enrolled_Only/FeatureServer/0",
+      "Stream_Name,Zone", lambda r: (_s(r.get("Stream_Name")),
+                                     "Closed to the public: fishing for enrolled members of the Eastern Band of Cherokee "
+                                     "Indians only (EBCI Fisheries)"), source="EBCI Fish & Wildlife"),
+    E("PA special waters", "PA", "https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/Special_Waters/MapServer/1",
+      "Wtrname,Children,Dis_Only,Area_Description", lambda r: (_s(r.get("Wtrname")), "Restricted: " + " and ".join(
+          x for x in ("children only" if _s(r.get("Children")) in ("Y", "Yes", "1") else "",
+                      "anglers with disabilities only" if _s(r.get("Dis_Only")) in ("Y", "Yes", "1") else "") if x)
+          + " (PFBC)") if (_s(r.get("Children")) in ("Y", "Yes", "1") or _s(r.get("Dis_Only")) in ("Y", "Yes", "1"))
+      else None, source="PFBC"),
+    E("RI trout waters pre-season", "RI", "https://services1.arcgis.com/HAt3zp2GOzn12Lxk/arcgis/rest/services/RIDEM_Outdoor_Recreation_Map_v2_WFL1/FeatureServer/4",
+      "NAME", lambda r: (_s(r.get("NAME")), "Closed to all fishing from March 1 to the April opening day (Rhode Island "
+                                           "designated trout water, RIDEM)"), source="RIDEM"),
+    E("CDFW emergency regulations", "CA", "https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/regLinkFishing/FeatureServer/5",
+      "verbatim", lambda r: (None, f"Fishing regulation notice: {(_s(r.get('verbatim')) or '')[:200]} (CDFW)")
+      if _s(r.get("verbatim")) else None, source="CDFW"),
+]
+
+
+def take(specs, states):
+    """The entries for `states` (and the national ones)."""
+    return [s for s in specs if s["state"] == "US" or s["state"] in states]
