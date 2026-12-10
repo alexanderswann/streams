@@ -721,6 +721,25 @@ else:                                       # boxes laid by hand: a box without 
                        for k, r in A["ranges"].items()}
 if "sources" not in A:
     A["sources"] = tuple(WORKED_OUT.get("sources", ()))
+if A.get("crs") and A.get("ranges"):
+    # A hand list is the worked-out list plus its own extras (2026-12-03: n_georgia's hand list missed nc_trout and
+    # tn_trout although its boxes reach North Carolina and Tennessee; the overview's "a map never misses a state it
+    # crosses"): every source covering the area's states and boxes, as 00_area.py works them out (sources.covering),
+    # is added to it; so is a worked-out list written before a source was registered (area.json is rewritten only
+    # when 00_area.py runs). The states: 00_area.py's (clip_state's where the area stops at a state line), else, before it
+    # has run, the 12 maps' own (sources.HAND); the boxes: the area's own, in lon/lat.
+    def _derived_sources():
+        import derive as _dv, sources as _src
+        st = tuple(WORKED_OUT.get("states") or _src.HAND["gnis_states"].get(AREA, ()))
+        cs = A.get("clip_state")
+        if cs and not WORKED_OUT.get("states"):
+            st = tuple(x for x in st if x in ((cs,) if isinstance(cs, str) else tuple(cs)))
+        try:
+            o = _dv.outline_ll(dict(A, outline=AREAS[AREA].get("outline")))
+        except SystemExit:
+            return ()
+        return _dv.area_sources(o, st)
+    A["sources"] = tuple(A["sources"]) + tuple(x for x in _derived_sources() if x not in A["sources"])
 # the states the area reaches into (derive.states; only clip_state's where the area stops at a state line); () until
 # 00_area.py has run. The 12 maps of 2026-11-22 keep their own per-area tables (sources.HAND) until B2.
 AREA_STATES = tuple(WORKED_OUT.get("states", ()))
