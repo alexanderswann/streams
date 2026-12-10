@@ -36,7 +36,9 @@ Writes data/raw/_shared/access_roads.gpkg and data/raw/_shared/parking_trailhead
 Map attribution: (c) OpenStreetMap contributors (ODbL), USFS.
 """
 import os, re, html, json, time, numpy as np, pandas as pd, geopandas as gpd, shapely
-from config import REGIONS, CRS, ROOT, SHARED, SHARED_DERIVED, has, MIN_RELIEF_M
+from config import REGIONS, CRS, ROOT, SHARED, SHARED_DERIVED, has
+from areaterrain import min_relief_m
+MIN_RELIEF_M = min_relief_m()     # worked out from the map's own creeks' relief (areaterrain.py)
 from geomatch import overpass, esri, relief_at, follow, wilderness_path
 import netfetch
 import trailrules, accesspoints

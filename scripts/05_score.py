@@ -9,6 +9,8 @@ from matplotlib import cm, colors
 from PIL import Image
 from rasterio import features
 from config import *
+from areaterrain import artificial_path
+ARTIFICIAL_PATH = artificial_path()     # NHD artificial paths: "other" on a map of dry washes (areaterrain.py)
 import areaclip
 
 MAP_MIN_KM2 = 1.0   # draw every channel draining >= 1 km^2 ...
@@ -1602,7 +1604,7 @@ def band(x, lo, hi, soft):  # 1 inside [lo,hi], linear falloff over `soft`
     return np.clip(1 - np.clip(np.maximum(lo - x, x - hi), 0, None) / soft, 0, 1)
 water = s.flow.map({"perennial": 1.0, "intermittent": 0.35, "unmapped": 0.15, "ephemeral": 0.05, "other": 0.3})
 size = np.clip(np.log10(s.area_km2) / np.log10(50), 0, 1)        # 1 km2 -> 0, 50+ km2 -> 1
-cold = band(s.elev_m, *ELEV_BAND) if ELEV_BAND else 1.0           # trout-friendly elevation (LA; first pass only)
+cold = 1.0     # (first pass only; no map's elevation band since 2026-12-03: scoring.score() reads the water's temperature)
 grad = band(s.gradient_pct, 1, 8, 10)                             # pool-riffle to step-pool
 remote = np.clip(s.road_m / 2000, 0, 1)                           # 2 km+ from a public road
 s["fish_score"] = (100 * water * (0.35 * size + 0.25 * cold + 0.15 * grad + 0.25 * remote)).round(0)
