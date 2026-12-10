@@ -13,8 +13,11 @@ status  the source's own word when the site is closed or limited ("closed", "sea
 
 Sources, by the states an area's boxes reach into (sources.pick("gnis_states")), each credited in credits.py with its
 terms; a source whose terms forbid reuse, or ask to be contacted first, is left out (New York DEC's ArcGIS layers:
-data.ny.gov's copies are used; MassWildlife's own access layer; West Virginia DNR's, which forbids passing on its data;
-Maryland DNR's public water access has no site in any map's boxes and is left out until one does):
+data.ny.gov's copies are used; MassWildlife's own access layer; Maryland DNR's public water access has no site in any
+map's boxes and is left out until one does). West Virginia DNR's public fishing access sites are read (2026-12-10): its
+terms allow derivative use with credit and a link, ask that no exact copy of the whole dataset be passed on, that
+nothing be shown as an official WVDNR product or endorsed by it, and that a public application carry a disclaimer
+(credits.py); the earlier note here that it "forbids passing on its data" misread them:
     all     USFS recreation sites (fishing and boating sites), the National Park Service's points of interest (boat
             launches, canoe and kayak access, water access), TVA's boat ramps
     CA      CDFW's fishing guide: the public boat launches (California's Division of Boating and Waterways survey)
@@ -25,6 +28,7 @@ Maryland DNR's public water access has no site in any map's boxes and is left ou
     NC      NCWRC's boating access areas and public fishing areas
     TN      TWRA's access sites (boat launches and fishing sites)
     VA      Virginia DWR's boating access locations
+    WV      West Virginia DNR's public fishing access sites (its own sites; reduced to these fields)
     PA      PFBC's fishing and boating access areas (credit PFBC; the data are reduced to these fields)
     DE      DNREC's fishing access (FirstMap)
     CT      CT DEEP's boat launches
@@ -295,6 +299,21 @@ def vadwr(bb):
                 note=v.Type_of_Ramp.map(clean))
 
 
+WVDNR = ("https://services9.arcgis.com/SQbkdxLkuQJuLGtx/arcgis/rest/services/West_Virginia_Public_Fishing_Access_Sites/"
+         "FeatureServer/28")
+def wvdnr(bb):
+    """West Virginia DNR's public fishing access sites (ramps, carry-down launches, fishing sites, their parking)."""
+    w = _g(WVDNR, bb, "SiteName,Waterbody,AccessType,ParkingType,ParkingLot")
+    if w is None:
+        return None
+    at = w.AccessType.fillna("").astype(str)
+    atype = np.select([at.str.contains("Ramp"), at.str.contains("Carry|Slide")], ["boat ramp", "hand launch"], "walk-in access")
+    park = [True if str(p_) in ("Lot", "Pull-Off") or str(l_) == "Yes" else False if str(p_) == "None" else None
+            for p_, l_ in zip(w.ParkingType, w.ParkingLot)]
+    return _out(w, name=w.SiteName.map(_title), atype=atype, water=w.Waterbody.map(_title), source="West Virginia DNR",
+                url="https://wvdnr.gov/fishing/", parking=park, note=at.where(at.ne(""), None))
+
+
 def ctdeep(bb):
     """CT DEEP's boat launches (trailered and car-top)."""
     c = _g(CTDEEP, bb, "LAUNCHNAME,LAUNCHTYPE,LINK")
@@ -405,7 +424,7 @@ def nydec(bb):
 LEFT_OUT = set()
 
 ADAPTERS = {"all": (usfs, nps, tva), "CA": (cdfw,), "WY": (wgfd,), "ID": (idfg,), "GA": (gadnr,), "SC": (scdnr,),
-            "NC": (ncwrc,), "TN": (twra,), "VA": (vadwr,), "PA": (pfbc,), "DE": (dnrec,),
+            "NC": (ncwrc,), "TN": (twra,), "VA": (vadwr,), "WV": (wvdnr,), "PA": (pfbc,), "DE": (dnrec,),
             "CT": (ctdeep,), "MA": (maofba,), "RI": (rigis,), "VT": (vtfw,), "NY": (nydec,)}
 
 

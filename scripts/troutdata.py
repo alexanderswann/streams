@@ -839,6 +839,7 @@ def _va_dated():
 # ---- West Virginia (2026-12-03: a quarter of the Lexington map, which read no West Virginia trout water) ----
 WV_STOCKED = ("https://services9.arcgis.com/SQbkdxLkuQJuLGtx/ArcGIS/rest/services/West_Virginia_Stocked_Trout_Streams/"
               "FeatureServer/33")
+WV_B2 = "https://tagis.dep.wv.gov/arcgis/rest/services/WVDEP_enterprise/watershed_assessment/MapServer/21"
 WV_DIST = "https://services6.arcgis.com/cGI8zn9Oo7U9dF6z/arcgis/rest/services/WV_NHD_TroutDistribution/FeatureServer/0"
 WV_DAILY = ("https://docs.google.com/spreadsheets/d/1jSvuo0wXsiUPg0Qppb_XGDqe4SqPP8KRQXIYytCkgHY/gviz/tq"
             "?tqx=out:csv&sheet=Sheet1")
@@ -872,9 +873,23 @@ def _wv():
         wa.append(_waters(ns, ns.Name, ["Wild trout stream, " + str(r).lower() + ", not stocked (WVDNR)" for r in ns.RegType.fillna("special regulation")]))
     s = s[s.StockCode.fillna("").ne("NS") & s.StockCode.fillna("").ne("MD")]
     how = [WV_CODES.get(str(c).strip(), "") for c in s.StockCode]
-    lab = ["WVDNR stocked trout stream" + (f", stocked {h}" if h else "") + (f": {e}" if isinstance(e, str) and e.strip() else "")
-           for h, e in zip(how, s.StockExtent)]
-    _stocked(s, s.Name, "WV", [l_ + " (WVDNR)" for l_ in lab])
+    reg = s.RegType.fillna("").astype(str).str.strip()
+    lab = ["WVDNR stocked trout stream" + (f", stocked {h}" if h else "")
+           + (f", {r_.lower()}" if r_ and r_ != "General" else "") + (f": {e}" if isinstance(e, str) and e.strip() else "")
+           for h, r_, e in zip(how, reg, s.StockExtent)]
+    dh_ = reg.str.contains("Delayed", case=False).values
+    _stocked(s, s.Name, np.where(dh_, "WV:DH", "WV"), [l_ + " (WVDNR)" for l_ in lab], dh=dh_)
+    # the regulation waters it stocks (catch-and-release, fly-fishing only, delayed harvest, children and Class Q):
+    # designated trout water, as other states' special-regulation streams are (2026-12-10)
+    rg = s[reg.ne("") & reg.ne("General") & ~reg.str.contains("Maryland", case=False)]
+    if len(rg):
+        wa.append(_waters(rg, rg.Name, [f"Trout water, {str(r_).lower()} (WVDNR)" for r_ in rg.RegType]))
+    # WVDEP's designated trout use (Category B2 trout waters, 47CSR2): the whole stream, or part of it (its extent)
+    b2 = fetch("wv_b2_trout", WV_B2, fields="wv_strname,trout_e_p,trout_rch")
+    if len(b2):
+        wa.append(_waters(b2, b2.wv_strname.fillna("").str.title(),
+                          ["Trout water, designated use B2 (WVDEP)" + (f": {str(x).strip().lower()}" if isinstance(x, str) and x.strip() else "")
+                           for x in b2.trout_rch]))
     _lists.extend(dict(state="WV", source="WVDNR's stocked trout streams", year=THIS_YEAR, water=str(n_).strip(),
                        where=str(e_ or n_), species="trout", geometry=g_) for n_, e_, g_ in zip(s.Name, s.StockExtent, s.geometry))
     ev = [_ev(s, "WVDNR stocking", s.Name, THIS_YEAR, True, lab)]
@@ -1742,7 +1757,15 @@ def _streamnet():
 # ---- Pennsylvania ----
 PFBC = "https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services"
 # PFBC's Class A wild trout layer: its own map services leave it out, DCNR's Conservation Explorer serves it
-PA_CLASS_A = "https://conservationexplorer.dcnr.pa.gov/arcgis/rest/services/PA_Public/ClassAStreams/MapServer/0"
+# PFBC's own Class A layer (2026-12-10: newer than DCNR's copy, which the map read until then)
+PA_CLASS_A = f"{PFBC}/County_Guide_SQL_MSL/MapServer/6"
+PA_CH93 = "https://gis.dep.pa.gov/depgisprd/rest/services/DesignatedUseStreams_CH93/MapServer/0"
+PA_CH93_EXIST = "https://gis.dep.pa.gov/depgisprd/rest/services/Surface_Existing/MapServer/0"
+PA_WILD_CANDIDATES = ("https://www.pa.gov/content/dam/copapwp-pagov/en/fishandboat/documents/fishing/all-about-fish/"
+                      "catch-pa-fish/trout/wildtroutstreamsbeingconsidered.pdf")
+# Chapter 93's uses that name trout (25 Pa. Code 93.3: cold water fishes "including the family Salmonidae", trout
+# stocking): designated trout water; the warm-water ones are left out
+PA_TROUT_USES = r"\b(?:CWF|EV|TSF)\b"
 
 
 def _pfbc_stocked():
@@ -1757,14 +1780,71 @@ def _pfbc_stocked():
     return (max(yrs), yrs[max(yrs)]) if yrs else (None, None)
 
 
+def _pa_wild_candidates():
+    """PFBC's "Streams Being Considered for Wild Trout Designation" (a PDF list: each stream its survey found wild
+    trout in, with the sample date and the site's coordinates, not yet on the wild trout lists; 528 streams, 1976-2026):
+    a trout record at each site (2026-12-10: 386 of them in central_pa, on no list the map read)."""
+    key = "pa-wild-trout-candidates"
+    try:
+        d = netfetch.fresh_copy(key, 30) or netfetch.last_good(key, lambda: {"text": "\n".join(
+            pg.extract_text() or "" for pg in __import__("pypdf").PdfReader(io.BytesIO(netfetch.get(
+                PA_WILD_CANDIDATES, headers=UA, timeout=(20, 180)).content)).pages)}, "PFBC's streams being considered for wild trout")
+    except netfetch.NetworkDown:
+        raise
+    except (requests.RequestException, ValueError, ImportError) as e:
+        print(f"NOTE: PFBC's streams being considered for wild trout not read ({netfetch._short(e)})")
+        return []
+    ROW = re.compile(r"^(.+?)\s+(\d{1,2}/\d{1,2}/\d{4})\s+(\d{2}\.\d+)\s+(-\d{2}\.\d+)\s+(\d{1,2}/\d{1,2}/\d{4})")
+    STREAM = r"\b(?:Creek|Run|Branch|River|Brook|Fork|Hollow|Spring|Gap|Kill|Draft|Lick|State)\b(?:\s*\([^)]*\))?"
+    rows = []
+    for ln in d["text"].splitlines():
+        m = ROW.match(ln.strip())
+        if not m:
+            continue
+        head = m.group(1).split(None, 1)[1] if len(m.group(1).split()) > 1 else m.group(1)   # less the county
+        water = head
+        for e in [x.end() for x in re.finditer(STREAM, head)]:      # the water ends at its first stream word, unless
+            w_ = head[:e].strip()                                       # that leaves a bare "East Branch", "North Fork"
+            if head[e:].strip() and not re.fullmatch(r"(?:East|West|North|South|Middle|Little|Right|Left)\s+(?:Branch|Fork|Run)", w_):
+                water = w_
+                break
+        rows.append(dict(water=water, year=int(m.group(2)[-4:]), lat=float(m.group(3)), lon=float(m.group(4)),
+                         label=f"PFBC survey {m.group(2)[-4:]}: wild trout (stream being considered for wild trout designation)"))
+    if not rows:
+        return []
+    t = pd.DataFrame(rows)
+    g = gpd.GeoDataFrame(t, geometry=gpd.points_from_xy(t.lon, t.lat), crs=4326).to_crs(CRS)
+    g = g[g.intersects(_area_u)]
+    if not len(g):
+        return []
+    return [_ev(g, "PFBC survey", g.water, g.year.values, True, g.label.values, lake=False)]
+
+
 def _pa():
     ev, wa = [], []
-    a = fetch("pa_class_a", PA_CLASS_A, fields="WtrName,Fishery")
+    a = fetch("pa_class_a_pfbc", PA_CLASS_A, fields="WtrName,Fishery")
     if len(a):
         # Fishery: "Brown", "Brook", "Mixed Brook/Brown", "Wild Brown Trout Fishery"
         fish = a.Fishery.fillna("").str.replace(r"(?i)^wild\s+|\s*trout fishery$", "", regex=True).str.strip().str.lower()
         wa.append(_waters(a, a.WtrName, ["Class A wild trout stream" + (f" ({f_} trout)" if f_ else "") + " (PFBC)"
                                          for f_ in fish], brook=fish.str.contains("brook").values))
+    # PA DEP's Chapter 93 designated uses (2026-12-10): a stream designated for cold water fishes (CWF, HQ-CWF, EV) or
+    # trout stocking (TSF, HQ-TSF) is designated trout water; and its existing uses where DEP has evaluated a stream
+    # (HQ or EV, with the qualifier that earned it: "Class A wild trout")
+    c = fetch("pa_ch93_trout", PA_CH93, where="USE_DESCRIPTION LIKE '%CWF%' OR USE_DESCRIPTION LIKE '%EV(%' OR "
+              "USE_DESCRIPTION LIKE '%TSF%'", fields="GNIS_NAME,USE_DESCRIPTION")
+    if len(c):
+        c = c[c.USE_DESCRIPTION.fillna("").str.contains(PA_TROUT_USES)]
+        wa.append(_waters(c, c.GNIS_NAME.fillna(""), [f"Designated use {str(u).split('(')[0].strip()}: "
+                                                    f"{str(u).split('(')[-1].rstrip(')').lower()} (PA DEP Chapter 93)" for u in c.USE_DESCRIPTION]))
+    x = fetch("pa_ch93_existing", PA_CH93_EXIST, fields="GNIS_NAME,USE_DESCRIPTION,QUALIFIER")
+    if len(x):
+        x = x[x.USE_DESCRIPTION.fillna("").str.contains(PA_TROUT_USES)]
+        wa.append(_waters(x, x.GNIS_NAME.fillna(""), [f"Existing use {str(u).split('(')[0].strip()}"
+                                                    + (f": {str(q).strip().lower()}" if isinstance(q, str) and q.strip() else "")
+                                                    + " (PA DEP Chapter 93)" for u, q in zip(x.USE_DESCRIPTION, x.QUALIFIER)],
+                          brook=x.QUALIFIER.fillna("").str.contains("brook", case=False).values))
+    ev += _pa_wild_candidates()
     n = fetch("pa_natural_repro", f"{PFBC}/Trout_NaturalReproduction/MapServer/0", fields="WtrName,Limits")
     if len(n):
         wa.append(_waters(n, n.WtrName, "Wild trout stream: natural reproduction (PFBC)"))

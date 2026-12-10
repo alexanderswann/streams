@@ -119,6 +119,7 @@ BATHYMETRY = {
     "usgs_little_rock": dict(what="USGS survey of Little Rock Reservoir (LA)", boxes=((-118.06, 34.46, -117.98, 34.50),)),
     "dcnr_bands": dict(what="Pennsylvania DCNR depth bands", states=("PA",)),
     "usgs_chambers": dict(what="USGS survey of Chambers Lake (PA)", boxes=((-75.88, 40.01, -75.82, 40.05),)),
+    "wv_contours": dict(what="WVDNR public fishing lake depth contours (sonar, 2011-2024)", states=("WV",)),
 }
 
 # ---- the states whose own lake lists lakesources.py reads (access, rules, designations; listed trout lakes) ----

@@ -424,11 +424,19 @@ SOURCES = [
     S("wvdnr", "trout", "West Virginia Division of Natural Resources", "West Virginia Division of Natural Resources",
       "https://wvdnr.gov/fishing/fish-stocking/",
       "Its trout distribution on NHDPlus reaches (verified and high-likelihood trout water), its stocked trout streams "
-      "and regulation streams (the stretch stocked and how often) and its daily list of the waters stocked each day "
-      "(the public sheet behind its fish-stocking page).",
-      "Stocked water, its stocking dates and season for the stocked-trout score.", "src:wv_trout",
-      "No licence stated (checked 2026-12-03).", None, "West Virginia Division of Natural Resources",
-      hosts=("services9.arcgis.com/sqbkdxlkuqjulgtx", "docs.google.com/spreadsheets/d/1jsvuo0wxsiupg0qppb_xgdqe4sqpp8krqxiyytckghy",
+      "and coldwater regulations (the stretch stocked, how often, catch-and-release, fly-fishing only, delayed "
+      "harvest), its daily list of the waters stocked each day (the public sheet behind its fish-stocking page), its "
+      "public fishing access sites and its public fishing lake depth contours.",
+      "Trout waters, stocked water and its stocking dates and season for the stocked-trout score" + _acc("wvdnr", "; its "
+      "public fishing access sites as official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" "
+      "layer, where routes may start)") + "; the depths of West Virginia's public fishing lakes.", "src:wv_trout",
+      "WVDNR's terms for its GIS data (checked 2026-12-10): use and derivative products allowed with credit to the West "
+      "Virginia Division of Natural Resources and a link to it; no exact copy of a whole dataset passed on; not an "
+      "official WVDNR product, and no endorsement by WVDNR implied. Information may change: check current regulations "
+      "and conditions with WVDNR (https://wvdnr.gov/).",
+      "https://www.arcgis.com/home/item.html?id=6ece3d6f397c41c7ac44071b1e8307da",
+      "West Virginia Division of Natural Resources (https://wvdnr.gov/)",
+      hosts=("services9.arcgis.com/sqbkdxlkuqjulgtx", "wvdnr.gov", "www.arcgis.com/sharing/rest/content/items/217289890c2445c7bb3f7b22d5a2b0d5", "docs.google.com/spreadsheets/d/1jsvuo0wxsiupg0qppb_xgdqe4sqpp8krqxiyytckghy",
              "services6.arcgis.com/cgi8zn9oo7u9df6z/arcgis/rest/services/wv_nhd_troutdistribution")),
     S("masswildlife", "trout", "MassWildlife trout stocking report", "Massachusetts Division of Fisheries and Wildlife",
       "https://www.mass.gov/info-details/trout-stocking-report",
@@ -533,6 +541,18 @@ SOURCES = [
       "Collected and kept (every species) for a map in the state; no map reads it yet.",
       "the collected stocking records (stock_collect.py)", "No licence stated (checked 2026-12-03).", None, "New Mexico Department of Game and Fish",
       hosts=('wildlife.dgf.nm.gov',)),
+    S("padep_ch93", "trout", "Pennsylvania Chapter 93 stream uses", "Pennsylvania Department of Environmental Protection",
+      "https://www.dep.pa.gov/Business/Water/CleanWater/WaterQuality/Pages/default.aspx",
+      "Chapter 93's designated uses of every stream (cold water fishes, high quality, exceptional value, trout "
+      "stocking) and the existing uses DEP has evaluated, with the qualifier that earned them.",
+      "Designated trout water: streams designated for cold water fishes or trout stocking, and their labels.",
+      "src:pa_trout", "No licence stated (checked 2026-12-10).", None, "Pennsylvania Department of Environmental Protection",
+      hosts=("gis.dep.pa.gov",)),
+    S("wvdep_b2", "trout", "West Virginia designated trout use streams", "West Virginia Department of Environmental Protection",
+      "https://dep.wv.gov/WWE/Programs/wqs/Pages/default.aspx",
+      "The streams designated for trout use (Category B2 trout waters, 47CSR2), whole or in part.",
+      "Designated trout water and its label.", "src:wv_trout", "No licence stated (checked 2026-12-10).", None,
+      "West Virginia Department of Environmental Protection", hosts=("tagis.dep.wv.gov",)),
     S("ctdeep_daily", "trout", "CT DEEP current stocking report", "Connecticut Department of Energy and Environmental Protection",
       "https://portal.ct.gov/-/media/deep/fishing/weekly_reports/currentstockingreport.pdf",
       "This season's trout and salmon stockings by water and town, with the dates stocked (\"The Daily Cast\").",

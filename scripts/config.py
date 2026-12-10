@@ -728,7 +728,7 @@ if A.get("crs") and A.get("ranges"):
     # is added to it; so is a worked-out list written before a source was registered (area.json is rewritten only
     # when 00_area.py runs). The states: 00_area.py's (clip_state's where the area stops at a state line), else, before it
     # has run, the 12 maps' own (sources.HAND); the boxes: the area's own, in lon/lat.
-    def _derived_sources():
+    def _derived_sources(kind="sources"):
         import derive as _dv, sources as _src
         st = tuple(WORKED_OUT.get("states") or _src.HAND["gnis_states"].get(AREA, ()))
         cs = A.get("clip_state")
@@ -738,8 +738,12 @@ if A.get("crs") and A.get("ranges"):
             o = _dv.outline_ll(dict(A, outline=AREAS[AREA].get("outline")))
         except SystemExit:
             return ()
-        return _dv.area_sources(o, st)
+        return _dv.area_sources(o, st) if kind == "sources" else _dv.bathymetry(o, st)
     A["sources"] = tuple(A["sources"]) + tuple(x for x in _derived_sources() if x not in A["sources"])
+    # the depth surveys the same way (lake_bathymetry.py adds them to the 12 maps' hand-picked ones, 2026-12-10)
+    DERIVED_BATHYMETRY = tuple(_derived_sources("bathymetry"))
+else:
+    DERIVED_BATHYMETRY = ()
 # the states the area reaches into (derive.states; only clip_state's where the area stops at a state line); () until
 # 00_area.py has run. The 12 maps of 2026-11-22 keep their own per-area tables (sources.HAND) until B2.
 AREA_STATES = tuple(WORKED_OUT.get("states", ()))

@@ -26,7 +26,7 @@ import os, re, json, requests, numpy as np, pandas as pd, geopandas as gpd, shap
 import netfetch
 from rasterio import features
 from rasterio.transform import from_origin
-from config import AREA, REGIONS, CRS, SHARED, SHARED_DERIVED, WORKED_OUT
+from config import AREA, REGIONS, CRS, SHARED, SHARED_DERIVED, WORKED_OUT, DERIVED_BATHYMETRY
 import sources
 import areaclip
 from units import ft, acres  # the depth notes the map popups show are in feet and acres (units.py)
@@ -67,6 +67,48 @@ def ct_contours(lk, bounds_ll):
                  for f, geo in zip(d.DEPTH_FT, d.geometry)]
         facts[lid] = dict(max_ft=dmax, mean_ft=None, src=src, note=f"deepest contour {dmax:g} ft: the bottom is a little deeper",
                           survey_name=d.WBNAME.mode().iat[0] if d.WBNAME.notna().any() else None)
+    return rows, facts
+
+
+WV = ("https://services9.arcgis.com/SQbkdxLkuQJuLGtx/arcgis/rest/services/West_Virginia_Public_Fishing_Lake_Contours/"
+      "FeatureServer/9")
+WV_ITEM = "https://www.arcgis.com/sharing/rest/content/items/217289890c2445c7bb3f7b22d5a2b0d5"
+def wv_contours(lk, bounds_ll):
+    """(contour rows, {lid: depth facts}) from WVDNR's public fishing lake contours: 1-ft depth contours of 72 lakes from
+    sonar surveys of 2011-2024 (ReefMaster), kept at the map's contour step (step_ft); each lake's survey year from the
+    item's own list ("Anderson Lake - WVDNR - 2023"). WVDNR's terms: credit and a link, no exact copy passed on
+    (credits.py): the map keeps a derived subset."""
+    from geomatch import esri
+    import netfetch
+    g = esri(WV, bounds_ll, "Contour,LakeName")
+    if not len(g):
+        return [], {}
+    years = {}
+    try:
+        d = netfetch.fresh_copy("wv-lake-contours-item", 30) or netfetch.last_good(
+            "wv-lake-contours-item", lambda: netfetch.get(WV_ITEM, params={"f": "json"}, timeout=(20, 60)).json(),
+            "WVDNR's lake contour item")
+        txt = re.sub(r"<[^>]*>", " ", d.get("description") or "")
+        years = {m.group(1).strip().lower(): int(m.group(2))
+                 for m in re.finditer(r"([A-Z][\w .'()-]+?)\s+-\s+(?:WVDNR|WVU|WVDEP)[\w /]*\s+-\s+(\d{4})", txt)}
+    except Exception:                    # noqa: BLE001 (no year: the source line says so)
+        pass
+    g = gpd.GeoDataFrame(g, crs=4326).to_crs(CRS)
+    g = g[pd.to_numeric(g.Contour, errors="coerce") > 0]
+    j = gpd.sjoin(g, lk[["lid", "geometry"]].assign(geometry=lk.buffer(30)), predicate="within", how="inner")
+    rows, facts = [], {}
+    for lid, d in j.groupby("lid"):
+        dmax = float(pd.to_numeric(d.Contour).max())
+        st = step_ft(dmax)
+        nm = d.LakeName.mode().iat[0] if d.LakeName.notna().any() else None
+        y = years.get(str(nm).strip().lower()) if nm else None
+        src = f"WVDNR sonar survey{' of ' + nm if nm else ''}{' (' + str(y) + ')' if y else ''}"
+        k = d[pd.to_numeric(d.Contour) % st == 0]
+        maj = 10 if dmax <= 40 else 20
+        rows += [dict(lid=lid, depth_ft=float(f), depth_m=round(float(f) * FT, 1), major=bool(f % maj == 0), src=src, geometry=geo)
+                 for f, geo in zip(k.Contour, k.geometry)]
+        facts[lid] = dict(max_ft=dmax, mean_ft=None, src=src, note=f"deepest contour {dmax:g} ft (1-ft contours): the bottom is "
+                          f"within a foot", survey_name=nm)
     return rows, facts
 
 
@@ -425,9 +467,13 @@ def noaa_champlain(lk, bounds_ll):
 
 # the surveys that cover the area: sources.BATHYMETRY's coverage tests, worked out by 00_area.py (the 12 maps of
 # 2026-11-22 keep the lists typed in for them, sources.HAND, until the new-area plan's B2)
-SURVEYS = {f.__name__: f for f in (ct_contours, vt_soundings, noaa_champlain, usgs_little_rock, dcnr_bands, usgs_chambers)}
+SURVEYS = {f.__name__: f for f in (ct_contours, vt_soundings, noaa_champlain, usgs_little_rock, dcnr_bands, usgs_chambers,
+                                    wv_contours)}
 assert set(SURVEYS) == set(sources.BATHYMETRY)
-ADAPTERS = [SURVEYS[n] for n in sources.pick("bathymetry", AREA, WORKED_OUT.get("bathymetry", ()))]
+# (the hand-picked surveys of the 12 maps, plus every survey covering the area's states and boxes as derive.py works them
+# out: config.DERIVED_BATHYMETRY, 2026-12-10, as config.py does for the sources: a survey added later reaches them too)
+ADAPTERS = [SURVEYS[n] for n in dict.fromkeys(list(sources.pick("bathymetry", AREA, WORKED_OUT.get("bathymetry", ())))
+                                              + list(DERIVED_BATHYMETRY))]
 
 
 def main():
