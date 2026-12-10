@@ -311,7 +311,8 @@ SOURCES = [
       hosts=("services1.arcgis.com/FjPcSmEFuDYlIdKC", "portal.ct.gov", "www.ct.gov"), also=("lakes", "trails")),
     S("vt_anr", "trout", "Vermont Fish & Wildlife and Agency of Natural Resources",
       "Vermont Agency of Natural Resources", "https://vtfishandwildlife.com/",
-      "Brook trout waters (catchments with wild brook trout), the 2021 stocking list, fishing access areas, "
+      "Brook trout waters (catchments with wild brook trout), the 2021 stocking list and its Fish Stocking Search (the "
+      "fish stocked in each water), fishing access areas, "
       "special-regulation lakes, and lake soundings (bathymetry, compiled 2020).",
       "Trout waters and stocking records, lake access and rules, and lake depth contours" + _acc("vtfw", "; its fishing "
       "access areas as official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where "
@@ -321,7 +322,8 @@ SOURCES = [
       "with credit, and what the maps make from them (the access lines in Vermont lake popups" + _acc("vtfw", " and the "
       "access points") + ") is shared under the same licence. No licence stated on the other layers.", CC_BY_SA,
       "Vermont Agency of Natural Resources, Fish & Wildlife Department",
-      hosts=("anrmaps.vermont.gov", "vtfishandwildlife.com"), also=("lakes", "trails"), bysa=True),
+      hosts=("anrmaps.vermont.gov", "vtfishandwildlife.com", "anrweb.vt.gov/fwd/fw/fishstockingsearch.aspx"),
+      also=("lakes", "trails"), bysa=True),
     S("va_dwr", "trout", "Virginia Department of Wildlife Resources", "Virginia Department of Wildlife Resources",
       "https://dwr.virginia.gov/",
       "The cold-water stream survey (wild trout streams, classes I–IV), stocked trout reaches and lakes, public "
@@ -541,11 +543,29 @@ SOURCES = [
     # ---- lakes ----
     S("lidar", "lakes", "3DEP 1-meter lidar elevation", "U.S. Geological Survey",
       "https://www.usgs.gov/3d-elevation-program",
-      "Lidar elevation models at 1 m, each from a dated survey.",
+      "Lidar elevation models at 1 m, each from a dated survey; where those have no ground, the surveys' own "
+      "elevation models (original product resolution) and, last, the surveys' point clouds (USGS 3DEP LiDAR Point "
+      "Clouds, Entwine Point Tiles on AWS's Registry of Open Data), their ground points only.",
       "Lake outlines and water levels: lidar flattens a lake's surface, so its level cells are the shoreline on the "
-      "survey date, and the date is shown.", "all", PUBLIC_USGS, USGS_TERMS,
+      "survey date, and the date is shown. The creek lines traced on lidar, and the possible falls checked on the "
+      "creeks' lidar (the point clouds made into a 2 m ground grid here).", "all", PUBLIC_USGS, USGS_TERMS,
       "U.S. Geological Survey, 3D Elevation Program",
-      hosts=("tnmaccess.nationalmap.gov", "index.nationalmap.gov")),
+      hosts=("tnmaccess.nationalmap.gov", "index.nationalmap.gov", "s3-us-west-2.amazonaws.com/usgs-lidar-public")),
+    S("noaa_lidar", "lakes", "NOAA Coastal Lidar Data (Digital Coast elevation models)",
+      "NOAA Office for Coastal Management",
+      "https://coast.noaa.gov/digitalcoast/data/coastallidar.html",
+      "Elevation models from state and federal lidar surveys collected by NOAA's Digital Coast (such as North "
+      "Carolina's 2025 survey after Helene), read from NOAA's open data bucket on AWS.",
+      "Only where USGS's lidar has no ground: the creek lines traced on lidar, and the possible falls checked on the "
+      "creeks' lidar.", "all",
+      "Open to the public and usable as desired; NOAA asks for credit for unaltered data, that modified data not be "
+      "called original NOAA data, and no claim of NOAA's endorsement.",
+      "https://registry.opendata.aws/noaa-coastal-lidar/",
+      "NOAA Coastal Lidar Data, NOAA Office for Coastal Management, "
+      "from https://registry.opendata.aws/noaa-coastal-lidar",
+      note="Changed here: read at about 2 m, heights converted to metres, reprojected, used only where USGS's lidar "
+           "has no ground. Not original NOAA data; not reviewed or endorsed by NOAA.",
+      hosts=("noaa-nos-coastal-lidar-pds.s3.amazonaws.com",)),
     S("nla", "lakes", "National Lakes Assessment (2007, 2012, 2017, 2022)", "U.S. Environmental Protection Agency",
       "https://www.epa.gov/national-aquatic-resource-surveys/nla",
       "A national survey of lakes, with a sonar depth at each lake's index site.",
@@ -857,12 +877,13 @@ SOURCES = [
       "Public domain (a U.S. Government work); USGS asks that it be acknowledged, that changes be described and that "
       "nothing made from it be said to be approved or endorsed by USGS.",
       "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
-      "Bedrock: U.S. Geological Survey, State Geologic Map Compilation (Horton, 2017)",
+      "Bedrock: U.S. Geological Survey, State Geologic Map Compilation (Horton, 2017), "
+      "https://doi.org/10.5066/F7WH2N65",
       note="Changed here: the units' rocks are grouped into six classes (limestone, dolomite and marble; mixed, with "
            "limestone; sandstone and shale; granite, gneiss and schist; volcanic; sand, gravel and clay), a unit with "
            "limestone only as a minor rock shown as its main rock; outlines simplified by 20 m and cut to each map; the "
            "watershed shares worked out on the maps' own drainage grids. Not reviewed or endorsed by USGS.",
-      hosts=("www.sciencebase.gov",), accessed=("_national/sgmc/*.gdb",)),
+      hosts=("www.sciencebase.gov", "doi.org/10.5066/f7wh2n65"), accessed=("_national/sgmc/*.gdb",)),
 
     # ---- base maps ----
     S("esri", "base", "Esri basemaps: World Light Gray (base and labels), World Hillshade, World Imagery", "Esri",
