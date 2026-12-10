@@ -39,7 +39,7 @@ if sys.platform.startswith("linux") and "MALLOC_ARENA_MAX" not in os.environ:
 import numpy as np, pandas as pd, geopandas as gpd, shapely, pyogrio
 from shapely.geometry import box
 from config import REGIONS, MAP_OUT, RAW_ROOT, SHARED, SHARED_DERIVED, NATIONAL, EPSG, CRS, AREA
-import lakelidar, lidarstore, tracelines, tracework, netfetch
+import lakelidar, lidarshare, lidarstore, tracelines, tracework, netfetch
 
 RULES = "tracelines v2 2026-12-01 (across-line floor, NHD basins)"   # change it to trace every reach again
 # (a newer survey over a reach traces it again by itself: the catalogue's newest survey is kept with each trace)
@@ -326,6 +326,11 @@ for i in range(len(L)):
         kept[i] = "short"
     else:
         kept[i] = "no_lidar"
+# held against this map's previous build before anything is written (lidarshare.py): the length of the creeks to trace
+# that had lidar (traced now or before) over the length of all of them
+_len = np.array([L[i].length for i in need_lidar], float)
+lidarshare.check("05e_trace_lines", float(_len[np.array([kept[i] != "no_lidar" for i in need_lidar], bool)].sum())
+                 if need_lidar else 0.0, float(_len.sum()))
 # a reach is remembered only when its lidar was all there (a gap or an outage is tried again next build), with its own
 # result, before the crossing rule (which depends on the neighbours')
 remember = np.flatnonzero(np.isin(kept, ["traced", "same", "short", "chunks_disagree", "no_path"]))

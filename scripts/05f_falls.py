@@ -35,7 +35,7 @@ moves). FALLS_PROCS (4) processes read at once.
 import os, sys, time, json, hashlib
 import numpy as np, pandas as pd, geopandas as gpd, shapely, shapely.ops, pyogrio
 from config import REGIONS, MAP_OUT, RAW_ROOT, DERIVED_ROOT, SHARED, SHARED_DERIVED, NATIONAL, EPSG, AREA
-import lidarstore, bedprofile as BP, streamspecs
+import lidarstore, lidarshare, bedprofile as BP, streamspecs
 
 RULES = "05f v1 2026-12-02"           # change it to read every reach again
 PROCS = int(os.environ.get("FALLS_PROCS", "4"))
@@ -260,6 +260,9 @@ if keep_rows or len(old):
 with_lidar = lidar_m >= 0.5 * shapely.length(G)
 print(f"lidar along {with_lidar[scan].sum()} of {len(scan)} scanned reaches "
       f"({lidar_m[scan].sum() / 1000:,.0f} of {shapely.length(G[scan]).sum() / 1000:,.0f} km)", flush=True)
+# held against this map's previous build before anything is written (lidarshare.py: a machine whose lidar store lacks the
+# map's tiles stops here instead of drawing the 10 m finds; 2026-12-03 five maps lost 47 listed falls so)
+lidarshare.check("05f_falls", float(np.minimum(lidar_m[scan], shapely.length(G[scan])).sum()), float(shapely.length(G[scan]).sum()))
 
 ls = pd.DataFrame([dict(reach=i, **st) for i, sts in steps_of.items() for st in sts])
 if not len(ls):

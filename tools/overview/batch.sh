@@ -15,7 +15,7 @@
 # 3. 13_overview.py and 14_portable.py.
 # 4. The checks, against the live maps as frozen at the last publish (OLD, default <baselines>/<newest pub_*>/output):
 #    tiles_check, drawn lines gone/new, fish-score moves, flow-class moves, lake outlets, fish_moves (place-matched drier
-#    pieces and fish 10+ down), the standing audit tables (audit/scripts/run_all.sh, which also writes the status the
+#    pieces and fish 10+ down), the lidar share of 05e and 05f against the live map's (lidarshare.py), the standing audit tables (audit/scripts/run_all.sh, which also writes the status the
 #    publish gate reads), the tile files' size, and the USGS and FCC keys on the built site (counts only: the keys are
 #    never printed). Then one table of gate rows: FAIL (must be fixed), JUDGE (moves to reason about, one by one, in the
 #    moves table), ok. Exit 1 when a row FAILs.
@@ -236,6 +236,12 @@ print(f\"{len(d)} drier ({sum(float(r['miles']) for r in d):.2f} mi), {len(f)} f
 else
   row "against the live maps" FAIL "no old maps in $OLD for $maps"; fails=1
 fi
+# the lidar share of each lidar-reading step (05e, 05f) against the live map's (scripts/lidarshare.py, 2026-12-10: a build
+# on a machine whose lidar store lacks a map's tiles quietly fell back to 10 m data on five maps)
+(cd $ROOT/scripts && ../.venv/bin/python lidarshare.py compare $ROOT/output $OLD $maps > $OUT/lidar_share.txt 2>&1)
+l=$(grep '^ALL' $OUT/lidar_share.txt | sed 's/^ALL *//')
+if [[ -z $l ]]; then row "lidar share" FAIL "lidarshare.py: $(tail -1 $OUT/lidar_share.txt | cut -c1-80)"; fails=1
+else row "lidar share" ${l%% *} "${l#* }: lidar_share.txt"; [[ ${l%% *} == FAIL ]] && fails=1; fi
 echo "   run_all.sh $(date +%H:%M:%S) (about 2 min a map)"
 AUDIT_AREAS="$maps" zsh $A/run_all.sh $LABEL $ROOT/output $ROOT/output > $OUT/run_all.log 2>&1; r=$?
 bad=($(grep -h '^FAILED' $OUT/run_all.log | awk '{print $2}'))
