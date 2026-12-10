@@ -205,3 +205,7 @@ it, no more questions coming up over therer they will all run through you".
    decides nothing") and sends every question, failure or choice to the overview.
 5. "Everything" means every data kind for every state and county; coverage is derived, never hand-listed.
 6. When a kind of bug repeats, remove the pattern everywhere and add a check that fails on it.
+7. All heavy builds run on the laptop (the user, 2026-12-10): any build that starts before 06_map, any lidar step, any
+   multi-map test or prehandoff build, the data upgrade's full rebuild, and Alaska. Sessions push a frozen
+   `worker-build-<sha>` branch and ask the overview, which orders the laptop one build at a time. The Mac keeps code,
+   checks, 06_map/06p-only rebuilds and publishes.
