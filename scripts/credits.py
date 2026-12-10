@@ -12,13 +12,17 @@ reading a new source, add it here; the build names any that is missing:
   guides()    the waterfall guides named in data/known_falls_curated*.csv, with the points each gave; a guide not in
               GUIDES is listed with no terms, and gets a NOTE too
 Terms are as each publisher's own pages state them (read on TERMS_READ); where they state none, the entry says so.
-Maps: "all", area keys (fnmatch patterns: "adk_*"), "src:<key>" (an area's config.py source) or "cfg:<key>" (a config.py
-setting an area has, as clip_state). Hidden areas (config.py hidden=True) and the sources only they use are left off
+Maps: "all", or forms worked out for each map, never its name (2026-12-03): "src:<key>" (a source its outline's
+coverage gives it, area.json), "st:<XX>[,<YY>]" (it reaches into one of those states), "bath:<survey>" (a lake depth
+survey that covers it), "acc:<label>" (its built access points name that source, parking_trailheads.gpkg),
+"pts:<files>" (a site of those files under data/raw lies in its outline), "lakedata" (a lake report's record lies in
+it, lakedata.py), "cty:<Name County, ST>;..." (it reaches into one of those counties), "out:<area>" (that map's built
+output read the source: the parcel layers, from parcels_data.js) or "cfg:<key>" (a config.py setting it has). Hidden areas (config.py hidden=True) and the sources only they use are left off
 the page, as everywhere else on the site; they come back with the flag. So are archived areas (config.py's
 ARCHIVED_AREAS: the Adirondacks since 2026-11-30) and the sources only they use.
 """
 import datetime as dt, fnmatch, glob, html, os, re
-import pandas as pd
+import numpy as np, pandas as pd
 from config import AREAS, ROOT, worked_out
 from flowlib import GREEN_YEARS     # the late summers of Sentinel-2 greenness (02g_greenness.py)
 from accesspoints import LEFT_OUT as _ACC_OUT     # access sources left out for their terms (accesspoints.py)
@@ -268,7 +272,7 @@ SOURCES = [
       "https://doi.org/10.5066/F7B56H72",
       "Hourly water temperature at about 120 headwater sites in 17 Shenandoah watersheds.",
       "The July–August temperatures of Shenandoah's headwater creeks the water-temperature estimate is fitted to.",
-      ["lexington_va"], "Public domain (USGS); USGS asks to be credited.", USGS_TERMS,
+      "pts:_national/stream_temp_shen2017/summer_sites.csv", "Public domain (USGS); USGS asks to be credited.", USGS_TERMS,
       "Johnson, Z.C., Snyder, C.D., and Hitt, N.P., 2017, Air-water temperature data for the study of groundwater "
       "influence on stream thermal regime: U.S. Geological Survey data release, https://doi.org/10.5066/F7B56H72",
       hosts=("www.sciencebase.gov",), accessed=("_national/stream_temp_shen2017/*.csv",)),
@@ -277,7 +281,7 @@ SOURCES = [
       "https://www.sciencebase.gov/catalog/item/635c2482d34ebe442504b33b",
       "Daily stream temperature at 204 loggers on brook trout streams from north Georgia to Pennsylvania.",
       "The July–August temperatures of brook trout headwaters the water-temperature estimate is fitted to.",
-      ["smokies", "n_georgia", "lexington_va", "w_nc"], "CC0 1.0 (public domain dedication).", USGS_TERMS,
+      "pts:_national/stream_temp_ns204/summer_sites.csv", "CC0 1.0 (public domain dedication).", USGS_TERMS,
       "Valentine, G.P., Dolloff, C.A., and Kanno, Y., 2024, Paired air and stream temperature measurements in the "
       "Southeastern United States from 2010 to 2015: U.S. Geological Survey data release",
       hosts=("www.sciencebase.gov",), accessed=("_national/stream_temp_ns204/*.csv",)),
@@ -316,7 +320,7 @@ SOURCES = [
       "Trout waters and stocking records, lake access and rules, and lake depth contours" + _acc("vtfw", "; its fishing "
       "access areas as official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where "
       "routes may start)") + ".",
-      ["src:vt_trout"] + ([] if "vtfw" in _ACC_OUT else ["adk_high_peaks", "adk_southeast"]),
+      ["src:vt_trout"] + ([] if "vtfw" in _ACC_OUT else ["acc:Vermont F&W"]),
       "Fishing access areas: Creative Commons Attribution-ShareAlike 4.0 (Vermont Open Geodata Portal): free to use "
       "with credit, and what the maps make from them (the access lines in Vermont lake popups" + _acc("vtfw", " and the "
       "access points") + ") is shared under the same licence. No licence stated on the other layers.", CC_BY_SA,
@@ -429,7 +433,7 @@ SOURCES = [
       "areas.",
       "Trout waters and their classes, trout lakes NHD lacks, and lake access; the boating access and public fishing "
       "areas as official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).",
-      ["src:nc_trout", "n_georgia"],
+      ["src:nc_trout", "acc:NCWRC"],
       "Boating and fishing areas: free and unrestricted use. Products from the trout waters should cite NCWRC as "
       "below.", None,
       "The source of the North Carolina Wildlife Resources Commission Public Mountain Trout Waters data is North "
@@ -469,7 +473,7 @@ SOURCES = [
       "DEC's fish stocking lists since 2011, its recommended fishing lakes and ponds, points of interest on DEC "
       "lands, its boat launch list and the Public Fishing Rights parking areas.",
       "Lake stocking records, the lake fishing list and launches; the boat launches, fishing access sites, piers and "
-      "fishing rights parking as official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).", ["adk_*"],
+      "fishing rights parking as official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).", ["st:NY"],
       "Open NY Terms of Use.", "https://data.ny.gov/dataset/OPEN-NY-Terms-Of-Use/77gx-ii52",
       hosts=("data.ny.gov", "dec.ny.gov"), also=("lakes", "trails")),
     S("tu_ebtjv", "trout", "Brook trout portfolio (wild brook trout patches)",
@@ -558,13 +562,13 @@ SOURCES = [
       hosts=("www.epa.gov",), accessed=("_national/nla/*",)),
     S("usgs_lakes", "lakes", "USGS lake surveys", "U.S. Geological Survey", "https://www.sciencebase.gov/",
       "The multibeam survey of Little Rock Reservoir (2022, doi:10.5066/P9BQW35E) and the sonar survey of Chambers "
-      "Lake (2014).", "Depth contours and depths of those two lakes.", ["la", "se_pa"], PUBLIC_USGS, USGS_TERMS,
+      "Lake (2014).", "Depth contours and depths of those two lakes.", ["bath:usgs_little_rock", "bath:usgs_chambers"], PUBLIC_USGS, USGS_TERMS,
       "U.S. Geological Survey", hosts=("www.sciencebase.gov", "pubs.usgs.gov")),
     S("noaa_enc", "lakes", "NOAA electronic navigational charts 14781–14784",
       "NOAA Office of Coast Survey", "https://charts.noaa.gov/ENCs/ENCs.shtml",
       "The Lake Champlain charts, with about 12,000 soundings from the lake surveys of 1870–1939.",
       "Lake Champlain's depth contours, below low lake level (the charts' datum); not for navigation.",
-      ["central_vt", "adk_high_peaks", "adk_southeast"],
+      ["bath:noaa_champlain"],
       "May be used and redistributed without restriction, with NOAA's user agreement shown and NOAA named, so users "
       "know where the charts come from; copies are not official charts.",
       "https://charts.noaa.gov/ENCs/Agreement.shtml", "NOAA Office of Coast Survey, ENC charts 14781–14784",
@@ -572,12 +576,12 @@ SOURCES = [
     S("dcnr", "lakes", "Pennsylvania DCNR state park lake data",
       "Pennsylvania Department of Conservation and Natural Resources", "https://www.dcnr.pa.gov/",
       "State park boat launches, and the PA Geological Survey's depth maps of state park lakes (Marsh Creek, "
-      "Hopewell, Scotts Run).", "Lake access and depth contours.", ["se_pa"], NONE_STATED,
+      "Hopewell, Scotts Run).", "Lake access and depth contours.", ["bath:dcnr_bands", "st:PA"], NONE_STATED,
       hosts=("www.gis.dcnr.pa.gov", "maps.dcnr.pa.gov")),
     S("tva", "lakes", "TVA recreation sites", "Tennessee Valley Authority", "https://www.tva.com/",
       "The Tennessee Valley Authority's boat ramps and recreation areas.",
-      "Boat ramps on the Smokies' and north Georgia's TVA reservoirs: lake access, and official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).",
-      ["smokies", "n_georgia"], NONE_STATED, hosts=("services.arcgis.com/w8auYAijfGK1Mydj", "www.tva.com"), also=("trails",)),
+      "Boat ramps on TVA's reservoirs: lake access, and official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).",
+      ["acc:TVA"], NONE_STATED, hosts=("services.arcgis.com/w8auYAijfGK1Mydj", "www.tva.com"), also=("trails",)),
     S("lake_reports", "lakes", "Lake depths and fish surveys from reports",
       "National Park Service, Bureau of Reclamation, Virginia DWR, PA DCNR and PFBC, and published studies",
       "https://irma.nps.gov/DataStore/",
@@ -585,7 +589,7 @@ SOURCES = [
       "Jenny and Jackson Lakes (Larsen et al. 2016; McGlue et al. 2023), Reclamation's survey of Lake Arrowhead, "
       "Virginia DWR's Lake Robertson map, DCNR's depth maps and PFBC's lake surveys.",
       "Lake depths and gill-net or trap-net fish records; each lake's popup names its report and links it.",
-      ["jackson", "la", "lexington_va", "se_pa"],
+      "lakedata",
       "Figures read from each report and credited to it in the popup.",
       hosts=("irma.nps.gov", "par.nsf.gov", "data.usbr.gov", "dwr.virginia.gov")),
     S("gbif", "lakes", "GBIF occurrence records", "Global Biodiversity Information Facility (GBIF.org)",
@@ -662,38 +666,38 @@ SOURCES = [
     S("nps_poi", "trails", "National Park Service points of interest", "National Park Service",
       "https://www.nps.gov/subjects/digital/nps-data-api.htm",
       "The parks' mapped points of interest, among them boat launches, canoe and kayak access and water access.",
-      "The boat launches and water access of the Chattahoochee River National Recreation Area and Grand Teton as "
-      "official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).", ["jackson", "n_georgia"], NPS_PUBLIC, NPS_TERMS,
+      "The parks' boat launches and water access (the Chattahoochee River National Recreation Area, Grand Teton...) as "
+      "official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).", ["acc:NPS"], NPS_PUBLIC, NPS_TERMS,
       "National Park Service", hosts=("mapservices.nps.gov", "www.nps.gov")),
     S("idfg", "trails", "Idaho Fish and Game fishing and boating access sites", "Idaho Department of Fish and Game",
       "https://data-idfggis.opendata.arcgis.com/",
       "IDFG's public fishing and boating access sites, with ramps and docks.",
-      "The access sites on the Idaho side of the Jackson map (Teton Valley, the Palisades) as "
-      "official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).", ["jackson"],
+      "The access sites in Idaho as "
+      "official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).", ["acc:IDFG"],
       "No licence stated; a disclaimer leaves it to users to judge the data's fitness and releases IDFG from liability.",
       None, "Idaho Department of Fish and Game, IFWIS", hosts=("gisportal-idfg.idaho.gov", "idfg.idaho.gov")),
     S("scdnr", "trails", "South Carolina public water access", "South Carolina Department of Natural Resources",
       "https://data-scdnr.opendata.arcgis.com/",
       "SCDNR's public water access sites: boat ramps, paddle launches, piers and bank fishing.",
-      "The access sites on the South Carolina side of the north Georgia map (the Chattooga, Tugaloo and Hartwell) as "
-      "official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).", ["n_georgia"],
+      "The access sites in South Carolina (the Chattooga, Tugaloo, Hartwell, Jocassee...) as "
+      "official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).", ["acc:SCDNR"],
       "No licence stated; published \"to promote outdoor recreation\" with an as-is disclaimer.", None,
       "South Carolina Department of Natural Resources", hosts=("services.arcgis.com/acgZYxoN5Oj8pDLa", "www.dnr.sc.gov")),
     S("ma_ofba", "trails", "Massachusetts fishing and boating access sites (MassGIS)",
       "Massachusetts Office of Fishing and Boating Access; MassGIS",
       "https://www.mass.gov/orgs/office-of-fishing-and-boating-access",
       "The state's public fishing and boating access sites.",
-      "The access sites on the Massachusetts side of the northeastern Connecticut map as "
+      "The access sites in Massachusetts as "
       "official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).",
-      [] if "maofba" in _ACC_OUT else ["ne_ct"],
+      [] if "maofba" in _ACC_OUT else ["acc:Massachusetts OFBA"],
       "No licence stated on the item; MassGIS describes its data as public records.", None,
       "MassGIS (Bureau of Geographic Information), Commonwealth of Massachusetts; Office of Fishing and Boating Access",
       hosts=("services1.arcgis.com/hGdibHYSPO59RG1h", "www.mass.gov")),
     S("rigis", "trails", "Rhode Island fishing and boating access (RIGIS)",
       "Rhode Island Department of Environmental Management; RIGIS", "https://www.rigis.org/",
       "Freshwater and saltwater fishing access, small-craft launches and trailer ramps.",
-      "The freshwater sites on the Rhode Island side of the northeastern Connecticut map as "
-      "official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).", ["ne_ct"],
+      "The freshwater sites in Rhode Island as "
+      "official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).", ["acc:RIDEM"],
       "Provided as is; RIGIS asks that both RIGIS and the producer be acknowledged.", None,
       "RIGIS and the Rhode Island Department of Environmental Management",
       hosts=("services2.arcgis.com/S8zZg9pg23JUEexQ", "dem.ri.gov", "www.rigis.org")),
@@ -1074,34 +1078,111 @@ def _visible():
     return [k for k, v in AREAS.items() if not v.get("hidden")]
 
 
+def _bounds(k):
+    """An area's outline bounds in lon/lat (area.json), or None."""
+    b = worked_out(k).get("outline_ll")
+    return tuple(b) if b else None
+
+
+def _inside(k, lon, lat):
+    """Whether each lon/lat lies in an area's outline bounds (all False for an area not worked out yet)."""
+    import numpy as np
+    b = _bounds(k)
+    if b is None:
+        return np.zeros(np.shape(lon), bool) if np.ndim(lon) else False
+    return (lon >= b[0]) & (lon <= b[2]) & (lat >= b[1]) & (lat <= b[3])
+
+
+_CTY = None
+
+
+def _geoids(names):
+    """5-digit GEOIDs of counties named "Name County, ST" (Connecticut: "... Planning Region, CT"), as TIGER/Line 2024
+    names them (derive.COUNTIES_ZIP); a "*, ST" row: every county of the state."""
+    global _CTY
+    if _CTY is None:
+        import geopandas as gpd, derive
+        c = gpd.read_file(f"zip://{derive._download(derive.COUNTIES_ZIP, derive.COUNTIES_URL)}",
+                          columns=["GEOID", "NAMELSAD", "STATEFP"], ignore_geometry=True)
+        st = gpd.read_file(f"zip://{derive._download(derive.STATES_ZIP, derive.STATES_URL)}",
+                           columns=["STATEFP", "STUSPS"], ignore_geometry=True)
+        _CTY = c.merge(st, on="STATEFP")
+    out = set()
+    for nm in (x.strip() for x in names.split(";") if x.strip()):
+        name, _, st = nm.rpartition(",")
+        st, name = st.strip(), name.strip()
+        hit = _CTY[(_CTY.STUSPS == st) & ((name == "*") | (_CTY.NAMELSAD.str.lower() == name.lower()))]
+        out |= set(hit.GEOID)
+    return out
+
+
+def _acc_labels(k):
+    """The access-point sources a map's built access layer names (02e_access.py's parking_trailheads.gpkg `source`)."""
+    p = f"{RAW}/{k}/_shared/parking_trailheads.gpkg"
+    if not os.path.exists(p):
+        return set()
+    import geopandas as gpd
+    src = gpd.read_file(p, columns=["source"], ignore_geometry=True).source.dropna()
+    return set(x.strip() for v in src for x in str(v).split(","))
+
+
+def _lake_records():
+    import lakedata
+    return [d for t_ in (lakedata.DEPTHS, lakedata.SURVEYS) for d in (sum(t_.values(), []) if isinstance(t_, dict) else t_)]
+
+
 def areas_of(s):
-    """The visible areas a source covers, in config.py's order."""
+    """The visible areas a source covers, in config.py's order. Never a list of maps typed in (2026-12-03): each form
+    is worked out from the maps' outlines and what their builds read (module docstring)."""
     want = ["all"] if s["maps"] == "all" else ([s["maps"]] if isinstance(s["maps"], str) else list(s["maps"]))
     keys = []
     for w in want:
+        kind, _, arg = w.partition(":")
         if w == "all":
             keys += list(AREAS)
-        elif w.startswith("src:"):
-            keys += [k for k in AREAS if w[4:] in worked_out(k).get("sources", ())]
-        elif w.startswith("cfg:"):
-            keys += [k for k, v in AREAS.items() if v.get(w[4:])]
-        elif w.startswith("out:"):          # this map's built output read the source (_parcel_used())
-            keys += [w[4:]] if w[4:] in AREAS else []
+        elif kind == "src":
+            keys += [k for k in AREAS if arg in worked_out(k).get("sources", ())]
+        elif kind == "st":
+            keys += [k for k in AREAS if set(arg.split(",")) & set(worked_out(k).get("states", ()))]
+        elif kind == "bath":
+            keys += [k for k in AREAS if arg in worked_out(k).get("bathymetry", ())]
+        elif kind == "acc":
+            keys += [k for k in AREAS if arg in _acc_labels(k)]
+        elif kind == "pts":
+            files = glob.glob(f"{RAW}/{arg}")
+            pts = pd.concat([pd.read_csv(p_, usecols=["lat", "lon"]) for p_ in files]) if files else None
+            keys += [k for k in AREAS if pts is not None and bool(np.any(_inside(k, pts.lon.values, pts.lat.values)))]
+        elif kind == "lakedata":
+            at = [d["at"] for d in _lake_records() if d.get("crs", 4326) == 4326]
+            keys += [k for k in AREAS if any(_inside(k, x, y) for x, y in at)]
+        elif kind == "cty":
+            want_c = _geoids(arg)
+            keys += [k for k in AREAS if want_c & set(worked_out(k).get("counties", ()))]
+        elif kind == "out":
+            keys += [arg] if arg in AREAS else []      # the map's built output read the source (parcels_data.js)
+        elif kind == "cfg":
+            keys += [k for k, v in AREAS.items() if v.get(arg)]
         else:
-            keys += [k for k in AREAS if fnmatch.fnmatchcase(k, w)]
+            raise ValueError(f"credits.py: {s['key']}: maps {w!r} is not a derived form (no map names, 2026-12-03)")
     vis = _visible()
     return [k for k in AREAS if k in keys and k in vis]
 
 
 def guides(visible_only=True):
-    """[(name, points)] of the curated lists' sources, most points first: on the maps shown, or on every map."""
+    """[(name, points)] of the curated lists' sources, most points first: the rows whose point lies on a map shown (or
+    on any map), by location (no row names its map since 2026-12-03)."""
     rows = []
+    keys = _visible() if visible_only else list(AREAS)
     for p in sorted(glob.glob(f"{ROOT}/data/known_falls_curated*.csv")):
-        t = pd.read_csv(p, usecols=["area", "source"])
-        rows.append(t[t.area.isin(_visible() if visible_only else list(AREAS))])
+        t = pd.read_csv(p, dtype=str, keep_default_na=False)
+        lon, lat = pd.to_numeric(t.lon, errors="coerce"), pd.to_numeric(t.lat, errors="coerce")
+        on = pd.Series(False, index=t.index)
+        for k in keys:
+            on |= pd.Series(_inside(k, lon.values, lat.values), index=t.index).fillna(False)
+        rows.append(t[on])
     if not rows:
         return []
-    src = pd.concat(rows).source.dropna().str.split(" · ").explode().str.strip()
+    src = pd.concat(rows).source.replace("", None).dropna().str.split(" · ").explode().str.strip()
     return list(src[src != ""].value_counts().items())
 
 
