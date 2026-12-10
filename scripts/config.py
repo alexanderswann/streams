@@ -668,7 +668,7 @@ if os.environ.get("AREAS_FILE"):
         for _k, _v in _json.load(_f).items():
             AREAS.setdefault(_k, _v)
 
-AREA = os.environ.get("AREA", "la")
+AREA = os.environ.get("AREA") or next(iter(AREAS))     # a tool run without AREA: the first map (any would do)
 if AREA in ARCHIVED_AREAS:
     raise SystemExit(f"AREA={AREA}: archived since 2026-11-30 (config.py's ARCHIVED_AREAS, the user's word): nothing is "
                      "built, tested or published for it")

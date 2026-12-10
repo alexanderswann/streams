@@ -50,7 +50,7 @@ be left out with only a print (run_late.sh then keeps the last whole closure lis
 import json, os, re, time, datetime as dt, requests, shapely, numpy as np, pandas as pd, geopandas as gpd, networkx as nx
 from shapely.geometry import LineString, Point, box, shape
 from shapely.ops import substring
-from config import REGIONS, CRS, EPSG, ROOT, MAP_OUT, MIN_RELIEF_M, raw_dir, has
+from config import REGIONS, CRS, EPSG, ROOT, MAP_OUT, MIN_RELIEF_M, AREA_COUNTIES, raw_dir, has
 from geomatch import relief_at
 import netfetch
 CA = has("ca_closures")
@@ -223,8 +223,10 @@ if CA:
     print("Caltrans", len(rows))
 
 # ---- County Public Works ----
-def county(url, fields, mk, where="1=1", what=None):
-    if not CA:
+def county(url, fields, mk, where="1=1", what=None, geoid=None):
+    """A county's own closures, read where the map reaches into that county (geoid: its 5-digit code, checked against
+    the map's worked-out counties, config.AREA_COUNTIES; until 2026-12-03 every California map read LA's four)."""
+    if geoid not in AREA_COUNTIES:
         return 0
     js = get_json(url, dict(where=where, outFields=",".join(fields), outSR=EPSG, f="geojson"), what)
     n = 0
@@ -261,7 +263,7 @@ def la(p):
                 t0=reopening(p.get("ACTUALCLOSUREDATEFORMATTED")), t1=due)
 print("LA County", county("https://dpw.gis.lacounty.gov/dpw/rest/services/Road_Closures/MapServer/0/query",
                           ["MAIN_", "FROM_", "TO_", "REASON", "ACTUALCLOSUREDATEFORMATTED", "ESTIMATEDREOPENING"], la,
-                          what="LA County DPW"))
+                          what="LA County DPW", geoid="06037"))
 
 def ms(v):
     return dt.datetime.fromtimestamp(v / 1000).strftime("%Y-%m-%d") if v else ""
@@ -283,7 +285,7 @@ def sb(p):
                 long_term=not p.get("endtime"), t0=ms_dt(p.get("starttime")), t1=ms_dt(p.get("endtime")))
 print("SB County", county("https://services.arcgis.com/ZZ0KZXZVmgB1v555/arcgis/rest/services/"
                           "RoadClosures_89e62fc252ba4ce3b88ac0b524ebd6f0_public/FeatureServer/1/query",
-                          ["street", "subtype", "description", "starttime", "endtime"], sb, what="San Bernardino County DPW"))
+                          ["street", "subtype", "description", "starttime", "endtime"], sb, what="San Bernardino County DPW", geoid="06071"))
 
 def riverside(p):
     if str(p.get("IsClosed", "Y")).strip().upper() in ("N", "NO", "0", "FALSE"):
@@ -295,13 +297,13 @@ def riverside(p):
 print("Riverside County", county("https://gis.countyofriverside.us/arcgis/rest/services/road_closures/"
                                  "roadClosures_wMap_prod/MapServer/11/query",
                                  ["RoadName", "RoadFrom", "RoadTo", "ClosureReason", "ClosedOn", "OpenedOn", "IsClosed"],
-                                 riverside, what="Riverside County TLMA"))
+                                 riverside, what="Riverside County TLMA", geoid="06065"))
 
 # Ventura County publishes points (with the road name and its from / to cross streets), not lines. The closure
 # line is the named road between where it meets the from and to roads (a state route such as "SR33" matches any
 # highway); if those can't be found, the named road within 2 km of the point.
 def ventura():
-    if not CA:
+    if "06111" not in AREA_COUNTIES:     # Ventura County
         return 0
     js = get_json("https://services5.arcgis.com/LU8yNTyyh8FrdvWy/arcgis/rest/services/ActiveRoadClosures/FeatureServer/0/query",
                   dict(where="RoadStatus='Closed'", outFields="RoadName,From_,To_,StartDate,EndDate,ClosureType,Description",

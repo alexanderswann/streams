@@ -711,8 +711,10 @@ def water_term(ev):
 # the popups. scoring.py uses it as the water term where it's dry most summers.
 # Gauged diversions that leave the creek flowing in 80%+ of summers are not listed: Snow, Falls and Day Creeks,
 # the Whitewater River at White Water, San Antonio Creek, and Sespe Creek at Fillmore.
-# name -> (lon, lat on the creek just below the diversion, creek name in NHDPlus V2, USGS site of the gauge below)
-_DIVERSIONS = {"la": {
+# name -> (lon, lat on the creek just below the diversion, creek name in NHDPlus V2, USGS site of the gauge below). Typed
+# in so far for the LA ranges; the general rule (a gauge that shows its creek dry carries its record up to the first NHD
+# diversion above it) is the one-map audit's F14, open
+_DIVERSIONS = {
     "the Santa Ana River No. 1 diversion dam": ((-117.0156, 34.1614), "Santa Ana River", "11049250"),  # the release
     "the Mill Creek power-canal intakes": ((-116.9380, 34.0904), "Mill Creek", "11054000"),
     "the Mill Creek No. 1 canal": ((-117.0398, 34.0898), "Mill Creek", "11054000"),
@@ -720,8 +722,19 @@ _DIVERSIONS = {"la": {
     "the Plunge Creek diversions": ((-117.1397, 34.1277), "Plunge Creek", "11055500"),
     "the City Creek canal": ((-117.1884, 34.1472), "City Creek", "11055800"),
     "the San Jacinto River canals": ((-116.8339, 33.7381), "San Jacinto River", "11069500"),
-}}
-DIVERSIONS = _DIVERSIONS.get(AREA, {})      # other areas: none listed yet
+}
+
+
+def _on_map(lon, lat):
+    import shapely
+    from pyproj import Transformer
+    x, y = Transformer.from_crs(4326, CRS, always_xy=True).transform(lon, lat)
+    return any(shapely.box(*r["bbox"]).contains(shapely.Point(x, y)) for r in REGIONS.values())
+
+
+# each diversion is placed by its own point: a map takes those inside its boxes (until 2026-12-03 the list was LA's,
+# by the map's name)
+DIVERSIONS = {k: v for k, v in _DIVERSIONS.items() if _on_map(*v[0])}
 
 
 def below_diversion_comids(v2, share=0.5):
