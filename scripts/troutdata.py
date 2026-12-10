@@ -867,11 +867,11 @@ def _wv():
     # wild trout water (2026-12-03): WVDNR's trout distribution on NHDPlus reaches, the verified and high-likelihood
     # ones (its "good likelihood" reaches are a model's guess and left out); and its regulation streams it does not stock
     # (catch-and-release, fly-fishing only: Seneca, Red, Otter, Tea creeks ...), wild trout water
-    w = fetch("wv_trout_dist", WV_DIST, where="w_TRT_vali IN (1, 2)", fields="GNIS_NAME,w_TRT_vali")
+    w = _try("wv_trout_dist", WV_DIST, where="w_TRT_vali IN (1, 2)", fields="GNIS_NAME,w_TRT_vali")
     if len(w):
         wa.append(_waters(w, w.GNIS_NAME, ["Wild trout water (WVDNR's trout distribution, "
                                             + ("verified" if str(v) == "1" else "high likelihood") + ")" for v in w.w_TRT_vali]))
-    s = fetch("wv_stocked", WV_STOCKED, fields="Name,StockCode,StockExtent,County_1,County_2,County_3,RegType")
+    s = _try("wv_stocked", WV_STOCKED, fields="Name,StockCode,StockExtent,County_1,County_2,County_3,RegType")
     if not len(s):
         return [], wa
     ns = s[s.StockCode.fillna("").eq("NS")]
@@ -891,7 +891,7 @@ def _wv():
     if len(rg):
         wa.append(_waters(rg, rg.Name, [f"Trout water, {str(r_).lower()} (WVDNR)" for r_ in rg.RegType]))
     # WVDEP's designated trout use (Category B2 trout waters, 47CSR2): the whole stream, or part of it (its extent)
-    b2 = fetch("wv_b2_trout", WV_B2, fields="wv_strname,trout_e_p,trout_rch")
+    b2 = _try("wv_b2_trout", WV_B2, fields="wv_strname,trout_e_p,trout_rch")
     if len(b2):
         wa.append(_waters(b2, b2.wv_strname.fillna("").str.title(),
                           ["Trout water, designated use B2 (WVDEP)" + (f": {str(x).strip().lower()}" if isinstance(x, str) and x.strip() else "")
@@ -964,7 +964,7 @@ MA_CFR = "https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/
 def _ma_cfr():
     """MassWildlife's Coldwater Fisheries Resources: waters where coldwater fish (brook, brown and rainbow trout,
     landlocked salmon and others) are born or use for a life stage (321 CMR 5.02), wild coldwater water."""
-    c = fetch("ma_cfr", MA_CFR, fields="STREAMNAME")
+    c = _try("ma_cfr", MA_CFR, fields="STREAMNAME")
     return [_waters(c, c.STREAMNAME, "Coldwater fisheries resource: wild coldwater fish reproduce (MassWildlife)")] if len(c) else []
 
 
@@ -972,7 +972,7 @@ RI_WATERS = "https://risegis.ri.gov/hosting/rest/services/RIDEM/surface_water/Fe
 def _ri():
     """RIDEM's rivers layer marks the trout-stocked ones (Trout = Yes): its stocked list (no dates; RIDEM's stocking
     pages refuse automated reading)."""
-    s = fetch("ri_trout_rivers", RI_WATERS, where="Trout = 'Yes'", fields="NAME")
+    s = _try("ri_trout_rivers", RI_WATERS, where="Trout = 'Yes'", fields="NAME")
     if not len(s):
         return [], []
     _stocked(s, s.NAME, "RI", "a RIDEM trout-stocked river (RIDEM)")
@@ -998,7 +998,7 @@ def _md():
     t = pd.DataFrame(d["rows"])
     if not len(t):
         return [], _md_waters()
-    ln = fetch("md_trout_lines", MD_LINES, fields="FKintLocationID,LOCATION")
+    ln = _try("md_trout_lines", MD_LINES, fields="FKintLocationID,LOCATION")
     line = {} if not len(ln) else {k_: shapely.line_merge(g_.union_all()) for k_, g_ in ln.groupby("FKintLocationID")}
     t = t.assign(date=pd.to_datetime(t.ActivityDate, errors="coerce").dt.strftime("%Y-%m-%d"), where=t.LOCATION,
                  water=t.LOCATION.fillna("").str.replace(r"\s*[-(].*$", "", regex=True).str.strip(),
@@ -1021,12 +1021,12 @@ def _md_waters():
     rainbow; read as a patch is, patch_own), and DNR's trout management areas (catch and return, delayed harvest,
     trophy trout, zero creel)."""
     wa = []
-    u = fetch("md_use_trout", MD_USE, where="Des_Use IN ('III', 'III-P', 'IV', 'IV-P')", fields="Stream_Name,Des_Use")
+    u = _try("md_use_trout", MD_USE, where="Des_Use IN ('III', 'III-P', 'IV', 'IV-P')", fields="Stream_Name,Des_Use")
     if len(u):
         nat = u.Des_Use.fillna("").str.startswith("III").values
         wa.append(_waters(u[nat], u.Stream_Name[nat], "Natural trout water, Use III (MDE)"))
         _class_waters(u[~nat], u.Stream_Name[~nat], "Recreational trout water (stocked or holdover), Use IV (MDE)")
-    w = fetch("md_trout_sheds", MD_SHEDS, fields="Brook_Trou,Wild_Brown,Wild_Rainb")
+    w = _try("md_trout_sheds", MD_SHEDS, fields="Brook_Trou,Wild_Brown,Wild_Rainb")
     if len(w):
         y = lambda c: w[c].fillna("").astype(str).str.strip().str.upper().eq("Y")
         sp = [", ".join(n for n, v in (("brook", b), ("brown", r_), ("rainbow", rb)) if v) for b, r_, rb in
@@ -1036,7 +1036,7 @@ def _md_waters():
             wa.append(_waters(w[k], "Maryland DNR wild trout watershed",
                               [f"Wild trout watershed ({x} trout) (MD DNR)" for x, kk in zip(sp, k) if kk],
                               brook=y("Brook_Trou")[k].values))
-    f = fetch("md_trout_fma", MD_FMA, fields="LOCATION,TYPE")
+    f = _try("md_trout_fma", MD_FMA, fields="LOCATION,TYPE")
     if len(f):
         f = f[f.TYPE.fillna("").str.contains("Catch|Delayed|Trophy|Zero Creel|Put", case=False)]
         wa.append(_waters(f, f.LOCATION.fillna("").str.replace(r"\s*[-(].*$", "", regex=True),
@@ -1054,18 +1054,18 @@ def _nj():
     and trout maintenance water classes (N.J.A.C. 7:9B), and its trout-stocked streams with the season's schedule
     (planned dates and the number of trout; dep.nj.gov's own pages refuse automated reading)."""
     wa = []
-    r = fetch("nj_reg_streams", f"{NJ_FW}/Freshwater_Fishing_Regulation_Streams/FeatureServer/9",
+    r = _try("nj_reg_streams", f"{NJ_FW}/Freshwater_Fishing_Regulation_Streams/FeatureServer/9",
               where="CLASS LIKE 'Wild Trout%' OR CLASS = 'Trout Conservation Area' OR CLASS = 'Catch and Release Area'",
               fields="STREAM,GNIS_NAME,CLASS")
     if len(r):
         wa.append(_waters(r, r.GNIS_NAME.fillna(r.STREAM), [f"{c} (NJ Fish & Wildlife)" for c in r.CLASS],
                           brook=r.CLASS.fillna("").str.contains("Brook").values))
-    q = fetch("nj_swqs_trout", NJ_SWQS, where="CATEGORY LIKE '%-TP%' OR CATEGORY LIKE '%-TM%'", fields="NAMECK,CATEGORY")
+    q = _try("nj_swqs_trout", NJ_SWQS, where="CATEGORY LIKE '%-TP%' OR CATEGORY LIKE '%-TM%'", fields="NAMECK,CATEGORY")
     if len(q):
         tp = q.CATEGORY.fillna("").str.contains("-TP")
         wa.append(_waters(q, q.NAMECK, np.where(tp, "Trout production water: trout spawn or nurse here (NJDEP class)",
                                                 "Trout maintenance water: supports trout all year (NJDEP class)")))
-    s_ = fetch("nj_stocked", f"{NJ_FW}/Trout_Stocked_Streams_in_New_Jersey/FeatureServer/51", fields="NAME,GNIS_NAME,STREAM_ID")
+    s_ = _try("nj_stocked", f"{NJ_FW}/Trout_Stocked_Streams_in_New_Jersey/FeatureServer/51", fields="NAME,GNIS_NAME,STREAM_ID")
     if not len(s_):
         return [], wa
     _stocked(s_, s_.GNIS_NAME.fillna(s_.NAME), "NJ", "a NJ Fish & Wildlife trout-stocked stream (NJ Fish & Wildlife)")
@@ -1105,7 +1105,7 @@ def _mt():
     site, with the date, species and strain, number and size; all species kept, stock_events), the last STOCK_YEARS
     years: each water's stocking sites."""
     y0 = THIS_YEAR - STOCK_YEARS + 1
-    p = fetch(f"mt_plants_{y0}", MT_PLANTS, where=f"PLANTDATE >= DATE '{y0}-01-01'",
+    p = _try(f"mt_plants_{y0}", MT_PLANTS, where=f"PLANTDATE >= DATE '{y0}-01-01'",
               fields="WATERBODY,SPECIES,STRAIN,PLANTDATE,NUMFISH,FISHSIZE,LOCCOMMENT")
     if not len(p):
         return [], []
@@ -1124,7 +1124,7 @@ def _co():
     CPW's list, no dates), and CPW's weekly trout stocking report (the waters stocked each week, ~10" catchable trout;
     no counts; kept a week a build, _kept_weeks), placed at the report's own Atlas spot. CPW publishes no per-stocking
     counts or species (its yearly distribution schedule is a scanned PDF)."""
-    a = fetch("co_atlas_spots", CO_ATLAS, fields="UNI_ID,FA_NAME,DOW_NAME,COUNTYNAME,STOCKED")
+    a = _try("co_atlas_spots", CO_ATLAS, fields="UNI_ID,FA_NAME,DOW_NAME,COUNTYNAME,STOCKED")
     if not len(a):
         return [], []
     st_ = a[a.STOCKED.fillna("").str.contains("trout|catchable", case=False)]
@@ -1239,7 +1239,7 @@ NM_STREAMS = "https://services2.arcgis.com/CjbW1bVhK4dB3WOa/arcgis/rest/services
 def _nm():
     """NMDGF's fishing streams with their management (put-and-take, put-grow-and-take, wild with supplemental stocking:
     stocked; wild: wild trout water). Its weekly stocking report PDFs (2020 on) wait for a map in New Mexico."""
-    f = fetch("nm_fishing_streams", NM_STREAMS, fields="Name_NHD,Management1,Management2,Management3")
+    f = _try("nm_fishing_streams", NM_STREAMS, fields="Name_NHD,Management1,Management2,Management3")
     if not len(f):
         return [], []
     m = f[["Management1", "Management2", "Management3"]].fillna("").astype(str)
@@ -1259,7 +1259,7 @@ AZ_WATERS = ("https://utility.arcgis.com/usrsvcs/servers/a463165bec8d46a1927bcd8
 def _az():
     """AZGFD's fishing waters (points: stocked or not, the stocking in words, wild or stocked trout); its stocking
     schedule's pages refuse automated reading, so no dates."""
-    a = fetch("az_fishing_waters", AZ_WATERS, fields="Water_Name,Stocking,Stocking_Details,Wild_or_Stocked_Trout_Challenge")
+    a = _try("az_fishing_waters", AZ_WATERS, fields="Water_Name,Stocking,Stocking_Details,Wild_or_Stocked_Trout_Challenge")
     if not len(a):
         return [], []
     s_ = a[a.Stocking.fillna("").str.strip().str.lower().eq("yes") & ~a.Water_Name.fillna("").map(_is_lake)]
@@ -1277,7 +1277,7 @@ NH_CODES = {"EBT": "brook trout", "RT": "rainbow trout", "BT": "brown trout", "L
 def _nh():
     """NH Fish and Game's stocking report (its stocking map's data: each stocking card, the water and town, the date,
     and each species' number and age class; this season), on its own stocked stream lines (by water and town)."""
-    ln = fetch("nh_stocked_streams", f"{NH_STOCK}/2", fields="BOW_TOWN,BOW,TOWN,GNIS_Name")
+    ln = _try("nh_stocked_streams", f"{NH_STOCK}/2", fields="BOW_TOWN,BOW,TOWN,GNIS_Name")
     def table(i):
         out, off = [], 0
         while True:
@@ -1373,7 +1373,7 @@ GA_USES = ("https://services1.arcgis.com/p0dLjwtOaJHU8zq2/arcgis/rest/services/"
 def _ga_uses():
     """GA EPD's designated uses on NHD lines: primary trout streams (supporting self-sustaining trout: designated trout
     water) and secondary trout streams (stocked trout with little or no reproduction: a class)."""
-    u = fetch("ga_epd_trout_uses", GA_USES, where="Uses_1 LIKE '%Trout%'", fields="GNIS_Name,Uses_1")
+    u = _try("ga_epd_trout_uses", GA_USES, where="Uses_1 LIKE '%Trout%'", fields="GNIS_Name,Uses_1")
     if not len(u):
         return [], []
     pri = u.Uses_1.fillna("").str.contains("Primary Trout").values
@@ -1385,7 +1385,7 @@ VA_DEQ_TROUT = "https://apps.deq.virginia.gov/arcgis/rest/services/public/EDMA/M
 def _va_deq():
     """VA DEQ's water quality standards trout waters: Class VI natural trout waters (designated trout water) and Class V
     stockable trout waters (a class); Exceptional State Waters (Tier III) say so."""
-    v = fetch("va_deq_trout", VA_DEQ_TROUT, fields="GNIS_NAME,WATER_NAME,CLASS,TIER_III,SECTION_DESCRIPTION")
+    v = _try("va_deq_trout", VA_DEQ_TROUT, fields="GNIS_NAME,WATER_NAME,CLASS,TIER_III,SECTION_DESCRIPTION")
     if not len(v):
         return [], []
     nm = v.GNIS_NAME.where(v.GNIS_NAME.fillna("").str.strip().ne(""), v.WATER_NAME).fillna("")
@@ -1400,7 +1400,7 @@ NC_TR = "https://services2.arcgis.com/kCu40SDxsCGcuUWO/arcgis/rest/services/Clas
 def _nc_tr():
     """NC DEQ's Trout Waters supplemental classification (Tr: waters for natural trout propagation and the survival of
     stocked trout): designated trout water."""
-    t = fetch("nc_deq_tr", NC_TR, fields="BIMS_Name,BIMS_Descr")
+    t = _try("nc_deq_tr", NC_TR, fields="BIMS_Name,BIMS_Descr")
     return [], [_waters(t, t.BIMS_Name.fillna(""), "Trout waters, class Tr (NC DEQ)")] if len(t) else []
 
 
@@ -1409,7 +1409,7 @@ def _or_deq():
     """Oregon DEQ's fish use designations: bull trout spawning and juvenile rearing, and redband or Lahontan cutthroat
     trout (designated trout water). Its core cold water and salmon-and-trout rearing uses cover most of the map's
     streams (90,771 reaches in the or_cascades box) and are left out (ODFW's own distribution is read)."""
-    o = fetch("or_deq_fish_use", OR_DEQ, where="Temperature_Criteria LIKE '%Bull Trout%' OR Temperature_Criteria LIKE '%Redband%'",
+    o = _try("or_deq_fish_use", OR_DEQ, where="Temperature_Criteria LIKE '%Bull Trout%' OR Temperature_Criteria LIKE '%Redband%'",
               fields="GNIS_Name,Temperature_Criteria")
     if not len(o):
         return [], []
@@ -1424,7 +1424,7 @@ def _wa_rules():
     as other states' special-regulation streams are)."""
     wa = []
     for lyr, what in ((12, "catch and release"), (4, "selective gear rules")):
-        r = fetch(f"wdfw_trout_rules_{lyr}", f"{WDFW_RULES}/{lyr}", fields="Pamphlet_Name,description")
+        r = _try(f"wdfw_trout_rules_{lyr}", f"{WDFW_RULES}/{lyr}", fields="Pamphlet_Name,description")
         if len(r):
             wa.append(_waters(r, r.Pamphlet_Name.fillna(""), f"Trout water, {what} (WDFW)"))
     return [], wa
@@ -1478,7 +1478,7 @@ def _sc_waters():
     """South Carolina's trout water classes (R.61-69, SCDES): Trout Natural (TN, waters that support reproducing trout),
     Trout Put-Grow-Take (TPGT) and Trout Put-Take (TPT). Many trout waters are Outstanding Resource Waters with no trout
     class (the Chattooga's main stem), which this leaves to the other sources."""
-    c = fetch("sc_trout_classes", SC_CLASSES, where="H2OCLASS IN ('TN', 'TPGT', 'TPT')", fields="HYDNAME,H2OCLASS")
+    c = _try("sc_trout_classes", SC_CLASSES, where="H2OCLASS IN ('TN', 'TPGT', 'TPT')", fields="HYDNAME,H2OCLASS")
     if not len(c):
         return []
     k = c.H2OCLASS.fillna("").astype(str).str.strip()
@@ -1828,7 +1828,7 @@ def _wgfd_stocking():
     t = wgfdstock.rows(cty, THIS_YEAR - STOCK_YEARS + 1)
     if not len(t):
         return []
-    guide = fetch("wy_guide_lines", f"{WY}/Streams_FishingGuide_PublicView/FeatureServer/0", fields="WaterName")
+    guide = _try("wy_guide_lines", f"{WY}/Streams_FishingGuide_PublicView/FeatureServer/0", fields="WaterName")
     line = {}
     if len(guide):
         for n_, g_ in guide.groupby(guide.WaterName.fillna("").str.upper().str.strip()):
@@ -1939,16 +1939,19 @@ def _pa():
     # PA DEP's Chapter 93 designated uses (2026-12-10): a stream designated for cold water fishes (CWF, HQ-CWF, EV) or
     # trout stocking (TSF, HQ-TSF) is designated trout water; and its existing uses where DEP has evaluated a stream
     # (HQ or EV, with the qualifier that earned it: "Class A wild trout")
-    c = fetch("pa_ch93_trout", PA_CH93, where="USE_DESCRIPTION LIKE '%CWF%' OR USE_DESCRIPTION LIKE '%EV(%' OR "
+    c = _try("pa_ch93_trout", PA_CH93, where="USE_DESCRIPTION LIKE '%CWF%' OR USE_DESCRIPTION LIKE '%EV(%' OR "
               "USE_DESCRIPTION LIKE '%TSF%'", fields="GNIS_NAME,USE_DESCRIPTION")
     if len(c):
         c = c[c.USE_DESCRIPTION.fillna("").str.contains(PA_TROUT_USES)]
         lab = [f"Designated use {str(u).split('(')[0].strip()}: {str(u).split('(')[-1].rstrip(')').lower()} (PA DEP Chapter 93)"
                for u in c.USE_DESCRIPTION]
-        tsf = c.USE_DESCRIPTION.fillna("").str.contains(r"\bTSF\b").values      # trout stocking: a class, not wild trout
+        # trout stocking (TSF), and plain cold water fishes (CWF: the default use of most of Pennsylvania's streams, no
+        # sign that trout live there; the overview, 2026-12-10): classes, not wild trout
+        tsf = (c.USE_DESCRIPTION.fillna("").str.contains(r"\bTSF\b")
+               | c.USE_DESCRIPTION.fillna("").str.match(r"^CWF\b")).values
         wa.append(_waters(c[~tsf], c.GNIS_NAME.fillna("")[~tsf], [l_ for l_, k_ in zip(lab, tsf) if not k_]))
         _class_waters(c[tsf], c.GNIS_NAME.fillna("")[tsf], [l_ for l_, k_ in zip(lab, tsf) if k_])
-    x = fetch("pa_ch93_existing", PA_CH93_EXIST, fields="GNIS_NAME,USE_DESCRIPTION,QUALIFIER")
+    x = _try("pa_ch93_existing", PA_CH93_EXIST, fields="GNIS_NAME,USE_DESCRIPTION,QUALIFIER")
     if len(x):
         x = x[x.USE_DESCRIPTION.fillna("").str.contains(r"\b(?:CWF|EV)\b")]
         wa.append(_waters(x, x.GNIS_NAME.fillna(""), [f"Existing use {str(u).split('(')[0].strip()}"
