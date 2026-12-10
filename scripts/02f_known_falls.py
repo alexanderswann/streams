@@ -60,9 +60,7 @@ OUTF = f"{SHARED}/known_falls.gpkg"
 CURATED = sorted(glob.glob(f"{ROOT}/data/known_falls_curated*.csv"))
 GNIS_DIR = f"{NATIONAL}/gnis"
 # the states the area reaches into (GNIS comes by state): worked out from its outline by 00_area.py (derive.states);
-# the 12 maps of 2026-11-22 keep the lists typed in for them (sources.HAND, until the new-area plan's B2)
-import sources
-GNIS_STATES = sources.pick("gnis_states", AREA, WORKED_OUT.get("gnis_states", AREA_STATES))
+GNIS_STATES = tuple(WORKED_OUT.get("gnis_states", AREA_STATES))
 SRC_LABEL = {"OSM": "OpenStreetMap", "NHD": "USGS NHD", "GNIS": "USGS GNIS", "Wikidata": "Wikidata",
              "CDFW": "CDFW barrier survey", "NPS": "Great Smoky Mountains NP", "Overture": "Overture Maps"}
 

@@ -17,7 +17,7 @@ fork outlines, labels that bend along creeks and trails, the 3D view and the cre
 per-area maps. It needs a connection for the base map and the map library, as the other maps do.
 """
 import base64, gzip, json, os, datetime as dt
-from config import AREAS, ROOT
+from config import AREAS, ROOT, worked_out
 
 OUT = f"{ROOT}/output"
 SITE = "https://alexanderswann.github.io/streams/"    # the website (publish_site.sh; 15_preview.py's SITE)
@@ -373,7 +373,7 @@ html = html.replace("__SPECS_JS__", _page_file("map_specs.js"))      # the specs
 html = html.replace("__LAYER_ORDER_JS__", _page_file("layer_order.js")).replace("__SITE__", SITE)   # the switches' order
 # the Copernicus credit (flowlib.SENTINEL_CREDIT) where an area in the file has the late_summer_green source
 from flowlib import SENTINEL_CREDIT
-html = html.replace("__SENTINEL__", " · " + SENTINEL_CREDIT if any("late_summer_green" in AREAS[a["key"]].get("sources", ())
+html = html.replace("__SENTINEL__", " · " + SENTINEL_CREDIT if any("late_summer_green" in worked_out(a["key"]).get("sources", ())
                                                                   for a in areas) else "")
 html = html.replace("__AREAS__", json.dumps(areas, separators=(",", ":"))).replace("__BLOBS__", "\n".join(blobs))
 path = f"{OUT}/stream_maps_all.html"
