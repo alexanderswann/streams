@@ -367,7 +367,7 @@ def fcc_auth(url):
 
 # ---- the last good copies ----
 def _area():
-    return os.environ.get("AREA", "la")
+    return os.environ.get("AREA", "-")      # (the note's map; "-" for a tool run outside any map)
 
 
 def _dir():

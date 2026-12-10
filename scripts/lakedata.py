@@ -35,7 +35,7 @@ SG2005 = ("Stephens & Gipson 2005, Inventory of fish in alpine lakes in Grand Te
           "Fish for the NPS Greater Yellowstone Network), Appendix A; https://irma.nps.gov/DataStore/DownloadFile/151582")
 NLA = "EPA National Lakes Assessment, sonar depth at the index site (for a natural lake, the deepest spot the crew found)"
 
-DEPTHS = {"jackson": [
+DEPTHS = [   # each record carries its own point (`at`): any map whose boxes hold it takes it (inside())
     dict(lake="Jenny Lake", max_m=73, mean_m=43, rank=1, date="2013", method="NPS bathymetry raster and CHIRP sonar profiles",
          src="Larsen et al. 2016 (sonar survey)", at=(-110.725, 43.757),
          ref="Larsen et al. 2016, Quaternary Science Reviews 138:62-75 ('a maximum depth of ~73 m, and an average depth of ~43 m'); "
@@ -58,13 +58,12 @@ DEPTHS = {"jackson": [
          ("Marion Lake", 26, "2003-09-04", 505750, 4829850), ("Mica Lake", 63, "2002-09-15", 512600, 4847650),
          ("Mink Lake", 32, "2003-10-02", 512550, 4850650), ("Pass Lake", 2, "2003-09-05", 507450, 4832100),
          ("Ramshead Lake", 19, "2002-09-11", 519050, 4846880), ("Snowdrift Lake", 174, "2002-08-29", 514000, 4839350),
-         ("Surprise Lake", 18, "2002-08-07", 518000, 4841550), ("Timberline Lake", 68, "2003-08-19", 514250, 4836900)]],
-}
+         ("Surprise Lake", 18, "2002-08-07", 518000, 4841550), ("Timberline Lake", 68, "2003-08-19", 514250, 4836900)]]
 
 # Gill-net surveys of the same report (Appendix B; fish found: Yellowstone cutthroat trout in three lakes; Arrowhead
 # Pool was too shallow to net, 4 ft; Timberline Lake's net wasn't set for ice, its minnow trap caught nothing).
 # Measured depths from reports elsewhere (each read in its source, 2026-11-20). "note" goes with the depth in the popup.
-DEPTHS["la"] = [
+DEPTHS += [
     dict(lake="Lake Arrowhead", max_m=46.2, mean_m=18.6, rank=1, date="2008-09",
          method="echo sounder with RTK GPS on lines 100 ft apart; area-capacity table at 1 ft steps",
          src="Bureau of Reclamation 2009 (sonar survey; depth below full pool)", at=(-117.1858, 34.2593),
@@ -74,7 +73,7 @@ DEPTHS["la"] = [
              "below NAVD88); https://data.usbr.gov/rise/content-rise-public/rise/catalog-item/binary/"
              "Lake%20Arrowhead_Bathymetric%20Survey%20Report%202009_508.pdf"),
 ]
-DEPTHS["lexington_va"] = [
+DEPTHS += [
     dict(lake="Lake Robertson", max_m=13.7, mean_m=None, rank=3, date="undated", method="depth contours at 5 ft",
          src="Virginia DWR lake map (5 ft contours)", at=(-79.6084, 37.8044),
          note="deepest contour 45 ft: the bottom is a little deeper",
@@ -90,7 +89,7 @@ OFMI_MC = ("Behr & Moore 2015, Water depth of Marsh Creek Lake, Marsh Creek Stat
 OFMI_FC = ("Behr 2017, Water depth of Hopewell and Scotts Run lakes, French Creek State Park, DCNR OFMI 17-02.0 (data "
            "collected April 18, 2017 by PA Geological Survey and Bureau of State Parks; 2 ft contours; normal pool 505 ft "
            "(Hopewell), 592 ft (Scotts Run)); https://maps.dcnr.pa.gov/publications/Default.aspx?id=963")
-DEPTHS["se_pa"] = [
+DEPTHS += [
     dict(lake="Marsh Creek Reservoir", max_m=round(78.5 * 0.3048, 1), mean_m=None, rank=1, date="2005-01",
          method="depth survey (instrument not named), 5 ft contours", src="DCNR / PA Geological Survey depth map OFMI 15-18.0",
          at=(-75.72439, 40.07016), note="deepest point on the survey's map, below normal pool (359.5 ft)", ref=OFMI_MC),
@@ -107,7 +106,7 @@ DEPTHS["se_pa"] = [
              "documents/fishing/where-to-fish/biologist-reports/6x03-22-strublelake.pdf"),
 ]
 
-SURVEYS = {"jackson": [
+SURVEYS = [
     dict(lake=n, date=d, fish=f, at=(e, n_), crs=26912, src="Wyoming Game & Fish / NPS gill nets", ref=SG2005)
     for n, d, f, e, n_ in [
         ("Amphitheater Lake", "2002-08-07", None, 517660, 4841660), ("Cirque Lake", "2003-08-15", None, 513230, 4852760),
@@ -123,19 +122,19 @@ SURVEYS = {"jackson": [
         ("Marion Lake", "2003-09-04", None, 505750, 4829850), ("Mica Lake", "2002-09-15", None, 512600, 4847650),
         ("Mink Lake", "2003-10-02", None, 512550, 4850650), ("Pass Lake", "2003-09-05", None, 507450, 4832100),
         ("Ramshead Lake", "2002-09-11", None, 519050, 4846880), ("Snowdrift Lake", "2002-08-29", None, 514000, 4839350),
-        ("Surprise Lake", "2002-08-07", None, 518000, 4841550)]],
+        ("Surprise Lake", "2002-08-07", None, 518000, 4841550)]] + [
     # PFBC's 2021 trap-net survey of Scotts Run Lake (Table 1 of the report; all trout of hatchery origin: PFBC stocks it
     # spring and fall). gear: what the popup calls the survey (Gill-net where not given)
-    "se_pa": [dict(lake="Scotts Run Lake", date="2021", gear="Trap-net", at=(-75.79952, 40.21092), src="PFBC trap nets",
+    dict(lake="Scotts Run Lake", date="2021", gear="Trap-net", at=(-75.79952, 40.21092), src="PFBC trap nets",
                    fish="stocked trout: rainbow (17), brown (12) and brook (11), 8-16 in; with bluegill, pumpkinseed, "
                         "chain pickerel, largemouth bass, yellow perch and bullheads",
                    ref="PFBC 2021 trap net and night boat electrofishing survey of Scotts Run Lake; https://www.pa.gov/"
                        "content/dam/copapwp-pagov/en/fishandboat/documents/fishing/where-to-fish/biologist-reports/"
-                       "6x2021scottsrunlake-trapnet.pdf")],
-}
+                       "6x2021scottsrunlake-trapnet.pdf")]
 
 
 def inside(table, keep):
-    """Every record of DEPTHS or SURVEYS that keep(record) accepts, in the order they are typed in here. The lists are
-    grouped by the map they were typed in for, but any area takes the records whose point lies in it (05d_lakes.py)."""
-    return [d for group in table.values() for d in group if keep(d)]
+    """Every record of DEPTHS or SURVEYS that keep(record) accepts, in the order they are typed in here: any area takes
+    the records whose point lies in it (05d_lakes.py). No record names a map (until 2026-12-03 they were grouped by the
+    map they were typed in for)."""
+    return [d for d in table if keep(d)]

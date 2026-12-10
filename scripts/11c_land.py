@@ -104,12 +104,16 @@ STATES = {"01": "AL", "02": "AK", "04": "AZ", "05": "AR", "06": "CA", "08": "CO"
           "31": "NE", "32": "NV", "33": "NH", "34": "NJ", "35": "NM", "36": "NY", "37": "NC", "38": "ND", "39": "OH",
           "40": "OK", "41": "OR", "42": "PA", "44": "RI", "45": "SC", "46": "SD", "47": "TN", "48": "TX", "49": "UT",
           "50": "VT", "51": "VA", "53": "WA", "54": "WV", "55": "WI", "56": "WY"}
-STATE_NAMES = {"AL": "Alabama", "AZ": "Arizona", "CA": "California", "CO": "Colorado", "CT": "Connecticut",
-               "DE": "Delaware", "GA": "Georgia", "ID": "Idaho", "KY": "Kentucky", "MA": "Massachusetts",
-               "MD": "Maryland", "ME": "Maine", "MT": "Montana", "NC": "North Carolina", "NH": "New Hampshire",
-               "NJ": "New Jersey", "NM": "New Mexico", "NV": "Nevada", "NY": "New York", "OR": "Oregon",
-               "PA": "Pennsylvania", "RI": "Rhode Island", "SC": "South Carolina", "TN": "Tennessee", "UT": "Utah",
-               "VA": "Virginia", "VT": "Vermont", "WA": "Washington", "WV": "West Virginia", "WY": "Wyoming"}
+STATE_NAMES = {   # every state and DC (a national table: a map in any state gets its name, 2026-12-03)
+    "AL": "Alabama", "AK": "Alaska", "AZ": "Arizona", "AR": "Arkansas", "CA": "California", "CO": "Colorado",
+    "CT": "Connecticut", "DE": "Delaware", "DC": "District of Columbia", "FL": "Florida", "GA": "Georgia", "HI": "Hawaii",
+    "ID": "Idaho", "IL": "Illinois", "IN": "Indiana", "IA": "Iowa", "KS": "Kansas", "KY": "Kentucky", "LA": "Louisiana",
+    "ME": "Maine", "MD": "Maryland", "MA": "Massachusetts", "MI": "Michigan", "MN": "Minnesota", "MS": "Mississippi",
+    "MO": "Missouri", "MT": "Montana", "NE": "Nebraska", "NV": "Nevada", "NH": "New Hampshire", "NJ": "New Jersey",
+    "NM": "New Mexico", "NY": "New York", "NC": "North Carolina", "ND": "North Dakota", "OH": "Ohio", "OK": "Oklahoma",
+    "OR": "Oregon", "PA": "Pennsylvania", "RI": "Rhode Island", "SC": "South Carolina", "SD": "South Dakota",
+    "TN": "Tennessee", "TX": "Texas", "UT": "Utah", "VT": "Vermont", "VA": "Virginia", "WA": "Washington",
+    "WV": "West Virginia", "WI": "Wisconsin", "WY": "Wyoming"}
 # a name field that names no one: PAD-US's codes and fillers
 GENERIC = re.compile(r"(?i)^(|unknown.*|unk|unkl|unspecified|other.*|none|n/?a|private.*|pvt|ngo|stat|loc|fed|jnt|"
                      r"desg|city|cnty|county|state|sdnr|sfw|spr|sdc|oths|reg|rwd|us|trib|city land|county land|"

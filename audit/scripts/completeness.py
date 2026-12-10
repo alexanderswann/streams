@@ -427,9 +427,10 @@ def raw_falls(area):
                 pr = f_.get("properties") or {}
                 if xy:
                     rows.append(dict(src=src, name=pr.get("STATION_NAME") or pr.get("SiteName"), kind="waterfall", lon=xy[0], lat=xy[1]))
-    # GNIS: class Falls / Rapids, current file and the 2021 archive (02f_known_falls.py's STATES)
-    st = re.search(r"^STATES\s*=\s*(\{.*?\})\n", open(f"{SCR}/02f_known_falls.py").read(), re.M | re.S)
-    states = ast.literal_eval(re.sub(r"#[^\n]*", "", st.group(1))).get(area, ()) if st else ()
+    # GNIS: class Falls / Rapids, current file and the 2021 archive, for the states 02f_known_falls.py reads (the
+    # map's worked-out gnis_states, area.json; until 2026-12-03 this parsed a STATES table 02f no longer had, and read none)
+    _aj = f"{BROOT}/data/derived/{area}/_shared/area.json"
+    states = tuple(json.load(open(_aj)).get("gnis_states", ())) if os.path.exists(_aj) else ()
     seen = set()
     for s_ in states:
         frames = []
@@ -451,7 +452,7 @@ def raw_falls(area):
                 rows.append(dict(src="USGS GNIS", name=n, kind="rapids" if c == "Rapids" else "waterfall", lon=lo, lat=la))
     for f in sorted(glob.glob(f"{BROOT}/data/known_falls_curated*.csv")):
         c = pd.read_csv(f, dtype=str, keep_default_na=False)
-        c = c[(c.area == area) & (c.kind != "drop") & (c.lat.str.strip() != "")]
+        c = c[(c.kind != "drop") & (c.lat.str.strip() != "")]     # by location: the map's clip keeps its own (no row names a map)
         for r in c.itertuples():
             for s_ in [x.strip() for x in r.source.split("·")]:
                 rows.append(dict(src=s_, name=r.name, kind=r.kind or "waterfall", lon=float(r.lon), lat=float(r.lat), curated=True))

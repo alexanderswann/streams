@@ -437,9 +437,9 @@ by_ref = {r["ref"]: i for i, r in enumerate(rows) if r.get("ref")}
 gone = set()
 if CURATED:
     c = pd.concat([pd.read_csv(f, dtype=str, keep_default_na=False) for f in CURATED], ignore_index=True)
-    # A row applies on every map it lies in, not only the one its `area` names (2026-12-02: western NC skipped 133
-    # rows typed for north Georgia inside its boxes): its own point in the boxes, or with no point of its own, a
-    # source point it names that this map has
+    # A row applies on every map it lies in (2026-12-02: western NC skipped 133 rows typed for north Georgia inside its
+    # boxes; since 2026-12-03 no row names a map): its own point in the boxes, or with no point of its own, a source
+    # point it names that this map has
     _ll = pd.to_numeric(c.lon, errors="coerce"), pd.to_numeric(c.lat, errors="coerce")
     _has = _ll[0].notna() & _ll[1].notna()
     _in = pd.Series(False, index=c.index)
@@ -447,7 +447,7 @@ if CURATED:
         _pt = gpd.GeoSeries(gpd.points_from_xy(_ll[0][_has], _ll[1][_has]), index=c.index[_has], crs=4326).to_crs(CRS)
         _in[_has] = _pt.within(keep_zone).values
     _ref = c.replaces.map(lambda v: any(x.strip() in by_ref for x in str(v).split(";") if x.strip()))
-    c = c[c.area.eq(AREA) | _in | (~_has & _ref)]
+    c = c[_in | (~_has & _ref)]
     for r in c.itertuples():
         refs = [x.strip() for x in r.replaces.split(";") if x.strip()]
         hit = [by_ref[x] for x in refs if x in by_ref]
