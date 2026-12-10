@@ -109,6 +109,7 @@ _WORDS = (("chinook", r"chinook(?:\s+salmon)?|king\s+salmon"), ("coho", r"coho(?
 _SALMON_RE = [(k, re.compile(rf"(?i)\b(?:{w})\b{_NOT_NAME}")) for k, w in _WORDS]
 _BULL = re.compile(r"(?i)\bbull\s+trout\b")
 _GOLDEN_RAINBOW = re.compile(r"(?i)\bgolden\s+rainbow\b")     # Pennsylvania's and Virginia's stocked golden rainbows
+_EAGLE_LAKE = re.compile(r"(?i)\beagle\s+lake\s+trout\b")       # California's Eagle Lake trout: a rainbow, not a lake trout
 
 
 # ---- kinds: the subspecies, runs and the species within a group the data names (the user, 2026-12-02: "all salmonids
@@ -197,6 +198,9 @@ def named(text, nerka="sockeye", with_kinds=False):
         out.discard("dolly")
     if "mexgolden" in out or _GOLDEN_RAINBOW.search(text) and not re.search(r"(?i)\bgolden\s+trout\b", text):
         out.discard("golden")                    # Mexico's golden trout, or a golden rainbow (a rainbow trout)
+    if "lake" in out and _EAGLE_LAKE.search(text) and not re.search(r"(?i)(?<!eagle )\blake\s+trout\b",
+                                                                     _EAGLE_LAKE.sub("", text)):
+        out.discard("lake")                      # CDFW's "Eagle Lake Trout" (2026-12-02), unless lake trout too
     if "nerka" in out:                           # the scientific name: sockeye or kokanee, unless a word says which
         out.discard("nerka")
         if not out & {"sockeye", "kokanee"}:

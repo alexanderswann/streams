@@ -405,7 +405,10 @@ def attrs(s, stock_w, same_water, norm, CRS):
                     continue
                 same = ((d <= 1500) & (nm == nm[j_])).to_numpy() if nm[j_] else (d.index == j_)
             for i in np.flatnonzero(same):
-                if i not in got or got[i][0] > 0 and bool(e.dh) and not got[i][2]:
+                # (CDFW's own plants of the last 12 months stand for a reach before its stocking plan's line: their
+                # dates and words, where they reach it; the plan holds the rest of its water, 2026-12-03)
+                if (i not in got or got[i][0] > 0 and bool(e.dh) and not got[i][2]
+                        or got[i][0] == 0 and st.prog.at[got[i][1]] == "CA:plan" and e.prog == "CA"):
                     got[i] = (1, k, bool(e.dh))
     # fish per mile: a count over the miles its source gives (PFBC's section), else over the reaches its water's
     # records (fish_key) are read on here, as the map draws them
