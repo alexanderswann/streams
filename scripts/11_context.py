@@ -409,6 +409,15 @@ if CA and len(plant):
 stock_w = gpd.GeoDataFrame(stock_w, crs=CRS)
 if len(stock_w):
     stock_w.to_crs(4326).to_file(f"{CTX}/stocked_waters.gpkg")
+# each state's full stocking list, for audit/scripts/stocking_recall.py (troutdata.stock_lists; California's, CDFW's
+# plants of the last 12 months, read here)
+_sl = troutdata.stock_lists()
+if CA and len(stock_w) and (stock_w.prog == "CA").any():
+    _ca = stock_w[stock_w.prog == "CA"]
+    _sl = gpd.GeoDataFrame(pd.concat([_sl, gpd.GeoDataFrame(dict(
+        state="CA", source="CDFW fish plants (last 12 months)", year=dt.date.today().year, water=_ca.Name.values,
+        where=_ca.note.values, species="trout"), geometry=_ca.geometry.values, crs=CRS)], ignore_index=True), crs=CRS)
+_sl.to_crs(4326).to_file(f"{CTX}/stock_list.gpkg")
 print("stocked water", stock_w.groupby(["prog", "dh", "point"]).size().to_dict() if len(stock_w) else {})
 def inat(taxon):
     """Research-grade iNaturalist sightings of a taxon in the study box with an exact (not obscured) location: the
