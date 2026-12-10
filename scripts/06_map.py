@@ -1247,18 +1247,25 @@ if os.path.exists(f"{MAP_OUT}/streams_traced.gpkg"):
             rep_ = shapely.ops.substring(T_, ta_, tb_)
         if rep_.geom_type != "LineString":
             continue
-        cs_ = np.asarray(drawsmooth.draw(rep_, R_, nhd_draw).coords)[:, :2]   # grid-path and river-water stretches
+        cs_ = np.asarray(rep_.coords)[:, :2].copy()
         cs_[0], cs_[-1] = g_.coords[0][:2], g_.coords[-1][:2]
-        tr_swap[s_show.index[k_]] = shapely.LineString(cs_)
-# every other piece is the 10 m grid's flow path (or NHD's line): drawn on NHD HR's line where one matches it, the rest
-# smoothed, never more than 3 m off
-# (drawsmooth.py; until 2026-12-03 simplified at 0.00008 degrees, long straight runs with sharp corners)
-s_show = s_show.assign(geometry=shapely.set_precision(gpd.GeoSeries(
-    [g_ if k_ in tr_swap else drawsmooth.draw(g_, None, nhd_draw) for k_, g_ in zip(s_show.index, s_show.geometry.to_crs(EPSG).values)],
-    crs=EPSG).to_crs(s_show.crs).values, 1e-5))
-if tr_swap:
-    s_show.loc[list(tr_swap), "geometry"] = shapely.set_precision(
-        gpd.GeoSeries(list(tr_swap.values()), crs=EPSG).to_crs(s_show.crs).values, 1e-5)
+        tr_swap[s_show.index[k_]] = (shapely.LineString(cs_), R_)     # its lidar line, and the network line under it
+# every piece drawn (drawsmooth.py): the traced ones on lidar's line, the rest on the 10 m grid's flow path (or NHD's
+# line); stretches still on the grid path and river water drawn on NHD HR's line where one matches; then smoothed,
+# never more than 3 m off, across the nodes where reaches meet, each node kept where it is (until 2026-12-03 simplified
+# at 0.00008 degrees: long straight runs with sharp corners; until 2026-12-10 smoothed piece by piece: a corner where
+# two reaches met)
+_g = s_show.geometry.to_crs(EPSG).values
+_base = [tr_swap[k_][0] if k_ in tr_swap else g_ for k_, g_ in zip(s_show.index, _g)]
+_grid = [tr_swap[k_][1] if k_ in tr_swap else None for k_ in s_show.index]
+_area = s_show["area_km2"].values if "area_km2" in s_show else np.zeros(len(s_show))
+_drawn = drawsmooth.draw_all(_base, _grid, s_show["name"].values, _area, nhd_draw)
+_dn, _ = drawsmooth.links(_base, s_show["name"].values, _area)
+_jt = drawsmooth.joint_turns(_drawn, _dn)
+s_show = s_show.assign(geometry=shapely.set_precision(gpd.GeoSeries(_drawn, crs=EPSG).to_crs(s_show.crs).values, 1e-5))
+print(f"creek lines drawn: {drawsmooth.STATS['nhd_m'] / max(drawsmooth.STATS['m'], 1):.0%} of their length on NHD HR's "
+      f"line; where two pieces meet the line turns a median {np.median(_jt) if len(_jt) else 0:.0f} degrees "
+      f"(90th percentile {np.percentile(_jt, 90) if len(_jt) else 0:.0f}) over the last and first 5 m")
 print(f"creek lines drawn on their lidar trace (05e_trace_lines.py): {len(tr_swap)} of {len(s_show)} pieces")
 s_show = s_show[~s_show.geometry.is_empty & (s_show.geom_type == "LineString")]
 mid_ll = s_show.geometry.interpolate(0.5, normalized=True)
