@@ -135,6 +135,15 @@ SOURCES = [
       "and outside California the summer flow estimate (EROM's mean flow, scaled by this area's gauges).",
       "all", "Public domain (USGS and EPA data); USGS asks to be credited.", USGS_TERMS,
       hosts=("api.water.usgs.gov",), also=("flow",)),
+    S("nhdplus_hr", "streams", "NHDPlus High Resolution (NHDPlus HR)", "U.S. Geological Survey",
+      "https://www.usgs.gov/national-hydrography/nhdplus-high-resolution",
+      "NHD's 1:24,000 stream network with its value-added attributes: each line's total drainage area and the "
+      "minor arms of split channels, built on the 10 m elevation model enforced to NHD's lines.",
+      "Where the routing over the terrain leaves a mapped channel (a road fill over a culvert, a floodplain channel "
+      "the 10 m terrain loses), whether NHDPlus HR puts that water on the channel: only then is the channel cut into "
+      "the terrain; minor arms of split channels are left as the terrain routes them.",
+      "all", PUBLIC_USGS, USGS_TERMS, "U.S. Geological Survey, NHDPlus High Resolution",
+      hosts=("hydro.nationalmap.gov/arcgis/rest/services/NHDPlus_HR",)),
     S("wbd", "streams", "Watershed Boundary Dataset (WBD)",
       "U.S. Geological Survey and USDA Natural Resources Conservation Service",
       "https://www.usgs.gov/national-hydrography/watershed-boundary-dataset",

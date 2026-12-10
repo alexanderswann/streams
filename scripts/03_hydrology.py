@@ -24,14 +24,19 @@ Two things in the conditioning that aren't standard:
   - Flats of filled ground (a swamp, a wetland, a valley flat behind a sill, which the fill levels) are routed along
     NHD HR's channel lines instead of resolve_flats' shortest ways, which drew straight lines across them
     (flatlines.py, 2026-11-22).
+  - Where the routing then takes a creek's water off NHD HR's channel, the channel is cut into the DEM from there to
+    where the water comes back, and the box conditioned again, up to nhdcarve.ROUNDS times (nhdcarve.py, 2026-11-25:
+    road fills over culverts, floodplain channels the 10 m DEM loses). dem_filled.tif and fill_depth.tif are the
+    filled cut DEM; the cuts of the box's own cells go to nhd_cuts.npz for 03b_stitch.py.
 """
 import os
 import numpy as np, rasterio, rasterio.windows
 if not hasattr(np, "in1d"):  # pysheds still calls np.in1d, removed in NumPy 2.4
     np.in1d = np.isin
 from pysheds.grid import Grid
+from pysheds.sview import Raster
 from config import *
-import flatlines
+import flatlines, nhdcarve
 
 HALO = 5000          # m of each neighbouring box's terrain conditioned along with this box
 FLAT_EPS = 1e-9      # m of rise a cell across a flat; 4 km of flat is 0.4 mm, under any step in the DEM
@@ -70,15 +75,30 @@ del z
 
 grid = Grid.from_raster(tmp)
 dem = grid.read_raster(tmp)
-pit_filled = grid.fill_pits(dem)
-flooded = grid.fill_depressions(pit_filled)
-# flats of filled ground (swamps, wetlands) routed along NHD HR's channel lines, the rest as resolve_flats has it
-inflated = flatlines.resolve(grid, dem, flooded, T, FLAT_EPS, 10000)
-
-# the box itself, cut back out of the halo
+# the box itself, inside the halo
 c0, r0 = int(round((XMIN - T.c) / RES)), int(round((T.f - YMAX) / RES))
 bh, bw = int(round((YMAX - YMIN) / RES)), int(round((XMAX - XMIN) / RES))
 core = (slice(r0, r0 + bh), slice(c0, c0 + bw))
+nod = dem.nodata
+z0 = np.where(np.asarray(dem) == nod, np.float32(np.nan), np.asarray(dem, np.float32))
+
+
+def condition(z):
+    """fill pits and depressions, resolve flats; flats of filled ground (swamps, wetlands) routed along NHD HR's
+    channel lines, the rest as resolve_flats has it. z: a cut DEM (float32, NaN where no ground), None: the box's own"""
+    d = dem if z is None else Raster(np.where(np.isnan(z), np.float32(nod), z), viewfinder=dem.viewfinder)
+    flooded = grid.fill_depressions(grid.fill_pits(d))
+    inflated = flatlines.resolve(grid, d, flooded, T, FLAT_EPS, 10000)
+    return np.asarray(inflated), inflated, flooded, d
+
+
+# where a creek's water leaves NHD's channel, the channel is cut into the DEM and the box conditioned again
+# (nhdcarve.py: a road fill over a culvert, a floodplain channel the 10 m DEM loses)
+chan = nhdcarve.Channels(z0.shape, T, core)
+zcut, (_, inflated, flooded, dem), n_cells = chan.run(z0, condition, lambda m: print(f"{REGION}: {m}"))
+n_cut = nhdcarve.save(REGION, z0, zcut, core, chan.events)
+del chan
+print(f"{REGION}: {n_cut:,} cells of the box cut along NHD's channel")
 with rasterio.open(f"{RAW}/dem_10m.tif") as src:
     prof = src.profile
 prof.update(compress="deflate", tiled=True, nodata=None)
