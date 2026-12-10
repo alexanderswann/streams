@@ -1363,6 +1363,84 @@ def _ky():
                   for x, wh, sp, y_, g_ in zip(w_, by["where"], by.sp, by.year, by.geometry))
     return [_ev(by, "KDFWR stocking", w_, by.year, True, lab)], []
 
+
+# ---- the states' own trout and cold-water designations (2026-12-10, the inventory's gaps #6 and #16) ----
+# A class that names wild or self-sustaining trout is designated trout water (a designation: the trout factor reads it);
+# a class for stocked trout only, or a cold-water habitat class that names no trout, is a "Water class" line no score
+# reads (_class_waters).
+GA_USES = ("https://services1.arcgis.com/p0dLjwtOaJHU8zq2/arcgis/rest/services/"
+           "GA_Uses_NHD_Streams_Beaches_2019TR_08312022/FeatureServer/0")
+def _ga_uses():
+    """GA EPD's designated uses on NHD lines: primary trout streams (supporting self-sustaining trout: designated trout
+    water) and secondary trout streams (stocked trout with little or no reproduction: a class)."""
+    u = fetch("ga_epd_trout_uses", GA_USES, where="Uses_1 LIKE '%Trout%'", fields="GNIS_Name,Uses_1")
+    if not len(u):
+        return [], []
+    pri = u.Uses_1.fillna("").str.contains("Primary Trout").values
+    _class_waters(u[~pri], u.GNIS_Name.fillna("")[~pri], "Secondary trout stream: stocked trout, little or no reproduction (GA EPD)")
+    return [], [_waters(u[pri], u.GNIS_Name.fillna("")[pri], "Primary trout stream: self-sustaining trout (GA EPD)")] if pri.any() else []
+
+
+VA_DEQ_TROUT = "https://apps.deq.virginia.gov/arcgis/rest/services/public/EDMA/MapServer/182"
+def _va_deq():
+    """VA DEQ's water quality standards trout waters: Class VI natural trout waters (designated trout water) and Class V
+    stockable trout waters (a class); Exceptional State Waters (Tier III) say so."""
+    v = fetch("va_deq_trout", VA_DEQ_TROUT, fields="GNIS_NAME,WATER_NAME,CLASS,TIER_III,SECTION_DESCRIPTION")
+    if not len(v):
+        return [], []
+    nm = v.GNIS_NAME.where(v.GNIS_NAME.fillna("").str.strip().ne(""), v.WATER_NAME).fillna("")
+    t3 = v.TIER_III.fillna("").astype(str).str.strip().str.lower().isin(["yes", "y", "1", "true"])
+    six = v.CLASS.fillna("").astype(str).str.strip().eq("VI").values
+    lab = lambda k: [(k + ("; Exceptional State Water (Tier III)" if t_ else "") + " (VA DEQ)") for t_ in t3]
+    _class_waters(v[~six], nm[~six], [x for x, k in zip(lab("Stockable trout water, class V"), six) if not k])
+    return [], [_waters(v[six], nm[six], [x for x, k in zip(lab("Natural trout water, class VI"), six) if k])] if six.any() else []
+
+
+NC_TR = "https://services2.arcgis.com/kCu40SDxsCGcuUWO/arcgis/rest/services/Classification_Tr/FeatureServer/0"
+def _nc_tr():
+    """NC DEQ's Trout Waters supplemental classification (Tr: waters for natural trout propagation and the survival of
+    stocked trout): designated trout water."""
+    t = fetch("nc_deq_tr", NC_TR, fields="BIMS_Name,BIMS_Descr")
+    return [], [_waters(t, t.BIMS_Name.fillna(""), "Trout waters, class Tr (NC DEQ)")] if len(t) else []
+
+
+OR_DEQ = "https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/Oregon_WQ_Standards/FeatureServer/0"
+def _or_deq():
+    """Oregon DEQ's fish use designations: bull trout spawning and juvenile rearing, and redband or Lahontan cutthroat
+    trout (designated trout water). Its core cold water and salmon-and-trout rearing uses cover most of the map's
+    streams (90,771 reaches in the or_cascades box) and are left out (ODFW's own distribution is read)."""
+    o = fetch("or_deq_fish_use", OR_DEQ, where="Temperature_Criteria LIKE '%Bull Trout%' OR Temperature_Criteria LIKE '%Redband%'",
+              fields="GNIS_Name,Temperature_Criteria")
+    if not len(o):
+        return [], []
+    lab = ["Bull trout spawning and juvenile rearing water (OR DEQ fish use)" if "Bull" in str(c) else
+           "Redband or Lahontan cutthroat trout water (OR DEQ fish use)" for c in o.Temperature_Criteria]
+    return [], [_waters(o, o.GNIS_Name.fillna(""), lab)]
+
+
+WDFW_RULES = "https://services.arcgis.com/rcya3vExsaVBGUDp/arcgis/rest/services/Trout_Rules_WDFW/FeatureServer"
+def _wa_rules():
+    """WDFW's trout rules (2025-26 pamphlet): its catch-and-release and selective gear waters (designated trout water,
+    as other states' special-regulation streams are)."""
+    wa = []
+    for lyr, what in ((12, "catch and release"), (4, "selective gear rules")):
+        r = fetch(f"wdfw_trout_rules_{lyr}", f"{WDFW_RULES}/{lyr}", fields="Pamphlet_Name,description")
+        if len(r):
+            wa.append(_waters(r, r.Pamphlet_Name.fillna(""), f"Trout water, {what} (WDFW)"))
+    return [], wa
+
+
+CA_BP = "https://gispublic.waterboards.ca.gov/portalserver/rest/services/Hosted"
+def _ca_uses():
+    """California's Basin Plan beneficial uses: COLD (cold freshwater habitat) and SPWN (spawning, reproduction and
+    early development): classes, which name no trout."""
+    for key, svc, lab in (("ca_bp_cold", "Merged_BPMP_COLD", "Cold freshwater habitat, COLD (Basin Plan)"),
+                          ("ca_bp_spwn", "Merged_BPMP_SPWN", "Spawning, reproduction and early development, SPWN (Basin Plan)")):
+        c = fetch(key, f"{CA_BP}/{svc}/FeatureServer/0", fields="wb_name")
+        if len(c):
+            _class_waters(c, c.wb_name.fillna(""), lab)
+    return [], []
+
 SC_WEEKLY = "https://www.dnr.sc.gov/fish/stocking/results.html"
 def _sc():
     """SCDNR's weekly trout stocking summary (this week's and last week's stocked rivers and lakes by day; no counts
@@ -2672,7 +2750,8 @@ def _ca_plan():
 _BY_SOURCE = (("cdfw_trout", _ca_plan), ("ct_trout", _ct), ("vt_trout", _vt), ("va_trout", _va), ("ga_trout", _ga), ("wy_trout", _wy),
               ("id_trout", _id), ("pa_trout", _pa), ("de_trout", _de), ("ebci_trout", _ebci), ("nc_trout", _nc),
               ("tn_trout", _tn), ("grsm_trout", _grsm), ("ny_trout", _ny), ("or_trout", _or), ("wa_trout", _wa), ("wv_trout", _wv), ("ma_trout", _ma), ("ri_trout", _ri), ("md_trout", _md),
-              ("sc_trout", _sc), ("nj_trout", _nj), ("mt_trout", _mt), ("co_trout", _co), ("ut_trout", _ut), ("nv_trout", _nv),
+              ("sc_trout", _sc), ("nj_trout", _nj), ("ga_trout", _ga_uses), ("va_trout", _va_deq), ("nc_trout", _nc_tr),
+              ("or_trout", _or_deq), ("wa_trout", _wa_rules), ("cdfw_trout", _ca_uses), ("mt_trout", _mt), ("co_trout", _co), ("ut_trout", _ut), ("nv_trout", _nv),
               ("nm_trout", _nm), ("az_trout", _az), ("nh_trout", _nh), ("ky_trout", _ky),
               ("tu_brook_trout", _tu))       # state designations first: a reach's label is the first that covers it
 _done = None
