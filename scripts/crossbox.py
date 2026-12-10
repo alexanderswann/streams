@@ -28,8 +28,9 @@ from config import REGIONS, ROOT, RES, CRS, SHARED_DERIVED, NATIONAL, derived_di
 
 D8 = {1: (0, 1), 2: (1, 1), 4: (1, 0), 8: (1, -1), 16: (0, -1), 32: (-1, -1), 64: (-1, 0), 128: (-1, 1)}
 CACHE = f"{SHARED_DERIVED}/inflows.json"
-VERSION = 23
+VERSION = 25
 MIN_KM2 = 0.1    # smaller basins draining off an edge or into a lake add nothing worth carrying
+SNAP_M = 100               # m: a point on NHDPlus's line goes in on the cell gathering most water this near
 OUTSIDE_FOLLOW_M = 15000   # a river entering from outside whose water the routing takes straight back out over the
                            # edge is handed over this far down its mapped line at most
 REENTER_M, REENTER_NEAR_M, REENTER_MAX, REENTER_NHD, REENTER_GROW = 200, 300, 5, 0.6, 2.0   # a river whose path
@@ -613,6 +614,7 @@ def _build(regions):
         return below_[hs]
     riv = main[main.intersects(union.boundary)]
     found, traces, skipped, reenter = [], [], defaultdict(int), []
+    area_b = {}                       # each box's area_km2.tif, read when a river needs it
     # what the edge links already bring in, per link: a river weaving along the boxes' edges (the Santa Clara at
     # Fillmore) comes in from the neighbouring box and from outside within a few km, and must count once
     edge_links = [l for l in links if l[4] == "edge"]
@@ -654,8 +656,11 @@ def _build(regions):
             lake = lakes[lakes.distance(pt) <= 150]
             if len(lake):        # the river comes in through a reservoir (the Chattahoochee in Lake Lanier): its water
                 lk = lake.geometry.union_all()                   # goes on below the dam. Follow the mapped river down
-                kind = "dam"                                     # to the first cell outside the lake (up to 25 km)
-                for q in _down_river(g, t, f.dnhydroseq, by_seq, 25000):
+                kind = "dam"                                     # to the first cell outside the lake, as far as
+                # the box reaches: a reservoir's length is no limit (until 2026-12-02 25 km, and the Columbia, in at
+                # the head of Lake Bonneville 50 km above the dam, came in with nothing: 579,000 km2 left out, the
+                # river 124 km2 and order 3 through the Gorge)
+                for q in _down_river(g, t, f.dnhydroseq, by_seq, np.hypot(x1 - x0, y1 - y0)):
                     if cell(q) is None:                          # it leaves the box before the dam: not carried
                         break
                     if lk.distance(q) > 60:
@@ -672,6 +677,29 @@ def _build(regions):
                       if lk.distance(shapely.Point(x_, y_)) <= 400]
                 if at:
                     hit = min(at)[1]
+                # ... unless the box's routing carries the river across the lake from where it comes in (03b_stitch.py
+                # routes NHD's lines through lakes): its path from there meets the path from the cell below the dam
+                # within 2 km of it. Then it goes in where it comes in, as a river from outside, and the river drawn
+                # across the lake has its water (2026-12-03: the Columbia through Lake Bonneville, 86 reaches over 45 km
+                # with 3,500 km2 of its 574,000 and order 6 when it went in below the dam)
+                e_ = next(crossing(b, fd_b, T_b, pt.x, pt.y, away), None)
+                if e_ is not None:
+                    tgt, i_ = set(), hit[0] * Ww + hit[1]
+                    for _ in range(int(2000 / RES) + 1):
+                        tgt.add(i_)
+                        st_ = D8.get(int(fd_b.flat[i_]))
+                        if st_ is None or not (0 <= i_ // Ww + st_[0] < Hh and 0 <= i_ % Ww + st_[1] < Ww):
+                            break
+                        i_ = (i_ // Ww + st_[0]) * Ww + i_ % Ww + st_[1]
+                    i_ = e_[0] * Ww + e_[1]
+                    for _ in range(200000):
+                        if i_ in tgt:
+                            hit, kind, down = tuple(e_[:2]), "outside", []
+                            break
+                        st_ = D8.get(int(fd_b.flat[i_]))
+                        if st_ is None or not (0 <= i_ // Ww + st_[0] < Hh and 0 <= i_ % Ww + st_[1] < Ww):
+                            break
+                        i_ = (i_ // Ww + st_[0]) * Ww + i_ % Ww + st_[1]
             else:
                 # A flat river surface cut by the box edge drains back out through the edge (the edge is the lowest way
                 # out the routing can see): the Snake's 2,112 km2 came in at Moran and left again 1 km on, and at Webster
@@ -684,11 +712,30 @@ def _build(regions):
                 down = list(_down_river(g, t, f.dnhydroseq, by_seq, OUTSIDE_FOLLOW_M))
                 gone = next((q for q in down if not union.contains(q)), None)
                 def back_out(rc, q):
-                    """The path from cell rc leaves the map within 3 km of point q, where the mapped river doesn't."""
+                    """The path from cell rc leaves the map within 3 km of point q, where the mapped river doesn't:
+                    more than 1 km from where it leaves, and nearer where it came in (until 2026-12-03 any exit over
+                    1 km from the river's: Stone Bridge Brook, in over the Stowe box's north edge for 2.5 km, runs out
+                    1.2 km from where NHDPlus's line does, so every cell on it was refused and its 33 km2 went in on a
+                    hillside 1.4 km beyond the drawn brook, whose path happened to leave by the line's exit)"""
                     ex, ey = exit_points(fd_b, T_b, [walk(fd_b, *rc)])
                     e = None if np.isnan(ex[0]) else shapely.Point(ex[0], ey[0])
                     return (e is not None and not union.contains(e) and e.distance(q) < 3000
-                            and (gone is None or e.distance(gone) > 1000))
+                            and (gone is None or (e.distance(gone) > 1000 and e.distance(pt) < e.distance(gone))))
+                def channel(rc):
+                    """The cell gathering most water within SNAP_M of rc: the channel NHDPlus's line stands for (its
+                    lines lie up to 100 m off the terrain's), so the water goes in on the creek, not on the bank. A
+                    channel gathering more than the whole river is another, bigger river beside it (the Delaware by
+                    Crosswicks Creek's line): not taken."""
+                    if b not in area_b:
+                        with rasterio.open(f"{derived_dir(b)}/area_km2.tif") as src:
+                            area_b[b] = src.read(1)
+                    n_ = int(SNAP_M / RES)
+                    r0, c0 = max(rc[0] - n_, 0), max(rc[1] - n_, 0)
+                    w_ = area_b[b][r0:rc[0] + n_ + 1, c0:rc[1] + n_ + 1]
+                    rr, cc = np.mgrid[r0:r0 + w_.shape[0], c0:c0 + w_.shape[1]]
+                    w_ = np.where((np.hypot(rr - rc[0], cc - rc[1]) <= n_) & (w_ < float(f.totdasqkm)), w_, -1)
+                    j = np.unravel_index(int(np.argmax(w_)), w_.shape)
+                    return (r0 + int(j[0]), c0 + int(j[1]))
                 hit = next(crossing(b, fd_b, T_b, pt.x, pt.y, away), None)
                 hit = hit and hit[:2]
                 if hit is None or back_out(hit, shapely.Point(T_b * (hit[1] + 0.5, hit[0] + 0.5))):
@@ -697,7 +744,8 @@ def _build(regions):
                         rc = cell(q)
                         if rc is None:
                             break
-                        if not back_out(rc, q):
+                        rc = next((c_ for c_ in (channel(rc), rc) if not back_out(c_, q)), None)   # on the
+                        if rc is not None:                    # channel, else (its path back out) the point's own cell
                             hit = rc
                             break
                 if hit is None:
