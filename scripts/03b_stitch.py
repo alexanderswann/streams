@@ -57,6 +57,7 @@ if not hasattr(np, "in1d"):  # pysheds still calls np.in1d, removed in NumPy 2.4
 from config import *
 from crossbox import shared_edges
 from flowlib import still_water, FLOW, MIN_RESERVOIR_KM2
+import nhdcarve
 
 LEVEL_HA = 2
 LINE_PULL = 5.0      # route_lake: a step through a lake off NHD's lines costs this many steps along them
@@ -275,7 +276,14 @@ def raw_dem(group, where, rows, cols):
         if r0 < r1 and c0 < c1:
             with rasterio.open(f"{raw_dir(b)}/dem_10m.tif") as src:
                 d = src.read(1, window=rasterio.windows.Window(c0 - bc.start, r0 - bs.start, c1 - c0, r1 - r0), masked=True)
-            z[r0 - rows.start:r1 - rows.start, c0 - cols.start:c1 - cols.start] = d.astype(np.float32).filled(np.nan)
+            piece = d.astype(np.float32).filled(np.nan)
+            cut = nhdcarve.cuts(b)                      # NHD's channel cut where 03_hydrology.py cut it (nhdcarve.py)
+            if cut is not None:
+                cr, cc_, cz = cut
+                br, bcol = r0 - bs.start, c0 - bc.start
+                m = (cr >= br) & (cr < br + (r1 - r0)) & (cc_ >= bcol) & (cc_ < bcol + (c1 - c0))
+                piece[cr[m] - br, cc_[m] - bcol] = np.fmin(piece[cr[m] - br, cc_[m] - bcol], cz[m])
+            z[r0 - rows.start:r1 - rows.start, c0 - cols.start:c1 - cols.start] = piece
     return z
 
 
