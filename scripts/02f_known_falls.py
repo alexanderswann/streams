@@ -18,8 +18,8 @@ in OSM only as a park, Triple Buckets not at all, and USGS names some falls that
   GNIS      USGS Geographic Names, class Falls or Rapids: the current file, and the 2021 archive for names since dropped
   Wikidata  items that are a waterfall, cascade, rapids, swimming hole or plunge pool
   Overture  Overture Maps Foundation places (overturemaps.org; CDLA-Permissive-2.0, Foursquare's places Apache-2.0;
-            credited on the map), from data/raw/<area>/_shared/overture_places.csv, which
-            audit/scripts/completeness_overture.py writes with each Overture release (2026-11-23). Its places are business
+            credited on the map), from data/raw/<area>/_shared/overture_places.csv, which overture.py fetches for
+            every map's own box (2026-12-10; by hand for north Georgia only before). Its places are business
             listings: a place in its waterfall category whose name ends in falls, cascade or waterfall, within 150 m of an
             NHD creek, or a place named as a swimming hole within 250 m of one and not on a lake's shore; and only where
             no other source has a fall of the same name within 25 km (Overture repeats well-known falls miles off).
@@ -402,9 +402,15 @@ for x in cached(f"{SHARED}/wikidata_falls.json", 30, wikidata, "Wikidata falls")
 # ---- Overture Maps places (Overture Maps Foundation; CDLA-Permissive-2.0, Foursquare's places Apache-2.0; credited on
 # the map). Business listings: only places in its waterfall category whose name ends in falls, cascade(s) or waterfall,
 # and places named as swimming holes (not a pool, a club, a school or a rental). They are tested against the creeks,
-# the lakes and the other sources after the projection below. The file is written by
-# audit/scripts/completeness_overture.py (DuckDB, one release at a time): without it, no Overture places (a NOTE).
+# the lakes and the other sources after the projection below. The file is fetched here for every map, for its own box
+# (overture.py, DuckDB; until 2026-12-10 audit/scripts/completeness_overture.py wrote it by hand, for north Georgia
+# only): fetched again when the box changes or it is a month old; offline, the last copy; with none, no Overture places
 OVERTURE = f"{SHARED}/overture_places.csv"
+import overture
+try:
+    overture.places(OVERTURE, (W, S, E, N))
+except Exception as _e:            # noqa: BLE001  (no copy and no fetch: the map goes on without Overture's places)
+    netfetch.note(f"Overture places not fetched for {AREA} ({str(_e)[:160]})")
 OV_SWIM = r"swimm?in'?g? hole|swim hole|blue hole|swim(?:ming)? area|swimming spot|bathing (?:area|place)"
 OV_NOT_SWIM = (r"pool|club|school|team|aquatic|lesson|instructor|ymca|diving|center|centre|gym|fitness|tech|supply|service|"
                r"academy|spa\b|restaurant|cuisine|bar\b|hookah|pet|rental|cabin|association")
@@ -428,7 +434,7 @@ if os.path.exists(OVERTURE):
             note=None, url=None, lon=float(r_.lon), lat=float(r_.lat), ref=f"overture/{r_.id}", onstream=True)
         n_ov += 1
 else:
-    print(f"NOTE: no Overture places for {AREA} ({OVERTURE} is missing; audit/scripts/completeness_overture.py writes it)")
+    print(f"NOTE: no Overture places for {AREA} ({OVERTURE} could not be fetched and there is no earlier copy)")
 # ---- curated: guidebooks, state inventories, swimming-hole guides ----
 # A row's `replaces` names source points it stands in for (node/<id>, way/<id>, gnis/<id>, Q<id>; ;-separated): those
 # are dropped. With lat/lon left blank the row takes the first one's position and placement instead: that names or
