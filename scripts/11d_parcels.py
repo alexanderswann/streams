@@ -18,10 +18,10 @@ Offline, its last good copy is used (netfetch.py).
 Output: MAP_OUT/parcels_data.js (window.PARCELS), which map_land.js loads with the land layer. A run that fails leaves no
 old file (build_stamp.py's publish gate).
 """
-import os, re, csv, sys, glob, json, math, datetime as dt
+import os, re, sys, glob, json, math, datetime as dt
 import numpy as np, geopandas as gpd, shapely, shapely.ops, shapely.geometry
 from config import CRS, MAP_OUT, SHARED_DERIVED, AREA
-import netfetch
+import netfetch, parcelsrc
 
 TOUCH_M = 30            # a parcel within this of a drawn stream or a lake's shore (the parcels a fisher may need to cross)
 SIMPLIFY_M = 3          # outlines drawn to about 3 m
@@ -32,16 +32,11 @@ OUT = f"{MAP_OUT}/parcels_data.js"
 if os.path.exists(OUT):
     os.remove(OUT)      # a run that fails leaves the map no parcels, never old ones
 UA = {"User-Agent": "stream-analysis/0.1 (personal GIS project)"}
-HERE = os.path.dirname(os.path.abspath(__file__))
 # placeholders a source writes for an owner whose name the law withholds (besides the source's own, in the csv)
 WITHHELD = re.compile(r"^(confidential|name withheld|withheld|protected|redacted|suppressed|not disclosed|exempt)$", re.I)
 KEEP_UPPER = {"LLC", "LLP", "LP", "INC", "LTD", "PC", "PLLC", "II", "III", "IV", "USA", "US", "TR", "TRS", "DBA", "NA",
-              "CT", "MA", "VT", "NY", "NC", "GA", "PA", "VA", "WY", "ID", "RI", "TN", "SC", "DE", "MD", "CA"}
-
-
-def read_csv(name):
-    with open(f"{HERE}/{name}") as f:
-        return list(csv.DictReader(l for l in f if not l.startswith("#")))
+              "CT", "MA", "VT", "NY", "NC", "GA", "PA", "VA", "WY", "ID", "RI", "TN", "SC", "DE", "MD", "CA", "OR", "WA",
+              "AK", "WV", "NJ"}
 
 
 def dec(s):
@@ -150,8 +145,8 @@ x0, y0, x1, y1 = shapely.total_bounds(np.asarray(water, dtype=object)) if water 
 
 
 def cells():
-    """the ground within TOUCH_M of the water, CELL_M by CELL_M, as Esri polygons in degrees (a cell with too much in it
-    as four smaller ones). The 30 m band is drawn here, valid, and sent as it is: a server asked to buffer the lines
+    """the ground within TOUCH_M of the water, CELL_M by CELL_M, as (the cell, its band as an Esri polygon in degrees)
+    (a cell with too much in it as four smaller ones). The 30 m band is drawn here, valid, and sent as it is: a server asked to buffer the lines
     itself (a distance query) refused some cells, its own buffer being invalid ("24144: ... the instance is not valid",
     ArcGIS Online, 2026-11-25), even where the cell held no parcel at all"""
     def esri(bx):
@@ -176,7 +171,7 @@ def cells():
             return []
         js = json.dumps({"rings": rings, "spatialReference": {"wkid": 4326}}, separators=(",", ":"))
         if len(js) <= MAX_GEOM or bx.length < 800:
-            return [js]
+            return [(bx, js)]
         a, b, c, d = bx.bounds
         mx, my = (a + c) / 2, (b + d) / 2
         return [j for q in (shapely.box(a, b, mx, my), shapely.box(mx, b, c, my), shapely.box(a, my, mx, d),
@@ -242,8 +237,9 @@ def fields_of(*tpls):
     return sorted({m for t in tpls for m in re.findall(r"\{([^}]+)\}", t or "")})
 
 
-def fetch_source(src, geoms):
-    """the source's parcels near the water: GeoJSON features in the map's CRS"""
+def fetch_source(src, geoms, only=()):
+    """the source's parcels near the water: GeoJSON features in the map's CRS. only: the counties the cells were
+    picked for, when they are fewer than the map's (part of the copy's name, so a county added later is fetched)"""
     join_poly = (src["join"] or "").split("=")[0] if src["table"] else ""
     flds = ",".join(fields_of(src["owner"], src["co_owner"]) if not src["table"] else [join_poly])
     def run():
@@ -278,20 +274,31 @@ def fetch_source(src, geoms):
         if unread:
             netfetch.note(f"{src['name']}: {unread} of {len(geoms)} cells of water unread; parcels there have no names")
         return netfetch.Partial(got, f"{unread} cells unread") if unread else got
-    name = f"parcels-{netfetch.key(src['url'], src['where'], flds, AREA, TOUCH_M, 4326)}"
+    whole = f"parcels-{netfetch.key(src['url'], src['where'], flds, AREA, TOUCH_M, 4326)}"     # every cell of the map
+    name = f"parcels-{netfetch.key(src['url'], src['where'], flds, AREA, TOUCH_M, 4326, *sorted(only))}" if only else whole
     got = netfetch.fresh_copy(name, FRESH_DAYS)
-    return got if got is not None else netfetch.last_good(name, run, f"{src['name']} ({src['publisher']})")
+    if got is None and only:          # a copy asked for every cell holds these too (11d before 2026-12-03)
+        got = netfetch.fresh_copy(whole, FRESH_DAYS)
+    return got if got is not None else netfetch.last_good(name, run, f"{src['name']} ({src['publisher']})",
+                                                          also=[whole] if only else [])
 
 
 def join_table(src, feats):
-    """the owner fields of a joined table, onto each feature by its key"""
+    """the owner fields of a joined table, onto each feature by its key. join "POLY=TABLE", with ~dash: the table's key
+    is spaced where the polygons' is dashed (the whole table is read once); with ~num: the key is a number field, sent
+    to the server unquoted (VGIN's VGIN_QPID: a quoted number is refused, HTTP 400, 2026-12-03)"""
     pf, rest = src["join"].split("=")
-    tf, dash = rest.split("~")[0], rest.endswith("~dash")
-    keys = sorted({str(f["properties"].get(pf) or "").strip() for f in feats} - {""})
-    tflds = ",".join(sorted(set(fields_of(src["owner"], src["co_owner"])) | {tf}))
+    tf, dash, num = rest.split("~")[0], rest.endswith("~dash"), rest.endswith("~num")
     def norm(v):
-        v = str(v or "").strip()
+        v = str(v if v is not None else "").strip()
+        if num:
+            try:
+                return str(int(float(v)))
+            except ValueError:
+                return ""
         return "-".join(v.split()) if dash else v
+    keys = sorted({norm(f["properties"].get(pf)) for f in feats} - {""})
+    tflds = ",".join(sorted(set(fields_of(src["owner"], src["co_owner"])) | {tf}))
     def run():
         rows = {}
         if dash:          # a spaced key can't be matched in SQL: the whole table, once
@@ -300,7 +307,7 @@ def join_table(src, feats):
                 rows.setdefault(norm(a.get(tf)), a)
         else:
             for i in range(0, len(keys), 150):
-                part = ",".join("'" + k.replace("'", "''") + "'" for k in keys[i:i + 150])
+                part = ",".join(k if num else "'" + k.replace("'", "''") + "'" for k in keys[i:i + 150])
                 for f in query(src["table"], dict(where=f"{tf} IN ({part})", outFields=tflds, returnGeometry="false",
                                                   f="json"), src["key"]):
                     a = f.get("attributes", {})
@@ -331,22 +338,41 @@ def as_of(src):
         return ""
 
 
-# ---- each source used for a county under this map ----
-SRC = [s for s in read_csv("parcel_sources.csv") if here & set(c.strip() for c in s["counties"].split(";"))]
+# ---- each source used for a county under this map: named in its row, or a statewide row's state ("*, NC": every
+# county of it the land layer finds, so a new map needs no list; parcelsrc.py) ----
+GAPS = parcelsrc.gaps()
+SRC = [s for s in parcelsrc.sources() if any(parcelsrc.covers(s, c, GAPS) for c in here)]
+for c in sorted(here):
+    st_, why = parcelsrc.status(c, SRC, GAPS)
+    if st_ == "missing":
+        netfetch.note(f"{c}: no parcel layer in parcel_sources.csv and no reason in parcel_gaps.csv (owner names missing)")
 if not SRC or not water:
     print(f"{AREA}: no parcel source for its counties" if water else f"{AREA}: no water, so no parcels")
     sys.exit(0)
-geoms = cells()
+cells_ = cells()
+geoms = [j for _, j in cells_]
+ctree = shapely.STRtree([b for b, _ in cells_])
 print(f"{AREA}: {len(geoms):,} cells of water; sources: {', '.join(s['key'] for s in SRC)}")
+
+
+def cells_for(mine):
+    """the cells holding private land of these counties: a county's layer is asked only about its own ground (a map of
+    67 counties and some 30 county layers would send each layer every cell otherwise); all cells -> ()"""
+    ys = [i for i, n in enumerate(cty_names) if n in mine]
+    hit = sorted(set(ctree.query(priv.values[np.isin(priv_y, ys)], predicate="intersects")[1].tolist()))
+    return (geoms, ()) if len(hit) == len(geoms) else ([geoms[i] for i in hit], tuple(sorted(mine)))
 S_, SI = [], {}
 def s_(x):
     if x not in SI:
         SI[x] = len(S_); S_.append(x)
     return SI[x]
 sources, out, stats = [], [], []
+yn = {}             # county: [parcels named, withheld], for the audit's parcel_coverage.py (kept in land_core.js)
 for src in SRC:
+    mine = {c for c in here if parcelsrc.covers(src, c, GAPS)}
     try:
-        feats = fetch_source(src, geoms)
+        g_, only = cells_for(mine)
+        feats = fetch_source(src, g_, only) if g_ else []
         if src["table"]:
             feats = join_table(src, feats)
     except Exception as e:          # noqa: BLE001 (a source that can't be read: its parcels are left out)
@@ -362,10 +388,9 @@ for src in SRC:
     rp = shapely.point_on_surface(g.geometry.values)
     pi, gi = ptree.query(rp, predicate="within")
     on = np.full(len(g), -1); on[pi] = priv_y[gi]
-    mine = set(c.strip() for c in src["counties"].split(";"))
     withheld = set(w.strip().lower() for w in src["withheld"].split(";") if w.strip())
     si = len(sources)
-    sources.append([src["name"], src["publisher"], src["licence"], as_of(src), src["terms"]])
+    sources.append([src["name"], src["publisher"], src["licence"], as_of(src), src["terms"], src["key"]])
     keep, names = [], []
     for i, (props, y) in enumerate(zip(g.drop(columns="geometry").to_dict("records"), on)):
         if y < 0 or cty_names[y] not in mine:
@@ -397,12 +422,13 @@ for src in SRC:
         if not rings or lab.is_empty:
             continue
         out.append([rings, round(lab.y * 1e5), round(lab.x * 1e5), s_(name), si, int(on[i])])
+        yn.setdefault(cty_names[int(on[i])], [0, 0])[0 if name else 1] += 1
         kept += 1
     stats.append((src["key"], len(g), kept))
 
 if not out:
     print(f"{AREA}: no parcels kept"); sys.exit(0)
-data = {"built": dt.date.today().isoformat(), "touch_m": TOUCH_M, "s": S_, "src": sources, "f": out}
+data = {"built": dt.date.today().isoformat(), "touch_m": TOUCH_M, "s": S_, "src": sources, "yn": yn, "f": out}
 with open(OUT, "w") as f:
     f.write("window.PARCELS=" + json.dumps(data, separators=(",", ":"), ensure_ascii=False) + ";\n")
 named = sum(1 for p in out if S_[p[3]])
