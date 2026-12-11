@@ -3352,7 +3352,111 @@ def _ebci():
 NYDEC = "https://services6.arcgis.com/DZHaqZm9cxOD4CWM/ArcGIS/rest/services"
 
 
+
+# ---- New York: the rest of NYSDEC's stocking records (2026-12-10) ----
+NY_SOC = "https://data.ny.gov/resource"
+NY_DEC = "https://dec.ny.gov"
+NY_PAGES = {"spring": "/things-to-do/freshwater-fishing/stocking/spring-trout-stocking",
+            "lake-ontario": "/things-to-do/freshwater-fishing/fisheries-management-research/lake-ontario",
+            "hotline": "/things-to-do/freshwater-fishing/erie-western-new-york-hotline",
+            "west-central-streams": "/things-to-do/freshwater-fishing/places-to-fish/west-central-ny/stocked-trout-streams-west-central-ny",
+            "muskellunge": "/things-to-do/freshwater-fishing/fisheries-management-research/muskellunge-management"}
+NY_SUMMARY_PDF = NY_DEC + "/sites/default/files/2024-03/troutstocksum.pdf"
+NY_SCIBASE = "https://www.sciencebase.gov/catalog/file/get/63223702d34e71c6d67ab655?name=Genesee_LakeSturgeonCaptures_2003-2023_revised.csv"
+
+
+def _soc_all(res, what, key, days):
+    """Every row of a data.ny.gov (Socrata) table, keyless, paged by 50,000, kept."""
+    def get_():
+        rows, off = [], 0
+        while True:
+            time.sleep(2)
+            r = netfetch.request("GET", f"{NY_SOC}/{res}.json", params={"$limit": 50000, "$offset": off, "$order": ":id"}, headers=UA, timeout=(20, 300))
+            if r.status_code != 200:
+                raise RuntimeError(f"{what}: HTTP {r.status_code}")
+            part = r.json()
+            rows += part
+            if len(part) < 50000:
+                return {"rows": rows}
+            off += 50000
+    return (_kept(key, get_, what, days) or {}).get("rows", [])
+
+
+def _ny_lists():
+    """NYSDEC's two data.ny.gov stocking lists: this spring's planned trout stockings (water, town, month, number,
+    species, size) and the actual releases of every species 2011-2025, plus the licensed and permitted hatcheries."""
+    today = dt.date.today()
+    def ev(r, status, source):
+        mo = pd.to_datetime(f"{r.get('date') or r.get('month') or ''} 1 {r.get('year', '')}", errors="coerce")
+        n = pd.to_numeric(str(r.get("number", "")).replace(",", ""), errors="coerce")
+        return dict(state="NY", source=source, water=str(r.get("waterbody", "")).strip(),
+                    where=", ".join(x for x in (f"{r.get('town', '')}", f"{str(r.get('county', '')).title()} County", f"{r.get('size_inches', '')} in" if r.get("size_inches") else "") if x.strip() not in ("", "County")),
+                    date=(mo.strftime("%Y-%m") if pd.notna(mo) else str(r.get("year", ""))), species=str(r.get("species_name") or r.get("species") or "").lower(),
+                    number=n, status=("planned" if status == "planned" and (pd.isna(mo) or mo.date() >= today.replace(day=1)) else "actual"))
+    _events.extend(ev(r, "planned", "NYSDEC spring trout stocking list (data.ny.gov)") for r in _soc_all("d9y2-n436", "NYSDEC's spring trout stocking list", "ny-soc-spring", 7))
+    _events.extend(ev(r, "actual", "NYSDEC stocking lists, actual (data.ny.gov)") for r in _soc_all("e52k-ymww", "NYSDEC's actual stocking list", "ny-soc-actual", 30))
+    for res, src in (("eygy-n4is", "NYS licensed private and commercial fish hatcheries"), ("fkfh-3nb9", "NYS permitted private hatcheries")):
+        for r in _soc_all(res, src, f"ny-soc-{res}", 30):
+            _plans.append(dict(state="NY", source=src, year=THIS_YEAR, water=str(next((v for k, v in r.items() if "name" in k.lower() or "hatchery" in k.lower()), "")),
+                               where=", ".join(str(v) for k, v in r.items() if k.lower() in ("city", "county", "municipality", "state"))[:200],
+                               program="hatchery", window="", flags="", species=str(next((v for k, v in r.items() if "species" in k.lower() or "fish" in k.lower()), ""))[:150]))
+
+
+def _ny_pages():
+    """DEC's stocking pages, tables and summary PDF: page text as stock_plans rows (the muskellunge and West Central
+    streams tables row by row), the spring summary PDF's lines, the brook trout ponds layer and the Genesee lake sturgeon
+    capture file (its year classes: the years fish were released)."""
+    for k, path in NY_PAGES.items():
+        def get_(path=path, k=k):
+            time.sleep(3)
+            r = netfetch.request("GET", NY_DEC + path, headers=UA, timeout=(20, 120))
+            if r.status_code != 200:
+                raise RuntimeError(f"DEC's {k} page: HTTP {r.status_code}")
+            rows = [[re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", c))).strip() for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", tr, re.S)]
+                    for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", r.text, re.S)]
+            return {"lines": _page_lines(r.text), "rows": [x for x in rows if any(x)]}
+        d = _kept(f"ny-page-{k}", get_, f"DEC's {k} page", 14) or {}
+        for l in d.get("lines", []):
+            _plans.append(dict(state="NY", source=f"NYSDEC page: {k}", year=THIS_YEAR, water="", where=l[:300], program="text", window="", flags="", species=""))
+        for x in d.get("rows", []):
+            if len(x) >= 3 and k in ("muskellunge", "west-central-streams"):
+                _plans.append(dict(state="NY", source=f"NYSDEC table: {k}", year=THIS_YEAR, water=x[0], where=" | ".join(x[1:])[:300],
+                                   program="stocking table row", window="", flags="", species=""))
+    for l in _pdf_lines(NY_SUMMARY_PDF, "ny-spring-summary-pdf", "DEC's spring trout stocking summary PDF", 14):
+        _plans.append(dict(state="NY", source="NYSDEC spring trout stocking summary PDF", year=THIS_YEAR, water="", where=l[:300], program="text", window="", flags="", species=""))
+    for nm, path in (("Lake Ontario stocking strategy", "/docs/fish_marine_pdf/lostockingstrategy.pdf"),
+                     ("Lake Ontario Atlantic salmon plan", "/docs/fish_marine_pdf/loatlanticsalmonplan.pdf")):
+        for l in _pdf_lines(NY_DEC + path, "ny-pdf-" + path.rsplit("/", 1)[-1], f"DEC's {nm} PDF", 30):
+            _plans.append(dict(state="NY", source=f"NYSDEC {nm} PDF", year=THIS_YEAR, water="", where=l[:300], program="text", window="", flags="", species=""))
+    for r in _arc_all("https://services1.arcgis.com/754BERmVIq3RqSf8/arcgis/rest/services/NYSDEC_BrookTroutPonds/FeatureServer/0"):
+        _plans.append(dict(state="NY", source="NYSDEC brook trout ponds (2024)", year=2024, water=str(r.get("WATER") or ""), where=f"{r.get('County')} County; {r.get('ACRES') and round(r['ACRES'])} acres",
+                           program=str(r.get("Brook_Tout_Pond_Type__Stocked_N") or ""), window="", flags="", species="brook trout"))
+    def sci_():
+        time.sleep(3)
+        r = netfetch.request("GET", NY_SCIBASE, headers=UA, timeout=(20, 300))
+        if r.status_code != 200:
+            raise RuntimeError(f"ScienceBase sturgeon file: HTTP {r.status_code}")
+        t = pd.read_csv(io.StringIO(r.content.decode("utf-8-sig", "replace")))
+        yc = t[t.columns[15]].value_counts()
+        return {"classes": {str(k): int(v) for k, v in yc.items() if str(k).strip().isdigit()}}
+    for k, v in ((_kept("ny-genesee-sturgeon", sci_, "the Genesee lake sturgeon capture file", 10 ** 6) or {}).get("classes", {})).items():
+        _plans.append(dict(state="NY", source="Genesee River lake sturgeon captures 2003-2023 (ScienceBase)", year=int(k), water="Genesee River",
+                           where=f"{v} captured fish of the {k} year class (released as juveniles)", program="reintroduction release (year class)",
+                           window="", flags="", species="lake sturgeon"))
+
+
+def _ny_more():
+    for fn in (_ny_lists, _ny_pages):
+        try:
+            fn()
+        except netfetch.NetworkDown:
+            raise
+        except Exception as e:                           # noqa: BLE001 (one source's fault doesn't stop the others)
+            print(f"NOTE: NY's {fn.__name__[4:]} not read ({type(e).__name__}: {str(e)[:100]})")
+
+
 def _ny():
+    _ny_more()          # NYSDEC's data.ny.gov lists, pages and small layers: kept, not placed
     ev, wa = [], []
     # DEC's categorized trout stream reaches (the 2020 statewide trout stream management plan): Wild-Quality, Stocked
     # and Stocked-Extended (a longer season), with the species stocked, when, and how many a year
