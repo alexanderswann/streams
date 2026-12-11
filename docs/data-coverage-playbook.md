@@ -57,7 +57,7 @@ checks compared a map only with the sources it already read. So nothing showed w
 | 4b | Wild and designated water, regulations | wild trout classes, catch-and-release, Delayed Harvest, trophy, heritage, special regulations | `troutdata.py` |
 | 4c | Fish surveys | agency electrofishing samples, NFHP, EPA NRSA, WQP fish | `troutdata.py` |
 | 4d | Species (salmonids only) | GBIF all freshwater fish cut to salmonids, iNaturalist research grade, USGS datasets, museum records, state atlases, AWC (AK), critical habitat | `troutdata.py`, `troutspecies.py` |
-| 5 | Insects and hatches | state benthic macroinvertebrate monitoring, EPA NRSA/WSA, MAPIT, hatch charts | trout calendar (`11b_calendar.py`) |
+| 5 | Insects and hatches | state benthic macroinvertebrate monitoring, EPA NRSA/WSA, MAPIT, regional compilations (Chesapeake Bay Program), hatch charts | `benthic.py` (MAPIT, WQP, PA DEP, VT DEC, Chesapeake Bay Program, CEDEN), `troutcal.py` (charts), trout calendar (`11b_calendar.py`) |
 | 6 | Water temperature, quality, springs | USGS continuous, NS204 compilation, state and federal logger networks, WQP, PRISM/CHELSA air, groundwater, springs | `watertemp.py` |
 | 7 | Lakes | depth maps, lake surveys, lake fish surveys, NLA, NOAA charts | `lakedata.py`, `lakesources.py`, `05d_lakes.py` |
 | 8 | Waterfalls, swimming holes, barriers | GNIS, Wikidata, Overture, OSM, park and geological survey inventories, gazetteers, fish barrier and culvert layers | `02f_known_falls.py`, `05f_falls.py` |
@@ -81,6 +81,10 @@ first pass missed:
 4. University and research archives: EDI, ScienceBase, Dryad, Zenodo, Figshare, university library repositories.
 5. Federal products covering the state: USGS, USFS, NPS, BLM, USFWS, NOAA, EPA, NRCS, BIA and tribal agencies.
 6. The agency's document library for PDFs and spreadsheets (annual stocking reports, survey reports, schedules).
+7. For the kinds the Water Quality Portal also carries (insects, fish, water quality): the agency's own service or
+   archive as well. The Portal's copy can be old or partial: PA DEP's insect samples there reach 122 central_pa sites
+   against 5,060 in DEP's own service; CEDEN's copy stops in 2019; VA DEQ and WV DEP send none (the Chesapeake Bay
+   Program's DataHub holds them). Read both; benthic.py joins the copies of one sample.
 
 Each product found becomes one row in `data/agency_inventory.csv`:
 

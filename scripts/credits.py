@@ -12,14 +12,15 @@ reading a new source, add it here; the build names any that is missing:
   guides()    the waterfall guides named in data/known_falls_curated*.csv, with the points each gave; a guide not in
               GUIDES is listed with no terms, and gets a NOTE too
 Terms are as each publisher's own pages state them (read on TERMS_READ); where they state none, the entry says so.
-Maps: "all", area keys (fnmatch patterns: "adk_*"), "src:<key>" (an area's config.py source) or "cfg:<key>" (a config.py
-setting an area has, as clip_state). Hidden areas (config.py hidden=True) and the sources only they use are left off
+Maps: "all", area keys (fnmatch patterns: "adk_*"), "src:<key>" (an area's config.py source), "cfg:<key>" (a config.py
+setting an area has, as clip_state) or "state:<XX>" (the areas whose boxes reach into the state: config.AREA_STATES as
+00_area.py worked them out, for a state's own source). Hidden areas (config.py hidden=True) and the sources only they use are left off
 the page, as everywhere else on the site; they come back with the flag. So are archived areas (config.py's
 ARCHIVED_AREAS: the Adirondacks since 2026-11-30) and the sources only they use.
 """
 import datetime as dt, fnmatch, glob, html, os, re
 import pandas as pd
-from config import AREAS, ROOT
+from config import AREAS, ROOT, _worked_out
 from flowlib import GREEN_YEARS     # the late summers of Sentinel-2 greenness (02g_greenness.py)
 from accesspoints import LEFT_OUT as _ACC_OUT     # access sources left out for their terms (accesspoints.py)
 _acc = lambda key, text: "" if key in _ACC_OUT else text
@@ -110,6 +111,8 @@ def S(key, group, name, by, url, what, use, maps, terms, terms_url=None, credit=
 #     (_ccbysa(): the page's "Data shared under CC BY-SA 4.0", like the ODbL one). accesspoints.LEFT_OUT stays empty.
 # - 2026-11-22: the World Waterfall Database and nnywaterfalls.com consented; gawaterfalls.com and the guide sites with
 #   no terms on record "Keep as is"; Google and Apple Maps places may be used, looked up by hand and named in each popup.
+# - 2026-12-10: Vermont DEC's biomonitoring archive (CC BY-NC 4.0) is read under the user's academic, non-commercial
+#   rule and credited with its licence (the overview session logged the choice).
 SOURCES = [
     # ---- streams ----
     S("3dep", "streams", "3D Elevation Program (3DEP), 1/3 arc-second elevation", "U.S. Geological Survey",
@@ -503,6 +506,38 @@ SOURCES = [
       "caddis pupae are in the samples.", "all",
       "Public; the lab asks users to collaborate with it and acknowledge it before extensive use of the data.",
       "https://qanr.usu.edu/research/namc/database", hosts=("services1.arcgis.com/WTeo28TIuKuIFAJu",)),
+    S("padep_bugs", "hatches", "Macroinvertebrate samples (Macro_Taxa)",
+      "Pennsylvania Department of Environmental Protection, Bureau of Clean Water",
+      "https://gis.dep.pa.gov/depgisprd/rest/services/StoryMaps/Macro_Taxa/MapServer",
+      "DEP's stream-insect samples since 1991 (kick-net and multihabitat), each with its taxa, mostly to genus, and "
+      "counts, served by its public map service.", "Which hatches live near each creek in Pennsylvania (sites within 12 mi "
+      "on water of about its size), and which don't.", "state:PA",
+      "No licence stated on the service; a state agency's public data.", hosts=("gis.dep.pa.gov",)),
+    S("vtdec_bugs", "hatches", "Aquatic biomonitoring samples",
+      "Vermont Department of Environmental Conservation, Watershed Management Division; published by the Vermont "
+      "Center for Ecostudies", "https://ipt.vtatlasoflife.org/resource?r=vt_dec_aquatic",
+      "DEC's insect samples 1981-2023 as a Darwin Core archive: each sample's taxa (genus or family) with counts, and "
+      "how it was taken.", "Which hatches live near each creek in Vermont (its kick-net, Surber and sweep samples of "
+      "streams; artificial substrates for presence only), and which don't.", "state:VT",
+      "CC BY-NC 4.0: used for these non-commercial maps and credited (the user's academic-use rule, 2026-12-10).",
+      "https://creativecommons.org/licenses/by-nc/4.0/", hosts=("ipt.vtatlasoflife.org",)),
+    S("cbp_benthic", "hatches", "Nontidal benthic monitoring data",
+      "Chesapeake Bay Program DataHub; compiled by the Interstate Commission on the Potomac River Basin from VA DEQ, "
+      "WV DEP, PA DEP, the Susquehanna River Basin Commission, NY DEC, the National Park Service and others",
+      "https://datahub.chesapeakebay.net/Home/LivingResources",
+      "Stream-insect samples across the Chesapeake Bay's watershed since 1991, each with its taxa (genus or family) "
+      "and counts, served by the DataHub's public API.", "Which hatches live near each creek in the bay's watershed, "
+      "and which don't.", ["state:VA", "state:WV", "state:MD", "state:PA", "state:NY", "state:DE", "state:DC"],
+      "No licence stated on the DataHub; the Chesapeake Bay Program publishes its monitoring data for public use.",
+      hosts=("datahub.chesapeakebay.net",)),
+    S("ceden_bugs", "hatches", "Surface Water - Benthic Macroinvertebrate Results (CEDEN)",
+      "California State Water Resources Control Board (CEDEN: SWAMP, the Department of Fish and Wildlife's Aquatic "
+      "Bioassessment Laboratory, the Forest Service and others)",
+      "https://data.ca.gov/dataset/surface-water-benthic-macroinvertebrate-results",
+      "California's stream-insect samples since 1994, each taxon with its family, genus, life stage and count, on the "
+      "state's open data portal.", "Which hatches live near each creek in California, and which don't; caddis pupae "
+      "for when they come off.", "state:CA", "No licence stated on the dataset's page (California's open data portal).",
+      hosts=("data.ca.gov",)),
     S("orvis_hatch", "hatches", "Eastern hatch chart", "Orvis",
       "https://howtoflyfish.orvis.com/choosing-equipment/equipment-articles/471-eastern-hatch-chart",
       "The eastern mayfly, caddis and stonefly hatches with their months and hook sizes.",
@@ -1091,6 +1126,8 @@ def areas_of(s):
             keys += [k for k, v in AREAS.items() if w[4:] in v.get("sources", ())]
         elif w.startswith("cfg:"):
             keys += [k for k, v in AREAS.items() if v.get(w[4:])]
+        elif w.startswith("state:"):
+            keys += [k for k in AREAS if w[6:] in _worked_out(k).get("states", ())]
         else:
             keys += [k for k in AREAS if fnmatch.fnmatchcase(k, w)]
     vis = _visible()

@@ -19,7 +19,7 @@ Downloads (netfetch.py: time limits, the last good copy when one fails), each ke
 """
 import os, json, time, numpy as np, pandas as pd, geopandas as gpd, rasterio
 from shapely.geometry import box
-from config import REGIONS, CRS, SHARED, MAP_OUT, NATIONAL, AREA, raw_dir, out_dir
+from config import REGIONS, CRS, SHARED, MAP_OUT, NATIONAL, AREA, AREA_STATES, raw_dir, out_dir
 import netfetch
 import troutcal as tc
 
@@ -236,8 +236,16 @@ print(f"low oxygen: {len(oxylow)} oxygen sites with a month at least half under 
 if fly is not None:
     try:
         import benthic
+        # the other stream-insect sources the inventory lists (reports, hatch charts, agency files, services' rows in the
+        # area's boxes), stored once each (insect_store.py); what each gave goes to the manifest, not to the pages
+        import insect_store
+        _m = insect_store.update(benthic.store_ok(), f"{os.path.dirname(os.path.abspath(__file__))}/../data/insect_sources.csv",
+                                 benthic.DAYS, benthic.PACE, AREA, (W_, S_, E_, N_))
+        print(f"insect sources stored: {sum(1 for v in _m.values() if v['ok'])} read, "
+              f"{sum(1 for v in _m.values() if not v['ok'])} not")
         smp = benthic.sites(AREA, (W_, S_, E_, N_), gpd.GeoDataFrame(pd.concat(named_reaches, ignore_index=True), crs=CRS),
-                            [g["sx"] for g in tc.FLY_GROUPS], tc.FLY_SAMPLE["km"], f"{CAL}/benthic_sites.json") \
+                            [g["sx"] for g in tc.FLY_GROUPS], tc.FLY_SAMPLE["km"], f"{CAL}/benthic_sites.json",
+                            AREA_STATES) \
             if named_reaches else None
     except Exception as e:             # noqa: BLE001 (any failure: the calendar goes without the samples)
         print(f"NOTE: the insect samples not read ({e}); the hatches go by the region's records and the water")
@@ -246,8 +254,10 @@ if fly is not None:
         fly["samples"] = smp
         found = [sum(1 for x in smp["sites"] if x[3] >> i & 1) for i in range(len(tc.FLY_GROUPS))]
         print(f"insect samples: {smp['n']:,} at {len(smp['sites']):,} sites within {tc.FLY_SAMPLE['km']:.0f} km of the "
-              f"reaches; sites finding each group: " + ", ".join(f"{g['k']} {n}" for g, n in zip(tc.FLY_GROUPS, found)
-                                                               if g["sx"]))
+              f"reaches ({sum(x[5] if len(x) > 5 else x[4] for x in smp['sites']):,} whole-community; before one "
+              f"sample's copies are joined: " + ", ".join(f"{k} {v:,}" for k, v in smp.get("src", {}).items())
+              + "); sites finding each group: " + ", ".join(f"{g['k']} {n}" for g, n in zip(tc.FLY_GROUPS, found)
+                                                            if g["sx"]))
         pu = {tc.FLY_GROUPS[int(i)]["k"]: sum(v) for i, v in smp["pupae"].items()}
         print(f"  samples with pupae: {pu or 'none'}")
 json.dump(tc.table(water, gauges, ice, clarity, oxygen, hatch, int(tz0), bool(dst0), oxylow, fly), open(f"{MAP_OUT}/calendar.json", "w"),
