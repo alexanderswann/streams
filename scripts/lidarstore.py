@@ -37,7 +37,7 @@ Until 2026-12-01 the prototype kept each reach's window as its own small file: o
 """
 import os, re, json, time, threading
 os.environ.setdefault("GDAL_DISABLE_READDIR_ON_OPEN", "EMPTY_DIR")
-os.environ.setdefault("CPL_VSIL_CURL_ALLOWED_EXTENSIONS", ".tif")
+os.environ.setdefault("CPL_VSIL_CURL_ALLOWED_EXTENSIONS", ".tif,.zip")
 os.environ.setdefault("GDAL_HTTP_MAX_RETRY", "5")
 os.environ.setdefault("GDAL_HTTP_RETRY_DELAY", "4")
 os.environ.setdefault("GDAL_HTTP_MULTIRANGE", "YES")
@@ -76,6 +76,15 @@ AGS_SOURCES = {
                      "DWR State Water Project 2016 (Towill)"),
     "dggs_homer_2019": ("https://maps.dggs.alaska.gov/arcgis/rest/services/elevation/homer_2019_dtm/ImageServer", 2019, 1.0,
                         "DGGS Homer 2019 lidar DTM"),
+}
+# PASDA's public download directories (no login), read inside the build (2026-12-10): key -> settings. "zip_img": a directory of
+# zipped tiled bare-earth DEMs, each read in place (/vsizip//vsicurl/, no copy); "las": a directory of classified LAS tiles, each
+# downloaded once, its ground gridded to a 2 m DEM kept in STORE/_src/<key>/, the LAS deleted. Footprints from the tile names.
+PASDA = {
+    "psu_stone_valley_2020": dict(kind="zip_img", date="2020-03-22", crs=6564, size=900.0, name="Stone Valley Experimental Forest 2020 (leaf-off, QL0)",
+                                  url="https://www.pasda.psu.edu/download/stonevalley/SVF_2020_QSI_Acquisition/LeafOffLiDAR/be_raster/DEM/"),
+    "psu_campus_2025": dict(kind="las", date="2025-04-01", crs=6563, size=2500.0, name="Penn State University Park campus 2025",
+                            url="https://www.pasda.psu.edu/download/psu_opp/2025Orthophotos/LIDAR/ClassifiedTiles/"),
 }
 UAV_BUCKET = "https://vtopendata-prd.s3.us-east-2.amazonaws.com"       # VCGI's open data: UVM's post-flood drone lidar DEMs
 UAV_PREFIX = "Elevation/Flooding/Lidar/"
@@ -121,13 +130,18 @@ def path_of(url):
         proj = "DOGAMI/" + url[9:].split("/")[0]
     elif url.startswith("agsimg://"):              # AGS/<key>/<ix>_<iy>.tif
         proj = "AGS/" + url[9:].split("/")[0]
+    elif url.startswith("lasdem://"):              # PASDA/<key>: tiles read from a DEM gridded from LAS (_src_path)
+        proj = "PASDA/" + url[9:].split("/")[0]
+    elif "pasda.psu.edu/download/stonevalley/" in url:
+        proj = "PASDA/psu_stone_valley_2020"
     elif url.startswith("file://"):                # USER/<source>_<project>: a download the user made by hand
         proj = "USER/" + "_".join(url[7:].split("/")[-3:-1])
     elif "noaa-nos-coastal-lidar-pds" in url and "/dem/" in url:
         proj = "NOAA/" + url.split("/dem/")[1].split("/")[0]
     else:
         proj = "other"
-    return f"{STORE}/{proj}/{os.path.basename(url)}"
+    bn = os.path.basename(url)
+    return f"{STORE}/{proj}/{bn[:-4] + '.tif' if bn.endswith('.zip') else bn}"
 
 
 def is_1m(url):
@@ -219,8 +233,60 @@ _meta_lock = threading.Lock()
 
 
 def _src_path(url):
-    """A tile's source for rasterio: a file the user fetched (file://, USER_FETCHED below) or a remote one."""
-    return url[7:] if url.startswith("file://") else "/vsicurl/" + url
+    """A tile's source for rasterio: a file the user fetched (file://, USER_FETCHED below), a DEM gridded from a LAS
+    tile (lasdem://, made on first use), a tile inside a zip on PASDA, or a remote file."""
+    if url.startswith("file://"):
+        return url[7:]
+    if url.startswith("lasdem://"):
+        return _las_dem(url)
+    if url.endswith(".zip"):
+        return "/vsizip//vsicurl/" + url + "/" + os.path.basename(url)[:-4] + ".img"
+    return "/vsicurl/" + url
+
+
+def _las_grid(key, name):
+    """(CRS, transform, cells) of a PASDA LAS tile's 2 m grid (in the file's feet): tile names are <ymax/100><xmin/100>,
+    2,500 ft squares."""
+    c = PASDA[key]
+    st = name[:-4]
+    ymax, xmin = int(st[:4]) * 100.0, int(st[4:]) * 100.0
+    n = int(round(c["size"] / 6.56168))
+    return rasterio.crs.CRS.from_epsg(c["crs"]), from_origin(xmin, ymax, 6.56168, 6.56168), n
+
+
+def _las_dem(url):
+    """Path of a LAS tile's gridded DEM (STORE/_src/<key>/<name>.tif), made on first use: the LAS downloaded (resumable), its
+    ground class (2) gridded by PDAL at 2 m (inverse distance, 4 cells), the LAS deleted. A failure leaves nothing behind."""
+    import subprocess, tempfile
+    key, name = url[9:].split("/")
+    out = f"{STORE}/_src/{key}/{name}"
+    if os.path.exists(out):
+        return out
+    if os.environ.get("NET_FAIL", "") == "1" or free_gb() < MIN_FREE_GB or not pdal_ok():
+        raise rasterio.errors.RasterioIOError(f"{key}/{name} not gridded and cannot be now (offline, disk, or no PDAL)")
+    c = PASDA[key]
+    crs, T, n = _las_grid(key, name)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="lasdem", dir=os.path.dirname(out)) as td:
+        las = f"{td}/{name[:-4]}.las"
+        for k in range(4):
+            r = subprocess.run(["curl", "-s", "-f", "-m", "3600", "-C", "-", "-o", las, f"{c['url']}{name[:-4]}.las"], capture_output=True)
+            if r.returncode == 0:
+                break
+            time.sleep(15 * (k + 1))
+        else:
+            raise rasterio.errors.RasterioIOError(f"{key}/{name}: download failed")
+        x0, y1 = T * (0, 0)
+        pipe = [{"type": "readers.las", "filename": las, "override_srs": f"EPSG:{c['crs']}"},
+                {"type": "filters.range", "limits": "Classification[2:2]"},
+                {"type": "writers.gdal", "filename": f"{td}/g.tif", "resolution": 6.56168, "output_type": "idw", "window_size": 4,
+                 "data_type": "float32", "nodata": NODATA, "bounds": f"([{x0},{x0 + n * 6.56168}],[{y1 - n * 6.56168},{y1}])",
+                 "gdalopts": "COMPRESS=DEFLATE,TILED=YES"}]
+        r = subprocess.run([PDAL, "pipeline", "--stdin"], input=json.dumps(pipe), text=True, capture_output=True, timeout=7200)
+        if r.returncode != 0 or not os.path.exists(f"{td}/g.tif"):
+            raise rasterio.errors.RasterioIOError(f"{key}/{name}: pdal {(r.stderr or r.stdout).strip()[-120:]}")
+        os.replace(f"{td}/g.tif", out)
+    return out
 
 
 def _open_remote(url, level):
@@ -233,6 +299,13 @@ def _remote_meta(url):
     with _meta_lock:
         if url in _meta:
             return _meta[url]
+    if url.startswith("lasdem://"):                # a 2 m grid in feet, known from the tile name: nothing is downloaded to plan
+        key, name = url[9:].split("/")
+        crs, T, n_ = _las_grid(key, name)
+        m = (crs, T, n_, n_, -9999.0, None, 1200 / 3937, 2.0)
+        with _meta_lock:
+            _meta[url] = m
+        return m
     if is_1m(url):
         level, zf, cell = 0, 1.0, 2.0
     else:
@@ -601,6 +674,41 @@ def _ags_tiles(bounds_ll):
                 out.append(dict(title=f"{name} {ix}_{iy}", url=f"agsimg://{key}/{ix}_{iy}.tif",
                                 bbox=dict(minX=lw, minY=ls_, maxX=le, maxY=ln), pub=None, project=f"AGS:{key}", survey=key,
                                 src="ags", date=f"{year}-07-01"))
+    return out
+
+
+def _pasda_list(url):
+    """[(file name, size)] of an IIS directory listing on PASDA."""
+    import netfetch
+    t = netfetch.get(url, timeout=120).text
+    return [(n, int(sz)) for sz, n in re.findall(r'(\d+) <A HREF="[^"]*/([^"/]+)">', t)]
+
+
+def _pasda_tiles(bounds_ll):
+    """Tile rows of PASDA's registered download directories over the box, footprints from the tile names."""
+    from pyproj import Transformer
+    w, s, e, n = bounds_ll
+    out = []
+    for key, c in PASDA.items():
+        to_ll = Transformer.from_crs(c["crs"], 4326, always_xy=True)
+        for fn, _sz in _pasda_list(c["url"]):
+            if c["kind"] == "zip_img":
+                m = re.search(r"_(\d+)e_(\d+)n\.zip$", fn)
+                if not m:
+                    continue
+                x0, y0 = float(m.group(1)), float(m.group(2)) - c["size"]
+                url = c["url"] + fn
+            else:
+                m = re.match(r"(\d{4})(\d{5})\.las$", fn)
+                if not m:
+                    continue
+                x0, y0 = int(m.group(2)) * 100.0, int(m.group(1)) * 100.0 - c["size"]
+                url = f"lasdem://{key}/{fn[:-4]}.tif"
+            lw, ls_, le, ln = to_ll.transform_bounds(x0, y0, x0 + c["size"], y0 + c["size"])
+            if lw > e or le < w or ls_ > n or ln < s:
+                continue
+            out.append(dict(title=f"{c['name']} {fn}", url=url, bbox=dict(minX=lw, minY=ls_, maxX=le, maxY=ln), pub=None,
+                            project=f"PASDA:{key}", survey=key, src="pasda", date=c["date"]))
     return out
 
 
@@ -1128,7 +1236,7 @@ def add_point_clouds(cat, crs, windows, cache, newer_than=None):
     cat.tiles, cat.units = tiles, units             # (point clouds last: appended after every DEM survey)
     if newer_than is not None:                      # newest first among them all: a newer point cloud is read first
         y = pd.to_datetime(units["rank_date"].astype(str).str[:10], errors="coerce").dt.year.fillna(1900).astype(int)
-        pri = units["src"].map({"1m": 0, "opr": 1, "noaa": 2, "dogami": 3, "user": 3, "ags": 3, "uav": -1, "pc": 5}).fillna(4)
+        pri = units["src"].map({"1m": 0, "opr": 1, "noaa": 2, "dogami": 3, "user": 3, "ags": 3, "uav": -1, "pasda": 3, "pc": 5}).fillna(4)
         order = pd.DataFrame(dict(y=y.values, p=pri.values)).sort_values(["y", "p"], ascending=[False, True]).index
         cat.units = units.iloc[order].reset_index(drop=True)
     return cat, need
@@ -1454,7 +1562,8 @@ def more_tiles(bounds_ll, cache):
                         ("NOAA Digital Coast index", lambda: _noaa_tiles(bounds_ll, cache)),
                         ("DOGAMI lidar mosaic", lambda: _dogami_tiles(bounds_ll)),
                         ("registered ImageServers (DWR, DGGS)", lambda: _ags_tiles(bounds_ll)),
-                        ("UVM drone lidar DEMs (VCGI)", lambda: _uav_tiles(bounds_ll))):
+                        ("UVM drone lidar DEMs (VCGI)", lambda: _uav_tiles(bounds_ll)),
+                        ("PASDA lidar (Stone Valley, Penn State campus)", lambda: _pasda_tiles(bounds_ll))):
             try:
                 rows += f()
             except Exception as ex:                # noqa: BLE001  one source down: the other still read
@@ -1529,7 +1638,7 @@ def _add_more(c, rows):
     # default 2026-12-03: newest, finest survey first; until 2026-12-10 the 1 m product came first and OPR and NOAA
     # surveys only filled its gaps, so a 2023-25 survey never replaced a 2014-17 one: w_nc, lexington_va, ne_ct, smokies)
     units["_y"] = d.dt.year.fillna(1900).astype(int)
-    units["_pri"] = units["src"].map({"1m": 0, "opr": 1, "noaa": 2, "dogami": 3, "user": 3, "ags": 3, "uav": -1}).fillna(4)
+    units["_pri"] = units["src"].map({"1m": 0, "opr": 1, "noaa": 2, "dogami": 3, "user": 3, "ags": 3, "uav": -1, "pasda": 3}).fillna(4)
     units["_d"] = d.fillna(pd.Timestamp("1900-01-01"))
     units = units.sort_values(["_y", "_pri", "_d"], ascending=[False, True, False]).drop(
         columns=["_y", "_pri", "_d"]).reset_index(drop=True)
