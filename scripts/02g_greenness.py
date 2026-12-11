@@ -12,7 +12,7 @@ under 10 % cloud, best coverage then least cloud first, up to four per tile, eac
 empty. NDVI x 10000 as int16 on the tile grid (10 m, the CRS of the tile covering most of the box), with clouds, cloud
 shadow, snow (scene classes 3, 8, 9, 10, 11) and no-data at -32768; open water (class 6) is kept (NDVI < 0 there).
 Written to data/raw/<area>/<range>/late_summer_ndvi_<year>.tif, with the scenes used in a .json beside it.
-Only for areas with the late_summer_green source (config.py); elsewhere it says so and stops. Kept once made
+For every area (2026-12-10; before, only those with the late_summer_green source). Kept once made
 (delete a file to fetch it again). From Earth Search (Element 84's STAC API over the AWS open-data copy of Sentinel-2
 L2A): no key, nothing sent but the box and dates. LA's eight boxes take about 15 minutes and 0.7 GB.
 Run: AREA=<area> ../.venv/bin/python 02g_greenness.py [range ...]
@@ -49,6 +49,28 @@ def search(bbox_ll, year):
 
 
 _OFF = {}
+_BANDS = {"red": ("red", "B04", "b04"), "nir": ("nir", "B08", "b08"), "scl": ("scl", "SCL")}
+
+
+def band(f, name):
+    """The href of a scene's red / nir / scl band: its asset under any of the usual keys, else the asset whose
+    eo:bands names it by common_name or band name (some Earth Search items, such as those of a re-processed scene,
+    key the bands by their B-names; the old lookup by the key "red" stopped shasta_lassen's run, 2026-12-10).
+    None where the scene has none (box_year leaves such a scene out)."""
+    a = f["assets"]
+    for k in _BANDS[name]:
+        if k in a:
+            return a[k]["href"]
+    for v in a.values():
+        for b in v.get("eo:bands", []) or []:
+            if name in (b.get("common_name"), str(b.get("name", "")).lower()) or (name == "nir" and b.get("name") == "B08") \
+                    or (name == "red" and b.get("name") == "B04") or (name == "scl" and str(b.get("name")).upper() == "SCL"):
+                return v["href"]
+    return None
+
+
+def has_bands(f):
+    return all(band(f, n) for n in _BANDS)
 
 
 def offset(f):
@@ -63,7 +85,7 @@ def offset(f):
         return _OFF[f["id"]]
     off = 0
     if float(f["properties"].get("s2:processing_baseline", "0") or 0) >= 4.0:
-        with rasterio.open(f["assets"]["red"]["href"]) as s:
+        with rasterio.open(band(f, "red")) as s:
             a = s.read(1, out_shape=(max(1, s.height // 16), max(1, s.width // 16)))
         a = a[a > 0]
         off = 1000 if (len(a) and np.percentile(a, 0.5) >= 900) else 0
@@ -78,6 +100,8 @@ def box_year(name, bounds, year):
     ll = rasterio.warp.transform_bounds(CRS, "EPSG:4326", *bounds)
     by_tile = {}
     for f in search(ll, year):
+        if not has_bands(f):
+            continue
         by_tile.setdefault(f["properties"].get("s2:mgrs_tile") or f["id"].split("_")[1], []).append(f)
     if not by_tile:
         return None, "no scenes"
@@ -88,7 +112,7 @@ def box_year(name, bounds, year):
     box_ll = shapely.box(*ll)
     main = max(best.values(), key=lambda f: shapely.box(*f["bbox"]).intersection(box_ll).area)
     main_tile = next(t for t, f in best.items() if f is main)
-    with rasterio.open(main["assets"]["red"]["href"]) as src:
+    with rasterio.open(band(main, "red")) as src:
         ocrs = src.crs
     b = rasterio.warp.transform_bounds(CRS, ocrs, *bounds)
     x0, y1 = np.floor(b[0] / 10) * 10, np.ceil(b[3] / 10) * 10
@@ -107,7 +131,7 @@ def box_year(name, bounds, year):
             if fb[2] <= x0 or fb[0] >= x0 + W * 10 or fb[3] <= y1 - H * 10 or fb[1] >= y1:
                 continue
             off = offset(f)
-            srcs = [rasterio.open(f["assets"][k]["href"]) for k in ("red", "nir", "scl")]
+            srcs = [rasterio.open(band(f, k)) for k in ("red", "nir", "scl")]
             vrts = [WarpedVRT(x, crs=ocrs, transform=otr, width=W, height=H, resampling=Resampling.nearest,
                               src_nodata=0, nodata=0) for x in srcs]
             ra, rb = max(0, int((y1 - fb[3]) / 10) - 2), min(H, int((y1 - fb[1]) / 10) + 2)
@@ -132,9 +156,8 @@ def box_year(name, bounds, year):
     return out, "; ".join(used)
 
 
-if not has("late_summer_green"):
-    sys.exit(print(f"{AREA}: no late_summer_green source in config.py (only where summer drought browns the slopes); "
-                   f"nothing to do") or 0)
+# every area (2026-12-10, the overview): the rasters are kept everywhere Sentinel-2 reaches; only scoring.py's
+# has("late_summer_green") lets them lower a class
 for name in sys.argv[1:] or list(REGIONS):
     for y in GREEN_YEARS:
         t0 = time.time()
