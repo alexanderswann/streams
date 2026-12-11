@@ -1160,6 +1160,7 @@ def _pa_fingerling():
     """PFBC's fingerling trout stocking schedule PDFs (2020 on): a section's week-of date and the species marked
     (BRK brook, BRO brown, RB rainbow, GD golden: read by the column the X is in), meeting place and upper limit."""
     import io as io_, pypdf
+    got = {}
     for y in range(2020, THIS_YEAR + 1):
         def pdf_(y=y):
             time.sleep(3)
@@ -1169,28 +1170,54 @@ def _pa_fingerling():
             if raw.status_code != 200:
                 raise RuntimeError(f"PFBC's fingerling schedule {y}: HTTP {raw.status_code}")
             out = []
+            sq = lambda t: re.sub(r"\s+", "", t).lower()
             for pg in pypdf.PdfReader(io_.BytesIO(raw.content)).pages:
-                hdr = None
+                hdr = None                                       # the species columns' places, from the header line
                 for l in (pg.extract_text(extraction_mode="layout") or "").splitlines():
-                    if re.search(r"\bCounty\s+Water\s+Sec\b.*\bBRK\b", l):          # the columns' places: BRK BRO RB GD
-                        hdr = {n: l.index(n) for n in ("BRK", "BRO", "RB", "GD") if n in l}
+                    cells = [(m.start(), m.group().strip()) for m in re.finditer(r"\S+(?: \S+)*", l)]
+                    if "county" in sq(l) and re.search(r"brk|brook", sq(l)) and re.search(r"rb|rainbow", sq(l)):
+                        hdr = {("brook" if sq(t) in ("brk", "brook") else "brown" if sq(t) in ("bro", "brown") else
+                                "rainbow" if sq(t) in ("rb", "rainbow") else "golden"): x
+                               for x, t in cells if sq(t) in ("brk", "brook", "bro", "brown", "rb", "rainbow", "gd", "golden")}
                         continue
-                    m = re.match(r"^\s*(.+?)\s{2,}(\d+)\s+wk of (\d{1,2}/\d{1,2}/\d{4})\s+(.*)$", l) or \
-                        re.match(r"^\s*(.+?)\s{2,}(\d+)\s+(\d{1,2}/\d{1,2}/\d{4})\s+(.*)$", l)
-                    if not m or not hdr:
+                    d_ = re.search(r"(\d{1,2}/\d{1,2}/\d{4})", l)
+                    if not d_ or not hdr or len(cells) < 3:
                         continue
-                    xs = [i_ for i_, ch in enumerate(l) if ch == "X"]
-                    sp = [n for n, hx in hdr.items() for x in xs if abs(hx - x) <= 3]
-                    rest = re.sub(r"\s+", " ", m.group(4).replace("X", " ", 1)).strip()
-                    mt = re.match(r"^(.*?) (\d{1,2}:\d{2}) ?(.*)$", rest)
-                    cw = re.split(r"\s{2,}", m.group(1).strip())
-                    out.append(dict(cw=cw[0] if len(cw) > 1 else m.group(1), water=cw[1] if len(cw) > 1 else "", sec=m.group(2),
-                                    date=m.group(3), meet=mt.group(1) if mt else rest, upper=mt.group(3) if mt else "", sp=sp))
+                    xs = [x for x, t in cells if t == "X"]
+                    sp = [n for n, hx in hdr.items() for x in xs if abs(hx - x) <= 3]   # (2022 on: the header is over the Xs)
+                    txt = [(x, t) for x, t in cells if t != "X" and not re.fullmatch(r"(?:wk of )?\d{1,2}/\d{1,2}/\d{4}", t) and not re.fullmatch(r"\d{1,2}:\d{2}", t)]
+                    sec = next((t for x, t in txt[2:3] if re.fullmatch(r"\d+", t)), "")
+                    rest = [t for x, t in txt[3 if sec else 2:]]
+                    out.append(dict(cw=txt[0][1], water=txt[1][1], sec=sec, date=d_.group(1), meet=(rest[0] if len(rest) > 2 else ""),
+                                    upper=" to ".join(rest[-2:]) if len(rest) >= 2 else (rest[0] if rest else ""), sp=sp, xs=xs))
+            if y in (2020, 2021):          # these years' header is not over the Xs: the three columns are the three clusters of X places
+                cl = sorted({x for r in out for x in r["xs"]})
+                cols, last = [], None
+                for x in cl:
+                    if last is None or x - last > 6:
+                        cols.append([])
+                    cols[-1].append(x)
+                    last = x
+                if len(cols) == 3:
+                    for r in out:
+                        r["sp"] = [("brook", "brown", "rainbow")[next(n for n, c in enumerate(cols) if x in c)] for x in r["xs"]]
             return {"rows": out}
-        d = _kept(f"pfbc-fingerling-v2-{y}", pdf_, f"PFBC's fingerling stocking schedule ({y})", 7 if y == THIS_YEAR else 10 ** 6)
-        names = {"BRK": "brook trout", "BRO": "brown trout", "RB": "rainbow trout", "GD": "golden rainbow trout"}
+        got[y] = _kept(f"pfbc-fingerling-v3-{y}", pdf_, f"PFBC's fingerling stocking schedule ({y})", 7 if y == THIS_YEAR else 10 ** 6)
+    clean = {}
+    for d in got.values():                                       # each name's cleanest spelling (fewest stray spaces) over the years
+        for r in (d or {}).get("rows", []):
+            k = re.sub(r"\s+", "", r["water"]).lower()
+            if r["water"] and (k not in clean or r["water"].count(" ") < clean[k].count(" ")):
+                clean[k] = r["water"]
+    names = {"brook": "brook trout", "brown": "brown trout", "rainbow": "rainbow trout", "golden": "golden rainbow trout"}
+    for y, d in got.items():
         for r in (d or {}).get("rows", []):
             water = r["water"] or r["cw"]
+            water = clean.get(re.sub(r"\s+", "", water).lower(), water)
+            tk = water.split()
+            if len(tk) >= 3 and sum(len(t) for t in tk) / len(tk) < 3 and all(t[0].islower() for t in tk[1:]):   # "B e ltzv ille"
+                water = "".join(tk)
+            water = re.sub(r"\b([A-Z]) (?=[a-z])", r"\1", water)         # a capital cut from its word ("W inola")
             when = pd.to_datetime(r["date"], format="%m/%d/%Y", errors="coerce")
             _events.append(dict(state="PA", source="PFBC's fingerling trout stocking schedule", water=water.strip(),
                                 where=f"section {r['sec']}: {r['meet']}; from {r['upper']}".strip(),
@@ -2632,8 +2659,219 @@ def _nc_dated():
                   planned=True)
 
 
+
+# ---- North Carolina: the rest of NCWRC's and the Cherokee's stocking records (2026-12-10) ----
+NC_WEEKLY = "https://www.ncpaws.org/RSReports/FishStock/WeeklyStockingReport.aspx"
+NC_DAILY = "https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx"
+NC_DH_PAGE = "https://www.ncwildlife.gov/delayed-harvest-schedule"
+NC_WARM_LIST = "https://files.nc.gov/nc-wildlife/2026-02/WarmwaterStocking2026-formatted_2.csv"
+NC_WARM_SUM = "https://files.nc.gov/nc-wildlife/2026-02/WarmwaterSummary2026-formatted.csv"
+NC_WINTER = "https://www.ncwildlife.gov/{y}-winter-trout-stocking-schedule/open"
+NC_PAGES = {"landing": "https://www.ncwildlife.gov/fishing/hatcheries-and-stocking-public-waters",
+            "cherokee": "https://fishcherokee.com/services/stocking-information/",
+            "renovation": "https://www.ncwildlife.gov/news/press-releases/2026/01/27/update-state-hatchery-renovations-and-impacts-2026-trout-stocking-schedule"}
+
+
+def _nc_get(url, what, **kw):
+    time.sleep(3)
+    r = netfetch.request("GET", url, headers=UA, timeout=(20, 180), **kw)
+    if r.status_code == 404:
+        return None
+    if r.status_code != 200:
+        raise RuntimeError(f"{what}: HTTP {r.status_code}")
+    return r
+
+
+def _nc_weekly():
+    """NCWRC's weekly hatchery supported stocking schedule (36-page PDF: county and stream by week, a dot where the
+    stream is stocked that week): the dot's place across is matched to the week columns of the page's own header."""
+    import io as io_, pypdf
+    def pdf_():
+        r = _nc_get(NC_WEEKLY, "NCWRC's weekly stocking schedule")
+        out = []
+        for pg in pypdf.PdfReader(io_.BytesIO(r.content)).pages:
+            L = [l for l in (pg.extract_text(extraction_mode="layout") or "").splitlines() if l.strip()]
+            ym = next((re.search(r"(\d{4})", l) for l in L[:5] if re.search(r"\b20\d\d\b", l)), None)
+            hi = next((n for n, l in enumerate(L) if re.match(r"\s*County\s+Stream", l)), None)
+            if hi is None or not ym:
+                continue
+            ys = [(m.start() + len(m.group()) / 2, m.group()) for m in re.finditer(r"\d{1,2}/\d{1,2}", L[hi])]
+            ye = [(m.start() + len(m.group()) / 2, m.group()) for m in re.finditer(r"\d{1,2}/\d{1,2}", L[hi + 1])]
+            cols = [(x, a, min(ye, key=lambda e: abs(e[0] - x))[1]) for x, a in ys]
+            cur = None
+            for l in L[hi + 2:]:
+                if re.search(r"\d+\s+of\s*\d+", l):
+                    continue
+                dots = [m.start() for m in re.finditer("●", l)]
+                ind = len(l) - len(l.lstrip())
+                m = re.match(r"^\s{0,4}([A-Z][A-Za-z]+)\s{2,}(.*)$", l) if ind <= 4 else None
+                if m:                                         # a new row: the county starts the line, then the stream
+                    cur = dict(county=m.group(1), stream=re.sub(r"\s+", " ", re.split(r"\s{6,}|●", m.group(2))[0]).strip(), weeks=[])
+                    out.append(cur)
+                elif cur is not None:                        # the stream's name wrapped to this line
+                    cur["stream"] = (cur["stream"] + " " + re.sub(r"\s+", " ", re.split(r"\s{6,}|●", l.strip())[0])).strip()
+                if cur is not None:
+                    for x in dots:
+                        cur["weeks"].append(min(cols, key=lambda c: abs(c[0] - x))[1:] + (ym.group(1),))
+        return {"rows": out}
+    d = _kept("nc-weekly-v2", pdf_, "NCWRC's weekly hatchery supported stocking schedule", 7)
+    today = dt.date.today()
+    for r in (d or {}).get("rows", []):
+        r["stream"] = re.sub(r"(?<=[a-z]{2})(?=[A-Z])", " ", r["stream"])     # "LittleRiver": the PDF drops some spaces
+        if not re.search(r"[A-Za-z]{3}", r["stream"]):
+            continue
+        for a, b, y in r["weeks"]:
+            mo, da = map(int, a.split("/"))
+            try:
+                when = dt.date(int(y), mo, da)
+            except ValueError:
+                continue
+            _events.append(dict(state="NC", source="NCWRC's weekly hatchery supported stocking schedule", water=r["stream"],
+                                where=f"{r['county']} County; week of {a} to {b}", date=when.isoformat(), species="trout", number=np.nan,
+                                status="planned" if when >= today else "actual"))
+
+
+def _nc_daily():
+    """NCWRC's daily trout stockings page: the recently stocked locations of each day (county, stream, class)."""
+    def get_():
+        r = _nc_get(NC_DAILY, "NCWRC's daily stockings")
+        out = []
+        for h in re.split(r'(?=<th class="dateHeaderCell")', r.text)[1:]:        # a table per day, its date in the header cell
+            m = re.search(r"(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s*-\s*([A-Z][a-z]+ \d{1,2}, \d{4})", re.sub(r"<[^>]+>", "", h))
+            if not m:
+                continue
+            for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", h, re.S):
+                c = [re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", x))).strip() for x in re.findall(r"<td[^>]*>(.*?)</td>", tr, re.S)]
+                if len(c) >= 3 and c[0] and c[1]:
+                    out.append(dict(date=m.group(1), county=c[0], water=c[1], cls=c[2]))
+        return {"rows": out}
+    d = _kept(f"nc-daily-{dt.date.today():%Y-%m-%d}", get_, "NCWRC's daily trout stockings", 1)
+    for r in (d or {}).get("rows", []):
+        when = pd.to_datetime(r["date"], format="%B %d, %Y", errors="coerce")
+        if pd.notna(when):
+            _events.append(dict(state="NC", source="NCWRC's daily trout stockings page", water=r["water"].title(),
+                                where=f"{r['county']} County; {r['cls']}", date=when.strftime("%Y-%m-%d"), species="trout", number=np.nan,
+                                status="actual"))
+
+
+def _nc_dh():
+    """NCWRC's delayed harvest schedule page: the month's table (county, stream, day of the month)."""
+    def get_():
+        r = _nc_get(NC_DH_PAGE, "NCWRC's delayed harvest schedule")
+        x = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"<script.*?</script>|<style.*?</style>", "", r.text, flags=re.S))))
+        m = re.search(r"([A-Z][a-z]+) (20\d\d) Delayed Harvest Schedule", x)
+        rows = []
+        for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", r.text, re.S):
+            c = [re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", q))).strip() for q in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", tr, re.S)]
+            if len(c) >= 3 and c[2].isdigit():
+                rows.append(dict(county=c[0], water=c[1], day=int(c[2])))
+        return {"month": m.group(1) if m else "", "year": int(m.group(2)) if m else THIS_YEAR, "rows": rows}
+    d = _kept(f"nc-dh-{dt.date.today():%Y-%m}", get_, "NCWRC's delayed harvest schedule", 7) or {}
+    try:
+        mon = dt.datetime.strptime(str(d.get("month", ""))[:3], "%b").month
+    except ValueError:
+        mon = None
+    for r in d.get("rows", []):
+        if mon:
+            try:
+                when = dt.date(d["year"], mon, r["day"])
+            except ValueError:
+                continue
+            _events.append(dict(state="NC", source="NCWRC's delayed harvest schedule", water=r["water"], where=f"{r['county']} County",
+                                date=when.isoformat(), species="trout", number=np.nan, status="planned" if when >= dt.date.today() else "actual"))
+
+
+def _nc_warm():
+    """NCWRC's warmwater stocking list by district (county, lake or stream, species, size, number) and its summary by district."""
+    import csv as csv_
+    def csv_get(url, what):
+        def g():
+            r = _nc_get(url, what)
+            return {"rows": list(csv_.DictReader(io.StringIO(r.content.decode("utf-8-sig", "replace"))))} if r else {"rows": []}
+        return g
+    d = _kept("nc-warm-list-2026", csv_get(NC_WARM_LIST, "NCWRC's warmwater stocking list"), "NCWRC's warmwater stocking list (2026)", 30)
+    for r in (d or {}).get("rows", []):
+        if r.get("LAKE OR STREAM", "").strip("() ").lower() in ("", "none"):
+            continue
+        _events.append(dict(state="NC", source="NCWRC's warmwater stocking list by district (2026 requests)", water=r["LAKE OR STREAM"].title(),
+                            where=f"{r['COUNTY']} County, district {r['District']}: {r.get('LOCATION', '')[:120]}".strip(), date=str(THIS_YEAR),
+                            species=f"{r.get('SP', '')} {r.get('SIZE', '')}".strip(), number=pd.to_numeric(str(r.get("NUMBER", "")).replace(",", ""), errors="coerce"),
+                            status="planned"))
+    d = _kept("nc-warm-summary-2026", csv_get(NC_WARM_SUM, "NCWRC's warmwater stocking summary"), "NCWRC's warmwater stocking summary (2026)", 30)
+    for r in (d or {}).get("rows", []):
+        _plans.append(dict(state="NC", source="NCWRC warmwater stocking summary", year=THIS_YEAR, water="", where=" | ".join(f"{k}: {v}" for k, v in r.items() if v)[:300],
+                           program="warmwater summary by district", window="", flags="", species=""))
+
+
+def _nc_winter():
+    """NCWRC's winter trout stocking schedules for small impoundments (a PDF each year from 2022; the county's water and day)."""
+    import io as io_, pypdf
+    for y in range(2022, THIS_YEAR + 1):
+        def get_(y=y):
+            r = _nc_get(NC_WINTER.format(y=y), f"NCWRC's winter trout stocking schedule {y}")
+            if r is None or "pdf" not in r.headers.get("content-type", ""):
+                return {"rows": []}
+            t = "\n".join(pg.extract_text() or "" for pg in pypdf.PdfReader(io_.BytesIO(r.content)).pages)
+            return {"rows": [m.groups() for m in re.finditer(r"^\W*([A-Z][A-Za-z ]+?) County,\s*(.+?),\s*(\d{1,2}/\d{1,2})\s*$", t, re.M)]}
+        d = _kept(f"nc-winter-{y}", get_, f"NCWRC's winter trout stocking schedule ({y})", 10 ** 6 if y < THIS_YEAR else 7)
+        for c, w, md in (d or {}).get("rows", []):
+            mo, da = map(int, md.split("/"))
+            try:
+                when = dt.date(y, mo, da)
+            except ValueError:
+                continue
+            _events.append(dict(state="NC", source="NCWRC's winter trout stocking schedule (small impoundments)", water=re.sub(r"\s+", " ", w).strip(),
+                                where=f"{c.strip()} County", date=when.isoformat(), species="trout", number=np.nan,
+                                status="planned" if when >= dt.date.today() else "actual"))
+
+
+def _nc_layers():
+    """NCWRC's hatcheries and depots (an ArcGIS Online item), the Cherokee fish stocking service and the 'Primary
+    Stocking Locations' service: each feature a stock_plans row (the stocking service holds no features: noted)."""
+    try:
+        h = netfetch.last_good("nc-hatcheries", lambda: netfetch.fetch(
+            "GET", "https://services1.arcgis.com/YfqBAUM5nWR3yhGP/arcgis/rest/services/WRC_Depots_EduCenters_Hatcheries/FeatureServer/0/query",
+            params={"where": "1=1", "outFields": "FacType,FacName,City", "f": "json"}, headers=UA, timeout=60).json()["features"],
+                              "NCWRC's hatcheries")
+        _plans.extend(dict(state="NC", source="NCWRC hatcheries, depots and education centers", year=THIS_YEAR, water=f["attributes"]["FacName"],
+                           where=f"{f['attributes']['City']}", program=f["attributes"]["FacType"], window="", flags="", species="") for f in h)
+        p = netfetch.last_good("nc-primary-stocking", lambda: netfetch.fetch(
+            "GET", "https://services.arcgis.com/IT5YbezrAr6F9SXt/arcgis/rest/services/Primary_Stocking_Locations/FeatureServer/0/query",
+            params={"where": "1=1", "outFields": "Name,Location,LAT,LON", "f": "json"}, headers=UA, timeout=60).json()["features"],
+                              "the Primary Stocking Locations service")
+        _plans.extend(dict(state="NC", source="Primary Stocking Locations service", year=THIS_YEAR, water=str(f["attributes"].get("Name") or ""),
+                           where=str(f["attributes"].get("Location") or "").strip(), program="stocking location (point)", window="", flags="", species="")
+                      for f in p)
+    except (requests.RequestException, RuntimeError, ValueError, KeyError):
+        pass
+
+
+def _nc_pages():
+    """The NCWRC landing page for hatcheries and stocking, the 2026 hatchery-renovation notice and the Cherokee
+    stocking page (pounds by month): their lines kept as stock_plans rows."""
+    for k, url in NC_PAGES.items():
+        def get_(url=url, k=k):
+            r = _nc_get(url, f"the {k} page")
+            return {"lines": _page_lines(r.text) if r else []}
+        d = _kept(f"nc-page-{k}", get_, f"the {k} page", 30)
+        for l in (d or {}).get("lines", []):
+            _plans.append(dict(state="NC", source=f"NC stocking page: {k}", year=THIS_YEAR, water="", where=l[:300], program="text",
+                               window="", flags="", species=""))
+
+
+def _nc_more():
+    for fn in (_nc_weekly, _nc_daily, _nc_dh, _nc_warm, _nc_winter, _nc_layers, _nc_pages):
+        try:
+            fn()
+        except netfetch.NetworkDown:
+            raise
+        except Exception as e:                           # noqa: BLE001 (one source's fault doesn't stop the others)
+            print(f"NOTE: NC's {fn.__name__[4:]} not read ({type(e).__name__}: {str(e)[:100]})")
+
+
 def _nc():
-    ev, wa = _nc_dated(), []      # first: a reach both read takes its dated stockings (stocked.attrs keeps the first)
+    ev, wa = _nc_dated(), []
+    _nc_more()          # NCWRC's weekly, daily, delayed harvest, warmwater, winter and landing records: kept, not placed      # first: a reach both read takes its dated stockings (stocked.attrs keeps the first)
     yr, svc = _ncwrc_newest("Streams")
     s = _try(f"nc_pmtw_streams_{yr}", f"{NCWRC}/{svc}/FeatureServer/0",
              fields="Displ_Name,FIRST_Reg_Name,FIRST_Reg_Descri,FIRST_WRC_CLASS,FIRST_MHTW_City")
