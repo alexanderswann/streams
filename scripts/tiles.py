@@ -59,6 +59,7 @@ TILED = {
     # profile" opens and the drop's own point it opens at (06_map.py), with the tap
     "unmapped": (5, 13, 0, ("cr", "akm", "wc", "th", "ap", "dr", "run", "wy", "pl", "pm", "pq", "pt")),
     "trout": (10, 13, 0, ("html",)),
+    "barriers": (10, 13, 0, ("html",)),              # the fish barriers (11g_barriers.py): thousands on a map
     "bedrock": (8, 13, 4.0, ()),                     # the rock classes (11f_bedrock.py), from zoom 8 as the land layers
 }
 # kept in map3d_core.js: gauges (map_gauges.js recolours them in place), springs, wilderness, closure_areas (small)

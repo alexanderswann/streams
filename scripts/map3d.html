@@ -867,6 +867,13 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
         paint: {"circle-radius": ["get", "r"], "circle-color": ["get", "c"], "circle-stroke-color": "#fff", "circle-stroke-width": 1.2}});
       ov.push(["trout", (D.lbl || {}).trout_ev || "Trout evidence: CDFW surveys (red = none found), stocking, iNaturalist", "<span style='color:#2b8a3e'>●</span>", ["trout"]]);
     }
+    if (D.barriers) {   // 11g_barriers.py: dams, culverts and crossings, natural barriers (the agencies' inventories)
+      src("barriers", D.barriers);
+      map.addLayer({id: "barriers", type: "circle", source: "barriers", layout: {visibility: "none"},
+        paint: {"circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 3, 14, 6], "circle-color": ["get", "c"],
+                "circle-stroke-color": "#212529", "circle-stroke-width": 1}});
+      ov.push(["barriers", "Fish barriers (agency inventories)", "<span style='color:#c92a2a'>◆</span>", ["barriers"]]);
+    }
     if (D.springs) {
       src("springs", D.springs);
       map.addLayer({id: "springs", type: "circle", source: "springs", layout: {visibility: "none"},
@@ -1282,6 +1289,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       (window.streamFilter ? streamFilter.speciesRow(p) : "") +    // map_filter.js: the trout species, recorded or designated
       (p.bk ? `<tr><td>Bedrock</td><td>${esc(p.bk)}</td></tr>` : "") +   // 11f_bedrock.py: the rock under it (USGS)
       (p.dr ? `<tr><td>Drains</td><td>${esc(p.dr)}</td></tr>` : "") +
+      (p.bd ? `<tr><td>Fish barrier downstream</td><td>${esc(p.bd)}</td></tr>` : "") +   // 11g_barriers.py: the agencies' inventories
       (p.ht ? `<tr><td>Heat</td><td class="warn">${esc(p.ht)}</td></tr>` : "") +
       (p.burn ? `<tr><td>Fire</td><td class="warn">${esc(p.burn)}</td></tr>` : "") +
       (p.flags ? `<tr><td>Notes</td><td>${esc(p.flags)}</td></tr>` : "") + `</table>${prof}</div>`;
@@ -1313,7 +1321,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   function wireInteraction() {
     const routes = window.routesMaplibre ? routesMaplibre(map, D) : null;   // a reach's route (map_routes.js)
     const tip = new maplibregl.Popup({closeButton: false, closeOnClick: false, className: "tip", offset: 12, maxWidth: "300px"});
-    const hoverIds = ["poi-trailhead", "poi-parking", "poi-access", "pct-core", ...trailLineIds, ...roadCoreIds, "streams", "falls", "unmapped", "gauges", "trout", "springs", "trailheads", "closures", "fires", "lakes", "lake-depth", "wild_trout_waters", "wilderness",
+    const hoverIds = ["poi-trailhead", "poi-parking", "poi-access", "pct-core", ...trailLineIds, ...roadCoreIds, "streams", "falls", "unmapped", "gauges", "trout", "barriers", "springs", "trailheads", "closures", "fires", "lakes", "lake-depth", "wild_trout_waters", "wilderness",
                       "critical_habitat", "non_fs_land", ...Object.keys(D.drop_colors || {}).flatMap((_, i) => ["drop" + i, "drop" + i + "-pool", "drop" + i + "-link"]), "land", "land-p", "parcels-f", "bedrock"]
       .filter(id => map.getLayer(id));
     const tipHtml = (id, p) => {
@@ -1323,7 +1331,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       if (id.startsWith("drop")) return `${esc(p.lb || FEET(p.h) + " drop")}<br><span class="dm">${esc(p.s)}</span>`;
       if (id === "falls") return `${esc(p.name)} (${esc(p.src)})` + (p.note ? `<br><span class="dm">${esc(p.note)}</span>` : "");
       if (id === "unmapped") return esc((p.lb || "Unmapped fall").replace("\n", " · ")) + `<br><span class="dm">found in the elevation data, not checked</span>`;
-      if (id === "trout" || id === "springs") return esc(p.tip);
+      if (id === "trout" || id === "springs" || id === "barriers") return esc(p.tip);
       if (id === "closures") return `<b>${esc(p.road)}</b> · ${esc(p.severity)}<br>${esc(p.when)} ${esc(p.reason)}` +
                                     (p.times ? `<br><span class="dm">Approach times: ${esc(p.times)}</span>` : "");
       if (id === "fires") return `${esc(p.fire)} fire, ${p.year} · ${Math.round(p.acres).toLocaleString()} acres`;
@@ -1629,7 +1637,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       const html = p.__err ? `<div class="pp"><b>${esc(p.n || p.name || (id === "streams" ? "Unnamed creek" : "This place"))}</b>` +
           (id === "streams" && p.d ? `<div class="dw">${where(p)}</div>` : "") +
           `<div class="warn" style="margin-top:6px">Couldn't load its details (no connection?). Tap it again to retry.</div></div>`
-        : id === "streams" ? streamPop(p) : (id === "land" || id === "land-p") ? landPopup(p, lngLat.lat, lngLat.lng) : id === "parcels-f" ? landParcelPopup(p, lngLat.lat, lngLat.lng) : (id.startsWith("drop") || id === "gauges" || id === "trout" || id === "lakes" || (id === "falls" && p.html)) ? p.html
+        : id === "streams" ? streamPop(p) : (id === "land" || id === "land-p") ? landPopup(p, lngLat.lat, lngLat.lng) : id === "parcels-f" ? landParcelPopup(p, lngLat.lat, lngLat.lng) : (id.startsWith("drop") || id === "gauges" || id === "trout" || id === "barriers" || id === "lakes" || (id === "falls" && p.html)) ? p.html
         : tipHtml(id, p) + (p.u && id.startsWith("poi") ? `<br><a href="${esc(p.u)}" target="_blank">${id === "poi-access" ?
             esc(String(p.src).split(", ")[0]) : "Forest Service"} page ↗</a>` : "");
       tip.remove();

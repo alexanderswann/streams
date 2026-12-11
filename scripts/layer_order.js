@@ -10,7 +10,7 @@ const LAYER_ORDER = [
   // what the maps open with: streams, drainages, the long trail and lakes; the lakes' depths beside them
   "streams", "basins", "pct", "lakes", "lake_depth",
   // fishing
-  "best", "wild_trout_waters", "trout", "gauges", "springs",
+  "best", "wild_trout_waters", "trout", "gauges", "barriers", "springs",
   // falls and drops (one group): the known falls, then the drops from most to least like a fall
   "falls", "drop:matches mapped waterfall", "drop:unmapped waterfall-like step", "drop:unmapped short fall (big creek)",
   "drop:unmapped cascade", "drop:steep reach", "drop:dam / weir", "drop:likely DEM artifact",
@@ -46,7 +46,7 @@ function layerKey2d(name, LBL) {
                  ["best", /Best remote trout water/], ["closures", /Road closures/], ["closures-fire", /Fire closure areas/],
                  ["lake_depth", /Lake depth contours/], ["lakes", /Lakes:/], ["critical_habitat", /^Critical habitat/],
                  ["wilderness", /^Wilderness/], ["non_fs_land", /^Non-Forest-Service land/],
-                 ["springs", /Springs and seeps/], ["trailheads", /Approach start points/]];
+                 ["springs", /Springs and seeps/], ["barriers", /^Fish barriers/], ["trailheads", /Approach start points/]];
   const hit = fixed.find(([, re]) => re.test(text));
   return hit ? hit[0] : null;
 }

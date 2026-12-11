@@ -29,13 +29,14 @@ def valid_polygons(g):
     return g
 
 
-def esri(url, bbox, fields, where="1=1", file_as=None):
+def esri(url, bbox, fields, where="1=1", file_as=None, pause=0):
     """All features of an ArcGIS layer in a lon/lat box (EPSG:4326 out), paging through the server's record limit.
     A layer that can't be read is its last good copy (netfetch.py: a dated NOTE); one never read stops the step.
     The copy is kept under the box asked for. A box that moves with the data (05d_lakes.py asks PAD-US over the lakes'
     own extent, which a lake changed at the edge moves) gives `file_as`, a name of its own: the copy is kept under
     that name with its box, and offline a copy fetched for another box is cut to this one (the features that meet it,
-    as the server answers), with a NOTE when it doesn't cover all of it."""
+    as the server answers), with a NOTE when it doesn't cover all of it. `pause`: seconds between pages (the agency
+    barrier and waterfall layers are read 1 s apart, the overview's rule of 2026-12-10 for shared public services)."""
     def fetch():
         feats, off, page = [], 0, 1000
         while True:
@@ -61,6 +62,8 @@ def esri(url, bbox, fields, where="1=1", file_as=None):
             if len(batch) < page and not js.get("properties", {}).get("exceededTransferLimit"):
                 break
             off += len(batch)
+            if pause:
+                netfetch.wait(pause, url)
         return feats
     what, bb = re.sub(r".*/services/|/(?:Feature|Map)Server", "", url), [float(v) for v in bbox]
     exact = f"esri-{netfetch.key(url, bb, fields, where)}"

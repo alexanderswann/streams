@@ -368,7 +368,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
   // ---- Map layers: the panel's pieces by purpose ----
   const GROUPS = [
     ["streams", "map", "Streams &amp; lakes", ["streams", "basins", "lakes", "lake_depth"]],
-    ["fish", "fish", "Fish", ["best", "wild_trout_waters", "trout", "gauges"]],
+    ["fish", "fish", "Fish", ["best", "wild_trout_waters", "trout", "gauges", "barriers"]],
     ["falls", "drop", "Waterfalls &amp; swimming", ["G:drops"]],
     ["access", "boot", "Getting there", ["pct", "G:trails", "G:roads", "closures", "closures-fire", "poi-th", "poi-pk", "poi-ac"]],
     ["land", "tree", "Land &amp; signal", ["land", "cpad_restricted", "non_fs_land", "wilderness", "fires", "bedrock", "cell"]],
@@ -753,7 +753,8 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       sec("Getting there", "", [accRow, route]),
       sec("Water", "", [$("tr.spr", tbl), rowOf(tbl, "Summer flow") || rowOf(tbl, "NHD flow"), rowOf(tbl, "Sun"),
                      rowOf(tbl, "Bedrock"), rowOf(tbl, "Drains")]),     // 11f_bedrock.py: the rock, and its limestone share
-      sec("Trout", "", [rowOf(tbl, "Trout"), rowOf(tbl, "Species")])];
+      sec("Trout", "", [rowOf(tbl, "Trout"), rowOf(tbl, "Species"),
+                     rowOf(tbl, "Fish barrier downstream")])];      // 11g_barriers.py: the agencies' inventories
     if (fsr) fsr.remove();
     if (ssr) ssr.remove();
     warn.forEach(r => r.remove());
