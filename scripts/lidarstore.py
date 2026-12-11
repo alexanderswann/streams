@@ -35,7 +35,7 @@ Until 2026-12-01 the prototype kept each reach's window as its own small file: o
   Lidar(cat, crs).read(bounds, geom) -> (array on the 1 m grid of crs, NaN for no data, transform, work unit), read only
                                   from the store (never the network)
 """
-import os, json, time, threading
+import os, re, json, time, threading
 os.environ.setdefault("GDAL_DISABLE_READDIR_ON_OPEN", "EMPTY_DIR")
 os.environ.setdefault("CPL_VSIL_CURL_ALLOWED_EXTENSIONS", ".tif")
 os.environ.setdefault("GDAL_HTTP_MAX_RETRY", "5")
@@ -62,7 +62,10 @@ PC_TILE, PC_RES, PC_BLOCK = 1024, 2, 64
 # to one source raster), at 2 m on a grid of 2048 m tiles in Web Mercator (128 m blocks), heights in feet
 DOGAMI = "https://gis.dogami.oregon.gov/arcgis/rest/services/lidar/DIGITAL_TERRAIN_MODEL_MOSAIC/ImageServer"
 DG_TILE = 2048
-DG_BOX = (-124.8, 41.9, -116.4, 46.35)      # the mosaic's extent (lon, lat): a map outside it never asks
+DG_BOX = (-124.8, 41.9, -116.4, 46.35)
+# files the user fetched by hand where a source is behind a form, key or bot block (playbook: needs_user):
+# <USER_FETCHED>/<state>/<source>_lidar*/<project>_<year>/*.tif|*.img, bare-earth rasters in any CRS
+USER_FETCHED = os.environ.get("USER_FETCHED", "/Users/mac/fishing-inbox/user-fetched")      # the mosaic's extent (lon, lat): a map outside it never asks
 MAX_CELL_M = 3.0         # a gap-fill tile coarser than this (after its overviews) is no lidar ground: never read
 MIN_FREE_GB = 22         # stop downloading when the store's drive (or the main disk) would fall under this
 
@@ -102,6 +105,8 @@ def path_of(url):
         proj = "PC/" + url[6:].split("/")[0]
     elif url.startswith("dogami://"):              # DOGAMI/<raster id>_<survey>/<ix>_<iy>.tif
         proj = "DOGAMI/" + url[9:].split("/")[0]
+    elif url.startswith("file://"):                # USER/<source>_<project>: a download the user made by hand
+        proj = "USER/" + "_".join(url[7:].split("/")[-3:-1])
     elif "noaa-nos-coastal-lidar-pds" in url and "/dem/" in url:
         proj = "NOAA/" + url.split("/dem/")[1].split("/")[0]
     else:
@@ -196,8 +201,13 @@ _meta = {}
 _meta_lock = threading.Lock()
 
 
+def _src_path(url):
+    """A tile's source for rasterio: a file the user fetched (file://, USER_FETCHED below) or a remote one."""
+    return url[7:] if url.startswith("file://") else "/vsicurl/" + url
+
+
 def _open_remote(url, level):
-    return rasterio.open("/vsicurl/" + url, **({} if level is None else dict(overview_level=level)))
+    return rasterio.open(_src_path(url), **({} if level is None else dict(overview_level=level)))
 
 
 def _remote_meta(url):
@@ -209,7 +219,7 @@ def _remote_meta(url):
     if is_1m(url):
         level, zf, cell = 0, 1.0, 2.0
     else:
-        with rasterio.open("/vsicurl/" + url) as s:
+        with rasterio.open(_src_path(url)) as s:
             level, zf, cell = _src_info(s)
     with _open_remote(url, level) as s:
         m = (s.crs, s.transform, s.width, s.height, s.nodata, level, zf, cell)
@@ -368,7 +378,7 @@ def fetch(url, blocks, progress=None):
     if not miss:
         return 0
     if is_grid(url):
-        n_ = (_fetch_dg if is_dg(url) else _fetch_pc)(url, have, miss)
+        n_ = (_fetch_dg if is_dg(url) else _fetch_noaa_pc if _pc_grid(url)[0].startswith("noaa-") else _fetch_pc)(url, have, miss)
         for _ in range(n_ if progress is not None else 0):
             progress()
         return n_
@@ -550,6 +560,36 @@ def _dogami_tiles(bounds_ll):
     return out
 
 
+def user_fetched_tiles(bounds_ll):
+    """Catalogue rows for the bare-earth rasters the user dropped in USER_FETCHED (any <source>_lidar* folder, a project
+    folder named <project>_<year> under it): one row per file over the box, its footprint from the raster's header, dated by
+    the year in its project folder. [] when there are none."""
+    import glob
+    from rasterio.warp import transform_bounds
+    w, s, e, n = bounds_ll
+    out = []
+    for f in sorted(glob.glob(f"{USER_FETCHED}/*/*lidar*/**/*", recursive=True)):
+        if not f.lower().endswith((".tif", ".tiff", ".img")) or os.path.basename(f).startswith("."):
+            continue
+        parts = f[len(USER_FETCHED) + 1:].split("/")
+        proj = next((q for q in reversed(parts[2:-1]) if re.search(r"(19|20)\d\d", q)), None)
+        if proj is None:
+            continue                                # a project folder needs its year in the name
+        try:
+            with rasterio.open(f) as r_:
+                if r_.crs is None:
+                    continue
+                bb = transform_bounds(r_.crs, 4326, *r_.bounds)
+        except rasterio.errors.RasterioIOError:
+            continue
+        if bb[0] > e or bb[2] < w or bb[1] > n or bb[3] < s:
+            continue
+        yr = re.findall(r"(?:19|20)\d\d", proj)[-1]
+        out.append(dict(title=os.path.basename(f), url="file://" + f, bbox=dict(minX=bb[0], minY=bb[1], maxX=bb[2], maxY=bb[3]),
+                        pub=None, project=f"USER:{parts[1]}:{proj}", survey=f"{parts[1]}:{proj}", src="user", date=f"{yr}-07-01"))
+    return out
+
+
 def pdal_ok():
     import shutil
     return os.path.exists(PDAL) or shutil.which(PDAL) is not None
@@ -691,6 +731,179 @@ def ept_has_points(name, bounds):
     return False
 
 
+NOAA_PC = "laz"            # NOAA Digital Coast's point clouds: laz/<vertical datum>/<id>/ (COPC or plain LAZ tiles)
+_pc_tiles, _pc_tiles_lock = {}, threading.Lock()
+
+
+def noaa_pc_index(cache):
+    """NOAA Digital Coast's point-cloud collections (laz/stac/catalog.json: 722 on 2026-12-10), like ept_index: name
+    "noaa-<datum>-<id>", bounds in EPSG:3857, date (the collection's end), title; kept beside the store, refreshed
+    monthly, a refresh that fails keeping the last whole copy. Collections on the same flights as a DEM the catalogue
+    holds are still listed: a window is gridded from a point cloud only where no DEM gives ground (or, see
+    add_point_clouds, where the point cloud is the newer survey)."""
+    import netfetch
+    from concurrent.futures import ThreadPoolExecutor
+    from pyproj import Transformer
+    home = f"{STORE}/_index" if store_ok() else cache
+    os.makedirs(home, exist_ok=True)
+    p = f"{home}/noaa_pc_index.json"
+    if os.path.exists(p) and time.time() - os.path.getmtime(p) < REFRESH_DAYS * 86400:
+        try:
+            return json.load(open(p))
+        except ValueError:
+            pass
+
+    def refresh():
+        r = netfetch.fetch("GET", f"{NOAA}/{NOAA_PC}/stac/catalog.json", timeout=120)
+        links = sorted({l["href"] for l in r.json().get("links", []) if "/stac/collection.json" in l.get("href", "")})
+        to_m = Transformer.from_crs(4326, 3857, always_xy=True)
+
+        def one(h):
+            try:
+                rr = netfetch.fetch("GET", h, timeout=60, ok=lambda r_: r_.status_code in (200, 403, 404))
+                if rr.status_code != 200:
+                    return h, None
+                j = rr.json()
+                m = re.search(r"/laz/([^/]+)/(\d+)/", h)
+                b = j["extent"]["spatial"]["bbox"][0]
+                end = (j["extent"].get("temporal", {}).get("interval") or [[None, None]])[0][1]
+                x0, y0 = to_m.transform(max(b[0], -179.9), max(b[1], -85)); x1, y1 = to_m.transform(min(b[2], 179.9), min(b[3], 85))
+                return h, dict(name=f"noaa-{m.group(1)}-{m.group(2)}", datum=m.group(1), id=m.group(2), title=j.get("title"),
+                               bounds=[x0, y0, x1, y1], date=(end or "")[:10] or None, points=None)
+            except (ValueError, KeyError, IndexError, AttributeError, TypeError):
+                return h, None
+        import re as _re
+        with ThreadPoolExecutor(16) as ex:
+            got = list(ex.map(one, links))
+        idx = [c for _, c in got if c]
+        with open(f"{p}.{os.getpid()}.tmp", "w") as f:
+            json.dump(idx, f)
+        os.replace(f"{p}.{os.getpid()}.tmp", p)
+        return idx
+    import re
+    try:
+        js = netfetch.keep_old(p, refresh, "NOAA point-cloud index")
+        return json.load(open(p)) if js is None else js
+    except Exception:                              # noqa: BLE001  never fetched: no NOAA point clouds this build
+        return []
+
+
+def noaa_pc_tiles(name, cache=None):
+    """[(url, srs, minx, miny, maxx, maxy in EPSG:3857)] of a NOAA point-cloud collection, from its tile index
+    (tileindex_*.zip beside the tiles), kept beside the store."""
+    import netfetch, zipfile, io, tempfile, re
+    with _pc_tiles_lock:
+        if name in _pc_tiles:
+            return _pc_tiles[name]
+    _, datum, cid = name.split("-", 2)
+    home = f"{STORE}/_index/noaa_pc" if store_ok() else None
+    p = f"{home}/{name}.json" if home else None
+    out = None
+    if p and os.path.exists(p):
+        try:
+            out = json.load(open(p))
+        except ValueError:
+            out = None
+    if out is None:
+        try:
+            r = netfetch.fetch("GET", f"{NOAA}/", timeout=60, params={"list-type": 2, "prefix": f"{NOAA_PC}/{datum}/{cid}/", "delimiter": "/"})
+            ks = re.findall(r"<Key>([^<]+)</Key>", r.text)
+            zk = next((k for k in ks if "tileindex" in k and k.endswith(".zip")), None)
+            if zk is None:
+                out = []
+            else:
+                z = netfetch.fetch("GET", f"{NOAA}/{zk}", timeout=300)
+                import geopandas as gpd
+                with tempfile.TemporaryDirectory(prefix="tix") as td:
+                    zipfile.ZipFile(io.BytesIO(z.content)).extractall(td)
+                    shp = next(f for f in os.listdir(td) if f.endswith(".shp"))
+                    g = gpd.read_file(f"{td}/{shp}")
+                srs = g["srs"].astype(str).values if "srs" in g.columns else [str(g.crs)] * len(g)
+                m = g.to_crs(3857)
+                out = [[u, sr, *map(float, b)] for u, sr, b in zip(g["url"], srs, m.geometry.bounds.values)]
+                if p:
+                    os.makedirs(home, exist_ok=True)
+                    with open(f"{p}.{os.getpid()}.tmp", "w") as f:
+                        json.dump(out, f)
+                    os.replace(f"{p}.{os.getpid()}.tmp", p)
+        except Exception:                          # noqa: BLE001  not read now: the collection is skipped this build
+            out = []
+    with _pc_tiles_lock:
+        _pc_tiles[name] = out
+    return out
+
+
+def noaa_pc_has_tiles(name, bounds):
+    """Whether a NOAA point-cloud collection has a tile over a box (EPSG:3857)."""
+    bx0, by0, bx1, by1 = bounds
+    return any(not (t[4] < bx0 or t[2] > bx1 or t[5] < by0 or t[3] > by1) for t in noaa_pc_tiles(name))
+
+
+def _fetch_noaa_pc(url, have, miss):
+    """A NOAA point-cloud tile's missing blocks, like _fetch_pc: the ground points (class 2) of the collection's tiles over
+    the blocks (COPC tiles read by polygon, plain LAZ tiles read whole), reprojected to EPSG:3857, gridded at 2 m by PDAL."""
+    import subprocess, tempfile
+    from pyproj import Transformer
+    from shapely.ops import transform as sh_transform
+    name, ix, iy, T = _pc_grid(url)
+    n = PC_TILE // PC_RES
+    polys = []
+    for bx_, by_ in miss:
+        x0, y1 = T * (bx_ * PC_BLOCK, by_ * PC_BLOCK)
+        polys.append(box(x0, y1 - PC_BLOCK * PC_RES, x0 + PC_BLOCK * PC_RES, y1))
+    poly = shapely.union_all(polys).buffer(PC_RES * 4, join_style=2)
+    pb = poly.bounds
+    tl = [t for t in noaa_pc_tiles(name) if not (t[4] < pb[0] or t[2] > pb[2] or t[5] < pb[1] or t[3] > pb[3])]
+    x0, y1 = T * (0, 0)
+    g = np.full((n, n), NODATA, np.float32)
+    if tl:
+        with tempfile.TemporaryDirectory(prefix="pcgrid") as td:
+            out = f"{td}/g.tif"
+            stages = []
+            for k, (u, sr, *_b) in enumerate(tl):
+                to_f = Transformer.from_crs(3857, sr, always_xy=True).transform
+                pf = sh_transform(to_f, poly)
+                rd = "readers.copc" if u.endswith(".copc.laz") else "readers.las"
+                st = {"type": rd, "filename": u, "tag": f"r{k}", "override_srs": sr}
+                if rd == "readers.copc":
+                    st["polygon"] = pf.wkt
+                stages.append((st, pf.wkt))
+            pipe = []
+            for st, wkt in stages:
+                pipe.append(st)
+                if st["type"] == "readers.las":
+                    pipe.append({"type": "filters.crop", "polygon": wkt, "inputs": [st["tag"]], "tag": st["tag"] + "c"})
+            ins = [(st["tag"] + "c") if st["type"] == "readers.las" else st["tag"] for st, _ in stages]
+            pipe += [{"type": "filters.merge", "inputs": ins},
+                     {"type": "filters.range", "limits": "Classification[2:2]"},
+                     {"type": "filters.reprojection", "out_srs": "EPSG:3857"},
+                     {"type": "writers.gdal", "filename": out, "resolution": PC_RES, "output_type": "idw", "window_size": 4,
+                      "bounds": f"([{x0},{x0 + PC_TILE - 0.001}],[{y1 - PC_TILE},{y1 - 0.001}])", "data_type": "float32",
+                      "nodata": NODATA}]
+            for k in range(3):
+                r = subprocess.run([PDAL, "pipeline", "--stdin"], input=json.dumps(pipe), text=True, capture_output=True,
+                                   timeout=3600)
+                if r.returncode == 0 or "could not read" not in (r.stderr + r.stdout).lower():
+                    break
+                time.sleep(5 * (k + 1))
+            if r.returncode != 0 and "no points" not in (r.stderr + r.stdout).lower():
+                raise RuntimeError(f"pdal: {(r.stderr or r.stdout).strip()[-160:]}")
+            if r.returncode == 0 and os.path.exists(out):
+                with rasterio.open(out) as s_:
+                    a = s_.read(1).astype(np.float32)
+                g[:a.shape[0], :a.shape[1]] = a[:n, :n]
+    g[g < -1000] = NODATA
+    g = np.where(g == NODATA, g, np.round(g, 2))
+    got = {(bx_, by_): g[by_ * PC_BLOCK:(by_ + 1) * PC_BLOCK, bx_ * PC_BLOCK:(bx_ + 1) * PC_BLOCK] for bx_, by_ in miss}
+    p = path_of(url)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    prof = dict(driver="GTiff", dtype="float32", count=1, width=n, height=n, crs=rasterio.crs.CRS.from_epsg(3857),
+                transform=T, nodata=NODATA, tiled=True, blockxsize=PC_BLOCK, blockysize=PC_BLOCK, compress="deflate",
+                predictor=3, zlevel=6, sparse_ok=True)
+    _write_tile(p, prof, have, got, PC_BLOCK, url)
+    return len(got)
+
+
 def _empty(url, blocks):
     """The blocks were gridded before and hold no ground (a survey's bounding box over ground it never flew)."""
     if not blocks or not set(blocks) <= held(url):
@@ -709,7 +922,7 @@ def add_point_clouds(cat, crs, windows, cache):
     survey a unit after every DEM survey in the catalogue. (catalogue, {url: blocks} to make)"""
     import pandas as pd, geopandas as gpd
     from rasterio.warp import transform_bounds
-    idx = ept_index(cache)
+    idx = ept_index(cache) + noaa_pc_index(cache)
     if not idx or not windows:
         return cat, {}
     here = rasterio.crs.CRS.from_epsg(crs)
@@ -720,7 +933,7 @@ def add_point_clouds(cat, crs, windows, cache):
     for w in windows:
         mb = transform_bounds(here, merc, *w)
         hits = sorted(tree.query(box(*mb), predicate="intersects"),
-                      key=lambda k: _name_date(idx[k]["name"], "1900-01-01"), reverse=True)
+                      key=lambda k: idx[k].get("date") or _name_date(idx[k]["name"], "1900-01-01"), reverse=True)
         for k in hits:
             nm = idx[k]["name"]
             mine = {}
@@ -730,7 +943,7 @@ def add_point_clouds(cat, crs, windows, cache):
                     b = blocks_for(tile_meta(url), mb, bs=PC_BLOCK)
                     tb = (max(mb[0], ix * PC_TILE), max(mb[1], iy * PC_TILE),
                           min(mb[2], (ix + 1) * PC_TILE), min(mb[3], (iy + 1) * PC_TILE))
-                    if b and ept_has_points(nm, tb):
+                    if b and (noaa_pc_has_tiles(nm, tb) if nm.startswith("noaa-") else ept_has_points(nm, tb)):
                         mine[url] = (b, (nm, ix, iy))
             if not mine or all(_empty(u, b) for u, (b, _) in mine.items()):
                 continue                            # no points there, or gridded before with no ground: the next survey
@@ -740,8 +953,9 @@ def add_point_clouds(cat, crs, windows, cache):
             break                                   # one survey a window per call
     if not rows:
         return cat, {}
+    dates = {e["name"]: e.get("date") for e in idx}
     t = pd.DataFrame([dict(title=u[6:], url=u, pub=None, project=f"PC:{nm}", survey=nm, src="pc",
-                           date=_name_date(nm)) for u, (nm, ix, iy) in rows.items()])
+                           date=dates.get(nm) or _name_date(nm)) for u, (nm, ix, iy) in rows.items()])
     geo = gpd.GeoSeries([box(ix * PC_TILE, iy * PC_TILE, (ix + 1) * PC_TILE, (iy + 1) * PC_TILE)
                          for nm, ix, iy in rows.values()], crs=3857).to_crs(4326)
     t = gpd.GeoDataFrame(t, geometry=geo.values, crs=4326)
@@ -1147,7 +1361,7 @@ def _add_more(c, rows):
     # default 2026-12-03: newest, finest survey first; until 2026-12-10 the 1 m product came first and OPR and NOAA
     # surveys only filled its gaps, so a 2023-25 survey never replaced a 2014-17 one: w_nc, lexington_va, ne_ct, smokies)
     units["_y"] = d.dt.year.fillna(1900).astype(int)
-    units["_pri"] = units["src"].map({"1m": 0, "opr": 1, "noaa": 2, "dogami": 3}).fillna(4)
+    units["_pri"] = units["src"].map({"1m": 0, "opr": 1, "noaa": 2, "dogami": 3, "user": 3}).fillna(4)
     units["_d"] = d.fillna(pd.Timestamp("1900-01-01"))
     units = units.sort_values(["_y", "_pri", "_d"], ascending=[False, True, False]).drop(
         columns=["_y", "_pri", "_d"]).reset_index(drop=True)
@@ -1162,6 +1376,7 @@ def catalog(bounds_ll, cache):
     import pandas as pd, geopandas as gpd, lakelidar
     os.makedirs(cache, exist_ok=True)             # a new area's first build has no cache folder yet
     more, why_more = more_tiles(bounds_ll, cache) if os.environ.get("LIDAR_MORE", "1") == "1" else ([], None)
+    more = list(more) + user_fetched_tiles(bounds_ll)
     try:
         return _drop_coarse(_add_more(lakelidar.catalog(bounds_ll, cache), more), cache), why_more
     except Exception as ex:                       # noqa: BLE001
