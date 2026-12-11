@@ -1,0 +1,437 @@
+water,location_text,county,state,lat,lon,year,species,count,full_community,lake,source_url
+WHYCHUS CREEK,reach 02 of WHYCHUS CREEK; HUC 17070301; basin DESCHUTES RIVER,,OR,44.42847,-121.3817,2022,redband trout,2,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WHYCHUS CREEK,reach 04 of WHYCHUS CREEK; HUC 17070301; basin DESCHUTES RIVER,,OR,44.37184,-121.41569,2022,redband trout,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WHYCHUS CREEK,reach 05 of WHYCHUS CREEK; HUC 17070301; basin DESCHUTES RIVER,,OR,44.36453,-121.4223,2022,cutthroat trout,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WHYCHUS CREEK,reach 05 of WHYCHUS CREEK; HUC 17070301; basin DESCHUTES RIVER,,OR,44.36453,-121.4223,2022,redband trout,2,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+DEVILS CREEK,reach 01 of DEVILS CREEK; HUC 17090005; basin BREITENBUSH,,OR,44.77642,-121.96928,2023,cutthroat trout,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+DEVILS CREEK,reach 01 of DEVILS CREEK; HUC 17090005; basin BREITENBUSH,,OR,44.77642,-121.96928,2023,redband trout,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WARM SPRINGS RIVER,reach 06 of WARM SPRINGS RIVER; HUC 17070306; basin DESCHUTES,,OR,44.96753,-121.47031,1997,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WARM SPRINGS RIVER,reach 07 of WARM SPRINGS RIVER; HUC 17070306; basin DESCHUTES,,OR,44.98116,-121.54018,1997,unknown salmonid,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WARM SPRINGS RIVER,reach 08 of WARM SPRINGS RIVER; HUC 17070306; basin DESCHUTES,,OR,44.97274,-121.61032,1997,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WARM SPRINGS RIVER,reach 08 of WARM SPRINGS RIVER; HUC 17070306; basin DESCHUTES,,OR,44.97274,-121.61032,1997,sculpin,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WARM SPRINGS RIVER,reach 10 of WARM SPRINGS RIVER; HUC 17070306; basin DESCHUTES,,OR,44.99727,-121.71582,1997,unknown salmonid,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+FIVEMILE CREEK,reach 19 of FIVEMILE CREEK; HUC 17070105; basin COLUMBIA,,OR,45.47322,-121.34475,2002,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+METOLIUS RIVER,reach 02 of METOLIUS RIVER; HUC 17070301; basin DESCHUTES RIVER,,OR,44.67392,-121.56497,2012,bull trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+METOLIUS RIVER,reach 03 of METOLIUS RIVER; HUC 17070301; basin DESCHUTES RIVER,,OR,44.62553,-121.59972,2012,bull trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+METOLIUS RIVER,reach 07 of METOLIUS RIVER; HUC 17070301; basin DESCHUTES RIVER,,OR,44.49562,-121.6453,2011,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+METOLIUS RIVER,reach 10 of METOLIUS RIVER; HUC 17070301; basin DESCHUTES RIVER,,OR,44.46118,-121.64232,2011,bull trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+METOLIUS RIVER,reach 11 of METOLIUS RIVER; HUC 17070301; basin DESCHUTES RIVER,,OR,44.45475,-121.64258,2011,bull trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+METOLIUS RIVER,reach 12 of METOLIUS RIVER; HUC 17070301; basin DESCHUTES RIVER,,OR,44.44394,-121.63652,2011,bull trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+METOLIUS RIVER,reach 12 of METOLIUS RIVER; HUC 17070301; basin DESCHUTES RIVER,,OR,44.44394,-121.63652,2011,salmonid fry (age 0+),999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SQUAW CREEK,reach 01 of SQUAW CREEK; HUC 17070301; basin DESCHUTES,,OR,44.44084,-121.35367,1997,brown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SQUAW CREEK,reach 01 of SQUAW CREEK; HUC 17070301; basin DESCHUTES,,OR,44.44084,-121.35367,1997,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SQUAW CREEK,reach 01 of SQUAW CREEK; HUC 17070301; basin DESCHUTES,,OR,44.44084,-121.35367,1997,mountain whitefish,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SQUAW CREEK,reach 01 of SQUAW CREEK; HUC 17070301; basin DESCHUTES,,OR,44.44084,-121.35367,1997,dace,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WHYCHUS CREEK,reach 01 of WHYCHUS CREEK; HUC 17070301; basin DESCHUTES RIVER,,OR,44.32512,-121.50567,2016,steelhead,4,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WHYCHUS CREEK,reach 01 of WHYCHUS CREEK; HUC 17070301; basin DESCHUTES RIVER,,OR,44.32512,-121.50567,2016,unknown trout,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WHYCHUS CREEK,reach 01 of WHYCHUS CREEK; HUC 17070301; basin DESCHUTES,,OR,44.36486,-121.42179,2017,redband trout,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SQUAW CREEK,reach 02 of SQUAW CREEK; HUC 17070301; basin DESCHUTES,,OR,44.41437,-121.3945,1997,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SQUAW CREEK,reach 02 of SQUAW CREEK; HUC 17070301; basin DESCHUTES,,OR,44.41437,-121.3945,1997,longnose dace,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SQUAW CREEK,reach 02 of SQUAW CREEK; HUC 17070301; basin DESCHUTES,,OR,44.41437,-121.3945,1997,sucker,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WHYCHUS CREEK,reach 02 of WHYCHUS CREEK; HUC 17070301; basin DESCHUTES RIVER,,OR,44.42787,-121.38313,2008,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WHYCHUS CREEK,reach 02 of WHYCHUS CREEK; HUC 17070301; basin DESCHUTES RIVER,,OR,44.31354,-121.51152,2016,unknown trout,3,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WHYCHUS CREEK,reach 02 of WHYCHUS CREEK; HUC 17070301; basin DESCHUTES,,OR,44.35552,-121.4347,2017,unknown trout,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SQUAW CREEK,reach 03 of SQUAW CREEK; HUC 17070301; basin DESCHUTES,,OR,44.38032,-121.40856,1997,brown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SQUAW CREEK,reach 03 of SQUAW CREEK; HUC 17070301; basin DESCHUTES,,OR,44.38032,-121.40856,1997,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SQUAW CREEK,reach 03 of SQUAW CREEK; HUC 17070301; basin DESCHUTES,,OR,44.38032,-121.40856,1997,longnose dace,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SQUAW CREEK,reach 03 of SQUAW CREEK; HUC 17070301; basin DESCHUTES,,OR,44.38032,-121.40856,1997,bridgelip sucker,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SQUAW CREEK,reach 05 of SQUAW CREEK; HUC 17070301; basin DESCHUTES,,OR,44.32109,-121.51055,1997,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SQUAW CREEK,reach 05 of SQUAW CREEK; HUC 17070301; basin DESCHUTES,,OR,44.32109,-121.51055,1997,longnose dace,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SQUAW CREEK,reach 05 of SQUAW CREEK; HUC 17070301; basin DESCHUTES,,OR,44.32109,-121.51055,1997,sculpin,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WHYCHUS CREEK,reach 06 of WHYCHUS CREEK; HUC 17070301; basin DESCHUTES RIVER,,OR,44.33596,-121.46241,2008,unknown salmonid,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WHYCHUS CREEK,reach 06 of WHYCHUS CREEK; HUC 17070301; basin DESCHUTES RIVER,,OR,44.33596,-121.46241,2008,sculpin,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WHYCHUS CREEK,reach 06 of WHYCHUS CREEK; HUC 17070301; basin DESCHUTES RIVER,,OR,44.28917,-121.53772,2016,unknown trout,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WHYCHUS CREEK,reach 07 of WHYCHUS CREEK; HUC 17070301; basin DESCHUTES RIVER,,OR,44.28034,-121.55342,2016,unknown trout,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WHYCHUS CREEK,reach 08 of WHYCHUS CREEK; HUC 17070301; basin DESCHUTES RIVER,,OR,44.26755,-121.55835,2016,unknown trout,19,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SQUAW CREEK,reach 11 of SQUAW CREEK; HUC 17070301; basin DESCHUTES,,OR,44.28728,-121.54607,1997,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SQUAW CREEK,reach 11 of SQUAW CREEK; HUC 17070301; basin DESCHUTES,,OR,44.28728,-121.54607,1997,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SQUAW CREEK,reach 11 of SQUAW CREEK; HUC 17070301; basin DESCHUTES,,OR,44.28728,-121.54607,1997,sculpin,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SQUAW CREEK,reach 12 of SQUAW CREEK; HUC 17070301; basin DESCHUTES,,OR,44.26749,-121.55443,1997,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SQUAW CREEK,reach 12 of SQUAW CREEK; HUC 17070301; basin DESCHUTES,,OR,44.26749,-121.55443,1997,sculpin,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WHYCHUS CREEK,reach 12 of WHYCHUS CREEK; HUC 17070301; basin DESCHUTES RIVER,,OR,44.30931,-121.51004,2008,unknown salmonid,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WHYCHUS CREEK,reach 18 of WHYCHUS CREEK; HUC 17070301; basin DESCHUTES RIVER,,OR,44.26946,-121.55792,2008,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WHYCHUS CREEK,reach 23 of WHYCHUS CREEK; HUC 17070301; basin DESCHUTES RIVER,,OR,44.21553,-121.6219,2009,lamprey ammocoete,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WHYCHUS CREEK,reach 24 of WHYCHUS CREEK; HUC 17070301; basin DESCHUTES RIVER,,OR,44.20206,-121.64566,2009,lamprey ammocoete,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WHYCHUS CREEK,reach 25 of WHYCHUS CREEK; HUC 17070301; basin DESCHUTES RIVER,,OR,44.19415,-121.66112,2009,lamprey ammocoete,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+EVANS CREEK,reach 01 of EVANS CREEK; HUC 17070105; basin HOOD RIVER,,OR,45.52345,-121.57761,2002,redband trout,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SOUTH FORK WARM SPRINGS RIVER,reach 01 of SOUTH FORK WARM SPRINGS RIVER; HUC 17070306; basin DESCHUTES,,OR,44.95615,-121.60154,1997,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SOUTH FORK WARM SPRINGS RIVER,reach 01 of SOUTH FORK WARM SPRINGS RIVER; HUC 17070306; basin DESCHUTES,,OR,44.95615,-121.60154,1997,unknown salmonid,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+JEFFERSON CREEK,reach 02 of JEFFERSON CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.57002,-121.63542,2013,unknown salmonid,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+JEFFERSON CREEK,reach 03 of JEFFERSON CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.57044,-121.65039,2013,bull trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+JEFFERSON CREEK,reach 04 of JEFFERSON CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.58357,-121.66719,2013,bull trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+JEFFERSON CREEK,reach 05 of JEFFERSON CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.58991,-121.67552,2013,bull trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+JEFFERSON CREEK,reach 06 of JEFFERSON CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.59426,-121.67837,2013,bull trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+ABBOT CREEK,reach 01 of ABBOT CREEK; HUC 17070301; basin METOLIUS,,OR,44.56503,-121.62506,2015,unknown salmonid,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+FIRST CREEK,reach 01 of FIRST CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.47468,-121.66285,2015,bull trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+FIRST CREEK,reach 01 of FIRST CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.47468,-121.66285,2015,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+FIRST CREEK,reach 01 of FIRST CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.47468,-121.66285,2015,salmonid fry (age 0+),999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+FIRST CREEK,reach 01 of FIRST CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.47468,-121.66285,2015,unknown salmonid,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+FIRST CREEK,reach 02 of FIRST CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.45818,-121.70484,2015,salmonid fry (age 0+),999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+FIRST CREEK,reach 02 of FIRST CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.45818,-121.70484,2015,unknown salmonid,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+FIRST CREEK,reach 03 of FIRST CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.45218,-121.72054,2015,unknown salmonid,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+FIRST CREEK,reach 04 of FIRST CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.45266,-121.73163,2015,unknown salmonid,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+FIRST CREEK,reach 05 of FIRST CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.4576,-121.74261,2015,unknown salmonid,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+FIRST CREEK,reach 06 of FIRST CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.45653,-121.7624,2015,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+FIRST CREEK,reach 06 of FIRST CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.45653,-121.7624,2015,unknown salmonid,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SPRING CREEK,reach 01 of SPRING CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.45494,-121.64556,2009,bull trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SPRING CREEK,reach 01 of SPRING CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.45494,-121.64556,2009,unknown salmonid,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CANYON CREEK,reach 01 of CANYON CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.50457,-121.64974,2014,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CANYON CREEK,reach 02 of CANYON CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.50634,-121.6729,2014,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CANYON CREEK,reach 03 of CANYON CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.51044,-121.7052,2014,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CANYON CREEK,reach 06 of CANYON CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.50341,-121.75238,2014,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CANYON CREEK,reach 07 of CANYON CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.50291,-121.77895,2014,brook trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CANYON CREEK,reach 07 of CANYON CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.50291,-121.77895,2014,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+JACK CREEK,reach 01 of JACK CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.4953,-121.65095,2015,sockeye salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+JACK CREEK,reach 02 of JACK CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.49503,-121.66466,2015,bull trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+JACK CREEK,reach 04 of JACK CREEK; HUC 17070301; basin METOLIUS,,OR,44.49433,-121.66648,2016,unknown trout,2,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+JACK CREEK,reach 05 of JACK CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.48383,-121.69993,2015,bull trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+JACK CREEK,reach 05 of JACK CREEK; HUC 17070301; basin METOLIUS,,OR,44.4918,-121.67961,2016,unknown trout,3,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+JACK CREEK,reach 07 of JACK CREEK; HUC 17070301; basin METOLIUS,,OR,44.48668,-121.6982,2016,unknown trout,2,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+NORTH FORK LAKE CREEK,reach 01 of NORTH FORK LAKE CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.4489,-121.65534,2009,lamprey ammocoete,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+NORTH FORK LAKE CREEK,reach 02 of NORTH FORK LAKE CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.44285,-121.68566,2009,lamprey ammocoete,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+BRUSH CREEK,reach 01 of BRUSH CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.50977,-121.66864,2014,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+BRUSH CREEK,reach 02 of BRUSH CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.52527,-121.68228,2014,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SOUTH FORK LAKE CREEK,reach 01 of SOUTH FORK LAKE CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.44744,-121.64903,2009,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SOUTH FORK LAKE CREEK,reach 04 of SOUTH FORK LAKE CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.43524,-121.68622,2009,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CABOT CREEK,reach 01 of CABOT CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.5819,-121.68234,2015,unknown salmonid,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+ROARING CREEK,reach 04 of ROARING CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.52141,-121.70211,2014,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LAKE CREEK,reach 01 of LAKE CREEK; HUC 17070301; basin METOLIUS RIVER,,OR,44.43199,-121.71792,2009,brown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+BOULDER CREEK,reach 01 of BOULDER CREEK; HUC 17080001; basin SALMON RIVER,,OR,45.36863,-122.02498,2012,coho salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+BOULDER CREEK,reach 02 of BOULDER CREEK; HUC 17080001; basin SALMON RIVER,,OR,45.36271,-122.02511,2012,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+BOULDER CREEK,reach 03 of BOULDER CREEK; HUC 17080001; basin SALMON RIVER,,OR,45.35538,-122.02064,2012,coho salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+BOULDER CREEK,reach 03 of BOULDER CREEK; HUC 17080001; basin SALMON RIVER,,OR,45.35538,-122.02064,2012,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+BOULDER CREEK,reach 04 of BOULDER CREEK; HUC 17080001; basin SALMON RIVER,,OR,45.34686,-122.02247,2012,coho salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+BOULDER CREEK,reach 04 of BOULDER CREEK; HUC 17080001; basin SALMON RIVER,,OR,45.34686,-122.02247,2012,salmonid fry (age 0+),999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+BOULDER CREEK,reach 04 of BOULDER CREEK; HUC 17080001; basin SALMON RIVER,,OR,45.34686,-122.02247,2012,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SEPARATION CREEK,reach 01 of SEPARATION CREEK; HUC 17090004; basin MCKENZIE,,OR,44.12479,-122.02273,1991,brook trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SEPARATION CREEK,reach 01 of SEPARATION CREEK; HUC 17090004; basin MCKENZIE,,OR,44.12479,-122.02273,1991,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SEPARATION CREEK,reach 02 of SEPARATION CREEK; HUC 17090004; basin MCKENZIE,,OR,44.11548,-121.99566,1991,brook trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SEPARATION CREEK,reach 02 of SEPARATION CREEK; HUC 17090004; basin MCKENZIE,,OR,44.11548,-121.99566,1991,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SEPARATION CREEK,reach 03 of SEPARATION CREEK; HUC 17090004; basin MCKENZIE,,OR,44.09171,-121.96774,1991,brook trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SEPARATION CREEK,reach 03 of SEPARATION CREEK; HUC 17090004; basin MCKENZIE,,OR,44.09171,-121.96774,1991,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SEPARATION CREEK,reach 04 of SEPARATION CREEK; HUC 17090004; basin MCKENZIE,,OR,44.07751,-121.93052,1991,brook trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SEPARATION CREEK,reach 04 of SEPARATION CREEK; HUC 17090004; basin MCKENZIE,,OR,44.07751,-121.93052,1991,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LOST CREEK,reach 01 of LOST CREEK; HUC 17090004; basin MCKENZIE,,OR,44.17825,-122.05799,1991,brook trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LOST CREEK,reach 01 of LOST CREEK; HUC 17090004; basin MCKENZIE,,OR,44.17825,-122.05799,1991,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LOST CREEK,reach 02 of LOST CREEK; HUC 17090004; basin MCKENZIE,,OR,44.17246,-122.03656,1991,brook trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LOST CREEK,reach 02 of LOST CREEK; HUC 17090004; basin MCKENZIE,,OR,44.17246,-122.03656,1991,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LOST CREEK,reach 03 of LOST CREEK; HUC 17090004; basin MCKENZIE,,OR,44.16588,-122.02628,1991,brook trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LOST CREEK,reach 03 of LOST CREEK; HUC 17090004; basin MCKENZIE,,OR,44.16588,-122.02628,1991,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LOST CREEK,reach 04 of LOST CREEK; HUC 17090004; basin MCKENZIE,,OR,44.16232,-122.02391,1991,brook trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LOST CREEK,reach 04 of LOST CREEK; HUC 17090004; basin MCKENZIE,,OR,44.16232,-122.02391,1991,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WILDCAT CREEK,reach 01 of WILDCAT CREEK; HUC 17080001; basin SANDY RIVER,,OR,45.37521,-122.08315,1994,redband trout,4,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WILDCAT CREEK,reach 02 of WILDCAT CREEK; HUC 17080001; basin SANDY RIVER,,OR,45.37005,-122.07612,1994,unknown trout,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WILDCAT CREEK,reach 02 of WILDCAT CREEK; HUC 17080001; basin SANDY RIVER,,OR,45.37005,-122.07612,1994,mountain whitefish,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+KING CREEK,reach 01 of KING CREEK; HUC 17090004; basin MCKENZIE,,OR,44.15991,-122.17029,1991,Chinook salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+KING CREEK,reach 02 of KING CREEK; HUC 17090004; basin MCKENZIE,,OR,44.15393,-122.17401,1991,Chinook salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LITTLE SANDY RIVER,reach 08 of LITTLE SANDY RIVER; HUC 17080001; basin SANDY,,OR,45.41137,-121.98537,1997,brook trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LITTLE SANDY RIVER,reach 08 of LITTLE SANDY RIVER; HUC 17080001; basin SANDY,,OR,45.41137,-121.98537,1997,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LITTLE SANDY RIVER,reach 10 of LITTLE SANDY RIVER; HUC 17080001; basin SANDY,,OR,45.4184,-121.96395,1997,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+OPAL CREEK,reach 01 of OPAL CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.84434,-122.20659,1991,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+OPAL CREEK,reach 01 of OPAL CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.84434,-122.20659,1991,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+OPAL CREEK,reach 02 of OPAL CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.83786,-122.19992,1991,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+OPAL CREEK,reach 02 of OPAL CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.83786,-122.19992,1991,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+OPAL CREEK,reach 03 of OPAL CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.82815,-122.20078,1991,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+OPAL CREEK,reach 03 of OPAL CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.82815,-122.20078,1991,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+OPAL CREEK,reach 04 of OPAL CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.82329,-122.20206,1991,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+OPAL CREEK,reach 04 of OPAL CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.82329,-122.20206,1991,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+OPAL CREEK,reach 05 of OPAL CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.8165,-122.20042,1991,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+OPAL CREEK,reach 05 of OPAL CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.8165,-122.20042,1991,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+OPAL CREEK,reach 06 of OPAL CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.80839,-122.20491,1991,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+OPAL CREEK,reach 06 of OPAL CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.80839,-122.20491,1991,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+OPAL CREEK,reach 07 of OPAL CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.80345,-122.20922,1991,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+OPAL CREEK,reach 07 of OPAL CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.80345,-122.20922,1991,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+OPAL CREEK,reach 08 of OPAL CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.79822,-122.2154,1991,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+OPAL CREEK,reach 08 of OPAL CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.79822,-122.2154,1991,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+NORTH FORK CLACKAMAS RIVER,reach 02 of NORTH FORK CLACKAMAS RIVER; HUC 17090011; basin MIDDLE CLACKAMAS RIVER,,OR,45.24201,-122.23707,2007,coho salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+ELKHORN CREEK,reach 01 of ELKHORN CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.81729,-122.38962,1994,Chinook salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+ELKHORN CREEK,reach 01 of ELKHORN CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.81729,-122.38962,1994,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+ELKHORN CREEK,reach 01 of ELKHORN CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.81729,-122.38962,1994,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+ELKHORN CREEK,reach 02 of ELKHORN CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.80927,-122.32971,1994,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+ELKHORN CREEK,reach 02 of ELKHORN CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.80927,-122.32971,1994,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+ELKHORN CREEK,reach 03 of ELKHORN CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.79811,-122.26814,1994,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+ELKHORN CREEK,reach 03 of ELKHORN CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.79811,-122.26814,1994,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+ELKHORN CREEK,reach 04 of ELKHORN CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.79738,-122.26749,1994,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+ELKHORN CREEK,reach 04 of ELKHORN CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.79738,-122.26749,1994,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+EAST FORK ROCK CREEK,reach 01 of EAST FORK ROCK CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.70159,-122.36304,1995,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+EAST FORK ROCK CREEK,reach 01 of EAST FORK ROCK CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.70159,-122.36304,1995,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+DEAD HORSE CANYON CREEK,reach 01 of DEAD HORSE CANYON CREEK; HUC 17090009; basin MOLALLA,,OR,45.09412,-122.38092,1994,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+DEAD HORSE CANYON CREEK,reach 02 of DEAD HORSE CANYON CREEK; HUC 17090009; basin MOLALLA,,OR,45.09372,-122.35571,1994,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+DEAD HORSE CANYON CREEK,reach 03 of DEAD HORSE CANYON CREEK; HUC 17090009; basin MOLALLA,,OR,45.08843,-122.33713,1994,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+DEAD HORSE CANYON CREEK,reach 04 of DEAD HORSE CANYON CREEK; HUC 17090009; basin MOLALLA,,OR,45.07926,-122.29667,1994,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+YELLOWSTONE CREEK,reach 01 of YELLOWSTONE CREEK; HUC 17090006; basin QUARTZVILLE CREEK,,OR,44.57075,-122.42241,2007,unknown salmonid,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+YELLOWSTONE CREEK,reach 02 of YELLOWSTONE CREEK; HUC 17090006; basin QUARTZVILLE CREEK,,OR,44.57527,-122.44159,2007,unknown salmonid,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+NORTH FORK CALAPOOIA RIVER,reach 01 of NORTH FORK CALAPOOIA RIVER; HUC 17090003; basin CALAPOOIA,,OR,44.23871,-122.41435,1990,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+NORTH FORK CALAPOOIA RIVER,reach 02 of NORTH FORK CALAPOOIA RIVER; HUC 17090003; basin CALAPOOIA,,OR,44.24967,-122.41082,1990,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+NORTH FORK CALAPOOIA RIVER,reach 03 of NORTH FORK CALAPOOIA RIVER; HUC 17090003; basin CALAPOOIA,,OR,44.27284,-122.39831,1990,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+TABLE ROCK FORK,reach 01 of TABLE ROCK FORK; HUC 17090009; basin MOLALLA,,OR,44.96474,-122.4049,1994,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+TABLE ROCK FORK,reach 02 of TABLE ROCK FORK; HUC 17090009; basin MOLALLA,,OR,44.97877,-122.38968,1994,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+TABLE ROCK FORK,reach 03 of TABLE ROCK FORK; HUC 17090009; basin MOLALLA,,OR,44.98138,-122.37391,1994,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+TABLE ROCK FORK,reach 04 of TABLE ROCK FORK; HUC 17090009; basin MOLALLA,,OR,44.98377,-122.34423,1994,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+TABLE ROCK FORK,reach 05 of TABLE ROCK FORK; HUC 17090009; basin MOLALLA,,OR,44.99071,-122.30472,1994,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+TABLE ROCK FORK,reach 08 of TABLE ROCK FORK; HUC 17090009; basin MOLALLA,,OR,44.95864,-122.25989,1994,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+TABLE ROCK FORK,reach 08 of TABLE ROCK FORK; HUC 17090009; basin MOLALLA,,OR,44.95864,-122.25989,1994,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+TABLE ROCK FORK,reach 10 of TABLE ROCK FORK; HUC 17090009; basin MOLALLA,,OR,44.94621,-122.26277,1994,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+MOOREHOUSE CREEK,reach 01 of MOOREHOUSE CREEK; HUC 17090005; basin NORTH FORK SANTIAM R.,,OR,44.8,-122.42355,2003,trout fry (age 0+),999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+MOOREHOUSE CREEK,reach 01 of MOOREHOUSE CREEK; HUC 17090005; basin NORTH FORK SANTIAM R.,,OR,44.8,-122.42355,2003,sculpin,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LITTLE CLEAR CREEK,reach 01 of LITTLE CLEAR CREEK; HUC 17090011; basin CLEAR CREEK,,OR,45.29958,-122.42465,2007,lamprey ammocoete,2,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+NORTH FORK WET GULCH,reach 01 of NORTH FORK WET GULCH; HUC 17090004; basin MCKENZIE,,OR,44.17173,-122.42753,1993,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+MOOSE CREEK,reach 01 of MOOSE CREEK; HUC 17090006; basin SOUTH SANTIAM,,OR,44.40516,-122.43661,1992,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+MOOSE CREEK,reach 01 of MOOSE CREEK; HUC 17090006; basin SOUTH SANTIAM,,OR,44.40516,-122.43661,1992,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+MOOSE CREEK,reach 02 of MOOSE CREEK; HUC 17090006; basin SOUTH SANTIAM,,OR,44.41322,-122.42794,1992,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+MOOSE CREEK,reach 02 of MOOSE CREEK; HUC 17090006; basin SOUTH SANTIAM,,OR,44.41322,-122.42794,1992,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+MOOSE CREEK,reach 03 of MOOSE CREEK; HUC 17090006; basin SOUTH SANTIAM,,OR,44.41927,-122.41809,1992,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+MOOSE CREEK,reach 03 of MOOSE CREEK; HUC 17090006; basin SOUTH SANTIAM,,OR,44.41927,-122.41809,1992,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+MOOSE CREEK,reach 04 of MOOSE CREEK; HUC 17090006; basin SOUTH SANTIAM,,OR,44.42261,-122.39855,1992,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+MOOSE CREEK,reach 04 of MOOSE CREEK; HUC 17090006; basin SOUTH SANTIAM,,OR,44.42261,-122.39855,1992,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+MOOSE CREEK,reach 05 of MOOSE CREEK; HUC 17090006; basin SOUTH SANTIAM,,OR,44.43295,-122.3769,1992,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+MOOSE CREEK,reach 05 of MOOSE CREEK; HUC 17090006; basin SOUTH SANTIAM,,OR,44.43295,-122.3769,1992,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+MOOSE CREEK,reach 06 of MOOSE CREEK; HUC 17090006; basin SOUTH SANTIAM,,OR,44.43757,-122.37196,1992,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+MOOSE CREEK,reach 06 of MOOSE CREEK; HUC 17090006; basin SOUTH SANTIAM,,OR,44.43757,-122.37196,1992,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+ROCK CREEK,reach 01 of ROCK CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.72672,-122.44379,1995,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+ROCK CREEK,reach 01 of ROCK CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.72672,-122.44379,1995,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+ROCK CREEK,reach 02 of ROCK CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.70016,-122.40699,1995,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+ROCK CREEK,reach 02 of ROCK CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.70016,-122.40699,1995,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+ROCK CREEK,reach 03 of ROCK CREEK; HUC 17090005; basin NORTH SANTIAM,,OR,44.67902,-122.363,1995,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WET GULCH,reach 01 of WET GULCH; HUC 17090004; basin MCKENZIE,,OR,44.16972,-122.44025,1993,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WET GULCH,reach 02 of WET GULCH; HUC 17090004; basin MCKENZIE,,OR,44.16481,-122.42496,1993,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+TROUT CREEK,reach 01 of TROUT CREEK; HUC 17090006; basin QUARTZVILLE/SOUTH SANTIAM,,OR,44.53303,-122.45387,1995,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+TROUT CREEK,reach 02 of TROUT CREEK; HUC 17090006; basin QUARTZVILLE/SOUTH SANTIAM,,OR,44.53801,-122.4664,1995,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CANYON CREEK,reach 01 of CANYON CREEK; HUC 17090006; basin SOUTH SANTIAM,,OR,44.39058,-122.44125,1992,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CANYON CREEK,reach 01 of CANYON CREEK; HUC 17090006; basin SOUTH SANTIAM,,OR,44.39058,-122.44125,1992,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CANYON CREEK,reach 02 of CANYON CREEK; HUC 17090006; basin SOUTH SANTIAM,,OR,44.38071,-122.4028,1992,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CANYON CREEK,reach 02 of CANYON CREEK; HUC 17090006; basin SOUTH SANTIAM,,OR,44.38071,-122.4028,1992,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CANYON CREEK,reach 03 of CANYON CREEK; HUC 17090006; basin SOUTH SANTIAM,,OR,44.35371,-122.37569,1992,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CANYON CREEK,reach 03 of CANYON CREEK; HUC 17090006; basin SOUTH SANTIAM,,OR,44.35371,-122.37569,1992,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CANYON CREEK,reach 04 of CANYON CREEK; HUC 17090006; basin SOUTH SANTIAM,,OR,44.33889,-122.36583,1992,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CANYON CREEK,reach 04 of CANYON CREEK; HUC 17090006; basin SOUTH SANTIAM,,OR,44.33889,-122.36583,1992,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+YELLOWSTONE CREEK TRIBUTARY 2,reach 01 of YELLOWSTONE CREEK TRIBUTARY 2; HUC 17090006; basin QUARTZVILLE CREEK,,OR,44.57362,-122.45666,2007,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+MOOSE CREEK,reach 01 of MOOSE CREEK; HUC 17090006; basin QUARTZVILLE/SOUTH SANTIAM,,OR,44.52088,-122.47839,1995,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+NORTH FORK BEAR CREEK,reach 01 of NORTH FORK BEAR CREEK; HUC 17090004; basin MCKENZIE,,OR,44.14625,-122.46265,2002,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SHAFER CREEK,reach 01 of SHAFER CREEK; HUC 17090006; basin SANTIAM,,OR,44.61655,-122.46283,1995,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CANYON CREEK,reach 01 of CANYON CREEK; HUC 17090005; basin SANTIAM,,OR,44.80877,-122.48303,1994,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+BEAR CREEK,reach 01 of BEAR CREEK; HUC 17090004; basin MCKENZIE,,OR,44.13418,-122.48187,2001,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+BEAR CREEK,reach 02 of BEAR CREEK; HUC 17090004; basin MCKENZIE,,OR,44.13765,-122.47194,2001,coho salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+BEAR CREEK,reach 04 of BEAR CREEK; HUC 17090004; basin MCKENZIE,,OR,44.14258,-122.44961,2002,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SHOTGUN CREEK,reach 01 of SHOTGUN CREEK; HUC 17090009; basin MOLALLA,,OR,45.01378,-122.50541,1995,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CLEAR CREEK,reach 01 of CLEAR CREEK; HUC 17090011; basin CLACKAMAS,,OR,45.35123,-122.47197,2003,Chinook salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CLEAR CREEK,reach 01 of CLEAR CREEK; HUC 17090011; basin CLACKAMAS,,OR,45.35123,-122.47197,2003,unknown salmonid,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CLEAR CREEK,reach 01 of CLEAR CREEK; HUC 17090011; basin CLACKAMAS,,OR,45.35123,-122.47197,2003,lamprey,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CLEAR CREEK,reach 02 of CLEAR CREEK; HUC 17090011; basin CLACKAMAS,,OR,45.29181,-122.40447,2003,unknown salmonid,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CLEAR CREEK,reach 02 of CLEAR CREEK; HUC 17090011; basin CLACKAMAS,,OR,45.29181,-122.40447,2003,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CLEAR CREEK,reach 02 of CLEAR CREEK; HUC 17090011; basin CLACKAMAS,,OR,45.29181,-122.40447,2003,dace,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CLEAR CREEK,reach 02 of CLEAR CREEK; HUC 17090011; basin CLACKAMAS,,OR,45.29181,-122.40447,2003,sucker,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CLEAR CREEK,reach 04 of CLEAR CREEK; HUC 17090011; basin CLACKAMAS,,OR,45.24591,-122.35958,2003,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CLEAR CREEK,reach 04 of CLEAR CREEK; HUC 17090011; basin CLACKAMAS,,OR,45.24591,-122.35958,2003,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CLEAR CREEK,reach 04 of CLEAR CREEK; HUC 17090011; basin CLACKAMAS,,OR,45.24591,-122.35958,2003,unknown salmonid,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CLEAR CREEK,reach 04 of CLEAR CREEK; HUC 17090011; basin CLACKAMAS,,OR,45.24591,-122.35958,2003,dace,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CLEAR CREEK,reach 05 of CLEAR CREEK; HUC 17090011; basin CLACKAMAS,,OR,45.21264,-122.34579,2003,coho salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CLEAR CREEK,reach 05 of CLEAR CREEK; HUC 17090011; basin CLACKAMAS,,OR,45.21264,-122.34579,2003,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CLEAR CREEK,reach 05 of CLEAR CREEK; HUC 17090011; basin CLACKAMAS,,OR,45.21264,-122.34579,2003,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CLEAR CREEK,reach 05 of CLEAR CREEK; HUC 17090011; basin CLACKAMAS,,OR,45.21264,-122.34579,2003,unknown salmonid,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CLEAR CREEK,reach 06 of CLEAR CREEK; HUC 17090011; basin CLACKAMAS,,OR,45.19861,-122.30797,2003,coho salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CLEAR CREEK,reach 06 of CLEAR CREEK; HUC 17090011; basin CLACKAMAS,,OR,45.19861,-122.30797,2003,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CLEAR CREEK,reach 06 of CLEAR CREEK; HUC 17090011; basin CLACKAMAS,,OR,45.19861,-122.30797,2003,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+POTTS CREEK,reach 01 of POTTS CREEK; HUC 17090003; basin CALAPOOIA,,OR,44.25095,-122.49687,1990,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+POTTS CREEK,reach 01 of POTTS CREEK; HUC 17090003; basin CALAPOOIA,,OR,44.25095,-122.49687,1990,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+POTTS CREEK,reach 02 of POTTS CREEK; HUC 17090003; basin CALAPOOIA,,OR,44.25804,-122.49091,1990,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+POTTS CREEK,reach 02 of POTTS CREEK; HUC 17090003; basin CALAPOOIA,,OR,44.25804,-122.49091,1990,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+POTTS CREEK,reach 03 of POTTS CREEK; HUC 17090003; basin CALAPOOIA,,OR,44.26395,-122.48997,1990,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+POTTS CREEK,reach 03 of POTTS CREEK; HUC 17090003; basin CALAPOOIA,,OR,44.26395,-122.48997,1990,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+N FK OF NORTH FORK GATE CREEK,reach 01 of N FK OF NORTH FORK GATE CREEK; HUC 17090004; basin MCKENZIE,,OR,44.1854,-122.53665,1993,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+NORTH FORK GATE CREEK,reach 01 of NORTH FORK GATE CREEK; HUC 17090004; basin MCKENZIE,,OR,44.16398,-122.53562,1993,Chinook salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+NORTH FORK GATE CREEK,reach 01 of NORTH FORK GATE CREEK; HUC 17090004; basin MCKENZIE,,OR,44.16398,-122.53562,1993,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+NORTH FORK GATE CREEK,reach 01 of NORTH FORK GATE CREEK; HUC 17090004; basin MCKENZIE,,OR,44.16398,-122.53562,1993,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+NORTH FORK GATE CREEK,reach 02 of NORTH FORK GATE CREEK; HUC 17090004; basin MCKENZIE,,OR,44.19471,-122.48689,1993,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SOUTH FORK CRABTREE CREEK TRIB 2,reach 01 of SOUTH FORK CRABTREE CREEK TRIB 2; HUC 17090005; basin SANTIAM,,OR,44.56055,-122.55116,1995,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+DORGAN CREEK,reach 01 of DORGAN CREEK; HUC 17090006; basin SANTIAM,,OR,44.57718,-122.55761,1995,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+DORGAN CREEK,reach 02 of DORGAN CREEK; HUC 17090006; basin SANTIAM,,OR,44.57353,-122.53898,1995,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+GATE CREEK,reach 01 of GATE CREEK; HUC 17090004; basin MCKENZIE,,OR,44.14616,-122.57282,1993,Chinook salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+GATE CREEK,reach 01 of GATE CREEK; HUC 17090004; basin MCKENZIE,,OR,44.14616,-122.57282,1993,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+GATE CREEK,reach 01 of GATE CREEK; HUC 17090004; basin MCKENZIE,,OR,44.14616,-122.57282,1993,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+GATE CREEK,reach 02 of GATE CREEK; HUC 17090004; basin MCKENZIE,,OR,44.14759,-122.56914,1993,Chinook salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+GATE CREEK,reach 02 of GATE CREEK; HUC 17090004; basin MCKENZIE,,OR,44.14759,-122.56914,1993,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+GATE CREEK,reach 02 of GATE CREEK; HUC 17090004; basin MCKENZIE,,OR,44.14759,-122.56914,1993,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SOUTH FORK CRABTREE CREEK,reach 01 of SOUTH FORK CRABTREE CREEK; HUC 17090005; basin SANTIAM,,OR,44.5738,-122.57539,1995,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SOUTH FORK CRABTREE CREEK,reach 02 of SOUTH FORK CRABTREE CREEK; HUC 17090005; basin SANTIAM,,OR,44.55923,-122.52418,1995,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SOUTH FORK CRABTREE CREEK,reach 02 of SOUTH FORK CRABTREE CREEK; HUC 17090005; basin SANTIAM,,OR,44.55923,-122.52418,1995,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WEST FORK ROCK CREEK,reach 01 of WEST FORK ROCK CREEK; HUC 17090006; basin SANTIAM,,OR,44.59243,-122.60782,1995,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WEST FORK ROCK CREEK,reach 02 of WEST FORK ROCK CREEK; HUC 17090006; basin SANTIAM,,OR,44.59848,-122.61414,1995,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+ROCK CREEK,reach 01 of ROCK CREEK; HUC 17090006; basin SOUTH SANTIAM,,OR,44.59377,-122.60178,1995,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+HATCHERY CREEK,reach 01 of HATCHERY CREEK; HUC 17090004; basin MCKENZIE,,OR,44.14403,-122.60514,2008,unknown salmonid,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LITTLE NORTH FORK SANTIAM,reach 01 of LITTLE NORTH FORK SANTIAM; HUC 17090005; basin NORTH SANTIAM,,OR,44.79802,-122.56181,1991,Chinook salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LITTLE NORTH FORK SANTIAM,reach 01 of LITTLE NORTH FORK SANTIAM; HUC 17090005; basin NORTH SANTIAM,,OR,44.79802,-122.56181,1991,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LITTLE NORTH FORK SANTIAM,reach 01 of LITTLE NORTH FORK SANTIAM; HUC 17090005; basin NORTH SANTIAM,,OR,44.79802,-122.56181,1991,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LITTLE NORTH FORK SANTIAM R. #1,reach 01 of LITTLE NORTH FORK SANTIAM R. #1; HUC 17090005; basin NORTH FORK SANTIAM R.,,OR,44.79344,-122.57816,2003,trout fry (age 0+),999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LITTLE NORTH FORK SANTIAM,reach 02 of LITTLE NORTH FORK SANTIAM; HUC 17090005; basin NORTH SANTIAM,,OR,44.80059,-122.47407,1991,Chinook salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LITTLE NORTH FORK SANTIAM,reach 02 of LITTLE NORTH FORK SANTIAM; HUC 17090005; basin NORTH SANTIAM,,OR,44.80059,-122.47407,1991,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LITTLE NORTH FORK SANTIAM,reach 02 of LITTLE NORTH FORK SANTIAM; HUC 17090005; basin NORTH SANTIAM,,OR,44.80059,-122.47407,1991,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LITTLE NORTH FORK SANTIAM R. #1,reach 02 of LITTLE NORTH FORK SANTIAM R. #1; HUC 17090005; basin NORTH FORK SANTIAM R.,,OR,44.79625,-122.54239,2003,trout fry (age 0+),999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LITTLE NORTH FORK SANTIAM R. #1,reach 02 of LITTLE NORTH FORK SANTIAM R. #1; HUC 17090005; basin NORTH FORK SANTIAM R.,,OR,44.79625,-122.54239,2003,sucker,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LITTLE NORTH FORK SANTIAM,reach 03 of LITTLE NORTH FORK SANTIAM; HUC 17090005; basin NORTH SANTIAM,,OR,44.81347,-122.39831,1991,Chinook salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LITTLE NORTH FORK SANTIAM,reach 03 of LITTLE NORTH FORK SANTIAM; HUC 17090005; basin NORTH SANTIAM,,OR,44.81347,-122.39831,1991,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LITTLE NORTH FORK SANTIAM,reach 03 of LITTLE NORTH FORK SANTIAM; HUC 17090005; basin NORTH SANTIAM,,OR,44.81347,-122.39831,1991,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LITTLE NORTH FORK SANTIAM,reach 04 of LITTLE NORTH FORK SANTIAM; HUC 17090005; basin NORTH SANTIAM,,OR,44.83511,-122.35859,1991,Chinook salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LITTLE NORTH FORK SANTIAM,reach 04 of LITTLE NORTH FORK SANTIAM; HUC 17090005; basin NORTH SANTIAM,,OR,44.83511,-122.35859,1991,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LITTLE NORTH FORK SANTIAM,reach 04 of LITTLE NORTH FORK SANTIAM; HUC 17090005; basin NORTH SANTIAM,,OR,44.83511,-122.35859,1991,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LITTLE NORTH FORK SANTIAM,reach 05 of LITTLE NORTH FORK SANTIAM; HUC 17090005; basin NORTH SANTIAM,,OR,44.85684,-122.28023,1991,Chinook salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LITTLE NORTH FORK SANTIAM,reach 05 of LITTLE NORTH FORK SANTIAM; HUC 17090005; basin NORTH SANTIAM,,OR,44.85684,-122.28023,1991,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LITTLE NORTH FORK SANTIAM,reach 05 of LITTLE NORTH FORK SANTIAM; HUC 17090005; basin NORTH SANTIAM,,OR,44.85684,-122.28023,1991,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LITTLE NORTH FORK SANTIAM R. #2,reach 05 of LITTLE NORTH FORK SANTIAM R. #2; HUC 17090005; basin NORTH FORK SANTIAM R.,,OR,44.7938,-122.4836,2003,trout fry (age 0+),999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LITTLE NORTH FORK SANTIAM R. #2,reach 05 of LITTLE NORTH FORK SANTIAM R. #2; HUC 17090005; basin NORTH FORK SANTIAM R.,,OR,44.7938,-122.4836,2003,dace,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LITTLE NORTH FORK SANTIAM R. #4,reach 07 of LITTLE NORTH FORK SANTIAM R. #4; HUC 17090005; basin NORTH FORK SANTIAM R.,,OR,44.80008,-122.42794,2003,coho salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LITTLE NORTH FORK SANTIAM R. #4,reach 07 of LITTLE NORTH FORK SANTIAM R. #4; HUC 17090005; basin NORTH FORK SANTIAM R.,,OR,44.80008,-122.42794,2003,trout fry (age 0+),999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LITTLE NORTH FORK SANTIAM R. #4,reach 07 of LITTLE NORTH FORK SANTIAM R. #4; HUC 17090005; basin NORTH FORK SANTIAM R.,,OR,44.80008,-122.42794,2003,dace,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LITTLE NORTH FORK SANTIAM R. #4,reach 08 of LITTLE NORTH FORK SANTIAM R. #4; HUC 17090005; basin NORTH FORK SANTIAM R.,,OR,44.80712,-122.41372,2003,trout fry (age 0+),999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LITTLE NORTH FORK SANTIAM R. #3,reach 10 of LITTLE NORTH FORK SANTIAM R. #3; HUC 17090005; basin NORTH FORK SANTIAM R.,,OR,44.83566,-122.35193,2003,trout fry (age 0+),999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+LITTLE NORTH FORK SANTIAM R. #3,reach 11 of LITTLE NORTH FORK SANTIAM R. #3; HUC 17090005; basin NORTH FORK SANTIAM R.,,OR,44.83881,-122.34078,2003,trout fry (age 0+),999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+COGSWELL CREEK,reach 02 of COGSWELL CREEK; HUC 17090004; basin MCKENZIE RIVER,,OR,44.12406,-122.64314,2007,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+COGSWELL CREEK,reach 02 of COGSWELL CREEK; HUC 17090004; basin MCKENZIE RIVER,,OR,44.12406,-122.64314,2007,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WILEY CREEK,reach 01 of WILEY CREEK; HUC 17090006; basin SOUTH SANTIAM,,OR,44.35947,-122.60571,1994,steelhead,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WILEY CREEK,reach 06 of WILEY CREEK; HUC 17090006; basin SOUTH SANTIAM,,OR,44.32262,-122.53417,1994,steelhead,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WILEY CREEK,reach 07 of WILEY CREEK; HUC 17090006; basin SOUTH SANTIAM,,OR,44.30331,-122.48825,1994,steelhead,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+MOLALLA RIVER,reach 01 of MOLALLA RIVER; HUC 17090009; basin MOLALLA,,OR,45.10255,-122.5261,1993,Chinook salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+MOLALLA RIVER,reach 01 of MOLALLA RIVER; HUC 17090009; basin MOLALLA,,OR,45.10255,-122.5261,1993,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+MOLALLA RIVER,reach 01 of MOLALLA RIVER; HUC 17090009; basin MOLALLA,,OR,45.10255,-122.5261,1993,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+MOLALLA RIVER,reach 02 of MOLALLA RIVER; HUC 17090009; basin MOLALLA,,OR,45.06456,-122.48853,1993,Chinook salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+MOLALLA RIVER,reach 02 of MOLALLA RIVER; HUC 17090009; basin MOLALLA,,OR,45.06456,-122.48853,1993,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+MOLALLA RIVER,reach 02 of MOLALLA RIVER; HUC 17090009; basin MOLALLA,,OR,45.06456,-122.48853,1993,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+MOLALLA RIVER,reach 03 of MOLALLA RIVER; HUC 17090009; basin MOLALLA,,OR,45.04123,-122.48767,1993,Chinook salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+MOLALLA RIVER,reach 05 of MOLALLA RIVER; HUC 17090009; basin MOLALLA,,OR,45.01462,-122.48372,1993,Chinook salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+MOLALLA RIVER,reach 06 of MOLALLA RIVER; HUC 17090009; basin MOLALLA,,OR,44.98702,-122.4878,1993,Chinook salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+MOLALLA RIVER,reach 07 of MOLALLA RIVER; HUC 17090009; basin MOLALLA,,OR,44.9619,-122.4408,1993,Chinook salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+MOLALLA RIVER,reach 07 of MOLALLA RIVER; HUC 17090009; basin MOLALLA,,OR,44.9619,-122.4408,1993,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+MOLALLA RIVER,reach 08 of MOLALLA RIVER; HUC 17090009; basin MOLALLA,,OR,44.95551,-122.38358,1993,Chinook salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+MOLALLA RIVER,reach 09 of MOLALLA RIVER; HUC 17090009; basin MOLALLA,,OR,44.93634,-122.36319,1993,Chinook salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+AMES CREEK,reach 01 of AMES CREEK; HUC 17090006; basin SOUTH SANTIAM,,OR,44.39125,-122.72317,1990,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+AMES CREEK,reach 02 of AMES CREEK; HUC 17090006; basin SOUTH SANTIAM,,OR,44.38187,-122.70462,1990,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+AMES CREEK,reach 03 of AMES CREEK; HUC 17090006; basin SOUTH SANTIAM,,OR,44.37157,-122.69226,1990,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+BEAR CREEK,reach 01 of BEAR CREEK; HUC 17090009; basin MOLALLA,,OR,44.98781,-122.47453,1995,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+BEAR CREEK,reach 02 of BEAR CREEK; HUC 17090009; basin MOLALLA,,OR,44.98825,-122.45378,1995,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+ABIQUA CREEK,reach 01 of ABIQUA CREEK; HUC 17090009; basin PUDDING RIVER,,OR,45.02458,-122.71798,2003,coho salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+ABIQUA CREEK,reach 01 of ABIQUA CREEK; HUC 17090009; basin PUDDING RIVER,,OR,45.02458,-122.71798,2003,trout fry (age 0+),999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+ABIQUA CREEK,reach 01 of ABIQUA CREEK; HUC 17090009; basin PUDDING RIVER,,OR,45.02458,-122.71798,2003,dace,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+ABIQUA CREEK,reach 02 of ABIQUA CREEK; HUC 17090009; basin PUDDING RIVER,,OR,45.01498,-122.68736,2003,trout fry (age 0+),999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+ABIQUA CREEK,reach 02 of ABIQUA CREEK; HUC 17090009; basin PUDDING RIVER,,OR,45.01498,-122.68736,2003,dace,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+ABIQUA CREEK,reach 02 of ABIQUA CREEK; HUC 17090009; basin PUDDING RIVER,,OR,45.01498,-122.68736,2003,sculpin,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SILVER CREEK  #2,reach 02 of SILVER CREEK  #2; HUC 17090009; basin PUDDING RIVER,,OR,44.9874,-122.76487,2003,trout fry (age 0+),999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CRABTREE CREEK,reach 01 of CRABTREE CREEK; HUC 17090006; basin SANTIAM,,OR,44.66135,-122.78545,1993,Chinook salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CRABTREE CREEK,reach 01 of CRABTREE CREEK; HUC 17090006; basin SANTIAM,,OR,44.66135,-122.78545,1993,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CRABTREE CREEK,reach 02 of CRABTREE CREEK; HUC 17090006; basin SANTIAM,,OR,44.60474,-122.71966,1995,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CRABTREE CREEK,reach 03 of CRABTREE CREEK; HUC 17090006; basin SANTIAM,,OR,44.58652,-122.63591,1995,steelhead,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CRABTREE CREEK,reach 03 of CRABTREE CREEK; HUC 17090006; basin SANTIAM,,OR,44.58652,-122.63591,1995,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CRABTREE CREEK,reach 04 of CRABTREE CREEK; HUC 17090006; basin SANTIAM,,OR,44.58383,-122.56173,1995,steelhead,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CRABTREE CREEK,reach 04 of CRABTREE CREEK; HUC 17090006; basin SANTIAM,,OR,44.58383,-122.56173,1995,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CRABTREE CREEK,reach 05 of CRABTREE CREEK; HUC 17090006; basin SANTIAM,,OR,44.61157,-122.52103,1995,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CRABTREE CREEK,reach 06 of CRABTREE CREEK; HUC 17090006; basin SANTIAM,,OR,44.62157,-122.48491,1995,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CRABTREE CREEK,reach 07 of CRABTREE CREEK; HUC 17090006; basin SANTIAM,,OR,44.61881,-122.46223,1995,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CRABTREE CREEK,reach 08 of CRABTREE CREEK; HUC 17090006; basin SANTIAM,,OR,44.61077,-122.45096,1995,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+THOMAS CREEK,reach 01 of THOMAS CREEK; HUC 17090006; basin SANTIAM,,OR,44.72041,-122.6351,1992,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+THOMAS CREEK,reach 01 of THOMAS CREEK; HUC 17090006; basin SANTIAM,,OR,44.72041,-122.6351,1992,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+THOMAS CREEK,reach 02 of THOMAS CREEK; HUC 17090006; basin SANTIAM,,OR,44.69337,-122.54102,1992,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+THOMAS CREEK,reach 02 of THOMAS CREEK; HUC 17090006; basin SANTIAM,,OR,44.69337,-122.54102,1992,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+THOMAS CREEK,reach 03 of THOMAS CREEK; HUC 17090006; basin SANTIAM,,OR,44.68332,-122.48539,1992,Chinook salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+THOMAS CREEK,reach 03 of THOMAS CREEK; HUC 17090006; basin SANTIAM,,OR,44.68332,-122.48539,1992,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+THOMAS CREEK,reach 03 of THOMAS CREEK; HUC 17090006; basin SANTIAM,,OR,44.68332,-122.48539,1992,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SOUTH SANTIAM RIVER,reach 01 of SOUTH SANTIAM RIVER; HUC 17090006; basin SOUTH SANTIAM,,OR,44.40356,-122.54519,1992,Chinook salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SOUTH SANTIAM RIVER,reach 01 of SOUTH SANTIAM RIVER; HUC 17090006; basin SOUTH SANTIAM,,OR,44.40356,-122.54519,1992,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SOUTH SANTIAM RIVER,reach 01 of SOUTH SANTIAM RIVER; HUC 17090006; basin SOUTH SANTIAM,,OR,44.40356,-122.54519,1992,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SOUTH SANTIAM RIVER,reach 02 of SOUTH SANTIAM RIVER; HUC 17090006; basin SOUTH SANTIAM,,OR,44.39994,-122.41501,1992,Chinook salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SOUTH SANTIAM RIVER,reach 02 of SOUTH SANTIAM RIVER; HUC 17090006; basin SOUTH SANTIAM,,OR,44.39994,-122.41501,1992,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SOUTH SANTIAM RIVER,reach 02 of SOUTH SANTIAM RIVER; HUC 17090006; basin SOUTH SANTIAM,,OR,44.39994,-122.41501,1992,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SOUTH SANTIAM RIVER,reach 03 of SOUTH SANTIAM RIVER; HUC 17090006; basin SOUTH SANTIAM,,OR,44.39965,-122.34056,1992,Chinook salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SOUTH SANTIAM RIVER,reach 03 of SOUTH SANTIAM RIVER; HUC 17090006; basin SOUTH SANTIAM,,OR,44.39965,-122.34056,1992,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SOUTH SANTIAM RIVER,reach 03 of SOUTH SANTIAM RIVER; HUC 17090006; basin SOUTH SANTIAM,,OR,44.39965,-122.34056,1992,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SOUTH SANTIAM RIVER,reach 04 of SOUTH SANTIAM RIVER; HUC 17090006; basin SOUTH SANTIAM,,OR,44.40252,-122.27067,1992,Chinook salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SOUTH SANTIAM RIVER,reach 04 of SOUTH SANTIAM RIVER; HUC 17090006; basin SOUTH SANTIAM,,OR,44.40252,-122.27067,1992,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SOUTH SANTIAM RIVER,reach 04 of SOUTH SANTIAM RIVER; HUC 17090006; basin SOUTH SANTIAM,,OR,44.40252,-122.27067,1992,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SOUTH SANTIAM RIVER,reach 05 of SOUTH SANTIAM RIVER; HUC 17090006; basin SOUTH SANTIAM,,OR,44.39568,-122.25388,1992,Chinook salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SOUTH SANTIAM RIVER,reach 05 of SOUTH SANTIAM RIVER; HUC 17090006; basin SOUTH SANTIAM,,OR,44.39568,-122.25388,1992,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SOUTH SANTIAM RIVER,reach 05 of SOUTH SANTIAM RIVER; HUC 17090006; basin SOUTH SANTIAM,,OR,44.39568,-122.25388,1992,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CALAPOOIA RIVER,reach 01 of CALAPOOIA RIVER; HUC 17090003; basin CALAPOOIA,,OR,44.30866,-122.70255,1991,Chinook salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CALAPOOIA RIVER,reach 01 of CALAPOOIA RIVER; HUC 17090003; basin CALAPOOIA,,OR,44.30866,-122.70255,1991,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CALAPOOIA RIVER,reach 01 of CALAPOOIA RIVER; HUC 17090003; basin CALAPOOIA,,OR,44.30866,-122.70255,1991,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CALAPOOIA RIVER,reach 02 of CALAPOOIA RIVER; HUC 17090003; basin CALAPOOIA,,OR,44.26436,-122.55677,1991,Chinook salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CALAPOOIA RIVER,reach 02 of CALAPOOIA RIVER; HUC 17090003; basin CALAPOOIA,,OR,44.26436,-122.55677,1991,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CALAPOOIA RIVER,reach 02 of CALAPOOIA RIVER; HUC 17090003; basin CALAPOOIA,,OR,44.26436,-122.55677,1991,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CALAPOOIA RIVER,reach 03 of CALAPOOIA RIVER; HUC 17090003; basin CALAPOOIA,,OR,44.23548,-122.43303,1991,Chinook salmon,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CALAPOOIA RIVER,reach 03 of CALAPOOIA RIVER; HUC 17090003; basin CALAPOOIA,,OR,44.23548,-122.43303,1991,cutthroat trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CALAPOOIA RIVER,reach 03 of CALAPOOIA RIVER; HUC 17090003; basin CALAPOOIA,,OR,44.23548,-122.43303,1991,rainbow trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+HATCHERY CREEK TRIBUTARY,reach 01 of HATCHERY CREEK TRIBUTARY; HUC 17090004; basin MCKENZIE,,OR,44.14908,-122.6183,2008,unknown salmonid,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SOUTH FORK CRABTREE CREEK TRIB 1,reach 01 of SOUTH FORK CRABTREE CREEK TRIB 1; HUC 17090005; basin SANTIAM,,OR,44.56651,-122.55693,1995,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+SOUTH FORK CRABTREE CREEK TRIB 3,reach 01 of SOUTH FORK CRABTREE CREEK TRIB 3; HUC 17090005; basin SANTIAM,,OR,44.55917,-122.54528,1995,unknown trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+ANDERSON CREEK,reach 01 of ANDERSON CREEK; HUC 17090004; basin MCKENZIE,,OR,44.26385,-122.04142,1991,brook trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+ANDERSON CREEK,reach 02 of ANDERSON CREEK; HUC 17090004; basin MCKENZIE,,OR,44.26959,-122.03671,1991,brook trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+ANDERSON CREEK,reach 03 of ANDERSON CREEK; HUC 17090004; basin MCKENZIE,,OR,44.2725,-122.03399,1991,brook trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+ANDERSON CREEK,reach 04 of ANDERSON CREEK; HUC 17090004; basin MCKENZIE,,OR,44.2745,-122.03025,1991,brook trout,999,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+MITCHELL CREEK,reach 04 of MITCHELL CREEK; HUC 17090012; basin WILLAMETTE RIER,,OR,45.45917,-122.49753,2019,redband trout,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CRYSTAL SPRINGS CREEK,reach 01 of CRYSTAL SPRINGS CREEK; HUC 17090012; basin WILLAMETTE RIER,,OR,45.46876,-122.64192,2019,black dace,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CRYSTAL SPRINGS CREEK,reach 01 of CRYSTAL SPRINGS CREEK; HUC 17090012; basin WILLAMETTE RIER,,OR,45.46876,-122.64192,2019,dace,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+CRYSTAL SPRINGS CREEK,reach 01 of CRYSTAL SPRINGS CREEK; HUC 17090012; basin WILLAMETTE RIER,,OR,45.46876,-122.64192,2019,speckled dace,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+JOHNSON CREEK,reach 01 of JOHNSON CREEK; HUC 17090012; basin WILLAMETTE RIER,,OR,45.44874,-122.64287,2019,bridgelip sucker,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+JOHNSON CREEK,reach 01 of JOHNSON CREEK; HUC 17090012; basin WILLAMETTE RIER,,OR,45.44874,-122.64287,2019,largescale sucker,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+JOHNSON CREEK,reach 01 of JOHNSON CREEK; HUC 17090012; basin WILLAMETTE RIER,,OR,45.44874,-122.64287,2019,Jenny Lake sucker,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+JOHNSON CREEK,reach 01 of JOHNSON CREEK; HUC 17090012; basin WILLAMETTE RIER,,OR,45.44874,-122.64287,2019,sucker,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+JOHNSON CREEK,reach 03 of JOHNSON CREEK; HUC 17090012; basin WILLAMETTE RIER,,OR,45.46156,-122.64036,2019,sculpin,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+JOHNSON CREEK,reach 03 of JOHNSON CREEK; HUC 17090012; basin WILLAMETTE RIER,,OR,45.46156,-122.64036,2019,Malheur mottled sculpin,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+JOHNSON CREEK,reach 03 of JOHNSON CREEK; HUC 17090012; basin WILLAMETTE RIER,,OR,45.46156,-122.64036,2019,mottled sculpin,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+JOHNSON CREEK,reach 03 of JOHNSON CREEK; HUC 17090012; basin WILLAMETTE RIER,,OR,45.46156,-122.64036,2019,reticulate sculpin,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+TRYON CREEK,reach 02 of TRYON CREEK; HUC 17090012; basin WILLAMETTE RIER,,OR,45.43505,-122.67581,2019,redband trout,4,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+TRYON CREEK,reach 02 of TRYON CREEK; HUC 17090012; basin WILLAMETTE RIER,,OR,45.43505,-122.67581,2019,sculpin,2,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+TRYON CREEK,reach 02 of TRYON CREEK; HUC 17090012; basin WILLAMETTE RIER,,OR,45.43505,-122.67581,2019,Malheur mottled sculpin,2,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+TRYON CREEK,reach 02 of TRYON CREEK; HUC 17090012; basin WILLAMETTE RIER,,OR,45.43505,-122.67581,2019,mottled sculpin,2,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+TRYON CREEK,reach 02 of TRYON CREEK; HUC 17090012; basin WILLAMETTE RIER,,OR,45.43505,-122.67581,2019,reticulate sculpin,2,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+TRYON CREEK,reach 03 of TRYON CREEK; HUC 17090012; basin WILLAMETTE RIER,,OR,45.45484,-122.69299,2019,sculpin,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+TRYON CREEK,reach 03 of TRYON CREEK; HUC 17090012; basin WILLAMETTE RIER,,OR,45.45484,-122.69299,2019,Malheur mottled sculpin,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+TRYON CREEK,reach 03 of TRYON CREEK; HUC 17090012; basin WILLAMETTE RIER,,OR,45.45484,-122.69299,2019,mottled sculpin,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+TRYON CREEK,reach 03 of TRYON CREEK; HUC 17090012; basin WILLAMETTE RIER,,OR,45.45484,-122.69299,2019,reticulate sculpin,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+BALCH CANYON,reach 01 of BALCH CANYON; HUC 17090012; basin WILLAMETTE RIER,,OR,45.52953,-122.72242,2019,cutthroat trout,14,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+BALCH CANYON,reach 01 of BALCH CANYON; HUC 17090012; basin WILLAMETTE RIER,,OR,45.52953,-122.72242,2019,redband trout,9,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+BALCH CANYON,reach 02 of BALCH CANYON; HUC 17090012; basin WILLAMETTE RIER,,OR,45.53033,-122.73765,2019,redband trout,4,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+FANNO CREEK,reach 01 of FANNO CREEK; HUC 17090010; basin TUALATIN,,OR,45.4882,-122.73437,2019,redside shiner,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+FANNO CREEK,reach 01 of FANNO CREEK; HUC 17090010; basin TUALATIN,,OR,45.4882,-122.73437,2019,shiner species,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+PARK CREEK,reach 01 of PARK CREEK; HUC 17090012; basin WILLAMETTE,,OR,45.4362,-122.68488,2020,redband trout,10,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+PARK CREEK,reach 01 of PARK CREEK; HUC 17090012; basin WILLAMETTE,,OR,45.4362,-122.68488,2020,sculpin,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+PARK CREEK,reach 01 of PARK CREEK; HUC 17090012; basin WILLAMETTE,,OR,45.4362,-122.68488,2020,Malheur mottled sculpin,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+PARK CREEK,reach 01 of PARK CREEK; HUC 17090012; basin WILLAMETTE,,OR,45.4362,-122.68488,2020,mottled sculpin,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+PARK CREEK,reach 01 of PARK CREEK; HUC 17090012; basin WILLAMETTE,,OR,45.4362,-122.68488,2020,reticulate sculpin,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+ROCKING CHAIR CREEK NF,reach 01 of ROCKING CHAIR CREEK NF; HUC 17090012; basin WILLAMETTE,,OR,45.55169,-122.75477,2020,steelhead,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+FROG CREEK,reach 01 of FROG CREEK; HUC 17090012; basin JOHNSON CREEK,,OR,45.47289,-122.54611,2021,brook trout,2,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+NETTLE CREEK,reach 01 of NETTLE CREEK; HUC 17090012; basin TRYON CREEK,,OR,45.43064,-122.67354,2021,salmonid fry (age 0+),3,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+NETTLE CREEK,reach 01 of NETTLE CREEK; HUC 17090012; basin TRYON CREEK,,OR,45.43064,-122.67354,2021,black dace,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+NETTLE CREEK,reach 01 of NETTLE CREEK; HUC 17090012; basin TRYON CREEK,,OR,45.43064,-122.67354,2021,dace,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+NETTLE CREEK,reach 01 of NETTLE CREEK; HUC 17090012; basin TRYON CREEK,,OR,45.43064,-122.67354,2021,speckled dace,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+NETTLE CREEK,reach 01 of NETTLE CREEK; HUC 17090012; basin TRYON CREEK,,OR,45.43064,-122.67354,2021,sculpin,3,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+NETTLE CREEK,reach 01 of NETTLE CREEK; HUC 17090012; basin TRYON CREEK,,OR,45.43064,-122.67354,2021,Malheur mottled sculpin,3,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+NETTLE CREEK,reach 01 of NETTLE CREEK; HUC 17090012; basin TRYON CREEK,,OR,45.43064,-122.67354,2021,mottled sculpin,3,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+NETTLE CREEK,reach 01 of NETTLE CREEK; HUC 17090012; basin TRYON CREEK,,OR,45.43064,-122.67354,2021,reticulate sculpin,3,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+NETTLE CREEK,reach 02 of NETTLE CREEK; HUC 17090012; basin TRYON CREEK,,OR,45.42933,-122.67551,2021,redband trout,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+NETTLE CREEK,reach 02 of NETTLE CREEK; HUC 17090012; basin TRYON CREEK,,OR,45.42933,-122.67551,2021,sculpin,2,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+NETTLE CREEK,reach 02 of NETTLE CREEK; HUC 17090012; basin TRYON CREEK,,OR,45.42933,-122.67551,2021,Malheur mottled sculpin,2,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+NETTLE CREEK,reach 02 of NETTLE CREEK; HUC 17090012; basin TRYON CREEK,,OR,45.42933,-122.67551,2021,mottled sculpin,2,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+NETTLE CREEK,reach 02 of NETTLE CREEK; HUC 17090012; basin TRYON CREEK,,OR,45.42933,-122.67551,2021,reticulate sculpin,2,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+NETTLE CREEK,reach 03 of NETTLE CREEK; HUC 17090012; basin TRYON CREEK,,OR,45.42803,-122.67901,2021,redband trout,4,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+NETTLE CREEK,reach 03 of NETTLE CREEK; HUC 17090012; basin TRYON CREEK,,OR,45.42803,-122.67901,2021,sculpin,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+NETTLE CREEK,reach 03 of NETTLE CREEK; HUC 17090012; basin TRYON CREEK,,OR,45.42803,-122.67901,2021,Malheur mottled sculpin,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+NETTLE CREEK,reach 03 of NETTLE CREEK; HUC 17090012; basin TRYON CREEK,,OR,45.42803,-122.67901,2021,mottled sculpin,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+NETTLE CREEK,reach 03 of NETTLE CREEK; HUC 17090012; basin TRYON CREEK,,OR,45.42803,-122.67901,2021,reticulate sculpin,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+TRYON CREEK TRIB 3,reach 01 of TRYON CREEK TRIB 3; HUC 17090012; basin TRYON CREEK,,OR,45.45573,-122.69015,2021,cutthroat trout,8,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+TRYON CREEK TRIB 3,reach 01 of TRYON CREEK TRIB 3; HUC 17090012; basin TRYON CREEK,,OR,45.45573,-122.69015,2021,redband trout,8,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+COLUMBIA CREEK TRIB,reach 01 of COLUMBIA CREEK TRIB; HUC 17090010; basin TUALATIN RIVER,,OR,45.49207,-122.73488,2021,sculpin,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+COLUMBIA CREEK TRIB,reach 01 of COLUMBIA CREEK TRIB; HUC 17090010; basin TUALATIN RIVER,,OR,45.49207,-122.73488,2021,Malheur mottled sculpin,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+COLUMBIA CREEK TRIB,reach 01 of COLUMBIA CREEK TRIB; HUC 17090010; basin TUALATIN RIVER,,OR,45.49207,-122.73488,2021,mottled sculpin,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+COLUMBIA CREEK TRIB,reach 01 of COLUMBIA CREEK TRIB; HUC 17090010; basin TUALATIN RIVER,,OR,45.49207,-122.73488,2021,reticulate sculpin,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+COLUMBIA CREEK TRIB,reach 02 of COLUMBIA CREEK TRIB; HUC 17090010; basin TUALATIN RIVER,,OR,45.49408,-122.7325,2021,sculpin,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+COLUMBIA CREEK TRIB,reach 02 of COLUMBIA CREEK TRIB; HUC 17090010; basin TUALATIN RIVER,,OR,45.49408,-122.7325,2021,Malheur mottled sculpin,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+COLUMBIA CREEK TRIB,reach 02 of COLUMBIA CREEK TRIB; HUC 17090010; basin TUALATIN RIVER,,OR,45.49408,-122.7325,2021,mottled sculpin,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+COLUMBIA CREEK TRIB,reach 02 of COLUMBIA CREEK TRIB; HUC 17090010; basin TUALATIN RIVER,,OR,45.49408,-122.7325,2021,reticulate sculpin,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+COLUMBIA CREEK TRIB,reach 03 of COLUMBIA CREEK TRIB; HUC 17090010; basin TUALATIN RIVER,,OR,45.49557,-122.73156,2021,sculpin,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+COLUMBIA CREEK TRIB,reach 03 of COLUMBIA CREEK TRIB; HUC 17090010; basin TUALATIN RIVER,,OR,45.49557,-122.73156,2021,Malheur mottled sculpin,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+COLUMBIA CREEK TRIB,reach 03 of COLUMBIA CREEK TRIB; HUC 17090010; basin TUALATIN RIVER,,OR,45.49557,-122.73156,2021,mottled sculpin,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+COLUMBIA CREEK TRIB,reach 03 of COLUMBIA CREEK TRIB; HUC 17090010; basin TUALATIN RIVER,,OR,45.49557,-122.73156,2021,reticulate sculpin,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+COLUMBIA CREEK,reach 01 of COLUMBIA CREEK; HUC 17090010; basin TUALATIN RIVER,,OR,45.48966,-122.73735,2021,sculpin,2,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+COLUMBIA CREEK,reach 01 of COLUMBIA CREEK; HUC 17090010; basin TUALATIN RIVER,,OR,45.48966,-122.73735,2021,Malheur mottled sculpin,2,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+COLUMBIA CREEK,reach 01 of COLUMBIA CREEK; HUC 17090010; basin TUALATIN RIVER,,OR,45.48966,-122.73735,2021,mottled sculpin,2,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+COLUMBIA CREEK,reach 01 of COLUMBIA CREEK; HUC 17090010; basin TUALATIN RIVER,,OR,45.48966,-122.73735,2021,reticulate sculpin,2,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WHYCHUS CREEK,reach 01 of WHYCHUS CREEK; HUC 17070301; basin DESCHUTES RIVER,,OR,44.31169,-121.51051,2018,redband trout,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45
+WHYCHUS CREEK,reach 01 of WHYCHUS CREEK; HUC 17070301; basin DESCHUTES RIVER,,OR,44.31169,-121.51051,2018,roach,1,0,0,https://odfw-aqi.forestry.oregonstate.edu/node/45

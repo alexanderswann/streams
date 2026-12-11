@@ -823,6 +823,15 @@ SOURCES = [
       "The trout the samples found (the species filter and the popup), their trout records, and the "
       "end-of-fish points, where a fish record stops spreading upstream.", "all", "knb-lter-and.5484.4: CC BY 4.0; knb-lter-and.4027.17: CC BY 4.0",
       "https://creativecommons.org/licenses/by/4.0/", "Johnson, S.L. and B.E. Penaluna. 2026. Aquatic vertebrate populations in streams throughout the HJ Andrews Experimental Forest, 2013 to 2019 ver 4. Environmental Data Initiative. https://doi.org/10.6073/pasta/d2c2b2579a2a5d9f3a441ff0127d0f28. Gregory, S.V. and I. Arismendi. 2026. Aquatic Vertebrate Population Study in Mack Creek, Andrews Experimental Forest, 1987 to present ver 17. Environmental Data Initiative. https://doi.org/10.6073/pasta/bea00de12cb82109fbb609a776dd5f74.", hosts=()),
+    S("survey_files", "trout", "More agency fish surveys and monitoring reports (data/survey_sources.json, data/survey_pdf)",
+      "Many state and federal agencies and universities (each listed in the data's own agency column and popups)",
+      "https://github.com/alexanderswann/streams/blob/main/data/survey_sources.json",
+      "About 140 agency and research fish surveys, creel and monitoring files, and the species tables read out of about 55 "
+      "reports (all species stored).",
+      "The trout, char, salmon, grayling and whitefish these record, for the species filter and the popup, and their "
+      "trout records (found, or none in a sample of every fish); every species is stored.", "all",
+      "Each source's own terms (public agency data; the licence is in each source's entry in data/survey_sources.json).",
+      None, "Credited in each popup by the agency and survey name", hosts=()),
     S("shen_fish", "trout", "Shenandoah National Park fisheries monitoring", "National Park Service, Shenandoah National Park",
       "https://irma.nps.gov/DataStore/Reference/Profile/2317445",
       "The park's electrofishing visits since 1982 at about 250 stream sites: every species found, brook trout measured "

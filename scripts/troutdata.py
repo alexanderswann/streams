@@ -2941,6 +2941,50 @@ def _vfwd_historic():
     return [], []
 
 
+def _survey_files():
+    """Every agency survey of data/survey_sources.json and the report tables of data/survey_pdf (surveyfiles.py) whose
+    extent meets the map: all species stored (fish()); a full community sample is also a trout record, found or none
+    (_community); a lake's samples are stored and read as lake presence only."""
+    import surveyfiles
+    ev = []
+    bounds = (_W, _S, _E, _N)
+
+    def put(s, who, key, full, title):
+        if not len(s):
+            return
+        g = gpd.GeoDataFrame(s.assign(water=s.water.fillna("").astype(str).str.strip()),
+                             geometry=gpd.points_from_xy(s.lon, s.lat), crs=4326).to_crs(CRS)
+        g = g[g.intersects(_area_u) & (g.year.isna() | (g.year >= RECORDS_SINCE))]
+        if "absent" in g:       # a list of sites that found no trout (Maryland's NoTrout layer): trout-none records
+            nz = g[g.absent.fillna(False).astype(bool) & g.year.notna()].reset_index(drop=True)
+            if len(nz):
+                ev.append(_ev(nz, f"{who} survey", nz.water, nz.year.values, False,
+                              [f"{title} {int(y)}: no trout found" for y in nz.year], lake=False))
+            g = g[~g.absent.fillna(False).astype(bool)]
+        g = g[g.species.ne("")]
+        if not len(g):
+            return
+        comm = g[full & ~g.lake.astype(bool) & g.year.notna()].reset_index(drop=True)
+        if len(comm):
+            ev.append(_community(comm, pd.Series(who, index=comm.index)))
+        rest = g[~(full & ~g.lake.astype(bool) & g.year.notna())]
+        if len(rest):
+            _fish.append(gpd.GeoDataFrame(dict(
+                kind=f"{who} survey record", water=rest.water.values, year=rest.year.values, species=rest.species.values,
+                full=False, label=[f"{title} {int(y)}" if pd.notna(y) else title for y in rest.year]),
+                geometry=rest.geometry.values, crs=CRS))
+
+    for sp in surveyfiles.specs():
+        if not surveyfiles.meets(sp.get("extent") or (-180, -90, 180, 90), bounds):
+            continue
+        put(surveyfiles.samples(sp, bounds), sp.get("agency") or sp["key"], sp["key"], bool(sp.get("full_community")),
+            sp.get("agency") or sp["key"])
+    for key, t_ in surveyfiles.pdf_samples(bounds).items():
+        for full, g in t_.groupby("full"):
+            put(g, key.replace("_", " "), key, bool(full), key.replace("_", " "))
+    return ev, []
+
+
 _BY_SOURCE = (("cdfw_trout", _ca_plan), ("ct_trout", _ct), ("vt_trout", _vt), ("va_trout", _va), ("ga_trout", _ga), ("wy_trout", _wy),
               ("id_trout", _id), ("pa_trout", _pa), ("de_trout", _de), ("ebci_trout", _ebci), ("nc_trout", _nc),
               ("tn_trout", _tn), ("grsm_trout", _grsm), ("ny_trout", _ny), ("or_trout", _or), ("wa_trout", _wa), ("wv_trout", _wv), ("ma_trout", _ma), ("ri_trout", _ri), ("md_trout", _md),
@@ -2956,8 +3000,9 @@ def _load():
         for src, fn in _BY_SOURCE + (("streamnet", _streamnet), ("wqp_fish", _wqp), ("nfhp_fish", _nfhp),
                                       ("usgs_bkt", _usgs_bkt), ("edi_fish", _edi), ("cdfw_lakes", _cdfw_lakes),
                                       ("shen_fish", _shen_fish), ("usgs_shen_valley", _usgs_shen_valley),
-                                      ("vfwd_historic", _vfwd_historic)):
-            if src in ("wqp_fish", "nfhp_fish", "usgs_bkt", "edi_fish", "shen_fish", "usgs_shen_valley", "vfwd_historic") or (has(src) if src not in ("streamnet", "cdfw_lakes")
+                                      ("vfwd_historic", _vfwd_historic), ("survey_files", _survey_files)):
+            if src in ("wqp_fish", "nfhp_fish", "usgs_bkt", "edi_fish", "shen_fish", "usgs_shen_valley", "vfwd_historic",
+                       "survey_files") or (has(src) if src not in ("streamnet", "cdfw_lakes")
                                                                              else any(has(x) for x in _SN_STATES) if src == "streamnet"
                                                                              else has("cdfw_trout")):
                 before, k0, s0, w0, f0 = netfetch.stale_names(), len(_stk), len(_sal_ev), len(_sal_wa), len(_fish)

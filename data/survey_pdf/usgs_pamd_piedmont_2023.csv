@@ -1,0 +1,818 @@
+water,location_text,county,state,lat,lon,year,species,count,full_community,lake,source_url
+Beetree Run,site BEET reach A HUC12 020600030401,Baltimore,MD,,,2023,Blue Ridge Sculpin,71,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Beetree Run,site BEET reach A HUC12 020600030401,Baltimore,MD,,,2023,Brown Trout,16,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Beetree Run,site BEET reach A HUC12 020600030401,Baltimore,MD,,,2023,Central Stoneroller,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Beetree Run,site BEET reach A HUC12 020600030401,Baltimore,MD,,,2023,Common Shiner,11,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Beetree Run,site BEET reach A HUC12 020600030401,Baltimore,MD,,,2023,Creek Chub,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Beetree Run,site BEET reach A HUC12 020600030401,Baltimore,MD,,,2023,Cutlip Minnow,13,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Beetree Run,site BEET reach A HUC12 020600030401,Baltimore,MD,,,2023,Eastern Blacknose Dace,179,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Beetree Run,site BEET reach A HUC12 020600030401,Baltimore,MD,,,2023,Longnose Dace,16,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Beetree Run,site BEET reach A HUC12 020600030401,Baltimore,MD,,,2023,Margined Madtom,4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Beetree Run,site BEET reach A HUC12 020600030401,Baltimore,MD,,,2023,Northern Hog Sucker,4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Beetree Run,site BEET reach A HUC12 020600030401,Baltimore,MD,,,2023,River Chub,15,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Beetree Run,site BEET reach A HUC12 020600030401,Baltimore,MD,,,2023,Rosyside Dace,46,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Beetree Run,site BEET reach A HUC12 020600030401,Baltimore,MD,,,2023,Tessellated Darter,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Beetree Run,site BEET reach A HUC12 020600030401,Baltimore,MD,,,2023,White Sucker,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Beetree Run,site BEET reach B HUC12 020600030401,Baltimore,MD,,,2023,Blue Ridge Sculpin,128,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Beetree Run,site BEET reach B HUC12 020600030401,Baltimore,MD,,,2023,Bluegill,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Beetree Run,site BEET reach B HUC12 020600030401,Baltimore,MD,,,2023,Bluntnose Minnow,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Beetree Run,site BEET reach B HUC12 020600030401,Baltimore,MD,,,2023,Brown Trout,12,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Beetree Run,site BEET reach B HUC12 020600030401,Baltimore,MD,,,2023,Common Shiner,38,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Beetree Run,site BEET reach B HUC12 020600030401,Baltimore,MD,,,2023,Creek Chub,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Beetree Run,site BEET reach B HUC12 020600030401,Baltimore,MD,,,2023,Cutlip Minnow,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Beetree Run,site BEET reach B HUC12 020600030401,Baltimore,MD,,,2023,Eastern Blacknose Dace,53,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Beetree Run,site BEET reach B HUC12 020600030401,Baltimore,MD,,,2023,Largemouth Bass,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Beetree Run,site BEET reach B HUC12 020600030401,Baltimore,MD,,,2023,Longnose Dace,7,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Beetree Run,site BEET reach B HUC12 020600030401,Baltimore,MD,,,2023,Margined Madtom,4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Beetree Run,site BEET reach B HUC12 020600030401,Baltimore,MD,,,2023,Northern Hog Sucker,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Beetree Run,site BEET reach B HUC12 020600030401,Baltimore,MD,,,2023,River Chub,12,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Beetree Run,site BEET reach B HUC12 020600030401,Baltimore,MD,,,2023,Rosyside Dace,14,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Beetree Run,site BEET reach B HUC12 020600030401,Baltimore,MD,,,2023,Smallmouth Bass,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Beetree Run,site BEET reach B HUC12 020600030401,Baltimore,MD,,,2023,Tessellated Darter,6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Beetree Run,site BEET reach B HUC12 020600030401,Baltimore,MD,,,2023,White Sucker,14,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach A HUC12 020503061710,Harford,MD,,,2023,Bluegill,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach A HUC12 020503061710,Harford,MD,,,2023,Bluntnose Minnow,27,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach A HUC12 020503061710,Harford,MD,,,2023,Central Stoneroller,38,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach A HUC12 020503061710,Harford,MD,,,2023,Common Shiner,52,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach A HUC12 020503061710,Harford,MD,,,2023,Creek Chub,6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach A HUC12 020503061710,Harford,MD,,,2023,Cutlip Minnow,11,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach A HUC12 020503061710,Harford,MD,,,2023,Eastern Blacknose Dace,12,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach A HUC12 020503061710,Harford,MD,,,2023,Fallfish,13,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach A HUC12 020503061710,Harford,MD,,,2023,Longnose Dace,12,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach A HUC12 020503061710,Harford,MD,,,2023,Margined Madtom,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach A HUC12 020503061710,Harford,MD,,,2023,"Minnow, unspecified",1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach A HUC12 020503061710,Harford,MD,,,2023,Northern Hog Sucker,39,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach A HUC12 020503061710,Harford,MD,,,2023,Redbreast Sunfish,12,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach A HUC12 020503061710,Harford,MD,,,2023,River Chub,26,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach A HUC12 020503061710,Harford,MD,,,2023,Rock Bass,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach A HUC12 020503061710,Harford,MD,,,2023,Rosyface Shiner,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach A HUC12 020503061710,Harford,MD,,,2023,Shield Darter,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach A HUC12 020503061710,Harford,MD,,,2023,Smallmouth Bass,10,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach A HUC12 020503061710,Harford,MD,,,2023,Spottail Shiner,18,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach A HUC12 020503061710,Harford,MD,,,2023,Tessellated Darter,14,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach A HUC12 020503061710,Harford,MD,,,2023,White Sucker,40,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach A HUC12 020503061710,Harford,MD,,,2023,"satinfin shiner, unspecified",17,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach B HUC12 020503061710,Harford,MD,,,2023,American Eel,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach B HUC12 020503061710,Harford,MD,,,2023,Bluegill,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach B HUC12 020503061710,Harford,MD,,,2023,Bluntnose Minnow,6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach B HUC12 020503061710,Harford,MD,,,2023,Brown Trout,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach B HUC12 020503061710,Harford,MD,,,2023,Central Stoneroller,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach B HUC12 020503061710,Harford,MD,,,2023,Common Shiner,17,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach B HUC12 020503061710,Harford,MD,,,2023,Cutlip Minnow,8,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach B HUC12 020503061710,Harford,MD,,,2023,Eastern Blacknose Dace,4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach B HUC12 020503061710,Harford,MD,,,2023,Fallfish,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach B HUC12 020503061710,Harford,MD,,,2023,Longnose Dace,7,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach B HUC12 020503061710,Harford,MD,,,2023,Margined Madtom,6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach B HUC12 020503061710,Harford,MD,,,2023,"Minnow, unspecified",4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach B HUC12 020503061710,Harford,MD,,,2023,Northern Hog Sucker,16,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach B HUC12 020503061710,Harford,MD,,,2023,Redbreast Sunfish,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach B HUC12 020503061710,Harford,MD,,,2023,River Chub,17,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach B HUC12 020503061710,Harford,MD,,,2023,Rock Bass,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach B HUC12 020503061710,Harford,MD,,,2023,Rosyface Shiner,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach B HUC12 020503061710,Harford,MD,,,2023,Shield Darter,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach B HUC12 020503061710,Harford,MD,,,2023,Smallmouth Bass,4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach B HUC12 020503061710,Harford,MD,,,2023,Spottail Shiner,19,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach B HUC12 020503061710,Harford,MD,,,2023,Tessellated Darter,7,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach B HUC12 020503061710,Harford,MD,,,2023,White Sucker,4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Broad Creek,site BROC reach B HUC12 020503061710,Harford,MD,,,2023,"satinfin shiner, unspecified",17,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Brubaker Run,site BRUB reach A HUC12 020503060802,Lancaster,PA,,,2023,Banded Killifish,14,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Brubaker Run,site BRUB reach A HUC12 020503060802,Lancaster,PA,,,2023,Bluntnose Minnow,214,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Brubaker Run,site BRUB reach A HUC12 020503060802,Lancaster,PA,,,2023,Common Shiner,179,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Brubaker Run,site BRUB reach A HUC12 020503060802,Lancaster,PA,,,2023,Creek Chub,126,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Brubaker Run,site BRUB reach A HUC12 020503060802,Lancaster,PA,,,2023,Cutlip Minnow,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Brubaker Run,site BRUB reach A HUC12 020503060802,Lancaster,PA,,,2023,Eastern Blacknose Dace,287,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Brubaker Run,site BRUB reach A HUC12 020503060802,Lancaster,PA,,,2023,Fathead Minnow,12,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Brubaker Run,site BRUB reach A HUC12 020503060802,Lancaster,PA,,,2023,Longnose Dace,22,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Brubaker Run,site BRUB reach A HUC12 020503060802,Lancaster,PA,,,2023,Margined Madtom,9,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Brubaker Run,site BRUB reach A HUC12 020503060802,Lancaster,PA,,,2023,Redbreast Sunfish,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Brubaker Run,site BRUB reach A HUC12 020503060802,Lancaster,PA,,,2023,Spottail Shiner,7,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Brubaker Run,site BRUB reach A HUC12 020503060802,Lancaster,PA,,,2023,Swallowtail Shiner,9,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Brubaker Run,site BRUB reach A HUC12 020503060802,Lancaster,PA,,,2023,Tessellated Darter,81,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Brubaker Run,site BRUB reach A HUC12 020503060802,Lancaster,PA,,,2023,White Sucker,28,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Brubaker Run,site BRUB reach B HUC12 020503060802,Lancaster,PA,,,2023,Banded Killifish,6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Brubaker Run,site BRUB reach B HUC12 020503060802,Lancaster,PA,,,2023,Bluntnose Minnow,116,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Brubaker Run,site BRUB reach B HUC12 020503060802,Lancaster,PA,,,2023,Common Shiner,130,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Brubaker Run,site BRUB reach B HUC12 020503060802,Lancaster,PA,,,2023,Creek Chub,93,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Brubaker Run,site BRUB reach B HUC12 020503060802,Lancaster,PA,,,2023,Cutlip Minnow,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Brubaker Run,site BRUB reach B HUC12 020503060802,Lancaster,PA,,,2023,Eastern Blacknose Dace,152,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Brubaker Run,site BRUB reach B HUC12 020503060802,Lancaster,PA,,,2023,Longnose Dace,23,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Brubaker Run,site BRUB reach B HUC12 020503060802,Lancaster,PA,,,2023,Margined Madtom,10,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Brubaker Run,site BRUB reach B HUC12 020503060802,Lancaster,PA,,,2023,Northern Hog Sucker,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Brubaker Run,site BRUB reach B HUC12 020503060802,Lancaster,PA,,,2023,Spottail Shiner,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Brubaker Run,site BRUB reach B HUC12 020503060802,Lancaster,PA,,,2023,Swallowtail Shiner,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Brubaker Run,site BRUB reach B HUC12 020503060802,Lancaster,PA,,,2023,Tessellated Darter,31,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Brubaker Run,site BRUB reach B HUC12 020503060802,Lancaster,PA,,,2023,White Sucker,97,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Carroll Branch,site CARO reach A HUC12 020600030402,Baltimore,MD,,,2023,Bluntnose Minnow,20,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Carroll Branch,site CARO reach A HUC12 020600030402,Baltimore,MD,,,2023,Brown Trout,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Carroll Branch,site CARO reach A HUC12 020600030402,Baltimore,MD,,,2023,Common Shiner,12,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Carroll Branch,site CARO reach A HUC12 020600030402,Baltimore,MD,,,2023,Creek Chub,4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Carroll Branch,site CARO reach A HUC12 020600030402,Baltimore,MD,,,2023,Cutlip Minnow,12,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Carroll Branch,site CARO reach A HUC12 020600030402,Baltimore,MD,,,2023,Eastern Blacknose Dace,110,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Carroll Branch,site CARO reach A HUC12 020600030402,Baltimore,MD,,,2023,Green Sunfish,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Carroll Branch,site CARO reach A HUC12 020600030402,Baltimore,MD,,,2023,Longnose Dace,73,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Carroll Branch,site CARO reach A HUC12 020600030402,Baltimore,MD,,,2023,Northern Hog Sucker,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Carroll Branch,site CARO reach A HUC12 020600030402,Baltimore,MD,,,2023,River Chub,4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Carroll Branch,site CARO reach A HUC12 020600030402,Baltimore,MD,,,2023,Rosyside Dace,13,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Carroll Branch,site CARO reach A HUC12 020600030402,Baltimore,MD,,,2023,Tessellated Darter,17,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Carroll Branch,site CARO reach A HUC12 020600030402,Baltimore,MD,,,2023,White Sucker,22,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Carroll Branch,site CARO reach B HUC12 020600030402,Baltimore,MD,,,2023,Cutlip Minnow,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Carroll Branch,site CARO reach B HUC12 020600030402,Baltimore,MD,,,2023,Eastern Blacknose Dace,187,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Carroll Branch,site CARO reach B HUC12 020600030402,Baltimore,MD,,,2023,Longnose Dace,59,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Carroll Branch,site CARO reach B HUC12 020600030402,Baltimore,MD,,,2023,"Minnow, unspecified",1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Carroll Branch,site CARO reach B HUC12 020600030402,Baltimore,MD,,,2023,Rosyside Dace,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Carroll Branch,site CARO reach B HUC12 020600030402,Baltimore,MD,,,2023,Tessellated Darter,25,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Carroll Branch,site CARO reach B HUC12 020600030402,Baltimore,MD,,,2023,White Sucker,4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Chiques Creek,site CHIQ reach A HUC12 020503060801,Lancaster,PA,,,2023,Banded Killifish,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Chiques Creek,site CHIQ reach A HUC12 020503060801,Lancaster,PA,,,2023,Common Shiner,261,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Chiques Creek,site CHIQ reach A HUC12 020503060801,Lancaster,PA,,,2023,Creek Chub,249,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Chiques Creek,site CHIQ reach A HUC12 020503060801,Lancaster,PA,,,2023,Cutlip Minnow,23,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Chiques Creek,site CHIQ reach A HUC12 020503060801,Lancaster,PA,,,2023,Eastern Blacknose Dace,307,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Chiques Creek,site CHIQ reach A HUC12 020503060801,Lancaster,PA,,,2023,Longnose Dace,26,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Chiques Creek,site CHIQ reach A HUC12 020503060801,Lancaster,PA,,,2023,Margined Madtom,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Chiques Creek,site CHIQ reach A HUC12 020503060801,Lancaster,PA,,,2023,Northern Hog Sucker,28,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Chiques Creek,site CHIQ reach A HUC12 020503060801,Lancaster,PA,,,2023,Spottail Shiner,21,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Chiques Creek,site CHIQ reach A HUC12 020503060801,Lancaster,PA,,,2023,Swallowtail Shiner,36,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Chiques Creek,site CHIQ reach A HUC12 020503060801,Lancaster,PA,,,2023,Tessellated Darter,31,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Chiques Creek,site CHIQ reach A HUC12 020503060801,Lancaster,PA,,,2023,White Sucker,17,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Chiques Creek,site CHIQ reach B HUC12 020503060801,Lancaster,PA,,,2023,Banded Killifish,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Chiques Creek,site CHIQ reach B HUC12 020503060801,Lancaster,PA,,,2023,Bluntnose Minnow,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Chiques Creek,site CHIQ reach B HUC12 020503060801,Lancaster,PA,,,2023,Brown Trout,10,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Chiques Creek,site CHIQ reach B HUC12 020503060801,Lancaster,PA,,,2023,Common Shiner,296,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Chiques Creek,site CHIQ reach B HUC12 020503060801,Lancaster,PA,,,2023,Creek Chub,78,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Chiques Creek,site CHIQ reach B HUC12 020503060801,Lancaster,PA,,,2023,Cutlip Minnow,54,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Chiques Creek,site CHIQ reach B HUC12 020503060801,Lancaster,PA,,,2023,Eastern Blacknose Dace,389,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Chiques Creek,site CHIQ reach B HUC12 020503060801,Lancaster,PA,,,2023,Longnose Dace,49,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Chiques Creek,site CHIQ reach B HUC12 020503060801,Lancaster,PA,,,2023,Northern Hog Sucker,13,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Chiques Creek,site CHIQ reach B HUC12 020503060801,Lancaster,PA,,,2023,Redbreast Sunfish,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Chiques Creek,site CHIQ reach B HUC12 020503060801,Lancaster,PA,,,2023,Spottail Shiner,28,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Chiques Creek,site CHIQ reach B HUC12 020503060801,Lancaster,PA,,,2023,Swallowtail Shiner,54,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Chiques Creek,site CHIQ reach B HUC12 020503060801,Lancaster,PA,,,2023,Tessellated Darter,18,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Chiques Creek,site CHIQ reach B HUC12 020503060801,Lancaster,PA,,,2023,White Sucker,74,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Conoy Creek,site CONY reach A HUC12 020503061701,Lancaster,PA,,,2023,Banded Killifish,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Conoy Creek,site CONY reach A HUC12 020503061701,Lancaster,PA,,,2023,Bluntnose Minnow,36,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Conoy Creek,site CONY reach A HUC12 020503061701,Lancaster,PA,,,2023,Central Stoneroller,4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Conoy Creek,site CONY reach A HUC12 020503061701,Lancaster,PA,,,2023,Common Shiner,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Conoy Creek,site CONY reach A HUC12 020503061701,Lancaster,PA,,,2023,Creek Chub,55,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Conoy Creek,site CONY reach A HUC12 020503061701,Lancaster,PA,,,2023,Eastern Blacknose Dace,49,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Conoy Creek,site CONY reach A HUC12 020503061701,Lancaster,PA,,,2023,Greenside Darter,24,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Conoy Creek,site CONY reach A HUC12 020503061701,Lancaster,PA,,,2023,Longnose Dace,90,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Conoy Creek,site CONY reach A HUC12 020503061701,Lancaster,PA,,,2023,"Minnow, unspecified",4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Conoy Creek,site CONY reach A HUC12 020503061701,Lancaster,PA,,,2023,Rainbow Trout,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Conoy Creek,site CONY reach A HUC12 020503061701,Lancaster,PA,,,2023,Redbreast Sunfish,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Conoy Creek,site CONY reach A HUC12 020503061701,Lancaster,PA,,,2023,Spottail Shiner,7,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Conoy Creek,site CONY reach A HUC12 020503061701,Lancaster,PA,,,2023,Tessellated Darter,18,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Conoy Creek,site CONY reach A HUC12 020503061701,Lancaster,PA,,,2023,White Sucker,53,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Conoy Creek,site CONY reach B HUC12 020503061701,Lancaster,PA,,,2023,Banded Darter,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Conoy Creek,site CONY reach B HUC12 020503061701,Lancaster,PA,,,2023,Bluntnose Minnow,24,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Conoy Creek,site CONY reach B HUC12 020503061701,Lancaster,PA,,,2023,Central Stoneroller,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Conoy Creek,site CONY reach B HUC12 020503061701,Lancaster,PA,,,2023,Creek Chub,8,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Conoy Creek,site CONY reach B HUC12 020503061701,Lancaster,PA,,,2023,Eastern Blacknose Dace,119,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Conoy Creek,site CONY reach B HUC12 020503061701,Lancaster,PA,,,2023,Greenside Darter,55,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Conoy Creek,site CONY reach B HUC12 020503061701,Lancaster,PA,,,2023,Longnose Dace,138,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Conoy Creek,site CONY reach B HUC12 020503061701,Lancaster,PA,,,2023,"Minnow, unspecified",2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Conoy Creek,site CONY reach B HUC12 020503061701,Lancaster,PA,,,2023,Tessellated Darter,23,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Conoy Creek,site CONY reach B HUC12 020503061701,Lancaster,PA,,,2023,White Sucker,10,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Coopers Run,site COOP reach A HUC12 020503061403,Lancaster,PA,,,2023,Bluntnose Minnow,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Coopers Run,site COOP reach A HUC12 020503061403,Lancaster,PA,,,2023,Central Stoneroller,79,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Coopers Run,site COOP reach A HUC12 020503061403,Lancaster,PA,,,2023,Creek Chub,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Coopers Run,site COOP reach A HUC12 020503061403,Lancaster,PA,,,2023,Cutlip Minnow,7,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Coopers Run,site COOP reach A HUC12 020503061403,Lancaster,PA,,,2023,Eastern Blacknose Dace,13,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Coopers Run,site COOP reach A HUC12 020503061403,Lancaster,PA,,,2023,Eastern Mosquitofish,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Coopers Run,site COOP reach A HUC12 020503061403,Lancaster,PA,,,2023,Fallfish,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Coopers Run,site COOP reach A HUC12 020503061403,Lancaster,PA,,,2023,Green Sunfish,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Coopers Run,site COOP reach A HUC12 020503061403,Lancaster,PA,,,2023,Longnose Dace,61,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Coopers Run,site COOP reach A HUC12 020503061403,Lancaster,PA,,,2023,"Minnow, unspecified",8,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Coopers Run,site COOP reach A HUC12 020503061403,Lancaster,PA,,,2023,Spottail Shiner,26,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Coopers Run,site COOP reach A HUC12 020503061403,Lancaster,PA,,,2023,Tessellated Darter,36,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Coopers Run,site COOP reach A HUC12 020503061403,Lancaster,PA,,,2023,White Sucker,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Coopers Run,site COOP reach A HUC12 020503061403,Lancaster,PA,,,2023,Yellow Bullhead,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Coopers Run,site COOP reach B HUC12 020503061403,Lancaster,PA,,,2023,Bluegill,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Coopers Run,site COOP reach B HUC12 020503061403,Lancaster,PA,,,2023,Central Stoneroller,15,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Coopers Run,site COOP reach B HUC12 020503061403,Lancaster,PA,,,2023,Creek Chub,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Coopers Run,site COOP reach B HUC12 020503061403,Lancaster,PA,,,2023,Eastern Blacknose Dace,42,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Coopers Run,site COOP reach B HUC12 020503061403,Lancaster,PA,,,2023,Fallfish,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Coopers Run,site COOP reach B HUC12 020503061403,Lancaster,PA,,,2023,Green Sunfish,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Coopers Run,site COOP reach B HUC12 020503061403,Lancaster,PA,,,2023,Longnose Dace,67,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Coopers Run,site COOP reach B HUC12 020503061403,Lancaster,PA,,,2023,Margined Madtom,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Coopers Run,site COOP reach B HUC12 020503061403,Lancaster,PA,,,2023,Tessellated Darter,7,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach A HUC12 020503061710,Harford,MD,,,2023,Brown Trout,20,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach A HUC12 020503061710,Harford,MD,,,2023,Common Shiner,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach A HUC12 020503061710,Harford,MD,,,2023,Creek Chub,7,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach A HUC12 020503061710,Harford,MD,,,2023,Cutlip Minnow,12,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach A HUC12 020503061710,Harford,MD,,,2023,Eastern Blacknose Dace,73,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach A HUC12 020503061710,Harford,MD,,,2023,Fallfish,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach A HUC12 020503061710,Harford,MD,,,2023,Green Sunfish × Bluegill hybrid,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach A HUC12 020503061710,Harford,MD,,,2023,Longnose Dace,12,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach A HUC12 020503061710,Harford,MD,,,2023,Margined Madtom,12,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach A HUC12 020503061710,Harford,MD,,,2023,Northern Hog Sucker,11,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach A HUC12 020503061710,Harford,MD,,,2023,River Chub,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach A HUC12 020503061710,Harford,MD,,,2023,Rosyside Dace,53,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach A HUC12 020503061710,Harford,MD,,,2023,Tessellated Darter,20,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach A HUC12 020503061710,Harford,MD,,,2023,White Sucker,14,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach A HUC12 020503061710,Harford,MD,,,2023,"satinfin shiner, unspecified",1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach B HUC12 020503061710,Harford,MD,,,2023,Bluegill,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach B HUC12 020503061710,Harford,MD,,,2023,Brown Trout,19,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach B HUC12 020503061710,Harford,MD,,,2023,Central Stoneroller,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach B HUC12 020503061710,Harford,MD,,,2023,Common Shiner,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach B HUC12 020503061710,Harford,MD,,,2023,Creek Chub,10,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach B HUC12 020503061710,Harford,MD,,,2023,Cutlip Minnow,18,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach B HUC12 020503061710,Harford,MD,,,2023,Eastern Blacknose Dace,94,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach B HUC12 020503061710,Harford,MD,,,2023,Fallfish,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach B HUC12 020503061710,Harford,MD,,,2023,Green Sunfish,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach B HUC12 020503061710,Harford,MD,,,2023,Green Sunfish × Bluegill hybrid,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach B HUC12 020503061710,Harford,MD,,,2023,Largemouth Bass,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach B HUC12 020503061710,Harford,MD,,,2023,Longnose Dace,27,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach B HUC12 020503061710,Harford,MD,,,2023,Margined Madtom,4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach B HUC12 020503061710,Harford,MD,,,2023,"Minnow, unspecified",1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach B HUC12 020503061710,Harford,MD,,,2023,Northern Hog Sucker,7,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach B HUC12 020503061710,Harford,MD,,,2023,Rosyside Dace,57,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach B HUC12 020503061710,Harford,MD,,,2023,Tessellated Darter,17,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Deep Run,site DEEP reach B HUC12 020503061710,Harford,MD,,,2023,White Sucker,47,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Delaware Run,site DELA reach A HUC12 020600030404,Baltimore,MD,,,2023,Blue Ridge Sculpin,129,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Delaware Run,site DELA reach A HUC12 020600030404,Baltimore,MD,,,2023,Bluegill,9,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Delaware Run,site DELA reach A HUC12 020600030404,Baltimore,MD,,,2023,Brown Trout,16,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Delaware Run,site DELA reach A HUC12 020600030404,Baltimore,MD,,,2023,Creek Chub,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Delaware Run,site DELA reach A HUC12 020600030404,Baltimore,MD,,,2023,Eastern Blacknose Dace,35,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Delaware Run,site DELA reach A HUC12 020600030404,Baltimore,MD,,,2023,Longnose Dace,6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Delaware Run,site DELA reach A HUC12 020600030404,Baltimore,MD,,,2023,Rosyside Dace,6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Delaware Run,site DELA reach A HUC12 020600030404,Baltimore,MD,,,2023,White Sucker,6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Delaware Run,site DELA reach B HUC12 020600030404,Baltimore,MD,,,2023,Blue Ridge Sculpin,66,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Delaware Run,site DELA reach B HUC12 020600030404,Baltimore,MD,,,2023,Bluegill,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Delaware Run,site DELA reach B HUC12 020600030404,Baltimore,MD,,,2023,Bluntnose Minnow,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Delaware Run,site DELA reach B HUC12 020600030404,Baltimore,MD,,,2023,Brown Trout,10,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Delaware Run,site DELA reach B HUC12 020600030404,Baltimore,MD,,,2023,Creek Chub,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Delaware Run,site DELA reach B HUC12 020600030404,Baltimore,MD,,,2023,Eastern Blacknose Dace,23,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Delaware Run,site DELA reach B HUC12 020600030404,Baltimore,MD,,,2023,River Chub,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Delaware Run,site DELA reach B HUC12 020600030404,Baltimore,MD,,,2023,Rosyside Dace,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Delaware Run,site DELA reach B HUC12 020600030404,Baltimore,MD,,,2023,White Sucker,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Donegal Creek,site DONE reach A HUC12 020503060803,Lancaster,PA,,,2023,Blue Ridge Sculpin,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Donegal Creek,site DONE reach A HUC12 020503060803,Lancaster,PA,,,2023,Brown Trout,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Donegal Creek,site DONE reach A HUC12 020503060803,Lancaster,PA,,,2023,Creek Chub,6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Donegal Creek,site DONE reach A HUC12 020503060803,Lancaster,PA,,,2023,Cutlip Minnow,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Donegal Creek,site DONE reach A HUC12 020503060803,Lancaster,PA,,,2023,Eastern Blacknose Dace,328,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Donegal Creek,site DONE reach A HUC12 020503060803,Lancaster,PA,,,2023,Longnose Dace,26,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Donegal Creek,site DONE reach A HUC12 020503060803,Lancaster,PA,,,2023,Rock Bass,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Donegal Creek,site DONE reach A HUC12 020503060803,Lancaster,PA,,,2023,Slimy Sculpin,4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Donegal Creek,site DONE reach A HUC12 020503060803,Lancaster,PA,,,2023,Tessellated Darter,45,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Donegal Creek,site DONE reach A HUC12 020503060803,Lancaster,PA,,,2023,White Sucker,12,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Donegal Creek,site DONE reach B HUC12 020503060803,Lancaster,PA,,,2023,Banded Killifish,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Donegal Creek,site DONE reach B HUC12 020503060803,Lancaster,PA,,,2023,Brown Trout,46,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Donegal Creek,site DONE reach B HUC12 020503060803,Lancaster,PA,,,2023,Creek Chub,19,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Donegal Creek,site DONE reach B HUC12 020503060803,Lancaster,PA,,,2023,Cutlip Minnow,12,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Donegal Creek,site DONE reach B HUC12 020503060803,Lancaster,PA,,,2023,Eastern Blacknose Dace,113,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Donegal Creek,site DONE reach B HUC12 020503060803,Lancaster,PA,,,2023,Green Sunfish,10,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Donegal Creek,site DONE reach B HUC12 020503060803,Lancaster,PA,,,2023,Longnose Dace,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Donegal Creek,site DONE reach B HUC12 020503060803,Lancaster,PA,,,2023,Rainbow Trout,15,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Donegal Creek,site DONE reach B HUC12 020503060803,Lancaster,PA,,,2023,Rock Bass,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Donegal Creek,site DONE reach B HUC12 020503060803,Lancaster,PA,,,2023,Slimy Sculpin,4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Donegal Creek,site DONE reach B HUC12 020503060803,Lancaster,PA,,,2023,Tessellated Darter,18,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Donegal Creek,site DONE reach B HUC12 020503060803,Lancaster,PA,,,2023,White Sucker,69,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach A HUC12 020600030801,Carroll,MD,,,2023,Blue Ridge Sculpin,150,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach A HUC12 020600030801,Carroll,MD,,,2023,Bluntnose Minnow,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach A HUC12 020600030801,Carroll,MD,,,2023,Brown Trout,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach A HUC12 020600030801,Carroll,MD,,,2023,Central Stoneroller,31,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach A HUC12 020600030801,Carroll,MD,,,2023,Common Shiner,43,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach A HUC12 020600030801,Carroll,MD,,,2023,Creek Chub,10,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach A HUC12 020600030801,Carroll,MD,,,2023,Cutlip Minnow,24,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach A HUC12 020600030801,Carroll,MD,,,2023,Eastern Blacknose Dace,72,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach A HUC12 020600030801,Carroll,MD,,,2023,Longnose Dace,38,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach A HUC12 020600030801,Carroll,MD,,,2023,"Minnow, unspecified",4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach A HUC12 020600030801,Carroll,MD,,,2023,Northern Hog Sucker,13,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach A HUC12 020600030801,Carroll,MD,,,2023,River Chub,24,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach A HUC12 020600030801,Carroll,MD,,,2023,Rosyside Dace,54,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach A HUC12 020600030801,Carroll,MD,,,2023,"Sucker, unspecified",5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach A HUC12 020600030801,Carroll,MD,,,2023,Tessellated Darter,13,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach A HUC12 020600030801,Carroll,MD,,,2023,White Sucker,47,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach B HUC12 020600030801,Carroll,MD,,,2023,Blue Ridge Sculpin,88,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach B HUC12 020600030801,Carroll,MD,,,2023,Bluntnose Minnow,8,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach B HUC12 020600030801,Carroll,MD,,,2023,Brown Trout,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach B HUC12 020600030801,Carroll,MD,,,2023,Central Stoneroller,28,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach B HUC12 020600030801,Carroll,MD,,,2023,Common Shiner,77,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach B HUC12 020600030801,Carroll,MD,,,2023,Creek Chub,14,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach B HUC12 020600030801,Carroll,MD,,,2023,Cutlip Minnow,28,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach B HUC12 020600030801,Carroll,MD,,,2023,Eastern Blacknose Dace,63,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach B HUC12 020600030801,Carroll,MD,,,2023,Longnose Dace,27,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach B HUC12 020600030801,Carroll,MD,,,2023,"Minnow, unspecified",9,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach B HUC12 020600030801,Carroll,MD,,,2023,Northern Hog Sucker,10,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach B HUC12 020600030801,Carroll,MD,,,2023,River Chub,28,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach B HUC12 020600030801,Carroll,MD,,,2023,Rosyside Dace,55,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach B HUC12 020600030801,Carroll,MD,,,2023,Tessellated Darter,21,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch North Branch Patapsco River,site EPAT reach B HUC12 020600030801,Carroll,MD,,,2023,White Sucker,46,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach A HUC12 020600030101,Harford,MD,,,2023,Blue Ridge Sculpin,80,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach A HUC12 020600030101,Harford,MD,,,2023,Bluegill,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach A HUC12 020600030101,Harford,MD,,,2023,Bluntnose Minnow,173,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach A HUC12 020600030101,Harford,MD,,,2023,Common Shiner,53,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach A HUC12 020600030101,Harford,MD,,,2023,Creek Chub,13,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach A HUC12 020600030101,Harford,MD,,,2023,Cutlip Minnow,24,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach A HUC12 020600030101,Harford,MD,,,2023,Eastern Blacknose Dace,6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach A HUC12 020600030101,Harford,MD,,,2023,Fallfish,7,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach A HUC12 020600030101,Harford,MD,,,2023,Longnose Dace,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach A HUC12 020600030101,Harford,MD,,,2023,Margined Madtom,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach A HUC12 020600030101,Harford,MD,,,2023,Northern Hog Sucker,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach A HUC12 020600030101,Harford,MD,,,2023,River Chub,19,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach A HUC12 020600030101,Harford,MD,,,2023,Rosyside Dace,41,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach A HUC12 020600030101,Harford,MD,,,2023,Smallmouth Bass,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach A HUC12 020600030101,Harford,MD,,,2023,Tessellated Darter,20,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach A HUC12 020600030101,Harford,MD,,,2023,White Sucker,8,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach B HUC12 020600030101,Harford,MD,,,2023,Blue Ridge Sculpin,82,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach B HUC12 020600030101,Harford,MD,,,2023,Bluegill,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach B HUC12 020600030101,Harford,MD,,,2023,Bluntnose Minnow,49,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach B HUC12 020600030101,Harford,MD,,,2023,Common Shiner,64,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach B HUC12 020600030101,Harford,MD,,,2023,Creek Chub,13,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach B HUC12 020600030101,Harford,MD,,,2023,Cutlip Minnow,26,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach B HUC12 020600030101,Harford,MD,,,2023,Eastern Blacknose Dace,13,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach B HUC12 020600030101,Harford,MD,,,2023,Fallfish,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach B HUC12 020600030101,Harford,MD,,,2023,Longnose Dace,31,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach B HUC12 020600030101,Harford,MD,,,2023,Northern Hog Sucker,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach B HUC12 020600030101,Harford,MD,,,2023,River Chub,12,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach B HUC12 020600030101,Harford,MD,,,2023,Rosyside Dace,71,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach B HUC12 020600030101,Harford,MD,,,2023,Smallmouth Bass,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach B HUC12 020600030101,Harford,MD,,,2023,Tessellated Darter,17,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+East Branch Winters Run,site EWIN reach B HUC12 020600030101,Harford,MD,,,2023,White Sucker,10,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Groff Creek,site GROF reach A HUC12 020503061104,Lancaster,PA,,,2023,Creek Chub,29,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Groff Creek,site GROF reach A HUC12 020503061104,Lancaster,PA,,,2023,Fathead Minnow,46,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Groff Creek,site GROF reach B HUC12 020503061104,Lancaster,PA,,,2023,Banded Killifish,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Groff Creek,site GROF reach B HUC12 020503061104,Lancaster,PA,,,2023,Creek Chub,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Groff Creek,site GROF reach B HUC12 020503061104,Lancaster,PA,,,2023,Fathead Minnow,32,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach A HUC12 020503061403,Chester,PA,,,2023,Central Stoneroller,41,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach A HUC12 020503061403,Chester,PA,,,2023,Common Shiner,47,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach A HUC12 020503061403,Chester,PA,,,2023,Creek Chub,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach A HUC12 020503061403,Chester,PA,,,2023,Cutlip Minnow,37,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach A HUC12 020503061403,Chester,PA,,,2023,Eastern Blacknose Dace,28,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach A HUC12 020503061403,Chester,PA,,,2023,Green Sunfish,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach A HUC12 020503061403,Chester,PA,,,2023,Largemouth Bass,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach A HUC12 020503061403,Chester,PA,,,2023,Longnose Dace,40,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach A HUC12 020503061403,Chester,PA,,,2023,Margined Madtom,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach A HUC12 020503061403,Chester,PA,,,2023,"Minnow, unspecified",2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach A HUC12 020503061403,Chester,PA,,,2023,River Chub,6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach A HUC12 020503061403,Chester,PA,,,2023,Rock Bass,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach A HUC12 020503061403,Chester,PA,,,2023,Smallmouth Bass,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach A HUC12 020503061403,Chester,PA,,,2023,Tessellated Darter,20,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach A HUC12 020503061403,Chester,PA,,,2023,White Sucker,12,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach A HUC12 020503061403,Chester,PA,,,2023,Yellow Bullhead,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach B HUC12 020503061403,Chester,PA,,,2023,Central Stoneroller,35,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach B HUC12 020503061403,Chester,PA,,,2023,Common Shiner,50,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach B HUC12 020503061403,Chester,PA,,,2023,Creek Chub,12,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach B HUC12 020503061403,Chester,PA,,,2023,Cutlip Minnow,31,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach B HUC12 020503061403,Chester,PA,,,2023,Eastern Blacknose Dace,46,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach B HUC12 020503061403,Chester,PA,,,2023,Green Sunfish,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach B HUC12 020503061403,Chester,PA,,,2023,Longnose Dace,43,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach B HUC12 020503061403,Chester,PA,,,2023,Margined Madtom,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach B HUC12 020503061403,Chester,PA,,,2023,"Minnow, unspecified",6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach B HUC12 020503061403,Chester,PA,,,2023,Northern Hog Sucker,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach B HUC12 020503061403,Chester,PA,,,2023,Redbreast Sunfish,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach B HUC12 020503061403,Chester,PA,,,2023,River Chub,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach B HUC12 020503061403,Chester,PA,,,2023,Rosyside Dace,21,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach B HUC12 020503061403,Chester,PA,,,2023,Tessellated Darter,24,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Knight Run,site KNIT reach B HUC12 020503061403,Chester,PA,,,2023,White Sucker,15,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach A HUC12 020503061202,Lancaster,PA,,,2023,Banded Killifish,7,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach A HUC12 020503061202,Lancaster,PA,,,2023,Bluntnose Minnow,18,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach A HUC12 020503061202,Lancaster,PA,,,2023,Brown Trout,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach A HUC12 020503061202,Lancaster,PA,,,2023,Common Shiner,83,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach A HUC12 020503061202,Lancaster,PA,,,2023,Creek Chub,62,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach A HUC12 020503061202,Lancaster,PA,,,2023,Cutlip Minnow,26,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach A HUC12 020503061202,Lancaster,PA,,,2023,Eastern Blacknose Dace,79,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach A HUC12 020503061202,Lancaster,PA,,,2023,Longnose Dace,45,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach A HUC12 020503061202,Lancaster,PA,,,2023,Margined Madtom,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach A HUC12 020503061202,Lancaster,PA,,,2023,Rainbow Trout,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach A HUC12 020503061202,Lancaster,PA,,,2023,Redbreast Sunfish,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach A HUC12 020503061202,Lancaster,PA,,,2023,Spottail Shiner,41,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach A HUC12 020503061202,Lancaster,PA,,,2023,Swallowtail Shiner,13,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach A HUC12 020503061202,Lancaster,PA,,,2023,Tessellated Darter,35,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach A HUC12 020503061202,Lancaster,PA,,,2023,White Sucker,45,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach A HUC12 020503061202,Lancaster,PA,,,2023,"satinfin shiner, unspecified",6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach B HUC12 020503061202,Lancaster,PA,,,2023,Banded Killifish,7,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach B HUC12 020503061202,Lancaster,PA,,,2023,Bluntnose Minnow,28,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach B HUC12 020503061202,Lancaster,PA,,,2023,Brown Trout,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach B HUC12 020503061202,Lancaster,PA,,,2023,Common Shiner,54,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach B HUC12 020503061202,Lancaster,PA,,,2023,Creek Chub,35,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach B HUC12 020503061202,Lancaster,PA,,,2023,Cutlip Minnow,23,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach B HUC12 020503061202,Lancaster,PA,,,2023,Eastern Blacknose Dace,64,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach B HUC12 020503061202,Lancaster,PA,,,2023,Fathead Minnow,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach B HUC12 020503061202,Lancaster,PA,,,2023,Longnose Dace,86,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach B HUC12 020503061202,Lancaster,PA,,,2023,Margined Madtom,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach B HUC12 020503061202,Lancaster,PA,,,2023,Redbreast Sunfish,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach B HUC12 020503061202,Lancaster,PA,,,2023,Rosyside Dace,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach B HUC12 020503061202,Lancaster,PA,,,2023,Smallmouth Bass,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach B HUC12 020503061202,Lancaster,PA,,,2023,Spottail Shiner,15,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach B HUC12 020503061202,Lancaster,PA,,,2023,Swallowtail Shiner,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach B HUC12 020503061202,Lancaster,PA,,,2023,Tessellated Darter,40,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach B HUC12 020503061202,Lancaster,PA,,,2023,White Sucker,83,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Beaver Creek,site LBVR reach B HUC12 020503061202,Lancaster,PA,,,2023,"satinfin shiner, unspecified",8,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Conestoga,site LCON reach A HUC12 020503061103,Lancaster,PA,,,2023,Banded Killifish,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Conestoga,site LCON reach A HUC12 020503061103,Lancaster,PA,,,2023,Creek Chub,7,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Conestoga,site LCON reach A HUC12 020503061103,Lancaster,PA,,,2023,Eastern Blacknose Dace,36,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Conestoga,site LCON reach A HUC12 020503061103,Lancaster,PA,,,2023,Longnose Dace,20,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Conestoga,site LCON reach A HUC12 020503061103,Lancaster,PA,,,2023,Margined Madtom,6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Conestoga,site LCON reach A HUC12 020503061103,Lancaster,PA,,,2023,Redbreast Sunfish,42,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Conestoga,site LCON reach A HUC12 020503061103,Lancaster,PA,,,2023,Rock Bass,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Conestoga,site LCON reach A HUC12 020503061103,Lancaster,PA,,,2023,Spottail Shiner,6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Conestoga,site LCON reach A HUC12 020503061103,Lancaster,PA,,,2023,Swallowtail Shiner,11,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Conestoga,site LCON reach A HUC12 020503061103,Lancaster,PA,,,2023,Tessellated Darter,30,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Conestoga,site LCON reach A HUC12 020503061103,Lancaster,PA,,,2023,White Sucker,13,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Conestoga,site LCON reach B HUC12 020503061103,Lancaster,PA,,,2023,Banded Killifish,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Conestoga,site LCON reach B HUC12 020503061103,Lancaster,PA,,,2023,Brown Bullhead,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Conestoga,site LCON reach B HUC12 020503061103,Lancaster,PA,,,2023,Common Shiner,31,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Conestoga,site LCON reach B HUC12 020503061103,Lancaster,PA,,,2023,Creek Chub,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Conestoga,site LCON reach B HUC12 020503061103,Lancaster,PA,,,2023,Cutlip Minnow,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Conestoga,site LCON reach B HUC12 020503061103,Lancaster,PA,,,2023,Green Sunfish,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Conestoga,site LCON reach B HUC12 020503061103,Lancaster,PA,,,2023,Pumpkinseed,4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Conestoga,site LCON reach B HUC12 020503061103,Lancaster,PA,,,2023,Redbreast Sunfish,19,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Conestoga,site LCON reach B HUC12 020503061103,Lancaster,PA,,,2023,Spottail Shiner,7,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Conestoga,site LCON reach B HUC12 020503061103,Lancaster,PA,,,2023,Swallowtail Shiner,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Conestoga,site LCON reach B HUC12 020503061103,Lancaster,PA,,,2023,Tessellated Darter,17,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Conestoga,site LCON reach B HUC12 020503061103,Lancaster,PA,,,2023,White Sucker,50,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Conestoga,site LCON reach B HUC12 020503061103,Lancaster,PA,,,2023,Yellow Bullhead,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Leibs Creek,site LEIB reach A HUC12 020503061302,York,PA,,,2023,American Eel,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Leibs Creek,site LEIB reach A HUC12 020503061302,York,PA,,,2023,Brown Trout,41,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Leibs Creek,site LEIB reach A HUC12 020503061302,York,PA,,,2023,Common Shiner,33,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Leibs Creek,site LEIB reach A HUC12 020503061302,York,PA,,,2023,Creek Chub,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Leibs Creek,site LEIB reach A HUC12 020503061302,York,PA,,,2023,Cutlip Minnow,16,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Leibs Creek,site LEIB reach A HUC12 020503061302,York,PA,,,2023,Eastern Blacknose Dace,88,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Leibs Creek,site LEIB reach A HUC12 020503061302,York,PA,,,2023,Fallfish,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Leibs Creek,site LEIB reach A HUC12 020503061302,York,PA,,,2023,Fathead Minnow,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Leibs Creek,site LEIB reach A HUC12 020503061302,York,PA,,,2023,Longnose Dace,4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Leibs Creek,site LEIB reach A HUC12 020503061302,York,PA,,,2023,Northern Hog Sucker,8,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Leibs Creek,site LEIB reach A HUC12 020503061302,York,PA,,,2023,River Chub,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Leibs Creek,site LEIB reach A HUC12 020503061302,York,PA,,,2023,Rock Bass,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Leibs Creek,site LEIB reach A HUC12 020503061302,York,PA,,,2023,Rosyside Dace,99,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Leibs Creek,site LEIB reach A HUC12 020503061302,York,PA,,,2023,Tessellated Darter,27,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Leibs Creek,site LEIB reach A HUC12 020503061302,York,PA,,,2023,White Sucker,10,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Leibs Creek,site LEIB reach B HUC12 020503061302,York,PA,,,2023,American Eel,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Leibs Creek,site LEIB reach B HUC12 020503061302,York,PA,,,2023,Brown Trout,36,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Leibs Creek,site LEIB reach B HUC12 020503061302,York,PA,,,2023,Common Shiner,19,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Leibs Creek,site LEIB reach B HUC12 020503061302,York,PA,,,2023,Creek Chub,7,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Leibs Creek,site LEIB reach B HUC12 020503061302,York,PA,,,2023,Cutlip Minnow,6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Leibs Creek,site LEIB reach B HUC12 020503061302,York,PA,,,2023,Eastern Blacknose Dace,62,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Leibs Creek,site LEIB reach B HUC12 020503061302,York,PA,,,2023,Longnose Dace,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Leibs Creek,site LEIB reach B HUC12 020503061302,York,PA,,,2023,Northern Hog Sucker,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Leibs Creek,site LEIB reach B HUC12 020503061302,York,PA,,,2023,River Chub,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Leibs Creek,site LEIB reach B HUC12 020503061302,York,PA,,,2023,Rosyside Dace,42,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Leibs Creek,site LEIB reach B HUC12 020503061302,York,PA,,,2023,Tessellated Darter,13,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Leibs Creek,site LEIB reach B HUC12 020503061302,York,PA,,,2023,White Sucker,9,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach A HUC12 020600030401,Baltimore,MD,,,2023,Blue Ridge Sculpin,58,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach A HUC12 020600030401,Baltimore,MD,,,2023,Bluntnose Minnow,17,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach A HUC12 020600030401,Baltimore,MD,,,2023,Brown Trout,4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach A HUC12 020600030401,Baltimore,MD,,,2023,Central Stoneroller,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach A HUC12 020600030401,Baltimore,MD,,,2023,Common Shiner,35,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach A HUC12 020600030401,Baltimore,MD,,,2023,Cutlip Minnow,10,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach A HUC12 020600030401,Baltimore,MD,,,2023,Eastern Blacknose Dace,28,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach A HUC12 020600030401,Baltimore,MD,,,2023,Fallfish,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach A HUC12 020600030401,Baltimore,MD,,,2023,Longnose Dace,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach A HUC12 020600030401,Baltimore,MD,,,2023,Margined Madtom,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach A HUC12 020600030401,Baltimore,MD,,,2023,Northern Hog Sucker,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach A HUC12 020600030401,Baltimore,MD,,,2023,River Chub,9,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach A HUC12 020600030401,Baltimore,MD,,,2023,Rosyside Dace,6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach A HUC12 020600030401,Baltimore,MD,,,2023,Smallmouth Bass,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach A HUC12 020600030401,Baltimore,MD,,,2023,Tessellated Darter,10,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach A HUC12 020600030401,Baltimore,MD,,,2023,White Sucker,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach B HUC12 020600030401,Baltimore,MD,,,2023,Blue Ridge Sculpin,39,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach B HUC12 020600030401,Baltimore,MD,,,2023,Bluntnose Minnow,12,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach B HUC12 020600030401,Baltimore,MD,,,2023,Brown Trout,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach B HUC12 020600030401,Baltimore,MD,,,2023,Central Stoneroller,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach B HUC12 020600030401,Baltimore,MD,,,2023,Common Shiner,61,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach B HUC12 020600030401,Baltimore,MD,,,2023,Creek Chub,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach B HUC12 020600030401,Baltimore,MD,,,2023,Cutlip Minnow,7,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach B HUC12 020600030401,Baltimore,MD,,,2023,Eastern Blacknose Dace,36,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach B HUC12 020600030401,Baltimore,MD,,,2023,Longnose Dace,16,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach B HUC12 020600030401,Baltimore,MD,,,2023,Margined Madtom,12,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach B HUC12 020600030401,Baltimore,MD,,,2023,Northern Hog Sucker,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach B HUC12 020600030401,Baltimore,MD,,,2023,River Chub,13,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach B HUC12 020600030401,Baltimore,MD,,,2023,Rosyside Dace,26,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach B HUC12 020600030401,Baltimore,MD,,,2023,Smallmouth Bass,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach B HUC12 020600030401,Baltimore,MD,,,2023,Tessellated Darter,8,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Falls,site LFAL reach B HUC12 020600030401,Baltimore,MD,,,2023,White Sucker,12,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach A HUC12 020600030501,Harford,MD,,,2023,American Eel,55,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach A HUC12 020600030501,Harford,MD,,,2023,Common Shiner,77,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach A HUC12 020600030501,Harford,MD,,,2023,Creek Chub,17,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach A HUC12 020600030501,Harford,MD,,,2023,Cutlip Minnow,52,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach A HUC12 020600030501,Harford,MD,,,2023,Eastern Blacknose Dace,17,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach A HUC12 020600030501,Harford,MD,,,2023,Largemouth Bass,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach A HUC12 020600030501,Harford,MD,,,2023,Longnose Dace,29,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach A HUC12 020600030501,Harford,MD,,,2023,Margined Madtom,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach A HUC12 020600030501,Harford,MD,,,2023,"Minnow, unspecified",1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach A HUC12 020600030501,Harford,MD,,,2023,Northern Hog Sucker,77,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach A HUC12 020600030501,Harford,MD,,,2023,Redbreast Sunfish,10,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach A HUC12 020600030501,Harford,MD,,,2023,River Chub,16,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach A HUC12 020600030501,Harford,MD,,,2023,Rosyface Shiner,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach A HUC12 020600030501,Harford,MD,,,2023,Rosyside Dace,14,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach A HUC12 020600030501,Harford,MD,,,2023,Sea Lamprey,28,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach A HUC12 020600030501,Harford,MD,,,2023,Shield Darter,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach A HUC12 020600030501,Harford,MD,,,2023,Smallmouth Bass,11,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach A HUC12 020600030501,Harford,MD,,,2023,Swallowtail Shiner,65,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach A HUC12 020600030501,Harford,MD,,,2023,Tessellated Darter,62,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach A HUC12 020600030501,Harford,MD,,,2023,White Sucker,72,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach B HUC12 020600030501,Harford,MD,,,2023,American Eel,76,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach B HUC12 020600030501,Harford,MD,,,2023,Common Shiner,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach B HUC12 020600030501,Harford,MD,,,2023,Cutlip Minnow,11,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach B HUC12 020600030501,Harford,MD,,,2023,Longnose Dace,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach B HUC12 020600030501,Harford,MD,,,2023,Margined Madtom,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach B HUC12 020600030501,Harford,MD,,,2023,Northern Hog Sucker,7,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach B HUC12 020600030501,Harford,MD,,,2023,Redbreast Sunfish,14,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach B HUC12 020600030501,Harford,MD,,,2023,River Chub,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach B HUC12 020600030501,Harford,MD,,,2023,Sea Lamprey,9,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach B HUC12 020600030501,Harford,MD,,,2023,Smallmouth Bass,8,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach B HUC12 020600030501,Harford,MD,,,2023,Swallowtail Shiner,11,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach B HUC12 020600030501,Harford,MD,,,2023,Tessellated Darter,13,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Little Gunpowder Falls,site LGUN reach B HUC12 020600030501,Harford,MD,,,2023,White Sucker,12,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach A HUC12 020503061403,Chester,PA,,,2023,Bluegill,7,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach A HUC12 020503061403,Chester,PA,,,2023,Central Stoneroller,54,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach A HUC12 020503061403,Chester,PA,,,2023,Chesapeake Logperch,9,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach A HUC12 020503061403,Chester,PA,,,2023,Common Shiner,8,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach A HUC12 020503061403,Chester,PA,,,2023,Cutlip Minnow,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach A HUC12 020503061403,Chester,PA,,,2023,Eastern Blacknose Dace,19,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach A HUC12 020503061403,Chester,PA,,,2023,Fallfish,9,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach A HUC12 020503061403,Chester,PA,,,2023,Green Sunfish,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach A HUC12 020503061403,Chester,PA,,,2023,Longnose Dace,36,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach A HUC12 020503061403,Chester,PA,,,2023,Margined Madtom,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach A HUC12 020503061403,Chester,PA,,,2023,Redbreast Sunfish,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach A HUC12 020503061403,Chester,PA,,,2023,River Chub,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach A HUC12 020503061403,Chester,PA,,,2023,Rock Bass,4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach A HUC12 020503061403,Chester,PA,,,2023,Rosyface Shiner,14,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach A HUC12 020503061403,Chester,PA,,,2023,Spottail Shiner,62,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach A HUC12 020503061403,Chester,PA,,,2023,Tessellated Darter,7,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach A HUC12 020503061403,Chester,PA,,,2023,White Sucker,9,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach A HUC12 020503061403,Chester,PA,,,2023,Yellow Bullhead,4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach B HUC12 020503061403,Chester,PA,,,2023,Black Crappie,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach B HUC12 020503061403,Chester,PA,,,2023,Bluegill,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach B HUC12 020503061403,Chester,PA,,,2023,Central Stoneroller,134,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach B HUC12 020503061403,Chester,PA,,,2023,Chesapeake Logperch,37,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach B HUC12 020503061403,Chester,PA,,,2023,Common Shiner,23,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach B HUC12 020503061403,Chester,PA,,,2023,Creek Chub,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach B HUC12 020503061403,Chester,PA,,,2023,Cutlip Minnow,8,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach B HUC12 020503061403,Chester,PA,,,2023,Eastern Blacknose Dace,30,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach B HUC12 020503061403,Chester,PA,,,2023,Fallfish,23,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach B HUC12 020503061403,Chester,PA,,,2023,Green Sunfish,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach B HUC12 020503061403,Chester,PA,,,2023,Largemouth Bass,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach B HUC12 020503061403,Chester,PA,,,2023,Longnose Dace,67,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach B HUC12 020503061403,Chester,PA,,,2023,Margined Madtom,10,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach B HUC12 020503061403,Chester,PA,,,2023,Pumpkinseed,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach B HUC12 020503061403,Chester,PA,,,2023,River Chub,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach B HUC12 020503061403,Chester,PA,,,2023,Rock Bass,17,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach B HUC12 020503061403,Chester,PA,,,2023,Rosyface Shiner,13,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach B HUC12 020503061403,Chester,PA,,,2023,Smallmouth Bass,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach B HUC12 020503061403,Chester,PA,,,2023,Spottail Shiner,87,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach B HUC12 020503061403,Chester,PA,,,2023,Tessellated Darter,17,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach B HUC12 020503061403,Chester,PA,,,2023,White Sucker,37,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Muddy Run,site MUDY reach B HUC12 020503061403,Chester,PA,,,2023,"satinfin shiner, unspecified",1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Officers Run,site OFFC reach A HUC12 020503061402,Chester,PA,,,2023,American Eel,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Officers Run,site OFFC reach A HUC12 020503061402,Chester,PA,,,2023,Central Stoneroller,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Officers Run,site OFFC reach A HUC12 020503061402,Chester,PA,,,2023,Common Shiner,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Officers Run,site OFFC reach A HUC12 020503061402,Chester,PA,,,2023,Creek Chub,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Officers Run,site OFFC reach A HUC12 020503061402,Chester,PA,,,2023,Cutlip Minnow,4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Officers Run,site OFFC reach A HUC12 020503061402,Chester,PA,,,2023,Eastern Blacknose Dace,7,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Officers Run,site OFFC reach A HUC12 020503061402,Chester,PA,,,2023,Green Sunfish,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Officers Run,site OFFC reach A HUC12 020503061402,Chester,PA,,,2023,Longnose Dace,12,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Officers Run,site OFFC reach A HUC12 020503061402,Chester,PA,,,2023,Redbreast Sunfish,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Officers Run,site OFFC reach A HUC12 020503061402,Chester,PA,,,2023,Rosyside Dace,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Officers Run,site OFFC reach A HUC12 020503061402,Chester,PA,,,2023,Tessellated Darter,13,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Officers Run,site OFFC reach A HUC12 020503061402,Chester,PA,,,2023,White Sucker,6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Officers Run,site OFFC reach B HUC12 020503061402,Chester,PA,,,2023,Central Stoneroller,12,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Officers Run,site OFFC reach B HUC12 020503061402,Chester,PA,,,2023,Common Shiner,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Officers Run,site OFFC reach B HUC12 020503061402,Chester,PA,,,2023,Creek Chub,4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Officers Run,site OFFC reach B HUC12 020503061402,Chester,PA,,,2023,Cutlip Minnow,11,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Officers Run,site OFFC reach B HUC12 020503061402,Chester,PA,,,2023,Eastern Blacknose Dace,24,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Officers Run,site OFFC reach B HUC12 020503061402,Chester,PA,,,2023,Green Sunfish,4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Officers Run,site OFFC reach B HUC12 020503061402,Chester,PA,,,2023,Longnose Dace,24,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Officers Run,site OFFC reach B HUC12 020503061402,Chester,PA,,,2023,Margined Madtom,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Officers Run,site OFFC reach B HUC12 020503061402,Chester,PA,,,2023,Northern Hog Sucker,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Officers Run,site OFFC reach B HUC12 020503061402,Chester,PA,,,2023,Redbreast Sunfish,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Officers Run,site OFFC reach B HUC12 020503061402,Chester,PA,,,2023,Rosyside Dace,6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Officers Run,site OFFC reach B HUC12 020503061402,Chester,PA,,,2023,Smallmouth Bass,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Officers Run,site OFFC reach B HUC12 020503061402,Chester,PA,,,2023,Tessellated Darter,30,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Officers Run,site OFFC reach B HUC12 020503061402,Chester,PA,,,2023,White Sucker,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Orson Run,site ORSN reach A HUC12 020503061304,York,PA,,,2023,American Eel,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Orson Run,site ORSN reach A HUC12 020503061304,York,PA,,,2023,Brown Trout,14,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Orson Run,site ORSN reach A HUC12 020503061304,York,PA,,,2023,Creek Chub,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Orson Run,site ORSN reach A HUC12 020503061304,York,PA,,,2023,Eastern Blacknose Dace,22,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Orson Run,site ORSN reach A HUC12 020503061304,York,PA,,,2023,Longnose Dace,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Orson Run,site ORSN reach A HUC12 020503061304,York,PA,,,2023,Northern Hog Sucker,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Orson Run,site ORSN reach A HUC12 020503061304,York,PA,,,2023,Rosyside Dace,6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Orson Run,site ORSN reach A HUC12 020503061304,York,PA,,,2023,White Sucker,9,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Orson Run,site ORSN reach B HUC12 020503061304,York,PA,,,2023,Brown Trout,6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Orson Run,site ORSN reach B HUC12 020503061304,York,PA,,,2023,Eastern Blacknose Dace,15,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Orson Run,site ORSN reach B HUC12 020503061304,York,PA,,,2023,Longnose Dace,11,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Orson Run,site ORSN reach B HUC12 020503061304,York,PA,,,2023,White Sucker,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rife Run,site RIFE reach A HUC12 020503060804,Lancaster,PA,,,2023,Banded Killifish,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rife Run,site RIFE reach A HUC12 020503060804,Lancaster,PA,,,2023,Bluntnose Minnow,45,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rife Run,site RIFE reach A HUC12 020503060804,Lancaster,PA,,,2023,Common Shiner,19,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rife Run,site RIFE reach A HUC12 020503060804,Lancaster,PA,,,2023,Creek Chub,27,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rife Run,site RIFE reach A HUC12 020503060804,Lancaster,PA,,,2023,Cutlip Minnow,4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rife Run,site RIFE reach A HUC12 020503060804,Lancaster,PA,,,2023,Eastern Blacknose Dace,90,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rife Run,site RIFE reach A HUC12 020503060804,Lancaster,PA,,,2023,Longnose Dace,6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rife Run,site RIFE reach A HUC12 020503060804,Lancaster,PA,,,2023,Margined Madtom,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rife Run,site RIFE reach A HUC12 020503060804,Lancaster,PA,,,2023,Redbreast Sunfish,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rife Run,site RIFE reach A HUC12 020503060804,Lancaster,PA,,,2023,Spottail Shiner,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rife Run,site RIFE reach A HUC12 020503060804,Lancaster,PA,,,2023,Tessellated Darter,14,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rife Run,site RIFE reach A HUC12 020503060804,Lancaster,PA,,,2023,White Sucker,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rife Run,site RIFE reach A HUC12 020503060804,Lancaster,PA,,,2023,Yellow Bullhead,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rife Run,site RIFE reach B HUC12 020503060804,Lancaster,PA,,,2023,Banded Killifish,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rife Run,site RIFE reach B HUC12 020503060804,Lancaster,PA,,,2023,Bluegill,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rife Run,site RIFE reach B HUC12 020503060804,Lancaster,PA,,,2023,Bluntnose Minnow,19,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rife Run,site RIFE reach B HUC12 020503060804,Lancaster,PA,,,2023,Common Shiner,218,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rife Run,site RIFE reach B HUC12 020503060804,Lancaster,PA,,,2023,Creek Chub,40,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rife Run,site RIFE reach B HUC12 020503060804,Lancaster,PA,,,2023,Cutlip Minnow,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rife Run,site RIFE reach B HUC12 020503060804,Lancaster,PA,,,2023,Eastern Blacknose Dace,19,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rife Run,site RIFE reach B HUC12 020503060804,Lancaster,PA,,,2023,Northern Hog Sucker,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rife Run,site RIFE reach B HUC12 020503060804,Lancaster,PA,,,2023,Redbreast Sunfish,17,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rife Run,site RIFE reach B HUC12 020503060804,Lancaster,PA,,,2023,Smallmouth Bass,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rife Run,site RIFE reach B HUC12 020503060804,Lancaster,PA,,,2023,Spottail Shiner,86,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rife Run,site RIFE reach B HUC12 020503060804,Lancaster,PA,,,2023,Swallowtail Shiner,37,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rife Run,site RIFE reach B HUC12 020503060804,Lancaster,PA,,,2023,Tessellated Darter,37,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rife Run,site RIFE reach B HUC12 020503060804,Lancaster,PA,,,2023,White Sucker,63,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rife Run,site RIFE reach B HUC12 020503060804,Lancaster,PA,,,2023,"satinfin shiner, unspecified",1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rambo Run,site RMBO reach A HUC12 020503061301,York,PA,,,2023,American Eel,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rambo Run,site RMBO reach A HUC12 020503061301,York,PA,,,2023,Brown Trout,36,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rambo Run,site RMBO reach A HUC12 020503061301,York,PA,,,2023,Eastern Blacknose Dace,95,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rambo Run,site RMBO reach A HUC12 020503061301,York,PA,,,2023,Longnose Dace,4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rambo Run,site RMBO reach A HUC12 020503061301,York,PA,,,2023,Rosyside Dace,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rambo Run,site RMBO reach A HUC12 020503061301,York,PA,,,2023,Tessellated Darter,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rambo Run,site RMBO reach A HUC12 020503061301,York,PA,,,2023,White Sucker,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rambo Run,site RMBO reach B HUC12 020503061301,York,PA,,,2023,American Eel,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rambo Run,site RMBO reach B HUC12 020503061301,York,PA,,,2023,Brown Trout,68,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rambo Run,site RMBO reach B HUC12 020503061301,York,PA,,,2023,Eastern Blacknose Dace,73,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rambo Run,site RMBO reach B HUC12 020503061301,York,PA,,,2023,Longnose Dace,10,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rambo Run,site RMBO reach B HUC12 020503061301,York,PA,,,2023,Rainbow Trout,6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rambo Run,site RMBO reach B HUC12 020503061301,York,PA,,,2023,Rosyside Dace,10,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rambo Run,site RMBO reach B HUC12 020503061301,York,PA,,,2023,Tessellated Darter,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Rambo Run,site RMBO reach B HUC12 020503061301,York,PA,,,2023,White Sucker,7,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach A HUC12 020503061603,Harford,MD,,,2023,American Eel,23,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach A HUC12 020503061603,Harford,MD,,,2023,Blue Ridge Sculpin,18,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach A HUC12 020503061603,Harford,MD,,,2023,Common Shiner,24,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach A HUC12 020503061603,Harford,MD,,,2023,Creek Chub,6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach A HUC12 020503061603,Harford,MD,,,2023,Cutlip Minnow,23,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach A HUC12 020503061603,Harford,MD,,,2023,Eastern Blacknose Dace,41,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach A HUC12 020503061603,Harford,MD,,,2023,Longnose Dace,8,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach A HUC12 020503061603,Harford,MD,,,2023,Margined Madtom,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach A HUC12 020503061603,Harford,MD,,,2023,"Minnow, unspecified",1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach A HUC12 020503061603,Harford,MD,,,2023,Northern Hog Sucker,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach A HUC12 020503061603,Harford,MD,,,2023,River Chub,4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach A HUC12 020503061603,Harford,MD,,,2023,Rosyside Dace,23,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach A HUC12 020503061603,Harford,MD,,,2023,Sea Lamprey,17,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach A HUC12 020503061603,Harford,MD,,,2023,Smallmouth Bass,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach A HUC12 020503061603,Harford,MD,,,2023,Tessellated Darter,27,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach A HUC12 020503061603,Harford,MD,,,2023,White Sucker,33,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach B HUC12 020503061603,Harford,MD,,,2023,American Eel,21,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach B HUC12 020503061603,Harford,MD,,,2023,Blue Ridge Sculpin,4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach B HUC12 020503061603,Harford,MD,,,2023,Common Shiner,25,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach B HUC12 020503061603,Harford,MD,,,2023,Creek Chub,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach B HUC12 020503061603,Harford,MD,,,2023,Cutlip Minnow,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach B HUC12 020503061603,Harford,MD,,,2023,Eastern Blacknose Dace,8,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach B HUC12 020503061603,Harford,MD,,,2023,Fallfish,16,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach B HUC12 020503061603,Harford,MD,,,2023,Longnose Dace,6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach B HUC12 020503061603,Harford,MD,,,2023,Margined Madtom,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach B HUC12 020503061603,Harford,MD,,,2023,Northern Hog Sucker,6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach B HUC12 020503061603,Harford,MD,,,2023,Pumpkinseed,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach B HUC12 020503061603,Harford,MD,,,2023,Redbreast Sunfish,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach B HUC12 020503061603,Harford,MD,,,2023,River Chub,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach B HUC12 020503061603,Harford,MD,,,2023,Smallmouth Bass,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach B HUC12 020503061603,Harford,MD,,,2023,Tessellated Darter,6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stout Bottle Branch,site SBOT reach B HUC12 020503061603,Harford,MD,,,2023,White Sucker,49,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stewart Run,site STEW reach A HUC12 020503061501,Lancaster,PA,,,2023,Bluegill,6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stewart Run,site STEW reach A HUC12 020503061501,Lancaster,PA,,,2023,Brown Trout,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stewart Run,site STEW reach A HUC12 020503061501,Lancaster,PA,,,2023,Central Stoneroller,46,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stewart Run,site STEW reach A HUC12 020503061501,Lancaster,PA,,,2023,Common Shiner,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stewart Run,site STEW reach A HUC12 020503061501,Lancaster,PA,,,2023,Creek Chub,27,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stewart Run,site STEW reach A HUC12 020503061501,Lancaster,PA,,,2023,Cutlip Minnow,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stewart Run,site STEW reach A HUC12 020503061501,Lancaster,PA,,,2023,Eastern Blacknose Dace,165,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stewart Run,site STEW reach A HUC12 020503061501,Lancaster,PA,,,2023,Longnose Dace,26,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stewart Run,site STEW reach A HUC12 020503061501,Lancaster,PA,,,2023,"Minnow, unspecified",7,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stewart Run,site STEW reach A HUC12 020503061501,Lancaster,PA,,,2023,Northern Hog Sucker,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stewart Run,site STEW reach A HUC12 020503061501,Lancaster,PA,,,2023,Rainbow Trout,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stewart Run,site STEW reach A HUC12 020503061501,Lancaster,PA,,,2023,Rosyside Dace,23,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stewart Run,site STEW reach A HUC12 020503061501,Lancaster,PA,,,2023,Tessellated Darter,26,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stewart Run,site STEW reach A HUC12 020503061501,Lancaster,PA,,,2023,White Sucker,91,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stewart Run,site STEW reach B HUC12 020503061501,Lancaster,PA,,,2023,Bluegill,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stewart Run,site STEW reach B HUC12 020503061501,Lancaster,PA,,,2023,Bluntnose Minnow,4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stewart Run,site STEW reach B HUC12 020503061501,Lancaster,PA,,,2023,Central Stoneroller,55,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stewart Run,site STEW reach B HUC12 020503061501,Lancaster,PA,,,2023,Creek Chub,16,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stewart Run,site STEW reach B HUC12 020503061501,Lancaster,PA,,,2023,Cutlip Minnow,15,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stewart Run,site STEW reach B HUC12 020503061501,Lancaster,PA,,,2023,Eastern Blacknose Dace,72,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stewart Run,site STEW reach B HUC12 020503061501,Lancaster,PA,,,2023,Longnose Dace,36,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stewart Run,site STEW reach B HUC12 020503061501,Lancaster,PA,,,2023,Margined Madtom,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stewart Run,site STEW reach B HUC12 020503061501,Lancaster,PA,,,2023,"Minnow, unspecified",1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stewart Run,site STEW reach B HUC12 020503061501,Lancaster,PA,,,2023,Rosyside Dace,24,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stewart Run,site STEW reach B HUC12 020503061501,Lancaster,PA,,,2023,Tessellated Darter,12,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Stewart Run,site STEW reach B HUC12 020503061501,Lancaster,PA,,,2023,White Sucker,7,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach A HUC12 020503061604,Harford,MD,,,2023,American Eel,22,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach A HUC12 020503061604,Harford,MD,,,2023,Banded Killifish,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach A HUC12 020503061604,Harford,MD,,,2023,Blue Ridge Sculpin,19,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach A HUC12 020503061604,Harford,MD,,,2023,Common Shiner,15,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach A HUC12 020503061604,Harford,MD,,,2023,Creek Chub,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach A HUC12 020503061604,Harford,MD,,,2023,Cutlip Minnow,16,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach A HUC12 020503061604,Harford,MD,,,2023,Eastern Blacknose Dace,23,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach A HUC12 020503061604,Harford,MD,,,2023,Fallfish,7,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach A HUC12 020503061604,Harford,MD,,,2023,Green Sunfish,16,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach A HUC12 020503061604,Harford,MD,,,2023,Longnose Dace,20,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach A HUC12 020503061604,Harford,MD,,,2023,Margined Madtom,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach A HUC12 020503061604,Harford,MD,,,2023,"Minnow, unspecified",13,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach A HUC12 020503061604,Harford,MD,,,2023,Northern Hog Sucker,18,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach A HUC12 020503061604,Harford,MD,,,2023,Redbreast Sunfish,19,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach A HUC12 020503061604,Harford,MD,,,2023,Rock Bass,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach A HUC12 020503061604,Harford,MD,,,2023,Smallmouth Bass,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach A HUC12 020503061604,Harford,MD,,,2023,Spotfin Shiner,19,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach A HUC12 020503061604,Harford,MD,,,2023,Spottail Shiner,4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach A HUC12 020503061604,Harford,MD,,,2023,Swallowtail Shiner,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach A HUC12 020503061604,Harford,MD,,,2023,Tessellated Darter,32,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach A HUC12 020503061604,Harford,MD,,,2023,White Sucker,35,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach B HUC12 020503061604,Harford,MD,,,2023,American Eel,12,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach B HUC12 020503061604,Harford,MD,,,2023,Banded Killifish,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach B HUC12 020503061604,Harford,MD,,,2023,Blue Ridge Sculpin,13,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach B HUC12 020503061604,Harford,MD,,,2023,Common Shiner,46,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach B HUC12 020503061604,Harford,MD,,,2023,Cutlip Minnow,20,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach B HUC12 020503061604,Harford,MD,,,2023,Eastern Blacknose Dace,10,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach B HUC12 020503061604,Harford,MD,,,2023,Fallfish,41,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach B HUC12 020503061604,Harford,MD,,,2023,Green Sunfish,8,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach B HUC12 020503061604,Harford,MD,,,2023,Longnose Dace,10,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach B HUC12 020503061604,Harford,MD,,,2023,Margined Madtom,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach B HUC12 020503061604,Harford,MD,,,2023,"Minnow, unspecified",19,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach B HUC12 020503061604,Harford,MD,,,2023,Northern Hog Sucker,9,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach B HUC12 020503061604,Harford,MD,,,2023,Redbreast Sunfish,6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach B HUC12 020503061604,Harford,MD,,,2023,Rock Bass,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach B HUC12 020503061604,Harford,MD,,,2023,Smallmouth Bass,7,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach B HUC12 020503061604,Harford,MD,,,2023,Spotfin Shiner,12,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach B HUC12 020503061604,Harford,MD,,,2023,Spottail Shiner,28,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach B HUC12 020503061604,Harford,MD,,,2023,Swallowtail Shiner,28,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach B HUC12 020503061604,Harford,MD,,,2023,Tessellated Darter,70,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach B HUC12 020503061604,Harford,MD,,,2023,White Sucker,72,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+Thomas Run,site THOM reach B HUC12 020503061604,Harford,MD,,,2023,Yellow Bullhead,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach A HUC12 020503061501,Lancaster,PA,,,2023,Bluegill,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach A HUC12 020503061501,Lancaster,PA,,,2023,Central Stoneroller,60,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach A HUC12 020503061501,Lancaster,PA,,,2023,Common Shiner,19,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach A HUC12 020503061501,Lancaster,PA,,,2023,Creek Chub,7,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach A HUC12 020503061501,Lancaster,PA,,,2023,Cutlip Minnow,14,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach A HUC12 020503061501,Lancaster,PA,,,2023,Eastern Blacknose Dace,71,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach A HUC12 020503061501,Lancaster,PA,,,2023,Green Sunfish,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach A HUC12 020503061501,Lancaster,PA,,,2023,Longnose Dace,29,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach A HUC12 020503061501,Lancaster,PA,,,2023,Margined Madtom,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach A HUC12 020503061501,Lancaster,PA,,,2023,"Minnow, unspecified",3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach A HUC12 020503061501,Lancaster,PA,,,2023,Northern Hog Sucker,17,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach A HUC12 020503061501,Lancaster,PA,,,2023,Redbreast Sunfish,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach A HUC12 020503061501,Lancaster,PA,,,2023,Rosyside Dace,143,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach A HUC12 020503061501,Lancaster,PA,,,2023,Smallmouth Bass,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach A HUC12 020503061501,Lancaster,PA,,,2023,Tessellated Darter,51,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach A HUC12 020503061501,Lancaster,PA,,,2023,White Sucker,35,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach B HUC12 020503061501,Lancaster,PA,,,2023,Central Stoneroller,20,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach B HUC12 020503061501,Lancaster,PA,,,2023,Common Shiner,33,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach B HUC12 020503061501,Lancaster,PA,,,2023,Creek Chub,9,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach B HUC12 020503061501,Lancaster,PA,,,2023,Cutlip Minnow,19,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach B HUC12 020503061501,Lancaster,PA,,,2023,Eastern Blacknose Dace,11,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach B HUC12 020503061501,Lancaster,PA,,,2023,Green Sunfish,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach B HUC12 020503061501,Lancaster,PA,,,2023,Longnose Dace,9,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach B HUC12 020503061501,Lancaster,PA,,,2023,Margined Madtom,6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach B HUC12 020503061501,Lancaster,PA,,,2023,Northern Hog Sucker,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach B HUC12 020503061501,Lancaster,PA,,,2023,Redbreast Sunfish,6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach B HUC12 020503061501,Lancaster,PA,,,2023,Rosyside Dace,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach B HUC12 020503061501,Lancaster,PA,,,2023,Smallmouth Bass,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach B HUC12 020503061501,Lancaster,PA,,,2023,Spottail Shiner,8,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach B HUC12 020503061501,Lancaster,PA,,,2023,Swallowtail Shiner,9,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach B HUC12 020503061501,Lancaster,PA,,,2023,Tessellated Darter,53,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach B HUC12 020503061501,Lancaster,PA,,,2023,White Sucker,36,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Octoraro Creek,site WOCT reach B HUC12 020503061501,Lancaster,PA,,,2023,Yellow Bullhead,7,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach A HUC12 020503061303,York,PA,,,2023,Bluntnose Minnow,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach A HUC12 020503061303,York,PA,,,2023,Brown Trout,9,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach A HUC12 020503061303,York,PA,,,2023,Central Stoneroller,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach A HUC12 020503061303,York,PA,,,2023,Common Shiner,47,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach A HUC12 020503061303,York,PA,,,2023,Creek Chub,20,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach A HUC12 020503061303,York,PA,,,2023,Cutlip Minnow,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach A HUC12 020503061303,York,PA,,,2023,Eastern Blacknose Dace,73,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach A HUC12 020503061303,York,PA,,,2023,Longnose Dace,17,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach A HUC12 020503061303,York,PA,,,2023,Margined Madtom,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach A HUC12 020503061303,York,PA,,,2023,"Minnow, unspecified",6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach A HUC12 020503061303,York,PA,,,2023,Northern Hog Sucker,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach A HUC12 020503061303,York,PA,,,2023,River Chub,15,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach A HUC12 020503061303,York,PA,,,2023,Rosyside Dace,123,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach A HUC12 020503061303,York,PA,,,2023,Smallmouth Bass,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach A HUC12 020503061303,York,PA,,,2023,Tessellated Darter,15,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach A HUC12 020503061303,York,PA,,,2023,White Sucker,27,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach B HUC12 020503061303,York,PA,,,2023,Bluntnose Minnow,13,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach B HUC12 020503061303,York,PA,,,2023,Brown Trout,10,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach B HUC12 020503061303,York,PA,,,2023,Central Stoneroller,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach B HUC12 020503061303,York,PA,,,2023,Common Shiner,66,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach B HUC12 020503061303,York,PA,,,2023,Creek Chub,36,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach B HUC12 020503061303,York,PA,,,2023,Cutlip Minnow,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach B HUC12 020503061303,York,PA,,,2023,Eastern Blacknose Dace,218,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach B HUC12 020503061303,York,PA,,,2023,Fallfish,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach B HUC12 020503061303,York,PA,,,2023,Longnose Dace,36,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach B HUC12 020503061303,York,PA,,,2023,Margined Madtom,7,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach B HUC12 020503061303,York,PA,,,2023,"Minnow, unspecified",6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach B HUC12 020503061303,York,PA,,,2023,Northern Hog Sucker,17,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach B HUC12 020503061303,York,PA,,,2023,River Chub,7,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach B HUC12 020503061303,York,PA,,,2023,Rosyside Dace,148,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach B HUC12 020503061303,York,PA,,,2023,Smallmouth Bass,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach B HUC12 020503061303,York,PA,,,2023,Tessellated Darter,13,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Toms Run,site WTOM reach B HUC12 020503061303,York,PA,,,2023,White Sucker,32,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Winters Run,site WWIN reach A HUC12 020600030101,Harford,MD,,,2023,Blue Ridge Sculpin,61,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Winters Run,site WWIN reach A HUC12 020600030101,Harford,MD,,,2023,Creek Chub,17,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Winters Run,site WWIN reach A HUC12 020600030101,Harford,MD,,,2023,Cutlip Minnow,11,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Winters Run,site WWIN reach A HUC12 020600030101,Harford,MD,,,2023,Eastern Blacknose Dace,68,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Winters Run,site WWIN reach A HUC12 020600030101,Harford,MD,,,2023,Longnose Dace,14,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Winters Run,site WWIN reach A HUC12 020600030101,Harford,MD,,,2023,Northern Hog Sucker,4,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Winters Run,site WWIN reach A HUC12 020600030101,Harford,MD,,,2023,Rosyside Dace,51,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Winters Run,site WWIN reach A HUC12 020600030101,Harford,MD,,,2023,Tessellated Darter,6,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Winters Run,site WWIN reach A HUC12 020600030101,Harford,MD,,,2023,White Sucker,3,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Winters Run,site WWIN reach B HUC12 020600030101,Harford,MD,,,2023,Blue Ridge Sculpin,135,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Winters Run,site WWIN reach B HUC12 020600030101,Harford,MD,,,2023,Creek Chub,5,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Winters Run,site WWIN reach B HUC12 020600030101,Harford,MD,,,2023,Eastern Blacknose Dace,40,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Winters Run,site WWIN reach B HUC12 020600030101,Harford,MD,,,2023,Rosyside Dace,1,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac
+West Branch Winters Run,site WWIN reach B HUC12 020600030101,Harford,MD,,,2023,Tessellated Darter,2,1,0,https://www.sciencebase.gov/catalog/item/65f486a0d34ebfb8e16780ac

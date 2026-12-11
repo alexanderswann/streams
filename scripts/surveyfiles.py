@@ -1,0 +1,242 @@
+"""Every other agency fish survey the inventory lists, read from one table of sources (the user, 2026-12-10: "everything
+means every thing, every source"; docs/data-coverage-playbook.md "No skips"): data/survey_sources.json describes each
+machine-readable source (an ArcGIS layer, a CSV or zipped CSV, a spreadsheet, a Socrata or JSON endpoint) and
+data/survey_pdf/*.csv holds the species tables read out of PDF and web reports. All species are returned and stored
+(troutdata.fish()); the maps show what troutspecies.SHOWN names.
+
+A source's spec: key, agency, title, url, licence; type "arcgis" | "csv" | "zip_csv" | "xlsx" | "socrata" |
+"json_api"; layer_url/where or file_url/member/sheet/encoding; how a row names its species (species_field, species_codes,
+or wide species_columns with zero_means_absent); the columns that make one sample (sample_fields), the date or year, the
+water's name, the place (geometry for ArcGIS, else lat_field/lon_field); whether the record is a lake's
+(lake_field/lake_value, or all_lake); full_community (every sample records every fish caught: such a sample is also a
+trout record, found or none); extent (lon/lat box; a source is read only where it meets the map).
+
+samples(spec, bounds) -> DataFrame (water, year, species "a, b", lat, lon, lake): one row per sample."""
+import io, json, os, re, time, zipfile
+import pandas as pd
+from config import NATIONAL, ROOT
+import netfetch, fishspecies
+
+UA = {"User-Agent": "stream-analysis/0.1 (personal GIS project)"}
+DAYS = 90
+SPECS = f"{ROOT}/data/survey_sources.json"
+PDF_DIR = f"{ROOT}/data/survey_pdf"
+
+
+def specs():
+    if not os.path.exists(SPECS):
+        return []
+    with open(SPECS) as f:
+        return json.load(f)
+
+
+def meets(extent, bounds):
+    w, s, e, n = extent
+    W, S, E, N = bounds
+    return not (E < w or W > e or N < s or S > n)
+
+
+def _cached(key, ext, fetch, what):
+    d = f"{NATIONAL}/survey_files"
+    os.makedirs(d, exist_ok=True)
+    p = f"{d}/{key}.{ext}"
+    if os.path.exists(p) and os.environ.get("REFRESH") != "1" and time.time() - os.path.getmtime(p) < DAYS * 86400:
+        return p
+
+    def refresh():
+        with open(p + ".tmp", "wb") as o:
+            o.write(fetch())
+        os.replace(p + ".tmp", p)
+    netfetch.keep_old(p, refresh, what)
+    return p
+
+
+def _get(url, **kw):
+    return netfetch.fetch("GET", url, headers=UA, timeout=(30, 600), tries=3, **kw).content
+
+
+def _arcgis(s, bounds):
+    """The layer's rows in the map's box (by envelope, ids then features), with lon/lat of each feature's point."""
+    W, S, E, N = bounds
+    url = s["layer_url"].rstrip("/")
+    key = f"{s['key']}-{netfetch.key(round(W, 3), round(S, 3), round(E, 3), round(N, 3))}"
+
+    def fetch():
+        q = dict(where=s.get("where") or "1=1", geometry=f"{W},{S},{E},{N}", geometryType="esriGeometryEnvelope",
+                 inSR=4326, spatialRel="esriSpatialRelIntersects", returnIdsOnly="true", f="json")
+        ids = netfetch.fetch("POST", f"{url}/query", data=q, headers=UA, timeout=(30, 300)).json().get("objectIds") or []
+        out = []
+        for i in range(0, len(ids), 200):
+            r = netfetch.fetch("POST", f"{url}/query", data=dict(objectIds=",".join(map(str, ids[i:i + 200])),
+                               outFields="*", outSR=4326, f="geojson"), headers=UA, timeout=(30, 300)).json()
+            for ft in r.get("features", []):
+                p = dict(ft.get("properties") or {})
+                g = ft.get("geometry") or {}
+                c = g.get("coordinates")
+                while isinstance(c, list) and c and isinstance(c[0], list):
+                    c = c[len(c) // 2]
+                if isinstance(c, list) and len(c) >= 2:
+                    p["_lon"], p["_lat"] = c[0], c[1]
+                out.append(p)
+        return json.dumps(out).encode()
+    p = _cached(key, "json", fetch, f"survey source {s['key']}")
+    with open(p) as f:
+        return pd.DataFrame(json.load(f))
+
+
+def _read_file(s, spec, key):
+    """A CSV, zipped CSV, spreadsheet, shapefile or file geodatabase of a spec (the main file, or its site_table)."""
+    t = spec["type"] if "type" in spec else "csv"
+    url = spec["file_url"]
+    ext = {"csv": "csv", "zip_csv": "zip", "xlsx": "xlsx", "shapefile": "zip", "zip_gdb": "zip"}[t]
+    p = _cached(key, ext, lambda: _get(url), f"survey source {key}")
+    enc = spec.get("encoding") or "utf-8"
+    skip = list(range(1, 1 + int(spec.get("skip_rows") or 0)))      # (the rows after the header that aren't data)
+    if t == "csv":
+        return pd.read_csv(p, encoding=enc, low_memory=False, skiprows=skip)
+    if t == "xlsx":
+        return pd.read_excel(p, sheet_name=spec.get("sheet") or 0, skiprows=skip)
+    if t in ("shapefile", "zip_gdb"):
+        import geopandas as gpd
+        g = gpd.read_file(f"zip://{p}" + (f"!{spec['member']}" if spec.get("member") else ""))
+        g = g.to_crs(4326)
+        c = g.geometry.representative_point()
+        return pd.DataFrame(g.drop(columns="geometry")).assign(_lon=c.x.values, _lat=c.y.values)
+    with zipfile.ZipFile(p) as z:
+        name = next(n for n in z.namelist() if n.endswith(spec["member"]))
+        return pd.read_csv(z.open(name), encoding=enc, low_memory=False, skiprows=skip)
+
+
+def _table(s, bounds):
+    t = s["type"]
+    if t == "arcgis":
+        return _arcgis(s, bounds)
+    if t in ("socrata", "json_api"):
+        p = _cached(s["key"], "json", lambda: _get(s["file_url"]), f"survey source {s['key']}")
+        with open(p) as f:
+            d = json.load(f)
+        return pd.json_normalize(d if isinstance(d, list) else d.get("features") or d.get("data") or d.get("results"))
+    d = _read_file(s, s, s["key"])
+    st = s.get("site_table")
+    if st and st.get("file_url"):         # the places are in a second file, joined on the site id
+        sites = _read_file(s, dict(st, type=st.get("type") or "csv"), s["key"] + "_sites")
+        k = st["key"]
+        sites = sites.rename(columns={st["lat_field"]: "_lat", st["lon_field"]: "_lon"})
+        if st.get("water_field"):
+            sites = sites.rename(columns={st["water_field"]: "_site_water"})
+        sites = sites[[c for c in (k, "_lat", "_lon", "_site_water") if c in sites]].drop_duplicates(k)
+        jk = s.get("join_field")
+        left = d[jk] if jk and jk in d else d[s["sample_fields"][0]]
+        d = d.assign(_k=left.astype(str).str.replace(r"-\d{4}$", "", regex=True)).merge(
+            sites.assign(_k=sites[k].astype(str)), on="_k", how="left")
+    return d
+
+
+def _species_of(r, s):
+    """The species a row names (fishspecies.name), possibly none."""
+    out = []
+    codes = s.get("species_codes") or {}
+    if s.get("species_fixed"):
+        out += [fishspecies.name(x) for x in s["species_fixed"]]
+    if s.get("species_value"):
+        out.append(fishspecies.name(s["species_value"]))
+    if s.get("species_columns"):
+        for col, nm in s["species_columns"].items():
+            v = pd.to_numeric(r.get(col), errors="coerce")
+            if pd.notna(v) and v > 0:
+                out.append(fishspecies.name(nm))
+    for fld in (s.get("species_fields") or ([s["species_field"]] if s.get("species_field") else [])):
+        sep = s.get("species_list_separator")
+        parts = str(r.get(fld) or "").split(sep) if sep else re.split(r"[;/]|,(?!\s*(?:wild|stocked))| and ", str(r.get(fld) or ""))
+        for x in parts:
+            x = x.strip()
+            if x and x.lower() != "nan":
+                out.append(fishspecies.name(codes.get(x, codes.get(x.upper(), x))))
+    if s.get("count_field") and s.get("zero_means_absent"):
+        v = pd.to_numeric(r.get(s["count_field"]), errors="coerce")
+        if pd.notna(v) and v <= 0:
+            return []
+    return [x for x in out if x]
+
+
+def samples(s, bounds):
+    """One row per sample of the source inside the map's box: water, year, species, lat, lon, lake. Empty when it can't
+    be read (a NOTE)."""
+    cols = ["water", "year", "species", "lat", "lon", "lake", "absent"]
+    if s.get("habitat_only") or s.get("metrics_only") or s.get("station_only") or s.get("sites_only") \
+            or s["type"] in ("pdf", "json_api") or not (
+            s.get("species_field") or s.get("species_columns") or s.get("species_fixed") or s.get("species_fields")
+            or s.get("species_value") or s.get("absence_species")):
+        return pd.DataFrame(columns=cols)
+    try:
+        t = _table(s, bounds)
+    except Exception as e:      # noqa: BLE001
+        print(f"NOTE: survey source {s['key']} not read ({netfetch._short(e)}); left out")
+        return pd.DataFrame(columns=cols)
+    if not len(t):
+        return pd.DataFrame(columns=cols)
+    joined = "_lat" in t and bool(s.get("site_table"))
+    shaped = s["type"] in ("shapefile", "zip_gdb")
+    lat = "_lat" if joined or shaped or (s["type"] == "arcgis" and not s.get("lat_field")) else s.get("lat_field")
+    lon = "_lon" if joined or shaped or (s["type"] == "arcgis" and not s.get("lon_field")) else s.get("lon_field")
+    if not lat or not lon or lat not in t or lon not in t:
+        print(f"NOTE: survey source {s['key']}: no place columns; left out")
+        return pd.DataFrame(columns=cols)
+    t = t.assign(_lat2=pd.to_numeric(t[lat], errors="coerce"), _lon2=pd.to_numeric(t[lon], errors="coerce"))
+    t = t.drop(columns=[c for c in ("_lat", "_lon") if c in t]).rename(columns={"_lat2": "_lat", "_lon2": "_lon"})
+    W, S, E, N = bounds
+    t = t[t._lat.between(S, N) & t._lon.between(W, E)]
+    if not len(t):
+        return pd.DataFrame(columns=cols)
+    if s.get("year_field"):
+        yr = pd.to_numeric(t[s["year_field"]], errors="coerce")
+    elif s.get("date_field"):
+        d = t[s["date_field"]]
+        yr = (pd.to_datetime(d, unit="ms", errors="coerce") if pd.api.types.is_numeric_dtype(d)
+              else pd.to_datetime(d, errors="coerce", format="mixed")).dt.year
+    else:
+        yr = pd.Series(float("nan"), index=t.index)
+    t = t.assign(_year=yr.values)
+    t["_spp"] = [_species_of(r, s) for r in t.to_dict("records")]
+    keys = [k for k in (s.get("sample_fields") or []) if k in t] or ["_lat", "_lon", "_year"]
+    rows = []
+    for _, g in t.groupby(keys, dropna=False, sort=False):
+        sp = sorted({x for v in g._spp for x in v})
+        f = g.iloc[0]
+        lake = bool(s.get("all_lake")) or (bool(s.get("lake_field")) and str(f.get(s.get("lake_field"))) == str(s.get("lake_value")))
+        water = s.get("water_value") or (str(f.get(s["water_field"]) or "") if s.get("water_field") else "") \
+            or str(f.get("_site_water") or "")
+        rows.append(dict(water=water,
+                         year=g._year.max(), species=", ".join(sp), lat=f._lat, lon=f._lon, lake=lake, absent=bool(s.get("absence_species")) and not sp))
+    return pd.DataFrame(rows, columns=cols)
+
+
+def pdf_samples(bounds):
+    """The species tables read out of reports (data/survey_pdf/<key>.csv: water, location_text, county, state, lat, lon,
+    year, species, count, full_community, lake, source_url): {key: DataFrame as samples() plus full}. Rows with no
+    place are kept in the files and not put on the map (a table naming only a water has no point to put it at)."""
+    out = {}
+    if not os.path.isdir(PDF_DIR):
+        return out
+    W, S, E, N = bounds
+    for fn in sorted(os.listdir(PDF_DIR)):
+        if not fn.endswith(".csv"):
+            continue
+        t = pd.read_csv(os.path.join(PDF_DIR, fn))
+        if not {"lat", "lon", "species", "year"} <= set(t.columns):
+            continue
+        t = t.assign(lat=pd.to_numeric(t.lat, errors="coerce"), lon=pd.to_numeric(t.lon, errors="coerce"))
+        t = t[t.lat.between(S, N) & t.lon.between(W, E)]
+        if not len(t):
+            continue
+        n = pd.to_numeric(t.get("count"), errors="coerce")
+        t = t[~(n.notna() & (n <= 0))] if "count" in t else t
+        rows = []
+        for (w, la, lo, y), g in t.groupby([t.water.fillna(""), "lat", "lon", t.year.fillna(0)], sort=False):
+            sp = sorted({x for x in (fishspecies.name(v) for v in g.species.dropna()) if x})
+            rows.append(dict(water=w, year=y or float("nan"), species=", ".join(sp), lat=la, lon=lo,
+                             lake=bool(pd.to_numeric(g.get("lake"), errors="coerce").fillna(0).max()) if "lake" in g else False,
+                             full=bool(pd.to_numeric(g.get("full_community"), errors="coerce").fillna(0).max())
+                             if "full_community" in g else False, source=str(g.source_url.iat[0]) if "source_url" in g else ""))
+        out[fn[:-4]] = pd.DataFrame(rows)
+    return out
