@@ -250,6 +250,11 @@ def records(area_m, usgs):
     import gaugenets
     _r, _d = gaugenets.records(a4, usgs, rows)
     rows, daily = rows + _r, daily + _d
+    # Reclamation's stations and dam releases (RISE API; add12.py, 2026-12-10): a dam also in CWMS is kept once below
+    import add12
+    rr, rd = add12.rise_stations(a4)
+    rows += rr
+    daily += rd
     st = pd.DataFrame(rows, columns=["site", "source", "operator", "name", "kind", "area_km2", "comid", "live", "lat", "lon"])
     keep = _not_usgs(st, usgs)
     print(f"stations of other operators: {len(st)} ({st.source.value_counts().to_dict()}), {int((~keep).sum())} of them "

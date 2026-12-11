@@ -11,7 +11,7 @@ in most summers changes a score (05b_flow.py's div_water, scoring.py (4)); a tak
       water away (irrigation but not supplemental irrigation, domestic, livestock, municipal, agriculture, industry,
       mining). Instream (I), power (6), fish culture and wildlife (7, W), recreation (5) and storage or multiple
       purposes (M) are left out. The rate is rate_cfs, which the right's other points carry as 0.
-    - California: the State Water Board's CalWATRS water rights (data.ca.gov, CC BY 4.0), active points of diversion
+    - California: the State Water Board's CalWATRS water rights (the published file on publish.data.ca.gov, CC BY 4.0), active points of diversion
       of active rights. A right's purposes come as one list for all its points, so a right counts only when it names a
       consumptive purpose and none of power, fish culture or instream flow (a mixed right can't be split, and the map
       lowers only what is near-certain). Rates in gpd, gpm, acre-feet a year or cfs are turned into cfs; a rate over
@@ -19,7 +19,9 @@ in most summers changes a score (05b_flow.py's div_water, scoring.py (4)); a tak
     - Pennsylvania (the Susquehanna basin): SRBC's approved surface-water withdrawals (gis.srbc.gov), active, their
       30-day average or else peak withdrawal, in million gallons a day (the unit of SRBC's dockets); power plants
       (NAICS 2211), whose cooling water mostly goes back, are left out.
-    Other states (Idaho and Wyoming for Jackson; the East's other states) publish no such service yet: none there.
+    - Idaho, Washington and South Carolina (IDWR, Ecology, DES) and CalWATRS' annual reports: add12.py, with the same
+      decision rules (consumptive uses only, no power, fish, storage or instream use in the right).
+    Other states (Wyoming for Jackson; the East's other states) publish no such service yet: none there.
   find(v2, low, pods, gauges)   the diversions: where the takes above a NHDPlus line add up to DIV_SHARE or more of its
     natural late-summer low flow (the flow model's median over the years, `low`), and a gauge on the creek below
     (flowlib.creek_gauges: USGS or another operator's, with its summers) lies on the way down before the creek's
@@ -136,8 +138,8 @@ def _california(bbox):
         if f is None or pd.isna(q) or q <= 0 or pd.isna(x) or pd.isna(y) or q * f > MAX_CFS:
             continue
         out.append(dict(src="CalWATRS", ref=r.get("GR_OBJECT_ID"), lon=float(x), lat=float(y), cfs=float(q * f),
-                        use=pur[:60], stream=(r.get("GR_WATERCOURSE_NAME") or r.get("POLY_SOURCE") or "").strip()))
-    t = pd.DataFrame(out, columns=["src", "ref", "lon", "lat", "cfs", "use", "stream"])
+                        right=str(r.get("GR_APPLICATION_NUMBER") or "").strip(), use=pur[:60], stream=(r.get("GR_WATERCOURSE_NAME") or r.get("POLY_SOURCE") or "").strip()))
+    t = pd.DataFrame(out, columns=["src", "ref", "right", "lon", "lat", "cfs", "use", "stream"])
     return t.sort_values("cfs").drop_duplicates("ref", keep="last")      # a point once, at its largest rate
 
 
@@ -166,7 +168,8 @@ def fetch(area4326):
     good copy is left out (NOTE in the log)."""
     bbox = area4326.bounds
     parts = []
-    for st, f in (("OR", _oregon), ("CA", _california), ("PA", _srbc)):
+    import add12                    # Idaho, Washington, South Carolina (add12.py, 2026-12-10)
+    for st, f in (("OR", _oregon), ("CA", _california), ("PA", _srbc)) + tuple(add12.RIGHTS):
         if st in AREA_STATES:
             try:
                 parts.append(f(bbox))
@@ -175,7 +178,7 @@ def fetch(area4326):
     t = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=["src", "ref", "lon", "lat", "cfs", "use", "stream"])
     if len(t):
         t = t[shapely.contains(area4326, shapely.points(t.lon.to_numpy(float), t.lat.to_numpy(float)))]
-    return t.reset_index(drop=True)
+    return add12.after(t.reset_index(drop=True), area4326)      # CalWATRS rights' annual reports (summer_cfs)
 
 
 def find(v2, low, pods, gauges):

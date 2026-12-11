@@ -246,6 +246,9 @@ flowstats.records(area.to_crs(4326).union_all())
 # rights_sources.csv), stored in _shared/rights along the reaches; no score uses them
 import rights
 rights.records(area.to_crs(4326).union_all())
+# the tables that are only stored (add12.py, 2026-12-10): DRBC dockets, SRBC mitigation releases, CDEC's other sensors
+import add12
+add12.store(area.to_crs(4326).union_all())
 
 # ---- outside California: EROM monthly means x the gauges' index of each year ----
 if not has("tnc_flows"):
