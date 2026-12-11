@@ -601,6 +601,7 @@ def _ct_counts(g, col):
 # ---- Vermont ----
 VT = "https://anrmaps.vermont.gov/arcgis/rest/services/map_services/MAP_ANR_ANRATLASFISHWILDLIFE_WM_NOCACHE/MapServer"
 def _vt():
+    _west("VT")
     ev, wa = [], []
     b = fetch("vt_brook", f"{VT}/49", fields="trout_stat,samp_year,featureid")
     if len(b):
@@ -1360,6 +1361,7 @@ def _pa_more():
 # ---- Virginia ----
 VA = "https://services.dwr.virginia.gov/arcgis/rest/services/HUB_Layers"
 def _va():
+    _west("VA")
     ev, wa = [], []
     c = fetch("va_coldwater", f"{VA}/DWR_Cold_Water_Stream_Survey_Trout_Streams/FeatureServer/0",
               fields="NAME,CLASS_1,BROOK,BROWN,RAINBOW")
@@ -1643,8 +1645,13 @@ def _pdf_lines(url, key, what, days):
             return {"lines": []}
         if r.status_code != 200:
             raise RuntimeError(f"{what}: HTTP {r.status_code}")
+        def txt(pg):
+            try:
+                return pg.extract_text(extraction_mode="layout") or ""
+            except Exception:                            # noqa: BLE001 (layout mode fails on some fonts: the plain text then)
+                return pg.extract_text() or ""
         return {"lines": [re.sub(r"\s{2,}", " | ", x.strip()) for pg in pypdf.PdfReader(io_.BytesIO(r.content)).pages
-                          for x in (pg.extract_text(extraction_mode="layout") or "").splitlines() if x.strip()]}
+                          for x in txt(pg).splitlines() if x.strip()]}
     return (_kept(key, get_, what, days) or {}).get("lines", [])
 
 
@@ -2049,6 +2056,7 @@ def _mt():
     """Montana FWP's fish stocking records (its "Montana Fish Stocking Locations": every stocking since 1923 at its
     site, with the date, species and strain, number and size; all species kept, stock_events), the last STOCK_YEARS
     years: each water's stocking sites."""
+    _west("MT")
     y0 = THIS_YEAR - STOCK_YEARS + 1
     p = fetch(f"mt_plants_{y0}", MT_PLANTS, where=f"PLANTDATE >= DATE '{y0}-01-01'",
               fields="WATERBODY,SPECIES,STRAIN,PLANTDATE,NUMFISH,FISHSIZE,LOCCOMMENT")
@@ -2069,6 +2077,7 @@ def _co():
     CPW's list, no dates), and CPW's weekly trout stocking report (the waters stocked each week, ~10" catchable trout;
     no counts; kept a week a build, _kept_weeks), placed at the report's own Atlas spot. CPW publishes no per-stocking
     counts or species (its yearly distribution schedule is a scanned PDF)."""
+    _west("CO")
     a = fetch("co_atlas_spots", CO_ATLAS, fields="UNI_ID,FA_NAME,DOW_NAME,COUNTYNAME,STOCKED")
     if not len(a):
         return [], []
@@ -2107,6 +2116,7 @@ def _ut():
     """Utah DWR's fish stocking report (a page a year: water, county, species, number, length, date stocked; 2002 on),
     the last STOCK_YEARS years, each water on NHD's lines of its name in its county (Utah abbreviates: "MILL CR",
     "PROVO R")."""
+    _west("UT")
     rows = []
     for y in range(THIS_YEAR - STOCK_YEARS + 1, THIS_YEAR + 1):
         key = f"ut-stocking-{y}"
@@ -2143,6 +2153,7 @@ def _nv():
     """NDOW's stocking updates (each water's page on ndow.org keeps its stockings: number, species, length, date;
     read through the site's public API, 100 waters a request), each water on NHD's lines of its name in the study
     area's Nevada part (the API gives no county)."""
+    _west("NV")
     key = "nv-stocking-updates"
     def fetch_():
         out, page = [], 1
@@ -2184,6 +2195,7 @@ NM_STREAMS = "https://services2.arcgis.com/CjbW1bVhK4dB3WOa/arcgis/rest/services
 def _nm():
     """NMDGF's fishing streams with their management (put-and-take, put-grow-and-take, wild with supplemental stocking:
     stocked; wild: wild trout water). Its weekly stocking report PDFs (2020 on) wait for a map in New Mexico."""
+    _west("NM")
     f = fetch("nm_fishing_streams", NM_STREAMS, fields="Name_NHD,Management1,Management2,Management3")
     if not len(f):
         return [], []
@@ -2204,6 +2216,7 @@ AZ_WATERS = ("https://utility.arcgis.com/usrsvcs/servers/a463165bec8d46a1927bcd8
 def _az():
     """AZGFD's fishing waters (points: stocked or not, the stocking in words, wild or stocked trout); its stocking
     schedule's pages refuse automated reading, so no dates."""
+    _west("AZ")
     a = fetch("az_fishing_waters", AZ_WATERS, fields="Water_Name,Stocking,Stocking_Details,Wild_or_Stocked_Trout_Challenge")
     if not len(a):
         return [], []
@@ -2222,6 +2235,7 @@ NH_CODES = {"EBT": "brook trout", "RT": "rainbow trout", "BT": "brown trout", "L
 def _nh():
     """NH Fish and Game's stocking report (its stocking map's data: each stocking card, the water and town, the date,
     and each species' number and age class; this season), on its own stocked stream lines (by water and town)."""
+    _west("NH")
     ln = fetch("nh_stocked_streams", f"{NH_STOCK}/2", fields="BOW_TOWN,BOW,TOWN,GNIS_Name")
     def table(i):
         out, off = [], 0
@@ -2262,6 +2276,7 @@ def _ky():
     """KDFWR's fish stocking maps (a public Google My Maps a year: each stocking site with the year's number of each
     species, every species; its dated monthly trout pages refuse automated reading), the newest years: trout sites
     are stocked water with the year's counts (a site's count over the reaches its water's sites are read on)."""
+    _west("KY")
     import xml.etree.ElementTree as ET
     rows = []
     for y, mid in sorted(KY_MAPS.items()):
@@ -2313,6 +2328,7 @@ def _sc():
     """SCDNR's weekly trout stocking summary (this week's and last week's stocked rivers and lakes by day; no counts
     per water, no archive: each build reads what it shows), on NHD's lines of the river's name in the study area's
     South Carolina part. Only the table's day and water cells are read."""
+    _west("SC")
     key = "sc-weekly-stocking"
     try:
         d = netfetch.fresh_copy(key, 1) or netfetch.last_good(key, lambda: {"html": netfetch.get(
@@ -2496,6 +2512,7 @@ def _ga_more():
 
 
 def _ga():
+    _west("GA")
     ev, wa = _ga_dated(), []
     _ga_more()          # GA WRD's frequency lists, the archive's weekly reports, hatcheries: kept, not placed      # first: a reach both read takes its dated stockings (stocked.attrs keeps the first)
     t = fetch("ga_trout_streams", f"{GA}/Georgia_Trout_Streams_Public_Download_All_Layers/FeatureServer/1",
@@ -2540,6 +2557,7 @@ def _ga():
 # ---- Wyoming ----
 WY = "https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services"
 def _wy():
+    _west("WY")
     wa = []
     g = fetch("wy_guide", f"{WY}/Streams_FishingGuide_PublicView/FeatureServer/0",
               fields="WaterName,StreamClass,GameFishPresent")
@@ -2560,6 +2578,7 @@ def _wy():
 # ---- Idaho ----
 STREAMNET = "https://gis.psmfc.org/server/rest/services/StreamNet/Fish_Dist/MapServer"
 def _id():
+    _west("ID")
     # layer 13 = Yellowstone cutthroat trout; only Idaho's agency compiles it here (Wyoming's waters are in wy_trout)
     y = fetch("id_yct", f"{STREAMNET}/13", where="CompiledBy = 'IDFG'", fields="StreamName,UseType,Year")
     wa = []
@@ -3610,13 +3629,13 @@ NY_SUMMARY_PDF = NY_DEC + "/sites/default/files/2024-03/troutstocksum.pdf"
 NY_SCIBASE = "https://www.sciencebase.gov/catalog/file/get/63223702d34e71c6d67ab655?name=Genesee_LakeSturgeonCaptures_2003-2023_revised.csv"
 
 
-def _soc_all(res, what, key, days):
+def _soc_all(res, what, key, days, base=None):
     """Every row of a data.ny.gov (Socrata) table, keyless, paged by 50,000, kept."""
     def get_():
         rows, off = [], 0
         while True:
             time.sleep(2)
-            r = netfetch.request("GET", f"{NY_SOC}/{res}.json", params={"$limit": 50000, "$offset": off, "$order": ":id"}, headers=UA, timeout=(20, 300))
+            r = netfetch.request("GET", f"{base or NY_SOC}/{res}.json", params={"$limit": 50000, "$offset": off, "$order": ":id"}, headers=UA, timeout=(20, 300))
             if r.status_code != 200:
                 raise RuntimeError(f"{what}: HTTP {r.status_code}")
             part = r.json()
@@ -3949,6 +3968,7 @@ def _odfw_stocking():
 
 
 def _or():
+    _west("OR")
     wa = []
     for lyr, fish, brook in _OR_LAYERS:
         g = _try(f"or_fhd_{lyr}", f"{ODFW_FHD}/{lyr}", where="fhdUseTy <> 'Historical'",
@@ -4048,6 +4068,7 @@ def _wdfw_plants(swifd):
 
 
 def _wa():
+    _west("WA")
     # (cached as wa_swifd_llid since 2026-12-01: each line's LLID, for _wdfw_plants)
     g = _try("wa_swifd_llid", SWIFD, where="SPECIESRUN IN ({}) AND DISTTYPE_DESC IN ({})".format(
                  ", ".join(f"'{k}'" for k in _WA_FISH), ", ".join(f"'{d}'" for d in _WA_DIST)),
@@ -4102,6 +4123,347 @@ def _tu():
 # state's plan or schedule is (2026-12-03: 15 plan waters named on the maps, Bishop, Lone Pine and Independence Creeks
 # among them, weren't marked stocked), its season the plan's months; where CDFW planted the water in the last 12 months,
 # its plants stand for it (11_context.py)
+# ---- the western and remaining states: statewide stocking sources kept row by row (2026-12-10) ----
+def _gen_plan(state, source, water, where, program, window="", species="", year=None):
+    _plans.append(dict(state=state, source=source, year=int(year or THIS_YEAR), water=str(water or "")[:160], where=str(where)[:600], program=program,
+                       window=str(window or ""), flags="", species=str(species or "")[:150]))
+
+
+def _gen_val(k, v):
+    if v is None or v == "":
+        return ""
+    if isinstance(v, (int, float)) and re.search(r"(?i)date|time|edit|creat|last", k) and v > 10 ** 11:
+        return pd.to_datetime(v, unit="ms", errors="coerce").strftime("%Y-%m-%d")
+    return str(v).strip()
+
+
+def _gen_layers(url):
+    """The layers and tables of an ArcGIS service (or the one layer a layer URL names)."""
+    if re.search(r"/(?:Feature|Map)Server/\d+/?$", url):
+        return [url.rstrip("/")]
+    r = netfetch.fetch("GET", url, params={"f": "json"}, headers=UA, timeout=90).json()
+    return [f"{url.rstrip('/')}/{x['id']}" for x in r.get("layers", []) + r.get("tables", [])]
+
+
+def _gen_arcgis(state, url, source, program="layer row", year=None, cap=30000):
+    """Every row of every layer/table of an ArcGIS source as stock_plans rows (name field first, other attributes as 'field=value')."""
+    for lay in _gen_layers(url):
+        try:
+            rows = _arc_all(lay)[:cap]
+        except netfetch.NetworkDown:
+            raise
+        except Exception as e:                           # noqa: BLE001 (a layer without Query is noted, the others go on)
+            print(f"NOTE: {state} {source} {lay[-30:]} not read ({type(e).__name__}: {str(e)[:60]})")
+            continue
+        for r in rows:
+            nm = next((r[k] for k in r if re.search(r"(?i)^(water|waterbody|name|location|site|stream|lake|facility|hatchery|wbname|gnis_name)", k) and r[k]), "")
+            _gen_plan(state, source, nm, "; ".join(f"{k}={_gen_val(k, v)}" for k, v in r.items() if _gen_val(k, v) != "" and k.lower() not in ("objectid", "globalid", "fid", "shape__area", "shape__length")),
+                      program, year=year)
+
+
+def _gen_pdf(state, url, source, key, days=30, year=None):
+    for l in _pdf_lines(url, key, source, days):
+        _gen_plan(state, source, "", l, "text", year=year)
+
+
+def _gen_html(state, url, source, key, days=14, year=None, table_rows=True):
+    """A page's visible lines and table rows (cells joined by ' | ') as stock_plans rows."""
+    def get_():
+        time.sleep(3)
+        r = netfetch.request("GET", url, headers={**UA, "Accept": "*/*"}, timeout=(20, 120))
+        if r.status_code != 200:
+            raise RuntimeError(f"{source}: HTTP {r.status_code}")
+        t = r.content.decode("utf-8", "replace")
+        rows = [[re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", c))).strip() for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", tr, re.S)]
+                for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", t, re.S)]
+        return {"lines": _page_lines(t), "rows": [x for x in rows if any(x)]}
+    d = _kept(key, get_, source, days) or {}
+    for l in d.get("lines", []):
+        _gen_plan(state, source, "", l, "text", year=year)
+    for x in d.get("rows", []) if table_rows else []:
+        _gen_plan(state, source, x[0] if x else "", " | ".join(x), "table row", year=year)
+
+
+def _gen_json(state, url, source, key, days=14, year=None, path=None, params=None):
+    """A JSON list (or {path: list}) as stock_plans rows, every field as 'field=value'."""
+    def get_():
+        time.sleep(3)
+        r = netfetch.request("GET", url, params=params, headers={**UA, "Accept": "*/*"}, timeout=(20, 180))
+        if r.status_code != 200:
+            raise RuntimeError(f"{source}: HTTP {r.status_code}")
+        j = r.json()
+        return {"rows": (j.get(path, []) if path and isinstance(j, dict) else j) if isinstance(j, (list, dict)) else []}
+    rows = (_kept(key, get_, source, days) or {}).get("rows", [])
+    for r in rows if isinstance(rows, list) else []:
+        r = r if isinstance(r, dict) else {"value": r}
+        nm = next((r[k] for k in r if re.search(r"(?i)water|name|location|site|stream|lake", k) and isinstance(r[k], (str, int))), "")
+        _gen_plan(state, source, nm, "; ".join(f"{k}={str(v)[:120]}" for k, v in r.items() if v not in (None, "", [], {})), "record", year=year)
+
+
+# ---- the western and remaining states: every listed stocking source kept (2026-12-10) ----
+def _xlsx_sheets(b):
+    """{sheet name: [row dicts by column letter]} of an .xlsx, from the zip alone (no openpyxl in the venv)."""
+    import zipfile, xml.etree.ElementTree as ET
+    ns = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+    z = zipfile.ZipFile(io.BytesIO(b))
+    ss = ["".join(t.text or "" for t in si.iter(ns + "t")) for si in ET.fromstring(z.read("xl/sharedStrings.xml")).iter(ns + "si")] if "xl/sharedStrings.xml" in z.namelist() else []
+    out = {}
+    for i, s in enumerate(ET.fromstring(z.read("xl/workbook.xml")).find(ns + "sheets"), 1):
+        rows = []
+        for row in ET.fromstring(z.read(f"xl/worksheets/sheet{i}.xml")).iter(ns + "row"):
+            cells = {}
+            for c in row.findall(ns + "c"):
+                v = c.find(ns + "v")
+                col = re.match(r"[A-Z]+", c.get("r")).group(0)
+                if v is None:
+                    is_ = c.find(ns + "is")
+                    cells[col] = "".join(t.text or "" for t in is_.iter(ns + "t")) if is_ is not None else ""
+                else:
+                    cells[col] = ss[int(v.text)] if c.get("t") == "s" else v.text
+            rows.append(cells)
+        out[s.get("name")] = rows
+    return out
+
+
+def _gen_grid_csv(state, source, text):
+    """AZGFD's community-waters schedule sheet: a row of week ranges under the month names, one water per row, a letter (C catfish, T trout,
+    ** not stocked) in the week it is stocked: one planned stock_event per letter."""
+    import csv as csv_
+    rows = list(csv_.reader(io.StringIO(text)))
+    hi = next((i for i, r in enumerate(rows) if sum(bool(re.fullmatch(r"\d+-\d+", c.strip())) for c in r) >= 4), None)
+    if hi is None:
+        return
+    months, mi = {}, next((i for i in range(hi - 1, -1, -1) if any(c.strip() in ("September", "October", "November", "December", "January", "February", "March", "April", "May", "June", "July", "August") for c in rows[i])), hi - 1)
+    cur = ""
+    for j in range(len(rows[hi])):
+        if j < len(rows[mi]) and rows[mi][j].strip() in ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"):
+            cur = rows[mi][j].strip()
+        months[j] = cur
+    yr = re.search(r"(20\d\d)", " ".join(" ".join(r) for r in rows[:hi])).group(1)
+    area = ""
+    for r in rows[hi + 1:]:
+        name = (r[0] if r else "").strip()
+        marks = [(j, c.strip()) for j, c in enumerate(r) if j > 0 and c.strip()]
+        if name and not marks:
+            area = name
+            continue
+        for j, c in marks:
+            if j < len(rows[hi]) and rows[hi][j].strip() and re.match(r"^(C|T|\*\*)", c):
+                sp = {"C": "catfish", "T": "trout"}.get(c[0], "")
+                if not sp:
+                    continue                            # '**' = not stocked that week
+                _gen_ev(state, source, name, f"{yr}-{months.get(j, '')} {rows[hi][j].strip()}", sp, np.nan, f"{area}; week {rows[hi][j].strip()} {months.get(j, '')}; {c}", "planned")
+
+
+def _gen_get(url, what, params=None, binary=False, timeout=(20, 300)):
+    time.sleep(3)
+    r = netfetch.request("GET", url, params=params, headers={**UA, "Accept": "*/*"}, timeout=timeout)
+    if r.status_code != 200:
+        raise RuntimeError(f"{what}: HTTP {r.status_code}")
+    return r.content if binary else r.content.decode("utf-8", "replace")
+
+
+def _gen_ev(state, source, water, date, species, number, where="", status="actual"):
+    n = pd.to_numeric(str(number).replace(",", ""), errors="coerce")
+    _events.append(dict(state=state, source=source, water=str(water or "").strip(), where=str(where)[:300], date=str(date or ""), species=str(species or "").lower(),
+                        number=float(n) if pd.notna(n) else np.nan, status=status))
+
+
+def _epoch_day(v):
+    d = pd.to_datetime(v, unit="ms", errors="coerce") if v not in (None, "") else pd.NaT
+    return d.strftime("%Y-%m-%d") if pd.notna(d) else ""
+
+
+def _gen_big_layer(url, key, what, days, mapper):
+    """A big ArcGIS table (tens of thousands of rows) paged once and kept as one file, then mapped to stock_events."""
+    rows = (_kept(key, lambda: {"rows": _arc_all(url)}, what, days) or {}).get("rows", [])
+    for r in rows:
+        mapper(r)
+
+
+def _gen_csv_text(state, source, text, program="csv row"):
+    import csv as csv_
+    for r in csv_.DictReader(io.StringIO(text)):
+        v = {k: x for k, x in r.items() if k and x and x.strip()}
+        if v:
+            _gen_plan(state, source, next(iter(v.values())), "; ".join(f"{k}={x}" for k, x in v.items()), program)
+
+
+def _gen_auto(state, url, source, key):
+    """Pick the way to read a statewide source from its address: ArcGIS service/layer, PDF, JSON, Google-sheet CSV, xlsx or page."""
+    u = url.split("?")[0]
+    if re.search(r"/(?:Feature|Map)Server(?:/\d+)?/?$", u):
+        _gen_arcgis(state, u, source)
+    elif u.lower().endswith(".pdf") or "FileHandler.ashx" in u and "inline" in url:
+        _gen_pdf(state, url, source, key)
+    elif "export?format=csv" in url:
+        text = (_kept(key, lambda: {"t": _gen_get(url, source)}, source, 7) or {}).get("t", "")
+        _gen_grid_csv(state, source, text) if state == "AZ" else _gen_csv_text(state, source, text)
+    elif "wp-json" in url or u.endswith(".json"):
+        _gen_json(state, url, source, key)
+    else:
+        _gen_html(state, url, source, key)
+
+
+# source address -> label, by state; the readers are run from the state's own function
+_WEST = {
+    "CA": [("https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/CDFW_Hatcheries/FeatureServer/0", "CDFW fish hatcheries"),
+           ("https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2897_fmu/FeatureServer/0", "CDFW planting locations by week (ds2897)"),
+           ("https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds778_fpu/FeatureServer/0", "CDFW recently stocked waters (ds778)")],
+    "CO": [("https://ndismaps.nrel.colostate.edu/arcgis/rest/services/CPW/StockingRestrictions_Map/MapServer", "CPW stocking restrictions (cutthroat and salmonid drainages)"),
+           ("https://ndismaps.nrel.colostate.edu/arcgis/rest/services/FishingAtlas2025/NonDisplay2025/MapServer/0", "CPW fishing atlas information points 2025")],
+    "WA": [("https://wdfw.wa.gov/fishing/reports/stocking/trout-plants", "WDFW catchable trout plant reports page"),
+           ("https://geodataservices.wdfw.wa.gov/arcgis/rest/services/FP_FishMaps/HatcheryLikeFacilities/MapServer", "WDFW hatchery-like facilities"),
+           ("https://wdfw.wa.gov/publications/02693", "WDFW 2026 statewide trout and kokanee stocking plan page"),
+           ("https://www.fpc.org/hatchery/Hatchery_Queries.html", "FPC hatchery web query page")],
+    "OR": [("https://nrimp.dfw.state.or.us/arcgis/rest/services/Hatchery/Hatchery_and_Hatchery_Facilities/FeatureServer/0", "ODFW hatchery and hatchery facilities"),
+           ("https://services1.arcgis.com/CD5mKowwN6nIaqd8/arcgis/rest/services/project_aquaculture_or_hatchery_facilities_2014/FeatureServer", "Oregon aquaculture and hatchery facilities (2014)"),
+           ("https://services1.arcgis.com/CD5mKowwN6nIaqd8/arcgis/rest/services/Lakes_360_Project/FeatureServer", "OSU Lakes 360 Project (ODFW mountain lake stocking)"),
+           ("https://dfw.state.or.us/fish/hatchery/docs/2025%20Fish%20Propagation%20Annual%20Report.pdf", "ODFW fish propagation annual report 2025"),
+           ("https://myodfw.com/recreation-report/fishing-report", "ODFW fishing report page")],
+    "ID": [("https://gisportal-idfg.idaho.gov/hosting/rest/services/Fisheries/Fish_Hatcheries/FeatureServer/0", "IDFG fish hatcheries"),
+           ("https://idfg.idaho.gov/ifwis/fishingplanner/stocking", "IDFG fishing planner stocking page"),
+           ("https://idfg.idaho.gov/article/statewide-trout-stocking-highlights-november-2026", "IDFG statewide trout stocking highlights (November 2026)")],
+    "MT": [("https://myfwp.mt.gov/fishMT/plants/plantreport", "FishMT plant report page"),
+           ("https://fwp.mt.gov/binaries/content/assets/fwp/fish/misc/mountainlakes2026.pdf", "Montana mountain lakes guide (stocking)"),
+           ("https://fwp.mt.gov/conservation/fisheries-management/westslope-cutthroat", "Montana westslope cutthroat conservation page")],
+    "WY": [("https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/Hatchery_Locations/FeatureServer/0", "WGFD hatchery locations"),
+           ("https://wgfd.wyo.gov/fishing-boating/fishing-news", "WGFD fishing news page")],
+    "UT": [("https://services.arcgis.com/ZzrwjTRez6FJiOq4/arcgis/rest/services/Redear_Sunfish_Stocking_2026/FeatureServer/0", "UDWR redear sunfish stocking 2026 (hydrologic units)"),
+           ("https://dwrmapserv.utah.gov/dwrarcgis/rest/services/PrivateStocking/PP_Upper_Colorado_River_Basin/FeatureServer", "UDWR private stocking: Upper Colorado basin")],
+    "NV": [("https://services.arcgis.com/RyxlXSfFi87rAosq/arcgis/rest/services/Nevada_Department_of_Wildlife_Fish_Hatchery_Locations/FeatureServer", "NDOW fish hatchery locations"),
+           ("https://www.ndow.org/get-outside/fishing/fishing-stocking-reports/database/?region=all&show_all=true", "NDOW fishing and stocking reports database page")],
+    "NM": [("https://wildlife.dgf.nm.gov/fishing/weekly-report/", "NMDGF weekly fishing and stocking report page"),
+           ("https://wildlife.dgf.nm.gov/wp-json/wp/v2/wpdmpro?search=stocking%20report&per_page=100", "NMDGF stocking report downloads list"),
+           ("https://wildlife.dgf.nm.gov/fishing/weekly-report/fish-stocking-archive/", "NMDGF fish stocking archive page")],
+    "AZ": [("https://docs.google.com/spreadsheets/d/1xJYPRrX2Gb7ACr6HxPB7mlsCw9K8NvClLfBIw7qjTcA/export?format=csv&gid=1486391694", "AZGFD stocking schedule sheet"),
+           ("https://services2.arcgis.com/os1CphwIyxBDDUGn/arcgis/rest/services/SC_stocking/FeatureServer/0", "approved sportfish stocking locations (SC_stocking layer)"),
+           ("https://content.govdelivery.com/accounts/AZGFD/bulletins/3fc5fd7", "AZGFD fishing report bulletin (November 2025)")],
+    "NH": [("https://services8.arcgis.com/hg1B9Egwk1I5p300/arcgis/rest/services/FishStocking_view/FeatureServer", "NH Fish and Game stocking (cards, streams, lakes, kids ponds, fish data)")],
+    "KY": [("https://fw.ky.gov/Fish/Pages/Fish_Stocking.aspx", "KDFWR fish stocking page"),
+           ("https://fw.ky.gov/Fish/Pages/Catfish-Stocking-Schedule.aspx", "KDFWR catfish stocking schedule"),
+           ("https://fw.ky.gov/Fish/Pages/trout_archive.aspx", "KDFWR yearly trout stocking archive"),
+           ("https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/Wolf_Creek_National_Fish_Hatchery_Stocking_Locations_2024/FeatureServer", "Wolf Creek NFH stocking locations 2024")],
+    "SC": [("https://hatcheries.dnr.sc.gov/walhalla/stocking.html", "SCDNR Walhalla hatchery stocking page"),
+           ("https://www.dnr.sc.gov/fish/stocking/results.html", "SCDNR trout stocking summary")],
+    "VT": [("https://anrweb.vt.gov/FWD/FW/FishStockingSchedule.aspx", "Vermont fish stocking schedule page"),
+           ("https://anrmaps.vermont.gov/arcgis/rest/services/map_services/MAP_ANR_ANRATLASFISHWILDLIFE_WM_NOCACHE/MapServer/52", "Vermont fish stocking locations (2021, ANR atlas)")],
+    "VA": [("https://services.dwr.virginia.gov/arcgis/rest/services/HUB_Layers/DWR_Fish_Hatcheries/FeatureServer/0", "VA DWR fish hatcheries"),
+           ("https://services.dwr.virginia.gov/arcgis/rest/services/HUB_Layers/DWR_Stocked_Trout_Reaches/FeatureServer/0", "VA DWR stocked trout reaches"),
+           ("https://services.dwr.virginia.gov/arcgis/rest/services/Projects/TroutApp/FeatureServer", "VA DWR trout app layers"),
+           ("https://servicesdev.dwr.virginia.gov/arcgis/rest/services/VAFWIS_2025/Managed_Trout_Streams/FeatureServer", "VA DWR managed trout streams (VAFWIS 2025)"),
+           ("https://dwr.virginia.gov/wp-content/uploads/media/2024-Warmwater-Stocking-Summary.pdf", "VA DWR 2024 warmwater stocking summary"),
+           ("https://dwr.virginia.gov/wp-content/uploads/media/DWR-Annual-Report-2024.pdf", "VA DWR annual report 2024")],
+    "GA": [("https://www.fws.gov/page/2023-state-aquatic-species-distribution", "USFWS 2023 state aquatic species distribution (hatchery releases)")],
+}
+
+
+@_guarded
+def _west(state):
+    """The state's other statewide stocking sources (_WEST) and its big dated lists (_west_events), kept."""
+    _west_more(state)
+    _west_events(state)
+
+
+def _west_more(state):
+    """Run the state's statewide sources of _WEST, each one isolated (a fault is noted and the others go on)."""
+    for n, (url, source) in enumerate(_WEST.get(state, [])):
+        try:
+            _gen_auto(state, url, source, f"west-{state.lower()}-{n}-" + re.sub(r"\W+", "", url[-40:]).lower())
+        except netfetch.NetworkDown:
+            raise
+        except Exception as e:                           # noqa: BLE001
+            print(f"NOTE: {state} {source} not read ({type(e).__name__}: {str(e)[:100]})")
+
+
+def _west_events(state):
+    """The big dated stocking lists of a state's agency, all species and years, as stock_events (paged once, kept)."""
+    S = "Montana FWP stocking (FISH_PLANTS)"
+    if state == "MT":
+        def f1(r):
+            _gen_ev("MT", S, r.get("WATERBODY"), _epoch_day(r.get("PLANTDATE")), r.get("SPECIES"), r.get("NUMFISH"), f"{r.get('HATCHERY') or ''}; strain {r.get('STRAIN') or ''}; size {r.get('FISHSIZE') or ''} in; {r.get('PMETHOD') or ''}; {r.get('REASON') or ''}")
+        def f2(r):
+            _gen_ev("MT", "Montana FWP stocking 6-year plan", r.get("WATERBODY"), str(r.get("YEAR") or ""), r.get("SPECIES"), r.get("NUMFISH"), f"{r.get('HATCHERY') or ''}; strain {r.get('STRAIN') or ''}; size {r.get('FISHSIZE') or ''} in; {r.get('PMETHOD') or ''}", "planned")
+        B = "https://services3.arcgis.com/Cdxz8r11hT0MGzg1/arcgis/rest/services/"
+        _gen_big_layer(B + "FISH_PLANTS/FeatureServer/0", "west-mt-fish-plants", "Montana's fish plants", 30, f1)
+        _gen_big_layer(B + "FISH_PLANTS_6YR_PLAN/FeatureServer/0", "west-mt-6yr-plan", "Montana's 6-year stocking plan", 30, f2)
+    elif state == "UT":
+        def f(r):
+            _gen_ev("UT", "UDWR fish stocking events 1979-2024", r.get("WTRNAM"), _epoch_day(r.get("STKDT")) or str(r.get("STKYR") or ""), r.get("COMMMON_NAME") or r.get("STRAIN"), r.get("FSQTY"),
+                    f"region {r.get('REGION') or ''}; strain {r.get('STRAIN') or ''}; size {r.get('FSLEN') or ''} in; {r.get('WaterType') or ''}")
+        _gen_big_layer("https://services.arcgis.com/ZzrwjTRez6FJiOq4/arcgis/rest/services/UDWR_Fish_Stocking_Events_1979_2024_VIEW/FeatureServer/2", "west-ut-events", "Utah's stocking events 1979-2024", 60, f)
+    elif state == "ID":
+        def get_():
+            rows, off = [], 0
+            while True:
+                time.sleep(2)
+                r = netfetch.request("GET", "https://idfg.idaho.gov/ifwis/fishingplanner/api/2.0/stocking/", params={"limit": 1000, "offset": off, "sort": "stocked", "order": "desc"},
+                                     headers={**UA, "Accept": "*/*"}, timeout=(20, 180))
+                if r.status_code != 200:
+                    raise RuntimeError(f"Idaho stocking API: HTTP {r.status_code}")
+                j = r.json()
+                part = j.get("rows", [])
+                rows += part
+                if not part or len(rows) >= int(j.get("total", 0)):
+                    return {"rows": rows}
+                off += len(part)
+        for r in (_kept("west-id-stocking-all", get_, "Idaho's stocking list", 14) or {}).get("rows", []):
+            d = pd.to_datetime(r.get("stocked"), format="%m/%d/%Y", errors="coerce")
+            _gen_ev("ID", "IDFG fishing planner stocking (all records)", r.get("name"), d.strftime("%Y-%m-%d") if pd.notna(d) else "", r.get("spp"), r.get("n"),
+                    f"{r.get('loc') or ''}; {r.get('trib') or ''}; {r.get('len') or ''}", "planned" if pd.notna(d) and d.date() > dt.date.today() else "actual")
+    elif state == "CA":
+        _ca_more()
+    elif state == "WA":
+        _wa_more()
+    elif state == "NM":
+        _nm_reports()
+
+
+def _ca_more():
+    """CDFW's xlsx of anadromous production releases (date, region, hatchery, species, stock, release region, numbers) and its translocation events."""
+    def get_():
+        return {"sheets": _xlsx_sheets(_gen_get("https://nrm.dfg.ca.gov/FileHandler.ashx?DocumentID=203214", "CDFW's anadromous releases xlsx", binary=True))}
+    for name, rows in (_kept("west-ca-anadromous-xlsx", get_, "CDFW's anadromous releases xlsx", 30) or {}).get("sheets", {}).items():
+        if not rows:
+            continue
+        head = {c: str(v) for c, v in rows[0].items()}
+        for r in rows[1:]:
+            v = {head.get(c, c): x for c, x in r.items() if x not in ("", None)}
+            num = next((x for k, x in v.items() if re.search(r"(?i)number|count|quantity|fish|released", k) and re.fullmatch(r"[\d.,]+", str(x))), "")
+            d = pd.to_datetime(float(v["Date"]), unit="D", origin="1899-12-30", errors="coerce") if re.fullmatch(r"[\d.]+", str(v.get("Date", ""))) else pd.NaT
+            _gen_ev("CA", "CDFW anadromous production releases (xlsx)", v.get("Hatchery", ""), d.strftime("%Y-%m-%d") if pd.notna(d) else str(v.get("Date", "")), v.get("Species"), num,
+                    "; ".join(f"{k}={x}" for k, x in v.items() if k not in ("Date", "Hatchery", "Species"))[:280])
+    def tr(r):
+        _gen_ev("CA", "CDFW translocation events", r.get("Removal_Water"), _epoch_day(r.get("Translocation_Date")) or str(r.get("Event_Year") or ""), r.get("Species_Translocated"), r.get("Total_Translocated"),
+                f"{r.get('Removal_County') or ''}; adults {r.get('Adults_Translocated') or ''}; juveniles {r.get('Juveniles_Translocated') or ''}")
+    for r in _arc_all("https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/Translocations_WFL1/FeatureServer/1"):
+        tr(r)
+
+
+def _wa_more():
+    """data.wa.gov's other two WDFW tables: Cowlitz hatchery adult plants (uxv7-rc56) as stock_events; the RMIS release records (cfma-aqzr) kept whole."""
+    for r in _soc_all("uxv7-rc56", "WDFW Cowlitz adult plants", "west-wa-uxv7", 14, "https://data.wa.gov/resource"):
+        d = next((str(v) for k, v in r.items() if re.search(r"(?i)date", k) and v), "")
+        _gen_ev("WA", "WDFW Tacoma Power Cowlitz hatchery adult plants", next((v for k, v in r.items() if re.search(r"(?i)(plant|release).*(site|location|water)|water|site", k) and v), ""),
+                d[:10], next((v for k, v in r.items() if re.search(r"(?i)species", k) and v), ""), next((v for k, v in r.items() if re.search(r"(?i)^(number|count|quantity|total)|number", k) and v), ""),
+                "; ".join(f"{k}={v}" for k, v in r.items() if v and not re.search(r"(?i):@", k))[:280])
+    rows = _soc_all("cfma-aqzr", "RMIS release records (WDFW)", "west-wa-cfma", 30, "https://data.wa.gov/resource")
+    if rows:
+        pd.DataFrame(rows).to_csv(os.path.join(NATIONAL, "wa_rmis_releases.csv.gz"), index=False)
+
+
+def _nm_reports():
+    """NMDGF's weekly stocking report PDFs (WordPress download manager list: each record's id gives the file)."""
+    def lst_():
+        j = netfetch.request("GET", "https://wildlife.dgf.nm.gov/wp-json/wp/v2/wpdmpro", params={"search": "stocking report", "per_page": 100, "_fields": "id,slug,date,title"},
+                             headers={**UA, "Accept": "*/*"}, timeout=(20, 120)).json()
+        return {"rows": [dict(id=x["id"], slug=x["slug"], date=x["date"][:10], title=html.unescape(x["title"]["rendered"])) for x in j]}
+    for x in (_kept("west-nm-report-list", lst_, "NMDGF's stocking report list", 7) or {}).get("rows", []):
+        for l in _pdf_lines(f"https://wildlife.dgf.nm.gov/download/{x['slug']}/?wpdmdl={x['id']}", f"west-nm-pdf-{x['id']}", f"NMDGF {x['title']}", 10 ** 6):
+            _gen_plan("NM", f"NMDGF {x['title']} ({x['date']})", "", l, "weekly stocking report PDF line", window=x["date"], year=int(x["date"][:4]))
+
+
+
 CA_PLAN = "https://nrm.dfg.ca.gov/FileHandler.ashx?DocumentID=74004"
 CA_SIZES = r"(?:Catchable|Sub-?catchable|Fingerling|Fry|Yearling|Brood(?:stock)?|Trophy|Adult|Advanced Fingerling)"
 def _ca_plan_rows():
@@ -4147,6 +4509,7 @@ def _plan_months(text):
 
 
 def _ca_plan():
+    _west("CA")
     import troutspecies
     d = _ca_plan_rows()
     if not d:
