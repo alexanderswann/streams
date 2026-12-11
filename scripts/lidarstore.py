@@ -68,12 +68,14 @@ DG_BOX = (-124.8, 41.9, -116.4, 46.35)
 USER_FETCHED = os.environ.get("USER_FETCHED", "/Users/mac/fishing-inbox/user-fetched")
 # ArcGIS ImageServers of bare-earth lidar DEMs, read like DOGAMI's mosaic (exportImage on the 2048 m grid) where a service's own
 # footprints hold ground: key -> (service URL, collection year, heights to metres, name). Added 2026-12-10 (elevation rows
-# v2): DWR's Oroville 2015 and State Water Project 2016 DEMs (feet).
+# v2): DWR's Oroville 2015 and State Water Project 2016 DEMs (feet), DGGS's Homer 2019 DTM (the Kenai's south edge, metres).
 AGS_SOURCES = {
     "dwr_oroville_2015": ("https://gis.water.ca.gov/arcgisimg/rest/services/elevation/Oroville_DEM_2015/ImageServer", 2015, 0.3048,
                           "DWR Oroville 2015 (Towill, three surveys)"),
     "dwr_swp_2016": ("https://gis.water.ca.gov/arcgisimg/rest/services/elevation/swp_2016_lidar/ImageServer", 2016, 0.3048,
                      "DWR State Water Project 2016 (Towill)"),
+    "dggs_homer_2019": ("https://maps.dggs.alaska.gov/arcgis/rest/services/elevation/homer_2019_dtm/ImageServer", 2019, 1.0,
+                        "DGGS Homer 2019 lidar DTM"),
 }
 UAV_BUCKET = "https://vtopendata-prd.s3.us-east-2.amazonaws.com"       # VCGI's open data: UVM's post-flood drone lidar DEMs
 UAV_PREFIX = "Elevation/Flooding/Lidar/"
