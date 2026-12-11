@@ -610,6 +610,9 @@ def _vt():
                           b.trout_stat.str.replace(" Only", "", regex=False).str.lower().str.capitalize() + " water",
                           brook=b.trout_stat.str.contains("Wild").values))
     s = fetch("vt_stock", f"{VT}/52", fields="Waterbody,Location,Town,Species")
+    _vt_archive()            # every year of the stocking search since 2009, kept (stock_events)
+    _vt_points_2023()        # the 2023 stocking stops, kept
+    trophy = _vt_plan()      # this year's trophy-trout streams: their planned weeks join their stocked season
     d = _vt_search()
     cnt = _vt_counts(d)
     # the full current list (Vermont's stocking search): each stocked stretch on its water inside its towns, its
@@ -639,9 +642,11 @@ def _vt():
             where_ = st_ or t_
             # (the dates stocked, 2026-12-03: the search gives each stocking's date; unused until then)
             dd_ = pd.to_datetime(g_.date, format="%m/%d/%y", errors="coerce").dropna()
+            hs_ = _halfmonths(dd_.dt.strftime("%Y-%m-%d")) if len(dd_) else ""
+            hs_ = "".join(sorted(set(hs_ + trophy.get(f"{_wkey(w_)}|{t_.lower()}", "")), key=lambda c: __import__("troutcal").CHARS.index(c)))
             sites.append(dict(water=w_, sp=sp_, where=where_, n=int(g_.n.sum()), key=f"VT{d['year']}|{_wkey(w_)}|{t_.lower()}",
                               last=dd_.max().strftime("%Y-%m-%d") if len(dd_) else None,
-                              hs=_halfmonths(dd_.dt.strftime("%Y-%m-%d")) if len(dd_) else None, geometry=geom))
+                              hs=hs_ or None, geometry=geom))
             placed.add(_wkey(w_))
         if sites:
             st = gpd.GeoDataFrame(sites, crs=CRS)
@@ -685,6 +690,24 @@ VT_STOCKING = "https://anrweb.vt.gov/FWD/FW/FishStockingSearch.aspx"
 _wkey = lambda n: re.sub(r"[^a-z ]", "", str(n).lower()).strip()
 
 
+def _vt_form(year, sched, county=""):
+    """(HTTP status, page, the search form's page) of one search of Vermont's stocking search: the form is fetched, then
+    posted with its session cookie, which the server requires (since 2026-12-10 a post without it answers HTTP 500)."""
+    time.sleep(3)
+    g = netfetch.request("GET", VT_STOCKING, headers=UA, timeout=(20, 120))
+    hid = dict(re.findall(r'<input type="hidden" name="([^"]+)" id="[^"]*" value="([^"]*)"', g.text))
+    data = {**{k: html.unescape(v) for k, v in hid.items()}, "ctl00$body$ddlYear": str(year), "ctl00$body$ddlWaterbody": "",
+            "ctl00$body$ddlTown": "", "ctl00$body$ddlSpecies": "", "ctl00$body$ddlCounty": county,
+            "ctl00$body$ddlSchedule": sched, "ctl00$body$btnSearch": "Search"}
+    r = netfetch.request("POST", VT_STOCKING, headers=UA, cookies=g.cookies, timeout=(20, 300), data=data)
+    return r.status_code, r.text, g.text
+
+
+def _vt_rows(t, year):
+    return [x for x in ([html.unescape(re.sub(r"<[^>]+>", "", c)).strip() for c in re.findall(r"<td[^>]*>(.*?)</td>", r_, re.S)]
+                        for r_ in re.findall(r"<tr[^>]*>(.*?)</tr>", t, re.S)) if len(x) == 11 and x[0] == str(year)]
+
+
 def _vt_search():
     """Vermont's stocking search (ANR, the statewide trout stockings since 2009, with the numbers planned and stocked):
     {"year", "kind" ("actual" / "planned"), "rows": [[year, water, towns, stretch, species, planned, actual, age, length,
@@ -694,15 +717,8 @@ def _vt_search():
         out = None
         for yr in (THIS_YEAR, THIS_YEAR - 1):
             for sched, kind in (("Completed Stockings", "actual"), ("Scheduled Stockings", "planned")):
-                h = netfetch.get(VT_STOCKING, headers=UA, timeout=(20, 120)).text
-                hid = dict(re.findall(r'<input type="hidden" name="([^"]+)" id="[^"]*" value="([^"]*)"', h))
-                data = {**{k: html.unescape(v) for k, v in hid.items()}, "ctl00$body$ddlYear": str(yr),
-                        "ctl00$body$ddlWaterbody": "", "ctl00$body$ddlTown": "", "ctl00$body$ddlSpecies": "",
-                        "ctl00$body$ddlCounty": "", "ctl00$body$ddlSchedule": sched, "ctl00$body$btnSearch": "Search"}
-                t = netfetch.post(VT_STOCKING, headers=UA, timeout=(20, 300), data=data).text
-                rows = [[html.unescape(re.sub(r"<[^>]+>", "", c)).strip() for c in re.findall(r"<td[^>]*>(.*?)</td>", r_, re.S)]
-                        for r_ in re.findall(r"<tr[^>]*>(.*?)</tr>", t, re.S)]
-                rows = [r_ for r_ in rows if len(r_) == 11 and r_[0] == str(yr)]
+                code, t, _ = _vt_form(yr, sched)
+                rows = _vt_rows(t, yr) if code == 200 else []
                 if rows:
                     out = dict(year=yr, kind=kind, rows=rows)
                     break
@@ -737,6 +753,329 @@ def _vt_counts(d):
     return {k: (n, d["year"], d["kind"]) for k, n in tot.items()}
 
 
+
+# ---- Vermont and Virginia: the rest of their stocking records (gap #11's follow-up, 2026-12-10) ----
+# Each source below is read and kept: stockings in stock_events (planned ones marked "planned"), plans and program
+# lists in stock_plans, notices in stock_notices. Only Vermont's 2026 trophy-stream plan adds to the map (the
+# stocked season of the waters it names); the rest is stored for later, as the user asked ("store everything").
+VT_PLAN = "https://anrweb.vt.gov/FWD/FW/FishStockingSchedule.aspx"
+VT_POINTS_2023 = "https://services5.arcgis.com/Uzks6LSde6r23wwG/arcgis/rest/services/2023_Stocking_Points/FeatureServer/0"
+VT_FIRST_YEAR = 2009        # the stocking search's first year
+VT_SEED = os.path.normpath(os.path.join(NATIONAL, "..", "..", "seed", "vt"))
+VA_PLAN = "https://dwr.virginia.gov/wp-content/uploads/media/catchable-trout-stocking-plan.pdf"
+VA_PAGES = {"monthly": "https://dwr.virginia.gov/fishing/trout/monthly-trout-stocking-schedule/",
+            "preannounced": "https://dwr.virginia.gov/fishing/trout/pre-announced-trout-stocking/",
+            "youth": "https://dwr.virginia.gov/fishing/trout/youth-only-stocked-trout-program/",
+            "urban": "https://dwr.virginia.gov/fishing/trout/urban/",
+            "fingerling": "https://dwr.virginia.gov/fishing/trout/fingerling-stocking-program/",
+            "walleye": "https://dwr.virginia.gov/fishing/forecasts-and-reports/walleye-and-saugeye-production-and-stocking/"}
+VA_ALERTS = "https://dwr.virginia.gov/wp-json/wp/v2/alerts"
+VA_WARMWATER = "https://dwr.virginia.gov/wp-content/uploads/media/{y}-Warmwater-Stocking-Summary.pdf"
+VA_WARMWATER_FIRST = 2017
+VA_SEED = os.path.normpath(os.path.join(NATIONAL, "..", "..", "seed", "va"))
+
+
+def _kept(key, fetch_, what, days, seed=None):
+    """netfetch's copy of `key` while younger than `days`, else a fresh read kept as the last good copy; on failure that
+    copy, else `seed` (a file in data/seed, read by seed()), else None, with a NOTE. A network drop with neither copy
+    nor seed stops the step, as for every source."""
+    try:
+        return netfetch.fresh_copy(key, days) or netfetch.last_good(key, fetch_, what)
+    except netfetch.NetworkDown:
+        if seed is None:
+            raise
+        d = seed()
+        if d is None:
+            raise
+        print(f"NOTE: {what} not read (the network is down); its seed copy is used (data/seed)")
+        return d
+    except (RuntimeError, requests.RequestException, ValueError, KeyError) as e:
+        d = seed() if seed else None
+        print(f"NOTE: {what} not read ({netfetch._short(e)})" + ("; its seed copy is used (data/seed)" if d else ""))
+        return d
+
+
+def _page_lines(t):
+    """The visible lines of a DWR page's main content."""
+    t = re.sub(r"<style.*?</style>|<script.*?</script>|<header.*?</header>|<footer.*?</footer>", "", t, flags=re.S)
+    m = re.search(r"<main.*?</main>", t, re.S)
+    t = m.group(0) if m else t
+    return [l.strip() for l in html.unescape(re.sub(r"<[^>]+>", "\n", t)).splitlines() if l.strip()]
+
+
+def _vt_archive():
+    """Vermont's stocking search, every year from VT_FIRST_YEAR (completed stockings: the numbers stocked and the
+    date), and this year's scheduled stockings too, all species, into stock_events. A past year is read once and kept,
+    this year's each week; a year a request, a few seconds apart."""
+    for y in range(VT_FIRST_YEAR, THIS_YEAR + 1):
+        for sched, status in (("Completed Stockings", "actual"),) + ((("Scheduled Stockings", "planned"),) if y == THIS_YEAR else ()):
+            def fetch_(y=y, sched=sched):
+                def ask(county):
+                    """The search's rows for a year (and a county), or None where the server errors; and the form page."""
+                    code, t, h = _vt_form(y, sched, county)
+                    return (_vt_rows(t, y) if code == 200 and "ddlYear" in t else None), h
+                rows, h = ask("")
+                if rows is not None:
+                    return {"rows": rows}
+                m = re.search(r'<select name="ctl00\$body\$ddlCounty".*?</select>', h, re.S)
+                counties = [c for c in re.findall(r'value="([^"]+)"', m.group(0))] if m else []
+                rows, failed = [], []
+                for c in counties:
+                    r_, _ = ask(c)
+                    if r_ is None:
+                        failed.append(c)
+                    else:
+                        rows += r_
+                seen, uniq = set(), []
+                for r_ in rows:                          # (a stocking listed under two counties is one stocking)
+                    if tuple(r_) not in seen:
+                        seen.add(tuple(r_))
+                        uniq.append(r_)
+                if not uniq:
+                    raise RuntimeError(f"Vermont's stocking search: {y} gave no rows")
+                d_ = {"rows": uniq}
+                return netfetch.Partial(d_, f"counties {', '.join(failed)} refused") if failed else d_
+            d = _kept(f"vt-stocking-{y}-{status}", fetch_, f"Vermont's stocking search ({y}, {status})",
+                      7 if y == THIS_YEAR else 10 ** 6)
+            for r_ in (d or {}).get("rows", []):
+                when = pd.to_datetime(r_[9], format="%m/%d/%y", errors="coerce")
+                _events.append(dict(state="VT", source="Vermont's stocking search", water=r_[1], where=(r_[3] or r_[2]).replace("\xa0", " ").strip(),
+                                    date=when.strftime("%Y-%m-%d") if pd.notna(when) else str(y), species=r_[4],
+                                    number=pd.to_numeric(str(r_[6] if status == "actual" else r_[5]).replace(",", ""), errors="coerce"),
+                                    status=status))
+
+
+def _vt_plan():
+    """Vermont's Proposed Stocking Plan (Fish Stocking Schedule page): the trophy-trout streams with their week-of dates
+    and planned 2-year-old fish, the trophy lakes and ponds with their planned numbers. The streams' weeks go to
+    stock_events (planned) and plans; the lakes to plans. {"<water key>|<town>": half-months} for the streams (_vt
+    adds them to those waters' stocked season)."""
+    def fetch_():
+        t = netfetch.get(VT_PLAN, headers=UA, timeout=(20, 120)).text
+        L = [l.strip() for l in html.unescape(re.sub(r"<[^>]+>", "\n", re.sub(r"<style.*?</style>|<script.*?</script>", "", t, flags=re.S))).splitlines() if l.strip()]
+        yr = re.search(r"Proposed Stocking Plan for (\d{4})", " ".join(L))
+        if not yr or "Trophy Trout Stream Stocking" not in L:
+            raise RuntimeError("Vermont's stocking plan: no plan tables on the page")
+        return {"year": int(yr.group(1)), "lines": L}
+    def seed_():
+        f = os.path.join(VT_SEED, "stocking_plan_%d_lines.txt" % THIS_YEAR)
+        return {"year": THIS_YEAR, "lines": [l.rstrip("\n") for l in open(f)]} if os.path.exists(f) else None
+    d = _kept("vt-stocking-plan", fetch_, "Vermont's proposed stocking plan", 7, seed_)
+    out = {}
+    if not d:
+        return out
+    L, y = d["lines"], d["year"]
+    i = L.index("Trophy Trout Stream Stocking")
+    j = L.index("Trophy Trout Lakes and Pond Stocking") if "Trophy Trout Lakes and Pond Stocking" in L else len(L)
+    k = i + 1
+    while k < j and L[k] != "Total":
+        k += 1
+    k += 1
+    while k + 2 < j:                             # water, town, weeks, then the numbers up to the next water
+        water, town, weeks = L[k], L[k + 1], L[k + 2]
+        nums, k = [], k + 3
+        while k < j and re.fullmatch(r"[\d,]+", L[k]):
+            nums.append(int(L[k].replace(",", "")))
+            k += 1
+        days = [pd.Timestamp(f"{y}-{a}-{b}") for a, b in re.findall(r"(\d{1,2})/(\d{1,2})", weeks)]
+        for dd in days:
+            _events.append(dict(state="VT", source="Vermont's proposed stocking plan (trophy trout streams)", water=water,
+                                where=town, date=dd.strftime("%Y-%m-%d"), species="2YR trout",
+                                number=(nums[-1] / len(days)) if nums else np.nan, status="planned"))
+        _plans.append(dict(state="VT", source="Vermont's proposed stocking plan", year=y, water=water, where=town,
+                           program="trophy trout stream", window=weeks, flags="", species=f"{nums[-1] if nums else ''} 2YR trout"))
+        out[f"{_wkey(water)}|{town.lower()}"] = _halfmonths([dd.strftime("%Y-%m-%d") for dd in days])
+    k = j + 1
+    while k < len(L) and L[k] != "Number Planned":
+        k += 1
+    k += 1
+    while k + 3 < len(L) and re.fullmatch(r"[\d,]+", L[k + 3]):
+        _plans.append(dict(state="VT", source="Vermont's proposed stocking plan", year=y, water=L[k], where=L[k + 1],
+                           program="trophy trout lake or pond", window="", flags="", species=f"{L[k + 3]} {L[k + 2]}"))
+        k += 4
+    return out
+
+
+def _vt_points_2023():
+    """Vermont F&W's 2023 stocking stops (ArcGIS: water, stop, species, fish per stop, age class): kept in
+    stock_events with the year only. Not placed: 2023 is outside the stocking window the map reads (STOCK_YEARS)."""
+    g = _try("vt_stock_points_2023", VT_POINTS_2023, fields="Wtrbdy_Name,Stop_Number,Stop_description,Species,Fish,Age_Class")
+    for r in g.itertuples() if len(g) else []:
+        _events.append(dict(state="VT", source="Vermont F&W 2023 stocking stops", water=r.Wtrbdy_Name,
+                            where=f"stop {r.Stop_Number}: {r.Stop_description or ''}".strip(), date="2023",
+                            species=f"{r.Species or ''} {r.Age_Class or ''}".strip(),
+                            number=pd.to_numeric(r.Fish, errors="coerce"), status="actual"))
+
+
+def _va_plan_rows(raw):
+    """DWR's Catchable Trout Stocking Plan PDF -> [county, water, category, flags], read by position: three columns of
+    county blocks, a water's name on the left and its category (A B C U CR DH +) and flags on the right."""
+    import io as io_, pypdf
+    rows = []
+    for page in pypdf.PdfReader(io_.BytesIO(raw)).pages:
+        frags = []
+        def v(text, cm, tm, fd, fs):
+            if text.strip():
+                frags.append((tm[4] * cm[0] + cm[4], tm[5] * cm[3] + cm[5], text.strip()))
+        page.extract_text(visitor_text=v)
+        head = lambda t: re.fullmatch(r"[A-Z .']+ (COUNTY|CITY)", re.sub(r"\s+", " ", t))
+        for lo, hi in ((0, 200), (200, 370), (370, 1000)):
+            cf = [f for f in frags if lo <= f[0] < hi]
+            tops = [f[1] for f in cf if head(f[2])]
+            if not tops:
+                continue
+            lines = {}
+            for x, y, t in sorted([f for f in cf if f[1] <= max(tops) + 1], key=lambda f: (-f[1], f[0])):
+                k = next((k for k in lines if abs(k - y) <= 2.0), y)
+                lines.setdefault(k, []).append((x, t))
+            county, pend = None, None
+            for y in sorted(lines, reverse=True):
+                parts = sorted(lines[y])
+                txt = re.sub(r"\s+", " ", " ".join(t for _, t in parts))
+                if head(txt):
+                    county, pend = re.sub(r"\b([A-Z]) ([A-Z]{2,})", r"\1\2", txt).title(), None
+                    continue
+                name = " ".join(t for x, t in parts if x < lo + 100)
+                m = re.match(r"^(A|B|C|U|CR|DH|\+)(?=\s|$)\s*(.*)$", " ".join(t for x, t in parts if x >= lo + 100).strip())
+                if not m:
+                    if name:
+                        pend = (pend + " " + name) if pend else name
+                    continue
+                full = ((pend + " ") if pend and name.startswith("(") else "") + name if name else (pend or "")
+                pend = None
+                if county and full:
+                    flags = re.sub(r"\s+", " ", m.group(2) + (" *" if "*" in full else "")).strip()
+                    full = re.sub(r"\b([A-Z]) ([a-z]{2,})", r"\1\2", re.sub(r"\s*\*+\s*", " ", full)).strip()
+                    rows.append([county, full, m.group(1), flags])
+    return rows
+
+
+_VA_CAT = {"A": "stocked 8 times, Oct 1 to May 31", "B": "stocked 5 times, Oct 1 to May 15",
+           "C": "stocked 3 times, Oct 1 to Apr 30", "CR": "catch and release, stocked 3 times, Oct 1 to May 31",
+           "DH": "delayed harvest, stocked 3 times", "U": "urban water, stocked 5 times, Nov 1 to Apr 15",
+           "+": "stocked outside the fee-fishing season"}
+
+
+def _va_more():
+    """Virginia DWR's other stocking records, all kept, none placed (the daily archive, _va_dated, places the waters
+    and their dates): the Catchable Trout Stocking Plan (each water's category: how often and when it is stocked; a
+    seed of it in data/seed/va), the Monthly Trout Stocking Schedule (next month's planned dates), the pre-announced
+    stockings, the Youth-Only waters (address and dates), the Urban Program waters, the walleye and saugeye waters,
+    the Warmwater Stocking Summaries (every year from VA_WARMWATER_FIRST: water, county, date, number per species; none
+    of them trout), and DWR's alerts (stocking notices). The Fingerling Program page names no waters (kept as a note)."""
+    def seed_plan():
+        f = os.path.join(VA_SEED, "catchable_trout_stocking_plan_2026.csv")
+        return {"year": 2026, "rows": pd.read_csv(f, dtype=str, keep_default_na=False).values.tolist()} if os.path.exists(f) else None
+    def plan_():
+        raw = netfetch.get(VA_PLAN, headers=UA, timeout=(20, 180)).content
+        rows = _va_plan_rows(raw)
+        if len(rows) < 50:
+            raise RuntimeError(f"Virginia's stocking plan: only {len(rows)} waters read")
+        import io as io_, pypdf
+        yr = re.search(r"(\d{4}) Catchable Trout Stocking Plan", pypdf.PdfReader(io_.BytesIO(raw)).pages[0].extract_text() or "")
+        return {"year": int(yr.group(1)) if yr else THIS_YEAR, "rows": rows}
+    d = _kept("va-stocking-plan", plan_, "Virginia DWR's catchable trout stocking plan", 30, seed_plan)
+    for c, w, cat, fl in (d or {}).get("rows", []):
+        _plans.append(dict(state="VA", source="Virginia DWR's catchable trout stocking plan", year=d["year"], water=w,
+                           where=c, program=f"category {cat}", window=_VA_CAT.get(cat, ""), flags=fl, species="trout"))
+    pages = {}
+    for k, url in VA_PAGES.items():
+        def page_(url=url):
+            time.sleep(3)
+            return {"lines": _page_lines(netfetch.get(url, headers=UA, timeout=(20, 120)).text)}
+        pages[k] = (_kept(f"va-page-{k}", page_, f"Virginia DWR's {k} stocking page", 7) or {}).get("lines", [])
+    L = pages["monthly"]                      # date, water, county
+    for i in range(len(L) - 2):
+        if re.fullmatch(r"\d{2}/\d{2}/\d{4}", L[i]):
+            _events.append(dict(state="VA", source="Virginia DWR's monthly trout stocking schedule", water=re.sub(r"\s*\[.*?\]", "", L[i + 1]).strip(),
+                                where=L[i + 1], date=pd.to_datetime(L[i], format="%m/%d/%Y").strftime("%Y-%m-%d"),
+                                species="trout", number=np.nan, status="planned"))
+    L = pages["preannounced"]                 # water (and its place, on one or two lines), date
+    i = next((n for n, l in enumerate(L) if l == "Stocking Date"), len(L)) + 1
+    buf = []
+    for l in L[i:]:
+        m = re.fullmatch(r"([A-Z][a-z]+ \d{1,2}),\s*(\d{4})", l.replace(", ", ","). replace(",", ", "))
+        if m:
+            w = " ".join(buf)
+            _events.append(dict(state="VA", source="Virginia DWR's pre-announced trout stockings", water=re.split(r"\s*[–(-]", w)[0].strip(),
+                                where=w, date=pd.to_datetime(l.replace(",", ", ").replace("  ", " "), errors="coerce").strftime("%Y-%m-%d"),
+                                species="trout", number=np.nan, status="planned"))
+            buf = []
+        else:
+            buf.append(l)
+    L = pages["youth"]                        # "Water (Town), address" then "April 1; April 16; ..."
+    i = next((n for n, l in enumerate(L) if l.startswith("Water (Street Address)")), len(L)) + 2
+    for n in range(i, len(L) - 1):
+        if re.match(r"^[A-Z][a-z]+ \d{1,2}(;|$)", L[n + 1]) and not re.match(r"^[A-Z][a-z]+ \d{1,2}(;|$)", L[n]):
+            w = L[n]
+            for dd in re.findall(r"([A-Z][a-z]+ \d{1,2})", L[n + 1]):
+                _events.append(dict(state="VA", source="Virginia DWR's youth-only stocked trout waters", water=re.split(r"\s*[–(,]", w)[0].strip(),
+                                    where=w, date=pd.to_datetime(f"{dd} {THIS_YEAR}", errors="coerce").strftime("%Y-%m-%d"),
+                                    species="trout", number=np.nan, status="planned"))
+            _plans.append(dict(state="VA", source="Virginia DWR's youth-only stocked trout program", year=THIS_YEAR,
+                               water=re.split(r"\s*[–(,]", w)[0].strip(), where=w, program="youth only (15 and under)",
+                               window="Apr 1 to Jun 15, stocked 3 times", flags="", species="trout"))
+    L = pages["urban"]                        # water, (city)
+    i = next((n for n, l in enumerate(L) if l.startswith("Urban Program Waters (")), len(L)) + 1
+    for n in range(i, len(L) - 1, 2):
+        if L[n + 1].startswith("("):
+            _plans.append(dict(state="VA", source="Virginia DWR's urban program waters", year=THIS_YEAR, water=L[n],
+                               where=L[n + 1].strip("()"), program="urban", window="Nov 1 to Apr 30", flags="", species="trout"))
+    for l in pages["walleye"]:
+        if re.search(r"(?i)\b(river|lake|reservoir)\b", l) and len(l) < 60 and not l.endswith(":"):
+            _plans.append(dict(state="VA", source="Virginia DWR's walleye and saugeye stocking", year=THIS_YEAR, water=l,
+                               where="", program="walleye / saugeye", window="", flags="", species="walleye, saugeye"))
+    if pages["fingerling"]:
+        _plans.append(dict(state="VA", source="Virginia DWR's fingerling stocking program", year=THIS_YEAR, water="",
+                           where="", program="fingerling (sub-catchable trout once a year)", window="",
+                           flags="the page names no waters", species="trout"))
+    for y in range(VA_WARMWATER_FIRST, THIS_YEAR + 1):    # one PDF a year; a missing year (not yet posted) is skipped
+        def ww_(y=y):
+            import io as io_, pypdf
+            time.sleep(3)
+            r = netfetch.request("GET", VA_WARMWATER.format(y=y), headers=UA, timeout=(20, 180))
+            if r.status_code == 404:                  # not posted yet (the summary comes after the year)
+                return {"rows": []}
+            if r.status_code != 200:
+                raise RuntimeError(f"Virginia's warmwater summary {y}: HTTP {r.status_code}")
+            out, sp = [], ""
+            for pg in pypdf.PdfReader(io_.BytesIO(r.content)).pages:
+                for l in (pg.extract_text() or "").splitlines():
+                    l = l.strip()
+                    m = re.match(r"^(.+?)\s+(\d{1,2}/\d{1,2}/?\d{2,4})\s+([\d,]+)\s*$", l)       # (the PDFs have typos: "6/182024")
+                    if m:
+                        out.append([sp, m.group(1), m.group(2), m.group(3).replace(",", "")])
+                    elif re.fullmatch(r"[A-Z][A-Z ()/&0-9.\-]{3,}", l):
+                        sp = l
+            return {"rows": out}
+        d = _kept(f"va-warmwater-{y}", ww_, f"Virginia DWR's warmwater stocking summary ({y})", 10 ** 6 if y < THIS_YEAR - 1 else 30)
+        for sp, wc, day, n in (d or {}).get("rows", []):
+            mm = re.match(r"^(\d{1,2})/(\d{1,2})/?(\d{4}|\d{2})$", day)
+            when = pd.to_datetime(f"{mm.group(3) if len(mm.group(3)) == 4 else '20' + mm.group(3)}-{int(mm.group(1)):02d}-{int(mm.group(2)):02d}",
+                                  errors="coerce") if mm else pd.NaT
+            if pd.notna(when) and abs(when.year - y) > 1:       # a mistyped year: the summary's own
+                when = pd.NaT
+            _events.append(dict(state="VA", source="Virginia DWR's warmwater stocking summary", water=wc, where=wc,
+                                date=when.strftime("%Y-%m-%d") if pd.notna(when) else str(y),
+                                species=sp.title(), number=pd.to_numeric(n, errors="coerce"), status="actual"))
+    def alerts_():
+        out = []
+        for pg in range(1, 20):
+            time.sleep(2)
+            r = netfetch.fetch("GET", VA_ALERTS, headers=UA, timeout=(20, 120), params={"per_page": 100, "page": pg},
+                               ok=lambda r_: r_.status_code in (200, 400))
+            if r.status_code == 400:
+                break
+            js = r.json()
+            if not js:
+                break
+            out += [dict(date=a.get("date", "")[:10], title=html.unescape(a.get("title", {}).get("rendered", "")),
+                         link=a.get("link", ""), text=html.unescape(re.sub(r"<[^>]+>", " ", a.get("content", {}).get("rendered", "")))[:4000])
+                    for a in js]
+        return {"rows": out}
+    for a in (_kept("va-alerts", alerts_, "Virginia DWR's alerts", 1) or {}).get("rows", []):
+        _notices.append(dict(state="VA", source="Virginia DWR's alerts", **a))
+
 # ---- Virginia ----
 VA = "https://services.dwr.virginia.gov/arcgis/rest/services/HUB_Layers"
 def _va():
@@ -751,6 +1090,7 @@ def _va():
                                       for k, s in zip(c.CLASS_1, spp)],
                           brook=[str(v).upper().startswith("Y") for v in c.BROOK]))
     ev += _va_dated()        # first: a reach both read takes its dated stockings (stocked.attrs keeps the first of equals)
+    _va_more()               # the plan, schedules, program lists, warmwater summaries and alerts: kept, not placed
     code = {"PNT": "put-and-take", "DH": "delayed harvest", "SR": "special regulation", "WT": "wild trout water also stocked"}
     # The reaches layer lists wild trout water (WT) beside the stocked reaches, most of it never stocked: its species
     # flags and stocking frequency are empty there (117 WT reaches statewide, 94 of 236 reaches in the Lexington map's
@@ -1581,6 +1921,8 @@ def _idfg_stocking():
 # latest year's count where the report gives counts) and its records name the species stocked; every water the report
 # names is a row of the map's full lists, under the report's own name, for stocking_recall.py.
 _events = []       # every stocking the per-water reports give, every species (stock_events(); the map reads trout)
+_plans = []        # the agencies' stocking plans and program lists, by water (stock_plans(): kept, read by no map step)
+_notices = []      # the agencies' stocking notices (stock_notices(): kept, read by no map step)
 
 
 def stock_events():
@@ -2686,7 +3028,7 @@ def _load():
     global _done
     if _done is None:
         ev, wa = [], []
-        del _stk[:], _sal_ev[:], _sal_wa[:], _lists[:], _events[:]
+        del _stk[:], _sal_ev[:], _sal_wa[:], _lists[:], _events[:], _plans[:], _notices[:]
         for src, fn in _BY_SOURCE + (("streamnet", _streamnet),):
             if has(src) if src != "streamnet" else any(has(x) for x in _SN_STATES):
                 before, k0, s0, w0 = netfetch.stale_names(), len(_stk), len(_sal_ev), len(_sal_wa)
@@ -2699,6 +3041,23 @@ def _load():
                 _sal_wa[w0:] = [netfetch.tag(x, "Designation", *old) for x in _sal_wa[w0:]]
         _done = (ev, wa)
     return _done
+
+
+def stock_plans():
+    """The agencies' stocking plans and program lists (the user, 2026-12-03: store everything): state, source, year,
+    water, where, program (a category or program), window (when its stockings fall), flags, species. Kept beside
+    stock_events (11_context.py: stock_plans.csv); no map step reads them."""
+    _load()
+    cols = ["state", "source", "year", "water", "where", "program", "window", "flags", "species"]
+    return pd.DataFrame(_plans, columns=cols) if _plans else pd.DataFrame(columns=cols)
+
+
+def stock_notices():
+    """The agencies' stocking notices (Virginia DWR's alerts: cancellations, changed dates, urban stockings): state,
+    source, date, title, link, text. Kept; no map step reads them."""
+    _load()
+    cols = ["state", "source", "date", "title", "link", "text"]
+    return pd.DataFrame(_notices, columns=cols) if _notices else pd.DataFrame(columns=cols)
 
 
 def stock_lists():
