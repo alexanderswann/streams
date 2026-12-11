@@ -245,6 +245,11 @@ def records(area_m, usgs):
                              lat=c["lat"], lon=c["lon"]))
             if c["id"] in dv:
                 daily.append(dv[c["id"]].assign(site=rows[-1]["site"]))
+    # the state, utility and agency networks of gauge_networks.csv (gaugenets.py, 2026-12-10); their temperature and stage go
+    # into tables of their own
+    import gaugenets
+    _r, _d = gaugenets.records(a4, usgs, rows)
+    rows, daily = rows + _r, daily + _d
     st = pd.DataFrame(rows, columns=["site", "source", "operator", "name", "kind", "area_km2", "comid", "live", "lat", "lon"])
     keep = _not_usgs(st, usgs)
     print(f"stations of other operators: {len(st)} ({st.source.value_counts().to_dict()}), {int((~keep).sum())} of them "
