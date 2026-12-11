@@ -65,7 +65,19 @@ DG_TILE = 2048
 DG_BOX = (-124.8, 41.9, -116.4, 46.35)
 # files the user fetched by hand where a source is behind a form, key or bot block (playbook: needs_user):
 # <USER_FETCHED>/<state>/<source>_lidar*/<project>_<year>/*.tif|*.img, bare-earth rasters in any CRS
-USER_FETCHED = os.environ.get("USER_FETCHED", "/Users/mac/fishing-inbox/user-fetched")      # the mosaic's extent (lon, lat): a map outside it never asks
+USER_FETCHED = os.environ.get("USER_FETCHED", "/Users/mac/fishing-inbox/user-fetched")
+# ArcGIS ImageServers of bare-earth lidar DEMs, read like DOGAMI's mosaic (exportImage on the 2048 m grid) where a service's own
+# footprints hold ground: key -> (service URL, collection year, heights to metres, name). Added 2026-12-10 (elevation rows
+# v2): DWR's Oroville 2015 and State Water Project 2016 DEMs (feet).
+AGS_SOURCES = {
+    "dwr_oroville_2015": ("https://gis.water.ca.gov/arcgisimg/rest/services/elevation/Oroville_DEM_2015/ImageServer", 2015, 0.3048,
+                          "DWR Oroville 2015 (Towill, three surveys)"),
+    "dwr_swp_2016": ("https://gis.water.ca.gov/arcgisimg/rest/services/elevation/swp_2016_lidar/ImageServer", 2016, 0.3048,
+                     "DWR State Water Project 2016 (Towill)"),
+}
+UAV_BUCKET = "https://vtopendata-prd.s3.us-east-2.amazonaws.com"       # VCGI's open data: UVM's post-flood drone lidar DEMs
+UAV_PREFIX = "Elevation/Flooding/Lidar/"
+_ZF_FIXED = {}                    # url -> heights to metres, where a source states it (its CRS says feet for metre heights)      # the mosaic's extent (lon, lat): a map outside it never asks
 MAX_CELL_M = 3.0         # a gap-fill tile coarser than this (after its overviews) is no lidar ground: never read
 MIN_FREE_GB = 22         # stop downloading when the store's drive (or the main disk) would fall under this
 
@@ -105,6 +117,8 @@ def path_of(url):
         proj = "PC/" + url[6:].split("/")[0]
     elif url.startswith("dogami://"):              # DOGAMI/<raster id>_<survey>/<ix>_<iy>.tif
         proj = "DOGAMI/" + url[9:].split("/")[0]
+    elif url.startswith("agsimg://"):              # AGS/<key>/<ix>_<iy>.tif
+        proj = "AGS/" + url[9:].split("/")[0]
     elif url.startswith("file://"):                # USER/<source>_<project>: a download the user made by hand
         proj = "USER/" + "_".join(url[7:].split("/")[-3:-1])
     elif "noaa-nos-coastal-lidar-pds" in url and "/dem/" in url:
@@ -123,7 +137,8 @@ def is_pc(url):
 
 
 def is_dg(url):
-    return url.startswith("dogami://")
+    """A tile on the 2048 m grid made here from an ArcGIS ImageServer: DOGAMI's mosaic (dogami://) or a registered one (agsimg://)."""
+    return url.startswith(("dogami://", "agsimg://"))
 
 
 def is_grid(url):
@@ -221,6 +236,7 @@ def _remote_meta(url):
     else:
         with rasterio.open(_src_path(url)) as s:
             level, zf, cell = _src_info(s)
+        zf = _ZF_FIXED.get(url, zf)
     with _open_remote(url, level) as s:
         m = (s.crs, s.transform, s.width, s.height, s.nodata, level, zf, cell)
     with _meta_lock:
@@ -488,17 +504,24 @@ def _fetch_dg(url, have, miss):
     import netfetch
     from rasterio.io import MemoryFile
     name, ix, iy, T = _pc_grid(url)
-    oid = int(name.split("_", 1)[0])
+    if url.startswith("agsimg://"):                # a registered service: no source raster to lock, its own heights unit
+        service, _y, zf_, _nm = AGS_SOURCES[name]
+        rule = None
+    else:
+        service, zf_ = DOGAMI, 0.3048
+        oid = int(name.split("_", 1)[0])
+        rule = json.dumps({"mosaicMethod": "esriMosaicLockRaster", "lockRasterIds": [oid]})
     n = DG_TILE // PC_RES
     c0, c1 = min(b[0] for b in miss) * PC_BLOCK, (max(b[0] for b in miss) + 1) * PC_BLOCK
     r0, r1 = min(b[1] for b in miss) * PC_BLOCK, (max(b[1] for b in miss) + 1) * PC_BLOCK
     x0, y1 = T * (c0, r0)
     x1, y0 = T * (c1, r1)
-    rule = json.dumps({"mosaicMethod": "esriMosaicLockRaster", "lockRasterIds": [oid]})
-    r = netfetch.get(f"{DOGAMI}/exportImage", timeout=300, params=dict(
-        bbox=f"{x0},{y0},{x1},{y1}", bboxSR=3857, imageSR=3857, size=f"{c1 - c0},{r1 - r0}", format="tiff",
-        pixelType="F32", noData=NODATA, noDataInterpretation="esriNoDataMatchAny",
-        interpolation="RSP_BilinearInterpolation", mosaicRule=rule, f="image"))
+    prm = dict(bbox=f"{x0},{y0},{x1},{y1}", bboxSR=3857, imageSR=3857, size=f"{c1 - c0},{r1 - r0}", format="tiff",
+               pixelType="F32", noData=NODATA, noDataInterpretation="esriNoDataMatchAny",
+               interpolation="RSP_BilinearInterpolation", f="image")
+    if rule:
+        prm["mosaicRule"] = rule
+    r = netfetch.get(f"{service}/exportImage", timeout=300, params=prm)
     r.raise_for_status()
     if not r.content[:4] in (b"II*\x00", b"MM\x00*"):
         raise RuntimeError(f"DOGAMI exportImage: no image ({r.text[:120]})")
@@ -507,7 +530,7 @@ def _fetch_dg(url, have, miss):
     g = np.full((n, n), NODATA, np.float32)
     h_, w_ = min(a.shape[0], r1 - r0), min(a.shape[1], c1 - c0)
     part = a[:h_, :w_]
-    part = np.where((part <= -1000) | (part == NODATA) | ~np.isfinite(part), NODATA, np.round(part * 0.3048, 2))
+    part = np.where((part <= -1000) | (part == NODATA) | ~np.isfinite(part), NODATA, np.round(part * zf_, 2))
     g[r0:r0 + h_, c0:c0 + w_] = part
     got = {(bx_, by_): g[by_ * PC_BLOCK:(by_ + 1) * PC_BLOCK, bx_ * PC_BLOCK:(bx_ + 1) * PC_BLOCK] for bx_, by_ in miss}
     p = path_of(url)
@@ -517,6 +540,114 @@ def _fetch_dg(url, have, miss):
                 predictor=3, zlevel=6, sparse_ok=True)
     _write_tile(p, prof, have, got, PC_BLOCK, url)
     return len(got)
+
+
+def _ags_footprint(key):
+    """The union of a registered ImageServer's own catalogue footprints in EPSG:3857 (a service's bounding box can span a
+    state: SWP 2016 runs along an aqueduct), kept beside the store."""
+    import netfetch
+    from shapely.geometry import Polygon
+    home = f"{STORE}/_index/ags" if store_ok() else None
+    p = f"{home}/{key}.json" if home else None
+    if p and os.path.exists(p) and time.time() - os.path.getmtime(p) < REFRESH_DAYS * 86400:
+        try:
+            return shapely.from_wkb(bytes.fromhex(json.load(open(p))["wkb"]))
+        except (ValueError, KeyError):
+            pass
+    service = AGS_SOURCES[key][0]
+    polys, off = [], 0
+    while True:
+        r = netfetch.get(f"{service}/query", timeout=300, params=dict(where="1=1", outFields="OBJECTID", returnGeometry="true",
+                                                                       outSR=3857, f="json", resultOffset=off, resultRecordCount=500))
+        r.raise_for_status()
+        j = r.json()
+        if "error" in j:
+            raise RuntimeError(f"{key} query: {j['error']}")
+        for f in j.get("features", []):
+            polys += [Polygon(rg) for rg in f["geometry"]["rings"]]
+        if not j.get("exceededTransferLimit"):
+            break
+        off += 500
+    fp = shapely.make_valid(shapely.union_all(polys))
+    if p:
+        os.makedirs(home, exist_ok=True)
+        with open(f"{p}.{os.getpid()}.tmp", "w") as f:
+            json.dump(dict(wkb=shapely.to_wkb(fp).hex()), f)
+        os.replace(f"{p}.{os.getpid()}.tmp", p)
+    return fp
+
+
+def _ags_tiles(bounds_ll):
+    """Tile rows (2048 m grid cells under a registered service's footprints) over the box."""
+    from pyproj import Transformer
+    w, s, e, n = bounds_ll
+    to_m = Transformer.from_crs(4326, 3857, always_xy=True)
+    to_ll = Transformer.from_crs(3857, 4326, always_xy=True)
+    bx = box(*to_m.transform_bounds(w, s, e, n))
+    out = []
+    for key, (service, year, zf, name) in AGS_SOURCES.items():
+        fp = _ags_footprint(key).intersection(bx)
+        if fp.is_empty:
+            continue
+        b = fp.bounds
+        for ix in range(int(b[0] // DG_TILE), int(b[2] // DG_TILE) + 1):
+            for iy in range(int(b[1] // DG_TILE), int(b[3] // DG_TILE) + 1):
+                tb = box(ix * DG_TILE, iy * DG_TILE, (ix + 1) * DG_TILE, (iy + 1) * DG_TILE)
+                if not fp.intersects(tb):
+                    continue
+                lw, ls_, le, ln = to_ll.transform_bounds(*tb.bounds)
+                out.append(dict(title=f"{name} {ix}_{iy}", url=f"agsimg://{key}/{ix}_{iy}.tif",
+                                bbox=dict(minX=lw, minY=ls_, maxX=le, maxY=ln), pub=None, project=f"AGS:{key}", survey=key,
+                                src="ags", date=f"{year}-07-01"))
+    return out
+
+
+def _uav_tiles(bounds_ll):
+    """UVM's post-flood drone lidar DEMs on VCGI's open-data bucket (cloud-optimized GeoTIFFs of 2023-24 flights, metres,
+    NAVD88: the names say so; their CRS is in feet), one row per top-level *_DEM_* file over the box, dated by the
+    YYYYMMDD in the name."""
+    import netfetch
+    from rasterio.warp import transform_bounds
+    w, s, e, n = bounds_ll
+    r = netfetch.get(f"{UAV_BUCKET}/", timeout=120, params={"list-type": 2, "prefix": UAV_PREFIX, "max-keys": 1000})
+    r.raise_for_status()
+    out = []
+    for k in re.findall(r"<Key>([^<]+)</Key>", r.text):
+        nm = k[len(UAV_PREFIX):]
+        if "/" in nm or not nm.lower().endswith(".tif") or "_DEM_" not in nm:
+            continue
+        m = re.search(r"_(20\d\d)(\d\d)(\d\d)?_", nm) or re.search(r"_(20\d\d)(\d\d)_", nm)
+        if not m:
+            continue
+        url = f"{UAV_BUCKET}/{k}"
+        try:
+            with rasterio.open("/vsicurl/" + url) as r_:
+                bb = transform_bounds(r_.crs, 4326, *r_.bounds)
+        except rasterio.errors.RasterioIOError:
+            continue
+        if bb[0] > e or bb[2] < w or bb[1] > n or bb[3] < s:
+            continue
+        d = f"{m.group(1)}-{m.group(2)}-{m.group(3) or '15'}"
+        out.append(dict(title=nm, url=url, bbox=dict(minX=bb[0], minY=bb[1], maxX=bb[2], maxY=bb[3]), pub=None,
+                        project=f"UAV:{nm[:-4]}", survey=f"UAV:{nm[:-4]}", src="uav", date=d, zf=1.0))
+    return out
+
+
+def ensure_overviews(path):
+    """Overviews on a bare-earth raster that has none (a 10 cm DEM read for 2 m cells would be stored at 10 cm): internal,
+    averaged, levels 2..256, built once; a file that can't be opened for writing keeps working, only slowly."""
+    try:
+        with rasterio.open(path) as s_:
+            if s_.overviews(1):
+                return False
+            cell = abs(s_.res[0]) * (111_000.0 if s_.crs.is_geographic else (_unit_m(s_.crs.linear_units) or 1.0))
+        if cell >= 1.5:
+            return False
+        with rasterio.open(path, "r+") as s_:
+            s_.build_overviews([2, 4, 8, 16, 32, 64, 128, 256], Resampling.average)
+        return True
+    except (rasterio.errors.RasterioIOError, OSError):
+        return False
 
 
 def _dogami_tiles(bounds_ll):
@@ -584,6 +715,7 @@ def user_fetched_tiles(bounds_ll):
             continue
         if bb[0] > e or bb[2] < w or bb[1] > n or bb[3] < s:
             continue
+        ensure_overviews(f)
         yr = re.findall(r"(?:19|20)\d\d", proj)[-1]
         out.append(dict(title=os.path.basename(f), url="file://" + f, bbox=dict(minX=bb[0], minY=bb[1], maxX=bb[2], maxY=bb[3]),
                         pub=None, project=f"USER:{parts[1]}:{proj}", survey=f"{parts[1]}:{proj}", src="user", date=f"{yr}-07-01"))
@@ -994,7 +1126,7 @@ def add_point_clouds(cat, crs, windows, cache, newer_than=None):
     cat.tiles, cat.units = tiles, units             # (point clouds last: appended after every DEM survey)
     if newer_than is not None:                      # newest first among them all: a newer point cloud is read first
         y = pd.to_datetime(units["rank_date"].astype(str).str[:10], errors="coerce").dt.year.fillna(1900).astype(int)
-        pri = units["src"].map({"1m": 0, "opr": 1, "noaa": 2, "dogami": 3, "user": 3, "pc": 5}).fillna(4)
+        pri = units["src"].map({"1m": 0, "opr": 1, "noaa": 2, "dogami": 3, "user": 3, "ags": 3, "uav": -1, "pc": 5}).fillna(4)
         order = pd.DataFrame(dict(y=y.values, p=pri.values)).sort_values(["y", "p"], ascending=[False, True]).index
         cat.units = units.iloc[order].reset_index(drop=True)
     return cat, need
@@ -1318,7 +1450,9 @@ def more_tiles(bounds_ll, cache):
         rows, failed = [], []
         for what, f in (("USGS OPR tile list", lambda: _opr_tiles(bounds_ll)),
                         ("NOAA Digital Coast index", lambda: _noaa_tiles(bounds_ll, cache)),
-                        ("DOGAMI lidar mosaic", lambda: _dogami_tiles(bounds_ll))):
+                        ("DOGAMI lidar mosaic", lambda: _dogami_tiles(bounds_ll)),
+                        ("registered ImageServers (DWR, DGGS)", lambda: _ags_tiles(bounds_ll)),
+                        ("UVM drone lidar DEMs (VCGI)", lambda: _uav_tiles(bounds_ll))):
             try:
                 rows += f()
             except Exception as ex:                # noqa: BLE001  one source down: the other still read
@@ -1393,7 +1527,7 @@ def _add_more(c, rows):
     # default 2026-12-03: newest, finest survey first; until 2026-12-10 the 1 m product came first and OPR and NOAA
     # surveys only filled its gaps, so a 2023-25 survey never replaced a 2014-17 one: w_nc, lexington_va, ne_ct, smokies)
     units["_y"] = d.dt.year.fillna(1900).astype(int)
-    units["_pri"] = units["src"].map({"1m": 0, "opr": 1, "noaa": 2, "dogami": 3, "user": 3}).fillna(4)
+    units["_pri"] = units["src"].map({"1m": 0, "opr": 1, "noaa": 2, "dogami": 3, "user": 3, "ags": 3, "uav": -1}).fillna(4)
     units["_d"] = d.fillna(pd.Timestamp("1900-01-01"))
     units = units.sort_values(["_y", "_pri", "_d"], ascending=[False, True, False]).drop(
         columns=["_y", "_pri", "_d"]).reset_index(drop=True)
@@ -1409,6 +1543,9 @@ def catalog(bounds_ll, cache):
     os.makedirs(cache, exist_ok=True)             # a new area's first build has no cache folder yet
     more, why_more = more_tiles(bounds_ll, cache) if os.environ.get("LIDAR_MORE", "1") == "1" else ([], None)
     more = list(more) + user_fetched_tiles(bounds_ll)
+    for r_ in more:
+        if r_.get("zf") is not None:
+            _ZF_FIXED[r_["url"]] = float(r_["zf"])
     try:
         return _drop_coarse(_add_more(lakelidar.catalog(bounds_ll, cache), more), cache), why_more
     except Exception as ex:                       # noqa: BLE001
