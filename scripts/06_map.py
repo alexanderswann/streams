@@ -9,6 +9,7 @@ import rasterio
 from urllib.parse import quote
 from pyproj import Transformer
 from labelpaths import label_paths
+import statehydro
 from folium.plugins import MeasureControl, MousePosition, Fullscreen
 import matplotlib
 from matplotlib import colors
@@ -660,7 +661,7 @@ for c_ in CONTEXT + FLOWC:   # older context files may lack a column
 kp_ll.drop(columns="geometry").to_csv(f"{MAP_OUT}/waterfall_candidates.csv", index=False)
 mid = s_ll.geometry.interpolate(0.5, normalized=True)
 s_ll.assign(lat=mid.y.round(6), lon=mid.x.round(6)).sort_values("fish_score", ascending=False)[
-    ["sid", "region", "drainage", "fork", "name", "flow", *FLOWC, *[c_ for c_ in ("in_lake", "len_drawn_m") if c_ in s_ll], "water_term", "fish_score", "thermal", "water_aug", "water_outlet", "outlet_m", "tailwater", "burn_factor", "trout_factor", "brook_size", "heat_factor", "channel_factor", "channel_why", "warm_factor", "area_rank_pct", "area_km2", "area_edge_km2", "area_full_km2", "strahler", "elev_m",
+    ["sid", "region", "drainage", "fork", "name", "flow", *[c_ for c_ in ("flow_by",) if c_ in s_ll], *FLOWC, *[c_ for c_ in ("in_lake", "len_drawn_m") if c_ in s_ll], "water_term", "fish_score", "thermal", "water_aug", "water_outlet", "outlet_m", "tailwater", "burn_factor", "trout_factor", "brook_size", "heat_factor", "channel_factor", "channel_why", "warm_factor", "area_rank_pct", "area_km2", "area_edge_km2", "area_full_km2", "strahler", "elev_m",
      "gradient_pct", "len_m", "approach_med_min", "bike_med_min"] + ACCESS + CONTEXT + ["q_ann_cfs", "elev_low_m", "lat", "lon", "rock", "carb_ws"]
 ].to_csv(f"{MAP_OUT}/stream_reaches_ranked.csv", index=False)
 
@@ -809,6 +810,23 @@ def trout_why(r):
     return f"it is trout water ({tw.split(' · ')[0]})" if tw else "it is trout water"
 
 
+def flow_who(r):
+    """Whose map gives the reach its flow class: NHD's, or a state's that raised it (05_score.py's flow_by,
+    statehydro.py)."""
+    b = getattr(r, "flow_by", None)
+    return statehydro.label(b) if isinstance(b, str) and b else "NHD"
+
+
+def nhd_tag(r):
+    """The popup's last words on the flow: NHD's class (and the state map that raised it), and what the states' own
+    stream maps say drier, or about fish (05_score.py's state_words)."""
+    b, v = getattr(r, "flow_by", None), getattr(r, "flow_vote", None)
+    t = (f"{flow_who(r)}: {r.flow} (NHD: {v if isinstance(v, str) else 'unmapped'})" if isinstance(b, str) and b
+         else f"NHD: {r.flow}")
+    w = getattr(r, "state_words", None)
+    return t + (f" · {w}" if isinstance(w, str) and w else "")
+
+
 def summer_flow(r):
     """Popup line from the flow model (05b_flow.py) and the rules scoring.py applies to it: the class, why a rule set
     it where one did, the model's typical / drought-year low flow and share of summers flowing, and NHD's class.
@@ -818,18 +836,18 @@ def summer_flow(r):
     if rule == "no estimate, typical":
         doubt = ""
         if c in ("year-round", "usually flows") and r.flow in ("intermittent", "ephemeral", "unmapped"):
-            doubt = (" (" + ("no NHD stream line along it" if r.flow == "unmapped" else f"NHD maps it {r.flow}")
+            doubt = (" (" + ("no NHD stream line along it" if r.flow == "unmapped" else f"{flow_who(r)} maps it {r.flow}")
                      + ": NHDPlus's mean flow can't see a creek drying, so it may stop flowing in a dry summer)")
         return (f"{c}{doubt} · no flow estimate: the {LBL['flow']} has no line on this creek or below it on the map, "
                 f"so the map takes what its creeks of its size{peers_of(r)} read on the model's own estimates, or "
-                f"NHD's class where that says more · NHD: {r.flow}")
+                f"NHD's class where that says more · {nhd_tag(r)}")
     if rule == "no estimate, trout water":
         return (f"{c} · no flow estimate: the {LBL['flow']} has no line on this creek or below it on the map; "
-                f"{trout_why(r)}, so it holds water every summer · NHD: {r.flow}")
+                f"{trout_why(r)}, so it holds water every summer · {nhd_tag(r)}")
     if rule == "no estimate":
         return (f"no flow estimate: the {LBL['flow']} has no line on this creek or below it on the map, so the score "
                 f"takes what the map's creeks of its size{peers_of(r)} read on the model's own estimates, or NHD's "
-                f"class where that says more: {water_word(r.water_term)} · NHD: {r.flow}")
+                f"class where that says more: {water_word(r.water_term)} · {nhd_tag(r)}")
     # scoring.py: a borrowed estimate (scaled from another creek, or leaving out the water above a dam) never reads
     # drier than a creek with no estimate, nor shows a creek NHD has no line for mostly dry (said where it changed the
     # class; within a class it only moved the score)
@@ -844,7 +862,7 @@ def summer_flow(r):
                 f"which is no evidence that this creek dries, so the map gives it none; the score takes what the map's "
                 f"creeks of its size{peers(r.flow)} read on the model's own estimates, or NHD's class where that says "
                 f"more ({water_word(r.water_term)}) · the {LBL['flow']} had it {mc}" + (f" ({own[0]})" if own else "")
-                + f" · NHD: {r.flow}")
+                + f" · {nhd_tag(r)}")
     if rule == "borrowed, no class" or (rule == "typical" and isinstance(r.model_class, str) and r.model_class != c):
         own = []
         if pd.notna(r.dry_cfs):
@@ -862,13 +880,13 @@ def summer_flow(r):
         if rule == "borrowed, no class":
             return (f"no flow class: {why}, and NHD has no line along it, so the map gives it none; the score takes what "
                     f"the map's creeks of its size read on the model's own estimates, or the estimate where that says "
-                    f"more ({water_word(r.water_term)}) · {said} · NHD: {r.flow}")
+                    f"more ({water_word(r.water_term)}) · {said} · {nhd_tag(r)}")
         doubt = ""
         if not FLOW_DRIES and c in ("year-round", "usually flows") and r.flow in ("intermittent", "ephemeral", "unmapped"):
-            doubt = (" (" + ("no NHD stream line along it" if r.flow == "unmapped" else f"NHD maps it {r.flow}")
+            doubt = (" (" + ("no NHD stream line along it" if r.flow == "unmapped" else f"{flow_who(r)} maps it {r.flow}")
                      + ": NHDPlus's mean flow can't see a creek drying, so it may stop flowing in a dry summer)")
         return (f"{c}{doubt} · {why}, so the score takes what the map's creeks of its size{peers_of(r)} read on the "
-                f"model's own estimates, or NHD's class where that says more · {said} · NHD: {r.flow}")
+                f"model's own estimates, or NHD's class where that says more · {said} · {nhd_tag(r)}")
     if not isinstance(c, str) or c == "no data":
         return ""
     dam = r.below_dam if isinstance(r.below_dam, str) else ""
@@ -888,11 +906,11 @@ def summer_flow(r):
              if div and pd.notna(r.div_share) else "")
     if gauge and r.water_by_gauge == True:
         return (f"{c} · {gauge}, which the score uses · the {src}, which can't see the diversion: " + ", ".join(bits)
-                + f" · NHD: {r.flow}")
+                + f" · {nhd_tag(r)}")
     # scoring.py's water (1) and (2): a gauge on this creek, or a creek bare in late summer, overrides the model
     if rule == "gauge" and pd.notna(r.gauge_share):
         return (f"{c} · the USGS gauge on this creek ({gauge_label(r.gauge_name)}) kept flowing {r.gauge_share:.0%} of "
-                f"summers in {r.gauge_years}, which the score uses · the {src}: " + ", ".join(bits) + f" · NHD: {r.flow}")
+                f"summers in {r.gauge_years}, which the score uses · the {src}: " + ", ".join(bits) + f" · {nhd_tag(r)}")
     if rule == "bare channel":
         nhd = {"unmapped": "doesn't map it as a stream"}.get(r.flow, f"maps it {r.flow}")
         return (f"{c} · likely dry most summers: no green along the channel in late summer anywhere on this creek between "
@@ -902,15 +920,15 @@ def summer_flow(r):
     if rule == "tailwater releases":
         tw = r.tailwater if isinstance(getattr(r, "tailwater", None), str) else "the dam"
         return (f"{c} · below {tw}: its releases keep it flowing every summer, which the score uses · the {src}, "
-                f"which sees only the natural flow, said: " + ", ".join(bits) + f" · NHD: {r.flow}")
+                f"which sees only the natural flow, said: " + ", ".join(bits) + f" · {nhd_tag(r)}")
     # scoring.py's water (5): trout found here
     if rule == "trout record":
         return (f"{c} · trout were found here, so it holds water most summers, whatever the model says · the {src}: "
-                + ", ".join(bits) + f" · NHD: {r.flow}")
+                + ", ".join(bits) + f" · {nhd_tag(r)}")
     # scoring.py's water (5) where the model can't see creeks dry up: trout water reads year-round
     if rule == "trout water":
         return (f"{c} · {trout_why(r)}, so it holds water every summer, whatever the model or NHD's label says · the "
-                f"{src}: " + ", ".join(bits) + f" · NHD: {r.flow}")
+                f"{src}: " + ", ".join(bits) + f" · {nhd_tag(r)}")
     # 05b_flow.py's floor: NHD's class where the estimate isn't about this creek's own water, or NHD maps it perennial
     # (said where it changed the class; within a class it only moved the score)
     if rule == "NHD class" and isinstance(r.model_class, str) and r.model_class != c:
@@ -918,19 +936,20 @@ def summer_flow(r):
         if r.water_floor == "dam":
             return (f"{c} · most of this creek's drainage lies above a lake or dam, and the {src} counts only its own "
                     f"ground below it (" + ", ".join(bits) + f"), which leaves out what seeps, spills or is released: "
-                    f"the map takes NHD's class · NHD: {r.flow}")
+                    f"the map takes NHD's class · {nhd_tag(r)}")
         nhd = {"unmapped": "NHD has no line along it", "other": "NHD gives its line no flow class"}.get(r.flow,
-                                                                                                  f"NHD maps it {r.flow}")
-        why = ("NHD maps it perennial, and a creek NHD maps perennial is never shown drier" if r.water_floor == "perennial"
+                                                                                                  f"{flow_who(r)} maps it {r.flow}")
+        why = (f"{flow_who(r)} maps it perennial, and a creek mapped perennial is never shown drier"
+               if r.water_floor == "perennial"
                else f"{nhd}, and an estimate scaled from another creek doesn't put a creek below what the map gives that")
         return (f"{c} · {why}: the {src}{',' if r.flow_src == 'scaled' else ''} had it {mc} (" + ", ".join(bits)
-                + f") · NHD: {r.flow}")
+                + f") · {nhd_tag(r)}")
     doubt = ""
     if not FLOW_DRIES and c in ("year-round", "usually flows") and r.flow in ("intermittent", "ephemeral", "unmapped"):
-        doubt = (" (" + ("no NHD stream line along it" if r.flow == "unmapped" else f"NHD maps it {r.flow}")
+        doubt = (" (" + ("no NHD stream line along it" if r.flow == "unmapped" else f"{flow_who(r)} maps it {r.flow}")
                  + ": NHDPlus's mean flow can't see a creek drying, so it may stop flowing in a dry summer)")
     return (" · ".join([c + doubt] + bits) + f" ({src})" + (f" · below {dam}: releases set the flow" if dam else "")
-            + (f" · {gauge}" if gauge else "") + f" · NHD: {r.flow}")
+            + (f" · {gauge}" if gauge else "") + f" · {nhd_tag(r)}")
 
 
 def sev_label(v):

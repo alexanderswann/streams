@@ -110,6 +110,9 @@ def S(key, group, name, by, url, what, use, maps, terms, terms_url=None, credit=
 #     (_ccbysa(): the page's "Data shared under CC BY-SA 4.0", like the ODbL one). accesspoints.LEFT_OUT stays empty.
 # - 2026-11-22: the World Waterfall Database and nnywaterfalls.com consented; gawaterfalls.com and the guide sites with
 #   no terms on record "Keep as is"; Google and Apple Maps places may be used, looked up by hand and named in each popup.
+STATE_USE = ("Read along each drawn creek as NHD's class is: where it maps a creek wetter than NHD does, it raises the "
+             "creek's class (never lowers it); where it maps it drier, or flags fish, the popup says so and nothing "
+             "changes.")
 SOURCES = [
     # ---- streams ----
     S("3dep", "streams", "3D Elevation Program (3DEP), 1/3 arc-second elevation", "U.S. Geological Survey",
@@ -155,6 +158,42 @@ SOURCES = [
       "all", "Public domain (USGS data); MRLC's service states no fees and no access constraints. USGS asks to be "
       "credited.", USGS_TERMS, "U.S. Geological Survey, National Land Cover Database (NLCD) 2021",
       hosts=("www.mrlc.gov/geoserver/mrlc_download",)),
+    # the states' own stream maps (statehydro.py, 2026-12-10): read along the reaches, raise a class, never lower it
+    S("vt_vhd", "streams", "Vermont Hydrography Dataset, cartographic extract lines (VHDCARTO)",
+      "Vermont Center for Geographic Information and Vermont Agency of Natural Resources",
+      "https://geodata.vermont.gov/",
+      "Vermont's 1:5,000 stream lines (the lines of NHD high resolution in Vermont), each classed perennial or "
+      "intermittent by the USGS model of Vermont streams (Scientific Investigations Report 2006-5217).",
+      STATE_USE,
+      "central_vt", "Acknowledgment of the originating agencies is appreciated (VCGI's terms); no warranty.",
+      "https://geodata.vermont.gov/", "Vermont Center for Geographic Information / Vermont Agency of Natural Resources",
+      hosts=("hub.arcgis.com/api/download/v1/items",)),
+    S("va_dcr_perennial", "streams", "Perennial Streams (Chesapeake Bay watershed)",
+      "Virginia Department of Conservation and Recreation",
+      "https://www.dcr.virginia.gov/soil-and-water/",
+      "Virginia's map of perennial and intermittent streams, by the Soil and Water Conservation Board's method.",
+      STATE_USE, "lexington_va", NONE_STATED, None, "Virginia Department of Conservation and Recreation"),
+    S("odf_flow_line", "streams", "Statewide Flow Line (Private Forest Accord stream network)",
+      "Oregon Department of Forestry",
+      "https://www.oregon.gov/odf/working/pages/forestpracticesact.aspx",
+      "Oregon's lidar-modelled stream network with fish presence (survey, model or assumed) and stream permanence.",
+      STATE_USE + " Only the permanence a survey set is read (the rest is NHD's); its fish presence is shown in the "
+      "popup only where a survey or the creek's physical features found it.",
+      "or_cascades", "ODF states no licence; its notes say the network has some conflation and stream-modelling "
+      "errors.", None, "Oregon Department of Forestry", hosts=("www.arcgis.com/sharing/rest/content/items",)),
+    S("blm_or_hydro", "streams", "BLM OR/WA Hydrography Flowline", "Bureau of Land Management, Oregon/Washington",
+      "https://gbp-blm-egis.hub.arcgis.com/",
+      "NHD high-resolution lines with BLM's flow regime (perennial, intermittent, ephemeral) and fish-bearing flags.",
+      STATE_USE + " Its fish presence or absence is shown in the popup only where BLM verified it.", "or_cascades",
+      "Provided 'as is' by BLM; the user bears the risk of use (BLM's disclaimer).", None,
+      "Bureau of Land Management, Oregon/Washington State Office"),
+    S("nc_atlas", "streams", "North Carolina ATLAS Hydrography 2.1",
+      "North Carolina Department of Transportation and Department of Environmental Quality",
+      "https://www.ncdot.gov/",
+      "North Carolina's lidar-derived streams, modelled to flow at least three months a year.",
+      STATE_USE, ("w_nc", "smokies", "n_georgia"), "NCDOT's disclaimer: no liability for errors; not a legal "
+      "document.", None,
+      "North Carolina Department of Transportation (ATLAS)"),
     S("tiger", "streams", "TIGER/Line state outlines (2024)", "U.S. Census Bureau",
       "https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html",
       "The Census Bureau's boundaries of the states.",
