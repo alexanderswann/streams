@@ -10,6 +10,7 @@ from PIL import Image
 from rasterio import features
 from config import *
 import areaclip
+import statehydro
 
 MAP_MIN_KM2 = 1.0   # draw every channel draining >= 1 km^2 ...
                     # ... and down to STREAM_KM2 (config.py: 03b_stitch.py's channel start) where NHD maps the creek
@@ -1267,10 +1268,24 @@ _cand = np.setdiff1d(_cand, _oth[_built_v])
 _cls = _fl[_fl.fcode.isin([46006, 46003])]
 _per = name_by_share(_Gw[_cand], _cls[_cls.fcode.eq(46006)], col="flow", min_share=PERENNIAL_SHARE)
 _most = name_by_share(_Gw[_cand], _cls, col="flow")
+# States' own stream maps (statehydro.py: Vermont's VHD, Virginia DCR's perennial streams, Oregon ODF's surveyed
+# permanence, BLM's flow regime, North Carolina's ATLAS) read along the reach the same way raise its class as NHD's does,
+# never lower it ("never show a wet creek as dry"); flow_by names the map that raised it. What they say drier than the
+# reach's class, and fish presence they found on the ground, go to the popup (state_words) and change nothing
+# (2026-12-10).
+_sl = statehydro.lines()
+_sidx = np.setdiff1d(np.flatnonzero(_creek), _oth[_built_v])
+_sr_, _sok_ = statehydro.along(_Gw[_sidx], _sl, NAME_NEAR_M, NAME_END_M, NAME_MIN_M, half=NAME_SHARE)
+_sread = {int(_i): (_r, bool(_o)) for _i, _r, _o in zip(_sidx, _sr_, _sok_)}
 _fill, _held_cls = [], 0
 for _i, _p, _m in zip(_cand, _per, _most):
     _c = _p or (_m if _vote_cls[_i] in ("unmapped", "other", "ephemeral") else None)
-    if _c is None or CLASS_RANK[_c] <= CLASS_RANK[_vote_cls[_i]]:
+    if _c is not None and CLASS_RANK[_c] <= CLASS_RANK[_vote_cls[_i]]:
+        _c = None
+    _r, _ok = _sread.get(int(_i), ({}, False))
+    _sc, _src = statehydro.raised(_r, _c or _vote_cls[_i], PERENNIAL_SHARE) if _ok else (None, "")
+    _c = _sc or _c
+    if _c is None:
         continue
     _big = [k for k in _tree.query(_Gw[_i], predicate="dwithin", distance=150)
             if full_km2[k] >= max(SIDE_RIVER_KM2, SIDE_RATIO * full_km2[_i]) and (_lowp[_i] or not _lowp[k])
@@ -1279,18 +1294,19 @@ for _i, _p, _m in zip(_cand, _per, _most):
     if _along >= SIDE_ON_RIVER * _Gw[_i].length and _big:
         _held_cls += 1
         continue
-    _fill.append((_i, _c))
+    _fill.append((_i, _c, _src if _sc else ""))
 # flow_vote keeps the 3-point class and flow_along marks a class raised from it: scoring.score() lets such a class
 # raise a reach's water, never lower it (the area's typical value for it is the higher of its class's peers' and its
 # 3-point class's), and sorts every reach's peers by the 3-point class. Taken as the vote's, a filled "intermittent"
 # put 5 NE CT pieces with borrowed estimates among the drier "NHD maps intermittent" peers: year-round -> usually
 # flows, fish -12 to -21, 3 on wild trout water
-_along_cls = np.zeros(len(s), bool)
-for _i, _c in _fill:
+_along_cls, _by = np.zeros(len(s), bool), np.full(len(s), "", dtype=object)
+for _i, _c, _b in _fill:
     s.iat[_i, s.columns.get_loc("flow")] = _c
-    _along_cls[_i] = True
-s["flow_vote"], s["flow_along"] = _vote_cls, _along_cls
-_moves = pd.Series([f"{_vote_cls[_i]} -> {_c}" for _i, _c in _fill]).value_counts()
+    _along_cls[_i], _by[_i] = True, _b
+s["flow_vote"], s["flow_along"], s["flow_by"] = _vote_cls, _along_cls, _by
+s["state_words"] = [statehydro.words(_sread[_i][0], s.flow.iat[_i]) if _i in _sread else "" for _i in range(len(s))]
+_moves = pd.Series([f"{_vote_cls[_i]} -> {_c}" + (f" ({_b})" if _b else "") for _i, _c, _b in _fill]).value_counts()
 print(f"read along the reach: names {len(_got)} of {len(_unn)} unnamed (held: {_held[0]} a bigger stream's, {_held[1]} "
       f"beside a reach so named, {_held[2]} not its main stem's above); NHD classes raised {len(_fill)} of {len(_cand)} "
       f"below perennial ({', '.join(f'{k} {v}' for k, v in _moves.items()) or 'none'}; held along a big river: "
