@@ -2053,8 +2053,109 @@ def _ga_dated():
     return _dated(t, "13", "GA:stocked", "GA WRD's weekly stocking reports (per water)", "GA WRD", "GA DNR stocking")
 
 
+
+# ---- Georgia: the rest of GA WRD's stocking records (2026-12-10) ----
+GA_FREQ = {2026: "https://georgiawildlife.com/sites/default/files/wrd/pdf/trout/2026%20Trout%20Stocking%20Frequencies%20050726.pdf",
+           2025: "https://georgiawildlife.com/sites/default/files/wrd/pdf/trout/2025%20Trout%20Stocking%20Frequencies.pdf",
+           2024: "https://georgiawildlife.com/sites/default/files/wrd/pdf/trout/2024%20Trout%20Stocking%20Frequencies.pdf"}
+GA_HATCH = "https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/Hatchery_Points/FeatureServer/0"
+GA_FWS = "https://www.fws.gov/fish-hatchery/chattahoochee-forest"
+WAYBACK = "https://web.archive.org"
+
+
+def _ga_frequencies():
+    """GA WRD's yearly stocking-frequency lists (a PDF a year: tables of waters with their county, grouped by how often
+    they are stocked): each water a stock_plans row carrying its table's frequency; a year's PDF that is gone from
+    GA WRD's site is read from the Internet Archive's copy of the same address."""
+    import io as io_, pypdf
+    for y, url in GA_FREQ.items():
+        def get_(url=url):
+            for u in (url, f"{WAYBACK}/web/2id_/{url}"):
+                time.sleep(3)
+                r = netfetch.request("GET", u, headers=UA, timeout=(20, 180))
+                if r.status_code == 200 and "pdf" in r.headers.get("content-type", ""):
+                    break
+            else:
+                return {"rows": []}
+            rows, freq = [], ""
+            for pg in pypdf.PdfReader(io_.BytesIO(r.content)).pages:
+                for l in (pg.extract_text(extraction_mode="layout") or "").splitlines():
+                    m = re.match(r"^\s*Table\s+(\d+)\.\s*(.*)$", l)
+                    if m:
+                        freq = m.group(2).strip()
+                        continue
+                    if freq and l.strip() and not re.match(r"^\s*Water body\s+County", l) and re.match(r"^\s{0,12}\S", l) and not re.match(r"^\s*(Notes|\*)", l):
+                        if not re.search(r"\s{3,}", l.strip()) and (l.strip()[0].islower() or l.strip().endswith(".")):
+                            freq += " " + l.strip()               # the table heading's second line
+                            continue
+                        cells = [c.strip() for c in re.split(r"\s{3,}", l.strip()) if c.strip()]
+                        for n in range(0, len(cells) - 1, 2):
+                            rows.append(dict(water=cells[n], county=cells[n + 1], freq=freq))
+            return {"rows": rows}
+        d = _kept(f"ga-frequencies-{y}", get_, f"GA WRD's trout stocking frequencies ({y})", 30 if y == THIS_YEAR else 10 ** 6)
+        for r in (d or {}).get("rows", []):
+            _plans.append(dict(state="GA", source="GA WRD's trout stocking frequencies", year=y, water=r["water"].rstrip("*").strip(),
+                               where=f"{r['county']} County", program=re.sub(r"\s+(?=[-–])", "", re.sub(r"\s+", " ", r["freq"]))[:200], window="", flags="*" * (len(r["water"]) - len(r["water"].rstrip("*"))),
+                               species=""))
+
+
+def _ga_archive():
+    """GA WRD's weekly stocking report as the Internet Archive kept it (about 16 distinct copies, 2021-2026): each copy's
+    stockings (date, county, water) added to the ones read now. Each copy is fetched once and kept."""
+    import io as io_, pypdf
+    try:
+        cdx = netfetch.last_good("ga-weekly-cdx", lambda: netfetch.fetch(
+            "GET", "http://web.archive.org/cdx/search/cdx", params={"url": GA_WEEKLY.split("//", 1)[1], "output": "json", "fl": "timestamp,statuscode",
+                                                                  "collapse": "digest", "filter": "statuscode:200"}, headers=UA, timeout=90).json(),
+                                 "the Internet Archive's list of GA WRD's weekly reports")
+    except (requests.RequestException, RuntimeError, ValueError):
+        return
+    for ts, _ in cdx[1:]:
+        def pdf_(ts=ts):
+            time.sleep(4)
+            r = netfetch.request("GET", f"{WAYBACK}/web/{ts}id_/{GA_WEEKLY}", headers=UA, timeout=(20, 120))
+            if r.status_code != 200 or "pdf" not in r.headers.get("content-type", ""):
+                return {"rows": []}
+            text = "\n".join(pg.extract_text(extraction_mode="layout") or "" for pg in pypdf.PdfReader(io_.BytesIO(r.content)).pages)
+            return {"rows": [[f"{m.group(3)}-{int(m.group(1)):02d}-{int(m.group(2)):02d}", m.group(4).strip(), m.group(5).strip()]
+                             for m in re.finditer(r"^\s*(\d{1,2})/(\d{1,2})/(\d{4})\s{2,}(\S.*?)\s{2,}(\S.*?)\s*$", text, re.M)]}
+        d = _kept(f"ga-weekly-wayback-{ts}", pdf_, f"the Internet Archive's copy of GA WRD's weekly report ({ts[:8]})", 10 ** 6)
+        for date, county, where in (d or {}).get("rows", []):
+            _events.append(dict(state="GA", source="GA WRD's weekly stocking reports (Internet Archive copies)",
+                                water=re.sub(r"\s*\(.*?\)", "", where).strip(), where=f"{county} County; {where}", date=date,
+                                species="trout", number=np.nan, status="actual"))
+
+
+def _ga_layers_pages():
+    try:
+        h = netfetch.last_good("ga-hatcheries", lambda: netfetch.fetch(
+            "GET", f"{GA_HATCH}/query", params={"where": "1=1", "outFields": "Name,Type,County,Address", "f": "json"}, headers=UA, timeout=60
+        ).json()["features"], "GA WRD's hatchery points")
+        _plans.extend(dict(state="GA", source="GA WRD hatchery points", year=THIS_YEAR, water=f["attributes"]["Name"], where=f"{f['attributes']['County']} County",
+                           program=f"{f['attributes']['Type']} hatchery", window="", flags="", species="") for f in h)
+    except (requests.RequestException, RuntimeError, ValueError, KeyError):
+        pass
+    def get_():
+        r = netfetch.request("GET", GA_FWS, headers=UA, timeout=(20, 120))
+        return {"lines": _page_lines(r.text) if r.status_code == 200 else []}
+    for l in (_kept("ga-fws-chattahoochee", get_, "the Chattahoochee Forest hatchery page", 30) or {}).get("lines", []):
+        _plans.append(dict(state="GA", source="USFWS Chattahoochee Forest NFH page", year=THIS_YEAR, water="", where=l[:300], program="text",
+                           window="", flags="", species=""))
+
+
+def _ga_more():
+    for fn in (_ga_frequencies, _ga_archive, _ga_layers_pages):
+        try:
+            fn()
+        except netfetch.NetworkDown:
+            raise
+        except Exception as e:                           # noqa: BLE001 (one source's fault doesn't stop the others)
+            print(f"NOTE: GA's {fn.__name__[4:]} not read ({type(e).__name__}: {str(e)[:100]})")
+
+
 def _ga():
-    ev, wa = _ga_dated(), []      # first: a reach both read takes its dated stockings (stocked.attrs keeps the first)
+    ev, wa = _ga_dated(), []
+    _ga_more()          # GA WRD's frequency lists, the archive's weekly reports, hatcheries: kept, not placed      # first: a reach both read takes its dated stockings (stocked.attrs keeps the first)
     t = fetch("ga_trout_streams", f"{GA}/Georgia_Trout_Streams_Public_Download_All_Layers/FeatureServer/1",
               fields="Name,Spec_Reg,Delay_har,Hvy_stock")
     if len(t):
