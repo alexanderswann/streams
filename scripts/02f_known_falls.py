@@ -334,7 +334,18 @@ if has("grsm_falls"):     # Great Smoky Mountains NP's own waterfalls layer (80 
             note="Great Smoky Mountains NP waterfall" + (f", by the {p_['TRAIL']}" if p_.get("TRAIL") else ""), url=None,
             lon=xy[0], lat=xy[1], ref=f"grsm/{p_.get('GlobalID') or nm}", onstream=True)
 
-# ---- GNIS: named Falls and Rapids ----
+# ---- the agencies' waterfall and barrier inventories (agencyfalls.py; part B of the data upgrade, 2026-12-10): the
+# National Aquatic Barrier Inventory's waterfalls (SARP/USFWS, without its copies of what is read here directly), ODFW's
+# and BLM Oregon's natural barriers, Trout Unlimited and SARP's lidar falls seen on imagery (Nantahala), Tennessee
+# Landforms and the Forest Service's passage surveys, each by the states the area reaches into
+import agencyfalls
+_ag_states = set(AREA_STATES) | set(GNIS_STATES or ())
+_ag, _ag_n, _ag_notes = agencyfalls.all_rows((W, S, E, N), _ag_states, kind_from_name, SOURCES, cached, SHARED)
+for r_ in _ag:
+    add(**r_)
+    SRC_LABEL.setdefault(r_["src"], agencyfalls.LABEL["SARP" if r_["src"].startswith("SARP:") else r_["src"]])
+print(f"agency inventories: {_ag_n}; " + "; ".join(_ag_notes))
+
 os.makedirs(GNIS_DIR, exist_ok=True)
 def gnis_file(name, url):
     p = f"{GNIS_DIR}/{name}"

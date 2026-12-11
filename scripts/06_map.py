@@ -1521,6 +1521,15 @@ for d_ in dirs:
             _gsite.update(zip(_t.sid, _t.gauge_site))
 props["g"] = [g_ if isinstance(g_, str) and g_ in _glive else None for g_ in map(_gsite.get, s_show.sid.values)]
 print(f"reaches with a live gauge on their creek: {props.g.notna().sum():,} ({len({g_ for g_ in props.g if g_}):,} gauges)")
+# the popup's "Fish barrier downstream" line (11g_barriers.py: the nearest complete or partial barrier below the reach in
+# the agencies' inventories, how far down), where there is one; no line where the step has not run
+_bd = {}
+for d_ in dirs:
+    if os.path.exists(f"{d_}/barriers_streams.csv"):
+        _t = pd.read_csv(f"{d_}/barriers_streams.csv", usecols=["sid", "bd"])
+        _bd.update((k_, v_) for k_, v_ in zip(_t.sid, _t.bd) if isinstance(v_, str) and v_)
+props["bd"] = [_bd.get(k_) for k_ in s_show.sid.values]
+print(f"reaches with a fish barrier downstream: {props.bd.notna().sum():,}")
 # The trout calendar (troutcal.py; 11b_calendar.py makes its files): each reach's horizon and, where it isn't the map's,
 # its time zone (cz), and the area's tables in LBL["cal"]; map_calendar.js works it out in the popups
 import troutcal
@@ -2617,6 +2626,33 @@ if tev is not None and len(tev):
                    "properties": {"c": col, "r": 4.5 if r.kind == "iNaturalist" else 7, "html": html_, "tip": f"{head}: {lab}"}})
     tgrp.add_to(m)
     X3D["trout"] = {"type": "FeatureCollection", "features": t3}
+# fish passage barriers (11g_barriers.py: the agencies' inventories, on the map's creeks): coloured by what they do to
+# fish, the popup with what the inventories say and their sources; the layer is off when the map opens
+bar = ctx("barriers")
+if bar is not None and len(bar):
+    BCOL = {"complete": "#c92a2a", "partial": "#f08c00", "unknown": "#868e96", "passable": "#2f9e44",
+            "removed": "#1c7ed6", "planned": "#7048e8"}
+    BST = {"complete": "complete barrier", "partial": "partial barrier", "unknown": "passage not assessed",
+           "passable": "passable", "removed": "removed, or passage restored", "planned": "passage work planned"}
+    import barriers as _barriers
+    b3 = []
+    for r in bar.itertuples():
+        named, on_ = isinstance(r.name, str) and bool(r.name), isinstance(r.stream, str) and bool(r.stream)
+        # a named barrier: its name, then its creek and kind; an unnamed one: its kind on its creek, then the status
+        head = r.name if named else str(r.kind).capitalize() + (f" on {r.stream}" if on_ else "")
+        what = (f"{str(r.kind).capitalize()}, " if named else "") + BST.get(r.status, r.status) + (
+            f", {r.height_ft:.0f} ft high" if pd.notna(r.height_ft) and r.height_ft >= 1 else "")
+        srcs = " · ".join(_barriers.LABEL.get(x, x) for x in str(r.src).split(" · "))
+        html_ = (f"<b>{hesc(head)}</b>" + (f"<br>on {hesc(r.stream)}" if named and on_ else "")
+                 + f"<br>{hesc(what)}" + (f" ({int(r.year)})" if pd.notna(r.year) else "")
+                 + (f"<br><span class='dm'>{hesc(r.note)}</span>" if isinstance(r.note, str) and r.note else "")
+                 + ("<br>Trout recorded above it" if r.trout_above else "<br>No trout record above it")
+                 + f"<br><span class='dm'>{hesc(srcs)}</span>"
+                 + (f"<br><a href='{hesc(r.url)}' target='_blank'>Inventory record ↗</a>" if isinstance(r.url, str) and r.url.startswith("http") else ""))
+        b3.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [round(r.geometry.x, 5), round(r.geometry.y, 5)]},
+                   "properties": {"c": BCOL.get(r.status, "#868e96"), "html": html_, "tip": f"{head}: {BST.get(r.status, r.status)}"}})
+    X3D["barriers"] = {"type": "FeatureCollection", "features": b3}
+    print(f"fish barriers layer: {len(b3):,}", bar.status.value_counts().to_dict())
 spr = ctx("springs")
 if spr is not None and len(spr):
     sgrp = folium.FeatureGroup(name="<span style='color:#1098ad'>●</span> Springs and seeps (NHD)", show=False)

@@ -60,7 +60,7 @@ checks compared a map only with the sources it already read. So nothing showed w
 | 5 | Insects and hatches | state benthic macroinvertebrate monitoring, EPA NRSA/WSA, MAPIT, hatch charts | trout calendar (`11b_calendar.py`) |
 | 6 | Water temperature, quality, springs | USGS continuous, NS204 compilation, state and federal logger networks, WQP, PRISM/CHELSA air, groundwater, springs | `watertemp.py` |
 | 7 | Lakes | depth maps, lake surveys, lake fish surveys, NLA, NOAA charts | `lakedata.py`, `lakesources.py`, `05d_lakes.py` |
-| 8 | Waterfalls, swimming holes, barriers | GNIS, Wikidata, Overture, OSM, park and geological survey inventories, gazetteers, fish barrier and culvert layers | `02f_known_falls.py`, `05f_falls.py` |
+| 8 | Waterfalls, swimming holes, barriers | GNIS, Wikidata, Overture, OSM, park and geological survey inventories, gazetteers, fish barrier and culvert layers (SARP/NABI, USFS AOP, state passage inventories, DOT culverts) | `02f_known_falls.py` (`agencyfalls.py`), `11g_barriers.py` (`barriers.py`), `05f_falls.py` |
 | 9 | Access, trails, roads, closures | OSM, NDT, USFS (incl. MVUM), parks, fishing access and easements, state trails, parking, every 511/DOT and park/forest closure feed | `02d_trails.py`, `02e_access.py`, `07_road_closures.py` |
 | 10 | Land and owners | PAD-US, state protected areas, land managers' pages, **owner-name parcel layers for every county**, county record links | `11c_land.py`, `11d_parcels.py`, `parcel_sources.csv`, `county_viewers.csv` |
 | 11 | Fire, geology, soils, climate, snow, land cover | WFIGS/state perimeters, BAER, debris flow, SGMC (lower 48), state geology (AK), soils, snow, NLCD | `11_context.py`, `11f_bedrock.py` |

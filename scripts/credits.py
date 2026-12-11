@@ -12,8 +12,8 @@ reading a new source, add it here; the build names any that is missing:
   guides()    the waterfall guides named in data/known_falls_curated*.csv, with the points each gave; a guide not in
               GUIDES is listed with no terms, and gets a NOTE too
 Terms are as each publisher's own pages state them (read on TERMS_READ); where they state none, the entry says so.
-Maps: "all", area keys (fnmatch patterns: "adk_*"), "src:<key>" (an area's config.py source) or "cfg:<key>" (a config.py
-setting an area has, as clip_state). Hidden areas (config.py hidden=True) and the sources only they use are left off
+Maps: "all", area keys (fnmatch patterns: "adk_*"), "src:<key>" (an area's config.py source), "cfg:<key>" (a config.py
+setting an area has, as clip_state) or "state:<XX>" (the areas that reach into a state, as 00_area.py works them out). Hidden areas (config.py hidden=True) and the sources only they use are left off
 the page, as everywhere else on the site; they come back with the flag. So are archived areas (config.py's
 ARCHIVED_AREAS: the Adirondacks since 2026-11-30) and the sources only they use.
 """
@@ -633,9 +633,86 @@ SOURCES = [
       "California Department of Fish and Wildlife, with the Pacific States Marine Fisheries Commission",
       "https://wildlife.ca.gov/Data/BIOS",
       "An inventory of fish passage assessments: barriers, natural and built.",
-      "Natural barriers (falls, cascades, chutes) as known falls, with their notes.", "src:cdfw_pad",
+      "Natural barriers (falls, cascades, chutes) as known falls, with their notes; every site (road crossings, dams, "
+      "diversions) on the Fish barriers layer.", ["src:cdfw_pad", "state:CA"],
       "No licence stated on the layer.", None, "California Department of Fish and Wildlife, Passage Assessment "
       "Database [ds69]", hosts=("services2.arcgis.com/Uq9r85Potqm3MfRV",)),
+    # the agencies' waterfall and barrier inventories (agencyfalls.py, barriers.py; part B of the data upgrade,
+    # 2026-12-10). Licences as the layers and their pages state them, read 2026-12-10; Tennessee Landforms' CC BY-NC-SA
+    # is fine for these non-commercial academic maps (logged with the overview, 2026-12-10) and is named with its credit
+    S("sarp_nabi", "falls", "National Aquatic Barrier Inventory",
+      "Southeast Aquatic Resources Partnership (SARP) and the U.S. Fish and Wildlife Service, with their partners",
+      "https://aquaticbarriers.org/",
+      "The national inventory of aquatic barriers: dams, surveyed road-stream crossings and waterfalls, merged from "
+      "state, federal and partner inventories (USGS's waterfalls, WDFW's and ODFW's natural barriers, NC Wildlife "
+      "Resources Commission field notes, the Forest Service's post-Helene surveys and others), each with its source.",
+      "Waterfalls as known falls, with their drop heights and the source each came from (copies of the sources the "
+      "maps read directly left out); dams and surveyed crossings on the Fish barriers layer and in the stream "
+      "popups' \"Fish barrier downstream\" line.", "all",
+      "No licence stated on the layers or the pages read; the inventory is published for public use by SARP and USFWS.",
+      None, "Southeast Aquatic Resources Partnership and U.S. Fish and Wildlife Service, National Aquatic Barrier "
+      "Inventory & Prioritization Tool (aquaticbarriers.org)", hosts=("services.arcgis.com/QVENGdaPbd4LUkLV",),
+      also=("trout",)),
+    S("tu_sarp_lidar", "falls", "Lidar waterfalls of the Nantahala and Pisgah", "Trout Unlimited and SARP",
+      "https://www.tu.org/", "Drops of 15 ft or more on larger creeks found in lidar, each looked at on imagery.",
+      "Those with a waterfall seen on imagery as known falls (lidar's drop given, not as the fall's height).",
+      "state:NC", "Shared for public use with credit to Trout Unlimited and SARP (the layer's sharing).", None,
+      "Trout Unlimited and Southeast Aquatic Resources Partnership", hosts=("services.arcgis.com/QVENGdaPbd4LUkLV",)),
+    S("odfw_fpb", "falls", "Oregon Fish Passage Barrier inventory", "Oregon Department of Fish and Wildlife",
+      "https://nrimp.dfw.state.or.us/nrimp/default.aspx?pn=fishbarrierdata",
+      "Oregon's fish passage barriers under the Oregon Fish Passage Barrier Data Standard, from ODFW, ODOT, BLM, "
+      "the Forest Service, tribes and watershed councils.",
+      "Natural falls and cascades as known falls, with their heights; the built barriers on the Fish barriers layer.",
+      "state:OR", NONE_STATED, None, "Oregon Department of Fish and Wildlife, Oregon Fish Passage Barrier Data",
+      hosts=("nrimp.dfw.state.or.us",), also=("trout",)),
+    S("blm_or_fpb", "falls", "BLM Oregon/Washington fish passage barriers", "Bureau of Land Management, Oregon State Office",
+      "https://gbp-blm-egis.hub.arcgis.com/",
+      "Fish passage barriers on BLM land in Oregon and Washington (the same data standard).",
+      "Waterfalls and cascades as known falls; culverts, dams and weirs on the Fish barriers layer.",
+      ["state:OR", "state:WA"], GOV_NO_TERMS, None, "Bureau of Land Management",
+      hosts=("services1.arcgis.com/KbxwQRRfWyEYLgp4",), also=("trout",)),
+    S("tn_landforms", "falls", "Tennessee Landforms", "Tennessee Landforms (Tennessee Tech University)",
+      "https://www.tnlandforms.com/",
+      "A survey of Tennessee's natural features: waterfalls, arches, sinkholes, springs, with heights and access.",
+      "Waterfalls as known falls, with their heights.", "state:TN",
+      "CC BY-NC-SA 4.0: free for non-commercial use with credit, and what is made from it is shared alike.",
+      "https://creativecommons.org/licenses/by-nc-sa/4.0/", "Tennessee Landforms, tnlandforms.com (CC BY-NC-SA 4.0)",
+      hosts=("services8.arcgis.com/qJpn8feEWHB40aWm",)),
+    S("usfs_aop", "falls", "Forest Service aquatic organism passage surveys", "USDA Forest Service",
+      "https://data.fs.usda.gov/geodata/edw/datasets.php",
+      "Field surveys of fish passage at road crossings, dams and natural features on the national forests.",
+      "Surveyed waterfalls, cascades and chutes as known falls, with their heights; culverts and dams with their "
+      "passability on the Fish barriers layer.", "all", GOV_NO_TERMS, USFS_TERMS, "USDA Forest Service, EDW",
+      hosts=("apps.fs.usda.gov",), also=("trout",)),
+    S("wdfw_fpb", "trout", "Washington Fish Passage Barrier inventory", "Washington Department of Fish and Wildlife",
+      "https://wdfw.wa.gov/species-habitats/habitat-recovery/fish-passage",
+      "Road crossings, dams and other instream structures and natural barriers, with their fish passage status, from "
+      "WDFW's Fish Passage and Diversion Screening Inventory.",
+      "The Fish barriers layer and the stream popups' \"Fish barrier downstream\" line on the Washington side.",
+      "state:WA", NONE_STATED, None, "Washington Department of Fish and Wildlife, Fish Passage and Diversion Screening "
+      "Inventory", hosts=("geodataservices.wdfw.wa.gov",)),
+    S("massdot_culverts", "trout", "MassDOT culvert inventory", "Massachusetts Department of Transportation",
+      "https://geo-massdot.opendata.arcgis.com/", "Culverts under state roads, with their shape and size.",
+      "Culverts on the Fish barriers layer (passage not assessed) on the Massachusetts side.", "state:MA", NONE_STATED,
+      None, "Massachusetts Department of Transportation", hosts=("gis.massdot.state.ma.us",)),
+    S("ma_sxp", "trout", "Massachusetts Stream Crossings", "U.S. Geological Survey and the University of Massachusetts "
+      "Amherst, with MassDEP", "https://www.usgs.gov/centers/new-england-water-science-center",
+      "Road-stream crossings of the statewide culvert design tool, with their streams and roads.",
+      "Road crossings on the Fish barriers layer (passage not assessed) on the Massachusetts side.", "state:MA",
+      PUBLIC_USGS, USGS_TERMS, "U.S. Geological Survey and University of Massachusetts Amherst",
+      hosts=("services.arcgis.com/v01gqwM5QqNysAAi",)),
+    S("ma_der", "trout", "Restore Aquatic Connectivity for Flood Resilience",
+      "Massachusetts Division of Ecological Restoration, with The Nature Conservancy",
+      "https://www.mass.gov/orgs/division-of-ecological-restoration",
+      "Dams and culverts whose removal or replacement would most help fish and lower flood risk.",
+      "Those crossings and dams on the Fish barriers layer, flagged for restoration.", "state:MA", NONE_STATED, None,
+      "Massachusetts Division of Ecological Restoration and The Nature Conservancy",
+      hosts=("services1.arcgis.com/7iJyYTjCtKsZS1LR",)),
+    S("ncdot_structures", "trout", "NCDOT structure inventory", "North Carolina Department of Transportation",
+      "https://connect.ncdot.gov/resources/gis/", "Bridges, pipes and culverts under the state's roads.",
+      "Pipes and culverts on the Fish barriers layer (passage not assessed) on the North Carolina side; bridges left "
+      "out.", "state:NC", NONE_STATED, None, "North Carolina Department of Transportation",
+      hosts=("gis11.services.ncdot.gov",)),
     S("overture", "falls", "Overture Maps places", "Overture Maps Foundation", "https://overturemaps.org/",
       "Open map data from Meta, Microsoft, Foursquare and others.",
       "By a strict rule only: a waterfall listing named falls, cascade or waterfall on a mapped creek, or a named "
@@ -1080,6 +1157,12 @@ def _visible():
     return [k for k, v in AREAS.items() if not v.get("hidden")]
 
 
+def _states_of(area):
+    """The states an area reaches into (00_area.py's area.json; the 12 maps of 2026-11-22: their GNIS states)."""
+    import config, sources
+    return set(config._worked_out(area).get("states", ())) | set(sources.HAND["gnis_states"].get(area, ()))
+
+
 def areas_of(s):
     """The visible areas a source covers, in config.py's order."""
     want = ["all"] if s["maps"] == "all" else ([s["maps"]] if isinstance(s["maps"], str) else list(s["maps"]))
@@ -1091,6 +1174,8 @@ def areas_of(s):
             keys += [k for k, v in AREAS.items() if w[4:] in v.get("sources", ())]
         elif w.startswith("cfg:"):
             keys += [k for k, v in AREAS.items() if v.get(w[4:])]
+        elif w.startswith("state:"):                # the areas whose worked-out states (00_area.py) include it
+            keys += [k for k in AREAS if w[6:] in _states_of(k)]
         else:
             keys += [k for k in AREAS if fnmatch.fnmatchcase(k, w)]
     vis = _visible()
