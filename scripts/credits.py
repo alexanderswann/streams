@@ -302,6 +302,13 @@ SOURCES = [
       "gauge below a diversion tells how often the creek runs dry.",
       ["st:CA"], "Creative Commons Attribution 4.0 (CC BY 4.0), as data.ca.gov lists it.", None,
       "California State Water Resources Control Board, CalWATRS", hosts=("data.ca.gov",)),
+    S("sc_streamstats", "flow", "USGS StreamStats batch points (South Carolina)", "South Carolina Department of Environmental Services",
+      "https://gis.des.sc.gov/gisserver/rest/services/water/USGS_stream_stats/MapServer",
+      "Points where StreamStats worked out a watershed for South Carolina, with its basin characteristics and "
+      "regional-regression peak-flood flows (the 2 to 500 year floods).",
+      "Stored with the flow data, along the creeks the points lie on; no score or map layer uses it yet.",
+      ["st:SC"], NONE_STATED, None, "South Carolina Department of Environmental Services, USGS StreamStats",
+      hosts=("gis.des.sc.gov",)),
     S("srbc_withdrawals", "flow", "Water Application and Approval Viewer: approved projects",
       "Susquehanna River Basin Commission", "https://gis.srbc.gov/arcgis/rest/services/Mapping/wrp_staging/MapServer",
       "The Commission's approved water withdrawals in the Susquehanna basin, with their sources and quantities.",

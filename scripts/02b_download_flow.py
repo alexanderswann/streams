@@ -208,6 +208,10 @@ opgauges.records(area.union_all(), usgs_all)
 # 05b_flow.py's diversions found from the data -> water_rights.csv
 import diversions
 diversions.fetch(area.to_crs(4326).union_all()).to_csv(f"{FLOW}/water_rights.csv", index=False)
+# more of what the agencies publish along the gauges (dups.py): South Carolina's StreamStats points with their flood
+# statistics (ss_points_sc.csv, ss_stats_sc.csv.gz)
+import dups
+dups.fetch(area.to_crs(4326).union_all())
 
 # ---- outside California: EROM monthly means x the gauges' index of each year ----
 if not has("tnc_flows"):
