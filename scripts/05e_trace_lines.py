@@ -135,13 +135,19 @@ if need_lidar:
         cat = None
 
 
+unit_year = lidarstore.unit_years(cat) if cat is not None else {}
+
+
 def stale(i):
     """Traced before from an older survey than the newest one now over it (before 2026-12-01's OPR and NOAA sources a
     reach's survey wasn't kept: it was the 1 m product's)."""
     if cat is None or key[i] not in kept_old:
         return False
     if key[i] in sv_old:
-        return sv_old[key[i]] != sv[i]
+        old = sv_old[key[i]]
+        if old.startswith("PC:") and "@" in old:        # read from a newer point cloud: stale only when a DEM survey as
+            return unit_year.get(sv[i], 0) >= int(old.rsplit("@", 1)[1])      # new as it has since arrived
+        return old != sv[i]
     return sv_src[i] not in ("1m", "")
 
 
@@ -311,6 +317,38 @@ if todo and store is not None:
                     break
             print(f"point clouds: {n_gaps - len(gaps)} of {n_gaps} reaches with no DEM traced on a ground grid made "
                   f"from a point cloud", flush=True)
+
+# ---- a point cloud newer than the DEM a reach was read from (2026-12-10): gridded and the reach traced again ----
+pc_sv = {}
+if todo and store is not None and cat is not None and not offline and lidarstore.pdal_ok():
+    cand = [i for i in todo if res.get(i, ("",))[0] in ("traced", "same") and unit_year.get(sv[i], 0) > 0]
+    if cand:
+        wins, who = [], []
+        for i in cand:
+            for w in windows(i):
+                wins.append(w); who.append(i)
+        try:
+            t0 = time.time()
+            cat, need = lidarstore.add_point_clouds(cat, EPSG, wins, f"{SHARED}/cache", newer_than=[unit_year[sv[i]] for i in who])
+            redo = sorted({who[k] for k in cat.pc_unit_of})
+            miss = {u: b - lidarstore.held(u) for u, b in need.items()}
+            miss = {u: b for u, b in miss.items() if b}
+            print(f"newer point clouds: {len(redo)} reaches under a point cloud {lidarstore.PC_NEWER_BY}+ years newer than their DEM; "
+                  f"{sum(len(b) for b in miss.values())} blocks to grid ({time.time() - t0:.0f} s to plan)", flush=True)
+            if redo:
+                if miss:
+                    fetch_all(miss, t0)
+                before = {i: res[i] for i in redo}
+                run(redo)
+                for i in redo:
+                    if res.get(i, ("",))[0] not in ("traced", "same"):
+                        res[i] = before[i]                 # no ground in the point cloud there: the DEM's trace stays
+                    else:
+                        pc_sv[i] = cat.pc_unit_of[next(k for k in cat.pc_unit_of if who[k] == i)]
+        except Exception as ex:                           # noqa: BLE001  the DEM's traces stay
+            note.append(f"newer point clouds not read ({type(ex).__name__}: {str(ex)[:80]})")
+for i_, nm_ in pc_sv.items():
+    sv[i_] = nm_
 
 # ---- every reach's line: traced now, traced before with the same inputs, or today's ----
 kept = np.array(["today"] * len(L), dtype=object)

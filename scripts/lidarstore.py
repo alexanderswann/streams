@@ -833,10 +833,16 @@ def noaa_pc_tiles(name, cache=None):
     return out
 
 
+_pc_trees = {}
+
+
 def noaa_pc_has_tiles(name, bounds):
     """Whether a NOAA point-cloud collection has a tile over a box (EPSG:3857)."""
-    bx0, by0, bx1, by1 = bounds
-    return any(not (t[4] < bx0 or t[2] > bx1 or t[5] < by0 or t[3] > by1) for t in noaa_pc_tiles(name))
+    if name not in _pc_trees:
+        tl = noaa_pc_tiles(name)
+        _pc_trees[name] = shapely.STRtree([box(t[2], t[3], t[4], t[5]) for t in tl]) if tl else None
+    tree = _pc_trees[name]
+    return tree is not None and len(tree.query(box(*bounds))) > 0
 
 
 def _fetch_noaa_pc(url, have, miss):
@@ -916,13 +922,29 @@ def _empty(url, blocks):
     return True
 
 
-def add_point_clouds(cat, crs, windows, cache):
+def _pc_year(e):
+    d = e.get("date") or _name_date(e["name"])
+    try:
+        return int(str(d)[:4])
+    except (TypeError, ValueError):
+        return 0
+
+
+PC_NEWER_BY = 2     # years: a point cloud this much newer than the DEM a reach was read from is newer flight, not a copy
+
+
+def add_point_clouds(cat, crs, windows, cache, newer_than=None):
     """For windows no DEM gives ground: the point-cloud tiles over them, from the newest survey whose blocks there
     aren't known to be empty (one survey a window per call: call again for the windows still without ground), each
-    survey a unit after every DEM survey in the catalogue. (catalogue, {url: blocks} to make)"""
+    survey a unit after every DEM survey in the catalogue. (catalogue, {url: blocks} to make)
+
+    newer_than (a year per window): the "newest point cloud over a reach" pass (2026-12-10): only surveys PC_NEWER_BY or
+    more years newer than the DEM read there, ranked among the DEM surveys by year so Lidar.read takes them first.
+    cat.pc_unit_of {window index: "PC:<survey>@<year>"} records which windows got one."""
     import pandas as pd, geopandas as gpd
     from rasterio.warp import transform_bounds
     idx = ept_index(cache) + noaa_pc_index(cache)
+    cat.pc_unit_of = {}
     if not idx or not windows:
         return cat, {}
     here = rasterio.crs.CRS.from_epsg(crs)
@@ -930,11 +952,13 @@ def add_point_clouds(cat, crs, windows, cache):
     eb = [box(*e["bounds"]) for e in idx]
     tree = shapely.STRtree(eb)
     need, rows = {}, {}
-    for w in windows:
+    for wi, w in enumerate(windows):
         mb = transform_bounds(here, merc, *w)
         hits = sorted(tree.query(box(*mb), predicate="intersects"),
                       key=lambda k: idx[k].get("date") or _name_date(idx[k]["name"], "1900-01-01"), reverse=True)
         for k in hits:
+            if newer_than is not None and _pc_year(idx[k]) < newer_than[wi] + PC_NEWER_BY:
+                continue
             nm = idx[k]["name"]
             mine = {}
             for ix in range(int(mb[0] // PC_TILE), int(mb[2] // PC_TILE) + 1):
@@ -950,6 +974,7 @@ def add_point_clouds(cat, crs, windows, cache):
             for u, (b, r) in mine.items():
                 need.setdefault(u, set()).update(b)
                 rows[u] = r
+            cat.pc_unit_of[wi] = f"PC:{nm}@{_pc_year(idx[k])}"
             break                                   # one survey a window per call
     if not rows:
         return cat, {}
@@ -967,6 +992,11 @@ def add_point_clouds(cat, crs, windows, cache):
     units = gpd.GeoDataFrame(pd.concat([cat.units, u[["workunit", "tiles_as", "src", "rank_date", "geometry"]]],
                                        ignore_index=True), geometry="geometry", crs=4326)
     cat.tiles, cat.units = tiles, units             # (point clouds last: appended after every DEM survey)
+    if newer_than is not None:                      # newest first among them all: a newer point cloud is read first
+        y = pd.to_datetime(units["rank_date"].astype(str).str[:10], errors="coerce").dt.year.fillna(1900).astype(int)
+        pri = units["src"].map({"1m": 0, "opr": 1, "noaa": 2, "dogami": 3, "user": 3, "pc": 5}).fillna(4)
+        order = pd.DataFrame(dict(y=y.values, p=pri.values)).sort_values(["y", "p"], ascending=[False, True]).index
+        cat.units = units.iloc[order].reset_index(drop=True)
     return cat, need
 
 
@@ -1263,6 +1293,8 @@ def years_behind(cat, crs, lines, read):
     mid = shapely.line_interpolate_point(np.asarray(lines, dtype=object), 0.5, normalized=True)
     out = np.full(len(mid), np.nan)
     for i, p in enumerate(mid):
+        if read[i] and "@" in read[i]:                          # read from a point cloud: its year is in the name
+            yr.setdefault(read[i], int(read[i].rsplit("@", 1)[1]))
         if not read[i] or read[i] not in yr:
             continue
         here = set(tproj[ttree.query(p, predicate="intersects")])
