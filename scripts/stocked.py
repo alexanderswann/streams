@@ -335,7 +335,7 @@ def attrs(s, stock_w, same_water, norm, CRS):
     name within STOCK_PT_M, else the nearest reach within 300 m and its creek's within 1.5 km, as a trout record does
     (trout_attrs). Reaches lying in a lake are left out: the score is for streams. Nothing here changes the fish score."""
     cols = ["stock_prog", "stock_note", "stock_dh", "stock_dh_text", "stock_h", "stock_fish", "stock_fish_year",
-            "stock_fish_kind", "stock_fish_pm"]
+            "stock_fish_kind", "stock_fish_pm", "stock_next", "stock_notice"]
     out = pd.DataFrame({"sid": s.sid.values, **{c: pd.Series([None] * len(s), dtype=object) for c in cols}})
     if not len(stock_w):
         return out
@@ -430,6 +430,8 @@ def attrs(s, stock_w, same_water, norm, CRS):
                 out.iat[i, out.columns.get_loc("stock_fish_pm")] = round(float(n_) / max(mi_, FISH_MIN_MI), 1)
         out.iat[i, out.columns.get_loc("stock_prog")] = r.prog
         out.iat[i, out.columns.get_loc("stock_note")] = r.note
+        out.iat[i, out.columns.get_loc("stock_next")] = r.get("nxt") if isinstance(r.get("nxt"), str) else None
+        out.iat[i, out.columns.get_loc("stock_notice")] = r.get("ntc") if isinstance(r.get("ntc"), str) else None
         out.iat[i, out.columns.get_loc("stock_dh")] = r.state if is_dh else None
         out.iat[i, out.columns.get_loc("stock_dh_text")] = r.dh_text if is_dh and isinstance(r.dh_text, str) else None
         out.iat[i, out.columns.get_loc("stock_h")] = r.dated

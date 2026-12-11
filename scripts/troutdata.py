@@ -3071,6 +3071,55 @@ def stock_lists():
     return gpd.GeoDataFrame(pd.DataFrame(_lists), geometry="geometry", crs=CRS)
 
 
+_NOTICE_WORDS = r"(?i)cancel|postpon|delay|rescheduled|moved to|will not be stocked|no stocking|clos(?:ed|ure)|suspend"
+NOTICE_DAYS = 60            # a notice older than this at build time isn't attached
+
+
+def _plan_key(n):
+    """A water's name as the plans and notices spell it, for matching: the stretch words in brackets dropped."""
+    return _wkey(re.sub(r"\s*[\[(].*?[\])]", "", str(n)))
+
+
+def _attach_plan_notice(out):
+    """Two columns for stocked records: nxt, the water's upcoming planned stockings from the plans and schedules read
+    (events marked planned, or dated today or later; up to 3, as JSON [[date, "what"], ...]), and ntc, a recent notice
+    that names the water beside a word of cancellation, delay or closure (the agency's alerts, today Virginia DWR's:
+    up to 2, JSON [[date, title, sentence, link], ...]). Matched by state (the record's programme) and the water's
+    name; the page shows a planned date only while it is still ahead of the viewer, and a notice for NOTICE_DAYS."""
+    import json
+    today = dt.date.today().isoformat()
+    plan = {}
+    for e in _events:
+        d = str(e.get("date", ""))
+        stt = e.get("status")
+        if len(d) < 10 or d < today or (isinstance(stt, str) and stt != "planned"):
+            continue
+        k = (e.get("state"), _plan_key(e.get("water", "")))
+        if k[1]:
+            plan.setdefault(k, set()).add((d, str(e.get("source", "")).replace("Virginia DWR's ", "DWR's ").replace("Vermont's ", "")))
+    since = (dt.date.today() - dt.timedelta(days=NOTICE_DAYS)).isoformat()
+    notes = [n for n in _notices if str(n.get("date", "")) >= since]
+    nxt, ntc = [], []
+    for name, prog in zip(out["Name"], out["prog"]):
+        st = str(prog).split(":")[0]
+        key = _plan_key(name)
+        got = sorted(plan.get((st, key), ()))[:3]
+        nxt.append(json.dumps([[d, w] for d, w in got]) if got else None)
+        hits = []
+        if key and len(key) >= 5:
+            pat = re.compile(r"(?<![a-z])" + re.escape(key).replace(r"\ ", r"\s+") + r"(?![a-z])", re.I)
+            for n in sorted(notes, key=lambda n: n["date"], reverse=True):
+                if n.get("state") != st:
+                    continue
+                # (DWR's alert pages carry the title only today: the title is the first sentence)
+                for sent in re.split(r"(?<=[.!?])\s+", re.sub(r"\s+", " ", f"{n.get('title', '')}. {n.get('text', '')}")):
+                    if pat.search(re.sub(r"[^A-Za-z ]", "", sent)) and re.search(_NOTICE_WORDS, sent):
+                        hits.append([n["date"], n["title"], sent.strip(" .")[:240], n.get("link", "")])
+                        break
+        ntc.append(json.dumps(hits[:2]) if hits else None)
+    return out.assign(nxt=nxt, ntc=ntc)
+
+
 def stocked_waters():
     """One GeoDataFrame of stocked streams (STOCK_COLS; possibly empty), in the area's CRS: see _stocked."""
     _load()
@@ -3078,7 +3127,8 @@ def stocked_waters():
     if not st:
         return gpd.GeoDataFrame({c: pd.Series(dtype=object) for c in STOCK_COLS if c != "geometry"}, geometry=[], crs=CRS)
     out = gpd.GeoDataFrame(pd.concat(st, ignore_index=True), crs=CRS)
-    return out[~out.geometry.is_empty & out.geometry.notna()].reset_index(drop=True)
+    out = out[~out.geometry.is_empty & out.geometry.notna()].reset_index(drop=True)
+    return _attach_plan_notice(out) if len(out) else out
 
 
 def salmon():
