@@ -1533,6 +1533,45 @@ def _parcel_layers():
 
 SOURCES += _parcel_layers()
 
+
+def _arcgis_layers():
+    """One entry per publisher of the ArcGIS layers arcgislayers.py reads (scripts/arcgis_layers.csv): gauges, instream
+    flow lines, flow classes, channel inventories ... stored along the reaches (gap #12, 2026-12-10); no score uses them."""
+    import csv
+    path = os.path.join(HERE, "arcgis_layers.csv")
+    if not os.path.exists(path):
+        return []
+    with open(path, newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(ln for ln in f if not ln.startswith("#")))
+    by = {}
+    for r in rows:
+        by.setdefault(r["by"], []).append(r)
+    host = lambda u: re.sub(r"^https?://", "", u).split("/rest/")[0] if u else ""
+    out = []
+    for i, (who, rs) in enumerate(by.items()):
+        names = list(dict.fromkeys(r["name"] for r in rs))
+        terms = list(dict.fromkeys(r["terms"].split(";")[0].strip() for r in rs))
+        out.append(S("arcgis_" + re.sub(r"\W+", "_", who.lower())[:40], "flow", "; ".join(names[:3]) + (" and more" if len(names) > 3 else ""),
+                     who, rs[0]["service"].rsplit("/rest/", 1)[0],
+                     "Map layers of the publisher's ArcGIS service: " + "; ".join(names) + ".",
+                     "Stored along the streams (each feature joined to its NHDPlus line) in the map's data; no score or "
+                     "display uses them yet.",
+                     sorted({"st:" + r["state"] for r in rs if r["state"] != "US"}), "; ".join(terms)[:300] + ".", None, who,
+                     hosts=tuple(dict.fromkeys(h for h in (host(r["service"]) for r in rs) if h))))
+    return out
+
+
+SOURCES += _arcgis_layers()
+# the same gap's sources published as files (flowfiles.py)
+SOURCES += [
+    S("bpa_streamflow", "flow", "Historical streamflow data: modified and no-regulation flows", "Bonneville Power Administration",
+      "https://www.bpa.gov/energy-and-services/power/historical-streamflow-data",
+      "Columbia basin river flows with today's irrigation and without the dams' regulation, at control points.",
+      "Stored with the streams' data for the control points inside a map; no score or display uses them yet.",
+      ["st:OR", "st:WA", "st:ID", "st:WY"], "A U.S. federal agency's published data; no licence stated.", None,
+      "Bonneville Power Administration", hosts=("www.bpa.gov/-/media/Aep/power/historical-streamflow-reports",)),
+]
+
 # The waterfall guides of data/known_falls_curated*.csv, by the name their `source` column gives (several joined by
 # " · "). card: a source with its own entry above, not repeated in the guides' list.
 GUIDES = {

@@ -216,6 +216,10 @@ dups.fetch(area.to_crs(4326).union_all())
 # reach-keyed ones read for the area's COMIDs, the rest catalogued -> _shared/flood; no score uses them
 import storedsets
 storedsets.records()
+# the ArcGIS layers on flow, water rights and channels of the area's states, read whole and joined to the NHDPlus lines
+# (arcgislayers.py, table arcgis_layers.csv): stored in _shared/layers, no score uses them
+import arcgislayers
+arcgislayers.records(area.to_crs(4326).union_all())
 
 # ---- outside California: EROM monthly means x the gauges' index of each year ----
 if not has("tnc_flows"):
