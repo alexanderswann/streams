@@ -421,6 +421,10 @@ _sl.to_crs(4326).to_file(f"{CTX}/stock_list.gpkg")
 # every stocking the agencies' per-water reports give, every species (troutdata.stock_events; the user, 2026-12-03:
 # "still collect data on all fish"): kept for later, read by no map step
 troutdata.stock_events().to_csv(f"{CTX}/stock_events.csv", index=False)
+# ... and the agencies' stocking plans and program lists, and their stocking notices (troutdata.stock_plans,
+# stock_notices; gap #11's follow-up, 2026-12-10): kept, read by no map step
+troutdata.stock_plans().to_csv(f"{CTX}/stock_plans.csv", index=False)
+troutdata.stock_notices().to_csv(f"{CTX}/stock_notices.csv", index=False)
 print("stocked water", stock_w.groupby(["prog", "dh", "point"]).size().to_dict() if len(stock_w) else {})
 def inat(taxon):
     """Research-grade iNaturalist sightings of a taxon in the study box with an exact (not obscured) location: the

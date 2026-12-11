@@ -1,0 +1,198 @@
+county,water,category,flags
+Albemarle County,Mint Springs Lake (Upper),A,
+Albemarle County,Mint Springs Lake (Middle),A,
+Albemarle County,Moormans River (S. Fork),B,
+Albemarle County,Scottsville Lake,A,
+Albemarle County,Sugar Hollow Reservoir,A,
+Alexandria City,Cook Lake,U,
+Alleghany County,Clifton Forge Reservoir,A,*
+Alleghany County,Pounding Mill Creek,B,*
+Alleghany County,Smith Creek,C,(NSF) *
+Alleghany County,Wilson Creek,C,
+Amherst County,Davis Mill Creek,C,*
+Amherst County,Little Irish Creek,C,(NSF) *
+Amherst County,Pedlar River (Lower),A,*
+Amherst County,Pedlar River (Upper),B,(H) *
+Amherst County,Piney River,DH,
+Amherst County,Piney River (S. Fk. and Proper),B,(NSF) *
+Amherst County,Rocky Row Run,C,*
+Appomattox County,Holliday Creek,DH,
+Augusta County,Back Creek,B,*
+Augusta County,Braley Pond,A,*
+Augusta County,Elkhorn Lake,A,*
+Augusta County,Falls Hollow,C,(NSF) *
+Augusta County,Hearthstone Lake,B,*
+Augusta County,Lower Sherando Lake,A,*
+Augusta County,Mills Creek,C,*
+Augusta County,North River (Natural Chimneys),B,
+Augusta County,North River (Gorge),B,*
+Bath County,Back Creek,DH,
+Bath County,Back Creek,A,*
+Bath County,Bullpasture River,A,
+Bath County,Cowpasture River,A,*
+Bath County,Douthat Lake,+,
+Bath County,Wilson Creek,+,
+Bath County,Jackson River (Hidden Valley),A,*
+Bath County,Jackson River (Rt. 623),A,*
+Bath County,Pads Creek,B,*
+Bath County,Spring Run,CR,
+Bedford County,Liberty Lake,B,(H)
+Bland County,Laurel Fork Creek,C,
+Bland County,Lick Creek,B,
+Bland County,Wolf Creek,A,
+Botetourt County,Jennings Creek,A,(H) *
+Botetourt County,McFalls Creek,C,*
+Botetourt County,Middle Creek,B,*
+Botetourt County,North Creek,B,*
+Botetourt County,Roaring Run,B,*
+Buchanan County,Dismal River,A,
+Buchanan County,Russell Fork River,C,
+Carroll County,Chestnut Creek,DH,
+Carroll County,Crooked Creek,A,**
+Carroll County,Little Reed Island Creek,A,
+Carroll County,Lovills Creek,C,
+Carroll County,Stewarts Creek,B,(NSF)
+Chesapeake City,Northwest River Park,U,
+Craig County,Barbours Creek,B,(NSF) *
+Craig County,Potts Creek,A,*
+Dickenson County,Cranesnest River,B,
+Dickenson County,Frying Pan Creek,C,
+Dickenson County,Pound River (Flannagan Dam),A,
+Dickenson County,Russell Fork River (Haysi),B,
+Dickenson County,Russell Fork River (Bartlick),A,
+Fairfax County,Accotink Creek,DH,
+Fairfax County,Holmes Run,DH,
+Floyd County,Burkes Fork,A,
+Floyd County,Goose Creek,B,
+Floyd County,Laurel Fork,B,
+Floyd County,Little Indian Creek,B,(NSF)
+Floyd County,Little River,A,
+Floyd County,Mira Fork,C,(NSF)
+Floyd County,Rush Fork,C,(NSF)
+Floyd County,West Fork Little River,B,(NSF)
+Franklin County,Runnett Bag Creek,B,
+Franklin County,Pigg River,A,(H)
+Frederick County,Clearbrook Lake,A,
+Frederick County,Hogue Creek,B,
+Frederick County,Paddy Run,B,*
+Frederick County,Wilkins Lake,A,
+Frederick County,Old Cossey Pond,U,
+Giles County,Big Stoney Creek,A,*
+Giles County,Dismal Creek,B,*
+Giles County,Wolf Creek,A,
+Grayson County,Big Wilson Creek,A,
+Grayson County,Elk Creek,A,
+Grayson County,Fox Creek,B,*
+Grayson County,Hales Lake,A,*
+Grayson County,Helton Creek,B,
+Grayson County,Middle Fox Creek,B,
+Greene County,South River,B,
+Greene County,Swift Run,B,
+Hamp Ton City,Armistead Point Park Pond,U,
+Henrico County,Dorey Park Lake,U,
+Henry County,Smith River (Dam),B,
+Henry County,Smith River (Lower),A,
+Henry County,Bullpasture River,A,
+Henry County,S. Br. Potomac River,B,
+Lee County,Hardy Creek,DH,
+Lee County,Indian Creek,DH,
+Lee County,Martins Creek,A,
+Lee County,North Fork Powell River,A,
+Lynchburg City,Ivy Creek Park Pond,U,
+Madison County,Hughes River,A,
+Madison County,Robinson River,A,(H)
+Madison County,Rose River,A,(H )
+Montgomery County,Craig Cr eek,B,*
+Montgomery County,Pandapas Pond,B,*
+Montgomery County,Poverty Cr eek,C,*
+Montgomery County,Toms Creek,B,(NSF)
+Nelson County,Piney River,DH,
+Nelson County,South Rockfish River,C,(NSF)
+Nelson County,Tye River,A,
+Norton City,Norton Reservoir (Upper),A,
+Page County,Cub Run,B,*
+Page County,Hawksbill Creek,A,(H)
+Page County,Upper Passage Creek,C,*
+Patrick County,Ararat River,B,
+Patrick County,Clarks Creek,B,
+Patrick County,Dan River (Above Talbott),B,(NSF)
+Patrick County,Dan River (Below Powerhouse),A,
+Patrick County,Poorhouse Creek,C,(NSF)
+Patrick County,Rockcastle Creek,B,
+Patrick County,Round Meadow Creek,C,(NSF)
+Patrick County,South Mayo River (North Fork),C,
+Patrick County,South Mayo River (South Fork),C,
+Prince William County,Quantico MCB,B,
+Prince William County,Locust Shade Park,U,
+Pulaski County,Peak Creek (town of Pulaski),B,
+Pulaski County,Peak Creek (below Gatewood Reservoir),B,
+Richmond City,Shield Lake,U,
+Roanoke County,Glade Creek,A,
+Roanoke County,Roanoke River (City),A,
+Roanoke County,Roanoke River (Green Hill Park),DH,
+Roanoke County,Roanoke River (Salem),A,
+Roanoke County,Roanoke River (Salem),DH,
+Roanoke County,Tinker Creek,A,(H)
+Rockbridge County,Irish Creek,B,*
+Rockbridge County,Maury River,A,
+Rockbridge County,Mill Creek,A,*
+Rockbridge County,South River,B,
+Rockingham County,Briery Branch Lake,A,*
+Rockingham County,Dry River,B,(NSF)
+Rockingham County,German River,C,
+Rockingham County,Hone Quarry Lake,A,*
+Rockingham County,Hone Quarry Run,C,*
+Rockingham County,North Fork Shenandoah River,B,
+Rockingham County,Silver Lake,B,
+Rockingham County,Slate Lick Lake,B,*
+Rockingham County,Slate Lick Run,B,*
+Rockingham County,South River (Grottoes),A,
+Russell County,Big Cedar Creek,A,
+Scott County,Bark Camp Lake,A,(H) *
+Scott County,Big Moccasin Creek,DH,
+Scott County,Big Stony Creek,B,
+Scott County,Little Stony Creek,B,*
+Scott County,Stock Creek,B,
+Shenandoah County,Mill Creek,B,
+Shenandoah County,Passage Creek,A,(H) *
+Shenandoah County,Peters Mill Creek,C,*
+Shenandoah County,Stony Creek,A,
+Shenandoah County,Tomahawk Pond,B,*
+Smyth County,Comers Cr eek,C,*
+Smyth County,Cressy Creek,C,*
+Smyth County,Dickey Creek,C,*
+Smyth County,Hurricane Creek,C,*
+Smyth County,Middle Fork Holston River ( Marion & Chilhowie),A,(H)
+Smyth County,Middle Fork Holston River (Upper),B,
+Smyth County,South Fork Holston River ( Buller Dam),A,*
+Smyth County,South Fork Holston River (Lower),A,
+Smyth County,Staley Creek,A,
+Staunton City,Lake Tams,B,
+Tazewell County,Lake Witten,A,(H)
+Tazewell County,Laurel Creek,C,*
+Tazewell County,Lincolnshire Lake,A,(H)
+Tazewell County,Little Tumbling Creek,B,
+Warren County,Happy Creek,B,
+Warren County,Passage Creek,DH,*
+Washington County,Beartree Lake,A,(H) *
+Washington County,Big Brumley Creek,B,
+Washington County,Big Tumbling Creek,A,**
+Washington County,Big Tumbling Creek,CR,
+Washington County,Straight Branch,C,*
+Washington County,Tennessee Laurel,A,
+Washington County,Valley Creek,C,
+Washington County,Whitetop Laurel (Lower),A,*
+Washington County,Whitetop Laurel (Upper),A,*
+Wise County,Bear Creek Res. (Wise Res.),B,
+Wise County,Clear Creek,C,*
+Wise County,Middle Fork Powell River,A,
+Wise County,Middle Fork Powell River,DH,
+Wise County,Pound River/N.Fk. Pound River,DH,
+Wise County,South Fork Powell River,A,(H )
+Wythe County,Cripple Creek (Rt. 94),A,
+Wythe County,Cripple Creek (Ravens),A,(H)
+Wythe County,Gullion Fork Ponds,B,*
+Wythe County,Rural Retreat Lake Pond,A,
+Wythe County,Stoney Creek,C,*
+Wythe County,West Fork Reed Creek,C,*
+Wythe County,Wytheville Community,A,

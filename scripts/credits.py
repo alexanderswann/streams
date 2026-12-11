@@ -315,7 +315,8 @@ SOURCES = [
     S("vt_anr", "trout", "Vermont Fish & Wildlife and Agency of Natural Resources",
       "Vermont Agency of Natural Resources", "https://vtfishandwildlife.com/",
       "Brook trout waters (catchments with wild brook trout), the stocking search (every stocked stretch, its towns, "
-      "species and fish) and the 2021 stocking list, fishing access areas, "
+      "species and fish; every year since 2009 kept), the proposed stocking plan, the 2023 stocking stops and the 2021 "
+      "stocking list, fishing access areas, "
       "special-regulation lakes, and lake soundings (bathymetry, compiled 2020).",
       "Trout waters and stocking records, lake access and rules, and lake depth contours" + _acc("vtfw", "; its fishing "
       "access areas as official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where "
@@ -328,8 +329,10 @@ SOURCES = [
       hosts=("anrmaps.vermont.gov", "vtfishandwildlife.com", "anrweb.vt.gov"), also=("lakes", "trails"), bysa=True),
     S("va_dwr", "trout", "Virginia Department of Wildlife Resources", "Virginia Department of Wildlife Resources",
       "https://dwr.virginia.gov/",
-      "The cold-water stream survey (wild trout streams, classes I–IV), stocked trout reaches and lakes, public "
-      "fishing lakes, and the Lake Robertson depth map.",
+      "The cold-water stream survey (wild trout streams, classes I–IV), stocked trout reaches and lakes, the daily "
+      "stocking archive since 2016, the catchable trout stocking plan, the monthly, pre-announced, youth-only and urban "
+      "stocking lists, the warmwater stocking summaries and its alerts (kept), public fishing lakes, and the Lake "
+      "Robertson depth map.",
       "Trout waters and stocking records, lake access and boat rules, Lake Robertson's depth" + _acc("vadwr", "; its "
       "boating access locations as official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" "
       "layer, where routes may start)") + ".",
