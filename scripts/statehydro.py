@@ -13,9 +13,8 @@ from lidar or from field surveys, and say which hold water all year:
   or_blm     BLM Oregon/Washington's hydrography flowlines: flow regime, and fish presence or absence where verified
   nc_atlas   North Carolina's ATLAS hydrography 2.1 (NCDOT/DEQ): lidar streams modelled to flow at least 3 months a
              year, so every line is intermittent or wetter
-Left out: Vermont's ephemeral drainage network (ANR, Municipal Roads General Permit; 2026-12-10). Its lines run along
-23,520 of central_vt's 24,702 drawn reaches, rivers included: it is the whole drainage network, and says nothing about
-whether one creek holds water.
+Vermont's ephemeral drainage network (vt_eph; ANR, Municipal Roads General Permit) classes every line ephemeral and runs
+under rivers too: its call is stored on each reach and shown only where no map calls the creek intermittent or wetter.
 How 05_score.py uses them follows the user's rule ("never show a wet creek as dry"; mark down only near-certain
 non-trout water): a state's class can raise a reach's class as NHD's own class read along the reach does (perennial
 along PERENNIAL_SHARE of its points; on a reach NHD leaves unmapped or ephemeral, the class on half of them), never
@@ -39,7 +38,7 @@ OUT = f"{SHARED}/state_hydro.gpkg"
 REFRESH_DAYS = 90
 UA = {"User-Agent": "stream-analysis/0.1 (personal GIS project)"}
 HUB = "https://hub.arcgis.com/api/download/v1/items"
-VERSION = 5
+VERSION = 6
 
 
 def _hub(item, fmt, layer, path):
@@ -124,6 +123,14 @@ SOURCES = {
         credit="Vermont Hydrography Dataset cartographic lines (VCGI / VT ANR; classes from USGS SIR 2006-5217)",
         fetch=lambda p: _hub("5a8b0092518b4d409b87b4b51741a7a6", "geopackage", 0, p), opened=lambda p: p,
         cols=["FCODE"], row=lambda r: ({46006: "perennial", 46003: "intermittent"}.get(r.FCODE), None)),
+    # Every line of it is ephemeral drainage and the layer has no other field. Its lines run under rivers too (23,520 of
+    # central_vt's 24,702 reaches), so its call is stored on every reach and said in the popup only where no wetter
+    # class stands (only_dry): "ephemeral" on the Winooski would show a wet river as dry.
+    "vt_eph": dict(
+        states=("VT",), label="Vermont's ephemeral drainage map", file="vt/ephemeral.zip", only_dry=True,
+        credit="Vermont Ephemeral Drainage Network (Vermont ANR, Municipal Roads General Permit)",
+        fetch=lambda p: _hub("3b0863d870654b8ab4a1b166e4076b0b", "filegdb", 1, p), opened=_gdb,
+        cols=[], row=lambda r: ("ephemeral", None)),
     "va_dcr": dict(
         states=("VA",), label="Virginia DCR's perennial-stream map", file="va/perennial_streams.zip",
         credit="Perennial Streams (Virginia DCR, Soil and Water Conservation Board method)",
@@ -212,6 +219,7 @@ def _read(key, p):
     return out[out.intersects(boxes())]
 
 
+@functools.lru_cache(None)
 def lines():
     """The area's state lines (src, cls, fish, geometry) in the area's CRS; an empty frame when no source covers it."""
     ks = keys()
@@ -237,6 +245,25 @@ def lines():
     if missing:
         netfetch.note(f"state stream maps not had, left out: {', '.join(missing)}")
     return g
+
+
+STATE_FCODE = 9946006       # not an NHD code: marks a state's perennial line among the floor's lines
+
+
+def floor_rows():
+    """The area's perennial lines of every state source with a flow class, as rows beside NHD's (gnis_name, flow, fcode,
+    geometry) for 05_score's floor vote: a state agency's year-round line counts like NHD's. Empty when no source has
+    one for the area. Perennial only: a state's intermittent or ephemeral line is never a reason to draw a creek."""
+    g = lines()
+    g = g[g.cls.astype(str).eq("perennial")] if len(g) else g
+    if not len(g):
+        return gpd.GeoDataFrame({"gnis_name": [], "flow": [], "fcode": []}, geometry=[], crs=CRS)
+    return gpd.GeoDataFrame({"gnis_name": None, "flow": "perennial", "fcode": STATE_FCODE}, geometry=g.geometry.values, crs=CRS)
+
+
+def classes(read):
+    """Every source's class along a reach, for the reach's own columns: "vt_eph=ephemeral;vt_vhd=intermittent"."""
+    return ";".join(f"{src}={most}" for src, (_, most, _) in sorted(read.items()) if most)
 
 
 def label(key):
@@ -307,7 +334,10 @@ def words(read, cls):
     (survey verified)"); "" when they say nothing."""
     w = []
     for src, (_, most, fish) in sorted(read.items()):
-        if most and RANK[most] < RANK.get(cls, 0):
+        if most and SOURCES.get(src, {}).get("only_dry"):
+            if RANK.get(cls, 0) <= RANK["ephemeral"]:
+                w.append(f"{label(src)} has it {most}")
+        elif most and RANK[most] < RANK.get(cls, 0):
             w.append(f"{label(src)} has it {most}")
         if fish:
             w.append(f"{label(src)}: {fish}")

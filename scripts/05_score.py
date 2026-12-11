@@ -108,6 +108,11 @@ if _wet_o:
     streams = gpd.GeoDataFrame({"low_channel": _low}, geometry=_lines, crs=CRS)
     print(f"links cut at the outlets of lakes that pass their water on: {_n_out}")
 nhd = gpd.read_file(f"{RAW}/nhd_flowlines.gpkg")
+# A state agency's perennial line counts as year-round for the floor, as NHD's does (the user's rule, "never show a wet
+# creek as dry"; statehydro.py: Virginia DCR, Vermont VHD, Oregon ODF's surveys, BLM, any later state map with a class).
+# It votes on its own, not as one more NHD line: the vote reads the nearest line, and an NHD intermittent line nearer
+# than the state's would hide it (lexington_va: 674 mi of unnamed creeks DCR calls perennial and NHD intermittent).
+_STATE_PER = statehydro.floor_rows()
 nhd_pts = gpd.read_file(f"{RAW}/nhd_points.gpkg")
 roads = gpd.read_file(f"{RAW}/osm_roads.gpkg")
 trails = gpd.read_file(f"{RAW}/osm_trails.gpkg")
@@ -254,7 +259,7 @@ SIDE_RATIO, SIDE_RIVER_KM2, SIDE_NEAR_M, SIDE_ALONG, SIDE_ON_RIVER = 10.0, 50.0,
 # The vote reads the NHD line nearest the link, and a small link along a river's bank reads the river's line, its name
 # and its class: that is no evidence for the link (nhd_says; on the first try about 1,600 bank links of the 12 maps
 # were drawn as "side channels" of the river beside them, 156 mi, scored with the river's size).
-def nhd_says(geoms, km2, lines, big_geoms, big_km2):
+def nhd_says(geoms, km2, lines, big_geoms, big_km2, state=None):
     """Links NHD names or maps year-round (the vote), less what a link reads off a stream SIDE_RATIO times bigger beside
     it (`big_geoms`, their drainage `big_km2`): a name it shares with one within SIDE_NEAR_M, and, with no name of its
     own, the year-round class of one of SIDE_RIVER_KM2 or more it runs along (SIDE_ON_RIVER of its length within 150 m,
@@ -262,6 +267,8 @@ def nhd_says(geoms, km2, lines, big_geoms, big_km2):
     p3 = vertices3(geoms)
     nm = vote(lines, "gnis_name", pts=p3).to_numpy(object)
     ok = pd.notna(nm) | vote(lines, "flow", pts=p3).eq("perennial").to_numpy()
+    if state is not None and len(state):
+        ok |= vote(state, "flow", pts=p3).eq("perennial").to_numpy()
     if len(big_geoms):
         bn, tree = vote(lines, "gnis_name", pts=vertices3(big_geoms)).to_numpy(object), shapely.STRtree(big_geoms)
         for n_, g in enumerate(geoms):
@@ -299,7 +306,7 @@ def channel_word(names):
         w = [x for x in n.replace("-", " ").split() if x.lower() != "the"]
         return bool(w) and (w[-1].lower() in CHANNEL_WORDS or w[0].lower() in {"zanja", "acequia"})
     return names.map(is_ch).astype(bool)
-def floor_lines(nl):
+def floor_lines(nl, state=False):
     """The NHD lines `nl` (gnis_name, ftype, flow, geometry, in metres) the floor reads: no built channel, nor a line
     named after one."""
     built = nl.ftype.isin(BUILT_FTYPES)
@@ -307,7 +314,10 @@ def floor_lines(nl):
     share = length.where(nl.ftype.eq(460), 0.0).groupby(nl.gnis_name).sum() / length.groupby(nl.gnis_name).sum()
     built_name = {n for n in set(nl.gnis_name[built].dropna()) if share.get(n, 0.0) < BUILT_STREAM_SHARE}
     nl = nl[~built & ~nl.gnis_name.isin(built_name) & ~channel_word(nl.gnis_name)]
-    return nl[["gnis_name", "flow", "fcode", "geometry"]].reset_index(drop=True)
+    nl = nl[["gnis_name", "flow", "fcode", "geometry"]]
+    if state and len(_STATE_PER):          # the floor's votes only; the class and name reads keep NHD's lines alone
+        nl = pd.concat([nl, _STATE_PER], ignore_index=True)
+    return gpd.GeoDataFrame(nl, geometry="geometry", crs=CRS).reset_index(drop=True)
 # A link running out of a lake starts along NHD's artificial path through it (FCode 55800, which reads as the area's
 # class: perennial outside LA). Where the routing splits the link inside the lake, that stretch is a link of its own,
 # kept on that vote, and the creek below runs on from it (the continuation below), or the creek below is a link of its
@@ -441,13 +451,15 @@ def nhd_keeps(geoms, km2, lines, big_geoms, big_km2, lakes):
     artificial path through the lake and on its creek below the lake; then, for one still not kept, a name read along
     its length (name_keeps) where no kept line runs beside it. lakes: (the lakes layer's outlines, which of them NHD
     maps as intermittent)."""
-    ok = nhd_says(geoms, km2, lines, big_geoms, big_km2)
+    state = lines[lines.fcode.eq(statehydro.STATE_FCODE)]      # the states' perennial lines (statehydro.floor_rows)
+    lines = lines[~lines.fcode.eq(statehydro.STATE_FCODE)].reset_index(drop=True)
+    ok = nhd_says(geoms, km2, lines, big_geoms, big_km2, state)
     outl, dry = lakes
     for part in (pond_stretches(geoms, lines[lines.fcode.eq(55800)], outl[~dry], lines), creek_parts(geoms, outl)):
         j = np.array([i for i in range(len(geoms)) if not ok[i] and part[i] is not None], dtype=int)
         if len(j):
             ok[j] = nhd_says(np.array([part[i] for i in j], dtype=object), np.asarray(km2)[j], lines, big_geoms,
-                             big_km2)
+                             big_km2, state)
     j = np.flatnonzero(~ok)          # a name read along the link
     if len(j):
         j = j[name_keeps(np.asarray(geoms, dtype=object)[j], np.asarray(km2)[j], lines, big_geoms, big_km2)]
@@ -474,7 +486,7 @@ small = ((full0 < MAP_MIN_KM2) & (full0 >= STREAM_KM2) & base).to_numpy() & ~_lo
 _big = np.flatnonzero((full0 >= MAP_MIN_KM2).to_numpy() & base & ~_lowc)
 by_nhd = np.zeros(len(s), bool)
 if small.any():
-    by_nhd[small] = nhd_keeps(_g[small], _f[small], floor_lines(nhd), _g[_big], _f[_big], _floor_lakes)
+    by_nhd[small] = nhd_keeps(_g[small], _f[small], floor_lines(nhd, True), _g[_big], _f[_big], _floor_lakes)
 # Under STREAM_KM2 a creek has a line only where 03b_stitch.py laid one along NHD's named or year-round lines, from
 # where NHD's line starts (low_channel): it is drawn on the floor's own vote (a named or year-round NHD line, no canal
 # or ditch, read at its 25/50/75 % points, through a lake, or along its length), less the test against a bigger stream
@@ -483,7 +495,7 @@ if small.any():
 by_low = np.zeros(len(s), bool)
 if (_lowc & base).any():
     _j = np.flatnonzero(_lowc & base)
-    by_low[_j] = nhd_keeps(_g[_j], _f[_j], floor_lines(nhd), np.array([], dtype=object), np.array([]), _floor_lakes)
+    by_low[_j] = nhd_keeps(_g[_j], _f[_j], floor_lines(nhd, True), np.array([], dtype=object), np.array([]), _floor_lakes)
 keep = ((full0 >= MAP_MIN_KM2) | by_nhd | by_low | (through_ >= OUTFLOW_MIN_KM2)) & base
 by_outflow = (keep & (full0 < MAP_MIN_KM2)).to_numpy() & ~by_nhd & ~by_low
 # A creek kept goes on downstream until it meets a kept line: NHD's class changes along a creek, and the vote with it, so
@@ -525,7 +537,7 @@ for nb in REGIONS:
     _voted = set()
     if _upv:
         _bg = np.flatnonzero(_a >= MAP_MIN_KM2)
-        _voted = set(np.array(_upv)[nhd_keeps(_ns.geometry.values[_upv], _a[_upv], floor_lines(_nl),
+        _voted = set(np.array(_upv)[nhd_keeps(_ns.geometry.values[_upv], _a[_upv], floor_lines(_nl, True),
                                               _ns.geometry.values[_bg], _a[_bg], _floor_lakes)].tolist())
     _seam_up += [j_ for j_, k_ in _up if _a[k_] >= MAP_MIN_KM2 or k_ in _voted]
     _e = np.array([ln.coords[-1][:2] for ln in _ns.geometry])
@@ -536,12 +548,12 @@ for nb in REGIONS:
     _ok = np.flatnonzero(_in & (_a >= MAP_MIN_KM2)).tolist()
     if len(_sm):
         _bg = np.flatnonzero(_a >= MAP_MIN_KM2)
-        _ok += _sm[nhd_keeps(_ns.geometry.values[_sm], _a[_sm], floor_lines(_nl), _ns.geometry.values[_bg],
+        _ok += _sm[nhd_keeps(_ns.geometry.values[_sm], _a[_sm], floor_lines(_nl, True), _ns.geometry.values[_bg],
                             _a[_bg], _floor_lakes)].tolist()
     _seam += [j for k in _ok for j in _starts.get(_key(_ns.geometry.values[k].coords[-1]), []) if base[j] and not _kp[j]]
     _lw = np.flatnonzero(_in & _ns.low_channel.fillna(0).to_numpy(bool)) if "low_channel" in _ns else []
     if len(_lw):                   # a line laid lower along NHD's named or year-round lines, as here
-        _okl = _lw[nhd_keeps(_ns.geometry.values[_lw], _a[_lw], floor_lines(_nl), np.array([], dtype=object),
+        _okl = _lw[nhd_keeps(_ns.geometry.values[_lw], _a[_lw], floor_lines(_nl, True), np.array([], dtype=object),
                              np.array([]), _floor_lakes)]
         _seam_low += [j for k in _okl for j in _starts.get(_key(_ns.geometry.values[k].coords[-1]), [])
                       if base[j] and not _kp[j]]
@@ -1306,6 +1318,7 @@ for _i, _c, _b in _fill:
     _along_cls[_i], _by[_i] = True, _b
 s["flow_vote"], s["flow_along"], s["flow_by"] = _vote_cls, _along_cls, _by
 s["state_words"] = [statehydro.words(_sread[_i][0], s.flow.iat[_i]) if _i in _sread else "" for _i in range(len(s))]
+s["state_classes"] = [statehydro.classes(_sread[_i][0]) if _i in _sread else "" for _i in range(len(s))]
 _moves = pd.Series([f"{_vote_cls[_i]} -> {_c}" + (f" ({_b})" if _b else "") for _i, _c, _b in _fill]).value_counts()
 print(f"read along the reach: names {len(_got)} of {len(_unn)} unnamed (held: {_held[0]} a bigger stream's, {_held[1]} "
       f"beside a reach so named, {_held[2]} not its main stem's above); NHD classes raised {len(_fill)} of {len(_cand)} "

@@ -42,3 +42,34 @@ print("statehydro ok")
 eph = {"or_blm": (0.0, "ephemeral", None)}
 assert sh.raised(eph, "unmapped", 1 / 3) == (None, ""), sh.raised(eph, "unmapped", 1 / 3)
 print("statehydro ephemeral ok")
+
+# Vermont's ephemeral network: said only where no wetter class stands, stored always
+_r = {"vt_eph": (0.0, "ephemeral", None), "vt_vhd": (0.0, "intermittent", None)}
+assert "ephemeral drainage map" not in sh.words(_r, "perennial")
+assert "ephemeral drainage map" not in sh.words(_r, "intermittent")
+assert "ephemeral drainage map has it ephemeral" in sh.words(_r, "unmapped")
+assert sh.raised(_r, "unmapped", 1 / 3) == ("intermittent", "vt_vhd")
+assert sh.raised({"vt_eph": _r["vt_eph"]}, "unmapped", 1 / 3) == (None, "")
+assert sh.classes(_r) == "vt_eph=ephemeral;vt_vhd=intermittent"
+print("statehydro vt_eph ok")
+
+# the floor: a state's perennial line keeps a link NHD calls intermittent (05_score's nhd_says, read from the file)
+import ast
+import numpy as np
+_src = open(os.path.join(os.path.dirname(__file__), "..", "scripts", "05_score.py")).read()
+_tree = ast.parse(_src)
+_want = {"vertices3", "vote", "nhd_says"}
+_ns = dict(np=np, pd=__import__("pandas"), gpd=gpd, shapely=shapely, CRS=32617, vert=lambda g, f: shapely.line_interpolate_point(g, f, normalized=True), SIDE_RATIO=10.0, SIDE_RIVER_KM2=50.0,
+           SIDE_NEAR_M=250.0, SIDE_ON_RIVER=0.6)
+for _n in _tree.body:
+    if isinstance(_n, ast.FunctionDef) and _n.name in _want:
+        exec(compile(ast.Module([_n], []), "05_score", "exec"), _ns)
+import pandas as pd
+_ln = shapely.LineString([(0, 0), (0, 400)])
+_nhd = gpd.GeoDataFrame({"gnis_name": [None], "flow": ["intermittent"], "fcode": [46003]}, geometry=[shapely.LineString([(5, 0), (5, 400)])], crs=32617)
+_st = gpd.GeoDataFrame({"gnis_name": [None], "flow": ["perennial"], "fcode": [sh.STATE_FCODE]}, geometry=[shapely.LineString([(30, 0), (30, 400)])], crs=32617)
+_ns["pts3"] = None
+_a = _ns["nhd_says"](np.array([_ln], dtype=object), np.array([0.3]), _nhd, np.array([], dtype=object), np.array([]))
+_b = _ns["nhd_says"](np.array([_ln], dtype=object), np.array([0.3]), _nhd, np.array([], dtype=object), np.array([]), _st)
+assert not _a[0] and _b[0], (_a, _b)
+print("statehydro floor ok")
