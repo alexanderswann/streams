@@ -212,6 +212,10 @@ diversions.fetch(area.to_crs(4326).union_all()).to_csv(f"{FLOW}/water_rights.csv
 # statistics (ss_points_sc.csv, ss_stats_sc.csv.gz)
 import dups
 dups.fetch(area.to_crs(4326).union_all())
+# flood, drought and climate-projection datasets of the area's states (storedsets.py, table stored_sets.csv): the
+# reach-keyed ones read for the area's COMIDs, the rest catalogued -> _shared/flood; no score uses them
+import storedsets
+storedsets.records()
 
 # ---- outside California: EROM monthly means x the gauges' index of each year ----
 if not has("tnc_flows"):

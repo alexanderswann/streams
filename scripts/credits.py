@@ -315,6 +315,13 @@ SOURCES = [
       "Approved surface-water withdrawals (power plants left out), added up down the creek, to find where a gauge "
       "below a diversion tells how often the creek runs dry.",
       ["st:PA"], NONE_STATED, None, "Susquehanna River Basin Commission", hosts=("gis.srbc.gov",)),
+    S("de_raritan_flood", "flow", "Flood Hazard Projections and Maps for the Delaware and Raritan Basins in the Northeast U.S.",
+      "Princeton University", "https://zenodo.org/records/15032980",
+      "Flood-frequency discharges (2 to 500 year) per NHDPlus reach from 100 climate-model ensemble members, 7 "
+      "downscaling methods and 3 periods (1981-2014, 2033-2066, 2067-2100).",
+      "Stored along the reaches (median and 10th/90th percentile over the members); no score or display uses them yet.",
+      ["st:PA", "st:NJ", "st:DE", "st:NY"], "Creative Commons Attribution 4.0 (CC BY 4.0), as Zenodo lists it.", None,
+      "Princeton University (Zenodo record 15032980)", hosts=("zenodo.org",)),
     S("noaa_nwps", "flow", "National Water Prediction Service API (NWPS)", "NOAA National Weather Service",
       "https://api.water.noaa.gov/nwps/v1/docs/",
       "The river gauges the Weather Service reads and forecasts for, with their latest stage and flow.",
