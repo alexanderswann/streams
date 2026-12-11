@@ -1848,7 +1848,7 @@
     "scripts/05b_flow.py": "52ffcb7df3efccd6dde97adf339fef2037f2ccee",
     "scripts/05c_drainages.py": "91f2cd967bf40dfcab9457accfe55c803f27ace6",
     "scripts/05d_lakes.py": "cd12ba21f96716ea01dd6898e2ae187168c02884",
-    "scripts/06_map.py": "ad9549f8c93e223647fb43da707b03ffa9d35a85",
+    "scripts/06_map.py": "5a291796faa865f343006541f454cc22bba807dc",
     "scripts/08_hike.py": "97f62f6ad2742e3e84a50369f92248237adf3d8a",
     "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
     "scripts/11_context.py": "f14d69c2ccb66f06a878138824ac7c92a6daedbb",
@@ -1860,7 +1860,7 @@
     "scripts/config.py": "ef53a3e8714e287323869d60981d77c244173440",
     "scripts/creekprofiles.py": "026904beeb6b6c8c5d32a805c8112401ff7b4f5f",
     "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
-    "scripts/drawsmooth.py": "f1a0783722f84dcbb1af17b5d3ceaa00d4ae261b",
+    "scripts/drawsmooth.py": "4b4078d11248aaa6dd037ed49d7029b68081d0a0",
     "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
     "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
     "scripts/footlayer.py": "b122d95f960b8c5cb28bb79f49103d1153cb9ce0",
@@ -1910,91 +1910,91 @@
     "scripts/watertemp.py": "417dbd8eff77023a86065010b8f7a1ea7e4f327d",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "0e5771001bd1ef9c74b8f39749a4514b0d31b47d",
+   "commit": "2d7a812a0b3a9b9e14e26fa198b72d304fedd7d2",
    "edited_during": [],
-   "ended": 1796933956.0051231,
-   "ended_at": "2026-12-10 12:19:16",
-   "pid": 50210,
-   "started": 1796933659.96496,
-   "started_at": "2026-12-10 12:14:19",
+   "ended": 1796944651.276611,
+   "ended_at": "2026-12-10 15:17:31",
+   "pid": 43618,
+   "started": 1796944333.926064,
+   "started_at": "2026-12-10 15:12:13",
    "status": "ended",
    "step": "06_map",
    "uncommitted": [],
    "wrote": {
     "detail.pmtiles": [
-     1796933905978037735,
-     960761
+     1796944594779870895,
+     960837
     ],
     "index.js": [
-     1796933906004553551,
-     347887
+     1796944594898976438,
+     347922
     ],
     "lakes.csv": [
-     1796933858078675177,
+     1796944539292562580,
      123771
     ],
     "lakes.gpx": [
-     1796933858089565730,
+     1796944539311115701,
      81599
     ],
     "land.pmtiles": [
-     1796933950875821128,
+     1796944645787606930,
      7423430
     ],
     "land_core.js": [
-     1796933950880573711,
+     1796944645792739308,
      255302
     ],
     "map.pmtiles": [
-     1796933905750111656,
-     10314317
+     1796944594486137489,
+     10324845
     ],
     "map3d_core.js": [
-     1796933955851284042,
+     1796944651076180962,
      161200
     ],
     "map3d_data.js": [
-     1796933872366338908,
-     31517171
+     1796944555782772229,
+     31642106
     ],
     "map3d_layers.js": [
-     1796933872554938560,
-     8403309
+     1796944556050629242,
+     8403372
     ],
     "names.js": [
-     1796933906718874891,
-     162647
+     1796944595650109059,
+     162664
     ],
     "overview.json": [
-     1796933871793505182,
+     1796944554984917324,
      629082
     ],
     "relief.pmtiles": [
-     1796933955838628306,
+     1796944651064323775,
      302780
     ],
     "routes_data.js": [
-     1796933871909772284,
+     1796944555123335036,
      228799
     ],
     "stocked_scores.csv": [
-     1796933730861656033,
+     1796944409932508244,
      104085
     ],
     "stream_reaches_ranked.csv": [
-     1796933688631495009,
+     1796944363120566668,
      3961022
     ],
     "streams_drawn.gpkg": [
-     1796933685601186591,
+     1796944359921049393,
      10543104
     ],
     "waterfall_candidates.csv": [
-     1796933688351314888,
+     1796944362800508781,
      65485
     ],
     "waterfall_candidates.gpx": [
-     1796933688637041433,
+     1796944363132717566,
      14101
     ]
    }
@@ -2024,23 +2024,23 @@
     "scripts/troutcal.py": "4a4919a33e2351087c2c6e16ce95b283c79f5884",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "0e5771001bd1ef9c74b8f39749a4514b0d31b47d",
+   "commit": "2d7a812a0b3a9b9e14e26fa198b72d304fedd7d2",
    "edited_during": [],
-   "ended": 1796933983.358756,
-   "ended_at": "2026-12-10 12:19:43",
-   "pid": 52333,
-   "started": 1796933982.455316,
-   "started_at": "2026-12-10 12:19:42",
+   "ended": 1796944684.284745,
+   "ended_at": "2026-12-10 15:18:04",
+   "pid": 62204,
+   "started": 1796944683.413478,
+   "started_at": "2026-12-10 15:18:03",
    "status": "ended",
    "step": "06p_pages",
    "uncommitted": [],
    "wrote": {
     "stream_map.html": [
-     1796933983357784184,
+     1796944684284444714,
      481066
     ],
     "stream_map_3d.html": [
-     1796933983356685883,
+     1796944684283006243,
      481028
     ]
    }
@@ -2895,39 +2895,39 @@
     "scripts/units.py": "457d91b748911ac1641330db9f64539d2e8e7af5",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "0e5771001bd1ef9c74b8f39749a4514b0d31b47d",
+   "commit": "2d7a812a0b3a9b9e14e26fa198b72d304fedd7d2",
    "edited_during": [],
-   "ended": 1796933980.804438,
-   "ended_at": "2026-12-10 12:19:40",
-   "pid": 52160,
-   "started": 1796933958.836652,
-   "started_at": "2026-12-10 12:19:18",
+   "ended": 1796944680.0468218,
+   "ended_at": "2026-12-10 15:18:00",
+   "pid": 60604,
+   "started": 1796944654.383957,
+   "started_at": "2026-12-10 15:17:34",
    "status": "ended",
    "step": "12_profiles",
    "uncommitted": [],
    "wrote": {
     "profiles.html": [
-     1796933980803882773,
+     1796944680045535668,
      65130
     ],
     "profiles_brandywine.js": [
-     1796933980626744846,
+     1796944679789508092,
      2125512
     ],
     "profiles_claymont.js": [
-     1796933980737145896,
+     1796944679925896162,
      122513
     ],
     "profiles_index.js": [
-     1796933980801961172,
+     1796944680036529756,
      263264
     ],
     "profiles_pennypack_neshaminy.js": [
-     1796933980784726980,
+     1796944679990243392,
      672560
     ],
     "profiles_ridley_valley.js": [
-     1796933980729144201,
+     1796944679917343753,
      1547993
     ]
    }

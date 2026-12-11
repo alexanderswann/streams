@@ -1467,7 +1467,7 @@
     "scripts/05b_flow.py": "52ffcb7df3efccd6dde97adf339fef2037f2ccee",
     "scripts/05c_drainages.py": "91f2cd967bf40dfcab9457accfe55c803f27ace6",
     "scripts/05d_lakes.py": "cd12ba21f96716ea01dd6898e2ae187168c02884",
-    "scripts/06_map.py": "ad9549f8c93e223647fb43da707b03ffa9d35a85",
+    "scripts/06_map.py": "5a291796faa865f343006541f454cc22bba807dc",
     "scripts/08_hike.py": "97f62f6ad2742e3e84a50369f92248237adf3d8a",
     "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
     "scripts/11_context.py": "f14d69c2ccb66f06a878138824ac7c92a6daedbb",
@@ -1479,7 +1479,7 @@
     "scripts/config.py": "ef53a3e8714e287323869d60981d77c244173440",
     "scripts/creekprofiles.py": "026904beeb6b6c8c5d32a805c8112401ff7b4f5f",
     "scripts/crossbox.py": "ea2f9ddc18c02f4735b21be98bc0d564ec346b10",
-    "scripts/drawsmooth.py": "f1a0783722f84dcbb1af17b5d3ceaa00d4ae261b",
+    "scripts/drawsmooth.py": "4b4078d11248aaa6dd037ed49d7029b68081d0a0",
     "scripts/flowlib.py": "f0cafd10497a3501a83ce8e74dd9b20e835ea7ef",
     "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
     "scripts/footlayer.py": "b122d95f960b8c5cb28bb79f49103d1153cb9ce0",
@@ -1529,91 +1529,91 @@
     "scripts/watertemp.py": "417dbd8eff77023a86065010b8f7a1ea7e4f327d",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "0e5771001bd1ef9c74b8f39749a4514b0d31b47d",
+   "commit": "2d7a812a0b3a9b9e14e26fa198b72d304fedd7d2",
    "edited_during": [],
-   "ended": 1796934327.818182,
-   "ended_at": "2026-12-10 12:25:27",
-   "pid": 52408,
-   "started": 1796933990.139552,
-   "started_at": "2026-12-10 12:19:50",
+   "ended": 1796944281.6340108,
+   "ended_at": "2026-12-10 15:11:21",
+   "pid": 22386,
+   "started": 1796943934.974401,
+   "started_at": "2026-12-10 15:05:34",
    "status": "ended",
    "step": "06_map",
    "uncommitted": [],
    "wrote": {
     "detail.pmtiles": [
-     1796934286280867206,
-     3147900
+     1796944243333605934,
+     3148229
     ],
     "index.js": [
-     1796934286359684480,
-     1107122
+     1796944243410409148,
+     1107181
     ],
     "lakes.csv": [
-     1796934189499344355,
+     1796944151035482812,
      186848
     ],
     "lakes.gpx": [
-     1796934189533221318,
+     1796944151052626546,
      116752
     ],
     "land.pmtiles": [
-     1796934315912736090,
+     1796944270462789855,
      7005501
     ],
     "land_core.js": [
-     1796934315916371996,
+     1796944270468182235,
      32036
     ],
     "map.pmtiles": [
-     1796934285448794834,
-     20239642
+     1796944242432113913,
+     20264772
     ],
     "map3d_core.js": [
-     1796934327150614316,
-     782092
+     1796944281077035077,
+     782091
     ],
     "map3d_data.js": [
-     1796934196279120407,
-     58252473
+     1796944157782979998,
+     58574602
     ],
     "map3d_layers.js": [
-     1796934196750912998,
-     13739592
+     1796944158153088781,
+     13739446
     ],
     "names.js": [
-     1796934287459311778,
+     1796944244545884219,
      110682
     ],
     "overview.json": [
-     1796934194547516156,
+     1796944155915156929,
      873000
     ],
     "relief.pmtiles": [
-     1796934327119605544,
+     1796944281028940447,
      1991320
     ],
     "routes_data.js": [
-     1796934195187140092,
+     1796944156649681571,
      1084218
     ],
     "stocked_scores.csv": [
-     1796934156576399061,
+     1796944115942432218,
      63230
     ],
     "stream_reaches_ranked.csv": [
-     1796934048424872660,
+     1796943999834456500,
      13087792
     ],
     "streams_drawn.gpkg": [
-     1796934044890587411,
+     1796943996456358952,
      26779648
     ],
     "waterfall_candidates.csv": [
-     1796934047478259952,
+     1796943999157200901,
      435567
     ],
     "waterfall_candidates.gpx": [
-     1796934048442305146,
+     1796943999852632618,
      132086
     ]
    }
@@ -1643,23 +1643,23 @@
     "scripts/troutcal.py": "4a4919a33e2351087c2c6e16ce95b283c79f5884",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "0e5771001bd1ef9c74b8f39749a4514b0d31b47d",
+   "commit": "2d7a812a0b3a9b9e14e26fa198b72d304fedd7d2",
    "edited_during": [],
-   "ended": 1796934370.1027908,
-   "ended_at": "2026-12-10 12:26:10",
-   "pid": 57985,
-   "started": 1796934369.3112042,
-   "started_at": "2026-12-10 12:26:09",
+   "ended": 1796944324.7412639,
+   "ended_at": "2026-12-10 15:12:04",
+   "pid": 43138,
+   "started": 1796944323.668994,
+   "started_at": "2026-12-10 15:12:03",
    "status": "ended",
    "step": "06p_pages",
    "uncommitted": [],
    "wrote": {
     "stream_map.html": [
-     1796934370102271620,
+     1796944324740743743,
      481066
     ],
     "stream_map_3d.html": [
-     1796934370100882108,
+     1796944324739173687,
      481028
     ]
    }
@@ -2415,35 +2415,35 @@
     "scripts/units.py": "457d91b748911ac1641330db9f64539d2e8e7af5",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "0e5771001bd1ef9c74b8f39749a4514b0d31b47d",
+   "commit": "2d7a812a0b3a9b9e14e26fa198b72d304fedd7d2",
    "edited_during": [],
-   "ended": 1796934366.354456,
-   "ended_at": "2026-12-10 12:26:06",
-   "pid": 56530,
-   "started": 1796934333.845868,
-   "started_at": "2026-12-10 12:25:33",
+   "ended": 1796944320.437506,
+   "ended_at": "2026-12-10 15:12:00",
+   "pid": 41077,
+   "started": 1796944285.950624,
+   "started_at": "2026-12-10 15:11:25",
    "status": "ended",
    "step": "12_profiles",
    "uncommitted": [],
    "wrote": {
     "profiles.html": [
-     1796934366353471784,
+     1796944320436550708,
      65130
     ],
     "profiles_index.js": [
-     1796934366349062578,
+     1796944320435300364,
      465610
     ],
     "profiles_mad_winooski.js": [
-     1796934366114249230,
+     1796944320147468426,
      2787018
     ],
     "profiles_stowe_lamoille.js": [
-     1796934365903464634,
+     1796944319920325853,
      2642701
     ],
     "profiles_white_river.js": [
-     1796934366310339656,
+     1796944320396691359,
      2657237
     ]
    }
