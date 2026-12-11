@@ -1,0 +1,4 @@
+water,location_text,county,state,lat,lon,year,species,count,full_community,lake,source_url
+,"Lake Survey of the Willamette National Forest, 1936 | page 8; water = most-mentioned name on the page (may be wrong); presence only",,OR,,,1936,coho salmon,,0,0,https://nrimp.dfw.state.or.us/DataClearinghouse/default.aspx?p=202&XMLname=14506.xml
+,"Lake Survey of the Willamette National Forest, 1936 | page 14; water = most-mentioned name on the page (may be wrong); presence only",,OR,,,1936,brook trout,,0,0,https://nrimp.dfw.state.or.us/DataClearinghouse/default.aspx?p=202&XMLname=14506.xml
+,"Lake Survey of the Willamette National Forest, 1936 | page 14; water = most-mentioned name on the page (may be wrong); presence only",,OR,,,1936,cutthroat trout,,0,0,https://nrimp.dfw.state.or.us/DataClearinghouse/default.aspx?p=202&XMLname=14506.xml
