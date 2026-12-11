@@ -771,6 +771,16 @@ for s_ in closuretable.take(closuretable.GATES, STATES_):
         if x:
             add(s_["source"], x[1], "full closure", x[2], None, None, line_of(g), always=True, gate=x[0])
     print(s_["key"], len(rows) - n0)
+if "NC" in STATES_:      # the NC national forests' seasonal road closures (closuretable.nfsnc_rows)
+    n0 = len(rows)
+    nf_ = closuretable.nfsnc_rows((W_, S_, E_, N_))
+    if nf_:
+        gs_ = gpd.GeoSeries([x[3] for x in nf_], crs=4326).to_crs(CRS)
+        for (road_, why_, gate_, _), g in zip(nf_, gs_):
+            if g is not None and not g.is_empty and g.intersects(area):
+                add("National Forests in North Carolina", road_, "full closure", why_, None, None, line_of(g),
+                    always=True, gate=gate_)
+    print("nfsnc_seasonal", len(rows) - n0)
 for s_ in closuretable.take(closuretable.LIVE, STATES_):
     n0 = len(rows)
     for p, g in table_rows(s_):
@@ -947,7 +957,7 @@ else:   # nothing closed (or no feed for this area): no layer, and the later ste
 FEEDS = ("ca_closures", "grte_roads", "teton_county", "gdot_511", "ne_compass", "id_511", "vdot_511", "blri_roads",
          "ncdot_tims", "tdot_smartway", "grsm_roads", "cherokee_nf")
 N_TABLE = sum(len(closuretable.take(k_, STATES_)) for k_ in (closuretable.GATES, closuretable.LIVE, closuretable.AREAS)) \
-    + sum(s_ in STATES_ for _, s_, _ in closuretable.WZDX)
+    + sum(s_ in STATES_ for _, s_, _ in closuretable.WZDX) + ("NC" in STATES_)
 with open(f"{MAP_OUT}/road_closures.json", "w") as f_:
     json.dump(dict(fetched=FETCHED.strftime("%Y-%m-%d %H:%M"), feeds=sum(map(has, FEEDS)) + N_TABLE, closures=int(len(cl)),
                    counted=int(cl.in_season.sum()) if len(cl) else 0, season=SEASON.strftime("%Y-%m-%d")), f_)

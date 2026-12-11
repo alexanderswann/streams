@@ -138,6 +138,9 @@ def extras(states, bounds_ll):
             parts.append(gpd.GeoDataFrame({"kind": "rules", "text": "Special fishing regulations (Vermont Fish & Wildlife)",
                                            "url": "https://vtfishandwildlife.com/fish/fishing-regulations"},
                                           index=r.index, geometry=r.geometry, crs=4326))
+        c_ = vt_closed_ponds(bounds_ll)
+        if c_ is not None:
+            parts.append(c_)
         x = _vt("lake_vt_restricted", 47, "Name,Type")
         if x is not None:
             parts.append(x.assign(kind="rules", text="Restricted: " + x.Type.fillna("restricted water") + " (Vermont Fish & Wildlife)", url=None))
@@ -241,6 +244,54 @@ def extras(states, bounds_ll):
     if not parts:
         return gpd.GeoDataFrame({"kind": [], "text": [], "url": []}, geometry=[], crs=4326)
     return gpd.GeoDataFrame(pd.concat([q[["kind", "text", "url", "geometry"]] for q in parts], ignore_index=True), crs=4326)
+
+
+VT_RULE = "https://legislature.vermont.gov/statutes/section/10APPENDIX/002/00122"
+TIGER_TOWNS = "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer/22"
+
+
+def _town_key(s):
+    s = re.sub(r"(?i)\b(town|city)\b", "", s)
+    return re.sub(r"[^a-z]", "", s.lower().replace("mt.", "mount").replace("mt ", "mount "))
+
+
+def vt_closed_ponds(bounds_ll):
+    """Vermont's seasonally closed lakes and ponds (10 V.S.A. App. 122 section 6.1: closed to all fishing except from
+    the second Saturday in April through October 31), read from the rule's text as "Pond, Town" lines and matched by
+    05d_lakes.py to the lake of that name (or its other name in brackets) inside the town's Census outline. Rows:
+    kind "rules", text, url, match_name (the names, "|"-joined), geometry (the town outline, EPSG:4326)."""
+    import html as _h, netfetch
+
+    def get():
+        t = netfetch.fetch("GET", VT_RULE, headers={"User-Agent": "stream-analysis/0.1 (personal GIS project)"}).text
+        t = re.sub(r"(?is)<(style|script)[^>]*>.*?</\1>", "", t)
+        x = _h.unescape(re.sub(r"<[^>]+>", "", re.sub(r"(?i)<(br|/p|/li|/div)[^>]*>", "\n", t)))
+        i, j = x.find("6.1 Lakes and Ponds"), x.find("6.2 Rivers")
+        if i < 0 or j < i:
+            raise ValueError("section 6.1 not found")
+        return [l.strip() for l in x[i:j].split("\n")[1:] if re.match(r"^[A-Z][^,]+, [A-Z][\w .']+$", l.strip())]
+    try:
+        items = netfetch.last_good("vt_closed_ponds", get, "Vermont closed waters rule")
+    except Exception as ex:             # noqa: BLE001
+        print(f"  lake source unavailable: Vermont closed waters rule ({str(ex)[:80]})")
+        return None
+    towns = _g(TIGER_TOWNS, bounds_ll, "NAME", where="STATE='50'")
+    if towns is None or not len(items):
+        return None
+    towns["k"] = towns.NAME.map(_town_key)
+    rows = []
+    for it in items:
+        nm, town = it.rsplit(", ", 1)
+        names = [re.sub(r"\s*\(.*?\)", "", nm).strip()] + re.findall(r"\((.*?)\)", nm)
+        for t_ in re.split(r" and ", town):
+            hit = towns[towns.k == _town_key(t_)]
+            for g in hit.geometry:
+                rows.append(dict(kind="rules", text="Seasonally closed water: fishing only from the second Saturday "
+                                 "in April through October 31 (Vermont rule 10 V.S.A. App. 122, 6.1)" +
+                                 netfetch.asof("Vermont closed waters rule"),
+                                 url=VT_RULE, match_name="|".join(names), geometry=g))
+    print(f"  Vermont closed waters: {len(items)} listed, {len(rows)} in this box")
+    return gpd.GeoDataFrame(rows, crs=4326) if rows else None
 
 
 def _nc_impoundments():

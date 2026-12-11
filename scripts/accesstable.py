@@ -428,6 +428,16 @@ def read(states, bounds_ll, kinds=("access", "trailhead", "parking")):
             print(f"  official points: {s['source']} {s['url'].split('/services/')[-1][:70]}: "
                   f"{pd.Series([x['kind'] for x in rows]).value_counts().to_dict()}")
             parts.append(gpd.GeoDataFrame(rows, crs=4326))
+    import ridb                 # Recreation.gov's federal facilities (its full export)
+    try:
+        r_ = ridb.points(bounds_ll, kinds)
+    except Exception as e:          # no export and none fetched: left out with a note
+        import netfetch
+        netfetch.note(f"RIDB not read ({str(e)[:80]}): left out")
+        r_ = None
+    if r_ is not None and len(r_):
+        print(f"  official points: RIDB: {r_.kind.value_counts().to_dict()}")
+        parts.append(r_)
     cols = ["name", "kind", "atype", "water", "source", "url", "parking", "status", "note"]
     if not parts:
         return gpd.GeoDataFrame({c: [] for c in cols}, geometry=[], crs=4326)
