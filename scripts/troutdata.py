@@ -399,6 +399,7 @@ def _ct_dated():
 
 
 def _ct():
+    _ct_more()          # CT DEEP's annual reports' text, stops layer, 2021 survey and map list: kept, not placed
     ev, wa = _ct_dated(), []      # first: a reach both read takes its dated stockings (stocked.attrs keeps the first)
     f = fetch("ct_fish", f"{CT}/fish_community_data/FeatureServer/0", where="Sample_Year >= 2000",
               fields="Station_ID,Sample_Year,Sample_Type,Sample_ID,Fish_Species,Waterbody_Name,Quantity")
@@ -1539,7 +1540,104 @@ def _wv():
 # north Georgia maps whose states were never read) ----
 MA_STOCK = "https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/StockedFish_View/FeatureServer/0"
 MA_CODES = {"RT": "rainbow trout", "BT": "brown trout", "BK": "brook trout", "TT": "tiger trout"}
+
+# ---- Connecticut and Massachusetts: the rest of their stocking records (2026-12-10) ----
+CT_FS = "https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services"
+CT_2019 = "https://portal.ct.gov/-/media/deep/fishing/fisheries_management/2019-fish-stocking-report-final-04092020.pdf"
+CT_MAPS = "https://portal.ct.gov/deep/fishing/general-information/trout-stocking-maps"
+MA_FS = "https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services"
+
+
+def _accumulate(name, rows, key):
+    """A feed that keeps only the current season (MassWildlife's stocked-fish view, say) kept for good: this run's rows
+    merged into data/raw/_national/stock_archive/<name>.csv on `key`, and all the rows kept so far returned."""
+    d = os.path.join(NATIONAL, "stock_archive")
+    os.makedirs(d, exist_ok=True)
+    p = os.path.join(d, name + ".csv")
+    old = pd.read_csv(p, dtype=str) if os.path.exists(p) else pd.DataFrame()
+    new = pd.DataFrame(rows).astype(str) if len(rows) else pd.DataFrame()
+    allr = pd.concat([old, new], ignore_index=True).drop_duplicates(subset=key, keep="last") if len(new) else old
+    if len(new):
+        allr.to_csv(p + ".tmp", index=False)
+        os.replace(p + ".tmp", p)
+    return allr.fillna("").to_dict("records")
+
+
+def _pdf_lines(url, key, what, days):
+    """A PDF's text lines (layout mode, runs of spaces cut to ' | '), kept; [] where the file answers 404."""
+    import io as io_, pypdf
+    def get_():
+        time.sleep(3)
+        r = netfetch.request("GET", url, headers=UA, timeout=(20, 300))
+        if r.status_code == 404:
+            return {"lines": []}
+        if r.status_code != 200:
+            raise RuntimeError(f"{what}: HTTP {r.status_code}")
+        return {"lines": [re.sub(r"\s{2,}", " | ", x.strip()) for pg in pypdf.PdfReader(io_.BytesIO(r.content)).pages
+                          for x in (pg.extract_text(extraction_mode="layout") or "").splitlines() if x.strip()]}
+    return (_kept(key, get_, what, days) or {}).get("lines", [])
+
+
+def _ct_more():
+    """CT DEEP's other stocking records: the annual reports' whole text (2025, 2019: every table, lakes and ponds and the
+    other species too), the stocking-site stops layer, the 2021 spring survey of stockings and the trout stocking maps' list."""
+    for y, url, days in ((THIS_YEAR - 1, CT_REPORT, 30), (2019, CT_2019, 10 ** 6)):
+        for l in _pdf_lines(url, f"ct-annual-text-{y}", f"CT DEEP's annual stocking report ({y})", days):
+            _plans.append(dict(state="CT", source=f"CT DEEP annual stocking report {y}", year=y, water="", where=l[:300], program="text",
+                               window="", flags="", species=""))
+    for r in _arc_all(f"{CT_FS}/CT_Fisheries_Stocking_Sites/FeatureServer/0", fields="route_name,route_numb,stop_numb,active,wtrbdytype,Avg_Width,Notes"):
+        _plans.append(dict(state="CT", source="CT DEEP fisheries stocking sites (stops)", year=THIS_YEAR, water=str(r.get("route_name") or ""),
+                           where=f"stop {r.get('stop_numb')} of route {r.get('route_numb')}; {'active' if r.get('active') == 'Y' else 'inactive (' + str(r.get('active')) + ')'}",
+                           program=str(r.get("wtrbdytype") or ""), window="", flags=str(r.get("Notes") or "")[:80], species=""))
+    for r in _arc_all(f"{CT_FS}/survey123_2870c136e5d24d8599c4c33bdcb744cc/FeatureServer/0",
+                      fields="datetime,name_of_waterbody_stocked,town_of_waterbody_stocked,was_waterbody_stocked_yn,what_was_stocked"):   # not the surveyor's name
+        d = pd.to_datetime(r.get("datetime"), unit="ms", errors="coerce")
+        if str(r.get("was_waterbody_stocked_yn")).lower().startswith("y"):
+            _events.append(dict(state="CT", source="CT DEEP stocking survey (spring 2021)", water=str(r.get("name_of_waterbody_stocked") or "").replace("_", " ").strip(),
+                                where=f"{r.get('town_of_waterbody_stocked')}", date=d.strftime("%Y-%m-%d") if pd.notna(d) else "2021",
+                                species=str(r.get("what_was_stocked") or "").replace("_", " ").lower(), number=np.nan, status="actual"))
+    def maps_():
+        r = netfetch.request("GET", CT_MAPS, headers=UA, timeout=(20, 120))
+        return {"lines": _page_lines(r.text) if r.status_code == 200 else []}
+    for l in (_kept("ct-trout-maps-page", maps_, "CT DEEP's trout stocking maps page", 30) or {}).get("lines", []):
+        _plans.append(dict(state="CT", source="CT DEEP trout stocking maps (list of mapped waters)", year=THIS_YEAR, water="", where=l[:600],
+                           program="text", window="", flags="", species=""))
+
+
+def _ma_more():
+    """MassWildlife's other records: the trout-stocked waterbodies (566 polygons / 622 centroids: name, town, season,
+    district), the joined view (planned or not, first stocking date this season), hatchery and headquarters sites, and
+    the stocked-fish view kept season after season (it holds only the current one)."""
+    seen = set()
+    for r in _arc_all(f"{MA_FS}/Trout_Stocking_Waterbodies_ALL/FeatureServer/1"):
+        k = (r.get("mdfw_name"), r.get("TOWN"))
+        if k in seen:
+            continue
+        seen.add(k)
+        _plans.append(dict(state="MA", source="MassWildlife trout stocking waterbodies", year=THIS_YEAR, water=str(r.get("mdfw_name") or "").strip(),
+                           where=f"{str(r.get('TOWN') or '').title()}; {str(r.get('DISTRICT') or '').title()} district", program=f"stocked {str(r.get('Season') or '').lower()}",
+                           window=str(r.get("Season") or ""), flags=f"SARIS {r.get('saris_pal') or ''}", species="trout"))
+    for r in _arc_all(f"{MA_FS}/Stocking_Waterbodies_(Joined_View)/FeatureServer/1"):
+        d = pd.to_datetime(r.get("Stocked_Date_min"), unit="ms", errors="coerce")
+        if r.get("Planned") == "Y" and pd.notna(d):
+            _events.append(dict(state="MA", source="MassWildlife stocking waterbodies (joined view)", water=str(r.get("Waterbody") or ""),
+                                where=str(r.get("Water_Town_Label") or ""), date=d.strftime("%Y-%m-%d"), species="trout", number=np.nan,
+                                status="planned" if d.date() >= dt.date.today() else "actual"))
+    for r in _arc_all(f"{MA_FS}/DFW_Installations/FeatureServer/0"):
+        _plans.append(dict(state="MA", source="MassWildlife installations", year=THIS_YEAR, water=str(r.get("SITE_NAME") or "").title(), where=str(r.get("District") or ""),
+                           program=str(r.get("F_TYPE") or ""), window="", flags="", species=""))
+    rows = _accumulate("ma_stockedfish", _arc_all(f"{MA_FS}/StockedFish_View/FeatureServer/0", fields="Waterbody,Town,Species,Stocked_Date,Water_Town_Code"),
+                       ["Water_Town_Code", "Species", "Stocked_Date"])
+    for r in rows:
+        d = pd.to_datetime(pd.to_numeric(r.get("Stocked_Date"), errors="coerce"), unit="ms", errors="coerce")
+        if pd.notna(d):
+            _events.append(dict(state="MA", source="MassWildlife stocked fish (kept season after season)", water=str(r.get("Waterbody") or ""),
+                                where=str(r.get("Town") or ""), date=d.strftime("%Y-%m-%d"), species=MA_CODES.get(str(r.get("Species")), str(r.get("Species"))),
+                                number=np.nan, status="actual"))
+
+
 def _ma():
+    _ma_more()          # MassWildlife's waterbodies, joined view, installations and the kept stocked-fish view
     """MassWildlife's trout stocking report (the table behind mass.gov/trout: water and town, species, date stocked;
     the season's stockings), each water on NHD's lines of its name in its town."""
     try:
