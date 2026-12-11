@@ -1475,12 +1475,82 @@ WV_CODES = {"BA": "once in January and once in March", "BW": "twice a month Febr
             "RR": "twice each spring by railroad", "W": "every week March to May, from January",
             "W-F": "every week March to May, from January, and twice in October", "Y": "once in April",
             "XBW-F": "twice a month February to April, once in May and twice in October", "V": "on a varying schedule"}
+# ---- West Virginia: the rest of WVDNR's stocking records (2026-12-10) ----
+WV_GOLD = "https://wvdnr.gov/wp-content/uploads/2026/03/Gold-Rush-2026-Stockings.pdf"
+WV_REGS = "https://wvdnr.gov/wp-content/uploads/2026/02/Pub_Regs_Fishing_2026_DNR_WILD_pp.pdf"
+WV_POSTS = "https://wvdnr.gov/wp-json/wp/v2/posts"
+WV_HATCH = "https://services9.arcgis.com/SQbkdxLkuQJuLGtx/arcgis/rest/services/Fish_Hatcheries_view/FeatureServer/25"
+
+
+def _guarded(fn):
+    """A kept-not-placed reader that can't stop the state's own step: a fault is noted and the step goes on (a network drop is still raised)."""
+    def run(*a, **k):
+        try:
+            return fn(*a, **k)
+        except netfetch.NetworkDown:
+            raise
+        except Exception as e:                           # noqa: BLE001
+            print(f"NOTE: {fn.__name__[1:]} not read ({type(e).__name__}: {str(e)[:100]})")
+    run.__name__ = fn.__name__
+    return run
+
+
+@_guarded
+def _wv_more():
+    """WVDNR's other records: the Gold Rush stocking PDF (waters by stocking week), its weekly 'stocks N waters during week of'
+    news posts (WordPress API), the hatcheries layer (33), and the fishing regulations PDF's text (its stocked-stream code table;
+    the PDF is AES-encrypted, so it needs the 'cryptography' package: noted and skipped without it)."""
+    gold = _pdf_lines(WV_GOLD, "wv-gold-rush-2026-pdf", "WVDNR's Gold Rush 2026 stocking PDF", 30)
+    week = ""
+    for l in gold:
+        m = re.match(r"^([A-Z][a-z]+ \d+ ?- ?(?:[A-Z][a-z]+ )?\d+)$", l.strip())
+        if m:
+            week = m.group(1)
+            continue
+        m = re.match(r"^\d+\.\s+(.+)$", l.strip())
+        if m and week:
+            _plans.append(dict(state="WV", source="WVDNR Gold Rush 2026 stocking PDF", year=2026, water=re.sub(r"\s{2,}|\s*\|\s*", " ", m.group(1)).strip(),
+                               where=f"Gold Rush stocking week {week}", program="Gold Rush (trout stocking)", window=week, flags="", species="trout"))
+    def posts_():
+        out = []
+        for page in (1, 2):
+            time.sleep(3)
+            r = netfetch.request("GET", WV_POSTS, params={"search": "stocks waters", "per_page": 100, "page": page, "_fields": "date,title,link,content"},
+                                 headers={**UA, "Accept": "*/*"}, timeout=(20, 120))
+            if r.status_code != 200:
+                break
+            part = r.json()
+            out += [dict(date=p["date"][:10], title=html.unescape(p["title"]["rendered"]),
+                         text=re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", p["content"]["rendered"])))[:1500]) for p in part]
+            if len(part) < 100:
+                break
+        return {"posts": out}
+    for p in (_kept("wv-news-stocks", posts_, "WVDNR's weekly stocking posts", 7) or {}).get("posts", []):
+        _plans.append(dict(state="WV", source="WVDNR weekly stocking post", year=int(p["date"][:4]), water="", where=f"{p['title']}: {p['text']}"[:700],
+                           program="dated weekly stocking", window=p["date"], flags="", species="trout"))
+    for r in _arc_all(WV_HATCH):
+        _plans.append(dict(state="WV", source="WVDNR fish hatcheries", year=THIS_YEAR, water=str(r.get("HatcheryName") or ""),
+                           where=f"{r.get('AdminAgency') or ''}", program="hatchery", window="", flags="", species=str(r.get("Fishery") or "")))
+    try:
+        try:
+            lines = _pdf_lines(WV_REGS, "wv-regs-2026-pdf", "WVDNR's 2026 fishing regulations PDF", 60)
+        except Exception:                                # noqa: BLE001 (the PDF is AES-encrypted: needs 'cryptography'; the seed holds its text)
+            f = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "seed", "wv", "regs_2026_lines.txt")
+            lines = open(f).read().splitlines() if os.path.exists(f) else []
+        for l in lines:
+            _plans.append(dict(state="WV", source="WVDNR 2026 fishing regulations PDF", year=2026, water="", where=l[:300], program="text", window="", flags="", species=""))
+    except Exception as e:                               # noqa: BLE001
+        print(f"NOTE: WVDNR's regulations PDF not read ({type(e).__name__}: {str(e)[:80]}); it needs the cryptography package")
+
+
+
 def _wv():
     """WVDNR's stocked trout streams (lines with the stretch stocked, its counties and its stocking frequency: the
     state's list), and its daily list of the waters stocked each day (a public sheet behind wvdnr.gov/fishing/fish-
     stocking; January 2025 on; the water and its stretch in words, no counts or species): each day's water on the
     stocked line of its name (the stretch in its parentheses where the line's extent names it), else NHD's lines of its
     name in the line's counties."""
+    _wv_more()          # WVDNR's Gold Rush PDF, weekly posts, hatcheries and regulations text: kept, not placed
     wa = []
     # wild trout water (2026-12-03): WVDNR's trout distribution on NHDPlus reaches, the verified and high-likelihood
     # ones (its "good likelihood" reaches are a model's guess and left out); and its regulation streams it does not stock
@@ -1578,6 +1648,7 @@ def _pdf_lines(url, key, what, days):
     return (_kept(key, get_, what, days) or {}).get("lines", [])
 
 
+@_guarded
 def _ct_more():
     """CT DEEP's other stocking records: the annual reports' whole text (2025, 2019: every table, lakes and ponds and the
     other species too), the stocking-site stops layer, the 2021 spring survey of stockings and the trout stocking maps' list."""
@@ -1604,6 +1675,7 @@ def _ct_more():
                            program="text", window="", flags="", species=""))
 
 
+@_guarded
 def _ma_more():
     """MassWildlife's other records: the trout-stocked waterbodies (566 polygons / 622 centroids: name, town, season,
     district), the joined view (planned or not, first stocking date this season), hatchery and headquarters sites, and
@@ -1634,6 +1706,97 @@ def _ma_more():
             _events.append(dict(state="MA", source="MassWildlife stocked fish (kept season after season)", water=str(r.get("Waterbody") or ""),
                                 where=str(r.get("Town") or ""), date=d.strftime("%Y-%m-%d"), species=MA_CODES.get(str(r.get("Species")), str(r.get("Species"))),
                                 number=np.nan, status="actual"))
+
+
+
+# ---- New Jersey, Delaware (and Rhode Island): the rest of their stocking records (2026-12-10) ----
+NJ_FS = "https://services1.arcgis.com/QWdNfRs7lkPq4g4Q/arcgis/rest/services"
+NJ_EREG = "https://www.eregulations.com/newjersey/fishing/freshwater/stocking-programs"
+DE_NEWS = "https://news.delaware.gov/wp-json/wp/v2/posts"
+DE_LICENSES = "https://data.delaware.gov/resource/5bd6-z97c.json"
+RI_OUTDOOR = "https://risegis.ri.gov/hosting/rest/services/RIDEM/Outdoor_Recreation_Map_v4/MapServer"
+RI_PRESS = "https://www.ri.gov/press/view/43420"
+
+
+@_guarded
+def _nj_more():
+    """NJ's stocked lakes: the schedule table (period, date, number of trout per lake id: 43 rows) joined to the lakes layer's
+    names; and the eRegulations stocking-programs page (hatchery production by species and water, other species)."""
+    names = {r.get("LAKE_ID"): r.get("WATERBODY") for r in _arc_all(f"{NJ_FS}/Trout_Stocked_Lakes_in_New_Jersey/FeatureServer/49", fields="LAKE_ID,WATERBODY,CLOSURES,ACRES")}
+    for r in _arc_all(f"{NJ_FS}/Trout_Stocked_Lakes_in_New_Jersey/FeatureServer/52"):
+        d = pd.to_datetime(r.get("DATES"), format="%m/%d/%Y", errors="coerce")
+        if pd.notna(d):
+            _events.append(dict(state="NJ", source="NJ DEP trout stocking schedule, lakes, ponds and reservoirs", water=str(names.get(r.get("LAKE_ID")) or f"lake {r.get('LAKE_ID')}"),
+                                where=str(r.get("PERIOD") or "").title(), date=d.strftime("%Y-%m-%d"), species="trout",
+                                number=float(r["NUM_TROUT"]) if r.get("NUM_TROUT") is not None else np.nan,
+                                status="planned" if d.date() >= dt.date.today() else "actual"))
+    def get_():
+        r = netfetch.request("GET", NJ_EREG, headers={**UA, "Accept": "*/*"}, timeout=(20, 120))
+        if r.status_code != 200:
+            raise RuntimeError(f"NJ eRegulations: HTTP {r.status_code}")
+        page = r.content.decode("utf-8", "replace")
+        x = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"<script.*?</script>|<style.*?</style>", "", page, flags=re.S))))
+        i = x.find("Hatchery-Supported Fisheries")
+        blocks = re.split(r"(?=\b(?:Muskellunge|Northern Pike|Smallmouth Bass|Walleye|Hybrid Striped Bass|Landlocked Salmon|Channel Catfish|Largemouth Bass|Striped Bass|Trout)\b[^:()]{0,40}:)", x[i:i + 9000]) if i >= 0 else []
+        return {"blocks": [b.strip() for b in blocks if b.strip()], "lines": _page_lines(page)}
+    d = _kept("nj-eregs-stocking", get_, "NJ's eRegulations stocking page", 30) or {}
+    for b in d.get("blocks", []):
+        _plans.append(dict(state="NJ", source="NJ eRegulations: hatchery-supported fisheries (by species)", year=THIS_YEAR, water="", where=b[:600], program="species block",
+                           window="", flags="", species=b.split(":")[0][:40]))
+    for l in d.get("lines", []):
+        _plans.append(dict(state="NJ", source="NJ eRegulations stocking page", year=THIS_YEAR, water="", where=l[:300], program="text", window="", flags="", species=""))
+
+
+@_guarded
+def _de_more():
+    """Delaware: the licence and trout stamp counts by year (data.delaware.gov) and the state's news posts about trout
+    stocking (WordPress API: opening days, weekly White Clay Creek stockings, schedule changes)."""
+    def lic_():
+        r = netfetch.request("GET", DE_LICENSES, params={"$limit": 5000}, headers={**UA, "Accept": "*/*"}, timeout=(20, 120))
+        if r.status_code != 200:
+            raise RuntimeError(f"Delaware licence counts: HTTP {r.status_code}")
+        return {"rows": r.json()}
+    for r in (_kept("de-licenses", lic_, "Delaware's licence and trout stamp counts", 30) or {}).get("rows", []):
+        _plans.append(dict(state="DE", source="Delaware fishing licences and trout stamps (data.delaware.gov)", year=int(r.get("year", THIS_YEAR) or THIS_YEAR), water="",
+                           where=", ".join(f"{k.replace('_', ' ')}: {v}" for k, v in r.items() if k != "year"), program="licence counts (not per water)", window="", flags="", species=""))
+    def posts_():
+        out = []
+        for page in (1, 2, 3):
+            time.sleep(3)
+            r = netfetch.request("GET", DE_NEWS, params={"search": "trout", "per_page": 100, "page": page, "_fields": "date,title,link,content"}, headers={**UA, "Accept": "*/*"}, timeout=(20, 120))
+            if r.status_code != 200:
+                break
+            part = r.json()
+            out += [dict(date=p["date"][:10], title=html.unescape(p["title"]["rendered"]), link=p["link"],
+                         text=re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", p["content"]["rendered"])))[:900]) for p in part]
+            if len(part) < 100:
+                break
+        return {"posts": out}
+    for p in (_kept("de-news-trout", posts_, "Delaware's news posts about trout", 14) or {}).get("posts", []):
+        if re.search(r"stock|trout season|trout", p["title"], re.I):
+            _plans.append(dict(state="DE", source="news.delaware.gov (DNREC) trout posts", year=int(p["date"][:4]), water="", where=f"{p['date']} {p['title']}: {p['text']}"[:600],
+                               program="dated release", window=p["date"], flags="", species="trout"))
+
+
+@_guarded
+def _ri_more():
+    """RIDEM's outdoor recreation map's trout layers (2020 stocking points, stocked river segments) and its press release
+    (dated stocking announcements); the RIGIS host often resets connections, so these are tried each run and kept."""
+    def get_():
+        r = netfetch.request("GET", RI_PRESS, headers={**UA, "Accept": "*/*"}, timeout=(20, 120))
+        return {"lines": _page_lines(r.text) if r.status_code == 200 else []}
+    for l in (_kept("ri-press-43420", get_, "RI's trout stocking press release", 30) or {}).get("lines", []):
+        _plans.append(dict(state="RI", source="RI.gov press release (trout stocking)", year=THIS_YEAR, water="", where=l[:300], program="text", window="", flags="", species=""))
+    try:
+        for L, src, what in ((3, "RIDEM Outdoor Recreation Map: trout stocking points (2020)", "location"), (4, "RIDEM Outdoor Recreation Map: stocked river segments", "river")):
+            for r in _arc_all(f"{RI_OUTDOOR}/{L}"):
+                _plans.append(dict(state="RI", source=src, year=2020 if L == 3 else THIS_YEAR,
+                                   water=str(r.get("Location") or r.get("NAME") or ""), where=", ".join(str(r.get(k)) for k in ("WBID", "WBDesc", "STK20") if r.get(k) not in (None, "")),
+                                   program="stocked", window="", flags="", species="trout"))
+    except netfetch.NetworkDown:
+        raise
+    except Exception as e:                       # noqa: BLE001 (RIGIS resets connections at times: tried again next run)
+        print(f"NOTE: RIDEM's outdoor recreation map layers not read ({type(e).__name__}: {str(e)[:80]})")
 
 
 def _ma():
@@ -1673,6 +1836,7 @@ RI_WATERS = "https://risegis.ri.gov/hosting/rest/services/RIDEM/surface_water/Fe
 def _ri():
     """RIDEM's rivers layer marks the trout-stocked ones (Trout = Yes): its stocked list (no dates; RIDEM's stocking
     pages refuse automated reading)."""
+    _ri_more()          # RIDEM's outdoor recreation map layers and press release
     s = fetch("ri_trout_rivers", RI_WATERS, where="Trout = 'Yes'", fields="NAME")
     if not len(s):
         return [], []
@@ -1682,11 +1846,90 @@ def _ri():
     return [_ev(s, "RIDEM stocking", s.NAME, THIS_YEAR, True, "stocked with trout (RIDEM)")], []
 
 
+# ---- Maryland: the rest of DNR's stocking records (2026-12-10) ----
+MD_SCHEDULE = "https://dnr.maryland.gov/fisheries/Documents/MD_DNR-2026MonthlyStockingSchedule.pdf"
+MD_SUMMARY = "https://dnr.maryland.gov/fisheries/Documents/2026SpringTrout_put-and-take_summary.pdf"
+MD_PAGE = "http://dnr.maryland.gov/fisheries/Pages/trout/stocking.aspx"
+MD_GEO = "https://dnr.geodata.md.gov/dnrdata/rest/services/Fisheries"
+MD_COUNTIES = ("Allegany", "Anne Arundel", "Baltimore", "Calvert", "Caroline", "Carroll", "Cecil", "Charles", "Dorchester", "Frederick", "Garrett",
+               "Harford", "Howard", "Kent", "Montgomery", "Prince George's", "Queen Anne's", "St. Mary's", "Somerset", "Talbot", "Washington",
+               "Wicomico", "Worcester")
+MD_SPP = {"RB": "rainbow trout", "G": "golden rainbow trout", "BN": "brown trout"}
+
+
+@_guarded
+def _md_more():
+    """Maryland DNR's other records: the spring monthly schedule PDF (per county, water, closure code, numbers by month and the
+    season total), its spring put-and-take summary PDF, the stocking page's allocation list (water, number, species, county),
+    the trout stocking activities layers (latest stocking per location, 2021-), the hatcheries layer, and the stocking bulletins
+    collected from the Internet Archive's copies of DNR's GovDelivery pages (data/seed/md/trout_bulletins.csv)."""
+    import io as io_, pypdf
+    def sched_():
+        time.sleep(3)
+        r = netfetch.request("GET", MD_SCHEDULE, headers={**UA, "Accept": "*/*"}, timeout=(20, 180))
+        if r.status_code != 200:
+            raise RuntimeError(f"Maryland's monthly schedule: HTTP {r.status_code}")
+        out, county = [], ""
+        for pg in pypdf.PdfReader(io_.BytesIO(r.content)).pages:
+            for l in (pg.extract_text(extraction_mode="layout") or "").splitlines():
+                c = [x.strip() for x in re.split(r"\s{2,}", l.strip()) if x.strip()]
+                m = re.match(r"^(.+?) County$", c[0]) if c else None
+                if m:
+                    county = m.group(1)
+                    continue
+                if county and len(c) >= 3 and re.fullmatch(r"\d+|[^|]{1,40}", c[1]) and all(re.fullmatch(r"[\d,]+", x) for x in c[2:]):
+                    out.append(dict(county=county, water=c[0], closure=c[1], nums=[int(x.replace(",", "")) for x in c[2:]]))
+        return {"rows": out}
+    for r in (_kept("md-schedule-2026", sched_, "Maryland's monthly trout stocking schedule (2026)", 14) or {}).get("rows", []):
+        _events.append(dict(state="MD", source="MD DNR spring monthly stocking schedule", water=r["water"], where=f"{r['county']} County; closure/regulation {r['closure']}; by month {r['nums'][:-1]}",
+                            date=str(THIS_YEAR), species="trout", number=float(r["nums"][-1]), status="planned"))
+    for l in _pdf_lines(MD_SUMMARY, "md-summary-2026-pdf", "Maryland's spring put-and-take summary PDF", 30):
+        _plans.append(dict(state="MD", source="MD DNR spring put-and-take summary PDF", year=THIS_YEAR, water="", where=l[:300], program="text", window="", flags="", species=""))
+    def page_():
+        r = netfetch.request("GET", MD_PAGE, headers={**UA, "Accept": "*/*"}, timeout=(20, 120))
+        if r.status_code != 200:
+            raise RuntimeError(f"Maryland's trout stocking page: HTTP {r.status_code}")
+        x = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"<script.*?</script>|<style.*?</style>", "", r.content.decode("utf-8", "replace"), flags=re.S))))
+        i = x.find("Location Number/Species County")
+        cty = "|".join(re.escape(c) for c in MD_COUNTIES)
+        return {"rows": [list(m.groups()) for m in re.finditer(rf"([A-Z][\w .'\-,()&]+?) ([\d,]+) ((?:RB|G|BN)(?:/(?:RB|G|BN))*) ({cty})(?= |$)", x[i:i + 12000])] if i >= 0 else []}
+    for w, n, sp, c in (_kept("md-stocking-page", page_, "Maryland's trout stocking page", 14) or {}).get("rows", []):
+        _events.append(dict(state="MD", source="MD DNR trout stocking page (waters and numbers, no dates)", water=re.sub(r"^(?:Location Number/Species County|Species County)\s+", "", w.strip()), where=f"{c} County", date=str(THIS_YEAR),
+                            species=", ".join(MD_SPP.get(s, s) for s in sp.split("/")), number=pd.to_numeric(n.replace(",", ""), errors="coerce"), status="planned"))
+    for L, what in ((0, "points"), (1, "lines")):
+        for r in _arc_all(f"{MD_GEO}/TroutStockingActivities/MapServer/{L}"):
+            d = pd.to_datetime(r.get("ActivityDate"), unit="ms", errors="coerce")
+            _events.append(dict(state="MD", source=f"MD DNR trout stocking activities ({what}: latest per location)", water=str(r.get("LOCATION") or ""), where="",
+                                date=d.strftime("%Y-%m-%d") if pd.notna(d) else "", species=str(r.get("Species") or "").lower(),
+                                number=float(r["NumOfFish"]) if r.get("NumOfFish") is not None else np.nan, status="actual"))
+    for r in _arc_all(f"{MD_GEO}/FishHatcheries/MapServer/0"):
+        _plans.append(dict(state="MD", source="MD DNR fish hatcheries", year=THIS_YEAR, water=str(r.get("Facility") or ""), where=str(r.get("Owner") or ""), program="hatchery",
+                           window="", flags="", species=""))
+    f = os.path.join(os.path.normpath(os.path.join(NATIONAL, "..", "..", "seed", "md")), "trout_bulletins.csv")
+    if os.path.exists(f):
+        for b in pd.read_csv(f, dtype=str).fillna("").itertuples():
+            d = pd.to_datetime(b.date, format="%m/%d/%Y", errors="coerce")
+            _plans.append(dict(state="MD", source="MD DNR GovDelivery stocking bulletin", year=int(d.year) if pd.notna(d) else THIS_YEAR, water="", where=f"{b.title}: {b.text}"[:700],
+                               program="dated bulletin", window=b.date, flags="", species="trout"))
+            county = ""
+            body = b.text.split("trout.", 1)[-1] if "trout." in b.text else b.text
+            for seg in re.split(rf"\b({'|'.join(re.escape(c) for c in MD_COUNTIES)}) County\b", body)[1:]:
+                if seg in MD_COUNTIES:
+                    county = seg
+                    continue
+                for w, sp in re.findall(r"([A-Z][^:]{2,90}?): ((?:(?:brown|golden|rainbow|and)\b[, ]*)+)", seg):
+                    _events.append(dict(state="MD", source="MD DNR stocking bulletins (Internet Archive copies and live)", water=re.sub(r"\s*\(.*?\)", "", w).strip(),
+                                        where=f"{county} County; {w.strip()}", date=d.strftime("%Y-%m-%d") if pd.notna(d) else "", species=re.sub(r"\s+", " ", sp).strip(" ,") + " trout",
+                                        number=np.nan, status="actual"))
+
+
+
 MD_API = "https://webapps02.dnr.state.md.us/DNRTroutStockingAPI/api/RecentStockings"
 MD_LINES = "https://dnr.geodata.md.gov/dnrdata/rest/services/Fisheries/TroutStockingActivities/MapServer/1"
 def _md():
     """Maryland DNR's trout stockings (its stocking API: each stocking this year with the date, number and species), on
     DNR's own line of the stocked location (by its location ID), else NHD's lines of the water in its county."""
+    _md_more()          # MD DNR's schedule PDF, page, activities layers, hatcheries and bulletins: kept, not placed
     key = "md-trout-stocking"
     try:
         d = netfetch.fresh_copy(key, 1) or netfetch.last_good(key, lambda: {"rows": netfetch.get(
@@ -1754,6 +1997,7 @@ def _nj():
     species), trout conservation and catch-and-release areas (its fishing regulation streams), NJDEP's trout production
     and trout maintenance water classes (N.J.A.C. 7:9B), and its trout-stocked streams with the season's schedule
     (planned dates and the number of trout; dep.nj.gov's own pages refuse automated reading)."""
+    _nj_more()          # NJ's lakes schedule and eRegulations stocking page
     wa = []
     r = fetch("nj_reg_streams", f"{NJ_FW}/Freshwater_Fishing_Regulation_Streams/FeatureServer/9",
               where="CLASS LIKE 'Wild Trout%' OR CLASS = 'Trout Conservation Area' OR CLASS = 'Catch and Release Area'",
@@ -2747,6 +2991,7 @@ def _pa():
 # ---- Delaware ----
 DE = "https://enterprise.firstmap.delaware.gov/arcgis/rest/services/Society/DE_Fishing_Access/FeatureServer/1"
 def _de():
+    _de_more()          # Delaware's licence counts and news posts
     t = fetch("de_trout", DE, fields="WATERBODYNAME,RESTRICTION")
     if not len(t):
         return [], []
