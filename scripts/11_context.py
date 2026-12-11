@@ -3,7 +3,8 @@
     (published once a year) and this year's interagency perimeters (WFIGS) in California; elsewhere the interagency
     history (NIFC) and WFIGS's all-years wildfires (the history is thin after 2019); and for a fire in none the outline
     of its Forest Service BAER soil burn severity map
-  - Burn severity of a reach's latest fire: BAER's soil burn severity, else LANDFIRE's annual disturbance severity
+  - Burn severity of a reach's latest fire: BAER's soil burn severity (the live layer, and the raster archive since
+    2017), else LANDFIRE's annual disturbance severity
     (burn_sev_src says which), and the USGS post-fire debris-flow hazard below recent burns
   - USFS tree canopy cover (NLCD TCC, latest year, so it reflects recent fires) along each reach: riparian shade
   - USGS real-time streamflow gauges vs. the daily percentiles for today's date (USGS Water Data APIs), plus CDEC's
@@ -182,6 +183,90 @@ if len(baer):
         bo = bo.assign(acres=bo.area / 4046.86, src="BAER" + netfetch.asof("BAER burn severity"))
         wf = pd.concat([wf, bo[bo.acres >= 10][["fire", "year", "acres", "src", "geometry"]]], ignore_index=True)
     baer = baer[baer.sev.notna()][["fire", "year", "sev", "geometry"]]
+# The live BAER layer above keeps a rolling window (fires of 2024-2026 when read 2026-12-10); its raster archive holds
+# every BAER map since 2017 (811 rasters: 79 of 2021, 58 of 2022, 86 of 2023 ...; la 28, or_cascades 33, s_sierra 14).
+# Added 2026-12-10: without it a 2021-2023 fire within the burn term's years (Dixie, Caldor, Bull Complex, Middle
+# Fork) had LANDFIRE's vegetation severity though BAER mapped its soil. A map already in the live layer (same year,
+# half its burned cells or more under the live polygons) is left out. Classes 1-4: unburned/very low, low, moderate,
+# high (the service's legend); 15 is no data. Each raster is kept in NATIONAL at 30 m in EPSG:5070, so the maps share it.
+BAER_SBS = "https://imagery.geoplatform.gov/iipp/rest/services/Fire_Aviation/USFS_EDW_BAER_SoilBurnSeverityClassification/ImageServer"
+BAER_PX = {1: SEV["Very Low or Unburned"], 2: SEV["Low"], 3: SEV["Moderate"], 4: SEV["High"]}
+
+
+def baer_archive():
+    """BAER soil burn severity maps from the raster archive over the study area since FIRE_SINCE: (fire, year, sev)."""
+    import json as _json, rasterio.features
+    from rasterio.warp import transform_bounds
+    empty = gpd.GeoDataFrame({"fire": pd.Series(dtype=str), "year": pd.Series(dtype=int), "sev": pd.Series(dtype=float)},
+                             geometry=[], crs=CRS)
+    d_ = f"{NATIONAL}/baer_sbs"
+    try:
+        cat = netfetch.fetch("GET", f"{BAER_SBS}/query", headers=UA, timeout=120, params=dict(
+            where=f"category = 1 AND beginyear >= {FIRE_SINCE}", geometry=f"{W},{S},{E},{N}",
+            geometryType="esriGeometryEnvelope", inSR=4326, spatialRel="esriSpatialRelIntersects",
+            outFields="objectid,name,beginyear", returnGeometry="true", outSR=5070, f="json")).json()["features"]
+    except Exception as e:      # no catalog: the rasters already kept are still read
+        netfetch.note(f"BAER raster archive catalog not read ({type(e).__name__}): the rasters kept are used")
+        cat = [{"attributes": {"objectid": int(f[:-4]), "name": None, "beginyear": None}, "geometry": None}
+               for f in (sorted(os.listdir(d_)) if os.path.isdir(d_) else []) if f.endswith(".tif")]
+    os.makedirs(d_, exist_ok=True)
+    parts = []
+    for f in cat:
+        a_, oid = f["attributes"], f["attributes"]["objectid"]
+        p_ = f"{d_}/{oid}.tif"
+        if not os.path.exists(p_):
+            ring = np.array(f["geometry"]["rings"][0])
+            (x0, y0), (x1, y1) = np.floor(ring.min(0) / 30) * 30, np.ceil(ring.max(0) / 30) * 30
+            w_, h_ = int((x1 - x0) / 30), int((y1 - y0) / 30)
+            try:
+                rr = netfetch.get(f"{BAER_SBS}/exportImage", headers=UA, timeout=300, params=dict(
+                    bbox=f"{x0},{y0},{x1},{y1}", bboxSR=5070, imageSR=5070, size=f"{w_},{h_}", format="tiff",
+                    mosaicRule=_json.dumps({"mosaicMethod": "esriMosaicLockRaster", "lockRasterIds": [oid]}),
+                    interpolation="RSP_NearestNeighbor", f="image"))
+                with rasterio.MemoryFile(rr.content) as mf, mf.open() as src:
+                    arr = src.read(1)
+            except Exception as e:
+                netfetch.note(f"BAER raster {oid} ({a_['name']}) not downloaded ({type(e).__name__})")
+                continue
+            with rasterio.open(p_ + ".tmp", "w", driver="GTiff", height=arr.shape[0], width=arr.shape[1], count=1,
+                               dtype="uint8", crs="EPSG:5070", transform=from_origin(x0, y1, 30, 30), nodata=15,
+                               compress="deflate") as dst:
+                dst.write(arr.astype(np.uint8), 1)
+                dst.update_tags(name=a_["name"] or "", year=a_["beginyear"] or 0)
+            os.replace(p_ + ".tmp", p_)
+        with rasterio.open(p_) as src:
+            tg = src.tags()
+            b = transform_bounds(CRS, src.crs, *area_u.bounds)
+            win = from_bounds(*b, src.transform).round_offsets().round_lengths()
+            arr = src.read(1, window=win, boundless=True, fill_value=15)
+            tr, lcrs = src.window_transform(win), src.crs
+        arr = np.where(np.isin(arr, list(BAER_PX)), arr, 0).astype(np.uint8)
+        if not arr.any():
+            continue
+        shp = [(shapely.geometry.shape(g), int(v)) for g, v in rasterio.features.shapes(arr, mask=arr > 0, transform=tr)]
+        q = gpd.GeoDataFrame({"sev": [BAER_PX[v] for _, v in shp]}, geometry=[g for g, _ in shp], crs=lcrs).to_crs(CRS)
+        nm = re.sub(r"(?i)_?(sbs\w*|final\w*|soil_burn_severity|ca\d{10,}\w*)$", "", tg.get("name") or str(oid))
+        parts.append(q.assign(fire=re.sub(r"[_\s]+", " ", nm).strip().title(), year=int(tg.get("year") or 0), oid=oid))
+    if not parts:
+        return empty
+    q = pd.concat(parts, ignore_index=True)
+    q = q[(q.year >= FIRE_SINCE).values & q.intersects(area_u).values]
+    if len(baer) and len(q):    # a map the live layer already has: same year, half its burned cells under it
+        live = {y: g.union_all() for y, g in baer.groupby("year").geometry}
+        burnt = q[q.sev > SEV["Very Low or Unburned"]]
+        share = {o: (g.intersection(live[y]).area / max(g.area, 1)) if y in live else 0.0
+                 for (o, y), g in ((k, gg.union_all()) for k, gg in burnt.groupby(["oid", "year"]).geometry)}
+        q = q[[share.get((o, y), 0.0) < 0.5 for o, y in zip(q.oid, q.year)]]
+        have = set(zip(baer.fire.str.lower(), baer.year))      # or one the live layer names the same, in the same year
+        q = q[[(f.lower(), y) not in have for f, y in zip(q.fire, q.year)]]
+    return gpd.GeoDataFrame(q.dissolve(by=["fire", "year", "sev"], as_index=False)[["fire", "year", "sev", "geometry"]]
+                            .explode(index_parts=False, ignore_index=True), crs=CRS)
+
+
+baer_arc = baer_archive()
+print("BAER raster archive polygons", len(baer_arc), sorted(set(baer_arc.fire + " " + baer_arc.year.astype(str))))
+if len(baer_arc):
+    baer = gpd.GeoDataFrame(pd.concat([baer, baer_arc], ignore_index=True), crs=CRS) if len(baer) else baer_arc
 if len(wf):
     fires = gpd.GeoDataFrame(pd.concat([fires, wf[["fire", "year", "acres", "src", "geometry"]]], ignore_index=True), crs=CRS)
 fires["year"] = fires.year.astype(int)
