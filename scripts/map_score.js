@@ -167,7 +167,7 @@
     const nx = (Array.isArray(p.sn) ? p.sn : []).filter(x => x && x[0] >= today)[0];
     const nt = (Array.isArray(p.sw) ? p.sw : []).filter(x => x && x[0] >= old)[0];
     return (nx ? `<tr class="nxr"><td>Next stocking</td><td>${esc(dayWords(nx[0]))}<div class="dm">${esc(nx[1])} (planned; dates can change)</div></td></tr>` : "") +
-      (nt ? `<tr class="ntr"><td>Notice</td><td class="warn">${esc(nt[2])}<div class="dm">${esc(dayWords(nt[0]))}: ${nt[3] && /^https:\/\/dwr\.virginia\.gov\//.test(nt[3]) ? `<a href="${esc(nt[3])}" target="_blank" rel="noopener">${esc(nt[1])}</a>` : esc(nt[1])}</div></td></tr>` : "");
+      (nt ? `<tr class="ntr"><td>Notice</td><td class="warn">${esc(nt[2])}<div class="dm">${esc(dayWords(nt[0]))}: ${nt[3] && /^https:\/\//.test(nt[3]) ? `<a href="${esc(nt[3])}" target="_blank" rel="noopener">${esc(nt[1])}</a>` : esc(nt[1])}</div></td></tr>` : "");
   }
   window.ssRow = function (p) {
     if (!p) return "";
