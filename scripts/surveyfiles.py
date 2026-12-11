@@ -175,6 +175,11 @@ def samples(s, bounds):
         return pd.DataFrame(columns=cols)
     if not len(t):
         return pd.DataFrame(columns=cols)
+    for c_, v_ in (s.get("where_equals") or {}).items():
+        if c_ in t:
+            t = t[t[c_].astype(str) == str(v_)]
+    if not len(t):
+        return pd.DataFrame(columns=cols)
     joined = "_lat" in t and bool(s.get("site_table"))
     shaped = s["type"] in ("shapefile", "zip_gdb")
     lat = "_lat" if joined or shaped or (s["type"] == "arcgis" and not s.get("lat_field")) else s.get("lat_field")
