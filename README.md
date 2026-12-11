@@ -823,7 +823,7 @@ line of each route whose drive runs on them ("⚠ Teton Park Road closed for win
   3 km, and `northness`, the aspect of the mountainside within 1 km. Trees aren't in it; `11_context.py` adds them.
 - `11_context.py`: fire perimeters since 2016 (CAL FIRE in California with WFIGS for this year's; elsewhere NIFC's
   history and WFIGS's all-years wildfires, the history being thin after 2019; else the Forest Service BAER map's
-  outline), each reach's burn severity (BAER's soil burn severity, else LANDFIRE's annual disturbance, whose CONUS
+  outline), each reach's burn severity (BAER's soil burn severity, its live layer and raster archive since 2017, else LANDFIRE's annual disturbance, whose CONUS
   zips for 2020 on are kept in `data/raw/_national/landfire_dist`) and the USGS post-fire debris-flow hazard
   below burns of the last 4 years, USFS tree canopy cover (NLCD TCC, latest year), USGS real-time gauges against the
   daily percentiles for today's date (and CDEC's two Piru Creek gauges in LA), wilderness and land ownership, critical
