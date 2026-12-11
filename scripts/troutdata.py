@@ -3012,7 +3012,145 @@ def _nc():
 TWRA = "https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services"
 
 
+
+# ---- Tennessee: the rest of TWRA's stocking records (2026-12-10) ----
+TWRA_JCR = "https://www.tn.gov/twra/fishing/trout-information-stockings/_jcr_content/contentFullWidth/"
+TWRA_DOC = "www.tn.gov/content/dam/tn/twra/documents/fishing/"
+TWRA_TROUT_PDFS = ("trout/Trout-Stocking-Schedule-Complete", "trout/Coldwater-Trout_Stocking-Schedule", "trout/winter-trout-schedule",
+                   "trout/Trout_Stocking-Report")
+
+
+def _arc_all(url, fields="*", **params):
+    """Every feature's attributes of an ArcGIS layer or table, no area filter (small statewide layers), paged."""
+    out, off = [], 0
+    while True:
+        r = netfetch.fetch("GET", f"{url}/query", params=dict(where="1=1", outFields=fields, returnGeometry="false", f="json",
+                                                              resultOffset=off, resultRecordCount=1000, **params), headers=UA, timeout=90).json()
+        fs = [f["attributes"] for f in r.get("features", [])]
+        out += fs
+        if not r.get("exceededTransferLimit") or not fs:
+            return out
+        off += len(fs)
+
+
+def _tn_json(name, key, what, days):
+    def get_():
+        r = netfetch.request("GET", f"{TWRA_JCR}{name}.exceldriven.json", headers={**UA, "Accept": "*/*"}, timeout=(20, 120))
+        if r.status_code != 200:
+            raise RuntimeError(f"{what}: HTTP {r.status_code}")
+        return {"rows": r.json().get("data", [])}
+    return (_kept(key, get_, what, days) or {}).get("rows", [])
+
+
+def _tn_when(txt):
+    m = re.search(r"(\d{1,2})/(\d{1,2})/(\d{4})", str(txt))
+    return dt.date(int(m.group(3)), int(m.group(1)), int(m.group(2))) if m else None
+
+
+def _tn_schedule():
+    """TWRA's trout stocking schedule (its page's table, 700 rows: region, county, location, type, the day, week or months
+    of each stocking, species) and its stocking report (the stockings done this season: date, destination, type, species)."""
+    today = dt.date.today()
+    for r in _tn_json("tn_complex_datatable_1990410459", f"tn-schedule-{today:%Y-%m}", "TWRA's trout stocking schedule", 7):
+        r = {k.strip().upper(): str(v).strip() for k, v in r.items()}
+        when = _tn_when(r.get("STOCKING DAY")) or _tn_when(r.get("STOCKING WEEK"))
+        _events.append(dict(state="TN", source="TWRA's trout stocking schedule", water=r.get("LOCATION", "").title(),
+                            where=", ".join(x for x in (r.get("COUNTY", "").title() + " County", r.get("TYPE", ""),
+                                                          ("months: " + r["STOCKING MONTHS"]) if r.get("STOCKING MONTHS") else "",
+                                                          ("week of " + r["STOCKING WEEK"]) if r.get("STOCKING WEEK") and not when else "",
+                                                          ("day: " + r["STOCKING DAY"]) if r.get("STOCKING DAY") and not when else "") if x),
+                            date=when.isoformat() if when else str(THIS_YEAR), species=r.get("SPECIES", "").lower(), number=np.nan,
+                            status=("planned" if (when or today) >= today else "actual")))
+    for r in _tn_json("tn_complex_datatable", f"tn-report-{today:%Y-%m-%d}", "TWRA's trout stocking report", 1):
+        when = _tn_when(r.get("Stocking Date"))
+        if when:
+            _events.append(dict(state="TN", source="TWRA's trout stocking report", water=str(r.get("Destination", "")).title(),
+                                where=f"{str(r.get('County', '')).title()} County; {r.get('Type', '')}", date=when.isoformat(),
+                                species=str(r.get("Species", "")).lower() + " trout", number=np.nan, status="actual"))
+
+
+def _tn_pdfs():
+    """TWRA's trout schedule PDFs (gone from tn.gov: the Internet Archive's copies, text lines kept) and its warmwater
+    stocking reports 2022-2025 (water body, species, number, date: parsed into stockings)."""
+    import io as io_, pypdf
+    def arch(path):
+        def g():
+            time.sleep(4)
+            cdx = netfetch.request("GET", "http://web.archive.org/cdx/search/cdx", params={"url": TWRA_DOC + path + ".pdf", "output": "json", "fl": "timestamp",
+                                                                                         "filter": "statuscode:200", "limit": 1, "sort": "reverse"}, headers=UA, timeout=90).json()
+            if len(cdx) < 2:
+                return {"text": ""}
+            time.sleep(4)
+            r = netfetch.request("GET", f"{WAYBACK}/web/{cdx[1][0]}id_/https://{TWRA_DOC}{path}.pdf", headers=UA, timeout=(20, 180))
+            if r.status_code != 200 or "pdf" not in r.headers.get("content-type", ""):
+                return {"text": ""}
+            return {"ts": cdx[1][0], "text": "\n".join(pg.extract_text(extraction_mode="layout") or "" for pg in pypdf.PdfReader(io_.BytesIO(r.content)).pages)}
+        return g
+    for path in TWRA_TROUT_PDFS:
+        d = _kept("tn-pdf-" + re.sub(r"\W", "-", path), arch(path), f"TWRA's {path.split('/')[-1]} PDF (Internet Archive)", 10 ** 6) or {}
+        for l in (re.sub(r"\s{2,}", " | ", x.strip()) for x in d.get("text", "").splitlines() if x.strip()):
+            _plans.append(dict(state="TN", source=f"TWRA {path.split('/')[-1]} (Internet Archive {d.get('ts', '')[:8]})", year=int(d.get("ts", "0000")[:4] or THIS_YEAR),
+                               water="", where=l[:300], program="text", window="", flags="", species=""))
+    for y in (2022, 2023, 2024, 2025):
+        d = _kept(f"tn-warmwater-{y}", arch(f"warmwater/TWRA-TN-Warmwater-Stocking-Report-{y}"), f"TWRA's warmwater stocking report {y} (Internet Archive)", 10 ** 6) or {}
+        water, ws = "", None
+        for l in d.get("text", "").splitlines():
+            if "WATER BODY" in l and "SPECIES" in l:
+                ws = l.index("SPECIES")                      # the species column's place: the water body is to its left
+                continue
+            m = re.match(r"^([A-Za-z][A-Za-z /\-]+?)\s{2,}([\d,]+)\s{2,}(\d{2}/\d{2}/\d{4})\s*$", l[ws - 3:].strip() if ws else "") if ws else None
+            if m:
+                water = l[:ws - 3].strip() or water
+                when = pd.to_datetime(m.group(3), format="%m/%d/%Y", errors="coerce")
+                _events.append(dict(state="TN", source=f"TWRA's warmwater stocking report {y}", water=water.title(), where="", date=when.strftime("%Y-%m-%d") if pd.notna(when) else str(y),
+                                    species=m.group(1).strip().lower(), number=pd.to_numeric(m.group(2).replace(",", ""), errors="coerce"), status="actual"))
+
+
+def _tn_layers():
+    """TWRA's statewide small layers: the tailwater trout lines (species, season, dam), hatcheries, the 2016 stocking sites
+    (a winter's trout counts by site), the lake sturgeon and alligator gar stocking records, and the Dale Hollow hatchery page."""
+    B = TWRA
+    for r in _arc_all(f"{B}/Tailwater_Trout/FeatureServer/0"):
+        _plans.append(dict(state="TN", source="TWRA tailwater trout", year=THIS_YEAR, water=str(r.get("Name") or ""), where=f"below {r.get('Dam')}",
+                           program="tailwater trout river", window=str(r.get("Season") or ""), flags="", species=str(r.get("Species") or "")))
+    for r in _arc_all(f"{B}/TWRA_Fish_Hatcheries/FeatureServer/0"):
+        _plans.append(dict(state="TN", source="TWRA fish hatcheries", year=THIS_YEAR, water=str(r.get("NAME") or ""), where=f"{r.get('COUNTY')} County",
+                           program=f"{r.get('FishType')} hatchery ({r.get('MANAGEMENT')})", window="", flags="", species=""))
+    for r in _arc_all(f"{B}/StockedTrout2016/FeatureServer/0"):
+        n = r.get("NumStocked")
+        _events.append(dict(state="TN", source="TWRA stocked trout sites (March 2016)", water=str(r.get("StreamName") or r.get("Site_Name") or "").title(),
+                            where=f"{str(r.get('County') or '').title()} County; {r.get('StockingProgram')} program; {r.get('Site_Name')}", date="2016",
+                            species=f"{str(r.get('Species') or '').lower()} trout", number=float(n) if n not in (None, "") else np.nan, status="actual"))
+    for r in _arc_all(f"{B}/Lake_Sturgeon_Stocking_Database_2024_Masterfile/FeatureServer/0"):
+        d = pd.to_datetime(r.get("Stocking_Date"), unit="ms", errors="coerce")
+        _events.append(dict(state="TN", source="TWRA lake sturgeon stocking database", water=str(r.get("Destination") or "").title(),
+                            where=f"{r.get('Stocking_Site')}; from {r.get('Source_Hatchery')}", date=d.strftime("%Y-%m-%d") if pd.notna(d) else str(r.get("Year")),
+                            species="lake sturgeon", number=float(r["NumFish"]) if r.get("NumFish") is not None else np.nan, status="actual"))
+    for r in _arc_all(f"{B}/Alligator_Gar_Stocking/FeatureServer/0"):
+        d = pd.to_datetime(r.get("Stocking_Date"), errors="coerce")
+        _events.append(dict(state="TN", source="TWRA alligator gar stocking", water=str(r.get("Waterbody") or ""), where=str(r.get("Location") or ""),
+                            date=d.strftime("%Y-%m-%d") if pd.notna(d) else str(r.get("Stocking_Year")), species="alligator gar",
+                            number=float(r["Number"]) if r.get("Number") is not None else np.nan, status="actual"))
+    def get_():
+        r = netfetch.request("GET", "https://www.fws.gov/fish-hatchery/dale-hollow", headers=UA, timeout=(20, 120))
+        return {"lines": _page_lines(r.text) if r.status_code == 200 else []}
+    for l in (_kept("tn-fws-dale-hollow", get_, "the Dale Hollow hatchery page", 30) or {}).get("lines", []):
+        _plans.append(dict(state="TN", source="USFWS Dale Hollow NFH page", year=THIS_YEAR, water="", where=l[:300], program="text",
+                           window="", flags="", species=""))
+
+
+def _tn_more():
+    for fn in (_tn_schedule, _tn_pdfs, _tn_layers):
+        try:
+            fn()
+        except netfetch.NetworkDown:
+            raise
+        except Exception as e:                           # noqa: BLE001 (one source's fault doesn't stop the others)
+            print(f"NOTE: TN's {fn.__name__[4:]} not read ({type(e).__name__}: {str(e)[:100]})")
+
+
 def _tn():
+    _tn_more()          # TWRA's schedule and report tables, archived PDFs, small layers: kept, not placed
     ev, wa = [], []
     # the stocking sites of TWRA's current program (its fishing map's layer; no dates in it)
     # (with each site's NumStocked, 2026-12-03: TWRA's yearly number for the site, no date; set on about 3 sites in 5)
