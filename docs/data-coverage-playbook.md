@@ -222,3 +222,12 @@ or click, what to ask for (layer, years, area), where the file should be put whe
 (`/Users/mac/fishing-inbox/user-fetched/<state>/<source>/`), and what it would add to the maps.
 The overview lists every `needs_user` row on the tracker for the user to work through.
 Never solve a CAPTCHA, sign up, or send a request yourself.
+
+## No skips (the user, 2026-12-10: "everything means EVERY FUCKING THING, EVERY SOURCE EVERYTHING")
+
+"No map value" is never a reason. Every source is read and stored along the reaches and lakes;
+the map shows only what has a use, the rest is kept for later (as with all fish species).
+Allowed statuses: read; needs_user (CAPTCHA, form, request, key, order); catalogued (state or area
+no map covers yet, read when one does); duplicate or superseded ONLY with evidence on the row
+(what was compared, and the numbers). PDF-only is read (tables extracted). The inventory merge
+rejects any other status.
