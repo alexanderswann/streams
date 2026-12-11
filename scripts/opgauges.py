@@ -35,6 +35,10 @@ CWMS = "https://cwms-data.usace.army.mil/cwms-data"
 CWMS_HDR = {"Accept": "application/json;version=2"}
 NWPS = "https://api.water.noaa.gov/nwps/v1"
 CDEC = "https://cdec.water.ca.gov/dynamicapp/req"
+# cdec.water.ca.gov/robots.txt is "Disallow: /" for every agent (checked 2026-12-10, dups family). CDEC's CSV/JSON data
+# servlets are its public data service, but the file says no automated requests: they stay OFF until the user decides
+# (CDEC_ROBOTS_OK=1 turns them on). The stations are still listed (from the Water Boards' gauge inventory).
+CDEC_ON = os.environ.get("CDEC_ROBOTS_OK") == "1"
 CAGAGES = ("https://gispublic.waterboards.ca.gov/portalserver/rest/services/Hosted/"
            "California_Stream_Gages_(View1)/FeatureServer/0/query")
 FIRST_YEAR = 2011          # the summers flowlib.gauge_summers reads (its first_year)
@@ -167,6 +171,10 @@ def cdec_stations(area4326):
 def cdec_daily(ids):
     """{id: DataFrame date, cfs}: each station's daily mean flow (sensor 41), else its daily outflow (23), since
     FIRST_YEAR; 8 stations a request, each kept as _shared/flow/op_cdec/<id>.csv and fetched again after CACHE_DAYS."""
+    if not CDEC_ON:
+        print("NOTE CDEC: records not read (cdec.water.ca.gov/robots.txt disallows automated requests; CDEC_ROBOTS_OK=1 "
+              "after the user's decision)")
+        return {}
     d = f"{FLOW}/op_cdec"
     os.makedirs(d, exist_ok=True)
     path = lambda i: f"{d}/{i}.csv"
@@ -290,7 +298,7 @@ def load_sites():
 # ---- latest readings (11_context.py's gauges layer) ----
 def _cdec_latest(ids):
     """{id: (cfs, Pacific clock time)}: each station's newest hourly flow (20) or outflow (23) of the last 3 days."""
-    if not ids:
+    if not ids or not CDEC_ON:
         return {}
     today = dt.date.today()
     js = netfetch.last_good(f"cdec-latest-{netfetch.key(sorted(ids))}", lambda: _get(
