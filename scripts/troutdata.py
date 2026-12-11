@@ -1158,6 +1158,24 @@ def _pa_layers():
                      source=f"PFBC {svc}", year=y, program="annual allocation per section")
 
 
+def _pdf_text_runs(content):
+    """Each page's text runs with the place the PDF draws them at: [(x, y, text)], from the text operators (pypdf's own visitor
+    reports no place for runs inside marked content)."""
+    import io as io_, pypdf
+    out = []
+    for pg in pypdf.PdfReader(io_.BytesIO(content)).pages:
+        runs = []
+        def vb(op, args, cm, tm, runs=runs):
+            if op in (b"Tj", b"TJ"):
+                a_ = args[0]
+                t = "".join(x.decode("latin-1") if isinstance(x, bytes) else "" for x in (a_ if isinstance(a_, list) else [a_]))
+                if t.strip():
+                    runs.append((round(tm[4], 1), round(tm[5], 1), re.sub(r"\s+", " ", t).strip()))
+        pg.extract_text(visitor_operand_before=vb)
+        out.append(runs)
+    return out
+
+
 def _pa_fingerling():
     """PFBC's fingerling trout stocking schedule PDFs (2020 on): a section's week-of date and the species marked
     (BRK brook, BRO brown, RB rainbow, GD golden: read by the column the X is in), meeting place and upper limit."""
@@ -1203,8 +1221,33 @@ def _pa_fingerling():
                 if len(cols) == 3:
                     for r in out:
                         r["sp"] = [("brook", "brown", "rainbow")[next(n for n, c in enumerate(cols) if x in c)] for x in r["xs"]]
+            if y == 2023:                  # this year's header is one text run: the species are read from the text operators' own places
+                try:
+                    ops = _pdf_text_runs(raw.content)
+                    hx = {t: x for pg_ in ops for x, y_, t in pg_ if t in ("BRK", "BRO", "RB", "GD")}
+                    dated = [[(x, y_, t) for x, y_, t in pg_ if re.search(r"\d{1,2}/\d{1,2}/\d{4}", t)] for pg_ in ops]
+                    q = {}                                     # each date's lines in the order the PDF draws them, with the X places on them
+                    for pg_, dl in zip(ops, dated):
+                        dl = sorted(dl, key=lambda z: -z[1])
+                        mine = [[] for _ in dl]
+                        for x, y_, t in pg_:
+                            if t == "X" and dl:
+                                mine[min(range(len(dl)), key=lambda i: abs(dl[i][1] - y_))].append(x)
+                        for (x, y_, t), m_ in zip(dl, mine):
+                            q.setdefault(re.search(r"\d{1,2}/\d{1,2}/\d{4}", t).group(0), []).append(m_)
+                    miss = 0
+                    for r in out:
+                        lst = q.get(r["date"])
+                        if len(hx) == 4 and lst:
+                            r["sp"] = [{"BRK": "brook", "BRO": "brown", "RB": "rainbow", "GD": "golden"}[min(hx, key=lambda k: abs(hx[k] - xx))] for xx in lst.pop(0)]
+                        else:
+                            miss += 1
+                    if miss:
+                        print(f"NOTE: PFBC 2023 fingerling: {miss} rows without a matching dated line keep 'trout'")
+                except Exception as e:                        # noqa: BLE001
+                    print(f"NOTE: PFBC 2023 fingerling species not read ({type(e).__name__}: {str(e)[:80]})")
             return {"rows": out}
-        got[y] = _kept(f"pfbc-fingerling-v3-{y}", pdf_, f"PFBC's fingerling stocking schedule ({y})", 7 if y == THIS_YEAR else 10 ** 6)
+        got[y] = _kept(f"pfbc-fingerling-v5-{y}", pdf_, f"PFBC's fingerling stocking schedule ({y})", 7 if y == THIS_YEAR else 10 ** 6)
     clean = {}
     for d in got.values():                                       # each name's cleanest spelling (fewest stray spaces) over the years
         for r in (d or {}).get("rows", []):
@@ -4315,6 +4358,7 @@ _WEST = {
     "WA": [("https://wdfw.wa.gov/fishing/reports/stocking/trout-plants", "WDFW catchable trout plant reports page"),
            ("https://geodataservices.wdfw.wa.gov/arcgis/rest/services/FP_FishMaps/HatcheryLikeFacilities/MapServer", "WDFW hatchery-like facilities"),
            ("https://wdfw.wa.gov/publications/02693", "WDFW 2026 statewide trout and kokanee stocking plan page"),
+           ("https://wdfw.wa.gov/sites/default/files/publications/02693/wdfw02693.pdf", "WDFW 2026 statewide trout and kokanee stocking plan (PDF)"),
            ("https://www.fpc.org/hatchery/Hatchery_Queries.html", "FPC hatchery web query page")],
     "OR": [("https://nrimp.dfw.state.or.us/arcgis/rest/services/Hatchery/Hatchery_and_Hatchery_Facilities/FeatureServer/0", "ODFW hatchery and hatchery facilities"),
            ("https://services1.arcgis.com/CD5mKowwN6nIaqd8/arcgis/rest/services/project_aquaculture_or_hatchery_facilities_2014/FeatureServer", "Oregon aquaculture and hatchery facilities (2014)"),
