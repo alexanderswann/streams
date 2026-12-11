@@ -117,6 +117,7 @@
   function half(T, P, p, h) {
     const ws = T.water, base = P.wt === null ? ws.S : P.wt;
     let Tw = Math.max(0.5, ws.S + ws.d[h] + ws.k[h] * (base - ws.S));
+    const T0 = Tw;                    // the water as it would be without a dam above (fly(): the season's hatches)
     if (P.tw) Tw = Math.min(Math.max(Tw, T.tail[0]), T.tail[1]);
     const sT = lin(T.thermal[P.brook ? "brook" : "trout"], Tw);
     // a tailwater's flow is the dam's; a creek year-round by its own evidence takes no low-water mark (troutcal.half())
@@ -139,7 +140,7 @@
     const sB = rel === null ? 1.0 : T.hatch_lo + (1 - T.hatch_lo) * Math.min(Math.max(rel, 0.0), 1.0);
     const x = 100 * sT * sQ * dry * sL * sI * sC * sO * sB;
     return {h, T: Tw, sT, ratio: 10 ** lr, sQ, dry, yr, sun, first, last, day, e, sL, ice, sI, ntu, sC, dox, sO, rel, relA,
-            relS, relT, sh, sB, score: Math.floor(x + 0.5), brook: P.brook, tw: P.tw, cp: P.cp};
+            relS, relT, sh, sB, score: Math.floor(x + 0.5), brook: P.brook, tw: P.tw, cp: P.cp, T0};
   }
   // the 24 half-months of a reach (troutcal.calendar()), or null
   function calendar(p) {
@@ -330,15 +331,18 @@
   const cap = s => s && s[0].toUpperCase() + s.slice(1);
   // the stream-insect samples near a reach (benthic.py; troutcal FLY_SAMPLE): the sites within S.km of it on water of
   // about its size (drainage within S.dex decades; a site off the drawn streams by distance alone): the groups found
-  // (a bit each, FLY_GROUPS' order), the samples, the nearest's km. Once a reach
+  // (a bit each, FLY_GROUPS' order), the samples, the whole-community ones (f; a site's samples where an older table
+  // has no s[5]) and, by group, those of them that can't tell it missing (fx: a family named without its genera),
+  // the nearest's km. Once a reach
   const nearMemo = new WeakMap();
   const nearby = (p, S, a) => {
     if (nearMemo.has(p)) return nearMemo.get(p);
-    const o = {m: 0, n: 0, km: null};
+    const o = {m: 0, n: 0, f: 0, fx: [], km: null};
     for (const s of S.sites) {
       const dk = 111.2 * Math.hypot(p.y - s[1], (p.x - s[0]) * Math.cos(rad(p.y)));
       if (dk > S.km || (s[2] != null && a > 0 && Math.abs(Math.log10(s[2] / a)) > S.dex)) continue;
-      o.m |= s[3]; o.n += s[4];
+      o.m |= s[3]; o.n += s[4]; o.f += s[5] == null ? s[4] : s[5];
+      (s[6] || []).forEach(([x, k]) => { for (let i = 0; i < 31 && x >> i; i++) if (x >> i & 1) o.fx[i] = (o.fx[i] || 0) + k; });
       if (o.km === null || dk < o.km) o.km = dk;
     }
     nearMemo.set(p, o);
@@ -363,28 +367,39 @@
     const S = F.smp, nb = S && S.sites ? nearby(p, S, a) : null, hatch = [];
     for (const [i, g] of F.groups.entries()) {
       const d = F.g[g.k];
-      // where it lives: found in insect samples near the reach; not, where enough samples there missed it; else the
-      // region's iNaturalist records
+      // where it lives: found in insect samples near the reach; not, where enough whole-community samples there
+      // missed it (those that could tell); else the region's iNaturalist records
       const sampled = !!(g.s && nb && nb.n > 0 && (nb.m >> i & 1));
-      if (g.s && nb && !sampled && nb.n >= S.absent) continue;
+      if (g.s && nb && !sampled && nb.f - (nb.fx[i] || 0) >= S.absent) continue;
       if (!sampled && (!d || d.n < F.pres) || !habOk(g.hab)) continue;
       // when: the region's records where clearly seasonal, else the water; and, whatever they say, a half-month
       // whose samples (a half-month either side, at the reach's own timing) held its pupae, where the area's samples
       // hold them often enough (the samples are mostly summer's: their pupae add half-months, never take any away)
       const pu = S && S.pu && S.pu[i], x = Math.round(h - (c.sh || 0));
       const byPu = !!pu && pu.reduce((u, v) => u + v, 0) >= S.pupae && [-1, 0, 1].some(o => pu[((x + o) % 24 + 24) % 24] > 0);
-      const pk = !d || d.rel[0] === null ? 0 : Math.max(...d.rel), timed = !byPu && !g.t && !!d && d.n >= F.timed && pk >= F.peak;
-      let s = 0.8;
-      if (byPu) s = 1;
-      else if (timed) { const r = at(d.rel, h - (c.sh || 0)); if (r < Math.max(1, 0.5 * pk)) continue; s = r / pk; }
-      // its named hatch whose window holds the water (timed by the records: the nearest within F.slack), on its side
-      // of the reach's year (warming, cooling; the summer top for summer-long hatches only)
-      const dist = v => t < v[1] ? v[1] - t : t >= v[2] ? t - v[2] : 0;
-      const v = g.v.filter(v => (v[0] === "*" || v[0] === side) && (v[3] === "*" || v[3] === side2 || v[3] === "s" && side2 !== "f"))
+      // timing: the region's records where they have a clear season, else the water; the water always for the groups
+      // with g.t 1, and with g.t a side ("E") for their spring and fall hatches on that side, whose records there are
+      // mostly summer adults at lights (their summer-long hatches keep the records: those adults are their season;
+      // troutcal.py FLY_GROUPS)
+      const pk = !d || d.rel[0] === null ? 0 : Math.max(...d.rel), rec = !byPu && !!d && d.n >= F.timed && pk >= F.peak;
+      const r = rec ? at(d.rel, h - (c.sh || 0)) : 0, rOk = r >= Math.max(1, 0.5 * pk);
+      const wtAll = g.t === 1 || g.t === true, wtSide = !wtAll && g.t === side;
+      const byRec = v => rec && !wtAll && !(wtSide && v[3] !== "s");
+      // its named hatch whose window holds the water (timed by the records: the nearest within F.slack, in a
+      // half-month the records hold), on its side of the reach's year (warming, cooling; the summer top for
+      // summer-long hatches only); a spring or fall hatch only where the water as it would be without a dam above
+      // (c.T0) reaches the hatch's lowest temperature too: a tailwater's winter water, held at T.tail[0] by the dam,
+      // doesn't start spring hatches in January or keep fall ones on all winter (the same test as the window's on a
+      // free-flowing reach)
+      const dist = v => t < v[1] ? v[1] - t : t >= v[2] ? t - v[2] : 0, sl = v => byRec(v) || byPu ? F.slack : 0;
+      const t0 = c.T0 == null ? t : c.T0;
+      const v = g.v.filter(v => (v[0] === "*" || v[0] === side) && (v[3] === "*" || v[3] === side2 || v[3] === "s" && side2 !== "f")
+        && (v[3] === "*" || v[3] === "s" || t0 >= v[1] - sl(v)) && dist(v) <= sl(v) && (!byRec(v) || rOk))
         .sort((x, y) => dist(x) - dist(y))[0];
-      if (!v || dist(v) > (timed || byPu ? F.slack : 0)) continue;
+      if (!v) continue;
+      const s = byPu ? 1 : byRec(v) ? r / pk : 0.8;
       hatch.push({k: g.k, name: v[4], sz: v[5], fly: stage(v.slice(6, 9)), s: (g.wc && t < C.dry ? g.wc : g.w) * s,
-                  b: sampled ? "s" : "r", tb: byPu ? "p" : timed ? "i" : "w"});
+                  b: sampled ? "s" : "r", tb: byPu ? "p" : byRec(v) ? "i" : "w"});
     }
     hatch.sort((x, y) => y.s - x.s);
     // the terrestrials then in their own season (hatchWords' groups), from the water's warm half on

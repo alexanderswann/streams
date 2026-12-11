@@ -192,9 +192,21 @@ MIN_SITES = 4                                    # a WQP half-month with fewer s
 #    peak, the water within FLY_SLACK C of the hatch's window; where the box has fewer than FLY_TIMED records (most of
 #    the West's groups) or they hardly have a season (peak under FLY_PEAK x the year's share: blue-winged olives, whose
 #    records come mostly from summer lights, not from their spring and fall hatches), and for the groups timed by the
-#    water alone (t), the water temperature: in the window. Either way a hatch that comes as the water warms (ph r) or
-#    cools (f) is named only then, and not on the reach's summer top (within FLY_TOP C of its warmest), where only
-#    summer-long hatches (*) come off: a river that falls back through a temperature doesn't bring back the hatches
+#    water alone (t), the water temperature: in the window. t 1: the midges and BWOs; t "E": in the East (the maps'
+#    side, F.west) the early-spring hatches whose families' records are mostly summer adults at porch lights
+#    (Heptageniidae's Stenacron and Maccaffertium, the summer Ephemerella, Leptophlebia, the caddis), which put Quill
+#    Gordons and Hendricksons 2-4 weeks after the hatch charts or left them out (the data inventory, 2026-12-03: CT, VT,
+#    PA, Shenandoah NP, GSMNP charts; the West's timing of these groups stays the records', as no western chart was
+#    checked); with the water, the median first half-month on the maps' reaches (2026-12-10) is Quill Gordons Apr 1 and
+#    Hendricksons Apr 1 on the Connecticut map (CT charts: Mar 15-Apr 30, Apr 1-May 15), Quill Gordons Mar 16 on the
+#    southeast Pennsylvania and Virginia maps (Shenandoah NP: mid March-mid April), Hendricksons Apr 1 in the Smokies
+#    (GSMNP: from late March); their windows' low ends are set to meet those charts (Hendricksons 50 F, MidCurrent's). A
+#    tailwater's spring and fall hatches come off only where its water as it would be without the dam reaches the
+#    hatch's lowest temperature too (map_calendar.js fly(): the winter water the dam holds at TAIL's floor starts no
+#    spring hatch in January and keeps no fall one all winter; its summer-long hatches, the sulphurs late April to
+#    October, as the South Holston's and Watauga's charts have them). Either way a hatch that comes as the water warms
+#    (ph r) or cools (f) is named only then, and not on the reach's summer top (within FLY_TOP C of its warmest), where
+#    only summer-long hatches (*) come off: a river that falls back through a temperature doesn't bring back the hatches
 #    it passed (Cutthroat Anglers 2016), and a cold mountain creek's summer is not spring. A group with fewer than
 #    FLY_PRESENT records in the box is not there (no Isonychia or fall Pycnopsyche caddis around Jackson).
 # Water temperatures: midges hatch in almost any water above freezing, steadily from about 42 F; blue-winged olives at
@@ -222,19 +234,19 @@ FLY_GROUPS = [
     dict(k="winterstones", taxa="172900,173394", sx=["Capniidae", "Taeniopterygidae"], w=0.55, hab=[None, None, 0.3, None], v=[
         ["*", 3, 10, "*", "little black stoneflies", "#16-18", "#16 black stonefly nymph", None,
          "#18 black Elk Hair Caddis"]]),
-    dict(k="quills", taxa="81975", sx=["Leptophlebiidae"], w=0.6, hab=[None, None, None, 6], v=[
-        ["E", 6, 12, "r", "Blue Quills", "#16-18", "#18 Pheasant Tail", None, "#18 Blue Quill"],
+    dict(k="quills", taxa="81975", sx=["Leptophlebiidae"], w=0.6, t="E", hab=[None, None, None, 6], v=[
+        ["E", 7.5, 12, "r", "Blue Quills", "#16-18", "#18 Pheasant Tail", None, "#18 Blue Quill"],
         ["W", 7, 14, "f", "Mahogany Duns", "#16", "#16 Pheasant Tail", None, "#16 Mahogany Dun"]]),
-    dict(k="heptageniidae", taxa="48006", sx=["Heptageniidae"], w=0.85, hab=[None, None, 0.5, None], v=[
-        ["E", 8, 11.5, "r", "Quill Gordons", "#12-14", "#12 Hare's Ear", "#12 Quill Gordon wet fly", "#12 Quill Gordon"],
+    dict(k="heptageniidae", taxa="48006", sx=["Heptageniidae"], w=0.85, t="E", hab=[None, None, 0.5, None], v=[
+        ["E", 8.5, 11.5, "r", "Quill Gordons", "#12-14", "#12 Hare's Ear", "#12 Quill Gordon wet fly", "#12 Quill Gordon"],
         ["E", 11, 14.5, "r", "March Browns", "#10-12", "#12 March Brown nymph", "#12 March Brown emerger",
          "#12 March Brown"],
         ["E", 12.5, 22, "s", "light Cahills", "#14-18", "#14 Hare's Ear", "#14 Cahill emerger", "#14 Light Cahill"],
         # the West's summer clingers (Pink Alberts, pale evening duns); its spring March Browns (Rhithrogena) are the
         # Pacific slope's, which no map has yet
         ["W", 11, 18, "s", "Cahills", "#14-16", "#14 Hare's Ear", "#14 Cahill emerger", "#14 Light Cahill"]]),
-    dict(k="ephemerella", taxa="123602", sx=["g:Ephemerella"], w=0.9, hab=[None, None, 0.3, None], v=[
-        ["E", 9, 13, "r", "Hendricksons", "#14", "#14 Hendrickson nymph", "#14 Hendrickson emerger", "#14 Red Quill"],
+    dict(k="ephemerella", taxa="123602", sx=["g:Ephemerella"], w=0.9, t="E", hab=[None, None, 0.3, None], v=[
+        ["E", 10, 13, "r", "Hendricksons", "#14", "#14 Hendrickson nymph", "#14 Hendrickson emerger", "#14 Red Quill"],
         ["E", 12.5, 20, "s", "sulphurs", "#14-18", "#16 Pheasant Tail", "#16 sulphur emerger", "#16 Sulphur Parachute"],
         ["W", 10, 17, "s", "PMDs", "#16-18", "#16 PMD nymph", "#16 PMD emerger", "#16 PMD Sparkle Dun"]]),
     dict(k="drunella", taxa="173719", sx=["g:Drunella"], w=0.9, hab=[10, None, 0.5, None], v=[
@@ -257,8 +269,8 @@ FLY_GROUPS = [
     dict(k="callibaetis", taxa="174572", sx=["g:Callibaetis"], w=0.6, hab=[None, 300, None, 0.3], v=[
         ["*", 13, 22, "*", "Callibaetis", "#14-16", "#16 Callibaetis nymph", "#16 Callibaetis emerger",
          "#16 Parachute Adams"]]),
-    dict(k="grannom", taxa="172761,174228,172831", sx=["Brachycentridae", "Glossosomatidae", "g:Chimarra"], w=0.8, hab=[None, None, 0.3, None], v=[
-        ["E", 9, 14, "r", "black caddis", "#14-16", "#16 caddis pupa", "#16 Sparkle Pupa", "#16 dark Elk Hair Caddis"],
+    dict(k="grannom", taxa="172761,174228,172831", sx=["Brachycentridae", "Glossosomatidae", "g:Chimarra"], w=0.8, t="E", hab=[None, None, 0.3, None], v=[
+        ["E", 10, 14.5, "r", "black caddis", "#14-16", "#16 caddis pupa", "#16 Sparkle Pupa", "#16 dark Elk Hair Caddis"],
         ["W", 8, 13, "r", "Mother's Day caddis", "#14-16", "#16 caddis pupa", "#16 Sparkle Pupa",
          "#16 dark Elk Hair Caddis"]]),
     dict(k="caddis", taxa="62163", sx=["Hydropsychidae"], w=0.8, hab=[10, None, 0.3, None], v=[
@@ -289,14 +301,17 @@ FLY_GROUPS = [
 # rules allow it (the maps show no regulations): worms all year (Idaho Fish and Game: the best spring bait), salmon
 # eggs in the fall and winter, crickets or hoppers in late summer, bumped along the bottom of pools (Georgia DNR;
 # Missouri Department of Conservation: a #10-16 hook for eggs).
-# Insect samples near the reach (benthic.py; the user's "Yes, add them", 2026-12-02): the National Aquatic Monitoring
-# Center's ("the Bug Lab", Utah State University) and the Water Quality Portal's stream samples (the states', the Park
-# Service's, EPA's National Rivers and Streams Assessment), each group by its families and genera (sx; midges are in
-# every sample and the Portal names them by genera this table doesn't list, so they go by the water alone). Sites
-# within FLY_SAMPLE km km of the reach, on water of about its size (drainage within dex decades; a site off the drawn
-# streams counts by distance alone): a group found there is there, before any iNaturalist count; a group not found in
-# absent or more of their samples is not, whatever the region's records; with fewer samples the region's records
-# decide as before. Where a group's pupae are in pupae or more of the area's samples, a half-month whose samples held
+# Insect samples near the reach (benthic.py; the user's "Yes, add them", 2026-12-02, and "yes, start part B on all 20
+# gaps", 2026-12-10): the National Aquatic Monitoring Center's ("the Bug Lab", Utah State University) and the Water
+# Quality Portal's stream samples (the states', the Park Service's, EPA's National Rivers and Streams Assessment), and
+# where a map reaches into their states PA DEP's, Vermont DEC's, the Chesapeake Bay Program's (VA DEQ, WV DEP, SRBC
+# and others) and California's CEDEN, each group by its families and genera (sx; midges are in every sample and the
+# Portal names them by genera this table doesn't list, so they go by the water alone). Sites within FLY_SAMPLE km km
+# of the reach, on water of about its size (drainage within dex decades; a site off the drawn streams counts by
+# distance alone): a group found there is there, before any iNaturalist count; a group not found in absent or more of
+# their whole-community samples (kick nets, Surbers, composites: not drift nets, artificial substrates or qualitative
+# picks, which show only what is there; and not a sample that names the family of a one-genus group without its
+# genera) is not, whatever the region's records; with fewer samples the region's records decide as before. Where a group's pupae are in pupae or more of the area's samples, a half-month whose samples held
 # them (a half-month either side, at the reach's own timing) has it on, whatever the records or the water say: the
 # samples are mostly summer's (agencies sample in their summer index periods), so their pupae add half-months and
 # never take any away.
