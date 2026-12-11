@@ -55,6 +55,21 @@ if _part:
           "October is published.")
 v2_area = v2.set_index("comid").totdasqkm
 dam = below_dam_comids(v2)
+# the diversions the states' water rights show (diversions.py, 2026-12-10): where the rights above a line take half its
+# natural late-summer low or more and a gauge on the creek below has a record, they join the listed ones (LA's hand
+# list stays; a gauge already used there isn't used twice). The rule itself is unchanged: only a gauge that shows the
+# creek dry most summers lowers a score (scoring.py's rule (4)).
+import diversions
+from flowlib import creek_gauges
+_wr = f"{FLOW}/water_rights.csv"
+if os.path.exists(_wr):
+    _found, _tab = diversions.find(v2, low.median(axis=1), pd.read_csv(_wr), creek_gauges(v2))
+    _have = {g for _, _, g in DIVERSIONS.values()}
+    _new = {k: v for k, v in _found.items() if v[2] not in _have and k not in DIVERSIONS}
+    DIVERSIONS.update(_new)
+    print("diversions from water rights:", len(_new), "of", len(pd.read_csv(_wr)), "points of diversion")
+    if len(_tab):
+        print(_tab[_tab.name.isin(list(_new))].to_string(index=False))
 div = below_diversion_comids(v2)
 div_gauge = gauge_summers([g for _, _, g in DIVERSIONS.values()]).reindex([g for _, _, g in DIVERSIONS.values()])
 div_gauge.index = list(DIVERSIONS)                                   # by diversion name

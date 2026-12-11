@@ -33,6 +33,9 @@
   "use strict";
   if (window.gaugeLive) return;
   const API = "https://api.waterdata.usgs.gov";
+  // other operators' gauges a browser may read (06_map.py, opgauges.py, 2026-12-10): the Corps' dams (CWMS) and the
+  // Weather Service's river gauges (NWPS); both answer any web site. (CDEC's don't: its stations keep the build's reading.)
+  const CWMS = "https://cwms-data.usace.army.mil/cwms-data", NWPS = "https://api.water.noaa.gov/nwps/v1";
   const KEY_R = "streams.gauges.v1", KEY_W = "streams.mywaters.v1";   // the readings kept, the visitor's list
   const FRESH = 5 * 60e3;        // a reading fetched less than this ago isn't asked for again (gauges report every 15-60 min)
   const AREA_OLD = 30 * 60e3;    // a saved area's gauges are fetched again when their readings are older than this
@@ -63,13 +66,15 @@
     return m < 2 ? "just now" : m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
   const old = x => !x || Date.now() - x[1] > OLD;
 
-  // ---- this map's USGS gauges: LBL.gauge_list, [site, name, lat, lon, cfs, time (UTC), status, % of median, median] ----
+  // ---- this map's live gauges: LBL.gauge_list, [site, name, lat, lon, cfs, time (UTC), status, % of median, median,
+  // how to read it ({} for USGS; {k: "cwms", o: office, q/tq: flow, th: stage, tw: water temperature series} or
+  // {k: "nws", l: its id}), level (ft)] ----
   let G = null;
   function mapGauges() {
     if (!G) {
       G = new Map();
-      (LBLX().gauge_list || []).forEach(([s, n, y, x, q, t, st, pct, med]) =>
-        G.set(String(s), {s: String(s), n, y, x, q, t, st, pct, med}));
+      (LBLX().gauge_list || []).forEach(([s, n, y, x, q, t, st, pct, med, lv, lvl]) =>
+        G.set(String(s), {s: String(s), n, y, x, q, t, st, pct, med, lv: lv || {}, lvl}));
     }
     return G;
   }
@@ -96,15 +101,20 @@
   // q0, q1 (cfs), h0, h1 (ft): the ideal range, null where open, add: when added (ms)}]
   const favs = () => (load(KEY_W) || []).filter(f => f && f.s);
   const isFav = s => favs().some(f => f.s === s);
+  // whose gauge a site is ("USGS", "USACE", "NWS") and how to read it (this map's list, else the visitor's list keeps it)
+  const who = s => /^\d/.test(s) ? "USGS" : String(s).split(" ")[0];
+  const spec = s => { const g = mapGauges().get(s), f = favs().find(x => x.s === s);
+    return (g && g.lv && g.lv.k) ? g.lv : (f && f.L) || {}; };
+  const liveOk = s => /^\d{8,15}$/.test(s) || ["cwms", "nws"].includes(spec(s).k);
   let storeOk = true;
   function saveFavs(list) { storeOk = store(KEY_W, list); syncButton(); }
 
   // ---- asking USGS ----
-  async function getJSON(url) {
+  async function getJSON(url, headers) {
     const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
     try {
-      const r = await fetch(url, {signal: c.signal, cache: "no-store", credentials: "omit"});
-      if (!r.ok) { const e = new Error("USGS answered " + r.status); e.status = r.status; throw e; }
+      const r = await fetch(url, {signal: c.signal, cache: "no-store", credentials: "omit", headers: headers || {}});
+      if (!r.ok) { const e = new Error("answered " + r.status); e.status = r.status; throw e; }
       return await r.json();
     } finally { clearTimeout(t); }
   }
@@ -138,6 +148,33 @@
         url = nx ? nx.href : null;
       }
     }
+    return out;
+  }
+  // the Corps' and the Weather Service's gauges: each site's newest flow (q), level (h) and water temperature (w), as
+  // latest() gives them (no percentiles: they keep no daily statistics). One request per series (CWMS) or gauge (NWPS).
+  async function opLatest(sites) {
+    const out = {};
+    await Promise.all(sites.map(async s => {
+      const L = spec(s), o = {};
+      if (L.k === "cwms") {
+        const one = async (k, name) => {
+          if (!name || o[k]) return;
+          const js = await getJSON(`${CWMS}/timeseries?` + new URLSearchParams({name, office: L.o, begin: "PT-72H",
+            unit: "EN", "page-size": "1000"}), {Accept: "application/json;version=2"});
+          const v = (js.values || []).filter(x => x && x[1] != null);
+          if (v.length) o[k] = [Number(v[v.length - 1][1]), v[v.length - 1][0], [], 1];
+        };
+        await one("q", L.q); await one("q", L.tq); await one("h", L.th); await one("w", L.tw);
+      } else if (L.k === "nws") {
+        const js = await getJSON(`${NWPS}/gauges/${encodeURIComponent(L.l)}`);
+        const ob = ((js.status || {}).observed) || {}, t = Date.parse(ob.validTime);
+        if (isFinite(t)) {
+          if (ob.secondary != null && ob.secondary > -999) o.q = [Math.round(ob.secondary * 10000) / 10, t, [], 1];
+          if (ob.primary != null && ob.primary > -999) o.h = [ob.primary, t, [], 1];
+        }
+      }
+      out[s] = o;
+    }));
     return out;
   }
   // today's percentiles of each site's daily mean flow (the day-of-year normals over its approved record), 20 sites to
@@ -196,15 +233,18 @@
   let pause = 0;                 // after a "too many requests" (429): no request before this time
   async function refresh(sites, force) {
     const r = readings(), now = Date.now(), day = md(new Date());
-    sites = [...new Set(sites.map(String))].filter(s => /^\d{8,15}$/.test(s));
+    sites = [...new Set(sites.map(String))].filter(liveOk);
     const waits = sites.filter(s => loading.has(s)).map(s => loading.get(s));
     const need = sites.filter(s => !loading.has(s) && (force || !r[s] || !(now - (r[s].f || 0) <= FRESH)));
     if (need.length && !online()) need.forEach(s => { tried[s] = "offline"; });
     else if (need.length && now < pause) need.forEach(s => { tried[s] = "busy"; });
     else if (need.length) {
       const job = (async () => {
-        const ask = need.filter(s => !(r[s] && r[s].d === day));
-        const [lat, nor] = await Promise.all([latest(need), ask.length ? normals(ask, day).catch(() => null) : null]);
+        const us = need.filter(s => who(s) === "USGS"), op = need.filter(s => who(s) !== "USGS");
+        const ask = us.filter(s => !(r[s] && r[s].d === day));
+        const [lu, lo, nor] = await Promise.all([us.length ? latest(us) : {}, op.length ? opLatest(op) : {},
+                                                 ask.length ? normals(ask, day).catch(() => null) : null]);
+        const lat = Object.assign({}, lu, lo);
         const t = Date.now();
         need.forEach(s => {
           const o = lat[s] || {}, was = r[s] || {};
@@ -237,7 +277,8 @@
     const r = readings()[s], g = mapGauges().get(s);
     const phone = r && (r.q || r.h || r.w) ? {src: "phone", q: r.q, h: r.h, w: r.w, P: r.P, d: r.d} : null;
     const t = g && g.t ? Date.parse(g.t) : NaN;
-    const built = isFinite(t) && g.q != null ? {src: "map", q: [g.q, t, [], 0], h: null, w: null, st: g.st, pct: g.pct, med: g.med} : null;
+    const built = isFinite(t) && (g.q != null || g.lvl != null) ? {src: "map", q: g.q != null ? [g.q, t, [], 0] : null,
+      h: g.lvl != null ? [g.lvl, t, [], 0] : null, w: null, st: g.st, pct: g.pct, med: g.med} : null;
     const time = c => Math.max(0, ...["q", "h", "w"].map(k => c[k] ? c[k][1] : 0));
     if (phone && (!built || time(phone) >= time(built))) return phone;
     return built || phone;
@@ -266,10 +307,11 @@
   // what kind of reading it is, and why it isn't a fresh one
   function source(s, c) {
     const r = readings()[s], why = online() ? tried[s] : "offline";
-    const pre = loading.has(s) ? "" : why === "offline" ? "No connection. " : why === "busy" ? "USGS is busy (too many requests). "
-      : why === "refused" ? "USGS refused the request. " : why === "failed" ? "USGS didn't answer. "
-      : why === "ok" && r && r.none ? "USGS sent no current reading. " : "";
-    const kind = !c ? "" : c.src === "map" ? "In the map's data" : pre ? "Last seen on this phone" : "USGS reading";
+    const W = who(s);
+    const pre = loading.has(s) ? "" : why === "offline" ? "No connection. " : why === "busy" ? `${W} is busy (too many requests). `
+      : why === "refused" ? `${W} refused the request. ` : why === "failed" ? `${W} didn't answer. `
+      : why === "ok" && r && r.none ? `${W} sent no current reading. ` : "";
+    const kind = !c ? "" : c.src === "map" ? "In the map's data" : pre ? "Last seen on this phone" : `${W} reading`;
     return [pre, kind];
   }
   function readingHtml(s) {
@@ -279,7 +321,7 @@
     const tm = mainTime(c), st = stat(c), rows = [];
     if (c.q) rows.push(["Flow", val(c.q, "cfs", tm, true) + (st ? ` · <span class="gst" style="color:${GCOL[st.st] || "#495057"}">${esc(st.st)}</span>` +
       (st.pct != null && st.med != null ? `<div class="gsub">${st.pct}% of the median for the date (${num(st.med)} cfs)</div>` : "") : "")]);
-    if (c.h && !old(c.h)) rows.push(["Gauge height", val(c.h, "ft", tm)]);
+    if (c.h && !old(c.h)) rows.push([who(s) === "NWS" || who(s) === "USACE" ? "Level" : "Gauge height", val(c.h, "ft", tm)]);
     if (c.w && !old(c.w)) rows.push(["Water", val(c.w, "°F", tm)]);
     const prov = ["q", "h", "w"].some(k => c[k] && c[k][3]);
     return `<table class="gt">${rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("")}</table>` +
@@ -309,10 +351,11 @@
       return;
     }
     const why = online() ? tried[s] : "offline", st = stat(c);
-    const note = why === "offline" ? "no connection" : why === "busy" ? "USGS busy" : why === "refused" ? "USGS refused"
-      : why === "failed" ? "USGS didn't answer" : "";
+    const W = who(s);
+    const note = why === "offline" ? "no connection" : why === "busy" ? `${W} busy` : why === "refused" ? `${W} refused`
+      : why === "failed" ? `${W} didn't answer` : "";
     const live = c.src === "phone" && !note && Date.now() - c.q[1] < 3 * 3600e3;
-    el.title = g ? `USGS gauge: ${g.n}` : "USGS gauge";
+    el.title = g ? `${W} gauge: ${g.n}` : `${W} gauge`;
     el.innerHTML = `<span class="cdm">At the gauge ${live ? "now" : when(c.q[1])}:</span> ` +
       `${num(c.q[0])} cfs${st ? `, <span style="color:${GCOL[st.st] || "inherit"}">${esc(st.st)}</span>` : ""}` +
       (c.w && c.w[0] != null && !old(c.w) ? ` · water ${Math.round(c.w[0])} °F` : "") +
@@ -382,7 +425,7 @@
                   c.w && !old(c.w) && c.w[0] != null ? `${Math.round(c.w[0])} °F` : ""].filter(Boolean);
     const [pre, kind] = source(s, c);
     return bits.join(" · ") + (st ? ` · <span style="color:${GCOL[st.st] || "inherit"}">${esc(st.st)}</span>` : "") +
-      `<div class="gdm">${pre ? `<span class="gwarn">${esc(pre)}</span>` : ""}${kind === "USGS reading" ? "" : kind + ": "}${when(tm)} · ${ago(tm)}${loading.has(s) ? " · updating…" : ""}</div>`;
+      `<div class="gdm">${pre ? `<span class="gwarn">${esc(pre)}</span>` : ""}${kind === `${who(s)} reading` ? "" : kind + ": "}${when(tm)} · ${ago(tm)}${loading.has(s) ? " · updating…" : ""}</div>`;
   }
   const field = (k, v, ph) => `<input name="${k}" inputmode="decimal" autocomplete="off" placeholder="${ph}" value="${v == null ? "" : esc(v)}">`;
   function itemHtml(f) {
@@ -439,7 +482,8 @@
       `<button type="button" data-act="refresh" title="Get the latest readings" aria-label="Get the latest readings">↻</button>` +
       `<button type="button" data-act="close" title="Close" aria-label="Close">×</button></span></div>` +
       `<div class="mws"><span class="mwup"></span> <span class="mwst"></span></div><div class="mwl"></div>` +
-      `<div class="mwf">Flows from USGS gauges (provisional data), read by this browser. Kept on this device only, ` +
+      `<div class="mwf">Flows from USGS, Corps of Engineers and Weather Service gauges (provisional data), read by this ` +
+      `browser. Kept on this device only, ` +
       `with no account.</div>`;
     (opts.host || document.body).appendChild(list);
     if (opts.shield) opts.shield(list);
@@ -468,7 +512,7 @@
       if (h0 != null && h1 != null && h0 > h1) [h0, h1] = [h1, h0];
       const F = favs(), f = F.find(x => x.s === s);
       if (!f) return;
-      Object.assign(f, {n: String(fm.elements.n.value || "").trim().slice(0, 80) || f.g || "USGS " + s, q0, q1, h0, h1});
+      Object.assign(f, {n: String(fm.elements.n.value || "").trim().slice(0, 80) || f.g || who(s) + " " + s, q0, q1, h0, h1});
       saveFavs(F);
       editing = null;
       draw(); items();
@@ -498,8 +542,8 @@
     const F = favs();
     if (F.some(f => f.s === s)) return;
     const g = mapGauges().get(s) || {}, L0 = LBLX();
-    F.push({s, n: g.n || "USGS " + s, g: g.n || "", a: L0.area || "", at: L0.title || "", y: g.y, x: g.x,
-            q0: null, q1: null, h0: null, h1: null, add: Date.now()});
+    F.push({s, n: g.n || who(s) + " " + s, g: g.n || "", a: L0.area || "", at: L0.title || "", y: g.y, x: g.x,
+            q0: null, q1: null, h0: null, h1: null, add: Date.now(), L: g.lv && g.lv.k ? g.lv : undefined});
     saveFavs(F);
     repaint([s]);
   }
@@ -510,13 +554,15 @@
     if (mapGauges().has(f.s) && opts.show) { if (window.innerWidth <= 640) close(); opts.show(f.s); return; }
     if (!f.a || f.y == null) return;
     const page = window.MAP_FLAT || opts.kind !== "3d" ? "stream_map.html" : "stream_map_3d.html";
-    location.href = `../${encodeURIComponent(f.a)}/${page}#${(+f.y).toFixed(5)},${(+f.x).toFixed(5)},13&on=gauges&gauge=${f.s}`;
+    location.href = `../${encodeURIComponent(f.a)}/${page}#${(+f.y).toFixed(5)},${(+f.x).toFixed(5)},13&on=gauges&gauge=${encodeURIComponent(f.s)}`;
   }
   function fromHash() {
-    const m = /[#&]gauge=(\d{8,15})(?=&|$)/.exec(location.hash);
+    const m = /[#&]gauge=([^&]+)(?=&|$)/.exec(location.hash);
     if (!m) return;
-    history.replaceState(null, "", location.href.replace(/&gauge=\d+(?=&|$)/, ""));
-    if (mapGauges().has(m[1]) && opts.show) setTimeout(() => opts.show(m[1]), 250);
+    history.replaceState(null, "", location.href.replace(/&gauge=[^&]+(?=&|$)/, ""));
+    let s = m[1];
+    try { s = decodeURIComponent(s); } catch (e) { return; }
+    if (mapGauges().has(s) && opts.show) setTimeout(() => opts.show(s), 250);
   }
   const STAR = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z" ' +
     'fill="currentColor" stroke="#7a5b00" stroke-width="1" stroke-linejoin="round"/></svg>';

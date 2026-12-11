@@ -1,6 +1,6 @@
 """Combine every scored region into one interactive Leaflet map plus merged CSV/GPX exports.
 Hillshades stay as separate PNGs next to the map (output/<region>/hillshade.png) to keep the HTML small."""
-import json, os, colorsys, shapely, numpy as np, pandas as pd, geopandas as gpd, folium
+import json, os, re, colorsys, shapely, numpy as np, pandas as pd, geopandas as gpd, folium
 from html import escape as hesc
 from branca.element import MacroElement, Template
 import shapely.ops
@@ -33,11 +33,11 @@ LBL = dict(
     fire_src="CAL FIRE" if has("cal_fire") else "NIFC",
     trout_waters="CDFW Wild / Heritage Trout Waters" if CA else "Trout waters (state designations, brook trout patches)",
     access="Restricted or no public access (" + ("CPAD" if has("cpad") else "PAD-US") + ")",
-    gauges="Stream gauges, USGS" + (" + CDEC" if has("cdec") else ""),
+    gauges="Stream gauges and dam releases: USGS, USACE, NWS" + (", CDEC" if has("cdec") else ""),
     trout_ev="Trout evidence: " + ("CDFW" if CA else "state") + " surveys (red = none found), stocking, iNaturalist",
     credits="USGS National Digital Trails · USFS · " + ("California State Parks · " if has("la_trail_layers") else "")
             + ("CDFW · " if CA else "") + "iNaturalist · "
-            + ("CAL FIRE · " if has("cal_fire") else "NIFC fire history · ") + "NIFC WFIGS · USGS gauges &amp; debris-flow hazard · "
+            + ("CAL FIRE · " if has("cal_fire") else "NIFC fire history · ") + "NIFC WFIGS · USGS gauges &amp; debris-flow hazard · USACE CWMS · NOAA NWPS · "
             + ("CDEC · " if has("cdec") else "") + ("TNC Natural Flows" if has("tnc_flows") else "NHDPlus V2 (EROM)")
             + " · PRISM Group, Oregon State University · known falls: OSM, USGS GNIS, Wikidata and the guides named in each")
 from scoring import attach, score, SIDE_NHD, SIDE_BELOW, THIS_YEAR
@@ -891,7 +891,11 @@ def summer_flow(r):
                 + f" · NHD: {r.flow}")
     # scoring.py's water (1) and (2): a gauge on this creek, or a creek bare in late summer, overrides the model
     if rule == "gauge" and pd.notna(r.gauge_share):
-        return (f"{c} · the USGS gauge on this creek ({gauge_label(r.gauge_name)}) kept flowing {r.gauge_share:.0%} of "
+        # (another operator's station, opgauges.py, comes named "Oroville Dam [CDEC]", "Buford Dam ... release [USACE]")
+        op_ = re.match(r"(.*) \[(.+)\]$", str(r.gauge_name))
+        who_ = (f"the {op_.group(2)} {'release record' if op_.group(1).endswith(' release') else 'gauge'} on this creek "
+                f"({op_.group(1)})" if op_ else f"the USGS gauge on this creek ({gauge_label(r.gauge_name)})")
+        return (f"{c} · {who_} kept flowing {r.gauge_share:.0%} of "
                 f"summers in {r.gauge_years}, which the score uses · the {src}: " + ", ".join(bits) + f" · NHD: {r.flow}")
     if rule == "bare channel":
         nhd = {"unmapped": "doesn't map it as a stream"}.get(r.flow, f"maps it {r.flow}")
@@ -1513,6 +1517,7 @@ props["_lk"] = s_show.lk_.values
 # "now" shows that gauge's latest reading (map_gauges.js). Read as text: attach() reads the tables as numbers, which
 # drops the site numbers' leading zeros.
 _glive = set() if ctx("gauges") is None else {str(s_) for s_ in ctx("gauges").site if not str(s_).startswith("CDEC")}
+# (CDEC answers no other web site: its stations keep the build's reading; USGS, USACE CWMS and NWS gauges are read live)
 _gsite = {}
 for d_ in dirs:
     if os.path.exists(f"{d_}/flow_streams.csv"):
@@ -2568,17 +2573,31 @@ if gauges is not None and len(gauges):
         lt_ = ts_.tz_convert(_zone)
         return f"{lt_:%b} {lt_.day}, {lt_.hour % 12 or 12}:{lt_:%M} {'AM' if lt_.hour < 12 else 'PM'} {lt_.tzname()}"
     gg = folium.FeatureGroup(name=f"<span style='color:#1c7ed6'>▲</span> {LBL['gauges']} ({LBL['gauges_when']})", show=False)
+    # Other operators' stations (opgauges.py, 2026-12-10) carry their source in the site ("CDEC ORO", "USACE SAM Buford",
+    # "NWS OURC1") and, for the two a page can read (CWMS and NWPS answer any web site), how to read them (live).
+    def _live(r_):
+        try:
+            return json.loads(r_.live) if isinstance(getattr(r_, "live", None), str) else {}
+        except ValueError:
+            return {}
+    _SRC = {"CDEC": "CDEC", "USACE": "USACE", "NWS": "NWS"}
     for r in gauges.itertuples():
-        usgs = not str(r.site).startswith("CDEC")
-        now_ = (f"{r.cfs:g} cfs at {_clock(r.time)}<br>{r.status}"
+        src_ = _SRC.get(str(r.site).split()[0], "USGS")
+        usgs = src_ == "USGS"
+        live_ = usgs or _live(r).get("k") in ("cwms", "nws")
+        lvl_ = getattr(r, "stage_ft", None)
+        lvl_ = (f"{'Lake' if getattr(r, 'level', '') == 'lake' else 'River'} level {lvl_:g} ft"
+                if lvl_ is not None and pd.notna(lvl_) and not usgs else "")
+        q_ = f"{r.cfs:g} cfs" if pd.notna(r.cfs) else lvl_
+        now_ = (f"{q_} at {_clock(r.time)}<br>{r.status}"
                 + (f" · {r.pct_of_median:.0f}% of median for today" if pd.notna(r.pct_of_median) else "")
                 + (f"<br>Median for this date {r.p50:g} cfs" if pd.notna(r.p50) else ""))
-        link_ = f"<a href='{r.url}' target='_blank'>{'USGS' if usgs else 'CDEC'} station page</a>"
-        html = (f"<div class='gpop' data-gauge='{r.site}'><b>{r.name}</b><div class='gnow'>{now_}</div>"
-                f"<div class='gact'>{link_}</div></div>") if usgs else f"<b>{r.name}</b><br>{now_}<br>{link_}"
-        # (a USGS gauge's tooltip names it only: on a phone Leaflet shows it beside the popup at a tap, and the build's
+        link_ = f"<a href='{r.url}' target='_blank'>{src_} station page</a>"
+        html = (f"<div class='gpop' data-gauge='{hesc(str(r.site), quote=True)}'><b>{r.name}</b><div class='gnow'>{now_}</div>"
+                f"<div class='gact'>{link_}</div></div>") if live_ else f"<b>{r.name}</b><br>{now_}<br>{link_}"
+        # (a live gauge's tooltip names it only: on a phone Leaflet shows it beside the popup at a tap, and the build's
         # reading there would stand beside a newer one)
-        tip_ = f"{r.name} (USGS gauge)" if usgs else f"{r.name}: {r.cfs:g} cfs ({r.status})"
+        tip_ = f"{r.name} ({src_} gauge)" if live_ else f"{r.name}: {q_} ({r.status})"
         folium.Marker([r.geometry.y, r.geometry.x], icon=svg_icon(GAUGE_SVG.format(c=gcol.get(r.status, "#868e96")), 18, 16),
                       popup=folium.Popup(html, max_width=280), tooltip=tip_).add_to(gg)
         g3.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [r.geometry.x, r.geometry.y]},
@@ -2590,12 +2609,16 @@ if gauges is not None and len(gauges):
         """A reading's time in UTC, for the pages to show in the phone's own time (map_gauges.js), or None."""
         ts_ = _when(t_)
         return None if ts_ is None else ts_.strftime("%Y-%m-%dT%H:%M:%SZ")
-    # the USGS gauges for map_gauges.js: site, name, where, and the build's reading with its words (shown offline when the
-    # phone has seen none newer): [site, name, lat, lon, cfs, time (UTC), status, % of median, median (cfs)]
-    LBL["gauge_list"] = [[str(r.site), r.name, round(r.geometry.y, 5), round(r.geometry.x, 5), float(r.cfs), _utc(r.time),
+    # the gauges map_gauges.js reads live (USGS; the Corps' and the Weather Service's): site, name, where, and the build's
+    # reading with its words (shown offline when the phone has seen none newer): [site, name, lat, lon, cfs, time (UTC),
+    # status, % of median, median (cfs), how to read it ({} for USGS; CWMS: office and series; NWS: its id), level (ft)]
+    LBL["gauge_list"] = [[str(r.site), r.name, round(r.geometry.y, 5), round(r.geometry.x, 5),
+                          None if pd.isna(r.cfs) else float(r.cfs), _utc(r.time),
                           r.status, None if pd.isna(r.pct_of_median) else int(r.pct_of_median),
-                          None if pd.isna(r.p50) else float(r.p50)]
-                         for r in gauges.itertuples() if not str(r.site).startswith("CDEC")]
+                          None if pd.isna(r.p50) else float(r.p50), _live(r),
+                          None if pd.isna(getattr(r, "stage_ft", np.nan)) else float(r.stage_ft)]
+                         for r in gauges.itertuples()
+                         if not str(r.site).startswith("CDEC") and (str(r.site)[:1].isdigit() or _live(r).get("k"))]
 
 # trout evidence and springs (11_context.py)
 tev = ctx("trout_evidence")

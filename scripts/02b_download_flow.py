@@ -157,6 +157,7 @@ gs["site_no"] = [f["id"].removeprefix("USGS-") for f in ml]
 # streams and their canal and ditch subtypes, as WaterServices' siteType=ST gave
 gs = gs[gs.site_type_code.str.startswith("ST", na=False) & gs.to_crs(CRS).intersects(area.union_all())]
 gs = gs.sort_values("site_no")
+usgs_all = gs.to_crs(CRS).assign(area_km2=pd.to_numeric(gs.drainage_area, errors="coerce").values * 2.58999)
 
 
 def record(t):
@@ -207,6 +208,15 @@ dv = pd.concat([dv[s].assign(site_no=s) for s in gs.site_no], ignore_index=True)
 dv = dv[dv.date >= "1950-01-01"][["site_no", "date", "cfs"]]
 dv.to_csv(f"{FLOW}/gauges_daily.csv.gz", index=False)
 print("gauges", gs.site_no.nunique(), "| daily rows", len(dv))
+# the stations and dam releases of other operators (USACE CWMS, CDEC; opgauges.py, 2026-12-10), apart from these:
+# op_sites.gpkg and op_daily.csv.gz. (The yearly flow index below stays on the USGS gauges: most of those stations
+# measure regulated water.)
+import opgauges
+opgauges.records(area.union_all(), usgs_all)
+# the states' water rights: the consumptive surface-water points of diversion with their rates (diversions.py), for
+# 05b_flow.py's diversions found from the data -> water_rights.csv
+import diversions
+diversions.fetch(area.to_crs(4326).union_all()).to_csv(f"{FLOW}/water_rights.csv", index=False)
 
 # ---- outside California: EROM monthly means x the gauges' index of each year ----
 if not has("tnc_flows"):

@@ -949,33 +949,23 @@ def rel(r):
 gauges["status"] = gauges.apply(rel, axis=1)
 gauges["pct_of_median"] = np.where(gauges.get("p50", 0) > 0, (100 * gauges.cfs / gauges.get("p50", np.nan)).round(0), np.nan)
 gauges["url"] = "https://waterdata.usgs.gov/monitoring-location/" + gauges.site
-# CDEC (California DWR): Piru Creek above Pyramid Lake, and Pyramid Dam's release to lower Piru Creek (live, hourly;
-# no percentile history)
-CDEC = [("PIR", 20, "Piru Creek above Pyramid Lake (CDEC)", 34.665, -118.823),
-        ("PYM", 23, "Pyramid Dam release to lower Piru Creek (CDEC)", 34.644153, -118.764528)]
-# only the stations on this map (until 2026-12-02 every California map listed LA's two Piru Creek gauges)
-CDEC = [c for c in CDEC if has("cdec") and gpd.GeoSeries([shapely.Point(c[4], c[3])], crs=4326).to_crs(CRS).intersects(area_u).iat[0]]
-try:     # (its readings carry their times: a last good copy shows its own)
-    js = [] if not CDEC else netfetch.last_good("cdec-piru", lambda: answer(get(
-        "https://cdec.water.ca.gov/dynamicapp/req/JSONDataServlet", Stations=",".join(c[0] for c in CDEC),
-        SensorNums=",".join(str(c[1]) for c in CDEC), dur_code="H", Start=(today - dt.timedelta(days=3)).isoformat(),
-        End=(today + dt.timedelta(days=1)).isoformat()), "CDEC"), "CDEC gauges")
-except (AttributeError, ValueError, RuntimeError):
-    js = []
-crow = []
-for st_id, sens, name, lat, lon in CDEC:
-    v = [x for x in js if x.get("stationId") == st_id and x.get("SENSOR_NUM") == sens
-         and x.get("value") is not None and x["value"] > -9000]
-    if v:
-        # (CDEC's time is its own Pacific clock time, as CDEC gives it: 06_map.py reads it as such)
-        crow.append(dict(site=f"CDEC {st_id}", name=name, cfs=float(v[-1]["value"]), time=v[-1]["date"][:16],
-                         status="no history", url=f"https://cdec.water.ca.gov/dynamicapp/staMeta?station_id={st_id}",
-                         geometry=shapely.Point(lon, lat)))
-if crow:
-    gauges = gpd.GeoDataFrame(pd.concat([gauges, gpd.GeoDataFrame(crow, crs=4326)], ignore_index=True), crs=4326)
+# Other operators' stations (opgauges.py, 2026-12-10): CDEC's (California), the Corps' dam releases (CWMS) and the
+# Weather Service's river gauges that aren't USGS gauges (NWPS), with their newest readings. They replace the hand list
+# of CDEC's two Piru Creek stations (above Pyramid Lake, and Pyramid Dam's release, which CDEC reports as outflow).
+# None has the USGS percentile history: "no history".
+import opgauges
+try:
+    og = opgauges.latest(area_u, list(gauges.to_crs(4326).geometry))
+except Exception as e_:                 # noqa: BLE001 (a source none of whose copies serve leaves its rows out)
+    print("other operators' gauges: none (", str(e_)[:160], ")")
+    og = None
+if og is not None and len(og):
+    gauges = gpd.GeoDataFrame(pd.concat([gauges, og.to_crs(gauges.crs)], ignore_index=True), crs=gauges.crs)
+    print("other operators' gauges:", og.site.str.split().str[0].value_counts().to_dict())
 # " (as of Nov 23)" where the snapshot is a saved copy (netfetch.py), "" where it is live: the map's gauge layer says
 # so instead of "live" (06_map.py, 2026-11-24)
-gauges["asof"] = [netfetch.asof("CDEC gauges" if str(s_).startswith("CDEC") else "USGS gauges") for s_ in gauges.site]
+_ASOF = {"CDEC": ("CDEC gauges",), "USACE": ("USACE CWMS readings",), "NWS": ("NWS river gauges",)}
+gauges["asof"] = [netfetch.asof(*_ASOF.get(str(s_).split()[0], ("USGS gauges",))) for s_ in gauges.site]
 gauges.to_file(f"{CTX}/gauges.gpkg")
 print("gauges", len(gauges), gauges.status.value_counts().to_dict())
 

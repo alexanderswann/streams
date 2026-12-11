@@ -12,7 +12,8 @@ reading a new source, add it here; the build names any that is missing:
   guides()    the waterfall guides named in data/known_falls_curated*.csv, with the points each gave; a guide not in
               GUIDES is listed with no terms, and gets a NOTE too
 Terms are as each publisher's own pages state them (read on TERMS_READ); where they state none, the entry says so.
-Maps: "all", area keys (fnmatch patterns: "adk_*"), "src:<key>" (an area's config.py source) or "cfg:<key>" (a config.py
+Maps: "all", area keys (fnmatch patterns: "adk_*"), "src:<key>" (an area's config.py source), "st:<XX>" (the areas
+reaching into a state, as 00_area.py works them out) or "cfg:<key>" (a config.py
 setting an area has, as clip_state). Hidden areas (config.py hidden=True) and the sources only they use are left off
 the page, as everywhere else on the site; they come back with the flag. So are archived areas (config.py's
 ARCHIVED_AREAS: the Adirondacks since 2026-11-30) and the sources only they use.
@@ -207,9 +208,51 @@ SOURCES = [
     S("cdec", "flow", "California Data Exchange Center (CDEC)", "California Department of Water Resources",
       "https://cdec.water.ca.gov/",
       "California's real-time and historical river, reservoir and weather stations.",
-      "Two Piru Creek gauges in the gauges layer: above Pyramid Lake, and the dam's release to lower Piru Creek.",
+      "The stations other operators than USGS run (PG&E, SCE, water agencies, DWR) in the gauges layer with their "
+      "latest reading, and their daily flow or a dam's daily outflow since 2011 as a gauge record on the creek below "
+      "(the share of summers it kept flowing).",
       "src:cdec", "No terms on CDEC's pages, which link the Department of Water Resources' Conditions of Use.",
       "https://water.ca.gov/Conditions-of-Use", hosts=("cdec.water.ca.gov",)),
+    S("ca_stream_gages", "flow", "California Stream Gages inventory (StreamGages_v3c)",
+      "California State Water Resources Control Board (SB 19 Stream Gaging Plan)",
+      "https://gispublic.waterboards.ca.gov/portalserver/rest/services/Hosted/California_Stream_Gages_(View1)/FeatureServer/0",
+      "Every stream gauge in California, by operator, with its status, drainage area and NHDPlus line.",
+      "The list of CDEC stations on a map: the active ones measuring flow, their operator and drainage.",
+      "src:cdec", "Published by a California state agency on its public GIS portal; no terms stated.", None,
+      "California State Water Resources Control Board", hosts=("gispublic.waterboards.ca.gov",)),
+    S("usace_cwms", "flow", "USACE Corps Water Management System Data API (CWMS)", "U.S. Army Corps of Engineers",
+      "https://cwms-data.usace.army.mil/cwms-data/",
+      "Water management data at Corps projects and the dams it reports for others: releases, pool levels, "
+      "tailwater flow, stage and temperature.",
+      "Dams' releases in the gauges layer, read live by your browser on a tap, and a dam's summer releases since 2011 "
+      "as a gauge record on the river below it.",
+      "all", "Public domain (a U.S. federal agency's work).", None, "U.S. Army Corps of Engineers, CWMS Data API",
+      hosts=("cwms-data.usace.army.mil",)),
+    S("owrd_pods", "flow", "Water Rights: Points of Diversion", "Oregon Water Resources Department",
+      "https://gis.wrd.state.or.us/server/rest/services/dynamic/Water_Rights_Query_Including_Muni_WGS84/MapServer",
+      "Oregon's water rights at their points of diversion: source, use, rate and season.",
+      "The rates of the rights that take water away from a creek (irrigation, towns, stock, industry), added up "
+      "down the creek, to find where a gauge below a diversion tells how often the creek runs dry.",
+      ["st:OR"], NONE_STATED, None, "Oregon Water Resources Department", hosts=("gis.wrd.state.or.us",)),
+    S("calwatrs", "flow", "CalWATRS water rights: geospatial relationships", "California State Water Resources Control Board",
+      "https://data.ca.gov/dataset/calwatrs",
+      "California's water rights with their points of diversion, purposes of use and diversion rates.",
+      "The rates of active rights that take water away from a creek, added up down the creek, to find where a "
+      "gauge below a diversion tells how often the creek runs dry.",
+      ["st:CA"], "Creative Commons Attribution 4.0 (CC BY 4.0), as data.ca.gov lists it.", None,
+      "California State Water Resources Control Board, CalWATRS", hosts=("data.ca.gov",)),
+    S("srbc_withdrawals", "flow", "Water Application and Approval Viewer: approved projects",
+      "Susquehanna River Basin Commission", "https://gis.srbc.gov/arcgis/rest/services/Mapping/wrp_staging/MapServer",
+      "The Commission's approved water withdrawals in the Susquehanna basin, with their sources and quantities.",
+      "Approved surface-water withdrawals (power plants left out), added up down the creek, to find where a gauge "
+      "below a diversion tells how often the creek runs dry.",
+      ["st:PA"], NONE_STATED, None, "Susquehanna River Basin Commission", hosts=("gis.srbc.gov",)),
+    S("noaa_nwps", "flow", "National Water Prediction Service API (NWPS)", "NOAA National Weather Service",
+      "https://api.water.noaa.gov/nwps/v1/docs/",
+      "The river gauges the Weather Service reads and forecasts for, with their latest stage and flow.",
+      "The river and lake gauges that aren't USGS gauges in the gauges layer, read live by your browser on a tap.",
+      "all", "Public domain (a U.S. federal agency's work).", None, "NOAA National Weather Service, NWPS",
+      hosts=("api.water.noaa.gov",)),
     S("sentinel2", "flow", "Copernicus Sentinel-2 imagery (Level-2A, from Earth Search on AWS)",
       "European Union, Copernicus programme (ESA); the copy on AWS by Element 84",
       "https://registry.opendata.aws/sentinel-2-l2a-cogs/",
@@ -1091,6 +1134,9 @@ def areas_of(s):
             keys += [k for k, v in AREAS.items() if w[4:] in v.get("sources", ())]
         elif w.startswith("cfg:"):
             keys += [k for k, v in AREAS.items() if v.get(w[4:])]
+        elif w.startswith("st:"):                        # the areas reaching into a state (00_area.py's states)
+            from config import _worked_out
+            keys += [k for k in AREAS if w[3:] in _worked_out(k).get("states", ())]
         else:
             keys += [k for k in AREAS if fnmatch.fnmatchcase(k, w)]
     vis = _visible()

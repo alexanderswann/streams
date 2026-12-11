@@ -971,7 +971,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     // its popup; its dot takes the colour of the newest reading the phone has
     if (window.gaugeLive) {
       const gIdx = new Map();
-      ((D.gauges || {}).features || []).forEach(f => { const m = /data-gauge=['"](\d+)/.exec(f.properties.html || ""); if (m) gIdx.set(m[1], f); });
+      ((D.gauges || {}).features || []).forEach(f => { const m = /data-gauge=['"]([^'"]+)/.exec(f.properties.html || ""); if (m) gIdx.set(m[1], f); });
       let gFrame = 0;
       gaugeLive.mount({kind: "3d", host: map.getContainer(),
         place: btn => {

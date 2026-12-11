@@ -889,7 +889,7 @@ function initDrainageMap(map, ctrl) {
     const ge = gEntry();
     if (ge && ge.layer.getLayers) ge.layer.getLayers().forEach(mk => {
       const pc = mk.getPopup && mk.getPopup() && mk.getPopup().getContent();
-      const mm = /data-gauge=['"](\d+)/.exec(typeof pc === "string" ? pc : pc && pc.innerHTML || "");
+      const mm = /data-gauge=['"]([^'"]+)/.exec(typeof pc === "string" ? pc : pc && pc.innerHTML || "");
       if (mm) gMarks.set(mm[1], mk);
     });
     gaugeLive.mount({kind: "2d", host: map.getContainer(),
