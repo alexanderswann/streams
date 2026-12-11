@@ -168,6 +168,15 @@ SOURCES = [
       "central_vt", "Acknowledgment of the originating agencies is appreciated (VCGI's terms); no warranty.",
       "https://geodata.vermont.gov/", "Vermont Center for Geographic Information / Vermont Agency of Natural Resources",
       hosts=("hub.arcgis.com/api/download/v1/items",)),
+    S("vt_ephemeral", "streams", "Vermont Ephemeral Drainage Network",
+      "Vermont Agency of Natural Resources",
+      "https://www.arcgis.com/home/item.html?id=3b0863d870654b8ab4a1b166e4076b0b",
+      "Drainage lines that flow only during or just after rain, mapped across Vermont for the Municipal Roads General "
+      "Permit.",
+      STATE_USE + " Its call is stored on each reach and shown in the popup only where no map calls the creek "
+      "intermittent or perennial.",
+      "central_vt", NONE_STATED, None, "Vermont Agency of Natural Resources",
+      hosts=("hub.arcgis.com/api/download/v1/items",)),
     S("va_dcr_perennial", "streams", "Perennial Streams (Chesapeake Bay watershed)",
       "Virginia Department of Conservation and Recreation",
       "https://www.dcr.virginia.gov/soil-and-water/",
