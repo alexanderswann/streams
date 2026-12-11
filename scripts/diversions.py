@@ -31,8 +31,8 @@ import netfetch
 from config import CRS, AREA_STATES
 
 OWRD = "https://gis.wrd.state.or.us/server/rest/services/dynamic/Water_Rights_Query_Including_Muni_WGS84/MapServer/0/query"
-CALWATRS = "https://data.ca.gov/api/3/action/datastore_search_sql"
-CALWATRS_RES = "1cc571c2-f761-4101-931e-c570578c5a21"
+CALWATRS_ZIP = ("https://publish.data.ca.gov/dataset/21d7fd1d-9f9b-4ab5-81cb-a88a767deb84/resource/"
+                "1cc571c2-f761-4101-931e-c570578c5a21/download/calwatrs-geospatial.zip")
 SRBC = "https://gis.srbc.gov/arcgis/rest/services/Mapping/wrp_staging/MapServer/0/query"
 MAX_CFS = 10000.0          # a single point's rate above this is a unit or entry error
 POD_M = 150.0              # a point of diversion this near a NHDPlus line diverts from it
@@ -98,16 +98,32 @@ def _oregon(bbox):
     return t.drop(columns="right")
 
 
-def _california(bbox):
+def _calwatrs_rows(bbox):
+    """The active points of diversion inside bbox from CalWATRS' published geospatial zip (one statewide download of
+    13 MB, kept as FLOW/calwatrs-geospatial.zip: data.ca.gov's robots.txt disallows its /api/ and /datastore/ paths, so
+    the API isn't used; the download path is open)."""
+    import zipfile
+    from flowlib import FLOW
     w, s, e, n = bbox
-    cols = ['"GR_OBJECT_ID"', '"POLY_LATITUDE"', '"POLY_LONGITUDE"', '"POLY_MAXFLOWRATE"', '"POLY_MAXFLOWRATEUNIT"',
-            '"WR_APP_CLAIM_BENEFICIALPURPOSESOFUSE"', '"GR_WATERCOURSE_NAME"', '"POLY_SOURCE"']
-    sql = (f'SELECT {",".join(cols)} FROM "{CALWATRS_RES}" WHERE "GR_FEATURE_TYPE" = \'Point of Diversion\' '
-           f'AND "GR_STATUS" = \'Active\' AND "WR_APP_CLAIM_STATUS" = \'Active\' '
-           f'AND "POLY_LONGITUDE" >= {w:.5f} AND "POLY_LONGITUDE" <= {e:.5f} '
-           f'AND "POLY_LATITUDE" >= {s:.5f} AND "POLY_LATITUDE" <= {n:.5f}')
-    rows = netfetch.last_good(f"calwatrs-pods-{netfetch.key(*bbox)}", lambda: _get(CALWATRS, params={"sql": sql}).json()[
-        "result"]["records"], "CalWATRS points of diversion")
+    path = f"{FLOW}/calwatrs-geospatial.zip"
+
+    def get():
+        with open(path, "wb") as fh:
+            fh.write(netfetch.fetch("GET", CALWATRS_ZIP, headers=netfetch.UA, timeout=600).content)
+    netfetch.keep_old(path, get, "CalWATRS geospatial zip")
+    cols = ["GR_OBJECT_ID", "GR_FEATURE_TYPE", "GR_STATUS", "WR_APP_CLAIM_STATUS", "POLY_LATITUDE", "POLY_LONGITUDE",
+            "POLY_MAXFLOWRATE", "POLY_MAXFLOWRATEUNIT", "WR_APP_CLAIM_BENEFICIALPURPOSESOFUSE", "GR_WATERCOURSE_NAME",
+            "POLY_SOURCE"]
+    with zipfile.ZipFile(path) as z:
+        name = next(n_ for n_ in z.namelist() if n_.lower().endswith(".csv") and "dictionary" not in n_.lower())
+        t = pd.read_csv(z.open(name), usecols=lambda c: c in cols, low_memory=False)
+    t = t[t.GR_FEATURE_TYPE.eq("Point of Diversion") & t.GR_STATUS.eq("Active") & t.WR_APP_CLAIM_STATUS.eq("Active")]
+    x, y = pd.to_numeric(t.POLY_LONGITUDE, errors="coerce"), pd.to_numeric(t.POLY_LATITUDE, errors="coerce")
+    return t[(x >= w) & (x <= e) & (y >= s) & (y <= n)].to_dict("records")
+
+
+def _california(bbox):
+    rows = _calwatrs_rows(bbox)
     out = []
     for r in rows:
         pur = str(r.get("WR_APP_CLAIM_BENEFICIALPURPOSESOFUSE") or "")
