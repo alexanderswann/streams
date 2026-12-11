@@ -823,6 +823,28 @@ SOURCES = [
       "The trout the samples found (the species filter and the popup), their trout records, and the "
       "end-of-fish points, where a fish record stops spreading upstream.", "all", "knb-lter-and.5484.4: CC BY 4.0; knb-lter-and.4027.17: CC BY 4.0",
       "https://creativecommons.org/licenses/by/4.0/", "Johnson, S.L. and B.E. Penaluna. 2026. Aquatic vertebrate populations in streams throughout the HJ Andrews Experimental Forest, 2013 to 2019 ver 4. Environmental Data Initiative. https://doi.org/10.6073/pasta/d2c2b2579a2a5d9f3a441ff0127d0f28. Gregory, S.V. and I. Arismendi. 2026. Aquatic Vertebrate Population Study in Mack Creek, Andrews Experimental Forest, 1987 to present ver 17. Environmental Data Initiative. https://doi.org/10.6073/pasta/bea00de12cb82109fbb609a776dd5f74.", hosts=()),
+    S("shen_fish", "trout", "Shenandoah National Park fisheries monitoring", "National Park Service, Shenandoah National Park",
+      "https://irma.nps.gov/DataStore/Reference/Profile/2317445",
+      "The park's electrofishing visits since 1982 at about 250 stream sites: every species found, brook trout measured "
+      "one by one (the Aquatic Macroinvertebrate and Fisheries Monitoring database, 2026-03-09 export).",
+      "The trout the park's samples found or didn't (the popup, the species filter and the fish score's trout records); "
+      "every species is stored.", ["lexington_va"], NPS_PUBLIC, NPS_TERMS,
+      "National Park Service. 2026. SHEN Aquatic Macroinvertebrate and Fisheries Monitoring - Data Files. NPS DataStore "
+      "Reference 2317445.", hosts=("irma.nps.gov", "irmaservices.nps.gov")),
+    S("usgs_shen_valley", "trout", "Fish communities in Shenandoah Valley streams, 2021", "U.S. Geological Survey "
+      "(Virginia Tech)", "https://doi.org/10.5066/P9WJ7ZT5",
+      "Two-pass electrofishing at 30 Shenandoah Valley streams in 2021, every species with its count.",
+      "The trout the samples found, for the species filter and the popup (presence only: the data give each site's "
+      "stream and watershed, not its place, so it goes on that creek); every species is stored.", ["lexington_va"],
+      PUBLIC_USGS, USGS_TERMS, "Fish communities in Shenandoah Valley streams, 2021. U.S. Geological Survey data release, "
+      "https://doi.org/10.5066/P9WJ7ZT5", hosts=("www.sciencebase.gov",)),
+    S("vfwd_historic", "trout", "Vermont Fish & Wildlife historic e-fishing sites", "Vermont Fish & Wildlife Department, "
+      "hosted by the U.S. Fish and Wildlife Service's Lake Champlain office",
+      "https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/VFWD_HistoricSites/FeatureServer/0",
+      "Dated electrofishing records by species at VT F&W's historic sites.",
+      "The trout recorded there, for the species filter and the popup (presence only); none lies inside a map today.",
+      "all", GOV_NO_TERMS, None, "Vermont Fish & Wildlife Department, VFWD historic sites (USFWS ArcGIS Online)",
+      hosts=("services.arcgis.com/QVENGdaPbd4LUkLV",)),
     S("nfhp_fish", "trout", "NFHP 2010 Community Fish Data", "National Fish Habitat Partnership and the U.S. Geological "
       "Survey", "https://www.sciencebase.gov/catalog/item/521519e0e4b06d85e095c50f",
       "19,974 whole-community electrofishing samples, 1990–2008, gathered from the states (Vermont Fish & Wildlife, "

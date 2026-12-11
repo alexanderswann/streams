@@ -2783,6 +2783,164 @@ def _cdfw_lakes():
     return [_ev(x, "CDFW lake survey", x.LakeName, r.year.values, r.trout.values, r.label.values, lake=True)], []
 
 
+# ---- More agency fish surveys of Virginia and Vermont (the inventory's unread survey rows, 2026-12-10): every species
+# stored (fish()), the trout records from full community samples as the others' (_community) ----
+def _meets(ext):
+    w, s, e, n = ext
+    return not (_E < w or _W > e or _N < s or _S > n)
+
+
+def _irma_file(ref, pick, path, what, days=180):
+    """A public file of an NPS DataStore reference (IRMA's REST list of its files; pick(name, description) chooses one),
+    kept at path and refreshed every `days` days; its last kept copy when IRMA can't be read."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    if os.path.exists(path) and os.environ.get("REFRESH") != "1" and time.time() - os.path.getmtime(path) < days * 86400:
+        return path
+    def refresh():
+        fs = netfetch.fetch("GET", f"https://irmaservices.nps.gov/datastore/v7/rest/Reference/{ref}/DigitalFiles",
+                            headers=UA, timeout=60).json()
+        f = next(x for x in fs if pick(x.get("fileName", ""), x.get("description", "")))
+        with open(path + ".tmp", "wb") as o:
+            o.write(netfetch.fetch("GET", f["downloadLink"], headers=UA, timeout=(30, 900)).content)
+        os.replace(path + ".tmp", path)
+    netfetch.keep_old(path, refresh, what)
+    return path
+
+
+# Shenandoah National Park's Aquatic Macroinvertebrate and Fisheries Monitoring (NPS DataStore 2317445, the 2026-03-09
+# export, public domain): the park's electrofishing visits since 1982 at about 250 sites, every species found (game fish
+# measured one by one, the others counted), "No Fish" visits kept. The CSV tables of its Access database: R_SiteVisits
+# (visit, date, site), W_FI_Gamefish and W_FI_Non_Gamefish (species per visit), R_zdd_Sites (UTM 17N, NAD83: the
+# lat/lon columns are rounded to 0.01 degree), W_FI_zdd_FISH_Species (codes). Its VA_DGIF_CWSS tables are the same visits
+# as DGIF's cold water stream survey holds them (1,544 of 1,549 shared), so they aren't read twice. A park visit takes
+# every fish: a community sample (_community; a visit with no trout among two or more species is a "no trout" record
+# under the scores' rule: recent, and no later survey found trout)
+SHEN_FISH_REF, SHEN_FISH_EXTENT = 2317445, (-78.85, 38.15, -77.95, 39.05)
+
+
+def _shen_fish():
+    if not _meets(SHEN_FISH_EXTENT):
+        return [], []
+    import zipfile
+    try:
+        z = zipfile.ZipFile(_irma_file(SHEN_FISH_REF, lambda n, d: n.lower().endswith(".zip") and "text" in d.lower(),
+                                       f"{NATIONAL}/shen_fish/shen_fish_csv.zip", "Shenandoah NP's fisheries monitoring"))
+    except Exception as e:      # noqa: BLE001
+        print(f"NOTE: Shenandoah NP's fisheries monitoring not read ({netfetch._short(e)}); left out")
+        return [], []
+    tab = lambda n: pd.read_csv(z.open(next(x for x in z.namelist() if x.endswith(f"__{n}.txt"))), low_memory=False,
+                                encoding="latin-1")
+    v, g, ng, st, sp = (tab(n) for n in ("R_SiteVisits", "W_FI_Gamefish", "W_FI_Non_Gamefish", "R_zdd_Sites",
+                                          "W_FI_zdd_FISH_Species"))
+    # "Trout- Brook" -> "brook trout", "Chubsucker, Creek" -> "creek chubsucker"; "No Fish", "Not Shocked" name none
+    cn = {a: fishspecies.name(re.sub(r"^\s*(.+?)-\s+(.+?)\s*$", r"\2 \1", str(c)))
+          for a, c in zip(sp.ACRONYM, sp.COMMONNAME)}
+    rows = pd.concat([g[["SiteVisit_ID", "SPECIES"]], ng[["SiteVisit_ID", "SPECIES"]]], ignore_index=True)
+    skip = set(rows.SiteVisit_ID[rows.SPECIES.astype(str).str.fullmatch("NotShockd")])
+    rows = rows[~rows.SiteVisit_ID.isin(skip)]
+    per = rows.groupby("SiteVisit_ID").SPECIES.agg(lambda c: ", ".join(sorted({cn.get(x) for x in c if cn.get(x)})))
+    v = v[v.SiteVisit_ID.isin(per.index)].assign(year=pd.to_datetime(v.sDate, errors="coerce", format="mixed").dt.year)
+    v = v[v.year >= RECORDS_SINCE].merge(st[["SiteID", "STREAM", "UTMX_E", "UTMY_N"]], left_on="SITEID",
+                                         right_on="SiteID", how="inner").dropna(subset=["UTMX_E", "UTMY_N"])
+    if not len(v):
+        return [], []
+    s = gpd.GeoDataFrame(dict(water=v.STREAM.fillna("").astype(str).str.strip().values, year=v.year.values,
+                              species=v.SiteVisit_ID.map(per).values),
+                         geometry=gpd.points_from_xy(v.UTMX_E, v.UTMY_N), crs=26917).to_crs(CRS)
+    s = s[s.intersects(_area_u)].reset_index(drop=True)
+    return ([_community(s, pd.Series("Shenandoah NP", index=s.index))] if len(s) else []), []
+
+
+# USGS's "Fish communities in Shenandoah Valley streams, 2021" (Virginia Tech for USGS, doi:10.5066/P9WJ7ZT5, public
+# domain): two-pass electrofishing at 30 valley streams, every species with its count. The data give each site's stream
+# name and HUC12, no coordinates: a site is put on the NHD line of its name inside its HUC12 (the middle of that creek's
+# line there; a name with a county added, "Mill Creek Rockbridge", is the creek "Mill Creek"). So placed, a sample says
+# the creek, not the spot: its species are stored and shown as presence, and it makes no trout record (no "no trout")
+USGS_SHEN_VALLEY = "https://www.sciencebase.gov/catalog/item/63f53ef9d34efa0476b04ecd"
+USGS_SHEN_VALLEY_EXTENT = (-79.7, 37.6, -77.6, 39.7)
+
+
+def _usgs_shen_valley():
+    if not _meets(USGS_SHEN_VALLEY_EXTENT):
+        return [], []
+    d = f"{NATIONAL}/usgs_shen_valley_2021"
+    ps = [f"{d}/reach.csv", f"{d}/catch.csv"]
+    os.makedirs(d, exist_ok=True)
+    if not all(os.path.exists(p) for p in ps):
+        def refresh():
+            fs = netfetch.fetch("GET", USGS_SHEN_VALLEY, params=dict(format="json"), headers=UA, timeout=60).json()["files"]
+            for key, p in (("ReachInfo", ps[0]), ("FishCatch", ps[1])):
+                u = next(f["url"] for f in fs if key in f["name"])
+                with open(p + ".tmp", "wb") as o:
+                    o.write(netfetch.fetch("GET", u, headers=UA, timeout=300).content)
+            for p in ps:
+                os.replace(p + ".tmp", p)
+        try:
+            netfetch.keep_old(ps, refresh, "USGS's Shenandoah Valley fish communities 2021")
+        except Exception as e:      # noqa: BLE001
+            print(f"NOTE: USGS's Shenandoah Valley fish communities not read ({netfetch._short(e)}); left out")
+            return [], []
+    r = pd.read_csv(ps[0], encoding="latin-1").drop_duplicates("SiteID")
+    c = pd.read_csv(ps[1], encoding="latin-1")
+    c = c[pd.to_numeric(c.TotalCatch, errors="coerce").fillna(0) > 0]
+    spp = c.groupby("SiteID").CommonName.agg(lambda v: ", ".join(sorted({n for n in map(fishspecies.name, v) if n})))
+    r = r.assign(huc12=r.HUC12.astype(str).str.replace("huc_", "", regex=False),
+                 year=pd.to_datetime(r.Date, errors="coerce", format="mixed").dt.year)
+    rows = []
+    for hu4, rr in r.groupby(r.huc12.str[:4]):
+        p = f"{NATIONAL}/NHD_H_{hu4}_HU4_GPKG.gpkg"
+        if not os.path.exists(p):
+            continue
+        hu = gpd.read_file(p, layer="WBDHU12", where="huc12 IN ({})".format(",".join(f"'{h}'" for h in set(rr.huc12))))
+        hu_crs, hu = hu.crs, hu.to_crs(CRS)
+        for x in rr.itertuples():
+            poly = hu[hu.huc12 == x.huc12]
+            if not len(poly):
+                continue
+            fl = gpd.read_file(p, layer="NHDFlowline", bbox=tuple(poly.to_crs(hu_crs).total_bounds), columns=["gnis_name"]).to_crs(CRS)
+            fl = fl[fl.gnis_name.notna() & fl.intersects(poly.geometry.iat[0])]
+            nm = str(x.SiteName).strip().lower()
+            ok = fl.gnis_name.str.lower().map(lambda g: nm == g or (nm.startswith(g + " ") and len(nm[len(g):].split()) == 1))
+            if not ok.any():
+                continue
+            g_ = fl[ok]
+            best = g_.assign(L=g_.length).groupby("gnis_name").L.sum().idxmax()
+            line = shapely.line_merge(shapely.union_all(g_[g_.gnis_name == best].geometry.intersection(poly.geometry.iat[0]).values))
+            pt = line.interpolate(0.5, normalized=True) if line.geom_type == "LineString" else line.representative_point()
+            rows.append(dict(water=best, year=x.year, species=spp.get(x.SiteID, ""), geometry=pt))
+    if not rows:
+        return [], []
+    g = gpd.GeoDataFrame(pd.DataFrame(rows), geometry="geometry", crs=CRS)
+    g = g[g.intersects(_area_u) & (g.year >= RECORDS_SINCE)]
+    if len(g):
+        _fish.append(gpd.GeoDataFrame(dict(kind="USGS fish survey (placed by creek name)", water=g.water.values,
+                                           year=g.year.values, species=g.species.values, full=False,
+                                           label=[f"USGS Shenandoah Valley fish sample {int(y)}" for y in g.year]),
+                                      geometry=g.geometry.values, crs=CRS))
+    return [], []
+
+
+# Vermont Fish & Wildlife's historic e-fishing sites as USFWS's Lake Champlain office hosts them (VFWD_HistoricSites:
+# one row per species per visit, with its date, place and VT F&W species code): presence records (no score)
+USFWS_VT = "https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services"
+VT_CODES = {"BKT": "brook trout", "BNT": "brown trout", "BRT": "brown trout", "RBT": "rainbow trout", "LAT": "lake trout",
+            "LLS": "atlantic salmon", "SLS": "slimy sculpin", "BND": "blacknose dace", "LND": "longnose dace",
+            "CRC": "creek chub", "WHS": "white sucker"}
+
+
+def _vfwd_historic():
+    h = _try("vfwd_historic", f"{USFWS_VT}/VFWD_HistoricSites/FeatureServer/0", fields="SiteName,Date,FishCode")
+    if not len(h):
+        return [], []
+    h["year"] = pd.to_datetime(h.Date, errors="coerce", format="mixed").dt.year
+    h["sp"] = h.FishCode.fillna("").astype(str).str.strip().str.upper().map(lambda c: VT_CODES.get(c, c.lower()))
+    h = h[h.year >= RECORDS_SINCE]
+    if len(h):
+        _samples(h, ["SiteName", "Date"], "sp", "SiteName", "year", pd.Series(False, index=h.index),
+                 "VT F&W e-fishing record", "VT Fish & Wildlife e-fishing record")
+    return [], []
+
+
 _BY_SOURCE = (("cdfw_trout", _ca_plan), ("ct_trout", _ct), ("vt_trout", _vt), ("va_trout", _va), ("ga_trout", _ga), ("wy_trout", _wy),
               ("id_trout", _id), ("pa_trout", _pa), ("de_trout", _de), ("ebci_trout", _ebci), ("nc_trout", _nc),
               ("tn_trout", _tn), ("grsm_trout", _grsm), ("ny_trout", _ny), ("or_trout", _or), ("wa_trout", _wa), ("wv_trout", _wv), ("ma_trout", _ma), ("ri_trout", _ri), ("md_trout", _md),
@@ -2796,8 +2954,10 @@ def _load():
         ev, wa = [], []
         del _stk[:], _sal_ev[:], _sal_wa[:], _lists[:], _events[:], _fish[:]
         for src, fn in _BY_SOURCE + (("streamnet", _streamnet), ("wqp_fish", _wqp), ("nfhp_fish", _nfhp),
-                                      ("usgs_bkt", _usgs_bkt), ("edi_fish", _edi), ("cdfw_lakes", _cdfw_lakes)):
-            if src in ("wqp_fish", "nfhp_fish", "usgs_bkt", "edi_fish") or (has(src) if src not in ("streamnet", "cdfw_lakes")
+                                      ("usgs_bkt", _usgs_bkt), ("edi_fish", _edi), ("cdfw_lakes", _cdfw_lakes),
+                                      ("shen_fish", _shen_fish), ("usgs_shen_valley", _usgs_shen_valley),
+                                      ("vfwd_historic", _vfwd_historic)):
+            if src in ("wqp_fish", "nfhp_fish", "usgs_bkt", "edi_fish", "shen_fish", "usgs_shen_valley", "vfwd_historic") or (has(src) if src not in ("streamnet", "cdfw_lakes")
                                                                              else any(has(x) for x in _SN_STATES) if src == "streamnet"
                                                                              else has("cdfw_trout")):
                 before, k0, s0, w0, f0 = netfetch.stale_names(), len(_stk), len(_sal_ev), len(_sal_wa), len(_fish)
