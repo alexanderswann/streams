@@ -759,6 +759,9 @@ def gauge_summers(sites, first_year=2011, min_summers=5):
     True), else over the whole record. From 02b_download_flow.py's gauges_daily.csv.gz.
     -> DataFrame by site: div_share, div_summers, div_years ('2011-2026'), div_recent."""
     dv = pd.read_csv(f"{FLOW}/gauges_daily.csv.gz", dtype={"site_no": str}, parse_dates=["date"])
+    if any(not str(x).isdigit() for x in sites):        # other operators' stations (opgauges.py): "CDEC ORO", ...
+        import opgauges
+        dv = pd.concat([dv, opgauges.load_daily()], ignore_index=True)
     dv = dv[dv.site_no.isin(set(sites)) & dv.date.dt.month.between(7, 10)]
     m = dv.groupby([dv.site_no, dv.date.dt.year.rename("year"), dv.date.dt.month.rename("month")]).cfs.agg(["mean", "size"])
     y = m.groupby(level=["site_no", "year"]).agg(low=("mean", "min"), days=("size", "sum")).reset_index()
@@ -874,6 +877,7 @@ def creek_gauges(v2):
         nm.str.contains(ABOVE, case=False, regex=True)
         & ~nm.str.contains(r"\b(?:CN|CANAL|DITCH|FLUME|CONDUIT|TUNNEL|PIPELINE)\b.*\b(?:AB|ABOVE)\b", case=False, regex=True))
     gs = gs[~plumbing & gs.area_km2.notna()].copy()
+    gs = pd.concat([gs, _op_creek_gauges(v2)], ignore_index=True) if len(gs) else _op_creek_gauges(v2)
     if not len(gs):
         return gs
     rec = gauge_summers(list(gs.site_no))
@@ -881,6 +885,40 @@ def creek_gauges(v2):
     gs = gs[gs.div_recent.eq(True)].copy()
     gs["comid"] = match_points(gs.geometry, gs.area_km2, v2, max_dist=300).values
     return gs.reset_index(drop=True)
+
+
+OP_DAM_M = 500.0                     # a dam's release stands for the biggest model line this near it (its river)
+
+
+def _op_creek_gauges(v2):
+    """Other operators' stations (opgauges.py: CDEC's, the Corps' dam releases) that measure a creek or a dam's release
+    into it, with a daily record, in creek_gauges' columns (site_no is "CDEC ORO", "USACE SAM Buford"). A release's
+    drainage is that of the biggest model line within OP_DAM_M of the dam (the river it releases into); a canal is
+    left out, as USGS's are, and so is a station whose name says it measures plumbing."""
+    import opgauges
+    op = opgauges.load_sites()
+    if op is None or not len(op):
+        return gpd.GeoDataFrame(columns=["site_no", "station_nm", "area_km2", "geometry"], geometry="geometry", crs=CRS)
+    op = op[op.kind.isin(["river", "release"]) & (op.count_nu > 0)].copy()
+    nm = op.name.fillna("").str.upper()
+    op = op[~(nm.str.contains(PLUMBING, regex=True) & op.kind.eq("river"))]
+    a = pd.to_numeric(op.area_km2, errors="coerce")
+    if a.isna().any():
+        ln = v2[v2.ftype.isin(["StreamRiver", "ArtificialPath"])].to_crs(CRS)
+        idx = ln.sindex
+        for i in op.index[a.isna()]:
+            k = idx.query(op.geometry[i].buffer(OP_DAM_M), predicate="intersects")
+            if len(k):
+                a[i] = float(ln.totdasqkm.iloc[k].max())
+    op["area_km2"] = a
+    op = op[op.area_km2.notna()]
+    # (the operator in brackets: 06_map.py's flow line names the gauge by it, not as a USGS gauge)
+    nm = op.name.str.replace(r"\s*\(release\)$", " release", regex=True)
+    nm = nm.where(~op.kind.eq("release") | nm.str.endswith(" release"), nm + " release")
+    op["name"] = nm + " [" + op.source.map(
+        {"cwms": "USACE", "cdec": "CDEC"}).fillna(op.operator) + "]"
+    return gpd.GeoDataFrame(op.rename(columns={"site": "site_no", "name": "station_nm"})[
+        ["site_no", "station_nm", "area_km2", "geometry"]], geometry="geometry", crs=CRS)
 
 
 GAUGE_END_M = 100.0                  # a reach whose middle lies this near the gauge's own model line is on it
