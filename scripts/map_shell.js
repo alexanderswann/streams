@@ -743,7 +743,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       `<summary>${ss !== null ? `Stocked water: ${ss}` : "Stocked water"}<span class="v">${p.dh ? "delayed harvest" : ""}</span></summary><div><table></table></div>`) : null;
     if (stock) {
       if (ssb) $("div", stock).prepend(ssb);
-      [rowOf(tbl, "Stocking"), rowOf(tbl, "Delayed harvest")].filter(Boolean).forEach(r => $("table", stock).appendChild(r));
+      [rowOf(tbl, "Next stocking"), rowOf(tbl, "Notice"), rowOf(tbl, "Stocking"), rowOf(tbl, "Delayed harvest")].filter(Boolean).forEach(r => $("table", stock).appendChild(r));
       if (useS) stock.open = false;
     }
     const best = calr ? (($(".calh", calr) || {}).textContent || "").replace(/^Best time\s*/, "") : "";

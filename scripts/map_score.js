@@ -158,9 +158,20 @@
       `<div class="fsk">No remoteness here: stocked fish are put where people reach them.</div>`;
   }
   // the popup's stocked lines: the score (with its breakdown), what the agency says, and the delayed-harvest rule
+  // the next planned stocking and a current agency notice (06_map.py sn, sw): shown only while a planned date is still
+  // ahead of the viewer (today, in the viewer's own zone) and a notice is under 45 days old
+  const isoDay = d => { const z = n => String(n).padStart(2, "0"); return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()); };
+  const dayWords = s => new Date(s + "T12:00:00").toLocaleDateString("en-US", {month: "short", day: "numeric"});
+  function planRows(p) {
+    const now = new Date(), today = isoDay(now), old = isoDay(new Date(now.getTime() - 45 * 864e5));
+    const nx = (Array.isArray(p.sn) ? p.sn : []).filter(x => x && x[0] >= today)[0];
+    const nt = (Array.isArray(p.sw) ? p.sw : []).filter(x => x && x[0] >= old)[0];
+    return (nx ? `<tr class="nxr"><td>Next stocking</td><td>${esc(dayWords(nx[0]))}<div class="dm">${esc(nx[1])} (planned; dates can change)</div></td></tr>` : "") +
+      (nt ? `<tr class="ntr"><td>Notice</td><td class="warn">${esc(nt[2])}<div class="dm">${esc(dayWords(nt[0]))}: ${nt[3] && /^https:\/\/dwr\.virginia\.gov\//.test(nt[3]) ? `<a href="${esc(nt[3])}" target="_blank" rel="noopener">${esc(nt[1])}</a>` : esc(nt[1])}</div></td></tr>` : "");
+  }
   window.ssRow = function (p) {
     if (!p) return "";
-    const info = (p.st ? `<tr class="str"><td>Stocking</td><td>${esc(p.st)}${p.sf ? `<div class="dm">${esc(p.sf)}</div>` : ""}</td></tr>` : "") +
+    const info = planRows(p) + (p.st ? `<tr class="str"><td>Stocking</td><td>${esc(p.st)}${p.sf ? `<div class="dm">${esc(p.sf)}</div>` : ""}</td></tr>` : "") +
       (p.dh ? `<tr class="dhr"><td>Delayed harvest</td><td>${esc(p.dh.replace(/^Delayed harvest /, ""))}</td></tr>` : "");
     if (p.ss == null) return info;
     const r = ssParts(p), head = `<b class="fsn">${esc(p.ss)}</b> · stocked trout${r && r.dh ? ", delayed harvest" : ""}`;

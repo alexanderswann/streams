@@ -1552,6 +1552,13 @@ props["sf"] = pd.Series([f"{int(n_):,} trout stocked in {int(y_)} ({k_}), about 
                          if q_ and pd.notna(n_) and pd.notna(m_) and pd.notna(y_) else None
                          for q_, n_, y_, k_, m_ in zip(_q, _sfc("stock_fish"), _sfc("stock_fish_year"), _sfc("stock_fish_kind"),
                                                        _sfc("stock_fish_pm"))], index=props.index, dtype=object)
+# the water's next planned stockings (sn: [[date, what], ...]) and a recent agency notice naming it (sw: [[date, title,
+# sentence, link], ...]): troutdata._attach_plan_notice; the page shows a planned date only while it is ahead of the
+# viewer, and a notice for 45 days (map_score.js ssRow)
+import json as _json
+_ld = lambda v_: _json.loads(v_) if isinstance(v_, str) and v_ else None
+props["sn"] = pd.Series([_ld(v_) if q_ else None for q_, v_ in zip(_q, _sfc("stock_next"))], index=props.index, dtype=object)
+props["sw"] = pd.Series([_ld(v_) if q_ else None for q_, v_ in zip(_q, _sfc("stock_notice"))], index=props.index, dtype=object)
 pd.DataFrame({"sid": s_show.sid.values, "name": s_show["name"].values, "fish_score": props.fs.values, "stocked_score": _ss,
               "prog": _prog, "dh": props.dh.values, "season": [stocked.runs_text(h) if h else None for h in _sw],
               "sx": _sx, "note": props.st.values, "count": props.sf.values})[_q].to_csv(f"{MAP_OUT}/stocked_scores.csv", index=False)
