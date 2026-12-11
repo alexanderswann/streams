@@ -1,0 +1,347 @@
+"""More waterfall and swimming-spot sources for 02f_known_falls.py (follow-up falls-barriers-2 of the one data upgrade,
+2026-12-10; the agency inventory's open rows). Same rules as agencyfalls.py: a layer is read once per map box, a page a
+second (geomatch.esri), kept 30 days (02f's cached()), and read only where the area's states are the layer's, so a new
+area needs no list. Registered into agencyfalls.py's tables on import (URL, FIELDS, WHERE, STATES, LABEL, KEYLAB).
+
+  ArcGIS layers (small state, county, park and research lists of falls; each its own source in the row's src so the
+  merge folds a fall two of them share into one, and never two points of one source):
+    thrive      UT Chattanooga THRIVE region waterfalls (TN GA AL; the height is part of some names: "Holly Creek Falls 15")
+    nj_falls    NJ Geological and Water Survey's natural waterfalls of 4 ft and more, with measured heights (NJ)
+    wv_falls    WV Atlas waterfalls (WV)
+    rg_falls    Ricketts Glen State Park waterfalls with heights (Towson University student layer) (PA)
+    pa_parks    DCNR state park and forest waterfalls story map (PA)
+    sullco      Sullivan County, PA waterfalls (PA)
+    pa_geo      DCNR Geoheritage features that are falls or cascades (PA)
+    tu_nc       Trout Unlimited's 2023 natural barrier survey: measured drops with pool depths on western NC trout streams
+    vt_sga      Vermont Stream Geomorphic Assessment Phase 2: field-mapped waterfall grade controls (VT)
+    yct_mt      Montana FWP Yellowstone cutthroat assessment 2025: waterfall and cascade barriers (MT WY ID)
+    swimholes   swimmingholes.org listings (an ArcGIS copy of the site's snapshot), swimming holes only (national)
+    or_swim     Northwest Oregon swim holes (Portland State student layer) (OR)
+    va_access   Virginia DCR aquatic access points flagged for swimming (VA)
+  World Waterfall Database (wwd_rows): the per-state KMZ for each state the area reaches into, one file a state, 1 s
+    apart; the user consented to it on 2026-11-22. The points 02f's curated list already holds from it are left out
+    (02f does that, after the curated rows are in).
+  USGS waterfalls and rapids V2.0 (usgs_rows): the one ScienceBase GeoJSON (11,860 points, tallest drop in feet for
+    4,678): SARP's copy of it carries no heights, so this one adds them to the same falls.
+A height a source measured goes into the note as "N ft high" (06_map.py's listed_height() reads it).
+"""
+import io, json, re, zipfile
+import numpy as np
+import geopandas as gpd
+import agencyfalls as A
+from agencyfalls import _s, _num, _hi, _kind
+
+_UA = {"User-Agent": "stream-maps research (non-commercial)"}
+LAB = {
+    "thrive": "UTC THRIVE region waterfalls",
+    "nj_falls": "NJ Geological and Water Survey natural waterfalls",
+    "wv_falls": "WV Atlas waterfalls",
+    "rg_falls": "Towson University's Ricketts Glen waterfalls",
+    "pa_parks": "PA DCNR state park waterfalls",
+    "sullco": "Sullivan County PA waterfalls",
+    "pa_geo": "PA DCNR geoheritage features",
+    "tu_nc": "Trout Unlimited 2023 natural barrier survey, NC",
+    "vt_sga": "Vermont stream geomorphic assessment, field-mapped falls",
+    "yct_mt": "Montana FWP Yellowstone cutthroat barriers",
+    "swimholes": "swimmingholes.org listings",
+    "or_swim": "Portland State University's Northwest Oregon swim holes",
+    "va_access": "Virginia DCR aquatic access points",
+    "wwd": "World Waterfall Database",
+    "usgs": "USGS waterfalls and rapids V2.0",
+    "ga": "gawaterfalls.com (Mark Ozboyd)",
+}
+_B = "https://services.arcgis.com"
+SPEC = {   # key: (url, fields, where, states)
+    "thrive": (f"{_B}/UnTXoPXBYERF0OH6/arcgis/rest/services/Thrive_Region_Waterfalls/FeatureServer/0",
+               "OBJECTID,Waterfall,fallNAME1,fallNAME2", "1=1", ("TN", "GA", "AL")),
+    "nj_falls": ("https://services1.arcgis.com/QWdNfRs7lkPq4g4Q/arcgis/rest/services/Natural_Waterfalls_in_New_Jersey/FeatureServer/16",
+                 "ID,NAME,ALTNAME,TYPE_1,HEIGHT_1,STREAM", "1=1", ("NJ",)),
+    "wv_falls": (f"{_B}/xdbDcZrQnv51VAwh/arcgis/rest/services/WV_Waterfalls/FeatureServer/0", "OBJECTID,TITLE", "1=1", ("WV",)),
+    "rg_falls": ("https://services1.arcgis.com/ZwA0Q1mheCEc5yXS/arcgis/rest/services/RG_Falls_Locations_WFL1/FeatureServer/0",
+                 "OBJECTID,Name,Height", "1=1", ("PA",)),
+    "pa_parks": (f"{_B}/CPq7UDkBXVRqtgLR/arcgis/rest/services/Waterfalls_Pics/FeatureServer/0", "objectid,name", "1=1", ("PA",)),
+    "sullco": (f"{_B}/v23hD9oBVGlp45Zy/arcgis/rest/services/Waterfalls_Sullco___Copy/FeatureServer/0",
+               "FID,Name,Land_Type", "1=1", ("PA",)),
+    "pa_geo": ("https://mapservices.pasda.psu.edu/server/rest/services/pasda/DCNR2/MapServer/36", "OBJECTID,SiteName",
+               "SiteName LIKE '%Fall%' OR SiteName LIKE '%Cascade%'", ("PA",)),
+    "tu_nc": ("https://services1.arcgis.com/754BERmVIq3RqSf8/arcgis/rest/services/survey123_93ca8c1f60c64f10865ce9d46e31ed12_results/FeatureServer/1",
+              "objectid,streamname,droptobottom,droptosurface,pooldepth,tiered", "1=1", ("NC",)),
+    "vt_sga": ("https://anrmaps.vermont.gov/arcgis/rest/services/map_services/MAP_ANR_ANRATLASRIVERSMANAGEMENT_WM_NOCACHE/MapServer/15",
+               "OBJECTID_12,SGAT_ID,RchID", "1=1", ("VT",)),
+    "yct_mt": ("https://fwp-gis.mt.gov/arcgis/rest/services/fish/yctStatus/FeatureServer/3",
+               "OBJECTID,BARID,GNIS_NAME,BARRIERTYPEDESC,BARRIERBLOCKAGEDESC",
+               "UPPER(BARRIERTYPEDESC) LIKE '%WATERFALL%' OR UPPER(BARRIERTYPEDESC) LIKE '%CASCADE%'", ("MT", "WY", "ID")),
+    "swimholes": (f"{_B}/hRUr1F8lE8Jq2uJo/arcgis/rest/services/Swimming_holes_in_the_USA/FeatureServer/0",
+                  "F__OBJECTID,holename,areaname,type,accuracy", "type = 'SH'", None),
+    "or_swim": ("https://services2.arcgis.com/6Miy5NqQWjMYTGFY/arcgis/rest/services/Northwest_Oregon_Swim_Holes/FeatureServer/0",
+                "ID,Name,River", "1=1", ("OR",)),
+    "va_access": ("https://services1.arcgis.com/PxUNqSbaWFvFgHnJ/arcgis/rest/services/Water_access_points/FeatureServer/0",
+                  "OBJECTID,src_name,a_swm", "1=1", ("VA",)),
+}
+for _k, (_u, _f, _w, _s_) in SPEC.items():
+    A.URL[_k], A.FIELDS[_k], A.WHERE[_k] = _u, _f, _w
+    if _s_:
+        A.STATES[_k] = _s_
+    A.KEYLAB[_k] = _k
+    A.LABEL[_k] = LAB[_k]
+A.LABEL["wwd"], A.LABEL["usgs"] = LAB["wwd"], LAB["usgs"]
+SRC_LABELS = {"NHD rapids": "USGS NHD", "NHD lines": "USGS NHD", "GA waterfalls list": LAB["ga"], "WWD": LAB["wwd"], "USGS falls V2.0": LAB["usgs"], **{k: LAB[k] for k in SPEC}}
+
+
+_UNNAMED = re.compile(r"(?i)\s*(un-?named|no name|unknown)( (water)?falls?| cascades?| rapids?| swimming hole)?\s*")
+
+
+def _unnamed(rows):
+    """A source's "Unnamed Waterfall" is no name (02f's merge joins an unnamed point to a named one within 100 m)."""
+    for r in rows:
+        if r.get("name") and _UNNAMED.fullmatch(r["name"]):
+            r["name"] = None
+    return rows
+
+
+def _row(key, name, kind, g, h=None, extra="", ref="", precise=False, rank=4, nrank=3, alt=(), onstream=False):
+    return dict(name=name or None, alt=list(alt), kind=kind, src=key, precise=precise, rank=rank, nrank=nrank,
+                note=" ".join(filter(None, [_hi(h) + ("," if h else ""), f"({LAB[key]}{'; ' + extra if extra else ''})"])),
+                url=None, lon=g.x, lat=g.y, ref=f"{key}/{ref}", onstream=onstream)
+
+
+def _trail_num(t):
+    m = re.search(r"\b(\d{1,3})\s*(?:ft|feet|')?\s*$", t or "")
+    return float(m.group(1)) if m and 3 <= float(m.group(1)) <= 250 else None
+
+
+def _name_wo_num(t):
+    return re.sub(r"\s*\b\d{1,3}\s*(?:ft|feet|')?\s*$", "", t or "").strip()
+
+
+def read(key, get, kind_from_name):
+    g = get(key)
+    rows = []
+    for r in g.itertuples():
+        P = r._asdict()
+        if key == "thrive":
+            t = _s(r.Waterfall)
+            nm = _name_wo_num(t) or _s(r.fallNAME1)
+            alt = [a for a in (_s(r.fallNAME1), _s(r.fallNAME2)) if a and a != nm]
+            rows.append(_row(key, nm, _kind(nm, "", kind_from_name), r.geometry, _trail_num(t), ref=r.OBJECTID, alt=alt, onstream=False))
+        elif key == "nj_falls":
+            nm = _s(r.NAME)
+            h = _num(r.HEIGHT_1)
+            rows.append(_row(key, nm, _kind(nm, r.TYPE_1, kind_from_name), r.geometry, h, extra=f"on {_s(r.STREAM)}" if _s(r.STREAM) else "",
+                             ref=r.ID, precise=True, rank=2, alt=[a.strip() for a in _s(r.ALTNAME).split(";") if a.strip()]))
+        elif key == "wv_falls":
+            nm = _s(r.TITLE)
+            rows.append(_row(key, nm, _kind(nm, "", kind_from_name), r.geometry, ref=r.OBJECTID))
+        elif key == "rg_falls":
+            nm = _s(r.Name)
+            rows.append(_row(key, nm, _kind(nm, "", kind_from_name), r.geometry, _num(re.sub(r"[^\d.]", "", str(r.Height or "")) or None),
+                             ref=r.OBJECTID, precise=True, rank=3))
+        elif key == "pa_parks":
+            nm = _s(r.name)
+            if nm:
+                rows.append(_row(key, nm, _kind(nm, "", kind_from_name), r.geometry, ref=r.objectid, rank=3))
+        elif key == "sullco":
+            nm = _s(r.Name)
+            if nm and not re.search(r"park|lot|trailhead|trail head|access|bridge", nm, re.I):
+                rows.append(_row(key, nm, _kind(nm, "", kind_from_name), r.geometry, ref=r.FID, rank=3))
+        elif key == "pa_geo":
+            nm = _s(r.SiteName)
+            if re.search(r"fall|cascade", nm, re.I):
+                rows.append(_row(key, nm, _kind(nm, "", kind_from_name), r.geometry, ref=r.OBJECTID, rank=3))
+        elif key == "tu_nc":
+            h = _num(r.droptobottom) or _num(r.droptosurface)
+            pool = _num(r.pooldepth)
+            ex = "; ".join(filter(None, [f"on {_s(r.streamname)}" if _s(r.streamname) else "", f"pool {pool:g} ft deep" if pool else ""]))
+            rows.append(_row(key, None, "waterfall", r.geometry, h, extra=ex, ref=r.objectid, precise=True, rank=2, nrank=5))
+        elif key == "vt_sga":
+            rows.append(_row(key, None, "waterfall", r.geometry, ref=r.SGAT_ID, precise=True, rank=3, nrank=5))
+        elif key == "yct_mt":
+            nm = _s(r.GNIS_NAME)
+            typ = _s(r.BARRIERTYPEDESC)
+            rows.append(_row(key, nm if re.search(r"fall|cascade", nm, re.I) else None, "cascade" if re.search("cascade", typ, re.I) else "waterfall",
+                             r.geometry, extra=f"{typ.lower()} barrier" + (f" on {nm}" if nm else ""), ref=r.BARID, rank=3, nrank=4))
+        elif key == "swimholes":
+            nm = _s(r.holename)
+            exact = _s(r.accuracy).upper().startswith("EX")
+            rows.append(_row(key, nm, "swimming hole", r.geometry, extra=_s(r.areaname), ref=r.F__OBJECTID, precise=exact,
+                             rank=3 if exact else 5, nrank=3))
+        elif key == "or_swim":
+            nm = _s(r.Name)
+            rows.append(_row(key, nm, "swimming hole", r.geometry, extra=f"on {_s(r.River)}" if _s(r.River) else "", ref=r.ID, rank=4))
+        elif key == "va_access":
+            if str(r.a_swm).strip().lower() not in ("1", "1.0", "y", "yes", "true"):
+                continue
+            nm = _s(r.src_name)
+            rows.append(_row(key, nm, "swimming hole", r.geometry, extra="a swimming access point", ref=r.OBJECTID, rank=5))
+    return rows
+
+
+# ---- World Waterfall Database
+WWD_STATES = {"AK": "Alaska", "CA": "California", "CT": "Connecticut", "DE": "Delaware", "GA": "Georgia", "ID": "Idaho",
+              "MD": "Maryland", "MA": "Massachusetts", "NJ": "New-Jersey", "NY": "New-York", "NC": "North-Carolina",
+              "OR": "Oregon", "PA": "Pennsylvania", "RI": "Rhode-Island", "SC": "South-Carolina", "TN": "Tennessee",
+              "VT": "Vermont", "VA": "Virginia", "WA": "Washington", "WV": "West-Virginia", "WY": "Wyoming",
+              "MT": "Montana", "NH": "New-Hampshire", "ME": "Maine", "AL": "Alabama", "KY": "Kentucky", "OH": "Ohio"}
+
+
+_MEMO = {}      # raw downloads kept for the process (a prefetch over all areas reads each state's KMZ and USGS's file once)
+
+
+def wwd_rows(bbox, states, kind_from_name, cached, shared):
+    import netfetch
+    W, S, E, N = bbox
+    rows, notes = [], []
+    for st in sorted(set(states) & set(WWD_STATES)):
+        nm = WWD_STATES[st]
+
+        def fetch(nm=nm):
+            netfetch.wait(1.0, "https://www.worldwaterfalldatabase.com/")
+            if ("wwd", nm) not in _MEMO:
+                r = netfetch.get(f"https://www.worldwaterfalldatabase.com/api/United-States/{nm}/getKMZ", headers=_UA, timeout=120)
+                r.raise_for_status()
+                _MEMO[("wwd", nm)] = zipfile.ZipFile(io.BytesIO(r.content)).read("doc.kml").decode("utf-8", "replace")
+            kml = _MEMO[("wwd", nm)]
+            out = []
+            for pm in re.findall(r"<Placemark>(.*?)</Placemark>", kml, re.S):
+                co = re.search(r"<coordinates>\s*([-\d.]+),([-\d.]+)", pm)
+                if not co:
+                    continue
+                try:
+                    lon, lat = float(re.sub(r"^-+", "-", co.group(1))), float(re.sub(r"^-+", "-", co.group(2)))
+                except ValueError:
+                    continue
+                if not (W <= lon <= E and S <= lat <= N):
+                    continue
+                n_ = re.search(r"<name>(.*?)</name>", pm, re.S)
+                s_ = re.search(r"<styleUrl>#(\w+)</styleUrl>", pm)
+                u_ = re.search(r'href="(https://www.worldwaterfalldatabase.com/waterfall/[^"]+)"', pm)
+                out.append([n_.group(1).strip() if n_ else None, s_.group(1) if s_ else None, u_.group(1) if u_ else None, lon, lat])
+            return out
+        pts = cached(f"{shared}/wwd_{nm}.json", 30, fetch, f"World Waterfall Database {nm}") or []
+        for n_, s_, u_, lon, lat in pts:
+            n_ = re.sub(r"&amp;", "&", n_ or "").strip()
+            if not n_:
+                continue
+            ok = (s_ or "").lower().startswith("confirm")
+            rows.append(dict(name=n_, alt=[], kind=kind_from_name(n_, "waterfall"), src="WWD", precise=False,
+                             rank=4, nrank=3, note=f"({LAB['wwd']}" + (f", {s_}" if s_ else "") + ")", url=u_, lon=lon, lat=lat,
+                             ref=f"wwd/{u_ or n_}", onstream=ok))
+    notes.append(f"World Waterfall Database: {len(rows)} points from {len(set(states) & set(WWD_STATES))} state files")
+    return _unnamed(rows), notes
+
+
+# ---- USGS falls V2.0
+def usgs_rows(bbox, kind_from_name, cached, shared):
+    import netfetch
+    W, S, E, N = bbox
+
+    def fetch():
+        if "usgs" not in _MEMO:
+            netfetch.wait(1.0, "https://www.sciencebase.gov/")
+            j = netfetch.get("https://www.sciencebase.gov/catalog/item/5e8d2b5982cee42d13466001?format=json&fields=files", headers=_UA, timeout=60).json()
+            f = next(x for x in j["files"] if x["name"].endswith(".geojson"))
+            _MEMO["usgs"] = netfetch.get(f["url"], headers=_UA, timeout=300).json()
+        d = _MEMO["usgs"]
+        out = []
+        for ft in d["features"]:
+            lon, lat = ft["geometry"]["coordinates"][:2]
+            if not (W <= lon <= E and S <= lat <= N):
+                continue
+            p = ft["properties"]
+            hs = [c.get("tallest drop feet") for c in (p.get("characteristics") or []) if isinstance(c, dict)]
+            hs = [h for h in hs if isinstance(h, (int, float)) and h > 0]
+            out.append([p.get("name"), p.get("stream name"), p.get("fall type"), max(hs) if hs else None, lon, lat, p.get("feature id")])
+        return out
+    pts = cached(f"{shared}/usgs_falls_v2.json", 30, fetch, "USGS waterfalls and rapids V2.0") or []
+    rows = []
+    for nm, stream, typ, h, lon, lat, fid in pts:
+        nm = _s(nm)
+        kind = "rapids" if re.search(r"rapid", _s(typ), re.I) else _kind(nm, typ, kind_from_name)
+        if kind == "waterfall" and not nm and not h:
+            pass
+        rows.append(dict(name=nm or None, alt=[], kind=kind, src="USGS falls V2.0", precise=False, rank=4, nrank=3,
+                         note=" ".join(filter(None, [_hi(h) + ("," if h else ""), f"({LAB['usgs']}" + (f"; on {stream}" if _s(stream) else "") + ")"])),
+                         url=None, lon=lon, lat=lat, ref=f"usgs2/{fid}", onstream=False))
+    return _unnamed(rows), [f"USGS falls V2.0: {len(rows)} points, {sum(1 for r in rows if 'ft high' in r['note'])} with a height"]
+
+
+# ---- Georgia's public and private waterfalls lists (gawaterfalls.com's data as ArcGIS Online CSV items: name, creek, county,
+# position, height in feet, page); src differs from the curated gawaterfalls rows' so the merge folds the two
+GA_ITEMS = ("02ace3e6afc04d6aab483a013d71be7b", "f602c574b68d495ba06bcdb436f7fb94")
+
+
+def ga_rows(bbox, states, kind_from_name, cached, shared):
+    if "GA" not in states:
+        return [], []
+    import netfetch, csv
+    W, S, E, N = bbox
+
+    def fetch():
+        out = []
+        for it in GA_ITEMS:
+            netfetch.wait(1.0, "https://www.arcgis.com/")
+            r = netfetch.get(f"https://www.arcgis.com/sharing/rest/content/items/{it}/data", headers=_UA, timeout=120)
+            r.raise_for_status()
+            for c in csv.DictReader(io.StringIO(r.content.decode("utf-8-sig", "replace"))):
+                try:
+                    lat, lon = float(c["Latitude"]), float(c["Longitude"])
+                except (KeyError, ValueError):
+                    continue
+                if W <= lon <= E and S <= lat <= N:
+                    out.append([c.get("Name"), c.get("Creek"), c.get("County Name"), c.get("Height"), c.get("URL"), lon, lat, it[:6]])
+        return out
+    pts = cached(f"{shared}/ga_waterfalls_csv.json", 30, fetch, "Georgia waterfalls lists (gawaterfalls.com)") or []
+    rows = []
+    for nm, creek, county, h, url, lon, lat, it in pts:
+        nm = _s(nm)
+        if not nm:
+            continue
+        hh = _num(re.sub(r"[^\d.]", "", _s(h)) or None)
+        rows.append(dict(name=nm, alt=[], kind=kind_from_name(nm, "waterfall"), src="GA waterfalls list", precise=False, rank=4, nrank=2,
+                         note=" ".join(filter(None, [_hi(hh) + ("," if hh else ""), f"({LAB['ga']}" + (f"; on {_s(creek)}" if _s(creek) else "") + ")"])),
+                         url=_s(url) or None, lon=lon, lat=lat, ref=f"gawf/{it}/{nm}", onstream=True))
+    return _unnamed(rows), [f"Georgia waterfalls lists: {len(rows)} points"]
+
+
+# ---- NHD High Resolution: rapids (FType 431: points, lines, areas) and falls drawn as lines (NHDLine 487), from the HU4
+# files each map already holds (inventory rows 412 and 414); NHDPoint 487 is 02f's own "NHD" source
+def nhd_rows(hu4s, national, bbox, kind_from_name):
+    import os, pyogrio
+    W, S, E, N = bbox
+    rows = []
+    for hu in sorted(hu4s):
+        f = f"{national}/NHD_H_{hu}_HU4_GPKG.gpkg"
+        if not os.path.exists(f):
+            continue
+        have = {l.lower(): l for l in pyogrio.list_layers(f)[:, 0]}
+        for lay, ft in (("nhdline", (487, 431)), ("nhdarea", (431,)), ("nhdpoint", (431,))):
+            if lay not in have:
+                continue
+            g = gpd.read_file(f, layer=have[lay], bbox=(W, S, E, N))
+            if not len(g):
+                continue
+            g.columns = [c.lower() if c != "geometry" else c for c in g.columns]
+            g = g[g.ftype.isin(ft)]
+            for r in g.itertuples():
+                if r.geometry is None or r.geometry.is_empty:
+                    continue
+                pt = r.geometry.representative_point() if lay != "nhdpoint" else r.geometry
+                nm = _s(r.gnis_name)
+                rapid = r.ftype == 431
+                src = "NHD rapids" if rapid else "NHD lines"
+                rows.append(dict(name=nm or None, alt=[], kind="rapids" if rapid else _kind(nm, "", kind_from_name),
+                                 src=src, precise=True, rank=3, nrank=3, note=None, url=None, lon=pt.x, lat=pt.y,
+                                 ref=f"nhdhr/{lay}/{getattr(r, 'permanent_identifier', '') or r.Index}", onstream=True))
+    return _unnamed(rows)
+
+
+def more_rows(bbox, states, kind_from_name, cached, shared):
+    """All the readers above for the area's states: (rows, {source: count}, notes)."""
+    rows, counts, notes = [], {}, []
+    get = A.getter(bbox, cached, shared)
+    for key in SPEC:
+        if A.on(key, states):
+            got = read(key, get, kind_from_name)
+            rows += got
+            counts[key] = len(got)
+    return _unnamed(rows), counts, notes
