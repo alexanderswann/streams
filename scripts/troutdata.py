@@ -89,6 +89,7 @@ Downloads are cached for a week in <area>/_shared/cache (REFRESH=1 forces). A so
 earlier download, with a dated NOTE, and its records' labels and its waters' designation say "(as of <date>)"
 (netfetch.py); only a source never downloaded is left out (_try) or stops the step.
 """
+from urllib.parse import urlparse
 import os, io, re, html, time, datetime as dt, requests, shapely, numpy as np, pandas as pd, geopandas as gpd
 from shapely.geometry import box
 from config import REGIONS, CRS, EPSG, SHARED, NATIONAL, has
@@ -1074,7 +1075,259 @@ def _va_more():
                     for a in js]
         return {"rows": out}
     for a in (_kept("va-alerts", alerts_, "Virginia DWR's alerts", 1) or {}).get("rows", []):
-        _notices.append(dict(state="VA", source="Virginia DWR's alerts", **a))
+        _notices.append(dict(state="VA", source="Virginia DWR's alerts", host=urlparse(VA_ALERTS).hostname, **a))
+
+
+# ---- Pennsylvania: the rest of PFBC's stocking records (gap #11's follow-up, 2026-12-10) ----
+# Read and kept, as Vermont's and Virginia's: stockings into stock_events, layers, lists and pages into stock_plans.
+PFBC_WW_HIST = "https://fbweb.pa.gov/Stocking/WWCWStockingDetailsHistorical_RFP.aspx"
+PFBC_WW_NOW = "https://fbweb.pa.gov/WWCWTroutStockings/Home/StockingResults"
+PFBC_FINGERLING = ("https://www.pa.gov/content/dam/copapwp-pagov/en/fishandboat/documents/fishing/stocking/"
+                   "fingerlingtroutstocking{y}.pdf")
+PFBC_PAGES = {"changes": "https://www.pa.gov/agencies/fishandboat/fishing/stocking/trout-stocking/trout-stocking-program-changes",
+              "factsheet": "https://www.pa.gov/content/dam/copapwp-pagov/en/fishandboat/documents/fishing/stocking/trout-stocking-fact-sheet.pdf",
+              "wwsummary": "https://www.pa.gov/content/dam/copapwp-pagov/en/fishandboat/documents/fishing/stocking/warmcoolstockinghistoricalsummay.pdf"}
+PFBC_LAYERS = (("pfbc_coop_nurseries", "Coop_nurseries/MapServer/0", "cooperative nursery"),
+               ("pfbc_keystone_select", "KeystoneSelect_Waters/MapServer/1", "Keystone Select stocked trout water"),
+               ("pfbc_stocked_lakes_pt", "PFBC_Stocked_Trout_Waters/MapServer/0", "stocked trout lake or pond"),
+               ("pfbc_stocked_waters_pt", "PFBC_Stocked_Trout_Waters/MapServer/1", "stocked trout water (point)"),
+               ("pfbc_fingerling_waters", "PFBC_Stocked_Trout_Waters/MapServer/2", "fingerling stocked water"),
+               ("pfbc_stocked_waters", "PFBC_Stocked_Trout_Waters/MapServer/3", "stocked trout water"),
+               ("pfbc_fingerling_lakes", "PFBC_Stocked_Trout_Waters/MapServer/4", "fingerling stocked lake"))
+PASDA_ARCHIVE = "https://www.pasda.psu.edu/download/pafish/historic/TroutStockedStreams/"
+PASDA_DIR = os.path.join(NATIONAL, "pfbc_archive")
+
+
+def _pa_plan(rows, **kw):
+    for r in rows:
+        _plans.append(dict(state="PA", source=kw.get("source", "PFBC"), year=kw.get("year", THIS_YEAR), water=r.get("water", ""),
+                           where=r.get("where", ""), program=kw.get("program", ""), window=r.get("window", ""),
+                           flags=r.get("flags", ""), species=r.get("species", "")))
+
+
+def _pa_layers():
+    """PFBC's stocking layers other than the newest sections (read by _pa): each feature in the study area a plan row,
+    and the earlier years' stocked sections (TroutStocked<year>: the year's allocation per section)."""
+    g = lambda r, *c: next((str(getattr(r, k)).strip() for k in c if hasattr(r, k) and pd.notna(getattr(r, k)) and str(getattr(r, k)).strip() not in ("", "None")), "")
+    for key, path, prog in PFBC_LAYERS:
+        t = _try(key, f"{PFBC}/{path}")
+        _pa_plan([dict(water=g(r, "WtrName", "GNIS_NAME", "GNIS_Name", "NURSERY_NA"),
+                       where=", ".join(x for x in (f"section {g(r, 'SecNum', 'SectionNum')}" if g(r, "SecNum", "SectionNum") else "",
+                                                   g(r, "SPONSOR_NA"), (g(r, "County", "COUNTY") + " County") if g(r, "County", "COUNTY") else "",
+                                                   g(r, "Limits")) if x),
+                       window=("year round" if g(r, "Year_Round") in ("Y", "Yes", "1") else
+                               ("early opening" if g(r, "Early_Open") in ("Y", "Yes", "1") else g(r, "OPEN_DATE"))),
+                       flags="; ".join(x for x in (g(r, "Reg_Name", "Spec_Reg"), g(r, "EarlyOpen_Desc", "EarlyOpen_Desc")) if x),
+                       species=", ".join(f"{g(r, c)} {n}" for c, n in (("TotalBrook", "brook"), ("TotalBrown", "brown"), ("TotalRainbow", "rainbow"),
+                                                                         ("TotalRainb", "rainbow")) if g(r, c) not in ("", "0")))
+                  for r in t.itertuples()] if len(t) else [], source="PFBC map services", year=THIS_YEAR, program=prog)
+    # PFBC's hatcheries (a Penn State ArcGIS Online item: warm, cool and trout culture), by the item's own service
+    try:
+        item = netfetch.last_good("pfbc-hatcheries-item", lambda: netfetch.fetch(
+            "GET", "https://www.arcgis.com/sharing/rest/content/items/b569e5c3aee64892a0af40ac06dcfb9d?f=json", headers=UA, timeout=60).json(),
+                                  "PFBC's hatcheries item")
+        h = _try("pfbc_hatcheries", f"{item['url'].rstrip('/')}/0") if item.get("url") else _EMPTY
+        _pa_plan([dict(water=g(r, "FULL_NAME", "NAME"), where=g(r, "COUNTY") + " County",
+                       flags=", ".join(n for c, n in (("TROUT", "trout"), ("WARM_COOL", "warm/cool water"), ("STEEL_SALM", "steelhead/salmon"))
+                                       if g(r, c).lower() == "y"), species="") for r in h.itertuples()] if len(h) else [],
+                 source="PFBC hatcheries (Penn State item)", year=2023, program="hatchery")
+    except (requests.RequestException, RuntimeError, ValueError, KeyError):
+        pass
+    try:
+        names = netfetch.last_good("pfbc-services", lambda: [s["name"].split("/")[-1] for s in netfetch.fetch(
+            "GET", f"{PFBC}?f=json", headers=UA, timeout=60).json()["services"]], "PFBC's list of services")
+    except (requests.RequestException, RuntimeError, ValueError, KeyError):
+        return
+    yrs = {int(m.group(1)): n for n in names if (m := re.fullmatch(r"TroutStocked(?:Sections)?_?(\d{4})", n))}
+    for y, svc in sorted(yrs.items()):
+        if y == max(yrs):
+            continue                               # the newest year is _pa's
+        try:
+            lid = netfetch.fetch("GET", f"{PFBC}/{svc}/MapServer?f=json", headers=UA, timeout=60).json()["layers"][0]["id"]
+        except (requests.RequestException, RuntimeError, ValueError, KeyError, IndexError):
+            continue
+        t = _try(f"pfbc_stocked_{y}", f"{PFBC}/{svc}/MapServer/{lid}")
+        for r in t.itertuples() if len(t) else []:
+            n = lambda c: int(float(getattr(r, c))) if hasattr(r, c) and pd.notna(getattr(r, c)) else 0
+            _pa_plan([dict(water=g(r, "WtrName"), where=f"section {g(r, 'SecNum')}, {g(r, 'County')} County",
+                           flags=g(r, "Description", "Reg_Name"),
+                           species=f"{n('TotalAdultStocked_minusBrood')} adults ({n('TotalBrownStocked')} brown, {n('TotalRainbowStocked')} rainbow, "
+                                   f"{n('TotalBrookStocked')} brook, {n('TotalGoldenStocked')} golden)")],
+                     source=f"PFBC {svc}", year=y, program="annual allocation per section")
+
+
+def _pa_fingerling():
+    """PFBC's fingerling trout stocking schedule PDFs (2020 on): a section's week-of date and the species marked
+    (BRK brook, BRO brown, RB rainbow, GD golden: read by the column the X is in), meeting place and upper limit."""
+    import io as io_, pypdf
+    for y in range(2020, THIS_YEAR + 1):
+        def pdf_(y=y):
+            time.sleep(3)
+            raw = netfetch.request("GET", PFBC_FINGERLING.format(y=y), headers=UA, timeout=(20, 120))
+            if raw.status_code == 404:
+                return {"rows": []}
+            if raw.status_code != 200:
+                raise RuntimeError(f"PFBC's fingerling schedule {y}: HTTP {raw.status_code}")
+            out = []
+            for pg in pypdf.PdfReader(io_.BytesIO(raw.content)).pages:
+                hdr = None
+                for l in (pg.extract_text(extraction_mode="layout") or "").splitlines():
+                    if re.search(r"\bCounty\s+Water\s+Sec\b.*\bBRK\b", l):          # the columns' places: BRK BRO RB GD
+                        hdr = {n: l.index(n) for n in ("BRK", "BRO", "RB", "GD") if n in l}
+                        continue
+                    m = re.match(r"^\s*(.+?)\s{2,}(\d+)\s+wk of (\d{1,2}/\d{1,2}/\d{4})\s+(.*)$", l) or \
+                        re.match(r"^\s*(.+?)\s{2,}(\d+)\s+(\d{1,2}/\d{1,2}/\d{4})\s+(.*)$", l)
+                    if not m or not hdr:
+                        continue
+                    xs = [i_ for i_, ch in enumerate(l) if ch == "X"]
+                    sp = [n for n, hx in hdr.items() for x in xs if abs(hx - x) <= 3]
+                    rest = re.sub(r"\s+", " ", m.group(4).replace("X", " ", 1)).strip()
+                    mt = re.match(r"^(.*?) (\d{1,2}:\d{2}) ?(.*)$", rest)
+                    cw = re.split(r"\s{2,}", m.group(1).strip())
+                    out.append(dict(cw=cw[0] if len(cw) > 1 else m.group(1), water=cw[1] if len(cw) > 1 else "", sec=m.group(2),
+                                    date=m.group(3), meet=mt.group(1) if mt else rest, upper=mt.group(3) if mt else "", sp=sp))
+            return {"rows": out}
+        d = _kept(f"pfbc-fingerling-v2-{y}", pdf_, f"PFBC's fingerling stocking schedule ({y})", 7 if y == THIS_YEAR else 10 ** 6)
+        names = {"BRK": "brook trout", "BRO": "brown trout", "RB": "rainbow trout", "GD": "golden rainbow trout"}
+        for r in (d or {}).get("rows", []):
+            water = r["water"] or r["cw"]
+            when = pd.to_datetime(r["date"], format="%m/%d/%Y", errors="coerce")
+            _events.append(dict(state="PA", source="PFBC's fingerling trout stocking schedule", water=water.strip(),
+                                where=f"section {r['sec']}: {r['meet']}; from {r['upper']}".strip(),
+                                date=when.strftime("%Y-%m-%d") if pd.notna(when) else str(y),
+                                species=", ".join(names[s] for s in r["sp"]) or "trout", number=np.nan,
+                                status="planned" if y == THIS_YEAR else "actual"))
+
+
+def _pa_warmwater():
+    """PFBC's warmwater and coolwater stockings (none of them trout but the Lake Erie browns and steelhead): the
+    historical report by county, 2000 on, every species (each water's limits and its yearly stockings by species,
+    lifestage and number), and this year's by county."""
+    counties = []
+    f = os.path.join(os.path.normpath(os.path.join(NATIONAL, "..", "..", "seed", "pfbc")), "pfbc_schedule_2026.csv")
+    if os.path.exists(f):
+        counties = sorted(set(pd.read_csv(f, usecols=["county"], dtype=str).county))
+    for c in counties:
+        def hist_(c=c):
+            time.sleep(3)
+            g = netfetch.request("GET", PFBC_WW_HIST, headers=UA, timeout=(20, 120))
+            hid = {k: html.unescape(v) for k, v in re.findall(r'<input type="hidden" name="([^"]+)" id="[^"]*" value="([^"]*)"', g.text)}
+            r = netfetch.request("POST", PFBC_WW_HIST, headers=UA, cookies=g.cookies, timeout=(20, 300), data={
+                **hid, "DropDownList1": c, "ddlFrom": "2000      ", "ddlTo": f"{THIS_YEAR}      ", "DropDownList2": "All Species",
+                "btnCtySel": "Go"})
+            if r.status_code != 200 or "Body of Water" not in r.text:
+                if r.status_code == 200 and "Search Results" in r.text or r.status_code == 200 and "No " in r.text:
+                    return {"rows": []}            # a county with no warmwater stockings answers without a table
+                raise RuntimeError(f"PFBC's warmwater history for {c} County: no results page")
+            t, out = r.text, []
+            marks = [m.start() for m in re.finditer(r'id="GridView1_Label4_\d+"', t)]
+            for n, a in enumerate(marks):
+                seg = t[max(0, a - 400): marks[n + 1] - 400 if n + 1 < len(marks) else len(t)]
+                w = re.findall(r'<td><font[^>]*>([^<]+)</font></td>\s*<td>', t[max(0, a - 400):a])
+                up = re.search(r'Label4_\d+"[^>]*>([^<]*)</span>', t[a:a + 600])
+                lo = re.search(r'Label5_\d+"[^>]*>([^<]*)</span>', t[a:a + 1500])
+                kids = re.findall(r'<td><font[^>]*>\s*(\d{4})\s*</font></td><td><font[^>]*>([^<]*)</font></td><td><font[^>]*>([^<]*)</font></td><td[^>]*><font[^>]*>\s*(?:<span[^>]*>)?\s*([\d,]+)\s*(?:</span>)?\s*</font></td>',
+                                  t[a: marks[n + 1] - 400 if n + 1 < len(marks) else len(t)])
+                if w:
+                    out.append(dict(water=html.unescape(w[-1]).strip(), upper=(up.group(1).strip(" :") if up else ""),
+                                    lower=(lo.group(1).strip(" :") if lo else ""),
+                                    rows=[[y, html.unescape(s).strip(), html.unescape(l).strip(), n_.replace(",", "")] for y, s, l, n_ in kids]))
+            return {"rows": out}
+        d = _kept(f"pfbc-ww-history-v2-{_wkey(c).replace(' ', '-')}", hist_, f"PFBC's warmwater stocking history ({c} County)", 30)
+        for w in (d or {}).get("rows", []):
+            for y, sp, ls, n in w["rows"]:
+                _events.append(dict(state="PA", source="PFBC's warmwater and coolwater stocking history", water=w["water"],
+                                    where=", ".join(x for x in (c + " County", f"{w['upper']} to {w['lower']}".strip(" to")) if x),
+                                    date=y, species=f"{sp} ({ls})", number=pd.to_numeric(n, errors="coerce"), status="actual"))
+        def now_(c=c):
+            time.sleep(3)
+            r = netfetch.request("POST", PFBC_WW_NOW, headers=UA, json={"County": c, "Species": "All Species"}, timeout=(20, 120))
+            if r.status_code != 200:
+                raise RuntimeError(f"PFBC's warmwater schedule for {c} County: HTTP {r.status_code}")
+            tb = r.text[:r.text.find("Warmwater Coldwater")] if "Warmwater Coldwater" in r.text else r.text
+            rows = []
+            for blk in tb.split('<div class="row table-bordered"')[1:]:        # a water per row: name, limits, species, lifestage
+                sp = [html.unescape(x).strip() for x in re.findall(r'<span aria-hidden="true">(.*?)</span>', blk, re.S)]
+                if len(sp) >= 5:
+                    ll = re.findall(r'aria-label="(Upper|Lower) Limit location is ([^"]*)"', blk)
+                    rows.append([sp[0], sp[1] or (dict(ll).get("Upper", "").strip()), sp[2] or (dict(ll).get("Lower", "").strip()), sp[3], sp[4]])
+            return {"rows": rows}
+        d = _kept(f"pfbc-ww-now-v2-{_wkey(c).replace(' ', '-')}", now_, f"PFBC's warmwater stockings this year ({c} County)", 7)
+        for w_, up, lo, sp, ls in (d or {}).get("rows", []):
+            _events.append(dict(state="PA", source="PFBC's warmwater and coolwater stockings (this year)", water=w_,
+                                where=f"{c} County; {up} to {lo}".replace(" to  ", ""), date=str(THIS_YEAR),
+                                species=f"{sp} ({ls})", number=np.nan, status="planned"))
+
+
+def _pa_text_pages():
+    """PFBC's program-changes page and two PDFs (the trout stocking fact sheet, the warmwater/coolwater historical
+    summary): their lines kept as stock_plans rows, for reading later (statewide totals and the year's changes)."""
+    import io as io_, pypdf
+    for k, url in PFBC_PAGES.items():
+        def get_(url=url, k=k):
+            time.sleep(3)
+            r = netfetch.request("GET", url, headers=UA, timeout=(20, 120))
+            if r.status_code != 200:
+                raise RuntimeError(f"PFBC's {k} page: HTTP {r.status_code}")
+            if url.endswith(".pdf"):
+                L = [l.strip() for pg in pypdf.PdfReader(io_.BytesIO(r.content)).pages for l in (pg.extract_text() or "").splitlines() if l.strip()]
+            else:
+                L = _page_lines(r.text)
+                i = next((n for n, l in enumerate(L) if l.startswith("Trout Stocking Program Changes")), 0)
+                L = L[i + 1:]
+            return {"lines": L}
+        d = _kept(f"pfbc-page-{k}", get_, f"PFBC's {k} page", 30)
+        for l in (d or {}).get("lines", []):
+            _plans.append(dict(state="PA", source=f"PFBC {k}", year=THIS_YEAR, water="", where=l[:300], program="text",
+                               window="", flags="", species=""))
+
+
+def _pa_archive():
+    """PASDA's archive of PFBC's trout stocked stream layers (2008 on): each year's zip downloaded once, kept for good
+    in data/raw/_national/pfbc_archive, and read into stock_plans (water, section, county). Paced; not refetched."""
+    os.makedirs(PASDA_DIR, exist_ok=True)
+    try:
+        listing = netfetch.last_good("pasda-pfbc-archive", lambda: {"html": netfetch.get(PASDA_ARCHIVE, headers=UA, timeout=(20, 60)).text},
+                                     "PASDA's PFBC trout stocked streams archive")["html"]
+    except (requests.RequestException, RuntimeError, ValueError):
+        return
+    for name in sorted(set(re.findall(r'HREF="[^"]*/([^"/]+\.zip)"', listing))):
+        path = os.path.join(PASDA_DIR, name)
+        if not os.path.exists(path):
+            try:
+                time.sleep(4)
+                raw = netfetch.get(PASDA_ARCHIVE + name, headers=UA, timeout=(20, 300)).content
+                with open(path + ".tmp", "wb") as f:
+                    f.write(raw)
+                os.replace(path + ".tmp", path)
+            except (requests.RequestException, RuntimeError, OSError) as e:
+                print(f"NOTE: PASDA's {name} not downloaded ({netfetch._short(e)})")
+                continue
+        yr = re.search(r"(20\d\d)", name)
+        try:
+            gdf = gpd.read_file(f"zip://{path}")
+        except Exception as e:                           # noqa: BLE001 (a file this reader can't open: noted, kept)
+            print(f"NOTE: PASDA's {name} not read ({str(e)[:80]})")
+            continue
+        col = lambda *c: next((k for k in gdf.columns if k.lower() in c), None)
+        w_, s_, c_ = col("wtrname", "waterway", "name", "stream_nam", "stream_name"), col("secnum", "sectionnum", "section"), col("county")
+        _pa_plan([dict(water=str(getattr(r, w_, "") or ""), where=", ".join(x for x in (
+                        f"section {getattr(r, s_)}" if s_ and pd.notna(getattr(r, s_)) else "",
+                        f"{getattr(r, c_)} County" if c_ and pd.notna(getattr(r, c_)) else "") if x))
+                  for r in gdf.itertuples()] if w_ else [], source=f"PASDA archive {name}", year=int(yr.group(1)) if yr else THIS_YEAR,
+                 program="stocked stream section (archive)")
+
+
+def _pa_more():
+    """Everything of PFBC's stocking records the map doesn't place: see the section's header."""
+    for fn in (_pa_layers, _pa_fingerling, _pa_warmwater, _pa_text_pages, _pa_archive):
+        try:
+            fn()
+        except netfetch.NetworkDown:
+            raise
+        except Exception as e:                           # noqa: BLE001 (one source's fault doesn't stop the others)
+            print(f"NOTE: PFBC's {fn.__name__[4:]} not read ({type(e).__name__}: {str(e)[:100]})")
+
 
 # ---- Virginia ----
 VA = "https://services.dwr.virginia.gov/arcgis/rest/services/HUB_Layers"
@@ -2213,6 +2466,7 @@ def _pfbc_dated(counties):
 
 def _pa():
     ev, wa = [], []
+    _pa_more()           # PFBC's other stocking layers, lists, forms and archive: kept, not placed
     a = fetch("pa_class_a", PA_CLASS_A, fields="WtrName,Fishery")
     if len(a):
         # Fishery: "Brown", "Brook", "Mixed Brook/Brown", "Wild Brown Trout Fishery"
@@ -3114,7 +3368,12 @@ def _attach_plan_notice(out):
                 # (DWR's alert pages carry the title only today: the title is the first sentence)
                 for sent in re.split(r"(?<=[.!?])\s+", re.sub(r"\s+", " ", f"{n.get('title', '')}. {n.get('text', '')}")):
                     if pat.search(re.sub(r"[^A-Za-z ]", "", sent)) and re.search(_NOTICE_WORDS, sent):
-                        hits.append([n["date"], n["title"], sent.strip(" .")[:240], n.get("link", "")])
+                        # the link only on the agency's own domain: the host the notice feed was read from (n["host"],
+                        # taken from the source's URL), over https
+                        lk = n.get("link", "")
+                        u_ = urlparse(lk)
+                        hits.append([n["date"], n["title"], sent.strip(" .")[:240],
+                                     lk if u_.scheme == "https" and u_.hostname and u_.hostname == n.get("host") else ""])
                         break
         ntc.append(json.dumps(hits[:2]) if hits else None)
     return out.assign(nxt=nxt, ntc=ntc)
