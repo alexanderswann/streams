@@ -345,6 +345,22 @@ for r_ in _ag:
     add(**r_)
     SRC_LABEL.setdefault(r_["src"], agencyfalls.LABEL["SARP" if r_["src"].startswith("SARP:") else r_["src"]])
 print(f"agency inventories: {_ag_n}; " + "; ".join(_ag_notes))
+# the second batch: small state/county/park lists, swimming-hole listings, the World Waterfall Database's state files and
+# USGS's falls V2.0 (agencyfalls2.py; follow-up falls-barriers-2)
+import agencyfalls2
+_ag2, _ag2_n, _ag2_notes = agencyfalls2.more_rows((W, S, E, N), _ag_states, kind_from_name, cached, SHARED)
+_w, _wn = agencyfalls2.wwd_rows((W, S, E, N), _ag_states, kind_from_name, cached, SHARED)
+_u, _un = agencyfalls2.usgs_rows((W, S, E, N), kind_from_name, cached, SHARED)
+_nh_all = agencyfalls2.nhd_rows({h for R in REGIONS.values() for h in R["hu4"]}, NATIONAL, (W, S, E, N), kind_from_name)
+# NHD HR's unnamed rapids (FType 431) are stored, not drawn: hundreds of places on a map's rivers (lexington_va 727)
+pd.DataFrame([r_ for r_ in _nh_all if r_["src"] == "NHD rapids"]).drop(columns=["alt", "note", "url", "precise", "rank", "nrank"], errors="ignore").to_csv(f"{SHARED}/nhd_hr_rapids.csv", index=False)
+_nh = [r_ for r_ in _nh_all if r_["src"] != "NHD rapids" or r_["name"]]
+_g, _gn = agencyfalls2.ga_rows((W, S, E, N), _ag_states, kind_from_name, cached, SHARED)
+_ag2_n.update({"WWD": len(_w), "USGS falls V2.0": len(_u), "GA waterfalls list": len(_g), "NHD HR rapids and falls lines": len(_nh)})
+for r_ in _ag2 + _w + _u + _g + _nh:
+    add(**r_)
+    SRC_LABEL.setdefault(r_["src"], agencyfalls2.SRC_LABELS[r_["src"]])
+print(f"more inventories: {_ag2_n}; " + "; ".join(_ag2_notes + _wn + _un + _gn))
 
 os.makedirs(GNIS_DIR, exist_ok=True)
 def gnis_file(name, url):
@@ -387,19 +403,22 @@ for st in GNIS_STATES:
 # ---- Wikidata ----
 def wikidata():
     # classes (checked 2026-11-19): Q34038 waterfall (with its subclasses: cascade, plunge, ...), Q695793 rapids,
-    # Q7658373 swimming hole
+    # Q7658373 swimming hole. Kept in the stored copy too, and not drawn as falls (follow-up falls-barriers-2, inventory
+    # row 432): Q150784 canyon, Q3699460 defile, Q1358604 pothole, Q1422407 plunge pool
     sparql = f"""SELECT ?item ?itemLabel ?coord ?article ?cls WHERE {{
       SERVICE wikibase:box {{ ?item wdt:P625 ?coord .
         bd:serviceParam wikibase:cornerSouthWest "Point({W} {S})"^^geo:wktLiteral .
         bd:serviceParam wikibase:cornerNorthEast "Point({E} {N})"^^geo:wktLiteral . }}
-      ?item wdt:P31/wdt:P279* ?cls . VALUES ?cls {{ wd:Q34038 wd:Q695793 wd:Q7658373 }}
+      ?item wdt:P31/wdt:P279* ?cls . VALUES ?cls {{ wd:Q34038 wd:Q695793 wd:Q7658373 wd:Q150784 wd:Q3699460 wd:Q1358604 wd:Q1422407 }}
       OPTIONAL {{ ?article schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> }}
       SERVICE wikibase:label {{ bd:serviceParam wikibase:language "en". }} }}"""
     r = netfetch.fetch("GET", "https://query.wikidata.org/sparql", params={"query": sparql, "format": "json"},
                        headers={**UA, "Accept": "application/sparql-results+json"}, timeout=180)
     return r.json()["results"]["bindings"]
 seen_q = set()
-for x in cached(f"{SHARED}/wikidata_falls.json", 30, wikidata, "Wikidata falls") or []:
+for x in cached(f"{SHARED}/wikidata_falls.json", 30, wikidata, "Wikidata falls", tag="classes2") or []:
+    if x.get("cls", {}).get("value", "").rsplit("/", 1)[-1] in ("Q150784", "Q3699460", "Q1358604", "Q1422407"):
+        continue                        # stored, not drawn (canyons and gorges are whole valleys, not falls)
     lon, lat = map(float, x["coord"]["value"].replace("Point(", "").replace(")", "").split())
     qid = x["item"]["value"].rsplit("/", 1)[1]
     n = x["itemLabel"]["value"]

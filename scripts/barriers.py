@@ -61,6 +61,15 @@ L = {
                     "BRDG_NBR,FTR_INTRSC,F_CARRIED", "1=1"),
     "ncdot_culverts": ("https://gis11.services.ncdot.gov/arcgis/rest/services/NCDOT_Structures/MapServer/2",
                        "BRDG_NBR,FTR_INTRSC,F_CARRIED", "1=1"),
+    # follow-up falls-barriers-2 (2026-12-10)
+    "yct_mt_all": ("https://fwp-gis.mt.gov/arcgis/rest/services/fish/yctStatus/FeatureServer/3",
+                   "OBJECTID,BARID,GNIS_NAME,BARRIERTYPEDESC,BARRIERBLOCKAGEDESC,UPDATEDATE", "1=1"),
+    "tu_nc_all": ("https://services1.arcgis.com/754BERmVIq3RqSf8/arcgis/rest/services/survey123_93ca8c1f60c64f10865ce9d46e31ed12_results/FeatureServer/1",
+                  "objectid,streamname,droptobottom,droptosurface,pooldepth,tiered,CreationDate", "1=1"),
+    "md_block": ("https://mdgeodata.md.gov/imap/rest/services/Biota/MD_LivingResources/FeatureServer/0",
+                 "OBJECTID,CODE,STREAM,TRIBUTARY,LOCATION,STRUCT__TY", "1=1"),
+    "pa_breach": ("https://gis.dep.pa.gov/depgisprd/rest/services/WaterwaysEngineeringWetlands/BWEW_PAHistoricAndBreachedDams/FeatureServer/0",
+                  "OBJECTID,DAM_ID,DAM_NAME,YEAR_COMPLETED,STATUS_CODE,HEIGHT", "1=1"),
 }
 WDFW = "https://geodataservices.wdfw.wa.gov/arcgis/rest/services/ApplicationServices/FP_Sites/MapServer"
 WDFW_LAYERS = {1: "partial", 2: "complete", 3: "unknown", 4: "diversion", 5: "natural verified", 6: "natural"}
@@ -69,14 +78,17 @@ for _i in WDFW_LAYERS:
                        "BarrierCorrectionYearsText,FormLinkURL", "1=1")
 STATES = {"odfw_all": ("OR",), "blm_or_all": ("OR", "WA"), "cdfw_pad_all": ("CA",), "massdot": ("MA",),
           "ma_sxp": ("MA",), "ma_der": ("MA",), "ncdot_pipes": ("NC",), "ncdot_culverts": ("NC",),
+          "yct_mt_all": ("MT", "WY", "ID"), "tu_nc_all": ("NC",), "md_block": ("MD",), "pa_breach": ("PA",),
           **{f"wdfw_{i}": ("WA",) for i in WDFW_LAYERS}}
 LABEL = {"SARP": "National Aquatic Barrier Inventory (SARP/USFWS)", "USFS": "USFS aquatic organism passage",
          "WDFW": "WDFW fish passage barrier inventory", "ODFW": "ODFW fish passage barrier inventory",
          "BLM OR": "BLM Oregon fish passage barriers", "CDFW": "CDFW Passage Assessment Database",
          "MassDOT": "MassDOT culvert inventory", "MA SXP": "USGS & UMass Massachusetts stream crossings",
-         "MA DER": "MA Division of Ecological Restoration", "NCDOT": "NCDOT structure inventory"}
+         "MA DER": "MA Division of Ecological Restoration", "NCDOT": "NCDOT structure inventory",
+         "MT FWP": "Montana FWP Yellowstone cutthroat barriers", "TU NC": "Trout Unlimited 2023 natural barrier survey, NC",
+         "MD DNR": "Maryland DNR fish blockage locations", "PA DEP": "PA DEP historic and breached dams"}
 # the order a barrier's status is taken in when its layers disagree: field surveys first, inventories last
-TRUST = ["USFS", "WDFW", "ODFW", "BLM OR", "CDFW", "SARP", "MA DER", "MassDOT", "MA SXP", "NCDOT"]
+TRUST = ["USFS", "WDFW", "ODFW", "BLM OR", "CDFW", "MT FWP", "TU NC", "MD DNR", "SARP", "PA DEP", "MA DER", "MassDOT", "MA SXP", "NCDOT"]
 KNOWN = {"complete", "partial", "passable", "removed"}
 
 
@@ -321,6 +333,36 @@ def read_all(bbox, states, shared):
         take(key, lambda r, k=k, key=key: _row("NCDOT", k, "unknown", None, _s(r.FTR_INTRSC).title(), None, None,
                                                f"{key.split('_')[1][:-1]} under {_s(r.F_CARRIED).title() or 'a road'}",
                                                None, r.geometry, f"ncdot/{r.BRDG_NBR}"))
+
+    def yct(r):
+        typ = _s(r.BARRIERTYPEDESC)
+        k = "cascade" if re.search(r"(?i)cascade", typ) else kind_of(typ, "natural barrier")
+        if k not in NATURAL and re.search(r"(?i)waterfall|bedrock|velocity|flow|debris", typ):
+            k = "fall" if re.search(r"(?i)waterfall", typ) else "natural barrier"
+        built = bool(re.search(r"(?i)culvert|diversion|dam|restoration barrier", typ))
+        k = k if not built or k not in NATURAL else "crossing"
+        return _row("MT FWP", k, "complete" if re.search(r"(?i)complete|total|full", _s(r.BARRIERBLOCKAGEDESC)) else
+                    status(_s(r.BARRIERBLOCKAGEDESC)), _s(r.GNIS_NAME) if re.search(r"(?i)fall|cascade", _s(r.GNIS_NAME)) else None,
+                    r.GNIS_NAME, None, r.UPDATEDATE, "; ".join(filter(None, [typ.lower(), _s(r.BARRIERBLOCKAGEDESC).lower()])),
+                    None, r.geometry, f"mtfwp/{r.BARID}")
+    take("yct_mt_all", yct)
+
+    def tunc(r):
+        h = _num(r.droptosurface) or _num(r.droptobottom)
+        pool = _num(r.pooldepth)
+        return _row("TU NC", "fall", "unknown", None, r.streamname, h, r.CreationDate,
+                    "drop measured in the field (2023)" + (f"; pool {pool:g} ft deep" if pool else ""), None, r.geometry,
+                    f"tunc/{r.objectid}")
+    take("tu_nc_all", tunc)
+    take("md_block", lambda r: _row("MD DNR", kind_of(r.STRUCT__TY, "crossing"), "unknown", None, r.STREAM, None, None,
+                                    "; ".join(filter(None, [_s(r.STRUCT__TY).lower(), _s(r.LOCATION)])), None, r.geometry,
+                                    f"mddnr/{r.CODE or r.OBJECTID}"))
+    # the whole set is dams "no longer operational"; the codes carry no domain: B... breached and RA removed taken as
+    # gone, NB left out (not built), the rest unknown (a remnant may still stand)
+    take("pa_breach", lambda r: None if _s(r.STATUS_CODE) == "NB" else _row(
+        "PA DEP", "dam", "removed" if _s(r.STATUS_CODE).startswith("B") or _s(r.STATUS_CODE) == "RA" else "unknown",
+        r.DAM_NAME, None, _num(r.HEIGHT), r.YEAR_COMPLETED, "historic or breached dam (no longer operating)", None, r.geometry,
+        f"padep/{r.DAM_ID}"))
     return pd.DataFrame(rows), n
 
 
