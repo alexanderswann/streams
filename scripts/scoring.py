@@ -283,7 +283,7 @@ def dam_of(s):
 
 SIDE_EVIDENCE = ("flow", "water", "water_class", "water_rule", "water_by_gauge", "flow_src", "dry_cfs", "dry_cfs_drought",
                  "flow_years", "below_dam", "below_div", "div_gauge", "div_share", "div_years", "div_water", "green_p90",
-                 "green_p90_max", "green_sur", "green_water", "gauge_site", "gauge_name", "gauge_share", "gauge_summers",
+                 "green_dry", "green_p90_max", "green_sur", "green_water", "gauge_site", "gauge_name", "gauge_share", "gauge_summers",
                  "gauge_years", "gauge_area_km2", "gauge_m", "gauge_below", "tailwater", "model_class", "water_floor")
 
 
@@ -713,6 +713,12 @@ def score(s, left_out=None):
         bare &= cls.isin(["year-round", "usually flows", "seasonal"]) & src.isin(["model", "scaled"]) & (water > GREEN_SEASONAL + 1e-9)
     else:
         bare = pd.Series(False, index=s.index)
+    # the test's result is kept on every reach with greenness data (green_dry), in every area; it lowers a class only where
+    # the area has the late_summer_green source (LA, Jackson: the rule was measured there; 2026-12-10, the overview: store
+    # it elsewhere, change no class, until the downgrade is put to the user)
+    bare_test = bare.copy()
+    if not has("late_summer_green"):
+        bare = pd.Series(False, index=s.index)
     water, cls2[bare], rule[bare] = water.where(~bare, GREEN_SEASONAL), "seasonal", "bare channel"
     gsh = num(s, "gauge_share")
     gwt = 0.05 + 0.95 * gsh
@@ -830,6 +836,7 @@ def score(s, left_out=None):
     s.loc[changed, "water_class"] = cls2[changed]
     s["water_rule"] = rule.where(rule.ne("") & ~by_gauge, None)
     s["water_by_gauge"] = by_gauge
+    s["green_dry"] = bare_test.astype(object).where(green.notna(), None)    # would the bare-channel test mark it seasonal
     if by_gauge.any():
         s.loc[by_gauge, "water_class"] = np.where(gw[by_gauge] <= 0.2, "mostly dry", "seasonal")
     s["thermal"] = thermal.round(2)

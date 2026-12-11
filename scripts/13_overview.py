@@ -245,8 +245,7 @@ _page_file = lambda f_: open(os.path.join(os.path.dirname(os.path.abspath(__file
 html = html.replace("__PHONE_CSS__", _page_file("map_phone.css")).replace("__PHONE_JS__", _page_file("map_phone.js"))
 # the Copernicus credit (flowlib.SENTINEL_CREDIT) where an area shown here has the late_summer_green source
 from flowlib import SENTINEL_CREDIT
-html = html.replace("__SENTINEL__", " · " + SENTINEL_CREDIT if any("late_summer_green" in AREAS[a["key"]].get("sources", ())
-                                                                  for a in areas) else "")
+html = html.replace("__SENTINEL__", " · " + SENTINEL_CREDIT)       # every area keeps the greenness (2026-12-10)
 with open(f"{OUT}/index.html", "w", encoding="utf-8") as f:
     f.write(html)
 print(f"{OUT}/index.html: {len(areas)} areas ({', '.join(a['key'] for a in areas)}), {len(html) / 1e6:.1f} MB")

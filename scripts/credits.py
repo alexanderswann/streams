@@ -214,9 +214,9 @@ SOURCES = [
       "European Union, Copernicus programme (ESA); the copy on AWS by Element 84",
       "https://registry.opendata.aws/sentinel-2-l2a-cogs/",
       f"Satellite images at 10 m; the maps read their late-summer greenness (NDVI) in {_years(GREEN_YEARS)}.",
-      "How green each channel stays in late summer: a bare channel the flow model rates as flowing is marked "
-      "near-certainly dry (LA and Jackson, where summer drought browns the slopes).",
-      "src:late_summer_green",
+      "How green each channel stays in late summer, shown in each creek's popup on every map; a bare channel the "
+      "flow model rates as flowing is marked near-certainly dry only in LA and Jackson, where summer drought browns the slopes.",
+      "all",
       "Free, full and open use under EU law: it may be reproduced, shared, adapted and combined, with the notice "
       "below.", "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
       f"Contains modified Copernicus Sentinel data {_span(GREEN_YEARS)}", hosts=("earth-search.aws.element84.com",)),

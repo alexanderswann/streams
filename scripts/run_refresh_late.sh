@@ -28,7 +28,7 @@ cd $clone/scripts || exit 1
 PY=../.venv/bin/python
 unset NET_FAIL http_proxy https_proxy HTTP_PROXY HTTPS_PROXY GDAL_HTTP_PROXY      # online: the point of the refresh
 export PYTHONDONTWRITEBYTECODE=1
-NET_STEPS=(07_road_closures 08_hike 09_drive 11_context watertemp 11e_coverage)
+NET_STEPS=(07_road_closures 08_hike 09_drive 11_context 11g_stored watertemp 11e_coverage)
 NET_PAUSE=${NET_PAUSE:-120}
 maps=(${(@)@:#adk_*} ${(@M)@:#adk_*})                               # the Adirondack maps last,
 (( ${maps[(Ie)adk_northwest]} )) && maps=(${maps:#adk_northwest} adk_northwest)   # adk_northwest last of all
@@ -84,6 +84,7 @@ steps() {
     rm -rf $keep
   fi
   run $a "" 11_context || return 1
+  run $a "" 11g_stored || echo "NOTE $a: no stored context layers this build (11g_stored.py failed; it left no old ones)" >> $LOG
   run $a "" watertemp || echo "NOTE $a: no water-temperature fit; the thermal term stays neutral" >> $LOG
   if grep -q 11b_calendar run_late.sh; then
     run $a "" 11b_calendar || echo "NOTE $a: no trout calendar; the popups show none" >> $LOG

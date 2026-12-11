@@ -373,8 +373,7 @@ html = html.replace("__SPECS_JS__", _page_file("map_specs.js"))      # the specs
 html = html.replace("__LAYER_ORDER_JS__", _page_file("layer_order.js")).replace("__SITE__", SITE)   # the switches' order
 # the Copernicus credit (flowlib.SENTINEL_CREDIT) where an area in the file has the late_summer_green source
 from flowlib import SENTINEL_CREDIT
-html = html.replace("__SENTINEL__", " · " + SENTINEL_CREDIT if any("late_summer_green" in AREAS[a["key"]].get("sources", ())
-                                                                  for a in areas) else "")
+html = html.replace("__SENTINEL__", " · " + SENTINEL_CREDIT)       # every area keeps the greenness (2026-12-10)
 html = html.replace("__AREAS__", json.dumps(areas, separators=(",", ":"))).replace("__BLOBS__", "\n".join(blobs))
 path = f"{OUT}/stream_maps_all.html"
 with open(path, "w", encoding="utf-8") as f:

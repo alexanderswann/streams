@@ -77,9 +77,10 @@ if known_falls.src.str.contains("Overture Maps", regex=False).any():
                        "notice</a>)")
 # Sentinel-2's late-summer greenness (02g_greenness.py) goes into the summer flow classes and the fish score where the
 # area has it: the Copernicus terms ask for their credit (2026-11-24)
-if has("late_summer_green"):
-    from flowlib import SENTINEL_CREDIT
-    LBL["credits"] += " · " + SENTINEL_CREDIT
+# (every area since 2026-12-10: the greenness is kept and shown in the popups everywhere; only LA and Jackson let it
+# lower a class)
+from flowlib import SENTINEL_CREDIT
+LBL["credits"] += " · " + SENTINEL_CREDIT
 # road closures from 07_road_closures.py (optional; re-run that script to refresh)
 closures = gpd.read_file(f"{MAP_OUT}/road_closures.gpkg") if os.path.exists(f"{MAP_OUT}/road_closures.gpkg") else None
 gated = gpd.read_file(f"{MAP_OUT}/gated_roads.gpkg") if os.path.exists(f"{MAP_OUT}/gated_roads.gpkg") else None
@@ -650,7 +651,7 @@ CONTEXT = ["sun_hours", "shade_pct", "northness", "canopy_pct", "air_aug", "burn
            "trout_water", "trout_found", "trout_absent", "trout_survey", "trout_ev", "brook_water", "brook_found", "crit_habitat",
            "wilderness", "non_fs_land", "cpad_access", "spp_found", "spp_water"]
 FLOWC = ["water_class", "dry_cfs", "dry_cfs_drought", "flow_years", "flow_src", "below_dam",   # 05b_flow.py
-         "below_div", "div_share", "div_years", "gauge_name", "gauge_share", "gauge_years", "green_p90",
+         "below_div", "div_share", "div_years", "gauge_name", "gauge_share", "gauge_years", "green_p90", "green_sur", "green_dry",
          "model_class", "water_floor", "borrowed_via", "water_by_gauge", "water_rule"]       # (the last two: scoring.py)
 for c_ in CONTEXT + FLOWC:   # older context files may lack a column
     if c_ not in s_ll:
@@ -807,6 +808,24 @@ def trout_why(r):
         return f"trout were found here ({int(found)})"
     tw = r.trout_water if isinstance(getattr(r, "trout_water", None), str) else ""
     return f"it is trout water ({tw.split(' · ')[0]})" if tw else "it is trout water"
+
+
+def green_note(r):
+    """The channel's late-summer greenness for the popup (02g_greenness.py, 2022-24): the strip's NDVI against the slopes
+    around it, and whether the bare-channel test (scoring.py) would call the creek near-certainly dry. A line of
+    information in every area; it changes no class and no score outside LA and Jackson."""
+    g = getattr(r, "green_p90", None)
+    if g is None or pd.isna(g):
+        return ""
+    sur = getattr(r, "green_sur", None)
+    s_ = f" (the slopes around {sur:.2f})" if sur is not None and pd.notna(sur) else ""
+    if str(getattr(r, "green_dry", None)) in ("True", "1", "1.0"):
+        t = "bare: the channel stays brown in late summer, as creeks that go dry do"
+    elif g >= 0.6:
+        t = "green: a living strip along the channel in late summer"
+    else:
+        t = "not clearly green or bare"
+    return f" · late-summer greenness {g:.2f}{s_}, {t} (Sentinel-2, 2022–24)"
 
 
 def summer_flow(r):
@@ -1447,7 +1466,7 @@ props = pd.DataFrame({
     "c": [fcol.get((d, f), dcol.get(d, MINOR_COL)) for d, f in zip(s_show.drainage, s_show.fork)],
     "fs": s_show.fish_score.round(0).astype(int),
     "fl": [f"summer: {c}" if isinstance(c, str) and c != "no data" else f"NHD {f}" for c, f in zip(s_show.water_class, s_show.flow)],
-    "dq": [side_text(r, sd_, lk_) + summer_flow(r) for r, sd_, lk_ in zip(s_show.itertuples(), _side, _lk)],
+    "dq": [side_text(r, sd_, lk_) + summer_flow(r) + green_note(r) for r, sd_, lk_ in zip(s_show.itertuples(), _side, _lk)],
     # drainage (km2, to 0.01 so the popups' square miles keep two places) and elevation (m): the pages show them in
     # square miles and feet
     "a": s_show.area_full_km2.fillna(s_show.area_km2).astype(float).round(2), "el": [nz(v) for v in s_show.elev_m], "gr": s_show.gradient_pct.astype(float).round(1),
