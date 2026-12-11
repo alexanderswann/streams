@@ -554,6 +554,12 @@ SOURCES = [
       ["or_cascades"], "Published openly by DOGAMI on its public map services; credited to DOGAMI as its pages ask.",
       "https://www.oregon.gov/dogami/lidar/Pages/index.aspx", "Oregon Department of Geology and Mineral Industries, "
       "lidar bare-earth mosaic", hosts=("gis.dogami.oregon.gov",)),
+    S("psu_lidar", "streams", "Penn State lidar on PASDA (Stone Valley 2020, University Park campus 2025)", "The Pennsylvania State University, via PASDA",
+      "https://www.pasda.psu.edu/", "A 2020 leaf-off lidar DEM of Stone Valley Experimental Forest (1 m) and the 2025 classified lidar of the University Park campus area.",
+      "Creek lines near State College and Huntingdon traced on lidar where these are newer than the state surveys.", ["central_pa"],
+      "Published openly for download on PASDA; credited to Penn State and PASDA.", "https://www.pasda.psu.edu/",
+      "The Pennsylvania State University, lidar (Stone Valley 2020; University Park campus 2025), via PASDA",
+      hosts=("www.pasda.psu.edu/download/stonevalley", "www.pasda.psu.edu/download/psu_opp")),
     S("dwr_lidar", "streams", "California DWR lidar elevation (Oroville 2015, State Water Project 2016)",
       "California Department of Water Resources", "https://gis.water.ca.gov/",
       "DWR's bare-earth lidar DEMs around Lake Oroville (2015) and along the State Water Project (2016), served by DWR.",
