@@ -213,3 +213,12 @@ it, no more questions coming up over therer they will all run through you".
    after research agents ran large OSM queries on top of the builds' own). Research and counting read local extracts
    (Geofabrik .osm.pbf) or downloaded files; builds read OSM from local extracts. A refusal is never retried or routed
    around: use the saved copy and report it.
+
+## Sources only a person can open (the user, 2026-12-10)
+
+A source behind a CAPTCHA, a sign-up, a request form, an emailed data request, a key or a paid
+order is never skipped. Record it with status `needs_user`, plus: the exact URL, what to fill in
+or click, what to ask for (layer, years, area), where the file should be put when it arrives
+(`/Users/mac/fishing-inbox/user-fetched/<state>/<source>/`), and what it would add to the maps.
+The overview lists every `needs_user` row on the tracker for the user to work through.
+Never solve a CAPTCHA, sign up, or send a request yourself.
