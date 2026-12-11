@@ -1,0 +1,58 @@
+"""Stored layers for one area: every source in data/stored_layers.csv read and kept along the reaches (see stored.py).
+
+Run: AREA=<area> ../.venv/bin/python 11g_stored.py [key ...]     (keys limit the run to those layers)
+Needs each region's streams_scored.gpkg (05_score.py). Writes MAP_OUT/context/stored/<key>.gpkg, MAP_OUT/stored_reach.csv.gz
+and MAP_OUT/stored_manifest.csv; changes nothing else.
+"""
+import os, sys, datetime as dt, numpy as np, pandas as pd, geopandas as gpd
+from config import AREA, REGIONS, CRS, MAP_OUT, AREA_STATES
+import netfetch, stored
+
+keys = set(sys.argv[1:])
+rows = stored.for_states(stored.registry(), AREA_STATES)
+rows = [r for r in rows if not keys or r["key"] in keys]
+os.makedirs(f"{MAP_OUT}/context/stored", exist_ok=True)
+reaches = pd.concat([gpd.read_file(f"{MAP_OUT}/{r}/streams_scored.gpkg")[["sid", "geometry"]].to_crs(CRS).assign(region=r)
+                     for r in REGIONS], ignore_index=True)
+reaches = gpd.GeoDataFrame(reaches, crs=CRS)
+from shapely.geometry import box
+W, S, E, N = gpd.GeoSeries([box(*reaches.total_bounds)], crs=CRS).buffer(3000).to_crs(4326).total_bounds
+table, man = pd.DataFrame({"sid": reaches.sid}), []
+mid = reaches.geometry.interpolate(0.5, normalized=True)
+mid_ll = [(p.x, p.y) for p in gpd.GeoSeries(mid.values, crs=CRS).to_crs(4326)]
+for r in rows:
+    t0 = dt.datetime.now()
+    if stored.is_image(r["url"]):
+        v, bad = stored.sample_image(r["url"], mid_ll[:stored.SAMPLE_BATCH], r["key"])
+        if bad and not np.isfinite(v).any():       # no getSamples (mosaic dataset): export the box and read it here
+            try:
+                v, bad = stored.export_sample(r["url"], mid_ll, r["key"]), 0
+            except Exception as e:
+                v, bad = np.full(len(mid_ll), np.nan), f"{type(e).__name__} {str(e)[:80]}"
+        elif not bad:
+            v, bad = stored.sample_image(r["url"], mid_ll, r["key"])
+        table[f"{r['key']}_v"] = v
+        got = int(np.isfinite(v).sum())
+        man.append(dict(id=r["id"], key=r["key"], area=AREA, features=got, reaches_touched=got, layers="ImageServer value at reach midpoint",
+                        read=str(dt.date.today()), note=f"{bad}" if bad else ("" if got else "no value inside the study area")))
+        print(f"{r['key']}: image, value on {got}/{len(v)} reaches" + (f" | {bad} failed batches" if bad else ""), flush=True)
+        continue
+    g, why = stored.read(r, (W, S, E, N))
+    n_feat = 0 if g is None else len(g)
+    touched = 0
+    if g is not None and n_feat:
+        g.to_file(f"{MAP_OUT}/context/stored/{r['key']}.gpkg", driver="GPKG")
+        a = stored.along(reaches, g)
+        table[f"{r['key']}_n"] = a.n.values
+        table[f"{r['key']}_what"] = a["what"].values
+        touched = int((a.n > 0).sum())
+    elif g is not None:
+        table[f"{r['key']}_n"] = 0
+        table[f"{r['key']}_what"] = ""
+    man.append(dict(id=r["id"], key=r["key"], area=AREA, features=n_feat, reaches_touched=touched,
+                    layers=",".join(sorted(set(g["_layer"]))) if g is not None and n_feat else "", read=str(dt.date.today()),
+                    note=why))
+    print(f"{r['key']}: {n_feat} features, {touched} reaches within {stored.TOUCH_M} m" + (f" | {why}" if why else ""), flush=True)
+table.to_csv(f"{MAP_OUT}/stored_reach.csv.gz", index=False)
+pd.DataFrame(man).to_csv(f"{MAP_OUT}/stored_manifest.csv", index=False)
+print(f"{AREA}: {len(rows)} layers, {int((pd.DataFrame(man).features > 0).sum()) if man else 0} with features inside the area")
