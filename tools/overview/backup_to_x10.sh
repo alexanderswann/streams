@@ -47,6 +47,9 @@ guarded -rt --modify-window=1 --delete --delete-excluded \
   --exclude '/baselines/' --exclude '/.venv/' --exclude '__pycache__/' --exclude '/numba/' --exclude '.DS_Store' \
   $T/ "$X/project-copy/"; r1=$?
 r2=skipped; (( r1 == 99 )) || { guarded -rt --modify-window=1 "$NOTES" "$X/notes-copy/"; r2=$?; }
+# macOS writes a 4 KB "._" file beside each copied file on exFAT, and each takes a 1 MB block (243 GB by 2026-12-14).
+os_bg python3 -I $T/tools/overview/strip_appledouble.py "$X/project-copy" | tee -a $LOG
+os_bg python3 -I $T/tools/overview/strip_appledouble.py "$X/notes-copy" | tee -a $LOG
 echo "done $(date '+%F %T') project rc=$r1 notes rc=$r2 (rc 23 = some links skipped: expected on exFAT; 99 = stopped, drive low) free $(freegb) GB" | tee -a $LOG
 (( r1 == 99 )) && exit 1
 exit 0
