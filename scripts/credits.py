@@ -1636,6 +1636,36 @@ SOURCES += [
       ["st:OR", "st:WA", "st:ID", "st:WY"], "A U.S. federal agency's published data; no licence stated.", None,
       "Bonneville Power Administration", hosts=("www.bpa.gov/-/media/Aep/power/historical-streamflow-reports",)),
 ]
+def _table_sources():
+    """One entry per publisher of the PDF reports and web pages tables.py reads (scripts/table_sources.csv, mode read)."""
+    import csv
+    path = os.path.join(HERE, "table_sources.csv")
+    if not os.path.exists(path):
+        return []
+    with open(path, newline="", encoding="utf-8") as f:
+        rows = [r for r in csv.DictReader(ln for ln in f if not ln.startswith("#")) if r["mode"] == "read"]
+    by = {}
+    for r in rows:
+        by.setdefault(r["publisher"], []).append(r)
+    out = []
+    for pub, rs in by.items():
+        scopes = sorted({("all" if x == "all" else "st:" + x) for r in rs for x in r["scope"].split(";") if x != "none"})
+        if not scopes:
+            continue
+        pubdom = any(r["terms"].startswith("Federal agency work") for r in rs)
+        out.append(S("tables_" + re.sub(r"\W+", "_", pub.lower()).strip("_"), "flow",
+                     f"Reports and pages with tables: {'; '.join(r['name'] for r in rs[:3])}" + (" and more" if len(rs) > 3 else ""),
+                     pub, rs[0]["url"],
+                     "Tables published only in PDF reports or web pages (" + ", ".join(r["name"] for r in rs[:2]) + "), stored whole.",
+                     "Stored with the stream and gauge data and joined to gauges and reaches by number, position and name; "
+                     "no score or display uses them yet.",
+                     scopes if "all" not in scopes else "all",
+                     "Public domain (a U.S. federal agency's work)." if pubdom else NONE_STATED, None, pub,
+                     hosts=tuple(sorted({re.sub(r"^https?://", "", r["url"]).split("/")[0] for r in rs}))))
+    return out
+
+
+SOURCES += _table_sources()
 
 # The waterfall guides of data/known_falls_curated*.csv, by the name their `source` column gives (several joined by
 # " · "). card: a source with its own entry above, not repeated in the guides' list.

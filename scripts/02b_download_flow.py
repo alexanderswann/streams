@@ -225,6 +225,10 @@ arcgislayers.records(area.to_crs(4326).union_all())
 # as permanence_*.csv.gz for permanence_check.py; no rule or score reads them
 import permanence
 permanence.fetch(area.to_crs(4326).union_all(), FLOW, v2_path, AREA_STATES, area_name=AREA)
+# the tables the agencies publish only in PDF reports and web pages (tables.py, scripts/table_sources.csv): stored whole in
+# _shared/tables/ and joined to the gauges and reaches by id, position and name; no score or display uses them
+import tables
+tables.run()
 
 # ---- outside California: EROM monthly means x the gauges' index of each year ----
 if not has("tnc_flows"):
