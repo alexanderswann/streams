@@ -32,7 +32,10 @@ checks compared a map only with the sources it already read. So nothing showed w
 2. **Coverage is derived, never hand-listed.** A map's states and counties come from its outline
    (`scripts/derive.py` `settings()`: `states`, counties as `11c_land.py` names them). Sources apply by state or
    location (`sources.covering()`), never by map name. A curated fact (a waterfall, a closure) is keyed by its location,
-   so every map whose outline holds it picks it up.
+   so every map whose outline holds it picks it up. A state the outline reaches only across a boundary water, where
+   the map stops at the state line (`clip_state`: New York in Lake Champlain for central_vt, New Jersey in the Delaware
+   for se_pa), is an **edge state** (`edge_states` in area.json): its water data counts (stocking, regulations,
+   surveys, species, lakes, access, flow, closures on the boundary water), its land data does not.
 3. **Inventory before reading.** For each state and kind, list every product the agency publishes before choosing
    what to read: layers, reports, dated schedules, archives, APIs, PDFs, spreadsheets.
 4. **Read the newest full product.** An older year, one layer of several, or "designations only" where per-water
@@ -68,6 +71,14 @@ checks compared a map only with the sources it already read. So nothing showed w
 
 A new kind the user names goes into this table first, then into the inventory for every state.
 
+The inventory and the coverage matrix use one `kind` word per row, finer than the groups above, so that a group read in
+one kind can't hide a gap in another (a read stocking list doesn't cover the unread survey layer beside it):
+1 elevation · 2 hydrography · 3 flow · 4a stocking · 4b designation · 4c survey · 4d species · 5 insects ·
+6 temperature, waterquality, groundwater, springs · 7 lakes · 8 waterfalls, barrier · 9 access, trails, roads,
+closures · 10 land, parcels · 11 fire, geology, soils, climate, snow, landcover, hazard (flood, debris flow, karst, dam layers), habitat (habitat, metrics and station-only surveys) · 12 other.
+Fish kinds cover every species (section 8): a row says in `holds` whether it holds all species, salmonids only or
+non-salmonids only.
+
 ## 4. Where to search, per state (the checklist)
 
 For every state and every kind, search all of these, then do a second, adversarial pass that looks only for what the
@@ -81,30 +92,57 @@ first pass missed:
 4. University and research archives: EDI, ScienceBase, Dryad, Zenodo, Figshare, university library repositories.
 5. Federal products covering the state: USGS, USFS, NPS, BLM, USFWS, NOAA, EPA, NRCS, BIA and tribal agencies.
 6. The agency's document library for PDFs and spreadsheets (annual stocking reports, survey reports, schedules).
+7. Every service in the agency's ArcGIS REST folders (list the folders, not only the services a search finds) and an
+   ArcGIS Online item search by the agency's org id: most unread layers of 2026-12-03 were one folder over from a read one.
+8. A date on every row: the newest data in it (a max of its date field) or the layer's edit date, so "newest" is checked,
+   not assumed.
+
+Research runs write each row as it is found, and on any stop a "WHERE I AM" note (done, half done, next URLs in order),
+so a run cut short (credits ran out on 2026-12-03) resumes where it stopped.
 
 Each product found becomes one row in `data/agency_inventory.csv`:
 
 | column | meaning |
 |---|---|
-| state | two letters |
-| kind | section 3's number and name |
+| id | the row's stable name (`<state>-<8 hex>`, a hash of state, county, kind, url, product; never changed once written): what status hand-backs refer to |
+| state | two letters; US for a federal or national product |
+| county | for a county-level product (parcels): the county as 11c_land.py names it; else empty |
+| agency | the publisher |
+| kind | one of section 3's kind words |
+| group | section 3's number (1 … 12) |
 | product | the agency's name for it |
 | url | the page or service |
-| format | layer, API, CSV, PDF, page, archive |
-| holds | dates, counts, species, geometry, years covered |
-| automatable | yes, no (and why) |
-| read_by_pipeline | yes, partial, no, in-progress |
-| status | open, blocked, terms forbid, none published, user skipped |
-| gap_size | what reading it would change: miles, reaches, maps |
-| owner | the session or reader that will read it |
+| format | FeatureServer, MapServer, ImageServer, COG, LAZ, API, CSV, XLSX, PDF, HTML table, HTML form, app-only, request-only |
+| holds | dates, counts, species (all / salmonids only / non-salmonids only), geometry, years covered, licence |
+| covers | for a US or multi-state row: "all", state codes, or map names; empty = the row's own state, whole |
+| automatable | yes, partial (parsing, name matching), no (request, login, app-only), blocked |
+| read_by_pipeline | yes (the newest full product), partial (older, a subset, a fallback), no, in-progress |
+| status | read; open (not read: a gap); needs_user; catalogued (a state or area no map covers yet); duplicate or superseded, with evidence. The section "No skips" below is the rule; "none published", "terms forbid", "blocked" and "user skipped" are the old words and settle nothing on a row a map covers |
+| evidence | duplicate / superseded: what was compared, and the numbers (counts, miles, areas, dates); needs_user: the exact URL, what to fill in or click, what to ask for, the inbox folder, what it adds; read: the reader |
+| gap_size | what reading it would change: miles, reaches, sites, waters, maps |
+| maps | the maps it touches |
+| effort | S (one service or file with coordinates), M (joins, parsing, name matching), L (PDFs, requests, new processing) |
+| owner | the session that owns the row's kind (`OWNER_OF` in `coverage_matrix.py`); it hands back statuses, never edits the CSV |
+| checked | what was verified and how; for read_by_pipeline yes/partial the script:line that reads it |
 
 The human-readable summary is `docs/agency-data-inventory.md`.
 
 ## 5. Checks that stop gaps from coming back
 
-- **Coverage matrix** (`audit/scripts/coverage_matrix.py`, in `run_all.sh`): every map × every state or county it
-  crosses × every kind. It fails on any cell with no source read and no recorded reason. Allowed reasons: "none
-  published", "terms forbid", "blocked", "user skipped".
+- **Coverage matrix** (`audit/scripts/coverage_matrix.py`, in `run_all.sh`): every map (AREAS and NEW_AREAS) ×
+  every state it crosses (and every county, for parcels) × every kind word. A cell fails when any product covering it
+  is not read in full and is not settled by an allowed status (needs_user with its request on the row; duplicate or
+  superseded with evidence), or when no product covers it at all; so one read product can't hide an unread newer or
+  fuller one beside it (parcels keep parcelsrc's "download only"). Edge states gate only for the water kinds.
+  **Every row a map covers is also judged on its own** and counted per owner (read, needs_user, reasoned, in a patch,
+  open, not allowed, no evidence, no request): any row not read or settled fails. Tables: `coverage_matrix.csv` (one
+  row per cell), `coverage_rows.csv` (the failing rows, with owner and maps) and `coverage_matrix.md` (the grid, the
+  open rows per owner, the failing cells). `COVERAGE_GATE=report` prints the same tables without failing the run (for
+  runs before the one upgrade lands).
+- **Status hand-backs** (`audit/scripts/inventory_merge.py`): owners never edit `data/agency_inventory.csv`. Each hands
+  back `id,status,read_by_pipeline,kind,evidence,by` CSVs; the merge applies only the allowed statuses, rejects the rest
+  with the reason (rejects go back to the owner), moves a row's owner with its kind, and `--sweep` makes every open row
+  no map covers `catalogued` (and re-opens a catalogued row a map now covers: run it whenever the maps change).
 - **Recall checks per product:** `stocking_recall.py` holds each map to every stocking list and per-water report;
   `completeness.sh` to falls, swimming holes, lakes and streams references. Each new kind gets its recall check.
 - **New-area test:** a made-up area crossing several states must get every kind of source from its config entry

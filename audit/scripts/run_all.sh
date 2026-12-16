@@ -31,6 +31,12 @@ for s in provenance_steps streams_vs_nhd area_vs_reference flow_vs_gauges drawn_
   if [[ $s == provenance_steps ]]; then args=(); else args=(${=AUDIT_AREAS}); fi
   $PY audit/scripts/$s.py $args > $AUDIT_TABLES/$s.log 2>&1 || { echo "FAILED $s (see $AUDIT_TABLES/$s.log)"; failed+=$s; }
 done
+# coverage_matrix.py: every map x state (x county for parcels) x data kind has a source read, or a recorded reason why
+# not, in the data inventory (data/agency_inventory.csv); cells from the outlines, never a hand list (2026-12-03).
+# Report mode until the one data upgrade lands (992 cells and 7,342 rows fail on 2026-12-15); then set COVERAGE_GATE=fail here.
+echo "== coverage_matrix $(date +%H:%M:%S)"
+COVERAGE_GATE=${COVERAGE_GATE:-report} $PY audit/scripts/coverage_matrix.py ${=AUDIT_AREAS} > $AUDIT_TABLES/coverage_matrix.log 2>&1 \
+  || { echo "FAILED coverage_matrix (see $AUDIT_TABLES/coverage_matrix.md)"; failed+=coverage_matrix; }
 # the status the publish gate reads: which maps were measured (their sha1) and what failed
 $PY - $AUDIT_TABLES $maps $label "${(j:,:)failed}" ${=AUDIT_AREAS} <<'PY'
 import glob, json, os, sys, time
