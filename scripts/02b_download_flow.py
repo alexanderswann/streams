@@ -237,6 +237,10 @@ flowmodels.fetch(area.to_crs(4326).union_all(), v2, f"{SHARED}/models")
 # reach and gauge in _shared/flow/stats/; no score reads them
 import flowstats
 flowstats.records(area.to_crs(4326).union_all())
+# the other withdrawal, diversion and water-right layers and tables of the area's states (rights.py, table
+# rights_sources.csv), stored in _shared/rights along the reaches; no score uses them
+import rights
+rights.records(area.to_crs(4326).union_all())
 
 # ---- outside California: EROM monthly means x the gauges' index of each year ----
 if not has("tnc_flows"):

@@ -1744,6 +1744,35 @@ def _flow_stats():
 SOURCES += _flow_stats()
 
 
+def _rights_sources():
+    """One entry per publisher of the withdrawal, diversion and water-right layers rights.py reads (scripts/
+    rights_sources.csv): intakes, measured diversions, instream-flow rights, flow classes ... stored along the streams
+    (gap #12, 2026-12-10); no score uses them. Sources not read (a robots.txt or a form forbids a program) get no entry."""
+    import csv
+    path = os.path.join(HERE, "rights_sources.csv")
+    if not os.path.exists(path):
+        return []
+    with open(path, newline="", encoding="utf-8") as f:
+        rows = [r for r in csv.DictReader(ln for ln in f if not ln.startswith("#")) if r["method"] != "needs_user"]
+    by = {}
+    for r in rows:
+        by.setdefault(r["by"], []).append(r)
+    host = lambda u: re.sub(r"^https?://", "", u).split("/")[0] if u else ""
+    out = []
+    for who, rs in by.items():
+        names = list(dict.fromkeys(r["name"] for r in rs))
+        terms = list(dict.fromkeys(r["terms"].split(";")[0].strip() for r in rs))
+        out.append(S("rights_" + re.sub(r"\W+", "_", who.lower())[:40], "flow", "; ".join(names[:3]) + (" and more" if len(names) > 3 else ""),
+                     who, rs[0]["url"].split("?")[0].rsplit("/rest/", 1)[0], "Withdrawal, diversion and water-right data of the publisher: " + "; ".join(names) + ".",
+                     "Stored along the streams (each feature joined to its NHDPlus line) in the map's data; no score or "
+                     "display uses them yet.",
+                     sorted({"st:" + r["state"] for r in rs if r["state"] != "US"}), "; ".join(terms)[:300] + ".", None, who,
+                     hosts=tuple(dict.fromkeys(h for h in (host(r["url"]) for r in rs) if h))))
+    return out
+
+
+SOURCES += _rights_sources()
+
 # The waterfall guides of data/known_falls_curated*.csv, by the name their `source` column gives (several joined by
 # " · "). card: a source with its own entry above, not repeated in the guides' list.
 GUIDES = {
