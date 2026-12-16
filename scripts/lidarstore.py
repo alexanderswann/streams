@@ -40,6 +40,12 @@ os.environ.setdefault("GDAL_DISABLE_READDIR_ON_OPEN", "EMPTY_DIR")
 os.environ.setdefault("CPL_VSIL_CURL_ALLOWED_EXTENSIONS", ".tif,.zip")
 os.environ.setdefault("GDAL_HTTP_MAX_RETRY", "5")
 os.environ.setdefault("GDAL_HTTP_RETRY_DELAY", "4")
+# a read that stalls is given up and retried (2026-12-16: a network drop must not hold a build slot): connect within 30 s;
+# under 1 kB/s for 60 s ends the request; no request lasts over 10 minutes
+os.environ.setdefault("GDAL_HTTP_CONNECTTIMEOUT", "30")
+os.environ.setdefault("GDAL_HTTP_LOW_SPEED_LIMIT", "1000")
+os.environ.setdefault("GDAL_HTTP_LOW_SPEED_TIME", "60")
+os.environ.setdefault("GDAL_HTTP_TIMEOUT", "600")
 os.environ.setdefault("GDAL_HTTP_MULTIRANGE", "YES")
 os.environ.setdefault("GDAL_HTTP_MERGE_CONSECUTIVE_RANGES", "YES")
 os.environ.setdefault("VSI_CACHE", "FALSE")
@@ -270,7 +276,7 @@ def _las_dem(url):
     with tempfile.TemporaryDirectory(prefix="lasdem", dir=os.path.dirname(out)) as td:
         las = f"{td}/{name[:-4]}.las"
         for k in range(4):
-            r = subprocess.run(["curl", "-s", "-f", "-m", "3600", "-C", "-", "-o", las, f"{c['url']}{name[:-4]}.las"], capture_output=True)
+            r = subprocess.run(["curl", "-s", "-f", "-m", "3600", "--connect-timeout", "30", "--speed-limit", "1000", "--speed-time", "120", "-C", "-", "-o", las, f"{c['url']}{name[:-4]}.las"], capture_output=True)
             if r.returncode == 0:
                 break
             time.sleep(15 * (k + 1))
