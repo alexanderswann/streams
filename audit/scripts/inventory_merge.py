@@ -13,7 +13,8 @@ with its reason (the row stays as it was):
   read         read_by_pipeline yes (installed) or in-progress (in a patch): the reader's name goes in `evidence`
   needs_user   `evidence` holds the exact URL, what to fill in or click, what to ask for (layer, years, area), the folder
                under /Users/mac/fishing-inbox/user-fetched/ where the file goes, and what it adds to the maps
-  catalogued   only where NO map covers the row (a state or area no map has yet; read when one does)
+  catalogued   only where NO map covers the row (a state or area no map has yet; read when one does), or a GAP row: no
+               source exists, and `evidence` starts "no published source found:" then the places checked, URLs and dates
   duplicate    `evidence` says what was compared, and the numbers (counts, areas, dates, miles)
   superseded   the same
   open         reopens the row (a blank status changes nothing)
@@ -37,6 +38,12 @@ import coverage_matrix as cm
 
 ALIASES = {"catalogued, read when a map covers it": ("catalogued", None), "in-patch": ("read", "in-progress"),
            "in patch": ("read", "in-progress")}
+# hosts whose robots.txt refuses Claude's agents by name (2026-12-15), and Overpass (off): a session may not record
+# their rows as read; the source is needs_user. The API_TERMS hosts of netfetch.py are used within their own terms.
+CLAUDE_BLOCKED = {"aas.gaepd.org", "archive.epa.gov", "coastalanglermag.com", "gardenandgun.com", "gomaspublic.gaepd.org",
+                  "ipt.vtatlasoflife.org", "midcurrent.com", "wdfw.wa.gov", "www.dgs.udel.edu", "www.ncwater.org",
+                  "www.sciencebase.gov", "www.troutnut.com", "www.waterfallsnorthwest.com", "www.worldwaterfalldatabase.com",
+                  "overpass-api.de"}
 FIELDS = ("id", "status", "read_by_pipeline", "kind", "evidence", "by")
 
 
@@ -73,15 +80,22 @@ def check(row, rec, new_status, new_read, new_kind, evidence, idx):
     st = new_status or ""          # the row's own status is judged by the matrix, not by this record
     rd = new_read or row["read_by_pipeline"]
     ev = evidence or row.get("evidence", "")
+    if (st == "read" or new_read in ("yes", "in-progress")) and re.sub(r"^https?://([^/]+).*", r"\1", row.get("url", "").lower()) in CLAUDE_BLOCKED:
+        return "the host refuses Claude's agents (or is Overpass): not read by a session; hand it back as needs_user"
     if st == "read" and rd not in ("yes", "in-progress"):
         return f"read needs read_by_pipeline yes (installed) or in-progress (in a patch), not {rd!r}"
     if st in ("duplicate", "superseded") and not re.search(r"\d", ev):
         return f"{st} needs evidence on the row: what was compared, and the numbers"
     if st == "needs_user":
+        host = re.sub(r"^https?://([^/]+).*", r"\1", row.get("url", "").lower())
+        if re.search(r"robots", ev, re.I) and host not in CLAUDE_BLOCKED:
+            return "robots.txt alone is no reason (the user, 2026-12-15) unless the host names Claude's agents: read the source"
         if cm.INBOX not in ev:
             return f"needs_user needs the inbox folder in evidence ({cm.INBOX}<state>/<source>/)"
         if "http" not in ev and not row.get("url", "").startswith("http"):
             return "needs_user needs the exact URL"
+    if st == "catalogued" and ev.lower().startswith("no published"):
+        return "" if cm.is_gap(ev) else "a gap row needs the places checked, each with its URL and date, after 'no published source found:'"
     if st == "catalogued":
         probe = dict(row, kind=new_kind or row["kind"])
         probe["_states"], probe["_maps"] = cm._covers(probe, set(cm.NAMES))
@@ -139,7 +153,7 @@ def merge(inv_path, files, rejects_path, dry, sweep=False):
     if sweep:
         names = set(cm.NAMES)
         for row in rows:
-            if row["status"] not in ("open", "catalogued"):
+            if row["status"] not in ("open", "catalogued") or cm.is_gap(row["evidence"]):
                 continue
             probe = dict(row)
             probe["_states"], probe["_maps"] = cm._covers(probe, names)

@@ -281,3 +281,6 @@ refusal, or getting past a ban, a sign-in or a CAPTCHA. Those sources are needs_
    current with the daily change files, the last good copy kept). Research uses the same call. A new query must stay
    inside the Overpass subset osmlocal reads and the tags its STORE keeps (it raises Unsupported otherwise: add the
    tag to STORE, bump STORE_VERSION). `audit/scripts/osmlocal_diff.py` checks the answers against saved copies.
+
+A gap row (a search found no source at all) is `catalogued` with evidence starting "no published source found:" followed by
+the places checked, each with its URL and date; it is a recorded reason for its coverage cell.
