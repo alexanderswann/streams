@@ -18,14 +18,12 @@ area needs no list. Registered into agencyfalls.py's tables on import (URL, FIEL
     swimholes   swimmingholes.org listings (an ArcGIS copy of the site's snapshot), swimming holes only (national)
     or_swim     Northwest Oregon swim holes (Portland State student layer) (OR)
     va_access   Virginia DCR aquatic access points flagged for swimming (VA)
-  World Waterfall Database (wwd_rows): the per-state KMZ for each state the area reaches into, one file a state, 1 s
-    apart; the user consented to it on 2026-11-22. The points 02f's curated list already holds from it are left out
-    (02f does that, after the curated rows are in).
-  USGS waterfalls and rapids V2.0 (usgs_rows): the one ScienceBase GeoJSON (11,860 points, tallest drop in feet for
-    4,678): SARP's copy of it carries no heights, so this one adds them to the same falls.
-A height a source measured goes into the note as "N ft high" (06_map.py's listed_height() reads it).
+  World Waterfall Database (wwd_rows) and USGS waterfalls and rapids V2.0 (usgs_rows): their hosts refuse Claude's
+    agents by name, so both read only the files the user saves under user-fetched/ (USER_FETCHED); none saved, none read.
 """
 import io, json, re, zipfile
+import os
+import glob
 import numpy as np
 import geopandas as gpd
 import agencyfalls as A
@@ -184,40 +182,40 @@ WWD_STATES = {"AK": "Alaska", "CA": "California", "CT": "Connecticut", "DE": "De
               "MT": "Montana", "NH": "New-Hampshire", "ME": "Maine", "AL": "Alabama", "KY": "Kentucky", "OH": "Ohio"}
 
 
-_MEMO = {}      # raw downloads kept for the process (a prefetch over all areas reads each state's KMZ and USGS's file once)
+# www.worldwaterfalldatabase.com and www.sciencebase.gov refuse Claude's agents by name in robots.txt (read 2026-12-15),
+# so neither is fetched here: both readers take only files the user saves under USER_FETCHED/<state>/<source>/
+USER_FETCHED = os.environ.get("USER_FETCHED", "/Users/mac/fishing-inbox/user-fetched")
 
 
-def wwd_rows(bbox, states, kind_from_name, cached, shared):
-    import netfetch
+def user_files(state, source, ext):
+    return sorted(glob.glob(f"{USER_FETCHED}/{state.lower()}/{source}/*{ext}"))
+
+
+def wwd_rows(bbox, states, kind_from_name):
     W, S, E, N = bbox
-    rows, notes = [], []
+    rows, have, missing = [], [], []
     for st in sorted(set(states) & set(WWD_STATES)):
-        nm = WWD_STATES[st]
-
-        def fetch(nm=nm):
-            netfetch.wait(1.0, "https://www.worldwaterfalldatabase.com/")
-            if ("wwd", nm) not in _MEMO:
-                r = netfetch.get(f"https://www.worldwaterfalldatabase.com/api/United-States/{nm}/getKMZ", headers=_UA, timeout=120)
-                r.raise_for_status()
-                _MEMO[("wwd", nm)] = zipfile.ZipFile(io.BytesIO(r.content)).read("doc.kml").decode("utf-8", "replace")
-            kml = _MEMO[("wwd", nm)]
-            out = []
-            for pm in re.findall(r"<Placemark>(.*?)</Placemark>", kml, re.S):
-                co = re.search(r"<coordinates>\s*([-\d.]+),([-\d.]+)", pm)
-                if not co:
-                    continue
-                try:
-                    lon, lat = float(re.sub(r"^-+", "-", co.group(1))), float(re.sub(r"^-+", "-", co.group(2)))
-                except ValueError:
-                    continue
-                if not (W <= lon <= E and S <= lat <= N):
-                    continue
-                n_ = re.search(r"<name>(.*?)</name>", pm, re.S)
-                s_ = re.search(r"<styleUrl>#(\w+)</styleUrl>", pm)
-                u_ = re.search(r'href="(https://www.worldwaterfalldatabase.com/waterfall/[^"]+)"', pm)
-                out.append([n_.group(1).strip() if n_ else None, s_.group(1) if s_ else None, u_.group(1) if u_ else None, lon, lat])
-            return out
-        pts = cached(f"{shared}/wwd_{nm}.json", 30, fetch, f"World Waterfall Database {nm}") or []
+        files = user_files(st, "wwd", ".kmz")
+        if not files:
+            missing.append(st)
+            continue
+        have.append(st)
+        kml = zipfile.ZipFile(files[-1]).read("doc.kml").decode("utf-8", "replace")
+        pts = []
+        for pm in re.findall(r"<Placemark>(.*?)</Placemark>", kml, re.S):
+            co = re.search(r"<coordinates>\s*([-\d.]+),([-\d.]+)", pm)
+            if not co:
+                continue
+            try:
+                lon, lat = float(re.sub(r"^-+", "-", co.group(1))), float(re.sub(r"^-+", "-", co.group(2)))
+            except ValueError:
+                continue
+            if not (W <= lon <= E and S <= lat <= N):
+                continue
+            n_ = re.search(r"<name>(.*?)</name>", pm, re.S)
+            s_ = re.search(r"<styleUrl>#(\w+)</styleUrl>", pm)
+            u_ = re.search(r'href="(https://www.worldwaterfalldatabase.com/waterfall/[^"]+)"', pm)
+            pts.append([n_.group(1).strip() if n_ else None, s_.group(1) if s_ else None, u_.group(1) if u_ else None, lon, lat])
         for n_, s_, u_, lon, lat in pts:
             n_ = re.sub(r"&amp;", "&", n_ or "").strip()
             if not n_:
@@ -226,33 +224,28 @@ def wwd_rows(bbox, states, kind_from_name, cached, shared):
             rows.append(dict(name=n_, alt=[], kind=kind_from_name(n_, "waterfall"), src="WWD", precise=False,
                              rank=4, nrank=3, note=f"({LAB['wwd']}" + (f", {s_}" if s_ else "") + ")", url=u_, lon=lon, lat=lat,
                              ref=f"wwd/{u_ or n_}", onstream=ok))
-    notes.append(f"World Waterfall Database: {len(rows)} points from {len(set(states) & set(WWD_STATES))} state files")
+    notes = [f"World Waterfall Database: {len(rows)} points from {len(have)} saved state files" +
+             (f"; no saved file for {', '.join(missing)}" if missing else "")]
     return _unnamed(rows), notes
 
 
 # ---- USGS falls V2.0
-def usgs_rows(bbox, kind_from_name, cached, shared):
-    import netfetch
+def usgs_rows(bbox, kind_from_name):
     W, S, E, N = bbox
-
-    def fetch():
-        if "usgs" not in _MEMO:
-            netfetch.wait(1.0, "https://www.sciencebase.gov/")
-            j = netfetch.get("https://www.sciencebase.gov/catalog/item/5e8d2b5982cee42d13466001?format=json&fields=files", headers=_UA, timeout=60).json()
-            f = next(x for x in j["files"] if x["name"].endswith(".geojson"))
-            _MEMO["usgs"] = netfetch.get(f["url"], headers=_UA, timeout=300).json()
-        d = _MEMO["usgs"]
-        out = []
-        for ft in d["features"]:
-            lon, lat = ft["geometry"]["coordinates"][:2]
-            if not (W <= lon <= E and S <= lat <= N):
-                continue
-            p = ft["properties"]
-            hs = [c.get("tallest drop feet") for c in (p.get("characteristics") or []) if isinstance(c, dict)]
-            hs = [h for h in hs if isinstance(h, (int, float)) and h > 0]
-            out.append([p.get("name"), p.get("stream name"), p.get("fall type"), max(hs) if hs else None, lon, lat, p.get("feature id")])
-        return out
-    pts = cached(f"{shared}/usgs_falls_v2.json", 30, fetch, "USGS waterfalls and rapids V2.0") or []
+    files = user_files("us", "usgs_falls_v2", ".geojson")
+    if not files:
+        return [], ["USGS falls V2.0: no saved file (SARP's copy of its falls is still read)"]
+    with open(files[-1]) as f:
+        d = json.load(f)
+    pts = []
+    for ft in d["features"]:
+        lon, lat = ft["geometry"]["coordinates"][:2]
+        if not (W <= lon <= E and S <= lat <= N):
+            continue
+        p = ft["properties"]
+        hs = [c.get("tallest drop feet") for c in (p.get("characteristics") or []) if isinstance(c, dict)]
+        hs = [h for h in hs if isinstance(h, (int, float)) and h > 0]
+        pts.append([p.get("name"), p.get("stream name"), p.get("fall type"), max(hs) if hs else None, lon, lat, p.get("feature id")])
     rows = []
     for nm, stream, typ, h, lon, lat, fid in pts:
         nm = _s(nm)

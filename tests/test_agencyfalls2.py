@@ -1,7 +1,7 @@
 """The second batch of waterfall readers (agencyfalls2.py, follow-up falls-barriers-2): names, heights, the World
-Waterfall Database KMZ and the Georgia lists, with nothing fetched. Run:
+Waterfall Database KMZ and the Georgia lists, from saved files only. Run:
     .venv/bin/python tests/test_agencyfalls2.py"""
-import io, os, sys, zipfile
+import io, os, sys, tempfile, zipfile
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
 import agencyfalls2 as A2
 
@@ -26,19 +26,17 @@ buf = io.BytesIO()
 with zipfile.ZipFile(buf, "w") as z:
     z.writestr("doc.kml", kml)
 
-class R:
-    content = buf.getvalue()
-    def raise_for_status(self): pass
-
-import netfetch
-netfetch.get = lambda *a, **k: R()
-netfetch.wait = lambda *a, **k: None
-A2._MEMO.clear()
-def cached(path, days, fetch, what, tag=None):
-    return fetch()
 kfn = lambda n, d: "waterfall"
-rows, notes = A2.wwd_rows((-73.0, 44.0, -72.0, 45.0), {"VT"}, kfn, cached, "/nonexistent")
-assert [r["name"] for r in rows] == ["Ainsworth Falls", "Ben & Jerry Falls"], rows
-assert rows[0]["onstream"] is True and rows[1]["onstream"] is False and "Confirmed" in rows[0]["note"] and rows[0]["src"] == "WWD"
-assert A2.wwd_rows((-73.0, 44.0, -72.0, 45.0), {"ZZ"}, kfn, cached, "/nonexistent")[0] == []     # a state it has no file for
+with tempfile.TemporaryDirectory() as d:
+    A2.USER_FETCHED = d
+    box = (-73.0, 44.0, -72.0, 45.0)
+    rows, notes = A2.wwd_rows(box, {"VT"}, kfn)                       # nothing saved: nothing read, nothing fetched
+    assert rows == [] and "no saved file for VT" in notes[0]
+    assert A2.usgs_rows(box, kfn)[0] == []
+    os.makedirs(f"{d}/vt/wwd")
+    open(f"{d}/vt/wwd/Vermont.kmz", "wb").write(buf.getvalue())
+    rows, notes = A2.wwd_rows(box, {"VT"}, kfn)
+    assert [r["name"] for r in rows] == ["Ainsworth Falls", "Ben & Jerry Falls"], rows
+    assert rows[0]["onstream"] is True and rows[1]["onstream"] is False and "Confirmed" in rows[0]["note"] and rows[0]["src"] == "WWD"
+    assert A2.wwd_rows(box, {"ZZ"}, kfn)[0] == []                     # a state it has no file name for
 print("test_agencyfalls2 ok")
