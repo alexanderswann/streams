@@ -17,6 +17,7 @@ agencies' survey sites, spreads from the rest, and counts the species claimed wh
 (precision) and the ones it found that the spread covered (recall).
 
 Display only: the species filter and the popups. Nothing here changes a score."""
+import re
 import numpy as np, pandas as pd, geopandas as gpd, shapely
 from collections import defaultdict, deque
 
@@ -44,7 +45,9 @@ HEADWATER_SPP = {"brook"}   # species whose records go up into the headwaters wi
 BARRIER_NEAR_M = 30   # a dam or fall within this of a reach is on it
 NAMED_M = 1500        # a survey or stocking site farther than its kind's ANCHOR_M from the drawn lines: the nearest reach
                       # of the water it names within this
-ANCHOR_M = {"iNaturalist": 150, "GBIF record": 150}   # how near a record's point must lie to its reach
+ANCHOR_M = {"iNaturalist": 150, "iNaturalist (GBIF)": 150, "GBIF record": 150,   # how near a record's point must lie
+            "GBIF record (coarse)": 1200}             # to its reach (a point rounded to 0.01 degree, MARIS's: 0.75 mi)
+NEAR_ONLY = {"GBIF record (coarse)"}    # records whose place says the water only roughly: reported nearby, never here
 ANCHOR_DEFAULT_M = 300
 
 
@@ -81,18 +84,31 @@ def barriers(reaches, dams=None, falls=None):
 
 
 def anchors(records, reaches):
-    """Each record's own reach (sid), or None: the nearest reach within its kind's ANCHOR_M."""
+    """Each record's own reach (sid), or None: the nearest reach within its kind's ANCHOR_M; a record that names its
+    water and lies off the drawn lines, the nearest reach of that name within NAMED_M; a coarse one (NEAR_ONLY), the
+    biggest stream within its ANCHOR_M (an agency's survey point rounded off lies on the main stream there far more
+    often than on a side trickle)."""
     out = []
-    r = reaches[["sid", "name", "geometry"]].assign(_k=reaches["name"].fillna("").map(_key))
-    for e in records.itertuples():
+    r = reaches[["sid", "name", "geometry"]].assign(_k=reaches["name"].fillna("").map(_key),
+                                                      _a=reaches["area_full_km2"] if "area_full_km2" in reaches else 0.0)
+    r = r.reset_index(drop=True)
+    tree = r.sindex             # (the candidates within reach by the index: 24,000 range points and 30,000 reaches)
+    reach_m = max(list(ANCHOR_M.values()) + [ANCHOR_DEFAULT_M, NAMED_M])
+    rec_i, r_i = tree.query(records.geometry.values, predicate="dwithin", distance=reach_m)
+    near_of = pd.Series(r_i).groupby(rec_i).agg(list).to_dict()
+    for i, e in enumerate(records.itertuples()):
         m = ANCHOR_M.get(e.kind, ANCHOR_DEFAULT_M)
         k = _key(e.water) if isinstance(getattr(e, "water", None), str) else ""
-        cand = r[r.distance(e.geometry) <= m]
-        if not len(cand) and k and e.kind not in ("iNaturalist", "GBIF record"):
+        c = r.iloc[near_of.get(i, [])]
+        d = c.distance(e.geometry) if len(c) else pd.Series(dtype=float)
+        cand = c[d <= m]
+        if e.kind in NEAR_ONLY:
+            out.append(cand.sid.iat[int(np.argmax(cand._a.fillna(0).values))] if len(cand) else None)
+            continue
+        if not len(cand) and k and not e.kind.startswith("iNaturalist"):
             # a survey or stocking site off the drawn lines (a sample on a creek drawn a little aside, a stocking point
             # at a road): the nearest reach of the water it names, within NAMED_M (the old rule's same-named creek)
-            near = r[(r._k == k) & (r.distance(e.geometry) <= NAMED_M)]
-            cand = near
+            cand = c[(c._k == k) & (d <= NAMED_M)]
         out.append(cand.sid.iat[int(np.argmin(cand.distance(e.geometry).values))] if len(cand) else None)
     return out
 
@@ -150,12 +166,17 @@ def walk(start, up, down, area, temp, lake, length, barrier, size_band=SIZE_BAND
     return out
 
 
-SOURCE = {"iNaturalist": "iNaturalist sighting", "GBIF record": "GBIF record"}
+SOURCE = {"iNaturalist": "iNaturalist sighting", "iNaturalist (GBIF)": "iNaturalist sighting", "GBIF record": "GBIF record"}
 MI = 1609.344
 
 
 def describe(e):
-    """A record as the popup names its source: "CT DEEP survey 2019, Kahn Brook", "iNaturalist sighting 2024"."""
+    """A record as the popup names its source: "CT DEEP survey 2019, Kahn Brook", "iNaturalist sighting 2024", "Fishes
+    of Vermont 1998, Otter Creek", "MARIS (state agency surveys) 2004, within 0.75 mi"."""
+    lab = getattr(e, "label", None)
+    if str(e.kind).startswith("GBIF record") and isinstance(lab, str) and lab:     # its dataset and year
+        water = f", {e.water}" if isinstance(getattr(e, "water", None), str) and e.water else ""
+        return re.sub(r":.*$", "", lab) + water + (", within 0.75 mi" if e.kind in NEAR_ONLY else "")
     src = SOURCE.get(e.kind, e.kind)
     yr = f" {int(e.year)}" if pd.notna(getattr(e, "year", np.nan)) else ""
     water = f", {e.water}" if isinstance(getattr(e, "water", None), str) and e.water else ""
@@ -163,7 +184,16 @@ def describe(e):
     return f"{src}{yr}{water}" + (f" near {place}" if isinstance(place, str) and place else "")
 
 
-def tiers(reaches, records, dams=None, falls=None):
+def prepare(reaches, dams=None, falls=None):
+    """The network and the reaches' facts the walks read (tiers): computed once per map."""
+    up, down = network(reaches)
+    return dict(up=up, down=down, bar=barriers(reaches, dams, falls), area=dict(zip(reaches.sid, reaches.area_full_km2)),
+                temp=dict(zip(reaches.sid, reaches.water_aug)),
+                lake=dict(zip(reaches.sid, reaches.in_lake.fillna(False).astype(bool))),
+                length=dict(zip(reaches.sid, reaches.length)))
+
+
+def tiers(reaches, records, dams=None, falls=None, net=None):
     """The two tiers per reach (reaches: sid, name, area_full_km2, water_aug, in_lake, geometry, metric CRS, the drawn
     lines as 05_score.py cut them; records: kind, water, year, place, spp (species keys), kinds (kind ids), geometry):
       here   "brook 2018, brown 2024, snc 2019": the species (and kinds) recorded on the reach, latest year each
@@ -172,12 +202,8 @@ def tiers(reaches, records, dams=None, falls=None):
              species
     and the list of records' descriptions (describe)."""
     import troutspecies
-    up, down = network(reaches)
-    bar = barriers(reaches, dams, falls)
-    area = dict(zip(reaches.sid, reaches.area_full_km2))
-    temp = dict(zip(reaches.sid, reaches.water_aug))
-    lake = dict(zip(reaches.sid, reaches.in_lake.fillna(False).astype(bool)))
-    length = dict(zip(reaches.sid, reaches.length))
+    net = net or prepare(reaches, dams, falls)
+    up, down, bar, area, temp, lake, length = (net[k] for k in ("up", "down", "bar", "area", "temp", "lake", "length"))
     rec = records.reset_index(drop=True)
     rec["anchor"] = anchors(rec, reaches)
     here, near, desc, walks = {}, {}, [], {}
@@ -185,13 +211,19 @@ def tiers(reaches, records, dams=None, falls=None):
         if e.anchor is None or not (e.spp or e.kinds):
             continue
         y = int(e.year) if pd.notna(e.year) else 0
-        h = here.setdefault(e.anchor, {})
-        for x in list(e.spp) + list(e.kinds):
-            h[x] = max(h.get(x, 0), y)
+        if e.kind not in NEAR_ONLY:
+            h = here.setdefault(e.anchor, {})
+            for x in list(e.spp) + list(e.kinds):
+                h[x] = max(h.get(x, 0), y)
         if not e.spp:
             continue
         desc.append(describe(e))
         j = len(desc) - 1
+        if e.kind in NEAR_ONLY:
+            n = near.setdefault(e.anchor, {})
+            for x in e.spp:
+                if x not in n:
+                    n[x] = (j, 0.0, "nearby")
         for hw in sorted({x in HEADWATER_SPP for x in e.spp}):
             if (e.anchor, hw) not in walks:
                 walks[(e.anchor, hw)] = walk(e.anchor, up, down, area, temp, lake, length, bar,

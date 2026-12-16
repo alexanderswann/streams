@@ -1,0 +1,2 @@
+water,location_text,county,state,lat,lon,year,species,count,full_community,lake,source_url
+Clackamas River,1999 Oregon Lower Columbia River Coho Spawning Ground Surveys and 2000 Coho Juvenile Surve | ODFW_6249_2_1999SpawningJuvenileSurveys_v1.pdf page 9; water = most-named box water on the page; species by keyword; presence only (page co-occurrence),,OR,,,1999,coho salmon,,0,0,https://nrimp.dfw.state.or.us/DataClearinghouse/default.aspx?p=202&XMLname=6249.xml
