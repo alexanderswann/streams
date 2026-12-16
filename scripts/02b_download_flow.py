@@ -21,7 +21,7 @@ Only one with no copy at all stops the step (the NHDPlus table and the level pat
 """
 import os, time, json, requests, numpy as np, pandas as pd, geopandas as gpd
 from shapely.geometry import box
-from config import REGIONS, CRS, SHARED, AREA, has
+from config import REGIONS, CRS, SHARED, AREA, AREA_STATES, has
 import netfetch
 import nhdplus
 
@@ -220,6 +220,11 @@ storedsets.records()
 # (arcgislayers.py, table arcgis_layers.csv): stored in _shared/layers, no score uses them
 import arcgislayers
 arcgislayers.records(area.to_crs(4326).union_all())
+# field observations and models of stream flow permanence (FLOwPER, PROSPER, SDAM, OWRD/BLM/ODF points, headwater
+# gauges, 3DHP and look-up probabilities; permanence.py, table permanence_sets.csv): stored along the NHDPlus lines
+# as permanence_*.csv.gz for permanence_check.py; no rule or score reads them
+import permanence
+permanence.fetch(area.to_crs(4326).union_all(), FLOW, v2_path, AREA_STATES, area_name=AREA)
 
 # ---- outside California: EROM monthly means x the gauges' index of each year ----
 if not has("tnc_flows"):
