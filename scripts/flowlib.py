@@ -628,32 +628,17 @@ def cut_below_lakes(lines, carried, wet, lakes, keep=None, at_m=LAKE_NEAR_M, min
 
 def level_paths():
     """NHDPlus V2's main paths for the area's flowlines: comid, hydroseq, dnhydroseq, uphydroseq (the main line above),
-    levelpathi (the path the line's river follows), uplevelpat, dnlevelpat. From the USGS service 02b_download_flow.py
-    reads the flowlines from, for the same boxes (each range's box and 2 km around it). 05c_drainages.py uses it to keep
-    a river's trunk on the arm NHDPlus continues it up. Cached in FLOW; fetched again when ranges are added."""
-    import netfetch
+    levelpathi (the path the line's river follows), uplevelpat, dnlevelpat. From the same NHDPlus files
+    02b_download_flow.py takes the flowlines from (nhdplus.py), for the same boxes (each range's box and 2 km around
+    it). 05c_drainages.py uses it to keep a river's trunk on the arm NHDPlus continues it up. Cached in FLOW; made
+    again when ranges are added."""
     path, meta = f"{FLOW}/nhdplus_v2_paths.csv", f"{FLOW}/nhdplus_v2_paths.csv.regions.json"
     if os.path.exists(path) and os.path.exists(meta) and set(json.load(open(meta))) == set(REGIONS):
         return pd.read_csv(path)
+    import nhdplus
     os.makedirs(FLOW, exist_ok=True)
     area = gpd.GeoSeries([box(*v["bbox"]).buffer(2000) for v in REGIONS.values()], crs=CRS)
-    rows = []
-    for w, s, e, n in area.to_crs(4326).bounds.values:
-        for k in range(4):
-            try:
-                r = netfetch.get("https://api.water.usgs.gov/geoserver/wmadata/ows", timeout=300, limit=3600, params=dict(
-                    service="WFS", version="1.0.0", request="GetFeature", typeName="wmadata:nhdflowline_network",
-                    outputFormat="application/json", srsName="EPSG:4326", bbox=f"{w},{s},{e},{n},EPSG:4326",
-                    propertyName="comid,levelpathi,uplevelpat,dnlevelpat,uphydroseq,hydroseq,dnhydroseq"),
-                    headers={"User-Agent": "stream-analysis/0.1 (personal GIS project)"})
-                r.raise_for_status()
-                rows += [f["properties"] for f in r.json()["features"]]
-                break
-            except Exception:
-                if k == 3:
-                    raise
-                netfetch.wait(10 * (k + 1), "https://api.water.usgs.gov")
-    t = pd.DataFrame(rows).drop_duplicates("comid")
+    t = nhdplus.paths(area.to_crs(4326).bounds.values)
     t.to_csv(path + ".tmp", index=False)
     os.replace(path + ".tmp", path)
     json.dump(sorted(REGIONS), open(meta, "w"))

@@ -36,7 +36,7 @@ problems=()
 (( EUID != 0 )) || { echo "run it as the user who will build, not as root (it uses sudo for apt only)"; exit 2; }
 
 say "1. apt packages"
-need=(zsh git rsync curl ca-certificates build-essential procps psmisc unzip bzip2 perl lsof openssh-client)
+need=(zsh git rsync curl ca-certificates build-essential procps psmisc unzip bzip2 perl lsof openssh-client libarchive-tools)
 missing=()
 for p in "${need[@]}"; do dpkg -s "$p" > /dev/null 2>&1 || missing+=("$p"); done
 if (( ${#missing[@]} )); then
