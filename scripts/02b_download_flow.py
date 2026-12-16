@@ -233,6 +233,10 @@ tables.run()
 # NHDPlus V2 line (flowmodels.py): _shared/models/nss_equations.csv, nss_estimates.csv.gz. Estimates; stored only.
 import flowmodels
 flowmodels.fetch(area.to_crs(4326).union_all(), v2, f"{SHARED}/models")
+# flow statistics, model output, data releases and forecasts (flowstats.py, scripts/flow_stats.csv, 2026-12-10): stored per
+# reach and gauge in _shared/flow/stats/; no score reads them
+import flowstats
+flowstats.records(area.to_crs(4326).union_all())
 
 # ---- outside California: EROM monthly means x the gauges' index of each year ----
 if not has("tnc_flows"):

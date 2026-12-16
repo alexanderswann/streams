@@ -1712,6 +1712,38 @@ def _table_sources():
 
 SOURCES += _table_sources()
 
+def _flow_stats():
+    """One entry per publisher of the flow statistics, model output, data releases and forecasts flowstats.py reads
+    (scripts/flow_stats.csv, gap #12, 2026-12-10): stored along the reaches and gauges; no score or display uses them."""
+    import csv
+    path = os.path.join(HERE, "flow_stats.csv")
+    if not os.path.exists(path):
+        return []
+    with open(path, newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(ln for ln in f if not ln.startswith("#")))
+    by = {}
+    for r in rows:
+        by.setdefault(r["by"], []).append(r)
+    host = lambda u: re.sub(r"^https?://", "", u).split("/")[0] if u else ""
+    out = []
+    for who, rs in by.items():
+        names = list(dict.fromkeys(r["name"] for r in rs if not r["name"].startswith("(same")))
+        terms = list(dict.fromkeys(r["terms"].split(";")[0].strip() for r in rs if r["terms"]))
+        maps = sorted({"st:" + s for r in rs for s in r["state"].split("|") if s != "US"}) if all(r["state"] != "US" for r in rs) else ["all"]
+        out.append(S("flowstats_" + re.sub(r"\W+", "_", who.lower())[:40], "flow", "; ".join(names[:3]) + (" and more" if len(names) > 3 else ""),
+                     who, rs[0]["url"], "Flow statistics, modelled flows, data releases or forecasts: " + "; ".join(names) + ".",
+                     "Stored along the reaches and gauges in the map's data; no score or display uses them yet.",
+                     maps, "; ".join(terms)[:300] + ".", None, who,
+                     hosts=tuple(dict.fromkeys([h for h in (host(r["url"]) for r in rs) if h] + [
+                         h for r in rs for h in {"github_rdata": ("raw.githubusercontent.com",), "nwrfc": ("api.water.noaa.gov",),
+                                                 "cnrfc": ("api.water.noaa.gov",), "nwm_meta": (
+                             "noaa-nwm-retrospective-3-0-pds.s3.amazonaws.com", "noaa-nwm-pds.s3.amazonaws.com")}.get(r["kind"], ())]))))
+    return out
+
+
+SOURCES += _flow_stats()
+
+
 # The waterfall guides of data/known_falls_curated*.csv, by the name their `source` column gives (several joined by
 # " · "). card: a source with its own entry above, not repeated in the guides' list.
 GUIDES = {
