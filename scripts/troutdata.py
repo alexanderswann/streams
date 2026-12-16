@@ -3167,8 +3167,8 @@ def _nc_dated():
 
 
 # ---- North Carolina: the rest of NCWRC's and the Cherokee's stocking records (2026-12-10) ----
-NC_WEEKLY = "https://www.ncpaws.org/RSReports/FishStock/WeeklyStockingReport.aspx"
-NC_DAILY = "https://ncpaws.org/PAWS/Fish/Stocking/Schedule/OnlineSchedule.aspx"
+# NC's weekly and daily schedule pages (ncpaws.org) and NC's RSReports are barred to Claude agents by robots.txt (2026-12-15):
+# not read here; needs_user in the inventory.
 NC_DH_PAGE = "https://www.ncwildlife.gov/delayed-harvest-schedule"
 NC_WARM_LIST = "https://files.nc.gov/nc-wildlife/2026-02/WarmwaterStocking2026-formatted_2.csv"
 NC_WARM_SUM = "https://files.nc.gov/nc-wildlife/2026-02/WarmwaterSummary2026-formatted.csv"
@@ -3186,78 +3186,6 @@ def _nc_get(url, what, **kw):
     if r.status_code != 200:
         raise RuntimeError(f"{what}: HTTP {r.status_code}")
     return r
-
-
-def _nc_weekly():
-    """NCWRC's weekly hatchery supported stocking schedule (36-page PDF: county and stream by week, a dot where the
-    stream is stocked that week): the dot's place across is matched to the week columns of the page's own header."""
-    import io as io_, pypdf
-    def pdf_():
-        r = _nc_get(NC_WEEKLY, "NCWRC's weekly stocking schedule")
-        out = []
-        for pg in pypdf.PdfReader(io_.BytesIO(r.content)).pages:
-            L = [l for l in (pg.extract_text(extraction_mode="layout") or "").splitlines() if l.strip()]
-            ym = next((re.search(r"(\d{4})", l) for l in L[:5] if re.search(r"\b20\d\d\b", l)), None)
-            hi = next((n for n, l in enumerate(L) if re.match(r"\s*County\s+Stream", l)), None)
-            if hi is None or not ym:
-                continue
-            ys = [(m.start() + len(m.group()) / 2, m.group()) for m in re.finditer(r"\d{1,2}/\d{1,2}", L[hi])]
-            ye = [(m.start() + len(m.group()) / 2, m.group()) for m in re.finditer(r"\d{1,2}/\d{1,2}", L[hi + 1])]
-            cols = [(x, a, min(ye, key=lambda e: abs(e[0] - x))[1]) for x, a in ys]
-            cur = None
-            for l in L[hi + 2:]:
-                if re.search(r"\d+\s+of\s*\d+", l):
-                    continue
-                dots = [m.start() for m in re.finditer("●", l)]
-                ind = len(l) - len(l.lstrip())
-                m = re.match(r"^\s{0,4}([A-Z][A-Za-z]+)\s{2,}(.*)$", l) if ind <= 4 else None
-                if m:                                         # a new row: the county starts the line, then the stream
-                    cur = dict(county=m.group(1), stream=re.sub(r"\s+", " ", re.split(r"\s{6,}|●", m.group(2))[0]).strip(), weeks=[])
-                    out.append(cur)
-                elif cur is not None:                        # the stream's name wrapped to this line
-                    cur["stream"] = (cur["stream"] + " " + re.sub(r"\s+", " ", re.split(r"\s{6,}|●", l.strip())[0])).strip()
-                if cur is not None:
-                    for x in dots:
-                        cur["weeks"].append(min(cols, key=lambda c: abs(c[0] - x))[1:] + (ym.group(1),))
-        return {"rows": out}
-    d = _kept("nc-weekly-v2", pdf_, "NCWRC's weekly hatchery supported stocking schedule", 7)
-    today = dt.date.today()
-    for r in (d or {}).get("rows", []):
-        r["stream"] = re.sub(r"(?<=[a-z]{2})(?=[A-Z])", " ", r["stream"])     # "LittleRiver": the PDF drops some spaces
-        if not re.search(r"[A-Za-z]{3}", r["stream"]):
-            continue
-        for a, b, y in r["weeks"]:
-            mo, da = map(int, a.split("/"))
-            try:
-                when = dt.date(int(y), mo, da)
-            except ValueError:
-                continue
-            _events.append(dict(state="NC", source="NCWRC's weekly hatchery supported stocking schedule", water=r["stream"],
-                                where=f"{r['county']} County; week of {a} to {b}", date=when.isoformat(), species="trout", number=np.nan,
-                                status="planned" if when >= today else "actual"))
-
-
-def _nc_daily():
-    """NCWRC's daily trout stockings page: the recently stocked locations of each day (county, stream, class)."""
-    def get_():
-        r = _nc_get(NC_DAILY, "NCWRC's daily stockings")
-        out = []
-        for h in re.split(r'(?=<th class="dateHeaderCell")', r.text)[1:]:        # a table per day, its date in the header cell
-            m = re.search(r"(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s*-\s*([A-Z][a-z]+ \d{1,2}, \d{4})", re.sub(r"<[^>]+>", "", h))
-            if not m:
-                continue
-            for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", h, re.S):
-                c = [re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", x))).strip() for x in re.findall(r"<td[^>]*>(.*?)</td>", tr, re.S)]
-                if len(c) >= 3 and c[0] and c[1]:
-                    out.append(dict(date=m.group(1), county=c[0], water=c[1], cls=c[2]))
-        return {"rows": out}
-    d = _kept(f"nc-daily-{dt.date.today():%Y-%m-%d}", get_, "NCWRC's daily trout stockings", 1)
-    for r in (d or {}).get("rows", []):
-        when = pd.to_datetime(r["date"], format="%B %d, %Y", errors="coerce")
-        if pd.notna(when):
-            _events.append(dict(state="NC", source="NCWRC's daily trout stockings page", water=r["water"].title(),
-                                where=f"{r['county']} County; {r['cls']}", date=when.strftime("%Y-%m-%d"), species="trout", number=np.nan,
-                                status="actual"))
 
 
 def _nc_dh():
@@ -3366,7 +3294,7 @@ def _nc_pages():
 
 
 def _nc_more():
-    for fn in (_nc_weekly, _nc_daily, _nc_dh, _nc_warm, _nc_winter, _nc_layers, _nc_pages):
+    for fn in (_nc_dh, _nc_warm, _nc_winter, _nc_layers, _nc_pages):
         try:
             fn()
         except netfetch.NetworkDown:
@@ -3669,7 +3597,6 @@ NY_PAGES = {"spring": "/things-to-do/freshwater-fishing/stocking/spring-trout-st
             "west-central-streams": "/things-to-do/freshwater-fishing/places-to-fish/west-central-ny/stocked-trout-streams-west-central-ny",
             "muskellunge": "/things-to-do/freshwater-fishing/fisheries-management-research/muskellunge-management"}
 NY_SUMMARY_PDF = NY_DEC + "/sites/default/files/2024-03/troutstocksum.pdf"
-NY_SCIBASE = "https://www.sciencebase.gov/catalog/file/get/63223702d34e71c6d67ab655?name=Genesee_LakeSturgeonCaptures_2003-2023_revised.csv"
 
 
 def _soc_all(res, what, key, days, base=None):
@@ -3710,9 +3637,8 @@ def _ny_lists():
 
 
 def _ny_pages():
-    """DEC's stocking pages, tables and summary PDF: page text as stock_plans rows (the muskellunge and West Central
-    streams tables row by row), the spring summary PDF's lines, the brook trout ponds layer and the Genesee lake sturgeon
-    capture file (its year classes: the years fish were released)."""
+    """(The Genesee sturgeon capture file on sciencebase.gov is barred to Claude agents by robots.txt: not read.) DEC's stocking pages, tables and summary PDF: page text as stock_plans rows (the muskellunge and West Central
+    streams tables row by row), the spring summary PDF's lines and the brook trout ponds layer."""
     for k, path in NY_PAGES.items():
         def get_(path=path, k=k):
             time.sleep(3)
@@ -3738,18 +3664,7 @@ def _ny_pages():
     for r in _arc_all("https://services1.arcgis.com/754BERmVIq3RqSf8/arcgis/rest/services/NYSDEC_BrookTroutPonds/FeatureServer/0"):
         _plans.append(dict(state="NY", source="NYSDEC brook trout ponds (2024)", year=2024, water=str(r.get("WATER") or ""), where=f"{r.get('County')} County; {r.get('ACRES') and round(r['ACRES'])} acres",
                            program=str(r.get("Brook_Tout_Pond_Type__Stocked_N") or ""), window="", flags="", species="brook trout"))
-    def sci_():
-        time.sleep(3)
-        r = netfetch.request("GET", NY_SCIBASE, headers=UA, timeout=(20, 300))
-        if r.status_code != 200:
-            raise RuntimeError(f"ScienceBase sturgeon file: HTTP {r.status_code}")
-        t = pd.read_csv(io.StringIO(r.content.decode("utf-8-sig", "replace")))
-        yc = t[t.columns[15]].value_counts()
-        return {"classes": {str(k): int(v) for k, v in yc.items() if str(k).strip().isdigit()}}
-    for k, v in ((_kept("ny-genesee-sturgeon", sci_, "the Genesee lake sturgeon capture file", 10 ** 6) or {}).get("classes", {})).items():
-        _plans.append(dict(state="NY", source="Genesee River lake sturgeon captures 2003-2023 (ScienceBase)", year=int(k), water="Genesee River",
-                           where=f"{v} captured fish of the {k} year class (released as juveniles)", program="reintroduction release (year class)",
-                           window="", flags="", species="lake sturgeon"))
+
 
 
 def _ny_more():
@@ -4357,9 +4272,7 @@ _WEST = {
            ("https://ndismaps.nrel.colostate.edu/arcgis/rest/services/FishingAtlas2025/NonDisplay2025/MapServer/0", "CPW fishing atlas information points 2025")],
     "WA": [("https://wdfw.wa.gov/fishing/reports/stocking/trout-plants", "WDFW catchable trout plant reports page"),
            ("https://geodataservices.wdfw.wa.gov/arcgis/rest/services/FP_FishMaps/HatcheryLikeFacilities/MapServer", "WDFW hatchery-like facilities"),
-           ("https://wdfw.wa.gov/publications/02693", "WDFW 2026 statewide trout and kokanee stocking plan page"),
-           ("https://wdfw.wa.gov/sites/default/files/publications/02693/wdfw02693.pdf", "WDFW 2026 statewide trout and kokanee stocking plan (PDF)"),
-           ("https://www.fpc.org/hatchery/Hatchery_Queries.html", "FPC hatchery web query page")],
+           ("https://www.fpc.org/hatchery/Hatchery_Queries.html", "FPC hatchery web query page"),],
     "OR": [("https://nrimp.dfw.state.or.us/arcgis/rest/services/Hatchery/Hatchery_and_Hatchery_Facilities/FeatureServer/0", "ODFW hatchery and hatchery facilities"),
            ("https://services1.arcgis.com/CD5mKowwN6nIaqd8/arcgis/rest/services/project_aquaculture_or_hatchery_facilities_2014/FeatureServer", "Oregon aquaculture and hatchery facilities (2014)"),
            ("https://services1.arcgis.com/CD5mKowwN6nIaqd8/arcgis/rest/services/Lakes_360_Project/FeatureServer", "OSU Lakes 360 Project (ODFW mountain lake stocking)"),
@@ -4376,7 +4289,7 @@ _WEST = {
     "UT": [("https://services.arcgis.com/ZzrwjTRez6FJiOq4/arcgis/rest/services/Redear_Sunfish_Stocking_2026/FeatureServer/0", "UDWR redear sunfish stocking 2026 (hydrologic units)"),
            ("https://dwrmapserv.utah.gov/dwrarcgis/rest/services/PrivateStocking/PP_Upper_Colorado_River_Basin/FeatureServer", "UDWR private stocking: Upper Colorado basin")],
     "NV": [("https://services.arcgis.com/RyxlXSfFi87rAosq/arcgis/rest/services/Nevada_Department_of_Wildlife_Fish_Hatchery_Locations/FeatureServer", "NDOW fish hatchery locations"),
-           ("https://www.ndow.org/get-outside/fishing/fishing-stocking-reports/database/?region=all&show_all=true", "NDOW fishing and stocking reports database page")],
+           ("https://www.ndow.org/get-outside/fishing/fishing-stocking-reports/database/?region=all&show_all=true", "NDOW fishing and stocking reports database page"),],
     "NM": [("https://wildlife.dgf.nm.gov/fishing/weekly-report/", "NMDGF weekly fishing and stocking report page"),
            ("https://wildlife.dgf.nm.gov/wp-json/wp/v2/wpdmpro?search=stocking%20report&per_page=100", "NMDGF stocking report downloads list"),
            ("https://wildlife.dgf.nm.gov/fishing/weekly-report/fish-stocking-archive/", "NMDGF fish stocking archive page")],
