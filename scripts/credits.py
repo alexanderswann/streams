@@ -115,6 +115,8 @@ def S(key, group, name, by, url, what, use, maps, terms, terms_url=None, credit=
 #     (_ccbysa(): the page's "Data shared under CC BY-SA 4.0", like the ODbL one). accesspoints.LEFT_OUT stays empty.
 # - 2026-11-22: the World Waterfall Database and nnywaterfalls.com consented; gawaterfalls.com and the guide sites with
 #   no terms on record "Keep as is"; Google and Apple Maps places may be used, looked up by hand and named in each popup.
+# - 2026-12-10: Vermont DEC's biomonitoring archive (CC BY-NC 4.0) is read under the user's academic, non-commercial
+#   rule and credited with its licence (the overview session logged the choice).
 STATE_USE = ("Read along each drawn creek as NHD's class is: where it maps a creek wetter than NHD does, it raises the "
              "creek's class (never lowers it); where it maps it drier, or flags fish, the popup says so and nothing "
              "changes.")
@@ -1129,6 +1131,38 @@ SOURCES = [
       "caddis pupae are in the samples.", "all",
       "Public; the lab asks users to collaborate with it and acknowledge it before extensive use of the data.",
       "https://qanr.usu.edu/research/namc/database", hosts=("services1.arcgis.com/WTeo28TIuKuIFAJu",)),
+    S("padep_bugs", "hatches", "Macroinvertebrate samples (Macro_Taxa)",
+      "Pennsylvania Department of Environmental Protection, Bureau of Clean Water",
+      "https://gis.dep.pa.gov/depgisprd/rest/services/StoryMaps/Macro_Taxa/MapServer",
+      "DEP's stream-insect samples since 1991 (kick-net and multihabitat), each with its taxa, mostly to genus, and "
+      "counts, served by its public map service.", "Which hatches live near each creek in Pennsylvania (sites within 12 mi "
+      "on water of about its size), and which don't.", "st:PA",
+      "No licence stated on the service; a state agency's public data.", hosts=("gis.dep.pa.gov",)),
+    S("vtdec_bugs", "hatches", "Aquatic biomonitoring samples",
+      "Vermont Department of Environmental Conservation, Watershed Management Division; published by the Vermont "
+      "Center for Ecostudies", "https://ipt.vtatlasoflife.org/resource?r=vt_dec_aquatic",
+      "DEC's insect samples 1981-2023 as a Darwin Core archive: each sample's taxa (genus or family) with counts, and "
+      "how it was taken.", "Which hatches live near each creek in Vermont (its kick-net, Surber and sweep samples of "
+      "streams; artificial substrates for presence only), and which don't.", "st:VT",
+      "CC BY-NC 4.0: used for these non-commercial maps and credited (the user's academic-use rule, 2026-12-10).",
+      "https://creativecommons.org/licenses/by-nc/4.0/", hosts=("ipt.vtatlasoflife.org",)),
+    S("cbp_benthic", "hatches", "Nontidal benthic monitoring data",
+      "Chesapeake Bay Program DataHub; compiled by the Interstate Commission on the Potomac River Basin from VA DEQ, "
+      "WV DEP, PA DEP, the Susquehanna River Basin Commission, NY DEC, the National Park Service and others",
+      "https://datahub.chesapeakebay.net/Home/LivingResources",
+      "Stream-insect samples across the Chesapeake Bay's watershed since 1991, each with its taxa (genus or family) "
+      "and counts, served by the DataHub's public API.", "Which hatches live near each creek in the bay's watershed, "
+      "and which don't.", ["st:VA,WV,MD,PA,NY,DE,DC"],
+      "No licence stated on the DataHub; the Chesapeake Bay Program publishes its monitoring data for public use.",
+      hosts=("datahub.chesapeakebay.net",)),
+    S("ceden_bugs", "hatches", "Surface Water - Benthic Macroinvertebrate Results (CEDEN)",
+      "California State Water Resources Control Board (CEDEN: SWAMP, the Department of Fish and Wildlife's Aquatic "
+      "Bioassessment Laboratory, the Forest Service and others)",
+      "https://data.ca.gov/dataset/surface-water-benthic-macroinvertebrate-results",
+      "California's stream-insect samples since 1994, each taxon with its family, genus, life stage and count, on the "
+      "state's open data portal.", "Which hatches live near each creek in California, and which don't; caddis pupae "
+      "for when they come off.", "st:CA", "No licence stated on the dataset's page (California's open data portal).",
+      hosts=("data.ca.gov",)),
     S("orvis_hatch", "hatches", "Eastern hatch chart", "Orvis",
       "https://howtoflyfish.orvis.com/choosing-equipment/equipment-articles/471-eastern-hatch-chart",
       "The eastern mayfly, caddis and stonefly hatches with their months and hook sizes.",
