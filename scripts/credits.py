@@ -142,7 +142,7 @@ SOURCES = [
       "The drainage that rivers bring in from beyond a map's edge, lake outlets, which arm a river's name follows, "
       "and outside California the summer flow estimate (EROM's mean flow, scaled by this area's gauges).",
       "all", "Public domain (USGS and EPA data); USGS asks to be credited.", USGS_TERMS,
-      hosts=("api.water.usgs.gov",), also=("flow",)),
+      hosts=("dmap-data-commons-ow.s3.amazonaws.com/NHDPlusV21",), also=("flow",)),
     S("nhdplus_hr", "streams", "NHDPlus High Resolution (NHDPlus HR)", "U.S. Geological Survey",
       "https://www.usgs.gov/national-hydrography/nhdplus-high-resolution",
       "NHD's 1:24,000 stream network with its value-added attributes: each line's total drainage area and the "

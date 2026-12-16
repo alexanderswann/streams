@@ -369,7 +369,9 @@ The rules that decide what the maps show are listed with their values, code loca
 2. `02_download_vectors.py` (per range): NHD flowlines/points from USGS bulk GeoPackages (cached in
    `data/raw/_national`), plus OSM roads/trails/waterfalls/dams, for the lon/lat box around the range's UTM box. When
    the public Overpass servers can't be reached, a range keeps the OSM files it already has (`OSM=keep` skips that
-   download outright). `02b_download_flow.py` (per area): the flow data (step 7), NHDPlus V2's lines and reservoirs.
+   download outright). `02b_download_flow.py` (per area): the flow data (step 7), NHDPlus V2's lines and reservoirs. NHDPlus comes from EPA's bulk 7z
+   files (`nhdplus.py`, since 2026-12-15, when the USGS WFS was removed): a Vector Processing Unit is downloaded the
+   first time a box touches it (80-250 MB; needs `bsdtar` or 7-Zip) and kept as `data/raw/_national/nhdplusv21_<VPU>.gpkg`.
 3. `03_hydrology.py` (per range) + `03b_stitch.py` (per area): fill pits/depressions → D8 flow direction → flow
    accumulation → streams (≥0.25 km²) → stream order. Boxes that share an edge are solved as one surface (03
    conditions each box's DEM with a 5 km margin of its neighbours, 03b routes the boxes side by side), so a creek

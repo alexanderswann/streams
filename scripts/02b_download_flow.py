@@ -23,6 +23,7 @@ import os, time, json, requests, numpy as np, pandas as pd, geopandas as gpd
 from shapely.geometry import box
 from config import REGIONS, CRS, SHARED, AREA, has
 import netfetch
+import nhdplus
 
 FLOW = f"{SHARED}/flow"
 os.makedirs(f"{FLOW}/nf_batches", exist_ok=True)
@@ -70,21 +71,11 @@ def get(url, headers=None, **kw):
 v2_path = f"{FLOW}/nhdplus_v2.gpkg"
 v2_meta = v2_path + ".regions.json"     # the ranges the cached download covers: re-download when ranges are added
 if not os.path.exists(v2_path) or not os.path.exists(v2_meta) or set(json.load(open(v2_meta))) != set(REGIONS):
-    parts = []
-    for w, s, e, n in boxes:
-        r = get("https://api.water.usgs.gov/geoserver/wmadata/ows", limit=3600, params=dict(   # (a big one-time download)
-            service="WFS", version="1.0.0", request="GetFeature", typeName="wmadata:nhdflowline_network",
-            outputFormat="application/json", srsName="EPSG:4326", bbox=f"{w},{s},{e},{n},EPSG:4326",
-            # divergence / streamcalc / dnminorhyd: NHDPlus's marks for split channels (flowlib.minor_arms), since
-            # 2026-11-19. A table cached before then has none; delete it (and its .regions.json) to fetch them
-            propertyName="comid,gnis_name,totdasqkm,fcode,ftype,streamorde,qe_ma,lengthkm,hydroseq,dnhydroseq,"
-                         "divergence,streamcalc,dnminorhyd,"
-                         "qe_07,qe_08,qe_09,qe_10,qa_07,qa_08,qa_09,qa_10,the_geom"))
-        parts.append(gpd.GeoDataFrame.from_features(r.json()["features"], crs=4326))
-    v2 = pd.concat(parts, ignore_index=True).drop_duplicates("comid")
-    v2 = gpd.GeoDataFrame(v2, crs=4326).to_crs(CRS)
-    v2["geometry"] = v2.geometry.force_2d()
-    v2["gnis_name"] = v2.gnis_name.str.strip().replace("", None)
+    # from EPA's bulk files of NHDPlus V2.1 since 2026-12-15 (nhdplus.py: the USGS WFS is gone). With the columns:
+    # divergence / streamcalc / dnminorhyd are NHDPlus's marks for split channels (flowlib.minor_arms), since
+    # 2026-11-19. A table cached before then has none; delete it (and its .regions.json) to fetch them
+    v2 = nhdplus.flowlines(boxes)
+    v2 = v2.to_crs(CRS)
     v2.to_file(v2_path + ".tmp.gpkg", driver="GPKG")
     os.replace(v2_path + ".tmp.gpkg", v2_path)
     json.dump(sorted(REGIONS), open(v2_meta, "w"))
