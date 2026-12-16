@@ -340,8 +340,10 @@ SOURCES = [
     S("ga_dnr", "trout", "Georgia DNR Wildlife Resources trout data", "Georgia Department of Natural Resources",
       "https://georgiawildlife.com/fishing/trout",
       "Designated trout streams, recently stocked streams and this year's standardized trout sampling, and the "
-      "Wildlife Resources Division's water access points (boat ramps, bank fishing, canoe access).",
-      "Trout waters and trout records; the water access points as official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).", "src:ga_trout",
+      "Wildlife Resources Division's water access points (boat ramps, bank fishing, canoe access) and its upper limits "
+      "of navigability of Georgia's rivers.",
+      "Trout waters and trout records; below a river's upper limit of navigability, the stream popups' navigable "
+      "river line; the water access points as official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).", "src:ga_trout",
       NONE_STATED, "Georgia Department of Natural Resources, Wildlife Resources Division",
       hosts=("services6.arcgis.com/9QlSLDqa0P1cHLhu", "georgiawildlife.com", "gadnrwrd.maps.arcgis.com"), also=("trails",)),
     S("wgfd", "trout", "Wyoming Game and Fish fishing guides", "Wyoming Game and Fish Department",
@@ -591,8 +593,11 @@ SOURCES = [
       hosts=("charts.noaa.gov",)),
     S("dcnr", "lakes", "Pennsylvania DCNR state park lake data",
       "Pennsylvania Department of Conservation and Natural Resources", "https://www.dcnr.pa.gov/",
-      "State park boat launches, and the PA Geological Survey's depth maps of state park lakes (Marsh Creek, "
-      "Hopewell, Scotts Run).", "Lake access and depth contours.", ["se_pa"], NONE_STATED,
+      "State park boat launches, the PA Geological Survey's depth maps of state park lakes (Marsh Creek, "
+      "Hopewell, Scotts Run), and the Bureau of Forestry's waterways with publicly owned streambeds (Nav_waters, from "
+      "DEP's Submerged Lands License Program list).",
+      "Lake access and depth contours; the stream popups' public streambed line on the listed streams.",
+      ["se_pa", "central_pa"], NONE_STATED,
       hosts=("www.gis.dcnr.pa.gov", "maps.dcnr.pa.gov")),
     S("tva", "lakes", "TVA recreation sites", "Tennessee Valley Authority", "https://www.tva.com/",
       "The Tennessee Valley Authority's boat ramps and recreation areas.",
@@ -805,6 +810,15 @@ SOURCES = [
       "Database of the United States (PAD-US) 4.1, https://doi.org/10.5066/P96WBCHS",
       note="The land-ownership layer shows the names PAD-US gives, private owners' and easements' included.",
       hosts=("services.arcgis.com/v01gqwM5QqNysAAi",), also=("lakes",)),
+    S("idl_nav", "land", "Idaho navigable waters", "Idaho Department of Lands", "https://www.idl.idaho.gov/",
+      "The public trust parcels of the rivers and lakes the Department holds navigable (Navigable Waters).",
+      "The stream popups' navigable water line on those rivers' reaches.", ["jackson"], NONE_STATED,
+      "Idaho Department of Lands", hosts=("gis1.idl.idaho.gov",)),
+    S("or_dsl", "land", "Oregon-owned waterways", "Oregon Department of State Lands",
+      "https://www.oregon.gov/dsl/waterways/Pages/maps.aspx",
+      "Waterways the State of Oregon owns: declared title-navigable by legislative, judicial or administrative "
+      "proceedings, or tidal.", "The stream popups' state-owned waterway line on those reaches.", ["or_cascades"],
+      NONE_STATED, "Oregon Department of State Lands", hosts=("maps.dsl.state.or.us",)),
     S("land_contacts", "land", "Land managers' and land trusts' own web pages", "Each agency, tribe and non-profit named",
       "", "The website and main office phone each organization publishes on its own pages, read there by hand "
       "(scripts/land_contacts.csv, with the day each was read).",

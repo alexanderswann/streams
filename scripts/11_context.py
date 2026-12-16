@@ -251,6 +251,51 @@ print("restricted / no public access holdings (CPAD in California, PAD-US elsewh
 print("wilderness", list(wild.wilderness), "| non-FS parcels in forests", len(nonfs),
       nonfs.ownerclassification.value_counts().to_dict())
 
+# ---- public streambeds: the states' own lists of navigable waters ----
+# Where a state lists a stream as navigable, its bed is the public's or the state's, whoever owns the banks: a wading
+# angler may fish there across private frontage, by the state's rules (the user's "everything" rule, 2026-12-10;
+# inventory gap #13). Each source's own words are what the popup says; nothing here is a legal finding:
+#   PA  DCNR's Nav_waters: the streams on DEP's Submerged Lands License Program list (2003), where "the Commonwealth
+#       presumes it owns the beds ... between the ordinary low-water marks"; not a final list (the service's text)
+#   ID  the Department of Lands' Navigable Waters: public trust parcels of the rivers and lakes it holds navigable
+#   OR  the Department of State Lands' Oregon-owned waterways: declared title-navigable or tidal, state-owned beds
+#       (its "ownership is pending" layer is left out)
+#   GA  Georgia DNR's upper limits of navigability: a river is navigable below its point (12 points statewide)
+# California's State Lands Commission layers are left out: a 1975 inventory of significant values that says it does
+# not establish ownership.
+NAV_M = 60      # a reach's midpoint this near a listed line (a routed channel lies up to 60 m off NHD's; NAME_NEAR_M)
+import accesspoints as _ap
+_states = set(_ap.area_states())
+nav = []
+if "PA" in _states:
+    g_ = esri("https://www.gis.dcnr.pa.gov/agsprod/rest/services/BOF/Nav_waters/MapServer/1", fields="LAST_GNIS_",
+              what="PA DCNR navigable waters")
+    if len(g_):
+        nav.append(g_.assign(nav_name=g_.LAST_GNIS_, nav_text="Public streambed: on Pennsylvania's list of navigable "
+                             "waters, where the Commonwealth presumes it owns the bed between the low-water marks (DCNR)"
+                             + netfetch.asof("PA DCNR navigable waters"))[["nav_name", "nav_text", "geometry"]])
+if "ID" in _states:
+    g_ = esri("https://gis1.idl.idaho.gov/arcgis/rest/services/Portal/Navigable_Waters/FeatureServer/1",
+              where="Navigable LIKE '%Navigable%' AND Navigable NOT LIKE '%Non%'", fields="Name,Navigable",
+              what="Idaho navigable waters")
+    if len(g_):
+        nav.append(g_.assign(nav_name=g_.Name, nav_text="Navigable water: public trust land of the Idaho Department "
+                             "of Lands" + netfetch.asof("Idaho navigable waters"))[["nav_name", "nav_text", "geometry"]])
+if "OR" in _states:
+    g_ = esri("https://maps.dsl.state.or.us/arcgis/rest/services/Bend/Publicly_Owned_Waterways/FeatureServer/2",
+              fields="WaterFeatureName,Tidal", what="Oregon-owned waterways")
+    if len(g_):
+        nav.append(g_.assign(nav_name=g_.WaterFeatureName, nav_text="State-owned waterway: Oregon owns the bed "
+                             "(title-navigable or tidal; Department of State Lands)"
+                             + netfetch.asof("Oregon-owned waterways"))[["nav_name", "nav_text", "geometry"]])
+nav_limits = gpd.GeoDataFrame(geometry=[], crs=CRS)
+if "GA" in _states:
+    nav_limits = esri("https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/Upper_Limits_of_Navigability/"
+                      "FeatureServer/0", fields="River,RiverMiles", what="Georgia upper limits of navigability")
+nav = (gpd.GeoDataFrame(pd.concat(nav, ignore_index=True), crs=CRS) if nav
+       else gpd.GeoDataFrame({"nav_name": [], "nav_text": []}, geometry=[], crs=CRS))
+print("public streambeds: navigable lines and parcels", len(nav), "| upper limits of navigability", len(nav_limits))
+
 # ---- critical habitat ----
 fws = esri("https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/USFWS_Critical_Habitat/FeatureServer/0",
            fields="comname,unitname,effectdate", what="USFWS critical habitat")
@@ -981,6 +1026,37 @@ print("gauges", len(gauges), gauges.status.value_counts().to_dict())
 
 # ---- per-reach / per-drop attributes ----
 fire_s = fires.sort_values("year", ascending=False)
+def public_beds(gdf, mid):
+    """{sid: the popup's line} for the reaches on a state's list of navigable waters (nav and nav_limits above): the
+    reach's midpoint within NAV_M of a listed line or parcel, and the reach of that stream (same_water) or unnamed
+    (a side channel); below a Georgia upper limit, the reaches of that river whose drainage is at least the one at
+    the limit's nearest reach of it."""
+    res = {}
+    names = gdf.set_index("sid")["name"] if "name" in gdf else pd.Series(dtype=object)
+    if len(nav):
+        j = gpd.sjoin(mid, nav.assign(geometry=nav.buffer(NAV_M))[["nav_name", "nav_text", "geometry"]])
+        for sid_, nm, tx in zip(j.sid, j.nav_name, j.nav_text):
+            own = names.get(sid_)
+            if sid_ not in res and (not isinstance(own, str) or not isinstance(nm, str) or same_water(own, nm)):
+                res[sid_] = tx
+    if len(nav_limits) and len(names):
+        area_ = gdf.set_index("sid")["area_km2"].astype(float)
+        for river, rm, pt in zip(nav_limits.River, nav_limits.RiverMiles, nav_limits.geometry):
+            same = [s_ for s_, n_ in names.items() if same_water(n_, river)]
+            if not same:
+                continue
+            m_ = mid.set_index("sid").geometry.reindex(same)
+            near = m_.distance(pt)
+            if near.min() > 1000:       # the river's reaches pass the point within 1 km, or the point is off the map
+                continue
+            floor = area_[near.idxmin()]
+            for s_ in same:
+                if area_[s_] >= 0.98 * floor and s_ not in res:
+                    res[s_] = (f"Navigable river: below Georgia's upper limit of navigability on the {river} (river mile "
+                               f"{rm}, Georgia DNR)" + netfetch.asof("Georgia upper limits of navigability"))
+    return res
+
+
 def attrs(gdf, key, buf, region=None):
     g = gdf[[key, "geometry"]].copy()
     g["geometry"] = g.buffer(buf)
@@ -1015,6 +1091,8 @@ def attrs(gdf, key, buf, region=None):
         unit = cj.UNIT_NAME.fillna("").astype(str)
         text = cj.ACCESS_TYP + unit.map(lambda u: " " + u if u.startswith("(as of") else ": " + u if u else "")
         out["cpad_access"] = out[key].map(text)
+    if key == "sid":
+        out["public_bed"] = out[key].map(public_beds(gdf, mid))
     h = gpd.sjoin(g, habitat[["species", "geometry"]], predicate="intersects")
     out["crit_habitat"] = out[key].map(h.groupby(key).species.agg(lambda s: ", ".join(sorted(set(s)))))
     gt = g              # the designated trout waters: every creek piece of a link reads them on the whole link (creek_lines)

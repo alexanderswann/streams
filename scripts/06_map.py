@@ -648,7 +648,7 @@ ACCESS = ["drive_min", "drive_km", "th_road", "th_lat", "th_lon", "bike_min", "b
           "approach_min", "th_closed"]
 CONTEXT = ["sun_hours", "shade_pct", "northness", "canopy_pct", "air_aug", "burn_fire", "burn_year", "burn_sev", "debris_flow",
            "trout_water", "trout_found", "trout_absent", "trout_survey", "trout_ev", "brook_water", "brook_found", "crit_habitat",
-           "wilderness", "non_fs_land", "cpad_access", "spp_found", "spp_water"]
+           "wilderness", "non_fs_land", "cpad_access", "public_bed", "spp_found", "spp_water"]
 FLOWC = ["water_class", "dry_cfs", "dry_cfs_drought", "flow_years", "flow_src", "below_dam",   # 05b_flow.py
          "below_div", "div_share", "div_years", "gauge_name", "gauge_share", "gauge_years", "green_p90",
          "model_class", "water_floor", "borrowed_via", "water_by_gauge", "water_rule"]       # (the last two: scoring.py)
@@ -1482,7 +1482,8 @@ props = pd.DataFrame({
     "tr": [" · ".join(x for x in (t if isinstance(t, str) else "", b if isinstance(b, str) and b != t else "",
                                   e if isinstance(e, str) else "") if x)
            for t, b, e in zip(s_show.trout_water, s_show.brook_water, s_show.trout_ev)],
-    "flags": [" · ".join(x for x in (f"⚠ critical habitat: {c}" if isinstance(c, str) else "",
+    "flags": [" · ".join(x for x in (pb if isinstance(pb, str) else "",
+                                     f"⚠ critical habitat: {c}" if isinstance(c, str) else "",
                                      f"{w} (no bikes)" if isinstance(w, str) else "",
                                      f"⚠ {a}" if isinstance(a, str) else
                                      "⚠ non-Forest-Service land" if isinstance(o, str) else "",
@@ -1492,9 +1493,9 @@ props = pd.DataFrame({
                                       "fish score × 0.2" if cw == "buried" else
                                       "built channel (aqueduct, canal or flood-control channel by name): fish score × 0.2")
                                      if ch < 1 else "") if x)
-              for c, w, o, a, ch, cw in zip(s_show.crit_habitat, s_show.wilderness, s_show.non_fs_land,
-                                            s_show.cpad_access, s_show.channel_factor,
-                                            s_show["channel_why"] if "channel_why" in s_show else [None] * len(s_show))],
+              for pb, c, w, o, a, ch, cw in zip(s_show.public_bed, s_show.crit_habitat, s_show.wilderness,
+                                                s_show.non_fs_land, s_show.cpad_access, s_show.channel_factor,
+                                                s_show["channel_why"] if "channel_why" in s_show else [None] * len(s_show))],
     # where the reach stands among this area's reaches (scores aren't comparable between areas)
     "rk": s_show.area_rank_pct.astype(int),
     "fx": fx_,                                    # the score's terms, for its breakdown (fs_parts above)
