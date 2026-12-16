@@ -1,9 +1,10 @@
 """Estimated typical summer water temperature of each reach, for the thermal term of the fish score (scoring.py).
 
 Target, the same in every area: the July-August daytime water temperature at a site, as the median of the readings in
-the Water Quality Portal (USGS, state agencies, tribes, the Forest Service; 07:00-18:00, since 2000 or the cache's
-start), and since 2026-12-01 the July-August median of the daily means of continuous loggers (tempsites.py: USGS
-gauges, the Forest Service's NorWeST, EcoSHEDS, Shenandoah's park loggers), which matches the daytime median within
+the Water Quality Portal (USGS, state agencies, tribes, the Forest Service; single readings 07:00-18:00 and the
+providers' daily means, each on its own day: wqprows.py; since 1995 or the cache's start), and since 2026-12-01 the
+July-August median of the daily means of continuous loggers (tempsites.py: USGS gauges, the Forest Service's NorWeST,
+EcoSHEDS, Shenandoah's park loggers), which matches the daytime median within
 0.3 C (tempsites.py). A logger's summer replaces the Portal's readings at its spot (_with_loggers). A trout's limits
 are water temperatures, so the score's cutoffs (scoring.WATER_FULL / WATER_ZERO) carry from one area to the next; an
 elevation band or an air-temperature cutoff doesn't, because how far a creek runs below its air depends on the climate
@@ -195,14 +196,12 @@ def measured_sites():
     area = gpd.GeoSeries([box(*v["bbox"]).buffer(3000) for v in REGIONS.values()], crs=CRS)
     bounds = area.to_crs(4326).total_bounds
     res, st = _wqp("Result", bounds), _wqp("Station", bounds).set_index("MonitoringLocationIdentifier")
-    res["v"] = pd.to_numeric(res.ResultMeasureValue, errors="coerce")
-    res.loc[res["ResultMeasure/MeasureUnitCode"] == "deg F", "v"] = (res.v - 32) * 5 / 9
-    res["date"] = pd.to_datetime(res.ActivityStartDate, errors="coerce")
-    res["hour"] = pd.to_numeric(res["ActivityStartTime/Time"].astype(str).str[:2], errors="coerce")
-    res = res[res.v.between(0, 40)].join(st[["MonitoringLocationName", "LatitudeMeasure", "LongitudeMeasure"]],
-                                         on="MonitoringLocationIdentifier")
+    # single readings in the daytime and the providers' daily means, each on the day it was measured (wqprows.py)
+    import wqprows
+    res = wqprows.readings(res, fahrenheit=True, daytime=True, lo=0, hi=40)
+    res = res.join(st[["MonitoringLocationName", "LatitudeMeasure", "LongitudeMeasure"]], on="MonitoringLocationIdentifier")
     res["key"] = res.LatitudeMeasure.round(3).astype(str) + "," + res.LongitudeMeasure.round(3).astype(str)
-    summer = res[res.date.dt.month.isin([7, 8]) & (res.hour.between(7, 18) | res.hour.isna())]
+    summer = res[res.date.dt.month.isin([7, 8])]
     site = summer.groupby("key").agg(w=("v", "median"), n=("v", "size"), name=("MonitoringLocationName", "first"),
                                      lat=("LatitudeMeasure", "first"), lon=("LongitudeMeasure", "first"),
                                      ids=("MonitoringLocationIdentifier", lambda s_: set(s_)))

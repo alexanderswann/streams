@@ -357,16 +357,10 @@ def _fill_smooth(vals, n, min_n, log=False):
 
 def _wqp(res, units=None, lo=None, hi=None):
     """WQP narrowResult rows with value v, date, half-month h and site key (co-located stations one site, as
-    watertemp.measured_sites() reads them); units: the unit codes kept (lower case)."""
-    r = res.copy()
-    r["v"] = pd.to_numeric(r.ResultMeasureValue, errors="coerce")
-    r["date"] = pd.to_datetime(r.ActivityStartDate, errors="coerce")
-    u = r["ResultMeasure/MeasureUnitCode"].astype(str).str.strip().str.lower()
-    if units is not None:
-        r = r[u.isin(units)]
-    r = r[r.date.notna() & r.v.notna()]
-    if lo is not None:
-        r = r[r.v.between(lo, hi)]
+    watertemp.measured_sites() reads them); units: the unit codes kept (lower case). Single readings and the
+    providers' daily means, each on the day it was measured (wqprows.py)."""
+    import wqprows
+    r = wqprows.readings(res, units=units, lo=lo, hi=hi)
     r["h"] = half_of(r.date)
     return r
 
@@ -374,16 +368,12 @@ def _wqp(res, units=None, lo=None, hi=None):
 # ---- the water temperature's year: the area's curve from the Water Quality Portal's dated readings ----
 def water_season(res, st, summer_months=(7, 8), min_pairs=6):
     """{S, d[24], k[24], n[24]}: from the readings (WQP narrowResult rows) of sites with a Jul-Aug median, as
-    watertemp.measured_sites() reads them (07:00-18:00, co-located stations one site). For each half-month, over the
+    watertemp.measured_sites() reads them (wqprows.py: daytime readings and daily means, co-located stations one site). For each half-month, over the
     sites read then too: (the site's median then - its Jul-Aug median) = d + (k - 1) (its Jul-Aug median - S), least
     squares; k kept to 0..1. Half-months with fewer than min_pairs such sites take their neighbours' values; then
     one pass of a 1-2-1 smoothing round the year."""
-    r = res.copy()
-    r["v"] = pd.to_numeric(r.ResultMeasureValue, errors="coerce")
-    r.loc[r["ResultMeasure/MeasureUnitCode"] == "deg F", "v"] = (r.v - 32) * 5 / 9
-    r["date"] = pd.to_datetime(r.ActivityStartDate, errors="coerce")
-    r["hour"] = pd.to_numeric(r["ActivityStartTime/Time"].astype(str).str[:2], errors="coerce")
-    r = r[r.v.between(0, 40) & r.date.notna() & (r.hour.between(7, 18) | r.hour.isna())]
+    import wqprows
+    r = wqprows.readings(res, fahrenheit=True, daytime=True, lo=0, hi=40)
     r = r.join(st[["LatitudeMeasure", "LongitudeMeasure"]], on="MonitoringLocationIdentifier")
     r["key"] = r.LatitudeMeasure.round(3).astype(str) + "," + r.LongitudeMeasure.round(3).astype(str)
     r["h"] = half_of(r.date)
@@ -496,8 +486,10 @@ def oxygen_season(do_res, temp_res, elev):
     if d.empty or t.empty:
         return dict(sat=[None] * HALF, n=[0] * HALF)
     t.loc[t["ResultMeasure/MeasureUnitCode"] == "deg F", "v"] = (t.v - 32) * 5 / 9
-    t = t[t.v.between(0, 35)].groupby("ActivityIdentifier").v.median()
-    d = d.assign(T=d.ActivityIdentifier.map(t), el=d.MonitoringLocationIdentifier.map(elev).fillna(0.0)).dropna(subset=["T"])
+    # paired by sampling and day: a logger's deployment is one activity of many days (wqprows.py)
+    t = t[t.v.between(0, 35)].groupby(["ActivityIdentifier", "date"]).v.median().rename("T")
+    d = d.join(t, on=["ActivityIdentifier", "date"]).assign(
+        el=lambda x: x.MonitoringLocationIdentifier.map(elev).fillna(0.0)).dropna(subset=["T"])
     if d.empty:
         return dict(sat=[None] * HALF, n=[0] * HALF)
     d["sat"] = [v / do_sat(T, e) for v, T, e in zip(d.v, d["T"], d.el)]
