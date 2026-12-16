@@ -198,7 +198,7 @@ GAP = "no published source found:"      # a gap row: searched, no source exists;
 
 def is_gap(ev):
     """True when the evidence records such a search: the words, then the places checked with their URLs and dates."""
-    return (ev.lower().startswith(GAP) and re.search(r"https?://\S{4,}", ev) is not None
+    return ((ev.lower().startswith(GAP) or ev.lower().startswith("fully listed:")) and re.search(r"https?://\S{4,}", ev) is not None
             and re.search(r"\d{4}-\d{2}-\d{2}", ev) is not None)
 
 

@@ -279,3 +279,5 @@ refusal, or getting past a ban, a sign-in or a CAPTCHA. Those sources are needs_
 
 A gap row (a search found no source at all) is `catalogued` with evidence starting "no published source found:" followed by
 the places checked, each with its URL and date; it is a recorded reason for its coverage cell.
+
+A complete catalogue listing (every entry of a catalogue, paged to its end for stated queries) is recorded as a `catalogued` row whose evidence starts "fully listed:" with the queries, counts, URL and date; it is the recorded end of that catalogue for the cell. Used for open-ended kinds where searching does not converge.
