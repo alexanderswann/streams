@@ -229,6 +229,10 @@ permanence.fetch(area.to_crs(4326).union_all(), FLOW, v2_path, AREA_STATES, area
 # _shared/tables/ and joined to the gauges and reaches by id, position and name; no score or display uses them
 import tables
 tables.run()
+# USGS StreamStats regression equations of the area's states, and their drainage-only equations evaluated on each
+# NHDPlus V2 line (flowmodels.py): _shared/models/nss_equations.csv, nss_estimates.csv.gz. Estimates; stored only.
+import flowmodels
+flowmodels.fetch(area.to_crs(4326).union_all(), v2, f"{SHARED}/models")
 
 # ---- outside California: EROM monthly means x the gauges' index of each year ----
 if not has("tnc_flows"):
