@@ -116,7 +116,10 @@ def fill(tpl, props):
     """a template's {FIELD}s from a feature's properties, the field's case as the answer spells it (a layer's
     metadata may say Owner and its answers OWNER: Cherokee County, Georgia)"""
     low = {str(k).lower(): v for k, v in props.items()}
-    out = re.sub(r"\{([^}]+)\}", lambda m: str(low.get(m.group(1).lower()) or "").strip(), tpl or "")
+    def val(k):
+        v = low.get(k.lower())
+        return "" if v is None or v != v or not v else str(v).strip()   # v != v: a missing value read as NaN
+    out = re.sub(r"\{([^}]+)\}", lambda m: val(m.group(1)), tpl or "")
     return " ".join(out.split())
 
 
