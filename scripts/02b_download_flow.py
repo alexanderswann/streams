@@ -12,6 +12,8 @@
                         dry faster than the gauged creeks in a drought are over-rated then.
   gauges_daily.csv.gz   USGS daily discharge since 1950 at every stream gauge in the study area with 5+ years of
                         daily values (ground truth for validation), from the USGS Water Data API
+  nwm_summer.csv        National Water Model v3.0 retrospective (nwm.py): modelled July-October flow per COMID and year
+                        (nwm_summer_ak.csv in Alaska); from nwm.py's cache, downloaded only with NWM_FETCH=1. No score reads it
   gauge_sites.gpkg      gauge locations, drainage area, and the span and count of their daily values
 
 No REGION needed. Re-run to refresh; downloads are cached per COMID batch / site for CACHE_DAYS (REFRESH=1 forces).
@@ -24,6 +26,7 @@ from shapely.geometry import box
 from config import REGIONS, CRS, SHARED, AREA, AREA_STATES, has
 import netfetch
 import nhdplus
+import nwm
 
 FLOW = f"{SHARED}/flow"
 os.makedirs(f"{FLOW}/nf_batches", exist_ok=True)
@@ -282,3 +285,7 @@ if not has("tnc_flows"):
     nf.to_csv(f"{FLOW}/natural_flows.csv.tmp", index=False)
     os.replace(f"{FLOW}/natural_flows.csv.tmp", f"{FLOW}/natural_flows.csv")
     print("EROM x gauge index rows", len(nf), "| comids", nf.comid.nunique(), "| years", nf.year.min(), "-", nf.year.max())
+
+# ---- National Water Model retrospective: its own modelled summer flow per line and year (nwm.py); stored only, last
+# here so nothing above waits on it or depends on it ----
+nwm.records(v2, area.to_crs(4326).bounds.values, AREA_STATES, FLOW)
