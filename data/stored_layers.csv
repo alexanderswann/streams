@@ -2152,3 +2152,16 @@ WY-7c2b0a00,wy_7c2b0a00,WY,https://gis.deq.wyo.gov/arcgis/rest/services/WYPDES_O
 WY-8fbdbd02,wy_8fbdbd02,WY,https://gis.deq.wyo.gov/arcgis/rest/services/401_CERTIFICATIONS/WY_401_Certifications/MapServer,,,,WY_401_Certifications,
 WY-f4a49c61,wy_f4a49c61,WY,https://gis.deq.wyo.gov/arcgis/rest/services/WYOMING_WATERS_ASSESS_REPORTS/MapServer,,,,"WY_WATERSHEDS and WYOMING_WATERS_ASSESS_REPORTS (SAMPLED_STREAMS_J lines, SAMPLED_WATERBODIES, HUC8/10/12_SAMPLED)",
 WY-631e8e1d,wy_631e8e1d,WY,https://gis.deq.wyo.gov/arcgis/rest/services/WY_WQD_MAP/MapServer,,,,WY_WQD_MAP,
+VA-a8a3cd90,nps_apco_wqgis,VA,https://irma.nps.gov/DataStore/DownloadFile/357099?Reference=1016821#.zip,,,,NPS DataStore file apco_wqgis.zip: Appomattox Court House National Historical Park Small-Scale     Base GIS Data,file
+VA-2ab75c6e,nps_blue_wqgis,VA,https://irma.nps.gov/DataStore/DownloadFile/357113?Reference=1016838#.zip,,,,NPS DataStore file blue_wqgis.zip: Bluestone National Scenic River Small-Scale Base GIS Data,file
+VA-ba2a4f58,nps_bowa_wqgis,VA,https://irma.nps.gov/DataStore/DownloadFile/357114?Reference=1016839#.zip,,,,NPS DataStore file bowa_wqgis.zip: Booker T Washington National Monument Small-Scale Base GIS Data,file
+VA-4d24e213,nps_gari_wqgis,VA,https://irma.nps.gov/DataStore/DownloadFile/357153?Reference=1016888#.zip,,,,NPS DataStore file gari_wqgis.zip: Gauley River National Recreation Area Small-Scale Base GIS Data,file
+VA-db5301af,nps_jofk_his,VA,https://irma.nps.gov/DataStore/DownloadFile/452734?Reference=2187877#.zip,,,,NPS DataStore file JOFK_HIS.zip: Hydrographic and Impairment Statistics Database: JOFK,file
+VA-d851864f,nps_kowa_his,VA,https://irma.nps.gov/DataStore/DownloadFile/452749?Reference=2187892#.zip,,,,NPS DataStore file KOWA_HIS.zip: Hydrographic and Impairment Statistics Database: KOWA,file
+VA-d7c282e9,nps_mabe_his,VA,https://irma.nps.gov/DataStore/DownloadFile/452769?Reference=2187912#.zip,,,,NPS DataStore file MABE_HIS.zip: Hydrographic and Impairment Statistics Database: MABE,file
+VA-02a80a28,nps_mlkm_his,VA,https://irma.nps.gov/DataStore/DownloadFile/452784?Reference=2187927#.zip,,,,NPS DataStore file MLKM_HIS.zip: Hydrographic and Impairment Statistics Database: MLKM,file
+VA-a5c1c3d5,nps_nacc_his,VA,https://irma.nps.gov/DataStore/DownloadFile/580506?Reference=2242199#.zip,,,,NPS DataStore file NACC_HIS.zip: Hydrographic and Impairment Statistics Database: NACC,file
+VA-02a66b8c,nps_nace_his,VA,https://irma.nps.gov/DataStore/DownloadFile/592223?Reference=2247858#.zip,,,,NPS DataStore file NACE_HIS.zip: Hydrographic and Impairment Statistics Database: NACE,file
+VA-e68b82a3,nps_vive_his,VA,https://irma.nps.gov/DataStore/DownloadFile/452905?Reference=2188048#.zip,,,,NPS DataStore file VIVE_HIS.zip: Hydrographic and Impairment Statistics Database: VIVE,file
+VA-c16f4a7b,nps_whho_his,VA,https://irma.nps.gov/DataStore/DownloadFile/452913?Reference=2188056#.zip,,,,NPS DataStore file WHHO_HIS.zip: Hydrographic and Impairment Statistics Database: WHHO,file
+VA-55e4bf37,nps_neri_wqgis,VA,https://irma.nps.gov/DataStore/DownloadFile/357192?Reference=1016944#.zip,,,,NPS DataStore file neri_wqgis.zip: New River Gorge National River Small-Scale Base GIS Data,file
