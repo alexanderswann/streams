@@ -344,10 +344,14 @@ if todo and store is not None and cat is not None and not offline and lidarstore
                 if miss:
                     fetch_all(miss, t0)
                 before = {i: res[i] for i in redo}
+                before_raw = {i: raws.get(i) for i in redo}
                 run(redo)
                 for i in redo:
                     if res.get(i, ("",))[0] not in ("traced", "same"):
                         res[i] = before[i]                 # no ground in the point cloud there: the DEM's trace stays
+                        raws.pop(i, None)                  # (and its raw path: the rejected attempt's is not kept)
+                        if before_raw[i] is not None:
+                            raws[i] = before_raw[i]
                     else:
                         pc_sv[i] = cat.pc_unit_of[next(k for k in cat.pc_unit_of if who[k] == i)]
         except Exception as ex:                           # noqa: BLE001  the DEM's traces stay
