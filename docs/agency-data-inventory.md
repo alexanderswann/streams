@@ -47,8 +47,8 @@ still open.
      ran out, the 20 cells still unsearched were hunted by opening agency pages and catalog search APIs (16 gained
      products, 4 ended "none found"). Their rows are marked "v4 adversarial pass".
 
-Totals: **18,530 rows**. Status: open 5,433, catalogued 3,439, duplicate 2,731, superseded 2,178,
-read 2,666 (read_by_pipeline: yes 548, in a patch 2373), needs_user 967; old reason words still on rows:
+Totals: **18,530 rows**. Status: open 5,432, catalogued 3,439, duplicate 2,731, superseded 2,178,
+read 2,666 (read_by_pipeline: yes 548, in a patch 2373), needs_user 968; old reason words still on rows:
 none published 1007, blocked 37, terms forbid 63, user skipped 9. Every row has an `id` and its kind's owner.
 
 ## States the 14 maps cross (from the outlines)
@@ -73,9 +73,9 @@ AZ CO HI KY ME MS MT NH NM NV OH UT (Alaska's Kenai work is on its own branch).
 ## Coverage matrix on this inventory
 
 1,089 cells (14 maps x their states x 30 kinds, edge states for the water kinds only): 537 read, 382 partial,
-170 missing; **991 fail**. Of 13,230 rows a map covers, **8,352 fail** (not read and not settled by an allowed status): 5,375 open,
+170 missing; **991 fail**. Of 13,230 rows a map covers, **8,351 fail** (not read and not settled by an allowed status): 5,374 open,
 724 duplicate or superseded with no numbers on the row, 2,146 in a patch not installed, 107 with an old reason word.
-823 wait on the user (needs_user).
+824 wait on the user (needs_user).
 
 ### Owners and status hand-backs
 
@@ -98,8 +98,8 @@ state-hydro, flow, water temperature, survey, insects, falls, stored-layer and w
 | stocked-score (local_550c1ba1) | 234 | 8 | 28 | 55 | 143 | 0 | 0 | 0 | 0 | 143 |
 | trails-roads (local_bdf05ec2) | 1489 | 38 | 45 | 279 | 0 | 899 | 25 | 203 | 0 | 1127 |
 | trout-calendar (local_aa33eb5d) | 377 | 26 | 85 | 43 | 216 | 5 | 2 | 0 | 0 | 223 |
-| watertemp-better (local_79984549) | 1967 | 21 | 166 | 413 | 363 | 971 | 4 | 29 | 0 | 1367 |
-| **all** | 13230 | 209 | 823 | 3846 | 2146 | 5375 | 107 | 724 | 0 | 8352 |
+| watertemp-better (local_79984549) | 1967 | 21 | 167 | 413 | 363 | 970 | 4 | 29 | 0 | 1366 |
+| **all** | 13230 | 209 | 824 | 3846 | 2146 | 5374 | 107 | 724 | 0 | 8351 |
 
 ## The biggest unread sources, ranked by how much they would change the maps
 
