@@ -73,3 +73,11 @@ _a = _ns["nhd_says"](np.array([_ln], dtype=object), np.array([0.3]), _nhd, np.ar
 _b = _ns["nhd_says"](np.array([_ln], dtype=object), np.array([0.3]), _nhd, np.array([], dtype=object), np.array([]), _st)
 assert not _a[0] and _b[0], (_a, _b)
 print("statehydro floor ok")
+
+# floor_rows: the state's perennial lines as rows beside NHD's (it once failed on every map that had one)
+_line = shapely.LineString([(0, 0), (0, 400)])
+for _cls, _n in ((["perennial", "intermittent", "perennial"], 2), (["intermittent"], 0)):
+    sh.lines = lambda: gpd.GeoDataFrame({"cls": _cls}, geometry=[_line] * len(_cls), crs=sh.CRS)
+    _f = sh.floor_rows()
+    assert len(_f) == _n and list(_f.flow) == ["perennial"] * _n and list(_f.fcode) == [sh.STATE_FCODE] * _n, _f
+print("statehydro floor rows ok")

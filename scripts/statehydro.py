@@ -258,7 +258,7 @@ def floor_rows():
     g = g[g.cls.astype(str).eq("perennial")] if len(g) else g
     if not len(g):
         return gpd.GeoDataFrame({"gnis_name": [], "flow": [], "fcode": []}, geometry=[], crs=CRS)
-    return gpd.GeoDataFrame({"gnis_name": None, "flow": "perennial", "fcode": STATE_FCODE}, geometry=g.geometry.values, crs=CRS)
+    return gpd.GeoDataFrame({"gnis_name": None, "flow": "perennial", "fcode": STATE_FCODE}, index=range(len(g)), geometry=g.geometry.values, crs=CRS)
 
 
 def classes(read):
