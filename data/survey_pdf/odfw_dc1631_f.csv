@@ -1,0 +1,3 @@
+water,location_text,county,state,lat,lon,year,species,count,full_community,lake,source_url
+Detroit Lake,A Wild Trout Inventory of the Parks Creek System Information Report 82-11 | ODFW_1631_1_82-11.pdf page 5; water = most-named box water on the page; species by keyword; presence only (page co-occurrence),,OR,,,,brook trout,,0,1,https://nrimp.dfw.state.or.us/DataClearinghouse/default.aspx?p=202&XMLname=1631.xml
+Detroit Lake,A Wild Trout Inventory of the Parks Creek System Information Report 82-11 | ODFW_1631_1_82-11.pdf page 5; water = most-named box water on the page; species by keyword; presence only (page co-occurrence),,OR,,,,cutthroat trout,,0,1,https://nrimp.dfw.state.or.us/DataClearinghouse/default.aspx?p=202&XMLname=1631.xml

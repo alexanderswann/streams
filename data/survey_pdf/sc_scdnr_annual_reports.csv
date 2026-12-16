@@ -1,0 +1,742 @@
+water,location_text,county,state,lat,lon,year,species,count,full_community,lake,source_url
+State Lakes,SCDNR freshwater fisheries annual report 1998 p.2 (narrative mention),,SC,,,1998,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 1998 p.4 (narrative mention),,SC,,,1998,flathead catfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+State Lakes,SCDNR freshwater fisheries annual report 1998 p.5 (narrative mention),,SC,,,1998,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 1998 p.8 (narrative mention),,SC,,,1998,flathead catfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Altamaha River,SCDNR freshwater fisheries annual report 1998 p.8 (narrative mention),,SC,,,1998,flathead catfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Altamaha River,SCDNR freshwater fisheries annual report 1998 p.8 (narrative mention),,SC,,,1998,bullhead,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Great Pee Dee River,SCDNR freshwater fisheries annual report 1998 p.8 (narrative mention),,SC,,,1998,flathead catfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Santee-Cooper Lake,SCDNR freshwater fisheries annual report 1998 p.8 (narrative mention),,SC,,,1998,flathead catfish,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Great Pee Dee River,SCDNR freshwater fisheries annual report 1998 p.9 (narrative mention),,SC,,,1998,flathead catfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Little River,SCDNR freshwater fisheries annual report 1998 p.9 (narrative mention),,SC,,,1998,flathead catfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Long Cane Creek,SCDNR freshwater fisheries annual report 1998 p.9 (narrative mention),,SC,,,1998,flathead catfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 1998 p.11 (narrative mention),,SC,,,1998,flathead catfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 1998 p.12 (narrative mention),,SC,,,1998,flathead catfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 1998 p.20 (narrative mention),,SC,,,1998,flathead catfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Flint River,SCDNR freshwater fisheries annual report 1998 p.20 (narrative mention),,SC,,,1998,flathead catfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Great Pee Dee River,SCDNR freshwater fisheries annual report 1998 p.20 (narrative mention),,SC,,,1998,flathead catfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 1998 p.21 (narrative mention),,SC,,,1998,flathead catfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Flint River,SCDNR freshwater fisheries annual report 1998 p.23 (narrative mention),,SC,,,1998,flathead catfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Cape Fear River,SCDNR freshwater fisheries annual report 1998 p.23 (narrative mention),,SC,,,1998,flathead catfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Aquilla Lake,SCDNR freshwater fisheries annual report 1998 p.49 (narrative mention),,SC,,,1998,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+State Lakes,SCDNR freshwater fisheries annual report 1998 p.50 (narrative mention),,SC,,,1998,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Sunrise Lake,SCDNR freshwater fisheries annual report 1998 p.52 (narrative mention),,SC,,,1998,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Sunrise Lake,SCDNR freshwater fisheries annual report 1998 p.56 (narrative mention),,SC,,,1998,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Sunrise Lake,SCDNR freshwater fisheries annual report 1998 p.58 (narrative mention),,SC,,,1998,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Aquilla Lake,SCDNR freshwater fisheries annual report 1998 p.59 (narrative mention),,SC,,,1998,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Aquilla Lake,SCDNR freshwater fisheries annual report 1998 p.72 (narrative mention),,SC,,,1998,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Jacks Creek,SCDNR freshwater fisheries annual report 1998 p.87 (narrative mention),,SC,,,1998,crappie,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Whole Lake,SCDNR freshwater fisheries annual report 1998 p.87 (narrative mention),,SC,,,1998,crappie,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Jacks Creek,SCDNR freshwater fisheries annual report 1998 p.88 (narrative mention),,SC,,,1998,crappie,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Whole Lake,SCDNR freshwater fisheries annual report 1998 p.88 (narrative mention),,SC,,,1998,crappie,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 1998 p.92 (narrative mention),,SC,,,1998,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Clarks Hill Lake,SCDNR freshwater fisheries annual report 1998 p.107 (narrative mention),,SC,,,1998,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 1998 p.107 (narrative mention),,SC,,,1998,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+West Point Reservoir,SCDNR freshwater fisheries annual report 1998 p.113 (narrative mention),,SC,,,1998,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Taylorsville Lake,SCDNR freshwater fisheries annual report 1998 p.114 (narrative mention),,SC,,,1998,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 1998 p.114 (narrative mention),,SC,,,1998,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Meredith Reservoir,SCDNR freshwater fisheries annual report 1998 p.116 (narrative mention),,SC,,,1998,smallmouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Illinois River,SCDNR freshwater fisheries annual report 1998 p.118 (narrative mention),,SC,,,1998,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Purtis Creek,SCDNR freshwater fisheries annual report 1998 p.119 (narrative mention),,SC,,,1998,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+State Park Lake,SCDNR freshwater fisheries annual report 1998 p.119 (narrative mention),,SC,,,1998,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Reservoirs Spring,SCDNR freshwater fisheries annual report 1998 p.122 (narrative mention),,SC,,,1998,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/1998_annual_report.pdf
+Cooper River,SCDNR freshwater fisheries annual report 1999 p.2 (narrative mention),,SC,,,1999,bluegill,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/1999_annual_report.pdf
+Cooper River,SCDNR freshwater fisheries annual report 1999 p.2 (narrative mention),,SC,,,1999,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/1999_annual_report.pdf
+Sunrise Lake,SCDNR freshwater fisheries annual report 1999 p.5 (narrative mention),,SC,,,1999,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/1999_annual_report.pdf
+Sunrise Lake,SCDNR freshwater fisheries annual report 1999 p.62 (narrative mention),,SC,,,1999,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/1999_annual_report.pdf
+Sunrise Lake,SCDNR freshwater fisheries annual report 1999 p.64 (narrative mention),,SC,,,1999,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/1999_annual_report.pdf
+Sunrise Lake,SCDNR freshwater fisheries annual report 1999 p.65 (narrative mention),,SC,,,1999,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/1999_annual_report.pdf
+Sunrise Lake,SCDNR freshwater fisheries annual report 1999 p.67 (narrative mention),,SC,,,1999,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/1999_annual_report.pdf
+Sunrise Lake,SCDNR freshwater fisheries annual report 1999 p.69 (narrative mention),,SC,,,1999,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/1999_annual_report.pdf
+Aquilla Lake,SCDNR freshwater fisheries annual report 1999 p.70 (narrative mention),,SC,,,1999,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/1999_annual_report.pdf
+Aquilla Lake,SCDNR freshwater fisheries annual report 1999 p.98 (narrative mention),,SC,,,1999,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/1999_annual_report.pdf
+Potomac River,SCDNR freshwater fisheries annual report 1999 p.110 (narrative mention),,SC,,,1999,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/1999_annual_report.pdf
+Sunrise Lake,SCDNR freshwater fisheries annual report 2000 p.4 (narrative mention),,SC,,,2000,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2000_annual_report.pdf
+Aquilla Lake,SCDNR freshwater fisheries annual report 2000 p.19 (narrative mention),,SC,,,2000,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2000_annual_report.pdf
+Sunrise Lake,SCDNR freshwater fisheries annual report 2000 p.30 (narrative mention),,SC,,,2000,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2000_annual_report.pdf
+Sunrise Lake,SCDNR freshwater fisheries annual report 2000 p.31 (narrative mention),,SC,,,2000,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2000_annual_report.pdf
+Sunrise Lake,SCDNR freshwater fisheries annual report 2000 p.32 (narrative mention),,SC,,,2000,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2000_annual_report.pdf
+Sunrise Lake,SCDNR freshwater fisheries annual report 2000 p.33 (narrative mention),,SC,,,2000,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2000_annual_report.pdf
+Sunrise Lake,SCDNR freshwater fisheries annual report 2000 p.35 (narrative mention),,SC,,,2000,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2000_annual_report.pdf
+Aquilla Lake,SCDNR freshwater fisheries annual report 2000 p.37 (narrative mention),,SC,,,2000,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2000_annual_report.pdf
+Mississippi River,SCDNR freshwater fisheries annual report 2000 p.38 (narrative mention),,SC,,,2000,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2000_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2000 p.75 (narrative mention),,SC,,,2000,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2000_annual_report.pdf
+Sunrise Lake,SCDNR freshwater fisheries annual report 2001 p.5 (narrative mention),,SC,,,2001,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2001_annual_report.pdf
+Catawba River,SCDNR freshwater fisheries annual report 2001 p.18 (narrative mention),,SC,,,2001,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2001_annual_report.pdf
+Aquilla Lake,SCDNR freshwater fisheries annual report 2001 p.71 (narrative mention),,SC,,,2001,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2001_annual_report.pdf
+Aquilla Lake,SCDNR freshwater fisheries annual report 2001 p.76 (narrative mention),,SC,,,2001,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2001_annual_report.pdf
+Sunrise Lake,SCDNR freshwater fisheries annual report 2001 p.77 (narrative mention),,SC,,,2001,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2001_annual_report.pdf
+Sunrise Lake,SCDNR freshwater fisheries annual report 2001 p.79 (narrative mention),,SC,,,2001,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2001_annual_report.pdf
+Lake Wateree Lake,SCDNR freshwater fisheries annual report 2001 p.80 (narrative mention),,SC,,,2001,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2001_annual_report.pdf
+Sunrise Lake,SCDNR freshwater fisheries annual report 2001 p.81 (narrative mention),,SC,,,2001,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2001_annual_report.pdf
+Sunrise Lake,SCDNR freshwater fisheries annual report 2001 p.82 (narrative mention),,SC,,,2001,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2001_annual_report.pdf
+Sunrise Lake,SCDNR freshwater fisheries annual report 2001 p.84 (narrative mention),,SC,,,2001,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2001_annual_report.pdf
+Sunrise Lake,SCDNR freshwater fisheries annual report 2001 p.85 (narrative mention),,SC,,,2001,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2001_annual_report.pdf
+Aquilla Lake,SCDNR freshwater fisheries annual report 2001 p.88 (narrative mention),,SC,,,2001,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2001_annual_report.pdf
+Boyd Mill Pond,SCDNR freshwater fisheries annual report 2001 p.92 (narrative mention),,SC,,,2001,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2001_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2001 p.110 (narrative mention),,SC,,,2001,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2001_annual_report.pdf
+Reservoirs Spring,SCDNR freshwater fisheries annual report 2001 p.125 (narrative mention),,SC,,,2001,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2001_annual_report.pdf
+Savannah River Lakes,SCDNR freshwater fisheries annual report 2002 p.2 (narrative mention),,SC,,,2002,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Dry Branch,SCDNR freshwater fisheries annual report 2002 p.3 (narrative mention),,SC,,,2002,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2002 p.3 (narrative mention),,SC,,,2002,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Old Dead River,SCDNR freshwater fisheries annual report 2002 p.3 (narrative mention),,SC,,,2002,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Introduction The Santee-Cooper Lakes,SCDNR freshwater fisheries annual report 2002 p.4 (narrative mention),,SC,,,2002,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Boyd Mill Pond,SCDNR freshwater fisheries annual report 2002 p.11 (narrative mention),,SC,,,2002,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Lower Saluda River,SCDNR freshwater fisheries annual report 2002 p.11 (narrative mention),,SC,,,2002,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Methods In Spring,SCDNR freshwater fisheries annual report 2002 p.15 (narrative mention),,SC,,,2002,hybrid striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2002 p.21 (narrative mention),,SC,,,2002,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Catawba River,SCDNR freshwater fisheries annual report 2002 p.21 (narrative mention),,SC,,,2002,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Comprehensive Broad River,SCDNR freshwater fisheries annual report 2002 p.21 (narrative mention),,SC,,,2002,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2002 p.22 (narrative mention),,SC,,,2002,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2002 p.25 (narrative mention),,SC,,,2002,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2002 p.27 (narrative mention),,SC,,,2002,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2002 p.28 (narrative mention),,SC,,,2002,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2002 p.31 (narrative mention),,SC,,,2002,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Catawba River,SCDNR freshwater fisheries annual report 2002 p.32 (narrative mention),,SC,,,2002,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Common Name Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.47 (narrative mention),,SC,,,2002,spotted sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Common Name Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.47 (narrative mention),,SC,,,2002,redear sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Common Name Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.47 (narrative mention),,SC,,,2002,tessellated darter,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Common Name Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.47 (narrative mention),,SC,,,2002,sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Common Name Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.47 (narrative mention),,SC,,,2002,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Common Name Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.47 (narrative mention),,SC,,,2002,green sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Common Name Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.47 (narrative mention),,SC,,,2002,warmouth,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Common Name Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.47 (narrative mention),,SC,,,2002,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Common Name Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.47 (narrative mention),,SC,,,2002,mosquitofish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Common Name Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.47 (narrative mention),,SC,,,2002,bluegill,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Common Name Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.47 (narrative mention),,SC,,,2002,yellow perch,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Common Name Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.47 (narrative mention),,SC,,,2002,white perch,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Common Name Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.47 (narrative mention),,SC,,,2002,banded sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Common Name Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.47 (narrative mention),,SC,,,2002,flier,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Common Name Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.47 (narrative mention),,SC,,,2002,darter,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Common Name Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.47 (narrative mention),,SC,,,2002,pumpkinseed,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.48 (narrative mention),,SC,,,2002,sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.48 (narrative mention),,SC,,,2002,tadpole madtom,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.48 (narrative mention),,SC,,,2002,creek chubsucker,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.48 (narrative mention),,SC,,,2002,american eel,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.48 (narrative mention),,SC,,,2002,spotted sucker,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.48 (narrative mention),,SC,,,2002,yellow bullhead,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.48 (narrative mention),,SC,,,2002,golden shiner,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.48 (narrative mention),,SC,,,2002,mosquitofish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.48 (narrative mention),,SC,,,2002,bluegill,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.48 (narrative mention),,SC,,,2002,margined madtom,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.48 (narrative mention),,SC,,,2002,banded sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.48 (narrative mention),,SC,,,2002,flier,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.48 (narrative mention),,SC,,,2002,longnose gar,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.48 (narrative mention),,SC,,,2002,shiner,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.48 (narrative mention),,SC,,,2002,chain pickerel,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Mosquitofish Brook,SCDNR freshwater fisheries annual report 2002 p.48 (narrative mention),,SC,,,2002,bluehead chub,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2002_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2003 p.2 (narrative mention),,SC,,,2003,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2003_annual_report.pdf
+Boyd Mill Pond,SCDNR freshwater fisheries annual report 2003 p.13 (narrative mention),,SC,,,2003,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2003_annual_report.pdf
+Stumpy Pond,SCDNR freshwater fisheries annual report 2003 p.13 (narrative mention),,SC,,,2003,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2003_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2004 p.8 (narrative mention),,SC,,,2004,spotted bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2004_annual_report.pdf
+Huff Creek,SCDNR freshwater fisheries annual report 2004 p.51 (narrative mention),,SC,,,2004,shiner,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2004_annual_report.pdf
+Huff Creek,SCDNR freshwater fisheries annual report 2004 p.51 (narrative mention),,SC,,,2004,bluehead chub,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2004_annual_report.pdf
+Horse Creek,SCDNR freshwater fisheries annual report 2004 p.51 (narrative mention),,SC,,,2004,shiner,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2004_annual_report.pdf
+Horse Creek,SCDNR freshwater fisheries annual report 2004 p.51 (narrative mention),,SC,,,2004,bluehead chub,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2004_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2005 p.2 (narrative mention),,SC,,,2005,notchlip redhorse,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2005 p.12 (narrative mention),,SC,,,2005,notchlip redhorse,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2005 p.13 (narrative mention),,SC,,,2005,notchlip redhorse,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.20 (narrative mention),,SC,,,2005,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,green sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,central stoneroller,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,northern hogsucker,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,bluegill,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,minnow,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,black crappie,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,creek chubsucker,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,golden shiner,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,yellow perch,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,darter,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,rosyside dace,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,channel catfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,eastern mosquitofish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,bullhead,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,campostoma,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,creek chub,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,margined madtom,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,redfin pickerel,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,brown bullhead,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,chub,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,redear sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,warmouth,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,flier,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,fathead minnow,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,shiner,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,white sucker,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,pumpkinseed,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,tessellated darter,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,bluehead chub,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2005 p.67 (narrative mention),,SC,,,2005,yellow bullhead,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2005_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2006 p.2 (narrative mention),,SC,,,2006,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2006_annual_report.pdf
+Congaree River,SCDNR freshwater fisheries annual report 2006 p.2 (narrative mention),,SC,,,2006,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2006_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2006 p.2 (narrative mention),,SC,,,2006,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2006_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2006 p.3 (narrative mention),,SC,,,2006,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2006_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2006 p.8 (narrative mention),,SC,,,2006,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2006_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2006 p.10 (narrative mention),,SC,,,2006,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2006_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2006 p.11 (narrative mention),,SC,,,2006,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2006_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2006 p.12 (narrative mention),,SC,,,2006,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2006_annual_report.pdf
+Congaree River,SCDNR freshwater fisheries annual report 2006 p.13 (narrative mention),,SC,,,2006,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2006_annual_report.pdf
+Congaree River,SCDNR freshwater fisheries annual report 2006 p.14 (narrative mention),,SC,,,2006,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2006_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2006 p.14 (narrative mention),,SC,,,2006,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2006_annual_report.pdf
+Congaree River,SCDNR freshwater fisheries annual report 2006 p.15 (narrative mention),,SC,,,2006,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2006_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2006 p.15 (narrative mention),,SC,,,2006,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2006_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2006 p.54 (narrative mention),,SC,,,2006,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2006_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2006 p.56 (narrative mention),,SC,,,2006,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2006_annual_report.pdf
+Seneca River,SCDNR freshwater fisheries annual report 2006 p.56 (narrative mention),,SC,,,2006,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2006_annual_report.pdf
+Lake Jocassee Lake,SCDNR freshwater fisheries annual report 2006 p.58 (narrative mention),,SC,,,2006,spotted bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2006_annual_report.pdf
+Lake Jocassee Lake,SCDNR freshwater fisheries annual report 2006 p.58 (narrative mention),,SC,,,2006,redeye bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2006_annual_report.pdf
+Russell Reservoir,SCDNR freshwater fisheries annual report 2006 p.58 (narrative mention),,SC,,,2006,redeye bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2006_annual_report.pdf
+Russell Reservoir,SCDNR freshwater fisheries annual report 2006 p.58 (narrative mention),,SC,,,2006,spotted bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2006_annual_report.pdf
+Keowee Lake Hartwell Lake,SCDNR freshwater fisheries annual report 2006 p.58 (narrative mention),,SC,,,2006,redeye bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2006_annual_report.pdf
+Keowee Lake Hartwell Lake,SCDNR freshwater fisheries annual report 2006 p.58 (narrative mention),,SC,,,2006,spotted bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2006_annual_report.pdf
+Broad River Lake,SCDNR freshwater fisheries annual report 2007 p.2 (narrative mention),,SC,,,2007,smallmouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2007 p.2 (narrative mention),,SC,,,2007,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+State Lakes,SCDNR freshwater fisheries annual report 2007 p.2 (narrative mention),,SC,,,2007,sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Broad River Lake,SCDNR freshwater fisheries annual report 2007 p.6 (narrative mention),,SC,,,2007,smallmouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2007 p.6 (narrative mention),,SC,,,2007,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2007 p.7 (narrative mention),,SC,,,2007,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2007 p.8 (narrative mention),,SC,,,2007,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2007 p.10 (narrative mention),,SC,,,2007,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+State Lakes,SCDNR freshwater fisheries annual report 2007 p.11 (narrative mention),,SC,,,2007,bluegill,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Lancaster Reservoir,SCDNR freshwater fisheries annual report 2007 p.11 (narrative mention),,SC,,,2007,sunfish,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+State Lakes,SCDNR freshwater fisheries annual report 2007 p.11 (narrative mention),,SC,,,2007,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+State Lakes,SCDNR freshwater fisheries annual report 2007 p.11 (narrative mention),,SC,,,2007,redear sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+State Lakes,SCDNR freshwater fisheries annual report 2007 p.11 (narrative mention),,SC,,,2007,sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+State Lakes,SCDNR freshwater fisheries annual report 2007 p.11 (narrative mention),,SC,,,2007,black crappie,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Congaree River,SCDNR freshwater fisheries annual report 2007 p.12 (narrative mention),,SC,,,2007,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Wateree River,SCDNR freshwater fisheries annual report 2007 p.12 (narrative mention),,SC,,,2007,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2007 p.12 (narrative mention),,SC,,,2007,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2007 p.14 (narrative mention),,SC,,,2007,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2007 p.21 (narrative mention),,SC,,,2007,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Fish Hatchery East Fork,SCDNR freshwater fisheries annual report 2007 p.22 (narrative mention),,SC,,,2007,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Indian Camp Creek,SCDNR freshwater fisheries annual report 2007 p.22 (narrative mention),,SC,,,2007,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Goodland Creek,SCDNR freshwater fisheries annual report 2007 p.35 (narrative mention),,SC,,,2007,minnow,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Goodland Creek,SCDNR freshwater fisheries annual report 2007 p.35 (narrative mention),,SC,,,2007,madtom,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Goodland Creek,SCDNR freshwater fisheries annual report 2007 p.35 (narrative mention),,SC,,,2007,shiner,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Goodland Creek,SCDNR freshwater fisheries annual report 2007 p.35 (narrative mention),,SC,,,2007,darter,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Goodland Creek,SCDNR freshwater fisheries annual report 2007 p.35 (narrative mention),,SC,,,2007,sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Jackson Branch,SCDNR freshwater fisheries annual report 2007 p.47 (narrative mention),,SC,,,2007,minnow,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Jackson Branch,SCDNR freshwater fisheries annual report 2007 p.47 (narrative mention),,SC,,,2007,darter,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Jackson Branch,SCDNR freshwater fisheries annual report 2007 p.52 (narrative mention),,SC,,,2007,green sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Jordan Lake,SCDNR freshwater fisheries annual report 2007 p.75 (narrative mention),,SC,,,2007,yellow perch,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Congaree River,SCDNR freshwater fisheries annual report 2007 p.77 (narrative mention),,SC,,,2007,blueback herring,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Jordan Lake,SCDNR freshwater fisheries annual report 2007 p.79 (narrative mention),,SC,,,2007,yellow perch,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Congaree River,SCDNR freshwater fisheries annual report 2007 p.80 (narrative mention),,SC,,,2007,bluegill,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Congaree River,SCDNR freshwater fisheries annual report 2007 p.80 (narrative mention),,SC,,,2007,yellow perch,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Congaree River,SCDNR freshwater fisheries annual report 2007 p.80 (narrative mention),,SC,,,2007,white perch,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Congaree River,SCDNR freshwater fisheries annual report 2007 p.80 (narrative mention),,SC,,,2007,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Congaree River,SCDNR freshwater fisheries annual report 2007 p.80 (narrative mention),,SC,,,2007,redear sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Congaree River,SCDNR freshwater fisheries annual report 2007 p.80 (narrative mention),,SC,,,2007,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Cape Fear River,SCDNR freshwater fisheries annual report 2007 p.80 (narrative mention),,SC,,,2007,yellow perch,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Congaree River,SCDNR freshwater fisheries annual report 2007 p.80 (narrative mention),,SC,,,2007,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Congaree River,SCDNR freshwater fisheries annual report 2007 p.80 (narrative mention),,SC,,,2007,american eel,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Congaree River,SCDNR freshwater fisheries annual report 2007 p.80 (narrative mention),,SC,,,2007,black crappie,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+Congaree River,SCDNR freshwater fisheries annual report 2007 p.80 (narrative mention),,SC,,,2007,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2007_annual_report.pdf
+State Lakes,SCDNR freshwater fisheries annual report 2008 p.2 (narrative mention),,SC,,,2008,bluegill,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+South Carolina State Lakes,SCDNR freshwater fisheries annual report 2008 p.2 (narrative mention),,SC,,,2008,sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+State Lakes,SCDNR freshwater fisheries annual report 2008 p.2 (narrative mention),,SC,,,2008,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+State Lakes,SCDNR freshwater fisheries annual report 2008 p.2 (narrative mention),,SC,,,2008,redear sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+State Lakes,SCDNR freshwater fisheries annual report 2008 p.2 (narrative mention),,SC,,,2008,sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2008 p.2 (narrative mention),,SC,,,2008,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2008 p.3 (narrative mention),,SC,,,2008,spotted bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2008 p.3 (narrative mention),,SC,,,2008,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2008 p.7 (narrative mention),,SC,,,2008,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2008 p.8 (narrative mention),,SC,,,2008,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2008 p.9 (narrative mention),,SC,,,2008,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2008 p.10 (narrative mention),,SC,,,2008,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+YC Wild Fish Spring,SCDNR freshwater fisheries annual report 2008 p.11 (narrative mention),,SC,,,2008,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2008 p.11 (narrative mention),,SC,,,2008,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2008 p.12 (narrative mention),,SC,,,2008,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Mountain Lakes,SCDNR freshwater fisheries annual report 2008 p.13 (narrative mention),,SC,,,2008,bluegill,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Dargans Pond,SCDNR freshwater fisheries annual report 2008 p.13 (narrative mention),,SC,,,2008,redear sunfish,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Dargans Pond,SCDNR freshwater fisheries annual report 2008 p.13 (narrative mention),,SC,,,2008,bluegill,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Mountain Lakes,SCDNR freshwater fisheries annual report 2008 p.13 (narrative mention),,SC,,,2008,redear sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Mountain Lake,SCDNR freshwater fisheries annual report 2008 p.14 (narrative mention),,SC,,,2008,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+South Carolina State Lakes,SCDNR freshwater fisheries annual report 2008 p.15 (narrative mention),,SC,,,2008,sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+State Lakes,SCDNR freshwater fisheries annual report 2008 p.17 (narrative mention),,SC,,,2008,bluegill,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+State Lakes,SCDNR freshwater fisheries annual report 2008 p.17 (narrative mention),,SC,,,2008,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+State Lakes,SCDNR freshwater fisheries annual report 2008 p.17 (narrative mention),,SC,,,2008,redear sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+State Lakes,SCDNR freshwater fisheries annual report 2008 p.17 (narrative mention),,SC,,,2008,sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+South Carolina Sate Lakes,SCDNR freshwater fisheries annual report 2008 p.17 (narrative mention),,SC,,,2008,redear sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+State Lakes,SCDNR freshwater fisheries annual report 2008 p.18 (narrative mention),,SC,,,2008,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+State Lakes,SCDNR freshwater fisheries annual report 2008 p.18 (narrative mention),,SC,,,2008,redear sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+State Lakes,SCDNR freshwater fisheries annual report 2008 p.18 (narrative mention),,SC,,,2008,bluegill,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+State Lakes,SCDNR freshwater fisheries annual report 2008 p.18 (narrative mention),,SC,,,2008,sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2008 p.25 (narrative mention),,SC,,,2008,spotted bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2008 p.25 (narrative mention),,SC,,,2008,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2008 p.26 (narrative mention),,SC,,,2008,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2008 p.26 (narrative mention),,SC,,,2008,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Roaring River,SCDNR freshwater fisheries annual report 2008 p.26 (narrative mention),,SC,,,2008,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Roaring River,SCDNR freshwater fisheries annual report 2008 p.26 (narrative mention),,SC,,,2008,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Bass Golden Shiners Pond,SCDNR freshwater fisheries annual report 2008 p.30 (narrative mention),,SC,,,2008,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Bass Golden Shiners Pond,SCDNR freshwater fisheries annual report 2008 p.30 (narrative mention),,SC,,,2008,golden shiner,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Colonel Creek,SCDNR freshwater fisheries annual report 2008 p.31 (narrative mention),,SC,,,2008,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Discussion Lake,SCDNR freshwater fisheries annual report 2008 p.49 (narrative mention),,SC,,,2008,rainbow trout,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Bad Creek,SCDNR freshwater fisheries annual report 2008 p.49 (narrative mention),,SC,,,2008,brown trout,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Discussion Lake,SCDNR freshwater fisheries annual report 2008 p.49 (narrative mention),,SC,,,2008,brown trout,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Goulburn River,SCDNR freshwater fisheries annual report 2008 p.57 (narrative mention),,SC,,,2008,brown trout,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Jocassee Reservoir,SCDNR freshwater fisheries annual report 2008 p.57 (narrative mention),,SC,,,2008,rainbow trout,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Jocassee Reservoir,SCDNR freshwater fisheries annual report 2008 p.57 (narrative mention),,SC,,,2008,brown trout,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Moderate Saluda River,SCDNR freshwater fisheries annual report 2008 p.59 (narrative mention),,SC,,,2008,darter,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Moderate Saluda River,SCDNR freshwater fisheries annual report 2008 p.59 (narrative mention),,SC,,,2008,sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2008 p.59 (narrative mention),,SC,,,2008,central stoneroller,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Moderate Saluda River,SCDNR freshwater fisheries annual report 2008 p.59 (narrative mention),,SC,,,2008,campostoma,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Moderate Saluda River,SCDNR freshwater fisheries annual report 2008 p.59 (narrative mention),,SC,,,2008,bullhead,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2008 p.59 (narrative mention),,SC,,,2008,sculpin,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Moderate Saluda River,SCDNR freshwater fisheries annual report 2008 p.59 (narrative mention),,SC,,,2008,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Moderate Saluda River,SCDNR freshwater fisheries annual report 2008 p.59 (narrative mention),,SC,,,2008,chub,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Moderate Saluda River,SCDNR freshwater fisheries annual report 2008 p.59 (narrative mention),,SC,,,2008,warpaint shiner,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2008 p.59 (narrative mention),,SC,,,2008,notchlip redhorse,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2008 p.59 (narrative mention),,SC,,,2008,darter,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2008 p.59 (narrative mention),,SC,,,2008,campostoma,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2008 p.59 (narrative mention),,SC,,,2008,bullhead,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2008 p.59 (narrative mention),,SC,,,2008,sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Moderate Saluda River,SCDNR freshwater fisheries annual report 2008 p.59 (narrative mention),,SC,,,2008,snail bullhead,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Moderate Saluda River,SCDNR freshwater fisheries annual report 2008 p.59 (narrative mention),,SC,,,2008,shiner,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Moderate Saluda River,SCDNR freshwater fisheries annual report 2008 p.59 (narrative mention),,SC,,,2008,american eel,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2008 p.59 (narrative mention),,SC,,,2008,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2008 p.59 (narrative mention),,SC,,,2008,chub,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Moderate Saluda River,SCDNR freshwater fisheries annual report 2008 p.59 (narrative mention),,SC,,,2008,central stoneroller,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2008 p.59 (narrative mention),,SC,,,2008,warpaint shiner,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Moderate Saluda River,SCDNR freshwater fisheries annual report 2008 p.59 (narrative mention),,SC,,,2008,sculpin,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2008 p.59 (narrative mention),,SC,,,2008,snail bullhead,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2008 p.59 (narrative mention),,SC,,,2008,shiner,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2008 p.59 (narrative mention),,SC,,,2008,american eel,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Moderate Saluda River,SCDNR freshwater fisheries annual report 2008 p.59 (narrative mention),,SC,,,2008,notchlip redhorse,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2008_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2009 p.4 (narrative mention),,SC,,,2009,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2009_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2009 p.5 (narrative mention),,SC,,,2009,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2009_annual_report.pdf
+Camp Branch,SCDNR freshwater fisheries annual report 2009 p.22 (narrative mention),,SC,,,2009,black bullhead,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2009_annual_report.pdf
+Columbia River,SCDNR freshwater fisheries annual report 2009 p.29 (narrative mention),,SC,,,2009,american shad,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2009_annual_report.pdf
+Oolenoy River,SCDNR freshwater fisheries annual report 2009 p.77 (narrative mention),,SC,,,2009,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2009_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2009 p.88 (narrative mention),,SC,,,2009,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2009_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2009 p.89 (narrative mention),,SC,,,2009,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2009_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2009 p.90 (narrative mention),,SC,,,2009,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2009_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2009 p.91 (narrative mention),,SC,,,2009,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2009_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2010 p.4 (narrative mention),,SC,,,2010,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Wateree River,SCDNR freshwater fisheries annual report 2010 p.5 (narrative mention),,SC,,,2010,american eel,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2010 p.5 (narrative mention),,SC,,,2010,american eel,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Cedar Creek,SCDNR freshwater fisheries annual report 2010 p.8 (narrative mention),,SC,,,2010,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Cedar Creek,SCDNR freshwater fisheries annual report 2010 p.10 (narrative mention),,SC,,,2010,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Cedar Creek,SCDNR freshwater fisheries annual report 2010 p.11 (narrative mention),,SC,,,2010,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2010 p.14 (narrative mention),,SC,,,2010,spotted bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2010 p.14 (narrative mention),,SC,,,2010,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+ASB SMB HYB Lake,SCDNR freshwater fisheries annual report 2010 p.16 (narrative mention),,SC,,,2010,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2010 p.17 (narrative mention),,SC,,,2010,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Big Generostee Creek,SCDNR freshwater fisheries annual report 2010 p.17 (narrative mention),,SC,,,2010,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Eastatoee Creek,SCDNR freshwater fisheries annual report 2010 p.17 (narrative mention),,SC,,,2010,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2010 p.18 (narrative mention),,SC,,,2010,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Little Coldwater Creek,SCDNR freshwater fisheries annual report 2010 p.18 (narrative mention),,SC,,,2010,spotted bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Little River,SCDNR freshwater fisheries annual report 2010 p.18 (narrative mention),,SC,,,2010,spotted bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Little River,SCDNR freshwater fisheries annual report 2010 p.18 (narrative mention),,SC,,,2010,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2010 p.18 (narrative mention),,SC,,,2010,spotted bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Enoree River,SCDNR freshwater fisheries annual report 2010 p.19 (narrative mention),,SC,,,2010,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Smith Branch,SCDNR freshwater fisheries annual report 2010 p.34 (narrative mention),,SC,,,2010,fathead minnow,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Dutchman Creek,SCDNR freshwater fisheries annual report 2010 p.34 (narrative mention),,SC,,,2010,fathead minnow,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Fairforest Creek,SCDNR freshwater fisheries annual report 2010 p.34 (narrative mention),,SC,,,2010,goldfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Sixmile Creek,SCDNR freshwater fisheries annual report 2010 p.37 (narrative mention),,SC,,,2010,green sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Yarrow Branch,SCDNR freshwater fisheries annual report 2010 p.40 (narrative mention),,SC,,,2010,minnow,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Pond Branch,SCDNR freshwater fisheries annual report 2010 p.40 (narrative mention),,SC,,,2010,sunfish,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Tinker Creek,SCDNR freshwater fisheries annual report 2010 p.40 (narrative mention),,SC,,,2010,minnow,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Columbia River,SCDNR freshwater fisheries annual report 2010 p.69 (narrative mention),,SC,,,2010,american shad,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2010 p.81 (narrative mention),,SC,,,2010,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2010 p.82 (narrative mention),,SC,,,2010,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2010 p.83 (narrative mention),,SC,,,2010,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2010 p.84 (narrative mention),,SC,,,2010,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2010 p.85 (narrative mention),,SC,,,2010,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2010 p.86 (narrative mention),,SC,,,2010,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+YC Wild Fish Spring,SCDNR freshwater fisheries annual report 2010 p.86 (narrative mention),,SC,,,2010,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Wateree River,SCDNR freshwater fisheries annual report 2010 p.102 (narrative mention),,SC,,,2010,minnow,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2010 p.102 (narrative mention),,SC,,,2010,minnow,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Wateree River,SCDNR freshwater fisheries annual report 2010 p.102 (narrative mention),,SC,,,2010,american eel,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2010 p.102 (narrative mention),,SC,,,2010,american eel,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Wateree River,SCDNR freshwater fisheries annual report 2010 p.103 (narrative mention),,SC,,,2010,american eel,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2010 p.103 (narrative mention),,SC,,,2010,american eel,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Strom Thurmond Reservoir,SCDNR freshwater fisheries annual report 2010 p.107 (narrative mention),,SC,,,2010,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Little River,SCDNR freshwater fisheries annual report 2010 p.108 (narrative mention),,SC,,,2010,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Thurmond Reservoir,SCDNR freshwater fisheries annual report 2010 p.108 (narrative mention),,SC,,,2010,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+BSS Brook,SCDNR freshwater fisheries annual report 2010 p.111 (narrative mention),,SC,,,2010,blueback herring,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+BSS Brook,SCDNR freshwater fisheries annual report 2010 p.111 (narrative mention),,SC,,,2010,blue catfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+BSS Brook,SCDNR freshwater fisheries annual report 2010 p.111 (narrative mention),,SC,,,2010,banded killifish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+BSS Brook,SCDNR freshwater fisheries annual report 2010 p.111 (narrative mention),,SC,,,2010,black crappie,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+BSS Brook,SCDNR freshwater fisheries annual report 2010 p.111 (narrative mention),,SC,,,2010,brown trout,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+BSS Brook,SCDNR freshwater fisheries annual report 2010 p.111 (narrative mention),,SC,,,2010,bigmouth buffalo,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+BSS Brook,SCDNR freshwater fisheries annual report 2010 p.111 (narrative mention),,SC,,,2010,bluntnose minnow,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+BSS Brook,SCDNR freshwater fisheries annual report 2010 p.111 (narrative mention),,SC,,,2010,bowfin,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+BSS Brook,SCDNR freshwater fisheries annual report 2010 p.111 (narrative mention),,SC,,,2010,american shad,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+BSS Brook,SCDNR freshwater fisheries annual report 2010 p.111 (narrative mention),,SC,,,2010,atlantic sturgeon,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+BSS Brook,SCDNR freshwater fisheries annual report 2010 p.111 (narrative mention),,SC,,,2010,darter,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+BSS Brook,SCDNR freshwater fisheries annual report 2010 p.111 (narrative mention),,SC,,,2010,blacknose dace,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+BSS Brook,SCDNR freshwater fisheries annual report 2010 p.111 (narrative mention),,SC,,,2010,sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+BSS Brook,SCDNR freshwater fisheries annual report 2010 p.111 (narrative mention),,SC,,,2010,brown bullhead,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+BSS Brook,SCDNR freshwater fisheries annual report 2010 p.111 (narrative mention),,SC,,,2010,madtom,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+BSS Brook,SCDNR freshwater fisheries annual report 2010 p.111 (narrative mention),,SC,,,2010,alewife,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+BSS Brook,SCDNR freshwater fisheries annual report 2010 p.111 (narrative mention),,SC,,,2010,banded darter,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+BSS Brook,SCDNR freshwater fisheries annual report 2010 p.111 (narrative mention),,SC,,,2010,banded sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+BSS Brook,SCDNR freshwater fisheries annual report 2010 p.111 (narrative mention),,SC,,,2010,shiner,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+BSS Brook,SCDNR freshwater fisheries annual report 2010 p.111 (narrative mention),,SC,,,2010,brook trout,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+BSS Brook,SCDNR freshwater fisheries annual report 2010 p.111 (narrative mention),,SC,,,2010,bluehead chub,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+BSS Brook,SCDNR freshwater fisheries annual report 2010 p.111 (narrative mention),,SC,,,2010,american eel,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+BSS Brook,SCDNR freshwater fisheries annual report 2010 p.111 (narrative mention),,SC,,,2010,bluegill,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+BSS Brook,SCDNR freshwater fisheries annual report 2010 p.111 (narrative mention),,SC,,,2010,black bullhead,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2010_annual_report.pdf
+Twelvemile Creek,SCDNR freshwater fisheries annual report 2011 p.3 (narrative mention),,SC,,,2011,darter,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Twelvemile Creek,SCDNR freshwater fisheries annual report 2011 p.3 (narrative mention),,SC,,,2011,sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Broad River Lake,SCDNR freshwater fisheries annual report 2011 p.5 (narrative mention),,SC,,,2011,smallmouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2011 p.5 (narrative mention),,SC,,,2011,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Wateree River,SCDNR freshwater fisheries annual report 2011 p.5 (narrative mention),,SC,,,2011,american eel,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2011 p.5 (narrative mention),,SC,,,2011,american eel,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2011 p.6 (narrative mention),,SC,,,2011,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Stevens Creek Reservoir,SCDNR freshwater fisheries annual report 2011 p.8 (narrative mention),,SC,,,2011,redear sunfish,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Stevens Creek Reservoir,SCDNR freshwater fisheries annual report 2011 p.9 (narrative mention),,SC,,,2011,redear sunfish,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Twelvemile Creek,SCDNR freshwater fisheries annual report 2011 p.36 (narrative mention),,SC,,,2011,sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Twenty Creek,SCDNR freshwater fisheries annual report 2011 p.36 (narrative mention),,SC,,,2011,sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Twelvemile Creek,SCDNR freshwater fisheries annual report 2011 p.44 (narrative mention),,SC,,,2011,darter,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Twelvemile Creek,SCDNR freshwater fisheries annual report 2011 p.44 (narrative mention),,SC,,,2011,sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2011 p.61 (narrative mention),,SC,,,2011,snail bullhead,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2011 p.61 (narrative mention),,SC,,,2011,eastern mosquitofish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2011 p.61 (narrative mention),,SC,,,2011,tadpole madtom,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2011 p.61 (narrative mention),,SC,,,2011,bullhead,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2011 p.61 (narrative mention),,SC,,,2011,tessellated darter,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2011 p.61 (narrative mention),,SC,,,2011,yellow bullhead,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2011 p.61 (narrative mention),,SC,,,2011,brown bullhead,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2011 p.61 (narrative mention),,SC,,,2011,margined madtom,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2011 p.61 (narrative mention),,SC,,,2011,madtom,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2011 p.61 (narrative mention),,SC,,,2011,darter,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2011 p.62 (narrative mention),,SC,,,2011,green sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2011 p.63 (narrative mention),,SC,,,2011,snail bullhead,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2011 p.63 (narrative mention),,SC,,,2011,chain pickerel,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2011 p.63 (narrative mention),,SC,,,2011,tadpole madtom,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2011 p.63 (narrative mention),,SC,,,2011,chub,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2011 p.63 (narrative mention),,SC,,,2011,tessellated darter,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2011 p.63 (narrative mention),,SC,,,2011,bullhead,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2011 p.63 (narrative mention),,SC,,,2011,eastern mosquitofish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2011 p.63 (narrative mention),,SC,,,2011,golden shiner,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2011 p.63 (narrative mention),,SC,,,2011,yellow bullhead,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2011 p.63 (narrative mention),,SC,,,2011,margined madtom,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2011 p.63 (narrative mention),,SC,,,2011,redfin pickerel,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2011 p.63 (narrative mention),,SC,,,2011,darter,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2011 p.63 (narrative mention),,SC,,,2011,shiner,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2011 p.63 (narrative mention),,SC,,,2011,black bullhead,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2011 p.63 (narrative mention),,SC,,,2011,swallowtail shiner,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Lynches River,SCDNR freshwater fisheries annual report 2011 p.64 (narrative mention),,SC,,,2011,green sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Columbia River,SCDNR freshwater fisheries annual report 2011 p.69 (narrative mention),,SC,,,2011,american shad,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Upper Lake,SCDNR freshwater fisheries annual report 2011 p.73 (narrative mention),,SC,,,2011,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Wateree River,SCDNR freshwater fisheries annual report 2011 p.90 (narrative mention),,SC,,,2011,american eel,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2011 p.90 (narrative mention),,SC,,,2011,american eel,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Broad River Lake,SCDNR freshwater fisheries annual report 2011 p.99 (narrative mention),,SC,,,2011,smallmouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2011 p.99 (narrative mention),,SC,,,2011,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2011 p.100 (narrative mention),,SC,,,2011,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2011 p.102 (narrative mention),,SC,,,2011,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2011 p.103 (narrative mention),,SC,,,2011,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2011 p.104 (narrative mention),,SC,,,2011,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2011 p.105 (narrative mention),,SC,,,2011,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2011 p.106 (narrative mention),,SC,,,2011,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2011 p.107 (narrative mention),,SC,,,2011,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2011 p.108 (narrative mention),,SC,,,2011,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Strom Thurmond Reservoir,SCDNR freshwater fisheries annual report 2011 p.109 (narrative mention),,SC,,,2011,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Thurmond Reservoir,SCDNR freshwater fisheries annual report 2011 p.109 (narrative mention),,SC,,,2011,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Little River,SCDNR freshwater fisheries annual report 2011 p.110 (narrative mention),,SC,,,2011,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Thurmond Reservoir,SCDNR freshwater fisheries annual report 2011 p.110 (narrative mention),,SC,,,2011,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2011 p.136 (narrative mention),,SC,,,2011,spotted bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2011 p.136 (narrative mention),,SC,,,2011,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Enoree River,SCDNR freshwater fisheries annual report 2011 p.137 (narrative mention),,SC,,,2011,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Big Generostee Creek,SCDNR freshwater fisheries annual report 2011 p.142 (narrative mention),,SC,,,2011,spotted bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Chauga River,SCDNR freshwater fisheries annual report 2011 p.142 (narrative mention),,SC,,,2011,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2011 p.143 (narrative mention),,SC,,,2011,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Enoree River,SCDNR freshwater fisheries annual report 2011 p.143 (narrative mention),,SC,,,2011,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2011 p.145 (narrative mention),,SC,,,2011,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2011 p.145 (narrative mention),,SC,,,2011,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2011 p.145 (narrative mention),,SC,,,2011,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2011 p.146 (narrative mention),,SC,,,2011,spotted bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2011 p.146 (narrative mention),,SC,,,2011,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 2011 p.148 (narrative mention),,SC,,,2011,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 2011 p.149 (narrative mention),,SC,,,2011,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Little Pee Dee River,SCDNR freshwater fisheries annual report 2011 p.149 (narrative mention),,SC,,,2011,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 2011 p.150 (narrative mention),,SC,,,2011,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Stevens Creek Reservoir,SCDNR freshwater fisheries annual report 2011 p.155 (narrative mention),,SC,,,2011,redear sunfish,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Stevens Creek,SCDNR freshwater fisheries annual report 2011 p.155 (narrative mention),,SC,,,2011,redear sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Stevens Creek Reservoir,SCDNR freshwater fisheries annual report 2011 p.156 (narrative mention),,SC,,,2011,sunfish,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Stevens Creek,SCDNR freshwater fisheries annual report 2011 p.156 (narrative mention),,SC,,,2011,redear sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Stevens Creek Reservoir,SCDNR freshwater fisheries annual report 2011 p.158 (narrative mention),,SC,,,2011,redear sunfish,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Stevens Creek,SCDNR freshwater fisheries annual report 2011 p.158 (narrative mention),,SC,,,2011,redear sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Stevens Creek Reservoir,SCDNR freshwater fisheries annual report 2011 p.160 (narrative mention),,SC,,,2011,redear sunfish,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Heath Springs,SCDNR freshwater fisheries annual report 2011 p.160 (narrative mention),,SC,,,2011,redear sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Stevens Creek Reservoir,SCDNR freshwater fisheries annual report 2011 p.162 (narrative mention),,SC,,,2011,redear sunfish,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Stevens Creek Reservoir,SCDNR freshwater fisheries annual report 2011 p.163 (narrative mention),,SC,,,2011,sunfish,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Stevens Creek,SCDNR freshwater fisheries annual report 2011 p.165 (narrative mention),,SC,,,2011,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Stevens Creek,SCDNR freshwater fisheries annual report 2011 p.165 (narrative mention),,SC,,,2011,sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Stevens Creek,SCDNR freshwater fisheries annual report 2011 p.165 (narrative mention),,SC,,,2011,redear sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Stevens Creek,SCDNR freshwater fisheries annual report 2011 p.166 (narrative mention),,SC,,,2011,redear sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Stevens Creek,SCDNR freshwater fisheries annual report 2011 p.167 (narrative mention),,SC,,,2011,redear sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2011_annual_report.pdf
+Thurmond Reservoir,SCDNR freshwater fisheries annual report 2012 p.2 (narrative mention),,SC,,,2012,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Wateree River,SCDNR freshwater fisheries annual report 2012 p.2 (narrative mention),,SC,,,2012,american eel,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2012 p.2 (narrative mention),,SC,,,2012,american eel,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Thurmond Reservoir,SCDNR freshwater fisheries annual report 2012 p.3 (narrative mention),,SC,,,2012,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Twelvemile Creek,SCDNR freshwater fisheries annual report 2012 p.4 (narrative mention),,SC,,,2012,darter,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Broad River Lake,SCDNR freshwater fisheries annual report 2012 p.6 (narrative mention),,SC,,,2012,smallmouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2012 p.6 (narrative mention),,SC,,,2012,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Wateree River,SCDNR freshwater fisheries annual report 2012 p.9 (narrative mention),,SC,,,2012,american eel,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2012 p.9 (narrative mention),,SC,,,2012,american eel,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Wateree River,SCDNR freshwater fisheries annual report 2012 p.17 (narrative mention),,SC,,,2012,american eel,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2012 p.17 (narrative mention),,SC,,,2012,american eel,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Strom Thurmond Reservoir,SCDNR freshwater fisheries annual report 2012 p.20 (narrative mention),,SC,,,2012,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Thurmond Reservoir,SCDNR freshwater fisheries annual report 2012 p.20 (narrative mention),,SC,,,2012,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Little River,SCDNR freshwater fisheries annual report 2012 p.21 (narrative mention),,SC,,,2012,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Thurmond Reservoir,SCDNR freshwater fisheries annual report 2012 p.21 (narrative mention),,SC,,,2012,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Thurmond Reservoir,SCDNR freshwater fisheries annual report 2012 p.22 (narrative mention),,SC,,,2012,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Thurmond Reservoir,SCDNR freshwater fisheries annual report 2012 p.23 (narrative mention),,SC,,,2012,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Thurmond Reservoir,SCDNR freshwater fisheries annual report 2012 p.28 (narrative mention),,SC,,,2012,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2012 p.43 (narrative mention),,SC,,,2012,shiner,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Twelvemile Creek,SCDNR freshwater fisheries annual report 2012 p.59 (narrative mention),,SC,,,2012,darter,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Species Lake,SCDNR freshwater fisheries annual report 2012 p.68 (narrative mention),,SC,,,2012,white perch,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Species Lake,SCDNR freshwater fisheries annual report 2012 p.68 (narrative mention),,SC,,,2012,american shad,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Species Lake,SCDNR freshwater fisheries annual report 2012 p.68 (narrative mention),,SC,,,2012,threadfin shad,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Species Lake,SCDNR freshwater fisheries annual report 2012 p.68 (narrative mention),,SC,,,2012,gizzard shad,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Species Lake,SCDNR freshwater fisheries annual report 2012 p.68 (narrative mention),,SC,,,2012,blueback herring,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Species Lake,SCDNR freshwater fisheries annual report 2012 p.68 (narrative mention),,SC,,,2012,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Big Generostee Creek,SCDNR freshwater fisheries annual report 2012 p.88 (narrative mention),,SC,,,2012,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2012 p.89 (narrative mention),,SC,,,2012,spotted bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2012 p.89 (narrative mention),,SC,,,2012,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Broad River Lake,SCDNR freshwater fisheries annual report 2012 p.93 (narrative mention),,SC,,,2012,smallmouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2012 p.93 (narrative mention),,SC,,,2012,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2012 p.94 (narrative mention),,SC,,,2012,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2012 p.96 (narrative mention),,SC,,,2012,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2012 p.97 (narrative mention),,SC,,,2012,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2012 p.98 (narrative mention),,SC,,,2012,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2012 p.99 (narrative mention),,SC,,,2012,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2012 p.100 (narrative mention),,SC,,,2012,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2012 p.102 (narrative mention),,SC,,,2012,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Beaver Creek,SCDNR freshwater fisheries annual report 2012 p.106 (narrative mention),,SC,,,2012,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Colonel Creek,SCDNR freshwater fisheries annual report 2012 p.106 (narrative mention),,SC,,,2012,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Heath Springs,SCDNR freshwater fisheries annual report 2012 p.106 (narrative mention),,SC,,,2012,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Cedar Creek,SCDNR freshwater fisheries annual report 2012 p.107 (narrative mention),,SC,,,2012,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Stock Date Pond,SCDNR freshwater fisheries annual report 2012 p.111 (narrative mention),,SC,,,2012,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Columbia River,SCDNR freshwater fisheries annual report 2012 p.114 (narrative mention),,SC,,,2012,american shad,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Strom Thurmond Reservoir,SCDNR freshwater fisheries annual report 2012 p.118 (narrative mention),,SC,,,2012,threadfin shad,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Upper Lake,SCDNR freshwater fisheries annual report 2012 p.118 (narrative mention),,SC,,,2012,threadfin shad,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Upper Lake,SCDNR freshwater fisheries annual report 2012 p.125 (narrative mention),,SC,,,2012,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Bay Springs Reservoir,SCDNR freshwater fisheries annual report 2012 p.137 (narrative mention),,SC,,,2012,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 2012 p.138 (narrative mention),,SC,,,2012,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 2012 p.139 (narrative mention),,SC,,,2012,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Little Pee Dee River,SCDNR freshwater fisheries annual report 2012 p.139 (narrative mention),,SC,,,2012,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 2012 p.141 (narrative mention),,SC,,,2012,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2012_annual_report.pdf
+Thurmond Reservoir,SCDNR freshwater fisheries annual report 2013 p.2 (narrative mention),,SC,,,2013,hybrid striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Thurmond Reservoir,SCDNR freshwater fisheries annual report 2013 p.2 (narrative mention),,SC,,,2013,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2013 p.3 (narrative mention),,SC,,,2013,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2013 p.5 (narrative mention),,SC,,,2013,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 2013 p.6 (narrative mention),,SC,,,2013,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Upper Santee River,SCDNR freshwater fisheries annual report 2013 p.6 (narrative mention),,SC,,,2013,robust redhorse,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Santee River,SCDNR freshwater fisheries annual report 2013 p.6 (narrative mention),,SC,,,2013,robust redhorse,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Strom Thurmond Reservoir,SCDNR freshwater fisheries annual report 2013 p.9 (narrative mention),,SC,,,2013,hybrid striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Strom Thurmond Reservoir,SCDNR freshwater fisheries annual report 2013 p.9 (narrative mention),,SC,,,2013,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Thurmond Reservoir,SCDNR freshwater fisheries annual report 2013 p.9 (narrative mention),,SC,,,2013,hybrid striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Thurmond Reservoir,SCDNR freshwater fisheries annual report 2013 p.9 (narrative mention),,SC,,,2013,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Little River,SCDNR freshwater fisheries annual report 2013 p.10 (narrative mention),,SC,,,2013,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Thurmond Reservoir,SCDNR freshwater fisheries annual report 2013 p.10 (narrative mention),,SC,,,2013,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Thurmond Reservoir,SCDNR freshwater fisheries annual report 2013 p.12 (narrative mention),,SC,,,2013,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Thurmond Reservoir,SCDNR freshwater fisheries annual report 2013 p.13 (narrative mention),,SC,,,2013,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Thurmond Reservoir,SCDNR freshwater fisheries annual report 2013 p.17 (narrative mention),,SC,,,2013,hybrid striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Thurmond Reservoir,SCDNR freshwater fisheries annual report 2013 p.20 (narrative mention),,SC,,,2013,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Bay Springs Reservoir,SCDNR freshwater fisheries annual report 2013 p.30 (narrative mention),,SC,,,2013,largemouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Roanoke River,SCDNR freshwater fisheries annual report 2013 p.31 (narrative mention),,SC,,,2013,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2013 p.31 (narrative mention),,SC,,,2013,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2013 p.32 (narrative mention),,SC,,,2013,shortnose sturgeon,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Roanoke River,SCDNR freshwater fisheries annual report 2013 p.32 (narrative mention),,SC,,,2013,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2013 p.32 (narrative mention),,SC,,,2013,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2013 p.33 (narrative mention),,SC,,,2013,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2013 p.34 (narrative mention),,SC,,,2013,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Congaree River,SCDNR freshwater fisheries annual report 2013 p.38 (narrative mention),,SC,,,2013,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2013 p.80 (narrative mention),,SC,,,2013,spotted bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2013 p.80 (narrative mention),,SC,,,2013,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Tyger River,SCDNR freshwater fisheries annual report 2013 p.85 (narrative mention),,SC,,,2013,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Enoree River,SCDNR freshwater fisheries annual report 2013 p.85 (narrative mention),,SC,,,2013,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2013 p.86 (narrative mention),,SC,,,2013,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2013 p.86 (narrative mention),,SC,,,2013,alabama bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2013 p.87 (narrative mention),,SC,,,2013,whitetail shiner,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2013 p.87 (narrative mention),,SC,,,2013,minnow,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Little Coldwater Creek,SCDNR freshwater fisheries annual report 2013 p.88 (narrative mention),,SC,,,2013,alabama bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Chauga River,SCDNR freshwater fisheries annual report 2013 p.88 (narrative mention),,SC,,,2013,alabama bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Big Generostee Creek,SCDNR freshwater fisheries annual report 2013 p.88 (narrative mention),,SC,,,2013,alabama bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2013 p.90 (narrative mention),,SC,,,2013,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Santee River,SCDNR freshwater fisheries annual report 2013 p.91 (narrative mention),,SC,,,2013,warpaint shiner,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Santee River,SCDNR freshwater fisheries annual report 2013 p.91 (narrative mention),,SC,,,2013,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2013 p.91 (narrative mention),,SC,,,2013,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Tyger River,SCDNR freshwater fisheries annual report 2013 p.91 (narrative mention),,SC,,,2013,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Enoree River,SCDNR freshwater fisheries annual report 2013 p.91 (narrative mention),,SC,,,2013,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2013 p.97 (narrative mention),,SC,,,2013,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2013 p.98 (narrative mention),,SC,,,2013,alabama bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2013 p.98 (narrative mention),,SC,,,2013,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 2013 p.100 (narrative mention),,SC,,,2013,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 2013 p.101 (narrative mention),,SC,,,2013,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Little Pee Dee River,SCDNR freshwater fisheries annual report 2013 p.101 (narrative mention),,SC,,,2013,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 2013 p.103 (narrative mention),,SC,,,2013,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 2013 p.105 (narrative mention),,SC,,,2013,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Santee River,SCDNR freshwater fisheries annual report 2013 p.110 (narrative mention),,SC,,,2013,robust redhorse,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Wateree River,SCDNR freshwater fisheries annual report 2013 p.111 (narrative mention),,SC,,,2013,robust redhorse,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Santee River,SCDNR freshwater fisheries annual report 2013 p.116 (narrative mention),,SC,,,2013,robust redhorse,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Oconee River,SCDNR freshwater fisheries annual report 2013 p.117 (narrative mention),,SC,,,2013,robust redhorse,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2013_annual_report.pdf
+Thurmond Reservoir,SCDNR freshwater fisheries annual report 2014 p.3 (narrative mention),,SC,,,2014,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2014 p.7 (narrative mention),,SC,,,2014,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Great Pee Dee River,SCDNR freshwater fisheries annual report 2014 p.8 (narrative mention),,SC,,,2014,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Strom Thurmond Reservoir,SCDNR freshwater fisheries annual report 2014 p.25 (narrative mention),,SC,,,2014,hybrid striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Strom Thurmond Reservoir,SCDNR freshwater fisheries annual report 2014 p.25 (narrative mention),,SC,,,2014,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Thurmond Reservoir,SCDNR freshwater fisheries annual report 2014 p.25 (narrative mention),,SC,,,2014,hybrid striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Thurmond Reservoir,SCDNR freshwater fisheries annual report 2014 p.25 (narrative mention),,SC,,,2014,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Little River,SCDNR freshwater fisheries annual report 2014 p.26 (narrative mention),,SC,,,2014,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Thurmond Reservoir,SCDNR freshwater fisheries annual report 2014 p.26 (narrative mention),,SC,,,2014,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Thurmond Reservoir,SCDNR freshwater fisheries annual report 2014 p.29 (narrative mention),,SC,,,2014,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Thurmond Reservoir,SCDNR freshwater fisheries annual report 2014 p.30 (narrative mention),,SC,,,2014,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Thurmond Reservoir,SCDNR freshwater fisheries annual report 2014 p.31 (narrative mention),,SC,,,2014,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Thurmond Reservoir,SCDNR freshwater fisheries annual report 2014 p.33 (narrative mention),,SC,,,2014,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 2014 p.38 (narrative mention),,SC,,,2014,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 2014 p.39 (narrative mention),,SC,,,2014,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Little Pee Dee River,SCDNR freshwater fisheries annual report 2014 p.39 (narrative mention),,SC,,,2014,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 2014 p.41 (narrative mention),,SC,,,2014,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Trinidad Lake,SCDNR freshwater fisheries annual report 2014 p.48 (narrative mention),,SC,,,2014,threadfin shad,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Trinidad Lake,SCDNR freshwater fisheries annual report 2014 p.48 (narrative mention),,SC,,,2014,gizzard shad,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Within Lake,SCDNR freshwater fisheries annual report 2014 p.67 (narrative mention),,SC,,,2014,american shad,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Within Lake,SCDNR freshwater fisheries annual report 2014 p.67 (narrative mention),,SC,,,2014,white perch,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2014 p.75 (narrative mention),,SC,,,2014,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2014 p.75 (narrative mention),,SC,,,2014,alabama bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Collected Chauga River,SCDNR freshwater fisheries annual report 2014 p.80 (narrative mention),,SC,,,2014,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Camp Creek,SCDNR freshwater fisheries annual report 2014 p.80 (narrative mention),,SC,,,2014,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Chatooga River,SCDNR freshwater fisheries annual report 2014 p.80 (narrative mention),,SC,,,2014,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2014 p.114 (narrative mention),,SC,,,2014,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2014 p.116 (narrative mention),,SC,,,2014,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2014 p.116 (narrative mention),,SC,,,2014,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Great Pee Dee River,SCDNR freshwater fisheries annual report 2014 p.117 (narrative mention),,SC,,,2014,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Jones Creek,SCDNR freshwater fisheries annual report 2014 p.117 (narrative mention),,SC,,,2014,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Great Pee Dee River,SCDNR freshwater fisheries annual report 2014 p.119 (narrative mention),,SC,,,2014,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Great Pee Dee River,SCDNR freshwater fisheries annual report 2014 p.120 (narrative mention),,SC,,,2014,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Great Pee Dee River,SCDNR freshwater fisheries annual report 2014 p.121 (narrative mention),,SC,,,2014,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Great Pee Dee River,SCDNR freshwater fisheries annual report 2014 p.122 (narrative mention),,SC,,,2014,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Great Pee Dee River,SCDNR freshwater fisheries annual report 2014 p.123 (narrative mention),,SC,,,2014,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2014 p.123 (narrative mention),,SC,,,2014,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2014_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2015 p.2 (narrative mention),,SC,,,2015,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2015 p.2 (narrative mention),,SC,,,2015,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Great Pee Dee River,SCDNR freshwater fisheries annual report 2015 p.2 (narrative mention),,SC,,,2015,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Great Pee Dee River,SCDNR freshwater fisheries annual report 2015 p.11 (narrative mention),,SC,,,2015,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Great Pee Dee River,SCDNR freshwater fisheries annual report 2015 p.12 (narrative mention),,SC,,,2015,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2015 p.23 (narrative mention),,SC,,,2015,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2015 p.24 (narrative mention),,SC,,,2015,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Islands Reservoir,SCDNR freshwater fisheries annual report 2015 p.24 (narrative mention),,SC,,,2015,smallmouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2015 p.25 (narrative mention),,SC,,,2015,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2015 p.25 (narrative mention),,SC,,,2015,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2015 p.26 (narrative mention),,SC,,,2015,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Islands Reservoir,SCDNR freshwater fisheries annual report 2015 p.26 (narrative mention),,SC,,,2015,smallmouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Little River,SCDNR freshwater fisheries annual report 2015 p.49 (narrative mention),,SC,,,2015,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Chauga River,SCDNR freshwater fisheries annual report 2015 p.49 (narrative mention),,SC,,,2015,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Chauga River,SCDNR freshwater fisheries annual report 2015 p.49 (narrative mention),,SC,,,2015,alabama bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Chatooga River,SCDNR freshwater fisheries annual report 2015 p.49 (narrative mention),,SC,,,2015,alabama bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Chatooga River,SCDNR freshwater fisheries annual report 2015 p.49 (narrative mention),,SC,,,2015,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Little River,SCDNR freshwater fisheries annual report 2015 p.49 (narrative mention),,SC,,,2015,alabama bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2015 p.50 (narrative mention),,SC,,,2015,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2015 p.50 (narrative mention),,SC,,,2015,alabama bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Little River,SCDNR freshwater fisheries annual report 2015 p.55 (narrative mention),,SC,,,2015,alabama bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Twelvemile Creek,SCDNR freshwater fisheries annual report 2015 p.55 (narrative mention),,SC,,,2015,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Twelvemile Creek,SCDNR freshwater fisheries annual report 2015 p.55 (narrative mention),,SC,,,2015,alabama bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2015 p.58 (narrative mention),,SC,,,2015,spotted bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2015 p.58 (narrative mention),,SC,,,2015,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 2015 p.60 (narrative mention),,SC,,,2015,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 2015 p.61 (narrative mention),,SC,,,2015,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Little Pee Dee River,SCDNR freshwater fisheries annual report 2015 p.61 (narrative mention),,SC,,,2015,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 2015 p.63 (narrative mention),,SC,,,2015,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Taylors Creek,SCDNR freshwater fisheries annual report 2015 p.69 (narrative mention),,SC,,,2015,crappie,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Wateree Creek,SCDNR freshwater fisheries annual report 2015 p.69 (narrative mention),,SC,,,2015,crappie,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2015_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 2016 p.2 (narrative mention),,SC,,,2016,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2016 p.3 (narrative mention),,SC,,,2016,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Lower Saluda River,SCDNR freshwater fisheries annual report 2016 p.3 (narrative mention),,SC,,,2016,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2016 p.3 (narrative mention),,SC,,,2016,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2016 p.5 (narrative mention),,SC,,,2016,shiner,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 2016 p.18 (narrative mention),,SC,,,2016,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 2016 p.19 (narrative mention),,SC,,,2016,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Little Pee Dee River,SCDNR freshwater fisheries annual report 2016 p.19 (narrative mention),,SC,,,2016,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 2016 p.21 (narrative mention),,SC,,,2016,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 2016 p.22 (narrative mention),,SC,,,2016,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 2016 p.23 (narrative mention),,SC,,,2016,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Little River,SCDNR freshwater fisheries annual report 2016 p.24 (narrative mention),,SC,,,2016,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Twelvemile Creek,SCDNR freshwater fisheries annual report 2016 p.24 (narrative mention),,SC,,,2016,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2016 p.25 (narrative mention),,SC,,,2016,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2016 p.25 (narrative mention),,SC,,,2016,alabama bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Little River,SCDNR freshwater fisheries annual report 2016 p.28 (narrative mention),,SC,,,2016,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Chauga River,SCDNR freshwater fisheries annual report 2016 p.28 (narrative mention),,SC,,,2016,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Twelvemile Creek,SCDNR freshwater fisheries annual report 2016 p.28 (narrative mention),,SC,,,2016,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2016 p.31 (narrative mention),,SC,,,2016,spotted bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2016 p.31 (narrative mention),,SC,,,2016,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Lower Saluda River,SCDNR freshwater fisheries annual report 2016 p.39 (narrative mention),,SC,,,2016,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2016 p.39 (narrative mention),,SC,,,2016,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2016 p.40 (narrative mention),,SC,,,2016,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2016 p.41 (narrative mention),,SC,,,2016,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2016 p.43 (narrative mention),,SC,,,2016,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2016 p.43 (narrative mention),,SC,,,2016,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2016 p.44 (narrative mention),,SC,,,2016,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2016 p.45 (narrative mention),,SC,,,2016,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2016 p.46 (narrative mention),,SC,,,2016,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Islands Reservoir,SCDNR freshwater fisheries annual report 2016 p.47 (narrative mention),,SC,,,2016,smallmouth bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2016 p.48 (narrative mention),,SC,,,2016,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2016 p.49 (narrative mention),,SC,,,2016,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2016 p.50 (narrative mention),,SC,,,2016,smallmouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2016 p.73 (narrative mention),,SC,,,2016,shiner,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2016_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 2017 p.2 (narrative mention),,SC,,,2017,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Lower Saluda River,SCDNR freshwater fisheries annual report 2017 p.5 (narrative mention),,SC,,,2017,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2017 p.5 (narrative mention),,SC,,,2017,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Stevens Creek Reservoir,SCDNR freshwater fisheries annual report 2017 p.6 (narrative mention),,SC,,,2017,hybrid striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Stevens Creek Reservoir,SCDNR freshwater fisheries annual report 2017 p.6 (narrative mention),,SC,,,2017,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Stevens Creek Reservoir,SCDNR freshwater fisheries annual report 2017 p.6 (narrative mention),,SC,,,2017,chain pickerel,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 2017 p.10 (narrative mention),,SC,,,2017,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 2017 p.11 (narrative mention),,SC,,,2017,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Little Pee Dee River,SCDNR freshwater fisheries annual report 2017 p.11 (narrative mention),,SC,,,2017,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 2017 p.13 (narrative mention),,SC,,,2017,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 2017 p.14 (narrative mention),,SC,,,2017,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Edisto River,SCDNR freshwater fisheries annual report 2017 p.15 (narrative mention),,SC,,,2017,redbreast sunfish,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Thurmond Reservoir,SCDNR freshwater fisheries annual report 2017 p.18 (narrative mention),,SC,,,2017,crappie,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Maturity Spring,SCDNR freshwater fisheries annual report 2017 p.32 (narrative mention),,SC,,,2017,black crappie,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Broad River,SCDNR freshwater fisheries annual report 2017 p.57 (narrative mention),,SC,,,2017,alabama bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Chattooga River,SCDNR freshwater fisheries annual report 2017 p.57 (narrative mention),,SC,,,2017,alabama bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Chauga River,SCDNR freshwater fisheries annual report 2017 p.57 (narrative mention),,SC,,,2017,alabama bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2017 p.60 (narrative mention),,SC,,,2017,spotted bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2017 p.60 (narrative mention),,SC,,,2017,redeye bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Lower Saluda River,SCDNR freshwater fisheries annual report 2017 p.63 (narrative mention),,SC,,,2017,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2017 p.63 (narrative mention),,SC,,,2017,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2017 p.64 (narrative mention),,SC,,,2017,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2017 p.65 (narrative mention),,SC,,,2017,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2017 p.67 (narrative mention),,SC,,,2017,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2017 p.68 (narrative mention),,SC,,,2017,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2017 p.69 (narrative mention),,SC,,,2017,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2017 p.70 (narrative mention),,SC,,,2017,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2017 p.71 (narrative mention),,SC,,,2017,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2017 p.72 (narrative mention),,SC,,,2017,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2017 p.74 (narrative mention),,SC,,,2017,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2017 p.75 (narrative mention),,SC,,,2017,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Congaree River,SCDNR freshwater fisheries annual report 2017 p.76 (narrative mention),,SC,,,2017,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2017 p.76 (narrative mention),,SC,,,2017,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Saluda River,SCDNR freshwater fisheries annual report 2017 p.77 (narrative mention),,SC,,,2017,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Stevens Creek,SCDNR freshwater fisheries annual report 2017 p.78 (narrative mention),,SC,,,2017,hybrid striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2017 p.79 (narrative mention),,SC,,,2017,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2017 p.79 (narrative mention),,SC,,,2017,hybrid striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2017 p.79 (narrative mention),,SC,,,2017,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Stevens Creek Reservoir,SCDNR freshwater fisheries annual report 2017 p.82 (narrative mention),,SC,,,2017,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2017 p.82 (narrative mention),,SC,,,2017,largemouth bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Stevens Creek Reservoir,SCDNR freshwater fisheries annual report 2017 p.86 (narrative mention),,SC,,,2017,chain pickerel,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Stevens Creek,SCDNR freshwater fisheries annual report 2017 p.87 (narrative mention),,SC,,,2017,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Keokee Creek,SCDNR freshwater fisheries annual report 2017 p.87 (narrative mention),,SC,,,2017,hybrid striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2017 p.87 (narrative mention),,SC,,,2017,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Stevens Creek Reservoir,SCDNR freshwater fisheries annual report 2017 p.87 (narrative mention),,SC,,,2017,hybrid striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Stevens Creek Reservoir,SCDNR freshwater fisheries annual report 2017 p.87 (narrative mention),,SC,,,2017,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2017 p.88 (narrative mention),,SC,,,2017,hybrid striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Stevens Creek,SCDNR freshwater fisheries annual report 2017 p.88 (narrative mention),,SC,,,2017,hybrid striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Stevens Creek,SCDNR freshwater fisheries annual report 2017 p.88 (narrative mention),,SC,,,2017,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Savannah River,SCDNR freshwater fisheries annual report 2017 p.88 (narrative mention),,SC,,,2017,striped bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Stevens Creek Reservoir,SCDNR freshwater fisheries annual report 2017 p.89 (narrative mention),,SC,,,2017,striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Stevens Creek Reservoir,SCDNR freshwater fisheries annual report 2017 p.90 (narrative mention),,SC,,,2017,hybrid striped bass,,0,1,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Twenty Creek,SCDNR freshwater fisheries annual report 2017 p.95 (narrative mention),,SC,,,2017,alabama bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Twelvemile Creek,SCDNR freshwater fisheries annual report 2017 p.95 (narrative mention),,SC,,,2017,alabama bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Pee Dee River,SCDNR freshwater fisheries annual report 2017 p.115 (narrative mention),,SC,,,2017,white perch,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Great Lakes,SCDNR freshwater fisheries annual report 2017 p.115 (narrative mention),,SC,,,2017,white perch,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Great Lakes,SCDNR freshwater fisheries annual report 2017 p.116 (narrative mention),,SC,,,2017,white bass,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Great Lakes,SCDNR freshwater fisheries annual report 2017 p.116 (narrative mention),,SC,,,2017,white perch,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Wicomico River,SCDNR freshwater fisheries annual report 2017 p.133 (narrative mention),,SC,,,2017,white perch,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Hudson River,SCDNR freshwater fisheries annual report 2017 p.133 (narrative mention),,SC,,,2017,white perch,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
+Delaware River,SCDNR freshwater fisheries annual report 2017 p.134 (narrative mention),,SC,,,2017,white perch,,0,0,https://www.dnr.sc.gov/fish/fwfi/files/2017_annual_report.pdf
