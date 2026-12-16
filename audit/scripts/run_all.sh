@@ -33,7 +33,7 @@ for s in provenance_steps streams_vs_nhd area_vs_reference flow_vs_gauges drawn_
 done
 # coverage_matrix.py: every map x state (x county for parcels) x data kind has a source read, or a recorded reason why
 # not, in the data inventory (data/agency_inventory.csv); cells from the outlines, never a hand list (2026-12-03).
-# Report mode until the one data upgrade lands (992 cells and 6,542 rows fail on 2026-12-17); then set COVERAGE_GATE=fail here.
+# Report mode until the one data upgrade lands (992 cells and 6,557 rows fail on 2026-12-18); then set COVERAGE_GATE=fail here.
 echo "== coverage_matrix $(date +%H:%M:%S)"
 COVERAGE_GATE=${COVERAGE_GATE:-report} $PY audit/scripts/coverage_matrix.py ${=AUDIT_AREAS} > $AUDIT_TABLES/coverage_matrix.log 2>&1 \
   || { echo "FAILED coverage_matrix (see $AUDIT_TABLES/coverage_matrix.md)"; failed+=coverage_matrix; }
