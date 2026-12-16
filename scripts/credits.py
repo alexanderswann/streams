@@ -386,7 +386,7 @@ SOURCES = [
       "potentially found in Washington's streams.",
       "Trout waters (rainbow, cutthroat, bull, brook and brown trout) on the Washington side of the maps.", "src:wa_trout",
       "No licence stated on the map service.", None, "Washington Department of Fish and Wildlife, SWIFD",
-      hosts=("geodataservices.wdfw.wa.gov",)),
+      hosts=("geodataservices.wdfw.wa.gov", "wdfw.wa.gov"), also=("trails",)),
     S("odfw_stocking", "trout", "Oregon trout stocking schedule and sites", "Oregon Department of Fish and Wildlife",
       "https://myodfw.com/fishing/species/trout/stocking-schedule",
       "ODFW's weekly trout stocking schedule (the legal, trophy and brood trout planned for each water and week) and "
@@ -426,7 +426,8 @@ SOURCES = [
       "official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).", "src:de_trout",
       "No licence stated; the fishing access item gives an as-is disclaimer only.", None,
       "Delaware Department of Natural Resources and Environmental Control",
-      hosts=("enterprise.firstmap.delaware.gov", "dnrec.delaware.gov"), also=("trails",)),
+      hosts=("enterprise.firstmap.delaware.gov", "dnrec.delaware.gov", "services2.arcgis.com/JSw5FPLGACZknOZv"),
+      also=("trails",)),
     S("ncwrc", "trout", "North Carolina Wildlife Resources Commission", "North Carolina Wildlife Resources Commission",
       "https://www.ncwildlife.gov/fishing/where-fish/public-mountain-trout-waters",
       "Public Mountain Trout Waters (streams and impoundments, by class), boating access areas and public fishing "
@@ -679,17 +680,114 @@ SOURCES = [
     S("csp", "trails", "California State Parks recreational routes", "California State Parks",
       "https://www.parks.ca.gov/?page_id=29682",
       "State Parks' trail routes with their allowed uses, and the Santa Monica Mountains trail inventory State Parks "
-      "hosts.", "Which LA trails allow mountain bikes.", "src:la_trail_layers",
+      "hosts; its parking lots, park entrances and off-highway-vehicle trailheads (the Santa Monica Mountains "
+      "inventory's system trailheads among them).", "Which LA trails allow mountain bikes; trailheads and parking as "
+      "route starts on the California maps.", ["la", "s_sierra", "feather_yuba", "shasta_lassen"],
       "© California State Parks, all rights reserved: for free personal or public-sector use, credited to California "
       "State Parks, not to be sold or altered; commercial use needs its approval.",
       "https://www.parks.ca.gov/?page_id=29682", "California State Parks",
-      note="Named in the LA map's credits line too.", hosts=("services2.arcgis.com/AhxrK3F6WM8ECvDi",)),
+      note="Named in the LA map's credits line too.", hosts=("services2.arcgis.com/AhxrK3F6WM8ECvDi", "www.parks.ca.gov")),
+    # ---- the agencies' trailheads, parking areas and access sites read from one table (accesstable.py, 2026-12-10) ----
+    S("blm_rec", "trails", "BLM recreation sites and facilities", "Bureau of Land Management",
+      "https://www.blm.gov/visit", "Recreation facilities (trailheads, day-use areas, boat launches) and the "
+      "recreation sites where fishing is offered (from Recreation.gov's RIDB).",
+      "Trailheads and parking areas as route starts (approach routes begin there and are named after them); boat launches and fishing sites as official access sites.", ["la", "s_sierra", "feather_yuba",
+      "shasta_lassen", "or_cascades", "jackson"], "Public domain (a U.S. Government work); no restriction stated.", None, "Bureau of Land Management",
+      hosts=("gis.blm.gov", "services1.arcgis.com/KbxwQRRfWyEYLgp4"), also=("land",)),
+    S("fltfi", "trails", "Federal Lands Transportation Facility Inventory: parking areas",
+      "Federal Highway Administration, Office of Federal Lands Highway", "https://highways.dot.gov/federal-lands",
+      "The parking areas of all federal land agencies, with their public access and seasonal closure dates.",
+      "Trailheads and parking areas as route starts (approach routes begin there and are named after them).", "all", "Public domain (a U.S. Government work); no restriction stated.", None, "Federal Highway Administration, Federal Lands Highway",
+      hosts=("services3.arcgis.com/9Ij3DUv1U3250Rno",)),
+    S("usace_rec", "trails", "USACE recreation areas", "U.S. Army Corps of Engineers", "https://corpslakes.erdc.dren.mil/",
+      "Day-use areas and land access points at the Corps' lakes.", "Trailheads and parking areas as route starts (approach routes begin there and are named after them).", "all", "Public domain (a U.S. Government work); no restriction stated.", None,
+      "U.S. Army Corps of Engineers", hosts=("services7.arcgis.com/n1YM8pTrFmm7L4hs", "services2.arcgis.com/sdTb0lsRURdKFejG"),
+      also=("land",)),
+    S("bor_mapland", "land", "Reclamation MAPLand Act easement areas", "Bureau of Reclamation",
+      "https://www.usbr.gov/recreation/", "Public access easements across private land to Reclamation's lands and "
+      "waters, published under the MAPLand Act.", "Access easements on the land layer.", "all",
+      "Public domain (a U.S. Government work); no restriction stated.", None, "Bureau of Reclamation",
+      hosts=("services1.arcgis.com/ixD30sld6F8MQ7V5",)),
+    S("tn_rec_areas", "land", "Tennessee statewide recreation areas", "State of Tennessee, Strategic Technology "
+      "Solutions GIS", "https://www.tn.gov/finance/sts-gis.html", "Parks and recreation areas of every level of "
+      "government in Tennessee, with who manages them.", "Public recreation land on the land layer.",
+      ["smokies", "w_nc", "n_georgia"], "No licence or terms stated on the data's own pages.", None,
+      "State of Tennessee STS-GIS", hosts=("services1.arcgis.com/YuVBSS7Y1of2Qud1",)),
+    S("ca_dwr_swp", "trails", "State Water Project recreation sites", "California Department of Water Resources",
+      "https://water.ca.gov/What-We-Do/Recreation", "Recreation sites at the State Water Project's lakes (Oroville, "
+      "Castaic, Pyramid ...).", "Trailheads and parking areas as route starts (approach routes begin there and are named after them).", ["la", "feather_yuba", "s_sierra", "shasta_lassen"], "No licence or terms stated on the data's own pages.", None,
+      "California Department of Water Resources", hosts=("services.arcgis.com/aa38u6OgfNoCkTJ6",)),
+    S("ca_coastal", "trails", "Coastal access locations", "California Coastal Commission",
+      "https://www.coastal.ca.gov/YourCoast/", "Public coastal access points with parking.", "Trailheads and parking areas as route starts (approach routes begin there and are named after them) on the LA map's coast.",
+      ["la"], "A disclaimer and indemnification only (the item's licence text).", None, "California Coastal Commission",
+      hosts=("services3.arcgis.com/5aaQCuq3e4GRvkFG",)),
+    S("md_dnr_access", "trails", "Maryland public angler access sites", "Maryland Department of Natural Resources",
+      "https://dnr.maryland.gov/fisheries/", "Public angler access sites (ramps, piers, soft launches, shore fishing).",
+      "Official fishing access sites on se_pa's Maryland edge.", ["se_pa"], "No licence or terms stated on the data's own pages.", None,
+      "Maryland Department of Natural Resources, Fishing and Boating Services", hosts=("services.arcgis.com/njFNhDsUCentVYJW",)),
+    S("jackson_nc", "trails", "Jackson County trails and trailheads", "Jackson County, North Carolina, GIS",
+      "https://gis.jacksonnc.org/", "The county's trailheads (Panthertown, Cashiers ...).", "Trailheads and parking areas as route starts (approach routes begin there and are named after them).", ["w_nc", "smokies"],
+      "No licence or terms stated on the data's own pages.", None, "Jackson County, NC, GIS", hosts=("gis.jacksonnc.org",)),
+    S("oregon_rec", "trails", "Oregon's boating access, parks, state forests and Sno-Parks",
+      "Oregon State Marine Board, Oregon Parks and Recreation Department, Oregon Department of Forestry, ODFW, ODOT",
+      "https://www.oregon.gov/osmb/", "The Marine Board's boating access sites (ramps, hand launches, parking, open "
+      "dates), the state parks' sites and day-use fee parks, the state forests' recreation facilities, ODFW's accessible "
+      "angling sites and ODOT's Sno-Parks.", "Official boat ramps and launches; trailheads and parking areas as route starts (approach routes begin there and are named after them).", ["or_cascades"],
+      "No licence or terms stated on the data's own pages.", None, "Oregon State Marine Board; Oregon Parks and Recreation Department; Oregon Department of Forestry; "
+      "Oregon Department of Fish and Wildlife; Oregon Department of Transportation",
+      hosts=("services.arcgis.com/uUvqNMGPm7axC2dD",)),
+    S("oregon_metro", "trails", "Metro parks access points", "Oregon Metro", "https://www.oregonmetro.gov/parks",
+      "Access points of Metro's parks and natural areas.", "Trailheads and parking areas as route starts (approach routes begin there and are named after them).", ["or_cascades"], "No licence or terms stated on the data's own pages.", None, "Oregon Metro",
+      hosts=("services2.arcgis.com/McQ0OlIABe29rJJy",)),
+    S("pgc", "trails", "Pennsylvania Game Commission infrastructure", "Pennsylvania Game Commission",
+      "https://www.pgc.pa.gov/", "State Game Lands' parking areas, boat launches and gates.",
+      "Game-land parking as route starts; boat launches as official access sites.", ["central_pa", "se_pa"],
+      "No licence stated; the Commission asks to be cited.", None, "Pennsylvania Game Commission",
+      hosts=("services1.arcgis.com/k8yxvICm95iIFicb",)),
+    S("tn_parks", "trails", "Tennessee State Parks recreation assets", "Tennessee Department of Environment and "
+      "Conservation, Bureau of Parks and Conservation", "https://tnstateparks.com/", "The state parks' trailheads, "
+      "parking, paddling access and boat ramps.", "Trailheads and parking areas as route starts (approach routes begin there and are named after them); launches as official access sites.",
+      ["smokies", "w_nc", "n_georgia"], "No licence or terms stated on the data's own pages.", None, "Tennessee State Parks (TDEC)",
+      hosts=("services5.arcgis.com/bPacKTm9cauMXVfn",)),
+    S("va_dcr", "trails", "Virginia DCR trailheads, state park facilities and aquatic access",
+      "Virginia Department of Conservation and Recreation", "https://www.dcr.virginia.gov/",
+      "Virginia's statewide trailheads, the state parks' facilities, and DCR's 2021 compilation of aquatic recreation "
+      "access points (fishing access among them).", "Trailheads and parking areas as route starts (approach routes begin there and are named after them); fishing access points as official access sites.",
+      ["lexington_va"], "No licence or terms stated on the data's own pages.", None, "Virginia Department of Conservation and Recreation",
+      hosts=("services1.arcgis.com/PxUNqSbaWFvFgHnJ",)),
+    S("vrc", "trails", "Vermont River Conservancy projects", "Vermont River Conservancy", "https://www.vermontriverconservancy.org/",
+      "The Conservancy's conserved river access: fishing, swimming and paddlers' access.",
+      "Official access sites on the Vermont map.", ["central_vt"], "No licence or terms stated on the data's own pages.", None, "Vermont River Conservancy",
+      hosts=("services6.arcgis.com/euMyfvImpzojNGVz",)),
+    S("wa_rec", "trails", "Washington's recreation sites, boat launches and Sno-Parks",
+      "Washington DNR, Department of Ecology, State Parks and Recreation Commission",
+      "https://www.dnr.wa.gov/Recreation", "DNR's recreation sites (trailheads, day-use areas), Ecology's lake boat "
+      "launches, the State Parks' parking areas, boat launches and Sno-Parks.",
+      "Trailheads and parking areas as route starts (approach routes begin there and are named after them); boat launches as official access sites.", ["or_cascades"], "Published as is (the items' disclaimers); no "
+      "licence stated.", None, "Washington State Department of Natural Resources; Washington State Department of "
+      "Ecology; Washington State Parks and Recreation Commission",
+      hosts=("gis.dnr.wa.gov", "gis.ecology.wa.gov", "services5.arcgis.com/4LKAHwqnBooVDUlX")),
+    S("wvdnr", "trails", "West Virginia public fishing access sites and parking areas",
+      "West Virginia Division of Natural Resources", "https://wvdnr.gov/",
+      "WVDNR's public fishing access sites (launches, piers, parking) and its wildlife management areas' parking.",
+      "Official access sites and parking on lexington_va's West Virginia side.", ["lexington_va"],
+      "Free to use with credit to the West Virginia Division of Natural Resources and a link to its site; derived data "
+      "only (an exact copy may not be passed on); not an official WVDNR product, and no endorsement.",
+      "https://www.arcgis.com/home/item.html?id=6ece3d6f397c41c7ac44071b1e8307da",
+      "West Virginia Division of Natural Resources (https://wvdnr.gov/)",
+      note="Changed here: reduced to names, types, waters and parking, merged with other agencies' sites within 75 m.",
+      hosts=("services9.arcgis.com/SQbkdxLkuQJuLGtx", "wvdnr.gov")),
+    S("wvgis", "trails", "West Virginia trails points of interest", "West Virginia GIS Technical Center",
+      "https://wvgis.wvu.edu/", "Trail parking and water access points.", "Trailheads and parking areas as route starts (approach routes begin there and are named after them).", ["lexington_va"], "No licence or terms stated on the data's own pages.", None,
+      "WV GIS Technical Center", hosts=("services.wvgis.wvu.edu",)),
     S("nps_poi", "trails", "National Park Service points of interest", "National Park Service",
       "https://www.nps.gov/subjects/digital/nps-data-api.htm",
-      "The parks' mapped points of interest, among them boat launches, canoe and kayak access and water access.",
-      "The boat launches and water access of the Chattahoochee River National Recreation Area and Grand Teton as "
-      "official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).", ["jackson", "n_georgia"], NPS_PUBLIC, NPS_TERMS,
-      "National Park Service", hosts=("mapservices.nps.gov", "www.nps.gov")),
+      "The parks' mapped points of interest (boat launches, canoe and kayak access, water access, trailheads, parking), "
+      "the national parking-lot layer, the Smokies' and Grand Teton's parking areas, the Snake River's float landings "
+      "and the Appalachian Trail's parking areas.",
+      "The boat launches and water access as official fishing access sites and boat ramps (the \"Fishing access & boat "
+      "ramps\" layer, where routes may start); trailheads and public parking as route starts.", "all", NPS_PUBLIC,
+      NPS_TERMS, "National Park Service", hosts=("mapservices.nps.gov", "www.nps.gov")),
     S("idfg", "trails", "Idaho Fish and Game fishing and boating access sites", "Idaho Department of Fish and Game",
       "https://data-idfggis.opendata.arcgis.com/",
       "IDFG's public fishing and boating access sites, with ramps and docks.",
@@ -721,7 +819,8 @@ SOURCES = [
       "official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).", ["ne_ct"],
       "Provided as is; RIGIS asks that both RIGIS and the producer be acknowledged.", None,
       "RIGIS and the Rhode Island Department of Environmental Management",
-      hosts=("services2.arcgis.com/S8zZg9pg23JUEexQ", "dem.ri.gov", "www.rigis.org")),
+      hosts=("services2.arcgis.com/S8zZg9pg23JUEexQ", "dem.ri.gov", "www.rigis.org",
+             "services1.arcgis.com/HAt3zp2GOzn12Lxk")),
 
     # ---- closures and approach times ----
     S("caltrans", "closures", "Caltrans Lane Closure System", "California Department of Transportation",
@@ -810,10 +909,13 @@ SOURCES = [
       "Database of the United States (PAD-US) 4.1, https://doi.org/10.5066/P96WBCHS",
       note="The land-ownership layer shows the names PAD-US gives, private owners' and easements' included.",
       hosts=("services.arcgis.com/v01gqwM5QqNysAAi",), also=("lakes",)),
-    S("idl_nav", "land", "Idaho navigable waters", "Idaho Department of Lands", "https://www.idl.idaho.gov/",
-      "The public trust parcels of the rivers and lakes the Department holds navigable (Navigable Waters).",
-      "The stream popups' navigable water line on those rivers' reaches.", ["jackson"], NONE_STATED,
-      "Idaho Department of Lands", hosts=("gis1.idl.idaho.gov",)),
+    S("idl_nav", "land", "Idaho navigable waters and publicly accessible endowment land", "Idaho Department of Lands",
+      "https://www.idl.idaho.gov/",
+      "The public trust parcels of the rivers and lakes the Department holds navigable (Navigable Waters), and which "
+      "state endowment land the public can legally reach.",
+      "The stream popups' navigable water line on those rivers' reaches; endowment land's public access on the land "
+      "layer.", ["jackson"], NONE_STATED,
+      "Idaho Department of Lands", hosts=("gis1.idl.idaho.gov", "services2.arcgis.com/1cvrwLhZRFh3okEF")),
     S("or_dsl", "land", "Oregon-owned waterways", "Oregon Department of State Lands",
       "https://www.oregon.gov/dsl/waterways/Pages/maps.aspx",
       "Waterways the State of Oregon owns: declared title-navigable by legislative, judicial or administrative "

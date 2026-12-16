@@ -195,6 +195,12 @@ def polys(geoms):
 
 # ---- PAD-US: fee holdings, easements, tribal and military boundaries ----
 pad = arcgis(PADUS, FIELDS, "PAD-US land")
+# the agencies' own fishing and wildlife lands, MAPLand access easements and the states' walk-in and access leases
+# (accessareas.py, 2026-12-10), in PAD-US's fields: overlaps with PAD-US are settled by the ranking below
+import accesspoints, accessareas
+_extra = accessareas.holdings(set(accesspoints.area_states()), arcgis)
+if _extra is not None and len(_extra):
+    pad = pd.concat([pad, _extra.to_crs(CRS)], ignore_index=True)
 for c in FIELDS.split(","):
     if c not in pad:
         pad[c] = None
