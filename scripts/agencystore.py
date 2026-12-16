@@ -50,7 +50,7 @@ def main(rows_csv):
     seen = set()
     if os.path.exists(man):
         with open(man) as f:
-            seen = {(r["row"], r["url"]) for r in csv.DictReader(f)}
+            seen = {(r["row"], r["url"]) for r in csv.DictReader(f) if not r["read"].startswith("failed")}   # a failed layer is asked again
     out = open(man, "a", newline="")
     wr = csv.writer(out)
     if not seen:
