@@ -43,7 +43,68 @@ ALIASES = {"catalogued, read when a map covers it": ("catalogued", None), "in-pa
 CLAUDE_BLOCKED = {"aas.gaepd.org", "archive.epa.gov", "coastalanglermag.com", "gardenandgun.com", "gomaspublic.gaepd.org",
                   "ipt.vtatlasoflife.org", "midcurrent.com", "wdfw.wa.gov", "www.dgs.udel.edu", "www.ncwater.org",
                   "www.sciencebase.gov", "www.troutnut.com", "www.waterfallsnorthwest.com", "www.worldwaterfalldatabase.com",
-                  "overpass-api.de"}
+                  "overpass-api.de", "ncpaws.org", "www.ncpaws.org", "conservationexplorer.dcnr.pa.gov", "www.google.com"}
+CLAUDE_AGENTS = {"claude-user", "claudebot", "claude-web", "anthropic-ai"}
+ROBOTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "cache", "robots")
+
+
+def robots_text(host):
+    """The host's robots.txt, fetched once (one plain request, no retry) and kept in audit/cache/robots/; None when it can't
+    be read. INVENTORY_ROBOTS=0 uses only what is kept."""
+    f = os.path.join(ROBOTS_DIR, re.sub(r"[^a-z0-9.-]", "_", host) + ".txt")
+    if os.path.exists(f):
+        return open(f, encoding="utf-8", errors="replace").read()
+    if os.environ.get("INVENTORY_ROBOTS") == "0":
+        return None
+    import urllib.request
+    os.makedirs(ROBOTS_DIR, exist_ok=True)
+    try:
+        t = urllib.request.urlopen(urllib.request.Request(f"https://{host}/robots.txt", headers={"User-Agent": "inventory-check"}), timeout=20).read().decode("utf-8", "replace")
+    except Exception as e:
+        t = getattr(e, "code", None) in (404, 410) and "" or None      # no robots.txt = no refusal; any other failure is not kept
+    if t is not None:
+        open(f, "w", encoding="utf-8").write(t)
+    return t
+
+
+def robots_refuses_claude(host, path="/"):
+    """True when a robots.txt group that names Claude-User, ClaudeBot, Claude-Web or anthropic-ai disallows `path` (longest
+    matching rule wins, Allow on a tie); the `*` group is no reason (the user, 2026-12-15)."""
+    t = robots_text(host)
+    if not t:
+        return False
+    groups, cur, in_rules = [], None, False
+    for ln in t.splitlines():
+        ln = ln.split("#")[0].strip()
+        if ":" not in ln:
+            continue
+        k, v = (x.strip() for x in ln.split(":", 1))
+        k = k.lower()
+        if k == "user-agent":
+            if cur is None or in_rules:
+                cur, in_rules = ([], []), False
+                groups.append(cur)
+            cur[0].append(v.lower())
+        elif k in ("allow", "disallow") and cur is not None:
+            in_rules = True
+            cur[1].append((k, v))
+    best = None                   # (length, allowed)
+    for agents, rules in groups:
+        if not CLAUDE_AGENTS & set(agents):
+            continue
+        for k, v in rules:
+            if v and path.startswith(v.rstrip("$")) or (v == "" and k == "allow" and False):
+                cand = (len(v), k == "allow")
+                if best is None or cand[0] > best[0] or (cand[0] == best[0] and cand[1]):
+                    best = cand
+    return best is not None and not best[1]
+
+
+def claude_blocked(url):
+    m = re.match(r"^https?://([^/?#]+)([^?#]*)", url.strip().lower())
+    if not m:
+        return False
+    return m.group(1) in CLAUDE_BLOCKED or robots_refuses_claude(m.group(1), m.group(2) or "/")
 FIELDS = ("id", "status", "read_by_pipeline", "kind", "evidence", "by")
 
 
@@ -80,7 +141,7 @@ def check(row, rec, new_status, new_read, new_kind, evidence, idx):
     st = new_status or ""          # the row's own status is judged by the matrix, not by this record
     rd = new_read or row["read_by_pipeline"]
     ev = evidence or row.get("evidence", "")
-    if (st == "read" or new_read in ("yes", "in-progress")) and re.sub(r"^https?://([^/]+).*", r"\1", row.get("url", "").lower()) in CLAUDE_BLOCKED:
+    if (st == "read" or new_read in ("yes", "in-progress")) and claude_blocked(row.get("url", "")):
         return "the host refuses Claude's agents (or is Overpass): not read by a session; hand it back as needs_user"
     if st == "read" and rd not in ("yes", "in-progress"):
         return f"read needs read_by_pipeline yes (installed) or in-progress (in a patch), not {rd!r}"
@@ -88,7 +149,7 @@ def check(row, rec, new_status, new_read, new_kind, evidence, idx):
         return f"{st} needs evidence on the row: what was compared, and the numbers"
     if st == "needs_user":
         host = re.sub(r"^https?://([^/]+).*", r"\1", row.get("url", "").lower())
-        if re.search(r"robots", ev, re.I) and host not in CLAUDE_BLOCKED and not re.search(r"sciencebase", ev, re.I):
+        if re.search(r"robots", ev, re.I) and not claude_blocked(row.get("url", "")) and not re.search(r"sciencebase", ev, re.I):
             return "robots.txt alone is no reason (the user, 2026-12-15) unless the host names Claude's agents: read the source"
         if re.search(r"sciencebase", ev, re.I) and re.search(r"doi\.org|catalog\.data\.gov", ev + row.get("url", "")):
             pass                       # a USGS release whose files sit on ScienceBase (blocks Claude's agents): its doi.org or data.gov address is the evidence
