@@ -103,6 +103,10 @@ BATHYMETRY = {
     "dcnr_bands": dict(what="Pennsylvania DCNR depth bands", states=("PA",)),
     "usgs_chambers": dict(what="USGS survey of Chambers Lake (PA)", boxes=((-75.88, 40.01, -75.82, 40.05),)),
 }
+import lakelayers                    # the states' own depth-survey layers (ArcGIS), one adapter each
+BATHYMETRY.update(lakelayers.COVERAGE)
+import geomaps                       # the states' finer geologic maps (bedrock.py lays them over SGMC)
+GEOLOGY = geomaps.COVERAGE
 
 # ---- the states whose own lake lists lakesources.py reads (access, rules, designations; listed trout lakes) ----
 LAKE_LISTS = {"CT": "CT DEEP boat launches, management areas, lake rules and stocked trout lakes",
@@ -111,7 +115,14 @@ LAKE_LISTS = {"CT": "CT DEEP boat launches, management areas, lake rules and sto
               "PA": "PFBC lake access, rules and stocked lakes",
               "NY": "New York's lake lists on data.ny.gov (stocking, fishing guide, facilities)",
               "NC": "NCWRC boating access, public fishing areas and mountain trout impoundments; with Tennessee's",
-              "TN": "TWRA access sites, TVA ramps and the NC-TN reciprocal licence; with North Carolina's"}
+              "TN": "TWRA access sites, TVA ramps and the NC-TN reciprocal licence; with North Carolina's",
+              "GA": "Georgia DNR public fishing lakes, trout-water rules and Public Fishing Area ponds",
+              "MA": "MassWildlife fishing sites and DCR water-supply reservoir fishing rules",
+              "WV": "WV DNR public fishing lakes (stocking, species, advisories)",
+              "ID": "IDFG family fishing waters",
+              "WY": "WGFD fishing-guide lakes (game fish, depth)",
+              "OR": "ODFW fish distribution in lakes (trout and kokanee)",
+              "WA": "WDFW lowland lakes by trout species"}
 
 DRY_SUMMER_MM = 200.0     # 7.9 in of July-September precipitation (PRISM normal, the area's median): a dry late summer
 

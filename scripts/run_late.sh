@@ -16,7 +16,7 @@ buildslot_acquire "${0:t} $*"
 # failure here means a source with no copy at all (or a fault in the step).
 NET_STEPS=(01_download_dem 02_download_vectors 02b_download_flow 02c_pct 02d_trails 02e_access 02f_known_falls
            02g_greenness 02h_buried_inputs 05_score 05d_lakes lake_bathymetry 07_road_closures 08_hike 09_drive 11_context 11c_land 11d_parcels watertemp 11f_bedrock 05f_falls
-           11e_coverage 11g_barriers 11g_stored)
+           11e_coverage 11g_barriers 11g_stored 11g_soils)
 NET_PAUSE=${NET_PAUSE:-120}
 
 # FROM=<step> (run_area.sh's second word): the build starts at that step and leaves the steps before it as they are,
@@ -63,6 +63,7 @@ steps() {
   run $a "" 11d_parcels || echo "NOTE $a: no parcel owners this build (11d_parcels.py failed; it left no old file)" >> $LOG
   run $a "" 11f_bedrock || echo "NOTE $a: no bedrock layer or lines this build (11f_bedrock.py failed; it left no old ones)" >> $LOG
   run $a "" 11g_barriers || echo "NOTE $a: fish barriers from the last build or none (11g_barriers.py failed)" >> $LOG
+  run $a "" 11g_soils || echo "NOTE $a: no soil lines this build (11g_soils.py failed; it left no old ones)" >> $LOG
   run $a "" 11g_stored || echo "NOTE $a: no stored context layers this build (11g_stored.py failed; it left no old ones)" >> $LOG
   run $a "" watertemp || echo "NOTE $a: no water-temperature fit; the thermal term stays neutral" >> $LOG
   run $a "" 11b_calendar || echo "NOTE $a: no trout calendar; the popups show none" >> $LOG

@@ -45,6 +45,7 @@ from scoring import attach, score, SIDE_NHD, SIDE_BELOW, THIS_YEAR
 import crossbox
 import areaclip      # an area that stops at a state line (config clip_state) shows nothing past it
 import approach_routes   # each reach's route from its trailhead, drawn on a click (08_hike.py builds them)
+import soils         # the soil under each reach (11g_soils.py)
 import bedrock       # the rock under each reach and its watershed's share on limestone (11f_bedrock.py)
 import drawsmooth    # creek lines smoothed for drawing, never moved more than 3 m (drawsmooth.py)
 import channels      # built channels on their own evidence: NHD's canal areas, creeks under a city (channels.py)
@@ -116,7 +117,7 @@ def net_rows(d_):
     low_channel 1 and 2): the paths drawn through below dams and at the edges read the 0.25 km2 network's reaches."""
     return d_[pd.to_numeric(d_["low_channel"], errors="coerce").fillna(0).to_numpy() == 0] if "low_channel" in d_ else d_
 _lo = [left_out(d_) for d_ in dirs if os.path.exists(f"{d_}/buried_reaches.gpkg")]
-s_ll = score(channels.attach(bedrock.attach(attach(s_ll.drop(columns="fish_score"), "sid", dirs, "streams"), dirs), dirs),
+s_ll = score(channels.attach(soils.attach(bedrock.attach(attach(s_ll.drop(columns="fish_score"), "sid", dirs, "streams"), dirs), dirs), dirs),
              left_out=pd.concat(_lo, ignore_index=True) if _lo else None)
 # the share of this area's reaches that score lower: the score was tuned on LA's mostly dry channels and runs high
 # everywhere else, so the standing within the area says more than the number
@@ -1561,6 +1562,7 @@ props = pd.DataFrame({
     "bk": [t if isinstance(t, str) else None for t in s_show["rock_text"]],
     "dr": [f"{100 * v:.0f}% of its watershed on limestone or dolomite" if pd.notna(v) and v >= DRAINS_MIN else None
            for v in pd.to_numeric(s_show["carb_ws"])],
+    "so": [t if isinstance(t, str) else None for t in s_show["soil_text"]],      # 11g_soils.py
     "pu": un_prof})                               # an unnamed creek's profile (above)
 props["_lk"] = s_show.lk_.values
 # A reach with a USGS gauge on its creek (05b_flow.py's gauge_site: the nearest gauge on its own creek's line within 4

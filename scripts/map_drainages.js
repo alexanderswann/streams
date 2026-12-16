@@ -133,6 +133,7 @@ function initDrainageMap(map, ctrl) {
       (p.tr ? `<tr><td>Trout</td><td>${esc(p.tr)}</td></tr>` : "") +
       (p.bk ? `<tr><td>Bedrock</td><td>${esc(p.bk)}</td></tr>` : "") +
       (p.dr ? `<tr><td>Drains</td><td>${esc(p.dr)}</td></tr>` : "") +
+      (p.so ? `<tr><td>Soil</td><td>${esc(p.so)}</td></tr>` : "") +
       (p.bd ? `<tr><td>Fish barrier downstream</td><td>${esc(p.bd)}</td></tr>` : "") +
       (window.streamFilter ? streamFilter.speciesRow(p) : "") +    // map_filter.js: the trout species, recorded or designated
       (p.ht ? `<tr><td>Heat</td><td class="warn">${esc(p.ht)}</td></tr>` : "") +

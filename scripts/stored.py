@@ -230,6 +230,47 @@ def _points(df, lat, lon):
     return gpd.GeoDataFrame(df[ok].copy(), geometry=gpd.points_from_xy(lo[ok], la[ok]), crs=4326)
 
 
+def _vector_layers(content, ext, bbox):
+    """Every layer of a vector file (a zip may hold shapefiles, GeoPackages or a geodatabase) cut to bbox, in EPSG:4326,
+    with the layer's name in `_part`; tables with no place are skipped (the file keeps them)."""
+    import tempfile, zipfile, pyogrio
+    parts = []
+    with tempfile.TemporaryDirectory() as d:
+        p = f"{d}/f{ext}"
+        open(p, "wb").write(content)
+        src = [p]
+        if ext == ".zip":
+            with zipfile.ZipFile(p) as z:
+                z.extractall(f"{d}/x")                      # zipfile drops absolute paths and '..' itself
+            src = []
+            for dd, sub_, files in os.walk(f"{d}/x"):
+                src += [f"{dd}/{x}" for x in sub_ if x.lower().endswith(".gdb")]
+                src += [f"{dd}/{x}" for x in files if not x.startswith("._") and
+                        x.lower().endswith((".shp", ".gpkg", ".geojson", ".kml"))]
+        for s in src:
+            for name, _ in pyogrio.list_layers(s):
+                g = gpd.read_file(s, layer=name)
+                if "geometry" not in g or g.geometry.isna().all():
+                    continue
+                g = g.set_crs(4326) if g.crs is None else g.to_crs(4326)
+                g = g.cx[bbox[0]:bbox[2], bbox[1]:bbox[3]]
+                if len(g):
+                    parts.append(g.assign(_part=name))
+    if not parts:
+        return gpd.GeoDataFrame({"_part": []}, geometry=[], crs=4326)
+    return gpd.GeoDataFrame(pd.concat(parts, ignore_index=True), crs=4326)
+
+
+def _keep_table(df, key):
+    """A table that has no coordinates (a site list keyed by names, a measurement table): written whole to
+    MAP_OUT/context/stored/<key>_table.csv.gz, no feature on the map; the note says what it holds."""
+    from config import MAP_OUT
+    os.makedirs(f"{MAP_OUT}/context/stored", exist_ok=True)
+    df.to_csv(f"{MAP_OUT}/context/stored/{key}_table.csv.gz", index=False)
+    cols = ", ".join(map(str, df.columns[:8])) + (" ..." if df.shape[1] > 8 else "")
+    return gpd.GeoDataFrame({"_layer": []}, geometry=[], crs=4326), f"table without coordinates kept whole: {len(df):,} rows x {df.shape[1]} columns ({cols})"
+
+
 def read_file(row, bbox):
     """A file or station list: AWDB's station JSON, AgriMet's location.csv, GHCN-Daily's fixed-width station list, any
     CSV or JSON list with latitude and longitude, or a vector file geopandas reads (zip shapefile, GeoJSON, KMZ not
@@ -240,16 +281,13 @@ def read_file(row, bbox):
         content = base64.b64decode(netfetch.last_good(           # (the last good copy is kept as text)
             f"stored-file-{netfetch.key(url)}",
             lambda: base64.b64encode(netfetch.fetch("GET", url, headers=UA, timeout=600).content).decode(), what))
-        low = url.lower().split("?")[0]
+        low = (url.partition("#")[2] or url.split("?")[0]).lower()       # an address with no extension marks it: ...#.zip
         if low.endswith("ghcnd-stations.txt"):
             t = pd.read_fwf(io.BytesIO(content), colspecs=[(0, 11), (12, 20), (21, 30), (31, 37), (41, 71)],
                             names=["id", "lat", "lon", "elev_m", "name"])
             g = _points(t, "lat", "lon")
-        elif low.endswith((".zip", ".geojson")):
-            with tempfile.NamedTemporaryFile(suffix=low[low.rfind("."):]) as f:
-                f.write(content), f.flush()
-                g = gpd.read_file(f.name)
-            g = g.set_crs(4326) if g.crs is None else g.to_crs(4326)
+        elif low.endswith((".zip", ".geojson", ".gpkg", ".kml")):
+            g = _vector_layers(content, low[low.rfind("."):], bbox)
         else:
             text = content.decode("utf-8", "replace")
             if text.lstrip().startswith(("[", "{")):
@@ -257,10 +295,12 @@ def read_file(row, bbox):
                 df = pd.DataFrame(js if isinstance(js, list) else next(v for v in js.values() if isinstance(v, list)))
             else:
                 lines = text.splitlines()
-                head = next(i for i, l in enumerate(lines[:30]) if "lat" in l.lower() and "lon" in l.lower())
+                head = next((i for i, l in enumerate(lines[:30]) if "lat" in l.lower() and "lon" in l.lower()), 0)
                 df = pd.read_csv(io.StringIO("\n".join(lines[head:])))
-            lat = next(c for c in df.columns if str(c).lower().startswith("lat"))
-            lon = next(c for c in df.columns if str(c).lower().startswith(("lon", "lng")))
+            lat = next((c for c in df.columns if str(c).lower().startswith("lat")), None)
+            lon = next((c for c in df.columns if str(c).lower().startswith(("lon", "lng"))), None)
+            if lat is None or lon is None:           # a table with no place of its own: kept whole beside the layers
+                return _keep_table(df, row["key"])
             g = _points(df, lat, lon)
     except Exception as e:
         return None, f"not read ({type(e).__name__}: {str(e)[:120]})"

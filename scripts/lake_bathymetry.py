@@ -425,6 +425,8 @@ def noaa_champlain(lk, bounds_ll):
 
 # the surveys that cover the area: sources.BATHYMETRY's coverage tests, worked out by 00_area.py
 SURVEYS = {f.__name__: f for f in (ct_contours, vt_soundings, noaa_champlain, usgs_little_rock, dcnr_bands, usgs_chambers)}
+import lakelayers
+SURVEYS.update({k: lakelayers.adapter(k) for k in lakelayers.LAYERS})
 assert set(SURVEYS) == set(sources.BATHYMETRY)
 ADAPTERS = [SURVEYS[n] for n in WORKED_OUT.get("bathymetry", ())]
 

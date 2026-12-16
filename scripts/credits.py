@@ -1529,6 +1529,19 @@ SOURCES = [
            "utilities and businesses (the FCC's data doesn't mark them, so they are named in 11e_coverage.py).",
       hosts=("bdc.fcc.gov/api/public/map", "broadbandmap.fcc.gov"), accessed=("_national/fcc_bdc/*.json.gz",)),
 
+    # ---- soils ----
+    S("ssurgo", "geology", "Soil Survey Geographic Database (SSURGO), through Soil Data Access",
+      "USDA Natural Resources Conservation Service", "https://sdmdataaccess.sc.egov.usda.gov/",
+      "The national soil survey, county by county: each map unit's drainage class, hydrologic group, saturated "
+      "conductivity, texture and water table.",
+      "The \"Soil\" line in the stream popups.", "all",
+      "Public domain (a U.S. Government work); NRCS asks to be credited.",
+      "https://www.nrcs.usda.gov/resources/data-and-reports/soil-survey-geographic-database-ssurgo",
+      "Soils: Soil Survey Staff, Natural Resources Conservation Service, USDA. Soil Survey Geographic (SSURGO) "
+      "Database, https://sdmdataaccess.sc.egov.usda.gov/",
+      note="Changed here: each reach takes the map unit under most of its line; outlines simplified by about 2 m.",
+      hosts=("sdmdataaccess.sc.egov.usda.gov",), accessed=("_national/ssurgo/mukeys.csv",)),
+
     # ---- bedrock ----
     S("sgmc", "geology", "State Geologic Map Compilation (SGMC), ver. 1.1", "U.S. Geological Survey",
       "https://doi.org/10.5066/F7WH2N65",

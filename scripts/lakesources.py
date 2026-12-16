@@ -241,6 +241,10 @@ def extras(states, bounds_ll):
                 "Hatchery Supported|Delayed Harvest", case=False).map({True: ": NCWRC stocks it each season", False: ""})
                 + k.reach.map(lambda v: f" ({v})" if v and v.lower() != "entire impoundment" else "") + " (NCWRC)",
                 url="https://www.ncwildlife.gov/fishing/where-fish/public-mountain-trout-waters"))
+    import lakelists                  # the other states' lake lists published as ArcGIS layers (lakelists.LISTS)
+    ll = lakelists.read(states, bounds_ll)
+    if len(ll):
+        parts.append(ll)
     if not parts:
         return gpd.GeoDataFrame({"kind": [], "text": [], "url": []}, geometry=[], crs=4326)
     return gpd.GeoDataFrame(pd.concat([q[["kind", "text", "url", "geometry"]] for q in parts], ignore_index=True), crs=4326)

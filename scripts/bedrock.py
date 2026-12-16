@@ -128,7 +128,10 @@ def polygons(bounds, crs=CRS):
     g["cls"] = [rock_class(r) for r in g.itertuples()]
     g["rocks"] = [rocks_text(r) for r in g.itertuples()]
     g["geometry"] = g.geometry.make_valid()
-    return g.to_crs(crs)
+    g = g.to_crs(crs)
+    import geomaps                      # the states' own finer maps, laid over SGMC where the area is in their state
+    from config import WORKED_OUT
+    return geomaps.apply(g, bounds, crs, tuple(WORKED_OUT.get("states", ())) + tuple(WORKED_OUT.get("edge_states", ())))
 
 
 # ---- the carbonate share of a watershed ----
