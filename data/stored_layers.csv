@@ -217,3 +217,10 @@ ID-22c8a851,id_agrimet,ID,https://www.usbr.gov/pn/agrimet/location.csv,,,,AgriMe
 OR-99637db0,or_agrimet,OR,https://www.usbr.gov/pn/agrimet/location.csv,,,,"AgriMet agricultural weather stations (air temperature, RH, dew point, wind, sol",file
 WA-6135ab2f,wa_agrimet,WA,https://www.usbr.gov/pn/agrimet/location.csv,,,,"AgriMet Washington stations (19), incl. Bonneville Dam in the or_cascades box",file
 WY-6f39082b,wy_agrimet,WY,https://www.usbr.gov/pn/agrimet/location.csv,,,,AgriMet Wyoming stations (2),file
+ID-939b6b78,id_939b6b78,ID,https://gis1.idl.idaho.gov/arcgis/rest/services/Portal/FireRestrictions/FeatureServer,,,,Idaho fire restrictions (restriction areas and zones),
+ID-f8282b7f,id_f8282b7f,ID,https://gis1.idl.idaho.gov/arcgis/rest/services/Portal/IDLFireLayers/FeatureServer,,,,"IDL Fire Layers: Idaho fire points (1870-2026) and Idaho fire perimeters (built from IRWIN), with fi",
+SC-e4bbe214,sc_e4bbe214,SC,https://services9.arcgis.com/MvVEDRWecTZBD2xl/arcgis/rest/services/Wildfire_Hotspots/FeatureServer,,,,"SCFC wildfire hotspot/density layers 2010-2025 (all, debris burning, incendiary, lightning, railroad",
+WA-1ea16c3d,wa_1ea16c3d,WA,https://services.arcgis.com/4x406oNViizbGo13/arcgis/rest/services/klickitat_co_fire_webmap_WFL1/FeatureServer,,,,Klickitat County historical fire perimeters and fire points,
+WV-ff3e1ae2,wv_ff3e1ae2,WV,https://tagis.dep.wv.gov/arcgis/rest/services/app_services/karst_features_service/MapServer,,,,app_services/karst_features_service,
+WV-82aeb18f,wv_82aeb18f,WV,https://services.wvgis.wvu.edu/arcgis/rest/services/Hazards/Depth_01PCT_HECRAS_Statewide_1m_UTM83/ImageServer,,,,"WV Flood Tool elevation-derived grids: 1% flood depth HEC-RAS statewide 1 m, Hazus 8 m, water-surfac",
+WV-bf39bfe8,wv_bf39bfe8,WV,https://services6.arcgis.com/iQxzOWEp1MXm2FTa/arcgis/rest/services/WV_EFire_InFORM_view/FeatureServer,,,,"WV eFire InFORM view: fire origins and fire perimeters (wildfire, false alarm, Rx), 2023-present",
