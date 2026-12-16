@@ -496,12 +496,21 @@ SOURCES = [
       "Water measurements from USGS, EPA and many state, tribal and local agencies.",
       "The measured July–August water temperatures of stream sites that the water-temperature estimate is fitted "
       "to and checked against; and the stream-insect (benthic macroinvertebrate) samples of the states, the National "
-      "Park Service and EPA's National Rivers and Streams Assessment, for which hatches live near each creek.",
+      "Park Service and EPA's National Rivers and Streams Assessment, for which hatches live near each creek; and "
+      "the pH readings of stream stations, by which creeks measured too acid for trout are marked down.",
       "all", "No licence stated on the portal's pages; it asks for the citation below.",
       "https://www.waterqualitydata.us/portal_userguide/",
       "Water Quality Portal. Washington (DC): National Water Quality Monitoring Council, United States Geological "
       "Survey (USGS), Environmental Protection Agency (EPA); 2021. https://doi.org/10.5066/P9QRKUVJ",
       hosts=("www.waterqualitydata.us",), also=("hatches",)),
+    S("attains", "temp", "ATTAINS: states' assessed and impaired waters", "U.S. Environmental Protection Agency, "
+      "from the states' water quality assessments (Clean Water Act sections 303(d) and 305(b))",
+      "https://www.epa.gov/waterdata/attains",
+      "The waters each state assessed, with the causes it lists them as impaired for.",
+      "The popup label on creeks a state lists as impaired by acidity (low pH), and by metals beside it; a label "
+      "only, with no part in the fish score.", "all", GOV_NO_TERMS, "https://www.epa.gov/web-policies-and-procedures",
+      "U.S. EPA, ATTAINS (Assessment, Total Maximum Daily Load Tracking and Implementation System)",
+      hosts=("services.arcgis.com/cJ9YHowT8TU7DUyn",)),
     S("usgs_temp", "temp", "USGS continuous water temperature (daily means)", "U.S. Geological Survey",
       "https://waterdata.usgs.gov/",
       "Water temperature logged every 15 minutes at USGS stream gauges, served as daily means by the Water Data API.",

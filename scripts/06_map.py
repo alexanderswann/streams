@@ -49,6 +49,7 @@ import soils         # the soil under each reach (11g_soils.py)
 import bedrock       # the rock under each reach and its watershed's share on limestone (11f_bedrock.py)
 import drawsmooth    # creek lines smoothed for drawing, never moved more than 3 m (drawsmooth.py)
 import channels      # built channels on their own evidence: NHD's canal areas, creeks under a city (channels.py)
+import chemistry     # creeks measured too acid for trout, and the states' acidity listings (chemistry.py)
 DRAINS_MIN = bedrock.DRAINS_MIN    # a popup's "Drains" line from this share of the watershed on limestone (the credit too)
 import weblib        # the pages' libraries from the site's lib/, and the offline web app (sw.js, offline.js)
 
@@ -117,7 +118,8 @@ def net_rows(d_):
     low_channel 1 and 2): the paths drawn through below dams and at the edges read the 0.25 km2 network's reaches."""
     return d_[pd.to_numeric(d_["low_channel"], errors="coerce").fillna(0).to_numpy() == 0] if "low_channel" in d_ else d_
 _lo = [left_out(d_) for d_ in dirs if os.path.exists(f"{d_}/buried_reaches.gpkg")]
-s_ll = score(channels.attach(soils.attach(bedrock.attach(attach(s_ll.drop(columns="fish_score"), "sid", dirs, "streams"), dirs), dirs), dirs),
+s_ll = score(chemistry.attach(channels.attach(soils.attach(bedrock.attach(attach(s_ll.drop(columns="fish_score"), "sid", dirs, "streams"),
+                                                                        dirs), dirs), dirs), dirs),
              left_out=pd.concat(_lo, ignore_index=True) if _lo else None)
 # the share of this area's reaches that score lower: the score was tuned on LA's mostly dry channels and runs high
 # everywhere else, so the standing within the area says more than the number
@@ -670,7 +672,7 @@ for c_ in CONTEXT + FLOWC:   # older context files may lack a column
 kp_ll.drop(columns="geometry").to_csv(f"{MAP_OUT}/waterfall_candidates.csv", index=False)
 mid = s_ll.geometry.interpolate(0.5, normalized=True)
 s_ll.assign(lat=mid.y.round(6), lon=mid.x.round(6)).sort_values("fish_score", ascending=False)[
-    ["sid", "region", "drainage", "fork", "name", "flow", *[c_ for c_ in ("flow_by", "state_classes") if c_ in s_ll], *FLOWC, *[c_ for c_ in ("in_lake", "len_drawn_m") if c_ in s_ll], "water_term", "fish_score", "thermal", "water_aug", "water_outlet", "outlet_m", "tailwater", "burn_factor", "trout_factor", "brook_size", "heat_factor", "channel_factor", "channel_why", "warm_factor", "area_rank_pct", "area_km2", "area_edge_km2", "area_full_km2", "strahler", "elev_m",
+    ["sid", "region", "drainage", "fork", "name", "flow", *[c_ for c_ in ("flow_by", "state_classes") if c_ in s_ll], *FLOWC, *[c_ for c_ in ("in_lake", "len_drawn_m") if c_ in s_ll], "water_term", "fish_score", "thermal", "water_aug", "water_outlet", "outlet_m", "tailwater", "burn_factor", "trout_factor", "brook_size", "heat_factor", "channel_factor", "channel_why", "warm_factor", *[c_ for c_ in ("acid_factor", "acid_ph", "acid_site", "listed") if c_ in s_ll], "area_rank_pct", "area_km2", "area_edge_km2", "area_full_km2", "strahler", "elev_m",
      "gradient_pct", "len_m", "approach_med_min", "bike_med_min"] + ACCESS + CONTEXT + ["q_ann_cfs", "elev_low_m", "lat", "lon", "rock", "carb_ws"]
 ].to_csv(f"{MAP_OUT}/stream_reaches_ranked.csv", index=False)
 
@@ -1366,7 +1368,7 @@ def _fs_dec(v, d=None):
     return t.replace("0.", ".", 1) if t.startswith(("0.", "-0.")) else t
 
 
-def _fs_page(W, S, c1, cp, sp, nn, am, bm, gr, B, T, H, Ch, K=1.0, brook=False):
+def _fs_page(W, S, c1, cp, sp, nn, am, bm, gr, B, T, H, Ch, K=1.0, brook=False, Ac=1.0):
     """The score as map_score.js works it out, operation by operation as scoring.score() does, before rounding."""
     terrain, canopy = sp / 100, min(max(cp / 100, 0.0), 1.0)
     shade = min(max((1 - (1 - terrain) * (1 - 0.8 * canopy)) / 0.45, 0.0), 1.0)
@@ -1374,7 +1376,7 @@ def _fs_page(W, S, c1, cp, sp, nn, am, bm, gr, B, T, H, Ch, K=1.0, brook=False):
     thermal = 0.5 * c1 + 0.35 * shade + 0.15 * north
     grad = min(max(1 - max(max(1 - gr, gr - (12 if brook else 8)), 0.0) / 10, 0.0), 1.0)   # scoring.BROOK_GRAD_TOP
     remote = min(max((am + bm) / 120, 0.0), 1.0)
-    x = 100 * W * (0.30 * S + 0.30 * thermal + 0.15 * grad + 0.25 * remote) * B * T * H * Ch * K
+    x = 100 * W * (0.30 * S + 0.30 * thermal + 0.15 * grad + 0.25 * remote) * B * T * H * Ch * K * Ac
     return min(max(x, 0.0), 100.0)
 
 
@@ -1389,6 +1391,8 @@ def fs_parts(s):
     why = (s["channel_why"].fillna("").astype(str).to_numpy() if "channel_why" in s else np.full(len(s), ""))
     K = col("warm_factor") if "warm_factor" in s else np.ones(len(s))
     K = np.where(np.isnan(K), 1.0, K)
+    AC = col("acid_factor") if "acid_factor" in s else np.ones(len(s))      # chemistry.py: measured acid water
+    AC = np.where(np.isnan(AC), 1.0, AC)
     CP, SP, NN, AM, BM = col("canopy_pct"), col("shade_pct"), col("northness"), col("approach_med_min"), col("bike_med_min")
     GR, WT = col("gradient_pct"), col("water_aug")
     A = s.area_full_km2.fillna(s.area_km2).astype(float).round(2).to_numpy()
@@ -1405,7 +1409,7 @@ def fs_parts(s):
         k = int(round(nn * 100))
         flags = [f for f, on in (("t", T[i] == 1.2), ("b", brook[i]), ("w", tw[i]), ("c", CH[i] == 0.2 and why[i] not in ("nhd", "buried")),
                                  ("d", CH[i] == 0.2 and why[i] == "nhd"), ("u", CH[i] == 0.2 and why[i] == "buried"),
-                                 ("x", K[i] == 0.5)) if on]
+                                 ("x", K[i] == 0.5), ("a", AC[i] == 0.2)) if on]
         if round(float(GR[i]), 1) != GR[i]:          # the page reads gr, the gradient to one decimal
             flags.append("G" + _fs_dec(GR[i]))
         if k / 100 != nn:
@@ -1431,7 +1435,7 @@ def fs_parts(s):
                 extra.append("H" + _fs_dec(H[i], d))
                 h_ = float(extra[-1][1:])
             x = _fs_page(float(w_), float(s_), c1, cp, sp, nn, am, bm, float(GR[i]), b_, float(T[i]), h_, float(CH[i]),
-                         float(K[i]), bool(brook[i]))
+                         float(K[i]), bool(brook[i]), float(AC[i]))
             if round(x) == FS[i]:
                 out.append(" ".join([w_, s_] + head + extra))
                 break
@@ -1547,10 +1551,21 @@ props = pd.DataFrame({
                                       "buried: runs under the city's streets (OpenStreetMap: culvert or tunnel): "
                                       "fish score × 0.2" if cw == "buried" else
                                       "built channel (aqueduct, canal or flood-control channel by name): fish score × 0.2")
-                                     if ch < 1 else "") if x)
-              for wrl, pb, c, w, o, a, ch, cw in zip(s_show.water_rule, s_show.public_bed, s_show.crit_habitat, s_show.wilderness,
-                                                s_show.non_fs_land, s_show.cpad_access, s_show.channel_factor,
-                                                s_show["channel_why"] if "channel_why" in s_show else [None] * len(s_show))],
+                                     if ch < 1 else "",
+                                     # chemistry.py: measured acid water (scored), a state's listing (a label only)
+                                     (f"acid water: pH {ph:.1f} measured at {st} (fish score × 0.2)" if ac < 1 else
+                                      f"pH {ph:.1f} measured at {st}, but trout are recorded here" if pd.notna(ph) else ""),
+                                     ("listed by the state as impaired by acidity and metals (as mine drainage leaves "
+                                      "water)" if ls == "ph+metals" else "listed by the state as impaired by acidity "
+                                      "(low pH)" if ls == "ph" else "")) if x)
+              for wrl, pb, c, w, o, a, ch, cw, ac, ph, st, ls in zip(
+                  s_show.water_rule, s_show.public_bed, s_show.crit_habitat, s_show.wilderness, s_show.non_fs_land,
+                  s_show.cpad_access, s_show.channel_factor,
+                  s_show["channel_why"] if "channel_why" in s_show else [None] * len(s_show),
+                  s_show["acid_factor"] if "acid_factor" in s_show else [1.0] * len(s_show),
+                  pd.to_numeric(s_show["acid_ph"], errors="coerce") if "acid_ph" in s_show else [np.nan] * len(s_show),
+                  s_show["acid_site"] if "acid_site" in s_show else [""] * len(s_show),
+                  s_show["listed"] if "listed" in s_show else [""] * len(s_show))],
     # where the reach stands among this area's reaches (scores aren't comparable between areas)
     "rk": s_show.area_rank_pct.astype(int),
     "fx": fx_,                                    # the score's terms, for its breakdown (fs_parts above)

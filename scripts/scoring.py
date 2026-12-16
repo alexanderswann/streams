@@ -1,7 +1,7 @@
 """Attach access / sun / context attributes to reaches and drops and compute the final fish score.
 
 fish_score (0-100) = 100 x water x (0.30 size + 0.30 thermal + 0.15 gradient + 0.25 remoteness) x burn x trout x heat
-                     x channel x warm
+                     x channel x warm x acid
   water      dry-season flow from the flow model (02b_download_flow.py, 05b_flow.py: TNC's natural flows in California,
              elsewhere NHDPlus's mean flow scaled by the area's gauges): 0.05 + 0.95 x the share of years since 2011 the
              reach kept >= 0.1 cfs through July-October; 0.3 in a reservoir. 05b_flow.py takes NHD's class as a floor
@@ -104,6 +104,10 @@ fish_score (0-100) = 100 x water x (0.30 size + 0.30 thermal + 0.15 gradient + 0
              2026-12-02): half of it or more lies in NHD's CanalDitch areas (the concrete flood channels: the Los
              Angeles River's concrete reaches, Tujunga Wash), or a city has put it under its streets (OSM's culverts
              and tunnels, no open water beside it, 40 % impervious cover or more)
+  acid       x0.2 on water measured too acid for trout (chemistry.py, 2026-12-10): a stream station's recent pH readings
+             with a median under 5.0, on its reach and down the same stream until the drainage doubles or a station
+             reads 6.0 or more; never on a mine's own discharge pipe, and never where trout are recorded or the water
+             is designated trout water. A state's listing for acidity (EPA ATTAINS) is a popup label only
 Critical habitat, wilderness and non-Forest-Service land are flags, not score terms.
 """
 import datetime as dt, os, numpy as np, pandas as pd, geopandas as gpd
@@ -483,6 +487,14 @@ def channel_factor(s):
     return np.where(channel_why(s) != "", 0.2, 1.0)
 
 
+def acid_factor(s):
+    """chemistry.ACID_FACTOR where chemistry.py measured the water too acid for trout (acid_ph), 1 elsewhere; never
+    where trout are recorded or designated (trout_signs, trout_water): water that holds trout is no fishless water."""
+    import chemistry
+    ph = num(s, "acid_ph") if "acid_ph" in s else pd.Series(np.nan, index=s.index)
+    return np.where(ph.notna() & ~(trout_signs(s)[0] | s.trout_water.notna()), chemistry.ACID_FACTOR, 1.0)
+
+
 def heat_factor(s):
     """1 up to HEAT_START C of August air, linear to HEAT_FLOOR at HEAT_FULL. Never where trout are known, or below a
     dam (its releases may run cold)."""
@@ -829,7 +841,7 @@ def score(s, left_out=None):
     # old (the Clackamas below the Riverside Fire, once WFIGS's all-years perimeters reached Oregon); for one fire the
     # two give the same term as before
     burn = np.fmin(burn_factor(num(s, "burn_year"), num(s, "burn_sev")), burn_factor(d_year, d_sev))
-    trout, heat, chan = trout_factor(s), heat_factor(s), channel_factor(s)
+    trout, heat, chan, acid = trout_factor(s), heat_factor(s), channel_factor(s), acid_factor(s)
     warm_f = warm_factor(s, wt, tw)
     s = s.copy()
     s["model_class"] = model_class                 # the borrowed estimate's own class where the rules above lifted it
@@ -854,6 +866,7 @@ def score(s, left_out=None):
     s["channel_factor"] = chan
     s["channel_why"] = pd.Series(channel_why(s), index=s.index).where(lambda v: v.ne(""), None)
     s["warm_factor"] = warm_f
+    s["acid_factor"] = acid
     # a lake's second outlet on its creek's water (above), and the evidence behind it for the maps: its creek's, or the
     # line's below where that caps it
     s["on_outlet_creek"] = np.isin(np.arange(len(s)), sec) & ~np.isin(np.arange(len(s)), cap_)
@@ -869,5 +882,5 @@ def score(s, left_out=None):
     s["t_water"], s["t_size"], s["t_big"] = water.to_numpy(float), np.asarray(size, float), np.asarray(big, float)
     s["t_cool"], s["t_burn"], s["t_heat"] = np.where(tw.ne(""), 1.0, cool), np.asarray(burn, float), np.asarray(heat, float)
     s["fish_score"] = np.clip(100 * water * (0.30 * size + 0.30 * thermal + 0.15 * grad + 0.25 * remote) * burn * trout
-                              * heat * chan * warm_f, 0, 100).round(0)
+                              * heat * chan * warm_f * acid, 0, 100).round(0)
     return s
