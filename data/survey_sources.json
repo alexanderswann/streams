@@ -3757,8 +3757,7 @@
   "extent": null,
   "records_in_maps": null,
   "tested": "2026-12-10 retry (one request): layer answered; fields OBJECTID,SITEYR,bibi_05,FIBI_05,T2_SGMT_ID,MBSS_Pics: indices and photos only, no species",
-  "metrics_only": true,
-  "needs_user": "its host refuses Claude's agents (or gives no robots.txt): the user downloads https://mde.geodata.md.gov/mdedata/rest/services/WSA_Water_Quality/Baseline_Stations_Historical_2016/MapServer/0 into ~/fishing-inbox/user-fetched/<state>/md_tier2_baseline_2016/"
+  "metrics_only": true
  },
  {
   "key": "md_tier2_mbss_stations",
@@ -3801,8 +3800,7 @@
    39.8
   ],
   "records_in_maps": 2,
-  "tested": "108 stations, 2 in se_pa; BIBI/FIBI scores only",
-  "needs_user": "its host refuses Claude's agents (or gives no robots.txt): the user downloads https://mde.geodata.md.gov/mdedata/rest/services/WSA_Water_Quality/MBSS/MapServer/0 into ~/fishing-inbox/user-fetched/<state>/md_tier2_mbss_stations/"
+  "tested": "108 stations, 2 in se_pa; BIBI/FIBI scores only"
  },
  {
   "key": "md_no_trout_sites",
