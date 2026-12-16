@@ -302,18 +302,167 @@ SOURCES = [
       "gauge below a diversion tells how often the creek runs dry.",
       ["st:CA"], "Creative Commons Attribution 4.0 (CC BY 4.0), as data.ca.gov lists it.", None,
       "California State Water Resources Control Board, CalWATRS", hosts=("data.ca.gov",)),
+    S("sc_streamstats", "flow", "USGS StreamStats batch points (South Carolina)", "South Carolina Department of Environmental Services",
+      "https://gis.des.sc.gov/gisserver/rest/services/water/USGS_stream_stats/MapServer",
+      "Points where StreamStats worked out a watershed for South Carolina, with its basin characteristics and "
+      "regional-regression peak-flood flows (the 2 to 500 year floods).",
+      "Stored with the flow data, along the creeks the points lie on; no score or map layer uses it yet.",
+      ["st:SC"], NONE_STATED, None, "South Carolina Department of Environmental Services, USGS StreamStats",
+      hosts=("gis.des.sc.gov",)),
+    S("usgs_streamstats_nss", "flow", "StreamStats regression equations (National Streamflow Statistics)", "U.S. Geological Survey",
+      "https://streamstats.usgs.gov/nssservices",
+      "The regional regression equations each state's flood, low-flow, flow-duration, mean-flow and bankfull studies "
+      "publish, and what the drainage-only ones give on each NHDPlus line (an estimate for an ungauged creek).",
+      "Stored with the flow data; no score or map layer uses it.",
+      ["all"], "U.S. Government work, public domain; the service has no robots.txt.", None,
+      "U.S. Geological Survey, StreamStats", hosts=("streamstats.usgs.gov",)),
+    S("owrd_streamcodes", "flow", "OWRD stream codes on the National Hydrography Dataset", "Oregon Water Resources Department",
+      "https://gis.wrd.state.or.us/server/rest/services/hydro/Hydro_NHD_Streamcode_WGS84/MapServer/0",
+      "The department's stream codes (the numbering of streams with water-right diversions) routed along NHD lines.",
+      "Stored with the flow data, joined to NHDPlus lines; no score or map layer uses it.",
+      ["st:OR"], NONE_STATED, None, "Oregon Water Resources Department", hosts=("gis.wrd.state.or.us",)),
+    S("cdfw_flow_criteria", "flow", "Instream Flow Program watershed criteria map", "California Department of Fish and Wildlife",
+      "https://www.wildlife.ca.gov/Conservation/Watersheds/Instream-Flow/Flow-Criteria-Map",
+      "The HUC12 watersheds where the department has an instream flow study or watershed criteria report, with the report links.",
+      "Stored with the flow data; no score or map layer uses it.",
+      ["st:CA"], NONE_STATED, None, "California Department of Fish and Wildlife", hosts=("services2.arcgis.com",)),
+    S("ca_sb19_gaging_plan", "flow", "Stream Gaging Plan (SB 19) data workbook", "California State Water Resources Control Board",
+      "https://www.waterboards.ca.gov/waterrights/water_issues/programs/stream_gaging_plan/",
+      "The plan's gauge-gap and priority tables for California's HUC12 watersheds (the data behind the GageGap tool).",
+      "Stored with the flow data; no score or map layer uses it.",
+      ["st:CA"], NONE_STATED, None, "California State Water Resources Control Board", hosts=("www.waterboards.ca.gov",)),
+    S("chesco_streams", "flow", "Chester County hydrography network", "Chester County, Pennsylvania (GIS)",
+      "https://services.arcgis.com/G4S1dGvn7PIgYd6Y/arcgis/rest/services/Named_Streams_Aug2025/FeatureServer",
+      "The county's watercourse segments with their names, codes and stream orders.",
+      "Stored with the flow data, joined to NHDPlus lines; no score or map layer uses it.",
+      ["st:PA"], "A disclaimer of warranty and liability; no licence stated.", None,
+      "Chester County and the Chester County Water Resources Authority", hosts=("services.arcgis.com",)),
+    S("nhdplus_hr_erom", "flow", "NHDPlus High Resolution flow estimates", "U.S. Geological Survey",
+      "https://www.usgs.gov/national-hydrography/nhdplus-high-resolution",
+      "Mean-annual flow and velocity estimates on the 1:24,000 stream lines.",
+      "Stored with the flow data, joined to NHDPlus lines; no score or map layer uses it.",
+      ["all"], "U.S. Government work, public domain.", None, "U.S. Geological Survey",
+      hosts=("prd-tnm.s3.amazonaws.com/StagedProducts/Hydrography/NHDPlusHR",)),
+    S("nextgen_hydrofabric", "flow", "NextGen hydrofabric v2.2", "Lynker Spatial, for NOAA Office of Water Prediction",
+      "https://lynker-spatial.s3.amazonaws.com/hydrofabric/v2.2/license.txt",
+      "Modelled channel widths, slopes and roughness on the NHDPlus-based flow network.",
+      "Stored for research with the flow data; not drawn or used in any score.",
+      ["all"], "Creative Commons Attribution-NonCommercial-ShareAlike 4.0.", None, "Lynker Spatial / NOAA-OWP",
+      hosts=("lynker-spatial.s3.amazonaws.com",)),
+    S("wy_seo_gauges", "flow", "Wyoming State Engineer's Office stream and ditch stations", "Wyoming State Engineer's Office",
+      "https://seoflow.wyo.gov/Data",
+      "Daily summer discharge at the office's stream, ditch and reservoir-outlet stations.",
+      "Stored with the flow data; no score or map layer uses it.",
+      ["st:WY"], NONE_STATED, None, "Wyoming State Engineer's Office", hosts=("seoflow.wyo.gov",)),
     S("srbc_withdrawals", "flow", "Water Application and Approval Viewer: approved projects",
       "Susquehanna River Basin Commission", "https://gis.srbc.gov/arcgis/rest/services/Mapping/wrp_staging/MapServer",
       "The Commission's approved water withdrawals in the Susquehanna basin, with their sources and quantities.",
       "Approved surface-water withdrawals (power plants left out), added up down the creek, to find where a gauge "
       "below a diversion tells how often the creek runs dry.",
       ["st:PA"], NONE_STATED, None, "Susquehanna River Basin Commission", hosts=("gis.srbc.gov",)),
+    S("de_raritan_flood", "flow", "Flood Hazard Projections and Maps for the Delaware and Raritan Basins in the Northeast U.S.",
+      "Princeton University", "https://zenodo.org/records/15032980",
+      "Flood-frequency discharges (2 to 500 year) per NHDPlus reach from 100 climate-model ensemble members, 7 "
+      "downscaling methods and 3 periods (1981-2014, 2033-2066, 2067-2100).",
+      "Stored along the reaches (median and 10th/90th percentile over the members); no score or display uses them yet.",
+      ["st:PA", "st:NJ", "st:DE", "st:NY"], "Creative Commons Attribution 4.0 (CC BY 4.0), as Zenodo lists it.", None,
+      "Princeton University (Zenodo record 15032980)", hosts=("zenodo.org",)),
+    # stream flow permanence: field observations and models, stored along the lines for validation (permanence.py; gap #12)
+    S("flowper", "flow", "FLOwPER Database: streamflow permanence field observations (2019-2023 and the Pacific Crest Trail "
+      "water report records)", "U.S. Geological Survey FLOwPER program, with its field partners",
+      "https://www.sciencebase.gov/catalog/item/5edea67582ce7e579c6e5845",
+      "Field observations of whether a stream channel was flowing, flowing in parts or dry, on a visit date.",
+      "Stored along the creeks to check the maps' flow classes against what was seen on the ground; no class or score "
+      "changes from it yet.", ["st:CA", "st:OR", "st:WY"], PUBLIC_USGS, USGS_TERMS,
+      "U.S. Geological Survey, FLOwPER Database (USGS data releases)"),
+    S("prosper_obs", "flow", "Streamflow Observation Points in the Pacific Northwest, 1977-2016", "U.S. Geological Survey",
+      "https://www.sciencebase.gov/catalog/item/5a0f338de4b09af898d099b9",
+      "24,316 wet or dry indicator values from agencies' surveys, with source and date.",
+      "Stored along the creeks to check the maps' summer flow classes; no class or score changes from it yet.",
+      ["st:OR", "st:WY"], PUBLIC_USGS, USGS_TERMS, "U.S. Geological Survey (PROSPER training data)",
+      ),
+    S("sdam_nese", "flow", "Streamflow Duration Assessment Method: Northeast and Southeast beta data",
+      "U.S. Environmental Protection Agency and U.S. Army Corps of Engineers",
+      "https://doi.org/10.23719/1528743",
+      "Field visits that classed each stream reach as perennial, intermittent or ephemeral.",
+      "Stored along the creeks to check the maps' flow classes; no class or score changes from it yet.",
+      ["st:CT", "st:GA", "st:MA", "st:MD", "st:NC", "st:NY", "st:PA", "st:SC", "st:TN", "st:VA", "st:VT", "st:NJ", "st:WV"],
+      "Published by a federal agency (EPA Science Inventory); the page states no licence.", None,
+      "U.S. EPA and U.S. Army Corps of Engineers, SDAM beta data", hosts=("pasteur.epa.gov",)),
+    S("owrd_misc_flows", "flow", "Surface Water Miscellaneous Measurements", "Oregon Water Resources Department",
+      "https://gis.wrd.state.or.us/server/rest/services/dynamic/Surface_Water_Misc_Measurements_WGS84/FeatureServer",
+      "OWRD's spot discharge measurements on streams and ditches, with date and flow.",
+      "Stored along the creeks to check the maps' summer flows; no class or score changes from it yet.",
+      ["st:OR"], NONE_STATED, None, "Oregon Water Resources Department", hosts=()),
+    S("blm_or_discharge", "flow", "BLM Oregon water quality and quantity: stream discharge sample points",
+      "Bureau of Land Management, Oregon State Office",
+      "https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_OR_Water_Quality_and_Quantity_Stream_Discharge_Sample_Publication_Point_Hub/FeatureServer",
+      "Dated discharge measurements at BLM stream sampling sites in Oregon.",
+      "Stored along the creeks to check the maps' summer flows; no class or score changes from it yet.",
+      ["st:OR"], "Provided by the BLM 'as is'; no licence stated.", None, "Bureau of Land Management", hosts=("services1.arcgis.com",)),
+    S("odf_eof", "flow", "ODF concurred end-of-fish-use points (2024)", "Oregon Department of Forestry",
+      "https://services1.arcgis.com/CD5mKowwN6nIaqd8/arcgis/rest/services/ODF_Concurred_EoFs_2024/FeatureServer",
+      "Points where fish use ends on forest streams, with the stream's permanence class (perennial or seasonal).",
+      "Stored along the creeks to check the maps' flow classes; no class or score changes from it yet.",
+      ["st:OR"], NONE_STATED, None, "Oregon Department of Forestry GIS Unit", hosts=()),
+    S("krew", "flow", "Kings River Experimental Watersheds: discharge", "USDA Forest Service, Pacific Southwest Research Station",
+      "https://www.fs.usda.gov/rds/archive/catalog/RDS-2017-0037",
+      "Daily discharge at 10 small gauged catchments on Providence and Bull creeks, 2003-2015.",
+      "Stored: each gauge's dry-month zero-flow days per year, beside the creeks, to check small-creek flow classes.",
+      ["st:CA"], "USFS Research Data Archive: no use restrictions stated beyond the citation.", None,
+      "USDA Forest Service Research Data Archive (RDS-2017-0037)", hosts=("www.fs.usda.gov",)),
+    S("headwater_flows", "flow", "Streamflow and stream temperature data from headwater streams of the northern Rocky Mountains",
+      "U.S. Geological Survey, Northern Rocky Mountain Science Center",
+      "https://www.sciencebase.gov/catalog/item/67cb11c8d34ed37377098326",
+      "Stage-discharge streamflow and temperature at headwater stream sites, 2011-2023.",
+      "Stored: each site's dry-month zero-flow days per year, beside the creeks, to check small-creek flow classes.",
+      ["st:WY"], PUBLIC_USGS, USGS_TERMS, "U.S. Geological Survey (doi:10.5066/P1HQEFG4)", hosts=()),
+    S("coweeta_flow", "flow", "Coweeta Hydrologic Laboratory: daily streamflow of 15 gauged watersheds",
+      "USDA Forest Service Southern Research Station", "https://www.fs.usda.gov/rds/archive/catalog/RDS-2016-0025-2",
+      "Daily flow at 15 weirs since the 1930s.", "Stored: each weir's dry-month zero-flow days per year; not shown.",
+      ["st:NC"], "USFS Research Data Archive: no use restrictions stated beyond the citation.", None,
+      "USDA Forest Service Research Data Archive (RDS-2016-0025-2)", hosts=("www.fs.usda.gov",)),
+    S("uvm_river_sites", "flow", "River and Floodplain Hydrometeorological and Static Catchment Attributes",
+      "University of Vermont", "https://zenodo.org/records/14553375", "Daily flow and water readings at 7 Vermont river sites.",
+      "Stored: each site's dry-month zero-flow days per year; not shown.", ["st:VT"], "Published on Zenodo (record 14553375).",
+      None, "University of Vermont (doi: Zenodo 14553375)", hosts=("zenodo.org",)),
+    S("prob_permanence", "flow", "Probabilities of stream permanence (drainage-area look-up tables and 3DHP flowline estimates)",
+      "U.S. Geological Survey (Archfield and others)", "https://www.sciencebase.gov/catalog/item/6961456bd4be02298529c5b0",
+      "The yearly chance of at least 1 or 30 days of zero streamflow, by drainage area and, in the 3DHP release, per flowline.",
+      "Stored along the creeks to check the maps' flow classes; no class or score changes from it yet.",
+      "all", PUBLIC_USGS, USGS_TERMS, "U.S. Geological Survey (doi:10.5066/P1BNCITF)",
+      hosts=("prd-tnm.s3.amazonaws.com", "3dhp.nationalmap.gov")),
     S("noaa_nwps", "flow", "National Water Prediction Service API (NWPS)", "NOAA National Weather Service",
       "https://api.water.noaa.gov/nwps/v1/docs/",
       "The river gauges the Weather Service reads and forecasts for, with their latest stage and flow.",
       "The river and lake gauges that aren't USGS gauges in the gauges layer, read live by your browser on a tap.",
       "all", "Public domain (a U.S. federal agency's work).", None, "NOAA National Weather Service, NWPS",
       hosts=("api.water.noaa.gov",)),
+    # (gaugenets.py, 2026-12-10: the networks of gauge_networks.csv)
+    S("owrd_gauges", "flow", "Gaging stations and near-real-time hydrographics", "Oregon Water Resources Department",
+      "https://apps.wrd.state.or.us/apps/sw/hydro_near_real_time/",
+      "The department's own stream gauges (and its cooperators') with mean daily flow, water temperature and stage.",
+      "Their summer flows since 2011 as gauge records on their creeks (the flow rules); temperature and stage are kept.",
+      ["st:OR"], NONE_STATED, None, "Oregon Water Resources Department", hosts=("apps.wrd.state.or.us",)),
+    S("ecology_flow", "flow", "River and stream flow monitoring network", "Washington Department of Ecology",
+      "https://apps.ecology.wa.gov/ContinuousFlowAndWQ/",
+      "Ecology's continuous flow stations with 15-minute discharge and stage by water year.",
+      "Their summer flows since 2011 as gauge records on their creeks (the flow rules); stage is kept.",
+      ["st:WA"], NONE_STATED, None, "Washington Department of Ecology", hosts=("apps.ecology.wa.gov",
+      "gis.ecology.wa.gov")),
+    S("dwr_wdl", "flow", "Water Data Library: continuous surface-water data", "California Department of Water Resources",
+      "https://data.cnra.ca.gov/dataset/dwr-continuous-data-download-links",
+      "DWR's continuous stations with daily-mean stream flow, stage and water temperature.",
+      "Their summer flows since 2011 as gauge records on their creeks (the flow rules); temperature and stage are kept.",
+      ["st:CA"], "No licence stated on data.cnra.ca.gov (State of California open data).", None,
+      "California Department of Water Resources, Water Data Library",
+      hosts=("data.cnra.ca.gov", "wdlstorageaccount.blob.core.windows.net")),
+    S("noaa_hads", "flow", "Hydrometeorological Automated Data System (HADS)", "NOAA National Weather Service",
+      "https://hads.ncep.noaa.gov/",
+      "The data-collection platforms that relay river, pool and water-temperature readings by satellite, of every owner.",
+      "The stations of owners other than USGS, with their last day of readings, kept for later use.",
+      "all", "Public domain (a U.S. federal agency's work).", None, "NOAA National Weather Service, HADS",
+      hosts=("hads.ncep.noaa.gov",)),
     S("sentinel2", "flow", "Copernicus Sentinel-2 imagery (Level-2A, from Earth Search on AWS)",
       "European Union, Copernicus programme (ESA); the copy on AWS by Element 84",
       "https://registry.opendata.aws/sentinel-2-l2a-cogs/",
@@ -1493,6 +1642,136 @@ def _parcel_layers():
 
 
 SOURCES += _parcel_layers()
+
+
+def _arcgis_layers():
+    """One entry per publisher of the ArcGIS layers arcgislayers.py reads (scripts/arcgis_layers.csv): gauges, instream
+    flow lines, flow classes, channel inventories ... stored along the reaches (gap #12, 2026-12-10); no score uses them."""
+    import csv
+    path = os.path.join(HERE, "arcgis_layers.csv")
+    if not os.path.exists(path):
+        return []
+    with open(path, newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(ln for ln in f if not ln.startswith("#")))
+    by = {}
+    for r in rows:
+        by.setdefault(r["by"], []).append(r)
+    host = lambda u: re.sub(r"^https?://", "", u).split("/rest/")[0] if u else ""
+    out = []
+    for i, (who, rs) in enumerate(by.items()):
+        names = list(dict.fromkeys(r["name"] for r in rs))
+        terms = list(dict.fromkeys(r["terms"].split(";")[0].strip() for r in rs))
+        out.append(S("arcgis_" + re.sub(r"\W+", "_", who.lower())[:40], "flow", "; ".join(names[:3]) + (" and more" if len(names) > 3 else ""),
+                     who, rs[0]["service"].rsplit("/rest/", 1)[0],
+                     "Map layers of the publisher's ArcGIS service: " + "; ".join(names) + ".",
+                     "Stored along the streams (each feature joined to its NHDPlus line) in the map's data; no score or "
+                     "display uses them yet.",
+                     sorted({"st:" + r["state"] for r in rs if r["state"] != "US"}), "; ".join(terms)[:300] + ".", None, who,
+                     hosts=tuple(dict.fromkeys(h for h in (host(r["service"]) for r in rs) if h))))
+    return out
+
+
+SOURCES += _arcgis_layers()
+# the same gap's sources published as files (flowfiles.py)
+SOURCES += [
+    S("bpa_streamflow", "flow", "Historical streamflow data: modified and no-regulation flows", "Bonneville Power Administration",
+      "https://www.bpa.gov/energy-and-services/power/historical-streamflow-data",
+      "Columbia basin river flows with today's irrigation and without the dams' regulation, at control points.",
+      "Stored with the streams' data for the control points inside a map; no score or display uses them yet.",
+      ["st:OR", "st:WA", "st:ID", "st:WY"], "A U.S. federal agency's published data; no licence stated.", None,
+      "Bonneville Power Administration", hosts=("www.bpa.gov/-/media/Aep/power/historical-streamflow-reports",)),
+]
+def _table_sources():
+    """One entry per publisher of the PDF reports and web pages tables.py reads (scripts/table_sources.csv, mode read)."""
+    import csv
+    path = os.path.join(HERE, "table_sources.csv")
+    if not os.path.exists(path):
+        return []
+    with open(path, newline="", encoding="utf-8") as f:
+        rows = [r for r in csv.DictReader(ln for ln in f if not ln.startswith("#")) if r["mode"] == "read"]
+    by = {}
+    for r in rows:
+        by.setdefault(r["publisher"], []).append(r)
+    out = []
+    for pub, rs in by.items():
+        scopes = sorted({("all" if x == "all" else "st:" + x) for r in rs for x in r["scope"].split(";") if x != "none"})
+        if not scopes:
+            continue
+        pubdom = any(r["terms"].startswith("Federal agency work") for r in rs)
+        out.append(S("tables_" + re.sub(r"\W+", "_", pub.lower()).strip("_"), "flow",
+                     f"Reports and pages with tables: {'; '.join(r['name'] for r in rs[:3])}" + (" and more" if len(rs) > 3 else ""),
+                     pub, rs[0]["url"],
+                     "Tables published only in PDF reports or web pages (" + ", ".join(r["name"] for r in rs[:2]) + "), stored whole.",
+                     "Stored with the stream and gauge data and joined to gauges and reaches by number, position and name; "
+                     "no score or display uses them yet.",
+                     scopes if "all" not in scopes else "all",
+                     "Public domain (a U.S. federal agency's work)." if pubdom else NONE_STATED, None, pub,
+                     hosts=tuple(sorted({re.sub(r"^https?://", "", r["url"]).split("/")[0] for r in rs}))))
+    return out
+
+
+SOURCES += _table_sources()
+
+def _flow_stats():
+    """One entry per publisher of the flow statistics, model output, data releases and forecasts flowstats.py reads
+    (scripts/flow_stats.csv, gap #12, 2026-12-10): stored along the reaches and gauges; no score or display uses them."""
+    import csv
+    path = os.path.join(HERE, "flow_stats.csv")
+    if not os.path.exists(path):
+        return []
+    with open(path, newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(ln for ln in f if not ln.startswith("#")))
+    by = {}
+    for r in rows:
+        by.setdefault(r["by"], []).append(r)
+    host = lambda u: re.sub(r"^https?://", "", u).split("/")[0] if u else ""
+    out = []
+    for who, rs in by.items():
+        names = list(dict.fromkeys(r["name"] for r in rs if not r["name"].startswith("(same")))
+        terms = list(dict.fromkeys(r["terms"].split(";")[0].strip() for r in rs if r["terms"]))
+        maps = sorted({"st:" + s for r in rs for s in r["state"].split("|") if s != "US"}) if all(r["state"] != "US" for r in rs) else ["all"]
+        out.append(S("flowstats_" + re.sub(r"\W+", "_", who.lower())[:40], "flow", "; ".join(names[:3]) + (" and more" if len(names) > 3 else ""),
+                     who, rs[0]["url"], "Flow statistics, modelled flows, data releases or forecasts: " + "; ".join(names) + ".",
+                     "Stored along the reaches and gauges in the map's data; no score or display uses them yet.",
+                     maps, "; ".join(terms)[:300] + ".", None, who,
+                     hosts=tuple(dict.fromkeys([h for h in (host(r["url"]) for r in rs) if h] + [
+                         h for r in rs for h in {"github_rdata": ("raw.githubusercontent.com",), "nwrfc": ("api.water.noaa.gov",),
+                                                 "cnrfc": ("api.water.noaa.gov",), "nwm_meta": (
+                             "noaa-nwm-retrospective-3-0-pds.s3.amazonaws.com", "noaa-nwm-pds.s3.amazonaws.com")}.get(r["kind"], ())]))))
+    return out
+
+
+SOURCES += _flow_stats()
+
+
+def _rights_sources():
+    """One entry per publisher of the withdrawal, diversion and water-right layers rights.py reads (scripts/
+    rights_sources.csv): intakes, measured diversions, instream-flow rights, flow classes ... stored along the streams
+    (gap #12, 2026-12-10); no score uses them. Sources not read (a robots.txt or a form forbids a program) get no entry."""
+    import csv
+    path = os.path.join(HERE, "rights_sources.csv")
+    if not os.path.exists(path):
+        return []
+    with open(path, newline="", encoding="utf-8") as f:
+        rows = [r for r in csv.DictReader(ln for ln in f if not ln.startswith("#")) if r["method"] != "needs_user"]
+    by = {}
+    for r in rows:
+        by.setdefault(r["by"], []).append(r)
+    host = lambda u: re.sub(r"^https?://", "", u).split("/")[0] if u else ""
+    out = []
+    for who, rs in by.items():
+        names = list(dict.fromkeys(r["name"] for r in rs))
+        terms = list(dict.fromkeys(r["terms"].split(";")[0].strip() for r in rs))
+        out.append(S("rights_" + re.sub(r"\W+", "_", who.lower())[:40], "flow", "; ".join(names[:3]) + (" and more" if len(names) > 3 else ""),
+                     who, rs[0]["url"].split("?")[0].rsplit("/rest/", 1)[0], "Withdrawal, diversion and water-right data of the publisher: " + "; ".join(names) + ".",
+                     "Stored along the streams (each feature joined to its NHDPlus line) in the map's data; no score or "
+                     "display uses them yet.",
+                     sorted({"st:" + r["state"] for r in rs if r["state"] != "US"}), "; ".join(terms)[:300] + ".", None, who,
+                     hosts=tuple(dict.fromkeys(h for h in (host(r["url"]) for r in rs) if h))))
+    return out
+
+
+SOURCES += _rights_sources()
 
 # The waterfall guides of data/known_falls_curated*.csv, by the name their `source` column gives (several joined by
 # " · "). card: a source with its own entry above, not repeated in the guides' list.

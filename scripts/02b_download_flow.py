@@ -21,7 +21,7 @@ Only one with no copy at all stops the step (the NHDPlus table and the level pat
 """
 import os, time, json, requests, numpy as np, pandas as pd, geopandas as gpd
 from shapely.geometry import box
-from config import REGIONS, CRS, SHARED, AREA, has
+from config import REGIONS, CRS, SHARED, AREA, AREA_STATES, has
 import netfetch
 import nhdplus
 
@@ -208,6 +208,39 @@ opgauges.records(area.union_all(), usgs_all)
 # 05b_flow.py's diversions found from the data -> water_rights.csv
 import diversions
 diversions.fetch(area.to_crs(4326).union_all()).to_csv(f"{FLOW}/water_rights.csv", index=False)
+# more of what the agencies publish along the gauges (dups.py): South Carolina's StreamStats points with their flood
+# statistics (ss_points_sc.csv, ss_stats_sc.csv.gz)
+import dups
+dups.fetch(area.to_crs(4326).union_all())
+# flood, drought and climate-projection datasets of the area's states (storedsets.py, table stored_sets.csv): the
+# reach-keyed ones read for the area's COMIDs, the rest catalogued -> _shared/flood; no score uses them
+import storedsets
+storedsets.records()
+# the ArcGIS layers on flow, water rights and channels of the area's states, read whole and joined to the NHDPlus lines
+# (arcgislayers.py, table arcgis_layers.csv): stored in _shared/layers, no score uses them
+import arcgislayers
+arcgislayers.records(area.to_crs(4326).union_all())
+# field observations and models of stream flow permanence (FLOwPER, PROSPER, SDAM, OWRD/BLM/ODF points, headwater
+# gauges, 3DHP and look-up probabilities; permanence.py, table permanence_sets.csv): stored along the NHDPlus lines
+# as permanence_*.csv.gz for permanence_check.py; no rule or score reads them
+import permanence
+permanence.fetch(area.to_crs(4326).union_all(), FLOW, v2_path, AREA_STATES, area_name=AREA)
+# the tables the agencies publish only in PDF reports and web pages (tables.py, scripts/table_sources.csv): stored whole in
+# _shared/tables/ and joined to the gauges and reaches by id, position and name; no score or display uses them
+import tables
+tables.run()
+# USGS StreamStats regression equations of the area's states, and their drainage-only equations evaluated on each
+# NHDPlus V2 line (flowmodels.py): _shared/models/nss_equations.csv, nss_estimates.csv.gz. Estimates; stored only.
+import flowmodels
+flowmodels.fetch(area.to_crs(4326).union_all(), v2, f"{SHARED}/models")
+# flow statistics, model output, data releases and forecasts (flowstats.py, scripts/flow_stats.csv, 2026-12-10): stored per
+# reach and gauge in _shared/flow/stats/; no score reads them
+import flowstats
+flowstats.records(area.to_crs(4326).union_all())
+# the other withdrawal, diversion and water-right layers and tables of the area's states (rights.py, table
+# rights_sources.csv), stored in _shared/rights along the reaches; no score uses them
+import rights
+rights.records(area.to_crs(4326).union_all())
 
 # ---- outside California: EROM monthly means x the gauges' index of each year ----
 if not has("tnc_flows"):
