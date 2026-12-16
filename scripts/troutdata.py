@@ -1850,6 +1850,7 @@ def _ri_more():
 
 
 def _ma():
+    _west("MA")
     _ma_more()          # MassWildlife's waterbodies, joined view, installations and the kept stocked-fish view
     """MassWildlife's trout stocking report (the table behind mass.gov/trout: water and town, species, date stocked;
     the season's stockings), each water on NHD's lines of its name in its town."""
@@ -1886,6 +1887,7 @@ RI_WATERS = "https://risegis.ri.gov/hosting/rest/services/RIDEM/surface_water/Fe
 def _ri():
     """RIDEM's rivers layer marks the trout-stocked ones (Trout = Yes): its stocked list (no dates; RIDEM's stocking
     pages refuse automated reading)."""
+    _west("RI")
     _ri_more()          # RIDEM's outdoor recreation map layers and press release
     s = fetch("ri_trout_rivers", RI_WATERS, where="Trout = 'Yes'", fields="NAME")
     if not len(s):
@@ -1979,6 +1981,7 @@ MD_LINES = "https://dnr.geodata.md.gov/dnrdata/rest/services/Fisheries/TroutStoc
 def _md():
     """Maryland DNR's trout stockings (its stocking API: each stocking this year with the date, number and species), on
     DNR's own line of the stocked location (by its location ID), else NHD's lines of the water in its county."""
+    _west("MD")
     _md_more()          # MD DNR's schedule PDF, page, activities layers, hatcheries and bulletins: kept, not placed
     key = "md-trout-stocking"
     try:
@@ -2047,6 +2050,7 @@ def _nj():
     species), trout conservation and catch-and-release areas (its fishing regulation streams), NJDEP's trout production
     and trout maintenance water classes (N.J.A.C. 7:9B), and its trout-stocked streams with the season's schedule
     (planned dates and the number of trout; dep.nj.gov's own pages refuse automated reading)."""
+    _west("NJ")
     _nj_more()          # NJ's lakes schedule and eRegulations stocking page
     wa = []
     r = fetch("nj_reg_streams", f"{NJ_FW}/Freshwater_Fishing_Regulation_Streams/FeatureServer/9",
@@ -2997,6 +3001,7 @@ def _pfbc_dated(counties):
 
 
 def _pa():
+    _west("PA")
     ev, wa = [], []
     _pa_more()           # PFBC's other stocking layers, lists, forms and archive: kept, not placed
     a = fetch("pa_class_a", PA_CLASS_A, fields="WtrName,Fishery")
@@ -3053,6 +3058,7 @@ def _pa():
 # ---- Delaware ----
 DE = "https://enterprise.firstmap.delaware.gov/arcgis/rest/services/Society/DE_Fishing_Access/FeatureServer/1"
 def _de():
+    _west("DE")
     _de_more()          # Delaware's licence counts and news posts
     t = fetch("de_trout", DE, fields="WATERBODYNAME,RESTRICTION")
     if not len(t):
@@ -3483,6 +3489,7 @@ def _tn_more():
 
 
 def _tn():
+    _west("TN")
     _tn_more()          # TWRA's schedule and report tables, archived PDFs, small layers: kept, not placed
     ev, wa = [], []
     # the stocking sites of TWRA's current program (its fishing map's layer; no dates in it)
@@ -4315,6 +4322,34 @@ _WEST = {
 }
 
 
+_WEST_MORE = {
+    "VA": [("https://servicesdev.dwr.virginia.gov/arcgis/rest/services/HUB_Layers/DWR_Stocked_Trout_Lakes/FeatureServer", "VA DWR stocked trout lakes (HUB layers)"),
+           ("https://services.dwr.virginia.gov/arcgis/rest/services/Public/DGIFHatcheries/FeatureServer", "VDGIF hatcheries (public service)"),
+           ("https://servicesdev.dwr.virginia.gov/arcgis/rest/services/Public/DGIF_WMA_Features/FeatureServer", "VA DWR WMA features (hatcheries, piers, lakes)"),
+           ("https://services.dwr.virginia.gov/arcgis/rest/services/Public/StockedTroutWaters/FeatureServer", "VDGIF stocked trout reaches and points (public service)"),
+           ("https://servicesdev.dwr.virginia.gov/arcgis/rest/services/VAFWIS_2025/VAFWIS_Visitor/FeatureServer/1", "VAFWIS visitor service: stocked trout reaches")],
+    "MA": [("https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Planning_Waterbody_Centroids/FeatureServer", "MassWildlife trout stocking planning: waterbody centroids")],
+    "MD": [("https://dnr.geodata.md.gov/dnrdata/rest/services/Biota/FisheriesManagementAreas/FeatureServer", "MD DNR fisheries management areas (stocked locations, managed areas)"),
+           ("https://dnr.maryland.gov/fisheries/pages/hatcheries/accomplishments.aspx", "MD DNR hatchery accomplishments page")],
+    "NJ": [(f"https://mapsdep.nj.gov/arcgis/rest/services/Features/Environmental_admin/MapServer/{n}", f"NJ DEP trout layer {n} (mapsdep.nj.gov)") for n in (33, 34, 35, 36, 37, 38)],
+    "PA": [("https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/BestFishingWaters_Statewide_OnlineShared/MapServer", "PFBC best fishing waters (statewide)"),
+           ("https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/TroutStocked2024/MapServer", "PFBC trout stocked sections 2024"),
+           ("https://services9.arcgis.com/6EuFgO4fLTqfNOhu/arcgis/rest/services/Stocked_Trout_Water_Bodies_(Points)/FeatureServer", "PFBC stocked trout water bodies (points)"),
+           ("https://services9.arcgis.com/6EuFgO4fLTqfNOhu/arcgis/rest/services/Stocked_Trout_Waters_(Flowing_Waters)/FeatureServer", "PFBC stocked trout waters (flowing)"),
+           ("https://services9.arcgis.com/6EuFgO4fLTqfNOhu/arcgis/rest/services/Stocked_Waters_/FeatureServer", "PFBC stocked waters (2023)"),
+           ("https://www.pa.gov/agencies/fishandboat/fishing/stocking/notice-of-stocking", "PFBC notice of stocking page")],
+    "TN": [("https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services/Sheet1_XYTableToPoint/FeatureServer", "TWRA lake sturgeon stockings (sheet)")],
+    "DE": [("https://documents.dnrec.delaware.gov/fw/Fisheries/2026-Tentative-Trout-Stocking-Schedule.pdf", "DNREC 2026 tentative trout stocking schedule"),
+           ("https://dnrec.delaware.gov/fish-wildlife/fishing/research/fish-stocking/", "DNREC fish stocking program page")],
+    "RI": [("https://dem.ri.gov/troutwaters", "RIDEM designated trout waters page")],
+    "OR": [("https://services3.arcgis.com/Iz3chmSt4P7oOoZy/arcgis/rest/services/Salmon_Recovery2015_BaseFeatures/FeatureServer", "Columbia basin anadromous fish hatcheries and salmon recovery base features")],
+    "CA": [("https://wildlife.ca.gov/Fishing/Hatcheries/Planting-Stocking-Data", "CDFW fish planting and stocking data page")],
+    "GA": [("https://georgiawildlife.com/fishing/walleye", "Georgia walleye fishing and stocking information")],
+}
+for _k, _v in _WEST_MORE.items():
+    _WEST.setdefault(_k, []).extend(_v)
+
+
 @_guarded
 def _west(state):
     """The state's other statewide stocking sources (_WEST) and its big dated lists (_west_events), kept."""
@@ -4397,6 +4432,30 @@ def _ca_more():
         tr(r)
 
 
+def _soc_to_file(res, path, base="https://data.wa.gov/resource", days=30):
+    """A whole Socrata table paged by 50,000 into one gz csv (a table too big to hold as records); read again after `days`."""
+    if os.path.exists(path) and time.time() - os.path.getmtime(path) < days * 86400:
+        return
+    tmp, off, first = path + ".part", 0, True
+    while True:
+        time.sleep(2)
+        r = netfetch.request("GET", f"{base}/{res}.json", params={"$limit": 50000, "$offset": off, "$order": ":id"}, headers={**UA, "Accept": "*/*"}, timeout=(20, 300))
+        if r.status_code != 200:
+            raise RuntimeError(f"{res}: HTTP {r.status_code}")
+        part = r.json()
+        if part:
+            pd.DataFrame(part).to_csv(tmp, mode="w" if first else "a", header=first, index=False, compression="gzip" if False else None)
+            first = False
+        if len(part) < 50000:
+            break
+        off += 50000
+    if not first:
+        import gzip, shutil
+        with open(tmp, "rb") as a_, gzip.open(path, "wb") as b_:
+            shutil.copyfileobj(a_, b_)
+        os.remove(tmp)
+
+
 def _wa_more():
     """data.wa.gov's other two WDFW tables: Cowlitz hatchery adult plants (uxv7-rc56) as stock_events; the RMIS release records (cfma-aqzr) kept whole."""
     for r in _soc_all("uxv7-rc56", "WDFW Cowlitz adult plants", "west-wa-uxv7", 14, "https://data.wa.gov/resource"):
@@ -4407,6 +4466,8 @@ def _wa_more():
     rows = _soc_all("cfma-aqzr", "RMIS release records (WDFW)", "west-wa-cfma", 30, "https://data.wa.gov/resource")
     if rows:
         pd.DataFrame(rows).to_csv(os.path.join(NATIONAL, "wa_rmis_releases.csv.gz"), index=False)
+    for res, nm in (("dpqw-kc2b", "creel_summary_counts"), ("9q4e-xhag", "hatchery_adult_salmon_returns"), ("65me-p2av", "salmonid_population_indicators")):
+        _soc_to_file(res, os.path.join(NATIONAL, f"wa_{nm}.csv.gz"))
 
 
 def _nm_reports():
