@@ -1147,7 +1147,16 @@ if len(ex):
         g = r.geometry
         if g is None or g.is_empty:
             continue
-        if g.geom_type in ("Point", "MultiPoint"):
+        mn_ = getattr(r, "match_name", None)
+        if isinstance(mn_, str) and mn_:
+            # a listed water in a town (lakesources.vt_closed_ponds): the lakes of that name in the town or within
+            # 300 m of it (a pond on the town line, as Sterling Pond on Cambridge's line with Stowe)
+            key_ = lambda s: re.sub(r"[^a-z]", "", re.sub(r"\b(pond|lake|reservoir)\b", "", str(s).lower()))
+            want_ = {key_(n) for n in mn_.split("|")}
+            g = shapely.make_valid(g).buffer(300)
+            hit = [i for i in lk.sindex.query(g, predicate="intersects")
+                   if key_(lk.name.iat[i]) in want_ or key_(lk.agency_name.iat[i]) in want_]
+        elif g.geom_type in ("Point", "MultiPoint"):
             j = [i for i in lk.sindex.query(g.buffer(150), predicate="intersects")]
             hit = [min(j, key=lambda i: lk.geometry.iat[i].distance(g))] if j else []
         else:

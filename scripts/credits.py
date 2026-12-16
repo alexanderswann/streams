@@ -35,6 +35,7 @@ ODBL = "https://opendatacommons.org/licenses/odbl/1-0/"
 CC_BY = "https://creativecommons.org/licenses/by/4.0/"
 CC_BY_SA = "https://creativecommons.org/licenses/by-sa/4.0/"
 PUBLIC_USGS = "Public domain: USGS data may be used freely, and USGS asks to be credited."
+VT_RULE_URL = "https://legislature.vermont.gov/statutes/section/10APPENDIX/002/00122"
 GOV_NO_TERMS = "Published by a federal agency; its pages state no licence, only a disclaimer."
 NPS_PUBLIC = "Generally public domain (NPS); a citation of the Park Service as the source is appreciated."
 NONE_STATED = "No licence or terms stated on the data's own pages."
@@ -883,6 +884,18 @@ SOURCES = [
       "https://www.fs.usda.gov/r06/alerts", "The forests' fire and other closure orders drawn as areas, with their "
       "order numbers and dates.", "The \"Closure orders\" layer.", ["or_cascades", "jackson"], "Public domain (a U.S. Government work); no restriction stated.", None,
       "USDA Forest Service", hosts=("services1.arcgis.com/gGHDlz6USftL5Pau",)),
+    S("ridb", "access", "Recreation Information Database (Recreation.gov)", "Recreation.gov for the federal land "
+      "agencies", "https://ridb.recreation.gov/download",
+      "The full export of the federal agencies' facilities (Forest Service, BLM, Park Service, Corps of Engineers, "
+      "Reclamation and others), read monthly.", "Boat ramps, fishing sites, trailheads and day-use lots by the water as "
+      "route starts and access points.", "all", "Public domain (a U.S. Government work); no restriction stated.", None,
+      "Recreation.gov (RIDB)", hosts=("ridb.recreation.gov", "www.recreation.gov")),
+    S("vt_closed_waters", "closures", "Vermont's seasonally closed waters", "Vermont Fish & Wildlife Department "
+      "(10 V.S.A. App. 122, Vermont General Assembly)", VT_RULE_URL,
+      "The rule's list of lakes and ponds closed to fishing outside the second Saturday in April to October 31.",
+      "The seasonally closed line in those lakes' popups, matched by name inside each town's Census outline.",
+      ["src:vt_trout"], "A state statute: public law, no restriction on its use.", None,
+      "Vermont General Assembly", hosts=("legislature.vermont.gov",)),
     S("wilderness_all", "closures", "Wilderness areas of the United States", "Wilderness Connect (University of "
       "Montana) for the four federal wilderness agencies", "https://wilderness.net/",
       "The boundaries of every designated wilderness: Forest Service, National Park Service, BLM and Fish and Wildlife "

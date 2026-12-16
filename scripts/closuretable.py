@@ -211,6 +211,13 @@ WATERS = [
     E("RI trout waters pre-season", "RI", "https://services1.arcgis.com/HAt3zp2GOzn12Lxk/arcgis/rest/services/RIDEM_Outdoor_Recreation_Map_v2_WFL1/FeatureServer/4",
       "NAME", lambda r: (_s(r.get("NAME")), "Closed to all fishing from March 1 to the April opening day (Rhode Island "
                                            "designated trout water, RIDEM)"), source="RIDEM"),
+    # the special regulation sections DWR's landowner-permit page names (Mossy Creek, Upper South River in Augusta
+    # County, Buffalo Creek in Rockbridge; dwr.virginia.gov/fishing/trout/landowner-permits, 2026-12-10), drawn from
+    # its stocked-trout reaches layer's special regulation (SR) sections of those names
+    E("VA landowner-permit trout waters", "VA", "https://services.dwr.virginia.gov/arcgis/rest/services/HUB_Layers/DWR_Stocked_Trout_Reaches/FeatureServer/0",
+      "Waterbody,Designation", lambda r: (_s(r.get("Waterbody")), "Landowner permit required: an annual, no-cost permit "
+                                          "from DWR (Go Outdoors Virginia) to fish this special regulation section"),
+      where="Designation='SR' AND Waterbody IN ('Mossy Creek','Buffalo Creek','South River')", source="Virginia DWR"),
     E("CDFW emergency regulations", "CA", "https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/regLinkFishing/FeatureServer/5",
       "verbatim", lambda r: (None, f"Fishing regulation notice: {(_s(r.get('verbatim')) or '')[:200]} (CDFW)")
       if _s(r.get("verbatim")) else None, source="CDFW"),
@@ -220,3 +227,84 @@ WATERS = [
 def take(specs, states):
     """The entries for `states` (and the national ones)."""
     return [s for s in specs if s["state"] == "US" or s["state"] in states]
+
+
+# ---- the National Forests in North Carolina's seasonal road closures (its seasonal closures page: windows by forest
+# and district, roads by Forest Service road number), matched to the Forest Service's road lines (EDW RoadBasic) by
+# number, inside the NC forests (admin unit 0811) and with the page's name in the road's name, or an unnamed one.
+# A closure whose window takes in mid-July (the maps' approach times) counts as closed; the others are shown only.
+NFSNC_URL = "https://www.fs.usda.gov/r08/northcarolina/about-area/faqs/seasonal-closures"
+EDW_ROADS = "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/0"
+_MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+           "november", "december"]
+
+
+def _window(text):
+    """(start, end) as (month, day) from a window line ("January 2nd- April 1st", "End of November- Mid-March"), or
+    None."""
+    ends = []
+    for part in re.split(r"\s*[-–]\s*", text, maxsplit=1):
+        m = re.search(r"(?i)\b(" + "|".join(_MONTHS) + r")\b", part)
+        if not m:
+            return None
+        mo = _MONTHS.index(m.group(1).lower()) + 1
+        d = re.search(r"(?i)\b" + m.group(1) + r"\s+(\d{1,2})", part)
+        day = int(d.group(1)) if d else (1 if re.search(r"(?i)\b(early|first|beginning)\b", part)
+                                         else 28 if re.search(r"(?i)\b(end|late)\b", part) else 15)
+        ends.append((mo, day))
+    return tuple(ends) if len(ends) == 2 else None
+
+
+def _covers_july(w):
+    a, b, j = w[0], w[1], (7, 15)
+    return a <= j <= b if a <= b else (j >= a or j <= b)
+
+
+def nfsnc_rows(bounds_ll):
+    """[(road, reason, gate, geometry EPSG:4326)] for the seasonal road closures in the box ([] when the page or the
+    road lines can't be read; a note says so)."""
+    import html as _h, netfetch
+    from accesspoints import _g
+
+    def get():
+        t = netfetch.fetch("GET", NFSNC_URL, headers={"User-Agent": "stream-analysis/0.1 (personal GIS project)"}).text
+        i, j = t.find("Trail and Road Seasonal Closures"), t.find("Peregrine Falcon Rock Cliff")
+        if i < 0 or j < i:
+            raise ValueError("the road closures section not found")
+        s = re.sub(r"(?is)<button.*?</button>", lambda m: "\n" + re.sub(r"<[^>]+>|\s+", " ", m.group(0)).strip() + "\n", t[i:j])
+        lines = [re.sub(r"<[^>]+>", "", l).strip() for l in _h.unescape(re.sub(r"(?i)<(br|/p|/li|/h\d)[^>]*>", "\n", s)).split("\n")]
+        out, win, wtext = [], None, None
+        for l in (l for l in lines if l):
+            w = _window(l) if re.search(r"(?i)\b(" + "|".join(_MONTHS) + r")\b", l) and "(" not in l else None
+            if w:
+                win, wtext = w, l
+                continue
+            m = re.match(r"^(.*?)\s*\((?:FS|FR)\s*([0-9]+[A-Z]?(?:[-. ][0-9A-Z]+)?)\b[^)]*\)\s*:?\s*(.*)$", l)
+            if m and win:
+                out.append(dict(name=m.group(1), id=re.sub(r"\s+", "", m.group(2)).upper(), extra=m.group(3),
+                                window=wtext, july=_covers_july(win)))
+        if not out:
+            raise ValueError("no roads read")
+        return out
+    try:
+        roads = netfetch.last_good("nfsnc_seasonal_roads", get, "National Forests in NC seasonal closures")
+    except Exception as e:              # noqa: BLE001
+        netfetch.note(f"National Forests in NC seasonal closures not read ({str(e)[:80]}): left out")
+        return []
+    ids = sorted({r["id"] for r in roads} | {r["id"].replace("-", ".") for r in roads})
+    g = _g(EDW_ROADS, bounds_ll, "id,name,admin_org",
+           where="admin_org LIKE '0811%' AND id IN (" + ",".join(f"'{i}'" for i in ids) + ")")
+    if g is None or not len(g):
+        return []
+    key = lambda s: re.sub(r"[^a-z]", "", str(s or "").lower())
+    out = []
+    for r in roads:
+        k = key(re.split(r"[/(]", r["name"])[0].replace("Road", ""))[:6]
+        hit = g[g["id"].astype(str).str.upper().isin({r["id"], r["id"].replace("-", ".")})]
+        ok_ = [(not isinstance(n, str)) or not n.strip() or k in key(n) or key(n)[:6] in key(r["name"]) for n in hit["name"]]
+        for geom in hit.geometry[ok_]:
+            out.append((f"{r['name']} (FS {r['id']})",
+                        f"Seasonal closure {r['window']}" + (f": {r['extra']}" if r["extra"] else "") +
+                        netfetch.asof("National Forests in NC seasonal closures"),
+                        "closed" if r["july"] else "season", geom))
+    return out
