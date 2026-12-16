@@ -558,7 +558,7 @@ SOURCES = [
       "chapters, universities and watershed groups, to the summer just past.",
       "The July–August temperatures of logged streams the water-temperature estimate is fitted to (the maps show "
       "the estimate, not the loggers' records).",
-      ["ne_ct", "central_vt", "lexington_va", "central_pa", "se_pa"],
+      ["st:CT,MA,RI,VT,NY,PA,DE,MD,NJ,VA,WV"],
       "CC0 1.0 for the providers that accepted the database's agreement (VT Fish & Wildlife, NY DEC, NH Fish and "
       "Game, the Forest Service, Maine's agencies and others); the rest is public with no licence granted, and the "
       "export asks that those providers be contacted before their data is redistributed (the maps publish no logger "
@@ -571,14 +571,14 @@ SOURCES = [
       "Water temperature, pH, conductance and oxygen every 15 minutes at about 65 stations on Susquehanna basin "
       "streams, many of them trout streams, since 2010.",
       "The July–August temperatures of its stations the water-temperature estimate is fitted to.",
-      ["central_pa"], NONE_STATED, None, "Susquehanna River Basin Commission, Continuous Instream Monitoring",
+      ["st:PA"], NONE_STATED, None, "Susquehanna River Basin Commission, Continuous Instream Monitoring",
       hosts=("www.srbc.gov", "gis.srbc.gov")),
     S("cdec_temp", "temp", "California Data Exchange Center (CDEC): water temperature stations",
       "California Department of Water Resources and the operators that report to it (Reclamation, the Corps of "
       "Engineers, utilities, counties, irrigation districts)", "https://cdec.water.ca.gov/",
       "Hourly water temperature at river, canal and reservoir-release stations.",
       "The July–August temperatures of its stations the water-temperature estimate is fitted to (USGS gauges come "
-      "from USGS itself).", ["la", "s_sierra", "feather_yuba", "shasta_lassen"],
+      "from USGS itself).", ["st:CA"],
       "No terms on CDEC's pages, which link the Department of Water Resources' Conditions of Use.",
       "https://water.ca.gov/Conditions-of-Use", hosts=("cdec.water.ca.gov",)),
     S("ceden", "temp", "CEDEN water chemistry results (California Environmental Data Exchange Network)",
@@ -587,7 +587,7 @@ SOURCES = [
       "Field and laboratory results of California's water quality programs, among them the water temperature read "
       "at each sampling visit.",
       "The July–August field water temperatures the water-temperature estimate is fitted to, beside the Water "
-      "Quality Portal's.", ["la", "s_sierra", "feather_yuba", "shasta_lassen"],
+      "Quality Portal's.", ["st:CA"],
       "No licence on the dataset's page (California Open Data Portal).", None,
       "California Environmental Data Exchange Network (CEDEN), State Water Resources Control Board",
       hosts=("data.ca.gov",)),
