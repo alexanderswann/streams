@@ -94,7 +94,11 @@ def wilderness_path():
     02d_trails.py, 02e_access.py, 08_hike.py and 11_context.py, so whichever runs first fetches it.
     In the Adirondacks (source nys_forest_preserve) the state's Forest Preserve units classed Wilderness, Primitive or
     Canoe Area are added (NYSDEC's lands layer): the State Land Master Plan keeps bicycles out of them as out of a
-    federal wilderness, which is what the layer stands for in these scripts."""
+    federal wilderness, which is what the layer stands for in these scripts.
+    The other agencies' wilderness (National Park Service, BLM, Fish and Wildlife Service: Sequoia-Kings Canyon, Lassen,
+    Shenandoah, California's BLM wildernesses) comes from the national wilderness layer (wilderness.net's, 2026-12-10,
+    inventory row 545): bicycles are kept out of every federal wilderness, not only the Forest Service's. The extent
+    file carries a version, so a copy made before the other agencies were added is fetched again once."""
     import json
     from config import REGIONS, CRS, SHARED, has
     path = f"{SHARED}/wilderness.gpkg"
@@ -103,7 +107,12 @@ def wilderness_path():
                         crs=CRS).to_crs(4326).total_bounds
     ext_path = path + ".extent.json"   # the box it was downloaded for
     ext = json.load(open(ext_path)) if os.path.exists(ext_path) else None
-    if not os.path.exists(path) or ext is None or not covers(ext, env):
+    VER = 2                            # 2: with the NPS, BLM and FWS wilderness (2026-12-10)
+    if isinstance(ext, dict):
+        ext, ver = ext.get("box"), ext.get("v", 1)
+    else:
+        ver = 1
+    if not os.path.exists(path) or ext is None or ver < VER or not covers(ext, env):
         # through esri(): an answer without "features" (an error body sent as HTTP 200: the laptop's n_georgia build
         # stopped on one, 2026-12-03, KeyError 'features') is a failure, retried, then the last good copy with a NOTE
         w = esri("https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_Wilderness_01/MapServer/0", env,
@@ -118,9 +127,15 @@ def wilderness_path():
                 ny = gpd.GeoDataFrame(dict(WILDERNESSNAME=ny.FACILITY.str.replace("Primtive", "Primitive")),
                                       geometry=ny.geometry.values, crs=CRS)
                 w = gpd.GeoDataFrame(pd.concat([w, ny], ignore_index=True), crs=CRS)
+        o = esri("https://services1.arcgis.com/ERdCHt0sNM6dENSD/arcgis/rest/services/Wilderness_Areas_in_the_United_States/FeatureServer/0",
+                 env, "NAME,Agency", where="Agency IN ('NPS','BLM','FWS')")
+        if len(o):
+            o = o.to_crs(CRS)
+            o = gpd.GeoDataFrame(dict(WILDERNESSNAME=o.NAME), geometry=shapely.make_valid(o.geometry.values), crs=CRS)
+            w = gpd.GeoDataFrame(pd.concat([w, o], ignore_index=True), crs=CRS)
         w.to_file(path + ".tmp.gpkg", driver="GPKG")
         os.replace(path + ".tmp.gpkg", path)
-        json.dump([float(v) for v in env], open(ext_path, "w"))
+        json.dump(dict(box=[float(v) for v in env], v=VER), open(ext_path, "w"))
     return path
 
 

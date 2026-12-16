@@ -370,12 +370,12 @@ def from_ms(v):
 def txt(*parts):
     """The parts that hold text, joined (the services leave empty fields as None or NaN)."""
     return " · ".join(str(x).strip() for x in parts if isinstance(x, str) and x.strip())
-def add(source, road, severity, reason, start, end, geom, always=False, frm=None, to=None, placed=True):
+def add(source, road, severity, reason, start, end, geom, always=False, frm=None, to=None, placed=True, gate=None):
     w = when_of(start, end)
     if w is not None and geom is not None and not geom.is_empty:
         rows.append(dict(source=source, road=road if isinstance(road, str) and road.strip() else "unnamed road", from_=frm, to=to, severity=severity,
                          reason=" ".join(str(reason or "").split())[:300], start=w[0], end=w[1], when=w[2], long_term=w[3],
-                         always=always, t0=start, t1=end, placed=placed, geometry=geom))
+                         always=always, t0=start, t1=end, placed=placed, gate=gate, geometry=geom))
 
 if has("grte_roads"):     # Grand Teton National Park: 1 open, 2 travel impacted, 3 closed, 4-6 over-snow travel only
     n0 = len(rows)
@@ -733,8 +733,92 @@ if has("cherokee_nf"):    # Cherokee NF (Tennessee): its road construction table
         print("  Cherokee NF: page not reachable")
     print("Cherokee NF", len(rows) - n0)
 
+# ---- the agencies' closures from closuretable.py (2026-12-10): gated roads and gates, live layers, WZDx feeds, and
+# closure orders drawn as areas. Unlike the feeds above, one that can't be read and has no copy yet is left out with a
+# NOTE: forty more layers would otherwise stop the step far more often than they add to it
+import closuretable, accesspoints
+STATES_ = set(accesspoints.area_states())
+
+
+def arc_all(url, where, fields, what):
+    """Every feature of an ArcGIS layer in the area (pages of 1,000; each page its own last good copy)."""
+    out, off = [], 0
+    while True:
+        js = get_json(f"{url}/query", dict(where=where, geometry=f"{W_},{S_},{E_},{N_}", geometryType="esriGeometryEnvelope",
+                                           inSR=4326, spatialRel="esriSpatialRelIntersects", outFields=fields, outSR=EPSG,
+                                           f="geojson", resultOffset=off, resultRecordCount=1000), what)
+        fs = js.get("features", [])
+        out += fs
+        if len(fs) < 1000 and not js.get("properties", {}).get("exceededTransferLimit"):
+            break
+        off += len(fs)
+    g = gpd.GeoDataFrame.from_features(out, crs=CRS) if out else None
+    return [] if g is None else [(row._asdict(), row.geometry) for row in g[g.geometry.notna() & g.intersects(area)].itertuples()]
+
+
+def table_rows(spec):
+    try:
+        return arc_all(spec["url"], spec["where"], spec["fields"], spec["source"])
+    except NO_FEED as e:
+        netfetch.note(f"{spec['key']}: not read and no saved copy ({str(e)[:80]}): left out")
+        return []
+
+
+for s_ in closuretable.take(closuretable.GATES, STATES_):
+    n0 = len(rows)
+    for p, g in table_rows(s_):
+        x = s_["fn"](p)
+        if x:
+            add(s_["source"], x[1], "full closure", x[2], None, None, line_of(g), always=True, gate=x[0])
+    print(s_["key"], len(rows) - n0)
+for s_ in closuretable.take(closuretable.LIVE, STATES_):
+    n0 = len(rows)
+    for p, g in table_rows(s_):
+        x = s_["fn"](p)
+        if x:
+            add(s_["source"], x["road"], x["severity"], x["reason"], x["start"], x["end"], line_of(g), always=True)
+    print(s_["key"], len(rows) - n0)
+iso_ = lambda v: pd.Timestamp(v).tz_convert(None).to_pydatetime() + (dt.datetime.now() - dt.datetime.utcnow()) if v else None
+for name_, st_, url_ in closuretable.WZDX:
+    if st_ not in STATES_:
+        continue
+    n0 = len(rows)
+    try:
+        feats = get_json(url_, what=name_).get("features", [])
+    except NO_FEED as e:
+        netfetch.note(f"{name_} WZDx: not read and no saved copy ({str(e)[:80]}): left out")
+        feats = []
+    for f in feats:
+        pr = f.get("properties", {})
+        cd = pr.get("core_details", {})
+        try:
+            g = gpd.GeoSeries([shape(f["geometry"])], crs=4326).to_crs(CRS).iloc[0]
+        except Exception:
+            continue
+        if not g.intersects(area):
+            continue
+        imp = str(pr.get("vehicle_impact") or "")
+        if imp in ("all-lanes-open", "unknown", ""):
+            continue
+        add(name_, ", ".join(cd.get("road_names") or []), "full closure" if imp == "all-lanes-closed" else "lane / one-way",
+            cd.get("description"), iso_(pr.get("start_date")), iso_(pr.get("end_date")), line_of(g))
+    print(name_, "WZDx", len(rows) - n0)
+orders = []
+for s_ in closuretable.take(closuretable.AREAS, STATES_):
+    for p, g in table_rows(s_):
+        x = s_["fn"](p)
+        if x and when_of(x["start"], x["end"]) is not None and g.geom_type in ("Polygon", "MultiPolygon"):
+            w_ = when_of(x["start"], x["end"])
+            orders.append(dict(source=s_["source"], name=x["name"] or "Closure order", kind=x["kind"] or "Closure",
+                               reason=(x["reason"] or "")[:300], start=w_[0], end=w_[1], link=x["link"], geometry=g))
+    print(s_["key"], "areas", sum(o["source"] == s_["source"] for o in orders))
+if orders:
+    gpd.GeoDataFrame(orders, crs=CRS).to_crs(4326).to_file(f"{MAP_OUT}/closure_orders.gpkg")
+elif os.path.exists(f"{MAP_OUT}/closure_orders.gpkg"):
+    os.remove(f"{MAP_OUT}/closure_orders.gpkg")
+
 COLS = ["source", "road", "from_", "to", "severity", "work", "reason", "start", "end", "when", "long_term", "always", "t0", "t1",
-        "placed", "geometry"]
+        "placed", "gate", "geometry"]
 cl = gpd.GeoDataFrame(rows, crs=CRS) if rows else gpd.GeoDataFrame({c: [] for c in COLS[:-1]}, geometry=[], crs=CRS)
 for c_ in COLS:
     if c_ not in cl:
@@ -798,6 +882,10 @@ def season_rule(r):
         else " (mud)" if re.search(r"(?i)\bmuddy\b|\bmud season\b", text) else " (weather)" if re.search(r"(?i)\bweather\b", text) else ""
     if not r.placed:
         return False, "not counted (could not be laid on its road: drawn as a straight line)", None
+    if r.gate == "closed":         # closuretable.py's gated roads and gates: shut in mid-July, no dates
+        return True, "counted (an agency's gate or road closed to public vehicles)", None
+    if r.gate == "season":
+        return False, "not counted (opened in seasons the agency doesn't date)", None
     if t1 is not None:
         if t1 < NOW:
             return False, f"not counted (its reopening date, {words}, has passed)", f"{r.road} listed closed, reopening was due {words}"
@@ -848,6 +936,7 @@ cl["times"] = [x[1] for x in rule]
 cl["note"] = [x[2] if w == "active now" else None for x, w in zip(rule, cl["when"])]
 cl = cl.drop(columns=["t0", "t1"])
 if len(cl):
+    cl["gate"] = cl.gate.fillna("")
     cl.to_crs(4326).to_file(f"{MAP_OUT}/road_closures.gpkg")
     cl.drop(columns="geometry").to_csv(f"{MAP_OUT}/road_closures.csv", index=False)
 else:   # nothing closed (or no feed for this area): no layer, and the later steps run as without closures
@@ -857,8 +946,10 @@ else:   # nothing closed (or no feed for this area): no layer, and the later ste
 # when the feeds were read, and whether there are any for this area, for the date under the access lines (06_map.py)
 FEEDS = ("ca_closures", "grte_roads", "teton_county", "gdot_511", "ne_compass", "id_511", "vdot_511", "blri_roads",
          "ncdot_tims", "tdot_smartway", "grsm_roads", "cherokee_nf")
+N_TABLE = sum(len(closuretable.take(k_, STATES_)) for k_ in (closuretable.GATES, closuretable.LIVE, closuretable.AREAS)) \
+    + sum(s_ in STATES_ for _, s_, _ in closuretable.WZDX)
 with open(f"{MAP_OUT}/road_closures.json", "w") as f_:
-    json.dump(dict(fetched=FETCHED.strftime("%Y-%m-%d %H:%M"), feeds=sum(map(has, FEEDS)), closures=int(len(cl)),
+    json.dump(dict(fetched=FETCHED.strftime("%Y-%m-%d %H:%M"), feeds=sum(map(has, FEEDS)) + N_TABLE, closures=int(len(cl)),
                    counted=int(cl.in_season.sum()) if len(cl) else 0, season=SEASON.strftime("%Y-%m-%d")), f_)
 
 # ---- static: gated / no public vehicles (OSM) ----

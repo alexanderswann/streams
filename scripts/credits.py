@@ -740,10 +740,12 @@ SOURCES = [
       "Access points of Metro's parks and natural areas.", "Trailheads and parking areas as route starts (approach routes begin there and are named after them).", ["or_cascades"], "No licence or terms stated on the data's own pages.", None, "Oregon Metro",
       hosts=("services2.arcgis.com/McQ0OlIABe29rJJy",)),
     S("pgc", "trails", "Pennsylvania Game Commission infrastructure", "Pennsylvania Game Commission",
-      "https://www.pgc.pa.gov/", "State Game Lands' parking areas, boat launches and gates.",
-      "Game-land parking as route starts; boat launches as official access sites.", ["central_pa", "se_pa"],
+      "https://www.pgc.pa.gov/", "State Game Lands' parking areas, boat launches, "
+      "gates and roads (open, open seasonally or closed to vehicles).",
+      "Game-land parking as route starts; boat launches as official access sites; closed and seasonal gates and roads "
+      "in the approach times.", ["central_pa", "se_pa"],
       "No licence stated; the Commission asks to be cited.", None, "Pennsylvania Game Commission",
-      hosts=("services1.arcgis.com/k8yxvICm95iIFicb",)),
+      hosts=("services1.arcgis.com/k8yxvICm95iIFicb", "pgcmaps.pa.gov"), also=("closures",)),
     S("tn_parks", "trails", "Tennessee State Parks recreation assets", "Tennessee Department of Environment and "
       "Conservation, Bureau of Parks and Conservation", "https://tnstateparks.com/", "The state parks' trailheads, "
       "parking, paddling access and boat ramps.", "Trailheads and parking areas as route starts (approach routes begin there and are named after them); launches as official access sites.",
@@ -850,6 +852,43 @@ SOURCES = [
       "https://511ga.org/", "Road incidents and closures across Georgia, refreshed every 15 minutes.",
       "Closed roads in the North Georgia mountains.", "src:gdot_511", "No licence stated on the layer.",
       hosts=("services1.arcgis.com/2iUE8l8JKrP2tygQ",)),
+    # ---- the agencies' closures read from closuretable.py (2026-12-10) ----
+    S("wzdx_more", "closures", "Work-zone feeds (WZDx): Delaware, Maryland, Washington",
+      "Delaware DOT; Maryland DOT State Highway Administration; Washington State DOT",
+      "https://datahub.transportation.gov/d/69qe-yiui", "The states' work zones in the national Work Zone Data Exchange "
+      "format, with which lanes are closed; WSDOT's road alerts.", "Closed roads on se_pa's Delaware and Maryland edges "
+      "and the Washington side of or_cascades.", ["se_pa", "or_cascades"],
+      "Published as open data (CC0) under the WZDx program.", None,
+      "DelDOT; MDOT SHA; WSDOT", hosts=("wzdx.e-dot.com", "filter.ritis.org", "wzdx.wsdot.wa.gov", "data.wsdot.wa.gov")),
+    S("county_closures_more", "closures", "County road closures (Inyo, Mono, Fresno; Clark County, WA)",
+      "Inyo County; Mono County; Fresno County; Clark County, Washington",
+      "https://www.inyocounty.us/", "The counties' current road closures and their reasons (winter closures, damage, "
+      "construction).", "Closed roads on the Sierra maps and or_cascades.", ["s_sierra", "or_cascades"], "No licence or terms stated on the data's own pages.", None,
+      "Inyo, Mono and Fresno Counties; Clark County, WA",
+      hosts=("services.arcgis.com/0jRlQ17Qmni5zEMr", "services.arcgis.com/rQj5FcfuWPllzwY8", "gisprod10.co.fresno.ca.us",
+             "gis.clark.wa.gov")),
+    S("state_closures_more", "closures", "State closures and gates (Vermont, Oregon forests, South Carolina bridges)",
+      "Vermont Agency of Transportation; Oregon Department of Forestry; South Carolina DOT",
+      "https://maps.vtrans.vermont.gov/", "VTrans's highway segment closures, the Oregon state forests' road closures "
+      "and gates, and South Carolina's bridges closed to travel.", "Closed roads and gates in the approach times.",
+      ["central_vt", "or_cascades", "w_nc", "n_georgia"], "No licence or terms stated on the data's own pages.", None,
+      "VTrans; Oregon Department of Forestry; SCDOT",
+      hosts=("maps.vtrans.vermont.gov", "gis.odf.oregon.gov", "services1.arcgis.com/VaY7cY9pvUYUP1Lf")),
+    S("nbi", "closures", "National Bridge Inventory", "Federal Highway Administration (via the Bureau of Transportation "
+      "Statistics' NTAD)", "https://www.fhwa.dot.gov/bridge/nbi.cfm", "Every public road bridge with its condition and "
+      "whether it is open, posted or closed (yearly).", "Bridges closed to all traffic over a creek or river, as road "
+      "closures in the approach times.", "all", "Public domain (a U.S. Government work); no restriction stated.", None,
+      "FHWA National Bridge Inventory (BTS NTAD)", hosts=("services.arcgis.com/xOi1kZaI0eWDREZv",)),
+    S("r06_orders", "closures", "Forest Service closure orders (Regions 4 and 6)", "USDA Forest Service",
+      "https://www.fs.usda.gov/r06/alerts", "The forests' fire and other closure orders drawn as areas, with their "
+      "order numbers and dates.", "The \"Closure orders\" layer.", ["or_cascades", "jackson"], "Public domain (a U.S. Government work); no restriction stated.", None,
+      "USDA Forest Service", hosts=("services1.arcgis.com/gGHDlz6USftL5Pau",)),
+    S("wilderness_all", "closures", "Wilderness areas of the United States", "Wilderness Connect (University of "
+      "Montana) for the four federal wilderness agencies", "https://wilderness.net/",
+      "The boundaries of every designated wilderness: Forest Service, National Park Service, BLM and Fish and Wildlife "
+      "Service.", "Where bikes are kept out (the other agencies' wilderness, beside the Forest Service's own layer).",
+      "all", "Public domain (a U.S. Government work); no restriction stated.", None, "Wilderness Connect, wilderness.net",
+      hosts=("services1.arcgis.com/ERdCHt0sNM6dENSD",)),
     S("ne_compass", "closures", "New England Compass work zones", "Vermont Agency of Transportation (New England Compass)",
       "https://www.newenglandcompass.com/", "Work zones and road closures, seasonal ones included (Lincoln Gap, "
       "Smugglers Notch).", "Closed roads in central Vermont.", "src:ne_compass", "No terms found on its pages.",

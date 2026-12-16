@@ -295,6 +295,25 @@ if "GA" in _states:
 nav = (gpd.GeoDataFrame(pd.concat(nav, ignore_index=True), crs=CRS) if nav
        else gpd.GeoDataFrame({"nav_name": [], "nav_text": []}, geometry=[], crs=CRS))
 print("public streambeds: navigable lines and parcels", len(nav), "| upper limits of navigability", len(nav_limits))
+# fishing closed to the public or restricted on a stream (closuretable.WATERS, 2026-12-10): the Cherokee waters open to
+# enrolled members only, Pennsylvania's children-only and disabled-only waters, Rhode Island's pre-season closure of its
+# trout waters, California's emergency regulation notices. Matched as the streambeds: within NAV_M and of that stream
+# (or unnamed), or inside the notice's area
+import closuretable as _ct
+wr = []
+for s_ in _ct.take(_ct.WATERS, _states):
+    g_ = esri(s_["url"], where=s_["where"], fields=s_["fields"], what=s_["source"])
+    if not len(g_):
+        continue
+    x_ = [s_["fn"](r_) for r_ in g_.drop(columns="geometry").to_dict("records")]
+    k_ = [i for i, v in enumerate(x_) if v]
+    if k_:
+        wr.append(gpd.GeoDataFrame(dict(wr_name=[x_[i][0] for i in k_],
+                                        wr_text=[x_[i][1] + netfetch.asof(s_["source"]) for i in k_]),
+                                   geometry=g_.geometry.values[k_], crs=CRS))
+wrules = (gpd.GeoDataFrame(pd.concat(wr, ignore_index=True), crs=CRS) if wr
+          else gpd.GeoDataFrame({"wr_name": [], "wr_text": []}, geometry=[], crs=CRS))
+print("fishing closures and restrictions on streams:", len(wrules))
 
 # ---- critical habitat ----
 fws = esri("https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/USFWS_Critical_Habitat/FeatureServer/0",
@@ -1057,6 +1076,23 @@ def public_beds(gdf, mid):
     return res
 
 
+def water_rules(gdf, mid):
+    """{sid: the popup's line} for the reaches under a fishing closure or restriction (wrules above): a line's within
+    NAV_M of the reach's midpoint and of the same stream (or either unnamed); an area's around it."""
+    res = {}
+    if not len(wrules):
+        return res
+    names = gdf.set_index("sid")["name"] if "name" in gdf else pd.Series(dtype=object)
+    poly = wrules.geom_type.isin(["Polygon", "MultiPolygon"]).values
+    w_ = wrules.assign(geometry=np.where(poly, wrules.geometry.values, wrules.buffer(NAV_M).values))
+    j = gpd.sjoin(mid, w_[["wr_name", "wr_text", "geometry"]])
+    for sid_, nm, tx in zip(j.sid, j.wr_name, j.wr_text):
+        own = names.get(sid_)
+        if not isinstance(own, str) or not isinstance(nm, str) or same_water(own, nm):
+            res[sid_] = tx if sid_ not in res or tx in res[sid_] else res[sid_] + " · " + tx
+    return res
+
+
 def attrs(gdf, key, buf, region=None):
     g = gdf[[key, "geometry"]].copy()
     g["geometry"] = g.buffer(buf)
@@ -1093,6 +1129,7 @@ def attrs(gdf, key, buf, region=None):
         out["cpad_access"] = out[key].map(text)
     if key == "sid":
         out["public_bed"] = out[key].map(public_beds(gdf, mid))
+        out["water_rule"] = out[key].map(water_rules(gdf, mid))
     h = gpd.sjoin(g, habitat[["species", "geometry"]], predicate="intersects")
     out["crit_habitat"] = out[key].map(h.groupby(key).species.agg(lambda s: ", ".join(sorted(set(s)))))
     gt = g              # the designated trout waters: every creek piece of a link reads them on the whole link (creek_lines)
