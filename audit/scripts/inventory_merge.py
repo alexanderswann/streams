@@ -31,6 +31,7 @@ was added, or an owner moved it) becomes open again. Run it whenever the maps ch
 --worklists DIR writes one CSV per owner session of that owner's failing rows (from AUDIT_TABLES/coverage_rows.csv, which
 coverage_matrix.py writes) and a README of this format.
 """
+import urllib.parse, urllib.request
 import argparse, collections, csv, datetime, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -100,7 +101,43 @@ def robots_refuses_claude(host, path="/"):
     return best is not None and not best[1]
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        return None
+
+
+def resolve_doi(url):
+    """A doi.org address answers with a redirect to the real host: ask doi.org only (HEAD, the first Location, never the
+    target host), kept in audit/cache/robots/doi.json, so the robots check below judges the host the address leads to."""
+    import json, urllib.error
+    f = os.path.join(ROBOTS_DIR, "doi.json")
+    kept = json.load(open(f)) if os.path.exists(f) else {}
+    if url in kept:
+        return kept[url] or url
+    if os.environ.get("INVENTORY_ROBOTS") == "0":
+        return url
+    os.makedirs(ROBOTS_DIR, exist_ok=True)
+    cur = url
+    for _ in range(3):
+        if not re.match(r"^https?://(dx\.)?doi\.org/", cur.lower()):
+            break
+        try:
+            urllib.request.build_opener(_NoRedirect).open(urllib.request.Request(cur, method="HEAD", headers={"User-Agent": "inventory-check"}), timeout=20)
+            break
+        except urllib.error.HTTPError as e:
+            loc = e.headers.get("Location") if 300 <= e.code < 400 else None
+            if not loc:
+                break
+            cur = urllib.parse.urljoin(cur, loc)
+        except Exception:
+            return url
+    kept[url] = cur
+    json.dump(kept, open(f, "w"))
+    return cur
+
+
 def claude_blocked(url):
+    url = resolve_doi(url.strip()) if re.match(r"^https?://(dx\.)?doi\.org/", url.strip().lower()) else url
     m = re.match(r"^https?://([^/?#]+)([^?#]*)", url.strip().lower())
     if not m:
         return False
