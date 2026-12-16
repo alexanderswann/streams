@@ -28,6 +28,25 @@ on the sites it has).
            sites of 5 maps (SE PA, Smokies, Jackson, north Georgia): the median of the daily means misses it by 0.01 C
            on average, 0.30 C RMS (the night's low and the afternoon's high fall either side of the day's mean; the
            daily maximum's half-way point reads 0.8 C too warm).
+  ecosheds the EcoSHEDS Water Temperature Database's public export (wtdb.ecosheds.org; USGS / UMass): the daily means
+           of the Northeast's and Mid-Atlantic's loggers to the summer just past (usgs2024 stops at 2022), QC-flagged
+           days left out, a day kept with 75 % of its series' usual readings (DAY_SHARE). Fetched once a half-year
+           (WTDB_DAYS) as one zip, read down to its summer sites. Licences differ by provider (CC0 for most state and
+           federal agencies; the rest public with no licence granted): the maps publish only the fit, no logger records.
+           2026-12-10: NE Connecticut 458 summer sites, central Vermont 201, Lexington 68, central PA 14.
+  srbc     the Susquehanna River Basin Commission's continuous instream monitoring stations (15-minute temperature,
+           pH, conductance), the latest SRBC_SUMMERS summers each, a station-summer per request, paced (PACE_S) and
+           cached for good; it stops at the first refusal. 46 stations in central PA's box, none within 150 m of a USGS
+           compilation logger (2026-12-10).
+  cdec     California's CDEC stations with water temperature (sensor 25, hourly), the operators that report only USGS
+           gauges left out (those come from usgs): one request a station, paced and cached. 2026-12-10: 41 stations in
+           the Feather-Yuba box, 27 Shasta-Lassen, 13 southern Sierra, 10 LA; few have the July-August days.
+  ceden    (readings, not sites: READINGS) California's CEDEN field results on data.ca.gov: the water temperature of
+           each sampling visit, read like the Water Quality Portal's (watertemp.py: daytime readings, the site's median),
+           which carries none of CEDEN's. 2026-12-10: 97 to 208 sites a California map.
+On the sites the fits share, the four sources moved the held-out error of the July-August estimate (2026-12-10): LA
+5.0 -> 4.7 F, southern Sierra 4.8 -> 4.5 F, Shasta-Lassen 4.8 -> 4.9 F (CEDEN's valley sites pull it 1.4 F warm), the
+other five maps they reach within 0.1 F.
 """
 import datetime as dt
 import numpy as np, pandas as pd
@@ -226,7 +245,389 @@ def ns204(bounds):
                              lat=s.lat, lon=s.lon, w=s.w, n=s.n, y0=s.y0, y1=s.y1, source="ns204"))
 
 
-SOURCES = {"usgs": usgs, "usgs2024": usgs2024, "shen2017": shen2017, "ns204": ns204}
+WTDB = "https://wtdb.ecosheds.org/api/v1/public/staged/"
+WTDB_DAYS = 180          # the staged file is rebuilt nightly; its summer table is made again when this old
+DAY_SHARE = 0.75         # a logger day counts when it holds this share of the series' usual readings a day
+
+
+def wtdb():
+    """The national July-August table of the EcoSHEDS Water Temperature Database (USGS / UMass Amherst), one row per
+    station: its nightly export of every station's daily means (one zip, ~45 MB), read into the stations' medians of
+    July-August daily means and kept as <NATIONAL>/stream_temp_wtdb/summer_sites.csv (made again after WTDB_DAYS).
+    Days flagged FAIL or SUSPECT by the database's checks are left out, and so are partial days (under DAY_SHARE of the
+    series' usual count of readings: a logger put in or taken out that day)."""
+    import os, time, zipfile
+    from config import NATIONAL
+    d = f"{NATIONAL}/stream_temp_wtdb"
+    out = f"{d}/summer_sites.csv"
+    if os.path.exists(out) and time.time() - os.path.getmtime(out) < WTDB_DAYS * 86400:
+        return pd.read_csv(out)
+    os.makedirs(d, exist_ok=True)
+    z = f"{d}/ecosheds-wtdb-staged-daily.zip"
+    try:
+        js = netfetch.fetch("GET", WTDB, tries=2, timeout=60, headers=netfetch.UA).json()
+        url = next(f["download_url"] for f in js["files"] if f.get("kind") == "all" and f.get("resolution") == "daily")
+        netfetch.urlretrieve(url, z + ".part", read=300, limit=3600)
+        os.replace(z + ".part", z)
+    except Exception as e:             # noqa: BLE001 (no new export: the last table, or the last zip, stands)
+        if os.path.exists(out):
+            netfetch.note(f"EcoSHEDS export not fetched ({netfetch._short(e)}); its table of {dt.datetime.fromtimestamp(os.path.getmtime(out)):%Y-%m-%d} stands")
+            return pd.read_csv(out)
+        if not os.path.exists(z):
+            raise
+    cols = ["station_code", "latitude", "longitude", "timeseries_id", "date_local", "n_values", "mean_value",
+            "provider_code", "qc_flag"]
+    with zipfile.ZipFile(z) as zf:
+        parts = []
+        for c in pd.read_csv(zf.open("timeseries_daily.csv"), usecols=cols, dtype={"station_code": str, "date_local": str,
+                             "provider_code": str, "qc_flag": str}, chunksize=1_000_000):
+            c = c[c.date_local.str[5:7].isin(["07", "08"]) & (c.date_local.str[:4] >= str(START_YEAR))]
+            parts.append(c)
+    t = pd.concat(parts, ignore_index=True)
+    full = t.groupby("timeseries_id").n_values.transform("median")
+    t = t[t.qc_flag.isna() & t.mean_value.between(0, 40) & (t.n_values >= DAY_SHARE * full)]
+    s = t.groupby(["provider_code", "station_code"]).agg(
+        w=("mean_value", "median"), n=("mean_value", "size"), y0=("date_local", lambda x: int(x.min()[:4])),
+        y1=("date_local", lambda x: int(x.max()[:4])), lat=("latitude", "first"), lon=("longitude", "first")).reset_index()
+    s.to_csv(out + ".tmp", index=False)
+    os.replace(out + ".tmp", out)
+    return s
+
+
+def ecosheds(bounds):
+    """Loggers of the EcoSHEDS Water Temperature Database (wtdb()): state agencies (CT DEEP, VT Fish & Wildlife, NY DEC,
+    RI DEM, MA, WV DEP ...), the Forest Service, Trout Unlimited chapters, universities and watershed groups across the
+    Northeast and Mid-Atlantic, to the summer just past (the 2024 USGS compilation, usgs2024(), stops at 2022 and holds
+    fewer of them). w: the median of the July-August daily means, as usgs()."""
+    W, S, E, N = bounds
+    s = wtdb()
+    s = s[s.lon.between(W, E) & s.lat.between(S, N) & (s.n >= MIN_DAYS)]
+    return pd.DataFrame(dict(id="WTDB-" + s.provider_code + "-" + s.station_code.astype(str),
+                             name=s.provider_code + " logger " + s.station_code.astype(str), lat=s.lat, lon=s.lon,
+                             w=s.w, n=s.n, y0=s.y0, y1=s.y1, source="ecosheds"))
+
+
+class _Refused(RuntimeError):
+    """A server refused a request (HTTP 403 or 429): its loop stops there, as the overview's rule asks (2026-12-10)."""
+
+
+PACE_S = 2.0             # s between two requests to one small agency server (SRBC, CDEC): one at a time
+
+
+def _paced(url, what, **kw):
+    """One GET to a small agency server, PACE_S after the last one; _Refused on a refusal, FetchError on no answer."""
+    import time
+    time.sleep(PACE_S)
+    r = netfetch.request("GET", url, timeout=(20, 300), headers=netfetch.UA, **kw)
+    if r.status_code in (401, 403, 429):
+        raise _Refused(f"{what}: HTTP {r.status_code}")
+    if not r.ok:
+        raise netfetch.FetchError(f"{what}: HTTP {r.status_code}")
+    return r
+
+
+def _html_tables(text):
+    """Every <table> in an HTML page as a list of rows (each a list of its cells' text), with Python's own parser (the
+    pipeline has no lxml; pandas.read_html needs it)."""
+    from html.parser import HTMLParser
+
+    class P(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.tables, self.row, self.cell = [], None, None
+
+        def handle_starttag(self, tag, attrs):
+            if tag == "table":
+                self.tables.append([])
+            elif tag == "tr" and self.tables:
+                self.row = []
+            elif tag in ("td", "th") and self.row is not None:
+                self.cell = []
+
+        def handle_endtag(self, tag):
+            if tag in ("td", "th") and self.cell is not None and self.row is not None:
+                self.row.append(" ".join("".join(self.cell).split()))
+                self.cell = None
+            elif tag == "tr" and self.row is not None and self.tables:
+                self.tables[-1].append(self.row)
+                self.row = None
+
+        def handle_data(self, data):
+            if self.cell is not None:
+                self.cell.append(data)
+    p = P()
+    p.feed(text)
+    return p.tables
+
+
+def _table(text, must):
+    """The first table of an HTML page whose header row holds the text `must`, as a DataFrame (None: no such table)."""
+    for t in _html_tables(text):
+        for i, r in enumerate(t[:3]):
+            if any(must in c for c in r):
+                body = [x for x in t[i + 1:] if len(x) == len(r)]
+                return pd.DataFrame(body, columns=r)
+    return None
+
+
+SRBC_ST = "https://gis.srbc.gov/arcgis/rest/services/Mapping/CIM_Stations/MapServer/0/query"
+SRBC_DATA = "https://www.srbc.gov/continuous-instream-monitoring/monitoringData/GetMonitoringDataByStationId"
+SRBC_SUMMERS = 3         # a station's latest summers read (its page for one summer is ~6 MB of 15-minute readings)
+
+
+_SRBC = {}
+
+
+def srbc(bounds):
+    """The stations' sites (_srbc_days)."""
+    return _srbc_sites(*_srbc_days(bounds))
+
+
+def srbc_ph(bounds):
+    """pH of SRBC's stations in the box, for chemistry.py: id, name, lat, lon, ph (the median of the July-August days'
+    median pH), n (days), y1 (the latest year). Summer days only, the season acid mine water runs most acid at."""
+    rows, st = _srbc_days(bounds)
+    d = pd.DataFrame(rows)
+    if not len(d) or "ph" not in d or d.ph.isna().all():
+        return pd.DataFrame(columns=["id", "name", "lat", "lon", "ph", "n", "y1"])
+    d = d.dropna(subset=["ph"]).assign(y=lambda x: pd.to_datetime(x.date).dt.year)
+    g = d.groupby("id").agg(ph=("ph", "median"), n=("ph", "size"), y1=("y", "max")).reset_index()
+    g = g.merge(st[["STATIONID", "SITE", "lat", "lon"]], left_on="id", right_on="STATIONID")
+    return pd.DataFrame(dict(id="SRBC-" + g.id.astype(str), name=g.SITE, lat=g.lat, lon=g.lon, ph=g.ph, n=g.n, y1=g.y1))
+
+
+def _srbc_days(bounds):
+    """The Susquehanna River Basin Commission's continuous instream monitoring stations (water temperature, pH,
+    conductance, oxygen every 15 minutes since 2010; srbc.gov/continuous-instream-monitoring; no licence stated): the
+    stations from SRBC's map service, and for each in the box its latest SRBC_SUMMERS summers from its data page, one
+    request a summer, PACE_S apart, stopping at the first refusal. A past summer's daily means are kept for good
+    (netfetch's last good copy; past summers don't change); w: the median of the July-August daily means, as usgs()."""
+    if tuple(bounds) in _SRBC:
+        return _SRBC[tuple(bounds)]
+    W, S, E, N = bounds
+    nm = f"srbc-stations-{netfetch.key(SRBC_ST)}"
+    st = netfetch.fresh_copy(nm, 30) or netfetch.last_good(nm, lambda: [
+        dict(f["attributes"], lon=f["geometry"]["x"], lat=f["geometry"]["y"]) for f in netfetch.fetch(
+            "GET", SRBC_ST, tries=2, timeout=120, headers=netfetch.UA,
+            params=dict(where="1=1", outFields="STATIONID,SITE,BEGIN_DATE,END_DATE,SYSTEM", outSR=4326, f="json")
+        ).json()["features"]], "SRBC monitoring stations")
+    st = pd.DataFrame(st)
+    st = st[st.lon.between(W, E) & st.lat.between(S, N)]
+    today = dt.date.today()
+    last = today.year if today.month >= 9 else today.year - 1
+    rows = []
+    for _, x in st.iterrows():
+        y_begin = pd.to_datetime(x.BEGIN_DATE, errors="coerce")
+        y_end = pd.to_datetime(x.END_DATE, errors="coerce")
+        y_hi = last if pd.isna(y_end) else min(last, y_end.year)
+        years = [y for y in range(y_hi, (y_begin.year if pd.notna(y_begin) else y_hi - SRBC_SUMMERS) - 1, -1)]
+        got = 0
+        for yr in years:
+            if got >= SRBC_SUMMERS:
+                break
+            name = f"srbc-{x.STATIONID}-{yr}"
+            days = netfetch.fresh_copy(name, 3650)
+            if days is None:
+                try:
+                    days = netfetch.last_good(name, lambda yr=yr: _srbc_summer(x.STATIONID, yr),
+                                              f"SRBC {x.SITE} {yr}")
+                except _Refused as e:
+                    netfetch.note(f"SRBC refused a request ({e}); its stations stop here")
+                    return rows, st
+                except Exception:      # noqa: BLE001 (no answer, no copy: the next summer)
+                    continue
+            if len(days) >= MIN_DAYS:
+                got += 1
+            rows += [dict(id=x.STATIONID, date=r_[0], v=r_[1], ph=r_[2]) for r_ in days]
+    _SRBC[tuple(bounds)] = rows, st
+    return rows, st
+
+
+def _srbc_summer(station, yr):
+    """[(day, mean C, median pH)] for one station's July-August of yr, from its data page (15-minute readings in an HTML
+    table; days with under DAY_SHARE of 96 readings are left out)."""
+    r = _paced(SRBC_DATA, f"SRBC station {station} {yr}", params=dict(
+        cimSystemsId=2, monitoringStationsId=station, dateBegin=f"{yr}-07-01", dateEnd=f"{yr}-08-31 11:59:00 PM"))
+    t = _table(r.text, "Sample Time")
+    if t is None:                      # no table: no readings that summer
+        return []
+    tc = next((c for c in t.columns if "Temperature" in c and "(C)" in c), None)
+    tt = next((c for c in t.columns if "Sample Time" in c), None)
+    tp = next((c for c in t.columns if c.strip().lower() == "ph"), None)
+    if tc is None or tt is None:
+        return []
+    t = pd.DataFrame({"dt": pd.to_datetime(t[tt], format="%m/%d/%Y %I:%M:%S %p", errors="coerce"),
+                      "v": pd.to_numeric(t[tc], errors="coerce"),
+                      "ph": pd.to_numeric(t[tp], errors="coerce") if tp else np.nan})
+    t = t[t.dt.dt.month.isin([7, 8]) & t.v.between(0, 40)]
+    g = t.groupby(t.dt.dt.date).agg(mean=("v", "mean"), size=("v", "size"), ph=("ph", "median"))
+    g = g[g["size"] >= DAY_SHARE * 96]
+    # (each day's median pH too, from the same page: chemistry.py's acid-water rule reads it, srbc_ph)
+    return [(str(d_), round(float(v_), 3), None if pd.isna(p_) else round(float(p_), 2))
+            for d_, v_, p_ in zip(g.index, g["mean"], g["ph"])]
+
+
+def _srbc_sites(rows, st):
+    if not rows:
+        return pd.DataFrame(columns=["id", "name", "lat", "lon", "w", "n", "y0", "y1", "source"])
+    d = pd.DataFrame(rows)
+    s = d.groupby("id").agg(w=("v", "median"), n=("v", "size"), y0=("date", lambda x: int(min(x)[:4])),
+                            y1=("date", lambda x: int(max(x)[:4])))
+    s = s[s.n >= MIN_DAYS].join(st.set_index("STATIONID")[["SITE", "lat", "lon"]], how="inner")
+    return pd.DataFrame(dict(id="SRBC-" + s.index.astype(str), name="SRBC monitor: " + s.SITE, lat=s.lat, lon=s.lon,
+                             w=s.w, n=s.n, y0=s.y0, y1=s.y1, source="srbc"))
+
+
+CDEC_ST = "https://cdec.water.ca.gov/dynamicapp/staSearch"
+CDEC_DATA = "https://cdec.water.ca.gov/dynamicapp/req/CSVDataServlet"
+CDEC_SUMMERS = 5         # the latest summers read, in one request a station
+
+
+def cdec(bounds):
+    """California Data Exchange Center stations with a water temperature sensor (25, TEMP W, hourly; DWR and the
+    operators that report to it: Reclamation, the Corps, utilities, counties, irrigation districts; public data of the
+    State of California): the station list (one request), then each station in the box once, PACE_S apart, for its
+    hourly readings over the latest CDEC_SUMMERS summers, stopping at the first refusal. USGS gauges among them are left
+    to usgs() (CDEC repeats their readings). Days with under DAY_SHARE of 24 readings are left out; w: the median of the
+    July-August daily means, as usgs()."""
+    W, S, E, N = bounds
+    nm = f"cdec-temp-stations-{netfetch.key(CDEC_ST, 25)}"
+    st = netfetch.fresh_copy(nm, 30) or netfetch.last_good(nm, lambda: _table(
+        netfetch.fetch("GET", CDEC_ST, tries=2, timeout=120, headers=netfetch.UA, params=dict(
+            sta="", sensor_chk="on", sensor=25, collect="NONE SPECIFIED", dur="", active="", elev1=-5, elev2=99000,
+            basin="NONE SPECIFIED", hydro="NONE SPECIFIED", county="NONE SPECIFIED", agency_num=160, display="sta")
+        ).text, "Station Name").to_dict("records"), "CDEC water temperature stations")
+    st = pd.DataFrame(st)
+    st["Longitude"], st["Latitude"] = pd.to_numeric(st.Longitude, errors="coerce"), pd.to_numeric(st.Latitude, errors="coerce")
+    st = st[st.Longitude.between(W, E) & st.Latitude.between(S, N)
+            & ~st.Operator.fillna("").str.fullmatch(r"US Geological Survey")]
+    today = dt.date.today()
+    last = today.year if today.month >= 9 else today.year - 1
+    span = f"{last - CDEC_SUMMERS + 1}-07-01", f"{last}-08-31"
+    rows = []
+    for _, x in st.iterrows():
+        name = f"cdec-temp-{x.ID}-{span[0]}-{span[1]}"
+        hours = netfetch.fresh_copy(name, 365)
+        if hours is None:
+            try:
+                hours = netfetch.last_good(name, lambda x=x: _cdec_hours(x.ID, *span), f"CDEC {x.ID} water temperature")
+            except _Refused as e:
+                netfetch.note(f"CDEC refused a request ({e}); its stations stop here")
+                break
+            except Exception:          # noqa: BLE001 (no answer, no copy: the next station)
+                continue
+        rows += [dict(id=x.ID, dt=t_, v=v_) for t_, v_ in hours]
+    if not rows:
+        return pd.DataFrame(columns=["id", "name", "lat", "lon", "w", "n", "y0", "y1", "source"])
+    d = pd.DataFrame(rows)
+    d["dt"] = pd.to_datetime(d.dt, errors="coerce")
+    d = d[d.dt.dt.month.isin([7, 8])]
+    day = d.groupby(["id", d.dt.dt.date]).v.agg(["mean", "size"]).reset_index()
+    day = day[day["size"] >= DAY_SHARE * 24]
+    s = day.groupby("id").agg(w=("mean", "median"), n=("mean", "size"), y0=("dt", lambda x: min(x).year),
+                              y1=("dt", lambda x: max(x).year))
+    s = s[s.n >= MIN_DAYS].join(st.set_index("ID")[["Station Name", "Latitude", "Longitude", "Operator"]], how="inner")
+    return pd.DataFrame(dict(id="CDEC-" + s.index, name=s["Station Name"].str.title() + " (CDEC, " + s.Operator + ")",
+                             lat=s.Latitude, lon=s.Longitude, w=s.w, n=s.n, y0=s.y0, y1=s.y1, source="cdec"))
+
+
+def _cdec_hours(sta, t0, t1):
+    """[(time, C)] of a CDEC station's hourly water temperature (sensor 25, F) in July-August between t0 and t1."""
+    import io
+    r = _paced(CDEC_DATA, f"CDEC {sta}", params=dict(Stations=sta, SensorNums=25, dur_code="H", Start=t0, End=t1))
+    t = pd.read_csv(io.StringIO(r.text))
+    if not len(t) or "VALUE" not in t:
+        return []
+    t["dt"] = pd.to_datetime(t["OBS DATE"].astype(str), format="%Y%m%d %H%M", errors="coerce")
+    t["v"] = (pd.to_numeric(t.VALUE, errors="coerce") - 32) * 5 / 9
+    t = t[t.dt.dt.month.isin([7, 8]) & t.v.between(0, 40)]
+    return [(str(a), round(float(b), 3)) for a, b in zip(t.dt, t.v)]
+
+
+CEDEN = "https://data.ca.gov/api/3/action/"
+CEDEN_PKG = "surface-water-chemistry-results"
+CEDEN_ROWS = 30000       # rows a query asks for at most; a full answer is followed by the next page
+
+
+def ceden(bounds):
+    """California's CEDEN water chemistry results (State Water Resources Control Board, data.ca.gov; the CEDEN tables
+    hold every program's field readings): the July-August field water temperatures in the box (Analyte Temperature,
+    water samples only: CEDEN also holds the air temperature at each visit), daytime (watertemp.py's 07:00-18:00) single
+    readings, in the Water Quality Portal's columns so watertemp.measured_sites() reads them with its own. None of
+    these reach the Portal's copies of the four California maps (2026-12-10). One query a year's table (the package
+    has one per year, and one before 2000), PACE_S apart, stopping at the first refusal; a summer two or more years
+    back is kept for good, recent ones are asked again after 30 days."""
+    W, S, E, N = bounds
+    nm = f"ceden-tables-{netfetch.key(CEDEN_PKG)}"
+    res = netfetch.fresh_copy(nm, 30) or netfetch.last_good(nm, lambda: [
+        dict(id=r["id"], name=r["name"]) for r in netfetch.fetch(
+            "GET", CEDEN + "package_show", tries=2, timeout=60, headers=netfetch.UA, params=dict(id=CEDEN_PKG)
+        ).json()["result"]["resources"] if r.get("datastore_active") and "Chemistry Data" in r["name"]
+        and r.get("format", "").upper() == "CSV"], "CEDEN's tables")
+    today = dt.date.today()
+    rows = []
+    for t in res:
+        yr = int(t["name"][:4]) if t["name"][:4].isdigit() else None
+        if yr is not None and yr < START_YEAR:
+            continue
+        lo, hi = (f"{yr}-07-01", f"{yr}-09-01") if yr else (f"{START_YEAR}-01-01", "2000-01-01")
+        name = f"ceden-temp-{netfetch.key(t['id'], lo, hi, round(W, 4), round(S, 4), round(E, 4), round(N, 4))}"
+        got = netfetch.fresh_copy(name, 3650 if yr is None or yr < today.year - 1 else 30)
+        if got is None:
+            try:
+                got = netfetch.last_good(name, lambda t=t, lo=lo, hi=hi: _ceden_rows(t["id"], lo, hi, bounds),
+                                         f"CEDEN water temperature {t['name'][:4]}")
+            except _Refused as e:
+                netfetch.note(f"data.ca.gov refused a request ({e}); CEDEN's tables stop here")
+                break
+            except Exception:          # noqa: BLE001 (no answer, no copy: the next year)
+                continue
+        rows += got
+    cols = ["StationCode", "StationName", "SampleDate", "CollectionTime", "Unit", "Result", "Latitude", "Longitude"]
+    t = pd.DataFrame(rows, columns=cols)
+    t["date"] = pd.to_datetime(t.SampleDate.astype(str).str[:10], errors="coerce")
+    t["hour"] = pd.to_datetime(t.CollectionTime, errors="coerce").dt.hour
+    t["v"] = pd.to_numeric(t.Result, errors="coerce")
+    t.loc[t.Unit.astype(str).str.lower().str.contains("f"), "v"] = (t.v - 32) * 5 / 9
+    t = t[t.date.dt.month.isin([7, 8]) & t.v.between(0, 40) & (t.hour.between(7, 18) | t.hour.isna())]
+    return pd.DataFrame(dict(MonitoringLocationIdentifier="CEDEN-" + t.StationCode.astype(str),
+                             MonitoringLocationName=t.StationName, LatitudeMeasure=pd.to_numeric(t.Latitude),
+                             LongitudeMeasure=pd.to_numeric(t.Longitude), v=t.v, date=t.date, hour=t.hour, src="ceden"))
+
+
+def _ceden_rows(table, lo, hi, bounds):
+    """The rows of one CEDEN table between the days lo and hi in the box, page by page."""
+    W, S, E, N = bounds
+    out, off = [], 0
+    while True:
+        q = (f'SELECT "StationCode","StationName","SampleDate","CollectionTime","Unit","Result","Latitude","Longitude" '
+             f'FROM "{table}" WHERE "Analyte"=\'Temperature\' AND "MatrixName"=\'samplewater\' '
+             f'AND "Longitude" BETWEEN {W:.4f} AND {E:.4f} AND "Latitude" BETWEEN {S:.4f} AND {N:.4f} '
+             f'AND "SampleDate" >= \'{lo}\' AND "SampleDate" < \'{hi}\' ORDER BY "_id" LIMIT {CEDEN_ROWS} OFFSET {off}')
+        r = _paced(CEDEN + "datastore_search_sql", f"CEDEN {table}", params=dict(sql=q))
+        got = r.json()["result"]["records"]
+        out += got
+        if len(got) < CEDEN_ROWS:
+            return out
+        off += CEDEN_ROWS
+
+
+READINGS = {"ceden": ceden}      # sources of single field readings (beside the Portal's), not loggers
+
+
+def readings(bounds):
+    """Every READINGS source's summer readings in the box, one table; a source that can't be had is left out."""
+    parts = []
+    for k, f in READINGS.items():
+        try:
+            parts.append(f(bounds))
+        except Exception as e:          # noqa: BLE001
+            netfetch.note(f"no {k} water temperatures ({netfetch._short(e)}); the fit runs without them")
+    return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
+
+
+SOURCES = {"usgs": usgs, "usgs2024": usgs2024, "shen2017": shen2017, "ns204": ns204, "ecosheds": ecosheds,
+           "srbc": srbc, "cdec": cdec}
 
 
 def logger_sites(bounds):
@@ -237,4 +638,9 @@ def logger_sites(bounds):
             parts.append(f(bounds))
         except Exception as e:          # noqa: BLE001 (any failure: the fit runs on what it has)
             netfetch.note(f"no {k} logger temperatures ({netfetch._short(e)}); the fit runs without them")
-    return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
+    parts = [p_ for p_ in parts if len(p_)]       # an empty source's table (no dtypes) would make every column text
+    out = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=["id", "name", "lat", "lon", "w", "n",
+                                                                                 "y0", "y1", "source"])
+    for c in ("lat", "lon", "w", "n", "y0", "y1"):
+        out[c] = pd.to_numeric(out[c], errors="coerce")
+    return out

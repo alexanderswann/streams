@@ -385,6 +385,47 @@ SOURCES = [
       "Valentine, G.P., Dolloff, C.A., and Kanno, Y., 2024, Paired air and stream temperature measurements in the "
       "Southeastern United States from 2010 to 2015: U.S. Geological Survey data release",
       hosts=("www.sciencebase.gov",), accessed=("_national/stream_temp_ns204/*.csv",)),
+    S("wtdb", "temp", "EcoSHEDS Water Temperature Database", "EcoSHEDS (USGS Eastern Ecological Science Center and "
+      "UMass Amherst), from its contributing agencies and groups",
+      "https://wtdb.ecosheds.org",
+      "Daily stream temperatures of the Northeast's and Mid-Atlantic's loggers: Connecticut DEEP, Vermont Fish & "
+      "Wildlife, NY DEC, Rhode Island DEM, Massachusetts, West Virginia DEP, the Forest Service, Trout Unlimited "
+      "chapters, universities and watershed groups, to the summer just past.",
+      "The July–August temperatures of logged streams the water-temperature estimate is fitted to (the maps show "
+      "the estimate, not the loggers' records).",
+      ["ne_ct", "central_vt", "lexington_va", "central_pa", "se_pa"],
+      "CC0 1.0 for the providers that accepted the database's agreement (VT Fish & Wildlife, NY DEC, NH Fish and "
+      "Game, the Forest Service, Maine's agencies and others); the rest is public with no licence granted, and the "
+      "export asks that those providers be contacted before their data is redistributed (the maps publish no logger "
+      "records, only the estimate fitted to them).", "https://creativecommons.org/publicdomain/zero/1.0/",
+      "EcoSHEDS Water Temperature Database (EcoSHEDS WTDB), https://wtdb.ecosheds.org, with water temperature data "
+      "provided by its contributing agencies and groups", hosts=("wtdb.ecosheds.org",),
+      accessed=("_national/stream_temp_wtdb/*",)),
+    S("srbc_cim", "temp", "Continuous Instream Monitoring network", "Susquehanna River Basin Commission",
+      "https://www.srbc.gov/continuous-instream-monitoring/",
+      "Water temperature, pH, conductance and oxygen every 15 minutes at about 65 stations on Susquehanna basin "
+      "streams, many of them trout streams, since 2010.",
+      "The July–August temperatures of its stations the water-temperature estimate is fitted to.",
+      ["central_pa"], NONE_STATED, None, "Susquehanna River Basin Commission, Continuous Instream Monitoring",
+      hosts=("www.srbc.gov", "gis.srbc.gov")),
+    S("cdec_temp", "temp", "California Data Exchange Center (CDEC): water temperature stations",
+      "California Department of Water Resources and the operators that report to it (Reclamation, the Corps of "
+      "Engineers, utilities, counties, irrigation districts)", "https://cdec.water.ca.gov/",
+      "Hourly water temperature at river, canal and reservoir-release stations.",
+      "The July–August temperatures of its stations the water-temperature estimate is fitted to (USGS gauges come "
+      "from USGS itself).", ["la", "s_sierra", "feather_yuba", "shasta_lassen"],
+      "No terms on CDEC's pages, which link the Department of Water Resources' Conditions of Use.",
+      "https://water.ca.gov/Conditions-of-Use", hosts=("cdec.water.ca.gov",)),
+    S("ceden", "temp", "CEDEN water chemistry results (California Environmental Data Exchange Network)",
+      "California State Water Resources Control Board, on the California Open Data Portal",
+      "https://data.ca.gov/dataset/surface-water-chemistry-results",
+      "Field and laboratory results of California's water quality programs, among them the water temperature read "
+      "at each sampling visit.",
+      "The July–August field water temperatures the water-temperature estimate is fitted to, beside the Water "
+      "Quality Portal's.", ["la", "s_sierra", "feather_yuba", "shasta_lassen"],
+      "No licence on the dataset's page (California Open Data Portal).", None,
+      "California Environmental Data Exchange Network (CEDEN), State Water Resources Control Board",
+      hosts=("data.ca.gov",)),
     S("tcc", "temp", "Tree canopy cover (NLCD TCC), latest year, 30 m", "USDA Forest Service",
       "https://data.fs.usda.gov/geodata/rastergateway/treecanopycover/",
       "The share of each 30 m cell under tree canopy, mapped from satellite imagery.",

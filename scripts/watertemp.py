@@ -200,12 +200,22 @@ def measured_sites():
     import wqprows
     res = wqprows.readings(res, fahrenheit=True, daytime=True, lo=0, hi=40)
     res = res.join(st[["MonitoringLocationName", "LatitudeMeasure", "LongitudeMeasure"]], on="MonitoringLocationIdentifier")
+    res["src"] = "wqp"
     res["key"] = res.LatitudeMeasure.round(3).astype(str) + "," + res.LongitudeMeasure.round(3).astype(str)
+    # other sources' single field readings (tempsites.READINGS: California's CEDEN), less those the Portal also has
+    # (the same spot and day)
+    import tempsites
+    more = tempsites.readings(bounds)
+    if len(more):
+        more["key"] = more.LatitudeMeasure.round(3).astype(str) + "," + more.LongitudeMeasure.round(3).astype(str)
+        seen = set(zip(res.key, res.date.dt.date))
+        more = more[[k not in seen for k in zip(more.key, more.date.dt.date)]]
+        res = pd.concat([res, more], ignore_index=True)
     summer = res[res.date.dt.month.isin([7, 8])]
     site = summer.groupby("key").agg(w=("v", "median"), n=("v", "size"), name=("MonitoringLocationName", "first"),
                                      lat=("LatitudeMeasure", "first"), lon=("LongitudeMeasure", "first"),
-                                     ids=("MonitoringLocationIdentifier", lambda s_: set(s_)))
-    site["source"] = "wqp"
+                                     ids=("MonitoringLocationIdentifier", lambda s_: set(s_)),
+                                     source=("src", "first"))
     site = _with_loggers(site, bounds)
     pts = gpd.GeoDataFrame(site, geometry=gpd.points_from_xy(site.lon, site.lat), crs=4326).to_crs(CRS)
     pts = pts[pts.intersects(area.union_all())].copy()
