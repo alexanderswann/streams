@@ -220,6 +220,71 @@ def export_sample(url, pts_lonlat, what, px=4000):
     return v
 
 
+# ---- tiled imagery services (registry column `how` = tiles): TilesOnly services answer no getSamples or export; their
+# LERC tiles are read at one level and the cells under the reaches taken from them (2026-12-16) ----
+TILE_RES_M = 100        # the finest level not finer than this (30 m services: level 5, 120 m)
+TILE_PAUSE_S = 0.25
+
+
+def sample_tiles(url, pts_lonlat, what):
+    """Value of a tiles-only ImageServer at each (lon, lat). One cached copy per layer and set of tiles (netfetch.py).
+    Returns (values with NaN where the raster has none, a note: the level read, the codes' table if the service has
+    one, tiles that failed)."""
+    import base64, json, lerc
+    url = url.rstrip("/")
+    info = netfetch.fetch("GET", url, headers=UA, timeout=120, params=dict(f="json")).json()
+    ti = info["tileInfo"]
+    wkid = ti["spatialReference"].get("latestWkid", ti["spatialReference"].get("wkid"))
+    if ti["format"].upper() != "LERC2D" or not wkid:
+        raise ValueError(f"tiles not LERC ({ti['format']})")
+    lods = [l for l in ti["lods"] if l["resolution"] >= TILE_RES_M] or ti["lods"][:1]
+    lod = min(lods, key=lambda l: l["resolution"])
+    P = np.array(pts_lonlat, dtype=float).reshape(-1, 2)
+    from pyproj import Transformer
+    x, y = Transformer.from_crs(4326, wkid, always_xy=True).transform(P[:, 0], P[:, 1])
+    x, y = np.asarray(x), np.asarray(y)
+    size, res = ti["rows"], lod["resolution"]
+    cx = np.floor((x - ti["origin"]["x"]) / res).astype(int)
+    cy = np.floor((ti["origin"]["y"] - y) / res).astype(int)
+    tiles = sorted(set(zip((cy // size).tolist(), (cx // size).tolist())))
+
+    def fetch():
+        got = {}
+        for row, col in tiles:
+            u = f"{url}/tile/{lod['level']}/{row}/{col}"
+            r = netfetch.fetch("GET", u, headers=UA, timeout=120, ok=lambda r: r.ok or r.status_code == 404)
+            got[f"{row}/{col}"] = base64.b64encode(r.content).decode() if r.ok else ""
+            netfetch.wait(TILE_PAUSE_S, url)
+        return got
+    got = netfetch.last_good(f"stored-tiles-{netfetch.key(url, lod['level'], *[v for t in tiles for v in t])}", fetch, what)
+    out, bad = np.full(len(P), np.nan), 0
+    for row, col in tiles:
+        blob = base64.b64decode(got.get(f"{row}/{col}", ""))
+        if not blob:                                   # no tile there: no data
+            continue
+        err, data, mask = lerc.decode(blob)[:3]
+        if err:
+            bad += 1
+            continue
+        i = np.where((cy // size == row) & (cx // size == col))[0]
+        v = data[cy[i] % size, cx[i] % size].astype(float)
+        if mask is not None:
+            v[~np.asarray(mask, bool)[cy[i] % size, cx[i] % size]] = np.nan
+        out[i] = v
+    note = f"level {lod['level']} ({res:.0f} m tiles, {len(tiles)})" + (f"; {bad} tiles not decoded" if bad else "")
+    return out, note
+
+
+def tile_table(url):
+    """The raster attribute table of a tiled service (what its codes mean), or None."""
+    try:
+        js = netfetch.fetch("GET", f"{url.rstrip('/')}/rasterAttributeTable", headers=UA, timeout=120,
+                            params=dict(f="json")).json()
+        return [f["attributes"] for f in js["features"]] or None
+    except Exception:
+        return None
+
+
 # ---- files and station lists (registry column `how` = file): one download of the whole list, cut to the area here ----
 NEAR_M = 25_000         # a reach's nearest station of a list counts to this far
 

@@ -22,6 +22,20 @@ mid = reaches.geometry.interpolate(0.5, normalized=True)
 mid_ll = [(p.x, p.y) for p in gpd.GeoSeries(mid.values, crs=CRS).to_crs(4326)]
 for r in rows:
     t0 = dt.datetime.now()
+    if r.get("how") == "tiles":
+        try:
+            v, note = stored.sample_tiles(r["url"], mid_ll, r["key"])
+        except Exception as e:
+            v, note = np.full(len(mid_ll), np.nan), f"not read ({type(e).__name__}: {str(e)[:100]})"
+        table[f"{r['key']}_v"] = v
+        got = int(np.isfinite(v).sum())
+        codes = stored.tile_table(r["url"]) if got else None
+        if codes:
+            pd.DataFrame(codes).to_csv(f"{MAP_OUT}/context/stored/{r['key']}_codes.csv", index=False)
+        man.append(dict(id=r["id"], key=r["key"], area=AREA, features=got, reaches_touched=got, layers="tiled imagery value at reach midpoint",
+                        read=str(dt.date.today()), note=note))
+        print(f"{r['key']}: tiles, value on {got}/{len(v)} reaches | {note}", flush=True)
+        continue
     if stored.is_image(r["url"]):
         v, bad = stored.sample_image(r["url"], mid_ll[:stored.SAMPLE_BATCH], r["key"])
         if bad and not np.isfinite(v).any():       # no getSamples (mosaic dataset): export the box and read it here
