@@ -17,8 +17,10 @@ coverage gives it, area.json), "st:<XX>[,<YY>]" (it reaches into one of those st
 survey that covers it), "acc:<label>" (its built access points name that source, parking_trailheads.gpkg),
 "pts:<files>" (a site of those files under data/raw lies in its outline), "lakedata" (a lake report's record lies in
 it, lakedata.py), "cty:<Name County, ST>;..." (it reaches into one of those counties), "out:<area>" (that map's built
-output read the source: the parcel layers, from parcels_data.js) or "cfg:<key>" (a config.py setting it has). Hidden areas (config.py hidden=True) and the sources only they use are left off
-the page, as everywhere else on the site; they come back with the flag. So are archived areas (config.py's
+output read the source: the parcel layers, from parcels_data.js), "hu4:<NNNN>[,<NNNN>]" (it reaches into one of those
+HUC4 basins), "box:<w,s,e,n>" (its outline meets the extent the reader is limited to) or "cfg:<key>" (a config.py
+setting it has). Hidden areas (config.py hidden=True) and the sources only they use are left off the page, as everywhere
+else on the site; they come back with the flag. So are archived areas (config.py's
 ARCHIVED_AREAS: the Adirondacks since 2026-11-30) and the sources only they use.
 """
 import datetime as dt, fnmatch, glob, html, os, re
@@ -486,7 +488,7 @@ SOURCES = [
       "The Commission's approved projects (water withdrawals, discharges) at their locations, with docket numbers.",
       "Kept as a table of approved withdrawals along the Delaware basin's creeks; no quantity is in the layer, so no "
       "score uses it.",
-      ["se_pa", "st:DE", "st:NJ"], NONE_STATED, None, "Delaware River Basin Commission", hosts=("services1.arcgis.com",)),
+      "hu4:0204", NONE_STATED, None, "Delaware River Basin Commission", hosts=("services1.arcgis.com",)),
     S("srbc_mitigation", "flow", "Consumptive-use mitigation projects", "Susquehanna River Basin Commission",
       "https://gis.srbc.gov/arcgis/rest/services/Mapping/CU_Mitigation/MapServer/0",
       "Reservoirs, quarries and mine discharges that release water to make up what consumptive users take, with the "
@@ -1384,14 +1386,14 @@ SOURCES = [
       "The park's electrofishing visits since 1982 at about 250 stream sites: every species found, brook trout measured "
       "one by one (the Aquatic Macroinvertebrate and Fisheries Monitoring database, 2026-03-09 export).",
       "The trout the park's samples found or didn't (the popup, the species filter and the fish score's trout records); "
-      "every species is stored.", ["lexington_va"], NPS_PUBLIC, NPS_TERMS,
+      "every species is stored.", "box:-78.85,38.15,-77.95,39.05", NPS_PUBLIC, NPS_TERMS,
       "National Park Service. 2026. SHEN Aquatic Macroinvertebrate and Fisheries Monitoring - Data Files. NPS DataStore "
       "Reference 2317445.", hosts=("irma.nps.gov",)),
     S("usgs_shen_valley", "trout", "Fish communities in Shenandoah Valley streams, 2021", "U.S. Geological Survey "
       "(Virginia Tech)", "https://doi.org/10.5066/P9WJ7ZT5",
       "Two-pass electrofishing at 30 Shenandoah Valley streams in 2021, every species with its count.",
       "The trout the samples found, for the species filter and the popup (presence only: the data give each site's "
-      "stream and watershed, not its place, so it goes on that creek); every species is stored.", ["lexington_va"],
+      "stream and watershed, not its place, so it goes on that creek); every species is stored.", "box:-79.7,37.6,-77.6,39.7",
       PUBLIC_USGS, USGS_TERMS, "Fish communities in Shenandoah Valley streams, 2021. U.S. Geological Survey data release, "
       "https://doi.org/10.5066/P9WJ7ZT5", hosts=("www.sciencebase.gov",)),
     S("vfwd_historic", "trout", "Vermont Fish & Wildlife historic e-fishing sites", "Vermont Fish & Wildlife Department, "
@@ -2477,6 +2479,12 @@ def areas_of(s):
             keys += [arg] if arg in AREAS else []      # the map's built output read the source (parcels_data.js)
         elif kind == "tbl":
             keys += [k for k in AREAS if set(arg.split(";")) & _acc_labels(k)]
+        elif kind == "hu4":     # a map whose box reaches into one of those HUC4 basins (area.json's ranges)
+            keys += [k for k in AREAS if set(arg.split(",")) & {h for r in worked_out(k).get("ranges", {}).values()
+                                                                  for h in r.get("hu4", ())}]
+        elif kind == "box":     # a map whose outline meets the reader's own extent (troutdata.py's *_EXTENT)
+            w_, s_, e_, n_ = map(float, arg.split(","))
+            keys += [k for k in AREAS if (b := _bounds(k)) and not (b[2] < w_ or b[0] > e_ or b[3] < s_ or b[1] > n_)]
         elif kind == "cfg":
             keys += [k for k, v in AREAS.items() if v.get(arg)]
         else:
