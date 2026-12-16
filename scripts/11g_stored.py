@@ -20,6 +20,20 @@ W, S, E, N = gpd.GeoSeries([box(*reaches.total_bounds)], crs=CRS).buffer(3000).t
 table, man = pd.DataFrame({"sid": reaches.sid}), []   # (columns are added one at a time)
 mid = reaches.geometry.interpolate(0.5, normalized=True)
 mid_ll = [(p.x, p.y) for p in gpd.GeoSeries(mid.values, crs=CRS).to_crs(4326)]
+def save(g, path):
+    """Write a layer as GeoPackage. GeoPackage names fields without regard to case, so a layer that carries both
+    UniqueFireIdentifier and UNIQUEFIREIDENTIFIER (an ArcGIS view over two tables) cannot be written as it is: the later one is renamed."""
+    seen, cols = set(), []
+    for c in g.columns:
+        k, n = str(c).lower(), str(c)
+        while k in seen:
+            n += "_2"; k = n.lower()
+        seen.add(k); cols.append(n)
+    if cols != [str(c) for c in g.columns]:
+        g = g.copy(); g.columns = cols
+    g.to_file(path, driver="GPKG")
+
+
 for r in rows:
     t0 = dt.datetime.now()
     if r.get("how") == "tiles":
@@ -56,7 +70,7 @@ for r in rows:
         n_feat = 0 if g is None else len(g)
         touched = 0
         if n_feat:
-            g.to_file(f"{MAP_OUT}/context/stored/{r['key']}.gpkg", driver="GPKG")
+            save(g, f"{MAP_OUT}/context/stored/{r['key']}.gpkg")
             if (g.geom_type == "Point").all():
                 a = stored.nearest(reaches, g)
                 table[f"{r['key']}_what"], table[f"{r['key']}_km"] = a["what"].values, a.km.values
@@ -73,7 +87,7 @@ for r in rows:
     n_feat = 0 if g is None else len(g)
     touched = 0
     if g is not None and n_feat:
-        g.to_file(f"{MAP_OUT}/context/stored/{r['key']}.gpkg", driver="GPKG")
+        save(g, f"{MAP_OUT}/context/stored/{r['key']}.gpkg")
         a = stored.along(reaches, g)
         table[f"{r['key']}_n"] = a.n.values
         table[f"{r['key']}_what"] = a["what"].values
