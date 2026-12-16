@@ -401,3 +401,5 @@ CA-5691430a,ca_5691430a,CA,https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/
 CA-e27e7d11,ca_e27e7d11,CA,https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3025_fnu/FeatureServer,,,,Wildlife Movement Barrier Priorities - CDFW - 2022 [ds3025],
 CA-b85adc91,ca_b85adc91,CA,https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2867_fnu/FeatureServer,,,,Wildlife Movement Barriers - CDFW [ds2867],
 CA-c35d1352,ca_c35d1352,CA,https://services3.arcgis.com/bWPjFyq029ChCGur/arcgis/rest/services/Wind_Resource_Areas_Daily_Capacity_Factor_2015/FeatureServer,,,,Wind Generation Time Interval Exploration Data,
+CA-7e9db774,ca_7e9db774,CA,https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2829_fpu/FeatureServer,,,,Point Count Survey - Terrestrial Species Stressor Monitoring [ds2829],
+CA-1d873b72,ca_1d873b72,CA,https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2800_fmu/FeatureServer,,,,Positive Detection Breeding Bird Survey Routes - 1966-2025 - USGS [ds2800],
