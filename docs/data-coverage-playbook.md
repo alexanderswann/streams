@@ -269,3 +269,12 @@ Allowed statuses: read; needs_user (CAPTCHA, form, request, key, order); catalog
 no map covers yet, read when one does); duplicate or superseded ONLY with evidence on the row
 (what was compared, and the numbers). PDF-only is read (tables extracted). The inventory merge
 rejects any other status.
+
+## robots.txt for your own agent (2026-12-15)
+
+Before any fetch, read the host's robots.txt and follow the group that names the agent doing the fetch. Some hosts
+(www.sciencebase.gov among them) allow "*" but block Claude-User, ClaudeBot, Claude-Web and anthropic-ai with
+`Disallow: /`. Claude's own web tools (WebFetch, web-fetch agents) never read such a host, and a script with another
+user agent is never written to get around that: the source becomes needs_user with its URL. Whether the pipeline's own
+scripts (user agent la-stream-analysis) follow robots.txt on official APIs is a decision the user has open
+(2026-12-15); until it is made, nothing in main changes on that account.
