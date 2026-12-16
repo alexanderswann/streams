@@ -1018,3 +1018,536 @@ CA-b85adc91,ca_b85adc91,CA,https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/
 CA-c35d1352,ca_c35d1352,CA,https://services3.arcgis.com/bWPjFyq029ChCGur/arcgis/rest/services/Wind_Resource_Areas_Daily_Capacity_Factor_2015/FeatureServer,,,,Wind Generation Time Interval Exploration Data,
 CA-7e9db774,ca_7e9db774,CA,https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2829_fpu/FeatureServer,,,,Point Count Survey - Terrestrial Species Stressor Monitoring [ds2829],
 CA-1d873b72,ca_1d873b72,CA,https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2800_fmu/FeatureServer,,,,Positive Detection Breeding Bird Survey Routes - 1966-2025 - USGS [ds2800],
+CA-e0d98170,ca_e0d98170,CA,https://tiledimageservices8.arcgis.com/JFYbogndXme7ddg8/arcgis/rest/services/CA_Temperature_10ModelAvg_k_1950_2099/ImageServer,,,,"10 Model Ensemble, 30 Year Named Climate Period Average Minimum and Maximum Average Temperatures",tiles
+CA-4ac85ab4,ca_4ac85ab4,CA,https://tiledimageservices8.arcgis.com/JFYbogndXme7ddg8/arcgis/rest/services/CA_Precipitation_10ModelAvg_mm_1950_2099/ImageServer,,,,"10 Model Ensemble, 30 Year Named Climate Period Average Precipitation",tiles
+CA-02706de3,ca_02706de3,CA,https://tiledimageservices8.arcgis.com/JFYbogndXme7ddg8/arcgis/rest/services/CA_Temperature_Moving_Avg_Avg_1950_2099/ImageServer,,,,"4 Model Ensemble, 30 Year Rolling Average Minimum and Maximum Average Temperatures",tiles
+CA-c999bd87,ca_c999bd87,CA,https://tiledimageservices8.arcgis.com/JFYbogndXme7ddg8/arcgis/rest/services/CA_Precipitation_Moving_Avg_Avg_mm_1950_2099/ImageServer,,,,"4 Model Ensemble, 30 Year Rolling Average Precipitation",tiles
+CA-9a23e327,ca_9a23e327,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2206_cru/ImageServer,,,,Acorn Woodpecker Predicted Habitat - CWHR B296 [ds2206],tiles
+CA-2ee21572,ca_2ee21572,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2557_cru/ImageServer,,,,Agile Kangaroo Rat Predicted Habitat - CWHR M103 [ds2557],tiles
+CA-fc98d070,ca_fc98d070,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2203_cru/ImageServer,,,,Allen's Hummingbird Predicted Habitat - CWHR B292 [ds2203],tiles
+CA-74a4863c,ca_74a4863c,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2511_cru/ImageServer,,,,Alpine Chipmunk Predicted Habitat - CWHR M053 [ds2511],tiles
+CA-a2164f71,ca_a2164f71,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2121_cru/ImageServer,,,,American Avocet Predicted Habitat - CWHR B164 [ds2121],tiles
+CA-92296343,ca_92296343,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2611_cru/ImageServer,,,,American Badger Predicted Habitat - CWHR M160 [ds2611],tiles
+CA-79f3aee6,ca_79f3aee6,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2566_cru/ImageServer,,,,American Beaver Predicted Habitat - CWHR M112 [ds2566],tiles
+CA-fd19efee,ca_fd19efee,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2039_cru/ImageServer,,,,American Bittern Predicted Habitat - CWHR B049 [ds2039],tiles
+CA-f142127c,ca_f142127c,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2112_cru/ImageServer,,,,American Coot Predicted Habitat - CWHR B149 [ds2112],tiles
+CA-f67c200f,ca_f67c200f,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2090_cru/ImageServer,,,,American Goshawk Predicted Habitat - CWHR B117 [ds2090],tiles
+CA-94806f45,ca_94806f45,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2097_cru/ImageServer,,,,American Kestrel Predicted Habitat - CWHR B127 [ds2097],tiles
+CA-3074cb63,ca_3074cb63,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2609_cru/ImageServer,,,,American Mink Predicted Habitat - CWHR M158 [ds2609],tiles
+CA-8a006185,ca_8a006185,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3284_cru/ImageServer,,,,American Peregrine Falcon Predicted Habitat - CWHR B129a [ds3284],tiles
+CA-f66d9981,ca_f66d9981,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2502_cru/ImageServer,,,,American Pika Predicted Habitat - CWHR M043 [ds2502],tiles
+CA-0efa6722,ca_0efa6722,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2287_cru/ImageServer,,,,American Pipit Predicted Habitat - CWHR B404 [ds2287],tiles
+CA-7a781d10,ca_7a781d10,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2034_cru/ImageServer,,,,American White Pelican Predicted Habitat - CWHR B042 [ds2034],tiles
+CA-ff93b7e6,ca_ff93b7e6,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2064_cru/ImageServer,,,,American Wigeon Predicted Habitat - CWHR B087 [ds2064],tiles
+CA-3948e12a,ca_3948e12a,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2167_cru/ImageServer,,,,Ancient Murrelet Predicted Habitat - CWHR B243 [ds2167],tiles
+CA-dd82363e,ca_dd82363e,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2198_cru/ImageServer,,,,Anna's Hummingbird Predicted Habitat - CWHR B287 [ds2198],tiles
+CA-0067e78a,ca_0067e78a,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1988_cru/ImageServer,,,,Arboreal Salamander Predicted Habitat - CWHR A022 [ds1988],tiles
+CA-e27a48c7,ca_e27a48c7,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3339_cru/ImageServer,,,,Arizona Bell's Vireo Predicted Habitat - CWHR B413a [ds3339],tiles
+CA-090d355e,ca_090d355e,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2578_cru/ImageServer,,,,Arizona Cotton Rat Predicted Habitat - CWHR M124 [ds2578],tiles
+CA-a55bcc05,ca_a55bcc05,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2481_cru/ImageServer,,,,Arizona Myotis Predicted Habitat - CWHR M022 [ds2481],tiles
+CA-3d86a3a0,ca_3d86a3a0,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2001_cru/ImageServer,,,,Arroyo Toad Predicted Habitat - CWHR A035 [ds2001],tiles
+CA-4e3060df,ca_4e3060df,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2229_cru/ImageServer,,,,Ash-Throated Flycatcher Predicted Habitat - CWHR B326 [ds2229],tiles
+CA-531d82d2,ca_531d82d2,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2367_cru/ImageServer,,,,Ashy Storm-Petrel Predicted Habitat - CWHR B581 [ds2367],tiles
+CA-c0c4be43,ca_c0c4be43,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2506_cru/ImageServer,,,,Audubon's Cottontail Predicted Habitat - CWHR M047 [ds2506],tiles
+CA-22c599ec,ca_22c599ec,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2547_cru/ImageServer,,,,Bailey's Pocket Mouse Predicted Habitat - CWHR M092 [ds2547],tiles
+CA-c45b81f9,ca_c45b81f9,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3396_cru/ImageServer,,,,Baja California Coachwhip Predicted Habitat - CWHR R098 [ds3396],tiles
+CA-df9789f0,ca_df9789f0,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2629_cru/ImageServer,,,,Baja Mouse Predicted Habitat - CWHR M234 [ds2629],tiles
+CA-142c8dc3,ca_142c8dc3,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2086_cru/ImageServer,,,,Bald Eagle Predicted Habitat - CWHR B113 [ds2086],tiles
+CA-be4d70a0,ca_be4d70a0,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2171_cru/ImageServer,,,,Band-tailed Pigeon Predicted Habitat - CWHR B251 [ds2171],tiles
+CA-dfe41245,ca_dfe41245,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2424_cru/ImageServer,,,,Banded Gila Monster Predicted Habitat - CWHR R044 [ds2424],tiles
+CA-c8bb3403,ca_c8bb3403,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2178_cru/ImageServer,,,,Barn Owl Predicted Habitat - CWHR B262 [ds2178],tiles
+CA-33ee1c4d,ca_33ee1c4d,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2076_cru/ImageServer,,,,Barrow's Goldeneye Predicted Habitat - CWHR B102 [ds2076],tiles
+CA-7bfc04c6,ca_7bfc04c6,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2528_cru/ImageServer,,,,Belding's Ground Squirrel Predicted Habitat - CWHR M070 [ds2528],tiles
+CA-1709c260,ca_1709c260,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2292_cru/ImageServer,,,,Bell's Vireo Predicted Habitat - CWHR B413 [ds2292],tiles
+CA-ff012f85,ca_ff012f85,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2204_cru/ImageServer,,,,Belted Kingfisher Predicted Habitat - CWHR B293 [ds2204],tiles
+CA-3582fd15,ca_3582fd15,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2491_cru/ImageServer,,,,Big Brown Bat Predicted Habitat - CWHR M032 [ds2491],tiles
+CA-71b65e77,ca_71b65e77,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2500_cru/ImageServer,,,,Big Free-Tailed Bat Predicted Habitat - CWHR M041 [ds2500],tiles
+CA-76204930,ca_76204930,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2628_cru/ImageServer,,,,Big-Eared Woodrat Predicted Habitat - CWHR M233 [ds2628],tiles
+CA-f0636ad2,ca_f0636ad2,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2627_cru/ImageServer,,,,Bighorn Sheep Predicted Habitat - CWHR M183 [ds2627],tiles
+CA-c6090e31,ca_c6090e31,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2602_cru/ImageServer,,,,Black Bear Predicted Habitat - CWHR M151 [ds2602],tiles
+CA-2ac72be5,ca_2ac72be5,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2119_cru/ImageServer,,,,Black Oystercatcher Predicted Habitat - CWHR B162 [ds2119],tiles
+CA-c4b3ba03,ca_c4b3ba03,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2226_cru/ImageServer,,,,Black Phoebe Predicted Habitat - CWHR B321 [ds2226],tiles
+CA-8f29b783,ca_8f29b783,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2107_cru/ImageServer,,,,Black Rail Predicted Habitat - CWHR B143 [ds2107],tiles
+CA-6de5ad82,ca_6de5ad82,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2072_cru/ImageServer,,,,Black Scoter Predicted Habitat - CWHR B098 [ds2072],tiles
+CA-1607e767,ca_1607e767,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2162_cru/ImageServer,,,,Black Skimmer Predicted Habitat - CWHR B236 [ds2162],tiles
+CA-16703cdb,ca_16703cdb,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2368_cru/ImageServer,,,,Black Storm-Petrel Predicted Habitat - CWHR B584 [ds2368],tiles
+CA-e27ff305,ca_e27ff305,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2194_cru/ImageServer,,,,Black Swift Predicted Habitat - CWHR B279 [ds2194],tiles
+CA-5de71a4f,ca_5de71a4f,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2161_cru/ImageServer,,,,Black Tern Predicted Habitat - CWHR B235 [ds2161],tiles
+CA-d2b7eced,ca_d2b7eced,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1997_cru/ImageServer,,,,Black Toad Predicted Habitat - CWHR A031 [ds1997],tiles
+CA-45175648,ca_45175648,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2131_cru/ImageServer,,,,Black Turnstone Predicted Habitat - CWHR B178 [ds2131],tiles
+CA-0e1db625,ca_0e1db625,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2114_cru/ImageServer,,,,Black-Bellied Plover Predicted Habitat - CWHR B151 [ds2114],tiles
+CA-e4f0d1b0,ca_e4f0d1b0,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1982_cru/ImageServer,,,,Black-Bellied Slender Salamander Predicted Habitat - CWHR A015 [ds1982],tiles
+CA-d2e3698c,ca_d2e3698c,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2046_cru/ImageServer,,,,Black-Crowned Night Heron Predicted Habitat - CWHR B059 [ds2046],tiles
+CA-2052f4dd,ca_2052f4dd,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2120_cru/ImageServer,,,,Black-Necked Stilt Predicted Habitat - CWHR B163 [ds2120],tiles
+CA-5895235b,ca_5895235b,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2509_cru/ImageServer,,,,Black-Tailed Jackrabbit Predicted Habitat - CWHR M051 [ds2509],tiles
+CA-b0485e61,ca_b0485e61,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2216_cru/ImageServer,,,,Black-backed Woodpecker Predicted Habitat - CWHR B306 [ds2216],tiles
+CA-557552e7,ca_557552e7,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2197_cru/ImageServer,,,,Black-chinned Hummingbird Predicted Habitat - CWHR B286 [ds2197],tiles
+CA-4bec3303,ca_4bec3303,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2059_cru/ImageServer,,,,Blue-Winged Teal Predicted Habitat - CWHR B082 [ds2059],tiles
+CA-5433d4b1,ca_5433d4b1,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2399_cru/ImageServer,,,,Blunt-Nosed Leopard Lizard Predicted Habitat - CWHR R019 [ds2399],tiles
+CA-a6fb6b72,ca_a6fb6b72,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2617_cru/ImageServer,,,,Bobcat Predicted Habitat - CWHR M166 [ds2617],tiles
+CA-073e0f6a,ca_073e0f6a,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2144_cru/ImageServer,,,,Bonaparte's Gull Predicted Habitat - CWHR B211 [ds2144],tiles
+CA-c0249ce7,ca_c0249ce7,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2537_cru/ImageServer,,,,Botta's Pocket Gopher Predicted Habitat - CWHR M081 [ds2537],tiles
+CA-ce5c4cfb,ca_ce5c4cfb,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2037_cru/ImageServer,,,,Brandt's Cormorant Predicted Habitat - CWHR B046 [ds2037],tiles
+CA-2a332430,ca_2a332430,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2053_cru/ImageServer,,,,Brant Predicted Habitat - CWHR B074 [ds2053],tiles
+CA-1240afa9,ca_1240afa9,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2498_cru/ImageServer,,,,Brazilian Free-Tailed Bat Predicted Habitat - CWHR M039 [ds2498],tiles
+CA-7a6fc698,ca_7a6fc698,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2477_cru/ImageServer,,,,Broad-Footed Mole Predicted Habitat - CWHR M018 [ds2477],tiles
+CA-e2ecb51b,ca_e2ecb51b,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2201_cru/ImageServer,,,,Broad-tailed Hummingbird Predicted Habitat - CWHR B290 [ds2201],tiles
+CA-5692dac4,ca_5692dac4,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2035_cru/ImageServer,,,,Brown Pelican Predicted Habitat - CWHR B043 [ds2035],tiles
+CA-7116b978,ca_7116b978,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2230_cru/ImageServer,,,,Brown-Crested Flycatcher Predicted Habitat - CWHR B328 [ds2230],tiles
+CA-90768a4a,ca_90768a4a,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2573_cru/ImageServer,,,,Brush Mouse Predicted Habitat - CWHR M119 [ds2573],tiles
+CA-c8b39a82,ca_c8b39a82,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2504_cru/ImageServer,,,,Brush Rabbit Predicted Habitat - CWHR M045 [ds2504],tiles
+CA-efdaf536,ca_efdaf536,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2077_cru/ImageServer,,,,Bufflehead Predicted Habitat - CWHR B103 [ds2077],tiles
+CA-cdb1c855,ca_cdb1c855,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2184_cru/ImageServer,,,,Burrowing Owl Predicted Habitat - CWHR B269 [ds2184],tiles
+CA-391e096c,ca_391e096c,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2582_cru/ImageServer,,,,Bushy-Tailed Woodrat Predicted Habitat - CWHR M128 [ds2582],tiles
+CA-37a46818,ca_37a46818,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2569_cru/ImageServer,,,,Cactus Mouse Predicted Habitat - CWHR M115 [ds2569],tiles
+CA-b2614d29,ca_b2614d29,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3337_cru/ImageServer,,,,California Black Rail Predicted Habitat - CWHR B143a [ds3337],tiles
+CA-b6b702fb,ca_b6b702fb,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3393_cru/ImageServer,,,,California Brown Pelican Predicted Habitat - CWHR B043a [ds3393],tiles
+CA-e9160cc5,ca_e9160cc5,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2083_cru/ImageServer,,,,California Condor Predicted Habitat - CWHR B109 [ds2083],tiles
+CA-46d3be82,ca_46d3be82,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1971_cru/ImageServer,,,,California Giant Salamnder Predicted Habitat - CWHR A004 [ds1971],tiles
+CA-b2b1fef8,ca_b2b1fef8,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2530_cru/ImageServer,,,,California Ground Squirrel Predicted Habitat - CWHR M072 [ds2530],tiles
+CA-961aded0,ca_961aded0,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2148_cru/ImageServer,,,,California Gull Predicted Habitat - CWHR B215 [ds2148],tiles
+CA-38e26b1c,ca_38e26b1c,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2559_cru/ImageServer,,,,California Kangaroo Rat Predicted Habitat - CWHR M105 [ds2559],tiles
+CA-2bfa3977,ca_2bfa3977,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2478_cru/ImageServer,,,,California Leaf-Nosed Bat Predicted Habitat - CWHR M019 [ds2478],tiles
+CA-20a3da46,ca_20a3da46,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3304_cru/ImageServer,,,,California Least Tern Predicted Habitat - CWHR B234a [ds3304],tiles
+CA-0105e8ce,ca_0105e8ce,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2570_cru/ImageServer,,,,California Mouse Predicted Habitat - CWHR M116 [ds2570],tiles
+CA-a64ba703,ca_a64ba703,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2487_cru/ImageServer,,,,California Myotis Predicted Habitat - CWHR M028 [ds2487],tiles
+CA-0b661137,ca_0b661137,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2550_cru/ImageServer,,,,California Pocket Mouse Predicted Habitat - CWHR M095 [ds2550],tiles
+CA-15302482,ca_15302482,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2105_cru/ImageServer,,,,California Quail Predicted Habitat - CWHR B140 [ds2105],tiles
+CA-835a2596,ca_835a2596,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2583_cru/ImageServer,,,,California Red-Backed Vole Predicted Habitat - CWHR M129 [ds2583],tiles
+CA-c82c48ec,ca_c82c48ec,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3335_cru/ImageServer,,,,California Red-Sided Gartersnake Predicted Habitat - CWHR R061d [ds3335],tiles
+CA-bae24acf,ca_bae24acf,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2025_cru/ImageServer,,,,California Red-legged Frog Predicted Habitat - CWHR A071 [ds2025],tiles
+CA-3c0eb6a3,ca_3c0eb6a3,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3236_cru/ImageServer,,,,California Ridgway's Rail Predicted Habitat - CWHR B144b [ds3236],tiles
+CA-a2c64168,ca_a2c64168,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2621_cru/ImageServer,,,,California Sea-Lion Predicted Habitat - CWHR M170 [ds2621],tiles
+CA-0daa0fdb,ca_0daa0fdb,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1981_cru/ImageServer,,,,California Slender Salamander Predicted Habitat - CWHR A014 [ds1981],tiles
+CA-4c852b44,ca_4c852b44,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3342_cru/ImageServer,,,,California Spotted Owl Predicted Habitat - CWHR B270b [ds3342],tiles
+CA-d19d8d71,ca_d19d8d71,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3319_cru/ImageServer,,,,California Tiger Salamander (CV DPS) Predicted Habitat - CWHR A001c [ds3319],tiles
+CA-d28f22a7,ca_d28f22a7,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3317_cru/ImageServer,,,,California Tiger Salamander (SBA DPS) Predicted Habitat - CWHR A001a [ds3317],tiles
+CA-8ec09460,ca_8ec09460,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3318_cru/ImageServer,,,,California Tiger Salamander (SON DPS) Predicted Habitat - CWHR A001b [ds3318],tiles
+CA-7d1891b3,ca_7d1891b3,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1968_cru/ImageServer,,,,California Tiger Salamander Predicted Habitat - CWHR A001 [ds1968],tiles
+CA-7693a51a,ca_7693a51a,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2317_cru/ImageServer,,,,California Towhee Predicted Habitat - CWHR B484 [ds2317],tiles
+CA-3a0271fa,ca_3a0271fa,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2004_cru/ImageServer,,,,California Treefrog Predicted Habitat - CWHR A038 [ds2004],tiles
+CA-304c53ba,ca_304c53ba,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2588_cru/ImageServer,,,,California Vole Predicted Habitat - CWHR M134 [ds2588],tiles
+CA-9c6a068b,ca_9c6a068b,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2200_cru/ImageServer,,,,Calliope Hummingbird Predicted Habitat - CWHR B289 [ds2200],tiles
+CA-b3cd9a75,ca_b3cd9a75,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2054_cru/ImageServer,,,,Canada Goose Predicted Habitat - CWHR B075 [ds2054],tiles
+CA-e54d97ae,ca_e54d97ae,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2065_cru/ImageServer,,,,Canvasback Predicted Habitat - CWHR B089 [ds2065],tiles
+CA-d4340f5e,ca_d4340f5e,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2490_cru/ImageServer,,,,Canyon Bat Predicted Habitat - CWHR M031 [ds2490],tiles
+CA-f3c22eff,ca_f3c22eff,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2572_cru/ImageServer,,,,Canyon Mouse Predicted Habitat - CWHR M118 [ds2572],tiles
+CA-1658bbd3,ca_1658bbd3,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2008_cru/ImageServer,,,,Cascades Frog Predicted Habitat - CWHR A042 [ds2008],tiles
+CA-15fe5e1e,ca_15fe5e1e,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2155_cru/ImageServer,,,,Caspian Tern Predicted Habitat - CWHR B227 [ds2155],tiles
+CA-701bea37,ca_701bea37,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2168_cru/ImageServer,,,,Cassin's Auklet Predicted Habitat - CWHR B244 [ds2168],tiles
+CA-66d0b99f,ca_66d0b99f,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2231_cru/ImageServer,,,,Cassin's Kingbird Predicted Habitat - CWHR B331 [ds2231],tiles
+CA-2a529930,ca_2a529930,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2044_cru/ImageServer,,,,Cattle Egret Predicted Habitat - CWHR B057 [ds2044],tiles
+CA-8c288103,ca_8c288103,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2483_cru/ImageServer,,,,Cave Myotis Predicted Habitat - CWHR M024 [ds2483],tiles
+CA-be57eebe,ca_be57eebe,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1983_cru/ImageServer,,,,Channel Islands Slender Salamander Predicted Habitat - CWHR A016 [ds1983],tiles
+CA-fe3d8af6,ca_fe3d8af6,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2519_cru/ImageServer,,,,Chaparral Chipmunk Predicted Habitat - CWHR M061 [ds2519],tiles
+CA-a7dfe1e6,ca_a7dfe1e6,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2555_cru/ImageServer,,,,Chisel-Toothed Kangaroo Predicted Habitat - CWHR M100 [ds2555],tiles
+CA-62da17bd,ca_62da17bd,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2060_cru/ImageServer,,,,Cinnamon Teal Predicted Habitat - CWHR B083 [ds2060],tiles
+CA-7272ae0a,ca_7272ae0a,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1987_cru/ImageServer,,,,Clouded Salamander Predicted Habitat - CWHR A021 [ds1987],tiles
+CA-3a8c5b99,ca_3a8c5b99,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2395_cru/ImageServer,,,,Coachella Valley Fringe-toed Lizard Predicted Habitat - CWHR R014 [ds2395],tiles
+CA-8579cd86,ca_8579cd86,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2432_cru/ImageServer,,,,Coachwhip Predicted Habitat - CWHR R052 [ds2432],tiles
+CA-aba4312c,ca_aba4312c,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2409_cru/ImageServer,,,,Coast Horned Lizard Predicted Habitat - CWHR R029 [ds2409],tiles
+CA-7ec0d7e5,ca_7ec0d7e5,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2476_cru/ImageServer,,,,Coast Mole Range Predicted Habitat - CWHR M017 [ds2476],tiles
+CA-95a3c077,ca_95a3c077,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1974_cru/ImageServer,,,,Coast Range Newt Predicted Habitat - CWHR A007 [ds1974],tiles
+CA-80fb6589,ca_80fb6589,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2011_cru/ImageServer,,,,Coastal Giant Salamander Predicted Habitat - CWHR A048 [ds2011],tiles
+CA-1e975d3f,ca_1e975d3f,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3425_cru/ImageServer,,,,Columbia Spotted Frog Predicted Habitat - CWHR A078 [ds3425],tiles
+CA-7cd25df5,ca_7cd25df5,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2111_cru/ImageServer,,,,Common Gallinule Predicted Habitat - CWHR B148 [ds2111],tiles
+CA-37abca4b,ca_37abca4b,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2441_cru/ImageServer,,,,Common Gartersnake Predicted Habitat - CWHR R061 [ds2441],tiles
+CA-49879903,ca_49879903,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2075_cru/ImageServer,,,,Common Goldeneye Predicted Habitat - CWHR B101 [ds2075],tiles
+CA-049aed13,ca_049aed13,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2175_cru/ImageServer,,,,Common Ground-dove Predicted Habitat - CWHR B257 [ds2175],tiles
+CA-157b3dc0,ca_157b3dc0,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2028_cru/ImageServer,,,,Common Loon Predicted Habitat - CWHR B003 [ds2028],tiles
+CA-ef666bbc,ca_ef666bbc,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2079_cru/ImageServer,,,,Common Merganser Predicted Habitat - CWHR B105 [ds2079],tiles
+CA-3ba21c50,ca_3ba21c50,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2163_cru/ImageServer,,,,Common Murre Predicted Habitat - CWHR B237 [ds2163],tiles
+CA-220cb85f,ca_220cb85f,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2593_cru/ImageServer,,,,Common Muskrat Predicted Habitat - CWHR M139 [ds2593],tiles
+CA-747ca4dc,ca_747ca4dc,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2191_cru/ImageServer,,,,Common Nighthawk Predicted Habitat - CWHR B276 [ds2191],tiles
+CA-a34c2b3b,ca_a34c2b3b,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2192_cru/ImageServer,,,,Common Poorwill Predicted Habitat - CWHR B277 [ds2192],tiles
+CA-3a465829,ca_3a465829,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2158_cru/ImageServer,,,,Common Tern Predicted Habitat - CWHR B231 [ds2158],tiles
+CA-9ed7832b,ca_9ed7832b,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2089_cru/ImageServer,,,,Cooper's Hawk Predicted Habitat - CWHR B116 [ds2089],tiles
+CA-0f963539,ca_0f963539,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3395_cru/ImageServer,,,,Cope's Leopard Lizard Predicted Habitat - CWHR R096 [ds3395],tiles
+CA-a9e799aa,ca_a9e799aa,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2199_cru/ImageServer,,,,Costa's Hummingbird Predicted Habitat - CWHR B288 [ds2199],tiles
+CA-9e40f778,ca_9e40f778,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1993_cru/ImageServer,,,,Couch's Spadefoot Predicted Habitat - CWHR A027 [ds1993],tiles
+CA-d9ebfa15,ca_d9ebfa15,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2597_cru/ImageServer,,,,Coyote Predicted Habitat - CWHR M146 [ds2597],tiles
+CA-3ecc0417,ca_3ecc0417,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2591_cru/ImageServer,,,,Creeping Vole Predicted Habitat - CWHR M137 [ds2591],tiles
+CA-06760630,ca_06760630,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2552_cru/ImageServer,,,,Dark Kangaroo Mouse Predicted Habitat - CWHR M097 [ds2552],tiles
+CA-39ae08e0,ca_39ae08e0,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2571_cru/ImageServer,,,,Deer Mouse Predicted Habitat - CWHR M117 [ds2571],tiles
+CA-a525534d,ca_a525534d,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1977_cru/ImageServer,,,,Del Norte Salamander Predicted Habitat - CWHR A010 [ds1977],tiles
+CA-09852819,ca_09852819,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3409_cru/ImageServer,,,,Desert Bighorn Sheep Predicted Habitat - CWHR M183a [ds3409],tiles
+CA-2e9a4d23,ca_2e9a4d23,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2563_cru/ImageServer,,,,Desert Kangaroo Rat Predicted Habitat - CWHR M109 [ds2563],tiles
+CA-b2b9dad9,ca_b2b9dad9,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2548_cru/ImageServer,,,,Desert Pocket Mouse Predicted Habitat - CWHR M093 [ds2548],tiles
+CA-e4a8c2aa,ca_e4a8c2aa,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2473_cru/ImageServer,,,,Desert Shrew Predicted Habitat - CWHR M014 [ds2473],tiles
+CA-71e5755c,ca_71e5755c,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3412_cru/ImageServer,,,,Desert Slender Salamander Predicted Habitat - CWHR A013a [ds3412],tiles
+CA-5bf7a991,ca_5bf7a991,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2580_cru/ImageServer,,,,Desert Woodrat Predicted Habitat - CWHR M126 [ds2580],tiles
+CA-0ad2b60e,ca_0ad2b60e,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2036_cru/ImageServer,,,,Double-Crested Cormorant Predicted Habitat - CWHR B044 [ds2036],tiles
+CA-e5fa2b1c,ca_e5fa2b1c,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2535_cru/ImageServer,,,,Douglas' Squirrel Predicted Habitat - CWHR M079 [ds2535],tiles
+CA-06fbf35d,ca_06fbf35d,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2213_cru/ImageServer,,,,Downy Woodpecker Predicted Habitat - CWHR B303 [ds2213],tiles
+CA-ebb79c4e,ca_ebb79c4e,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2138_cru/ImageServer,,,,Dunlin Predicted Habitat - CWHR B191 [ds2138],tiles
+CA-74f0d5ed,ca_74f0d5ed,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1976_cru/ImageServer,,,,Dunn's Salamander Predicted Habitat - CWHR A009 [ds1976],tiles
+CA-6cd934e2,ca_6cd934e2,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2223_cru/ImageServer,,,,Dusky Flycatcher Predicted Habitat - CWHR B318 [ds2223],tiles
+CA-9ea18f94,ca_9ea18f94,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2581_cru/ImageServer,,,,Dusky-Footed Woodrat Predicted Habitat - CWHR M127 [ds2581],tiles
+CA-4541f518,ca_4541f518,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2032_cru/ImageServer,,,,Eared Grebe Predicted Habitat - CWHR B009 [ds2032],tiles
+CA-138f2ac6,ca_138f2ac6,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2233_cru/ImageServer,,,,Eastern Kingbird Predicted Habitat - CWHR B334 [ds2233],tiles
+CA-9df8d50b,ca_9df8d50b,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2193_cru/ImageServer,,,,Eastern Whip-poor-will Predicted Habitat - CWHR B278 [ds2193],tiles
+CA-a7d93896,ca_a7d93896,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2157_cru/ImageServer,,,,Elegant Tern Predicted Habitat - CWHR B229 [ds2157],tiles
+CA-33b4f1d2,ca_33b4f1d2,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2183_cru/ImageServer,,,,Elf Owl Predicted Habitat - CWHR B268 [ds2183],tiles
+CA-789c06f8,ca_789c06f8,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2624_cru/ImageServer,,,,Elk Predicted Habitat - CWHR M177 [ds2624],tiles
+CA-f7d0c41b,ca_f7d0c41b,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1979_cru/ImageServer,,,,Ensatina Predicted Habitat - CWHR A012 [ds1979],tiles
+CA-32dff0f2,ca_32dff0f2,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2607_cru/ImageServer,,,,Ermine Predicted Habitat - CWHR M156 [ds2607],tiles
+CA-4a5bafe8,ca_4a5bafe8,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2063_cru/ImageServer,,,,Eurasian Wigeon Predicted Habitat - CWHR B086 [ds2063],tiles
+CA-f50a29f9,ca_f50a29f9,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3421_cru/ImageServer,,,,Fairview Slender Salamander Predicted Habitat - CWHR A073 [ds3421],tiles
+CA-efb15597,ca_efb15597,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2094_cru/ImageServer,,,,Ferruginous Hawk Predicted Habitat - CWHR B124 [ds2094],tiles
+CA-413527c5,ca_413527c5,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2606_cru/ImageServer,,,,Fisher Predicted Habitat - CWHR M155 [ds2606],tiles
+CA-431e726e,ca_431e726e,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2179_cru/ImageServer,,,,Flammulated Owl Predicted Habitat - CWHR B263 [ds2179],tiles
+CA-e5f16df5,ca_e5f16df5,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2466_cru/ImageServer,,,,Fog Shrew Predicted Habitat - CWHR M005 [ds2466],tiles
+CA-f187540f,ca_f187540f,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3353_cru/ImageServer,,,,Foothill Yellow-Legged Frog (Central Coast DPS) Predicted Habitat - CWHR A043d [ds3353],tiles
+CA-15e11a8d,ca_15e11a8d,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3351_cru/ImageServer,,,,Foothill Yellow-Legged Frog (Feather River DPS) Predicted Habitat - CWHR A043b [ds3351],tiles
+CA-be20e1d3,ca_be20e1d3,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3350_cru/ImageServer,,,,Foothill Yellow-Legged Frog (North Coast DPS) Predicted Habitat - CWHR A043a [ds3350],tiles
+CA-78284dd4,ca_78284dd4,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3352_cru/ImageServer,,,,Foothill Yellow-Legged Frog (North Sierra DPS) Predicted Habitat - CWHR A043c [ds3352],tiles
+CA-0c18f6c2,ca_0c18f6c2,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3355_cru/ImageServer,,,,Foothill Yellow-Legged Frog (South Coast DPS) Predicted Habitat - CWHR A043f [ds3355],tiles
+CA-384cf3ca,ca_384cf3ca,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3354_cru/ImageServer,,,,Foothill Yellow-Legged Frog (South Sierra DPS) Predicted Habitat - CWHR A043e [ds3354],tiles
+CA-3084c3d1,ca_3084c3d1,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2009_cru/ImageServer,,,,Foothill Yellow-legged Frog Predicted Habitat - CWHR A043 [ds2009],tiles
+CA-584e6788,ca_584e6788,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3415_cru/ImageServer,,,,Forest Sharp-Tailed Snake Predicted Habitat - CWHR R101 [ds3415],tiles
+CA-dc84229e,ca_dc84229e,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2365_cru/ImageServer,,,,Fork-Tailed Storm-Petrel Predicted Habitat - CWHR B579 [ds2365],tiles
+CA-2f835647,ca_2f835647,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2159_cru/ImageServer,,,,Forster's Tern Predicted Habitat - CWHR B233 [ds2159],tiles
+CA-ccf4a84a,ca_ccf4a84a,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2485_cru/ImageServer,,,,Fringed Myotis Predicted Habitat - CWHR M026 [ds2485],tiles
+CA-2420bd72,ca_2420bd72,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2048_cru/ImageServer,,,,Fulvous Whistling-Duck Predicted Habitat - CWHR B065 [ds2048],tiles
+CA-9bc9efe5,ca_9bc9efe5,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2014_cru/ImageServer,,,,Gabilan Mountains Slender Salamander Predicted Habitat - CWHR A056 [ds2014],tiles
+CA-681167d9,ca_681167d9,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2062_cru/ImageServer,,,,Gadwall Predicted Habitat - CWHR B085 [ds2062],tiles
+CA-057afec8,ca_057afec8,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2104_cru/ImageServer,,,,Gambel's Quail Predicted Habitat - CWHR B139 [ds2104],tiles
+CA-1d7cb052,ca_1d7cb052,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2560_cru/ImageServer,,,,Giant Kangaroo Rat Predicted Habitat - CWHR M106 [ds2560],tiles
+CA-50f1a3a9,ca_50f1a3a9,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2207_cru/ImageServer,,,,Gila Woodpecker Predicted Habitat - CWHR B297 [ds2207],tiles
+CA-43f20550,ca_43f20550,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2153_cru/ImageServer,,,,Glaucous-Winged Gull Predicted Habitat - CWHR B221 [ds2153],tiles
+CA-2474397b,ca_2474397b,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2096_cru/ImageServer,,,,Golden Eagle Predicted Habitat - CWHR B126 [ds2096],tiles
+CA-971adde3,ca_971adde3,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2533_cru/ImageServer,,,,Golden-Mantled Ground Squirrel Predicted Habitat - CWHR M075 [ds2533],tiles
+CA-b9db0144,ca_b9db0144,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2224_cru/ImageServer,,,,Gray Flycatcher Predicted Habitat - CWHR B319 [ds2224],tiles
+CA-d03e1969,ca_d03e1969,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2600_cru/ImageServer,,,,Gray Fox Predicted Habitat - CWHR M149 [ds2600],tiles
+CA-112b2874,ca_112b2874,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3312_cru/ImageServer,,,,Gray-headed Pika Predicted Habitat - CWHR M043a [ds3312],tiles
+CA-6086056f,ca_6086056f,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2544_cru/ImageServer,,,,Great Basin Pocket Mouse Predicted Habitat - CWHR M088 [ds2544],tiles
+CA-9aec73f8,ca_9aec73f8,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1995_cru/ImageServer,,,,Great Basin Spadefoot Predicted Habitat - CWHR A029 [ds1995],tiles
+CA-46016377,ca_46016377,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2041_cru/ImageServer,,,,Great Blue Heron Predicted Habitat - CWHR B051 [ds2041],tiles
+CA-11e16fc9,ca_11e16fc9,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2042_cru/ImageServer,,,,Great Egret Predicted Habitat - CWHR B052 [ds2042],tiles
+CA-66736636,ca_66736636,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2186_cru/ImageServer,,,,Great Gray Owl Predicted Habitat - CWHR B271 [ds2186],tiles
+CA-3ffa3299,ca_3ffa3299,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2181_cru/ImageServer,,,,Great Horned Owl Predicted Habitat - CWHR B265 [ds2181],tiles
+CA-85a6f689,ca_85a6f689,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2003_cru/ImageServer,,,,Great Plains Toad Predicted Habitat - CWHR A037 [ds2003],tiles
+CA-20f1c947,ca_20f1c947,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2177_cru/ImageServer,,,,Greater Roadrunner Predicted Habitat - CWHR B260 [ds2177],tiles
+CA-3eacf085,ca_3eacf085,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2103_cru/ImageServer,,,,Greater Sage-grouse Predicted Habitat - CWHR B137 [ds2103],tiles
+CA-2d140846,ca_2d140846,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3234_cru/ImageServer,,,,Greater Sandhill Crane Predicted Habitat - CWHR B150A [ds3234],tiles
+CA-d524d3e4,ca_d524d3e4,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2068_cru/ImageServer,,,,Greater Scaup Predicted Habitat - CWHR B093 [ds2068],tiles
+CA-4940ab8b,ca_4940ab8b,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2050_cru/ImageServer,,,,Greater White-Fronted Goose Predicted Habitat - CWHR B070 [ds2050],tiles
+CA-7d3e2c21,ca_7d3e2c21,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2122_cru/ImageServer,,,,Greater Yellowlegs Predicted Habitat - CWHR B165 [ds2122],tiles
+CA-2c70a67e,ca_2c70a67e,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2045_cru/ImageServer,,,,Green Heron Predicted Habitat - CWHR B058 [ds2045],tiles
+CA-1c974a4e,ca_1c974a4e,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2056_cru/ImageServer,,,,Green-Winged Teal Predicted Habitat - CWHR B077 [ds2056],tiles
+CA-f462c4fc,ca_f462c4fc,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3422_cru/ImageServer,,,,Greenhorn Mountains Slender Salamander Predicted Habitat - CWHR A074 [ds3422],tiles
+CA-f64960e9,ca_f64960e9,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3419_cru/ImageServer,,,,Gregarious Slender Salamander Predicted Habitat - CWHR A064 [ds3419],tiles
+CA-9870a510,ca_9870a510,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2154_cru/ImageServer,,,,Gull-billed Tern Predicted Habitat - CWHR B226 [ds2154],tiles
+CA-7e8b0566,ca_7e8b0566,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2214_cru/ImageServer,,,,Hairy Woodpecker Predicted Habitat - CWHR B304 [ds2214],tiles
+CA-f220581b,ca_f220581b,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2222_cru/ImageServer,,,,Hammond's Flycatcher Predicted Habitat - CWHR B317 [ds2222],tiles
+CA-88c04e6c,ca_88c04e6c,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2622_cru/ImageServer,,,,Harbor Seal Predicted Habitat - CWHR M171 [ds2622],tiles
+CA-472b432c,ca_472b432c,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2070_cru/ImageServer,,,,Harlequin Duck Predicted Habitat - CWHR B096 [ds2070],tiles
+CA-5ce21bc2,ca_5ce21bc2,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2584_cru/ImageServer,,,,Heather Vole Predicted Habitat - CWHR M130 [ds2584],tiles
+CA-2f714f63,ca_2f714f63,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2145_cru/ImageServer,,,,Heermann's Gull Predicted Habitat - CWHR B212 [ds2145],tiles
+CA-e264877f,ca_e264877f,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2558_cru/ImageServer,,,,Heermann's Kangaroo Rat Predicted Habitat - CWHR M104 [ds2558],tiles
+CA-ce6c994a,ca_ce6c994a,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2019_cru/ImageServer,,,,Hell Hollow Slender Salamander Predicted Habitat - CWHR A062 [ds2019],tiles
+CA-12a5924e,ca_12a5924e,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2149_cru/ImageServer,,,,Herring Gull Predicted Habitat - CWHR B216 [ds2149],tiles
+CA-3bef9974,ca_3bef9974,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2577_cru/ImageServer,,,,Hispid Cotton Rat Predicted Habitat - CWHR M123 [ds2577],tiles
+CA-f7a7c8ee,ca_f7a7c8ee,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2493_cru/ImageServer,,,,Hoary Bat Predicted Habitat - CWHR M034 [ds2493],tiles
+CA-ee75e1ff,ca_ee75e1ff,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2479_cru/ImageServer,,,,Hog-Nosed Bat Predicted Habitat - CWHR M020 [ds2479],tiles
+CA-3b1f90d1,ca_3b1f90d1,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2078_cru/ImageServer,,,,Hooded Merganser Predicted Habitat - CWHR B104 [ds2078],tiles
+CA-31119e81,ca_31119e81,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2030_cru/ImageServer,,,,Horned Grebe Predicted Habitat - CWHR B007 [ds2030],tiles
+CA-4e979ed6,ca_4e979ed6,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3416_cru/ImageServer,,,,Iceland Gull Predicted Habitat - CWHR B217 [ds3416],tiles
+CA-7dc4606a,ca_7dc4606a,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2174_cru/ImageServer,,,,Inca Dove Predicted Habitat - CWHR B256 [ds2174],tiles
+CA-3e4b0107,ca_3e4b0107,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2383_cru/ImageServer,,,,Indigo Bunting Predicted Habitat - CWHR B809 [ds2383],tiles
+CA-99127951,ca_99127951,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3237_cru/ImageServer,,,,Inyo California Towhee Predicted Habitat - CWHR B484A [ds3237],tiles
+CA-f42b5d75,ca_f42b5d75,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3281_cru/ImageServer,,,,Inyo Mountains Slender Salamander Predicted Habitat - CWHR A019 [ds3281],tiles
+CA-7ed247d1,ca_7ed247d1,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2468_cru/ImageServer,,,,Inyo Shrew Predicted Habitat - CWHR M008 [ds2468],tiles
+CA-49b265f6,ca_49b265f6,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2601_cru/ImageServer,,,,Island Fox Predicted Habitat - CWHR M150 [ds2601],tiles
+CA-a7236816,ca_a7236816,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2362_cru/ImageServer,,,,Juniper Titmouse Predicted Habitat - CWHR B552 [ds2362],tiles
+CA-b8f1e527,ca_b8f1e527,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1984_cru/ImageServer,,,,Kern Canyon Slender Salamander Predicted Habitat - CWHR A017 [ds1984],tiles
+CA-e79f50f7,ca_e79f50f7,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2020_cru/ImageServer,,,,Kern Plateau Salamander Predicted Habitat - CWHR A063 [ds2020],tiles
+CA-4ee2e0c0,ca_4ee2e0c0,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2117_cru/ImageServer,,,,Killdeer Predicted Habitat - CWHR B158 [ds2117],tiles
+CA-865c6794,ca_865c6794,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2018_cru/ImageServer,,,,Kings River Slender Salamander Predicted Habitat - CWHR A060 [ds2018],tiles
+CA-4424777d,ca_4424777d,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2599_cru/ImageServer,,,,Kit Fox Predicted Habitat - CWHR M148 [ds2599],tiles
+CA-06317074,ca_06317074,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2211_cru/ImageServer,,,,Ladder-Backed Woodpecker Predicted Habitat - CWHR B301 [ds2211],tiles
+CA-754f965e,ca_754f965e,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3338_cru/ImageServer,,,,Large-Blotched Salamander Predicted Habitat - CWHR A012b [ds3338],tiles
+CA-30c9907e,ca_30c9907e,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2366_cru/ImageServer,,,,Leach's Storm-Petrel Predicted Habitat - CWHR B580 [ds2366],tiles
+CA-1da786b7,ca_1da786b7,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3340_cru/ImageServer,,,,Least Bell's Vireo Predicted Habitat - CWHR B413b [ds3340],tiles
+CA-a99e03c0,ca_a99e03c0,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2040_cru/ImageServer,,,,Least Bittern Predicted Habitat - CWHR B050 [ds2040],tiles
+CA-1a3e27c2,ca_1a3e27c2,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2512_cru/ImageServer,,,,Least Chipmunk Predicted Habitat - CWHR M054 [ds2512],tiles
+CA-8d7997fe,ca_8d7997fe,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2136_cru/ImageServer,,,,Least Sandpiper Predicted Habitat - CWHR B185 [ds2136],tiles
+CA-b3b7c2e6,ca_b3b7c2e6,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2160_cru/ImageServer,,,,Least Tern Predicted Habitat - CWHR B234 [ds2160],tiles
+CA-71ffa141,ca_71ffa141,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2190_cru/ImageServer,,,,Lesser Nighthawk Predicted Habitat - CWHR B275 [ds2190],tiles
+CA-ab0f9666,ca_ab0f9666,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3235_cru/ImageServer,,,,Lesser Sandhill Crane Predicted Habitat - CWHR B150B [ds3235],tiles
+CA-9fc02e11,ca_9fc02e11,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2069_cru/ImageServer,,,,Lesser Scaup Predicted Habitat - CWHR B094 [ds2069],tiles
+CA-debb35a8,ca_debb35a8,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2016_cru/ImageServer,,,,Lesser Slender Salamander Predicted Habitat - CWHR A058 [ds2016],tiles
+CA-e4ec0c2b,ca_e4ec0c2b,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2123_cru/ImageServer,,,,Lesser Yellowlegs Predicted Habitat - CWHR B166 [ds2123],tiles
+CA-7fc07ed4,ca_7fc07ed4,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2205_cru/ImageServer,,,,Lewis's Woodpecker Predicted Habitat - CWHR B294 [ds2205],tiles
+CA-9ee24721,ca_9ee24721,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3306_cru/ImageServer,,,,Light-footed Ridgway's Rail Predicted Habitat - CWHR B144a [ds3306],tiles
+CA-736506cd,ca_736506cd,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1991_cru/ImageServer,,,,Limestone Salamander Predicted Habitat - CWHR A025 [ds1991],tiles
+CA-4e93c39e,ca_4e93c39e,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2480_cru/ImageServer,,,,Little Brown Bat Predicted Habitat - CWHR M021 [ds2480],tiles
+CA-19926ef4,ca_19926ef4,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2542_cru/ImageServer,,,,Little Pocket Mouse Predicted Habitat - CWHR M086 [ds2542],tiles
+CA-7b1f2ad1,ca_7b1f2ad1,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2521_cru/ImageServer,,,,Lodgepole Chipmunk Predicted Habitat - CWHR M063 [ds2521],tiles
+CA-32c6cd55,ca_32c6cd55,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2128_cru/ImageServer,,,,Long-Billed Curlew Predicted Habitat - CWHR B173 [ds2128],tiles
+CA-421fb8d1,ca_421fb8d1,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2141_cru/ImageServer,,,,Long-Billed Dowitcher Predicted Habitat - CWHR B197 [ds2141],tiles
+CA-22c68a67,ca_22c68a67,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2520_cru/ImageServer,,,,Long-Eared Chipmunk Predicted Habitat - CWHR M062 [ds2520],tiles
+CA-a3504199,ca_a3504199,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2484_cru/ImageServer,,,,Long-Eared Myotis Predicted Habitat - CWHR M025 [ds2484],tiles
+CA-3c8ae400,ca_3c8ae400,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2486_cru/ImageServer,,,,Long-Legged Myotis Predicted Habitat - CWHR M027 [ds2486],tiles
+CA-34dda5c4,ca_34dda5c4,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2071_cru/ImageServer,,,,Long-Tailed Duck Predicted Habitat - CWHR B097 [ds2071],tiles
+CA-804e77f3,ca_804e77f3,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2546_cru/ImageServer,,,,Long-Tailed Pocket Mouse Predicted Habitat - CWHR M091 [ds2546],tiles
+CA-d71d536a,ca_d71d536a,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2590_cru/ImageServer,,,,Long-Tailed Vole Predicted Habitat - CWHR M136 [ds2590],tiles
+CA-649a7c1c,ca_649a7c1c,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2608_cru/ImageServer,,,,Long-Tailed Weasel Predicted Habitat - CWHR M157 [ds2608],tiles
+CA-fa21261e,ca_fa21261e,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1970_cru/ImageServer,,,,Long-Toed Salamander Predicted Habitat - CWHR A003 [ds1970],tiles
+CA-30b7748c,ca_30b7748c,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2187_cru/ImageServer,,,,Long-eared Owl Predicted Habitat - CWHR B272 [ds2187],tiles
+CA-ab5b1691,ca_ab5b1691,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2300_cru/ImageServer,,,,Lucy's Warbler Predicted Habitat - CWHR B428 [ds2300],tiles
+CA-e9d868a2,ca_e9d868a2,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2057_cru/ImageServer,,,,Mallard Predicted Habitat - CWHR B079 [ds2057],tiles
+CA-e793676c,ca_e793676c,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2129_cru/ImageServer,,,,Marbled Godwit Predicted Habitat - CWHR B176 [ds2129],tiles
+CA-ab4eedc7,ca_ab4eedc7,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2165_cru/ImageServer,,,,Marbled Murrelet Predicted Habitat - CWHR B240 [ds2165],tiles
+CA-89a0ac2b,ca_89a0ac2b,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2470_cru/ImageServer,,,,Marsh Shrew Predicted Habitat - CWHR M011 [ds2470],tiles
+CA-830facaa,ca_830facaa,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2540_cru/ImageServer,,,,Mazama Pocket Gopher Predicted Habitat - CWHR M084 [ds2540],tiles
+CA-69c2c6c3,ca_69c2c6c3,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2098_cru/ImageServer,,,,Merlin Predicted Habitat - CWHR B128 [ds2098],tiles
+CA-58d72489,ca_58d72489,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2518_cru/ImageServer,,,,Merriam's Chipmunk Predicted Habitat - CWHR M060 [ds2518],tiles
+CA-8134c634,ca_8134c634,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2564_cru/ImageServer,,,,Merriam's Kangaroo Rat Predicted Habitat - CWHR M110 [ds2564],tiles
+CA-98a2da78,ca_98a2da78,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2472_cru/ImageServer,,,,Merriam's Shrew Predicted Habitat - CWHR M013 [ds2472],tiles
+CA-f76fe8c5,ca_f76fe8c5,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2146_cru/ImageServer,,,,Mew Gull Predicted Habitat - CWHR B213 [ds2146],tiles
+CA-d8fb3729,ca_d8fb3729,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2531_cru/ImageServer,,,,Mohave Ground Squirrel Predicted Habitat - CWHR M073 [ds2531],tiles
+CA-d89f8f2f,ca_d89f8f2f,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2465_cru/ImageServer,,,,Montane Shrew Predicted Habitat - CWHR M004 [ds2465],tiles
+CA-b1e17c73,ca_b1e17c73,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2587_cru/ImageServer,,,,Montane Vole Predicted Habitat - CWHR M133 [ds2587],tiles
+CA-a27188b6,ca_a27188b6,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1989_cru/ImageServer,,,,Mount Lyell Salamander Predicted Habitat - CWHR A023 [ds1989],tiles
+CA-a145f841,ca_a145f841,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2510_cru/ImageServer,,,,Mountain Beaver Predicted Habitat - CWHR M052 [ds2510],tiles
+CA-c847c8d9,ca_c847c8d9,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2616_cru/ImageServer,,,,Mountain Lion Predicted Habitat - CWHR M165 [ds2616],tiles
+CA-22bb1221,ca_22bb1221,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2118_cru/ImageServer,,,,Mountain Plover Predicted Habitat - CWHR B159 [ds2118],tiles
+CA-70c29334,ca_70c29334,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2541_cru/ImageServer,,,,Mountain Pocket Gopher Predicted Habitat - CWHR M085 [ds2541],tiles
+CA-7f1d4eed,ca_7f1d4eed,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2106_cru/ImageServer,,,,Mountain Quail Predicted Habitat - CWHR B141 [ds2106],tiles
+CA-afce381f,ca_afce381f,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2173_cru/ImageServer,,,,Mourning Dove Predicted Habitat - CWHR B255 [ds2173],tiles
+CA-b3fcfec2,ca_b3fcfec2,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2463_cru/ImageServer,,,,Mt. Lyell Shrew Predicted Habitat - CWHR M002 [ds2463],tiles
+CA-1b2512b8,ca_1b2512b8,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2625_cru/ImageServer,,,,Mule Deer Predicted Habitat - CWHR M181 [ds2625],tiles
+CA-1644bbad,ca_1644bbad,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2556_cru/ImageServer,,,,Narrow-Faced Kangaroo Rat Predicted Habitat - CWHR M102 [ds2556],tiles
+CA-3ab2c885,ca_3ab2c885,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2298_cru/ImageServer,,,,Nashville Warbler Predicted Habitat - CWHR B426 [ds2298],tiles
+CA-259f7755,ca_259f7755,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2526_cru/ImageServer,,,,Nelson's Antelope Ground Squirrel Predicted Habitat - CWHR M068 [ds2526],tiles
+CA-906fb9ca,ca_906fb9ca,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2596_cru/ImageServer,,,,North American Porcupine Predicted Habitat - CWHR M145 [ds2596],tiles
+CA-452ed0de,ca_452ed0de,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2620_cru/ImageServer,,,,Northern (Steller) Sea-Lion Predicted Habitat - CWHR M169 [ds2620],tiles
+CA-6295e4da,ca_6295e4da,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2623_cru/ImageServer,,,,Northern Elephant Seal Predicted Habitat - CWHR M173 [ds2623],tiles
+CA-768b4fe4,ca_768b4fe4,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2217_cru/ImageServer,,,,Northern Flicker Predicted Habitat - CWHR B307 [ds2217],tiles
+CA-e9c85465,ca_e9c85465,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2536_cru/ImageServer,,,,Northern Flying Squirrel Predicted Habitat - CWHR M080 [ds2536],tiles
+CA-4f08ae1f,ca_4f08ae1f,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2618_cru/ImageServer,,,,Northern Fur-Seal Predicted Habitat - CWHR M167 [ds2618],tiles
+CA-3705879d,ca_3705879d,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2575_cru/ImageServer,,,,Northern Grasshopper Mouse Predicted Habitat - CWHR M121 [ds2575],tiles
+CA-3fc2fd50,ca_3fc2fd50,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2087_cru/ImageServer,,,,Northern Harrier Predicted Habitat - CWHR B114 [ds2087],tiles
+CA-60bd7b0d,ca_60bd7b0d,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2058_cru/ImageServer,,,,Northern Pintail Predicted Habitat - CWHR B080 [ds2058],tiles
+CA-0842bb5e,ca_0842bb5e,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2539_cru/ImageServer,,,,Northern Pocket Gopher Predicted Habitat - CWHR M083 [ds2539],tiles
+CA-8423c356,ca_8423c356,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2182_cru/ImageServer,,,,Northern Pygmy Owl Predicted Habitat - CWHR B267 [ds2182],tiles
+CA-0f90fd2d,ca_0f90fd2d,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2006_cru/ImageServer,,,,Northern Red-legged Frog Predicted Habitat - CWHR A040 [ds2006],tiles
+CA-53ec9d6e,ca_53ec9d6e,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2614_cru/ImageServer,,,,Northern River Otter Predicted Habitat - CWHR M163 [ds2614],tiles
+CA-6ae39efe,ca_6ae39efe,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2426_cru/ImageServer,,,,Northern Rubber Boa Predicted Habitat - CWHR R046a [ds2426],tiles
+CA-de146752,ca_de146752,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2189_cru/ImageServer,,,,Northern Saw-whet Owl Predicted Habitat - CWHR B274 [ds2189],tiles
+CA-4797bfda,ca_4797bfda,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2061_cru/ImageServer,,,,Northern Shoveler Predicted Habitat - CWHR B084 [ds2061],tiles
+CA-82a9ac5c,ca_82a9ac5c,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3341_cru/ImageServer,,,,Northern Spotted Owl Predicted Habitat - CWHR B270a [ds3341],tiles
+CA-25e20649,ca_25e20649,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2427_cru/ImageServer,,,,Northern Three-Lined Boa Predicted Habitat - CWHR R105 [ds2427],tiles
+CA-45a43434,ca_45a43434,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1969_cru/ImageServer,,,,Northwestern Salamander Predicted Habitat - CWHR A002 [ds1969],tiles
+CA-1d8ad92f,ca_1d8ad92f,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2505_cru/ImageServer,,,,Nuttall's Cottontail Predicted Habitat - CWHR M046 [ds2505],tiles
+CA-928d67b1,ca_928d67b1,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2212_cru/ImageServer,,,,Nuttall's Woodpecker Predicted Habitat - CWHR B302 [ds2212],tiles
+CA-e668b646,ca_e668b646,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2219_cru/ImageServer,,,,Olive-sided Flycatcher Predicted Habitat - CWHR B309 [ds2219],tiles
+CA-9d4e98f9,ca_9d4e98f9,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2297_cru/ImageServer,,,,Orange-Crowned Warbler Predicted Habitat - CWHR B425 [ds2297],tiles
+CA-73dd888c,ca_73dd888c,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3314_cru/ImageServer,,,,Orange-Throated Whiptail Predicted Habitat - CWHR R038a [ds3314],tiles
+CA-447e346c,ca_447e346c,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2554_cru/ImageServer,,,,Ord's Kangaroo Rat Predicted Habitat - CWHR M099 [ds2554],tiles
+CA-8889b2f2,ca_8889b2f2,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2007_cru/ImageServer,,,,Oregon Spotted Frog Predicted Habitat - CWHR A041 [ds2007],tiles
+CA-5d2086d4,ca_5d2086d4,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2467_cru/ImageServer,,,,Ornate Shrew Predicted Habitat - CWHR M006 [ds2467],tiles
+CA-3e73de7e,ca_3e73de7e,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2084_cru/ImageServer,,,,Osprey Predicted Habitat - CWHR B110 [ds2084],tiles
+CA-3cefbabf,ca_3cefbabf,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2595_cru/ImageServer,,,,Pacific Jumping Mouse Predicted Habitat - CWHR M144 [ds2595],tiles
+CA-e1f570cf,ca_e1f570cf,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2027_cru/ImageServer,,,,Pacific Loon Predicted Habitat - CWHR B002 [ds2027],tiles
+CA-59b89898,ca_59b89898,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2605_cru/ImageServer,,,,Pacific Marten Predicted Habitat - CWHR M154 [ds2605],tiles
+CA-c06adbcf,ca_c06adbcf,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1992_cru/ImageServer,,,,Pacific Tailed Frog Predicted Habitat - CWHR A026 [ds1992],tiles
+CA-3bd7824d,ca_3bd7824d,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2005_cru/ImageServer,,,,Pacific Treefrog Predicted Habitat - CWHR A039 [ds2005],tiles
+CA-994805e4,ca_994805e4,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2225_cru/ImageServer,,,,Pacific-Slope Flycatcher Predicted Habitat - CWHR B320 [ds2225],tiles
+CA-e419aebb,ca_e419aebb,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2553_cru/ImageServer,,,,Pale Kangaroo Mouse Predicted Habitat - CWHR M098 [ds2553],tiles
+CA-710aae8a,ca_710aae8a,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2497_cru/ImageServer,,,,Pallid Bat Predicted Habitat - CWHR M038 [ds2497],tiles
+CA-155e67c5,ca_155e67c5,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2522_cru/ImageServer,,,,Panamint Chipmunk Predicted Habitat - CWHR M064 [ds2522],tiles
+CA-d7c305c6,ca_d7c305c6,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2561_cru/ImageServer,,,,Panamint Kangaroo Rat Predicted Habitat - CWHR M107 [ds2561],tiles
+CA-d606630c,ca_d606630c,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2038_cru/ImageServer,,,,Pelagic Cormorant Predicted Habitat - CWHR B047 [ds2038],tiles
+CA-8e582944,ca_8e582944,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3410_cru/ImageServer,,,,Peninsular Bighorn Sheep Predicted Habitat - CWHR M183b [ds3410],tiles
+CA-f54220c3,ca_f54220c3,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2099_cru/ImageServer,,,,Peregrine Falcon Predicted Habitat - CWHR B129 [ds2099],tiles
+CA-c4f75e85,ca_c4f75e85,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2029_cru/ImageServer,,,,Pied-billed Grebe Predicted Habitat - CWHR B006 [ds2029],tiles
+CA-85a0fad5,ca_85a0fad5,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2164_cru/ImageServer,,,,Pigeon Guillemot Predicted Habitat - CWHR B239 [ds2164],tiles
+CA-e8cc4134,ca_e8cc4134,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2218_cru/ImageServer,,,,Pileated Woodpecker Predicted Habitat - CWHR B308 [ds2218],tiles
+CA-e4da7213,ca_e4da7213,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2574_cru/ImageServer,,,,Pinyon Mouse Predicted Habitat - CWHR M120 [ds2574],tiles
+CA-b3439f8a,ca_b3439f8a,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2527_cru/ImageServer,,,,Piute Ground Squirrel Predicted Habitat - CWHR M069 [ds2527],tiles
+CA-3de788bf,ca_3de788bf,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2499_cru/ImageServer,,,,Pocketed Free-Tailed Bat Predicted Habitat - CWHR M040 [ds2499],tiles
+CA-7c318cc9,ca_7c318cc9,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2100_cru/ImageServer,,,,Prairie Falcon Predicted Habitat - CWHR B131 [ds2100],tiles
+CA-629494de,ca_629494de,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2626_cru/ImageServer,,,,Pronghorn Predicted Habitat - CWHR M182 [ds2626],tiles
+CA-28ca0027,ca_28ca0027,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2503_cru/ImageServer,,,,Pygmy Rabbit Predicted Habitat - CWHR M044 [ds2503],tiles
+CA-37a9d52f,ca_37a9d52f,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2604_cru/ImageServer,,,,Raccoon Predicted Habitat - CWHR M153 [ds2604],tiles
+CA-ee668681,ca_ee668681,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2598_cru/ImageServer,,,,Red Fox Predicted Habitat - CWHR M147 [ds2598],tiles
+CA-1f6cc217,ca_1f6cc217,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2133_cru/ImageServer,,,,Red Knot Predicted Habitat - CWHR B180 [ds2133],tiles
+CA-87aafbc4,ca_87aafbc4,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1975_cru/ImageServer,,,,Red-Bellied Newt Predicted Habitat - CWHR A008 [ds1975],tiles
+CA-9c0f7d7f,ca_9c0f7d7f,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2080_cru/ImageServer,,,,Red-Breasted Merganser Predicted Habitat - CWHR B106 [ds2080],tiles
+CA-076e85b1,ca_076e85b1,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2209_cru/ImageServer,,,,Red-Breasted Sapsucker Predicted Habitat - CWHR B299 [ds2209],tiles
+CA-1346be71,ca_1346be71,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2208_cru/ImageServer,,,,Red-Naped Sapsucker Predicted Habitat - CWHR B298 [ds2208],tiles
+CA-b79f6176,ca_b79f6176,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2031_cru/ImageServer,,,,Red-Necked Grebe Predicted Habitat - CWHR B008 [ds2031],tiles
+CA-8ab8a543,ca_8ab8a543,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2091_cru/ImageServer,,,,Red-Shouldered Hawk Predicted Habitat - CWHR B119 [ds2091],tiles
+CA-c244b596,ca_c244b596,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2002_cru/ImageServer,,,,Red-Spotted Toad Predicted Habitat - CWHR A036 [ds2002],tiles
+CA-9f78c003,ca_9f78c003,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2093_cru/ImageServer,,,,Red-Tailed Hawk Predicted Habitat - CWHR B123 [ds2093],tiles
+CA-21b8d788,ca_21b8d788,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2026_cru/ImageServer,,,,Red-Throated Loon Predicted Habitat - CWHR B001 [ds2026],tiles
+CA-6f66bcc4,ca_6f66bcc4,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2066_cru/ImageServer,,,,Redhead Predicted Habitat - CWHR B090 [ds2066],tiles
+CA-48d9836f,ca_48d9836f,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2514_cru/ImageServer,,,,Redwood Chipmunk Predicted Habitat - CWHR M056 [ds2514],tiles
+CA-46d76277,ca_46d76277,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2012_cru/ImageServer,,,,Relictual Slender Salamander Predicted Habitat - CWHR A049 [ds2012],tiles
+CA-2d7a9fff,ca_2d7a9fff,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2169_cru/ImageServer,,,,Rhinoceros Auklet Predicted Habitat - CWHR B247 [ds2169],tiles
+CA-e2e90e30,ca_e2e90e30,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2108_cru/ImageServer,,,,Ridgway's Rail Predicted Habitat - CWHR B144 [ds2108],tiles
+CA-bb9bff03,ca_bb9bff03,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2147_cru/ImageServer,,,,Ring-Billed Gull Predicted Habitat - CWHR B214 [ds2147],tiles
+CA-d8f4904e,ca_d8f4904e,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2067_cru/ImageServer,,,,Ring-Necked Predicted Habitat - CWHR B091 [ds2067],tiles
+CA-3a679aac,ca_3a679aac,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3397_cru/ImageServer,,,,Ring-necked Pheasant Predicted Habitat - CWHR B133 [ds3397],tiles
+CA-674cea33,ca_674cea33,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2603_cru/ImageServer,,,,Ringtail Range Predicted Habitat - CWHR M152 [ds2603],tiles
+CA-880cfc89,ca_880cfc89,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3238_cru/ImageServer,,,,Riparian Brush Rabbit Predicted Habitat - CWHR M045a [ds3238],tiles
+CA-915f332b,ca_915f332b,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2137_cru/ImageServer,,,,Rock Sandpiper Predicted Habitat - CWHR B190 [ds2137],tiles
+CA-dcf275a4,ca_dcf275a4,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2529_cru/ImageServer,,,,Rock Squirrel Predicted Habitat - CWHR M071 [ds2529],tiles
+CA-c58e1465,ca_c58e1465,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2052_cru/ImageServer,,,,Ross's Goose Predicted Habitat - CWHR B072 [ds2052],tiles
+CA-3742926a,ca_3742926a,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2095_cru/ImageServer,,,,Rough-Legged Hawk Predicted Habitat - CWHR B125 [ds2095],tiles
+CA-9b852442,ca_9b852442,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1973_cru/ImageServer,,,,Rough-Skinned Newt Predicted Habitat - CWHR A006 [ds1973],tiles
+CA-fd88a2f1,ca_fd88a2f1,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2532_cru/ImageServer,,,,Round-Tailed Ground Squirrel Predicted Habitat - CWHR M074 [ds2532],tiles
+CA-df7cbddd,ca_df7cbddd,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2156_cru/ImageServer,,,,Royal Tern Predicted Habitat - CWHR B228 [ds2156],tiles
+CA-ed05a066,ca_ed05a066,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3316_cru/ImageServer,,,,Rubber Boa Predicted Habitat - CWHR R046 [ds3316],tiles
+CA-73199262,ca_73199262,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2081_cru/ImageServer,,,,Ruddy Duck Predicted Habitat - CWHR B107 [ds2081],tiles
+CA-66ccef28,ca_66ccef28,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2130_cru/ImageServer,,,,Ruddy Turnstone Predicted Habitat - CWHR B177 [ds2130],tiles
+CA-c1f63ab7,ca_c1f63ab7,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2102_cru/ImageServer,,,,Ruffed Grouse Predicted Habitat - CWHR B136 [ds2102],tiles
+CA-b6d2c9dc,ca_b6d2c9dc,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2202_cru/ImageServer,,,,Rufous Hummingbird Predicted Habitat - CWHR B291 [ds2202],tiles
+CA-8f2da1f4,ca_8f2da1f4,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3408_cru/ImageServer,,,,Sacramento Valley Red Fox Predicted Habitat - CWHR M147b [ds3408],tiles
+CA-bcf8c0fc,ca_bcf8c0fc,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2592_cru/ImageServer,,,,Sagebrush Vole Predicted Habitat - CWHR M138 [ds2592],tiles
+CA-73ec86b4,ca_73ec86b4,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2568_cru/ImageServer,,,,Salt-Marsh Harvest Mouse Predicted Habitat - CWHR M114 [ds2568],tiles
+CA-0cc9c6ae,ca_0cc9c6ae,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3299_cru/ImageServer,,,,San Clemente Island Fox Predicted Habitat - CWHR M150b [ds3299],tiles
+CA-75d912fc,ca_75d912fc,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2549_cru/ImageServer,,,,San Diego Pocket Mouse Predicted Habitat - CWHR M094 [ds2549],tiles
+CA-6fb14b8a,ca_6fb14b8a,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3333_cru/ImageServer,,,,San Francisco Gartersnake Predicted Habitat - CWHR R061b [ds3333],tiles
+CA-568db6f0,ca_568db6f0,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2013_cru/ImageServer,,,,San Gabriel Slender Salamander Predicted Habitat - CWHR A053 [ds2013],tiles
+CA-6c8dab0e,ca_6c8dab0e,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2543_cru/ImageServer,,,,San Joaquin Pocket Mouse Predicted Habitat - CWHR M087 [ds2543],tiles
+CA-c4e50ca5,ca_c4e50ca5,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2565_cru/ImageServer,,,,San Joaquin Valley Kangaroo Rat Predicted Habitat - CWHR M111 [ds2565],tiles
+CA-c448b331,ca_c448b331,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3301_cru/ImageServer,,,,San Miguel Island Fox Predicted Habitat - CWHR M150d [ds3301],tiles
+CA-976b00ef,ca_976b00ef,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3300_cru/ImageServer,,,,San Nicolas Island Fox Predicted Habitat - CWHR M150c [ds3300],tiles
+CA-1ac8e2b8,ca_1ac8e2b8,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2017_cru/ImageServer,,,,San Simeon Slender Salamander Predicted Habitat - CWHR A059 [ds2017],tiles
+CA-88b6746c,ca_88b6746c,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2134_cru/ImageServer,,,,Sanderling Predicted Habitat - CWHR B181 [ds2134],tiles
+CA-eb85d92f,ca_eb85d92f,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2113_cru/ImageServer,,,,Sandhill Crane Predicted Habitat - CWHR B150 [ds2113],tiles
+CA-7dc4cd18,ca_7dc4cd18,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3298_cru/ImageServer,,,,Santa Catalina Island Fox Predicted Habitat - CWHR M150a [ds3298],tiles
+CA-7d74c703,ca_7d74c703,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3413_cru/ImageServer,,,,Santa Cruz Black Salamander Predicted Habitat - CWHR A020 [ds3413],tiles
+CA-e8063c3f,ca_e8063c3f,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3302_cru/ImageServer,,,,Santa Cruz Island Fox Predicted Habitat - CWHR M150e [ds3302],tiles
+CA-441d6829,ca_441d6829,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3233_cru/ImageServer,,,,Santa Cruz Long-Toed Salamander Predicted Habitat - CWHR A003a [ds3233],tiles
+CA-d7607b3a,ca_d7607b3a,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2015_cru/ImageServer,,,,Santa Lucia Slender Salamander Predicted Habitat - CWHR A057 [ds2015],tiles
+CA-81441be3,ca_81441be3,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3303_cru/ImageServer,,,,Santa Rosa Island Fox Predicted Habitat - CWHR M150f [ds3303],tiles
+CA-6fec90ce,ca_6fec90ce,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2227_cru/ImageServer,,,,Say's Phoebe Predicted Habitat - CWHR B323 [ds2227],tiles
+CA-d950c762,ca_d950c762,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2022_cru/ImageServer,,,,Scott Bar Salamander Predicted Habitat - CWHR A067 [ds2022],tiles
+CA-dd0b4414,ca_dd0b4414,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2166_cru/ImageServer,,,,Scripps's Murrelet Predicted Habitat - CWHR B241 [ds2166],tiles
+CA-ff1baaf1,ca_ff1baaf1,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2615_cru/ImageServer,,,,Sea Otter Predicted Habitat - CWHR M164 [ds2615],tiles
+CA-93992ed9,ca_93992ed9,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2116_cru/ImageServer,,,,Semipalmated Plover Predicted Habitat - CWHR B156 [ds2116],tiles
+CA-b0d662b2,ca_b0d662b2,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3418_cru/ImageServer,,,,Sequoia Slender Salamander Predicted Habitat - CWHR A061 [ds3418],tiles
+CA-31b6aed2,ca_31b6aed2,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2515_cru/ImageServer,,,,Shadow Chipmunk Predicted Habitat - CWHR M057 [ds2515],tiles
+CA-6e16783b,ca_6e16783b,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2088_cru/ImageServer,,,,Sharp-Shinned Hawk Predicted Habitat - CWHR B115 [ds2088],tiles
+CA-a81f1d1e,ca_a81f1d1e,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1990_cru/ImageServer,,,,Shasta Salamander Predicted Habitat - CWHR A024 [ds1990],tiles
+CA-4aa1eed3,ca_4aa1eed3,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2140_cru/ImageServer,,,,Short-Billed Dowitcher Predicted Habitat - CWHR B196 [ds2140],tiles
+CA-25d55d66,ca_25d55d66,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2188_cru/ImageServer,,,,Short-eared Owl Predicted Habitat - CWHR B273 [ds2188],tiles
+CA-9c2eef88,ca_9c2eef88,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2474_cru/ImageServer,,,,Shrew-Mole Predicted Habitat - CWHR M015 [ds2474],tiles
+CA-c161fc45,ca_c161fc45,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3411_cru/ImageServer,,,,Sierra Nevada Bighorn Sheep Predicted Habitat - CWHR M183c [ds3411],tiles
+CA-2e4a24bc,ca_2e4a24bc,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3360_cru/ImageServer,,,,Sierra Nevada Red Fox (Sierra Nevada DPS) Predicted Habitat - CWHR M147c [ds3360],tiles
+CA-d16a4e30,ca_d16a4e30,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3361_cru/ImageServer,,,,Sierra Nevada Red Fox (Southern Cascades DPS) Predicted Habitat - CWHR M147d [ds3361],tiles
+CA-5190990d,ca_5190990d,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3359_cru/ImageServer,,,,Sierra Nevada Red Fox Predicted Habitat - CWHR M147a [ds3359],tiles
+CA-df1488c2,ca_df1488c2,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2024_cru/ImageServer,,,,Sierra Nevada Yellow-legged Frog Predicted Habitat - CWHR A070 [ds2024],tiles
+CA-6ce7220d,ca_6ce7220d,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3423_cru/ImageServer,,,,Sierra Newt Predicted Habitat - CWHR A075 [ds3423],tiles
+CA-747c3ce4,ca_747c3ce4,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3414_cru/ImageServer,,,,Sierra Night Lizard Predicted Habitat - CWHR R099 [ds3414],tiles
+CA-7ee2a2b6,ca_7ee2a2b6,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3424_cru/ImageServer,,,,Sierran Treefrog Predicted Habitat - CWHR A077 [ds3424],tiles
+CA-20fa6587,ca_20fa6587,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2489_cru/ImageServer,,,,Silver-Haired Bat Predicted Habitat - CWHR M030 [ds2489],tiles
+CA-67e15dd1,ca_67e15dd1,CA,https://tiledimageservices8.arcgis.com/JFYbogndXme7ddg8/arcgis/rest/services/CA_Temperature_Moving_Avg_1950_2099/ImageServer,,,,"Single Climate Model, 30-year Rolling Average Minimum and Maximum Average Temperatures",tiles
+CA-de652a94,ca_de652a94,CA,https://tiledimageservices8.arcgis.com/JFYbogndXme7ddg8/arcgis/rest/services/CA_Precipitation_Moving_Avg_mm_1950_2099/ImageServer,,,,"Single Climate Model, 30-year Rolling Average Precipitation",tiles
+CA-d903f0c3,ca_d903f0c3,CA,https://tiledimageservices8.arcgis.com/JFYbogndXme7ddg8/arcgis/rest/services/CA_Temperature_Scenarios_1950_2099_tiled/ImageServer,,,,"Single climate model annual, temperature",tiles
+CA-e01d3bd7,ca_e01d3bd7,CA,https://tiledimageservices8.arcgis.com/JFYbogndXme7ddg8/arcgis/rest/services/CA_Precipitation_Scenarios_1950_2099_mm_tiled/ImageServer,,,,"Single climate model, annual precipitation",tiles
+CA-9f4ee8a4,ca_9f4ee8a4,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2516_cru/ImageServer,,,,Sisikiyou Chipmunk Predicted Habitat - CWHR M058 [ds2516],tiles
+CA-e28bdca4,ca_e28bdca4,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1978_cru/ImageServer,,,,Siskiyou Mountains Salamander Predicted Habitat - CWHR A011 [ds1978],tiles
+CA-56ed6950,ca_56ed6950,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2488_cru/ImageServer,,,,Small-Footed Myotis Predicted Habitat - CWHR M029 [ds2488],tiles
+CA-5783fc56,ca_5783fc56,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2051_cru/ImageServer,,,,Snow Goose Predicted Habitat - CWHR B071 [ds2051],tiles
+CA-7fe5bbb9,ca_7fe5bbb9,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2507_cru/ImageServer,,,,Snowshoe Hare Predicted Habitat - CWHR M049 [ds2507],tiles
+CA-8fbfb226,ca_8fbfb226,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2043_cru/ImageServer,,,,Snowy Egret Predicted Habitat - CWHR B053 [ds2043],tiles
+CA-dd0e506c,ca_dd0e506c,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2115_cru/ImageServer,,,,Snowy Plover Predicted Habitat - CWHR B154 [ds2115],tiles
+CA-53313301,ca_53313301,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2517_cru/ImageServer,,,,Sonoma Chipmunk Predicted Habitat - CWHR M059 [ds2517],tiles
+CA-2a69fab5,ca_2a69fab5,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2586_cru/ImageServer,,,,Sonoma Tree Vole Predicted Habitat - CWHR M132 [ds2586],tiles
+CA-3219cc5b,ca_3219cc5b,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1996_cru/ImageServer,,,,Sonoran Desert Toad Predicted Habitat - CWHR A030 [ds1996],tiles
+CA-53c9cf86,ca_53c9cf86,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2101_cru/ImageServer,,,,Sooty Grouse Predicted Habitat - CWHR B134 [ds2101],tiles
+CA-1b18abcd,ca_1b18abcd,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2110_cru/ImageServer,,,,Sora Predicted Habitat - CWHR B146 [ds2110],tiles
+CA-9ceba9bd,ca_9ceba9bd,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3332_cru/ImageServer,,,,South Coast Gartersnake Predicted Habitat - CWHR R061a [ds3332],tiles
+CA-16438429,ca_16438429,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1980_cru/ImageServer,,,,Southern California Slender Salamander Predicted Habitat - CWHR A013 [ds1980],tiles
+CA-1c827369,ca_1c827369,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2576_cru/ImageServer,,,,Southern Grasshopper Mouse Predicted Habitat - CWHR M122 [ds2576],tiles
+CA-3d8d13cf,ca_3d8d13cf,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3336_cru/ImageServer,,,,Southern Long-Toed Salamander Predicted Habitat - CWHR A003b [ds3336],tiles
+CA-c9474ba9,ca_c9474ba9,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3320_cru/ImageServer,,,,Southern Mountain Yellow-Legged Frog (N CA DPS) Predicted Habitat - CWHR A044a [ds3320],tiles
+CA-ab11f571,ca_ab11f571,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3321_cru/ImageServer,,,,Southern Mountain Yellow-Legged Frog (S CA DPS) Predicted Habitat - CWHR A044b [ds3321],tiles
+CA-7a19ce33,ca_7a19ce33,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2010_cru/ImageServer,,,,Southern Mountain Yellow-legged Frog Predicted Habitat - CWHR A044 [ds2010],tiles
+CA-6f100d48,ca_6f100d48,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3297_cru/ImageServer,,,,Southern Rubber Boa Predicted Habitat - CWHR R046b [ds3297],tiles
+CA-170cb518,ca_170cb518,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3384_cru/ImageServer,,,,Southern Sea Otter Predicted Habitat - CWHR M164a [ds3384],tiles
+CA-3347f21c,ca_3347f21c,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1972_cru/ImageServer,,,,Southern Torrent Salamander Predicted Habitat - CWHR A005 [ds1972],tiles
+CA-a27d5b4a,ca_a27d5b4a,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3420_cru/ImageServer,,,,Speckled Black Salamander Predicted Habitat - CWHR A072 [ds3420],tiles
+CA-7c4b3224,ca_7c4b3224,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2551_cru/ImageServer,,,,Spiny Pocket Mouse Predicted Habitat - CWHR M096 [ds2551],tiles
+CA-e8948c91,ca_e8948c91,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2495_cru/ImageServer,,,,Spotted Bat Predicted Habitat - CWHR M036 [ds2495],tiles
+CA-7e4a8dcf,ca_7e4a8dcf,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2185_cru/ImageServer,,,,Spotted Owl Predicted Habitat - CWHR B270 [ds2185],tiles
+CA-19f1eda3,ca_19f1eda3,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2126_cru/ImageServer,,,,Spotted Sandpiper Predicted Habitat - CWHR B170 [ds2126],tiles
+CA-f342c60e,ca_f342c60e,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2562_cru/ImageServer,,,,Stephens' Kangaroo Rat Predicted Habitat - CWHR M108 [ds2562],tiles
+CA-54677a9d,ca_54677a9d,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2139_cru/ImageServer,,,,Stilt Sandpiper Predicted Habitat - CWHR B193 [ds2139],tiles
+CA-4c0922ac,ca_4c0922ac,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2613_cru/ImageServer,,,,Striped Skunk Predicted Habitat - CWHR M162 [ds2613],tiles
+CA-2ec43f34,ca_2ec43f34,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2434_cru/ImageServer,,,,Striped Whipsnake Predicted Habitat - CWHR R054 [ds2434],tiles
+CA-46e56be9,ca_46e56be9,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2073_cru/ImageServer,,,,Surf Scoter Predicted Habitat - CWHR B099 [ds2073],tiles
+CA-516fa938,ca_516fa938,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2132_cru/ImageServer,,,,Surfbird Predicted Habitat - CWHR B179 [ds2132],tiles
+CA-76269eda,ca_76269eda,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2092_cru/ImageServer,,,,Swainson's Hawk Predicted Habitat - CWHR B121 [ds2092],tiles
+CA-9c62558c,ca_9c62558c,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1985_cru/ImageServer,,,,Tehachapi Slender Salamander Predicted Habitat - CWHR A018 [ds1985],tiles
+CA-1b2c6aa7,ca_1b2c6aa7,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2150_cru/ImageServer,,,,Thayer's Gull Predicted Habitat - CWHR B217a [ds2150],tiles
+CA-17f0c7c6,ca_17f0c7c6,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2496_cru/ImageServer,,,,Townsend's Big-eared Bat Predicted Habitat - CWHR M037 [ds2496],tiles
+CA-e5a636be,ca_e5a636be,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2475_cru/ImageServer,,,,Townsend's Mole Predicted Habitat - CWHR M016 [ds2475],tiles
+CA-9ca3d774,ca_9ca3d774,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2538_cru/ImageServer,,,,Townsend's Pocket Gopher Predicted Habitat - CWHR M082 [ds2538],tiles
+CA-830d1d80,ca_830d1d80,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2589_cru/ImageServer,,,,Townsends Vole Predicted Habitat - CWHR M135 [ds2589],tiles
+CA-5eebd8ea,ca_5eebd8ea,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2471_cru/ImageServer,,,,Trowbridge's Shrew Predicted Habitat - CWHR M012 [ds2471],tiles
+CA-4142d546,ca_4142d546,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2170_cru/ImageServer,,,,Tufted Puffin Predicted Habitat - CWHR B248 [ds2170],tiles
+CA-23a54502,ca_23a54502,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2049_cru/ImageServer,,,,Tundra Swan Predicted Habitat - CWHR B067 [ds2049],tiles
+CA-2dff3d62,ca_2dff3d62,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2082_cru/ImageServer,,,,Turkey Vulture Predicted Habitat - CWHR B108 [ds2082],tiles
+CA-8d858d7c,ca_8d858d7c,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2523_cru/ImageServer,,,,Uinta Chipmunk Predicted Habitat - CWHR M065 [ds2523],tiles
+CA-d61d5990,ca_d61d5990,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2464_cru/ImageServer,,,,Vagrant Shrew Predicted Habitat - CWHR M003 [ds2464],tiles
+CA-128ef626,ca_128ef626,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3334_cru/ImageServer,,,,Valley Gartersnake Predicted Habitat - CWHR R061c [ds3334],tiles
+CA-decf20cd,ca_decf20cd,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2195_cru/ImageServer,,,,Vaux's Swift Predicted Habitat - CWHR B281 [ds2195],tiles
+CA-002760f8,ca_002760f8,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2228_cru/ImageServer,,,,Vermilion Flycatcher Predicted Habitat - CWHR B324 [ds2228],tiles
+CA-fdd0e869,ca_fdd0e869,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2109_cru/ImageServer,,,,Virginia Rail Predicted Habitat - CWHR B145 [ds2109],tiles
+CA-3a80db20,ca_3a80db20,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2299_cru/ImageServer,,,,Virginia's Warbler Predicted Habitat - CWHR B427 [ds2299],tiles
+CA-77bd4ce9,ca_77bd4ce9,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2023_cru/ImageServer,,,,Wandering Salamander Predicted Habitat - CWHR A068 [ds2023],tiles
+CA-9dbdbd74,ca_9dbdbd74,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2125_cru/ImageServer,,,,Wandering Tattler Predicted Habitat - CWHR B169 [ds2125],tiles
+CA-cbdaa84d,ca_cbdaa84d,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2469_cru/ImageServer,,,,Water Shrew Predicted Habitat - CWHR M010 [ds2469],tiles
+CA-a2d75f30,ca_a2d75f30,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2534_cru/ImageServer,,,,Western Gray Squirrel Predicted Habitat - CWHR M077 [ds2534],tiles
+CA-6fb8e293,ca_6fb8e293,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2033_cru/ImageServer,,,,Western Grebe Predicted Habitat - CWHR B010 [ds2033],tiles
+CA-c6d08eb7,ca_c6d08eb7,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2152_cru/ImageServer,,,,Western Gull Predicted Habitat - CWHR B220 [ds2152],tiles
+CA-30b6a5b4,ca_30b6a5b4,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2567_cru/ImageServer,,,,Western Harvest Mouse Predicted Habitat - CWHR M113 [ds2567],tiles
+CA-36912551,ca_36912551,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2594_cru/ImageServer,,,,Western Jumping Mouse Predicted Habitat - CWHR M143 [ds2594],tiles
+CA-14bbd712,ca_14bbd712,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2232_cru/ImageServer,,,,Western Kingbird Predicted Habitat - CWHR B333 [ds2232],tiles
+CA-e161f1dd,ca_e161f1dd,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2501_cru/ImageServer,,,,Western Mastiff Bat Predicted Habitat - CWHR M042 [ds2501],tiles
+CA-7dacdffc,ca_7dacdffc,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3310_cru/ImageServer,,,,Western Mastiff Bat Predicted Habitat - CWHR M042a [ds3310],tiles
+CA-22314f03,ca_22314f03,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2492_cru/ImageServer,,,,Western Red Bat Predicted Habitat - CWHR M033 [ds2492],tiles
+CA-95ecc7ff,ca_95ecc7ff,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2135_cru/ImageServer,,,,Western Sandpiper Predicted Habitat - CWHR B183 [ds2135],tiles
+CA-83855a5a,ca_83855a5a,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2180_cru/ImageServer,,,,Western Screech Owl Predicted Habitat - CWHR B264 [ds2180],tiles
+CA-d2d530c1,ca_d2d530c1,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3286_cru/ImageServer,,,,Western Snowy Plover Predicted Habitat - CWHR B154a [ds3286],tiles
+CA-34a41f20,ca_34a41f20,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1994_cru/ImageServer,,,,Western Spadefoot Predicted Habitat - CWHR A028 [ds1994],tiles
+CA-7d74e871,ca_7d74e871,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2612_cru/ImageServer,,,,Western Spotted Skunk Predicted Habitat - CWHR M161 [ds2612],tiles
+CA-bc0aade2,ca_bc0aade2,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1998_cru/ImageServer,,,,Western Toad Predicted Habitat - CWHR A032 [ds1998],tiles
+CA-9aa54e84,ca_9aa54e84,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2220_cru/ImageServer,,,,Western Wood-Pewee Predicted Habitat - CWHR B311 [ds2220],tiles
+CA-bc414b3c,ca_bc414b3c,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2494_cru/ImageServer,,,,Western Yellow Bat Predicted Habitat - CWHR M035 [ds2494],tiles
+CA-b141bc6b,ca_b141bc6b,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3343_cru/ImageServer,,,,Western Yellow-billed Cuckoo Predicted Habitat - CWHR B259a [ds3343],tiles
+CA-e58263d4,ca_e58263d4,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2127_cru/ImageServer,,,,Whimbrel Predicted Habitat - CWHR B172 [ds2127],tiles
+CA-d1bbdcd8,ca_d1bbdcd8,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2545_cru/ImageServer,,,,White-Eared Pocket Mouse Predicted Habitat - CWHR M089 [ds2545],tiles
+CA-80d83228,ca_80d83228,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2047_cru/ImageServer,,,,White-Faced Ibis Predicted Habitat - CWHR B062 [ds2047],tiles
+CA-328999a7,ca_328999a7,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2585_cru/ImageServer,,,,White-Footed Vole Predicted Habitat - CWHR M131 [ds2585],tiles
+CA-55414580,ca_55414580,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2215_cru/ImageServer,,,,White-Headed Woodpecker Predicted Habitat - CWHR B305 [ds2215],tiles
+CA-29cef7dc,ca_29cef7dc,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2525_cru/ImageServer,,,,White-Tailed Antelope Ground Squirrel Predicted Habitat - CWHR M067 [ds2525],tiles
+CA-16a0b54d,ca_16a0b54d,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2508_cru/ImageServer,,,,White-Tailed Jackrabbit Predicted Habitat - CWHR M050 [ds2508],tiles
+CA-5f9f4d01,ca_5f9f4d01,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2085_cru/ImageServer,,,,White-Tailed Kite Predicted Habitat - CWHR B111 [ds2085],tiles
+CA-54807987,ca_54807987,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2579_cru/ImageServer,,,,White-Throated Woodrat Predicted Habitat - CWHR M125 [ds2579],tiles
+CA-2b6f7e40,ca_2b6f7e40,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2074_cru/ImageServer,,,,White-Winged Scoter Predicted Habitat - CWHR B100 [ds2074],tiles
+CA-3b46c167,ca_3b46c167,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2196_cru/ImageServer,,,,White-throated Swift Predicted Habitat - CWHR B282 [ds2196],tiles
+CA-c597f554,ca_c597f554,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2172_cru/ImageServer,,,,White-winged Dove Predicted Habitat - CWHR B254 [ds2172],tiles
+CA-c4d2aa41,ca_c4d2aa41,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3398_cru/ImageServer,,,,Wild Turkey Predicted Habitat - CWHR B138 [ds3398],tiles
+CA-b93cd39a,ca_b93cd39a,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2124_cru/ImageServer,,,,Willet Predicted Habitat - CWHR B168 [ds2124],tiles
+CA-0a67c7bd,ca_0a67c7bd,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2210_cru/ImageServer,,,,Williamson's Sapsucker Predicted Habitat - CWHR B300 [ds2210],tiles
+CA-1fa6cd8f,ca_1fa6cd8f,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2221_cru/ImageServer,,,,Willow Flycatcher Predicted Habitat - CWHR B315 [ds2221],tiles
+CA-60616c40,ca_60616c40,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2143_cru/ImageServer,,,,Wilson's Phalarope Predicted Habitat - CWHR B200 [ds2143],tiles
+CA-78c4c3d3,ca_78c4c3d3,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2142_cru/ImageServer,,,,Wilson's Snipe Predicted Habitat - CWHR B199 [ds2142],tiles
+CA-bcad082d,ca_bcad082d,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2610_cru/ImageServer,,,,Wolverine Predicted Habitat - CWHR M159 [ds2610],tiles
+CA-305abeee,ca_305abeee,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2055_cru/ImageServer,,,,Wood Duck Predicted Habitat - CWHR B076 [ds2055],tiles
+CA-1a394640,ca_1a394640,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2000_cru/ImageServer,,,,Woodhouse's Toad Predicted Habitat - CWHR A034 [ds2000],tiles
+CA-034a1b2d,ca_034a1b2d,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2524_cru/ImageServer,,,,Yellow-Bellied Marmot Predicted Habitat - CWHR M066 [ds2524],tiles
+CA-c9ad6c92,ca_c9ad6c92,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2151_cru/ImageServer,,,,Yellow-Footed Gull Predicted Habitat - CWHR B219 [ds2151],tiles
+CA-cfc4c941,ca_cfc4c941,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2513_cru/ImageServer,,,,Yellow-Pine Chipmunk Predicted Habitat - CWHR M055 [ds2513],tiles
+CA-435b0668,ca_435b0668,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2176_cru/ImageServer,,,,Yellow-billed Cuckoo Predicted Habitat - CWHR B259 [ds2176],tiles
+CA-6257001d,ca_6257001d,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1999_cru/ImageServer,,,,Yosemite Toad Predicted Habitat - CWHR A033 [ds1999],tiles
+CA-923434e5,ca_923434e5,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2482_cru/ImageServer,,,,Yuma Myotis Predicted Habitat - CWHR M023 [ds2482],tiles
+CA-75678a61,ca_75678a61,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3308_cru/ImageServer,,,,Yuma Ridgway's Rail Predicted Habitat - CWHR B144c [ds3308],tiles
+CA-1418d4a6,ca_1418d4a6,CA,https://tiledimageservices2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds620_cru/ImageServer,,,,Essential Connectivity Areas - California Essential Habitat Connectivity (CEHC) [ds620],tiles

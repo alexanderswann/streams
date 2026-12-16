@@ -37,6 +37,7 @@ pypdf==5.1.0
 pyproj==3.7.2
 pysheds==0.5
 python-dateutil==3.0.0
+lerc==4.0.1
 rasterio==1.4.4
 requests==2.34.2
 scikit-image==0.26.0
