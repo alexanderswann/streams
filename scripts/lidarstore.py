@@ -89,9 +89,19 @@ AGS_SOURCES = {
 PASDA = {
     "psu_stone_valley_2020": dict(kind="zip_img", date="2020-03-22", crs=6564, size=900.0, name="Stone Valley Experimental Forest 2020 (leaf-off, QL0)",
                                   url="https://www.pasda.psu.edu/download/stonevalley/SVF_2020_QSI_Acquisition/LeafOffLiDAR/be_raster/DEM/"),
+    "philly_2025": dict(kind="zip_tif", date="2025-04-15", crs=2272, size=2740.0, name="Philadelphia city lidar 2025 (3 ft DEM)",
+                        url="https://www.pasda.psu.edu/download/phillyLiDAR/2025/DEM/tiles/"),
     "psu_campus_2025": dict(kind="las", date="2025-04-01", crs=6563, size=2500.0, name="Penn State University Park campus 2025",
                             url="https://www.pasda.psu.edu/download/psu_opp/2025Orthophotos/LIDAR/ClassifiedTiles/"),
 }
+# OpenTopography's public bulk buckets (no key, no login): registered datasets, read inside the build (2026-12-16).
+# OT_RASTER: community datasets' bare-earth rasters (dataspace/<id>/raster/*DTM* or *DEM*, metres), id -> survey date.
+# OT_LAZ: ground-classified LAZ tiles (pc-bulk/<name>/, footprints from <name>_TileIndex.zip), each downloaded once, its
+# ground gridded to 2 m like PASDA's LAS; name -> (survey date, EPSG, its units: heights and grid in US survey feet).
+OT_HOST = "https://opentopography.s3.sdsc.edu"
+OT_RASTER = {"OTDS.042026.6346.1": "2017-04-05", "OTDS.062026.6346.1": "2018-10-09", "OTDS.042023.6346.1": "2021-12-13",
+             "OTDS.062026.6346.3": "2024-08-07", "OTDS.062026.6346.2": "2026-04-23"}     # VT StREAM Lab, Stroubles Creek
+OT_LAZ = {"CA20_AppFire": ("2020-09-02", 2230), "CA21_AppFire": ("2021-04-19", 2230), "CA22_AppFire": ("2022-09-15", 2230)}
 UAV_BUCKET = "https://vtopendata-prd.s3.us-east-2.amazonaws.com"       # VCGI's open data: UVM's post-flood drone lidar DEMs
 UAV_PREFIX = "Elevation/Flooding/Lidar/"
 _ZF_FIXED = {}                    # url -> heights to metres, where a source states it (its CRS says feet for metre heights)      # the mosaic's extent (lon, lat): a map outside it never asks
@@ -136,8 +146,13 @@ def path_of(url):
         proj = "DOGAMI/" + url[9:].split("/")[0]
     elif url.startswith("agsimg://"):              # AGS/<key>/<ix>_<iy>.tif
         proj = "AGS/" + url[9:].split("/")[0]
-    elif url.startswith("lasdem://"):              # PASDA/<key>: tiles read from a DEM gridded from LAS (_src_path)
-        proj = "PASDA/" + url[9:].split("/")[0]
+    elif url.startswith("lasdem://"):              # PASDA/<key> or OT/<name>: a DEM gridded from LAS/LAZ (_src_path)
+        key = url[9:].split("/")[0]
+        proj = ("OT/" if key in OT_LAZ else "PASDA/") + key
+    elif url.startswith(OT_HOST + "/dataspace/"):
+        proj = "OT/" + url[len(OT_HOST):].split("/")[2]
+    elif "pasda.psu.edu/download/phillyLiDAR/" in url:
+        proj = "PASDA/philly_2025"
     elif "pasda.psu.edu/download/stonevalley/" in url:
         proj = "PASDA/psu_stone_valley_2020"
     elif url.startswith("file://"):                # USER/<source>_<project>: a download the user made by hand
@@ -246,15 +261,19 @@ def _src_path(url):
     if url.startswith("lasdem://"):
         return _las_dem(url)
     if url.endswith(".zip"):
-        return "/vsizip//vsicurl/" + url + "/" + os.path.basename(url)[:-4] + ".img"
+        return "/vsizip//vsicurl/" + url + "/" + os.path.basename(url)[:-4] + (".tif" if "/phillyLiDAR/" in url else ".img")
     return "/vsicurl/" + url
 
 
 def _las_grid(key, name):
-    """(CRS, transform, cells) of a PASDA LAS tile's 2 m grid (in the file's feet): tile names are <ymax/100><xmin/100>,
-    2,500 ft squares."""
-    c = PASDA[key]
+    """(CRS, transform, cells) of a PASDA LAS or OpenTopography LAZ tile's 2 m grid (in the file's feet). PASDA's tile
+    names are <ymax/100><xmin/100>, 2,500 ft squares; an OpenTopography tile carries its index bounds: <stem>@x0_y0_x1_y1."""
     st = name[:-4]
+    if key in OT_LAZ:
+        x0, y0, x1, y1 = (float(v) for v in st.split("@")[1].split("_"))
+        n = int(np.ceil(max(x1 - x0, y1 - y0) / 6.56168))
+        return rasterio.crs.CRS.from_epsg(OT_LAZ[key][1]), from_origin(x0, y1, 6.56168, 6.56168), n
+    c = PASDA[key]
     ymax, xmin = int(st[:4]) * 100.0, int(st[4:]) * 100.0
     n = int(round(c["size"] / 6.56168))
     return rasterio.crs.CRS.from_epsg(c["crs"]), from_origin(xmin, ymax, 6.56168, 6.56168), n
@@ -270,20 +289,25 @@ def _las_dem(url):
         return out
     if os.environ.get("NET_FAIL", "") == "1" or free_gb() < MIN_FREE_GB or not pdal_ok():
         raise rasterio.errors.RasterioIOError(f"{key}/{name} not gridded and cannot be now (offline, disk, or no PDAL)")
-    c = PASDA[key]
+    if key in OT_LAZ:
+        epsg, fn = OT_LAZ[key][1], name[:-4].split("@")[0] + ".laz"
+        src = f"{OT_HOST}/pc-bulk/{key}/{fn}"
+    else:
+        epsg, fn = PASDA[key]["crs"], name[:-4] + ".las"
+        src = PASDA[key]["url"] + fn
     crs, T, n = _las_grid(key, name)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="lasdem", dir=os.path.dirname(out)) as td:
-        las = f"{td}/{name[:-4]}.las"
+        las = f"{td}/{fn}"
         for k in range(4):
-            r = subprocess.run(["curl", "-s", "-f", "-m", "3600", "--connect-timeout", "30", "--speed-limit", "1000", "--speed-time", "120", "-C", "-", "-o", las, f"{c['url']}{name[:-4]}.las"], capture_output=True)
+            r = subprocess.run(["curl", "-s", "-f", "-m", "3600", "--connect-timeout", "30", "--speed-limit", "1000", "--speed-time", "120", "-C", "-", "-o", las, src], capture_output=True)
             if r.returncode == 0:
                 break
             time.sleep(15 * (k + 1))
         else:
             raise rasterio.errors.RasterioIOError(f"{key}/{name}: download failed")
         x0, y1 = T * (0, 0)
-        pipe = [{"type": "readers.las", "filename": las, "override_srs": f"EPSG:{c['crs']}"},
+        pipe = [{"type": "readers.las", "filename": las, "override_srs": f"EPSG:{epsg}"},
                 {"type": "filters.range", "limits": "Classification[2:2]"},
                 {"type": "writers.gdal", "filename": f"{td}/g.tif", "resolution": 6.56168, "output_type": "idw", "window_size": 4,
                  "data_type": "float32", "nodata": NODATA, "bounds": f"([{x0},{x0 + n * 6.56168}],[{y1 - n * 6.56168},{y1}])",
@@ -698,7 +722,13 @@ def _pasda_tiles(bounds_ll):
     for key, c in PASDA.items():
         to_ll = Transformer.from_crs(c["crs"], 4326, always_xy=True)
         for fn, _sz in _pasda_list(c["url"]):
-            if c["kind"] == "zip_img":
+            if c["kind"] == "zip_tif":              # <x/100>E<y>N.zip: a 2,640 ft tile whose left edge is within 100 ft of x
+                m = re.match(r"(\d+)E(\d+)N\.zip$", fn)
+                if not m:
+                    continue
+                x0, y0 = float(m.group(1)) * 100.0, float(m.group(2))
+                url = c["url"] + fn
+            elif c["kind"] == "zip_img":
                 m = re.search(r"_(\d+)e_(\d+)n\.zip$", fn)
                 if not m:
                     continue
@@ -715,6 +745,53 @@ def _pasda_tiles(bounds_ll):
                 continue
             out.append(dict(title=f"{c['name']} {fn}", url=url, bbox=dict(minX=lw, minY=ls_, maxX=le, maxY=ln), pub=None,
                             project=f"PASDA:{key}", survey=key, src="pasda", date=c["date"]))
+    return out
+
+
+def _ot_tiles(bounds_ll, cache):
+    """Tile rows of the registered OpenTopography datasets over the box: the community rasters (their own footprints) and
+    the LAZ tiles (footprints from each dataset's tile index, kept beside the store)."""
+    import netfetch, zipfile, tempfile
+    import geopandas as gpd
+    from pyproj import Transformer
+    from rasterio.warp import transform_bounds
+    w, s, e, n = bounds_ll
+    out = []
+
+    def row(title, url, b, key, date, **kw):
+        if not (b[0] > e or b[2] < w or b[1] > n or b[3] < s):
+            out.append(dict(title=title, url=url, bbox=dict(minX=b[0], minY=b[1], maxX=b[2], maxY=b[3]), pub=None,
+                            project=f"OT:{key}", survey=f"OT:{key}", src="ot", date=date, **kw))
+
+    for ds, date in OT_RASTER.items():
+        r = netfetch.get(f"{OT_HOST}/dataspace", timeout=120, params={"list-type": 2, "prefix": f"{ds}/raster/"})
+        r.raise_for_status()
+        keys = [k for k in re.findall(r"<Key>([^<]+)</Key>", r.text)
+                if k.lower().endswith(".tif") and re.search(r"(DTM|DEM)_", os.path.basename(k))]
+        if not keys:
+            raise RuntimeError(f"OpenTopography {ds}: no bare-earth raster listed")
+        for k in keys:
+            url = f"{OT_HOST}/dataspace/{k}"
+            with rasterio.open("/vsicurl/" + url) as r_:
+                b = transform_bounds(r_.crs, 4326, *r_.bounds)
+            row(f"OpenTopography {ds} {os.path.basename(k)}", url, b, ds, date, zf=1.0)
+
+    for key, (date, epsg) in OT_LAZ.items():
+        idx = f"{cache}/ot_{key}_TileIndex.zip"
+        if not os.path.exists(idx):
+            r = netfetch.get(f"{OT_HOST}/pc-bulk/{key}/{key}_TileIndex.zip", timeout=300)
+            r.raise_for_status()
+            with open(f"{idx}.{os.getpid()}.tmp", "wb") as f:
+                f.write(r.content)
+            os.replace(f"{idx}.{os.getpid()}.tmp", idx)
+        with tempfile.TemporaryDirectory() as td:
+            zipfile.ZipFile(idx).extractall(td)
+            shp = next(f"{td}/{f}" for f in os.listdir(td) if f.endswith(".shp"))
+            t = gpd.read_file(shp)
+        to_ll = Transformer.from_crs(epsg, 4326, always_xy=True)
+        for a in t.itertuples():
+            url = f"lasdem://{key}/{a.file_name[:-4]}@{a.min_x:.0f}_{a.min_y:.0f}_{a.max_x:.0f}_{a.max_y:.0f}.tif"
+            row(f"OpenTopography {key} {a.file_name}", url, to_ll.transform_bounds(a.min_x, a.min_y, a.max_x, a.max_y), key, date)
     return out
 
 
@@ -1242,7 +1319,7 @@ def add_point_clouds(cat, crs, windows, cache, newer_than=None):
     cat.tiles, cat.units = tiles, units             # (point clouds last: appended after every DEM survey)
     if newer_than is not None:                      # newest first among them all: a newer point cloud is read first
         y = pd.to_datetime(units["rank_date"].astype(str).str[:10], errors="coerce").dt.year.fillna(1900).astype(int)
-        pri = units["src"].map({"1m": 0, "opr": 1, "noaa": 2, "dogami": 3, "user": 3, "ags": 3, "uav": -1, "pasda": 3, "pc": 5}).fillna(4)
+        pri = units["src"].map({"1m": 0, "opr": 1, "noaa": 2, "dogami": 3, "user": 3, "ags": 3, "uav": -1, "pasda": 3, "ot": 3, "pc": 5}).fillna(4)
         order = pd.DataFrame(dict(y=y.values, p=pri.values)).sort_values(["y", "p"], ascending=[False, True]).index
         cat.units = units.iloc[order].reset_index(drop=True)
     return cat, need
@@ -1569,7 +1646,8 @@ def more_tiles(bounds_ll, cache):
                         ("DOGAMI lidar mosaic", lambda: _dogami_tiles(bounds_ll)),
                         ("registered ImageServers (DWR, DGGS)", lambda: _ags_tiles(bounds_ll)),
                         ("UVM drone lidar DEMs (VCGI)", lambda: _uav_tiles(bounds_ll)),
-                        ("PASDA lidar (Stone Valley, Penn State campus)", lambda: _pasda_tiles(bounds_ll))):
+                        ("PASDA lidar (Stone Valley, Penn State campus)", lambda: _pasda_tiles(bounds_ll)),
+                        ("OpenTopography (Apple Fire, StREAM Lab)", lambda: _ot_tiles(bounds_ll, cache))):
             try:
                 rows += f()
             except Exception as ex:                # noqa: BLE001  one source down: the other still read
@@ -1644,7 +1722,7 @@ def _add_more(c, rows):
     # default 2026-12-03: newest, finest survey first; until 2026-12-10 the 1 m product came first and OPR and NOAA
     # surveys only filled its gaps, so a 2023-25 survey never replaced a 2014-17 one: w_nc, lexington_va, ne_ct, smokies)
     units["_y"] = d.dt.year.fillna(1900).astype(int)
-    units["_pri"] = units["src"].map({"1m": 0, "opr": 1, "noaa": 2, "dogami": 3, "user": 3, "ags": 3, "uav": -1, "pasda": 3}).fillna(4)
+    units["_pri"] = units["src"].map({"1m": 0, "opr": 1, "noaa": 2, "dogami": 3, "user": 3, "ags": 3, "uav": -1, "pasda": 3, "ot": 3}).fillna(4)
     units["_d"] = d.fillna(pd.Timestamp("1900-01-01"))
     units = units.sort_values(["_y", "_pri", "_d"], ascending=[False, True, False]).drop(
         columns=["_y", "_pri", "_d"]).reset_index(drop=True)
