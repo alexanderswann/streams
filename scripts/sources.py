@@ -85,6 +85,11 @@ SOURCES = {
                      steps="troutdata", states=("OR",)),
     "wa_trout": dict(what="Washington Department of Fish and Wildlife's statewide fish distribution (SWIFD), the trout species",
                      steps="troutdata", states=("WA",)),
+    "edna": dict(what="USFS Aquatic eDNAtlas (eDNA samples: salmonids and char found)", steps="troutdata",
+                 states=tuple("AL AZ AR CA CO CT DE FL GA ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY "
+                              "NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split())),
+    "wsr": dict(what="National Wild and Scenic River segments, and the scenic rivers of South Carolina and Tennessee", steps="troutdata",
+                states=("CA", "OR", "WA", "ID", "WY", "AK", "SC", "TN")),
     "tu_brook_trout": dict(what="Trout Unlimited / EBTJV wild brook trout patches (the eastern brook trout's range)",
                            steps="troutdata", states=_EBTJV),
     # Grand Teton National Park; Teton County, Wyoming
@@ -120,6 +125,7 @@ BATHYMETRY = {
     "usgs_little_rock": dict(what="USGS survey of Little Rock Reservoir (LA)", boxes=((-118.06, 34.46, -117.98, 34.50),)),
     "dcnr_bands": dict(what="Pennsylvania DCNR depth bands", states=("PA",)),
     "usgs_chambers": dict(what="USGS survey of Chambers Lake (PA)", boxes=((-75.88, 40.01, -75.82, 40.05),)),
+    "wv_contours": dict(what="WVDNR public fishing lake depth contours (sonar, 2011-2024)", states=("WV",)),
 }
 import lakelayers                    # the states' own depth-survey layers (ArcGIS), one adapter each
 BATHYMETRY.update(lakelayers.COVERAGE)
