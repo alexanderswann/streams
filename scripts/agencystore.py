@@ -11,12 +11,11 @@ import csv, json, os, re, signal, sys, time
 import geopandas as gpd
 import shapely
 from config import *
-import sources
 import netfetch
 from geomatch import esri, UA
 
 STORE = f"{SHARED}/store"
-GNIS_STATES = set(sources.pick("gnis_states", AREA, WORKED_OUT.get("gnis_states", AREA_STATES))) | set(AREA_STATES)
+GNIS_STATES = set(WORKED_OUT.get("gnis_states", AREA_STATES)) | set(AREA_STATES)
 boxes = gpd.GeoSeries([shapely.box(*R["bbox"]) for R in REGIONS.values()], crs=CRS)
 W, S, E, N = gpd.GeoSeries([boxes.union_all().envelope.segmentize(1000)], crs=CRS).to_crs(4326).total_bounds
 

@@ -16,7 +16,6 @@ the layer and blocks nothing; a passable one is on the layer and blocks nothing.
 import os, re
 import numpy as np, pandas as pd, geopandas as gpd, shapely
 from config import REGIONS, CRS, SHARED, MAP_OUT, AREA, AREA_STATES, WORKED_OUT, out_dir
-import sources
 import barriers as B
 
 MI = 1609.344
@@ -88,7 +87,7 @@ os.makedirs(CTX, exist_ok=True)
 boxes = gpd.GeoSeries([shapely.box(*R["bbox"]) for R in REGIONS.values()], crs=CRS)
 area_u = boxes.union_all()
 W, S, E, N = gpd.GeoSeries([area_u.envelope.segmentize(1000)], crs=CRS).to_crs(4326).total_bounds
-states = set(AREA_STATES) | set(sources.pick("gnis_states", AREA, WORKED_OUT.get("gnis_states", AREA_STATES)))
+states = set(AREA_STATES) | set(WORKED_OUT.get("gnis_states", AREA_STATES))
 
 # ---- the reaches and how they connect ----
 parts = []

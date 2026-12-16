@@ -34,7 +34,7 @@ def kfn(name, default):
     return default
 
 
-states = set(AREA_STATES) | set(sources.pick("gnis_states", AREA, WORKED_OUT.get("gnis_states", AREA_STATES)) or ())
+states = set(AREA_STATES) | set(WORKED_OUT.get("gnis_states", AREA_STATES) or ())
 bb = (W, S, E, N)
 rows, cnt, _ = A2.more_rows(bb, states, kfn, cached, SHARED)
 w, wn = A2.wwd_rows(bb, states, kfn)

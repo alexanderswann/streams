@@ -35,12 +35,6 @@ def states_of(root, a):
     import json
     p = f"{root}/data/derived/{a}/_shared/area.json"
     st = set(json.load(open(p)).get("states", ())) if os.path.exists(p) else set()
-    sys.path.insert(0, f"{root}/scripts")
-    try:
-        import sources
-        st |= set(sources.HAND["gnis_states"].get(a, ()))
-    except Exception:  # noqa: BLE001
-        pass
     return st
 
 
