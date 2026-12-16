@@ -218,3 +218,68 @@ def export_sample(url, pts_lonlat, what, px=4000):
     if nd is not None:
         v[v == nd] = np.nan
     return v
+
+
+# ---- files and station lists (registry column `how` = file): one download of the whole list, cut to the area here ----
+NEAR_M = 25_000         # a reach's nearest station of a list counts to this far
+
+
+def _points(df, lat, lon):
+    la, lo = pd.to_numeric(df[lat], errors="coerce"), pd.to_numeric(df[lon], errors="coerce")
+    ok = la.notna() & lo.notna()
+    return gpd.GeoDataFrame(df[ok].copy(), geometry=gpd.points_from_xy(lo[ok], la[ok]), crs=4326)
+
+
+def read_file(row, bbox):
+    """A file or station list: AWDB's station JSON, AgriMet's location.csv, GHCN-Daily's fixed-width station list, any
+    CSV or JSON list with latitude and longitude, or a vector file geopandas reads (zip shapefile, GeoJSON, KMZ not
+    among them). Returns (features inside bbox in EPSG:4326 with `_layer`, why)."""
+    import base64, io, json, tempfile
+    url, what = row["url"].strip(), row["key"]
+    try:
+        content = base64.b64decode(netfetch.last_good(           # (the last good copy is kept as text)
+            f"stored-file-{netfetch.key(url)}",
+            lambda: base64.b64encode(netfetch.fetch("GET", url, headers=UA, timeout=600).content).decode(), what))
+        low = url.lower().split("?")[0]
+        if low.endswith("ghcnd-stations.txt"):
+            t = pd.read_fwf(io.BytesIO(content), colspecs=[(0, 11), (12, 20), (21, 30), (31, 37), (41, 71)],
+                            names=["id", "lat", "lon", "elev_m", "name"])
+            g = _points(t, "lat", "lon")
+        elif low.endswith((".zip", ".geojson")):
+            with tempfile.NamedTemporaryFile(suffix=low[low.rfind("."):]) as f:
+                f.write(content), f.flush()
+                g = gpd.read_file(f.name)
+            g = g.set_crs(4326) if g.crs is None else g.to_crs(4326)
+        else:
+            text = content.decode("utf-8", "replace")
+            if text.lstrip().startswith(("[", "{")):
+                js = json.loads(text)
+                df = pd.DataFrame(js if isinstance(js, list) else next(v for v in js.values() if isinstance(v, list)))
+            else:
+                lines = text.splitlines()
+                head = next(i for i, l in enumerate(lines[:30]) if "lat" in l.lower() and "lon" in l.lower())
+                df = pd.read_csv(io.StringIO("\n".join(lines[head:])))
+            lat = next(c for c in df.columns if str(c).lower().startswith("lat"))
+            lon = next(c for c in df.columns if str(c).lower().startswith(("lon", "lng")))
+            g = _points(df, lat, lon)
+    except Exception as e:
+        return None, f"not read ({type(e).__name__}: {str(e)[:120]})"
+    W, S, E, N = bbox
+    g = g.cx[W:E, S:N].copy()
+    g["_layer"] = url.rsplit("/", 1)[-1][:40]
+    g = g[[c for c in g.columns if not (g[c].map(lambda v: isinstance(v, (list, dict))).any() and c != "geometry")]]
+    return g, "" if len(g) else "no feature inside the study area"
+
+
+def nearest(reaches, feats):
+    """Per reach (sid): the nearest point of a station list within NEAR_M: its label and its distance in km."""
+    out = pd.DataFrame({"sid": reaches.sid.values, "what": "", "km": np.nan})
+    if not len(feats):
+        return out
+    f = feats.to_crs(reaches.crs)
+    f = f.assign(_label=_label(feats).values)[["_label", "geometry"]]
+    j = gpd.sjoin_nearest(reaches[["sid", "geometry"]], f, how="inner", max_distance=NEAR_M, distance_col="_d")
+    j = j.sort_values("_d").drop_duplicates("sid").set_index("sid")
+    out["what"] = out.sid.map(j["_label"]).fillna("")
+    out["km"] = (out.sid.map(j["_d"]) / 1000).round(2)
+    return out

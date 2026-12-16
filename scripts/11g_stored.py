@@ -17,7 +17,7 @@ reaches = pd.concat([gpd.read_file(f"{MAP_OUT}/{r}/streams_scored.gpkg")[["sid",
 reaches = gpd.GeoDataFrame(reaches, crs=CRS)
 from shapely.geometry import box
 W, S, E, N = gpd.GeoSeries([box(*reaches.total_bounds)], crs=CRS).buffer(3000).to_crs(4326).total_bounds
-table, man = pd.DataFrame({"sid": reaches.sid}), []
+table, man = pd.DataFrame({"sid": reaches.sid}), []   # (columns are added one at a time)
 mid = reaches.geometry.interpolate(0.5, normalized=True)
 mid_ll = [(p.x, p.y) for p in gpd.GeoSeries(mid.values, crs=CRS).to_crs(4326)]
 for r in rows:
@@ -36,6 +36,24 @@ for r in rows:
         man.append(dict(id=r["id"], key=r["key"], area=AREA, features=got, reaches_touched=got, layers="ImageServer value at reach midpoint",
                         read=str(dt.date.today()), note=f"{bad}" if bad else ("" if got else "no value inside the study area")))
         print(f"{r['key']}: image, value on {got}/{len(v)} reaches" + (f" | {bad} failed batches" if bad else ""), flush=True)
+        continue
+    if r.get("how") == "file":
+        g, why = stored.read_file(r, (W, S, E, N))
+        n_feat = 0 if g is None else len(g)
+        touched = 0
+        if n_feat:
+            g.to_file(f"{MAP_OUT}/context/stored/{r['key']}.gpkg", driver="GPKG")
+            if (g.geom_type == "Point").all():
+                a = stored.nearest(reaches, g)
+                table[f"{r['key']}_what"], table[f"{r['key']}_km"] = a["what"].values, a.km.values
+                touched = int(a.km.notna().sum())
+            else:
+                a = stored.along(reaches, g)
+                table[f"{r['key']}_n"], table[f"{r['key']}_what"] = a.n.values, a["what"].values
+                touched = int((a.n > 0).sum())
+        man.append(dict(id=r["id"], key=r["key"], area=AREA, features=n_feat, reaches_touched=touched, layers="file",
+                        read=str(dt.date.today()), note=why))
+        print(f"{r['key']}: file, {n_feat} features, {touched} reaches" + (f" | {why}" if why else ""), flush=True)
         continue
     g, why = stored.read(r, (W, S, E, N))
     n_feat = 0 if g is None else len(g)
