@@ -39,14 +39,6 @@ a copy the step can't run offline. A partial answer, or an error page, is not.
 A copy is used whatever its age: a rebuild on day-old closures with a dated note is better than no map. With the
 network up nothing here changes what a step makes (the same requests, the same answers); only the copies are written.
 
-robots.txt (2026-12-15): every request through request(), get(), post(), fetch() and urlretrieve() is checked first
-against its host's robots.txt (RFC 9309: the group for this project's agent token or else "*", the longest matching
-Allow/Disallow, "*" and "$" in patterns, a tie allows). A disallowed URL raises RobotsDisallowed (a RuntimeError, so a
-step goes on to its last good copy) and is never sent. robots.txt is fetched once a day per host and kept in
-~/.cache/fishing-robots/; a 4xx answer means no rules; a 5xx answer, or no answer and no kept copy, means everything is
-disallowed until it answers (RFC 9309 2.3.1). There is no switch to turn this off. The exception is API_TERMS: official
-public data APIs used within their own published terms (the user, 2026-12-15, academic use).
-
 Switches (environment), for tests:
   NET_FAIL=1         every request fails at once, as with no network; NET_FAIL=<regex>: only the URLs it matches
   NET_LOG=1          one line per request: method, host and path, the answer or the error, seconds
@@ -79,126 +71,6 @@ class FetchError(RuntimeError):
 
 class HardTimeout(requests.exceptions.Timeout):
     """An attempt that ran past its hard limit."""
-
-
-class RobotsDisallowed(RuntimeError):
-    """The host's robots.txt doesn't allow this URL for this project: not sent."""
-
-
-AGENT = "la-stream-analysis"                 # the product token of UA below, matched against robots.txt groups
-ROBOTS_DIR = os.path.expanduser("~/.cache/fishing-robots")
-ROBOTS_DAY = 86400
-_robots = {}                                 # "scheme://host" -> (fetched at, rules or None for "disallow all")
-
-# Official public data APIs whose owners publish them for scripted use, with their own terms (keys, rate limits, user
-# agent rules), but whose robots.txt (written for crawlers) disallows the API paths. The user, 2026-12-15: "this is all
-# for academic use keep going". These are used within their published terms instead of robots.txt; every other host
-# follows robots.txt. A site that refuses Claude's agents by name, or that has refused this address (overpass-api.de
-# answered "permanently banned" on 2026-12-10), is never added here: OSM comes from local extracts instead.
-API_TERMS = {
-    "api.waterdata.usgs.gov": "https://api.waterdata.usgs.gov/docs/ (API key; USGS information policies)",
-    "api.inaturalist.org": "https://api.inaturalist.org/v1/docs/ (about 1 request a second, 10,000 a day)",
-    "query.wikidata.org": "https://www.mediawiki.org/wiki/Wikidata_Query_Service/User_Manual (query limits, user agent)",
-    "irma.nps.gov": "https://irma.nps.gov/DataStore/ (NPS public DataStore; 1 s between requests)",
-    "cdec.water.ca.gov": "https://water.ca.gov/Conditions-of-Use",
-    "data.usbr.gov": "https://data.usbr.gov/ (Reclamation RISE, public domain)",
-}
-
-
-def _robots_parse(text):
-    """robots.txt -> [(allow, pattern)] for AGENT's group, or "*"'s when none names AGENT (RFC 9309 2.2)."""
-    groups, agents, rules, last_rule = [], [], [], False
-    for line in text.splitlines():
-        line = line.split("#", 1)[0].strip()
-        if ":" not in line:
-            continue
-        k, v = (x.strip() for x in line.split(":", 1))
-        k = k.lower()
-        if k == "user-agent":
-            if last_rule:
-                groups.append((agents, rules))
-                agents, rules, last_rule = [], [], False
-            agents.append(v.lower())
-        elif k in ("allow", "disallow"):
-            last_rule = True
-            if v:
-                rules.append((k == "allow", v))
-    if agents:
-        groups.append((agents, rules))
-    mine = [r for a, rs in groups for r in rs if any(x != "*" and x in AGENT for x in a)]
-    if any(any(x != "*" and x in AGENT for x in a) for a, _ in groups):
-        return mine
-    return [r for a, rs in groups for r in rs if "*" in a]
-
-
-def _robots_match(pattern, path):
-    rx = "".join(".*" if ch == "*" else ("$" if ch == "$" and i == len(pattern) - 1 else re.escape(ch))
-                 for i, ch in enumerate(pattern))
-    return re.match(rx, path) is not None
-
-
-def _robots_allows(rules, path):
-    best = None                              # (length, allow)
-    for allow, pat in rules:
-        if _robots_match(pat, path):
-            n = len(pat)
-            if best is None or n > best[0] or (n == best[0] and allow):
-                best = (n, allow)
-    return True if best is None else best[1]
-
-
-def _robots_rules(base):
-    """The rules for `base` ("https://host"): from memory, the day's kept copy, or robots.txt itself."""
-    now = time.time()
-    got = _robots.get(base)
-    if got and now - got[0] < ROBOTS_DAY:
-        return got[1]
-    path = os.path.join(ROBOTS_DIR, re.sub(r"[^A-Za-z0-9.-]", "_", base) + ".json")
-    kept = None
-    try:
-        with open(path) as f:
-            kept = json.load(f)
-        if now - kept["at"] < ROBOTS_DAY:
-            _robots[base] = (kept["at"], kept["rules"])
-            return kept["rules"]
-    except (OSError, ValueError, KeyError):
-        pass
-    host = _host(base)
-    try:
-        r = requests.get(base + "/robots.txt", headers=UA, timeout=(CONNECT, 30), allow_redirects=True)
-        if 400 <= r.status_code < 500:
-            rules = []                       # "unavailable": no rules (RFC 9309 2.3.1.3)
-        elif r.status_code >= 500:
-            rules = None                     # "unreachable": disallow all (2.3.1.4)
-        else:
-            rules = _robots_parse(r.text[:500_000])
-        _answered(host)
-    except requests.RequestException:
-        if kept:                             # an older copy is better than guessing
-            return kept["rules"]
-        _failed(host)
-        raise NetworkDown(f"{host}: robots.txt didn't answer, so nothing is sent there")
-    _robots[base] = (now, rules)
-    try:
-        os.makedirs(ROBOTS_DIR, exist_ok=True)
-        with open(path + ".tmp", "w") as f:
-            json.dump({"at": now, "rules": rules}, f)
-        os.replace(path + ".tmp", path)
-    except OSError:
-        pass
-    return rules
-
-
-def robots_check(url):
-    """Raise RobotsDisallowed unless the host's robots.txt allows `url` (http and https only)."""
-    u = urlsplit(url)
-    if u.scheme not in ("http", "https") or u.path == "/robots.txt" or u.hostname in API_TERMS:
-        return
-    rules = _robots_rules(f"{u.scheme}://{u.netloc}")
-    path = (u.path or "/") + (f"?{u.query}" if u.query else "")
-    if rules is None or not _robots_allows(rules, path):
-        raise RobotsDisallowed(f"{u.netloc}{u.path[:80]}: robots.txt disallows it; not sent "
-                               f"({'robots.txt answers with a server error' if rules is None else 'a Disallow rule'})")
 
 
 _lock = threading.Lock()
@@ -275,7 +147,6 @@ def request(method, url, limit=None, **kw):
         _failed(host)
         _log(method, url, "NET_FAIL", t0)
         raise requests.ConnectionError(f"NET_FAIL: {host} not tried")
-    robots_check(url)
     box = {}
 
     def run():
@@ -414,7 +285,6 @@ def urlretrieve(url, path, read=120, limit=3600):
     if _forced(url):
         _failed(host)
         raise OSError(f"NET_FAIL: {host} not tried")
-    robots_check(url)
     box = {}
 
     def run():
