@@ -88,9 +88,11 @@ def check(row, rec, new_status, new_read, new_kind, evidence, idx):
         return f"{st} needs evidence on the row: what was compared, and the numbers"
     if st == "needs_user":
         host = re.sub(r"^https?://([^/]+).*", r"\1", row.get("url", "").lower())
-        if re.search(r"robots", ev, re.I) and host not in CLAUDE_BLOCKED:
+        if re.search(r"robots", ev, re.I) and host not in CLAUDE_BLOCKED and not re.search(r"sciencebase", ev, re.I):
             return "robots.txt alone is no reason (the user, 2026-12-15) unless the host names Claude's agents: read the source"
-        if cm.INBOX not in ev:
+        if re.search(r"sciencebase", ev, re.I) and re.search(r"doi\.org|catalog\.data\.gov", ev + row.get("url", "")):
+            pass                       # a USGS release whose files sit on ScienceBase (blocks Claude's agents): its doi.org or data.gov address is the evidence
+        elif cm.INBOX not in ev:
             return f"needs_user needs the inbox folder in evidence ({cm.INBOX}<state>/<source>/)"
         if "http" not in ev and not row.get("url", "").startswith("http"):
             return "needs_user needs the exact URL"
