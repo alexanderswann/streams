@@ -33,6 +33,7 @@ for d in run_late.sh:05f_falls:late run_mid.sh:05e_trace_lines:mid; do
   chk "$st: a drop of 74 points stops the map's build" '(( rc == 1 )) && grep -q "^STOP m1 $st: lidar along 15%" $M/data/${lg}_m1.log && ! grep -q "NOTE m1" $M/data/${lg}_m1.log'
   chk "$st: the record keeps the good build's share" '[[ $($PY -c "import json,sys; print(json.load(open(sys.argv[1]))[\"$st\"][\"share\"])" $M/output/m1/lidar_share.json) == 0.89 ]]'
   : > $M/data/${lg}_m1.log
+  sleep 2      # the drivers tell this run's stop from an older one by the second: the stop above was just now
   print -r -- 'raise SystemExit("some other fault")' > $M/scripts/$st.py
   run_d $M $drv; rc=$?
   chk "$st: another failure: a NOTE and the build goes on, as before" '(( rc == 0 )) && grep -q "NOTE m1" $M/data/${lg}_m1.log && grep -q "^== DONE m1" $M/data/${lg}_m1.log'
