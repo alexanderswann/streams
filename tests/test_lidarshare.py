@@ -90,4 +90,11 @@ with tempfile.TemporaryDirectory() as d:
     p = subprocess.run([sys.executable, os.path.join(SCRIPTS, "lidarshare.py"), "compare", now, old, "la", "w_nc", "smokies"],
                        capture_output=True, text=True)
     assert p.stdout.splitlines()[-1].startswith("ALL FAIL 3 map(s); FAIL: w_nc; JUDGE: smokies"), p.stdout
+# LIDAR_STORE_ONLY: held to what the store reaches
+r0 = {"05f_falls": dict(share=0.89, at="x")}
+r, m = LS.judge("05f_falls", 70, 100, r0, reach_m=72)          # the store holds no more than that: taken, JUDGE
+assert m is None and r["05f_falls"]["accepted"].startswith("LIDAR_STORE_ONLY (the store reaches 72%)"), (r, m)
+assert LS.judge("05f_falls", 70, 100, r0, reach_m=88)[1]          # the store has it, the step didn't read it: STOP
+assert LS.judge("05f_falls", 15, 100, r0, reach_m=15)[1]          # not this map's store: STOP
+assert LS.judge("05f_falls", 88, 100, r0, reach_m=88)[1] is None and "accepted" not in LS.judge("05f_falls", 88, 100, r0, reach_m=88)[0]["05f_falls"]
 print("test_lidarshare: ok")

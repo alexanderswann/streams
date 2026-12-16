@@ -139,6 +139,8 @@ def window(geom, crs, cat, pad, path=None):
         with open(gaps) as f:
             if json.load(f) == tried:
                 return None
+    if os.environ.get("LIDAR_STORE_ONLY", "") == "1":     # no window kept for this lake: none read (lidarstore.py)
+        return None
     for u, t in cover:
         srcs = [rasterio.open("/vsicurl/" + url) for url in t.url]
         try:

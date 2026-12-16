@@ -109,6 +109,56 @@ MAX_CELL_M = 3.0         # a gap-fill tile coarser than this (after its overview
 MIN_FREE_GB = 22         # stop downloading when the store's drive (or the main disk) would fall under this
 
 
+# LIDAR_STORE_ONLY=1 (2026-12-16, the user: "publish first, lidar later"): only the lidar the store already holds is read.
+# The catalogue keeps the tiles held there, no block is downloaded or gridded, lake windows not kept are not read, and
+# a reach traced before keeps its line (an older survey in the store must not replace a newer one's trace).
+STORE_ONLY = os.environ.get("LIDAR_STORE_ONLY", "") == "1"
+
+
+def reach_m(cat, crs, lines):
+    """Metres of each line (crs) lying on blocks the store holds: what a store-only build can read at all."""
+    from rasterio.warp import transform_bounds
+    here = rasterio.crs.CRS.from_epsg(crs)
+    tiles = cat.tiles.to_crs(crs)
+    lines = np.asarray(lines, dtype=object)
+    used = np.unique(shapely.STRtree(tiles.geometry.values).query(lines, predicate="intersects")[1]) if len(lines) else []
+
+    def of_tile(k):                                 # one open a tile: its blocks' boxes in crs
+        url = tiles.url.values[k]
+        p = path_of(url)
+        if os.path.exists(p):
+            try:
+                with rasterio.open(p) as s:
+                    scrs, T, W, H = s.crs, s.transform, s.width, s.height
+                    blocks = [tuple(map(int, b.split("_"))) for b in s.tags().get("BLOCKS", "").split(",") if b]
+            except rasterio.errors.RasterioIOError:
+                return []
+        else:
+            blocks = []
+        if not blocks:
+            return [tiles.geometry.values[k]] if url.startswith("file://") else []
+        bs, out_ = _bs(url), []
+        for x, y in blocks:
+            x0, y1 = T * (x * bs, y * bs)
+            x1, y0 = T * (min(W, (x + 1) * bs), min(H, (y + 1) * bs))
+            b = (x0, y0, x1, y1)
+            out_.append(box(*(transform_bounds(scrs, here, *b) if scrs != here else b)))
+        return out_
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(8) as ex:
+        boxes = [b for part in ex.map(of_tile, used) for b in part]
+    out = np.zeros(len(lines))
+    if not boxes or not len(lines):
+        return out
+    boxes = np.asarray(boxes, dtype=object)
+    li, bi = shapely.STRtree(boxes).query(lines, predicate="intersects")
+    order = np.argsort(li, kind="stable")
+    li, bi = li[order], bi[order]
+    for i, start, n in zip(*np.unique(li, return_index=True, return_counts=True)):
+        out[i] = lines[i].intersection(shapely.union_all(boxes[bi[start:start + n]])).length
+    return out
+
+
 def store_ok():
     """The store's folder, made if its drive is there; None when the drive is gone (unplugged): then nothing is
     written anywhere else."""
@@ -117,7 +167,7 @@ def store_ok():
     parent = os.path.dirname(STORE)
     while parent and not os.path.isdir(parent):
         parent = os.path.dirname(parent)
-    if parent in ("", "/", "/Volumes"):          # the drive itself is gone: never make its path on the main disk
+    if STORE_ONLY or parent in ("", "/", "/Volumes"):   # the drive itself is gone: never make its path on the main disk
         return None
     os.makedirs(STORE, exist_ok=True)
     return STORE
@@ -287,7 +337,7 @@ def _las_dem(url):
     out = f"{STORE}/_src/{key}/{name}"
     if os.path.exists(out):
         return out
-    if os.environ.get("NET_FAIL", "") == "1" or free_gb() < MIN_FREE_GB or not pdal_ok():
+    if STORE_ONLY or os.environ.get("NET_FAIL", "") == "1" or free_gb() < MIN_FREE_GB or not pdal_ok():
         raise rasterio.errors.RasterioIOError(f"{key}/{name} not gridded and cannot be now (offline, disk, or no PDAL)")
     if key in OT_LAZ:
         epsg, fn = OT_LAZ[key][1], name[:-4].split("@")[0] + ".laz"
@@ -496,7 +546,7 @@ def fetch(url, blocks, progress=None):
     Returns the number of blocks downloaded."""
     have = held(url)
     miss = sorted(set(blocks) - have)
-    if not miss:
+    if not miss or STORE_ONLY:
         return 0
     if is_grid(url):
         n_ = (_fetch_dg if is_dg(url) else _fetch_noaa_pc if _pc_grid(url)[0].startswith("noaa-") else _fetch_pc)(url, have, miss)
@@ -1289,6 +1339,8 @@ def add_point_clouds(cat, crs, windows, cache, newer_than=None):
             for ix in range(int(mb[0] // PC_TILE), int(mb[2] // PC_TILE) + 1):
                 for iy in range(int(mb[1] // PC_TILE), int(mb[3] // PC_TILE) + 1):
                     url = f"ept://{nm}/{ix}_{iy}.tif"
+                    if STORE_ONLY and not os.path.exists(path_of(url)):
+                        continue
                     b = blocks_for(tile_meta(url), mb, bs=PC_BLOCK)
                     tb = (max(mb[0], ix * PC_TILE), max(mb[1], iy * PC_TILE),
                           min(mb[2], (ix + 1) * PC_TILE), min(mb[3], (iy + 1) * PC_TILE))
@@ -1634,8 +1686,8 @@ def more_tiles(bounds_ll, cache):
     (rows, note or None)"""
     import netfetch
     p = f"{cache}/lidar_more.json"
-    if os.path.exists(p) and time.time() - os.path.getmtime(p) < REFRESH_DAYS * 86400 and os.environ.get("REFRESH") != "1" \
-            and noaa_list_whole(cache):
+    if os.path.exists(p) and (STORE_ONLY or time.time() - os.path.getmtime(p) < REFRESH_DAYS * 86400
+                              and os.environ.get("REFRESH") != "1" and noaa_list_whole(cache)):
         return json.load(open(p)), None
     notes = []
 
@@ -1731,6 +1783,17 @@ def _add_more(c, rows):
 
 
 def catalog(bounds_ll, cache):
+    """_catalog(), with LIDAR_STORE_ONLY=1 cut to the tiles the store holds (and the user's own downloads)."""
+    c, note = _catalog(bounds_ll, cache)
+    if STORE_ONLY:
+        here = np.array([u.startswith("file://") or os.path.exists(path_of(u)) for u in c.tiles.url], bool)
+        c.tiles = c.tiles[here].reset_index(drop=True)
+        msg = f"LIDAR_STORE_ONLY: {int(here.sum())} of {len(here)} listed tiles are in {STORE}; nothing downloaded"
+        note = f"{note}; {msg}" if note else msg
+    return c, note
+
+
+def _catalog(bounds_ll, cache):
     """lakelidar.catalog(), or when USGS's work-unit index can't be read (it answered every query with an error on
     2026-12-01) and no catalogue is kept, one from the tile list alone: each project a survey covering its tiles,
     newest publication first. Kept apart (lidar_tiles_only.json), so 05d_lakes.py never reads it. (catalog, note)"""

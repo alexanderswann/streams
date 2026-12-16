@@ -164,7 +164,8 @@ if cat is not None:
         sv[i] = wk
 old = pd.read_csv(KEEP, dtype={"key": str, "sv": str, "steps": str}, keep_default_na=False) if os.path.exists(KEEP) else pd.DataFrame(columns=["key", "sv", "steps", "lidar_m"])
 old = old.drop_duplicates("key").set_index("key")
-todo = [i for i in scan if key[i] not in old.index or (sv[i] and old.sv.get(key[i], "") != sv[i])]
+todo = [i for i in scan if key[i] not in old.index
+        or (sv[i] and old.sv.get(key[i], "") != sv[i] and not lidarstore.STORE_ONLY)]
 if store is None:
     todo = []
 print(f"reaches read before with the same line and survey: {len(scan) - len(todo)}; to read: {len(todo)}", flush=True)
@@ -262,7 +263,9 @@ print(f"lidar along {with_lidar[scan].sum()} of {len(scan)} scanned reaches "
       f"({lidar_m[scan].sum() / 1000:,.0f} of {shapely.length(G[scan]).sum() / 1000:,.0f} km)", flush=True)
 # held against this map's previous build before anything is written (lidarshare.py: a machine whose lidar store lacks the
 # map's tiles stops here instead of drawing the 10 m finds; 2026-12-03 five maps lost 47 listed falls so)
-lidarshare.check("05f_falls", float(np.minimum(lidar_m[scan], shapely.length(G[scan])).sum()), float(shapely.length(G[scan]).sum()))
+lidarshare.check("05f_falls", float(np.minimum(lidar_m[scan], shapely.length(G[scan])).sum()), float(shapely.length(G[scan]).sum()),
+                 reach_m=None if not lidarstore.STORE_ONLY else
+                 float(lidarstore.reach_m(cat, EPSG, G[scan]).sum()) if cat is not None and store else 0.0)
 
 ls = pd.DataFrame([dict(reach=i, **st) for i, sts in steps_of.items() for st in sts])
 if not len(ls):

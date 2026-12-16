@@ -65,8 +65,12 @@ def _store():
         return os.environ.get("LIDAR_STORE", "the lidar store")
 
 
-def judge(step, lidar_m, total_m, rec, accept=False, drop=DROP, now=None):
-    """(new record, STOP message or None). Pure: the unit test calls it."""
+def judge(step, lidar_m, total_m, rec, accept=False, drop=DROP, now=None, reach_m=None):
+    """(new record, STOP message or None). Pure: the unit test calls it.
+    reach_m (LIDAR_STORE_ONLY builds): metres of those creeks the store holds lidar for. The step is then held to what
+    the store can reach: a drop from the record that the store explains is taken (and shown as JUDGE in the gate row);
+    it still stops when the step read less than the store reaches, or the store reaches under half of the record (a
+    store that is not this map's)."""
     rec = {k: dict(v) for k, v in rec.items()}
     if not total_m > 0:                 # nothing read (no creek to trace): nothing to hold against the record
         return rec, None
@@ -76,6 +80,11 @@ def judge(step, lidar_m, total_m, rec, accept=False, drop=DROP, now=None):
     old = rec.get(step, {})
     prev = old.get("share")
     fell = prev is not None and (prev - share) * 100 > drop
+    held = None
+    if reach_m is not None and fell:
+        held = float(reach_m) / float(total_m)
+        if (min(prev, held) - share) * 100 <= drop and held >= 0.5 * prev:
+            accept = True
     if fell and not accept:
         rec.setdefault(step, {})["stopped"] = dict(new, t=round(time.time()))
         msg = (f"lidar along {100 * share:.0f}% of the creeks {step} reads ({new['lidar_mi']:,.0f} of "
@@ -86,15 +95,17 @@ def judge(step, lidar_m, total_m, rec, accept=False, drop=DROP, now=None):
                f"LIDAR_SHARE_OK=1")
         return rec, msg
     if fell:
-        new["accepted"] = f"LIDAR_SHARE_OK on {now}: down from {100 * prev:.0f}%"
+        why = "LIDAR_SHARE_OK" if held is None else f"LIDAR_STORE_ONLY (the store reaches {100 * held:.0f}%)"
+        new["accepted"] = f"{why} on {now}: down from {100 * prev:.0f}%"
     rec[step] = new
     return rec, None
 
 
-def check(step, lidar_m, total_m):
+def check(step, lidar_m, total_m, reach_m=None):
     """From a step, before it writes its outputs: record the share, or stop the step on a drop."""
     from config import AREA, MAP_OUT
-    rec, msg = judge(step, lidar_m, total_m, load(MAP_OUT), accept=os.environ.get("LIDAR_SHARE_OK") == "1")
+    rec, msg = judge(step, lidar_m, total_m, load(MAP_OUT), accept=os.environ.get("LIDAR_SHARE_OK") == "1",
+                     reach_m=reach_m)
     _save(MAP_OUT, rec)
     if msg:
         print(f"STOP {AREA} {step}: {msg}", flush=True)
@@ -141,7 +152,7 @@ def compare(now_dir, old_dir, maps, drop=DROP):
                 if (o["share"] - n["share"]) * 100 > drop:
                     if "accepted" in n:
                         verdict = "FAIL" if verdict == "FAIL" else "JUDGE"
-                        t += " accepted (LIDAR_SHARE_OK)"
+                        t += f" accepted ({n['accepted'].split(' on ')[0]})"
                     else:
                         verdict = "FAIL"
                         t += f" DOWN {100 * (o['share'] - n['share']):.0f} points"
