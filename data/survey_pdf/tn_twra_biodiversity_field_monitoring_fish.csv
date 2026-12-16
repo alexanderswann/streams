@@ -1,0 +1,3 @@
+water,location_text,county,state,lat,lon,year,species,count,full_community,lake,source_url
+,TWRA Biodiversity field monitoring project: Harm's Mill Dam and Powerhouse Removal,,TN,35.150789,-86.649093,,boulder darter,,0,0,https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services/TWRA_Biodiversity_Division_Field_Monitoring/FeatureServer/0
+,TWRA Biodiversity field monitoring project: Annual BTM Monitoring,,TN,35.549755,-85.983645,,barrens topminnow,,0,0,https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services/TWRA_Biodiversity_Division_Field_Monitoring/FeatureServer/0

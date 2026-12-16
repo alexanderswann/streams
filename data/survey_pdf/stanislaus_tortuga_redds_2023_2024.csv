@@ -1,0 +1,5 @@
+water,location_text,county,state,lat,lon,year,species,count,full_community,lake,source_url
+Stanislaus River,Tortuga redd surveys (redds),,CA,37.77222,-120.8639,2023,chinook salmon,35,0,0,https://data.cnra.ca.gov/dataset/tortuga-restoration-spawning-surveys-on-the-stanislaus-river-stanislaus-county-ca-2023-2024
+Stanislaus River,"Tortuga redd surveys (redds) (species code UNK, meaning not given, may be wrong)",,CA,37.77289,-120.86353,2023,unk,22,0,0,https://data.cnra.ca.gov/dataset/tortuga-restoration-spawning-surveys-on-the-stanislaus-river-stanislaus-county-ca-2023-2024
+Stanislaus River,Tortuga redd surveys (redds),,CA,37.77229,-120.86365,2024,chinook salmon,13,0,0,https://data.cnra.ca.gov/dataset/tortuga-restoration-spawning-surveys-on-the-stanislaus-river-stanislaus-county-ca-2023-2024
+Stanislaus River,"Tortuga redd surveys (redds) (species code UNK, meaning not given, may be wrong)",,CA,37.77079,-120.86498,2024,unk,0,0,0,https://data.cnra.ca.gov/dataset/tortuga-restoration-spawning-surveys-on-the-stanislaus-river-stanislaus-county-ca-2023-2024
