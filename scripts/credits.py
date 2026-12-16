@@ -265,7 +265,9 @@ SOURCES = [
     S("cdec", "flow", "California Data Exchange Center (CDEC)", "California Department of Water Resources",
       "https://cdec.water.ca.gov/",
       "California's real-time and historical river, reservoir and weather stations.",
-      "Station pages linked from the gauges layer. No CDEC data is read (robots.txt disallows automated requests).",
+      "The stations other operators than USGS run (PG&E, SCE, water agencies, DWR) in the gauges layer with their "
+      "latest reading, and their daily flow or a dam's daily outflow since 2011 as a gauge record on the creek below "
+      "(the share of summers it kept flowing).",
       "src:cdec", "No terms on CDEC's pages, which link the Department of Water Resources' Conditions of Use.",
       "https://water.ca.gov/Conditions-of-Use", hosts=("cdec.water.ca.gov",)),
     S("ca_stream_gages", "flow", "California Stream Gages inventory (StreamGages_v3c)",
