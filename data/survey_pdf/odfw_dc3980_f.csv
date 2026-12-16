@@ -1,0 +1,2 @@
+water,location_text,county,state,lat,lon,year,species,count,full_community,lake,source_url
+Clackamas River,"Lower Columbia River Spawning Ground Surveys, 1967-79, Information Report 80-2 | ODFW_3980_2_ColumbiaSpawningSurvey1967_79.pdf page 3; water = most-named box water on the page; species by keyword; presence only (page co-occurrence)",,OR,,,1967,coho salmon,,0,0,https://nrimp.dfw.state.or.us/DataClearinghouse/default.aspx?p=202&XMLname=3980.xml
