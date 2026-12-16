@@ -220,6 +220,11 @@ storedsets.records()
 # (arcgislayers.py, table arcgis_layers.csv): stored in _shared/layers, no score uses them
 import arcgislayers
 arcgislayers.records(area.to_crs(4326).union_all())
+# the Corps' Sacramento District hourly reservoir reports (Pine Flat, Englebright, Isabella, Terminus, Success), kept as
+# a growing record (spkreports.py): _shared/flow/spk_hourly.csv.gz; stored only
+if "CA" in AREA_STATES:
+    import spkreports
+    spkreports.records(FLOW)
 # field observations and models of stream flow permanence (FLOwPER, PROSPER, SDAM, OWRD/BLM/ODF points, headwater
 # gauges, 3DHP and look-up probabilities; permanence.py, table permanence_sets.csv): stored along the NHDPlus lines
 # as permanence_*.csv.gz for permanence_check.py; no rule or score reads them

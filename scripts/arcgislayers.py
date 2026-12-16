@@ -190,6 +190,9 @@ def _clip(g, outline):
     kind = g.geom_type.iloc[0]
     if kind.endswith("Point"):
         return g[shapely.contains(outline, g.geometry.values)].reset_index(drop=True)
+    outline = shapely.make_valid(outline)          # an outline with a self-touch (or_cascades') breaks the cut
+    g = g.copy()
+    g["geometry"] = shapely.make_valid(g.geometry.values)   # so does an invalid feature polygon
     g = g[g.intersects(outline)]
     c = gpd.clip(g, outline, keep_geom_type=True)
     return c[~c.geometry.is_empty].reset_index(drop=True)
