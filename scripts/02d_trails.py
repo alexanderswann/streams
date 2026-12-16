@@ -87,14 +87,14 @@ def overpass(q):
 import netfetch
 
 
-def esri_lines(url, bbox, fields):
+def esri_lines(url, bbox, fields, where="1=1"):
     """All features of an ArcGIS layer in a lon/lat box, paging through the server's record limit."""
     feats, off, page = [], 0, 1000
     while True:
         for attempt in range(4):
             try:
                 r = netfetch.get(f"{url}/query", headers=UA, timeout=300, params=dict(
-                    where="1=1", geometry=",".join(map(str, bbox)), geometryType="esriGeometryEnvelope", inSR=4326,
+                    where=where, geometry=",".join(map(str, bbox)), geometryType="esriGeometryEnvelope", inSR=4326,
                     spatialRel="esriSpatialRelIntersects", outFields=fields, outSR=4326, f="geojson",
                     resultOffset=off, resultRecordCount=page))
                 js = r.json()
@@ -221,6 +221,32 @@ def follow(lines, ref):
     best[share < MATCH_SHARE] = -1
     return best
 
+
+# ---- the agencies' own trail lines (trailtable.py: state parks and forests, wildlife agencies, counties, regional trail
+# groups). A line that mostly follows an NDT line fills only the uses NDT leaves blank; the others join the official
+# lines. A source that can't be read and has no saved copy is left out with a note ----
+import trailtable
+from accesspoints import area_states
+ag_parts = []
+for s_ in trailtable.take(set(area_states())):
+    for key, bb in boxes.items():
+        try:
+            ag_parts.append(cached(f"agency_trails_{s_['key']}_{key}.geojson",
+                                   lambda s_=s_, bb=bb: trailtable.read(s_, bb, esri_lines)))
+        except Exception as e:          # noqa: BLE001
+            netfetch.note(f"{s_['source']} trails not read and no saved copy ({str(e)[:80]}): left out")
+ag = stack(ag_parts, "permanentidentifier")
+if len(ag):
+    on_ndt = follow(ag, off) if len(off) else np.full(len(ag), -1)
+    for c in ("hikerpedestrian", "bicycle", "packsaddle"):
+        for j, i in zip(np.flatnonzero(on_ndt >= 0), on_ndt[on_ndt >= 0]):
+            if c in off and pd.isna(off[c].iat[i]) and isinstance(ag[c].iat[j], str):
+                off.loc[off.index[i], c] = ag[c].iat[j]
+    new_ = ag[on_ndt < 0]
+    print(f"agency trail lines {len(ag)}: {int((on_ndt >= 0).sum())} on NDT's lines, {len(new_)} added "
+          f"({new_.sourceoriginator.value_counts().to_dict()})")
+    off = gpd.GeoDataFrame(pd.concat([off, new_], ignore_index=True), crs=CRS)
+    water = np.concatenate([water, new_.trailtype.eq("Water Trail").values])
 
 yn = lambda v: str(v).upper().startswith("Y")
 uses = [", ".join(u for u, flag in (("hikers", r.hikerpedestrian), ("bikes", r.bicycle), ("horses", r.packsaddle))
