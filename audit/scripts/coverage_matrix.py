@@ -193,6 +193,15 @@ def _covers(row, names):
     return codes or None, maps or None
 
 
+GAP = "no published source found:"      # a gap row: searched, no source exists; a recorded reason (2026-12-15)
+
+
+def is_gap(ev):
+    """True when the evidence records such a search: the words, then the places checked with their URLs and dates."""
+    return (ev.lower().startswith(GAP) and re.search(r"https?://\S{4,}", ev) is not None
+            and re.search(r"\d{4}-\d{2}-\d{2}", ev) is not None)
+
+
 def row_state(r):
     """One row on its own, from its status, read value and evidence: read | needs_user | reasoned (all settled) or in a
     patch | open | not allowed | no evidence | no request (all failing). A row a map covers must be one of the first
@@ -200,6 +209,8 @@ def row_state(r):
     st, rd, ev = r.get("status", "").lower(), r.get("read_by_pipeline", "").lower(), r.get("evidence", "")
     if rd == "yes":
         return "read"
+    if st == "catalogued" and is_gap(ev):
+        return "reasoned"
     if st == "needs_user":       # the playbook: the exact URL, what to click or ask, where the file goes, what it adds
         return "needs_user" if INBOX in ev and ("http" in ev or r.get("url", "").startswith("http")) else "no request"
     if st in ("duplicate", "superseded"):

@@ -276,3 +276,6 @@ The user: "dont worry about the robots.txt". A general robots.txt Disallow doesn
 reading with Claude's agents a host that refuses them by name (www.sciencebase.gov and others: `User-agent:
 Claude-User` / `ClaudeBot` / `Claude-Web` / `anthropic-ai` with `Disallow: /`), writing a script to get around such a
 refusal, or getting past a ban, a sign-in or a CAPTCHA. Those sources are needs_user, with the URL.
+
+A gap row (a search found no source at all) is `catalogued` with evidence starting "no published source found:" followed by
+the places checked, each with its URL and date; it is a recorded reason for its coverage cell.
