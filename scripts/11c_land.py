@@ -48,7 +48,7 @@ gate: 11c_land is a step the drivers go on without).
 import os, re, csv, json, datetime as dt, numpy as np, pandas as pd, geopandas as gpd, shapely, pyogrio
 from shapely.geometry import box
 from config import REGIONS, CRS, EPSG, MAP_OUT, SHARED_DERIVED, NATIONAL, has
-import areaclip, netfetch
+import areaclip, netfetch, landsrc
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PADUS = "https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Manager_Name_PADUS/FeatureServer/0"
@@ -197,6 +197,12 @@ def polys(geoms):
     return np.asarray(out, dtype=object)
 
 
+# ---- counties, for the private land's parcel viewer, and for the states the map lies in (land_sources.csv) ----
+cty = arcgis(COUNTIES, "GEOID,NAME,STATE", "TIGERweb counties")
+if len(cty):
+    cty["geometry"] = polys(cty.geometry.values)
+    cty = cty[cty.area > 1].reset_index(drop=True)
+
 # ---- PAD-US: fee holdings, easements, tribal and military boundaries ----
 pad = arcgis(PADUS, FIELDS, "PAD-US land")
 # the agencies' own fishing and wildlife lands, MAPLand access easements and the states' walk-in and access leases
@@ -208,6 +214,23 @@ if _extra is not None and len(_extra):
 for c in FIELDS.split(","):
     if c not in pad:
         pad[c] = None
+pad["extra"] = ""
+# land_sources.csv: state agencies' own boundary layers, for the states this map's counties lie in, as PAD-US holdings
+_states = {STATES.get(str(c)) for c in cty.STATE} if len(cty) else set()
+EXTRA = landsrc.applicable(landsrc.sources(), _states)
+for xs in EXTRA:
+    xg = arcgis(xs["url"], ",".join(landsrc.fields_of(xs)), xs["name"], xs["where"] or "1=1")
+    if not len(xg):
+        netfetch.note(f"{xs['name']} ({xs['publisher']}): no holdings read on this map")
+        continue
+    xp = gpd.GeoDataFrame(landsrc.holdings(xs, xg.drop(columns="geometry").to_dict("records")),
+                          geometry=xg.geometry.values, crs=CRS)
+    for c in FIELDS.split(","):
+        if c not in xp:
+            xp[c] = None
+    xp["extra"] = xs["key"]
+    pad = pd.concat([pad, xp[list(pad.columns)]], ignore_index=True)
+    print(f"{xs['key']}: {len(xp):,} holdings in the boxes")
 pad = pad[pad.FeatClass.isin(["Fee", "Easement"]) | (pad.FeatClass.eq("Proclamation") & (
     pad.Own_Type.eq("TRIB") | pad.Mang_Type.eq("TRIB") | pad.Mang_Name.eq("DOD")))].reset_index(drop=True)
 pad["geometry"] = polys(pad.geometry.values)
@@ -227,6 +250,7 @@ cls = np.select([tribal, procl | np.isin(typ, list(PUBLIC)), typ == "NGO", pad.P
 known = np.array([bool(named(a)) or b not in ("UNK", "") for a, b in zip(pad.Loc_Mang, pad.Mang_Name.fillna(""))])
 rank = ((np.select([cls == "public", cls == "tribal", typ == "NGO", cls == "open"], [0, 1, 2, 3], 4) * 3
          + np.where(fee, 0, np.where(ease, 1, 2))) * 2 + ~known) * 1e12 + pad.area.values
+rank = rank + np.where(pad.extra.values != "", 5e11, 0)       # a land_sources.csv holding yields to PAD-US's of its kind
 pad["cls"], pad["typ"] = cls, typ
 print(f"PAD-US 4.1: {len(pad):,} holdings in the boxes:", pad.groupby(["FeatClass", "cls"]).size().to_dict())
 
@@ -239,12 +263,6 @@ else:
     flags = gpd.GeoDataFrame({"ACCESS_TYP": [], "UNIT_NAME": []}, geometry=[], crs=CRS)
 flags["geometry"] = polys(flags.geometry.values)
 flags = flags[flags.area > 1].reset_index(drop=True)
-
-# ---- counties, for the private land's parcel viewer ----
-cty = arcgis(COUNTIES, "GEOID,NAME,STATE", "TIGERweb counties")
-if len(cty):
-    cty["geometry"] = polys(cty.geometry.values)
-    cty = cty[cty.area > 1].reset_index(drop=True)
 
 # ---- water: the map's lakes (05d_lakes.py) and NHD's river areas. Water no holding covers is no one's private land:
 # it isn't drawn (the Lakes layer draws the lakes). A lake inside a holding keeps the holding's words but makes no
@@ -534,7 +552,9 @@ for k, gk in ll.groupby("k", sort=False):
         p["l"] = labs
     feats.append(p)
 crow = {i: r for i, (rx, r) in enumerate(CONTACTS)}
-LAND = {"built": dt.date.today().isoformat(), "src": "PAD-US 4.1 (USGS)" + netfetch.asof("PAD-US land"),
+_xs = [x for x in EXTRA if (pad.extra == x["key"]).any()]
+LAND = {"built": dt.date.today().isoformat(), "src": "PAD-US 4.1 (USGS)" + netfetch.asof("PAD-US land") +
+        "".join(f"; {x['name']} ({x['publisher']})" for x in _xs),
         "cpad": has("cpad"), "s": list(STRS),
         "o": [[crow[i]["name"], crow[i].get("url", ""), crow[i].get("phone", "")] for i in sorted(ORGS, key=ORGS.get)],
         "y": [v for _, v in sorted(CTY.values())], "g": [list(k) for k in FLAGS], "f": feats}

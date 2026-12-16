@@ -1970,6 +1970,32 @@ def _rights_sources():
 
 SOURCES += _rights_sources()
 
+
+def _land_layers():
+    """One entry per extra boundary layer 11c_land.py reads beside PAD-US (scripts/land_sources.csv); its maps: those whose
+    built land_data.js names it in its source line (never a list kept by hand)"""
+    import json, landsrc
+    heads = {}
+    for a in AREAS:
+        try:
+            t = open(os.path.join(ROOT, "output", a, "land_data.js")).read(4000)
+            heads[a] = json.loads('"' + re.search(r'"src":"((?:[^"\\]|\\.)*)"', t).group(1) + '"')
+        except (OSError, AttributeError, ValueError):
+            continue
+    where = lambda u: re.sub(r"^https?://", "", u).split("/rest/")[0] if u else ""
+    return [S("land_" + r["key"], "land", f"{r['name']} (land holdings)", r["publisher"], r["terms"] or r["url"],
+              "Land boundaries with their owner or holder, access and name, as the publisher gives them" +
+              (f", {r['as_of']}" if r["as_of"] else "") + ".",
+              "Land the land-ownership layer would otherwise draw as plain private: where PAD-US has no holding, this "
+              "layer's easements and agency lands, with their holders' names and public access.",
+              tuple("out:" + a for a, h in sorted(heads.items()) if r["name"] in h),
+              r["licence"][:1].upper() + r["licence"][1:] + ".", r["terms"] or None, f"{r['publisher']}, {r['name']}",
+              hosts=(where(r["url"]),))
+            for r in landsrc.sources()]
+
+
+SOURCES += _land_layers()
+
 # The waterfall guides of data/known_falls_curated*.csv, by the name their `source` column gives (several joined by
 # " · "). card: a source with its own entry above, not repeated in the guides' list.
 GUIDES = {
