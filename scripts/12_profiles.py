@@ -275,7 +275,7 @@ for st in S:
     falls = [dict(km=round(kk, 3), name=imperial_text(n) if isinstance(n, str) else "mapped waterfall")
              for kk, n, d in zip(fkm, kf.name, fd) if d < SNAP_FALL]
     gd, gkm = snap(gauges.geometry.x.values, gauges.geometry.y.values)
-    gs = [dict(km=round(kk, 3), name=g.name, cfs=g.cfs, status=g.status, url=g.url)
+    gs = [dict(km=round(kk, 3), name=g.name, cfs=None if pd.isna(g.cfs) else g.cfs, status=g.status, url=g.url)   # a lake-level gauge (NWS, CWMS) has no flow
           for kk, d, g in zip(gkm, gd, gauges.itertuples()) if d < SNAP_GAUGE]
     region = box_of[reg[-1]] if reg[-1] >= 0 else box_of[int(np.bincount(reg[reg >= 0]).argmax())]
     by_name.setdefault((region, name), []).append(dict(
