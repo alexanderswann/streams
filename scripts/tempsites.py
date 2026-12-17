@@ -34,6 +34,8 @@ on the sites it has).
            (WTDB_DAYS) as one zip, read down to its summer sites. Licences differ by provider (CC0 for most state and
            federal agencies; the rest public with no licence granted): the maps publish only the fit, no logger records.
            2026-12-10: NE Connecticut 458 summer sites, central Vermont 201, Lexington 68, central PA 14.
+  aksouth  southern Alaska's stream loggers, 1980-2020 (Larson et al. 2024, CC BY 4.0, on Zenodo): 40 sites on the Kenai
+           map (2026-12-16), Cook Inletkeeper's, UAF's and the Chugach National Forest's among them.
   srbc     the Susquehanna River Basin Commission's continuous instream monitoring stations (15-minute temperature,
            pH, conductance), the latest SRBC_SUMMERS summers each, a station-summer per request, paced (PACE_S) and
            cached for good; it stops at the first refusal. 46 stations in central PA's box, none within 150 m of a USGS
@@ -243,6 +245,46 @@ def ns204(bounds):
     s = s[s.lon.between(W, E) & s.lat.between(S, N) & (s.n >= MIN_DAYS)]
     return pd.DataFrame(dict(id="NS204-" + s.site.astype(str), name="SE brook trout logger " + s.site.astype(str),
                              lat=s.lat, lon=s.lon, w=s.w, n=s.n, y0=s.y0, y1=s.y1, source="ns204"))
+
+
+AKSOUTH = "https://zenodo.org/api/records/12796476/files/"
+AKSOUTH_FILES = ("tempSitesMetadata.csv", "dailyTemps.csv")
+
+
+def aksouth(bounds):
+    """Southern Alaska's stream loggers, 1980-2020 (Larson, Shaftel, Jones et al. 2024, "Stream Thermal Sensitivities in
+    Southern Alaska", doi:10.5281/zenodo.12796476; CC BY 4.0): the daily means of 420 sites from Bristol Bay and Kodiak
+    to Prince William Sound, gathered from Cook Inletkeeper (130 sites), the Alaska Center for Conservation Science,
+    USGS, the University of Washington's Alaska Salmon Program, the Chugach National Forest, the Fish and Wildlife
+    Service, UAF, the Park Service, the Kenai Watershed Forum and others. 40 of them on the Kenai map, beside 56 from the
+    Water Quality Portal and USGS (2026-12-16). Read once into the sites' July-August medians of daily means (as usgs()),
+    kept beside the downloads: <NATIONAL>/stream_temp_aksouth/summer_sites.csv."""
+    import os
+    from config import NATIONAL
+    d = f"{NATIONAL}/stream_temp_aksouth"
+    out = f"{d}/summer_sites.csv"
+    if not os.path.exists(out):
+        os.makedirs(d, exist_ok=True)
+        for f in AKSOUTH_FILES:
+            if not os.path.exists(f"{d}/{f}"):
+                netfetch.urlretrieve(f"{AKSOUTH}{f}/content", f"{d}/{f}.part", read=300, limit=1800)
+                os.replace(f"{d}/{f}.part", f"{d}/{f}")
+        t = pd.read_csv(f"{d}/dailyTemps.csv", usecols=["SiteID", "sampleDate", "meanDT"])
+        t["dt"] = pd.to_datetime(t.sampleDate.str[:10], errors="coerce")
+        t = t[t.dt.dt.month.isin([7, 8]) & t.meanDT.between(0, 40)]
+        s = t.groupby("SiteID").agg(w=("meanDT", "median"), n=("meanDT", "size"), y0=("dt", lambda x: x.min().year),
+                                    y1=("dt", lambda x: x.max().year))
+        m = pd.read_csv(f"{d}/tempSitesMetadata.csv", usecols=["SiteID", "SourceName", "Latitude", "Longitude",
+                                                               "Waterbody_name"]).drop_duplicates("SiteID").set_index("SiteID")
+        s = s.join(m, how="inner").rename(columns={"Latitude": "lat", "Longitude": "lon"}).rename_axis("site").reset_index()
+        s.to_csv(out + ".tmp", index=False)
+        os.replace(out + ".tmp", out)
+    s = pd.read_csv(out)
+    W, S, E, N = bounds
+    s = s[s.lon.between(W, E) & s.lat.between(S, N) & (s.n >= MIN_DAYS)]
+    return pd.DataFrame(dict(id="AKS-" + s.site.astype(str), name=s.Waterbody_name.fillna(s.site).astype(str) + " logger ("
+                             + s.SourceName.astype(str) + ")", lat=s.lat, lon=s.lon, w=s.w, n=s.n, y0=s.y0, y1=s.y1,
+                             source="aksouth"))
 
 
 WTDB = "https://wtdb.ecosheds.org/api/v1/public/staged/"
@@ -627,7 +669,7 @@ def readings(bounds):
 
 
 SOURCES = {"usgs": usgs, "usgs2024": usgs2024, "shen2017": shen2017, "ns204": ns204, "ecosheds": ecosheds,
-           "srbc": srbc, "cdec": cdec}
+           "srbc": srbc, "cdec": cdec, "aksouth": aksouth}
 
 
 def logger_sites(bounds):

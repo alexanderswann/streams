@@ -14,6 +14,8 @@ from folium.plugins import MeasureControl, MousePosition, Fullscreen
 import matplotlib
 from matplotlib import colors
 from config import REGIONS, MAP_OUT, HOME, SHARED, EPSG, AREA_LABEL, MINOR, LONG_TRAIL, LONG_TRAILS, LONG_TRAIL_NAME, AREA, AREAS, has, CRS, ROOT
+from config import AREA_STATES as _STATES
+_AK = "AK" in _STATES      # Alaska: flows from NHDPlus HR and the gauges (akflow.py), air from CHELSA (watertemp.py)
 from units import ft, mi, sqmi, degf, degf_diff, imperial_text, FT_PER_M   # what the maps show is imperial (units.py)
 # Layer names and credits that depend on the area's data sources (config.py); both maps read them (window.LBL, D.lbl)
 CA = has("cdfw_trout")
@@ -39,8 +41,10 @@ LBL = dict(
     credits="USGS National Digital Trails · USFS · " + ("California State Parks · " if has("la_trail_layers") else "")
             + ("CDFW · " if CA else "") + "iNaturalist · "
             + ("CAL FIRE · " if has("cal_fire") else "NIFC fire history · ") + "NIFC WFIGS · USGS gauges &amp; debris-flow hazard · USACE CWMS · NOAA NWPS · "
-            + ("CDEC · " if has("cdec") else "") + ("TNC Natural Flows" if has("tnc_flows") else "NHDPlus V2 (EROM)")
-            + " · PRISM Group, Oregon State University · known falls: OSM, USGS GNIS, Wikidata and the guides named in each")
+            + ("CDEC · " if has("cdec") else "") + ("TNC Natural Flows" if has("tnc_flows") else
+                                                    "NHDPlus HR and the gauges, RGI 7.0 glaciers" if _AK else "NHDPlus V2 (EROM)")
+            + (" · CHELSA climate (WSL)" if _AK else " · PRISM Group, Oregon State University")
+            + " · known falls: OSM, USGS GNIS, Wikidata and the guides named in each")
 from scoring import attach, score, SIDE_NHD, SIDE_BELOW, THIS_YEAR
 import crossbox
 import areaclip      # an area that stops at a state line (config clip_state) shows nothing past it
@@ -1017,7 +1021,7 @@ def heat_line(air, f):
     if not (pd.notna(f) and f < 1):
         return ""
     rec = f" (at most {degf(HOT, 1)})" if pd.notna(HOT) else ""
-    return (f"August air averages {degf(air, 1)} here (PRISM 1991–2020 normal), hotter than any creek in these ranges "
+    return (f"August air averages {degf(air, 1)} here ({watertemp.air_normal()}), hotter than any creek in these ranges "
             f"where trout have been recorded{rec} · fish score × {f:.2f}")
 # A reach lying in a lake the map draws is drawn with the lake while the Lakes layer is on (it starts on, since
 # 2026-11-20), and as a stream when it is off (the user: the rivers run on through the lakes then): the layer

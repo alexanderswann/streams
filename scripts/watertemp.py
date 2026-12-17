@@ -12,7 +12,7 @@ and the geology.
 
 Estimate, per area: a least-squares fit of the measured sites on the best of a few predictor sets (SETS), chosen by
 leave-one-out error among the sets whose coefficients have the physical sign:
-  air       PRISM August mean air temperature (1991-2020 normal, 800 m)
+  air       PRISM August mean air temperature (1991-2020 normal, 800 m; in Alaska CHELSA's 1981-2010 normal, 1 km)
   elev_km   elevation
   log_area  drainage area (NHDPlus V2): in the East a small brook stays near groundwater temperature and a river
             warms in the sun and the mill ponds, whatever the air does
@@ -167,39 +167,47 @@ def air_tif():
     return p_
 
 
-AK_PRISM = ("https://data.snap.uaf.edu/data/Base/AK_771m/historical/PRISM/prism_mean_air_temperature_771m/"
-            "tas_AK_771m_PRISM_1971_2000_historical.zip")
+CHELSA = ("https://os.zhdk.cloud.switch.ch/chelsav2/GLOBAL/climatologies/1981-2010/tas/"
+          "CHELSA_tas_08_1981-2010_V.2.1.tif")
 
 
 def _air_tif_alaska(p_, bounds_ll):
-    """Alaska's August mean air normal: PRISM at 771 m, 1971-2000, as UAF's SNAP serves it (EPSG:3338, deg C). The
-    lower 48's grid stops at the border. Clipped to the area like the national file; air_at() and 11_context.py read it
-    in its own CRS."""
+    """Alaska's August mean air normal: CHELSA V2.1, 1981-2010, 30 arc-seconds (about 1 km; Karger et al. 2017, CC0),
+    read over the area's box from the global file by range requests (GDAL /vsicurl/), in deg C. The lower 48's PRISM
+    grid stops at the border, and PRISM's Alaska grid (SNAP, 771 m) is a 1971-2000 normal, before most of the measured
+    summers the fit is made on (2026-12-16). The file stores
+    kelvin x 10 as unsigned integers with no nodata mark; 0 is none. Clipped like the national PRISM file and kept in
+    <area>/_shared; a box that can't be read keeps the earlier clip (netfetch.keep_old)."""
     import netfetch
-    from rasterio.warp import transform_bounds
     from rasterio.windows import from_bounds
-    z = f"{NATIONAL}/ak_prism_tmean_1971_2000.zip"
-    if not os.path.exists(z):
-        r = netfetch.fetch("GET", AK_PRISM, timeout=1200, headers={"User-Agent": "stream-analysis/0.1 (personal GIS project)"})
-        with open(z + ".tmp", "wb") as f:
-            f.write(r.content)
-        os.replace(z + ".tmp", z)
-    member = "tas_AK_771m_PRISM_1971_2000_historical/tas_mean_c_ak_prism_08_1971_2000.tif"
-    with rasterio.open(f"/vsizip/{z}/{member}") as src:
-        b = transform_bounds("EPSG:4326", src.crs, *bounds_ll)
-        if os.path.exists(p_):
-            with rasterio.open(p_) as old:
-                o = old.bounds
-            if o.left <= b[0] and o.bottom <= b[1] and o.right >= b[2] and o.top >= b[3]:
-                return p_
-        win = from_bounds(b[0] - 3000, b[1] - 3000, b[2] + 3000, b[3] + 3000, src.transform).round_offsets().round_lengths()
-        a = src.read(1, window=win)
-        prof = dict(driver="GTiff", height=a.shape[0], width=a.shape[1], count=1, dtype=a.dtype, crs=src.crs,
-                    transform=src.window_transform(win), nodata=src.nodata, compress="deflate")
-    with rasterio.open(p_ + ".tmp", "w", **prof) as dst:
-        dst.write(a, 1)
-    os.replace(p_ + ".tmp", p_)
+    W, S, E, N = bounds_ll
+    if os.path.exists(p_):
+        with rasterio.open(p_) as old:
+            o, crs = old.bounds, old.crs
+        if crs and crs.to_epsg() == 4326 and o.left <= W and o.bottom <= S and o.right >= E and o.top >= N:
+            return p_
+
+    def fetch():
+        if netfetch._forced(CHELSA):
+            raise OSError("NET_FAIL: os.zhdk.cloud.switch.ch not tried")
+        with rasterio.Env(GDAL_HTTP_USERAGENT="stream-analysis/0.1 (personal GIS project)", GDAL_HTTP_TIMEOUT="120",
+                          GDAL_HTTP_MAX_RETRY="3", GDAL_HTTP_RETRY_DELAY="10"):
+            with rasterio.open(f"/vsicurl/{CHELSA}") as src:
+                win = from_bounds(W - 0.05, S - 0.05, E + 0.05, N + 0.05, src.transform).round_offsets().round_lengths()
+                a = src.read(1, window=win).astype("float32")
+                a = np.where(a > 0, a * 0.1 - 273.15, -9999.0).astype("float32")
+                prof = dict(driver="GTiff", height=a.shape[0], width=a.shape[1], count=1, dtype="float32", crs="EPSG:4326",
+                            transform=src.window_transform(win), nodata=-9999.0, compress="deflate")
+        with rasterio.open(p_ + ".tmp", "w", **prof) as dst:
+            dst.write(a, 1)
+        os.replace(p_ + ".tmp", p_)
+    netfetch.keep_old(p_, fetch, "CHELSA August air temperature")
     return p_
+
+
+def air_normal():
+    """The air normal's name for the popups: the one air_tif() reads for this area."""
+    return "CHELSA 1981–2010 normal" if "AK" in AREA_STATES else "PRISM 1991–2020 normal"
 
 
 def air_at(pts):

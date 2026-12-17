@@ -70,7 +70,7 @@ def outline_ll(entry):
 def in_alaska(geom):
     """Whether a lon/lat shape lies in mainland Alaska and its near islands (east of 180: the far Aleutians are out).
     Alaska areas take their flows from NHDPlus HR drainage and the gauges (akflow.py), their air normals from
-    PRISM's Alaska grid (watertemp.py's air_tif) and their fish from ADF&G's catalog (troutdata.py's ak_trout)."""
+    CHELSA (watertemp.py's air_tif) and their fish from ADF&G's catalog (troutdata.py's ak_trout)."""
     return geom.within(sbox(*ALASKA))
 
 
