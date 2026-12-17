@@ -266,7 +266,8 @@ def pdf_samples(bounds):
                              lake=bool(pd.to_numeric(g.get("lake"), errors="coerce").fillna(0).max()) if "lake" in g else False,
                              full=bool(pd.to_numeric(g.get("full_community"), errors="coerce").fillna(0).max())
                              if "full_community" in g else False, source=str(g.source_url.iat[0]) if "source_url" in g else ""))
-        out[fn[:-4]] = pd.DataFrame(rows)
+        if rows:                       # a table whose rows inside the box all counted 0 adds nothing (an empty frame has no columns)
+            out[fn[:-4]] = pd.DataFrame(rows)
     return out
 
 
