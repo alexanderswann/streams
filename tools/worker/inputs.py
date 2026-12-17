@@ -16,31 +16,67 @@ filled in); a file's key is the entry's key plus its path inside a folder entry.
 Hashes are cached per machine (~/.cache/fishing/input_sha.json, by path, size, mtime and inode): a second run reads
 only what changed.
 """
-import fnmatch, hashlib, json, os, re, sys
+import csv, fnmatch, hashlib, io, json, os, re, subprocess, sys
 
 HOME = os.path.expanduser("~")
-MAC_ROOTS = {"project": os.environ.get("INPUTS_MAC_PROJECT", "/Users/mac/Fishing"),      # (the two env names: tests)
-             "inbox": os.environ.get("INPUTS_MAC_INBOX", "/Users/mac/fishing-inbox")}
+MAC_ROOTS = {"project": os.environ.get("INPUTS_MAC_PROJECT", "/Users/mac/Fishing"),      # (INPUTS_MAC_*: tests)
+             "inbox": os.environ.get("INPUTS_MAC_INBOX", "/Users/mac/fishing-inbox"),
+             # stored.py's DRIVE_FILES: files too big for netfetch, saved once on the external drive
+             "drive": os.environ.get("INPUTS_MAC_DRIVE", "/Volumes/Extreme/Claude/Fishing/downloads")}
+STORED_FILES = "{stored-files}"     # the list's word for: every drive file data/stored_layers.csv names
 SKIP = re.compile(r"(^\.DS_Store$|\.part$|\.tmp$|^__pycache__$)")
 CACHE = os.path.join(HOME, ".cache", "fishing", "input_sha.json")
 
 
 def roots():
-    """Where each root is on this machine. The Mac: MAC_ROOTS. A Linux build machine: FISHING_ROOT (~/Fishing) and
-    ~/fishing-inbox (userfiles.ROOT there is ~/fishing-inbox/user-fetched)."""
+    """Where each root is on this machine. The Mac: MAC_ROOTS. A Linux build machine: FISHING_ROOT (~/Fishing),
+    ~/fishing-inbox (userfiles.ROOT there is ~/fishing-inbox/user-fetched) and STORED_FILES (~/fishing-stored-files,
+    which build_map.sh exports for stored.py). STORED_FILES, where set, is the drive root on either machine."""
     if os.environ.get("INPUTS_HERE_PROJECT"):          # tests: a stand-in for this machine
-        return {"project": os.environ["INPUTS_HERE_PROJECT"], "inbox": os.environ["INPUTS_HERE_INBOX"]}
+        return {"project": os.environ["INPUTS_HERE_PROJECT"], "inbox": os.environ["INPUTS_HERE_INBOX"],
+                "drive": os.environ["INPUTS_HERE_DRIVE"]}
     if sys.platform == "darwin":
         r = dict(MAC_ROOTS)
         r["project"] = os.environ.get("FISHING_ROOT", r["project"])
+        r["drive"] = os.environ.get("STORED_FILES") or r["drive"]
         return r
     return {"project": os.environ.get("FISHING_ROOT", os.path.join(HOME, "Fishing")),
-            "inbox": os.path.join(HOME, "fishing-inbox")}
+            "inbox": os.path.join(HOME, "fishing-inbox"),
+            "drive": os.environ.get("STORED_FILES") or os.path.join(HOME, "fishing-stored-files")}
 
 
-def entries(text, areas):
+def area_states(area):
+    """config.AREA_STATES of an area (11g_stored reads the rows of these states and the national ones); None where
+    config cannot say, and then every row counts."""
+    try:
+        out = subprocess.run([sys.executable, "-c", "import config; print(';'.join(config.AREA_STATES))"],
+                             cwd=os.path.join(roots()["project"], "scripts"), env=dict(os.environ, AREA=area),
+                             capture_output=True, text=True, timeout=120)
+        return set(out.stdout.split()[-1].split(";")) if out.returncode == 0 and out.stdout.strip() else None
+    except (OSError, subprocess.SubprocessError, IndexError):
+        return None
+
+
+def stored_files(stored, areas):
+    """[(area or None, path under the drive)] of the stored-layer rows that read a saved file (how = file, a path in
+    `layer`: stored.py's _drive_file) and that these areas read (their states, or US). stored: the csv's text."""
+    rows = [r for r in csv.DictReader(io.StringIO(stored))
+            if (r.get("how") or "").strip() == "file" and (r.get("layer") or "").strip()]
+    out = set()
+    for a in areas:
+        st = area_states(a)
+        for r in rows:
+            rs = set((r.get("states") or "").split(";"))
+            if st is None or "US" in rs or rs & st:
+                out.add(r["layer"].strip())
+    return sorted(out)
+
+
+def entries(text, areas, stored=None, expand=True):
     """[(key, root, rel, only, copy_only)] of the list's lines for these areas ({area} lines once per area; '-' =
-    none). only: the name patterns a folder entry is limited to (empty: all of it)."""
+    none). only: the name patterns a folder entry is limited to (empty: all of it). A {stored-files} line becomes one
+    entry per drive file data/stored_layers.csv names for these areas: `stored` is that csv's text (None: this
+    machine's project copy); expand=False leaves those lines out (they are never copy-only)."""
     out, areas = [], [a for a in areas if a != "-"]
     for n, line in enumerate(text.splitlines(), 1):
         line = line.split("#", 1)[0].strip()
@@ -60,6 +96,17 @@ def entries(text, areas):
                 sys.exit(f"inputs list line {n}: what is '{x}'? (only=<patterns> on a folder, copy-only)")
         if rel.startswith("/") or ".." in rel.split("/"):
             sys.exit(f"inputs list line {n}: a path inside its root, please: {rel}")
+        if rel == STORED_FILES:
+            if not expand:
+                continue
+            if stored is None:
+                p = os.path.join(roots()["project"], "data", "stored_layers.csv")
+                stored = open(p).read() if os.path.exists(p) else ""
+            for f in stored_files(stored, areas):
+                if f.startswith("/") or ".." in f.split("/"):
+                    sys.exit(f"data/stored_layers.csv: a drive file's path inside the drive folder, please: {f}")
+                out.append((f"{root}/{f}", root, f, (), copy_only))
+            continue
         for a in (areas if "{area}" in rel else [None]):
             r = rel.replace("{area}", a) if a else rel
             out.append((f"{root}/{r}", root, r, only, copy_only))
@@ -91,14 +138,14 @@ def sha256(p, cache):
     return st.st_size, cache[k]
 
 
-def hashes(text, areas):
+def hashes(text, areas, stored=None):
     try:
         cache = json.load(open(CACHE))
     except (OSError, ValueError):
         cache = {}
     old = len(cache)
     rt, out = roots(), {}
-    for key, root, rel, only, _ in entries(text, areas):
+    for key, root, rel, only, _ in entries(text, areas, stored):
         base = os.path.join(rt[root], rel)
         if not os.path.exists(base):
             out[key] = None                       # listed, not here: compared like a file
@@ -118,7 +165,7 @@ def hashes(text, areas):
 
 def copy_only(text, areas):
     """The keys of the copy-only entries (prefixes of their files' keys)."""
-    return tuple(e[0] for e in entries(text, areas) if e[4])
+    return tuple(e[0] for e in entries(text, areas, expand=False) if e[4])
 
 
 def compare(a, b, la="laptop", lb="Mac", skip=()):

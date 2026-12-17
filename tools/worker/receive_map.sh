@@ -43,6 +43,8 @@ pgrep -f "rsync --server .*$INBOX" > /dev/null &&        # the forced command na
 want=$(git -C $P rev-parse --verify "${EXPECT:-main}^{commit}") || exit 1
 lst=$(os_mktemp_d receive_inputs)/inputs.txt
 git -C $P show ${want}:tools/worker/inputs.txt > $lst 2>/dev/null || : > $lst     # the list of the code that built it
+git -C $P show ${want}:data/stored_layers.csv > ${lst:h}/stored_layers.csv 2>/dev/null ||   # and the drive files it names
+  : > ${lst:h}/stored_layers.csv
 
 # ---- verify the inbox against its manifest
 echo "verifying $src"
@@ -105,7 +107,7 @@ if "inputs" not in man or not listed.strip():
 else:
     sys.path.insert(0, here)
     import inputs
-    mac = inputs.hashes(listed, [area])
+    mac = inputs.hashes(listed, [area], open(os.path.join(os.path.dirname(lst), "stored_layers.csv")).read())
     skip = inputs.copy_only(listed, [area])     # histories the builds add to: shown, not refused
     diff = inputs.compare(man["inputs"], mac, "laptop", "Mac", skip=skip)
     grown = [k for k in set(man["inputs"]) | set(mac) if k.startswith(skip) and man["inputs"].get(k, 0) != mac.get(k, 0)]

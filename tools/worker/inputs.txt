@@ -4,8 +4,11 @@
 # (receive_map.sh). Keep this list current: a new reader of a file no step downloads adds its line here.
 #
 #   <root> <path> [only=<pattern>[,<pattern>...]] [copy-only]
-#   root       project (/Users/mac/Fishing; FISHING_ROOT on the laptop), inbox (/Users/mac/fishing-inbox; ~/fishing-inbox)
-#   path       a file, or a folder (ends in /); {area} = each map
+#   root       project (/Users/mac/Fishing; FISHING_ROOT on the laptop), inbox (/Users/mac/fishing-inbox; ~/fishing-inbox),
+#              drive (stored.py's DRIVE_FILES, /Volumes/Extreme/Claude/Fishing/downloads; STORED_FILES, on the laptop
+#              ~/fishing-stored-files)
+#   path       a file, or a folder (ends in /); {area} = each map; {stored-files} = every saved file a row of
+#              data/stored_layers.csv reads (how = file, its path in `layer`) for the map's states
 #   only=      in a folder, only the files whose names match (shell patterns); the rest of it is left alone
 #   copy-only  copied but not compared: files the builds themselves add to (a history kept a week or a season at a
 #              time), so the Mac's grows after the laptop's copy without anything being wrong
@@ -23,6 +26,10 @@ project  data/raw/_national/stream_temp_usgs2024/     # tempsites.compiled_summa
 project  data/raw/_national/stream_temp_shen2017/     # tempsites.shen2017
 project  data/raw/_national/sgmc/                     # bedrock.ensure (11f_bedrock, 05_score's limestone credit)
 project  data/raw/{area}/_shared/bathymetry/little_rock/   # lake_bathymetry.usgs_little_rock (la)
+
+# stored layers read from a file saved once on the drive (stored.py _drive_file), named by data/stored_layers.csv:
+# a new such row is picked up here by itself
+drive    {stored-files}
 
 # the aquatic insect summary 11b_calendar reads: benthic.py remakes it only where its store is (the Mac's external
 # drive); elsewhere the saved one is read as it is
