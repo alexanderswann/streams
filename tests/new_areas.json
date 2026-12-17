@@ -18,7 +18,7 @@
  "kenai_test": {"label": "Soldotna: the lower Kenai, Moose & Funny rivers (test)", "hidden": true,
                 "home": {"label": "99669 Soldotna", "lon": -151.0583, "lat": 60.4878},
                 "outline": [-151.32, 60.36, -150.74, 60.66],
-                "note": "the first piece of the Kenai map (docs/alaska-soldotna.md), built small first; the first Alaska build: flows from NHDPlus HR and the gauges, PRISM Alaska air, ADF&G's catalog; UTM 5, Alaska"},
+                "note": "the first piece of the Kenai map (docs/alaska-soldotna.md), built small first; the first Alaska build: flows from NHDPlus HR, RGI glaciers and the gauges, CHELSA air, ADF&G's catalog; UTM 5, Alaska"},
  "s_sierra_test": {"label": "Southern Sierra: the Kaweah, Three Rivers & Mineral King (test)", "hidden": true,
                    "home": {"label": "90404 Santa Monica", "lon": -118.4735, "lat": 34.0275},
                    "outline": [-118.914, 36.382, -118.550, 36.675],
