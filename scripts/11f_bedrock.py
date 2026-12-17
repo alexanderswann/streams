@@ -28,6 +28,10 @@ SIMPLIFY_M = 20         # the layer's outlines, simplified by this much (the sta
 NAME_MAX = 60           # characters of a unit's name in the popup line (SGMC's longest list a dozen formations)
 
 LAYER = f"{MAP_OUT}/bedrock.gpkg"
+if not os.path.isdir(bedrock.GDB) and not bedrock.user_zip():     # nothing is fetched; what is on disk stays
+    print(f"NOTE: bedrock left as it is: no geodatabase at {bedrock.GDB} and no copy saved by the user "
+          f"(download {bedrock.URL} into ~/fishing-inbox/user-fetched/us/usgs_sgmc/)")
+    raise SystemExit(0)
 for p in [LAYER] + [f"{out_dir(r)}/{bedrock.FILE}" for r in REGIONS]:
     if os.path.exists(p):
         os.remove(p)

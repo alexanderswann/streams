@@ -2402,6 +2402,17 @@ def _nh():
 
 
 KY_MAPS = {2025: "1w2nRfFaOcYg6aY_6AD8BuiceufgpK1k", 2024: "16l089BVyi0jcsaL1OZ_vuAOvl32-Kvo"}
+def _user_kml(key, name):
+    """A Google My Map the user saved as KML (www.google.com refuses Claude's agents: never fetched). Inside
+    netfetch.last_good, the error leaves the copy kept on disk in use."""
+    import surveyfiles
+    f = surveyfiles.user_file(key, name.lower())
+    if not f:
+        raise FileNotFoundError(f"{name}: a file for the user to download into {surveyfiles.INBOX}/*/{key}/")
+    with open(f, encoding="utf-8") as fh:
+        return fh.read()
+
+
 def _ky():
     """KDFWR's fish stocking maps (a public Google My Maps a year: each stocking site with the year's number of each
     species, every species; its dated monthly trout pages refuse automated reading), the newest years: trout sites
@@ -2414,12 +2425,11 @@ def _ky():
             continue
         key = f"ky-stocking-{y}"
         try:
-            d = netfetch.fresh_copy(key, 30) or netfetch.last_good(key, lambda mid=mid: {"kml": netfetch.get(
-                f"https://www.google.com/maps/d/kml?mid={mid}&forcekml=1", headers=UA, timeout=(20, 180)).text},
-                f"KDFWR's stocking map ({y})")
+            d = netfetch.fresh_copy(key, 30) or netfetch.last_good(
+                key, lambda mid=mid: {"kml": _user_kml("ky_stocking", f"{mid}.kml")}, f"KDFWR's stocking map ({y})")
         except netfetch.NetworkDown:
             raise
-        except (requests.RequestException, ValueError) as e:
+        except (requests.RequestException, ValueError, OSError) as e:
             print(f"NOTE: KDFWR's stocking map for {y} not read ({netfetch._short(e)})")
             continue
         ns = {"k": "http://www.opengis.net/kml/2.2"}
@@ -4281,8 +4291,7 @@ def _odfw_sites():
     def fetch():
         out = []
         for mid in ODFW_SITES:
-            t = netfetch.fetch("GET", f"https://www.google.com/maps/d/kml?mid={mid}&forcekml=1", headers=UA,
-                               timeout=(20, 180)).text
+            t = _user_kml("odfw_stocking_sites", f"{mid}.kml")
             for pm in re.findall(r"<Placemark>(.*?)</Placemark>", t, re.S):
                 n = re.search(r"<name>(.*?)</name>", pm, re.S)
                 c = re.search(r"<Point>\s*<coordinates>\s*([-\d.]+),([-\d.]+)", pm, re.S)
@@ -4297,7 +4306,7 @@ def _odfw_sites():
             "odfw-stocking-sites-2", fetch, "ODFW's trout stocking sites")
     except netfetch.NetworkDown:
         raise
-    except (RuntimeError, requests.RequestException, ValueError):
+    except (RuntimeError, requests.RequestException, ValueError, OSError):
         return []
 
 
