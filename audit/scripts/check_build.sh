@@ -57,6 +57,8 @@ if (( ! fail )); then
   (cd $W && $PY -m py_compile scripts/*.py 2>&1 | head -3) | grep . && { say "- FAIL: a script does not compile"; fail=1; } || say "- all scripts compile"
   u=$($PY $TOOLS/undef_names.py $W/scripts | tail -1); say "- $u"
   [[ $u == "0 "* ]] || { $PY $TOOLS/undef_names.py $W/scripts | head -5 | tee -a $R; fail=1; }
+  g=$($PY $TOOLS/gdal_hosts_check.py $W/scripts | tail -1); say "- $g"
+  [[ $g == "0 "* ]] || { $PY $TOOLS/gdal_hosts_check.py $W/scripts | head -5 | tee -a $R; fail=1; }
   d=$(diff -rq -x __pycache__ -x '*.pyc' $W/scripts $root/scripts | head -5)
   what=$( (( ${#patches} )) && echo "the patched tree" || echo "the committed tree ($BASE)")
   [[ -z $d ]] && say "- the build's scripts/ are exactly $what" ||
