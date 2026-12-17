@@ -87,6 +87,8 @@ for k in ~/.config/usgs/api_key ~/.config/fcc/bdc_api; do
   [[ -s $k ]] || echo "NOTE: no $k: the steps that need it run without it (slower USGS limits, or no cell coverage)"
 done
 [[ -n ${LIDAR_STORE:-} ]] && echo "lidar store $LIDAR_STORE" || echo "NOTE: LIDAR_STORE is unset (setup_worker.sh sets it)"
+# stored layers read from a file saved on the Mac's drive (stored.py DRIVE_FILES): here, the copy sync_inputs.sh makes
+[[ $OSTYPE == linux* ]] && export STORED_FILES=${STORED_FILES:-$HOME/fishing-stored-files}
 # the inputs no step downloads (inputs.txt), as the build is about to read them: their sha256 go with the map
 # (push_map.sh) and the Mac refuses it when its own differ (receive_map.sh); sync_inputs.sh copies them from the Mac
 $PY $R/tools/worker/inputs.py hash $R/tools/worker/inputs.txt $area > $R/data/worker_inputs_$area.json.tmp &&

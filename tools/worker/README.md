@@ -91,8 +91,10 @@ cp /path/to/checkout/tools/worker/mac/fishing-inputs-readonly.sh /Users/mac/bin/
 ```
 restrict,command="/Users/mac/bin/fishing-inputs-readonly.sh" ssh-ed25519 AAAA...(the .pub line's key)... fishing-laptop-inputs
 ```
-That key can run only `rsync --server --sender` (reading) on `/Users/mac/Fishing/data/raw` and
-`/Users/mac/fishing-inbox/user-fetched`. It cannot write, delete, follow a link out, or run anything else. Every request
+That key can run only `rsync --server --sender` (reading) on `/Users/mac/Fishing/data/raw`,
+`/Users/mac/fishing-inbox/user-fetched` and `/Volumes/Extreme/Claude/Fishing/downloads` (stored layers saved as files
+on the drive: every file a row of `data/stored_layers.csv` names is copied to `~/fishing-stored-files`, which
+`build_map.sh` gives `stored.py` as `STORED_FILES`). It cannot write, delete, follow a link out, or run anything else. Every request
 is logged in the inbox's `.access.log`.
 
 Then, on the laptop, before a build (never while one runs):
