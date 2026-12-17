@@ -2387,3 +2387,12 @@ NY-089bd2ea,ny_089bd2ea,NY,https://nysgeohub.ny.gov/arcgis/rest/services/Parcels
 MA-3600b45b,ma_3600b45b,MA,https://gis.eea.mass.gov/imgsvr/rest/services/Hosted/CAPS_EI/ImageServer,,,,"CAPS ecological integrity, 30 m raster (0-1); terms not stated on the service: stored only",
 MA-c2f23277,ma_c2f23277,MA,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/openspace/FeatureServer,0,LEV_PROT = 'P',,"Open space protected in perpetuity (the 2020 view's filter, on the current MassGIS layer)",
 VA-ef6603e2,va_ef6603e2,VA,https://www.arcgis.com/home/item.html?id=84ee99660fb84d22b1112d2ebd658f14,va-soils/soil_suitability_va.zip,,,"DCR soil suitability map units (farmland class, NCCPI, capability and Soil Quality Score): credit Virginia Natural Heritage Program; redistribution discouraged: stored only, never published",file
+WY-6ef11129,wy_6ef11129,WY,https://gis2.statelands.wyo.gov/arcgis/rest/services/Parcels2023/MapServer,229,,parcelnb;jurisdicti;landgrossa,"Wyoming parcels, tax year 2023: boundaries and acres; 20,273 inside the map boxes (owner names come from the 2022 layer in parcel_sources.csv)",
+WY-a0ccc0ce,wy_a0ccc0ce,WY,https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/AquaticCrucialHabitatPriorities/FeatureServer,0,,,"Aquatic Crucial / Restoration / Connectivity Habitat Priorities (three WGFD layers, 2026)",
+WY-e3307906,wy_e3307906,WY,https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/Aquatic_Conservation_Areas/FeatureServer,0,,,Aquatic_Conservation_Areas and Crucial_Stream_Corridors (WGFD),
+DE-4d019be8,de_4d019be8,DE,https://enterprise.firstmap.delaware.gov/arcgis/rest/services/PlanningCadastre/DE_LULC/FeatureServer,1,,,2007 Land Use Land Cover (Revised),
+DE-bf998054,de_bf998054,DE,https://enterprise.firstmap.delaware.gov/arcgis/rest/services/PlanningCadastre/DE_LULC/FeatureServer,2,,,2012 Land Use Land Cover,
+CT-61a8840b,ct_61a8840b,CT,https://cteco.uconn.edu/ctmaps/rest/services/Impervious/Impevious2012_simplified_vector_StatePlane/MapServer,0,,,Road Surface,
+MA-86f1c400,ma_86f1c400,MA,https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Forest__Pub3/FeatureServer,0,,,Forest__Pub3,
+MA-99f036f0,ma_99f036f0,MA,https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Urban_Developed_Pub3/FeatureServer,0,,,Urban_Developed_Pub3,
+NC-44e91b9f,nc_44e91b9f,NC,https://services.nconemap.gov/secure/rest/services/Imagery/Orthoimagery_20202023_NDVI/ImageServer,,,,NC Orthoimagery 2020-2023 - NDVI,
