@@ -1167,7 +1167,9 @@ def latest(lc):
                          lon=lon, lat=lat))
     g = gpd.GeoDataFrame(rows, geometry=gpd.points_from_xy([r["lon"] for r in rows], [r["lat"] for r in rows]), crs=4326)
     g = g[g.to_crs(CRS).intersects(area_u)].sort_values("site").drop_duplicates("site")
-    return g[g.cfs >= 0]
+    # a reading with no value is a gauge iced over or between seasons (USGS answers with the time and a blank value):
+    # it stays on the map as "no reading now", its popup reads it live (Dec 17: 8 of jackson's 18 gauges in winter)
+    return g[(g.cfs >= 0) | g.cfs.isna()]
 def named(g, names):    # (the latest values don't carry the station name)
     g = g.assign(name=g.site.map(names).fillna("").str.title())
     # diversions, flumes, spillways and tunnels measure plumbing, not the creek
@@ -1227,6 +1229,8 @@ for p in ("p10", "p25", "p50", "p75", "p90"):
 gauges["years"] = [st.get(x, {}).get("years") for x in gauges.site]
 def rel(r):
     """Today's flow against the daily percentiles for this date (missing high percentiles are skipped)."""
+    if pd.isna(r.cfs):
+        return "no reading now"
     if pd.isna(r.get("p50")):
         return "no history"
     if r.cfs <= 0:

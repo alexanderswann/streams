@@ -2712,7 +2712,8 @@ gauges = ctx("gauges")
 if gauges is not None and len(gauges):
     gcol = {"much below normal": "#c92a2a", "below normal": "#f76707", "normal": "#2b8a3e", "above normal": "#1c7ed6",
             "much above normal": "#1864ab", "dry": "#c92a2a", "dry (normal for date)": "#adb5bd",
-            "flowing (usually dry on this date)": "#1c7ed6", "no history": "#868e96"}
+            "flowing (usually dry on this date)": "#1c7ed6", "no history": "#868e96",
+            "no reading now": "#adb5bd"}
     g3 = []
     if "asof" in gauges:        # 11_context.py since 2026-11-24: " (as of Nov 23)" when the snapshot is a saved copy
         note_stale("gauges", gauges["asof"])         # (gauges.asof would be the DataFrame's asof method)
@@ -2769,7 +2770,7 @@ if gauges is not None and len(gauges):
         lvl_ = getattr(r, "stage_ft", None)
         lvl_ = (f"{'Lake' if getattr(r, 'level', '') == 'lake' else 'River'} level {lvl_:g} ft"
                 if lvl_ is not None and pd.notna(lvl_) and not usgs else "")
-        q_ = f"{r.cfs:g} cfs" if pd.notna(r.cfs) else lvl_
+        q_ = f"{r.cfs:g} cfs" if pd.notna(r.cfs) else lvl_ or "No reading"
         now_ = (f"{q_} at {_clock(r.time)}<br>{r.status}"
                 + (f" · {r.pct_of_median:.0f}% of median for today" if pd.notna(r.pct_of_median) else "")
                 + (f"<br>Median for this date {r.p50:g} cfs" if pd.notna(r.p50) else ""))
