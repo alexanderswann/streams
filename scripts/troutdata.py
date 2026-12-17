@@ -95,6 +95,7 @@ earlier download, with a dated NOTE, and its records' labels and its waters' des
 (netfetch.py); only a source never downloaded is left out (_try) or stops the step.
 """
 from urllib.parse import urlparse
+import userfiles       # the folder of files the user fetched by hand (USER_FETCHED)
 import glob, os, io, re, html, time, datetime as dt, requests, shapely, numpy as np, pandas as pd, geopandas as gpd
 from shapely.geometry import box
 from config import REGIONS, CRS, EPSG, SHARED, NATIONAL, ROOT, has
@@ -2672,7 +2673,7 @@ def _or_more():
     return [], []
 
 
-NC_BKT_GENETICS = "/Users/mac/fishing-inbox/user-fetched/NC/brook-genetics"
+NC_BKT_GENETICS = f"{userfiles.ROOT}/NC/brook-genetics"
 def _nc_genetics():
     """North Carolina: 406 wild brook trout populations sampled for genetics, 1998-2016 (NCWRC and USGS; ScienceBase
     item 5a6795dbe4b06e28e9c56af5, whose robots.txt bars Claude's agents: the user saves its CSV in NC_BKT_GENETICS
@@ -3601,7 +3602,7 @@ def _nc_dated():
     dates up to today, each water on NHD's lines of its name in its county. The report's PDF runs some words together
     ("LINVILLERIVER"): a name is matched to NHD's spelling without spaces."""
     # (ncpaws.org's robots.txt refuses Claude's agents by name: read from the file the user saves)
-    fs = sorted(glob.glob("/Users/mac/fishing-inbox/user-fetched/NC/stocking-schedule/*.pdf"), key=os.path.getmtime)
+    fs = sorted(glob.glob(f"{userfiles.ROOT}/NC/stocking-schedule/*.pdf"), key=os.path.getmtime)
     if not fs:
         return []
     import pypdf

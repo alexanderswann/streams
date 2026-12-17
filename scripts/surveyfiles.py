@@ -13,6 +13,7 @@ trout record, found or none); extent (lon/lat box; a source is read only where i
 
 samples(spec, bounds) -> DataFrame (water, year, species "a, b", lat, lon, lake): one row per sample."""
 import glob, io, json, os, re, time, zipfile
+import userfiles       # the folder of files the user fetched by hand (USER_FETCHED)
 import pandas as pd
 from config import NATIONAL, ROOT
 import netfetch, fishspecies
@@ -26,7 +27,7 @@ PDF_DIR = f"{ROOT}/data/survey_pdf"
 # Sources Claude's tools may not fetch (a host that refuses Claude's agents by name, 2026-12-15: ScienceBase and others,
 # data/survey_sources.json "needs_user"; netfetch's robots check reads this project's own agent, so it would not stop
 # them): read only from a file the user saved in ~/fishing-inbox/user-fetched/<state>/<source>/
-INBOX = os.path.expanduser("~/fishing-inbox/user-fetched")
+INBOX = userfiles.ROOT
 
 
 def user_file(source, ext=None):

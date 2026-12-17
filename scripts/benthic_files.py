@@ -14,6 +14,7 @@ Other files are downloaded once to STORE/_files/<dataset>/, kept DAYS days with 
 request at a time, PACE seconds apart. No query goes to a service here: every address is one file.
 """
 import datetime as dt
+import userfiles       # the folder of files the user fetched by hand (USER_FETCHED)
 import io
 import json
 import os
@@ -32,7 +33,7 @@ UA = {"User-Agent": "stream-analysis/0.1 (personal GIS project)"}
 # data-coverage playbook's rule). Their files are the user's to download, into HAND/<state>/<row id>/.
 REFUSING = ("www.sciencebase.gov", "archive.epa.gov", "ipt.vtatlasoflife.org", "www.ncwater.org", "aas.gaepd.org",
             "gomaspublic.gaepd.org", "www.troutnut.com", "coastalanglermag.com", "gardenandgun.com")
-HAND = os.path.expanduser("~/fishing-inbox/user-fetched")
+HAND = userfiles.ROOT
 
 
 def by_hand(row_id, names, p):

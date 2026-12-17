@@ -22,6 +22,7 @@ area needs no list. Registered into agencyfalls.py's tables on import (URL, FIEL
     agents by name, so both read only the files the user saves under user-fetched/ (USER_FETCHED); none saved, none read.
 """
 import io, json, re, zipfile
+import userfiles       # the folder of files the user fetched by hand (USER_FETCHED)
 import os
 import glob
 import numpy as np
@@ -184,7 +185,7 @@ WWD_STATES = {"AK": "Alaska", "CA": "California", "CT": "Connecticut", "DE": "De
 
 # www.worldwaterfalldatabase.com and www.sciencebase.gov refuse Claude's agents by name in robots.txt (read 2026-12-15),
 # so neither is fetched here: both readers take only files the user saves under USER_FETCHED/<state>/<source>/
-USER_FETCHED = os.environ.get("USER_FETCHED", "/Users/mac/fishing-inbox/user-fetched")
+USER_FETCHED = userfiles.ROOT
 
 
 def user_files(state, source, ext):

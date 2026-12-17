@@ -19,6 +19,7 @@
                       standard errors), not measurements: no score, flag or popup uses them.
 """
 import io, os, re, zipfile
+import userfiles       # the folder of files the user fetched by hand (USER_FETCHED)
 import numpy as np, pandas as pd, geopandas as gpd, shapely
 from shapely.geometry import box as sbox
 from xml.etree import ElementTree as ET
@@ -375,7 +376,7 @@ def nhdplus_hr(hu4, v2, out_dir):
         os.remove(zp)
 
 
-NEXTGEN_INBOX = os.path.expanduser("~/fishing-inbox/user-fetched/us/nextgen-hydrofabric/conus_nextgen.gpkg")
+NEXTGEN_INBOX = f"{userfiles.ROOT}/us/nextgen-hydrofabric/conus_nextgen.gpkg"
 
 
 def nextgen(v2, out_dir, gpkg=NEXTGEN_INBOX):

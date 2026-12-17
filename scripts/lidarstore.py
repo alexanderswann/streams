@@ -36,6 +36,7 @@ Until 2026-12-01 the prototype kept each reach's window as its own small file: o
                                   from the store (never the network)
 """
 import os, re, json, time, threading
+import userfiles       # the folder of files the user fetched by hand (USER_FETCHED)
 os.environ.setdefault("GDAL_DISABLE_READDIR_ON_OPEN", "EMPTY_DIR")
 os.environ.setdefault("CPL_VSIL_CURL_ALLOWED_EXTENSIONS", ".tif,.zip")
 os.environ.setdefault("GDAL_HTTP_MAX_RETRY", "5")
@@ -71,7 +72,7 @@ DG_TILE = 2048
 DG_BOX = (-124.8, 41.9, -116.4, 46.35)
 # files the user fetched by hand where a source is behind a form, key or bot block (playbook: needs_user):
 # <USER_FETCHED>/<state>/<source>_lidar*/<project>_<year>/*.tif|*.img, bare-earth rasters in any CRS
-USER_FETCHED = os.environ.get("USER_FETCHED", "/Users/mac/fishing-inbox/user-fetched")
+USER_FETCHED = userfiles.ROOT
 # ArcGIS ImageServers of bare-earth lidar DEMs, read like DOGAMI's mosaic (exportImage on the 2048 m grid) where a service's own
 # footprints hold ground: key -> (service URL, collection year, heights to metres, name). Added 2026-12-10 (elevation rows
 # v2): DWR's Oroville 2015 and State Water Project 2016 DEMs (feet), DGGS's Homer 2019 DTM (the Kenai's south edge, metres).
