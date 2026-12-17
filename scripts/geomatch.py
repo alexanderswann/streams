@@ -78,7 +78,13 @@ def esri(url, bbox, fields, where="1=1", file_as=None, pause=0):
             feats = [f for f in feats if shapely.geometry.shape(f["geometry"]).intersects(env)]
             if not shapely.box(*got["bbox"]).covers(env):
                 netfetch.note(f"{what}: its last good copy was fetched for a smaller box; what lies outside it is missing")
-    return valid_polygons(gpd.GeoDataFrame.from_features(feats, crs=4326)) if feats else gpd.GeoDataFrame(geometry=[], crs=4326)
+    g = valid_polygons(gpd.GeoDataFrame.from_features(feats, crs=4326)) if feats else gpd.GeoDataFrame(geometry=[], crs=4326)
+    # the fields named as they were asked for: a server that changes a field's case (the Forest Service's wilderness
+    # layer began answering "wildernessname" for WILDERNESSNAME, 2026-12-17) would otherwise give a second column that a
+    # GeoPackage, whose field names ignore case, can't hold beside the first (shasta_lassen's 02d_trails stopped on it)
+    asked = {f.strip().lower(): f.strip() for f in str(fields).split(",") if f.strip() and f.strip() != "*"}
+    return g.rename(columns={c: asked[c.lower()] for c in g.columns
+                             if c != "geometry" and c.lower() in asked and c != asked[c.lower()]})
 
 
 EXTENT_TOL_DEG = 1e-7       # 0.4 in: a box reprojected to degrees on another machine differs in a last digit
