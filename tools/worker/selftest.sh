@@ -35,6 +35,10 @@ chk "OS_TMP ($OS_TMP)" test -d $OS_TMP
 # own, which isn't there on the laptop (2026-12-16: five readers named /Users/mac/fishing-inbox/... outright)
 bad=$(grep -n -E "/Users/mac/fishing-inbox|~/fishing-inbox" $R/scripts/*.py | grep -v "^$R/scripts/userfiles.py:" | grep -v -E ":[0-9]+:\s*#" | head -3)
 chk "no script names the Mac's own inbox folder (userfiles.ROOT)${bad:+: ${bad//$R\//}}" test -z "$bad"
+# zsh reads "$name:t..." as $name with the :t modifier ("$want:tools/..." lost its "t"; "$BRANCH:refs/..." its "r"):
+# a variable before a colon is braced, ${name}:... (or ${name:h} for a modifier meant)
+bad=$(grep -n -E '\$[A-Za-z_][A-Za-z_0-9]*:[a-zA-Z]' $R/scripts/*.sh $R/tools/*.sh $R/tools/worker/*.sh $R/tools/worker/mac/*.sh $R/audit/scripts/*.sh 2>/dev/null | grep -v -E '^[^:]+:[0-9]+:[[:space:]]*#' | head -3)
+chk "no unbraced \$name: before a letter in the zsh scripts${bad:+: ${bad//$R\//}}" test -z "$bad"
 # the inputs list parses, and every line of it names a folder or file the steps read
 out=$($R/.venv/bin/python $R/tools/worker/inputs.py paths $R/tools/worker/inputs.txt la 2>&1)
 chk "tools/worker/inputs.txt parses (inputs.py paths)" test $? = 0 -a -n "$out"
