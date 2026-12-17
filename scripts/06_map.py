@@ -1671,7 +1671,7 @@ def species_code(found, water):
 # change, down to a dam, a 5x size or a 3.6 F temperature change, 6.2 mi at most), in "spn": the species' code, the
 # record (LBL["sprec"]) and how far up or down ("N:12:d4"). Beyond that nothing: a species no record names is not shown
 import spread
-_rec, _tk = [], set()
+_rec, _tk, _rec_from = [], set(), []
 for n_ in ("trout_evidence", "salmon_evidence"):
     x_ = ctx(n_)
     if x_ is not None:
@@ -1680,30 +1680,44 @@ for n_ in ("trout_evidence", "salmon_evidence"):
             _tk = set(x_.kind)      # the kinds of the trout records (below: fish_evidence's of these kinds are in them)
         x_ = x_[~x_.lake.astype(bool) & x_.trout.astype(bool)]
         _rec.append(x_.assign(place=None, wild_brook=x_["wild_brook"] if "wild_brook" in x_ else False))
+        _rec_from.append(n_)
 _here, _near, LBL["sprec"] = {}, {}, []
 # the records of species the maps show (fishspecies.shown: the salmonids; 11_context.py's fish_evidence stores every
 # species) that aren't trout records already join the trout's tiers: shown, never scored (GBIF's: the agencies' surveys
 # it serves, Fishes of Vermont, the museums; VA DWR's observations; the Wyoming stream species data). A kind the trout
 # records have (CT DEEP's and TWRA's samples, the Water Quality Portal's, NFHP's, EDI's, CDFW's lake surveys,
-# iNaturalist's sightings) is there already. Of GBIF's, the salmon, steelhead and char (and Oncorhynchus nerka) are the
+# iNaturalist's sightings) is there only in part: of a survey site's samples the trout records keep the latest with
+# trout, so a species only an older sample found there (brown in 2010, rainbow alone since) joins here from
+# fish_evidence.gpkg (fish_recall, w_nc, 2026-12-17). Of GBIF's, the salmon, steelhead and char (and Oncorhynchus nerka) are the
 # salmon records' (salmon_evidence), and iNaturalist's rainbow, brown, brook trout and cutthroat come from its own API
 import fishspecies
 _fev = ctx("fish_evidence")
 _API4, _SAL = {"rainbow", "brown", "brook", "cutthroat"}, set(troutspecies.ADDED) | {"nerka"}
-def _shown_of(kind, species):
+_have = {}      # (kind, place to 1 m, species): the latest year a trout record names it
+for e_ in (_rec[0].itertuples() if "trout_evidence" in _rec_from else []):
+    for k_ in troutspecies.named(str(e_.label)) | ({"brook"} if e_.wild_brook else set()):
+        at_ = (e_.kind, round(e_.geometry.x), round(e_.geometry.y), k_)
+        _have[at_] = max(_have.get(at_, 0), int(e_.year) if pd.notna(e_.year) else 0)
+def _shown_of(kind, species, year, pt):
+    if kind in _tk and not kind.endswith(" survey"):
+        return []
+    y_ = int(year) if pd.notna(year) else 0
     out = []
     for x in str(species or "").split(", "):
         if not x or not fishspecies.shown(x):
             continue
         k = troutspecies.named(x)
+        sk_ = k & set(troutspecies.SPECIES)
+        if kind in _tk and sk_ and all(_have.get((kind, round(pt.x), round(pt.y), z), -1) >= y_ for z in sk_):
+            continue
         if kind.startswith("GBIF record") or kind == "iNaturalist (GBIF)":
             if k & _SAL or (kind == "iNaturalist (GBIF)" and k & _API4):
                 continue
         out.append(x)
     return out
 if _fev is not None and len(_fev):
-    _gt = _fev[~_fev.kind.isin(_tk)].to_crs(CRS)
-    _gs = [_shown_of(k_, s_) for k_, s_ in zip(_gt.kind, _gt.species)]
+    _gt = _fev.to_crs(CRS)
+    _gs = [_shown_of(*v_) for v_ in zip(_gt.kind, _gt.species, _gt.year, _gt.geometry)]
     _gt, _gs = _gt[[bool(x_) for x_ in _gs]], [x_ for x_ in _gs if x_]
     if len(_gt):
         _rec.append(_gt.assign(trout=True, lake=False, wild_brook=False, place=None,
