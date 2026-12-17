@@ -48,7 +48,7 @@ still open.
      products, 4 ended "none found"). Their rows are marked "v4 adversarial pass".
 
 Totals: **18,556 rows**. Status: open 3,451, catalogued 3,258, duplicate 2,371, superseded 2,118,
-read 4,957 (read_by_pipeline: yes 550, in a patch 4658), needs_user 1399; old reason words still on rows:
+read 4,958 (read_by_pipeline: yes 550, in a patch 4659), needs_user 1398; old reason words still on rows:
 none published 955, blocked 23, terms forbid 24, user skipped 0. Every row has an `id` and its kind's owner.
 
 ## States the 14 maps cross (from the outlines)
@@ -74,8 +74,8 @@ AZ CO HI KY ME MS MT NH NM NV OH UT (Alaska's Kenai work is on its own branch).
 
 1,089 cells (14 maps x their states x 30 kinds, edge states for the water kinds only): 669 read, 237 partial,
 183 missing; **796 fail**. Of 13,249 rows a map covers, **7,914 fail** (not read and not settled by an allowed status): 3,412 open,
-243 duplicate or superseded with no numbers on the row, 4,204 in a patch not installed, 55 with an old reason word.
-1228 wait on the user (needs_user).
+242 duplicate or superseded with no numbers on the row, 4,205 in a patch not installed, 55 with an old reason word.
+1227 wait on the user (needs_user).
 
 ### Owners and status hand-backs
 
@@ -86,7 +86,7 @@ state-hydro, flow, water temperature, survey, insects, falls, stored-layer and w
 | owner | rows a map covers | read | needs_user | reasoned | in a patch | open | not allowed | no evidence | no request | failing |
 |---|---|---|---|---|---|---|---|---|---|---|
 | data-inventory (local_e7cd8538) | 213 | 7 | 2 | 45 | 67 | 75 | 1 | 16 | 0 | 159 |
-| edges-and-floor (local_07c3c7ba) | 398 | 8 | 12 | 73 | 6 | 146 | 18 | 135 | 0 | 305 |
+| edges-and-floor (local_07c3c7ba) | 398 | 8 | 12 | 74 | 6 | 146 | 18 | 134 | 0 | 304 |
 | falls-finder-v2 (local_dc4164e9) | 433 | 9 | 49 | 91 | 284 | 0 | 0 | 0 | 0 | 284 |
 | flow (local_34b893c2) | 651 | 5 | 73 | 216 | 226 | 131 | 0 | 0 | 0 | 357 |
 | hidden-rules-audit (local_c8779bfa) | 895 | 27 | 99 | 236 | 399 | 133 | 1 | 0 | 0 | 533 |
@@ -95,11 +95,11 @@ state-hydro, flow, water temperature, survey, insects, falls, stored-layer and w
 | research-trout-habitat (local_74755ad9) | 3917 | 7 | 56 | 1773 | 403 | 1638 | 20 | 20 | 0 | 2081 |
 | salmon-species (local_17ba4524) | 1228 | 10 | 308 | 260 | 647 | 1 | 2 | 0 | 0 | 650 |
 | species-sources (local_88f34843) | 521 | 1 | 102 | 59 | 149 | 198 | 2 | 10 | 0 | 359 |
-| stocked-score (local_550c1ba1) | 234 | 8 | 28 | 55 | 143 | 0 | 0 | 0 | 0 | 143 |
+| stocked-score (local_550c1ba1) | 234 | 8 | 27 | 55 | 144 | 0 | 0 | 0 | 0 | 144 |
 | trails-roads (local_bdf05ec2) | 1492 | 38 | 202 | 280 | 970 | 2 | 0 | 0 | 0 | 972 |
 | trout-calendar (local_aa33eb5d) | 377 | 26 | 91 | 49 | 211 | 0 | 0 | 0 | 0 | 211 |
 | watertemp-better (local_79984549) | 1967 | 21 | 167 | 413 | 363 | 970 | 4 | 29 | 0 | 1366 |
-| **all** | 13249 | 211 | 1228 | 3896 | 4204 | 3412 | 55 | 243 | 0 | 7914 |
+| **all** | 13249 | 211 | 1227 | 3897 | 4205 | 3412 | 55 | 242 | 0 | 7914 |
 
 ## The biggest unread sources, ranked by how much they would change the maps
 
