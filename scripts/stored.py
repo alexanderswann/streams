@@ -336,12 +336,35 @@ def _keep_table(df, key):
     return gpd.GeoDataFrame({"_layer": []}, geometry=[], crs=4326), f"table without coordinates kept whole: {len(df):,} rows x {df.shape[1]} columns ({cols})"
 
 
+DRIVE_FILES = "/Volumes/Extreme/Claude/Fishing/downloads"   # files too big to pull through netfetch, saved once
+
+
+def _drive_file(row, bbox):
+    """A `file` row with a path in `layer` (under DRIVE_FILES): a zipped shapefile saved there once, read by box from
+    disk. Where the drive or the file is not there, the layer is not read."""
+    import zipfile
+    from shapely.geometry import box
+    path = os.path.join(os.environ.get("STORED_FILES") or DRIVE_FILES, row["layer"].strip())
+    if not os.path.exists(path):
+        return None, f"not read (no copy at {path})"
+    try:
+        with zipfile.ZipFile(path) as z:
+            shp = next(n for n in z.namelist() if n.lower().endswith(".shp"))
+        g = gpd.read_file(f"zip://{path}!{shp}", bbox=gpd.GeoSeries([box(*bbox)], crs=4326)).to_crs(4326)
+    except Exception as e:
+        return None, f"not read ({type(e).__name__}: {str(e)[:120]})"
+    g["_layer"] = os.path.basename(shp)[:40]
+    return g, "" if len(g) else "no feature inside the study area"
+
+
 def read_file(row, bbox):
     """A file or station list: AWDB's station JSON, AgriMet's location.csv, GHCN-Daily's fixed-width station list, any
     CSV or JSON list with latitude and longitude, or a vector file geopandas reads (zip shapefile, GeoJSON, KMZ not
     among them). Returns (features inside bbox in EPSG:4326 with `_layer`, why)."""
     import base64, io, json, tempfile
     url, what = row["url"].strip(), row["key"]
+    if (row.get("layer") or "").strip():
+        return _drive_file(row, bbox)
     try:
         content = base64.b64decode(netfetch.last_good(           # (the last good copy is kept as text)
             f"stored-file-{netfetch.key(url)}",
