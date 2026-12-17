@@ -31,6 +31,14 @@ fi
 chk "FISHING_ROOT is a folder ($FISHING_ROOT)" test -d $FISHING_ROOT
 chk "OS_TMP ($OS_TMP)" test -d $OS_TMP
 
+# the files the user fetched by hand: every reader takes userfiles.ROOT (USER_FETCHED), never a folder of the Mac's
+# own, which isn't there on the laptop (2026-12-16: five readers named /Users/mac/fishing-inbox/... outright)
+bad=$(grep -n -E "/Users/mac/fishing-inbox|~/fishing-inbox" $R/scripts/*.py | grep -v "^$R/scripts/userfiles.py:" | grep -v -E ":[0-9]+:\s*#" | head -3)
+chk "no script names the Mac's own inbox folder (userfiles.ROOT)${bad:+: ${bad//$R\//}}" test -z "$bad"
+# the inputs list parses, and every line of it names a folder or file the steps read
+out=$($R/.venv/bin/python $R/tools/worker/inputs.py paths $R/tools/worker/inputs.txt la 2>&1)
+chk "tools/worker/inputs.txt parses (inputs.py paths)" test $? = 0 -a -n "$out"
+
 # build slots, in a folder of their own
 export BUILDSLOT_DIR=$T/slots BUILDSLOT_POLL=1
 out=$(zsh -c "source $R/scripts/buildslot.sh; buildslot_acquire selftest; zsh $R/scripts/buildslot.sh status; buildslot_release; zsh $R/scripts/buildslot.sh status" 2>&1)

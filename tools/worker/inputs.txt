@@ -1,0 +1,33 @@
+# Build inputs that no build step downloads or makes, read by the steps (2026-12-16; found by reading the 39 steps
+# and the 141 modules they load). The Linux build machine gets them from the Mac (tools/worker/sync_inputs.sh), its
+# build records their sha256 (build_map.sh) and the Mac refuses its map when they differ from the Mac's
+# (receive_map.sh). Keep this list current: a new reader of a file no step downloads adds its line here.
+#
+#   <root> <path> [only=<pattern>[,<pattern>...]] [copy-only]
+#   root       project (/Users/mac/Fishing; FISHING_ROOT on the laptop), inbox (/Users/mac/fishing-inbox; ~/fishing-inbox)
+#   path       a file, or a folder (ends in /); {area} = each map
+#   only=      in a folder, only the files whose names match (shell patterns); the rest of it is left alone
+#   copy-only  copied but not compared: files the builds themselves add to (a history kept a week or a season at a
+#              time), so the Mac's grows after the laptop's copy without anything being wrong
+# Not listed, on purpose: what the steps download themselves (NHD, OSM, PRISM, the agencies' services ...), even
+# though a later download can differ from the Mac's earlier one; the keys in ~/.config (the user's, never copied);
+# the lidar store (downloaded; under LIDAR_STORE_ONLY=1 a build reads only what it holds); data/seed, data/*.csv,
+# data/*.json and scripts/*.csv, which are in git.
+
+# files the user fetched by hand (forms, keys, hosts that refuse Claude's agents): every reader takes userfiles.ROOT
+inbox    user-fetched/
+
+# ScienceBase files: www.sciencebase.gov refuses Claude's agents by name, so they are copied, never downloaded again
+project  data/raw/_national/stream_temp_ns204/        # tempsites.ns204: the daily file was downloaded by hand
+project  data/raw/_national/stream_temp_usgs2024/     # tempsites.compiled_summary
+project  data/raw/_national/stream_temp_shen2017/     # tempsites.shen2017
+project  data/raw/_national/sgmc/                     # bedrock.ensure (11f_bedrock, 05_score's limestone credit)
+project  data/raw/{area}/_shared/bathymetry/little_rock/   # lake_bathymetry.usgs_little_rock (la)
+
+# the aquatic insect summary 11b_calendar reads: benthic.py remakes it only where its store is (the Mac's external
+# drive); elsewhere the saved one is read as it is
+project  data/raw/{area}/_shared/calendar/benthic_sites.json
+
+# histories the builds add to, a week or a season at a time: what the Mac has kept is not on the web any more
+project  data/raw/_national/stock_archive/     copy-only    # troutdata._accumulate (MassWildlife's current season)
+project  data/raw/{area}/_shared/netcache/     only=*-weekly-stocking-*,pfbc-schedule-*  copy-only   # troutdata._kept_weeks; PFBC's past seasons

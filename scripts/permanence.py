@@ -34,6 +34,7 @@ on the path, in any group for '*', means the row is needs_user). REFRESH=1 downl
 runs one area standalone (tests); 02b_download_flow.py calls fetch() for the area being built.
 """
 import os, io, re, csv, json, gzip, time, zipfile, argparse, datetime as dt
+import userfiles       # the folder of files the user fetched by hand (USER_FETCHED)
 from urllib.parse import urlsplit
 from urllib import robotparser
 import numpy as np, pandas as pd, geopandas as gpd, shapely
@@ -121,7 +122,7 @@ def _guard(url):
 
 # ---- downloads ----
 def inbox(state, slug):
-    root = os.environ.get("FISHING_INBOX") or os.path.expanduser("~/fishing-inbox/user-fetched")
+    root = os.environ.get("FISHING_INBOX") or userfiles.ROOT
     return os.path.join(root, state, slug)
 
 
