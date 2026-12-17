@@ -2957,11 +2957,9 @@ def _awc_fish(spec):
     return out
 
 
-def _ak():
-    """The catalog's streams with the species its points record on each (by AWC code). It lists anadromous fish only:
-    resident rainbow trout are not in it, so no catalog entry never means no trout."""
-    import zipfile, glob, pyogrio
-    from config import NATIONAL
+def awc_gdb():
+    """The catalog's geodatabase, downloaded and unpacked once into NATIONAL (also read by agencyfalls.adfg_barriers)."""
+    import zipfile, glob
     z, d = f"{NATIONAL}/adfg_awc_2026_scn.zip", f"{NATIONAL}/adfg_awc_2026_scn"
     if not os.path.exists(z):
         r = netfetch.fetch("GET", AWC_ZIP, timeout=900, headers=UA)
@@ -2970,7 +2968,14 @@ def _ak():
         os.replace(z + ".tmp", z)
     if not glob.glob(f"{d}/**/*.gdb", recursive=True):
         zipfile.ZipFile(z).extractall(d)
-    gdb = glob.glob(f"{d}/**/*.gdb", recursive=True)[0]
+    return glob.glob(f"{d}/**/*.gdb", recursive=True)[0]
+
+
+def _ak():
+    """The catalog's streams with the species its points record on each (by AWC code). It lists anadromous fish only:
+    resident rainbow trout are not in it, so no catalog entry never means no trout."""
+    import pyogrio
+    gdb = awc_gdb()
     crs = pyogrio.read_info(gdb, layer="scn_stream")["crs"]
     bb = tuple(gpd.GeoSeries([_area_u], crs=CRS).to_crs(crs).total_bounds)
     s = gpd.read_file(gdb, layer="scn_stream", bbox=bb, columns=["AWC_CODE", "NAME"]).to_crs(CRS)

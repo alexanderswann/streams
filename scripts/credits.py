@@ -801,10 +801,11 @@ SOURCES = [
       "https://www.adfg.alaska.gov/sf/SARR/AWC/",
       "The streams and lakes ADF&G has documented anadromous fish in, with the species and whether each spawns or rears "
       "there. It does not list resident fish.",
-      "Dolly Varden and cutthroat trout waters, and the salmon and steelhead species filter, on the Alaska map.",
+      "Dolly Varden and cutthroat trout waters, and the salmon and steelhead species filter, on the Alaska map; its "
+      "natural fish barriers (falls, cascades, steep bedrock) as known falls.",
       "src:ak_trout", "No licence stated on the download page; ADF&G asks to be cited.", None,
       "Alaska Department of Fish and Game, Anadromous Waters Catalog 2026",
-      hosts=("www.adfg.alaska.gov",)),
+      hosts=("www.adfg.alaska.gov",), also=("falls",)),
     S("odfw_stocking", "trout", "Oregon trout stocking schedule and sites", "Oregon Department of Fish and Wildlife",
       "https://myodfw.com/fishing/species/trout/stocking-schedule",
       "ODFW's weekly trout stocking schedule (the legal, trophy and brood trout planned for each water and week) and "

@@ -339,7 +339,8 @@ if has("grsm_falls"):     # Great Smoky Mountains NP's own waterfalls layer (80 
 # ---- the agencies' waterfall and barrier inventories (agencyfalls.py; part B of the data upgrade, 2026-12-10): the
 # National Aquatic Barrier Inventory's waterfalls (SARP/USFWS, without its copies of what is read here directly), ODFW's
 # and BLM Oregon's natural barriers, Trout Unlimited and SARP's lidar falls seen on imagery (Nantahala), Tennessee
-# Landforms and the Forest Service's passage surveys, each by the states the area reaches into
+# Landforms, the Forest Service's passage surveys and ADF&G's catalog barriers (Alaska), each by the states the area
+# reaches into
 import agencyfalls
 _ag_states = set(AREA_STATES) | set(GNIS_STATES or ())
 _ag, _ag_n, _ag_notes = agencyfalls.all_rows((W, S, E, N), _ag_states, kind_from_name, SOURCES, cached, SHARED)

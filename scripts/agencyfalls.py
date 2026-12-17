@@ -19,6 +19,12 @@ copy offline). Which ones an area reads comes from the states it reaches into, s
             the licence named (credits.py).
   USFS      Forest Service Aquatic Organism Passage surveys (EDW): the natural features among them (waterfall,
             cascade, chute), with the surveyed height.
+  ADF&G     (Alaska) the Anadromous Waters Catalog's barriers (scn_barrier, in the catalog's geodatabase that
+            troutdata.awc_gdb() keeps): the natural ones (falls, cascades, gradient and bedrock barriers; dams, culverts
+            and berms left out), unnamed (the catalog names the creek, kept in the note) and with the catalog's comment.
+            Its HEIGHT_FT is in metres on some recent rows (2026: "3m drop" with HEIGHT_FT 3), so a comment that gives
+            one height wins over the field, and a comment with two or more heights ("10ft. falls, 15ft. falls") gives
+            none.
 A height the source measured goes into the note as "N ft high", which 06_map.py's listed_height() reads.
 """
 import json, re
@@ -36,10 +42,11 @@ URL = {
     "usfs_aop": "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_AquaticOrganismPassage_01/MapServer/1",
 }
 # which states each reader is for (the national ones: every area)
-STATES = {"odfw": ("OR",), "blm_or": ("OR", "WA"), "nantahala": ("NC",), "tnl": ("TN",)}
+STATES = {"odfw": ("OR",), "blm_or": ("OR", "WA"), "nantahala": ("NC",), "tnl": ("TN",), "adfg": ("AK",)}
 LABEL = {"SARP": "National Aquatic Barrier Inventory (SARP/USFWS)", "ODFW": "ODFW fish passage barrier inventory",
          "BLM OR": "BLM Oregon fish passage barriers", "TU/SARP": "Trout Unlimited & SARP lidar waterfalls (Nantahala)",
-         "TNL": "Tennessee Landforms (CC BY-NC-SA 4.0)", "USFS": "USFS aquatic organism passage surveys"}
+         "TNL": "Tennessee Landforms (CC BY-NC-SA 4.0)", "USFS": "USFS aquatic organism passage surveys",
+         "ADF&G": "ADF&G Anadromous Waters Catalog barrier"}
 
 
 def _s(v):
@@ -242,6 +249,54 @@ def usfs_aop(get, kind_from_name):
     return rows
 
 
+_NATURAL = re.compile(r"fall|cascade|gradient|bedrock|velocity|chute|step", re.I)
+_BUILT = re.compile(r"\bdam\b|culvert|berm|weir|flood control", re.I)
+# a height: "25 ft.", "4 meter", "2-2.5m"; not a length ("200 ft above the railroad", "3m drop in <1m")
+_HT = re.compile(r"(?<![<\d.])(\d+(?:\.\d+)?)\s*(?:-\s*\d+(?:\.\d+)?\s*)?(ft\b|ft\.|foot|feet|'|m\b|meters?|metres?)"
+                 r"(?!\s*(?:above|below|up|down|from|away))", re.I)
+
+
+def _adfg_height(comment, field):
+    """Feet: the one height a comment gives (m converted), none when it gives two or more or a range, else the field."""
+    hs = [(m.group(0), float(m.group(1)), m.group(2).lower()) for m in _HT.finditer(comment)]
+    if len(hs) == 1 and "-" not in hs[0][0]:
+        v, u = hs[0][1], hs[0][2]
+        return v * FT if u.startswith("m") else v
+    return None if hs else _num(field)
+
+
+def adfg_barriers(bbox):
+    """ADF&G's natural barriers in the box (see the module's note)."""
+    import pyogrio, shapely
+    import troutdata
+    try:
+        gdb = troutdata.awc_gdb()
+    except Exception as e:                       # the catalog unreachable and never downloaded: no rows, said so
+        print(f"ADF&G barriers: catalog not available ({type(e).__name__})")
+        return []
+    crs = pyogrio.read_info(gdb, layer="scn_barrier")["crs"]
+    bb = tuple(gpd.GeoSeries([shapely.box(*bbox)], crs=4326).to_crs(crs).total_bounds)
+    g = gpd.read_file(gdb, layer="scn_barrier", bbox=bb).to_crs(4326)
+    rows = []
+    for r in g.itertuples():
+        typ, com = _s(r.BARRIER_TYPE), _s(r.COMMENTS)
+        if _BUILT.search(f"{typ} {com}") or not _NATURAL.search(f"{typ} {com}"):
+            continue
+        if not (bbox[0] <= r.geometry.x <= bbox[2] and bbox[1] <= r.geometry.y <= bbox[3]):
+            continue
+        creek = _s(r.NAME).lstrip("*").strip()
+        h = _adfg_height(com, r.HEIGHT_FT)
+        yr = str(int(r.UPDATE_YEAR)) if _num(r.UPDATE_YEAR) else ""
+        what = com if _NATURAL.search(com) else typ or com          # "location correction" says nothing of the barrier
+        note = " ".join(filter(None, [_hi(h) + ("," if h else ""), f"({LABEL['ADF&G']}" + (f" on {creek}" if creek else "")
+                                      + f": {what.rstrip('. ')}" + (f", {yr}" if yr else "") + ")"]))
+        nm = creek if re.search(r"\bfalls?$", creek, re.I) else None      # "Johnson Bay falls"; else the creek's name
+        rows.append(dict(name=nm, alt=[], kind="waterfall" if re.search(r"fall", f"{typ} {com}", re.I) else "cascade",
+                         src="ADF&G", precise=False, rank=4, nrank=4, note=note, url=None, lon=r.geometry.x,
+                         lat=r.geometry.y, ref=f"adfg/{_s(r.AWC_CODE) or round(r.geometry.x, 5)}", onstream=True))
+    return rows
+
+
 def all_rows(bbox, states, kind_from_name, read_directly, cached, shared):
     """Every agency reader the area's states call for: (rows, {source: count}, notes).
     read_directly: the config sources 02f reads itself (config SOURCES), whose copies in SARP's layer are left out."""
@@ -258,4 +313,10 @@ def all_rows(bbox, states, kind_from_name, read_directly, cached, shared):
             got = fn(get, kind_from_name)
             rows += got
             counts[key] = len(got)
+    if on("adfg", states):
+        got = adfg_barriers(bbox)
+        for r in got:                            # a falls' own name has the last word on its kind
+            r["kind"] = kind_from_name(r["name"] or "", r["kind"])
+        rows += got
+        counts["adfg"] = len(got)
     return rows, counts, notes
