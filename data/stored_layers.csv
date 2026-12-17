@@ -26,7 +26,6 @@ CA-d03a2884,ca_d03a2884,CA,https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/
 CA-08f9b511,ca_08f9b511,CA,https://services.arcgis.com/BLN4oKB0N1YSgvY8/arcgis/rest/services/CZUComplex_SBS_merge_0901_0827/FeatureServer,,,,CZUComplex_SBS_merge_0901_0827,
 CA-bee8f022,ca_bee8f022,CA,https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/POSTFIRE_MASTER_DATA_SHARE/FeatureServer,0,,,"DINS damaged/destroyed structures since 2013 (POSTFIRE_MASTER_DATA_SHARE + per-fire DINS views, e.g.",
 CA-ffa3280f,ca_ffa3280f,CA,https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/FHSZSRA25_3/FeatureServer,0,,,"Fire Hazard Severity Zones (SRA 2025, LRA 2024-25)",
-CA-ae5a15bb,ca_ae5a15bb,CA,https://services1.arcgis.com/P5Mv5GY5S66M8Z1Q/arcgis/rest/services/Glass_Fire_Soil_Burn_Severity_by_Vegetation_Class/FeatureServer,,,,"Glass Fire SBS by vegetation, Sonoma",
 CA-8e5d70bd,ca_8e5d70bd,CA,https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Fire_History_LACoFD/FeatureServer,0,,,LACoFD fire history perimeters (Historic 1966-2024; 2011-2020; 2021-present),
 CA-ade0ccac,ca_ade0ccac,CA,https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Post-Fire_Debris_Flow_Hazards_View_,,,,"Post-Fire Debris Flow Hazards (public use): burn perimeters 2018-2025, Phase 1-3 potential hazard ar",
 CA-7b733873,ca_7b733873,CA,https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2835_fpu/FeatureServer,0,,,California Aquatic Resources Inventory (CARI) Wetlands (incl. riverine with vegetation modifier),
