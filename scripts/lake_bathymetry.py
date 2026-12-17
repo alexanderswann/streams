@@ -184,8 +184,9 @@ def usgs_little_rock(lk, bounds_ll):
         import surveyfiles
         path = surveyfiles.user_file("usgs_little_rock", ".csv")
     if not path:
+        import userfiles
         print(f"NOTE: bathymetry: Little Rock Reservoir's USGS survey left out: a file for the user to download into "
-              f"~/fishing-inbox/user-fetched/ca/usgs_little_rock/: {LR_URL}")
+              f"{userfiles.ROOT}/ca/usgs_little_rock/: {LR_URL}")
         return [], {}
     t = pd.read_csv(path, header=0, names=["x", "y", "z"], dtype="float64")
     x0, y1 = t.x.min(), t.y.max()
