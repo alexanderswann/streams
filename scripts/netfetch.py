@@ -306,9 +306,10 @@ def urlretrieve(url, path, read=120, limit=3600):
 
     def run():
         try:
-            with urllib.request.urlopen(url, timeout=read) as src, open(path, "wb") as dst:
+            with urllib.request.urlopen(url, timeout=read) as src, open(path + ".part", "wb") as dst:
                 while chunk := src.read(1 << 20):
                     dst.write(chunk)
+            os.replace(path + ".part", path)      # whole or not at all: a cut download never replaces the last copy
             box["ok"] = True
         except BaseException as e:     # noqa: BLE001
             box["e"] = e

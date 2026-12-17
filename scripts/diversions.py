@@ -54,6 +54,18 @@ CA_UNIT = {"cubic feet per second": 1.0, "gallons per day": 1 / 646316.9, "gallo
 MGD_CFS = 1.547229
 
 
+def _txt(*vals):
+    """The first of vals that holds text, stripped; "" when none does. A blank cell read through pandas is a float NaN
+    (or None), never a string, so `v or ""` isn't enough (NaN is truthy and has no .strip())."""
+    for v in vals:
+        if v is None or (isinstance(v, float) and v != v):
+            continue
+        v = str(v).strip()
+        if v and v.lower() != "nan":
+            return v
+    return ""
+
+
 def _get(url, **kw):
     return netfetch.fetch("GET", url, headers=netfetch.UA, timeout=180, **kw)
 
@@ -84,14 +96,14 @@ def _oregon(bbox):
         "OWRD points of diversion")
     out = []
     for a, (x, y) in rows:
-        cat, code = str(a.get("use_category") or "").strip(), str(a.get("use_code") or "").strip()
-        if cat not in OR_USES or code == "IS" or str(a.get("supplemental") or "").strip().upper() in ("Y", "S", "TRUE"):
+        cat, code = _txt(a.get("use_category")), _txt(a.get("use_code"))
+        if cat not in OR_USES or code == "IS" or _txt(a.get("supplemental")).upper() in ("Y", "S", "TRUE"):
             continue
         q = pd.to_numeric(a.get("rate_cfs"), errors="coerce")
         if x is None or pd.isna(q) or q <= 0:
             continue
         out.append(dict(src="OWRD", ref=a.get("pod_location_id"), right=a.get("snp_id"), lon=x, lat=y, cfs=float(q), use=code,
-                        stream=(a.get("stream_name") or a.get("source") or "").strip()))
+                        stream=_txt(a.get("stream_name"), a.get("source"))))
     t = pd.DataFrame(out, columns=["src", "ref", "right", "lon", "lat", "cfs", "use", "stream"])
     # a right's use is often listed at each of its points with the right's whole rate (Portland's Bull Run intakes:
     # 636.5 cfs at two points; 2026-12-10): one right's use counts once, at the point listed first (which point
@@ -104,14 +116,16 @@ def _calwatrs_rows(bbox):
     """The active points of diversion inside bbox from CalWATRS' published geospatial zip (one statewide download of
     13 MB, kept as FLOW/calwatrs-geospatial.zip: data.ca.gov's robots.txt disallows its /api/ and /datastore/ paths, so
     the API isn't used; the download path is open)."""
-    import zipfile
+    import os, zipfile
     from flowlib import FLOW
     w, s, e, n = bbox
     path = f"{FLOW}/calwatrs-geospatial.zip"
 
-    def get():
-        with open(path, "wb") as fh:
-            fh.write(netfetch.fetch("GET", CALWATRS_ZIP, headers=netfetch.UA, timeout=600).content)
+    def get():                         # fetched whole, then written beside and moved in: a failed fetch leaves the last copy
+        body = netfetch.fetch("GET", CALWATRS_ZIP, headers=netfetch.UA, timeout=600).content
+        with open(path + ".tmp", "wb") as fh:
+            fh.write(body)
+        os.replace(path + ".tmp", path)
     netfetch.keep_old(path, get, "CalWATRS geospatial zip")
     cols = ["GR_OBJECT_ID", "GR_FEATURE_TYPE", "GR_STATUS", "WR_APP_CLAIM_STATUS", "POLY_LATITUDE", "POLY_LONGITUDE",
             "POLY_MAXFLOWRATE", "POLY_MAXFLOWRATEUNIT", "WR_APP_CLAIM_BENEFICIALPURPOSESOFUSE", "GR_WATERCOURSE_NAME",
@@ -128,17 +142,17 @@ def _california(bbox):
     rows = _calwatrs_rows(bbox)
     out = []
     for r in rows:
-        pur = str(r.get("WR_APP_CLAIM_BENEFICIALPURPOSESOFUSE") or "")
+        pur = _txt(r.get("WR_APP_CLAIM_BENEFICIALPURPOSESOFUSE"))
         if not CA_USE.search(pur) or CA_NOT.search(pur):
             continue
-        u = str(r.get("POLY_MAXFLOWRATEUNIT") or "").strip().lower()
+        u = _txt(r.get("POLY_MAXFLOWRATEUNIT")).lower()
         f = CA_UNIT.get(u)
         q = pd.to_numeric(r.get("POLY_MAXFLOWRATE"), errors="coerce")
         x, y = pd.to_numeric(r.get("POLY_LONGITUDE"), errors="coerce"), pd.to_numeric(r.get("POLY_LATITUDE"), errors="coerce")
         if f is None or pd.isna(q) or q <= 0 or pd.isna(x) or pd.isna(y) or q * f > MAX_CFS:
             continue
         out.append(dict(src="CalWATRS", ref=r.get("GR_OBJECT_ID"), lon=float(x), lat=float(y), cfs=float(q * f),
-                        right=str(r.get("GR_APPLICATION_NUMBER") or "").strip(), use=pur[:60], stream=(r.get("GR_WATERCOURSE_NAME") or r.get("POLY_SOURCE") or "").strip()))
+                        right=_txt(r.get("GR_APPLICATION_NUMBER")), use=pur[:60], stream=_txt(r.get("GR_WATERCOURSE_NAME"), r.get("POLY_SOURCE"))))
     t = pd.DataFrame(out, columns=["src", "ref", "right", "lon", "lat", "cfs", "use", "stream"])
     return t.sort_values("cfs").drop_duplicates("ref", keep="last")      # a point once, at its largest rate
 
@@ -152,13 +166,13 @@ def _srbc(bbox):
     out = []
     for a, _ in rows:
         x, y = a.get("MapLongitude"), a.get("MapLatitude")
-        if x is None or y is None or not (w <= x <= e and s <= y <= n) or str(a.get("NAICSCode") or "").startswith("2211"):
+        if x is None or y is None or not (w <= x <= e and s <= y <= n) or _txt(a.get("NAICSCode")).startswith("2211"):
             continue
         q = a.get("SW_Use_30_days") or a.get("SW_Use_Withdraw_Limit_Peak") or 0
         if q <= 0 or q * MGD_CFS > MAX_CFS:
             continue
         out.append(dict(src="SRBC", ref=a.get("ApprovalNumber"), lon=x, lat=y, cfs=float(q) * MGD_CFS, use="withdrawal",
-                        stream=(a.get("SourceName") or "").strip()))
+                        stream=_txt(a.get("SourceName"))))
     return pd.DataFrame(out, columns=["src", "ref", "lon", "lat", "cfs", "use", "stream"])
 
 
