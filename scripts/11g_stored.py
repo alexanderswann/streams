@@ -50,6 +50,18 @@ for r in rows:
                         read=str(dt.date.today()), note=note))
         print(f"{r['key']}: tiles, value on {got}/{len(v)} reaches | {note}", flush=True)
         continue
+    if r.get("how") == "colours":
+        try:
+            v, labels, note = stored.sample_colours(r["url"], r["layer"], mid_ll, r["key"])
+            pd.DataFrame(dict(value=range(len(labels)), label=labels)).to_csv(f"{MAP_OUT}/context/stored/{r['key']}_codes.csv", index=False)
+        except Exception as e:
+            v, note = np.full(len(mid_ll), np.nan), f"not read ({type(e).__name__}: {str(e)[:100]})"
+        table[f"{r['key']}_v"] = v
+        got = int(np.isfinite(v).sum())
+        man.append(dict(id=r["id"], key=r["key"], area=AREA, features=got, reaches_touched=got, layers="map colour class at reach midpoint",
+                        read=str(dt.date.today()), note=note))
+        print(f"{r['key']}: colours, class on {got}/{len(v)} reaches | {note}", flush=True)
+        continue
     if stored.is_image(r["url"]):
         v, bad = stored.sample_image(r["url"], mid_ll[:stored.SAMPLE_BATCH], r["key"])
         if bad and not np.isfinite(v).any():       # no getSamples (mosaic dataset): export the box and read it here

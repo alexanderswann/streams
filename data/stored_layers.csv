@@ -1841,3 +1841,4 @@ CT-61a8840b,ct_61a8840b,CT,https://cteco.uconn.edu/ctmaps/rest/services/Impervio
 MA-86f1c400,ma_86f1c400,MA,https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Forest__Pub3/FeatureServer,0,,,Forest__Pub3,
 MA-99f036f0,ma_99f036f0,MA,https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Urban_Developed_Pub3/FeatureServer,0,,,Urban_Developed_Pub3,
 NC-44e91b9f,nc_44e91b9f,NC,https://services.nconemap.gov/secure/rest/services/Imagery/Orthoimagery_20202023_NDVI/ImageServer,,,,NC Orthoimagery 2020-2023 - NDVI,
+NC-d4c38fff,nc_d4c38fff,NC,https://services.nconemap.gov/secure/rest/services/NC1Map_Habitat/MapServer,0,,,"NC biodiversity and wildlife habitat assessment score (0-10, class per reach)",colours

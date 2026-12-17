@@ -285,6 +285,85 @@ def tile_table(url):
         return None
 
 
+# ---- map pictures of a classed raster (registry column `how` = colours): a MapServer raster layer answers no query, so
+# the server draws it over the reaches, and each colour drawn is named by asking identify at a few pixels of it
+# (2026-12-16; NC's habitat scores, whose legend swatches come back blank) ----
+DRAW_PX = 4096          # pixels per side of one drawn square (the server's largest), DRAW_RES_M each
+DRAW_RES_M = 30         # coarser drawings blend the classes' places: a pixel's colour then names another cell's value
+INNER = 2               # a colour is named only at pixels this far inside a patch of it
+MAX_COLOURS = 40        # more means the drawing is blended, not classed
+
+
+def sample_colours(url, layer, pts_lonlat, what):
+    """Class of one raster layer of a MapServer at each (lon, lat). Returns (codes, what each code is as identify names
+    it at up to 5 of its pixels, a note). NaN where nothing is drawn."""
+    import base64, io, collections
+    from PIL import Image
+    from pyproj import Transformer
+    url = url.rstrip("/")
+    P = np.array(pts_lonlat, dtype=float).reshape(-1, 2)
+    x, y = Transformer.from_crs(4326, 3857, always_xy=True).transform(P[:, 0], P[:, 1])
+    x, y = np.asarray(x), np.asarray(y)
+    side = DRAW_PX * DRAW_RES_M
+    tx, ty = np.floor(x / side).astype(int), np.floor(y / side).astype(int)
+    squares = sorted(set(zip(tx.tolist(), ty.tolist())))
+    col = np.clip(((x - tx * side) / DRAW_RES_M).astype(int), 0, DRAW_PX - 1)
+    row = np.clip((((ty + 1) * side - y) / DRAW_RES_M).astype(int), 0, DRAW_PX - 1)
+
+    def fetch():
+        got = {}
+        for i, j in squares:
+            r = netfetch.fetch("GET", f"{url}/export", headers=UA, timeout=600, tries=3,
+                               params=dict(bbox=f"{i * side},{j * side},{(i + 1) * side},{(j + 1) * side}", bboxSR=3857,
+                                           imageSR=3857, size=f"{DRAW_PX},{DRAW_PX}", layers=f"show:{layer}",
+                                           format="png32", transparent="true", f="image"))
+            if not r.content.startswith(b"\x89PNG"):
+                raise ValueError("export did not answer a PNG")
+            got[f"{i}/{j}"] = base64.b64encode(r.content).decode()
+            netfetch.wait(TILE_PAUSE_S, url)
+        return got
+    got = netfetch.last_good(f"stored-colours-{netfetch.key(url, layer, *[v for t in squares for v in t])}", fetch, what)
+    rgb, inner = np.full(len(P), -1, dtype=np.int64), collections.defaultdict(list)     # colour -> pixel centres
+    for i, j in squares:
+        img = np.array(Image.open(io.BytesIO(base64.b64decode(got[f"{i}/{j}"]))).convert("RGBA")).astype(np.int64)
+        k = np.where((tx == i) & (ty == j))[0]
+        px = img[row[k], col[k]]
+        code = np.where(img[..., 3] > 0, (img[..., 0] << 16) | (img[..., 1] << 8) | img[..., 2], -1)
+        rgb[k] = code[row[k], col[k]]
+        same = np.ones(code.shape, dtype=bool)
+        for d in range(1, INNER + 1):
+            for ax in (0, 1):
+                same &= (code == np.roll(code, d, ax)) & (code == np.roll(code, -d, ax))
+        for c in np.unique(rgb[k][rgb[k] >= 0]).tolist():
+            ys, xs = np.where(same & (code == c))
+            for n in np.linspace(0, len(ys) - 1, min(5, len(ys))).astype(int):
+                inner[c].append((i * side + (xs[n] + 0.5) * DRAW_RES_M, (j + 1) * side - (ys[n] + 0.5) * DRAW_RES_M))
+    colours = sorted(set(rgb[rgb >= 0].tolist()))
+    if len(colours) > MAX_COLOURS:
+        raise ValueError(f"{len(colours)} colours drawn: not a classed picture")
+    out, labels = np.full(len(P), np.nan), []
+    for code, c in enumerate(colours):
+        k = np.where(rgb == c)[0]
+        out[k] = code
+        seen = collections.Counter()
+        found = inner[c]
+        for n in np.linspace(0, len(found) - 1, min(5, len(found))).astype(int):
+            px = found[n]
+            try:
+                js = netfetch.fetch("GET", f"{url}/identify", headers=UA, timeout=90, params=dict(
+                    geometry=f"{px[0]},{px[1]}", geometryType="esriGeometryPoint", sr=3857, tolerance=0,
+                    mapExtent=f"{px[0] - 500},{px[1] - 500},{px[0] + 500},{px[1] + 500}", imageDisplay="400,400,96",
+                    layers=f"all:{layer}", returnGeometry="false", f="json")).json()
+                a = js["results"][0]["attributes"]
+                a = {k2.split(".")[-1].lower(): v for k2, v in a.items()}
+                seen[", ".join(f"{f}={a[f]}" for f in ("final", "impervious") if f in a) or str(a.get("pixel value"))] += 1
+            except Exception:
+                pass
+            netfetch.wait(TILE_PAUSE_S, url)
+        labels.append(" | ".join(sorted(seen)) or "not named")
+    return out, labels, f"drawn at {DRAW_RES_M} m ({len(squares)} squares), {len(colours)} colours"
+
+
 # ---- files and station lists (registry column `how` = file): one download of the whole list, cut to the area here ----
 NEAR_M = 25_000         # a reach's nearest station of a list counts to this far
 
