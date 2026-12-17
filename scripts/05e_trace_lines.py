@@ -379,6 +379,8 @@ for i in range(len(L)):
 _len = np.array([L[i].length for i in need_lidar], float)
 lidarshare.check("05e_trace_lines", float(_len[np.array([kept[i] != "no_lidar" for i in need_lidar], bool)].sum())
                  if need_lidar else 0.0, float(_len.sum()),
+                 untraced=None if not lidarstore.STORE_ONLY else
+                 (sum(kept[i] == "no_lidar" for i in need_lidar), sum(L[i].length for i in need_lidar if kept[i] == "no_lidar")),
                  reach_m=None if not lidarstore.STORE_ONLY else float(
                      lidarstore.reach_m(cat, EPSG, [L[i] for i in need_lidar]).sum()) if cat is not None and store else 0.0)
 # a reach is remembered only when its lidar was all there (a gap or an outage is tried again next build), with its own
