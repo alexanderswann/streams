@@ -469,7 +469,9 @@ for src in SRC:
     on = np.full(len(g), -1); on[pi] = priv_y[gi]
     withheld = set(w.strip().lower() for w in src["withheld"].split(";") if w.strip())
     si = len(sources)
-    sources.append([src["name"], src["publisher"], src["licence"], as_of(src), src["terms"], src["key"]])
+    # a publisher's attribution sentence with the day the layer was read in it (Colorado asks for "accessed on [DATE]")
+    lic = src["licence"].replace("[DATE]", f"{dt.date.today():%B} {dt.date.today().day}, {dt.date.today().year}")
+    sources.append([src["name"], src["publisher"], lic, as_of(src), src["terms"], src["key"]])
     keep, names = [], []
     for i, (props, y) in enumerate(zip(g.drop(columns="geometry").to_dict("records"), on)):
         if y < 0 or cty_names[y] not in mine:
