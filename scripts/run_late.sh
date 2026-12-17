@@ -16,7 +16,7 @@ buildslot_acquire "${0:t} $*"
 # failure here means a source with no copy at all (or a fault in the step).
 NET_STEPS=(01_download_dem 02_download_vectors 02b_download_flow 02c_pct 02d_trails 02e_access 02f_known_falls
            02g_greenness 02h_buried_inputs 05_score 05d_lakes lake_bathymetry 07_road_closures 08_hike 09_drive 11_context 11c_land 11d_parcels watertemp 11f_bedrock 05f_falls
-           11e_coverage 11g_barriers 11g_stored 11g_soils)
+           11e_coverage 11g_barriers 11g_stored 11g_soils store)
 NET_PAUSE=${NET_PAUSE:-120}
 
 # FROM=<step> (run_area.sh's second word): the build starts at that step and leaves the steps before it as they are,
@@ -80,6 +80,8 @@ steps() {
   run $a "" fish_score_diagram ../output/$a/fish_score_diagram.png
   # the two map pages from the page code and the map as built (pages.py), last: a page-only change rebuilds from here
   run $a "" 06p_pages || return 1
+  # every inventoried source no map draws, read and kept for this map (store.py; last, so the map never waits for it)
+  run $a "" store || echo "NOTE $a: the stored-only sources were not read this build (store.py failed)" >> $LOG
 }
 
 failed=0

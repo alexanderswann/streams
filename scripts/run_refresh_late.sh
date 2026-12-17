@@ -28,7 +28,7 @@ cd $clone/scripts || exit 1
 PY=../.venv/bin/python
 unset NET_FAIL http_proxy https_proxy HTTP_PROXY HTTPS_PROXY GDAL_HTTP_PROXY      # online: the point of the refresh
 export PYTHONDONTWRITEBYTECODE=1
-NET_STEPS=(07_road_closures 08_hike 09_drive 11_context 11g_stored watertemp 11e_coverage)
+NET_STEPS=(07_road_closures 08_hike 09_drive 11_context 11g_stored watertemp 11e_coverage store)
 NET_PAUSE=${NET_PAUSE:-120}
 maps=(${(@)@:#adk_*} ${(@M)@:#adk_*})                               # the Adirondack maps last,
 (( ${maps[(Ie)adk_northwest]} )) && maps=(${maps:#adk_northwest} adk_northwest)   # adk_northwest last of all
@@ -97,6 +97,7 @@ steps() {
   run $a "" 12_profiles || return 1
   run $a "" fish_score_diagram ../output/$a/fish_score_diagram.png
   run $a "" 06p_pages || return 1
+  run $a "" store || echo "NOTE $a: the stored-only sources were not read this build (store.py failed)" >> $LOG
 }
 
 failed=0
