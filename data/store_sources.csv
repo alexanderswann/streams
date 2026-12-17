@@ -1247,3 +1247,12 @@ HI-2b018fe5,,HI,barrier,https://www.arcgis.com/home/item.html?id=7facdc8fe20a4b1
 HI-46ce2b0a,,HI,barrier,https://www.arcgis.com/home/item.html?id=5125f44ae26b4db59c20de269005b91a
 HI-edc83be4,,HI,barrier,https://www.arcgis.com/home/item.html?id=913266d11e91419ab12a918d3ecaeda5
 WY-778cb0de,,WY,barrier,https://www.arcgis.com/home/item.html?id=bde11808f02d4854aa36c8e6d05283e4
+WV-046d91cf,,WV,survey,https://tagis.dep.wv.gov/arcgis/rest/services/WVDEP_enterprise/mining_reclamation/MapServer/15,
+WV-046d91cf#2,,WV,survey,https://tagis.dep.wv.gov/arcgis/rest/services/WVDEP_enterprise/mining_reclamation/MapServer/13,
+WV-046d91cf#3,,WV,survey,https://tagis.dep.wv.gov/arcgis/rest/services/WVDEP_enterprise/mining_reclamation/MapServer/12,
+WV-046d91cf#4,,WV,survey,https://tagis.dep.wv.gov/arcgis/rest/services/WVDEP_enterprise/mining_reclamation/MapServer/2,
+NY-1fd775c5,,NY,survey,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Aquatic_Biological_Monitoring/FeatureServer/8,
+NY-587f0929,,NY,survey,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Aquatic_Toxicity_Monitoring/FeatureServer/9,
+NY-17fdc3d9,,NY,survey,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Lake_Monitoring_Reports/FeatureServer/0,
+NY-ab4b9034,,NY,survey,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/LakeChamplain_StreamModels/FeatureServer/0,
+NY-fe50e333,,NY,survey,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/sites_portal_data_view/FeatureServer/2,
