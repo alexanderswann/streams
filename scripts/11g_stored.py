@@ -4,7 +4,8 @@ Run: AREA=<area> ../.venv/bin/python 11g_stored.py [key ...]     (keys limit the
 Needs each region's streams_scored.gpkg (05_score.py). Writes MAP_OUT/context/stored/<key>.gpkg, MAP_OUT/stored_reach.csv.gz
 and MAP_OUT/stored_manifest.csv; changes nothing else.
 """
-import os, sys, datetime as dt, numpy as np, pandas as pd, geopandas as gpd
+import os, sys, itertools, threading, concurrent.futures as cf, datetime as dt, numpy as np, pandas as pd, geopandas as gpd
+from urllib.parse import urlsplit
 from config import AREA, REGIONS, CRS, MAP_OUT, AREA_STATES
 import netfetch, stored
 
@@ -34,22 +35,37 @@ def save(g, path):
     g.to_file(path, driver="GPKG")
 
 
-for r in rows:
+def one(r):
+    """One registry row: its features or values read (the network part) and counted along the reaches. Returns
+    (the reach table's columns for it, its manifest row, its log line); writes its own files only."""
+    cols = {}
     t0 = dt.datetime.now()
     if r.get("how") == "tiles":
         try:
             v, note = stored.sample_tiles(r["url"], mid_ll, r["key"])
         except Exception as e:
             v, note = np.full(len(mid_ll), np.nan), f"not read ({type(e).__name__}: {str(e)[:100]})"
-        table[f"{r['key']}_v"] = v
+        cols[f"{r['key']}_v"] = v
         got = int(np.isfinite(v).sum())
         codes = stored.tile_table(r["url"]) if got else None
         if codes:
             pd.DataFrame(codes).to_csv(f"{MAP_OUT}/context/stored/{r['key']}_codes.csv", index=False)
-        man.append(dict(id=r["id"], key=r["key"], area=AREA, features=got, reaches_touched=got, layers="tiled imagery value at reach midpoint",
+        m = (dict(id=r["id"], key=r["key"], area=AREA, features=got, reaches_touched=got, layers="tiled imagery value at reach midpoint",
                         read=str(dt.date.today()), note=note))
-        print(f"{r['key']}: tiles, value on {got}/{len(v)} reaches | {note}", flush=True)
-        continue
+        msg = (f"{r['key']}: tiles, value on {got}/{len(v)} reaches | {note}")
+        return cols, m, msg
+    if r.get("how") == "colours":
+        try:
+            v, labels, note = stored.sample_colours(r["url"], r["layer"], mid_ll, r["key"])
+            pd.DataFrame(dict(value=range(len(labels)), label=labels)).to_csv(f"{MAP_OUT}/context/stored/{r['key']}_codes.csv", index=False)
+        except Exception as e:
+            v, note = np.full(len(mid_ll), np.nan), f"not read ({type(e).__name__}: {str(e)[:100]})"
+        cols[f"{r['key']}_v"] = v
+        got = int(np.isfinite(v).sum())
+        m = (dict(id=r["id"], key=r["key"], area=AREA, features=got, reaches_touched=got, layers="map colour class at reach midpoint",
+                        read=str(dt.date.today()), note=note))
+        msg = (f"{r['key']}: colours, class on {got}/{len(v)} reaches | {note}")
+        return cols, m, msg
     if stored.is_image(r["url"]):
         v, bad = stored.sample_image(r["url"], mid_ll[:stored.SAMPLE_BATCH], r["key"])
         if bad and not np.isfinite(v).any():       # no getSamples (mosaic dataset): export the box and read it here
@@ -59,12 +75,12 @@ for r in rows:
                 v, bad = np.full(len(mid_ll), np.nan), f"{type(e).__name__} {str(e)[:80]}"
         elif not bad:
             v, bad = stored.sample_image(r["url"], mid_ll, r["key"])
-        table[f"{r['key']}_v"] = v
+        cols[f"{r['key']}_v"] = v
         got = int(np.isfinite(v).sum())
-        man.append(dict(id=r["id"], key=r["key"], area=AREA, features=got, reaches_touched=got, layers="ImageServer value at reach midpoint",
+        m = (dict(id=r["id"], key=r["key"], area=AREA, features=got, reaches_touched=got, layers="ImageServer value at reach midpoint",
                         read=str(dt.date.today()), note=f"{bad}" if bad else ("" if got else "no value inside the study area")))
-        print(f"{r['key']}: image, value on {got}/{len(v)} reaches" + (f" | {bad} failed batches" if bad else ""), flush=True)
-        continue
+        msg = (f"{r['key']}: image, value on {got}/{len(v)} reaches" + (f" | {bad} failed batches" if bad else ""))
+        return cols, m, msg
     if r.get("how") == "file":
         g, why = stored.read_file(r, (W, S, E, N))
         n_feat = 0 if g is None else len(g)
@@ -73,32 +89,70 @@ for r in rows:
             save(g, f"{MAP_OUT}/context/stored/{r['key']}.gpkg")
             if (g.geom_type == "Point").all():
                 a = stored.nearest(reaches, g)
-                table[f"{r['key']}_what"], table[f"{r['key']}_km"] = a["what"].values, a.km.values
+                cols[f"{r['key']}_what"], cols[f"{r['key']}_km"] = a["what"].values, a.km.values
                 touched = int(a.km.notna().sum())
             else:
                 a = stored.along(reaches, g)
-                table[f"{r['key']}_n"], table[f"{r['key']}_what"] = a.n.values, a["what"].values
+                cols[f"{r['key']}_n"], cols[f"{r['key']}_what"] = a.n.values, a["what"].values
                 touched = int((a.n > 0).sum())
-        man.append(dict(id=r["id"], key=r["key"], area=AREA, features=n_feat, reaches_touched=touched, layers="file",
+        m = (dict(id=r["id"], key=r["key"], area=AREA, features=n_feat, reaches_touched=touched, layers="file",
                         read=str(dt.date.today()), note=why))
-        print(f"{r['key']}: file, {n_feat} features, {touched} reaches" + (f" | {why}" if why else ""), flush=True)
-        continue
+        msg = (f"{r['key']}: file, {n_feat} features, {touched} reaches" + (f" | {why}" if why else ""))
+        return cols, m, msg
     g, why = stored.read(r, (W, S, E, N))
     n_feat = 0 if g is None else len(g)
     touched = 0
     if g is not None and n_feat:
         save(g, f"{MAP_OUT}/context/stored/{r['key']}.gpkg")
         a = stored.along(reaches, g)
-        table[f"{r['key']}_n"] = a.n.values
-        table[f"{r['key']}_what"] = a["what"].values
+        cols[f"{r['key']}_n"] = a.n.values
+        cols[f"{r['key']}_what"] = a["what"].values
         touched = int((a.n > 0).sum())
     elif g is not None:
-        table[f"{r['key']}_n"] = 0
-        table[f"{r['key']}_what"] = ""
-    man.append(dict(id=r["id"], key=r["key"], area=AREA, features=n_feat, reaches_touched=touched,
+        cols[f"{r['key']}_n"] = 0
+        cols[f"{r['key']}_what"] = ""
+    m = (dict(id=r["id"], key=r["key"], area=AREA, features=n_feat, reaches_touched=touched,
                     layers=",".join(sorted(set(g["_layer"]))) if g is not None and n_feat else "", read=str(dt.date.today()),
                     note=why))
-    print(f"{r['key']}: {n_feat} features, {touched} reaches within {stored.TOUCH_M} m" + (f" | {why}" if why else ""), flush=True)
+    msg = (f"{r['key']}: {n_feat} features, {touched} reaches within {stored.TOUCH_M} m" + (f" | {why}" if why else ""))
+    return cols, m, msg
+
+
+# Rows are read several at a time (2026-12-17: one at a time a California map's 875 rows took over a day, mostly waiting on
+# servers that don't answer): STORED_WORKERS at once, at most PER_HOST from any one host, handed out across the hosts in
+# turn. The reach table and the manifest come out in the registry's order whatever order the rows finish in.
+WORKERS = max(1, int(os.environ.get("STORED_WORKERS", "8")))
+PER_HOST = 2
+_sems, _sems_lock = {}, threading.Lock()
+
+
+def _host_of(r):
+    return urlsplit(str(r["url"]).strip()).netloc or str(r["url"])[:40]
+
+
+def _run(r):
+    with _sems_lock:
+        sem = _sems.setdefault(_host_of(r), threading.BoundedSemaphore(PER_HOST))
+    with sem:
+        return one(r)
+
+
+_ = reaches.sindex                     # (built once here, not by several rows at the same moment)
+by_host = {}
+for i, r in enumerate(rows):
+    by_host.setdefault(_host_of(r), []).append(i)
+order = [i for grp in itertools.zip_longest(*by_host.values()) for i in grp if i is not None]
+results = [None] * len(rows)
+with cf.ThreadPoolExecutor(WORKERS) as ex:
+    futs = {ex.submit(_run, rows[i]): i for i in order}
+    for f in cf.as_completed(futs):
+        results[futs[f]] = f.result()
+        print(results[futs[f]][2], flush=True)
+allcols = {}
+for cols, m, _msg in results:
+    allcols.update(cols)
+    man.append(m)
+table = pd.concat([table, pd.DataFrame(allcols, index=table.index)], axis=1)
 table.to_csv(f"{MAP_OUT}/stored_reach.csv.gz", index=False)
 pd.DataFrame(man).to_csv(f"{MAP_OUT}/stored_manifest.csv", index=False)
 print(f"{AREA}: {len(rows)} layers, {int((pd.DataFrame(man).features > 0).sum()) if man else 0} with features inside the area")

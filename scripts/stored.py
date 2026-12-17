@@ -25,6 +25,26 @@ REGISTRY = f"{ROOT}/data/stored_layers.csv"
 UA = {"User-Agent": "la-stream-analysis/0.1 (personal GIS project)"}
 TOUCH_M = 30            # a feature within this of a reach counts as along it
 BUDGET_S = 20 * 60      # one layer's pages and tries
+FRESH_DAYS = int(os.environ.get("STORED_FRESH_DAYS", "7"))   # a layer read this many days ago isn't asked for again
+                        # (2026-12-17: a rebuild asked every server for every layer, over a day for a California map);
+                        # STORED_FRESH_DAYS=0 asks for every layer again
+
+
+def _kept(name, fetch, what):
+    """`name`'s copy when it was fetched within FRESH_DAYS days, else fetch() through netfetch.last_good()."""
+    got = netfetch.fresh_copy(name, FRESH_DAYS) if FRESH_DAYS > 0 else None
+    return got if got is not None else netfetch.last_good(name, fetch, what)
+
+
+def _info(u, what):
+    """A service's or layer's description (?f=json), kept like the layers themselves; an answer that is an error body
+    (HTTP 200 with "error", e.g. 499 Token Required) is a failed fetch, never kept as the copy."""
+    def fetch():
+        js = netfetch.fetch("GET", u, headers=UA, timeout=120, params=dict(f="json")).json()
+        if isinstance(js, dict) and "error" in js:
+            raise netfetch.FetchError(f"{u}: {str(js['error'])[:160]}")
+        return js
+    return _kept(f"stored-info-{netfetch.key(u)}", fetch, what)
 MAX_FEATURES = 400_000  # a layer bigger than this inside the study area is kept to this many (the manifest says so)
 NAME_RE = re.compile(r"(?i)(^|_)(name|fire_?name|incident|title|label|unit|site|station|class|type|status|severity)(_|$)")
 YEAR_RE = re.compile(r"(?i)(year|date|yr|time|updated|created)")
@@ -47,12 +67,12 @@ def _layers(url):
     """[(layer url, name, kind)] of a service root's layers (kind: the layer's own `type`, "Feature Layer" is readable
     here; a raster or tile layer is the raster reader's); a layer address is itself."""
     def one(u):
-        js = netfetch.fetch("GET", u, headers=UA, timeout=120, params=dict(f="json")).json()
+        js = _info(u, f"{u} (its description)")
         ok = js.get("type") == "Feature Layer" and "Query" in str(js.get("capabilities", "Query"))
         return (u, js.get("name", u.rsplit("/", 1)[-1]), "Feature Layer" if ok else str(js.get("type") or js.get("error", "?")))
     if re.search(r"/(?:Feature|Map)Server/\d+$", url):
         return [one(url)]
-    js = netfetch.fetch("GET", url, headers=UA, timeout=120, params=dict(f="json")).json()
+    js = _info(url, f"{url} (its layers)")
     ls = [l for l in js.get("layers", []) if not l.get("subLayerIds")]
     return [one(f"{url}/{l['id']}") for l in ls]
 
@@ -98,7 +118,7 @@ def features(url, where, fields, bbox, what):
             off += len(batch)
             size = min(1000, size * 4)
         return feats
-    return netfetch.last_good(f"stored-{netfetch.key(url, where, fields, *bbox)}", fetch, what)
+    return _kept(f"stored-{netfetch.key(url, where, fields, *bbox)}", fetch, what)
 
 
 def read(row, bbox):
@@ -232,7 +252,7 @@ def sample_tiles(url, pts_lonlat, what):
     one, tiles that failed)."""
     import base64, json, lerc
     url = url.rstrip("/")
-    info = netfetch.fetch("GET", url, headers=UA, timeout=120, params=dict(f="json")).json()
+    info = _info(url, f"{url} (its tiles)")
     ti = info["tileInfo"]
     wkid = ti["spatialReference"].get("latestWkid", ti["spatialReference"].get("wkid"))
     if ti["format"].upper() != "LERC2D" or not wkid:
@@ -256,7 +276,7 @@ def sample_tiles(url, pts_lonlat, what):
             got[f"{row}/{col}"] = base64.b64encode(r.content).decode() if r.ok else ""
             netfetch.wait(TILE_PAUSE_S, url)
         return got
-    got = netfetch.last_good(f"stored-tiles-{netfetch.key(url, lod['level'], *[v for t in tiles for v in t])}", fetch, what)
+    got = _kept(f"stored-tiles-{netfetch.key(url, lod['level'], *[v for t in tiles for v in t])}", fetch, what)
     out, bad = np.full(len(P), np.nan), 0
     for row, col in tiles:
         blob = base64.b64decode(got.get(f"{row}/{col}", ""))
@@ -283,6 +303,85 @@ def tile_table(url):
         return [f["attributes"] for f in js["features"]] or None
     except Exception:
         return None
+
+
+# ---- map pictures of a classed raster (registry column `how` = colours): a MapServer raster layer answers no query, so
+# the server draws it over the reaches, and each colour drawn is named by asking identify at a few pixels of it
+# (2026-12-16; NC's habitat scores, whose legend swatches come back blank) ----
+DRAW_PX = 4096          # pixels per side of one drawn square (the server's largest), DRAW_RES_M each
+DRAW_RES_M = 30         # coarser drawings blend the classes' places: a pixel's colour then names another cell's value
+INNER = 2               # a colour is named only at pixels this far inside a patch of it
+MAX_COLOURS = 40        # more means the drawing is blended, not classed
+
+
+def sample_colours(url, layer, pts_lonlat, what):
+    """Class of one raster layer of a MapServer at each (lon, lat). Returns (codes, what each code is as identify names
+    it at up to 5 of its pixels, a note). NaN where nothing is drawn."""
+    import base64, io, collections
+    from PIL import Image
+    from pyproj import Transformer
+    url = url.rstrip("/")
+    P = np.array(pts_lonlat, dtype=float).reshape(-1, 2)
+    x, y = Transformer.from_crs(4326, 3857, always_xy=True).transform(P[:, 0], P[:, 1])
+    x, y = np.asarray(x), np.asarray(y)
+    side = DRAW_PX * DRAW_RES_M
+    tx, ty = np.floor(x / side).astype(int), np.floor(y / side).astype(int)
+    squares = sorted(set(zip(tx.tolist(), ty.tolist())))
+    col = np.clip(((x - tx * side) / DRAW_RES_M).astype(int), 0, DRAW_PX - 1)
+    row = np.clip((((ty + 1) * side - y) / DRAW_RES_M).astype(int), 0, DRAW_PX - 1)
+
+    def fetch():
+        got = {}
+        for i, j in squares:
+            r = netfetch.fetch("GET", f"{url}/export", headers=UA, timeout=600, tries=3,
+                               params=dict(bbox=f"{i * side},{j * side},{(i + 1) * side},{(j + 1) * side}", bboxSR=3857,
+                                           imageSR=3857, size=f"{DRAW_PX},{DRAW_PX}", layers=f"show:{layer}",
+                                           format="png32", transparent="true", f="image"))
+            if not r.content.startswith(b"\x89PNG"):
+                raise ValueError("export did not answer a PNG")
+            got[f"{i}/{j}"] = base64.b64encode(r.content).decode()
+            netfetch.wait(TILE_PAUSE_S, url)
+        return got
+    got = _kept(f"stored-colours-{netfetch.key(url, layer, *[v for t in squares for v in t])}", fetch, what)
+    rgb, inner = np.full(len(P), -1, dtype=np.int64), collections.defaultdict(list)     # colour -> pixel centres
+    for i, j in squares:
+        img = np.array(Image.open(io.BytesIO(base64.b64decode(got[f"{i}/{j}"]))).convert("RGBA")).astype(np.int64)
+        k = np.where((tx == i) & (ty == j))[0]
+        px = img[row[k], col[k]]
+        code = np.where(img[..., 3] > 0, (img[..., 0] << 16) | (img[..., 1] << 8) | img[..., 2], -1)
+        rgb[k] = code[row[k], col[k]]
+        same = np.ones(code.shape, dtype=bool)
+        for d in range(1, INNER + 1):
+            for ax in (0, 1):
+                same &= (code == np.roll(code, d, ax)) & (code == np.roll(code, -d, ax))
+        for c in np.unique(rgb[k][rgb[k] >= 0]).tolist():
+            ys, xs = np.where(same & (code == c))
+            for n in np.linspace(0, len(ys) - 1, min(5, len(ys))).astype(int):
+                inner[c].append((i * side + (xs[n] + 0.5) * DRAW_RES_M, (j + 1) * side - (ys[n] + 0.5) * DRAW_RES_M))
+    colours = sorted(set(rgb[rgb >= 0].tolist()))
+    if len(colours) > MAX_COLOURS:
+        raise ValueError(f"{len(colours)} colours drawn: not a classed picture")
+    out, labels = np.full(len(P), np.nan), []
+    for code, c in enumerate(colours):
+        k = np.where(rgb == c)[0]
+        out[k] = code
+        seen = collections.Counter()
+        found = inner[c]
+        for n in np.linspace(0, len(found) - 1, min(5, len(found))).astype(int):
+            px = found[n]
+            try:
+                js = netfetch.fetch("GET", f"{url}/identify", headers=UA, timeout=90, params=dict(
+                    geometry=f"{px[0]},{px[1]}", geometryType="esriGeometryPoint", sr=3857, tolerance=0,
+                    mapExtent=f"{px[0] - 500},{px[1] - 500},{px[0] + 500},{px[1] + 500}", imageDisplay="400,400,96",
+                    layers=f"all:{layer}", returnGeometry="false", f="json")).json()
+                a = js["results"][0]["attributes"]
+                a = {k2.split(".")[-1].lower(): v for k2, v in a.items()}
+                seen[", ".join(f"{f}={a[f]}" for f in ("final", "impervious") if f in a) or str(a.get("pixel value"))] += 1
+            except Exception:
+                pass
+            netfetch.wait(TILE_PAUSE_S, url)
+        labels.append(" | ".join(sorted(seen)) or "not named")
+    return out, labels, f"drawn at {DRAW_RES_M} m ({len(squares)} squares), {len(colours)} colours"
 
 
 # ---- files and station lists (registry column `how` = file): one download of the whole list, cut to the area here ----
@@ -336,14 +435,37 @@ def _keep_table(df, key):
     return gpd.GeoDataFrame({"_layer": []}, geometry=[], crs=4326), f"table without coordinates kept whole: {len(df):,} rows x {df.shape[1]} columns ({cols})"
 
 
+DRIVE_FILES = "/Volumes/Extreme/Claude/Fishing/downloads"   # files too big to pull through netfetch, saved once
+
+
+def _drive_file(row, bbox):
+    """A `file` row with a path in `layer` (under DRIVE_FILES): a zipped shapefile saved there once, read by box from
+    disk. Where the drive or the file is not there, the layer is not read."""
+    import zipfile
+    from shapely.geometry import box
+    path = os.path.join(os.environ.get("STORED_FILES") or DRIVE_FILES, row["layer"].strip())
+    if not os.path.exists(path):
+        return None, f"not read (no copy at {path})"
+    try:
+        with zipfile.ZipFile(path) as z:
+            shp = next(n for n in z.namelist() if n.lower().endswith(".shp"))
+        g = gpd.read_file(f"zip://{path}!{shp}", bbox=gpd.GeoSeries([box(*bbox)], crs=4326)).to_crs(4326)
+    except Exception as e:
+        return None, f"not read ({type(e).__name__}: {str(e)[:120]})"
+    g["_layer"] = os.path.basename(shp)[:40]
+    return g, "" if len(g) else "no feature inside the study area"
+
+
 def read_file(row, bbox):
     """A file or station list: AWDB's station JSON, AgriMet's location.csv, GHCN-Daily's fixed-width station list, any
     CSV or JSON list with latitude and longitude, or a vector file geopandas reads (zip shapefile, GeoJSON, KMZ not
     among them). Returns (features inside bbox in EPSG:4326 with `_layer`, why)."""
     import base64, io, json, tempfile
     url, what = row["url"].strip(), row["key"]
+    if (row.get("layer") or "").strip():
+        return _drive_file(row, bbox)
     try:
-        content = base64.b64decode(netfetch.last_good(           # (the last good copy is kept as text)
+        content = base64.b64decode(_kept(           # (the last good copy is kept as text)
             f"stored-file-{netfetch.key(url)}",
             lambda: base64.b64encode(netfetch.fetch("GET", url, headers=UA, timeout=600).content).decode(), what))
         low = (url.partition("#")[2] or url.split("?")[0]).lower()       # an address with no extension marks it: ...#.zip
