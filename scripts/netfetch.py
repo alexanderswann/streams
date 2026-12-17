@@ -65,6 +65,9 @@ COOL_OFF = 120
 for _k, _v in (("GDAL_HTTP_CONNECTTIMEOUT", str(CONNECT)), ("GDAL_HTTP_LOW_SPEED_TIME", "120"),
                ("GDAL_HTTP_LOW_SPEED_LIMIT", "1"), ("GDAL_HTTP_MAX_RETRY", "3"), ("GDAL_HTTP_RETRY_DELAY", "10")):
     os.environ.setdefault(_k, _v)
+# a saved GeoJSON whose one feature is bigger than GDAL's default limit (California's merged Basin Plan COLD layer, one
+# polygon for a whole region) is read whole instead of stopping the step (2026-12-17: the laptop's s_sierra 05_score)
+os.environ.setdefault("OGR_GEOJSON_MAX_OBJ_SIZE", "0")
 
 
 class NetworkDown(RuntimeError):
