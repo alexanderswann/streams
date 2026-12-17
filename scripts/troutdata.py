@@ -5410,6 +5410,34 @@ def _place_by_name(rows, states):
     return placed, bad
 
 
+REPRINT_M = 100
+
+
+def _reprinted(g, have):
+    """Which samples of a report table (g: year, species; CRS) are a survey sample already read (have: _fish's frames):
+    one within REPRINT_M, the same year, naming every species the maps show that the table's names, and half of all of
+    them (the sources spell some non-trout names differently). NC DEQ's basin IBI table reprints the Water Quality
+    Portal's samples: no species counted twice per program, place and year. A species only the table names joins the
+    sample it matched (in place), so nothing stored is lost."""
+    out = np.zeros(len(g), bool)
+    names = lambda v: {fishspecies.name(x) for x in str(v).split(", ") if x} - {None, ""}
+    shown = lambda v: {x for x in v if fishspecies.shown(x)}
+    for h in have:
+        if not len(h):
+            continue
+        survey = h.kind.str.endswith(" survey").to_numpy()
+        i_, j_ = h.sindex.query(g.geometry.values, predicate="dwithin", distance=REPRINT_M)
+        for i, j in zip(i_, j_):
+            if out[i] or not survey[j] or pd.isna(g.year.iat[i]) or h.year.iat[j] != g.year.iat[i]:
+                continue
+            a, b = names(g.species.iat[i]), names(h.species.iat[j])
+            if shown(a) <= b and 2 * len(a & b) >= len(a):
+                out[i] = True
+                if a - b:
+                    h.loc[h.index[j], "species"] = ", ".join(sorted(a | b))
+    return out
+
+
 def _survey_files():
     """Every agency survey of data/survey_sources.json and the report tables of data/survey_pdf (surveyfiles.py) whose
     extent meets the map: all species stored (fish()); a full community sample is also a trout record, found or none
@@ -5418,7 +5446,7 @@ def _survey_files():
     ev = []
     bounds = (_W, _S, _E, _N)
 
-    def put(s, who, key, full, title):
+    def put(s, who, key, full, title, table=False):
         if not len(s):
             return
         g = gpd.GeoDataFrame(s.assign(water=s.water.fillna("").astype(str).str.strip()),
@@ -5431,6 +5459,8 @@ def _survey_files():
                               [f"{title} {int(y)}: no trout found" for y in nz.year], lake=False))
             g = g[~g.absent.fillna(False).astype(bool)]
         g = g[g.species.ne("")]
+        if table and len(g):        # a report's table can reprint samples already read from the program's own data
+            g = g[~_reprinted(g, _fish)]
         if not len(g):
             return
         comm = g[full & ~g.lake.astype(bool) & g.year.notna()].reset_index(drop=True)
@@ -5450,7 +5480,7 @@ def _survey_files():
             sp.get("agency") or sp["key"])
     for key, t_ in surveyfiles.pdf_samples(bounds).items():
         for full, g in t_.groupby("full"):
-            put(g, key.replace("_", " "), key, bool(full), key.replace("_", " "))
+            put(g, key.replace("_", " "), key, bool(full), key.replace("_", " "), table=True)
     # the tables that name a water and no place: put on the NHD water of that name where the name is one water's
     from config import AREA_STATES
     unplaced = []

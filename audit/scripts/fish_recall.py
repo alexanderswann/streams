@@ -5,7 +5,8 @@ public records hold and the map didn't show.)
 Only the species the maps show count (fishspecies.shown: the salmonids, 2026-12-03); the others are stored, not drawn.
 The reference is every survey sample the sources list, as 11_context.py writes them (context/fish_evidence.gpkg, from
 troutdata.fish() and CDFW's surveys: one row per sample, its species). For each sample, the drawn reach it lies on
-(the nearest within NEAR_M), and for each species the sample names:
+(the nearest within NEAR_M; at a junction, where another reach lies within TIE_M more, the one named as the sample's
+water), and for each species the sample names:
   here      the reach shows it as recorded here: a trout species in its "sp" (capital), another fish in its "fh"
   shown     ... or reported nearby ("spn", "fn") or designated: the popup names it in some tier
 Samples farther than NEAR_M from every drawn reach (a pond, a ditch the map doesn't draw) are counted apart as not
@@ -26,6 +27,7 @@ import troutspecies, fishspecies
 from shapely.geometry import shape
 
 NEAR_M = 300
+TIE_M = 20
 MIN_SHOWN = 0.95
 STATE = {"CT DEEP": "CT", "TWRA": "TN", "CDFW": "CA", "NC DEQ": "NC", "GA EPD": "GA", "NJDEP": "NJ", "Idaho DEQ": "ID",
          "TDEC": "TN", "VAFWIS observation": "VA", "VT Fish & Wildlife": "VT", "NY DEC": "NY",
@@ -56,6 +58,28 @@ def reach_species(p, lbl):
     return here | fh, shown | fh | fn
 
 
+def words(n):
+    """A water's own words ("N Toe River" and "North Toe River" alike)."""
+    short = {"n": "north", "s": "south", "e": "east", "w": "west", "m": "middle"}
+    w = re.sub(r"[^a-z ]", " ", "" if pd.isna(n) else str(n).lower().replace("'", "")).split()
+    return " ".join(sorted(short.get(x, x) for x in w if x not in ("creek", "river", "branch", "br", "brook", "run", "stream")))
+
+
+def on_reach(ev, g):
+    """Per sample, the row of g it lies on: the nearest within NEAR_M, the same-named one among those within TIE_M more."""
+    import difflib
+    i_, k_ = g.sindex.query(ev.geometry.values, predicate="dwithin", distance=NEAR_M)
+    d = ev.geometry.values[i_].distance(g.geometry.values[k_])
+    c = pd.DataFrame(dict(i=i_, k=k_, d=d))
+    c = c[c.d <= c.groupby("i").d.transform("min") + TIE_M]
+    water = ev.water.map(words).to_numpy() if "water" in ev else np.full(len(ev), "")
+    name = g["n"].map(words).to_numpy() if "n" in g else np.full(len(g), "")
+    c["other"] = [not (water[i] and name[k] and difflib.SequenceMatcher(None, water[i], name[k]).ratio() >= 0.85)
+                  for i, k in zip(c.i, c.k)]
+    c = c.sort_values(["i", "other", "d", "k"]).drop_duplicates("i")
+    return pd.Series(c.k.values, index=ev.index[c.i.values])
+
+
 def trout_key(n):
     """A sample's trout-family species as troutspecies' key ("brown trout" -> "brown"), else None."""
     k = troutspecies.named(n) & set(troutspecies.SPECIES)
@@ -81,8 +105,8 @@ for a in sys.argv[1:] or list(NAMES):
     g = gpd.GeoDataFrame([f["properties"] for f in feats], geometry=[shape(f["geometry"]) for f in feats], crs=4326)
     crs = g.estimate_utm_crs()
     g, ev = g.to_crs(crs), ev.to_crs(crs)
-    j = gpd.sjoin_nearest(ev, g[["geometry"]], how="left", max_distance=NEAR_M, distance_col="d")
-    j = j[~j.index.duplicated()]
+    ev = ev.reset_index(drop=True)
+    j = on_reach(ev, g)
     # (a source: the agency, or for GBIF's and iNaturalist's records their dataset)
     gb_ = ev.kind.str.startswith("GBIF record") | ev.kind.eq("iNaturalist")
     src_ = ev.kind.str.replace(r" (survey|stocking).*$", "", regex=True).where(
@@ -91,8 +115,8 @@ for a in sys.argv[1:] or list(NAMES):
         n = placed = pairs = here_n = shown_n = 0
         for i, e in s.iterrows():
             n += 1
-            k = j.at[i, "index_right"] if i in j.index else np.nan
-            if pd.isna(k):
+            k = j.get(i)
+            if k is None:
                 continue
             placed += 1
             here, shown = reach_species(feats[int(k)]["properties"], lbl)
