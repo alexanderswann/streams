@@ -979,8 +979,10 @@ def ept_index(cache):
     home = f"{STORE}/_index" if store_ok() else cache
     os.makedirs(home, exist_ok=True)
     p = f"{home}/ept_index.json"
-    if os.path.exists(p) and time.time() - os.path.getmtime(p) < REFRESH_DAYS * 86400:
+    if os.path.exists(p) and (STORE_ONLY or time.time() - os.path.getmtime(p) < REFRESH_DAYS * 86400):
         return json.load(open(p))
+    if STORE_ONLY:
+        return []
 
     def refresh():
         names, tok = [], None
@@ -1123,11 +1125,13 @@ def noaa_pc_index(cache):
     home = f"{STORE}/_index" if store_ok() else cache
     os.makedirs(home, exist_ok=True)
     p = f"{home}/noaa_pc_index.json"
-    if os.path.exists(p) and time.time() - os.path.getmtime(p) < REFRESH_DAYS * 86400:
+    if os.path.exists(p) and (STORE_ONLY or time.time() - os.path.getmtime(p) < REFRESH_DAYS * 86400):
         try:
             return json.load(open(p))
         except ValueError:
             pass
+    if STORE_ONLY:
+        return []
 
     def refresh():
         r = netfetch.fetch("GET", f"{NOAA}/{NOAA_PC}/stac/catalog.json", timeout=120)
@@ -1343,9 +1347,12 @@ def add_point_clouds(cat, crs, windows, cache, newer_than=None):
                     if STORE_ONLY and not os.path.exists(path_of(url)):
                         continue
                     b = blocks_for(tile_meta(url), mb, bs=PC_BLOCK)
+                    if STORE_ONLY:          # only blocks on disk count: a tile without them must not hide an older survey
+                        b &= held(url)
                     tb = (max(mb[0], ix * PC_TILE), max(mb[1], iy * PC_TILE),
                           min(mb[2], (ix + 1) * PC_TILE), min(mb[3], (iy + 1) * PC_TILE))
-                    if b and (noaa_pc_has_tiles(nm, tb) if nm.startswith("noaa-") else ept_has_points(nm, tb)):
+                    # (store-only: the has-points checks read indexes over the network, and a held block was gridded from points)
+                    if b and (STORE_ONLY or (noaa_pc_has_tiles(nm, tb) if nm.startswith("noaa-") else ept_has_points(nm, tb))):
                         mine[url] = (b, (nm, ix, iy))
             if not mine or all(_empty(u, b) for u, (b, _) in mine.items()):
                 continue                            # no points there, or gridded before with no ground: the next survey
