@@ -28,6 +28,7 @@ from benthic_files import REFUSING
 UA = {"User-Agent": "stream-analysis/0.1 (personal GIS project)"}
 CAP = 300_000_000          # a file over this many bytes is listed, not downloaded
 ROWS = 200_000             # rows of one layer in one box, at most
+DENIED = {"nysl.ptfs.com"}   # 403 Access Denied, to its robots.txt too (2026-12-16): the user saves these by hand
 BLOCK = re.compile(r"captcha|incapsula|imperva|access denied|are you a robot|enable javascript and cookies|"
                    r"not authorized|please sign in|login required", re.I)
 
@@ -85,7 +86,16 @@ def read_page(row, d, pace):
             u = re.sub(r"(github\.com/[^/]+/[^/]+)/blob/", r"\1/raw/", u)
             if re.search(r"\.(csv|xlsx|xls|zip|txt|json|pdf|docx)(\?|$)", u, re.I) and u not in seen:
                 seen.append(u)
-        files += _files([(os.path.basename(urllib.parse.urlparse(u).path), u, None) for u in seen[:20]], d, pace)
+        seen.sort(key=lambda u: urllib.parse.urlparse(u).netloc in DENIED)
+        for u in seen[:20]:      # one link that doesn't answer leaves the others read, and is listed as not read
+            name = os.path.basename(urllib.parse.urlparse(u).path)
+            if urllib.parse.urlparse(u).netloc in DENIED:
+                files.append([name + " (not downloaded: the host denies this client)", 0])
+                continue
+            try:
+                files += _files([(name, u, None)], d, pace)
+            except netfetch.FetchError as e:
+                files.append([f"{name} (not downloaded: {netfetch._short(e)[:80]})", 0])
     return files, None
 
 
