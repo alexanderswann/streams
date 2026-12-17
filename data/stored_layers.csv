@@ -2384,3 +2384,5 @@ NY-72706c3d,ny_72706c3d,NY,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/
 NY-bd3f4c47,ny_bd3f4c47,NY,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Critical_Environmental_Area/FeatureServer,,,,"Critical environmental areas. DEC terms: credit NYS DEC, no secondary distribution: stored only, never shown or published.",
 NY-d31f5b4b,ny_d31f5b4b,NY,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Natural_Heritage_Important_Areas___NYNHP/FeatureServer,,,,NY Natural Heritage important areas (not legal documents),
 NY-089bd2ea,ny_089bd2ea,NY,https://nysgeohub.ny.gov/arcgis/rest/services/Parcels/NYS_Tax_Parcels_State_Owned/FeatureServer,0,,,"NYS tax parcels, state owned",
+MA-3600b45b,ma_3600b45b,MA,https://gis.eea.mass.gov/imgsvr/rest/services/Hosted/CAPS_EI/ImageServer,,,,"CAPS ecological integrity, 30 m raster (0-1); terms not stated on the service: stored only",
+MA-c2f23277,ma_c2f23277,MA,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/openspace/FeatureServer,0,LEV_PROT = 'P',,"Open space protected in perpetuity (the 2020 view's filter, on the current MassGIS layer)",
