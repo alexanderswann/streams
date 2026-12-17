@@ -25,7 +25,9 @@ HU8 = "https://hydro.nationalmap.gov/arcgis/rest/services/wbd/MapServer/4/query"
 S3 = "https://prd-tnm.s3.amazonaws.com/StagedProducts/Hydrography/NHDPlusHR/VPU/Current/GPKG"
 FTYPE = {460: "StreamRiver", 558: "ArtificialPath", 334: "Connector", 336: "CanalDitch", 420: "UndergroundConduit",
          428: "Pipeline", 566: "Coastline"}
-ICE_MASS = 378                      # NHDWaterbody's FType for glaciers and permanent snow
+ICE_MASS = 378                      # NHDWaterbody's FType for glaciers and permanent snow (the fallback ice, ice_share)
+RGI = "https://www.glims.org/geoserver/wfs"
+RGI_LAYER = "GLIMS:RGI2000-v7.0-G-01_alaska_epsg3857"     # RGI 7.0 glacier outlines, Alaska (first-order region 01)
 KM2_PER_SQMI = 2.589988
 MIN_GAUGE_YEARS = 5
 ALONG_RIVER = (0.5, 2.0)            # a gauge on the reach's own level path speaks for it within this drainage ratio
@@ -51,9 +53,19 @@ def hu8s():
     return netfetch.last_good(f"ak-hu8-{netfetch.key([list(v['bbox']) for v in REGIONS.values()])}", ask, "WBD HU8 units")
 
 
+_units = None
+
+
 def unit_files():
     """NHDPlus HR GeoPackages of those units, downloaded to _national when missing. A unit with no NHDPlus HR product
-    (the service answers 403 or 404) is left out with a NOTE."""
+    (the service answers 403 or 404) is left out with a NOTE, once a run (the answer is kept for the run)."""
+    global _units
+    if _units is None:
+        _units = _unit_files()
+    return list(_units)
+
+
+def _unit_files():
     out = []
     for h in hu8s():
         name = f"NHDPLUS_H_{h}_HU8_GPKG"
@@ -126,30 +138,89 @@ def level_paths():
                              "DnLevelPat": "dnlevelpat"})
 
 
+def rgi_outlines():
+    """The RGI 7.0 glacier outlines (Randolph Glacier Inventory, GLIMS; 2000-era outlines) over the units the area's
+    boxes meet, in the area's CRS, from GLIMS's WFS by the units' box: one download kept in _national (the inventory
+    doesn't change between builds). None when it can't be had and there is no copy (ice_share then falls back to NHD's
+    ice masses)."""
+    w, s_, e, n = pd.concat([gpd.read_file(gp, layer="WBDHU8").to_crs(4326) for gp in unit_files()]).total_bounds
+    w, s_, e, n = (round(v, 1) for v in (w - 0.1, s_ - 0.1, e + 0.1, n + 0.1))
+    path = f"{NATIONAL}/rgi7_alaska_{w}_{s_}_{e}_{n}.geojson"
+    if not os.path.exists(path):
+        try:
+            r = netfetch.fetch("GET", RGI, timeout=900, headers=UA, ok=lambda r: r.ok and r.json().get("type") == "FeatureCollection",
+                               params=dict(service="WFS", version="2.0.0", request="GetFeature", typeNames=RGI_LAYER,
+                                           outputFormat="application/json", srsName="EPSG:4326",
+                                           bbox=f"{s_},{w},{n},{e},urn:ogc:def:crs:EPSG::4326"))
+        except Exception as e_:                                 # noqa: BLE001
+            netfetch.note(f"no RGI glacier outlines ({netfetch._short(e_)}): the flows' ice share comes from NHD's ice masses")
+            return None
+        with open(path + ".tmp", "wb") as f:
+            f.write(r.content)
+        os.replace(path + ".tmp", path)
+    g = gpd.read_file(path)
+    return g.to_crs(CRS) if len(g) else None
+
+
+def _ice_by_catchment(gp, polys):
+    """{NHDPlusID: km2 of the catchment under the ice polygons}, by a spatial index on the polygons (one merged shape
+    of 2,000 glaciers cut against every catchment took hours)."""
+    polys = shapely.make_valid(shapely.force_2d(np.asarray(polys)))
+    polys = polys[~shapely.is_empty(polys)]
+    if not len(polys):
+        return {}
+    c = gpd.read_file(gp, layer="NHDPlusCatchment", columns=["NHDPlusID"]).to_crs(CRS)
+    cg = shapely.make_valid(shapely.force_2d(c.geometry.values))
+    ci, gi = shapely.STRtree(polys).query(cg, predicate="intersects")
+    a = shapely.area(shapely.intersection(cg[ci], polys[gi])) / 1e6
+    return pd.Series(a).groupby(c.NHDPlusID.round().astype("int64").to_numpy()[ci]).sum().to_dict()
+
+
 def ice_share(v2):
-    """The share of each flowline's drainage under glacier ice: NHD's ice masses cut by NHDPlus HR's catchments,
-    added down the network."""
+    """The share of each flowline's drainage under glacier ice, carried down the network from NHDPlus HR's catchments
+    (_share_down). The ice: RGI 7.0's glacier outlines (rgi_outlines()), else NHD's ice masses. On the Kenai the two
+    hold nearly the same ice (1,240 against 1,253 sq mi in the four units' catchments); RGI is the glacier inventory kept
+    current, and with it the gauges' left-out error was a little lower (2026-12-16, 26 gauges, July and August: mean
+    absolute log error 0.415 against 0.429 with NHD's ice, both with _share_down)."""
     ice_by = {}
+    rgi = rgi_outlines()
     for gp in unit_files():
-        w = gpd.read_file(gp, layer="NHDWaterbody", columns=["FType"]) \
-            if "NHDWaterbody" in pyogrio.list_layers(gp)[:, 0] else gpd.GeoDataFrame(columns=["FType", "geometry"])
-        ice = w[w.FType == ICE_MASS]
-        if not len(ice):
-            continue
-        ice = shapely.union_all(shapely.make_valid(shapely.force_2d(ice.to_crs(CRS).geometry.values)))
-        c = gpd.read_file(gp, layer="NHDPlusCatchment", columns=["NHDPlusID"]).to_crs(CRS)
-        c = c[c.intersects(ice)]
-        a = shapely.area(shapely.intersection(shapely.make_valid(shapely.force_2d(c.geometry.values)), ice)) / 1e6
-        ice_by.update(zip(c.NHDPlusID.round().astype("int64"), a))
-    acc = pd.Series(v2.comid.map(ice_by).fillna(0.0).to_numpy(float), index=v2.hydroseq.to_numpy())
-    # upstream flowlines have the larger hydrologic sequence numbers: add each into the one below, from the top down
-    down = pd.Series(v2.dnhydroseq.to_numpy(), index=v2.hydroseq.to_numpy())
-    total = acc.to_dict()
-    for h in sorted(total, reverse=True):
-        d = down.get(h)
-        if d in total and d != h:
-            total[d] += total[h]
-    share = v2.hydroseq.map(total).to_numpy(float) / np.maximum(v2.totdasqkm.to_numpy(float), 0.01)
+        if rgi is not None:
+            polys = shapely.get_parts(rgi.geometry.values)
+        else:
+            w = gpd.read_file(gp, layer="NHDWaterbody", columns=["FType"]) \
+                if "NHDWaterbody" in pyogrio.list_layers(gp)[:, 0] else gpd.GeoDataFrame(columns=["FType", "geometry"], crs=CRS)
+            polys = w[w.FType == ICE_MASS].to_crs(CRS).geometry.values
+        for k, a in _ice_by_catchment(gp, polys).items():
+            ice_by[k] = ice_by.get(k, 0.0) + a
+    print(f"ice share from {'RGI 7.0 glacier outlines' if rgi is not None else 'NHD ice masses'}: "
+          f"{sum(ice_by.values()) / KM2_PER_SQMI:,.0f} sq mi of ice in {len(ice_by)} catchments", flush=True)
+    return _share_down(v2, ice_by)
+
+
+def _share_down(v2, ice_by):
+    """Each flowline's share of its drainage under ice, carried down the network the way NHDPlus HR counts TotDASqKm:
+    a flowline takes its own catchment's ice plus the rest of its drainage at the share of the lines flowing into it
+    (weighted by their drainage), so both arms of a braid carry the share of the river they split from. Why (2026-12-16):
+    adding the ice down the main path only (hydroseq) left a braid's side arm with its own catchment's ice, and a
+    gauge matched by drainage can sit on that arm: Twentymile River's gauge read 0.5 % ice on its side arm (363.7 km2)
+    against 26 % on the main channel beside it (360.6 km2)."""
+    v = pd.concat([_vaa(gp, ["FromNode", "ToNode", "AreaSqKm"]) for gp in unit_files()]).drop_duplicates("NHDPlusID") \
+        .set_index("NHDPlusID")
+    t = pd.DataFrame(dict(seq=v2.hydroseq.to_numpy(float), da=np.maximum(v2.totdasqkm.to_numpy(float), 0.01),
+                          ice=v2.comid.map(ice_by).fillna(0.0).to_numpy(float),
+                          own=v2.comid.map(v.AreaSqKm).fillna(0.0).to_numpy(float),
+                          fr=v2.comid.map(v.FromNode).to_numpy(float), to=v2.comid.map(v.ToNode).to_numpy(float)))
+    into = {}                                     # node -> the rows of the lines that end there
+    for i, n in enumerate(t.to.to_numpy()):
+        if np.isfinite(n):
+            into.setdefault(n, []).append(i)
+    share = np.zeros(len(t))
+    da, ice, own, fr = t.da.to_numpy(), t.ice.to_numpy(), t.own.to_numpy(), t.fr.to_numpy()
+    for i in np.argsort(-t.seq.to_numpy(), kind="stable"):      # upstream lines have the larger hydrologic sequence
+        ups = into.get(fr[i], [])
+        s_up = float(np.average(share[ups], weights=da[ups])) if ups else 0.0
+        share[i] = (ice[i] + max(da[i] - own[i], 0.0) * s_up) / da[i]
     return np.clip(share, 0.0, 1.0)
 
 
@@ -233,6 +304,7 @@ def fill_flows(v2, gauges, daily):
         e = np.array(errs)
         print(f"flows left-out check (Jul-Sep, {len(e)} gauge-months): median error {100 * (np.exp(np.median(e)) - 1):.0f}%, "
               f"3 in 4 within {100 * (np.exp(np.percentile(e, 75)) - 1):.0f}%", flush=True)
+    v2["ice_share"] = np.round(share, 4)          # for watertemp.py's ice term (water off a glacier runs cold)
     ann = np.nanmean(q, axis=1)
     v2["qe_ma"] = v2["qa_ma"] = np.round(ann, 4)
     for month in (7, 8, 9, 10):
