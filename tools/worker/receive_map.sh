@@ -42,7 +42,7 @@ pgrep -f "rsync --server .*$INBOX" > /dev/null &&        # the forced command na
   { echo "STOP: an rsync is receiving into the inbox now (a push still arriving): try again when it ends"; exit 1; }
 want=$(git -C $P rev-parse --verify "${EXPECT:-main}^{commit}") || exit 1
 lst=$(os_mktemp_d receive_inputs)/inputs.txt
-git -C $P show $want:tools/worker/inputs.txt > $lst 2>/dev/null || : > $lst     # the list of the code that built it
+git -C $P show ${want}:tools/worker/inputs.txt > $lst 2>/dev/null || : > $lst     # the list of the code that built it
 
 # ---- verify the inbox against its manifest
 echo "verifying $src"
