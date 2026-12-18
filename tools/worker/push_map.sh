@@ -46,7 +46,16 @@ else
   st=$($PY -c "import json, sys; d = json.load(open(sys.argv[1])); print(d['state'], d.get('exit', ''), d['commit']); [print(l) for l in d.get('summary', [])]" $j)
   echo "build: ${${(f)st}[1]}"; print -l -- ${${(f)st}[2,-1]} | sed 's/^/  /'
   read -r bstate bexit bcommit <<< "${${(f)st}[1]}"
-  [[ $bcommit == $head ]] || fail+=("the build ran on ${bcommit[1,9]}, the code here is now ${head[1,9]}")
+  # the build's commit, or one before the code here (a later frozen branch that only adds fixes, 2026-12-17: every switch
+  # mid-run had made each finished map unsendable); the manifest names the build's own commit, which receive_map.sh
+  # checks out as the code that made the data (EXPECT)
+  if [[ $bcommit != $head ]]; then
+    if git merge-base --is-ancestor $bcommit $head 2>/dev/null; then
+      echo "  (the build ran on ${bcommit[1,9]}, an earlier commit of the code here ${head[1,9]}; the manifest names ${bcommit[1,9]})"
+    else
+      fail+=("the build ran on ${bcommit[1,9]}, which is not in the history of the code here (${head[1,9]})")
+    fi
+  fi
   if [[ $bstate == running ]]; then fail+=("the build has not ended")
   elif [[ $bexit != 0 ]]; then
     if [[ -n ${ALLOW_FAILED:-} ]] && grep -q '^steps: OK' <<< "$st"; then echo "  (its check failed; ALLOW_FAILED=1 takes it)"
