@@ -30,7 +30,8 @@ area=${1:-}; dest=${2:+${2:A}}
 [[ -n $area && -n $dest && $# == 2 ]] || { sed -n '2,8p' ${0:a}; exit 2; }
 [[ $area =~ '^[a-z0-9_]+$' ]] || { echo "STOP: an area is a name like feather_yuba"; exit 2; }
 [[ $area == adk_* ]] && { echo "STOP: the Adirondack maps are archived"; exit 2; }
-[[ $dest == $P || $dest == $P/* ]] && { echo "STOP: $dest is inside the project; use a scratch clone root"; exit 2; }
+# (local/: the git-ignored folder of the project's own working roots, 2026-12-17, the user's "everything in the Fishing folder")
+[[ ($dest == $P || $dest == $P/*) && $dest != $P/local/* ]] && { echo "STOP: $dest is inside the project; use a scratch clone root (under $P/local/ is fine)"; exit 2; }
 [[ $dest != *' '* ]] || { echo "STOP: a clone root without spaces, please"; exit 2; }
 src=$INBOX/maps/$area
 [[ -d $src ]] || { echo "STOP: nothing in the inbox for $area ($src)"; exit 1; }
@@ -157,6 +158,9 @@ if have != listed:
     sys.exit(f"  {len(set(listed) ^ set(have))} file(s) differ between the trees and the manifest")
 print(f"checked: the three trees hold exactly the manifest's {len(listed)} files")
 PY
+# rsync to the Mac keeps whole seconds; build_stamp.py's gate matches each map file to the run that wrote it by its time
+# to the nanosecond, so the times the laptop's stamp names are put back (size and second must match: 2026-12-18)
+$PY $P/tools/worker/restore_mtimes.py $dest $area || { echo "FAILED: restoring the files' build times"; exit 1; }
 rm -rf $src      # what stayed there: national files the clone already had (the laptop keeps its copies)
 cat <<EOF
 
