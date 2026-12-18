@@ -26,7 +26,7 @@ KIND = {"Alpine Lakes": "alpine lake (Game & Fish class)", "Lowland Lakes": "low
         "Lowland Reservoirs": "lowland reservoir (Game & Fish class)", "Trout Farm Ponds": "trout farm pond",
         "Unsuitable Standing Waters": "standing water Game & Fish rates unsuitable for fish"}
 from lakedata import SALMONIDS as SCI     # the trout family's names, as the popups say them
-import troutspecies   # the trout species a record or a list names (map_filter.js's species filter, 2026-11-30)
+import fishspecies, troutspecies   # the trout species a record or a list names (map_filter.js's species filter, 2026-11-30)
 
 
 def _flown(d):
@@ -101,6 +101,21 @@ def load(done):
     if tparts:
         te = gpd.GeoDataFrame(pd.concat(tparts, ignore_index=True), crs=lk.crs)
         te = te[te.kind != "iNaturalist"]
+        # the shown species of samples no trout record carries (11_context.py's fish_evidence: report tables, GBIF records,
+        # the other agencies' surveys): at a lake only by its name, as a lake's own record (fish_recall, feather_yuba,
+        # 2026-12-18: Rollins Reservoir's brown trout and kokanee, a report table's, were in no lake's popup)
+        fp = f"{MAP_OUT}/context/fish_evidence.gpkg"
+        if os.path.exists(fp):
+            fe = gpd.read_file(fp).to_crs(lk.crs)
+            fe = fe[~fe.kind.isin(set(te.kind) | {"iNaturalist", "iNaturalist (GBIF)"})]
+            fe = fe[[not troutspecies.named(k_) for k_ in fe.kind]]
+            sh = [[x for x in str(v).split(", ") if x and fishspecies.shown(x)] for v in fe.species]
+            fe = fe[[bool(x) for x in sh]].assign(label=[f"{k_} {int(y_) if pd.notna(y_) else ''}: {', '.join(x)}".replace("  ", " ")
+                                                         for k_, y_, x in zip(fe.kind, fe.year, [x for x in sh if x])],
+                                                  trout=True, lake=False)
+            if len(fe):
+                te = gpd.GeoDataFrame(pd.concat([te, fe[["kind", "water", "year", "trout", "lake", "label", "geometry"]]],
+                                                ignore_index=True), crs=lk.crs)
         key = lambda v: "".join(ch for ch in str(v).lower() if ch.isalnum()) if isinstance(v, str) else ""
         # the same name in another word order or with a filler word: "Gregory Lake" is Lake Gregory, "Hansen Dam
         # Lake" is Hansen Dam Recreation Lake

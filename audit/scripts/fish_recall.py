@@ -47,6 +47,12 @@ def md(df):
     return "\n".join(out)
 
 
+def nerka(sp):
+    """Sockeye and kokanee are one species (Oncorhynchus nerka): the map draws the lake form or the sea-run form by the water,
+    a sighting's name by the observer's words, so either name is shown by either."""
+    return sp | ({"kokanee", "sockeye"} if sp & {"kokanee", "sockeye"} else set())
+
+
 def reach_species(p, lbl):
     """(here, shown): the species a drawn reach's record shows recorded here, and in any tier."""
     code = {c: k for k, c in troutspecies.CODE.items()}
@@ -57,7 +63,7 @@ def reach_species(p, lbl):
     names = [f[0] for f in (lbl.get("fish") or [])]
     fh = {names[int(t.split(":")[0])] for t in str(p.get("fh") or "").split(",") if t and int(t.split(":")[0]) < len(names)}
     fn = {names[int(t.split(":")[0])] for t in str(p.get("fn") or "").split(",") if t and int(t.split(":")[0]) < len(names)}
-    return here | fh, shown | fh | fn
+    return nerka(here | fh), nerka(shown | fh | fn)
 
 
 def words(n):
@@ -107,7 +113,7 @@ def lake_species(p, lakes):
     for sp in lakes.sp[lakes.distance(p) <= LAKE_M].dropna():
         here = here | {code[c] for c in sp if c.isupper() and c in code}
         shown = shown | {code[c.upper()] for c in sp if c.upper() in code}
-    return here, shown
+    return nerka(here), nerka(shown)
 
 
 def trout_key(n):
