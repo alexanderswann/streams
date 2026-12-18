@@ -1698,6 +1698,19 @@ for e_ in (_rec[0].itertuples() if "trout_evidence" in _rec_from else []):
     for k_ in troutspecies.named(str(e_.label)) | ({"brook"} if e_.wild_brook else set()):
         at_ = (e_.kind, round(e_.geometry.x), round(e_.geometry.y), k_)
         _have[at_] = max(_have.get(at_, 0), int(e_.year) if pd.notna(e_.year) else 0)
+# ... but iNaturalist's API (11_context.py: research grade, an exact place) holds only some of the sightings GBIF serves:
+# a GBIF sighting of one of the four species the API has none of within 20 m (lake sightings among its records too:
+# trout_evidence's, flagged or not) is not "there already" (fish_recall, shasta_lassen, 2026-12-17: 3 of 5 missing)
+_api = ctx("trout_evidence")
+_api = _api[_api.kind.eq("iNaturalist")].to_crs(CRS) if _api is not None else None
+_api = _api.assign(spp=[troutspecies.named(str(l_)) | ({"brook"} if b_ else set()) for l_, b_ in zip(
+    _api.label, _api["wild_brook"].fillna(False).astype(bool) if "wild_brook" in _api else [False] * len(_api))]) \
+    if _api is not None and len(_api) else None
+def _in_api(pt, k):
+    if _api is None:
+        return False
+    i_ = _api.sindex.query(pt, predicate="dwithin", distance=20)
+    return any(k & _api.spp.iat[i] for i in i_)
 def _shown_of(kind, species, year, pt):
     if kind in _tk and not kind.endswith(" survey"):
         return []
@@ -1711,7 +1724,7 @@ def _shown_of(kind, species, year, pt):
         if kind in _tk and sk_ and all(_have.get((kind, round(pt.x), round(pt.y), z), -1) >= y_ for z in sk_):
             continue
         if kind.startswith("GBIF record") or kind == "iNaturalist (GBIF)":
-            if k & _SAL or (kind == "iNaturalist (GBIF)" and k & _API4):
+            if k & _SAL or (kind == "iNaturalist (GBIF)" and k & _API4 and _in_api(pt, k)):
                 continue
         out.append(x)
     return out

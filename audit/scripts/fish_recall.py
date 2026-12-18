@@ -27,6 +27,8 @@ import troutspecies, fishspecies
 from shapely.geometry import shape
 
 NEAR_M = 300
+COARSE_M = 1200     # a coarse record (a point rounded to 0.01 degree: USGS NAS's, MARIS's) speaks for the water within this (spread.ANCHOR_M)
+LAKE_M = 100        # a sample this near a drawn lake is the lake's (11_context.py: sightings within 100 m of an NHD lake are the lake's)
 TIE_M = 20
 MIN_SHOWN = 0.95
 STATE = {"CT DEEP": "CT", "TWRA": "TN", "CDFW": "CA", "NC DEQ": "NC", "GA EPD": "GA", "NJDEP": "NJ", "Idaho DEQ": "ID",
@@ -76,8 +78,36 @@ def on_reach(ev, g):
     name = g["n"].map(words).to_numpy() if "n" in g else np.full(len(g), "")
     c["other"] = [not (water[i] and name[k] and difflib.SequenceMatcher(None, water[i], name[k]).ratio() >= 0.85)
                   for i, k in zip(c.i, c.k)]
+    # (a sample that names no water, a sighting at a junction, lies on any of the tied reaches: they speak for it together)
+    ties = {ev.index[i]: list(v) for i, v in c.groupby("i").k if not water[i]}
     c = c.sort_values(["i", "other", "d", "k"]).drop_duplicates("i")
-    return pd.Series(c.k.values, index=ev.index[c.i.values])
+    return pd.Series(c.k.values, index=ev.index[c.i.values]), ties
+
+
+def drawn_lakes(a, mdir, crs):
+    """The area's drawn lakes (map3d_layers.js: their polygons and "sp", the species letters) as a GeoDataFrame in crs."""
+    import json
+    p = f"{mdir}/{a}/map3d_layers.js"
+    if not os.path.exists(p):
+        return None
+    t = open(p, encoding="utf-8").read()
+    d, _ = json.JSONDecoder().raw_decode(t[t.index('{"'):])
+    f = (d.get("lakes") or {}).get("features", [])
+    if not f:
+        return None
+    return gpd.GeoDataFrame([x["properties"] for x in f], geometry=[shape(x["geometry"]) for x in f], crs=4326).to_crs(crs)
+
+
+def lake_species(p, lakes):
+    """(here, shown): the species the drawn lakes within LAKE_M of a point name: dated by a record (capital) / any."""
+    code = {c: k for k, c in troutspecies.CODE.items()}
+    here = shown = set()
+    if lakes is None:
+        return here, shown
+    for sp in lakes.sp[lakes.distance(p) <= LAKE_M].dropna():
+        here = here | {code[c] for c in sp if c.isupper() and c in code}
+        shown = shown | {code[c.upper()] for c in sp if c.upper() in code}
+    return here, shown
 
 
 def trout_key(n):
@@ -86,7 +116,7 @@ def trout_key(n):
     return next(iter(k)) if len(k) == 1 else None
 
 
-rows, misses = [], []
+rows, misses, unplaced = [], [], []
 mdir = os.environ.get("MAP_DIR") or f"{BROOT}/output"
 rdir = os.environ.get("REF_DIR") or f"{BROOT}/output"
 for a in sys.argv[1:] or list(NAMES):
@@ -106,7 +136,10 @@ for a in sys.argv[1:] or list(NAMES):
     crs = g.estimate_utm_crs()
     g, ev = g.to_crs(crs), ev.to_crs(crs)
     ev = ev.reset_index(drop=True)
-    j = on_reach(ev, g)
+    lakes = drawn_lakes(a, mdir, crs)
+    j, ties = on_reach(ev, g)
+    ll = ev.geometry.to_crs(4326)        # (the misses file: where a sample is, the reach it was put on, and how far the nearest drawn reach is)
+    nearest = ev.geometry.map(lambda p: round(float(g.distance(p).min()), 1))
     # (a source: the agency, or for GBIF's and iNaturalist's records their dataset)
     gb_ = ev.kind.str.startswith("GBIF record") | ev.kind.eq("iNaturalist")
     src_ = ev.kind.str.replace(r" (survey|stocking).*$", "", regex=True).where(
@@ -116,10 +149,35 @@ for a in sys.argv[1:] or list(NAMES):
         for i, e in s.iterrows():
             n += 1
             k = j.get(i)
+            near_ = ties.get(i, ())
+            if e.kind == "GBIF record (coarse)":     # (the map reports it nearby on the water around it: any reach within COARSE_M)
+                ks = list(g.sindex.query(e.geometry, predicate="dwithin", distance=COARSE_M))
+                if ks:
+                    k, near_ = ks[0], ks
+            lh, ls = lake_species(e.geometry, lakes)        # (the lake's popup names its species: a lake sample is shown there)
+            if k is None and ls:
+                placed += 1
+                for x in [y for y in str(e.species or "").split(", ") if y and fishspecies.shown(y)]:
+                    key = trout_key(x) if fishspecies.is_trout(x) else x
+                    if key is not None:
+                        pairs += 1
+                        here_n += key in lh
+                        shown_n += key in ls
+                        if key not in ls:
+                            misses.append(dict(map=a, source=src, water=e.water, sample=e.label, species=x, year=e.year,
+                                               lat=ll.at[i].y, lon=ll.at[i].x, reach="(a lake)", nearest_m=nearest.at[i]))
+                continue
             if k is None:
+                if any(fishspecies.shown(y) for y in str(e.species or "").split(", ")):
+                    unplaced.append(dict(map=a, source=src, water=e.water, sample=e.label, species=e.species, year=e.year,
+                                         lat=ll.at[i].y, lon=ll.at[i].x, nearest_m=nearest.at[i]))
                 continue
             placed += 1
             here, shown = reach_species(feats[int(k)]["properties"], lbl)
+            for k2 in near_:
+                h2, s2 = reach_species(feats[int(k2)]["properties"], lbl)
+                here, shown = here | h2, shown | s2
+            here, shown = here | lh, shown | ls
             # (only the species the maps show: fishspecies.shown; the others are stored, not drawn)
             for x in [y for y in str(e.species or "").split(", ") if y and fishspecies.shown(y)]:
                 key = trout_key(x) if fishspecies.is_trout(x) else x
@@ -129,7 +187,11 @@ for a in sys.argv[1:] or list(NAMES):
                 here_n += key in here
                 shown_n += key in shown
                 if key not in shown:
-                    misses.append(dict(map=a, source=src, water=e.water, sample=e.label, species=x))
+                    misses.append(dict(map=a, source=src, water=e.water, sample=e.label, species=x, year=e.year, lat=ll.at[i].y,
+                                       lon=ll.at[i].x, reach=feats[int(k)]["properties"].get("n"), reach_m=round(float(
+                                           g.geometry.iat[int(k)].distance(e.geometry)), 1),
+                                       reach_sp=feats[int(k)]["properties"].get("sp"), reach_spn=feats[int(k)]["properties"].get("spn"),
+                                       nearest_m=nearest.at[i]))
         rows.append(dict(map=a, state=STATE.get(src, ""), source=src, newest=int(s.year.max()) if s.year.notna().any() else "",
                          samples=n, placed=placed, pairs=pairs,
                          here_pct=round(100 * here_n / pairs, 1) if pairs else np.nan,
@@ -138,6 +200,7 @@ t_ = pd.DataFrame(rows)
 m_ = pd.DataFrame(misses)
 os.makedirs(TABLES, exist_ok=True)
 m_.to_csv(f"{TABLES}/fish_recall_misses.csv", index=False)
+pd.DataFrame(unplaced).to_csv(f"{TABLES}/fish_recall_unplaced.csv", index=False)
 fail = [f"{x.map} {x.source}: {x.shown_pct}% of {x.pairs} species-sample pairs shown" for x in t_.itertuples()
         if getattr(x, "pairs", 0) and isinstance(x.pairs, (int, np.integer)) and x.pairs and x.shown_pct < 100 * MIN_SHOWN]
 with open(f"{TABLES}/fish_recall.md", "w") as f:
