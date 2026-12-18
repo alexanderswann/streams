@@ -5380,9 +5380,33 @@ def _names():
     return _NAMES
 
 
-def _place_by_name(rows, states):
+_CTY_GEOM = None
+
+
+def _county_area(state, county):
+    """The land of the counties a report row names ("Plumas", "Lewis/Cowlitz", "Shasta/Tehama") in a state, as one
+    geometry in CRS; None when the row names none we can find (a free-text field, no county file kept)."""
+    global _CTY_GEOM
+    import derive
+    if _CTY_GEOM is None:
+        if not os.path.exists(derive.COUNTIES_ZIP) or not os.path.exists(derive.STATES_ZIP):
+            _CTY_GEOM = False
+        else:
+            c = gpd.read_file(f"zip://{derive.COUNTIES_ZIP}", columns=["NAME", "STATEFP"])
+            st = gpd.read_file(f"zip://{derive.STATES_ZIP}", columns=["STATEFP", "STUSPS"], ignore_geometry=True)
+            _CTY_GEOM = c.merge(st, on="STATEFP").to_crs(CRS)
+    if _CTY_GEOM is False or not isinstance(county, str) or not isinstance(state, str):
+        return None
+    want = {re.sub(r"(?i)\s+county$", "", x).strip().lower() for x in re.split(r"[/;,]", county) if x.strip()}
+    of_state = _CTY_GEOM[_CTY_GEOM.STUSPS == state.strip()]
+    hit = of_state[of_state.NAME.str.lower().isin(want)]
+    return hit.union_all() if want and len(hit) == len(want & set(of_state.NAME.str.lower())) and want <= set(of_state.NAME.str.lower()) else None
+
+
+def _place_by_name(rows, states, county_of=None):
     """rows (surveyfiles.pdf_unplaced's table) -> (placed GeoDataFrame water, year, species, lake, geometry; the
-    unplaced rows with a 'why')."""
+    unplaced rows with a 'why'). county_of: {water: (state, county)} from the rows: a water the report puts in a county
+    is the NHD water of that name inside it (not a Big Bear Lake or McCloud of another county)."""
     names = _names()
     pts, why = {}, {}
     for w in sorted(set(rows.water.astype(str))):
@@ -5395,6 +5419,10 @@ def _place_by_name(rows, states):
         want = None if not last else "lake" if last[-1].lower() in ("lake", "pond", "reservoir", "res") else "line"   # ("Bass Lake Creek": a creek)
         if want and g is not None and len(g):
             g = g[g.kind == want]
+        if county_of and w in county_of and g is not None and len(g):
+            area = _county_area(*county_of[w])
+            if area is not None:
+                g = g[g.intersects(area)]
         if not k or g is None or not len(g):
             why[w] = "no NHD water of that name in the map"
             continue
@@ -5498,9 +5526,11 @@ def _survey_files():
         t2 = inmap.assign(water=inmap.water.astype(str).str.strip())
         t2 = t2[t2.water.ne("") & ~t2.water.str.lower().isin(["statewide", "basin", "various"])]
         names = t2.groupby("water", as_index=False).size()
+        cty_ = {w_: (g_.state.dropna().iat[0] if g_.state.notna().any() else None, g_.county.dropna().iat[0])
+                for w_, g_ in t2.groupby("water") if "county" in g_ and g_.county.notna().any()}
         placed, bad = _place_by_name(t2.groupby(["water", t2.year.fillna(0), "lake"], as_index=False)
                                      .agg(species=("species", lambda v: ", ".join(sorted({x for x in map(fishspecies.name, v) if x}))))
-                                     .rename(columns={"year": "year"}), AREA_STATES)
+                                     .rename(columns={"year": "year"}), AREA_STATES, cty_)
         if len(placed):
             placed = placed.assign(year=placed.year.where(placed.year > 0), lake=placed.lake.fillna(0).astype(bool))
             g = placed[placed.species.ne("") & (placed.year.isna() | (placed.year >= RECORDS_SINCE))]
