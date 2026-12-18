@@ -24,8 +24,8 @@ mid_ll = [(p.x, p.y) for p in gpd.GeoSeries(mid.values, crs=CRS).to_crs(4326)]
 def save(g, path):
     """Write a layer as GeoPackage. GeoPackage names fields without regard to case, so a layer that carries both
     UniqueFireIdentifier and UNIQUEFIREIDENTIFIER (an ArcGIS view over two tables) cannot be written as it is: the later one is renamed."""
-    seen, cols = set(), []
-    for c in g.columns:
+    seen, cols = {"fid"}, []      # (GeoPackage keeps its own fid, the row key: a layer's own "fid" field, which may repeat
+    for c in g.columns:           # across an ArcGIS view's tables, is renamed fid_2: Individual_Contaminants_2023_ARM, 2026-12-18)
         k, n = str(c).lower(), str(c)
         while k in seen:
             n += "_2"; k = n.lower()
@@ -134,7 +134,12 @@ def _run(r):
     with _sems_lock:
         sem = _sems.setdefault(_host_of(r), threading.BoundedSemaphore(PER_HOST))
     with sem:
-        return one(r)
+        try:
+            return one(r)
+        except Exception as e:       # one layer that can't be read or written is noted, never the end of the step (2026-12-18:
+            why = f"not read ({type(e).__name__}: {str(e)[:160]})"   # three California maps lost 4 h each to one layer)
+            return {}, dict(id=r["id"], key=r["key"], area=AREA, features=0, reaches_touched=0, layers="",
+                            read=str(dt.date.today()), note=why), f"{r['key']}: {why}"
 
 
 _ = reaches.sindex                     # (built once here, not by several rows at the same moment)
