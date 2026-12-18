@@ -5388,6 +5388,13 @@ def _place_by_name(rows, states):
     for w in sorted(set(rows.water.astype(str))):
         k = _wname(w)
         g = names.get(k)
+        # the report's own kind word decides what it names: "McCloud River" is not McCloud Lake (the name keys drop the
+        # kind words), a lake, pond or reservoir is a waterbody and a river, creek or branch a flowline
+        # (fish_recall, s_sierra, 2026-12-18)
+        last = re.findall(r"(?i)\b(lake|pond|reservoir|res|river|creek|ck|cr|branch|br|fork|run|brook|stream|kill|canal)\b", re.sub(r"\(.*?\)", " ", str(w)))
+        want = None if not last else "lake" if last[-1].lower() in ("lake", "pond", "reservoir", "res") else "line"   # ("Bass Lake Creek": a creek)
+        if want and g is not None and len(g):
+            g = g[g.kind == want]
         if not k or g is None or not len(g):
             why[w] = "no NHD water of that name in the map"
             continue

@@ -23,7 +23,7 @@ import numpy as np, pandas as pd, geopandas as gpd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import NAMES, BROOT, TABLES, ROOT, load_map
 sys.path.insert(0, f"{ROOT}/scripts")
-import troutspecies, fishspecies
+import troutspecies, fishspecies, spread
 from shapely.geometry import shape
 
 NEAR_M = 300
@@ -78,8 +78,8 @@ def on_reach(ev, g):
     name = g["n"].map(words).to_numpy() if "n" in g else np.full(len(g), "")
     c["other"] = [not (water[i] and name[k] and difflib.SequenceMatcher(None, water[i], name[k]).ratio() >= 0.85)
                   for i, k in zip(c.i, c.k)]
-    # (a sample that names no water, a sighting at a junction, lies on any of the tied reaches: they speak for it together)
-    ties = {ev.index[i]: list(v) for i, v in c.groupby("i").k if not water[i]}
+    # (a sample within TIE_M of two reaches lies on either: the map's anchor is the nearer or the same-named, so they speak for it together)
+    ties = {ev.index[i]: list(v) for i, v in c.groupby("i").k}
     c = c.sort_values(["i", "other", "d", "k"]).drop_duplicates("i")
     return pd.Series(c.k.values, index=ev.index[c.i.values]), ties
 
@@ -149,6 +149,8 @@ for a in sys.argv[1:] or list(NAMES):
         for i, e in s.iterrows():
             n += 1
             k = j.get(i)
+            if k is not None and nearest.at[i] > spread.ANCHOR_M.get(e.kind, NEAR_M):
+                k = None        # (a point record the map anchors within its kind's distance only: spread.ANCHOR_M, 150 m for sightings)
             near_ = ties.get(i, ())
             if e.kind == "GBIF record (coarse)":     # (the map reports it nearby on the water around it: any reach within COARSE_M)
                 ks = list(g.sindex.query(e.geometry, predicate="dwithin", distance=COARSE_M))
