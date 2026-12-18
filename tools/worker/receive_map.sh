@@ -35,8 +35,13 @@ area=${1:-}; dest=${2:+${2:A}}
 [[ $dest != *' '* ]] || { echo "STOP: a clone root without spaces, please"; exit 2; }
 src=$INBOX/maps/$area
 [[ -d $src ]] || { echo "STOP: nothing in the inbox for $area ($src)"; exit 1; }
-pgrep -f "rsync --server .*$INBOX" > /dev/null &&        # the forced command names the inbox path in full
-  { echo "STOP: an rsync is receiving into the inbox now (a push still arriving): try again when it ends"; exit 1; }
+# a push arriving now may be another map's (push_map.sh sends MANIFEST.json last, and every file below is checked against
+# it by size and sha256, so a push of this map still arriving fails there); a manifest written in the last minute waits
+if pgrep -f "rsync --server .*$INBOX" > /dev/null; then
+  [[ -f $src/MANIFEST.json && -n $(find $src/MANIFEST.json -mmin +1) ]] ||
+    { echo "STOP: an rsync is receiving into the inbox now and $area's manifest isn't there (or is under a minute old): try again when it ends"; exit 1; }
+  echo "note: a push is arriving (another map's); $area's manifest is there, so its files are checked as usual"
+fi
 want=$(git -C $P rev-parse --verify "${EXPECT:-main}^{commit}") || exit 1
 
 # ---- verify the inbox against its manifest
