@@ -117,7 +117,10 @@ for a in areas:
             marked = on.stock_note.notna().any()
             n_marked += marked
             # a per-water report's stretch: its marked reaches name the report's latest year (its dates are on the map)
-            dated = bool(marked and per_water and on.stock_note.dropna().astype(str).str.contains(str(int(x.year))).any())
+            # (that year or a later one: a stretch last listed in 2025 whose water the map shows stocked in 2026 has
+            # the report's newer dates, Greenbrier River's 2025 Gold Rush sections, 2026-12-18)
+            yrs = [int(y_) for v_ in on.stock_note.dropna().astype(str) for y_ in re.findall(r"\b(20\d\d)\b", v_)]
+            dated = bool(marked and per_water and any(y_ >= int(x.year) for y_ in yrs))
             n_dated += dated
             want = species(x.species)
             have = set().union(*[shown(v) for v in on.spp_found.dropna()]) if on.spp_found.notna().any() else set()
