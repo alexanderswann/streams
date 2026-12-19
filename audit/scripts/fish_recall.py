@@ -73,6 +73,20 @@ def words(n):
     return " ".join(sorted(short.get(x, x) for x in w if x not in ("creek", "river", "branch", "br", "brook", "run", "stream")))
 
 
+def named_reach(e, g):
+    """The drawn reach of the water a record names nearest it within spread.NAMED_M (the map's anchor for a survey or
+    stocking site off the drawn lines: spread.anchors), or None; never for iNaturalist or a coarse record."""
+    import difflib
+    if e.kind.startswith("iNaturalist") or e.kind in spread.NEAR_ONLY or "n" not in g:
+        return None
+    w = words(e.water) if isinstance(e.water, str) else ""
+    if not w:
+        return None
+    ks = g.sindex.query(e.geometry, predicate="dwithin", distance=spread.NAMED_M)
+    ks = [k for k in ks if (n_ := words(g["n"].iat[k])) and difflib.SequenceMatcher(None, w, n_).ratio() >= 0.85]
+    return min(ks, key=lambda k: g.geometry.iat[k].distance(e.geometry)) if ks else None
+
+
 def on_reach(ev, g):
     """Per sample, the row of g it lies on: the nearest within NEAR_M, the same-named one among those within TIE_M more."""
     import difflib
@@ -155,9 +169,18 @@ for a in sys.argv[1:] or list(NAMES):
         for i, e in s.iterrows():
             n += 1
             k = j.get(i)
-            if k is not None and nearest.at[i] > spread.ANCHOR_M.get(e.kind, NEAR_M):
+            anchor_m = spread.ANCHOR_M.get(e.kind, NEAR_M)
+            if k is not None and nearest.at[i] > anchor_m:
                 k = None        # (a point record the map anchors within its kind's distance only: spread.ANCHOR_M, 150 m for sightings)
             near_ = ties.get(i, ())
+            # within TIE_M of the anchor distance's edge the drawn lines (simplified, a few metres off the reaches the map
+            # anchors on) can't tell whether the map's anchor is the nearest reach or, past the edge, the nearest reach of
+            # the water the record names within spread.NAMED_M (spread.anchors): either speaks for it (jackson 2026-12-19:
+            # WGFD's Granite Creek sample 297 m from drawn side creeks, 302 m from their reaches, the map's on Granite Creek)
+            if k is not None and nearest.at[i] > anchor_m - TIE_M:
+                kn = named_reach(e, g)
+                if kn is not None and kn != k:
+                    near_ = tuple(near_) + (kn,)
             if e.kind == "GBIF record (coarse)":     # (the map reports it nearby on the water around it: any reach within COARSE_M)
                 ks = list(g.sindex.query(e.geometry, predicate="dwithin", distance=COARSE_M))
                 if ks:
