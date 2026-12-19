@@ -29,7 +29,7 @@ import lidarstore                                 # noqa: E402  (the judged buil
 lidarstore.noaa_list_whole = lambda cache: True   # the catalogues as kept, no refresh tried (part 1 reports the list)
 
 areas = sys.argv[1:] or NAMES
-rows, fails = [], []
+rows, fails, old_rows = [], [], []
 listed = {}
 for a in areas:
     cache = f"{BROOT}/data/raw/{a}/_shared/cache"
@@ -85,6 +85,12 @@ for a in areas:
             r["mi_traced"] = round(float(tr.geometry[tr.sv.fillna("") != ""].length.sum() / MI))
             r[f"mi_{OLD_YEARS}y_behind"] = round(mi, 1)
             r["worst"] = "; ".join(f"{k} {v}" for k, v in collections.Counter(tr.sv[old]).most_common(3))
+            if old.any():       # the reaches behind, so a failure names its places (midpoints in lon/lat)
+                o = tr[old].copy()
+                o["years_behind"], o["mi"] = yb[old], o.geometry.length / MI
+                m_ = gpd.GeoSeries(o.geometry.interpolate(0.5, normalized=True), crs=tr.crs).to_crs(4326)
+                o["lon"], o["lat"] = m_.x.round(5), m_.y.round(5)
+                old_rows.append(o.drop(columns="geometry").assign(map=a))
             if mi > OLD_MI:
                 why.append(f"{mi:,.0f} mi traced from a survey {OLD_YEARS}+ years older than the newest over them "
                            f"({r['worst']})")
@@ -95,5 +101,6 @@ for a in areas:
     print(f"{a}: {r['status']}", flush=True)
 os.makedirs(TABLES, exist_ok=True)
 pd.DataFrame(rows).to_csv(f"{TABLES}/lidar_currency.csv", index=False)
+(pd.concat(old_rows, ignore_index=True) if old_rows else pd.DataFrame()).to_csv(f"{TABLES}/lidar_currency_behind.csv", index=False)
 print(f"lidar currency: {len(areas) - len(fails)} of {len(areas)} maps ok" + (f"; FAIL: {', '.join(fails)}" if fails else ""))
 sys.exit(1 if fails else 0)
