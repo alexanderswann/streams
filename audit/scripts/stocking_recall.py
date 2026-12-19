@@ -125,11 +125,13 @@ for a in areas:
             if want:
                 n_sp += 1
                 n_sp_ok += not lack
-            if not marked or lack:
+            undated = bool(marked and per_water and not dated)   # listed too, so a dates failure names its stretches
+            if not marked or lack or undated:
                 misses.append(dict(map=a, state=st, source=src, water=x.water, where=x.where, listed=x.species,
                                    shown=", ".join(troutspecies.ordered(have)) if have else "",
                                    marked=bool(marked), species_missing=", ".join(sorted(lack)), placed=placed,
-                                   mi=round(on.mi.sum(), 1)))
+                                   mi=round(on.mi.sum(), 1), undated=undated,
+                                   stock_note=" | ".join(sorted(set(on.stock_note.dropna().astype(str))))[:300] if undated else ""))
         rows.append(dict(map=a, state=st, source=src, year=int(g.year.max()) if g.year.notna().any() else "", listed=n_list,
                          not_placed=n_unplaced, named_on_map=n_named, marked=n_marked,
                          marked_pct=round(100 * n_marked / n_named, 1) if n_named else np.nan,
