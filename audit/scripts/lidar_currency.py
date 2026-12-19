@@ -23,6 +23,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from common import *
 
 OLD_YEARS, OLD_MI = 5, 10.0
+CORR_M, FULL_SHARE = 42.0, 0.98      # 05e's corridor (P["W"] + 2 m) and the share of it a newer survey must cover
 os.environ["NET_FAIL"] = "1"                      # catalogues as kept: this check never downloads
 sys.path.insert(0, f"{BROOT}/scripts")
 import lidarstore                                 # noqa: E402  (the judged build's own)
@@ -81,13 +82,38 @@ for a in areas:
             tr = tr[tr.geom_type == "LineString"].reset_index(drop=True)
             yb = lidarstore.years_behind(cat, int(crs), tr.geometry.values, tr.sv.fillna("").astype(str).values)
             old = yb >= OLD_YEARS
+            # 05e reads the newest survey whose ground covers the reach's whole corridor: a newer survey that covers
+            # only part of it (its edge) rightly leaves the reach to the older one. Behind counts only reaches whose
+            # corridor (05e's, +-CORR_M) lies inside a newer survey's tiles (lexington_va 2026-12-18: 13 of its 16
+            # reaches behind were survey edges at 20-72 %, 3 inside a 2025 survey: 2 mi)
+            edge = np.zeros(len(tr), bool)
+            if old.any():
+                tl = cat.tiles.to_crs(crs)
+                uy_ = lidarstore.unit_years(cat)
+                py = {}
+                for wu_, ta_ in zip(cat.units["workunit"], cat.units["tiles_as"]):
+                    if uy_.get(str(wu_)) == uy_.get(str(wu_)) and uy_.get(str(wu_)) is not None:
+                        py[ta_] = max(py.get(ta_, 0), uy_[str(wu_)])
+                tt = shapely.STRtree(tl.geometry.values)
+                for i in np.flatnonzero(old):
+                    v_ = str(tr.sv.iat[i] or "")
+                    ry = int(v_.rsplit("@", 1)[1]) if "@" in v_ else uy_.get(v_)
+                    if ry is None or ry != ry:
+                        continue
+                    c_ = tr.geometry.iat[i].buffer(CORR_M)
+                    nw = [tl.geometry.iat[k] for k in tt.query(c_, predicate="intersects")
+                          if py.get(tl["project"].iat[k], 0) >= ry + OLD_YEARS]
+                    share = shapely.union_all(nw).intersection(c_).area / c_.area if nw else 0.0
+                    edge[i] = share < FULL_SHARE
+            r[f"mi_{OLD_YEARS}y_behind_at_edges"] = round(float(tr.geometry[old & edge].length.sum() / MI), 1)
+            old_all, old = old, old & ~edge
             mi = float(tr.geometry[old].length.sum() / MI)
             r["mi_traced"] = round(float(tr.geometry[tr.sv.fillna("") != ""].length.sum() / MI))
             r[f"mi_{OLD_YEARS}y_behind"] = round(mi, 1)
             r["worst"] = "; ".join(f"{k} {v}" for k, v in collections.Counter(tr.sv[old]).most_common(3))
-            if old.any():       # the reaches behind, so a failure names its places (midpoints in lon/lat)
-                o = tr[old].copy()
-                o["years_behind"], o["mi"] = yb[old], o.geometry.length / MI
+            if old_all.any():   # the reaches behind, so a failure names its places (midpoints in lon/lat)
+                o = tr[old_all].copy()
+                o["years_behind"], o["mi"], o["at_edge"] = yb[old_all], o.geometry.length / MI, edge[old_all]
                 m_ = gpd.GeoSeries(o.geometry.interpolate(0.5, normalized=True), crs=tr.crs).to_crs(4326)
                 o["lon"], o["lat"] = m_.x.round(5), m_.y.round(5)
                 old_rows.append(o.drop(columns="geometry").assign(map=a))
