@@ -142,7 +142,16 @@ def load(done):
                     named_by.setdefault(i, set()).add(e.water.strip())
         for i, v in got.items():
             v = sorted(set(v), reverse=True)
-            lk.loc[lk.index[i], "agency_recs"] = json.dumps([l for _, l, _ in v][:6])
+            # the 6 newest, and any older one that names a species (or kind) none of those kept does: the lake's
+            # species are read from these (species_code), so a record cut off would drop its species (la 2026-12-18:
+            # Silverwood Lake's brown trout, NAS 2000, behind six newer stockings)
+            keep, seen = [], set()
+            for n_, (_, l_, _) in enumerate(v):
+                sp_ = troutspecies.named(l_, "kokanee", with_kinds=True)
+                if n_ < 6 or sp_ - seen:
+                    keep.append(l_)
+                    seen |= sp_
+            lk.loc[lk.index[i], "agency_recs"] = json.dumps(keep)
             lk.loc[lk.index[i], "agency_trout"] = any(t for _, _, t in v)
         # a lake without a name takes the one its own stocking or survey record gives it (Yucaipa Lake, CDFW)
         for i, w in named_by.items():
