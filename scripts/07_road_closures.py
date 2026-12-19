@@ -951,7 +951,17 @@ cl["note"] = [x[2] if w == "active now" else None for x, w in zip(rule, cl["when
 cl = cl.drop(columns=["t0", "t1"])
 if len(cl):
     cl["gate"] = cl.gate.fillna("")
-    cl.to_crs(4326).to_file(f"{MAP_OUT}/road_closures.gpkg")
+    # a spot closure is a small ring (Point.buffer().exterior, a LinearRing): written as the closed line it reads back as.
+    # A layer of rings alone has no GeoPackage type and GDAL crashed writing it, with no traceback, leaving a file with no
+    # geometry (or_cascades 2026-12-19: all 99 closures spot closures; 08_hike stopped on it). Written under a temporary
+    # name and renamed, so a failed write keeps the last good file
+    cl = cl.set_geometry([LineString(g.coords) if g is not None and g.geom_type == "LinearRing" else g for g in cl.geometry],
+                         crs=cl.crs)
+    tmp_ = f"{MAP_OUT}/road_closures.tmp.gpkg"
+    if os.path.exists(tmp_):
+        os.remove(tmp_)
+    cl.to_crs(4326).to_file(tmp_)
+    os.replace(tmp_, f"{MAP_OUT}/road_closures.gpkg")
     cl.drop(columns="geometry").to_csv(f"{MAP_OUT}/road_closures.csv", index=False)
 else:   # nothing closed (or no feed for this area): no layer, and the later steps run as without closures
     for f_ in ("road_closures.gpkg", "road_closures.csv"):
