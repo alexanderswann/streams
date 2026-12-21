@@ -74,6 +74,17 @@ class NetworkDown(RuntimeError):
     """The host, or the network, didn't answer the last few requests: not tried again now."""
 
 
+class HostDown(NetworkDown):
+    """One host didn't answer the last few requests (its own cool-off), while the network itself answers: that source
+    is down, not the network. A NetworkDown still, so code that stops on a drop stops here too unless it catches this
+    first (troutdata: a state's source left out or read from its copy, ne_ct 2026-12-21: risegis.ri.gov down)."""
+
+
+def _out_error(host, why):
+    """The exception for `why` from _out(host): HostDown for the host's own cool-off, else NetworkDown."""
+    return HostDown(why) if why.startswith(f"{host} ") else NetworkDown(why)
+
+
 class FetchError(RuntimeError):
     """No usable answer after a fetch()'s tries."""
 
@@ -252,7 +263,7 @@ def request(method, url, limit=None, **kw):
     host = _host(url)
     why = _out(host)
     if why:
-        raise NetworkDown(why)
+        raise _out_error(host, why)
     check_refused(url)
     kw.setdefault("hooks", {"response": _check_redirect})
     c, r = _timeouts(kw.pop("timeout", None))
@@ -304,7 +315,7 @@ def wait(seconds, url=None):
     if why is None and time.time() < _net["until"]:
         why = f"the network didn't answer {_net['fails']} requests in a row"
     if why:
-        raise NetworkDown(why)
+        raise _out_error(_host(url) if url else "", why)
     if os.environ.get("NET_FAIL", "") == "1":
         return
     time.sleep(seconds)
@@ -416,7 +427,7 @@ def urlretrieve(url, path, read=120, limit=3600):
     host = _host(url)
     why = _out(host)
     if why:
-        raise NetworkDown(why)
+        raise _out_error(host, why)
     if _forced(url):
         _failed(host)
         raise OSError(f"NET_FAIL: {host} not tried")

@@ -1984,6 +1984,9 @@ def _ri():
     _ri_more()          # RIDEM's outdoor recreation map layers and press release
     try:
         s = fetch("ri_trout_rivers", RI_WATERS, where="Trout = 'Yes'", fields="NAME")
+    except netfetch.HostDown as e:      # risegis alone not answering (the network does): its copy
+        print(f"NOTE: trout source ri_trout_rivers: risegis.ri.gov did not answer ({str(e)[:80]}); reading RIGIS's copy on ArcGIS Online")
+        s = fetch("ri_trout_rivers_agol", RI_WATERS_AGOL, where="Trout = 'Yes'", fields="NAME")
     except netfetch.NetworkDown:
         raise
     except (RuntimeError, requests.RequestException, KeyError, ValueError) as e:
@@ -5598,9 +5601,7 @@ def _load():
                 marks = [len(x) for x in (_lists, _events, _classes, _plans, _notices)]
                 try:
                     e, w = fn() or ([], [])
-                except netfetch.NetworkDown:
-                    raise
-                except (netfetch.FetchError, requests.RequestException) as ex:
+                except (netfetch.FetchError, requests.RequestException, netfetch.HostDown) as ex:
                     # a source that doesn't answer, with no earlier copy of it (netfetch.keep_old keeps the last good one):
                     # left out, not the whole map held (ne_ct 2026-12-18: risegis.ri.gov down three days). The map says
                     # so (missing_sources.json: 11_context.py, stocking_recall.py, the publish gate)
