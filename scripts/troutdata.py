@@ -1722,6 +1722,12 @@ def _wv():
         base = re.sub(r"\s*\(.*?\)", "", where).strip().lower()
         g_ = s[nm == base]
         m = re.search(r"\((.*?)\)", where)
+        cty = re.sub(r"(?i)\s+county$", "", m.group(1)).strip().lower() if m else ""
+        if cty and cty in _state_counties("WV"):
+            # a parenthesis naming a county is that county's stream: not a same-named one of another county ("Laurel Fork
+            # (Wyoming)" is Wyoming County's, not Randolph County's; its county is the list's, outside the map or not)
+            g_ = g_[g_[["County_1", "County_2", "County_3"]].apply(lambda c: c.fillna("").str.lower().eq(cty)).any(axis=1)]
+            return (shapely.line_merge(g_.union_all()) if len(g_) else None, [cty.title()])
         if m and len(g_) > 1:
             w_ = g_[g_.StockExtent.fillna("").str.contains(re.escape(m.group(1).split()[0]), case=False)]
             g_ = w_ if len(w_) else g_
@@ -5401,6 +5407,14 @@ def _county_area(state, county):
     of_state = _CTY_GEOM[_CTY_GEOM.STUSPS == state.strip()]
     hit = of_state[of_state.NAME.str.lower().isin(want)]
     return hit.union_all() if want and len(hit) == len(want & set(of_state.NAME.str.lower())) and want <= set(of_state.NAME.str.lower()) else None
+
+
+def _state_counties(state):
+    """The names of a state's counties (TIGER/Line, lower case, without "County"); empty where the file isn't kept."""
+    _county_area(state, "x")                      # (loads the county file once)
+    if _CTY_GEOM is False or _CTY_GEOM is None:
+        return set()
+    return set(_CTY_GEOM[_CTY_GEOM.STUSPS == state].NAME.str.lower())
 
 
 def _place_by_name(rows, states, county_of=None):
