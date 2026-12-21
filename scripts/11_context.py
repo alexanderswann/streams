@@ -667,6 +667,11 @@ if CA and len(stock_w) and (stock_w.prog == "CA").any():
         state="CA", source="CDFW fish plants (last 12 months)", year=dt.date.today().year, water=_ca.Name.values,
         where=_ca.note.values, species="trout"), geometry=_ca.geometry.values, crs=CRS)], ignore_index=True), crs=CRS)
 _sl.to_crs(4326).to_file(f"{CTX}/stock_list.gpkg")
+# the sources this build could not read and had no earlier copy of, for stocking_recall.py and the publish gate
+# (build_stamp.py gate); [] when every source answered
+import json
+with open(f"{CTX}/missing_sources.json", "w") as _f:
+    json.dump(troutdata.missing_sources().to_dict("records"), _f, indent=1)
 # every stocking the agencies' per-water reports give, every species (troutdata.stock_events; the user, 2026-12-03:
 # "still collect data on all fish"): kept for later, read by no map step
 troutdata.stock_events().to_csv(f"{CTX}/stock_events.csv", index=False)

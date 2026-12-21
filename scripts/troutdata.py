@@ -242,6 +242,7 @@ TIGERWEB = "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb"
 STRETCH_EVERY_M = 1000     # a stocking record every this far along a placed stretch (11_context.py reads a record for
                            # its creek within a few km of the point)
 _tw, _nl = {}, []
+_missing = []      # sources not read, with no earlier copy (missing_sources())
 _lists = []        # each state's full stocking list, placed or not (stock_lists(): audit/scripts/stocking_recall.py)
 
 
@@ -5584,7 +5585,7 @@ def _load():
     global _done
     if _done is None:
         ev, wa = [], []
-        del _stk[:], _sal_ev[:], _sal_wa[:], _lists[:], _events[:], _classes[:], _plans[:], _notices[:], _fish[:]
+        del _stk[:], _sal_ev[:], _sal_wa[:], _lists[:], _events[:], _classes[:], _plans[:], _notices[:], _fish[:], _missing[:]
         for src, fn in _BY_SOURCE + (("streamnet", _streamnet), ("wqp_fish", _wqp), ("nfhp_fish", _nfhp),
                                       ("usgs_bkt", _usgs_bkt), ("edi_fish", _edi), ("cdfw_lakes", _cdfw_lakes),
                                       ("shen_fish", _shen_fish), ("usgs_shen_valley", _usgs_shen_valley),
@@ -5594,7 +5595,24 @@ def _load():
                                                                              else any(has(x) for x in _SN_STATES) if src == "streamnet"
                                                                              else has("cdfw_trout")):
                 before, k0, s0, w0, f0 = netfetch.stale_names(), len(_stk), len(_sal_ev), len(_sal_wa), len(_fish)
-                e, w = fn() or ([], [])
+                marks = [len(x) for x in (_lists, _events, _classes, _plans, _notices)]
+                try:
+                    e, w = fn() or ([], [])
+                except netfetch.NetworkDown:
+                    raise
+                except (netfetch.FetchError, requests.RequestException) as ex:
+                    # a source that doesn't answer, with no earlier copy of it (netfetch.keep_old keeps the last good one):
+                    # left out, not the whole map held (ne_ct 2026-12-18: risegis.ri.gov down three days). The map says
+                    # so (missing_sources.json: 11_context.py, stocking_recall.py, the publish gate)
+                    why = " ".join(str(ex).split())[:200]
+                    print(f"NOTE: SOURCE NOT READ: {src} ({fn.__name__.strip('_')}): {why}; left out of this build")
+                    for x_, n_ in zip((_stk, _sal_ev, _sal_wa, _fish), (k0, s0, w0, f0)):
+                        del x_[n_:]
+                    for x_, n_ in zip((_lists, _events, _classes, _plans, _notices), marks):
+                        del x_[n_:]
+                    st_ = fn.__name__.strip("_").split("_")[0].upper()
+                    _missing.append(dict(state=st_ if len(st_) == 2 else "", source=src, reason=why))
+                    continue
                 old = netfetch.stale_names() - before      # this source's downloads read from an earlier copy
                 ev += [netfetch.tag(x, "label", *old) for x in e]
                 wa += [netfetch.tag(x, "Designation", *old) for x in w]
@@ -5604,6 +5622,14 @@ def _load():
                 _fish[f0:] = [netfetch.tag(x, "label", *old) for x in _fish[f0:]]
         _done = (ev, wa)
     return _done
+
+
+def missing_sources():
+    """The sources this build could not read and had no earlier copy of (state, source, reason): state is the source's
+    two-letter state where it has one. Empty when every source answered (written by 11_context.py as
+    context/missing_sources.json, read by stocking_recall.py and the publish gate, scripts/build_stamp.py)."""
+    _load()
+    return pd.DataFrame(_missing, columns=["state", "source", "reason"])
 
 
 def stock_plans():

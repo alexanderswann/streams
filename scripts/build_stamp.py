@@ -300,6 +300,25 @@ def _sha1(path):
     return h.hexdigest()
 
 
+def _missing_sources(out):
+    """The sources an area's build did not read (context/missing_sources.json; [] where every one answered)."""
+    try:
+        with open(f"{out}/context/missing_sources.json") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return []
+
+
+def _acked():
+    """(area, source) pairs the owner has acknowledged in data/missing_sources_ack.csv."""
+    import csv
+    try:
+        with open(f"{ROOT}/data/missing_sources_ack.csv", newline="") as f:
+            return {(r.get("area", "").strip(), r.get("source", "").strip()) for r in csv.DictReader(f)}
+    except OSError:
+        return set()
+
+
 def gate(paths):
     order = pipeline()
     rank = {s: i for i, s in enumerate(order)}
@@ -405,6 +424,13 @@ def gate(paths):
                 bad = list(st_.get("failed", [])) + [f"golden: {g}" for g in st_.get("golden", {}).get("failed", [])]
                 if bad:
                     refuse.append(f"{area}: the standing checks failed ({st_['_path']}): {'; '.join(bad)}")
+        # a source the build could not read (troutdata.missing_sources: no answer, no earlier copy): refused unless
+        # data/missing_sources_ack.csv names it (columns area, source, reason, who, date; the overview writes it)
+        for m_ in _missing_sources(out):
+            if (area, m_["source"]) not in _acked():
+                refuse.append(f"{area}: source {m_['source']} was not read ({m_.get('reason', '')[:120]}): the map is "
+                              f"missing its data; list it in data/missing_sources_ack.csv (area, source, reason, who, date) "
+                              f"to publish anyway")
         # reported only: code changed since, in the newest commit the area was built on
         if runs:
             newest = max(runs.values(), key=lambda r: r["started"]).get("commit")

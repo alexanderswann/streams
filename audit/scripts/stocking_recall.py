@@ -19,7 +19,7 @@ MAX_MISS of its listed stretches named on it, for marking or for species.
 
     .venv/bin/python audit/scripts/stocking_recall.py [area ...]      (TABLES_DIR / BROOT's output/: the build's tables)
 Writes stocking_recall.md and stocking_recall_misses.csv in AUDIT_TABLES. Exit 1 on a failure."""
-import os, re, sys, glob
+import os, re, sys, glob, json
 import numpy as np, pandas as pd, geopandas as gpd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import NAMES, BROOT, TABLES, ROOT
@@ -72,6 +72,12 @@ areas = sys.argv[1:] or list(NAMES)
 for a in areas:
     t = tables(a)
     lst_p = f"{t}/context/stock_list.gpkg" if t else None
+    ms_p = f"{t}/context/missing_sources.json" if t else None
+    if ms_p and os.path.exists(ms_p):
+        for m_ in json.load(open(ms_p)):        # a source this build could not read (troutdata.missing_sources)
+            rows.append(dict(map=a, state=m_.get("state") or "-", source=m_["source"],
+                             note="NOT RUN: source not read, no earlier copy: " + m_["reason"]))
+            print(f"NOT RUN: {a} {m_.get('state') or ''} {m_['source']}: {m_['reason']}")
     if not t or not os.path.exists(lst_p):
         rows.append(dict(map=a, state="-", note="no stock_list.gpkg (built before 2026-12-02, or no full list read)"))
         continue
