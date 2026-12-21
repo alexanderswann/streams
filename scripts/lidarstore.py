@@ -329,6 +329,44 @@ def _las_grid(key, name):
     return rasterio.crs.CRS.from_epsg(c["crs"]), from_origin(xmin, ymax, 6.56168, 6.56168), n
 
 
+# PDAL's readers.ept / readers.copc / readers.las read S3 through arbiter, which takes no network timeout, and a
+# pipeline hung at ~0 % CPU with no connection open until the old 3600 s cap (or_cascades on the laptop, 2026-12-19: 41
+# killed by a watchdog, 64 tiles failed in a round). A normal tile is gridded in 1-25 s (logs, 2 to 24 tile files a
+# round in 10-46 s on 6 threads), so the caps below are 10-25 times that; a pipeline over its cap is killed with its
+# children and tried once more, then fails the tile (its next round tries it again).
+PDAL_CAP_PC_S = int(os.environ.get("PDAL_CAP_PC_S", "600"))          # one EPT / NOAA point-cloud tile's pipeline
+PDAL_CAP_NOAA_S = int(os.environ.get("PDAL_CAP_NOAA_S", "900"))      # a NOAA tile reads several files, some whole
+PDAL_CAP_LAS_S = int(os.environ.get("PDAL_CAP_LAS_S", "1800"))       # a whole LAS file gridded (local reads)
+
+
+def run_pdal(pipe, cap, tries=3):
+    """(returncode, stdout + stderr text) of `pdal pipeline` on this pipeline: at most `cap` seconds a try, a try over it
+    killed (the process group) and made once more (returncode 124); up to `tries` tries in all when S3 "could not read"
+    a file, as before."""
+    import subprocess, signal
+    timeouts, out = 0, ""
+    for k in range(tries):
+        pr = subprocess.Popen([PDAL, "pipeline", "--stdin"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, text=True, start_new_session=True)
+        try:
+            o, e = pr.communicate(json.dumps(pipe), timeout=cap)
+            out = (e or "") + (o or "")
+            if pr.returncode == 0 or "could not read" not in out.lower() or k == tries - 1:
+                return pr.returncode, out
+            time.sleep(5 * (k + 1))
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(pr.pid, signal.SIGKILL)
+            except OSError:
+                pass
+            pr.communicate()
+            timeouts += 1
+            out = f"pdal timed out after {cap} s (no answer from the reader)"
+            if timeouts >= 2:
+                return 124, out + " twice"
+    return 124, out
+
+
 def _las_dem(url):
     """Path of a LAS tile's gridded DEM (STORE/_src/<key>/<name>.tif), made on first use: the LAS downloaded (resumable), its
     ground class (2) gridded by PDAL at 2 m (inverse distance, 4 cells), the LAS deleted. A failure leaves nothing behind."""
@@ -362,9 +400,9 @@ def _las_dem(url):
                 {"type": "writers.gdal", "filename": f"{td}/g.tif", "resolution": 6.56168, "output_type": "idw", "window_size": 4,
                  "data_type": "float32", "nodata": NODATA, "bounds": f"([{x0},{x0 + n * 6.56168}],[{y1 - n * 6.56168},{y1}])",
                  "gdalopts": "COMPRESS=DEFLATE,TILED=YES"}]
-        r = subprocess.run([PDAL, "pipeline", "--stdin"], input=json.dumps(pipe), text=True, capture_output=True, timeout=7200)
-        if r.returncode != 0 or not os.path.exists(f"{td}/g.tif"):
-            raise rasterio.errors.RasterioIOError(f"{key}/{name}: pdal {(r.stderr or r.stdout).strip()[-120:]}")
+        rc, txt = run_pdal(pipe, PDAL_CAP_LAS_S, tries=1)
+        if rc != 0 or not os.path.exists(f"{td}/g.tif"):
+            raise rasterio.errors.RasterioIOError(f"{key}/{name}: pdal {txt.strip()[-120:]}")
         os.replace(f"{td}/g.tif", out)
     return out
 
@@ -628,16 +666,12 @@ def _fetch_pc(url, have, miss):
                 {"type": "writers.gdal", "filename": out, "resolution": PC_RES, "output_type": "idw", "window_size": 4,
                  "bounds": f"([{x0},{x0 + PC_TILE - 0.001}],[{y1 - PC_TILE},{y1 - 0.001}])", "data_type": "float32",
                  "nodata": NODATA}]
-        for k in range(3):   # S3 drops a read now and then ("Could not read from ..."): tried again twice
-            r = subprocess.run([PDAL, "pipeline", "--stdin"], input=json.dumps(pipe), text=True, capture_output=True,
-                               timeout=1800)
-            if r.returncode == 0 or "could not read" not in (r.stderr + r.stdout).lower():
-                break
-            time.sleep(5 * (k + 1))
-        if r.returncode != 0 and "no points" not in (r.stderr + r.stdout).lower():
-            raise RuntimeError(f"pdal: {(r.stderr or r.stdout).strip()[-160:]}")
+        # S3 drops a read now and then ("Could not read from ..."): tried again twice; a hung reader: once more
+        rc, txt = run_pdal(pipe, PDAL_CAP_PC_S)
+        if rc != 0 and "no points" not in txt.lower():
+            raise RuntimeError(f"pdal: {txt.strip()[-160:]}")
         g = np.full((n, n), NODATA, np.float32)
-        if r.returncode == 0 and os.path.exists(out):
+        if rc == 0 and os.path.exists(out):
             with rasterio.open(out) as s:
                 a = s.read(1).astype(np.float32)
             g[:a.shape[0], :a.shape[1]] = a[:n, :n]
@@ -1261,15 +1295,10 @@ def _fetch_noaa_pc(url, have, miss):
                      {"type": "writers.gdal", "filename": out, "resolution": PC_RES, "output_type": "idw", "window_size": 4,
                       "bounds": f"([{x0},{x0 + PC_TILE - 0.001}],[{y1 - PC_TILE},{y1 - 0.001}])", "data_type": "float32",
                       "nodata": NODATA}]
-            for k in range(3):
-                r = subprocess.run([PDAL, "pipeline", "--stdin"], input=json.dumps(pipe), text=True, capture_output=True,
-                                   timeout=3600)
-                if r.returncode == 0 or "could not read" not in (r.stderr + r.stdout).lower():
-                    break
-                time.sleep(5 * (k + 1))
-            if r.returncode != 0 and "no points" not in (r.stderr + r.stdout).lower():
-                raise RuntimeError(f"pdal: {(r.stderr or r.stdout).strip()[-160:]}")
-            if r.returncode == 0 and os.path.exists(out):
+            rc, txt = run_pdal(pipe, PDAL_CAP_NOAA_S)
+            if rc != 0 and "no points" not in txt.lower():
+                raise RuntimeError(f"pdal: {txt.strip()[-160:]}")
+            if rc == 0 and os.path.exists(out):
                 with rasterio.open(out) as s_:
                     a = s_.read(1).astype(np.float32)
                 g[:a.shape[0], :a.shape[1]] = a[:n, :n]

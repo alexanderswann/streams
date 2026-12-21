@@ -84,7 +84,7 @@ else
 fi
 
 # one memory-heavy step at a time: two run_mid.sh side by side, with stand-in steps; their 05e_trace_lines must not overlap
-# (05e takes the hydrology lock, as 03 and 03b do; 2026-12-02)
+# (05e takes the hydrology lock itself for its trace, hydropylock.py, as 03 and 03b take it from the driver; 2026-12-21)
 if [[ -x $R/.venv/bin/python ]]; then
   M=$T/mid; mkdir -p $M/scripts $M/data $M/.venv/bin
   ln -s ${R}/.venv/bin/python $M/.venv/bin/python
@@ -93,13 +93,16 @@ if [[ -x $R/.venv/bin/python ]]; then
   printf '%s\n' 'import os' 'REGIONS = {"r1": {}}' 'LONG_TRAIL = None' > $M/scripts/config.py
   for s_ in 02f_known_falls 02b_download_flow 05d_lakes lake_bathymetry 02h_buried_inputs 05_score 02g_greenness \
             05c_drainages 05b_flow 02d_trails 02e_access; do print -r -- 'pass' > $M/scripts/$s_.py; done
+  cp $R/scripts/hydropylock.py $M/scripts/
   cat > $M/scripts/05e_trace_lines.py <<'PY'
-import os, time
-with open(os.path.join("..", "data", "trace_times"), "a") as f:
-    f.write(f"start {time.time():.3f}\n")
-time.sleep(8)
-with open(os.path.join("..", "data", "trace_times"), "a") as f:
-    f.write(f"end {time.time():.3f}\n")
+import os, time, hydropylock
+time.sleep(3)                                  # (a download phase: no lock)
+with hydropylock.exclusive():
+    with open(os.path.join("..", "data", "trace_times"), "a") as f:
+        f.write(f"start {time.time():.3f}\n")
+    time.sleep(8)
+    with open(os.path.join("..", "data", "trace_times"), "a") as f:
+        f.write(f"end {time.time():.3f}\n")
 PY
   BUILDSLOT_DIR=$T/slots3 BUILDSLOT_POLL=1 zsh $M/scripts/run_mid.sh m1 > /dev/null 2>&1 & p1=$!
   BUILDSLOT_DIR=$T/slots3 BUILDSLOT_POLL=1 zsh $M/scripts/run_mid.sh m2 > /dev/null 2>&1 & p2=$!

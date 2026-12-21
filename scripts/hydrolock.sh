@@ -17,9 +17,11 @@ HYDRO_LOCK=../data/.hydro.lock          # slot 1; slot n is $HYDRO_LOCK.n
 # (05e_trace_lines, ~10 GB) takes every slot, in order, so it still runs alone. A chain that has just let a slot go
 # waits its turn behind a chain already waiting (before, the driver of a map with many boxes took the lock back at
 # once after each box, and another map's 03 waited for all of them: the laptop's feather_yuba, 2026-12-17).
-HYDRO_SLOTS=${HYDRO_SLOTS:-1}
+export HYDRO_SLOTS=${HYDRO_SLOTS:-1}      # (exported: hydropylock.py reads it)
 HYDRO_MIN_FREE_GB=${HYDRO_MIN_FREE_GB:-14}
-HYDRO_EXCLUSIVE=(05e_trace_lines)
+# (05e_trace_lines took every slot for its whole run until 2026-12-21; it now takes them itself, for its trace only:
+# hydropylock.py. A script listed here still runs alone for all of it.)
+HYDRO_EXCLUSIVE=()
 _hl_dirs=()
 _hl_job=
 _hl_gave=0

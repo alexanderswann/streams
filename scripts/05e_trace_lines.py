@@ -39,7 +39,7 @@ if sys.platform.startswith("linux") and "MALLOC_ARENA_MAX" not in os.environ:
 import numpy as np, pandas as pd, geopandas as gpd, shapely, pyogrio
 from shapely.geometry import box
 from config import REGIONS, MAP_OUT, RAW_ROOT, SHARED, SHARED_DERIVED, NATIONAL, EPSG, CRS, AREA
-import lakelidar, lidarshare, lidarstore, tracelines, tracework, netfetch
+import lakelidar, lidarshare, lidarstore, tracelines, tracework, netfetch, hydropylock
 
 RULES = "tracelines v2 2026-12-01 (across-line floor, NHD basins)"   # change it to trace every reach again
 # (a newer survey over a reach traces it again by itself: the catalogue's newest survey is kept with each trace)
@@ -246,6 +246,12 @@ if todo and store is not None:
         return out
 
     def run(idx):
+        # the trace holds ~10 GB: it alone takes the hydrology lock (hydropylock.py), not the downloads between traces
+        # (2026-12-21: the whole step held it, about 10 h on or_cascades, and every other map's 03 and 03b waited)
+        with hydropylock.exclusive("05e_trace_lines"):
+            _run(idx)
+
+    def _run(idx):
         # neighbours together (they read the same tile blocks): sorted along a 2.5 km grid, dealt in runs of 50
         mid = shapely.line_interpolate_point(L[idx], 0.5, normalized=True)
         order = np.lexsort((shapely.get_x(mid) // 2500, shapely.get_y(mid) // 2500))
