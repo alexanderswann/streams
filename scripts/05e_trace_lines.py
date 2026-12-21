@@ -158,6 +158,15 @@ todo = [i for i in need_lidar if key[i] not in kept_old
 if os.environ.get("TRACE_ONLY"):            # a test: only the reaches whose sid matches (e.g. a range's "tellico:")
     import re
     todo = [i for i in todo if re.match(os.environ["TRACE_ONLY"], sc.sid.values[i])]
+# reaches whose newer point cloud could not be read last build (its tiles failed or had not all arrived: the DEM's trace
+# was kept), tried again now although their trace is kept (2026-12-21: lexington_va's s2892/s2899/s4042 stayed on
+# VA_West_Chesapeake_B1_2017 under VA_Central_D24's 2025 point cloud, whose tiles reached the store after the choice)
+PENDING = f"{SHARED_DERIVED}/pc_pending.json"
+pending = set(json.load(open(PENDING))) if os.path.exists(PENDING) else set()
+_td = set(todo)
+repick = [i for i in need_lidar if i not in _td and key[i] in pending and key[i] in kept_old
+          and not sv_old.get(key[i], "PC:").startswith("PC:") and not (offline or lidarstore.STORE_ONLY)
+          and not os.environ.get("TRACE_ONLY")]
 n_stale = sum(stale(i) for i in todo)
 print(f"traced before with the same inputs: {sum(key[i] in kept_old for i in range(len(L)))} ({n_stale} of them "
       f"under a newer survey now); to trace: {len(todo)}; newest survey by source: "
@@ -169,7 +178,7 @@ if todo and cat is None:
 if todo and store is None and cat is not None:
     note.append(f"the lidar store {lidarstore.STORE} is not there (the external drive unplugged?): nothing was "
                 f"downloaded or written elsewhere")
-elif todo and cat is not None and store is not None:
+elif (todo or repick) and cat is not None and store is not None:
     def windows(i):
         g = L[i]
         n_ch = max(1, int(np.ceil((g.length - P["OVERLAP"]) / (P["CHUNK"] - P["OVERLAP"]))))
@@ -194,7 +203,7 @@ elif todo and cat is not None and store is not None:
     def fetch_all(miss, t0):
         from concurrent.futures import ThreadPoolExecutor
         import threading
-        fails, got, stop, lock = [], [0], [None], threading.Lock()
+        fails, got, stop, lock, bad = [], [0], [None], threading.Lock(), []
         n_all, done_ = sum(len(b) for b in miss.values()), [0]
         def tick():                                   # a line every 500 blocks: a long download is seen to move
             with lock:
@@ -216,10 +225,17 @@ elif todo and cat is not None and store is not None:
                     got[0] += n_
             except Exception as ex:               # noqa: BLE001  a tile not downloaded: its reaches keep their line
                 fails.append(f"{os.path.basename(u)}: {str(ex)[:80]}")
+                bad.append(u)
                 if len(fails) >= 8 and got[0] == 0:
                     stop[0] = "no tile could be downloaded (network down?)"
         with ThreadPoolExecutor(6) as ex_:
             list(ex_.map(one, sorted(miss)))
+        if fails and not stop[0]:                 # a tile that failed is tried once more after the rest (a hung reader, an S3 blip)
+            again = sorted(bad)
+            fails.clear()
+            bad.clear()
+            with ThreadPoolExecutor(6) as ex_:
+                list(ex_.map(one, again))
         print(f"lidar downloaded: {got[0]} blocks in {time.time() - t0:.0f} s; {len(fails)} tiles failed"
               + (f" ({'; '.join(fails[:3])})" if fails else ""), flush=True)
         if stop[0]:
@@ -228,11 +244,12 @@ elif todo and cat is not None and store is not None:
             note.append(f"{len(fails)} lidar tiles not downloaded")
     if offline:
         note.append("offline (NET_FAIL=1): no lidar downloaded")
-    download(todo)
+    if todo:
+        download(todo)
 
 # ---- trace (reading only the store) ----
 res, raws = {}, {}      # raws: each traced reach's whole lidar path (WKB), kept in RAW
-if todo and store is not None:
+if (todo or repick) and store is not None:
     roads_u = roads.geometry.values
     water_u = water.values
 
@@ -290,7 +307,8 @@ if todo and store is not None:
                 res.update({i: (kp, shapely.from_wkb(w)) for i, kp, w, _ in out})
                 raws.update({i: rw for i, _, _, rw in out if rw is not None})
         print(f"traced {len(idx)} reaches in {time.time() - t0:.0f} s", flush=True)
-    run(todo)
+    if todo:
+        run(todo)
     # the 1 m product's gaps (no tile, or no ground inside its tiles): those reaches once more, with the gap fill's
     # blocks (USGS OPR and NOAA surveys) downloaded for them
     gaps = [i for i in todo if res.get(i, ("",))[0] == "no_lidar"]
@@ -332,8 +350,11 @@ if todo and store is not None:
 
 # ---- a point cloud newer than the DEM a reach was read from (2026-12-10): gridded and the reach traced again ----
 pc_sv = {}
-if todo and store is not None and cat is not None and not offline and lidarstore.pdal_ok():
-    cand = [i for i in todo if res.get(i, ("",))[0] in ("traced", "same") and unit_year.get(sv[i], 0) > 0]
+pc_left = set()                    # keys of reaches under a newer point cloud that could not be read this build
+if (todo or repick) and store is not None and cat is not None and not offline and lidarstore.pdal_ok():
+    cand_y = {i: unit_year.get(sv[i], 0) for i in todo if res.get(i, ("",))[0] in ("traced", "same")}
+    cand_y.update({i: unit_year.get(sv_old.get(key[i], ""), 0) for i in repick})
+    cand = [i for i, y in cand_y.items() if y > 0]
     if cand:
         wins, who = [], []
         for i in cand:
@@ -341,28 +362,45 @@ if todo and store is not None and cat is not None and not offline and lidarstore
                 wins.append(w); who.append(i)
         try:
             t0 = time.time()
-            cat, need = lidarstore.add_point_clouds(cat, EPSG, wins, f"{SHARED}/cache", newer_than=[unit_year[sv[i]] for i in who])
+            cat, need = lidarstore.add_point_clouds(cat, EPSG, wins, f"{SHARED}/cache", newer_than=[cand_y[i] for i in who])
             redo = sorted({who[k] for k in cat.pc_unit_of})
             miss = {u: b - lidarstore.held(u) for u, b in need.items()}
             miss = {u: b for u, b in miss.items() if b}
-            print(f"newer point clouds: {len(redo)} reaches under a point cloud {lidarstore.PC_NEWER_BY}+ years newer than their DEM; "
+            print(f"newer point clouds: {len(redo)} reaches under a point cloud {lidarstore.PC_NEWER_BY}+ years newer than their DEM"
+                  f" ({len([i for i in redo if i in repick])} of them kept from before, tried again); "
                   f"{sum(len(b) for b in miss.values())} blocks to grid ({time.time() - t0:.0f} s to plan)", flush=True)
             if redo:
                 if miss:
                     fetch_all(miss, t0)
-                before = {i: res[i] for i in redo}
+                before = {i: res.get(i) for i in redo}
                 before_raw = {i: raws.get(i) for i in redo}
                 run(redo)
                 for i in redo:
                     if res.get(i, ("",))[0] not in ("traced", "same"):
-                        res[i] = before[i]                 # no ground in the point cloud there: the DEM's trace stays
+                        pc_left.add(key[i])
+                        if before[i] is None:
+                            res.pop(i, None)               # (a kept one: its earlier trace stays)
+                        else:
+                            res[i] = before[i]             # no ground in the point cloud there: the DEM's trace stays
                         raws.pop(i, None)                  # (and its raw path: the rejected attempt's is not kept)
                         if before_raw[i] is not None:
                             raws[i] = before_raw[i]
                     else:
                         pc_sv[i] = cat.pc_unit_of[next(k for k in cat.pc_unit_of if who[k] == i)]
+                if pc_left:
+                    msg = (f"{len(pc_left)} of {len(redo)} reaches under a newer point cloud kept their DEM trace "
+                           f"(its tiles missing or without ground there); tried again next build")
+                    print(f"NOTE: {msg}", flush=True)
+                    note.append(msg)
         except Exception as ex:                           # noqa: BLE001  the DEM's traces stay
             note.append(f"newer point clouds not read ({type(ex).__name__}: {str(ex)[:80]})")
+            pc_left = set(pending)                        # (and those waiting stay waiting)
+    try:
+        os.makedirs(SHARED_DERIVED, exist_ok=True)
+        json.dump(sorted(pc_left), open(PENDING + ".tmp", "w"))
+        os.replace(PENDING + ".tmp", PENDING)
+    except OSError:
+        pass
 for i_, nm_ in pc_sv.items():
     sv[i_] = nm_
 
