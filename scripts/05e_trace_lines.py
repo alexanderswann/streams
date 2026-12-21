@@ -162,7 +162,14 @@ if os.environ.get("TRACE_ONLY"):            # a test: only the reaches whose sid
 # was kept), tried again now although their trace is kept (2026-12-21: lexington_va's s2892/s2899/s4042 stayed on
 # VA_West_Chesapeake_B1_2017 under VA_Central_D24's 2025 point cloud, whose tiles reached the store after the choice)
 PENDING = f"{SHARED_DERIVED}/pc_pending.json"
-pending = set(json.load(open(PENDING))) if os.path.exists(PENDING) else set()
+if os.path.exists(PENDING):
+    pending = set(json.load(open(PENDING)))
+else:           # a map built before this list existed: once, every kept trace from a DEM survey is looked at (the pass below
+    # keeps those a newer point cloud or survey now covers, and writes the list of those it could not read)
+    pending = {key[i] for i in need_lidar if key[i] in kept_old and unit_year.get(sv_old.get(key[i], ""), 0) > 0}
+    if pending:
+        print(f"newer point clouds: no {os.path.basename(PENDING)} yet; the {len(pending)} reaches kept from a DEM survey "
+              f"are looked at once", flush=True)
 _td = set(todo)
 repick = [i for i in need_lidar if i not in _td and key[i] in pending and key[i] in kept_old
           and not sv_old.get(key[i], "PC:").startswith("PC:") and not (offline or lidarstore.STORE_ONLY)
