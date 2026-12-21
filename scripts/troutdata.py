@@ -424,6 +424,12 @@ def _ct_dated():
                 k -= 1
         name = " ".join(words[:k]).replace(" ,", ",").strip()
         tw = [x.strip() for x in " ".join(words[k:]).split(",") if x.strip()]
+        if not tw:
+            # every row of the report names its towns: none of them in this map's towns means the stretch lies
+            # outside the map, not that the report names no place (which _dated would read as the whole map:
+            # ne_ct 2026-12-21 put Oxford's Little River, Glastonbury's Roaring Brook and Kent's Tenmile River on
+            # eastern Connecticut's waters of those names, 165 reaches)
+            tw = ["(outside this map)"]
         water = re.sub(r"\s*[–-]\s*(?:TMA|TML|WTMA.*|CFW|TP|Trout Park|OPEN|Open)\b.*$", "", name).strip()
         mw = list(re.finditer(r"(?i)\b(?:brook|river|creek|stream|run|branch|fork|outlet|lake|pond|reservoir)\b", water))
         if mw:                               # the water's name ends at its last stream or lake word (not a town's)
