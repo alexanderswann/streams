@@ -107,9 +107,21 @@ def load(done):
         fp = f"{MAP_OUT}/context/fish_evidence.gpkg"
         if os.path.exists(fp):
             fe = gpd.read_file(fp).to_crs(lk.crs)
-            fe = fe[~fe.kind.isin(set(te.kind) | {"iNaturalist", "iNaturalist (GBIF)"})]
+            fe = fe[~fe.kind.isin({"iNaturalist", "iNaturalist (GBIF)"})]
             fe = fe[[not troutspecies.named(k_) for k_ in fe.kind]]
             sh = [[x for x in str(v).split(", ") if x and fishspecies.shown(x)] for v in fe.species]
+            # a sample the trout evidence already carries is not added again, but by sample and species, not by the kind
+            # of source: CT DEEP's electrofishing samples are in both files (the trout evidence keeps the stocked ones
+            # and a few others, labelled by kind "CT DEEP survey"), and cutting every sample of that kind dropped
+            # Mashapaug Pond's rainbow and brook trout (1992-2011), Beach Pond's brook trout, Roseland Lake's brown
+            # trout (ne_ct fish_recall 2026-12-21). A sample is dropped only where a trout record of its kind, year and
+            # place already names every species it shows.
+            had = {}
+            for k_, y_, g_, l_ in zip(te.kind, te.year, te.geometry.centroid, te.label):
+                had.setdefault((k_, y_ if pd.notna(y_) else 0, round(g_.x), round(g_.y)), set()).update(troutspecies.named(l_, "kokanee"))
+            sh = [x if set().union(set(), *[troutspecies.named(s_, "kokanee") for s_ in x])
+                  - had.get((k_, y_ if pd.notna(y_) else 0, round(g_.x), round(g_.y)), set()) else []
+                  for x, k_, y_, g_ in zip(sh, fe.kind, fe.year, fe.geometry.centroid)]
             fe = fe[[bool(x) for x in sh]].assign(label=[f"{k_} {int(y_) if pd.notna(y_) else ''}: {', '.join(x)}".replace("  ", " ")
                                                          for k_, y_, x in zip(fe.kind, fe.year, [x for x in sh if x])],
                                                   trout=True, lake=False)
