@@ -1973,12 +1973,21 @@ def _ma_cfr():
 
 
 RI_WATERS = "https://risegis.ri.gov/hosting/rest/services/RIDEM/surface_water/FeatureServer/0"
+# RIGIS's own copy of the same layer (RIDEM, "Rivers and Streams 24K", with the same Trout field) on ArcGIS Online: read
+# when risegis.ri.gov doesn't answer (it was down 2026-12-18 to 12-21 and ne_ct could not be built). Same 227 Trout = Yes lines.
+RI_WATERS_AGOL = "https://services2.arcgis.com/S8zZg9pg23JUEexQ/arcgis/rest/services/HYDRO_Rivers_and_Streams_24K/FeatureServer/0"
 def _ri():
     """RIDEM's rivers layer marks the trout-stocked ones (Trout = Yes): its stocked list (no dates; RIDEM's stocking
-    pages refuse automated reading)."""
+    pages refuse automated reading). The state's server first, RIGIS's copy on ArcGIS Online when it doesn't answer."""
     _west("RI")
     _ri_more()          # RIDEM's outdoor recreation map layers and press release
-    s = fetch("ri_trout_rivers", RI_WATERS, where="Trout = 'Yes'", fields="NAME")
+    try:
+        s = fetch("ri_trout_rivers", RI_WATERS, where="Trout = 'Yes'", fields="NAME")
+    except netfetch.NetworkDown:
+        raise
+    except (RuntimeError, requests.RequestException, KeyError, ValueError) as e:
+        print(f"NOTE: trout source ri_trout_rivers: risegis.ri.gov did not answer ({str(e)[:80]}); reading RIGIS's copy on ArcGIS Online")
+        s = fetch("ri_trout_rivers_agol", RI_WATERS_AGOL, where="Trout = 'Yes'", fields="NAME")
     if not len(s):
         return [], []
     _stocked(s, s.NAME, "RI", "a RIDEM trout-stocked river (RIDEM)")

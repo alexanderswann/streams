@@ -835,7 +835,8 @@ SOURCES = [
       "https://risegis.ri.gov/hosting/rest/services/RIDEM/surface_water/FeatureServer/0",
       "Rhode Island's rivers, with those it stocks with trout marked.",
       "Stocked water for the stocked-trout score.", "src:ri_trout", "No licence stated (checked 2026-12-03).", None,
-      "Rhode Island Department of Environmental Management", hosts=("risegis.ri.gov",)),
+      "Rhode Island Department of Environmental Management",
+      hosts=("risegis.ri.gov", "services2.arcgis.com/s8zzg9pg23jueexq")),   # (RIGIS's copy on ArcGIS Online, the fallback)
     S("md_dnr_stocking", "trout", "Maryland trout stocking", "Maryland Department of Natural Resources",
       "https://dnr.maryland.gov/fisheries/Pages/trout/stocking.aspx",
       "This year's trout stockings with the date, place, number and species, and the stocked places' lines; DNR's "
