@@ -458,7 +458,13 @@ def _drive_file(row, bbox):
         if os.path.isfile(path) and path.lower().endswith(".zip"):
             with zipfile.ZipFile(path) as z:
                 names = z.namelist()
-            gdb = next((n.split("/")[0] for n in names if n.split("/")[0].lower().endswith(".gdb")), None)
+            gdb = None                               # the .gdb folder, at the top or one folder down
+            for n in names:
+                parts = n.split("/")
+                k = next((j for j, x in enumerate(parts[:-1]) if x.lower().endswith(".gdb")), None)
+                if k is not None:
+                    gdb = "/".join(parts[:k + 1])
+                    break
             if gdb:
                 src = f"/vsizip/{path}/{gdb}"
             else:
