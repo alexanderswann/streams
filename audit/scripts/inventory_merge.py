@@ -49,13 +49,16 @@ CLAUDE_AGENTS = {"claude-user", "claudebot", "claude-web", "anthropic-ai"}
 ROBOTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "cache", "robots")
 
 
+_NO_ROBOTS = set()      # hosts that didn't answer in this run: asked once, not once per row
+
+
 def robots_text(host):
     """The host's robots.txt, fetched once (one plain request, no retry) and kept in audit/cache/robots/; None when it can't
     be read. INVENTORY_ROBOTS=0 uses only what is kept."""
     f = os.path.join(ROBOTS_DIR, re.sub(r"[^a-z0-9.-]", "_", host) + ".txt")
     if os.path.exists(f):
         return open(f, encoding="utf-8", errors="replace").read()
-    if os.environ.get("INVENTORY_ROBOTS") == "0":
+    if os.environ.get("INVENTORY_ROBOTS") == "0" or host in _NO_ROBOTS:
         return None
     import urllib.request
     os.makedirs(ROBOTS_DIR, exist_ok=True)
@@ -65,6 +68,8 @@ def robots_text(host):
         t = getattr(e, "code", None) in (404, 410) and "" or None      # no robots.txt = no refusal; any other failure is not kept
     if t is not None:
         open(f, "w", encoding="utf-8").write(t)
+    else:
+        _NO_ROBOTS.add(host)
     return t
 
 

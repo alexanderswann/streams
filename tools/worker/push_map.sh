@@ -6,14 +6,16 @@
 #   zsh ~/Fishing/tools/worker/push_map.sh <the Mac's ssh host> <area>
 # It stops, sending nothing, unless: this machine's build of <area> ended with exit 0 (data/worker_<area>.json;
 # ALLOW_FAILED=1 takes one whose steps ran and whose check failed); nothing of <area> still runs here; the code here is
-# the commit the build ran on, with no local changes, and equal to GitHub's (origin/main, or WORKER_BRANCH's).
+# the commit the build ran on, with no local changes, and equal to GitHub's (origin/main, or WORKER_BRANCH's); the
+# inputs no step downloads are as they were when the build started (data/worker_inputs_<area>.json).
 # What goes, as maps/<area>/ in the inbox, laid out like the project (paths from its root):
 #   data/raw/<area>/, data/derived/<area>/, output/<area>/
 #   data/outlines/<area>.* and <area>_*
 #   data/raw/_national/: the NHD and WBD files of the area's HU4 units, and every national file this build downloaded
 #     (the Mac downloads any other one it lacks, as every build does)
 #   data/{base,mid,late,checks}_<area>.log, data/worker_<area>.json, audit/tables/build_<area>/
-#   MANIFEST.json, sent last: the commit, the branch, the build record, and every file's size and sha256
+#   MANIFEST.json, sent last: the commit, the branch, the build record, every file's size and sha256, and the sha256
+#     of the inputs no step downloads (tools/worker/inputs.txt) as the build found them, for receive_map.sh's check
 # The files are staged as hard links in ~/fishing-outbox/maps/<area>/ (no space used) and sent in one rsync, which
 # deletes what an earlier push left there (the old MANIFEST.json included, so a half-arrived push never verifies).
 # The Mac's rsync is openrsync: protocol 29, and only options it has (-r -l -t --delete -R).
@@ -63,6 +65,15 @@ else
   fi
 fi
 for t_ in data/raw/$area data/derived/$area output/$area; do [[ -d $t_ ]] || fail+=("no $t_ here"); done
+# the inputs no step downloads (inputs.txt): their sha256 when the build started (build_map.sh), unchanged since
+if [[ ! -f data/worker_inputs_$area.json ]]; then
+  fail+=("no data/worker_inputs_$area.json: built without the inputs' checksums (an older build_map.sh); build again")
+else
+  ichk=$(mkdir -p $OUTBOX && $PY tools/worker/inputs.py hash tools/worker/inputs.txt $area > ${OUTBOX}/inputs_now_$area.json &&
+         $PY tools/worker/inputs.py compare data/worker_inputs_$area.json ${OUTBOX}/inputs_now_$area.json "at the build's start" now tools/worker/inputs.txt)
+  [[ $? == 0 ]] || fail+=("the inputs changed while it built: ${${(f)ichk}[1]}")
+  rm -f ${OUTBOX}/inputs_now_$area.json
+fi
 (( ${#fail} )) && { print -l -- "STOP, nothing sent:" ${fail/#/  - }; exit 1; }
 
 # ---- stage (hard links) and write the manifest
@@ -121,8 +132,10 @@ for d, ds, fs in os.walk(stage):
             for b in iter(lambda: fh.read(1 << 20), b""):
                 h.update(b)
         files[os.path.relpath(p, stage)] = [os.path.getsize(p), h.hexdigest()]
+inputs = json.load(open(f"{root}/data/worker_inputs_{area}.json"))     # sha256 of the inputs no step downloads
 man = dict(area=area, commit=rec["commit"], branch=branch, host=os.uname().nodename,
-           made=time.strftime("%Y-%m-%d %H:%M:%S"), record=rec, hu4=sorted(hu4s), files=dict(sorted(files.items())))
+           made=time.strftime("%Y-%m-%d %H:%M:%S"), record=rec, hu4=sorted(hu4s), inputs=inputs,
+           files=dict(sorted(files.items())))
 with open(os.path.join(os.path.dirname(os.path.dirname(stage)), f"MANIFEST_{area}.json"), "w") as f:
     json.dump(man, f, indent=0)
 gb = sum(v[0] for v in files.values()) / 1e9

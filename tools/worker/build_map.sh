@@ -87,6 +87,23 @@ for k in ~/.config/usgs/api_key ~/.config/fcc/bdc_api; do
   [[ -s $k ]] || echo "NOTE: no $k: the steps that need it run without it (slower USGS limits, or no cell coverage)"
 done
 [[ -n ${LIDAR_STORE:-} ]] && echo "lidar store $LIDAR_STORE" || echo "NOTE: LIDAR_STORE is unset (setup_worker.sh sets it)"
+# stored layers read from a file saved on the Mac's drive (stored.py DRIVE_FILES): here, the copy sync_inputs.sh makes
+[[ $OSTYPE == linux* ]] && export STORED_FILES=${STORED_FILES:-$HOME/fishing-stored-files}
+# the inputs no step downloads (inputs.txt), as the build is about to read them: their sha256 go with the map
+# (push_map.sh) and the Mac refuses it when its own differ (receive_map.sh); sync_inputs.sh copies them from the Mac
+$PY $R/tools/worker/inputs.py hash $R/tools/worker/inputs.txt $area > $R/data/worker_inputs_$area.json.tmp &&
+  mv $R/data/worker_inputs_$area.json.tmp $R/data/worker_inputs_$area.json || { echo "STOP: could not hash the inputs"; exit 1; }
+if [[ -f ~/.config/fishing/inputs_synced.json ]]; then
+  $PY - $R/data/worker_inputs_$area.json ~/.config/fishing/inputs_synced.json <<'PY'
+import json, sys
+now, syn = json.load(open(sys.argv[1])), json.load(open(sys.argv[2]))
+d = [k for k in now if k not in syn["files"] or syn["files"][k] != now[k]]
+print(f"inputs: verified equal to the Mac's at {syn['when']}" if not d else
+      f"NOTE: {len(d)} input(s) changed since sync_inputs.sh verified them ({syn['when']}), e.g. {d[0]}: the Mac will refuse this map unless they equal its own")
+PY
+else
+  echo "NOTE: the inputs were never verified against the Mac's here (sync_inputs.sh): the Mac refuses the map if they differ"
+fi
 
 state() {   # state <running|done|failed> [exit] [summary lines...]
   $PY - $R/data/worker_$area.json "$area" "$from" $commit "$t0s" "$1" "${2:-}" "$log" "${@:3}" <<'PY'

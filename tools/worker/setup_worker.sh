@@ -70,7 +70,7 @@ say "3. the project in $FISHING_ROOT (branch $BRANCH)"
 if [[ ! -d $FISHING_ROOT/.git ]]; then
   git clone -q --branch $BRANCH $REPO "$FISHING_ROOT"
 else
-  git -C "$FISHING_ROOT" fetch -q origin "$BRANCH:refs/remotes/origin/$BRANCH"
+  git -C "$FISHING_ROOT" fetch -q origin "${BRANCH}:refs/remotes/origin/${BRANCH}"
   if [[ -n $(git -C "$FISHING_ROOT" status --porcelain --untracked-files=no) ]]; then
     problems+=("$FISHING_ROOT has local changes: left as it is")
   elif [[ $(git -C "$FISHING_ROOT" rev-parse --abbrev-ref HEAD) != "$BRANCH" ]]; then

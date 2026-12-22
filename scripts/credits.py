@@ -2126,7 +2126,7 @@ def _parcel_layers():
               (f", as of {r['as_of']}" if r["as_of"] else "") + ".",
               "The owners' names of the private parcels beside the map's streams and lakes, in the land-ownership "
               "layer, where each popup names this source and its date. Never a mailing address, phone or e-mail.",
-              tuple("out:" + k for k in sorted(used.get(r["key"], ()))), r["licence"][:1].upper() + r["licence"][1:] + ".",
+              tuple("out:" + k for k in sorted(used.get(r["key"], ()))), (r["licence"][:1].upper() + r["licence"][1:]).replace("[DATE]", "the day each map was built") + ".",
               r["terms"] or None, f"{r['publisher']}, {r['name']}",
               hosts=tuple(h for h in (where(r["url"]), where(r["table"])) if h))
             for r in rows]

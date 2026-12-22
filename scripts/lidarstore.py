@@ -36,6 +36,7 @@ Until 2026-12-01 the prototype kept each reach's window as its own small file: o
                                   from the store (never the network)
 """
 import os, re, json, time, threading
+import userfiles       # the folder of files the user fetched by hand (USER_FETCHED)
 os.environ.setdefault("GDAL_DISABLE_READDIR_ON_OPEN", "EMPTY_DIR")
 os.environ.setdefault("CPL_VSIL_CURL_ALLOWED_EXTENSIONS", ".tif,.zip")
 os.environ.setdefault("GDAL_HTTP_MAX_RETRY", "5")
@@ -71,7 +72,7 @@ DG_TILE = 2048
 DG_BOX = (-124.8, 41.9, -116.4, 46.35)
 # files the user fetched by hand where a source is behind a form, key or bot block (playbook: needs_user):
 # <USER_FETCHED>/<state>/<source>_lidar*/<project>_<year>/*.tif|*.img, bare-earth rasters in any CRS
-USER_FETCHED = os.environ.get("USER_FETCHED", "/Users/mac/fishing-inbox/user-fetched")
+USER_FETCHED = userfiles.ROOT
 # ArcGIS ImageServers of bare-earth lidar DEMs, read like DOGAMI's mosaic (exportImage on the 2048 m grid) where a service's own
 # footprints hold ground: key -> (service URL, collection year, heights to metres, name). Added 2026-12-10 (elevation rows
 # v2): DWR's Oroville 2015 and State Water Project 2016 DEMs (feet), DGGS's Homer 2019 DTM (the Kenai's south edge, metres).
@@ -1018,8 +1019,10 @@ def ept_index(cache):
     home = f"{STORE}/_index" if store_ok() else cache
     os.makedirs(home, exist_ok=True)
     p = f"{home}/ept_index.json"
-    if os.path.exists(p) and time.time() - os.path.getmtime(p) < REFRESH_DAYS * 86400:
+    if os.path.exists(p) and (STORE_ONLY or time.time() - os.path.getmtime(p) < REFRESH_DAYS * 86400):
         return json.load(open(p))
+    if STORE_ONLY:
+        return []
 
     def refresh():
         names, tok = [], None
@@ -1162,11 +1165,13 @@ def noaa_pc_index(cache):
     home = f"{STORE}/_index" if store_ok() else cache
     os.makedirs(home, exist_ok=True)
     p = f"{home}/noaa_pc_index.json"
-    if os.path.exists(p) and time.time() - os.path.getmtime(p) < REFRESH_DAYS * 86400:
+    if os.path.exists(p) and (STORE_ONLY or time.time() - os.path.getmtime(p) < REFRESH_DAYS * 86400):
         try:
             return json.load(open(p))
         except ValueError:
             pass
+    if STORE_ONLY:
+        return []
 
     def refresh():
         r = netfetch.fetch("GET", f"{NOAA}/{NOAA_PC}/stac/catalog.json", timeout=120)
@@ -1377,9 +1382,12 @@ def add_point_clouds(cat, crs, windows, cache, newer_than=None):
                     if STORE_ONLY and not os.path.exists(path_of(url)):
                         continue
                     b = blocks_for(tile_meta(url), mb, bs=PC_BLOCK)
+                    if STORE_ONLY:          # only blocks on disk count: a tile without them must not hide an older survey
+                        b &= held(url)
                     tb = (max(mb[0], ix * PC_TILE), max(mb[1], iy * PC_TILE),
                           min(mb[2], (ix + 1) * PC_TILE), min(mb[3], (iy + 1) * PC_TILE))
-                    if b and (noaa_pc_has_tiles(nm, tb) if nm.startswith("noaa-") else ept_has_points(nm, tb)):
+                    # (store-only: the has-points checks read indexes over the network, and a held block was gridded from points)
+                    if b and (STORE_ONLY or (noaa_pc_has_tiles(nm, tb) if nm.startswith("noaa-") else ept_has_points(nm, tb))):
                         mine[url] = (b, (nm, ix, iy))
             if not mine or all(_empty(u, b) for u, (b, _) in mine.items()):
                 continue                            # no points there, or gridded before with no ground: the next survey

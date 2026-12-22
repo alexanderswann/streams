@@ -95,6 +95,7 @@ earlier download, with a dated NOTE, and its records' labels and its waters' des
 (netfetch.py); only a source never downloaded is left out (_try) or stops the step.
 """
 from urllib.parse import urlparse
+import userfiles       # the folder of files the user fetched by hand (USER_FETCHED)
 import glob, os, io, re, html, time, datetime as dt, requests, shapely, numpy as np, pandas as pd, geopandas as gpd
 from shapely.geometry import box
 from config import REGIONS, CRS, EPSG, SHARED, NATIONAL, ROOT, has
@@ -2427,6 +2428,17 @@ def _nh():
 
 
 KY_MAPS = {2025: "1w2nRfFaOcYg6aY_6AD8BuiceufgpK1k", 2024: "16l089BVyi0jcsaL1OZ_vuAOvl32-Kvo"}
+def _user_kml(key, name):
+    """A Google My Map the user saved as KML (www.google.com refuses Claude's agents: never fetched). Inside
+    netfetch.last_good, the error leaves the copy kept on disk in use."""
+    import surveyfiles
+    f = surveyfiles.user_file(key, name.lower())
+    if not f:
+        raise FileNotFoundError(f"{name}: a file for the user to download into {surveyfiles.INBOX}/*/{key}/")
+    with open(f, encoding="utf-8") as fh:
+        return fh.read()
+
+
 def _ky():
     """KDFWR's fish stocking maps (a public Google My Maps a year: each stocking site with the year's number of each
     species, every species; its dated monthly trout pages refuse automated reading), the newest years: trout sites
@@ -2439,12 +2451,11 @@ def _ky():
             continue
         key = f"ky-stocking-{y}"
         try:
-            d = netfetch.fresh_copy(key, 30) or netfetch.last_good(key, lambda mid=mid: {"kml": netfetch.get(
-                f"https://www.google.com/maps/d/kml?mid={mid}&forcekml=1", headers=UA, timeout=(20, 180)).text},
-                f"KDFWR's stocking map ({y})")
+            d = netfetch.fresh_copy(key, 30) or netfetch.last_good(
+                key, lambda mid=mid: {"kml": _user_kml("ky_stocking", f"{mid}.kml")}, f"KDFWR's stocking map ({y})")
         except netfetch.NetworkDown:
             raise
-        except (requests.RequestException, ValueError) as e:
+        except (requests.RequestException, ValueError, OSError) as e:
             print(f"NOTE: KDFWR's stocking map for {y} not read ({netfetch._short(e)})")
             continue
         ns = {"k": "http://www.opengis.net/kml/2.2"}
@@ -2687,7 +2698,7 @@ def _or_more():
     return [], []
 
 
-NC_BKT_GENETICS = "/Users/mac/fishing-inbox/user-fetched/NC/brook-genetics"
+NC_BKT_GENETICS = f"{userfiles.ROOT}/NC/brook-genetics"
 def _nc_genetics():
     """North Carolina: 406 wild brook trout populations sampled for genetics, 1998-2016 (NCWRC and USGS; ScienceBase
     item 5a6795dbe4b06e28e9c56af5, whose robots.txt bars Claude's agents: the user saves its CSV in NC_BKT_GENETICS
@@ -3616,7 +3627,7 @@ def _nc_dated():
     dates up to today, each water on NHD's lines of its name in its county. The report's PDF runs some words together
     ("LINVILLERIVER"): a name is matched to NHD's spelling without spaces."""
     # (ncpaws.org's robots.txt refuses Claude's agents by name: read from the file the user saves)
-    fs = sorted(glob.glob("/Users/mac/fishing-inbox/user-fetched/NC/stocking-schedule/*.pdf"), key=os.path.getmtime)
+    fs = sorted(glob.glob(f"{userfiles.ROOT}/NC/stocking-schedule/*.pdf"), key=os.path.getmtime)
     if not fs:
         return []
     import pypdf
@@ -4306,8 +4317,7 @@ def _odfw_sites():
     def fetch():
         out = []
         for mid in ODFW_SITES:
-            t = netfetch.fetch("GET", f"https://www.google.com/maps/d/kml?mid={mid}&forcekml=1", headers=UA,
-                               timeout=(20, 180)).text
+            t = _user_kml("odfw_stocking_sites", f"{mid}.kml")
             for pm in re.findall(r"<Placemark>(.*?)</Placemark>", t, re.S):
                 n = re.search(r"<name>(.*?)</name>", pm, re.S)
                 c = re.search(r"<Point>\s*<coordinates>\s*([-\d.]+),([-\d.]+)", pm, re.S)
@@ -4322,7 +4332,7 @@ def _odfw_sites():
             "odfw-stocking-sites-2", fetch, "ODFW's trout stocking sites")
     except netfetch.NetworkDown:
         raise
-    except (RuntimeError, requests.RequestException, ValueError):
+    except (RuntimeError, requests.RequestException, ValueError, OSError):
         return []
 
 

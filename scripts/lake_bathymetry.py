@@ -179,15 +179,16 @@ def usgs_little_rock(lk, bounds_ll):
     """(contour rows, {lid: depth facts}) from USGS's multibeam survey of Little Rock Reservoir (8-9 Feb 2022; ScienceBase
     doi:10.5066/P9BQW35E): a 1 m grid of bed elevation, ft NAVD88, UTM 11N NAD83, merged with lidar above the water.
     Depth is taken below the lake's own lidar water level (here 3,273 ft, the spillway crest), cell by cell."""
-    if not os.path.exists(LR_CSV):
-        os.makedirs(os.path.dirname(LR_CSV), exist_ok=True)
-        with netfetch.get(LR_URL, stream=True, timeout=1200, headers={"User-Agent": "stream-analysis/0.1 (personal GIS project)"}) as r:
-            r.raise_for_status()
-            with open(LR_CSV + ".part", "wb") as f:
-                for chunk in r.iter_content(1 << 20):
-                    f.write(chunk)
-        os.replace(LR_CSV + ".part", LR_CSV)
-    t = pd.read_csv(LR_CSV, header=0, names=["x", "y", "z"], dtype="float64")
+    path = LR_CSV
+    if not os.path.exists(path):      # www.sciencebase.gov refuses Claude's agents: only the user's copy, never fetched
+        import surveyfiles
+        path = surveyfiles.user_file("usgs_little_rock", ".csv")
+    if not path:
+        import userfiles
+        print(f"NOTE: bathymetry: Little Rock Reservoir's USGS survey left out: a file for the user to download into "
+              f"{userfiles.ROOT}/ca/usgs_little_rock/: {LR_URL}")
+        return [], {}
+    t = pd.read_csv(path, header=0, names=["x", "y", "z"], dtype="float64")
     x0, y1 = t.x.min(), t.y.max()
     col = np.rint(t.x.values - x0).astype(int)
     row = np.rint(y1 - t.y.values).astype(int)

@@ -9,6 +9,10 @@
 #   - every file it lists is there with its size and sha256, and nothing else is (a push still arriving, or one that
 #     broke off, fails here);
 #   - no rsync is receiving right now.
+#   - the inputs no build step downloads (tools/worker/inputs.txt at that commit; sync_inputs.sh copies them to the
+#     laptop) were, when the laptop's build started, byte for byte the Mac's now: every file's sha256 (inputs.py; the
+#     Mac's own are hashed here, cached by size and time in ~/.cache/fishing). A map built from other inputs is refused.
+#     INPUTS_UNCHECKED=1 skips this, loudly, only for a push that carries no checksums (a build on a commit before them).
 # The clone root: when it doesn't exist, made with scripts/baseline.sh clone from the newest pub_* baseline (BASELINE
 # names another); when it does, it must be a scratch root (its own scripts/, data/, output/, outside the project) with
 # nothing building in it. Its scripts/ become the manifest commit's tree (the code that made the data).
@@ -20,7 +24,7 @@
 #   the logs and data/worker_<area>.json -> data/; audit/tables/build_<area>/ and MANIFEST.json -> worker_checks/
 # The three trees are checked once more against the manifest (sizes) after the move; then the inbox's maps/<area>/ is
 # removed (what is left there: national files the clone already had). Last, the run_promote.sh map line. Mac only.
-#   env INBOX (default /Users/mac/fishing-inbox), EXPECT, BASELINE, ALLOW_FAILED=1
+#   env INBOX (default /Users/mac/fishing-inbox), EXPECT, BASELINE, ALLOW_FAILED=1, INPUTS_UNCHECKED=1
 set -u
 source ${0:a:h:h:h}/scripts/oscompat.sh       # os_cwd; FISHING_ROOT (/Users/mac/Fishing on the Mac)
 P=$FISHING_ROOT
@@ -43,12 +47,16 @@ if pgrep -f "rsync --server .*$INBOX" > /dev/null; then
   echo "note: a push is arriving (another map's); $area's manifest is there, so its files are checked as usual"
 fi
 want=$(git -C $P rev-parse --verify "${EXPECT:-main}^{commit}") || exit 1
+lst=$(os_mktemp_d receive_inputs)/inputs.txt
+git -C $P show ${want}:tools/worker/inputs.txt > $lst 2>/dev/null || : > $lst     # the list of the code that built it
+git -C $P show ${want}:data/stored_layers.csv > ${lst:h}/stored_layers.csv 2>/dev/null ||   # and the drive files it names
+  : > ${lst:h}/stored_layers.csv
 
 # ---- verify the inbox against its manifest
 echo "verifying $src"
-$PY - $src $area $want "${ALLOW_FAILED:-}" <<'PY' || { echo "STOP: the inbox's $area does not verify; nothing was changed"; exit 1; }
+$PY - $src $area $want "${ALLOW_FAILED:-}" $lst "${INPUTS_UNCHECKED:-}" ${0:a:h} <<'PY' || { rm -rf ${lst:h}; echo "STOP: the inbox's $area does not verify; nothing was changed"; exit 1; }
 import hashlib, json, os, sys
-src, area, want, allow = sys.argv[1:]
+src, area, want, allow, lst, unchecked, here = sys.argv[1:]
 fail = []
 try:
     man = json.load(open(os.path.join(src, "MANIFEST.json")))
@@ -94,12 +102,37 @@ for what, rows in (("missing", missing), ("not in the manifest", extra), ("size 
 for t in (f"data/raw/{area}", f"data/derived/{area}", f"output/{area}"):
     if not any(r.startswith(t + "/") for r in files):
         fail.append(f"no {t} in the push")
+# the inputs no build step downloads: the laptop's, when its build started, against the Mac's now
+listed = open(lst).read()
+if "inputs" not in man or not listed.strip():
+    why = "the push carries no input checksums" if "inputs" not in man else f"commit {want[:9]} has no tools/worker/inputs.txt"
+    if unchecked:
+        print(f"  NOTE INPUTS_UNCHECKED=1: {why}; this map's inputs were NOT compared with the Mac's")
+    else:
+        fail.append(f"{why}: its inputs can't be compared with the Mac's (INPUTS_UNCHECKED=1 takes it anyway)")
+else:
+    sys.path.insert(0, here)
+    import inputs
+    mac = inputs.hashes(listed, [area], open(os.path.join(os.path.dirname(lst), "stored_layers.csv")).read())
+    skip = inputs.copy_only(listed, [area])     # histories the builds add to: shown, not refused
+    diff = inputs.compare(man["inputs"], mac, "laptop", "Mac", skip=skip)
+    grown = [k for k in set(man["inputs"]) | set(mac) if k.startswith(skip) and man["inputs"].get(k, 0) != mac.get(k, 0)]
+    if grown:
+        print(f"  note: {len(grown)} file(s) of the histories the builds add to differ from the Mac's (copy-only; not refused)")
+    if diff:
+        fail.append(f"{len(diff)} input file(s) differ from the Mac's (sync_inputs.sh on the laptop, then build again):")
+        fail += [f"    {d}" for d in diff[:8]] + ([f"    ... {len(diff) - 8} more"] if len(diff) > 8 else [])
+    else:
+        n = [v for v in mac.values() if v]
+        print(f"  inputs: the laptop's equal the Mac's ({len(n)} files, {sum(v[0] for v in n) / 1e9:.2f} GB, sha256)")
 for m in fail:
     print(f"  FAIL {m}")
 if fail:
     sys.exit(1)
 print(f"  ok: {len(files)} files, {sum(v[0] for v in files.values()) / 1e9:.2f} GB, every size and sha256 as listed")
 PY
+
+rm -rf ${lst:h}
 
 # ---- the clone root
 if [[ ! -e $dest ]]; then
