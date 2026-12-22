@@ -1716,15 +1716,98 @@ def years_behind(cat, crs, lines, read):
     return out
 
 
+CHECK_HOURS = 12      # the sources' counts are asked at most this often a map (a kept list younger than REFRESH_DAYS)
+
+
+def source_counts(bounds_ll):
+    """How much each source lists over the box, from one small request each (no tile list read): {"opr": USGS OPR
+    products in the box, "noaa": datasets in NOAA's bucket, "dogami": DOGAMI surveys over the box}. A source that
+    doesn't answer is left out."""
+    import netfetch, re, lakelidar
+    w, s, e, n = bounds_ll
+    out = {}
+    try:
+        out["opr"] = int(lakelidar._get(lakelidar.TNM, datasets=OPR_DATASET, bbox=f"{w},{s},{e},{n}", max=1,
+                                        outputFormat="JSON").get("total"))
+    except Exception:                              # noqa: BLE001
+        pass
+    try:
+        names, tok = 0, None
+        while True:
+            r = netfetch.get(NOAA + "/", params={"list-type": 2, "prefix": "dem/", "delimiter": "/",
+                                                  **({"continuation-token": tok} if tok else {})}, timeout=60)
+            r.raise_for_status()
+            names += len(re.findall(r"<Prefix>dem/([^<]+)/</Prefix>", r.text))
+            m = re.search(r"<NextContinuationToken>([^<]+)</NextContinuationToken>", r.text)
+            if not m:
+                break
+            tok = m.group(1)
+        out["noaa"] = names
+    except Exception:                              # noqa: BLE001
+        pass
+    if not (e < DG_BOX[0] or w > DG_BOX[2] or n < DG_BOX[1] or s > DG_BOX[3]):
+        try:
+            r = netfetch.get(f"{DOGAMI}/query", timeout=60, params=dict(
+                where="Category = 1 AND Name NOT LIKE 'Ov%' AND ZOrder < 2050", geometry=f"{w},{s},{e},{n}",
+                geometryType="esriGeometryEnvelope", inSR=4326, spatialRel="esriSpatialRelIntersects",
+                returnCountOnly="true", f="json"))
+            r.raise_for_status()
+            out["dogami"] = int(r.json()["count"])
+        except Exception:                          # noqa: BLE001
+            pass
+    return out
+
+
+def more_fresh(bounds_ll, cache, p):
+    """Whether the kept lidar_more.json still lists what its sources list now (2026-12-21: a kept list hid a survey
+    published inside its 30 days for up to 30 days). The counts of its sources when it was made are kept beside it
+    (lidar_more_counts.json); asked again at most every CHECK_HOURS, a source that doesn't answer or an offline build
+    leaves the list as it is. A list with no counts kept (made before this) is made again once it is a day old.
+    (fresh, note or None)"""
+    pc = f"{cache}/lidar_more_counts.json"
+    try:
+        meta = json.load(open(pc))
+    except (OSError, ValueError):
+        meta = None
+    if meta is None:
+        if time.time() - os.path.getmtime(p) < 86400:
+            return True, None
+        if not source_counts(bounds_ll):
+            return True, None                      # (no source answers: the list as it is)
+        return False, "OPR and NOAA lidar lists: no source counts kept, made again"
+    if time.time() - meta.get("checked", 0) < CHECK_HOURS * 3600:
+        return True, None
+    now = source_counts(bounds_ll)
+    if not now:
+        return True, None                          # (nothing answered: offline, or every source down)
+    moved = {k: (meta.get("counts", {}).get(k), v) for k, v in now.items()
+             if k in meta.get("counts", {}) and meta["counts"][k] != v}
+    if moved:
+        return False, "lidar lists changed at their sources (" + ", ".join(f"{k} {a} -> {b}" for k, (a, b) in moved.items()) + "): made again"
+    meta["checked"] = time.time()
+    try:
+        with open(f"{pc}.{os.getpid()}.tmp", "w") as f:
+            json.dump(meta, f)
+        os.replace(f"{pc}.{os.getpid()}.tmp", pc)
+    except OSError:
+        pass
+    return True, None
+
+
 def more_tiles(bounds_ll, cache):
-    """OPR and NOAA tiles over the box (lidar_more.json, refreshed monthly; a refresh that fails keeps the last copy).
-    (rows, note or None)"""
+    """OPR and NOAA tiles over the box (lidar_more.json, kept while its sources list what they did when it was made,
+    and at most REFRESH_DAYS; a refresh that fails keeps the last copy). (rows, note or None)"""
     import netfetch
     p = f"{cache}/lidar_more.json"
-    if os.path.exists(p) and (STORE_ONLY or time.time() - os.path.getmtime(p) < REFRESH_DAYS * 86400
-                              and os.environ.get("REFRESH") != "1" and noaa_list_whole(cache)):
+    why = None
+    if os.path.exists(p) and STORE_ONLY:
         return json.load(open(p)), None
-    notes = []
+    if (os.path.exists(p) and time.time() - os.path.getmtime(p) < REFRESH_DAYS * 86400
+            and os.environ.get("REFRESH") != "1" and noaa_list_whole(cache)):
+        fresh, why = more_fresh(bounds_ll, cache, p)
+        if fresh:
+            return json.load(open(p)), None
+    notes = [why] if why else []
 
     def refresh():
         rows, failed = [], []
@@ -1745,6 +1828,12 @@ def more_tiles(bounds_ll, cache):
         with open(f"{p}.{os.getpid()}.tmp", "w") as f_:
             json.dump(rows, f_)
         os.replace(f"{p}.{os.getpid()}.tmp", p)
+        if not failed:                             # what the sources list now, for more_fresh
+            try:
+                with open(f"{cache}/lidar_more_counts.json", "w") as f_:
+                    json.dump(dict(counts=source_counts(bounds_ll), checked=time.time(), made=time.time()), f_)
+            except OSError:
+                pass
         if failed:                                 # a partial list: tried again on the next build
             old = time.time() - (REFRESH_DAYS + 1) * 86400
             os.utime(p, (old, old))
