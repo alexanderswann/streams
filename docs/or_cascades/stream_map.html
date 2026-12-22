@@ -304,13 +304,14 @@
     const t = p.fx.split(" ");
     const r = {W: num(t[0]), S: num(t[1]), wt: num(t[2]), cp: num(t[3]), sp: num(t[4]),
                nn: t[5] === "-" ? null : Number(t[5]) / 100, am: num(t[6]), bm: num(t[7]), gr: p.gr,
-               B: 1, H: 1, T: 1, Ch: 1, K: 1, C: null, A: null, brook: false, tw: false};
+               B: 1, H: 1, T: 1, Ch: 1, K: 1, Ac: 1, C: null, A: null, brook: false, tw: false};
     t.slice(8).forEach(k => {
       const v = Number(k.slice(1));
       if (k === "t") r.T = 1.2; else if (k === "c") r.Ch = 0.2; else if (k === "b") r.brook = true;
       else if (k === "d") { r.Ch = 0.2; r.chWhy = "nhd"; }        // channels.py: in NHD's canal areas
       else if (k === "u") { r.Ch = 0.2; r.chWhy = "buried"; }     // channels.py: under a city's streets
       else if (k === "x") r.K = 0.5;            // the warm-water gate (scoring.warm_factor)
+      else if (k === "a") r.Ac = 0.2;           // measured acid water (scoring.acid_factor, chemistry.py)
       else if (k === "w") r.tw = true; else if (k[0] === "B") r.B = v; else if (k[0] === "H") r.H = v;
       else if (k[0] === "C") r.C = v; else if (k[0] === "A") r.A = v; else if (k[0] === "G") r.gr = v;
       else if (k[0] === "N") r.nn = v;
@@ -327,7 +328,7 @@
     r.G = clip(1 - Math.max(Math.max(1 - r.gr, r.gr - r.gtop), 0) / 10);
     r.R = clip(((r.am == null ? 0 : r.am) + (r.bm == null ? 0 : r.bm)) / 120);
     r.habitat = 0.30 * r.S + 0.30 * r.thermal + 0.15 * r.G + 0.25 * r.R;
-    r.raw = 100 * r.W * r.habitat * r.B * r.T * r.H * r.Ch * r.K;
+    r.raw = 100 * r.W * r.habitat * r.B * r.T * r.H * r.Ch * r.K * r.Ac;
     r.x = Math.min(Math.max(r.raw, 0), 100);
     r.score = rint(r.x);
     return r;
@@ -374,6 +375,7 @@
       : r.chWhy === "buried" ? "buried under the city's streets (culvert or tunnel)" : "a built channel, by its name", r.Ch]);
     // the warm-water gate: summer water estimated at 74 °F or more, with no tailwater, trout survey or wild brook trout
     if (r.K !== 1) mult.push(["Warm water", `est. ${r.wt == null ? "?" : degf(r.wt)} in summer (see Heat)`, r.K]);
+    if (r.Ac !== 1) mult.push(["Acid water", "measured too acid for trout (pH under 5; see Flags)", r.Ac]);
     h += mult.map(([a, b, v]) => row(a, esc(b), times(v))).join("");
     const half = r.x * 2 === Math.round(r.x * 2) && r.x % 1 !== 0;
     h += row("Score", `${hab.toFixed(1)} ${mult.map(m => times(m[2])).join(" ")} = ${r.raw.toFixed(1)}` +
@@ -432,9 +434,20 @@
       `<div class="fsk">No remoteness here: stocked fish are put where people reach them.</div>`;
   }
   // the popup's stocked lines: the score (with its breakdown), what the agency says, and the delayed-harvest rule
+  // the next planned stocking and a current agency notice (06_map.py sn, sw): shown only while a planned date is still
+  // ahead of the viewer (today, in the viewer's own zone) and a notice is under 45 days old
+  const isoDay = d => { const z = n => String(n).padStart(2, "0"); return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()); };
+  const dayWords = s => new Date(s + "T12:00:00").toLocaleDateString("en-US", {month: "short", day: "numeric"});
+  function planRows(p) {
+    const now = new Date(), today = isoDay(now), old = isoDay(new Date(now.getTime() - 45 * 864e5));
+    const nx = (Array.isArray(p.sn) ? p.sn : []).filter(x => x && x[0] >= today)[0];
+    const nt = (Array.isArray(p.sw) ? p.sw : []).filter(x => x && x[0] >= old)[0];
+    return (nx ? `<tr class="nxr"><td>Next stocking</td><td>${esc(dayWords(nx[0]))}<div class="dm">${esc(nx[1])} (planned; dates can change)</div></td></tr>` : "") +
+      (nt ? `<tr class="ntr"><td>Notice</td><td class="warn">${esc(nt[2])}<div class="dm">${esc(dayWords(nt[0]))}: ${nt[3] && /^https:\/\//.test(nt[3]) ? `<a href="${esc(nt[3])}" target="_blank" rel="noopener">${esc(nt[1])}</a>` : esc(nt[1])}</div></td></tr>` : "");
+  }
   window.ssRow = function (p) {
     if (!p) return "";
-    const info = (p.st ? `<tr class="str"><td>Stocking</td><td>${esc(p.st)}${p.sf ? `<div class="dm">${esc(p.sf)}</div>` : ""}</td></tr>` : "") +
+    const info = planRows(p) + (p.st ? `<tr class="str"><td>Stocking</td><td>${esc(p.st)}${p.sf ? `<div class="dm">${esc(p.sf)}</div>` : ""}</td></tr>` : "") +
       (p.dh ? `<tr class="dhr"><td>Delayed harvest</td><td>${esc(p.dh.replace(/^Delayed harvest /, ""))}</td></tr>` : "");
     if (p.ss == null) return info;
     const r = ssParts(p), head = `<b class="fsn">${esc(p.ss)}</b> · stocked trout${r && r.dh ? ", delayed harvest" : ""}`;
@@ -512,7 +525,7 @@ const LAYER_ORDER = [
   // what the maps open with: streams, drainages, the long trail and lakes; the lakes' depths beside them
   "streams", "basins", "pct", "lakes", "lake_depth",
   // fishing
-  "best", "wild_trout_waters", "trout", "gauges", "springs",
+  "best", "wild_trout_waters", "trout", "gauges", "barriers", "springs",
   // falls and drops (one group): the known falls, then the drops from most to least like a fall
   "falls", "drop:matches mapped waterfall", "drop:unmapped waterfall-like step", "drop:unmapped short fall (big creek)",
   "drop:unmapped cascade", "drop:steep reach", "drop:dam / weir", "drop:likely DEM artifact",
@@ -548,7 +561,7 @@ function layerKey2d(name, LBL) {
                  ["best", /Best remote trout water/], ["closures", /Road closures/], ["closures-fire", /Fire closure areas/],
                  ["lake_depth", /Lake depth contours/], ["lakes", /Lakes:/], ["critical_habitat", /^Critical habitat/],
                  ["wilderness", /^Wilderness/], ["non_fs_land", /^Non-Forest-Service land/],
-                 ["springs", /Springs and seeps/], ["trailheads", /Approach start points/]];
+                 ["springs", /Springs and seeps/], ["barriers", /^Fish barriers/], ["trailheads", /Approach start points/]];
   const hit = fixed.find(([, re]) => re.test(text));
   return hit ? hit[0] : null;
 }
@@ -2305,7 +2318,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
   // ---- Map layers: the panel's pieces by purpose ----
   const GROUPS = [
     ["streams", "map", "Streams &amp; lakes", ["streams", "basins", "lakes", "lake_depth"]],
-    ["fish", "fish", "Fish", ["best", "wild_trout_waters", "trout", "gauges"]],
+    ["fish", "fish", "Fish", ["best", "wild_trout_waters", "trout", "gauges", "barriers"]],
     ["falls", "drop", "Waterfalls &amp; swimming", ["G:drops"]],
     ["access", "boot", "Getting there", ["pct", "G:trails", "G:roads", "closures", "closures-fire", "poi-th", "poi-pk", "poi-ac"]],
     ["land", "tree", "Land &amp; signal", ["land", "cpad_restricted", "non_fs_land", "wilderness", "fires", "bedrock", "cell"]],
@@ -2680,7 +2693,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       `<summary>${ss !== null ? `Stocked water: ${ss}` : "Stocked water"}<span class="v">${p.dh ? "delayed harvest" : ""}</span></summary><div><table></table></div>`) : null;
     if (stock) {
       if (ssb) $("div", stock).prepend(ssb);
-      [rowOf(tbl, "Stocking"), rowOf(tbl, "Delayed harvest")].filter(Boolean).forEach(r => $("table", stock).appendChild(r));
+      [rowOf(tbl, "Next stocking"), rowOf(tbl, "Notice"), rowOf(tbl, "Stocking"), rowOf(tbl, "Delayed harvest")].filter(Boolean).forEach(r => $("table", stock).appendChild(r));
       if (useS) stock.open = false;
     }
     const best = calr ? (($(".calh", calr) || {}).textContent || "").replace(/^Best time\s*/, "") : "";
@@ -2689,8 +2702,9 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       sec("Best time", esc(best), [calr]),
       sec("Getting there", "", [accRow, route]),
       sec("Water", "", [$("tr.spr", tbl), rowOf(tbl, "Summer flow") || rowOf(tbl, "NHD flow"), rowOf(tbl, "Sun"),
-                     rowOf(tbl, "Bedrock"), rowOf(tbl, "Drains")]),     // 11f_bedrock.py: the rock, and its limestone share
-      sec("Trout", "", [rowOf(tbl, "Trout"), rowOf(tbl, "Species")])];
+                     rowOf(tbl, "Bedrock"), rowOf(tbl, "Drains"), rowOf(tbl, "Soil")]),     // 11f_bedrock.py: the rock, and its limestone share
+      sec("Trout", "", [rowOf(tbl, "Trout"), rowOf(tbl, "Species"),
+                     rowOf(tbl, "Fish barrier downstream")])];      // 11g_barriers.py: the agencies' inventories
     if (fsr) fsr.remove();
     if (ssr) ssr.remove();
     warn.forEach(r => r.remove());
@@ -3166,9 +3180,11 @@ window.streamFilter = (function () {
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const on = () => !!(st.fish || st.sqmi || st.sqmax || st.cfs || st.cfsmax || st.sp);
-  // a reach has the chosen species: a record names it (the capital) or, unless "recorded only", a designation (small)
+  // a reach has the chosen species: a record on the reach names it (the capital), or, unless "recorded here only", a
+  // designation does (small) or a record reported nearby along like water does (06_map.py's "spn", spread.py)
   const recorded = (p, k) => (p.sp || "").includes(SPC[k]);
-  const hasSp = (p, k) => recorded(p, k) || (p.sp || "").includes(SPC[k].toLowerCase());
+  const nearby = (p, k) => (p.spn || "").split(",").some(t => t.split(":")[0] === SPC[k]);
+  const hasSp = (p, k) => recorded(p, k) || (p.sp || "").includes(SPC[k].toLowerCase()) || nearby(p, k);
   // ... a kind: its id in capitals (a record) or small (a designation) in "ssp"
   const recKd = (p, d) => (p.ssp || "").includes("," + d.toUpperCase());
   const hasKd = (p, d) => recKd(p, d) || (p.ssp || "").includes("," + d + ",");
@@ -3292,7 +3308,7 @@ window.streamFilter = (function () {
       sr.querySelectorAll(".sfk").forEach(k => { k.hidden = k.dataset.for !== st.sp; });      // the chosen one's kinds
       sr.querySelectorAll("button[data-kd]").forEach(t => t.setAttribute("aria-pressed", String(t.dataset.kd === st.kd)));
       const sv = sr.querySelector(".sfv");
-      sv.textContent = st.sp ? selName() + (st.rec ? ", recorded" : "") : "any";
+      sv.textContent = st.sp ? selName() + (st.rec ? ", recorded here" : "") : "any";
       sv.classList.toggle("any", !st.sp);
       sr.querySelector(".sfrec").hidden = !st.sp;
       sr.querySelector(".sfrec input").checked = st.rec;
@@ -3310,7 +3326,7 @@ window.streamFilter = (function () {
     }
     n.innerHTML = `Showing <b>${mi(kept)}</b> of ${mi(all)} mi of streams` +
       (st.sp && !(st.kd ? streamKd.has(st.kd) : streamSp.has(SPC[st.sp])) ? `<br>no stream here names ${nm}` :
-       st.sp && !st.rec && kept ? `<br>${nm}: recorded on ${mi(rec)} mi, designated only on ${mi(Math.max(0, kept - rec))}` :
+       st.sp && !st.rec && kept ? `<br>${nm}: recorded here on ${mi(rec)} mi, reported nearby or designated on ${mi(Math.max(0, kept - rec))}` :
        st.sp && st.rec && !kept ? `<br>no record names ${nm} on these streams` : "") +
       (nl ? `<br>${nm}${st.rec ? " recorded" : ""} in <b>${lakesWord(nl)}</b>; the other lakes dimmed` : "");
     note.querySelector(".sfnt").innerHTML = `<b>Streams filtered:</b> ${esc(words())}<br><span>${mi(kept)} of ${mi(all)} mi shown` +
@@ -3340,10 +3356,12 @@ window.streamFilter = (function () {
   function init(opts) {
     o = opts;
     Object.assign(st, parse(location.hash));
-    // the species some stream on this map has (a record or a designation naming it): only those are offered, and one in
+    // the species some stream on this map has (a record, a designation or a nearby report naming it): only those are offered, and one in
     // the link that none has is left out
     const seen = new Set();
-    (o.features || []).forEach(f => { for (const ch of (f.properties || {}).sp || "") seen.add(ch.toUpperCase()); });
+    (o.features || []).forEach(f => { const q = f.properties || {};
+      for (const ch of q.sp || "") if (/[A-Za-z]/.test(ch)) seen.add(ch.toUpperCase());
+      String(q.spn || "").split(",").forEach(t => { if (t) seen.add(t.split(":")[0]); }); });   // ... or reported nearby
     streamSp = new Set(seen);
     lakeSp = o.lakeSpecies || {};                      // the species the lakes name count as well (maplakes.py)
     Object.keys(lakeSp).forEach(c => seen.add(c));
@@ -3391,8 +3409,9 @@ window.streamFilter = (function () {
                 `<div class="sfc" role="group" aria-label="Which ${esc(SPN[k])}"><button type="button" data-kd="">Any</button>` +
                 kd.map(d => `<button type="button" data-kd="${d}" title="${esc(KINDS[d][2])}">${esc(KINDS[d][1][0].toUpperCase() +
                   KINDS[d][1].slice(1))}</button>`).join("") + `</div></div>` : ""; }).join("") : ""; }).join("") +
-        `<label class="sfrec" hidden><input type="checkbox"><span>Recorded only<small>a survey, a stocking or a ` +
-        `sighting names it here, not only a designated water or an agency's list of a lake's fish</small></span></label></div>` : "") +
+        `<label class="sfrec" hidden><input type="checkbox"><span>Recorded here only<small>a survey, a stocking, a ` +
+        `sighting names it on this water, not only nearby along the same water, a designated ` +
+        `water or an agency's list of a lake's fish</small></span></label></div>` : "") +
       `<div class="sfn"></div>`;
     o.section.insertBefore(el, o.section.firstChild);
     const fr = el.querySelector(".sfr[data-k=fish]"), fi = fr.querySelector("input");
@@ -3555,17 +3574,26 @@ window.streamFilter = (function () {
   function speciesRow(p) {
     const s = (p && p.sp) || "";
     const ks = (p && p.ssp) || "";
-    const how = (m, d) => [m ? "recorded" + (m[1] ? " " + m[1] : "") : "", d ? "designated" : ""].filter(Boolean).join(", ");
+    // "reported nearby": the record (LBL.sprec) and how far along the water: "CT DEEP survey 2019, Kahn Brook, 4 mi
+    // downstream"
+    const rec = ((window.LBL || (window.MAP3D || {}).lbl || {}).sprec) || [];
+    const near = {};
+    String((p && p.spn) || "").split(",").filter(Boolean).forEach(t => {
+      const [c, i, w] = t.split(":"), m = /^([ud])(\d+)$/.exec(w || "");
+      near[c] = `${rec[+i] || "a record"}` + (m ? `, ${m[2]} mi ${m[1] === "u" ? "upstream" : "downstream"}` : "");
+    });
+    const how = (m, d, n) => [m ? "recorded here" + (m[1] ? " " + m[1] : "") : "", d ? "designated" : "",
+                              !m && n ? "reported nearby (" + esc(n) + ")" : ""].filter(Boolean).join(", ");
     const parts = SPECIES.map(([k, c, name]) => {
-      const m = s.match(new RegExp(c + "(\\d{4})?")), d = s.includes(c.toLowerCase());
-      if (!m && !d) return "";
+      const m = s.match(new RegExp(c + "(\\d{4})?")), d = s.includes(c.toLowerCase()), n = near[c];
+      if (!m && !d && !n) return "";
       // its kinds the reach names: "Snake River finespotted (O. clarkii behnkei), designated"
       const kd = Object.keys(KINDS).filter(x => KINDS[x][0] === k).map(x => {
         const km = ks.match(new RegExp("," + x.toUpperCase() + "(\\d{4})?,")), kdz = ks.includes("," + x + ",");
         return km || kdz ? `<span${x === st.kd ? ' class="sfsp"' : ""}>${esc(KINDS[x][1])}` +
           (KINDS[x][2] ? ` <i>(${esc(KINDS[x][2])})</i>` : "") + `, ${how(km, kdz)}</span>` : "";
       }).filter(Boolean);
-      return `<span${k === st.sp && !st.kd ? ' class="sfsp"' : ""}>${name}: ${how(m, d)}</span>` +
+      return `<span${k === st.sp && !st.kd ? ' class="sfsp"' : ""}>${name}: ${how(m, d, n)}</span>` +
         (kd.length ? ` (${kd.join("; ")})` : "");
     }).filter(Boolean);
     return parts.length ? `<tr><td>Species</td><td>${parts.join(" · ")}</td></tr>` : "";
@@ -3576,8 +3604,8 @@ window.streamFilter = (function () {
       const v = ["coalesce", ["get", "ssp"], ""], c = "," + st.kd.toUpperCase();
       return st.rec ? ["in", c, v] : ["any", ["in", c, v], ["in", "," + st.kd + ",", v]];
     }
-    const v = ["coalesce", ["get", "sp"], ""], c = SPC[st.sp];
-    return st.rec ? ["in", c, v] : ["any", ["in", c, v], ["in", c.toLowerCase(), v]];
+    const v = ["coalesce", ["get", "sp"], ""], c = SPC[st.sp], n = ["concat", ",", ["coalesce", ["get", "spn"], ""]];
+    return st.rec ? ["in", c, v] : ["any", ["in", c, v], ["in", c.toLowerCase(), v], ["in", "," + c + ":", n]];
   };
 
   return {init, pass, parse, on, speciesRow, recount: render,
@@ -3896,6 +3924,9 @@ window.streamSpecs = (function () {
   "use strict";
   if (window.gaugeLive) return;
   const API = "https://api.waterdata.usgs.gov";
+  // other operators' gauges a browser may read (06_map.py, opgauges.py, 2026-12-10): the Corps' dams (CWMS) and the
+  // Weather Service's river gauges (NWPS); both answer any web site. (CDEC's don't: its stations keep the build's reading.)
+  const CWMS = "https://cwms-data.usace.army.mil/cwms-data", NWPS = "https://api.water.noaa.gov/nwps/v1";
   const KEY_R = "streams.gauges.v1", KEY_W = "streams.mywaters.v1";   // the readings kept, the visitor's list
   const FRESH = 5 * 60e3;        // a reading fetched less than this ago isn't asked for again (gauges report every 15-60 min)
   const AREA_OLD = 30 * 60e3;    // a saved area's gauges are fetched again when their readings are older than this
@@ -3926,13 +3957,15 @@ window.streamSpecs = (function () {
     return m < 2 ? "just now" : m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
   const old = x => !x || Date.now() - x[1] > OLD;
 
-  // ---- this map's USGS gauges: LBL.gauge_list, [site, name, lat, lon, cfs, time (UTC), status, % of median, median] ----
+  // ---- this map's live gauges: LBL.gauge_list, [site, name, lat, lon, cfs, time (UTC), status, % of median, median,
+  // how to read it ({} for USGS; {k: "cwms", o: office, q/tq: flow, th: stage, tw: water temperature series} or
+  // {k: "nws", l: its id}), level (ft)] ----
   let G = null;
   function mapGauges() {
     if (!G) {
       G = new Map();
-      (LBLX().gauge_list || []).forEach(([s, n, y, x, q, t, st, pct, med]) =>
-        G.set(String(s), {s: String(s), n, y, x, q, t, st, pct, med}));
+      (LBLX().gauge_list || []).forEach(([s, n, y, x, q, t, st, pct, med, lv, lvl]) =>
+        G.set(String(s), {s: String(s), n, y, x, q, t, st, pct, med, lv: lv || {}, lvl}));
     }
     return G;
   }
@@ -3959,15 +3992,20 @@ window.streamSpecs = (function () {
   // q0, q1 (cfs), h0, h1 (ft): the ideal range, null where open, add: when added (ms)}]
   const favs = () => (load(KEY_W) || []).filter(f => f && f.s);
   const isFav = s => favs().some(f => f.s === s);
+  // whose gauge a site is ("USGS", "USACE", "NWS") and how to read it (this map's list, else the visitor's list keeps it)
+  const who = s => /^\d/.test(s) ? "USGS" : String(s).split(" ")[0];
+  const spec = s => { const g = mapGauges().get(s), f = favs().find(x => x.s === s);
+    return (g && g.lv && g.lv.k) ? g.lv : (f && f.L) || {}; };
+  const liveOk = s => /^\d{8,15}$/.test(s) || ["cwms", "nws"].includes(spec(s).k);
   let storeOk = true;
   function saveFavs(list) { storeOk = store(KEY_W, list); syncButton(); }
 
   // ---- asking USGS ----
-  async function getJSON(url) {
+  async function getJSON(url, headers) {
     const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
     try {
-      const r = await fetch(url, {signal: c.signal, cache: "no-store", credentials: "omit"});
-      if (!r.ok) { const e = new Error("USGS answered " + r.status); e.status = r.status; throw e; }
+      const r = await fetch(url, {signal: c.signal, cache: "no-store", credentials: "omit", headers: headers || {}});
+      if (!r.ok) { const e = new Error("answered " + r.status); e.status = r.status; throw e; }
       return await r.json();
     } finally { clearTimeout(t); }
   }
@@ -4001,6 +4039,33 @@ window.streamSpecs = (function () {
         url = nx ? nx.href : null;
       }
     }
+    return out;
+  }
+  // the Corps' and the Weather Service's gauges: each site's newest flow (q), level (h) and water temperature (w), as
+  // latest() gives them (no percentiles: they keep no daily statistics). One request per series (CWMS) or gauge (NWPS).
+  async function opLatest(sites) {
+    const out = {};
+    await Promise.all(sites.map(async s => {
+      const L = spec(s), o = {};
+      if (L.k === "cwms") {
+        const one = async (k, name) => {
+          if (!name || o[k]) return;
+          const js = await getJSON(`${CWMS}/timeseries?` + new URLSearchParams({name, office: L.o, begin: "PT-72H",
+            unit: "EN", "page-size": "1000"}), {Accept: "application/json;version=2"});
+          const v = (js.values || []).filter(x => x && x[1] != null);
+          if (v.length) o[k] = [Number(v[v.length - 1][1]), v[v.length - 1][0], [], 1];
+        };
+        await one("q", L.q); await one("q", L.tq); await one("h", L.th); await one("w", L.tw);
+      } else if (L.k === "nws") {
+        const js = await getJSON(`${NWPS}/gauges/${encodeURIComponent(L.l)}`);
+        const ob = ((js.status || {}).observed) || {}, t = Date.parse(ob.validTime);
+        if (isFinite(t)) {
+          if (ob.secondary != null && ob.secondary > -999) o.q = [Math.round(ob.secondary * 10000) / 10, t, [], 1];
+          if (ob.primary != null && ob.primary > -999) o.h = [ob.primary, t, [], 1];
+        }
+      }
+      out[s] = o;
+    }));
     return out;
   }
   // today's percentiles of each site's daily mean flow (the day-of-year normals over its approved record), 20 sites to
@@ -4059,15 +4124,18 @@ window.streamSpecs = (function () {
   let pause = 0;                 // after a "too many requests" (429): no request before this time
   async function refresh(sites, force) {
     const r = readings(), now = Date.now(), day = md(new Date());
-    sites = [...new Set(sites.map(String))].filter(s => /^\d{8,15}$/.test(s));
+    sites = [...new Set(sites.map(String))].filter(liveOk);
     const waits = sites.filter(s => loading.has(s)).map(s => loading.get(s));
     const need = sites.filter(s => !loading.has(s) && (force || !r[s] || !(now - (r[s].f || 0) <= FRESH)));
     if (need.length && !online()) need.forEach(s => { tried[s] = "offline"; });
     else if (need.length && now < pause) need.forEach(s => { tried[s] = "busy"; });
     else if (need.length) {
       const job = (async () => {
-        const ask = need.filter(s => !(r[s] && r[s].d === day));
-        const [lat, nor] = await Promise.all([latest(need), ask.length ? normals(ask, day).catch(() => null) : null]);
+        const us = need.filter(s => who(s) === "USGS"), op = need.filter(s => who(s) !== "USGS");
+        const ask = us.filter(s => !(r[s] && r[s].d === day));
+        const [lu, lo, nor] = await Promise.all([us.length ? latest(us) : {}, op.length ? opLatest(op) : {},
+                                                 ask.length ? normals(ask, day).catch(() => null) : null]);
+        const lat = Object.assign({}, lu, lo);
         const t = Date.now();
         need.forEach(s => {
           const o = lat[s] || {}, was = r[s] || {};
@@ -4100,7 +4168,8 @@ window.streamSpecs = (function () {
     const r = readings()[s], g = mapGauges().get(s);
     const phone = r && (r.q || r.h || r.w) ? {src: "phone", q: r.q, h: r.h, w: r.w, P: r.P, d: r.d} : null;
     const t = g && g.t ? Date.parse(g.t) : NaN;
-    const built = isFinite(t) && g.q != null ? {src: "map", q: [g.q, t, [], 0], h: null, w: null, st: g.st, pct: g.pct, med: g.med} : null;
+    const built = isFinite(t) && (g.q != null || g.lvl != null) ? {src: "map", q: g.q != null ? [g.q, t, [], 0] : null,
+      h: g.lvl != null ? [g.lvl, t, [], 0] : null, w: null, st: g.st, pct: g.pct, med: g.med} : null;
     const time = c => Math.max(0, ...["q", "h", "w"].map(k => c[k] ? c[k][1] : 0));
     if (phone && (!built || time(phone) >= time(built))) return phone;
     return built || phone;
@@ -4129,10 +4198,11 @@ window.streamSpecs = (function () {
   // what kind of reading it is, and why it isn't a fresh one
   function source(s, c) {
     const r = readings()[s], why = online() ? tried[s] : "offline";
-    const pre = loading.has(s) ? "" : why === "offline" ? "No connection. " : why === "busy" ? "USGS is busy (too many requests). "
-      : why === "refused" ? "USGS refused the request. " : why === "failed" ? "USGS didn't answer. "
-      : why === "ok" && r && r.none ? "USGS sent no current reading. " : "";
-    const kind = !c ? "" : c.src === "map" ? "In the map's data" : pre ? "Last seen on this phone" : "USGS reading";
+    const W = who(s);
+    const pre = loading.has(s) ? "" : why === "offline" ? "No connection. " : why === "busy" ? `${W} is busy (too many requests). `
+      : why === "refused" ? `${W} refused the request. ` : why === "failed" ? `${W} didn't answer. `
+      : why === "ok" && r && r.none ? `${W} sent no current reading. ` : "";
+    const kind = !c ? "" : c.src === "map" ? "In the map's data" : pre ? "Last seen on this phone" : `${W} reading`;
     return [pre, kind];
   }
   function readingHtml(s) {
@@ -4142,7 +4212,7 @@ window.streamSpecs = (function () {
     const tm = mainTime(c), st = stat(c), rows = [];
     if (c.q) rows.push(["Flow", val(c.q, "cfs", tm, true) + (st ? ` · <span class="gst" style="color:${GCOL[st.st] || "#495057"}">${esc(st.st)}</span>` +
       (st.pct != null && st.med != null ? `<div class="gsub">${st.pct}% of the median for the date (${num(st.med)} cfs)</div>` : "") : "")]);
-    if (c.h && !old(c.h)) rows.push(["Gauge height", val(c.h, "ft", tm)]);
+    if (c.h && !old(c.h)) rows.push([who(s) === "NWS" || who(s) === "USACE" ? "Level" : "Gauge height", val(c.h, "ft", tm)]);
     if (c.w && !old(c.w)) rows.push(["Water", val(c.w, "°F", tm)]);
     const prov = ["q", "h", "w"].some(k => c[k] && c[k][3]);
     return `<table class="gt">${rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("")}</table>` +
@@ -4172,10 +4242,11 @@ window.streamSpecs = (function () {
       return;
     }
     const why = online() ? tried[s] : "offline", st = stat(c);
-    const note = why === "offline" ? "no connection" : why === "busy" ? "USGS busy" : why === "refused" ? "USGS refused"
-      : why === "failed" ? "USGS didn't answer" : "";
+    const W = who(s);
+    const note = why === "offline" ? "no connection" : why === "busy" ? `${W} busy` : why === "refused" ? `${W} refused`
+      : why === "failed" ? `${W} didn't answer` : "";
     const live = c.src === "phone" && !note && Date.now() - c.q[1] < 3 * 3600e3;
-    el.title = g ? `USGS gauge: ${g.n}` : "USGS gauge";
+    el.title = g ? `${W} gauge: ${g.n}` : `${W} gauge`;
     el.innerHTML = `<span class="cdm">At the gauge ${live ? "now" : when(c.q[1])}:</span> ` +
       `${num(c.q[0])} cfs${st ? `, <span style="color:${GCOL[st.st] || "inherit"}">${esc(st.st)}</span>` : ""}` +
       (c.w && c.w[0] != null && !old(c.w) ? ` · water ${Math.round(c.w[0])} °F` : "") +
@@ -4245,7 +4316,7 @@ window.streamSpecs = (function () {
                   c.w && !old(c.w) && c.w[0] != null ? `${Math.round(c.w[0])} °F` : ""].filter(Boolean);
     const [pre, kind] = source(s, c);
     return bits.join(" · ") + (st ? ` · <span style="color:${GCOL[st.st] || "inherit"}">${esc(st.st)}</span>` : "") +
-      `<div class="gdm">${pre ? `<span class="gwarn">${esc(pre)}</span>` : ""}${kind === "USGS reading" ? "" : kind + ": "}${when(tm)} · ${ago(tm)}${loading.has(s) ? " · updating…" : ""}</div>`;
+      `<div class="gdm">${pre ? `<span class="gwarn">${esc(pre)}</span>` : ""}${kind === `${who(s)} reading` ? "" : kind + ": "}${when(tm)} · ${ago(tm)}${loading.has(s) ? " · updating…" : ""}</div>`;
   }
   const field = (k, v, ph) => `<input name="${k}" inputmode="decimal" autocomplete="off" placeholder="${ph}" value="${v == null ? "" : esc(v)}">`;
   function itemHtml(f) {
@@ -4302,7 +4373,8 @@ window.streamSpecs = (function () {
       `<button type="button" data-act="refresh" title="Get the latest readings" aria-label="Get the latest readings">↻</button>` +
       `<button type="button" data-act="close" title="Close" aria-label="Close">×</button></span></div>` +
       `<div class="mws"><span class="mwup"></span> <span class="mwst"></span></div><div class="mwl"></div>` +
-      `<div class="mwf">Flows from USGS gauges (provisional data), read by this browser. Kept on this device only, ` +
+      `<div class="mwf">Flows from USGS, Corps of Engineers and Weather Service gauges (provisional data), read by this ` +
+      `browser. Kept on this device only, ` +
       `with no account.</div>`;
     (opts.host || document.body).appendChild(list);
     if (opts.shield) opts.shield(list);
@@ -4331,7 +4403,7 @@ window.streamSpecs = (function () {
       if (h0 != null && h1 != null && h0 > h1) [h0, h1] = [h1, h0];
       const F = favs(), f = F.find(x => x.s === s);
       if (!f) return;
-      Object.assign(f, {n: String(fm.elements.n.value || "").trim().slice(0, 80) || f.g || "USGS " + s, q0, q1, h0, h1});
+      Object.assign(f, {n: String(fm.elements.n.value || "").trim().slice(0, 80) || f.g || who(s) + " " + s, q0, q1, h0, h1});
       saveFavs(F);
       editing = null;
       draw(); items();
@@ -4361,8 +4433,8 @@ window.streamSpecs = (function () {
     const F = favs();
     if (F.some(f => f.s === s)) return;
     const g = mapGauges().get(s) || {}, L0 = LBLX();
-    F.push({s, n: g.n || "USGS " + s, g: g.n || "", a: L0.area || "", at: L0.title || "", y: g.y, x: g.x,
-            q0: null, q1: null, h0: null, h1: null, add: Date.now()});
+    F.push({s, n: g.n || who(s) + " " + s, g: g.n || "", a: L0.area || "", at: L0.title || "", y: g.y, x: g.x,
+            q0: null, q1: null, h0: null, h1: null, add: Date.now(), L: g.lv && g.lv.k ? g.lv : undefined});
     saveFavs(F);
     repaint([s]);
   }
@@ -4373,13 +4445,15 @@ window.streamSpecs = (function () {
     if (mapGauges().has(f.s) && opts.show) { if (window.innerWidth <= 640) close(); opts.show(f.s); return; }
     if (!f.a || f.y == null) return;
     const page = window.MAP_FLAT || opts.kind !== "3d" ? "stream_map.html" : "stream_map_3d.html";
-    location.href = `../${encodeURIComponent(f.a)}/${page}#${(+f.y).toFixed(5)},${(+f.x).toFixed(5)},13&on=gauges&gauge=${f.s}`;
+    location.href = `../${encodeURIComponent(f.a)}/${page}#${(+f.y).toFixed(5)},${(+f.x).toFixed(5)},13&on=gauges&gauge=${encodeURIComponent(f.s)}`;
   }
   function fromHash() {
-    const m = /[#&]gauge=(\d{8,15})(?=&|$)/.exec(location.hash);
+    const m = /[#&]gauge=([^&]+)(?=&|$)/.exec(location.hash);
     if (!m) return;
-    history.replaceState(null, "", location.href.replace(/&gauge=\d+(?=&|$)/, ""));
-    if (mapGauges().has(m[1]) && opts.show) setTimeout(() => opts.show(m[1]), 250);
+    history.replaceState(null, "", location.href.replace(/&gauge=[^&]+(?=&|$)/, ""));
+    let s = m[1];
+    try { s = decodeURIComponent(s); } catch (e) { return; }
+    if (mapGauges().has(s) && opts.show) setTimeout(() => opts.show(s), 250);
   }
   const STAR = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z" ' +
     'fill="currentColor" stroke="#7a5b00" stroke-width="1" stroke-linejoin="round"/></svg>';
@@ -5266,6 +5340,13 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
         paint: {"circle-radius": ["get", "r"], "circle-color": ["get", "c"], "circle-stroke-color": "#fff", "circle-stroke-width": 1.2}});
       ov.push(["trout", (D.lbl || {}).trout_ev || "Trout evidence: CDFW surveys (red = none found), stocking, iNaturalist", "<span style='color:#2b8a3e'>●</span>", ["trout"]]);
     }
+    if (D.barriers) {   // 11g_barriers.py: dams, culverts and crossings, natural barriers (the agencies' inventories)
+      src("barriers", D.barriers);
+      map.addLayer({id: "barriers", type: "circle", source: "barriers", layout: {visibility: "none"},
+        paint: {"circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 3, 14, 6], "circle-color": ["get", "c"],
+                "circle-stroke-color": "#212529", "circle-stroke-width": 1}});
+      ov.push(["barriers", "Fish barriers (agency inventories)", "<span style='color:#c92a2a'>◆</span>", ["barriers"]]);
+    }
     if (D.springs) {
       src("springs", D.springs);
       map.addLayer({id: "springs", type: "circle", source: "springs", layout: {visibility: "none"},
@@ -5370,7 +5451,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     // its popup; its dot takes the colour of the newest reading the phone has
     if (window.gaugeLive) {
       const gIdx = new Map();
-      ((D.gauges || {}).features || []).forEach(f => { const m = /data-gauge=['"](\d+)/.exec(f.properties.html || ""); if (m) gIdx.set(m[1], f); });
+      ((D.gauges || {}).features || []).forEach(f => { const m = /data-gauge=['"]([^'"]+)/.exec(f.properties.html || ""); if (m) gIdx.set(m[1], f); });
       let gFrame = 0;
       gaugeLive.mount({kind: "3d", host: map.getContainer(),
         place: btn => {
@@ -5681,6 +5762,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       (window.streamFilter ? streamFilter.speciesRow(p) : "") +    // map_filter.js: the trout species, recorded or designated
       (p.bk ? `<tr><td>Bedrock</td><td>${esc(p.bk)}</td></tr>` : "") +   // 11f_bedrock.py: the rock under it (USGS)
       (p.dr ? `<tr><td>Drains</td><td>${esc(p.dr)}</td></tr>` : "") +
+      (p.bd ? `<tr><td>Fish barrier downstream</td><td>${esc(p.bd)}</td></tr>` : "") +   // 11g_barriers.py: the agencies' inventories
       (p.ht ? `<tr><td>Heat</td><td class="warn">${esc(p.ht)}</td></tr>` : "") +
       (p.burn ? `<tr><td>Fire</td><td class="warn">${esc(p.burn)}</td></tr>` : "") +
       (p.flags ? `<tr><td>Notes</td><td>${esc(p.flags)}</td></tr>` : "") + `</table>${prof}</div>`;
@@ -5712,7 +5794,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   function wireInteraction() {
     const routes = window.routesMaplibre ? routesMaplibre(map, D) : null;   // a reach's route (map_routes.js)
     const tip = new maplibregl.Popup({closeButton: false, closeOnClick: false, className: "tip", offset: 12, maxWidth: "300px"});
-    const hoverIds = ["poi-trailhead", "poi-parking", "poi-access", "pct-core", ...trailLineIds, ...roadCoreIds, "streams", "falls", "unmapped", "gauges", "trout", "springs", "trailheads", "closures", "fires", "lakes", "lake-depth", "wild_trout_waters", "wilderness",
+    const hoverIds = ["poi-trailhead", "poi-parking", "poi-access", "pct-core", ...trailLineIds, ...roadCoreIds, "streams", "falls", "unmapped", "gauges", "trout", "barriers", "springs", "trailheads", "closures", "fires", "lakes", "lake-depth", "wild_trout_waters", "wilderness",
                       "critical_habitat", "non_fs_land", ...Object.keys(D.drop_colors || {}).flatMap((_, i) => ["drop" + i, "drop" + i + "-pool", "drop" + i + "-link"]), "land", "land-p", "parcels-f", "bedrock"]
       .filter(id => map.getLayer(id));
     const tipHtml = (id, p) => {
@@ -5722,7 +5804,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       if (id.startsWith("drop")) return `${esc(p.lb || FEET(p.h) + " drop")}<br><span class="dm">${esc(p.s)}</span>`;
       if (id === "falls") return `${esc(p.name)} (${esc(p.src)})` + (p.note ? `<br><span class="dm">${esc(p.note)}</span>` : "");
       if (id === "unmapped") return esc((p.lb || "Unmapped fall").replace("\n", " · ")) + `<br><span class="dm">found in the elevation data, not checked</span>`;
-      if (id === "trout" || id === "springs") return esc(p.tip);
+      if (id === "trout" || id === "springs" || id === "barriers") return esc(p.tip);
       if (id === "closures") return `<b>${esc(p.road)}</b> · ${esc(p.severity)}<br>${esc(p.when)} ${esc(p.reason)}` +
                                     (p.times ? `<br><span class="dm">Approach times: ${esc(p.times)}</span>` : "");
       if (id === "fires") return `${esc(p.fire)} fire, ${p.year} · ${Math.round(p.acres).toLocaleString()} acres`;
@@ -6028,7 +6110,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       const html = p.__err ? `<div class="pp"><b>${esc(p.n || p.name || (id === "streams" ? "Unnamed creek" : "This place"))}</b>` +
           (id === "streams" && p.d ? `<div class="dw">${where(p)}</div>` : "") +
           `<div class="warn" style="margin-top:6px">Couldn't load its details (no connection?). Tap it again to retry.</div></div>`
-        : id === "streams" ? streamPop(p) : (id === "land" || id === "land-p") ? landPopup(p, lngLat.lat, lngLat.lng) : id === "parcels-f" ? landParcelPopup(p, lngLat.lat, lngLat.lng) : (id.startsWith("drop") || id === "gauges" || id === "trout" || id === "lakes" || (id === "falls" && p.html)) ? p.html
+        : id === "streams" ? streamPop(p) : (id === "land" || id === "land-p") ? landPopup(p, lngLat.lat, lngLat.lng) : id === "parcels-f" ? landParcelPopup(p, lngLat.lat, lngLat.lng) : (id.startsWith("drop") || id === "gauges" || id === "trout" || id === "barriers" || id === "lakes" || (id === "falls" && p.html)) ? p.html
         : tipHtml(id, p) + (p.u && id.startsWith("poi") ? `<br><a href="${esc(p.u)}" target="_blank">${id === "poi-access" ?
             esc(String(p.src).split(", ")[0]) : "Forest Service"} page ↗</a>` : "");
       tip.remove();
@@ -6239,6 +6321,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   function half(T, P, p, h) {
     const ws = T.water, base = P.wt === null ? ws.S : P.wt;
     let Tw = Math.max(0.5, ws.S + ws.d[h] + ws.k[h] * (base - ws.S));
+    const T0 = Tw;                    // the water as it would be without a dam above (fly(): the season's hatches)
     if (P.tw) Tw = Math.min(Math.max(Tw, T.tail[0]), T.tail[1]);
     const sT = lin(T.thermal[P.brook ? "brook" : "trout"], Tw);
     // a tailwater's flow is the dam's; a creek year-round by its own evidence takes no low-water mark (troutcal.half())
@@ -6261,7 +6344,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     const sB = rel === null ? 1.0 : T.hatch_lo + (1 - T.hatch_lo) * Math.min(Math.max(rel, 0.0), 1.0);
     const x = 100 * sT * sQ * dry * sL * sI * sC * sO * sB;
     return {h, T: Tw, sT, ratio: 10 ** lr, sQ, dry, yr, sun, first, last, day, e, sL, ice, sI, ntu, sC, dox, sO, rel, relA,
-            relS, relT, sh, sB, score: Math.floor(x + 0.5), brook: P.brook, tw: P.tw, cp: P.cp};
+            relS, relT, sh, sB, score: Math.floor(x + 0.5), brook: P.brook, tw: P.tw, cp: P.cp, T0};
   }
   // the 24 half-months of a reach (troutcal.calendar()), or null
   function calendar(p) {
@@ -6281,10 +6364,16 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   }
   // the reach's spawning windows, information only: [[species, first, last, eggs' last half-month], ...] for the trout
   // its sp names and wild brook trout water (troutcal.spawn())
+  // the trout the reach's "sp" names (recorded here or designated) and those reported nearby along like water ("spn":
+  // 06_map.py, spread.py), as capital letters: the calendar's species read the same as before the two tiers (2026-12-02)
+  function spLetters(p) {
+    return String(p.sp || "").toUpperCase().replace(/[^A-Z]/g, "") +
+      String(p.spn || "").split(",").map(t => t.split(":")[0]).join("");
+  }
   function spawn(p, cal) {
     const T = tab(), P = T && p ? prep(T, p) : null, sw = T && T.spawn;
     if (!P || !sw) return [];
-    const sp = new Set([...String(p.sp || "").toUpperCase()].filter(c => sw.spp[c]).map(c => sw.spp[c]));
+    const sp = new Set([...spLetters(p)].filter(c => sw.spp[c]).map(c => sw.spp[c]));
     if (P.brook) sp.add("brook");
     if (!sp.size) return [];
     cal = cal || calendar(p);
@@ -6452,15 +6541,18 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
   const cap = s => s && s[0].toUpperCase() + s.slice(1);
   // the stream-insect samples near a reach (benthic.py; troutcal FLY_SAMPLE): the sites within S.km of it on water of
   // about its size (drainage within S.dex decades; a site off the drawn streams by distance alone): the groups found
-  // (a bit each, FLY_GROUPS' order), the samples, the nearest's km. Once a reach
+  // (a bit each, FLY_GROUPS' order), the samples, the whole-community ones (f; a site's samples where an older table
+  // has no s[5]) and, by group, those of them that can't tell it missing (fx: a family named without its genera),
+  // the nearest's km. Once a reach
   const nearMemo = new WeakMap();
   const nearby = (p, S, a) => {
     if (nearMemo.has(p)) return nearMemo.get(p);
-    const o = {m: 0, n: 0, km: null};
+    const o = {m: 0, n: 0, f: 0, fx: [], km: null};
     for (const s of S.sites) {
       const dk = 111.2 * Math.hypot(p.y - s[1], (p.x - s[0]) * Math.cos(rad(p.y)));
       if (dk > S.km || (s[2] != null && a > 0 && Math.abs(Math.log10(s[2] / a)) > S.dex)) continue;
-      o.m |= s[3]; o.n += s[4];
+      o.m |= s[3]; o.n += s[4]; o.f += s[5] == null ? s[4] : s[5];
+      (s[6] || []).forEach(([x, k]) => { for (let i = 0; i < 31 && x >> i; i++) if (x >> i & 1) o.fx[i] = (o.fx[i] || 0) + k; });
       if (o.km === null || dk < o.km) o.km = dk;
     }
     nearMemo.set(p, o);
@@ -6471,7 +6563,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     if (!F || !p) return null;
     cal = cal || calendar(p);
     if (!cal) return null;
-    const c = cal[h], t = c.T, C = F.c, side = F.west ? "W" : "E", sp = String(p.sp || "");
+    const c = cal[h], t = c.T, C = F.c, side = F.west ? "W" : "E", sp = spLetters(p);
     const a = +p.a || 0, gr = p.gr == null ? null : +p.gr;
     // the side of the reach's year: warming from its coldest half-month to its warmest, cooling back; within F.top C
     // of its warmest it is the summer top, where only summer-long hatches (*) come off
@@ -6485,28 +6577,39 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     const S = F.smp, nb = S && S.sites ? nearby(p, S, a) : null, hatch = [];
     for (const [i, g] of F.groups.entries()) {
       const d = F.g[g.k];
-      // where it lives: found in insect samples near the reach; not, where enough samples there missed it; else the
-      // region's iNaturalist records
+      // where it lives: found in insect samples near the reach; not, where enough whole-community samples there
+      // missed it (those that could tell); else the region's iNaturalist records
       const sampled = !!(g.s && nb && nb.n > 0 && (nb.m >> i & 1));
-      if (g.s && nb && !sampled && nb.n >= S.absent) continue;
+      if (g.s && nb && !sampled && nb.f - (nb.fx[i] || 0) >= S.absent) continue;
       if (!sampled && (!d || d.n < F.pres) || !habOk(g.hab)) continue;
       // when: the region's records where clearly seasonal, else the water; and, whatever they say, a half-month
       // whose samples (a half-month either side, at the reach's own timing) held its pupae, where the area's samples
       // hold them often enough (the samples are mostly summer's: their pupae add half-months, never take any away)
       const pu = S && S.pu && S.pu[i], x = Math.round(h - (c.sh || 0));
       const byPu = !!pu && pu.reduce((u, v) => u + v, 0) >= S.pupae && [-1, 0, 1].some(o => pu[((x + o) % 24 + 24) % 24] > 0);
-      const pk = !d || d.rel[0] === null ? 0 : Math.max(...d.rel), timed = !byPu && !g.t && !!d && d.n >= F.timed && pk >= F.peak;
-      let s = 0.8;
-      if (byPu) s = 1;
-      else if (timed) { const r = at(d.rel, h - (c.sh || 0)); if (r < Math.max(1, 0.5 * pk)) continue; s = r / pk; }
-      // its named hatch whose window holds the water (timed by the records: the nearest within F.slack), on its side
-      // of the reach's year (warming, cooling; the summer top for summer-long hatches only)
-      const dist = v => t < v[1] ? v[1] - t : t >= v[2] ? t - v[2] : 0;
-      const v = g.v.filter(v => (v[0] === "*" || v[0] === side) && (v[3] === "*" || v[3] === side2 || v[3] === "s" && side2 !== "f"))
+      // timing: the region's records where they have a clear season, else the water; the water always for the groups
+      // with g.t 1, and with g.t a side ("E") for their spring and fall hatches on that side, whose records there are
+      // mostly summer adults at lights (their summer-long hatches keep the records: those adults are their season;
+      // troutcal.py FLY_GROUPS)
+      const pk = !d || d.rel[0] === null ? 0 : Math.max(...d.rel), rec = !byPu && !!d && d.n >= F.timed && pk >= F.peak;
+      const r = rec ? at(d.rel, h - (c.sh || 0)) : 0, rOk = r >= Math.max(1, 0.5 * pk);
+      const wtAll = g.t === 1 || g.t === true, wtSide = !wtAll && g.t === side;
+      const byRec = v => rec && !wtAll && !(wtSide && v[3] !== "s");
+      // its named hatch whose window holds the water (timed by the records: the nearest within F.slack, in a
+      // half-month the records hold), on its side of the reach's year (warming, cooling; the summer top for
+      // summer-long hatches only); a spring or fall hatch only where the water as it would be without a dam above
+      // (c.T0) reaches the hatch's lowest temperature too: a tailwater's winter water, held at T.tail[0] by the dam,
+      // doesn't start spring hatches in January or keep fall ones on all winter (the same test as the window's on a
+      // free-flowing reach)
+      const dist = v => t < v[1] ? v[1] - t : t >= v[2] ? t - v[2] : 0, sl = v => byRec(v) || byPu ? F.slack : 0;
+      const t0 = c.T0 == null ? t : c.T0;
+      const v = g.v.filter(v => (v[0] === "*" || v[0] === side) && (v[3] === "*" || v[3] === side2 || v[3] === "s" && side2 !== "f")
+        && (v[3] === "*" || v[3] === "s" || t0 >= v[1] - sl(v)) && dist(v) <= sl(v) && (!byRec(v) || rOk))
         .sort((x, y) => dist(x) - dist(y))[0];
-      if (!v || dist(v) > (timed || byPu ? F.slack : 0)) continue;
+      if (!v) continue;
+      const s = byPu ? 1 : byRec(v) ? r / pk : 0.8;
       hatch.push({k: g.k, name: v[4], sz: v[5], fly: stage(v.slice(6, 9)), s: (g.wc && t < C.dry ? g.wc : g.w) * s,
-                  b: sampled ? "s" : "r", tb: byPu ? "p" : timed ? "i" : "w"});
+                  b: sampled ? "s" : "r", tb: byPu ? "p" : byRec(v) ? "i" : "w"});
     }
     hatch.sort((x, y) => y.s - x.s);
     // the terrestrials then in their own season (hatchWords' groups), from the water's warm half on
