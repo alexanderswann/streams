@@ -67,6 +67,8 @@ def stored_files(stored, areas):
         st = area_states(a)
         for r in rows:
             rs = set((r.get("states") or "").split(";"))
+            if r["layer"].strip().startswith("@fetched/"):
+                continue            # the user's own files: the inbox entry (user-fetched/) already syncs them
             if st is None or "US" in rs or rs & st:
                 out.add(r["layer"].strip().partition("::")[0])        # "<path>::<layer>": a geodatabase layer
     return sorted(out)

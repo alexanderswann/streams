@@ -446,7 +446,11 @@ def _drive_file(row, bbox):
     import zipfile
     from shapely.geometry import box
     path, _, lname = row["layer"].strip().partition("::")
-    path = os.path.join(os.environ.get("STORED_FILES") or DRIVE_FILES, path)
+    if path.startswith("@fetched/"):        # a file the user fetched by hand (tools/fetchdesk): <state>/<id>/<file> in userfiles.ROOT
+        import userfiles
+        path = os.path.join(userfiles.ROOT, path[len("@fetched/"):])
+    else:
+        path = os.path.join(os.environ.get("STORED_FILES") or DRIVE_FILES, path)
     if not os.path.exists(path):
         return None, f"not read (no copy at {path})"
     try:
