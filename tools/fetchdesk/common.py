@@ -58,6 +58,32 @@ def load_miles(notes):
     return out
 
 
+WEIGHT = {"missing": 3.0, "partial": 2.0, "read": 1.0}
+
+
+def cell_values(matrix=os.path.join(REPO, "audit", "tables", "coverage_matrix.csv")):
+    """{(map, state, kind): (weight, number of unread products)} for every cell the coverage matrix fails: a cell nobody read
+    counts 3, a partly read one 2, one read but for a product still unread 1; the weight is shared between the products
+    still unread there (one card fills only its share)."""
+    csv.field_size_limit(10**9)
+    out = {}
+    if not os.path.exists(matrix):
+        return out
+    for c in csv.DictReader(open(matrix, encoding="utf-8")):
+        if c["ok"] != "FAIL":
+            continue
+        n = max(1, len([x for x in (c.get("unread") or "").split(" | ") if x.strip()]))
+        out[(c["map"], c["state"], c["kind"])] = (WEIGHT.get(c["status"], 1.0), n)
+    return out
+
+
+def row_cells(r, cv):
+    """The failing cells (map, state, kind) a needs_user row would fill: its maps x its states (a US row: the states it covers) x its kind."""
+    maps = [m for m in re.split(r"[,; ]+", r.get("maps") or "") if m]
+    sts = [r["state"]] if r["state"] != "US" else re.findall(r"\b[A-Z]{2}\b", (r.get("covers") or "").split("(")[0])
+    return {(m, s, r["kind"]) for m in maps for s in sts if (m, s, r["kind"]) in cv}
+
+
 def cards(notes=None, inventory=INVENTORY):
     """One card per download: rows sharing one address are one card. Sorted by kind, then miles added, then maps."""
     miles = load_miles(notes)
@@ -77,8 +103,11 @@ def cards(notes=None, inventory=INVENTORY):
             if u not in g["urls"]:
                 g["urls"].append(u)
     out = []
+    cv = cell_values()
     for g in groups.values():
         r = g["rows"][0]
+        cells = set().union(*[row_cells(x, cv) for x in g["rows"]])
+        value = round(sum(cv[c][0] / cv[c][1] for c in cells), 2)
         kinds = [classify(x) for x in g["rows"]]
         kind = next((k for k in KINDS if k in kinds), "click")
         maps = sorted({m for x in g["rows"] for m in re.split(r"[,; ]+", x.get("maps") or "") if m in known})
@@ -87,9 +116,10 @@ def cards(notes=None, inventory=INVENTORY):
         out.append({"key": g["key"], "kind": kind, "ids": g["ids"], "states": sorted({x["state"] for x in g["rows"]}),
                     "title": r["product"][:160], "host": urlparse(g["urls"][0]).netloc, "url": g["urls"][0], "urls": g["urls"][:4],
                     "what": what, "miles": max([miles.get(i, 0) for i in g["ids"]] or [0]), "maps": maps,
+                    "value": value, "cells": len(cells), "cellmaps": len({c[0] for c in cells}),
                     "email": mail.group(0) if mail else "", "note": re.sub(r"\s+", " ", r["evidence"])[:400],
                     "folders": [f"{x['state'].lower()}/{x['id']}" for x in g["rows"]]})
-    out.sort(key=lambda c: (KINDS.index(c["kind"]), -c["miles"], -len(c["maps"]), c["title"]))
+    out.sort(key=lambda c: (KINDS.index(c["kind"]), -c["value"], -c["cellmaps"], -len(c["maps"]), c["title"]))
     return out
 
 

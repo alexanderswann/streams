@@ -48,6 +48,9 @@ def build(notes=None, out=C.DESK):
         if c["kind"] == "email":
             s, b = draft(c)
             c["mailto"] = f"mailto:{c['email']}?subject={urllib.parse.quote(s)}&body={urllib.parse.quote(b)}"
+    best = sorted((c for c in cs if not c["done"] and not c["decided"] and c["value"] > 0), key=lambda c: (-c["value"], -c["cellmaps"]))[:25]
+    for n, c in enumerate(best, 1):
+        c["first"] = n
     data = {"filed": sum(1 for a in arr if a["how"] != "decisions"), "decided": len(dec), "made": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "cards": cs, "labels": LABEL, "bookmarklet": bookmarklet()}
     page = TEMPLATE.replace("__DATA__", json.dumps(data).replace("</", "<\\/"))
     os.makedirs(os.path.dirname(out), exist_ok=True)
@@ -78,11 +81,13 @@ var L=JSON.parse(localStorage.getItem('fetchdesk-decisions')||'{}');
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function counts(){var done=0;D.cards.forEach(function(c){if(c.done||c.decided||c.ids.some(function(i){return L[i]}))done++});
 document.getElementById('counts').textContent=done+' done, '+(D.cards.length-done)+' pending of '+D.cards.length+' downloads left; '+D.filed+' files filed so far, '+D.decided+' decisions saved (made '+D.made+')'}
-function draw(){var h='',last='';D.cards.forEach(function(c,n){
- if(c.kind!==last){last=c.kind;h+='<h2>'+esc(D.labels[c.kind])+' ('+D.cards.filter(function(x){return x.kind===c.kind}).length+')</h2>'}
+function draw(){var h='',last='';
+ var ord=D.cards.map(function(c,n){return n}).sort(function(a,b){var x=D.cards[a],y=D.cards[b];return (x.first?0:1)-(y.first?0:1)||(x.first||0)-(y.first||0)||a-b});
+ ord.forEach(function(n){var c=D.cards[n];var sec=c.first?'first':c.kind;
+ if(sec!==last){last=sec;h+=sec==='first'?'<h2>Do these first (25 that fill the most empty map cells)</h2>':'<h2>'+esc(D.labels[c.kind])+' ('+D.cards.filter(function(x){return x.kind===c.kind&&!x.first}).length+' more)</h2>'}
  var dn=c.done||c.decided||c.ids.some(function(i){return L[i]});
- h+='<div class="card'+(dn?' done':'')+'"><div class="t">'+esc(c.title)+(dn?'<span class="badge">done</span>':'')+'</div>'
- +'<div class="meta">'+esc(c.host)+' · '+c.ids.length+' row'+(c.ids.length>1?'s':'')+' ('+esc(c.states.join(', '))+') · maps: '+esc(c.maps.join(', ')||'-')+(c.miles?' · adds '+Math.round(c.miles)+' mi':'')+'</div>'
+ h+='<div class="card'+(dn?' done':'')+'"><div class="t">'+(c.first?'#'+c.first+' ':'')+esc(c.title)+(dn?'<span class="badge">done</span>':'')+'</div>'
+ +'<div class="meta">'+esc(c.host)+' · '+c.ids.length+' row'+(c.ids.length>1?'s':'')+' ('+esc(c.states.join(', '))+') · maps: '+esc(c.maps.join(', ')||'-')+(c.cells?' · fills '+c.cells+' empty cell'+(c.cells>1?'s':'')+' on '+c.cellmaps+' map'+(c.cellmaps>1?'s':'')+' (value '+c.value+')':'')+(c.first?' · '+esc(D.labels[c.kind]):'')+'</div>'
  +'<div class="how">'+esc(c.what)+'<br><i>'+esc(c.how)+'</i></div>'
  +'<a class="b" target="_blank" rel="noopener" href="'+esc(c.url)+'">Open</a>';
  if(c.mailto)h+='<a class="b alt" href="'+esc(c.mailto)+'">Email</a>';
