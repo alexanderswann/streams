@@ -463,4 +463,10 @@ def trace(line, read, others=(), roads=None, lakes=None, P=P, extra=None):
     for nm, hh in (("raw", hb),):
         hh = hh[np.isfinite(hh)]
         out[f"hmed_{nm}"], out[f"off05_{nm}"], out[f"off1_{nm}"] = float(np.median(hh)), float(np.mean(hh > 0.5)), float(np.mean(hh > 1.0))
-    return dict(geom=geom, kept="traced" if out["n_acc"] else "same", stats=out, raw=raw, deps=dgeoms)
+    # the survey the reach was read from: the one that read most of it (a chunk can fall back to an older survey where the
+    # newest one holds no ground)
+    span = {}
+    for _, a_, b_, wu_, _ in grids.spec:
+        span[wu_] = span.get(wu_, 0.0) + (b_ - a_)
+    read_wu = max(span, key=span.get) if span else None
+    return dict(geom=geom, kept="traced" if out["n_acc"] else "same", stats=out, raw=raw, deps=dgeoms, read_wu=read_wu)

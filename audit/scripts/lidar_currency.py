@@ -80,7 +80,17 @@ for a in areas:
             print(f"{a}: survey age NOT RUN (no sv column: rebuild from 05e)")
         else:
             tr = tr[tr.geom_type == "LineString"].reset_index(drop=True)
-            yb = lidarstore.years_behind(cat, int(crs), tr.geometry.values, tr.sv.fillna("").astype(str).values)
+            sv_ = tr.sv.fillna("").astype(str).values
+            # the survey actually read (05e's sv_read, 2026-12-21): a newest survey with no ground there leaves the older
+            # survey's ground. A reach read from an older survey than the pick is reported (fell_back), not failed: the
+            # newer survey holds no ground there. A point cloud's sv_read has no year: its sv says it ("PC:..@year")
+            if "sv_read" in tr.columns:
+                rd_ = tr.sv_read.fillna("").astype(str).values
+                rd_ = np.where((rd_ == "") | np.char.startswith(rd_.astype(str), "PC:"), sv_, rd_)
+            else:
+                rd_ = sv_
+            fell = (rd_ != sv_) & (sv_ != "")
+            yb = lidarstore.years_behind(cat, int(crs), tr.geometry.values, rd_)
             old = yb >= OLD_YEARS
             # 05e reads the newest survey whose ground covers the reach's whole corridor: a newer survey that covers
             # only part of it (its edge) rightly leaves the reach to the older one. Behind counts only reaches whose
@@ -106,7 +116,8 @@ for a in areas:
                     share = shapely.union_all(nw).intersection(c_).area / c_.area if nw else 0.0
                     edge[i] = share < FULL_SHARE
             r[f"mi_{OLD_YEARS}y_behind_at_edges"] = round(float(tr.geometry[old & edge].length.sum() / MI), 1)
-            old_all, old = old, old & ~edge
+            r[f"mi_{OLD_YEARS}y_behind_fell_back"] = round(float(tr.geometry[old & ~edge & fell].length.sum() / MI), 1)
+            old_all, old = old, old & ~edge & ~fell     # (fell back: reported above, not failed)
             mi = float(tr.geometry[old].length.sum() / MI)
             r["mi_traced"] = round(float(tr.geometry[tr.sv.fillna("") != ""].length.sum() / MI))
             r[f"mi_{OLD_YEARS}y_behind"] = round(mi, 1)
@@ -114,6 +125,7 @@ for a in areas:
             if old_all.any():   # the reaches behind, so a failure names its places (midpoints in lon/lat)
                 o = tr[old_all].copy()
                 o["years_behind"], o["mi"], o["at_edge"] = yb[old_all], o.geometry.length / MI, edge[old_all]
+                o["fell_back"], o["sv_read"] = fell[old_all], rd_[old_all]
                 m_ = gpd.GeoSeries(o.geometry.interpolate(0.5, normalized=True), crs=tr.crs).to_crs(4326)
                 o["lon"], o["lat"] = m_.x.round(5), m_.y.round(5)
                 old_rows.append(o.drop(columns="geometry").assign(map=a))
