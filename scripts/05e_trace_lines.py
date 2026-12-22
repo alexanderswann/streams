@@ -109,12 +109,14 @@ for i in range(len(L)):
     key.append(hashlib.sha1("|".join([RULES, src[i], ",".join(oth), ",".join(rh), ",".join(wh)]).encode())
                .hexdigest()[:20])
 key = np.array(key)
-kept_old, sv_old = {}, {}
+kept_old, sv_old, read_old = {}, {}, {}
 if os.path.exists(KEEP):
     k_ = gpd.read_file(KEEP)
     kept_old = {k: (kp, g) for k, kp, g in zip(k_.key, k_.kept, k_.geometry.values)}
     if "sv" in k_.columns:
         sv_old = dict(zip(k_.key, k_.sv.fillna("")))
+    if "sv_read" in k_.columns:                      # the survey each kept trace was actually read from (sv is the pick)
+        read_old = dict(zip(k_.key, k_.sv_read.fillna("")))
 
 # ---- lidar catalogue: each reach's newest survey (a reach is traced again when a newer survey covers it) ----
 store = lidarstore.store_ok()
@@ -257,6 +259,7 @@ elif (todo or repick) and cat is not None and store is not None:
 
 # ---- trace (reading only the store) ----
 res, raws = {}, {}      # raws: each traced reach's whole lidar path (WKB), kept in RAW
+reads = {}              # the survey each reach traced now was read from (the one that read most of it)
 if (todo or repick) and store is not None:
     roads_u = roads.geometry.values
     water_u = water.values
@@ -303,8 +306,9 @@ if (todo or repick) and store is not None:
                         print(f"NOTE: {note[-1]}", flush=True)
                         break
                     left.discard(cid)
-                    res.update({i: (kp, shapely.from_wkb(w)) for i, kp, w, _ in out})
-                    raws.update({i: rw for i, _, _, rw in out if rw is not None})
+                    res.update({i: (kp, shapely.from_wkb(w)) for i, kp, w, _, _ in out})
+                    raws.update({i: rw for i, _, _, rw, _ in out if rw is not None})
+                    reads.update({i: rd for i, _, _, _, rd in out})
                     if k % 50 == 0:
                         print(f"  {len(res) - n0}/{len(idx)} traced ({time.time() - t0:.0f} s)", flush=True)
                     k += 1
@@ -312,8 +316,9 @@ if (todo or repick) and store is not None:
             tracework.init(cat.tiles, cat.units, EPSG, P)
             for c in sorted(left):
                 out = tracework.work((c, task(chunks[c])))[1]
-                res.update({i: (kp, shapely.from_wkb(w)) for i, kp, w, _ in out})
-                raws.update({i: rw for i, _, _, rw in out if rw is not None})
+                res.update({i: (kp, shapely.from_wkb(w)) for i, kp, w, _, _ in out})
+                raws.update({i: rw for i, _, _, rw, _ in out if rw is not None})
+                reads.update({i: rd for i, _, _, _, rd in out})
         print(f"traced {len(idx)} reaches in {time.time() - t0:.0f} s", flush=True)
     if todo:
         run(todo)
@@ -382,6 +387,7 @@ if (todo or repick) and store is not None and cat is not None and not offline an
                     fetch_all(miss, t0)
                 before = {i: res.get(i) for i in redo}
                 before_raw = {i: raws.get(i) for i in redo}
+                before_read = {i: reads.get(i) for i in redo}
                 run(redo)
                 for i in redo:
                     if res.get(i, ("",))[0] not in ("traced", "same"):
@@ -390,6 +396,9 @@ if (todo or repick) and store is not None and cat is not None and not offline an
                             res.pop(i, None)               # (a kept one: its earlier trace stays)
                         else:
                             res[i] = before[i]             # no ground in the point cloud there: the DEM's trace stays
+                        reads.pop(i, None)
+                        if before_read[i] is not None:
+                            reads[i] = before_read[i]
                         raws.pop(i, None)                  # (and its raw path: the rejected attempt's is not kept)
                         if before_raw[i] is not None:
                             raws[i] = before_raw[i]
@@ -439,7 +448,10 @@ remember = np.flatnonzero(np.isin(kept, ["traced", "same", "short", "chunks_disa
 # with the survey it was traced from (the newest over it then); one kept from before keeps its recorded survey
 sv_keep = np.array([sv[i] if i in res or (cat is not None and key[i] in kept_old and not stale(i))
                     else sv_old.get(key[i], "") for i in range(len(L))], dtype=object)
-kp = gpd.GeoDataFrame(dict(key=key[remember], kept=kept[remember], sv=sv_keep[remember]), geometry=list(geom[remember]),
+# and the survey it was actually read from (a newest survey with no ground there leaves the older one's: sv_read != sv)
+svr_keep = np.array([(reads.get(i) or "") if i in res else read_old.get(key[i], "") for i in range(len(L))], dtype=object)
+kp = gpd.GeoDataFrame(dict(key=key[remember], kept=kept[remember], sv=sv_keep[remember], sv_read=svr_keep[remember]),
+                      geometry=list(geom[remember]),
                       crs=EPSG)
 
 # ---- crossings: where two lines would cross away from a shared end (5 m), the smaller creek keeps today's ----
@@ -467,7 +479,8 @@ for _ in range(5):
 # sv: the survey each reach was traced from ("" for none), for the age check (lidarstore.years_behind; the audit's
 # lidar_currency.py reads it too)
 out = gpd.GeoDataFrame(dict(sid=sc.sid.values, src=src, kept=kept,
-                            sv=np.where(np.isin(kept, ["traced", "same", "chunks_disagree", "no_path"]), sv_keep, "")),
+                            sv=np.where(np.isin(kept, ["traced", "same", "chunks_disagree", "no_path"]), sv_keep, ""),
+                            sv_read=np.where(np.isin(kept, ["traced", "same", "chunks_disagree", "no_path"]), svr_keep, "")),
                        geometry=list(geom), crs=EPSG)
 tmp = OUT + ".tmp.gpkg"
 out.to_file(tmp, driver="GPKG")
