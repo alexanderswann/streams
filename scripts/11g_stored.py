@@ -4,7 +4,7 @@ Run: AREA=<area> ../.venv/bin/python 11g_stored.py [key ...]     (keys limit the
 Needs each region's streams_scored.gpkg (05_score.py). Writes MAP_OUT/context/stored/<key>.gpkg, MAP_OUT/stored_reach.csv.gz
 and MAP_OUT/stored_manifest.csv; changes nothing else.
 """
-import os, sys, itertools, threading, concurrent.futures as cf, datetime as dt, numpy as np, pandas as pd, geopandas as gpd
+import os, sys, concurrent.futures as cf, datetime as dt, numpy as np, pandas as pd, geopandas as gpd
 from urllib.parse import urlsplit
 from config import AREA, REGIONS, CRS, MAP_OUT, AREA_STATES
 import netfetch, stored
@@ -119,11 +119,12 @@ def one(r):
 
 
 # Rows are read several at a time (2026-12-17: one at a time a California map's 875 rows took over a day, mostly waiting on
-# servers that don't answer): STORED_WORKERS at once, at most PER_HOST from any one host, handed out across the hosts in
-# turn. The reach table and the manifest come out in the registry's order whatever order the rows finish in.
+# servers that don't answer): STORED_WORKERS at once, at most PER_HOST from any one host. A row is handed to a worker only
+# when its host has room (2026-12-22: workers that took a row and then waited for its host's turn all ended up waiting on
+# one host, gis.dcnr.pa.gov with 26 rows, and rows of idle hosts never started). The reach table and the manifest come out
+# in the registry's order whatever order the rows finish in.
 WORKERS = max(1, int(os.environ.get("STORED_WORKERS", "8")))
 PER_HOST = 2
-_sems, _sems_lock = {}, threading.Lock()
 
 
 def _host_of(r):
@@ -131,28 +132,46 @@ def _host_of(r):
 
 
 def _run(r):
-    with _sems_lock:
-        sem = _sems.setdefault(_host_of(r), threading.BoundedSemaphore(PER_HOST))
-    with sem:
-        try:
-            return one(r)
-        except Exception as e:       # one layer that can't be read or written is noted, never the end of the step (2026-12-18:
-            why = f"not read ({type(e).__name__}: {str(e)[:160]})"   # three California maps lost 4 h each to one layer)
-            return {}, dict(id=r["id"], key=r["key"], area=AREA, features=0, reaches_touched=0, layers="",
-                            read=str(dt.date.today()), note=why), f"{r['key']}: {why}"
+    try:
+        return one(r)
+    except Exception as e:           # one layer that can't be read or written is noted, never the end of the step (2026-12-18:
+        why = f"not read ({type(e).__name__}: {str(e)[:160]})"   # three California maps lost 4 h each to one layer)
+        return {}, dict(id=r["id"], key=r["key"], area=AREA, features=0, reaches_touched=0, layers="",
+                        read=str(dt.date.today()), note=why), f"{r['key']}: {why}"
+
+
+def run_all(rows, run, workers=WORKERS, per_host=PER_HOST, host_of=_host_of, done=lambda i, res: None):
+    """run(row) for every row, `workers` at once and at most `per_host` of one host at once; a row is started only when
+    its host has room, so a slow host never holds a worker that another host's row could use. Results in rows' order."""
+    queues = {}
+    for i, r in enumerate(rows):
+        queues.setdefault(host_of(r), []).append(i)
+    busy = {h: 0 for h in queues}
+    results, futs = [None] * len(rows), {}
+    with cf.ThreadPoolExecutor(workers) as ex:
+        while queues or futs:
+            for h in list(queues):                  # one row per host per pass, across the hosts in turn
+                if len(futs) >= workers:
+                    break
+                if busy[h] < per_host:
+                    i = queues[h].pop(0)
+                    if not queues[h]:
+                        del queues[h]
+                    busy[h] += 1
+                    futs[ex.submit(run, rows[i])] = (i, h)
+            if not futs:
+                continue
+            fin, _ = cf.wait(futs, return_when=cf.FIRST_COMPLETED)
+            for f in fin:
+                i, h = futs.pop(f)
+                busy[h] -= 1
+                results[i] = f.result()
+                done(i, results[i])
+    return results
 
 
 _ = reaches.sindex                     # (built once here, not by several rows at the same moment)
-by_host = {}
-for i, r in enumerate(rows):
-    by_host.setdefault(_host_of(r), []).append(i)
-order = [i for grp in itertools.zip_longest(*by_host.values()) for i in grp if i is not None]
-results = [None] * len(rows)
-with cf.ThreadPoolExecutor(WORKERS) as ex:
-    futs = {ex.submit(_run, rows[i]): i for i in order}
-    for f in cf.as_completed(futs):
-        results[futs[f]] = f.result()
-        print(results[futs[f]][2], flush=True)
+results = run_all(rows, _run, done=lambda i, res: print(res[2], flush=True))
 allcols = {}
 for cols, m, _msg in results:
     allcols.update(cols)
