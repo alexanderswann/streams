@@ -93,6 +93,10 @@ done
 # (push_map.sh) and the Mac refuses it when its own differ (receive_map.sh); sync_inputs.sh copies them from the Mac
 $PY $R/tools/worker/inputs.py hash $R/tools/worker/inputs.txt $area > $R/data/worker_inputs_$area.json.tmp &&
   mv $R/data/worker_inputs_$area.json.tmp $R/data/worker_inputs_$area.json || { echo "STOP: could not hash the inputs"; exit 1; }
+# git-tracked files under data/ must be this commit's (2026-12-22: worktrees whose data/ was linked to another checkout
+# read its older data/stored_layers.csv); receive_map.sh refuses such a map anyway: stop before hours of building
+$PY -c "import json, sys; v = json.load(open(sys.argv[1])).get('git/data-not-its-commit'); sys.exit(0 if v == [] else print('STOP: git-tracked data/ files are not this commit\'s:', 'git cannot tell' if v is None else ', '.join(v)) or 1)" \
+  $R/data/worker_inputs_$area.json || exit 1
 if [[ -f ~/.config/fishing/inputs_synced.json ]]; then
   $PY - $R/data/worker_inputs_$area.json ~/.config/fishing/inputs_synced.json <<'PY'
 import json, sys

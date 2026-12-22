@@ -26,6 +26,10 @@ MAC_ROOTS = {"project": os.environ.get("INPUTS_MAC_PROJECT", "/Users/mac/Fishing
 STORED_FILES = "{stored-files}"     # the list's word for: every drive file data/stored_layers.csv names
 SKIP = re.compile(r"(^\.DS_Store$|\.part$|\.tmp$|^__pycache__$)")
 CACHE = os.path.join(HOME, ".cache", "fishing", "input_sha.json")
+# git-tracked files under data/ that are not their commit's (2026-12-22: the laptop's worktrees linked data/ to another
+# checkout, so central_vt and central_pa read an older data/stored_layers.csv than their commit's); a build's list is
+# [] and anything else is refused by receive_map.sh (compare() names the files)
+TRACKED = "git/data-not-its-commit"
 
 
 def roots():
@@ -140,6 +144,29 @@ def sha256(p, cache):
     return st.st_size, cache[k]
 
 
+def tracked_differs(root=None):
+    """Sorted paths of git-tracked files under data/ whose content here is not HEAD's (absent counts), or None when
+    git can't say. data/ may be a link to another folder (the laptop's worktrees): the files are read through it."""
+    root = root or roots()["project"]
+    try:
+        ls = subprocess.run(["git", "-C", root, "ls-files", "-s", "-z", "--", "data"], capture_output=True,
+                            check=True).stdout.decode()
+        want = {}
+        for rec in filter(None, ls.split("\0")):
+            meta, path = rec.split("\t", 1)
+            mode, blob = meta.split()[:2]
+            if mode != "160000":                      # (a submodule has no file to read)
+                want[path] = blob
+        bad = sorted(q for q in want if not os.path.isfile(os.path.join(root, q)))
+        here = [q for q in want if q not in bad]
+        got = subprocess.run(["git", "-C", root, "hash-object", "--no-filters", "--stdin-paths"],
+                             input="\n".join(os.path.join(root, q) for q in here).encode(),
+                             capture_output=True, check=True).stdout.decode().split()
+        return sorted(bad + [q for q, h in zip(here, got) if h != want[q]])
+    except (OSError, subprocess.CalledProcessError, ValueError):
+        return None
+
+
 def hashes(text, areas, stored=None):
     try:
         cache = json.load(open(CACHE))
@@ -162,6 +189,7 @@ def hashes(text, areas, stored=None):
         with open(CACHE + ".tmp", "w") as f:
             json.dump(cache, f)
         os.replace(CACHE + ".tmp", CACHE)
+    out[TRACKED] = tracked_differs()
     return dict(sorted(out.items()))
 
 
@@ -176,6 +204,14 @@ def compare(a, b, la="laptop", lb="Mac", skip=()):
     for k in sorted(set(a) | set(b)):
         x, y = a.get(k), b.get(k)                # not listed and listed-but-not-there are both "not there"
         if x == y or k.startswith(skip):
+            continue
+        if k == TRACKED:                         # a list of paths, not a file's checksum
+            if x is None and y is None:
+                continue
+            n = {la: x, lb: y}
+            rows.append("git-tracked data/ files not their commit's: " + "; ".join(
+                f"{who} " + ("can't tell" if v is None else f"{len(v)}" + (f" ({', '.join(v[:4])}{' ...' if len(v) > 4 else ''})" if v else ""))
+                for who, v in n.items()))
             continue
         def say(v):
             return "not there" if v in (None, "absent") else f"{v[0]:,} bytes, sha256 {v[1][:12]}"

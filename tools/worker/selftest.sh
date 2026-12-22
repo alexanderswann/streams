@@ -42,6 +42,9 @@ chk "no unbraced \$name: before a letter in the zsh scripts${bad:+: ${bad//$R\//
 # the inputs list parses, and every line of it names a folder or file the steps read
 out=$($R/.venv/bin/python $R/tools/worker/inputs.py paths $R/tools/worker/inputs.txt la 2>&1)
 chk "tools/worker/inputs.txt parses (inputs.py paths)" test $? = 0 -a -n "$out"
+# git-tracked data/ files are this commit's, also through a data/ that links elsewhere (2026-12-22)
+td=$($R/.venv/bin/python -c "import sys; sys.path.insert(0, '$R/tools/worker'); import inputs; print(inputs.tracked_differs('$R'))" 2>&1)
+chk "git-tracked data/ files are this commit's ($td)" test "$td" = "[]"
 
 # build slots, in a folder of their own
 export BUILDSLOT_DIR=$T/slots BUILDSLOT_POLL=1
