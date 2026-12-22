@@ -129,7 +129,8 @@ if need_lidar:
         cat, why_ = lidarstore.catalog(tuple(bb.buffer(3000).to_crs(4326).total_bounds), f"{SHARED}/cache")
         if why_:
             note.append(why_)
-        top = lidarstore.newest(cat, EPSG, [corr[i].bounds for i in need_lidar])
+        top = lidarstore.newest(cat, EPSG, [corr[i].bounds for i in need_lidar],
+                                list(shapely.line_interpolate_point(L[need_lidar], 0.5, normalized=True)))
         for i, (wk, sr) in zip(need_lidar, top):
             sv[i], sv_src[i] = wk, sr
     except Exception as ex:                       # noqa: BLE001  no catalogue at all: every reach keeps its line
