@@ -115,6 +115,19 @@ else:
     import inputs
     mac = inputs.hashes(listed, [area], open(os.path.join(os.path.dirname(lst), "stored_layers.csv")).read())
     skip = inputs.copy_only(listed, [area])     # histories the builds add to: shown, not refused
+    # a saved drive file (a stored-layers row's {stored-files}) is read only by 11g_stored: a build that did not run
+    # 11g_stored did not read it, so a copy the laptop lacks or holds older changes nothing in this map
+    try:
+        runs = json.load(open(os.path.join(src, "output", area, "build_stamp.json")))["runs"].values()
+        ran = {r.get("step") for r in runs if r.get("started", 0) >= float(rec.get("started_epoch") or 0)}
+    except (OSError, ValueError, KeyError, AttributeError):
+        ran = None                                 # unknown: every input is compared
+    if ran is not None and "11g_stored" not in ran:
+        stored_csv = open(os.path.join(os.path.dirname(lst), "stored_layers.csv")).read()
+        drive = tuple(e[0] for e in inputs.entries(listed, [area], stored_csv) if e[1] == "drive")
+        if drive:
+            print(f"  note: 11g_stored did not run in this build: its saved drive files were not compared")
+            skip = tuple(skip) + drive
     diff = inputs.compare(man["inputs"], mac, "laptop", "Mac", skip=skip)
     grown = [k for k in set(man["inputs"]) | set(mac) if k.startswith(skip) and man["inputs"].get(k, 0) != mac.get(k, 0)]
     if grown:

@@ -174,7 +174,7 @@ def compare(a, b, la="laptop", lb="Mac", skip=()):
     """Lines saying how a and b differ (none when they are the same); files under the `skip` keys are left out."""
     rows = []
     for k in sorted(set(a) | set(b)):
-        x, y = a.get(k, "absent"), b.get(k, "absent")
+        x, y = a.get(k), b.get(k)                # not listed and listed-but-not-there are both "not there"
         if x == y or k.startswith(skip):
             continue
         def say(v):
