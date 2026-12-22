@@ -100,4 +100,20 @@ for _ in range(50):
 p.terminate(); p.wait(timeout=10)
 assert not os.path.exists(H._dir(1)), "a terminated step left the lock behind"
 print("hydropylock: ok")
+# newest(): a river survey's narrow strip holds a bent reach's midpoint but not its box's centre (or_cascades 2026-12-21)
+import geopandas as gpd
+from shapely.geometry import box as _box, LineString
+strip, wide = _box(-122.50, 44.5, -122.49, 44.7), _box(-122.6, 44.4, -122.3, 44.8)
+class _Cat: pass
+cat = _Cat()
+cat.tiles = gpd.GeoDataFrame(dict(project=["NEW", "OLD"]), geometry=[strip, wide], crs=4326)
+cat.units = gpd.GeoDataFrame(dict(workunit=["NEW", "OLD"], tiles_as=["NEW", "OLD"], src=["opr", "dogami"]),
+                             geometry=[strip, wide], crs=4326)       # (newest survey first, as the catalogue is)
+line = LineString([(-122.495, 44.5), (-122.495, 44.7), (-122.45, 44.7)])   # runs up the strip, bends out of it
+bb = [line.buffer(0.0005).bounds]
+mid = [line.interpolate(0.5, normalized=True)]
+assert strip.contains(mid[0]) and not strip.contains(_box(*bb[0]).centroid)
+assert ls.newest(cat, 4326, bb)[0][0] == "OLD"                     # the centre alone: the older survey
+assert ls.newest(cat, 4326, bb, mid)[0][0] == "NEW"                # with the midpoint: the survey the check counts
+print("newest(points): ok")
 print("test_lidarstore_robust: ok")

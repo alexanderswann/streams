@@ -496,20 +496,26 @@ def surveys_for(cat_tiles, cat_units, bx):
     return out
 
 
-def newest(cat, crs, boxes):
+def newest(cat, crs, boxes, points=None):
     """[(work unit, source)] of the first survey (catalogue order: the 1 m product, then the gap fill) with tiles over
-    each box's centre ("", "" where none)."""
+    each box's centre, or over its point (a reach's midpoint: years_behind and the currency check judge by it), ("", ""
+    where none). A river survey's outline is a narrow strip: the centre of a long or bent reach's box can lie outside
+    it with the reach itself inside (or_cascades 2026-12-21: 35 reaches stayed on the 2014-16 DOGAMI and Metro surveys
+    under the 2023-25 Santiam and Willamette topobathy surveys, 21 mi, because only the centre was asked)."""
     tiles = cat.tiles.to_crs(crs)
     units = cat.units.to_crs(crs)
     units = units[units.tiles_as.isin(set(tiles["project"]))].reset_index(drop=True)
     ttree, utree = shapely.STRtree(tiles.geometry.values), shapely.STRtree(units.geometry.values)
     tproj = tiles["project"].values
     out = []
-    for b in boxes:
+    for n_, b in enumerate(boxes):
         bx = box(*b)
         here = set(tproj[ttree.query(bx, predicate="intersects")])
         hit = ""
-        for k in sorted(utree.query(bx.centroid, predicate="intersects")):     # units in catalogue order
+        ks = set(utree.query(bx.centroid, predicate="intersects"))
+        if points is not None:
+            ks |= set(utree.query(points[n_], predicate="intersects"))
+        for k in sorted(ks):                                                   # units in catalogue order
             if units.tiles_as.iat[k] in here:
                 hit = k
                 break
