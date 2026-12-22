@@ -68,7 +68,7 @@ def stored_files(stored, areas):
         for r in rows:
             rs = set((r.get("states") or "").split(";"))
             if st is None or "US" in rs or rs & st:
-                out.add(r["layer"].strip())
+                out.add(r["layer"].strip().partition("::")[0])        # "<path>::<layer>": a geodatabase layer
     return sorted(out)
 
 

@@ -419,20 +419,37 @@ DRIVE_FILES = "/Volumes/Extreme/Claude/Fishing/downloads"   # files too big to p
 
 
 def _drive_file(row, bbox):
-    """A `file` row with a path in `layer` (under DRIVE_FILES): a zipped shapefile saved there once, read by box from
-    disk. Where the drive or the file is not there, the layer is not read."""
+    """A `file` row with a path in `layer` (under DRIVE_FILES): a zipped shapefile, a zipped file geodatabase or a
+    geodatabase folder saved there once, read by box from disk (a zip is read in place, never unpacked). A geodatabase
+    needs its layer name after the path: `<path>::<layer>`. Where the drive or the file is not there, the layer is not
+    read."""
     import zipfile
     from shapely.geometry import box
-    path = os.path.join(os.environ.get("STORED_FILES") or DRIVE_FILES, row["layer"].strip())
+    path, _, lname = row["layer"].strip().partition("::")
+    path = os.path.join(os.environ.get("STORED_FILES") or DRIVE_FILES, path)
     if not os.path.exists(path):
         return None, f"not read (no copy at {path})"
     try:
-        with zipfile.ZipFile(path) as z:
-            shp = next(n for n in z.namelist() if n.lower().endswith(".shp"))
-        g = gpd.read_file(f"zip://{path}!{shp}", bbox=gpd.GeoSeries([box(*bbox)], crs=4326)).to_crs(4326)
+        src, name = path, None
+        if os.path.isfile(path) and path.lower().endswith(".zip"):
+            with zipfile.ZipFile(path) as z:
+                names = z.namelist()
+            gdb = next((n.split("/")[0] for n in names if n.split("/")[0].lower().endswith(".gdb")), None)
+            if gdb:
+                src = f"/vsizip/{path}/{gdb}"
+            else:
+                shp = next(n for n in names if n.lower().endswith(".shp"))
+                src, name = f"zip://{path}!{shp}", os.path.basename(shp)
+        elif not (os.path.isdir(path) and path.lower().endswith(".gdb")):
+            return None, f"not read ({os.path.basename(path)} is neither a zip nor a .gdb folder)"
+        if name is None:
+            if not lname:
+                return None, "not read (a geodatabase row needs '<path>::<layer>' in `layer`)"
+            name = lname
+        g = gpd.read_file(src, layer=lname or None, bbox=gpd.GeoSeries([box(*bbox)], crs=4326)).to_crs(4326)
     except Exception as e:
         return None, f"not read ({type(e).__name__}: {str(e)[:120]})"
-    g["_layer"] = os.path.basename(shp)[:40]
+    g["_layer"] = name[:40]
     return g, "" if len(g) else "no feature inside the study area"
 
 
