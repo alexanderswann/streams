@@ -419,8 +419,8 @@ DRIVE_FILES = "/Volumes/Extreme/Claude/Fishing/downloads"   # files too big to p
 
 
 def _drive_file(row, bbox):
-    """A `file` row with a path in `layer` (under DRIVE_FILES): a zipped shapefile, a zipped file geodatabase or a
-    geodatabase folder saved there once, read by box from disk (a zip is read in place, never unpacked). A geodatabase
+    """A `file` row with a path in `layer` (under DRIVE_FILES): a zipped shapefile, a zipped file geodatabase, a
+    geodatabase folder or a GeoPackage saved there once, read by box from disk (a zip is read in place, never unpacked). A geodatabase
     needs its layer name after the path: `<path>::<layer>`. Where the drive or the file is not there, the layer is not
     read."""
     import zipfile
@@ -440,8 +440,10 @@ def _drive_file(row, bbox):
             else:
                 shp = next(n for n in names if n.lower().endswith(".shp"))
                 src, name = f"zip://{path}!{shp}", os.path.basename(shp)
+        elif os.path.isfile(path) and path.lower().endswith((".gpkg", ".shp", ".geojson")):
+            name = lname or os.path.basename(path)
         elif not (os.path.isdir(path) and path.lower().endswith(".gdb")):
-            return None, f"not read ({os.path.basename(path)} is neither a zip nor a .gdb folder)"
+            return None, f"not read ({os.path.basename(path)} is neither a zip, a .gdb folder nor a .gpkg/.shp/.geojson file)"
         if name is None:
             if not lname:
                 return None, "not read (a geodatabase row needs '<path>::<layer>' in `layer`)"
