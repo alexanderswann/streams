@@ -90,6 +90,32 @@ class NoPaging(netfetch.FetchError):
     """The server answers "Pagination is not supported": its features are read by their object ids."""
 
 
+def _from_esri(f):
+    """One feature of Esri's own JSON as a GeoJSON feature (lon/lat asked for). Rings: Esri's outer rings run clockwise,
+    holes the other way; a hole goes to the outer ring that holds it."""
+    g, geom = f.get("geometry") or {}, None
+    if "x" in g and g["x"] is not None:
+        geom = shapely.Point(g["x"], g["y"])
+    elif g.get("points"):
+        geom = shapely.MultiPoint([p[:2] for p in g["points"]])
+    elif g.get("paths"):
+        geom = shapely.MultiLineString([[p[:2] for p in path] for path in g["paths"] if len(path) > 1])
+    elif g.get("rings"):
+        rings = [shapely.LinearRing([p[:2] for p in r]) for r in g["rings"] if len(r) > 3]
+        outer = [r for r in rings if not r.is_ccw] or rings
+        holes = [r for r in rings if r.is_ccw and r not in outer]
+        polys = [shapely.Polygon(o) for o in outer]
+        inside = {i: [] for i in range(len(polys))}
+        for h in holes:
+            for i, pg in enumerate(polys):
+                if pg.is_valid and pg.contains(shapely.Point(h.coords[0])):
+                    inside[i].append(h)
+                    break
+        geom = shapely.make_valid(shapely.MultiPolygon([shapely.Polygon(o, inside[i]) for i, o in enumerate(outer)]))
+    return {"type": "Feature", "properties": f.get("attributes") or {},
+            "geometry": shapely.geometry.mapping(geom) if geom is not None and not geom.is_empty else None}
+
+
 def _by_ids(url, where, fields, bbox):
     """Every feature of one layer inside bbox by object id: the ids first, then their features in batches, cut to a
     quarter when an answer fails. All of them or a FetchError, never a part (2026-12-23: every page of a server without
@@ -104,15 +130,17 @@ def _by_ids(url, where, fields, bbox):
     feats, i, step, t0 = [], 0, 250, time.time()
     while i < len(ids):
         want, got = ids[i:i + step], None
-        for attempt in range(3):
-            # one feature that won't come whole (a state's secondary roads as one shape): its line simplified to 36 ft
-            q = dict(maxAllowableOffset=SIMPLE_DEG, geometryPrecision=6) if step == 1 and attempt else {}
+        for attempt in range(4):
+            # one feature that won't come whole (a state's secondary roads as one shape): its line simplified to 36 ft;
+            # one the server can't write as GeoJSON at all (PGC game land 43: "Failed to execute query"): Esri's own JSON
+            q = dict(maxAllowableOffset=SIMPLE_DEG, geometryPrecision=6) if step == 1 and attempt in (1, 2) else {}
+            own = step == 1 and attempt == 3
             try:
                 r = netfetch.post(f"{url}/query", headers=UA, timeout=300,
                                   data=dict(q, objectIds=",".join(map(str, want)), outFields=fields, outSR=4326,
-                                            f="geojson"))
+                                            f="json" if own else "geojson"))
                 if r.ok and "features" in r.json():
-                    got = r.json()["features"]
+                    got = [_from_esri(f) for f in r.json()["features"]] if own else r.json()["features"]
                     if q:
                         netfetch.note(f"{url} object {want[0]}: its shape simplified to 36 ft (the server can't send it whole)")
                     break

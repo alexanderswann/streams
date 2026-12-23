@@ -17,6 +17,7 @@ calls = []
 bad_ids = set()                                     # ids whose batch fails unless asked for alone ("lone") or always
 always = set()
 whole_only_fails = set()                            # ids sent only simplified
+esri_only = set()                                   # ids the server can't write as GeoJSON, only as its own JSON
 
 
 def feat(i):
@@ -39,6 +40,14 @@ def post(url, **kw):
         assert len(ids) == 1
     elif set(ids) & whole_only_fails:
         return R({"error": {"code": 500, "message": "Error performing query operation"}})
+    if set(ids) & esri_only and (len(ids) > 1 or d["f"] != "json"):
+        return R({"error": {"code": 400, "message": "Failed to execute query."}})
+    if set(ids) & always:
+        return R({"error": {"code": 500, "message": "Error performing query operation"}})
+    if d["f"] == "json":
+        return R({"features": [{"attributes": {"OBJECTID": i}, "geometry": {"rings": [
+            [[0, 0], [0, 4], [4, 4], [4, 0], [0, 0]], [[1, 1], [2, 1], [2, 2], [1, 2], [1, 1]],
+            [[10, 0], [10, 1], [11, 1], [11, 0], [10, 0]]]}} for i in ids]})
     if set(ids) & always or len(ids) > 1 and set(ids) & bad_ids:
         return R({"error": {"code": 500, "message": "Error performing query operation"}})
     return R({"type": "FeatureCollection", "features": [feat(i) for i in ids]})
@@ -52,7 +61,7 @@ stored._kept = lambda name, fetch, what: fetch()
 
 def run():
     calls.clear()
-    return [f["id"] for f in stored.features("https://x/MapServer/0", "1=1", "*", (0, 0, 1, 1), "t")]
+    return [f.get("id", f["properties"]["OBJECTID"]) for f in stored.features("https://x/MapServer/0", "1=1", "*", (0, 0, 1, 1), "t")]
 
 
 N = 620
@@ -78,6 +87,16 @@ except netfetch.Refused:
     assert len(calls) == 0, calls
 netfetch.get, stored.BUDGET_S = keep, 1200
 assert stored.field_list({"fields": "PIN;LOT; ACRES"}) == "PIN,LOT,ACRES" and stored.field_list({"fields": ""}) == "*"
+esri_only = {41}                                    # read in Esri's own JSON: outer rings, a hole, same order
+assert run() == list(range(1, 621)), calls
+g = stored._from_esri(post("u", data=dict(objectIds="41", f="json")).js["features"][0])
+import shapely.geometry
+sh = shapely.geometry.shape(g["geometry"])
+assert g["properties"] == {"OBJECTID": 41} and abs(sh.area - 16) < 1e-9 and len(sh.geoms) == 2, sh.wkt
+assert stored._from_esri({"attributes": {"a": 1}, "geometry": {"x": 1, "y": 2}})["geometry"]["coordinates"] == (1.0, 2.0)
+assert stored._from_esri({"attributes": {}, "geometry": {"paths": [[[0, 0], [1, 1]]]}})["geometry"]["type"] == "MultiLineString"
+assert stored._from_esri({"attributes": {}})["geometry"] is None
+esri_only = set()
 N = 0
 assert run() == []
 N, always = 620, {300}                              # one that never answers: no part of the layer is kept
