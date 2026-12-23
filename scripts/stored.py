@@ -17,7 +17,7 @@ Nothing here changes a score or a drawn line. A layer that can't be read is a NO
 why; its last good copy is used when there is one (netfetch.py). The servers are asked a page at a time for the study
 area's outline only, never the whole layer.
 """
-import os, re, csv, time, requests, numpy as np, pandas as pd, geopandas as gpd
+import os, re, csv, time, requests, shapely, numpy as np, pandas as pd, geopandas as gpd
 import netfetch
 from config import ROOT
 
@@ -232,17 +232,60 @@ def _label(g):
     return (nm.where(nm != "None", "") + " " + yr).str.strip()
 
 
+PIECE_PTS = 2000        # a shape with more points than this is cut into tiles before it meets the reaches
+
+
+def _pieces(geom, box):
+    """`geom` inside box (x0, y0, x1, y1) as pieces of at most PIECE_PTS points, by halving the box: together they are
+    the shape there, so what a reach touches and how near it is stay the same. A nationwide shape (BLM's private land,
+    one feature of millions of points) against every reach took over 20 minutes whole (2026-12-23)."""
+    out, todo = [], [(geom, box, 0)]
+    while todo:
+        g, (x0, y0, x1, y1), deep = todo.pop()
+        try:
+            c = shapely.clip_by_rect(g, x0, y0, x1, y1)
+        except shapely.errors.GEOSException:            # a shape the clip can't take stays as it is
+            out.append(g)
+            continue
+        if c.is_empty:
+            continue
+        if shapely.get_num_coordinates(c) <= PIECE_PTS or deep >= 16:
+            out.append(c)
+        elif x1 - x0 >= y1 - y0:
+            m = (x0 + x1) / 2
+            todo += [(c, (x0, y0, m, y1), deep + 1), (c, (m, y0, x1, y1), deep + 1)]
+        else:
+            m = (y0 + y1) / 2
+            todo += [(c, (x0, y0, x1, m), deep + 1), (c, (x0, m, x1, y1), deep + 1)]
+    return out
+
+
+def _cut_large(f, bounds):
+    """The rows of f with the large shapes cut into pieces inside bounds; `_f` numbers the feature a row came from."""
+    f = f.assign(_f=np.arange(len(f)))
+    big = shapely.get_num_coordinates(f.geometry.values) > PIECE_PTS
+    if not big.any():
+        return f
+    x0, y0, x1, y1 = bounds
+    box = (x0 - 2 * TOUCH_M, y0 - 2 * TOUCH_M, x1 + 2 * TOUCH_M, y1 + 2 * TOUCH_M)
+    rows = [(lb, n, p) for lb, n, g in zip(f._label[big], f._f[big], f.geometry[big]) for p in _pieces(g, box)]
+    cut = gpd.GeoDataFrame(dict(_label=[r[0] for r in rows], _f=[r[1] for r in rows]), geometry=[r[2] for r in rows],
+                           crs=f.crs)
+    return gpd.GeoDataFrame(pd.concat([f[~big], cut], ignore_index=True), geometry="geometry", crs=f.crs)
+
+
 def along(reaches, feats):
-    """Per reach (sid): how many features lie within TOUCH_M, and the nearest one's label."""
+    """Per reach (sid): how many features lie within TOUCH_M, and the nearest one's label (the first in the layer's
+    order when several are as near)."""
     if not len(feats):
         return pd.DataFrame({"sid": reaches.sid, "n": 0, "what": ""})
     f = feats.to_crs(reaches.crs)
     f = f.assign(_label=_label(feats).values)[["_label", "geometry"]]
-    f = f[~f.geometry.is_empty]
+    f = _cut_large(f[~f.geometry.is_empty], reaches.total_bounds)
     j = gpd.sjoin_nearest(reaches[["sid", "geometry"]], f, how="inner", max_distance=TOUCH_M, distance_col="_d")
     cnt = gpd.sjoin(reaches[["sid", "geometry"]].assign(geometry=reaches.geometry.buffer(TOUCH_M)), f, how="inner",
-                    predicate="intersects").groupby("sid").size()
-    nearest = j.sort_values("_d").drop_duplicates("sid").set_index("sid")["_label"]
+                    predicate="intersects").groupby("sid")._f.nunique()
+    nearest = j.sort_values(["_d", "_f"]).drop_duplicates("sid").set_index("sid")["_label"]
     out = pd.DataFrame({"sid": reaches.sid.values})
     out["n"] = out.sid.map(cnt).fillna(0).astype(int)
     out["what"] = out.sid.map(nearest).fillna("")
