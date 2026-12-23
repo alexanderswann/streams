@@ -1,6 +1,11 @@
 """Stored layers for one area: every source in data/stored_layers.csv read and kept along the reaches (see stored.py).
 
-Run: AREA=<area> ../.venv/bin/python 11g_stored.py [key ...]     (keys limit the run to those layers)
+Run: AREA=<area> ../.venv/bin/python 11g_stored.py [--merge] [--saved] [key ...]
+  key ...   only those layers
+  --saved   only the layers read from a file saved on this machine (stored.is_saved): a map whose stored layers the
+            laptop read has them as "not read (no copy at ...)", since those files are on the Mac's drive only
+  --merge   put what this run reads into the map's finished stored layers and keep the rest as it is (without it the
+            table and the manifest hold this run's layers alone). A layer that can't be read now keeps what it had.
 Needs each region's streams_scored.gpkg (05_score.py). Writes MAP_OUT/context/stored/<key>.gpkg, MAP_OUT/stored_reach.csv.gz
 and MAP_OUT/stored_manifest.csv; changes nothing else.
 """
@@ -9,9 +14,16 @@ from urllib.parse import urlsplit
 from config import AREA, REGIONS, CRS, MAP_OUT, AREA_STATES
 import netfetch, stored
 
-keys = set(sys.argv[1:])
-rows = stored.for_states(stored.registry(), AREA_STATES)
-rows = [r for r in rows if not keys or r["key"] in keys]
+args = sys.argv[1:]
+MERGE, SAVED = "--merge" in args, "--saved" in args
+keys = {a for a in args if not a.startswith("--")}
+if {a for a in args if a.startswith("--")} - {"--merge", "--saved"}:
+    sys.exit(__doc__)
+every = stored.for_states(stored.registry(), AREA_STATES)
+rows = [r for r in every if (not keys or r["key"] in keys) and (not SAVED or stored.is_saved(r))]
+TABLE, MANIFEST = f"{MAP_OUT}/stored_reach.csv.gz", f"{MAP_OUT}/stored_manifest.csv"
+if MERGE and not (os.path.exists(TABLE) and os.path.exists(MANIFEST)):
+    sys.exit(f"STOP: {AREA} has no finished stored layers to merge into ({TABLE})")
 os.makedirs(f"{MAP_OUT}/context/stored", exist_ok=True)
 reaches = pd.concat([gpd.read_file(f"{MAP_OUT}/{r}/streams_scored.gpkg")[["sid", "geometry"]].to_crs(CRS).assign(region=r)
                      for r in REGIONS], ignore_index=True)
@@ -172,11 +184,43 @@ def run_all(rows, run, workers=WORKERS, per_host=PER_HOST, host_of=_host_of, don
 
 _ = reaches.sindex                     # (built once here, not by several rows at the same moment)
 results = run_all(rows, _run, done=lambda i, res: print(res[2], flush=True))
-allcols = {}
-for cols, m, _msg in results:
-    allcols.update(cols)
-    man.append(m)
-table = pd.concat([table, pd.DataFrame(allcols, index=table.index)], axis=1)
-table.to_csv(f"{MAP_OUT}/stored_reach.csv.gz", index=False)
-pd.DataFrame(man).to_csv(f"{MAP_OUT}/stored_manifest.csv", index=False)
-print(f"{AREA}: {len(rows)} layers, {int((pd.DataFrame(man).features > 0).sum()) if man else 0} with features inside the area")
+
+
+def merged(old, old_man, results, order):
+    """(table, manifest) of a finished run with these results put in: a layer's columns and manifest row are replaced,
+    or added; a layer that could not be read now keeps what it had. Manifest in the registry's order (`order`: keys)."""
+    drop, new, rows_ = [], {}, {m["key"]: m for m in old_man.to_dict("records")}
+    for cols, m, _msg in results:
+        k = m["key"]
+        if str(m["note"]).startswith("not read") and k in rows_ and not str(rows_[k]["note"]).startswith("not read"):
+            continue
+        drop += [c for c in (f"{k}_v", f"{k}_n", f"{k}_what", f"{k}_km") if c in old.columns]
+        new.update(cols)
+        rows_[k] = m
+    at = {k: i for i, k in enumerate(order)}
+    man_ = sorted(rows_.values(), key=lambda m: at.get(m["key"], len(at)))
+    return (pd.concat([old.drop(columns=drop), pd.DataFrame(new, index=old.index)], axis=1),
+            pd.DataFrame(man_, columns=list(old_man.columns)))
+
+
+if MERGE:
+    old = pd.read_csv(TABLE, low_memory=False)
+    if old.sid.astype(str).tolist() != reaches.sid.astype(str).tolist():
+        sys.exit(f"STOP: {AREA}'s stored layers are of other reaches ({len(old):,}) than the map's now ({len(reaches):,}): "
+                 "run the whole step, not --merge")
+    table, man = merged(old, pd.read_csv(MANIFEST).fillna({"note": "", "layers": ""}), results, [r["key"] for r in every])
+else:
+    allcols = {}
+    for cols, m, _msg in results:
+        allcols.update(cols)
+        man.append(m)
+    table, man = pd.concat([table, pd.DataFrame(allcols, index=table.index)], axis=1), pd.DataFrame(man)
+for df, path in ((table, TABLE), (man, MANIFEST)):       # (whole or not at all: a merge must not lose what was there)
+    tmp = path.replace(".csv", ".tmp.csv")
+    df.to_csv(tmp, index=False)
+    os.replace(tmp, path)
+print(f"{AREA}: {len(rows)} layers{' merged in' if MERGE else ''}, {int((man.features > 0).sum()) if len(man) else 0} with features inside the area")
+if SAVED:
+    lack = [m["key"] for _c, m, _msg in results if "no copy at" in str(m["note"])]
+    if lack:
+        sys.exit(f"{len(lack)} of the {len(rows)} saved files' layers have no file on this machine: {', '.join(lack[:8])}")

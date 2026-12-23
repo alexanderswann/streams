@@ -438,6 +438,11 @@ def _keep_table(df, key):
 DRIVE_FILES = "/Volumes/Extreme/Claude/Fishing/downloads"   # files too big to pull through netfetch, saved once
 
 
+def is_saved(row):
+    """Whether a row reads a file saved on this machine (_drive_file), not a server: only the Mac has these files."""
+    return (row.get("how") or "").strip() == "file" and bool((row.get("layer") or "").strip())
+
+
 def _drive_file(row, bbox):
     """A `file` row with a path in `layer` (under DRIVE_FILES): a zipped shapefile, a zipped file geodatabase, a
     geodatabase folder or a GeoPackage saved there once, read by box from disk (a zip is read in place, never unpacked). A geodatabase
@@ -491,7 +496,7 @@ def read_file(row, bbox):
     among them). Returns (features inside bbox in EPSG:4326 with `_layer`, why)."""
     import base64, io, json, tempfile
     url, what = row["url"].strip(), row["key"]
-    if (row.get("layer") or "").strip():
+    if is_saved(row):
         return _drive_file(row, bbox)
     try:
         content = base64.b64decode(_kept(           # (the last good copy is kept as text)

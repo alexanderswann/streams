@@ -115,21 +115,14 @@ else:
     import inputs
     mac = inputs.hashes(listed, [area], open(os.path.join(os.path.dirname(lst), "stored_layers.csv")).read())
     skip = inputs.copy_only(listed, [area])     # histories the builds add to: shown, not refused
-    # a saved drive file (a stored-layers row's {stored-files}) is read only by 11g_stored: a build that did not run
-    # 11g_stored did not read it, so a copy the laptop lacks or holds older changes nothing in this map
-    try:
-        runs = json.load(open(os.path.join(src, "output", area, "build_stamp.json")))["runs"].values()
-        ran = {r.get("step") for r in runs if r.get("started", 0) >= float(rec.get("started_epoch") or 0)}
-    except (OSError, ValueError, KeyError, AttributeError):
-        ran = None                                 # unknown: every input is compared
-    if ran is not None and "11g_stored" not in ran:
-        stored_csv = open(os.path.join(os.path.dirname(lst), "stored_layers.csv")).read()
-        drive = tuple(e[0] for e in inputs.entries(listed, [area], stored_csv) if e[1] == "drive")
-        if drive:
-            print(f"  note: 11g_stored did not run in this build: its saved drive files were not compared")
-            skip = tuple(skip) + drive
+    # a saved drive file (a stored-layers row's {stored-files}) is read only by 11g_stored, and is on the Mac alone
+    # (2026-12-23: the laptop never had one): never a reason to refuse. The Mac reads those layers itself afterwards
+    # (11g_stored.py --saved --merge, the last lines of this script)
+    stored_csv = open(os.path.join(os.path.dirname(lst), "stored_layers.csv")).read()
+    drive = tuple(e[0] for e in inputs.entries(listed, [area], stored_csv) if e[1] == "drive")
+    skip = tuple(skip) + drive
     diff = inputs.compare(man["inputs"], mac, "laptop", "Mac", skip=skip)
-    grown = [k for k in set(man["inputs"]) | set(mac) if k.startswith(skip) and man["inputs"].get(k, 0) != mac.get(k, 0)]
+    grown = [k for k in set(man["inputs"]) | set(mac) if k.startswith(skip) and not k.startswith(drive) and man["inputs"].get(k, 0) != mac.get(k, 0)]
     if grown:
         print(f"  note: {len(grown)} file(s) of the histories the builds add to differ from the Mac's (copy-only; not refused)")
     if diff:
@@ -219,4 +212,7 @@ ready: $dest holds $area as built on the laptop (${want[1,9]}). Its build check:
 Next:
   zsh $P/scripts/run_promote.sh map $dest $area --label worker_${area}_$(date +%m%d) --from 02f_known_falls --dry-run
 then the same without --dry-run, then the rebuild from 02f_known_falls (promote.py's map mode takes data/ only).
+Where the laptop read the stored layers (11g_stored), the ones from files saved on the Mac's drive are not in them. With
+the drive plugged in and the map in the project:
+  cd $P/scripts && AREA=$area ../.venv/bin/python 11g_stored.py --saved --merge
 EOF
