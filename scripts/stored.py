@@ -25,6 +25,7 @@ REGISTRY = f"{ROOT}/data/stored_layers.csv"
 UA = {"User-Agent": "la-stream-analysis/0.1 (personal GIS project)"}
 TOUCH_M = 30            # a feature within this of a reach counts as along it
 BUDGET_S = 20 * 60      # one layer's pages and tries
+SIMPLE_DEG = 0.0001     # about 36 ft
 FRESH_DAYS = int(os.environ.get("STORED_FRESH_DAYS", "7"))   # a layer read this many days ago isn't asked for again
                         # (2026-12-17: a rebuild asked every server for every layer, over a day for a California map);
                         # STORED_FRESH_DAYS=0 asks for every layer again
@@ -85,9 +86,66 @@ def _page(url, where, fields, bbox, size):
                      resultRecordCount=size)
 
 
+class NoPaging(netfetch.FetchError):
+    """The server answers "Pagination is not supported": its features are read by their object ids."""
+
+
+def _by_ids(url, where, fields, bbox):
+    """Every feature of one layer inside bbox by object id: the ids first, then their features in batches, cut to a
+    quarter when an answer fails. All of them or a FetchError, never a part (2026-12-23: every page of a server without
+    paging was refused, so IDWR's, WDEQ's, Wyoming state lands' and NC FRIS's layers were never read)."""
+    _, p = _page(url, where, fields, bbox, 1)
+    del p["resultRecordCount"]
+    js = netfetch.fetch("POST", f"{url}/query", headers=UA, timeout=300,
+                        data=dict(p, returnIdsOnly="true", returnGeometry="false", f="json")).json()
+    if "error" in js or "objectIds" not in js and "count" not in js:
+        raise netfetch.FetchError(f"no object ids from {url}: {str(js)[:120]}")
+    ids = sorted(js.get("objectIds") or [])[:MAX_FEATURES]
+    feats, i, step, t0 = [], 0, 250, time.time()
+    while i < len(ids):
+        want, got = ids[i:i + step], None
+        for attempt in range(3):
+            # one feature that won't come whole (a state's secondary roads as one shape): its line simplified to 36 ft
+            q = dict(maxAllowableOffset=SIMPLE_DEG, geometryPrecision=6) if step == 1 and attempt else {}
+            try:
+                r = netfetch.post(f"{url}/query", headers=UA, timeout=300,
+                                  data=dict(q, objectIds=",".join(map(str, want)), outFields=fields, outSR=4326,
+                                            f="geojson"))
+                if r.ok and "features" in r.json():
+                    got = r.json()["features"]
+                    if q:
+                        netfetch.note(f"{url} object {want[0]}: its shape simplified to 36 ft (the server can't send it whole)")
+                    break
+            except netfetch.Refused:
+                raise
+            except (requests.RequestException, ValueError):
+                pass
+            if step > 1:
+                break                              # a smaller batch is the next try
+            netfetch.wait(5 * (attempt + 1), url)
+        if got is None or len(got) < len(want) and step > 1:
+            if step == 1 or time.time() - t0 > BUDGET_S:
+                raise netfetch.FetchError(f"no usable answer from {url} by object id ({len(feats)} of {len(ids)} read)")
+            step = max(1, step // 4)
+            continue
+        feats += got
+        i += len(want)
+        step = min(250, step * 2)
+    return feats
+
+
 def features(url, where, fields, bbox, what):
-    """Every feature of one layer inside bbox, paged as esri() does; its last good copy when the layer can't be read."""
+    """Every feature of one layer inside bbox, paged as esri() does, or by object id where the server can't page or its
+    pages fail (very large shapes); its last good copy when the layer can't be read. `fields` is a list with commas."""
     def fetch():
+        try:
+            return paged()
+        except netfetch.Refused:
+            raise
+        except netfetch.FetchError:
+            return _by_ids(url, where, fields, bbox)
+
+    def paged():
         feats, off, size, t0 = [], 0, 1000, time.time()
         while True:
             js, served = None, 0
@@ -98,7 +156,11 @@ def features(url, where, fields, bbox, what):
                     if r.ok and "features" in r.json():
                         js = r.json()
                         break
+                    if "agination is not supported" in r.text[:2000]:
+                        raise NoPaging(url)
                     served += 1
+                except netfetch.Refused:
+                    raise
                 except requests.ConnectionError:
                     served = 0
                 except (requests.RequestException, ValueError):
@@ -121,6 +183,12 @@ def features(url, where, fields, bbox, what):
     return _kept(f"stored-{netfetch.key(url, where, fields, *bbox)}", fetch, what)
 
 
+def field_list(row):
+    """A row's fields as the servers take them. The table separates them with ';' (it is a csv), which every server
+    refuses: none of the 45 parcel rows was ever read (2026-12-23). They name the columns kept, never the owners'."""
+    return ",".join(f.strip() for f in row["fields"].split(";") if f.strip()) or "*"
+
+
 def read(row, bbox):
     """One registry row's features inside bbox (lon/lat) as a GeoDataFrame in EPSG:4326 with a `_layer` column; ([], why)
     when nothing could be read."""
@@ -134,7 +202,7 @@ def read(row, bbox):
             why += f"layer {nm}: {kind} (not a feature layer: the raster reader's); "
             continue
         try:
-            fe = features(u, row["where"] or "1=1", row["fields"] or "*", bbox, f"{row['key']} ({nm})")
+            fe = features(u, row["where"] or "1=1", field_list(row), bbox, f"{row['key']} ({nm})")
         except Exception as e:
             why += f"layer {nm}: {type(e).__name__}; "
             continue
