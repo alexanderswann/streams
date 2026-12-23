@@ -211,15 +211,81 @@ def features(url, where, fields, bbox, what):
     return _kept(f"stored-{netfetch.key(url, where, fields, *bbox)}", fetch, what)
 
 
+NEAR_GROUP = 40         # reaches asked for in one request when a layer is read along the reaches
+
+
+def near_shapes(reaches):
+    """The reaches' surroundings (metric CRS in, lon/lat polygons out, neighbours next to each other): every point within
+    TOUCH_M of a reach is inside its shape (15 m wider, since the outline is cut to few corners: 3.4 + 8 m at most)."""
+    b = reaches.geometry.buffer(TOUCH_M + 15, 2).simplify(8)
+    order = np.argsort(reaches.geometry.hilbert_distance().values, kind="stable")
+    return list(gpd.GeoSeries(b.values[order], crs=reaches.crs).to_crs(4326).values)
+
+
+def _esri_polygon(geom):
+    """A (multi)polygon in lon/lat as Esri's JSON asks for it: outer rings clockwise, holes the other way."""
+    rings = []
+    for pg in getattr(geom, "geoms", [geom]):
+        if pg.geom_type != "Polygon" or pg.is_empty:
+            continue
+        pg = shapely.geometry.polygon.orient(pg, -1.0)
+        rings += [[[round(x, 6), round(y, 6)] for x, y in r.coords] for r in (pg.exterior, *pg.interiors)]
+    return {"rings": rings, "spatialReference": {"wkid": 4326}}
+
+
+def features_near(url, where, fields, shapes, what):
+    """Every feature of one layer that meets one of `shapes` (near_shapes()), for a layer with more features inside the
+    map's box than MAX_FEATURES (2026-12-23: LA County's 2.4 million parcels were kept to the first 400,000 in the
+    server's order, so most creeks had none). NEAR_GROUP shapes a request; a group the server cuts short or can't
+    answer is asked for in halves. All of them or a FetchError, never a part."""
+    import json
+
+    def ask(group):
+        g = shapely.union_all(group)
+        try:
+            js = netfetch.fetch("POST", f"{url}/query", headers=UA, timeout=300, tries=2, data=dict(
+                where=where, geometry=json.dumps(_esri_polygon(g)), geometryType="esriGeometryPolygon", inSR=4326,
+                spatialRel="esriSpatialRelIntersects", outFields=fields, outSR=4326, f="geojson")).json()
+            if "features" not in js:
+                raise netfetch.FetchError(f"no features from {url}: {str(js)[:120]}")
+            cut = js.get("exceededTransferLimit") or js.get("properties", {}).get("exceededTransferLimit")
+        except netfetch.Refused:
+            raise
+        except (requests.RequestException, ValueError, netfetch.FetchError):
+            if len(group) == 1:
+                raise netfetch.FetchError(f"no usable answer from {url} along the reaches")
+            js, cut = None, True
+        if cut and len(group) > 1:
+            h = len(group) // 2
+            return ask(group[:h]) + ask(group[h:])
+        if cut:
+            netfetch.note(f"{url}: more features beside one reach than the server sends at once; its first {len(js['features'])} kept")
+        return js["features"]
+
+    def fetch():
+        seen, feats = set(), []
+        for i in range(0, len(shapes), NEAR_GROUP):
+            for f in ask(shapes[i:i + NEAR_GROUP]):
+                k = f.get("id")
+                k = json.dumps(f, sort_keys=True) if k is None else k
+                if k not in seen:
+                    seen.add(k)
+                    feats.append(f)
+        return feats
+    sig = netfetch.key(*[round(v, 5) for s_ in shapes[::max(1, len(shapes) // 50)] for v in s_.bounds], len(shapes))
+    return _kept(f"stored-near-{netfetch.key(url, where, fields)}-{sig}", fetch, what)
+
+
 def field_list(row):
     """A row's fields as the servers take them. The table separates them with ';' (it is a csv), which every server
     refuses: none of the 45 parcel rows was ever read (2026-12-23). They name the columns kept, never the owners'."""
     return ",".join(f.strip() for f in row["fields"].split(";") if f.strip()) or "*"
 
 
-def read(row, bbox):
+def read(row, bbox, near=None):
     """One registry row's features inside bbox (lon/lat) as a GeoDataFrame in EPSG:4326 with a `_layer` column; ([], why)
-    when nothing could be read."""
+    when nothing could be read. `near`: a function giving near_shapes() of the map's reaches; a layer with MAX_FEATURES
+    or more inside the box is then read along the reaches, whole, in place of its first MAX_FEATURES."""
     parts, why = [], ""
     try:
         layers = _layers(row["url"].strip() + (f"/{row['layer']}" if row["layer"] else ""))
@@ -234,6 +300,14 @@ def read(row, bbox):
         except Exception as e:
             why += f"layer {nm}: {type(e).__name__}; "
             continue
+        if len(fe) >= MAX_FEATURES:
+            try:
+                if near is None:
+                    raise ValueError("no reaches given")
+                fe = features_near(u, row["where"] or "1=1", field_list(row), near(), f"{row['key']} ({nm}, along the reaches)")
+                why += f"layer {nm}: over {MAX_FEATURES:,} features in the box, read along the reaches; "
+            except Exception as e:
+                why += f"layer {nm}: kept to its first {MAX_FEATURES:,} features ({type(e).__name__}: not read along the reaches); "
         if fe:
             g = gpd.GeoDataFrame.from_features(fe, crs=4326)
             g["_layer"] = nm

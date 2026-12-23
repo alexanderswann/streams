@@ -9,7 +9,7 @@ Run: AREA=<area> ../.venv/bin/python 11g_stored.py [--merge] [--saved] [key ...]
 Needs each region's streams_scored.gpkg (05_score.py). Writes MAP_OUT/context/stored/<key>.gpkg, MAP_OUT/stored_reach.csv.gz
 and MAP_OUT/stored_manifest.csv; changes nothing else.
 """
-import os, sys, concurrent.futures as cf, datetime as dt, numpy as np, pandas as pd, geopandas as gpd
+import os, sys, threading, concurrent.futures as cf, datetime as dt, numpy as np, pandas as pd, geopandas as gpd
 from urllib.parse import urlsplit
 from config import AREA, REGIONS, CRS, MAP_OUT, AREA_STATES
 import netfetch, stored
@@ -45,6 +45,17 @@ def save(g, path):
     if cols != [str(c) for c in g.columns]:
         g = g.copy(); g.columns = cols
     g.to_file(path, driver="GPKG")
+
+
+_near, _near_lock = [], threading.Lock()
+
+
+def near():
+    """The reaches' surroundings for a layer too big to read whole (stored.near_shapes), made once, when first needed."""
+    with _near_lock:
+        if not _near:
+            _near.append(stored.near_shapes(reaches))
+    return _near[0]
 
 
 def one(r):
@@ -111,7 +122,7 @@ def one(r):
                         read=str(dt.date.today()), note=why))
         msg = (f"{r['key']}: file, {n_feat} features, {touched} reaches" + (f" | {why}" if why else ""))
         return cols, m, msg
-    g, why = stored.read(r, (W, S, E, N))
+    g, why = stored.read(r, (W, S, E, N), near)
     n_feat = 0 if g is None else len(g)
     touched = 0
     if g is not None and n_feat:
