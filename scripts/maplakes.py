@@ -52,6 +52,26 @@ class ContourClick(MacroElement):
         self.contours, self.lakes = contours, lakes
 
 
+def _named_reaches(done, crs, key):
+    """The drawn reaches that carry a name, in crs, with the name as key() reads it (column k); None without any."""
+    parts = [gpd.read_file(f"{MAP_OUT}/{r}/streams_scored.gpkg", columns=["name"])
+             for r in done if os.path.exists(f"{MAP_OUT}/{r}/streams_scored.gpkg")]
+    parts = [p_[p_.name.notna()] for p_ in parts if "name" in p_]
+    parts = [p_ for p_ in parts if len(p_)]
+    if not parts:
+        return None
+    st = gpd.GeoDataFrame(pd.concat(parts, ignore_index=True), crs=parts[0].crs).to_crs(crs)
+    st["k"] = [key(n) for n in st.name]
+    return st[st.k != ""].reset_index(drop=True)
+
+
+def _on_reach(st, pt, k, within=150):
+    """Whether the point lies within `within` m of a named reach whose name reads k."""
+    if st is None or not k:
+        return False
+    return any(st.k.iat[j] == k for j in st.sindex.query(pt.buffer(within), predicate="intersects"))
+
+
 def load(done):
     """lakes.gpkg (the area's CRS) with access, drive and wilderness columns and lat / lon of a point inside, or None."""
     p = f"{SHARED_DERIVED}/lakes.gpkg"
@@ -134,6 +154,7 @@ def load(done):
         words = lambda v: frozenset(re.findall(r"[a-z0-9]+", v.lower())) - {"the", "recreation", "area"} if isinstance(v, str) else frozenset()
         names = [{key(n) for n in (r.name, r.gnis_name, r.agency_name) if isinstance(n, str)} for r in lk.itertuples()]
         wsets = [{words(n) for n in (r.name, r.gnis_name, r.agency_name) if isinstance(n, str)} for r in lk.itertuples()]
+        st = _named_reaches(done, lk.crs, key)
         got, named_by = {}, {}
         for e in te.itertuples():
             near = [i for i in lk.sindex.query(e.geometry.buffer(2000), predicate="intersects")]
@@ -145,6 +166,12 @@ def load(done):
             # sit at the inlets and outlets of 44 Connecticut ponds)
             lake_rec = getattr(e, "lake", False)
             lake_rec = bool(lake_rec) if pd.notna(lake_rec) else False
+            # and by name not a creek's record at a water body that carries the creek's name (NHD's wide spots and
+            # mill ponds: "Butte Creek", 0.2 acres, had the creek's three ODFW surveys from 5,079 ft up the valley,
+            # "Table Rock Fork", 0.3 acres, seven from up to 6,382 ft: or_cascades 2026-12-23). A record that is not a
+            # lake's own, lies over 150 m from the water body and on a drawn reach of that name is the stream's
+            if named and not lake_rec and _on_reach(st, e.geometry, key(e.water)):
+                named = [i for i in named if lk.geometry.iat[i].distance(e.geometry) <= 150]
             close = [i for i in near if lk.geometry.iat[i].distance(e.geometry) <= 150] if lake_rec else []
             pick = named or close
             if pick:
