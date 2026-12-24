@@ -9,7 +9,7 @@ Run: AREA=<area> ../.venv/bin/python 11g_stored.py [--merge] [--saved] [key ...]
 Needs each region's streams_scored.gpkg (05_score.py). Writes MAP_OUT/context/stored/<key>.gpkg, MAP_OUT/stored_reach.csv.gz
 and MAP_OUT/stored_manifest.csv; changes nothing else.
 """
-import os, sys, gc, time, pickle, hashlib, threading, concurrent.futures as cf, datetime as dt, numpy as np, pandas as pd, geopandas as gpd
+import os, re, sys, gc, time, pickle, hashlib, threading, concurrent.futures as cf, datetime as dt, numpy as np, pandas as pd, geopandas as gpd
 from urllib.parse import urlsplit
 from config import AREA, REGIONS, CRS, MAP_OUT, AREA_STATES
 import netfetch, stored
@@ -252,12 +252,16 @@ results = run_all(rows, _run, done=lambda i, res: print(res[2], flush=True))
 
 def merged(old, old_man, results, order):
     """(table, manifest) of a finished run with these results put in: a layer's columns and manifest row are replaced,
-    or added; a layer that could not be read now, or only to the cap, keeps what it had. Manifest in the registry's order (`order`: keys)."""
+    or added; a layer that could not be read now, or only in part, keeps what it had when that was more. Manifest in the registry's order (`order`: keys)."""
     drop, new, rows_ = [], {}, {m["key"]: m for m in old_man.to_dict("records")}
     for cols, m, _msg in results:
         k = m["key"]
         if str(m["note"]).startswith("not read") and k in rows_ and not str(rows_[k]["note"]).startswith("not read"):
             continue
+        fault = re.search(r"Error|HostDown|not listed|^not read|^\d+$", str(m["note"]))     # (^\d+$: an image's failed batches)
+        if fault and k in rows_ and rows_[k]["features"] > m["features"]:
+            continue                                # (a server down now, for the layer or a part of it: "service not
+                                                    # listed" would have put 0 features over what was read, 2026-12-24)
         if "kept to its first" in str(m["note"]) and k in rows_ and "kept to its first" not in str(rows_[k]["note"]) \
                 and not str(rows_[k]["note"]).startswith("not read"):
             continue                                # (a big layer read whole before, only to the cap now: la's
