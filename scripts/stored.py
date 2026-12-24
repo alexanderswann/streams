@@ -427,32 +427,48 @@ def is_image(url):
 
 def sample_image(url, pts_lonlat, what):
     """Value of an ImageServer at each (lon, lat) via getSamples (first value of the mosaic); NaN where the server has
-    none. Batches POSTed through netfetch; a batch that fails twice is NaN and counted. Returns (values, failed_batches)."""
-    out, bad = np.full(len(pts_lonlat), np.nan), 0
-    for i in range(0, len(pts_lonlat), SAMPLE_BATCH):
-        b = pts_lonlat[i:i + SAMPLE_BATCH]
-        geom = {"points": [[float(x), float(y)] for x, y in b], "spatialReference": {"wkid": 4326}}
-        ok = False
-        for attempt in range(3):
+    none. Batches POSTed through netfetch. Returns (values, failed_batches).
+
+    A mosaic of separate rasters (the burn severity services) answers error 400 to a batch with no point on any raster,
+    the same answer as for a service without getSamples. So once one point with a value is known it goes in front of
+    each batch: a batch that is then answered has been read, whatever it holds, and only one that still isn't has failed."""
+    json = __import__("json")
+    P = [[float(x), float(y)] for x, y in pts_lonlat]
+    out = np.full(len(P), np.nan)
+
+    def read(i, known):
+        """One batch into `out`; True when the server answered it."""
+        geom = {"points": ([known] if known else []) + P[i:i + SAMPLE_BATCH], "spatialReference": {"wkid": 4326}}
+        for _ in range(3):
             try:
-                r = netfetch.fetch("POST", f"{url.rstrip('/')}/getSamples", headers=UA, timeout=180,
-                                   data=dict(geometry=__import__("json").dumps(geom), geometryType="esriGeometryMultipoint",
-                                             returnFirstValueOnly="true", f="json"))
-                js = r.json()
+                js = netfetch.fetch("POST", f"{url.rstrip('/')}/getSamples", headers=UA, timeout=180,
+                                    data=dict(geometry=json.dumps(geom), geometryType="esriGeometryMultipoint",
+                                              returnFirstValueOnly="true", f="json")).json()
                 if "samples" in js:
                     for s in js["samples"]:
-                        v = s.get("value")
+                        k, v = s["locationId"] - bool(known), s.get("value")
+                        if k < 0 or v in (None, "NoData", ""):
+                            continue
                         try:
-                            out[i + s["locationId"]] = float(str(v).split(" ")[0]) if v not in (None, "NoData", "") else np.nan
+                            out[i + k] = float(str(v).split(" ")[0])
                         except ValueError:
                             pass
-                    ok = True
-                    break
+                    return True
+                if (js.get("error") or {}).get("code") == 400:       # an answer, and the same one however often asked
+                    return False
             except Exception:
                 pass
             netfetch.wait(3, url)
-        bad += not ok
-    return out, bad
+        return False
+
+    def known():
+        k = np.flatnonzero(np.isfinite(out))
+        return P[k[0]] if len(k) else None
+
+    left = [i for i in range(0, len(P), SAMPLE_BATCH) if not read(i, known())]
+    if left and known():
+        left = [i for i in left if not read(i, known())]
+    return out, len(left)
 
 
 def export_sample(url, pts_lonlat, what, px=4000):
