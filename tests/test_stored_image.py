@@ -1,7 +1,8 @@
 """stored.sample_image() on a mosaic that answers error 400 to a batch with no point on any raster (the Forest Service's
 burn severity services, 2026-12-24): such a batch is read and empty, not failed; a batch the server does not answer is
 failed; a service without getSamples fails whole. And on a mosaic that opens at most 20 rasters a request and leaves out
-the points on the others (Oregon's 2024 imagery, the same day): they are asked again until all are read."""
+the points on the others (Oregon's 2024 imagery, the same day): they are asked again until all are read. And where more
+rasters than that lie over the same ground (41 yearly burn maps), the points without a value are asked of all of them."""
 import os, sys, json
 os.environ.setdefault("AREA", "la")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
@@ -24,6 +25,8 @@ value, dead, calls = {}, set(), []      # x -> value; x whose batches get no ans
 
 
 def fetch(method, url, **kw):
+    if method == "GET":
+        return R({"capabilities": "Image,Metadata"})          # a single raster: no catalogue
     P = json.loads(kw["data"]["geometry"])["points"]
     assert len(P) <= stored.SAMPLE_BATCH + 1
     calls.append(len(P))
@@ -67,6 +70,8 @@ real = fetch
 
 
 def limited(method, url, **kw):
+    if method == "GET":
+        return R({"capabilities": "Image,Metadata"})
     P = json.loads(kw["data"]["geometry"])["points"]
     calls.append(len(P))
     opened, got = [], []
@@ -87,4 +92,45 @@ v, bad = run()
 want = np.array([np.nan if x not in value or value[x] == "NoData" else float(value[x]) for x, _y in pts])
 assert bad == 0 and np.array_equal(v, want, equal_nan=True), (bad, np.isfinite(v).sum(), np.isfinite(want).sum())
 assert len(calls) <= 3 * 3 + 2 + 1, calls          # 400 points on 50 rasters: three asks a batch
+
+# 41 yearly rasters over all the points, 20 opened a request (the lowest ids); raster y burned the points where i % 97 == y
+YEARS, asked = list(range(1, 42)), []
+locks, down = True, []          # does it take a raster list; questions it doesn't answer this time
+
+
+def yearly(method, url, **kw):
+    q = "about" if method == "GET" else url.rsplit("/", 1)[-1]
+    if q in down:
+        down.remove(q)
+        raise netfetch.FetchError("no usable answer")
+    if method == "GET":
+        return R({"maxMosaicImageCount": 20, "capabilities": "Image,Metadata,Catalog", "fields": [{"name": "Category"}]})
+    d = kw["data"]
+    if url.endswith("/query"):
+        assert d["where"] == "Category = 1" and d["returnIdsOnly"] == "true"
+        return R({"objectIds": YEARS[::-1]})
+    ids = json.loads(d["mosaicRule"])["lockRasterIds"] if "mosaicRule" in d else YEARS
+    if "mosaicRule" in d and not locks:
+        return R({"samples": []})
+    asked.append(len(ids))
+    P = json.loads(d["geometry"])["points"]
+    return R({"samples": [{"locationId": i, "value": str(int(x) % 97), "rasterId": int(x) % 97} for i, (x, _y) in enumerate(P)
+                          if int(x) % 97 in ids[:20]]})
+
+
+netfetch.fetch = yearly
+v, bad = run()
+want = np.array([x % 97 if 1 <= x % 97 <= 41 else np.nan for x, _y in pts])
+assert bad == 0 and np.array_equal(v, want, equal_nan=True), (bad, np.isfinite(v).sum(), np.isfinite(want).sum())
+assert max(n for n in asked if n < 41) == 20, asked
+
+# a question not answered at once is asked again; what the service is, or its rasters, never told: not whole
+for down, n in ((["about", "query", "query"], 0), (["about"] * 3, 1), (["query"] * 3, 1)):
+    v, bad = run()
+    assert bad == n and not down, (bad, n, down)
+
+# the same service, but one that takes no raster list: the values of the first 20 years stay, and every batch says it isn't whole
+locks = False
+v, bad = run()
+assert bad == 5 and np.isfinite(v).sum() == sum(1 <= x % 97 <= 20 for x, _y in pts), (bad, np.isfinite(v).sum())
 print("ok")

@@ -96,7 +96,7 @@ def one(r):
                 v, bad = stored.export_sample(r["url"], mid_ll, r["key"]), 0
             except Exception as e:
                 v, bad = np.full(len(mid_ll), np.nan), f"{type(e).__name__} {str(e)[:80]}"
-        elif not bad:
+        else:
             v, bad = stored.sample_image(r["url"], mid_ll, r["key"])
         cols[f"{r['key']}_v"] = v
         got = int(np.isfinite(v).sum())

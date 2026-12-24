@@ -429,26 +429,31 @@ def sample_image(url, pts_lonlat, what):
     """Value of an ImageServer at each (lon, lat) via getSamples (first value of the mosaic); NaN where the server has
     none. Batches POSTed through netfetch. Returns (values, failed_batches).
 
-    Two things a mosaic of many rasters does, without saying so in its answer:
+    Three things a mosaic of many rasters does, without saying so in its answer:
     - it opens at most 20 rasters a request and leaves out the points on the others (Oregon's 2024 imagery, 2026-12-24:
       189 of a batch of 400 answered, all 400 in three asks). So the points left out are asked again until an ask
       brings none.
+    - where more rasters than its limit lie over the same ground (41 yearly burn severity maps, limit 20) asking again
+      opens the same ones: 90 burned reaches of a batch, 106 with all years. So where the catalogue has more rasters
+      under a batch than the service opens, the points still without a value are asked raster group by raster group.
     - it answers error 400 to points that lie on no raster (the burn severity services), the same answer as for a
       service without getSamples. After an answer in the same batch that means the rest lie on none. For a whole batch,
       one point known to have a value goes in front: answered then, the batch has been read; still not, it has failed."""
     json = __import__("json")
     P = [[float(x), float(y)] for x, y in pts_lonlat]
     out, answered = np.full(len(P), np.nan), np.zeros(len(P), bool)
+    base, seen = url.rstrip("/"), []        # seen: a point with a value and the raster it came from
 
-    def ask(idx, front=None):
-        """One request for the points `idx`: how many of them it answered (their values in `out`), "none" for an error
-        400, None when the server gave no usable answer."""
+    def ask(idx, front=None, rasters=None):
+        """One request for the points `idx` (of these rasters only): how many of them it answered (their values in
+        `out`), "none" for an error 400, None when the server gave no usable answer."""
         geom = {"points": ([front] if front else []) + [P[i] for i in idx], "spatialReference": {"wkid": 4326}}
+        data = dict(geometry=json.dumps(geom), geometryType="esriGeometryMultipoint", returnFirstValueOnly="true", f="json")
+        if rasters:
+            data["mosaicRule"] = json.dumps({"mosaicMethod": "esriMosaicLockRaster", "lockRasterIds": rasters})
         for _ in range(3):
             try:
-                js = netfetch.fetch("POST", f"{url.rstrip('/')}/getSamples", headers=UA, timeout=180,
-                                    data=dict(geometry=json.dumps(geom), geometryType="esriGeometryMultipoint",
-                                              returnFirstValueOnly="true", f="json")).json()
+                js = netfetch.fetch("POST", f"{base}/getSamples", headers=UA, timeout=180, data=data).json()
                 if "samples" in js:
                     n = 0
                     for s in js["samples"]:
@@ -462,7 +467,9 @@ def sample_image(url, pts_lonlat, what):
                         try:
                             out[idx[k]] = float(str(v).split(" ")[0])
                         except ValueError:
-                            pass
+                            continue
+                        if not seen and s.get("rasterId") is not None:
+                            seen.append((idx[k], s["rasterId"]))
                     return n
                 if (js.get("error") or {}).get("code") == 400:       # an answer, and the same one however often asked
                     return "none"
@@ -493,6 +500,63 @@ def sample_image(url, pts_lonlat, what):
     left = [i for i in range(0, len(P), SAMPLE_BATCH) if not read(i)]
     if left and np.isfinite(out).any():
         left = [i for i in left if not read(i)]
+
+    def told(method, u, **kw):
+        """The service's JSON answer, asked up to three times; None when it gave none or an error."""
+        for _ in range(3):
+            try:
+                js = netfetch.fetch(method, u, headers=UA, timeout=180, **kw).json()
+                if "error" not in js:
+                    return js
+            except Exception:
+                pass
+            netfetch.wait(3, url)
+        return None
+
+    def catalogue():
+        """(rasters the service opens a request, the filter for its own rasters) of a mosaic; None for a single raster,
+        False when the service didn't say."""
+        js = told("GET", base, params={"f": "json"})
+        if js is None:
+            return False
+        if not js.get("maxMosaicImageCount") or "Catalog" not in str(js.get("capabilities")):
+            return None
+        own = any(str(f.get("name")).lower() == "category" for f in js.get("fields") or [])       # not the overviews
+        return int(js["maxMosaicImageCount"]), "Category = 1" if own else "1=1"
+
+    def stacked(i, limit, where):
+        """The batch's points without a value, asked of every raster under them; True when all were asked."""
+        idx = [j for j in range(i, min(i + SAMPLE_BATCH, len(P))) if not np.isfinite(out[j])]
+        if not idx:
+            return True
+        geom = {"points": [P[j] for j in idx], "spatialReference": {"wkid": 4326}}
+        js = told("POST", f"{base}/query", data=dict(
+            where=where, geometry=json.dumps(geom), geometryType="esriGeometryMultipoint", inSR=4326,
+            spatialRel="esriSpatialRelIntersects", returnIdsOnly="true", f="json"))
+        if js is None:
+            return False
+        ids = sorted(js.get("objectIds") or [])
+        if len(ids) <= limit:
+            return True
+        if not seen:
+            return False
+        k, ras = seen[0]                        # does it take a raster list? The known point must come back from its own raster
+        answered[k] = False
+        n = ask([k], rasters=[ras])
+        answered[k] = True
+        if n != 1:
+            return False
+        for g in range(0, len(ids), limit):
+            idx = [j for j in idx if not np.isfinite(out[j])]
+            if idx and ask(idx, rasters=ids[g:g + limit]) is None:
+                return False
+        return True
+
+    c = catalogue() if np.isfinite(out).any() else None
+    if c is False:              # one raster or a mosaic: not known, so not known to be whole
+        left = left or [0]
+    elif c:
+        left += [i for i in range(0, len(P), SAMPLE_BATCH) if i not in left and not stacked(i, *c)]
     return out, len(left)
 
 
