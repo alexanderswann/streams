@@ -1,7 +1,8 @@
 #!/bin/zsh
 # Last steps for one or more areas, after run_mid.sh: current road closures, approach times, sun, drive times, the
 # water-temperature fit, context layers, the maps (06_map: data and tiles), the creek profiles and the map pages
-# (06p_pages, seconds: `run_area.sh <area> 06p_pages` or `batch.sh 06p_pages` after a change to the page code only).
+# (06p_pages, seconds: `run_area.sh <area> 06p_pages` or `batch.sh 06p_pages` after a change to the page code only);
+# then what no map shows, the stored layers (11g_stored) and the stored-only sources (store).
 #   ./run_late.sh ne_ct        (logs to data/late_<area>.log)
 # Road closures (07): California's feeds in LA; a keyless feed in four of the other areas (none for NE Connecticut).
 # Stops an area at its first failure and goes on to the next area; exits 1 if any area stopped.
@@ -64,7 +65,9 @@ steps() {
   run $a "" 11f_bedrock || echo "NOTE $a: no bedrock layer or lines this build (11f_bedrock.py failed; it left no old ones)" >> $LOG
   run $a "" 11g_barriers || echo "NOTE $a: fish barriers from the last build or none (11g_barriers.py failed)" >> $LOG
   run $a "" 11g_soils || echo "NOTE $a: no soil lines this build (11g_soils.py failed; it left no old ones)" >> $LOG
-  run $a "" 11g_stored || echo "NOTE $a: no stored context layers this build (11g_stored.py failed; it left no old ones)" >> $LOG
+  # the stored layers (hours a map) are read at the very end, below. A build that starts after this point (FROM: a map
+  # redrawn, its pages) leaves them as they are, as it did when the step ran here
+  local stored=""; [[ -z $FROM || -n $reached || $FROM == 11g_stored ]] && stored=1
   run $a "" watertemp || echo "NOTE $a: no water-temperature fit; the thermal term stays neutral" >> $LOG
   run $a "" 11b_calendar || echo "NOTE $a: no trout calendar; the popups show none" >> $LOG
   run $a "" 11e_coverage || echo "NOTE $a: no cell coverage layer this build (11e_coverage.py failed; it left no old one)" >> $LOG
@@ -78,8 +81,15 @@ steps() {
   [[ -f ../output/$a/profiles.html ]] || cp profiles.html ../output/$a/profiles.html     # the page; 12_profiles.py writes its data
   run $a "" 12_profiles || return 1
   run $a "" fish_score_diagram ../output/$a/fish_score_diagram.png
-  # the two map pages from the page code and the map as built (pages.py), last: a page-only change rebuilds from here
+  # the two map pages from the page code and the map as built (pages.py), the map's last step: a page-only change rebuilds from here
   run $a "" 06p_pages || return 1
+  # the stored layers along the reaches: no step reads them and nothing draws them, so they come after the map (the
+  # user, 2026-12-24). Read by themselves later, they no longer make the publish gate refuse a map that is as it was
+  if [[ -n $stored ]]; then
+    run $a "" 11g_stored || echo "NOTE $a: no stored context layers this build (11g_stored.py failed; it left no old ones)" >> $LOG
+  else
+    echo "== $a/all 11g_stored skipped (FROM=$FROM: the stored layers stay as they are)" >> $LOG
+  fi
   # every inventoried source no map draws, read and kept for this map (store.py; last, so the map never waits for it)
   run $a "" store || echo "NOTE $a: the stored-only sources were not read this build (store.py failed)" >> $LOG
 }

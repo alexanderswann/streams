@@ -323,7 +323,7 @@ class Checks:
         if gone:
             self.bad(f"{len(gone)} file(s) under data/raw/_national gone from the clone: {', '.join(gone[:4])}")
         touched = sorted({area_of(p) for p in a_c + r_c + c_c} - {None, "_national"})
-        # redrawn: its map data (06_map) or its pages (06p_pages, the last step of every build) written since the clone
+        # redrawn: its map data (06_map) or its pages (06p_pages, every build's last step that writes the map) written since the clone
         # was made; a pages-only rebuild (batch from 06p_pages: a new map in the list, a page change) writes only the
         # latter (2026-12-02, live13: twelve maps' pages rebuilt beside feather_yuba read as not redrawn)
         def _new(m, f):

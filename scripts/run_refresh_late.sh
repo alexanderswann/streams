@@ -84,7 +84,6 @@ steps() {
     rm -rf $keep
   fi
   run $a "" 11_context || return 1
-  run $a "" 11g_stored || echo "NOTE $a: no stored context layers this build (11g_stored.py failed; it left no old ones)" >> $LOG
   run $a "" watertemp || echo "NOTE $a: no water-temperature fit; the thermal term stays neutral" >> $LOG
   if grep -q 11b_calendar run_late.sh; then
     run $a "" 11b_calendar || echo "NOTE $a: no trout calendar; the popups show none" >> $LOG
@@ -97,6 +96,7 @@ steps() {
   run $a "" 12_profiles || return 1
   run $a "" fish_score_diagram ../output/$a/fish_score_diagram.png
   run $a "" 06p_pages || return 1
+  run $a "" 11g_stored || echo "NOTE $a: no stored context layers this build (11g_stored.py failed; it left no old ones)" >> $LOG
   run $a "" store || echo "NOTE $a: the stored-only sources were not read this build (store.py failed)" >> $LOG
 }
 
