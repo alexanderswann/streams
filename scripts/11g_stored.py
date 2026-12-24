@@ -199,12 +199,16 @@ results = run_all(rows, _run, done=lambda i, res: print(res[2], flush=True))
 
 def merged(old, old_man, results, order):
     """(table, manifest) of a finished run with these results put in: a layer's columns and manifest row are replaced,
-    or added; a layer that could not be read now keeps what it had. Manifest in the registry's order (`order`: keys)."""
+    or added; a layer that could not be read now, or only to the cap, keeps what it had. Manifest in the registry's order (`order`: keys)."""
     drop, new, rows_ = [], {}, {m["key"]: m for m in old_man.to_dict("records")}
     for cols, m, _msg in results:
         k = m["key"]
         if str(m["note"]).startswith("not read") and k in rows_ and not str(rows_[k]["note"]).startswith("not read"):
             continue
+        if "kept to its first" in str(m["note"]) and k in rows_ and "kept to its first" not in str(rows_[k]["note"]) \
+                and not str(rows_[k]["note"]).startswith("not read"):
+            continue                                # (a big layer read whole before, only to the cap now: la's
+                                                    # statewide parcels fell from 18,748 reaches to 4,104, 2026-12-23)
         drop += [c for c in (f"{k}_v", f"{k}_n", f"{k}_what", f"{k}_km") if c in old.columns]
         new.update(cols)
         rows_[k] = m

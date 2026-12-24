@@ -21,7 +21,7 @@ reaches = gpd.GeoDataFrame({"sid": range(200)}, geometry=[shapely.LineString([(i
 pts = [shapely.Point(i * 100 + 30, 20) for i in range(200)] + [shapely.Point(80, 0)] + \
       [shapely.Point(i * 100 + 30, 400) for i in range(200)]
 PTS = gpd.GeoSeries(pts, crs=32611).to_crs(4326)
-LIMIT, calls, fail_over, dead = 1000, [], 10 ** 9, False
+LIMIT, calls, fail_over, dead, PAGES = 1000, [], 10 ** 9, False, True
 
 
 def fetch(method, url, **kw):
@@ -33,9 +33,12 @@ def fetch(method, url, **kw):
     if dead or len(rings) > fail_over:
         raise netfetch.FetchError("HTTP 500")
     hit = [i for i, p in enumerate(PTS) if area.intersects(p)]
-    return R({"type": "FeatureCollection", "exceededTransferLimit": len(hit) > LIMIT,
+    off = int(d.get("resultOffset", 0))
+    if off and not PAGES:
+        raise netfetch.FetchError("Pagination is not supported")
+    return R({"type": "FeatureCollection", "exceededTransferLimit": len(hit) > off + LIMIT,
               "features": [{"type": "Feature", "id": i, "properties": {"OBJECTID": i},
-                            "geometry": shapely.geometry.mapping(PTS[i])} for i in hit[:LIMIT]]})
+                            "geometry": shapely.geometry.mapping(PTS[i])} for i in hit[off:off + LIMIT]]})
 
 
 netfetch.fetch, netfetch.note = fetch, lambda m: None
@@ -54,9 +57,12 @@ assert ids() == want and len(calls) == 5, calls     # 200 reaches, 40 a request
 LIMIT = 7                                           # the server cuts answers short: halves until whole
 assert ids() == want and len(calls) > 5, calls
 PTS = gpd.GeoSeries(pts + [shapely.Point(530 + i, 10) for i in range(30)], crs=32611).to_crs(4326)
-want2 = want + list(range(401, 431))                # 31 points beside one reach, 7 an answer: its shape in halves
+want2 = want + list(range(401, 431))                # 31 points beside one reach, 7 an answer: its further pages
 assert ids() == want2, calls
-PTS = gpd.GeoSeries(pts, crs=32611).to_crs(4326)
+PAGES = False                                       # a server without pages: that reach's first 7, the rest whole
+got = ids()
+assert set(want) - {5} <= set(got) and len(got) == len(want2) - 24, got
+PAGES, PTS = True, gpd.GeoSeries(pts, crs=32611).to_crs(4326)
 LIMIT, fail_over = 1000, 12                         # big requests fail: halves
 assert ids() == want
 fail_over, dead = 10 ** 9, True                     # nothing answers: an error, never a part

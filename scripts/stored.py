@@ -237,35 +237,45 @@ def features_near(url, where, fields, shapes, what):
     """Every feature of one layer that meets one of `shapes` (near_shapes()), for a layer with more features inside the
     map's box than MAX_FEATURES (2026-12-23: LA County's 2.4 million parcels were kept to the first 400,000 in the
     server's order, so most creeks had none). NEAR_GROUP shapes a request; a group the server cuts short or can't
-    answer is asked for in halves, one reach's shape too. All of them or a FetchError, never a part."""
+    answer is asked for in halves; one reach's features come in pages where one answer can't hold them. All of them
+    or a FetchError, never a part."""
     import json
+
+    def query(g, **more):
+        js = netfetch.fetch("POST", f"{url}/query", headers=UA, timeout=300, tries=2, data=dict(
+            more, where=where, geometry=json.dumps(_esri_polygon(g)), geometryType="esriGeometryPolygon", inSR=4326,
+            spatialRel="esriSpatialRelIntersects", outFields=fields, outSR=4326, f="geojson")).json()
+        if "features" not in js:
+            raise netfetch.FetchError(f"no features from {url}: {str(js)[:120]}")
+        return js["features"], bool(js.get("exceededTransferLimit") or js.get("properties", {}).get("exceededTransferLimit"))
 
     def ask(group):
         g = shapely.union_all(group)
         try:
-            js = netfetch.fetch("POST", f"{url}/query", headers=UA, timeout=300, tries=2, data=dict(
-                where=where, geometry=json.dumps(_esri_polygon(g)), geometryType="esriGeometryPolygon", inSR=4326,
-                spatialRel="esriSpatialRelIntersects", outFields=fields, outSR=4326, f="geojson")).json()
-            if "features" not in js:
-                raise netfetch.FetchError(f"no features from {url}: {str(js)[:120]}")
-            cut = js.get("exceededTransferLimit") or js.get("properties", {}).get("exceededTransferLimit")
+            feats, cut = query(g)
         except netfetch.Refused:
             raise
         except (requests.RequestException, ValueError, netfetch.FetchError):
             if len(group) == 1:
                 raise netfetch.FetchError(f"no usable answer from {url} along the reaches")
-            js, cut = None, True
+            feats, cut = None, True
         if cut and len(group) > 1:
             h = len(group) // 2
             return ask(group[:h]) + ask(group[h:])
-        if cut:                                     # one reach with more beside it than one answer holds (a river
-            x0, y0, x1, y1 = g.bounds               # through a city: LA County's parcels, 74 reaches): its two halves
-            if max(x1 - x0, y1 - y0) > 1e-5:     # (down to about 4 ft)
-                mid = shapely.box(x0, y0, (x0 + x1) / 2, y1) if x1 - x0 >= y1 - y0 else shapely.box(x0, y0, x1, (y0 + y1) / 2)
-                parts = [p for p in (g.intersection(mid), g.difference(mid)) if not p.is_empty]
-                return [f for p in parts for f in ask([p])]
-            netfetch.note(f"{url}: more features at one spot than the server sends at once; its first {len(js['features'])} kept")
-        return js["features"]
+        while cut:                                  # one reach with more beside it than one answer holds (a river
+            try:                                    # through a city, a tower of condominiums): its further pages.
+                more, cut = query(g, resultOffset=len(feats))      # (Halving its shape asks for a stack of parcels
+            except netfetch.Refused:                               # again in every piece: 2,706 requests, then none.)
+                raise
+            except (requests.RequestException, ValueError, netfetch.FetchError):
+                more = None
+            if not more:
+                if more is None:
+                    netfetch.note(f"{url}: more features beside one reach than the server sends at once, and it "
+                                  f"gives no further pages; its first {len(feats)} kept")
+                break
+            feats += more
+        return feats
 
     def fetch():
         seen, feats = set(), []
@@ -278,7 +288,7 @@ def features_near(url, where, fields, shapes, what):
                     feats.append(f)
         return feats
     sig = netfetch.key(*[round(v, 5) for s_ in shapes[::max(1, len(shapes) // 50)] for v in s_.bounds], len(shapes))
-    return _kept(f"stored-near2-{netfetch.key(url, where, fields)}-{sig}", fetch, what)
+    return _kept(f"stored-near3-{netfetch.key(url, where, fields)}-{sig}", fetch, what)
 
 
 def field_list(row):
