@@ -9,7 +9,7 @@
 # the commit the build ran on, with no local changes, and equal to GitHub's (origin/main, or WORKER_BRANCH's); the
 # inputs no step downloads are as they were when the build started (data/worker_inputs_<area>.json).
 # What goes, as maps/<area>/ in the inbox, laid out like the project (paths from its root):
-#   data/raw/<area>/, data/derived/<area>/, output/<area>/
+#   data/raw/<area>/, data/derived/<area>/, output/<area>/ (without context/stored, the stored layers' own files)
 #   data/outlines/<area>.* and <area>_*
 #   data/raw/_national/: the NHD and WBD files of the area's HU4 units, and every national file this build downloaded
 #     (the Mac downloads any other one it lacks, as every build does)
@@ -19,7 +19,7 @@
 # The files are staged as hard links in ~/fishing-outbox/maps/<area>/ (no space used) and sent in one rsync, which
 # deletes what an earlier push left there (the old MANIFEST.json included, so a half-arrived push never verifies).
 # The Mac's rsync is openrsync: protocol 29, and only options it has (-r -l -t --delete -R).
-#   env PUSH_SSH (default ssh), RSYNC (default rsync), ALLOW_FAILED=1
+#   env PUSH_SSH (default ssh), RSYNC (default rsync), ALLOW_FAILED=1, PUSH_STORED=1
 set -u
 [[ -f ~/.config/fishing/worker.env ]] && source ~/.config/fishing/worker.env
 R=${0:a:h:h:h}
@@ -91,9 +91,17 @@ def put(rel):
     except OSError:
         shutil.copy2(src, dst)
 trees = [f"data/raw/{area}", f"data/derived/{area}", f"output/{area}", f"audit/tables/build_{area}"]
+# the stored layers' own files (11g_stored: up to 13 GB a map, published nowhere, read by no map step) stay on this
+# machine; their tables (stored_reach.csv.gz, stored_manifest.csv) go with the map. PUSH_STORED=1 sends them too
+# (2026-12-24: Oregon Cascades' 13.3 GB with its 7 GB map would have filled the Mac's disk)
+stored = os.path.join(root, f"output/{area}/context/stored")
+left = 0
 for t in trees:
     for d, ds, fs in os.walk(os.path.join(root, t)):
         ds[:] = [x for x in ds if x != "__pycache__"]
+        if not os.environ.get("PUSH_STORED") and os.path.join(d, "").startswith(os.path.join(stored, "")):
+            left += sum(os.path.getsize(os.path.join(d, f)) for f in fs)
+            continue
         os.makedirs(os.path.join(stage, os.path.relpath(d, root)), exist_ok=True)     # empty folders too
         for f in fs:
             put(os.path.relpath(os.path.join(d, f), root))
@@ -141,6 +149,8 @@ with open(os.path.join(os.path.dirname(os.path.dirname(stage)), f"MANIFEST_{area
 gb = sum(v[0] for v in files.values()) / 1e9
 print(f"staged: {len(files)} files, {gb:.2f} GB ({len(national)} national: {', '.join(sorted(os.path.basename(n) for n in national)[:8])}"
       + (" ..." if len(national) > 8 else "") + ")")
+if left:
+    print(f"  left here: output/{area}/context/stored, {left / 1e9:.2f} GB of stored-layer files (PUSH_STORED=1 sends them)")
 PY
 
 # ---- send: the files (deleting what an earlier push left, the old manifest too), then the manifest
