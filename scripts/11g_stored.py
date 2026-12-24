@@ -9,7 +9,7 @@ Run: AREA=<area> ../.venv/bin/python 11g_stored.py [--merge] [--saved] [key ...]
 Needs each region's streams_scored.gpkg (05_score.py). Writes MAP_OUT/context/stored/<key>.gpkg, MAP_OUT/stored_reach.csv.gz
 and MAP_OUT/stored_manifest.csv; changes nothing else.
 """
-import os, sys, threading, concurrent.futures as cf, datetime as dt, numpy as np, pandas as pd, geopandas as gpd
+import os, sys, gc, time, pickle, hashlib, threading, concurrent.futures as cf, datetime as dt, numpy as np, pandas as pd, geopandas as gpd
 from urllib.parse import urlsplit
 from config import AREA, REGIONS, CRS, MAP_OUT, AREA_STATES
 import netfetch, stored
@@ -154,7 +154,60 @@ def _host_of(r):
     return urlsplit(str(r["url"]).strip()).netloc or str(r["url"])[:40]
 
 
+def kept_row(folder, sig, key, days=7):
+    """A row's result kept by a run that was stopped, when it is of the same reaches (sig) and under `days` old."""
+    try:
+        p = f"{folder}/{key}.pkl"
+        if time.time() - os.path.getmtime(p) > days * 86400:
+            return None
+        with open(p, "rb") as f:
+            got_sig, res = pickle.load(f)
+        return res if got_sig == sig and res[1]["key"] == key else None
+    except Exception:
+        return None
+
+
+def keep_row(folder, sig, res):
+    """Keep one finished row's result (whole or not at all) until the run's table is written."""
+    os.makedirs(folder, exist_ok=True)
+    p = f"{folder}/{res[1]['key']}.pkl"
+    with open(p + ".tmp", "wb") as f:
+        pickle.dump((sig, res), f)
+    os.replace(p + ".tmp", p)
+
+
+def _trim():
+    """Hand freed memory back to the system after a row (Linux keeps it otherwise: 2026-12-23 or_cascades' run grew
+    to 21.7 GB over four big Washington layers and was killed by the laptop's memory rule)."""
+    gc.collect()
+    try:
+        import ctypes
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except Exception:
+        pass
+
+
+# A whole run that is stopped picks up where it was (2026-12-23: or_cascades was killed at row 265 of 266 after 9 hours
+# and nothing was written, since the table is written at the end): each finished row is kept in PARTIAL until then.
+# Rows that failed are kept too (a --merge of their keys rereads them). STORED_RESUME=0 starts from nothing.
+PARTIAL = f"{MAP_OUT}/context/stored/.partial"
+SIG = hashlib.sha1("\n".join(reaches.sid.astype(str)).encode()).hexdigest()[:16]
+RESUME = not (MERGE or SAVED or keys)
+
+
 def _run(r):
+    if RESUME and os.environ.get("STORED_RESUME", "1") != "0":
+        res = kept_row(PARTIAL, SIG, r["key"])
+        if res is not None:
+            return res[0], res[1], res[2] + " (kept from the run that was stopped)"
+    res = _run1(r)
+    if RESUME:
+        keep_row(PARTIAL, SIG, res)
+    _trim()
+    return res
+
+
+def _run1(r):
     try:
         return one(r)
     except Exception as e:           # one layer that can't be read or written is noted, never the end of the step (2026-12-18:
@@ -234,6 +287,9 @@ for df, path in ((table, TABLE), (man, MANIFEST)):       # (whole or not at all:
     tmp = path.replace(".csv", ".tmp.csv")
     df.to_csv(tmp, index=False)
     os.replace(tmp, path)
+if RESUME:
+    import shutil
+    shutil.rmtree(PARTIAL, ignore_errors=True)
 print(f"{AREA}: {len(rows)} layers{' merged in' if MERGE else ''}, {int((man.features > 0).sum()) if len(man) else 0} with features inside the area")
 if SAVED:
     lack = [m["key"] for _c, m, _msg in results if "no copy at" in str(m["note"])]
