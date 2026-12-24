@@ -53,6 +53,10 @@ want = list(range(201))                             # every point beside a reach
 assert ids() == want and len(calls) == 5, calls     # 200 reaches, 40 a request
 LIMIT = 7                                           # the server cuts answers short: halves until whole
 assert ids() == want and len(calls) > 5, calls
+PTS = gpd.GeoSeries(pts + [shapely.Point(530 + i, 10) for i in range(30)], crs=32611).to_crs(4326)
+want2 = want + list(range(401, 431))                # 31 points beside one reach, 7 an answer: its shape in halves
+assert ids() == want2, calls
+PTS = gpd.GeoSeries(pts, crs=32611).to_crs(4326)
 LIMIT, fail_over = 1000, 12                         # big requests fail: halves
 assert ids() == want
 fail_over, dead = 10 ** 9, True                     # nothing answers: an error, never a part
