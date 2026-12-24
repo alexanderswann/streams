@@ -429,45 +429,70 @@ def sample_image(url, pts_lonlat, what):
     """Value of an ImageServer at each (lon, lat) via getSamples (first value of the mosaic); NaN where the server has
     none. Batches POSTed through netfetch. Returns (values, failed_batches).
 
-    A mosaic of separate rasters (the burn severity services) answers error 400 to a batch with no point on any raster,
-    the same answer as for a service without getSamples. So once one point with a value is known it goes in front of
-    each batch: a batch that is then answered has been read, whatever it holds, and only one that still isn't has failed."""
+    Two things a mosaic of many rasters does, without saying so in its answer:
+    - it opens at most 20 rasters a request and leaves out the points on the others (Oregon's 2024 imagery, 2026-12-24:
+      189 of a batch of 400 answered, all 400 in three asks). So the points left out are asked again until an ask
+      brings none.
+    - it answers error 400 to points that lie on no raster (the burn severity services), the same answer as for a
+      service without getSamples. After an answer in the same batch that means the rest lie on none. For a whole batch,
+      one point known to have a value goes in front: answered then, the batch has been read; still not, it has failed."""
     json = __import__("json")
     P = [[float(x), float(y)] for x, y in pts_lonlat]
-    out = np.full(len(P), np.nan)
+    out, answered = np.full(len(P), np.nan), np.zeros(len(P), bool)
 
-    def read(i, known):
-        """One batch into `out`; True when the server answered it."""
-        geom = {"points": ([known] if known else []) + P[i:i + SAMPLE_BATCH], "spatialReference": {"wkid": 4326}}
+    def ask(idx, front=None):
+        """One request for the points `idx`: how many of them it answered (their values in `out`), "none" for an error
+        400, None when the server gave no usable answer."""
+        geom = {"points": ([front] if front else []) + [P[i] for i in idx], "spatialReference": {"wkid": 4326}}
         for _ in range(3):
             try:
                 js = netfetch.fetch("POST", f"{url.rstrip('/')}/getSamples", headers=UA, timeout=180,
                                     data=dict(geometry=json.dumps(geom), geometryType="esriGeometryMultipoint",
                                               returnFirstValueOnly="true", f="json")).json()
                 if "samples" in js:
+                    n = 0
                     for s in js["samples"]:
-                        k, v = s["locationId"] - bool(known), s.get("value")
-                        if k < 0 or v in (None, "NoData", ""):
+                        k, v = s["locationId"] - bool(front), s.get("value")
+                        if k < 0:
+                            continue
+                        n += not answered[idx[k]]
+                        answered[idx[k]] = True
+                        if v in (None, "NoData", ""):
                             continue
                         try:
-                            out[i + k] = float(str(v).split(" ")[0])
+                            out[idx[k]] = float(str(v).split(" ")[0])
                         except ValueError:
                             pass
-                    return True
+                    return n
                 if (js.get("error") or {}).get("code") == 400:       # an answer, and the same one however often asked
-                    return False
+                    return "none"
             except Exception:
                 pass
             netfetch.wait(3, url)
-        return False
+        return None
 
-    def known():
-        k = np.flatnonzero(np.isfinite(out))
-        return P[k[0]] if len(k) else None
+    def read(i):
+        """The batch from point i on; True when the server has answered for all of it."""
+        some = bool(answered[i:i + SAMPLE_BATCH].any())
+        while True:
+            idx = [j for j in range(i, min(i + SAMPLE_BATCH, len(P))) if not answered[j]]
+            if not idx:
+                return True
+            n = ask(idx)
+            if n == "none" and not some:
+                k = np.flatnonzero(np.isfinite(out))
+                n = ask(idx, P[k[0]]) if len(k) else None
+                if n == "none":
+                    n = None
+            if n is None:
+                return False
+            if n in (0, "none"):
+                return True
+            some = True
 
-    left = [i for i in range(0, len(P), SAMPLE_BATCH) if not read(i, known())]
-    if left and known():
-        left = [i for i in left if not read(i, known())]
+    left = [i for i in range(0, len(P), SAMPLE_BATCH) if not read(i)]
+    if left and np.isfinite(out).any():
+        left = [i for i in left if not read(i)]
     return out, len(left)
 
 
