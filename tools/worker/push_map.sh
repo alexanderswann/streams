@@ -87,7 +87,9 @@ import glob, hashlib, json, os, shutil, sys, time
 root, stage, area, rec_path, branch = sys.argv[1:]
 rec = json.load(open(rec_path))
 def put(rel):
-    src, dst = os.path.join(root, rel), os.path.join(stage, rel)
+    # realpath: a link (a worktree's data/*.log point at the main checkout's) goes as the file it points at. Linked as
+    # it is, the Mac got a link to a path it does not have (2026-12-24)
+    src, dst = os.path.realpath(os.path.join(root, rel)), os.path.join(stage, rel)
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     try:
         os.link(src, dst)

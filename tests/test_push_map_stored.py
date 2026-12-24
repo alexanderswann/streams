@@ -23,6 +23,8 @@ def stage(env):
         json.dump(dict(ranges=dict(r1=dict(hu4=["1707"]))), open(f"{root}/data/derived/a1/_shared/area.json", "w"))
         json.dump(dict(commit="c", started_epoch=4e9, started=""), open(f"{root}/data/worker_a1.json", "w"))
         json.dump({}, open(f"{root}/data/worker_inputs_a1.json", "w"))
+        os.makedirs(f"{t}/main"); open(f"{t}/main/base_a1.log", "w").write("log")     # a worktree's log is a link
+        os.symlink(f"{t}/main/base_a1.log", f"{root}/data/base_a1.log")
         env = {"PUSH_STORED": "", "PUSH_LEAN": "", **env}
         r = subprocess.run([sys.executable, "-c", code, root, out, "a1", "data/worker_a1.json", "b"], text=True, cwd=root,
                            capture_output=True, env={**os.environ, **env})
@@ -30,6 +32,7 @@ def stage(env):
         whole = json.load(open(f"{t}/box/MANIFEST_a1.json")); man = whole["files"]
         assert whole["lean"] == bool(env.get("PUSH_LEAN")) and whole["hu4"] == ["1707"]
         disk = {os.path.relpath(os.path.join(d, f), out) for d, _, fs in os.walk(out) for f in fs}
+        assert not [f for f in disk if os.path.islink(f"{out}/{f}")] and "data/base_a1.log" in disk, "a link goes as its file"
         assert disk == set(man), "the manifest lists what is staged, no more and no less"
         return disk, r.stdout
 

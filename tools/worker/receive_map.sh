@@ -95,7 +95,7 @@ bad = []
 for rel in sorted(set(files) & have):
     size, sha = files[rel]
     p = os.path.join(src, rel)
-    if os.path.getsize(p) != size:
+    if os.path.islink(p) or os.path.getsize(p) != size:     # a link points at the laptop's own path: not the file
         bad.append(rel); continue
     h = hashlib.sha256()
     with open(p, "rb") as fh:
