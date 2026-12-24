@@ -77,6 +77,13 @@ if rec.get("state") != "done" or rec.get("exit") != 0:
     else:
         fail.append(f"the build ended {rec.get('state')} with exit {rec.get('exit')} (ALLOW_FAILED=1 takes one whose steps ran)")
 files = man.get("files", {})
+# a lean push (push_map.sh PUSH_LEAN=1) leaves the area's HU4 files to the Mac's own copies: they must be here
+if man.get("lean"):
+    nat = os.path.join(here, "..", "..", "data", "raw", "_national")
+    gone = [h for h in man.get("hu4", []) if not os.path.exists(f"{nat}/NHD_H_{h}_HU4_GPKG.gpkg")]
+    if gone or not man.get("hu4"):
+        fail.append(f"a lean push, and the Mac lacks the NHD file of HU4 {', '.join(gone) or '(none named)'} (push without PUSH_LEAN)")
+    print("  LEAN push: for the checks and the publish only; its data/ is not whole: never promote it into the project")
 have = set()
 for d, ds, fs in os.walk(src):
     for f in fs:

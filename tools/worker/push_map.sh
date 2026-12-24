@@ -20,6 +20,9 @@
 # deletes what an earlier push left there (the old MANIFEST.json included, so a half-arrived push never verifies).
 # The Mac's rsync is openrsync: protocol 29, and only options it has (-r -l -t --delete -R).
 #   env PUSH_SSH (default ssh), RSYNC (default rsync), ALLOW_FAILED=1, PUSH_STORED=1
+#   env PUSH_LEAN=1: only what the Mac's checks and the publish read, for a map the Mac has and only republishes: leaves
+#     out data/raw/<area>'s download cache (netcache) and the HU4 files (receive_map.sh stops if the Mac lacks one).
+#     The manifest says lean; its data/ is not whole, so it is never promoted into the project (2026-12-24)
 set -u
 [[ -f ~/.config/fishing/worker.env ]] && source ~/.config/fishing/worker.env
 R=${0:a:h:h:h}
@@ -95,7 +98,16 @@ trees = [f"data/raw/{area}", f"data/derived/{area}", f"output/{area}", f"audit/t
 # machine; their tables (stored_reach.csv.gz, stored_manifest.csv) go with the map. PUSH_STORED=1 sends them too
 # (2026-12-24: Oregon Cascades' 13.3 GB with its 7 GB map would have filled the Mac's disk)
 stored = os.path.join(root, f"output/{area}/context/stored")
-left = 0
+lean = bool(os.environ.get("PUSH_LEAN"))
+left, left_raw = 0, 0
+raw = os.path.join(root, f"data/raw/{area}", "")
+def leave(d, f):
+    """a file of data/raw/<area> that stays here: the stored layers' downloads (netcache/stored-*, 9.1 GB on
+    or_cascades, read by 11g_stored alone); in a lean push the whole download cache. The rasters always go: popup_checks
+    reads the elevation and canopy ones, and skips without a word where they are missing"""
+    if not os.path.join(d, "").startswith(raw):
+        return False
+    return os.path.basename(d) == "netcache" and (lean or (f.startswith("stored-") and not os.environ.get("PUSH_STORED")))
 for t in trees:
     for d, ds, fs in os.walk(os.path.join(root, t)):
         ds[:] = [x for x in ds if x != "__pycache__"]
@@ -104,6 +116,8 @@ for t in trees:
             continue
         os.makedirs(os.path.join(stage, os.path.relpath(d, root)), exist_ok=True)     # empty folders too
         for f in fs:
+            if leave(d, f):
+                left_raw += os.path.getsize(os.path.join(d, f)); continue
             put(os.path.relpath(os.path.join(d, f), root))
 for p in sorted(glob.glob(f"{root}/data/outlines/{area}.*") + glob.glob(f"{root}/data/outlines/{area}_*")):
     put(os.path.relpath(p, root))
@@ -127,7 +141,7 @@ for d, ds, fs in os.walk(nat):
     for f in fs:
         p = os.path.join(d, f)
         mine = any(f.startswith(f"NHD_H_{h}_HU4_GPKG.") or f.startswith(f"hu4_{h}") for h in hu4s)
-        if mine or os.stat(p).st_mtime >= t0:
+        if (mine and not lean) or os.stat(p).st_mtime >= t0:
             national.add(os.path.relpath(p, root))
 for rel in sorted(national):
     put(rel)
@@ -142,7 +156,7 @@ for d, ds, fs in os.walk(stage):
         files[os.path.relpath(p, stage)] = [os.path.getsize(p), h.hexdigest()]
 inputs = json.load(open(f"{root}/data/worker_inputs_{area}.json"))     # sha256 of the inputs no step downloads
 man = dict(area=area, commit=rec["commit"], branch=branch, host=os.uname().nodename,
-           made=time.strftime("%Y-%m-%d %H:%M:%S"), record=rec, hu4=sorted(hu4s), inputs=inputs,
+           made=time.strftime("%Y-%m-%d %H:%M:%S"), record=rec, hu4=sorted(hu4s), inputs=inputs, lean=lean,
            files=dict(sorted(files.items())))
 with open(os.path.join(os.path.dirname(os.path.dirname(stage)), f"MANIFEST_{area}.json"), "w") as f:
     json.dump(man, f, indent=0)
@@ -151,6 +165,8 @@ print(f"staged: {len(files)} files, {gb:.2f} GB ({len(national)} national: {', '
       + (" ..." if len(national) > 8 else "") + ")")
 if left:
     print(f"  left here: output/{area}/context/stored, {left / 1e9:.2f} GB of stored-layer files (PUSH_STORED=1 sends them)")
+if left_raw:
+    print(f"  left here: {left_raw / 1e9:.2f} GB of data/raw/{area} ({'lean push: its download cache' if lean else 'the stored layers downloads'})")
 PY
 
 # ---- send: the files (deleting what an earlier push left, the old manifest too), then the manifest
