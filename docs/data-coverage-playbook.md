@@ -153,6 +153,12 @@ The human-readable summary is `docs/agency-data-inventory.md`.
   alone. Any hand edit it needs is a failure.
 - **No map names outside `config.py`:** a grep check over `scripts/` and data files keyed by map.
 
+**Answers that leave things out without saying so (2026-12-24).** An ArcGIS ImageServer opens at most `maxMosaicImageCount`
+rasters a request (20 on most). `getSamples` returns no row for a point on any other raster, and no error: Connecticut's imagery
+gave 42 of 400 points where 359 have a value. Compare the number of answers with the number of points, ask again for the
+rest, and where more rasters than the limit lie over the same ground (yearly maps) ask raster group by raster group. An
+`exportImage` has the same limit: lock the raster or keep the box small. `stored.sample_image()` does this; use it.
+
 ## 6. Adding a state or a map (checklist)
 
 1. Add the outline and config entry (`config.py` `NEW_AREAS`; boxes from `box_layout.py`). Add no `sources=` tuple:
