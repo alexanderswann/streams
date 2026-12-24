@@ -22,7 +22,7 @@
 #   env PUSH_SSH (default ssh), RSYNC (default rsync), ALLOW_FAILED=1, PUSH_STORED=1
 #   env PUSH_LEAN=1: only what the Mac's checks and the publish read, for a map the Mac has and only republishes: leaves
 #     out data/raw/<area>'s download cache (netcache) and the HU4 files (receive_map.sh stops if the Mac lacks one).
-#     The manifest says lean; its data/ is not whole, so it is never promoted into the project (2026-12-24)
+#     The publish gate must take the map here before anything is sent. The manifest says lean; its data/ is not whole, so it is never promoted into the project (2026-12-24)
 set -u
 [[ -f ~/.config/fishing/worker.env ]] && source ~/.config/fishing/worker.env
 R=${0:a:h:h:h}
@@ -76,6 +76,12 @@ else
          $PY tools/worker/inputs.py compare data/worker_inputs_$area.json ${OUTBOX}/inputs_now_$area.json "at the build's start" now tools/worker/inputs.txt)
   [[ $? == 0 ]] || fail+=("the inputs changed while it built: ${${(f)ichk}[1]}")
   rm -f ${OUTBOX}/inputs_now_$area.json
+fi
+# a lean push is for the publish, so the publish gate (scripts/build_stamp.py) must take the map here first: the Mac
+# refused or_cascades after a 35-minute send and 19 minutes of checks, because its stored layers had been read after
+# 11e_coverage and the rebuild began at 06_map (2026-12-24)
+if [[ -n ${PUSH_LEAN:-} && -d output/$area ]]; then
+  gate=$(ls output/$area | sed "s|^|docs/$area/|" | (cd scripts && $PY build_stamp.py gate) 2>&1) || { fail+=("the publish gate refuses this map:"); fail+=(${${(f)gate}:#note:*}); }
 fi
 (( ${#fail} )) && { print -l -- "STOP, nothing sent:" ${fail/#/  - }; exit 1; }
 
