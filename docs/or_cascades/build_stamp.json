@@ -5136,7 +5136,7 @@
     "scripts/map_shell.js": "5aa8aada85899151f1b37a9bc43268204618cc6e",
     "scripts/map_specs.js": "72c9f1f5e31f18a0ba4cb3da74ed8532029c587b",
     "scripts/map_style.css": "3b21c70dfc85b609c84ab6dfe41f5a4159c3d00c",
-    "scripts/maplakes.py": "1e8f80ad88c72087d3b91c0e47b85c431b87250f",
+    "scripts/maplakes.py": "7d36ff949ca782b40fd731ec02ce58e54e201427",
     "scripts/mapsearch.py": "666b22b75960a92df33760fd6504cf7d1840daac",
     "scripts/netfetch.py": "6e2f8ab7457d4557d26a2dafa0f617d5c9a4edb6",
     "scripts/nfhpfish.py": "99fcb5cbe21fd839a49160732cd46c2fadce1f09",
@@ -5184,91 +5184,91 @@
     "scripts/wqpfish.py": "8d4e94d52eaf9aea1cfbc4036bba4a1ddf5a15c8",
     "scripts/wqprows.py": "2c64eb477935b69334822eb00a456d9cd9a103fd"
    },
-   "commit": "cfd72cf8cb0c731bc5821fd1d3baab3bc73c75c0",
+   "commit": "7720408290448f4e604e3441d9af55cf803ba0f6",
    "edited_during": [],
-   "ended": 1797923498.6229417,
-   "ended_at": "2026-12-21 23:11:38",
-   "pid": 233005,
-   "started": 1797922932.7930844,
-   "started_at": "2026-12-21 23:02:12",
+   "ended": 1798103375.41298,
+   "ended_at": "2026-12-24 01:09:35",
+   "pid": 1913646,
+   "started": 1798102855.5677855,
+   "started_at": "2026-12-24 01:00:55",
    "status": "ended",
    "step": "06_map",
    "uncommitted": [],
    "wrote": {
     "detail.pmtiles": [
-     1797923458587375709,
-     7856154
+     1798103337809300296,
+     7856005
     ],
     "index.js": [
-     1797923458747286084,
+     1798103337993296967,
      1975728
     ],
     "lakes.csv": [
-     1797923352394532870,
-     420450
+     1798103233743046203,
+     419930
     ],
     "lakes.gpx": [
-     1797923352430493541,
-     292576
+     1798103233779045540,
+     292556
     ],
     "land.pmtiles": [
-     1797923472002953607,
+     1798103348633119082,
      3058927
     ],
     "land_core.js": [
-     1797923472006973034,
+     1798103348633119082,
      38094
     ],
     "map.pmtiles": [
-     1797923457340128868,
-     36935907
+     1798103336593321535,
+     36935180
     ],
     "map3d_core.js": [
-     1797923498191021469,
-     2014002
+     1798103374844680914,
+     2013968
     ],
     "map3d_data.js": [
-     1797923367750177021,
+     1798103248554793260,
      98163715
     ],
     "map3d_layers.js": [
-     1797923368293390002,
-     33999198
+     1798103249010785815,
+     33998680
     ],
     "names.js": [
-     1797923460342508297,
-     450818
+     1798103339545268926,
+     450798
     ],
     "overview.json": [
-     1797923365242296216,
+     1798103246354829929,
      1808298
     ],
     "relief.pmtiles": [
-     1797923498155468370,
+     1798103374808681482,
      8642559
     ],
     "routes_data.js": [
-     1797923366434860997,
+     1798103247530809634,
      2250256
     ],
     "stocked_scores.csv": [
-     1797923256415242729,
+     1798103135008688275,
      82150
     ],
     "stream_reaches_ranked.csv": [
-     1797923023171714661,
+     1798102913708396518,
      19453800
     ],
     "streams_drawn.gpkg": [
-     1797923012824667895,
+     1798102903628569033,
      41906176
     ],
     "waterfall_candidates.csv": [
-     1797923022312184440,
+     1798102912860409967,
      5295778
     ],
     "waterfall_candidates.gpx": [
-     1797923023347725300,
+     1798102913892393601,
      1638268
     ]
    }
@@ -5299,23 +5299,23 @@
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570",
     "scripts/wqprows.py": "2c64eb477935b69334822eb00a456d9cd9a103fd"
    },
-   "commit": "cfd72cf8cb0c731bc5821fd1d3baab3bc73c75c0",
+   "commit": "7720408290448f4e604e3441d9af55cf803ba0f6",
    "edited_during": [],
-   "ended": 1797923644.3482485,
-   "ended_at": "2026-12-21 23:14:04",
-   "pid": 240970,
-   "started": 1797923644.0685084,
-   "started_at": "2026-12-21 23:14:04",
+   "ended": 1798103519.4813068,
+   "ended_at": "2026-12-24 01:11:59",
+   "pid": 1921165,
+   "started": 1798103519.210083,
+   "started_at": "2026-12-24 01:11:59",
    "status": "ended",
    "step": "06p_pages",
    "uncommitted": [],
    "wrote": {
     "stream_map.html": [
-     1797923644344069235,
+     1798103519478275367,
      489678
     ],
     "stream_map_3d.html": [
-     1797923644344069235,
+     1798103519474275432,
      489640
     ]
    }
@@ -6734,20 +6734,20 @@
     "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "cfd72cf8cb0c731bc5821fd1d3baab3bc73c75c0",
+   "commit": "7720408290448f4e604e3441d9af55cf803ba0f6",
    "edited_during": [],
-   "ended": 1797922413.5743856,
-   "ended_at": "2026-12-21 22:53:33",
-   "pid": 226645,
-   "started": 1797922385.8747158,
-   "started_at": "2026-12-21 22:53:05",
+   "ended": 1798102707.3303092,
+   "ended_at": "2026-12-24 00:58:27",
+   "pid": 1909371,
+   "started": 1798102484.0224264,
+   "started_at": "2026-12-24 00:54:44",
    "status": "ended",
    "step": "11e_coverage",
    "uncommitted": [],
    "wrote": {
     "coverage_data.js": [
-     1797922413570046948,
-     877105
+     1798102707327847802,
+     877106
     ]
    }
   },
@@ -6958,6 +6958,882 @@
     ]
    }
   },
+  "11g_stored/all": {
+   "box": "all",
+   "changed_data": true,
+   "code": {
+    "scripts/11g_stored.py": "dd6d68f824d184abacc0b728de740c45afde33ea",
+    "scripts/build_stamp.py": "7cb0c7605ce421d205f919cceb2106b56bee7e93",
+    "scripts/config.py": "023c16e4c7b85e32f1e49a6dabbe8ea909c83ba4",
+    "scripts/map3d.html": "d470611b5553eed92d7f35f1eda83145ddc025c8",
+    "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
+    "scripts/map_land.js": "905e61c0f5bc639b56119e7c9f1804577923056b",
+    "scripts/map_search.js": "449e16cc6ede2caafc0a3fcff4f76dc70d8a8288",
+    "scripts/netfetch.py": "6e2f8ab7457d4557d26a2dafa0f617d5c9a4edb6",
+    "scripts/osmlocal.py": "99ceb693223dd8b4e6000731a3440abcd376e95d",
+    "scripts/osmsource.py": "9adf62bf54c90b149a148b76719bbbb6e1b6a6bb",
+    "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
+    "scripts/stored.py": "725fa7a03fbbbc8d51a8d7d2b63c295cb7129af3",
+    "scripts/userfiles.py": "b5168e2ad45d715dad0d8ce6a1c74a07dcad0e82",
+    "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
+   },
+   "commit": "d24b273dc0d72e061f87e5e826c0b456c4413a1d",
+   "edited_during": [],
+   "ended": 1798095628.3179471,
+   "ended_at": "2026-12-23 23:00:28",
+   "pid": 1680846,
+   "started": 1798081686.2041934,
+   "started_at": "2026-12-23 19:08:06",
+   "status": "ended",
+   "step": "11g_stored",
+   "uncommitted": [],
+   "wrote": {
+    "context/stored/or_0153872a.gpkg": [
+     1798094084077659521,
+     1081344
+    ],
+    "context/stored/or_0763a116.gpkg": [
+     1798082745733000671,
+     8548352
+    ],
+    "context/stored/or_0962071f.gpkg": [
+     1798082753024951038,
+     372736
+    ],
+    "context/stored/or_0b27bab8.gpkg": [
+     1798090535569418793,
+     339968
+    ],
+    "context/stored/or_0b533d76.gpkg": [
+     1798081981185337028,
+     1110016
+    ],
+    "context/stored/or_0d4c35b4.gpkg": [
+     1798091771248561747,
+     573440
+    ],
+    "context/stored/or_161b1c1e.gpkg": [
+     1798082536946226279,
+     1179648
+    ],
+    "context/stored/or_16bc7543.gpkg": [
+     1798091713333053210,
+     13639680
+    ],
+    "context/stored/or_17a3ccf2.gpkg": [
+     1798094090545612710,
+     598016
+    ],
+    "context/stored/or_195d1e4f.gpkg": [
+     1798081996309253338,
+     16732160
+    ],
+    "context/stored/or_19cd3fc7.gpkg": [
+     1798090580428890353,
+     147456
+    ],
+    "context/stored/or_1b5eae86.gpkg": [
+     1798091727612929779,
+     356352
+    ],
+    "context/stored/or_1ea435da.gpkg": [
+     1798092307495893078,
+     17965056
+    ],
+    "context/stored/or_2229e014.gpkg": [
+     1798082067176265843,
+     18022400
+    ],
+    "context/stored/or_251685f7.gpkg": [
+     1798083055443217829,
+     1445888
+    ],
+    "context/stored/or_2a0313a7.gpkg": [
+     1798082561158068044,
+     27181056
+    ],
+    "context/stored/or_2c604208.gpkg": [
+     1798090829121959826,
+     3330048
+    ],
+    "context/stored/or_2c77711a.gpkg": [
+     1798082073328171704,
+     192512
+    ],
+    "context/stored/or_34e615c0.gpkg": [
+     1798093698500485479,
+     16306176
+    ],
+    "context/stored/or_35c6325c.gpkg": [
+     1798083067435141441,
+     2633728
+    ],
+    "context/stored/or_38f28c10.gpkg": [
+     1798082500618394737,
+     192512
+    ],
+    "context/stored/or_3a691651.gpkg": [
+     1798082478422556824,
+     3620864
+    ],
+    "context/stored/or_40a4c87c.gpkg": [
+     1798091756452683750,
+     675840
+    ],
+    "context/stored/or_40c6998d.gpkg": [
+     1798090951588516796,
+     34951168
+    ],
+    "context/stored/or_444efc1c.gpkg": [
+     1798082052173182297,
+     581632
+    ],
+    "context/stored/or_4451936a.gpkg": [
+     1798081825834231803,
+     83812352
+    ],
+    "context/stored/or_48537b0b.gpkg": [
+     1798090729379135837,
+     98271232
+    ],
+    "context/stored/or_4b98f12f.gpkg": [
+     1798082583273944045,
+     14544896
+    ],
+    "context/stored/or_4c1af827.gpkg": [
+     1798090510989699533,
+     544768
+    ],
+    "context/stored/or_4db24fc6.gpkg": [
+     1798091786184437354,
+     1748992
+    ],
+    "context/stored/or_500e1302.gpkg": [
+     1798094414423242126,
+     8519680
+    ],
+    "context/stored/or_501e200f.gpkg": [
+     1798091910359359067,
+     153837568
+    ],
+    "context/stored/or_51ab6080.gpkg": [
+     1798091958326950114,
+     110592
+    ],
+    "context/stored/or_546065d8.gpkg": [
+     1798091466935180766,
+     3477504
+    ],
+    "context/stored/or_55d50c0e.gpkg": [
+     1798092693308618875,
+     67608576
+    ],
+    "context/stored/or_5b26b708.gpkg": [
+     1798094061297831039,
+     413696
+    ],
+    "context/stored/or_63dbe290.gpkg": [
+     1798082513806334033,
+     851968
+    ],
+    "context/stored/or_69fb8cf9.gpkg": [
+     1798094145101222038,
+     11649024
+    ],
+    "context/stored/or_6d3c5acb.gpkg": [
+     1798090869805510417,
+     14598144
+    ],
+    "context/stored/or_74cb93e2.gpkg": [
+     1798081812046311454,
+     1744896
+    ],
+    "context/stored/or_7ab6dbff.gpkg": [
+     1798087017652260984,
+     43823104
+    ],
+    "context/stored/or_7dbf1996.gpkg": [
+     1798092185620964536,
+     8609792
+    ],
+    "context/stored/or_7e434ff5.gpkg": [
+     1798082550734116754,
+     98304
+    ],
+    "context/stored/or_83f94746.gpkg": [
+     1798091441727391887,
+     298225664
+    ],
+    "context/stored/or_84f19be6.gpkg": [
+     1798081932589623735,
+     99635200
+    ],
+    "context/stored/or_861e254f.gpkg": [
+     1798094111089465448,
+     2506752
+    ],
+    "context/stored/or_8ccc664f.gpkg": [
+     1798082759528912657,
+     237568
+    ],
+    "context/stored/or_8d350757.gpkg": [
+     1798082574189986452,
+     1839104
+    ],
+    "context/stored/or_8e88024c.gpkg": [
+     1798082099472757127,
+     290201600
+    ],
+    "context/stored/or_96f850a0.gpkg": [
+     1798082058653256651,
+     3317760
+    ],
+    "context/stored/or_98af31a3.gpkg": [
+     1798082691541297021,
+     122880
+    ],
+    "context/stored/or_9b653e36.gpkg": [
+     1798087772647874921,
+     140652544
+    ],
+    "context/stored/or_9d53045c.gpkg": [
+     1798090594740719905,
+     147456
+    ],
+    "context/stored/or_a06a20e4.gpkg": [
+     1798082707137217219,
+     13025280
+    ],
+    "context/stored/or_a0815c92.gpkg": [
+     1798094201772795201,
+     9105408
+    ],
+    "context/stored/or_a4b32865.gpkg": [
+     1798090558949155251,
+     749568
+    ],
+    "context/stored/or_a538f47c.gpkg": [
+     1798082507494359292,
+     114688
+    ],
+    "context/stored/or_a6a91e8c.gpkg": [
+     1798081827254220531,
+     15118336
+    ],
+    "context/stored/or_aec21c02.gpkg": [
+     1798090625256370402,
+     55406592
+    ],
+    "context/stored/or_agrimet.gpkg": [
+     1798087047071224914,
+     98304
+    ],
+    "context/stored/or_b5a5e137.gpkg": [
+     1798094126373356565,
+     11649024
+    ],
+    "context/stored/or_b9ce7099.gpkg": [
+     1798091631525748605,
+     146583552
+    ],
+    "context/stored/or_bbcb6daf.gpkg": [
+     1798082449902720577,
+     27181056
+    ],
+    "context/stored/or_beba8f78.gpkg": [
+     1798090496677871139,
+     544768
+    ],
+    "context/stored/or_c6e008b8.gpkg": [
+     1798091800852316958,
+     2473984
+    ],
+    "context/stored/or_c7593cd0.gpkg": [
+     1798082028764286637,
+     245760
+    ],
+    "context/stored/or_ca3bc487.gpkg": [
+     1798092320527846465,
+     40480768
+    ],
+    "context/stored/or_cccaf555.gpkg": [
+     1798090525033536374,
+     172032
+    ],
+    "context/stored/or_d054f761.gpkg": [
+     1798082637901612330,
+     315392
+    ],
+    "context/stored/or_d5d0944b.gpkg": [
+     1798091838272006655,
+     147791872
+    ],
+    "context/stored/or_d70994d5.gpkg": [
+     1798081797062391065,
+     6549504
+    ],
+    "context/stored/or_da5b5b9d.gpkg": [
+     1798082699125258623,
+     13701120
+    ],
+    "context/stored/or_dc75c62a.gpkg": [
+     1798090570033014449,
+     196608
+    ],
+    "context/stored/or_dd590d35.gpkg": [
+     1798082726225097712,
+     13312000
+    ],
+    "context/stored/or_dde93eb2.gpkg": [
+     1798082268003732628,
+     298225664
+    ],
+    "context/stored/or_e47f4203.gpkg": [
+     1798094117765417611,
+     929792
+    ],
+    "context/stored/or_e4b30af4.gpkg": [
+     1798081841550140897,
+     13500416
+    ],
+    "context/stored/or_e5e4e65b.gpkg": [
+     1798082648369553335,
+     26054656
+    ],
+    "context/stored/or_e94f0eae.gpkg": [
+     1798091741840809076,
+     204800
+    ],
+    "context/stored/or_e9fd3da0.gpkg": [
+     1798083047599255992,
+     286720
+    ],
+    "context/stored/or_ea4a84b6.gpkg": [
+     1798091689657256537,
+     4325376
+    ],
+    "context/stored/or_ecde1b0b.gpkg": [
+     1798091350256178679,
+     306769920
+    ],
+    "context/stored/or_ed32f380.gpkg": [
+     1798081916901710278,
+     817610752
+    ],
+    "context/stored/or_ee6aab0c.gpkg": [
+     1798082464182577025,
+     7974912
+    ],
+    "context/stored/or_efb46735.gpkg": [
+     1798093887083106733,
+     16207872
+    ],
+    "context/stored/or_f794785f.gpkg": [
+     1798082610145796153,
+     1474560
+    ],
+    "context/stored/or_fa5fe929.gpkg": [
+     1798090605320587889,
+     98304
+    ],
+    "context/stored/or_fbb9b319.gpkg": [
+     1798094069185772136,
+     9900032
+    ],
+    "context/stored/or_fd1a9e22.gpkg": [
+     1798082766248872609,
+     4665344
+    ],
+    "context/stored/or_ff1a335f.gpkg": [
+     1798081812330309920,
+     155648
+    ],
+    "context/stored/us_0732d488.gpkg": [
+     1798081779502480927,
+     2498560
+    ],
+    "context/stored/us_0e26fd82.gpkg": [
+     1798094322427653395,
+     1159168
+    ],
+    "context/stored/us_1b89655c.gpkg": [
+     1798081713434869344,
+     7794688
+    ],
+    "context/stored/us_229a2e7a.gpkg": [
+     1798095524143220595,
+     109809664
+    ],
+    "context/stored/us_3e762e44.gpkg": [
+     1798082289295691410,
+     39276544
+    ],
+    "context/stored/us_3ee9b02b.gpkg": [
+     1798081794486402378,
+     6533120
+    ],
+    "context/stored/us_40b84079.gpkg": [
+     1798081742686710116,
+     3186688
+    ],
+    "context/stored/us_4322ff19.gpkg": [
+     1798081735770758444,
+     11771904
+    ],
+    "context/stored/us_44e5dfa7.gpkg": [
+     1798081698458939417,
+     18546688
+    ],
+    "context/stored/us_524562b6.gpkg": [
+     1798082544366177617,
+     135168
+    ],
+    "context/stored/us_541e7110.gpkg": [
+     1798082678081380180,
+     118784
+    ],
+    "context/stored/us_56020f45.gpkg": [
+     1798081694034958533,
+     39366656
+    ],
+    "context/stored/us_59f30462.gpkg": [
+     1798082033267566665,
+     335872
+    ],
+    "context/stored/us_687d4c1b.gpkg": [
+     1798087450197945227,
+     24772608
+    ],
+    "context/stored/us_68a7bb40.gpkg": [
+     1798081790162423131,
+     2674688
+    ],
+    "context/stored/us_831b5a90.gpkg": [
+     1798081689466978158,
+     114688
+    ],
+    "context/stored/us_86ac6f72.gpkg": [
+     1798081711234880106,
+     43442176
+    ],
+    "context/stored/us_91e43b9d.gpkg": [
+     1798081956133470470,
+     114688
+    ],
+    "context/stored/us_9f885759.gpkg": [
+     1798081762698590292,
+     2695168
+    ],
+    "context/stored/us_b91c5618.gpkg": [
+     1798082684461349744,
+     110592
+    ],
+    "context/stored/us_c53c6ff3.gpkg": [
+     1798082775568828524,
+     200704
+    ],
+    "context/stored/us_ca6454e0.gpkg": [
+     1798081728202796248,
+     1933312
+    ],
+    "context/stored/us_cda71460.gpkg": [
+     1798081726722803609,
+     57479168
+    ],
+    "context/stored/us_d0c2dbc6.gpkg": [
+     1798094357055572034,
+     323584
+    ],
+    "context/stored/us_d5ba248d.gpkg": [
+     1798081963661428442,
+     7966720
+    ],
+    "context/stored/us_de6349e3.gpkg": [
+     1798082027160560941,
+     106496
+    ],
+    "context/stored/us_e1e1055b.gpkg": [
+     1798081782966461103,
+     4571136
+    ],
+    "context/stored/us_e7d1baab.gpkg": [
+     1798081806158343311,
+     417792
+    ],
+    "context/stored/us_ghcnd.gpkg": [
+     1798087035711615348,
+     184320
+    ],
+    "context/stored/us_snotel.gpkg": [
+     1798087033039712977,
+     106496
+    ],
+    "context/stored/us_snowcourse.gpkg": [
+     1798087033579692472,
+     98304
+    ],
+    "context/stored/us_usdm.gpkg": [
+     1798087036531588228,
+     2220032
+    ],
+    "context/stored/wa_00590540.gpkg": [
+     1798082843064431514,
+     12660736
+    ],
+    "context/stored/wa_01c67e2d.gpkg": [
+     1798082403526948663,
+     3026944
+    ],
+    "context/stored/wa_02258030.gpkg": [
+     1798082341123330489,
+     3690496
+    ],
+    "context/stored/wa_0c41b3b1.gpkg": [
+     1798082990839574582,
+     471040
+    ],
+    "context/stored/wa_0f208c80.gpkg": [
+     1798083149910674472,
+     90890240
+    ],
+    "context/stored/wa_0fa9f2ac.gpkg": [
+     1798082822008545972,
+     3137536
+    ],
+    "context/stored/wa_10411966.gpkg": [
+     1798083165522583019,
+     50352128
+    ],
+    "context/stored/wa_12be02b7.gpkg": [
+     1798083013879448307,
+     933888
+    ],
+    "context/stored/wa_1663c60f.gpkg": [
+     1798090479798075519,
+     8761344
+    ],
+    "context/stored/wa_17c9673a.gpkg": [
+     1798082334467382245,
+     3452928
+    ],
+    "context/stored/wa_17d1f3f9.gpkg": [
+     1798082016213146062,
+     536576
+    ],
+    "context/stored/wa_189af1fe.gpkg": [
+     1798083477868843516,
+     221184
+    ],
+    "context/stored/wa_1ca87092.gpkg": [
+     1798082903436077874,
+     28368896
+    ],
+    "context/stored/wa_1ea16c3d.gpkg": [
+     1798081949349532259,
+     274432
+    ],
+    "context/stored/wa_20f23383.gpkg": [
+     1798082318459471794,
+     98304
+    ],
+    "context/stored/wa_22a79914.gpkg": [
+     1798082312303508294,
+     253952
+    ],
+    "context/stored/wa_231226b8.gpkg": [
+     1798083485012809103,
+     212992
+    ],
+    "context/stored/wa_25227893.gpkg": [
+     1798093856407341095,
+     1647800320
+    ],
+    "context/stored/wa_259766e9.gpkg": [
+     1798082003653213657,
+     110592
+    ],
+    "context/stored/wa_2cef7c38.gpkg": [
+     1798088942033866328,
+     549838848
+    ],
+    "context/stored/wa_3403eae9.gpkg": [
+     1798088004315529594,
+     142413824
+    ],
+    "context/stored/wa_34b2c8de.gpkg": [
+     1798082384379082507,
+     322150400
+    ],
+    "context/stored/wa_3a4549ec.gpkg": [
+     1798082788756743102,
+     606208
+    ],
+    "context/stored/wa_3ba7aa30.gpkg": [
+     1798083384949341348,
+     98304
+    ],
+    "context/stored/wa_3c31dd9c.gpkg": [
+     1798084397847737556,
+     96870400
+    ],
+    "context/stored/wa_3e6d2047.gpkg": [
+     1798082892648142185,
+     294912
+    ],
+    "context/stored/wa_44e70b45.gpkg": [
+     1798084144469168360,
+     39841792
+    ],
+    "context/stored/wa_491f9460.gpkg": [
+     1798082998691531662,
+     2326528
+    ],
+    "context/stored/wa_4beebaed.gpkg": [
+     1798081942981566962,
+     364544
+    ],
+    "context/stored/wa_4ec4591b.gpkg": [
+     1798083229762221667,
+     517390336
+    ],
+    "context/stored/wa_523465b4.gpkg": [
+     1798087981611940666,
+     722653184
+    ],
+    "context/stored/wa_59102074.gpkg": [
+     1798084066053514617,
+     14196736
+    ],
+    "context/stored/wa_59df30e1.gpkg": [
+     1798083027583365762,
+     577536
+    ],
+    "context/stored/wa_62911b97.gpkg": [
+     1798082963011741416,
+     135168
+    ],
+    "context/stored/wa_63e411fd.gpkg": [
+     1798082873796273864,
+     1159168
+    ],
+    "context/stored/wa_674395bb.gpkg": [
+     1798087819515005909,
+     28364800
+    ],
+    "context/stored/wa_689b2900.gpkg": [
+     1798083376957400120,
+     761856
+    ],
+    "context/stored/wa_69d0f43f.gpkg": [
+     1798094341987269449,
+     3076096
+    ],
+    "context/stored/wa_6b5e01a2.gpkg": [
+     1798083020659404961,
+     106496
+    ],
+    "context/stored/wa_6c60aa47.gpkg": [
+     1798082925799949393,
+     98304
+    ],
+    "context/stored/wa_6edb21a1.gpkg": [
+     1798082022585110761,
+     110592
+    ],
+    "context/stored/wa_714e21dd.gpkg": [
+     1798082348367283255,
+     9134080
+    ],
+    "context/stored/wa_7236d374.gpkg": [
+     1798082806008640045,
+     12660736
+    ],
+    "context/stored/wa_786c2be2.gpkg": [
+     1798082815088588805,
+     684032
+    ],
+    "context/stored/wa_79367524.gpkg": [
+     1798087581039499777,
+     69767168
+    ],
+    "context/stored/wa_79775f1f.gpkg": [
+     1798082039550919205,
+     1007616
+    ],
+    "context/stored/wa_79c57350.gpkg": [
+     1798082932759917108,
+     3014656
+    ],
+    "context/stored/wa_81e9c37d.gpkg": [
+     1798082327487424492,
+     25231360
+    ],
+    "context/stored/wa_8ad00d3b.gpkg": [
+     1798082954467793784,
+     2076672
+    ],
+    "context/stored/wa_8e68bcfe.gpkg": [
+     1798088068094313469,
+     376242176
+    ],
+    "context/stored/wa_90dcb9e6.gpkg": [
+     1798082046061877061,
+     237568
+    ],
+    "context/stored/wa_9d9a4a1d.gpkg": [
+     1798082947559829198,
+     212992
+    ],
+    "context/stored/wa_9ea1f5e6.gpkg": [
+     1798083125046833649,
+     143360
+    ],
+    "context/stored/wa_9fcadf67.gpkg": [
+     1798082976531671341,
+     585728
+    ],
+    "context/stored/wa_a0198e2c.gpkg": [
+     1798094098621554553,
+     12103680
+    ],
+    "context/stored/wa_a390b7a3.gpkg": [
+     1798094334055234270,
+     2494464
+    ],
+    "context/stored/wa_a457e318.gpkg": [
+     1798083131702802099,
+     110592
+    ],
+    "context/stored/wa_a5ab3328.gpkg": [
+     1798084054025538963,
+     141205504
+    ],
+    "context/stored/wa_a6e4aff8.gpkg": [
+     1798090795718368224,
+     18890752
+    ],
+    "context/stored/wa_a9e8fbf3.gpkg": [
+     1798082983679620598,
+     6103040
+    ],
+    "context/stored/wa_aca05eb8.gpkg": [
+     1798083035379319959,
+     1511424
+    ],
+    "context/stored/wa_aed3b0f0.gpkg": [
+     1798082883016210370,
+     4800512
+    ],
+    "context/stored/wa_agrimet.gpkg": [
+     1798087047403210509,
+     98304
+    ],
+    "context/stored/wa_b4670ce1.gpkg": [
+     1798083118406863704,
+     98304
+    ],
+    "context/stored/wa_b4bcf4da.gpkg": [
+     1798083254910090945,
+     14417920
+    ],
+    "context/stored/wa_b552b1fd.gpkg": [
+     1798094364251522551,
+     3293184
+    ],
+    "context/stored/wa_b5bb8eed.gpkg": [
+     1798090642904150946,
+     98304
+    ],
+    "context/stored/wa_bc28de1f.gpkg": [
+     1798088158072638177,
+     441618432
+    ],
+    "context/stored/wa_c78e3810.gpkg": [
+     1798083402545245667,
+     80449536
+    ],
+    "context/stored/wa_c9c028b6.gpkg": [
+     1798082969775708135,
+     598016
+    ],
+    "context/stored/wa_cbddd59c.gpkg": [
+     1798087721856855261,
+     635232256
+    ],
+    "context/stored/wa_ce51cfc6.gpkg": [
+     1798082782088781066,
+     106496
+    ],
+    "context/stored/wa_d01b737e.gpkg": [
+     1798082795980697402,
+     155648
+    ],
+    "context/stored/wa_d4a8c461.gpkg": [
+     1798088233939212688,
+     427184128
+    ],
+    "context/stored/wa_d7b3f1b4.gpkg": [
+     1798094374239557125,
+     6643712
+    ],
+    "context/stored/wa_dc58c687.gpkg": [
+     1798088982253122329,
+     37335040
+    ],
+    "context/stored/wa_ecd49026.gpkg": [
+     1798089983155881180,
+     2627239936
+    ],
+    "context/stored/wa_ed7e5f16.gpkg": [
+     1798088359568867166,
+     642449408
+    ],
+    "context/stored/wa_ed8cd736.gpkg": [
+     1798082010033179293,
+     266240
+    ],
+    "context/stored/wa_ef7d6e5d.gpkg": [
+     1798083007119478882,
+     102400
+    ],
+    "context/stored/wa_f4b8a43a.gpkg": [
+     1798082853440381472,
+     5595136
+    ],
+    "context/stored/wa_f5f1bfec.gpkg": [
+     1798082940055877567,
+     503808
+    ],
+    "context/stored/wa_f65c0f50.gpkg": [
+     1798094350359605244,
+     2490368
+    ],
+    "context/stored/wa_f907121a.gpkg": [
+     1798082414094923134,
+     27934720
+    ],
+    "context/stored/wa_fcc602a3.gpkg": [
+     1798082916440011576,
+     35520512
+    ],
+    "context/stored/wa_fd57fb19.gpkg": [
+     1798082864676319035,
+     8343552
+    ],
+    "context/stored/wa_fec7ab37.gpkg": [
+     1798090654180022299,
+     5984256
+    ],
+    "stored_manifest.csv": [
+     1798095628266544565,
+     53617
+    ],
+    "stored_reach.csv.gz": [
+     1798095628262544590,
+     2517732
+    ]
+   }
+  },
   "12_profiles/all": {
    "box": "all",
    "changed_data": true,
@@ -6980,55 +7856,55 @@
     "scripts/units.py": "457d91b748911ac1641330db9f64539d2e8e7af5",
     "scripts/weblib.py": "7784a2ed7d26fbd1e82859bc67aab76ffaf0a570"
    },
-   "commit": "cfd72cf8cb0c731bc5821fd1d3baab3bc73c75c0",
+   "commit": "7720408290448f4e604e3441d9af55cf803ba0f6",
    "edited_during": [],
-   "ended": 1797923642.1697652,
-   "ended_at": "2026-12-21 23:14:02",
-   "pid": 239315,
-   "started": 1797923503.8286817,
-   "started_at": "2026-12-21 23:11:43",
+   "ended": 1798103517.015984,
+   "ended_at": "2026-12-24 01:11:57",
+   "pid": 1919545,
+   "started": 1798103382.0031242,
+   "started_at": "2026-12-24 01:09:42",
    "status": "ended",
    "step": "12_profiles",
    "uncommitted": [],
    "wrote": {
     "profiles.html": [
-     1797923642163516418,
+     1798103517006315327,
      65130
     ],
     "profiles_clackamas_salmon.js": [
-     1797923641716380387,
+     1798103516582322192,
      3133994
     ],
     "profiles_gorge_wa.js": [
-     1797923642095635767,
+     1798103516938316428,
      3544205
     ],
     "profiles_index.js": [
-     1797923642159523439,
+     1798103517006315327,
      1115845
     ],
     "profiles_mckenzie.js": [
-     1797923641058220594,
+     1798103515958332294,
      1422425
     ],
     "profiles_molalla_clackamas.js": [
-     1797923641548720384,
+     1798103516430324652,
      2519127
     ],
     "profiles_north_santiam.js": [
-     1797923641401019906,
+     1798103516306326660,
      2775872
     ],
     "profiles_sandy_hood.js": [
-     1797923641896016103,
+     1798103516758319342,
      3317831
     ],
     "profiles_santiam_pass.js": [
-     1797923641260213148,
+     1798103516162328991,
      1643348
     ],
     "profiles_south_santiam.js": [
-     1797923641171336424,
+     1798103516074330415,
      2170473
     ]
    }
