@@ -87,6 +87,22 @@ dead = True
 g, why = stored.read(row, (0, 0, 1, 1), lambda: shapes)
 assert len(g) == 50 and "kept to its first 50" in why and "FetchError" in why, why
 
+# a service that answers nothing: after 3 layers in a row its other layers are not asked; one good layer starts the count again
+asked = []
+stored._layers = lambda u: [(f"https://x/MapServer/{i}", f"L{i}", "Feature Layer") for i in range(8)]
+
+
+def feats(u, *a):
+    asked.append(int(u.rsplit("/", 1)[1]))
+    if asked[-1] in bad:
+        raise netfetch.FetchError("no usable answer")
+    return [{"type": "Feature", "id": 1, "properties": {}, "geometry": shapely.geometry.mapping(PTS[0])}]
+
+
+stored.features, bad = feats, {0, 1, 3, 4, 5}
+g, why = stored.read(row, (0, 0, 1, 1))
+assert asked == [0, 1, 2, 3, 4, 5] and len(g) == 1 and "the other 2 not asked" in why and why.count("layer L") == 5, (asked, why)
+
 
 def refused(method, url, **kw):
     raise netfetch.Refused("no")

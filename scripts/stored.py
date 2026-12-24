@@ -211,6 +211,7 @@ def features(url, where, fields, bbox, what):
     return _kept(f"stored-{netfetch.key(url, where, fields, *bbox)}", fetch, what)
 
 
+DOWN_AFTER = 3          # layers of one service in a row with no usable answer: its other layers are not asked
 NEAR_GROUP = 40         # reaches asked for in one request when a layer is read along the reaches
 
 
@@ -306,14 +307,21 @@ def read(row, bbox, near=None):
         layers = _layers(row["url"].strip() + (f"/{row['layer']}" if row["layer"] else ""))
     except Exception as e:
         return None, f"service not listed ({type(e).__name__}: {str(e)[:120]})"
-    for u, nm, kind in layers:
+    failed = 0
+    for n_done, (u, nm, kind) in enumerate(layers):
         if kind != "Feature Layer":
             why += f"layer {nm}: {kind} (not a feature layer: the raster reader's); "
             continue
+        if failed >= DOWN_AFTER:                    # a service that answers nothing: each further layer would wait out
+            left = sum(k == "Feature Layer" for _u, _n, k in layers[n_done:])      # its 20 minutes twice (2026-12-23:
+            why += f"FetchError: {DOWN_AFTER} layers in a row gave no usable answer, the other {left} not asked; "
+            break                                   # one Washington Ecology service held or_cascades' run over 3 hours)
         try:
             fe = features(u, row["where"] or "1=1", field_list(row), bbox, f"{row['key']} ({nm})")
+            failed = 0
         except Exception as e:
             why += f"layer {nm}: {type(e).__name__}; "
+            failed += 1
             continue
         if len(fe) >= MAX_FEATURES:
             try:
