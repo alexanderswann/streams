@@ -1923,11 +1923,21 @@ def source_counts(bounds_ll):
     return out
 
 
+def readers():
+    """What lidar_more.json is made from in this code: the sources registered here, as one short hash. A source added
+    to the code makes every kept list again (2026-12-25: Penn State's 2025 survey, registered on Dec 10, was missing
+    from central_pa's list kept from that morning, and 63 mi of its creeks stayed on a 2019 survey)."""
+    import hashlib
+    return hashlib.sha1(json.dumps([sorted(AGS_SOURCES.items()), sorted(PASDA.items()), sorted(OT_RASTER.items()),
+                                    sorted(OT_LAZ.items()), DOGAMI, UAV_PREFIX], default=str).encode()).hexdigest()[:12]
+
+
 def more_fresh(bounds_ll, cache, p):
     """Whether the kept lidar_more.json still lists what its sources list now (2026-12-21: a kept list hid a survey
     published inside its 30 days for up to 30 days). The counts of its sources when it was made are kept beside it
     (lidar_more_counts.json); asked again at most every CHECK_HOURS, a source that doesn't answer or an offline build
-    leaves the list as it is. A list with no counts kept (made before this) is made again once it is a day old.
+    leaves the list as it is. A list with no counts kept (made before this) is made again once it is a day old, and
+    one made before a source was added to this code (readers()) at the next build with a network.
     (fresh, note or None)"""
     pc = f"{cache}/lidar_more_counts.json"
     try:
@@ -1940,11 +1950,13 @@ def more_fresh(bounds_ll, cache, p):
         if not source_counts(bounds_ll):
             return True, None                      # (no source answers: the list as it is)
         return False, "OPR and NOAA lidar lists: no source counts kept, made again"
-    if time.time() - meta.get("checked", 0) < CHECK_HOURS * 3600:
+    if time.time() - meta.get("checked", 0) < CHECK_HOURS * 3600 and meta.get("readers") == readers():
         return True, None
     now = source_counts(bounds_ll)
     if not now:
         return True, None                          # (nothing answered: offline, or every source down)
+    if meta.get("readers") != readers():
+        return False, "lidar lists: sources were added to the code since the list was made: made again"
     moved = {k: (meta.get("counts", {}).get(k), v) for k, v in now.items()
              if k in meta.get("counts", {}) and meta["counts"][k] != v}
     if moved:
@@ -1996,7 +2008,8 @@ def more_tiles(bounds_ll, cache):
         if not failed:                             # what the sources list now, for more_fresh
             try:
                 with open(f"{cache}/lidar_more_counts.json", "w") as f_:
-                    json.dump(dict(counts=source_counts(bounds_ll), checked=time.time(), made=time.time()), f_)
+                    json.dump(dict(counts=source_counts(bounds_ll), readers=readers(), checked=time.time(),
+                                   made=time.time()), f_)
             except OSError:
                 pass
         if failed:                                 # a partial list: tried again on the next build

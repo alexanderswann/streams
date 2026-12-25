@@ -15,8 +15,8 @@ asked, made = [], []
 ls.source_counts = lambda b: (asked.append(1), COUNTS)[1]
 netfetch.keep_old = lambda path, refresh, what: (made.append(1), [dict(project="NEW")])[1]
 
-def meta(counts, checked):
-    json.dump(dict(counts=counts, checked=checked, made=checked), open(f"{cache}/lidar_more_counts.json", "w"))
+def meta(counts, checked, readers=ls.readers()):
+    json.dump(dict(counts=counts, checked=checked, made=checked, readers=readers), open(f"{cache}/lidar_more_counts.json", "w"))
 def old(days):
     t = time.time() - days * 86400
     os.utime(p, (t, t))
@@ -45,6 +45,14 @@ assert rows == [dict(project="NEW")] and made
 # 6. the kept list's own limit and STORE_ONLY
 made.clear(); meta(dict(opr=10), time.time()); old(31); COUNTS = dict(opr=10)
 assert ls.more_tiles(BB, cache)[0] == [dict(project="NEW")] and made
+# 7. a source added to the code since the list was made: made again, even when just checked; not offline
+made.clear(); old(1); meta(dict(opr=10), time.time(), "before"); COUNTS = dict(opr=10)
+rows, note = ls.more_tiles(BB, cache)
+assert rows == [dict(project="NEW")] and made and "added to the code" in note, (rows, note)
+made.clear(); COUNTS = {}; meta(dict(opr=10), time.time(), None)
+assert ls.more_tiles(BB, cache)[0] == [dict(project="X")] and not made
+r0 = ls.readers(); ls.PASDA["another_2026"] = dict(kind="las", url="x"); assert ls.readers() != r0; del ls.PASDA["another_2026"]
+assert ls.readers() == r0
 ls.STORE_ONLY = True; made.clear(); old(40)
 ls.more_tiles(BB, cache)
 assert not made                                       # (store-only: never asks, never makes it again)
