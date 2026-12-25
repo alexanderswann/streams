@@ -27,7 +27,7 @@ web app's manifest and its icons: on an iPhone, Safari's Add to Home Screen make
                       opened from disk and for the checks. Run before lists(), which then lists the .gz files. The two
                       whole data files the pages stopped reading with the tiles, map3d_data.js and map3d_layers.js, go
                       off the site: export_data.json holds what the export reads of them (slim(), 2026-12-25: 210 MB of
-                      the site's 922 became 33)
+                      the site's 922 became 28)
   prune(site, keep)   the whole data files kept for the audits (pack's second folder) that no map on the site has now
 Run as a script:  weblib.py lists <site dir>  |  install <dir>  |  pack <site dir> [<keep dir>]  |  prune <site dir> <keep dir>
 """
