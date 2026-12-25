@@ -13,12 +13,12 @@ import statehydro
 from folium.plugins import MeasureControl, MousePosition, Fullscreen
 import matplotlib
 from matplotlib import colors
-from config import REGIONS, MAP_OUT, HOME, SHARED, EPSG, AREA_LABEL, MINOR, LONG_TRAIL, LONG_TRAILS, LONG_TRAIL_NAME, AREA, AREAS, has, CRS, ROOT
+from config import REGIONS, MAP_OUT, HOME, SHARED, EPSG, AREA_LABEL, AREA_TITLE, MINOR, LONG_TRAIL, LONG_TRAILS, LONG_TRAIL_NAME, AREA, AREAS, has, CRS, ROOT
 from units import ft, mi, sqmi, degf, degf_diff, imperial_text, FT_PER_M   # what the maps show is imperial (units.py)
 # Layer names and credits that depend on the area's data sources (config.py); both maps read them (window.LBL, D.lbl)
 CA = has("cdfw_trout")
 LBL = dict(
-    title="LA mountain streams" if AREA_LABEL == "LA mountains" else f"{AREA_LABEL} streams",
+    title=AREA_TITLE,
     long_trail=LONG_TRAIL_NAME,      # the trails' names joined with " & " where a map has several (config.py)
     # for the "go to another area" menu in both maps (every area's map sits in output/<key>/; ../index.html is the
     # map of all areas, 13_overview.py). Only areas whose map has been built: an area just added to config.py (the
