@@ -7,7 +7,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "scripts"))
 os.environ.setdefault("AREA", "smokies")
 import numpy as np, pandas as pd, geopandas as gpd
-from shapely.geometry import LineString
+from shapely.geometry import LineString, MultiLineString
 import chemistry, netfetch
 from config import CRS
 
@@ -35,6 +35,24 @@ def test_codes():
     r = reaches()
     assert list(chemistry.listings(r.geometry.values, assessed())) == WANT
     assert list(chemistry.listings(r.geometry.values, None)) == [""] * len(r)
+
+
+def test_group():
+    """A unit of several creeks (Oregon's drainages) is said to be one; a creek listed by itself too keeps its own."""
+    comb = MultiLineString([line(0, 500, y) for y in (0, 100, 200)])                   # three creeks: 6 free ends
+    fork = MultiLineString([line(0, 500, 1000), line(500, 900, 1000), LineString([(500, 1000), (800, 1300)])])    # 3
+    braid = MultiLineString([line(0, 500, 2000), LineString([(100, 2000), (200, 2030), (300, 2000)])])
+    assert [chemistry._free_ends(g) for g in (comb, fork)] == [6, 3] and chemistry._free_ends(braid) <= 4
+    cols = [*chemistry.CAUSES, chemistry.METALS]
+    unit = lambda *cs: {c: "Cause" if c in cs else None for c in cols}
+    au = gpd.GeoDataFrame([unit("temperature", "ph_acidity_caustic_conditions"), unit("temperature"), unit("temperature"),
+                           unit("ph_acidity_caustic_conditions", chemistry.METALS)],
+                          geometry=[comb, fork, line(0, 500, 200), line(0, 500, 200)], crs=CRS)
+    got = list(chemistry.listings([line(0, 400, 5), line(0, 400, 205), line(0, 400, 1005)], au))
+    assert got == ["ph*,temp*", "ph+metals,temp", "temp"], got
+    w = chemistry.words(got[0])
+    assert "one group" in w and "warmer than its standard, acid water (low pH)" in w and "these waters" not in w
+    assert "group" not in chemistry.words(got[1]) and chemistry.words("do*,temp").count("the state lists") == 2
 
 
 def test_words():

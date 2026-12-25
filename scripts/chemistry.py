@@ -156,19 +156,40 @@ def acid_comids(st):
 
 
 # ATTAINS's cause columns that are labelled -> the code in a reach's "listings" (joined with ","); "ph+metals" where
-# metals are listed beside the acidity
+# metals are listed beside the acidity; with a "*" where the state lists the creek only among others (GROUP_ENDS)
 CAUSES = {"temperature": "temp", "oxygen_depletion": "do", "ph_acidity_caustic_conditions": "ph"}
 METALS = "metals_other_than_mercury"
 WORDS = {"temp": "warmer than its standard", "do": "low oxygen", "ph": "acid water (low pH)",
          "ph+metals": "acid water with metals (as mine drainage leaves it)"}       # in the order the popup names them
 
 
+# a unit with this many free ends or more is several creeks listed as one (a creek alone has 2, with a fork 3): Oregon
+# lists the small creeks of a whole drainage together (126 of its 378 units over or_cascades have 10 ends or more, and
+# 12,183 of their 13,892 mi), tested somewhere among them, so many of them are cold
+GROUP_ENDS = 4
+
+
 def words(codes):
     """The popup's words for a reach's listings, "" for none."""
     has = str(codes).split(",")
-    w = [WORDS[c] for c in WORDS if c in has]
-    # "these waters", not the reach: a unit can be all the small creeks of a drainage (Oregon's), tested somewhere in it
-    return "the state lists these waters as impaired: " + ", ".join(w) if w else ""
+    own, group = ([w for c, w in WORDS.items() if c + s in has] for s in ("", "*"))
+    # "these waters", not the reach: the state's test was somewhere along the unit
+    return "; ".join(x for x in (
+        "the state lists these waters as impaired: " + ", ".join(own) if own else "",
+        "the state lists the small creeks here as one group, impaired somewhere among them (not known for this one): "
+        + ", ".join(group) if group else "") if x)
+
+
+def _free_ends(g):
+    """The ends of a unit's lines where no other of its lines goes on (within 5 m)."""
+    import shapely
+    ends = {}
+    for part in shapely.get_parts(shapely.line_merge(g)):
+        c = shapely.get_coordinates(part)
+        for x, y in (c[0], c[-1]):
+            k = round(x / 5), round(y / 5)
+            ends[k] = ends.get(k, 0) + 1
+    return sum(n == 1 for n in ends.values())
 
 
 def listing_lines():
@@ -196,7 +217,7 @@ def listing_lines():
 
 def listings(region_geoms, lines):
     """For reach lines (CRS): the codes (CAUSES) of the listed assessment lines they run along (within 30 m for half
-    their length), "" for none."""
+    their length), "" for none. A code only a group of creeks gives has a "*"."""
     import shapely
     out = np.full(len(region_geoms), "", object)
     if lines is None or not len(lines):
@@ -205,6 +226,7 @@ def listings(region_geoms, lines):
     cause = {c: lines[col].eq("Cause").to_numpy(dtype=bool) for col, c in {**CAUSES, METALS: "metals"}.items()}
     zone = shapely.buffer(lines.geometry.values, 30)
     tree = shapely.STRtree(zone)
+    group = ["*" if _free_ends(g) >= GROUP_ENDS else "" for g in lines.geometry.values]
     for i, g in enumerate(region_geoms):
         if g is None or g.is_empty:
             continue
@@ -212,9 +234,12 @@ def listings(region_geoms, lines):
         for j in tree.query(g, predicate="intersects"):
             if shapely.length(shapely.intersection(g, zone[j])) >= 0.5 * g.length:
                 acid = "ph+metals" if cause["metals"][j] else "ph"
-                codes |= {acid if c == "ph" else c for c in CAUSES.values() if cause[c][j]}
-        if "ph+metals" in codes:
-            codes.discard("ph")
+                codes |= {(acid if c == "ph" else c) + group[j] for c in CAUSES.values() if cause[c][j]}
+        for s in ("", "*"):
+            if "ph+metals" + s in codes:
+                codes.discard("ph" + s)
+        # listed by itself too (or more exactly): the group's says no more
+        codes -= {c + "*" for c in codes} | ({"ph*"} if "ph+metals" in codes else set())
         out[i] = ",".join(sorted(codes))
     return out
 
@@ -263,10 +288,12 @@ def attach(s, dirs):
             except Exception as e:     # noqa: BLE001 (no listings: no labels; the measured marks stand)
                 netfetch.note(f"{region}: no state listings ({netfetch._short(e)}); no reach labelled listed")
                 t = t.assign(listings="")
-            n = pd.Series([c for x in t.listings.fillna("") for c in str(x).split(",") if c]).value_counts()
+            ls = t.listings.fillna("").astype(str)
+            n = pd.Series([c.rstrip("*") for x in ls for c in x.split(",") if c]).value_counts()
             print(f"{region}: water chemistry (chemistry.py): {int(t.acid_ph.notna().sum())} reaches measured under "
-                  f"pH {PH_MAX}, {int(t.listings.fillna('').ne('').sum())} on waters a state lists as impaired ("
-                  f"{n.get('temp', 0)} too warm, {n.get('do', 0)} low oxygen, {n.get('ph', 0) + n.get('ph+metals', 0)} acid)")
+                  f"pH {PH_MAX}, {int(ls.ne('').sum())} on waters a state lists as impaired ("
+                  f"{n.get('temp', 0)} too warm, {n.get('do', 0)} low oxygen, {n.get('ph', 0) + n.get('ph+metals', 0)} acid; "
+                  f"{int(ls.map(lambda x: bool(x) and all(c.endswith('*') for c in x.split(','))).sum())} only in a group of creeks)")
         t["acid_site"] = t.acid_site.fillna("").astype(str)
         t["listings"] = t.listings.fillna("").astype(str)
         frames.append(t[["sid", "acid_ph", "acid_site", "listings"]])
