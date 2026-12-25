@@ -1,0 +1,656 @@
+id,verdict,why,address,day
+CA-0693832f,not,"the page kept is the layer's metadata, not its features",,2026-12-25
+CA-07fb53d0,read,"the page itself, with its text",,2026-12-25
+CA-0ad0e0bd,not,"the server answered ""Up to date download file is being generated ... Pending"" (108 bytes), not the file",,2026-12-25
+CA-11a2bd6f,read,"the page itself, with its text",,2026-12-25
+CA-1651fb0a,read,"the page itself, with its text",,2026-12-25
+CA-22b4c9ce,not,the page kept is the empty shell of the CIMIS report form,,2026-12-25
+CA-2c170791,read,"the page itself, with its text",,2026-12-25
+CA-2ce91e3e,read,"the page itself, with its text",,2026-12-25
+CA-2d84e7be,read,the file itself,,2026-12-25
+CA-3a296ec7,read,the file itself,,2026-12-25
+CA-4dc74237,read,"the page itself, with its text",,2026-12-25
+CA-5b260fba,read,"the page itself, with its text",,2026-12-25
+CA-64d4d40c,partial,the feed is Caltrans district 3 only,,2026-12-25
+CA-7009ec2b,not,"the page kept is the download page, not the track it offers",,2026-12-25
+CA-729e808a,read,the file itself: 3 lines in it,,2026-12-25
+CA-7c601f3c,read,"the page itself, with its text",,2026-12-25
+CA-7c83b19b,read,"the page itself, with its text",,2026-12-25
+CA-7eebf654,read,the file itself: 14 areas in it,,2026-12-25
+CA-820a5f94,read,"the page itself, with its text",,2026-12-25
+CA-86228c85,not,"the page kept is the dataset's description in the open-data catalogue, not its files",,2026-12-25
+CA-9035900b,partial,the reports of one reservoir (Silverwood); the other reservoirs' files were not read,,2026-12-25
+CA-911733e0,read,"the page itself, with its text",,2026-12-25
+CA-956cae1c,read,"the page itself, with its text",,2026-12-25
+CA-a112dbdf,not,the page kept announces the project (FY26 3DHP agreements); the data are in production,,2026-12-25
+CA-a54651e0,partial,one report of several,,2026-12-25
+CA-adf333cf,read,"the page itself, with its text",,2026-12-25
+CA-b18e59ec,read,"the page itself, with its text",,2026-12-25
+CA-b8833505,not,"the page kept is the layer's metadata, not its features",,2026-12-25
+CA-c17373fd,read,"the page itself, with its text",,2026-12-25
+CA-c2bc51a8,read,"the page itself, with its text",,2026-12-25
+CA-c89bea0f,not,"the page kept is the dataset's description in the open-data catalogue, not its files",,2026-12-25
+CA-cd140fcb,read,the file itself,,2026-12-25
+CA-cf8276d9,partial,"one of the dataset's files (886,696 buoy temperatures); the fish files were not read",,2026-12-25
+CA-cfd0fa24,read,"the page itself, with its text",,2026-12-25
+CA-d88d409f,read,"the page itself, with its text",,2026-12-25
+CA-db4bfe63,not,"the page kept is OpenTopography's description of the dataset, not its data",,2026-12-25
+CA-dcf2f886,read,the file itself,,2026-12-25
+CA-e5733c75,not,"the server answered ""Up to date download file is being generated ... Pending"" (108 bytes), not the file",,2026-12-25
+CA-e9f76d3f,not,"the page kept is the dataset's description in the open-data catalogue, not its files",,2026-12-25
+CA-f9e1235d,not,"the page kept is the dataset's description in the open-data catalogue, not its files",,2026-12-25
+CA-faf08d9f,not,the page kept is the empty shell of a Box folder,,2026-12-25
+CT-03145ac1,read,"the page itself, with its text",,2026-12-25
+CT-14345c1e,read,"the page itself, with its text",,2026-12-25
+CT-176c97e3,read,the document itself,,2026-12-25
+CT-28929082,partial,the page is the Naugatuck State Forest only,,2026-12-25
+CT-53b6c061,partial,the page of projects; its PDFs were not read,,2026-12-25
+CT-71c2d3f0,read,"the page itself, with its text",,2026-12-25
+CT-93105ef4,read,"the page itself, with its text",,2026-12-25
+CT-99ef5e67,read,"the page itself, with its text",,2026-12-25
+CT-afb0abc6,read,"the page itself, with its text",,2026-12-25
+CT-c1f65610,read,the file itself: 330 features in it,,2026-12-25
+CT-defc08c2,read,"the page itself, with its text",,2026-12-25
+CT-e2fe2cc3,read,the document itself,,2026-12-25
+CT-e38d00a2,read,the document itself,,2026-12-25
+CT-f0e39fbd,read,"the page itself, with its text",,2026-12-25
+CT-f26751b8,read,"the page itself, with its text",,2026-12-25
+CT-f9e2a4ce,not,the page kept announces the project (FY26 3DHP agreements); the data are in production,,2026-12-25
+CT-fcb70fdc,read,"the page itself, with its text",,2026-12-25
+DE-3df1cf40,read,the file itself,,2026-12-25
+DE-7435cd40,read,the file itself,,2026-12-25
+DE-85c3fdbb,read,the document itself,,2026-12-25
+DE-85d95a29,not,the page kept is about the map (an ArcGIS app or viewer) and has no list of the sites,,2026-12-25
+DE-b664f501,read,"the page itself, with its text",,2026-12-25
+DE-d500fd79,partial,one creek list (Wikipedia's dam removals in Delaware); the project's own pages not read,,2026-12-25
+DE-f5033ecd,read,the file itself,,2026-12-25
+GA-16821354,read,"the page itself, with its text",,2026-12-25
+GA-34509f15,read,the file itself: 760 and 138 lines of falls,,2026-12-25
+GA-3a22def8,read,the file itself: 40 features in it,,2026-12-25
+GA-3d2bdc94,read,"the page itself, with its text",,2026-12-25
+GA-50716a19,read,"the page itself, with its text",,2026-12-25
+GA-b13ff1cc,read,"the page itself, with its text",,2026-12-25
+GA-fa31ba26,not,the page kept is about the map (an ArcGIS app or viewer) and has no list of the sites,,2026-12-25
+GA-fc4ed5b1,partial,the page is Kennesaw Mountain only,,2026-12-25
+ID-110f5fb5,not,"the file kept is the open-data site's list of its datasets (35, 12, 12 and 4 titles), not a dataset",,2026-12-25
+ID-35af40f1,partial,the page describes the parks in a sentence each; their list and the stocking have pages of their own,,2026-12-25
+ID-3679f9cd,read,the document itself,,2026-12-25
+ID-576e06e6,read,the file itself: 359 lines,,2026-12-25
+ID-6e0df96b,not,"the file kept is the open-data site's list of its datasets (35, 12, 12 and 4 titles), not a dataset",,2026-12-25
+ID-7295ba3f,read,"the page itself, with its text",,2026-12-25
+ID-7881448b,read,the document itself,,2026-12-25
+ID-7e35158b,not,"the file kept is the open-data site's list of its datasets (35, 12, 12 and 4 titles), not a dataset",,2026-12-25
+ID-807036fe,partial,the first page of the news list; the orders (PDFs) were not read,,2026-12-25
+ID-a4bc6179,read,the document itself,,2026-12-25
+ID-b3128f45,not,"the file kept is the open-data site's list of its datasets (35, 12, 12 and 4 titles), not a dataset",,2026-12-25
+ID-e10a8de2,not,"the page kept has 631 characters of text: a menu, no data",,2026-12-25
+MA-54c5fb66,read,the file itself: 523 points in it,,2026-12-25
+MA-5ecf6e00,read,the file itself,,2026-12-25
+MA-99bba783,read,"the page itself, with its text",,2026-12-25
+MD-03715471,partial,the park dashboard; the trail guides and layers named beside it were not read under this row,,2026-12-25
+MD-078afa65,read,"the page itself, with its text",,2026-12-25
+MD-17c4caaa,partial,one map of several,,2026-12-25
+MD-1891c0a2,read,"the page itself, with its text",,2026-12-25
+MD-51814740,read,"the page itself, with its text",,2026-12-25
+MD-5578a522,not,"the page kept is the list of the state's feeds, not the feeds",,2026-12-25
+MD-664a00c7,read,"the page itself, with its text",,2026-12-25
+MD-843ae731,read,"the page itself, with its text",,2026-12-25
+MD-86f6fefe,not,the page kept is the empty shell of an ArcGIS Experience: its lists load in a browser only,,2026-12-25
+NC-13a412a9,not,the page kept is the parks' front page: it has no list of closures,,2026-12-25
+NC-463cf6ad,read,"the page itself, with its text",,2026-12-25
+NC-4844e4e7,partial,"the folder's listing, not the packages in it",,2026-12-25
+NC-69defcf8,read,"the page itself, with its text",,2026-12-25
+NC-76acdd87,read,the file itself: 10 parking lots in it,,2026-12-25
+NC-8ca4744a,read,the file itself: 854 access sites and 4 more layers in it,,2026-12-25
+NC-a2328603,read,the file itself: 339 points in it,,2026-12-25
+NC-b607cb3a,read,"the file itself: 2,635 points in it",,2026-12-25
+NC-b76ea87e,partial,the map as a PDF; the layer of the trails was not read under this row,,2026-12-25
+NC-c429f02c,read,"the page itself, with its text",,2026-12-25
+NJ-3f519e4d,partial,the work-zone feed; 511NJ was not read,,2026-12-25
+NJ-91011e6e,read,"the page itself, with its text",,2026-12-25
+NY-1065621e,not,"the page kept is the dataset's description in the open-data catalogue, not its files",,2026-12-25
+NY-1629776b,partial,"the page is the first of a list, without the pages it leads to",,2026-12-25
+NY-2d1ee5fc,read,"the page itself, with its text",,2026-12-25
+NY-58f2dbbd,not,"the page kept is the dataset's description in the open-data catalogue, not its files",,2026-12-25
+NY-6decb147,read,"the page itself, with its text",,2026-12-25
+NY-cb040670,read,"the page itself, with its text",,2026-12-25
+NY-e54caa9e,partial,"the page is the first of a list, without the pages it leads to",,2026-12-25
+NY-ff08b67e,read,the document itself,,2026-12-25
+OR-090b7fc1,read,"the page itself, with its text",,2026-12-25
+OR-105811f7,read,the file itself: 92 years of dates,,2026-12-25
+OR-18fa40c8,read,"the page itself, with its text",,2026-12-25
+OR-1da7e73d,partial,one post about the operations,,2026-12-25
+OR-1f210e67,partial,a slide deck about the model; its points were not read,,2026-12-25
+OR-24e8435c,read,the file itself: 245 points in it,,2026-12-25
+OR-26332927,partial,one map of several,,2026-12-25
+OR-30d916eb,read,"the page itself, with its text",,2026-12-25
+OR-3377144f,not,"the page kept is about the state's trails plan, not the trails",,2026-12-25
+OR-33df7f04,not,the page kept announces the project (FY26 3DHP agreements); the data are in production,,2026-12-25
+OR-4762b234,not,the page kept leads to the map and the PDF list of the waterways; neither was read,,2026-12-25
+OR-5e04def8,not,the page kept is the empty shell of the open-data site,,2026-12-25
+OR-61e8e266,read,"the page itself, with its text",,2026-12-25
+OR-71ea3900,read,"the page itself, with its text",,2026-12-25
+OR-90674818,read,"the page itself, with its text",,2026-12-25
+OR-9450d94a,read,"the page itself, with its text",,2026-12-25
+OR-c8127cbc,partial,the page is the Clackamas River sites only; the parks and campgrounds have pages of their own,,2026-12-25
+OR-d665e647,read,"the page itself, with its text",,2026-12-25
+OR-e2da804a,not,"the file kept is a map's settings, which name the services its layers come from; the layers themselves were not read",,2026-12-25
+OR-e914570b,partial,the list of waters open and closed on that day; the reports (PDFs) were not read,,2026-12-25
+PA-0474aa6f,not,"the page kept is PASDA's summary of the dataset, not its data",,2026-12-25
+PA-0fdf082d,partial,"the page is the first of a list, without the pages it leads to",,2026-12-25
+PA-146d1013,read,the file itself: 116 lines in it,,2026-12-25
+PA-3142d71f,not,"the page kept is PASDA's summary of the dataset, not its data",,2026-12-25
+PA-43f9ed41,not,the page kept describes the digital base maps; the hydrography itself is not in it,,2026-12-25
+PA-486b5081,read,the file itself: 858 lines in it,,2026-12-25
+PA-557c92a4,not,"the file kept is a map's settings, which name the services its layers come from; the layers themselves were not read",,2026-12-25
+PA-589dbded,read,"the page itself, with its text",,2026-12-25
+PA-5d460e1b,partial,the file is the Loyalsock State Forest only,,2026-12-25
+PA-75dec931,not,"the page kept is PASDA's summary of the dataset, not its data",,2026-12-25
+PA-97d565a7,partial,the page is Valley Forge only,,2026-12-25
+PA-aec8fe2e,not,"the page kept is PASDA's summary of the dataset, not its data",,2026-12-25
+PA-b8ba94dd,read,"the file itself: 3,988 lines in it",,2026-12-25
+PA-c04eb1dd,not,"the page kept is PASDA's summary of the dataset, not its data",,2026-12-25
+PA-e306b5b5,not,"the page kept is the Zenodo record, not its files",,2026-12-25
+PA-f37fb870,partial,the file is the Bald Eagle State Forest only,,2026-12-25
+RI-1512775a,not,the page kept announces the project (FY26 3DHP agreements); the data are in production,,2026-12-25
+RI-2fdd6e00,not,the page kept is about the mapper; the trailheads load in a browser only,,2026-12-25
+RI-487b9a2f,not,the page kept is the empty shell of the open-data site,,2026-12-25
+RI-7a6ceab8,read,the document itself,,2026-12-25
+RI-a23a5205,read,"the page itself, with its text",,2026-12-25
+RI-e661e7fe,read,"the page itself, with its text",,2026-12-25
+SC-25713f3b,read,the file itself: 53 lines in it,,2026-12-25
+SC-2d31dc59,read,"the file itself: 9,092 culverts in it",,2026-12-25
+SC-752cdb1d,partial,one page of several (construction notices),,2026-12-25
+SC-825eaa6d,read,the document itself,,2026-12-25
+SC-b45795fe,read,"the page itself, with its text",,2026-12-25
+SC-cf74e0fe,read,the file itself,,2026-12-25
+SC-d26988db,read,the file itself: 301 points in it,,2026-12-25
+SC-f110f7a8,read,"the page itself, with its text",,2026-12-25
+SC-f65ed59f,read,the file itself,,2026-12-25
+SC-ff5ed505,not,"the file kept is a map's settings, which name the services its layers come from; the layers themselves were not read",,2026-12-25
+TN-0f3de081,partial,the conditions page; the layer of the gates was not read under this row,,2026-12-25
+TN-15be6717,read,"the page itself, with its text",,2026-12-25
+TN-178b7f92,read,the file itself: 915 features in it,,2026-12-25
+TN-3ea6d44a,not,"the file kept is a map's settings, which name the services its layers come from; the layers themselves were not read",,2026-12-25
+TN-3f162e8d,read,"the file itself: 1,105 trail lines in it",,2026-12-25
+US-0c820378,read,"the page itself, with its text",,2026-12-25
+US-1fe28b73,partial,"the first 25 of the search's results, and they are descriptions of reports, not the reports",,2026-12-25
+US-2caa9ed7,read,the file itself,,2026-12-25
+US-2d1240d9,partial,the incidents' feed; the pages it leads to were not read,,2026-12-25
+US-2f29b102,partial,the first 20 of 431 notices,,2026-12-25
+US-35b3e23f,not,"the file kept is a map's settings, which name the services its layers come from; the layers themselves were not read",,2026-12-25
+US-3754394e,partial,"the page is the first of a list, without the pages it leads to",,2026-12-25
+US-47b4c27c,not,"the page kept is the Zenodo record, not its files",,2026-12-25
+US-624cbc99,read,"the page itself, with its text",,2026-12-25
+US-66996b1e,read,"the page itself, with its text",,2026-12-25
+US-83472970,read,the file itself: the registry itself: 45 feeds,,2026-12-25
+US-89ac2002,read,"the page itself, with its text",,2026-12-25
+US-c1198c8b,read,"the page itself, with its text",,2026-12-25
+US-cf34f307,read,the file itself,,2026-12-25
+US-d0f1ba05,not,the page kept is the empty index of an S3 bucket (its listing loads in a browser only),,2026-12-25
+US-e66699cb,partial,"the page is the first of a list, without the pages it leads to",,2026-12-25
+US-f5eeca02,partial,the page is Sequoia and Kings Canyon only,,2026-12-25
+US-f6369a90,partial,the page is the Cherokee National Forest only,,2026-12-25
+US-fb11aa7e,read,"the page itself, with its text",,2026-12-25
+US-fbc6ebb8,read,the file itself,,2026-12-25
+VA-0163f5fa,partial,the agency's page; the prioritization named beside it was not read under this row,,2026-12-25
+VA-03602d75,partial,one report of several,,2026-12-25
+VA-2f0919b3,read,"the page itself, with its text",,2026-12-25
+VA-64469a62,partial,the list of falls; the pages with their positions were not read,,2026-12-25
+VA-8f92dfb1,not,the geodatabase kept is of a newer version than the project's reader opens: no feature of it was read,,2026-12-25
+VA-a69f9066,read,the file itself,,2026-12-25
+VA-b154c472,not,"the file kept is a map's settings, which name the services its layers come from; the layers themselves were not read",,2026-12-25
+VA-b971fd82,partial,the archive is Albemarle County's hydrolines of 2002 only,,2026-12-25
+VA-cc824761,partial,the page is Booker T. Washington only,,2026-12-25
+VT-03eea07d,partial,the regulation page of one creek (Chase Brook) only,,2026-12-25
+VT-44ebfa34,partial,"the form's list of the names of the areas (their ramps, docks and species are on a page each, not read)",,2026-12-25
+VT-578f1bed,partial,"the first 100 or fewer sites with their text; the coordinates are on a page each, not read",,2026-12-25
+VT-5a22603a,partial,the page is one town's (Milton) only,,2026-12-25
+VT-9c8540ee,read,"the page itself, with its text",,2026-12-25
+VT-de0d5a44,partial,a news article on the removals; the prioritization tool and the project lists were not read,,2026-12-25
+VT-ed714f20,partial,the report is of basin 8 only,,2026-12-25
+VT-f3e073f3,read,"the page itself, with its text",,2026-12-25
+WA-2eef7cc0,partial,the 2026 dam table was kept; the 2017 GIS layer was not read,,2026-12-25
+WA-34a7783a,read,"the file itself: 73,373 lines in it",,2026-12-25
+WA-6763c5d3,read,"the page itself, with its text",,2026-12-25
+WA-751fa447,partial,"the first 1,000 rows only (the site's own limit for one request)",,2026-12-25
+WA-d0c043d7,read,"the file itself: 63,583 sites in it",,2026-12-25
+WA-e9ce8336,not,the page kept announces the project (FY26 3DHP agreements); the data are in production,,2026-12-25
+WA-f44cbb32,not,the geodatabase kept is the state's empty template: 0 trails and 0 trailheads in it,,2026-12-25
+WV-3a74a9ca,partial,the page is New River Gorge only,,2026-12-25
+WV-69da9c2c,not,the page kept is about the map (an ArcGIS app or viewer) and has no list of the sites,,2026-12-25
+WV-80f9e8e2,read,the document itself,,2026-12-25
+WV-826672cd,not,the page kept is the empty form of 511WV: conditions load in a browser only,,2026-12-25
+WV-848978fc,partial,one project's page only,,2026-12-25
+WV-90d17b51,partial,one project's page only,,2026-12-25
+WV-aa2d3466,not,the server sent an empty file (0 bytes),,2026-12-25
+WV-c43434dd,read,"the page itself, with its text",,2026-12-25
+WV-f8382a35,read,the file itself: 295 points in it,,2026-12-25
+WY-0c881aa9,read,"the page itself, with its text",,2026-12-25
+WY-279bda5a,read,"the page itself, with its text",,2026-12-25
+WY-37408608,read,"the page itself, with its text",,2026-12-25
+WY-4c702fd0,read,"the page itself, with its text",,2026-12-25
+WY-5df9dbed,read,the document itself,,2026-12-25
+WY-762f85c2,partial,"the page is the first of a list, without the pages it leads to",,2026-12-25
+WY-7e9fb701,not,the page kept is the empty shell of an ArcGIS Experience: its lists load in a browser only,,2026-12-25
+WY-7f65085e,read,"the page itself, with its text",,2026-12-25
+WY-840d470c,read,"the page itself, with its text",,2026-12-25
+WY-8c4957e2,read,"the page itself, with its text",,2026-12-25
+WY-ccc2df25,read,"the page itself, with its text",,2026-12-25
+WY-cfab4d15,partial,one month's file (2025-03) only,,2026-12-25
+MD-de899eb9,address,the layer the portal's page names,https://mdgeodata.md.gov/imap/rest/services/Hydrology/MD_ShorelineInventory/MapServer/6,2026-12-25
+MD-e2fc27a2,address,the layer the portal's page names,https://mdgeodata.md.gov/imap/rest/services/Biota/MD_Finfish/FeatureServer/7,2026-12-25
+MD-a841c14a,address,the layer the portal's page names,https://mdgeodata.md.gov/imap/rest/services/Biota/MD_LivingResources/FeatureServer/8,2026-12-25
+MD-c91a334f,address,the layer the portal's page names,https://mdgeodata.md.gov/imap/rest/services/Biota/MD_LivingResources/FeatureServer/6,2026-12-25
+OR-4a6c9e32,address,the layer the portal's page names,https://services8.arcgis.com/8PAo5HGmvRMlF2eU/arcgis/rest/services/Groundwater_Restricted_Areas/FeatureServer,2026-12-25
+OR-c5bb7760,address,the layer the portal's page names,https://maps.oda.oregon.gov/arcgis/rest/services/Framework/ODA_AdminBnds_AgWaterQualityManagementArea/MapServer,2026-12-25
+OR-1d0718f3,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/25,2026-12-25
+OR-963987b8,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/26,2026-12-25
+OR-65603797,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/27,2026-12-25
+OR-411fb80c,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/28,2026-12-25
+OR-38395c36,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/1,2026-12-25
+OR-b237109d,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/6,2026-12-25
+OR-ce90f8b0,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/19,2026-12-25
+OR-0bc939d1,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/20,2026-12-25
+OR-f5df5c22,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/7,2026-12-25
+OR-2371862a,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/8,2026-12-25
+OR-ef1a5ed7,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/2,2026-12-25
+OR-f4ca05bb,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/3,2026-12-25
+OR-5eccd237,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/32,2026-12-25
+OR-e225df51,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/21,2026-12-25
+OR-dcb00919,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/29,2026-12-25
+OR-ae935f4b,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/23,2026-12-25
+OR-1fc2a870,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer,2026-12-25
+OR-346b979b,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/17,2026-12-25
+OR-06a93b41,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/18,2026-12-25
+OR-68ea89f6,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/15,2026-12-25
+OR-12963411,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/16,2026-12-25
+OR-305ad2fa,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/9,2026-12-25
+OR-0dfcafea,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/10,2026-12-25
+OR-7897e31d,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/4,2026-12-25
+OR-6555f320,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/5,2026-12-25
+OR-c4d64b3a,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/11,2026-12-25
+OR-525bb71c,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/12,2026-12-25
+OR-a460afea,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/22,2026-12-25
+OR-8d4f6b38,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/31,2026-12-25
+OR-f8414562,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/13,2026-12-25
+OR-d8944a87,address,the layer the portal's page names,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/14,2026-12-25
+CT-d35c0cfd,read,"the page is the hatch chart itself, as text",,2026-12-25
+CT-69ac51de,read,"the page is the hatch chart itself, as text",,2026-12-25
+GA-7ab216f4,read,"the page is the hatch chart itself, as text",,2026-12-25
+GA-e21dcee8,read,"the page is the hatch chart itself, as text",,2026-12-25
+NC-95822e5f,read,"the page is the hatch chart itself, as text",,2026-12-25
+NC-fcd7a147,read,"the page is the hatch chart itself, as text",,2026-12-25
+NC-e11fdaeb,read,"the page is the hatch chart itself, as text",,2026-12-25
+NC-2afc0ff6,read,"the page is the hatch chart itself, as text",,2026-12-25
+OR-8964e79b,read,"the page is the hatch chart itself, as text",,2026-12-25
+OR-f4e79925,read,"the page is the hatch chart itself, as text",,2026-12-25
+PA-2b995bc7,read,"the page is the hatch chart itself, as text",,2026-12-25
+PA-4850607c,read,"the page is the hatch chart itself, as text",,2026-12-25
+PA-0a2acf40,read,"the page is the hatch chart itself, as text",,2026-12-25
+PA-9a51c5c8,read,"the page is the hatch chart itself, as text",,2026-12-25
+PA-bc4f1b78,read,"the page is the hatch chart itself, as text",,2026-12-25
+PA-0450d6a6,read,"the page is the hatch chart itself, as text",,2026-12-25
+PA-f42e7581,read,"the page is the hatch chart itself, as text",,2026-12-25
+TN-b307c1fc,read,"the page is the hatch chart itself, as text",,2026-12-25
+TN-ce35f98b,read,"the page is the hatch chart itself, as text",,2026-12-25
+TN-8fa32601,read,"the page is the hatch chart itself, as text",,2026-12-25
+TN-e62ae4ed,read,"the page is the hatch chart itself, as text",,2026-12-25
+VA-7a8d4b5a,read,"the page is the hatch chart itself, as text",,2026-12-25
+VT-379a3961,read,"the page is the hatch chart itself, as text",,2026-12-25
+VT-38076406,read,"the page is the hatch chart itself, as text",,2026-12-25
+WV-19576c91,read,"the page is the hatch chart itself, as text",,2026-12-25
+WV-ef8bd3e7,read,"the page is the hatch chart itself, as text",,2026-12-25
+NC-a9ad0ec6,read,"the page is the article itself, whole",,2026-12-25
+RI-0df80ece,read,"the page is the article itself, whole",,2026-12-25
+TN-ca49efca,read,"the page is the article itself, whole",,2026-12-25
+TN-58977fa3,read,"the page is the article itself, whole",,2026-12-25
+VA-49e4e21b,read,"the page is the article itself, whole",,2026-12-25
+VT-d90435f5,read,"the page is the article itself, whole",,2026-12-25
+VA-33d53e4f,read,"the page is the article itself, whole",,2026-12-25
+CA-9ba13b79,partial,report 844 was kept; report 849 and the survey's data (CEDEN) were not read,,2026-12-25
+ID-47888017,read,the file is the report itself,,2026-12-25
+NC-6a659bb5,read,the file is the report itself,,2026-12-25
+PA-f140f9bc,partial,the 1980 paper was kept; the 1981 paper was not read,,2026-12-25
+PA-e2be7348,read,the file is the report itself,,2026-12-25
+RI-6d056baf,read,the file is the report itself,,2026-12-25
+SC-1782d66d,read,the file is the report itself,,2026-12-25
+SC-95d2f1e3,read,the file is the report itself,,2026-12-25
+SC-c4e07bda,partial,,,2026-12-25
+VA-ac21e76d,read,the file is the report itself,,2026-12-25
+VA-dafd2e11,read,the file is the report itself,,2026-12-25
+CA-52d74428,read,"the report page of the day, with every river of the row",,2026-12-25
+TN-ebdfc64f,read,"the report page of the day, with every river of the row",,2026-12-25
+WA-75846571,read,"the page itself, whole; it speaks of steelhead and salmon and names no hatch",,2026-12-25
+CA-0ffb2dc1,read,the dataset's own files,,2026-12-25
+WV-18ec3d31,read,the dataset's own files,,2026-12-25
+VT-05c9b835,read,the dataset's own files,,2026-12-25
+PA-d4bb5ef2,read,"the page holds the taxa table itself (1,186 rows)",,2026-12-25
+CT-d9f14451,partial,the taxa file; masterTaxalist.csv beside it was not read,,2026-12-25
+WY-24881980,partial,one table of the two reports (table 15); the reports themselves were not read,,2026-12-25
+WY-09b5bf31,partial,the 2025 progress report only; the 2023 and 2024 ones were not read,,2026-12-25
+VT-f5a08d01,partial,the probability-survey report only; the other reports of the series were not read,,2026-12-25
+PA-04e98286,partial,"one report of the series (1998, OFR 00-238)",,2026-12-25
+TN-5b116eae,partial,the operating procedure only; the biocriteria report and the watershed plans were not read,,2026-12-25
+WV-9b9a188a,partial,the wildlife action plan; the rare-species program's list was not read,,2026-12-25
+RI-ee58d88f,partial,the index report; the quality plans were not read,,2026-12-25
+TN-087882d9,partial,"the spring chart only; winter, summer and fall were not read",,2026-12-25
+ID-0272ac16,partial,one river's page of the ones the row names,,2026-12-25
+OR-7bfb9f01,partial,one river's page of the ones the row names,,2026-12-25
+OR-4072ec5b,partial,one river's page of the ones the row names,,2026-12-25
+PA-40cc665c,partial,one river's page of the ones the row names,,2026-12-25
+WY-36f93f7c,partial,one river's page of the ones the row names,,2026-12-25
+US-816093f2,partial,one river's page of the ones the row names,,2026-12-25
+US-1d7685d0,partial,the mayfly list only; the stonefly and caddisfly lists were not read,,2026-12-25
+CT-6e825020,partial,the table on the page; the XLSX chart was not read,,2026-12-25
+WA-2ffe9ca7,partial,the first page of the results (B-IBI scores); the taxa downloads were not read,,2026-12-25
+WA-83ea9d99,partial,the list of sites only; the taxa counts behind each site were not read,,2026-12-25
+SC-5c2ae878,partial,"the first page of the events only, of hundreds",,2026-12-25
+NC-3fd919ad,partial,the portal's first page of SMIE scores; the site map and the technical reports were not read,,2026-12-25
+OR-66d8657b,partial,"one zone's page (Central), an overview without its lakes and rivers",,2026-12-25
+US-7c386efb,partial,the catalogue's answer to the search; the datasets it lists were not read,,2026-12-25
+US-cccbab3c,partial,the catalogue's answer to the search; the datasets it lists were not read,,2026-12-25
+US-51001f9a,partial,the first page of the search only,,2026-12-25
+US-44290bbc,not,the page kept lists the charts or streams; none of them was read under this row,,2026-12-25
+US-c4c21bbe,not,the page kept lists the charts or streams; none of them was read under this row,,2026-12-25
+CA-5ce58e94,not,the page kept lists the charts or streams; none of them was read under this row,,2026-12-25
+CA-d1da7b02,not,the page kept lists the charts or streams; none of them was read under this row,,2026-12-25
+CA-3ac10639,not,the page kept lists the charts or streams; none of them was read under this row,,2026-12-25
+PA-7f10191b,not,the page kept lists the charts or streams; none of them was read under this row,,2026-12-25
+US-1c838d74,not,the page kept describes the dataset; its files were not read,,2026-12-25
+US-650e851d,not,the page kept describes the dataset; its files were not read,,2026-12-25
+US-635af478,not,the page kept describes the dataset; its files were not read,,2026-12-25
+US-54ba490c,not,the page kept describes the dataset; its files were not read,,2026-12-25
+US-7ad18d1c,not,the page kept describes the dataset; its files were not read,,2026-12-25
+US-c987f382,not,the page kept describes the dataset; its files were not read,,2026-12-25
+CA-c55491ed,not,the page kept describes the dataset; its files were not read,,2026-12-25
+CA-abe73bae,not,the page kept describes the dataset; its files were not read,,2026-12-25
+CT-21ff4de1,not,the page kept describes the dataset; its files were not read,,2026-12-25
+VA-20b5ca1b,not,the page kept describes the dataset; its files were not read,,2026-12-25
+NC-a649ad37,not,the page kept describes the dataset; its files were not read,,2026-12-25
+PA-21d13b1f,not,the page kept describes the dataset; its files were not read,,2026-12-25
+PA-99a70e69,not,the page kept describes the dataset; its files were not read,,2026-12-25
+VT-6be6da30,not,the page kept describes the dataset; its files were not read,,2026-12-25
+WV-07640ff2,not,the page kept describes the dataset; its files were not read,,2026-12-25
+OR-873620ca,not,the page kept describes the dataset; its files were not read,,2026-12-25
+OR-4d668eb9,not,the page kept describes the dataset; its files were not read,,2026-12-25
+OR-bbcf6044,not,the page kept describes the dataset; its files were not read,,2026-12-25
+US-1ce3063d,not,"the page kept is the data portal's sign-in page, not the dataset",,2026-12-25
+CA-d990635e,not,"the page kept is the data portal's sign-in page, not the dataset",,2026-12-25
+CA-86897950,not,"the page kept is the data portal's sign-in page, not the dataset",,2026-12-25
+VT-b9d6c75c,not,"the page kept is a sign-in page of Google, not the article",,2026-12-25
+OR-0398f38e,not,"the page kept says ""Your data is ready to download""; the file was not read",,2026-12-25
+CA-e456a252,not,the page kept is the empty shell of an app: its data load in a browser only,,2026-12-25
+CT-1e8d78cd,not,the page kept is the empty shell of an app: its data load in a browser only,,2026-12-25
+GA-41b64fc9,not,the page kept is the empty shell of an app: its data load in a browser only,,2026-12-25
+NC-d2d1c9c9,not,the page kept is the empty shell of an app: its data load in a browser only,,2026-12-25
+PA-cdfdf717,not,the page kept is the empty shell of an app: its data load in a browser only,,2026-12-25
+US-4ff89b6e,not,the page kept is the search form; nothing was asked of it,,2026-12-25
+PA-3aa13fd9,not,the page kept is the search form; nothing was asked of it,,2026-12-25
+VT-c85f664f,not,the page kept is the search form; nothing was asked of it,,2026-12-25
+WV-72a497d7,not,the page kept is the search form; nothing was asked of it,,2026-12-25
+GA-4a736cb8,not,the page kept lists the documents; none of them was read,,2026-12-25
+NC-a94e13b7,not,the page kept lists the documents; none of them was read,,2026-12-25
+PA-c426c0f5,not,the page kept lists the documents; none of them was read,,2026-12-25
+PA-7da28c1f,not,the page kept lists the documents; none of them was read,,2026-12-25
+VA-4dc5b2af,not,the page kept lists the documents; none of them was read,,2026-12-25
+WV-693a13db,not,the page kept lists the documents; none of them was read,,2026-12-25
+SC-490e51b4,not,the page kept lists the documents; none of them was read,,2026-12-25
+ID-4886c1ac,not,"the page kept is the publication's abstract, not the document",,2026-12-25
+MA-32400fba,not,"the page kept is the publication's abstract, not the document",,2026-12-25
+TN-0d4ea9d4,not,"the page kept is the publication's abstract, not the document",,2026-12-25
+US-f35679d9,not,no file was kept: the DataStore gave none,,2026-12-25
+US-ba70bab0,not,no file was kept: the DataStore gave none,,2026-12-25
+CA-668298bf,not,no file was kept: the DataStore gave none,,2026-12-25
+US-c5e60403,read,the page holds the rules or list itself,,2026-12-25
+US-dcfa638b,read,the page holds the rules or list itself,,2026-12-25
+CA-b358eec6,read,the page holds the rules or list itself,,2026-12-25
+CA-7e41d982,read,the page holds the rules or list itself,,2026-12-25
+CA-db8df294,read,the page holds the rules or list itself,,2026-12-25
+CT-5fbc3b8a,read,the page holds the rules or list itself,,2026-12-25
+NY-59e3a2c1,read,the page holds the rules or list itself,,2026-12-25
+NY-1bb1b736,read,the page holds the rules or list itself,,2026-12-25
+NY-9586af60,read,the page holds the rules or list itself,,2026-12-25
+OR-19d11a3b,read,the page holds the rules or list itself,,2026-12-25
+OR-898bbbbb,read,the page holds the rules or list itself,,2026-12-25
+RI-a5a82990,read,the page holds the rules or list itself,,2026-12-25
+TN-7b8eef67,read,the page holds the rules or list itself,,2026-12-25
+VA-ca4f3b9c,read,the page holds the rules or list itself,,2026-12-25
+VA-11d907cb,read,the page holds the rules or list itself,,2026-12-25
+VA-cd7550db,read,the page holds the rules or list itself,,2026-12-25
+VA-05cc47ff,read,the page holds the rules or list itself,,2026-12-25
+VA-8407a1bd,read,the page holds the rules or list itself,,2026-12-25
+VA-7faec585,read,the page holds the rules or list itself,,2026-12-25
+WY-cb5900d9,read,the page holds the rules or list itself,,2026-12-25
+CT-5dab4013,partial,the guide's PDF was read; the species regulations page the entry also names was not,,2026-12-25
+CT-33d4daa7,read,the file is the document itself,,2026-12-25
+DE-1e92ae94,read,the file is the document itself,,2026-12-25
+GA-92baecb3,read,the file is the document itself,,2026-12-25
+ID-19296cd6,read,the file is the document itself,,2026-12-25
+ID-5c2ca76f,read,the file is the document itself,,2026-12-25
+ID-00fc28fc,read,the file is the document itself,,2026-12-25
+NY-8dfface6,read,the file is the document itself,,2026-12-25
+PA-67dcef9f,read,the file is the document itself,,2026-12-25
+PA-5de67139,read,the file is the document itself,,2026-12-25
+PA-6ed015d4,read,the file is the document itself,,2026-12-25
+PA-22bd830b,read,the file is the document itself,,2026-12-25
+SC-623478df,read,the file is the document itself,,2026-12-25
+VA-24d04e8a,read,the file is the document itself,,2026-12-25
+VT-92a80d67,read,the file is the document itself,,2026-12-25
+WV-ca08ceb0,read,the file is the document itself,,2026-12-25
+WV-6eb1907c,read,the file is the document itself,,2026-12-25
+WY-f2308110,read,the file is the document itself,,2026-12-25
+WY-75d87292,read,the file is the document itself,,2026-12-25
+WY-93c0af8e,partial,the 2027 draft was kept; the 2017 species accounts were not read,,2026-12-25
+ID-afb36847,read,the file is the document itself,,2026-12-25
+DE-84ad24a8,read,the page and the booklet it links to,,2026-12-25
+DE-98214f59,read,the page and the booklet it links to,,2026-12-25
+MD-3465e2de,read,the page and the booklet it links to,,2026-12-25
+NC-a9036764,read,the page and the booklet it links to,,2026-12-25
+NJ-5b61e9e0,read,the page and the booklet it links to,,2026-12-25
+OR-5ebe26af,read,the page and the booklet it links to,,2026-12-25
+SC-d75f6340,read,the page and the booklet it links to,,2026-12-25
+VA-180f0a51,read,the page and the booklet it links to,,2026-12-25
+ID-7904010e,read,the index and all nine plans it links to,,2026-12-25
+ID-f9e4ba98,read,the index and all nine plans it links to,,2026-12-25
+US-183e5814,read,the dataset's own files,,2026-12-25
+US-1922829f,read,the dataset's own files,,2026-12-25
+US-a3534992,read,the dataset's own files,,2026-12-25
+CT-d69c9819,read,the dataset's own files,,2026-12-25
+GA-62b1ca45,read,the dataset's own files,,2026-12-25
+PA-3ff9477b,read,the dataset's own files,,2026-12-25
+PA-4c7e7d25,read,the dataset's own files,,2026-12-25
+CT-5b8ff7db,read,every record of the state,,2026-12-25
+GA-50736609,read,every record of the state,,2026-12-25
+NC-5c635e3a,read,every record of the state,,2026-12-25
+SC-f4036147,read,every record of the state,,2026-12-25
+TN-b55daf9b,read,every record of the state,,2026-12-25
+VT-8d8a8bc8,read,every record of the state,,2026-12-25
+CT-09ae2bd4,read,"the layer its page names, read whole for the maps' boxes",,2026-12-25
+CT-3b9ce0cf,read,"the layer its page names, read whole for the maps' boxes",,2026-12-25
+US-cd39007f,partial,one state's section of the refuge rules only (50 CFR 32.69),,2026-12-25
+US-a6c82476,partial,the key watersheds only; the land-use allocations were not read,,2026-12-25
+US-d67f43a2,partial,one page about the 2015 stream map; the 1983-1989 status (2224306) was not read,,2026-12-25
+US-bb6c56e1,partial,the first page of the search only,,2026-12-25
+TN-76f1c929,partial,the first page of the search only,,2026-12-25
+US-086dcf69,partial,Pennsylvania's records under this row; other states' stand under their own rows where they were read,,2026-12-25
+US-25a715e8,partial,one park's list only (Great Smoky Mountains),,2026-12-25
+CA-ec6acf81,partial,the list on the page; the PDF maps with the boundaries were not read,,2026-12-25
+CA-461b10ca,partial,the page; the Angler's Guide (PDF) was not read,,2026-12-25
+CA-9bf42667,partial,the golden trout report only,,2026-12-25
+CA-46d009b8,partial,one supplementary report; the passage counts were not read,,2026-12-25
+CT-2e3d5364,partial,the wild trout plan; the salmonid action plan was not read,,2026-12-25
+CT-4c2c3005,partial,"one of the two documents, and it is scanned pages without text",,2026-12-25
+CT-09049d0c,partial,the migratory-run counts only; the species pages were not read,,2026-12-25
+CT-803f4713,partial,the page with the lakes list; the transfer and stocking records were not read,,2026-12-25
+GA-f20b25a2,partial,the file is the 2023 hearing's slides on delayed harvest; the rule's text was not read,,2026-12-25
+NC-5778e908,partial,the tribe's rules page; the ordinance's text was not read,,2026-12-25
+NC-126e42c9,partial,the management plan; the trout signs guide was not read,,2026-12-25
+NC-cdf0512c,partial,the brook trout page only; brown and rainbow were not read,,2026-12-25
+NJ-741c3ca9,partial,the 2005 classification; the 2015 assessment was not read,,2026-12-25
+NY-d39d1b52,partial,the reach list; the 2020 management plan was not read,,2026-12-25
+NY-84916875,partial,one region's page,,2026-12-25
+OR-bd6472e6,partial,the Malheur memo only,,2026-12-25
+PA-a7e4bce8,partial,"the assessment's zip (two databases, kept unopened); the row's datasets 2226 to 2232 were not read",,2026-12-25
+VA-157c0637,partial,the wild trout plan; the stocked trout plan was not read,,2026-12-25
+VT-ef29f36b,partial,the atlas records; the state's own fish layer was not read,,2026-12-25
+VT-cf7252fe,partial,the chapter's table of contents and some documents it links to; the rules' text was not read,,2026-12-25
+WV-4bfd23ae,partial,the plan; its Appendix 4 (the stream ratings) is a separate file and was not read,,2026-12-25
+WV-79221c67,partial,the federal habitat document; the state program's records are by request,,2026-12-25
+WY-526f3e7a,partial,"the page; the ribbon-stream list, the conservation-area list and the map were not read",,2026-12-25
+ID-f42936bd,partial,one document of several,,2026-12-25
+US-3ab70428,not,the page kept describes the data; its files were not read,,2026-12-25
+US-4d8d5042,not,the page kept describes the data; its files were not read,,2026-12-25
+US-4df40eb0,not,the page kept describes the data; its files were not read,,2026-12-25
+US-de11bddf,not,the page kept describes the data; its files were not read,,2026-12-25
+US-6484b0dd,not,the page kept describes the data; its files were not read,,2026-12-25
+CA-9dc60c09,not,the page kept describes the data; its files were not read,,2026-12-25
+CA-6d5bce34,not,the page kept describes the data; its files were not read,,2026-12-25
+CA-4822af19,not,the page kept describes the data; its files were not read,,2026-12-25
+CA-f50dddfd,not,the page kept describes the data; its files were not read,,2026-12-25
+GA-a5972893,not,the page kept describes the data; its files were not read,,2026-12-25
+ID-53996f2f,not,the page kept describes the data; its files were not read,,2026-12-25
+NC-a15e30c9,not,the page kept describes the data; its files were not read,,2026-12-25
+PA-2cdb2e89,not,the page kept describes the data; its files were not read,,2026-12-25
+PA-04b53f39,not,the page kept describes the data; its files were not read,,2026-12-25
+PA-eb18de9e,not,the page kept describes the data; its files were not read,,2026-12-25
+PA-c19ce3df,not,the page kept describes the data; its files were not read,,2026-12-25
+WA-d92bf91f,not,the page kept describes the data; its files were not read,,2026-12-25
+WV-c9794f3e,not,the page kept describes the data; its files were not read,,2026-12-25
+WY-abad93a3,not,the page kept describes the data; its files were not read,,2026-12-25
+WY-66ff630e,not,the page kept describes the data; its files were not read,,2026-12-25
+WY-a04afbac,not,the page kept describes the data; its files were not read,,2026-12-25
+GA-2cdc7a48,not,the page kept describes the data; its files were not read,,2026-12-25
+VA-ced63ee0,not,the page kept describes the data; its files were not read,,2026-12-25
+VA-d6127b31,not,the page kept describes the data; its files were not read,,2026-12-25
+VA-344818b4,not,the page kept describes the data; its files were not read,,2026-12-25
+VA-5748a31a,not,the page kept describes the data; its files were not read,,2026-12-25
+VT-464866a3,not,the page kept describes the data; its files were not read,,2026-12-25
+NJ-ca7f1881,not,the page kept describes the data; its files were not read,,2026-12-25
+WV-c36578e6,not,the page kept describes the data; its files were not read,,2026-12-25
+MD-727bc79a,not,the page kept describes the data; its files were not read,,2026-12-25
+MD-1dd902c5,not,the page kept describes the data; its files were not read,,2026-12-25
+VA-20770d5e,not,the page kept describes the data; its files were not read,,2026-12-25
+US-6eb5f67d,not,the page kept is the site's front page,,2026-12-25
+US-c3872104,not,the page kept is the site's front page,,2026-12-25
+DE-87da8baa,not,the page kept is the site's front page,,2026-12-25
+GA-b0bef51a,not,the page kept is the site's front page,,2026-12-25
+WY-38691317,not,the page kept is the site's front page,,2026-12-25
+CA-efb27046,not,the page kept lists the documents; none of them was read,,2026-12-25
+NC-04112cf3,not,the page kept lists the documents; none of them was read,,2026-12-25
+PA-d85316b3,not,the page kept lists the documents; none of them was read,,2026-12-25
+PA-c8a26516,not,the page kept lists the documents; none of them was read,,2026-12-25
+PA-5df68610,not,the page kept lists the documents; none of them was read,,2026-12-25
+WV-71d70476,not,the page kept lists the documents; none of them was read,,2026-12-25
+GA-537d1f2c,not,the page kept leads to the rules; the PDFs read with it are of other subjects,,2026-12-25
+CA-e2601103,not,the search answered with no record (78 bytes),,2026-12-25
+PA-16ba1d27,not,the file did not answer (404),,2026-12-25
+NY-80aca105,not,"the page kept is the open-data catalogue's description; the one PDF read with it is the state's open-data order, not the data",,2026-12-25
+NY-5eb9909e,not,"the page kept is the open-data catalogue's description; the one PDF read with it is the state's open-data order, not the data",,2026-12-25
+NY-976bc3b0,not,"the page kept is the open-data catalogue's description; the one PDF read with it is the state's open-data order, not the data",,2026-12-25
+NY-df34cd13,not,"the page kept is the open-data catalogue's description; the one PDF read with it is the state's open-data order, not the data",,2026-12-25
+NY-4f4aaf90,not,"the page kept is the open-data catalogue's description; the one PDF read with it is the state's open-data order, not the data",,2026-12-25
+NY-ed7a7482,not,"the page kept is the open-data catalogue's description; the one PDF read with it is the state's open-data order, not the data",,2026-12-25
+NY-5d1c83a0,not,"the page kept is the open-data catalogue's description; the one PDF read with it is the state's open-data order, not the data",,2026-12-25
+VT-afc437fb,not,the file kept describes a picture-tile service; its features were not read,,2026-12-25
+VT-852c823c,address,the three services the row names,https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/Upper_Connecticut_AOP_Priority_List___October_2021_WFL1/FeatureServer https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/Upper_Connecticut_River_Basin_AOP_Groundtruthing_2026/FeatureServer https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/Vermont_AOP_Upper_Connecticut_River_Working_Group_WFL1/FeatureServer,2026-12-25
+MD-860798a1,address,the four services of the folder the row names,https://mdgeodata.md.gov/imap/rest/services/Transportation/MD_RoadCenterlinesComprehensive/MapServer https://mdgeodata.md.gov/imap/rest/services/Transportation/MD_RoadCenterlines/MapServer https://mdgeodata.md.gov/imap/rest/services/Transportation/MD_RoadwayAdministrativeClassification/MapServer https://mdgeodata.md.gov/imap/rest/services/Transportation/MD_AnnualAverageDailyTraffic/MapServer,2026-12-25
+US-4322ff19,address,"the same edition: the service's layer Fire_FPA_FOD_7th_Fires is the 7th edition, with one layer a year 1992 to 2024",https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_FireOccurrenceCurrentEdition_01/MapServer,2026-12-25
+DE-13cf9c15,address,the layer of the PASDA service that is this dataset,https://imagery.pasda.psu.edu/arcgis/rest/services/pasda/UrbanTreeCanopy_Landcover/MapServer/12,2026-12-25
+PA-8332ec89,address,the layer of the PASDA service that is this dataset,https://imagery.pasda.psu.edu/arcgis/rest/services/pasda/UrbanTreeCanopy_Landcover/MapServer/17,2026-12-25
+US-68b73f66,read,"every gorge, canyon, unnamed rapid and named pothole of the state extracts inside the box, one read per map",,2026-12-25
+US-10777820,partial,the current week only; the weekly archive since 2000 was not read,,2026-12-25
+US-edf7628a,partial,the markers of the maps' boxes only; the pages of the rapids and runs were not read,,2026-12-25
+US-ba2b1228,partial,"47 layers of the services whose names say fall, dam or culvert, in every box; none of the point-of-interest services the row names (SHEN, GRTE, YELL, YOSE, NERI) is among them",,2026-12-25
+US-91893c5c,partial,one picture of the series only (the service's default); the other years and the change maps were not read,,2026-12-25
+MA-c2f23277,partial,the open space protected in perpetuity (LEV_PROT = 'P') on the state's present layer; the 2020 view the row names is gone,,2026-12-25
+SC-c3438f07,partial,the shapefiles; the map PDF and the pamphlet were not read,,2026-12-25
+US-9e4f2cb7,partial,"flow lines, other lines and water bodies; the catchments, the attribute tables and the monthly flows were not read",,2026-12-25
+PA-84750fa9,partial,"the lines and polygons of the three blocks; the points, the break lines and the elevation models were not read",,2026-12-25
+US-23a98ee9,not,the file was refused (HTTP 403),,2026-12-25
+NC-82ae3b6f,not,"the address leads to a gambling site now (seen 2026-12-25 in the project's own log); its index page was kept, never the pages of the falls",,2026-12-25
+US-b2805b51,partial,"the fish count tables of the three cycles are kept whole by surveyfiles.py (2018-19 1,981,262 bytes, 2013-14 2,894,991, 2008-09 3,625,278); the taxa, metrics, index, sampling and site tables the entry names were not read",data/raw/_national/survey_files/epa_nrsa_*.csv,2026-12-25
+US-43f31530,partial,"the fish count table is kept whole by surveyfiles.py (2,188,892 bytes); the taxa, metrics, index, mercury and site tables the entry names were not read",data/raw/_national/survey_files/epa_nrsa_2023_24.csv,2026-12-25
+GA-b1a09ffb,partial,"tables.py kept one report of the series, 10 December 2025 (5,900,040 bytes, 39 tables)",data/raw/n_georgia/_shared/tables/raw/3411.pdf,2026-12-25
+GA-edccca34,partial,rights.py read the permit map (KMZ: 108 inside n_georgia); the permit list the entry also names was not read,data/raw/n_georgia/_shared/rights/catalogue.csv,2026-12-25
+GA-039eb663,partial,"tables.py kept the synopsis report (5,398,430 bytes, 23 tables); the unimpaired flows and the reservoir models were not read",data/raw/n_georgia/_shared/tables/raw/3423.pdf,2026-12-25
+GA-590e2230,partial,"the park page kept by tables.py states the release flows (200, 500 and 700 cfs) but not the dates of the releases",data/raw/n_georgia/_shared/tables/raw/3424.html,2026-12-25
+GA-d571c656,not,"what tables.py kept is the empty page of the StoryMap (32 characters of text: ""Fishing Forecast - Lake Burton""): none of the forecasts was read",data/raw/n_georgia/_shared/tables/raw/3545.html,2026-12-25
+GA-a916a629,partial,"tables.py kept the page of the 2008 river booklet with its full text (143,798 bytes); the lake booklets and the 2005 guide the entry names were not read",data/raw/n_georgia/_shared/tables/raw/3552.html,2026-12-25
+GA-4277b87e,partial,"tables.py kept one sheet of the directory, Chatuge Forebay (69,199 bytes)",data/raw/n_georgia/_shared/tables/raw/14166.pdf,2026-12-25
+OR-639f7219,partial,"tables.py kept the 2022-2023 report (1,439,480 bytes, 16 tables); the other editions the entry names were not read",data/raw/or_cascades/_shared/tables/raw/8573.pdf,2026-12-25
+OR-da22a3d5,not,"what tables.py kept is the empty page of the atlas (1,269 bytes, which asks for JavaScript): no lake was read",data/raw/or_cascades/_shared/tables/raw/8889.html,2026-12-25
+VT-5cc67de4,partial,"tables.py kept the 2020 strategic plan (671,129 bytes, 6 tables); the USFWS salmonid reports the entry also names were not read",data/raw/central_vt/_shared/tables/raw/11329.pdf,2026-12-25
+VT-e3935909,partial,"tables.py kept the map of one lake, Harveys (5,280,997 bytes); the other lakes were not read",data/raw/central_vt/_shared/tables/raw/11340.pdf,2026-12-25
+WY-c6ac8468,partial,"tables.py kept the contents page of the 2012 plan and the documents it followed (22,866 + 1,637,102 bytes, 25 tables); the spreadsheet models, the 2003 plan and the GIS files were not read",data/raw/jackson/_shared/tables/raw/12390.html,2026-12-25
+MD-5367aa09,partial,"the page kept by tables.py (183,218 bytes) speaks of the reservoirs but carries no level",data/raw/se_pa/_shared/tables/raw/13511.html,2026-12-25
+MD-ae233b61,partial,"the page kept by tables.py gives the elevation of 16 December 2026 only (2,458.03 ft); the series of the gauges was not read",data/raw/se_pa/_shared/tables/raw/14206.html,2026-12-25
+MD-1c8a43b6,not,"what tables.py kept is the page round the graphics (61,011 bytes): the rule band and the lake levels are pictures and were not read",data/raw/se_pa/_shared/tables/raw/14207.html,2026-12-25
+PA-a32dd493,partial,"tables.py kept the page that lists the plans, for se_pa only (314,492 bytes); the plan maps themselves were not read",data/raw/se_pa/_shared/tables/raw/9431.html,2026-12-25
+US-326ce3fa,partial,"tables.py kept one document, the national data supplement (12,822,021 bytes, 84 tables); the methods and tools the entry names were not read",data/raw/n_georgia/_shared/tables/raw/83.pdf,2026-12-25
+PA-3fbeb52e,partial,"tables.py kept one report of the series, June 2025 to May 2026 (4,523,264 bytes, 5 tables)",data/raw/se_pa/_shared/tables/raw/9199.pdf,2026-12-25
+SC-249b7448,partial,"tables.py kept the 2023 report (7,217,083 bytes, 36 tables); the other years were not read",data/raw/n_georgia/_shared/tables/raw/9810.pdf,2026-12-25
+ID-cb07b81c,partial,"tables.py kept one report, the preliminary storage of 9 July 2026 (161,994 bytes, 3 tables)",data/raw/jackson/_shared/tables/raw/3963.pdf,2026-12-25
+OR-3a8a99b7,partial,"tables.py kept the rules of one basin programme, OAR 690-502 (118,643 bytes); the other basins were not read",data/raw/or_cascades/_shared/tables/raw/8516.html,2026-12-25
+WA-1558c605,not,"surveyfiles.py kept the first 1,000 of the 119,632 rows of the catch table (no $limit sent); the summary counts are kept whole by troutdata.py, the interview and water-body tables were not read",data/raw/_national/survey_files/wdfw_creel_catch.json,2026-12-25
+US-205cd7c4,more,"only the station list was read (places, elevation); none of the snow, precipitation or temperature values the entry is about",,2026-12-25
+US-bb57ea61,more,only the station list was read; none of the snow depth or snow water values the entry is about,,2026-12-25
+US-4cbc34ed,more,"only the station list was read; none of the soil moisture, soil temperature or weather values the entry is about",,2026-12-25
+US-4d881a46,more,only the station list was read (ghcnd-stations.txt); none of the daily observations the entry is about,,2026-12-25
+OR-99637db0,more,only the station list was read (location.csv); none of the hourly or daily values the entry is about,,2026-12-25
+US-831b5a90,more,only the live seven-day VIIRS layer was read; the MODIS detections and the archive the entry names were not,,2026-12-25
+US-7518e8ae,more,"the sample points were read; the site summaries, the HUC12 ratings and the Analysis Toolkit the entry names were not looked at",,2026-12-25
+US-840763e0,more,the severity image was read; the burned area boundaries and occurrence points (EDW_MTBS_01) the entry names are not under this row,,2026-12-25
+US-6f1d733e,more,"one of the entry's services was read (canopy cover change); the perimeters, basal area change and CBI image were not",,2026-12-25
+CA-00b99702,more,"one layer was read (Merged_BPMP_SPWN); the migration lines, the polygons and the statewide lines the entry names were not",,2026-12-25
+CA-40a8baed,more,"ds340 was read; ds341 and ds326, which the entry also names, are not under this row",,2026-12-25
+CA-e39d317d,more,"ds735 was read; ds3199 and ds166, which the entry also names, are not under this row",,2026-12-25
+CA-27f7efd7,more,the 1997 map was read; the historical 1937 map the entry also names was not,,2026-12-25
+CT-b1886b85,more,the Erosion Susceptibility Set was read; the mine and quarry layers and the EarthCache sites the entry also names were not,,2026-12-25
+CT-858d5b89,more,the Surficial Materials Set's layer 1 was read; Surficial Stratified Drift and Surficial Aquifer Texture were not,,2026-12-25
+CT-e66b57b4,more,the Surficial Aquifer Potential map was read; the thickness of glacial sediment was not,,2026-12-25
+CT-67538125,more,"the drainage class layer was read; the entry's other soil layers (parent material, hydric rating, inland wetland, farmland, sewage, interpretive layers) were not",,2026-12-25
+MA-7905d8f4,more,the Priority Habitats layer was read; the Estimated Habitats and the MESA town layer were not,,2026-12-25
+MA-8209395e,more,the RPM4 points were read; the Dam Removal for Inland Flood Resilience layer was not,,2026-12-25
+MA-4cf96cfa,more,the wildfire exposure layer was read; MassEnviroScreen's wildfire risk was not,,2026-12-25
+MA-bbd27133,more,"layer 1 was read; the data-source, overlay and status layers and the 1:250,000 map were not",,2026-12-25
+MA-c000d503,more,the hydraulic conductivity service was read; the MassDEP Aquifers the entry also names are not under this row,,2026-12-25
+NC-58cb7fd0,more,"what was read are the ""Spatial Notes"" of ATLAS hydrography version 3 (0 features on every map); the flow-path model with its flow-regime predictions was not",,2026-12-25
+OR-9f977209,more,the 2020 reporting-status layers were read; the measured diversion volumes were not (their application is a search form),,2026-12-25
+OR-2ae57f70,more,the spawning habitat layer was read; the Resident Trout Spawning Habitat Inventory was not,,2026-12-25
+OR-444efc1c,more,the observation wells were read; the Groundwater Information System's well reports were not,,2026-12-25
+PA-98f66cf5,more,the macroinvertebrate samples were read; the fish collections the entry also names were not,,2026-12-25
+PA-32467205,more,the sample locations were read; the field meter surveys and the project sites were not,,2026-12-25
+RI-8785d22c,more,the mortality layer was read; Forest Habitat 2020 was not,,2026-12-25
+VA-a472efec,more,"one layer was read (322); the entry's other assessment layers (321, 323-325, 2-6 and the older cycles) are not under this row",,2026-12-25
+VA-5e497f04,more,the state park boundary was read; the state forests and the natural area preserves were not,,2026-12-25
+VA-0f67efa1,more,the index of the publications was read (412 on lexington_va); none of the quadrangle maps,,2026-12-25
+VA-227a27d0,more,"what was read is the index of the download files (68 on lexington_va), not the land cover itself",,2026-12-25
+VT-38ce134a,more,the layer was read; the per-water regulation pages were not,,2026-12-25
+VT-ff56cf3a,more,"layer 203 was read; the class A(1) waters (298), the use classes and the Outstanding Resource Waters were not",,2026-12-25
+VT-a8bd680f,more,the crossings layer was read; the 2023 culvert summary by HUC12 was not,,2026-12-25
+VT-84fc0216,more,the dams layer was read; the historical dam locations (132) were not,,2026-12-25
+VT-8bfe9300,more,the small culvert inventory was read; the short and long structures and the towns' inventories were not,,2026-12-25
+VT-90a4671f,more,the private wells were read; the lithology of the drillers' reports was not,,2026-12-25
+VT-bd2e9ce9,more,layer 3 was read; the entry names two (surface water and riparian areas; riparian wildlife connectivity),,2026-12-25
+VT-6e8094fa,more,the phase layer 170 was read; the segments' summary reports were not,,2026-12-25
+WA-3995550c,more,the PHS layers were read; the 2025 species ranges and the salmonid stock inventory were not,,2026-12-25
+WA-81e9c37d,more,the well reports were read; the EIM groundwater levels and chemistry were not,,2026-12-25
+WV-82aeb18f,more,"one image was read (1 % flood depth, HEC-RAS); the Hazus depth, the water surfaces, the source metadata and the landslide points were not",,2026-12-25
+WV-feb81266,more,layer 22 was read; the assessed-streams benthic layers of 2022 and 2023 were not,,2026-12-25
+WY-5858c2de,more,the monitoring sites were read; the biological results the entry names were not,,2026-12-25
+WY-95560f82,more,the sampled streams were read (1 on jackson); the monitoring reports they link were not,,2026-12-25
+WY-db1492fa,more,"WIF_Access was read (0 on jackson); the entry's other services (WIF_Facilities, WIF_Locations, WIF_Boundaries, PublicAccessAndWetlands, HMA_Access) are not under this row",,2026-12-25
+WY-26ef7ed3,more,the non-motorized trails were read; the motorized trails and the GeoHub copies were not,,2026-12-25
+WY-aa0b7e65,more,"what was read is layer 3 of USFS_Campgrounds_Layers; the ORV, snowmobile and state park trails the entry is about are not shown to be in it",,2026-12-25
+WY-6903204c,more,HMAOwnership was read (0 on jackson); SurfaceOwnership_BLM and the GeoHub layers the entry names were not,,2026-12-25
+WY-30b91cf5,more,"the wetland complexes were read; the entry's other layers (dissolved wetlands, NWI, cropland) were not",,2026-12-25
+WV-45b7d755,more,the camping areas were read; the wildlife viewing areas were not,,2026-12-25
+WY-0f7ad9a1,more,the mine and prospect compilation was read; the rock and sediment data and the airborne surveys were not,,2026-12-25
+VT-fb38477f,more,the fish candidates' layer was read; the macroinvertebrate and lake candidates were not,,2026-12-25
+CT-9e81fe47,more,the GLT layers were read (0 on ne_ct); Holcomb Farm and Middlesex Land Trust were not,,2026-12-25
+NJ-90c67590,more,the sample points and their table were read; the index layer and the HUC14 interpolation were not,,2026-12-25
+VA-a31e331d,more,one layer was read (29); the entry names layers 12 to 29,,2026-12-25
+VA-26e0578c,more,one layer was read (182); the entry names layers 176 to 182,,2026-12-25
+WY-4d8ca2db,more,70 features of one address were read; the entry names the quadrangle series and the park's geologic map,,2026-12-25
+WA-a6e4aff8,more,"the 1:24,000 compilation was read; the 1:25,000-1:99,000 compilation was not",,2026-12-25

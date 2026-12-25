@@ -1,0 +1,244 @@
+"""inventory_settle.py: a row is read only where the readers' own records say so, for all it names, on all its maps.
+
+    .venv/bin/python tests/test_inventory_settle.py
+"""
+import csv, json, os, sqlite3, sys, tempfile
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "audit", "scripts"))
+import inventory_ask as ask, inventory_readers as R, inventory_settle as S
+from inventory_readers import Unit, norm, split_layer
+
+A = "https://gis.example.gov/arcgis/rest/services"
+MAPS = ["m1", "m2"]
+S.Data.box = lambda self, a: f"box-{a}"
+S.readers.DRIVE = "/nowhere"
+
+
+def table(p, cols, rows):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(cols)
+        w.writerows(rows)
+
+
+def answers(folder, kind, **said):
+    ask.save(kind, {q: dict(q=q, day="2026-12-25", **a) for q, a in said.items()}, folder)
+
+
+def data(d, reg=(), man=(), res=(), sources=(), files=(), pending=(), **said):
+    """A project folder with only these records in it."""
+    table(f"{d}/data/stored_layers.csv", ["key", "id", "kind", "states", "url", "layer", "how", "where", "note"], reg)
+    table(f"{d}/data/store_sources.csv", ["id", "url", "states"], sources)
+    for m in MAPS:
+        table(f"{d}/output/{m}/stored_manifest.csv", ["area", "key", "features", "layers", "read", "note"], [r for r in man if r[0] == m])
+    table(f"{d}/ans/files.csv", ["id", "verdict", "why", "address", "day"], files)
+    db = f"{d}/store.sqlite"
+    if os.path.exists(db):
+        os.remove(db)
+    c = sqlite3.connect(db)
+    c.execute("create table result(id, inv_row, area, layer, outcome, n, note, day)")
+    c.executemany("insert into result values(?,?,?,?,?,?,?,?)", res)
+    c.commit()
+    c.close()
+    for kind in ask.FILES:
+        answers(f"{d}/ans", kind, **said.get(kind, {}))
+    S.readers.species.__defaults__ = (None,)
+    old = S.readers.index
+    S.readers.index = lambda root, repo, store, cache=None: old(root, repo, store, drive="/nowhere")
+    try:
+        return S.Data(d, db, f"{d}/ans", pending, repo=d)
+    finally:
+        S.readers.index = old
+
+
+def row(i="XX-1", url=f"{A}/Rivers/MapServer/3", product="Rivers", evidence="", state="XX"):
+    return dict(id=i, state=state, url=url, product=product, evidence=evidence)
+
+
+def reg(key, i, url, layer="", how="", note=""):
+    return [key, i, "land", "XX", url, layer, how, "", note]
+
+
+def line_of(m, n, note="", key="k1", layers="", day="2026-12-20"):
+    """A line of a map's stored_manifest.csv."""
+    return [m, key, str(n), layers, day, note]
+
+
+LISTING = {f"{A}/Rivers/MapServer": dict(layers=[[0, "All", "Group Layer", True], [3, "Rivers", "Feature Layer", False],
+                                                 [4, "Lakes", "Feature Layer", False]], tables=[])}
+
+
+def main():
+    # ---- one manifest line, layer by layer
+    lays = [("3", "Rivers", "Feature Layer"), ("4", "Lakes", "Feature Layer"), ("5", "Relief", "Raster Layer")]
+    u = S.line_units(dict(features="7", layers="Rivers", read="2026-12-20",
+                          note="layer Lakes: no feature inside the study area; layer Relief: not a feature layer (Raster Layer)"), "layers", lays)
+    assert (u["3"].state, u["4"].state, u["5"].state) == ("read", "none", "not"), u
+    assert S.line_units(dict(features="0", read="d", note="not read (HTTP 500)"), "layers", None)[""].state == "not"
+    assert S.line_units(dict(features="2000", read="d", note="layer Rivers: kept to its first 2,000 features"), "layers", None)[""].state == "not"
+    assert S.line_units(dict(features="0", read="d", note=""), "layers", None)[""].state == "none"
+    assert S.line_units(dict(features="12", read="d", note=""), "tiles", None)[""].state == "read"
+
+    # ---- the addresses a row names
+    got, items = S.addresses(f"{A}/Rivers/MapServer/3, /4 and https://www.arcgis.com/home/item.html?id=" + "ab" * 16)
+    assert got == [(f"{A}/Rivers/MapServer", "3"), (f"{A}/Rivers/MapServer", "4")] and items == ["ab" * 16], (got, items)
+    assert norm("https://WWW.X.gov/a/") == "x.gov/a" and split_layer(f"{A}/R/MapServer/12?f=json") == (f"{A}/R/MapServer", "12")
+
+    with tempfile.TemporaryDirectory() as d:
+        L3, L4 = f"{A}/Rivers/MapServer/3", f"{A}/Rivers/MapServer/4"
+        one = [reg("k1", "XX-1", f"{A}/Rivers/MapServer", "3")]
+        line = line_of
+        say = lambda dat, r=None, maps=MAPS: S.judge(dat, r or row(), maps)
+
+        # read on both maps; on one of the two only; an error on one
+        v, t, _ = say(data(d, one, [line("m1", 5), line("m2", 0)], services=LISTING))
+        assert v == "read" and "m1 5, m2 0" in t and "k1" in t, (v, t)
+        v, t, _ = say(data(d, one, [line("m1", 5)], services=LISTING))
+        assert v == "partial" and "m2" in t, (v, t)
+        v, t, _ = say(data(d, one, [line("m1", 5), line("m2", 0, "not read (HTTP 500)")], services=LISTING))
+        assert v == "partial" and "HTTP 500" in t, (v, t)
+
+        # no feature on any map: the server is asked; its own 0 is a reading, its own count of some is a layer without shapes
+        nil = [line("m1", 0), line("m2", 0)]
+        v, t, pf = say(data(d, one, nil, services=LISTING))
+        assert v == "unknown" and pf.ask == [("counts", f"{L3} box-m1"), ("counts", f"{L3} box-m2")], (v, t, pf.ask)
+        v, t, _ = say(data(d, one, nil, services=LISTING, counts={f"{L3} box-m1": dict(n=0), f"{L3} box-m2": dict(n=0)}))
+        assert v == "read" and "server's own count" in t, (v, t)
+        v, t, _ = say(data(d, one, nil, services=LISTING, counts={f"{L3} box-m1": dict(n=9), f"{L3} box-m2": dict(n=0)}))
+        assert v == "not" and "without a shape" in t, (v, t)
+
+        # a row that names the whole service: the layer that was not taken keeps it partial; so does a table
+        whole = row(url=f"{A}/Rivers/MapServer")
+        v, t, _ = say(data(d, one, [line("m1", 5), line("m2", 2)], services=LISTING), whole)
+        assert v == "partial" and "Lakes" in t and "1 of 2" in t, (v, t)
+        tab = {f"{A}/Rivers/MapServer": dict(layers=[[3, "Rivers", "Feature Layer", False]], tables=[[9, "Visits"]])}
+        v, t, _ = say(data(d, [reg("k1", "XX-1", f"{A}/Rivers/MapServer")], [line("m1", 5, layers="Rivers"), line("m2", 2, layers="Rivers")], services=tab), whole)
+        assert v == "partial" and "Visits (a table)" in t, (v, t)
+
+        # ... and the layer another row's reading holds completes it, whatever reader made it
+        v, t, _ = say(data(d, one, [line("m1", 5), line("m2", 2)], services=LISTING,
+                           res=[("YY-9", "", m, L4, "read", 3, "", "2026-12-21") for m in MAPS]), whole)
+        assert v == "read" and "store.py" in t and "another entry" in t, (v, t)
+        v, t, _ = say(data(d, services=LISTING, res=[("YY-9", "", m, L3, "read", 3, "", "2026-12-21") for m in MAPS]))
+        assert v == "read" and "read under another entry" in t, (v, t)
+        v, t, _ = say(data(d, services=LISTING, res=[("YY-9", "", m, L3, "bulk", 0, "99999 features in the box", "2026-12-21") for m in MAPS]))
+        assert v == "not" and "too large" in t, (v, t)
+
+        # nothing read it: never settled
+        v, t, _ = say(data(d, services=LISTING), row(evidence="read by the build, all good"))
+        assert v == "unknown" and "no reader" in t, (v, t)
+
+        # a re-read that is not finished: the older line is no proof
+        with open(f"{d}/A.lst", "w") as f:
+            f.write("m1 k1\n")
+        os.utime(f"{d}/A.lst", (1766600000 + 31536000,) * 2)            # a day in December 2026
+        v, t, _ = say(data(d, one, [line("m1", 5), line("m2", 5)], services=LISTING, pending=[f"{d}/A.lst"]))
+        assert v == "partial" and "not finished" in t, (v, t)
+
+        # an image service that is a stack: one slice is not the source
+        img = f"{A}/Heat/ImageServer"
+        im = [reg("t1", "XX-1", img, how="tiles")], [line(m, 40, key="t1") for m in MAPS]
+        r = row(url=img)
+        v, t, _ = say(data(d, *im, images={img: dict(bands=1, many=False)}), r)
+        assert v == "read" and "reaches with a value" in t, (v, t)
+        v, t, _ = say(data(d, *im, images={img: dict(bands=1, many=True, variables=[["heat", [["StdTime", 150]]]])}), r)
+        assert v == "partial" and "first slice only" in t, (v, t)
+
+        # a page looked at by hand is not the source, whatever the store says of its bytes
+        pg = row(url="https://example.gov/trails")
+        kept = [("XX-1", "", "", "https://example.gov/trails", "read", 108, "", "2026-12-21")]
+        v, t, _ = say(data(d, res=kept, files=[["XX-1", "not", "a notice that the file is being made", "", "2026-12-25"]]), pg)
+        assert v == "not", (v, t)
+        v, t, _ = say(data(d, res=kept), pg)
+        assert v == "unknown", (v, t)
+        v, t, _ = say(data(d, res=kept, files=[["XX-1", "read", "the table itself", "", "2026-12-25"]]), pg)
+        assert v == "read" and "108 bytes" in t, (v, t)
+
+        # an open-data portal's page: the layer it leads to, or the file, and the files of the entry that were left
+        page, at = "https://data.ca.gov/dataset/rivers", row(url="https://data.ca.gov/dataset/rivers")
+        ten = [line("m1", 5), line("m2", 2)]
+        v, t, pf = say(data(d, one, ten, services=LISTING), at)
+        assert v == "unknown" and pf.ask[0] == ("portals", page), (v, t)
+        v, t, _ = say(data(d, one, ten, services=LISTING, portals={page: dict(title="Rivers", own=False, links=[
+            ["GeoService", f"{A}/Rivers/MapServer"], ["CSV", "https://hub.example.gov/api/download/v1/items/" + "ab" * 16 + "/csv?layers=3"]])}), at)
+        assert v == "read", (v, t)
+        z = "https://files.example.gov/a/rivers.zip"
+        f1, m1 = [reg("k1", "XX-1", z, how="file")], ten
+        v, t, _ = say(data(d, f1, m1, portals={page: dict(title="Rivers", own=False, links=[["zip", z], ["old", "https://files.example.gov/a/lakes_1990.zip"]])}), at)
+        assert v == "partial" and "old" in t, (v, t)
+        v, t, _ = say(data(d, f1, m1, portals={page: dict(title="Rivers", own=False, links=[["zip", z], ["csv", z.replace("zip", "csv")]])}), at)
+        assert v == "read", (v, t)
+        v, t, _ = say(data(d, f1, m1, portals={page: dict(title="Rivers", own=False, links=[["x", "https://files.example.gov/a/other.zip"]])}), at)
+        assert v == "unknown", (v, t)
+
+        # a page of an open-data hub without a service link: the item it stands for, and its layer
+        hub = dict(title="Rivers", own=False, links=[["Explore", "https://data.example.gov/datasets/" + "ab" * 16 + "_3"]])
+        v, t, pf = say(data(d, one, ten, services=LISTING, portals={page: hub}), at)
+        assert v == "unknown" and ("items", "ab" * 16) in pf.ask, (v, t, pf.ask)
+        v, t, _ = say(data(d, one, ten, services=LISTING, portals={page: hub}, items={"ab" * 16: dict(title="Rivers", type="Feature Service", url=f"{A}/Rivers/MapServer")}), at)
+        assert v == "read", (v, t)
+
+        # an entry that names more than its address: read, but not all of it
+        v, t, _ = say(data(d, one, ten, services=LISTING, files=[["XX-1", "more", "the lakes were not read", "", "2026-12-25"]]), row())
+        assert v == "partial" and "NOT THE WHOLE ENTRY: the lakes were not read" in t and "m1 5" in t, (v, t)
+
+    # ---- files and tables that readers without row ids read, by their address
+    with tempfile.TemporaryDirectory() as d:
+        t0 = f"{d}/data/raw/m1/_shared/tables"
+        table(f"{d}/data/agency_inventory.csv", ["id"], [["XX-0"], ["XX-1"]])
+        table(f"{d}/scripts/table_sources.csv", ["row", "slug", "url"], [["1", "report", "https://x.gov/pub/1.pdf"]])
+        table(f"{t0}/sources.csv", ["row", "slug", "fetched", "status", "terms_hint", "bytes", "tables"], [["1", "report", "2026-12-17", "read", "", "900", "3"]])
+        table(f"{t0}/raw/1.pdf", ["x"], [])
+        docs = row(url="https://x.gov/pub/1")
+        v, t, _ = say(data(d), docs)
+        assert v == "partial" and "900 bytes kept whole by tables.py" in t and "m2" in t, (v, t)        # one map's folder only
+        sv, view = f"{d}/data/raw/_national/survey_files", "https://data.wa.gov/resource/aaaa-bbbb.json"
+        os.makedirs(sv)
+        with open(f"{d}/data/survey_sources.json", "w") as f:
+            json.dump([dict(key="counts", type="socrata", file_url=view)], f)
+        for n, want in ((640, "read"), (1000, "not")):                         # 1,000 rows: the server's first page, not the table
+            with open(f"{sv}/counts.json", "w") as f:
+                json.dump([dict(a=1)] * n, f)
+            v, t, _ = say(data(d), row("XX-5", url=view))
+            assert v == want and (n == 640 or "first 1,000 rows" in t), (v, t)
+        assert R.page_key("https://data.wa.gov/d/aaaa-bbbb") == R.page_key(view) != R.page_key("https://data.wa.gov/d/aaaa-cccc")
+        assert R.page_key("https://x.gov/a?id=1&f=json") != R.page_key("https://x.gov/a?id=2")
+
+    # ---- the questions: answered once, errors kept, a dead host left after four failures in a row
+    with tempfile.TemporaryDirectory() as d:
+        seen = []
+
+        def fake(q):
+            seen.append(q)
+            if "dead" in q:
+                raise ConnectionError("no")
+            if "busy" in q:
+                raise ValueError("HTTP 429")
+            if "bad" in q:
+                raise ValueError("the server's error")
+            return dict(n=1)
+        qs = ["https://a.gov/1", "https://a.gov/bad"] + [f"https://dead.gov/{i}" for i in range(9)]
+        kept = ask.run("counts", qs, folder=d, ask=fake)
+        assert kept["https://a.gov/1"]["n"] == 1 and "error" in kept["https://a.gov/bad"], kept
+        assert sum("dead" in q for q in seen) == 4 and "https://dead.gov/8" not in kept, seen
+        n = len(seen)
+        ask.run("counts", qs[:2], folder=d, ask=fake)
+        assert len(seen) == n, "asked again"
+        ask.run("counts", qs[:2], again=True, folder=d, ask=fake)
+        assert len(seen) == n + 1, "only the one with an error"
+        kept = ask.run("counts", [f"https://busy.gov/{i}" for i in range(9)], folder=d, ask=fake)
+        assert sum("busy" in q for q in seen) == 1 and not any("busy" in q for q in kept), "a host that says too many requests is left at once"
+        # an access key in an address is neither kept nor used
+        n = len(seen)
+        ask.run("files", ["https://a.gov/f.csv?x=1&key=abcdef12345"], folder=d, ask=fake)
+        assert len(seen) == n, "an address with an access key was asked"
+        ask.save("portals", {"https://a.gov/p": dict(q="https://a.gov/p", links=[["csv", "https://b.org/1?key=abcdef12345&y=2"]])}, folder=d)
+        with open(os.path.join(d, "portals.jsonl"), encoding="utf-8") as f:
+            said = f.read()
+        assert "abcdef" not in said and "?key=KEY-NOT-KEPT&y=2" in said, said
+    print("inventory_settle: ok")
+
+
+if __name__ == "__main__":
+    main()
