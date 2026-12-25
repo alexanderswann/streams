@@ -34,6 +34,8 @@ def post(url, **kw):
     if d.get("returnIdsOnly"):
         assert "resultRecordCount" not in d and "resultOffset" not in d
         return R({"objectIdFieldName": "OBJECTID", "objectIds": list(range(1, N + 1))})
+    if d.get("returnCountOnly"):
+        return R({"count": N})
     ids = [int(x) for x in d["objectIds"].split(",")]
     calls.append(len(ids))
     if set(ids) & whole_only_fails and "maxAllowableOffset" in d:

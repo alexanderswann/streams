@@ -106,6 +106,10 @@ class LayerError(netfetch.FetchError):
     """The server answers, and its answer is an error: this layer can't be read so, but the service is not down."""
 
 
+class BrokenLayerError(LayerError):
+    """The layer can't even be counted, with no box: nothing else is asked of it."""
+
+
 SLOW_S = 40             # a first page that fails after this long: the box is asked for its count before more tries
 
 
@@ -115,6 +119,18 @@ def _says_no(r):
         e = r.json().get("error")
         return bool(e) and e.get("code") not in (502, 503, 504)
     except (ValueError, AttributeError):
+        return False
+
+
+def _broken(url, where):
+    """Whether the server answers with an error even when a layer is asked only how many features it has, anywhere: then
+    no smaller piece of the map helps."""
+    try:
+        return _says_no(netfetch.post(f"{url}/query", headers=UA, timeout=120,
+                                      data=dict(where=where, returnCountOnly="true", f="json")))
+    except netfetch.Refused:
+        raise
+    except (requests.RequestException, netfetch.NetworkDown, netfetch.FetchError):
         return False
 
 
@@ -269,7 +285,7 @@ def features(url, where, fields, bbox, what, first=False):
     def fetch():
         try:
             return paged()
-        except (netfetch.Refused, TooBig):
+        except (netfetch.Refused, TooBig, BrokenLayerError):
             raise
         except netfetch.FetchError:
             return _by_ids(url, where, fields, bbox, first)
@@ -285,7 +301,7 @@ def features(url, where, fields, bbox, what, first=False):
         feats, off, size, t0, counted, short = [], 0, 1000, time.time(), False, False
         last, empty, slow = None, 0, 0
         while True:
-            js, served, noes = None, 0, 0
+            js, served, noes, broken = None, 0, 0, False
             for attempt in range(8):
                 t1 = time.time()
                 try:
@@ -298,6 +314,7 @@ def features(url, where, fields, bbox, what, first=False):
                         raise NoPaging(url)
                     served += 1
                     noes += _says_no(r)
+                    broken = not off and noes == 2 and _broken(url, where) and _broken(url, where)
                 except netfetch.Refused:
                     raise
                 except requests.ConnectionError:
@@ -308,6 +325,8 @@ def features(url, where, fields, bbox, what, first=False):
                     slow += 1                                                   # counted; then along the reaches
                     counted = fits(slow=slow > 1) is not None
                     served, size = 0, max(1, size // 4)
+                if broken:
+                    raise BrokenLayerError(f"{url} can't even be counted: {' '.join(r.text.split())[:120]}")
                 if time.time() - t0 > BUDGET_S or not off and noes >= 4:     # (an error every time: by object id)
                     break
                 if served >= 2 and size > 1:
@@ -438,8 +457,7 @@ def _alive(u):
 
 def _whole(u, nm, row, bbox, near):
     """(features, a note) of one layer inside the box: the box as a whole, or along the reaches (`near`, see read()) when
-    it holds too many or the server can't answer for all of it. A layer broken at its server fails both ways, the second
-    in a few quick requests."""
+    it holds too many or the server can't answer for all of it, but not when the layer is broken at its server."""
     ask, what, fe = (u, row["where"] or "1=1", field_list(row)), f"{row['key']} ({nm}", None
     try:
         fe = features(*ask, bbox, f"{what})")
@@ -453,7 +471,7 @@ def _whole(u, nm, row, bbox, near):
         if near is not None and not _alive(u):
             raise netfetch.FetchError(f"{e}, and it answers nothing else") from e
     except netfetch.FetchError as e:
-        if near is None or not isinstance(e, LayerError) and not _alive(u):
+        if near is None or isinstance(e, BrokenLayerError) or not isinstance(e, LayerError) and not _alive(u):
             raise
         try:
             return features_near(*ask, near(), f"{what}, along the reaches)"), \

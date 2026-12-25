@@ -70,6 +70,8 @@ class Server:
             raise requests.ReadTimeout("no answer")
         if bad == "broken":
             return error()
+        if box and bad == "no box":
+            return error()
         if box and bad == "slow box":               # an error, after longer than anyone waits
             clock[0] += 60
             return error()
@@ -151,11 +153,14 @@ stored.MAX_FEATURES, stored._page = 400_000, page
 # the server can't answer for the whole box, small requests it can: along the reaches, and soon
 g, why = read({0: "slow box"})
 assert len(g) == 80 and "the server can't answer for the whole box, read along the reaches" in why, (len(g), why)
-assert len(asked) <= 6, asked
+assert len(asked) <= 7, asked
 
 # a layer that is broken whichever way it is asked: a failure, after few requests
 g, why = read({0: "broken"})
-assert len(g) == 0 and "layer L0: LayerError" in why and len(asked) < 25, (why, len(asked))
+assert len(g) == 0 and "layer L0: BrokenLayerError" in why and len(asked) <= 4 and "near" not in [a for _n, a in asked], (why, asked)
+# one that fails for the box as a whole only, at once: along the reaches
+g, why = read({0: "no box"})
+assert len(g) == 80 and "read along the reaches" in why, (len(g), why, asked)
 
 # every second answer is an error: the layer is read whole
 g, why = read({0: "flaky"})
@@ -163,7 +168,7 @@ assert len(g) == 400 and why == "", (len(g), why)
 
 # three broken layers don't hide the good ones after them; three layers with no answer at all do
 g, why = read({0: "broken", 1: "broken", 2: "broken", 3: "broken", 4: None}, layer="")
-assert len(g) == 400 and set(g._layer) == {"L4"} and why.count("LayerError") == 4 and "not asked" not in why, why
+assert len(g) == 400 and set(g._layer) == {"L4"} and why.count("BrokenLayerError") == 4 and "not asked" not in why, why
 g, why = read({0: "down", 1: "down", 2: "down", 3: "down", 4: None}, layer="")
 assert len(g) == 0 and "the other 2 not asked" in why, why
 
