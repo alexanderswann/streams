@@ -269,7 +269,7 @@ def merged(old, old_man, results, order):
         k = m["key"]
         if str(m["note"]).startswith("not read") and k in rows_ and not str(rows_[k]["note"]).startswith("not read"):
             continue
-        fault = re.search(r"Error|HostDown|not listed|^not read|^\d+$", str(m["note"]))     # (^\d+$: an image's failed batches)
+        fault = re.search(r"Error|HostDown|not listed|(^|: )not read|^\d+$", str(m["note"]))     # (^\d+$: an image's failed batches)
         if fault and k in rows_ and rows_[k]["features"] > m["features"]:
             continue                                # (a server down now, for the layer or a part of it: "service not
                                                     # listed" would have put 0 features over what was read, 2026-12-24)

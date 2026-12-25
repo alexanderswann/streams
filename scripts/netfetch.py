@@ -365,6 +365,25 @@ def fetch(method, url, tries=3, pause=(5, 15, 30), ok=None, **kw):
     raise FetchError(f"no usable answer from {_host(url)} after {tries} tries ({last})")
 
 
+def unsent(ok, names, asks=150):
+    """Which of `names` (a layer's fields) a server can't send, where asking for all of them fails: ok(some of them) is
+    asked by halves, `asks` times at most (None when that isn't enough). A field of binary data, or one the layer lists
+    and its table no longer has, makes every query for all fields fail (2026-12-25)."""
+    left = [asks]
+
+    def bad(ns):
+        left[0] -= 1
+        if left[0] < 0:
+            raise OverflowError
+        if ok(ns):
+            return []
+        return list(ns) if len(ns) == 1 else bad(ns[:len(ns) // 2]) + bad(ns[len(ns) // 2:])
+    try:
+        return bad(list(names)) if names else []
+    except OverflowError:
+        return None
+
+
 OVERPASS = ("https://overpass-api.de/api/interpreter",)   # .fr dropped 2026-12-15: "only available to white-listed usages"
 UA = {"User-Agent": "la-stream-analysis/0.1 (personal GIS project)"}
 _REFUSED = {}          # mirror url -> why, for mirrors that refuse this address for good (see overpass())

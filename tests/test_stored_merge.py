@@ -36,4 +36,11 @@ t, m = ns["merged"](old, man, res, ["down", "part", "img", "fuller", "shrunk"])
 assert t.down_n.tolist() == [2, 3] and t.part_n.tolist() == [4, 5] and t.img_v.tolist() == [1.0, 2.0], "a fault now must not lose data"
 assert t.fuller_n.tolist() == [1, 3] and t.shrunk_n.tolist() == [0, 1], "more data, or a clean read, is taken"
 assert m.features.tolist() == [40, 90, 2, 8, 1]
+# a layer whose server answers with errors, or only draws it now, keeps what an earlier read gave (2026-12-25)
+old = pd.DataFrame(dict(sid=["a", "b"], err_n=[2, 3], drawn_n=[4, 5]))
+man = pd.DataFrame([dict(key="err", features=40, note=""), dict(key="drawn", features=9, note="")])
+res = [(dict(err_n=[0, 0]), dict(key="err", features=0, note="layer X: LayerError; "), ""),
+       (dict(drawn_n=[0, 0]), dict(key="drawn", features=0, note="layer Y: not read, its server only draws it (queries switched off); "), "")]
+t, m = ns["merged"](old, man, res, ["err", "drawn"])
+assert t.err_n.tolist() == [2, 3] and t.drawn_n.tolist() == [4, 5] and m.features.tolist() == [40, 9]
 print("test_stored_merge: ok")

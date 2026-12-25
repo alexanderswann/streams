@@ -55,8 +55,9 @@ def post(url, **kw):
 
 netfetch.get, netfetch.post, netfetch.wait = get, post, lambda *a, **k: None
 netfetch.note = lambda m: None
-netfetch.fetch = lambda m, u, **kw: post(u, **kw)
-stored._kept = lambda name, fetch, what: fetch()
+netfetch.fetch = lambda m, u, **kw: post(u, **kw) if m == "POST" else R({"type": "Feature Layer", "fields": [
+    {"name": "OBJECTID", "type": "esriFieldTypeOID"}]})
+stored._kept = lambda name, fetch, what, also=(): fetch()
 
 
 def run():

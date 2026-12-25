@@ -42,7 +42,7 @@ def fetch(method, url, **kw):
 
 
 netfetch.fetch, netfetch.note = fetch, lambda m: None
-stored._kept = lambda name, fetch_, what: fetch_()
+stored._kept = lambda name, fetch_, what, also=(): fetch_()
 shapes = stored.near_shapes(reaches)
 assert len(shapes) == 200
 
