@@ -129,7 +129,7 @@ def _calwatrs_rows(bbox):
     netfetch.keep_old(path, get, "CalWATRS geospatial zip")
     cols = ["GR_OBJECT_ID", "GR_FEATURE_TYPE", "GR_STATUS", "WR_APP_CLAIM_STATUS", "POLY_LATITUDE", "POLY_LONGITUDE",
             "POLY_MAXFLOWRATE", "POLY_MAXFLOWRATEUNIT", "WR_APP_CLAIM_BENEFICIALPURPOSESOFUSE", "GR_WATERCOURSE_NAME",
-            "POLY_SOURCE"]
+            "POLY_SOURCE", "GR_APPLICATION_NUMBER"]     # (the right's id: add12.after asks for its reports by it)
     with zipfile.ZipFile(path) as z:
         name = next(n_ for n_ in z.namelist() if n_.lower().endswith(".csv") and "dictionary" not in n_.lower())
         t = pd.read_csv(z.open(name), usecols=lambda c: c in cols, low_memory=False)

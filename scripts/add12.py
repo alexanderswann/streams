@@ -256,7 +256,10 @@ def after(t, area4326=None):
     and the rights' own terms are kept whole (calwatrs_reports.csv.gz, calwatrs_rights.csv.gz). Other rows unchanged."""
     if not len(t) or "right" not in t.columns or not (t.src == "CalWATRS").any():
         return t
-    ids = t.right[t.src == "CalWATRS"].dropna().unique()
+    ids = [i for i in t.right[t.src == "CalWATRS"].dropna().unique() if str(i).strip()]
+    if not ids:                       # (2026-12-24: the id column wasn't read, and four maps got tables with no rows)
+        print("NOTE: CalWATRS rights carry no application number: their annual reports are not read; earlier tables stay")
+        return t.assign(summer_cfs=np.nan)
     mon = [f"wr_{m}diversionvolume__c" for m, _ in CA_MONTHS]
     use = [f"wr_{m}usevolume__c" for m, _ in CA_MONTHS]
     fl = ["wr_waterrightid__c", "wr_year__c", "wr_annualreportingtype__c", "wr_monthlydiversionunit__c",
