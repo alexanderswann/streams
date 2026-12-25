@@ -174,6 +174,27 @@ def _sent_fields(url, i, fields):
     return ([n for n in names if n not in lost], lost) if lost and len(lost) < len(names) else None
 
 
+def _flat(fe):
+    """The features with places of x and y alone: a layer with heights and measures sends four numbers a point, which
+    no reader takes (VTrans' road layers, 2026-12-25)."""
+    def xy(c):
+        return c[:2] if c and not isinstance(c[0], (list, tuple)) else [xy(x) for x in c]
+    for f in fe:
+        for g in [f.get("geometry") or {}] + ((f.get("geometry") or {}).get("geometries") or []):
+            if g.get("coordinates"):
+                g["coordinates"] = xy(g["coordinates"])
+    return fe
+
+
+def _gdf(fe):
+    try:
+        return gpd.GeoDataFrame.from_features(fe, crs=4326)
+    except ValueError as e:
+        if "ordinate" not in str(e):
+            raise
+        return gpd.GeoDataFrame.from_features(_flat(fe), crs=4326)
+
+
 def _from_esri(f):
     """One feature of Esri's own JSON as a GeoJSON feature (lon/lat asked for). Rings: Esri's outer rings run clockwise,
     holes the other way; a hole goes to the outer ring that holds it."""
@@ -239,13 +260,14 @@ def _by_ids(url, where, fields, bbox, first=False):
         raise TooBig(f"{len(ids):,} features in the box")
     ids = ids[:MAX_FEATURES]
     feats, i, step, t0, said_no, narrowed, weight = [], 0, 250, time.time(), False, False, _Weight(url)
+    esri = False       # a layer whose server writes no GeoJSON at all: read on in Esri's own JSON (VTrans' highways, 2026-12-25)
     while i < len(ids):
         want, got = ids[i:i + step], None
         for attempt in range(4):
             # one feature that won't come whole (a state's secondary roads as one shape): its line simplified to 36 ft;
             # one the server can't write as GeoJSON at all (PGC game land 43: "Failed to execute query"): Esri's own JSON
             q = dict(maxAllowableOffset=SIMPLE_DEG, geometryPrecision=6) if step == 1 and attempt in (1, 2) else weight.ask
-            own = step == 1 and attempt == 3
+            own = esri or step == 1 and attempt == 3 or step > 1 and attempt == 1
             try:
                 r = netfetch.post(f"{url}/query", headers=UA, timeout=300,
                                   data=dict(q, objectIds=",".join(map(str, want)), outFields=fields, outSR=4326,
@@ -253,6 +275,7 @@ def _by_ids(url, where, fields, bbox, first=False):
                 if r.ok and "features" in r.json():
                     got = [_from_esri(f) for f in r.json()["features"]] if own else r.json()["features"]
                     weight.add(r, len(got))
+                    esri = own and len(got) == len(want)
                     if q and q is not weight.ask:
                         netfetch.note(f"{url} object {want[0]}: its shape simplified to 36 ft (the server can't send it whole)")
                     break
@@ -262,7 +285,9 @@ def _by_ids(url, where, fields, bbox, first=False):
             except (requests.RequestException, ValueError):
                 said_no = False
             if step > 1:
-                break                              # a smaller batch is the next try
+                if attempt or esri or not said_no:
+                    break                          # a smaller batch is the next try
+                continue                           # (after the same one in Esri's JSON, where the server refused it as GeoJSON)
             netfetch.wait(5 * (attempt + 1), url)
         if got is None and step == 1 and said_no and not narrowed:
             narrowed = True
@@ -619,7 +644,7 @@ def read(row, bbox, near=None):
             down = 0 if isinstance(e, LayerError) or _alive(u) else down + 1           # asked, after three broken ones)
             continue
         if fe:
-            g = gpd.GeoDataFrame.from_features(fe, crs=4326)
+            g = _gdf(fe)
             g["_layer"] = nm
             no = g.geometry.isna()
             if no.any():        # (a server that hides its shapes answers with the features' words alone: five services of
@@ -1094,7 +1119,14 @@ def _vector_layers(content, ext, bbox):
                         x.lower().endswith((".shp", ".gpkg", ".geojson", ".kml"))]
         for s in src:
             for name, _ in pyogrio.list_layers(s):
-                g = gpd.read_file(s, layer=name)
+                try:
+                    g = gpd.read_file(s, layer=name)
+                except ValueError as e:            # a time of day no clock shows (60 s), as a table of the lower LA River holds
+                    if "must be in" not in str(e):
+                        raise
+                    i = pyogrio.read_info(s, layer=name)          # (read without its times)
+                    g = gpd.read_file(s, layer=name, columns=[
+                        c for c, t in zip(i["fields"], i["ogr_types"]) if t not in ("OFTTime", "OFTDateTime")])
                 if "geometry" not in g or g.geometry.isna().all():
                     continue
                 g = g.set_crs(4326) if g.crs is None else g.to_crs(4326)
