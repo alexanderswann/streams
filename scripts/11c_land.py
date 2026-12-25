@@ -147,7 +147,7 @@ def arcgis(url, fields, what, where="1=1"):
     """Every feature of an ArcGIS layer in the map's boxes, in the area's CRS, as 11_context.py's esri(): a page the
     server can't answer is asked for in smaller ones; the last good copy when the layer can't be read."""
     def fetch():
-        feats, off, size = [], 0, 1000
+        feats, off, size, short = [], 0, 1000, False
         while True:
             try:
                 r = netfetch.fetch("GET", f"{url}/query", tries=4, timeout=300, headers=UA, params=dict(
@@ -161,9 +161,9 @@ def arcgis(url, fields, what, where="1=1"):
                 continue
             js = r.json()
             feats += js["features"]
-            if len(js["features"]) < size or not js.get("properties", {}).get("exceededTransferLimit",
-                                                                                 len(js["features"]) == size):
-                return feats
+            if not netfetch.more(js, len(js["features"]), size):
+                return netfetch.once(feats) if short else feats
+            short = short or len(js["features"]) < size
             off += len(js["features"])
     feats = netfetch.last_good(f"land-{netfetch.key(url, where, fields, W, S, E, N, EPSG)}", fetch, what)
     return gpd.GeoDataFrame.from_features(feats, crs=CRS) if feats else gpd.GeoDataFrame(geometry=[], crs=CRS)

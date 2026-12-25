@@ -374,6 +374,28 @@ def fetch(method, url, tries=3, pause=(5, 15, 30), ok=None, **kw):
     raise FetchError(f"no usable answer from {_host(url)} after {tries} tries ({last})")
 
 
+def more(js, n, size):
+    """Whether an ArcGIS layer has more features after this page of `n` (`size` were asked for): the server's word where
+    it gives it, at the top of its answer or in its properties, never the page's length. ArcGIS cuts a page first and
+    leaves out what isn't in the box after, so a page of 971 of 1,000 can say "more" (2026-12-25: 44 stored layers were
+    kept to such a first page and called whole)."""
+    said = [d["exceededTransferLimit"] for d in (js, js.get("properties") or {}) if "exceededTransferLimit" in d]
+    return n > 0 and (any(said) if said else n >= size)
+
+
+def once(feats):
+    """The features, each once (by its id, or by all it holds where the server gives none): after a short page the next
+    one starts where the features that came end, so some can come twice."""
+    seen, out = set(), []
+    for f in feats:
+        k = f.get("id")
+        k = json.dumps(f, sort_keys=True) if k is None else k
+        if k not in seen:
+            seen.add(k)
+            out.append(f)
+    return out
+
+
 def unsent(ok, names, asks=150):
     """Which of `names` (a layer's fields) a server can't send, where asking for all of them fails: ok(some of them) is
     asked by halves, `asks` times at most (None when that isn't enough). A field of binary data, or one the layer lists

@@ -84,7 +84,7 @@ def esri(url, where="1=1", fields="*", page=1000, what=None):
     is its last good copy, `what` in the log and in netfetch.asof()."""
     what = what or re.sub(r".*/services/|/(?:Feature|Map)Server", "", url)
     def fetch():
-        feats, off, size, t0 = [], 0, page, time.time()
+        feats, off, size, t0, short = [], 0, page, time.time(), False
         while True:
             js, served = None, 0                    # failures in a row where the server was reached
             for attempt in range(12):
@@ -110,11 +110,12 @@ def esri(url, where="1=1", fields="*", page=1000, what=None):
                 raise netfetch.FetchError(f"no usable answer from {url}")      # a network failure (netretry.sh)
             batch = js["features"]
             feats += batch
-            if len(batch) < size or not js.get("properties", {}).get("exceededTransferLimit", len(batch) == size):
+            if not netfetch.more(js, len(batch), size):
                 break
+            short = short or len(batch) < size
             off += len(batch)
             size = min(page, size * 4)
-        return feats
+        return netfetch.once(feats) if short else feats
     feats = netfetch.last_good(f"esri-{netfetch.key(url, where, fields, W, S, E, N, EPSG)}", fetch, what)
     g = gpd.GeoDataFrame.from_features(feats, crs=CRS) if feats else gpd.GeoDataFrame(geometry=[], crs=CRS)
     g = valid_polygons(g)     # every layer's invalid polygons repaired as it is read (geomatch.valid_polygons)

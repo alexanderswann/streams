@@ -751,16 +751,18 @@ STATES_ = set(accesspoints.area_states())
 
 def arc_all(url, where, fields, what):
     """Every feature of an ArcGIS layer in the area (pages of 1,000; each page its own last good copy)."""
-    out, off = [], 0
+    out, off, short = [], 0, False
     while True:
         js = get_json(f"{url}/query", dict(where=where, geometry=f"{W_},{S_},{E_},{N_}", geometryType="esriGeometryEnvelope",
                                            inSR=4326, spatialRel="esriSpatialRelIntersects", outFields=fields, outSR=EPSG,
                                            f="geojson", resultOffset=off, resultRecordCount=1000), what)
         fs = js.get("features", [])
         out += fs
-        if len(fs) < 1000 and not js.get("properties", {}).get("exceededTransferLimit"):
+        if not netfetch.more(js, len(fs), 1000):
             break
+        short = short or len(fs) < 1000
         off += len(fs)
+    out = netfetch.once(out) if short else out
     g = gpd.GeoDataFrame.from_features(out, crs=CRS) if out else None
     return [] if g is None else [(row._asdict(), row.geometry) for row in g[g.geometry.notna() & g.intersects(area)].itertuples()]
 

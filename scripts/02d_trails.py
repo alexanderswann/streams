@@ -89,7 +89,7 @@ import netfetch
 
 def esri_lines(url, bbox, fields, where="1=1"):
     """All features of an ArcGIS layer in a lon/lat box, paging through the server's record limit."""
-    feats, off, page = [], 0, 1000
+    feats, off, page, short = [], 0, 1000, False
     while True:
         for attempt in range(4):
             try:
@@ -109,9 +109,11 @@ def esri_lines(url, bbox, fields, where="1=1"):
             raise netfetch.FetchError(f"{url}: no usable answer after 4 tries ({str(js)[:200]})")   # a network failure (netretry.sh)
         batch = js["features"]
         feats += [f for f in batch if f.get("geometry")]
-        if len(batch) < page and not js.get("properties", {}).get("exceededTransferLimit"):
+        if not netfetch.more(js, len(batch), page):
             break
+        short = short or len(batch) < page
         off += len(batch)
+    feats = netfetch.once(feats) if short else feats
     return gpd.GeoDataFrame.from_features(feats, crs=4326) if feats else gpd.GeoDataFrame(geometry=[], crs=4326)
 
 

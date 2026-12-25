@@ -148,19 +148,6 @@ def _count(url, where, fields, bbox):
         return None
 
 
-def _once(feats):
-    """The features, each once (by its id, or by all it holds where the server gives none)."""
-    import json
-    seen, out = set(), []
-    for f in feats:
-        k = f.get("id")
-        k = json.dumps(f, sort_keys=True) if k is None else k
-        if k not in seen:
-            seen.add(k)
-            out.append(f)
-    return out
-
-
 def _sent_fields(url, i, fields):
     """(the fields the server can send, those it can't) where every query for `fields` fails but one for object `i`'s id
     alone is answered (2026-12-25: Oregon's watershed boundaries carry a field of binary data). None when that isn't it."""
@@ -374,7 +361,7 @@ def features(url, where, fields, bbox, what, first=False):
             off += len(batch) or size       # (by what came, so none is stepped over; one that comes twice is kept once)
             short = short or len(batch) < size
             size = min(1000, size * 4)
-        return _once(feats) if short else feats
+        return netfetch.once(feats) if short else feats
     k = netfetch.key(url, where, fields, *bbox)     # (all-: read since 2026-12-25; an older copy may be a first page)
     return _kept(f"stored-all-{k}", fetch, what, also=[f"stored-{k}"])
 
@@ -472,7 +459,7 @@ def features_near(url, where, fields, shapes, what, slow=False):
                 if isinstance(e, netfetch.Refused):
                     raise
                 raise netfetch.FetchError(f"no answer from {url} for one reach ({type(e).__name__})") from e
-        return _once(f for i in range(0, len(shapes), NEAR_GROUP) for f in ask(shapes[i:i + NEAR_GROUP]))
+        return netfetch.once(f for i in range(0, len(shapes), NEAR_GROUP) for f in ask(shapes[i:i + NEAR_GROUP]))
     sig = netfetch.key(*[round(v, 5) for s_ in shapes[::max(1, len(shapes) // 50)] for v in s_.bounds], len(shapes))
     return _kept(f"stored-near3-{netfetch.key(url, where, fields)}-{sig}", fetch, what)
 
