@@ -65,6 +65,11 @@ def _named_reaches(done, crs, key):
     return st[st.k != ""].reset_index(drop=True)
 
 
+def _record_label(kind, year, species):
+    """The line a lake's popup shows for a fish sample: its source and year, then the shown species."""
+    return f"{kind} {int(year) if pd.notna(year) else ''}: {', '.join(species)}".replace("  ", " ").replace(" :", ":")
+
+
 def _on_reach(st, pt, k, within=150):
     """Whether the point lies within `within` m of a named reach whose name reads k."""
     if st is None or not k:
@@ -201,9 +206,11 @@ def load(done):
             sh = [x if set().union(set(), *[troutspecies.named(s_, "kokanee") for s_ in x])
                   - had.get((k_, y_ if pd.notna(y_) else 0, round(g_.x), round(g_.y)), set()) else []
                   for x, k_, y_, g_ in zip(sh, fe.kind, fe.year, fe.geometry.centroid)]
-            fe = fe[[bool(x) for x in sh]].assign(label=[f"{k_} {int(y_) if pd.notna(y_) else ''}: {', '.join(x)}".replace("  ", " ")
-                                                         for k_, y_, x in zip(fe.kind, fe.year, [x for x in sh if x])],
-                                                  trout=True, lake=False)
+            # (cut first, then named: named from the uncut table, a record carried another record's agency and year, right
+            # species but "NJDEP survey record 2022" on Pennsylvania's Chambers Lake; 2026-12-18 to 12-25)
+            fe = fe[[bool(x) for x in sh]]
+            fe = fe.assign(label=[_record_label(k_, y_, x) for k_, y_, x in zip(fe.kind, fe.year, [x for x in sh if x])],
+                           trout=True, lake=False)
             if len(fe):
                 te = gpd.GeoDataFrame(pd.concat([te, fe[["kind", "water", "year", "trout", "lake", "label", "geometry"]]],
                                                 ignore_index=True), crs=lk.crs)
