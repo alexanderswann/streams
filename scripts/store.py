@@ -321,6 +321,7 @@ def read_layer(lurl, bbox, room):
                 lost = netfetch.unsent(ok, names) if oid and ok([oid]) else None
                 if lost and len(lost) < len(names):
                     want = ",".join(x for x in names if x not in lost)
+                    fmt = fmt if feats else "geojson"       # (it wasn't the format)
                     print(f"  read without {', '.join(lost)} (the server can't send them)  {lurl}", flush=True)
                     continue
             if not simple:            # 36 ft
