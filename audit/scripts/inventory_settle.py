@@ -217,6 +217,7 @@ class Proof:
     got: set = field(default_factory=set)            # units some reader read
     others: list = field(default_factory=list)       # the data files of the row's portal entry that were not read
     counted: set = field(default_factory=set)        # the units whose 0 is the server's own count
+    asked: dict = field(default_factory=dict)        # unit -> the maps no reader asked it for: the server counts none there
 
     def add(self, unit, area, u, by, name=""):
         """Keep the better of two readings of the same unit on the same map."""
@@ -270,6 +271,12 @@ class Data:
         self.stored_ids = {i.split("#")[0] for i in self.res}
         self.services, self.items = ask.load("services", answers), ask.load("items", answers)
         self.counts = ask.load("counts", answers)
+        self.erddap = {b: a.get("sets", {}) | {"": a.get("day")} for b, a in ask.load("erddap", answers).items()}
+        self.unit_counts = collections.defaultdict(dict)     # a layer -> {box: (its address as asked, the answer)}
+        for q, c in self.counts.items():
+            url, b = q.split(" ")
+            svc, lid = split_layer(url)
+            self.unit_counts[norm(svc), lid][b] = (url, c)
         self.images, self.portals = ask.load("images", answers), ask.load("portals", answers)
         self.files = {r["id"]: r for r in rd(os.path.join(answers or ask.ANSWERS, "files.csv"))}
         self.copies, self._tables, self._asked, self._map_boxes = collections.defaultdict(list), {}, {}, None
@@ -386,6 +393,9 @@ class Data:
             w = gpd.GeoSeries([box(*lo, *hi)], crs=crs).to_crs(5070).buffer(3000).to_crs(4326).total_bounds
             self.boxes[area] = ",".join(f"{v:.4f}" for v in w)
         return self.boxes[area]
+
+
+LOWER48 = "-125,24,-66,50"
 
 
 def is_kind(r):
@@ -641,6 +651,59 @@ def empty_check(d, unit, areas, pf, us):
             pf.counted.add(unit)
 
 
+def asked_empty(d, unit, areas, pf, more=False):
+    """A layer no reader has a record of on a map: the server's own count in the map's box (inventory_ask.py counts). None
+    there is an answer as good as a reader's, once the same question does find the layer's features elsewhere in the lower
+    48, or the layer holds none at all; a layer whose features have no place answers 0 to every box. False where a map
+    stays open; `more`: ask what is missing for it."""
+    said, whole = d.unit_counts.get(unit, {}), True
+    n = lambda box: said[box][1].get("n") if box in said else None
+    for a in areas:
+        u = pf.units.get(unit, {}).get(a)
+        if u is not None and u.state in ("read", "empty"):
+            continue
+        if not said or n("*") != 0 and n(d.box(a)) != 0:
+            whole = False
+            continue
+        if n("*") != 0 and not n(LOWER48):
+            q = LOWER48 if LOWER48 not in said else "*" if "*" not in said else ""
+            whole &= bool(q)
+            if q and more:
+                pf.ask.append(("counts", f"{next(iter(said.values()))[0]} {q}"))
+            elif not q and n("*") and u is not None:
+                u.why = f"its server counts {n('*'):,} features and finds none of them by place"
+            continue
+        pf.units[unit][a] = Unit("empty", 0, "", said["*" if n("*") == 0 else d.box(a)][1]["day"])
+        pf.asked.setdefault(unit, set()).add(a)
+    return whole
+
+
+def stations(d, row, maps):
+    """(verdict, text) of a portal's page that leads to data sets of an ERDDAP server (a buoy, a station, a cruise): the
+    server's own list says where each lies; outside the box of every map is no row there. None: another kind of page."""
+    sets = {m.groups() for pg in ask.portal_pages(row["url"]) for _n, u in (d.portals.get(pg) or {}).get("links", [])
+            if (m := ask.ERDDAP.match(u.strip()))}
+    if not sets:
+        return None
+    lie = {}
+    for base, i in sorted(sets):
+        if base not in d.erddap:
+            return "unknown", f"not known yet where the data sets of {base} lie", ("erddap", base)
+        if i not in d.erddap[base]:
+            return "unknown", f"{base} gives no place for its data set {i}", None
+        lie[base, i] = d.erddap[base][i]
+    for a in maps:
+        w, s, e, n = map(float, d.box(a).split(","))
+        for (base, i), (w2, s2, e2, n2) in lie.items():
+            if min(w2, e2) <= e and w <= max(w2, e2) and min(s2, n2) <= n and s <= max(s2, n2):
+                return "unknown", f"a data set of {base} inside the box of {a}, not read: {i}", None
+    (base, i), b = next(iter(lie.items()))
+    at = f"at {b[0]:.3f}, {b[1]:.3f}" if b[0] == b[2] and b[1] == b[3] else f"within {b[0]:.2f} to {b[2]:.2f}, {b[1]:.2f} to {b[3]:.2f}"
+    return "read", (f"its server was asked where it lies (inventory_ask.py erddap, kept in audit/inventory/erddap.jsonl): {base}'s own list has the data set "
+                    f"{i} {at}{f' and {len(lie) - 1} more' if len(lie) > 1 else ''}, outside the box of each of {' '.join(maps)}: 0 of its rows there; "
+                    f"nothing there to read or store; asked {d.erddap[base]['']}"), None
+
+
 def one_of_many(d, rid, pf):
     """{unit: why} of the row's image services that hold more than the one picture 11g_stored.py reads of them."""
     out = {}
@@ -760,6 +823,10 @@ def judge(d, row, maps):
     claimed = bool(pf.units or pf.notes)
     units, why = wanted(d, row, pf)
     how, words = "", ""
+    if units is None and not claimed and (st := stations(d, row, maps)):
+        if st[2]:
+            pf.ask.append(st[2])
+        return st[0], st[1], pf
     if units is None:
         fv = page_verdict(d, row)
         if fv is not None:
@@ -804,7 +871,11 @@ def judge(d, row, maps):
                     under[by].add(unit)
     if not units:
         return "unknown", "; ".join(dict.fromkeys(pf.notes)) or "nothing read", pf
-    if not claimed and not any(pf.units.get(u) for u in units):
+    known = claimed or any(pf.units.get(u) for u in units)
+    if all([asked_empty(d, unit, maps, pf) for unit in units]):
+        for unit in units:
+            asked_empty(d, unit, maps, pf, more=True)
+    if not known and not all(set(maps) <= pf.asked.get(u, set()) for u in units):
         return "unknown", "no reader has a record of it", pf
     bad, good = [], []
     days, by = set(), set()
@@ -834,7 +905,9 @@ def judge(d, row, maps):
         return "unknown", "0 features came; the server's own count not asked yet", pf
     if not good and not any(u.state == "read" for us in pf.units.values() for u in us.values()):
         return "not", say_bad(bad, maps), pf
-    if units and all(u[0] == "doc" for u in units):
+    if not known and not bad:
+        seen = asked_words(d, units, maps)
+    elif units and all(u[0] == "doc" for u in units):
         seen = doc_words(maps, pf, units, how)
     else:
         seen = proof_words(d, row, maps, pf, units, days, by, how, under)
@@ -868,6 +941,21 @@ def say_bad(bad, maps):
         where = "" if set(a) == set(maps) else f" on {' '.join(a)}"
         out.append(f"{len(nms)} layer{'s' if len(nms) > 1 else ''}{where} ({', '.join(nms[:4])[:150]}{' ...' if len(nms) > 4 else ''}): {w}")
     return "; ".join(out[:5]) + (f"; and {len(out) - 5} more" if len(out) > 5 else "")
+
+
+def asked_words(d, units, maps):
+    """A row no reader took: its server was asked, layer by layer, and has nothing in any of the maps' boxes."""
+    all_ = [d.unit_counts[u] for u in units]
+    day = min(a["day"] for said in all_ for _u, a in said.values() if "day" in a)
+    none = sum(said.get("*", ("", {}))[1].get("n") == 0 for said in all_)
+    away = sum(said.get(LOWER48, ("", {}))[1].get("n") or 0 for said in all_)
+    s = (f"its server was asked for the box of each map (inventory_ask.py counts, kept in audit/inventory/counts.jsonl) and counts 0 features on each of "
+         f"{' '.join(maps)}, in {'its one layer' if len(units) == 1 else f'all {len(units)} of its layers and tables'}")
+    if away:
+        s += f"; the same question finds {away:,} features in the lower 48 states"
+    if none:
+        s += f"; {none} of them hold{'s' if none == 1 else ''} no feature at all" if len(units) > 1 else "; it holds no feature at all"
+    return f"{s}; nothing there to read or store; asked {day}"
 
 
 def proof_words(d, row, maps, pf, units, days, by, how, under):
@@ -920,6 +1008,9 @@ def proof_words(d, row, maps, pf, units, days, by, how, under):
     zero = [u for u in units if u in pf.counted]
     if zero:
         s += f"; {len(zero)} of its layers empty in every box by the server's own count"
+    if pf.asked:
+        on = sorted({a for u in units for a in pf.asked.get(u, ())})
+        s += f"; {sum(u in pf.asked for u in units)} of its layers not taken by a reader on {' '.join(on)}, where the server itself counts none"
     return s + (f"; {how}" if how else "")
 
 

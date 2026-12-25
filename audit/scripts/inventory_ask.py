@@ -14,13 +14,14 @@ say, and the server is asked for them, once each:
   portals    what an open-data portal's page leads to (data.gov, a state's CKAN or Socrata site): the addresses of the
              dataset's services and files, so that a row whose address is the page can be compared with what was read
   files      whether a data file answers, its size and type; its first bytes only, the file is not taken
+  erddap     where every data set of an ERDDAP server lies (buoys, stations, cruises): one question a server, its own list
 
 Answers are kept in audit/inventory/ (committed: the proof of the rows they settle), one JSON line per question with the
 day it was asked; a question answered before is not asked again (--again asks the ones that got an error). Every request
 goes through scripts/netfetch.py: one at a time per host, PAUSE apart, HOSTS hosts at once; a host that refuses Claude's
 agents by name is refused there.
 
-    .venv/bin/python audit/scripts/inventory_ask.py services|items|images|counts|portals|files FILE [--again] [--pause S]
+    .venv/bin/python audit/scripts/inventory_ask.py services|items|images|counts|portals|files|erddap FILE [--again] [--pause S]
     (FILE: one question a line; S: seconds between two questions to one host, for a host with a low limit)
 """
 import datetime as dt, html, json, os, re, sys, threading, time
@@ -34,7 +35,7 @@ ANSWERS = f"{ROOT}/audit/inventory"
 PAUSE, HOSTS, TIMEOUT = 1.0, 8, 40
 UA = {"User-Agent": "stream-analysis/0.1 (personal GIS project)"}
 FILES = dict(services="services.jsonl", items="items.jsonl", images="images.jsonl", counts="counts.jsonl",
-             portals="portals.jsonl", files="files.jsonl")
+             portals="portals.jsonl", files="files.jsonl", erddap="erddap.jsonl")
 _lock = threading.Lock()
 # An access key inside an address. California's portals print one of EDI's in every link to an EDI file (542 links,
 # 2026-12-25): it is the agency's, so it is never kept here, and an address that needs one is not asked.
@@ -198,7 +199,18 @@ def ask_file(url):
     return dict(bytes=int(n) if n.isdigit() else None, type=tp, head=head[:4].decode("latin-1"))
 
 
-ASK = dict(files=ask_file, portals=ask_portal, services=ask_service, items=ask_item, images=ask_image, counts=ask_count)
+ERDDAP = re.compile(r"(?i)(https?://[^/\s]+/(?:[\w-]+/)*erddap)/(?:tabledap|griddap)/([\w.-]+?)(?:\.\w+)?(?:\?.*)?$")
+
+
+def ask_erddap(base):
+    """`https://<host>/erddap`: {data set: [west, south, east, north]} of its table allDatasets, for the sets the portals'
+    pages lead to (a server lists up to 24,000); a set with no place is left out."""
+    ours = {m[2] for a in load("portals").values() for _n, u in a.get("links", []) if (m := ERDDAP.match(u.strip())) and m[1] == base}
+    t = _json(f"{base}/tabledap/allDatasets.json?datasetID,minLongitude,minLatitude,maxLongitude,maxLatitude", f=None)["table"]
+    return dict(sets={i: b for i, *b in t["rows"] if None not in b and i in ours})
+
+
+ASK = dict(erddap=ask_erddap, files=ask_file, portals=ask_portal, services=ask_service, items=ask_item, images=ask_image, counts=ask_count)
 
 
 def host_of(kind, q):

@@ -1,4 +1,7 @@
+{"q":"http://inlet.geol.sc.edu/cdmodata/CBV/year-data/cbvwqgi97.txt","day":"2026-12-25","error":"ConnectTimeout: HTTPConnectionPool(host='inlet.geol.sc.edu', port=80): Max retries exceeded with url: /cdmodata/CBV/year-data/cbvwqgi97.txt (Caused by ConnectTimeoutError(<HTTPConnection(host='inlet.geol.sc.edu', por"}
 {"q":"http://inlet.geol.sc.edu/cdmodata/CBV/year-data/cbvwqtc95.txt","day":"2026-12-25","error":"ConnectTimeout: HTTPConnectionPool(host='inlet.geol.sc.edu', port=80): Max retries exceeded with url: /cdmodata/CBV/year-data/cbvwqtc95.txt (Caused by ConnectTimeoutError(<HTTPConnection(host='inlet.geol.sc.edu', por"}
+{"q":"http://inlet.geol.sc.edu/cdmodata/CBV/year-data/cbvwqtc97.txt","day":"2026-12-25","error":"ConnectTimeout: HTTPConnectionPool(host='inlet.geol.sc.edu', port=80): Max retries exceeded with url: /cdmodata/CBV/year-data/cbvwqtc97.txt (Caused by ConnectTimeoutError(<HTTPConnection(host='inlet.geol.sc.edu', por"}
+{"q":"http://sain.nbii.gov/static_maps/pdfs/UpperClinchMonitoringStations-8x11.pdf","day":"2026-12-25","error":"ConnectionError: HTTPConnectionPool(host='sain.nbii.gov', port=80): Max retries exceeded with url: /static_maps/pdfs/UpperClinchMonitoringStations-8x11.pdf (Caused by NameResolutionError(\"HTTPConnection(host='sain.nbi"}
 {"q":"http://sain.nbii.gov/static_maps/pdfs/UpperHolstonMonitoringStations-letter.pdf","day":"2026-12-25","error":"ConnectionError: HTTPConnectionPool(host='sain.nbii.gov', port=80): Max retries exceeded with url: /static_maps/pdfs/UpperHolstonMonitoringStations-letter.pdf (Caused by NameResolutionError(\"HTTPConnection(host='sain."}
 {"q":"http://www.dpla2.water.ca.gov/publications/groundwater/bulletin118/Bulletin118_Entire.pdf","day":"2026-12-25","error":"ConnectionError: HTTPConnectionPool(host='www.dpla2.water.ca.gov', port=80): Max retries exceeded with url: /publications/groundwater/bulletin118/Bulletin118_Entire.pdf (Caused by NameResolutionError(\"HTTPConnection(h"}
 {"q":"https://anrweb.vt.gov/PubDocs/DEC/WSMD/Mapp/Docs/mp_2013_2017_ProbabilityReport_FINAL.pdf","day":"2026-12-25","bytes":1559522,"type":"application/pdf","head":"%PDF"}
@@ -192,6 +195,8 @@
 {"q":"https://data.usbr.gov/rise/content-rise-public/rise/catalog-item/binary/S&T%20Project%2022050%20Project%20Code%20and%20Data_0.zip","day":"2026-12-25","error":"ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"}
 {"q":"https://data.usbr.gov/rise/content-rise-public/rise/catalog-item/binary/SN10%20Truckee-Carson%20ASO%20Data%20Collection%20WY2022_Final_Report.pdf","day":"2026-12-25","error":"ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"}
 {"q":"https://data.usbr.gov/rise/content-rise-public/rise/catalog-item/binary/ST%20Final%20Report%2020071%20%28508%29%20signed%20MJW%20and%20DL.pdf","day":"2026-12-25","error":"HostDown: data.usbr.gov didn't answer 3 requests in a row; not tried again before 09:17:15"}
+{"q":"https://data.usbr.gov/rise/content-rise-public/rise/catalog-item/binary/Water%20Quality%20Data_0.zip","day":"2026-12-25","error":"ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"}
+{"q":"https://data.usbr.gov/rise/content-rise-public/rise/catalog-item/binary/Weather%20Station%20data_0.zip","day":"2026-12-25","error":"ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"}
 {"q":"https://data.virginia.gov/dataset/0913e5c3-e2c3-483f-b828-83f8d8823f3b/resource/b11646d5-6fd3-4cc6-ae38-33db51cbefed/download/ad_viz_plotval_data-6.csv","day":"2026-12-25","bytes":1463263,"type":"text/csv","head":"\"Dat"}
 {"q":"https://data.virginia.gov/dataset/24593097-56f6-4775-adc4-a1dfe1ef8f44/resource/39b04797-0a75-4fd4-80a2-efb6c30c0b68/download/ad_viz_plotval_data-1.csv","day":"2026-12-25","bytes":290541,"type":"text/csv","head":"\"Dat"}
 {"q":"https://data.virginia.gov/dataset/2a4cf0d9-63b9-456f-890f-8bd0398055f3/resource/91cd1b29-20d9-45a8-b33b-dfed6f82e213/download/ad_viz_plotval_data.csv","day":"2026-12-25","bytes":1816007,"type":"text/csv","head":"\"Dat"}
@@ -429,8 +434,316 @@
 {"q":"https://www.ncei.noaa.gov/pub/data/paleo/contributions_by_author/huang2000/huang2016-US-CA3-43.txt","day":"2026-12-25","bytes":9092,"type":"text/plain","head":"# Gl"}
 {"q":"https://www.ncei.noaa.gov/pub/data/paleo/contributions_by_author/huang2000/huang2016-US-CA7-28.txt","day":"2026-12-25","bytes":7863,"type":"text/plain","head":"# Gl"}
 {"q":"https://www.ncei.noaa.gov/pub/data/paleo/contributions_by_author/huang2000/huang2016-US-CA7-29.txt","day":"2026-12-25","bytes":7844,"type":"text/plain","head":"# Gl"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/contributions_by_author/yamamoto2007/yamamoto2007.txt","day":"2026-12-25","bytes":21263,"type":"text/plain","head":"Cali"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/charcoal/northamerica/ussjm001.txt","day":"2026-12-25","bytes":2925,"type":"text/plain","head":"# **"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/fire-hist-graphs/usapr001-fire-hist-graph.pdf","day":"2026-12-25","bytes":50459,"type":"application/pdf","head":"%PDF"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/fire-hist-graphs/usbkr001-fire-hist-graph.pdf","day":"2026-12-25","bytes":47760,"type":"application/pdf","head":"%PDF"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/fire-hist-graphs/usbmk001-fire-hist-graph.pdf","day":"2026-12-25","bytes":59528,"type":"application/pdf","head":"%PDF"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/fire-hist-graphs/usbob001-fire-hist-graph.pdf","day":"2026-12-25","bytes":49070,"type":"application/pdf","head":"%PDF"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/fire-hist-graphs/usbrf001-fire-hist-graph.pdf","day":"2026-12-25","bytes":44987,"type":"application/pdf","head":"%PDF"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/fire-hist-graphs/usbsg001-fire-hist-graph.pdf","day":"2026-12-25","bytes":65189,"type":"application/pdf","head":"%PDF"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/fire-hist-graphs/usbul001-fire-hist-graph.pdf","day":"2026-12-25","bytes":48252,"type":"application/pdf","head":"%PDF"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/fire-hist-graphs/uscdr001-fire-hist-graph.pdf","day":"2026-12-25","bytes":87822,"type":"application/pdf","head":"%PDF"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/fire-hist-graphs/ushsr001-fire-hist-graph.pdf","day":"2026-12-25","bytes":64235,"type":"application/pdf","head":"%PDF"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/fire-hist-graphs/usmbo001-fire-hist-graph.pdf","day":"2026-12-25","bytes":60905,"type":"application/pdf","head":"%PDF"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/fire-hist-graphs/usnc_001-fire-hist-graph.pdf","day":"2026-12-25","bytes":141094,"type":"application/pdf","head":"%PDF"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/fire-hist-graphs/ussw_001-fire-hist-graph.pdf","day":"2026-12-25","bytes":61876,"type":"application/pdf","head":"%PDF"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/usapr001.txt","day":"2026-12-25","bytes":1505,"type":"text/plain","head":"Ash "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/usbcp002-fhx-noaa.txt","day":"2026-12-25","bytes":72283,"type":"text/plain","head":"# No"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/usbkr001.txt","day":"2026-12-25","bytes":1736,"type":"text/plain","head":"Buck"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/usbmk001.txt","day":"2026-12-25","bytes":1738,"type":"text/plain","head":"Brow"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/usbob001.txt","day":"2026-12-25","bytes":1798,"type":"text/plain","head":"Bobc"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/usbrf001.txt","day":"2026-12-25","bytes":1505,"type":"text/plain","head":"Buck"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/usbsg001.txt","day":"2026-12-25","bytes":1505,"type":"text/plain","head":"Big "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/usbt2001-fhx-noaa.txt","day":"2026-12-25","bytes":83994,"type":"text/plain","head":"# No"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/usbul001.txt","day":"2026-12-25","bytes":1698,"type":"text/plain","head":"Bull"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/usca2001-fhx-noaa.txt","day":"2026-12-25","bytes":85183,"type":"text/plain","head":"# No"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/uscdr001.txt","day":"2026-12-25","bytes":2622,"type":"text/plain","head":"Ceda"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/uscot001-fhx-noaa.txt","day":"2026-12-25","bytes":93032,"type":"text/plain","head":"# No"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/usel_001-fhx-noaa.txt","day":"2026-12-25","bytes":111401,"type":"text/plain","head":"# No"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/usgc2001-fhx-noaa.txt","day":"2026-12-25","bytes":60373,"type":"text/plain","head":"# No"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/usgmw002-fhx-noaa.txt","day":"2026-12-25","bytes":32528,"type":"text/plain","head":"# Sw"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/ushsr001.txt","day":"2026-12-25","bytes":1533,"type":"text/plain","head":"High"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/usjo_001-fhx-noaa.txt","day":"2026-12-25","bytes":79305,"type":"text/plain","head":"# No"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/uslog003-fhx-noaa.txt","day":"2026-12-25","bytes":82151,"type":"text/plain","head":"# No"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/usmbo001.txt","day":"2026-12-25","bytes":2646,"type":"text/plain","head":"Mumb"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/usnc_001.txt","day":"2026-12-25","bytes":3982,"type":"text/plain","head":"Nort"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/usob_001-fhx-noaa.txt","day":"2026-12-25","bytes":90313,"type":"text/plain","head":"# No"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/usoc_001-fhx-noaa.txt","day":"2026-12-25","bytes":131119,"type":"text/plain","head":"# No"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/usod_001-fhx-noaa.txt","day":"2026-12-25","bytes":120942,"type":"text/plain","head":"# No"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/usog_001-fhx-noaa.txt","day":"2026-12-25","bytes":149012,"type":"text/plain","head":"# No"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/usoni002-fhx-noaa.txt","day":"2026-12-25","bytes":49082,"type":"text/plain","head":"# No"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/usro2001-fhx-noaa.txt","day":"2026-12-25","bytes":46222,"type":"text/plain","head":"# No"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/usroc002-fhx-noaa.txt","day":"2026-12-25","bytes":43625,"type":"text/plain","head":"# No"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/ussh2001-fhx-noaa.txt","day":"2026-12-25","bytes":90108,"type":"text/plain","head":"# No"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/ussie002-fhx-noaa.txt","day":"2026-12-25","bytes":43800,"type":"text/plain","head":"# No"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/ussl2001-fhx-noaa.txt","day":"2026-12-25","bytes":65235,"type":"text/plain","head":"# No"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/ussm_001-fhx-noaa.txt","day":"2026-12-25","bytes":83444,"type":"text/plain","head":"# No"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/usspk001-fhx-noaa.txt","day":"2026-12-25","bytes":52882,"type":"text/plain","head":"# No"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/ussw_001.txt","day":"2026-12-25","bytes":4615,"type":"text/plain","head":"Sout"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/uswht001-fhx-noaa.txt","day":"2026-12-25","bytes":50178,"type":"text/plain","head":"# No"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/firehistory/firescar/northamerica/uswl_001-fhx-noaa.txt","day":"2026-12-25","bytes":126351,"type":"text/plain","head":"# No"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/paleocean/sediment_files/complete/odp1014a-tab.txt","day":"2026-12-25","bytes":6570,"type":"text/plain","head":"# NO"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/paleocean/sediment_files/complete/odp1016c-tab.txt","day":"2026-12-25","bytes":6299,"type":"text/plain","head":"# NO"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/paleolimnology/california/owenslake/olcomb.xls","day":"2026-12-25","bytes":291840,"type":"application/vnd.ms-excel","head":"ÐÏ\u0011à"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/paleolimnology/california/owenslake/owens_lake.xls","day":"2026-12-25","bytes":588288,"type":"application/vnd.ms-excel","head":"ÐÏ\u0011à"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/paleolimnology/california/owenslake/readme_benson1996.txt","day":"2026-12-25","bytes":2992,"type":"text/plain","head":"Clim"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/paleolimnology/nevada/pyramidlake/pyramid_lake.xls","day":"2026-12-25","bytes":404992,"type":"application/vnd.ms-excel","head":"ÐÏ\u0011à"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/paleolimnology/northamerica/usa/california/baldwin2020loi.txt","day":"2026-12-25","bytes":103220,"type":"text/plain","head":"# Ba"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/paleolimnology/northamerica/usa/california/baldwin2020ms.txt","day":"2026-12-25","bytes":62032,"type":"text/plain","head":"# Ba"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/paleolimnology/northamerica/usa/california/elsinore2010.xls","day":"2026-12-25","bytes":314880,"type":"application/vnd.ms-excel","head":"ÐÏ\u0011à"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/paleolimnology/northamerica/usa/california/elsinore2019.txt","day":"2026-12-25","bytes":71805,"type":"text/plain","head":"# La"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/paleolimnology/northamerica/usa/california/elsinore2019biomarker.txt","day":"2026-12-25","bytes":34827,"type":"text/plain","head":"# La"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/paleolimnology/northamerica/usa/california/lowerbear2012.xls","day":"2026-12-25","bytes":73216,"type":"application/vnd.ms-excel","head":"ÐÏ\u0011à"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/plantmacros/napmd/tiliafiles/barrett.zip","day":"2026-12-25","bytes":5330,"type":"application/zip","head":"PK\u0003\u0004"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/plantmacros/napmd/tiliafiles/starkwea.zip","day":"2026-12-25","bytes":4788,"type":"application/zip","head":"PK\u0003\u0004"}
 {"q":"https://www.ncei.noaa.gov/pub/data/paleo/reconstructions/ohlwein2012/ohlwein2012-bayesian-precip.txt","day":"2026-12-25","bytes":105082,"type":"text/plain","head":"# So"}
 {"q":"https://www.ncei.noaa.gov/pub/data/paleo/reconstructions/ohlwein2012/ohlwein2012-bayesian-temp.txt","day":"2026-12-25","bytes":110356,"type":"text/plain","head":"# So"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/reconstructions/pages2k/namerica2k/nam-tr_11-ca087-1500-1980.txt","day":"2026-12-25","bytes":7519,"type":"text/plain","head":"# Ho"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/reconstructions/pages2k/namerica2k/nam-tr_12-ca523-1500-1980.txt","day":"2026-12-25","bytes":6551,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/reconstructions/pages2k/namerica2k/nam-tr_13-ca528-1200-1987.txt","day":"2026-12-25","bytes":12689,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/reconstructions/pages2k/namerica2k/nam-tr_13-ca528-1500-1980.txt","day":"2026-12-25","bytes":6564,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/reconstructions/pages2k/namerica2k/nam-tr_14-ca529-1200-1987.txt","day":"2026-12-25","bytes":12660,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/reconstructions/pages2k/namerica2k/nam-tr_14-ca529-1500-1980.txt","day":"2026-12-25","bytes":6583,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/reconstructions/pages2k/namerica2k/nam-tr_15-ca530-1200-1987.txt","day":"2026-12-25","bytes":14166,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/reconstructions/pages2k/namerica2k/nam-tr_15-ca530-1500-1980.txt","day":"2026-12-25","bytes":7493,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/reconstructions/pages2k/namerica2k/nam-tr_16-ca531-1200-1987.txt","day":"2026-12-25","bytes":14216,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/reconstructions/pages2k/namerica2k/nam-tr_16-ca531-1500-1980.txt","day":"2026-12-25","bytes":7475,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/reconstructions/pages2k/namerica2k/nam-tr_17-ca532-1200-1987.txt","day":"2026-12-25","bytes":14187,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/reconstructions/pages2k/namerica2k/nam-tr_17-ca532-1500-1980.txt","day":"2026-12-25","bytes":7493,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/reconstructions/pages2k/namerica2k/nam-tr_18-ca533-1500-1980.txt","day":"2026-12-25","bytes":7594,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/reconstructions/pages2k/namerica2k/nam-tr_19-ca534-1200-1987.txt","day":"2026-12-25","bytes":14315,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/reconstructions/pages2k/namerica2k/nam-tr_19-ca534-1500-1980.txt","day":"2026-12-25","bytes":7592,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/reconstructions/pages2k/namerica2k/nam-tr_26-ca632-1200-1987.txt","day":"2026-12-25","bytes":14227,"type":"text/plain","head":"# Me"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/reconstructions/pages2k/namerica2k/nam-tr_26-ca632-1500-1980.txt","day":"2026-12-25","bytes":7528,"type":"text/plain","head":"# Me"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/reconstructions/pages2k/namerica2k/nam-tr_28-ca636-1200-1987.txt","day":"2026-12-25","bytes":14201,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/reconstructions/pages2k/namerica2k/nam-tr_29-ca637-1200-1987.txt","day":"2026-12-25","bytes":14248,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/reconstructions/pages2k/namerica2k/nam-tr_30-ca638-1200-1987.txt","day":"2026-12-25","bytes":14204,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/reconstructions/pages2k/namerica2k/nam-tr_30-ca638-1500-1980.txt","day":"2026-12-25","bytes":7486,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/reconstructions/pages2k/namerica2k/nam-tr_32-ca640-1200-1987.txt","day":"2026-12-25","bytes":14162,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/reconstructions/pages2k/namerica2k/nam-tr_32-ca640-1500-1980.txt","day":"2026-12-25","bytes":7504,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/speleothem/northamerica/usa/california/crystal2013.txt","day":"2026-12-25","bytes":31474,"type":"text/plain","head":"# Cr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/speleothem/northamerica/usa/california/dewet2024/dewet2024-d44ca.txt","day":"2026-12-25","bytes":15948,"type":"text/plain","head":"# Mo"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/speleothem/northamerica/usa/california/shasta2020lsc3elem.txt","day":"2026-12-25","bytes":4591102,"type":"text/plain","head":"# La"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/speleothem/northamerica/usa/california/shasta2020lsc3iso.txt","day":"2026-12-25","bytes":30671,"type":"text/plain","head":"# La"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/chronologies/northamerica/usa/ca046-crn-noaa.txt","day":"2026-12-25","bytes":25152,"type":"text/plain","head":"# La"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/chronologies/northamerica/usa/ca506-crn-noaa.txt","day":"2026-12-25","bytes":111054,"type":"text/plain","head":"# Fe"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/chronologies/northamerica/usa/ca507-crn-noaa.txt","day":"2026-12-25","bytes":19861,"type":"text/plain","head":"# Sc"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/isotope/northamerica/usa/california/blanco2011d13c-noaa.txt","day":"2026-12-25","bytes":30553,"type":"text/plain","head":"# Wh"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/isotope/northamerica/usa/california/snf-pipo-d13c.txt","day":"2026-12-25","bytes":11599,"type":"text/plain","head":"# So"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/isotope/northamerica/usa/california/snf-pipo-rd.txt","day":"2026-12-25","bytes":63131,"type":"text/plain","head":"# So"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca064.txt","day":"2026-12-25","bytes":22147,"type":"text/plain","head":"NOTE"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca074.txt","day":"2026-12-25","bytes":5635,"type":"text/plain","head":"NOTE"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca087.txt","day":"2026-12-25","bytes":25471,"type":"text/plain","head":"NOTE"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca092.txt","day":"2026-12-25","bytes":29204,"type":"text/plain","head":"NOTE"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca508.txt","day":"2026-12-25","bytes":7364,"type":"text/plain","head":"NOTE"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca511.txt","day":"2026-12-25","bytes":14000,"type":"text/plain","head":"NOTE"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca512.txt","day":"2026-12-25","bytes":13826,"type":"text/plain","head":"NOTE"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca514.txt","day":"2026-12-25","bytes":15661,"type":"text/plain","head":"\n\n  "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca523.txt","day":"2026-12-25","bytes":9969,"type":"text/plain","head":"\n\n  "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca524.txt","day":"2026-12-25","bytes":10328,"type":"text/plain","head":"\n\n  "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca528.txt","day":"2026-12-25","bytes":14460,"type":"text/plain","head":"NOTE"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca529.txt","day":"2026-12-25","bytes":13190,"type":"text/plain","head":"NOTE"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca530.txt","day":"2026-12-25","bytes":16552,"type":"text/plain","head":"NOTE"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca531.txt","day":"2026-12-25","bytes":12239,"type":"text/plain","head":"NOTE"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca532.txt","day":"2026-12-25","bytes":10316,"type":"text/plain","head":"NOTE"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca533.txt","day":"2026-12-25","bytes":18479,"type":"text/plain","head":"NOTE"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca534.txt","day":"2026-12-25","bytes":35602,"type":"text/plain","head":"NOTE"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca535.txt","day":"2026-12-25","bytes":213597,"type":"text/plain","head":"NOTE"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca536.txt","day":"2026-12-25","bytes":6823,"type":"text/plain","head":"Chro"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca537.txt","day":"2026-12-25","bytes":5677,"type":"text/plain","head":"Chro"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca538.txt","day":"2026-12-25","bytes":4916,"type":"text/plain","head":"Chro"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca539.txt","day":"2026-12-25","bytes":6822,"type":"text/plain","head":"Chro"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca540.txt","day":"2026-12-25","bytes":6438,"type":"text/plain","head":"Chro"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca541.txt","day":"2026-12-25","bytes":6054,"type":"text/plain","head":"Chro"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca542.txt","day":"2026-12-25","bytes":6183,"type":"text/plain","head":"Chro"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca543.txt","day":"2026-12-25","bytes":6311,"type":"text/plain","head":"Chro"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca544.txt","day":"2026-12-25","bytes":5805,"type":"text/plain","head":"Chro"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca545.txt","day":"2026-12-25","bytes":6307,"type":"text/plain","head":"Chro"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca546.txt","day":"2026-12-25","bytes":6438,"type":"text/plain","head":"Chro"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca547.txt","day":"2026-12-25","bytes":6436,"type":"text/plain","head":"Chro"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca548.txt","day":"2026-12-25","bytes":6182,"type":"text/plain","head":"Chro"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca549.txt","day":"2026-12-25","bytes":5799,"type":"text/plain","head":"Chro"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca550.txt","day":"2026-12-25","bytes":6694,"type":"text/plain","head":"Chro"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca551.txt","day":"2026-12-25","bytes":5423,"type":"text/plain","head":"Chro"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca552.txt","day":"2026-12-25","bytes":6951,"type":"text/plain","head":"Chro"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca553.txt","day":"2026-12-25","bytes":7079,"type":"text/plain","head":"Chro"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca554.txt","day":"2026-12-25","bytes":6439,"type":"text/plain","head":"Chro"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca561.txt","day":"2026-12-25","bytes":8815,"type":"text/plain","head":"\n\n  "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca562.txt","day":"2026-12-25","bytes":9756,"type":"text/plain","head":"\n\n  "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca563.txt","day":"2026-12-25","bytes":5191,"type":"text/plain","head":"\n\n  "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca564.txt","day":"2026-12-25","bytes":3442,"type":"text/plain","head":"\n\n  "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca565.txt","day":"2026-12-25","bytes":7092,"type":"text/plain","head":"\n\n  "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca566.txt","day":"2026-12-25","bytes":7542,"type":"text/plain","head":"\n\n  "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca568.txt","day":"2026-12-25","bytes":8498,"type":"text/plain","head":"\n\n  "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca569.txt","day":"2026-12-25","bytes":6761,"type":"text/plain","head":"\n\n  "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca570.txt","day":"2026-12-25","bytes":6919,"type":"text/plain","head":"\n\n  "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca571.txt","day":"2026-12-25","bytes":8016,"type":"text/plain","head":"\n\n  "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca581.txt","day":"2026-12-25","bytes":7555,"type":"text/plain","head":"\n\n  "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca584.txt","day":"2026-12-25","bytes":8178,"type":"text/plain","head":"\n\n  "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca585.txt","day":"2026-12-25","bytes":6926,"type":"text/plain","head":"\n\n  "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca586.txt","day":"2026-12-25","bytes":8978,"type":"text/plain","head":"\n\n  "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca587.txt","day":"2026-12-25","bytes":8650,"type":"text/plain","head":"\n\n  "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca588.txt","day":"2026-12-25","bytes":8657,"type":"text/plain","head":"\n\n  "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca595.txt","day":"2026-12-25","bytes":9134,"type":"text/plain","head":"\n\n  "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca596.txt","day":"2026-12-25","bytes":12699,"type":"text/plain","head":"\n\n  "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca597.txt","day":"2026-12-25","bytes":8968,"type":"text/plain","head":"\n\n  "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca609.txt","day":"2026-12-25","bytes":8175,"type":"text/plain","head":"\n\n  "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca612.txt","day":"2026-12-25","bytes":11045,"type":"text/plain","head":"\n\n  "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca613.txt","day":"2026-12-25","bytes":14533,"type":"text/plain","head":"\n\n  "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca631.txt","day":"2026-12-25","bytes":22419,"type":"text/plain","head":"Jack"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca632.txt","day":"2026-12-25","bytes":23270,"type":"text/plain","head":"Sard"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca636.txt","day":"2026-12-25","bytes":24762,"type":"text/plain","head":"Bore"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca637.txt","day":"2026-12-25","bytes":42129,"type":"text/plain","head":"Uppe"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca638.txt","day":"2026-12-25","bytes":16807,"type":"text/plain","head":"Crab"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca640.txt","day":"2026-12-25","bytes":16345,"type":"text/plain","head":"Hami"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca648.txt","day":"2026-12-25","bytes":18482,"type":"text/plain","head":"\n\n  "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca667.txt","day":"2026-12-25","bytes":109149,"type":"text/plain","head":"Shee"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca668.txt","day":"2026-12-25","bytes":13693,"type":"text/plain","head":"Patr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca669.txt","day":"2026-12-25","bytes":15270,"type":"text/plain","head":"Cott"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca670.txt","day":"2026-12-25","bytes":39094,"type":"text/plain","head":"Meth"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca690.txt","day":"2026-12-25","bytes":6005,"type":"text/plain","head":"LB P"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca695.txt","day":"2026-12-25","bytes":10227,"type":"text/plain","head":"Fuld"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca696.txt","day":"2026-12-25","bytes":10865,"type":"text/plain","head":"Huys"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca697.txt","day":"2026-12-25","bytes":14086,"type":"text/plain","head":"Onio"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca698.txt","day":"2026-12-25","bytes":12437,"type":"text/plain","head":"Rock"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca699.txt","day":"2026-12-25","bytes":25991,"type":"text/plain","head":"Sier"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca700.txt","day":"2026-12-25","bytes":22322,"type":"text/plain","head":"Sier"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca701.txt","day":"2026-12-25","bytes":7384,"type":"text/plain","head":"Los "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca702.txt","day":"2026-12-25","bytes":22674,"type":"text/plain","head":"Sier"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca706.txt","day":"2026-12-25","bytes":12245,"type":"text/plain","head":"McKi"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca707.txt","day":"2026-12-25","bytes":28622,"type":"text/plain","head":"Camp"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca708.txt","day":"2026-12-25","bytes":39078,"type":"text/plain","head":"Conv"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca709.txt","day":"2026-12-25","bytes":23043,"type":"text/plain","head":"Buen"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca710.txt","day":"2026-12-25","bytes":25903,"type":"text/plain","head":"Redw"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca711.txt","day":"2026-12-25","bytes":17497,"type":"text/plain","head":"Big "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca712.txt","day":"2026-12-25","bytes":6894,"type":"text/plain","head":"Lost"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca713.txt","day":"2026-12-25","bytes":17234,"type":"text/plain","head":"Muir"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca714.txt","day":"2026-12-25","bytes":19315,"type":"text/plain","head":"Gian"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca715.txt","day":"2026-12-25","bytes":17645,"type":"text/plain","head":"East"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca716.txt","day":"2026-12-25","bytes":19188,"type":"text/plain","head":"Garf"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca717.txt","day":"2026-12-25","bytes":32328,"type":"text/plain","head":"Moun"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca718.txt","day":"2026-12-25","bytes":23843,"type":"text/plain","head":"Free"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca719.txt","day":"2026-12-25","bytes":39610,"type":"text/plain","head":"Blac"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca720.txt","day":"2026-12-25","bytes":31632,"type":"text/plain","head":"Red "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca721.txt","day":"2026-12-25","bytes":19741,"type":"text/plain","head":"Park"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca722.txt","day":"2026-12-25","bytes":21046,"type":"text/plain","head":"Long"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca723.txt","day":"2026-12-25","bytes":24608,"type":"text/plain","head":"Pack"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca724.txt","day":"2026-12-25","bytes":12843,"type":"text/plain","head":"Star"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca725.txt","day":"2026-12-25","bytes":15979,"type":"text/plain","head":"Deer"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca726.txt","day":"2026-12-25","bytes":93708,"type":"text/plain","head":"Sier"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/correlation-stats/ca744.txt","day":"2026-12-25","bytes":5350,"type":"text/plain","head":"\n\n  "}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca064-rwl-noaa.txt","day":"2026-12-25","bytes":180940,"type":"text/plain","head":"# Ho"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca074-rwl-noaa.txt","day":"2026-12-25","bytes":30322,"type":"text/plain","head":"# Ho"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca087-rwl-noaa.txt","day":"2026-12-25","bytes":191032,"type":"text/plain","head":"# Ho"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca092-rwl-noaa.txt","day":"2026-12-25","bytes":162750,"type":"text/plain","head":"# Ho"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca508-rwl-noaa.txt","day":"2026-12-25","bytes":18485,"type":"text/plain","head":"# Sc"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca511-rwl-noaa.txt","day":"2026-12-25","bytes":109667,"type":"text/plain","head":"# Fe"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca512-rwl-noaa.txt","day":"2026-12-25","bytes":68128,"type":"text/plain","head":"# Do"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca514-rwl-noaa.txt","day":"2026-12-25","bytes":113179,"type":"text/plain","head":"# Ho"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca523-rwl-noaa.txt","day":"2026-12-25","bytes":74790,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca524-rwl-noaa.txt","day":"2026-12-25","bytes":67100,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca528-rwl-noaa.txt","day":"2026-12-25","bytes":104031,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca529-rwl-noaa.txt","day":"2026-12-25","bytes":158291,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca530-rwl-noaa.txt","day":"2026-12-25","bytes":138711,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca531-rwl-noaa.txt","day":"2026-12-25","bytes":110666,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca532-rwl-noaa.txt","day":"2026-12-25","bytes":92326,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca533-rwl-noaa.txt","day":"2026-12-25","bytes":200194,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca534-rwl-noaa.txt","day":"2026-12-25","bytes":538787,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca535-rwl-noaa.txt","day":"2026-12-25","bytes":7324127,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca536-rwl-noaa.txt","day":"2026-12-25","bytes":36924,"type":"text/plain","head":"# Pe"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca537-rwl-noaa.txt","day":"2026-12-25","bytes":26098,"type":"text/plain","head":"# Pe"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca538-rwl-noaa.txt","day":"2026-12-25","bytes":18117,"type":"text/plain","head":"# Pe"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca539-rwl-noaa.txt","day":"2026-12-25","bytes":41872,"type":"text/plain","head":"# Pe"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca540-rwl-noaa.txt","day":"2026-12-25","bytes":28555,"type":"text/plain","head":"# Pe"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca541-rwl-noaa.txt","day":"2026-12-25","bytes":25221,"type":"text/plain","head":"# Pe"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca542-rwl-noaa.txt","day":"2026-12-25","bytes":24170,"type":"text/plain","head":"# Pe"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca543-rwl-noaa.txt","day":"2026-12-25","bytes":26596,"type":"text/plain","head":"# Pe"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca544-rwl-noaa.txt","day":"2026-12-25","bytes":28099,"type":"text/plain","head":"# Pe"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca545-rwl-noaa.txt","day":"2026-12-25","bytes":26452,"type":"text/plain","head":"# Pe"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca546-rwl-noaa.txt","day":"2026-12-25","bytes":30534,"type":"text/plain","head":"# Pe"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca547-rwl-noaa.txt","day":"2026-12-25","bytes":34339,"type":"text/plain","head":"# Pe"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca548-rwl-noaa.txt","day":"2026-12-25","bytes":26310,"type":"text/plain","head":"# Pe"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca549-rwl-noaa.txt","day":"2026-12-25","bytes":17921,"type":"text/plain","head":"# Pe"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca550-rwl-noaa.txt","day":"2026-12-25","bytes":38363,"type":"text/plain","head":"# Pe"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca551-rwl-noaa.txt","day":"2026-12-25","bytes":21285,"type":"text/plain","head":"# Pe"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca552-rwl-noaa.txt","day":"2026-12-25","bytes":39156,"type":"text/plain","head":"# Pe"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca553-rwl-noaa.txt","day":"2026-12-25","bytes":46227,"type":"text/plain","head":"# Pe"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca554-rwl-noaa.txt","day":"2026-12-25","bytes":32781,"type":"text/plain","head":"# Pe"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca556t-rwl-noaa.txt","day":"2026-12-25","bytes":54671,"type":"text/plain","head":"# Br"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca556x-rwl-noaa.txt","day":"2026-12-25","bytes":54777,"type":"text/plain","head":"# Br"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca557t-rwl-noaa.txt","day":"2026-12-25","bytes":57029,"type":"text/plain","head":"# Br"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca557x-rwl-noaa.txt","day":"2026-12-25","bytes":57152,"type":"text/plain","head":"# Br"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca559t-rwl-noaa.txt","day":"2026-12-25","bytes":39304,"type":"text/plain","head":"# Br"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca559x-rwl-noaa.txt","day":"2026-12-25","bytes":39461,"type":"text/plain","head":"# Br"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca561-rwl-noaa.txt","day":"2026-12-25","bytes":33473,"type":"text/plain","head":"# Ki"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca562-rwl-noaa.txt","day":"2026-12-25","bytes":37972,"type":"text/plain","head":"# Ki"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca563-rwl-noaa.txt","day":"2026-12-25","bytes":17055,"type":"text/plain","head":"# Ki"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca564-rwl-noaa.txt","day":"2026-12-25","bytes":9103,"type":"text/plain","head":"# Ki"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca565-rwl-noaa.txt","day":"2026-12-25","bytes":25233,"type":"text/plain","head":"# Ki"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca566-rwl-noaa.txt","day":"2026-12-25","bytes":27802,"type":"text/plain","head":"# Ki"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca568-rwl-noaa.txt","day":"2026-12-25","bytes":32230,"type":"text/plain","head":"# Ki"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca569-rwl-noaa.txt","day":"2026-12-25","bytes":24278,"type":"text/plain","head":"# Ki"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca570-rwl-noaa.txt","day":"2026-12-25","bytes":24841,"type":"text/plain","head":"# Ki"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca571-rwl-noaa.txt","day":"2026-12-25","bytes":30127,"type":"text/plain","head":"# Ki"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca581-rwl-noaa.txt","day":"2026-12-25","bytes":27895,"type":"text/plain","head":"# Ki"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca584-rwl-noaa.txt","day":"2026-12-25","bytes":30664,"type":"text/plain","head":"# Ki"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca585-rwl-noaa.txt","day":"2026-12-25","bytes":24259,"type":"text/plain","head":"# Ki"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca586-rwl-noaa.txt","day":"2026-12-25","bytes":34257,"type":"text/plain","head":"# Ki"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca587-rwl-noaa.txt","day":"2026-12-25","bytes":33001,"type":"text/plain","head":"# Ki"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca588-rwl-noaa.txt","day":"2026-12-25","bytes":32902,"type":"text/plain","head":"# Ki"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca595-rwl-noaa.txt","day":"2026-12-25","bytes":35056,"type":"text/plain","head":"# Ki"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca596-rwl-noaa.txt","day":"2026-12-25","bytes":48195,"type":"text/plain","head":"# Ki"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca597-rwl-noaa.txt","day":"2026-12-25","bytes":34143,"type":"text/plain","head":"# Ki"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca609-rwl-noaa.txt","day":"2026-12-25","bytes":63096,"type":"text/plain","head":"# Bi"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca612-rwl-noaa.txt","day":"2026-12-25","bytes":89350,"type":"text/plain","head":"# Me"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca613-rwl-noaa.txt","day":"2026-12-25","bytes":92626,"type":"text/plain","head":"# Bi"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca631-rwl-noaa.txt","day":"2026-12-25","bytes":172558,"type":"text/plain","head":"# Me"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca632-rwl-noaa.txt","day":"2026-12-25","bytes":187826,"type":"text/plain","head":"# Me"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca636-rwl-noaa.txt","day":"2026-12-25","bytes":295547,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca637-rwl-noaa.txt","day":"2026-12-25","bytes":885265,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca638-rwl-noaa.txt","day":"2026-12-25","bytes":179786,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca640-rwl-noaa.txt","day":"2026-12-25","bytes":182039,"type":"text/plain","head":"# Gr"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca648-rwl-noaa.txt","day":"2026-12-25","bytes":142341,"type":"text/plain","head":"# St"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca667-rwl-noaa.txt","day":"2026-12-25","bytes":4711188,"type":"text/plain","head":"# Sa"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca668-rwl-noaa.txt","day":"2026-12-25","bytes":126267,"type":"text/plain","head":"# Sa"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca669-rwl-noaa.txt","day":"2026-12-25","bytes":139055,"type":"text/plain","head":"# Sa"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca670-rwl-noaa.txt","day":"2026-12-25","bytes":368024,"type":"text/plain","head":"# Hu"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca690-rwl-noaa.txt","day":"2026-12-25","bytes":35932,"type":"text/plain","head":"# Sp"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca691e-rwl-noaa.txt","day":"2026-12-25","bytes":92964,"type":"text/plain","head":"# To"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca691l-rwl-noaa.txt","day":"2026-12-25","bytes":99637,"type":"text/plain","head":"# To"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca692e-rwl-noaa.txt","day":"2026-12-25","bytes":94860,"type":"text/plain","head":"# To"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca692l-rwl-noaa.txt","day":"2026-12-25","bytes":94811,"type":"text/plain","head":"# To"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca695-rwl-noaa.txt","day":"2026-12-25","bytes":46202,"type":"text/plain","head":"# To"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca696-rwl-noaa.txt","day":"2026-12-25","bytes":59226,"type":"text/plain","head":"# To"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca697-rwl-noaa.txt","day":"2026-12-25","bytes":78395,"type":"text/plain","head":"# To"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca698-rwl-noaa.txt","day":"2026-12-25","bytes":91414,"type":"text/plain","head":"# To"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca699-rwl-noaa.txt","day":"2026-12-25","bytes":86031,"type":"text/plain","head":"# Re"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca700-rwl-noaa.txt","day":"2026-12-25","bytes":82302,"type":"text/plain","head":"# Re"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca701-rwl-noaa.txt","day":"2026-12-25","bytes":114099,"type":"text/plain","head":"# Re"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca702-rwl-noaa.txt","day":"2026-12-25","bytes":91648,"type":"text/plain","head":"# Re"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca706-rwl-noaa.txt","day":"2026-12-25","bytes":101219,"type":"text/plain","head":"# Hu"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca707-rwl-noaa.txt","day":"2026-12-25","bytes":586765,"type":"text/plain","head":"# To"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca708-rwl-noaa.txt","day":"2026-12-25","bytes":843603,"type":"text/plain","head":"# Hu"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca709-rwl-noaa.txt","day":"2026-12-25","bytes":307342,"type":"text/plain","head":"# Hu"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca710-rwl-noaa.txt","day":"2026-12-25","bytes":517744,"type":"text/plain","head":"# Hu"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca711-rwl-noaa.txt","day":"2026-12-25","bytes":216761,"type":"text/plain","head":"# Hu"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca712-rwl-noaa.txt","day":"2026-12-25","bytes":47402,"type":"text/plain","head":"# Hu"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca713-rwl-noaa.txt","day":"2026-12-25","bytes":156083,"type":"text/plain","head":"# Hu"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca714-rwl-noaa.txt","day":"2026-12-25","bytes":272369,"type":"text/plain","head":"# Hu"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca715-rwl-noaa.txt","day":"2026-12-25","bytes":209842,"type":"text/plain","head":"# Hu"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca716-rwl-noaa.txt","day":"2026-12-25","bytes":171030,"type":"text/plain","head":"# Hu"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca717-rwl-noaa.txt","day":"2026-12-25","bytes":828078,"type":"text/plain","head":"# To"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca718-rwl-noaa.txt","day":"2026-12-25","bytes":325317,"type":"text/plain","head":"# Hu"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca719-rwl-noaa.txt","day":"2026-12-25","bytes":931862,"type":"text/plain","head":"# To"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca720-rwl-noaa.txt","day":"2026-12-25","bytes":678343,"type":"text/plain","head":"# Hu"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca721-rwl-noaa.txt","day":"2026-12-25","bytes":339364,"type":"text/plain","head":"# Hu"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca722-rwl-noaa.txt","day":"2026-12-25","bytes":365833,"type":"text/plain","head":"# Hu"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca723-rwl-noaa.txt","day":"2026-12-25","bytes":404224,"type":"text/plain","head":"# Hu"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca724-rwl-noaa.txt","day":"2026-12-25","bytes":140568,"type":"text/plain","head":"# Hu"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca725-rwl-noaa.txt","day":"2026-12-25","bytes":135196,"type":"text/plain","head":"# Hu"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca726-rwl-noaa.txt","day":"2026-12-25","bytes":2947352,"type":"text/plain","head":"# To"}
+{"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/northamerica/usa/ca744-rwl-noaa.txt","day":"2026-12-25","bytes":26775,"type":"text/plain","head":"# Bi"}
 {"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/reconstructions/black2014ccwi-rstd.txt","day":"2026-12-25","bytes":100595,"type":"text/plain","head":"ï»¿#"}
 {"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/reconstructions/black2014ccwi.xls","day":"2026-12-25","bytes":371200,"type":"application/vnd.ms-excel","head":"ÐÏ\u0011à"}
 {"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/reconstructions/california/feather-flow-noaa.txt","day":"2026-12-25","bytes":18933,"type":"text/plain","head":"# Me"}

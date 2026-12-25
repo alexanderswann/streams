@@ -57,6 +57,7 @@ def readings(d, row, maps):
                 for u, by in d.ix.get(unit, a, row["state"]):
                     pf.add(unit, a, u, by)
         S.empty_check(d, unit, maps, pf, pf.units.get(unit, {}))
+        S.asked_empty(d, unit, maps, pf)
     return units, why, pf
 
 
