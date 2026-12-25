@@ -170,6 +170,8 @@ def line_units(line, how, lays):
     if note.startswith(NOT_READ):
         return {i: Unit("not", 0, note, day) for i in ([x[0] for x in lays] if lays else [""])}
     if how in ("tiles", "colours", "image"):
+        if note.startswith("an overview picture"):      # stored.OVERVIEW: a zoomed-out copy of the layer beside it
+            return {"": Unit("empty", 0, note, day)}
         if re.search(r"not decoded|^\d+$|Error", note):
             return {"": Unit("not", n, f"part of it failed: {note}", day)}
         return {"": Unit("read" if n else "empty", n, "", day)}

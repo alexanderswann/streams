@@ -982,6 +982,7 @@ DRAW_PX = 4096          # pixels per side of one drawn square (the server's larg
 DRAW_RES_M = 30         # coarser drawings blend the classes' places: a pixel's colour then names another cell's value
 INNER = 2               # a colour is named only at pixels this far inside a patch of it
 MAX_COLOURS = 40        # more means the drawing is blended, not classed
+OVERVIEW = "an overview picture"      # (audit/scripts/inventory_settle.py takes a layer with this note as looked at)
 
 
 def sample_colours(url, layer, pts_lonlat, what):
@@ -992,6 +993,16 @@ def sample_colours(url, layer, pts_lonlat, what):
     from pyproj import Transformer
     url = url.rstrip("/")
     P = np.array(pts_lonlat, dtype=float).reshape(-1, 2)
+    # a layer has a range of scales it is drawn at: outside it the server answers a blank picture, which would read as
+    # "nothing here" (31 Forest Service overview copies of flow and temperature layers, 2026-12-25)
+    lay = netfetch.fetch("GET", f"{url}/{layer}", headers=UA, timeout=90, tries=3, params=dict(f="json")).json()
+    if "error" in lay:
+        raise ValueError(f"the layer's own page answers an error: {str(lay['error'])[:80]}")
+    scale, far, near = DRAW_RES_M / 0.0254 * 96, float(lay.get("minScale") or 0), float(lay.get("maxScale") or 0)
+    if near and scale < near:
+        return np.full(len(P), np.nan), [], f"{OVERVIEW}: its server draws it only when zoomed out past 1:{near:,.0f}"
+    if far and scale > far:
+        raise ValueError(f"drawn only when zoomed in past 1:{far:,.0f}, our squares are 1:{scale:,.0f}")
     x, y = Transformer.from_crs(4326, 3857, always_xy=True).transform(P[:, 0], P[:, 1])
     x, y = np.asarray(x), np.asarray(y)
     side = DRAW_PX * DRAW_RES_M
