@@ -334,6 +334,16 @@ def wait(seconds, url=None):
     time.sleep(seconds)
 
 
+def rest(url):
+    """Waits until the host's own cool-off is over: for a reader whose slow questions brought it on, before it asks the
+    same host something smaller. Not for the network's cool-off, and not offline."""
+    with _lock:
+        left = _down.get(_host(url), 0) - time.time()
+        net = time.time() < _net["until"]
+    if left > 0 and not net and os.environ.get("NET_FAIL", "") != "1":
+        time.sleep(left + 0.5)
+
+
 def fetch(method, url, tries=3, pause=(5, 15, 30), ok=None, **kw):
     """request() until ok(response) (default: an HTTP success) or `tries` attempts, with the pauses between them.
     A server over its request limit (HTTP 429) is waited out as long as it asks (Retry-After, 10 min at most), twice

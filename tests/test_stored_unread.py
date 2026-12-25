@@ -38,12 +38,17 @@ FIELDS = [dict(name="OBJECTID", type="esriFieldTypeOID"), dict(name="SHAPE", typ
 class Server:
     """An ArcGIS server's layers: {number: what is wrong with it}."""
     def __init__(self, layers, caps="Map,Query,Data", layer_caps=True):
-        self.layers, self.caps, self.layer_caps = layers, caps, layer_caps
+        self.layers, self.caps, self.layer_caps, self.dead, self.unanswered = layers, caps, layer_caps, False, 0
+        netfetch.rest = lambda u: setattr(self, "unanswered", 0)
 
     def __call__(self, method, url, **kw):
         d = {**(kw.get("params") or {}), **(kw.get("data") or {})}
         m = re.match(r"https://x/MapServer(?:/(\d+))?(/query)?$", url)
         n = int(m.group(1)) if m.group(1) else None
+        if self.dead:
+            raise requests.ConnectionError("reset")
+        if self.unanswered >= 3:                    # netfetch's cool-off, after three questions without an answer
+            raise netfetch.HostDown("x didn't answer 3 requests in a row")
         if n is None:
             return R({"capabilities": self.caps, "layers": [{"id": i} for i in self.layers]})
         bad = self.layers[n]
@@ -54,7 +59,12 @@ class Server:
         asked.append((n, "count" if "returnCountOnly" in d else "ids" if "returnIdsOnly" in d else "near" if
                       d.get("geometryType") == "esriGeometryPolygon" else "page" if box else "object"))
         if bad == "down":
+            self.dead = True
             raise requests.ConnectionError("reset")
+        if bad == "heavy":                          # no answer to any question, after minutes
+            clock[0] += 300
+            self.unanswered += 1
+            raise requests.ReadTimeout("no answer")
         if bad == "broken":
             return error()
         if box and bad == "slow box":               # an error, after longer than anyone waits
@@ -100,8 +110,8 @@ def read(layers, layer="0", near=near, **kw):
     def fetch(m, u, **k):
         try:
             return srv(m, u, **k)
-        except requests.ConnectionError as e:
-            raise netfetch.FetchError(str(e))
+        except (requests.ConnectionError, requests.ReadTimeout) as e:
+            raise e if isinstance(e, netfetch.FetchError) else netfetch.FetchError(str(e))
     netfetch.fetch = fetch
     asked.clear(), said.clear()
     return stored.read(dict(url="https://x/MapServer", layer=layer, where="", fields="", key="k"), BOX, near)
@@ -138,7 +148,7 @@ stored.MAX_FEATURES, stored._page = 400_000, page
 # the server can't answer for the whole box, small requests it can: along the reaches, and soon
 g, why = read({0: "slow box"})
 assert len(g) == 80 and "the server can't answer for the whole box, read along the reaches" in why, (len(g), why)
-assert len(asked) <= 5, asked
+assert len(asked) <= 6, asked
 
 # a layer that is broken whichever way it is asked: a failure, after few requests
 g, why = read({0: "broken"})
@@ -153,6 +163,14 @@ g, why = read({0: "broken", 1: "broken", 2: "broken", 3: "broken", 4: None}, lay
 assert len(g) == 400 and set(g._layer) == {"L4"} and why.count("LayerError") == 4 and "not asked" not in why, why
 g, why = read({0: "down", 1: "down", 2: "down", 3: "down", 4: None}, layer="")
 assert len(g) == 0 and "the other 2 not asked" in why, why
+
+# one layer too heavy for its server looks like an outage: the ones after it are asked and read all the same, but the
+# minutes spent on such layers are bounded
+g, why = read({0: "heavy", 1: None, 2: None}, layer="")
+assert len(g) == 800 and set(g._layer) == {"L1", "L2"} and "layer L0: " in why and "not asked" not in why, (len(g), why)
+t0 = clock[0]
+g, why = read({**{i: "heavy" for i in range(9)}, 9: None}, layer="")
+assert "minutes gave no usable answer" in why and "not asked" in why and clock[0] - t0 < 2.5 * stored.BUDGET_S, (why, clock[0] - t0)
 
 # a layer the server only draws is never asked for its features, whether the layer says so or its service
 for kw in (dict(caps="Map"), dict(caps="Map,TilesOnly,Tilemap", layer_caps=False)):

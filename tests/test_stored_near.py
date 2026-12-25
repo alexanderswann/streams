@@ -4,6 +4,7 @@ import os, sys, json
 os.environ.setdefault("AREA", "la")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
 import shapely, geopandas as gpd
+import requests
 import stored, netfetch
 
 
@@ -99,6 +100,11 @@ def feats(u, *a):
     return [{"type": "Feature", "id": 1, "properties": {}, "geometry": shapely.geometry.mapping(PTS[0])}]
 
 
+def no_answer(url, **kw):
+    raise requests.ConnectionError("reset")
+
+
+netfetch.get = no_answer            # (nor does the service, asked after each whether it is there at all)
 stored.features, bad = feats, {0, 1, 3, 4, 5}
 g, why = stored.read(row, (0, 0, 1, 1))
 assert asked == [0, 1, 2, 3, 4, 5] and len(g) == 1 and "the other 2 not asked" in why and why.count("layer L") == 5, (asked, why)

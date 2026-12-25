@@ -275,14 +275,15 @@ def features(url, where, fields, bbox, what, first=False):
             return _by_ids(url, where, fields, bbox, first)
 
     def fits(slow=False):
-        """TooBig when the box holds too many, or when the server is too slow over it even to count them."""
+        """TooBig when the box holds too many, or (`slow`) when the server can't even count them."""
         n = _count(url, where, fields, bbox)
         if not first and (n is None and slow or (n or 0) >= MAX_FEATURES):
             raise TooBig("the server can't answer for the whole box" if n is None else f"{n:,} features in the box")
+        return n
 
     def paged():
         feats, off, size, t0, counted, short = [], 0, 1000, time.time(), False, False
-        last, empty = None, 0
+        last, empty, slow = None, 0, 0
         while True:
             js, served, noes = None, 0, 0
             for attempt in range(8):
@@ -303,9 +304,10 @@ def features(url, where, fields, bbox, what, first=False):
                     served = 0
                 except (requests.RequestException, ValueError):
                     served += 1
-                if not off and not counted and time.time() - t1 > SLOW_S:
-                    counted = True
-                    fits(slow=True)
+                if not off and time.time() - t1 > SLOW_S and not counted:      # once more, for few, when it can't be
+                    slow += 1                                                   # counted; then along the reaches
+                    counted = fits(slow=slow > 1) is not None
+                    served, size = 0, max(1, size // 4)
                 if time.time() - t0 > BUDGET_S or not off and noes >= 4:     # (an error every time: by object id)
                     break
                 if served >= 2 and size > 1:
@@ -420,6 +422,20 @@ def field_list(row):
     return ",".join(f.strip() for f in row["fields"].split(";") if f.strip()) or "*"
 
 
+def _alive(u):
+    """Whether the server of a layer that gave no usable answer still answers a small question (what the service holds):
+    a large layer's slow answers look like an outage to netfetch, whose cool-off is waited out first (2026-12-25: after
+    one layer of a Washington Ecology service, its parcels, the other 28 were taken for down and not asked)."""
+    try:
+        netfetch.rest(u)
+        r = netfetch.get(re.sub(r"/\d+$", "", u), headers=UA, params={"f": "json"}, timeout=60)
+        return r.ok and "error" not in r.json()
+    except netfetch.Refused:
+        raise
+    except (requests.RequestException, ValueError):
+        return False
+
+
 def _whole(u, nm, row, bbox, near):
     """(features, a note) of one layer inside the box: the box as a whole, or along the reaches (`near`, see read()) when
     it holds too many or the server can't answer for all of it. A layer broken at its server fails both ways, the second
@@ -430,12 +446,14 @@ def _whole(u, nm, row, bbox, near):
         if len(fe) < MAX_FEATURES:
             return fe, ""
         big = f"over {MAX_FEATURES:,} features in the box"
-    except (netfetch.Refused, netfetch.NetworkDown):
+    except netfetch.Refused:
         raise
     except TooBig as e:
         big = str(e)
+        if near is not None and not _alive(u):
+            raise netfetch.FetchError(f"{e}, and it answers nothing else") from e
     except netfetch.FetchError as e:
-        if near is None:
+        if near is None or not isinstance(e, LayerError) and not _alive(u):
             raise
         try:
             return features_near(*ask, near(), f"{what}, along the reaches)"), \
@@ -527,7 +545,7 @@ def read(row, bbox, near=None):
         layers = _layers(row["url"].strip() + (f"/{row['layer']}" if row["layer"] else ""))
     except Exception as e:
         return None, f"service not listed ({type(e).__name__}: {str(e)[:120]})"
-    down = 0
+    down, lost = 0, 0.0
     for n_done, (u, nm, kind) in enumerate(layers):
         if kind == NO_QUERY:
             why += f"layer {nm}: not read, its server only draws it (queries switched off); "
@@ -535,18 +553,21 @@ def read(row, bbox, near=None):
         if kind != "Feature Layer":
             why += f"layer {nm}: {kind} (not a feature layer: the raster reader's); "
             continue
-        if down >= DOWN_AFTER:                      # a service that answers nothing: each further layer would wait out
+        if down >= DOWN_AFTER or lost > BUDGET_S:   # a service that answers nothing: each further layer would wait out
             left = sum(k == "Feature Layer" for _u, _n, k in layers[n_done:])      # its 20 minutes twice (2026-12-23:
-            why += f"FetchError: {DOWN_AFTER} layers in a row gave no usable answer, the other {left} not asked; "
+            why += "FetchError: " + (f"{DOWN_AFTER} layers in a row" if down >= DOWN_AFTER else f"{lost / 60:.0f} minutes") + \
+                   f" gave no usable answer, the other {left} not asked; "
             break                                   # one Washington Ecology service held or_cascades' run over 3 hours)
+        t0 = time.time()
         try:
             fe, said = _whole(u, nm, row, bbox, near)
             why += said
             down = 0
         except Exception as e:
             why += f"layer {nm}: {type(e).__name__}; "
-            down = 0 if isinstance(e, LayerError) else down + 1       # (an error is an answer: 25 of that service's 28
-            continue                                                  # layers were never asked, after three broken ones)
+            lost += time.time() - t0                # (an error is an answer: 25 of that service's 28 layers were never
+            down = 0 if isinstance(e, LayerError) or _alive(u) else down + 1           # asked, after three broken ones)
+            continue
         if fe:
             g = gpd.GeoDataFrame.from_features(fe, crs=4326)
             g["_layer"] = nm
