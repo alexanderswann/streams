@@ -171,6 +171,16 @@ def coverage_index():
     return cm.cover_index(cells)
 
 
+def user_fetched(i):
+    """Whether the user downloaded a file for this row themself: the fetch desk's log (arrivals.csv) names the row and the
+    file is still where the log says. Such a row is read from the user's file, not from the host (2026-12-25)."""
+    p = os.path.join(os.environ.get("FD_INBOX") or os.path.expanduser("~/fishing-inbox"), "arrivals.csv")
+    if not os.path.exists(p):
+        return False
+    with open(p, newline="", encoding="utf-8") as fh:
+        return any(i in r["ids"].split() and r["how"] != "decisions" and os.path.exists(r["dest"]) for r in csv.DictReader(fh))
+
+
 def check(row, rec, new_status, new_read, new_kind, evidence, idx):
     """The reason a record is rejected, or "" when it merges."""
     if new_status and new_status not in cm.ALLOWED:
@@ -183,7 +193,7 @@ def check(row, rec, new_status, new_read, new_kind, evidence, idx):
     st = new_status or ""          # the row's own status is judged by the matrix, not by this record
     rd = new_read or row["read_by_pipeline"]
     ev = evidence or row.get("evidence", "")
-    if (st == "read" or new_read in ("yes", "in-progress")) and claude_blocked(row.get("url", "")):
+    if (st == "read" or new_read in ("yes", "in-progress")) and claude_blocked(row.get("url", "")) and not user_fetched(row["id"]):
         return "the host refuses Claude's agents (or is Overpass): not read by a session; hand it back as needs_user"
     if st == "read" and rd not in ("yes", "in-progress"):
         return f"read needs read_by_pipeline yes (installed) or in-progress (in a patch), not {rd!r}"

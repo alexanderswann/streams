@@ -1,0 +1,42 @@
+part,key,folder,url,names,any,n,ids,maps,title,pick,what
+1,falls_v2,us/usgs_falls_v2,https://www.sciencebase.gov/catalog/item/5e8d2b5982cee42d13466001,,geojson,1,US-ad23e691 US-6ab718f1,every map,USGS waterfalls and rapids,the .geojson file (about 9 MB),Waterfall heights and types
+1,nfhp,us/nfhp,https://www.sciencebase.gov/catalog/item/521519e0e4b06d85e095c50f,NFHAP2010_Community_Fish_Data\.gdb\.zip,,1,US-df0108a5,most maps,"National fish samples, 1990-2008",NFHAP2010_Community_Fish_Data.gdb.zip,"19,974 fish surveys, every species"
+1,se_brook,us/usgs_se_brook_trout,https://www.sciencebase.gov/catalog/item/6439af5dd34ee8d4ade231f8,SE_BKT_SampleCounts\.csv,,1,US-8be75e76,"North Georgia, Smokies, Western NC, Lexington","Brook trout counts, southern Appalachia",SE_BKT_SampleCounts.csv (1 MB),"Brook trout counts at 745 sites, 1958-2021"
+1,uw_species,wy/uw_stream_species,https://www.sciencebase.gov/catalog/item/6644dcf4d34e1955f5a42a13,StreamSpeciesDataset.*\.csv,xml,2,WY-c09d84b2,Jackson,Wyoming stream fish,2 files: StreamSpeciesDataset_v1_1_3_edited.csv (32 MB) and the metadata .xml,"40,490 fish surveys"
+1,snake_fish,wy/usgs_upper_snake_yoy_cutthroat_2021_23,https://www.sciencebase.gov/catalog/item/67586e64d34ebb495ab0181c,(?i).*fish.*\.csv,,1,WY-00b74d29,Jackson,Upper Snake cutthroat sampling,the fish sampling .csv (2 MB); take the temperature and springs .csv files too,"22,363 young cutthroat records"
+1,nc_genetics,nc/brook-genetics,https://www.sciencebase.gov/catalog/item/5a6795dbe4b06e28e9c56af5,,csv,1,NC-c4f7ff4e,"Western NC, Smokies",Wild brook trout in North Carolina,the .csv file,406 wild brook trout populations
+1,snp_pools,va/usgs_snp_bkt_pools,https://www.sciencebase.gov/catalog/item/647627ccd34e4e58932d9d55,,csv,1,US-ea83bbd8,Lexington,Shenandoah brook trout by pool,the .csv file,771 brook trout counts in two park streams
+1,shen_valley,va/usgs_shen_valley,https://www.sciencebase.gov/catalog/item/63f53ef9d34efa0476b04ecd,(?i).*(reachinfo|fishcatch)\.csv,,2,US-ea83bbd8,Lexington,Shenandoah Valley stream fish,2 files: the ones ending in reachinfo.csv and fishcatch.csv,"Fish at 30 valley streams, 2021"
+2,wwd_ca,ca/wwd,https://www.worldwaterfalldatabase.com/api/United-States/California/getKMZ,,kmz,1,US-d52cba76,CA,California,,
+2,wwd_ct,ct/wwd,https://www.worldwaterfalldatabase.com/api/United-States/Connecticut/getKMZ,,kmz,1,US-d52cba76,CT,Connecticut,,
+2,wwd_de,de/wwd,https://www.worldwaterfalldatabase.com/api/United-States/Delaware/getKMZ,,kmz,1,US-d52cba76,DE,Delaware,,
+2,wwd_ga,ga/wwd,https://www.worldwaterfalldatabase.com/api/United-States/Georgia/getKMZ,,kmz,1,US-d52cba76,GA,Georgia,,
+2,wwd_id,id/wwd,https://www.worldwaterfalldatabase.com/api/United-States/Idaho/getKMZ,,kmz,1,US-d52cba76,ID,Idaho,,
+2,wwd_md,md/wwd,https://www.worldwaterfalldatabase.com/api/United-States/Maryland/getKMZ,,kmz,1,US-d52cba76,MD,Maryland,,
+2,wwd_ma,ma/wwd,https://www.worldwaterfalldatabase.com/api/United-States/Massachusetts/getKMZ,,kmz,1,US-d52cba76,MA,Massachusetts,,
+2,wwd_nj,nj/wwd,https://www.worldwaterfalldatabase.com/api/United-States/New-Jersey/getKMZ,,kmz,1,US-d52cba76,NJ,New Jersey,,
+2,wwd_nc,nc/wwd,https://www.worldwaterfalldatabase.com/api/United-States/North-Carolina/getKMZ,,kmz,1,US-d52cba76,NC,North Carolina,,
+2,wwd_or,or/wwd,https://www.worldwaterfalldatabase.com/api/United-States/Oregon/getKMZ,,kmz,1,US-d52cba76,OR,Oregon,,
+2,wwd_pa,pa/wwd,https://www.worldwaterfalldatabase.com/api/United-States/Pennsylvania/getKMZ,,kmz,1,US-d52cba76,PA,Pennsylvania,,
+2,wwd_ri,ri/wwd,https://www.worldwaterfalldatabase.com/api/United-States/Rhode-Island/getKMZ,,kmz,1,US-d52cba76,RI,Rhode Island,,
+2,wwd_sc,sc/wwd,https://www.worldwaterfalldatabase.com/api/United-States/South-Carolina/getKMZ,,kmz,1,US-d52cba76,SC,South Carolina,,
+2,wwd_tn,tn/wwd,https://www.worldwaterfalldatabase.com/api/United-States/Tennessee/getKMZ,,kmz,1,US-d52cba76,TN,Tennessee,,
+2,wwd_vt,vt/wwd,https://www.worldwaterfalldatabase.com/api/United-States/Vermont/getKMZ,,kmz,1,US-d52cba76,VT,Vermont,,
+2,wwd_va,va/wwd,https://www.worldwaterfalldatabase.com/api/United-States/Virginia/getKMZ,,kmz,1,US-d52cba76,VA,Virginia,,
+2,wwd_wa,wa/wwd,https://www.worldwaterfalldatabase.com/api/United-States/Washington/getKMZ,,kmz,1,US-d52cba76,WA,Washington,,
+2,wwd_wv,wv/wwd,https://www.worldwaterfalldatabase.com/api/United-States/West-Virginia/getKMZ,,kmz,1,US-d52cba76,WV,West Virginia,,
+2,wwd_wy,wy/wwd,https://www.worldwaterfalldatabase.com/api/United-States/Wyoming/getKMZ,,kmz,1,US-d52cba76,WY,Wyoming,,
+3,flowper_2019,us/flowper_2019,https://www.sciencebase.gov/catalog/item/5edd08c982ce7e579c6e48db,FLOwPER_2019_shpfile\.zip,,1,US-3cd67ab0 US-7f94ff2d,"Oregon Cascades, Jackson",Flow sightings 2019,FLOwPER_2019_shpfile.zip,
+3,flowper_2020,us/flowper_2020,https://www.sciencebase.gov/catalog/item/61b79dddd34e78124560f8d5,FLOwPER_2020_Data_shapefile\.zip,,1,US-3cd67ab0 US-7f94ff2d,"Oregon Cascades, Jackson",Flow sightings 2020,FLOwPER_2020_Data_shapefile.zip,
+3,flowper_2021,us/flowper_2021,https://www.sciencebase.gov/catalog/item/6627e820d34ea70bd5f033f9,FLOwPER_2021_Data\.zip,,1,US-3cd67ab0 US-7f94ff2d,"Oregon Cascades, Jackson",Flow sightings 2021,FLOwPER_2021_Data.zip,
+3,flowper_2022,us/flowper_2022,https://www.sciencebase.gov/catalog/item/678fd928d34e28977994d0aa,FLOwPER_2022_Data\.zip,,1,US-3cd67ab0 US-7f94ff2d,"Oregon Cascades, Jackson",Flow sightings 2022,FLOwPER_2022_Data.zip,
+3,flowper_2023,us/flowper_2023,https://www.sciencebase.gov/catalog/item/67e1d064d34ee7f142216699,FLOwPER_2023_Data\.zip,,1,US-3cd67ab0 US-7f94ff2d,"Oregon Cascades, Jackson",Flow sightings 2023,FLOwPER_2023_Data.zip,
+3,flowper_pct,us/flowper_pct,https://www.sciencebase.gov/catalog/item/688b9d82d4be0271c0376d40,PCT_FLOwPER\.zip,,1,US-018adc34,"Oregon Cascades, LA, Sierra, Shasta",Pacific Crest Trail water reports,PCT_FLOwPER.zip,
+3,flowper_compiled,us/flowper_compiled,https://www.sciencebase.gov/catalog/item/66fae0cad34e6d68f514c570,FLOwPER_scPDSI_vector\.zip,,1,,"Oregon Cascades, Jackson",Flow sightings with drought index,FLOwPER_scPDSI_vector.zip,
+3,prosper_obs,us/prosper_obs,https://www.sciencebase.gov/catalog/item/5a0f338de4b09af898d099b9,StreamflowPermObs\.zip,,1,US-5d0878db,"Oregon Cascades, Jackson",Northwest wet/dry sightings,StreamflowPermObs.zip,
+3,headwater_ys,wy/headwater_ys,https://www.sciencebase.gov/catalog/item/67cb11c8d34ed37377098326,Yellowstone_and_Snake_streamflow_stream_temperature\.csv,,1,WY-a81e90e2 WY-1e9abb86,Jackson,Headwater flow and temperature near Jackson,Yellowstone_and_Snake_streamflow_stream_temperature.csv (60 MB),
+4,vt_insects,vt/bbd9ed69,https://ipt.vtatlasoflife.org/archive.do?r=vt_dec_aquatic,dwca-vt_dec_aquatic.*\.zip,,1,VT-bbd9ed69,Central Vermont,Vermont stream insects,downloads by itself (.zip),
+4,roanoke,va/e8127b52,https://www.sciencebase.gov/catalog/item/67fe65fed4be02350c2605d7,dataset\.[12]_(benthic_macroinvertebrate_counts|station_information)\.csv,,2,VA-e8127b52,Lexington,Roanoke stream insects,"2 files: dataset.1_station_information.csv, dataset.2_benthic_macroinvertebrate_counts.csv",
+4,sesqa,us/7d3232be,https://www.sciencebase.gov/catalog/item/5aff1b0be4b0da30c1bfd4e8,SESQA_(Invertebrates|SiteInfo)\.csv,,2,US-7d3232be,"North Georgia, Smokies, Western NC, Lexington",Southeast stream insects,"2 files: SESQA_Invertebrates.csv, SESQA_SiteInfo.csv",
+4,chester,pa/41c89d27,https://www.sciencebase.gov/catalog/item/64304ffad34ee8d4add5bb61,1998_2021_Benthic_Macro_Data\.txt,,1,PA-41c89d27,SE Pennsylvania,Chester County stream insects,1998_2021_Benthic_Macro_Data.txt,
+4,whis,ca/1638cfe2,https://www.sciencebase.gov/catalog/item/6089dbcbd34ef6cfc4a88f58,WHIS[ _+]2020_(Benthic[ _+]Invertebrate[ _+]Data|Site[ _+]Information)\.csv,,2,CA-1638cfe2,Shasta,Whiskeytown stream insects,"2 files: WHIS 2020_Benthic Invertebrate Data.csv, WHIS 2020_Site Information.csv",

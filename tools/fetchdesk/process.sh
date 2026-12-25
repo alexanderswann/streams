@@ -11,3 +11,4 @@ cd $HERE || exit 1
 echo "== filing new downloads";  $PY watch.py   || exit 1
 echo "== arrivals and decisions"; $PY process.py || exit 1
 echo "== desk";                    $PY desk.py "$@"
+$PY start.py

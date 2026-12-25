@@ -160,3 +160,38 @@ def read_arrivals():
     if not os.path.exists(ARRIVALS):
         return []
     return list(csv.DictReader(open(ARRIVALS, encoding="utf-8")))
+
+
+# ---- the downloads the build already has a reader for (ready.csv): a file goes to the folder its reader looks in
+def ready():
+    with open(os.path.join(HERE, "ready.csv"), newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def _item(u):
+    """What names a source in an address: a ScienceBase item id (its page and its file addresses differ), else host+path (+ query)."""
+    m = re.search(r"sciencebase\.gov/catalog/(?:item|file/get)/([0-9a-f]{24})", u or "")
+    return m.group(1) if m else norm_url(u) + "?" + urlparse(u or "").query
+
+
+def match_ready(fn, froms, rows):
+    """The ready.csv row a downloaded file belongs to, else None. `names` (a pattern of the file's own name) counts when the
+    file came from the row's host, or when the browser recorded no address; `any` (a file type) only when it came from
+    the row's own page. A browser's " (1)" before the extension is ignored."""
+    name = re.sub(r" ?\(\d+\)(?=\.[A-Za-z0-9.]+$)", "", fn)
+    items, hosts = {_item(u) for u in froms}, {norm_url(u).split("/")[0] for u in froms}
+    for r in rows:
+        here = _item(r["url"]) in items
+        if r["any"] and here and name.lower().endswith("." + r["any"]):
+            return r
+        generic = r["names"].startswith("(?i).*")         # (a pattern any file could fit: only from the row's own page)
+        if r["names"] and re.fullmatch(r["names"], name) and (here or (not generic and (not froms or norm_url(r["url"]).split("/")[0] in hosts))):
+            return r
+    return None
+
+
+def arrived(r):
+    """Whether all the files a ready.csv row needs (n) are in its reader's folder: those its pattern or type names."""
+    d = os.path.join(FETCHED, r["folder"])
+    return os.path.isdir(d) and sum(1 for f in os.listdir(d) if (r["names"] and re.fullmatch(r["names"], f)) or
+                                    (r["any"] and f.lower().endswith("." + r["any"]))) >= int(r["n"])

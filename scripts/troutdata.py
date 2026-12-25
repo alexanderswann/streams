@@ -2703,7 +2703,7 @@ def _or_more():
     return [], []
 
 
-NC_BKT_GENETICS = f"{userfiles.ROOT}/NC/brook-genetics"
+NC_BKT_GENETICS = userfiles.folder("NC", "brook-genetics")
 def _nc_genetics():
     """North Carolina: 406 wild brook trout populations sampled for genetics, 1998-2016 (NCWRC and USGS; ScienceBase
     item 5a6795dbe4b06e28e9c56af5, whose robots.txt bars Claude's agents: the user saves its CSV in NC_BKT_GENETICS
@@ -3705,7 +3705,7 @@ def _nc_dated():
     dates up to today, each water on NHD's lines of its name in its county. The report's PDF runs some words together
     ("LINVILLERIVER"): a name is matched to NHD's spelling without spaces."""
     # (ncpaws.org's robots.txt refuses Claude's agents by name: read from the file the user saves)
-    fs = sorted(glob.glob(f"{userfiles.ROOT}/NC/stocking-schedule/*.pdf"), key=os.path.getmtime)
+    fs = sorted(glob.glob(f"{userfiles.folder('NC', 'stocking-schedule')}/*.pdf"), key=os.path.getmtime)
     if not fs:
         return []
     import pypdf

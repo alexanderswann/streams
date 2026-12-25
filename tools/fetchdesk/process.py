@@ -47,6 +47,15 @@ def main(merge=True):
             continue
         ids = a["ids"].split()
         name = os.path.basename(a["dest"])
+        if a["how"] == "ready":                 # a build step reads it: its row is read once all of its files are here
+            report.append(f"ready  {os.path.relpath(a['dest'], C.FETCHED)}")
+            for i in ids:
+                need = [r for r in C.ready() if i in r["ids"].split()]
+                if i in I and I[i]["status"] == "needs_user" and all(C.arrived(r) for r in need):
+                    got = "; ".join(f"{os.path.relpath(x['dest'], C.FETCHED)} ({x['when'][:10]}, {x['bytes']} bytes, sha256 {x['sha256'][:16]})"
+                                    for x in arr if x["how"] == "ready" and i in x["ids"].split())
+                    status[i] = ("read", "in-progress", f"fetched by the user, read by the build at each map's next rebuild: {got}")
+            continue
         ext = os.path.splitext(name)[1].lower()
         for i in ids:
             r = I.get(i)
@@ -86,6 +95,8 @@ def main(merge=True):
         if merge:
             py = os.environ.get("FD_PYTHON") or sys.executable
             p = subprocess.run([py, os.path.join(C.REPO, "audit", "scripts", "inventory_merge.py"), STATUS], capture_output=True, text=True, cwd=C.REPO)
+            if p.returncode:                    # the arrivals stay unprocessed, so the next run does them again
+                sys.exit(f"fetch desk process: the inventory was not changed (inventory_merge.py failed): {p.stderr.strip()[-400:]}")
             report.append((p.stdout.strip().splitlines() or [p.stderr.strip()[-200:]])[-1])
     if reader:
         new = not os.path.exists(READER)

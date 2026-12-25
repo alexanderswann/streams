@@ -6,3 +6,10 @@ they found nothing and its maps lacked what the Mac's show)."""
 import os
 
 ROOT = os.environ.get("USER_FETCHED") or os.path.expanduser("~/fishing-inbox/user-fetched")
+
+
+def folder(state, *rest):
+    """<ROOT>/<state>/<rest...>, the state's folder taken in either case: the desk files under "nc", some readers say "NC",
+    and only the Mac's disk takes the two for one (2026-12-25)."""
+    ds = [os.path.join(ROOT, s, *rest) for s in dict.fromkeys((state, state.lower(), state.upper()))]
+    return next((d for d in ds if os.path.isdir(d)), ds[0])

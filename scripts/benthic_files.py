@@ -41,7 +41,7 @@ def by_hand(row_id, names, p):
     raises when there is none."""
     state, key = row_id.split("-", 1)
     for n in names:
-        q = os.path.join(HAND, state, key, n)
+        q = os.path.join(userfiles.folder(state, key), n)
         if os.path.exists(q):
             shutil.copy(q, p)
             return
