@@ -175,6 +175,7 @@ def describe(e):
     of Vermont 1998, Otter Creek", "MARIS (state agency surveys) 2004, within 0.75 mi"."""
     lab = getattr(e, "label", None)
     if str(e.kind).startswith("GBIF record") and isinstance(lab, str) and lab:     # its dataset and year
+        lab = re.sub(r"^iNaturalist\D*?(\d{4})\b[^:]*", r"iNaturalist sighting \1", lab)
         water = f", {e.water}" if isinstance(getattr(e, "water", None), str) and e.water else ""
         return re.sub(r":.*$", "", lab) + water + (", within 0.75 mi" if e.kind in NEAR_ONLY else "")
     src = SOURCE.get(e.kind, e.kind)

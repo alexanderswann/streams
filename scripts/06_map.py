@@ -1668,17 +1668,34 @@ def species_code(found, water):
 # "reported nearby" along connected water like the record's own (spread.walk: up to a dam, a 20 ft fall or a 5x size
 # change, down to a dam, a 5x size or a 3.6 F temperature change, 6.2 mi at most), in "spn": the species' code, the
 # record (LBL["sprec"]) and how far up or down ("N:12:d4"). Beyond that nothing: a species no record names is not shown
-import spread
-_rec, _tk, _rec_from = [], set(), []
+import spread, gbiffish, maplakes
+_rec, _tk, _rec_from, _sal = [], set(), [], None
+_COARSE = next(iter(spread.NEAR_ONLY))      # the kind reported nearby only
 for n_ in ("trout_evidence", "salmon_evidence"):
     x_ = ctx(n_)
     if x_ is not None:
         x_ = x_.to_crs(CRS)
         if n_ == "trout_evidence":
             _tk = set(x_.kind)      # the kinds of the trout records (below: fish_evidence's of these kinds are in them)
+        else:
+            _sal = x_       # every salmon record, a lake's too (below: what GBIF's copy need not add)
+            # GBIF's records at a point rounded to 0.01 degree say the water only to about 0.7 mi: nearby, never on a
+            # reach, never a lake's (Jackson's 186 MARIS whitefish at one such point were a lake's by 99 m, and in no
+            # popup)
+            o_ = x_.geometry.to_crs(4326)
+            r_ = x_.kind.isin(["iNaturalist", "GBIF record"]).values & gbiffish.rounded(o_.y, o_.x)
+            x_ = x_.assign(kind=np.where(r_, _COARSE, x_.kind), lake=x_.lake.astype(bool).values & ~r_)
         x_ = x_[~x_.lake.astype(bool) & x_.trout.astype(bool)]
         _rec.append(x_.assign(place=None, wild_brook=x_["wild_brook"] if "wild_brook" in x_ else False))
         _rec_from.append(n_)
+# a sighting left to a lake whose popup doesn't have it: on the creek where one is nearer than the lake, nearby where that
+# lake isn't drawn (maplakes.sightings; the lakes' own: maplakes.load)
+_sg = maplakes.sightings(done)
+if _sg is not None and len(_sg):
+    print(f"sightings beside a lake that no lake's records have: {_sg.home.value_counts().to_dict()}")
+    _sg = _sg[_sg.home != "lake"].to_crs(CRS)
+    _rec.append(_sg.assign(kind=np.where(_sg.home.eq("nearby"), _COARSE, _sg.kind), lake=False, place=None,
+                           wild_brook=False).drop(columns="home"))
 _here, _near, LBL["sprec"] = {}, {}, []
 # the records of species the maps show (fishspecies.shown: the salmonids; 11_context.py's fish_evidence stores every
 # species) that aren't trout records already join the trout's tiers: shown, never scored (GBIF's: the agencies' surveys
@@ -1687,7 +1704,7 @@ _here, _near, LBL["sprec"] = {}, {}, []
 # iNaturalist's sightings) is there only in part: of a survey site's samples the trout records keep the latest with
 # trout, so a species only an older sample found there (brown in 2010, rainbow alone since) joins here from
 # fish_evidence.gpkg (fish_recall, w_nc, 2026-12-17). Of GBIF's, the salmon, steelhead and char (and Oncorhynchus nerka) are the
-# salmon records' (salmon_evidence), and iNaturalist's rainbow, brown, brook trout and cutthroat come from its own API
+# salmon records' (salmon_evidence) where those have them, and iNaturalist's rainbow, brown, brook trout and cutthroat come from its own API
 import fishspecies
 _fev = ctx("fish_evidence")
 _API4, _SAL = {"rainbow", "brown", "brook", "cutthroat"}, set(troutspecies.ADDED) | {"nerka"}
@@ -1709,6 +1726,18 @@ def _in_api(pt, k):
         return False
     i_ = _api.sindex.query(pt, predicate="dwithin", distance=20)
     return any(k & _api.spp.iat[i] for i in i_)
+# ... nor do the salmon records hold every one GBIF serves: none good only to 500 m or worse, none newer than their
+# download (kenai_test, 2026-12-25: a pink salmon of 2026). One of theirs within 20 m is "there already"
+_form = lambda s: s | ({"sockeye", "kokanee"} if s & {"sockeye", "kokanee"} else set())
+_sal_spp = [_form(troutspecies.named(str(l_))) for l_ in _sal.label] if _sal is not None else []
+def _in_salmon(pt, k):
+    if _sal is None or not len(_sal):
+        return False
+    return any(_form(k) & _sal_spp[i] for i in _sal.sindex.query(pt, predicate="dwithin", distance=20))
+# a record that says only Oncorhynchus nerka: sockeye within 1.5 km of a sockeye water, kokanee elsewhere, as 11_context.py
+_sockw = s_ll[s_ll.spp_water.fillna("").str.contains("sockeye")].to_crs(CRS) if "spp_water" in s_ll else s_ll.iloc[:0].to_crs(CRS)
+def _nerka(pt):
+    return "sockeye salmon" if len(_sockw) and len(_sockw.sindex.query(pt, predicate="dwithin", distance=1500)) else "kokanee salmon"
 def _shown_of(kind, species, year, pt):
     if kind in _tk and not kind.endswith(" survey"):
         return []
@@ -1722,14 +1751,17 @@ def _shown_of(kind, species, year, pt):
         if kind in _tk and sk_ and all(_have.get((kind, round(pt.x), round(pt.y), z), -1) >= y_ for z in sk_):
             continue
         if kind.startswith("GBIF record") or kind == "iNaturalist (GBIF)":
-            if k & _SAL or (kind == "iNaturalist (GBIF)" and k & _API4 and _in_api(pt, k)):
+            if (k & _SAL and _in_salmon(pt, k)) or \
+                    (kind == "iNaturalist (GBIF)" and k & _API4 and _in_api(pt, k)):
                 continue
+            x = _nerka(pt) if k & {"sockeye", "kokanee"} else x
         out.append(x)
     return out
 if _fev is not None and len(_fev):
     _gt = _fev.to_crs(CRS)
     _gs = [_shown_of(*v_) for v_ in zip(_gt.kind, _gt.species, _gt.year, _gt.geometry)]
     _gt, _gs = _gt[[bool(x_) for x_ in _gs]], [x_ for x_ in _gs if x_]
+    print(f"fish records only fish_evidence has: {_gt.kind.value_counts().to_dict()}")
     if len(_gt):
         _rec.append(_gt.assign(trout=True, lake=False, wild_brook=False, place=None,
                                label=[f"{l_}: {', '.join(s_)}" for l_, s_ in zip(_gt.label, _gs)]))
