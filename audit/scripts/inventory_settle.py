@@ -13,6 +13,11 @@ Proof (all read, never written):
              read | partial | not   whether the downloaded file or page is the source
              address                the row's address and the registry's are the same source, and why
              more                   the row's address was read, but its entry names other sources that were not
+  copies   audit/inventory/copies.csv, made by hand: which table of a map, or which kept copy, holds the row's source
+           (troutdata.py's stock tables name the source of every row; netfetch.py keeps each download's last good copy
+           under the name its reader gives the source; some readers write a catalogue of what they asked); the counts are
+           taken from the maps' own files at each run, and every map the row covers must have it. An empty file is no
+           proof; an empty answer of the server itself is one. `rest`: what the reader leaves out: the row stays partial
   readers  the other readers' own records (inventory_readers.py), by the address they read
 
 What counts as read, unit by unit (a unit is a layer, a table, an image service or a file; a row needs all of its units
@@ -33,7 +38,7 @@ reader's claim, and what is missing), DIR/contradicted.csv (rows counted as read
 DIR/ask_services.txt, DIR/ask_items.txt, DIR/ask_counts.txt (questions for inventory_ask.py; run it, then this again).
 Then: .venv/bin/python audit/scripts/inventory_merge.py --dry DIR/settled.csv
 """
-import argparse, collections, csv, datetime as dt, glob, json, os, re, sqlite3, sys
+import argparse, collections, csv, datetime as dt, glob, gzip, json, os, re, sqlite3, sys
 from dataclasses import dataclass, field
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -51,6 +56,59 @@ ITEM = re.compile(r"(?i)(?:item\.html\?id=|/items/|/maps/|[?&](?:id|webmap|appid
 DS = re.compile(r"(?i)\[?\bds(\d{1,4})\b")
 
 # ---------------------------------------------------------------------------------------------- what was read
+
+
+def day_of(p):
+    return dt.date.fromtimestamp(os.path.getmtime(p)).isoformat()
+
+
+def stock_table(p):
+    """({(source, year, program): rows}, day written) of a map's stock_*.csv or stock_list.gpkg (troutdata.py)."""
+    n = collections.Counter()
+    if p.endswith(".gpkg"):
+        c = sqlite3.connect(f"file:{p}?mode=ro&immutable=1", uri=True)
+        n.update({(src, "", ""): m for src, m in c.execute("select source, count(*) from stock_list group by 1")})
+        c.close()
+    else:
+        with open(p, newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                n[(r["source"], r.get("year") or "", r.get("program") or "")] += 1
+    return n, day_of(p)
+
+
+def longest(x):
+    """How many records a kept answer holds: its list, or the longest list one or two steps inside it."""
+    if isinstance(x, list):
+        return len(x)
+    if isinstance(x, dict):
+        return max([longest(v) for v in x.values() if isinstance(v, (list, dict))] or [0])
+    return 0
+
+
+def kept_copy(p):
+    with gzip.open(p, "rt") as f:
+        j = json.load(f)
+    return longest(j["data"]), str(j["fetched"])[:10]
+
+
+def catalogue(p):
+    with open(p, newline="", encoding="utf-8") as f:
+        return {r["slug"]: r for r in csv.DictReader(f)}, ""
+
+
+def count_file(p):
+    """(records, day) of a file a step keeps beside a map: a GeoPackage's features, a table's rows, a JSON list."""
+    if p.endswith(".gpkg"):
+        c = sqlite3.connect(f"file:{p}?mode=ro&immutable=1", uri=True)
+        n = sum(c.execute(f'select count(*) from "{t}"').fetchone()[0] for t, in c.execute("select table_name from gpkg_contents").fetchall())
+        c.close()
+    elif p.endswith(".json"):
+        with open(p, encoding="utf-8") as f:
+            n = longest(json.load(f))
+    else:
+        with gzip.open(p, "rt", newline="", encoding="utf-8") if p.endswith(".gz") else open(p, newline="", encoding="utf-8", errors="replace") as f:
+            n = sum(1 for _ in (f if p.endswith(".txt") else csv.reader(f))) - (not p.endswith(".txt"))
+    return n, day_of(p)
 
 
 def leaves(listing):
@@ -181,12 +239,61 @@ class Data:
         self.counts = ask.load("counts", answers)
         self.images, self.portals = ask.load("images", answers), ask.load("portals", answers)
         self.files = {r["id"]: r for r in rd(os.path.join(answers or ask.ANSWERS, "files.csv"))}
+        self.copies, self._tables, self._asked = collections.defaultdict(list), {}, {}
+        for r in rd(os.path.join(answers or ask.ANSWERS, "copies.csv")):
+            self.copies[r["id"]].append(r)
         self.boxes = {}
         self.ix, self.pages, self.log = readers.index(root, repo, store, cache=heads)
         for rid, rs in self.reg.items():                            # the manifests' lines, by the layer's address
             for r in rs:
                 if is_kind(r) == "layers":
                     self._lines(rid, r)
+
+    def copy(self, area, c):
+        """(rows, day) of a line of copies.csv on a map: what the map's own file holds of it. No day where it is not there."""
+        where, name = c["where"], c["name"]
+        if where == "asked":
+            return self.asked(area, name)
+        if where == "catalogue":                                    # a reader's own list of what it asked: "file#slug"
+            p, slug = name.split("#")
+            r = self._table(f"{self.root}/data/raw/{area}/_shared/{p}", catalogue)[0].get(slug) or {}
+            n = int(float(r.get("n_area") or r.get("n_kept") or 0))
+            asked = r.get("status") == "read" and n or r.get("status") == "no_overlap" and float(r.get("n_source") or 0) > 0
+            return (n, r["asof"]) if asked else (0, "")
+        if where == "copy":                                         # netfetch.py's last good copies; a name may end in *
+            ps = sorted(glob.glob(f"{self.root}/data/raw/{area}/_shared/netcache/{name}.json.gz"))
+            got = [self._table(p, kept_copy) for p in ps]
+            n = sum(n for n, _d in got)
+            return n, min(d for _n, d in got) if n else ""
+        if where == "file":
+            ps = sorted(glob.glob(f"{self.root}/{name.replace('{map}', area)}"))
+            got = [self._table(p, count_file) for p in ps]
+            n = sum(n for n, _d in got)
+            return n, min(d for _n, d in got) if n else ""
+        p = f"{self.root}/output/{area}/context/stock_{where}." + ("gpkg" if where == "list" else "csv")
+        rows, day = self._table(p, stock_table)
+        k, _, v = c["only"].partition("=")
+        n = sum(m for (src, y, prog), m in rows.items() if src == name and (not k or v == (y if k == "year" else prog)))
+        return n, day if n else ""
+
+    def asked(self, area, what):
+        """(features, day) of the last answer netfetch.py kept on a map for a source it names `what` in the copy itself:
+        an empty answer is an answer, kept with its day."""
+        if area not in self._asked:
+            ix = self._asked[area] = {}
+            for p in glob.glob(f"{self.root}/data/raw/{area}/_shared/netcache/*.json.gz"):
+                if re.match(r"(esri|land|feed|page)-", os.path.basename(p)):
+                    with gzip.open(p, "rt", encoding="utf-8") as f:
+                        m = re.match(r'\{"fetched": "[^"]*", "what": ("(?:[^"\\]|\\.)*")', f.read(500))
+                    if m:
+                        ix.setdefault(json.loads(m[1]), []).append(p)
+        got = [kept_copy(p) for p in self._asked[area].get(what, [])]
+        return (max(n for n, _d in got), max(d for _n, d in got)) if got else (0, "")
+
+    def _table(self, p, read):
+        if p not in self._tables:
+            self._tables[p] = read(p) if os.path.exists(p) else ({}, "")
+        return self._tables[p]
 
     def _lines(self, rid, r):
         """The units of a registry row's manifest lines, in the index."""
@@ -554,9 +661,38 @@ def doc_words(maps, pf, units, how):
             + (f"; read {ds[0]}" + (f" to {ds[-1]}" if ds[-1] != ds[0] else "") if ds else "") + (f"; {how}" if how else ""))
 
 
+def from_copies(d, row, maps):
+    """The verdict of a row of copies.csv: every line of it on every map, and nothing left out by hand."""
+    good, bad, rest = [], [], []
+    for c in d.copies[row["id"]]:
+        got = {a: d.copy(a, c) for a in maps}
+        have = {a: n for a, (n, day) in got.items() if day}
+        what = (f"'{c['name'].replace('data/raw/{map}/', '')}'" + (f" ({c['only'].replace('=', ' ')})" if c["only"] else "")
+                + {"copy": " in netfetch.py's kept copies", "file": "", "catalogue": "", "asked": " (its server's kept answer)"}.get(c["where"], f" in context/stock_{c['where']}"))
+        if have:
+            ns = sorted(set(have.values()))
+            each = f"{ns[0]:,} on each" if len(ns) == 1 and len(have) > 1 else ", ".join(f"{a} {n:,}" for a, n in have.items())
+            days = sorted({got[a][1] for a in have})
+            good.append(f"{what}: {each if len(have) > 1 and len(ns) == 1 else 'rows ' + each}"
+                        f"{' of ' + ' '.join(have) if len(have) > 1 and len(ns) == 1 else ''}, kept {days[0]}" + (f" to {days[-1]}" if days[-1] != days[0] else ""))
+        if len(have) < len(maps):
+            bad.append(f"{what} on {' '.join(a for a in maps if a not in have)}")
+        if c["rest"]:
+            rest.append(c["rest"])
+    if not good:
+        return "not", f"no row of it on any of its maps: {'; '.join(bad)}"
+    who = sorted({c.get("by") or "troutdata.py" for c in d.copies[row["id"]]})
+    says = f"read and kept by {' and '.join(who)}: {'; '.join(good)}"
+    if bad or rest:
+        return "partial", says + ". NOT READ: " + "; ".join(rest + ["no row of " + b for b in bad])
+    return "read", says
+
+
 def judge(d, row, maps):
     """(verdict, text) of a row: read | partial | not | unknown, and its evidence in words."""
     pf = Proof()
+    if d.copies.get(row["id"]):
+        return *from_copies(d, row, maps), pf
     stored_proof(d, row["id"], maps, pf)
     store_proof(d, row["id"], maps, pf)
     claimed = bool(pf.units or pf.notes)
@@ -753,7 +889,7 @@ def main():
             continue
         mine = "[checked 20" in r["evidence"]                      # settled by this script before: looked at again
         own = bool(d.reg.get(r["id"]) or d.sources(r["id"]) or mine)
-        if not own and not (addresses(r["url"])[0] or addresses(r["url"])[1] or r["id"] in d.files or ask.portal_pages(r["url"])
+        if not own and not (addresses(r["url"])[0] or addresses(r["url"])[1] or r["id"] in d.files or r["id"] in d.copies or ask.portal_pages(r["url"])
                             or r["id"] in d.ix.rowdocs or any(readers.page_key(u.rstrip(").")) in kept for u in re.findall(r"https?://[^\s;,<>\"]+", r["url"]))):
             continue
         r["_states"], r["_maps"] = cm._covers(r, names)

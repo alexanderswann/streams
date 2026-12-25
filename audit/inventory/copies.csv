@@ -1,0 +1,232 @@
+id,where,only,name,rest,by
+CA-276238d4,plans,,CDFW fish hatcheries,the hatcheries' own pages and the Strategic Plan for Trout that the entry names too,
+CA-56e1d39f,events,,CDFW translocation events,,
+CA-7c352339,list,,CDFW's provisional stocking document,,
+CA-c862cf0c,plans,,CDFW planting locations by week (ds2897),,
+CA-d3beded3,plans,,CDFW recently stocked waters (ds778),,
+CA-def7c929,events,,CDFW anadromous production releases (xlsx),the historical releases of 1/4/2001-4/3/2018 (the rows kept begin 2018-02-11),
+CT-0ac493f9,plans,,CT DEEP trout stocking maps (list of mapped waters),the maps themselves (124 PDFs with the stocked stretches drawn on them),
+CT-35b1159a,plans,,CT DEEP annual stocking report 2019,"the other years' reports (2016-2018, 2020, 2021, 2023, 2024)",
+CT-5007cc6d,plans,,CT DEEP fisheries stocking sites (stops),,
+CT-be80c4a2,plans,,CT DEEP annual stocking report 2025,,
+CT-ffdcfae7,events,,CT DEEP stocking survey (spring 2021),,
+DE-0c53ff0c,plans,,DNREC fish stocking program page,,
+DE-3e596018,plans,,Delaware fishing licences and trout stamps (data.delaware.gov),,
+DE-4c9eeac4,plans,,DNREC 2026 tentative trout stocking schedule,,
+DE-65ae5568,plans,,news.delaware.gov (DNREC) trout posts,,
+GA-0b51f58d,plans,year=2026,GA WRD's trout stocking frequencies,,
+GA-5556d75d,plans,year=2024,GA WRD's trout stocking frequencies,,
+GA-5556d75d,plans,year=2025,GA WRD's trout stocking frequencies,,
+GA-719a75b0,plans,,GA WRD hatchery points,,
+GA-9149f5d8,events,,GA WRD's weekly stocking reports (per water),,
+GA-9149f5d8,events,,GA WRD's weekly stocking reports (Internet Archive copies),,
+GA-cc0231a5,plans,,USFWS Chattahoochee Forest NFH page,,
+GA-f79d5dd8,plans,,Georgia walleye fishing and stocking information,,
+ID-288ac5a5,plans,,IDFG fish hatcheries,,
+ID-3054e263,plans,,IDFG statewide trout stocking highlights (November 2026),the other months' articles,
+ID-4a4c2633,events,,IDFG fishing planner stocking (all records),,
+ID-cecd56c3,plans,,IDFG fishing planner stocking page,the regional stocking news,
+MA-3076db40,plans,,MassWildlife trout stocking waterbodies,the polygons of the stocked lakes and stream reaches (layer 0: 566),
+MA-3da846ad,plans,,MassWildlife trout stocking planning: waterbody centroids,,
+MA-47f8d747,events,,MassWildlife stocking waterbodies (joined view),the waters not planned this season (126 of its 553 are kept),
+MA-8099ce47,events,,MassWildlife's trout stocking report (per water),,
+MA-e1eea11c,plans,,MassWildlife installations,,
+MD-181030c5,events,,MD DNR trout stocking activities (points: latest per location),,
+MD-181030c5,events,,MD DNR trout stocking activities (lines: latest per location),,
+MD-4378f6ab,events,,"MD DNR trout stocking page (waters and numbers, no dates)",the ArcGIS experience the entry names beside the table,
+MD-71ea10e6,plans,,MD DNR fish hatcheries,,
+MD-86456579,plans,,MD DNR hatchery accomplishments page,the monthly freshwater reports,
+MD-a461976b,events,,MD DNR spring monthly stocking schedule,the fall summary,
+MD-a461976b,plans,,MD DNR spring put-and-take summary PDF,,
+MD-c8e1b2c8,events,,Maryland DNR's trout stockings (per water),,
+MD-cd0fc116,plans,,MD DNR GovDelivery stocking bulletin,the bulletins of which the Internet Archive has no copy (the account lists none),
+MD-cd0fc116,events,,MD DNR stocking bulletins (Internet Archive copies and live),,
+NC-05346d07,plans,,"NCWRC hatcheries, depots and education centers",,
+NC-173ca6b4,events,,NCWRC's winter trout stocking schedule (small impoundments),every winter but 2024's (its other years' PDFs answer 404),
+NC-2f8e1760,plans,,NC stocking page: cherokee,,
+NC-322ad79e,plans,,NCWRC warmwater stocking summary,,
+NC-3737ae72,plans,,Primary Stocking Locations service,,
+NC-3d21819c,events,,NCWRC's warmwater stocking list by district (2026 requests),,
+NC-3ee89a9a,plans,,NC stocking page: landing,,
+NC-3ee89a9a,plans,,NC stocking page: renovation,,
+NC-92e06d8d,events,,NCWRC's delayed harvest schedule,,
+OR-0b3a80f0,list,,ODFW's stocking schedule,,
+OR-1d5c7654,plans,,ODFW fishing report page,"the reports: the page kept is 2 lines, its reports load by script",
+OR-377e9e27,plans,,ODFW hatchery and hatchery facilities,,
+OR-b55c513e,plans,,Oregon aquaculture and hatchery facilities (2014),,
+OR-c90e7010,plans,,Columbia basin anadromous fish hatcheries and salmon recovery base features,,
+OR-d11c81a8,plans,,ODFW fish propagation annual report 2025,the reports of 2005-2024,
+PA-06397520,plans,,PFBC stocked trout waters (flowing),,
+PA-1da2b85e,plans,program=Keystone Select stocked trout water,PFBC map services,,
+PA-29e455af,events,,PFBC's stocking schedule,,
+PA-2c12e295,plans,,PFBC wwsummary,,
+PA-39d5734f,plans,,PFBC stocked trout water bodies (points),,
+PA-3aef4e4a,plans,,PFBC hatcheries (Penn State item),,
+PA-3de0d0f6,events,,PFBC's warmwater and coolwater stocking history,,
+PA-3e9b2700,events,,PFBC's warmwater and coolwater stockings (this year),,
+PA-59e76215,events,,PFBC's fingerling trout stocking schedule,,
+PA-5f91191d,plans,,PFBC changes,,
+PA-60ed4e2d,plans,,PFBC TroutStocked2024,,
+PA-60ed4e2d,plans,,PFBC TroutStocked2025,,
+PA-7c94a7a8,plans,program=cooperative nursery,PFBC map services,the Cooperative Nursery Stream Section Map,
+PA-868d2777,plans,program=stocked trout water,PFBC map services,,
+PA-868d2777,plans,program=stocked trout water (point),PFBC map services,,
+PA-868d2777,plans,program=stocked trout lake or pond,PFBC map services,,
+PA-ae0e844d,plans,,PFBC trout stocked sections 2024,,
+PA-cb31dae2,plans,,PFBC best fishing waters (statewide),,
+PA-d6e94ff3,plans,,PFBC factsheet,the annual reports' stocking pages,
+RI-ec073037,plans,,RIDEM designated trout waters page,,
+RI-f63be52d,list,,RIDEM's trout-stocked rivers,the layer's other rivers: only those with Trout = 'Yes' are asked for,
+SC-73409a2d,plans,,SCDNR Walhalla hatchery stocking page,,
+SC-ac48009d,plans,,SCDNR trout stocking summary,,
+SC-ac48009d,events,,SCDNR's weekly trout stocking summary (per water),,
+TN-0cfa317e,plans,,TWRA lake sturgeon stockings (sheet),,
+TN-27e592c2,events,,TWRA's trout stocking report,,
+TN-3b5d518e,events,,TWRA lake sturgeon stocking database,,
+TN-3b5d518e,events,,TWRA alligator gar stocking,,
+TN-3d2e0589,plans,,TWRA fish hatcheries,,
+TN-41b62755,events,,TWRA's trout stocking schedule,,
+TN-6b9d8f71,events,,TWRA stocked trout sites (March 2016),,
+TN-8009dba4,events,,TWRA's warmwater stocking report 2022,,
+TN-8009dba4,events,,TWRA's warmwater stocking report 2023,,
+TN-8009dba4,events,,TWRA's warmwater stocking report 2024,,
+TN-8009dba4,events,,TWRA's warmwater stocking report 2025,,
+TN-d3760ebb,plans,,TWRA Trout-Stocking-Schedule-Complete (Internet Archive 20250902),the tailwater and reservoir schedule PDFs (404 and no archive copy),
+TN-d3760ebb,plans,,TWRA Coldwater-Trout_Stocking-Schedule (Internet Archive 20240825),,
+TN-d3760ebb,plans,,TWRA winter-trout-schedule (Internet Archive 20241013),,
+TN-fb2f4cfd,plans,,USFWS Dale Hollow NFH page,the Erwin hatchery's page,
+US-e0dd56d9,plans,,USFWS 2023 state aquatic species distribution (hatchery releases),the 2022 and 2023 distribution reports by hatchery,
+VA-0616a0de,notices,,Virginia DWR's alerts,,
+VA-0fa9e4b8,plans,,VA DWR managed trout streams (VAFWIS 2025),,
+VA-145191c2,plans,,Virginia DWR's walleye and saugeye stocking,the species management plans the entry names too,
+VA-42384c69,plans,,Virginia DWR's urban program waters,the 8th of the 8 lakes the entry names (7 rows are kept),
+VA-4c9328ea,events,,Virginia DWR's daily stocking schedule (per water),,
+VA-50bf6f2c,events,,Virginia DWR's warmwater stocking summary,"the 2023 summary: the rows kept are of 2017-2022 and 2024, none of 2023",
+VA-665a4ce4,plans,,VDGIF hatcheries (public service),,
+VA-680b08a0,plans,,VA DWR fish hatcheries,the Coldwater Fish Production page,
+VA-7badf8ed,plans,,VA DWR stocked trout reaches,,
+VA-7fdc088a,plans,,Virginia DWR's fingerling stocking program,,
+VA-a6b3d725,events,,Virginia DWR's pre-announced trout stockings,,
+VA-be7f59a5,events,,Virginia DWR's monthly trout stocking schedule,,
+VA-c2f8c4d9,events,,Virginia DWR's youth-only stocked trout waters,,
+VA-c2f8c4d9,plans,,Virginia DWR's youth-only stocked trout program,,
+VA-cafea2cf,plans,,VA DWR stocked trout lakes (HUB layers),,
+VA-e77d88ed,plans,,VA DWR trout app layers,,
+VA-eb740e58,plans,,Virginia DWR's catchable trout stocking plan,,
+VT-3df2a859,events,,Vermont F&W 2023 stocking stops,,
+VT-99336847,plans,,Vermont fish stocking schedule page,,
+VT-c96bb36c,plans,,"Vermont fish stocking locations (2021, ANR atlas)",,
+WA-4c611f59,plans,,FPC hatchery web query page,the releases: only the text of the page with the query form is kept,
+WA-f7eff73b,plans,,WDFW hatchery-like facilities,,
+WV-718338ae,plans,,WVDNR Gold Rush 2026 stocking PDF,the 41 waters of the fall trout stockings,
+WV-7273de5c,plans,,WVDNR weekly stocking post,,
+WV-a280ad74,plans,,WVDNR fish hatcheries,the warmwater stocking plans the entry names too,
+WV-c8cf9c23,events,,WVDNR's daily stocking list (per water),,
+WY-a17dfdc1,plans,,WGFD hatchery locations,,
+WY-c1933926,plans,,WGFD fishing news page,the news posts themselves: only the list page is kept,
+WY-c7cb8aba,plans,,WGFD hatchery locations,,
+US-78e7bc98,file,,data/raw/{map}/_shared/layers/bpa_control_points.gpkg,the daily modified flows (a 258 MB zip),flowfiles.py
+US-78e7bc98,file,,data/raw/{map}/_shared/layers/bpa_monthly_flows.csv.gz,,flowfiles.py
+US-78e7bc98,file,,data/raw/{map}/_shared/layers/bpa_nrni_daily.csv.gz,,flowfiles.py
+US-7e9e0b57,file,,data/raw/{map}/_shared/flow/stats/nwrfc_ws.csv.gz,the forecast points after the first 25 of its list and the water year summaries,flowstats.py
+US-83773528,file,,data/raw/{map}/_shared/flow/stats/awdb_forecasts.csv.gz,,flowstats.py
+US-83773528,file,,data/raw/{map}/_shared/flow/stats/awdb_forecast_points.csv.gz,,flowstats.py
+US-04643792,file,,data/raw/{map}/_shared/flow/stats/streamcat.csv.gz,,flowstats.py
+US-69a64137,file,,data/raw/{map}/_shared/flow/stats/usfs_vic.csv.gz,,flowstats.py
+US-d40ce24d,file,,data/raw/{map}/_shared/flow/nwm_summer.csv,"the hourly values, the velocity, the months November-June and the years before 2011 and after 2022",nwm.py
+US-97ec8174,file,,data/raw/{map}/_shared/flow/nhdplus_hr.csv,,flowmodels.py
+US-038afffc,catalogue,,flow/permanence_catalogue.csv#sdam_nese,the Pacific Northwest part (its catalogue entry says needs_user),permanence.py
+US-4822938e,file,,data/raw/{map}/_shared/flow/op_gn/hads/all_dcp_defs.txt,the decoded readings before each build's last day,gaugenets.py
+US-f062126c,file,,data/raw/{map}/_shared/flow/gauges_daily.csv.gz,the collections latest-continuous and observationNormals,02b_download_flow.py
+CA-c8811b97,file,,data/raw/{map}/_shared/flow/calwatrs_reports.csv.gz,,add12.py
+CA-030e5167,file,,data/raw/{map}/_shared/flow/calwatrs_rights.csv.gz,,add12.py
+GA-66dc96ba,file,,data/raw/{map}/_shared/flow/stats/ga_vic.csv.gz,,flowstats.py
+MD-3545ed99,file,,data/raw/{map}/_shared/flow/stats/md_gages.csv.gz,,flowstats.py
+PA-6f5c474f,file,,data/raw/{map}/_shared/flow/stats/srbc_drainline.csv.gz,,flowstats.py
+NC-c42de30b,file,,data/raw/_national/flowstats/nc_lowflow_sir2015_5001/*.txt,the files past the first 80 (the reader's cap),flowstats.py
+NY-19606576,file,,data/raw/_national/flowstats/odrm/odrm_30day.csv.gz,the years before the published 30-day files and the release tables,flowstats.py
+OR-d23b169b,file,,data/raw/_national/flowstats/dart_bonneville/dart_bonneville.csv.gz,the years before 2026 (the server gave the current year only),flowstats.py
+OR-97345298,file,,data/raw/{map}/_shared/flow/op_gn/owrd/*.csv,the stations of its list without a daily record or run by USGS: only the others are asked for,gaugenets.py
+OR-854e3b05,file,,data/raw/{map}/_shared/flow/op_gn/owrd/*.csv,the stations without a daily record and the near-real-time stage and lake levels,gaugenets.py
+OR-c033df66,file,,data/raw/{map}/_shared/flow/op_gn/owrd/*.csv,the 15-minute flows and the years before 2011,gaugenets.py
+OR-3ae53bb9,file,,data/raw/{map}/_shared/models/owrd_streamcodes.csv,its lakes: only the lines' stream codes are kept,flowmodels.py
+OR-abc3b634,catalogue,,flow/permanence_catalogue.csv#blm_or_discharge,,permanence.py
+OR-7e162edf,catalogue,,flow/permanence_catalogue.csv#odf_eof,,permanence.py
+OR-440b4140,catalogue,,flow/permanence_catalogue.csv#owrd_misc,,permanence.py
+PA-12bbcc5b,file,,data/raw/{map}/_shared/models/chesco_streams.csv.gz,,flowmodels.py
+PA-4aaac381,file,,data/raw/{map}/_shared/flow/srbc_mitigation.csv.gz,,add12.py
+PA-dd20d44c,file,,data/raw/{map}/_shared/flow/drbc_dockets.csv.gz,,add12.py
+SC-a5f6da5f,file,,data/raw/{map}/_shared/flow/water_rights_SC_raw.csv.gz,,add12.py
+WA-ccfc5f80,file,,data/raw/{map}/_shared/flow/water_rights_WA_raw.csv.gz,,add12.py
+WA-07fa3636,file,,data/raw/{map}/_shared/flow/water_devices_WA.csv.gz,the water right documents and the places of use,add12.py
+WA-035e08e3,file,,data/raw/{map}/_shared/flow/op_gn/ecology/*.csv,the years before 2011,gaugenets.py
+WA-0185ff4d,file,,data/raw/{map}/_shared/layers/wa_ecology_eap_streamflow_stations.gpkg,its own address (FlowMonitoringNetwork layer 2): the stations kept are those of Authoritative/EAP layer 3 and the two were not compared,arcgislayers.py
+WA-0185ff4d,file,,data/raw/{map}/_shared/layers/wa_ecology_instream_flow_stations.gpkg,,arcgislayers.py
+WY-04412545,file,,data/raw/{map}/_shared/models/wy_seo_daily.csv.gz,the months outside July-October and the hydrographers' measurements,flowmodels.py
+US-b0994799,asked,,BLM MAPLand easement lines,the areas (its second layer),accessareas.py
+US-12d9a44b,asked,,USFS MAPLand easements,,accessareas.py
+US-f3b345bb,asked,,NPS MAPLand easements,,accessareas.py
+US-e6c59dbd,asked,,Reclamation MAPLand easements,,accessareas.py
+US-9e911a94,asked,,TVA dispersed recreation lands,,accessareas.py
+WY-4fb2fbdd,asked,,BLM Wyoming public land access,,accessareas.py
+GA-5a89d29e,asked,,Georgia VPA leases,,accessareas.py
+GA-3fa6016c,asked,,Lake Lanier hunting zones,,accessareas.py
+ID-6292c042,asked,,IDL public access lands,,accessareas.py
+PA-ab4c3757,asked,,PFBC properties,,accessareas.py
+PA-2d200ea5,asked,,PGC cooperative areas,,accessareas.py
+SC-a9d601d2,asked,,SCDNR heritage preserves,the preserves' own pages,accessareas.py
+TN-889d3a4c,asked,,Tennessee recreation areas,,accessareas.py
+VT-f8e12f22,asked,,Vermont ANR lands,"the gates and barriers, the parking and the other layers its title names: only layer 21 is asked",accessareas.py
+VT-944c5fd3,asked,,Vermont river corridor easements,,accessareas.py
+WY-905c50a1,asked,,WGFD access easements,,accessareas.py
+WY-df1f63aa,asked,,WGFD public access areas,,accessareas.py
+WY-df1f63aa,asked,,WGFD access easements,the access roads,accessareas.py
+GA-c5c65d92,asked,,Georgia_Trout_Streams_Public_Download_All_Layers/0,"its other layers (DNR lands, national forest)",accesstable.py
+GA-f0fee15f,asked,,DNR_Points/1,its other layers,accesstable.py
+SC-bd7e56cf,asked,,DEV_-_SCDNR_Public_Lands_Viewer/5,,accesstable.py
+VT-44b42dba,asked,,map_services/MAP_ANR_ANRATLASFPR_WM_NOCACHE/23,,accesstable.py
+VT-cd5e4fae,asked,,map_services/MAP_ANR_ANRATLASFISHWILDLIFE_WM_NOCACHE/53,the Chittenden County sites (a layer of their own),accesstable.py
+VT-dfe54bfb,asked,,VRC_Webmap_Data/0,its other layers,accesstable.py
+WY-6a15c300,asked,,Snake_River_Features/0,,accesstable.py
+DE-2921f7c1,asked,,Parking_Areas_State_Parks/0,,accesstable.py
+US-3d8881e0,asked,,usace_recreation_areas/0,"the areas of other kinds than day use, land access and multipurpose (the reader asks for these three)",accesstable.py
+US-ce63acaa,asked,,ANST_Facilities/2,"the shelters, campsites, privies, bridges and vistas (other layers)",accesstable.py
+US-86e94e01,asked,,Current_FLTFI_Parking_Areas/0,,accesstable.py
+US-945b32e9,asked,,recreation/BLM_Natl_Recreation_Sites_Facilities/0,its other layers,accesstable.py
+US-e54830ac,asked,,recreation/BLM_Natl_Recreation/1,,accesstable.py
+US-c80cd47d,asked,,TVA_Recreation_Layers_Hosted/0,,accesstable.py
+US-c80cd47d,asked,,TVA_Recreation_Layers_Hosted/1,its other layers,accesstable.py
+TN-908dec20,asked,,AllAccessSites/0,,accesstable.py
+TN-fa317d9e,asked,,WMA_Entrances/0,,accesstable.py
+NC-dc14dd55,asked,,GIS/Trails/0,,accesstable.py
+PA-b902277d,asked,,Trailheads_2025_Trailfinder/0,,accesstable.py
+PA-be59468e,asked,,BRC/EPAT_NEW/0,,accesstable.py
+US-533d9577,asked,,Allegheny NF (USFS),,closuretable.py
+US-845a5452,asked,,USFS Region 4,,closuretable.py
+US-7c48dfa8,asked,,FHWA National Bridge Inventory,the bridges that are open or posted: the reader asks for the closed ones only,closuretable.py
+CA-cbfbb266,asked,,California State Parks,,closuretable.py
+CA-7a13a371,asked,,Fresno County,,closuretable.py
+CA-75842553,asked,,Inyo County,,closuretable.py
+CA-2c1d0a6f,asked,,Mono County,,closuretable.py
+DE-b0e4805e,asked,,DelDOT,,07_road_closures.py
+MD-b91aa609,asked,,MDOT SHA,CHART's own incident and closure feeds,07_road_closures.py
+VA-80431841,asked,,Virginia DWR,the seasonal gates (another layer),closuretable.py
+VA-e853854b,asked,,Virginia DCR,,closuretable.py
+SC-d9e6a64a,asked,,SCDOT,,closuretable.py
+PA-11f4a665,asked,,DCNR Bureau of Forestry,,closuretable.py
+US-324b19ee,asked,,Swimming_holes_in_the_USA/0,,agencyfalls2.py
+OR-baeca23d,asked,,Northwest_Oregon_Swim_Holes/0,,agencyfalls2.py
+WA-5d9d7bee,asked,,SARP_Waterfall_Database_01212020/0,,agencyfalls.py
+US-916a6bdb,asked,,BLM_OR_Fish_Passage_Barriers_Point_Hub/0,,agencyfalls.py
+US-9d219eaa,asked,,EDW/EDW_AquaticOrganismPassage_01/0,,barriers.py
+US-4bcac2a4,asked,,EDW/EDW_AquaticOrganismPassage_01/1,,barriers.py
+CA-c22f1e4e,asked,,biosds69_fmu/0,,02f_known_falls.py
+NC-310028ce,asked,,NCDOT_Structures/1,,barriers.py
+NC-310028ce,asked,,NCDOT_Structures/2,its other layers (bridges),barriers.py
+PA-8cbb433e,asked,,WaterwaysEngineeringWetlands/BWEW_PAHistoricAndBreachedDams/0,,barriers.py
+TN-78136e0e,asked,,TNL_Public/0,,agencyfalls.py
+TN-f551c1a5,asked,,Thrive_Region_Waterfalls/0,its second address (geoengine.utc.edu),agencyfalls2.py
+PA-849942fc,asked,,RG_Falls_Locations_WFL1/0,,agencyfalls2.py
+PA-c2c52488,asked,,Waterfalls_Pics/0,,agencyfalls2.py
+PA-2c4a1ed1,asked,,Waterfalls_Sullco___Copy/0,,agencyfalls2.py
+US-22443afd,file,,data/raw/{map}/_shared/overture_places.csv,,overture.py

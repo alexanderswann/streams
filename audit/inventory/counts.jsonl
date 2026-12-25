@@ -1520,6 +1520,7 @@
 {"q":"https://gis.blm.gov/orarcgis/rest/services/Water/BLM_OR_Proper_Functioning_Condition/MapServer/3 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-25","n":0}
 {"q":"https://gis.blm.gov/orarcgis/rest/services/Water/BLM_OR_Proper_Functioning_Condition/MapServer/4 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-25","n":0}
 {"q":"https://gis.blm.gov/orarcgis/rest/services/Water/BLM_OR_Proper_Functioning_Condition/MapServer/5 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-25","n":135}
+{"q":"https://gis.blm.gov/wyarcgis/rest/services/Lands/BLM_WY_PublicLandAccessData_Polygon_HUB/FeatureServer/0 -111.3,43.0,-110.2,44.2","day":"2026-12-25","n":0}
 {"q":"https://gis.blm.gov/wyarcgis/rest/services/Lands/BLM_WY_PublicLandAccessData_Polygon_HUB/FeatureServer/0 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","n":0}
 {"q":"https://gis.chesapeakebay.net/ags/rest/services/TMDL/TMDL_layers/MapServer/7 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","n":0}
 {"q":"https://gis.chesapeakebay.net/server/rest/services/ChesapeakeProgress/cpUSGS_RIM_Long_Term_Trends_2023/MapServer/3 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","n":0}
@@ -1732,6 +1733,10 @@
 {"q":"https://gis.deq.wyo.gov/arcgis/rest/services/ImpairedWatersMap/MapServer/1 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","error":"ReadTimeout: HTTPSConnectionPool(host='gis.deq.wyo.gov', port=443): Read timed out. (read timeout=40)"}
 {"q":"https://gis.deq.wyo.gov/arcgis/rest/services/ImpairedWatersMap/MapServer/10 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","error":"ReadTimeout: HTTPSConnectionPool(host='gis.deq.wyo.gov', port=443): Read timed out. (read timeout=40)"}
 {"q":"https://gis.deq.wyo.gov/arcgis/rest/services/ImpairedWatersMap/MapServer/11 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","error":"HostDown: gis.deq.wyo.gov didn't answer 3 requests in a row; not tried again before 08:44:54"}
+{"q":"https://gis.deq.wyo.gov/arcgis/rest/services/ImpairedWatersMap/MapServer/12 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","error":"ReadTimeout: HTTPSConnectionPool(host='gis.deq.wyo.gov', port=443): Read timed out. (read timeout=40)"}
+{"q":"https://gis.deq.wyo.gov/arcgis/rest/services/ImpairedWatersMap/MapServer/13 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","error":"ReadTimeout: HTTPSConnectionPool(host='gis.deq.wyo.gov', port=443): Read timed out. (read timeout=40)"}
+{"q":"https://gis.deq.wyo.gov/arcgis/rest/services/ImpairedWatersMap/MapServer/14 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","error":"ReadTimeout: HTTPSConnectionPool(host='gis.deq.wyo.gov', port=443): Read timed out. (read timeout=40)"}
+{"q":"https://gis.deq.wyo.gov/arcgis/rest/services/ImpairedWatersMap/MapServer/15 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","error":"HostDown: gis.deq.wyo.gov didn't answer 3 requests in a row; not tried again before 09:10:46"}
 {"q":"https://gis.deq.wyo.gov/arcgis/rest/services/RECREATION_DESIGNATED_USES/Proposed_Recreation_Designated_Uses_Web_Map/MapServer/0 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","n":3560}
 {"q":"https://gis.deq.wyo.gov/arcgis/rest/services/RECREATION_DESIGNATED_USES/Proposed_Recreation_Designated_Uses_Web_Map/MapServer/1 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","n":0}
 {"q":"https://gis.deq.wyo.gov/arcgis/rest/services/RECREATION_DESIGNATED_USES/Proposed_Recreation_Designated_Uses_Web_Map/MapServer/2 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","n":2}
@@ -3637,6 +3642,29 @@
 {"q":"https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/FeatureServer/50 -119.6936,35.7593,-118.0059,37.7095","day":"2026-12-25","error":"ReadTimeout: HTTPSConnectionPool(host='hydro.nationalmap.gov', port=443): Read timed out. (read timeout=40)"}
 {"q":"https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/FeatureServer/50 -121.8964,38.6525,-120.1671,39.9911","day":"2026-12-25","error":"ReadTimeout: HTTPSConnectionPool(host='hydro.nationalmap.gov', port=443): Read timed out. (read timeout=40)"}
 {"q":"https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/FeatureServer/50 -122.5650,40.0690,-121.2013,41.5192","day":"2026-12-25","error":"HostDown: hydro.nationalmap.gov didn't answer 3 requests in a row; not tried again before 08:38:17"}
+{"q":"https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/FeatureServer/50 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-25","error":"ReadTimeout: HTTPSConnectionPool(host='hydro.nationalmap.gov', port=443): Read timed out. (read timeout=40)"}
+{"q":"https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/FeatureServer/50 -72.4093,41.5058,-71.6784,42.0973","day":"2026-12-25","n":25223}
+{"q":"https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/FeatureServer/50 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-25","n":46109}
+{"q":"https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/FeatureServer/50 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","n":33927}
+{"q":"https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/FeatureServer/50 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-25","n":133904}
+{"q":"https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/FeatureServer/50 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-25","error":"ReadTimeout: HTTPSConnectionPool(host='hydro.nationalmap.gov', port=443): Read timed out. (read timeout=40)"}
+{"q":"https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/FeatureServer/50 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-25","error":"ReadTimeout: HTTPSConnectionPool(host='hydro.nationalmap.gov', port=443): Read timed out. (read timeout=40)"}
+{"q":"https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/FeatureServer/50 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-25","n":59382}
+{"q":"https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/FeatureServer/50 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-25","n":59389}
+{"q":"https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/FeatureServer/60 -119.6936,35.7593,-118.0059,37.7095","day":"2026-12-25","n":13877}
+{"q":"https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/FeatureServer/60 -121.8964,38.6525,-120.1671,39.9911","day":"2026-12-25","n":10238}
+{"q":"https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/FeatureServer/60 -122.5650,40.0690,-121.2013,41.5192","day":"2026-12-25","n":5387}
+{"q":"https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/FeatureServer/60 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-25","n":9888}
+{"q":"https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/FeatureServer/60 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-25","n":24275}
+{"q":"https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/FeatureServer/60 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-25","n":43023}
+{"q":"https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/FeatureServer/60 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-25","n":13101}
+{"q":"https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/FeatureServer/80 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-25","n":41217}
+{"q":"https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/MapServer/30 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-25","n":67450}
+{"q":"https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/MapServer/50 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","n":24481}
+{"q":"https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/MapServer/50 -119.4952,33.4740,-116.4585,34.9571","day":"2026-12-25","error":"ReadTimeout: HTTPSConnectionPool(host='hydro.nationalmap.gov', port=443): Read timed out. (read timeout=40)"}
+{"q":"https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/MapServer/50 -119.6936,35.7593,-118.0059,37.7095","day":"2026-12-25","error":"ReadTimeout: HTTPSConnectionPool(host='hydro.nationalmap.gov', port=443): Read timed out. (read timeout=40)"}
+{"q":"https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/MapServer/50 -121.8964,38.6525,-120.1671,39.9911","day":"2026-12-25","error":"ReadTimeout: HTTPSConnectionPool(host='hydro.nationalmap.gov', port=443): Read timed out. (read timeout=40)"}
+{"q":"https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/MapServer/50 -122.5650,40.0690,-121.2013,41.5192","day":"2026-12-25","error":"HostDown: hydro.nationalmap.gov didn't answer 3 requests in a row; not tried again before 09:16:55"}
 {"q":"https://hydro.nationalmap.gov/arcgis/rest/services/wbd/MapServer/7 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","n":0}
 {"q":"https://hydro.nationalmap.gov/arcgis/rest/services/wbd/MapServer/7 -119.4952,33.4740,-116.4585,34.9571","day":"2026-12-25","n":0}
 {"q":"https://hydro.nationalmap.gov/arcgis/rest/services/wbd/MapServer/7 -119.6936,35.7593,-118.0059,37.7095","day":"2026-12-25","n":0}

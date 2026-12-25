@@ -2,7 +2,7 @@
 
     .venv/bin/python tests/test_inventory_settle.py
 """
-import csv, json, os, sqlite3, sys, tempfile
+import csv, gzip, json, os, sqlite3, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "audit", "scripts"))
 import inventory_ask as ask, inventory_readers as R, inventory_settle as S
@@ -204,6 +204,45 @@ def main():
             assert v == want and (n == 640 or "first 1,000 rows" in t), (v, t)
         assert R.page_key("https://data.wa.gov/d/aaaa-bbbb") == R.page_key(view) != R.page_key("https://data.wa.gov/d/aaaa-cccc")
         assert R.page_key("https://x.gov/a?id=1&f=json") != R.page_key("https://x.gov/a?id=2")
+
+    # ---- copies.csv: the row's source under its reader's own name for it, in a map's own files
+    with tempfile.TemporaryDirectory() as d:
+        def copies(*lines):
+            table(f"{d}/ans/copies.csv", ["id", "where", "only", "name", "rest", "by"], [["XX-1", *x] for x in lines])
+            return say(data(d))[:2]
+
+        def kept(m, name, what, x):
+            os.makedirs(f"{d}/data/raw/{m}/_shared/netcache", exist_ok=True)
+            with gzip.open(f"{d}/data/raw/{m}/_shared/netcache/{name}.json.gz", "wt") as f:
+                json.dump(dict(fetched="2026-12-20T10:00:00", what=what, data=x), f)
+        plan = ["plans", "year=2026", "State stocking schedule", "", ""]
+        for m, src in zip(MAPS, ("State stocking schedule", "Another list")):
+            table(f"{d}/output/{m}/context/stock_plans.csv", ["source", "year", "program"], [[src, "2026", ""], [src, "2025", ""]])
+        v, t = copies(plan)
+        assert v == "partial" and "rows m1 1" in t and "on m2" in t, (v, t)                         # not in m2's table
+        table(f"{d}/output/m2/context/stock_plans.csv", ["source", "year", "program"], [["State stocking schedule", "2026", ""]] * 4)
+        v, t = copies(plan)
+        assert v == "read" and "m1 1, m2 4" in t and "troutdata.py" in t, (v, t)
+        v, t = copies(plan[:3] + ["the years before", ""])
+        assert v == "partial" and "NOT READ: the years before" in t, (v, t)
+        assert copies(["plans", "year=2024", "State stocking schedule", "", ""])[0] == "not"
+        # the server's kept answer: an empty one is an answer; none kept is not
+        ask_ = ["asked", "", "Rivers/3", "", "x.py"]
+        kept("m1", "esri-1", "Rivers/3", [dict(type="Feature")] * 3)
+        v, t = copies(ask_)
+        assert v == "partial" and "m1 3" in t, (v, t)
+        kept("m2", "esri-2", "Rivers/3", dict(type="FeatureCollection", features=[]))
+        v, t = copies(ask_)
+        assert v == "read" and "m1 3, m2 0" in t and "by x.py" in t, (v, t)
+        # a file with a header only is no proof; a reader's catalogue: read, asked with nothing there, wants a person
+        for m, n, st in (("m1", 2, "read"), ("m2", 0, "no_overlap")):
+            os.makedirs(f"{d}/data/raw/{m}/_shared", exist_ok=True)
+            with gzip.open(f"{d}/data/raw/{m}/_shared/r.csv.gz", "wt") as f:
+                f.write("a\n" + "1\n" * n)
+            table(f"{d}/data/raw/{m}/_shared/cat.csv", ["slug", "status", "n_source", "n_area", "asof"], [["w", st, 9, n, "2026-12-20"], ["p", "needs_user", "", "", ""]])
+        v, t = copies(["file", "", "data/raw/{map}/_shared/r.csv.gz", "", "x.py"])
+        assert v == "partial" and "m1 2" in t and "on m2" in t, (v, t)
+        assert copies(["catalogue", "", "cat.csv#w", "", "x.py"])[0] == "read" and copies(["catalogue", "", "cat.csv#p", "", "x.py"])[0] == "not"
 
     # ---- the questions: answered once, errors kept, a dead host left after four failures in a row
     with tempfile.TemporaryDirectory() as d:

@@ -1,3 +1,5 @@
+{"q":"http://inlet.geol.sc.edu/cdmodata/CBV/year-data/cbvwqtc95.txt","day":"2026-12-25","error":"ConnectTimeout: HTTPConnectionPool(host='inlet.geol.sc.edu', port=80): Max retries exceeded with url: /cdmodata/CBV/year-data/cbvwqtc95.txt (Caused by ConnectTimeoutError(<HTTPConnection(host='inlet.geol.sc.edu', por"}
+{"q":"http://sain.nbii.gov/static_maps/pdfs/UpperHolstonMonitoringStations-letter.pdf","day":"2026-12-25","error":"ConnectionError: HTTPConnectionPool(host='sain.nbii.gov', port=80): Max retries exceeded with url: /static_maps/pdfs/UpperHolstonMonitoringStations-letter.pdf (Caused by NameResolutionError(\"HTTPConnection(host='sain."}
 {"q":"http://www.dpla2.water.ca.gov/publications/groundwater/bulletin118/Bulletin118_Entire.pdf","day":"2026-12-25","error":"ConnectionError: HTTPConnectionPool(host='www.dpla2.water.ca.gov', port=80): Max retries exceeded with url: /publications/groundwater/bulletin118/Bulletin118_Entire.pdf (Caused by NameResolutionError(\"HTTPConnection(h"}
 {"q":"https://anrweb.vt.gov/PubDocs/DEC/WSMD/Mapp/Docs/mp_2013_2017_ProbabilityReport_FINAL.pdf","day":"2026-12-25","bytes":1559522,"type":"application/pdf","head":"%PDF"}
 {"q":"https://api.cleanwaterhub.org/static/usercontent/cached/public_site.json","day":"2026-12-25","bytes":933722,"type":"application/json","head":"{\n  "}
@@ -184,7 +186,12 @@
 {"q":"https://data.norfolk.gov/api/v3/views/dpv9-3yq2/export.csv?accessType=DOWNLOAD","day":"2026-12-25","bytes":null,"type":"text/csv","head":"\"Pro"}
 {"q":"https://data.norfolk.gov/api/v3/views/jbfz-2t3g/export.csv?accessType=DOWNLOAD","day":"2026-12-25","bytes":null,"type":"text/csv","head":"\"Pro"}
 {"q":"https://data.norfolk.gov/api/v3/views/pic8-i2xr/export.csv?accessType=DOWNLOAD","day":"2026-12-25","bytes":null,"type":"text/csv","head":"\"Add"}
+{"q":"https://data.usbr.gov/rise/content-rise-public/rise/catalog-item/binary/ADP%20Data_0.zip","day":"2026-12-25","bytes":13110190,"type":"application/zip","head":"PK\u0003\u0004"}
+{"q":"https://data.usbr.gov/rise/content-rise-public/rise/catalog-item/binary/Conductivity%20and%20Temperature%20sensors_0.zip","day":"2026-12-25","error":"ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"}
+{"q":"https://data.usbr.gov/rise/content-rise-public/rise/catalog-item/binary/LAES_models.zip","day":"2026-12-25","error":"ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"}
 {"q":"https://data.usbr.gov/rise/content-rise-public/rise/catalog-item/binary/S&T%20Project%2022050%20Project%20Code%20and%20Data_0.zip","day":"2026-12-25","error":"ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"}
+{"q":"https://data.usbr.gov/rise/content-rise-public/rise/catalog-item/binary/SN10%20Truckee-Carson%20ASO%20Data%20Collection%20WY2022_Final_Report.pdf","day":"2026-12-25","error":"ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"}
+{"q":"https://data.usbr.gov/rise/content-rise-public/rise/catalog-item/binary/ST%20Final%20Report%2020071%20%28508%29%20signed%20MJW%20and%20DL.pdf","day":"2026-12-25","error":"HostDown: data.usbr.gov didn't answer 3 requests in a row; not tried again before 09:17:15"}
 {"q":"https://data.virginia.gov/dataset/0913e5c3-e2c3-483f-b828-83f8d8823f3b/resource/b11646d5-6fd3-4cc6-ae38-33db51cbefed/download/ad_viz_plotval_data-6.csv","day":"2026-12-25","bytes":1463263,"type":"text/csv","head":"\"Dat"}
 {"q":"https://data.virginia.gov/dataset/24593097-56f6-4775-adc4-a1dfe1ef8f44/resource/39b04797-0a75-4fd4-80a2-efb6c30c0b68/download/ad_viz_plotval_data-1.csv","day":"2026-12-25","bytes":290541,"type":"text/csv","head":"\"Dat"}
 {"q":"https://data.virginia.gov/dataset/2a4cf0d9-63b9-456f-890f-8bd0398055f3/resource/91cd1b29-20d9-45a8-b33b-dfed6f82e213/download/ad_viz_plotval_data.csv","day":"2026-12-25","bytes":1816007,"type":"text/csv","head":"\"Dat"}
@@ -232,6 +239,10 @@
 {"q":"https://dwr.virginia.gov/wp-content/uploads/media/Virginia-Wild-Trout-Management-Plan-2019-2028.pdf","day":"2026-12-25","bytes":3829610,"type":"application/pdf","head":"%PDF"}
 {"q":"https://dwr.virginia.gov/wp-content/uploads/media/catchable-trout-stocking-plan.pdf","day":"2026-12-25","bytes":603451,"type":"application/pdf","head":"%PDF"}
 {"q":"https://ecosheds.s3.amazonaws.com/northeast-temp-model/output/sheds-temp-model-v1.4.0.csv","day":"2026-12-25","bytes":127732860,"type":"text/csv","head":"feat"}
+{"q":"https://enviroatlas.epa.gov/download//VBWVA_metrics_Apr2020_CSV_Shapes.zip","day":"2026-12-25","bytes":431961893,"type":"application/zip","head":"PK\u0003\u0004"}
+{"q":"https://enviroatlas.epa.gov/download//VBWVA_metrics_Apr2020_FGDB.zip","day":"2026-12-25","bytes":69261300,"type":"application/zip","head":"PK\u0003\u0004"}
+{"q":"https://enviroatlas.epa.gov/download//WDC_metrics_Oct2019_CSV_Shapes.zip","day":"2026-12-25","bytes":598733152,"type":"application/zip","head":"PK\u0003\u0004"}
+{"q":"https://enviroatlas.epa.gov/download//WDC_metrics_Oct2019_FGDB.zip","day":"2026-12-25","bytes":145558138,"type":"application/zip","head":"PK\u0003\u0004"}
 {"q":"https://essd.copernicus.org/preprints/essd-2026-391/essd-2026-391.pdf","day":"2026-12-25","bytes":20109752,"type":"application/pdf","head":"%PDF"}
 {"q":"https://eyesonthebay.dnr.maryland.gov/eyesonthebay/documents/metadata/MDDNR_CoreTrendsSummaryThrough2024.pdf","day":"2026-12-25","bytes":2461365,"type":"application/pdf","head":"%PDF"}
 {"q":"https://files.dep.state.pa.us/water/Drinking%20Water%20and%20Facility%20Regulation/WaterQualityPortalFiles/Class_A_PFBC_Reports/Little_Juniata_River.pdf","day":"2026-12-25","bytes":1286944,"type":"application/pdf","head":"%PDF"}
@@ -245,6 +256,15 @@
 {"q":"https://ftp.sccwrp.org/pub/download/PROJECTS/Temperature_Effects_Study/LARiver/Reports/LARTempStudyReportAppendices.pdf","day":"2026-12-25","bytes":18524672,"type":"application/pdf","head":"%PDF"}
 {"q":"https://gadnrle.org/sites/default/files/wrd/pdf/trout/2025%20Trout%20Stocking%20Frequencies.pdf","day":"2026-12-25","error":"ValueError: HTTP 404"}
 {"q":"https://gaftp.epa.gov/epadatacommons/ORD/EnviroAtlas/PhiPA_MULC_tif.zip","day":"2026-12-25","error":"ValueError: HTTP 404"}
+{"q":"https://gdr.openei.org/files/1081/GTO_data_Deposit%20Caulobacter%20Biofilms%2007302018.xlsx","day":"2026-12-25","bytes":61233,"type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","head":"PK\u0003\u0004"}
+{"q":"https://gdr.openei.org/files/161/DoE%20Beowawe%20Binary%20Upload%20File.zip","day":"2026-12-25","bytes":2380530,"type":"application/octet-stream","head":"PK\u0003\u0004"}
+{"q":"https://gdr.openei.org/files/161/GDR-Metadata-V1-2JW-DC-SR.xlsx","day":"2026-12-25","bytes":17573,"type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","head":"PK\u0003\u0004"}
+{"q":"https://gdr.openei.org/files/246/Chlorite%20Kinetic%20Dissolution%20Data%20and%20RAte%2027Sept2013MSmith%20%281%29.xlsx","day":"2026-12-25","bytes":93674,"type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","head":"PK\u0003\u0004"}
+{"q":"https://gdr.openei.org/files/441/sic_diode_test_data.xlsx","day":"2026-12-25","bytes":19271,"type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","head":"PK\u0003\u0004"}
+{"q":"https://gdr.openei.org/files/806/48-11TCH%20Well%20data.zip","day":"2026-12-25","bytes":43297017,"type":"application/octet-stream","head":"PK\u0003\u0004"}
+{"q":"https://gdr.openei.org/files/90/UCBerkeley_Pisano_Geothermal_Paper_1.pdf","day":"2026-12-25","bytes":1117960,"type":"application/pdf","head":"%PDF"}
+{"q":"https://gdr.openei.org/files/90/UCBerkeley_Pisano_Geothermal_Paper_2.pdf","day":"2026-12-25","bytes":1351807,"type":"application/pdf","head":"%PDF"}
+{"q":"https://gdr.openei.org/files/996/Jin_TEA_ACS_2017.pdf","day":"2026-12-25","bytes":1263314,"type":"application/pdf","head":"%PDF"}
 {"q":"https://georgiawildlife.com/sites/default/files/Trout%20Delayed%20Harvest.pdf","day":"2026-12-25","bytes":null,"type":"application/pdf","head":"%PDF"}
 {"q":"https://georgiawildlife.com/sites/default/files/wrd/pdf/research/TroutFishery_ChattahoocheeRiver.pdf","day":"2026-12-25","bytes":null,"type":"application/pdf","head":"%PDF"}
 {"q":"https://georgiawildlife.com/sites/default/files/wrd/pdf/trout/2026%20Trout%20Stocking%20Frequencies%20050726.pdf","day":"2026-12-25","bytes":null,"type":"application/pdf","head":"%PDF"}
@@ -416,6 +436,8 @@
 {"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/reconstructions/california/feather-flow-noaa.txt","day":"2026-12-25","bytes":18933,"type":"text/plain","head":"# Me"}
 {"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/reconstructions/california/sierra2015swe.txt","day":"2026-12-25","bytes":46746,"type":"text/plain","head":"ï»¿#"}
 {"q":"https://www.ncei.noaa.gov/pub/data/paleo/treering/reconstructions/california/touchan2021swe.txt","day":"2026-12-25","bytes":33054,"type":"text/plain","head":"# So"}
+{"q":"https://www.ngdc.noaa.gov/thredds/fileServer/marigrams/18541223_835/digitized/sand_18541223.nc","day":"2026-12-25","error":"ValueError: HTTP 503"}
+{"q":"https://www.ngdc.noaa.gov/thredds/fileServer/marigrams/18541223_835/digitized/sfpr_18541223.nc","day":"2026-12-25","error":"ValueError: HTTP 503"}
 {"q":"https://www.nj.gov/dep/fgw/pdf/fwfisheries/surface_water_class_assess15.pdf","day":"2026-12-25","bytes":139526,"type":"application/pdf","head":"%PDF"}
 {"q":"https://www.nps.gov/grte/learn/historyculture/upload/Larsen-et-al-2016-Deglaciation-and-postglacial-environmental-changes-in-the-Teton-Mountain-Range-recorded-at-Jenny-Lake-Grand-Teton-National-Park-WY_QSR-reduced.pdf","day":"2026-12-25","bytes":null,"type":"application/pdf","head":"%PDF"}
 {"q":"https://www.nyserda.ny.gov/-/media/Project/Nyserda/Files/Publications/Research/Environmental/19-30-ALTM-Compendium-Report.pdf","day":"2026-12-25","bytes":35345180,"type":"application/pdf","head":"%PDF"}
@@ -437,5 +459,7 @@
 {"q":"https://www.waterboards.ca.gov/waterrights/water_issues/programs/bay_delta/docs/cmnt081712/sldmwa/vannoteandwweeney1980americannaturalist.pdf","day":"2026-12-25","bytes":657150,"type":"application/pdf","head":"%PDF"}
 {"q":"https://www.weather.gov/media/boi/hydro/20260305_IdahoSpringWaterOutlook.pdf","day":"2026-12-25","bytes":6402564,"type":"application/pdf","head":"%PDF"}
 {"q":"https://www.wrc.udel.edu/wp-content/WaterQuality/Water%20Quality%20Trends%20(1995-2024)%20in%20the%20Brandywine%20Christina%20Watershed%20along%20the%20DE-PA%20Stateline.pdf","day":"2026-12-25","error":"SSLError: HTTPSConnectionPool(host='www.wrc.udel.edu', port=443): Max retries exceeded with url: /wp-content/WaterQuality/Water%20Quality%20Trends%20(1995-2024)%20in%20the%20Brandywine%20Christina%20Watershed%2"}
+{"q":"https://www2.census.gov/geo/tiger/TIGER2013/FACES/tl_2013_06017_faces.zip","day":"2026-12-25","bytes":9631383,"type":"application/zip","head":"PK\u0003\u0004"}
+{"q":"https://www2.census.gov/geo/tiger/TIGER2013/FEATNAMES/tl_2013_06011_featnames.zip","day":"2026-12-25","bytes":242141,"type":"application/zip","head":"PK\u0003\u0004"}
 {"q":"https://wzdx.e-dot.com/del_dot_feed_wzdx_v4.1.geojson","day":"2026-12-25","bytes":342,"type":"application/octet-stream","head":"{\"fe"}
 {"q":"https://xfer.services.ncdot.gov/gisdot/Metadata/QuarterlyPublication/StructuresPoint.pdf","day":"2026-12-25","error":"ValueError: HTTP 404"}
