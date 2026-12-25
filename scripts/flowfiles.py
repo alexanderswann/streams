@@ -77,7 +77,7 @@ def bpa(outline, out, raw, v2):
         if isinstance(r[3], float) and isinstance(r[4], float):
             pts.append(dict(point=str(r[0]).strip(), name=r[1], basin=r[2], lat=r[3], lon=r[4],
                             usgs_gauge=str(int(r[5])) if isinstance(r[5], float) else r[5], basin_area_sqmi=r[6]))
-    t = pd.DataFrame(pts)
+    t = pd.DataFrame(pts, columns=None if pts else ["point", "lon", "lat"])
     t = t[shapely.contains(outline, shapely.points(t.lon.to_numpy(float), t.lat.to_numpy(float)))].reset_index(drop=True)
     if not len(t):
         return 0, "no control point inside the outline"

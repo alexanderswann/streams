@@ -248,7 +248,7 @@ def read_gagestats(r, ctx):
     sd = sd[sd.station_id.isin(g.station_id)].merge(join_points(g, ctx["v2"]), on="arc_id", how="left").drop(columns="arc_id")
     gauges = ctx["gauge_sites"]
     sd["usgs_gauge_in_flow_tables"] = sd.code.isin(gauges) & (sd.agency_id == 1)
-    stats = pd.DataFrame(rows)
+    stats = pd.DataFrame(rows, columns=None if rows else ["station_id"])     # (stations without a statistic: none in the box)
     stats = stats[stats.station_id.isin(sd.station_id)]
     _write(sd, f"{ctx['out']}/gagestats_sites.csv.gz")
     _write(stats, f"{ctx['out']}/gagestats_stats.csv.gz")

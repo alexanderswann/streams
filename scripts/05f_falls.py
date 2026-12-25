@@ -451,7 +451,7 @@ if len(ls):
             b_ = big[k_]
             rows.append(dict(src="lidar", did=None, reach=int(ls.reach.values[b_]), step=int(b_), h10=np.nan, h30=np.nan,
                              run10=np.nan, kind10=None, blind=None, n_lidar=1))
-F = pd.DataFrame(rows)
+F = pd.DataFrame(rows, columns=None if rows else ["src", "did", "reach", "step", "h10", "h30", "run10", "kind10", "blind", "n_lidar"])
 print("finds before the filters:", F.src.value_counts().to_dict(), flush=True)
 
 # geometry of each find: the lidar step's top and base where it has one, else the 10 m step's
