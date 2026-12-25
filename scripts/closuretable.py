@@ -18,7 +18,7 @@ and P open; GATE_TYPE P public, S seasonal, A administrative; WVDNR PublicMotorA
 Inyo open_closed 1 CLOSED, closuredescription 0 annual winter closure ...).
 """
 import re, datetime as dt
-import numpy as np
+import numpy as np, pandas as pd
 
 
 def _s(v):
@@ -33,6 +33,22 @@ def _ms(v):
         return dt.datetime.fromtimestamp(float(v) / 1000) if v not in (None, "") and not (isinstance(v, float) and np.isnan(v)) else None
     except (TypeError, ValueError, OverflowError, OSError):
         return None
+
+
+def iso(v):
+    """A feed's ISO moment ("2027-05-14T08:00:00Z") on the area's clock, with that day's own summer or winter offset.
+    (It was today's offset, from two clock readings a few microseconds apart: an hour off half the year, and a time on
+    the full hour read 12:59 in one build and 13:00 in the next.)"""
+    return dt.datetime.fromtimestamp(round(pd.Timestamp(v).timestamp())) if v else None
+
+
+def incident(r, row, days=60):
+    """An incident layer's record as a closure row, or None: nothing is closed (LanesOpen) or nobody has touched the
+    record in `days` (the layer is left standing when its incident is over, and gives no end)."""
+    lanes, seen = (_s(r.get("LanesOpen")) or "").lower(), _ms(r.get("UPDATE_DATE")) or _ms(r.get("CREATE_DATE"))
+    if seen is None or dt.datetime.now() - seen > dt.timedelta(days=days) or lanes not in ("all lanes closed", "partially open"):
+        return None
+    return dict(row, severity="full closure" if lanes == "all lanes closed" else "lane / one-way")
 
 
 def E(key, state, url, fields, fn, where="1=1", source=None):
@@ -164,10 +180,13 @@ LIVE = [
       "TrailName,Trailmgmt", lambda r: dict(road=_s(r.get("TrailName")), severity="trail closure",
                                             reason="Trail closed (Oroville Wildlife Area, California DWR; no end date)",
                                             start=None, end=None), source="California DWR"),
+    # VTrans' incident layer, filled during a flood or storm (it holds July 11-12, 2024, and nothing since) and listing
+    # reopened segments too: only lanes still closed, on a record touched in the last 60 days. Until 2026-12-24 every
+    # record counted as a full closure in force: 74 miles of state highway shut on central_vt, 29 months after the flood.
+    # Vermont's standing closures come from New England Compass (07_road_closures.py)
     E("VTrans closures", "VT", "https://maps.vtrans.vermont.gov/arcgis/rest/services/Damage/ICS_COPS_Highway_Segment_Closures/MapServer/1",
-      "desc_,startLocation_roadway,CREATE_DATE", lambda r: dict(road=_s(r.get("startLocation_roadway")),
-                                                                severity="full closure", reason=_s(r.get("desc_")) or "",
-                                                                start=_ms(r.get("CREATE_DATE")), end=None),
+      "desc_,startLocation_roadway,CREATE_DATE,UPDATE_DATE,LanesOpen", lambda r: incident(
+          r, dict(road=_s(r.get("startLocation_roadway")), reason=_s(r.get("desc_")) or "", start=_ms(r.get("CREATE_DATE")), end=None)),
       source="VTrans"),
 ]
 

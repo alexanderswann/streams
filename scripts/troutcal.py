@@ -351,6 +351,16 @@ def tz_of(st, lon, lat):
     return off, st not in NO_DST
 
 
+ZONES = {(-5, True): "America/New_York", (-6, True): "America/Chicago", (-7, True): "America/Denver", (-7, False): "America/Phoenix",
+         (-8, True): "America/Los_Angeles", (-9, True): "America/Anchorage", (-10, False): "Pacific/Honolulu"}
+
+
+def zone_of(states, lon, lat):
+    """The time zone's name for an area reaching into `states` around a point: the zone most of those states keep there."""
+    z = [ZONES[t] for t in (tz_of(s, lon, lat) for s in states) if t in ZONES]
+    return max(sorted(set(z)), key=z.count) if z else "UTC"
+
+
 def mid_date(h, year=YEAR):
     return dt.date(year, h // 2 + 1, 8 if h % 2 == 0 else 23)
 
