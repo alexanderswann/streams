@@ -13,11 +13,16 @@
 # cut off goes on from where it stopped when run again), so running it again after a drop just finishes the job.
 # A folder entry is made equal to the Mac's (--delete); every file here it replaces or removes is kept first, as a hard link,
 # in ~/fishing-inputs-old/<time>/ (nothing here is lost). An entry the Mac doesn't have is moved there too.
+# An entry marked copy-only (a history the builds here add to) is only added to: files the Mac has and this machine
+# lacks come over; a file here is never replaced, removed or moved, also when the Mac has no such folder (2026-12-25:
+# the laptop held the only copy of data/raw/_national/stock_archive, and a copy run would have moved it away).
 # Verify: rsync -c -n (checksums on both machines, nothing copied) must list no difference; then the sha256 of every
 # input here goes to ~/.config/fishing/inputs_synced.json (when, the Mac, the areas, the files).
 # It stops, copying nothing, while a build runs here (inputs changed under a running build would mix two states), when
 # the copy would leave under 40 GB free, or when the Mac refuses (the key is not installed yet: README.md).
-# The Mac's ssh host: user@address (mac@192.168.1.71), not the ssh config's alias, which names the other key.
+# The Mac's ssh host: user@address (mac@192.168.1.71), not the ssh config's alias, which names the other key. The Mac's
+# host key is the one already trusted for that alias (MAC_ALIAS, default mac: its HostKeyAlias or HostName in the ssh
+# config), so another address of the Mac on another network is no new host; an unknown host key is refused.
 #   env SYNC_SSH (default: ssh -F /dev/null -i ~/.ssh/fishing_inputs -o IdentitiesOnly=yes -o BatchMode=yes), RSYNC,
 #   MIN_FREE_GB (default 40)
 set -u
@@ -28,7 +33,10 @@ PY=$R/.venv/bin/python
 LIST=$R/tools/worker/inputs.txt
 RS=${RSYNC:-rsync}
 # -F /dev/null: not the ssh config's "mac" entry, whose key is the inbox-only one (the Mac would refuse every read)
-SSH=${SYNC_SSH:-ssh -F /dev/null -i $HOME/.ssh/fishing_inputs -o IdentitiesOnly=yes -o BatchMode=yes}
+# the name the Mac's host key is trusted under here ("" when the ssh config has no such alias: the address itself then)
+trusted=$(ssh -G ${MAC_ALIAS:-mac} 2>/dev/null | awk -v m=${MAC_ALIAS:-mac} '$1 == "hostkeyalias" {a = $2} $1 == "hostname" {h = $2}
+  END {if (a != "" && a != "none") print a; else if (h != m) print h}')
+SSH=${SYNC_SSH:-ssh -F /dev/null -i $HOME/.ssh/fishing_inputs -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes${trusted:+ -o HostKeyAlias=$trusted}}
 OLD=$HOME/fishing-inputs-old/$(date +%Y%m%d_%H%M%S)
 MIN_FREE_GB=${MIN_FREE_GB:-40}
 
@@ -71,11 +79,14 @@ rs() {
   rm -f $err; print -r -- "$out"; return $rc
 }
 # the options of an entry (opts <path on the Mac> <only patterns or ->): a folder (path ends in /) is made equal to
-# the Mac's, or with only= its files of those names (the rest of the folder here is left alone); a file is one file
+# the Mac's, or with only= its files of those names (the rest of the folder here is left alone); a file is one file.
+# <copy-only or check>: copy-only is never made equal, only added to
 opts() {
-  [[ $1 != */ ]] && { print -r -- "-l"; return; }
-  [[ $2 == - ]] && { print -r -- "-rl --delete"; return; }
-  print -r -- "-rl --delete ${(j: :)${(@)${(s:,:)2}/#/--include=}} --exclude=*"
+  local all="--delete" one=""
+  [[ $3 == copy-only ]] && { all="--ignore-existing"; one=" --ignore-existing"; }
+  [[ $1 != */ ]] && { print -r -- "-l$one"; return; }
+  [[ $2 == - ]] && { print -r -- "-rl $all"; return; }
+  print -r -- "-rl $all ${(j: :)${(@)${(s:,:)2}/#/--include=}} --exclude=*"
 }
 
 if [[ $mode == copy ]]; then
@@ -84,7 +95,7 @@ if [[ $mode == copy ]]; then
   for row in $rows; do
     IFS=$'\t' read -r key here mac only flag <<< "$row"
     mkdir -p ${${here%/}:h}
-    out=$(rs $here $mac ${=$(opts $mac $only)} -c -n --stats --out-format='%i %n'); rc=$?
+    out=$(rs $here $mac ${=$(opts $mac $only $flag)} -c -n --stats --out-format='%i %n'); rc=$?
     (( rc == 99 )) && continue
     (( rc )) && { echo "STOP: the Mac refused or could not be reached (rsync exit $rc, above). Is the key installed (README.md, Inputs from the Mac)?"; exit 1; }
     n=$(print -r -- "$out" | grep -i 'total transferred file size' | tr -dc '0-9'); (( need += ${n:-0} ))
@@ -111,9 +122,11 @@ if [[ $mode == copy ]]; then
   for row in $rows; do
     IFS=$'\t' read -r key here mac only flag <<< "$row"
     mkdir -p ${${here%/}:h}          # its parent; rsync makes a folder entry itself
-    out=$(rs $here $mac ${=$(opts $mac $only)} -t -c --partial --out-format='%i %n'); rc=$?
+    out=$(rs $here $mac ${=$(opts $mac $only $flag)} -t -c --partial --out-format='%i %n'); rc=$?
     if (( rc == 99 )); then
-      if [[ -e ${here%/} ]]; then
+      if [[ -e ${here%/} && $flag == copy-only ]]; then
+        echo "  $key: not on the Mac; kept here as it is (copy-only: a history)"
+      elif [[ -e ${here%/} ]]; then
         mkdir -p $OLD/${key:h} && mv ${here%/} $OLD/${key%/} && echo "  $key: not on the Mac; the copy here moved to $OLD/${key%/}"
       else
         echo "  $key: not on the Mac, not here"
@@ -131,13 +144,15 @@ echo "verifying by checksum"
 diffs=0
 for row in $rows; do
   IFS=$'\t' read -r key here mac only flag <<< "$row"
-  out=$(rs $here $mac ${=$(opts $mac $only)} -c -n --out-format='%i %n'); rc=$?
+  out=$(rs $here $mac ${=$(opts $mac $only check)} -c -n --out-format='%i %n'); rc=$?
   if (( rc == 99 )); then
-    [[ -e ${here%/} ]] && { echo "  DIFFERS $key: here, not on the Mac"; (( diffs++ )); }
+    [[ -e ${here%/} ]] || continue
+    if [[ $flag == copy-only ]]; then echo "  note: $key: here, not on the Mac (copy-only: a history the builds here keep)"
+    else echo "  DIFFERS $key: here, not on the Mac"; (( diffs++ )); fi
     continue
   fi
   (( rc )) && { echo "  FAILED $key (rsync exit $rc)"; (( diffs++ )); continue; }
-  d=("${(@f)$(print -r -- "$out" | grep -v -E '^\.d|^$')}"); d=(${d:#})
+  d=("${(@f)$(print -r -- "$out" | grep -v -E '^\.d|^cd|^created directory|^$')}"); d=(${d:#})
   if (( ${#d} )); then
     if [[ $flag == copy-only ]]; then echo "  note: $key: ${#d} file(s) differ (copy-only: a build added to it meanwhile)"
     else echo "  DIFFERS $key: ${#d} file(s):"; print -l -- ${d[1,5]} | sed 's/^/    /'; (( diffs++ )); fi
