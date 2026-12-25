@@ -33,9 +33,10 @@ for s in provenance_steps streams_vs_nhd area_vs_reference flow_vs_gauges drawn_
 done
 # coverage_matrix.py: every map x state (x county for parcels) x data kind has a source read, or a recorded reason why
 # not, in the data inventory (data/agency_inventory.csv); cells from the outlines, never a hand list (2026-12-03).
-# Report mode until the one data upgrade lands (1,089 cells and 7,987 rows fail on 2026-12-16); then set COVERAGE_GATE=fail here.
+# It stops on a gap that is not in data/coverage_known.csv, the ones that were there when it was first set to stop (2026-12-25:
+# until then it only reported); "coverage_matrix.py --known" takes the settled ones off that list. Set to fail once it is empty.
 echo "== coverage_matrix $(date +%H:%M:%S)"
-COVERAGE_GATE=${COVERAGE_GATE:-report} $PY audit/scripts/coverage_matrix.py ${=AUDIT_AREAS} > $AUDIT_TABLES/coverage_matrix.log 2>&1 \
+COVERAGE_GATE=${COVERAGE_GATE:-known} $PY audit/scripts/coverage_matrix.py ${=AUDIT_AREAS} > $AUDIT_TABLES/coverage_matrix.log 2>&1 \
   || { echo "FAILED coverage_matrix (see $AUDIT_TABLES/coverage_matrix.md)"; failed+=coverage_matrix; }
 # the status the publish gate reads: which maps were measured (their sha1) and what failed
 $PY - $AUDIT_TABLES $maps $label "${(j:,:)failed}" ${=AUDIT_AREAS} <<'PY'
