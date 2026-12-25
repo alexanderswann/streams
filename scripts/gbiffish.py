@@ -17,7 +17,9 @@ a sign of absence, never a score. iNaturalist's records here are "iNaturalist (G
   - coarse: a record whose point is rounded to 0.01 degree (MARIS's: about 0.7 mi) or good to no better than COARSE_M,
     which says the stream only to within that: spread.py reports it nearby, never on a reach.
   - water: the record's water body, or its locality where that names one ("Inman Pond").
-Downloads: GBIF's occurrence search, 300 a page, per taxon and box, kept with netfetch's last good copy (DAYS days)."""
+Downloads: GBIF's occurrence search, 300 a page, per taxon and box, kept with netfetch's last good copy (DAYS days).
+A family that can't be read is left out alone (until 2026-12-25 one that timed out left out every fish: the sunfishes',
+on Dec 17, all of GBIF's trout on n_georgia and se_pa); `missing` names it where the maps show any of its species."""
 import os, re, json, time
 import numpy as np, pandas as pd, geopandas as gpd
 from config import SHARED, CRS
@@ -29,6 +31,8 @@ BACKBONE = "d7dddbf4-2cf0-4f39-9b2a-bb099caae36c"      # GBIF's backbone taxonom
 UA = {"User-Agent": "stream-analysis/0.1 (personal GIS project)"}
 DAYS = 30
 UNCERT_M = 1500
+DEEP = 9000             # records one query pages through: GBIF answers slowly far down a long list, so a box with more
+                        # is cut in four (its own limit is 100,000)
 COARSE_M = 500          # the uncertainty past which a record no longer says which creek: what 11_context.py takes of the
                         # salmon records and of iNaturalist's own (kenai_test 2026-12-25: a pink salmon good to 875 m)
 FAMILIES = ("Salmonidae", "Centrarchidae", "Esocidae", "Umbridae", "Percidae", "Cyprinidae", "Leuciscidae",
@@ -82,7 +86,7 @@ def _search(key, box):
     q = dict(taxonKey=key, decimalLatitude=f"{S:.4f},{N:.4f}", decimalLongitude=f"{W:.4f},{E:.4f}",
              year=f"{RECORDS_SINCE},2100", hasCoordinate="true", hasGeospatialIssue="false")
     n = _get("occurrence/search", limit=0, **q)["count"]
-    if n > 90000 and (E - W) > 0.05:
+    if n > DEEP and (E - W) > 0.05:
         mx, my = (W + E) / 2, (S + N) / 2
         return sum((_search(key, b) for b in ((W, S, mx, my), (mx, S, E, my), (W, my, mx, N), (mx, my, E, N))), [])
     out, off = [], 0
@@ -105,19 +109,36 @@ def _dataset_titles(keys):
     return have
 
 
+missing = []            # what records() could not read and had no earlier copy of, as troutdata.missing_sources() lists it
+SHOWN = ("Salmonidae",)     # the families the maps show species of (fishspecies.shown): the publish gate asks after these
+
+
+def _left_out(name, e):
+    """One family (or all: name None) is left out. A network that dropped altogether stops the step, as in troutdata."""
+    if isinstance(e, netfetch.NetworkDown) and not netfetch.source_out(e):
+        raise e
+    why = netfetch.reason(e)
+    print(f"NOTE: SOURCE NOT READ: GBIF's {name or 'fish'} records: {why}; left out of this build")
+    if name is None or name in SHOWN:
+        missing.append(dict(state="", source=f"gbif_fish ({name or 'all'})", reason=why))
+
+
 def records(bounds, area_u):
-    """See the module doc. Empty where GBIF can't be read (a NOTE)."""
+    """See the module doc. Without the families GBIF doesn't answer for (`missing`, a NOTE each)."""
     import fishspecies, wqpfish
     W, S, E, N = bounds
-    rows = []
+    rows, missing[:] = [], []
     try:
-        for name, key in sorted(taxon_keys().items()):
-            tag = f"gbif-fish-{key}-{netfetch.key(round(W, 3), round(S, 3), round(E, 3), round(N, 3))}"
-            got = netfetch.fresh_copy(tag, DAYS) or netfetch.last_good(tag, lambda: _search(key, bounds), f"GBIF's {name} records")
-            rows += got
+        keys = taxon_keys()
     except Exception as e:          # noqa: BLE001
-        print(f"NOTE: GBIF's fish records not read ({netfetch._short(e)}); the species filter has the agencies' samples only")
-        return gpd.GeoDataFrame(dict(kind=[], water=[], year=[], species=[], full=[], label=[]), geometry=[], crs=CRS)
+        _left_out(None, e)
+        keys = {}
+    for name, key in sorted(keys.items(), key=lambda k: (k[0] not in SHOWN, k[0])):      # (the shown ones first)
+        tag = f"gbif-fish-{key}-{netfetch.key(round(W, 3), round(S, 3), round(E, 3), round(N, 3))}"
+        try:
+            rows += netfetch.fresh_copy(tag, DAYS) or netfetch.last_good(tag, lambda: _search(key, bounds), f"GBIF's {name} records")
+        except Exception as e:      # noqa: BLE001
+            _left_out(name, e)
     t = pd.DataFrame(rows, columns=list(FIELDS))
     u = pd.to_numeric(t.coordinateUncertaintyInMeters, errors="coerce")
     t = t[t.species.notna() & ~t.occurrenceStatus.fillna("").isin(["ABSENT", "NOT_DETECTED"])     # (PRESENT, DETECTED)
@@ -126,7 +147,11 @@ def records(bounds, area_u):
           & ~t.informationWithheld.fillna("").str.contains("obscured|withheld|uncertainty increased", case=False)]
     if not len(t):
         return gpd.GeoDataFrame(dict(kind=[], water=[], year=[], species=[], full=[], label=[]), geometry=[], crs=CRS)
-    titles = _dataset_titles(sorted(set(t.datasetKey)))
+    try:
+        titles = _dataset_titles(sorted(set(t.datasetKey)))
+    except Exception as e:          # noqa: BLE001  whose records they are isn't known: tagged fish can't be told apart
+        _left_out(None, e)
+        t, titles = t.iloc[:0], {}
     t = t.assign(title=t.datasetKey.map(titles).fillna(""))
     t = t[~t.title.str.contains(SKIP_DATASET)]
     lat, lon = t.decimalLatitude.astype(float), t.decimalLongitude.astype(float)

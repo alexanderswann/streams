@@ -56,6 +56,17 @@ FISH_CLASSES = {"Actinopterygii", "Petromyzonti", "Cephalaspidomorphi", "Elasmob
 
 
 def common_name(sci):
+    """_common_name(sci), but the maps' own name where that one doesn't say the species troutspecies.py knows the
+    scientific name as: most of GBIF's sources call Salvelinus namaycush the "grey trout", so no lake trout of theirs
+    was shown (87 records on three maps, 71 of them Jackson's; 2026-12-25)."""
+    import troutspecies
+    n, k = _common_name(sci), troutspecies.named(str(sci or "").lower())
+    if n and len(k) == 1 and k <= set(troutspecies.NAMES) and troutspecies.named(n) != k:
+        return troutspecies.NAMES[next(iter(k))].lower()
+    return n
+
+
+def _common_name(sci):
     """The English name of a scientific name ("Micropterus dolomieu" -> "smallmouth bass"): the one most of GBIF's
     sources give (ITIS's where they tie), lower case; the
     scientific name itself where GBIF knows none (or can't be read: tried again next build); "" for a taxon that isn't
