@@ -291,7 +291,8 @@ def land(src, out):
     the land ownership layer, reads them once it is turned on: its own vector source, so the map's other tiles carry
     none of it). Layers: land (each piece's properties as land_data.js has them, its rings drawn), land-lbl (its name
     points, from zoom 13: t its name, c its class), parcels (from zoom 13, as map_land.js shows them: n, src, y as parcels_data.js has them, and nm,
-    the owner's name, so the names' table needn't load whole), parcels-lbl (t, the owner's name). land_core.js keeps
+    the owner's name, so the names' table needn't load whole; pb a public body's), parcels-pb (those alone, at every zoom:
+    they are drawn over private land's stripes), parcels-lbl (t, the owner's name; pb). land_core.js keeps
     LAND's tables (s, o, y, g: the popups' words) and PARCELS' sources, without their shapes."""
     L = load_js(f"{src}/land_data.js")
     for f in ("land.pmtiles", "land_core.js"):
@@ -327,10 +328,15 @@ def land(src, out):
                 continue
             nm = P["s"][f[3]] if isinstance(f[3], int) and 0 <= f[3] < len(P["s"]) else ""
             g.append(shp)
-            pr.append({"n": f[3], "src": f[4], "y": f[5], "nm": nm})
+            pb = {"pb": 1} if len(f) > 6 else {}
+            pr.append({"n": f[3], "src": f[4], "y": f[5], "nm": nm, **pb})
             if nm:
                 lg.append(shapely.Point(f[2] / 1e5, f[1] / 1e5))
-                lp.append({"t": nm})
+                lp.append({"t": nm, **pb})
+        own = [i for i, q in enumerate(pr) if q.get("pb")]
+        if own:
+            n["parcels-pb"] = lt.add_layer("parcels-pb", np.array([g[i] for i in own], dtype=object), [pr[i] for i in own],
+                                           minzoom=5, simplify=2.0, ids=np.array(own))
         if g:
             n["parcels"] = lt.add_layer("parcels", np.array(g, dtype=object), pr, minzoom=13, simplify=1.0, ids=np.arange(len(g)))
         if lg:

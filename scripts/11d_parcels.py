@@ -8,8 +8,10 @@ terms allow reuse, and official layers that publish owner names openly with no r
 
 What is kept: the parcel's outline, its owner's name as the source publishes it, the source and its date. Never a
 mailing address, a phone number or an e-mail address. The popup links the county's official record (county_viewers.csv),
-where the rest is. A name that a source withholds by law (a protected owner's placeholder, such as Connecticut's
-"Current Owner") is shown as withheld and never looked for elsewhere.
+where the rest is. A parcel whose owner is a town, a county or another public body by its name (publicowner.py; PAD-US
+lacks many of them) is marked, and drawn as publicly owned land whose access isn't recorded, not as private land. A name
+that a source withholds by law (a protected owner's placeholder, such as Connecticut's "Current Owner") is shown as
+withheld and never looked for elsewhere.
 
 The servers are asked only for parcels near the water (an ArcGIS distance query along the map's streams and lake shores,
 a cell at a time), and only for the owner fields. A source that can't be read leaves its parcels out with a NOTE.
@@ -21,7 +23,7 @@ old file (build_stamp.py's publish gate).
 import os, re, sys, glob, json, math, datetime as dt
 import numpy as np, geopandas as gpd, shapely, shapely.ops, shapely.geometry
 from config import CRS, MAP_OUT, SHARED_DERIVED, AREA
-import netfetch, parcelsrc
+import netfetch, parcelsrc, publicowner
 
 TOUCH_M = 30            # a parcel within this of a drawn stream or a lake's shore (the parcels a fisher may need to cross)
 SIMPLIFY_M = 3          # outlines drawn to about 3 m
@@ -511,8 +513,9 @@ for src in SRC:
 if not out:
     print(f"{AREA}: no parcels kept"); sys.exit(0)
 data = {"built": dt.date.today().isoformat(), "touch_m": TOUCH_M, "s": S_, "src": sources, "yn": yn, "f": out}
+public = publicowner.mark(data)     # a town's, county's or other public body's parcel that PAD-US lacks: drawn as public
 with open(OUT, "w") as f:
     f.write("window.PARCELS=" + json.dumps(data, separators=(",", ":"), ensure_ascii=False) + ";\n")
 named = sum(1 for p in out if S_[p[3]])
 print(f"{AREA}: parcels_data.js {os.path.getsize(OUT) / 1e6:.2f} MB: {len(out):,} parcels ({named:,} named, "
-      f"{len(out) - named:,} withheld), {len(S_):,} names | " + "; ".join(f"{k} {n:,} fetched, {m:,} kept" for k, n, m in stats))
+      f"{len(out) - named:,} withheld), {len(S_):,} names, {public:,} a public body's | " + "; ".join(f"{k} {n:,} fetched, {m:,} kept" for k, n, m in stats))

@@ -16,6 +16,8 @@
     {c: "#1098ad", e: "#0b7285", f: 0.42, t: "Conservation land", w: "open to the public; check its rules", lc: "#0b7285"},
     {c: "#7048e8", e: "#5f3dc4", f: 0.38, t: "Tribal land", w: "the tribe's rules apply", lc: "#5f3dc4"},
     {c: "#e03131", e: "#e03131", f: 1, t: "Private land", w: "ask the owner", lc: "#c92a2a"}];
+  // a town's, county's or other public body's parcel by its owner's name (publicowner.py), which PAD-US lacks
+  const PUB = {c: "#b7e4c0", e: "#2b8a3e", f: 0.85, t: "Publicly owned land", w: "access not recorded", lc: "#1e6b30"};
   const FLAG = "#c92a2a", PZ = 13, LZ = 13, OZ = 15;   // parcels from zoom PZ, holdings' names from LZ, owners' from OZ
   const STRIPES = "repeating-linear-gradient(135deg,#e03131 0 2px,#ffe3e3 2px 5px)";
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -78,8 +80,9 @@
   const arr = v => typeof v === "string" ? JSON.parse(v) : v || [];    // MapLibre hands nested values over as JSON
   const tel = ph => ph ? `<a href="tel:${esc(String(ph).replace(/[^\d+]/g, ""))}">${esc(ph)}</a>` : "";
   const row = (a, b) => b ? `<tr><td>${a}</td><td>${b}</td></tr>` : "";
-  const swatch = c => `<i style="display:inline-block;width:15px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px;` +
-    `background:${c === 3 ? STRIPES : (CLS[c] || CLS[3]).c};border:1px solid ${(CLS[c] || CLS[3]).e};box-sizing:border-box"></i>`;
+  const swatch = c => { const k = c === "pb" ? PUB : CLS[c] || CLS[3];
+    return `<i style="display:inline-block;width:15px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px;` +
+      `background:${k === CLS[3] ? STRIPES : k.c};border:1px solid ${k.e};box-sizing:border-box"></i>`; };
   function accessText(p) {
     const fl = arr(p.g).map(i => D.g[i]);
     if (fl.length)    // 11_context.py's restricted holdings: what a creek's popup there says
@@ -128,23 +131,25 @@
     return `<b>${esc(p.c === 3 ? (p.e ? "Private: conservation easement" : "Private land: ask the owner") : k.t)}</b>${n ? "<br>" + esc(n) : ""}` +
            (arr(p.g).length ? `<br><span class="warn">⚠ ${esc(D.g[arr(p.g)[0]][0])}</span>` : "");
   }
-  // a parcel's popup: q is {n: its owner's name (an index), src, y: its county}, tapped at lat, lon
+  // a parcel's popup: q is {n: its owner's name (an index), src, y: its county, pb: a public body's}, tapped at lat, lon
   function parcelPopup(q, lat, lon) {
     if (!P) return "";
     const nm = q.nm != null ? q.nm : P.s[q.n] || "", s = P.src[q.src] || [], [ds, pub, lic, asof, terms] = s;
-    return `<div class="pp lp"><strong>${swatch(3)}Private land</strong><div class="dw">Ask the owner before you fish or cross it</div><table>` +
+    return `<div class="pp lp"><strong>${q.pb ? swatch("pb") + PUB.t : swatch(3) + "Private land"}</strong><div class="dw">` +
+      `${q.pb ? "Public access not recorded: check with the owner" : "Ask the owner"} before you fish or cross it</div><table>` +
       row("Owner", nm ? esc(nm) : `<span class="dm">Withheld by law at the owner's request</span>`) +
       row("Source", `${esc(ds)} (${esc(pub)})${asof ? ", as of " + esc(asof) : ""}` +
                     `<div class="dm">${terms ? `<a href="${esc(terms)}" target="_blank" rel="noopener">${esc(lic)} ↗</a>` : esc(lic)}</div>`) +
       record(q.y, lat, lon, "Record", "") +
       `</table><div class="dm">Parcel lines are approximate, not a survey</div></div>`;
   }
-  const parcelTip = q => P ? `<b>Private land: ask the owner</b><br>${esc((q.nm != null ? q.nm : P.s[q.n]) || "Owner withheld by law")}` : "";
+  const parcelTip = q => P ? `<b>${q.pb ? `${PUB.t}: ${PUB.w}` : "Private land: ask the owner"}</b><br>${esc((q.nm != null ? q.nm : P.s[q.n]) || "Owner withheld by law")}` : "";
   // the key, in plain words: in a map's legend while the layer is on (and on the 2D map a copy of its own while the
   // legend is folded)
   const keyHtml = () => `<div class="landkey" style="margin-top:6px;border-top:1px solid #eee;padding-top:6px;font-size:12px;line-height:1.55">` +
     `<div class="dm" style="margin-bottom:2px">Who owns the land</div>` +
     CLS.map((k, i) => `<div>${swatch(i)}<b>${k.t}</b>: ${k.w}</div>`).join("") +
+    `<div>${swatch("pb")}<b>Town, county or other public owner</b>: ${PUB.w}</div>` +
     `<div><svg width="15" height="11" style="vertical-align:-1px;margin-right:6px"><rect x="1" y="1" width="13" height="9" fill="none" stroke="${FLAG}" stroke-width="1.8" stroke-dasharray="3 2"/></svg>No public access or restricted</div>` +
     `<div class="dm">Owners' names once zoomed in, from county and state records; tap the land for the source</div></div>`;
   function showKey(parent, on) {
@@ -210,8 +215,9 @@
       want.forEach(k => {
         if (shownTiles.has(k) || !tiles.has(k)) return;
         shownTiles.set(k, tiles.get(k).map(i => {
-          const f = P.f[i], q = {n: f[3], src: f[4], y: f[5]};
-          const poly = L.polygon(f[0].map(r => r.map(dec)), {color: FLAG, weight: 0.9, opacity: 0.85, fill: true, fillOpacity: 0});
+          const f = P.f[i], q = {n: f[3], src: f[4], y: f[5], pb: f[6]};
+          const poly = L.polygon(f[0].map(r => r.map(dec)), {color: q.pb ? PUB.e : FLAG, weight: 0.9, opacity: 0.85, fill: true,
+            fillColor: PUB.c, fillOpacity: q.pb ? PUB.f : 0});
           poly.on("click", e => L.popup({maxWidth: 300}).setLatLng(e.latlng).setContent(parcelPopup(q, e.latlng.lat, e.latlng.lng)).openOn(map));
           if (!L.Browser.mobile) poly.bindTooltip(() => parcelTip(q), {sticky: true, direction: "top", offset: [0, -6]});
           group.addLayer(poly);
@@ -239,7 +245,7 @@
       });
       if (P && z >= OZ) shownTiles.forEach((ps, k) => tiles.get(k).forEach(i => {
         const f = P.f[i], t = P.s[f[3]], ll = [f[1] / 1e5, f[2] / 1e5];
-        if (t && b.contains(ll)) cands.push({ll, t, col: FLAG});
+        if (t && b.contains(ll)) cands.push({ll, t, col: f[6] ? PUB.lc : FLAG});
       }));
       fit(cands, c => map.latLngToContainerPoint(c.ll), 90).forEach(c => labels.addLayer(L.marker(c.ll, {interactive: false,
         icon: L.divIcon({className: "", iconSize: null, html: `<div style="transform:translate(-50%,-50%);white-space:nowrap;` +
@@ -282,6 +288,7 @@
   window.landMaplibre = function (map, D3) {
     if (!((D3 || {}).lbl || {}).land) return null;
     const by = vals => ["match", ["get", "c"], 0, vals[0], 1, vals[1], 2, vals[2], vals[3]];
+    const pub = col => ["case", ["has", "pb"], col, FLAG];
     const none = () => ({type: "FeatureCollection", features: []});
     const st = stripesCanvas(2);
     if (!map.hasImage("land-stripes")) map.addImage("land-stripes", st.getContext("2d").getImageData(0, 0, st.width, st.height), {pixelRatio: 2});
@@ -300,17 +307,20 @@
                   paint: {"line-color": by(CLS.map(k => k.e)), "line-width": ["case", ["==", ["get", "c"], 3], 1.4, 1], "line-opacity": 0.9}});
     map.addLayer({id: "land-g", type: "line", ...src("land"), filter: ["has", "g"], layout: vis,
                   paint: {"line-color": FLAG, "line-width": 1.8, "line-dasharray": [3, 2]}});
+    // (a layer of its own in the tiles, at every zoom; without tiles from zoom PZ, as the parcels are)
+    map.addLayer({id: "parcels-pb", type: "fill", ...src(TILED ? "parcels-pb" : "parcels"), filter: ["has", "pb"], layout: vis,
+                  paint: {"fill-color": PUB.c, "fill-opacity": PUB.f}});
     map.addLayer({id: "parcels-f", type: "fill", ...src("parcels"), minzoom: PZ, layout: vis,
                   paint: {"fill-color": "#e03131", "fill-opacity": 0.01}});
     map.addLayer({id: "parcels-o", type: "line", ...src("parcels"), minzoom: PZ, layout: vis,
-                  paint: {"line-color": FLAG, "line-width": 0.9, "line-opacity": 0.85}});
+                  paint: {"line-color": pub(PUB.e), "line-width": 0.9, "line-opacity": 0.85}});
     const text = (size) => ({...vis, "text-field": ["get", "t"], "text-font": font, "text-size": size, "text-max-width": 10,
                              "text-padding": 3, "symbol-sort-key": ["get", "r"]});
     const halo = {"text-color": ["get", "col"], "text-halo-color": "#fff", "text-halo-width": 1.6};
     map.addLayer({id: "land-l", type: "symbol", ...src("land-lbl"), minzoom: LZ, layout: text(12),
                   paint: TILED ? {...halo, "text-color": by(CLS.map(k => k.lc))} : halo});
     map.addLayer({id: "parcels-l", type: "symbol", ...src("parcels-lbl"), minzoom: OZ, layout: text(11.5),
-                  paint: TILED ? {...halo, "text-color": FLAG} : halo});
+                  paint: TILED ? {...halo, "text-color": pub(PUB.lc)} : halo});
     let filled = false, fillingP = false, filledP = false, on = false;
     // the key goes in the page layout's place for keys (map_shell.js #shell-keys), where it is seen: #legend is hidden
     const legend = () => document.getElementById("shell-keys") || document.querySelector("#legend .pb");
@@ -324,14 +334,14 @@
         if (!P) return;
         filledP = true;
         map.getSource("parcels").setData({type: "FeatureCollection", features: P.f.map(f => ({type: "Feature",
-          properties: {n: f[3], src: f[4], y: f[5]}, geometry: {type: "MultiPolygon", coordinates: f[0].map(pl => pl.map(s => close(dec(s))))}}))});
+          properties: {n: f[3], src: f[4], y: f[5], ...(f[6] ? {pb: 1} : {})}, geometry: {type: "MultiPolygon", coordinates: f[0].map(pl => pl.map(s => close(dec(s))))}}))});
         map.getSource("parcels-lbl").setData({type: "FeatureCollection", features: P.f.filter(f => P.s[f[3]]).map(f => ({type: "Feature",
-          properties: {t: P.s[f[3]], col: FLAG, r: 1}, geometry: {type: "Point", coordinates: [f[2] / 1e5, f[1] / 1e5]}}))});
+          properties: {t: P.s[f[3]], col: f[6] ? PUB.lc : FLAG, r: 1}, geometry: {type: "Point", coordinates: [f[2] / 1e5, f[1] / 1e5]}}))});
       });
     }
     map.on("zoomend", () => { if (on) fillParcels(); });
     return {
-      ids: ["land", "land-p", "land-o", "land-g", "parcels-f", "parcels-o", "land-l", "parcels-l"],
+      ids: ["land", "land-p", "land-o", "land-g", "parcels-pb", "parcels-f", "parcels-o", "land-l", "parcels-l"],
       shown(v) {
         on = v;
         showKey(legend(), v);
