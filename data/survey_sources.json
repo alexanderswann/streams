@@ -4433,7 +4433,7 @@
   "file_url": "https://www.sciencebase.gov/catalog/file/get/67586e64d34ebb495ab0181c?f=__disk__f6%2F07%2F97%2Ff60797c2abbd9a418e670d8dfd1e8e82c27a0fc5",
   "member": null,
   "sheet": null,
-  "encoding": "utf-8 (file uses bare CR line endings; read with universal newlines)",
+  "encoding": "utf-8",
   "species_field": "species",
   "species_codes": {
    "SRC": "Yellowstone cutthroat trout (Snake River fine-spotted cutthroat)"

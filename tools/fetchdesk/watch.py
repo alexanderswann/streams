@@ -98,12 +98,12 @@ def run():
             continue
         card, how, name = None, "", fn
         froms = where_froms(p)
-        r = C.match_ready(fn, froms, ready)
+        r = C.match_ready(fn, froms, ready, p)
         if r:                                   # (to its reader's folder, under the name the reader knows)
             size, digest = os.path.getsize(p), sha(p)
             d = os.path.join(C.FETCHED, r["folder"])
             os.makedirs(d, exist_ok=True)
-            t = os.path.join(d, re.sub(r" ?\(\d+\)(?=\.[A-Za-z0-9.]+$)", "", fn))
+            t = os.path.join(d, r["as"] or C.plain_name(fn))
             if os.path.exists(t):
                 if sha(t) == digest:            # (the same file again: the copy filed before is kept, this one left where it is)
                     left.append(p); continue
