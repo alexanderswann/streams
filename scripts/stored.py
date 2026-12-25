@@ -628,20 +628,34 @@ def read(row, bbox, near=None):
     return gpd.GeoDataFrame(g, crs=4326), why
 
 
-def _label(g):
-    """A name and a year for each feature, from the first fields of the layer that look like those."""
+def _filled(c):
+    """Which values of a column say something: not missing and not blank."""
+    return c.notna() & ~c.astype(str).str.strip().isin(["", "None", "nan", "<Null>"])
+
+
+def _label_layer(g):
     cols = [c for c in g.columns if c not in ("geometry", "_layer")]
-    nc = next((c for c in cols if NAME_RE.search(c) and g[c].notna().any()), None)
-    yc = next((c for c in cols if YEAR_RE.search(c) and g[c].notna().any()), None)
-    nm = g[nc].astype(str).str[:40] if nc else pd.Series("", index=g.index)
+    nc = next((c for c in cols if NAME_RE.search(c) and _filled(g[c]).any()), None)
+    yc = next((c for c in cols if YEAR_RE.search(c) and _filled(g[c]).any()), None)
+    nm = g[nc].astype(str).str.strip().str[:40].where(_filled(g[nc]), "") if nc else pd.Series("", index=g.index)
     if yc is not None:
         y = g[yc]
         if pd.api.types.is_numeric_dtype(y) and y.dropna().abs().max() > 1e11:      # epoch milliseconds
             y = pd.to_datetime(y, unit="ms", errors="coerce").dt.year
-        yr = y.astype(str).str[:4].where(y.notna(), "")
+        yr = y.astype(str).str[:4].where(_filled(y), "")
     else:
         yr = pd.Series("", index=g.index)
-    return (nm.where(nm != "None", "") + " " + yr).str.strip()
+    return (nm + " " + yr).str.strip()
+
+
+def _label(g):
+    """A name and a year for each feature, from the first fields of its layer that look like those and hold something. A
+    service's layers have fields of their own: one column for all of them left the others nameless (Vermont's watersheds,
+    2026-12-25)."""
+    g = g.reset_index(drop=True)
+    if "_layer" not in g.columns or g["_layer"].nunique(dropna=False) < 2:
+        return _label_layer(g)
+    return pd.concat([_label_layer(p) for _, p in g.groupby("_layer", dropna=False, sort=False)]).sort_index()
 
 
 PIECE_PTS = 2000        # a shape with more points than this is cut into tiles before it meets the reaches
@@ -687,8 +701,8 @@ def _cut_large(f, bounds):
 
 
 def along(reaches, feats):
-    """Per reach (sid): how many features lie within TOUCH_M, and the nearest one's label (the first in the layer's
-    order when several are as near)."""
+    """Per reach (sid): how many features lie within TOUCH_M, and the nearest one's label (where several are as near, the
+    first that has one: basins lie one over another, and a nameless one must not hide the name)."""
     if not len(feats):
         return pd.DataFrame({"sid": reaches.sid, "n": 0, "what": ""})
     f = feats.to_crs(reaches.crs)
@@ -697,7 +711,8 @@ def along(reaches, feats):
     j = gpd.sjoin_nearest(reaches[["sid", "geometry"]], f, how="inner", max_distance=TOUCH_M, distance_col="_d")
     cnt = gpd.sjoin(reaches[["sid", "geometry"]].assign(geometry=reaches.geometry.buffer(TOUCH_M)), f, how="inner",
                     predicate="intersects").groupby("sid")._f.nunique()
-    nearest = j.sort_values(["_d", "_f"]).drop_duplicates("sid").set_index("sid")["_label"]
+    j["_blank"] = j._label == ""
+    nearest = j.sort_values(["_d", "_blank", "_f"]).drop_duplicates("sid").set_index("sid")["_label"]
     out = pd.DataFrame({"sid": reaches.sid.values})
     out["n"] = out.sid.map(cnt).fillna(0).astype(int)
     out["what"] = out.sid.map(nearest).fillna("")
