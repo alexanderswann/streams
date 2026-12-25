@@ -183,8 +183,11 @@ SOURCES = [
       link=lambda r: "https://www.tva.com/environment/recreation"),
     S("USACE", "US", "https://services7.arcgis.com/n1YM8pTrFmm7L4hs/arcgis/rest/services/usace_recreation_areas/FeatureServer/0",
       "parking", lambda r: _first(r.get("RECPROJECTSITEAREANAME"), r.get("FEATURENAME")),
-      fields="RECPROJECTSITEAREANAME,FEATURENAME,PRIMARYAREASUBTYPE",
-      where="PRIMARYAREASUBTYPE IN ('DAY USE AREA','LAND ACCESS POINT','MULTIPURPOSE AREA')"),
+      fields="RECPROJECTSITEAREANAME,FEATURENAME,MANAGINGAGENCY",
+      # (the kind of area, which chose the open ones, is blank on every row now: 0 areas on all maps, 2026-12-25. The
+      # Corps' own and the state and local governments' areas; not the marinas, clubs and camps it leases ground to)
+      where="MANAGINGAGENCY LIKE 'Corps of Engineers%' OR MANAGINGAGENCY LIKE 'State Agency%' "
+            "OR MANAGINGAGENCY LIKE 'Local Government%'"),
     # ---- California ----
     S("CA State Parks", "CA", "https://services2.arcgis.com/AhxrK3F6WM8ECvDi/arcgis/rest/services/ParkingPoints/FeatureServer/0",
       lambda r: "trailhead" if _y(r.get("TRAILHEAD")) else "parking", lambda r: _first(r.get("NAME"), r.get("UNITNAME")),
