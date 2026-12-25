@@ -810,6 +810,13 @@ SOURCES = [
       "src:ak_trout", "No licence stated on the download page; ADF&G asks to be cited.", None,
       "Alaska Department of Fish and Game, Anadromous Waters Catalog 2026",
       hosts=("www.adfg.alaska.gov",), also=("falls",)),
+    S("adfg_affi", "trout", "Alaska Freshwater Fish Inventory", "Alaska Department of Fish and Game",
+      "https://www.adfg.alaska.gov/index.cfm?adfg=ffinventory.main",
+      "The fish species found at each site ADF&G and others have sampled in Alaska's fresh water, resident fish too. The "
+      "map service gives no date and no water name.",
+      "Trout, char and salmon records (rainbow trout, Dolly Varden, lake trout) on the Alaska map.",
+      "src:ak_trout", "No licence stated on the map service.", None,
+      "Alaska Department of Fish and Game, Alaska Freshwater Fish Inventory", hosts=("gis.adfg.alaska.gov",)),
     S("odfw_stocking", "trout", "Oregon trout stocking schedule and sites", "Oregon Department of Fish and Wildlife",
       "https://myodfw.com/fishing/species/trout/stocking-schedule",
       "ODFW's weekly trout stocking schedule (the legal, trophy and brood trout planned for each water and week) and "

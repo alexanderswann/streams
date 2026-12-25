@@ -29,6 +29,7 @@ A height the source measured goes into the note as "N ft high", which 06_map.py'
 """
 import json, re
 import numpy as np, pandas as pd, geopandas as gpd
+import netfetch
 from geomatch import esri
 
 FT = 3.28084
@@ -271,8 +272,10 @@ def adfg_barriers(bbox):
     import troutdata
     try:
         gdb = troutdata.awc_gdb()
-    except Exception as e:                       # the catalog unreachable and never downloaded: no rows, said so
-        print(f"ADF&G barriers: catalog not available ({type(e).__name__})")
+    except Exception as e:                       # noqa: BLE001  the catalog's host down and never downloaded: no rows, said so
+        if isinstance(e, netfetch.NetworkDown) and not netfetch.source_out(e):
+            raise                                # the network itself dropped: the step is run again (netretry.sh)
+        netfetch.note(f"ADF&G's natural barriers not read ({netfetch.reason(e)}): none among the known falls this build")
         return []
     crs = pyogrio.read_info(gdb, layer="scn_barrier")["crs"]
     bb = tuple(gpd.GeoSeries([shapely.box(*bbox)], crs=4326).to_crs(crs).total_bounds)

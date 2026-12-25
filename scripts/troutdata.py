@@ -3364,6 +3364,41 @@ def _ak():
     return [], trout
 
 
+AFFI = "https://gis.adfg.alaska.gov/mapping/rest/services/sf_public/AFFI/MapServer/1"
+AFFI_NAME = "ADF&G Freshwater Fish Inventory"
+
+
+def _ak_affi():
+    """ADF&G's Alaska Freshwater Fish Inventory: every fish found at each site sampled, one row per species and life
+    stage (the Kenai box 2026-12-25: 1,759 rows at 882 sites, 148 of them rainbow trout and 474 Dolly Varden). It holds
+    the resident fish the catalog of anadromous waters leaves out. No water name and no date: a record goes to its
+    nearest reach, and is dated only where its project is a Sport Fish permit, whose number starts with its year
+    (SF2022-032); an undated one names the species and is no dated find for the score. How a site was fished is not said
+    either, so one without trout is no sign of no trout."""
+    f = fetch("ak_affi", AFFI, fields="site,species,projectCode")
+    if not len(f):
+        return [], []
+    f["sp"] = f.species.fillna("").str.replace(r"-unspecified$", "", regex=True).str.strip()
+    f = f[~f.sp.str.contains(r"^no collection effort|no species information", case=False)]
+    f["water"] = ""
+    f["year"] = pd.to_numeric(f.projectCode.fillna("").str.extract(r"^SF((?:19|20)\d{2})")[0], errors="coerce")
+    _samples(f, ["site"], "sp", "water", "year", pd.Series(False, index=f.index), "ADF&G survey", AFFI_NAME)
+    trout, salmon_ = [], []
+    for _, g in f.groupby("site", sort=False):
+        found = sorted({x for x in g.sp if fishspecies.is_trout(x)})
+        if found:
+            y = g.year.max()
+            rec = (g.index[0], y, f"{AFFI_NAME}{f' {int(y)}' if pd.notna(y) else ' (no date given)'}: {', '.join(found)}")
+            # a site with salmon or whitefish alone: for the species filter only
+            (trout if any(_spp_named(x) for x in found) else salmon_).append(rec)
+    out = []
+    for recs in (trout, salmon_):
+        r = pd.DataFrame(recs, columns=["i", "year", "label"])
+        out.append(_ev(f.loc[r.i.values], "ADF&G survey", "", r.year.values, True, r.label.values, lake=False))
+    _sal_ev.append(out[1])
+    return [out[0]], []
+
+
 # ---- Pennsylvania ----
 PFBC = "https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services"
 # PFBC's Class A wild trout layer: its own map services leave it out, DCNR's Conservation Explorer serves it
@@ -5689,7 +5724,7 @@ def _survey_files():
 
 _BY_SOURCE = (("cdfw_trout", _ca_plan), ("ct_trout", _ct), ("vt_trout", _vt), ("va_trout", _va), ("ga_trout", _ga), ("wy_trout", _wy),
               ("id_trout", _id), ("pa_trout", _pa), ("de_trout", _de), ("ebci_trout", _ebci), ("nc_trout", _nc),
-              ("tn_trout", _tn), ("grsm_trout", _grsm), ("ny_trout", _ny), ("or_trout", _or), ("wa_trout", _wa), ("wv_trout", _wv), ("ma_trout", _ma), ("ri_trout", _ri), ("md_trout", _md), ("ak_trout", _ak),
+              ("tn_trout", _tn), ("grsm_trout", _grsm), ("ny_trout", _ny), ("or_trout", _or), ("wa_trout", _wa), ("wv_trout", _wv), ("ma_trout", _ma), ("ri_trout", _ri), ("md_trout", _md), ("ak_trout", _ak), ("ak_trout", _ak_affi),
               ("sc_trout", _sc), ("nj_trout", _nj), ("ga_trout", _ga_uses), ("va_trout", _va_deq), ("nc_trout", _nc_tr),
               ("or_trout", _or_deq), ("wa_trout", _wa_rules), ("cdfw_trout", _ca_uses), ("wy_trout", _wy_classes), ("wy_trout", _yct), ("id_trout", _yct), ("cdfw_trout", _lct), ("nv_trout", _lct),
               ("cdfw_trout", _ca_rules), ("ct_trout", _ct_broodstock), ("nj_trout", _nj_zone), ("or_trout", _or_more), ("edna", _edna), ("nc_trout", _nc_genetics), ("cdfw_trout", _socal_refuge), ("ma_trout", _ma_brook), ("wsr", _wsr), ("mt_trout", _mt), ("co_trout", _co), ("ut_trout", _ut), ("nv_trout", _nv),

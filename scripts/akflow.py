@@ -72,11 +72,13 @@ def _unit_files():
         gp, z = f"{NATIONAL}/{name}.gpkg", f"{NATIONAL}/{name}.zip"
         if not os.path.exists(gp):
             if not os.path.exists(z):
-                try:
-                    r = netfetch.fetch("GET", f"{S3}/{name}.zip", timeout=1800, headers=UA)
-                    r.raise_for_status()
-                except Exception as e:                                   # noqa: BLE001
-                    print(f"NOTE no NHDPlus HR for unit {h} ({type(e).__name__}): its creeks get no flow figures", flush=True)
+                # only a unit USGS has not published is left out (S3 answers 403 or 404 for no such file); a download
+                # that fails for any other reason stops the step, which the driver runs once more (netretry.sh): until
+                # 2026-12-25 an outage left a whole unit's creeks without flows, with a NOTE in the log only
+                r = netfetch.fetch("GET", f"{S3}/{name}.zip", timeout=1800, headers=UA,
+                                   ok=lambda r: r.ok or r.status_code in (403, 404))
+                if not r.ok:
+                    print(f"NOTE no NHDPlus HR for unit {h} (HTTP {r.status_code}): its creeks get no flow figures", flush=True)
                     continue
                 with open(z + ".tmp", "wb") as f:
                     f.write(r.content)
@@ -153,6 +155,8 @@ def rgi_outlines():
                                            outputFormat="application/json", srsName="EPSG:4326",
                                            bbox=f"{s_},{w},{n},{e},urn:ogc:def:crs:EPSG::4326"))
         except Exception as e_:                                 # noqa: BLE001
+            if isinstance(e_, netfetch.NetworkDown) and not netfetch.source_out(e_):
+                raise                           # the network itself dropped: the step is run again (netretry.sh)
             netfetch.note(f"no RGI glacier outlines ({netfetch._short(e_)}): the flows' ice share comes from NHD's ice masses")
             return None
         with open(path + ".tmp", "wb") as f:

@@ -86,7 +86,7 @@ SOURCES = {
     "wa_trout": dict(what="Washington Department of Fish and Wildlife's statewide fish distribution (SWIFD), the trout species",
                      steps="troutdata", states=("WA",)),
     "ak_trout": dict(what="ADF&G's Anadromous Waters Catalog: Dolly Varden and cutthroat as trout water, salmon and "
-                          "steelhead for the species filter",
+                          "steelhead for the species filter; its Freshwater Fish Inventory: the fish found at each site",
                      steps="troutdata", states=("AK",)),
     "edna": dict(what="USFS Aquatic eDNAtlas (eDNA samples: salmonids and char found)", steps="troutdata",
                  states=tuple("AL AZ AR CA CO CT DE FL GA ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY "

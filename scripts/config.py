@@ -650,7 +650,7 @@ ARCHIVED_AREAS = {
 # The outlines are 10,000-17,000 km2: past what one box holds (derive.py's MAX_BOX_KM2), so their range boxes come from
 # box_layout.py, as Lexington's do, before the first build. w_nc, s_sierra, shasta_lassen and or_cascades moved into
 # AREAS on 2026-12-02, their first builds checked, and feather_yuba after them the same day;
-# central_pa on 2026-12-03 (built on the laptop): none waits here now.
+# central_pa on 2026-12-03 (built on the laptop). kenai waits here for its first build (2026-12-25).
 NEW_AREAS = {
     # The western Kenai Peninsula (the user, 2026-12-02: "i also want to add another location around the town of soldatna
     # in AK", "Kenai + Kasilof + south"; docs/alaska-soldotna.md): 17 whole HUC10 watersheds, so the edge follows the

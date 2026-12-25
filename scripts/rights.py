@@ -15,8 +15,8 @@ generic reader, driven by a table, scripts/rights_sources.csv (data, no code per
   url      the layer / file               where    an ArcGIS where clause ('1=1' when empty)       terms  licence, access
 
 A source is read for an area whose derive.states holds its state (a source in no map's state stays in the table,
-catalogued; Alaska's lives on the kenai branch). For each one records() takes the area's box (the service's own
-maxRecordCount per request: a few requests per source, never one per feature), keeps ALL attributes except columns that
+catalogued; Alaska's reservations of water are arcgislayers.py's, row 712). For each one records() takes the area's
+box (the service's own maxRecordCount per request: a few requests per source, never one per feature), keeps ALL attributes except columns that
 name a person (owner, holder, applicant, client, contact, editor ...), clips to the area's outline and writes
 
   <area>/_shared/rights/<slug>.gpkg        the features in EPSG:4326 (arc_id = row number) -- a table with no

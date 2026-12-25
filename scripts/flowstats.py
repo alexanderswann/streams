@@ -258,8 +258,27 @@ def read_gagestats(r, ctx):
 
 
 # ---- StreamCat ----
+COMID_MAX = 10 ** 10       # NHDPlus V2's COMIDs have up to 9 digits; the ids of NHDPlus HR's lines, which stand in the
+#                            `comid` column where there is no V2 (Alaska, akflow.py), have 14
+
+
+def _comids(ctx):
+    """The area's NHDPlus V2 COMIDs, sorted: none where its network is NHDPlus HR's, whose ids a table keyed by COMID
+    can't hold (the first Alaska run asked StreamCat for 19,697 of them, 66 requests, and got no row, 2026-12-25)."""
+    return sorted({int(c) for c in ctx["v2"].comid if c < COMID_MAX}) if ctx["v2"] is not None else []
+
+
+def _no_comids(ctx, what):
+    """The catalogue line of a table keyed by COMID for an area without them, or None."""
+    if _comids(ctx) or ctx["v2"] is None or not len(ctx["v2"]):
+        return None
+    return dict(n_box=0, status="read", note=f"no row: {what} is keyed by NHDPlus V2 COMID; this area's lines are NHDPlus HR's")
+
+
 def read_streamcat(r, ctx):
-    ids = sorted({int(c) for c in ctx["v2"].comid}) if ctx["v2"] is not None else []
+    if _no_comids(ctx, "StreamCat"):
+        return _no_comids(ctx, "StreamCat")
+    ids = _comids(ctx)
     names = ",".join(r["arg"].split("|"))
     parts = []
     for i in range(0, len(ids), BATCH_SC):
@@ -283,7 +302,7 @@ def read_streamcat(r, ctx):
 
 # ---- functional flow metrics (California) ----
 def read_ffm(r, ctx):
-    ids = sorted({int(c) for c in ctx["v2"].comid}) if ctx["v2"] is not None else []
+    ids = _comids(ctx)
     parts = []
     for i in range(0, len(ids), BATCH_FFM):
         ch = ids[i:i + BATCH_FFM]

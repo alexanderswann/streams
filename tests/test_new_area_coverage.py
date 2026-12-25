@@ -6,7 +6,7 @@ Run in a scratch clone (it writes data/derived/_test_*/ and downloads the TIGER 
 summer rain and the WBD units once, into that clone's data/raw/_national):
     .venv/bin/python tests/test_new_area_coverage.py
 Checks:
-  1. three made-up areas across state lines (given only label, home and outline, in an AREAS_FILE): 00_area.py works
+  1. four made-up areas, three across state lines and one in Alaska (given only label, home and outline, in an AREAS_FILE): 00_area.py works
      them out, config.py loads them, and each gets its states and counties, every place-specific source whose coverage
      meets it (sources.SOURCES), the depth surveys, GNIS states and state lake lists of its states, its summer rain and
      the late-summer test where summers are dry; credits.py credits it for each of them;
@@ -30,7 +30,11 @@ TEST = {    # small enough for one box each (derive.MAX_BOX_KM2)
                                home=dict(label="Stroudsburg", lon=-75.194, lat=40.987), want_states={"PA", "NJ"}),
     "_test_goose_lake": dict(label="Goose Lake corner (test)", outline=[-120.10, 41.90, -119.90, 42.08],
                              home=dict(label="New Pine Creek", lon=-120.30, lat=41.99), want_states={"CA", "OR", "NV"}),
+    # Alaska (2026-12-25): outside PRISM's grid, so its summer rain is unknown and the late-summer test stays on
+    "_test_homer": dict(label="Homer (test)", outline=[-151.60, 59.68, -151.30, 59.80],
+                        home=dict(label="Homer", lon=-151.548, lat=59.643), want_states={"AK"}),
 }
+NO_PRISM = {"AK", "HI"}
 fails = []
 
 
@@ -64,11 +68,12 @@ for key, t in TEST.items():
     check(set(got["states"]) == t["want_states"], f"{key}: states {got['states']}, want {sorted(t['want_states'])}")
     check(len(got["counties"]) >= len(t["want_states"]), f"{key}: counties {got['counties']}")
     check(bool(got["hu4"]), f"{key}: no HUC units worked out")
-    check(w.get("summer_precip_mm") is not None, f"{key}: no summer rain worked out")
+    dry_known = w.get("summer_precip_mm") is not None
+    check(dry_known or t["want_states"] <= NO_PRISM, f"{key}: no summer rain worked out")
     for n, e in sources.SOURCES.items():     # every source whose states the area reaches (no boxes, or one meets it)
         if "states" in e and set(e["states"]) & set(got["states"]) and "boxes" not in e and not e.get("dry_summer"):
             check(n in got["sources"], f"{key}: {n} covers {sorted(set(e['states']) & set(got['states']))} but is off")
-    dry = w["summer_precip_mm"] < sources.DRY_SUMMER_MM
+    dry = not dry_known or w["summer_precip_mm"] < sources.DRY_SUMMER_MM
     check(("late_summer_green" in got["sources"]) == dry, f"{key}: late_summer_green {'off' if dry else 'on'} at "
                                                           f"{w['summer_precip_mm']} mm")
     check(set(w["gnis_states"]) == set(got["states"]), f"{key}: GNIS states {w['gnis_states']}")
