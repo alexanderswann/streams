@@ -17,7 +17,7 @@ content" (the two machines' GDAL builds write the same values in other bytes). E
 same bytes or content and the drawn lines and reaches were built on both sides, else 1 (the report says how much the
 differences matter).
 """
-import hashlib, os, sys
+import hashlib, os, shutil, sys
 
 SKIP_NAMES = {"build_stamp.json", ".DS_Store"}
 SKIP_DIRS = {"__pycache__", "netcache"}
@@ -73,9 +73,18 @@ def same_content(pa, pb):
     """For two files whose bytes differ: True when what they hold is the same, a reason when it isn't, None when the
     kind can't be read here. GeoTIFFs: the same grid, georeference, nodata and every cell (the two machines' GDAL
     wheels compress differently); GeoPackages: every layer's columns, values and geometries; CSV and JSON: the same
-    rows or the same parsed value."""
+    rows or the same parsed value. A .gz: what it holds, by the same rules (gzip writes the time into its header, so
+    one table packed twice never has the same bytes: central_vt's bed_steps.csv.gz, 2026-12-24)."""
     ext = os.path.splitext(pa)[1].lower()
     try:
+        if ext == ".gz":
+            import gzip, tempfile
+            with tempfile.TemporaryDirectory(prefix="compare_builds_") as d:
+                qa, qb = (os.path.join(d, x + os.path.basename(pa)[:-3]) for x in ("a_", "b_"))
+                for p, q in ((pa, qa), (pb, qb)):
+                    with gzip.open(p, "rb") as f, open(q, "wb") as g:
+                        shutil.copyfileobj(f, g, 1 << 20)
+                return True if md5(qa) == md5(qb) else same_content(qa, qb)
         if ext in (".tif", ".tiff"):
             import numpy as np, rasterio
             with rasterio.open(pa) as a, rasterio.open(pb) as b:
