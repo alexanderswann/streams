@@ -28,7 +28,10 @@ drive's).
 Table result: one line per (source, layer, map): outcome read | bulk | refused | robots | failed | no query, the
 features or bytes kept, and why.
 
-Usage: [AREA=<map>] [STORE_DIR=<folder>] python store.py [--list]      (--list: print the outcome counts)
+Usage: [AREA=<map>] [STORE_DIR=<folder>] python store.py [--failed [id ...]] [--list]
+  --failed   only the sources with a failed result, for the maps it failed on, however recent: after a fix of this reader
+             (a failure that isn't an outage is settled for DAYS like any answer); with ids, only those of them
+  --list     print the outcome counts
 """
 import os, sys, re, csv, json, gzip, time, sqlite3, threading, subprocess
 import datetime as dt
@@ -44,6 +47,8 @@ BATCH = 500
 PER_BOX = 20_000
 PER_LAYER = 60_000
 LAYERS_ALL = 4
+LAYERS_NONE = 12          # a listed service whose layers' names say nothing of its subject is read whole up to this many
+SPLIT_DEEP = 3            # a box a server can't answer for is asked in quarters, this many times over
 MAX_FILE = 300_000_000
 HOSTS_AT_ONCE = 5
 AGENT = "stream-analysis/0.1 (personal GIS project)"
@@ -136,6 +141,8 @@ def _allowed(url):
 
 def _ask(url, params=None, post=False, stream=False):
     import netfetch
+    if re.search(r"/api/interpreter\b", url):       # an Overpass server refuses this project's reads for good
+        raise Refused("an Overpass server: OpenStreetMap is read from Geofabrik's extracts instead")
     if not _allowed(url):
         raise Robots("its robots.txt refuses Claude's agents by name")
     host = urlparse(url).netloc
@@ -147,6 +154,8 @@ def _ask(url, params=None, post=False, stream=False):
             r = netfetch.post(url, data=params, headers=UA, timeout=120)
         else:
             r = netfetch.get(url, params=params, headers=UA, timeout=120, **({"stream": True} if stream else {}))
+    except netfetch.Refused as e:                # (the same rule, met on a redirect)
+        raise Robots(str(e))
     finally:
         _last[host] = time.time()
     if r.status_code in (401, 403, 429):
@@ -168,8 +177,27 @@ def _json(url, params=None, post=False):
     return j
 
 
-def layers_of(url, about=ABOUT, folders=None):
-    """[(layer url or file url, name, 'layer' | 'file')] of an ArcGIS layer, service, folder or item address."""
+_caps = {}             # service address -> what it can do, for its layers that don't say
+
+
+def _moved(u, e):
+    """A layer whose number the service no longer has (`e`: its error), where the service has just one layer: that one
+    (an ArcGIS Online layer published again gets a new number: Connecticut's dams, 2026-12-25). Else `e` again."""
+    root = u.rsplit("/", 1)[0]
+    try:
+        j = _json(root)
+        lays = [l["id"] for l in (j.get("layers") or []) + (j.get("tables") or [])]
+    except Exception:            # noqa: BLE001 (the service doesn't answer either)
+        raise e
+    if len(lays) != 1 or str(lays[0]) == u.rsplit("/", 1)[1]:
+        raise e
+    return f"{root}/{lays[0]}"
+
+
+def layers_of(url, about=ABOUT, folders=None, listed=True):
+    """[(layer url or file url, name, 'layer' | 'file')] of an ArcGIS layer, service, folder or item address. `listed`:
+    the address is a source's own, not one found in a folder, so a service with no layer named for the subject is about it
+    all the same (PennDOT's winter road conditions: "impassable", "icy")."""
     u = url.split("?")[0].rstrip("/")
     m = re.search(r"item\.html\?id=([0-9a-f]{32})", url)
     if m:
@@ -188,53 +216,122 @@ def layers_of(url, about=ABOUT, folders=None):
         return [(u, None, "layer")]
     if re.search(r"/(Feature|Map)Server$", u, re.I):
         j = _json(u)
-        lays = [(f"{u}/{l['id']}", l.get("name") or "", "layer") for l in j.get("layers", []) if not l.get("subLayerIds")]
-        lays += [(f"{u}/{t['id']}", t.get("name") or "", "layer") for t in j.get("tables", [])]
+        _caps[u] = j.get("capabilities")
+        lays = [(f"{u}/{l['id']}", l.get("name") or "", "layer") for l in j.get("layers") or [] if not l.get("subLayerIds")]
+        lays += [(f"{u}/{t['id']}", t.get("name") or "", "layer") for t in j.get("tables") or []]
         if about is None or len(lays) <= LAYERS_ALL:
             return lays
-        return [x for x in lays if about.search(x[1])]
+        return [x for x in lays if about.search(x[1])] or \
+            (lays if listed and about is ABOUT and len(lays) <= LAYERS_NONE else [])
     if re.search(r"/rest/services(/[^/]+)?$", u, re.I):
         j = _json(u)
         root = u.split("/rest/services")[0] + "/rest/services"
         out = []
         for s in j.get("services", []):
             if s.get("type") in ("MapServer", "FeatureServer") and (folders or about or ABOUT).search(s["name"]):
-                out += layers_of(f"{root}/{s['name']}/{s['type']}", about, folders)
+                out += layers_of(f"{root}/{s['name']}/{s['type']}", about, folders, False)
         return out
+    m = re.search(r"(?i)^(.*/rest/services)/([^/]+)/([^/]+)$", u)      # a service without its /MapServer
+    if m and not re.search(r"Server$", u):
+        for s in _json(f"{m.group(1)}/{m.group(2)}").get("services") or []:
+            if s.get("name") == f"{m.group(2)}/{m.group(3)}" and s.get("type") in ("MapServer", "FeatureServer"):
+                return layers_of(f"{u}/{s['type']}", about, folders)
     return []
+
+
+def _ids(lurl, q, bbox, room, deep=0):
+    """The object ids of a layer in the box; a box the server can't answer for (a time-out over a huge layer: USGS's 3D
+    hydrography) is asked in quarters. More than `room`: Bulk."""
+    if bbox:
+        q = dict(q, geometry=",".join(map(str, bbox)), geometryType="esriGeometryEnvelope", inSR=4326,
+                 spatialRel="esriSpatialRelIntersects")
+    try:
+        ids = _json(f"{lurl}/query", q, post=True).get("objectIds") or []
+    except OSError as e:
+        if not bbox or deep >= SPLIT_DEEP or not re.search(r"(?i)\b50[0234]\b|timed? ?out|no complete answer", str(e)):
+            raise
+        w, s, e_, n = bbox
+        x, y, ids = (w + e_) / 2, (s + n) / 2, set()
+        for b in ((w, s, x, y), (x, s, e_, y), (w, y, x, n), (x, y, e_, n)):
+            ids |= set(_ids(lurl, q, b, room, deep + 1))
+            if len(ids) > room:
+                raise Bulk(f"over {room} features in the box")
+    if len(ids) > room:
+        raise Bulk(f"{len(ids)} features in the box")
+    return sorted(ids)
+
+
+def _table(lurl, info, room):
+    """The rows of a table that has no object ids: in pages, by its first field's order."""
+    n = _json(f"{lurl}/query", dict(where="1=1", returnCountOnly="true"), post=True).get("count") or 0
+    if n > room:
+        raise Bulk(f"{n} rows")
+    rows, step = [], min(BATCH, int(info.get("maxRecordCount") or BATCH))
+    while len(rows) < n:
+        page = _json(f"{lurl}/query", dict(where="1=1", outFields="*", orderByFields=info["fields"][0]["name"],
+                                           resultOffset=len(rows), resultRecordCount=step), post=True).get("features") or []
+        rows += page
+        if not page:
+            raise OSError(f"no usable answer: {len(rows)} of {n} rows")
+    return rows
 
 
 def read_layer(lurl, bbox, room):
     """The layer's features inside the box (a table: its rows) as GeoJSON features, or None where it can't be queried.
     More than `room` of them: Bulk, nothing paged."""
-    info = _json(lurl)
-    if info.get("type") in ("Raster Layer", "Group Layer") or "Query" not in str(info.get("capabilities", "Query")):
+    try:
+        info = _json(lurl)
+    except OSError as e:
+        if not re.match(r"(400|404|500): ", str(e)):
+            raise
+        lurl = _moved(lurl, e)
+        info = _json(lurl)
+    can = info.get("capabilities") or _caps.get(lurl.rsplit("/", 1)[0]) or "Query"
+    if info.get("type") in ("Raster Layer", "Group Layer") or "Query" not in str(can):
         return None
-    q = dict(where="1=1", returnIdsOnly="true")
-    if info.get("geometryType"):
-        q.update(geometry=",".join(map(str, bbox)), geometryType="esriGeometryEnvelope", inSR=4326,
-                 spatialRel="esriSpatialRelIntersects")
-    ids = _json(f"{lurl}/query", q, post=True).get("objectIds") or []
-    if len(ids) > room:
-        raise Bulk(f"{len(ids)} features in the box")
-    step = min(BATCH, int(info.get("maxRecordCount") or BATCH))
-    feats, i, fmt = [], 0, "geojson"
-    while i < len(ids):
-        p = dict(objectIds=",".join(map(str, ids[i:i + step])), outFields="*", outSR=4326, f=fmt)
+    fields = info.get("fields") or []
+    if info.get("type") == "Table" and fields and not any(f.get("type") == "esriFieldTypeOID" for f in fields):
+        return _table(lurl, info, room)
+    ids = _ids(lurl, dict(where="1=1", returnIdsOnly="true"), bbox if info.get("geometryType") else None, room)
+    step = most = min(BATCH, int(info.get("maxRecordCount") or BATCH))
+    feats, i, fmt, want, looked, simple = [], 0, "geojson", "*", False, {}
+
+    def ask(n, **p):
+        """(the answer's features or None, why)"""
         try:
-            j = _ask(f"{lurl}/query", p, post=True).json()
-        except ValueError:
-            j = {}
-        if "features" not in j:
+            j = _ask(f"{lurl}/query", dict(dict(objectIds=",".join(map(str, ids[i:i + n])), outFields=want, outSR=4326,
+                                                f=fmt), **p), post=True).json()
+        except (ValueError, OSError) as e:       # (no JSON, or an error page: a smaller request may do)
+            return None, str(e)
+        return (j["features"], "") if "features" in j else (None, str(j)[:120])
+    while i < len(ids):
+        got, err = ask(step, **simple)
+        if got is None:
             if fmt == "geojson":
                 fmt = "json"          # an old server without GeoJSON: its Esri JSON is kept as it comes
                 continue
-            if step > 25:
-                step //= 4
+            if step > 1:
+                step = max(1, step // 4)
                 continue
-            raise OSError(f"no usable answer: {str(j)[:120]}")
-        feats += j["features"]
+            if not looked:            # one object by itself fails: for a field, or for the size of its shape?
+                import netfetch
+                looked, names = True, [f["name"] for f in fields if f.get("type") != "esriFieldTypeGeometry"]
+                ok = lambda ns: ask(1, outFields=",".join(ns), returnGeometry="false")[0] is not None
+                oid = next((f["name"] for f in fields if f.get("type") == "esriFieldTypeOID"), None)
+                lost = netfetch.unsent(ok, names) if oid and ok([oid]) else None
+                if lost and len(lost) < len(names):
+                    want = ",".join(x for x in names if x not in lost)
+                    print(f"  read without {', '.join(lost)} (the server can't send them)  {lurl}", flush=True)
+                    continue
+            if not simple:            # 36 ft
+                simple = dict(maxAllowableOffset=0.0001, geometryPrecision=6)
+                continue
+            raise OSError(f"no usable answer: {err}")
+        if simple:
+            print(f"  object {ids[i]}: its shape simplified to 36 ft (the server can't send it whole)  {lurl}", flush=True)
+        feats += got
         i += step
+        step, simple = min(most, step * 2), {}
     return feats
 
 
@@ -377,7 +474,12 @@ def one_source(c, s, maps, big):
         if re.search(r"item\.html|/(Feature|Map)Server|/rest/services", url, re.I):
             barriers = s["kind"] in ("barrier", "waterfalls")
             about = re.compile(s["layers"], re.I) if s.get("layers") else None if barriers else ABOUT
-            lays = layers_of(url, about, ABOUT_BARRIERS if barriers else None)
+            lays = []
+            for u in re.split(r"\s+;\s+", url):         # (a row may name two addresses)
+                lays += layers_of(u, about, ABOUT_BARRIERS if barriers else None)
+            if not lays and re.search(r"/ImageServer/?$", url, re.I):
+                _say(c, s, "", url, "no query", note="an image service: it has no features")
+                return
             if not lays:
                 _say(c, s, "", url, "failed", note=f"no layer about this row's subject ({s['kind']})")
                 return
@@ -450,7 +552,7 @@ def settled(c, sid, area):
     return bool(days) and _age(max(days)) < DAYS
 
 
-def run():
+def run(retry=False, only=()):
     if os.environ.get("NET_FAIL") == "1":
         print("store: offline (NET_FAIL=1); nothing read")
         return
@@ -460,9 +562,17 @@ def run():
     c = db()
     maps = boxes()
     rows = list(csv.DictReader(open(os.path.join(HERE, "..", "data", "store_sources.csv"))))
-    todo = []
+    todo, failed, only = [], {}, set(only)
+    if retry:
+        for i, a in c.execute("select id, area from result where outcome='failed'"):
+            failed.setdefault(i, set()).add(a)
     for s in rows:
-        want = {a: v for a, v in maps.items() if (s["state"] == "US" or s["state"] in v[1]) and not settled(c, s["id"], a)}
+        want = {a: v for a, v in maps.items() if s["state"] == "US" or s["state"] in v[1]}
+        if retry:                                # a failure under area '' is of the source itself: every map's
+            f = failed.get(s["id"], set()) if not only or s["id"] in only else set()
+            want = {a: v for a, v in want.items() if a in f or "" in f}
+        else:
+            want = {a: v for a, v in want.items() if not settled(c, s["id"], a)}
         if want:
             todo.append((s, want))
     hosts = {}
@@ -506,4 +616,4 @@ if __name__ == "__main__":
     if "--list" in sys.argv:
         print(outcomes(db()))
     else:
-        run()
+        run("--failed" in sys.argv, [a for a in sys.argv[1:] if not a.startswith("--")])
