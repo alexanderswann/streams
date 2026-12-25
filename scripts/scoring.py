@@ -107,7 +107,8 @@ fish_score (0-100) = 100 x water x (0.30 size + 0.30 thermal + 0.15 gradient + 0
   acid       x0.2 on water measured too acid for trout (chemistry.py, 2026-12-10): a stream station's recent pH readings
              with a median under 5.0, on its reach and down the same stream until the drainage doubles or a station
              reads 6.0 or more; never on a mine's own discharge pipe, and never where trout are recorded or the water
-             is designated trout water. A state's listing for acidity (EPA ATTAINS) is a popup label only
+             is designated trout water. A state's listing for acidity, temperature or low
+             oxygen (EPA ATTAINS) is a popup label only
 Critical habitat, wilderness and non-Forest-Service land are flags, not score terms.
 """
 import datetime as dt, os, numpy as np, pandas as pd, geopandas as gpd

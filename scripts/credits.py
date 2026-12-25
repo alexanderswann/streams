@@ -574,8 +574,8 @@ SOURCES = [
       "from the states' water quality assessments (Clean Water Act sections 303(d) and 305(b))",
       "https://www.epa.gov/waterdata/attains",
       "The waters each state assessed, with the causes it lists them as impaired for.",
-      "The popup label on creeks a state lists as impaired by acidity (low pH), and by metals beside it; a label "
-      "only, with no part in the fish score.", "all", GOV_NO_TERMS, "https://www.epa.gov/web-policies-and-procedures",
+      "The popup label on creeks a state lists as impaired because the water is too warm, low in oxygen or acid "
+      "(with metals beside it, where listed); a label only, with no part in the fish score.", "all", GOV_NO_TERMS, "https://www.epa.gov/web-policies-and-procedures",
       "U.S. EPA, ATTAINS (Assessment, Total Maximum Daily Load Tracking and Implementation System)",
       hosts=("services.arcgis.com/cJ9YHowT8TU7DUyn",)),
     S("usgs_temp", "temp", "USGS continuous water temperature (daily means)", "U.S. Geological Survey",
