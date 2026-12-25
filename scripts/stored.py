@@ -432,7 +432,7 @@ def _alive(u):
         return r.ok and "error" not in r.json()
     except netfetch.Refused:
         raise
-    except (requests.RequestException, ValueError):
+    except (requests.RequestException, netfetch.NetworkDown, netfetch.FetchError, ValueError):
         return False
 
 

@@ -335,12 +335,11 @@ def wait(seconds, url=None):
 
 
 def rest(url):
-    """Waits until the host's own cool-off is over: for a reader whose slow questions brought it on, before it asks the
-    same host something smaller. Not for the network's cool-off, and not offline."""
+    """Waits until the host's cool-off is over, and the network's (one host's slow answers alone set off both): for a
+    reader whose own slow questions brought it on, before it asks the same host something smaller. Not offline."""
     with _lock:
-        left = _down.get(_host(url), 0) - time.time()
-        net = time.time() < _net["until"]
-    if left > 0 and not net and os.environ.get("NET_FAIL", "") != "1":
+        left = max(_down.get(_host(url), 0), _net["until"]) - time.time()
+    if left > 0 and os.environ.get("NET_FAIL", "") != "1":
         time.sleep(left + 0.5)
 
 

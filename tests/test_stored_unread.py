@@ -35,6 +35,9 @@ FIELDS = [dict(name="OBJECTID", type="esriFieldTypeOID"), dict(name="SHAPE", typ
           dict(name="AREA", type="esriFieldTypeDouble")]
 
 
+rest = netfetch.rest
+
+
 class Server:
     """An ArcGIS server's layers: {number: what is wrong with it}."""
     def __init__(self, layers, caps="Map,Query,Data", layer_caps=True):
@@ -207,4 +210,22 @@ assert len(g) == 0 and why == "no feature inside the study area", why
 netfetch.fetch = lambda m, u, **k: (_ for _ in ()).throw(netfetch.FetchError("HTTP 500"))
 g, why = stored.read(dict(url="https://data.x.gov/d/ab12-cd34", layer="", where="", fields="", key="k"), BOX, near)
 assert g is None and why.startswith("not read (FetchError"), why
+# netfetch.rest: one host's unanswered questions set off its own cool-off and the network's; both are waited out, once, and
+# not offline. A server that is still silent then is not there (no exception out of _alive)
+netfetch.rest, slept = rest, []
+netfetch.time.sleep = lambda s: (slept.append(s), clock.__setitem__(0, clock[0] + s))
+for _ in range(max(netfetch.HOST_FAILS, netfetch.NET_FAILS)):
+    netfetch._failed("x")
+assert netfetch._out("x") and netfetch._out("y")
+os.environ["NET_FAIL"] = "1"
+rest("https://x/MapServer/3")
+assert not slept
+del os.environ["NET_FAIL"]
+rest("https://x/MapServer/3"), rest("https://x/MapServer/3")
+assert len(slept) == 1 and slept[0] <= netfetch.COOL_OFF + 1 and not netfetch._out("x") and not netfetch._out("y"), slept
+for e in (netfetch.HostDown("x"), netfetch.NetworkDown("n"), netfetch.FetchError("f"), requests.ReadTimeout("t"), ValueError("v")):
+    netfetch.get = lambda u, **k: (_ for _ in ()).throw(e)
+    assert stored._alive("https://x/MapServer/3") is False
+netfetch.get = lambda u, **k: R({"layers": []}) if u == "https://x/MapServer" else 1 / 0
+assert stored._alive("https://x/MapServer/3") is True
 print("test_stored_unread OK")
