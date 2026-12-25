@@ -145,6 +145,8 @@ def samples(bounds, area_u):
         out.append(dict(org=g.OrganizationIdentifier.iat[0], water=str(g.MonitoringLocationName.iat[0] or ""),
                         year=day.year, day=day.strftime("%Y-%m-%d"), species=", ".join(sp),
                         trout=any(fishspecies.is_trout(x) for x in sp), lon=g.lon.iat[0], lat=g.lat.iat[0]))
+    if not out:                     # (samples there, none a dated one on running water: tissue, lakes, no coordinates)
+        return gpd.GeoDataFrame(dict(org=[], water=[], year=[], species=[], trout=[]), geometry=[], crs=CRS)
     t = pd.DataFrame(out)
     g = gpd.GeoDataFrame(t.drop(columns=["lon", "lat"]), geometry=gpd.points_from_xy(t.lon, t.lat), crs=4326).to_crs(CRS)
     return g[g.intersects(area_u)].reset_index(drop=True)

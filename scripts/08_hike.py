@@ -507,7 +507,9 @@ def table(gdf, key, cells=None):
                          bike_med_min=round(float(bmed), 0) if np.isfinite(med) else None,
                          route_km=round(float(fmsum[i]) / 1000, 2) if fin else None,
                          th_x=xy(o)[0], th_y=xy(o)[1]))
-    return pd.DataFrame(rows)
+    return pd.DataFrame(rows, columns=None if rows else [      # (a map with no drops: the same columns, no rows)
+        key, "approach_min", "bike_min", "walk_min", "bike_check", "bike_check_min", "approach_med_min", "bike_med_min",
+        "route_km", "th_x", "th_y"])
 
 start_cells = {"stream": [], "drop": [], "lake": []}     # approach cells, for the routes (approach_routes.py)
 start_ids = {"stream": streams.sid.values, "drop": drops.did.values, "lake": []}

@@ -138,6 +138,8 @@ def records(bounds, area_u):
                         ("iNaturalist (GBIF)" if title.startswith("iNaturalist") else "GBIF record"),
                         water=g.water.iat[0], year=int(yr), species=", ".join(sorted(set(g.cn))), full=False,
                         label=f"{short(title) or 'GBIF record'} {int(yr)}", lon=lo, lat=la))
+    if not out:                     # (records there, none of a species or data set that is kept)
+        return gpd.GeoDataFrame(dict(kind=[], water=[], year=[], species=[], full=[], label=[]), geometry=[], crs=CRS)
     o = pd.DataFrame(out)
     g = gpd.GeoDataFrame(o.drop(columns=["lon", "lat"]), geometry=gpd.points_from_xy(o.lon, o.lat), crs=4326).to_crs(CRS)
     return g[g.intersects(area_u)].reset_index(drop=True)
