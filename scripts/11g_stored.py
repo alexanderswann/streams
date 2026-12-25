@@ -1,6 +1,9 @@
 """Stored layers for one area: every source in data/stored_layers.csv read and kept along the reaches (see stored.py).
 
 Run: AREA=<area> ../.venv/bin/python 11g_stored.py [--merge] [--saved] [key ...]
+     AREA=<area> ../.venv/bin/python 11g_stored.py --names [key ...]
+  --names   nothing is read from any server: the names (<key>_what) are taken again from the layer files kept beside the
+            map, where the file is the one the table was made from (as many features, the same counts on every reach)
   key ...   only those layers
   --saved   only the layers read from a file saved on this machine (stored.is_saved): a map whose stored layers the
             laptop read has them as "not read (no copy at ...)", since those files are on the Mac's drive only
@@ -15,14 +18,14 @@ from config import AREA, REGIONS, CRS, MAP_OUT, AREA_STATES
 import netfetch, stored
 
 args = sys.argv[1:]
-MERGE, SAVED = "--merge" in args, "--saved" in args
+MERGE, SAVED, NAMES = "--merge" in args, "--saved" in args, "--names" in args
 keys = {a for a in args if not a.startswith("--")}
-if {a for a in args if a.startswith("--")} - {"--merge", "--saved"}:
+if {a for a in args if a.startswith("--")} - {"--merge", "--saved", "--names"} or (NAMES and (MERGE or SAVED)):
     sys.exit(__doc__)
 every = stored.for_states(stored.registry(), AREA_STATES)
 rows = [r for r in every if (not keys or r["key"] in keys) and (not SAVED or stored.is_saved(r))]
 TABLE, MANIFEST = f"{MAP_OUT}/stored_reach.csv.gz", f"{MAP_OUT}/stored_manifest.csv"
-if MERGE and not (os.path.exists(TABLE) and os.path.exists(MANIFEST)):
+if (MERGE or NAMES) and not (os.path.exists(TABLE) and os.path.exists(MANIFEST)):
     sys.exit(f"STOP: {AREA} has no finished stored layers to merge into ({TABLE})")
 os.makedirs(f"{MAP_OUT}/context/stored", exist_ok=True)
 reaches = pd.concat([gpd.read_file(f"{MAP_OUT}/{r}/streams_scored.gpkg")[["sid", "geometry"]].to_crs(CRS).assign(region=r)
@@ -56,6 +59,44 @@ def save(g, path):
                 os.remove(f)
         g.to_file(part, driver="GPKG", layer=os.path.basename(path)[:-5])     # (else the layer is named for the part file)
         os.replace(part, path)
+
+
+def put(df, path):
+    """Write a finished table whole or not at all: a run that dies must not lose what was there."""
+    tmp = path.replace(".csv", ".tmp.csv")
+    df.to_csv(tmp, index=False)
+    os.replace(tmp, path)
+
+
+def old_table():
+    old = pd.read_csv(TABLE, low_memory=False)
+    if old.sid.astype(str).tolist() != reaches.sid.astype(str).tolist():
+        sys.exit(f"STOP: {AREA}'s stored layers are of other reaches ({len(old):,}) than the map's now ({len(reaches):,}): "
+                 "run the whole step, not --merge or --names")
+    return old
+
+
+def names_again():
+    """--names: the table with each layer's names taken again from its kept file."""
+    old, man = old_table(), pd.read_csv(MANIFEST).set_index("key")
+    new, other = {}, []
+    for r in rows:
+        k, path = r["key"], f"{MAP_OUT}/context/stored/{r['key']}.gpkg"
+        if f"{k}_n" not in old.columns or k not in man.index or not os.path.exists(path) or not man.features[k]:
+            continue
+        g = gpd.read_file(path)
+        a = stored.along(reaches, g) if len(g) == man.features[k] else None
+        if a is None or (a.n.values != pd.to_numeric(old[f"{k}_n"]).fillna(0).values).any():
+            other.append(k)                      # (a file of another run than the table's: left alone)
+            continue
+        was = old[f"{k}_what"].fillna("").astype(str) if f"{k}_what" in old.columns else pd.Series("", index=old.index)
+        if (was.values != a["what"].astype(str).values).any():
+            new[f"{k}_what"] = a["what"].values
+            print(f"{k}: names on {int((was != '').sum())} -> {int((a['what'] != '').sum())} reaches", flush=True)
+        _trim()
+    if new:
+        put(old.assign(**new), TABLE)
+    print(f"{AREA}: names taken again on {len(new)} layers; {len(other)} files are of another run: {' '.join(other[:12])}")
 
 
 _near, _near_lock = [], threading.Lock()
@@ -257,6 +298,10 @@ def run_all(rows, run, workers=WORKERS, per_host=PER_HOST, host_of=_host_of, don
     return results
 
 
+if NAMES:
+    names_again()
+    sys.exit()
+
 _ = reaches.sindex                     # (built once here, not by several rows at the same moment)
 results = run_all(rows, _run, done=lambda i, res: print(res[2], flush=True))
 
@@ -287,11 +332,7 @@ def merged(old, old_man, results, order):
 
 
 if MERGE:
-    old = pd.read_csv(TABLE, low_memory=False)
-    if old.sid.astype(str).tolist() != reaches.sid.astype(str).tolist():
-        sys.exit(f"STOP: {AREA}'s stored layers are of other reaches ({len(old):,}) than the map's now ({len(reaches):,}): "
-                 "run the whole step, not --merge")
-    table, man = merged(old, pd.read_csv(MANIFEST).fillna({"note": "", "layers": ""}), results, [r["key"] for r in every])
+    table, man = merged(old_table(), pd.read_csv(MANIFEST).fillna({"note": "", "layers": ""}), results, [r["key"] for r in every])
 else:
     allcols = {}
     for cols, m, _msg in results:
@@ -299,9 +340,7 @@ else:
         man.append(m)
     table, man = pd.concat([table, pd.DataFrame(allcols, index=table.index)], axis=1), pd.DataFrame(man)
 for df, path in ((table, TABLE), (man, MANIFEST)):       # (whole or not at all: a merge must not lose what was there)
-    tmp = path.replace(".csv", ".tmp.csv")
-    df.to_csv(tmp, index=False)
-    os.replace(tmp, path)
+    put(df, path)
 if RESUME:
     import shutil
     shutil.rmtree(PARTIAL, ignore_errors=True)
