@@ -102,6 +102,7 @@ def sarp_label(src):
     t = re.sub(r"\s*\(https?://.*?\)|,? *https?://\S+", "", src).strip()
     t = re.split(r" Linked to | in the Conterminous", t)[0]
     t = re.sub(r"[<>]", "", t)                                  # "<wncwaterfalls.info> & <ncwaterfalls.com>"
+    t = t.replace("wncwaterfalls.info", "the former WNC waterfalls guide")   # (its address leads to a gambling site now)
     t = re.sub(r"\s*[-,]?\s*\b(19|20)\d{6}\b", "", t).strip()      # "World Waterfall Database - 20160415"
     t = re.sub(r"(?i)\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s*\d{1,2},?\s*(19|20)\d\d\b", "", t)   # "WDFW Dec152023"
     return t if len(t) <= 60 else t[:57].rstrip() + "..."
