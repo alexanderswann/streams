@@ -3,9 +3,11 @@
     python compare_builds.py compare <root A> <root B> <area>   files, drawn lines, scores and flows, A against B
 <root> is a project or scratch root (data/derived/<area>, output/<area>). Logs, build stamps and caches are left out:
 they name times and machines.
-A file with the same time stamp on both sides was not built twice: both roots hold copies of one earlier file (a proof
-build starts from a copy of the finished map, and one that stops half way leaves the rest as it was). Such files prove
-nothing: they are counted apart ("not built"), and the lines and reaches are not compared when theirs are among them.
+A file with the same time stamp on both sides that was put there later than its stamp says was not built twice: both
+roots hold copies of one earlier file (a proof build starts from a copy of the finished map, and one that stops half
+way leaves the rest as it was). Such files prove nothing: they are counted apart ("not built"), and the lines and
+reaches are not compared when theirs are among them. Stored layers no server answered for on either side prove nothing
+either: they are counted in a line of their own.
 compare reports:
   files    data/derived/<area> and output/<area>: the same bytes, different, or on one side only
   lines    output/<area>/streams_drawn.gpkg: miles drawn on each side, and miles of each side's lines farther than
@@ -17,9 +19,9 @@ content" (the two machines' GDAL builds write the same values in other bytes). E
 same bytes or content and the drawn lines and reaches were built on both sides, else 1 (the report says how much the
 differences matter).
 """
-import hashlib, os, shutil, sys
+import hashlib, os, re, shutil, sys
 
-SKIP_NAMES = {"build_stamp.json", ".DS_Store"}
+SKIP_NAMES = {"build_stamp.json", ".build_stamp.lock", ".DS_Store"}
 SKIP_DIRS = {"__pycache__", "netcache"}
 M_PER_MI = 1609.344
 
@@ -69,6 +71,22 @@ def far(src, other, step=10.0, tol=1.0):
     return float(w[~hit].sum())
 
 
+# netfetch's words for a server, or the whole network, that isn't asked now: "NetworkDown: the network didn't answer 5
+# requests in a row; <host> not tried again before 20:09:36", "HostDown: <host> didn't answer 3 ...". Which of the two,
+# the count and the clock time hang on the moment a request was made, never on the map.
+DOWN = re.compile(r"(?:NetworkDown|HostDown)(?:: [^)]*)?")
+UNREAD = re.compile(r"Error|NetworkDown|HostDown|not listed|^not read|^\d+$")     # 11g_stored.merged()'s faults
+
+
+def stored_manifest(p):
+    """output/<area>/stored_manifest.csv as compared: without the day of the read, a down server's words made one."""
+    import pandas as pd
+    t = pd.read_csv(p, low_memory=False)
+    if "note" in t:
+        t["note"] = t["note"].fillna("").astype(str).str.replace(DOWN, "server down", regex=True)
+    return t.drop(columns="read", errors="ignore")
+
+
 def same_content(pa, pb):
     """For two files whose bytes differ: True when what they hold is the same, a reason when it isn't, None when the
     kind can't be read here. GeoTIFFs: the same grid, georeference, nodata and every cell (the two machines' GDAL
@@ -113,6 +131,8 @@ def same_content(pa, pb):
             return True
         if ext == ".csv":
             import pandas as pd
+            if os.path.basename(pa) == "stored_manifest.csv":
+                return True if stored_manifest(pa).equals(stored_manifest(pb)) else "rows differ"
             return True if pd.read_csv(pa, low_memory=False).equals(pd.read_csv(pb, low_memory=False)) else "rows differ"
         if ext == ".json":
             import json
@@ -132,9 +152,13 @@ def manifest(root, area):
 
 
 def copied(pa, pb):
-    """Both files are copies of one earlier file, not built twice: the same time stamp (to the microsecond) and size."""
+    """Both files are copies of one earlier file, not built twice: the same time stamp (to the microsecond) and size,
+    and one of them was put there after its stamp says it was written (the inode's change time, which a copy that keeps
+    the stamp can't keep). The stamp alone isn't enough: Linux stamps files in steps of about 4 ms, and two builds of
+    one map run side by side write a file in the same step now and then (central_vt's nhd_cuts.npz, 2026-12-24)."""
     a, b = os.stat(pa), os.stat(pb)
-    return abs(a.st_mtime_ns - b.st_mtime_ns) < 1000 and a.st_size == b.st_size and not os.path.samefile(pa, pb)
+    return abs(a.st_mtime_ns - b.st_mtime_ns) < 1000 and a.st_size == b.st_size and not os.path.samefile(pa, pb) \
+        and max(s.st_ctime_ns - s.st_mtime_ns for s in (a, b)) > 1_000_000_000
 
 
 def compare(ra, rb, area):
@@ -162,6 +186,13 @@ def compare(ra, rb, area):
         if len(rows) > 40:
             print(f"  {label}: ... {len(rows) - 40} more")
     import geopandas as gpd, numpy as np, pandas as pd, shapely
+    # stored layers
+    ma, mb = (fs.get(f"output/{area}/stored_manifest.csv") for fs in (fa, fb))
+    if ma and mb:
+        na, nb = (pd.read_csv(p, low_memory=False).set_index("key")["note"].fillna("").astype(str) for p in (ma, mb))
+        ua, ub = ({k for k, v in n.items() if UNREAD.search(v)} for n in (na, nb))
+        print(f"\nstored layers: A {len(na)}, B {len(nb)}; not read, or not all of it: {len(ua & ub)} on both sides (they "
+              f"prove nothing), {len(ua - ub)} only in A, {len(ub - ua)} only in B")
     # lines
     unbuilt = {os.path.basename(x) for x in old if x.startswith(f"output/{area}/")} & {"streams_drawn.gpkg",
                                                                                      "stream_reaches_ranked.csv"}
