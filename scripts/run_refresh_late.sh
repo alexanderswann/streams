@@ -38,17 +38,18 @@ export BUILDSLOT_PRIORITY=critical   # critical lane even when the clone's own c
 buildslot_acquire "refresh_late from $from: $maps"
 
 run() {   # run <map> <range or ""> <script> [args]: as run_late.sh's run()
-  local try=1 n0
+  local try=1 n0 rc
   while true; do
     echo "== $1/${2:-all} $3 $(date +%H:%M:%S)" >> $LOG
     n0=$(wc -l < $LOG)
     if [[ -n $2 ]]; then AREA=$1 REGION=$2 $PY $3.py ${@:4} >> $LOG 2>&1; else AREA=$1 $PY $3.py ${@:4} >> $LOG 2>&1; fi \
       && return 0
+    rc=$?
     if (( try == 1 && ${NET_STEPS[(Ie)$3]} )) && net_failed $LOG $n0; then
       echo "RETRY $1/${2:-all} $3 $(date +%H:%M:%S): it downloads; once more in $NET_PAUSE s" >> $LOG
       sleep $NET_PAUSE; try=2
     else
-      echo "FAILED $1/${2:-all} $3 $(date +%H:%M:%S)" >> $LOG; echo "  why: $(why_failed $LOG $n0)" >> $LOG; return 1
+      echo "FAILED $1/${2:-all} $3 $(date +%H:%M:%S)" >> $LOG; echo "  why: $(why_failed $LOG $n0 $rc)" >> $LOG; return 1
     fi
   done
 }
