@@ -97,6 +97,8 @@ earlier download, with a dated NOTE, and its records' labels and its waters' des
 from urllib.parse import urlparse
 import userfiles       # the folder of files the user fetched by hand (USER_FETCHED)
 import glob, os, io, re, html, time, datetime as dt, requests, shapely, numpy as np, pandas as pd, geopandas as gpd
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from shapely.geometry import box
 from config import REGIONS, CRS, EPSG, SHARED, NATIONAL, ROOT, has
 import netfetch, fishspecies
@@ -3305,6 +3307,9 @@ PFBC = "https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services"
 PA_CLASS_A = f"{PFBC}/County_Guide_SQL_MSL/MapServer/6"
 PA_CH93 = "https://gis.dep.pa.gov/depgisprd/rest/services/DesignatedUseStreams_CH93/MapServer/0"
 PA_CH93_EXIST = "https://gis.dep.pa.gov/depgisprd/rest/services/Surface_Existing/MapServer/0"
+# DEP's 1:24,000 streams with their stream codes (WRDS), which Chapter 93 names unnamed tributaries by ("UNT 18429")
+PA_STREAM_CODES = "https://gis.dep.pa.gov/depgisprd/rest/services/CleanWater/WQDS_StreamsHistoric/MapServer/0"
+PA_RULES = os.path.normpath(os.path.join(NATIONAL, "..", "..", "seed", "padep", "ch93_rules.csv"))   # in git; its README
 PA_WILD_CANDIDATES = ("https://www.pa.gov/content/dam/copapwp-pagov/en/fishandboat/documents/fishing/all-about-fish/"
                       "catch-pa-fish/trout/wildtroutstreamsbeingconsidered.pdf")
 # Chapter 93's uses that name trout (25 Pa. Code 93.3: cold water fishes "including the family Salmonidae", trout
@@ -3471,6 +3476,76 @@ def _pa_wild_candidates():
     return [_ev(g, "PFBC survey", g.water, g.year.values, True, g.label.values, lake=False)]
 
 
+def _pa_rules(c, x):
+    """Chapter 93's final rules that DEP's designated-use layer doesn't hold yet (data/seed/padep/ch93_rules.csv; the
+    layer was last edited in March 2024, 56 Pa.B. 4034 gave 98 streams High Quality in July 2026): c, the layer's
+    features, with the rule's use where it ranks above the layer's, and a column `rule` naming the rule ("" elsewhere).
+    A feature is in a rule when it is
+      * on the line of a stream the rule names from source to mouth, by DEP's stream code (never one of another name), or
+      * in a listed basin: DEP's existing-use layer marks what the rule was made from ("Designated Class A Wild Trout"),
+        and such features joined to one on a listed stream are that stream's basin.
+    Once DEP's layer holds a rule, its uses rank no higher and nothing changes."""
+    c = c.assign(rule="")
+    if not len(c) or not os.path.exists(PA_RULES):
+        return c
+    r = pd.read_csv(PA_RULES, dtype=str)
+    s = _try("pa_ch93_rule_streams", PA_STREAM_CODES, where="WRDS IN (%s)" % ",".join(sorted({str(int(k)) for k in r.code})),
+             fields="WRDS")
+    if not len(s):
+        return c
+    s["code"] = s.WRDS.astype(int).astype(str).str.zfill(5)
+    key = lambda n: _wkey(n).replace(" ", "")      # (the rule's Silver Mill Hollow Run is the layer's Silvermill Hollow Run)
+    names = x.assign(k=x.GNIS_NAME.fillna("").map(key)) if len(x) else x
+    basin = names[names.QUALIFIER.fillna("").str.contains("Designated Class A", case=False)].reset_index(drop=True) if len(x) else x
+    group = _joined(basin) if len(basin) else None
+    ckey = c.GNIS_NAME.fillna("").map(key)
+    rank = lambda u: ("EV" in u) * 3 or ("HQ" in u) * 2 or 1
+    old = c.USE_DESCRIPTION.fillna("").map(lambda u: u.split("(")[0].strip())
+    words = {str(u).split("(")[0].strip(): u for q in (x, c) if len(q) for u in q.USE_DESCRIPTION.dropna()}   # "HQ-CWF(High ..."
+    for (rule, day, now), g in r.groupby(["rule", "date", "now"], sort=False):
+        hit = pd.Series(False, index=c.index)
+        for e in g.itertuples():
+            ln = s[s.code == e.code]
+            if not len(ln):
+                continue
+            k = "" if e.stream.startswith("UNT ") else key(e.stream)
+            if e.line == "whole":
+                near = c.index[c.intersects(ln.union_all().buffer(60))]
+                # (DEP's codes name hollows and runs that the NHD names of the layer leave blank)
+                near = near[ckey[near].isin({"", k}).values]
+                hit[near[_share_near(c.loc[near], ln, 60) >= 0.8]] = True
+            if group is not None:
+                near = basin.index[basin.intersects(ln.union_all().buffer(90))]
+                near = near[basin.k[near].isin({"", k}).values]
+                got = set(group[near[_share_near(basin.loc[near], ln, 90) >= 0.8]])
+                if got:
+                    b = basin[group.isin(got)]
+                    near = c.index[c.intersects(b.union_all().buffer(5))]
+                    hit[near[_share_near(c.loc[near], b, 5) >= 0.8]] = True
+        up = hit & (old.map(rank) < rank(now))
+        c.loc[up, "USE_DESCRIPTION"] = words.get(now, now)
+        c.loc[up, "rule"] = f"{rule}, {pd.Timestamp(day):%B} {pd.Timestamp(day).day}, {pd.Timestamp(day).year}"
+    print(f"Chapter 93 rules newer than DEP's layer: {int((c.rule != '').sum())} of its {len(c)} streams in the area take the rule's use")
+    return c
+
+
+def _share_near(g, lines, d):
+    """The share of each line of g (its points every 20 m) within d meters of `lines`."""
+    if not len(g):
+        return np.zeros(0)
+    z = lines.union_all().buffer(d)
+    shapely.prepare(z)
+    return np.array([shapely.contains_xy(z, *np.array([v.interpolate(t).coords[0] for t in np.linspace(0, v.length, max(3, int(v.length // 20)))]).T).mean()
+                     for v in g.geometry])
+
+
+def _joined(g):
+    """A number for each line of g: lines that touch (within 5 m), directly or through others, share it."""
+    i, j = g.sindex.query(g.buffer(5).values, predicate="intersects")
+    m = coo_matrix((np.ones(len(i)), (i, j)), shape=(len(g), len(g)))
+    return pd.Series(connected_components(m, directed=False)[1], index=g.index)
+
+
 def _pa():
     _west("PA")
     ev, wa = [], []
@@ -3486,17 +3561,17 @@ def _pa():
     # (HQ or EV, with the qualifier that earned it: "Class A wild trout")
     c = _try("pa_ch93_trout", PA_CH93, where="USE_DESCRIPTION LIKE '%CWF%' OR USE_DESCRIPTION LIKE '%EV(%' OR "
               "USE_DESCRIPTION LIKE '%TSF%'", fields="GNIS_NAME,USE_DESCRIPTION")
+    x = _try("pa_ch93_existing", PA_CH93_EXIST, fields="GNIS_NAME,USE_DESCRIPTION,QUALIFIER")
     if len(c):
-        c = c[c.USE_DESCRIPTION.fillna("").str.contains(PA_TROUT_USES)]
-        lab = [f"Designated use {str(u).split('(')[0].strip()}: {str(u).split('(')[-1].rstrip(')').lower()} (PA DEP Chapter 93)"
-               for u in c.USE_DESCRIPTION]
+        c = _pa_rules(c[c.USE_DESCRIPTION.fillna("").str.contains(PA_TROUT_USES)], x)
+        lab = [f"Designated use {str(u).split('(')[0].strip()}: {str(u).split('(')[-1].rstrip(')').lower()} (PA DEP Chapter 93"
+               + (f"; {r_}" if r_ else "") + ")" for u, r_ in zip(c.USE_DESCRIPTION, c.rule)]
         # trout stocking (TSF), and plain cold water fishes (CWF: the default use of most of Pennsylvania's streams, no
         # sign that trout live there; the overview, 2026-12-10): classes, not wild trout
         tsf = (c.USE_DESCRIPTION.fillna("").str.contains(r"\bTSF\b")
                | c.USE_DESCRIPTION.fillna("").str.match(r"^CWF\b")).values
         wa.append(_waters(c[~tsf], c.GNIS_NAME.fillna("")[~tsf], [l_ for l_, k_ in zip(lab, tsf) if not k_]))
         _class_waters(c[tsf], c.GNIS_NAME.fillna("")[tsf], [l_ for l_, k_ in zip(lab, tsf) if k_])
-    x = _try("pa_ch93_existing", PA_CH93_EXIST, fields="GNIS_NAME,USE_DESCRIPTION,QUALIFIER")
     if len(x):
         x = x[x.USE_DESCRIPTION.fillna("").str.contains(r"\b(?:CWF|EV)\b")]
         # plain CWF is a class, as the designated one is (the overview, 2026-12-10)

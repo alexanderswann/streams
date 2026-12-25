@@ -1,0 +1,105 @@
+rule,date,stream,code,county,drainage_list,zone,was,now,line
+56 Pa.B. 4034,2026-07-11,Martins Creek,04680,Northampton,C,"Basin, Confluence of East Fork Martins Creek and West Fork Martins Creek to UNT 63256, Excluding Brushy Meadow Creek at 40°52'6.9""N 75°12'22.5""W",TSF,HQ-CWF,part
+56 Pa.B. 4034,2026-07-11,Mauch Chunk Creek,04094,Carbon,D,"Basin, SR 902 Bridge to Entrance to Tunnel System at 40°51'48.0""N 75°44'55.5""W",CWF,HQ-CWF,part
+56 Pa.B. 4034,2026-07-11,Long Run,04090,Carbon,D,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Sugar Hollow Creek,04024,Monroe,D,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,UNT 04022,04022,Monroe,D,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Pohopoco Creek,03917,Carbon,D,"Basin, Outlet of Beltzville Lake to Mouth (excluding UNT 64089 at 40°48'55.7""N 75°40'21.0""W)",CWF,HQ-CWF,part
+56 Pa.B. 4034,2026-07-11,UNT 03891,03891,Schuylkill,D,Basin,TSF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,UNT 03886,03886,Schuylkill,D,Basin,TSF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Mill Creek,03777,Carbon,D,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Saucon Creek,03345,Lehigh,D,"Basin, Source to UNT 03381",CWF,HQ-CWF,part
+56 Pa.B. 4034,2026-07-11,UNT 03381,03381,Lehigh,D,tributary the rule names in Saucon Creek's zone,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,UNT 03382,03382,Lehigh,D,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,UNT 03380,03380,Lehigh,D,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,UNT 03378,03378,Lehigh,D,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,UNT 03338,03338,Northampton,D,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,UNT 03336,03336,Northampton,D,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Bear Creek,02295,Schuylkill,F,"Basin, From and including UNT 02300 to UNT 02299 at 40°34'43.5""N 76°9'33.6""W",CWF,HQ-CWF,part
+56 Pa.B. 4034,2026-07-11,Spring Creek,01878,Berks,F,"Basin, Source to Hospital Creek (excluding Furnace Run)",CWF,HQ-CWF,part
+56 Pa.B. 4034,2026-07-11,Spring Creek,01878,Berks,F,"Basin, Hospital Creek to UNT 01886 at 40°20'55.5""N 76°5'1.1""W",TSF,HQ-CWF,part
+56 Pa.B. 4034,2026-07-11,Bellman Run,31455,Tioga,H,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Teed Hollow,31137,Potter,H,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Obendoffers Creek,28645,Luzerne,I,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Mill Creek,28359,Luzerne,K,"Basin, Source to Gardner Creek",CWF,HQ-CWF,part
+56 Pa.B. 4034,2026-07-11,Laurel Run,28360,Luzerne,K,"Basin, Source to UNT 63002 at 41°13'21.2""N 75°49'50.6""W",CWF,HQ-CWF,part
+56 Pa.B. 4034,2026-07-11,Big Wapwallopen Creek,28231,Luzerne,K,"Basin, Outlet of Crystal Lake to Bow Creek",CWF,HQ-CWF,part
+56 Pa.B. 4034,2026-07-11,Bow Creek,28248,Luzerne,K,"Basin, Source to SR 309",CWF,HQ-CWF,part
+56 Pa.B. 4034,2026-07-11,Lick Run,27503,Columbia,K,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Beaver Run,27172,Clearfield,L,"Basin, UNT 27182 at 40°44'7.5""N 78°45'43.6""W to Mouth",CWF,HQ-CWF,part
+56 Pa.B. 4034,2026-07-11,Sawmill Run,27160,Clearfield,L,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Cush Creek,27100,Indiana,L,"Basin, Source to Horton Run",CWF,HQ-CWF,part
+56 Pa.B. 4034,2026-07-11,UNT 27036,27036,Clearfield-Indiana,L,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,UNT 26876,26876,Cambria,L,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,UNT 26765,26765,Clearfield,L,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,UNT 26752,26752,Clearfield,L,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,UNT 26747,26747,Clearfield,L,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Poplar Run,26739,Clearfield,L,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,UNT 26658,26658,Clearfield,L,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Bradley Run,26561,Cambria,L,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Fallentimber Run,26464,Cambria,L,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,UNT 26459,26459,Cambria,L,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Moravian Run,26011,Clearfield,L,"Basin, Source to UNT 26020 at 40°59'24.6""N 78°15'42.1""W",CWF,HQ-CWF,part
+56 Pa.B. 4034,2026-07-11,Dale Run,26016,Clearfield,L,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Grapevine Run,24943,Clearfield-Elk,L,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Mountain Lick Creek,24938,Clearfield-Elk,L,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,UNT 24933,24933,Clearfield,L,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Erick Hollow,24922,Clearfield,L,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Mill Run,24913,Elk,L,"Basin, Source to UNT 24915 at 41°15'0.2""N 78°34'10.5""W",CWF,HQ-CWF,part
+56 Pa.B. 4034,2026-07-11,Silver Mill Hollow Run,24776,Elk,L,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Jimmy Run,24672,Elk,L,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Johnson Run,24663,Elk,L,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Barrs Run,24558,Cameron,L,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Nanny Run,24511,Cameron,L,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Little Sandy Run,22791,Centre,L,"Basin, Source to inlet of impoundment at 41°4'32.4""N 77°57'39.7""W",CWF,HQ-CWF,part
+56 Pa.B. 4034,2026-07-11,Slide Hollow Run,22622,Centre,L,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Fishing Creek,22416,Clinton,L,"Basin, Long Run to Mouth",CWF,HQ-CWF,part
+56 Pa.B. 4034,2026-07-11,McElhattan Creek,22392,Clinton,L,"Basin, Keller Water Supply Intake to Mouth",CWF,HQ-CWF,part
+56 Pa.B. 4034,2026-07-11,Chatham Run,22356,Clinton,L,"Basin, Chatham Water Company Intake to Mouth excluding Big Plum Run",CWF,HQ-CWF,part
+56 Pa.B. 4034,2026-07-11,English Run,21273,Lycoming,L,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Bender Run,20955,Lycoming,L,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Penns Creek,17698,Centre,M,"Basin, Penns Cave Spring to Pine Creek (excluding Sinking Creek)",CWF,HQ-CWF,part
+56 Pa.B. 4034,2026-07-11,UNT 18429,18429,Centre,M,tributary the rule names in Penns Creek's zone,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,UNT 18423,18423,Centre,M,tributary the rule names in Penns Creek's zone,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,UNT 18375,18375,Centre,M,tributary the rule names in Penns Creek's zone,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,UNT 18367,18367,Centre,M,tributary the rule names in Penns Creek's zone,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,UNT 18360,18360,Centre,M,tributary the rule names in Penns Creek's zone,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Boal Gap Run,18404,Centre,M,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Moyers Mill Run,17907,Snyder,M,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,UNT 17902,17902,Snyder,M,"Basin, Source to UNT 17906 at 40°48'4.4""N 77°12'6.7""W",CWF,HQ-CWF,part
+56 Pa.B. 4034,2026-07-11,Smoke Hole Run,16742,Dauphin,M,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Boiling Spring Run,16651,Blair,N,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Homer Gap Run,16032,Blair,N,"Basin, Source to first impoundment of Homer Gap Reservoir at 40°34'19.3""N 78°25'13.8""W",WWF,HQ-CWF,part
+56 Pa.B. 4034,2026-07-11,UNT 15970,15970,Blair-Cambria,N,Basin,TSF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Kishacoquillas Creek,12429,Mifflin,N,"Basin, Coffee Run to Tea Creek",CWF,HQ-CWF,part
+56 Pa.B. 4034,2026-07-11,Kishacoquillas Creek,12429,Mifflin,N,"Basin, Tea Creek to Hungry Run",TSF,HQ-CWF,part
+56 Pa.B. 4034,2026-07-11,Perry Furnace Run,11089,Perry,O,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Orson Run,07300,York,O,"Basin, UNT 07303 at 39°48'42.0""N 76°24'15.1""W to Mouth",TSF,HQ-CWF,part
+56 Pa.B. 4034,2026-07-11,Allegheny River,42122,Potter,P,"Basin, Source to UNT 58539 at 41°49'52.2""N 77°54'35.4""W",CWF,HQ-CWF,part
+56 Pa.B. 4034,2026-07-11,Earl Hollow,58402,Potter,P,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Pump Station Hollow,58395,Potter,P,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Elm Flat Run,58377,Potter,P,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Fisk Hollow,58324,Potter,P,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Sartwell Creek,58263,McKean-Potter,P,"Basin, Source to Bear Creek",CWF,HQ-CWF,part
+56 Pa.B. 4034,2026-07-11,Cady Hollow,58191,McKean,P,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Campbell Hollow,58144,McKean,P,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Marvin Creek,57733,McKean,P,"Basin, Source to Kane Creek",CWF,HQ-CWF,part
+56 Pa.B. 4034,2026-07-11,UNT 64376,64376,McKean,P,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Baker Hollow,57675,McKean,P,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Brooder Hollow,57672,McKean,P,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,UNT 57546,57546,McKean,P,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,UNT 57521,57521,McKean,P,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,UNT 57518,57518,McKean,P,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,UNT 55192,55192,Forest,Q,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,UNT 54224,54224,Crawford,Q,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Husband Run,54210,Venango,Q,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,UNT 53682,53682,Erie,Q,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Snyder Run,51418,Venango,Q,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,UNT 51240,51240,Venango,Q,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Little Sicily Run,50689,McKean,R,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,UNT 50461,50461,Elk,R,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Painter Run,50038,Elk,R,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,UNT 48660,48660,Jefferson,S,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,Big Run,47880,Jefferson,S,"Basin, Source to Laurel Run",CWF,HQ-CWF,part
+56 Pa.B. 4034,2026-07-11,UNT 62492,62492,Erie,X,Basin,CWF,HQ-CWF,whole
+56 Pa.B. 4034,2026-07-11,UNT 59767,59767,Franklin,Z,Basin,CWF,HQ-CWF,whole

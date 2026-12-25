@@ -930,10 +930,12 @@ SOURCES = [
     S("padep_ch93", "trout", "Pennsylvania Chapter 93 stream uses", "Pennsylvania Department of Environmental Protection",
       "https://www.dep.pa.gov/Business/Water/CleanWater/WaterQuality/Pages/default.aspx",
       "Chapter 93's designated uses of every stream (cold water fishes, high quality, exceptional value, trout "
-      "stocking) and the existing uses DEP has evaluated, with the qualifier that earned them.",
+      "stocking) and the existing uses DEP has evaluated, with the qualifier that earned them; the 98 streams given "
+      "High Quality by the final rule of July 11, 2026 (56 Pa.B. 4034), which DEP's layer doesn't hold yet.",
       "Designated trout water: streams designated for cold water fishes or trout stocking, and their labels.",
-      "src:pa_trout", "No licence stated (checked 2026-12-10).", None, "Pennsylvania Department of Environmental Protection",
-      hosts=("gis.dep.pa.gov",)),
+      "src:pa_trout", "No licence stated (checked 2026-12-10); the rule's list: state regulation (Pennsylvania Bulletin, "
+      "read 2026-12-25).", None, "Pennsylvania Department of Environmental Protection",
+      hosts=("gis.dep.pa.gov", "www.pacodeandbulletin.gov")),
     S("wvdep_b2", "trout", "West Virginia designated trout use streams", "West Virginia Department of Environmental Protection",
       "https://dep.wv.gov/WWE/Programs/wqs/Pages/default.aspx",
       "The streams designated for trout use (Category B2 trout waters, 47CSR2), whole or in part.",
@@ -1312,15 +1314,15 @@ SOURCES = [
       "Boat ramps on TVA's reservoirs: lake access, and official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).",
       ["acc:TVA"], NONE_STATED, hosts=("services.arcgis.com/w8auYAijfGK1Mydj", "www.tva.com"), also=("trails",)),
     S("lake_reports", "lakes", "Lake depths and fish surveys from reports",
-      "National Park Service, Bureau of Reclamation, Virginia DWR, PA DCNR and PFBC, and published studies",
+      "National Park Service, Bureau of Reclamation, Virginia DWR, PA DCNR and PFBC, Georgia EPD, and published studies",
       "https://irma.nps.gov/DataStore/",
       "Figures read from reports no web service carries: Grand Teton's alpine lake surveys (NPS), sonar surveys of "
       "Jenny and Jackson Lakes (Larsen et al. 2016; McGlue et al. 2023), Reclamation's survey of Lake Arrowhead, "
-      "Virginia DWR's Lake Robertson map, DCNR's depth maps and PFBC's lake surveys.",
+      "Virginia DWR's Lake Robertson map, DCNR's depth maps, PFBC's lake surveys and Georgia EPD's report on Lake Burton.",
       "Lake depths and gill-net or trap-net fish records; each lake's popup names its report and links it.",
       "lakedata",
       "Figures read from each report and credited to it in the popup.",
-      hosts=("irma.nps.gov", "par.nsf.gov", "data.usbr.gov", "dwr.virginia.gov")),
+      hosts=("irma.nps.gov", "par.nsf.gov", "data.usbr.gov", "dwr.virginia.gov", "epd.georgia.gov")),
     S("gbif", "lakes", "GBIF occurrence records", "Global Biodiversity Information Facility (GBIF.org)",
       "https://www.gbif.org/",
       "Species records from museums, agencies, surveys and iNaturalist, gathered into one index.",

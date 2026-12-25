@@ -104,6 +104,13 @@ DEPTHS += [
          src="PFBC biologist report ('approximately 19 feet')", at=(-75.86524, 40.11227),
          ref="PFBC 2020 trap net survey of Struble Lake; https://www.pa.gov/content/dam/copapwp-pagov/en/fishandboat/"
              "documents/fishing/where-to-fish/biologist-reports/6x03-22-strublelake.pdf"),
+    # (the same report gives no depth for Lakes Rabun and Tugalo; its volume for Rabun, 30.71 acre-feet, cannot be right for 834 acres)
+    dict(lake="Lake Burton", max_m=round(105 * 0.3048, 1), mean_m=round(108000 / 2775 * 0.3048, 1), rank=4, date="2025",
+         method="not stated", src="Georgia EPD report", at=(-83.5576, 34.8402),
+         note="at the dam; full pool 1,866.6 ft; mean = 108,000 acre-feet over 2,775 acres",
+         ref="Georgia EPD, April 2025, proposed nutrient criteria for Lakes Burton, Rabun and Tugalo, technical support "
+             "document, introduction and section 2; https://epd.georgia.gov/document/document/proposedcriteriadocforlakes"
+             "burtonrabunandtugalo04082025no-tptn-criteriafinalpdf/download (read 2026-12-25)"),
 ]
 
 SURVEYS = [
