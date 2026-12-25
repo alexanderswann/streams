@@ -33,8 +33,13 @@ W, S, E, N = gpd.GeoSeries([box(*reaches.total_bounds)], crs=CRS).buffer(3000).t
 table, man = pd.DataFrame({"sid": reaches.sid}), []   # (columns are added one at a time)
 mid = reaches.geometry.interpolate(0.5, normalized=True)
 mid_ll = [(p.x, p.y) for p in gpd.GeoSeries(mid.values, crs=CRS).to_crs(4326)]
+_save_lock = threading.Lock()
+
+
 def save(g, path):
-    """Write a layer as GeoPackage. GeoPackage names fields without regard to case, so a layer that carries both
+    """Write a layer as GeoPackage, one at a time and whole or not at all: beside its place first, then put there, so a
+    run that dies keeps the file it had (2026-12-24: central_vt's step died without a word while several rows wrote their
+    files over the last run's in the same second). GeoPackage names fields without regard to case, so a layer that carries both
     UniqueFireIdentifier and UNIQUEFIREIDENTIFIER (an ArcGIS view over two tables) cannot be written as it is: the later one is renamed."""
     seen, cols = {"fid"}, []      # (GeoPackage keeps its own fid, the row key: a layer's own "fid" field, which may repeat
     for c in g.columns:           # across an ArcGIS view's tables, is renamed fid_2: Individual_Contaminants_2023_ARM, 2026-12-18)
@@ -44,7 +49,13 @@ def save(g, path):
         seen.add(k); cols.append(n)
     if cols != [str(c) for c in g.columns]:
         g = g.copy(); g.columns = cols
-    g.to_file(path, driver="GPKG")
+    part = f"{path[:-5]}.part.gpkg"
+    with _save_lock:
+        for f in (part, part + "-journal", part + "-wal", part + "-shm"):
+            if os.path.exists(f):
+                os.remove(f)
+        g.to_file(part, driver="GPKG", layer=os.path.basename(path)[:-5])     # (else the layer is named for the part file)
+        os.replace(part, path)
 
 
 _near, _near_lock = [], threading.Lock()

@@ -27,16 +27,17 @@ NET_STEPS=(01_download_dem 02_download_vectors 02b_download_flow 02c_pct 02d_tra
 NET_PAUSE=${NET_PAUSE:-120}
 
 step() {   # step <range or ""> <script>   (area $a, log $LOG)
-  local try=1 n0
+  local try=1 n0 rc
   while true; do
     echo "== $a/${1:-all} $2 $(date +%H:%M:%S)" >> $LOG
     n0=$(wc -l < $LOG)
     if [[ -n $1 ]]; then AREA=$a REGION=$1 $PY $2.py >> $LOG 2>&1; else AREA=$a $PY $2.py >> $LOG 2>&1; fi && return 0
+    rc=$?
     if (( try == 1 && ${NET_STEPS[(Ie)$2]} )) && net_failed $LOG $n0; then
       echo "RETRY $a/${1:-all} $2 $(date +%H:%M:%S): it downloads; once more in $NET_PAUSE s" >> $LOG
       sleep $NET_PAUSE; try=2
     else
-      echo "FAILED $a/${1:-all} $2 $(date +%H:%M:%S)" >> $LOG; echo "  why: $(why_failed $LOG $n0)" >> $LOG
+      echo "FAILED $a/${1:-all} $2 $(date +%H:%M:%S)" >> $LOG; echo "  why: $(why_failed $LOG $n0 $rc)" >> $LOG
       $PY build_stamp.py failed $a ${1:-all} $2 >> $LOG 2>&1     # the stamp says so (the publish gate reads it)
       return 1
     fi
