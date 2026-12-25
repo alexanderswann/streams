@@ -721,17 +721,20 @@ def sample_image(url, pts_lonlat, what):
     if left and np.isfinite(out).any():
         left = [i for i in left if not read(i)]
 
-    def told(method, u, **kw):
-        """The service's JSON answer, asked up to three times; None when it gave none or an error."""
-        for _ in range(3):
+    def told(method, u, tries=3, **kw):
+        """The service's JSON answer, asked up to `tries` times; None when it gave none or an error."""
+        for k in range(tries):
+            if k:
+                netfetch.wait(3, url)
             try:
                 js = netfetch.fetch(method, u, headers=UA, timeout=180, **kw).json()
                 if "error" not in js:
                     return js
             except Exception:
                 pass
-            netfetch.wait(3, url)
         return None
+
+    mute = []               # the batches the catalogue gave no answer for: after the first, one try each
 
     def catalogue():
         """(rasters the service opens a request, the filter for its own rasters) of a mosaic; None for a single raster,
@@ -761,10 +764,11 @@ def sample_image(url, pts_lonlat, what):
         if not idx:
             return True
         geom = {"points": [P[j] for j in idx], "spatialReference": {"wkid": 4326}}
-        js = told("POST", f"{base}/query", data=dict(
+        js = told("POST", f"{base}/query", 1 if mute else 3, data=dict(
             where=where, geometry=json.dumps(geom), geometryType="esriGeometryMultipoint", inSR=4326,
             spatialRel="esriSpatialRelIntersects", returnIdsOnly="true", f="json"))
         if js is None:
+            mute.append(i)
             return few(idx, limit)
         ids = sorted(js.get("objectIds") or [])
         if len(ids) <= limit:
