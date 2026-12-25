@@ -7,7 +7,8 @@
 #                                    push reminds you)
 #   baseline.sh clone <name> <dest>  a session: <dest> becomes a full scratch root (scripts/, data/, output/, .venv link);
 #                                    since 5f518d3 a clone's drivers build only in the clone (a baseline from before says so)
-#   baseline.sh list                 the baselines, newest first, with the commit and site commit each was made at
+#                                    a baseline slimmed since (its data/ taken out for space) isn't cloned: SLIM_OK=1 does
+#   baseline.sh list                 the baselines, newest first (baselines.py), with the commit and site commit each was made at
 set -u
 source ${0:a:h}/oscompat.sh       # os_cwd, os_cp_clone; FISHING_ROOT (/Users/mac/Fishing on the Mac)
 T=$FISHING_ROOT; B=$T/baselines          # the baselines live only in the project, whichever copy runs this
@@ -32,6 +33,7 @@ clone)
   name=${2:?name}; dst=${3:?dest}; src=$B/$name
   [[ -f $src/BASELINE.txt ]] || { echo "STOP: no baseline $name (baseline.sh list)"; exit 1; }
   [[ -e $dst ]] && { echo "STOP: $dst exists"; exit 1; }
+  [[ -z ${SLIM_OK:-} ]] && grep -q '^slimmed' $src/BASELINE.txt && { echo "STOP: $(grep '^slimmed' $src/BASELINE.txt)"; exit 1; }
   mkdir -p $dst && for d in scripts data output; do os_cp_clone -R $src/$d $dst/$d || exit 1; done
   ln -s $T/.venv $dst/.venv; cp $src/BASELINE.txt $dst/
   echo "scratch root ready: $dst"; head -3 $src/BASELINE.txt
@@ -45,8 +47,9 @@ clone)
   fi
   ;;
 list)
-  dirs=($B/*(N/om)); (( ${#dirs} )) || { echo "no baselines yet"; exit 0; }
-  for d in $dirs; do sed -n '1,3p' $d/BASELINE.txt 2>/dev/null; echo; done
+  dirs=($(python3 ${0:a:h}/baselines.py $B all)); for d in $B/*(N/:t); do [[ $d == pub_* ]] || dirs+=($d); done
+  (( ${#dirs} )) || { echo "no baselines yet"; exit 0; }
+  for d in $dirs; do sed -n -e '1,3p' -e '/^slimmed/p' $B/$d/BASELINE.txt; echo; done
   ;;
 *) echo "usage: baseline.sh make <name> | clone <name> <dest> | list"; exit 2 ;;
 esac

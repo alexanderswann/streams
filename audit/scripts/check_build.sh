@@ -96,7 +96,7 @@ active=($($PY -c "import sys; sys.path.insert(0, sys.argv[1]); import sitefile; 
 cmp_areas=(); firsts=()
 oldany=($OLDMAPS/*/map3d_data.js(N) $OLDMAPS/*/map3d_data.js.gz(N) $OLDMAPS/*/export_data.json.gz(N))     # none at all: OLDMAPS is the wrong folder
 published() {   # published <area>: the newest published baseline that has a map of it (none: it was never published)
-  local d; for d in $T/baselines/pub_*/output/$1(N/om); do gz $d && { echo ${d:h:h:t}; return 0; }; done; return 1
+  local b; for b in $(python3 $T/scripts/baselines.py $T/baselines all); do gz $T/baselines/$b/output/$1 && { echo $b; return 0; }; done; return 1
 }
 for a in ${=AREAS:-$(ls $root/output)}; do
   if ! gz $root/output/$a; then

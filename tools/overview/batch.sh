@@ -46,9 +46,8 @@ OUT=$T/audit/tables/$LABEL
 mkdir -p $OUT || exit 1
 BASELINES=${BASELINES:-$T/baselines}
 if [[ -z ${OLD:-} ]]; then
-  newest=($BASELINES/pub_*/BASELINE.txt(N.om))
-  (( ${#newest} )) || { echo "STOP: no pub_* baseline in $BASELINES (set OLD)"; exit 2; }
-  OLD=${newest[1]:h}/output
+  newest=$(python3 $T/scripts/baselines.py $BASELINES) || { echo "STOP: no pub_* baseline in $BASELINES (set OLD)"; exit 2; }
+  OLD=$BASELINES/$newest/output
 fi
 OLD=${OLD:a}
 [[ -d $OLD ]] || { echo "STOP: no maps folder $OLD"; exit 2; }
