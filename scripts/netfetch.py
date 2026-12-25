@@ -85,6 +85,19 @@ def _out_error(host, why):
     return HostDown(why) if why.startswith(f"{host} ") else NetworkDown(why)
 
 
+def source_out(e):
+    """Is it only this source that can't be read, so that a step which can do without it goes on and says so? A host
+    that is down while the network answers; or no network at all in a run told to have none (NET_FAIL=1: a test, a
+    proof build). A real drop of the network still stops the step: it would leave out every source."""
+    return isinstance(e, HostDown) or (isinstance(e, NetworkDown) and os.environ.get("NET_FAIL", "") == "1")
+
+
+def reason(e, n=200):
+    """An error's words for an output file: without the clock time and the count of tries, which differ by the run."""
+    s = re.sub(r"; (?:\S+ )?not tried again before [\d:]+", "", " ".join(str(e).split()))
+    return re.sub(r"didn't answer \d+ requests in a row", "didn't answer", s)[:n]
+
+
 class FetchError(RuntimeError):
     """No usable answer after a fetch()'s tries."""
 
