@@ -15,7 +15,7 @@
 //    (<address>?offline-v=<hash>), and a page running a saved map's saved copy gets the version its saved record names;
 //    any other page (online, a map not saved, the map of all areas) gets the site's copy, which it was made with, and a
 //    saved one only with no connection (shared() below; the UI review, 2026-12-01, finding 18: one saved copy per
-//    address ran last publish's libraries on every map);
+//    address ran last publish's libraries on every map). One exception, NET_CODE below: the export's code;
 //  - the few files at the root (index.html, offline.js, the manifest): from the network when it answers within 3 s (the
 //    saved copy refreshed with it), else the saved copy, so the map of all areas and the offline code stay current;
 //  - USGS topo, USGS imagery and AWS terrain tiles: the saved tile where there is one, else the network;
@@ -27,11 +27,15 @@
 // a connection (offline.js registers it with updateViaCache "none", so the browser asks the site for it each time, past
 // its HTTP cache), and skipWaiting / clients.claim below put the new worker in charge at once, open pages included.
 // web/sw-passthrough.js, published in its place, is the kill switch: a worker that answers nothing.
-const VERSION = "2026-12-03b";   // shown on the no-connection page; change it to send this file out again as it is
+const VERSION = "2026-12-25a";   // shown on the no-connection page; change it to send this file out again as it is
 const FILES = "streams-files-v1", TILES = "streams-tiles-v1", META = "streams-meta-v1";
 const ROOT = new URL("./", self.location).href;
 const TILE = /^https:\/\/(basemap\.nationalmap\.gov\/arcgis\/rest\/services\/(USGSTopo|USGSImageryOnly)\/MapServer\/tile\/|s3\.amazonaws\.com\/elevation-tiles-prod\/terrarium\/)/;
 const SHARED = /^(lib|icons)\//;   // the files every map shares (weblib.py's "shared"), kept per version
+// shared code that works only with a connection, on the site's own data files, which no saved copy holds ("Export for
+// Gaia GPS / onX"): the site's copy wherever the network gives it, for a page running its saved copy too. The version a
+// map was saved with asks for the files the site had then (2026-12-25: map3d_data.js, since then export_data.json)
+const NET_CODE = /^lib\/streams\/export\.js$/;
 let offline = false;   // a page found no network (offline.js): a tile that isn't saved gets a short try, not a long wait
 // A saved file from the network: a page (a navigation) that starts to come within PAGE_MS, one of its files within
 // FILE_MS (its page came from the network, so it waits longer before running on the saved copy); else the saved copy (in
@@ -176,7 +180,7 @@ async function shared(req, key, clientId) {
   const files = await caches.open(FILES), area = await pageArea(clientId), want = area && await savedHash(area, key);
   const mine = want ? (await files.match(key + "?offline-v=" + want)) || (await legacy(files, key, want)) : null;
   if (testOn() && await readTest()) { const s = mine || await anySaved(files, key); return s ? part(s, req) : fallback(req); }
-  if (mine && await setOf(area) === "saved") return part(mine, req);
+  if (mine && await setOf(area) === "saved" && !NET_CODE.test(key.slice(ROOT.length))) return part(mine, req);
   try {
     if (!mine) return await ranged(req);
     const net = await within(ranged(req), FILE_MS);
