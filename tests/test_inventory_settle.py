@@ -286,6 +286,27 @@ def main():
         finally:
             S.readers.DRIVE, S.readers.boxes = "/nowhere", boxes
 
+    # ---- a portal's page that leads to a station of an ERDDAP server: read only when it lies outside every map's box
+    class Places:
+        base = "https://erddap.maracoos.org/erddap"
+        portals = {"https://catalog.data.gov/dataset/buoy": dict(links=[["csv", base + "/tabledap/OUT_1.csv"], ["", "https://a.gov/readme"]]),
+                   "https://catalog.data.gov/dataset/both": dict(links=[["csv", base + "/tabledap/OUT_1.csv"], ["csv", base + "/tabledap/IN_1.csv"]]),
+                   "https://catalog.data.gov/dataset/gone": dict(links=[["csv", base + "/tabledap/GONE.csv"]]),
+                   "https://catalog.data.gov/dataset/page": dict(links=[["", "https://a.gov/readme"]])}
+        erddap = {base: {"": "2026-12-25", "OUT_1": [-70.0, 40.0, -70.0, 40.0], "IN_1": [-76.5, 39.5, -76.5, 39.5]}}
+
+        def box(self, area):
+            return dict(m1="-77,39,-76,40", m2="-80,39,-79,40")[area]
+    pl = Places()
+
+    def at(name, *maps):
+        return S.stations(pl, dict(url="https://catalog.data.gov/dataset/" + name), list(maps))
+    assert at("buoy", "m1", "m2")[0] == "read" and "outside the box of each of m1 m2" in at("buoy", "m1", "m2")[1]
+    assert at("both", "m2")[0] == "read" and at("both", "m1", "m2")[0] == "unknown", "one set inside one map's box"
+    assert at("gone", "m1")[0] == "unknown" and at("page", "m1") is None
+    pl.erddap = {}
+    assert at("buoy", "m1")[0] == "unknown" and at("buoy", "m1")[2] == ("erddap", Places.base), "a server not asked yet is a question"
+
     # ---- the questions: answered once, errors kept, a dead host left after four failures in a row
     with tempfile.TemporaryDirectory() as d:
         seen = []

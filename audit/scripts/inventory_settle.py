@@ -22,6 +22,10 @@ Proof (all read, never written):
            taken from the maps' own files at each run, and every map the row covers must have it. An empty file is no
            proof; an empty answer of the server itself is one. `rest`: what the reader leaves out: the row stays partial
   readers  the other readers' own records (inventory_readers.py), by the address they read
+  asked    no reader, only the server's own answer: "nothing there". counts.jsonl: every layer of the row was counted in
+           each map's box and has 0 there, and the same question finds features elsewhere in the lower 48 (or the layer
+           holds none at all). erddap.jsonl: a portal's page leads to data sets of an ERDDAP server (buoys, stations,
+           cruises) whose own list of places puts each outside the box of every map. The evidence says which of the two
 
 What counts as read, unit by unit (a unit is a layer, a table, an image service or a file; a row needs all of its units
 on all of its maps):
