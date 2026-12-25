@@ -7,8 +7,12 @@ belong to the creek whose water it is. On made-up ground, no downloads:
   3. a bump across a river inside the river's own mapped water: it is cut; in a lake's water nothing is;
   4. a creek across a slope of 4 % that falls to the side as well: too steep for the trench, and a cut that is only
      non-ascending lowers nothing there, so the water took the steeper way beside the line at once;
-  5. a creek that turns off NHD's line in a bed of its own, 6 ft deep, while NHD's line runs on over even ground:
-     NHD's line is the one that is off, and nothing is cut. The same ground without that bed is cut.
+  5. a creek that turns off NHD's line in a bed of its own while NHD's line runs on over even ground: NHD's line is the
+     one that is off, and nothing is cut. It is cut where the water's bed is lost along half of its way, where most
+     of its way lies in a bed but half of NHD's stretch does too, and where the water ran on beside the line, in no
+     bed, before it left in one (its way counts from the line's bed, not from where it is 200 ft off);
+  6. a creek that leaves its line, comes back and leaves it again within 1,000 ft: the first cut brings the water on
+     to the second place, and stays there for the next.
 Run:
     .venv/bin/python tests/test_nhdcarve_start.py"""
 import os, sys
@@ -109,17 +113,34 @@ on, zc = carried(ch, z4, low, 0.3)
 assert on > 0.95, f"the creek must hold its line across the slope: {on:.2f} of it does"
 assert 0 < (z4 - zc).max() < 1.0, "with a cut no deeper than the side slope asks for"
 
-# 5. the bed turns southwest at row 60 and runs on beside NHD's line, 250 m west of it
+# 5. the bed turns southwest at row 60 and runs on beside NHD's line, 250 m west of it, 2 ft deep
 way = np.where(rr <= 60, MID, np.maximum(MID - (rr - 60), MID - 25))
 z5 = 100 - 0.05 * rr + 0.05 * np.abs(cc - way)
-own = z5 - 2.0 * (np.abs(cc - way) < 1)
-low_side = 100 - 0.05 * rr + 0.05 * np.abs(cc - way) - 1.5 * ((cc == MID) & (rr <= 60))
-for ground, cut in ((own, False), (low_side, True)):
+bed = 0.6 * (np.abs(cc - way) < 1)
+nhds = 0.8 * ((np.abs(cc - MID) < 1) & (rr >= 100) & (rr <= 145))
+by = np.where(rr <= 60, MID, np.where(rr <= 110, np.maximum(MID - (rr - 60), MID - 4),
+                                      np.maximum(MID - 4 - (rr - 110), MID - 25)))      # 130 ft beside the line first
+off = 100 - 0.05 * rr + 0.05 * np.abs(cc - by) - 0.6 * ((np.abs(cc - by) < 1) & ((rr <= 60) | (rr > 110)))
+for why, ground, cut in (("a bed all the way", z5 - bed, False),
+                         ("a bed on half of the way", z5 - bed * ((rr < 85) | (rr > 135)), True),
+                         ("most of the way in a bed, and half of NHD's", z5 - bed * ((rr < 100) | (rr > 120)) - nhds, True),
+                         ("beside the line in no bed, then off in one", off, True)):
     ch = channels([("creek", "Test Creek", creek, 1.0, [])])
     on, zc = carried(ch, ground, low, 0.3)
     kinds = [e["kind"] for e in ch.events]
     if cut:
-        assert on > 0.95 and "in a bed already" not in kinds, (on, kinds)
+        assert (ground - zc > 1e-6).any() and "in a bed already" not in kinds, (why, on, kinds)
     else:
-        assert "in a bed already" in kinds and not (ground - zc > 1e-6).any(), (on, kinds)
+        assert "in a bed already" in kinds and not (ground - zc > 1e-6).any(), (why, on, kinds)
+
+# 6. below row 60 the valley winds west, back to the line at row 86 and west again within 300 m
+bend = MID - np.interp(rr, [60, 74, 78, 89, 114, N], [0, 14, 14, 0, 25, 25])
+z6 = 100 - 0.04 * rr + 0.05 * np.abs(cc - bend)
+z6[(cc == MID) & (rr <= 60)] -= 1.5
+ch = channels([("creek", "Test Creek", creek, 1.0, [])])
+fd, acc = nc.route(condition(z6))
+dep = ch.departures(fd, acc)
+assert len(dep) == 1 and dep[0][4], "the water comes back to the line once"
+on, _ = carried(ch, z6, low, 0.3)
+assert on > 0.95, f"the second departure is cut as well: {on:.2f} of the line has the water"
 print("test_nhdcarve_start: ok")
