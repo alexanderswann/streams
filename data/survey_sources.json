@@ -754,7 +754,7 @@
   "type": "csv",
   "layer_url": null,
   "where": "1=1",
-  "file_url": "https://www.cbr.washington.edu/dart/cs/php/rpt/adult_daily.php?outputFormat=csv&year={year}&proj={proj}&span=no&run=",
+  "file_url": "https://www.cbr.washington.edu/dart/cs/php/rpt/adult_daily.php?outputFormat=csv&year={year}&proj={proj}&span=no&startdate=1/1&enddate=12/31&run=",
   "member": null,
   "sheet": null,
   "encoding": "utf-8",
@@ -795,7 +795,23 @@
   ],
   "records_in_maps": null,
   "tested": "One 8-line sample (BON, 2024-09-01..03) returned CSV header Project,Date,Chinook Run,Chin,JChin,Stlhd,WStlhd,Sock,Coho,JCoho,Shad,LmpryDay,LmpryNight,LmpryCombined,LmpryLPS,BTrout,Chum,Pink,TempC. Template: {proj} in BON,IHR,JDA,LGS,LMN,LWG,LYL,MCN,PRD,PRO,RIS,RRH,ROZ,TDA,TUM,WAN,WEL,WFF,ZOS and {year} 1938-2026 (one request per project-year, 19 projects); dam point coordinates are not in the CSV (a fixed lookup of the 19 dams is needed). Counts are at dams, not on drawn creeks.",
-  "key": "dart_adult_daily"
+  "key": "dart_adult_daily",
+  "expand": {
+   "proj": {
+    "BON": [
+     45.6443,
+     -121.9406
+    ],
+    "WFF": [
+     45.3543,
+     -122.6176
+    ]
+   },
+   "year": [
+    2015
+   ]
+  },
+  "rev": 2
  },
  {
   "rows": [
@@ -3959,7 +3975,7 @@
   "url": "https://mapsdep.nj.gov/arcgis/rest/services/Applications/DEP_BFBM/MapServer",
   "licence": "none stated",
   "type": "arcgis",
-  "layer_url": "https://mapsdep.nj.gov/arcgis/rest/services/Applications/DEP_BFBM/MapServer/0 (IBI, 320) and /1 (fish tissue, 78)",
+  "layer_url": "https://mapsdep.nj.gov/arcgis/rest/services/Applications/DEP_BFBM/MapServer/0",
   "where": "1=1",
   "file_url": null,
   "member": null,
@@ -3990,7 +4006,9 @@
    41.4
   ],
   "records_in_maps": 34,
-  "tested": "locations only (23 + 11 in se_pa); results are in WQP"
+  "tested": "locations only (23 + 11 in se_pa); results are in WQP",
+  "station_only": true,
+  "rev": 2
  },
  {
   "key": "nj_fibi_samples",
@@ -4127,10 +4145,10 @@
   ],
   "agency": "PFBC",
   "title": "Biologist report listing (locations + report links)",
-  "url": "https://services.arcgis.com/tc9GWm30CgMZRSsg/arcgis/rest/services/Biologist_Report_Listing_2026_10/FeatureServer",
+  "url": "https://services.arcgis.com/tc9GWm30CgMZRSsg/arcgis/rest/services/Biologist_Report_Listing/FeatureServer",
   "licence": "none stated",
   "type": "arcgis",
-  "layer_url": "https://services.arcgis.com/tc9GWm30CgMZRSsg/arcgis/rest/services/Biologist_Report_Listing_2026_10/FeatureServer/0 (318 water points) + table /3 (774 report rows, join GIS_Key)",
+  "layer_url": "https://services.arcgis.com/tc9GWm30CgMZRSsg/arcgis/rest/services/Biologist_Report_Listing/FeatureServer/0",
   "where": "1=1",
   "file_url": null,
   "member": null,
@@ -4159,7 +4177,9 @@
    42.3
   ],
   "records_in_maps": 104,
-  "tested": "layer 0: 19 in se_pa, 85 in central_pa; table 3 fields Report_Yr_Desc, Report_Link (the species tables are in the linked pages, not read)"
+  "tested": "layer 0: 19 in se_pa, 85 in central_pa; table 3 fields Report_Yr_Desc, Report_Link (the species tables are in the linked pages, not read)",
+  "station_only": true,
+  "rev": 2
  },
  {
   "key": "chester_ibi_fixed",
@@ -4300,7 +4320,7 @@
   "url": "https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/WWCW_All_by_Species/MapServer",
   "licence": "none stated",
   "type": "arcgis",
-  "layer_url": "https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/WWCW_All_by_Species/MapServer/2 (table, 2,414 rows); geometry from layers 0 (lakes) and 1 (sections) joined on GIS_Key",
+  "layer_url": "https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/WWCW_All_by_Species/MapServer/2",
   "where": "1=1",
   "file_url": null,
   "member": null,
@@ -4321,8 +4341,8 @@
   "lat_field": null,
   "lon_field": null,
   "geometry": false,
-  "lake_field": null,
-  "lake_value": null,
+  "lake_field": "_lake",
+  "lake_value": "True",
   "all_lake": false,
   "full_community": false,
   "extent": [
@@ -4332,7 +4352,23 @@
    42.3
   ],
   "records_in_maps": null,
-  "tested": "fields RFP_WaterID,GIS_Key,WtrName,Comname,Fishing_CurrentStatus verified; table geometry-free"
+  "tested": "fields RFP_WaterID,GIS_Key,WtrName,Comname,Fishing_CurrentStatus verified; table geometry-free",
+  "place_layers": [
+   "https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/Lakes_Point/MapServer/0",
+   "https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/Lakes_Point/MapServer/1",
+   "https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/Lakes_Point/MapServer/2",
+   "https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/Lakes_Point/MapServer/3",
+   "https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/Fisheries_AllSections/MapServer/0"
+  ],
+  "lake_layers": [
+   "https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/Lakes_Point/MapServer/0",
+   "https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/Lakes_Point/MapServer/1",
+   "https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/Lakes_Point/MapServer/2",
+   "https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/Lakes_Point/MapServer/3"
+  ],
+  "join_field": "GIS_Key",
+  "rev": 2,
+  "order_field": "OBJECTID"
  },
  {
   "key": "vt_d4_angler_survey_locations",
@@ -4530,7 +4566,10 @@
   "count_field": "live_total",
   "zero_means_absent": false,
   "sample_fields": [
-   "survey_event_id"
+   "waterbody_display_name",
+   "reach_lower_latitude",
+   "reach_lower_longitude",
+   "run_year"
   ],
   "date_field": "survey_date",
   "year_field": "run_year",
@@ -4549,7 +4588,14 @@
    45.89
   ],
   "records_in_maps": 9116,
-  "tested": "View json read (450,000-row cap shown in the count; 2014-12-01..2026-12-08 sample). wria in ('28','29') (Salmon-Washougal, Wind-White Salmon) count = 9,116 rows (WRIA 27 Lewis 8,467 and 26 Cowlitz 19,449 are further north, not in the box). Species in those rows: Chinook salmon 2,207; steelhead trout 1,995; coho salmon 1,638; Pacific lamprey 1,639; chum salmon 1,637 (so lamprey are recorded). Coordinates are text columns (reach_upper/lower_latitude/longitude, start/stop point); dead_total also available. Not a full community sample."
+  "tested": "View json read (450,000-row cap shown in the count; 2014-12-01..2026-12-08 sample). wria in ('28','29') (Salmon-Washougal, Wind-White Salmon) count = 9,116 rows (WRIA 27 Lewis 8,467 and 26 Cowlitz 19,449 are further north, not in the box). Species in those rows: Chinook salmon 2,207; steelhead trout 1,995; coho salmon 1,638; Pacific lamprey 1,639; chum salmon 1,637 (so lamprey are recorded). Coordinates are text columns (reach_upper/lower_latitude/longitude, start/stop point); dead_total also available. Not a full community sample.",
+  "rev": 2,
+  "count_fields": [
+   "live_total",
+   "dead_total",
+   "new_redds"
+  ],
+  "water_drop": "\\s*\\([\\d.]+\\)\\s*$"
  },
  {
   "key": "wdfw_creel_catch",
@@ -4592,7 +4638,8 @@
    45.89
   ],
   "records_in_maps": 8107,
-  "tested": "Columns read (119,394 rows; species, run, fate, gear_type, life_stage, fin_mark, length, water_body, event_date, creel_event_id, interview_id, fish_count). No coordinates: match by water_body name. Count of rows whose water_body is one of Washougal River, Wind River, White Salmon River, Little White Salmon River, Columbia River, Vancouver Lake, Battle Ground Lake, Lacamas Lake, Klineline Pond = 8,107 (Columbia River is the bulk). Lakes: Little Ash, Vancouver etc. appear as water_body."
+  "tested": "Columns read (119,394 rows; species, run, fate, gear_type, life_stage, fin_mark, length, water_body, event_date, creel_event_id, interview_id, fish_count). No coordinates: match by water_body name. Count of rows whose water_body is one of Washougal River, Wind River, White Salmon River, Little White Salmon River, Columbia River, Vancouver Lake, Battle Ground Lake, Lacamas Lake, Klineline Pond = 8,107 (Columbia River is the bulk). Lakes: Little Ash, Vancouver etc. appear as water_body.",
+  "rev": 2
  },
  {
   "key": "wdfw_creel_summary_counts",
@@ -4637,7 +4684,8 @@
    45.89
   ],
   "records_in_maps": null,
-  "tested": "Columns read: project_name, fishery_name, survey_date, water_body, catch_area_code, anglers, boatanglers, species_name, wild/hatchery/other released+harvest, hours_fished; 16,380 rows (column non_null shows 13,464 for project_name). Separate table from the fish-level Catch (6y4e-8ftk): this one is a per-day summary by species, so it is its own spec, not a duplicate. No coordinates; match by water_body."
+  "tested": "Columns read: project_name, fishery_name, survey_date, water_body, catch_area_code, anglers, boatanglers, species_name, wild/hatchery/other released+harvest, hours_fished; 16,380 rows (column non_null shows 13,464 for project_name). Separate table from the fish-level Catch (6y4e-8ftk): this one is a per-day summary by species, so it is its own spec, not a duplicate. No coordinates; match by water_body.",
+  "rev": 2
  },
  {
   "key": "wdfw_spi_escapement",
@@ -4682,7 +4730,8 @@
    45.89
   ],
   "records_in_maps": 2694,
-  "tested": "27,295 rows statewide (count query); fields stock_number, population_name, sub_population_name, species, year, abundance_qty, data_type, production_type, calculation_type, escapement_methodology. No coordinates: populations are named (e.g. 'Discovery Bay Coho'), match by name. The name filter shown returned 2,694 rows (approximate: 'Wind' also matches unrelated names, refine when loading)."
+  "tested": "27,295 rows statewide (count query); fields stock_number, population_name, sub_population_name, species, year, abundance_qty, data_type, production_type, calculation_type, escapement_methodology. No coordinates: populations are named (e.g. 'Discovery Bay Coho'), match by name. The name filter shown returned 2,694 rows (approximate: 'Wind' also matches unrelated names, refine when loading).",
+  "rev": 2
  },
  {
   "key": "wdfw_spi_recovery_goals",
@@ -4892,9 +4941,7 @@
   "species_codes": null,
   "count_field": null,
   "zero_means_absent": false,
-  "sample_fields": [
-   "globalid"
-  ],
+  "sample_fields": [],
   "date_field": "CreationDate",
   "year_field": null,
   "water_field": null,
@@ -4913,7 +4960,12 @@
   ],
   "records_in_maps": 356,
   "tested": "layer json + returnCountOnly=356; creation dates 2022-10-04 to 2025-11-18; geometry is 0,0 for all rows (extent -180..180), so the water is fixed: Toccoa River (Blue Ridge Dam tailwater, n_georgia); water_value='Toccoa River (Blue Ridge tailwater)'; sample row: rainbow_small_caught 8, brown_small_caught 2",
-  "water_value": "Toccoa River (Blue Ridge Dam tailwater)"
+  "water_value": "Toccoa River (Blue Ridge Dam tailwater)",
+  "place": [
+   -84.28547,
+   34.88789
+  ],
+  "rev": 2
  },
  {
   "key": "ga_fish_kills",

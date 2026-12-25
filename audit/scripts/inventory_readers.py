@@ -191,8 +191,8 @@ def boxes(repo):
 
 
 # troutdata.py's _wa_more: data.wa.gov tables paged to their end into one file each
-WA_WHOLE = {"cfma-aqzr": "wa_rmis_releases", "dpqw-kc2b": "wa_creel_summary_counts",
-            "9q4e-xhag": "wa_hatchery_adult_salmon_returns", "65me-p2av": "wa_salmonid_population_indicators"}
+WA_WHOLE = {"cfma-aqzr": "wa_rmis_releases", "dpqw-kc2b": "wa_creel_summary_counts_all",
+            "9q4e-xhag": "wa_hatchery_adult_salmon_returns_all", "65me-p2av": "wa_salmonid_population_indicators_all"}
 
 
 def surveys(ix, root, repo):

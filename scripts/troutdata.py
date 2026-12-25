@@ -5039,26 +5039,28 @@ def _ca_more():
 
 
 def _soc_to_file(res, path, base="https://data.wa.gov/resource", days=30):
-    """A whole Socrata table paged by 50,000 into one gz csv (a table too big to hold as records); read again after `days`."""
+    """A whole Socrata table paged by 50,000 into one gz csv (a table too big to hold as records); read again after `days`.
+    Its own csv, whose pages all carry every column: its json leaves a column out of a page that has no value in it, and
+    the pages then stood side by side one column off (Washington's hatchery returns from row 50,001 on, 2026-12-25)."""
+    import csv, gzip
     if os.path.exists(path) and time.time() - os.path.getmtime(path) < days * 86400:
         return
-    tmp, off, first = path + ".part", 0, True
-    while True:
-        time.sleep(2)
-        r = netfetch.request("GET", f"{base}/{res}.json", params={"$limit": 50000, "$offset": off, "$order": ":id"}, headers={**UA, "Accept": "*/*"}, timeout=(20, 300))
-        if r.status_code != 200:
-            raise RuntimeError(f"{res}: HTTP {r.status_code}")
-        part = r.json()
-        if part:
-            pd.DataFrame(part).to_csv(tmp, mode="w" if first else "a", header=first, index=False, compression="gzip" if False else None)
-            first = False
-        if len(part) < 50000:
-            break
-        off += 50000
-    if not first:
-        import gzip, shutil
-        with open(tmp, "rb") as a_, gzip.open(path, "wb") as b_:
-            shutil.copyfileobj(a_, b_)
+    tmp, off, head, n = path + ".part", 0, None, 0
+    with gzip.open(tmp, "wt", newline="", encoding="utf-8") as f:
+        while head is None or n == 50000:
+            time.sleep(2)
+            r = netfetch.request("GET", f"{base}/{res}.csv", params={"$limit": 50000, "$offset": off, "$order": ":id"}, headers={**UA, "Accept": "*/*"}, timeout=(20, 300))
+            if r.status_code != 200:
+                raise RuntimeError(f"{res}: HTTP {r.status_code}")
+            rows = list(csv.reader(io.StringIO(r.content.decode("utf-8-sig"), newline="")))
+            if not rows or head not in (None, rows[0]):
+                raise RuntimeError(f"{res}: page at row {off} has other columns than the first")
+            csv.writer(f).writerows(rows if head is None else rows[1:])
+            head, n = rows[0], len(rows) - 1
+            off += n
+    if off:
+        os.replace(tmp, path)
+    else:
         os.remove(tmp)
 
 
@@ -5073,7 +5075,7 @@ def _wa_more():
     if rows:
         pd.DataFrame(rows).to_csv(os.path.join(NATIONAL, "wa_rmis_releases.csv.gz"), index=False)
     for res, nm in (("dpqw-kc2b", "creel_summary_counts"), ("9q4e-xhag", "hatchery_adult_salmon_returns"), ("65me-p2av", "salmonid_population_indicators")):
-        _soc_to_file(res, os.path.join(NATIONAL, f"wa_{nm}.csv.gz"))
+        _soc_to_file(res, os.path.join(NATIONAL, f"wa_{nm}_all.csv.gz"))
 
 
 def _nm_reports():
