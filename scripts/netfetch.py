@@ -343,11 +343,29 @@ def rest(url):
         time.sleep(left + 0.5)
 
 
+FAULT_PAUSE = (2, 6)
+
+
+def arcgis_fault(r):
+    """Whether an ArcGIS server says, under an HTTP success, that it failed itself ({"error": {"code": 500 ...}}; 504,
+    a timeout). A wrong question (code 400) or a layer that wants a sign-in (499) says the same when asked again."""
+    if "/rest/services" not in r.url or len(r.content) > 5000 or not r.content.lstrip()[:1] == b"{":
+        return False
+    try:
+        e = r.json().get("error")
+        return isinstance(e, dict) and 500 <= int(e.get("code") or 0) < 600
+    except (ValueError, TypeError, AttributeError):
+        return False
+
+
 def fetch(method, url, tries=3, pause=(5, 15, 30), ok=None, **kw):
     """request() until ok(response) (default: an HTTP success) or `tries` attempts, with the pauses between them.
+    An ArcGIS server's own failure under an HTTP success (arcgis_fault) is asked again too, after FAULT_PAUSE; when it
+    stays, the answer is given back as it is, for the caller to read (2026-12-25: the Forest Service's burn-severity
+    catalog failed one time in three, and a map was built without that answer).
     A server over its request limit (HTTP 429) is waited out as long as it asks (Retry-After, 10 min at most), twice
     at most, outside the tries. FetchError when no attempt gives a usable answer; NetworkDown when the host is out."""
-    ok = ok or (lambda r: r.ok)
+    asked, ok = ok, ok or (lambda r: r.ok)
     last, waits, n = None, 0, 0
     while n < tries:
         try:
@@ -360,6 +378,10 @@ def fetch(method, url, tries=3, pause=(5, 15, 30), ok=None, **kw):
                 continue
             try:
                 if ok(r):
+                    if asked is None and n + 1 < tries and not kw.get("stream") and arcgis_fault(r):
+                        n += 1
+                        wait(FAULT_PAUSE[min(n - 1, len(FAULT_PAUSE) - 1)], url)
+                        continue
                     return r
             except ValueError:                 # an answer that isn't what was asked for (JSON that doesn't parse)
                 pass
