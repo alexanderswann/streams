@@ -1,0 +1,913 @@
+id,state,what,type,url
+95,US,50 CFR Part 32 refuge-specific fishing regulations (eCFR API; one sect,doc,https://www.ecfr.gov/api/versioner/v1/full/2026-11-01/title-50.xml?part=32&section=32.69
+96,US,ATTAINS assessment units with designated uses (cold-water / trout uses,service,https://gispub.epa.gov/arcgis/rest/services/OW/ATTAINS_Assessment/MapServer
+97,US,BLRI Superintendent's Compendium 36 CFR 2.3 fishing designations,doc,https://www.nps.gov/blri/learn/management/compendium-cfr-2-3.htm
+98,US,GRSM fishing regulations (park-wide special rules),doc,https://www.nps.gov/grsm/planyourvisit/fishing.htm
+99,US,GRSM Mercury Consumption Advisory (GRSM_HG_CONSUMPTION_ADVISORY: 27 sa,service,https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/GRSM_HG_CONSUMPTION_ADVISORY/FeatureServer
+102,US,"Northwest Forest Plan Key Watersheds (Tier 1 and Tier 2, 2002) and lan",doc,https://www.fs.usda.gov/r6/reo/library/downloads/maps/kws02_42804.geojson.zip
+103,US,"NPS 'parks with fishing' layer (per-park fishing presence, general/spe",layer,https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/parks_with_fishing/FeatureServer/0
+104,US,Pacific Coast salmon freshwater and estuarine Essential Fish Habitat b,layer,https://services2.arcgis.com/C8EMgrsFcRFL6LrL/arcgis/rest/services/Pacific_salmon_efh/FeatureServer/0
+105,US,"TU Priority Waters (state pages for Wyoming, Idaho...)",doc,https://prioritywaters.tu.org/Wyoming/
+158,US,"BLM OR Fish Distribution: anadromous, resident and non-native fish pre",service,https://gis.blm.gov/orarcgis/rest/services/Water/BLM_OR_Fish_Distribution/MapServer
+159,US,BLM OR Hydrography Publication Flowline Fish Arc (NHD HR flowlines wit,layer,https://gis.blm.gov/orarcgis/rest/services/Water/BLM_OR_Hydrography_Publication_Flowline_Fish_Arc/MapServer/0
+161,US,Brook Trout Occurrence Model and Stream Temperatures (per NHDPlus COMI,layer,https://services1.arcgis.com/754BERmVIq3RqSf8/arcgis/rest/services/Brook_Trout_Occurance_Model_and_Stream_Temperatures/FeatureServer/0
+162,US,"Brook Trout Probability of Occurrence, Northeast U.S. (Nature's Networ",sb,https://www.sciencebase.gov/catalog/item/594be372e4b062508e385070
+163,US,Bull trout core areas and local populations (USFWS 2018) with StreamNe,service,https://gis.psmfc.org/server/rest/services/StreamNet/Bull_trout/MapServer
+164,US,Bull trout: stream patches of suitable spawning/rearing habitat (2014),sb,https://www.sciencebase.gov/catalog/item/54494685e4b0f888a81bb4d9
+165,US,California Baseline Fish Habitat (anadromous and southern California r,layer,https://gis.psmfc.org/server/rest/services/CFPF/Baseline_Fish_Habitat/MapServer/0
+166,US,CED Wild Trout module index layers: population reporting units for Yel,service,https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/CED_WildTrout_Indexes/FeatureServer
+167,US,Chesapeake Bay Brook Trout Assessment decision-support tool (catchment,sb,https://www.sciencebase.gov/catalog/item/5a4fc6e2e4b0d05ee8c7d9b6
+168,US,Climate Shield cold-water refugia: modelled juvenile bull trout and cu,service,https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_ClimateShield_01/MapServer
+169,US,Coarse Range Maps for Fish Species in the Conterminous United States u,sb,https://www.sciencebase.gov/catalog/item/60a27997d34ea221ce430dcc
+170,US,Connecticut River watershed: Brook Trout Current Probability of Occurr,sb,https://www.sciencebase.gov/catalog/item/560beaf3e4b058f706e54002
+171,US,"Eastern brook trout range-wide assessment, Future Security layer (EBT_",layer,https://services1.arcgis.com/754BERmVIq3RqSf8/arcgis/rest/services/EBT_RangewideAssessment/FeatureServer/0
+172,US,EBTJV brook trout occupancy model 2013 (tile services),doc,https://tiles.arcgis.com/tiles/v01gqwM5QqNysAAi/arcgis/rest/services/SB_52dd65f7e4b065ba96494a75_EBTJV_Occupancy_20131125_tile
+173,US,EBTJV catchment and patch classification: 2016 catchment and patch dat,doc,https://easternbrooktrout.org/science-data/ebtjv-assessment-data
+174,US,ECOS current range of all listed species (complete current-range shape,doc,https://ecos.fws.gov/docs/species/shapefiles/usfws_complete_species_current_range.zip
+175,US,EcoSHEDS Northeast Brook Trout Occupancy Model v2.1.0 (2024): occupanc,doc,https://ecosheds.github.io/northeast-bto-model/output/ecosheds-bto-model-v2.1.0.csv
+176,US,Fish community and species distribution predictions for streams and ri,sb,https://www.sciencebase.gov/catalog/item/61533111d34e0df5fb9c5bc5
+177,US,Fish eDNA metabarcoding from discarded USGS streamgage capsule filters,sb,https://www.sciencebase.gov/catalog/item/67c618d0d34ea599a3b996e0
+178,US,Fish eDNA results for streamgage water samples in the Columbia and Col,sb,https://www.sciencebase.gov/catalog/item/5c9c17eae4b0b8a7f62c361d
+181,US,FishNet2 fish specimen portal (museum collections search),doc,https://www.fishnet2.net/
+182,US,"FishTraits Database v14.3: 100+ traits (thermal regime, habitat, spawn",sb,https://www.sciencebase.gov/catalog/item/5a7c6e8ce4b00f54eb2318c0
+183,US,Fluvial Fish Native Distributions for the Conterminous US: boosted-reg,sb,https://www.sciencebase.gov/catalog/item/6760bf81d34e03058f220b48
+185,US,"Generalized native trout and salmon range (coldwaterFisheriesMerged, u",layer,https://services1.arcgis.com/754BERmVIq3RqSf8/arcgis/rest/services/Generalized_native_trout_and_salmon_range_Updated_20261117/FeatureServer/20
+186,US,GRSM Brook Trout Genetics (GRSM_BROOK_TROUT_GENETICS layer; DataStore ,layer,https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/GRSM_BROOK_TROUT_GENETICS/FeatureServer/0
+187,US,"GRSM Brook Trout Streams (DataStore 2224384, 2015) and brook trout pop",doc,https://irma.nps.gov/DataStore/Reference/Profile/2224384
+188,US,"GRSM Historic Fish Collections (DataStore 2222962), ATBI fish surveys ",doc,https://irma.nps.gov/DataStore/Reference/Profile/2222962
+189,US,GRSM Streams with Smallmouth Bass (GRSM_SMALLMOUTH_BASS_STREAMS; DataS,layer,https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/GRSM_SMALLMOUTH_BASS_STREAMS/FeatureServer/0
+190,US,GRSM Threatened and Endangered Fishes (DataStore relational DB 2268096,doc,https://irma.nps.gov/DataStore/Reference/Profile/2268096
+192,US,IchthyMaps: Historical Stream Fish Distribution Database for the Conte,sb,https://www.sciencebase.gov/catalog/item/5446a5a1e4b0f888a81b816d
+193,US,iDigBio museum specimen records (fish collections) - legacy search API,doc,https://idigbio.gbif.us/
+194,US,Inland Cutthroat Trout Protocol (ICP) range-wide database and web appl,sb,https://www.sciencebase.gov/catalog/item/56e9a0b0e4b0f59b85d819e3
+197,US,Multispecies Assessment ID OR WA: HUC12 conservation ranks for native ,layer,https://services1.arcgis.com/754BERmVIq3RqSf8/arcgis/rest/services/Multispecies_Assessment_ID_OR_WA/FeatureServer/1
+198,US,NAS occurrence database: nonindigenous and out-of-range fish records (,doc,https://nas.er.usgs.gov/api/v2/occurrence/search?group=Fishes&state=PA
+199,US,National Wild Fish Health Survey database (NWFHSDb): HUC8 summary view,layer,https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/FWS_HQ_National_Wild_Fish_Health_Survey_Data_from_Laboratory_Information_Systems_Database_view/FeatureServer/0
+200,US,"Native and Non-Native Fish Species in the Willamette River Basin, Oreg",sb,https://www.sciencebase.gov/catalog/item/6272b2dbd34e76103cd644e1
+201,US,Native fish conservation assessments: Upper Colorado River Basin catch,sb,https://www.sciencebase.gov/catalog/item/55144e5ee4b032384276ca9b
+205,US,"NPSpecies park fish checklists (IRMA NPSpecies API, category Fish)",doc,https://irmaservices.nps.gov/v3/rest/npspecies/checklist/GRSM/Fish
+206,US,Pacific Lamprey Known Observations and Distribution (2020 and 2022 geo,sb,https://www.sciencebase.gov/catalog/item/5745f81fe4b07e28b662c6ee
+207,US,Predicting Brook Trout Occurrence in Stream Reaches throughout their N,sb,https://www.sciencebase.gov/catalog/item/5514089be4b032384276c9ba
+208,US,Projecting the Distribution of Aquatic Species of Greatest Conservatio,sb,https://www.sciencebase.gov/catalog/item/649daf76d34ef77fcb03fd1a
+209,US,Range-wide bull trout eDNA project (RDS-2017-0038; RMRSAWAE_eDNAFieldC,layer,https://apps.fs.usda.gov/fsgisx02/rest/services/rmrs/RMRSAWAE_eDNAFieldCollectionSites_21/MapServer/0
+210,US,Southern California Trout Refugia Analysis: CDFW trout observations (p,service,https://gis.psmfc.org/server/rest/services/CFPF/S_CA_Trout_Refugia_Analysis/MapServer
+211,US,Species distribution models (MaxEnt) and evaluations for 24 stream fis,sb,https://www.sciencebase.gov/catalog/item/679d2f36d34eb38981c9c6d0
+212,US,"StreamNet / CalFish fish distribution, all species (FishDistStreams_Al",layer,https://gis.psmfc.org/server/rest/services/StreamNet/FishDistStreams_AllSpecies_20260312/MapServer/0
+213,US,USFS Alaska Hydro Streams (r10_akhydro Stream_LN): Chugach and Tongass,layer,https://services1.arcgis.com/gGHDlz6USftL5Pau/arcgis/rest/services/USFS_R10_AKHydro_Streams/FeatureServer/2
+214,US,USFS National Aquatic Biodiversity Assessment: CONUS aquatic species r,layer,https://services1.arcgis.com/gGHDlz6USftL5Pau/arcgis/rest/services/USFS_National_Aquatic_Biodiversity_Assessment_CONUS_aquatic_species_richness/FeatureServer/0
+216,US,VertNet fish specimen records (portal and API),doc,https://www.vertnet.org/
+217,US,WNTI species distributions for 19 western native salmonids (Bonneville,sb,https://www.sciencebase.gov/catalog/item/56ba27dbe4b08d617f648fc4
+218,US,Yellowstone Cutthroat Trout 2021 Assessment Review Data (geodatabase +,doc,https://app.streamnet.org/datastore_search_classic.cfm?id=804
+1653,CA,Basin Plan REC1 (recreation) lines,service,https://gispublic.waterboards.ca.gov/portalserver/rest/services/Hosted/Statewide_BPMP_Lines_REC1/FeatureServer
+1654,CA,Basin Plan REC1 polygons,service,https://gispublic.waterboards.ca.gov/portalserver/rest/services/Hosted/Statewide_BPMP_Polys_REC1/FeatureServer
+1655,CA,California Freshwater Sport Fishing Regulations booklet (CCR Title 14 ,doc,https://wildlife.ca.gov/Regulations
+1660,CA,Designated Wild and Heritage Trout Waters list (web + PDF with boundar,doc,https://wildlife.ca.gov/Fishing/Inland/Trout-Waters
+1664,CA,General Trout/Salmon Special Fishing Regulations 2015 layers: ds1125 (,doc,https://filelib.wildlife.ca.gov/Public/BDB/GIS/BIOS/metadata/sec/DS0952.html
+1665,CA,Heritage Trout Challenge (native trout and their historic drainages) +,doc,https://www.wildlife.ca.gov/Fishing/Inland/HTC
+1668,CA,"LAVO fishing regulations (Manzanita Lake C&R, single barbless artifici",doc,https://www.nps.gov/lavo/learn/management/fishing_regulations.htm
+1671,CA,"Official Recognized Boundary of Western Native Trout Initiative, 2013",doc,https://data.cnra.ca.gov/dataset/official-recognized-boundary-of-western-native-trout-initiative-2013
+1674,CA,Russian River tributary regulated areas,service,https://gispublic.waterboards.ca.gov/arcgis/rest/services/Drought/Russian_River_Tributary_Regulated_Areas/MapServer
+1675,CA,SalmonChinook_CaliforniaCoastalESU_20050902,item,https://www.arcgis.com/home/item.html?id=1e53ba7578f6441bb3db71edf76c2bf6
+1676,CA,SalmonChinook_CentralValleyspringrunESU_20050902,item,https://www.arcgis.com/home/item.html?id=00cc2814559d49779c7330920e986333
+1677,CA,SalmonChinook_SacramentoRiverwinterrunESU_19930616_line,item,https://www.arcgis.com/home/item.html?id=53e6edcc84e443e7be943c16267bf8f3
+1678,CA,SalmonCoho_CentralCaliforniaCoastESU_19990505,item,https://www.arcgis.com/home/item.html?id=43073f7a9993424d86befd2cbf5affa5
+1679,CA,"SEKI fishing rules (Compendium 2.3: below 9,000 ft outside developed a",doc,https://www.nps.gov/seki/learn/management/superintendent-s-compendium.htm
+1680,CA,Steelhead Fishing Report and Restoration Card zones [ds1119],layer,https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1119_fpu/FeatureServer/0
+1681,CA,Steelhead_CaliforniaCentralValleyDPS_20050902,item,https://www.arcgis.com/home/item.html?id=cfa3c6fb84084ddca85c0f80b73c7515
+1682,CA,Steelhead_CentralCaliforniaCoastDPS_20050902,item,https://www.arcgis.com/home/item.html?id=cdf9d039936744aab55137e1b0fe1100
+1683,CA,Steelhead_NorthernCaliforniaDPS_20050902,item,https://www.arcgis.com/home/item.html?id=cab3b46b8d4b4c7babb38c8c33699435
+1684,CA,Steelhead_SouthCentralCaliforniaCoastDPS_20050902,item,https://www.arcgis.com/home/item.html?id=1bd10ebab28b4002b32c92963cf18767
+1685,CA,Steelhead_SouthernCaliforniaDPS_20050902,item,https://www.arcgis.com/home/item.html?id=ad624229bfef426588e132d08f9fc740
+1686,CA,USFWS Critical Habitat Linear Features,item,https://www.arcgis.com/home/item.html?id=3b8e39d47e5040db823bc2e9862b7bcb
+1688,CA,Water_Quality/Suction_Dredge_Special_Regulations__2012__ds788,service,https://gispublic.waterboards.ca.gov/portalserver/rest/services/Water_Quality/Suction_Dredge_Special_Regulations__2012__ds788/MapServer
+1689,CA,"YOSE fishing regulations 2026 (Merced, South Fork Merced at Wawona, Tu",doc,https://www.nps.gov/yose/planyourvisit/fishing.htm
+1778,CA,ACE aquatic fish summaries by HUC12: Aquatic Native Fish Richness [ds2,layer,https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2744_fpu/FeatureServer/0
+1779,CA,Aquatic Biodiversity Summary (ACE),item,https://www.arcgis.com/home/item.html?id=24a0b05da7984af796634315be24e3dc
+1780,CA,Aquatic Fish Irreplaceability (ACE),item,https://www.arcgis.com/home/item.html?id=585be735bb854035a6605de6a8d2e249
+1781,CA,Aquatic Irreplaceability Summary (ACE),item,https://www.arcgis.com/home/item.html?id=79b4bda98c4c45859f7a0157b6b207f0
+1782,CA,Aquatic Native Fish Richness (ACE),item,https://www.arcgis.com/home/item.html?id=7ae62a776daa4296b01ba929466db300
+1784,CA,Aquatic Native Species Richness Summary (ACE),item,https://www.arcgis.com/home/item.html?id=3ab1e9c69a1940bf99da6bb1fafcbbcd
+1785,CA,Aquatic Rare Fish Richness (ACE),item,https://www.arcgis.com/home/item.html?id=b32051e2f7d54a1fb574914993173d97
+1786,CA,Aquatic Rare Species Richness Summary (ACE),item,https://www.arcgis.com/home/item.html?id=d1fdada7694c4a09b3e08b695d18a63e
+1788,CA,Aquatic Species List - ACE [ds2740] with its Extended Table: every aqu,layer,https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2740_fpu/FeatureServer/1
+1789,CA,CA fish biodiversity and imperilment maps (HUC12),sb,https://www.sciencebase.gov/catalog/item/5a0230b0e4b0531197b72e71
+1790,CA,California 2015 State Wildlife Action Plan Species of Greatest Conserv,sb,https://www.sciencebase.gov/catalog/item/59bff860e4b091459a5e09a6
+1795,CA,California Native Fish Species by Watershed (ds1353),item,https://www.arcgis.com/home/item.html?id=6394553be8564bfa88312a6a47b74249
+1796,CA,California Native Fish Species by Watershed [ds1353] (+ Extended Table,layer,https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1353_fpu/FeatureServer/0
+1797,CA,CDFW Knights Landing genetic stock ID of Chinook,doc,https://data.cnra.ca.gov/dataset/knights-landing-california-department-of-fish-and-wildlife-genetic-determination-of-popula-2019
+1801,CA,CNDDB-tracked Elements by Quad [ds2853] and by County [ds2852],layer,https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds2853_fpu/FeatureServer/0
+1802,CA,Coastal Steelhead Trout Watersheds (ds962),item,https://www.arcgis.com/home/item.html?id=a3217fa7f8a947c38f26b783315938f8
+1803,CA,"Coho Distribution, observed (ds326)",item,https://www.arcgis.com/home/item.html?id=02f28aa9bf6e4a6692a6a804b1120bbd
+1804,CA,Coho Range (CalWater) [ds534],item,https://www.arcgis.com/home/item.html?id=50a3fbd628224bc089588497ca4f8696
+1806,CA,CSMW Chinook and steelhead critical habitat (state copy),service,https://gis.cnra.ca.gov/arcgis/rest/services/Ocean/CSMW_Chinook_and_Steelhead_Salmon/MapServer
+1810,CA,ds2707,item,https://www.arcgis.com/home/item.html?id=2c7e179393ed48c2a132c3b626300284
+1811,CA,Effects of Climate Change on Inland Fishes of California,sb,https://www.sciencebase.gov/catalog/item/52f049b8e4b09ba7578e3475
+1825,CA,Historic Trout Watersheds (ds440),item,https://www.arcgis.com/home/item.html?id=9688a40e22c846abb28d93cac08a593f
+1826,CA,Historic Trout Watersheds [ds440]: historic (native) ranges of twelve ,layer,https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds440_fpu/FeatureServer/0
+1833,CA,Mainstem Sacramento River Shallow Redd Surveys from 2010 to 2026,ckan,https://data.cnra.ca.gov/dataset/mainstem-sacramento-river-shallow-redd-surveys-from-2010-to-2026
+1834,CA,"Max gradient percent (Steelhead IP, [ds2787])",item,https://www.arcgis.com/home/item.html?id=02407b5b3e374596b91a3418acf6e682
+1835,CA,"Mercury in biota, Clear Lake v4.0 (April 2026)",sb,https://www.sciencebase.gov/catalog/item/6511dea9d34e823a0275dd61
+1837,CA,"Microsatellite genotype scores for a contemporary, range-wide sample o",doc,https://cn.dataone.org/cn/v2/resolve/a58a4453-9f40-4187-ba81-3a74dfbfca60
+1839,CA,"Native fish population and habitat, Santa Ana River",sb,https://www.sciencebase.gov/catalog/item/63360a12d34e900e86c8e611
+1841,CA,Native trout and whitefish range layers: California golden trout [ds12,layer,https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1279_fpu/FeatureServer/0
+1842,CA,Non-salmonid native fish ranges (~45 FSSC/PISCES layers: Kern brook la,layer,https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1254_fpu/FeatureServer/0
+1845,CA,Nonindigenous Aquatic Species (NAS) - USGS link,item,https://www.arcgis.com/home/item.html?id=d82264b05e484138858e8753cfbe553d
+1848,CA,O. mykiss passages at Stanislaus weir 2005-2025,ckan,https://data.cnra.ca.gov/dataset/o-mykiss-passages-at-the-stanislaus-river-weir-2005-2025
+1850,CA,PISCES fish range database (source of the BIOS range layers),doc,https://pisces.ucdavis.edu/
+1851,CA,"Salmon and steelhead range layers (ESU/DPS ranges ds1283-ds1301, Summe",layer,https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1288_fpu/FeatureServer/0
+1854,CA,Salmonid Population Monitoring Areas (CMP) [ds3001],item,https://www.arcgis.com/home/item.html?id=f091d852919f49b3a6ca64f459222b73
+1856,CA,San Diego Region 9 USFWS Critical Habitat_Lines,item,https://www.arcgis.com/home/item.html?id=b88a234d451b48f6a49c050ab7ac9c99
+1858,CA,Significant Anadromous Fish Habitat (ACE),item,https://www.arcgis.com/home/item.html?id=aaf3403b4e114afdb5cf14623783326c
+1860,CA,Species status reports for California's native trout (e.g. California ,doc,https://westernnativetrout.org/wp-content/uploads/2025/01/CA_Golden_Trout_WNTI_Species_Status_Report_FINAL_Jan-2025.pdf
+1864,CA,Summer Steelhead Distribution (ds341),item,https://www.arcgis.com/home/item.html?id=09f0b637f4bd45d5a8a73f9f878b1103
+1865,CA,Summer Steelhead Range (ds698),item,https://www.arcgis.com/home/item.html?id=8d94a9d84e8f443c9753a284827edc77
+1868,CA,"Trout Unlimited CSI, California salmon analyses",sb,https://www.sciencebase.gov/catalog/item/50db4bd4e4b0612706009fe2
+1869,CA,"USFWS adult white sturgeon monitoring, San Joaquin 2012-2025",doc,https://data.cnra.ca.gov/dataset/usfws-adult-white-sturgeon-monitoring-san-joaquin-river-2012-2025
+1875,CA,Winter Steelhead Distribution (ds340),item,https://www.arcgis.com/home/item.html?id=6a1878b3e2474fd3978381ebe3a3f72a
+1876,CA,Winter Steelhead Distribution [ds340] and Summer Steelhead Distributio,layer,https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds340_fnu/FeatureServer/0
+1877,CA,Winter Steelhead Range (ds699),item,https://www.arcgis.com/home/item.html?id=42a7d15805a4495fa273092b4d771aa7
+1878,CA,Yuba River adult Chinook passage monitoring,ckan,https://data.cnra.ca.gov/dataset/monitoring-adult-chinook-salmon-upstream-passage-on-yuba-river
+2584,CO,"CPW Special Fishing Regulations (streams, lakes, properties) with per-",layer,https://ndismaps.nrel.colostate.edu/arcgis/rest/services/FishingAtlas2025/NonDisplay2025/MapServer/5
+2887,CT,"Class1 (Wild Trout Management Areas, Class 1 lines, 2023)",layer,https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/Class1/FeatureServer/0
+2890,CT,Cold Water Sites Set: Cold Water Habitat Sites (792) + Cold Water Supp,layer,https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/Cold_Water_Sites_Set/FeatureServer/0
+2894,CT,Enhanced Fishing Program Locations,service,https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/Enhanced_Fishing_1/FeatureServer
+2898,CT,"Fisheries Management Areas Set (management lines and polygons: TMA, WT",layer,https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/Fisheries_management_Areas/FeatureServer/0
+2899,CT,Inland Fishing Guide 2026 / 2027 (PDF) and Species Regulations page (s,doc,https://portal.ct.gov/-/media/deep/fishing/anglers_guide/2026-fishing-guide-october-2025-for-web.pdf
+2900,CT,Plan to Conserve and Manage Wild Trout (2022) and Statewide Salmonid A,doc,https://portal.ct.gov/-/media/deep/fishing/fisheries_management/wild-trout-managment-plan-final-01202022.pdf
+2901,CT,"River and Stream Regulations (A-Z list of special-regulation waters, 2",doc,https://portal.ct.gov/deep/fishing/freshwater-fishing-guide/river-and-stream-regulations
+2904,CT,Trout Management Plan for Rivers and Streams (Hyatt et al. 1999) and W,doc,https://portal.ct.gov/-/media/deep/fishing/fisheries_management/trout-research-and-management/trout-management-plan-1999-hyatt-et-al.pdf
+2920,CT,Among-headwaters conservation genetics of brook trout (interim report),doc,https://portal.ct.gov/-/media/deep/fishing/publications/brooktroutgeneticsinterimreportpdf.pdf
+2921,CT,Critical Habitats,service,https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/Critical_Habitats/FeatureServer
+2922,CT,Critical Habitats,doc,https://data.ct.gov/d/4c98-4pqb
+2923,CT,CT Fishing Report Occurrences,zenodo,https://zenodo.org/records/5532551
+2925,CT,Freshwater Fishes of Connecticut (species pages with statewide distrib,doc,https://portal.ct.gov/-/media/deep/fishing/fisheries_management/migratory-fish-runs.pdf
+2927,CT,NAS occurrence records of nonindigenous and out-of-range fish (CT),doc,https://nas.er.usgs.gov/api/v2/occurrence/search?state=CT&group=Fishes
+2929,CT,Natural Diversity Database areas (generalized) and CT NDDB Observation,layer,https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/Natural_Diversity_Database/FeatureServer/0
+2931,CT,"River herring page: landlocked alewife lakes list, herring/shad transf",doc,https://portal.ct.gov/deep/fishing/freshwater/herring-closure
+3229,DE,DE_Wildlife (state wildlife layers; designated trout streams already v,service,https://enterprise.firstmap.delaware.gov/arcgis/rest/services/Society/DE_Wildlife/MapServer
+3230,DE,Delaware Fishing Guide (eRegulations): trout regulations,doc,https://www.eregulations.com/delaware/fishing/
+3232,DE,Freshwater Trout Fishing page: designated stream reach limits and fly-,doc,https://dnrec.delaware.gov/fish-wildlife/fishing/freshwater-trout/
+3234,DE,Surface Water Quality Standards (7 DE Admin Code 7401): Cold Water Fis,doc,https://archive.regulations.delaware.gov/AdminCode/title7/5000/7400/7401.pdf
+3243,DE,Delaware Fish and Shellfish Facts species database,doc,https://fishspecies.dnrec.delaware.gov
+3245,DE,iNaturalist_Unionidae_records,service,https://services2.arcgis.com/JSw5FPLGACZknOZv/arcgis/rest/services/Unionidae_iNaturalist/FeatureServer
+3435,GA,2022_Triennial_Review_Designated_Use_Change_Nominations,service,https://services1.arcgis.com/p0dLjwtOaJHU8zq2/arcgis/rest/services/2022_Triennial_Review_Designated_Use_Change_Nominations/FeatureServer
+3437,GA,GA Designated Uses Lakes_2019TR_08312022,service,https://services1.arcgis.com/p0dLjwtOaJHU8zq2/arcgis/rest/services/GA_Designated_Uses_Lakes_2019TR_08312022/FeatureServer
+3438,GA,Georgia Rule 391-4-3-.14 Catch and Release Fishing and Trout Delayed H,doc,https://georgiawildlife.com/sites/default/files/Trout%20Delayed%20Harvest.pdf
+3445,GA,Original Waterbodies Nominated for Recreation Designated Use,item,https://www.arcgis.com/home/item.html?id=87a4bf1300fb48f4bb3fe9be2c12d8e7
+3446,GA,Paradise PFA Regulations,service,https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/service_71e95772f88048c9bfa10ee3e95b5fb1/FeatureServer
+3447,GA,Recommended_segments_8_16_2021,item,https://www.arcgis.com/home/item.html?id=3c5ed1e191954b7882db72c7ded1977b
+3449,GA,Trout stream designations by county: Primary (self-sustaining) and Sec,doc,https://epd.georgia.gov/document/document/trout-stream-designations-county-compiled-mar-2014/download
+3465,GA,Aquatic Nuisance Species,service,https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/service_d9f6598f811d47b194b5a4be547f0ff4_form/FeatureServer
+3467,GA,Aquatic_Nuisance_Species: native and introduced ranges by basin (18 no,layer,https://services6.arcgis.com/9QlSLDqa0P1cHLhu/ArcGIS/rest/services/Aquatic_Nuisance_Species/FeatureServer/1
+3468,GA,Black Bass Distribution HUC 8,service,https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/Bass_loc/FeatureServer
+3469,GA,Darter ranges (HUC10),layer,https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/Darter_ranges/FeatureServer/0
+3470,GA,Eastern Brook Trout Joint Venture,service,https://services1.arcgis.com/PwLrOgCfU0cYShcG/arcgis/rest/services/Eastern_Brook_Trout_Venture/FeatureServer
+3471,GA,Fishes of Georgia: A Freshwater Fish Atlas,doc,https://news.uga.edu/georgia-freshwater-fish
+3472,GA,Freshwater Species,item,https://www.arcgis.com/home/item.html?id=cadad1739f284507bc944f628b3d0df8
+3475,GA,MPD Flint Species,service,https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/MPD_Flint_Species/FeatureServer
+3476,GA,NAS occurrence records of nonindigenous and out-of-range fish (GA),doc,https://nas.er.usgs.gov/api/v2/occurrence/search?state=GA&group=Fishes
+3477,GA,Native riverine fish occurrences downstream from two hydropower dams w,usgsdata,https://www.usgs.gov/data/native-riverine-fish-occurrences-downstream-two-hydropower-dams-contrasting-operations-georgia
+3478,GA,Quarter Quad EO,service,https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/Quarter_Quad_EO/FeatureServer
+3479,GA,Rare species quarter-quad occurrences (Georgia_Species_of_Greatest_Con,layer,https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/Georgia_Species_of_Greatest_Conservation_Need/FeatureServer/1
+3481,GA,River_Prospects,service,https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/River_Prospects/FeatureServer
+3482,GA,SERAP: The Effects of Climate Change on Aquatic Species and Habitat in,sb,https://www.sciencebase.gov/catalog/item/54c2c082e4b043905e018541
+3483,GA,species,item,https://www.arcgis.com/home/item.html?id=2a9249ab6bcb4e4397d2be7595453492
+3978,ID,Family Fishing Waters (IDFG),service,https://gisportal-idfg.idaho.gov/hosting/rest/services/Fisheries/Family_Fishing_Waters/MapServer
+3979,ID,Family_Fishing_Waters (lakes/ponds and streams),layer,https://gisportal-idfg.idaho.gov/hosting/rest/services/Fisheries/Family_Fishing_Waters/FeatureServer/1
+3981,ID,Fisheries Management Plan 2025-2030 (per-drainage and per-water manage,doc,https://idfg.idaho.gov/sites/default/files/fisheriesmanagementplan2025to2030.pdf
+3982,ID,"Fisheries Management Plan 2025-2030 per-basin sections (PDF, 356 pages",doc,https://idfg.idaho.gov/sites/default/files/digital-2025-2030-fisheries-plan.pdf
+3983,ID,"Fisheries Management Plans and Programs index (statewide plan, regiona",doc,https://idfg.idaho.gov/fish/plans
+3985,ID,"Idaho Fishing Seasons & Rules 2025-2027 (2nd edition, updated 2026-07-",doc,https://idfg.idaho.gov/sites/default/files/2025-2027_fishrules2ndedition_final_update_7-28-26.pdf
+3995,ID,"Salmonid Spawning in Idaho, Geography and Timing (map package)",doc,https://www.arcgis.com/home/search.html?q=Salmonid%20Spawning%20in%20Idaho%2C%20Geography%20and%20Timing
+3996,ID,Small Scale Mining Streams (IDWR),item,https://www.arcgis.com/home/item.html?id=db8e6ac95e904b209b8ba05b521fcf94
+3997,ID,"Small Scale Mining Streams (streams open/closed to suction dredging, r",service,https://gis.idwr.idaho.gov/hosting/rest/services/Regulatory/SmallScaleMiningStreams/FeatureServer
+3998,ID,State Protected Streams (Comprehensive State Water Plan: natural and r,layer,https://gis.idwr.idaho.gov/hosting/rest/services/Regulatory/StateProtectedStreams/MapServer/0
+4012,ID,BOR Assessment Units Steelhead,item,https://www.arcgis.com/home/item.html?id=4618c1ad2c694ad38c456b4e98b2021e
+4013,ID,Bull trout and rainbow trout eDNA occupancy data,sb,https://www.sciencebase.gov/catalog/item/5cdaf739e4b0ab16db3a82e8
+4014,ID,Chinook Evolutionarily Significant Units,item,https://www.arcgis.com/home/item.html?id=de3822925bce470e99fda3cdce043123
+4018,ID,Fish Current Range (PSMFC hosted),service,https://gis.psmfc.org/server/rest/services/Hosted/Fish_Current_Range/FeatureServer
+4022,ID,GeneralFishDistribution (IDFG's own fish distribution),layer,https://services.arcgis.com/FjJI5xHF2dUPVrgK/ArcGIS/rest/services/GeneralFishDistribution/FeatureServer/0
+4024,ID,Generalized Fish Distribution (StreamNet),item,https://www.arcgis.com/home/item.html?id=0ac00051ce174615bfbd48b777448a63
+4026,ID,Historical Probable Native Range HUC12 (PSMFC),service,https://gis.psmfc.org/server/rest/services/Historical_Probable_Native_Range_HUC12_Compilation/FeatureServer
+4028,ID,IFWIS species observations (Idaho Species Catalog occurrence data),doc,https://idfg.idaho.gov/data/request
+4030,ID,"Native sport fish plans: Yellowstone cutthroat (2007), Bonneville cutt",doc,https://idfg.idaho.gov/fish/plans
+4035,ID,Species Ranges (State of Idaho),item,https://www.arcgis.com/home/item.html?id=32c9f065269d4f26a2325fe2c0d88800
+4036,ID,Species Ranges - Fish (Idaho Species Catalog range models; Fishes of I,layer,https://services.arcgis.com/FjJI5xHF2dUPVrgK/ArcGIS/rest/services/Species_Ranges/FeatureServer/2
+4041,ID,SWAP conservation targets (incl. Bear Lake endemic fish) and SWAP laye,service,https://gisportal-idfg.idaho.gov/hosting/rest/services/SWAP/Conservation_Targets/MapServer
+4644,MA,Catch-and-release / fly-fishing-only areas (points) and their parking ,layer,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Catch_and_Release_locations/FeatureServer/0
+4649,MA,DEP priority resources (vernal pools and DEP layers),service,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/DEP/PriorityResources/FeatureServer
+4654,MA,MassGIS 'MA DFW Coldwater Fisheries Resources' (DFW_CFR),layer,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/DFW_CFR/FeatureServer/0
+4655,MA,Natural Resource Nitrogen Sensitive Areas 2023,service,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Natural_Resource_Nitrogen_Sensitive_Areas_NRNSA_Nov_2023/FeatureServer
+4656,MA,NHESP certified vernal pools,service,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/NHESP_Certified_Vernal_Pools/FeatureServer
+4661,MA,Outstanding Resource Waters,service,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/ORW/MapServer
+4662,MA,QWW primary WSPAs,service,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/QWW_Primary_WSPAs/FeatureServer
+4665,MA,Surface water quality standards 314 CMR 4.00 (2013),item,https://www.arcgis.com/home/item.html?id=77a84f11dcdb49b99d17a79428a29c40
+4666,MA,SWMI map layers: Coldwater Fisheries Resource (CFR) segments (Sustaina,layer,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/DEP/SWMI_MAP_WUP_FP_GWF_2/MapServer/30
+4668,MA,Watershed Protection Act (WsPA) Towns,item,https://www.arcgis.com/home/item.html?id=b9fae9556765448bbfd55ec6c100e6aa
+4683,MA,Alewife habitat (USFWS),item,https://www.arcgis.com/home/item.html?id=c9699bbd05d5429a8b5fe1cb2a7512e1
+4685,MA,American shad habitat (USFWS),item,https://www.arcgis.com/home/item.html?id=6ffaed48c751484d8a7818f963814e51
+4686,MA,Atlantic salmon stream observations,layer,https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Atlantic_Salmon_Pub3/FeatureServer/0
+4690,MA,BioMap regional components,service,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/BioMap_RegionalComponents/MapServer
+4693,MA,Blueback herring habitat (USFWS),item,https://www.arcgis.com/home/item.html?id=38d70f2a5ee0403ca91dba72ef964b94
+4695,MA,Brook Trout habitat (from MassWildlife),layer,https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Brook_Trout_Habitat_MassWildlife_Pub2/FeatureServer/0
+4696,MA,Brook trout: probability of occurrence (modeled),layer,https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Brook_Trout_Prob_Occurence_Pub3b/FeatureServer/0
+4698,MA,Diadromous Fish Layers v1 view,service,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Diadromous_Fish_Layers_v1_view/FeatureServer
+4699,MA,Diadromous fish layers: migratory habitat (species presence + time-of-,layer,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/DiadromousFish/FeatureServer/3
+4700,MA,Freshwater Fish - Brook Trout Ecosheds NBEP2017,service,https://services6.arcgis.com/aknZhNpfQunD2p0u/arcgis/rest/services/FWFISH_BrookTroutEcosheds_NBEP2017_(shapefile)/FeatureServer
+4707,MA,NFHAP 2010 HCI scores and human disturbance,sb,https://www.sciencebase.gov/catalog/item/5576faa7e4b032353cb7ebab
+4709,MA,NHESP Priority Habitats of Rare Species and Estimated Habitats (rare f,layer,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/NHESP_Priority_Habitats/FeatureServer/0
+4715,MA,Shortnose sturgeon habitat (USFWS),item,https://www.arcgis.com/home/item.html?id=cb6da4dfc6994cbdb09b503b0a8da051
+4716,MA,Species_of_Conservation_Concern_Pub3,service,https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Species_of_Conservation_Concern_Pub3/FeatureServer
+4720,MA,Wachusett aquatic invasive species areas,service,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Wachusett_AIS/FeatureServer
+5119,MD,Fisheries Management Areas: special trout management areas and stocked,service,https://services.arcgis.com/njFNhDsUCentVYJW/arcgis/rest/services/Fisheries_Management_Areas_view/FeatureServer
+5123,MD,Maryland Guide to Fishing and Crabbing / trout regulations and regulat,doc,https://www.eregulations.com/maryland/fishing/put-and-take-trout-fishing-areas
+5124,MD,Maryland Tier II High Quality Waters (2024),item,https://www.arcgis.com/home/item.html?id=347d368160bb4bb38e2b1f8a2baafad8
+5129,MD,Nontidal Anadromous Fish Spawning Map,item,https://experience.arcgis.com/template/8b13df5918be4e288fb3439a2afc3153/
+5130,MD,StripeBassRgulationsBoundaries2026,item,https://www.arcgis.com/home/item.html?id=471d0ab280ae4c1495a598a823014322
+5144,MD,Anadromous and estuarine fish (AnadromousFish; MD_Finfish spawning hab,service,https://dnr.geodata.md.gov/dnrdata/rest/services/Fisheries/AnadromousFish/MapServer
+5145,MD,BassGuide,item,https://www.arcgis.com/home/item.html?id=ea3d44bb67fe444a99b2582727e629e6
+5149,MD,Coldwater Resources Mapping Tool (also hosts Yellow Perch locations),item,https://maryland.maps.arcgis.com/apps/webappviewer/index.html?id=dc5100c0266d4ce89df813f34678944a
+5152,MD,Fisheries/InvasiveSpecies,service,https://dnr.geodata.md.gov/dnrdata/rest/services/Fisheries/InvasiveSpecies/MapServer
+5156,MD,Maryland Biodiversity Conservation Network - BioNet,item,https://www.arcgis.com/home/item.html?id=ef9a46a5798a452b824ad33dcb9d2572
+5158,MD,MBSS fish distributions and stronghold watersheds,doc,https://eyesonthebay.dnr.maryland.gov/mbss/fishes.cfm
+5159,MD,MD iMAP: Maryland Finfish - Tidal (Adult Habitat),doc,https://opendata.maryland.gov/d/i97m-bc73
+5160,MD,MD iMAP: Maryland Living Resources - Natural Heritage Areas,doc,https://opendata.maryland.gov/d/5wbp-pm4m
+5161,MD,MD iMAP: Maryland Living Resources - Sensitive Species Project Review ,doc,https://opendata.maryland.gov/d/3wwf-fx6i
+5165,MD,"Species survey apps: Smallmouth Bass, Largemouth Bass, Northern Snakeh",doc,https://dnr.maryland.gov/fisheries/Pages/maps.aspx
+6196,NC,Cherokee fishing zones: GSMNP and Off-Boundary zones,layer,https://services.arcgis.com/IT5YbezrAr6F9SXt/arcgis/rest/services/Fish_Zone_GSMNP/FeatureServer/0
+6205,NC,"HQW, ORW, NSW and Trout Waters (2023)",layer,https://services2.arcgis.com/kCu40SDxsCGcuUWO/ArcGIS/rest/services/HQW_OWR_NSW_and_Trout_Waters/FeatureServer/0
+6207,NC,Mountain Heritage Trout Waters cities (MHTW_Cities),layer,https://services1.arcgis.com/YfqBAUM5nWR3yhGP/arcgis/rest/services/MHTW_Cities/FeatureServer/0
+6211,NC,"NC Surface Water Classifications (BIMS: C, B, WS-I..V, Tr, HQW, ORW, N",layer,https://services2.arcgis.com/kCu40SDxsCGcuUWO/arcgis/rest/services/SurfaceWaterClassifications/FeatureServer/0
+6218,NC,"Public Mountain Trout Waters Search (PMTW list by county and class, PD",doc,https://www.ncpaws.org/PMTWS/TroutSearch.aspx
+6219,NC,Public Mountain Trout Waters streams 2026 (PMTW_Streams_2026),layer,https://services1.arcgis.com/YfqBAUM5nWR3yhGP/arcgis/rest/services/PMTW_Streams_2026/FeatureServer/0
+6220,NC,"River basin plans (basinwide water quality plans, Tr/HQW/ORW reclassif",doc,https://www.deq.nc.gov/about/divisions/water-resources/planning/basin-planning
+6221,NC,"Surface Water Classifications with Trout (Tr) supplemental class (DWR,",layer,https://services2.arcgis.com/kCu40SDxsCGcuUWO/ArcGIS/rest/services/SurfaceWaterClassifications/FeatureServer/0
+6232,NC,AFSA_Rule_2022,service,https://services2.arcgis.com/kCu40SDxsCGcuUWO/arcgis/rest/services/AFSA_Rule_2022/FeatureServer
+6235,NC,Essential_Fish_Habitat,item,https://www.arcgis.com/home/item.html?id=ab474a103dfc45cb86d70b5df17dd060
+6236,NC,NAS occurrence records of nonindigenous and out-of-range fish (NC),doc,https://nas.er.usgs.gov/api/v2/occurrence/search?state=NC&group=Fishes
+6238,NC,Natural Heritage Element Occurrences (rare species incl. fishes),doc,https://ncnhde.natureserve.org/
+6239,NC,NC brook trout genetic baseline (Kazyak et al. 2021: 467 collections; ,doc,https://pubs.usgs.gov/publication/70241106
+6243,NC,Population genetics metrics for wild brook trout populations in North ,sb,https://www.sciencebase.gov/catalog/item/5a6795dbe4b06e28e9c56af5
+6244,NC,SturgeonAtlantic_AtlanticSubspecies_CarolinaDPS20170817,item,https://www.arcgis.com/home/item.html?id=6bd70af5ee2c4641b953f85bae8af235
+6750,NJ,2024 Integrated Report: Trout Aquatic Life Use assessment (units and s,layer,https://services1.arcgis.com/QWdNfRs7lkPq4g4Q/arcgis/rest/services/2024_Trout_Aquatic_Life_Use_Unit_Assessment_h/FeatureServer/77
+6753,NJ,Classification of New Jersey Waters as Related to Their Suitability fo,doc,https://nj.gov/dep/fgw/pdf/trtwaterclassification.pdf
+6755,NJ,"Flood Hazard Area Control Act Riparian Zone Width (ft), Stream Centerl",service,https://services1.arcgis.com/ze0XBzU1FXj94DJq/arcgis/rest/services/FHA_Riparian_Zone_Width_Stream_Centerlines/FeatureServer
+6756,NJ,Flood Hazard Area Control Act Riparian Zones,service,https://services1.arcgis.com/ze0XBzU1FXj94DJq/arcgis/rest/services/FHA_Riparian_Zone_Widths__Area_by_width/FeatureServer
+6757,NJ,Flood Hazard Area Control Act Riparian Zones for New Jersey,service,https://services1.arcgis.com/ze0XBzU1FXj94DJq/arcgis/rest/services/Flood_Hazard_Area_Control_Act_Riparian_Zones_for_New_Jersey/FeatureServer
+6763,NJ,NJ Freshwater Fishing Digest: trout regulations (eRegulations),doc,https://www.eregulations.com/newjersey/fishing/freshwater/trout-fishing-regulations
+6767,NJ,"Surface Water Quality Classifications (FW2-TP / FW2-TM / FW2-NT, C1) a",layer,https://mapsdep.nj.gov/arcgis/rest/services/Features/Hydrography/MapServer/7
+6768,NJ,Unregulated Streams Based on LULC,service,https://services1.arcgis.com/ze0XBzU1FXj94DJq/arcgis/rest/services/Unregulated_Streams_Based_on_LULC/FeatureServer
+6771,NJ,"Wetland Classifications for Transition Areas and Buffers (FWA, Highlan",service,https://services1.arcgis.com/ze0XBzU1FXj94DJq/arcgis/rest/services/Wetland_FWA_Resource_Highlands_and_Pinelands_Classifications/FeatureServer
+6793,NJ,Anadromous Fish Streams and Waterbodies + timing restrictions,service,https://services1.arcgis.com/QWdNfRs7lkPq4g4Q/arcgis/rest/services/Anadromous_Fish_Streams_in_New_Jersey/FeatureServer
+6798,NJ,"Brook Trout Occupancy Modeling 2012, southern range (PA and south) geo",sb,https://www.sciencebase.gov/catalog/item/52dd65f7e4b065ba96494a75
+6799,NJ,Landscape Project Species Based Habitat: Skylands and Pinelands (also ,service,https://services1.arcgis.com/QWdNfRs7lkPq4g4Q/arcgis/rest/services/Landscape_Project_Species_Based_Habitat_Skylands/FeatureServer
+6800,NJ,Landscape Project v3.4: stream habitat and freshwater species table,service,https://services1.arcgis.com/QWdNfRs7lkPq4g4Q/arcgis/rest/services/Stream_Habitat_Landscape_v3_4/FeatureServer
+6801,NJ,Lentic Core Areas in New Jersey,service,https://services1.arcgis.com/QWdNfRs7lkPq4g4Q/arcgis/rest/services/Lentic_Core_Areas_in_New_Jersey/FeatureServer
+6802,NJ,Lotic Core Areas (Nature's Network) with brook trout occupancy summari,layer,https://services1.arcgis.com/QWdNfRs7lkPq4g4Q/arcgis/rest/services/Lotic_Core_Areas_in_New_Jersey/FeatureServer/0
+6806,NJ,Natural Heritage Priority Sites in New Jersey,service,https://mapsdep.nj.gov/arcgis/rest/services/Features/Environmental_habitat/MapServer
+6807,NJ,New Jersey 2018 State Wildlife Action Plan Species of Greatest Conserv,sb,https://www.sciencebase.gov/catalog/item/598a4da2e4b09fa1cb0cce48
+7826,NY,AA and AAs Classified Watersheds,service,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/AA_and_AAs_Classified_Watersheds/FeatureServer
+7828,NY,"Categorization of New York State Trout Stream Reaches (PDF, updated 20",doc,https://dec.ny.gov/sites/default/files/2024-04/tsmpreachcat.pdf
+7831,NY,Freshwater Fishing Regulations Guide 2026 (PDF) and statewide seasons ,doc,https://dec.ny.gov/sites/default/files/2024-03/fishguide.pdf
+7833,NY,HUC12 watersheds with Class A surface waters,service,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/HUC12_watersheds_with_Class_A_surface_waters/FeatureServer
+7834,NY,Hudson Valley Significant Biodiversity Areas,service,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Hudson_Valley_Significant_Biodiversity_Areas_/FeatureServer
+7835,NY,Inland Trout Stream Fishing (categorized reaches),item,https://www.arcgis.com/home/item.html?id=48865c0fb4cc45fd9858c238e5c8551d
+7837,NY,Inland Trout Stream Special Regulations page (per-reach tables by DEC ,doc,https://dec.ny.gov/things-to-do/freshwater-fishing/regulations/inland-trout-stream-regulations
+7839,NY,Natural Heritage Communities,service,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Natural_Heritage_Communities/FeatureServer
+7850,NY,Waterbody Classifications Ponds,doc,https://data.ny.gov/d/aq5r-x83w
+7851,NY,Waterbody Classifications Shoreline,doc,https://data.ny.gov/d/7cue-h4w8
+7852,NY,Waterbody Classifications Streams,doc,https://data.ny.gov/d/bubz-d6v4
+7853,NY,"Waterbody Classifications table (data.ny.gov 8xz8-5u5u, 2015)",doc,https://data.ny.gov/Energy-Environment/Waterbody-Classifications/8xz8-5u5u
+7897,NY,"Atlas of Inland Fishes of New York (PDF, 2016)",doc,https://www.nysm.nysed.gov/sites/default/files/atlasofinlandfishes.pdf
+7898,NY,"Atlas of Inland Fishes of New York database (Carlson, Daniels & Wright",file,https://nysm.nysed.gov/sites/default/files/2026-03/nysm-fish-atlas-database.xlsx
+7899,NY,Biodiversity by County: distribution of animals plants and natural com,doc,https://data.ny.gov/d/tk82-7km5
+7900,NY,Climate Response for Brook Trout CT River Watershed,sb,https://www.sciencebase.gov/catalog/item/568feff9e4b0e7a44bc747fa
+7902,NY,"DEC regional 'places to fish' pages: warmwater rivers, steelhead strea",doc,https://dec.ny.gov/things-to-do/freshwater-fishing/places-to-fish/western-ny/warmwater-river-fishing
+7907,NY,H4 Brook Trout catchment scores,item,https://www.arcgis.com/home/item.html?id=40fc2718a3244012b004b8547f73cd8a
+7909,NY,iMapInvasives Comprehensive Score,service,https://tiles.arcgis.com/tiles/DZHaqZm9cxOD4CWM/arcgis/rest/services/NY_iMapInvasives_Spatial_Prioritization_–_Comprehensive_Score/MapServer
+7910,NY,iMapInvasives Ecological Significance Score,service,https://tiles.arcgis.com/tiles/DZHaqZm9cxOD4CWM/arcgis/rest/services/NY_iMapInvasives_Spatial_Prioritization_–_Ecological_Significance/MapServer
+7911,NY,iMapInvasives Priority Areas,service,https://tiles.arcgis.com/tiles/DZHaqZm9cxOD4CWM/arcgis/rest/services/NY_iMapInvasives_Spatial_Prioritization_–_Priority_Areas/MapServer
+7912,NY,iMapInvasives Risk of Spread,service,https://tiles.arcgis.com/tiles/DZHaqZm9cxOD4CWM/arcgis/rest/services/NY_iMapInvasives_Spatial_Prioritization_–_Risk_of_Spread/MapServer
+7913,NY,Important Areas: Coldwater Stream Habitat (wild brook trout) and Diadr,layer,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/ArcGIS/rest/services/Natural_Heritage_Important_Areas___NYNHP/FeatureServer/2
+7915,NY,Lake Trout spawning substrate classifications Lake Ontario 2023-24,sb,https://www.sciencebase.gov/catalog/item/6793732cd34e88f5864c50af
+7916,NY,NFHAP 2010 HCI scores and disturbance NHDPlus NY,sb,https://www.sciencebase.gov/catalog/item/557700f4e4b032353cb82e0c
+7919,NY,NYNHP predicted mussel richness (Stream Quality layers) and floodplain,doc,https://www.nynhp.org/data/
+7921,NY,Rainbow Trout growth Ashokan Reservoir alewife white perch,sb,https://www.sciencebase.gov/catalog/item/58825d35e4b0dc04318b6d7b
+7922,NY,Rare Plants and Animals Union,service,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Rare_Plants_And_Animals_Union/FeatureServer
+7923,NY,Recommended Fishing Rivers and Streams (data.ny.gov jcxg-7gnm),file,https://data.ny.gov/api/views/jcxg-7gnm/rows.csv?accessType=DOWNLOAD
+7924,NY,Recommended Fishing Rivers and Streams API,doc,https://data.ny.gov/d/tjny-fki3
+7925,NY,SalmonR2_10Percent model layer,item,https://www.arcgis.com/home/item.html?id=4a3c177890e3447d83d7ad0439ac9acc
+7926,NY,SalmonR2F1_5Percent model layer,item,https://www.arcgis.com/home/item.html?id=3d4e8d4190524df6bbc45f655a04fd58
+7928,NY,Stream Condition Index with brook trout habitat suitability (Hudson es,layer,https://gisservices.dec.ny.gov/arcgis/rest/services/hvnrm/hvnrm_streams_and_watersheds/MapServer/10
+7929,NY,"Trees for Tribs catchment scores: H4 brook trout, H9 native fish richn",layer,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/ArcGIS/rest/services/Catchment_Map_AGOL/FeatureServer/0
+7930,NY,Waterbody presence records of invasive species (incl. invasive fish),layer,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/ArcGIS/rest/services/waterbody_presence_records/FeatureServer/8
+8589,OR,Angling Zones (ODFW_Regs/AnglingZones) + regulation landmark points (W,layer,https://nrimp.dfw.state.or.us/arcgis/rest/services/ODFW_Regs/AnglingZones/MapServer/0
+8590,OR,Aquatic Life Use updates: Amended Year-Round Temperature Use Map (2023,layer,https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/Aquatic_Life_Use_Updates_Draft_Temperature_Maps_WFL1/FeatureServer/40
+8592,OR,Compass / Oregon Conservation Strategy: Conservation Opportunity Areas,service,https://nrimp.dfw.state.or.us/arcgis/rest/services/Compass/ODFW_ConservationOpportunityAreas_2026/FeatureServer
+8593,OR,Cool-water species designation memos (Malheur and Long Tom and Rickrea,doc,https://www.oregon.gov/deq/wq/Documents/MalheurCoolWaterMemo.pdf
+8594,OR,Designated Salmonid Spawning Habitat (DO spawning use with spawn start,layer,https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/Designated_Salmonid_Spawning_Habitat/FeatureServer/0
+8595,OR,"Fish Spawning Habitat (WQ/FishSpawning, ODFW FHD spawning use)",layer,https://arcgis.deq.state.or.us/arcgis/rest/services/WQ/FishSpawning/MapServer/0
+8599,OR,In-water work area polygons with work windows and species lists (Layer,layer,https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/Layers5_WFL1/FeatureServer/4
+8601,OR,ODA Agricultural Water Quality Management Program Boundaries,doc,https://data.oregon.gov/d/24m5-5yhv
+8602,OR,OPRD State Scenic Waterway Classification Area (related adjacent land ,layer,https://maps.dsl.state.or.us/arcgis/rest/services/Hosted/OPRD_State_Scenic_Waterway_Classification_Area/FeatureServer/0
+8606,OR,Oregon Guidelines for Timing of In-Water Work (in-water work windows b,doc,https://www.dfw.state.or.us/lands/inwater/
+8607,OR,Oregon Sport Fishing Regulations (annual booklet + e-regulations) with,doc,https://myodfw.com/fishing/regulations
+8608,OR,Oregon State Scenic Waterways list and rules (OAR 736-040) page,doc,https://www.oregon.gov/oprd/bwt/pages/ssw-list.aspx
+8610,OR,"Scenic Waterways FSA2 (wtr_scenic, OSU)",service,https://tiles.arcgis.com/tiles/CD5mKowwN6nIaqd8/arcgis/rest/services/wtr_scenic_FSA2/MapServer
+8632,OR,Big game habitat FSA2 raster (ODFW winter range),service,https://tiles.arcgis.com/tiles/CD5mKowwN6nIaqd8/arcgis/rest/services/spcs_deer_elk_FSA2/MapServer
+8633,OR,BLM OR Fish Anadromous Polygon (NHD waterbody),item,https://www.arcgis.com/home/item.html?id=17c601ffe2704918bb182d6ff7f44e0f
+8640,OR,Bull trout locations shortlist (bptfish),item,https://www.arcgis.com/home/item.html?id=f4405363286f4b0f8555891158d293c7
+8646,OR,Compass SGCN observations hex grid and SGCN ranges (Strategy Species i,service,https://nrimp.dfw.state.or.us/arcgis/rest/services/Compass/Compass_SGCN_HexGrid_obs/FeatureServer
+8647,OR,Compass/ODFW_CrucialHabitat_Assessment,service,https://nrimp.dfw.state.or.us/arcgis/rest/services/Compass/ODFW_CrucialHabitat_Assessment/MapServer
+8651,OR,Critical habitat for key species FSA2 (OSU raster),service,https://tiles.arcgis.com/tiles/CD5mKowwN6nIaqd8/arcgis/rest/services/spcs_crit_hab_FSA2/MapServer
+8652,OR,Critical habitat for key species FSA3 (OSU raster),service,https://tiles.arcgis.com/tiles/CD5mKowwN6nIaqd8/arcgis/rest/services/spcs_crit_hab_FSA3/MapServer
+8653,OR,Critical habitat for key species FSA4 (OSU raster),service,https://tiles.arcgis.com/tiles/CD5mKowwN6nIaqd8/arcgis/rest/services/spcs_crit_hab_FSA4/MapServer
+8655,OR,Essential Salmon Habitat in Oregon (2015),item,https://www.arcgis.com/home/item.html?id=e2aa4f3d3a434f71a5bf53a640640e1e
+8661,OR,Habitat valuation FSA2 raster (ODFW),service,https://tiles.arcgis.com/tiles/CD5mKowwN6nIaqd8/arcgis/rest/services/habitat_FSA2/MapServer
+8662,OR,Historical (1900s-1940s) and present-day (2003 – 2023) spring Chinook ,sb,https://www.sciencebase.gov/catalog/item/689bb9add4be0224e628ede0
+8669,OR,Juvenile rearing habitat for Chinook salmon in the South Santiam River,sb,https://www.sciencebase.gov/catalog/item/69ca89afb66b01c9d4896d82
+8670,OR,Juvenile rearing habitat for Chinook salmon in the Willamette River Ba,sb,https://www.sciencebase.gov/catalog/item/698292d7b66b018d00103541
+8673,OR,Modeled spring Chinook spawning and juvenile rearing habitat rasters a,sb,https://www.sciencebase.gov/catalog/item/69829351b66b018d0010354a
+8675,OR,NOAA Snake River Fall-run Chinook ESU boundary,item,https://www.arcgis.com/home/item.html?id=a239316988a8474da1eb377a575ec47a
+8679,OR,ODF Statewide Flow Line (Private Forest Accord): lidar/DEM stream netw,layer,https://gis.odf.oregon.gov/odfags/rest/services/Hydrography/Hydrography_Statewide_Flow_Line_View/FeatureServer/1
+8680,OR,ODFW Recovery Tracker populations (ODFW_Recovery_Tracker_Feature_Layer,layer,https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/ODFW_Recovery_Tracker_Feature_Layer/FeatureServer/0
+8682,OR,Oregon Coast coho population boundaries (restoration),item,https://www.arcgis.com/home/item.html?id=5db0853e344b4008b0a147985d149885
+8684,OR,Oregon Fish Habitat Distribution (FHD; stream and lake layers for ~150,service,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution/MapServer
+8685,OR,Oregon Fish Habitat Distribution version 2 (FHD/OregonFishHabitatDistr,layer,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/23
+8687,OR,Oregon Shannon Diversity Index for Vertebrate Species Habitat,service,https://services1.arcgis.com/CD5mKowwN6nIaqd8/arcgis/rest/services/Shannon_Diversity_Vertebrate_Species_Habitat/FeatureServer
+8693,OR,"Salmon and Steelhead Habitat Distribution (2025-10-23), Species ESUs a",service,https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/Salmon_and_Steelhead_Habitat_Distribution/FeatureServer
+8703,OR,Simulated growth potential of redband trout in the Donner und Blitzen ,sb,https://www.sciencebase.gov/catalog/item/65381be6d34ee4b6e05bba62
+8706,OR,"Spawning habitat for Chinook salmon in the North Santiam River, Oregon",sb,https://www.sciencebase.gov/catalog/item/69c2ec6ab66b01edf95fcbff
+8707,OR,Spawning habitat for Chinook salmon in the South Fork McKenzie River a,sb,https://www.sciencebase.gov/catalog/item/69c2ec8bb66b01edf95fcc0d
+8708,OR,"Spawning habitat for Chinook salmon in the South Santiam River, Oregon",sb,https://www.sciencebase.gov/catalog/item/69c2ec7cb66b01edf95fcc09
+8711,OR,Spring Chinook Distribution OR,service,https://services1.arcgis.com/CD5mKowwN6nIaqd8/arcgis/rest/services/Spring_Chinook_Distribution_OR/FeatureServer
+8716,OR,"StreamNet spring Chinook distribution (SRKW_Final, OSU)",service,https://tiles.arcgis.com/tiles/CD5mKowwN6nIaqd8/arcgis/rest/services/SRKW_Final_WTL1/MapServer
+8719,OR,Summer Steelhead Distribution OR,service,https://services1.arcgis.com/CD5mKowwN6nIaqd8/arcgis/rest/services/Summer_Steelhead_Distribution_OR/FeatureServer
+8720,OR,"Threatened, endangered and at-risk species FSA2 (raster)",service,https://tiles.arcgis.com/tiles/CD5mKowwN6nIaqd8/arcgis/rest/services/spcs_t_e_a_FSA2/MapServer
+8721,OR,"Threatened, endangered and at-risk species FSA3 (raster)",service,https://tiles.arcgis.com/tiles/CD5mKowwN6nIaqd8/arcgis/rest/services/spcs_t_e_a_FSA3/MapServer
+8722,OR,"Threatened, endangered and at-risk species FSA4 (raster)",service,https://tiles.arcgis.com/tiles/CD5mKowwN6nIaqd8/arcgis/rest/services/spcs_t_e_a_FSA4/MapServer
+8723,OR,Umpqua National Forest Anadromous Fish Watersheds,sb,https://www.sciencebase.gov/catalog/item/51d49669e4b09630fbdcb64b
+8724,OR,Umpqua National Forest Fish Distribution,sb,https://www.sciencebase.gov/catalog/item/51dad844e4b072aca9da42e5
+8725,OR,UPRLIMET Web (USFS cutthroat range),item,https://www.arcgis.com/home/item.html?id=e9b6b7c4d1fe46b6b37ff863ef095e17
+8730,OR,Winter Steelhead Distribution OR,service,https://services1.arcgis.com/CD5mKowwN6nIaqd8/arcgis/rest/services/Winter_Steelhead_Distribution_OR/FeatureServer
+8731,OR,WOPR Chinook CHART Habitat Arc,sb,https://www.sciencebase.gov/catalog/item/52b4a3c3e4b0260bc327ecdc
+8732,OR,WOPR ESU Chinook Poly,sb,https://www.sciencebase.gov/catalog/item/52b4a3c6e4b0260bc327ed02
+8733,OR,WOPR ESU Chum Poly,sb,https://www.sciencebase.gov/catalog/item/52b4a3c6e4b0260bc327ed06
+8734,OR,WOPR ESU Coho Poly,sb,https://www.sciencebase.gov/catalog/item/52b4a3c6e4b0260bc327ed0a
+8735,OR,WOPR ESU Steelhead Poly,sb,https://www.sciencebase.gov/catalog/item/52b4a3c7e4b0260bc327ed12
+8736,OR,WOPR Intrinsic Potential Chinook Stream Reaches (Ver. 1),sb,https://www.sciencebase.gov/catalog/item/52b8d7d1e4b0a7bbe83b7452
+8737,OR,WOPR Intrinsic Potential Steelhead Stream Reaches,sb,https://www.sciencebase.gov/catalog/item/52b8d80be4b0a7bbe83b7462
+8738,OR,WOPR Pacific Coho CHART Habitat Arc,sb,https://www.sciencebase.gov/catalog/item/52b4a3dae4b0260bc327ee20
+9237,PA,Best Fishing Waters (BestFishingWaters_Statewide),service,https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/BestFishingWaters_Statewide/MapServer
+9244,PA,Class A Wild Trout Waters list PDF (created 2026-11-09),doc,https://www.pa.gov/content/dam/copapwp-pagov/en/fishandboat/documents/fishing/all-about-fish/catch-pa-fish/trout/classa.pdf
+9245,PA,"Class A, natural reproduction and approved-trout-water archives (PASDA",doc,https://www.pasda.psu.edu/download/pafish/historic/
+9246,PA,Class A4 rulemaking 7-583: Chapter 93 redesignation of 98 streams to H,doc,"https://files.dep.state.pa.us/PublicParticipation/Public%20Participation%20Center/PubPartCenterPortalFiles/Environmental%20Quality%20Board/2026/Mar_10_2026/March%2010,%202026%20EQB%20Presentation_Final_Class%20A4.pdf"
+9248,PA,CNHI,service,https://gis.dcnr.pa.gov/agsprod/rest/services/CNHI/MapServer
+9251,PA,EVHQ_Streams 'Stream Designation': Chapter 93 designated uses (HQ/EV/C,layer,https://gis.srbc.gov/arcgis/rest/services/Mapping/EVHQ_Streams/MapServer/0
+9252,PA,Fishing special regulation areas (Special_Regulations layers 0-3),service,https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/Special_Regulations/MapServer
+9256,PA,PA Bulletin notices: additions/removals to Class A and wild trout stre,doc,https://www.pacodeandbulletin.gov/
+9265,PA,PFBC Fishing Summary book 2026 (regulations by water),doc,https://www.pa.gov/content/dam/copapwp-pagov/en/fishandboat/documents/fishing/regulations/summarybook.pdf
+9269,PA,SRBC copy of PFBC Class A wild trout streams and Trout Natural Reprodu,service,https://gis.srbc.gov/arcgis/rest/services/Mapping/Trout/MapServer
+9275,PA,"Stream redesignation evaluations (Class A redesignation packages, Stre",doc,https://files.dep.state.pa.us/water/Drinking%20Water%20and%20Facility%20Regulation/WaterQualityPortalFiles/Stream_Packages/
+9276,PA,Stream sections that support natural reproduction of trout (Trout_Natu,layer,https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/Trout_NaturalReproduction/MapServer/0
+9279,PA,Thermal Fish Index technical document (thermal classification method u,doc,https://files.dep.state.pa.us/water/Drinking%20Water%20and%20Facility%20Regulation/WaterQualityPortalFiles/Technical%20Documentation/Thermal_Fish_Index.pdf
+9282,PA,Wild Trout Waters (Natural Reproduction) list PDF,doc,https://www.pa.gov/content/dam/copapwp-pagov/en/fishandboat/documents/fishing/all-about-fish/catch-pa-fish/trout/trout_repro.pdf
+9302,PA,Data and code from: Drivers behind spatiotemporal variation in environ,doc,https://datadryad.org/dataset/doi:10.5061/dryad.tx95x6b7m
+9303,PA,Data from: Large-scale eDNA sampling and hierarchical modeling elucida,doc,https://datadryad.org/dataset/doi:10.5061/dryad.9w0vt4bs2
+9314,PA,Pennsylvania Conservation Opportunity Areas,sb,https://www.sciencebase.gov/catalog/item/584991a4e4b06d80b7b0954b
+9319,PA,Population genomics of Brook Trout in Pennsylvania's Appalachian regio,doc,https://datadryad.org/dataset/doi:10.5061/dryad.vk405
+9327,PA,"Transcriptomic data for brook trout, Loyalsock Creek watershed 2016-20",usgsdata,https://www.usgs.gov/data/transcriptomic-data-brook-trout-collected-loyalsock-creek-watershed-pennsylvania-2016-2017
+9711,RI,Freshwater fishing regulations 250-RICR-60-00-10 (Part 10.6): designat,doc,https://rules.sos.ri.gov/regulations/part/250-60-00-10
+9718,RI,RI Natural Heritage Areas (rare-species footprints; Jan 2026 release),layer,https://services2.arcgis.com/S8zZg9pg23JUEexQ/arcgis/rest/services/Natural_Heritage_Areas/FeatureServer/0
+9832,SC,"Classified Waters (R.61-69): Trout Natural (TN), Trout Put-Grow-Take (",doc,https://www.des.sc.gov/sites/des/files/Library/Regulations/R.61-69.pdf
+9835,SC,SC State Scenic Rivers,layer,https://services.arcgis.com/acgZYxoN5Oj8pDLa/arcgis/rest/services/SC_Scenic_Rivers_WRR/FeatureServer/0
+9837,SC,"South Carolina trout regulations (Delayed Harvest sections, artificial",doc,https://www.eregulations.com/southcarolina/fishing/trout-size-limits
+9845,SC,Hosted/Species_Ecoregion_Distributions,service,https://arcweb.dnr.sc.gov/server/rest/services/Hosted/Species_Ecoregion_Distributions/FeatureServer
+9846,SC,HUC8 fish species richness and Alabama bass invasion by HUC8,service,https://utility.arcgis.com/usrsvcs/servers/fb89e964585543d09dc7cff7ca6834d2/rest/services/Hosted/HUC8_Fish_Species_Richness/FeatureServer
+9847,SC,NAS occurrence records of nonindigenous and out-of-range fish (SC),doc,https://nas.er.usgs.gov/api/v2/occurrence/search?state=SC&group=Fishes
+9850,SC,Natural_Heritage/SC_Heritage_Trust_Element_Tracking_List,service,https://arcweb.dnr.sc.gov/server/rest/services/Natural_Heritage/SC_Heritage_Trust_Element_Tracking_List/MapServer
+9852,SC,SC Heritage Trust Element Tracking List,layer,https://arcweb.dnr.sc.gov/server/rest/services/Natural_Heritage/SC_Heritage_Trust_Element_Tracking_List/FeatureServer/2754
+9853,SC,SC State Wildlife Action Plan species accounts (eastern brook trout 20,doc,https://www.dnr.sc.gov/swap/supplemental/freshwaterfish/easternbrooktrout2015.pdf
+9855,SC,Species HUC10 / County / Ecoregion Distributions (tracked species incl,layer,https://arcweb.dnr.sc.gov/server/rest/services/Hosted/Species_HUC10_Distributions/FeatureServer/1
+10071,TN,Exceptional Tennessee Waters and Outstanding National Resource Waters ,doc,https://www.tn.gov/environment/program-areas/wr-water-resources/water-quality/water-quality-reports---publications.html
+10072,TN,"Posted Streams, Rivers, and Reservoirs in Tennessee 2026 (fish consump",doc,https://www.tn.gov/content/dam/tn/environment/water/watershed-planning/wr_wq_fish-advisories.pdf
+10073,TN,Tennessee State Scenic Rivers (lines with class),layer,https://services5.arcgis.com/bPacKTm9cauMXVfn/arcgis/rest/services/Tennessee_State_Scenic_Rivers/FeatureServer/0
+10074,TN,"Tennessee trout regulations (special-regulation, wild trout, DH, permi",doc,https://www.tn.gov/twra/fishing-regs/trout-regulations.html
+10075,TN,Use classifications for surface waters (Rule 0400-40-04): Trout Stream,doc,https://regulations.justia.com/states/tennessee/title-0400/subtitle-0400-40/chapter-0400-40-04
+10076,TN,Wild trout streams article and Tennessee Trout Management Plan 2017-20,doc,https://www.tn.gov/content/dam/tn/twra/documents/fishing/trout/Tennessee-Trout-Management-Plan-2017-2027.pdf
+10090,TN,Brook trout genetics (Brook_Trout_Genetics_ArcFormat_2025),layer,https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services/Brook_Trout_Genetics_ArcFormat_2025/FeatureServer/0
+10092,TN,Brook Trout Restoration Database (Survey123),layer,https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services/survey123_7cd2df92fab84761ac85f68266585a7e/FeatureServer/0
+10093,TN,Climate and land-cover shifts in invasive and native fish (USGS final ,sb,https://www.sciencebase.gov/catalog/item/67c8c40fd34ea599a3b9aedb
+10097,TN,GRSM_BROOK_TROUT_GENETICS,item,https://www.arcgis.com/home/item.html?id=de087e6af6c840a5ad65d18dd810fd4b
+10098,TN,GRSM_SMALLMOUTH_BASS_STREAMS and GRSM_BROOK_TROUT_GENETICS,layer,https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/GRSM_SMALLMOUTH_BASS_STREAMS/FeatureServer/0
+10099,TN,GRSM_TROUT_DISTRIBUTION,item,https://www.arcgis.com/home/item.html?id=1f51b472227d430f81edef536d9920c0
+10102,TN,NAS occurrence records of nonindigenous and out-of-range fish (TN),doc,https://nas.er.usgs.gov/api/v2/occurrence/search?state=TN&group=Fishes
+10104,TN,TDEC Natural Heritage rare species data (county/quad lists; precise re,doc,https://www.tn.gov/environment/program-areas/na-natural-areas/na-natural-heritage-inventory-program.html
+10105,TN,"Tennessee Aquatic Strategic Habitat Units (federal, critical-habitat a",layer,https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/TN_AquaticSHU_20240703/FeatureServer/148
+10107,TN,TN State Wildlife Action Plan 2025: species table and Conservation Opp,layer,https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services/TN_2025_COA/FeatureServer/1
+10765,VA,2026 Freshwater Fishing in Virginia Digest (full regulations digest),doc,https://dwr.virginia.gov/wp-content/uploads/media/2026-Freshwater-Fishing-Regulations.pdf
+10766,VA,"Delayed Harvest Waters page (16 sections, Oct 1-May 31 artificial-lure",doc,https://dwr.virginia.gov/fishing/trout/delayed-harvest-waters/
+10768,VA,"Fee Fishing Areas (Clinch Mountain, Crooked Creek, Douthat Lake/Wilson",doc,https://dwr.virginia.gov/fishing/trout/fee-fishing-areas/
+10772,VA,SHEN fishing rules: harvest streams vs catch-and-release (park page; 3,doc,https://www.nps.gov/shen/planyourvisit/fishing.htm
+10773,VA,"Shenandoah NP fishing regulations: all streams catch-and-release, list",doc,https://www.nps.gov/shen/planyourvisit/fishing.htm
+10774,VA,"Special Regulation Trout Waters page (bait-allowed tailwaters, 9-inch,",doc,https://dwr.virginia.gov/fishing/trout/special-regulation-trout-waters/
+10775,VA,Trout Heritage Day waters 2026 (stocked for the first Saturday in Apri,doc,https://dwr.virginia.gov/fishing/trout/trout-heritage-day/
+10778,VA,Virginia Wild Trout Management Plan 2019-2028 and Stocked Trout Manage,doc,https://dwr.virginia.gov/wp-content/uploads/media/Virginia-Wild-Trout-Management-Plan-2019-2028.pdf
+10780,VA,"Wild_Trout_Streams (VAFWIS, Public/WildTroutStreams and TroutApp/2: th",layer,https://services.dwr.virginia.gov/arcgis/rest/services/VAFWIS/Wild_Trout_Streams/FeatureServer/0
+10791,VA,DWR_Anadromous_Fish_Use_Areas (HUB_Layers; VAFWIS copy),layer,https://services.dwr.virginia.gov/arcgis/rest/services/HUB_Layers/DWR_Anadromous_Fish_Use_Areas/FeatureServer/0
+10796,VA,National Fish Habitat Action Plan (NFHAP) 2010 HCI Scores and Human Di,sb,https://www.sciencebase.gov/catalog/item/55770d70e4b032353cb8dd2e
+10797,VA,Natural Heritage Data Explorer (rare species and community occurrences,doc,https://www.dcr.virginia.gov/natural-heritage/nhdeinfo
+10806,VA,VAFWIS TE_Waters_Poly (designated threatened and endangered species wa,layer,https://services.dwr.virginia.gov/arcgis/rest/services/VAFWIS/TE_Waters_Poly/FeatureServer/0
+10812,VA,VDOT_Habitat_Final_Viewer/SpeciesHabitat_SimplifiedLayers,service,https://cmap22.vims.edu/arcgis/rest/services/VDOT_Habitat_Final_Viewer/SpeciesHabitat_SimplifiedLayers/MapServer
+11235,VT,Class A(1) Water Reclassification Candidates,layer,https://services5.arcgis.com/Uzks6LSde6r23wwG/arcgis/rest/services/Class_A1_Water_Reclassification_Candidates/FeatureServer/0
+11237,VT,Statewide_Reclassification_Candidates_Fish (B(1) fishing-use candidate,layer,https://services5.arcgis.com/Uzks6LSde6r23wwG/arcgis/rest/services/Statewide_Reclassification_Candidates_Fish/FeatureServer/113
+11239,VT,"Vermont fishing regulations: 10 V.S.A. Appendix chapter 2 (rule text),",doc,https://legislature.vermont.gov/statutes/chapter/10APPENDIX/002
+11240,VT,VT Water Classifications (Open Data 203) incl. Class A(1) Ecological W,layer,https://anrmaps.vermont.gov/arcgis/rest/services/Open_Data/OPENDATA_ANR_WATER_SP_NOCACHE_v2/MapServer/203
+11257,VT,Fishes of Vermont (Langdon et al. 2006) atlas records as GBIF dataset ,gbif,https://gbif.org/dataset/887ae40c-f895-45a9-8ce6-eba6f12c5371
+11259,VT,NAS occurrence records of nonindigenous and out-of-range fish (VT),doc,https://nas.er.usgs.gov/api/v2/occurrence/search?state=VT&group=Fishes
+11261,VT,Plant and Animal Species Atlas (town totals incl. fish),layer,https://services1.arcgis.com/BkFxaEFNwHqX3tAw/arcgis/rest/services/FS_VCGI_OPENDATA_Ecologic_ATLAS_poly_SP_v1/FeatureServer/0
+11263,VT,VCD - Species and Community Scale,doc,https://tiles.arcgis.com/tiles/Uzks6LSde6r23wwG/arcgis/rest/services/SpeciesVectorTilePackage/VectorTileServer
+11264,VT,Vermont 2015 State Wildlife Action Plan Species of Greatest Conservati,sb,https://www.sciencebase.gov/catalog/item/578534c7e4b0e02680bf1f94
+11265,VT,"VT Rare, Threatened and Endangered Species (public) + VT Uncommon Spec",layer,https://services5.arcgis.com/Uzks6LSde6r23wwG/arcgis/rest/services/RTE/FeatureServer/0
+11266,VT,Wildlife Action Plan fish Species of Greatest Conservation Need (SGCN ,doc,https://VTFISHANDWILDLIFE.COM/sites/fishandwildlife/files/documents/About%20Us/Budget%20and%20Planning/WAP2015/A3.-Fish-SGCN-%282015%29.pdf
+11600,WA,"Mapped fishing-rule geography: WDFWFishProgramWACs (landmarks in WAC, ",service,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/FP_Projects/WDFWFishProgramWACs/MapServer
+11603,WA,Washington Sport Fishing Rules pamphlet + WAC 220-312 freshwater speci,doc,https://wdfw.wa.gov/fishing/regulations
+11604,WA,WDFW trout rules (IFC),item,https://www.arcgis.com/home/item.html?id=a521a20c7b344c90bc18e763e5e9e632
+11606,WA,"Wild steelhead gene banks (no hatchery steelhead releases, permanent):",doc,https://wdfw.wa.gov/newsroom/news-release/three-tributaries-columbia-river-designated-wild-steelhead-gene-banks
+11633,WA,BTHYB critical habitat (Yakima),service,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/FP_Projects/BTHYB_CriticalHabitat/MapServer
+11635,WA,"Bull trout habitat, Yakima basin",service,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/FP_Projects/BullTroutHabitatYakimaBasin/MapServer
+11636,WA,Bull trout range-wide distribution assessment,sb,https://www.sciencebase.gov/catalog/item/5583197de4b023124e8f498d
+11642,WA,eDNA spring chinook Upper Columbia (USGS),sb,https://www.sciencebase.gov/catalog/item/530cfd31e4b08f991722dcd7
+11645,WA,Forest Practices hydrography with water type (Type S/F/Np/Ns: fish / n,layer,https://gis.dnr.wa.gov/site2/rest/services/Public_Forest_Practices/WADNR_PUBLIC_FP_Hydro/MapServer/0
+11652,WA,Invasive mudsnail waterbodies (Ecology),item,https://www.arcgis.com/home/item.html?id=089212753b2c4cba99dc49149d107f76
+11657,WA,NOAA_WCR_fish HUC-12 stock polygons,service,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/FP_Projects/NOAA_WCR_fish/MapServer
+11658,WA,North Olympic salmon restoration projects,item,https://www.arcgis.com/home/item.html?id=668b644edc984d8fa5697eb564161fe9
+11661,WA,NZ mudsnail areas: streams (Ecology),item,https://www.arcgis.com/home/item.html?id=9542cab04ccd4791846f0214dd14571a
+11662,WA,NZ mudsnail areas: waterbodies (Ecology),item,https://www.arcgis.com/home/item.html?id=089212753b2c4cba99dc49149d107f76
+11663,WA,NZ mudsnail areas: watersheds (Ecology),item,https://www.arcgis.com/home/item.html?id=0b4f24486568408fa2790b31216cc6ff
+11664,WA,PHS on the Web non-sensitive data statewide zip (WDFWPHSOnTheWebNonSen,doc,https://fortress.wa.gov/dfw/public/PublicDownload/Habitat/POTWPublic/WDFWPHSOnTheWebNonSensitiveData.zip
+11665,WA,PHS public view (WDFW),service,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/PHSOnTheWeb/PHSOnTheWebPublicNC/MapServer
+11668,WA,Priority Habitats and Species on the Web (public points/lines/polygons,service,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/PHSOnTheWeb/PHSOnTheWebPublic/MapServer
+11670,WA,R6 OKW critical fish habitat (USFS),item,https://www.arcgis.com/home/item.html?id=a1239121fba848159608ec375cba7c85
+11671,WA,Rainbow trout abundance and eDNA (WA and BC),sb,https://www.sciencebase.gov/catalog/item/5f8863c582cebb8c13d6d3fa
+11677,WA,Salmonid stock geography: SaSI_Basic (Salmonid Stock Inventory stock w,layer,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/FP_Projects/SaSI_Basic/MapServer/1
+11678,WA,SGCN ranges by HUC12 (WDFW SWAP),doc,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/HP_WAHCAP/SGCN_p27/ImageServer
+11680,WA,Spring Chinook eDNA landscape survey,sb,https://www.sciencebase.gov/catalog/item/530cfd31e4b08f991722dcd7
+11681,WA,"Spring Chinook intrinsic potential (Colville, NOAA 2022)",item,https://www.arcgis.com/home/item.html?id=ff499f5ca3ae4617bbc7dbd56b1036d4
+11682,WA,SS2 WIFD (WDFW fish distribution),service,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/ApplicationServices/SS2_WIFD/MapServer
+11684,WA,Statewide Washington Integrated Fish Distribution zipped FGDB (WDFWFis,doc,https://fortress.wa.gov/dfw/public/PublicDownload/Fish/WDFWFishDistribution.zip
+11686,WA,"Steelhead intrinsic potential (Colville, NOAA 2022)",item,https://www.arcgis.com/home/item.html?id=0537e3044a0d48d2a089fe8e5825664f
+11698,WA,URMS coho spawner mortality (USFWS),item,https://www.arcgis.com/home/item.html?id=24531914c1194e308cff334ff79f72e2
+11699,WA,URMS predicted coho spawner mortality (Puget Sound),item,https://www.arcgis.com/home/item.html?id=24531914c1194e308cff334ff79f72e2
+11702,WA,WDFW aquatic invasive species points,service,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/FP_FishMaps/AquaticInvasiveSpecies/MapServer
+11704,WA,WDFW Major Fishing Area,service,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/ApplicationServices/Major_Fishing_Area/MapServer
+11706,WA,WDFW Upper Columbia spring chinook SaSI,doc,https://data.wa.gov/d/n738-5eku
+11710,WA,WOPR chum CHART 5th-field HUCs,sb,https://www.sciencebase.gov/catalog/item/52b4a3c3e4b0260bc327ece0
+11711,WA,WOPR chum CHART habitat arcs,sb,https://www.sciencebase.gov/catalog/item/52b4a3c4e4b0260bc327ece4
+12121,WV,2022-2031 Trout Management Plan (updated 2025-06-03) and Appendix 4 (1,doc,https://wvdnr.gov/wp-content/uploads/2025/06/WVDNR_Trout-Management-Plan_Update-20250603.pdf
+12123,WV,Special regulation trout waters in the 2026 Fishing Regulations Summar,doc,https://wvdnr.gov/wp-content/uploads/2026/02/Pub_Regs_Fishing_2026_DNR_WILD_pp.pdf
+12124,WV,Special Regulations (Warmwater Streams) layer and Special Regulation A,layer,https://services9.arcgis.com/SQbkdxLkuQJuLGtx/arcgis/rest/services/Special_Regulations_(Warmwater_Streams)_view/FeatureServer/32
+12125,WV,"Streams - High Quality (WVDNR list on NHD event tables, 2019-01-30; WV",doc,https://data.amerigeoss.org/dataset/wv-streams-high-quality
+12127,WV,WVDNR statewide fish consumption advisory chart (in 2025/2026 regulati,doc,https://wvdnr.gov/wp-content/uploads/2025/01/Pub_Regs_Fishing2025_DNR_WILD_Interactive_20250107.pdf
+12141,WV,An Update of the Ichthyofauna of West Virginia (Northeastern Naturalis,doc,https://eaglehill.us/NENAonline/articles/NENA-mon-24/mon-24-Cincotta.shtml
+12143,WV,Conservation Focus Areas and CFA_SGCNs table (Species of Greatest Cons,layer,https://services9.arcgis.com/SQbkdxLkuQJuLGtx/arcgis/rest/services/CFA_SGCNs/FeatureServer/0
+12144,WV,Endangered Species Critical Habitat Areas (EPA feature service),service,https://services.arcgis.com/cJ9YHowT8TU7DUyn/arcgis/rest/services/Critical_Habitat/FeatureServer
+12146,WV,EnviroAtlas Table: NatureServe Imperiled or Federally Listed Species (,service,https://services.arcgis.com/cJ9YHowT8TU7DUyn/arcgis/rest/services/natureserve_NHDPv2_WBD/FeatureServer
+12148,WV,GIC7 Native aquatic species rarity index,service,https://tiles.arcgis.com/tiles/cJ9YHowT8TU7DUyn/arcgis/rest/services/GIC7_Native_aquatic_species_rarity_index/MapServer
+12149,WV,GIC7 Native aquatic species richness,service,https://tiles.arcgis.com/tiles/cJ9YHowT8TU7DUyn/arcgis/rest/services/GIC7_Native_aquatic_species_richness/MapServer
+12150,WV,GIC7 Native aquatic species vulnerability index,service,https://tiles.arcgis.com/tiles/cJ9YHowT8TU7DUyn/arcgis/rest/services/GIC7_Native_aquatic_species_vulnerability_index/MapServer
+12151,WV,GIC7 Non-native aquatic species richness - animals,service,https://tiles.arcgis.com/tiles/cJ9YHowT8TU7DUyn/arcgis/rest/services/GIC7_Nonnative_aquatic_species_richness_animals/MapServer
+12152,WV,GIC7 Number of at-risk aquatic animal species observed,service,https://tiles.arcgis.com/tiles/cJ9YHowT8TU7DUyn/arcgis/rest/services/GIC7_Number_of_at_risk_aquatic_animal_species_observed/MapServer
+12153,WV,GIC7 Number of vulnerable native aquatic species based on IUCN range,service,https://tiles.arcgis.com/tiles/cJ9YHowT8TU7DUyn/arcgis/rest/services/GIC7_Number_of_vulnerable_native_aquatic_species_based_on_IUCN_range/MapServer
+12154,WV,GIC7 Total number of observed at-risk aquatic plant and animal species,service,https://tiles.arcgis.com/tiles/cJ9YHowT8TU7DUyn/arcgis/rest/services/GIC7_Total_number_of_observed_atrisk_aquatic_plant_and_animal_species/MapServer
+12155,WV,Inland_Waters/Mussel_Streams_NHD,service,https://services.wvgis.wvu.edu/arcgis/rest/services/Inland_Waters/Mussel_Streams_NHD/MapServer
+12156,WV,Mussel Streams NHD (WVDNR),service,https://services.wvgis.wvu.edu/arcgis/rest/services/Inland_Waters/Mussel_Streams_NHD/MapServer
+12157,WV,National Fish Habitat Action Plan (NFHAP) 2010 HCI Scores and Human Di,sb,https://www.sciencebase.gov/catalog/item/55770f53e4b032353cb8f724
+12164,WV,"Rare fish occurrences (WV Natural Heritage Program, request) and USFWS",doc,https://www.fws.gov/media/aquatic-habitats-supporting-federally-listed-species-west-virginia-july-2023
+12167,WV,Vulnerable Mussels Map with Flowlines - EPA's Vulnerable Species Proje,service,https://services.arcgis.com/cJ9YHowT8TU7DUyn/arcgis/rest/services/Vulnerable_Mussels_Map_with_Flowlines_WFL1/FeatureServer
+12168,WV,"WV Stream Condition and Integrity Index (WVGISTC ID=516), Landscape In",doc,https://wvgis.wvu.edu/data/dataset.php?ID=516
+12399,WY,2026 Fishing Regulations (Chapter 46) booklet: per-water special regul,doc,https://wgfd.wyo.gov/current-fishing-regulations
+12400,WY,"Annear Modification of the Stream Class System, Wyoming Game and Fish ",sb,https://www.sciencebase.gov/catalog/item/4f4e4a6be4b07f02db63d98e
+12401,WY,BaitFish2026: live and dead baitfish collection/possession areas (regu,layer,https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/BaitFish2026/FeatureServer/55
+12403,WY,CED_WildTrout_Indexes_YCT,item,https://www.arcgis.com/home/item.html?id=3f8a0a897d644f04af77852bd4f405b1
+12404,WY,Crucial_Stream_Corridors,layer,https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/Crucial_Stream_Corridors/FeatureServer/0
+12405,WY,GRTE special fishing regulations (artificial flies/lures only in all s,doc,https://www.nps.gov/grte/planyourvisit/fish.htm
+12406,WY,Instream flow segments (InstreamFlow_XstreamAngler_PublicView): state ,layer,https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/InstreamFlow_XstreamAngler_PublicView/FeatureServer/1
+12408,WY,National Elk Refuge special regulation: artificial flies only on Lower,doc,https://doifwsnextprod.prod.acquia-sites.com/sites/default/files/2026-09/ner_fishregs-v3.pdf
+12409,WY,Outstanding Resource Waters (Class 1) layers in Designated_Uses_WY_DEQ,layer,https://services6.arcgis.com/TtxLb6QYNGSSARuk/arcgis/rest/services/Designated_Uses_WY_DEQ_gdb/FeatureServer/3
+12410,WY,"Priority_Watersheds, Aquatic_Conservation_Areas (SWAP) and Stream_Rest",layer,https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/Priority_Watersheds/FeatureServer/0
+12411,WY,Public_Maps_Final_Priority_Areas_2020 and _2025 (priority area polygon,service,https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/Public_Maps_Final_Priority_Areas_2025/FeatureServer
+12414,WY,Statewide Habitat Plan 2025 aquatic crucial and restoration habitat pr,layer,https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/Aquatic_Crucial_Public_WFL1/FeatureServer/0
+12415,WY,"Stream categorization: Blue and Red Ribbon streams list, categorizatio",doc,https://wgfd.wyo.gov/aquatic-habitat/stream-categorization
+12417,WY,YCT_CED_HydroFramework,item,https://www.arcgis.com/home/item.html?id=5124cfdc29574087b9e71ce27b6f8aef
+12433,WY,AIS_Inspection_Locations_Public_View (aquatic invasive species inspect,service,https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/AIS_Inspection_Locations_Public_View/FeatureServer
+12434,WY,AIS_Locations: aquatic invasive species sampling sites and finds,layer,https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/AIS_Locations/FeatureServer/1
+12437,WY,Climatic drivers and ecological impacts of a rapid range expansion by ,doc,https://datadryad.org/dataset/doi:10.5061/dryad.c2fqz619n
+12443,WY,DrainageBoundaries: Cutt-Slam native drainages by cutthroat subspecies,layer,https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/DrainageBoundaries/FeatureServer/0
+12445,WY,Fish genetics data and population location information from the Upper ,sb,https://www.sciencebase.gov/catalog/item/694170fdd4be0262a1f6600a
+12446,WY,"Fish genetics data and population location information, upper Snake Ri",usgsdata,https://www.usgs.gov/data/fish-genetics-data-and-population-location-information-upper-snake-river-basin-wy-2020-2022
+12447,WY,Individual-specific hybridization data (Yellowstone cutthroat x rainbo,sb,https://www.sciencebase.gov/catalog/item/5ae9fb4ae4b0860c0f708fc4
+12449,WY,Leveraging Existing Data to Assess the Vulnerability of Native Salmoni,sb,https://www.sciencebase.gov/catalog/item/65f87399d34e97daac9ff53a
+12450,WY,National Fish Habitat Action Plan (NFHAP) 2010 HCI Scores and Human Di,sb,https://www.sciencebase.gov/catalog/item/557710e8e4b032353cb90ce1
+12451,WY,NPSpecies park species list for Grand Teton NP (fish incl. occurrence ,doc,https://irma.nps.gov/NPSpecies/Search/SpeciesList/GRTE
+12453,WY,Species profiles (Fish of Wyoming pages),doc,https://wgfd.wyo.gov/wyoming-wildlife/species-profiles
+12454,WY,"State Wildlife Action Plan: 2027 SWAP draft (2026-05-13, 34 MB PDF; 30",doc,https://wgfd.wyo.gov/media/33800/download
+12457,WY,US FWS Species Range data within Wyoming,sb,https://www.sciencebase.gov/catalog/item/671a8609d34efed5620f993e
+12460,WY,WYNDD species observation records (fish SGCN incl. native cutthroat) a,doc,https://www.uwyo.edu/wyndd/find-data-info/about-our-data-information/our-core-data-information-products/web-mapping-services.html
+12461,WY,Wyoming 2017 State Wildlife Action Plan Species of Greatest Conservati,sb,https://www.sciencebase.gov/catalog/item/56d72389e4b015c306f457da
+CT-b8c50556,CT,"GBIF and iNaturalist fish occurrence records, Connecticut",doc,https://www.gbif.org/
+ID-204d5416,ID,"Fish occurrence records in Idaho (GBIF: iNaturalist, museum collection",doc,https://www.gbif.org/occurrence/search?country=US&state_province=Idaho&taxon_key=204
+MA-cfe9d390,MA,"Coldwater Fisheries Resources (CFR) streams, EEA org copy (newest)",layer,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/CWFR/FeatureServer/0
+MA-402682b9,MA,MCZ Ichthyology specimens from MA and RI (MCZbase; published to GBIF d,doc,https://mczbase.mcz.harvard.edu/
+MD-db7ab1c7,MD,Trout population by watershed (Coldwater Resource Mapping: CRMT_Trout_,layer,https://services.arcgis.com/njFNhDsUCentVYJW/arcgis/rest/services/CRMT_Trout_26Update/FeatureServer/0
+TN-edb0563f,TN,"Fish collection records for Tennessee (UT, Etnier collection; Fishesof",layer,https://services5.arcgis.com/bPacKTm9cauMXVfn/arcgis/rest/services/FishesofWTN/FeatureServer/0
+US-ab24d7fa,US,Brook trout abundance in streams across southern Appalachia 1958-2021 ,doc,https://doi.org/10.5066/P9DQID6G
+VA-c0e17c31,VA,"VAFWIS Species_Observations_All_Distrib (all observations, obscured to",layer,https://services.dwr.virginia.gov/arcgis/rest/services/VAFWIS/Species_Observations_All_Distrib/FeatureServer/0
+WY-9c4dc90f,WY,WGFD fish records in GBIF (MARIS) and UW Museum of Vertebrates fish sp,doc,https://www.gbif.org/dataset/a6f79c6f-4fbe-4f31-84e6-461e76b0853d
+CA-6c344244,CA,California Jurisdictional Dams,service,https://gis.water.ca.gov/arcgis/rest/services/Structure/i17_California_Jurisdictional_Dams/FeatureServer
+CA-c249bea1,CA,Chemistry and isotopic composition of resource pools in lakes of the S,doc,https://data.cnra.ca.gov/dataset/chemistry-and-isotopic-composition-of-resource-pools-in-lakes-of-the-sierra-nevada-ca
+CA-dc295186,CA,"FishingRegulationsV1 (2021 mapped regulations, superseded)",service,https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/FishingRegulationsV1/FeatureServer
+CA-dd88e314,CA,HWT Program Data,item,https://www.arcgis.com/home/item.html?id=9f85b20d8e7349a389e6dbafb4aea9cd
+CA-5424c859,CA,Long Bar Juvenile Salmonid Habitat Restoration Project - Juvenile Salm,doc,https://data.cnra.ca.gov/dataset/long-bar-juvenile-salmonid-habitat-restoration-project-juvenile-salmon-growth-and-rea-2023-2025
+CA-28ddcdc6,CA,MendoSHaRP public lands,item,https://www.arcgis.com/home/item.html?id=caf2b552821141508bb6eec11a0b8798
+CA-66a06f6a,CA,2021-2024 Juvenile Chinook Salmon Rearing and Growth on the Lower Amer,doc,https://data.cnra.ca.gov/dataset/2021-2024-juvenile-chinook-salmon-rearing-and-growth-on-the-lower-american-river-california
+CA-49bd7b3e,CA,"Abundance and Distribution of Clear Lake Hitch in Clear Lake, Lake Cou",doc,https://data.cnra.ca.gov/dataset/abundance-and-distribution-of-clear-lake-hitch-in-clear-lake-lake-county-california-2017-2-2019
+CA-91461288,CA,CHhqenvi/DEA_USFWS_region8,service,https://caltrans-gis.dot.ca.gov/arcgis/rest/services/CHhqenvi/DEA_USFWS_region8/FeatureServer
+CA-fd61f005,CA,California Fish Passage Assessment Database [ds69],sb,https://www.sciencebase.gov/catalog/item/5373d13de4b0497061278c1e
+CA-c7563cff,CA,California Golden Trout Species Distribution,sb,https://www.sciencebase.gov/catalog/item/56bdf9abe4b06458514aef4a
+CA-ec8fe1ff,CA,California Native Fish Distribution Maps,sb,https://www.sciencebase.gov/catalog/item/5a0230b1e4b0531197b72e75
+CA-201929ba,CA,"Climate impacts on streamflows, thermal regimes, and the changing dist",sb,https://www.sciencebase.gov/catalog/item/5a987d36e4b06990606ddf8b
+CA-4ad248c6,CA,Dam removal and anadromous salmonid (Oncorhynchus spp.) conservation i,sb,https://www.sciencebase.gov/catalog/item/5a0230b0e4b0531197b72e6b
+CA-f50dddfd,CA,"Data from: Limited, asymmetric hybridization between coastal cutthroat",doc,https://datadryad.org/dataset/doi:10.5061/dryad.4mw6m90fn
+CA-fe63097c,CA,Delta Smelt (Hypomesus transpacificus) biomarker and genetic data from,doc,https://data.cnra.ca.gov/dataset/delta-smelt-hypomesus-transpacificus-biomarker-and-genetic-data-from-supplemental-release-2022
+CA-7cd4a8e2,CA,Final Critical Habitat for the Bonytail Chub (Gila elegans),doc,https://data.cnra.ca.gov/dataset/final-critical-habitat-for-the-bonytail-chub-gila-elegans
+CA-c66099ef,CA,Final Critical Habitat for the Razorback sucker (Xyrauchen texanus),doc,https://data.cnra.ca.gov/dataset/final-critical-habitat-for-the-razorback-sucker-xyrauchen-texanus
+CA-7214fa06,CA,Fisheries Restoration Grant Program (FRGP) Projects [ds168],item,https://www.arcgis.com/home/item.html?id=de922575bf314b4995b85d315ed28d28
+CA-64dfc8ca,CA,Fishery Monitoring of Tailwaters in the Western US—Data,doc,https://data.cnra.ca.gov/dataset/fishery-monitoring-of-tailwaters-in-the-western-usdata
+CA-ee639a6f,CA,Hallwood Floodplain and Side Channel Restoration Project - Salmonid Re,doc,https://data.cnra.ca.gov/dataset/hallwood-floodplain-and-side-channel-restoration-project-salmonid-redd-surveys-on-the-2014-2023
+CA-886f990a,CA,Hallwood Floodplain and Side Channel Restoration Project - Snorkel Sur,doc,https://data.cnra.ca.gov/dataset/hallwood-floodplain-and-side-channel-restoration-project-snorkel-surveys-on-the-yuba-2014-2025
+CA-796e6e07,CA,Hallwood Floodplain and Side Channel Restoration Project - Stranding S,doc,https://data.cnra.ca.gov/dataset/hallwood-floodplain-and-side-channel-restoration-project-stranding-surveys-on-the-yub-2022-2026
+CA-f079b1af,CA,Hallwood Floodplain and Side Channel Restoration Project - Temperature,doc,https://data.cnra.ca.gov/dataset/hallwood-floodplain-and-side-channel-restoration-project-temperature-and-do-monitoring-on-2025
+CA-a954156b,CA,Hallwood Floodplain and Side Channel Restoration Project - Validation ,doc,https://data.cnra.ca.gov/dataset/hallwood-floodplain-and-side-channel-restoration-project-validation-studies-on-the-yu-2023-2025
+CA-96496b94,CA,Hosted/6PPDq_Sensitive_Salmonid_Species_Distribution,service,https://gispublic.waterboards.ca.gov/portalserver/rest/services/Hosted/6PPDq_Sensitive_Salmonid_Species_Distribution/FeatureServer
+CA-132bdaa1,CA,Interagency Ecological Program: Sacramento-San Joaquin Delta boat elec,doc,https://data.cnra.ca.gov/dataset/drought-boat-electrofishing-survey
+CA-47a45be6,CA,Long Bar Juvenile Salmonid Habitat Restoration Project - Macroinverteb,doc,https://data.cnra.ca.gov/dataset/long-bar-juvenile-salmonid-habitat-restoration-project-macroinvertebrate-surveys-on-t-2020-2025
+CA-651788b5,CA,Ocean/CSMW_Fish_Passage_Potential_Barriers,service,https://gis.cnra.ca.gov/arcgis/rest/services/Ocean/CSMW_Fish_Passage_Potential_Barriers/MapServer
+CA-493b06a3,CA,San Diego Region 9 USFWS Critical Habitat,service,https://services.arcgis.com/Wvy1i2QPQwOxNumH/arcgis/rest/services/San_Diego_Region_9_USFWS_Critical_Habitat/FeatureServer
+CA-a1e15aac,CA,The Sierra Lakes Inventory Project: Non-Native fish and community comp,doc,https://data.cnra.ca.gov/dataset/the-sierra-lakes-inventory-project-non-native-fish-and-community-composition-of-lakes-and-ponds
+CT-890f677d,CT,CT_Trout_Stamp_Required_Areas (2018 points),layer,https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/CT_Trout_Stamp_Required_Areas/FeatureServer/0
+CT-8de26842,CT,Final Stream Flow Classifications,service,https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/FinalStreamflowClassifications_081016_CountyView/FeatureServer
+CT-09ae2bd4,CT,Final Streamflow Classifications,doc,https://data.ct.gov/d/k5ey-724c
+CT-0a43de7b,CT,Final Streamflow Classifications,item,https://www.arcgis.com/home/item.html?id=1cf6938ffb9c4ddfb2ce97d552bedd77
+CT-d4a19dce,CT,South Central Coastal Stream Flow Classification Service,service,http://ctgismaps2.ct.gov/arcgis/rest/services/DEEP/DEEP_SouthCentralCoastal_SF_Class_2015/MapServer
+CT-a3ffaa78,CT,"Thames, Pawcatuck and Southeast Coast Major Basin Final Stream Flow Cl",service,http://www.ctgismaps2.ct.gov/arcgis/rest/services/DEEP/DEEP_Thames_Pawcatuck_SECoast_SFClass_Final/MapServer
+CT-ac387e27,CT,Forested_NDDB_areas,service,https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/Forested_NDDB_areas/FeatureServer
+DE-86a1e7f1,DE,BaseMaps/WRPA,service,https://gis.nccde.org/agsserver/rest/services/BaseMaps/WRPA/MapServer
+DE-cb458b19,DE,Delaware 2015 State Wildlife Action Plan Species of Greatest Conservat,sb,https://www.sciencebase.gov/catalog/item/595a9160e4b0d1f9f052852b
+GA-83f8bbda,GA,Trout Slam,service,https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/service_7a3a107834004eab977c4e49de889dfa/FeatureServer
+GA-afaf4c10,GA,Trout_Fishing service (older copy of the trout layers with counties),layer,https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/Trout_Fishing/FeatureServer/1
+GA-202b00b6,GA,Aquatic Nuisance Species Survey,service,https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/service_c9fd86aaebaf46c587e59f5ae2e515f6/FeatureServer
+ID-ba8c6d6d,ID,Federally Protected Species - Designated Critical Habitat,item,https://www.arcgis.com/home/item.html?id=bf8ab97400904722aa6dc9f419527d3a
+ID-ff24a3ec,ID,National Fish Habitat Action Plan (NFHAP) 2010 HCI Scores and Human Di,sb,https://www.sciencebase.gov/catalog/item/5576f4b8e4b032353cb7ca8e
+ID-d7341dff,ID,SalmonSockeye_SnakeRiverESU_19931228_poly,item,https://www.arcgis.com/home/item.html?id=8bf9fa05985f42aaa8d35583039be98a
+ID-e35f129f,ID,Species/Distribution,service,https://gisportal-idfg.idaho.gov/hosting/rest/services/Species/Distribution/MapServer
+ID-f97c06c1,ID,Species/Distribution_HEXGRID,service,https://gisportal-idfg.idaho.gov/hosting/rest/services/Species/Distribution_HEXGRID/MapServer
+ID-8a8b4519,ID,StreamNet/Fish_Current_Range,service,https://gis.psmfc.org/server/rest/services/StreamNet/Fish_Current_Range/MapServer
+MA-ba084940,MA,NHESP_EstimatedHabitat_FieldUse,service,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Atlas15_Esthab/FeatureServer
+MA-48cd5a10,MA,NHESP_PriorityHabitat_FieldUse,service,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Atlas15_Prihab/FeatureServer
+MA-522bc730,MA,AGOL/BioMap_CoreHabitatComponents,service,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/BioMap_CoreHabitatComponents/MapServer
+MA-cef1f4bc,MA,AGOL/BioMap_LocalLevelComponents,service,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/BioMap_LocalLevelComponents/FeatureServer
+MA-e9b73442,MA,BM2_Core_CNL_dissolved,service,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/BM2_Core_CNL_dissolved/FeatureServer
+MA-eabae94c,MA,BioMap Core Habitat Components Source: MassGIS,service,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/BioMap_CoreHabitatComponents/FeatureServer
+MA-6e25be62,MA,BioMap Core Habitat and CNL Source: MassGIS,service,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/BioMap_Elements/FeatureServer
+MA-dfa7b4a4,MA,BioMap Regional Components,service,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/BioMap_RegionalComponents/FeatureServer
+MA-16c8e33c,MA,BioMap2 Core Habitat,service,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/BioMap2_Core/FeatureServer
+MA-bacab00c,MA,Unprotected NHESP Priority Habitat,service,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Unprotected_NHESP_Priority_Habitat/FeatureServer
+MD-da4e5480,MD,Biota/FisheriesManagementAreas,service,https://dnr.geodata.md.gov/dnrdata/rest/services/Biota/FisheriesManagementAreas/FeatureServer
+MD-de899eb9,MD,MD iMAP: Bank Cover,doc,https://opendata.maryland.gov/d/rqpt-afka
+MD-b4a08dc9,MD,Maryland Freshwater Fisheries Management Areas,item,https://www.arcgis.com/home/item.html?id=29732433eeba4527859e31687d603cfa
+MD-a4b4519d,MD,Maryland Trout Watersheds,item,https://www.arcgis.com/home/item.html?id=9cf6e4b87bc343149320ff3ac18b88cf
+MD-c57b1ef2,MD,Biota/MD_BiodiversityConservationNetwork,service,https://mdgeodata.md.gov/imap/rest/services/Biota/MD_BiodiversityConservationNetwork/MapServer
+MD-8746ceaa,MD,SturgeonAtlantic_AtlanticSubspecies_ChesapeakeBayDPS_20170817,item,https://www.arcgis.com/home/item.html?id=260617d796b1477ea6b2a95100ccc07b
+NC-5244402d,NC,Classification HQW,service,https://services2.arcgis.com/kCu40SDxsCGcuUWO/arcgis/rest/services/Classification_HQW/FeatureServer
+NC-340d63c7,NC,Classification ORW,service,https://services2.arcgis.com/kCu40SDxsCGcuUWO/arcgis/rest/services/Classification_ORW/FeatureServer
+NC-64a08fe8,NC,Classification Tr,service,https://services2.arcgis.com/kCu40SDxsCGcuUWO/arcgis/rest/services/Classification_Tr/FeatureServer
+NC-86aad9f0,NC,Classification_Tr (2016) and NCDOT_DWRTroutWaters (2014) copies,service,https://gis11.services.ncdot.gov/arcgis/rest/services/NCDOTApp_ESM/NCDOT_DWRTroutWaters/MapServer
+NC-dc983149,NC,DWR ORW HQW Management Areas (polygons),item,https://www.arcgis.com/home/item.html?id=5f7ed790f988481a9af3e4633d4d8f38
+NC-95488be0,NC,NC Riparian Buffers with Rules,service,https://services2.arcgis.com/kCu40SDxsCGcuUWO/arcgis/rest/services/NC_Riparian_Buffer_Vector_Tile_Layer/FeatureServer
+NC-0b7ee800,NC,"PMTW streams/impoundments by class (PMTW_Streams_2026_ByClass, PMTW_Im",layer,https://services1.arcgis.com/YfqBAUM5nWR3yhGP/arcgis/rest/services/PMTW_Streams_2026_ByClass/FeatureServer/0
+NJ-16f75aac,NJ,Category One (C1) Waters of New Jersey,item,https://www.arcgis.com/home/item.html?id=fc4b1bef383b4e798b06ff715047f5da
+NJ-d533c341,NJ,Freshwater Fishing Regulation Streams in New Jersey,item,https://www.arcgis.com/home/item.html?id=6a799a59aac540dbb7c7c4877dea75a5
+NJ-8867596f,NJ,Freshwater Fishing Regulation Waterbodies in New Jersey,service,https://services1.arcgis.com/QWdNfRs7lkPq4g4Q/arcgis/rest/services/Freshwater_Fishing_Regulation_Waterbodies/FeatureServer
+NJ-6be23eb0,NJ,LULC Wetlands with NWI Codes,service,https://services1.arcgis.com/ze0XBzU1FXj94DJq/arcgis/rest/services/LULC_Wetlands_with_NWI_Codes/FeatureServer
+NJ-7ec327ab,NJ,Land Use/Land Cover of New Jersey 2007 Update (Generalized),service,https://mapsdep.nj.gov/arcgis/rest/services/Features/Land_lu/MapServer
+NJ-e1c0e72f,NJ,Surface Water Quality Classification of New Jersey,item,https://www.arcgis.com/home/item.html?id=39f2765e2ea149abb5f8ca54e849c3e2
+NJ-79070074,NJ,Wetland Buffer and Transition Areas for New Jersey Administrative Rule,service,https://services1.arcgis.com/ze0XBzU1FXj94DJq/arcgis/rest/services/Wetland_Buffer_and_Transition_Areas_for_New_Jersey_Administrative_Rules/FeatureServer
+NJ-730e8890,NJ,"Wetland Transition Areas and Buffers (FWA, Highlands, Pinelands)",service,https://services1.arcgis.com/ze0XBzU1FXj94DJq/arcgis/rest/services/Wetland_FWA_Highlands_and_Pinelands_Transition_Areas_and_Buffers/FeatureServer
+NJ-4ee9621b,NJ,2022 Trout Aquatic Life Station Assessment for New Jersey,service,https://services1.arcgis.com/QWdNfRs7lkPq4g4Q/arcgis/rest/services/2022_Trout_Aquatic_Life_Station_Assessment/FeatureServer
+NJ-f2eb0a06,NJ,2022 Trout Aquatic Life Use Unit Assessment for New Jersey,service,https://services1.arcgis.com/QWdNfRs7lkPq4g4Q/arcgis/rest/services/2022_Trout_Aquatic_Life_Use_Unit_Assessment/FeatureServer
+NJ-dcd3d288,NJ,2024 Trout Aquatic Life Station Assessment,service,https://services1.arcgis.com/QWdNfRs7lkPq4g4Q/arcgis/rest/services/2024_Trout_Aquatic_Life_Station_Assessment_h/FeatureServer
+NJ-82674d35,NJ,Anadromous Fish Streams in New Jersey,item,https://www.arcgis.com/home/item.html?id=b23e635fc1ea48eea2afc9ad94955f01
+NJ-b83c00e8,NJ,Atlantic salmon,service,https://services6.arcgis.com/hvDKfZPbo9U6dyyo/arcgis/rest/services/Atlantic_salmon/FeatureServer
+NJ-ff67097b,NJ,Brook Trout Conservation Zone within New Jersey,item,https://www.arcgis.com/home/item.html?id=70f2ca9edf3f408f9d6386cfee031758
+NJ-926755a4,NJ,Natural Heritage Grid Map for New Jersey,service,https://mapsdep.nj.gov/arcgis/rest/services/Features/Grids/MapServer
+NJ-5aa6353e,NJ,Trout Aquatic Life Station Assessment (2016 Integrated List) for New J,item,https://www.arcgis.com/home/item.html?id=5e67328c94454d7b93cbda071768f936
+NJ-0464cba9,NJ,Trout Stocked Lakes in New Jersey,item,https://www.arcgis.com/home/item.html?id=adc038e270b3424690011dd1497bfc4d
+NJ-24a529fe,NJ,Trout Stocked Streams in New Jersey,item,https://www.arcgis.com/home/item.html?id=d95742a591b044a1ac1739e21f57be9c
+NY-609d8cba,NY,NYPAD_Proclamation view,service,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/NYPAD_Proclamation_view/FeatureServer
+NY-e55a82c1,NY,Community composition data for assessing fish populations in headwater,sb,https://www.sciencebase.gov/catalog/item/57dc3b20e4b090824ffd5673
+NY-47f3577b,NY,Westchester River Herring & Eel Survey_results,service,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/survey123_f169c86611054dd28c62b0f4858a592f_results/FeatureServer
+OR-d3b5cbaf,OR,Fish_Use_Designations layer in Willamette Subbasins TMDL map service (,layer,https://services.arcgis.com/uUvqNMGPm7axC2dD/ArcGIS/rest/services/Willamette_Subbasins_TMDL_map/FeatureServer/64
+OR-4a6c9e32,OR,Groundwater Restricted Areas,doc,https://data.oregon.gov/d/x2rp-mmcm
+OR-4ba8847f,OR,Hosted/Fire_Regulated_Use_Area_View,service,https://gis.odf.oregon.gov/odfags/rest/services/Hosted/Fire_Regulated_Use_Area_View/FeatureServer
+OR-5072dc69,OR,Oregon Ag Water Quality Management Areas Map,doc,https://data.oregon.gov/d/2zp7-jetq
+OR-e0e6e9c7,OR,awqm_plan,doc,https://data.oregon.gov/d/cqtb-nwmt
+OR-2ac2a28e,OR,Base/Species_ESUs_and_SMUs,service,https://nrimp.dfw.state.or.us/arcgis/rest/services/Base/Species_ESUs_and_SMUs/MapServer
+OR-1d0718f3,OR,Brook Trout,doc,https://data.oregon.gov/d/wh5z-wyi3
+OR-963987b8,OR,Brook Trout (lake),doc,https://data.oregon.gov/d/7jme-u4a4
+OR-65603797,OR,Brown Trout,doc,https://data.oregon.gov/d/kjzh-ibb7
+OR-411fb80c,OR,Brown Trout (lake),doc,https://data.oregon.gov/d/9k84-uune
+OR-38395c36,OR,Bull Trout,doc,https://data.oregon.gov/d/n343-fdd8
+OR-b237109d,OR,Chum,doc,https://data.oregon.gov/d/nmif-u7iz
+OR-ce90f8b0,OR,Coastal Cutthroat Trout,doc,https://data.oregon.gov/d/4373-pxkn
+OR-0bc939d1,OR,Coastal Cutthroat Trout (lake),doc,https://data.oregon.gov/d/t4x4-9t9y
+OR-f5df5c22,OR,Coho,doc,https://data.oregon.gov/d/4qd6-hh8q
+OR-2371862a,OR,Coho (lake),doc,https://data.oregon.gov/d/45u7-wqkg
+OR-bb4a9685,OR,Compass/SGCN_obs_hexagons_aggr_by_species,service,https://nrimp.dfw.state.or.us/arcgis/rest/services/Compass/SGCN_obs_hexagons_aggr_by_species/FeatureServer
+OR-2986861b,OR,Compass/SGCN_ranges_hexagons_aggr_by_species,service,https://nrimp.dfw.state.or.us/arcgis/rest/services/Compass/SGCN_ranges_hexagons_aggr_by_species/FeatureServer
+OR-58b497a5,OR,Critical Habitat,service,https://services1.arcgis.com/CD5mKowwN6nIaqd8/arcgis/rest/services/HVRA_Source_Data_CRITHAB_POLY/FeatureServer
+OR-195f07d7,OR,Essential Salmon Habitat in Oregon (2015),service,https://services1.arcgis.com/CD5mKowwN6nIaqd8/arcgis/rest/services/HVRA_Source_Data_ESH_State_15/FeatureServer
+OR-4d2d6426,OR,FHD/OregonFishHabitatDistribution,service,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution/FeatureServer
+OR-ef1a5ed7,OR,Fall Chinook,doc,https://data.oregon.gov/d/fd7y-ju2a
+OR-f4ca05bb,OR,Fall Chinook (lake),doc,https://data.oregon.gov/d/t8pa-3hn5
+OR-5eccd237,OR,Green Sturgeon,doc,https://data.oregon.gov/d/ytrn-wctc
+OR-52500629,OR,Historical Stream Temperature (Celsius): Fall Chinook,service,https://services1.arcgis.com/gGHDlz6USftL5Pau/arcgis/rest/services/R06_CC_SWOAP_Species_Fish_Layers_01/FeatureServer
+OR-e225df51,OR,Lahontan Cutthroat Trout,doc,https://data.oregon.gov/d/mdgv-mmpj
+OR-dcb00919,OR,Lake Trout (lake),doc,https://data.oregon.gov/d/4wdw-a4h3
+OR-ae935f4b,OR,Mountain Whitefish,doc,https://data.oregon.gov/d/jjjn-sjjn
+OR-238bf372,OR,Oregon 2016 State Wildlife Action Plan Species of Greatest Conservatio,sb,https://www.sciencebase.gov/catalog/item/56d725f1e4b015c306f4580d
+OR-1fc2a870,OR,Oregon Fish Habitat Distribution,doc,https://data.oregon.gov/d/ndjc-k626
+OR-346b979b,OR,Rainbow Trout,doc,https://data.oregon.gov/d/bwe7-jgiw
+OR-06a93b41,OR,Rainbow Trout (lake),doc,https://data.oregon.gov/d/vg3x-48uv
+OR-68ea89f6,OR,Redband Trout,doc,https://data.oregon.gov/d/4d2q-hc22
+OR-12963411,OR,Redband Trout (lake),doc,https://data.oregon.gov/d/khwk-sqcc
+OR-cbff018a,OR,SRKW_Distribution_WTL1,service,https://tiles.arcgis.com/tiles/CD5mKowwN6nIaqd8/arcgis/rest/services/SRKW_Distribution_WTL1/MapServer
+OR-3ef343a5,OR,Salmon Habitat: Values at Risk for FSA 2 (Willamette Valley and Cascad,service,https://tiles.arcgis.com/tiles/CD5mKowwN6nIaqd8/arcgis/rest/services/spcs_salm_hab_FSA2/MapServer
+OR-35f244b7,OR,Salmon Habitat: Values at Risk for FSA 3 in Northeast Oregon,service,https://tiles.arcgis.com/tiles/CD5mKowwN6nIaqd8/arcgis/rest/services/spcs_salm_hab_FSA3/MapServer
+OR-d5037154,OR,Salmon Habitat: Values at Risk for FSA 4 in Southwest Oregon,service,https://tiles.arcgis.com/tiles/CD5mKowwN6nIaqd8/arcgis/rest/services/spcs_salm_hab_FSA4/MapServer
+OR-643c2f36,OR,SalmonChinook_UpperWillametteRiverESU_20050902,item,https://www.arcgis.com/home/item.html?id=454d871c69614e9393a4b8a86daca200
+OR-79f27077,OR,SalmonCoho_OregonCoastESU_20080211,item,https://www.arcgis.com/home/item.html?id=3a9d2657664f43ddb29a3b847495aa25
+OR-987b3adc,OR,SalmonSockeye_SnakeRiverESU_19931228_line,item,https://www.arcgis.com/home/item.html?id=215e90c76e7e48d68508915f35d16ebd
+OR-e8c7614e,OR,Sandy River Basin Chinook Critical Habitat,service,https://services1.arcgis.com/CD5mKowwN6nIaqd8/arcgis/rest/services/Sandy_River_Basin_Chinook_Critical_Habitat/FeatureServer
+OR-33d72004,OR,Sandy River Basin Coho Critical Habitat,service,https://services1.arcgis.com/CD5mKowwN6nIaqd8/arcgis/rest/services/Sandy_River_Basin_Coho_Critical_Habitat/FeatureServer
+OR-2b318d80,OR,Sandy River Basin Steelhead Critical Habitat,service,https://services1.arcgis.com/CD5mKowwN6nIaqd8/arcgis/rest/services/Sandy_River_Basin_Steelhead_Critical_Habitat/FeatureServer
+OR-305ad2fa,OR,Sockeye,doc,https://data.oregon.gov/d/pg4c-u5fa
+OR-0dfcafea,OR,Sockeye (lake),doc,https://data.oregon.gov/d/4wm7-zbae
+OR-7897e31d,OR,Spring Chinook,doc,https://data.oregon.gov/d/9k8t-wzyw
+OR-6555f320,OR,Spring Chinook (lake),doc,https://data.oregon.gov/d/y4zi-yec6
+OR-fa5b6a9c,OR,Status and trends of adult Lost River (Deltistes luxatus) and shortnos,sb,https://www.sciencebase.gov/catalog/item/63ebfd80d34efa0476af2330
+OR-9bdf8b39,OR,Steelhead_SnakeRiverBasinDPS_20050902,item,https://www.arcgis.com/home/item.html?id=39d538c2f42f4c0b96acd5b7a78bcbe6
+OR-93ab36ea,OR,Steelhead_UpperWillametteRiverDPS_20050902,item,https://www.arcgis.com/home/item.html?id=191c88d2046c4e10bfe3a00bc8a86d8d
+OR-c4d64b3a,OR,Summer Steelhead,doc,https://data.oregon.gov/d/6fh4-fn9j
+OR-525bb71c,OR,Summer Steelhead (lake),doc,https://data.oregon.gov/d/enuz-qpwz
+OR-1f9df29c,OR,WQ/ESA_CriticalHabitat_Areas,service,https://arcgis.deq.state.or.us/arcgis/rest/services/WQ/ESA_CriticalHabitat_Areas/MapServer
+OR-b773b00d,OR,WQ/ESA_CriticalHabitat_Streams,service,https://arcgis.deq.state.or.us/arcgis/rest/services/WQ/ESA_CriticalHabitat_Streams/MapServer
+OR-a460afea,OR,Westslope Cutthroat Trout,doc,https://data.oregon.gov/d/5msz-6mde
+OR-8d4f6b38,OR,White Sturgeon,doc,https://data.oregon.gov/d/uh4d-6hqb
+OR-f8414562,OR,Winter Steelhead,doc,https://data.oregon.gov/d/b8aa-vxs6
+OR-d8944a87,OR,Winter Steelhead (lake),doc,https://data.oregon.gov/d/ughf-jyhi
+PA-5c528af5,PA,Class A,item,https://www.arcgis.com/home/item.html?id=75a0922cd3544f2899843c0e16057c53
+PA-a00d8243,PA,ClassA_Streams202303,item,https://www.arcgis.com/home/item.html?id=761ffa1397e5476b8798fb0db2b09bc2
+PA-f86c8662,PA,Natural Trout Reproduction Streams,item,https://www.arcgis.com/home/item.html?id=40c5f99ddd414ae0a7e28aa4cdb4b5b2
+PA-20de176e,PA,Natural Trout Reproduction Streams with Tributaries,item,https://www.arcgis.com/home/item.html?id=7bdc3624db284c98a1141f47ae1db97b
+PA-1b182ecc,PA,PGC/NEW_PUBLIC,service,https://pgcmaps.pa.gov/arcgis/rest/services/PGC/NEW_PUBLIC/FeatureServer
+PA-77d9486b,PA,Stocked Waters,item,https://www.arcgis.com/home/item.html?id=af8e9b4568a843948288b1e18415a39c
+PA-8388bba5,PA,Stocked_Trout_Waterbodies202208_1,item,https://www.arcgis.com/home/item.html?id=ea2dddcab7254375936dd6117540ff72
+PA-7c793b83,PA,PFBC_Map_Services/Approved_Trout_Waterbodies_pt,service,https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/Approved_Trout_Waterbodies_pt/MapServer
+PA-c4119026,PA,PFBC_Map_Services/BlackCrappieWWCWLakes,service,https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/BlackCrappieWWCWLakes/MapServer
+PA-5eceeef9,PA,Transcriptomic Data for Brook Trout Collected from the Loyalsock Creek,sb,https://www.sciencebase.gov/catalog/item/686fd0afd4be025ce526c366
+PA-f4fbca04,PA,Trout_NaturalReproduction202303,item,https://www.arcgis.com/home/item.html?id=70057a24deb84131824086b5ead3fd49
+SC-c4287b71,SC,Heritage_Presv_pt,item,https://www.arcgis.com/home/item.html?id=1f5df5c5a8474c65801e35d960d4172c
+SC-86cc1932,SC,National Fish Habitat Action Plan (NFHAP) 2010 HCI Scores and Human Di,sb,https://www.sciencebase.gov/catalog/item/55770940e4b032353cb8a1a3
+TN-6f702bf5,TN,National Fish Habitat Action Plan (NFHAP) 2010 HCI Scores and Human Di,sb,https://www.sciencebase.gov/catalog/item/55770a4ee4b032353cb8b111
+TN-18fb8dad,TN,Tennessee's SWAP Conservation Opportunity Areas (2015),item,https://www.arcgis.com/home/item.html?id=397bf9ad16a84a36afd60701311b2bb7
+VA-bbf4eb6e,VA,Projects/TroutApp,service,https://services.dwr.virginia.gov/arcgis/rest/services/Projects/TroutApp/MapServer
+VA-e780c551,VA,Public/ColdWaterStreams,service,https://services.dwr.virginia.gov/arcgis/rest/services/Public/ColdWaterStreams/FeatureServer
+VA-085a9483,VA,Trout Streams / Rivers,doc,https://data.virginia.gov/dataset/trout-streams-rivers
+VA-5b274ca2,VA,USFWS Threatened & Endangered Species Active Critical Habitat Report,doc,https://data.virginia.gov/dataset/usfws-threatened-endangered-species-active-critical-habitat-report
+VA-d13b6fc1,VA,Listed and Candidate Species with Current Range,doc,https://data.virginia.gov/dataset/listed-and-candidate-species-with-current-range
+VA-fd4b7662,VA,Proposed for Listing species with spatial current range believed to or,doc,https://data.virginia.gov/dataset/proposed-for-listing-species-with-spatial-current-range-believed-to-or-known-to-occur-in-each-state
+VA-4b36e321,VA,Public/AnadromousFishUse,service,https://services.dwr.virginia.gov/arcgis/rest/services/Public/AnadromousFishUse/FeatureServer
+VA-9feff2d6,VA,Public/StockedTroutWaters,service,https://services.dwr.virginia.gov/arcgis/rest/services/Public/StockedTroutWaters/FeatureServer
+VA-8bfa94c1,VA,Public/WildTroutStreams,service,https://services.dwr.virginia.gov/arcgis/rest/services/Public/WildTroutStreams/FeatureServer
+VA-dc882d8f,VA,VAFWIS/Anadromous_Fish_Use_Waters,service,https://services.dwr.virginia.gov/arcgis/rest/services/VAFWIS/Anadromous_Fish_Use_Waters/FeatureServer
+VA-fd0d1f7c,VA,VAFWIS_2025/Anadromous_Fish_Use_Waters,service,https://servicesdev.dwr.virginia.gov/arcgis/rest/services/VAFWIS_2025/Anadromous_Fish_Use_Waters/FeatureServer
+VA-69655485,VA,VAFWIS_2025/VAFWIS_Visitor,service,https://servicesdev.dwr.virginia.gov/arcgis/rest/services/VAFWIS_2025/VAFWIS_Visitor/FeatureServer
+VA-875d2b47,VA,VDOT_Habitat_Final_Viewer/SpeciesHabitat,service,https://cmap22.vims.edu/arcgis/rest/services/VDOT_Habitat_Final_Viewer/SpeciesHabitat/MapServer
+VA-311bc237,VA,VDOT_Habitat_Final_Viewer/SpeciesHabitatLayers_Simplified,service,https://cmap22.vims.edu/arcgis/rest/services/VDOT_Habitat_Final_Viewer/SpeciesHabitatLayers_Simplified/MapServer
+VA-7ba2f507,VA,VDOT_Habitat_Final_Viewer/SpeciesHabitatsAug282024,service,https://cmap22.vims.edu/arcgis/rest/services/VDOT_Habitat_Final_Viewer/SpeciesHabitatsAug282024/MapServer
+VA-aef65768,VA,VDOT_Habitat_Final_Viewer/VDOTHabitatViewerLayers,service,https://cmap22.vims.edu/arcgis/rest/services/VDOT_Habitat_Final_Viewer/VDOTHabitatViewerLayers/MapServer
+VA-65746f81,VA,VDOT_Habitat_Final_Viewer/VDOTViewer_June272024_layers,service,https://cmap22.vims.edu/arcgis/rest/services/VDOT_Habitat_Final_Viewer/VDOTViewer_June272024_layers/MapServer
+VA-e156ee8a,VA,VDOT_Habitat_Final_Viewer/VDOT_Habitat_Viewer_Layers,service,https://cmap22.vims.edu/arcgis/rest/services/VDOT_Habitat_Final_Viewer/VDOT_Habitat_Viewer_Layers/MapServer
+VA-848bb0f0,VA,WAPapp/HUC12_PrioritySpecies,service,https://services.dwr.virginia.gov/arcgis/rest/services/WAPapp/HUC12_PrioritySpecies/FeatureServer
+VT-32359355,VT,Sea Lamprey (Petromyzon marinus),item,https://www.arcgis.com/home/item.html?id=09d7a37e89f642908f52237a1b683579
+WA-bf6f9bae,WA,ADS/eimmap,service,https://gis.ecology.wa.gov/serverext/rest/services/ADS/eimmap/MapServer
+WA-b9a9787c,WA,Aquatics/WRAP_Scoring,service,https://gis.dnr.wa.gov/site3/rest/services/Aquatics/WRAP_Scoring/MapServer
+WA-bb3c8d61,WA,Bull Trout,item,https://www.arcgis.com/home/item.html?id=18ab1a8ebe374f119d30538acd50feec
+WA-52fceb56,WA,Chinook Salmon,item,https://www.arcgis.com/home/item.html?id=cee12634cc8347298e2f5fda4c0e3b57
+WA-540dfc99,WA,Chum Salmon,item,https://www.arcgis.com/home/item.html?id=2b7d6d2d09454e2584bbe5332c39e608
+WA-bc6bac74,WA,Coho Salmon,item,https://www.arcgis.com/home/item.html?id=96d72dcedbdd4458a3a7eb2a2f00fa70
+WA-956c09f2,WA,FP_Projects/MajorFishingArea,service,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/FP_Projects/MajorFishingArea/MapServer
+WA-2addeead,WA,FP_Projects/SWIFD,service,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/FP_Projects/SWIFD/MapServer
+WA-0daf6749,WA,Fish Distribution - Streamnet,item,https://www.arcgis.com/home/item.html?id=948ebb44ae9b4da99b8c4568631aa8bf
+WA-1d4561f6,WA,NWACP7 Rail Bridges ESA,item,https://www.arcgis.com/home/item.html?id=278150b1ce784456acf2ec0aefd72213
+WA-14ef23fe,WA,Pink Salmon,item,https://www.arcgis.com/home/item.html?id=225df5234ec44de58d4bf1413be5d505
+WA-6f4803cf,WA,SalmonChinook_SnakeRiverfallrunESU_19931228,item,https://www.arcgis.com/home/item.html?id=480de8f1a4b848939af0e01e1ae81bb8
+WA-8982557b,WA,SalmonCoho_LowerColumbiaRiverESU_20160224,item,https://www.arcgis.com/home/item.html?id=494713c4ce42410095200a5c263b22dd
+WA-1b3529ed,WA,Sockeye Salmon,item,https://www.arcgis.com/home/item.html?id=00f23a25b5d744d6b147c7bcc7e19ddb
+WA-1a376908,WA,State-Wide Integrated Fish Distribution (SWIFD) [WA DFW],service,http://gispublic.dfw.wa.gov/arcgis/rest/services/MapServices/SWIFD/MapServer
+WV-2558b969,WV,Native aquatic species rarity index,service,https://services.arcgis.com/cJ9YHowT8TU7DUyn/arcgis/rest/services/Nativeaquaticspeciesrarityindex/FeatureServer
+WV-dfa02101,WV,Native aquatic species richness,service,https://services.arcgis.com/cJ9YHowT8TU7DUyn/arcgis/rest/services/Nativeaquaticspeciesrichness/FeatureServer
+WV-4b7341e3,WV,Native aquatic species vulnerability index,service,https://services.arcgis.com/cJ9YHowT8TU7DUyn/arcgis/rest/services/Nativeaquaticspeciesvulnerabilityindex/FeatureServer
+WV-d24f4665,WV,Non-native aquatic species richness - animals,service,https://services.arcgis.com/cJ9YHowT8TU7DUyn/arcgis/rest/services/Non_nativeaquaticspeciesrichness_animals/FeatureServer
+WV-9b36e809,WV,Number of at-risk aquatic animal species observed,service,https://services.arcgis.com/cJ9YHowT8TU7DUyn/arcgis/rest/services/Numberofat_riskaquaticanimalspeciesobserved/FeatureServer
+WV-c6d66e80,WV,Number of vulnerable native aquatic species based on IUCN range,service,https://services.arcgis.com/cJ9YHowT8TU7DUyn/arcgis/rest/services/NumberofvulnerablenativeaquaticspeciesbasedonIUCNrange/FeatureServer
+WV-bf7f3cd1,WV,Stream length impaired by nuisance species (km),service,https://services.arcgis.com/cJ9YHowT8TU7DUyn/arcgis/rest/services/Streamlengthimpairedbynuisancespecies_km_/FeatureServer
+WV-9ea9c0ab,WV,Total number of observed at-risk aquatic plant and animal species,service,https://services.arcgis.com/cJ9YHowT8TU7DUyn/arcgis/rest/services/Totalnumberofobservedat_riskaquaticplantandanimalspecies/FeatureServer
+WY-537a6614,WY,Modification of The Wyoming Game and Fish Department’s System For Clas,sb,https://www.sciencebase.gov/catalog/item/4f4e4b32e4b07f02db6b4a46
+CA-4822af19,CA,CNDDB (California Natural Diversity Database) rare fish occurrences (f,doc,https://wildlife.ca.gov/Data/CNDDB
+CA-6d5bce34,CA,"California golden trout genetics (CDFW 2021 technical report, unpublis",doc,https://wildlife.ca.gov/Conservation/Fishes/California-Golden-Trout
+GA-406a43d8,GA,Georgia Trout Slam submissions (angler catch records),layer,https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/Trout_Slam__view/FeatureServer/1
+ID-c7179596,ID,Idaho_Fishing_Seasons_and_Rules GIS service (rules as map layers),service,https://gisportal-idfg.idaho.gov/hosting/rest/services/Fisheries/Idaho_Fishing_Seasons_and_Rules/FeatureServer
+NC-5778e908,NC,EBCI Code of Ordinances ch. 113 fishing rules and 2026 law changes (ef,doc,https://fishcherokee.com/about/rules-regs/
+NC-a9036764,NC,"Inland Fishing, Hunting and Trapping Regulations Digest: mountain trou",doc,https://www.eregulations.com/northcarolina/fishing/general-mountain-trout-regulations
+NC-126e42c9,NC,N.C. Trout Management Plan (2013) and trout signs guide,doc,https://www.ncwildlife.gov/media/3082/download
+NC-cdf0512c,NC,"NCWRC species pages (brook, brown, rainbow trout)",doc,https://www.ncwildlife.gov/species/brook-trout
+NY-f738ddab,NY,DECinfo Locator 'Additional Regulations Apply' reaches,layer,https://gisservices.dec.ny.gov/arcgis/rest/services/dil/dil_water_activities/MapServer/1
+NY-a0c49487,NY,DECinfo Locator 'Inland Trout Stream Fishing' (DEC server copy with SP,layer,https://gisservices.dec.ny.gov/arcgis/rest/services/dil/dil_water_activities/MapServer/0
+NY-d4635022,NY,Inland Trout Stream Fishing: categorized trout stream reaches (2020 Tr,layer,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/ArcGIS/rest/services/Inland_Trout_Stream_Fishing/FeatureServer/0
+OR-c9823862,OR,"Rare species element occurrences (incl. bull trout, Oregon chub, lampr",doc,https://inr.oregonstate.edu/orbic
+SC-73bb5ef2,SC,"SCDNR secured folders: Species_Modelling, FishHatcheries, WaterAccess,",doc,https://arcweb.dnr.sc.gov/server/rest/services
+US-6eb5f67d,US,FishAngler angler catch reports,doc,https://fishangler.com/
+US-c3872104,US,Fishbrain angler catch reports,doc,https://fishbrain.com/
+US-cad3503d,US,"Interior Redband Trout range-wide status assessment (2012, update 2016",doc,https://app.streamnet.org/datastore_search_classic.cfm
+US-9b23aecb,US,NatureServe Explorer: fish species with global and state ranks (S-rank,doc,https://explorer.natureserve.org/api/data/speciesSearch
+US-44b5e754,US,"Yellowstone Cutthroat Trout Assessment Data 2025: current, conservatio",layer,https://fwp-gis.mt.gov/arcgis/rest/services/fish/yctStatus/MapServer/5
+WA-731150fe,WA,"Fish Washington mobile app: up-to-date rules (limits, gear, seasons, e",doc,https://wdfw.wa.gov/fishing/regulations/app
+WA-fcd3dfdd,WA,Priority Habitats and Species sensitive data (full-resolution PHS poin,doc,https://wdfw.wa.gov/species-habitats/at-risk/phs
+CA-00b99702,CA,Basin Plan beneficial uses: SPWN (spawning) and MIGR (migration) lines,layer,https://gispublic.waterboards.ca.gov/portalserver/rest/services/Hosted/Merged_BPMP_SPWN/FeatureServer/0
+CA-0a2845f9,CA,Designated Heritage and Wild Trout Waters - CDFW [ds1356],layer,https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds1356_fpu/FeatureServer/0
+CA-7a18602d,CA,HWT Program Data: Designated_Waters (HWT_Project_Map_WFL1 layer 15),layer,https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/HWT_Project_Map_WFL1/FeatureServer/15
+CA-26e9df9e,CA,Protected Spawning Areas - Fish and Game Code 1505 [ds647],layer,https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds647_fnu/FeatureServer/0
+CA-460cc5e6,CA,regLinkFishing: mapped inland sport-fishing regulations (special-regul,service,https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/regLinkFishing/FeatureServer
+CA-242b3c1b,CA,Freshwater biodiversity data from environmental DNA (eDNA) metabarcodi,doc,https://data.cnra.ca.gov/dataset/freshwater-biodiversity-data-from-environmental-dna-edna-metabarcoding-raw-sequence-r-2019-2021
+CA-e2601103,CA,Museum fish specimen records for California,doc,https://api.gbif.org/v1/occurrence/search?country=US&stateProvince=California&classKey=204
+CA-1c1d1f30,CA,Stream Habitat Reach Summary - Russian River (ds77),item,https://www.arcgis.com/home/item.html?id=f20f856f7ddb4db384e6ef21373552ff
+CA-9dc9d1b2,CA,Stream Habitat Reach Summary - South Coast (ds768),item,https://www.arcgis.com/home/item.html?id=77809e16f26847b7874e762f6562df6e
+CA-19c186bc,CA,"USFWS Juvenile White Sturgeon Monitoring, San Joaquin River, 2016-2017",doc,https://data.cnra.ca.gov/dataset/usfws-juvenile-white-sturgeon-monitoring-san-joaquin-river-2016-2017
+CA-633e27f0,CA,"USFWS Larval White Sturgeon Monitoring, San Joaquin River, 2013-2017",doc,https://data.cnra.ca.gov/dataset/usfws-larval-white-sturgeon-monitoring-san-joaquin-river-2013-2017
+CA-ea0d79a3,CA,"USFWS White Sturgeon Egg Monitoring, San Joaquin River, 2011-2018",doc,https://data.cnra.ca.gov/dataset/usfws-white-sturgeon-egg-monitoring-san-joaquin-river-2011-2018
+CT-0c0c5ee3,CT,Aquifer Protection Areas Set,service,https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/Aquifer_Protection_Areas/FeatureServer
+CT-334d76a9,CT,AtlanticSalmon (broodstock Atlantic salmon stocked sections) and Atlan,layer,https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/AtlanticSalmon/FeatureServer/0
+CT-4c01d8f9,CT,Nationwide Rivers Inventory (NRI): free-flowing river segments with ou,service,https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/Nationwide_Rivers_Inventory_Official/FeatureServer
+CT-8dc215b8,CT,"Wildlife Action Plan Conservation Opportunity Areas 2025 (Protect, Par",service,https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/Wildlife_Action_Plan_Conservation_Opportunity_Areas_Set/FeatureServer
+CT-6ec0440f,CT,Freshwater Mussel review areas,layer,https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/FreshwaterMusselReviewArea/FeatureServer/0
+CT-6c2f67c9,CT,National Fish Habitat Action Plan (NFHAP) 2010 HCI Scores and Human Di,sb,https://www.sciencebase.gov/catalog/item/5576e98be4b032353cb76d61
+DE-d9ae8c0c,DE,Hydrology/DE_NCCO_WRPA,service,https://enterprise.firstmap.delaware.gov/arcgis/rest/services/Hydrology/DE_NCCO_WRPA/FeatureServer
+GA-d4ff128b,GA,"Designated uses on NHD streams (2019 triennial review, 2022 update): P",layer,https://services1.arcgis.com/p0dLjwtOaJHU8zq2/arcgis/rest/services/GA_Uses_NHD_Streams_Beaches_2019TR_08312022/FeatureServer/0
+GA-31f40b71,GA,Georgia Trout Streams: Non_Trout_Stream layer,layer,https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/Georgia_Trout_Streams_Public_Download_All_Layers/FeatureServer/2
+GA-bc3935a9,GA,Georgia Trout Streams: Special_Regulations and Heavily_Stocked layers,layer,https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/Georgia_Trout_Streams_Public_Download_All_Layers/FeatureServer/3
+GA-c0df51c7,GA,Georgia Trout Streams: Trout_Stream layer (designated trout water),layer,https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/Georgia_Trout_Streams_Public_Download_All_Layers/FeatureServer/1
+GA-537d1f2c,GA,Georgia trout regulations (eRegulations/Sport Fishing Regulations) and,doc,https://georgiawildlife.com/fishing/angler-resources
+GA-217b1af7,GA,geos_map,service,https://services1.arcgis.com/p0dLjwtOaJHU8zq2/arcgis/rest/services/geos_map/FeatureServer
+GA-b86b65b2,GA,Anadromous Fish Habitat waters of Georgia,service,https://services3.arcgis.com/r9yUQy2Mlp8XERvO/arcgis/rest/services/Anadromous_Fish_Habitat/FeatureServer
+GA-74e2cb7b,GA,GA_SARP_Flowline_with_Core_Classes,service,https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/GA_SARP_Flowline_with_Core_Classes/FeatureServer
+GA-62b1ca45,GA,Known and prospective rocky shoal locations in three rivers in Georgia,zenodo,https://zenodo.org/records/8193246
+GA-ef415176,GA,Record fish layer,service,https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/Record_Fish/FeatureServer
+GA-c1155611,GA,UmbrellaSpecies_Statewide and SWAP_2025_Priority_Watersheds layers,service,https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/SWAP_2025_Priority_Watersheds/FeatureServer
+GA-9d0e4c6e,GA,Zebra_Mussels_view monitoring brick locations (USACE Mobile),service,https://services2.arcgis.com/sdTb0lsRURdKFejG/arcgis/rest/services/Zebra_Mussels_view/FeatureServer
+GA-2cdc7a48,GA,"eDNA metabarcoding for freshwater mussels, Flint River and Spring Cree",doc,https://data.usgs.gov/datacatalog/data/USGS:63cb0c1bd34e06fef14f403b
+ID-f9d4fb35,ID,BLM ID BaseData / Miscellaneous fire layers with Wild and Scenic River,service,https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/BLM_ID_Miscellaneous_v2/FeatureServer
+ID-f42936bd,ID,"Forest Plan Wild and Scenic eligibility studies (Boise, Payette, Sawto",doc,https://www.fs.usda.gov/media/112024
+ID-648b871f,ID,"Idaho Roadless Rule areas (EDW_InventoriedRoadlessAreas2008Id_01), wit",service,https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_InventoriedRoadlessAreas2008Id_01/MapServer
+ID-2b88856f,ID,Minimum Lake Level (state-protected lakes),service,https://gis.idwr.idaho.gov/hosting/rest/services/Regulatory/MinimumLakeLevel/MapServer
+ID-a01d302f,ID,Minimum Stream Flow Points (state-protected waters),service,https://gis.idwr.idaho.gov/hosting/rest/services/Regulatory/MinimumStreamFlowPoints/MapServer
+ID-7333791b,ID,"Minimum Stream Flow lines (state-protected waters, MinimumStreamFlow M",service,https://gis.idwr.idaho.gov/hosting/rest/services/Regulatory/MinimumStreamFlow/MapServer
+ID-4c399172,ID,Portal/Navigable_Waters,service,https://gis1.idl.idaho.gov/arcgis/rest/services/Portal/Navigable_Waters/FeatureServer
+ID-635ec285,ID,RMPC Fishing Regulation River Areas,service,https://gis.psmfc.org/server/rest/services/RMPC/v01_B_Fishing_Regulation_Locations/FeatureServer
+ID-afb36847,ID,Water Quality Standards: designated beneficial uses per water body (co,doc,https://adminrules.idaho.gov/rules/2021%20Archive/58/580102.pdf
+ID-59565ef3,ID,Wild and Scenic Watersheds (instream water right stipulation areas),service,https://gis.idwr.idaho.gov/hosting/rest/services/Regulatory/WildAndScenicWatersheds/MapServer
+ID-e813f5d8,ID,Fish_Dist layer 13: Yellowstone cutthroat trout distribution,layer,https://gis.psmfc.org/server/rest/services/StreamNet/Fish_Dist/MapServer/13
+ID-6e470ff3,ID,TribalFishingSites service (31 in-lieu and treaty fishing access sites,service,https://services.arcgis.com/IYrj3otxNjPsrTRD/ArcGIS/rest/services/TribalFishingSites/FeatureServer
+MA-7b6802f1,MA,MA Stream Temperature and Thermal Habitat - Baseline (By thermal class,item,https://www.arcgis.com/home/item.html?id=1c506e91e1234c88b4cd6c0de9737ed2
+MA-5041ce97,MA,MA Stream Temperature and Thermal Habitat - 2090 Predictions (By therm,service,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/MA_Stream_Temperature_and_Thermal_Habitat_-_2090_Predictions_(By_thermal_class)_/FeatureServer
+MA-43aaefaf,MA,Planning Waterbody Search,service,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Planning_Waterbody_Search/FeatureServer
+MA-80ba6364,MA,Spring_Salamander_Biomap2,item,https://www.arcgis.com/home/item.html?id=75df23c1578a45b0b014ddf7cb669f47
+MD-9409bf97,MD,Biota/MD_LivingResources,service,https://mdgeodata.md.gov/imap/rest/services/Biota/MD_LivingResources/MapServer
+MD-697be862,MD,Bog protected streams and buffers (Environment_OpenData layers 0-3),layer,https://gis.aacounty.org/arcgis/rest/services/OpenData/Environment_OpenData/MapServer/3
+MD-e05c9d33,MD,"Designated and existing use classes (Use I/III/IV, -P) for rivers and ",layer,https://mde.geodata.md.gov/mdedata/rest/services/WSA_Water_Quality/MD_UseClasses/MapServer/1
+MD-5620d07e,MD,FreeFishingAreas,item,https://www.arcgis.com/home/item.html?id=b1c06d168e4847549f47165482d11880
+MD-75328020,MD,Maryland Scenic and Wild Rivers program map and Scenic River plans,doc,https://dnr.maryland.gov/land/Pages/Stewardship/Scenic-and-Wild-Rivers-Map.aspx
+MD-ff952952,MD,Montgomery County Special Protection Areas,service,https://montgomeryplans.org/server9/rest/services/Overlays/Special_Protection_Areas/FeatureServer
+NC-d2f302ec,NC,NCDOTApp_ESM/NCDOT_WRCPMTWImpoundments,service,https://gis11.services.ncdot.gov/arcgis/rest/services/NCDOTApp_ESM/NCDOT_WRCPMTWImpoundments/MapServer
+NC-04436517,NC,North Carolina Trout Resource Protection Watersheds (HUC12),layer,https://services2.arcgis.com/kCu40SDxsCGcuUWO/arcgis/rest/services/NCWRC_Trout_Watersheds/FeatureServer/0
+NJ-1eed0e0b,NJ,Brook Trout Conservation Zone,layer,https://services1.arcgis.com/QWdNfRs7lkPq4g4Q/arcgis/rest/services/Brook_Trout_Conservation_Zone/FeatureServer/5
+NJ-6b53e694,NJ,Freshwater Fishing Regulation Streams and Waterbodies (with regulation,service,https://services1.arcgis.com/QWdNfRs7lkPq4g4Q/arcgis/rest/services/Freshwater_Fishing_Regulation_Streams/FeatureServer
+NJ-19b00e3d,NJ,Delaware River Basin FishData (fish distribution for passage tool),service,https://services.arcgis.com/F7DSX1DSNSiWmOqh/arcgis/rest/services/FishData/FeatureServer
+NJ-90c67590,NJ,Fish Index of Biotic Integrity Sample Locations (point layer 104) and ,service,https://services1.arcgis.com/QWdNfRs7lkPq4g4Q/arcgis/rest/services/Fish_Index_of_Biotic_Integrity_Sample_Locations/FeatureServer
+NJ-6781c80e,NJ,Fish Ladders in New Jersey,service,https://services1.arcgis.com/QWdNfRs7lkPq4g4Q/arcgis/rest/services/Fish_Ladders/FeatureServer
+NJ-6997f875,NJ,NJ Freshwater Fishing Regulations application stream layer (Envr_admin,service,https://services1.arcgis.com/QWdNfRs7lkPq4g4Q/arcgis/rest/services/Envr_admin_DFW_regfish_stream_gen/FeatureServer
+NJ-ca7f1881,NJ,Qualitative and quantitative surveys of native freshwater mussels in t,doc,https://catalog.data.gov/dataset/qualitative-and-quantitative-surveys-of-native-freshwater-mussels-in-the-upper-a-2000-2002
+NY-59e3a2c1,NY,"Border waters special regulations (upper Delaware River, Lake Champlai",doc,https://dec.ny.gov/things-to-do/freshwater-fishing/regulations/border-waters-special-regulations
+NY-1bb1b736,NY,"Great Lakes and Finger Lakes tributary special regulations (C&R, fly-f",doc,https://dec.ny.gov/things-to-do/freshwater-fishing/regulations/great-lakes-tributaries
+NY-e75ef4f0,NY,Pending Trout Waterbody Reclassifications (petitioned T/TS upgrades),layer,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/ArcGIS/rest/services/Pending_Trout_Waterbody_Reclassifications/FeatureServer/0
+NY-6a491b59,NY,"Water Quality Classifications (Polygon): T/TS lakes, ponds and wide ri",layer,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/ArcGIS/rest/services/Water_Quality_Classifications/FeatureServer/2
+NY-8b06f0c8,NY,2023 River Herring and Eel Survey - Westchester,service,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/service_96b9c2e8ff6e4d128e550499dfae3093/FeatureServer
+NY-3d832205,NY,Pending Trout Waterbody Reclassifications,item,https://www.arcgis.com/home/item.html?id=974ca96136404eb19abe1c586e13182d
+NY-ed7a7482,NY,Recommended Fishing Rivers and Streams (data.ny.gov jcxg-7gnm),doc,https://data.ny.gov/Recreation/Recommended-Fishing-Rivers-And-Streams/jcxg-7gnm
+OR-41330d55,OR,Essential Salmonid Habitat (Esh 1996-2025 map services),service,https://maps.dsl.state.or.us/arcgis/rest/services/Esh1996_2025/MapServer
+OR-0bd1ed68,OR,Newly Identified Resident Trout Spawning Habitat (2026-08-25: newly id,layer,https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/Newly_Identified_Resident_Trout_Habitat/FeatureServer/0
+OR-b4d0952c,OR,OPRD State Scenic Waterway Course (centerlines of ORS 390 designated r,layer,https://maps.dsl.state.or.us/arcgis/rest/services/Hosted/OPRD_State_Scenic_Waterway_Course/FeatureServer/0
+OR-9ac7a1ff,OR,Oregon's Greatest Wetlands (2015),service,https://services1.arcgis.com/CD5mKowwN6nIaqd8/arcgis/rest/services/project_orwap_sfam_or_oregons_greatest_wetlands_2015/FeatureServer
+PA-a03bec04,PA,Chapter 93 Designated Use Streams (and Existing Use): HQ/EV/CWF/TSF/WW,layer,https://gis.dep.pa.gov/depgisprd/rest/services/DesignatedUseStreams_CH93/MapServer/0
+PA-e5e325e7,PA,Chapter 93 Existing Use streams (HQ/EV existing uses),layer,https://gis.dep.pa.gov/depgisprd/rest/services/Surface_Existing/MapServer/0
+PA-fcf4c29a,PA,"Class A Wild Trout Streams, PFBC's own layer (County_Guide_SQL_MSL/6 a",layer,https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/County_Guide_SQL_MSL/MapServer/6
+PA-16ba1d27,PA,Class A4 rulemaking 7-583: Chapter 93 redesignation of 98 streams to H,doc,https://files.dep.state.pa.us/PublicParticipation/Public%20Participation%20Center/PubPartCenterPortalFiles/Environmental%20Quality%20Board/2026/Mar_10_2026/March%2010
+PA-3ff9477b,PA,Stream Sections that Support Wild Trout Production - With Tributaries ,doc,https://www.pasda.psu.edu/uci/DataSummary.aspx?dataset=979
+PA-0505a895,PA,Wilderness Trout Streams (PFBC WildernessTroutStreams; DCNR copy),layer,https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/WildernessTroutStreams/MapServer/0
+PA-a7e4bce8,PA,EBTJV brook trout catchment assessment (PASDA 2226-2233),doc,https://www.pasda.psu.edu/uci/DataSummary.aspx?dataset=2233
+PA-4c7e7d25,PA,Pennsylvania Fish Species Occurrence Database 1975-1995 (pfbc-pafish.z,doc,https://www.pasda.psu.edu/uci/DataSummary.aspx?dataset=83
+SC-3b5deedc,SC,"SC Water Classifications (R.61-69): trout classes TN (natural), TPGT (",layer,https://gis.des.sc.gov/gisserver/rest/services/water/Water_Classifications/MapServer/0
+SC-3db1e0b7,SC,SCOR_Priority_Model,item,https://utility.arcgis.com/usrsvcs/servers/7e9a5d2e693a4e1ba832c73510a77309/rest/services/Species_Modelling/SCOR_Priority_Model/ImageServer
+SC-918d1042,SC,SturgeonAtlantic_AtlanticSubspecies_SouthAtlanticDPS_20170817,item,https://www.arcgis.com/home/item.html?id=535ce5270fa744e5ae3aeda1f97a4e4a
+SC-02a2495b,SC,water/AdoptAStream,service,https://gis.des.sc.gov/gisserver/rest/services/water/AdoptAStream/MapServer
+TN-5d940ba2,TN,Tailwater_Trout (stocked trout tailwater reaches and reservoirs),service,https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services/Tailwater_Trout/FeatureServer
+TN-76f1c929,TN,iNaturalist research-grade fish observations (api.inaturalist.org/v1/o,doc,https://api.inaturalist.org/v1/observations
+US-4f475e38,US,National Wild and Scenic River line segments with classification and O,layer,https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_WildScenicRiverSegments_01/MapServer/1
+US-bbf983fa,US,Aquatic eDNAtlas East (RMRSAWAE_Aquatic_eDNAtlas_East and _East_Plains,service,https://apps.fs.usda.gov/fsgisx02/rest/services/rmrs/RMRSAWAE_Aquatic_eDNAtlas_East/MapServer
+US-c847d395,US,"Aquatic eDNAtlas: eDNA species results, West + national (RMRSAWAE_Aqua",service,https://apps.fs.usda.gov/fsgisx02/rest/services/rmrs/RMRSAWAE_Aquatic_eDNAtlas_01/MapServer
+US-bb6c56e1,US,"GBIF fish occurrence records, all species and all datasets (occurrence",doc,https://api.gbif.org/v1/occurrence/search?phylumKey=44&country=US
+VA-29bada4e,VA,DWR_Cold_Water_Stream_Survey_Trout_Streams (HUB_Layers; copy Public/Co,layer,https://services.dwr.virginia.gov/arcgis/rest/services/HUB_Layers/DWR_Cold_Water_Stream_Survey_Trout_Streams/FeatureServer/0
+VA-de62f82b,VA,Scenic Rivers (updated),service,https://services1.arcgis.com/PxUNqSbaWFvFgHnJ/arcgis/rest/services/SCENIC_RIVERS_UPDATED/FeatureServer
+VA-1753727c,VA,Water Quality Standards trout waters: 'Trout (WQS Streams and Rivers)',layer,https://apps.deq.virginia.gov/arcgis/rest/services/public/EDMA/MapServer/182
+VA-ced63ee0,VA,"Benthic macroinvertebrate, fish and physical habitat data for selected",doc,https://www.usgs.gov/data/benthic-macroinvertebrate-fish-and-physical-habitat-data-selected-streams-reston-va
+VA-d6127b31,VA,Fish communities in streams of the Maryland-Washington DC-Virginia dev,doc,https://www.usgs.gov/data/fish-communities-streams-maryland-washington-dc-virginia-developed-piedmont-2024
+VA-ddee705d,VA,"James spinymussel, Clinch/Powell and Holston focus areas (HUC layers)",service,https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/James_Spinymussel_Focus_Area/FeatureServer
+VA-344818b4,VA,"Metabarcoding data on the fish community of Tuckahoe Creek, James Rive",doc,https://www.usgs.gov/data/metabarcoding-data-fish-community-within-tuckahoe-creek-a-tributary-james-river-virginia-usa
+VA-342cd485,VA,Observed_Species_Of_Fish points (fish observations with waterbody and ,layer,https://services1.arcgis.com/PxUNqSbaWFvFgHnJ/arcgis/rest/services/Observed_Species_Of_Fish/FeatureServer/0
+VA-c40923a7,VA,Rusty crayfish records and approximate native range,service,https://services1.arcgis.com/PxUNqSbaWFvFgHnJ/arcgis/rest/services/Rusty_Crayfish_/FeatureServer
+VA-5748a31a,VA,SHEN-UVA 1995 Staunton River flood study data package 1997-2000 (refer,doc,https://irma.nps.gov/DataStore/Reference/Profile/2307574
+VA-180f0a51,VA,Summary of Stream Inventories on the Mount Rogers National Recreation ,doc,https://research.fs.usda.gov/srs/understory/summary-stream-inventories-mount-rogers-national-recreation-area-george-washington
+VA-9536db81,VA,VDOT_Habitat_Final_Viewer/VDOTViewer_Republish,service,https://cmap22.vims.edu/arcgis/rest/services/VDOT_Habitat_Final_Viewer/VDOTViewer_Republish/MapServer
+VT-9119a5ba,VT,ANR Atlas layer 46: Restricted Stream/River (baitfish 'Black-list Wate,layer,https://anrmaps.vermont.gov/arcgis/rest/services/map_services/MAP_ANR_ANRATLASFISHWILDLIFE_WM_NOCACHE/MapServer/46
+VT-f060b127,VT,Baitfish Zones and Black-list Waters web map,item,https://www.arcgis.com/home/item.html?id=629bdbd43d2a427cb047689746f3b066
+VT-38ce134a,VT,Special Regulation Stream/River (ANR Atlas 31; Open Data 170/177) + pe,layer,https://anrmaps.vermont.gov/arcgis/rest/services/map_services/MAP_ANR_ANRATLASFISHWILDLIFE_WM_NOCACHE/MapServer/31
+VT-a291cb00,VT,"Test water designations (Deerfield River 2020-2025, Chittenden Reservo",doc,https://vtfishandwildlife.com/fish/fishing-regulations
+VT-6c447ae3,VT,Aquatic Nuisance Species Points,service,https://services5.arcgis.com/Uzks6LSde6r23wwG/arcgis/rest/services/Aquatic_Nuisance_Species_Points_view/FeatureServer
+VT-bab5c79c,VT,Baitfish zones and black-list waters (rivers and lakes listed for inva,service,https://services5.arcgis.com/Uzks6LSde6r23wwG/arcgis/rest/services/BaitfishZonesBlacklistH2Os/FeatureServer
+VT-464866a3,VT,Biological and chemical surveys of Lye Brook surface waters: fish (Lye,doc,https://uvm.edu/femc/data/archive/project/biological-chemical-surveys-lye-brook-surface-waters/dataset/lye-brook-fish/eml
+VT-a86af8f3,VT,Brook Trout Waters (ANR Atlas layer 49): catchments with state-reviewe,layer,https://anrmaps.vermont.gov/arcgis/rest/services/map_services/MAP_ANR_ANRATLASFISHWILDLIFE_WM_NOCACHE/MapServer/49
+VT-5cab096a,VT,Connecticut River Watershed Sea Lamprey Nest Survey (survey sections w,service,https://services1.arcgis.com/gGHDlz6USftL5Pau/arcgis/rest/services/service_86d5dd9cc9dd460b89e691e197eab85a/FeatureServer
+VT-ee15e3e2,VT,Fish Assessment points (ANR Atlas watershed layer 5),layer,https://anrmaps.vermont.gov/arcgis/rest/services/map_services/MAP_ANR_ANRATLASWATERSHEDMANAGEMENT_WM_NOCACHE/MapServer/5
+VT-818ebe5a,VT,LC_zeb_monitor_sites: Lake Champlain zebra mussel monitoring stations,service,https://services.arcgis.com/6PlwRVjhNvRFkKtA/arcgis/rest/services/LC_zeb_monitor_sites/FeatureServer
+VT-92a80d67,VT,Lake Champlain Fish Community Monitoring final report L-2019-104 (2025,doc,https://neiwpcc.org/wp-content/uploads/2025/10/Lake-Champlain-Fish-Community-Monitoring-L-2019-104-Final-Report.pdf
+VT-428d61a5,VT,National Fish Habitat Action Plan (NFHAP) 2010 HCI Scores and Human Di,sb,https://www.sciencebase.gov/catalog/item/55770c8ce4b032353cb8d0c4
+VT-2a6106a7,VT,Vermont Conservation Design: Important Aquatic Habitats (and rare/unco,layer,https://anrmaps.vermont.gov/arcgis/rest/services/EGC_Services/MAP_ANR_VCDSPECIESCOMMUNITYSCALE_WM_NOCACHE/MapServer/2
+VT-c3e10841,VT,West River electrofishing: VFWD sampling locations 2011-2024 with fish,service,https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/West_River_Electrofishing_Locations_WFL1/FeatureServer
+VT-df72aefa,VT,White River Partnership Vermont Crayfish Records (GBIF dataset d422028,doc,https://www.gbif.org/dataset/d422028c-43cd-44af-8e8c-d3cf11dfe14c
+WA-53a03b87,WA,State of Oregon and Washington priority lower Columbia tributaries for,layer,https://services6.arcgis.com/g8SXAozbYSngoxcz/arcgis/rest/services/OR_WA_priority_tributaries/FeatureServer/0
+WA-63df08d4,WA,Beaver intrinsic potential dam analogs (Chehalis),service,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/HP_Projects/ASRP_BeaverIntrinsicPotential_BeaverDamAnalog/MapServer
+WA-42e1f3ab,WA,Duckabush Juveniles,doc,https://data.wa.gov/d/cst7-n7us
+WA-e81ef719,WA,Off Channel Habitat Sites (WDFW),service,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/ApplicationServices/OffChannelSites/MapServer
+WA-30bdca6c,WA,Rivers containing salmon (tribal merge),item,https://www.arcgis.com/home/item.html?id=7713fb18061b4360bd352a32905dd482
+WA-36d276cd,WA,SWAP/SWAP2025_Species_Habitat_GeneralizedReference,service,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/SWAP/SWAP2025_Species_Habitat_GeneralizedReference/MapServer
+WA-e316eb8c,WA,SWAP/SWAP2025_Species_RangeHUC10_GeneralizedReference,service,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/SWAP/SWAP2025_Species_RangeHUC10_GeneralizedReference/MapServer
+WA-df9fa303,WA,SWAP2025_Species_Habitat,service,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/SWAP2025_Species_Habitat/MapServer
+WA-6f048865,WA,SWIFD Statewide Washington Integrated Fish Distribution (MapServices/S,layer,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/MapServices/SWIFD/MapServer/0
+WA-3d24bad6,WA,The NorWeST Regional Stream Temperature Model for Mapping Thermal Habi,sb,https://www.sciencebase.gov/catalog/item/52015a07e4b009d47a4c2507
+WA-bada0dd7,WA,Upper Yakima Bull Trout,item,https://www.arcgis.com/home/item.html?id=6c0172995680469491b0a59833e6f181
+WA-78b30018,WA,Upper_Yakima_Summer_Steelhead,item,https://www.arcgis.com/home/item.html?id=45568f8e22bd4695ad429e7e9176ced8
+WA-d92bf91f,WA,WDFW - Salmonid Population Indicators Database (SPI) Metrics and Indic,doc,https://data.wa.gov/d/x25s-cxg8
+WA-1558c605,WA,"WDFW Creel Analysis data (catch, interview, water bodies, summary coun",doc,https://data.wa.gov/Natural-Resources-Environment/WDFW-Creel-Analysis-Catch/6y4e-8ftk
+WA-c9292ce2,WA,WDFW Fish passage barrier,item,https://www.arcgis.com/home/item.html?id=57356399183747849c2c6bc6771d76b5
+WA-d561994f,WA,WDFW Priority Habitats & Species,item,https://www.arcgis.com/home/item.html?id=14c41e44c97e4f54863e32892479a6bb
+WA-361bca8a,WA,WDFW Spawning Ground Surveys,doc,https://data.wa.gov/Natural-Resources-Environment/WDFW-Spawning-Ground-Surveys/97am-y7xm
+WA-b94b100a,WA,WDFW- Juvenile Population Abundance,doc,https://data.wa.gov/d/cqra-s74n
+WA-d74fdd58,WA,Washington 2015 State Wildlife Action Plan Species of Greatest Conserv,sb,https://www.sciencebase.gov/catalog/item/57967529e4b021cadec812ff
+WV-5d264005,WV,"Designated Trout Use Streams (Category B2 trout waters, 47CSR2), 2025-",layer,https://tagis.dep.wv.gov/arcgis/rest/services/WVDEP_enterprise/watershed_assessment/MapServer/21
+WV-7108d278,WV,"Tier 3 streams (antidegradation Tier 3 review layer, 2024-02-13: trout",layer,https://tagis.dep.wv.gov/arcgis/rest/services/WVDEP_enterprise/watershed_assessment/MapServer/16
+WV-aa5467cf,WV,WVDNR NHD Trout Distribution,service,https://services6.arcgis.com/cGI8zn9Oo7U9dF6z/arcgis/rest/services/WV_NHD_TroutDistribution/FeatureServer
+WV-ce38c897,WV,West Virginia Trout Stocked Streams and Coldwater Regulations (hosted ,service,https://services9.arcgis.com/SQbkdxLkuQJuLGtx/arcgis/rest/services/West_Virginia_Stocked_Trout_Streams/FeatureServer
+WV-1abaa56f,WV,CFA_SGCNs: species of greatest conservation need by Conservation Focus,service,https://services9.arcgis.com/SQbkdxLkuQJuLGtx/arcgis/rest/services/CFA_SGCNs/FeatureServer
+WV-9930b107,WV,Candy darter current and historical distribution and 2021 critical hab,service,https://services6.arcgis.com/cGI8zn9Oo7U9dF6z/arcgis/rest/services/Candy_Darter_Distribution/FeatureServer
+WV-d052bba3,WV,CandyDarter_Extant_USFWS (27 NHD reaches where candy darter recently f,layer,https://services6.arcgis.com/cGI8zn9Oo7U9dF6z/arcgis/rest/services/CandyDarter_Extant_USFWS/FeatureServer/0
+WV-7cb318ea,WV,Candy_Darter_Extirpated_USFWS: rivers and streams the candy darter has,service,https://services6.arcgis.com/cGI8zn9Oo7U9dF6z/arcgis/rest/services/Candy_Darter_Extirpated_USFWS/FeatureServer
+WV-14f02f75,WV,EBTJV brook trout patches 2024 (Chesapeake watershed),service,https://services1.arcgis.com/r1R8Ngr5TIxz8w0M/arcgis/rest/services/EBTJV_Patches_2024_CBW_gdb/FeatureServer
+WV-882d14ce,WV,Endangered Species Range Areas,service,https://services.arcgis.com/cJ9YHowT8TU7DUyn/arcgis/rest/services/Species_Ranges/FeatureServer
+WV-5d2f2437,WV,Mussel_Habitat_NHD_Streams_2018: state-listed mussel streams and river,service,https://services6.arcgis.com/cGI8zn9Oo7U9dF6z/arcgis/rest/services/NHD_Mussel_Streams_2018/FeatureServer
+WV-71d70476,WV,West Virginia Vernal Pools Monitoring Program public view (hosted laye,doc,https://services9.arcgis.com/SQbkdxLkuQJuLGtx/arcgis/rest/services
+WY-3681d0cf,WY,Blue_Ribbon_Streams and Stream_Classifications (standalone 2021 class ,layer,https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/Stream_Classifications/FeatureServer/0
+WY-aa6bdb4e,WY,Streams_FishingGuide_PublicView: fishing guide streams (stream class b,layer,https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/Streams_FishingGuide_PublicView/FeatureServer/0
+WY-5c5ccf1d,WY,"Crucial Stream Corridors - 2007 for Wyoming at 1:100,000",sb,https://www.sciencebase.gov/catalog/item/561edc58e4b03ee62faa8ed3
+WY-564d6920,WY,CuttslamRivers: native cutthroat stream and lake populations (4 subspe,layer,https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/CuttslamRivers/FeatureServer/0
+WY-3509417c,WY,YctStatus2025 Feature Service,item,https://www.arcgis.com/home/item.html?id=a80d81bfb674405c8bd84aba8db1b84d

@@ -69,6 +69,43 @@ make the key with `ssh-keygen -t ed25519` and name the Mac in `~/.ssh/config` (f
 name in `~/.ssh/config` (for example `Host laptop`) and add the same SSH connection in the Claude app. Test it with
 `ssh laptop 'zsh ~/Fishing/tools/worker/selftest.sh'`. It should end with `all checks ok on Linux`.
 
+## 2b. Inputs from the Mac (you, once; then before every build)
+
+Some files the steps read are never downloaded by a step. They exist only on the Mac: the files you fetched by hand
+(`~/fishing-inbox/user-fetched/`), ScienceBase files (that host refuses Claude's agents by name), the insect summary,
+and stocking histories. `tools/worker/inputs.txt` lists them; `sync_inputs.sh` copies them from the Mac to the laptop.
+The laptop's first key may only *send into* the Mac's inbox, so this needs a second key that may only *read* those
+folders.
+
+On the laptop (Ubuntu), make the key (no passphrase: builds run unattended):
+```bash
+ssh-keygen -t ed25519 -N '' -C fishing-laptop-inputs -f ~/.ssh/fishing_inputs
+```
+```bash
+cat ~/.ssh/fishing_inputs.pub
+```
+On the Mac, install the read-only forced command from this branch, then add one line to `~/.ssh/authorized_keys`:
+```bash
+cp /path/to/checkout/tools/worker/mac/fishing-inputs-readonly.sh /Users/mac/bin/ && chmod 755 /Users/mac/bin/fishing-inputs-readonly.sh
+```
+```
+restrict,command="/Users/mac/bin/fishing-inputs-readonly.sh" ssh-ed25519 AAAA...(the .pub line's key)... fishing-laptop-inputs
+```
+That key can run only `rsync --server --sender` (reading) on `/Users/mac/Fishing/data/raw`,
+`/Users/mac/fishing-inbox/user-fetched` and `/Volumes/Extreme/Claude/Fishing/downloads` (stored layers saved as files
+on the drive: every file a row of `data/stored_layers.csv` names is copied to `~/fishing-stored-files`, which
+`build_map.sh` gives `stored.py` as `STORED_FILES`). It cannot write, delete, follow a link out, or run anything else. Every request
+is logged in the inbox's `.access.log`.
+
+Then, on the laptop, before a build (never while one runs):
+```bash
+zsh ~/Fishing/tools/worker/sync_inputs.sh mac@192.168.1.71
+```
+It copies only what differs (by checksum). It keeps any file it replaces or removes in `~/fishing-inputs-old/<time>/`.
+A rerun after a drop finishes the job. Last it verifies every entry by checksum against the Mac. `verify` checks
+without copying. `build_map.sh` records the inputs' sha256 when a build starts. `push_map.sh` refuses if they changed
+during the build. `receive_map.sh` on the Mac refuses the map when they differ from the Mac's own.
+
 ## 3. Building a map (the laptop's Claude session, in WSL)
 
 ```bash
@@ -102,7 +139,10 @@ On the Mac, the overview session:
 zsh /Users/mac/Fishing/tools/worker/receive_map.sh feather_yuba /Users/mac/fishing-scratch-worker-feather_yuba
 ```
 It changes nothing unless the inbox verifies: the manifest's commit is the Mac's main (`EXPECT=<commit>` for a branch
-test), the build ended well, and every file is there with its size and sha256, and nothing else is. Then it makes the
+test), the build ended well, and every file is there with its size and sha256, and nothing else is. The inputs no step downloads
+(`inputs.txt`, as the laptop's build found them) must equal the Mac's by sha256 (histories marked `copy-only` are only
+shown). `INPUTS_UNCHECKED=1` takes a push that carries no input checksums (a build on a commit from before them), and
+says so. Then it makes the
 clone root from the newest `pub_*` baseline (or fills one that exists), sets its `scripts/` to that commit, and moves
 the files in. National files go in only where the clone lacks them. It empties the inbox and prints:
 ```bash

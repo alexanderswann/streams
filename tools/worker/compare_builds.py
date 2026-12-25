@@ -3,6 +3,11 @@
     python compare_builds.py compare <root A> <root B> <area>   files, drawn lines, scores and flows, A against B
 <root> is a project or scratch root (data/derived/<area>, output/<area>). Logs, build stamps and caches are left out:
 they name times and machines.
+A file with the same time stamp on both sides that was put there later than its stamp says was not built twice: both
+roots hold copies of one earlier file (a proof build starts from a copy of the finished map, and one that stops half
+way leaves the rest as it was). Such files prove nothing: they are counted apart ("not built"), and the lines and
+reaches are not compared when theirs are among them. Stored layers no server answered for on either side prove nothing
+either: they are counted in a line of their own.
 compare reports:
   files    data/derived/<area> and output/<area>: the same bytes, different, or on one side only
   lines    output/<area>/streams_drawn.gpkg: miles drawn on each side, and miles of each side's lines farther than
@@ -11,11 +16,12 @@ compare reports:
            reaches whose value differs; the fish score's moves (any, 1+, 10+) and the water class's changes
 Files whose bytes differ are read: the same raster cells, GeoPackage features or table rows count as "the same
 content" (the two machines' GDAL builds write the same values in other bytes). Exit status 0 when every file has the
-same bytes or content, else 1 (the report says how much the differences matter).
+same bytes or content and the drawn lines and reaches were built on both sides, else 1 (the report says how much the
+differences matter).
 """
-import hashlib, os, sys
+import hashlib, os, re, shutil, sys
 
-SKIP_NAMES = {"build_stamp.json", ".DS_Store"}
+SKIP_NAMES = {"build_stamp.json", ".build_stamp.lock", ".DS_Store"}
 SKIP_DIRS = {"__pycache__", "netcache"}
 M_PER_MI = 1609.344
 
@@ -65,13 +71,38 @@ def far(src, other, step=10.0, tol=1.0):
     return float(w[~hit].sum())
 
 
+# netfetch's words for a server, or the whole network, that isn't asked now: "NetworkDown: the network didn't answer 5
+# requests in a row; <host> not tried again before 20:09:36", "HostDown: <host> didn't answer 3 ...". Which of the two,
+# the count and the clock time hang on the moment a request was made, never on the map.
+DOWN = re.compile(r"(?:NetworkDown|HostDown)(?:: [^)]*)?")
+UNREAD = re.compile(r"Error|NetworkDown|HostDown|not listed|^not read|^\d+$")     # 11g_stored.merged()'s faults
+
+
+def stored_manifest(p):
+    """output/<area>/stored_manifest.csv as compared: without the day of the read, a down server's words made one."""
+    import pandas as pd
+    t = pd.read_csv(p, low_memory=False)
+    if "note" in t:
+        t["note"] = t["note"].fillna("").astype(str).str.replace(DOWN, "server down", regex=True)
+    return t.drop(columns="read", errors="ignore")
+
+
 def same_content(pa, pb):
     """For two files whose bytes differ: True when what they hold is the same, a reason when it isn't, None when the
     kind can't be read here. GeoTIFFs: the same grid, georeference, nodata and every cell (the two machines' GDAL
     wheels compress differently); GeoPackages: every layer's columns, values and geometries; CSV and JSON: the same
-    rows or the same parsed value."""
+    rows or the same parsed value. A .gz: what it holds, by the same rules (gzip writes the time into its header, so
+    one table packed twice never has the same bytes: central_vt's bed_steps.csv.gz, 2026-12-24)."""
     ext = os.path.splitext(pa)[1].lower()
     try:
+        if ext == ".gz":
+            import gzip, tempfile
+            with tempfile.TemporaryDirectory(prefix="compare_builds_") as d:
+                qa, qb = (os.path.join(d, x + os.path.basename(pa)[:-3]) for x in ("a_", "b_"))
+                for p, q in ((pa, qa), (pb, qb)):
+                    with gzip.open(p, "rb") as f, open(q, "wb") as g:
+                        shutil.copyfileobj(f, g, 1 << 20)
+                return True if md5(qa) == md5(qb) else same_content(qa, qb)
         if ext in (".tif", ".tiff"):
             import numpy as np, rasterio
             with rasterio.open(pa) as a, rasterio.open(pb) as b:
@@ -100,10 +131,16 @@ def same_content(pa, pb):
             return True
         if ext == ".csv":
             import pandas as pd
+            if os.path.basename(pa) == "stored_manifest.csv":
+                return True if stored_manifest(pa).equals(stored_manifest(pb)) else "rows differ"
             return True if pd.read_csv(pa, low_memory=False).equals(pd.read_csv(pb, low_memory=False)) else "rows differ"
         if ext == ".json":
             import json
-            return True if json.load(open(pa)) == json.load(open(pb)) else "values differ"
+            a, b = json.load(open(pa)), json.load(open(pb))
+            if all(isinstance(d, dict) and isinstance(d.get("key"), dict) and any(os.path.isabs(k) for k in d["key"])
+                   for d in (a, b)):       # a cache's own key: each input's full path, time and size (crossbox.py's
+                a.pop("key"), b.pop("key")                       # inflows.json), never the same in two folders
+            return True if a == b else "values differ"
     except Exception as e:                     # noqa: BLE001 (a file that won't open counts as different)
         return f"not readable ({type(e).__name__})"
     return None
@@ -114,10 +151,23 @@ def manifest(root, area):
         print(f"{md5(p)}  {os.path.getsize(p):>11}  {rel}")
 
 
+def copied(pa, pb):
+    """Both files are copies of one earlier file, not built twice: the same time stamp (to the microsecond) and size,
+    and one of them was put there after its stamp says it was written (the inode's change time, which a copy that keeps
+    the stamp can't keep). The stamp alone isn't enough: Linux stamps files in steps of about 4 ms, and two builds of
+    one map run side by side write a file in the same step now and then (central_vt's nhd_cuts.npz, 2026-12-24)."""
+    a, b = os.stat(pa), os.stat(pb)
+    return abs(a.st_mtime_ns - b.st_mtime_ns) < 1000 and a.st_size == b.st_size and not os.path.samefile(pa, pb) \
+        and max(s.st_ctime_ns - s.st_mtime_ns for s in (a, b)) > 1_000_000_000
+
+
 def compare(ra, rb, area):
     fa, fb = files(ra, area), files(rb, area)
-    same, alike, diff = [], [], []
+    same, alike, diff, old = [], [], [], []
     for rel in sorted(set(fa) & set(fb)):
+        if copied(fa[rel], fb[rel]) and md5(fa[rel]) == md5(fb[rel]):
+            old.append(rel)
+            continue
         if os.path.getsize(fa[rel]) == os.path.getsize(fb[rel]) and md5(fa[rel]) == md5(fb[rel]):
             same.append(rel)
         else:
@@ -127,15 +177,29 @@ def compare(ra, rb, area):
     print(f"# {area}: A {ra}\n#{' ' * (len(area) + 2)}B {rb}\n")
     print(f"files: {len(same)} the same bytes, {len(alike)} the same content in other bytes (rasters, GeoPackages, "
           f"tables), {len(diff)} different, {len(only_a)} only in A, {len(only_b)} only in B")
-    for label, rows in (("different", diff), ("only in A", only_a), ("only in B", only_b)):
+    if old:
+        print(f"NOT BUILT: {len(old)} more files are copies of one earlier file on both sides (the same time stamp); they "
+              "prove nothing")
+    for label, rows in (("different", diff), ("only in A", only_a), ("only in B", only_b), ("not built", old)):
         for rel in rows[:40]:
             print(f"  {label}: {rel}")
         if len(rows) > 40:
             print(f"  {label}: ... {len(rows) - 40} more")
     import geopandas as gpd, numpy as np, pandas as pd, shapely
+    # stored layers
+    ma, mb = (fs.get(f"output/{area}/stored_manifest.csv") for fs in (fa, fb))
+    if ma and mb:
+        na, nb = (pd.read_csv(p, low_memory=False).set_index("key")["note"].fillna("").astype(str) for p in (ma, mb))
+        ua, ub = ({k for k, v in n.items() if UNREAD.search(v)} for n in (na, nb))
+        print(f"\nstored layers: A {len(na)}, B {len(nb)}; not read, or not all of it: {len(ua & ub)} on both sides (they "
+              f"prove nothing), {len(ua - ub)} only in A, {len(ub - ua)} only in B")
     # lines
+    unbuilt = {os.path.basename(x) for x in old if x.startswith(f"output/{area}/")} & {"streams_drawn.gpkg",
+                                                                                     "stream_reaches_ranked.csv"}
     pa, pb = (os.path.join(r, "output", area, "streams_drawn.gpkg") for r in (ra, rb))
-    if os.path.exists(pa) and os.path.exists(pb):
+    if "streams_drawn.gpkg" in unbuilt:
+        print("\nlines: NOT COMPARED, streams_drawn.gpkg was not built on either side")
+    elif os.path.exists(pa) and os.path.exists(pb):
         ga, gb = gpd.read_file(pa), gpd.read_file(pb)
         if ga.crs is not None and ga.crs.is_geographic:       # the drawn lines are kept in degrees: metres to measure
             ga = ga.to_crs(ga.estimate_utm_crs())
@@ -147,10 +211,13 @@ def compare(ra, rb, area):
         print("\nlines: no streams_drawn.gpkg on " + ("either side" if not (os.path.exists(pa) or os.path.exists(pb))
                                                       else "one side"))
     # reaches
+    if "stream_reaches_ranked.csv" in unbuilt:
+        print("\nreaches: NOT COMPARED, stream_reaches_ranked.csv was not built on either side")
+        return 1
     ca, cb = (os.path.join(r, "output", area, "stream_reaches_ranked.csv") for r in (ra, rb))
     if not (os.path.exists(ca) and os.path.exists(cb)):
         print("\nreaches: no stream_reaches_ranked.csv on one side")
-        return 0 if not (diff or only_a or only_b) else 1
+        return 0 if not (diff or only_a or only_b or unbuilt) else 1
     a, b = (pd.read_csv(c, low_memory=False).set_index("sid") for c in (ca, cb))
     common = a.index.intersection(b.index)
     print(f"\nreaches: A {len(a):,}, B {len(b):,}; {len(a.index.difference(b.index))} only in A, "
@@ -181,7 +248,7 @@ def compare(ra, rb, area):
     if "water_class" in a:
         ch = a["water_class"].astype(str) != b["water_class"].astype(str)
         print(f"  water class changed on {int(ch.sum())} reach(es)")
-    return 0 if not (diff or only_a or only_b) else 1
+    return 0 if not (diff or only_a or only_b or unbuilt) else 1
 
 
 if __name__ == "__main__":

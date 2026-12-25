@@ -23,13 +23,14 @@ sys.path.insert(0, os.path.dirname(__file__))
 from common import *
 
 OLD_YEARS, OLD_MI = 5, 10.0
+CORR_M, FULL_SHARE = 42.0, 0.98      # 05e's corridor (P["W"] + 2 m) and the share of it a newer survey must cover
 os.environ["NET_FAIL"] = "1"                      # catalogues as kept: this check never downloads
 sys.path.insert(0, f"{BROOT}/scripts")
 import lidarstore                                 # noqa: E402  (the judged build's own)
 lidarstore.noaa_list_whole = lambda cache: True   # the catalogues as kept, no refresh tried (part 1 reports the list)
 
 areas = sys.argv[1:] or NAMES
-rows, fails = [], []
+rows, fails, old_rows = [], [], []
 listed = {}
 for a in areas:
     cache = f"{BROOT}/data/raw/{a}/_shared/cache"
@@ -79,12 +80,55 @@ for a in areas:
             print(f"{a}: survey age NOT RUN (no sv column: rebuild from 05e)")
         else:
             tr = tr[tr.geom_type == "LineString"].reset_index(drop=True)
-            yb = lidarstore.years_behind(cat, int(crs), tr.geometry.values, tr.sv.fillna("").astype(str).values)
+            sv_ = tr.sv.fillna("").astype(str).values
+            # the survey actually read (05e's sv_read, 2026-12-21): a newest survey with no ground there leaves the older
+            # survey's ground. A reach read from an older survey than the pick is reported (fell_back), not failed: the
+            # newer survey holds no ground there. A point cloud's sv_read has no year: its sv says it ("PC:..@year")
+            if "sv_read" in tr.columns:
+                rd_ = tr.sv_read.fillna("").astype(str).values
+                rd_ = np.where((rd_ == "") | np.char.startswith(rd_.astype(str), "PC:"), sv_, rd_)
+            else:
+                rd_ = sv_
+            fell = (rd_ != sv_) & (sv_ != "")
+            yb = lidarstore.years_behind(cat, int(crs), tr.geometry.values, rd_)
             old = yb >= OLD_YEARS
+            # 05e reads the newest survey whose ground covers the reach's whole corridor: a newer survey that covers
+            # only part of it (its edge) rightly leaves the reach to the older one. Behind counts only reaches whose
+            # corridor (05e's, +-CORR_M) lies inside a newer survey's tiles (lexington_va 2026-12-18: 13 of its 16
+            # reaches behind were survey edges at 20-72 %, 3 inside a 2025 survey: 2 mi)
+            edge = np.zeros(len(tr), bool)
+            if old.any():
+                tl = cat.tiles.to_crs(crs)
+                uy_ = lidarstore.unit_years(cat)
+                py = {}
+                for wu_, ta_ in zip(cat.units["workunit"], cat.units["tiles_as"]):
+                    if uy_.get(str(wu_)) == uy_.get(str(wu_)) and uy_.get(str(wu_)) is not None:
+                        py[ta_] = max(py.get(ta_, 0), uy_[str(wu_)])
+                tt = shapely.STRtree(tl.geometry.values)
+                for i in np.flatnonzero(old):
+                    v_ = str(tr.sv.iat[i] or "")
+                    ry = int(v_.rsplit("@", 1)[1]) if "@" in v_ else uy_.get(v_)
+                    if ry is None or ry != ry:
+                        continue
+                    c_ = tr.geometry.iat[i].buffer(CORR_M)
+                    nw = [tl.geometry.iat[k] for k in tt.query(c_, predicate="intersects")
+                          if py.get(tl["project"].iat[k], 0) >= ry + OLD_YEARS]
+                    share = shapely.union_all(nw).intersection(c_).area / c_.area if nw else 0.0
+                    edge[i] = share < FULL_SHARE
+            r[f"mi_{OLD_YEARS}y_behind_at_edges"] = round(float(tr.geometry[old & edge].length.sum() / MI), 1)
+            r[f"mi_{OLD_YEARS}y_behind_fell_back"] = round(float(tr.geometry[old & ~edge & fell].length.sum() / MI), 1)
+            old_all, old = old, old & ~edge & ~fell     # (fell back: reported above, not failed)
             mi = float(tr.geometry[old].length.sum() / MI)
             r["mi_traced"] = round(float(tr.geometry[tr.sv.fillna("") != ""].length.sum() / MI))
             r[f"mi_{OLD_YEARS}y_behind"] = round(mi, 1)
             r["worst"] = "; ".join(f"{k} {v}" for k, v in collections.Counter(tr.sv[old]).most_common(3))
+            if old_all.any():   # the reaches behind, so a failure names its places (midpoints in lon/lat)
+                o = tr[old_all].copy()
+                o["years_behind"], o["mi"], o["at_edge"] = yb[old_all], o.geometry.length / MI, edge[old_all]
+                o["fell_back"], o["sv_read"] = fell[old_all], rd_[old_all]
+                m_ = gpd.GeoSeries(o.geometry.interpolate(0.5, normalized=True), crs=tr.crs).to_crs(4326)
+                o["lon"], o["lat"] = m_.x.round(5), m_.y.round(5)
+                old_rows.append(o.drop(columns="geometry").assign(map=a))
             if mi > OLD_MI:
                 why.append(f"{mi:,.0f} mi traced from a survey {OLD_YEARS}+ years older than the newest over them "
                            f"({r['worst']})")
@@ -95,5 +139,6 @@ for a in areas:
     print(f"{a}: {r['status']}", flush=True)
 os.makedirs(TABLES, exist_ok=True)
 pd.DataFrame(rows).to_csv(f"{TABLES}/lidar_currency.csv", index=False)
+(pd.concat(old_rows, ignore_index=True) if old_rows else pd.DataFrame()).to_csv(f"{TABLES}/lidar_currency_behind.csv", index=False)
 print(f"lidar currency: {len(areas) - len(fails)} of {len(areas)} maps ok" + (f"; FAIL: {', '.join(fails)}" if fails else ""))
 sys.exit(1 if fails else 0)

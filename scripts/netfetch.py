@@ -39,6 +39,12 @@ a copy the step can't run offline. A partial answer, or an error page, is not.
 A copy is used whatever its age: a rebuild on day-old closures with a dated note is better than no map. With the
 network up nothing here changes what a step makes (the same requests, the same answers); only the copies are written.
 
+Hosts that refuse Claude (2026-12-16): a request whose host's robots.txt has a group naming Claude-User, ClaudeBot,
+Claude-Web or anthropic-ai that disallows the path raises Refused before anything is asked of it (a redirect into such
+a path too). The "*" group never blocks (the user, 2026-12-15). Each host's robots.txt is read once a day at most and
+kept with its date (data/raw/_national/robots/); one that can't be read (a 5xx, a timeout) lets the request go, with a
+NOTE. GDAL's own downloads (/vsicurl/) don't pass here.
+
 Switches (environment), for tests:
   NET_FAIL=1         every request fails at once, as with no network; NET_FAIL=<regex>: only the URLs it matches
   NET_LOG=1          one line per request: method, host and path, the answer or the error, seconds
@@ -47,7 +53,7 @@ its GDAL_HTTP_* settings, set here unless already set. NET_FAIL doesn't reach th
 sets GDAL_HTTP_PROXY=http://127.0.0.1:9 (a closed port).
 """
 import os, re, sys, json, gzip, time, hashlib, threading, datetime as dt
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urljoin
 import requests
 
 CONNECT = 15         # s to connect, TLS handshake included: a dead address or route doesn't answer in 15 s
@@ -59,14 +65,46 @@ COOL_OFF = 120
 for _k, _v in (("GDAL_HTTP_CONNECTTIMEOUT", str(CONNECT)), ("GDAL_HTTP_LOW_SPEED_TIME", "120"),
                ("GDAL_HTTP_LOW_SPEED_LIMIT", "1"), ("GDAL_HTTP_MAX_RETRY", "3"), ("GDAL_HTTP_RETRY_DELAY", "10")):
     os.environ.setdefault(_k, _v)
+# a saved GeoJSON whose one feature is bigger than GDAL's default limit (California's merged Basin Plan COLD layer, one
+# polygon for a whole region) is read whole instead of stopping the step (2026-12-17: the laptop's s_sierra 05_score)
+os.environ.setdefault("OGR_GEOJSON_MAX_OBJ_SIZE", "0")
 
 
 class NetworkDown(RuntimeError):
     """The host, or the network, didn't answer the last few requests: not tried again now."""
 
 
+class HostDown(NetworkDown):
+    """One host didn't answer the last few requests (its own cool-off), while the network itself answers: that source
+    is down, not the network. A NetworkDown still, so code that stops on a drop stops here too unless it catches this
+    first (troutdata: a state's source left out or read from its copy, ne_ct 2026-12-21: risegis.ri.gov down)."""
+
+
+def _out_error(host, why):
+    """The exception for `why` from _out(host): HostDown for the host's own cool-off, else NetworkDown."""
+    return HostDown(why) if why.startswith(f"{host} ") else NetworkDown(why)
+
+
+def source_out(e):
+    """Is it only this source that can't be read, so that a step which can do without it goes on and says so? A host
+    that is down while the network answers; or no network at all in a run told to have none (NET_FAIL=1: a test, a
+    proof build). A real drop of the network still stops the step: it would leave out every source."""
+    return isinstance(e, HostDown) or (isinstance(e, NetworkDown) and os.environ.get("NET_FAIL", "") == "1")
+
+
+def reason(e, n=200):
+    """An error's words for an output file: without the clock time and the count of tries, which differ by the run."""
+    s = re.sub(r"; (?:\S+ )?not tried again before [\d:]+", "", " ".join(str(e).split()))
+    return re.sub(r"didn't answer \d+ requests in a row", "didn't answer", s)[:n]
+
+
 class FetchError(RuntimeError):
     """No usable answer after a fetch()'s tries."""
+
+
+class Refused(requests.exceptions.RequestException, FetchError):
+    """The host's robots.txt names one of Claude's agents and disallows the path: never asked, never retried. Both a
+    requests error and a FetchError, so each caller falls back as it does for a failed download."""
 
 
 class HardTimeout(requests.exceptions.Timeout):
@@ -81,6 +119,106 @@ _stale = {}                        # what -> the date of the last good copy used
 
 def _host(url):
     return urlsplit(url).netloc or url[:40]
+
+
+# ---- hosts whose robots.txt names Claude's agents ----
+CLAUDE_AGENTS = ("claude-user", "claudebot", "claude-web", "anthropic-ai")
+ROBOTS_DAYS = 1
+ROBOTS_DIR = os.environ.get("ROBOTS_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data",
+                                                          "raw", "_national", "robots")
+_robots, _robots_locks = {}, {}     # "scheme://host" -> {agent: [(allow, path pattern)]} of the groups naming it
+
+
+def _named_rules(text):
+    """{agent: [(allow, pattern), ...]} of the groups that name one of Claude's agents; "*" groups are left out."""
+    out, agents, in_rules = {}, [], False
+    for line in text.lstrip("\ufeff").splitlines():
+        k, sep, v = line.split("#", 1)[0].partition(":")
+        k, v = k.strip().lower(), v.strip()
+        if not sep:
+            continue
+        if k == "user-agent":
+            if in_rules:
+                agents, in_rules = [], False
+            agents.append(v.lower())
+        elif k in ("allow", "disallow"):
+            in_rules = True
+            for g in agents:
+                if g in CLAUDE_AGENTS:
+                    out.setdefault(g, []).extend([(k == "allow", v)] if v else [])
+    return out
+
+
+def _disallowed(rules, path):
+    """Whether these rules disallow `path`: the longest matching pattern wins, Allow on a tie ("*", "$" as usual)."""
+    best = (-1, True)
+    for allow, p in rules:
+        rx = ".*".join(re.escape(x) for x in p.rstrip("$").split("*")) + ("$" if p.endswith("$") else "")
+        if re.match(rx, path):
+            best = max(best, (len(p), allow))
+    return not best[1]
+
+
+def _read_robots(base):
+    """The host's named rules: kept copy of today, else one plain request. {} (allow) where it can't be read."""
+    host = urlsplit(base).netloc
+    kept = os.path.join(ROBOTS_DIR, re.sub(r"[^A-Za-z0-9.-]", "_", base.replace("://", "_")) + ".json")
+    try:
+        with open(kept, encoding="utf-8") as f:
+            old = json.load(f)
+        if dt.datetime.now() - dt.datetime.fromisoformat(old["read"]) < dt.timedelta(days=ROBOTS_DAYS):
+            return _named_rules(old["text"])
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    box = {}
+
+    def run():
+        try:
+            box["r"] = requests.get(base + "/robots.txt", timeout=(CONNECT, 20),
+                                    headers={"User-Agent": "la-stream-analysis/0.1 (personal GIS project)"})
+        except BaseException as e:     # noqa: BLE001
+            box["e"] = e
+    t = threading.Thread(target=run, name=f"netfetch robots {host}", daemon=True)
+    t.start()
+    t.join(CONNECT + 40)
+    r = box.get("r")
+    if r is None or r.status_code >= 500 or r.status_code == 429:
+        why = f"HTTP {r.status_code}" if r is not None else type(box.get("e", TimeoutError())).__name__
+        note(f"robots.txt of {host} can't be read ({why}); the request goes ahead")
+        return {}
+    text = r.text if r.status_code == 200 else ""       # (none, or not to be had: nothing refuses)
+    try:
+        os.makedirs(ROBOTS_DIR, exist_ok=True)
+        with open(f"{kept}.{os.getpid()}.tmp", "w", encoding="utf-8") as f:
+            json.dump({"read": dt.datetime.now().isoformat(timespec="seconds"), "status": r.status_code,
+                       "text": text}, f)
+        os.replace(f"{kept}.{os.getpid()}.tmp", kept)
+    except OSError:
+        pass
+    return _named_rules(text)
+
+
+def check_refused(url):
+    """Refused when the host's robots.txt names one of Claude's agents and disallows this path."""
+    u = urlsplit(url)
+    if u.scheme not in ("http", "https") or u.path == "/robots.txt" or _forced(url):
+        return
+    base = f"{u.scheme}://{u.netloc}"
+    with _lock:
+        lock = _robots_locks.setdefault(base, threading.Lock())
+    with lock:
+        if base not in _robots:
+            _robots[base] = _read_robots(base)
+    path = (u.path or "/") + (f"?{u.query}" if u.query else "")
+    for agent, rules in _robots[base].items():
+        if _disallowed(rules, path):
+            raise Refused(f"{u.netloc}/robots.txt names {agent} and disallows {u.path or '/'}: not fetched")
+
+
+def _check_redirect(r, *a, **kw):
+    """A requests response hook: a redirect is checked before it is followed."""
+    if r.is_redirect:
+        check_refused(urljoin(r.url, r.headers["location"]))
 
 
 def _out(host):
@@ -138,7 +276,9 @@ def request(method, url, limit=None, **kw):
     host = _host(url)
     why = _out(host)
     if why:
-        raise NetworkDown(why)
+        raise _out_error(host, why)
+    check_refused(url)
+    kw.setdefault("hooks", {"response": _check_redirect})
     c, r = _timeouts(kw.pop("timeout", None))
     kw["timeout"] = (c, r)
     limit = limit or c + LIMIT_X * r
@@ -188,7 +328,7 @@ def wait(seconds, url=None):
     if why is None and time.time() < _net["until"]:
         why = f"the network didn't answer {_net['fails']} requests in a row"
     if why:
-        raise NetworkDown(why)
+        raise _out_error(_host(url) if url else "", why)
     if os.environ.get("NET_FAIL", "") == "1":
         return
     time.sleep(seconds)
@@ -215,6 +355,8 @@ def fetch(method, url, tries=3, pause=(5, 15, 30), ok=None, **kw):
             except ValueError:                 # an answer that isn't what was asked for (JSON that doesn't parse)
                 pass
             last = f"HTTP {r.status_code}: {r.text[:120]!r}"
+        except Refused:
+            raise                              # asked again, it says the same
         except requests.RequestException as e:
             last = f"{type(e).__name__}: {str(e)[:160]}"
         n += 1
@@ -298,17 +440,19 @@ def urlretrieve(url, path, read=120, limit=3600):
     host = _host(url)
     why = _out(host)
     if why:
-        raise NetworkDown(why)
+        raise _out_error(host, why)
     if _forced(url):
         _failed(host)
         raise OSError(f"NET_FAIL: {host} not tried")
+    check_refused(url)
     box = {}
 
     def run():
         try:
-            with urllib.request.urlopen(url, timeout=read) as src, open(path, "wb") as dst:
+            with urllib.request.urlopen(url, timeout=read) as src, open(path + ".part", "wb") as dst:
                 while chunk := src.read(1 << 20):
                     dst.write(chunk)
+            os.replace(path + ".part", path)      # whole or not at all: a cut download never replaces the last copy
             box["ok"] = True
         except BaseException as e:     # noqa: BLE001
             box["e"] = e
@@ -462,14 +606,21 @@ class RateLimited(RuntimeError):
 
 
 RATE_WAIT_MAX = 120      # s: a longer wait a server asks for (HTTP 429, Retry-After) isn't waited out when there is a copy
-_copy_at_hand = []       # for each last_good() / keep_old() under way: whether its copy exists
+_cah = threading.local()  # for each last_good() / keep_old() under way in this thread: whether its copy exists
+
+
+def _copy_stack():
+    st = getattr(_cah, "s", None)
+    if st is None:
+        st = _cah.s = []
+    return st
 
 
 def rate_wait(seconds, url):
     """The wait a server over its request limit asks for (HTTP 429). On 2026-11-22 the USGS Water Data API asked for 35
     minutes, then 8 more: a rebuild would stall there. A wait over RATE_WAIT_MAX s is not waited out when the fetch has
     a last good copy (RateLimited, which last_good() / keep_old() turn into that copy); without one it is."""
-    if seconds > RATE_WAIT_MAX and _copy_at_hand and _copy_at_hand[-1]:
+    if seconds > RATE_WAIT_MAX and _copy_stack() and _copy_stack()[-1]:
         raise RateLimited(f"{_host(url)} asks to wait {seconds / 60:.0f} min (over its request limit)")
     print(f"{_host(url)} is rate limiting: waiting {seconds // 60 + 1:.0f} min", flush=True)
     time.sleep(seconds)
@@ -494,7 +645,7 @@ def last_good(name, fetch, what, also=()):
     path = f"{_dir()}/{name}.json.gz"
     also = list(also) + [name.replace(k, o) for k, o in _LEGACY.items() if k in name]     # its pre-2026-12-01 name
     olds = [path] + [f"{_dir()}/{a}.json.gz" for a in also]
-    _copy_at_hand.append(any(os.path.exists(p) for p in olds))
+    _copy_stack().append(any(os.path.exists(p) for p in olds))
     try:
         data = fetch()
         if isinstance(data, Partial):
@@ -519,7 +670,7 @@ def last_good(name, fetch, what, also=()):
         note(f"{what} not fetched ({_short(e)}); using the last good copy, of {when:%Y-%m-%d %H:%M}")
         return old["data"]
     finally:
-        _copy_at_hand.pop()
+        _copy_stack().pop()
     tmp = f"{path}.{os.getpid()}.tmp"
     try:                               # (a copy that can't be written never stops the step that fetched it)
         with gzip.open(tmp, "wt", compresslevel=3) as f:
@@ -538,7 +689,7 @@ def keep_old(path, fetch, what):
     """fetch() (which rewrites the file `path`, or each of a list of paths); when it fails and the earlier files are
     all there, they stay."""
     paths = [path] if isinstance(path, str) else list(path)
-    _copy_at_hand.append(all(os.path.exists(p) for p in paths))
+    _copy_stack().append(all(os.path.exists(p) for p in paths))
     try:
         return fetch()
     except Exception as e:             # noqa: BLE001
@@ -550,7 +701,7 @@ def keep_old(path, fetch, what):
         note(f"{what} not refreshed ({_short(e)}); using the copy of {when:%Y-%m-%d %H:%M}")
         return None
     finally:
-        _copy_at_hand.pop()
+        _copy_stack().pop()
 
 
 def stale(*what):

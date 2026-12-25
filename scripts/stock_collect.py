@@ -98,7 +98,12 @@ def ky():
     ns = "{http://www.opengis.net/kml/2.2}"
     rows = []
     for y, mid in maps.items():
-        k = get(f"https://www.google.com/maps/d/kml?mid={mid}&forcekml=1").text
+        import surveyfiles                       # www.google.com refuses Claude's agents: only the user's saved KML
+        p = surveyfiles.user_file("ky_stocking", f"{mid}.kml".lower())
+        if not p:
+            raise FileNotFoundError(f"{mid}.kml: a file for the user to download into {surveyfiles.INBOX}/KY/ky_stocking/")
+        with open(p, encoding="utf-8") as fh:
+            k = fh.read()
         for pm in ET.fromstring(k.encode()).iter(f"{ns}Placemark"):
             nm = (pm.findtext(f"{ns}name") or "").strip()
             co = (pm.findtext(f".//{ns}coordinates") or "").strip().split(",")

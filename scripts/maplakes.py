@@ -26,7 +26,7 @@ KIND = {"Alpine Lakes": "alpine lake (Game & Fish class)", "Lowland Lakes": "low
         "Lowland Reservoirs": "lowland reservoir (Game & Fish class)", "Trout Farm Ponds": "trout farm pond",
         "Unsuitable Standing Waters": "standing water Game & Fish rates unsuitable for fish"}
 from lakedata import SALMONIDS as SCI     # the trout family's names, as the popups say them
-import troutspecies   # the trout species a record or a list names (map_filter.js's species filter, 2026-11-30)
+import fishspecies, troutspecies   # the trout species a record or a list names (map_filter.js's species filter, 2026-11-30)
 
 
 def _flown(d):
@@ -50,6 +50,26 @@ class ContourClick(MacroElement):
     def __init__(self, contours, lakes):
         super().__init__()
         self.contours, self.lakes = contours, lakes
+
+
+def _named_reaches(done, crs, key):
+    """The drawn reaches that carry a name, in crs, with the name as key() reads it (column k); None without any."""
+    parts = [gpd.read_file(f"{MAP_OUT}/{r}/streams_scored.gpkg", columns=["name"])
+             for r in done if os.path.exists(f"{MAP_OUT}/{r}/streams_scored.gpkg")]
+    parts = [p_[p_.name.notna()] for p_ in parts if "name" in p_]
+    parts = [p_ for p_ in parts if len(p_)]
+    if not parts:
+        return None
+    st = gpd.GeoDataFrame(pd.concat(parts, ignore_index=True), crs=parts[0].crs).to_crs(crs)
+    st["k"] = [key(n) for n in st.name]
+    return st[st.k != ""].reset_index(drop=True)
+
+
+def _on_reach(st, pt, k, within=150):
+    """Whether the point lies within `within` m of a named reach whose name reads k."""
+    if st is None or not k:
+        return False
+    return any(st.k.iat[j] == k for j in st.sindex.query(pt.buffer(within), predicate="intersects"))
 
 
 def load(done):
@@ -101,12 +121,40 @@ def load(done):
     if tparts:
         te = gpd.GeoDataFrame(pd.concat(tparts, ignore_index=True), crs=lk.crs)
         te = te[te.kind != "iNaturalist"]
+        # the shown species of samples no trout record carries (11_context.py's fish_evidence: report tables, GBIF records,
+        # the other agencies' surveys): at a lake only by its name, as a lake's own record (fish_recall, feather_yuba,
+        # 2026-12-18: Rollins Reservoir's brown trout and kokanee, a report table's, were in no lake's popup)
+        fp = f"{MAP_OUT}/context/fish_evidence.gpkg"
+        if os.path.exists(fp):
+            fe = gpd.read_file(fp).to_crs(lk.crs)
+            fe = fe[~fe.kind.isin({"iNaturalist", "iNaturalist (GBIF)"})]
+            fe = fe[[not troutspecies.named(k_) for k_ in fe.kind]]
+            sh = [[x for x in str(v).split(", ") if x and fishspecies.shown(x)] for v in fe.species]
+            # a sample the trout evidence already carries is not added again, but by sample and species, not by the kind
+            # of source: CT DEEP's electrofishing samples are in both files (the trout evidence keeps the stocked ones
+            # and a few others, labelled by kind "CT DEEP survey"), and cutting every sample of that kind dropped
+            # Mashapaug Pond's rainbow and brook trout (1992-2011), Beach Pond's brook trout, Roseland Lake's brown
+            # trout (ne_ct fish_recall 2026-12-21). A sample is dropped only where a trout record of its kind, year and
+            # place already names every species it shows.
+            had = {}
+            for k_, y_, g_, l_ in zip(te.kind, te.year, te.geometry.centroid, te.label):
+                had.setdefault((k_, y_ if pd.notna(y_) else 0, round(g_.x), round(g_.y)), set()).update(troutspecies.named(l_, "kokanee"))
+            sh = [x if set().union(set(), *[troutspecies.named(s_, "kokanee") for s_ in x])
+                  - had.get((k_, y_ if pd.notna(y_) else 0, round(g_.x), round(g_.y)), set()) else []
+                  for x, k_, y_, g_ in zip(sh, fe.kind, fe.year, fe.geometry.centroid)]
+            fe = fe[[bool(x) for x in sh]].assign(label=[f"{k_} {int(y_) if pd.notna(y_) else ''}: {', '.join(x)}".replace("  ", " ")
+                                                         for k_, y_, x in zip(fe.kind, fe.year, [x for x in sh if x])],
+                                                  trout=True, lake=False)
+            if len(fe):
+                te = gpd.GeoDataFrame(pd.concat([te, fe[["kind", "water", "year", "trout", "lake", "label", "geometry"]]],
+                                                ignore_index=True), crs=lk.crs)
         key = lambda v: "".join(ch for ch in str(v).lower() if ch.isalnum()) if isinstance(v, str) else ""
         # the same name in another word order or with a filler word: "Gregory Lake" is Lake Gregory, "Hansen Dam
         # Lake" is Hansen Dam Recreation Lake
         words = lambda v: frozenset(re.findall(r"[a-z0-9]+", v.lower())) - {"the", "recreation", "area"} if isinstance(v, str) else frozenset()
         names = [{key(n) for n in (r.name, r.gnis_name, r.agency_name) if isinstance(n, str)} for r in lk.itertuples()]
         wsets = [{words(n) for n in (r.name, r.gnis_name, r.agency_name) if isinstance(n, str)} for r in lk.itertuples()]
+        st = _named_reaches(done, lk.crs, key)
         got, named_by = {}, {}
         for e in te.itertuples():
             near = [i for i in lk.sindex.query(e.geometry.buffer(2000), predicate="intersects")]
@@ -118,6 +166,12 @@ def load(done):
             # sit at the inlets and outlets of 44 Connecticut ponds)
             lake_rec = getattr(e, "lake", False)
             lake_rec = bool(lake_rec) if pd.notna(lake_rec) else False
+            # and by name not a creek's record at a water body that carries the creek's name (NHD's wide spots and
+            # mill ponds: "Butte Creek", 0.2 acres, had the creek's three ODFW surveys from 5,079 ft up the valley,
+            # "Table Rock Fork", 0.3 acres, seven from up to 6,382 ft: or_cascades 2026-12-23). A record that is not a
+            # lake's own, lies over 150 m from the water body and on a drawn reach of that name is the stream's
+            if named and not lake_rec and _on_reach(st, e.geometry, key(e.water)):
+                named = [i for i in named if lk.geometry.iat[i].distance(e.geometry) <= 150]
             close = [i for i in near if lk.geometry.iat[i].distance(e.geometry) <= 150] if lake_rec else []
             pick = named or close
             if pick:
@@ -127,7 +181,16 @@ def load(done):
                     named_by.setdefault(i, set()).add(e.water.strip())
         for i, v in got.items():
             v = sorted(set(v), reverse=True)
-            lk.loc[lk.index[i], "agency_recs"] = json.dumps([l for _, l, _ in v][:6])
+            # the 6 newest, and any older one that names a species (or kind) none of those kept does: the lake's
+            # species are read from these (species_code), so a record cut off would drop its species (la 2026-12-18:
+            # Silverwood Lake's brown trout, NAS 2000, behind six newer stockings)
+            keep, seen = [], set()
+            for n_, (_, l_, _) in enumerate(v):
+                sp_ = troutspecies.named(l_, "kokanee", with_kinds=True)
+                if n_ < 6 or sp_ - seen:
+                    keep.append(l_)
+                    seen |= sp_
+            lk.loc[lk.index[i], "agency_recs"] = json.dumps(keep)
             lk.loc[lk.index[i], "agency_trout"] = any(t for _, _, t in v)
         # a lake without a name takes the one its own stocking or survey record gives it (Yucaipa Lake, CDFW)
         for i, w in named_by.items():

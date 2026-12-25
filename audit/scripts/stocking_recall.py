@@ -19,7 +19,7 @@ MAX_MISS of its listed stretches named on it, for marking or for species.
 
     .venv/bin/python audit/scripts/stocking_recall.py [area ...]      (TABLES_DIR / BROOT's output/: the build's tables)
 Writes stocking_recall.md and stocking_recall_misses.csv in AUDIT_TABLES. Exit 1 on a failure."""
-import os, re, sys, glob
+import os, re, sys, glob, json
 import numpy as np, pandas as pd, geopandas as gpd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import NAMES, BROOT, TABLES, ROOT
@@ -72,6 +72,12 @@ areas = sys.argv[1:] or list(NAMES)
 for a in areas:
     t = tables(a)
     lst_p = f"{t}/context/stock_list.gpkg" if t else None
+    ms_p = f"{t}/context/missing_sources.json" if t else None
+    if ms_p and os.path.exists(ms_p):
+        for m_ in json.load(open(ms_p)):        # a source this build could not read (troutdata.missing_sources)
+            rows.append(dict(map=a, state=m_.get("state") or "-", source=m_["source"],
+                             note="NOT RUN: source not read, no earlier copy: " + m_["reason"]))
+            print(f"NOT RUN: {a} {m_.get('state') or ''} {m_['source']}: {m_['reason']}")
     if not t or not os.path.exists(lst_p):
         rows.append(dict(map=a, state="-", note="no stock_list.gpkg (built before 2026-12-02, or no full list read)"))
         continue
@@ -117,7 +123,10 @@ for a in areas:
             marked = on.stock_note.notna().any()
             n_marked += marked
             # a per-water report's stretch: its marked reaches name the report's latest year (its dates are on the map)
-            dated = bool(marked and per_water and on.stock_note.dropna().astype(str).str.contains(str(int(x.year))).any())
+            # (that year or a later one: a stretch last listed in 2025 whose water the map shows stocked in 2026 has
+            # the report's newer dates, Greenbrier River's 2025 Gold Rush sections, 2026-12-18)
+            yrs = [int(y_) for v_ in on.stock_note.dropna().astype(str) for y_ in re.findall(r"\b(20\d\d)\b", v_)]
+            dated = bool(marked and per_water and any(y_ >= int(x.year) for y_ in yrs))
             n_dated += dated
             want = species(x.species)
             have = set().union(*[shown(v) for v in on.spp_found.dropna()]) if on.spp_found.notna().any() else set()
@@ -125,11 +134,13 @@ for a in areas:
             if want:
                 n_sp += 1
                 n_sp_ok += not lack
-            if not marked or lack:
+            undated = bool(marked and per_water and not dated)   # listed too, so a dates failure names its stretches
+            if not marked or lack or undated:
                 misses.append(dict(map=a, state=st, source=src, water=x.water, where=x.where, listed=x.species,
                                    shown=", ".join(troutspecies.ordered(have)) if have else "",
                                    marked=bool(marked), species_missing=", ".join(sorted(lack)), placed=placed,
-                                   mi=round(on.mi.sum(), 1)))
+                                   mi=round(on.mi.sum(), 1), undated=undated,
+                                   stock_note=" | ".join(sorted(set(on.stock_note.dropna().astype(str))))[:300] if undated else ""))
         rows.append(dict(map=a, state=st, source=src, year=int(g.year.max()) if g.year.notna().any() else "", listed=n_list,
                          not_placed=n_unplaced, named_on_map=n_named, marked=n_marked,
                          marked_pct=round(100 * n_marked / n_named, 1) if n_named else np.nan,

@@ -84,12 +84,13 @@ steps() {
   for r in $ranges; do run $a $r 05b_flow || return 1; done
   # creek lines traced on lidar (05e_trace_lines.py: the line the maps draw, on the channel; the user chose it
   # 2026-12-01): it downloads lidar to the external drive; without it the maps draw 05_score.py's lines
-  # It holds several GB (feather_yuba's on the laptop, 2026-12-02: ~10 GB), so it takes the hydrology lock (hydrolock.sh)
-  # that 03_hydrology and 03b_stitch take: two builds side by side never run two of these three at once (2026-12-02)
+  # Its trace holds several GB (feather_yuba's on the laptop, 2026-12-02: ~10 GB), so the step takes the hydrology lock
+  # (hydrolock.sh's, from Python: hydropylock.py) for the trace alone, not its downloads (2026-12-21): two builds side
+  # by side never run two of 03_hydrology, 03b_stitch and a trace at once
   # a run that stopped because the creeks' lidar share fell below the map's last build (lidarshare.py: this machine's
   # lidar store lacks the map's tiles) stops the map's build: drawing today's lines would hide it
   local t5=$(date +%s)
-  skipped $a "" 05e_trace_lines || locked "" 05e_trace_lines || {
+  skipped $a "" 05e_trace_lines || run $a "" 05e_trace_lines || {
     $PY lidarshare.py stopped $a 05e_trace_lines $t5 >> $LOG && return 1
     echo "NOTE $a: creek lines not traced on lidar this build; the maps draw today's lines" >> $LOG; }
   run $a "" 02d_trails || return 1

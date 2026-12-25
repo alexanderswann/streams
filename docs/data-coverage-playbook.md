@@ -60,7 +60,7 @@ checks compared a map only with the sources it already read. So nothing showed w
 | 4b | Wild and designated water, regulations | wild trout classes, catch-and-release, Delayed Harvest, trophy, heritage, special regulations | `troutdata.py` |
 | 4c | Fish surveys | agency electrofishing samples, NFHP, EPA NRSA, WQP fish | `troutdata.py` |
 | 4d | Species (salmonids only) | GBIF all freshwater fish cut to salmonids, iNaturalist research grade, USGS datasets, museum records, state atlases, AWC (AK), critical habitat | `troutdata.py`, `troutspecies.py` |
-| 5 | Insects and hatches | state benthic macroinvertebrate monitoring, EPA NRSA/WSA, MAPIT, hatch charts | trout calendar (`11b_calendar.py`) |
+| 5 | Insects and hatches | state benthic macroinvertebrate monitoring, EPA NRSA/WSA, MAPIT, regional compilations (Chesapeake Bay Program), hatch charts | `benthic.py` (MAPIT, WQP, PA DEP, VT DEC, Chesapeake Bay Program, CEDEN), `troutcal.py` (charts), trout calendar (`11b_calendar.py`) |
 | 6 | Water temperature, quality, springs | USGS continuous, NS204 compilation, state and federal logger networks, WQP, PRISM/CHELSA air, groundwater, springs | `watertemp.py` |
 | 7 | Lakes | depth maps, lake surveys, lake fish surveys, NLA, NOAA charts | `lakedata.py`, `lakesources.py`, `05d_lakes.py` |
 | 8 | Waterfalls, swimming holes, barriers | GNIS, Wikidata, Overture, OSM, park and geological survey inventories, gazetteers, fish barrier and culvert layers (SARP/NABI, USFS AOP, state passage inventories, DOT culverts) | `02f_known_falls.py` (`agencyfalls.py`), `11g_barriers.py` (`barriers.py`), `05f_falls.py` |
@@ -96,6 +96,10 @@ first pass missed:
    ArcGIS Online item search by the agency's org id: most unread layers of 2026-12-03 were one folder over from a read one.
 8. A date on every row: the newest data in it (a max of its date field) or the layer's edit date, so "newest" is checked,
    not assumed.
+9. For the kinds the Water Quality Portal also carries (insects, fish, water quality): the agency's own service or
+   archive as well. The Portal's copy can be old or partial: PA DEP's insect samples there reach 122 central_pa sites
+   against 5,060 in DEP's own service; CEDEN's copy stops in 2019; VA DEQ and WV DEP send none (the Chesapeake Bay
+   Program's DataHub holds them). Read both; benthic.py joins the copies of one sample.
 
 Research runs write each row as it is found, and on any stop a "WHERE I AM" note (done, half done, next URLs in order),
 so a run cut short (credits ran out on 2026-12-03) resumes where it stopped.
@@ -148,6 +152,12 @@ The human-readable summary is `docs/agency-data-inventory.md`.
 - **New-area test:** a made-up area crossing several states must get every kind of source from its config entry
   alone. Any hand edit it needs is a failure.
 - **No map names outside `config.py`:** a grep check over `scripts/` and data files keyed by map.
+
+**Answers that leave things out without saying so (2026-12-24).** An ArcGIS ImageServer opens at most `maxMosaicImageCount`
+rasters a request (20 on most). `getSamples` returns no row for a point on any other raster, and no error: Connecticut's imagery
+gave 42 of 400 points where 359 have a value. Compare the number of answers with the number of points, ask again for the
+rest, and where more rasters than the limit lie over the same ground (yearly maps) ask raster group by raster group. An
+`exportImage` has the same limit: lock the raster or keep the box small. `stored.sample_image()` does this; use it.
 
 ## 6. Adding a state or a map (checklist)
 

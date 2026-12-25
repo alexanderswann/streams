@@ -17,7 +17,7 @@ Nothing here changes a score or a drawn line. A layer that can't be read is a NO
 why; its last good copy is used when there is one (netfetch.py). The servers are asked a page at a time for the study
 area's outline only, never the whole layer.
 """
-import os, re, csv, time, requests, numpy as np, pandas as pd, geopandas as gpd
+import os, re, csv, time, requests, shapely, numpy as np, pandas as pd, geopandas as gpd
 import netfetch
 from config import ROOT
 
@@ -25,6 +25,27 @@ REGISTRY = f"{ROOT}/data/stored_layers.csv"
 UA = {"User-Agent": "la-stream-analysis/0.1 (personal GIS project)"}
 TOUCH_M = 30            # a feature within this of a reach counts as along it
 BUDGET_S = 20 * 60      # one layer's pages and tries
+SIMPLE_DEG = 0.0001     # about 36 ft
+FRESH_DAYS = int(os.environ.get("STORED_FRESH_DAYS", "7"))   # a layer read this many days ago isn't asked for again
+                        # (2026-12-17: a rebuild asked every server for every layer, over a day for a California map);
+                        # STORED_FRESH_DAYS=0 asks for every layer again
+
+
+def _kept(name, fetch, what):
+    """`name`'s copy when it was fetched within FRESH_DAYS days, else fetch() through netfetch.last_good()."""
+    got = netfetch.fresh_copy(name, FRESH_DAYS) if FRESH_DAYS > 0 else None
+    return got if got is not None else netfetch.last_good(name, fetch, what)
+
+
+def _info(u, what):
+    """A service's or layer's description (?f=json), kept like the layers themselves; an answer that is an error body
+    (HTTP 200 with "error", e.g. 499 Token Required) is a failed fetch, never kept as the copy."""
+    def fetch():
+        js = netfetch.fetch("GET", u, headers=UA, timeout=120, params=dict(f="json")).json()
+        if isinstance(js, dict) and "error" in js:
+            raise netfetch.FetchError(f"{u}: {str(js['error'])[:160]}")
+        return js
+    return _kept(f"stored-info-{netfetch.key(u)}", fetch, what)
 MAX_FEATURES = 400_000  # a layer bigger than this inside the study area is kept to this many (the manifest says so)
 NAME_RE = re.compile(r"(?i)(^|_)(name|fire_?name|incident|title|label|unit|site|station|class|type|status|severity)(_|$)")
 YEAR_RE = re.compile(r"(?i)(year|date|yr|time|updated|created)")
@@ -47,12 +68,12 @@ def _layers(url):
     """[(layer url, name, kind)] of a service root's layers (kind: the layer's own `type`, "Feature Layer" is readable
     here; a raster or tile layer is the raster reader's); a layer address is itself."""
     def one(u):
-        js = netfetch.fetch("GET", u, headers=UA, timeout=120, params=dict(f="json")).json()
+        js = _info(u, f"{u} (its description)")
         ok = js.get("type") == "Feature Layer" and "Query" in str(js.get("capabilities", "Query"))
         return (u, js.get("name", u.rsplit("/", 1)[-1]), "Feature Layer" if ok else str(js.get("type") or js.get("error", "?")))
     if re.search(r"/(?:Feature|Map)Server/\d+$", url):
         return [one(url)]
-    js = netfetch.fetch("GET", url, headers=UA, timeout=120, params=dict(f="json")).json()
+    js = _info(url, f"{url} (its layers)")
     ls = [l for l in js.get("layers", []) if not l.get("subLayerIds")]
     return [one(f"{url}/{l['id']}") for l in ls]
 
@@ -65,9 +86,94 @@ def _page(url, where, fields, bbox, size):
                      resultRecordCount=size)
 
 
+class NoPaging(netfetch.FetchError):
+    """The server answers "Pagination is not supported": its features are read by their object ids."""
+
+
+def _from_esri(f):
+    """One feature of Esri's own JSON as a GeoJSON feature (lon/lat asked for). Rings: Esri's outer rings run clockwise,
+    holes the other way; a hole goes to the outer ring that holds it."""
+    g, geom = f.get("geometry") or {}, None
+    if "x" in g and g["x"] is not None:
+        geom = shapely.Point(g["x"], g["y"])
+    elif g.get("points"):
+        geom = shapely.MultiPoint([p[:2] for p in g["points"]])
+    elif g.get("paths"):
+        geom = shapely.MultiLineString([[p[:2] for p in path] for path in g["paths"] if len(path) > 1])
+    elif g.get("rings"):
+        rings = [shapely.LinearRing([p[:2] for p in r]) for r in g["rings"] if len(r) > 3]
+        outer = [r for r in rings if not r.is_ccw] or rings
+        holes = [r for r in rings if r.is_ccw and r not in outer]
+        polys = [shapely.Polygon(o) for o in outer]
+        inside = {i: [] for i in range(len(polys))}
+        for h in holes:
+            for i, pg in enumerate(polys):
+                if pg.is_valid and pg.contains(shapely.Point(h.coords[0])):
+                    inside[i].append(h)
+                    break
+        geom = shapely.make_valid(shapely.MultiPolygon([shapely.Polygon(o, inside[i]) for i, o in enumerate(outer)]))
+    return {"type": "Feature", "properties": f.get("attributes") or {},
+            "geometry": shapely.geometry.mapping(geom) if geom is not None and not geom.is_empty else None}
+
+
+def _by_ids(url, where, fields, bbox):
+    """Every feature of one layer inside bbox by object id: the ids first, then their features in batches, cut to a
+    quarter when an answer fails. All of them or a FetchError, never a part (2026-12-23: every page of a server without
+    paging was refused, so IDWR's, WDEQ's, Wyoming state lands' and NC FRIS's layers were never read)."""
+    _, p = _page(url, where, fields, bbox, 1)
+    del p["resultRecordCount"]
+    js = netfetch.fetch("POST", f"{url}/query", headers=UA, timeout=300,
+                        data=dict(p, returnIdsOnly="true", returnGeometry="false", f="json")).json()
+    if "error" in js or "objectIds" not in js and "count" not in js:
+        raise netfetch.FetchError(f"no object ids from {url}: {str(js)[:120]}")
+    ids = sorted(js.get("objectIds") or [])[:MAX_FEATURES]
+    feats, i, step, t0 = [], 0, 250, time.time()
+    while i < len(ids):
+        want, got = ids[i:i + step], None
+        for attempt in range(4):
+            # one feature that won't come whole (a state's secondary roads as one shape): its line simplified to 36 ft;
+            # one the server can't write as GeoJSON at all (PGC game land 43: "Failed to execute query"): Esri's own JSON
+            q = dict(maxAllowableOffset=SIMPLE_DEG, geometryPrecision=6) if step == 1 and attempt in (1, 2) else {}
+            own = step == 1 and attempt == 3
+            try:
+                r = netfetch.post(f"{url}/query", headers=UA, timeout=300,
+                                  data=dict(q, objectIds=",".join(map(str, want)), outFields=fields, outSR=4326,
+                                            f="json" if own else "geojson"))
+                if r.ok and "features" in r.json():
+                    got = [_from_esri(f) for f in r.json()["features"]] if own else r.json()["features"]
+                    if q:
+                        netfetch.note(f"{url} object {want[0]}: its shape simplified to 36 ft (the server can't send it whole)")
+                    break
+            except netfetch.Refused:
+                raise
+            except (requests.RequestException, ValueError):
+                pass
+            if step > 1:
+                break                              # a smaller batch is the next try
+            netfetch.wait(5 * (attempt + 1), url)
+        if got is None or len(got) < len(want) and step > 1:
+            if step == 1 or time.time() - t0 > BUDGET_S:
+                raise netfetch.FetchError(f"no usable answer from {url} by object id ({len(feats)} of {len(ids)} read)")
+            step = max(1, step // 4)
+            continue
+        feats += got
+        i += len(want)
+        step = min(250, step * 2)
+    return feats
+
+
 def features(url, where, fields, bbox, what):
-    """Every feature of one layer inside bbox, paged as esri() does; its last good copy when the layer can't be read."""
+    """Every feature of one layer inside bbox, paged as esri() does, or by object id where the server can't page or its
+    pages fail (very large shapes); its last good copy when the layer can't be read. `fields` is a list with commas."""
     def fetch():
+        try:
+            return paged()
+        except netfetch.Refused:
+            raise
+        except netfetch.FetchError:
+            return _by_ids(url, where, fields, bbox)
+
+    def paged():
         feats, off, size, t0 = [], 0, 1000, time.time()
         while True:
             js, served = None, 0
@@ -78,7 +184,11 @@ def features(url, where, fields, bbox, what):
                     if r.ok and "features" in r.json():
                         js = r.json()
                         break
+                    if "agination is not supported" in r.text[:2000]:
+                        raise NoPaging(url)
                     served += 1
+                except netfetch.Refused:
+                    raise
                 except requests.ConnectionError:
                     served = 0
                 except (requests.RequestException, ValueError):
@@ -98,26 +208,129 @@ def features(url, where, fields, bbox, what):
             off += len(batch)
             size = min(1000, size * 4)
         return feats
-    return netfetch.last_good(f"stored-{netfetch.key(url, where, fields, *bbox)}", fetch, what)
+    return _kept(f"stored-{netfetch.key(url, where, fields, *bbox)}", fetch, what)
 
 
-def read(row, bbox):
+DOWN_AFTER = 3          # layers of one service in a row with no usable answer: its other layers are not asked
+NEAR_GROUP = 40         # reaches asked for in one request when a layer is read along the reaches
+
+
+def near_shapes(reaches):
+    """The reaches' surroundings (metric CRS in, lon/lat polygons out, neighbours next to each other): every point within
+    TOUCH_M of a reach is inside its shape (15 m wider, since the outline is cut to few corners: 3.4 + 8 m at most)."""
+    b = reaches.geometry.buffer(TOUCH_M + 15, 2).simplify(8)
+    order = np.argsort(reaches.geometry.hilbert_distance().values, kind="stable")
+    return list(gpd.GeoSeries(b.values[order], crs=reaches.crs).to_crs(4326).values)
+
+
+def _esri_polygon(geom):
+    """A (multi)polygon in lon/lat as Esri's JSON asks for it: outer rings clockwise, holes the other way."""
+    rings = []
+    for pg in getattr(geom, "geoms", [geom]):
+        if pg.geom_type != "Polygon" or pg.is_empty:
+            continue
+        pg = shapely.geometry.polygon.orient(pg, -1.0)
+        rings += [[[round(x, 6), round(y, 6)] for x, y in r.coords] for r in (pg.exterior, *pg.interiors)]
+    return {"rings": rings, "spatialReference": {"wkid": 4326}}
+
+
+def features_near(url, where, fields, shapes, what):
+    """Every feature of one layer that meets one of `shapes` (near_shapes()), for a layer with more features inside the
+    map's box than MAX_FEATURES (2026-12-23: LA County's 2.4 million parcels were kept to the first 400,000 in the
+    server's order, so most creeks had none). NEAR_GROUP shapes a request; a group the server cuts short or can't
+    answer is asked for in halves; one reach's features come in pages where one answer can't hold them. All of them
+    or a FetchError, never a part."""
+    import json
+
+    def query(g, **more):
+        js = netfetch.fetch("POST", f"{url}/query", headers=UA, timeout=300, tries=2, data=dict(
+            more, where=where, geometry=json.dumps(_esri_polygon(g)), geometryType="esriGeometryPolygon", inSR=4326,
+            spatialRel="esriSpatialRelIntersects", outFields=fields, outSR=4326, f="geojson")).json()
+        if "features" not in js:
+            raise netfetch.FetchError(f"no features from {url}: {str(js)[:120]}")
+        return js["features"], bool(js.get("exceededTransferLimit") or js.get("properties", {}).get("exceededTransferLimit"))
+
+    def ask(group):
+        g = shapely.union_all(group)
+        try:
+            feats, cut = query(g)
+        except netfetch.Refused:
+            raise
+        except (requests.RequestException, ValueError, netfetch.FetchError):
+            if len(group) == 1:
+                raise netfetch.FetchError(f"no usable answer from {url} along the reaches")
+            feats, cut = None, True
+        if cut and len(group) > 1:
+            h = len(group) // 2
+            return ask(group[:h]) + ask(group[h:])
+        while cut:                                  # one reach with more beside it than one answer holds (a river
+            try:                                    # through a city, a tower of condominiums): its further pages.
+                more, cut = query(g, resultOffset=len(feats))      # (Halving its shape asks for a stack of parcels
+            except netfetch.Refused:                               # again in every piece: 2,706 requests, then none.)
+                raise
+            except (requests.RequestException, ValueError, netfetch.FetchError):
+                more = None
+            if not more:
+                if more is None:
+                    netfetch.note(f"{url}: more features beside one reach than the server sends at once, and it "
+                                  f"gives no further pages; its first {len(feats)} kept")
+                break
+            feats += more
+        return feats
+
+    def fetch():
+        seen, feats = set(), []
+        for i in range(0, len(shapes), NEAR_GROUP):
+            for f in ask(shapes[i:i + NEAR_GROUP]):
+                k = f.get("id")
+                k = json.dumps(f, sort_keys=True) if k is None else k
+                if k not in seen:
+                    seen.add(k)
+                    feats.append(f)
+        return feats
+    sig = netfetch.key(*[round(v, 5) for s_ in shapes[::max(1, len(shapes) // 50)] for v in s_.bounds], len(shapes))
+    return _kept(f"stored-near3-{netfetch.key(url, where, fields)}-{sig}", fetch, what)
+
+
+def field_list(row):
+    """A row's fields as the servers take them. The table separates them with ';' (it is a csv), which every server
+    refuses: none of the 45 parcel rows was ever read (2026-12-23). They name the columns kept, never the owners'."""
+    return ",".join(f.strip() for f in row["fields"].split(";") if f.strip()) or "*"
+
+
+def read(row, bbox, near=None):
     """One registry row's features inside bbox (lon/lat) as a GeoDataFrame in EPSG:4326 with a `_layer` column; ([], why)
-    when nothing could be read."""
+    when nothing could be read. `near`: a function giving near_shapes() of the map's reaches; a layer with MAX_FEATURES
+    or more inside the box is then read along the reaches, whole, in place of its first MAX_FEATURES."""
     parts, why = [], ""
     try:
         layers = _layers(row["url"].strip() + (f"/{row['layer']}" if row["layer"] else ""))
     except Exception as e:
         return None, f"service not listed ({type(e).__name__}: {str(e)[:120]})"
-    for u, nm, kind in layers:
+    failed = 0
+    for n_done, (u, nm, kind) in enumerate(layers):
         if kind != "Feature Layer":
             why += f"layer {nm}: {kind} (not a feature layer: the raster reader's); "
             continue
+        if failed >= DOWN_AFTER:                    # a service that answers nothing: each further layer would wait out
+            left = sum(k == "Feature Layer" for _u, _n, k in layers[n_done:])      # its 20 minutes twice (2026-12-23:
+            why += f"FetchError: {DOWN_AFTER} layers in a row gave no usable answer, the other {left} not asked; "
+            break                                   # one Washington Ecology service held or_cascades' run over 3 hours)
         try:
-            fe = features(u, row["where"] or "1=1", row["fields"] or "*", bbox, f"{row['key']} ({nm})")
+            fe = features(u, row["where"] or "1=1", field_list(row), bbox, f"{row['key']} ({nm})")
+            failed = 0
         except Exception as e:
             why += f"layer {nm}: {type(e).__name__}; "
+            failed += 1
             continue
+        if len(fe) >= MAX_FEATURES:
+            try:
+                if near is None:
+                    raise ValueError("no reaches given")
+                fe = features_near(u, row["where"] or "1=1", field_list(row), near(), f"{row['key']} ({nm}, along the reaches)")
+                why += f"layer {nm}: over {MAX_FEATURES:,} features in the box, read along the reaches; "
+            except Exception as e:
+                why += f"layer {nm}: kept to its first {MAX_FEATURES:,} features ({type(e).__name__}: not read along the reaches); "
         if fe:
             g = gpd.GeoDataFrame.from_features(fe, crs=4326)
             g["_layer"] = nm
@@ -144,17 +357,60 @@ def _label(g):
     return (nm.where(nm != "None", "") + " " + yr).str.strip()
 
 
+PIECE_PTS = 2000        # a shape with more points than this is cut into tiles before it meets the reaches
+
+
+def _pieces(geom, box):
+    """`geom` inside box (x0, y0, x1, y1) as pieces of at most PIECE_PTS points, by halving the box: together they are
+    the shape there, so what a reach touches and how near it is stay the same. A nationwide shape (BLM's private land,
+    one feature of millions of points) against every reach took over 20 minutes whole (2026-12-23)."""
+    out, todo = [], [(geom, box, 0)]
+    while todo:
+        g, (x0, y0, x1, y1), deep = todo.pop()
+        try:
+            c = shapely.clip_by_rect(g, x0, y0, x1, y1)
+        except shapely.errors.GEOSException:            # a shape the clip can't take stays as it is
+            out.append(g)
+            continue
+        if c.is_empty:
+            continue
+        if shapely.get_num_coordinates(c) <= PIECE_PTS or deep >= 16:
+            out.append(c)
+        elif x1 - x0 >= y1 - y0:
+            m = (x0 + x1) / 2
+            todo += [(c, (x0, y0, m, y1), deep + 1), (c, (m, y0, x1, y1), deep + 1)]
+        else:
+            m = (y0 + y1) / 2
+            todo += [(c, (x0, y0, x1, m), deep + 1), (c, (x0, m, x1, y1), deep + 1)]
+    return out
+
+
+def _cut_large(f, bounds):
+    """The rows of f with the large shapes cut into pieces inside bounds; `_f` numbers the feature a row came from."""
+    f = f.assign(_f=np.arange(len(f)))
+    big = shapely.get_num_coordinates(f.geometry.values) > PIECE_PTS
+    if not big.any():
+        return f
+    x0, y0, x1, y1 = bounds
+    box = (x0 - 2 * TOUCH_M, y0 - 2 * TOUCH_M, x1 + 2 * TOUCH_M, y1 + 2 * TOUCH_M)
+    rows = [(lb, n, p) for lb, n, g in zip(f._label[big], f._f[big], f.geometry[big]) for p in _pieces(g, box)]
+    cut = gpd.GeoDataFrame(dict(_label=[r[0] for r in rows], _f=[r[1] for r in rows]), geometry=[r[2] for r in rows],
+                           crs=f.crs)
+    return gpd.GeoDataFrame(pd.concat([f[~big], cut], ignore_index=True), geometry="geometry", crs=f.crs)
+
+
 def along(reaches, feats):
-    """Per reach (sid): how many features lie within TOUCH_M, and the nearest one's label."""
+    """Per reach (sid): how many features lie within TOUCH_M, and the nearest one's label (the first in the layer's
+    order when several are as near)."""
     if not len(feats):
         return pd.DataFrame({"sid": reaches.sid, "n": 0, "what": ""})
     f = feats.to_crs(reaches.crs)
     f = f.assign(_label=_label(feats).values)[["_label", "geometry"]]
-    f = f[~f.geometry.is_empty]
+    f = _cut_large(f[~f.geometry.is_empty], reaches.total_bounds)
     j = gpd.sjoin_nearest(reaches[["sid", "geometry"]], f, how="inner", max_distance=TOUCH_M, distance_col="_d")
     cnt = gpd.sjoin(reaches[["sid", "geometry"]].assign(geometry=reaches.geometry.buffer(TOUCH_M)), f, how="inner",
-                    predicate="intersects").groupby("sid").size()
-    nearest = j.sort_values("_d").drop_duplicates("sid").set_index("sid")["_label"]
+                    predicate="intersects").groupby("sid")._f.nunique()
+    nearest = j.sort_values(["_d", "_f"]).drop_duplicates("sid").set_index("sid")["_label"]
     out = pd.DataFrame({"sid": reaches.sid.values})
     out["n"] = out.sid.map(cnt).fillna(0).astype(int)
     out["what"] = out.sid.map(nearest).fillna("")
@@ -171,32 +427,137 @@ def is_image(url):
 
 def sample_image(url, pts_lonlat, what):
     """Value of an ImageServer at each (lon, lat) via getSamples (first value of the mosaic); NaN where the server has
-    none. Batches POSTed through netfetch; a batch that fails twice is NaN and counted. Returns (values, failed_batches)."""
-    out, bad = np.full(len(pts_lonlat), np.nan), 0
-    for i in range(0, len(pts_lonlat), SAMPLE_BATCH):
-        b = pts_lonlat[i:i + SAMPLE_BATCH]
-        geom = {"points": [[float(x), float(y)] for x, y in b], "spatialReference": {"wkid": 4326}}
-        ok = False
-        for attempt in range(3):
+    none. Batches POSTed through netfetch. Returns (values, failed_batches).
+
+    Three things a mosaic of many rasters does, without saying so in its answer:
+    - it opens at most 20 rasters a request and leaves out the points on the others (Oregon's 2024 imagery, 2026-12-24:
+      189 of a batch of 400 answered, all 400 in three asks). So the points left out are asked again until an ask
+      brings none.
+    - where more rasters than its limit lie over the same ground (41 yearly burn severity maps, limit 20) asking again
+      opens the same ones: 90 burned reaches of a batch, 106 with all years. So where the catalogue has more rasters
+      under a batch than the service opens, the points still without a value are asked raster group by raster group.
+    - it answers error 400 to points that lie on no raster (the burn severity services), the same answer as for a
+      service without getSamples. After an answer in the same batch that means the rest lie on none. For a whole batch,
+      one point known to have a value goes in front: answered then, the batch has been read; still not, it has failed."""
+    json = __import__("json")
+    P = [[float(x), float(y)] for x, y in pts_lonlat]
+    out, answered = np.full(len(P), np.nan), np.zeros(len(P), bool)
+    base, seen = url.rstrip("/"), []        # seen: a point with a value and the raster it came from
+
+    def ask(idx, front=None, rasters=None):
+        """One request for the points `idx` (of these rasters only): how many of them it answered (their values in
+        `out`), "none" for an error 400, None when the server gave no usable answer."""
+        geom = {"points": ([front] if front else []) + [P[i] for i in idx], "spatialReference": {"wkid": 4326}}
+        data = dict(geometry=json.dumps(geom), geometryType="esriGeometryMultipoint", returnFirstValueOnly="true", f="json")
+        if rasters:
+            data["mosaicRule"] = json.dumps({"mosaicMethod": "esriMosaicLockRaster", "lockRasterIds": rasters})
+        for _ in range(3):
             try:
-                r = netfetch.fetch("POST", f"{url.rstrip('/')}/getSamples", headers=UA, timeout=180,
-                                   data=dict(geometry=__import__("json").dumps(geom), geometryType="esriGeometryMultipoint",
-                                             returnFirstValueOnly="true", f="json"))
-                js = r.json()
+                js = netfetch.fetch("POST", f"{base}/getSamples", headers=UA, timeout=180, data=data).json()
                 if "samples" in js:
+                    n = 0
                     for s in js["samples"]:
-                        v = s.get("value")
+                        k, v = s["locationId"] - bool(front), s.get("value")
+                        if k < 0:
+                            continue
+                        n += not answered[idx[k]]
+                        answered[idx[k]] = True
+                        if v in (None, "NoData", ""):
+                            continue
                         try:
-                            out[i + s["locationId"]] = float(str(v).split(" ")[0]) if v not in (None, "NoData", "") else np.nan
+                            out[idx[k]] = float(str(v).split(" ")[0])
                         except ValueError:
-                            pass
-                    ok = True
-                    break
+                            continue
+                        if not seen and s.get("rasterId") is not None:
+                            seen.append((idx[k], s["rasterId"]))
+                    return n
+                if (js.get("error") or {}).get("code") == 400:       # an answer, and the same one however often asked
+                    return "none"
             except Exception:
                 pass
             netfetch.wait(3, url)
-        bad += not ok
-    return out, bad
+        return None
+
+    def read(i):
+        """The batch from point i on; True when the server has answered for all of it."""
+        some = bool(answered[i:i + SAMPLE_BATCH].any())
+        while True:
+            idx = [j for j in range(i, min(i + SAMPLE_BATCH, len(P))) if not answered[j]]
+            if not idx:
+                return True
+            n = ask(idx)
+            if n == "none" and not some:
+                k = np.flatnonzero(np.isfinite(out))
+                n = ask(idx, P[k[0]]) if len(k) else None
+                if n == "none":
+                    n = None
+            if n is None:
+                return False
+            if n in (0, "none"):
+                return True
+            some = True
+
+    left = [i for i in range(0, len(P), SAMPLE_BATCH) if not read(i)]
+    if left and np.isfinite(out).any():
+        left = [i for i in left if not read(i)]
+
+    def told(method, u, **kw):
+        """The service's JSON answer, asked up to three times; None when it gave none or an error."""
+        for _ in range(3):
+            try:
+                js = netfetch.fetch(method, u, headers=UA, timeout=180, **kw).json()
+                if "error" not in js:
+                    return js
+            except Exception:
+                pass
+            netfetch.wait(3, url)
+        return None
+
+    def catalogue():
+        """(rasters the service opens a request, the filter for its own rasters) of a mosaic; None for a single raster,
+        False when the service didn't say."""
+        js = told("GET", base, params={"f": "json"})
+        if js is None:
+            return False
+        if not js.get("maxMosaicImageCount") or "Catalog" not in str(js.get("capabilities")):
+            return None
+        own = any(str(f.get("name")).lower() == "category" for f in js.get("fields") or [])       # not the overviews
+        return int(js["maxMosaicImageCount"]), "Category = 1" if own else "1=1"
+
+    def stacked(i, limit, where):
+        """The batch's points without a value, asked of every raster under them; True when all were asked."""
+        idx = [j for j in range(i, min(i + SAMPLE_BATCH, len(P))) if not np.isfinite(out[j])]
+        if not idx:
+            return True
+        geom = {"points": [P[j] for j in idx], "spatialReference": {"wkid": 4326}}
+        js = told("POST", f"{base}/query", data=dict(
+            where=where, geometry=json.dumps(geom), geometryType="esriGeometryMultipoint", inSR=4326,
+            spatialRel="esriSpatialRelIntersects", returnIdsOnly="true", f="json"))
+        if js is None:
+            return False
+        ids = sorted(js.get("objectIds") or [])
+        if len(ids) <= limit:
+            return True
+        if not seen:
+            return False
+        k, ras = seen[0]                        # does it take a raster list? The known point must come back from its own raster
+        answered[k] = False
+        n = ask([k], rasters=[ras])
+        answered[k] = True
+        if n != 1:
+            return False
+        for g in range(0, len(ids), limit):
+            idx = [j for j in idx if not np.isfinite(out[j])]
+            if idx and ask(idx, rasters=ids[g:g + limit]) is None:
+                return False
+        return True
+
+    c = catalogue() if np.isfinite(out).any() else None
+    if c is False:              # one raster or a mosaic: not known, so not known to be whole
+        left = left or [0]
+    elif c:
+        left += [i for i in range(0, len(P), SAMPLE_BATCH) if i not in left and not stacked(i, *c)]
+    return out, len(left)
 
 
 def export_sample(url, pts_lonlat, what, px=4000):
@@ -232,7 +593,7 @@ def sample_tiles(url, pts_lonlat, what):
     one, tiles that failed)."""
     import base64, json, lerc
     url = url.rstrip("/")
-    info = netfetch.fetch("GET", url, headers=UA, timeout=120, params=dict(f="json")).json()
+    info = _info(url, f"{url} (its tiles)")
     ti = info["tileInfo"]
     wkid = ti["spatialReference"].get("latestWkid", ti["spatialReference"].get("wkid"))
     if ti["format"].upper() != "LERC2D" or not wkid:
@@ -256,7 +617,7 @@ def sample_tiles(url, pts_lonlat, what):
             got[f"{row}/{col}"] = base64.b64encode(r.content).decode() if r.ok else ""
             netfetch.wait(TILE_PAUSE_S, url)
         return got
-    got = netfetch.last_good(f"stored-tiles-{netfetch.key(url, lod['level'], *[v for t in tiles for v in t])}", fetch, what)
+    got = _kept(f"stored-tiles-{netfetch.key(url, lod['level'], *[v for t in tiles for v in t])}", fetch, what)
     out, bad = np.full(len(P), np.nan), 0
     for row, col in tiles:
         blob = base64.b64decode(got.get(f"{row}/{col}", ""))
@@ -283,6 +644,85 @@ def tile_table(url):
         return [f["attributes"] for f in js["features"]] or None
     except Exception:
         return None
+
+
+# ---- map pictures of a classed raster (registry column `how` = colours): a MapServer raster layer answers no query, so
+# the server draws it over the reaches, and each colour drawn is named by asking identify at a few pixels of it
+# (2026-12-16; NC's habitat scores, whose legend swatches come back blank) ----
+DRAW_PX = 4096          # pixels per side of one drawn square (the server's largest), DRAW_RES_M each
+DRAW_RES_M = 30         # coarser drawings blend the classes' places: a pixel's colour then names another cell's value
+INNER = 2               # a colour is named only at pixels this far inside a patch of it
+MAX_COLOURS = 40        # more means the drawing is blended, not classed
+
+
+def sample_colours(url, layer, pts_lonlat, what):
+    """Class of one raster layer of a MapServer at each (lon, lat). Returns (codes, what each code is as identify names
+    it at up to 5 of its pixels, a note). NaN where nothing is drawn."""
+    import base64, io, collections
+    from PIL import Image
+    from pyproj import Transformer
+    url = url.rstrip("/")
+    P = np.array(pts_lonlat, dtype=float).reshape(-1, 2)
+    x, y = Transformer.from_crs(4326, 3857, always_xy=True).transform(P[:, 0], P[:, 1])
+    x, y = np.asarray(x), np.asarray(y)
+    side = DRAW_PX * DRAW_RES_M
+    tx, ty = np.floor(x / side).astype(int), np.floor(y / side).astype(int)
+    squares = sorted(set(zip(tx.tolist(), ty.tolist())))
+    col = np.clip(((x - tx * side) / DRAW_RES_M).astype(int), 0, DRAW_PX - 1)
+    row = np.clip((((ty + 1) * side - y) / DRAW_RES_M).astype(int), 0, DRAW_PX - 1)
+
+    def fetch():
+        got = {}
+        for i, j in squares:
+            r = netfetch.fetch("GET", f"{url}/export", headers=UA, timeout=600, tries=3,
+                               params=dict(bbox=f"{i * side},{j * side},{(i + 1) * side},{(j + 1) * side}", bboxSR=3857,
+                                           imageSR=3857, size=f"{DRAW_PX},{DRAW_PX}", layers=f"show:{layer}",
+                                           format="png32", transparent="true", f="image"))
+            if not r.content.startswith(b"\x89PNG"):
+                raise ValueError("export did not answer a PNG")
+            got[f"{i}/{j}"] = base64.b64encode(r.content).decode()
+            netfetch.wait(TILE_PAUSE_S, url)
+        return got
+    got = _kept(f"stored-colours-{netfetch.key(url, layer, *[v for t in squares for v in t])}", fetch, what)
+    rgb, inner = np.full(len(P), -1, dtype=np.int64), collections.defaultdict(list)     # colour -> pixel centres
+    for i, j in squares:
+        img = np.array(Image.open(io.BytesIO(base64.b64decode(got[f"{i}/{j}"]))).convert("RGBA")).astype(np.int64)
+        k = np.where((tx == i) & (ty == j))[0]
+        px = img[row[k], col[k]]
+        code = np.where(img[..., 3] > 0, (img[..., 0] << 16) | (img[..., 1] << 8) | img[..., 2], -1)
+        rgb[k] = code[row[k], col[k]]
+        same = np.ones(code.shape, dtype=bool)
+        for d in range(1, INNER + 1):
+            for ax in (0, 1):
+                same &= (code == np.roll(code, d, ax)) & (code == np.roll(code, -d, ax))
+        for c in np.unique(rgb[k][rgb[k] >= 0]).tolist():
+            ys, xs = np.where(same & (code == c))
+            for n in np.linspace(0, len(ys) - 1, min(5, len(ys))).astype(int):
+                inner[c].append((i * side + (xs[n] + 0.5) * DRAW_RES_M, (j + 1) * side - (ys[n] + 0.5) * DRAW_RES_M))
+    colours = sorted(set(rgb[rgb >= 0].tolist()))
+    if len(colours) > MAX_COLOURS:
+        raise ValueError(f"{len(colours)} colours drawn: not a classed picture")
+    out, labels = np.full(len(P), np.nan), []
+    for code, c in enumerate(colours):
+        k = np.where(rgb == c)[0]
+        out[k] = code
+        seen = collections.Counter()
+        found = inner[c]
+        for n in np.linspace(0, len(found) - 1, min(5, len(found))).astype(int):
+            px = found[n]
+            try:
+                js = netfetch.fetch("GET", f"{url}/identify", headers=UA, timeout=90, params=dict(
+                    geometry=f"{px[0]},{px[1]}", geometryType="esriGeometryPoint", sr=3857, tolerance=0,
+                    mapExtent=f"{px[0] - 500},{px[1] - 500},{px[0] + 500},{px[1] + 500}", imageDisplay="400,400,96",
+                    layers=f"all:{layer}", returnGeometry="false", f="json")).json()
+                a = js["results"][0]["attributes"]
+                a = {k2.split(".")[-1].lower(): v for k2, v in a.items()}
+                seen[", ".join(f"{f}={a[f]}" for f in ("final", "impervious") if f in a) or str(a.get("pixel value"))] += 1
+            except Exception:
+                pass
+            netfetch.wait(TILE_PAUSE_S, url)
+        labels.append(" | ".join(sorted(seen)) or "not named")
+    return out, labels, f"drawn at {DRAW_RES_M} m ({len(squares)} squares), {len(colours)} colours"
 
 
 # ---- files and station lists (registry column `how` = file): one download of the whole list, cut to the area here ----
@@ -336,14 +776,71 @@ def _keep_table(df, key):
     return gpd.GeoDataFrame({"_layer": []}, geometry=[], crs=4326), f"table without coordinates kept whole: {len(df):,} rows x {df.shape[1]} columns ({cols})"
 
 
+DRIVE_FILES = "/Volumes/Extreme/Claude/Fishing/downloads"   # files too big to pull through netfetch, saved once
+
+
+def is_saved(row):
+    """Whether a row reads a file saved on this machine (_drive_file), not a server: only the Mac has these files."""
+    return (row.get("how") or "").strip() == "file" and bool((row.get("layer") or "").strip())
+
+
+def _drive_file(row, bbox):
+    """A `file` row with a path in `layer` (under DRIVE_FILES): a zipped shapefile, a zipped file geodatabase, a
+    geodatabase folder or a GeoPackage saved there once, read by box from disk (a zip is read in place, never unpacked). A geodatabase
+    needs its layer name after the path: `<path>::<layer>`. Where the drive or the file is not there, the layer is not
+    read."""
+    import zipfile
+    from shapely.geometry import box
+    path, _, lname = row["layer"].strip().partition("::")
+    if path.startswith("@fetched/"):        # a file the user fetched by hand (tools/fetchdesk): <state>/<id>/<file> in userfiles.ROOT
+        import userfiles
+        path = os.path.join(userfiles.ROOT, path[len("@fetched/"):])
+    else:
+        path = os.path.join(os.environ.get("STORED_FILES") or DRIVE_FILES, path)
+    if not os.path.exists(path):
+        return None, f"not read (no copy at {path})"
+    try:
+        src, name = path, None
+        if os.path.isfile(path) and path.lower().endswith(".zip"):
+            with zipfile.ZipFile(path) as z:
+                names = z.namelist()
+            gdb = None                               # the .gdb folder, at the top or one folder down
+            for n in names:
+                parts = n.split("/")
+                k = next((j for j, x in enumerate(parts[:-1]) if x.lower().endswith(".gdb")), None)
+                if k is not None:
+                    gdb = "/".join(parts[:k + 1])
+                    break
+            if gdb:
+                src = f"/vsizip/{path}/{gdb}"
+            else:
+                shp = next(n for n in names if n.lower().endswith(".shp"))
+                src, name = f"zip://{path}!{shp}", os.path.basename(shp)
+        elif os.path.isfile(path) and path.lower().endswith((".gpkg", ".shp", ".geojson")):
+            name = lname or os.path.basename(path)
+        elif not (os.path.isdir(path) and path.lower().endswith(".gdb")):
+            return None, f"not read ({os.path.basename(path)} is neither a zip, a .gdb folder nor a .gpkg/.shp/.geojson file)"
+        if name is None:
+            if not lname:
+                return None, "not read (a geodatabase row needs '<path>::<layer>' in `layer`)"
+            name = lname
+        g = gpd.read_file(src, layer=lname or None, bbox=gpd.GeoSeries([box(*bbox)], crs=4326)).to_crs(4326)
+    except Exception as e:
+        return None, f"not read ({type(e).__name__}: {str(e)[:120]})"
+    g["_layer"] = name[:40]
+    return g, "" if len(g) else "no feature inside the study area"
+
+
 def read_file(row, bbox):
     """A file or station list: AWDB's station JSON, AgriMet's location.csv, GHCN-Daily's fixed-width station list, any
     CSV or JSON list with latitude and longitude, or a vector file geopandas reads (zip shapefile, GeoJSON, KMZ not
     among them). Returns (features inside bbox in EPSG:4326 with `_layer`, why)."""
     import base64, io, json, tempfile
     url, what = row["url"].strip(), row["key"]
+    if is_saved(row):
+        return _drive_file(row, bbox)
     try:
-        content = base64.b64decode(netfetch.last_good(           # (the last good copy is kept as text)
+        content = base64.b64decode(_kept(           # (the last good copy is kept as text)
             f"stored-file-{netfetch.key(url)}",
             lambda: base64.b64encode(netfetch.fetch("GET", url, headers=UA, timeout=600).content).decode(), what))
         low = (url.partition("#")[2] or url.split("?")[0]).lower()       # an address with no extension marks it: ...#.zip

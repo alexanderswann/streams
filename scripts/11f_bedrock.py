@@ -22,22 +22,27 @@ import os
 import numpy as np, pandas as pd, geopandas as gpd, shapely
 from shapely.geometry import box
 from config import AREA, REGIONS, CRS, MAP_OUT, out_dir, AREA_STATES
-import areaclip, bedrock
+import areaclip, bedrock, userfiles
 
 SIMPLIFY_M = 20         # the layer's outlines, simplified by this much (the state maps are 1:50,000 to 1:1,000,000)
 NAME_MAX = 60           # characters of a unit's name in the popup line (SGMC's longest list a dozen formations)
 
 LAYER = f"{MAP_OUT}/bedrock.gpkg"
+ALASKA = "AK" in AREA_STATES        # SGMC maps the conterminous states only: no bedrock layer or lines there (2026-12-02)
+if not ALASKA and not os.path.isdir(bedrock.GDB) and not bedrock.user_zip():     # nothing is fetched; what is on disk stays
+    print(f"NOTE: bedrock left as it is: no geodatabase at {bedrock.GDB} and no copy saved by the user "
+          f"(download {bedrock.URL} into {userfiles.ROOT}/us/usgs_sgmc/)")
+    raise SystemExit(0)
 for p in [LAYER] + [f"{out_dir(r)}/{bedrock.FILE}" for r in REGIONS]:
     if os.path.exists(p):
         os.remove(p)
 
-if "AK" in AREA_STATES:      # SGMC maps the conterminous states only: no bedrock layer or lines (2026-12-02)
+if ALASKA:
     print(f"NOTE {AREA}: no bedrock layer: the USGS compilation (SGMC) covers the lower 48 only")
     raise SystemExit(0)
 
 bedrock.ensure()
-boxes =shapely.union_all([box(*v["bbox"]) for v in REGIONS.values()])
+boxes = shapely.union_all([box(*v["bbox"]) for v in REGIONS.values()])
 geo = bedrock.polygons(bedrock._area_bounds())
 geo = geo[geo.intersects(boxes)].copy()
 geo["geometry"] = shapely.make_valid(shapely.intersection(geo.geometry.values, boxes))

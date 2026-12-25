@@ -1,23 +1,34 @@
-"""Read and keep the inventoried access, trail, road and closure sources the maps don't use yet (the user's rule,
-2026-12-10: every source is read and stored; docs/data-coverage-playbook.md "No skips"), without ever bulk-copying an
+"""Read and keep the inventoried sources the maps don't use yet: access, trails, roads, closures, fish barriers and
+waterfalls (the user's rule, 2026-12-10: every source is read and stored; docs/data-coverage-playbook.md "No skips"), without ever bulk-copying an
 agency's database (rule 8).
 
-data/store_sources.csv lists the sources (id, inv_row, state, kind, url). Each source is read for the maps whose states
+data/store_sources.csv lists the sources (id, inv_row, state, kind, url, layers; "<id>#2" is a row's second address,
+layers a name pattern that narrows a big service). Each
+source is read for the maps whose states
 it covers ("US": all), inside each map's box, and kept in one database, STORE_DIR/store.sqlite:
   ArcGIS layer                        all fields, the features inside the box, paged
   ArcGIS service, folder or item      its layers about access, trails, roads or closures (all of them when it has
-                                      LAYERS_ALL or fewer); a file item is the agency's published file
+                                      LAYERS_ALL or fewer); kinds barrier and waterfalls take every layer and table
+                                      (only those matching the row's `layers` pattern where it has one; in a folder,
+                                      the services about barriers or falls); a file item is the agency's published file; a group layer or web
+                                      map also gives the layers it holds
   Socrata dataset                     the rows inside the box (the whole table when it has no location column)
   file or web page                    the file itself; a PDF's text as well
+  an address with {w} {s} {e} {n}     read once per map with its box filled in
+  osm:gorges                          gorges, canyons, unnamed rapids and potholes from Geofabrik's state extracts
+                                      (osmsource.py), inside the box
 Limits: a layer with more than PER_BOX features in one box, or PER_LAYER over all boxes, is not paged ("bulk": the
 row goes to the user with the address). One request at a time per server, PAUSE apart. A host that refuses Claude's agents by name is not read. A refusal
-(401, 403, 429, a bot check, a token) is not retried or got around. A copy younger than DAYS is not asked again.
-Not a pipeline step: no build runs it.
+(401, 403, 429, a bot check, a token) is not retried or got around. A source is settled for a map when it was read
+less than DAYS ago (a refusal: for good); a new map has settled nothing, so it gets every source of its states.
+A pipeline step (run_late.sh, run_refresh_late.sh): with AREA set it reads for that map only. It never fails the build,
+draws nothing, and does nothing offline (NET_FAIL=1) or where no store folder is there (STORE_DIR, else the external
+drive's).
 
 Table result: one line per (source, layer, map): outcome read | bulk | refused | robots | failed | no query, the
 features or bytes kept, and why.
 
-Usage: STORE_DIR=<folder> python store.py [--list]        (--list: print the outcome counts)
+Usage: [AREA=<map>] [STORE_DIR=<folder>] python store.py [--list]      (--list: print the outcome counts)
 """
 import os, sys, re, csv, json, gzip, time, sqlite3, threading, subprocess
 import datetime as dt
@@ -26,6 +37,7 @@ from urllib.parse import urlparse
 from urllib.robotparser import RobotFileParser
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+DRIVE = "/Volumes/Extreme/Claude/Fishing"            # the Mac's external drive
 DAYS = 180
 PAUSE = 1.0
 BATCH = 500
@@ -42,6 +54,10 @@ NAMED = re.compile(r"(?im)^\s*user-agent:\s*((?:claude|anthropic)[\w.-]*)")
 ABOUT = re.compile(r"(?i)access|trail|road|route|clos|gate|park|fish|boat|ramp|launch|paddl|water trail|easement|"
                    r"recreation|angl|pier|campground|day.?use|wildlife area|wma|game land|state land|forest land|public land|"
                    r"wilderness|bridge|hunt|mvum|bike|bicycle|hik|seasonal")
+# the layers wanted from a big service of a barrier or waterfalls row
+ABOUT_BARRIERS = re.compile(r"(?i)dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|"
+                            r"low.?head|obstruct|rapid|gorge|cascade|swim")
+OSM_NAME = re.compile(r"(?i)\b(gorge|glen|flume|narrows|pothole|punch ?bowl|chasm)s?\b")
 
 
 # an outage, not an answer about the source: it stays unfinished and the next run asks again
@@ -65,14 +81,21 @@ _robots = {}
 _last = {}
 
 
+def store_dir():
+    """STORE_DIR, else the external drive's store when the drive is there; else None."""
+    return os.environ.get("STORE_DIR") or (f"{DRIVE}/store" if os.path.isdir(DRIVE) else None)
+
+
 def db():
-    d = os.environ["STORE_DIR"]
+    d = store_dir()
     os.makedirs(d, exist_ok=True)
     c = sqlite3.connect(f"{d}/store.sqlite", check_same_thread=False, timeout=60)
     c.execute("create table if not exists item (url text, area text, fetched text, n integer, data blob, "
               "primary key (url, area))")
     c.execute("create table if not exists result (id text, inv_row text, area text, layer text, outcome text, "
               "n integer, note text, day text, primary key (id, area, layer))")
+    c.execute("create table if not exists done (id text primary key)")      # before 2026-12-16: all maps of that day
+    c.execute("create table if not exists settled (id text, area text, day text, primary key (id, area))")
     return c
 
 
@@ -82,7 +105,7 @@ def boxes():
     code = ("import accesspoints as A, json; print(json.dumps([list(A.area_bounds()), list(A.area_states())]))")
     out = {}
     for a, v in AREAS.items():
-        if v.get("hidden"):
+        if os.environ.get("AREA") not in (None, "", a) or v.get("hidden"):
             continue
         p = subprocess.run([sys.executable, "-c", code], cwd=HERE, env=dict(os.environ, AREA=a), capture_output=True,
                            text=True)
@@ -145,7 +168,7 @@ def _json(url, params=None, post=False):
     return j
 
 
-def layers_of(url):
+def layers_of(url, about=ABOUT, folders=None):
     """[(layer url or file url, name, 'layer' | 'file')] of an ArcGIS layer, service, folder or item address."""
     u = url.split("?")[0].rstrip("/")
     m = re.search(r"item\.html\?id=([0-9a-f]{32})", url)
@@ -153,24 +176,30 @@ def layers_of(url):
         item = f"https://www.arcgis.com/sharing/rest/content/items/{m.group(1)}"
         j = _json(item)
         if j.get("url") and re.search(r"(Feature|Map)Server", j["url"]):
-            return layers_of(j["url"])
-        return [(f"{item}/data", j.get("name"), "file")]
+            return layers_of(j["url"], about, folders)
+        held = []
+        if j.get("type") in ("Group Layer", "Web Map"):
+            d = _json(f"{item}/data")
+            for l in d.get("operationalLayers") or d.get("layers") or []:
+                if re.search(r"(Feature|Map)Server", l.get("url", "")):
+                    held += layers_of(l["url"], about, folders)
+        return held + [(f"{item}/data", j.get("name"), "file")]
     if re.search(r"/(Feature|Map)Server/\d+$", u, re.I):
         return [(u, None, "layer")]
     if re.search(r"/(Feature|Map)Server$", u, re.I):
         j = _json(u)
         lays = [(f"{u}/{l['id']}", l.get("name") or "", "layer") for l in j.get("layers", []) if not l.get("subLayerIds")]
         lays += [(f"{u}/{t['id']}", t.get("name") or "", "layer") for t in j.get("tables", [])]
-        if len(lays) <= LAYERS_ALL:
+        if about is None or len(lays) <= LAYERS_ALL:
             return lays
-        return [x for x in lays if ABOUT.search(x[1])]
+        return [x for x in lays if about.search(x[1])]
     if re.search(r"/rest/services(/[^/]+)?$", u, re.I):
         j = _json(u)
         root = u.split("/rest/services")[0] + "/rest/services"
         out = []
         for s in j.get("services", []):
-            if s.get("type") in ("MapServer", "FeatureServer") and ABOUT.search(s["name"]):
-                out += layers_of(f"{root}/{s['name']}/{s['type']}")
+            if s.get("type") in ("MapServer", "FeatureServer") and (folders or about or ABOUT).search(s["name"]):
+                out += layers_of(f"{root}/{s['name']}/{s['type']}", about, folders)
         return out
     return []
 
@@ -251,6 +280,43 @@ def read_socrata(url, bbox):
             raise Bulk(f"over {PER_BOX} rows")
 
 
+def _wanted_osm(t):
+    n = t.get("name", "")
+    if t.get("natural") in ("gorge", "canyon") or t.get("waterway") == "rapids":
+        return True
+    if t.get("natural") == "valley" and OSM_NAME.search(n):
+        return True
+    return bool(re.search(r"(?i)pothole|punch ?bowl", n)) and ("natural" in t or "waterway" in t)
+
+
+def read_osm(bbox):
+    """GeoJSON points (a way at its middle node) of the wanted OSM features in the box, two passes per state extract."""
+    import osmium, osmsource
+    w, s, e, n = bbox
+    found = {}
+    for region in osmsource.states_for(bbox):
+        path = osmsource.state_file(region)
+        ways, nodes = [], []
+        tagged = osmium.filter.KeyFilter("natural", "waterway", "name")
+        for o in osmium.FileProcessor(path, osmium.osm.NODE | osmium.osm.WAY).with_filter(tagged):
+            t = dict(o.tags)
+            if not _wanted_osm(t):
+                continue
+            if o.is_node():
+                nodes.append((f"node/{o.id}", o.location.lon, o.location.lat, t))
+            else:
+                ways.append((f"way/{o.id}", o.nodes[len(o.nodes) // 2].ref, t))
+        at = {}
+        if ways:
+            ids = osmium.filter.IdFilter({x[1] for x in ways})
+            for o in osmium.FileProcessor(path, osmium.osm.NODE).with_filter(ids):
+                at[o.id] = (o.location.lon, o.location.lat)
+        for i, x, y, t in nodes + [(i, *at[r], t) for i, r, t in ways if r in at]:
+            if w <= x <= e and s <= y <= n:
+                found[i] = dict(type="Feature", geometry=dict(type="Point", coordinates=[x, y]), properties=dict(id=i, **t))
+    return list(found.values())
+
+
 def _have(c, url, area):
     with _lock:
         r = c.execute("select fetched, n from item where url=? and area=?", (url, area)).fetchone()
@@ -283,6 +349,22 @@ def one_source(c, s, maps, big):
                                     if isinstance(e, Robots) else "bulk" if isinstance(e, Bulk) else "failed",
                                     note=str(e))
     try:
+        if url == "osm:gorges" or "{w}" in url:          # one read per map, for its box
+            for a in areas:
+                try:
+                    n = _have(c, url, a)
+                    if n is None:
+                        if url == "osm:gorges":
+                            feats = read_osm(maps[a][0])
+                            n, blob = len(feats), _pack({"type": "FeatureCollection", "source": url, "features": feats})
+                        else:
+                            data, _ = read_file(url.format(**dict(zip("wsen", maps[a][0]))))
+                            n, blob = len(data), gzip.compress(data)
+                        _keep(c, url, a, n, blob)
+                    _say(c, s, a, url, "read", n)
+                except Exception as e:       # noqa: BLE001
+                    fail(a, url, e)
+            return
         if re.search(r"/d/\w{4}-\w{4}", url):
             for a in areas:
                 n = _have(c, url, a)
@@ -293,9 +375,11 @@ def one_source(c, s, maps, big):
                 _say(c, s, a, url, "read", n)
             return
         if re.search(r"item\.html|/(Feature|Map)Server|/rest/services", url, re.I):
-            lays = layers_of(url)
+            barriers = s["kind"] in ("barrier", "waterfalls")
+            about = re.compile(s["layers"], re.I) if s.get("layers") else None if barriers else ABOUT
+            lays = layers_of(url, about, ABOUT_BARRIERS if barriers else None)
             if not lays:
-                _say(c, s, "", url, "failed", note="no layer about access, trails, roads or closures")
+                _say(c, s, "", url, "failed", note=f"no layer about this row's subject ({s['kind']})")
                 return
         else:
             lays = [(url, None, "file")]
@@ -318,6 +402,12 @@ def one_source(c, s, maps, big):
             continue
         with _lock:
             got = c.execute("select coalesce(sum(n),0) from item where url=?", (lurl,)).fetchone()[0]
+            no = c.execute("select outcome, note from result where layer=? and outcome in ('refused', 'robots')",
+                           (lurl,)).fetchone()
+        if no:              # a layer refused on an earlier build is not asked again for another map
+            for a in areas:
+                _say(c, s, a, lurl, no[0], note=no[1])
+            continue
         for a in areas:
             try:
                 if lurl in big:
@@ -342,31 +432,64 @@ def one_source(c, s, maps, big):
                 fail(a, lurl, e)
 
 
+def _age(day):
+    return (dt.date.today() - dt.date.fromisoformat(day)).days
+
+
+def settled(c, sid, area):
+    """Whether the source needs no reading for this map: its address was refused (for good), or it was read less than
+    DAYS ago."""
+    if c.execute("select 1 from result where id=? and area='' and outcome in ('refused', 'robots')", (sid,)).fetchone():
+        return True
+    r = c.execute("select day from settled where id=? and area=?", (sid, area)).fetchone()
+    if r:
+        return _age(r[0]) < DAYS
+    if not c.execute("select 1 from done where id=?", (sid,)).fetchone():
+        return False
+    days = [d for d, in c.execute("select day from result where id=? and area in (?, '')", (sid, area))]
+    return bool(days) and _age(max(days)) < DAYS
+
+
 def run():
+    if os.environ.get("NET_FAIL") == "1":
+        print("store: offline (NET_FAIL=1); nothing read")
+        return
+    if not store_dir():
+        print(f"store: no store folder (STORE_DIR unset, {DRIVE} not there); nothing read")
+        return
     c = db()
     maps = boxes()
-    todo = list(csv.DictReader(open(os.path.join(HERE, "..", "data", "store_sources.csv"))))
-    c.execute("create table if not exists done (id text primary key)")
-    done = {r[0] for r in c.execute("select id from done")}
-    todo = [s for s in todo if s["id"] not in done]
+    rows = list(csv.DictReader(open(os.path.join(HERE, "..", "data", "store_sources.csv"))))
+    todo = []
+    for s in rows:
+        want = {a: v for a, v in maps.items() if (s["state"] == "US" or s["state"] in v[1]) and not settled(c, s["id"], a)}
+        if want:
+            todo.append((s, want))
     hosts = {}
-    for s in todo:
-        hosts.setdefault(urlparse(s["url"]).netloc, []).append(s)
-    print(f"store: {len(todo)} sources on {len(hosts)} servers, {len(maps)} maps", flush=True)
+    for s, want in todo:
+        hosts.setdefault(urlparse(s["url"]).netloc, []).append((s, want))
+    print(f"store: {len(todo)} of {len(rows)} sources to read on {len(hosts)} servers, {len(maps)} maps", flush=True)
     big, count = {}, [0]
 
     def host_run(item):
-        host, rows = item
-        for s in rows:
+        host, mine = item
+        for s, want in mine:
+            with _lock:
+                c.execute("delete from result where id=? and area in (%s)" % ",".join("?" * (len(want) + 1)),
+                          (s["id"], "", *want))
+                c.commit()
             try:
-                one_source(c, s, maps, big)
+                one_source(c, s, want, big)
             except Exception as e:       # noqa: BLE001 (one source never stops the rest)
                 _say(c, s, "", s["url"], "failed", note=str(e))
             with _lock:
-                notes = c.execute("select note from result where id=? and outcome='failed'", (s["id"],)).fetchall()
-                if not any(TRANSIENT.search(n) for n, in notes):
-                    c.execute("insert or replace into done values (?)", (s["id"],))
-                    c.commit()
+                for a in want:
+                    said = c.execute("select outcome, note from result where id=? and area in (?, '')",
+                                     (s["id"], a)).fetchall()
+                    if said and not any(o == "failed" and TRANSIENT.search(n) for o, n in said):
+                        c.execute("insert or replace into settled values (?,?,?)",
+                                  (s["id"], a, dt.date.today().isoformat()))
+                c.commit()
             count[0] += 1
             print(f"{count[0]}/{len(todo)} {s['id']} {host}", flush=True)
 

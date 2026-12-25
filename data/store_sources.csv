@@ -1,4 +1,4 @@
-id,inv_row,state,kind,url
+id,inv_row,state,kind,url,layers
 CA-92c0ef80,2180,CA,access,https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/2026_Critical_Access_Routes/FeatureServer
 CA-ea4ee3ea,2182,CA,access,https://www.arcgis.com/home/item.html?id=b472125dbda548bf95e9a9cf84921458
 CA-ecac37f9,2192,CA,access,https://services.arcgis.com/BLN4oKB0N1YSgvY8/arcgis/rest/services/CDFW_Owned_and_Operated_Lands_and_Conservation_Easements_(4)/FeatureServer
@@ -992,3 +992,562 @@ WY-26ef7ed3,12577,WY,trails,https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis
 WY-c56ef271,12578,WY,trails,https://www.arcgis.com/home/item.html?id=f14c849c082a4c768fe089ed64d27339
 WY-aa0b7e65,12579,WY,trails,https://services1.arcgis.com/WOPmQY9FJsLgGOzw/arcgis/rest/services/USFS_Campgrounds_Layers/FeatureServer/3
 WY-71297805,12582,WY,trails,https://portal.wsgs.wyo.gov/ags/rest/services/YVO/YVO_Base/MapServer
+CA-01ca355b,2148,CA,waterfalls,https://services2.arcgis.com/wEula7SYiezXcdRv/arcgis/rest/services/Falls_(public_view)/FeatureServer/290
+CA-01ca355b#2,2148,CA,waterfalls,https://services2.arcgis.com/wEula7SYiezXcdRv/arcgis/rest/services/Swimming_Holes/FeatureServer
+CA-0693832f,,CA,barrier,https://filelib.wildlife.ca.gov/Public/BDB/GIS/BIOS/metadata/sec/DS0009.html
+CA-30a48379,2161,CA,barrier,https://utility.arcgis.com/usrsvcs/servers/9e02a3a4c90b4e1ba70257cc9cdf0a3b/rest/services/Structure/i17_California_Jurisdictional_Dams/MapServer/0
+CA-4b8448df,2155,CA,barrier,https://services.arcgis.com/aa38u6OgfNoCkTJ6/arcgis/rest/services/CA_Jurisdictional_Dams_202510/FeatureServer
+CA-4f11a958,2172,CA,barrier,https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds168_fmu/FeatureServer/0
+CA-5601427f,2163,CA,barrier,https://gispublic.waterboards.ca.gov/portalserver/rest/services/Clear_Lake_Hitch_Physical_Passage_Barriers/MapServer
+CA-584870ee,,CA,barrier,https://services.arcgis.com/BLN4oKB0N1YSgvY8/arcgis/rest/services/HIFLD_California_Dam_Lines/FeatureServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+CA-6448fb3a,,CA,barrier,https://services1.arcgis.com/8CpMUd3fdw6aXef7/arcgis/rest/services/D7_LA1_CulvertLine/FeatureServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+CA-886a3f21,,CA,barrier,https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3137_fmu/FeatureServer/0
+CA-9fed1d18,2178,CA,barrier,https://www.arcgis.com/home/item.html?id=8e09ea68c4b747e0b8fe2be62871f9f8
+CA-a0f60d74,,CA,barrier,https://services.arcgis.com/BLN4oKB0N1YSgvY8/arcgis/rest/services/DSOD_Dam_by_Status/FeatureServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+CA-a13cb952,,CA,waterfalls,https://www.arcgis.com/home/item.html?id=79ade8dd783f415bb347ae0647bf1b9e,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+CA-a54651e0,2162,CA,barrier,https://dot.ca.gov/-/media/dot-media/programs/legislative-affairs/documents/2023-fpar-ally.pdf
+CA-ab423f19,,CA,barrier,https://gis.cnra.ca.gov/arcgis/rest/services/Ocean/CSMW_Fish_Passage_Potential_Barriers/MapServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+CA-ad13dc85,2164,CA,barrier,https://services1.arcgis.com/8CpMUd3fdw6aXef7/arcgis/rest/services/Culvert_Line/FeatureServer
+CA-cfd0fa24,2153,CA,waterfalls,https://www.tchester.org/sgm/lists/waterfall_coords.html
+CA-cfd0fa24#2,2153,CA,waterfalls,https://tchester.org/sgm/lists/waterfalls.html
+CA-d6bc4d6a,2176,CA,barrier,https://services.arcgis.com/BLN4oKB0N1YSgvY8/arcgis/rest/services/DSOD_Dams_2013/FeatureServer
+CA-d9bb51f0,,CA,barrier,https://gis.cnra.ca.gov/arcgis/rest/services/Ocean/CSMW_Coastal_Dams/MapServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+CA-db4bfe63,2150,CA,waterfalls,https://doi.org/10.5069/G9WW7FV6
+CA-ea959ccc,2166,CA,barrier,https://services1.arcgis.com/8CpMUd3fdw6aXef7/arcgis/rest/services/D9_Culvert_Line_MMBN/FeatureServer
+CA-f9e1235d,2177,CA,barrier,https://data.ca.gov/dataset/sswp-pyramid-lake-tributaries-fish-barriers
+CA-ff1f57af,,CA,barrier,https://gispublic.waterboards.ca.gov/portalserver/rest/services/5_9_23_Clear_Lake_Hitch_MIL1/MapServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+CT-03145ac1,,CT,waterfalls,https://portal.ct.gov/DEEP/State-Parks/Recreation-Information/State-Swimming-Area-Water-Quality-Report
+CT-033381c8,3028,CT,barrier,https://services.arcgis.com/QVENGdaPbd4LUkLV/ArcGIS/rest/services/CTDEEP_WIldlifeImpoundments_FWS/FeatureServer/0
+CT-1286ac56,,CT,barrier,https://www.arcgis.com/home/item.html?id=d8d1084adb074f3896e701b03f4a29f6,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+CT-53b6c061,,CT,barrier,https://portal.ct.gov/deep/fishing/restoration/stream-restoration-projects
+CT-93105ef4,,CT,waterfalls,https://www.newenglandwaterfalls.com/connecticut.php
+CT-93105ef4#2,,CT,waterfalls,https://www.newenglandwaterfalls.com/morewaterfalls-connecticut.php
+CT-ba90671a,3030,CT,barrier,https://services1.arcgis.com/FCaUeJ5SOVtImake/arcgis/rest/services/Culverts030420_Publis_View/FeatureServer
+CT-c99f769f,3025,CT,barrier,https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/Dams_Public/FeatureServer/0
+CT-e2fe2cc3,3034,CT,barrier,https://portal.ct.gov/-/media/deep/fishing/plan-to-restore-diadromous-fishes-to-the-naugatuck-river-watershed.pdf
+DE-85c3fdbb,3287,DE,barrier,https://documents.dnrec.delaware.gov/swc/Shoreline/Documents/Dam%20Safety/regulated-dams.pdf
+DE-d500fd79,3286,DE,barrier,https://en.wikipedia.org/wiki/List_of_dam_removals_in_Delaware
+GA-108887fb,3580,GA,barrier,https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/WRD_WMA_Public/FeatureServer/0
+GA-2eb2373a,,GA,barrier,https://services2.arcgis.com/sdTb0lsRURdKFejG/arcgis/rest/services/Lake_Lanier_Powerlines/FeatureServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+GA-34509f15,,GA,waterfalls,https://www.arcgis.com/sharing/rest/content/items/02ace3e6afc04d6aab483a013d71be7b/data
+GA-34509f15#2,,GA,waterfalls,https://www.arcgis.com/sharing/rest/content/items/f602c574b68d495ba06bcdb436f7fb94/data
+GA-4ddb5ff6,3573,GA,barrier,https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/CulvertRoadsToSurvey_2024/FeatureServer/0
+GA-fa31ba26,3569,GA,waterfalls,https://www.gawaterfalls.com/georgia-waterfall-map
+ID-1a75dd58,4173,ID,barrier,https://gisportal-idfg.idaho.gov/hosting/rest/services/Hosted/road_stream_crossings_all_priest_sites/FeatureServer
+ID-3679f9cd,4174,ID,barrier,https://idfg.idaho.gov/sites/default/files/11-south_fork_snake_river_rainbow_trout_suppression_program.pdf
+ID-381de237,4166,ID,barrier,https://gis.idwr.idaho.gov/hosting/rest/services/Compliance/Dams/FeatureServer/0
+ID-563c5cb2,4167,ID,barrier,https://www.arcgis.com/home/item.html?id=e4e5eb93565c4efb8be937952e7a980f
+ID-71212127,,ID,barrier,https://services1.arcgis.com/CNPdEkvnGl65jCX8/arcgis/rest/services/Dams_in_State_v2_view/FeatureServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+ID-7881448b,,ID,barrier,https://modelwatershed.idaho.gov/wp-content/uploads/2024/06/IDFG-Screen-Program.pdf
+ID-caf35a0f,4162,ID,barrier,https://gisportal-idfg.idaho.gov/hosting/rest/services/AOPSitestoEvaluate2024/MapServer/0
+ID-eae882cf,4163,ID,barrier,https://services.arcgis.com/FjJI5xHF2dUPVrgK/ArcGIS/rest/services/ColumbiaRiverBasinFishFacilities/FeatureServer/0
+MA-09dff95e,4843,MA,barrier,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Dams_and_Seawalls_Grants/FeatureServer
+MA-12e55b1e,,MA,barrier,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/DER_Projects_2021/FeatureServer/0
+MA-17eea439,4856,MA,barrier,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Tide_Gates/FeatureServer
+MA-2feb4f6d,4857,MA,barrier,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Wachusett_Reservoir_Watershed_Drainage_and_Stormwater_Infrastructure/FeatureServer
+MA-4045bb4f,,MA,barrier,https://services.arcgis.com/F7DSX1DSNSiWmOqh/arcgis/rest/services/Aquatic_Barrier_Removals_with_TNC_Involvement_in_Massachusetts/FeatureServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+MA-4f27d63c,4848,MA,barrier,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/FY26_DER_Funded_NAACC_Assessments/FeatureServer
+MA-53b76f64,4838,MA,barrier,https://www.arcgis.com/home/item.html?id=d7d859355cba4979b073d2481325c645,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+MA-6b8b80a3,4858,MA,barrier,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Wachusett_Reservoir_Watershed_Drainage_and_Stormwater_Infrastructure/FeatureServer
+MA-6d314ba0,4837,MA,barrier,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/CRMA_Awards_All/FeatureServer
+MA-79adc1cf,,MA,barrier,https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Road_Stream_Crossings_Pub3b/FeatureServer/0
+MA-7a3d72b6,4832,MA,waterfalls,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Beach_Points_for_MA/FeatureServer
+MA-8209395e,4853,MA,barrier,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/RPM4_pts/FeatureServer/0
+MA-87c51833,,MA,barrier,https://www.arcgis.com/home/item.html?id=9892c435d7fc478d887c477d112cd012,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+MA-8b670070,,MA,barrier,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Dams/FeatureServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+MA-92e0af4e,4852,MA,barrier,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/May_2025_Tidal_Crossing_Locations/FeatureServer
+MA-99bba783,,MA,waterfalls,https://www.newenglandwaterfalls.com/massachusetts.php
+MA-99bba783#2,,MA,waterfalls,https://www.newenglandwaterfalls.com/morewaterfalls-massachusetts.php
+MA-aa4658b5,4845,MA,barrier,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/DER_Tidal_Crossing_Database_Read_Only_View/FeatureServer
+MA-ac6cd1ae,4842,MA,barrier,https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Dams/FeatureServer/0
+MA-ae0b09ec,4847,MA,barrier,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/DiadromousFish/FeatureServer/1
+MA-bd6ef65b,,MA,barrier,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Deerfield_Watershed_Culverts_NAACC/FeatureServer/0
+MA-d4e13817,4838,MA,barrier,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Dam_Removal_for_Inland_Flood_Resilience/FeatureServer
+MA-e22a2f6f,,MA,barrier,https://www.arcgis.com/home/item.html?id=41308f0d0e5245d9a6dc3f79ed7159d7,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+MA-e6c1ab1f,4830,MA,waterfalls,https://www.arcgis.com/home/item.html?id=36b06d50f0bc429fbeef5b95364893d4
+MA-f5f6b4e3,4831,MA,waterfalls,https://www.arcgis.com/home/item.html?id=acb52873597347f8817a3a8c847c2ed0
+MD-20a369c9,,MD,barrier,https://mde.geodata.md.gov/mdedata/rest/services/WSA_Fish_Advisory/Potomac_River_Dams/MapServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+MD-b287c7b5,5264,MD,barrier,https://mde.geodata.md.gov/mdedata/rest/services/WSA_DamSafety/Maryland_Dam_Locations/MapServer/0
+NC-1bf75536,6319,NC,barrier,https://services2.arcgis.com/kCu40SDxsCGcuUWO/ArcGIS/rest/services/dam_inv_20201012/FeatureServer/0
+NC-26aec48b,6317,NC,barrier,https://services2.arcgis.com/kCu40SDxsCGcuUWO/ArcGIS/rest/services/Culverts/FeatureServer/0
+NC-4844e4e7,,NC,barrier,https://xfer.services.ncdot.gov/PDEA/EnvironmentalPermits/
+NC-48ff3e62,,NC,barrier,https://www.arcgis.com/home/item.html?id=e476fd5cf1814027bc8221a80dd04fda,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+NC-7440dc07,,NC,waterfalls,https://services2.arcgis.com/kCu40SDxsCGcuUWO/arcgis/rest/services/WNC_Rec_Mon_Prog_Sites_and_Most_Recent_Result/FeatureServer/0
+NC-775dcaca,6318,NC,barrier,https://services2.arcgis.com/kCu40SDxsCGcuUWO/ArcGIS/rest/services/Lowhead_Dams_Definitive_or_Potential_WFL1/FeatureServer/0
+NC-7f68b5e4,,NC,barrier,https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/lidar_nantahala_maxdrop15plus_3rdorderplus/FeatureServer/0,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+NC-82ae3b6f,,NC,waterfalls,https://www.wncwaterfalls.info/
+NC-8bf6121f,6312,NC,waterfalls,https://services.arcgis.com/zTM0LZtJeE1HzO09/arcgis/rest/services/Waterfalls_of_Pisgah_National_Forest/FeatureServer/0
+NC-985c61f2,,NC,waterfalls,https://services6.arcgis.com/nRIB86xC7kq6wavB/arcgis/rest/services/NC_State_Parks_Points/FeatureServer/0,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+NC-a1aa7542,,NC,waterfalls,https://services1.arcgis.com/Ezk9fcjSUkeadg6u/arcgis/rest/services/North_Carolina_Waterfall_Map/FeatureServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+NC-a4cad2f3,,NC,barrier,https://services2.arcgis.com/kCu40SDxsCGcuUWO/arcgis/rest/services/NCDEQ_Dam_Safety___Overtopping_Study_Results_WFL1/FeatureServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+NC-b835c536,6311,NC,waterfalls,https://services.arcgis.com/zTM0LZtJeE1HzO09/arcgis/rest/services/North_Carolina_Waterfalls/FeatureServer/0
+NC-b835c536#2,6311,NC,waterfalls,https://services1.arcgis.com/Ezk9fcjSUkeadg6u/arcgis/rest/services/North_Carolina_Waterfall_Map/FeatureServer/6
+NC-d37437f7,6307,NC,waterfalls,https://services.nconemap.gov/secure/rest/services/NC1Map_Hydrography/MapServer/3
+OR-1598ff27,,OR,barrier,https://nrimp.dfw.state.or.us/arcgis/rest/services/RE_Screens_Projects2/FeatureServer/0
+OR-1da7e73d,,OR,barrier,https://oregonflyfishingblog.com/2026/06/28/usace-announces-operational-updates-for-willamette-valley-dams/
+OR-1e8f7dd7,8947,OR,barrier,https://services1.arcgis.com/CD5mKowwN6nIaqd8/arcgis/rest/services/Proposed_Dams_2021/FeatureServer
+OR-24e8435c,8922,OR,waterfalls,https://www.arcgis.com/home/item.html?id=0f9bbf6c7ba84ce79e8733f391d7a4ef
+OR-2564ee42,8925,OR,barrier,https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/Obstruction_Reporter_AW/FeatureServer
+OR-2e78f66c,8934,OR,barrier,https://services1.arcgis.com/CD5mKowwN6nIaqd8/arcgis/rest/services/Habitat_Reconnected_By_Dam_Removal/FeatureServer
+OR-38974767,,OR,barrier,https://nrimp.dfw.state.or.us/arcgis/rest/services/OWRI/OregonFishPassageBarriers_OWRI/FeatureServer/0
+OR-46b45eb6,8936,OR,barrier,https://www.arcgis.com/home/item.html?id=b10ebf31ca1c495bb9517740b8e0cb66
+OR-52b5fa05,,OR,barrier,https://services1.arcgis.com/CD5mKowwN6nIaqd8/arcgis/rest/services/Priority_Barriers/FeatureServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+OR-6ed84dd4,,OR,barrier,https://www.arcgis.com/home/item.html?id=4fe120f8e9df4379ba648985cc5284bb,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+OR-8c98fed6,,OR,barrier,https://nrimp.dfw.state.or.us/arcgis/rest/services/OWRI/OregonFishPassageBarriers_OWRI/MapServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+OR-8f0295e5,,OR,barrier,https://services1.arcgis.com/CD5mKowwN6nIaqd8/arcgis/rest/services/FishPassageBarriers_01032024/FeatureServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+OR-accfead0,8940,OR,barrier,https://services1.arcgis.com/CD5mKowwN6nIaqd8/arcgis/rest/services/library_str_or_tide_gate_inventory_2023/FeatureServer
+OR-b5549b5c,8948,OR,barrier,https://nrimp.dfw.state.or.us/arcgis/rest/services/RE_ScreensMapService2/MapServer
+OR-c7c6f0a2,8942,OR,barrier,https://gis.wrd.state.or.us/server/rest/services/dynamic/Dams_WGS84/FeatureServer/0
+OR-cbd18177,,OR,barrier,https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/OR_39Irrigation_culverts_WFL1/FeatureServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+OR-dd8c4064,,OR,barrier,https://gis.odot.state.or.us/arcgis1006/rest/services/agol/dfms_inventory/MapServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+PA-007b6653,9451,PA,barrier,https://www.gis.dcnr.pa.gov/agsprod/rest/services/DCNR/DCNR_Dams/MapServer/0
+PA-0474aa6f,9461,PA,barrier,https://www.pasda.psu.edu/uci/DataSummary.aspx?dataset=7115
+PA-0618e1f0,,PA,barrier,https://gis.dep.pa.gov/depgisprd/rest/services/OilGas_Collector/OG_Layers_Water/FeatureServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+PA-19279ef7,,PA,barrier,https://gis.dep.pa.gov/depgisprd/rest/services/emappa/eMapPA_External/FeatureServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+PA-21c2e753,,PA,barrier,https://gis.dep.pa.gov/depgisprd/rest/services/emappa/eMapPA_External_Extraction/MapServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+PA-557c92a4,,PA,barrier,https://www.arcgis.com/home/item.html?id=06c1068f101945fdb4ab8c727d7451d4,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+PA-61a46d9a,,PA,barrier,https://gis.dep.pa.gov/depgisprd/rest/services/emappa/eMapPA_External/MapServer/216
+PA-a9d5a3d8,9462,PA,barrier,https://gis.srbc.gov/arcgis/rest/services/Mapping/CompPlanFacilities/MapServer
+PA-aec8fe2e,9463,PA,barrier,https://www.pasda.psu.edu/uci/DataSummary.aspx?dataset=5180
+PA-afa3e96c,9459,PA,barrier,https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/Hazards/MapServer/0
+PA-c50bd2dc,,PA,barrier,https://pgcmaps.pa.gov/arcgis/rest/services/PGC/AccessReview/MapServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+PA-df135141,9447,PA,waterfalls,https://services1.arcgis.com/ZwA0Q1mheCEc5yXS/arcgis/rest/services/Ricketts_Glen_Falls_Scene_WFL1/FeatureServer
+RI-0a0ddf0e,9749,RI,barrier,https://maps.edc.uri.edu/arcgis/rest/services/Atlas_structure/demo_CriticalInfrastructure/MapServer
+RI-27b3b7ce,9746,RI,barrier,https://risegis.ri.gov/hosting/rest/services/RIDEM/dam_safety/MapServer/0
+RI-e661e7fe,,RI,waterfalls,https://www.newenglandwaterfalls.com/rhodeisland.php
+RI-e661e7fe#2,,RI,waterfalls,https://www.newenglandwaterfalls.com/morewaterfalls-rhodeisland.php
+RI-f97ce2b6,,RI,barrier,https://risegis.ri.gov/hosting/rest/services/RIDEM/Essential_Anadromous_Fish_Habitat/MapServer/0
+SC-13f3c2ac,9921,SC,barrier,https://gis.des.sc.gov/gisserver/rest/services/baselayer/Physio_Fallline/MapServer
+SC-190047fc,,SC,waterfalls,https://gis.des.sc.gov/gisserver/rest/services/water/Water_Permits_SDE/FeatureServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+SC-1cafc6bd,,SC,barrier,https://www.arcgis.com/home/item.html?id=1735b3b6dce34fd2b50cd38f22954c86,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+SC-1f9e566b,,SC,barrier,https://www.arcgis.com/home/item.html?id=3dea22c78ef24b13a7092d426e21591c,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+SC-2103d59e,9932,SC,barrier,https://arcweb.dnr.sc.gov/server/rest/services/Hosted/SCDNR_Watershed_Conservation_Dams/FeatureServer/1
+SC-2adacbd7,9931,SC,barrier,https://gis.des.sc.gov/gisserver/rest/services/water/Dams/MapServer/0
+SC-2d31dc59,9924,SC,barrier,https://www.arcgis.com/home/item.html?id=97b8d2f8c6d145d894e3a508098f26b7
+SC-7f9eb130,9920,SC,waterfalls,https://services1.arcgis.com/x5wCko8UnSi4h0CB/arcgis/rest/services/Waterfalls/FeatureServer/20
+SC-c353e44e,9914,SC,waterfalls,https://www.arcgis.com/home/item.html?id=0041c74c5f07424bb391c597a4550d30
+SC-f3b2c380,,SC,barrier,https://gis.des.sc.gov/gisserver/rest/services/Emergency_Response/Hazardous_Materials/MapServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+SC-f624159b,9922,SC,barrier,https://services1.arcgis.com/VaY7cY9pvUYUP1Lf/arcgis/rest/services/Culvert_Inventorylatlong/FeatureServer
+TN-91b7cd35,,TN,barrier,https://www.arcgis.com/home/item.html?id=ed5c7abd796640a7acc44fa385945545,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+TN-a3f753f2,,TN,waterfalls,https://services5.arcgis.com/bPacKTm9cauMXVfn/arcgis/rest/services/FindAPark_Points/FeatureServer/0,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+TN-a56565b9,,TN,barrier,https://services5.arcgis.com/bPacKTm9cauMXVfn/arcgis/rest/services/WT_SARP_Stream_Crossings/FeatureServer/0,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+TN-e1eb4481,10171,TN,barrier,https://www.arcgis.com/home/item.html?id=275f5eabfe1144489c0eed7eedb4371e
+TN-f1d1df89,,TN,barrier,https://www.arcgis.com/home/item.html?id=d7d981f9ab274c70abd4f5881faf81aa,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+US-1b1d4bbf,,US,barrier,https://services2.arcgis.com/C8EMgrsFcRFL6LrL/arcgis/rest/services/NOAA_Restoration_Project_view/FeatureServer/0
+US-1c26d602,,US,waterfalls,https://fwp-gis.mt.gov/arcgis/rest/services/fish/yctStatus/MapServer/3
+US-1fe28b73,,US,waterfalls,https://irmaservices.nps.gov/datastore/v7/rest/QuickSearch?q=waterfall
+US-23a98ee9,,US,barrier,https://www.fs.usda.gov/r6/reo/monitoring/downloads/watershed/2023/fish-passage.zip
+US-2480557f,468,US,barrier,https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/Stream_Crossing_Rapid_Assessment_Protocol_(SCA)_Public/FeatureServer/0
+US-2caa9ed7,,US,waterfalls,https://download.geonames.org/export/dump/US.zip
+US-2e690740,445,US,barrier,https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_AquaticOrganismPassage_01/MapServer/2
+US-35b3e23f,,US,barrier,https://www.arcgis.com/home/item.html?id=97fa77ad76b44e56875f3535b16360f0
+US-3767453e,451,US,barrier,https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/GRSM_ROAD_CULVERTS/FeatureServer/0
+US-47b4c27c,,US,waterfalls,https://zenodo.org/records/21274710
+US-50be9143,,US,barrier,https://services2.arcgis.com/C8EMgrsFcRFL6LrL/arcgis/rest/services/Fish_Passage/FeatureServer/0
+US-5217991c,,US,barrier,https://services.arcgis.com/F7DSX1DSNSiWmOqh/arcgis/rest/services/ChesFPP_19Oct2026/FeatureServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+US-6793958f,416,US,waterfalls,https://mapservices.nps.gov/arcgis/rest/services/NationalDatasets/NPS_Public_POIs/FeatureServer/0
+US-68b73f66,,US,waterfalls,osm:gorges
+US-69fffe19,,US,waterfalls,https://services.arcgis.com/F7DSX1DSNSiWmOqh/arcgis/rest/services/ChesFPP_19Oct2026/FeatureServer/13,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+US-6f35e96b,430,US,waterfalls,https://services.arcgis.com/hRUr1F8lE8Jq2uJo/arcgis/rest/services/Waterfalls/FeatureServer/0
+US-7ab07b0b,,US,barrier,https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/All_RoadBarriers_01212019/FeatureServer/0
+US-8065fd72,464,US,barrier,https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/NID_v1/FeatureServer/0
+US-82eb58c6,,US,barrier,https://fwp-gis.mt.gov/arcgis/rest/services/fish/yctStatus/MapServer/3
+US-942249d3,,US,waterfalls,https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/MapServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid|HydroLocation
+US-a4bac9ad,401,US,waterfalls,https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RecInfraRecreationSites_02/MapServer/0
+US-b09cc1b1,,US,barrier,https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/FWS_FIS_Point_Data_view/FeatureServer/0
+US-b631ffbd,,US,barrier,https://gis.psmfc.org/server/rest/services/Fish_Facilities/Columbia_Basin_Fish_Facilities/MapServer
+US-ba2b1228,,US,waterfalls,https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services
+US-bb44a0cc,402,US,waterfalls,https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RecreationOpportunities_01/MapServer/0
+US-c064cfc1,448,US,barrier,https://gis.chesapeakebay.net/ags/rest/services/ChesapeakeProgress/cpFish_Passage_Streams_Opened/MapServer/3
+US-c3c44f9b,,US,barrier,https://services1.arcgis.com/754BERmVIq3RqSf8/arcgis/rest/services/Southern_Appalachians_Portfolio_potential_barriers/FeatureServer/0
+US-dcf344e5,,US,barrier,https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/SARP_AOP_Barrier_Feedback_Database_public_expanded_view/FeatureServer/0
+US-de7f7854,,US,barrier,https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_OR_Culverts_Point_Hub/FeatureServer/0
+US-e4ed2032,452,US,barrier,https://services.arcgis.com/F7DSX1DSNSiWmOqh/arcgis/rest/services/NAACC_NEAquaConn_Prioritized/FeatureServer
+US-edf7628a,425,US,waterfalls,https://riverbrain.com/map/markers?sw_lat={s}&sw_lng={w}&ne_lat={n}&ne_lng={e}
+US-fbc6ebb8,423,US,waterfalls,https://ridb.recreation.gov/downloads/RIDBFullExport_V1_CSV.zip
+VA-0163f5fa,,VA,barrier,https://dwr.virginia.gov/fishing/fish-passage/
+VA-032035a1,,VA,barrier,https://cmap22.vims.edu/arcgis/rest/services/VDOT_Habitat_Final_Viewer/VDOTHabitatViewerLayers/MapServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+VA-27d6db9e,,VA,barrier,https://cmap22.vims.edu/arcgis/rest/services/VDOT_Habitat_Final_Viewer/VDOTViewer_June272024_layers/MapServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+VA-3c2540d6,,VA,barrier,https://cmap22.vims.edu/arcgis/rest/services/VDOT_Habitat_Final_Viewer/VDOT_Habitat_Viewer_Layers/MapServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+VA-4861ae40,10891,VA,barrier,https://dsfmportal.dcr.virginia.gov/server/rest/services/DamSafety/DamSafety_Layers/MapServer/1
+VA-4c1d877c,,VA,barrier,https://cmap22.vims.edu/arcgis/rest/services/VDOT_Habitat_Final_Viewer/VDOT_Viewer_July17_2024/MapServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+VA-64469a62,10889,VA,waterfalls,https://waterfallhero.blogspot.com/p/virginia-waterfalls.html
+VA-92f6c436,10896,VA,barrier,https://services.arcgis.com/p5v98VHDX9Atv3l7/arcgis/rest/services/No_Plan_Drainage_Structures_Test/FeatureServer
+VA-bb051066,,VA,barrier,https://www.arcgis.com/home/item.html?id=2ce979c3871f4af28c91921ea326ce01,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+VA-d8f5801f,,VA,barrier,https://services.arcgis.com/p5v98VHDX9Atv3l7/arcgis/rest/services/VDOT_Structures/FeatureServer/0
+VT-1778d863,,VT,barrier,https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/VFWD_culvert_efishingSites/FeatureServer/0
+VT-2c1123ba,,VT,barrier,https://services5.arcgis.com/Uzks6LSde6r23wwG/arcgis/rest/services/survey123_0f911bfc6d5a41349a26434f06079187_results/FeatureServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+VT-37ba4303,,VT,barrier,https://maps.vtrans.vermont.gov/arcgis/rest/services/PPID/trpttest/MapServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+VT-3b205a68,,VT,barrier,https://services5.arcgis.com/Uzks6LSde6r23wwG/arcgis/rest/services/MunicipalDrainageCrossings/FeatureServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+VT-3e007124,,VT,barrier,https://maps.vtrans.vermont.gov/arcgis/rest/services/ROW/Assets_Utilities_Roadway/MapServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+VT-4651d6d0,11362,VT,barrier,https://maps.vtrans.vermont.gov/arcgis/rest/services/ROW/DDIRCulvertSites/MapServer
+VT-4d2802db,11345,VT,waterfalls,https://anrmaps.vermont.gov/arcgis/rest/services/map_services/MAP_ANR_ANRATLASRIVERSMANAGEMENT_WM_NOCACHE/MapServer/15
+VT-578f1bed,,VT,waterfalls,https://vermontriverconservancy.org/wp-json/wp/v2/sites?per_page=100
+VT-614f9055,,VT,barrier,https://services5.arcgis.com/Uzks6LSde6r23wwG/arcgis/rest/services/damWeatherAlerts/FeatureServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+VT-7441d6db,,VT,waterfalls,https://services6.arcgis.com/GXHwW3XH8tJamoiT/arcgis/rest/services/SiteLocations/FeatureServer/0
+VT-75c28730,11344,VT,waterfalls,https://services1.arcgis.com/jOKMO9vKmc98J4JC/arcgis/rest/services/Otter_Creek_Watershed_Knickpoints_WFL1/FeatureServer
+VT-7a893605,,VT,barrier,https://maps.vtrans.vermont.gov/arcgis/rest/services/HWY/AMP_SmallCulvertInventory/FeatureServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+VT-84fc0216,,VT,barrier,https://anrmaps.vermont.gov/arcgis/rest/services/map_services/MAP_ANR_ANRATLASRIVERSPROGRAM_WM_NOCACHE/MapServer/2
+VT-852c823c,11366,VT,barrier,https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/
+VT-8bfe9300,,VT,barrier,https://services1.arcgis.com/NXmBVyW5TaiCXqFs/arcgis/rest/services/VTrans_Small_Culvert_Inventory/FeatureServer/0
+VT-9445f9f0,,VT,barrier,https://anrmaps.vermont.gov/arcgis/rest/services/map_services/MAP_ANR_ANRATLASRIVERSMANAGEMENT_WM_NOCACHE/MapServer/15
+VT-9c8540ee,,VT,waterfalls,https://www.newenglandwaterfalls.com/vermont.php
+VT-9c8540ee#2,,VT,waterfalls,https://www.newenglandwaterfalls.com/morewaterfalls-vermont.php
+VT-a1c15c79,11359,VT,barrier,https://services5.arcgis.com/Uzks6LSde6r23wwG/arcgis/rest/services/Municipal_Stream_Crossings/FeatureServer/0
+VT-a6e27380,,VT,barrier,https://www.arcgis.com/home/item.html?id=75b9d3671f474323a22165ba5a4c2677,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+VT-a8bd680f,,VT,barrier,https://anrmaps.vermont.gov/arcgis/rest/services/map_services/MAP_ANR_ANRATLASFISHWILDLIFE_WM_NOCACHE/MapServer/1
+VT-bd6f68ad,,VT,barrier,https://maps.vtrans.vermont.gov/arcgis/rest/services/AMP/Asset_ReadOnlyMapping_Temporary/FeatureServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+VT-cce6f076,11347,VT,waterfalls,https://services1.arcgis.com/6mQtfhEoigYsSVnw/arcgis/rest/services/swimming_holes_clip/FeatureServer/0
+VT-d657e7ad,,VT,barrier,https://maps.vtrans.vermont.gov/arcgis/rest/services/Master/AMP/MapServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+VT-de0d5a44,,VT,barrier,https://vtdigger.org/2025/12/21/nine-vermont-dams-were-removed-in-2025-there-are-many-more-to-go
+VT-e59a8df9,,VT,barrier,https://services5.arcgis.com/Uzks6LSde6r23wwG/arcgis/rest/services/MunicipalStreamCrossings_Sized/FeatureServer/0,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+VT-ed714f20,11348,VT,waterfalls,https://anrweb.vt.gov/PubDocs/DEC/WSMD/mapp/docs/waterfalls/pl_waterfalls-basin8.pdf
+VT-f2ae3e79,11373,VT,barrier,https://www.arcgis.com/home/item.html?id=c25085fb2d15401e8d471e32e1d4764f
+VT-f95bd23c,,VT,barrier,https://maps.vtrans.vermont.gov/arcgis/rest/services/AMP/Asset_ReadOnlyMapping/MapServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+WA-042a308e,11810,WA,barrier,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/HP_Tidal_Restrictions/CFS_Tidal_Restrictions/MapServer
+WA-073bd6b9,,WA,waterfalls,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/ApplicationServices/FP_SiteBarrierCorrections/MapServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+WA-08898c44,,WA,barrier,https://data.wsdot.wa.gov/arcgis/rest/services/Shared/FishPassageData/FeatureServer/4
+WA-0cbbbecd,11812,WA,barrier,https://www.arcgis.com/home/item.html?id=01795b771207435c970fa6369a476534
+WA-0e5fb656,11813,WA,barrier,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/HP_Projects/HP_FFFPP/MapServer/1
+WA-0f0cc0c5,11837,WA,barrier,https://www.arcgis.com/home/item.html?id=54cd24bc0c7a41d4a8ba88edfe1eaf89
+WA-1cdfc84c,11820,WA,barrier,https://www.arcgis.com/home/item.html?id=54cd24bc0c7a41d4a8ba88edfe1eaf89
+WA-2eef7cc0,,WA,barrier,https://apps.ecology.wa.gov/publications/othersupplements/94016other.xlsx
+WA-4f194d4f,11811,WA,barrier,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/ApplicationServices/FP_CulvertCaseArea/MapServer
+WA-50b572ac,,WA,barrier,https://gis.ecology.wa.gov/serverext/rest/services/ADS/eim_prod_search_external/MapServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+WA-51232827,,WA,barrier,https://www.arcgis.com/home/item.html?id=57356399183747849c2c6bc6771d76b5,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+WA-79d660a9,11819,WA,barrier,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/ApplicationServices/FP_SearchSiteId/MapServer
+WA-876f7816,11827,WA,barrier,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/CachedServices/Stream_Catalog_1975/MapServer
+WA-9d111122,11822,WA,barrier,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/ApplicationServices/FP_CulvertCaseArea/MapServer
+WA-a259955d,,WA,barrier,https://gis.dnr.wa.gov/site2/rest/services/Public_Forest_Practices/WADNR_PUBLIC_FP_Road_Maint_Pts/MapServer/0
+WA-a8efd147,11828,WA,barrier,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/HP_Tidal_Restrictions/CFS_Tidal_Restrictions/MapServer
+WA-aabbe615,11817,WA,barrier,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/ApplicationServices/FP_BarriersByHUC8/MapServer
+WA-b0f6a7c8,11834,WA,barrier,https://data.wsdot.wa.gov/arcgis/rest/services/Shared/FishPassageData/MapServer
+WA-b9a66b91,,WA,barrier,https://gis.ecology.wa.gov/serverext/rest/services/ADS/eim_prod_search/MapServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+WA-c8a263db,11836,WA,barrier,https://data.wsdot.wa.gov/arcgis/rest/services/Shared/FishPassageOLRegionProjects/MapServer
+WA-d0c043d7,11818,WA,barrier,https://fortress.wa.gov/dfw/public/PublicDownload/habitat/FishPassage/WdfwFishPassage.zip
+WA-d4b8b93e,,WA,barrier,https://www.arcgis.com/home/item.html?id=1a62539262874ce28f8867b4aa6b8952,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+WA-e354e00c,11838,WA,barrier,https://www.arcgis.com/home/item.html?id=6d8170256b5e4d9492918c8bae36ec26
+WA-e57451f1,11821,WA,barrier,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/ApplicationServices/FP_BarriersByHUC8/MapServer
+WA-f36ad405,,WA,barrier,https://gis.ecology.wa.gov/serverext/rest/services/ADS/eim_prod_insert/MapServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+WA-f9e2bbae,,WA,barrier,https://gis.ecology.wa.gov/serverext/rest/services/ADS/eimmap/MapServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+WV-848978fc,,WV,barrier,https://www.fws.gov/project/upper-greenbrier-river-watershed-fish-passage
+WV-90d17b51,,WV,barrier,https://www.fws.gov/project/potomac-headwaters-fish-passage-restoration
+WV-a012554f,12251,WV,barrier,https://tagis.dep.wv.gov/arcgis/rest/services/WVDEP_enterprise/dam_safety/MapServer/0
+WV-f14317d1,,WV,barrier,https://gis.transportation.wv.gov/arcgis/rest/services/Hydrology/MapServer,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+WV-f8382a35,12250,WV,waterfalls,https://www.arcgis.com/sharing/rest/content/items/2496a33dfbe14d34982f4cff06c017d1/data?f=json
+WY-0c881aa9,,WY,barrier,https://wgfd.wyo.gov/wyoming-wildlife/movement-matters/fish-passage
+WY-37e2937d,12536,WY,barrier,https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/Fish_Passage_Focus_Watersheds/FeatureServer/0
+WY-68fa6c7a,12539,WY,barrier,https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/Aquatic_Connect_Public_WFL1/FeatureServer/0
+WY-7a8df400,,WY,barrier,https://services3.arcgis.com/v2c1UWitoE8di6Mn/arcgis/rest/services/Barrier_maps_WFL1/FeatureServer/0,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+WY-7dbccca2,,WY,barrier,https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/Henrys_Fork_Irrigation_Diversions_2024/FeatureServer/0
+WY-f3963590,,WY,barrier,https://services2.arcgis.com/1sM9tpOC8N7GGkbw/arcgis/rest/services/BarCrossDams/FeatureServer/0,dam|barrier|culvert|crossing|fall|passage|weir|diversion|screen|tide ?gate|tunnel|low.?head|obstruct|rapid
+HI-43e560e1,,HI,barrier,https://www.arcgis.com/home/item.html?id=665394ea42f54b5a85a9195e747004d7
+HI-97aad05c,,HI,barrier,https://www.arcgis.com/home/item.html?id=5793892f4cce4ad7a6271c890b768550
+HI-2b018fe5,,HI,barrier,https://www.arcgis.com/home/item.html?id=7facdc8fe20a4b1db69685d5f400c0ba
+HI-46ce2b0a,,HI,barrier,https://www.arcgis.com/home/item.html?id=5125f44ae26b4db59c20de269005b91a
+HI-edc83be4,,HI,barrier,https://www.arcgis.com/home/item.html?id=913266d11e91419ab12a918d3ecaeda5
+WY-778cb0de,,WY,barrier,https://www.arcgis.com/home/item.html?id=bde11808f02d4854aa36c8e6d05283e4
+WV-046d91cf,,WV,survey,https://tagis.dep.wv.gov/arcgis/rest/services/WVDEP_enterprise/mining_reclamation/MapServer/15,
+WV-046d91cf#2,,WV,survey,https://tagis.dep.wv.gov/arcgis/rest/services/WVDEP_enterprise/mining_reclamation/MapServer/13,
+WV-046d91cf#3,,WV,survey,https://tagis.dep.wv.gov/arcgis/rest/services/WVDEP_enterprise/mining_reclamation/MapServer/12,
+WV-046d91cf#4,,WV,survey,https://tagis.dep.wv.gov/arcgis/rest/services/WVDEP_enterprise/mining_reclamation/MapServer/2,
+NY-1fd775c5,,NY,survey,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Aquatic_Biological_Monitoring/FeatureServer/8,
+NY-587f0929,,NY,survey,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Aquatic_Toxicity_Monitoring/FeatureServer/9,
+NY-17fdc3d9,,NY,survey,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Lake_Monitoring_Reports/FeatureServer/0,
+NY-ab4b9034,,NY,survey,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/LakeChamplain_StreamModels/FeatureServer/0,
+NY-fe50e333,,NY,survey,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/sites_portal_data_view/FeatureServer/2,
+NC-41c8dbea,,NC,survey,https://services2.arcgis.com/kCu40SDxsCGcuUWO/arcgis/rest/services/DWR_Fish_Community/FeatureServer/0,
+NC-df13e965,,NC,survey,https://services2.arcgis.com/kCu40SDxsCGcuUWO/arcgis/rest/services/DWR_Fish_Community_Assessment_Locations/FeatureServer/0,
+CA-1191bcb7,,CA,hydrography,https://services.arcgis.com/aa38u6OgfNoCkTJ6/arcgis/rest/services/Stream_Flowlines_View_Layer/FeatureServer,.
+CA-45e71f7e,,CA,hydrography,https://data.cnra.ca.gov/dataset/hydrography-presentations,.
+CA-5a43b2c2,,CA,hydrography,https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/CA_Streams_wm/FeatureServer/0,.
+CA-62d14462,,CA,hydrography,https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/CAL_FIRE_Forest_Practice_Hydro_Services_view/FeatureServer,.
+CA-c89bea0f,,CA,hydrography,https://data.ca.gov/dataset/surface-water-habitat-results,.
+CA-d9c1421f,,CA,hydrography,https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/CARI_Rivers_Streams/FeatureServer/3,.
+CA-f429f5b9,,CA,hydrography,https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Stream5000_SGRiver2022/FeatureServer/1,.
+CT-04fe2c6f,,CT,hydrography,https://cteco.uconn.edu/ctmaps/rest/services/MS4/MS4_Layers/MapServer,.
+CT-0dd8c1e0,,CT,hydrography,https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/305b_Assessed_River_2006_River_Lake_Estuary/FeatureServer,.
+CT-176c97e3,,CT,hydrography,https://pubs.usgs.gov/sir/2006/5031/pdfs/SIR_2006-5031rev.pdf,.
+CT-3587bfc2,,CT,hydrography,https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/Impaired_Waterbodies_2020/FeatureServer,.
+CT-36760815,,CT,hydrography,https://data.ct.gov/d/78pd-r9dr,.
+CT-4dcad961,,CT,hydrography,https://data.ct.gov/d/b89e-5kkj,.
+CT-5fad28e0,,CT,hydrography,https://data.ct.gov/d/puhx-bu4i,.
+CT-768718bc,,CT,hydrography,https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/Connecticut_Hydrography_Set/FeatureServer,.
+CT-80f97310,,CT,hydrography,https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/DEEP_Fisheries_Stream_Survey_Points/FeatureServer,.
+CT-82a421aa,,CT,hydrography,https://data.ct.gov/d/iwrp-3kxw,.
+CT-c1f65610,,CT,hydrography,https://www.arcgis.com/home/item.html?id=54187f97e8544851a6e8bcc896b086bb,.
+CT-e89483ed,,CT,hydrography,https://data.ct.gov/d/8qer-dkip,.
+DE-b8624dbd,,DE,hydrography,https://enterprise.firstmap.delaware.gov/arcgis/rest/services/Hydrology/DE_TaxDitch/FeatureServer,.
+GA-3a22def8,,GA,hydrography,https://www.arcgis.com/home/item.html?id=dfeddee4695041998a84e06d347a62e8,.
+ID-110f5fb5,,ID,hydrography,https://gis-idaho.hub.arcgis.com/api/search/v1/collections/all/items?q=perennial,.
+ID-bc085a88,,ID,hydrography,https://gis.psmfc.org/server/rest/services/Hosted/Hydrort_MSHv41_PNWStreams_wm/FeatureServer,.
+ID-eb8adac9,,ID,hydrography,https://mapcase.deq.idaho.gov/arcgis/rest/services/ID305B_2020_WMS/MapServer,.
+MA-3fa63de0,,MA,hydrography,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/Massachusetts_Water_Features_NoLabels/FeatureServer,.
+MA-4399364b,,MA,hydrography,https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/1_25_000_USGS_MassDEP_Hydrography/FeatureServer,.
+MA-54c5fb66,,MA,hydrography,https://www.arcgis.com/home/item.html?id=558f5d4a52214a85ac36b5bb1f241b0d,.
+MA-5c337ad8,,MA,hydrography,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/Hydro_100k/FeatureServer,.
+MA-5ecf6e00,,MA,hydrography,https://www.arcgis.com/home/item.html?id=23886968313842ba9d268f27699da300,.
+MA-7e7b0e98,,MA,hydrography,https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/MapServer/50,.
+MA-dee1ed09,,MA,hydrography,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/MassWildlife_Inland_Bathymetry/MapServer,.
+MD-2eb47839,,MD,hydrography,https://opendata.maryland.gov/d/kdjg-bd7h,.
+MD-36a1debb,,MD,hydrography,https://mde.geodata.md.gov/mdedata/rest/services/WSA_Water_Quality/MBSS/MapServer,.
+MD-38c45abb,,MD,hydrography,https://opendata.maryland.gov/d/da4e-2qhe,.
+MD-6155f988,,MD,hydrography,https://mde.geodata.md.gov/mdedata/rest/services/WSA_Integrated_Report_TMDLS/WSA_IR_TMDL_Nutrients/MapServer,.
+MD-7016c0bf,,MD,hydrography,https://www.arcgis.com/home/item.html?id=2d627eba98394a91a94380b9a55aeaa6,.
+MD-7216e0ff,,MD,hydrography,https://mdgeodata.md.gov/imap/rest/services/Hydrology/MD_Waterbodies/MapServer/2,.
+MD-b63e1653,,MD,hydrography,https://mdgeodata.md.gov/imap/rest/services/Hydrology/MD_StreamHealth/MapServer/2,.
+MD-b6e1f720,,MD,hydrography,https://opendata.maryland.gov/d/q6m8-25z4,.
+NC-22161db4,,NC,hydrography,https://services.nconemap.gov/secure/rest/services/NC1Map_Hydrography/MapServer/1,.
+NC-259b3e1b,,NC,hydrography,https://www.arcgis.com/home/item.html?id=fe434b741f1646179748842822909416,.
+NC-405605f0,,NC,hydrography,https://services.nconemap.gov/secure/rest/services/NC1Map_Hydrography/MapServer/4,.
+NC-6485bead,,NC,hydrography,https://www.arcgis.com/home/item.html?id=9dbddee12f2a4a2c81db8ccb26d0433b,.
+NC-776d7385,,NC,hydrography,https://services.arcgis.com/IT5YbezrAr6F9SXt/arcgis/rest/services/Hydro/FeatureServer,.
+NC-cae47603,,NC,hydrography,https://gis11.services.ncdot.gov/arcgis/rest/services/NCDOTApp_ESM/NCDOT_WRCPMTWStreams/MapServer,.
+OR-1c6e55a1,,OR,hydrography,https://services1.arcgis.com/CD5mKowwN6nIaqd8/arcgis/rest/services/project_orwap_sfam_or_springs/FeatureServer,.
+OR-1f210e67,,OR,hydrography,https://www.oregon.gov/odf/board/documents/cff/20260114-cff-presentation-stream-mapping.pdf,.
+OR-4afdb624,,OR,hydrography,https://arcgis.deq.state.or.us/arcgis/rest/services/WQ/DEQ_Streams/MapServer,.
+OR-5575a95f,,OR,hydrography,https://gis.wrd.state.or.us/server/rest/services/hydro/Hydro_Lakes_and_Streams_WGS84/FeatureServer/3,.
+OR-5af55803,,OR,hydrography,https://www.arcgis.com/home/item.html?id=1bf7d1f7d5f944bdab4d7df1ec2d94b9,.
+OR-7bcb7beb,,OR,hydrography,https://services1.arcgis.com/CD5mKowwN6nIaqd8/arcgis/rest/services/FN_Breakpoints_ODF_Hydrography/FeatureServer,.
+OR-870431a5,,OR,hydrography,https://gis.wrd.state.or.us/server/rest/services/hydro/Hydro_NHD_Streamcode_WGS84/MapServer,.
+OR-9efa4b7f,,OR,hydrography,https://www.arcgis.com/home/item.html?id=af65dda9d8834e33a770a9df6d5da1c6,.
+OR-f7d84ad8,,OR,hydrography,https://services.arcgis.com/uUvqNMGPm7axC2dD/ArcGIS/rest/services/LWI2025/FeatureServer/2,.
+PA-02e3d789,,PA,hydrography,https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/HistoricStreams_Arc/FeatureServer/0,.
+PA-146d1013,,PA,hydrography,https://www.arcgis.com/home/item.html?id=40c5f99ddd414ae0a7e28aa4cdb4b5b2,.
+PA-22513eff,,PA,hydrography,https://services1.arcgis.com/kOChldNuKsox8qZD/arcgis/rest/services/Montgomery_County_Streams/FeatureServer/0,.
+PA-28976032,,PA,hydrography,https://cicgis.org/arcgis/rest/services/Susquehanna/PADataDownloader/MapServer,.
+PA-37603e48,,PA,hydrography,https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/PA_PGC_Impoundments_and_Ponds/FeatureServer,.
+PA-486b5081,,PA,hydrography,https://www.arcgis.com/home/item.html?id=7bdc3624db284c98a1141f47ae1db97b,.
+PA-50fa90fe,,PA,hydrography,https://gis.dep.pa.gov/depgisprd/rest/services/Collector/Reference_Data_Collector_Disconnect/FeatureServer,.
+PA-56b229ec,,PA,hydrography,https://services.pasda.psu.edu/server/rest/services/pasda/DEP_Geomorphon_2019/MapServer,.
+PA-5975b71c,,PA,hydrography,https://services.pasda.psu.edu/server/rest/services/pasda/PAFishBoat/MapServer,.
+PA-62271280,,PA,hydrography,https://gis.dep.pa.gov/depgisprd/rest/services/emappa/eMapPA_External_Extraction/FeatureServer/172,.
+PA-75dec931,,PA,hydrography,https://www.pasda.psu.edu/uci/DataSummary.aspx?dataset=5,.
+PA-902867dd,,PA,hydrography,https://imagery.pasda.psu.edu/arcgis/rest/services/pasda/PAFishBoat/MapServer,.
+PA-acfd7f79,,PA,hydrography,https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/MapServer/50,.
+PA-b8ba94dd,,PA,hydrography,https://www.arcgis.com/home/item.html?id=d74bf7c55e71480dbf97ad3dcb5502cf,.
+PA-c04eb1dd,,PA,hydrography,https://www.pasda.psu.edu/uci/DataSummary.aspx?dataset=2206,.
+PA-e306b5b5,,PA,hydrography,https://zenodo.org/records/4992346,.
+PA-e314e7e5,,PA,hydrography,https://mapservices.pasda.psu.edu/server/rest/services/pasda/YorkCounty/MapServer/16,.
+PA-ead4fb3b,,PA,hydrography,https://mapservices.pasda.psu.edu/server/rest/services/pasda/PAFishBoat/MapServer,.
+PA-f7a57e15,,PA,hydrography,https://gis.dep.pa.gov/depgisprd/rest/services/OilGas_Collector/OG_Layers_Water/FeatureServer,.
+RI-8c251899,,RI,hydrography,https://services2.arcgis.com/S8zZg9pg23JUEexQ/arcgis/rest/services/HYDRO_Streams_5K_spf/FeatureServer/0,.
+SC-27e5ce2c,,SC,hydrography,https://gis.scdot.org/hosting/rest/services/EPPS_Public_Map/MapServer,.
+SC-623c8e7b,,SC,hydrography,https://gis.scdot.org/hosting/rest/services/Rivers_RO/FeatureServer,.
+SC-9e4a83e7,,SC,hydrography,https://gis.des.sc.gov/gisserver/rest/services/water/SCHydroClass/MapServer/1,.
+SC-e98c0b14,,SC,hydrography,https://gis.scdot.org/hosting/rest/services/Lakes_RO_PUB/FeatureServer,.
+TN-6aa19f7f,,TN,hydrography,https://services1.arcgis.com/YuVBSS7Y1of2Qud1/arcgis/rest/services/3DHP_Project_AOIs_TN/FeatureServer/0,.
+US-20ba8a80,,US,hydrography,https://3dhp.nationalmap.gov/arcgis/rest/services/usgs_3dhp_all/FeatureServer,.
+US-d0f1ba05,,US,hydrography,https://prd-tnm.s3.amazonaws.com/index.html?prefix=StagedProducts/Hydrography/3DHP/Annual/,.
+US-ed96c38c,,US,hydrography,https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/FeatureServer,.
+VA-0a74e07a,,VA,hydrography,https://data.virginia.gov/dataset/trout-streams-rivers,.
+VA-730cf108,,VA,hydrography,https://data.virginia.gov/dataset/all-steams-rivers,.
+VA-7ab2c612,,VA,hydrography,https://services1.arcgis.com/PxUNqSbaWFvFgHnJ/arcgis/rest/services/Perennial_Verification_App/FeatureServer/0,.
+VA-864e9d8f,,VA,hydrography,https://services1.arcgis.com/PxUNqSbaWFvFgHnJ/arcgis/rest/services/Perennial_Verification_App/FeatureServer,.
+VA-b7421273,,VA,hydrography,https://services2.arcgis.com/khVz7mitcPJHUnlM/arcgis/rest/services/Perennial_Stream_Comparison/FeatureServer,.
+VA-b971fd82,,VA,hydrography,https://www.arcgis.com/home/item.html?id=63590361703e43b180c4ff039f6fcf94,.
+VA-ccd16c05,,VA,hydrography,https://cmap22.vims.edu/arcgis/rest/services/VirginiaAndBaywide/DEQWaterQualityAssessment2020/MapServer,.
+VT-068cb846,,VT,hydrography,https://anrmaps.vermont.gov/arcgis/rest/services/kml_services/anrKML/MapServer,.
+VT-1602347b,,VT,hydrography,https://services5.arcgis.com/Uzks6LSde6r23wwG/arcgis/rest/services/NHDStreams_DEMClassified/FeatureServer/0,.
+VT-6f868119,,VT,hydrography,https://services5.arcgis.com/Uzks6LSde6r23wwG/arcgis/rest/services/MadRiverValley_HydroEnforced_Version1/FeatureServer,.
+VT-a9192656,,VT,hydrography,https://services1.arcgis.com/d3OaJoSAh2eh6OA9/arcgis/rest/services/VPAtlas_Mapped_Pools/FeatureServer/0,.
+VT-b6136300,,VT,hydrography,https://www.arcgis.com/home/item.html?id=2ac04b00651d4f399c54160643e5b53e,.
+VT-d7fa61e0,,VT,hydrography,https://anrmaps.vermont.gov/arcgis/rest/services/map_services/MAP_ANR_ANRMOBILESERVICE_WM_NOCACHE/FeatureServer,.
+VT-e8543693,,VT,hydrography,https://www.arcgis.com/home/item.html?id=4ad44e8c0ed24a6aa5292b5f920d1536,.
+VT-fe6d41e3,,VT,hydrography,https://anrmaps.vermont.gov/arcgis/rest/services/Open_Data/OPENDATA_ANR_FACILITIES_SP_NOCACHE_v2/MapServer,.
+WA-030ff0f0,,WA,hydrography,https://gis.ecology.wa.gov/serverext/rest/services/ADS/eim_prod_search/MapServer,.
+WA-04bfa567,,WA,hydrography,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/ApplicationServices/SS2_WIFD/MapServer,.
+WA-1dc2bc43,,WA,hydrography,https://gis.ecology.wa.gov/serverext/rest/services/WR/WellLogLocations_mc/MapServer,.
+WA-33492902,,WA,hydrography,https://data.wa.gov/d/yaum-5pxn,.
+WA-3fca49f2,,WA,hydrography,https://www.arcgis.com/home/item.html?id=9edd112534e64aeaa2ddfb47787fded8,.
+WA-464620a7,,WA,hydrography,https://www.arcgis.com/home/item.html?id=41a9c937c6ed4a41a93b73b82d3b1af4,.
+WA-520e851d,,WA,hydrography,https://www.arcgis.com/home/item.html?id=5f75317ea4c94efca75a0d5884ea8e3e,.
+WA-52916958,,WA,hydrography,https://services.arcgis.com/6lCKYNJLvwTXqrmp/arcgis/rest/services/NHD/FeatureServer/13,.
+WA-65977f87,,WA,hydrography,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/HP_Projects/Visible_Surface_Water/MapServer,.
+WA-8eb43835,,WA,hydrography,https://gis.dnr.wa.gov/site2/rest/services/Public_Forest_Practices/WADNR_PUBLIC_FP_Water_Type/MapServer,.
+WA-95fc9385,,WA,hydrography,https://www.arcgis.com/home/item.html?id=7ebd09a5f9c743eebb2368b83542ffe7,.
+WA-99cb0722,,WA,hydrography,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/FP_Projects/NHDwithLLID/MapServer,.
+WA-9b4a3681,,WA,hydrography,https://www.arcgis.com/home/item.html?id=646a6d372d1644f59dbe505847a27b29,.
+WA-b39c4d99,,WA,hydrography,https://data.wa.gov/d/bams-82px,.
+WA-b47238bc,,WA,hydrography,https://gis.ecology.wa.gov/serverext/rest/services/ADS/eim_prod_search_external/MapServer,.
+WA-d51e7d03,,WA,hydrography,https://www.arcgis.com/home/item.html?id=494713c4ce42410095200a5c263b22dd,.
+WA-d6458eed,,WA,hydrography,https://services1.arcgis.com/yIQYYlo4oilLcDsy/arcgis/rest/services/Wild_Fish_Conservancy_Water_Typing_Survey_Data/FeatureServer,.
+WA-e6b68f75,,WA,hydrography,https://services.arcgis.com/6lCKYNJLvwTXqrmp/arcgis/rest/services/SEA/FeatureServer/0,.
+WA-e80831f2,,WA,hydrography,https://www.arcgis.com/home/item.html?id=740142485acd4a31b12b79b8f8273e97,.
+WA-efe8f590,,WA,hydrography,https://gis.dnr.wa.gov/site2/rest/services/Public_Forest_Practices/WADNR_PUBLIC_FP_Hydro/MapServer/3,.
+WA-f18b82ea,,WA,hydrography,https://www.arcgis.com/home/item.html?id=480de8f1a4b848939af0e01e1ae81bb8,.
+WV-660d9c41,,WV,hydrography,https://tagis.dep.wv.gov/arcgis/rest/services/app_services/streamtrace_network/MapServer/1,.
+WV-80a93da7,,WV,hydrography,https://services.arcgis.com/cJ9YHowT8TU7DUyn/arcgis/rest/services/PredECHydroline/FeatureServer,.
+WV-c83831f6,,WV,hydrography,https://services.wvgis.wvu.edu/arcgis/rest/services/Inland_Waters/wv_hydrography/MapServer/13,.
+WV-ec8be8c4,,WV,hydrography,https://services.arcgis.com/cJ9YHowT8TU7DUyn/arcgis/rest/services/Waterbodyarea_km2_/FeatureServer,.
+WY-ce8a2e29,,WY,hydrography,https://services8.arcgis.com/eCLS4f0h0nFFIPhM/arcgis/rest/services/TetonConservationDistrict_SurfaceWaterInventory_Lines_Oct292019/FeatureServer/0,.
+ID-20deba26,,ID,hydrography,https://gis.idwr.idaho.gov/hosting/rest/services/Groundwater/PortneufMarshCreekAquifer/FeatureServer,.
+ID-aa5bde1d,,ID,hydrography,https://www.arcgis.com/home/item.html?id=8bf9fa05985f42aaa8d35583039be98a,.
+MA-c05736f9,,MA,hydrography,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Diadromous_Fish_Layers_v1_view/FeatureServer,.
+MA-b526056e,,MA,hydrography,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Sudbury_and_Foss_Reservoir_Bathymetric_Contours/FeatureServer,.
+MA-c2cb79ba,,MA,hydrography,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/WMA_Boundary_PUBLIC_VIEW/FeatureServer,.
+MD-fa50a285,,MD,hydrography,https://mdgeodata.md.gov/imap/rest/services/Biota/MD_Finfish/FeatureServer,.
+MD-651f9348,,MD,hydrography,https://dnr.geodata.md.gov/dnrdata/rest/services/Fisheries/PotomacSurveys/MapServer,.
+MD-b88372e8,,MD,hydrography,https://dnr.geodata.md.gov/dnrdata/rest/services/Fisheries/TroutPopulation_Watershed2017/MapServer,.
+MD-302d90fc,,MD,hydrography,https://www.arcgis.com/home/item.html?id=9cf6e4b87bc343149320ff3ac18b88cf,.
+MD-56a7f168,,MD,hydrography,https://mde.geodata.md.gov/mdedata/rest/services/WSA_Integrated_Report_TMDLS/WSA_IR_TMDL_Ions/MapServer,.
+MD-de1b261a,,MD,hydrography,https://mde.geodata.md.gov/mdedata/rest/services/WSA_Integrated_Report_TMDLS/WSA_IR_TMDL_Metals/MapServer,.
+MD-c77be3f6,,MD,hydrography,https://mde.geodata.md.gov/mdedata/rest/services/WSA_Integrated_Report_TMDLS/WSA_IR_TMDL_PAHs/MapServer,.
+MD-5d90d10e,,MD,hydrography,https://mde.geodata.md.gov/mdedata/rest/services/WSA_Integrated_Report_TMDLS/WSA_IR_TMDL_PFOS/MapServer,.
+MD-4785be1e,,MD,hydrography,https://mde.geodata.md.gov/mdedata/rest/services/WSA_Integrated_Report_TMDLS/WSA_IR_TMDL_Pesticides/MapServer,.
+MD-fc69abc3,,MD,hydrography,https://mde.geodata.md.gov/mdedata/rest/services/WSA_Integrated_Report_TMDLS/WSA_IR_TMDL_Stream_Modification/MapServer,.
+MD-bb766048,,MD,hydrography,https://mde.geodata.md.gov/mdedata/rest/services/WSA_Integrated_Report_TMDLS/WSA_IR_TMDL_Toxicity/MapServer,.
+MD-86f6e58e,,MD,hydrography,https://mde.geodata.md.gov/mdedata/rest/services/WSA_Integrated_Report_TMDLS/WSA_IR_TMDL_Trash/MapServer,.
+MD-c289929e,,MD,hydrography,https://mde.geodata.md.gov/mdedata/rest/services/WSA_Integrated_Report_TMDLS/WSA_IR_TMDL_pH/MapServer,.
+MD-e043230a,,MD,hydrography,https://mde.geodata.md.gov/mdedata/rest/services/WSA_TMDL_Watershed/BOD_Biochemical_Oxygen_Demand/MapServer,.
+MD-8057261d,,MD,hydrography,https://mde.geodata.md.gov/mdedata/rest/services/WSA_TMDL_Watershed/Bacteria/MapServer,.
+MD-d5ce3735,,MD,hydrography,https://mde.geodata.md.gov/mdedata/rest/services/WSA_TMDL_Watershed/Low_pH/MapServer,.
+MD-dad42129,,MD,hydrography,https://mde.geodata.md.gov/mdedata/rest/services/WSA_TMDL_Watershed/Metals/MapServer,.
+MD-d6ce99b6,,MD,hydrography,https://mde.geodata.md.gov/mdedata/rest/services/WSA_TMDL_Watershed/Pesticides/MapServer,.
+MD-7ddc3c7c,,MD,hydrography,https://mde.geodata.md.gov/mdedata/rest/services/WSA_TMDL_Watershed/Trash/MapServer,.
+OR-c0b3dc6a,,OR,hydrography,https://www.arcgis.com/home/item.html?id=38b3ae25a9c04374bb3831003aeb70bc,.
+SC-c631bef2,,SC,hydrography,https://services1.arcgis.com/5Gtv38l8677OspKm/arcgis/rest/services/edisto_soils__DrainageClass/FeatureServer,.
+VT-b3b3f11c,,VT,hydrography,https://www.arcgis.com/home/item.html?id=9976812f800145c99b6ceaf8a0e5e1e9,.
+VT-8a089411,,VT,hydrography,https://www.arcgis.com/home/item.html?id=e0e2b2c0d19641fa8afc2d11e58b66f2,.
+WA-9608cb25,,WA,hydrography,https://www.arcgis.com/home/item.html?id=ac741973894548bba20d3ff0e480d0ef,.
+WA-aba95b23,,WA,hydrography,https://www.arcgis.com/home/item.html?id=d3c6e76221994b048ef3726876bf0848,.
+NC-58cb7fd0,,NC,hydrography,https://services2.arcgis.com/kCu40SDxsCGcuUWO/arcgis/rest/services/ATLAS_Version_3_Core_Hydro_HSSD_Spatial_Notes/FeatureServer,.
+VT-cda50032,,VT,hydrography,https://hydro.nationalmap.gov/arcgis/rest/services/3DHP_all/MapServer/92,.
+CA-119ef539,,CA,hydrography,https://www.arcgis.com/home/item.html?id=3cb63f13ce7743d2b0ac1caa6caf2ee2,.
+CT-e5eaf1ee,,CT,hydrography,https://www.arcgis.com/home/item.html?id=5d5f18c2056a432bae8d9099b65281e1,.
+GA-81a9df4b,,GA,hydrography,https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/Red_hills_streams/FeatureServer,.
+MA-11836c67,,MA,hydrography,https://www.arcgis.com/home/item.html?id=551071a8dcf6440ab7467fb682d8360e,.
+MA-74ee2329,,MA,hydrography,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/DEP_Mouth_of_River/MapServer,.
+MA-cc85bf29,,MA,hydrography,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Quabbin_Ware_Region_Hydrography_View/FeatureServer,.
+MA-aa7da459,,MA,hydrography,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Quabbin_Reservoir_Submerged_Hydrology/FeatureServer,.
+MA-3ace68dd,,MA,hydrography,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Wachusett_Reservoir_Watershed_Natural_Hydrography/FeatureServer,.
+MA-7610cc07,,MA,hydrography,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Wachusett_WsPA_Streams/FeatureServer,.
+MA-46895fbf,,MA,hydrography,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Wachusett_WsPA_Floodplains/FeatureServer,.
+MA-f23b3600,,MA,hydrography,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Wachusett_WsPA_Streams/FeatureServer,.
+MA-bfb1f2f2,,MA,hydrography,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Wachusett_WsPA_Wetlands/FeatureServer,.
+MA-85b6c84f,,MA,hydrography,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Wachusett_Reservoir_Watershed_Natural_Hydrography/FeatureServer,.
+MA-cce32f6c,,MA,hydrography,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/QWW_WsPA_Watershed_Boundaries/FeatureServer,.
+MA-1d902ffe,,MA,hydrography,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Quabbin_Ware_River_WsPA_Streams/FeatureServer,.
+MA-1fe33fb2,,MA,hydrography,https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/Quabbin_Ware_River_WsPA_Wetlands/FeatureServer,.
+MD-621483c4,,MD,hydrography,https://services.arcgis.com/hdlG36cOubTzNDBb/arcgis/rest/services/30Acre_Flowlines_2020update/FeatureServer,.
+MD-84ef57a6,,MD,hydrography,https://www.arcgis.com/home/item.html?id=87326019bd9741a196b7bf552a6f5f9e,.
+MD-be8bb975,,MD,hydrography,https://gis.aacounty.org/arcgis/rest/services/OpenData/Environment_OpenData/MapServer,.
+MD-d2ceced7,,MD,hydrography,https://services.arcgis.com/njFNhDsUCentVYJW/arcgis/rest/services/ZeroOrder_StatewideMerge_Upload/FeatureServer/0,.
+NC-438a9883,,NC,hydrography,https://services2.arcgis.com/kCu40SDxsCGcuUWO/arcgis/rest/services/service_25819defce6d4119a9c1664e59607707/FeatureServer,.
+OR-a62ece9f,,OR,hydrography,https://arcgis.deq.state.or.us/arcgis/rest/services/OR_Coquille/auxiliary_layers/MapServer,.
+OR-7e6970af,,OR,hydrography,https://arcgis.deq.state.or.us/arcgis/rest/services/OR_Coquille/shade_model/MapServer,.
+VT-57720bf3,,VT,hydrography,https://www.arcgis.com/home/item.html?id=99afca26346c42b4940717bdf35f81e5,.
+VT-0893e9d7,,VT,hydrography,https://www.arcgis.com/home/item.html?id=b0d73f8b26964cd7b79d9194dcbc106a,.
+WA-45eeb943,,WA,hydrography,https://services5.arcgis.com/qHNTICvY6eAZFykW/arcgis/rest/services/Hydrography_draft_Feb_2025/FeatureServer,.
+WA-7152c639,,WA,hydrography,https://www.arcgis.com/home/item.html?id=12f0bafe8a8d4a029d10169448cac50e,.
+WA-24a12246,,WA,hydrography,https://services.arcgis.com/Ej0PsM5Aw677QF1W/arcgis/rest/services/RIVER_MILE_POINT_661/FeatureServer,.
+WA-8a347aec,,WA,hydrography,https://services6.arcgis.com/z6WYi9VRHfgwgtyW/arcgis/rest/services/Watercourse_Snoco/FeatureServer,.
+WA-85ebd4a9,,WA,hydrography,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/CachedServices/Stream_Catalog_1975/MapServer,.
+WA-ca4e96b1,,WA,hydrography,https://services.arcgis.com/Ej0PsM5Aw677QF1W/arcgis/rest/services/STREAMTYPE_LINE_3013/FeatureServer/0,.
+WA-8abe3134,,WA,hydrography,https://tconline.co.thurston.wa.us/server/rest/services/ThurstonExt/Thurston_Streams/FeatureServer,.
+WA-09da8fc4,,WA,hydrography,https://gis.ecology.wa.gov/serverext/rest/services/WASHD/Lines/MapServer,.
+WA-135a5744,,WA,hydrography,https://services6.arcgis.com/ovypB8ighP2NPfFE/arcgis/rest/services/Water_Courses_Tumwater/FeatureServer/0,.
+CA-a112dbdf,,CA,hydrography,https://www.usgs.gov/3d-national-topography-model/fy26-3dhp-data-collaboration-announcement-dca-selected-projects,.
+CT-f9e2a4ce,,CT,hydrography,https://www.usgs.gov/3d-national-topography-model/fy26-3dhp-data-collaboration-announcement-dca-selected-projects,.
+OR-33df7f04,,OR,hydrography,https://www.usgs.gov/3d-national-topography-model/fy26-3dhp-data-collaboration-announcement-dca-selected-projects,.
+RI-1512775a,,RI,hydrography,https://www.usgs.gov/3d-national-topography-model/fy26-3dhp-data-collaboration-announcement-dca-selected-projects,.
+WA-e9ce8336,,WA,hydrography,https://www.usgs.gov/3d-national-topography-model/fy26-3dhp-data-collaboration-announcement-dca-selected-projects,.
+CT-d95f68d1,,CT,hydrography,https://cteco.uconn.edu/ctraster/rest/services/elevation,.
+RI-487b9a2f,,RI,hydrography,https://www.rigis.org/,.
+PA-43f9ed41,,PA,hydrography,https://www.pa.gov/agencies/dcnr/conservation/geology/digital-base-maps,.
+US-474529b5,408,US,waterfalls,https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/GRSM_FISH_BARRIERS/FeatureServer/0,.
+US-409e86ed,170,US,species,https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_ClimateShield_01/MapServer,.
+US-4f475e38,102,US,designation,https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_WildScenicRiverSegments_01/MapServer/1,.
+US-a6746d61,103,US,designation,https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_WildScenicRiverSegments_01/MapServer/1,.
+US-f1631874,452,US,barrier,https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/GRSM_FISH_BARRIERS/FeatureServer/0,.
+US-be2eae66,385,US,springs,https://services1.arcgis.com/gGHDlz6USftL5Pau/ArcGIS/rest/services/StaticSnapshotForMobile_HydroSpringsUSFS/FeatureServer/0,.
+GA-7aa43615,3448,GA,designation,https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/service_71e95772f88048c9bfa10ee3e95b5fb1/FeatureServer,.
+GA-ecfde96c,3433,GA,stocking,https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/service_e06b67657fae4b6a8560976cf1cd4094/FeatureServer,.
+ID-a0e59598,3980,ID,designation,https://gisportal-idfg.idaho.gov/hosting/rest/services/Fisheries/Family_Fishing_Waters/MapServer,.
+ID-5a214c52,3981,ID,designation,https://gisportal-idfg.idaho.gov/hosting/rest/services/Fisheries/Family_Fishing_Waters/FeatureServer/1,.
+KY-1573e0eb,4514,KY,fire,https://services.arcgis.com/TosFUe3nXUAksqSj/arcgis/rest/services/KDF_FD_VFD_Wildfire_Reporting_Tool_2_view/FeatureServer/0,.
+ID-8c70564b,4011,ID,survey,https://gisportal-idfg.idaho.gov/hosting/rest/services/Fisheries/SGS_Mobile_App_No_Query/FeatureServer,.
+GA-049b5d12,3467,GA,species,https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/service_d9f6598f811d47b194b5a4be547f0ff4_form/FeatureServer,.
+MA-8df496d5,4555,MA,species,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/BioMap_CoreHabitatComponents/MapServer,.
+MA-6022ef69,4652,MA,designation,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/DEP/PriorityResources/FeatureServer,.
+MA-27ea5fbb,4557,MA,species,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/BioMap_LocalLevelComponents/FeatureServer,.
+MA-3ed0d1cb,4651,MA,designation,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/DEP/PriorityResources/FeatureServer,.
+MA-3b963ca0,4668,MA,designation,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/DEP/SWMI_MAP_WUP_FP_GWF_2/MapServer/30,.
+MA-9c4253f2,4663,MA,designation,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/ORW/MapServer,.
+MA-09be03d2,4656,MA,designation,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/DFW_CFR/FeatureServer/0,.
+MA-cef1f4bc,4683,MA,species,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/BioMap_LocalLevelComponents/FeatureServer,.
+MA-6e25be62,4689,MA,species,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/BioMap_Elements/FeatureServer,.
+MA-522bc730,4682,MA,species,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/BioMap_CoreHabitatComponents/MapServer,.
+MA-dfa7b4a4,4691,MA,species,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/BioMap_RegionalComponents/FeatureServer,.
+MA-eabae94c,4690,MA,species,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/BioMap_CoreHabitatComponents/FeatureServer,.
+MA-817c300d,4692,MA,species,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/BioMap_RegionalComponents/MapServer,.
+MA-9ed9e8b1,4699,MA,species,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/DEP/PriorityResources/FeatureServer,.
+MA-47e36a26,4757,MA,waterquality,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/SWQS2013/FeatureServer,.
+MA-7905d8f4,4711,MA,species,https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/AGOL/NHESP_Priority_Habitats/FeatureServer/0,.
+NC-0fa7bb4d,6192,NC,stocking,https://services1.arcgis.com/YfqBAUM5nWR3yhGP/arcgis/rest/services/survey123_73d0e207f27e479281780de231e4be99/FeatureServer/0,.
+NY-8b06f0c8,7896,NY,species,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/service_96b9c2e8ff6e4d128e550499dfae3093/FeatureServer,.
+NY-6e5eeedf,7898,NY,species,https://services6.arcgis.com/DZHaqZm9cxOD4CWM/ArcGIS/rest/services/Angler_Achievement_Awards_2_view/FeatureServer/0,.
+MD-e05c9d33,5119,MD,designation,https://mde.geodata.md.gov/mdedata/rest/services/WSA_Water_Quality/MD_UseClasses/MapServer/1,.
+OR-2a53397e,8687,OR,species,https://nrimp.dfw.state.or.us/arcgis/rest/services/FHD/OregonFishHabitatDistribution2/FeatureServer/23,.
+PA-bda333fa,9378,PA,temperature,https://gis.dep.pa.gov/depgisprd/rest/services/CleanWater/WQDS_FieldMeterSurveys/MapServer/0,.
+PA-32467205,9376,PA,temperature,https://gis.dep.pa.gov/depgisprd/rest/services/CleanWater/WQDS_SampleLocations/MapServer/0,.
+PA-c4119026,9319,PA,species,https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/BlackCrappieWWCWLakes/MapServer,.
+TN-3cc0240b,10080,TN,survey,https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services/Statewide_Creel_v2_SecurityView/FeatureServer/0,.
+VA-11f93409,10727,VA,hydrography,https://apps.deq.virginia.gov/arcgis/rest/services/public/EDMA/MapServer/311,.
+VA-1753727c,10781,VA,designation,https://apps.deq.virginia.gov/arcgis/rest/services/public/EDMA/MapServer/182,.
+SC-947e3236,10004,SC,geology,https://services.arcgis.com/acgZYxoN5Oj8pDLa/arcgis/rest/services/QuadStatus_RelatedPubs2/FeatureServer,.
+TN-e1f36b8b,10175,TN,barrier,https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/GRSM_FISH_BARRIERS/FeatureServer/0,.
+VA-c0e17c31,10807,VA,species,https://services.dwr.virginia.gov/arcgis/rest/services/VAFWIS/Species_Observations_All_Distrib/FeatureServer/0,.
+WA-523bcdff,11516,WA,survey,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/CachedServices/Stream_Catalog_1975/MapServer,.
+WA-6f048865,11695,WA,species,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/MapServices/SWIFD/MapServer/0,.
+WA-5901fb86,11679,WA,species,https://geodataservices.wdfw.wa.gov/arcgis/rest/services/FP_Projects/SaSI_Basic/MapServer/1,.
+WV-9c153a67,12119,WV,stocking,https://services9.arcgis.com/SQbkdxLkuQJuLGtx/arcgis/rest/services/service_0eb9eca5af4340ea84b67d6ec52d5406/FeatureServer/0,.
+WV-4d6fef6b,12137,WV,survey,https://tagis.dep.wv.gov/arcgis/rest/services/WVDEP_enterprise/watershed_assessment/MapServer/0,.
+DE-cb8a0ab0,12795,DE,survey,https://services2.arcgis.com/JSw5FPLGACZknOZv/arcgis/rest/services/PDE_freshwatermusselrecords/FeatureServer,.
+WV-3b9468dc,12321,WV,geology,https://ims.wvgs.wvnet.edu/server/rest/services/Statemap/Published_Geologic_Datasets/MapServer,.
+VT-3f79fc85,13270,VT,trails,https://services1.arcgis.com/NXmBVyW5TaiCXqFs/arcgis/rest/services/VT_Rail_Trails/FeatureServer,.
+VT-2a6106a7,13271,VT,species,https://anrmaps.vermont.gov/arcgis/rest/services/EGC_Services/MAP_ANR_VCDSPECIESCOMMUNITYSCALE_WM_NOCACHE/MapServer/2,.
+ID-648b871f,13466,ID,designation,https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_InventoriedRoadlessAreas2008Id_01/MapServer,.
+PA-49be79ed,14005,PA,trails,https://services3.arcgis.com/dGYe1jDYrTw1wwpc/arcgis/rest/services/ExistingTrails_view/FeatureServer,.
+DE-dea30ab4,13435,DE,trails,https://services2.arcgis.com/JSw5FPLGACZknOZv/arcgis/rest/services/Public_Trail_Reporting_Public_View/FeatureServer/0,.
+MD-e9086b9f,14365,MD,trails,https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/POHE_Trail_Centerline_FTDS_view/FeatureServer,.
+MD-aa99e8a5,14210,MD,survey,https://dnr.geodata.md.gov/dnrdata/rest/services/Fisheries/TroutPopulation_Watershed2017/MapServer,.
+TN-8981bbb3,13674,TN,closures,https://services5.arcgis.com/bPacKTm9cauMXVfn/arcgis/rest/services/Report_a_Trail_Issue/FeatureServer/0,.
+WA-34a7783a,11686,WA,species,https://fortress.wa.gov/dfw/public/PublicDownload/Fish/WDFWFishDistribution.zip,.
+CA-3a296ec7,1704,CA,survey,https://data.cnra.ca.gov/dataset/415c8071-6ab4-4344-9c4e-d2ae0a4e898f/resource/1507ce87-36d7-4de2-950c-93a048b387ea/download/dmp000421_data.zip,.
+CA-cf8276d9,1724,CA,survey,https://data.cnra.ca.gov/dataset/2b50e346-3152-4bc1-bc21-03de11dd6ad8/resource/25340096-bcac-4ee5-8aca-d22dcff702ed/download/2023-2025-jscs-tbuoys.csv,.
+CA-cd140fcb,1763,CA,survey,https://data.cnra.ca.gov/dataset/baa0ec16-458f-4c8a-a02c-7d07c5a7661a/resource/86ff303f-6600-4e49-bd69-bcd79c9c10c8/download/study-03-pyramid-reach-fish-populations.zip,.
+CA-9035900b,2135,CA,lakes,https://data.cnra.ca.gov/dataset/4c760594-006a-41d6-bba7-e4551fcc5eec/resource/90d830c3-216d-4d3b-affe-d6de8a495843/download/silverwood-gfs-1999-2021.zip,.
+CA-0ad0e0bd,2386,CA,geology,https://gis-cnra.hub.arcgis.com/api/download/v1/items/a7bff54033174df18b8cb66fcd279c1e/csv?layers=5,.
+CA-e5733c75,2367,CA,geology,https://gis-cnra.hub.arcgis.com/api/download/v1/items/a7bff54033174df18b8cb66fcd279c1e/csv?layers=5,.
+CA-dcf2f886,1715,CA,survey,https://data.cnra.ca.gov/dataset/b495364b-6d00-42ed-84cf-af5ffceefcd8/resource/6cbbf1a9-0ad1-45ad-aa26-00ad25bc771d/download/red-bluff-tributary-electro-fishing-monitoring-metadata-1-26-22.zip,.
+CA-22b4c9ce,2413,CA,climate,https://cimis.water.ca.gov/WSNReportCriteria.aspx,.
+CT-8c99fc09,2998,CT,lakes,https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/305b_Assessed_2024_River_Lake_Estuary_Set/FeatureServer,.
+CT-b26edd8f,2997,CT,lakes,https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/305b_Assessed_River_Lake_Estuary_Set/FeatureServer,.
+CT-1fd76009,3017,CT,lakes,https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/Lake_Bathymetry_Contours/FeatureServer/1,.
+CT-c1f68ea6,3009,CT,lakes,https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/Impaired_Waterbodies_2020/FeatureServer,.
+CT-b1fe499b,3011,CT,lakes,https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/Impaired_Waterbodies_2022/FeatureServer/2,.
+CT-fe303aed,3019,CT,lakes,https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/Lake_Bathymetry_Contours/FeatureServer,.
+CT-44b4f80c,3018,CT,lakes,https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/Lake_Bathymetry_Contours/FeatureServer/2,.
+CT-a9e6f699,3021,CT,lakes,https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/Long_Island_Sound_Quaternary_Geology_Set/FeatureServer/1,.
+CT-e7e678cd,3031,CT,barrier,https://services1.arcgis.com/FCaUeJ5SOVtImake/arcgis/rest/services/CTDOT_Drainage_Network/FeatureServer/0,.
+CT-2ee23192,3131,CT,geology,https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/Connecticut_Bedrock_Geology/FeatureServer/0,.
+CT-28a218dd,3130,CT,geology,https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/Connecticut_Bedrock_Geology/FeatureServer/1,.
+CT-6cd19141,3133,CT,geology,https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/Connecticut_Bedrock_Geology/FeatureServer,.
+CT-196317eb,3135,CT,geology,https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/Connecticut_Surficial_Stratified_Drift/FeatureServer,.
+MD-3bdf72d2,5061,MD,lakes,https://mdgeodata.md.gov/imap/rest/services/Hydrology/MD_Waterbodies/MapServer/3,.
+MD-48c2477d,5126,MD,designation,https://mde.geodata.md.gov/mdedata/rest/services/WSA_Water_Quality/MD_Tier_II_High_Quality_Waters/MapServer,.
+MD-ea930309,5260,MD,waterfalls,https://mdgeodata.md.gov/imap/rest/services/Society/MD_RecreationalUses/FeatureServer/49,.
+OR-e0e6e9c7,8593,OR,designation,https://data.oregon.gov/d/cqtb-nwmt,.
+OR-1a134c9e,8929,OR,barrier,https://gis.wrd.state.or.us/server/rest/services/dynamic/Dams_WGS84/FeatureServer,.
+OR-5a6e5d9a,8931,OR,barrier,https://nrimp.dfw.state.or.us/arcgis/rest/services/FPB/OregonFishPassageBarriers/FeatureServer,.
+OR-327645e1,8928,OR,barrier,https://gis.odot.state.or.us/arcgis1006/rest/services/transgis/catalog/MapServer/112,.
+OR-c2d4d7cb,8937,OR,barrier,https://tiles.arcgis.com/tiles/McQ0OlIABe29rJJy/arcgis/rest/services/Culverts_Tunnels/MapServer,.
+OR-5a8bdfa4,8932,OR,barrier,https://nrimp.dfw.state.or.us/arcgis/rest/services/FPB/OregonFishPassageBarriers/FeatureServer/2,.
+OR-9c529119,8947,OR,barrier,https://nrimp.dfw.state.or.us/arcgis/rest/services/FPB/OregonFishPassageBarriers/FeatureServer/0,.
+OR-83d1d72c,8951,OR,barrier,https://nrimp.dfw.state.or.us/arcgis/rest/services/FPB/OregonFishPassageBarriers/FeatureServer/3,.
+OR-bd92223e,8933,OR,barrier,https://nrimp.dfw.state.or.us/arcgis/rest/services/FPB/OregonFishPassageBarriers/FeatureServer/1,.
+OR-5088c800,9022,OR,closures,https://datahub.transportation.gov/d/69qe-yiui,.
+WA-b94b100a,11709,WA,species,https://data.wa.gov/d/cqra-s74n,.
+WA-1558c605,13291,WA,species,https://data.wa.gov/d/6y4e-8ftk,.
+WA-361bca8a,13292,WA,species,https://data.wa.gov/d/97am-y7xm,.

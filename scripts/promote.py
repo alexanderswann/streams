@@ -77,7 +77,7 @@ EXCLUDE = [re.compile(p) for p in (r"^data/\.hydro\.lock(/|$)", r"(^|/)__pycache
                                    r"(^|/)\.DS_Store$", r"(^|/)\.build_stamp\.lock$", r"^data/promoted\.log$")] + [
     re.compile(rf"^(output|data/raw|data/derived)/{a}(/|$)|^data/[^/]*{a}[^/]*$") for a in ARCHIVED]
 TOLERATED = {"05d_lakes", "lake_bathymetry", "07_road_closures", "watertemp", "11b_calendar",
-             "11e_coverage", "11f_bedrock", "11g_barriers", "11g_stored", "11g_soils"}                                                 # the drivers' NOTEs
+             "11e_coverage", "11f_bedrock", "11g_barriers", "11g_stored", "11g_soils", "store"}                                               # the drivers' NOTEs
 STEP_PAT = r"run_[a-z_]+\.sh|[0-9][0-9][a-z]?_[a-z_]+\.py|watertemp\.py|lake_bathymetry\.py|fish_score_diagram\.py"
 PUBLISHED = {"map3d_data.js", "stream_map.html", "stream_map_3d.html",          # the pages: 06p_pages.py (pages.py)
              "stream_map.js", "map3d_layers.js",
@@ -323,7 +323,7 @@ class Checks:
         if gone:
             self.bad(f"{len(gone)} file(s) under data/raw/_national gone from the clone: {', '.join(gone[:4])}")
         touched = sorted({area_of(p) for p in a_c + r_c + c_c} - {None, "_national"})
-        # redrawn: its map data (06_map) or its pages (06p_pages, the last step of every build) written since the clone
+        # redrawn: its map data (06_map) or its pages (06p_pages, every build's last step that writes the map) written since the clone
         # was made; a pages-only rebuild (batch from 06p_pages: a new map in the list, a page change) writes only the
         # latter (2026-12-02, live13: twelve maps' pages rebuilt beside feather_yuba read as not redrawn)
         def _new(m, f):

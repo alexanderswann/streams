@@ -36,6 +36,7 @@ Until 2026-12-01 the prototype kept each reach's window as its own small file: o
                                   from the store (never the network)
 """
 import os, re, json, time, threading
+import userfiles       # the folder of files the user fetched by hand (USER_FETCHED)
 os.environ.setdefault("GDAL_DISABLE_READDIR_ON_OPEN", "EMPTY_DIR")
 os.environ.setdefault("CPL_VSIL_CURL_ALLOWED_EXTENSIONS", ".tif,.zip")
 os.environ.setdefault("GDAL_HTTP_MAX_RETRY", "5")
@@ -71,7 +72,7 @@ DG_TILE = 2048
 DG_BOX = (-124.8, 41.9, -116.4, 46.35)
 # files the user fetched by hand where a source is behind a form, key or bot block (playbook: needs_user):
 # <USER_FETCHED>/<state>/<source>_lidar*/<project>_<year>/*.tif|*.img, bare-earth rasters in any CRS
-USER_FETCHED = os.environ.get("USER_FETCHED", "/Users/mac/fishing-inbox/user-fetched")
+USER_FETCHED = userfiles.ROOT
 # ArcGIS ImageServers of bare-earth lidar DEMs, read like DOGAMI's mosaic (exportImage on the 2048 m grid) where a service's own
 # footprints hold ground: key -> (service URL, collection year, heights to metres, name). Added 2026-12-10 (elevation rows
 # v2): DWR's Oroville 2015 and State Water Project 2016 DEMs (feet), DGGS's Homer 2019 DTM (the Kenai's south edge, metres).
@@ -329,6 +330,44 @@ def _las_grid(key, name):
     return rasterio.crs.CRS.from_epsg(c["crs"]), from_origin(xmin, ymax, 6.56168, 6.56168), n
 
 
+# PDAL's readers.ept / readers.copc / readers.las read S3 through arbiter, which takes no network timeout, and a
+# pipeline hung at ~0 % CPU with no connection open until the old 3600 s cap (or_cascades on the laptop, 2026-12-19: 41
+# killed by a watchdog, 64 tiles failed in a round). A normal tile is gridded in 1-25 s (logs, 2 to 24 tile files a
+# round in 10-46 s on 6 threads), so the caps below are 10-25 times that; a pipeline over its cap is killed with its
+# children and tried once more, then fails the tile (its next round tries it again).
+PDAL_CAP_PC_S = int(os.environ.get("PDAL_CAP_PC_S", "600"))          # one EPT / NOAA point-cloud tile's pipeline
+PDAL_CAP_NOAA_S = int(os.environ.get("PDAL_CAP_NOAA_S", "900"))      # a NOAA tile reads several files, some whole
+PDAL_CAP_LAS_S = int(os.environ.get("PDAL_CAP_LAS_S", "1800"))       # a whole LAS file gridded (local reads)
+
+
+def run_pdal(pipe, cap, tries=3):
+    """(returncode, stdout + stderr text) of `pdal pipeline` on this pipeline: at most `cap` seconds a try, a try over it
+    killed (the process group) and made once more (returncode 124); up to `tries` tries in all when S3 "could not read"
+    a file, as before."""
+    import subprocess, signal
+    timeouts, out = 0, ""
+    for k in range(tries):
+        pr = subprocess.Popen([PDAL, "pipeline", "--stdin"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, text=True, start_new_session=True)
+        try:
+            o, e = pr.communicate(json.dumps(pipe), timeout=cap)
+            out = (e or "") + (o or "")
+            if pr.returncode == 0 or "could not read" not in out.lower() or k == tries - 1:
+                return pr.returncode, out
+            time.sleep(5 * (k + 1))
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(pr.pid, signal.SIGKILL)
+            except OSError:
+                pass
+            pr.communicate()
+            timeouts += 1
+            out = f"pdal timed out after {cap} s (no answer from the reader)"
+            if timeouts >= 2:
+                return 124, out + " twice"
+    return 124, out
+
+
 def _las_dem(url):
     """Path of a LAS tile's gridded DEM (STORE/_src/<key>/<name>.tif), made on first use: the LAS downloaded (resumable), its
     ground class (2) gridded by PDAL at 2 m (inverse distance, 4 cells), the LAS deleted. A failure leaves nothing behind."""
@@ -362,9 +401,9 @@ def _las_dem(url):
                 {"type": "writers.gdal", "filename": f"{td}/g.tif", "resolution": 6.56168, "output_type": "idw", "window_size": 4,
                  "data_type": "float32", "nodata": NODATA, "bounds": f"([{x0},{x0 + n * 6.56168}],[{y1 - n * 6.56168},{y1}])",
                  "gdalopts": "COMPRESS=DEFLATE,TILED=YES"}]
-        r = subprocess.run([PDAL, "pipeline", "--stdin"], input=json.dumps(pipe), text=True, capture_output=True, timeout=7200)
-        if r.returncode != 0 or not os.path.exists(f"{td}/g.tif"):
-            raise rasterio.errors.RasterioIOError(f"{key}/{name}: pdal {(r.stderr or r.stdout).strip()[-120:]}")
+        rc, txt = run_pdal(pipe, PDAL_CAP_LAS_S, tries=1)
+        if rc != 0 or not os.path.exists(f"{td}/g.tif"):
+            raise rasterio.errors.RasterioIOError(f"{key}/{name}: pdal {txt.strip()[-120:]}")
         os.replace(f"{td}/g.tif", out)
     return out
 
@@ -458,20 +497,26 @@ def surveys_for(cat_tiles, cat_units, bx):
     return out
 
 
-def newest(cat, crs, boxes):
+def newest(cat, crs, boxes, points=None):
     """[(work unit, source)] of the first survey (catalogue order: the 1 m product, then the gap fill) with tiles over
-    each box's centre ("", "" where none)."""
+    each box's centre, or over its point (a reach's midpoint: years_behind and the currency check judge by it), ("", ""
+    where none). A river survey's outline is a narrow strip: the centre of a long or bent reach's box can lie outside
+    it with the reach itself inside (or_cascades 2026-12-21: 35 reaches stayed on the 2014-16 DOGAMI and Metro surveys
+    under the 2023-25 Santiam and Willamette topobathy surveys, 21 mi, because only the centre was asked)."""
     tiles = cat.tiles.to_crs(crs)
     units = cat.units.to_crs(crs)
     units = units[units.tiles_as.isin(set(tiles["project"]))].reset_index(drop=True)
     ttree, utree = shapely.STRtree(tiles.geometry.values), shapely.STRtree(units.geometry.values)
     tproj = tiles["project"].values
     out = []
-    for b in boxes:
+    for n_, b in enumerate(boxes):
         bx = box(*b)
         here = set(tproj[ttree.query(bx, predicate="intersects")])
         hit = ""
-        for k in sorted(utree.query(bx.centroid, predicate="intersects")):     # units in catalogue order
+        ks = set(utree.query(bx.centroid, predicate="intersects"))
+        if points is not None:
+            ks |= set(utree.query(points[n_], predicate="intersects"))
+        for k in sorted(ks):                                                   # units in catalogue order
             if units.tiles_as.iat[k] in here:
                 hit = k
                 break
@@ -628,16 +673,12 @@ def _fetch_pc(url, have, miss):
                 {"type": "writers.gdal", "filename": out, "resolution": PC_RES, "output_type": "idw", "window_size": 4,
                  "bounds": f"([{x0},{x0 + PC_TILE - 0.001}],[{y1 - PC_TILE},{y1 - 0.001}])", "data_type": "float32",
                  "nodata": NODATA}]
-        for k in range(3):   # S3 drops a read now and then ("Could not read from ..."): tried again twice
-            r = subprocess.run([PDAL, "pipeline", "--stdin"], input=json.dumps(pipe), text=True, capture_output=True,
-                               timeout=1800)
-            if r.returncode == 0 or "could not read" not in (r.stderr + r.stdout).lower():
-                break
-            time.sleep(5 * (k + 1))
-        if r.returncode != 0 and "no points" not in (r.stderr + r.stdout).lower():
-            raise RuntimeError(f"pdal: {(r.stderr or r.stdout).strip()[-160:]}")
+        # S3 drops a read now and then ("Could not read from ..."): tried again twice; a hung reader: once more
+        rc, txt = run_pdal(pipe, PDAL_CAP_PC_S)
+        if rc != 0 and "no points" not in txt.lower():
+            raise RuntimeError(f"pdal: {txt.strip()[-160:]}")
         g = np.full((n, n), NODATA, np.float32)
-        if r.returncode == 0 and os.path.exists(out):
+        if rc == 0 and os.path.exists(out):
             with rasterio.open(out) as s:
                 a = s.read(1).astype(np.float32)
             g[:a.shape[0], :a.shape[1]] = a[:n, :n]
@@ -978,8 +1019,10 @@ def ept_index(cache):
     home = f"{STORE}/_index" if store_ok() else cache
     os.makedirs(home, exist_ok=True)
     p = f"{home}/ept_index.json"
-    if os.path.exists(p) and time.time() - os.path.getmtime(p) < REFRESH_DAYS * 86400:
+    if os.path.exists(p) and (STORE_ONLY or time.time() - os.path.getmtime(p) < REFRESH_DAYS * 86400):
         return json.load(open(p))
+    if STORE_ONLY:
+        return []
 
     def refresh():
         names, tok = [], None
@@ -1122,11 +1165,13 @@ def noaa_pc_index(cache):
     home = f"{STORE}/_index" if store_ok() else cache
     os.makedirs(home, exist_ok=True)
     p = f"{home}/noaa_pc_index.json"
-    if os.path.exists(p) and time.time() - os.path.getmtime(p) < REFRESH_DAYS * 86400:
+    if os.path.exists(p) and (STORE_ONLY or time.time() - os.path.getmtime(p) < REFRESH_DAYS * 86400):
         try:
             return json.load(open(p))
         except ValueError:
             pass
+    if STORE_ONLY:
+        return []
 
     def refresh():
         r = netfetch.fetch("GET", f"{NOAA}/{NOAA_PC}/stac/catalog.json", timeout=120)
@@ -1261,15 +1306,10 @@ def _fetch_noaa_pc(url, have, miss):
                      {"type": "writers.gdal", "filename": out, "resolution": PC_RES, "output_type": "idw", "window_size": 4,
                       "bounds": f"([{x0},{x0 + PC_TILE - 0.001}],[{y1 - PC_TILE},{y1 - 0.001}])", "data_type": "float32",
                       "nodata": NODATA}]
-            for k in range(3):
-                r = subprocess.run([PDAL, "pipeline", "--stdin"], input=json.dumps(pipe), text=True, capture_output=True,
-                                   timeout=3600)
-                if r.returncode == 0 or "could not read" not in (r.stderr + r.stdout).lower():
-                    break
-                time.sleep(5 * (k + 1))
-            if r.returncode != 0 and "no points" not in (r.stderr + r.stdout).lower():
-                raise RuntimeError(f"pdal: {(r.stderr or r.stdout).strip()[-160:]}")
-            if r.returncode == 0 and os.path.exists(out):
+            rc, txt = run_pdal(pipe, PDAL_CAP_NOAA_S)
+            if rc != 0 and "no points" not in txt.lower():
+                raise RuntimeError(f"pdal: {txt.strip()[-160:]}")
+            if rc == 0 and os.path.exists(out):
                 with rasterio.open(out) as s_:
                     a = s_.read(1).astype(np.float32)
                 g[:a.shape[0], :a.shape[1]] = a[:n, :n]
@@ -1342,9 +1382,12 @@ def add_point_clouds(cat, crs, windows, cache, newer_than=None):
                     if STORE_ONLY and not os.path.exists(path_of(url)):
                         continue
                     b = blocks_for(tile_meta(url), mb, bs=PC_BLOCK)
+                    if STORE_ONLY:          # only blocks on disk count: a tile without them must not hide an older survey
+                        b &= held(url)
                     tb = (max(mb[0], ix * PC_TILE), max(mb[1], iy * PC_TILE),
                           min(mb[2], (ix + 1) * PC_TILE), min(mb[3], (iy + 1) * PC_TILE))
-                    if b and (noaa_pc_has_tiles(nm, tb) if nm.startswith("noaa-") else ept_has_points(nm, tb)):
+                    # (store-only: the has-points checks read indexes over the network, and a held block was gridded from points)
+                    if b and (STORE_ONLY or (noaa_pc_has_tiles(nm, tb) if nm.startswith("noaa-") else ept_has_points(nm, tb))):
                         mine[url] = (b, (nm, ix, iy))
             if not mine or all(_empty(u, b) for u, (b, _) in mine.items()):
                 continue                            # no points there, or gridded before with no ground: the next survey
@@ -1681,15 +1724,98 @@ def years_behind(cat, crs, lines, read):
     return out
 
 
+CHECK_HOURS = 12      # the sources' counts are asked at most this often a map (a kept list younger than REFRESH_DAYS)
+
+
+def source_counts(bounds_ll):
+    """How much each source lists over the box, from one small request each (no tile list read): {"opr": USGS OPR
+    products in the box, "noaa": datasets in NOAA's bucket, "dogami": DOGAMI surveys over the box}. A source that
+    doesn't answer is left out."""
+    import netfetch, re, lakelidar
+    w, s, e, n = bounds_ll
+    out = {}
+    try:
+        out["opr"] = int(lakelidar._get(lakelidar.TNM, datasets=OPR_DATASET, bbox=f"{w},{s},{e},{n}", max=1,
+                                        outputFormat="JSON").get("total"))
+    except Exception:                              # noqa: BLE001
+        pass
+    try:
+        names, tok = 0, None
+        while True:
+            r = netfetch.get(NOAA + "/", params={"list-type": 2, "prefix": "dem/", "delimiter": "/",
+                                                  **({"continuation-token": tok} if tok else {})}, timeout=60)
+            r.raise_for_status()
+            names += len(re.findall(r"<Prefix>dem/([^<]+)/</Prefix>", r.text))
+            m = re.search(r"<NextContinuationToken>([^<]+)</NextContinuationToken>", r.text)
+            if not m:
+                break
+            tok = m.group(1)
+        out["noaa"] = names
+    except Exception:                              # noqa: BLE001
+        pass
+    if not (e < DG_BOX[0] or w > DG_BOX[2] or n < DG_BOX[1] or s > DG_BOX[3]):
+        try:
+            r = netfetch.get(f"{DOGAMI}/query", timeout=60, params=dict(
+                where="Category = 1 AND Name NOT LIKE 'Ov%' AND ZOrder < 2050", geometry=f"{w},{s},{e},{n}",
+                geometryType="esriGeometryEnvelope", inSR=4326, spatialRel="esriSpatialRelIntersects",
+                returnCountOnly="true", f="json"))
+            r.raise_for_status()
+            out["dogami"] = int(r.json()["count"])
+        except Exception:                          # noqa: BLE001
+            pass
+    return out
+
+
+def more_fresh(bounds_ll, cache, p):
+    """Whether the kept lidar_more.json still lists what its sources list now (2026-12-21: a kept list hid a survey
+    published inside its 30 days for up to 30 days). The counts of its sources when it was made are kept beside it
+    (lidar_more_counts.json); asked again at most every CHECK_HOURS, a source that doesn't answer or an offline build
+    leaves the list as it is. A list with no counts kept (made before this) is made again once it is a day old.
+    (fresh, note or None)"""
+    pc = f"{cache}/lidar_more_counts.json"
+    try:
+        meta = json.load(open(pc))
+    except (OSError, ValueError):
+        meta = None
+    if meta is None:
+        if time.time() - os.path.getmtime(p) < 86400:
+            return True, None
+        if not source_counts(bounds_ll):
+            return True, None                      # (no source answers: the list as it is)
+        return False, "OPR and NOAA lidar lists: no source counts kept, made again"
+    if time.time() - meta.get("checked", 0) < CHECK_HOURS * 3600:
+        return True, None
+    now = source_counts(bounds_ll)
+    if not now:
+        return True, None                          # (nothing answered: offline, or every source down)
+    moved = {k: (meta.get("counts", {}).get(k), v) for k, v in now.items()
+             if k in meta.get("counts", {}) and meta["counts"][k] != v}
+    if moved:
+        return False, "lidar lists changed at their sources (" + ", ".join(f"{k} {a} -> {b}" for k, (a, b) in moved.items()) + "): made again"
+    meta["checked"] = time.time()
+    try:
+        with open(f"{pc}.{os.getpid()}.tmp", "w") as f:
+            json.dump(meta, f)
+        os.replace(f"{pc}.{os.getpid()}.tmp", pc)
+    except OSError:
+        pass
+    return True, None
+
+
 def more_tiles(bounds_ll, cache):
-    """OPR and NOAA tiles over the box (lidar_more.json, refreshed monthly; a refresh that fails keeps the last copy).
-    (rows, note or None)"""
+    """OPR and NOAA tiles over the box (lidar_more.json, kept while its sources list what they did when it was made,
+    and at most REFRESH_DAYS; a refresh that fails keeps the last copy). (rows, note or None)"""
     import netfetch
     p = f"{cache}/lidar_more.json"
-    if os.path.exists(p) and (STORE_ONLY or time.time() - os.path.getmtime(p) < REFRESH_DAYS * 86400
-                              and os.environ.get("REFRESH") != "1" and noaa_list_whole(cache)):
+    why = None
+    if os.path.exists(p) and STORE_ONLY:
         return json.load(open(p)), None
-    notes = []
+    if (os.path.exists(p) and time.time() - os.path.getmtime(p) < REFRESH_DAYS * 86400
+            and os.environ.get("REFRESH") != "1" and noaa_list_whole(cache)):
+        fresh, why = more_fresh(bounds_ll, cache, p)
+        if fresh:
+            return json.load(open(p)), None
+    notes = [why] if why else []
 
     def refresh():
         rows, failed = [], []
@@ -1710,6 +1836,12 @@ def more_tiles(bounds_ll, cache):
         with open(f"{p}.{os.getpid()}.tmp", "w") as f_:
             json.dump(rows, f_)
         os.replace(f"{p}.{os.getpid()}.tmp", p)
+        if not failed:                             # what the sources list now, for more_fresh
+            try:
+                with open(f"{cache}/lidar_more_counts.json", "w") as f_:
+                    json.dump(dict(counts=source_counts(bounds_ll), checked=time.time(), made=time.time()), f_)
+            except OSError:
+                pass
         if failed:                                 # a partial list: tried again on the next build
             old = time.time() - (REFRESH_DAYS + 1) * 86400
             os.utime(p, (old, old))

@@ -31,6 +31,21 @@ fi
 chk "FISHING_ROOT is a folder ($FISHING_ROOT)" test -d $FISHING_ROOT
 chk "OS_TMP ($OS_TMP)" test -d $OS_TMP
 
+# the files the user fetched by hand: every reader takes userfiles.ROOT (USER_FETCHED), never a folder of the Mac's
+# own, which isn't there on the laptop (2026-12-16: five readers named /Users/mac/fishing-inbox/... outright)
+bad=$(grep -n -E "/Users/mac/fishing-inbox|~/fishing-inbox" $R/scripts/*.py | grep -v "^$R/scripts/userfiles.py:" | grep -v -E ":[0-9]+:\s*#" | head -3)
+chk "no script names the Mac's own inbox folder (userfiles.ROOT)${bad:+: ${bad//$R\//}}" test -z "$bad"
+# zsh reads "$name:t..." as $name with the :t modifier ("$want:tools/..." lost its "t"; "$BRANCH:refs/..." its "r"):
+# a variable before a colon is braced, ${name}:... (or ${name:h} for a modifier meant)
+bad=$(grep -n -E '\$[A-Za-z_][A-Za-z_0-9]*:[a-zA-Z]' $R/scripts/*.sh $R/tools/*.sh $R/tools/worker/*.sh $R/tools/worker/mac/*.sh $R/audit/scripts/*.sh 2>/dev/null | grep -v -E '^[^:]+:[0-9]+:[[:space:]]*#' | head -3)
+chk "no unbraced \$name: before a letter in the zsh scripts${bad:+: ${bad//$R\//}}" test -z "$bad"
+# the inputs list parses, and every line of it names a folder or file the steps read
+out=$($R/.venv/bin/python $R/tools/worker/inputs.py paths $R/tools/worker/inputs.txt la 2>&1)
+chk "tools/worker/inputs.txt parses (inputs.py paths)" test $? = 0 -a -n "$out"
+# git-tracked data/ files are this commit's, also through a data/ that links elsewhere (2026-12-22)
+td=$($R/.venv/bin/python -c "import sys; sys.path.insert(0, '$R/tools/worker'); import inputs; print(inputs.tracked_differs('$R'))" 2>&1)
+chk "git-tracked data/ files are this commit's ($td)" test "$td" = "[]"
+
 # build slots, in a folder of their own
 export BUILDSLOT_DIR=$T/slots BUILDSLOT_POLL=1
 out=$(zsh -c "source $R/scripts/buildslot.sh; buildslot_acquire selftest; zsh $R/scripts/buildslot.sh status; buildslot_release; zsh $R/scripts/buildslot.sh status" 2>&1)
@@ -84,7 +99,7 @@ else
 fi
 
 # one memory-heavy step at a time: two run_mid.sh side by side, with stand-in steps; their 05e_trace_lines must not overlap
-# (05e takes the hydrology lock, as 03 and 03b do; 2026-12-02)
+# (05e takes the hydrology lock itself for its trace, hydropylock.py, as 03 and 03b take it from the driver; 2026-12-21)
 if [[ -x $R/.venv/bin/python ]]; then
   M=$T/mid; mkdir -p $M/scripts $M/data $M/.venv/bin
   ln -s ${R}/.venv/bin/python $M/.venv/bin/python
@@ -93,13 +108,16 @@ if [[ -x $R/.venv/bin/python ]]; then
   printf '%s\n' 'import os' 'REGIONS = {"r1": {}}' 'LONG_TRAIL = None' > $M/scripts/config.py
   for s_ in 02f_known_falls 02b_download_flow 05d_lakes lake_bathymetry 02h_buried_inputs 05_score 02g_greenness \
             05c_drainages 05b_flow 02d_trails 02e_access; do print -r -- 'pass' > $M/scripts/$s_.py; done
+  cp $R/scripts/hydropylock.py $M/scripts/
   cat > $M/scripts/05e_trace_lines.py <<'PY'
-import os, time
-with open(os.path.join("..", "data", "trace_times"), "a") as f:
-    f.write(f"start {time.time():.3f}\n")
-time.sleep(8)
-with open(os.path.join("..", "data", "trace_times"), "a") as f:
-    f.write(f"end {time.time():.3f}\n")
+import os, time, hydropylock
+time.sleep(3)                                  # (a download phase: no lock)
+with hydropylock.exclusive():
+    with open(os.path.join("..", "data", "trace_times"), "a") as f:
+        f.write(f"start {time.time():.3f}\n")
+    time.sleep(8)
+    with open(os.path.join("..", "data", "trace_times"), "a") as f:
+        f.write(f"end {time.time():.3f}\n")
 PY
   BUILDSLOT_DIR=$T/slots3 BUILDSLOT_POLL=1 zsh $M/scripts/run_mid.sh m1 > /dev/null 2>&1 & p1=$!
   BUILDSLOT_DIR=$T/slots3 BUILDSLOT_POLL=1 zsh $M/scripts/run_mid.sh m2 > /dev/null 2>&1 & p2=$!

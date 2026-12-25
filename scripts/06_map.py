@@ -663,7 +663,7 @@ LBL["acc_asof"] = ("Times for summer (mid-July)" if _rc is None else
 ACCESS = ["drive_min", "drive_km", "th_road", "th_lat", "th_lon", "bike_min", "bike_check", "bike_check_min", "walk_min",
           "approach_min", "th_closed"]
 CONTEXT = ["sun_hours", "shade_pct", "northness", "canopy_pct", "air_aug", "burn_fire", "burn_year", "burn_sev", "burn_sev_src", "debris_flow",
-           "trout_water", "trout_found", "trout_stocked", "trout_absent", "trout_survey", "trout_ev", "brook_water", "brook_found", "crit_habitat",
+           "trout_water", "trout_found", "trout_stocked", "trout_absent", "trout_survey", "trout_ev", "brook_water", "brook_found", "state_class", "crit_habitat",
            "wilderness", "non_fs_land", "cpad_access", "public_bed", "water_rule", "spp_found", "spp_water"]
 FLOWC = ["water_class", "dry_cfs", "dry_cfs_drought", "flow_years", "flow_src", "below_dam",   # 05b_flow.py
          "below_div", "div_share", "div_years", "gauge_name", "gauge_share", "gauge_years", "green_p90", "green_sur", "green_dry",
@@ -1544,6 +1544,8 @@ props = pd.DataFrame({
     "tr": [" · ".join(x for x in (t if isinstance(t, str) else "", b if isinstance(b, str) and b != t else "",
                                   e if isinstance(e, str) else "") if x)
            for t, b, e in zip(s_show.trout_water, s_show.brook_water, s_show.trout_ev)],
+    # the state water class that is no trout designation (11_context.py's state_class; no score reads it)
+    "uc": [c if isinstance(c, str) and c else None for c in s_show.state_class],
     "flags": [" · ".join(x for x in (f"⚠ {wrl}" if isinstance(wrl, str) else "",
                                      pb if isinstance(pb, str) else "",
                                      f"⚠ critical habitat: {c}" if isinstance(c, str) else "",
@@ -1673,7 +1675,7 @@ def species_code(found, water):
 # change, down to a dam, a 5x size or a 3.6 F temperature change, 6.2 mi at most), in "spn": the species' code, the
 # record (LBL["sprec"]) and how far up or down ("N:12:d4"). Beyond that nothing: a species no record names is not shown
 import spread
-_rec, _tk = [], set()
+_rec, _tk, _rec_from = [], set(), []
 for n_ in ("trout_evidence", "salmon_evidence"):
     x_ = ctx(n_)
     if x_ is not None:
@@ -1682,30 +1684,57 @@ for n_ in ("trout_evidence", "salmon_evidence"):
             _tk = set(x_.kind)      # the kinds of the trout records (below: fish_evidence's of these kinds are in them)
         x_ = x_[~x_.lake.astype(bool) & x_.trout.astype(bool)]
         _rec.append(x_.assign(place=None, wild_brook=x_["wild_brook"] if "wild_brook" in x_ else False))
+        _rec_from.append(n_)
 _here, _near, LBL["sprec"] = {}, {}, []
 # the records of species the maps show (fishspecies.shown: the salmonids; 11_context.py's fish_evidence stores every
 # species) that aren't trout records already join the trout's tiers: shown, never scored (GBIF's: the agencies' surveys
 # it serves, Fishes of Vermont, the museums; VA DWR's observations; the Wyoming stream species data). A kind the trout
 # records have (CT DEEP's and TWRA's samples, the Water Quality Portal's, NFHP's, EDI's, CDFW's lake surveys,
-# iNaturalist's sightings) is there already. Of GBIF's, the salmon, steelhead and char (and Oncorhynchus nerka) are the
+# iNaturalist's sightings) is there only in part: of a survey site's samples the trout records keep the latest with
+# trout, so a species only an older sample found there (brown in 2010, rainbow alone since) joins here from
+# fish_evidence.gpkg (fish_recall, w_nc, 2026-12-17). Of GBIF's, the salmon, steelhead and char (and Oncorhynchus nerka) are the
 # salmon records' (salmon_evidence), and iNaturalist's rainbow, brown, brook trout and cutthroat come from its own API
 import fishspecies
 _fev = ctx("fish_evidence")
 _API4, _SAL = {"rainbow", "brown", "brook", "cutthroat"}, set(troutspecies.ADDED) | {"nerka"}
-def _shown_of(kind, species):
+_have = {}      # (kind, place to 1 m, species): the latest year a trout record names it
+for e_ in (_rec[0].itertuples() if "trout_evidence" in _rec_from else []):
+    for k_ in troutspecies.named(str(e_.label)) | ({"brook"} if e_.wild_brook else set()):
+        at_ = (e_.kind, round(e_.geometry.x), round(e_.geometry.y), k_)
+        _have[at_] = max(_have.get(at_, 0), int(e_.year) if pd.notna(e_.year) else 0)
+# ... but iNaturalist's API (11_context.py: research grade, an exact place) holds only some of the sightings GBIF serves:
+# a GBIF sighting of one of the four species the API has none of within 20 m (lake sightings among its records too:
+# trout_evidence's, flagged or not) is not "there already" (fish_recall, shasta_lassen, 2026-12-17: 3 of 5 missing)
+_api = ctx("trout_evidence")
+_api = _api[_api.kind.eq("iNaturalist")].to_crs(CRS) if _api is not None else None
+_api = _api.assign(spp=[troutspecies.named(str(l_)) | ({"brook"} if b_ else set()) for l_, b_ in zip(
+    _api.label, _api["wild_brook"].fillna(False).astype(bool) if "wild_brook" in _api else [False] * len(_api))]) \
+    if _api is not None and len(_api) else None
+def _in_api(pt, k):
+    if _api is None:
+        return False
+    i_ = _api.sindex.query(pt, predicate="dwithin", distance=20)
+    return any(k & _api.spp.iat[i] for i in i_)
+def _shown_of(kind, species, year, pt):
+    if kind in _tk and not kind.endswith(" survey"):
+        return []
+    y_ = int(year) if pd.notna(year) else 0
     out = []
     for x in str(species or "").split(", "):
         if not x or not fishspecies.shown(x):
             continue
         k = troutspecies.named(x)
+        sk_ = k & set(troutspecies.SPECIES)
+        if kind in _tk and sk_ and all(_have.get((kind, round(pt.x), round(pt.y), z), -1) >= y_ for z in sk_):
+            continue
         if kind.startswith("GBIF record") or kind == "iNaturalist (GBIF)":
-            if k & _SAL or (kind == "iNaturalist (GBIF)" and k & _API4):
+            if k & _SAL or (kind == "iNaturalist (GBIF)" and k & _API4 and _in_api(pt, k)):
                 continue
         out.append(x)
     return out
 if _fev is not None and len(_fev):
-    _gt = _fev[~_fev.kind.isin(_tk)].to_crs(CRS)
-    _gs = [_shown_of(k_, s_) for k_, s_ in zip(_gt.kind, _gt.species)]
+    _gt = _fev.to_crs(CRS)
+    _gs = [_shown_of(*v_) for v_ in zip(_gt.kind, _gt.species, _gt.year, _gt.geometry)]
     _gt, _gs = _gt[[bool(x_) for x_ in _gs]], [x_ for x_ in _gs if x_]
     if len(_gt):
         _rec.append(_gt.assign(trout=True, lake=False, wild_brook=False, place=None,
@@ -2043,7 +2072,7 @@ X3D = {"streams": json.loads(s_feat.to_json(na="null", drop_id=True)),
        "streams_lake": json.loads(s_feat_lake.to_json(na="null", drop_id=True)), "forks": f_json, "divides": d_json,
        "drains": drains, "home": HOME, "pct": pct_json, "pct_labels": pct_labels, "lbl": LBL}
 for f_ in X3D["streams"]["features"] + X3D["streams_lake"]["features"]:
-    for k_ in ("np", "pu", "q", "le", "sp", "ssp", "spn", "g", "bk", "dr"):   # "np", "pu", "sp", "ssp", "spn", "g" only where set, the specs where known (above)
+    for k_ in ("np", "pu", "q", "le", "sp", "ssp", "spn", "g", "bk", "dr", "uc"):   # "np", "pu", "sp", "ssp", "spn", "g", "uc" only where set, the specs where known (above)
         if f_["properties"].get(k_) is None:
             f_["properties"].pop(k_, None)
 gj = lambda g: json.loads(g.to_json(na="null", drop_id=True))
@@ -2714,7 +2743,8 @@ gauges = ctx("gauges")
 if gauges is not None and len(gauges):
     gcol = {"much below normal": "#c92a2a", "below normal": "#f76707", "normal": "#2b8a3e", "above normal": "#1c7ed6",
             "much above normal": "#1864ab", "dry": "#c92a2a", "dry (normal for date)": "#adb5bd",
-            "flowing (usually dry on this date)": "#1c7ed6", "no history": "#868e96"}
+            "flowing (usually dry on this date)": "#1c7ed6", "no history": "#868e96",
+            "no reading now": "#adb5bd"}
     g3 = []
     if "asof" in gauges:        # 11_context.py since 2026-11-24: " (as of Nov 23)" when the snapshot is a saved copy
         note_stale("gauges", gauges["asof"])         # (gauges.asof would be the DataFrame's asof method)
@@ -2771,7 +2801,7 @@ if gauges is not None and len(gauges):
         lvl_ = getattr(r, "stage_ft", None)
         lvl_ = (f"{'Lake' if getattr(r, 'level', '') == 'lake' else 'River'} level {lvl_:g} ft"
                 if lvl_ is not None and pd.notna(lvl_) and not usgs else "")
-        q_ = f"{r.cfs:g} cfs" if pd.notna(r.cfs) else lvl_
+        q_ = f"{r.cfs:g} cfs" if pd.notna(r.cfs) else lvl_ or "No reading"
         now_ = (f"{q_} at {_clock(r.time)}<br>{r.status}"
                 + (f" · {r.pct_of_median:.0f}% of median for today" if pd.notna(r.pct_of_median) else "")
                 + (f"<br>Median for this date {r.p50:g} cfs" if pd.notna(r.p50) else ""))

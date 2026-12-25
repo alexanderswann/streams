@@ -389,7 +389,16 @@ def attrs(s, stock_w, same_water, norm, CRS):
             dho = [k for k in dh_ if k in own]
             is_dh = bool(dh_) and (share(dh_) >= STOCK_SHARE - 1e-9 or (dho and share(dho) >= STOCK_OWN_SHARE - 1e-9))
             pool = (dho or dh_) if is_dh else ([k for k in own if not line.dh.at[k]] or [k for k in ks if not line.dh.at[k]] or list(ks))
-            k = max(pool, key=lambda k_: (k_ in own, ln.intersection(zone.at[k_]).length))
+            # its own creek's line first; then a line from a report with its own dates (its latest stocking first)
+            # where it lies along the reach as an own line must: an agency's dated daily report is not hidden behind
+            # its undated list of stocked streams (lexington_va 2026-12-18: 10 VA and 16 WV stretches lost their
+            # dates); then the longest along it
+            def rank(k_):
+                ov = ln.intersection(zone.at[k_]).length
+                d_ = last_.at[k_]
+                dated = pd.notna(d_) and ov / L >= STOCK_OWN_SHARE - 1e-9
+                return (k_ in own, dated, d_ if dated else pd.Timestamp.min, ov)
+            k = max(pool, key=rank)
             got[i] = (0, k, is_dh)
     pts = st[st.point.astype(bool)]
     if len(pts):

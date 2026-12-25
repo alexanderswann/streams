@@ -580,6 +580,8 @@ print("salmon waters", salmon_w.Designation.str.replace(r":.*| \(.*", "", regex=
 fishw = gpd.GeoDataFrame(pd.concat([trout.assign(_sal=False), salmon_w.assign(_sal=True)], ignore_index=True), crs=CRS) \
     if len(salmon_w) else trout.assign(_sal=False)
 fishw["broad"] = fishw.broad.fillna(False).astype(bool)
+# the state water classes that are no trout designation (troutdata.water_classes, 2026-12-10): the popup's "Water class"
+wclass = troutdata.water_classes().to_crs(CRS)
 fishw["wild_brook"] = fishw.wild_brook.fillna(False).astype(bool)
 trout_spp = {j_: troutspecies.named(d_, with_kinds=True) | ({"brook"} if b_ and not s_ else set())
              for j_, d_, b_, s_ in zip(fishw.index, fishw.Designation, fishw.wild_brook, fishw._sal)}
@@ -665,6 +667,11 @@ if CA and len(stock_w) and (stock_w.prog == "CA").any():
         state="CA", source="CDFW fish plants (last 12 months)", year=dt.date.today().year, water=_ca.Name.values,
         where=_ca.note.values, species="trout"), geometry=_ca.geometry.values, crs=CRS)], ignore_index=True), crs=CRS)
 _sl.to_crs(4326).to_file(f"{CTX}/stock_list.gpkg")
+# the sources this build could not read and had no earlier copy of, for stocking_recall.py and the publish gate
+# (build_stamp.py gate); [] when every source answered
+import json
+with open(f"{CTX}/missing_sources.json", "w") as _f:
+    json.dump(troutdata.missing_sources().to_dict("records"), _f, indent=1)
 # every stocking the agencies' per-water reports give, every species (troutdata.stock_events; the user, 2026-12-03:
 # "still collect data on all fish"): kept for later, read by no map step
 troutdata.stock_events().to_csv(f"{CTX}/stock_events.csv", index=False)
@@ -1193,7 +1200,9 @@ def latest(lc):
                          lon=lon, lat=lat))
     g = gpd.GeoDataFrame(rows, geometry=gpd.points_from_xy([r["lon"] for r in rows], [r["lat"] for r in rows]), crs=4326)
     g = g[g.to_crs(CRS).intersects(area_u)].sort_values("site").drop_duplicates("site")
-    return g[g.cfs >= 0]
+    # a reading with no value is a gauge iced over or between seasons (USGS answers with the time and a blank value):
+    # it stays on the map as "no reading now", its popup reads it live (Dec 17: 8 of jackson's 18 gauges in winter)
+    return g[(g.cfs >= 0) | g.cfs.isna()]
 def named(g, names):    # (the latest values don't carry the station name)
     g = g.assign(name=g.site.map(names).fillna("").str.title())
     # diversions, flumes, spillways and tunnels measure plumbing, not the creek
@@ -1253,6 +1262,8 @@ for p in ("p10", "p25", "p50", "p75", "p90"):
 gauges["years"] = [st.get(x, {}).get("years") for x in gauges.site]
 def rel(r):
     """Today's flow against the daily percentiles for this date (missing high percentiles are skipped)."""
+    if pd.isna(r.cfs):
+        return "no reading now"
     if pd.isna(r.get("p50")):
         return "no history"
     if r.cfs <= 0:
@@ -1446,6 +1457,12 @@ def attrs(gdf, key, buf, region=None):
     # wild brook trout water, from any designation that covers the reach: a state's line (NY's class T, Georgia's
     # designated streams) is the label above and would hide the brook trout patch under it
     out["brook_water"] = out[key].map(t[t.wild_brook.astype(bool)].groupby(key).label.first())
+    # the state water class covering most of the reach (no score reads it)
+    if key == "sid" and len(wclass):
+        u_ = gpd.sjoin(g, wclass[["label", "geometry"]], predicate="intersects")
+        if len(u_):
+            u_["cover"] = shapely.area(shapely.intersection(u_.geometry.values, wclass.geometry.reindex(u_.index_right).values))
+            out["state_class"] = out[key].map(u_.sort_values("cover", ascending=False).groupby(key).label.first())
     # the reach's own trout water, which scoring.py's water (5) takes for water every summer: designated waters along
     # OWN_SHARE of the reach's own line (within buf of them, together: a river's line can come in short segments, a
     # patch is an area), or one naming its own creek. A tributary's 30 m touches the river's line at its mouth and

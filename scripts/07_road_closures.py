@@ -68,6 +68,14 @@ def merged(g):
     return shapely.line_merge(shapely.multilinestrings(parts)) if parts else g
 
 UA = {"User-Agent": "la-stream-analysis/0.1 (personal GIS project)"}
+# Every time here is on the area's own clock, whichever machine builds the map: a feed's moment (epoch or ISO), "now" and
+# the fetch stamp all go through the process's time zone. Until 2026-12-24 that was the build machine's, so North
+# Carolina's and Virginia's road work, built on Pacific clocks, read 5:00 to 14:00 for 8:00 to 17:00.
+import accesspoints, troutcal, closuretable
+from closuretable import iso
+_w, _s, _e, _n = accesspoints.area_bounds()
+os.environ["TZ"] = troutcal.zone_of(accesspoints.area_states(), (_w + _e) / 2, (_s + _n) / 2)
+time.tzset()
 NOW = dt.datetime.now()
 LOOKAHEAD = dt.timedelta(days=7)  # also show closures starting within a week
 # the day the approach times are for (see the docstring): the coming mid-July, and the one before it
@@ -433,7 +441,6 @@ if has("gdot_511"):
     print("Georgia 511", len(rows) - n0)
 if has("ne_compass"):
     n0 = len(rows)
-    iso = lambda v: pd.Timestamp(v).tz_convert(None).to_pydatetime() + (dt.datetime.now() - dt.datetime.utcnow()) if v else None
     for f in get_json("https://api.dx.ne-compass.com/wzdx-latest/", what="New England Compass (VTrans)").get("features", []):
         pr, cd = f.get("properties", {}), f.get("properties", {}).get("core_details", {})
         try:
@@ -450,7 +457,6 @@ if has("ne_compass"):
     print("New England Compass", len(rows) - n0)
 if has("id_511"):     # the same WZDx format as New England Compass's
     n0 = len(rows)
-    iso = lambda v: pd.Timestamp(v).tz_convert(None).to_pydatetime() + (dt.datetime.now() - dt.datetime.utcnow()) if v else None
     for f in get_json("https://511.idaho.gov/api/wzdx", what="Idaho 511 (ITD)").get("features", []):
         pr, cd = f.get("properties", {}), f.get("properties", {}).get("core_details", {})
         try:
@@ -740,7 +746,6 @@ if has("cherokee_nf"):    # Cherokee NF (Tennessee): its road construction table
 # ---- the agencies' closures from closuretable.py (2026-12-10): gated roads and gates, live layers, WZDx feeds, and
 # closure orders drawn as areas. Unlike the feeds above, one that can't be read and has no copy yet is left out with a
 # NOTE: forty more layers would otherwise stop the step far more often than they add to it
-import closuretable, accesspoints
 STATES_ = set(accesspoints.area_states())
 
 
@@ -792,7 +797,6 @@ for s_ in closuretable.take(closuretable.LIVE, STATES_):
         if x:
             add(s_["source"], x["road"], x["severity"], x["reason"], x["start"], x["end"], line_of(g), always=True)
     print(s_["key"], len(rows) - n0)
-iso_ = lambda v: pd.Timestamp(v).tz_convert(None).to_pydatetime() + (dt.datetime.now() - dt.datetime.utcnow()) if v else None
 for name_, st_, url_ in closuretable.WZDX:
     if st_ not in STATES_:
         continue
@@ -815,7 +819,7 @@ for name_, st_, url_ in closuretable.WZDX:
         if imp in ("all-lanes-open", "unknown", ""):
             continue
         add(name_, ", ".join(cd.get("road_names") or []), "full closure" if imp == "all-lanes-closed" else "lane / one-way",
-            cd.get("description"), iso_(pr.get("start_date")), iso_(pr.get("end_date")), line_of(g))
+            cd.get("description"), iso(pr.get("start_date")), iso(pr.get("end_date")), line_of(g))
     print(name_, "WZDx", len(rows) - n0)
 orders = []
 for s_ in closuretable.take(closuretable.AREAS, STATES_):
@@ -951,7 +955,17 @@ cl["note"] = [x[2] if w == "active now" else None for x, w in zip(rule, cl["when
 cl = cl.drop(columns=["t0", "t1"])
 if len(cl):
     cl["gate"] = cl.gate.fillna("")
-    cl.to_crs(4326).to_file(f"{MAP_OUT}/road_closures.gpkg")
+    # a spot closure is a small ring (Point.buffer().exterior, a LinearRing): written as the closed line it reads back as.
+    # A layer of rings alone has no GeoPackage type and GDAL crashed writing it, with no traceback, leaving a file with no
+    # geometry (or_cascades 2026-12-19: all 99 closures spot closures; 08_hike stopped on it). Written under a temporary
+    # name and renamed, so a failed write keeps the last good file
+    cl = cl.set_geometry([LineString(g.coords) if g is not None and g.geom_type == "LinearRing" else g for g in cl.geometry],
+                         crs=cl.crs)
+    tmp_ = f"{MAP_OUT}/road_closures.tmp.gpkg"
+    if os.path.exists(tmp_):
+        os.remove(tmp_)
+    cl.to_crs(4326).to_file(tmp_)
+    os.replace(tmp_, f"{MAP_OUT}/road_closures.gpkg")
     cl.drop(columns="geometry").to_csv(f"{MAP_OUT}/road_closures.csv", index=False)
 else:   # nothing closed (or no feed for this area): no layer, and the later steps run as without closures
     for f_ in ("road_closures.gpkg", "road_closures.csv"):

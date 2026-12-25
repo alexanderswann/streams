@@ -8,6 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = os.path.join(HERE, "..", "scripts")
 sys.path.insert(0, SCRIPTS)
 import lidarshare as LS
+os.environ["BASELINES"] = tempfile.mkdtemp()          # (not the project's: a first build stays a first build)
 
 KM = 1000.0
 T = "2026-12-10 09:00"
@@ -97,4 +98,45 @@ assert m is None and r["05f_falls"]["accepted"].startswith("LIDAR_STORE_ONLY (th
 assert LS.judge("05f_falls", 70, 100, r0, reach_m=88)[1]          # the store has it, the step didn't read it: STOP
 assert LS.judge("05f_falls", 15, 100, r0, reach_m=15)[1]          # not this map's store: STOP
 assert LS.judge("05f_falls", 88, 100, r0, reach_m=88)[1] is None and "accepted" not in LS.judge("05f_falls", 88, 100, r0, reach_m=88)[0]["05f_falls"]
+# no record of its own: held against the newest pub_* baseline (jackson, 2026-12-16: 63 untraced reaches live, 1,313 new)
+with tempfile.TemporaryDirectory() as d:
+    import geopandas as gpd
+    from shapely.geometry import LineString
+    line = lambda y, m: LineString([(0, y), (m, y)])
+    for name, age, no in (("pub_old", 100, 5000), ("pub_new", 0, 100)):
+        p = os.path.join(d, name, "output", "jackson")
+        os.makedirs(p)
+        os.makedirs(os.path.join(d, name, "data"))
+        gpd.GeoDataFrame(dict(kept=["traced", "no_lidar", "in_lake", "short"]),
+                         geometry=[line(0, 9900), line(1, no), line(2, 7000), line(3, 10)], crs=32612
+                         ).to_file(os.path.join(p, "streams_traced.gpkg"), driver="GPKG")
+        open(os.path.join(d, name, "data", "late_jackson.log"), "w").write(
+            "lidar along 8449 of 8530 scanned reaches (6,523 of 6,591 km)\n")
+        open(os.path.join(d, name, "BASELINE.txt"), "w").write(name)
+        os.utime(os.path.join(d, name, "BASELINE.txt"), (1e9 - age,) * 2)
+    os.environ["BASELINES"] = d
+    assert LS.live("05e_trace_lines", "jackson") == (0.99, "pub_new"), LS.live("05e_trace_lines", "jackson")
+    assert abs(LS.live("05f_falls", "jackson")[0] - 6523 / 6591) < 1e-9
+    assert LS.live("05e_trace_lines", "new_map") is None
+    out = os.path.join(d, "now", "jackson")
+    sys.modules["config"] = types.SimpleNamespace(AREA="jackson", MAP_OUT=out)
+    for _ in range(2):                                  # a rerun on the same machine stops again
+        try:
+            LS.check("05e_trace_lines", 85 * KM, 100 * KM, reach_m=0.99 * 100 * KM, untraced=(1313, 942 * 1609.344))
+            raise AssertionError("no stop against the live map")
+        except SystemExit as ex:
+            assert ex.code == 3
+    r = LS.load(out)
+    assert "share" not in r["05e_trace_lines"] and "record of 99%" in LS.stopped(r, "jackson", "05e_trace_lines")
+    cmp = lambda: subprocess.run([sys.executable, os.path.join(SCRIPTS, "lidarshare.py"), "compare", os.path.join(d, "now"),
+                                  os.path.join(d, "pub_new", "output"), "jackson"], capture_output=True, text=True).stdout
+    s = cmp()
+    print(s, end="")
+    assert "ALL FAIL" in s and "untraced for want of tiles: jackson 1,313 reaches (942 mi)" in s, s
+    # the record a build made before this check had one (85 %) still fails the gate against the live map's files
+    json.dump({"05e_trace_lines": dict(share=0.85, at=T)}, open(os.path.join(out, "lidar_share.json"), "w"))
+    s = cmp()
+    assert "ALL FAIL" in s and "DOWN 14 points" in s, s
+    del sys.modules["config"]
+
 print("test_lidarshare: ok")

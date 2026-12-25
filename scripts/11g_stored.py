@@ -1,16 +1,29 @@
 """Stored layers for one area: every source in data/stored_layers.csv read and kept along the reaches (see stored.py).
 
-Run: AREA=<area> ../.venv/bin/python 11g_stored.py [key ...]     (keys limit the run to those layers)
+Run: AREA=<area> ../.venv/bin/python 11g_stored.py [--merge] [--saved] [key ...]
+  key ...   only those layers
+  --saved   only the layers read from a file saved on this machine (stored.is_saved): a map whose stored layers the
+            laptop read has them as "not read (no copy at ...)", since those files are on the Mac's drive only
+  --merge   put what this run reads into the map's finished stored layers and keep the rest as it is (without it the
+            table and the manifest hold this run's layers alone). A layer that can't be read now keeps what it had.
 Needs each region's streams_scored.gpkg (05_score.py). Writes MAP_OUT/context/stored/<key>.gpkg, MAP_OUT/stored_reach.csv.gz
 and MAP_OUT/stored_manifest.csv; changes nothing else.
 """
-import os, sys, datetime as dt, numpy as np, pandas as pd, geopandas as gpd
+import os, re, sys, gc, time, pickle, hashlib, threading, concurrent.futures as cf, datetime as dt, numpy as np, pandas as pd, geopandas as gpd
+from urllib.parse import urlsplit
 from config import AREA, REGIONS, CRS, MAP_OUT, AREA_STATES
 import netfetch, stored
 
-keys = set(sys.argv[1:])
-rows = stored.for_states(stored.registry(), AREA_STATES)
-rows = [r for r in rows if not keys or r["key"] in keys]
+args = sys.argv[1:]
+MERGE, SAVED = "--merge" in args, "--saved" in args
+keys = {a for a in args if not a.startswith("--")}
+if {a for a in args if a.startswith("--")} - {"--merge", "--saved"}:
+    sys.exit(__doc__)
+every = stored.for_states(stored.registry(), AREA_STATES)
+rows = [r for r in every if (not keys or r["key"] in keys) and (not SAVED or stored.is_saved(r))]
+TABLE, MANIFEST = f"{MAP_OUT}/stored_reach.csv.gz", f"{MAP_OUT}/stored_manifest.csv"
+if MERGE and not (os.path.exists(TABLE) and os.path.exists(MANIFEST)):
+    sys.exit(f"STOP: {AREA} has no finished stored layers to merge into ({TABLE})")
 os.makedirs(f"{MAP_OUT}/context/stored", exist_ok=True)
 reaches = pd.concat([gpd.read_file(f"{MAP_OUT}/{r}/streams_scored.gpkg")[["sid", "geometry"]].to_crs(CRS).assign(region=r)
                      for r in REGIONS], ignore_index=True)
@@ -23,8 +36,8 @@ mid_ll = [(p.x, p.y) for p in gpd.GeoSeries(mid.values, crs=CRS).to_crs(4326)]
 def save(g, path):
     """Write a layer as GeoPackage. GeoPackage names fields without regard to case, so a layer that carries both
     UniqueFireIdentifier and UNIQUEFIREIDENTIFIER (an ArcGIS view over two tables) cannot be written as it is: the later one is renamed."""
-    seen, cols = set(), []
-    for c in g.columns:
+    seen, cols = {"fid"}, []      # (GeoPackage keeps its own fid, the row key: a layer's own "fid" field, which may repeat
+    for c in g.columns:           # across an ArcGIS view's tables, is renamed fid_2: Individual_Contaminants_2023_ARM, 2026-12-18)
         k, n = str(c).lower(), str(c)
         while k in seen:
             n += "_2"; k = n.lower()
@@ -34,22 +47,48 @@ def save(g, path):
     g.to_file(path, driver="GPKG")
 
 
-for r in rows:
+_near, _near_lock = [], threading.Lock()
+
+
+def near():
+    """The reaches' surroundings for a layer too big to read whole (stored.near_shapes), made once, when first needed."""
+    with _near_lock:
+        if not _near:
+            _near.append(stored.near_shapes(reaches))
+    return _near[0]
+
+
+def one(r):
+    """One registry row: its features or values read (the network part) and counted along the reaches. Returns
+    (the reach table's columns for it, its manifest row, its log line); writes its own files only."""
+    cols = {}
     t0 = dt.datetime.now()
     if r.get("how") == "tiles":
         try:
             v, note = stored.sample_tiles(r["url"], mid_ll, r["key"])
         except Exception as e:
             v, note = np.full(len(mid_ll), np.nan), f"not read ({type(e).__name__}: {str(e)[:100]})"
-        table[f"{r['key']}_v"] = v
+        cols[f"{r['key']}_v"] = v
         got = int(np.isfinite(v).sum())
         codes = stored.tile_table(r["url"]) if got else None
         if codes:
             pd.DataFrame(codes).to_csv(f"{MAP_OUT}/context/stored/{r['key']}_codes.csv", index=False)
-        man.append(dict(id=r["id"], key=r["key"], area=AREA, features=got, reaches_touched=got, layers="tiled imagery value at reach midpoint",
+        m = (dict(id=r["id"], key=r["key"], area=AREA, features=got, reaches_touched=got, layers="tiled imagery value at reach midpoint",
                         read=str(dt.date.today()), note=note))
-        print(f"{r['key']}: tiles, value on {got}/{len(v)} reaches | {note}", flush=True)
-        continue
+        msg = (f"{r['key']}: tiles, value on {got}/{len(v)} reaches | {note}")
+        return cols, m, msg
+    if r.get("how") == "colours":
+        try:
+            v, labels, note = stored.sample_colours(r["url"], r["layer"], mid_ll, r["key"])
+            pd.DataFrame(dict(value=range(len(labels)), label=labels)).to_csv(f"{MAP_OUT}/context/stored/{r['key']}_codes.csv", index=False)
+        except Exception as e:
+            v, note = np.full(len(mid_ll), np.nan), f"not read ({type(e).__name__}: {str(e)[:100]})"
+        cols[f"{r['key']}_v"] = v
+        got = int(np.isfinite(v).sum())
+        m = (dict(id=r["id"], key=r["key"], area=AREA, features=got, reaches_touched=got, layers="map colour class at reach midpoint",
+                        read=str(dt.date.today()), note=note))
+        msg = (f"{r['key']}: colours, class on {got}/{len(v)} reaches | {note}")
+        return cols, m, msg
     if stored.is_image(r["url"]):
         v, bad = stored.sample_image(r["url"], mid_ll[:stored.SAMPLE_BATCH], r["key"])
         if bad and not np.isfinite(v).any():       # no getSamples (mosaic dataset): export the box and read it here
@@ -57,14 +96,14 @@ for r in rows:
                 v, bad = stored.export_sample(r["url"], mid_ll, r["key"]), 0
             except Exception as e:
                 v, bad = np.full(len(mid_ll), np.nan), f"{type(e).__name__} {str(e)[:80]}"
-        elif not bad:
+        else:
             v, bad = stored.sample_image(r["url"], mid_ll, r["key"])
-        table[f"{r['key']}_v"] = v
+        cols[f"{r['key']}_v"] = v
         got = int(np.isfinite(v).sum())
-        man.append(dict(id=r["id"], key=r["key"], area=AREA, features=got, reaches_touched=got, layers="ImageServer value at reach midpoint",
+        m = (dict(id=r["id"], key=r["key"], area=AREA, features=got, reaches_touched=got, layers="ImageServer value at reach midpoint",
                         read=str(dt.date.today()), note=f"{bad}" if bad else ("" if got else "no value inside the study area")))
-        print(f"{r['key']}: image, value on {got}/{len(v)} reaches" + (f" | {bad} failed batches" if bad else ""), flush=True)
-        continue
+        msg = (f"{r['key']}: image, value on {got}/{len(v)} reaches" + (f" | {bad} failed batches" if bad else ""))
+        return cols, m, msg
     if r.get("how") == "file":
         g, why = stored.read_file(r, (W, S, E, N))
         n_feat = 0 if g is None else len(g)
@@ -73,32 +112,190 @@ for r in rows:
             save(g, f"{MAP_OUT}/context/stored/{r['key']}.gpkg")
             if (g.geom_type == "Point").all():
                 a = stored.nearest(reaches, g)
-                table[f"{r['key']}_what"], table[f"{r['key']}_km"] = a["what"].values, a.km.values
+                cols[f"{r['key']}_what"], cols[f"{r['key']}_km"] = a["what"].values, a.km.values
                 touched = int(a.km.notna().sum())
             else:
                 a = stored.along(reaches, g)
-                table[f"{r['key']}_n"], table[f"{r['key']}_what"] = a.n.values, a["what"].values
+                cols[f"{r['key']}_n"], cols[f"{r['key']}_what"] = a.n.values, a["what"].values
                 touched = int((a.n > 0).sum())
-        man.append(dict(id=r["id"], key=r["key"], area=AREA, features=n_feat, reaches_touched=touched, layers="file",
+        m = (dict(id=r["id"], key=r["key"], area=AREA, features=n_feat, reaches_touched=touched, layers="file",
                         read=str(dt.date.today()), note=why))
-        print(f"{r['key']}: file, {n_feat} features, {touched} reaches" + (f" | {why}" if why else ""), flush=True)
-        continue
-    g, why = stored.read(r, (W, S, E, N))
+        msg = (f"{r['key']}: file, {n_feat} features, {touched} reaches" + (f" | {why}" if why else ""))
+        return cols, m, msg
+    g, why = stored.read(r, (W, S, E, N), near)
     n_feat = 0 if g is None else len(g)
     touched = 0
     if g is not None and n_feat:
         save(g, f"{MAP_OUT}/context/stored/{r['key']}.gpkg")
         a = stored.along(reaches, g)
-        table[f"{r['key']}_n"] = a.n.values
-        table[f"{r['key']}_what"] = a["what"].values
+        cols[f"{r['key']}_n"] = a.n.values
+        cols[f"{r['key']}_what"] = a["what"].values
         touched = int((a.n > 0).sum())
     elif g is not None:
-        table[f"{r['key']}_n"] = 0
-        table[f"{r['key']}_what"] = ""
-    man.append(dict(id=r["id"], key=r["key"], area=AREA, features=n_feat, reaches_touched=touched,
+        cols[f"{r['key']}_n"] = 0
+        cols[f"{r['key']}_what"] = ""
+    m = (dict(id=r["id"], key=r["key"], area=AREA, features=n_feat, reaches_touched=touched,
                     layers=",".join(sorted(set(g["_layer"]))) if g is not None and n_feat else "", read=str(dt.date.today()),
                     note=why))
-    print(f"{r['key']}: {n_feat} features, {touched} reaches within {stored.TOUCH_M} m" + (f" | {why}" if why else ""), flush=True)
-table.to_csv(f"{MAP_OUT}/stored_reach.csv.gz", index=False)
-pd.DataFrame(man).to_csv(f"{MAP_OUT}/stored_manifest.csv", index=False)
-print(f"{AREA}: {len(rows)} layers, {int((pd.DataFrame(man).features > 0).sum()) if man else 0} with features inside the area")
+    msg = (f"{r['key']}: {n_feat} features, {touched} reaches within {stored.TOUCH_M} m" + (f" | {why}" if why else ""))
+    return cols, m, msg
+
+
+# Rows are read several at a time (2026-12-17: one at a time a California map's 875 rows took over a day, mostly waiting on
+# servers that don't answer): STORED_WORKERS at once, at most PER_HOST from any one host. A row is handed to a worker only
+# when its host has room (2026-12-22: workers that took a row and then waited for its host's turn all ended up waiting on
+# one host, gis.dcnr.pa.gov with 26 rows, and rows of idle hosts never started). The reach table and the manifest come out
+# in the registry's order whatever order the rows finish in.
+WORKERS = max(1, int(os.environ.get("STORED_WORKERS", "8")))
+PER_HOST = 2
+
+
+def _host_of(r):
+    return urlsplit(str(r["url"]).strip()).netloc or str(r["url"])[:40]
+
+
+def kept_row(folder, sig, key, days=7):
+    """A row's result kept by a run that was stopped, when it is of the same reaches (sig) and under `days` old."""
+    try:
+        p = f"{folder}/{key}.pkl"
+        if time.time() - os.path.getmtime(p) > days * 86400:
+            return None
+        with open(p, "rb") as f:
+            got_sig, res = pickle.load(f)
+        return res if got_sig == sig and res[1]["key"] == key else None
+    except Exception:
+        return None
+
+
+def keep_row(folder, sig, res):
+    """Keep one finished row's result (whole or not at all) until the run's table is written."""
+    os.makedirs(folder, exist_ok=True)
+    p = f"{folder}/{res[1]['key']}.pkl"
+    with open(p + ".tmp", "wb") as f:
+        pickle.dump((sig, res), f)
+    os.replace(p + ".tmp", p)
+
+
+def _trim():
+    """Hand freed memory back to the system after a row (Linux keeps it otherwise: 2026-12-23 or_cascades' run grew
+    to 21.7 GB over four big Washington layers and was killed by the laptop's memory rule)."""
+    gc.collect()
+    try:
+        import ctypes
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except Exception:
+        pass
+
+
+# A whole run that is stopped picks up where it was (2026-12-23: or_cascades was killed at row 265 of 266 after 9 hours
+# and nothing was written, since the table is written at the end): each finished row is kept in PARTIAL until then.
+# Rows that failed are kept too (a --merge of their keys rereads them). STORED_RESUME=0 starts from nothing.
+PARTIAL = f"{MAP_OUT}/context/stored/.partial"
+SIG = hashlib.sha1("\n".join(reaches.sid.astype(str)).encode()).hexdigest()[:16]
+RESUME = not (MERGE or SAVED or keys)
+
+
+def _run(r):
+    if RESUME and os.environ.get("STORED_RESUME", "1") != "0":
+        res = kept_row(PARTIAL, SIG, r["key"])
+        if res is not None:
+            return res[0], res[1], res[2] + " (kept from the run that was stopped)"
+    res = _run1(r)
+    if RESUME:
+        keep_row(PARTIAL, SIG, res)
+    _trim()
+    return res
+
+
+def _run1(r):
+    try:
+        return one(r)
+    except Exception as e:           # one layer that can't be read or written is noted, never the end of the step (2026-12-18:
+        why = f"not read ({type(e).__name__}: {str(e)[:160]})"   # three California maps lost 4 h each to one layer)
+        return {}, dict(id=r["id"], key=r["key"], area=AREA, features=0, reaches_touched=0, layers="",
+                        read=str(dt.date.today()), note=why), f"{r['key']}: {why}"
+
+
+def run_all(rows, run, workers=WORKERS, per_host=PER_HOST, host_of=_host_of, done=lambda i, res: None):
+    """run(row) for every row, `workers` at once and at most `per_host` of one host at once; a row is started only when
+    its host has room, so a slow host never holds a worker that another host's row could use. Results in rows' order."""
+    queues = {}
+    for i, r in enumerate(rows):
+        queues.setdefault(host_of(r), []).append(i)
+    busy = {h: 0 for h in queues}
+    results, futs = [None] * len(rows), {}
+    with cf.ThreadPoolExecutor(workers) as ex:
+        while queues or futs:
+            for h in list(queues):                  # one row per host per pass, across the hosts in turn
+                if len(futs) >= workers:
+                    break
+                if busy[h] < per_host:
+                    i = queues[h].pop(0)
+                    if not queues[h]:
+                        del queues[h]
+                    busy[h] += 1
+                    futs[ex.submit(run, rows[i])] = (i, h)
+            if not futs:
+                continue
+            fin, _ = cf.wait(futs, return_when=cf.FIRST_COMPLETED)
+            for f in fin:
+                i, h = futs.pop(f)
+                busy[h] -= 1
+                results[i] = f.result()
+                done(i, results[i])
+    return results
+
+
+_ = reaches.sindex                     # (built once here, not by several rows at the same moment)
+results = run_all(rows, _run, done=lambda i, res: print(res[2], flush=True))
+
+
+def merged(old, old_man, results, order):
+    """(table, manifest) of a finished run with these results put in: a layer's columns and manifest row are replaced,
+    or added; a layer that could not be read now, or only in part, keeps what it had when that was more. Manifest in the registry's order (`order`: keys)."""
+    drop, new, rows_ = [], {}, {m["key"]: m for m in old_man.to_dict("records")}
+    for cols, m, _msg in results:
+        k = m["key"]
+        if str(m["note"]).startswith("not read") and k in rows_ and not str(rows_[k]["note"]).startswith("not read"):
+            continue
+        fault = re.search(r"Error|HostDown|not listed|^not read|^\d+$", str(m["note"]))     # (^\d+$: an image's failed batches)
+        if fault and k in rows_ and rows_[k]["features"] > m["features"]:
+            continue                                # (a server down now, for the layer or a part of it: "service not
+                                                    # listed" would have put 0 features over what was read, 2026-12-24)
+        if "kept to its first" in str(m["note"]) and k in rows_ and "kept to its first" not in str(rows_[k]["note"]) \
+                and not str(rows_[k]["note"]).startswith("not read"):
+            continue                                # (a big layer read whole before, only to the cap now: la's
+                                                    # statewide parcels fell from 18,748 reaches to 4,104, 2026-12-23)
+        drop += [c for c in (f"{k}_v", f"{k}_n", f"{k}_what", f"{k}_km") if c in old.columns]
+        new.update(cols)
+        rows_[k] = m
+    at = {k: i for i, k in enumerate(order)}
+    man_ = sorted(rows_.values(), key=lambda m: at.get(m["key"], len(at)))
+    return (pd.concat([old.drop(columns=drop), pd.DataFrame(new, index=old.index)], axis=1),
+            pd.DataFrame(man_, columns=list(old_man.columns)))
+
+
+if MERGE:
+    old = pd.read_csv(TABLE, low_memory=False)
+    if old.sid.astype(str).tolist() != reaches.sid.astype(str).tolist():
+        sys.exit(f"STOP: {AREA}'s stored layers are of other reaches ({len(old):,}) than the map's now ({len(reaches):,}): "
+                 "run the whole step, not --merge")
+    table, man = merged(old, pd.read_csv(MANIFEST).fillna({"note": "", "layers": ""}), results, [r["key"] for r in every])
+else:
+    allcols = {}
+    for cols, m, _msg in results:
+        allcols.update(cols)
+        man.append(m)
+    table, man = pd.concat([table, pd.DataFrame(allcols, index=table.index)], axis=1), pd.DataFrame(man)
+for df, path in ((table, TABLE), (man, MANIFEST)):       # (whole or not at all: a merge must not lose what was there)
+    tmp = path.replace(".csv", ".tmp.csv")
+    df.to_csv(tmp, index=False)
+    os.replace(tmp, path)
+if RESUME:
+    import shutil
+    shutil.rmtree(PARTIAL, ignore_errors=True)
+print(f"{AREA}: {len(rows)} layers{' merged in' if MERGE else ''}, {int((man.features > 0).sum()) if len(man) else 0} with features inside the area")
+if SAVED:
+    lack = [m["key"] for _c, m, _msg in results if "no copy at" in str(m["note"])]
+    if lack:
+        sys.exit(f"{len(lack)} of the {len(rows)} saved files' layers have no file on this machine: {', '.join(lack[:8])}")

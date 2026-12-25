@@ -74,6 +74,9 @@ import json, os, sys
 root, frm, *maps = sys.argv[1:]
 steps = os.environ["STEPS"].split()
 i0 = steps.index(frm)
+if "11g_soils" in steps and steps.index("11g_soils") < i0 and frm != "11g_stored":     # run_late.sh leaves the stored
+    steps = [s for s in steps if s != "11g_stored"]                                    # layers alone in such a build
+    i0 = steps.index(frm)
 w = {}
 for m in maps:          # the last build's step times from frm on (each step and box's latest run)
     s = 0.0

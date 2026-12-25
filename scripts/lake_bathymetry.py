@@ -70,6 +70,48 @@ def ct_contours(lk, bounds_ll):
     return rows, facts
 
 
+WV = ("https://services9.arcgis.com/SQbkdxLkuQJuLGtx/arcgis/rest/services/West_Virginia_Public_Fishing_Lake_Contours/"
+      "FeatureServer/9")
+WV_ITEM = "https://www.arcgis.com/sharing/rest/content/items/217289890c2445c7bb3f7b22d5a2b0d5"
+def wv_contours(lk, bounds_ll):
+    """(contour rows, {lid: depth facts}) from WVDNR's public fishing lake contours: 1-ft depth contours of 72 lakes from
+    sonar surveys of 2011-2024 (ReefMaster), kept at the map's contour step (step_ft); each lake's survey year from the
+    item's own list ("Anderson Lake - WVDNR - 2023"). WVDNR's terms: credit and a link, no exact copy passed on
+    (credits.py): the map keeps a derived subset."""
+    from geomatch import esri
+    import netfetch
+    g = esri(WV, bounds_ll, "Contour,LakeName")
+    if not len(g):
+        return [], {}
+    years = {}
+    try:
+        d = netfetch.fresh_copy("wv-lake-contours-item", 30) or netfetch.last_good(
+            "wv-lake-contours-item", lambda: netfetch.get(WV_ITEM, params={"f": "json"}, timeout=(20, 60)).json(),
+            "WVDNR's lake contour item")
+        txt = re.sub(r"<[^>]*>", " ", d.get("description") or "")
+        years = {m.group(1).strip().lower(): int(m.group(2))
+                 for m in re.finditer(r"([A-Z][\w .'()-]+?)\s+-\s+(?:WVDNR|WVU|WVDEP)[\w /]*\s+-\s+(\d{4})", txt)}
+    except Exception:                    # noqa: BLE001 (no year: the source line says so)
+        pass
+    g = gpd.GeoDataFrame(g, crs=4326).to_crs(CRS)
+    g = g[pd.to_numeric(g.Contour, errors="coerce") > 0]
+    j = gpd.sjoin(g, lk[["lid", "geometry"]].assign(geometry=lk.buffer(30)), predicate="within", how="inner")
+    rows, facts = [], {}
+    for lid, d in j.groupby("lid"):
+        dmax = float(pd.to_numeric(d.Contour).max())
+        st = step_ft(dmax)
+        nm = d.LakeName.mode().iat[0] if d.LakeName.notna().any() else None
+        y = years.get(str(nm).strip().lower()) if nm else None
+        src = f"WVDNR sonar survey{' of ' + nm if nm else ''}{' (' + str(y) + ')' if y else ''}"
+        k = d[pd.to_numeric(d.Contour) % st == 0]
+        maj = 10 if dmax <= 40 else 20
+        rows += [dict(lid=lid, depth_ft=float(f), depth_m=round(float(f) * FT, 1), major=bool(f % maj == 0), src=src, geometry=geo)
+                 for f, geo in zip(k.Contour, k.geometry)]
+        facts[lid] = dict(max_ft=dmax, mean_ft=None, src=src, note=f"deepest contour {dmax:g} ft (1-ft contours): the bottom is "
+                          f"within a foot", survey_name=nm)
+    return rows, facts
+
+
 def vt_soundings(lk, bounds_ll):
     """(contour rows, {lid: depth facts}) from Vermont's sonar soundings, gridded lake by lake."""
     if not os.path.exists(VT_CSV):
@@ -137,15 +179,16 @@ def usgs_little_rock(lk, bounds_ll):
     """(contour rows, {lid: depth facts}) from USGS's multibeam survey of Little Rock Reservoir (8-9 Feb 2022; ScienceBase
     doi:10.5066/P9BQW35E): a 1 m grid of bed elevation, ft NAVD88, UTM 11N NAD83, merged with lidar above the water.
     Depth is taken below the lake's own lidar water level (here 3,273 ft, the spillway crest), cell by cell."""
-    if not os.path.exists(LR_CSV):
-        os.makedirs(os.path.dirname(LR_CSV), exist_ok=True)
-        with netfetch.get(LR_URL, stream=True, timeout=1200, headers={"User-Agent": "stream-analysis/0.1 (personal GIS project)"}) as r:
-            r.raise_for_status()
-            with open(LR_CSV + ".part", "wb") as f:
-                for chunk in r.iter_content(1 << 20):
-                    f.write(chunk)
-        os.replace(LR_CSV + ".part", LR_CSV)
-    t = pd.read_csv(LR_CSV, header=0, names=["x", "y", "z"], dtype="float64")
+    path = LR_CSV
+    if not os.path.exists(path):      # www.sciencebase.gov refuses Claude's agents: only the user's copy, never fetched
+        import surveyfiles
+        path = surveyfiles.user_file("usgs_little_rock", ".csv")
+    if not path:
+        import userfiles
+        print(f"NOTE: bathymetry: Little Rock Reservoir's USGS survey left out: a file for the user to download into "
+              f"{userfiles.ROOT}/ca/usgs_little_rock/: {LR_URL}")
+        return [], {}
+    t = pd.read_csv(path, header=0, names=["x", "y", "z"], dtype="float64")
     x0, y1 = t.x.min(), t.y.max()
     col = np.rint(t.x.values - x0).astype(int)
     row = np.rint(y1 - t.y.values).astype(int)
@@ -424,7 +467,7 @@ def noaa_champlain(lk, bounds_ll):
 
 
 # the surveys that cover the area: sources.BATHYMETRY's coverage tests, worked out by 00_area.py
-SURVEYS = {f.__name__: f for f in (ct_contours, vt_soundings, noaa_champlain, usgs_little_rock, dcnr_bands, usgs_chambers)}
+SURVEYS = {f.__name__: f for f in (ct_contours, vt_soundings, noaa_champlain, usgs_little_rock, dcnr_bands, usgs_chambers, wv_contours)}
 import lakelayers
 SURVEYS.update({k: lakelayers.adapter(k) for k in lakelayers.LAYERS})
 assert set(SURVEYS) == set(sources.BATHYMETRY)

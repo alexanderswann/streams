@@ -33,6 +33,7 @@ its last good copy (netfetch.last_good); with none it is left out with a NOTE.
 runs it standalone (the tests); 02b_download_flow.py calls records() for the area being built.
 """
 import os, re, io, csv, sys, json, time, argparse, zipfile, tempfile, datetime as dt
+import userfiles       # the folder of files the user fetched by hand (USER_FETCHED)
 import xml.etree.ElementTree as ET
 import numpy as np, pandas as pd, geopandas as gpd, shapely
 import netfetch
@@ -43,7 +44,7 @@ JOIN_M = 150.0         # a point is on the NHDPlus line nearest to it within thi
 LINE_BUF_M = 30.0      # a line feature's reach: the NHDPlus lines within this of it ...
 OVERLAP = 0.5          # ... with at least this share of their length (a polygon: inside it)
 MAX_PAGES = 400
-DRI_INBOX = "/Users/mac/fishing-inbox/user-fetched/OR/dri-field-water-use"
+DRI_INBOX = f"{userfiles.ROOT}/OR/dri-field-water-use"
 # columns that name a person or a company that may be a person (water-right owners, permit holders, clients, editors)
 PERSON = re.compile(r"(^|_)(owners?|own_?name|owner_?name|wrowner|contact\w*|applicants?|claimants?|persons?|e_?mail|phone|"
                     r"first_?name|last_?name|full_?name|name_?(first|last|company)|name_on_report|holders?|permit_?holder|"

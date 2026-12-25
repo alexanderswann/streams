@@ -31,6 +31,7 @@ own accumulation, then the water each hands the next across their shared edge (t
 box to), followed down the next box's grid, box after box until nothing changes.
 """
 import os, zipfile
+import surveyfiles
 import numpy as np, pandas as pd, geopandas as gpd, rasterio, rasterio.features, pyogrio
 from numba import njit
 
@@ -53,15 +54,20 @@ CARB_WORDS = ("Limestone", "Dolostone", "Carbonate", "Marble", "Metacarbonate", 
 COLS = ["UNIT_LINK", "UNIT_NAME", "MAJOR1", "MAJOR2", "MAJOR3", "GENERALIZED_LITH"]
 
 
+def user_zip():
+    """USGS_SGMC_Geodatabase.zip as the user saved it, else None."""
+    return surveyfiles.user_file("usgs_sgmc", ".zip")
+
+
 def ensure():
-    """The geodatabase, read once (netfetch: a drop leaves no part file behind)."""
+    """The geodatabase, unpacked once from the user's copy of the zip (www.sciencebase.gov refuses Claude's agents:
+    never fetched). FileNotFoundError when neither is there."""
     if os.path.isdir(GDB):
         return GDB
-    import netfetch
+    z = user_zip()
+    if not z:
+        raise FileNotFoundError(f"{GDB}: a file for the user to download into {surveyfiles.INBOX}/us/usgs_sgmc/: {URL}")
     os.makedirs(DIR, exist_ok=True)
-    z = f"{DIR}/USGS_SGMC_Geodatabase.zip"
-    netfetch.urlretrieve(URL, z + ".part", read=120, limit=3600)
-    os.replace(z + ".part", z)
     with zipfile.ZipFile(z) as zf:
         names = [n for n in zf.namelist() if ".gdb/" in n]
         for n in names:                     # the zip holds USGS_SGMC_Geodatabase/<name>.gdb/...
@@ -72,7 +78,6 @@ def ensure():
             with zf.open(n) as src, open(f"{DIR}/{rel}.part", "wb") as dst:
                 dst.write(src.read())
             os.replace(f"{DIR}/{rel}.part", f"{DIR}/{rel}")
-    os.remove(z)
     return GDB
 
 

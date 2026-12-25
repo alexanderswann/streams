@@ -51,7 +51,7 @@ SCR = f"{ROOT}/scripts"
 STEP_RE = re.compile(r"^([0-9]{2}[a-z]?_[a-z0-9_]+|watertemp|lake_bathymetry|fish_score_diagram)\.py$")
 SITE_STEPS = {"13_overview", "14_portable", "15_preview"}       # the site's pages, not an area's step
 TOLERATED = {"05d_lakes", "lake_bathymetry", "07_road_closures", "watertemp",
-             "11b_calendar", "11c_land", "11d_parcels", "11e_coverage", "11f_bedrock", "11g_barriers", "11g_stored", "11g_soils", "05f_falls"}   # the drivers go on without them
+             "11b_calendar", "11c_land", "11d_parcels", "11e_coverage", "11f_bedrock", "11g_barriers", "11g_stored", "11g_soils", "05f_falls", "store"}   # the drivers go on without them
 PUBLISHED = {"map3d_data.js": "06_map", "stream_map.html": "06p_pages", "stream_map_3d.html": "06p_pages",  # pages.py
              "stream_map.js": "06_map", "map3d_layers.js": "06_map",   # the 2D page's script, the 3D map's own layers
              "routes_data.js": "06_map",                         # approach_routes.pack(), beside each map
@@ -300,6 +300,25 @@ def _sha1(path):
     return h.hexdigest()
 
 
+def _missing_sources(out):
+    """The sources an area's build did not read (context/missing_sources.json; [] where every one answered)."""
+    try:
+        with open(f"{out}/context/missing_sources.json") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return []
+
+
+def _acked():
+    """(area, source) pairs the owner has acknowledged in data/missing_sources_ack.csv."""
+    import csv
+    try:
+        with open(f"{ROOT}/data/missing_sources_ack.csv", newline="") as f:
+            return {(r.get("area", "").strip(), r.get("source", "").strip()) for r in csv.DictReader(f)}
+    except OSError:
+        return set()
+
+
 def gate(paths):
     order = pipeline()
     rank = {s: i for i, s in enumerate(order)}
@@ -405,6 +424,13 @@ def gate(paths):
                 bad = list(st_.get("failed", [])) + [f"golden: {g}" for g in st_.get("golden", {}).get("failed", [])]
                 if bad:
                     refuse.append(f"{area}: the standing checks failed ({st_['_path']}): {'; '.join(bad)}")
+        # a source the build could not read (troutdata.missing_sources: no answer, no earlier copy): refused unless
+        # data/missing_sources_ack.csv names it (columns area, source, reason, who, date; the overview writes it)
+        for m_ in _missing_sources(out):
+            if (area, m_["source"]) not in _acked():
+                refuse.append(f"{area}: source {m_['source']} was not read ({m_.get('reason', '')[:120]}): the map is "
+                              f"missing its data; list it in data/missing_sources_ack.csv (area, source, reason, who, date) "
+                              f"to publish anyway")
         # reported only: code changed since, in the newest commit the area was built on
         if runs:
             newest = max(runs.values(), key=lambda r: r["started"]).get("commit")

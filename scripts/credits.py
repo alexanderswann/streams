@@ -17,8 +17,10 @@ coverage gives it, area.json), "st:<XX>[,<YY>]" (it reaches into one of those st
 survey that covers it), "acc:<label>" (its built access points name that source, parking_trailheads.gpkg),
 "pts:<files>" (a site of those files under data/raw lies in its outline), "lakedata" (a lake report's record lies in
 it, lakedata.py), "cty:<Name County, ST>;..." (it reaches into one of those counties), "out:<area>" (that map's built
-output read the source: the parcel layers, from parcels_data.js) or "cfg:<key>" (a config.py setting it has). Hidden areas (config.py hidden=True) and the sources only they use are left off
-the page, as everywhere else on the site; they come back with the flag. So are archived areas (config.py's
+output read the source: the parcel layers, from parcels_data.js), "hu4:<NNNN>[,<NNNN>]" (it reaches into one of those
+HUC4 basins), "box:<w,s,e,n>" (its outline meets the extent the reader is limited to) or "cfg:<key>" (a config.py
+setting it has). Hidden areas (config.py hidden=True) and the sources only they use are left off the page, as everywhere
+else on the site; they come back with the flag. So are archived areas (config.py's
 ARCHIVED_AREAS: the Adirondacks since 2026-11-30) and the sources only they use.
 """
 import datetime as dt, fnmatch, glob, html, os, re
@@ -115,6 +117,8 @@ def S(key, group, name, by, url, what, use, maps, terms, terms_url=None, credit=
 #     (_ccbysa(): the page's "Data shared under CC BY-SA 4.0", like the ODbL one). accesspoints.LEFT_OUT stays empty.
 # - 2026-11-22: the World Waterfall Database and nnywaterfalls.com consented; gawaterfalls.com and the guide sites with
 #   no terms on record "Keep as is"; Google and Apple Maps places may be used, looked up by hand and named in each popup.
+# - 2026-12-10: Vermont DEC's biomonitoring archive (CC BY-NC 4.0) is read under the user's academic, non-commercial
+#   rule and credited with its licence (the overview session logged the choice).
 STATE_USE = ("Read along each drawn creek as NHD's class is: where it maps a creek wetter than NHD does, it raises the "
              "creek's class (never lowers it); where it maps it drier, or flags fish, the popup says so and nothing "
              "changes.")
@@ -492,7 +496,7 @@ SOURCES = [
       "The Commission's approved projects (water withdrawals, discharges) at their locations, with docket numbers.",
       "Kept as a table of approved withdrawals along the Delaware basin's creeks; no quantity is in the layer, so no "
       "score uses it.",
-      ["se_pa", "st:DE", "st:NJ"], NONE_STATED, None, "Delaware River Basin Commission", hosts=("services1.arcgis.com",)),
+      "hu4:0204", NONE_STATED, None, "Delaware River Basin Commission", hosts=("services1.arcgis.com",)),
     S("srbc_mitigation", "flow", "Consumptive-use mitigation projects", "Susquehanna River Basin Commission",
       "https://gis.srbc.gov/arcgis/rest/services/Mapping/CU_Mitigation/MapServer/0",
       "Reservoirs, quarries and mine discharges that release water to make up what consumptive users take, with the "
@@ -843,11 +847,19 @@ SOURCES = [
     S("wvdnr", "trout", "West Virginia Division of Natural Resources", "West Virginia Division of Natural Resources",
       "https://wvdnr.gov/fishing/fish-stocking/",
       "Its trout distribution on NHDPlus reaches (verified and high-likelihood trout water), its stocked trout streams "
-      "and regulation streams (the stretch stocked and how often) and its daily list of the waters stocked each day "
-      "(the public sheet behind its fish-stocking page).",
-      "Stocked water, its stocking dates and season for the stocked-trout score.", "src:wv_trout",
-      "No licence stated (checked 2026-12-03).", None, "West Virginia Division of Natural Resources",
-      hosts=("services9.arcgis.com/sqbkdxlkuqjulgtx", "docs.google.com/spreadsheets/d/1jsvuo0wxsiupg0qppb_xgdqe4sqpp8krqxiyytckghy",
+      "and coldwater regulations (the stretch stocked, how often, catch-and-release, fly-fishing only, delayed "
+      "harvest), its daily list of the waters stocked each day (the public sheet behind its fish-stocking page), its "
+      "public fishing access sites and its public fishing lake depth contours.",
+      "Trout waters, stocked water and its stocking dates and season for the stocked-trout score" + _acc("wvdnr", "; its "
+      "public fishing access sites as official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" "
+      "layer, where routes may start)") + "; the depths of West Virginia's public fishing lakes.", "src:wv_trout",
+      "WVDNR's terms for its GIS data (checked 2026-12-10): use and derivative products allowed with credit to the West "
+      "Virginia Division of Natural Resources and a link to it; no exact copy of a whole dataset passed on; not an "
+      "official WVDNR product, and no endorsement by WVDNR implied. Information may change: check current regulations "
+      "and conditions with WVDNR (https://wvdnr.gov/).",
+      "https://www.arcgis.com/home/item.html?id=6ece3d6f397c41c7ac44071b1e8307da",
+      "West Virginia Division of Natural Resources (https://wvdnr.gov/)",
+      hosts=("services9.arcgis.com/sqbkdxlkuqjulgtx", "wvdnr.gov", "www.arcgis.com/sharing/rest/content/items/217289890c2445c7bb3f7b22d5a2b0d5", "docs.google.com/spreadsheets/d/1jsvuo0wxsiupg0qppb_xgdqe4sqpp8krqxiyytckghy",
              "services6.arcgis.com/cgi8zn9oo7u9df6z/arcgis/rest/services/wv_nhd_troutdistribution")),
     S("masswildlife", "trout", "MassWildlife trout stocking report", "Massachusetts Division of Fisheries and Wildlife",
       "https://www.mass.gov/info-details/trout-stocking-report",
@@ -861,7 +873,8 @@ SOURCES = [
       "https://risegis.ri.gov/hosting/rest/services/RIDEM/surface_water/FeatureServer/0",
       "Rhode Island's rivers, with those it stocks with trout marked.",
       "Stocked water for the stocked-trout score.", "src:ri_trout", "No licence stated (checked 2026-12-03).", None,
-      "Rhode Island Department of Environmental Management", hosts=("risegis.ri.gov",)),
+      "Rhode Island Department of Environmental Management",
+      hosts=("risegis.ri.gov", "services2.arcgis.com/s8zzg9pg23jueexq")),   # (RIGIS's copy on ArcGIS Online, the fallback)
     S("md_dnr_stocking", "trout", "Maryland trout stocking", "Maryland Department of Natural Resources",
       "https://dnr.maryland.gov/fisheries/Pages/trout/stocking.aspx",
       "This year's trout stockings with the date, place, number and species, and the stocked places' lines; DNR's "
@@ -952,6 +965,93 @@ SOURCES = [
       "Collected and kept (every species) for a map in the state; no map reads it yet.",
       "st:NM", "No licence stated (checked 2026-12-03).", None, "New Mexico Department of Game and Fish",
       hosts=('wildlife.dgf.nm.gov',)),
+    S("padep_ch93", "trout", "Pennsylvania Chapter 93 stream uses", "Pennsylvania Department of Environmental Protection",
+      "https://www.dep.pa.gov/Business/Water/CleanWater/WaterQuality/Pages/default.aspx",
+      "Chapter 93's designated uses of every stream (cold water fishes, high quality, exceptional value, trout "
+      "stocking) and the existing uses DEP has evaluated, with the qualifier that earned them.",
+      "Designated trout water: streams designated for cold water fishes or trout stocking, and their labels.",
+      "src:pa_trout", "No licence stated (checked 2026-12-10).", None, "Pennsylvania Department of Environmental Protection",
+      hosts=("gis.dep.pa.gov",)),
+    S("wvdep_b2", "trout", "West Virginia designated trout use streams", "West Virginia Department of Environmental Protection",
+      "https://dep.wv.gov/WWE/Programs/wqs/Pages/default.aspx",
+      "The streams designated for trout use (Category B2 trout waters, 47CSR2), whole or in part.",
+      "Designated trout water and its label.", "src:wv_trout", "No licence stated (checked 2026-12-10).", None,
+      "West Virginia Department of Environmental Protection", hosts=("tagis.dep.wv.gov",)),
+    S("gaepd_uses", "trout", "Georgia designated uses", "Georgia Environmental Protection Division",
+      "https://epd.georgia.gov/",
+      "Designated uses of every NHD stream line, with primary (self-sustaining) and secondary (stocked) trout streams.",
+      "Primary trout streams as designated trout water; secondary trout streams as a water class (no score).",
+      "src:ga_trout", "No licence stated (checked 2026-12-10).", None, "Georgia Environmental Protection Division", hosts=('services1.arcgis.com/p0dljwtoajhu8zq2',)),
+    S("vadeq_trout", "trout", "Virginia water quality standards trout waters", "Virginia Department of Environmental Quality",
+      "https://www.deq.virginia.gov/",
+      "Class VI natural and class V stockable trout waters, and Exceptional State Waters (Tier III).",
+      "Natural trout waters as designated trout water; stockable trout waters as a water class (no score).",
+      "src:va_trout", "No licence stated (checked 2026-12-10).", None, "Virginia Department of Environmental Quality", hosts=('apps.deq.virginia.gov',)),
+    S("ncdeq_tr", "trout", "North Carolina trout waters classification", "North Carolina Department of Environmental Quality",
+      "https://www.deq.nc.gov/",
+      "The Trout Waters (Tr) supplemental classification of streams.",
+      "Designated trout water.",
+      "src:nc_trout", "No licence stated (checked 2026-12-10).", None, "North Carolina Department of Environmental Quality", hosts=('services2.arcgis.com/kcu40sdxscgcuuwo',)),
+    S("ordeq_fishuse", "trout", "Oregon fish use designations", "Oregon Department of Environmental Quality",
+      "https://www.oregon.gov/deq/",
+      "The water quality standards' fish uses of every NHD reach (bull trout spawning and rearing, redband and Lahontan cutthroat trout read).",
+      "Designated trout water.",
+      "src:or_trout", "No licence stated (checked 2026-12-10).", None, "Oregon Department of Environmental Quality", hosts=('services.arcgis.com/uuvqnmgpm7axc2dd',)),
+    S("wdfw_rules", "trout", "Washington trout rules", "Washington Department of Fish and Wildlife",
+      "https://wdfw.wa.gov/fishing/regulations",
+      "The trout rules of the 2025-26 pamphlet by water: catch-and-release and selective gear waters read.",
+      "Designated trout water.",
+      "src:wa_trout", "No licence stated (checked 2026-12-10).", None, "Washington Department of Fish and Wildlife", hosts=('services.arcgis.com/rcya3vexsavbgudp',)),
+    S("ca_basinplan", "trout", "California Basin Plan beneficial uses", "California State Water Resources Control Board and Regional Water Boards",
+      "https://www.waterboards.ca.gov/",
+      "Beneficial uses COLD (cold freshwater habitat) and SPWN (spawning) by water.",
+      "Water classes (no score).",
+      "src:cdfw_trout", "No licence stated (checked 2026-12-10).", None, "California Water Boards", hosts=('gispublic.waterboards.ca.gov',)),
+    S("wydeq_uses", "trout", "Wyoming designated uses", "Wyoming Department of Environmental Quality",
+      "https://deq.wyoming.gov/water-quality/",
+      "Designated uses of Wyoming's waters (cold-water aquatic life read).",
+      "A water class (no score).",
+      "src:wy_trout", "No licence stated (checked 2026-12-10).", None, "Wyoming Department of Environmental Quality", hosts=('services6.arcgis.com/ttxlb6qyngssaruk',)),
+    S("yct_assessment", "trout", "Yellowstone cutthroat trout range-wide assessment 2025", "Montana Fish, Wildlife & Parks, for the states' fish agencies",
+      "https://fwp.mt.gov/",
+      "Current Yellowstone cutthroat trout populations on streams, with their genetic status.",
+      "Designated trout water.",
+      "src:wy_trout", "No licence stated (checked 2026-12-10).", None, "Montana Fish, Wildlife & Parks and the Yellowstone cutthroat trout assessment partners", hosts=('fwp-gis.mt.gov',)),
+    S("oprd_scenic", "trout", "Oregon State Scenic Waterways", "Oregon Parks and Recreation Department",
+      "https://www.oregon.gov/oprd/",
+      "Centerlines of the state-designated scenic waterways.",
+      "A water class (no score).",
+      "src:or_trout", "No licence stated (checked 2026-12-10).", None, "Oregon Parks and Recreation Department", hosts=('maps.dsl.state.or.us',)),
+    S("usfs_edna", "trout", "Aquatic eDNAtlas", "USDA Forest Service, Rocky Mountain Research Station",
+      "https://www.fs.usda.gov/rm/boise/AWAE/projects/the-aquatic-eDNAtlas-project.html",
+      "eDNA sampling sites with the date each species' DNA was found.",
+      "A sighting record where a salmonid or char was found.",
+      "src:edna", "No licence stated (checked 2026-12-10).", None, "USDA Forest Service Aquatic eDNAtlas (Rocky Mountain Research Station)", hosts=('apps.fs.usda.gov/fsgisx02',)),
+    S("lct_populations", "trout", "Lahontan cutthroat trout populations", "Trout Unlimited and the Lahontan cutthroat trout range-wide data partners",
+      "https://www.tu.org/",
+      "Current Lahontan cutthroat trout populations on streams.",
+      "Designated trout water.",
+      "src:cdfw_trout", "No licence stated (checked 2026-12-10).", None, "Trout Unlimited and its Lahontan cutthroat trout data partners", hosts=('services1.arcgis.com/754bervmivq3rqsf8',)),
+    S("cdfw_regs_map", "trout", "California mapped fishing regulations and spawning areas", "California Department of Fish and Wildlife",
+      "https://wildlife.ca.gov/Regulations",
+      "Mapped special regulation waters (CCR title 14, 7.50) and the spawning areas of Fish and Game Code 1505.",
+      "Water classes (no score).",
+      "src:cdfw_trout", "No licence stated (checked 2026-12-10).", None, "California Department of Fish and Wildlife", hosts=('services2.arcgis.com/uq9r85potqm3mfrv',)),
+    S("ct_broodstock", "trout", "Connecticut broodstock Atlantic salmon sections", "Connecticut Department of Energy and Environmental Protection",
+      "https://portal.ct.gov/deep/fishing",
+      "Stocked sections for broodstock Atlantic salmon.",
+      "A water class (no score).",
+      "src:ct_trout", "No licence stated (checked 2026-12-10).", None, "Connecticut Department of Energy and Environmental Protection", hosts=('services1.arcgis.com/fjpcsmefudylidkc',)),
+    S("nj_brook_zone", "trout", "New Jersey Brook Trout Conservation Zone", "New Jersey Division of Fish and Wildlife",
+      "https://dep.nj.gov/njfw/",
+      "The legal zone where brook trout are catch and release.",
+      "A water class (no score).",
+      "src:nj_trout", "No licence stated (checked 2026-12-10).", None, "New Jersey Division of Fish and Wildlife", hosts=('services1.arcgis.com/qwdnfrs7lkpq4g4q',)),
+    S("tn_scenic", "trout", "Tennessee State Scenic Rivers", "Tennessee Department of Environment and Conservation",
+      "https://www.tn.gov/environment/program-areas/rf-recreation-educational-services/natural-areas/tn-scenic-rivers.html",
+      "The state-designated scenic river segments and their class.", "A water class (no score).",
+      "src:wsr", "No licence stated (checked 2026-12-10).", None, "Tennessee Department of Environment and Conservation",
+      hosts=('services5.arcgis.com/bpacktm9caumxvfn',)),
     S("ctdeep_daily", "trout", "CT DEEP current stocking report", "Connecticut Department of Energy and Environmental Protection",
       "https://portal.ct.gov/-/media/deep/fishing/weekly_reports/currentstockingreport.pdf",
       "This season's trout and salmon stockings by water and town, with the dates stocked (\"The Daily Cast\").",
@@ -1072,6 +1172,38 @@ SOURCES = [
       "caddis pupae are in the samples.", "all",
       "Public; the lab asks users to collaborate with it and acknowledge it before extensive use of the data.",
       "https://qanr.usu.edu/research/namc/database", hosts=("services1.arcgis.com/WTeo28TIuKuIFAJu",)),
+    S("padep_bugs", "hatches", "Macroinvertebrate samples (Macro_Taxa)",
+      "Pennsylvania Department of Environmental Protection, Bureau of Clean Water",
+      "https://gis.dep.pa.gov/depgisprd/rest/services/StoryMaps/Macro_Taxa/MapServer",
+      "DEP's stream-insect samples since 1991 (kick-net and multihabitat), each with its taxa, mostly to genus, and "
+      "counts, served by its public map service.", "Which hatches live near each creek in Pennsylvania (sites within 12 mi "
+      "on water of about its size), and which don't.", "st:PA",
+      "No licence stated on the service; a state agency's public data.", hosts=("gis.dep.pa.gov",)),
+    S("vtdec_bugs", "hatches", "Aquatic biomonitoring samples",
+      "Vermont Department of Environmental Conservation, Watershed Management Division; published by the Vermont "
+      "Center for Ecostudies", "https://ipt.vtatlasoflife.org/resource?r=vt_dec_aquatic",
+      "DEC's insect samples 1981-2023 as a Darwin Core archive: each sample's taxa (genus or family) with counts, and "
+      "how it was taken.", "Which hatches live near each creek in Vermont (its kick-net, Surber and sweep samples of "
+      "streams; artificial substrates for presence only), and which don't.", "st:VT",
+      "CC BY-NC 4.0: used for these non-commercial maps and credited (the user's academic-use rule, 2026-12-10).",
+      "https://creativecommons.org/licenses/by-nc/4.0/", hosts=("ipt.vtatlasoflife.org",)),
+    S("cbp_benthic", "hatches", "Nontidal benthic monitoring data",
+      "Chesapeake Bay Program DataHub; compiled by the Interstate Commission on the Potomac River Basin from VA DEQ, "
+      "WV DEP, PA DEP, the Susquehanna River Basin Commission, NY DEC, the National Park Service and others",
+      "https://datahub.chesapeakebay.net/Home/LivingResources",
+      "Stream-insect samples across the Chesapeake Bay's watershed since 1991, each with its taxa (genus or family) "
+      "and counts, served by the DataHub's public API.", "Which hatches live near each creek in the bay's watershed, "
+      "and which don't.", ["st:VA,WV,MD,PA,NY,DE,DC"],
+      "No licence stated on the DataHub; the Chesapeake Bay Program publishes its monitoring data for public use.",
+      hosts=("datahub.chesapeakebay.net",)),
+    S("ceden_bugs", "hatches", "Surface Water - Benthic Macroinvertebrate Results (CEDEN)",
+      "California State Water Resources Control Board (CEDEN: SWAMP, the Department of Fish and Wildlife's Aquatic "
+      "Bioassessment Laboratory, the Forest Service and others)",
+      "https://data.ca.gov/dataset/surface-water-benthic-macroinvertebrate-results",
+      "California's stream-insect samples since 1994, each taxon with its family, genus, life stage and count, on the "
+      "state's open data portal.", "Which hatches live near each creek in California, and which don't; caddis pupae "
+      "for when they come off.", "st:CA", "No licence stated on the dataset's page (California's open data portal).",
+      hosts=("data.ca.gov",)),
     S("orvis_hatch", "hatches", "Eastern hatch chart", "Orvis",
       "https://howtoflyfish.orvis.com/choosing-equipment/equipment-articles/471-eastern-hatch-chart",
       "The eastern mayfly, caddis and stonefly hatches with their months and hook sizes.",
@@ -1293,14 +1425,14 @@ SOURCES = [
       "The park's electrofishing visits since 1982 at about 250 stream sites: every species found, brook trout measured "
       "one by one (the Aquatic Macroinvertebrate and Fisheries Monitoring database, 2026-03-09 export).",
       "The trout the park's samples found or didn't (the popup, the species filter and the fish score's trout records); "
-      "every species is stored.", ["lexington_va"], NPS_PUBLIC, NPS_TERMS,
+      "every species is stored.", "box:-78.85,38.15,-77.95,39.05", NPS_PUBLIC, NPS_TERMS,
       "National Park Service. 2026. SHEN Aquatic Macroinvertebrate and Fisheries Monitoring - Data Files. NPS DataStore "
       "Reference 2317445.", hosts=("irma.nps.gov",)),
     S("usgs_shen_valley", "trout", "Fish communities in Shenandoah Valley streams, 2021", "U.S. Geological Survey "
       "(Virginia Tech)", "https://doi.org/10.5066/P9WJ7ZT5",
       "Two-pass electrofishing at 30 Shenandoah Valley streams in 2021, every species with its count.",
       "The trout the samples found, for the species filter and the popup (presence only: the data give each site's "
-      "stream and watershed, not its place, so it goes on that creek); every species is stored.", ["lexington_va"],
+      "stream and watershed, not its place, so it goes on that creek); every species is stored.", "box:-79.7,37.6,-77.6,39.7",
       PUBLIC_USGS, USGS_TERMS, "Fish communities in Shenandoah Valley streams, 2021. U.S. Geological Survey data release, "
       "https://doi.org/10.5066/P9WJ7ZT5", hosts=("www.sciencebase.gov",)),
     S("vfwd_historic", "trout", "Vermont Fish & Wildlife historic e-fishing sites", "Vermont Fish & Wildlife Department, "
@@ -2032,7 +2164,7 @@ def _parcel_layers():
               (f", as of {r['as_of']}" if r["as_of"] else "") + ".",
               "The owners' names of the private parcels beside the map's streams and lakes, in the land-ownership "
               "layer, where each popup names this source and its date. Never a mailing address, phone or e-mail.",
-              tuple("out:" + k for k in sorted(used.get(r["key"], ()))), r["licence"][:1].upper() + r["licence"][1:] + ".",
+              tuple("out:" + k for k in sorted(used.get(r["key"], ()))), (r["licence"][:1].upper() + r["licence"][1:]).replace("[DATE]", "the day each map was built") + ".",
               r["terms"] or None, f"{r['publisher']}, {r['name']}",
               hosts=tuple(h for h in (where(r["url"]), where(r["table"])) if h))
             for r in rows]
@@ -2386,6 +2518,12 @@ def areas_of(s):
             keys += [arg] if arg in AREAS else []      # the map's built output read the source (parcels_data.js)
         elif kind == "tbl":
             keys += [k for k in AREAS if set(arg.split(";")) & _acc_labels(k)]
+        elif kind == "hu4":     # a map whose box reaches into one of those HUC4 basins (area.json's ranges)
+            keys += [k for k in AREAS if set(arg.split(",")) & {h for r in worked_out(k).get("ranges", {}).values()
+                                                                  for h in r.get("hu4", ())}]
+        elif kind == "box":     # a map whose outline meets the reader's own extent (troutdata.py's *_EXTENT)
+            w_, s_, e_, n_ = map(float, arg.split(","))
+            keys += [k for k in AREAS if (b := _bounds(k)) and not (b[2] < w_ or b[0] > e_ or b[3] < s_ or b[1] > n_)]
         elif kind == "cfg":
             keys += [k for k, v in AREAS.items() if v.get(arg)]
         else:

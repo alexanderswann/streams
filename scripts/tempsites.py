@@ -118,6 +118,18 @@ COMPILED_SOURCES = ("norwest", "ecosheds", "nwis_uv", "nwis_dv")   # not its Wat
                                                                     # reads the Portal itself
 
 
+def _local(d, name, key):
+    """The file in the data folder, else the user's copy. www.sciencebase.gov refuses Claude's agents: never fetched."""
+    import os
+    if os.path.exists(f"{d}/{name}"):
+        return f"{d}/{name}"
+    import surveyfiles
+    f = surveyfiles.user_file(key, name.lower())
+    if not f:
+        raise FileNotFoundError(f"{name}: a file for the user to download into {surveyfiles.INBOX}/us/{key}/")
+    return f
+
+
 def compiled_summary():
     """The national July-August table of the USGS compilation (Oliver et al. 2024), one row per site, made once
     from the 2.4 GB daily file and kept beside it: <NATIONAL>/stream_temp_usgs2024/summer_sites.csv."""
@@ -128,12 +140,9 @@ def compiled_summary():
     if os.path.exists(out):
         return pd.read_csv(out)
     os.makedirs(d, exist_ok=True)
-    for f, k in COMPILED_FILES.items():
-        if not os.path.exists(f"{d}/{f}"):
-            netfetch.urlretrieve(COMPILED + k, f"{d}/{f}.part", read=300, limit=3 * 3600)
-            os.replace(f"{d}/{f}.part", f"{d}/{f}")
+    daily, meta = (_local(d, n_, "stream_temp_usgs2024") for n_ in ("daily_stream_temperature.zip", "site_metadata.csv"))
     parts = []
-    for c in pd.read_csv(f"{d}/daily_stream_temperature.zip", usecols=["site_id", "date", "mean_temp_degC", "source", "frequency"],
+    for c in pd.read_csv(daily, usecols=["site_id", "date", "mean_temp_degC", "source", "frequency"],
                          dtype={"site_id": str, "date": str, "source": str, "frequency": str}, chunksize=2_000_000):
         # loggers: USGS's continuous records, and NorWeST's and EcoSHEDS's (all loggers; their frequency is left blank)
         c = c[c.source.isin(COMPILED_SOURCES) & ((c.frequency == "continuous") | c.source.isin(["norwest", "ecosheds"]))
@@ -145,7 +154,7 @@ def compiled_summary():
     s = t.groupby("site_id").agg(w=("mean_temp_degC", "median"), n=("mean_temp_degC", "size"),
                                  y0=("date", lambda x: int(x.min()[:4])), y1=("date", lambda x: int(x.max()[:4])),
                                  src=("source", "first"))
-    m = pd.read_csv(f"{d}/site_metadata.csv", usecols=["site_id", "site_type", "collection_agency", "longitude", "latitude"]) \
+    m = pd.read_csv(meta, usecols=["site_id", "site_type", "collection_agency", "longitude", "latitude"]) \
         .drop_duplicates("site_id").set_index("site_id")
     s = s.join(m, how="inner").rename_axis("site_id").reset_index()
     s.to_csv(out + ".tmp", index=False)
@@ -183,17 +192,15 @@ def shen2017(bounds):
     out = f"{d}/summer_sites.csv"
     if not os.path.exists(out):
         os.makedirs(d, exist_ok=True)
-        for f, k in SHEN_FILES.items():
-            if not os.path.exists(f"{d}/{f}"):
-                netfetch.urlretrieve(SHEN + k, f"{d}/{f}.part", read=300, limit=3600)
-                os.replace(f"{d}/{f}.part", f"{d}/{f}")
-        t = pd.read_csv(f"{d}/Water_hourly_WY2012to2016_long_v2.csv")
+        hourly, places = (_local(d, n_, "stream_temp_shen2017")
+                          for n_ in ("Water_hourly_WY2012to2016_long_v2.csv", "TempSites_UTMcoords_v2.csv"))
+        t = pd.read_csv(hourly)
         t["dt"] = pd.to_datetime(t.DateTime, format="%m/%d/%Y %H:%M:%S", errors="coerce")
         t = t[t.dt.dt.month.isin([7, 8]) & t.TempC.between(0, 40)]
         day = t.groupby(["SiteID", t.dt.dt.date]).TempC.mean().rename("v").reset_index()
         s = day.groupby("SiteID").agg(w=("v", "median"), n=("v", "size"), y0=("dt", lambda x: min(x).year),
                                       y1=("dt", lambda x: max(x).year))
-        xy = pd.read_csv(f"{d}/TempSites_UTMcoords_v2.csv").set_index("SiteID")
+        xy = pd.read_csv(places).set_index("SiteID")
         import geopandas as gpd
         p = gpd.GeoSeries(gpd.points_from_xy(xy.Easting, xy.Northing), crs=26917).to_crs(4326)   # NAD83 / UTM 17N
         xy["lon"], xy["lat"] = p.x.values, p.y.values
@@ -225,13 +232,8 @@ def ns204(bounds):
     d = f"{NATIONAL}/stream_temp_ns204"
     out = f"{d}/summer_sites.csv"
     if not os.path.exists(out):
-        if not os.path.exists(f"{d}/{NS204_DAILY}"):
-            raise FileNotFoundError(f"{d}/{NS204_DAILY} (a one-time download by hand from ScienceBase's page)")
-        sites = f"{d}/NS204_Sites.csv"
-        if not os.path.exists(sites):
-            netfetch.urlretrieve(NS204 + NS204_SITES, sites + ".part", read=120, limit=600)
-            os.replace(sites + ".part", sites)
-        t = pd.read_csv(f"{d}/{NS204_DAILY}", usecols=["SiteID", "Date", "WaterTemp_c_MEAN"])
+        daily, sites = (_local(d, n_, "stream_temp_ns204") for n_ in (NS204_DAILY, "NS204_Sites.csv"))
+        t = pd.read_csv(daily, usecols=["SiteID", "Date", "WaterTemp_c_MEAN"])
         t["dt"] = pd.to_datetime(t.Date, errors="coerce")
         t = t[t.dt.dt.month.isin([7, 8]) & t.WaterTemp_c_MEAN.between(0, 40)]
         s = t.groupby("SiteID").agg(w=("WaterTemp_c_MEAN", "median"), n=("WaterTemp_c_MEAN", "size"),

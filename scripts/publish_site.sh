@@ -8,6 +8,9 @@
 #                              fine-grained token in the Mac's keychain for alexanderswann.github.io and streams, and
 #                              it expires: when the push is refused, the owner renews it and pushes once from a
 #                              terminal)
+#   PUBLISH_ONLY="or_cascades" ./publish_site.sh ...   only these maps change; every other map's folder stays exactly as
+#                              it is on the live site (a wave: a map goes out once it passes, 2026-12-24). The build
+#                              gate judges every file that changes, as always; a map it would refuse simply isn't sent
 #   docs/index.html                     the map of all areas (13_overview.py)
 #   docs/preview.jpg                    the card shown when the link is sent in iMessage etc. (15_preview.py, run by hand)
 #   docs/<area>/                        that area's 2D map, 3D map and data, creek profiles, hillshades, its build
@@ -122,6 +125,19 @@ cp -R output/lib output/icons $DEST/ || exit 1
 # the areas' big files as <name>.gz (weblib.GZ; the pages unpack them), before the lists, which then name the .gz files
 $PY scripts/weblib.py pack $DEST || exit 1
 $PY scripts/weblib.py lists $DEST || exit 1
+# >>> only the named maps (tests/test_publish_only.py runs this part)
+if [[ -n ${PUBLISH_ONLY:-} ]]; then
+  only=(${=PUBLISH_ONLY})
+  for a in $only; do [[ -d $DEST/$a ]] || { echo "STOP: PUBLISH_ONLY names $a, and there is no such map to publish"; exit 1; }; done
+  for d in $DEST/*(/N:t); do
+    [[ $d == (lib|icons) ]] || (( ${only[(Ie)$d]} )) && continue
+    rm -rf $DEST/$d
+    if git -C $SITE cat-file -e origin/gh-pages:docs/$d 2>/dev/null; then git -C $SITE checkout -q origin/gh-pages -- docs/$d || exit 1
+    else echo "NOTE: $d is not on the live site yet and stays off it"; fi
+  done
+  echo "publishing only: $only (every other map as it is on the live site)"
+fi
+# <<<
 big=$(find $DEST -type f -size +95M | head -1)
 [[ -n $big ]] && { echo "STOP: $big is over 95 MB; GitHub refuses files over 100 MB"; exit 1; }
 hid=$(find $DEST \( -name '_*' -o -name '.*' \) | head -1)
@@ -138,9 +154,7 @@ git -C $SITE diff --cached --name-only origin/gh-pages -- docs | $PY scripts/bui
 if git -C $SITE diff --cached --quiet; then
   echo "nothing new to commit in $SITE"
 else
-  git -C $SITE commit -q -m "Stream maps: all areas ($(date '+%Y-%m-%d'))
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" || exit 1
+  git -C $SITE commit -q -m "Stream maps: ${PUBLISH_ONLY:-all areas} ($(date '+%Y-%m-%d'))" || exit 1
 fi
 du -sh $DEST | awk '{print "docs/ is", $1}'
 git -C $SITE log --oneline | head -2

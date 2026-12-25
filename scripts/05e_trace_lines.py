@@ -39,7 +39,7 @@ if sys.platform.startswith("linux") and "MALLOC_ARENA_MAX" not in os.environ:
 import numpy as np, pandas as pd, geopandas as gpd, shapely, pyogrio
 from shapely.geometry import box
 from config import REGIONS, MAP_OUT, RAW_ROOT, SHARED, SHARED_DERIVED, NATIONAL, EPSG, CRS, AREA
-import lakelidar, lidarshare, lidarstore, tracelines, tracework, netfetch
+import lakelidar, lidarshare, lidarstore, tracelines, tracework, netfetch, hydropylock
 
 RULES = "tracelines v2 2026-12-01 (across-line floor, NHD basins)"   # change it to trace every reach again
 # (a newer survey over a reach traces it again by itself: the catalogue's newest survey is kept with each trace)
@@ -109,12 +109,14 @@ for i in range(len(L)):
     key.append(hashlib.sha1("|".join([RULES, src[i], ",".join(oth), ",".join(rh), ",".join(wh)]).encode())
                .hexdigest()[:20])
 key = np.array(key)
-kept_old, sv_old = {}, {}
+kept_old, sv_old, read_old = {}, {}, {}
 if os.path.exists(KEEP):
     k_ = gpd.read_file(KEEP)
     kept_old = {k: (kp, g) for k, kp, g in zip(k_.key, k_.kept, k_.geometry.values)}
     if "sv" in k_.columns:
         sv_old = dict(zip(k_.key, k_.sv.fillna("")))
+    if "sv_read" in k_.columns:                      # the survey each kept trace was actually read from (sv is the pick)
+        read_old = dict(zip(k_.key, k_.sv_read.fillna("")))
 
 # ---- lidar catalogue: each reach's newest survey (a reach is traced again when a newer survey covers it) ----
 store = lidarstore.store_ok()
@@ -129,7 +131,8 @@ if need_lidar:
         cat, why_ = lidarstore.catalog(tuple(bb.buffer(3000).to_crs(4326).total_bounds), f"{SHARED}/cache")
         if why_:
             note.append(why_)
-        top = lidarstore.newest(cat, EPSG, [corr[i].bounds for i in need_lidar])
+        top = lidarstore.newest(cat, EPSG, [corr[i].bounds for i in need_lidar],
+                                list(shapely.line_interpolate_point(L[need_lidar], 0.5, normalized=True)))
         for i, (wk, sr) in zip(need_lidar, top):
             sv[i], sv_src[i] = wk, sr
     except Exception as ex:                       # noqa: BLE001  no catalogue at all: every reach keeps its line
@@ -158,6 +161,22 @@ todo = [i for i in need_lidar if key[i] not in kept_old
 if os.environ.get("TRACE_ONLY"):            # a test: only the reaches whose sid matches (e.g. a range's "tellico:")
     import re
     todo = [i for i in todo if re.match(os.environ["TRACE_ONLY"], sc.sid.values[i])]
+# reaches whose newer point cloud could not be read last build (its tiles failed or had not all arrived: the DEM's trace
+# was kept), tried again now although their trace is kept (2026-12-21: lexington_va's s2892/s2899/s4042 stayed on
+# VA_West_Chesapeake_B1_2017 under VA_Central_D24's 2025 point cloud, whose tiles reached the store after the choice)
+PENDING = f"{SHARED_DERIVED}/pc_pending.json"
+if os.path.exists(PENDING):
+    pending = set(json.load(open(PENDING)))
+else:           # a map built before this list existed: once, every kept trace from a DEM survey is looked at (the pass below
+    # keeps those a newer point cloud or survey now covers, and writes the list of those it could not read)
+    pending = {key[i] for i in need_lidar if key[i] in kept_old and unit_year.get(sv_old.get(key[i], ""), 0) > 0}
+    if pending:
+        print(f"newer point clouds: no {os.path.basename(PENDING)} yet; the {len(pending)} reaches kept from a DEM survey "
+              f"are looked at once", flush=True)
+_td = set(todo)
+repick = [i for i in need_lidar if i not in _td and key[i] in pending and key[i] in kept_old
+          and not sv_old.get(key[i], "PC:").startswith("PC:") and not (offline or lidarstore.STORE_ONLY)
+          and not os.environ.get("TRACE_ONLY")]
 n_stale = sum(stale(i) for i in todo)
 print(f"traced before with the same inputs: {sum(key[i] in kept_old for i in range(len(L)))} ({n_stale} of them "
       f"under a newer survey now); to trace: {len(todo)}; newest survey by source: "
@@ -169,7 +188,7 @@ if todo and cat is None:
 if todo and store is None and cat is not None:
     note.append(f"the lidar store {lidarstore.STORE} is not there (the external drive unplugged?): nothing was "
                 f"downloaded or written elsewhere")
-elif todo and cat is not None and store is not None:
+elif (todo or repick) and cat is not None and store is not None:
     def windows(i):
         g = L[i]
         n_ch = max(1, int(np.ceil((g.length - P["OVERLAP"]) / (P["CHUNK"] - P["OVERLAP"]))))
@@ -194,7 +213,7 @@ elif todo and cat is not None and store is not None:
     def fetch_all(miss, t0):
         from concurrent.futures import ThreadPoolExecutor
         import threading
-        fails, got, stop, lock = [], [0], [None], threading.Lock()
+        fails, got, stop, lock, bad = [], [0], [None], threading.Lock(), []
         n_all, done_ = sum(len(b) for b in miss.values()), [0]
         def tick():                                   # a line every 500 blocks: a long download is seen to move
             with lock:
@@ -216,10 +235,17 @@ elif todo and cat is not None and store is not None:
                     got[0] += n_
             except Exception as ex:               # noqa: BLE001  a tile not downloaded: its reaches keep their line
                 fails.append(f"{os.path.basename(u)}: {str(ex)[:80]}")
+                bad.append(u)
                 if len(fails) >= 8 and got[0] == 0:
                     stop[0] = "no tile could be downloaded (network down?)"
         with ThreadPoolExecutor(6) as ex_:
             list(ex_.map(one, sorted(miss)))
+        if fails and not stop[0]:                 # a tile that failed is tried once more after the rest (a hung reader, an S3 blip)
+            again = sorted(bad)
+            fails.clear()
+            bad.clear()
+            with ThreadPoolExecutor(6) as ex_:
+                list(ex_.map(one, again))
         print(f"lidar downloaded: {got[0]} blocks in {time.time() - t0:.0f} s; {len(fails)} tiles failed"
               + (f" ({'; '.join(fails[:3])})" if fails else ""), flush=True)
         if stop[0]:
@@ -228,11 +254,13 @@ elif todo and cat is not None and store is not None:
             note.append(f"{len(fails)} lidar tiles not downloaded")
     if offline:
         note.append("offline (NET_FAIL=1): no lidar downloaded")
-    download(todo)
+    if todo:
+        download(todo)
 
 # ---- trace (reading only the store) ----
 res, raws = {}, {}      # raws: each traced reach's whole lidar path (WKB), kept in RAW
-if todo and store is not None:
+reads = {}              # the survey each reach traced now was read from (the one that read most of it)
+if (todo or repick) and store is not None:
     roads_u = roads.geometry.values
     water_u = water.values
 
@@ -246,6 +274,12 @@ if todo and store is not None:
         return out
 
     def run(idx):
+        # the trace holds ~10 GB: it alone takes the hydrology lock (hydropylock.py), not the downloads between traces
+        # (2026-12-21: the whole step held it, about 10 h on or_cascades, and every other map's 03 and 03b waited)
+        with hydropylock.exclusive("05e_trace_lines"):
+            _run(idx)
+
+    def _run(idx):
         # neighbours together (they read the same tile blocks): sorted along a 2.5 km grid, dealt in runs of 50
         mid = shapely.line_interpolate_point(L[idx], 0.5, normalized=True)
         order = np.lexsort((shapely.get_x(mid) // 2500, shapely.get_y(mid) // 2500))
@@ -272,8 +306,9 @@ if todo and store is not None:
                         print(f"NOTE: {note[-1]}", flush=True)
                         break
                     left.discard(cid)
-                    res.update({i: (kp, shapely.from_wkb(w)) for i, kp, w, _ in out})
-                    raws.update({i: rw for i, _, _, rw in out if rw is not None})
+                    res.update({i: (kp, shapely.from_wkb(w)) for i, kp, w, _, _ in out})
+                    raws.update({i: rw for i, _, _, rw, _ in out if rw is not None})
+                    reads.update({i: rd for i, _, _, _, rd in out})
                     if k % 50 == 0:
                         print(f"  {len(res) - n0}/{len(idx)} traced ({time.time() - t0:.0f} s)", flush=True)
                     k += 1
@@ -281,10 +316,12 @@ if todo and store is not None:
             tracework.init(cat.tiles, cat.units, EPSG, P)
             for c in sorted(left):
                 out = tracework.work((c, task(chunks[c])))[1]
-                res.update({i: (kp, shapely.from_wkb(w)) for i, kp, w, _ in out})
-                raws.update({i: rw for i, _, _, rw in out if rw is not None})
+                res.update({i: (kp, shapely.from_wkb(w)) for i, kp, w, _, _ in out})
+                raws.update({i: rw for i, _, _, rw, _ in out if rw is not None})
+                reads.update({i: rd for i, _, _, _, rd in out})
         print(f"traced {len(idx)} reaches in {time.time() - t0:.0f} s", flush=True)
-    run(todo)
+    if todo:
+        run(todo)
     # the 1 m product's gaps (no tile, or no ground inside its tiles): those reaches once more, with the gap fill's
     # blocks (USGS OPR and NOAA surveys) downloaded for them
     gaps = [i for i in todo if res.get(i, ("",))[0] == "no_lidar"]
@@ -326,8 +363,11 @@ if todo and store is not None:
 
 # ---- a point cloud newer than the DEM a reach was read from (2026-12-10): gridded and the reach traced again ----
 pc_sv = {}
-if todo and store is not None and cat is not None and not offline and lidarstore.pdal_ok():
-    cand = [i for i in todo if res.get(i, ("",))[0] in ("traced", "same") and unit_year.get(sv[i], 0) > 0]
+pc_left = set()                    # keys of reaches under a newer point cloud that could not be read this build
+if (todo or repick) and store is not None and cat is not None and not offline and lidarstore.pdal_ok():
+    cand_y = {i: unit_year.get(sv[i], 0) for i in todo if res.get(i, ("",))[0] in ("traced", "same")}
+    cand_y.update({i: unit_year.get(sv_old.get(key[i], ""), 0) for i in repick})
+    cand = [i for i, y in cand_y.items() if y > 0]
     if cand:
         wins, who = [], []
         for i in cand:
@@ -335,28 +375,49 @@ if todo and store is not None and cat is not None and not offline and lidarstore
                 wins.append(w); who.append(i)
         try:
             t0 = time.time()
-            cat, need = lidarstore.add_point_clouds(cat, EPSG, wins, f"{SHARED}/cache", newer_than=[unit_year[sv[i]] for i in who])
+            cat, need = lidarstore.add_point_clouds(cat, EPSG, wins, f"{SHARED}/cache", newer_than=[cand_y[i] for i in who])
             redo = sorted({who[k] for k in cat.pc_unit_of})
             miss = {u: b - lidarstore.held(u) for u, b in need.items()}
             miss = {u: b for u, b in miss.items() if b}
-            print(f"newer point clouds: {len(redo)} reaches under a point cloud {lidarstore.PC_NEWER_BY}+ years newer than their DEM; "
+            print(f"newer point clouds: {len(redo)} reaches under a point cloud {lidarstore.PC_NEWER_BY}+ years newer than their DEM"
+                  f" ({len([i for i in redo if i in repick])} of them kept from before, tried again); "
                   f"{sum(len(b) for b in miss.values())} blocks to grid ({time.time() - t0:.0f} s to plan)", flush=True)
             if redo:
                 if miss:
                     fetch_all(miss, t0)
-                before = {i: res[i] for i in redo}
+                before = {i: res.get(i) for i in redo}
                 before_raw = {i: raws.get(i) for i in redo}
+                before_read = {i: reads.get(i) for i in redo}
                 run(redo)
                 for i in redo:
                     if res.get(i, ("",))[0] not in ("traced", "same"):
-                        res[i] = before[i]                 # no ground in the point cloud there: the DEM's trace stays
+                        pc_left.add(key[i])
+                        if before[i] is None:
+                            res.pop(i, None)               # (a kept one: its earlier trace stays)
+                        else:
+                            res[i] = before[i]             # no ground in the point cloud there: the DEM's trace stays
+                        reads.pop(i, None)
+                        if before_read[i] is not None:
+                            reads[i] = before_read[i]
                         raws.pop(i, None)                  # (and its raw path: the rejected attempt's is not kept)
                         if before_raw[i] is not None:
                             raws[i] = before_raw[i]
                     else:
                         pc_sv[i] = cat.pc_unit_of[next(k for k in cat.pc_unit_of if who[k] == i)]
+                if pc_left:
+                    msg = (f"{len(pc_left)} of {len(redo)} reaches under a newer point cloud kept their DEM trace "
+                           f"(its tiles missing or without ground there); tried again next build")
+                    print(f"NOTE: {msg}", flush=True)
+                    note.append(msg)
         except Exception as ex:                           # noqa: BLE001  the DEM's traces stay
             note.append(f"newer point clouds not read ({type(ex).__name__}: {str(ex)[:80]})")
+            pc_left = set(pending)                        # (and those waiting stay waiting)
+    try:
+        os.makedirs(SHARED_DERIVED, exist_ok=True)
+        json.dump(sorted(pc_left), open(PENDING + ".tmp", "w"))
+        os.replace(PENDING + ".tmp", PENDING)
+    except OSError:
+        pass
 for i_, nm_ in pc_sv.items():
     sv[i_] = nm_
 
@@ -379,6 +440,8 @@ for i in range(len(L)):
 _len = np.array([L[i].length for i in need_lidar], float)
 lidarshare.check("05e_trace_lines", float(_len[np.array([kept[i] != "no_lidar" for i in need_lidar], bool)].sum())
                  if need_lidar else 0.0, float(_len.sum()),
+                 untraced=None if not lidarstore.STORE_ONLY else
+                 (sum(kept[i] == "no_lidar" for i in need_lidar), sum(L[i].length for i in need_lidar if kept[i] == "no_lidar")),
                  reach_m=None if not lidarstore.STORE_ONLY else float(
                      lidarstore.reach_m(cat, EPSG, [L[i] for i in need_lidar]).sum()) if cat is not None and store else 0.0)
 # a reach is remembered only when its lidar was all there (a gap or an outage is tried again next build), with its own
@@ -387,7 +450,10 @@ remember = np.flatnonzero(np.isin(kept, ["traced", "same", "short", "chunks_disa
 # with the survey it was traced from (the newest over it then); one kept from before keeps its recorded survey
 sv_keep = np.array([sv[i] if i in res or (cat is not None and key[i] in kept_old and not stale(i))
                     else sv_old.get(key[i], "") for i in range(len(L))], dtype=object)
-kp = gpd.GeoDataFrame(dict(key=key[remember], kept=kept[remember], sv=sv_keep[remember]), geometry=list(geom[remember]),
+# and the survey it was actually read from (a newest survey with no ground there leaves the older one's: sv_read != sv)
+svr_keep = np.array([(reads.get(i) or "") if i in res else read_old.get(key[i], "") for i in range(len(L))], dtype=object)
+kp = gpd.GeoDataFrame(dict(key=key[remember], kept=kept[remember], sv=sv_keep[remember], sv_read=svr_keep[remember]),
+                      geometry=list(geom[remember]),
                       crs=EPSG)
 
 # ---- crossings: where two lines would cross away from a shared end (5 m), the smaller creek keeps today's ----
@@ -415,7 +481,8 @@ for _ in range(5):
 # sv: the survey each reach was traced from ("" for none), for the age check (lidarstore.years_behind; the audit's
 # lidar_currency.py reads it too)
 out = gpd.GeoDataFrame(dict(sid=sc.sid.values, src=src, kept=kept,
-                            sv=np.where(np.isin(kept, ["traced", "same", "chunks_disagree", "no_path"]), sv_keep, "")),
+                            sv=np.where(np.isin(kept, ["traced", "same", "chunks_disagree", "no_path"]), sv_keep, ""),
+                            sv_read=np.where(np.isin(kept, ["traced", "same", "chunks_disagree", "no_path"]), svr_keep, "")),
                        geometry=list(geom), crs=EPSG)
 tmp = OUT + ".tmp.gpkg"
 out.to_file(tmp, driver="GPKG")
