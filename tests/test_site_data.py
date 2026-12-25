@@ -112,9 +112,10 @@ with tempfile.TemporaryDirectory() as t:
     real = build_stamp._only_slimmed
     only = lambda a, f: real(a, f, site=clone)
     assert only("new", sorted(three)) is True and only("live", ["export_data.json"]) is True
-    assert only("new", sorted(three | {"map.pmtiles"})) is None and only("new", ["map3d_data.js"]) is None
+    assert only("new", sorted(three | {"map.pmtiles"})) is None and only("new", []) is None
+    assert only("new", ["map3d_data.js", "map3d_layers.js"]) is True, "KEEP_OLD_DATA=1 first, the two taken off later"
     put(f"{site}/new/export_data.json.gz", weblib.gz_bytes(exportdata.make(data("A", 61), layers("A"))))
-    assert only("new", sorted(three)) is False
+    assert only("new", sorted(three)) is False and only("new", ["map3d_data.js", "map3d_layers.js"]) is False
     # what the gate says of the same two maps (its git calls on this clone; output/, the stamps and the checks from nowhere)
     said = {}
     keepers = {k: getattr(build_stamp, k) for k in ("ROOT", "_only_slimmed", "load", "_checks_status", "code_state", "_area_boxes")}

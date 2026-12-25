@@ -327,10 +327,10 @@ EXPORT, WHOLE = "export_data.json", {"map3d_data.js", "map3d_layers.js"}     # e
 
 def _only_slimmed(area, files, site=f"{ROOT}/publish/streams-site"):
     """True where this publish does nothing to a map but put export_data.json in place of its whole data files
-    (weblib.slim), and that file is, byte for byte, what the live site's own two give: the map stays as it was
-    published, so nothing in output/ is judged for it. False where the export file is not that. None: not such a
-    change."""
-    if not {EXPORT} <= set(files) <= {EXPORT} | WHOLE:
+    (weblib.slim), or beside them (KEEP_OLD_DATA=1), or take the two off later, and that file is, byte for byte, what the
+    live site's own two give: the map stays as it was published, so nothing in output/ is judged for it. False where the
+    export file is not that. None: not such a change."""
+    if not files or not set(files) <= {EXPORT} | WHOLE:
         return None
     import gzip
     import exportdata
@@ -374,15 +374,14 @@ def gate(paths):
     statuses = _checks_status()
     for area, files in sorted(by_area.items()):
         out = f"{ROOT}/output/{area}"
-        if EXPORT in files:
-            slimmed = _only_slimmed(area, files)
-            if slimmed:
+        if EXPORT in files or WHOLE & set(files):
+            if _only_slimmed(area, files):
                 notes.append(f"{area}: the map as it is on the live site, its whole data files replaced by {EXPORT}, made "
                              f"from those very files")
                 continue
             # else it was made from output/'s two data files (weblib.pack; it names their sha1): a change in it is a
             # change in them, which the site no longer has to show
-            files = files + sorted(WHOLE - set(files))
+            files = files + (sorted(WHOLE - set(files)) if EXPORT in files else [])
         runs = load(area)["runs"]
         # only the boxes the area has now: a box dropped from config.py (an area re-laid in new boxes, as Lexington's
         # oval on 2026-12-01) keeps its last runs in the stamp, from older code, but none of its files reach the map
