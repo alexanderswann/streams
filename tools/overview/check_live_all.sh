@@ -13,7 +13,7 @@ one() {
 }
 files=(index.html)
 for a in $AREAS; do
-  for f in stream_map.html stream_map_3d.html map3d_data.js map3d_data.js.gz map.pmtiles; do [[ -f $a/$f ]] && files+=($a/$f); done
+  for f in stream_map.html stream_map_3d.html map3d_data.js map3d_data.js.gz export_data.json.gz map.pmtiles; do [[ -f $a/$f ]] && files+=($a/$f); done
 done
 for f in $files; do one $f &
   while (( $(jobs -r | wc -l) >= 5 )); do sleep 0.3; done

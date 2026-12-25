@@ -1,9 +1,11 @@
 // "Export for Gaia GPS / onX" (offline-plan.md P5; the user, 2026-11-30: "GPX/KML for Gaia/onX (Recommended)"). offline.js
 // loads this file on the first tap on its row under "Backups for other apps" and calls StreamsExport.open(ctx) (ctx: the
 // map, the area, its label, the site's root, the view's bounds, whether there is a connection, a line under the panel).
-// It makes the files in the browser from the map's own published data: <area>/map3d_data.js.gz (the streams and the
-// trailheads and parking) and map3d_layers.js.gz (the waterfalls and swimming holes). They are fetched and unpacked here,
-// never run (they would replace the page's MAP3D), and only the features wanted are parsed, one at a time.
+// It makes the files in the browser from the map's own published data: <area>/export_data.json.gz (scripts/exportdata.py,
+// made at publish: the reaches scoring 45 or more, the named trailheads and parking, the waterfalls and swimming holes,
+// with what this file reads of them). Where a map has none (output/ opened from this Mac, a map published before
+// 2026-12-25) it reads the whole data files that one is made from, map3d_data.js and map3d_layers.js: fetched and
+// unpacked here, never run (they would replace the page's MAP3D), only the features wanted parsed, one at a time.
 //  - Creeks: the reaches with a fish score at or above the floor chosen (55 by default, the maps' "best remote trout
 //    water"), one track (GPX) or placemark (KML, coloured as the map colours fish scores) per creek: its name and basin
 //    as the popups give them ("Unnamed creek (<basin's creek>)" for unnamed reaches), its scores and length, and the
@@ -44,7 +46,7 @@
     });
     return new TextDecoder().decode(window.StreamsInflate.gunzip(buf));
   }
-  async function fetchText(url) {
+  async function fetchText(url, maybe) {       // maybe: null where the site has no such file (404), not an error
     let r = null;
     try { r = await fetch(url + ".gz"); } catch (e) { r = null; }
     if (r && r.ok) {
@@ -52,6 +54,7 @@
       return buf[0] === 0x1f && buf[1] === 0x8b ? gunzip(buf) : new TextDecoder().decode(buf);
     }
     const p = await fetch(url);
+    if (maybe && p.status === 404) return null;
     if (!p.ok) throw new Error(p.status + " for " + url.replace(/^.*\//, ""));
     return p.text();
   }
@@ -115,6 +118,37 @@
     return m ? +m[1] : null;
   }
 
+  // ---- export_data.json (scripts/exportdata.py has the format, and read(), this function in Python) ----
+  const DIGIT = {};
+  "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_".split("").forEach((c, i) => { DIGIT[c] = i; });
+  function unpack(d) {                          // {streams, parking, falls}: features as the data files have them
+    const props = Array.from({length: d.n}, () => ({})), lines = d.n ? d.lines.split(",") : [];
+    for (const k of Object.keys(d.cols)) {
+      const c = d.cols[k], at = Array.isArray(c) ? i => c[i] : i => c.u[c.i[i]];
+      for (let i = 0; i < d.n; i++) { const v = at(i); if (v != null) props[i][k] = v; }
+    }
+    let px = 0, py = 0;                         // the first point of the line before
+    const line = t => {
+      const out = [];
+      let x = px, y = py, v = 0, sh = 0, dy = null;
+      for (let i = 0; i < t.length; i++) {
+        const c = DIGIT[t[i]];
+        v |= (c & 31) << sh; sh += 5;
+        if (c >= 32) continue;
+        const n = v & 1 ? ~(v >> 1) : v >> 1;
+        v = sh = 0;
+        if (dy === null) { dy = n; continue; }
+        y += dy; x += n; dy = null;
+        if (!out.length) { px = x; py = y; }
+        out.push([x / 1e5, y / 1e5]);
+      }
+      return out;
+    };
+    const streams = lines.map((t, i) => ({type: "Feature", properties: props[i], geometry:
+      {type: "MultiLineString", coordinates: d.raw[i] || (t ? t.split(".").map(line) : [])}}));
+    return {streams, parking: d.parking, falls: d.falls};
+  }
+
   // ---- what goes in ----
   const lineOf = g => g && g.type === "LineString" ? [g.coordinates] : g && g.type === "MultiLineString" ? g.coordinates : [];
   const inside = (b, x, y) => !b || (y >= b[0][0] && y <= b[1][0] && x >= b[0][1] && x <= b[1][1]);
@@ -141,14 +175,21 @@
     const base = ctx.root + ctx.area + "/", b = o.view, min = o.min;
     step("Loading the map's data…");
     let reaches, parking = [], falls = [];
-    {
+    const own = await fetchText(base + "export_data.json", true), d = own && JSON.parse(own);
+    if (d && d.min <= min) {
+      step("Picking the creeks…");
+      const u = unpack(d);
+      reaches = u.streams.filter(f => (f.properties.fs || 0) >= min && touches(b, lineOf(f.geometry)));
+      if (o.park) parking = u.parking.filter(f => val(f.properties.n) && inside(b, ...f.geometry.coordinates));
+      if (o.falls) falls = u.falls.filter(f => inside(b, ...f.geometry.coordinates));
+    } else {                                    // the whole data files
       const s = await fetchText(base + "map3d_data.js");
       step("Picking the creeks…");
       const sec = sections(s, ["streams", "parking"]);
       reaches = features(s, sec.streams, (s, a, e) => (fsOf(s, a, e) || 0) >= min).filter(f => touches(b, lineOf(f.geometry)));
       if (o.park) parking = features(s, sec.parking).filter(f => val(f.properties.n) && f.geometry && inside(b, ...f.geometry.coordinates));
     }
-    if (o.falls) {
+    if (o.falls && !(d && d.min <= min)) {
       step("Loading the waterfalls…");
       const s = await fetchText(base + "map3d_layers.js");
       falls = features(s, sections(s, ["falls"]).falls).filter(f => f.geometry && inside(b, ...f.geometry.coordinates));

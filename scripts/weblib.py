@@ -24,10 +24,16 @@ web app's manifest and its icons: on an iPhone, Safari's Add to Home Screen make
                       replaced by <name>.gz, the very bytes gzip-compressed (2026-11-25: they came to 663 MB of the
                       site's 717, 116 MB compressed; GitHub Pages' limit is 1 GB, and a phone keeps what it saves). The
                       pages fetch and unpack them with lib/streams/load.js; output/ keeps them plain, for the pages
-                      opened from disk and for the checks. Run before lists(), which then lists the .gz files
-Run as a script:  weblib.py lists <site dir>  |  weblib.py install <dir>  |  weblib.py pack <site dir>
+                      opened from disk and for the checks. Run before lists(), which then lists the .gz files. The two
+                      whole data files the pages stopped reading with the tiles, map3d_data.js and map3d_layers.js, go
+                      off the site: export_data.json holds what the export reads of them (slim(), 2026-12-25: 210 MB of
+                      the site's 922 became 33)
+  prune(site, keep)   the whole data files kept for the audits (pack's second folder) that no map on the site has now
+Run as a script:  weblib.py lists <site dir>  |  install <dir>  |  pack <site dir> [<keep dir>]  |  prune <site dir> <keep dir>
 """
-import concurrent.futures, hashlib, json, os, re, shutil, struct, sys, zlib
+import concurrent.futures, hashlib, json, os, re, shutil, struct, sys, time, zlib
+
+import exportdata      # export_data.json, what the site keeps of an area's whole data files
 
 WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 # the CDN addresses the pages used until 2026-11-24 -> their copies in lib/ (same versions; MapLibre was "@5", which
@@ -97,7 +103,7 @@ def head(up):
 # tiles.py map3d_core.js and index.js (the tile pages: map3d.html, lib/streams/map_tiles.js) and names.js (the
 # search, map_search.js).
 GZ = ("map3d_data.js", "stream_map.js", "map3d_layers.js", "routes_data.js", "profiles_data.js", "land_data.js",
-      "parcels_data.js", "coverage_data.js", "map3d_core.js", "index.js", "land_core.js", "names.js")
+      "parcels_data.js", "coverage_data.js", "map3d_core.js", "index.js", "land_core.js", "names.js", exportdata.FILE)
 # and 12_profiles.py's profiles_index.js and profiles_<range>.js (profilefiles.py; profiles_data.js until 2026-12-01)
 GZ_PAT = re.compile(r"^profiles_[a-z0-9_]+\.js$")
 packed = lambda name: name in GZ or bool(GZ_PAT.match(name))
@@ -127,11 +133,57 @@ def _pack_one(path):
     return os.path.basename(path), len(data), len(z)
 
 
+def slim(folder, keep=None, leave=False):
+    """An area folder's whole data files, map3d_data.js and map3d_layers.js (plain, or .gz as on the site), replaced by
+    export_data.json, which holds what the site still reads of them (exportdata.py: the export's code). keep: a folder
+    that gets the two as <sha1 of the plain file>.<name>.gz, where the audits find the data of a published map
+    (audit/scripts/sitefile.py). leave: export_data.json is written and the two stay. Returns the bytes taken off, None
+    where the folder has no such files."""
+    data = {n: exportdata.data_file(folder, n) for n in exportdata.SOURCES}
+    if data[exportdata.SOURCES[0]] is None:
+        return None
+    with open(os.path.join(folder, exportdata.FILE), "wb") as f:
+        f.write(exportdata.make(*data.values()))
+    off = 0
+    for n, b in data.items():
+        if b is None or leave:
+            continue
+        to = os.path.join(keep, f"{hashlib.sha1(b).hexdigest()}.{n}.gz") if keep else None
+        if to and not os.path.exists(to):
+            os.makedirs(keep, exist_ok=True)
+            with open(to + ".part", "wb") as f:
+                f.write(gz_bytes(b))
+            os.replace(to + ".part", to)
+        elif to:
+            os.utime(to)                              # in use (prune)
+        for p in (os.path.join(folder, n), os.path.join(folder, n + ".gz")):
+            if os.path.exists(p):
+                off += os.path.getsize(p)
+                os.remove(p)
+    return off
+
+
+def prune(site, keep, days=30):
+    """The kept data files (slim's keep folder) that no map of the site names any more, once they are `days` old."""
+    used = {f"{h}.{n}.gz" for k in os.listdir(site) for n, h in
+            (exportdata.made_of(os.path.join(site, k, exportdata.FILE)) or {}).items()}
+    old = [f for f in (os.listdir(keep) if os.path.isdir(keep) else []) if f not in used and
+           re.match(r"[0-9a-f]{40}\.map3d_\w+\.js\.gz(\.part)?$", f) and
+           time.time() - os.path.getmtime(os.path.join(keep, f)) > days * 86400]
+    for f in old:
+        os.remove(os.path.join(keep, f))
+    print(f"kept data files of published maps: {len(used)} in use, {len(old)} old ones removed")
+    return old
+
+
 _SRC = re.compile(r"""<script\b[^>]*?\bsrc\s*=\s*["']([^"']+)["']""", re.I)
 
 
-def pack(site):
-    """Every GZ file of each area folder of a copy of the site replaced by <name>.gz; a summary per kind of file. Stops
+def pack(site, keep=None):
+    """Each area folder's whole data files replaced by export_data.json (slim, above), then every GZ file of the folder
+    by <name>.gz; a summary per kind of file. A folder packed before is left as it is. Two settings in the environment:
+    SLIM_LIVE=1 slims the folders packed before too; KEEP_OLD_DATA=1 leaves the whole files on the site beside
+    export_data.json, for pages opened before the publish that brings it. Stops
     (SystemExit, nothing packed) if a page there loads one of them with a plain <script src>: a page from before
     2026-11-25, which would find no file on the site (06_map.py rebuilds it)."""
     areas = [k for k in sorted(os.listdir(site)) if os.path.isfile(os.path.join(site, k, "stream_map.html"))]
@@ -144,6 +196,10 @@ def pack(site):
                     raise SystemExit(f"weblib.pack: {k}/{f} loads {', '.join(old)} with a <script> tag, so the site would "
                                      f"have nothing for it once packed: a page from before 2026-11-25; rebuild "
                                      f"{'the map step (06_map.py)' if f.startswith('stream_map') else 'it from scripts/' + f}")
+    for k in areas:                                       # one at a time: Lexington's data is 200 MB of text
+        folder = os.path.join(site, k)
+        if os.path.exists(os.path.join(folder, exportdata.SOURCES[0])) or os.environ.get("SLIM_LIVE") == "1":
+            slim(folder, keep, leave=os.environ.get("KEEP_OLD_DATA") == "1")
     paths = [os.path.join(site, k, f) for k in areas for f in sorted(os.listdir(os.path.join(site, k)))
              if packed(f) and os.path.isfile(os.path.join(site, k, f))]
     with concurrent.futures.ThreadPoolExecutor(4) as ex:   # zlib lets go of the GIL while it compresses
@@ -236,11 +292,11 @@ def _files(top, rel_to):
     return out
 
 
-# An area's files the pages don't read since the tiles (2026-11-30: tiles.py has their contents in map.pmtiles,
-# detail.pmtiles, land.pmtiles, map3d_core.js and land_core.js): the site keeps the first three (the maps' data files,
-# credits.py; the audits read them on the live site) and not the land two, but a phone saving the area for offline use
-# saves none of them where a folder has them (output/)
-DATA_ONLY = {f + gz for f in ("map3d_data.js", "map3d_layers.js", "routes_data.js", "land_data.js", "parcels_data.js")
+# An area's files a saved map doesn't need: those the pages don't read since the tiles (2026-11-30: tiles.py has their
+# contents in map.pmtiles, detail.pmtiles, land.pmtiles, map3d_core.js and land_core.js), of which the site keeps
+# routes_data.js alone since 2026-12-25 (slim, above), and export_data.json, read only by "Export for Gaia GPS / onX",
+# which needs a connection. A phone saving the area for offline use saves none of them where a folder has them
+DATA_ONLY = {f + gz for f in (exportdata.FILE, "map3d_data.js", "map3d_layers.js", "routes_data.js", "land_data.js", "parcels_data.js")
              for gz in ("", ".gz")}
 
 
@@ -283,6 +339,9 @@ if __name__ == "__main__":
     elif cmd == "install" and where:
         print(f"weblib.py install: {install(where)} files written in {where}")
     elif cmd == "pack" and where:
-        pack(where)
+        pack(where, *sys.argv[3:4])
+    elif cmd == "prune" and where and len(sys.argv) == 4:
+        prune(where, sys.argv[3])
     else:
-        raise SystemExit("usage: weblib.py lists <site dir> | install <dir> | pack <site dir>")
+        raise SystemExit("usage: weblib.py lists <site dir> | install <dir> | pack <site dir> [<folder for the whole data "
+                         "files>] | prune <site dir> <that folder>")
