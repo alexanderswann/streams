@@ -3855,17 +3855,39 @@ TWRA_TROUT_PDFS = ("trout/Trout-Stocking-Schedule-Complete", "trout/Coldwater-Tr
                    "trout/Trout_Stocking-Report")
 
 
-def _arc_all(url, fields="*", **params):
-    """Every feature's attributes of an ArcGIS layer or table, no area filter (small statewide layers), paged."""
+class _ArcRefused(netfetch.FetchError):
+    """A layer that answers with an ArcGIS error (sent as HTTP 200); `rows` holds the pages read before it."""
+    rows = ()
+
+
+def _arc_rows(url, fields="*", **params):
+    """Every feature's attributes of an ArcGIS layer or table, no area filter, paged, straight from the server."""
     out, off = [], 0
     while True:
         r = netfetch.fetch("GET", f"{url}/query", params=dict(where="1=1", outFields=fields, returnGeometry="false", f="json",
                                                               resultOffset=off, resultRecordCount=1000, **params), headers=UA, timeout=90).json()
+        if "features" not in r and r.get("error"):
+            e = _ArcRefused(f"{url}: {str(r['error'])[:120]}")
+            e.rows = out
+            raise e
         fs = [f["attributes"] for f in r.get("features", [])]
         out += fs
         if not r.get("exceededTransferLimit") or not fs:
             return out
         off += len(fs)
+
+
+def _arc_all(url, fields="*", **params):
+    """Every feature's attributes of an ArcGIS layer or table, no area filter (small statewide layers), paged. The last
+    whole read is kept (netfetch.last_good) and used, with a dated NOTE, when the server doesn't answer: until
+    2026-12-24 these layers kept no copy, so with anrmaps.vermont.gov out of reach 11_context stopped central_vt's
+    build although every other source had one. A layer that answers with an error and has no copy gives the rows read
+    before it (none, for a layer that can't be queried), as before."""
+    try:
+        return netfetch.last_good(f"arc-{netfetch.key(url, fields, params)}", lambda: _arc_rows(url, fields, **params),
+                                  "/".join(url.split("/services/")[-1].split("/")[-3:]))
+    except _ArcRefused as e:
+        return list(e.rows)
 
 
 def _tn_json(name, key, what, days):
@@ -4607,8 +4629,13 @@ def _gen_layers(url):
     """The layers and tables of an ArcGIS service (or the one layer a layer URL names)."""
     if re.search(r"/(?:Feature|Map)Server/\d+/?$", url):
         return [url.rstrip("/")]
-    r = netfetch.fetch("GET", url, params={"f": "json"}, headers=UA, timeout=90).json()
-    return [f"{url.rstrip('/')}/{x['id']}" for x in r.get("layers", []) + r.get("tables", [])]
+    def ids():
+        r = netfetch.fetch("GET", url, params={"f": "json"}, headers=UA, timeout=90).json()
+        if r.get("error") and "layers" not in r:
+            raise netfetch.FetchError(f"{url}: {str(r['error'])[:120]}")
+        return [x["id"] for x in r.get("layers", []) + r.get("tables", [])]
+    return [f"{url.rstrip('/')}/{i}" for i in netfetch.last_good(f"arc-layers-{netfetch.key(url)}", ids,
+                                                                "/".join(url.rstrip("/").split("/")[-2:]) + " (its layers)")]
 
 
 def _gen_arcgis(state, url, source, program="layer row", year=None, cap=30000):
@@ -4742,7 +4769,7 @@ def _epoch_day(v):
 
 def _gen_big_layer(url, key, what, days, mapper):
     """A big ArcGIS table (tens of thousands of rows) paged once and kept as one file, then mapped to stock_events."""
-    rows = (_kept(key, lambda: {"rows": _arc_all(url)}, what, days) or {}).get("rows", [])
+    rows = (_kept(key, lambda: {"rows": _arc_rows(url)}, what, days) or {}).get("rows", [])
     for r in rows:
         mapper(r)
 
