@@ -44,6 +44,8 @@ DRIVE = "/Volumes/Extreme/Claude/Fishing"            # the Mac's external drive
 DAYS = 180
 PAUSE = 1.0
 BATCH = 500
+HEAVY = 300_000         # bytes a feature: shapes this big are kept at 36 ft (322 fish stocks of Washington's were 370 MB)
+THIN = dict(maxAllowableOffset=0.0001, geometryPrecision=6)          # 36 ft
 PER_BOX = 20_000
 PER_LAYER = 60_000
 LAYERS_ALL = 4
@@ -294,7 +296,7 @@ def read_layer(lurl, bbox, room):
         return _table(lurl, info, room)
     ids = _ids(lurl, dict(where="1=1", returnIdsOnly="true"), bbox if info.get("geometryType") else None, room)
     step = most = min(BATCH, int(info.get("maxRecordCount") or BATCH))
-    feats, i, fmt, want, looked, simple = [], 0, "geojson", "*", False, {}
+    feats, i, fmt, want, looked, simple, thin, size = [], 0, "geojson", "*", False, {}, {}, [0]
 
     def ask(n, **p):
         """(the answer's features or None, why). An error that comes at once is asked again, twice: some servers fail one
@@ -302,8 +304,9 @@ def read_layer(lurl, bbox, room):
         for _ in range(3):
             t = time.time()
             try:
-                j = _ask(f"{lurl}/query", dict(dict(objectIds=",".join(map(str, ids[i:i + n])), outFields=want,
-                                                    outSR=4326, f=fmt), **p), post=True).json()
+                a = _ask(f"{lurl}/query", dict(dict(objectIds=",".join(map(str, ids[i:i + n])), outFields=want,
+                                                    outSR=4326, f=fmt), **p), post=True)
+                j, size[0] = a.json(), len(a.content) / n
             except (ValueError, OSError) as e:       # (no JSON, or an error page: a smaller request may do)
                 return None, str(e)
             if "features" in j:
@@ -312,7 +315,7 @@ def read_layer(lurl, bbox, room):
                 break
         return None, str(j)[:120]
     while i < len(ids):
-        got, err = ask(step, **simple)
+        got, err = ask(step, **{**thin, **simple})
         if got is None:
             if fmt == "geojson":
                 fmt = "json"          # an old server without GeoJSON: its Esri JSON is kept as it comes
@@ -331,10 +334,14 @@ def read_layer(lurl, bbox, room):
                     fmt = fmt if feats else "geojson"       # (it wasn't the format)
                     print(f"  read without {', '.join(lost)} (the server can't send them)  {lurl}", flush=True)
                     continue
-            if not simple:            # 36 ft
-                simple = dict(maxAllowableOffset=0.0001, geometryPrecision=6)
+            if not simple and not thin:
+                simple = THIN
                 continue
             raise OSError(f"no usable answer: {err}")
+        if size[0] > HEAVY and not thin and not simple:
+            thin = THIN
+            print(f"  shapes of {size[0] / 1e6:.1f} MB each: the layer is kept at 36 ft  {lurl}", flush=True)
+            continue
         if simple:
             print(f"  object {ids[i]}: its shape simplified to 36 ft (the server can't send it whole)  {lurl}", flush=True)
         feats += got
@@ -595,12 +602,16 @@ def run(retry=False, only=()):
             with _lock:
                 c.execute("delete from result where id=? and area in (%s)" % ",".join("?" * (len(want) + 1)),
                           (s["id"], "", *want))
+                c.executemany("insert into result values (?,?,?,?,?,?,?,?)",      # (what a run that is stopped leaves)
+                              [(s["id"], s["inv_row"], a, "(being read)", "failed", 0, "the run was stopped: Connection",
+                                dt.date.today().isoformat()) for a in want])
                 c.commit()
             try:
                 one_source(c, s, want, big)
             except Exception as e:       # noqa: BLE001 (one source never stops the rest)
                 _say(c, s, "", s["url"], "failed", note=str(e))
             with _lock:
+                c.execute("delete from result where id=? and layer='(being read)'", (s["id"],))
                 for a in want:
                     said = c.execute("select outcome, note from result where id=? and area in (?, '')",
                                      (s["id"], a)).fetchall()

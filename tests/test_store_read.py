@@ -14,6 +14,7 @@ asked = []
 class R:
     def __init__(self, js, code=200):
         self.js, self.status_code, self.text, self.ok = js, code, json.dumps(js), code < 400
+        self.content = self.text.encode()
 
     def json(self):
         if self.js is None:
@@ -38,6 +39,7 @@ SERVICES = {                                # service address -> (its JSON, {lay
     "https://a/rest/services/Drawn/MapServer": (dict(layers=[dict(id=0, name="Tunnels")], tables=None,
                                                      capabilities="Map,TilesOnly"), {0: "drawn"}),
     "https://a/rest/services/Moody/MapServer": (dict(layers=[dict(id=0, name="Crossings")]), {0: "moody"}),
+    "https://a/rest/services/Stocks/MapServer": (dict(layers=[dict(id=1, name="Stocks")]), {1: "heavy"}),
     "https://a/rest/services/Winter/MapServer": (dict(layers=[dict(id=i, name=n) for i, n in enumerate(
         ("impassable", "icy", "snowpacked", "slush", "wet"))]), {i: "" for i in range(5)}),
 }
@@ -85,7 +87,9 @@ def server(method, url, d):
         return R(None, 500)
     names = [f["name"] for f in F if "*" in want or f["name"] in want]
     return R(dict(type="FeatureCollection", features=[dict(type="Feature", id=i, properties={k: i for k in names},
-                                                           simple="maxAllowableOffset" in d) for i in ids]))
+                                                           simple="maxAllowableOffset" in d,
+                                                           shape="." * (350_000 if bad == "heavy" and "maxAllowableOffset" not in d else 0))
+                                                      for i in ids]))
 
 
 def request(method, url, params=None, data=None, **kw):
@@ -115,6 +119,8 @@ fe = read(A + "Field/FeatureServer/1")                                          
 assert ids(fe) == list(range(100)) and set(fe[0]["properties"]) == {"OBJECTID", "NAME", "KM"}, fe[0]
 fe = read(A + "Shape/MapServer/8")                                              # one shape simplified, the others whole
 assert ids(fe) == list(range(100)) and [f["id"] for f in fe if f["simple"]] == [41], [f["id"] for f in fe if f["simple"]]
+fe = read(A + "Stocks/MapServer/1")                                             # huge shapes: all of them at 36 ft
+assert ids(fe) == list(range(100)) and all(f["simple"] for f in fe) and len(asked) < 9, len(asked)
 fe = read(A + "Moody/MapServer/0")                                              # asked again as it is: nothing cut or simplified
 assert ids(fe) == list(range(100)) and not any(f["simple"] for f in fe) and len(asked) <= 14, len(asked)
 assert len(read(A + "Table/MapServer/7")) == 77
@@ -162,5 +168,15 @@ with tempfile.TemporaryDirectory() as d:
     assert [x[1:3] for x in said("late")] == [("read", 100)] * 2 and all("Late" in u for u in asked), (said("late"), asked)
     asked.clear(), store.run(retry=True)                    # only what still fails
     assert asked and all("down" in u for u in asked), asked
+    one = store.one_source
+    store.one_source = lambda *a: sys.exit("stopped")       # a run that is stopped: what it was reading is still on the list
+    try:
+        store.run(retry=True)
+    except SystemExit:
+        pass
+    store.one_source = one
+    assert said("down") and {x[1] for x in said("down")} == {"failed"}, said("down")
+    asked.clear(), store.run(retry=True)
+    assert asked and [x[1] for x in said("down")] == ["failed"] and "stopped" not in said("down")[0][3], said("down")
     store.csv.DictReader = reader
 print("test_store_read OK")
