@@ -721,6 +721,18 @@ def _filled(d):
     return int(d is not None and d != "")
 
 
+def _held(path):
+    """How many values a kept copy holds; 0 without one, or for one over 3 MB (reading those again takes longer than
+    the check is worth, and an empty answer in their place shows on the map's checks)."""
+    try:
+        if os.path.getsize(path) > 3e6:
+            return 0
+        with gzip.open(path, "rt") as f:
+            return _filled(json.load(f)["data"])
+    except (OSError, EOFError, ValueError, KeyError, TypeError):
+        return 0
+
+
 def last_good(name, fetch, what, also=(), grows=False):
     """fetch()'s result, saved as `name`'s last good copy; when fetch() fails, that copy (see the module's docstring),
     or else the first there of the copies under the older names `also`. A Partial answer is used and not saved.
@@ -733,12 +745,8 @@ def last_good(name, fetch, what, also=(), grows=False):
     _copy_stack().append(any(os.path.exists(p) for p in olds))
     try:
         data = fetch()
-        if grows and os.path.exists(path) and not isinstance(data, Partial):
-            try:
-                with gzip.open(path, "rt") as f:
-                    had = _filled(json.load(f)["data"])
-            except (OSError, ValueError, KeyError):
-                had = 0
+        had = _held(path) if not isinstance(data, Partial) else 0
+        if grows:
             if _filled(data) < had / 2:
                 wait(GROWS_PAUSE)
                 data = fetch()
@@ -767,6 +775,13 @@ def last_good(name, fetch, what, also=(), grows=False):
         return old["data"]
     finally:
         _copy_stack().pop()
+    if had >= 20 and _filled(data) < had / 2 and not grows:      # it may be so (fires out, a list replaced): taken, but said
+        note(f"{what}: the answer holds {_filled(data):,} values, the copy before it {had:,}; taken, and that copy kept "
+             f"as {name}.fuller.json.gz")
+        try:
+            os.replace(path, f"{_dir()}/{name}.fuller.json.gz")
+        except OSError:
+            pass
     tmp = f"{path}.{os.getpid()}.tmp"
     try:                               # (a copy that can't be written never stops the step that fetched it)
         with gzip.open(tmp, "wt", compresslevel=3) as f:
