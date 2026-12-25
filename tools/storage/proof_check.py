@@ -7,7 +7,9 @@ convert_grids.py and scripts/nhdtrim.py ran on that data (README.md in this fold
 compared with tools/worker/compare_builds.py (data/derived/<area> and output/<area>): the same bytes, or the same
 content in other bytes (grid cells bit for bit, GeoPackage features, table rows). The storage changes are lossless, so
 nothing may differ: no float tolerance is allowed. Exit 0 only when every area passes, with 0 mi of lines gone or new
-and no fish-score move. One report per area and SUMMARY.md go to --out (default: ./proof_<A>_vs_<B>).
+and no fish-score move, and with every file built on both sides: a file neither build made ("NOT BUILT") proves
+nothing about the change, so an area that has one doesn't pass (2026-12-24). One report per area and SUMMARY.md go to
+--out (default: ./proof_<A>_vs_<B>).
 """
 import contextlib, io, os, re, sys
 
@@ -46,18 +48,20 @@ for a in areas:
     t = buf.getvalue()
     open(os.path.join(out, f"{a}.txt"), "w").write(t)
     m = re.search(r"files: (\d+) the same bytes, (\d+) the same content.*?, (\d+) different, (\d+) only in A, (\d+) only in B", t)
-    far = re.findall(r"farther than 3 ft from [AB]'s: ([\d.]+) mi", t)
+    far = re.findall(r"from [AB]'s: ([\d.]+) mi", t)      # A's lines from B's, and B's from A's
     fish = re.search(r"fish score moves: any (\d+)", t)
     lines_ok = all(float(x) == 0 for x in far) if far else "no streams_drawn" not in t
     fish_n = int(fish.group(1)) if fish else 0
-    ok = rc == 0 and lines_ok and fish_n == 0
+    left = re.search(r"NOT BUILT: (\d+)", t)
+    left = int(left.group(1)) if left else 0
+    ok = rc == 0 and lines_ok and fish_n == 0 and left == 0
     bad += not ok
     f = m.groups() if m else ("?",) * 5
-    rows.append(f"| {a} | {'PASS' if ok else 'FAIL'} | {f[0]} | {f[1]} | {f[2]} | {f[3]} / {f[4]} | "
+    rows.append(f"| {a} | {'PASS' if ok else 'FAIL'} | {f[0]} | {f[1]} | {f[2]} | {f[3]} / {f[4]} | {left} | "
                 f"{' / '.join(far) if far else '-'} | {fish_n} |")
     print(rows[-1], flush=True)
-head = ("| map | result | same bytes | same content | different | only A / only B | lines off by 3 ft+ (mi, A / B) "
-        "| fish moves |\n|---|---|---|---|---|---|---|---|")
+head = ("| map | result | same bytes | same content | different | only A / only B | not built "
+        "| lines off by 3 ft+ (mi, A / B) | fish moves |\n|---|---|---|---|---|---|---|---|---|")
 summary = (f"# Smaller storage proof: {ra} (A) vs {rb} (B)\n\n{head}\n" + "\n".join(rows) +
            f"\n\n{len(areas) - bad} of {len(areas)} maps pass.\n")
 open(os.path.join(out, "SUMMARY.md"), "w").write(summary)
