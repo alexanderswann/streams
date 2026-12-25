@@ -36,7 +36,7 @@ if not hasattr(np, "in1d"):  # pysheds still calls np.in1d, removed in NumPy 2.4
 from pysheds.grid import Grid
 from pysheds.sview import Raster
 from config import *
-import flatlines, nhdcarve
+import flatlines, nhdcarve, storage
 
 HALO = 5000          # m of each neighbouring box's terrain conditioned along with this box
 FLAT_EPS = 1e-9      # m of rise a cell across a flat; 4 km of flat is 0.4 mm, under any step in the DEM
@@ -101,12 +101,16 @@ del chan
 print(f"{REGION}: {n_cut:,} cells of the box cut along NHD's channel")
 with rasterio.open(f"{RAW}/dem_10m.tif") as src:
     prof = src.profile
+for k in ("predictor", "zstd_level", "blockxsize", "blockysize"):
+    prof.pop(k, None)
 prof.update(compress="deflate", tiled=True, nodata=None)
 def save(name, arr, dtype, **kw):
     with rasterio.open(f"{DERIVED}/{name}.tif", "w", **dict(prof, dtype=dtype, **kw)) as dst:
         dst.write(np.asarray(arr).astype(dtype), 1)
-save("dem_cond", np.asarray(inflated)[core], "float64", predictor=1)
-save("dem_filled", np.asarray(flooded)[core], "float32")
+# dem_cond stays float64 and dem_filled float32; both stored with ZSTD + the floating-point predictor, lossless and
+# about 30 % smaller (storage.py). fill_depth, mostly zeros, gains nothing from it and stays deflate.
+save("dem_cond", np.asarray(inflated)[core], "float64", **storage.smooth_float("float64"))
+save("dem_filled", np.asarray(flooded)[core], "float32", **storage.smooth_float("float32"))
 save("fill_depth", (np.asarray(flooded) - np.asarray(dem))[core], "float32")
 os.remove(tmp)
 print(f"{REGION}: conditioned {grid.shape[1]} x {grid.shape[0]} cells ({halo_share:.0%} of them halo), kept {bw} x {bh}")

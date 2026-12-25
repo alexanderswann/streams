@@ -1,6 +1,6 @@
 """Download a 10 m USGS 3DEP DEM for the study area, tiled, and mosaic it."""
 import os, time, requests, numpy as np, rasterio
-import netfetch
+import netfetch, storage
 from rasterio.merge import merge
 from config import *
 
@@ -35,15 +35,16 @@ for x0 in range(XMIN, XMAX, step):
                 netfetch.wait(20 * (attempt + 1), URL)
         else:
             raise SystemExit(f"3DEP download failed for tile {x0},{y0} after 6 tries; run again to resume")
-        open(p + ".tmp", "wb").write(r.content)
-        os.replace(p + ".tmp", p)
+        storage.write_downloaded_tiff(r.content, p)     # stored compressed, lossless (storage.py)
         print("got", p, len(r.content) // 1e6, "MB")
 
 mosaic, transform = merge(paths)
 with rasterio.open(paths[0]) as src:
     prof = src.profile
+for k in ("predictor", "blockxsize", "blockysize", "interleave"):
+    prof.pop(k, None)
 prof.update(height=mosaic.shape[1], width=mosaic.shape[2], transform=transform,
-            crs=CRS, nodata=-9999, compress="deflate", tiled=True)
+            crs=CRS, nodata=-9999, **storage.smooth_float(mosaic.dtype))
 with rasterio.open(f"{RAW}/dem_10m.tif", "w", **prof) as dst:
     dst.write(mosaic)
 print("mosaic", mosaic.shape, np.nanmin(mosaic), np.nanmax(mosaic))

@@ -557,8 +557,10 @@ if tl is not None:
     print(f"{LABEL}: lakes {len(tl)}, median approach {tl.approach_min.median():.0f} min")
 th.drop(columns=["x", "y"]).to_file(f"{OUT}/trailheads.gpkg")
 
-with rasterio.open(f"{DERIVED}/hike_minutes.tif", "w", **dict(src.profile, dtype="float32", nodata=-1,
-                                                                compress="deflate")) as dst:
+import storage   # hike_minutes: ZSTD + the floating-point predictor, lossless, about 20 % smaller (storage.py)
+_hp = {k: v for k, v in src.profile.items() if k not in ("predictor", "zstd_level", "compress")}
+with rasterio.open(f"{DERIVED}/hike_minutes.tif", "w", **dict(_hp, dtype="float32", nodata=-1,
+                                                                **storage.smooth_float("float32"))) as dst:
     dst.write(np.where(np.isfinite(fcum), fcum, -1).astype("float32").reshape(shape), 1)    # on foot: the arrival
 assert source.ravel()[root[drop[np.isfinite(fcum)]]].all(), "trailhead trace did not end on a road cell"
 print(f"reaches: median approach along reach {ts.approach_med_min.median():.0f} min, {(ts.bike_min >= 1).mean():.0%} use a "
