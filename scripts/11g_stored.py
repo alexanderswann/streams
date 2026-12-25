@@ -89,7 +89,7 @@ def names_again():
         if a is None or (a.n.values != pd.to_numeric(old[f"{k}_n"]).fillna(0).values).any():
             other.append(k)                      # (a file of another run than the table's: left alone)
             continue
-        was = old[f"{k}_what"].fillna("").astype(str) if f"{k}_what" in old.columns else pd.Series("", index=old.index)
+        was = old[f"{k}_what"].astype(object).fillna("").astype(str) if f"{k}_what" in old.columns else pd.Series("", index=old.index)
         if (was.values != a["what"].astype(str).values).any():
             new[f"{k}_what"] = a["what"].values
             print(f"{k}: names on {int((was != '').sum())} -> {int((a['what'] != '').sum())} reaches", flush=True)
