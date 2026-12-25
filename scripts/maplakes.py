@@ -15,7 +15,7 @@ import os, re, json, numpy as np, pandas as pd, geopandas as gpd, shapely, foliu
 import landnames     # a holding's name only where the maps may print it: never a private individual's
 from html import escape as hesc
 from branca.element import MacroElement, Template
-from config import REGIONS, MAP_OUT, SHARED_DERIVED, HOME
+from config import REGIONS, MAP_OUT, SHARED_DERIVED, HOME, CRS
 from units import ft, mi, acres     # what the maps show is imperial (units.py)
 
 FILL = {"fish": "#1c7ed6", "none": "#adb5bd", "unknown": "#a5d8ff"}
@@ -72,6 +72,60 @@ def _on_reach(st, pt, k, within=150):
     return any(st.k.iat[j] == k for j in st.sindex.query(pt.buffer(within), predicate="intersects"))
 
 
+SIGHT_M = 100      # 11_context.py: a sighting this near a lake of 2 ha or more (or by a stocked one) scores no creek
+CREEK_M = 150      # spread.ANCHOR_M: how near a sighting's point must lie to its reach
+
+
+def sightings(done, lk=None):
+    """The sightings 11_context.py leaves to a lake (iNaturalist's and GBIF's records of trout_evidence.gpkg and
+    salmon_evidence.gpkg, their "lake") that no lake drawn within SIGHT_M names, with where the maps show each (home):
+      lake     the drawn lake within SIGHT_M is the nearest water: load() adds it to that lake's records
+      creek    a creek within CREEK_M is nearer than that lake: 06_map.py shows it on the creek
+      nearby   no drawn lake within SIGHT_M (the lake it lay at isn't drawn): the water around it, reported nearby
+    Display only: none of them scores a creek. Before, they were in no popup at all: 05d_lakes.py takes GBIF's records
+    within 50 m of a shore, 11_context.py keeps a sighting within 100 m of one off the creeks (kenai_test, 2026-12-25:
+    two rainbow trout 6 and 8 m from a creek, 81 and 94 m from a lake; 464 of the 14 live maps' 1,582 lake
+    sightings, 186 of them one rounded point: gbiffish.rounded, 06_map.py's). None without any."""
+    import gbiffish, spread
+    p = f"{SHARED_DERIVED}/lakes.gpkg"
+    lk = lk if lk is not None else gpd.read_file(p) if os.path.exists(p) else None
+    parts = []
+    for n in ("trout_evidence", "salmon_evidence"):
+        if os.path.exists(f"{MAP_OUT}/context/{n}.gpkg"):
+            e = gpd.read_file(f"{MAP_OUT}/context/{n}.gpkg").to_crs(4326)
+            e = e[e.kind.isin(["iNaturalist", "GBIF record"]) & e.lake.fillna(False).astype(bool)
+                  & e.trout.fillna(False).astype(bool)]
+            e = e[~gbiffish.rounded(e.geometry.y, e.geometry.x)]
+            parts.append(e[["kind", "year", "trout", "label", "geometry"]].assign(water=None))
+    parts = [e for e in parts if len(e)]
+    if not parts:
+        return None
+    crs = lk.crs if lk is not None else CRS
+    sg = gpd.GeoDataFrame(pd.concat(parts, ignore_index=True), crs=4326).to_crs(crs)
+    one = lambda s: s | ({"sockeye", "kokanee"} if s & {"sockeye", "kokanee"} else set())       # (one species, two forms)
+    spp = [one(troutspecies.named(str(l_)) & set(troutspecies.SPECIES)) for l_ in sg.label]
+    sg = sg[[bool(s_) for s_ in spp]].reset_index(drop=True)
+    spp = [s_ for s_ in spp if s_]
+    near = {i: [] for i in range(len(sg))}
+    if lk is not None and len(lk) and len(sg):
+        for i, j in zip(*lk.sindex.query(sg.geometry.values, predicate="dwithin", distance=SIGHT_M)):
+            near[i].append(j)
+    named = {j: one(set().union(*_lake_named(lk.iloc[j]))) for j in {j for v in near.values() for j in v}}
+    keep = [i for i in range(len(sg)) if not (spp[i] <= set().union(set(), *[named[j] for j in near[i]]))]
+    st = [gpd.read_file(f"{MAP_OUT}/{r}/streams_scored.gpkg", columns=["in_lake"]) for r in done
+          if os.path.exists(f"{MAP_OUT}/{r}/streams_scored.gpkg")]
+    st = [s_[~s_.in_lake.fillna(False).astype(bool)] if "in_lake" in s_ else s_ for s_ in st]
+    st = gpd.GeoDataFrame(pd.concat(st, ignore_index=True), crs=st[0].crs).to_crs(crs) if st else None
+    home = []
+    for i in keep:
+        pt = sg.geometry.iat[i]
+        dl = min((lk.geometry.iat[j].distance(pt) for j in near[i]), default=None)
+        q = st.sindex.query(pt, predicate="dwithin", distance=CREEK_M) if st is not None else []
+        dc = min((st.geometry.iat[j].distance(pt) for j in q), default=None)
+        home.append("nearby" if dl is None else "creek" if dc is not None and dc < dl else "lake")
+    return sg.iloc[keep].assign(home=home).reset_index(drop=True)
+
+
 def load(done):
     """lakes.gpkg (the area's CRS) with access, drive and wilderness columns and lat / lon of a point inside, or None."""
     p = f"{SHARED_DERIVED}/lakes.gpkg"
@@ -121,6 +175,11 @@ def load(done):
     if tparts:
         te = gpd.GeoDataFrame(pd.concat(tparts, ignore_index=True), crs=lk.crs)
         te = te[te.kind != "iNaturalist"]
+        # ... but a sighting beside the lake that its GBIF records don't have is the lake's to show (sightings)
+        sg = sightings(done, lk)
+        sg = sg[sg.home == "lake"] if sg is not None else None
+        if sg is not None and len(sg):
+            te = gpd.GeoDataFrame(pd.concat([te, sg.assign(lake=True).drop(columns="home")], ignore_index=True), crs=lk.crs)
         # the shown species of samples no trout record carries (11_context.py's fish_evidence: report tables, GBIF records,
         # the other agencies' surveys): at a lake only by its name, as a lake's own record (fish_recall, feather_yuba,
         # 2026-12-18: Rollins Reservoir's brown trout and kokanee, a report table's, were in no lake's popup)

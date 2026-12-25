@@ -14,8 +14,8 @@ a sign of absence, never a score. iNaturalist's records here are "iNaturalist (G
   - Kept: present (not absent), since troutspecies.RECORDS_SINCE, a location good to UNCERT_M (or not stated), not a
     fossil, a living or material sample or a machine's (acoustic tags), not obscured, named to its species. Datasets of
     tagged fish (telemetry) are left out by their titles.
-  - coarse: a record whose point is rounded to 0.01 degree (MARIS's: about 0.7 mi), which says the stream only to
-    within that: spread.py reports it nearby, never on a reach.
+  - coarse: a record whose point is rounded to 0.01 degree (MARIS's: about 0.7 mi) or good to no better than COARSE_M,
+    which says the stream only to within that: spread.py reports it nearby, never on a reach.
   - water: the record's water body, or its locality where that names one ("Inman Pond").
 Downloads: GBIF's occurrence search, 300 a page, per taxon and box, kept with netfetch's last good copy (DAYS days)."""
 import os, re, json, time
@@ -29,6 +29,8 @@ BACKBONE = "d7dddbf4-2cf0-4f39-9b2a-bb099caae36c"      # GBIF's backbone taxonom
 UA = {"User-Agent": "stream-analysis/0.1 (personal GIS project)"}
 DAYS = 30
 UNCERT_M = 1500
+COARSE_M = 500          # the uncertainty past which a record no longer says which creek: what 11_context.py takes of the
+                        # salmon records and of iNaturalist's own (kenai_test 2026-12-25: a pink salmon good to 875 m)
 FAMILIES = ("Salmonidae", "Centrarchidae", "Esocidae", "Umbridae", "Percidae", "Cyprinidae", "Leuciscidae",
             "Xenocyprididae", "Tincidae", "Gobionidae", "Acheilognathidae", "Catostomidae", "Ictaluridae", "Fundulidae",
             "Poeciliidae", "Petromyzontidae", "Anguillidae", "Moronidae", "Acipenseridae", "Lotidae", "Lepisosteidae",
@@ -40,6 +42,12 @@ SKIP_DATASET = re.compile(r"(?i)telemetry|acoustic|tagg?ed|tag detections|receiv
 WATER = re.compile(r"(?i)\b(?:creek|brook|river|run|branch|fork|kill|stream|pond|lake|reservoir|spring|prong|hollow)\b")
 FIELDS = ("datasetKey", "species", "year", "decimalLatitude", "decimalLongitude", "coordinateUncertaintyInMeters",
           "basisOfRecord", "occurrenceStatus", "locality", "waterBody", "informationWithheld")
+
+
+def rounded(lat, lon):
+    """Whether each point is rounded to 0.01 degree (MARIS's: about 0.7 mi): a place no better than that."""
+    lat, lon = np.asarray(lat, float), np.asarray(lon, float)
+    return (np.abs(lat * 100 - np.round(lat * 100)) < 1e-6) & (np.abs(lon * 100 - np.round(lon * 100)) < 1e-6)
 
 
 def _get(path, **params):
@@ -122,8 +130,7 @@ def records(bounds, area_u):
     t = t.assign(title=t.datasetKey.map(titles).fillna(""))
     t = t[~t.title.str.contains(SKIP_DATASET)]
     lat, lon = t.decimalLatitude.astype(float), t.decimalLongitude.astype(float)
-    t = t.assign(lat=lat, lon=lon, coarse=(np.abs(lat * 100 - np.round(lat * 100)) < 1e-6)
-                 & (np.abs(lon * 100 - np.round(lon * 100)) < 1e-6))
+    t = t.assign(lat=lat, lon=lon, coarse=rounded(lat, lon) | (u.reindex(t.index).fillna(0) > COARSE_M).values)
     w = t.waterBody.fillna("").astype(str)
     loc = t.locality.fillna("").astype(str).str.replace(r"\s*[,;(].*$", "", regex=True)\
         .str.replace(r"(?i)\s+(?:near|nr\.?|at|above|below|abv\.?|blw\.?|in|from|off|upstream|downstream|@)\s.*$", "",
@@ -133,8 +140,8 @@ def records(bounds, area_u):
     t = t[t.cn.notna() & (t.cn != "")]
     short = lambda s: re.sub(r"(?i)^MARIS.*", "MARIS (state agency surveys)", re.sub(r"\s*\(.*?\)\s*$", "", s))[:60]
     out = []
-    for (title, la, lo, yr), g in t.groupby(["title", t.lat.round(5), t.lon.round(5), "year"], sort=False):
-        out.append(dict(kind="GBIF record (coarse)" if g.coarse.iat[0] else
+    for (title, la, lo, yr, coarse), g in t.groupby(["title", t.lat.round(5), t.lon.round(5), "year", "coarse"], sort=False):
+        out.append(dict(kind="GBIF record (coarse)" if coarse else
                         ("iNaturalist (GBIF)" if title.startswith("iNaturalist") else "GBIF record"),
                         water=g.water.iat[0], year=int(yr), species=", ".join(sorted(set(g.cn))), full=False,
                         label=f"{short(title) or 'GBIF record'} {int(yr)}", lon=lo, lat=la))
