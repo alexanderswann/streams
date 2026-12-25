@@ -76,7 +76,7 @@ def files_of(d, row):
         for n, u in p.get("links", []):
             if ask.KEY.search(u):
                 continue
-            if DATA.search(u.split("?")[0].split("#")[0]) or re.search(r"(?i)/items/[0-9a-f]{32}/\w+\?.*layers=\d+", u):
+            if DATA.search(u.split("?")[0].split("#")[0]) or re.search(r"(?i)/items/[0-9a-f]{32}/\w+\?.*layers=\d+|/DataStore/DownloadFile/\d+", u):
                 out.append((u, n))
     seen, keep = set(), []
     for u, n in out:                         # one of each: the same table as CSV, JSON and KML is one
