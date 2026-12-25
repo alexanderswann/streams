@@ -71,6 +71,7 @@ def put(df, path):
 def old_table():
     words = [c for c in pd.read_csv(TABLE, nrows=0).columns if c.endswith("_what")]
     old = pd.read_csv(TABLE, low_memory=False, dtype=dict.fromkeys(words, str))      # (a name "2025" stays "2025", not 2025.0)
+    old = old.assign(**{c: stored.whole(old[c]) for c in words})                    # (a merge before 2026-12-25 wrote that)
     if old.sid.astype(str).tolist() != reaches.sid.astype(str).tolist():
         sys.exit(f"STOP: {AREA}'s stored layers are of other reaches ({len(old):,}) than the map's now ({len(reaches):,}): "
                  "run the whole step, not --merge or --names")

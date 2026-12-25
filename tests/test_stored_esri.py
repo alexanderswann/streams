@@ -56,4 +56,7 @@ deep = [{"type": "Feature", "properties": {}, "geometry": {"type": "MultiPolygon
          [[[[0, 0, 0, 0], [1, 0, 0, 0], [1, 1, 0, 0], [0, 0, 0, 0]]]]}}, {"type": "Feature", "properties": {}, "geometry": None}]
 g = stored._gdf(deep)
 assert g.geometry[0].area == 0.5 and g.geometry[1] is None
+import pandas as pd  # noqa: E402
+assert stored.whole(pd.Series(["2013.0", "49.0 2011", "7.5", "Route 5.0 a", "2025", "", "A 2.0"])).tolist() \
+    == ["2013", "49 2011", "7.5", "Route 5.0 a", "2025", "", "A 2.0"]
 print("ok: test_stored_esri")

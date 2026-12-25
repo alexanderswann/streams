@@ -698,6 +698,11 @@ def _filled(c):
     return c.notna() & ~c.astype(str).str.strip().isin(["", "None", "nan", "<Null>"])
 
 
+def whole(s):
+    """Labels that a number's way of being written left as "2013.0" or "49.0 2011", without the ".0"."""
+    return s.str.replace(r"^(-?\d+)\.0(?= \d{4}$|$)", r"\1", regex=True)
+
+
 def _label_layer(g):
     cols = [c for c in g.columns if c not in ("geometry", "_layer")]
     nc = next((c for c in cols if NAME_RE.search(c) and _filled(g[c]).any()), None)
@@ -710,7 +715,7 @@ def _label_layer(g):
         yr = y.astype(str).str[:4].where(_filled(y), "")
     else:
         yr = pd.Series("", index=g.index)
-    return (nm + " " + yr).str.strip()
+    return whole((nm + " " + yr).str.strip())
 
 
 def _label(g):
