@@ -174,7 +174,7 @@ def line_units(line, how, lays):
             return {"": Unit("not", n, f"part of it failed: {note}", day)}
         return {"": Unit("read" if n else "empty", n, "", day)}
     if how == "file":
-        kept = note.startswith("table without coordinates kept whole")
+        kept = "table without coordinates kept whole" in note
         return {"": Unit("read" if n or kept else "empty" if note else "none", n, note if kept else "", day)}
     got = line.get("layers") or ""
     if lays is None:

@@ -594,7 +594,7 @@ def read(row, bbox, near=None):
         layers = _layers(row["url"].strip() + (f"/{row['layer']}" if row["layer"] else ""))
     except Exception as e:
         return None, f"service not listed ({type(e).__name__}: {str(e)[:120]})"
-    down, mute, lost = 0, 0, 0.0
+    down, mute, lost, bare = 0, 0, 0.0, []
     for n_done, (u, nm, kind) in enumerate(layers):
         if kind == NO_QUERY:
             why += f"layer {nm}: not read, its server only draws it (queries switched off); "
@@ -621,7 +621,15 @@ def read(row, bbox, near=None):
         if fe:
             g = gpd.GeoDataFrame.from_features(fe, crs=4326)
             g["_layer"] = nm
-            parts.append(g[g.geometry.notna()])
+            no = g.geometry.isna()
+            if no.any():        # (a server that hides its shapes answers with the features' words alone: five services of
+                why += f"layer {nm}: the server sends no shape for {no.sum():,} of its {len(g):,} features; "     # California's
+                bare.append(pd.DataFrame(g[no].drop(columns="geometry")))      # and Oregon's stood as "0 features" on five maps)
+            if not no.all():
+                parts.append(g[~no])
+    if bare and not parts:
+        g, said = _keep_table(pd.concat(bare, ignore_index=True), row["key"])
+        return g, why + said
     if not parts:
         return gpd.GeoDataFrame({"_layer": []}, geometry=[], crs=4326), why or "no feature inside the study area"
     g = pd.concat(parts, ignore_index=True)
