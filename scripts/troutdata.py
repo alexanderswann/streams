@@ -116,6 +116,27 @@ _W, _S, _E, _N = _area.to_crs(4326).total_bounds
 _EMPTY = gpd.GeoDataFrame(geometry=[], crs=CRS)
 
 
+
+def label_rank(designation):
+    """Which designation a reach's popup names where several lie on the same part of it, the lowest first: 0 a state's
+    own class of wild trout water (Class A, classes I to IV), 1 other water known to hold trout (wild, natural
+    reproduction, a mapped or documented population), 2 a fishing rule and the rest, 3 a state's existing use, 4 its
+    designated use. Pennsylvania draws its Class A list, its natural reproduction list and DEP's uses on one line per
+    creek, so a reach is covered alike by all of them, and which one showed was chance: 830 reaches of central_pa
+    changed theirs between two builds from the same lists, 168 of them from Class A to natural reproduction
+    (2026-12-25). Which label shows only: no score reads it."""
+    d = str(designation).lower()
+    if d.startswith("existing use"):
+        return 3
+    if d.startswith(("designated use", "trout waters, class")) or ", designated use" in d:
+        return 4
+    if re.search(r"class a wild trout|wild trout stream, class", d):
+        return 0
+    if "presumed" not in d and re.search(r"\bwild\b|natural|self-sustaining|population|documented|native|reproduc|habitat", d):
+        return 1
+    return 2
+
+
 def _post(url, **params):
     for attempt in range(4):
         try:

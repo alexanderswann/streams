@@ -1424,7 +1424,10 @@ def attrs(gdf, key, buf, region=None):
     t["own"] = [same_water(a, b) for a, b in zip(names.reindex(t.index), t.Name)]
     # the label shown: the reach's own creek's first, its line's creek's on an unnamed piece of a cut line (above)
     t["_lbl"] = t["own"].astype(bool) | (t["_line_own"].fillna(False).astype(bool) if "_line_own" in t else False)
-    t = t.sort_values(["broad", "_lbl", "cover"], ascending=[True, False, False])
+    # ... and of the designations that cover it alike, the one that says most of its trout (troutdata.label_rank)
+    t["_share"] = (t.cover / shapely.area(t.geometry.values)).round(2)
+    t["_rank"] = t.Designation.map(troutdata.label_rank)
+    t = t.sort_values(["broad", "_lbl", "_share", "_rank", "cover", "index_right"], ascending=[True, False, False, True, False, True])
     t_all, t = t, t[~t["_sal"].fillna(False).astype(bool)]      # the salmon waters: for spp_water only
     out["trout_water"] = out[key].map(t.groupby(key).label.first())
     # wild brook trout water, from any designation that covers the reach: a state's line (NY's class T, Georgia's
@@ -1435,7 +1438,9 @@ def attrs(gdf, key, buf, region=None):
         u_ = gpd.sjoin(g, wclass[["label", "geometry"]], predicate="intersects")
         if len(u_):
             u_["cover"] = shapely.area(shapely.intersection(u_.geometry.values, wclass.geometry.reindex(u_.index_right).values))
-            out["state_class"] = out[key].map(u_.sort_values("cover", ascending=False).groupby(key).label.first())
+            u_ = u_.assign(_share=(u_.cover / shapely.area(u_.geometry.values)).round(2), _rank=u_.label.map(troutdata.label_rank))
+            u_ = u_.sort_values(["_share", "_rank", "cover", "index_right"], ascending=[False, True, False, True])
+            out["state_class"] = out[key].map(u_.groupby(key).label.first())
     # the reach's own trout water, which scoring.py's water (5) takes for water every summer: designated waters along
     # OWN_SHARE of the reach's own line (within buf of them, together: a river's line can come in short segments, a
     # patch is an area), or one naming its own creek. A tributary's 30 m touches the river's line at its mouth and
