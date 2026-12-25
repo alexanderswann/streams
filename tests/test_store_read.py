@@ -37,6 +37,7 @@ SERVICES = {                                # service address -> (its JSON, {lay
     "https://a/rest/services/Moved2/FeatureServer": (dict(layers=[dict(id=3, name="Dams"), dict(id=4, name="Weirs")]), {3: "", 4: ""}),
     "https://a/rest/services/Drawn/MapServer": (dict(layers=[dict(id=0, name="Tunnels")], tables=None,
                                                      capabilities="Map,TilesOnly"), {0: "drawn"}),
+    "https://a/rest/services/Moody/MapServer": (dict(layers=[dict(id=0, name="Crossings")]), {0: "moody"}),
     "https://a/rest/services/Winter/MapServer": (dict(layers=[dict(id=i, name=n) for i, n in enumerate(
         ("impassable", "icy", "snowpacked", "slush", "wet"))]), {i: "" for i in range(5)}),
 }
@@ -76,6 +77,8 @@ def server(method, url, d):
         return R(dict(objectIds=[i for i, (x, y) in PTS.items() if w <= x <= e and s <= y <= n_]))
     ids = [int(i) for i in d["objectIds"].split(",")]
     want = d["outFields"].split(",")
+    if bad == "moody" and len(asked) % 3:                    # two requests in three fail, whatever they ask
+        return err(400, "Failed to execute query.")
     if bad == "field" and ("*" in want or "Tier" in want):
         return err(400, "Cannot perform query. Invalid query parameters.")
     if bad == "shape" and 41 in ids and "maxAllowableOffset" not in d and d.get("returnGeometry") != "false":
@@ -112,6 +115,8 @@ fe = read(A + "Field/FeatureServer/1")                                          
 assert ids(fe) == list(range(100)) and set(fe[0]["properties"]) == {"OBJECTID", "NAME", "KM"}, fe[0]
 fe = read(A + "Shape/MapServer/8")                                              # one shape simplified, the others whole
 assert ids(fe) == list(range(100)) and [f["id"] for f in fe if f["simple"]] == [41], [f["id"] for f in fe if f["simple"]]
+fe = read(A + "Moody/MapServer/0")                                              # asked again as it is: nothing cut or simplified
+assert ids(fe) == list(range(100)) and not any(f["simple"] for f in fe) and len(asked) <= 14, len(asked)
 assert len(read(A + "Table/MapServer/7")) == 77
 assert ids(read(A + "Moved/FeatureServer/0")) == list(range(100))                # the service's only layer, renumbered
 for u in ("Moved2/FeatureServer/0", "Gone/FeatureServer/0"):                    # which of two isn't known: still a failure

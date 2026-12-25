@@ -297,13 +297,20 @@ def read_layer(lurl, bbox, room):
     feats, i, fmt, want, looked, simple = [], 0, "geojson", "*", False, {}
 
     def ask(n, **p):
-        """(the answer's features or None, why)"""
-        try:
-            j = _ask(f"{lurl}/query", dict(dict(objectIds=",".join(map(str, ids[i:i + n])), outFields=want, outSR=4326,
-                                                f=fmt), **p), post=True).json()
-        except (ValueError, OSError) as e:       # (no JSON, or an error page: a smaller request may do)
-            return None, str(e)
-        return (j["features"], "") if "features" in j else (None, str(j)[:120])
+        """(the answer's features or None, why). An error that comes at once is asked again, twice: some servers fail one
+        request in two whatever its size (Vermont's stream crossings, 2026-12-25)."""
+        for _ in range(3):
+            t = time.time()
+            try:
+                j = _ask(f"{lurl}/query", dict(dict(objectIds=",".join(map(str, ids[i:i + n])), outFields=want,
+                                                    outSR=4326, f=fmt), **p), post=True).json()
+            except (ValueError, OSError) as e:       # (no JSON, or an error page: a smaller request may do)
+                return None, str(e)
+            if "features" in j:
+                return j["features"], ""
+            if time.time() - t > 2:
+                break
+        return None, str(j)[:120]
     while i < len(ids):
         got, err = ask(step, **simple)
         if got is None:
