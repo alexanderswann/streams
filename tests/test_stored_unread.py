@@ -81,6 +81,13 @@ class Server:
             raise requests.ReadTimeout("no answer")
         if "returnCountOnly" in d:
             return R({"count": len(PTS)})
+        if bad == "weighty" and "returnIdsOnly" not in d:       # 200 KB a feature, but at 36 ft
+            thin.append("maxAllowableOffset" in d)
+            off = int(d["resultOffset"])
+            r = R({"features": [{"type": "Feature", "id": i, "properties": {}, "geometry": shapely.geometry.mapping(PTS[i])}
+                                for i in range(off, off + 100)], "exceededTransferLimit": off < 300})
+            r.content = b"." * (2_000 if thin[-1] else 20_000_000)
+            return r
         if bad in ("short", "again") and box and "returnIdsOnly" not in d:      # ArcGIS: a page of 100 rows, then what of
             off = 0 if bad == "again" else int(d["resultOffset"])               # it lies in the box
             return R({"features": [{"type": "Feature", "id": i, "properties": {}, "geometry": shapely.geometry.mapping(PTS[i])}
@@ -107,7 +114,7 @@ class Server:
                   "properties": {"exceededTransferLimit": bool(d.get("resultRecordCount")) and ids[-1:] != [len(PTS) - 1]}})
 
 
-clock = [0]
+clock, thin = [0], []
 stored.time.time = lambda: clock[0]
 
 
@@ -183,6 +190,10 @@ assert len(g) == 800 and set(g._layer) == {"L1", "L2"} and "layer L0: " in why a
 t0 = clock[0]
 g, why = read({**{i: "heavy" for i in range(9)}, 9: None}, layer="")
 assert "minutes gave no usable answer" in why and "not asked" in why and clock[0] - t0 < 2.5 * stored.BUDGET_S, (why, clock[0] - t0)
+
+# a layer of very large shapes: whole for its first 50 MB, then at 36 ft, and the log says so
+g, why = read({0: "weighty"})
+assert len(g) == 400 and thin == [False, False, False, True] and "kept at 36 ft" in said[0], (len(g), thin, said)
 
 # a layer that only answers for a few reaches at a time: the pause after three unanswered questions doesn't end it
 g, why = read({0: "dense"})

@@ -213,6 +213,24 @@ def _from_esri(f):
             "geometry": shapely.geometry.mapping(geom) if geom is not None and not geom.is_empty else None}
 
 
+HEAVY_MB, HEAVY_KB = 50, 5      # a layer past this much, whose features are this large on average: the rest at 36 ft
+
+
+class _Weight:
+    """How much a layer's answers weigh; `ask` is what its next requests add once its shapes prove heavy (2026-12-25: the
+    Forest Service's vegetation maps draw every 98 ft cell's corner: 41,065 shapes in shasta_lassen's box, 830 MB, 110 MB
+    at 36 ft; and 24.6 s for 200 of them against 1.1 s)."""
+    def __init__(self, url):
+        self.url, self.bytes, self.n, self.ask = url, 0, 0, {}
+
+    def add(self, r, n):
+        self.bytes, self.n = self.bytes + len(getattr(r, "content", b"")), self.n + n
+        if not self.ask and self.bytes > HEAVY_MB * 1e6 and self.bytes > HEAVY_KB * 1e3 * max(self.n, 1):
+            self.ask = dict(maxAllowableOffset=SIMPLE_DEG, geometryPrecision=6)
+            netfetch.note(f"{self.url}: shapes of {self.bytes / self.n / 1e3:,.0f} KB each; from feature {self.n:,} on "
+                          "they are kept at 36 ft")
+
+
 def _by_ids(url, where, fields, bbox, first=False):
     """Every feature of one layer inside bbox by object id: the ids first, then their features in batches, cut to a
     quarter when an answer fails; without the fields the server can't send (_sent_fields). All of them or a FetchError,
@@ -233,13 +251,13 @@ def _by_ids(url, where, fields, bbox, first=False):
     if len(ids) >= MAX_FEATURES and not first:
         raise TooBig(f"{len(ids):,} features in the box")
     ids = ids[:MAX_FEATURES]
-    feats, i, step, t0, said_no, narrowed = [], 0, 250, time.time(), False, False
+    feats, i, step, t0, said_no, narrowed, weight = [], 0, 250, time.time(), False, False, _Weight(url)
     while i < len(ids):
         want, got = ids[i:i + step], None
         for attempt in range(4):
             # one feature that won't come whole (a state's secondary roads as one shape): its line simplified to 36 ft;
             # one the server can't write as GeoJSON at all (PGC game land 43: "Failed to execute query"): Esri's own JSON
-            q = dict(maxAllowableOffset=SIMPLE_DEG, geometryPrecision=6) if step == 1 and attempt in (1, 2) else {}
+            q = dict(maxAllowableOffset=SIMPLE_DEG, geometryPrecision=6) if step == 1 and attempt in (1, 2) else weight.ask
             own = step == 1 and attempt == 3
             try:
                 r = netfetch.post(f"{url}/query", headers=UA, timeout=300,
@@ -247,7 +265,8 @@ def _by_ids(url, where, fields, bbox, first=False):
                                             f="json" if own else "geojson"))
                 if r.ok and "features" in r.json():
                     got = [_from_esri(f) for f in r.json()["features"]] if own else r.json()["features"]
-                    if q:
+                    weight.add(r, len(got))
+                    if q and q is not weight.ask:
                         netfetch.note(f"{url} object {want[0]}: its shape simplified to 36 ft (the server can't send it whole)")
                     break
                 said_no = _says_no(r)
@@ -299,14 +318,15 @@ def features(url, where, fields, bbox, what, first=False):
 
     def paged():
         feats, off, size, t0, counted, short = [], 0, 1000, time.time(), False, False
-        last, empty, slow = None, 0, 0
+        last, empty, slow, weight = None, 0, 0, _Weight(url)
         while True:
             js, served, noes, broken = None, 0, 0, False
             for attempt in range(8):
                 t1 = time.time()
                 try:
                     u, p = _page(url, where, fields, bbox, size)
-                    r = netfetch.get(f"{u}/query", headers=UA, timeout=120 if slow else 300, params=dict(p, resultOffset=off))
+                    r = netfetch.get(f"{u}/query", headers=UA, timeout=120 if slow else 300,
+                                     params=dict(p, resultOffset=off, **weight.ask))
                     if r.ok and "features" in r.json():
                         js = r.json()
                         break
@@ -335,6 +355,7 @@ def features(url, where, fields, bbox, what, first=False):
             if js is None:
                 raise netfetch.FetchError(f"no usable answer from {url}")
             batch = js["features"]
+            weight.add(r, len(batch))
             head = batch[0].get("id") if batch else None
             empty = 0 if batch else empty + 1
             if empty > 5 or head is not None and head == last:      # (it says "more" for ever, or sends one page again)
@@ -392,13 +413,15 @@ def features_near(url, where, fields, shapes, what, slow=False):
     import json
 
     def query(g, **more):
-        js = netfetch.fetch("POST", f"{url}/query", headers=UA, timeout=300, tries=2, data=dict(
-            more, where=where, geometry=json.dumps(_esri_polygon(g)), geometryType="esriGeometryPolygon", inSR=4326,
-            spatialRel="esriSpatialRelIntersects", outFields=fields, outSR=4326, f="geojson")).json()
+        r = netfetch.fetch("POST", f"{url}/query", headers=UA, timeout=300, tries=2, data=dict(
+            more, **weight.ask, where=where, geometry=json.dumps(_esri_polygon(g)), geometryType="esriGeometryPolygon", inSR=4326,
+            spatialRel="esriSpatialRelIntersects", outFields=fields, outSR=4326, f="geojson"))
+        js = r.json()
         if "features" not in js:
             raise netfetch.FetchError(f"no features from {url}: {str(js)[:120]}")
+        weight.add(r, len(js["features"]))
         return js["features"], bool(js.get("exceededTransferLimit") or js.get("properties", {}).get("exceededTransferLimit"))
-    rests = []
+    rests, weight = [], _Weight(url)
 
     def ask(group):
         g = shapely.union_all(group)
