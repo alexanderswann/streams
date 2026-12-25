@@ -3,6 +3,9 @@
     python compare_builds.py compare <root A> <root B> <area>   files, drawn lines, scores and flows, A against B
 <root> is a project or scratch root (data/derived/<area>, output/<area>). Logs, build stamps and caches are left out:
 they name times and machines.
+A file with the same time stamp on both sides was not built twice: both roots hold copies of one earlier file (a proof
+build starts from a copy of the finished map, and one that stops half way leaves the rest as it was). Such files prove
+nothing: they are counted apart ("not built"), and the lines and reaches are not compared when theirs are among them.
 compare reports:
   files    data/derived/<area> and output/<area>: the same bytes, different, or on one side only
   lines    output/<area>/streams_drawn.gpkg: miles drawn on each side, and miles of each side's lines farther than
@@ -11,7 +14,8 @@ compare reports:
            reaches whose value differs; the fish score's moves (any, 1+, 10+) and the water class's changes
 Files whose bytes differ are read: the same raster cells, GeoPackage features or table rows count as "the same
 content" (the two machines' GDAL builds write the same values in other bytes). Exit status 0 when every file has the
-same bytes or content, else 1 (the report says how much the differences matter).
+same bytes or content and the drawn lines and reaches were built on both sides, else 1 (the report says how much the
+differences matter).
 """
 import hashlib, os, sys
 
@@ -103,7 +107,11 @@ def same_content(pa, pb):
             return True if pd.read_csv(pa, low_memory=False).equals(pd.read_csv(pb, low_memory=False)) else "rows differ"
         if ext == ".json":
             import json
-            return True if json.load(open(pa)) == json.load(open(pb)) else "values differ"
+            a, b = json.load(open(pa)), json.load(open(pb))
+            if all(isinstance(d, dict) and isinstance(d.get("key"), dict) and any(os.path.isabs(k) for k in d["key"])
+                   for d in (a, b)):       # a cache's own key: each input's full path, time and size (crossbox.py's
+                a.pop("key"), b.pop("key")                       # inflows.json), never the same in two folders
+            return True if a == b else "values differ"
     except Exception as e:                     # noqa: BLE001 (a file that won't open counts as different)
         return f"not readable ({type(e).__name__})"
     return None
@@ -114,10 +122,19 @@ def manifest(root, area):
         print(f"{md5(p)}  {os.path.getsize(p):>11}  {rel}")
 
 
+def copied(pa, pb):
+    """Both files are copies of one earlier file, not built twice: the same time stamp (to the microsecond) and size."""
+    a, b = os.stat(pa), os.stat(pb)
+    return abs(a.st_mtime_ns - b.st_mtime_ns) < 1000 and a.st_size == b.st_size and not os.path.samefile(pa, pb)
+
+
 def compare(ra, rb, area):
     fa, fb = files(ra, area), files(rb, area)
-    same, alike, diff = [], [], []
+    same, alike, diff, old = [], [], [], []
     for rel in sorted(set(fa) & set(fb)):
+        if copied(fa[rel], fb[rel]) and md5(fa[rel]) == md5(fb[rel]):
+            old.append(rel)
+            continue
         if os.path.getsize(fa[rel]) == os.path.getsize(fb[rel]) and md5(fa[rel]) == md5(fb[rel]):
             same.append(rel)
         else:
@@ -127,15 +144,22 @@ def compare(ra, rb, area):
     print(f"# {area}: A {ra}\n#{' ' * (len(area) + 2)}B {rb}\n")
     print(f"files: {len(same)} the same bytes, {len(alike)} the same content in other bytes (rasters, GeoPackages, "
           f"tables), {len(diff)} different, {len(only_a)} only in A, {len(only_b)} only in B")
-    for label, rows in (("different", diff), ("only in A", only_a), ("only in B", only_b)):
+    if old:
+        print(f"NOT BUILT: {len(old)} more files are copies of one earlier file on both sides (the same time stamp); they "
+              "prove nothing")
+    for label, rows in (("different", diff), ("only in A", only_a), ("only in B", only_b), ("not built", old)):
         for rel in rows[:40]:
             print(f"  {label}: {rel}")
         if len(rows) > 40:
             print(f"  {label}: ... {len(rows) - 40} more")
     import geopandas as gpd, numpy as np, pandas as pd, shapely
     # lines
+    unbuilt = {os.path.basename(x) for x in old if x.startswith(f"output/{area}/")} & {"streams_drawn.gpkg",
+                                                                                     "stream_reaches_ranked.csv"}
     pa, pb = (os.path.join(r, "output", area, "streams_drawn.gpkg") for r in (ra, rb))
-    if os.path.exists(pa) and os.path.exists(pb):
+    if "streams_drawn.gpkg" in unbuilt:
+        print("\nlines: NOT COMPARED, streams_drawn.gpkg was not built on either side")
+    elif os.path.exists(pa) and os.path.exists(pb):
         ga, gb = gpd.read_file(pa), gpd.read_file(pb)
         if ga.crs is not None and ga.crs.is_geographic:       # the drawn lines are kept in degrees: metres to measure
             ga = ga.to_crs(ga.estimate_utm_crs())
@@ -147,10 +171,13 @@ def compare(ra, rb, area):
         print("\nlines: no streams_drawn.gpkg on " + ("either side" if not (os.path.exists(pa) or os.path.exists(pb))
                                                       else "one side"))
     # reaches
+    if "stream_reaches_ranked.csv" in unbuilt:
+        print("\nreaches: NOT COMPARED, stream_reaches_ranked.csv was not built on either side")
+        return 1
     ca, cb = (os.path.join(r, "output", area, "stream_reaches_ranked.csv") for r in (ra, rb))
     if not (os.path.exists(ca) and os.path.exists(cb)):
         print("\nreaches: no stream_reaches_ranked.csv on one side")
-        return 0 if not (diff or only_a or only_b) else 1
+        return 0 if not (diff or only_a or only_b or unbuilt) else 1
     a, b = (pd.read_csv(c, low_memory=False).set_index("sid") for c in (ca, cb))
     common = a.index.intersection(b.index)
     print(f"\nreaches: A {len(a):,}, B {len(b):,}; {len(a.index.difference(b.index))} only in A, "
@@ -181,7 +208,7 @@ def compare(ra, rb, area):
     if "water_class" in a:
         ch = a["water_class"].astype(str) != b["water_class"].astype(str)
         print(f"  water class changed on {int(ch.sum())} reach(es)")
-    return 0 if not (diff or only_a or only_b) else 1
+    return 0 if not (diff or only_a or only_b or unbuilt) else 1
 
 
 if __name__ == "__main__":
