@@ -1,7 +1,7 @@
 """tools/worker/compare_builds.py tells a built file from a copy (2026-12-24: two proof builds of central_vt started from
 copies of the finished map and stopped before 06_map; the report said "0.000 mi" and "fish score moves 0", having
 compared the copies with each other). Run: .venv/bin/python tests/test_compare_builds.py"""
-import contextlib, gzip, io, json, os, shutil, sys, tempfile
+import contextlib, gzip, io, json, os, shutil, sys, tempfile, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "worker"))
 import compare_builds as c, geopandas as gpd, pandas as pd
 from shapely.geometry import LineString
@@ -56,6 +56,33 @@ rc, t = run()
 assert rc == 1 and "bed_steps.csv.gz (rows differ)" in t, t
 for p in g:
     os.remove(p)
+# two real builds that wrote their files in the same step of the clock: built, though the stamps are equal
+now = time.time()
+put(A, now), put(B, now)
+rc, t = run()
+assert rc == 0 and "NOT BUILT" not in t and "0.000 mi" in t, t
+# stored_manifest.csv: a down server's words name the moment it was asked, and the day of the read is a day
+m = [f"{r}/output/m/stored_manifest.csv" for r in (A, B)]
+net = "the network didn't answer %d requests in a row; a.gov not tried again before %s)"
+rows = lambda n, at, day, one="NetworkDown", two="NetworkDown", feats=7, err="KeyError": pd.DataFrame({
+    "key": ["k1", "k2", "k3", "k4"], "features": [feats, 0, 3, 0], "read": [day] * 4,
+    "note": ["", f"not read ({one}: " + net % (n, at), f"layer X: {two}; layer Y: {err}; ", f"not read ({err}: x)"]})
+rows(5, "20:09:36", "2026-12-24").to_csv(m[0], index=False)
+rows(8, "20:18:47", "2026-12-25", two="HostDown").to_csv(m[1], index=False)
+rc, t = run()
+assert rc == 0 and "stored layers: A 4, B 4; not read, or not all of it: 3 on both sides" in t, t
+for kw in (dict(feats=8), dict(err="ValueError")):       # a count, or another kind of fault, is still a difference
+    rows(5, "20:09:36", "2026-12-24", **kw).to_csv(m[1], index=False)
+    rc, t = run()
+    assert rc == 1 and "stored_manifest.csv (rows differ)" in t, t
+x = rows(5, "20:09:36", "2026-12-24")
+x.loc[1, "note"] = ""                                    # a layer read on one side only
+x.to_csv(m[1], index=False)
+rc, t = run()
+assert rc == 1 and "stored_manifest.csv (rows differ)" in t and "2 on both sides (they prove nothing), 1 only in A" in t, t
+for p in m:
+    os.remove(p)
+put(A, 1.7e9)
 shutil.rmtree(B)
 shutil.copytree(A, B)                                    # copies, time stamps kept: nothing was built
 rc, t = run()
