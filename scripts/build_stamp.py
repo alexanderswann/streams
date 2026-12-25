@@ -37,7 +37,10 @@ reason) when, for an area with a changed file:
   6. the standing checks have not passed on this map: no audit/tables/*/run_all_status.json (audit/scripts/run_all.sh
      writes it) holds this map3d_data.js's sha1 with no check script failed and no golden place broken.
 The site keeps an area's big files gzip-compressed (weblib.pack, 2026-11-25): docs/<area>/<file>.gz is read as the
-output/<area>/<file> it was packed from, and that file is checked.
+output/<area>/<file> it was packed from, and that file is checked. Its two whole data files are not on the site since
+2026-12-25: docs/<area>/export_data.json.gz, made from them (exportdata.py), is read as a change to both. A map where
+nothing changes but the two giving way to that file, made from the live site's own two, is as it was published: passed
+with a note.
 docs/index.html and docs/credits.html (13_overview.py, run by the publish itself) need 13_overview's code committed,
 and the web app's files (docs/sw.js, offline.js, manifest.webmanifest, lib/, icons/ and the offline.json lists, from
 weblib.py at the publish) need scripts/web/ and weblib.py committed; lib/ and icons/ are not areas.
@@ -319,6 +322,26 @@ def _acked():
         return set()
 
 
+EXPORT, WHOLE = "export_data.json", {"map3d_data.js", "map3d_layers.js"}     # exportdata.py: FILE, SOURCES
+
+
+def _only_slimmed(area, files, site=f"{ROOT}/publish/streams-site"):
+    """True where this publish does nothing to a map but put export_data.json in place of its whole data files
+    (weblib.slim), or beside them (KEEP_OLD_DATA=1), or take the two off later, and that file is, byte for byte, what the
+    live site's own two give: the map stays as it was published, so nothing in output/ is judged for it. False where the
+    export file is not that. None: not such a change."""
+    if not files or not set(files) <= {EXPORT} | WHOLE:
+        return None
+    import gzip
+    import exportdata
+    live = [subprocess.run(["git", "-C", site, "show", f"origin/gh-pages:docs/{area}/{n}.gz"], capture_output=True)
+            for n in exportdata.SOURCES]
+    if live[0].returncode:
+        return None                                           # the live map has no whole data files any more
+    want = exportdata.make(*(gzip.decompress(r.stdout) if r.returncode == 0 else None for r in live))
+    return exportdata.data_file(f"{site}/docs/{area}", EXPORT) == want
+
+
 def gate(paths):
     order = pipeline()
     rank = {s: i for i, s in enumerate(order)}
@@ -338,11 +361,11 @@ def gate(paths):
                     refuse.append(f"{parts[1]}: 13_overview.py's code has uncommitted changes ({', '.join(dirty)})")
             continue
         f = "/".join(parts[2:])
-        if f.endswith(".gz") and step_of(os.path.basename(f[:-3])):
+        if f.endswith(".gz") and (step_of(os.path.basename(f[:-3])) or f[:-3] == EXPORT):
             f = f[:-3]                                        # packed by weblib.pack from output/<area>/<file>
         by_area.setdefault(parts[1], []).append(f)
     if web:                                                   # as 13_overview's pages: their code committed
-        code = sorted({"scripts/weblib.py"} | {os.path.relpath(os.path.join(d, f), ROOT)
+        code = sorted({"scripts/weblib.py", "scripts/exportdata.py"} | {os.path.relpath(os.path.join(d, f), ROOT)
                                                for d, _, fs in os.walk(f"{SCR}/web") for f in fs})
         _, _, dirty = code_state(code)
         if dirty:
@@ -351,6 +374,14 @@ def gate(paths):
     statuses = _checks_status()
     for area, files in sorted(by_area.items()):
         out = f"{ROOT}/output/{area}"
+        if EXPORT in files or WHOLE & set(files):
+            if _only_slimmed(area, files):
+                notes.append(f"{area}: the map as it is on the live site, its whole data files replaced by {EXPORT}, made "
+                             f"from those very files")
+                continue
+            # else it was made from output/'s two data files (weblib.pack; it names their sha1): a change in it is a
+            # change in them, which the site no longer has to show
+            files = files + (sorted(WHOLE - set(files)) if EXPORT in files else [])
         runs = load(area)["runs"]
         # only the boxes the area has now: a box dropped from config.py (an area re-laid in new boxes, as Lexington's
         # oval on 2026-12-01) keeps its last runs in the stamp, from older code, but none of its files reach the map

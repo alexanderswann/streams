@@ -7,7 +7,7 @@
 # (BASELINE, default the newest baselines/pub_*). Replaced trees move to baselines/.promote_undo/<label>/, never deleted.
 set -u
 P=${0:a:h:h:h}; label=${1:?label}; shift
-B=${BASELINE:-$(ls -d $P/baselines/pub_* 2>/dev/null | tail -1)}
+B=${BASELINE:-$P/baselines/$(python3 $P/scripts/baselines.py $P/baselines)}
 U=$P/baselines/.promote_undo/$label; mkdir -p $U || exit 1
 typeset -A wave keep
 for w in "$@"; do if [[ $w == keep:* ]]; then keep[${w#keep:}]=1; else wave[${w%%=*}]=${w#*=}; fi; done

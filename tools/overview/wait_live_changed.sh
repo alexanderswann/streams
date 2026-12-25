@@ -29,7 +29,9 @@ same=0; diff=0
 for a in $AREAS; do
   for f in $(cd publish/streams-site/docs/$a && find . -type f | sed 's|^\./||'); do
     p=publish/streams-site/docs/$a/$f
-    if [[ $f == *.gz && ! -e output/$a/$f && -e output/$a/${f%.gz} ]]; then
+    if [[ $f == export_data.json.gz ]]; then             # made at publish of the build's two whole data files, which it names
+      .venv/bin/python scripts/exportdata.py made-of $p output/$a
+    elif [[ $f == *.gz && ! -e output/$a/$f && -e output/$a/${f%.gz} ]]; then
       cmp -s output/$a/${f%.gz} <(gunzip -c $p)          # packed by publish_site.sh (weblib.pack)
     else
       cmp -s output/$a/$f $p

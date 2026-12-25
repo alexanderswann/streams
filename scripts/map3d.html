@@ -8,7 +8,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LA mountain streams · 3D</title>
+<title><!--area--> · 3D</title>
 <link rel="stylesheet" href="../lib/maplibre-gl-5.24.1/maplibre-gl.css">
 <script src="../lib/maplibre-gl-5.24.1/maplibre-gl.js"></script>
 <!--webapp-->
@@ -101,7 +101,7 @@
 <div id="map"></div>
 <div id="err"></div>
 <div id="legend" class="panel">
-  <div class="ph"><b id="ttl">LA mountain streams · 3D</b><span><a id="to2d" href="stream_map.html">2D map ↗</a><select id="areasel" title="Go to another area" style="font:inherit;font-size:11px;max-width:108px;margin-left:6px;border:1px solid #c9ced6;border-radius:5px;background:#fff;color:#1d1d1f;padding:1px 2px"><option value="">Go to…</option><option value="*">All areas map</option></select>
+  <div class="ph"><b id="ttl"><!--area--> · 3D</b><span><a id="to2d" href="stream_map.html">2D map ↗</a><select id="areasel" title="Go to another area" style="font:inherit;font-size:11px;max-width:108px;margin-left:6px;border:1px solid #c9ced6;border-radius:5px;background:#fff;color:#1d1d1f;padding:1px 2px"><option value="">Go to…</option><option value="*">All areas map</option></select>
     <button class="tg" title="Hide / show">–</button></span></div>
   <div class="pb">
     <div class="seg" id="modes"><button data-m="d">Drainage</button><button data-m="o">Stream order</button><button data-m="f">Fish score</button></div>
@@ -1322,7 +1322,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     const routes = window.routesMaplibre ? routesMaplibre(map, D) : null;   // a reach's route (map_routes.js)
     const tip = new maplibregl.Popup({closeButton: false, closeOnClick: false, className: "tip", offset: 12, maxWidth: "300px"});
     const hoverIds = ["poi-trailhead", "poi-parking", "poi-access", "pct-core", ...trailLineIds, ...roadCoreIds, "streams", "falls", "unmapped", "gauges", "trout", "barriers", "springs", "trailheads", "closures", "fires", "lakes", "lake-depth", "wild_trout_waters", "wilderness",
-                      "critical_habitat", "non_fs_land", ...Object.keys(D.drop_colors || {}).flatMap((_, i) => ["drop" + i, "drop" + i + "-pool", "drop" + i + "-link"]), "land", "land-p", "parcels-f", "bedrock"]
+                      "critical_habitat", "non_fs_land", ...Object.keys(D.drop_colors || {}).flatMap((_, i) => ["drop" + i, "drop" + i + "-pool", "drop" + i + "-link"]), "land", "land-p", "parcels-pb", "parcels-f", "bedrock"]
       .filter(id => map.getLayer(id));
     const tipHtml = (id, p) => {
       if (id === "streams") return `<b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where(p)}</div>Order ${p.o} · ${SQMI(p.a)} · ${esc(p.fl)} · wild ${p.fs}` +
@@ -1379,7 +1379,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
              (p.mtb ? ` · MTB difficulty S${esc(p.mtb)}` : "");
          })()].filter(Boolean).join("<br>");
       if (id === "land" || id === "land-p") return window.landTip ? landTip(p) : "";
-      if (id === "parcels-f") return window.landParcelTip ? landParcelTip(p) : "";
+      if (id === "parcels-f" || id === "parcels-pb") return window.landParcelTip ? landParcelTip(p) : "";
       if (id === "bedrock") {
         const c = ((D.lbl || {}).bedrock_key || []).find(([k]) => k === p.r) || [p.r, ""];
         return `<b>${esc(p.u || "Unnamed unit")}</b><div class="dw">${esc(c[1])}</div>` +
@@ -1637,7 +1637,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       const html = p.__err ? `<div class="pp"><b>${esc(p.n || p.name || (id === "streams" ? "Unnamed creek" : "This place"))}</b>` +
           (id === "streams" && p.d ? `<div class="dw">${where(p)}</div>` : "") +
           `<div class="warn" style="margin-top:6px">Couldn't load its details (no connection?). Tap it again to retry.</div></div>`
-        : id === "streams" ? streamPop(p) : (id === "land" || id === "land-p") ? landPopup(p, lngLat.lat, lngLat.lng) : id === "parcels-f" ? landParcelPopup(p, lngLat.lat, lngLat.lng) : (id.startsWith("drop") || id === "gauges" || id === "trout" || id === "barriers" || id === "lakes" || (id === "falls" && p.html)) ? p.html
+        : id === "streams" ? streamPop(p) : (id === "land" || id === "land-p") ? landPopup(p, lngLat.lat, lngLat.lng) : (id === "parcels-f" || id === "parcels-pb") ? landParcelPopup(p, lngLat.lat, lngLat.lng) : (id.startsWith("drop") || id === "gauges" || id === "trout" || id === "barriers" || id === "lakes" || (id === "falls" && p.html)) ? p.html
         : tipHtml(id, p) + (p.u && id.startsWith("poi") ? `<br><a href="${esc(p.u)}" target="_blank">${id === "poi-access" ?
             esc(String(p.src).split(", ")[0]) : "Forest Service"} page ↗</a>` : "");
       tip.remove();

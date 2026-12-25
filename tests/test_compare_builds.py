@@ -80,7 +80,43 @@ x.loc[1, "note"] = ""                                    # a layer read on one s
 x.to_csv(m[1], index=False)
 rc, t = run()
 assert rc == 1 and "stored_manifest.csv (rows differ)" in t and "2 on both sides (they prove nothing), 1 only in A" in t, t
+# with the network off a server can also be named by the switch itself; a real fault of the same server is a difference
+say = lambda s: pd.DataFrame({"key": ["k1"], "features": [0], "read": ["d"], "note": [f"service not listed ({s})"]})
+say("NetworkDown: " + (net % (5, "00:44:21"))[:-1]).to_csv(m[0], index=False)
+for s, want in (("FetchError: no usable answer from a.gov after 3 tries (ConnectionError: NET_FAIL: a.gov not tried)", 0),
+                ("FetchError: no usable answer from a.gov after 3 tries (HTTPError: 500)", 1)):
+    say(s).to_csv(m[1], index=False)
+    rc, t = run()
+    assert rc == want, (s, t)
 for p in m:
+    os.remove(p)
+# the time a file says it was made is left out, in the two files that say one; anything else in them counts
+ls, pi = ([f"{r}/output/m/{f}" for r in (A, B)] for f in ("lidar_share.json", "profiles_index.js"))
+share = lambda at, v: json.dumps({"05e_trace_lines": {"at": at, "share": v}, "05f_falls": {"at": at, "share": 1.0}})
+index = lambda at, L: 'window.PROFILE_INDEX = ' + json.dumps({"generated": at, "good": 55, "profiles": [{"id": "a:b", "L": L}]}) + ";\n"
+for (p, f), old_, new_, want in (((ls, share), ("2026-12-24 23:27", 1.0), ("2026-12-25 00:21", 1.0), 0),
+                                 ((ls, share), ("2026-12-24 23:27", 1.0), ("2026-12-25 00:21", 0.9), 1),
+                                 ((ls, share), ("2026-12-24 23:27", 1.0), ("some other word", 1.0), 1),
+                                 ((pi, index), ("2026-12-25 00:42", 6.86), ("2026-12-25 00:55", 6.86), 0),
+                                 ((pi, index), ("2026-12-25 00:42", 6.86), ("2026-12-25 00:55", 6.87), 1)):
+    for q, v in zip(p, (old_, new_)):
+        open(q, "w").write(f(*v))
+    rc, t = run()
+    assert rc == want and ("(values differ)" in t) == bool(want), (old_, new_, t)
+    for q in p:
+        os.remove(q)
+# the wait-list only an online build writes: the same copy on both sides is named, not counted as a file nobody built;
+# another one is a difference
+w = [f"{r}/data/derived/m/_shared/pc_pending.json" for r in (A, B)]
+open(w[0], "w").write('["a:1"]')
+os.utime(w[0], (1.7e9, 1.7e9))
+shutil.copy2(w[0], w[1])
+rc, t = run()
+assert rc == 0 and "NOT BUILT" not in t and "written only with the network, and the same copy on both sides: data/derived/m/_shared/pc_pending.json" in t, t
+open(w[1], "w").write('["a:1", "a:2"]')
+rc, t = run()
+assert rc == 1 and "pc_pending.json (values differ)" in t, t
+for p in w:
     os.remove(p)
 put(A, 1.7e9)
 shutil.rmtree(B)

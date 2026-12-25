@@ -23,7 +23,7 @@
 #   env ROOT        where the maps are built (default: the project this file is in); a scratch root (baseline.sh
 #                   clone) builds there, by its own drivers, under scratch slots
 #       LABEL       the audit label (default batch_<yyyymmdd_hhmm>)
-#       OLD         the maps to compare with (a folder of <map>/map3d_data.js, plain or .gz)
+#       OLD         the maps to compare with (a folder of <map>/map3d_data.js, plain or .gz, or the live site: sitefile.py)
 #       BASELINES   where the pub_* baselines are (default <project>/baselines)
 set -u
 T=${0:a:h:h:h}; S=${0:a:h}; PY=$T/.venv/bin/python
@@ -46,9 +46,8 @@ OUT=$T/audit/tables/$LABEL
 mkdir -p $OUT || exit 1
 BASELINES=${BASELINES:-$T/baselines}
 if [[ -z ${OLD:-} ]]; then
-  newest=($BASELINES/pub_*/BASELINE.txt(N.om))
-  (( ${#newest} )) || { echo "STOP: no pub_* baseline in $BASELINES (set OLD)"; exit 2; }
-  OLD=${newest[1]:h}/output
+  newest=$(python3 $T/scripts/baselines.py $BASELINES) || { echo "STOP: no pub_* baseline in $BASELINES (set OLD)"; exit 2; }
+  OLD=$BASELINES/$newest/output
 fi
 OLD=${OLD:a}
 [[ -d $OLD ]] || { echo "STOP: no maps folder $OLD"; exit 2; }
@@ -202,7 +201,7 @@ fi
 
 # ---- 4. the checks
 echo "== checks $(date +%H:%M:%S) against $OLD"
-cmp_maps=(); for m in $maps; do [[ -f $OLD/$m/map3d_data.js || -f $OLD/$m/map3d_data.js.gz ]] && cmp_maps+=($m); done
+cmp_maps=(); for m in $maps; do $PY $T/audit/scripts/sitefile.py has $OLD/$m && cmp_maps+=($m); done
 (( ${#cmp_maps} < ${#maps} )) && echo "   no old map to compare with for: ${maps:|cmp_maps}"
 A=$T/audit/scripts
 ex() { export OLDDIR=$OLD NOWDIR=$ROOT/output; }

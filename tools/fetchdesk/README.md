@@ -8,3 +8,4 @@ The user does the human step (click a download past a check, sign in, send an em
 - `install.sh` / `uninstall.sh`: the LaunchAgent (com.alexanderswann.fetchdesk, watches ~/Downloads and ~/fishing-inbox). Not installed by default.
 - `selftest.sh`: end-to-end test in a scratch folder with fake downloads (xattr WhereFroms): zip, PDF, page, decisions file, unmatched file.
 The desk never opens a browser, never passes a check, never sees a password.
+- `ready.csv`: the downloads a build step already reads, with the folder it looks in. watch.py files these there first (how "ready"), by the address macOS recorded, or by the file's own name when it came from the same host or no address was recorded; the inventory row turns "read" once all of its files are here. `start.py` writes the short page `~/fishing-inbox/start-here.html` from it (process.sh runs it too). Test: `tests/test_fetchdesk_ready.sh`. A new reader of a user's file gets its line here.

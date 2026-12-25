@@ -27,7 +27,9 @@
 # here with no old map in OLDMAPS although a published baseline (baselines/pub_*) has one. Then exit 3 (no hard check
 # failed, but the numbers are incomplete). A map with no old map anywhere (not in OLDMAPS, not in any baseline) is a
 # first build: a new area's first publish or a test place (tests/new_areas.json); it is listed as such, not flagged
-# (2026-12-02). Either folder may hold map3d_data.js plain or as .gz (sitefile.py).
+# (2026-12-02). Either folder may hold map3d_data.js plain or as .gz, and the live maps' are kept off the site
+# (sitefile.py; 2026-12-25): on a machine without that folder (publish/site-data, on the Mac) a live map's comparison is
+# NOT RUN, never taken for a first build.
 # Output: audit/tables/<label>/PREHANDOFF.md (the summary a hand-off message carries).
 set -u
 T=${0:a:h:h:h}; PY=$T/.venv/bin/python; TOOLS=$T/audit/scripts
@@ -88,13 +90,13 @@ else
 fi
 # 6. against the live maps (areas that have one; a new area has nothing to compare with)
 notrun=()
-gz() { [[ -f $1/map3d_data.js || -f $1/map3d_data.js.gz ]]; }      # plain, or as the site keeps it (sitefile.py)
+gz() { [[ -f $1/map3d_data.js || -f $1/map3d_data.js.gz ]] || $PY $TOOLS/sitefile.py has $1; }   # sitefile.py: where it can be
 active=($($PY -c "import sys; sys.path.insert(0, sys.argv[1]); import sitefile; print(' '.join(sitefile.areas(sys.argv[2], sys.argv[3])))" \
   $TOOLS $root/output $T 2>/dev/null))
 cmp_areas=(); firsts=()
-oldany=($OLDMAPS/*/map3d_data.js(N) $OLDMAPS/*/map3d_data.js.gz(N))     # none at all: OLDMAPS is the wrong folder
+oldany=($OLDMAPS/*/map3d_data.js(N) $OLDMAPS/*/map3d_data.js.gz(N) $OLDMAPS/*/export_data.json.gz(N))     # none at all: OLDMAPS is the wrong folder
 published() {   # published <area>: the newest published baseline that has a map of it (none: it was never published)
-  local d; for d in $T/baselines/pub_*/output/$1(N/om); do gz $d && { echo ${d:h:h:t}; return 0; }; done; return 1
+  local b; for b in $(python3 $T/scripts/baselines.py $T/baselines all); do gz $T/baselines/$b/output/$1 && { echo $b; return 0; }; done; return 1
 }
 for a in ${=AREAS:-$(ls $root/output)}; do
   if ! gz $root/output/$a; then
@@ -105,6 +107,8 @@ for a in ${=AREAS:-$(ls $root/output)}; do
     :                                       # not an area here (an archived map left in a baseline clone): skipped
   elif (( ! ${#oldany} )); then
     notrun+=("$a: OLDMAPS holds no map at all ($OLDMAPS)")
+  elif [[ -f $OLDMAPS/$a/export_data.json || -f $OLDMAPS/$a/export_data.json.gz ]]; then
+    notrun+=("$a: published, but its data files are not on this machine (publish/site-data on the Mac: sitefile.py); compare there")
   elif b=$(published $a); then              # it was published, but OLDMAPS has no copy: the comparison can't run
     notrun+=("$a: no map3d_data.js(.gz) in OLDMAPS ($OLDMAPS/$a), though baseline $b has one")
   else

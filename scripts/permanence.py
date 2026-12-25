@@ -190,6 +190,8 @@ def to_iso(s):
 def normalise(df, spec, row, slug):
     """Raw rows (with lon, lat) -> the observation table: state beside the raw text, all source fields as raw_*."""
     out = pd.DataFrame({"row": row, "slug": slug, "lon": df["lon"].values, "lat": df["lat"].values})
+    if spec.get("date") and spec["date"] not in df:
+        print(f"NOTE: permanence source {slug}: no column {spec['date']}, so its rows have no date (columns: {', '.join(map(str, df.columns))[:200]})")
     out["date"] = to_iso(df[spec["date"]]).values if spec.get("date") in df else ""
     st = spec.get("state")
     raw_state = pd.Series("", index=df.index)

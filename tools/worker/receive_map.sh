@@ -151,8 +151,7 @@ rm -rf ${lst:h}
 if [[ ! -e $dest ]]; then
   base=${BASELINE:-}
   if [[ -z $base ]]; then
-    b=($P/baselines/pub_*/BASELINE.txt(N.om)); (( ${#b} )) || { echo "STOP: no pub_* baseline (set BASELINE)"; exit 1; }
-    base=${b[1]:h:t}
+    base=$(python3 $P/scripts/baselines.py $P/baselines) || { echo "STOP: no pub_* baseline (set BASELINE)"; exit 1; }
   fi
   echo "making $dest from baseline $base"
   zsh $P/scripts/baseline.sh clone $base $dest > /dev/null || { echo "STOP: baseline.sh clone $base failed"; exit 1; }

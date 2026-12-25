@@ -10,14 +10,22 @@
 #                              terminal)
 #   PUBLISH_ONLY="or_cascades" ./publish_site.sh ...   only these maps change; every other map's folder stays exactly as
 #                              it is on the live site (a wave: a map goes out once it passes, 2026-12-24). The build
-#                              gate judges every file that changes, as always; a map it would refuse simply isn't sent
+#                              gate judges every file that changes, as always; a map it would refuse simply isn't sent.
+#                              PUBLISH_ONLY=none: no map, only the site's own files (index.html, lib/, sw.js ...)
+#   SLIM_LIVE=1 with PUBLISH_ONLY   the other maps too give up their whole data files (map3d_data.js, map3d_layers.js)
+#                              for export_data.json, made from the live files themselves: once, 2026-12-25, for space;
+#                              the gate passes such a map only when that is all that changes in it, to the byte
+#   KEEP_OLD_DATA=1            the maps sent keep the two beside export_data.json (weblib.pack)
 #   docs/index.html                     the map of all areas (13_overview.py)
 #   docs/preview.jpg                    the card shown when the link is sent in iMessage etc. (15_preview.py, run by hand)
 #   docs/<area>/                        that area's 2D map, 3D map and data, creek profiles, hillshades, its build
 #                                       stamp (build_stamp.json: which committed code made each file), and
 #                                       offline.json (its files with sizes and hashes, for "Save for offline"); the
 #                                       big files (weblib.GZ: the maps' data and scripts) as <name>.gz, which the pages
-#                                       unpack (lib/streams/load.js; since 2026-11-25, for GitHub Pages' 1 GB limit)
+#                                       unpack (lib/streams/load.js; since 2026-11-25, for GitHub Pages' 1 GB limit).
+#                                       Not the two whole data files, map3d_data.js and map3d_layers.js: what the site
+#                                       reads of them is export_data.json.gz (exportdata.py; since 2026-12-25), and the
+#                                       two of each published map are kept in publish/site-data for the audits
 #   docs/sw.js, offline.js, manifest.webmanifest, icons/, lib/   the web app that keeps maps for use with no connection
 #                                       and the libraries the pages load (weblib.py; 13_overview.py puts them in output/)
 #   docs/offline.json                   the files at the root a saved area keeps too (the map of all areas, the credits
@@ -31,6 +39,7 @@ cd /Users/mac/Fishing
 PY=.venv/bin/python
 SITE=publish/streams-site
 DEST=$SITE/docs
+KEEP=publish/site-data        # the whole data files of the published maps, by their sha1 (audit/scripts/sitefile.py)
 # Never while maps are being built, in this session or another: on 2026-11-19 a push picked up maps another
 # session was still rebuilding and had not checked. Two tests, since a build pauses between its steps: no pipeline
 # step or run_*.sh driver running, and nothing in output/ written in the last 15 minutes.
@@ -107,8 +116,8 @@ for a in $($PY -c "import sys; sys.path.insert(0, 'scripts'); import config; pri
   mkdir -p $DEST/$a
   # map.pmtiles, detail.pmtiles, map3d_core.js, index.js, land.pmtiles, land_core.js, names.js: the maps' vector tiles and
   # what goes with them (tiles.py). The pages read no land_data.js or parcels_data.js since (land.pmtiles holds them), nor
-  # map3d_data.js, map3d_layers.js or routes_data.js; those three stay: the maps' data files (credits.py names
-  # map3d_data.js) and what the audits read on the live site (completeness.py, approach_routes_test.py).
+  # map3d_data.js, map3d_layers.js or routes_data.js. The first two are copied for weblib.py pack, below, which makes
+  # export_data.json of them ("Export for Gaia GPS / onX") and takes them off the site.
   # relief.pmtiles: the "DEM color relief" overlay as tiles (tiles.py relief()), in place of each range's hillshade.png
   for f in stream_map.html stream_map_3d.html map3d_data.js map3d_layers.js routes_data.js coverage_data.js profiles.html map.pmtiles detail.pmtiles map3d_core.js index.js land.pmtiles land_core.js relief.pmtiles names.js build_stamp.json; do
     [[ -f output/$a/$f ]] && cp output/$a/$f $DEST/$a/$f
@@ -117,17 +126,14 @@ for a in $($PY -c "import sys; sys.path.insert(0, 'scripts'); import config; pri
   for f in output/$a/profiles_*.js(N); do cp $f $DEST/$a/; done
 done
 # the web app (weblib.py): the service worker, the offline code, the manifest, the icons and the pages' libraries; then
-# each area's list of the files its folder now holds (<area>/offline.json, read by "Save for offline"), made last so
-# that any file a step adds to an area's folder is in it, and the root's (offline.json: the files there a saved area
+# each area's list of the files its folder now holds (<area>/offline.json, read by "Save for offline"), made last (below)
+# so that any file a step adds to an area's folder is in it, and the root's (offline.json: the files there a saved area
 # keeps too). The build gate below reads these as the web app's: their code (scripts/web/, weblib.py) committed
 for f in sw.js offline.js manifest.webmanifest; do cp output/$f $DEST/$f || exit 1; done
 cp -R output/lib output/icons $DEST/ || exit 1
-# the areas' big files as <name>.gz (weblib.GZ; the pages unpack them), before the lists, which then name the .gz files
-$PY scripts/weblib.py pack $DEST || exit 1
-$PY scripts/weblib.py lists $DEST || exit 1
 # >>> only the named maps (tests/test_publish_only.py runs this part)
 if [[ -n ${PUBLISH_ONLY:-} ]]; then
-  only=(${=PUBLISH_ONLY})
+  only=(${=PUBLISH_ONLY:#none})
   for a in $only; do [[ -d $DEST/$a ]] || { echo "STOP: PUBLISH_ONLY names $a, and there is no such map to publish"; exit 1; }; done
   for d in $DEST/*(/N:t); do
     [[ $d == (lib|icons) ]] || (( ${only[(Ie)$d]} )) && continue
@@ -135,9 +141,18 @@ if [[ -n ${PUBLISH_ONLY:-} ]]; then
     if git -C $SITE cat-file -e origin/gh-pages:docs/$d 2>/dev/null; then git -C $SITE checkout -q origin/gh-pages -- docs/$d || exit 1
     else echo "NOTE: $d is not on the live site yet and stays off it"; fi
   done
-  echo "publishing only: $only (every other map as it is on the live site)"
+  echo "publishing only: ${only:-no map} (every other map as it is on the live site)"
 fi
 # <<<
+# the areas' whole data files into export_data.json, then their big files as <name>.gz (weblib.GZ; the pages unpack
+# them), before the lists, which then name the .gz files. A map put back from the live site is packed already: only
+# SLIM_LIVE=1 changes it (above)
+SLIM_LIVE=${SLIM_LIVE:-} $PY scripts/weblib.py pack $DEST $KEEP || exit 1
+# the lists of every map, those put back too: a list names the shared files (lib/) by their hashes, and with an older
+# publish's hashes "Save for offline" stops at the first file that changed since. The same bytes where nothing did
+$PY scripts/weblib.py lists $DEST || exit 1
+# every file the pages and their code ask for is on the site (2026-12-25)
+$PY audit/scripts/site_files.py $DEST || { echo "STOP: the pages ask for files the site would not have (above)"; exit 1; }
 big=$(find $DEST -type f -size +95M | head -1)
 [[ -n $big ]] && { echo "STOP: $big is over 95 MB; GitHub refuses files over 100 MB"; exit 1; }
 hid=$(find $DEST \( -name '_*' -o -name '.*' \) | head -1)
@@ -156,6 +171,7 @@ if git -C $SITE diff --cached --quiet; then
 else
   git -C $SITE commit -q -m "Stream maps: ${PUBLISH_ONLY:-all areas} ($(date '+%Y-%m-%d'))" || exit 1
 fi
+$PY scripts/weblib.py prune $DEST $KEEP
 du -sh $DEST | awk '{print "docs/ is", $1}'
 git -C $SITE log --oneline | head -2
 if [[ $1 == push ]]; then

@@ -19,12 +19,14 @@ Marked down (scoring.acid_factor, x ACID_FACTOR), the same rule on every map:
     station reads PH_OK or more, whichever comes first. Never upstream: above a discharge the creek can be clean
   - not a reach with trout evidence of its own (scoring.trout_signs: a survey, a designation, stocking): water that
     holds trout is no fishless water, whatever a station nearby reads
-Labelled only (the popup's flags line; no part in the score): the assessment units a state lists in EPA's ATTAINS as
-impaired by pH / acidity (and by metals, mine drainage's other mark). A listing says the water fails the state's
-criterion somewhere along the unit, often only in part, and many listed creeks hold trout in their cleaner stretches.
+Labelled only (the popup's Notes line; no part in the score): the assessment units a state lists in EPA's ATTAINS as
+impaired by pH / acidity (and by metals, mine drainage's other mark), by temperature or by low oxygen (CAUSES). A
+listing says the water fails the state's criterion somewhere along the unit, often only in part, and many listed creeks
+hold trout in their cleaner stretches; a cold-water criterion is failed by creeks trout live in all year.
 
-Written per range as output/<range>/chem_streams.csv (sid, acid_ph, acid_site, listed), made again when missing,
-older than the range's streams_scored.gpkg, or listing other reaches.
+Written per range as output/<range>/chem_streams.csv (sid, acid_ph, acid_site, listings), made again when missing,
+older than the range's streams_scored.gpkg, or of other reaches. A table without listings (one of before 2026-12-25,
+or of a build that could not read them) gets those alone; its measured marks, which the score reads, stay as they are.
 """
 import os, re, datetime as dt
 import numpy as np, pandas as pd, geopandas as gpd
@@ -153,68 +155,115 @@ def acid_comids(st):
     return out
 
 
-def listed(region_geoms):
-    """For reach lines (CRS): "ph", "ph+metals" or "" by the ATTAINS assessment lines they run along (within 30 m for
-    half their length), the area's listed lines fetched once (kept 30 days)."""
-    import netfetch, shapely
+# ATTAINS's cause columns that are labelled -> the code in a reach's "listings" (joined with ","); "ph+metals" where
+# metals are listed beside the acidity; with a "*" where the state lists the creek only among others (GROUP_ENDS)
+CAUSES = {"temperature": "temp", "oxygen_depletion": "do", "ph_acidity_caustic_conditions": "ph"}
+METALS = "metals_other_than_mercury"
+WORDS = {"temp": "warmer than its standard", "do": "low oxygen", "ph": "acid water (low pH)",
+         "ph+metals": "acid water with metals (as mine drainage leaves it)"}       # in the order the popup names them
+
+
+# a unit with this many free ends or more is several creeks listed as one (a creek alone has 2, with a fork 3): Oregon
+# lists the small creeks of a whole drainage together (126 of its 378 units over or_cascades have 10 ends or more, and
+# 12,183 of their 13,892 mi), tested somewhere among them, so many of them are cold
+GROUP_ENDS = 4
+
+
+def words(codes):
+    """The popup's words for a reach's listings, "" for none."""
+    has = str(codes).split(",")
+    own, group = ([w for c, w in WORDS.items() if c + s in has] for s in ("", "*"))
+    # "these waters", not the reach: the state's test was somewhere along the unit
+    return "; ".join(x for x in (
+        "the state lists these waters as impaired: " + ", ".join(own) if own else "",
+        "the state lists the small creeks here as one group, impaired somewhere among them (not known for this one): "
+        + ", ".join(group) if group else "") if x)
+
+
+def _free_ends(g):
+    """The ends of a unit's lines where no other of its lines goes on (within 5 m)."""
+    import shapely
+    ends = {}
+    for part in shapely.get_parts(shapely.line_merge(g)):
+        c = shapely.get_coordinates(part)
+        for x, y in (c[0], c[-1]):
+            k = round(x / 5), round(y / 5)
+            ends[k] = ends.get(k, 0) + 1
+    return sum(n == 1 for n in ends.values())
+
+
+def listing_lines():
+    """The area's ATTAINS assessment lines listed for one of CAUSES, fetched once (kept 30 days)."""
+    import netfetch
     W, S, E, N = _bounds()
-    name = f"attains-acid-{netfetch.key(round(W, 4), round(S, 4), round(E, 4), round(N, 4))}"
+    name = f"attains-listed-{netfetch.key(round(W, 4), round(S, 4), round(E, 4), round(N, 4))}"
 
     def fetch():
         feats, off = [], 0
         while True:
             js = netfetch.fetch("GET", ATTAINS, tries=2, timeout=300, headers=netfetch.UA, params=dict(
-                where="ph_acidity_caustic_conditions='Cause'", outFields="ph_acidity_caustic_conditions,"
-                "metals_other_than_mercury,assessmentunitname", geometry=f"{W},{S},{E},{N}",
-                geometryType="esriGeometryEnvelope", inSR=4326, outSR=4326, f="geojson", resultOffset=off,
-                orderByFields="OBJECTID")).json()
+                where=" OR ".join(f"{c}='Cause'" for c in CAUSES), outFields=",".join([*CAUSES, METALS]),
+                geometry=f"{W},{S},{E},{N}", geometryType="esriGeometryEnvelope", inSR=4326, outSR=4326, f="geojson",
+                resultOffset=off, orderByFields="OBJECTID")).json()
+            if "error" in js:                   # (a server's error comes as a page of its own, with status 200)
+                raise RuntimeError(f"ATTAINS: {js['error']}")
             feats += js.get("features", [])
             if not js.get("properties", {}).get("exceededTransferLimit") and len(js.get("features", [])) < 2000:
                 return feats
             off += len(js.get("features", []))
-    feats = netfetch.fresh_copy(name, 30) or netfetch.last_good(name, fetch, "ATTAINS acid-listed waters")
-    if not feats:
-        return np.full(len(region_geoms), "", object)
-    lines = gpd.GeoDataFrame.from_features(feats, crs=4326).to_crs(CRS)
-    metals = lines.metals_other_than_mercury.fillna("").eq("Cause").to_numpy()
+    feats = netfetch.fresh_copy(name, 30) or netfetch.last_good(name, fetch, "ATTAINS impaired waters")
+    return gpd.GeoDataFrame.from_features(feats, crs=4326) if feats else None
+
+
+def listings(region_geoms, lines):
+    """For reach lines (CRS): the codes (CAUSES) of the listed assessment lines they run along (within 30 m for half
+    their length), "" for none. A code only a group of creeks gives has a "*"."""
+    import shapely
+    out = np.full(len(region_geoms), "", object)
+    if lines is None or not len(lines):
+        return out
+    lines = lines.to_crs(CRS)
+    cause = {c: lines[col].eq("Cause").to_numpy(dtype=bool) for col, c in {**CAUSES, METALS: "metals"}.items()}
     zone = shapely.buffer(lines.geometry.values, 30)
     tree = shapely.STRtree(zone)
-    out = np.full(len(region_geoms), "", object)
+    group = ["*" if _free_ends(g) >= GROUP_ENDS else "" for g in lines.geometry.values]
     for i, g in enumerate(region_geoms):
         if g is None or g.is_empty:
             continue
+        codes = set()
         for j in tree.query(g, predicate="intersects"):
             if shapely.length(shapely.intersection(g, zone[j])) >= 0.5 * g.length:
-                out[i] = "ph+metals" if metals[j] or out[i] == "ph+metals" else "ph"
+                acid = "ph+metals" if cause["metals"][j] else "ph"
+                codes |= {(acid if c == "ph" else c) + group[j] for c in CAUSES.values() if cause[c][j]}
+        for s in ("", "*"):
+            if "ph+metals" + s in codes:
+                codes.discard("ph" + s)
+        # listed by itself too (or more exactly): the group's says no more
+        codes -= {c + "*" for c in codes} | ({"ph*"} if "ph+metals" in codes else set())
+        out[i] = ",".join(sorted(codes))
     return out
 
 
 def compute(mine, acid):
-    """The table for one range's reaches mine (with comid and geometry): acid_ph, acid_site, listed."""
+    """The measured marks of one range's reaches mine (with comid): sid, acid_ph, acid_site."""
     c = pd.to_numeric(mine["comid"], errors="coerce") if "comid" in mine else pd.Series(np.nan, index=mine.index)
     hit = [acid.get(int(x)) if pd.notna(x) else None for x in c]
-    try:
-        lab = listed(mine.to_crs(CRS).geometry.values)
-    except Exception as e:         # noqa: BLE001 (no listings: no labels; the measured marks stand)
-        import netfetch
-        netfetch.note(f"no acidity listings ({netfetch._short(e)}); no reach labelled listed")
-        lab = np.full(len(mine), "", object)
     return pd.DataFrame({"sid": mine.sid.values,
                          "acid_ph": [h[0] if h else np.nan for h in hit],
-                         "acid_site": [h[1] if h else "" for h in hit],
-                         "listed": lab})
+                         "acid_site": [h[1] if h else "" for h in hit]})
 
 
 _acid = None
 
 
 def attach(s, dirs):
-    """s (06_map.py's reaches, any CRS, with comid) with acid_ph, acid_site and listed from each range's
-    chem_streams.csv, made or made again here when missing, older than the range's streams_scored.gpkg, or listing
-    other reaches. A failure to read the chemistry leaves the range unmarked, with a NOTE."""
+    """s (06_map.py's reaches, any CRS, with comid) with acid_ph, acid_site and listings from each range's
+    chem_streams.csv, made or made again here when missing, older than the range's streams_scored.gpkg, or of other
+    reaches. A failure to read the chemistry leaves the range unmarked, with a NOTE; a failure to read the listings
+    leaves them out of the table, so the next build reads them."""
     global _acid
     import netfetch
-    frames = []
+    frames, lines = [], ()
     for d in dirs:
         region, p, src = os.path.basename(d), f"{d}/{FILE}", f"{d}/streams_scored.gpkg"
         mine = s[s.sid.str.startswith(region + ":")]
@@ -225,18 +274,32 @@ def attach(s, dirs):
                 if _acid is None:
                     _acid = acid_comids(stations())
                 t = compute(mine, _acid)
-            except Exception as e:     # noqa: BLE001 (no chemistry: nothing marked, nothing labelled)
+            except Exception as e:     # noqa: BLE001 (no chemistry: nothing marked)
                 netfetch.note(f"{region}: no water chemistry ({netfetch._short(e)}); no creek marked acid")
-                t = pd.DataFrame({"sid": mine.sid.values, "acid_ph": np.nan, "acid_site": "", "listed": ""})
+                t = pd.DataFrame({"sid": mine.sid.values, "acid_ph": np.nan, "acid_site": ""})
             t.to_csv(p, index=False)
+        if "listings" not in t:
+            try:
+                if isinstance(lines, tuple):
+                    lines = listing_lines()
+                g = dict(zip(mine.sid, listings(mine.to_crs(CRS).geometry.values, lines)))
+                t = t.drop(columns=[c for c in ["listed"] if c in t]).assign(listings=t.sid.map(g))
+                t.to_csv(p, index=False)
+            except Exception as e:     # noqa: BLE001 (no listings: no labels; the measured marks stand)
+                netfetch.note(f"{region}: no state listings ({netfetch._short(e)}); no reach labelled listed")
+                t = t.assign(listings="")
+            ls = t.listings.fillna("").astype(str)
+            n = pd.Series([c.rstrip("*") for x in ls for c in x.split(",") if c]).value_counts()
             print(f"{region}: water chemistry (chemistry.py): {int(t.acid_ph.notna().sum())} reaches measured under "
-                  f"pH {PH_MAX}, {int((t.listed != '').sum())} on waters listed for acidity")
+                  f"pH {PH_MAX}, {int(ls.ne('').sum())} on waters a state lists as impaired ("
+                  f"{n.get('temp', 0)} too warm, {n.get('do', 0)} low oxygen, {n.get('ph', 0) + n.get('ph+metals', 0)} acid; "
+                  f"{int(ls.map(lambda x: bool(x) and all(c.endswith('*') for c in x.split(','))).sum())} only in a group of creeks)")
         t["acid_site"] = t.acid_site.fillna("").astype(str)
-        t["listed"] = t.listed.fillna("").astype(str)
-        frames.append(t[["sid", "acid_ph", "acid_site", "listed"]])
-    s = s.drop(columns=[c for c in ["acid_ph", "acid_site", "listed"] if c in s])
+        t["listings"] = t.listings.fillna("").astype(str)
+        frames.append(t[["sid", "acid_ph", "acid_site", "listings"]])
+    s = s.drop(columns=[c for c in ["acid_ph", "acid_site", "listings"] if c in s])
     if not frames:
-        return s.assign(acid_ph=np.nan, acid_site="", listed="")
+        return s.assign(acid_ph=np.nan, acid_site="", listings="")
     s = s.merge(pd.concat(frames, ignore_index=True), on="sid", how="left")
-    s["acid_site"], s["listed"] = s.acid_site.fillna(""), s.listed.fillna("")
+    s["acid_site"], s["listings"] = s.acid_site.fillna(""), s.listings.fillna("")
     return s

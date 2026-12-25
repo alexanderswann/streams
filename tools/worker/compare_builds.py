@@ -73,8 +73,15 @@ def far(src, other, step=10.0, tol=1.0):
 
 # netfetch's words for a server, or the whole network, that isn't asked now: "NetworkDown: the network didn't answer 5
 # requests in a row; <host> not tried again before 20:09:36", "HostDown: <host> didn't answer 3 ...". Which of the two,
-# the count and the clock time hang on the moment a request was made, never on the map.
-DOWN = re.compile(r"(?:NetworkDown|HostDown)(?:: [^)]*)?")
+# the count and the clock time hang on the moment a request was made, never on the map; nor does the third form, a server
+# asked before either was said in a build with the network off (NET_FAIL=1; ne_ct, 2026-12-25).
+DOWN = re.compile(r"FetchError: no usable answer from \S+ after \d+ tries \(ConnectionError: NET_FAIL[^)]*\)"
+                  r"|(?:NetworkDown|HostDown)(?:: [^)]*)?")
+# the files that say when they were made, and the key that does: that time alone is left out ("2026-12-25 00:42")
+MADE_AT = {"lidar_share.json": "at", "profiles_index.js": "generated"}
+# written only by a build with the network: 05e_trace_lines.py's list of the reaches whose point cloud waits to be read.
+# Two builds without it both keep the copy they were given; named, and not counted as a map file nobody built
+ONLINE_ONLY = {"pc_pending.json"}
 UNREAD = re.compile(r"Error|NetworkDown|HostDown|not listed|^not read|^\d+$")     # 11g_stored.merged()'s faults
 
 
@@ -85,6 +92,14 @@ def stored_manifest(p):
     if "note" in t:
         t["note"] = t["note"].fillna("").astype(str).str.replace(DOWN, "server down", regex=True)
     return t.drop(columns="read", errors="ignore")
+
+
+def without_time(x, key):
+    """A parsed file without its own time stamps under key, at any depth; a value that isn't a time stays."""
+    if isinstance(x, dict):
+        return {k: without_time(v, key) for k, v in x.items()
+                if not (k == key and re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d(:\d\d)?", str(v)))}
+    return [without_time(v, key) for v in x] if isinstance(x, list) else x
 
 
 def same_content(pa, pb):
@@ -134,9 +149,15 @@ def same_content(pa, pb):
             if os.path.basename(pa) == "stored_manifest.csv":
                 return True if stored_manifest(pa).equals(stored_manifest(pb)) else "rows differ"
             return True if pd.read_csv(pa, low_memory=False).equals(pd.read_csv(pb, low_memory=False)) else "rows differ"
-        if ext == ".json":
+        made = MADE_AT.get(os.path.basename(pa))
+        if ext == ".json" or made and ext == ".js":
             import json
-            a, b = json.load(open(pa)), json.load(open(pb))
+            a, b = (open(p, encoding="utf-8").read() for p in (pa, pb))
+            if ext == ".js":                                       # window.NAME = {...};
+                a, b = (re.fullmatch(r"\s*window\.\w+ = (.*?);?\s*", t, re.S).group(1) for t in (a, b))
+            a, b = json.loads(a), json.loads(b)
+            if made:
+                a, b = without_time(a, made), without_time(b, made)
             if all(isinstance(d, dict) and isinstance(d.get("key"), dict) and any(os.path.isabs(k) for k in d["key"])
                    for d in (a, b)):       # a cache's own key: each input's full path, time and size (crossbox.py's
                 a.pop("key"), b.pop("key")                       # inflows.json), never the same in two folders
@@ -177,6 +198,10 @@ def compare(ra, rb, area):
     print(f"# {area}: A {ra}\n#{' ' * (len(area) + 2)}B {rb}\n")
     print(f"files: {len(same)} the same bytes, {len(alike)} the same content in other bytes (rasters, GeoPackages, "
           f"tables), {len(diff)} different, {len(only_a)} only in A, {len(only_b)} only in B")
+    wait = [r for r in old if os.path.basename(r) in ONLINE_ONLY]
+    old = [r for r in old if r not in wait]
+    if wait:
+        print(f"written only with the network, and the same copy on both sides: {', '.join(wait)}")
     if old:
         print(f"NOT BUILT: {len(old)} more files are copies of one earlier file on both sides (the same time stamp); they "
               "prove nothing")

@@ -80,15 +80,10 @@ for a in areas:
             print(f"{a}: survey age NOT RUN (no sv column: rebuild from 05e)")
         else:
             tr = tr[tr.geom_type == "LineString"].reset_index(drop=True)
-            sv_ = tr.sv.fillna("").astype(str).values
+            sv_, rd_ = surveys(tr)
             # the survey actually read (05e's sv_read, 2026-12-21): a newest survey with no ground there leaves the older
             # survey's ground. A reach read from an older survey than the pick is reported (fell_back), not failed: the
             # newer survey holds no ground there. A point cloud's sv_read has no year: its sv says it ("PC:..@year")
-            if "sv_read" in tr.columns:
-                rd_ = tr.sv_read.fillna("").astype(str).values
-                rd_ = np.where((rd_ == "") | np.char.startswith(rd_.astype(str), "PC:"), sv_, rd_)
-            else:
-                rd_ = sv_
             fell = (rd_ != sv_) & (sv_ != "")
             yb = lidarstore.years_behind(cat, int(crs), tr.geometry.values, rd_)
             old = yb >= OLD_YEARS

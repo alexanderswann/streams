@@ -154,7 +154,8 @@ def _species_of(r, s):
     out = []
     codes = s.get("species_codes") or {}
     if s.get("species_fixed"):
-        out += [fishspecies.name(x) for x in s["species_fixed"]]
+        fixed = s["species_fixed"]                      # (one name or a list of them)
+        out += [fishspecies.name(x) for x in ([fixed] if isinstance(fixed, str) else fixed)]
     if s.get("species_value"):
         out.append(fishspecies.name(s["species_value"]))
     if s.get("species_columns"):

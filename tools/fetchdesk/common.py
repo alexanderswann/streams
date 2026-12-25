@@ -160,3 +160,65 @@ def read_arrivals():
     if not os.path.exists(ARRIVALS):
         return []
     return list(csv.DictReader(open(ARRIVALS, encoding="utf-8")))
+
+
+# ---- the downloads the build already has a reader for (ready.csv): a file goes to the folder its reader looks in
+def ready():
+    with open(os.path.join(HERE, "ready.csv"), newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def _item(u):
+    """What names a source in an address: a ScienceBase item id (its page and its file addresses differ), else host+path (+ query)."""
+    m = re.search(r"sciencebase\.gov/catalog/(?:item|file/get)/([0-9a-f]{24})", u or "")
+    return m.group(1) if m else norm_url(u) + "?" + urlparse(u or "").query
+
+
+def plain_name(fn):
+    """A browser's " (1)" before the extension taken off."""
+    return re.sub(r" ?\(\d+\)(?=\.[A-Za-z0-9.]+$)", "", fn)
+
+
+def falls_state(path):
+    """The state (two letters) of a World Waterfall Database list: every state's file is named waterfalls.kmz and says no
+    state, so it is the one most of its points lie in. None for any other .kmz, and without the Census's state file."""
+    import collections, zipfile
+    shp = next((p for r in (REPO, "/Users/mac/Fishing") if os.path.exists(p := f"{r}/data/raw/_national/tl_2024_us_state.zip")), None)
+    try:
+        with zipfile.ZipFile(path) as z:
+            k = z.read("doc.kml").decode("utf-8", "replace")
+    except (KeyError, OSError, zipfile.BadZipFile):
+        return None
+    xy = [(float(a), float(b)) for a, b in re.findall(r"<coordinates>\s*(-?\d+\.?\d*),(-?\d+\.?\d*)", k)]
+    if "worldwaterfalldatabase.com/waterfall/" not in k or not xy or not shp:
+        return None
+    import geopandas as gpd, shapely
+    st = gpd.read_file(shp)[["STUSPS", "geometry"]].to_crs(4326)
+    n = collections.Counter(st.STUSPS.values[shapely.STRtree(st.geometry.values).query(shapely.points(xy), predicate="within")[1]])
+    top = n.most_common(1)
+    return top[0][0] if top and top[0][1] > len(xy) / 2 else None
+
+
+def match_ready(fn, froms, rows, path=None):
+    """The ready.csv row a downloaded file belongs to, else None. `names` (and `extra`: kept with it, not needed) is a
+    pattern of the file's own name: it counts when the file came from the row's host (a browser may record no more than
+    "https://www.sciencebase.gov/"), or when no web address was recorded (a link opened from the start page: "file:///").
+    `any` (a file type) counts only when the file came from the row's own page. A waterfall list goes by its points."""
+    name, froms = plain_name(fn), [u for u in froms if u.startswith("http")]
+    items, hosts = {_item(u) for u in froms}, {norm_url(u).split("/")[0] for u in froms}
+    for r in rows:
+        if r["any"] and _item(r["url"]) in items and name.lower().endswith("." + r["any"]):
+            return r
+        if any(x and re.fullmatch(x, name) for x in (r["names"], r["extra"])) and (not froms or norm_url(r["url"]).split("/")[0] in hosts):
+            return r
+    if path and re.fullmatch(r"waterfalls\.kmz", name):
+        st = falls_state(path)
+        return next((r for r in rows if st and r["key"] == "wwd_" + st.lower()), None)
+    return None
+
+
+def arrived(r):
+    """Whether all the files a ready.csv row needs (n) are in its reader's folder: those its pattern or type names."""
+    d = os.path.join(FETCHED, r["folder"])
+    return os.path.isdir(d) and sum(1 for f in os.listdir(d) if f == r["as"] or (r["names"] and re.fullmatch(r["names"], f)) or
+                                    (r["any"] and f.lower().endswith("." + r["any"]))) >= int(r["n"])

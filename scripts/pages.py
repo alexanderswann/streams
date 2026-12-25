@@ -1,10 +1,11 @@
 """The two map pages of an area, stream_map_3d.html and stream_map.html (the 3D page, flat), from the page code in
-scripts/ and nothing of the map's data but whether it has a cell coverage layer (coverage_data.js beside the pages).
+scripts/ and nothing of the map's data but its name (config.AREA_TITLE) and whether it has a cell coverage layer (coverage_data.js
+beside the pages).
 06p_pages.py writes them, after 06_map.py has made the map's data and tiles (the user, 2026-12-02: split the map step so
 a page-only change goes live in minutes, not after the hour 06_map takes): 06_map.py wrote them at its end until then,
 and these are the same bytes. PAGE_FILES are the scripts/ files the pages are made of (tools/test_site/plan.py: a
 change to these alone needs 06p_pages, not 06_map)."""
-import os
+import html, os
 import troutcal      # map_calendar.js at the end of both pages (troutcal.add_to_pages)
 import weblib        # the pages' libraries from the site's lib/, and the web app's tags (weblib.head, weblib.localize)
 
@@ -20,9 +21,14 @@ def _page_file(f):
     return open(os.path.join(HERE, f)).read()
 
 
-def write(map_out):
-    """stream_map_3d.html and stream_map.html into map_out. Returns their paths."""
+def write(map_out, title):
+    """stream_map_3d.html and stream_map.html into map_out, titled title ("Smokies streams"). Returns their paths."""
     page3d = _page_file("map3d.html")
+    # the map's name in the page itself: every map read "LA mountain streams · 3D" until its data had loaded, and so did
+    # a link's preview, a search result and a bookmark made before then (2026-12-25)
+    named = html.escape(title) + " · 3D"
+    assert page3d.count("<!--area--> · 3D") == 2, "map3d.html must hold <!--area--> · 3D twice: its title and its heading"
+    page3d = page3d.replace("<!--area--> · 3D", named)
     assert page3d.count("</head>") == 1, "map3d.html must have one </head>"
     page3d = page3d.replace("</head>", "<script>" + _page_file("map_filter.js") + "</script>\n<script>"   # the stream filters,
                             + _page_file("map_specs.js") + "</script>\n</head>")          # the specs and similar streams
@@ -54,5 +60,5 @@ def write(map_out):
         h = f.read()
     assert h.count(tag3d) == 1
     with open(p2, "w") as f:
-        f.write(h.replace(tag3d, "<script>window.MAP_FLAT = 1;</script>\n" + tag3d, 1))
+        f.write(h.replace(f">{named}<", f">{html.escape(title)} · 2D<").replace(tag3d, "<script>window.MAP_FLAT = 1;</script>\n" + tag3d, 1))
     return p3, p2

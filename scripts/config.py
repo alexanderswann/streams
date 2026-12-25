@@ -5,7 +5,7 @@ split into range boxes (env var REGION, default the area's first range) that mee
 in data/raw/<area>/<range>, data/derived/<area>/<range> and output/<area>/; files shared by an area's ranges in
 data/raw/<area>/_shared; national downloads reused by every area (NHD HU4 GeoPackages, PRISM) in data/raw/_national.
 """
-import os
+import os, re
 
 RES = 10                      # m, USGS 3DEP 1/3 arc-second
 TILE = 1500                   # px per download tile (large requests 500 on the server)
@@ -738,6 +738,7 @@ A["sources"] = tuple(WORKED_OUT.get("sources", ()))
 AREA_STATES = tuple(WORKED_OUT.get("states", ()))          # derive.states; clip_state's where the map stops at a line
 AREA_COUNTIES = tuple(WORKED_OUT.get("counties", ()))      # derive.counties: 5-digit GEOIDs
 AREA_LABEL = A["label"]
+AREA_TITLE = re.sub(r"\bmountains$", "mountain", AREA_LABEL) + " streams"       # the maps' title: "LA mountain streams"
 EPSG = A["crs"]
 CRS = f"EPSG:{EPSG}"
 HOME = A["home"]

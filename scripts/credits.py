@@ -603,8 +603,8 @@ SOURCES = [
       "from the states' water quality assessments (Clean Water Act sections 303(d) and 305(b))",
       "https://www.epa.gov/waterdata/attains",
       "The waters each state assessed, with the causes it lists them as impaired for.",
-      "The popup label on creeks a state lists as impaired by acidity (low pH), and by metals beside it; a label "
-      "only, with no part in the fish score.", "all", GOV_NO_TERMS, "https://www.epa.gov/web-policies-and-procedures",
+      "The popup label on creeks a state lists as impaired because the water is too warm, low in oxygen or acid "
+      "(with metals beside it, where listed); a label only, with no part in the fish score.", "all", GOV_NO_TERMS, "https://www.epa.gov/web-policies-and-procedures",
       "U.S. EPA, ATTAINS (Assessment, Total Maximum Daily Load Tracking and Implementation System)",
       hosts=("services.arcgis.com/cJ9YHowT8TU7DUyn",)),
     S("usgs_temp", "temp", "USGS continuous water temperature (daily means)", "U.S. Geological Survey",
@@ -975,10 +975,12 @@ SOURCES = [
     S("padep_ch93", "trout", "Pennsylvania Chapter 93 stream uses", "Pennsylvania Department of Environmental Protection",
       "https://www.dep.pa.gov/Business/Water/CleanWater/WaterQuality/Pages/default.aspx",
       "Chapter 93's designated uses of every stream (cold water fishes, high quality, exceptional value, trout "
-      "stocking) and the existing uses DEP has evaluated, with the qualifier that earned them.",
+      "stocking) and the existing uses DEP has evaluated, with the qualifier that earned them; the 98 streams given "
+      "High Quality by the final rule of July 11, 2026 (56 Pa.B. 4034), which DEP's layer doesn't hold yet.",
       "Designated trout water: streams designated for cold water fishes or trout stocking, and their labels.",
-      "src:pa_trout", "No licence stated (checked 2026-12-10).", None, "Pennsylvania Department of Environmental Protection",
-      hosts=("gis.dep.pa.gov",)),
+      "src:pa_trout", "No licence stated (checked 2026-12-10); the rule's list: state regulation (Pennsylvania Bulletin, "
+      "read 2026-12-25).", None, "Pennsylvania Department of Environmental Protection",
+      hosts=("gis.dep.pa.gov", "www.pacodeandbulletin.gov")),
     S("wvdep_b2", "trout", "West Virginia designated trout use streams", "West Virginia Department of Environmental Protection",
       "https://dep.wv.gov/WWE/Programs/wqs/Pages/default.aspx",
       "The streams designated for trout use (Category B2 trout waters, 47CSR2), whole or in part.",
@@ -1357,15 +1359,15 @@ SOURCES = [
       "Boat ramps on TVA's reservoirs: lake access, and official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).",
       ["acc:TVA"], NONE_STATED, hosts=("services.arcgis.com/w8auYAijfGK1Mydj", "www.tva.com"), also=("trails",)),
     S("lake_reports", "lakes", "Lake depths and fish surveys from reports",
-      "National Park Service, Bureau of Reclamation, Virginia DWR, PA DCNR and PFBC, and published studies",
+      "National Park Service, Bureau of Reclamation, Virginia DWR, PA DCNR and PFBC, Georgia EPD, and published studies",
       "https://irma.nps.gov/DataStore/",
       "Figures read from reports no web service carries: Grand Teton's alpine lake surveys (NPS), sonar surveys of "
       "Jenny and Jackson Lakes (Larsen et al. 2016; McGlue et al. 2023), Reclamation's survey of Lake Arrowhead, "
-      "Virginia DWR's Lake Robertson map, DCNR's depth maps and PFBC's lake surveys.",
+      "Virginia DWR's Lake Robertson map, DCNR's depth maps, PFBC's lake surveys and Georgia EPD's report on Lake Burton.",
       "Lake depths and gill-net or trap-net fish records; each lake's popup names its report and links it.",
       "lakedata",
       "Figures read from each report and credited to it in the popup.",
-      hosts=("irma.nps.gov", "par.nsf.gov", "data.usbr.gov", "dwr.virginia.gov")),
+      hosts=("irma.nps.gov", "par.nsf.gov", "data.usbr.gov", "dwr.virginia.gov", "epd.georgia.gov")),
     S("gbif", "lakes", "GBIF occurrence records", "Global Biodiversity Information Facility (GBIF.org)",
       "https://www.gbif.org/",
       "Species records from museums, agencies, surveys and iNaturalist, gathered into one index.",
@@ -2694,7 +2696,9 @@ addEventListener("hashchange", go); go();
 def _odbl():
     """The page's ODbL notice (the user's "Add the ODbL notice", 2026-11-25): the data the maps make from a source under
     the ODbL (OpenStreetMap; LA's flows from TNC's database) are offered under the ODbL too, as its share-alike asks. They
-    are in the data file each map loads, map3d_data.js beside the map. "" when no map shown uses such a source."""
+    are in the files each map loads, the vector tiles beside the map (tiles.py: map.pmtiles, and detail.pmtiles for what
+    the popups say; the page named map3d_data.js until 2026-12-25, a link that had led nowhere since the site keeps that
+    file packed, 2026-11-25, and which the site no longer has). "" when no map shown uses such a source."""
     used = {s["key"]: s for s in SOURCES if s["odbl"] and areas_of(s)}
     if not used:
         return ""
@@ -2715,16 +2719,17 @@ def _odbl():
     return ('<h2 id="odbl">Data shared under the ODbL</h2><p class="notice">' + text[0].upper() + text[1:]
             + f'. Those sources are under the <a href="{ODBL}">Open Database License (ODbL) 1.0</a>, so these maps offer '
             "the data they made from them under the ODbL too: free to copy, share and adapt under that licence, with "
-            "credit to their sources. The data are in the file each map loads, map3d_data.js in the map's folder (for "
-            f'example <a href="{first}/map3d_data.js">{first}/map3d_data.js</a>).</p>')
+            "credit to their sources. The data are in the files each map loads, its vector tiles in the map's folder: "
+            "map.pmtiles, and detail.pmtiles for what the popups say (for "
+            f'example <a href="{first}/map.pmtiles">{first}/map.pmtiles</a>).</p>')
 
 
 def _ccbysa():
     """The page's CC BY-SA notice (the user's "Keep, add the CC BY-SA notice", 2026-11-26), like _odbl(): what the maps
     make from a source under CC BY-SA 4.0 (Vermont Fish & Wildlife's fishing access areas: the "Fishing access & boat
     ramps" layer's Vermont points, unless accesspoints.LEFT_OUT holds "vtfw", and the access lines in Vermont lake
-    popups) is offered under CC BY-SA 4.0 too, as its share-alike asks. The access points are in map3d_data.js, the lake
-    popups in the map pages. "" when no map shown uses such a source."""
+    popups) is offered under CC BY-SA 4.0 too, as its share-alike asks. The access points are in map.pmtiles, the lake
+    popups in detail.pmtiles (tiles.py). "" when no map shown uses such a source."""
     used = {s["key"]: s for s in SOURCES if s["bysa"] and areas_of(s)}
     if not used:
         return ""
@@ -2736,11 +2741,11 @@ def _ccbysa():
             made.append(" and ".join(what) + " are made from Vermont Fish & Wildlife's fishing access areas (Vermont "
                         "Agency of Natural Resources)")
             if "vtfw" not in _ACC_OUT:
-                files["map3d_data.js"] = "the access points"
-            files["stream_map.html and stream_map_3d.html"] = "the lake popups"
+                files["map.pmtiles"] = "the access points"
+            files["detail.pmtiles"] = "the lake popups"
         else:
             made.append(f"the data the maps make from {s['name']} ({s['by']})")
-            files.setdefault("map3d_data.js", "the map's layers")
+            files.setdefault("map.pmtiles", "the map's layers")
     first = areas_of(next(iter(used.values())))[0]
     text = html.escape("; ".join(made))
     where = "; ".join(f"{html.escape(v)} in {html.escape(f)}" for f, v in files.items())

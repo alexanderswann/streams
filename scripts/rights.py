@@ -44,7 +44,7 @@ JOIN_M = 150.0         # a point is on the NHDPlus line nearest to it within thi
 LINE_BUF_M = 30.0      # a line feature's reach: the NHDPlus lines within this of it ...
 OVERLAP = 0.5          # ... with at least this share of their length (a polygon: inside it)
 MAX_PAGES = 400
-DRI_INBOX = f"{userfiles.ROOT}/OR/dri-field-water-use"
+DRI_INBOX = userfiles.folder("OR", "dri-field-water-use")
 # columns that name a person or a company that may be a person (water-right owners, permit holders, clients, editors)
 PERSON = re.compile(r"(^|_)(owners?|own_?name|owner_?name|wrowner|contact\w*|applicants?|claimants?|persons?|e_?mail|phone|"
                     r"first_?name|last_?name|full_?name|name_?(first|last|company)|name_on_report|holders?|permit_?holder|"

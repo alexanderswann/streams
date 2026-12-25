@@ -220,3 +220,15 @@ def area_box_union(area):
 
 MI = 1609.344
 FT = 0.3048
+
+
+def surveys(tr):
+    """streams_traced.gpkg's (survey picked, survey read) per reach, as plain arrays of str: the read one is the pick where
+    05e kept none (before 2026-12-21) or read a point cloud ("PC:...", whose name holds no year; the pick's does). In
+    plain Python: pandas 3 keeps text in its own array type, which numpy's text functions refuse (2026-12-25:
+    lidar_currency.py stopped on kenai_test, the first map traced since 05e writes sv_read)."""
+    text = lambda c: np.array(["" if v is None or v != v else str(v) for v in tr[c]], dtype=object)
+    sv = text("sv")
+    if "sv_read" not in tr.columns:
+        return sv, sv
+    return sv, np.array([p if r == "" or r.startswith("PC:") else r for p, r in zip(sv, text("sv_read"))], dtype=object)

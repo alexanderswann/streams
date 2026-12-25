@@ -1,0 +1,5 @@
+id,status,read_by_pipeline,kind,evidence,by
+CA-1638cfe2,read,in-progress,,"fetched by the user, read by the build at each map's next rebuild: ca/1638cfe2/WHIS 2020_Site Information.csv (2026-12-25, 969 bytes, sha256 21466788029088bc); ca/1638cfe2/WHIS 2020_Benthic Invertebrate Data.csv (2026-12-25, 109098 bytes, sha256 21c167ced15c8baf)",fetch desk
+WY-a81e90e2,read,in-progress,,"fetched by the user, read by the build at each map's next rebuild: wy/headwater_ys/Yellowstone_and_Snake_streamflow_stream_temperature.csv (2026-12-25, 60311633 bytes, sha256 363f0295666b7c73)",fetch desk
+WY-1e9abb86,read,in-progress,,"fetched by the user, read by the build at each map's next rebuild: wy/headwater_ys/Yellowstone_and_Snake_streamflow_stream_temperature.csv (2026-12-25, 60311633 bytes, sha256 363f0295666b7c73)",fetch desk
+VA-e8127b52,read,in-progress,,"fetched by the user, read by the build at each map's next rebuild: va/e8127b52/dataset.2_benthic_macroinvertebrate_counts.csv (2026-12-25, 18951 bytes, sha256 06a3d2b4803c2b3e); va/e8127b52/dataset.1_station_information.csv (2026-12-25, 866 bytes, sha256 e410db1a4e003683)",fetch desk

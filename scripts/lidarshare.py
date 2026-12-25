@@ -34,7 +34,9 @@ LIDAR_SHARE_OK=1 accepts a drop that is meant (a map's boxes changed, a survey w
         build's untraced reaches are named per map and on the ALL line.
 Nothing here reads or changes what a step makes.
 """
-import datetime, glob, json, os, re, sys, time
+import datetime, json, os, re, sys, time
+
+import baselines
 
 MI = 1609.344
 DROP = float(os.environ.get("LIDAR_SHARE_DROP", "5"))     # percentage points
@@ -95,8 +97,7 @@ def baseline_share(step, out_dir, area):
 def live(step, area):
     """(share, baseline's name) from the newest pub_* baseline that can tell, else None."""
     root = os.environ.get("BASELINES") or os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, "baselines")
-    for p in sorted(glob.glob(os.path.join(root, "pub_*", "BASELINE.txt")), key=os.path.getmtime, reverse=True):
-        d = os.path.dirname(p)
+    for d in baselines.newest_first(root):
         s = baseline_share(step, os.path.join(d, "output"), area)
         if s is not None:
             return s, os.path.basename(d)

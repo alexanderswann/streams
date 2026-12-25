@@ -1,4 +1,5 @@
-"""The fetch desk's watcher: new files in ~/Downloads and the top of ~/fishing-inbox are matched to a needs_user row by
+"""The fetch desk's watcher: a file the build already has a reader for (ready.csv) goes to that reader's folder (how "ready").
+Other new files in ~/Downloads and the top of ~/fishing-inbox are matched to a needs_user row by
 (1) the macOS download source (kMDItemWhereFroms), (2) the name a "Save this page" bookmark gives, (3) a row id in the file
 name; a match is moved to <user-fetched>/<state>/<id>/ and logged in arrivals.csv. A decisions file
 (fetchdesk-decisions-*.json) goes to ~/fishing-inbox/decisions/. Anything else is left alone. It never opens a browser,
@@ -80,6 +81,7 @@ def run():
     cs = C.cards()
     idx = C.url_index(cs)
     byid = {i: c for c in cs for i in c["ids"]}
+    ready = C.ready()
     rows, moved, left = [], 0, []
     for p in candidates():
         fn = os.path.basename(p)
@@ -95,7 +97,21 @@ def run():
             rows.append([now, fn, "decisions", "", t, os.path.getsize(t), sha(t), ""]); moved += 1
             continue
         card, how, name = None, "", fn
-        for u in where_froms(p):
+        froms = where_froms(p)
+        r = C.match_ready(fn, froms, ready, p)
+        if r:                                   # (to its reader's folder, under the name the reader knows)
+            size, digest = os.path.getsize(p), sha(p)
+            d = os.path.join(C.FETCHED, r["folder"])
+            os.makedirs(d, exist_ok=True)
+            t = os.path.join(d, r["as"] or C.plain_name(fn))
+            if os.path.exists(t):
+                if sha(t) == digest:            # (the same file again: the copy filed before is kept, this one left where it is)
+                    left.append(p); continue
+                os.rename(t, t + dt.datetime.now().strftime(".before-%Y%m%d%H%M%S"))
+            shutil.move(p, t)
+            rows.append([now, fn, "ready", r["ids"], t, size, digest, ""]); moved += 1
+            continue
+        for u in froms:
             card = C.match_url(u, idx)
             if card:
                 how = "wherefroms"; break

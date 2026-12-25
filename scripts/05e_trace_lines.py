@@ -173,6 +173,14 @@ else:           # a map built before this list existed: once, every kept trace f
     if pending:
         print(f"newer point clouds: no {os.path.basename(PENDING)} yet; the {len(pending)} reaches kept from a DEM survey "
               f"are looked at once", flush=True)
+# one traced from an older point cloud because a newer one's index could not be read (no DEM has ground there): traced
+# again from the start
+again = []
+if not (offline or lidarstore.STORE_ONLY or os.environ.get("TRACE_ONLY")):
+    _td = set(todo)
+    again = [i for i in need_lidar if i not in _td and key[i] in pending and read_old.get(key[i], "").startswith("PC:")
+             and not sv_old.get(key[i], "").startswith("PC:")]
+    todo += again
 _td = set(todo)
 repick = [i for i in need_lidar if i not in _td and key[i] in pending and key[i] in kept_old
           and not sv_old.get(key[i], "PC:").startswith("PC:") and not (offline or lidarstore.STORE_ONLY)
@@ -260,6 +268,8 @@ elif (todo or repick) and cat is not None and store is not None:
 # ---- trace (reading only the store) ----
 res, raws = {}, {}      # raws: each traced reach's whole lidar path (WKB), kept in RAW
 reads = {}              # the survey each reach traced now was read from (the one that read most of it)
+pc_unread = set()       # keys of reaches over which a newer point cloud's index could not be read (an older one's taken)
+pc_failed = False       # a point cloud was not read in the gaps' rounds: no index at all, no PDAL, or a tile that failed
 if (todo or repick) and store is not None:
     roads_u = roads.geometry.values
     water_u = water.values
@@ -335,15 +345,18 @@ if (todo or repick) and store is not None:
     if gaps and cat is not None and not offline:
         if not lidarstore.pdal_ok():
             note.append(f"PDAL not found ({lidarstore.PDAL}): no ground grids made from point clouds")
+            pc_failed = True
         else:
             n_gaps = len(gaps)
             for rnd in range(4):                  # a survey whose box holds no ground there: the next one, next round
                 t0 = time.time()
                 try:
-                    cat, need = lidarstore.add_point_clouds(cat, EPSG, [w for i in gaps for w in windows(i)],
-                                                            f"{SHARED}/cache")
+                    gw = [(i, w) for i in gaps for w in windows(i)]
+                    cat, need = lidarstore.add_point_clouds(cat, EPSG, [w for _, w in gw], f"{SHARED}/cache")
+                    pc_unread |= {key[gw[k][0]] for k in cat.pc_unread}
                 except Exception as ex:           # noqa: BLE001  no point-cloud index: those reaches keep their line
                     note.append(f"point-cloud index not read ({type(ex).__name__}: {str(ex)[:60]})")
+                    pc_failed = True
                     break
                 miss = {u: b - lidarstore.held(u) for u, b in need.items()}
                 miss = {u: b for u, b in miss.items() if b}
@@ -354,12 +367,20 @@ if (todo or repick) and store is not None:
                     break                         # (round 1 with all held from an earlier build: traced on them)
                 if miss:
                     fetch_all(miss, t0)
+                    pc_failed |= any(b - lidarstore.held(u) for u, b in miss.items())
                 run(gaps)
                 gaps = [i for i in gaps if res[i][0] == "no_lidar"]
                 if not gaps:
                     break
             print(f"point clouds: {n_gaps - len(gaps)} of {n_gaps} reaches with no DEM traced on a ground grid made "
                   f"from a point cloud", flush=True)
+
+for i in again:                    # no trace from the newer one: the one it had stays, waiting on if not all was read
+    if i in res and res[i][0] == "no_lidar":
+        for d_ in (res, raws, reads):
+            d_.pop(i, None)
+        if pc_failed:
+            pc_unread.add(key[i])
 
 # ---- a point cloud newer than the DEM a reach was read from (2026-12-10): gridded and the reach traced again ----
 pc_sv = {}
@@ -376,6 +397,7 @@ if (todo or repick) and store is not None and cat is not None and not offline an
         try:
             t0 = time.time()
             cat, need = lidarstore.add_point_clouds(cat, EPSG, wins, f"{SHARED}/cache", newer_than=[cand_y[i] for i in who])
+            pc_unread |= {key[who[k]] for k in cat.pc_unread}
             redo = sorted({who[k] for k in cat.pc_unit_of})
             miss = {u: b - lidarstore.held(u) for u, b in need.items()}
             miss = {u: b for u, b in miss.items() if b}
@@ -412,6 +434,11 @@ if (todo or repick) and store is not None and cat is not None and not offline an
         except Exception as ex:                           # noqa: BLE001  the DEM's traces stay
             note.append(f"newer point clouds not read ({type(ex).__name__}: {str(ex)[:80]})")
             pc_left = set(pending)                        # (and those waiting stay waiting)
+    if pc_unread:
+        note.append(f"{len(pc_unread)} reaches under a point cloud that could not be read; tried again next build")
+    _seen = {key[i] for i in list(todo) + list(repick)}
+    pc_left |= pc_unread | {key[i] for i in need_lidar if key[i] in pending and key[i] not in _seen}
+    #                      (waiting and not looked at now, e.g. a store-only build: they stay waiting)
     try:
         os.makedirs(SHARED_DERIVED, exist_ok=True)
         json.dump(sorted(pc_left), open(PENDING + ".tmp", "w"))

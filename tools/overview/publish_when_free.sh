@@ -12,6 +12,7 @@ AREAS=($($T/.venv/bin/python $S/areas.py)) || exit 1
 # under their plain names (2026-12-01: a .gz name read output/<name>.gz, which isn't there, so a packed file that changed
 # after the check went unnoticed)
 snap() { for a in $AREAS; do for f in $(cd publish/streams-site/docs/$a 2>/dev/null && find . -maxdepth 1 -type f | sed 's|^\./||' | sort); do
+  [[ $f == export_data.json.gz ]] && { shasum output/$a/map3d_data.js output/$a/map3d_layers.js; continue; }   # made of these
   g=$f; [[ $f == *.gz && ! -e output/$a/$f ]] && g=${f%.gz}
   shasum output/$a/$g 2>/dev/null || echo "missing output/$a/$g"; done; done | shasum | cut -c1-16; }
 want=${1:-$(snap)}; echo "$(date +%T) checked state $want"

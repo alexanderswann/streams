@@ -80,8 +80,7 @@ mkdir $H/.lock 2>/dev/null || die "another deploy runs (or one stopped: remove $
 trap 'rmdir $H/.lock 2>/dev/null; [[ -n ${srv:-} ]] && kill $srv 2>/dev/null' EXIT
 LOG=$H/logs/${MODE}_$(date +%Y%m%d_%H%M%S).log
 exec > >(tee -a $LOG) 2>&1
-newest=($P/baselines/pub_*/BASELINE.txt(N.om))
-B=$( (( ${#newest} )) && echo ${newest[1]:h:t} || echo seed)
+B=$(python3 $P/scripts/baselines.py $P/baselines 2>/dev/null || echo seed)
 
 # ---- 2.-4. (and 1.'s root) as functions: the Mac's deploy and the build mode share them
 root_ready() {   # the last deploy's root, if its build ended well and fits; else a fresh baseline clone (Mac only)

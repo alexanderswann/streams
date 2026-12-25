@@ -302,8 +302,11 @@ def _reach_names():
     return d
 
 
-def join(cells, idx):
-    """Rows of join.csv for a long cell table (DataFrame row, table, r, c, text) against the area's gauges and reaches."""
+def join(cells, idx, by_place=()):
+    """Rows of join.csv for a long cell table (DataFrame row, table, r, c, text) against the area's gauges and reaches.
+    by_place: the sources matched by gauge id and position only (no "names" in table_sources.csv's `join`): a report on
+    one valley names creeks that other valleys have too (SIR 2014-5151's Trail Creek at Ketchum is no Trail Creek of the
+    jackson map, some 165 miles east: all 108 of its name matches there were wrong)."""
     gs, names = _gauges(), _reach_names()
     out = []
     if not len(cells):
@@ -340,7 +343,7 @@ def join(cells, idx):
             j = int(d.argmin())
             if d[j] <= JOIN_M:
                 out.append((row, tb, r, "latlon", gs[j][0], gs[j][1], int(d[j])))
-        if rx_name:
+        if rx_name and row not in by_place:
             for n in dict.fromkeys(rx_name.findall(line.lower())):
                 for g in gname.get(n, []):
                     out.append((row, tb, r, "gauge_name", g[0], g[1], ""))
@@ -383,7 +386,7 @@ def run(only=None, states=AREA_STATES, force_all=False):
         name.to_csv(f"{OUT}/{old}.csv", index=False)
     with gzip.open(f"{OUT}/cells.csv.gz", "wt", newline="") as f:
         ci.to_csv(f, index=False)
-    j = join(ci, {k: v for k, v in hdrs.items()}) if len(ci) else join(ci, {})
+    j = join(ci, hdrs if len(ci) else {}, {s["row"] for s in srcs if "names" not in s["join"].split(";")})
     j.to_csv(f"{OUT}/join.csv", index=False)
     print(f"tables: {len(idx)} tables, {len(ci)} cells, {len(j)} joins ({j.how.value_counts().to_dict() if len(j) else {}})")
     return pd.DataFrame(stat)
