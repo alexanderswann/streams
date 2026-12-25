@@ -35,7 +35,7 @@ Until 2026-12-01 the prototype kept each reach's window as its own small file: o
   Lidar(cat, crs).read(bounds, geom) -> (array on the 1 m grid of crs, NaN for no data, transform, work unit), read only
                                   from the store (never the network)
 """
-import os, re, json, time, threading
+import os, re, json, struct, time, threading
 import userfiles       # the folder of files the user fetched by hand (USER_FETCHED)
 os.environ.setdefault("GDAL_DISABLE_READDIR_ON_OPEN", "EMPTY_DIR")
 os.environ.setdefault("CPL_VSIL_CURL_ALLOWED_EXTENSIONS", ".tif,.zip")
@@ -441,7 +441,7 @@ def _remote_meta(url):
 def tile_meta(url, tile_bounds_crs=None):
     """The 2 m grid of a tile: from its file when held, else from USGS's header (one small read)."""
     p = path_of(url)
-    if os.path.exists(p):
+    if not is_pc(url) and os.path.exists(p):       # (a point cloud's grid is given by its name)
         with rasterio.open(p) as s:
             return s.crs, s.transform, s.width, s.height, s.nodata
     if is_grid(url):
@@ -674,14 +674,14 @@ def _fetch_pc(url, have, miss):
                  "bounds": f"([{x0},{x0 + PC_TILE - 0.001}],[{y1 - PC_TILE},{y1 - 0.001}])", "data_type": "float32",
                  "nodata": NODATA}]
         # S3 drops a read now and then ("Could not read from ..."): tried again twice; a hung reader: once more
+        # Blocks without ground end well too, as a grid of no data: any other end is a failed read, never "no ground"
         rc, txt = run_pdal(pipe, PDAL_CAP_PC_S)
-        if rc != 0 and "no points" not in txt.lower():
+        if rc != 0 or not os.path.exists(out):
             raise RuntimeError(f"pdal: {txt.strip()[-160:]}")
         g = np.full((n, n), NODATA, np.float32)
-        if rc == 0 and os.path.exists(out):
-            with rasterio.open(out) as s:
-                a = s.read(1).astype(np.float32)
-            g[:a.shape[0], :a.shape[1]] = a[:n, :n]
+        with rasterio.open(out) as s:
+            a = s.read(1).astype(np.float32)
+        g[:a.shape[0], :a.shape[1]] = a[:n, :n]
     g[g < -1000] = NODATA
     g = np.where(g == NODATA, g, np.round(g, 2))
     got = {(bx_, by_): g[by_ * PC_BLOCK:(by_ + 1) * PC_BLOCK, bx_ * PC_BLOCK:(bx_ + 1) * PC_BLOCK] for bx_, by_ in miss}
@@ -1059,98 +1059,214 @@ def ept_index(cache):
 
 
 EPT_NODE_M = 2048        # a survey's points are looked up in its octree down to nodes this size (or smaller)
-_hier, _hier_lock, _cells = {}, threading.Lock(), {}
+EPT_PAR = 8              # index pages and coarse nodes asked at once
+PC_PAD = 16.0            # m (EPSG:3857) around a grid tile: a ground point within 2 cells of a cell fills it, and holes
+#                          are filled from 4 cells around: a point farther out than this never reaches the tile
+_ept, _ept_lock = {}, threading.RLock()
 
 
-def _ept_hier(name):
-    """(cube x0, y0, span, {node key: points}) of a survey's EPT octree, down to the first depth whose nodes are
-    EPT_NODE_M or smaller, fetching subpages only above it; kept beside the store (the octree of a published survey
-    doesn't change). None when it can't be read (offline): nothing is skipped then."""
-    import netfetch
-    with _hier_lock:
-        if name in _hier:
-            return _hier[name]
-    home = f"{STORE}/_index/ept_hier" if store_ok() else None
-    p = f"{home}/{name}.json" if home else None
-    out = None
-    if p and os.path.exists(p):
+def _tile_box(ix, iy):
+    """A grid tile's box (EPSG:3857) with everything that can put ground into it."""
+    return ix * PC_TILE - PC_PAD, iy * PC_TILE - PC_PAD, (ix + 1) * PC_TILE + PC_PAD, (iy + 1) * PC_TILE + PC_PAD
+
+
+def _par(fn, xs):
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(EPT_PAR) as ex:
+        return list(ex.map(fn, xs))
+
+
+class _Octree:
+    """What is known of a USGS survey's EPT octree, kept beside the store (_index/ept_hier/<survey>.json; a published
+    survey doesn't change) and read further only where a tile asks for it:
+      nodes  {(depth, x, y, z): points}, down to the first depth whose nodes are EPT_NODE_M or smaller; -1 = the node has
+             points and its page of the hierarchy is not read (or its request failed: asked again the next time)
+      none   {(ix, iy): 0 or 1}: grid tiles under no node of that depth, looked up in the coarser nodes' own points:
+             0 = no ground point there, 1 = there is one. A tile not in it is not known, never "none"."""
+
+    def __init__(self, name):
+        self.name, self.file = name, f"{STORE}/_index/ept_hier/{name}.json" if store_ok() else None
+        self.nodes, self.none, self.cols, self.dirty = {}, {}, {}, False
+        j = self._kept()
+        if j is None:
+            import netfetch
+            e = netfetch.fetch("GET", f"{EPT_ROOT}/{name}/ept.json", timeout=60).json()
+            j = dict(x0=e["bounds"][0], y0=e["bounds"][1], span=e["bounds"][3] - e["bounds"][0], nodes={"0-0-0-0": -1})
+        self.x0, self.y0, self.span = j["x0"], j["y0"], j["span"]
+        self.deep = 0
+        while self.span / 2 ** self.deep > EPT_NODE_M:
+            self.deep += 1
+        self._add(j)
+
+    def _kept(self):
         try:
-            with open(p) as f:
+            with open(self.file) as f:
                 j = json.load(f)
-            out = (j["x0"], j["y0"], j["span"], j["nodes"])
-        except (ValueError, KeyError, OSError):    # a damaged copy: read again below
-            out = None
-    if out is None:
+            return j if all(k in j for k in ("x0", "y0", "span", "nodes")) else None
+        except (TypeError, ValueError, OSError):    # none yet, or a damaged copy: read again
+            return None
+
+    def _add(self, j):
+        for k, v in j["nodes"].items():
+            k = tuple(int(i) for i in k.split("-"))
+            if k[0] <= self.deep and (v != -1 or k not in self.nodes):
+                self.nodes[k] = v
+                self.cols.setdefault((k[0], k[1], k[2]), set()).add(k[3])
+        for k, v in j.get("none", {}).items():
+            self.none[tuple(int(i) for i in k.split("_"))] = v
+
+    def save(self):
+        if not self.dirty or self.file is None:
+            return
+        j = self._kept()                            # (what another build wrote meanwhile is kept too)
+        if j is not None and (j["x0"], j["y0"], j["span"]) == (self.x0, self.y0, self.span):
+            self._add(j)
+        os.makedirs(os.path.dirname(self.file), exist_ok=True)
+        tmp = f"{self.file}.{os.getpid()}.tmp"
+        with open(tmp, "w") as f:
+            json.dump(dict(x0=self.x0, y0=self.y0, span=self.span, nodes={"-".join(map(str, k)): v for k, v in self.nodes.items()},
+                           none={f"{x}_{y}": v for (x, y), v in self.none.items()}), f)
+        os.replace(tmp, self.file)
+        self.dirty = False
+
+    def over(self, bx, d):
+        """The nodes of a depth over a box, whatever their height."""
+        s = self.span / 2 ** d
+        return [(d, x, y, z) for x in range(int((bx[0] - self.x0) // s), int((bx[2] - self.x0) // s) + 1)
+                for y in range(int((bx[1] - self.y0) // s), int((bx[3] - self.y0) // s) + 1)
+                for z in self.cols.get((d, x, y), ())]
+
+    def walk(self, boxes):
+        """Read the hierarchy's pages over the boxes, EPT_PAR at a time. A page that can't be read stays -1."""
+        import netfetch
+        failed, n = set(), 0
+
+        def page(k):
+            try:
+                j = netfetch.fetch("GET", f"{EPT_ROOT}/{self.name}/ept-hierarchy/{'-'.join(map(str, k))}.json", timeout=60).json()
+                return j if j.get("-".join(map(str, k)), -1) != -1 else None
+            except Exception:                       # noqa: BLE001  not read now: what lies under it is not known
+                return None
+        while True:
+            ask = sorted({k for b in boxes for d in range(self.deep) for k in self.over(b, d)
+                          if self.nodes[k] == -1} - failed)
+            if not ask:
+                return n, len(failed)
+            for k, j in zip(ask, _par(page, ask)):
+                if j is None:
+                    failed.add(k)
+                else:
+                    self._add(dict(nodes=j))
+                    self.dirty = True
+                    n += 1
+
+    def coarse(self, tiles):
+        """The tiles under no node of the last depth: whether the coarser nodes over them hold a ground point there. A
+        node keeps the points its children have no room for or too few of (a survey's thin edge), so a missing child
+        alone proves nothing: the coarser nodes' points are read (few files: 827 for the 17,582 tiles so proven in 56 surveys)."""
+        import netfetch, tempfile
+        keys = {t: [k for d in range(self.deep) for k in self.over(_tile_box(*t), d)] for t in tiles}
+        keys = {t: ks for t, ks in keys.items() if all(self.nodes[k] != -1 for k in ks)}     # (else: not known)
+        files = sorted({k for ks in keys.values() for k in ks if self.nodes[k] > 0})
+        if not keys or (files and not pdal_ok()):
+            return 0
+        with tempfile.TemporaryDirectory(prefix="eptcoarse") as td:
+            def get(k):
+                p = f"{td}/{'-'.join(map(str, k))}.laz"
+                try:
+                    r = netfetch.fetch("GET", f"{EPT_ROOT}/{self.name}/ept-data/{'-'.join(map(str, k))}.laz", timeout=120)
+                    if r.content[:4] != b"LASF":
+                        return None
+                    with open(p, "wb") as f:
+                        f.write(r.content)
+                    return p
+                except Exception:                   # noqa: BLE001  not read now: the tiles under it are not known
+                    return None
+            got = dict(zip(files, _par(get, files)))
+            keys = {t: ks for t, ks in keys.items() if all(got.get(k, "") is not None for k in ks)}
+            xy = _ground_xy([p for p in got.values() if p], td)
+        if xy is None:
+            return len(files)
+        # the tiles each ground point reaches (up to four, near a corner)
+        hit = {(int(a), int(b)) for dx in (-PC_PAD, PC_PAD) for dy in (-PC_PAD, PC_PAD)
+               for a, b in np.unique(np.floor((xy + (dx, dy)) / PC_TILE).astype(np.int64), axis=0)} if len(xy) else set()
+        for t in keys:
+            self.none[t] = int(t in hit)
+        self.dirty = bool(keys) or self.dirty
+        return len(files)
+
+
+def _ground_xy(files, td):
+    """x, y of the ground points (class 2) in LAZ files on disk, read by PDAL into one plain LAS; None when it fails."""
+    if not files:
+        return np.empty((0, 2))
+    if len(files) > 64:
+        parts = [_ground_xy(files[k:k + 64], td) for k in range(0, len(files), 64)]
+        return None if any(p is None for p in parts) else np.concatenate(parts)
+    out = f"{td}/ground.las"
+    rc, _ = run_pdal([{"type": "readers.las", "filename": f} for f in files]
+                     + [{"type": "filters.range", "limits": "Classification[2:2]"},
+                        {"type": "writers.las", "filename": out, "minor_version": 2, "dataformat_id": 0,
+                         "scale_x": 0.01, "scale_y": 0.01, "offset_x": "auto", "offset_y": "auto"}], PDAL_CAP_PC_S)
+    if rc != 0 or not os.path.exists(out):
+        return None
+    with open(out, "rb") as f:
+        h = f.read(227)
+    at, rec, n = struct.unpack("<I", h[96:100])[0], struct.unpack("<H", h[105:107])[0], struct.unpack("<I", h[107:111])[0]
+    if n == 0:
+        return np.empty((0, 2))
+    sx, sy, _, ox, oy, _ = struct.unpack("<6d", h[131:179])
+    a = np.fromfile(out, dtype=np.dtype(dict(names=["x", "y"], formats=["<i4", "<i4"], offsets=[0, 4], itemsize=rec)),
+                    count=n, offset=at)
+    return np.column_stack([a["x"] * sx + ox, a["y"] * sy + oy])
+
+
+def ept_tiles(name, tiles):
+    """{(ix, iy): whether the grid tile may hold ground} of a USGS survey: False only when its octree proves there is no
+    ground point (a survey's bounding box can hold large stretches it never flew: or_cascades, 2026-12-03, 561,000 blocks
+    gridded in 78 min for 98 reaches); anything not known is True, and gridded.
+    Pages are read only over the tiles asked, EPT_PAR at a time: a whole walk is 2,282 pages for AK_Kenai_2008."""
+    t0 = time.time()
+    with _ept_lock:
         try:
-            r = netfetch.get(f"{EPT_ROOT}/{name}/ept.json", timeout=60)
-            r.raise_for_status()
-            b = r.json()["bounds"]
-            x0, y0, span = b[0], b[1], b[3] - b[0]
-            deep = 0
-            while span / 2 ** deep > EPT_NODE_M:
-                deep += 1
-            nodes, pages = {}, ["0-0-0-0"]
-            while pages:
-                pg = pages.pop()
-                r = netfetch.get(f"{EPT_ROOT}/{name}/ept-hierarchy/{pg}.json", timeout=60)
-                r.raise_for_status()
-                for k, v in r.json().items():
-                    d = int(k.split("-")[0])
-                    if d > deep:
-                        continue
-                    if v == -1 and d < deep:
-                        pages.append(k)     # a subpage above the depth looked up: its nodes are needed
-                    elif v != -1 or k not in nodes:
-                        nodes[k] = v        # (-1 at the depth looked up: the node has points, its page not read)
-            out = (x0, y0, span, nodes)
-            if p:
-                os.makedirs(home, exist_ok=True)
-                with open(f"{p}.{os.getpid()}.tmp", "w") as f:
-                    json.dump(dict(x0=x0, y0=y0, span=span, nodes=nodes), f)
-                os.replace(f"{p}.{os.getpid()}.tmp", p)
-        except Exception:                          # noqa: BLE001  not read now: every tile still tried
-            out = None
-    with _hier_lock:
-        _hier[name] = out
-    return out
-
-
-def _ept_cells(name, h):
-    """(x0, y0, span, {depth: {(x, y)}}) of the octree's nodes with no child read: its ends, as columns."""
-    if name not in _cells:
-        x0, y0, span, nodes = h
-        keys = {tuple(int(v) for v in k.split("-")) for k in nodes}
-        deep = max((k[0] for k in keys), default=0)
-        cells = {}
-        for d, x, y, z in keys:
-            if d < deep and any((d + 1, 2 * x + i, 2 * y + j, 2 * z + k) in keys
-                                for i in (0, 1) for j in (0, 1) for k in (0, 1)):
-                continue
-            cells.setdefault(d, set()).add((x, y))
-        _cells[name] = (x0, y0, span, cells)
-    return _cells[name]
-
-
-def ept_has_points(name, bounds):
-    """Whether a survey's octree has points over a box (EPSG:3857): its nodes at the deepest depth read (2 km or
-    smaller) that touch the box. A survey's bounding box can hold large stretches it never flew (or_cascades,
-    2026-12-03: 561,000 blocks gridded, 78 min, for 98 reaches); a node with points there may still hold no ground."""
-    h = _ept_hier(name)
-    if h is None:
-        return True
-    x0, y0, span, cells = _ept_cells(name, h)
-    bx0, by0, bx1, by1 = bounds
-    for d, xy in cells.items():                # the octree's ends at each depth (a sparse part can end shallower)
-        s = span / 2 ** d
-        for ix in range(max(0, int((bx0 - x0) // s)), int((bx1 - x0) // s) + 1):
-            for iy in range(max(0, int((by0 - y0) // s)), int((by1 - y0) // s) + 1):
-                if (ix, iy) in xy:
-                    return True
-    return False
+            if name not in _ept:
+                _ept[name] = _Octree(name)
+            o = _ept[name]
+        except Exception:                           # noqa: BLE001  its ept.json not read now: every tile is tried
+            return {t: True for t in tiles}
+        ask = [t for t in tiles if t not in o.none]
+        try:
+            pages, failed = o.walk([_tile_box(*t) for t in ask])
+            ask = [t for t in ask if not o.over(_tile_box(*t), o.deep)]
+            nodes = o.coarse(ask) if ask else 0
+            if pages or failed or nodes:
+                print(f"  {name}: {pages} index pages and {nodes} coarse nodes read ({time.time() - t0:.0f} s)"
+                      + (f"; {failed} pages not read, the tiles under them are gridded" if failed else ""), flush=True)
+        finally:
+            try:
+                o.save()
+            except OSError:                         # the drive gone or full: known for this run only
+                pass
+        return {t: o.none.get(t, 1) == 1 for t in tiles}
 
 
 NOAA_PC = "laz"            # NOAA Digital Coast's point clouds: laz/<vertical datum>/<id>/ (COPC or plain LAZ tiles)
 _pc_tiles, _pc_tiles_lock = {}, threading.Lock()
+
+
+def _title_dates(idx):
+    """NOAA's collections with a date their own title contradicts, dated by the title (mid-year): the catalogue takes the
+    dates from the points' GPS times, and where those count seconds of a week it says September 14-20, 2011 (the
+    billionth GPS second) whatever the year flown (178 of 751 collections; 19 more say 1970-1980 or 2038-2049)."""
+    for e in idx:
+        t = str(e.get("title") or "")
+        for part in (t.split(":")[0], t):
+            ys = [int(y) for y in re.findall(r"\b(19[89]\d|20[0-4]\d)\b", part)]
+            if ys:
+                if not min(ys) - 1 <= int((e.get("date") or "0")[:4]) <= max(ys) + 1:
+                    e["date"] = f"{max(ys)}-07-01"
+                break
+    return idx
 
 
 def noaa_pc_index(cache):
@@ -1167,7 +1283,7 @@ def noaa_pc_index(cache):
     p = f"{home}/noaa_pc_index.json"
     if os.path.exists(p) and (STORE_ONLY or time.time() - os.path.getmtime(p) < REFRESH_DAYS * 86400):
         try:
-            return json.load(open(p))
+            return _title_dates(json.load(open(p)))
         except ValueError:
             pass
     if STORE_ONLY:
@@ -1203,14 +1319,16 @@ def noaa_pc_index(cache):
     import re
     try:
         js = netfetch.keep_old(p, refresh, "NOAA point-cloud index")
-        return json.load(open(p)) if js is None else js
+        return _title_dates(json.load(open(p)) if js is None else js)
     except Exception:                              # noqa: BLE001  never fetched: no NOAA point clouds this build
         return []
 
 
 def noaa_pc_tiles(name, cache=None):
     """[(url, srs, minx, miny, maxx, maxy in EPSG:3857)] of a NOAA point-cloud collection, from its tile index
-    (tileindex_*.zip beside the tiles), kept beside the store."""
+    (tileindex_*.zip beside the tiles), kept beside the store; None when it could not be read now (asked again the next
+    time: until 2026-12-25 a failed read counted as a collection without tiles for the build, and so did every
+    collection of 1,000 or more tiles, whose index lies past the first page of the bucket's listing)."""
     import netfetch, zipfile, io, tempfile, re
     with _pc_tiles_lock:
         if name in _pc_tiles:
@@ -1226,43 +1344,55 @@ def noaa_pc_tiles(name, cache=None):
             out = None
     if out is None:
         try:
-            r = netfetch.fetch("GET", f"{NOAA}/", timeout=60, params={"list-type": 2, "prefix": f"{NOAA_PC}/{datum}/{cid}/", "delimiter": "/"})
-            ks = re.findall(r"<Key>([^<]+)</Key>", r.text)
-            zk = next((k for k in ks if "tileindex" in k and k.endswith(".zip")), None)
-            if zk is None:
-                out = []
-            else:
-                z = netfetch.fetch("GET", f"{NOAA}/{zk}", timeout=300)
-                import geopandas as gpd
-                with tempfile.TemporaryDirectory(prefix="tix") as td:
-                    zipfile.ZipFile(io.BytesIO(z.content)).extractall(td)
-                    shp = next(f for f in os.listdir(td) if f.endswith(".shp"))
-                    g = gpd.read_file(f"{td}/{shp}")
-                srs = g["srs"].astype(str).values if "srs" in g.columns else [str(g.crs)] * len(g)
-                m = g.to_crs(3857)
-                out = [[u, sr, *map(float, b)] for u, sr, b in zip(g["url"], srs, m.geometry.bounds.values)]
-                if p:
-                    os.makedirs(home, exist_ok=True)
-                    with open(f"{p}.{os.getpid()}.tmp", "w") as f:
-                        json.dump(out, f)
-                    os.replace(f"{p}.{os.getpid()}.tmp", p)
-        except Exception:                          # noqa: BLE001  not read now: the collection is skipped this build
-            out = []
+            r = netfetch.fetch("GET", f"{NOAA}/", timeout=60, params={"list-type": 2, "prefix": f"{NOAA_PC}/{datum}/{cid}/tileindex"})
+            ks = re.findall(r"<Key>([^<]+)</Key>", r.text)              # (all 751 collections have one, 2026-12-25)
+            z = netfetch.fetch("GET", f"{NOAA}/{next(k for k in ks if k.endswith('.zip'))}", timeout=300)
+            import geopandas as gpd
+            with tempfile.TemporaryDirectory(prefix="tix") as td:
+                zipfile.ZipFile(io.BytesIO(z.content)).extractall(td)
+                shp = next(f for f in os.listdir(td) if f.endswith(".shp"))
+                g = gpd.read_file(f"{td}/{shp}")
+            srs = g["srs"].astype(str).values if "srs" in g.columns else [str(g.crs)] * len(g)
+            m = g.to_crs(3857)
+            out = [[u, sr, *map(float, b)] for u, sr, b in zip(g["url"], srs, m.geometry.bounds.values)]
+            if p:
+                os.makedirs(home, exist_ok=True)
+                with open(f"{p}.{os.getpid()}.tmp", "w") as f:
+                    json.dump(out, f)
+                os.replace(f"{p}.{os.getpid()}.tmp", p)
+        except Exception:                          # noqa: BLE001  not read now
+            return None
     with _pc_tiles_lock:
         _pc_tiles[name] = out
     return out
 
 
-_pc_trees = {}
+_noaa_boxes = {}         # collection -> (its tile list, the boxes as an array)
 
 
-def noaa_pc_has_tiles(name, bounds):
-    """Whether a NOAA point-cloud collection has a tile over a box (EPSG:3857)."""
-    if name not in _pc_trees:
-        tl = noaa_pc_tiles(name)
-        _pc_trees[name] = shapely.STRtree([box(t[2], t[3], t[4], t[5]) for t in tl]) if tl else None
-    tree = _pc_trees[name]
-    return tree is not None and len(tree.query(box(*bounds))) > 0
+def noaa_near(name, *boxes):
+    """For each box (EPSG:3857), whether a tile of a NOAA collection touches it; None when its index could not be read."""
+    tl = noaa_pc_tiles(name)
+    if tl is None:
+        return None
+    if _noaa_boxes.get(name, (None,))[0] is not tl:
+        _noaa_boxes[name] = (tl, np.array([r[2:6] for r in tl], float).reshape(-1, 4))
+    b = _noaa_boxes[name][1]
+    return [bool(((b[:, 0] <= x1) & (b[:, 2] >= x0) & (b[:, 1] <= y1) & (b[:, 3] >= y0)).any()) for x0, y0, x1, y1 in boxes]
+
+
+def noaa_tiles(name, tiles):
+    """{(ix, iy): whether the grid tile may hold points} of a NOAA collection, as ept_tiles; None when its tile index
+    could not be read. The index's boxes are the files' own headers (the same to the last digit in 821 files of 7
+    collections, 2026-12-25), so no header is read."""
+    tiles = list(tiles)
+    near = noaa_near(name, *[_tile_box(*t) for t in tiles])
+    return None if near is None else dict(zip(tiles, near))
+
+
+def pc_tiles(name, tiles):
+    """{(ix, iy): False where the survey certainly has no ground, True where it may have} or None: not known at all."""
+    return (noaa_tiles if name.startswith("noaa-") else ept_tiles)(name, tiles)
 
 
 def _fetch_noaa_pc(url, have, miss):
@@ -1279,7 +1409,10 @@ def _fetch_noaa_pc(url, have, miss):
         polys.append(box(x0, y1 - PC_BLOCK * PC_RES, x0 + PC_BLOCK * PC_RES, y1))
     poly = shapely.union_all(polys).buffer(PC_RES * 4, join_style=2)
     pb = poly.bounds
-    tl = [t for t in noaa_pc_tiles(name) if not (t[4] < pb[0] or t[2] > pb[2] or t[5] < pb[1] or t[3] > pb[3])]
+    tl = noaa_pc_tiles(name)
+    if tl is None:                                 # (never written down as blocks without ground)
+        raise RuntimeError(f"{name}: its tile index could not be read")
+    tl = [t for t in tl if not (t[4] < pb[0] or t[2] > pb[2] or t[5] < pb[1] or t[3] > pb[3])]
     x0, y1 = T * (0, 0)
     g = np.full((n, n), NODATA, np.float32)
     if tl:
@@ -1307,12 +1440,11 @@ def _fetch_noaa_pc(url, have, miss):
                       "bounds": f"([{x0},{x0 + PC_TILE - 0.001}],[{y1 - PC_TILE},{y1 - 0.001}])", "data_type": "float32",
                       "nodata": NODATA}]
             rc, txt = run_pdal(pipe, PDAL_CAP_NOAA_S)
-            if rc != 0 and "no points" not in txt.lower():
+            if rc != 0 or not os.path.exists(out):    # (as in _fetch_pc: a failed read is never "no ground")
                 raise RuntimeError(f"pdal: {txt.strip()[-160:]}")
-            if rc == 0 and os.path.exists(out):
-                with rasterio.open(out) as s_:
-                    a = s_.read(1).astype(np.float32)
-                g[:a.shape[0], :a.shape[1]] = a[:n, :n]
+            with rasterio.open(out) as s_:
+                a = s_.read(1).astype(np.float32)
+            g[:a.shape[0], :a.shape[1]] = a[:n, :n]
     g[g < -1000] = NODATA
     g = np.where(g == NODATA, g, np.round(g, 2))
     got = {(bx_, by_): g[by_ * PC_BLOCK:(by_ + 1) * PC_BLOCK, bx_ * PC_BLOCK:(bx_ + 1) * PC_BLOCK] for bx_, by_ in miss}
@@ -1325,16 +1457,15 @@ def _fetch_noaa_pc(url, have, miss):
     return len(got)
 
 
-def _empty(url, blocks):
-    """The blocks were gridded before and hold no ground (a survey's bounding box over ground it never flew)."""
-    if not blocks or not set(blocks) <= held(url):
-        return False
-    with rasterio.open(path_of(url)) as s:
-        for bx_, by_ in blocks:
-            a = s.read(1, window=Window(bx_ * PC_BLOCK, by_ * PC_BLOCK, PC_BLOCK, PC_BLOCK))
-            if (a != NODATA).any():
-                return False
-    return True
+def _ground(url):
+    """{block: whether it holds ground} of the blocks a point cloud's grid tile holds: gridded, with or without ground."""
+    try:
+        with rasterio.open(path_of(url)) as s:
+            hv = [tuple(map(int, b.split("_"))) for b in s.tags().get("BLOCKS", "").split(",") if b]
+            a = s.read(1) != NODATA
+    except rasterio.errors.RasterioIOError:
+        return {}
+    return {(x, y): bool(a[y * PC_BLOCK:(y + 1) * PC_BLOCK, x * PC_BLOCK:(x + 1) * PC_BLOCK].any()) for x, y in hv}
 
 
 def _pc_year(e):
@@ -1355,47 +1486,73 @@ def add_point_clouds(cat, crs, windows, cache, newer_than=None):
 
     newer_than (a year per window): the "newest point cloud over a reach" pass (2026-12-10): only surveys PC_NEWER_BY or
     more years newer than the DEM read there, ranked among the DEM surveys by year so Lidar.read takes them first.
-    cat.pc_unit_of {window index: "PC:<survey>@<year>"} records which windows got one."""
+    cat.pc_unit_of {window index: "PC:<survey>@<year>"} records which windows got one; cat.pc_unread the windows for
+    which a newer survey's index could not be read (they went on to the next survey: to be tried again next build)."""
     import pandas as pd, geopandas as gpd
     from rasterio.warp import transform_bounds
     idx = ept_index(cache) + noaa_pc_index(cache)
-    cat.pc_unit_of = {}
+    cat.pc_unit_of, cat.pc_unread = {}, set()
+    need, rows = {}, {}
     if not idx or not windows:
         return cat, {}
     here = rasterio.crs.CRS.from_epsg(crs)
     merc = rasterio.crs.CRS.from_epsg(3857)
     eb = [box(*e["bounds"]) for e in idx]
     tree = shapely.STRtree(eb)
-    need, rows = {}, {}
+    grounds = {}                                    # grid tile -> {block held: whether it holds ground}
+
+    def ground(url):
+        if url not in grounds:
+            grounds[url] = _ground(url) if os.path.exists(path_of(url)) else {}
+        return grounds[url]
+    todo, mbs, pick = {}, {}, {}                    # window -> its surveys still to look at, newest first; its survey
     for wi, w in enumerate(windows):
-        mb = transform_bounds(here, merc, *w)
-        hits = sorted(tree.query(box(*mb), predicate="intersects"),
-                      key=lambda k: idx[k].get("date") or _name_date(idx[k]["name"], "1900-01-01"), reverse=True)
-        for k in hits:
-            if newer_than is not None and _pc_year(idx[k]) < newer_than[wi] + PC_NEWER_BY:
+        mbs[wi] = transform_bounds(here, merc, *w)
+        hits = sorted(tree.query(box(*mbs[wi]), predicate="intersects"),
+                      key=lambda k: (idx[k].get("date") or _name_date(idx[k]["name"], "1900-01-01"), -k), reverse=True)
+        todo[wi] = [k for k in hits if newer_than is None or _pc_year(idx[k]) >= newer_than[wi] + PC_NEWER_BY]
+    # every window's next survey at once, so that each survey's index is asked for all its tiles in one go
+    while todo:
+        now, ask = {}, {}
+        for wi in list(todo):
+            if not todo[wi]:
+                del todo[wi]
                 continue
-            nm = idx[k]["name"]
-            mine = {}
+            nm, mb, mine = idx[todo[wi][0]]["name"], mbs[wi], {}
             for ix in range(int(mb[0] // PC_TILE), int(mb[2] // PC_TILE) + 1):
                 for iy in range(int(mb[1] // PC_TILE), int(mb[3] // PC_TILE) + 1):
                     url = f"ept://{nm}/{ix}_{iy}.tif"
-                    if STORE_ONLY and not os.path.exists(path_of(url)):
-                        continue
                     b = blocks_for(tile_meta(url), mb, bs=PC_BLOCK)
                     if STORE_ONLY:          # only blocks on disk count: a tile without them must not hide an older survey
-                        b &= held(url)
-                    tb = (max(mb[0], ix * PC_TILE), max(mb[1], iy * PC_TILE),
-                          min(mb[2], (ix + 1) * PC_TILE), min(mb[3], (iy + 1) * PC_TILE))
-                    # (store-only: the has-points checks read indexes over the network, and a held block was gridded from points)
-                    if b and (STORE_ONLY or (noaa_pc_has_tiles(nm, tb) if nm.startswith("noaa-") else ept_has_points(nm, tb))):
+                        b &= set(ground(url))
+                    if b:
                         mine[url] = (b, (nm, ix, iy))
-            if not mine or all(_empty(u, b) for u, (b, _) in mine.items()):
-                continue                            # no points there, or gridded before with no ground: the next survey
-            for u, (b, r) in mine.items():
-                need.setdefault(u, set()).update(b)
-                rows[u] = r
-            cat.pc_unit_of[wi] = f"PC:{nm}@{_pc_year(idx[k])}"
-            break                                   # one survey a window per call
+                        # (blocks held were gridded already: no index is read for them, and none ever in store-only)
+                        if not b <= set(ground(url)):
+                            ask.setdefault(nm, set()).add((ix, iy))
+            now[wi] = mine
+        may = {nm: pc_tiles(nm, ts) for nm, ts in sorted(ask.items())}
+        for wi, mine in now.items():
+            k = todo[wi].pop(0)
+            m = may.get(idx[k]["name"], {})
+            if m is None:                           # its tile index could not be read: not "no points there"
+                cat.pc_unread.add(wi)
+                m = {}
+                mine = {u: v for u, v in mine.items() if v[0] <= set(ground(u))}
+            mine = {u: (b, r) for u, (b, r) in mine.items() if m.get(r[1:], True)}
+            nm, mb = idx[k]["name"], mbs[wi]        # (NOAA's index is finer than a grid tile: held against the window too)
+            if m and nm.startswith("noaa-") and noaa_near(nm, (mb[0] - PC_PAD, mb[1] - PC_PAD, mb[2] + PC_PAD, mb[3] + PC_PAD)) == [False]:
+                continue
+            if any(ground(u).get(x, True) for u, (b, _) in mine.items() for x in b):       # (a block not held: may have)
+                pick[wi] = (k, mine)                # one survey a window per call
+                del todo[wi]
+            # else: no points there, or gridded before with no ground: the next survey
+    for wi in sorted(pick):
+        k, mine = pick[wi]
+        for u, (b, r) in mine.items():
+            need.setdefault(u, set()).update(b)
+            rows[u] = r
+        cat.pc_unit_of[wi] = f"PC:{idx[k]['name']}@{_pc_year(idx[k])}"
     if not rows:
         return cat, {}
     dates = {e["name"]: e.get("date") for e in idx}
