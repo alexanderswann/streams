@@ -3399,6 +3399,8 @@ def _pfbc_dated(counties):
         for y in range(THIS_YEAR - 10, THIS_YEAR + 1):
             key = f"pfbc-schedule-{y}-{_wkey(c).replace(' ', '-')}"
             d = netfetch.fresh_copy(key, 7 if y == THIS_YEAR else 10 ** 6)
+            if d is not None and not d.get("rows"):      # an empty copy says nothing (Philadelphia's, with 8 stockings,
+                d = None                                 # from a minute the server answered none: 2026-12-17)
             if d is None and y == THIS_YEAR:
                 def fetch_(c=c, y=y):
                     time.sleep(3)
@@ -3409,7 +3411,7 @@ def _pfbc_dated(counties):
                         raise RuntimeError(f"PFBC's schedule for {c} County: no results page")
                     return {"rows": _pfbc_parse(r.text, c)}
                 try:
-                    d = netfetch.last_good(key, fetch_, f"PFBC's stocking schedule ({c} County, {y})")
+                    d = netfetch.last_good(key, fetch_, f"PFBC's stocking schedule ({c} County, {y})", grows=True)
                 except netfetch.NetworkDown as e:      # the seed is the copy at hand; with none, the drop stops the step
                     d = _pfbc_seed(y, c)
                     if d is None:
@@ -3420,8 +3422,8 @@ def _pfbc_dated(counties):
                     d = _pfbc_seed(y, c)
                     print(f"NOTE: PFBC's stocking schedule for {c} County not read ({netfetch._short(e)})"
                           + ("; the season's seed copy is used (data/seed/pfbc)" if d else ""))
-            if d is None and y < THIS_YEAR:          # a past season this machine never read: the seed copy, if any
-                d = _pfbc_seed(y, c)
+            if not (d or {}).get("rows"):            # a season this machine never read, or read as empty: the seed copy, if any
+                d = _pfbc_seed(y, c) or d
             for r in (d or {}).get("rows", []):
                 _events.append(dict(state="PA", source="PFBC's stocking schedule", water=r["water"],
                                     where=f"section {r['section']}: {r.get('upper', '')} to {r.get('lower', '')}".strip(),
@@ -3616,7 +3618,9 @@ def _pa():
         sec_ = s["SecNum"].astype(str) if "SecNum" in s else pd.Series("", index=s.index)
         # PFBC's stocking schedule, by date (_pfbc_dated): each section's dates this year give its season (hs) and its
         # last stocking; every stocking of every year read is kept (stock_events)
-        dd = _pfbc_dated(sorted(set(s["County"].dropna().astype(str))) if "County" in s else [])
+        # (the layer writes " Union" for some reaches, and the schedule knows no such county: none of Penns, Buffalo and
+        # White Deer creeks' stockings in Union County had a date until 2026-12-25)
+        dd = _pfbc_dated(sorted(set(s["County"].dropna().astype(str).str.strip()) - {""}) if "County" in s else [])
         key_ = (s.WtrName.map(_wkey) + "|" + sec_).values
         sched = [dd.get(k_) for k_ in key_]
         _stocked(s, s.WtrName, np.where(dh_, "PA:DH", "PA:stocked"),

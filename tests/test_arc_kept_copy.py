@@ -1,7 +1,7 @@
 """troutdata._arc_all and _gen_layers keep the last whole read of a statewide ArcGIS layer and use it when the server is
 out of reach (2026-12-24: with anrmaps.vermont.gov out, 11_context stopped central_vt's offline builds: these layers
 kept no copy). Run: ../.venv/bin/python tests/test_arc_kept_copy.py  (no network; a scratch cache folder)."""
-import os, sys, tempfile
+import json, os, sys, tempfile
 os.environ.setdefault("AREA", "central_vt")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
 os.chdir(sys.path[0])
@@ -16,7 +16,7 @@ mode, asked = {"m": "up"}, []
 
 class R:
     ok, status_code, headers, text = True, 200, {}, ""
-    def __init__(self, js): self.js = js
+    def __init__(self, js, url=U): self.js, self.url, self.content = js, url, json.dumps(js).encode()
     def json(self): return self.js
 
 

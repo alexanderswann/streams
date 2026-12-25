@@ -17,9 +17,9 @@ Nothing here changes a score or a drawn line. A layer that can't be read is a NO
 why; its last good copy is used when there is one (netfetch.py). The servers are asked a page at a time for the study
 area's outline only, never the whole layer.
 """
-import os, re, csv, time, requests, shapely, numpy as np, pandas as pd, geopandas as gpd
+import os, re, csv, glob, gzip, time, datetime as dt, requests, shapely, numpy as np, pandas as pd, geopandas as gpd
 import netfetch
-from config import ROOT
+from config import ROOT, NATIONAL
 
 REGISTRY = f"{ROOT}/data/stored_layers.csv"
 UA = {"User-Agent": "la-stream-analysis/0.1 (personal GIS project)"}
@@ -28,7 +28,8 @@ BUDGET_S = 20 * 60      # one layer's pages and tries
 SIMPLE_DEG = 0.0001     # about 36 ft
 FRESH_DAYS = int(os.environ.get("STORED_FRESH_DAYS", "7"))   # a layer read this many days ago isn't asked for again
                         # (2026-12-17: a rebuild asked every server for every layer, over a day for a California map);
-                        # STORED_FRESH_DAYS=0 asks for every layer again
+                        # STORED_FRESH_DAYS=0 asks for every layer again (a whole file another map fetched within
+                        # SHARE_DAYS is taken from that map all the same)
 
 
 def _kept(name, fetch, what, also=()):
@@ -36,6 +37,37 @@ def _kept(name, fetch, what, also=()):
     names of the copy, used only when the server can't be read)."""
     got = netfetch.fresh_copy(name, FRESH_DAYS) if FRESH_DAYS > 0 else None
     return got if got is not None else netfetch.last_good(name, fetch, what, also)
+
+
+SHARE_DAYS = 3
+
+
+def _file_shared(name, days=SHARE_DAYS):
+    """A whole file (stored-file-*) is the same for every map: a copy another map fetched within `days` days becomes this
+    map's own by a hard link, no second download and no second copy on the disk (2026-12-25: seven California tables of
+    130-270 MB lay on four maps each, 4.7 GB). last_good() writes a new file and renames it, so a later read of one map
+    leaves the others' copy as it is. Only where this map's own copy is older or missing."""
+    mine = os.path.join(netfetch._dir(), f"{name}.json.gz")
+
+    def when(p):
+        try:
+            with gzip.open(p, "rt") as f:                         # (the date stands first: no need to read 270 MB)
+                return dt.datetime.fromisoformat(re.match(r'\{"fetched": "([^"]+)"', f.read(60)).group(1))
+        except (OSError, EOFError, ValueError, AttributeError):
+            return dt.datetime.min
+    best = max(((when(p), p) for p in glob.glob(os.path.join(
+        os.path.dirname(NATIONAL), "*", "_shared", "netcache", f"{name}.json.gz")) if p != mine), default=(dt.datetime.min, ""))
+    if best[0] < dt.datetime.now() - dt.timedelta(days=days) or best[0] <= when(mine):
+        return False
+    tmp = f"{mine}.{os.getpid()}.link"
+    try:
+        os.link(best[1], tmp)
+        os.replace(tmp, mine)
+        return True
+    except OSError:                                               # another disk, or a file system without links: fetch it
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        return False
 
 
 def _info(u, what):
@@ -1212,8 +1244,10 @@ def read_file(row, bbox):
     if is_saved(row):
         return _drive_file(row, bbox)
     try:
-        content = base64.b64decode(_kept(           # (the last good copy is kept as text)
-            f"stored-file-{netfetch.key(url)}",
+        name = f"stored-file-{netfetch.key(url)}"
+        got = netfetch.fresh_copy(name, SHARE_DAYS) if _file_shared(name) else None       # just fetched for another map
+        content = base64.b64decode(got if got is not None else _kept(           # (the last good copy is kept as text)
+            name,
             lambda: base64.b64encode(netfetch.fetch("GET", url, headers=UA, timeout=600).content).decode(), what))
         low = (url.partition("#")[2] or url.split("?")[0]).lower()       # an address with no extension marks it: ...#.zip
         if low.endswith("ghcnd-stations.txt"):

@@ -711,15 +711,39 @@ def fresh_copy(name, days):
     return None
 
 
-def last_good(name, fetch, what, also=()):
+GROWS_PAUSE = 30
+
+
+def _filled(d):
+    """How many values an answer holds, however deep; an empty list, text or dict holds none."""
+    if isinstance(d, (dict, list, tuple)):
+        return sum(map(_filled, d.values() if isinstance(d, dict) else d))
+    return int(d is not None and d != "")
+
+
+def last_good(name, fetch, what, also=(), grows=False):
     """fetch()'s result, saved as `name`'s last good copy; when fetch() fails, that copy (see the module's docstring),
-    or else the first there of the copies under the older names `also`. A Partial answer is used and not saved."""
+    or else the first there of the copies under the older names `also`. A Partial answer is used and not saved.
+    `grows`: a record that is only added to (a stocking season's list). An answer with under half of what its copy
+    holds is a failure of the server, asked once more and then not taken over the copy (2026-12-25: PFBC's schedule
+    answered "no stockings" for 17 counties within one minute, and their whole seasons were written over)."""
     path = f"{_dir()}/{name}.json.gz"
     also = list(also) + [name.replace(k, o) for k, o in _LEGACY.items() if k in name]     # its pre-2026-12-01 name
     olds = [path] + [f"{_dir()}/{a}.json.gz" for a in also]
     _copy_stack().append(any(os.path.exists(p) for p in olds))
     try:
         data = fetch()
+        if grows and os.path.exists(path) and not isinstance(data, Partial):
+            try:
+                with gzip.open(path, "rt") as f:
+                    had = _filled(json.load(f)["data"])
+            except (OSError, ValueError, KeyError):
+                had = 0
+            if _filled(data) < had / 2:
+                wait(GROWS_PAUSE)
+                data = fetch()
+                if not isinstance(data, Partial) and _filled(data) < had / 2:
+                    raise FetchError(f"its answer holds {_filled(data):,} values, the copy {had:,}")
         if isinstance(data, Partial):
             note(f"{what}: part of the answer is missing ({data.why}); used, but not kept as the last good copy")
             return data.data
