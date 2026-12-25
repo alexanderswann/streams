@@ -1596,12 +1596,18 @@ WV_HATCH = "https://services9.arcgis.com/SQbkdxLkuQJuLGtx/arcgis/rest/services/F
 
 
 def _guarded(fn):
-    """A kept-not-placed reader that can't stop the state's own step: a fault is noted and the step goes on (a network drop is still raised)."""
+    """A kept-not-placed reader that can't stop the state's own step: a fault is noted and the step goes on (a network drop is still raised).
+    A host that is down leaves out this reader's records alone, named in missing_sources() for the publish gate: until 2026-12-24 it left out
+    the whole state (risegis.ri.gov down: no Rhode Island trout water, though its rivers have a second server)."""
     def run(*a, **k):
         try:
             return fn(*a, **k)
-        except netfetch.NetworkDown:
-            raise
+        except netfetch.NetworkDown as e:
+            if not netfetch.source_out(e):
+                raise
+            name = "_".join([fn.__name__.strip("_"), *(x.lower() for x in a if isinstance(x, str) and len(x) == 2)])     # ri_more, west_ma
+            print(f"NOTE: SOURCE NOT READ: {name}: {netfetch.reason(e)}; its records are left out of this build, the state's others stay")
+            _missing.append(dict(state=next((x.upper() for x in name.split("_") if len(x) == 2), ""), source=name, reason=netfetch.reason(e)))
         except Exception as e:                           # noqa: BLE001
             print(f"NOTE: {fn.__name__[1:]} not read ({type(e).__name__}: {str(e)[:100]})")
     run.__name__ = fn.__name__
@@ -1952,13 +1958,10 @@ def _ma():
     """MassWildlife's trout stocking report (the table behind mass.gov/trout: water and town, species, date stocked;
     the season's stockings), each water on NHD's lines of its name in its town."""
     try:
-        r = netfetch.get(f"{MA_STOCK}/query", headers=UA, timeout=(20, 120), params=dict(
-            where="1=1", outFields="Waterbody,Town,Species,Stocked_Date", returnGeometry="false", f="json",
-            resultRecordCount=5000))
-        rows = [f["attributes"] for f in r.json().get("features", [])]
+        rows = _arc_all(MA_STOCK, fields="Waterbody,Town,Species,Stocked_Date")      # its last whole read is kept
     except netfetch.NetworkDown:
         raise
-    except (requests.RequestException, ValueError) as e:
+    except (RuntimeError, requests.RequestException, ValueError) as e:
         print(f"NOTE: MassWildlife's stocking report not read ({netfetch._short(e)})")
         return [], _ma_cfr()
     if not rows:
@@ -5644,11 +5647,13 @@ def _load():
                 marks = [len(x) for x in (_lists, _events, _classes, _plans, _notices)]
                 try:
                     e, w = fn() or ([], [])
-                except (netfetch.FetchError, requests.RequestException, netfetch.HostDown) as ex:
+                except (netfetch.FetchError, requests.RequestException, netfetch.NetworkDown) as ex:
+                    if isinstance(ex, netfetch.NetworkDown) and not netfetch.source_out(ex):
+                        raise                          # the network itself dropped: every source would be left out
                     # a source that doesn't answer, with no earlier copy of it (netfetch.keep_old keeps the last good one):
                     # left out, not the whole map held (ne_ct 2026-12-18: risegis.ri.gov down three days). The map says
                     # so (missing_sources.json: 11_context.py, stocking_recall.py, the publish gate)
-                    why = " ".join(str(ex).split())[:200]
+                    why = netfetch.reason(ex)
                     print(f"NOTE: SOURCE NOT READ: {src} ({fn.__name__.strip('_')}): {why}; left out of this build")
                     for x_, n_ in zip((_stk, _sal_ev, _sal_wa, _fish), (k0, s0, w0, f0)):
                         del x_[n_:]
