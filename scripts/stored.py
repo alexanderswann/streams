@@ -144,7 +144,7 @@ def _count(url, where, fields, bbox):
         return None if n is None else int(n)
     except netfetch.Refused:
         raise
-    except (requests.RequestException, ValueError, AttributeError):
+    except (requests.RequestException, netfetch.NetworkDown, netfetch.FetchError, ValueError, AttributeError):
         return None
 
 
@@ -306,7 +306,7 @@ def features(url, where, fields, bbox, what, first=False):
                 t1 = time.time()
                 try:
                     u, p = _page(url, where, fields, bbox, size)
-                    r = netfetch.get(f"{u}/query", headers=UA, timeout=300, params=dict(p, resultOffset=off))
+                    r = netfetch.get(f"{u}/query", headers=UA, timeout=120 if slow else 300, params=dict(p, resultOffset=off))
                     if r.ok and "features" in r.json():
                         js = r.json()
                         break
@@ -359,6 +359,7 @@ def features(url, where, fields, bbox, what, first=False):
 
 
 DOWN_AFTER = 3          # layers of one service in a row the server gave no answer for: its other layers are not asked
+NEAR_RESTS = 6          # ... and how often a layer's reading may wait for a host in its cool-off (2 minutes each)
 NEAR_GROUP = 40         # reaches asked for in one request when a layer is read along the reaches
 
 
@@ -381,11 +382,12 @@ def _esri_polygon(geom):
     return {"rings": rings, "spatialReference": {"wkid": 4326}}
 
 
-def features_near(url, where, fields, shapes, what):
+def features_near(url, where, fields, shapes, what, slow=False):
     """Every feature of one layer that meets one of `shapes` (near_shapes()), for a layer with more features inside the
     map's box than MAX_FEATURES (2026-12-23: LA County's 2.4 million parcels were kept to the first 400,000 in the
     server's order, so most creeks had none). NEAR_GROUP shapes a request; a group the server cuts short or can't
-    answer is asked for in halves; one reach's features come in pages where one answer can't hold them. All of them
+    answer is asked for in halves; one reach's features come in pages where one answer can't hold them. `slow`: the box
+    as a whole got no answer, so one reach is asked about first, and nothing more when that gets none either. All of them
     or a FetchError, never a part."""
     import json
 
@@ -396,6 +398,7 @@ def features_near(url, where, fields, shapes, what):
         if "features" not in js:
             raise netfetch.FetchError(f"no features from {url}: {str(js)[:120]}")
         return js["features"], bool(js.get("exceededTransferLimit") or js.get("properties", {}).get("exceededTransferLimit"))
+    rests = []
 
     def ask(group):
         g = shapely.union_all(group)
@@ -407,6 +410,11 @@ def features_near(url, where, fields, shapes, what):
                 break
             except netfetch.Refused:
                 raise
+            except netfetch.NetworkDown:            # its own large groups may have brought the cool-off on: waited out,
+                rests.append(1)                     # and on in halves, while the server answers a small question
+                if len(rests) > NEAR_RESTS or not _alive(url):
+                    raise
+                feats, cut = None, True
             except (requests.RequestException, ValueError, netfetch.FetchError):
                 feats, cut = None, True
         if feats is None and len(group) == 1:
@@ -430,6 +438,17 @@ def features_near(url, where, fields, shapes, what):
         return feats
 
     def fetch():
+        if slow:                                    # nothing for the box: is there an answer for one reach?
+            try:
+                r = netfetch.post(f"{url}/query", headers=UA, timeout=60, data=dict(
+                    where=where, geometry=json.dumps(_esri_polygon(shapes[0])), geometryType="esriGeometryPolygon",
+                    inSR=4326, spatialRel="esriSpatialRelIntersects", returnCountOnly="true", f="json"))
+                if not r.ok or _says_no(r):
+                    raise netfetch.FetchError(f"no usable answer from {url} for one reach")
+            except requests.RequestException as e:
+                if isinstance(e, netfetch.Refused):
+                    raise
+                raise netfetch.FetchError(f"no answer from {url} for one reach ({type(e).__name__})") from e
         return _once(f for i in range(0, len(shapes), NEAR_GROUP) for f in ask(shapes[i:i + NEAR_GROUP]))
     sig = netfetch.key(*[round(v, 5) for s_ in shapes[::max(1, len(shapes) // 50)] for v in s_.bounds], len(shapes))
     return _kept(f"stored-near3-{netfetch.key(url, where, fields)}-{sig}", fetch, what)
@@ -470,23 +489,25 @@ def _whole(u, nm, row, bbox, near):
         big = str(e)
         if near is not None and not _alive(u):
             raise netfetch.FetchError(f"{e}, and it answers nothing else") from e
-    except netfetch.FetchError as e:
+    except (netfetch.FetchError, netfetch.NetworkDown) as e:
         if near is None or isinstance(e, BrokenLayerError) or not isinstance(e, LayerError) and not _alive(u):
             raise
         try:
-            return features_near(*ask, near(), f"{what}, along the reaches)"), \
+            return features_near(*ask, near(), f"{what}, along the reaches)", True), \
                 f"layer {nm}: the server can't answer for the whole box, read along the reaches; "
-        except (netfetch.Refused, netfetch.NetworkDown):
+        except netfetch.Refused:
             raise
         except Exception:
             raise e
     try:
         if near is None:
             raise ValueError("no reaches given")
-        return features_near(*ask, near(), f"{what}, along the reaches)"), f"layer {nm}: {big}, read along the reaches; "
+        return features_near(*ask, near(), f"{what}, along the reaches)", big.startswith("the server")), f"layer {nm}: {big}, read along the reaches; "
     except netfetch.Refused:
         raise
     except Exception as e:
+        if big.startswith("the server"):
+            raise
         return features(*ask, bbox, f"{what})", first=True) if fe is None else fe, \
             f"layer {nm}: kept to its first {MAX_FEATURES:,} features ({type(e).__name__}: not read along the reaches); "
 
@@ -563,7 +584,7 @@ def read(row, bbox, near=None):
         layers = _layers(row["url"].strip() + (f"/{row['layer']}" if row["layer"] else ""))
     except Exception as e:
         return None, f"service not listed ({type(e).__name__}: {str(e)[:120]})"
-    down, lost = 0, 0.0
+    down, mute, lost = 0, 0, 0.0
     for n_done, (u, nm, kind) in enumerate(layers):
         if kind == NO_QUERY:
             why += f"layer {nm}: not read, its server only draws it (queries switched off); "
@@ -571,7 +592,7 @@ def read(row, bbox, near=None):
         if kind != "Feature Layer":
             why += f"layer {nm}: {kind} (not a feature layer: the raster reader's); "
             continue
-        if down >= DOWN_AFTER or lost > BUDGET_S:   # a service that answers nothing: each further layer would wait out
+        if down >= DOWN_AFTER or lost > BUDGET_S and mute >= DOWN_AFTER:   # a service that answers nothing: each further layer would wait out
             left = sum(k == "Feature Layer" for _u, _n, k in layers[n_done:])      # its 20 minutes twice (2026-12-23:
             why += "FetchError: " + (f"{DOWN_AFTER} layers in a row" if down >= DOWN_AFTER else f"{lost / 60:.0f} minutes") + \
                    f" gave no usable answer, the other {left} not asked; "
@@ -584,6 +605,7 @@ def read(row, bbox, near=None):
         except Exception as e:
             why += f"layer {nm}: {type(e).__name__}; "
             lost += time.time() - t0                # (an error is an answer: 25 of that service's 28 layers were never
+            mute += not isinstance(e, LayerError)
             down = 0 if isinstance(e, LayerError) or _alive(u) else down + 1           # asked, after three broken ones)
             continue
         if fe:

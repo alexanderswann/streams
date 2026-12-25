@@ -65,7 +65,7 @@ class Server:
             self.dead = True
             raise requests.ConnectionError("reset")
         if bad == "heavy":                          # no answer to any question, after minutes
-            clock[0] += 300
+            clock[0] += min(300, kw.get("timeout") or 300)
             self.unanswered += 1
             raise requests.ReadTimeout("no answer")
         if bad == "broken":
@@ -75,6 +75,10 @@ class Server:
         if box and bad == "slow box":               # an error, after longer than anyone waits
             clock[0] += 60
             return error()
+        if bad == "dense" and (box or len(json.loads(d.get("geometry", '{"rings": []}'))["rings"]) > 6):
+            clock[0] += 60                          # too much for its server, but for a few reaches at a time
+            self.unanswered += 1
+            raise requests.ReadTimeout("no answer")
         if "returnCountOnly" in d:
             return R({"count": len(PTS)})
         if bad in ("short", "again") and box and "returnIdsOnly" not in d:      # ArcGIS: a page of 100 rows, then what of
@@ -153,7 +157,7 @@ stored.MAX_FEATURES, stored._page = 400_000, page
 # the server can't answer for the whole box, small requests it can: along the reaches, and soon
 g, why = read({0: "slow box"})
 assert len(g) == 80 and "the server can't answer for the whole box, read along the reaches" in why, (len(g), why)
-assert len(asked) <= 7, asked
+assert len(asked) <= 8, asked
 
 # a layer that is broken whichever way it is asked: a failure, after few requests
 g, why = read({0: "broken"})
@@ -179,6 +183,10 @@ assert len(g) == 800 and set(g._layer) == {"L1", "L2"} and "layer L0: " in why a
 t0 = clock[0]
 g, why = read({**{i: "heavy" for i in range(9)}, 9: None}, layer="")
 assert "minutes gave no usable answer" in why and "not asked" in why and clock[0] - t0 < 2.5 * stored.BUDGET_S, (why, clock[0] - t0)
+
+# a layer that only answers for a few reaches at a time: the pause after three unanswered questions doesn't end it
+g, why = read({0: "dense"})
+assert len(g) == 80 and "read along the reaches" in why, (len(g), why, asked)
 
 # a layer the server only draws is never asked for its features, whether the layer says so or its service
 for kw in (dict(caps="Map"), dict(caps="Map,TilesOnly,Tilemap", layer_caps=False)):
