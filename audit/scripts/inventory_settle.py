@@ -15,7 +15,8 @@ Proof (all read, never written):
              more                   the row's address was read, but its entry names other sources that were not
   copies   audit/inventory/copies.csv, made by hand: which table of a map, or which kept copy, holds the row's source
            (troutdata.py's stock tables name the source of every row; netfetch.py keeps each download's last good copy
-           under the name its reader gives the source; some readers write a catalogue of what they asked); the counts are
+           under the name its reader gives the source; some readers write a catalogue of what they asked; `lidar` counts the
+           reaches whose bed 05f_falls.py measured on a survey's tiles); the counts are
            taken from the maps' own files at each run, and every map the row covers must have it. An empty file is no
            proof; an empty answer of the server itself is one. `rest`: what the reader leaves out: the row stays partial
   readers  the other readers' own records (inventory_readers.py), by the address they read
@@ -38,7 +39,7 @@ reader's claim, and what is missing), DIR/contradicted.csv (rows counted as read
 DIR/ask_services.txt, DIR/ask_items.txt, DIR/ask_counts.txt (questions for inventory_ask.py; run it, then this again).
 Then: .venv/bin/python audit/scripts/inventory_merge.py --dry DIR/settled.csv
 """
-import argparse, collections, csv, datetime as dt, glob, gzip, json, os, re, sqlite3, sys
+import argparse, collections, csv, datetime as dt, fnmatch, glob, gzip, json, os, re, sqlite3, sys
 from dataclasses import dataclass, field
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -94,6 +95,14 @@ def kept_copy(p):
 def catalogue(p):
     with open(p, newline="", encoding="utf-8") as f:
         return {r["slug"]: r for r in csv.DictReader(f)}, ""
+
+
+def beds(p):
+    """({survey: reaches}, day) of 05f_falls.py's bed profiles: the survey each reach's bed was read from."""
+    csv.field_size_limit(1 << 30)
+    with gzip.open(p, "rt", encoding="utf-8", newline="") as f:
+        n = collections.Counter(r["sv"] for r in csv.DictReader(f) if r["sv"] and float(r["lidar_m"] or 0) > 0)
+    return n, day_of(p)
 
 
 def count_file(p):
@@ -265,6 +274,11 @@ class Data:
             got = [self._table(p, kept_copy) for p in ps]
             n = sum(n for n, _d in got)
             return n, min(d for _n, d in got) if n else ""
+        if where == "lidar":                                        # reaches whose bed was measured on a survey's own tiles
+            p = f"{self.root}/data/derived/{area}/_shared/bed_steps.csv.gz"
+            got, day = self._table(p, beds)
+            n = sum(n for sv, n in got.items() if fnmatch.fnmatchcase(sv, name))
+            return n, day if n else ""
         if where == "file":
             ps = sorted(glob.glob(f"{self.root}/{name.replace('{map}', area)}"))
             got = [self._table(p, count_file) for p in ps]
@@ -282,7 +296,7 @@ class Data:
         if area not in self._asked:
             ix = self._asked[area] = {}
             for p in glob.glob(f"{self.root}/data/raw/{area}/_shared/netcache/*.json.gz"):
-                if re.match(r"(esri|land|feed|page)-", os.path.basename(p)):
+                if re.match(r"(esri|land|feed|page|parcels)-", os.path.basename(p)):
                     with gzip.open(p, "rt", encoding="utf-8") as f:
                         m = re.match(r'\{"fetched": "[^"]*", "what": ("(?:[^"\\]|\\.)*")', f.read(500))
                     if m:
@@ -668,7 +682,7 @@ def from_copies(d, row, maps):
         got = {a: d.copy(a, c) for a in maps}
         have = {a: n for a, (n, day) in got.items() if day}
         what = (f"'{c['name'].replace('data/raw/{map}/', '')}'" + (f" ({c['only'].replace('=', ' ')})" if c["only"] else "")
-                + {"copy": " in netfetch.py's kept copies", "file": "", "catalogue": "", "asked": " (its server's kept answer)"}.get(c["where"], f" in context/stock_{c['where']}"))
+                + {"copy": " in netfetch.py's kept copies", "file": "", "catalogue": "", "lidar": " (reaches whose bed was measured on its tiles)", "asked": " (its server's kept answer)"}.get(c["where"], f" in context/stock_{c['where']}"))
         if have:
             ns = sorted(set(have.values()))
             each = f"{ns[0]:,} on each" if len(ns) == 1 and len(have) > 1 else ", ".join(f"{a} {n:,}" for a, n in have.items())

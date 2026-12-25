@@ -230,3 +230,36 @@ PA-849942fc,asked,,RG_Falls_Locations_WFL1/0,,agencyfalls2.py
 PA-c2c52488,asked,,Waterfalls_Pics/0,,agencyfalls2.py
 PA-2c4a1ed1,asked,,Waterfalls_Sullco___Copy/0,,agencyfalls2.py
 US-22443afd,file,,data/raw/{map}/_shared/overture_places.csv,,overture.py
+US-7d192d70,file,,data/raw/_national/survey_files/ermn_stream_fish_2013_14.csv,,surveyfiles.py
+US-7d192d70,file,,data/raw/_national/survey_files/ermn_stream_fish_2022_23.csv,,surveyfiles.py
+DE-0bb0cc8d,file,,data/raw/_national/survey_files/de_watar_2024.csv,,surveyfiles.py
+GA-78b05921,file,,data/raw/_national/survey_files/nps_chat_fish_inventory.csv,"the SECN sites shapefile (127 sites, no species) and the other parks' inventories",surveyfiles.py
+CA-e7dffb56,file,,data/survey_pdf/cdfw_drought_stressor_native_fish_2014_2017.csv,"the 13 regional workbooks (temperature, oxygen, flow) and the project pages",surveyfiles.py
+CA-9c7a99d8,file,,data/survey_pdf/cdfw_hwt_angler_survey_box_2019_2025.csv,3 of the index's 194 reports (rows come from 191 addresses),surveyfiles.py
+CA-602e6f55,file,,data/survey_pdf/cdfw_hwt_survey_summary_reports_2008_2024.csv,1 of the index's 85 reports (rows come from 84 addresses) and the counts in them: species named only,surveyfiles.py
+CA-e1b1f582,file,,data/survey_pdf/casitas_robles_fish_passage_reports.csv,the reports' count tables: species named only,surveyfiles.py
+SC-1f92dfb0,file,,data/survey_pdf/sc_scdnr_annual_reports.csv,the site tables inside the 20 reports: species named with a water only,surveyfiles.py
+VA-c82744f3,file,,data/survey_pdf/va_dwr_staff_reports.csv,"the electrofishing catch rates in the 25 reports, and the Fishing Forecasts: species named only",surveyfiles.py
+VT-b43a3060,file,,data/survey_pdf/vt_lyebrook_1996_fish.csv,the report's site densities and the dataset page's CSV files,surveyfiles.py
+OR-968485ad,file,,data/survey_pdf/osu_stw_survey_sections.csv,,surveyfiles.py
+WA-54de2936,file,,data/survey_pdf/wdfw_ss2_facilities_gorge.csv,,surveyfiles.py
+CA-68057aa5,file,,data/survey_pdf/sacramento_habitat_snorkel_2015_2020.csv,"the seining, gut content and microhabitat tables",surveyfiles.py
+CA-0c5171fd,file,,data/survey_pdf/rst_butte_catch.csv,,surveyfiles.py
+CA-0c5171fd,file,,data/survey_pdf/rst_feather_catch.csv,,surveyfiles.py
+CA-0c5171fd,file,,data/survey_pdf/rst_lower_feather_catch.csv,,surveyfiles.py
+CA-0c5171fd,file,,data/survey_pdf/rst_yuba_catch.csv,,surveyfiles.py
+OR-b2812af4,lidar,,OR_Western_1_D23,"most reaches it was picked for: 630 of 669 had no lidar measured in the kept bed profiles of 2026-12-03, made before the lidar upgrade",05f_falls.py
+OR-001e0393,lidar,,OLC_*,"six of the surveys it names have no reach measured on them: Sandy River topobathy 2012, McKenzie River 2016, South McKenzie 2011, Deschutes 2009-11, Middle Fork Willamette topobathy 2015, Fall Creek 2012",05f_falls.py
+OR-001e0393,lidar,,ODF_northwest_2015*,,05f_falls.py
+VA-029a1239,lidar,,VA_Central_?_D24,"most of it: its tiles lead the map's list of finer tiles (data/raw/lexington_va/_shared/cache/lidar_more.json), but the beds were measured on 2026-12-03, before the lidar upgrade ranks it over the 2014-15 surveys",05f_falls.py
+VA-b6735c2e,lidar,,VA_Central_?_D24,"most of it: its tiles lead the map's list of finer tiles (data/raw/lexington_va/_shared/cache/lidar_more.json), but the beds were measured on 2026-12-03, before the lidar upgrade ranks it over the 2014-15 surveys",05f_falls.py
+NC-adf7fc8c,lidar,,NC_postHelene_2025_14054,,05f_falls.py
+NC-ec50be2d,lidar,,NC_postHelene_2025_14054,,05f_falls.py
+OR-93324a5f,lidar,,OR_OLC_ODF_Prv_Frst_Acc_DEM_2022_14018,the 2023 Sweet Home and Deschutes parts,05f_falls.py
+OR-4e3396dc,lidar,,OLC_HoodtoCoast_2009_8876,"the 2007 flights, if NOAA's 2009 DEM leaves any of them out",05f_falls.py
+CT-0629f964,asked,,"Connecticut CAMA and Parcel Layer 2025 (State of Connecticut, Office of Policy and Management)",the parcels away from the waters (the reader asks only for those beside them),11d_parcels.py
+NC-100121c4,asked,,NC Parcels (NC OneMap (NC Department of Information Technology)),the parcels away from the waters (the reader asks only for those beside them),11d_parcels.py
+TN-f225aa4b,asked,,"Tennessee Property Boundaries Public Use (item e356f1a241844d6f9025f2fa4e977df3) (TN Comptroller of the Treasury, Division of Property Assessments (published by TN STS/OIR on TNMap))",the parcels away from the waters (the reader asks only for those beside them),11d_parcels.py
+PA-c7ba2e3c,asked,,"Montgomery County Parcels (PASDA) (Montgomery County, Pennsylvania)","the parcels away from the waters (the reader asks only for those beside them), and the county layers of Bedford, Bradford, Huntingdon and McKean",11d_parcels.py
+VT-7d9bf29a,file,,data/raw/{map}/_shared/cache/wqpfish_result_*.csv,"lakes and estuaries, and samples before 1990 (the reader keeps running water since 1990)",wqpfish.py
+GA-51dbe86d,file,,data/raw/{map}/_shared/cache/wqpfish_result_*.csv,"lakes and estuaries, and samples before 1990 (the reader keeps running water since 1990)",wqpfish.py

@@ -243,6 +243,13 @@ def main():
         v, t = copies(["file", "", "data/raw/{map}/_shared/r.csv.gz", "", "x.py"])
         assert v == "partial" and "m1 2" in t and "on m2" in t, (v, t)
         assert copies(["catalogue", "", "cat.csv#w", "", "x.py"])[0] == "read" and copies(["catalogue", "", "cat.csv#p", "", "x.py"])[0] == "not"
+        # a lidar survey: the reaches measured on it, not the ones it was only picked for
+        for m, n in (("m1", 120), ("m2", 0)):
+            os.makedirs(f"{d}/data/derived/{m}/_shared", exist_ok=True)
+            with gzip.open(f"{d}/data/derived/{m}/_shared/bed_steps.csv.gz", "wt") as f:
+                f.write(f"key,sv,steps,lidar_m\na,ST_One_1_D23,[],{n}\nb,ST_One_2_D23,[],0\nc,Other,[],50\n")
+        v, t = copies(["lidar", "", "ST_One_?_D23", "", "05f_falls.py"])
+        assert v == "partial" and "m1 1" in t and "on m2" in t, (v, t)
 
     # ---- the questions: answered once, errors kept, a dead host left after four failures in a row
     with tempfile.TemporaryDirectory() as d:
