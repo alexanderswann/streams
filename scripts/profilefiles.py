@@ -59,6 +59,25 @@ def into(profiles):
     return out
 
 
+TERRAIN = ("z", "grad", "area", "area_km2", "top_m", "bottom_m")    # what a profile reads from its range's rasters
+
+
+def keep_terrain(profiles, folder):
+    """Each profile's heights, gradients and drainage as the profile files in folder have them, where that file has the
+    profile with the same points; (how many were kept, how many were not). For a map's last steps run again on a
+    computer whose data/derived is not the one the map was built from: this Mac's rasters of Dec 16 gave 167 of
+    central_pa's 2,323 profiles other heights than the live build's (up to 13 m), though its creeks, its code and its
+    tables were the same (2026-12-25)."""
+    old = {p["id"]: p for p in read_all(folder)}
+    kept = 0
+    for p in profiles:
+        q = old.get(p["id"])
+        if q and all(q[k] == p[k] for k in ("km", "lat", "lon")):
+            p.update({k: q[k] for k in TERRAIN})
+            kept += 1
+    return kept, len(profiles) - kept
+
+
 def _km_where(p, ok):
     km, m = np.asarray(p["km"], float), np.asarray(ok, bool)
     return float(np.sum(np.diff(km)[m[1:]])) if len(km) > 1 else 0.0

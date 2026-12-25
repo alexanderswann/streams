@@ -296,6 +296,12 @@ for st in S:
                                     else [None] * len(att))],
         drops=drops, falls=falls, gauges=gs))
 
+# PROFILE_TERRAIN=<folder>: the terrain of the profiles already made there (a map's last steps run again where its
+# build's rasters are not); what comes from the map's tables (scores, trout water, drops, gauges) is read afresh
+if os.environ.get("PROFILE_TERRAIN"):
+    kept, read = profilefiles.keep_terrain([p for ps in by_name.values() for p in ps], os.environ["PROFILE_TERRAIN"])
+    print(f"heights and drainage kept from {os.environ['PROFILE_TERRAIN']}: {kept} profiles; read from the rasters here: {read}")
+
 # disambiguate repeated names within a range by drainage area
 profiles = []
 for region in box_of:
