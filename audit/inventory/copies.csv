@@ -263,3 +263,39 @@ TN-f225aa4b,asked,,"Tennessee Property Boundaries Public Use (item e356f1a241844
 PA-c7ba2e3c,asked,,"Montgomery County Parcels (PASDA) (Montgomery County, Pennsylvania)","the parcels away from the waters (the reader asks only for those beside them), and the county layers of Bedford, Bradford, Huntingdon and McKean",11d_parcels.py
 VT-7d9bf29a,file,,data/raw/{map}/_shared/cache/wqpfish_result_*.csv,"lakes and estuaries, and samples before 1990 (the reader keeps running water since 1990)",wqpfish.py
 GA-51dbe86d,file,,data/raw/{map}/_shared/cache/wqpfish_result_*.csv,"lakes and estuaries, and samples before 1990 (the reader keeps running water since 1990)",wqpfish.py
+TN-1127b570,evidence,,TWRA (brook trout abundance monitoring) survey record,,11_context.py
+WV-9a5d2ca5,evidence,,"Chesapeake Bay Program (brook trout monitoring sites, multi-state) survey record",,11_context.py
+US-746cc74c,evidence,,NPS Klamath Network survey record,,11_context.py
+DE-4bcf6f0d,drive,OrganizationIdentifier=21DELAWQ_WQX,{map}/wqp_result_*.csv,,benthic.py
+ID-68f7ac6e,drive,OrganizationIdentifier=IDEQ_WQX,{map}/wqp_result_*.csv,,benthic.py
+MD-78ea9cba,drive,OrganizationIdentifier=MDEDAT05_WQX,{map}/wqp_result_*.csv,,benthic.py
+OR-51afdbf8,drive,OrganizationIdentifier=OREGONDEQ,{map}/wqp_result_*.csv,,benthic.py
+PA-5b20e141,drive,OrganizationIdentifier=21PA_WQX,{map}/wqp_result_*.csv,,benthic.py
+US-3cbcf778,drive,,{map}/wqp_result_*.csv,,benthic.py
+WA-01ac932c,drive,,{map}/wqp_result_*.csv,,benthic.py
+WA-01ac932c,drive,,{map}/namc2_*.json,,benthic.py
+US-d0df8b22,drive,,{map}/namc2_*.json,,benthic.py
+US-d23bd7b2,drive,,{map}/cbp_taxa.json,"its habitat, water quality and index (Chessie BIBI) tables: the reader takes the taxa counts and stations",benthic.py
+MD-4426157f,drive,,{map}/cbp_taxa.json,"its habitat, water quality and index (Chessie BIBI) tables: the reader takes the taxa counts and stations",benthic.py
+CA-c8463096,drive,,{map}/ceden.json,,benthic.py
+CA-3b217684,drive,,{map}/ceden.json,what the laboratory holds outside CEDEN,benthic.py
+PA-fd8779e9,drive,,{map}/padep_*.json,,benthic.py
+US-c213893e,gbif,,323b0e80-5e4b-4cc4-936a-d93fc8cae9bc,,benthic_files.py
+US-f668d7ee,gbif,,c4dec041-3704-4788-abd8-b4064d25442e,,benthic_files.py
+US-1a90ae93,gbif,,68513375-3aa5-4f6f-9975-d97d56c21d61,,benthic_files.py
+US-fada2e68,gbif,,f5cb509c-00bb-42f5-aafb-59b631722d60,,benthic_files.py
+US-5369029f,gbif,,f5cb509c-00bb-42f5-aafb-59b631722d60,,benthic_files.py
+US-aa0a63f6,gbif,,8e02e1dd-ec54-405e-b4d7-7abdecd29cc7,,benthic_files.py
+PA-626cd8a4,gbif,,44fb5823-c1f5-4ac7-8e06-795a09a138f2,,benthic_files.py
+PA-6473e73a,gbif,,20524cf7-66f8-49d2-a274-102e1090e502,,benthic_files.py
+US-8ee74a39,gbif,,821cc27a-e3bb-4bc5-ac34-89ada245069d,NMNH's Material Samples are a data set of their own: not looked for by name,benthic_files.py
+US-c39a0386,gbif,,f5eeb94b-21f8-42e2-932a-e638bde8d9aa,"the other collections the entry groups, and the records with no coordinates (a box asks for places)",benthic_files.py
+US-f9d5b1ac,gbif,,eaa7d839-74bc-4840-a71a-b0f419c8b1e1,the other papers' data sets it names: not looked for one by one,benthic_files.py
+CA-96e81096,gbif,,1b81302b-b935-4493-8ff8-9a47797d68c1,"the two KNB data sets (nrs.709.1, nrs.732.1)",benthic_files.py
+US-9dfe65ca,gbif,,*,observations: the reader asks for specimens and material samples only,benthic_files.py
+US-05062bf3,gbif,,*,observations: the reader asks for specimens and material samples only,benthic_files.py
+US-ceabb433,gbif,,*,,benthic_files.py
+US-b7984bcc,asked,,iNaturalist records by week,,11b_calendar.py
+US-e87bb39e,asked,,iNaturalist records by week,the observations themselves with their places: the reader takes the number a week in the map's box,11b_calendar.py
+CA-4f085cac,file,,output/{map}/*/soils_streams.csv,"rock outcrop, the units away from the reaches, and STATSGO's fill where SSURGO has no survey (the service does not hold it)",11g_soils.py
+NC-7fbc7012,file,,output/{map}/*/soils_streams.csv,"depth to rock, erodibility and pH, and the units away from the reaches",11g_soils.py

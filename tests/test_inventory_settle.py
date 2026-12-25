@@ -250,6 +250,23 @@ def main():
                 f.write(f"key,sv,steps,lidar_m\na,ST_One_1_D23,[],{n}\nb,ST_One_2_D23,[],0\nc,Other,[],50\n")
         v, t = copies(["lidar", "", "ST_One_?_D23", "", "05f_falls.py"])
         assert v == "partial" and "m1 1" in t and "on m2" in t, (v, t)
+        # benthic.py's files on the drive: one organisation's rows of them; the insect specimens' box that holds a map
+        S.readers.DRIVE, boxes = f"{d}/drive", S.readers.boxes
+        S.readers.boxes = lambda root: dict(m1=(-75, 40, -74, 41), m2=(-85, 35, -84, 36))
+        try:
+            for m, orgs in (("m1", ["A", "A", "B"]), ("m2", ["B"])):
+                table(f"{d}/drive/downloads/benthic/{m}/wqp_result_1.csv", ["OrganizationIdentifier", "x"], [[o, 1] for o in orgs])
+            v, t = copies(["drive", "OrganizationIdentifier=A", "{map}/wqp_result_*.csv", "", "benthic.py"])
+            assert v == "partial" and "m1 2" in t and "on m2" in t, (v, t)
+            v, t = copies(["drive", "", "{map}/wqp_result_*.csv", "", "benthic.py"])
+            assert v == "read" and "m1 3, m2 1" in t, (v, t)
+            os.makedirs(f"{d}/drive/downloads/benthic/_files/gbif")
+            with open(f"{d}/drive/downloads/benthic/_files/gbif/box_-76_39_-73_42.json", "w") as f:
+                json.dump([[1, 2, 3, 4, 5, 6, "key-1", 8]] * 3, f)
+            v, t = copies(["gbif", "", "key-1", "", "benthic_files.py"])
+            assert v == "partial" and "m1 3" in t and "on m2" in t, (v, t)                          # no box holds m2
+        finally:
+            S.readers.DRIVE, S.readers.boxes = "/nowhere", boxes
 
     # ---- the questions: answered once, errors kept, a dead host left after four failures in a row
     with tempfile.TemporaryDirectory() as d:

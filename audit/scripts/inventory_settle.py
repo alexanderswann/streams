@@ -16,7 +16,9 @@ Proof (all read, never written):
   copies   audit/inventory/copies.csv, made by hand: which table of a map, or which kept copy, holds the row's source
            (troutdata.py's stock tables name the source of every row; netfetch.py keeps each download's last good copy
            under the name its reader gives the source; some readers write a catalogue of what they asked; `lidar` counts the
-           reaches whose bed 05f_falls.py measured on a survey's tiles); the counts are
+           reaches whose bed 05f_falls.py measured on a survey's tiles, `evidence` the fish records a map draws from a
+           survey, `drive` benthic.py's files on the external drive, `gbif` its boxes of insect specimens, by dataset);
+           the counts are
            taken from the maps' own files at each run, and every map the row covers must have it. An empty file is no
            proof; an empty answer of the server itself is one. `rest`: what the reader leaves out: the row stays partial
   readers  the other readers' own records (inventory_readers.py), by the address they read
@@ -89,12 +91,34 @@ def longest(x):
 def kept_copy(p):
     with gzip.open(p, "rt") as f:
         j = json.load(f)
-    return longest(j["data"]), str(j["fetched"])[:10]
+    x = j["data"]
+    weekly = isinstance(x, dict) and x and all(isinstance(v, (int, float)) for v in x.values())     # a histogram: its records
+    return sum(x.values()) if weekly else longest(x), str(j["fetched"])[:10]
+
+
+def by_column(p, col):
+    """({a value of the column: rows}, day) of a CSV kept on the drive."""
+    csv.field_size_limit(1 << 30)
+    with open(p, newline="", encoding="utf-8", errors="replace") as f:
+        return collections.Counter(r.get(col) for r in csv.DictReader(f)), day_of(p)
+
+
+def gbif_box(p):
+    """({GBIF dataset: records}, day) of a box of insect specimens (benthic_files.gbif)."""
+    with open(p, encoding="utf-8") as f:
+        return collections.Counter(r[6] for r in json.load(f)), day_of(p)
 
 
 def catalogue(p):
     with open(p, newline="", encoding="utf-8") as f:
         return {r["slug"]: r for r in csv.DictReader(f)}, ""
+
+
+def fish_kinds(p):
+    """({the survey a record names: records}, day) of a map's drawn fish records (11_context.py)."""
+    with sqlite3.connect(f"file:{p}?mode=ro", uri=True) as c:
+        t = c.execute("select table_name from gpkg_contents").fetchone()[0]
+        return dict(c.execute(f'select kind, count(*) from "{t}" group by kind').fetchall()), day_of(p)
 
 
 def beds(p):
@@ -248,7 +272,7 @@ class Data:
         self.counts = ask.load("counts", answers)
         self.images, self.portals = ask.load("images", answers), ask.load("portals", answers)
         self.files = {r["id"]: r for r in rd(os.path.join(answers or ask.ANSWERS, "files.csv"))}
-        self.copies, self._tables, self._asked = collections.defaultdict(list), {}, {}
+        self.copies, self._tables, self._asked, self._map_boxes = collections.defaultdict(list), {}, {}, None
         for r in rd(os.path.join(answers or ask.ANSWERS, "copies.csv")):
             self.copies[r["id"]].append(r)
         self.boxes = {}
@@ -274,6 +298,24 @@ class Data:
             got = [self._table(p, kept_copy) for p in ps]
             n = sum(n for n, _d in got)
             return n, min(d for _n, d in got) if n else ""
+        if where == "drive":                                        # benthic.py's files on the drive, a folder a map
+            ps = sorted(glob.glob(f"{readers.DRIVE}/downloads/benthic/{name.replace('{map}', area)}"))
+            k, _, v = c["only"].partition("=")
+            got = [self._table(p, lambda q: by_column(q, k), k) if k else self._table(p, count_file) for p in ps]
+            n = sum(n[v] if k else n for n, _d in got)
+            return n, min(d for _n, d in got) if n else ""
+        if where == "gbif":                                         # the box of insect specimens that holds the map
+            b = self.map_boxes().get(area)
+            for p in glob.glob(f"{readers.DRIVE}/downloads/benthic/_files/gbif/box_*.json"):
+                w, so, e, no = map(float, os.path.basename(p)[4:-5].split("_"))
+                if b is not None and w <= b[0] and so <= b[1] and e >= b[2] and no >= b[3]:
+                    got, day = self._table(p, gbif_box)
+                    return (sum(got.values()) if name == "*" else got.get(name, 0)), day
+            return 0, ""
+        if where == "evidence":                                     # the map's drawn fish records, by the survey they name
+            p = f"{self.root}/output/{area}/context/fish_evidence.gpkg"
+            got, day = self._table(p, fish_kinds)
+            return got.get(name, 0), day if name in got else ""
         if where == "lidar":                                        # reaches whose bed was measured on a survey's own tiles
             p = f"{self.root}/data/derived/{area}/_shared/bed_steps.csv.gz"
             got, day = self._table(p, beds)
@@ -296,7 +338,7 @@ class Data:
         if area not in self._asked:
             ix = self._asked[area] = {}
             for p in glob.glob(f"{self.root}/data/raw/{area}/_shared/netcache/*.json.gz"):
-                if re.match(r"(esri|land|feed|page|parcels)-", os.path.basename(p)):
+                if re.match(r"(esri|land|feed|page|parcels|calendar)-", os.path.basename(p)):
                     with gzip.open(p, "rt", encoding="utf-8") as f:
                         m = re.match(r'\{"fetched": "[^"]*", "what": ("(?:[^"\\]|\\.)*")', f.read(500))
                     if m:
@@ -304,10 +346,15 @@ class Data:
         got = [kept_copy(p) for p in self._asked[area].get(what, [])]
         return (max(n for n, _d in got), max(d for _n, d in got)) if got else (0, "")
 
-    def _table(self, p, read):
-        if p not in self._tables:
-            self._tables[p] = read(p) if os.path.exists(p) else ({}, "")
-        return self._tables[p]
+    def map_boxes(self):
+        if self._map_boxes is None:
+            self._map_boxes = readers.boxes(self.root)
+        return self._map_boxes
+
+    def _table(self, p, read, part=""):
+        if (p, part) not in self._tables:
+            self._tables[p, part] = read(p) if os.path.exists(p) else ({}, "")
+        return self._tables[p, part]
 
     def _lines(self, rid, r):
         """The units of a registry row's manifest lines, in the index."""
@@ -682,7 +729,8 @@ def from_copies(d, row, maps):
         got = {a: d.copy(a, c) for a in maps}
         have = {a: n for a, (n, day) in got.items() if day}
         what = (f"'{c['name'].replace('data/raw/{map}/', '')}'" + (f" ({c['only'].replace('=', ' ')})" if c["only"] else "")
-                + {"copy": " in netfetch.py's kept copies", "file": "", "catalogue": "", "lidar": " (reaches whose bed was measured on its tiles)", "asked": " (its server's kept answer)"}.get(c["where"], f" in context/stock_{c['where']}"))
+                + {"copy": " in netfetch.py's kept copies", "file": "", "catalogue": "", "evidence": " in context/fish_evidence.gpkg", "drive": " in benthic.py's files on the drive",
+                   "gbif": " in the GBIF boxes on the drive", "lidar": " (reaches whose bed was measured on its tiles)", "asked": " (its server's kept answer)"}.get(c["where"], f" in context/stock_{c['where']}"))
         if have:
             ns = sorted(set(have.values()))
             each = f"{ns[0]:,} on each" if len(ns) == 1 and len(have) > 1 else ", ".join(f"{a} {n:,}" for a, n in have.items())
