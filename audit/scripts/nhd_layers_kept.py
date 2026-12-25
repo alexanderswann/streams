@@ -37,4 +37,5 @@ if bad:
     print(f"FAIL: {len(bad)} layer(s) the code names are dropped by the trim: {', '.join(names[n] for n in bad)}. "
           f"Add them to nhdtrim.KEEP and fetch the HU4 files again.")
     sys.exit(1)
-print("OK: every NHD/WBD layer the code names is kept")
+print("OK: every NHD/WBD layer the code names is kept (this reads the code, not the files: nhdtrim.py without --run "
+      "says what is left to trim)")
