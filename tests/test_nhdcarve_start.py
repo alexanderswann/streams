@@ -4,7 +4,11 @@ belong to the creek whose water it is. On made-up ground, no downloads:
      once it is 200 ft away. The cut started there, beside the water, and never held it;
   2. a small creek joining just above: the river's departure was put on the small creek's line, refused because HR
      gives that line little water, and the river's own line was never asked;
-  3. a bump across a river inside the river's own mapped water: it is cut; in a lake's water nothing is.
+  3. a bump across a river inside the river's own mapped water: it is cut; in a lake's water nothing is;
+  4. a creek across a slope of 4 % that falls to the side as well: too steep for the trench, and a cut that is only
+     non-ascending lowers nothing there, so the water took the steeper way beside the line at once;
+  5. a creek that turns off NHD's line in a bed of its own, 6 ft deep, while NHD's line runs on over even ground:
+     NHD's line is the one that is off, and nothing is cut. The same ground without that bed is cut.
 Run:
     .venv/bin/python tests/test_nhdcarve_start.py"""
 import os, sys
@@ -96,4 +100,26 @@ for lake, want in ((False, True), (True, False)):
         assert cut[:78].sum() == 0 or (z3 - zc)[:78].max() < 0.2, "and the river's bed is not trenched"
     else:
         assert not cut.any(), "a lake's water is never cut"
+
+# 4. 4 % south and 3 % west below row 60; the way to the southwest is steeper than the line's
+z4 = 100 - 0.4 * rr + 0.3 * (cc - MID) * (rr > 60) + 0.5 * np.abs(cc - MID) * (rr <= 60)
+z4[(cc == MID) & (rr <= 60)] -= 1.5
+ch = channels([("creek", "Test Creek", creek, 1.0, [])])
+on, zc = carried(ch, z4, low, 0.3)
+assert on > 0.95, f"the creek must hold its line across the slope: {on:.2f} of it does"
+assert 0 < (z4 - zc).max() < 1.0, "with a cut no deeper than the side slope asks for"
+
+# 5. the bed turns southwest at row 60 and runs on beside NHD's line, 250 m west of it
+way = np.where(rr <= 60, MID, np.maximum(MID - (rr - 60), MID - 25))
+z5 = 100 - 0.05 * rr + 0.05 * np.abs(cc - way)
+own = z5 - 2.0 * (np.abs(cc - way) < 1)
+low_side = 100 - 0.05 * rr + 0.05 * np.abs(cc - way) - 1.5 * ((cc == MID) & (rr <= 60))
+for ground, cut in ((own, False), (low_side, True)):
+    ch = channels([("creek", "Test Creek", creek, 1.0, [])])
+    on, zc = carried(ch, ground, low, 0.3)
+    kinds = [e["kind"] for e in ch.events]
+    if cut:
+        assert on > 0.95 and "in a bed already" not in kinds, (on, kinds)
+    else:
+        assert "in a bed already" in kinds and not (ground - zc > 1e-6).any(), (on, kinds)
 print("test_nhdcarve_start: ok")
