@@ -68,6 +68,7 @@ steps() {
   # the stored layers (hours a map) are read at the very end, below. A build that starts after this point (FROM: a map
   # redrawn, its pages) leaves them as they are, as it did when the step ran here
   local stored=""; [[ -z $FROM || -n $reached || $FROM == 11g_stored ]] && stored=1
+  [[ -n ${STORED_LATER:-} && $FROM != (11g_stored|store) ]] && stored=later
   run $a "" watertemp || echo "NOTE $a: no water-temperature fit; the thermal term stays neutral" >> $LOG
   run $a "" 11b_calendar || echo "NOTE $a: no trout calendar; the popups show none" >> $LOG
   run $a "" 11e_coverage || echo "NOTE $a: no cell coverage layer this build (11e_coverage.py failed; it left no old one)" >> $LOG
@@ -85,7 +86,12 @@ steps() {
   run $a "" 06p_pages || return 1
   # the stored layers along the reaches: no step reads them and nothing draws them, so they come after the map (the
   # user, 2026-12-24). Read by themselves later, they no longer make the publish gate refuse a map that is as it was
-  if [[ -n $stored ]]; then
+  # STORED_LATER=1 (2026-12-25): the build ends with the map, and `run_area.sh <map> 11g_stored` reads both afterwards:
+  # hours a map, which six rebuilt maps would have waited for before they could be sent and published
+  if [[ $stored == later ]]; then
+    echo "== $a/all 11g_stored skipped, store skipped (STORED_LATER: read them after the map, from 11g_stored)" >> $LOG
+    return 0
+  elif [[ -n $stored ]]; then
     run $a "" 11g_stored || echo "NOTE $a: no stored context layers this build (11g_stored.py failed; it left no old ones)" >> $LOG
   else
     echo "== $a/all 11g_stored skipped (FROM=$FROM: the stored layers stay as they are)" >> $LOG
