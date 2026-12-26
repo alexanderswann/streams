@@ -2116,10 +2116,13 @@
 {"q":"https://gis.dep.pa.gov/depgisprd/rest/services/Collector/Reference_Data_Collector_Disconnect/FeatureServer/3 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-25","n":77613}
 {"q":"https://gis.dep.pa.gov/depgisprd/rest/services/Collector/Reference_Data_Collector_Disconnect/FeatureServer/4 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-25","n":32415}
 {"q":"https://gis.dep.pa.gov/depgisprd/rest/services/Drought_Map/MapServer/0 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-25","n":37}
+{"q":"https://gis.dep.pa.gov/depgisprd/rest/services/Drought_Map/MapServer/1 *","day":"2026-12-26","n":0}
 {"q":"https://gis.dep.pa.gov/depgisprd/rest/services/Drought_Map/MapServer/1 -125,24,-66,50","day":"2026-12-26","n":0}
 {"q":"https://gis.dep.pa.gov/depgisprd/rest/services/Drought_Map/MapServer/1 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-25","n":0}
+{"q":"https://gis.dep.pa.gov/depgisprd/rest/services/Drought_Map/MapServer/2 *","day":"2026-12-26","n":0}
 {"q":"https://gis.dep.pa.gov/depgisprd/rest/services/Drought_Map/MapServer/2 -125,24,-66,50","day":"2026-12-26","n":0}
 {"q":"https://gis.dep.pa.gov/depgisprd/rest/services/Drought_Map/MapServer/2 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-25","n":0}
+{"q":"https://gis.dep.pa.gov/depgisprd/rest/services/Drought_Map/MapServer/3 *","day":"2026-12-26","n":0}
 {"q":"https://gis.dep.pa.gov/depgisprd/rest/services/Drought_Map/MapServer/3 -125,24,-66,50","day":"2026-12-26","n":0}
 {"q":"https://gis.dep.pa.gov/depgisprd/rest/services/Drought_Map/MapServer/3 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-25","n":0}
 {"q":"https://gis.dep.pa.gov/depgisprd/rest/services/Drought_Map/MapServer/4 *","day":"2026-12-25","n":67}
@@ -3060,16 +3063,21 @@
 {"q":"https://gis.ecology.wa.gov/serverext/rest/services/WR/Ecology_Water_Resources_Map_Service/MapServer/224 -125,24,-66,50","day":"2026-12-26","n":4}
 {"q":"https://gis.ecology.wa.gov/serverext/rest/services/WR/Ecology_Water_Resources_Map_Service/MapServer/225 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-25","n":0}
 {"q":"https://gis.ecology.wa.gov/serverext/rest/services/WR/Ecology_Water_Resources_Map_Service/MapServer/225 -125,24,-66,50","day":"2026-12-26","n":3}
+{"q":"https://gis.ecology.wa.gov/serverext/rest/services/WR/Ecology_Water_Resources_Map_Service/MapServer/55 *","day":"2026-12-26","error":"ValueError: the server's error {\"code\": 400, \"extendedCode\": -2147467261, \"message\": \"Unable to complete operation.\", \"details\": []}"}
 {"q":"https://gis.ecology.wa.gov/serverext/rest/services/WR/Ecology_Water_Resources_Map_Service/MapServer/55 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-25","n":0}
 {"q":"https://gis.ecology.wa.gov/serverext/rest/services/WR/Ecology_Water_Resources_Map_Service/MapServer/55 -125,24,-66,50","day":"2026-12-26","error":"ValueError: the server's error {\"code\": 400, \"extendedCode\": -2147467261, \"message\": \"Unable to complete operation.\", \"details\": []}"}
+{"q":"https://gis.ecology.wa.gov/serverext/rest/services/WR/Ecology_Water_Resources_Map_Service/MapServer/57 *","day":"2026-12-26","error":"ValueError: the server's error {\"code\": 400, \"extendedCode\": -2147467261, \"message\": \"Unable to complete operation.\", \"details\": []}"}
 {"q":"https://gis.ecology.wa.gov/serverext/rest/services/WR/Ecology_Water_Resources_Map_Service/MapServer/57 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-25","n":0}
 {"q":"https://gis.ecology.wa.gov/serverext/rest/services/WR/Ecology_Water_Resources_Map_Service/MapServer/57 -125,24,-66,50","day":"2026-12-26","error":"ValueError: the server's error {\"code\": 400, \"extendedCode\": -2147467261, \"message\": \"Unable to complete operation.\", \"details\": []}"}
+{"q":"https://gis.ecology.wa.gov/serverext/rest/services/WR/Ecology_Water_Resources_Map_Service/MapServer/58 *","day":"2026-12-26","error":"ValueError: the server's error {\"code\": 400, \"extendedCode\": -2147467261, \"message\": \"Unable to complete operation.\", \"details\": []}"}
 {"q":"https://gis.ecology.wa.gov/serverext/rest/services/WR/Ecology_Water_Resources_Map_Service/MapServer/58 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-25","n":0}
 {"q":"https://gis.ecology.wa.gov/serverext/rest/services/WR/Ecology_Water_Resources_Map_Service/MapServer/58 -125,24,-66,50","day":"2026-12-26","error":"ValueError: the server's error {\"code\": 400, \"extendedCode\": -2147467261, \"message\": \"Unable to complete operation.\", \"details\": []}"}
+{"q":"https://gis.ecology.wa.gov/serverext/rest/services/WR/Ecology_Water_Resources_Map_Service/MapServer/62 *","day":"2026-12-26","error":"ValueError: the server's error {\"code\": 400, \"extendedCode\": -2147467261, \"message\": \"Unable to complete operation.\", \"details\": []}"}
 {"q":"https://gis.ecology.wa.gov/serverext/rest/services/WR/Ecology_Water_Resources_Map_Service/MapServer/62 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-25","n":0}
 {"q":"https://gis.ecology.wa.gov/serverext/rest/services/WR/Ecology_Water_Resources_Map_Service/MapServer/62 -125,24,-66,50","day":"2026-12-26","error":"ValueError: the server's error {\"code\": 400, \"extendedCode\": -2147467261, \"message\": \"Unable to complete operation.\", \"details\": []}"}
 {"q":"https://gis.ecology.wa.gov/serverext/rest/services/WR/Ecology_Water_Resources_Map_Service/MapServer/64 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-25","n":0}
 {"q":"https://gis.ecology.wa.gov/serverext/rest/services/WR/Ecology_Water_Resources_Map_Service/MapServer/64 -125,24,-66,50","day":"2026-12-26","n":2719}
+{"q":"https://gis.ecology.wa.gov/serverext/rest/services/WR/Ecology_Water_Resources_Map_Service/MapServer/65 *","day":"2026-12-26","n":0}
 {"q":"https://gis.ecology.wa.gov/serverext/rest/services/WR/Ecology_Water_Resources_Map_Service/MapServer/65 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-25","n":0}
 {"q":"https://gis.ecology.wa.gov/serverext/rest/services/WR/Ecology_Water_Resources_Map_Service/MapServer/65 -125,24,-66,50","day":"2026-12-26","n":0}
 {"q":"https://gis.ecology.wa.gov/serverext/rest/services/WR/Ecology_Water_Resources_Map_Service/MapServer/66 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-25","n":0}
