@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """2026-12-25: one dropped request must not leave a lidar source out of a build (Kenai's lines were traced without NOAA's
-surveys, 974 reaches): NOAA's collections that failed are asked again, and so is a whole source of the tile lists.
+surveys, 974 reaches): NOAA's collections that failed are asked again, and so is a whole source of the tile lists; and a
+listing is read to its last page.
 .venv/bin/python tests/test_lidar_lists_retry.py"""
 import os, sys, json, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -30,8 +31,11 @@ def get(url, params=None, timeout=None, **k):
     pre = (params or {}).get("prefix", "")
     if pre == "dem/":
         return R("".join(f"<Prefix>dem/c{i}/</Prefix>" for i in range(N)))
-    if pre:
-        return R(f"<Key>{pre}items.ndjson</Key>")
+    if pre.endswith("/stac/noaa_items"):
+        return R("" if "/c9/" in pre else f"<Key>{pre}_m1.ndjson</Key>")
+    if pre:                                        # c9: a file of another name, on the second page of the listing
+        return (R(f"<Key>{pre}z_items.ndjson</Key>") if params.get("continuation-token") == "a&b" else
+                R(f"<Key>{pre}a.json</Key><NextContinuationToken>a&amp;b</NextContinuationToken>"))
     return R(json.dumps(dict(id="t", bbox=[-151, 60, -150.9, 60.1], assets=dict(data=dict(href=url + ".tif")), properties={})))
 def fetch(method, url, **k):
     nm = url.split("/dem/")[1].split("/")[0]
@@ -50,6 +54,7 @@ rows = ls._noaa_tiles(BB, c)
 j = json.load(open(f"{c}/noaa_collections.json"))
 assert len(rows) == N - 1 and len(j["cols"]) == N - 1 and j["no_stac"] == ["c5"] and ls.noaa_list_whole(c), (len(rows), j["no_stac"])
 assert tries["c3"] == 2 and tries["c7"] == 3 and tries["c1"] == 1
+# (len(rows) counts c9 too: its list of tiles stands on the second page, as Kachemak Bay's did after 1,000 names)
 # 2. one that never answers: an error, no partial list kept
 tries.clear(); c = tempfile.mkdtemp(prefix="retry"); FAIL = dict(c3=9)
 try:

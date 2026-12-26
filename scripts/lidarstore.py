@@ -855,9 +855,7 @@ def _ot_tiles(bounds_ll, cache):
                             project=f"OT:{key}", survey=f"OT:{key}", src="ot", date=date, **kw))
 
     for ds, date in OT_RASTER.items():
-        r = netfetch.get(f"{OT_HOST}/dataspace", timeout=120, params={"list-type": 2, "prefix": f"{ds}/raster/"})
-        r.raise_for_status()
-        keys = [k for k in re.findall(r"<Key>([^<]+)</Key>", r.text)
+        keys = [k for k in s3_keys(f"{OT_HOST}/dataspace", f"{ds}/raster/")
                 if k.lower().endswith(".tif") and re.search(r"(DTM|DEM)_", os.path.basename(k))]
         if not keys:
             raise RuntimeError(f"OpenTopography {ds}: no bare-earth raster listed")
@@ -890,13 +888,10 @@ def _uav_tiles(bounds_ll):
     """UVM's post-flood drone lidar DEMs on VCGI's open-data bucket (cloud-optimized GeoTIFFs of 2023-24 flights, metres,
     NAVD88: the names say so; their CRS is in feet), one row per top-level *_DEM_* file over the box, dated by the
     YYYYMMDD in the name."""
-    import netfetch
     from rasterio.warp import transform_bounds
     w, s, e, n = bounds_ll
-    r = netfetch.get(f"{UAV_BUCKET}/", timeout=120, params={"list-type": 2, "prefix": UAV_PREFIX, "max-keys": 1000})
-    r.raise_for_status()
     out = []
-    for k in re.findall(r"<Key>([^<]+)</Key>", r.text):
+    for k in s3_keys(UAV_BUCKET, UAV_PREFIX):
         nm = k[len(UAV_PREFIX):]
         if "/" in nm or not nm.lower().endswith(".tif") or "_DEM_" not in nm:
             continue
@@ -1735,6 +1730,24 @@ def _opr_tiles(bounds_ll):
     return out
 
 
+def s3_keys(bucket, prefix, stop=None, timeout=120, **more):
+    """Every key of an S3 bucket under `prefix`, page by page: one answer names 1,000 at most, and what came after them
+    was never seen (NOAA's Kachemak Bay 2023 survey and Los Angeles' of 2015: the file that lists their tiles is named
+    after 1,000 others). stop(key): no further page once a key meets it."""
+    import netfetch, html
+    keys, tok = [], None
+    while True:
+        r = netfetch.get(bucket.rstrip("/") + "/", timeout=timeout, params={
+            "list-type": 2, "prefix": prefix, **more, **({"continuation-token": tok} if tok else {})})
+        r.raise_for_status()
+        new = [html.unescape(k) for k in re.findall(r"<Key>([^<]+)</Key>", r.text)]
+        keys += new
+        m = re.search(r"<NextContinuationToken>([^<]+)</NextContinuationToken>", r.text)
+        if not m or (stop and any(map(stop, new))):
+            return keys
+        tok = html.unescape(m.group(1))
+
+
 def _noaa_tiles(bounds_ll, cache):
     """NOAA's DEM tiles over the box, from each dataset's STAC (collections listed once a month for all of NOAA's
     DEMs, kept in noaa_collections.json; items read only for the collections over the box)."""
@@ -1801,11 +1814,12 @@ def _noaa_tiles(bounds_ll, cache):
         b = c["bbox"]
         if b[0] > e or b[2] < w or b[1] > n or b[3] < s:
             continue
-        lst = netfetch.get(NOAA + "/", params={"list-type": 2, "prefix": f"dem/{c['name']}/stac/", "delimiter": "/"},
-                           timeout=60)                  # the items file (noaa_items_m<id>.ndjson)
-        lst.raise_for_status()
-        nd = [k for k in re.findall(r"<Key>([^<]+)</Key>", lst.text) if k.endswith(".ndjson")]
+        items = lambda k: k.endswith(".ndjson")         # the items file (noaa_items_m<id>.ndjson), asked by its name:
+        ls_ = lambda pre: [k for k in s3_keys(NOAA, f"dem/{c['name']}/stac/{pre}", stop=items, timeout=60, delimiter="/")
+                           if items(k)]
+        nd = ls_("noaa_items") or ls_("")               # a big survey has thousands of files before it
         if not nd:
+            print(f"NOTE: NOAA's {c['name']} is over the box and has no list of its tiles: not used", flush=True)
             continue
         r = netfetch.get(f"{NOAA}/{nd[0]}", timeout=600)
         r.raise_for_status()
@@ -1942,10 +1956,11 @@ def source_counts(bounds_ll):
 def readers():
     """What lidar_more.json is made from in this code: the sources registered here, as one short hash. A source added
     to the code makes every kept list again (2026-12-25: Penn State's 2025 survey, registered on Dec 10, was missing
-    from central_pa's list kept from that morning, and 63 mi of its creeks stayed on a 2019 survey)."""
+    from central_pa's list kept from that morning, and 63 mi of its creeks stayed on a 2019 survey). A change of how a
+    source is read that finds more of it goes in here as well."""
     import hashlib
     return hashlib.sha1(json.dumps([sorted(AGS_SOURCES.items()), sorted(PASDA.items()), sorted(OT_RASTER.items()),
-                                    sorted(OT_LAZ.items()), DOGAMI, UAV_PREFIX], default=str).encode()).hexdigest()[:12]
+                                    sorted(OT_LAZ.items()), DOGAMI, UAV_PREFIX, "s3_keys: whole listings"], default=str).encode()).hexdigest()[:12]
 
 
 def more_fresh(bounds_ll, cache, p):
