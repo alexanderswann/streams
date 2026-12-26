@@ -1,7 +1,9 @@
 """A second pair of hands for a running 05e_trace_lines.py: downloads the lidar tiles it still needs, from the END of its
 list, into the same store, while the step itself works from the start. The step asks lidarstore.held() before each tile, so
 a tile that is there already costs it nothing; where the two meet both may write one tile, whole each time (temporary name,
-then renamed). Nothing of the running build is touched: no file of the project is written, only the store.
+then renamed). Nothing of the running build is touched: only the store is written (and, by the catalogue it reads as the
+step does, the area's kept lists of lidar surveys in data/raw/<area>/_shared/cache, when those are missing or old).
+Start it once the step's log says "point clouds, round 1": the ground grids from point clouds are the long part.
 
     python lidar_ahead.py <pid of the running 05e_trace_lines.py> [--floor GB] [--most N] [--test N]
 
@@ -12,6 +14,7 @@ GB free on the store's disk (62). Under 10 GB of free memory it goes down to 2 d
 
 Written 2026-12-25 for Kenai: 6 point-cloud reads at once brought 4.9 MB/s with the processor 88 % idle; 13 h of downloads.
 Tried on 63 tiles of AK_Kenai_2008, two of it at once on one store: 0 failed, each tile fetched where it was missing only.
+Its first run there found that the step had begun without NOAA's surveys (974 reaches): a dropped request.
 """
 import os, sys, time, threading
 
@@ -70,6 +73,13 @@ def windows(i):                                         # as 05e_trace_lines.py'
 
 
 need = lidarstore.plan(cat, EPSG, [w for i in todo for w in windows(i)], False)
+# and the long part: the ground grids from point clouds, for the reaches under no DEM survey (the step's "point clouds, round 1")
+bare = [i for i in todo if g["sv_src"][i] in ("", "none")]
+if bare and lidarstore.pdal_ok():
+    _, pc = lidarstore.add_point_clouds(cat, EPSG, [w for i in bare for w in windows(i)], f"{g['SHARED']}/cache")
+    print(f"{time.strftime('%H:%M:%S')} {len(need)} DEM tiles; {len(pc)} point-cloud tiles over {len(bare)} reaches without a DEM", flush=True)
+    for u, b in pc.items():
+        need.setdefault(u, set()).update(b)
 miss = {u: b - lidarstore.held(u) for u, b in need.items()}
 miss = {u: b for u, b in miss.items() if b}
 left = sorted(miss)                                     # the step's own order: taken here from its end

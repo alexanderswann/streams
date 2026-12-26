@@ -1702,6 +1702,7 @@ class Lidar:
 OPR_DATASET = "Original Product Resolution (OPR) Digital Elevation Model (DEM)"
 NOAA = "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com"
 REFRESH_DAYS = 30
+AGAIN_S = 60             # the wait before a source of the tile lists that failed is asked once more
 
 
 def _name_date(name, fallback=None):
@@ -1773,8 +1774,23 @@ def _noaa_tiles(bounds_ll, cache):
                                 end=(j["extent"].get("temporal", {}).get("interval") or [[None, None]])[0][1])
             except (ValueError, KeyError, IndexError, TypeError):
                 return nm, None
-        with ThreadPoolExecutor(12) as ex:
-            got = list(ex.map(col, names))
+        def tried(nm):
+            try:
+                return col(nm)
+            except Exception as ex_:               # noqa: BLE001  asked again below; the last failure is raised there
+                return nm, ex_
+        got, ask = [], names
+        for pause, at_once in ((0, 12), (20, 6), (90, 3)):      # those that failed asked again, slower: one dropped request
+            time.sleep(pause)                      # of 525 left the whole list out (kenai 2026-12-25: 974 reaches without
+            with ThreadPoolExecutor(at_once) as ex:             # NOAA's 2018-24 surveys, 8 h of 2008's point cloud instead)
+                res = list(ex.map(tried, ask))
+            got += [r_ for r_ in res if not isinstance(r_[1], Exception)]
+            bad_ = [r_ for r_ in res if isinstance(r_[1], Exception)]
+            ask = [nm for nm, _ in bad_]
+            if not ask or len(ask) > len(names) / 2:            # (most failed: the server is out)
+                break
+        if ask:
+            raise bad_[0][1]
         cols = [c for _, c in got if c]
         no_stac = [nm for nm, c in got if c is None]
         with open(f"{pc}.{os.getpid()}.tmp", "w") as f:
@@ -1987,18 +2003,26 @@ def more_tiles(bounds_ll, cache):
     notes = [why] if why else []
 
     def refresh():
-        rows, failed = [], []
-        for what, f in (("USGS OPR tile list", lambda: _opr_tiles(bounds_ll)),
-                        ("NOAA Digital Coast index", lambda: _noaa_tiles(bounds_ll, cache)),
-                        ("DOGAMI lidar mosaic", lambda: _dogami_tiles(bounds_ll)),
-                        ("registered ImageServers (DWR, DGGS)", lambda: _ags_tiles(bounds_ll)),
-                        ("UVM drone lidar DEMs (VCGI)", lambda: _uav_tiles(bounds_ll)),
-                        ("PASDA lidar (Stone Valley, Penn State campus)", lambda: _pasda_tiles(bounds_ll)),
-                        ("OpenTopography (Apple Fire, StREAM Lab)", lambda: _ot_tiles(bounds_ll, cache))):
-            try:
-                rows += f()
-            except Exception as ex:                # noqa: BLE001  one source down: the other still read
-                failed.append(f"{what} not read ({type(ex).__name__}: {str(ex)[:60]})")
+        srcs = (("USGS OPR tile list", lambda: _opr_tiles(bounds_ll)),
+                ("NOAA Digital Coast index", lambda: _noaa_tiles(bounds_ll, cache)),
+                ("DOGAMI lidar mosaic", lambda: _dogami_tiles(bounds_ll)),
+                ("registered ImageServers (DWR, DGGS)", lambda: _ags_tiles(bounds_ll)),
+                ("UVM drone lidar DEMs (VCGI)", lambda: _uav_tiles(bounds_ll)),
+                ("PASDA lidar (Stone Valley, Penn State campus)", lambda: _pasda_tiles(bounds_ll)),
+                ("OpenTopography (Apple Fire, StREAM Lab)", lambda: _ot_tiles(bounds_ll, cache)))
+        rows, failed, ask = [], [], srcs
+        for again in (0, 1):                       # a source that failed is asked once more, after the others
+            failed, left_ = [], []
+            for what, f in ask:
+                try:
+                    rows += f()
+                except Exception as ex:            # noqa: BLE001  one source down: the other still read
+                    failed.append(f"{what} not read ({type(ex).__name__}: {str(ex)[:60]})")
+                    left_.append((what, f))
+            ask = left_
+            if not ask or len(ask) > 2 or again:   # (more than two failed: the network is out)
+                break
+            time.sleep(AGAIN_S)
         notes.extend(failed)
         if failed and os.path.exists(p):
             raise RuntimeError("; ".join(failed))  # the last whole copy stays
