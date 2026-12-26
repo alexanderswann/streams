@@ -24,11 +24,11 @@
 # host key is the one already trusted for that alias (MAC_ALIAS, default mac: its HostKeyAlias or HostName in the ssh
 # config), so another address of the Mac on another network is no new host; an unknown host key is refused.
 #   env SYNC_SSH (default: ssh -F /dev/null -i ~/.ssh/fishing_inputs -o IdentitiesOnly=yes -o BatchMode=yes), RSYNC,
-#   MIN_FREE_GB (default 40)
+#   MIN_FREE_GB (default 40), SYNC_ROOT (default this script's checkout), SYNC_DRIVE=1 (the external drive's files too)
 set -u
 WORKER_ENV=${WORKER_ENV:-$HOME/.config/fishing/worker.env}     # another checkout beside a running build: its own settings file
 [[ -f $WORKER_ENV ]] && source $WORKER_ENV
-R=${0:a:h:h:h}
+R=${SYNC_ROOT:-${0:a:h:h:h}}       # the checkout whose inputs these are (SYNC_ROOT: this script run from elsewhere)
 source $R/scripts/oscompat.sh       # os_cwd
 PY=$R/.venv/bin/python
 LIST=$R/tools/worker/inputs.txt
@@ -66,6 +66,12 @@ for p in $(pgrep -f '(run_area|run_base|run_mid|run_late)\.sh|[0-9][0-9][a-z]?_[
     { echo "STOP: a build runs here (pid $p); sync the inputs before a build or after it, never during one"; exit 1; }
 done
 rows=("${(@f)$($PY $R/tools/worker/inputs.py paths $LIST $areas)}") || exit 1
+# the files saved on the Mac's external drive: read only by 11g_stored, which the Mac runs for them (receive_map.sh), and
+# the Mac lets no login over the network read that drive (rsync exit 23). They are left out, so the other inputs come over
+if [[ ${SYNC_DRIVE:-0} != 1 ]]; then
+  n=${#rows}; rows=(${rows:#drive/*})
+  (( n > ${#rows} )) && echo "left out: $(( n - ${#rows} )) file(s) of the Mac's external drive (SYNC_DRIVE=1 asks for them)"
+fi
 echo "inputs: ${#rows} entries for ${#areas} map(s) (${(j:, :)areas}), from $host"
 EXCL=(--exclude=.DS_Store --exclude='*.part' --exclude='*.tmp' --exclude=__pycache__)   # as inputs.py leaves them out
 
