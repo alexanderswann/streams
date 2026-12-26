@@ -82,4 +82,18 @@ for nm, bad in (("_opr_tiles", 1), ("_noaa_tiles", 0), ("_dogami_tiles", 2), ("_
 c = tempfile.mkdtemp(prefix="retry"); rows, note = ls.more_tiles(BB, c)
 assert sorted(r["project"] for r in rows) == ["_ags_tiles", "_noaa_tiles", "_opr_tiles", "_ot_tiles", "_pasda_tiles", "_uav_tiles"], rows
 assert calls["_opr_tiles"] == 2 and calls["_dogami_tiles"] == 2 and calls["_noaa_tiles"] == 1 and "DOGAMI" in note and "OPR" not in note, (calls, note)
+# 5. a source down while a list is kept: its rows of the last copy stay, the others' are new; the network out: all stays
+import time
+P = f"{c}/lidar_more.json"
+def kept():
+    json.dump([dict(project="old_dg", src="dogami"), dict(project="old_noaa", src="noaa")], open(P, "w")); os.utime(P, (1, 1))
+kept(); calls.clear(); rows, note = ls.more_tiles(BB, c)
+assert {r["project"] for r in rows} == {"old_dg", "_opr_tiles", "_noaa_tiles", "_ags_tiles", "_uav_tiles", "_pasda_tiles", "_ot_tiles"}, rows
+assert {r["project"] for r in json.load(open(P))} == {r["project"] for r in rows} and "1 tiles of the last copy kept" in note, note
+assert time.time() - os.path.getmtime(P) > 30 * 86400          # and asked again at the next build
+kept(); calls.clear()
+for nm in ("_opr_tiles", "_noaa_tiles", "_ags_tiles"):
+    setattr(ls, nm, src(nm, 9))
+rows, note = ls.more_tiles(BB, c)
+assert {r["project"] for r in rows} == {"old_dg", "old_noaa"} and "last copy used" in note, (rows, note)
 print("test_lidar_lists_retry: ok")

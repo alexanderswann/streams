@@ -2018,29 +2018,36 @@ def more_tiles(bounds_ll, cache):
     notes = [why] if why else []
 
     def refresh():
-        srcs = (("USGS OPR tile list", lambda: _opr_tiles(bounds_ll)),
-                ("NOAA Digital Coast index", lambda: _noaa_tiles(bounds_ll, cache)),
-                ("DOGAMI lidar mosaic", lambda: _dogami_tiles(bounds_ll)),
-                ("registered ImageServers (DWR, DGGS)", lambda: _ags_tiles(bounds_ll)),
-                ("UVM drone lidar DEMs (VCGI)", lambda: _uav_tiles(bounds_ll)),
-                ("PASDA lidar (Stone Valley, Penn State campus)", lambda: _pasda_tiles(bounds_ll)),
-                ("OpenTopography (Apple Fire, StREAM Lab)", lambda: _ot_tiles(bounds_ll, cache)))
+        srcs = (("opr", "USGS OPR tile list", lambda: _opr_tiles(bounds_ll)),
+                ("noaa", "NOAA Digital Coast index", lambda: _noaa_tiles(bounds_ll, cache)),
+                ("dogami", "DOGAMI lidar mosaic", lambda: _dogami_tiles(bounds_ll)),
+                ("ags", "registered ImageServers (DWR, DGGS)", lambda: _ags_tiles(bounds_ll)),
+                ("uav", "UVM drone lidar DEMs (VCGI)", lambda: _uav_tiles(bounds_ll)),
+                ("pasda", "PASDA lidar (Stone Valley, Penn State campus)", lambda: _pasda_tiles(bounds_ll)),
+                ("ot", "OpenTopography (Apple Fire, StREAM Lab)", lambda: _ot_tiles(bounds_ll, cache)))
         rows, failed, ask = [], [], srcs
         for again in (0, 1):                       # a source that failed is asked once more, after the others
             failed, left_ = [], []
-            for what, f in ask:
+            for src, what, f in ask:
                 try:
                     rows += f()
                 except Exception as ex:            # noqa: BLE001  one source down: the other still read
                     failed.append(f"{what} not read ({type(ex).__name__}: {str(ex)[:60]})")
-                    left_.append((what, f))
+                    left_.append((src, what, f))
             ask = left_
             if not ask or len(ask) > 2 or again:   # (more than two failed: the network is out)
                 break
             time.sleep(AGAIN_S)
         notes.extend(failed)
-        if failed and os.path.exists(p):
-            raise RuntimeError("; ".join(failed))  # the last whole copy stays
+        if len(failed) > 2 and os.path.exists(p):
+            raise RuntimeError("; ".join(failed))  # the network is out: the last copy stays
+        if failed and os.path.exists(p):           # one or two sources down: their rows of the last copy, the others' new
+            try:                                   # ones (one silent server hid every other's new surveys, 2026-12-26)
+                was = [r_ for r_ in json.load(open(p)) if r_.get("src") in {src for src, _, _ in ask}]
+            except (OSError, ValueError):
+                was = []
+            rows += was
+            notes.append(f"{len(was)} tiles of the last copy kept for " + ", ".join(what for _, what, _ in ask))
         with open(f"{p}.{os.getpid()}.tmp", "w") as f_:
             json.dump(rows, f_)
         os.replace(f"{p}.{os.getpid()}.tmp", p)
