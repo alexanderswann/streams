@@ -48,6 +48,13 @@ def specs():
         return json.load(f)
 
 
+def _text(v):
+    """A cell as text, "" where it is empty: str(nan or "") is "nan", and 3,440 of or_cascades' spread fish records said
+    "ODFW survey record 2017, nan" (2026-12-25)."""
+    return "" if v is None or (pd.api.types.is_scalar(v) and pd.isna(v)) or str(v).strip().lower() in ("", "nan", "null", "none") \
+        else str(v)
+
+
 def meets(extent, bounds):
     w, s, e, n = extent
     W, S, E, N = bounds
@@ -332,8 +339,8 @@ def samples(s, bounds):
         sp = sorted({x for v in g._spp for x in v})
         f = g.iloc[0]
         lake = bool(s.get("all_lake")) or (bool(s.get("lake_field")) and str(f.get(s.get("lake_field"))) == str(s.get("lake_value")))
-        water = s.get("water_value") or (str(f.get(s["water_field"]) or "") if s.get("water_field") else "") \
-            or str(f.get("_site_water") or "")
+        water = s.get("water_value") or (_text(f.get(s["water_field"])) if s.get("water_field") else "") \
+            or _text(f.get("_site_water"))
         if s.get("water_drop"):
             water = re.sub(s["water_drop"], "", water).strip()
         rows.append(dict(water=water,
