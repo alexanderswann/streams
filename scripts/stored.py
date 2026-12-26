@@ -142,6 +142,10 @@ class BrokenLayerError(LayerError):
     """The layer can't even be counted, with no box: nothing else is asked of it."""
 
 
+class TooHeavy(LayerError):
+    """The layer's shapes in the box weigh more than MAX_LAYER_MB: it is left out, by name, before it fills the memory."""
+
+
 SLOW_S = 40             # a first page that fails after this long: the box is asked for its count before more tries
 
 
@@ -254,19 +258,30 @@ def _from_esri(f):
 
 
 HEAVY_MB, HEAVY_KB = 50, 5      # a layer past this much, whose features are this large on average: the rest at 36 ft
+MAX_LAYER_MB = 1500     # what one layer may weigh as sent (the heaviest kept, a soil layer on w_nc: 1,070 MB); past it a
+                        # layer is left out. A MB takes 5 to 6 in memory (2026-12-25: Virginia's flood study subbasins,
+                        # each drawn with all the ground above it, 32,531 on lexington_va: 15 GB of this Mac's 16, for hours)
+JUDGE_MB = 100          # ... judged from this much at 36 ft and the number of features, not once the whole has come
 
 
 class _Weight:
     """How much a layer's answers weigh; `ask` is what its next requests add once its shapes prove heavy (2026-12-25: the
     Forest Service's vegetation maps draw every 98 ft cell's corner: 41,065 shapes in shasta_lassen's box, 830 MB, 110 MB
     at 36 ft; and 24.6 s for 200 of them against 1.1 s)."""
-    def __init__(self, url):
-        self.url, self.bytes, self.n, self.ask = url, 0, 0, {}
+    def __init__(self, url, total=None):
+        self.url, self.bytes, self.n, self.ask, self.total, self.at = url, 0, 0, {}, total, (0, 0)
 
     def add(self, r, n):
+        """One more answer of n features. TooHeavy when the layer (`total` features, where known) comes to too much."""
         self.bytes, self.n = self.bytes + len(getattr(r, "content", b"")), self.n + n
+        b, k = self.bytes - self.at[0], self.n - self.at[1]             # (since its shapes are asked for at 36 ft)
+        whole_ = self.bytes + b / k * max(0, self.total - self.n) if self.ask and self.total and k and b > JUDGE_MB * 1e6 \
+            else self.bytes
+        if whole_ > MAX_LAYER_MB * 1e6:
+            raise TooHeavy(f"its shapes come to {'about ' if whole_ > self.bytes else 'over '}{whole_ / 1e9:,.1f} GB on this map "
+                           f"even at 36 ft ({self.n:,}{f' of {self.total:,}' if self.total else ''} features seen)")
         if not self.ask and self.bytes > HEAVY_MB * 1e6 and self.bytes > HEAVY_KB * 1e3 * max(self.n, 1):
-            self.ask = dict(maxAllowableOffset=SIMPLE_DEG, geometryPrecision=6)
+            self.ask, self.at = dict(maxAllowableOffset=SIMPLE_DEG, geometryPrecision=6), (self.bytes, self.n)
             netfetch.note(f"{self.url}: shapes of {self.bytes / self.n / 1e3:,.0f} KB each; from feature {self.n:,} on "
                           "they are kept at 36 ft")
 
@@ -291,7 +306,7 @@ def _by_ids(url, where, fields, bbox, first=False):
     if len(ids) >= MAX_FEATURES and not first:
         raise TooBig(f"{len(ids):,} features in the box")
     ids = ids[:MAX_FEATURES]
-    feats, i, step, t0, said_no, narrowed, weight = [], 0, 250, time.time(), False, False, _Weight(url)
+    feats, i, step, t0, said_no, narrowed, weight = [], 0, 250, time.time(), False, False, _Weight(url, len(ids))
     esri = False       # a layer whose server writes no GeoJSON at all: read on in Esri's own JSON (VTrans' highways, 2026-12-25)
     while i < len(ids):
         want, got = ids[i:i + step], None
@@ -348,7 +363,7 @@ def features(url, where, fields, bbox, what, first=False):
     def fetch():
         try:
             return paged()
-        except (netfetch.Refused, TooBig, BrokenLayerError):
+        except (netfetch.Refused, TooBig, TooHeavy, BrokenLayerError):
             raise
         except netfetch.FetchError:
             return _by_ids(url, where, fields, bbox, first)
@@ -387,7 +402,8 @@ def features(url, where, fields, bbox, what, first=False):
                     served += 1
                 if not off and time.time() - t1 > SLOW_S and not counted:      # once more, for few, when it can't be
                     slow += 1                                                   # counted; then along the reaches
-                    counted = fits(slow=slow > 1) is not None
+                    weight.total = fits(slow=slow > 1)
+                    counted = weight.total is not None
                     served, size = 0, max(1, size // 4)
                 if broken:
                     raise BrokenLayerError(f"{url} can't even be counted: {' '.join(r.text.split())[:120]}")
@@ -414,7 +430,7 @@ def features(url, where, fields, bbox, what, first=False):
                 break
             if not counted:
                 counted = True
-                fits()
+                weight.total = fits()
             off += len(batch) or size       # (by what came, so none is stepped over; one that comes twice is kept once)
             short = short or len(batch) < size
             size = min(1000, size * 4)
@@ -475,7 +491,7 @@ def features_near(url, where, fields, shapes, what, slow=False):
             try:
                 feats, cut = query(g)
                 break
-            except netfetch.Refused:
+            except (netfetch.Refused, TooHeavy):
                 raise
             except netfetch.NetworkDown:            # its own large groups may have brought the cool-off on: waited out,
                 rests.append(1)                     # and on in halves, while the server answers a small question
@@ -492,7 +508,7 @@ def features_near(url, where, fields, shapes, what, slow=False):
         while cut:                                  # one reach with more beside it than one answer holds (a river
             try:                                    # through a city, a tower of condominiums): its further pages.
                 more, cut = query(g, resultOffset=len(feats))      # (Halving its shape asks for a stack of parcels
-            except netfetch.Refused:                               # again in every piece: 2,706 requests, then none.)
+            except (netfetch.Refused, TooHeavy):                   # again in every piece: 2,706 requests, then none.)
                 raise
             except (requests.RequestException, ValueError, netfetch.FetchError):
                 more = None
@@ -557,7 +573,7 @@ def _whole(u, nm, row, bbox, near):
         if near is not None and not _alive(u):
             raise netfetch.FetchError(f"{e}, and it answers nothing else") from e
     except (netfetch.FetchError, netfetch.NetworkDown) as e:
-        if near is None or isinstance(e, BrokenLayerError) or not isinstance(e, LayerError) and not _alive(u):
+        if near is None or isinstance(e, (BrokenLayerError, TooHeavy)) or not isinstance(e, LayerError) and not _alive(u):
             raise
         try:
             return features_near(*ask, near(), f"{what}, along the reaches)", True), \
@@ -670,7 +686,7 @@ def read(row, bbox, near=None):
             why += said
             down = 0
         except Exception as e:
-            why += f"layer {nm}: {type(e).__name__}; "
+            why += f"layer {nm}: " + (f"not read, {e}; " if isinstance(e, TooHeavy) else f"{type(e).__name__}; ")
             lost += time.time() - t0                # (an error is an answer: 25 of that service's 28 layers were never
             mute += not isinstance(e, LayerError)
             down = 0 if isinstance(e, LayerError) or _alive(u) else down + 1           # asked, after three broken ones)
