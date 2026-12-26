@@ -103,7 +103,7 @@ fi
 if [[ -x $R/.venv/bin/python ]]; then
   M=$T/mid; mkdir -p $M/scripts $M/data $M/.venv/bin
   ln -s ${R}/.venv/bin/python $M/.venv/bin/python
-  cp $R/scripts/{run_mid.sh,buildslot.sh,hydrolock.sh,netretry.sh} $M/scripts/
+  cp $R/scripts/{run_mid.sh,buildslot.sh,hydrolock.sh,netretry.sh,settings.sh} $M/scripts/
   print -r -- 'import sys' > $M/scripts/build_stamp.py
   printf '%s\n' 'import os' 'REGIONS = {"r1": {}}' 'LONG_TRAIL = None' > $M/scripts/config.py
   for s_ in 02f_known_falls 02b_download_flow 05d_lakes lake_bathymetry 02h_buried_inputs 05_score 02g_greenness \

@@ -18,5 +18,14 @@ for a in $($P/.venv/bin/python $P/tools/overview/areas.py); do
   if [[ -z ${wave[$a]:-} ]] && diff -rq $src $P/output/$a > /dev/null 2>&1; then echo "$a: already the live copy"; continue; fi
   [[ -e $U/$a ]] && { echo "STOP: $U/$a exists"; exit 1; }
   mv $P/output/$a $U/$a && cp -c -R -p $src $P/output/$a || { echo "FAILED at $a"; exit 1; }
+  # the settings the map was built with (area.json: its states and sources) come with it, or the project's steps go on
+  # with those of an older build (2026-12-25: this Mac's were weeks behind the live maps', and a rebuild from them lost
+  # South Carolina's trout data); the replaced one is kept beside the replaced output
+  js=data/derived/$a/_shared/area.json
+  if [[ -n ${wave[$a]:-} && -f ${wave[$a]}/$js ]] && ! cmp -s ${wave[$a]}/$js $P/$js; then
+    [[ -f $P/$js ]] && cp -p $P/$js $U/$a.area.json
+    mkdir -p $P/${js:h} && cp -p ${wave[$a]}/$js $P/$js || { echo "FAILED at $a: its area.json"; exit 1; }
+    echo "$a: its settings (area.json) too"
+  fi
   echo "$a: output from ${wave[$a]:-the baseline $B} (old one in $U/$a)"
 done

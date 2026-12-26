@@ -18,7 +18,7 @@ chk "run_refresh_late.sh runs it after the pages too" \
   '(( $(grep -n "run \$a \"\" 11g_stored" $f | cut -d: -f1) > $(grep -n "run \$a \"\" 06p_pages" $f | cut -d: -f1) ))'
 
 M=$T/root; mkdir -p $M/scripts $M/data $M/output/m1 $M/.venv/bin; ln -sf $PY $M/.venv/bin/python
-cp $R/scripts/{run_late.sh,buildslot.sh,hydrolock.sh,netretry.sh,lidarshare.py} $M/scripts/
+cp $R/scripts/{run_late.sh,buildslot.sh,hydrolock.sh,netretry.sh,settings.sh,lidarshare.py} $M/scripts/
 [[ -f $R/scripts/oscompat.sh ]] && cp $R/scripts/oscompat.sh $M/scripts/
 print -r -- 'import sys' > $M/scripts/build_stamp.py; : > $M/scripts/profiles.html
 printf '%s\n' 'import os' 'REGIONS = {"r1": {}}' > $M/scripts/config.py
@@ -26,7 +26,7 @@ for s_ in $order store; do print -r -- "open('$T/ran', 'a').write('$s_ ')" > $M/
 build() {   # build <from-step or ""> [reached]: the steps run_late.sh ran, in order; "reached": an earlier driver began it
   : > $T/ran; rm -f $T/reached; [[ -n ${2:-} ]] && : > $T/reached
   FROM=$1 FROM_REACHED=$T/reached BUILDSLOT_DIR=$T/slots BUILDSLOT_POLL=1 NET_PAUSE=0 zsh $M/scripts/run_late.sh m1 > /dev/null 2>&1
-  ran=($(cat $T/ran))
+  ran=(${$(<$T/ran):#00_area})      # (the settings worked out again first: test_settings_fresh.sh)
 }
 build "";              chk "a whole build reads them once, after the pages" '[[ "$ran" == *"06p_pages 11g_stored store" && ${#${(M)ran:#11g_stored}} == 1 ]]'
 build 05_score reached; chk "so does one begun in an earlier driver" '[[ "$ran" == 07_road_closures*"06p_pages 11g_stored store" ]]'

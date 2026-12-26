@@ -10,6 +10,7 @@ cd ${0:a:h}          # the scripts folder this driver is in (a scratch copy's ow
 PY=../.venv/bin/python
 source ./buildslot.sh      # at most 2 heavy builds at once on this Mac, project builds first; the slot goes when the driver ends
 source ./netretry.sh       # net_failed, why_failed: a download step is tried again only after a network failure
+source ./settings.sh       # fresh_settings: the map's states and sources, worked out again before its first step
 buildslot_acquire "${0:t} $*"
 # Steps that download (netfetch.py): one that fails with a network failure in its output (netretry.sh) is run once
 # more after NET_PAUSE s (a network drop, a server down for a minute) before it counts as failed; any other failure
@@ -37,6 +38,7 @@ skipped() {   # skipped <area> <range or ""> <step>: true, with a line in the lo
 run() {   # run <area> <range or ""> <script> [args]
   local try=1 n0 rc
   skipped $1 "$2" $3 && return 0
+  fresh_settings $1 $3
   while true; do
     echo "== $1/${2:-all} $3 $(date +%H:%M:%S)" >> $LOG
     n0=$(wc -l < $LOG)
