@@ -2781,6 +2781,21 @@ def _wsr():
     return [], []
 
 SC_WEEKLY = "https://www.dnr.sc.gov/fish/stocking/results.html"
+def _sc_places(cell):
+    """The waters a day's cell names, without the note SCDNR can put under one ("Chattooga River (Delayed Harvest)<br>This
+    delayed harvest area was stocked in collaboration with ..."): a line that is a sentence is no water."""
+    lines = html.unescape(re.sub(r"<[^>]*>", "", re.sub(r"(?i)<br\s*/?>|</?(?:p|div|li|ul)\b[^>]*>", "\n", re.sub(r"\s+", " ", cell))))
+    lines = re.sub(r"(?<=[a-z)])(?=(?:This|These|The)\s)", "\n", lines)      # the same note, its line break already lost
+    note = re.compile(r"^(?:This|These|The)\s.*\b(?:was|were|is|are|will|has|have)\b|\.$", re.S)
+    keep = [x for x in (re.sub(r"\s+", " ", x).strip() for x in lines.split("\n")) if x and not note.search(x)]
+    parts = [q.strip() for q in re.split(r",\s*|\s+and\s+|\n", "\n".join(re.sub(r"\s+and$", ",", x) for x in keep))]
+    return [q for q in parts if q and not re.search(r"(?i)state park", q)]
+
+
+def _sc_name(place):
+    return re.sub(r"(?i)^(?:lower|upper)\s+|\s*\(.*?\)", "", place).replace(" of the ", " ").strip()
+
+
 def _sc():
     """SCDNR's weekly trout stocking summary (this week's and last week's stocked rivers and lakes by day; no counts
     per water, no archive: each build reads what it shows), on NHD's lines of the river's name in the study area's
@@ -2799,16 +2814,16 @@ def _sc():
     for _, yr, body in re.findall(r"(\w+ \d{1,2}, \d{4}) through \w+ \d{1,2}, (\d{4})(.*?)</table>", d["html"], re.S):
         yr = int(yr)
         for day, water in re.findall(r"<td[^>]*>\s*\w+day\s+(\d{1,2}/\d{1,2})\s*</td>\s*<td[^>]*>(.*?)</td>", body, re.S):
-            w_ = html.unescape(re.sub(r"<[^>]*>", "", water)).strip()
-            for part in re.split(r",\s*|\s+and\s+", w_):
-                part = part.strip()
-                if part and not re.search(r"(?i)state park", part):
-                    m_, d_ = day.split("/")
-                    rows.append(dict(date=f"{yr}-{int(m_):02d}-{int(d_):02d}", where=part,
-                                     water=re.sub(r"(?i)^(?:lower|upper)\s+|\s*\(.*?\)", "", part).replace(" of the ", " ").strip()))
+            for part in _sc_places(water):
+                m_, d_ = day.split("/")
+                rows.append(dict(date=f"{yr}-{int(m_):02d}-{int(d_):02d}", where=part, water=_sc_name(part)))
     t = _kept_weeks("sc-weekly-stocking", rows)
     if not len(t):
         return [], _sc_waters()
+    # (a week kept before Dec 25, 2026 can hold a name with the cell's note run into it)
+    t["where"] = [(_sc_places(w) or [w])[0] for w in t["where"]]
+    t["water"] = [_sc_name(w) for w in t["where"]]
+    t = t.drop_duplicates(subset=["date", "where"]).reset_index(drop=True)
     t = t.assign(geometry=None, towns=[[]] * len(t), county=[[]] * len(t), species="", number=np.nan)
     return _dated(t, "45", "SC", "SCDNR's weekly trout stocking summary (per water)", "SCDNR", "SCDNR stocking"), _sc_waters()
 
