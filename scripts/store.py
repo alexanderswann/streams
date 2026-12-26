@@ -86,6 +86,7 @@ class Bulk(Exception):
 _lock = threading.Lock()
 _robots = {}
 _last = {}
+_tables = set()         # layers that are tables without shapes: kept once, under no map
 
 
 def store_dir():
@@ -281,6 +282,7 @@ def _table(lurl, info, room):
 def read_layer(lurl, bbox, room):
     """The layer's features inside the box (a table: its rows) as GeoJSON features, or None where it can't be queried.
     More than `room` of them: Bulk, nothing paged."""
+    lurl0 = lurl
     try:
         info = _json(lurl)
     except OSError as e:
@@ -292,6 +294,9 @@ def read_layer(lurl, bbox, room):
     if info.get("type") in ("Raster Layer", "Group Layer") or "Query" not in str(can):
         return None
     fields = info.get("fields") or []
+    if info.get("type") == "Table":             # (no shapes: whole for any map, so read and kept once)
+        _tables.add(lurl0)
+        room = PER_LAYER
     if info.get("type") == "Table" and fields and not any(f.get("type") == "esriFieldTypeOID" for f in fields):
         return _table(lurl, info, room)
     ids = _ids(lurl, dict(where="1=1", returnIdsOnly="true"), bbox if info.get("geometryType") else None, room)
@@ -531,13 +536,15 @@ def one_source(c, s, maps, big):
                     raise Bulk(big[lurl])
                 n = _have(c, lurl, a)
                 if n is None:
+                    n = _have(c, lurl, "")
+                if n is None:
                     feats = read_layer(lurl, maps[a][0], min(PER_BOX, PER_LAYER - got))
                     if feats is None:
                         _say(c, s, a, lurl, "no query")
                         continue
                     n = len(feats)
                     got += n
-                    _keep(c, lurl, a, n, _pack({"type": "FeatureCollection", "source": lurl, "features": feats}))
+                    _keep(c, lurl, "" if lurl in _tables else a, n, _pack({"type": "FeatureCollection", "source": lurl, "features": feats}))
                 _say(c, s, a, lurl, "read", n)
             except Bulk as e:
                 big[lurl] = str(e)

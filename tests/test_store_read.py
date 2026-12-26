@@ -149,6 +149,10 @@ with tempfile.TemporaryDirectory() as d:
     maps = store.boxes()
     store.one_source(c, src("two", A + "Moved/FeatureServer/3 ; " + A + "Field/FeatureServer"), maps, {})
     assert [x[1:3] for x in said("two")] == [("read", 100)] * 4, said("two")
+    asked.clear()                                           # a table has no shapes: read once, kept once, said of each map
+    store.one_source(c, dict(src("tab", A + "Table/MapServer/7"), layers="."), maps, {})
+    assert [x[:3] for x in said("tab")] == [("m1", "read", 77), ("m2", "read", 77)], said("tab")
+    assert c.execute("select area, n from item where url like '%Table/MapServer/7'").fetchall() == [("", 77)]
     store.one_source(c, src("img", "https://a/rest/services/X/ImageServer"), maps, {})
     assert said("img")[0][1] == "no query", said("img")
     store.one_source(c, src("bot", "https://b/blocked"), maps, {})
