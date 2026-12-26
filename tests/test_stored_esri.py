@@ -60,3 +60,11 @@ import pandas as pd  # noqa: E402
 assert stored.whole(pd.Series(["2013.0", "49.0 2011", "7.5", "Route 5.0 a", "2025", "", "A 2.0"])).tolist() \
     == ["2013", "49 2011", "7.5", "Route 5.0 a", "2025", "", "A 2.0"]
 print("ok: test_stored_esri")
+
+# an agency's own column named "geometry" (Virginia's median nutrient stations, 2026-12-25) doesn't take the shape's place
+_f = [{"type": "Feature", "geometry": {"type": "Point", "coordinates": [-76.6, 37.6]}, "properties": {"n": 1, "geometry": "-76.6,37.6"}},
+      {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-76.5, 37.5]}, "properties": {"n": 2, "geometry": None}}]
+_g = stored._gdf(_f)
+assert list(_g.geometry.x) == [-76.6, -76.5] and list(_g.n) == [1, 2] and _g.geometry_.iat[0] == "-76.6,37.6", _g
+assert _f[0]["properties"]["geometry"] == "-76.6,37.6"         # (what was read stays as it was)
+print("test_stored_esri: a column named geometry ok")

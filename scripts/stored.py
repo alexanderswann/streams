@@ -223,6 +223,9 @@ def _flat(fe):
 
 
 def _gdf(fe):
+    if any("geometry" in (f.get("properties") or {}) for f in fe):     # (a column of that name took the shape's place:
+        fe = [{**f, "properties": {("geometry_" if k == "geometry" else k): v              # Virginia's nutrient stations)
+                                   for k, v in (f.get("properties") or {}).items()}} for f in fe]
     try:
         return gpd.GeoDataFrame.from_features(fe, crs=4326)
     except ValueError as e:
