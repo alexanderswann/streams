@@ -143,6 +143,9 @@ cd $R/scripts && ./run_area.sh $area $from 2>&1 | tee $out
 rc=${pipestatus[1]}
 summary=("${(@f)$(grep -E '^(steps|checks|stamp):' $out)}")
 rm -f $out
+# a build that was stopped (Kenai, 2026-12-25: by the memory guard) can leave exit 0: only run_area.sh's own "steps: OK"
+# line, its last word after every step, says that it is whole
+(( rc == 0 )) && [[ ${summary[(r)steps: OK*]} != "steps: OK"* ]] && { rc=1; summary=("steps: STOPPED before the end (exit 0, but no 'steps: OK' line)"); }
 cd $R
 state $( (( rc == 0 )) && echo done || echo failed ) $rc $summary
 echo "== build_map $area ended $(date '+%Y-%m-%d %H:%M:%S'), exit $rc: data/worker_$area.json"

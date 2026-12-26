@@ -76,6 +76,8 @@ if rec.get("state") != "done" or rec.get("exit") != 0:
         print("  (its check failed; ALLOW_FAILED=1 takes it)")
     else:
         fail.append(f"the build ended {rec.get('state')} with exit {rec.get('exit')} (ALLOW_FAILED=1 takes one whose steps ran)")
+elif not any(l.startswith("steps: OK") for l in rec.get("summary", [])):     # stopped, yet exit 0 (2026-12-25)
+    fail.append("the build's record says done, but it has no 'steps: OK' line: it was stopped before its last step")
 files = man.get("files", {})
 # a lean push (push_map.sh PUSH_LEAN=1) leaves the area's HU4 files to the Mac's own copies: they must be here
 if man.get("lean"):
