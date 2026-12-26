@@ -190,8 +190,14 @@ if len(baer):
 # Fork) had LANDFIRE's vegetation severity though BAER mapped its soil. A map already in the live layer (same year,
 # half its burned cells or more under the live polygons) is left out. Classes 1-4: unburned/very low, low, moderate,
 # high (the service's legend); 15 is no data. Each raster is kept in NATIONAL at 30 m in EPSG:5070, so the maps share it.
+# The archive also holds a sheet of the whole country for each year (BAER_SBS_2021 ...), the same fires once more: over
+# six maps and ten years a sheet had 0.0-0.8 sq mi of burned ground its fires' own maps lack (their edges, 2026-12-25).
+# Those of 2021 and 2023-25 are larger than the service exports, so every build noted four maps not downloaded; left out.
 BAER_SBS = "https://imagery.geoplatform.gov/iipp/rest/services/Fire_Aviation/USFS_EDW_BAER_SoilBurnSeverityClassification/ImageServer"
 BAER_PX = {1: SEV["Very Low or Unburned"], 2: SEV["Low"], 3: SEV["Moderate"], 4: SEV["High"]}
+
+
+baer_missing = []        # what of it this build could not read (context/missing_sources.json: the publish gate asks)
 
 
 def baer_archive():
@@ -201,13 +207,18 @@ def baer_archive():
     empty = gpd.GeoDataFrame({"fire": pd.Series(dtype=str), "year": pd.Series(dtype=int), "sev": pd.Series(dtype=float)},
                              geometry=[], crs=CRS)
     d_ = f"{NATIONAL}/baer_sbs"
+    SHEET = re.compile(r"BAER_SBS_(19|20)\d\d")
     try:
         cat = netfetch.fetch("GET", f"{BAER_SBS}/query", headers=UA, timeout=120, params=dict(
             where=f"category = 1 AND beginyear >= {FIRE_SINCE}", geometry=f"{W},{S},{E},{N}",
             geometryType="esriGeometryEnvelope", inSR=4326, spatialRel="esriSpatialRelIntersects",
             outFields="objectid,name,beginyear", returnGeometry="true", outSR=5070, f="json")).json()["features"]
+        cat = [f for f in cat if not SHEET.match(f["attributes"]["name"] or "")]
     except Exception as e:      # no catalog: the rasters already kept are still read
         netfetch.note(f"BAER raster archive catalog not read ({type(e).__name__}): the rasters kept are used")
+        # not a small thing: feather_yuba was built without it on Dec 17, 3,700 reaches burned in the Camp, North Complex,
+        # Dixie, Caldor and Mosquito fires, and nothing said so but a line in the log
+        baer_missing.append(dict(state="", source="BAER burn severity archive", reason=f"its list of maps not read ({type(e).__name__})"))
         cat = [{"attributes": {"objectid": int(f[:-4]), "name": None, "beginyear": None}, "geometry": None}
                for f in (sorted(os.listdir(d_)) if os.path.isdir(d_) else []) if f.endswith(".tif")]
     os.makedirs(d_, exist_ok=True)
@@ -219,15 +230,24 @@ def baer_archive():
             ring = np.array(f["geometry"]["rings"][0])
             (x0, y0), (x1, y1) = np.floor(ring.min(0) / 30) * 30, np.ceil(ring.max(0) / 30) * 30
             w_, h_ = int((x1 - x0) / 30), int((y1 - y0) / 30)
-            try:
-                rr = netfetch.get(f"{BAER_SBS}/exportImage", headers=UA, timeout=300, params=dict(
-                    bbox=f"{x0},{y0},{x1},{y1}", bboxSR=5070, imageSR=5070, size=f"{w_},{h_}", format="tiff",
-                    mosaicRule=_json.dumps({"mosaicMethod": "esriMosaicLockRaster", "lockRasterIds": [oid]}),
-                    interpolation="RSP_NearestNeighbor", f="image"))
-                with rasterio.MemoryFile(rr.content) as mf, mf.open() as src:
-                    arr = src.read(1)
-            except Exception as e:
-                netfetch.note(f"BAER raster {oid} ({a_['name']}) not downloaded ({type(e).__name__})")
+            arr = None
+            for try_ in range(3):       # the service answers some requests with an error page (1 in 20, 2026-12-25)
+                try:
+                    rr = netfetch.get(f"{BAER_SBS}/exportImage", headers=UA, timeout=300, params=dict(
+                        bbox=f"{x0},{y0},{x1},{y1}", bboxSR=5070, imageSR=5070, size=f"{w_},{h_}", format="tiff",
+                        mosaicRule=_json.dumps({"mosaicMethod": "esriMosaicLockRaster", "lockRasterIds": [oid]}),
+                        interpolation="RSP_NearestNeighbor", f="image"))
+                    with rasterio.MemoryFile(rr.content) as mf, mf.open() as src:
+                        arr = src.read(1)
+                    break
+                except Exception as e:
+                    why = type(e).__name__
+                    if isinstance(e, (netfetch.NetworkDown, netfetch.Refused)):
+                        break
+                    time.sleep(5 * (try_ + 1))
+            if arr is None:
+                netfetch.note(f"BAER raster {oid} ({a_['name']}) not downloaded ({why})")
+                baer_missing.append(dict(state="", source="BAER burn severity archive", reason=f"{a_['name']} not downloaded ({why})"))
                 continue
             with rasterio.open(p_ + ".tmp", "w", driver="GTiff", height=arr.shape[0], width=arr.shape[1], count=1,
                                dtype="uint8", crs="EPSG:5070", transform=from_origin(x0, y1, 30, 30), nodata=15,
@@ -237,6 +257,8 @@ def baer_archive():
             os.replace(p_ + ".tmp", p_)
         with rasterio.open(p_) as src:
             tg = src.tags()
+            if SHEET.match(tg.get("name") or ""):       # one kept from before
+                continue
             b = transform_bounds(CRS, src.crs, *area_u.bounds)
             win = from_bounds(*b, src.transform).round_offsets().round_lengths()
             arr = src.read(1, window=win, boundless=True, fill_value=15)
@@ -688,7 +710,7 @@ _gb = gbiffish.records((W, S, E, N), area_u)
 # (build_stamp.py gate); [] when every source answered
 import json
 with open(f"{CTX}/missing_sources.json", "w") as _f:
-    json.dump(troutdata.missing_sources().to_dict("records") + gbiffish.missing, _f, indent=1)
+    json.dump(troutdata.missing_sources().to_dict("records") + gbiffish.missing + baer_missing, _f, indent=1)
 if len(_gb):
     fish_ev = gpd.GeoDataFrame(pd.concat([fish_ev, _gb], ignore_index=True), crs=CRS)
     print(f"GBIF fish records: {len(_gb):,} places and years ({int(_gb.kind.eq('GBIF record (coarse)').sum()):,} coarse)")
