@@ -87,10 +87,13 @@ def anchors(records, reaches):
     """Each record's own reach (sid), or None: the nearest reach within its kind's ANCHOR_M; a record that names its
     water and lies off the drawn lines, the nearest reach of that name within NAMED_M; a coarse one (NEAR_ONLY), the
     biggest stream within its ANCHOR_M (an agency's survey point rounded off lies on the main stream there far more
-    often than on a side trickle)."""
+    often than on a side trickle), outside a lake where there is one: a reach inside a lake has no popup and passes
+    nothing on (walk stops at lakes), so a record put on it showed nowhere (22 of N Georgia's 135, 32 of Jackson's 48,
+    2026-12-25)."""
     out = []
-    r = reaches[["sid", "name", "geometry"]].assign(_k=reaches["name"].fillna("").map(_key),
-                                                      _a=reaches["area_full_km2"] if "area_full_km2" in reaches else 0.0)
+    r = reaches[["sid", "name", "geometry"]].assign(
+        _k=reaches["name"].fillna("").map(_key), _a=reaches["area_full_km2"] if "area_full_km2" in reaches else 0.0,
+        _l=reaches["in_lake"].fillna(False).astype(bool) if "in_lake" in reaches else False)
     r = r.reset_index(drop=True)
     tree = r.sindex             # (the candidates within reach by the index: 24,000 range points and 30,000 reaches)
     reach_m = max(list(ANCHOR_M.values()) + [ANCHOR_DEFAULT_M, NAMED_M])
@@ -103,6 +106,7 @@ def anchors(records, reaches):
         d = c.distance(e.geometry) if len(c) else pd.Series(dtype=float)
         cand = c[d <= m]
         if e.kind in NEAR_ONLY:
+            cand = cand[~cand._l] if len(cand) and not cand._l.all() else cand
             out.append(cand.sid.iat[int(np.argmax(cand._a.fillna(0).values))] if len(cand) else None)
             continue
         if not len(cand) and k and not e.kind.startswith("iNaturalist"):

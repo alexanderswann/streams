@@ -282,11 +282,12 @@ def _fish(r):
     rec = json.loads(r.records) if isinstance(r.records, str) else []
     seen, lines = set(), []
     for x in rec:                                   # newest first; one line per species and source
-        k = (x["species"], x["source"])
+        k = (x["species"], x["source"], bool(x.get("near")))
         if k in seen:
             continue
         seen.add(k)
-        lines.append(f"{SCI.get(x['species'], x['species'])}: {x['source']}" + (f" {x['year']}" if x.get("year") else ""))
+        lines.append(f"{SCI.get(x['species'], x['species'])}: {x['source']}" + (f" {x['year']}" if x.get("year") else "")
+                     + (", within 0.75 mi" if x.get("near") else ""))        # (a rounded point: 05d_lakes.py)
     ag = json.loads(r.agency_recs) if isinstance(getattr(r, "agency_recs", None), str) else []
     lines = ag + lines
     if isinstance(r.game_fish, str) and r.game_fish != "None":

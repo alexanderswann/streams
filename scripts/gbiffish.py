@@ -48,10 +48,16 @@ FIELDS = ("datasetKey", "species", "year", "decimalLatitude", "decimalLongitude"
           "basisOfRecord", "occurrenceStatus", "locality", "waterBody", "informationWithheld")
 
 
+ROUND_TOL = 1.8e-5      # degrees (6 ft): the noise a rounded number carries when it was kept in single precision (GBIF serves
+                        # MARIS's 34.14, -84.66 as 34.139999, -84.660004: up to 8e-6 at 150 W) and then cut to 5 decimals
+
+
 def rounded(lat, lon):
-    """Whether each point is rounded to 0.01 degree (MARIS's: about 0.7 mi): a place no better than that."""
-    lat, lon = np.asarray(lat, float), np.asarray(lon, float)
-    return (np.abs(lat * 100 - np.round(lat * 100)) < 1e-6) & (np.abs(lon * 100 - np.round(lon * 100)) < 1e-6)
+    """Whether each point is rounded to 0.01 degree (MARIS's: about 0.7 mi): a place no better than that. With the noise
+    of single precision (ROUND_TOL): asked to the last digit, 26,520 of N Georgia's 27,954 rounded records read as exact
+    places and their trout as recorded on the creek within 150 m of a corner of the grid (2026-12-25)."""
+    off = lambda v: np.abs(v * 100 - np.round(v * 100)) / 100
+    return (off(np.asarray(lat, float)) < ROUND_TOL) & (off(np.asarray(lon, float)) < ROUND_TOL)
 
 
 def _get(path, **params):
