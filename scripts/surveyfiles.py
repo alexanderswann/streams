@@ -150,7 +150,8 @@ def _read_file(s, spec, key):
     if t == "csv":
         return pd.read_csv(p, encoding=enc, low_memory=False, skiprows=skip)
     if t == "xlsx":
-        return pd.read_excel(p, sheet_name=spec.get("sheet") or 0, skiprows=skip)
+        import xlsxtable
+        return xlsxtable.table(p, spec.get("sheet") or 0, skip)     # the venv has no openpyxl for pandas' read_excel
     if t in ("shapefile", "zip_gdb"):
         import geopandas as gpd
         g = gpd.read_file(f"zip://{p}" + (f"!{spec['member']}" if spec.get("member") else ""))
