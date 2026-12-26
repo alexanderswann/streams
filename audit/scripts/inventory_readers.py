@@ -219,14 +219,25 @@ def surveys(ix, root, repo):
                         n = len(json.load(f))
                     ix.add(s["layer_url"], "", a, "", Unit("read" if n else "empty", n, "", day(p)), "surveyfiles.py")
             continue
+        if s["type"] == "socrata":        # the whole table, read page by page under its own filter (since 2026-12-25)
+            kept = f"{d}/{s['key']}" + (f"-r{s['rev']}" if s.get("rev") else "") + "-all.json.gz"
+            if os.path.exists(kept):
+                with gzip.open(kept, "rt", encoding="utf-8") as f:
+                    n = len(json.load(f))
+                part = (s.get("where") or "1=1").replace(" ", "") != "1=1"        # (the rows of the waters on our maps)
+                for u in {s["file_url"], s.get("url") or ""} - {""}:
+                    if u == s["file_url"] or page_key(u) == page_key(s["file_url"]):
+                        ix.docs.setdefault(page_key(u), []).append(("", "US", Unit(
+                            "read", n if part else os.path.getsize(kept), f"its rows where {s['where']}" if part else WHOLE, day(kept)), "surveyfiles.py"))
+                continue
         for p in glob.glob(f"{d}/{s['key']}.*"):
             if s.get("file_url") and not p.endswith(".tmp") and os.path.getsize(p):
                 n = 0
                 if s["type"] == "socrata" and p.endswith(".json"):
                     with open(p, encoding="utf-8") as f:
                         n = len(json.load(f))
-                # surveyfiles.py asks a Socrata table once: no $limit and no $where, so the server's first 1,000 rows
-                got = (Unit("not", n, "only the server's first 1,000 rows were kept (surveyfiles.py sends no $limit and no $where)", day(p))
+                # surveyfiles.py asked a Socrata table once until 2026-12-25: no $limit and no $where, so the first 1,000 rows
+                got = (Unit("not", n, "only the server's first 1,000 rows were kept (the copy from before surveyfiles.py paged)", day(p))
                        if n and n % 1000 == 0 else Unit("read", os.path.getsize(p), WHOLE, day(p)))
                 for u in {s["file_url"], s.get("url") or ""} - {""}:
                     if u == s["file_url"] or page_key(u) == page_key(s["file_url"]):

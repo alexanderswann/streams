@@ -213,7 +213,6 @@ VT-f3e073f3,read,"the page itself, with its text",,2026-12-25
 WA-2eef7cc0,partial,the 2026 dam table was kept; the 2017 GIS layer was not read,,2026-12-25
 WA-34a7783a,read,"the file itself: 73,373 lines in it",,2026-12-25
 WA-6763c5d3,read,"the page itself, with its text",,2026-12-25
-WA-751fa447,partial,"the first 1,000 rows only (the site's own limit for one request)",,2026-12-25
 WA-d0c043d7,read,"the file itself: 63,583 sites in it",,2026-12-25
 WA-e9ce8336,not,the page kept announces the project (FY26 3DHP agreements); the data are in production,,2026-12-25
 WA-f44cbb32,not,the geodatabase kept is the state's empty template: 0 trails and 0 trailheads in it,,2026-12-25
