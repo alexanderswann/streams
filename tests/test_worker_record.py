@@ -1,13 +1,13 @@
 """A worker build that was stopped is never recorded or taken as finished (2026-12-25: Kenai, ended by the laptop's memory
 guard in 03_hydrology, was recorded as "done, exit 0"). build_map.sh and receive_map.sh both ask for run_area.sh's own
 "steps: OK" line."""
-import json, os, re, subprocess, sys, tempfile
+import json, os, re, subprocess, sys, tempfile, time
 here = os.path.dirname(os.path.abspath(__file__))
 W = os.path.join(here, "..", "tools", "worker")
 
 # build_map.sh: its lines from the run's output to its exit status, as they are
 b = open(f"{W}/build_map.sh").read()
-tail = b[b.index('summary=("${(@f)$(grep'):b.index("\ncd $R\nstate $(")].replace("rm -f $out\n", "")
+tail = b[b.index('summary=("${(@f)$(grep'):b.index("\ncd $R\nstate $(")].replace("rm -f $out $out.rc\n", "")
 assert "steps: OK" in tail
 for text, rc, want in (("steps: OK in 5 min\nchecks: OK\n", 0, 0), ("steps: OK in 5 min\nchecks: FAILED: x\n", 1, 1),
                        ("== run_area kenai: run_base.sh 18:48\n", 0, 1), ("", 0, 1), ("checks: OK\n", 0, 1),
@@ -19,6 +19,19 @@ for text, rc, want in (("steps: OK in 5 min\nchecks: OK\n", 0, 0), ("steps: OK i
         got = r.stdout.split("\n")
         assert int(got[0]) == want, (text, rc, r.stdout, r.stderr)
         assert text or rc or "STOPPED" in r.stdout, r.stdout
+
+# build_map.sh: a signal to the script itself while the build runs, with the trap it has: the build's own exit status stays
+trap = re.search(r"(?m)^trap .*$", b).group(0)
+pipe = b[b.index("{ ./run_area.sh $area $from"):b.index("summary=(")]
+for body, sig, want in (("sleep 1; exit 1", True, "1"), ("sleep 1; exit 0", True, "0"), ("kill -TERM $$", False, "143"),
+                        ("exit 7", False, "7")):
+    with tempfile.TemporaryDirectory() as t:
+        open(f"{t}/run_area.sh", "w").write(f"#!/bin/zsh\n{body}\n"), os.chmod(f"{t}/run_area.sh", 0o755)
+        open(f"{t}/b.sh", "w").write(f"emulate -L zsh\ncd {t}; awake=; out={t}/out; area=a1; from=\n{trap}\n{pipe}\nprint -r -- rc=$rc\n")
+        p = subprocess.Popen(["zsh", f"{t}/b.sh"], text=True, stdout=subprocess.PIPE)
+        if sig:
+            time.sleep(0.4), p.terminate()
+        assert p.communicate()[0].strip().endswith(f"rc={want}"), (body, want)
 
 # receive_map.sh: the check on the manifest
 sh = open(f"{W}/receive_map.sh").read()
