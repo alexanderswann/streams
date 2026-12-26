@@ -5250,23 +5250,37 @@ def _wqp():
 
 def _community(s, who):
     """Community samples (s: water, year, species, geometry; who: each one's agency) that took every fish: all their
-    species to fish() (full), and, as CT DEEP's, the trout records: per site its latest sample with trout, and its
-    latest of 2 species or more with none ("no trout")."""
+    species to fish() (full), and, as CT DEEP's, the trout records: per site its latest year with trout, its latest with
+    brook trout, and its latest of 2 species or more with none ("no trout")."""
     s = s.assign(who=pd.Series(who, index=s.index).values)
     s["trout"] = [any(fishspecies.is_trout(x) for x in str(v).split(", ")) for v in s.species]
     _fish.append(gpd.GeoDataFrame(dict(kind=[f"{w} survey" for w in s.who], water=s.water.values, year=s.year.values,
                                        species=s.species.values, full=True,
                                        label=[f"{w} fish sample {int(y)}" for w, y in zip(s.who, s.year)]),
                                   geometry=s.geometry.values, crs=CRS))
-    n = s.species.str.split(", ").map(lambda v: len([x for x in v if x]))
-    s = s.assign(n=n.values, site=[f"{g.x:.0f},{g.y:.0f}" for g in s.geometry])
-    s = s[s.trout | (s.n >= 2)].sort_values("year")
-    keep = s.groupby(["site", "trout"]).tail(1)
+    # a site's samples of one year are one record, with every species any of them found (2026-12-25: Armstrong Creek was
+    # sampled three times in 1999; which of the three was named changed from build to build, and with it the creek's
+    # wild brook trout)
+    s = s.assign(site=[f"{g.x:.0f},{g.y:.0f}" for g in s.geometry],
+                 wild=[_brook_in(v) for v in s.species]).reset_index(drop=True)
+    by = s.groupby(["site", "who", "year"], sort=True)
+    s = s.loc[by.head(1).index].set_index(["site", "who", "year"]).sort_index().assign(
+        species=by.species.agg(lambda v: ", ".join(sorted({x for t_ in v for x in str(t_).split(", ") if x}))),
+        trout=by.trout.any(), wild=by.wild.any()).reset_index()
+    s["n"] = [len(v.split(", ")) if v else 0 for v in s.species]
+    s = s[s.trout | (s.n >= 2)].sort_values(["year", "who"], kind="stable")
+    # its latest with trout, its latest with brook trout among them where that one is older, its latest with none
+    keep = s.groupby(["site", "trout", "wild"]).tail(1)
     tr = keep.species.str.split(", ").map(lambda v: ", ".join(x for x in v if fishspecies.is_trout(x)))
     lab = [f"{w} fish sample {int(y)}: " + (t_ if f_ else f"no trout ({k} other species)")
            for w, y, t_, f_, k in zip(keep.who, keep.year, tr, keep.trout, keep.n)]
     return _ev(keep, [f"{w} survey" for w in keep.who], keep.water, keep.year.values, keep.trout.values, lab, lake=False,
-               brook=tr.str.contains("brook trout").values)
+               brook=keep.wild.values)
+
+
+def _brook_in(species):
+    """Whether a sample's species names (", ") hold brook trout (a hybrid, "brook trout x brown trout", is none)."""
+    return any(fishspecies.name(x) == "brook trout" for x in str(species).split(", "))
 
 
 # USGS's compilation of brook trout counts in southern Appalachia, 1958-2021 (ScienceBase 6439af5dd34ee8d4ade231f8,
@@ -5296,7 +5310,8 @@ def _usgs_bkt():
     g = g[g.intersects(_area_u)]
     if not len(g):
         return [], []
-    g = g.sort_values("year").groupby([g.Latitude.round(5), g.Longitude.round(5)]).tail(1)    # each site's latest
+    # each site's latest year, by its largest count (more than one sample a year: not whichever the sort left last)
+    g = g.sort_values(["year", "n"], kind="stable").groupby([g.Latitude.round(5), g.Longitude.round(5)]).tail(1)
     lab = [f"{s_} brook trout sample {int(y)}: brook trout ({int(k)})" for s_, y, k in zip(g.Source, g.year, g.n)]
     return [_ev(g, "USGS brook trout survey", g.StreamName.fillna("").astype(str), g.year.values, True, lab, lake=False,
                 brook=True)], []
