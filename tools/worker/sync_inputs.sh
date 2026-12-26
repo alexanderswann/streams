@@ -29,6 +29,7 @@ set -u
 WORKER_ENV=${WORKER_ENV:-$HOME/.config/fishing/worker.env}     # another checkout beside a running build: its own settings file
 [[ -f $WORKER_ENV ]] && source $WORKER_ENV
 R=${SYNC_ROOT:-${0:a:h:h:h}}       # the checkout whose inputs these are (SYNC_ROOT: this script run from elsewhere)
+export FISHING_ROOT=$R              # inputs.py's "here": this checkout, never ~/Fishing by default while another map builds there
 source $R/scripts/oscompat.sh       # os_cwd
 PY=$R/.venv/bin/python
 LIST=$R/tools/worker/inputs.txt
