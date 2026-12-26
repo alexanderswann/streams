@@ -19,7 +19,8 @@
 # tools/worker/pull_map.sh on the Mac reads before it copies anything. Logs: data/{base,mid,late,checks}_<area>.log and
 # ~/fishing-logs/build_<area>_<time>.log.
 emulate -L zsh
-[[ -f ~/.config/fishing/worker.env ]] && source ~/.config/fishing/worker.env
+WORKER_ENV=${WORKER_ENV:-$HOME/.config/fishing/worker.env}     # another checkout beside a running build: its own settings file
+[[ -f $WORKER_ENV ]] && source $WORKER_ENV
 source ${0:a:h:h:h}/scripts/oscompat.sh       # FISHING_ROOT (default ~/Fishing here)
 R=${0:a:h:h:h}
 PY=$R/.venv/bin/python

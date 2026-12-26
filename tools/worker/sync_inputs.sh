@@ -26,7 +26,8 @@
 #   env SYNC_SSH (default: ssh -F /dev/null -i ~/.ssh/fishing_inputs -o IdentitiesOnly=yes -o BatchMode=yes), RSYNC,
 #   MIN_FREE_GB (default 40)
 set -u
-[[ -f ~/.config/fishing/worker.env ]] && source ~/.config/fishing/worker.env
+WORKER_ENV=${WORKER_ENV:-$HOME/.config/fishing/worker.env}     # another checkout beside a running build: its own settings file
+[[ -f $WORKER_ENV ]] && source $WORKER_ENV
 R=${0:a:h:h:h}
 source $R/scripts/oscompat.sh       # os_cwd
 PY=$R/.venv/bin/python
