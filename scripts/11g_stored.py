@@ -160,6 +160,7 @@ def one(r):
         return cols, m, msg
     if r.get("how") == "file":
         g, why = stored.read_file(r, (W, S, E, N))
+        g = stored.without_people(g)
         n_feat = 0 if g is None else len(g)
         touched = 0
         if n_feat:
@@ -177,6 +178,7 @@ def one(r):
         msg = (f"{r['key']}: file, {n_feat} features, {touched} reaches" + (f" | {why}" if why else ""))
         return cols, m, msg
     g, why = stored.read(r, (W, S, E, N), near)
+    g = stored.without_people(g)
     n_feat = 0 if g is None else len(g)
     touched = 0
     if g is not None and n_feat:
