@@ -81,6 +81,31 @@ SIGHT_M = 100      # 11_context.py: a sighting this near a lake of 2 ha or more 
 CREEK_M = 150      # spread.ANCHOR_M: how near a sighting's point must lie to its reach
 
 
+def _creeks(done, crs):
+    """The drawn reaches outside the lakes (a line through a lake has no popup of its own), in crs; None without any."""
+    st = [gpd.read_file(f"{MAP_OUT}/{r}/streams_scored.gpkg", columns=["in_lake"]) for r in done
+          if os.path.exists(f"{MAP_OUT}/{r}/streams_scored.gpkg")]
+    st = [s_[~s_.in_lake.fillna(False).astype(bool)] if "in_lake" in s_ else s_ for s_ in st]
+    return gpd.GeoDataFrame(pd.concat(st, ignore_index=True), crs=st[0].crs).to_crs(crs) if st else None
+
+
+def _nameless_at(e, near, lk, st):
+    """The lake (its row) an agency's sample that names no water was taken at: the nearest drawn lake within SIGHT_M,
+    where no creek within that distance is nearer; None otherwise. Alaska's Freshwater Fish Inventory names no water at
+    any of its sites: a sample out on a lake went to the line through the lake, which has no popup, so the lake's
+    sockeye, whitefish and lake trout showed nowhere (kenai fish_recall, 2026-12-28). Not GBIF's points (05d_lakes.py
+    gives a lake its own, sightings() the rest) nor one good only to 0.75 mi."""
+    if e.kind.startswith(("GBIF record", "iNaturalist")) or not near:
+        return None
+    d = {i: lk.geometry.iat[i].distance(e.geometry) for i in near}
+    i = min(d, key=d.get)
+    if d[i] > SIGHT_M:
+        return None
+    if d[i] > 0 and st is not None and len(st.sindex.query(e.geometry, predicate="dwithin", distance=d[i])):
+        return None
+    return i
+
+
 def sightings(done, lk=None):
     """The sightings 11_context.py leaves to a lake (iNaturalist's and GBIF's records of trout_evidence.gpkg and
     salmon_evidence.gpkg, their "lake") that no lake drawn within SIGHT_M names, with where the maps show each (home):
@@ -117,10 +142,7 @@ def sightings(done, lk=None):
             near[i].append(j)
     named = {j: one(set().union(*_lake_named(lk.iloc[j]))) for j in {j for v in near.values() for j in v}}
     keep = [i for i in range(len(sg)) if not (spp[i] <= set().union(set(), *[named[j] for j in near[i]]))]
-    st = [gpd.read_file(f"{MAP_OUT}/{r}/streams_scored.gpkg", columns=["in_lake"]) for r in done
-          if os.path.exists(f"{MAP_OUT}/{r}/streams_scored.gpkg")]
-    st = [s_[~s_.in_lake.fillna(False).astype(bool)] if "in_lake" in s_ else s_ for s_ in st]
-    st = gpd.GeoDataFrame(pd.concat(st, ignore_index=True), crs=st[0].crs).to_crs(crs) if st else None
+    st = _creeks(done, crs)
     home = []
     for i in keep:
         pt = sg.geometry.iat[i]
@@ -221,6 +243,7 @@ def load(done):
         names = [{key(n) for n in (r.name, r.gnis_name, r.agency_name) if isinstance(n, str)} for r in lk.itertuples()]
         wsets = [{words(n) for n in (r.name, r.gnis_name, r.agency_name) if isinstance(n, str)} for r in lk.itertuples()]
         st = _named_reaches(done, lk.crs, key)
+        creeks = _creeks(done, lk.crs)
         got, named_by = {}, {}
         for e in te.itertuples():
             near = [i for i in lk.sindex.query(e.geometry.buffer(2000), predicate="intersects")]
@@ -240,6 +263,9 @@ def load(done):
                 named = [i for i in named if lk.geometry.iat[i].distance(e.geometry) <= 150]
             close = [i for i in near if lk.geometry.iat[i].distance(e.geometry) <= 150] if lake_rec else []
             pick = named or close
+            if not pick and not key(e.water):
+                at = _nameless_at(e, near, lk, creeks)
+                pick = [] if at is None else [at]
             if pick:
                 i = min(pick, key=lambda i: lk.geometry.iat[i].distance(e.geometry))
                 got.setdefault(i, []).append((e.year if pd.notna(e.year) else 0, str(e.label), bool(e.trout)))

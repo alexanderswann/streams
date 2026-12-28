@@ -60,4 +60,33 @@ with tempfile.TemporaryDirectory() as d:
     rec = {n: (json.loads(v) if isinstance(v, str) else []) for n, v in zip(lk.name, lk.agency_recs)}
     assert rec["Chambers Lake"] == ["PFBC survey record 2002: rainbow trout", "PFBC survey record: brown trout"], rec
     assert rec["Other Lake"] == ["ODFW survey record 1999: brook trout"], rec
+# an agency's sample that names no water is its nearest water's: the lake's out on the lake (where a line through the lake
+# runs nearer than any shore) or beside it, the creek's where a creek is nearer (kenai 2026-12-28: ADF&G's inventory names
+# no water, and 57 sockeye samples showed nowhere)
+with tempfile.TemporaryDirectory() as d:
+    out, sh = f"{d}/out", f"{d}/shared"
+    os.makedirs(f"{out}/b1"); os.makedirs(f"{out}/context"); os.makedirs(sh)
+    gpd.GeoDataFrame(dict(lid=[1], name=["Hidden Lake"], gnis_name=[None], agency_name=[None]),
+                     geometry=[box(500000, 5000000, 501000, 5001000)], crs=CRS).to_file(f"{sh}/lakes.gpkg")
+    gpd.GeoDataFrame(dict(sid=["in", "out"], name=[None, None], in_lake=[True, False]),
+                     geometry=[LineString([(500000, 5000500), (501000, 5000500)]), LineString([(501000, 5000500), (502000, 5000500)])],
+                     crs=CRS).to_crs(4326).to_file(f"{out}/b1/streams_scored.gpkg")
+    pts = {"sockeye salmon": (500500, 5000510),       # out on the lake, 10 m from the line through it: the lake's
+           "lake trout": (500500, 4999950),           # 50 m off the shore, no creek near: the lake's
+           "coho salmon": (501060, 5000510),          # 60 m from the lake, 10 m from its outlet creek: the creek's
+           "round whitefish": (500500, 4999800)}      # 200 m from the lake: nobody's
+    gpd.GeoDataFrame(dict(kind=["ADF&G survey"] * 4, water=[""] * 4, year=[float("nan")] * 4, species=list(pts)),
+                     geometry=[Point(*v) for v in pts.values()], crs=CRS).to_file(f"{out}/context/fish_evidence.gpkg")
+    # the trout records' own nameless samples follow the same rule; a GBIF point does not (05d_lakes.py's and sightings()')
+    gpd.GeoDataFrame(dict(kind=["ADF&G survey", "ADF&G survey", "GBIF record"], water=["", "", None], year=[2022, 2022, 2015],
+                          trout=[True] * 3, lake=[False] * 3, label=["ADF&G 2022: dolly varden", "ADF&G 2022: rainbow trout",
+                                                                       "Museum 2015: brook trout"]),
+                     geometry=[Point(500200, 5000200), Point(501500, 5000505), Point(500210, 5000200)],
+                     crs=CRS).to_file(f"{out}/context/trout_evidence.gpkg")
+    maplakes.MAP_OUT, maplakes.SHARED_DERIVED = out, sh
+    lk = maplakes.load(["b1"])
+    got = json.loads(lk.agency_recs.item()) if isinstance(lk.agency_recs.item(), str) else []
+    assert sorted(got) == ["ADF&G 2022: dolly varden", "ADF&G survey: lake trout", "ADF&G survey: sockeye salmon"], got
+    sp = maplakes.species_code(lk.iloc[0]) or ""
+    assert {"D", "Y"} <= set(sp) or {"D", "E"} <= set(sp), sp
 print("ok")
