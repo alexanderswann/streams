@@ -9,7 +9,7 @@ troutdata.fish() and CDFW's surveys: one row per sample, its species). For each 
 water), and for each species the sample names:
   here      the reach shows it as recorded here: a trout species in its "sp" (capital), another fish in its "fh"
   shown     ... or reported nearby ("spn", "fn") or designated: the popup names it in some tier
-Samples farther than NEAR_M from every drawn reach (a pond, a ditch the map doesn't draw) are counted apart as not
+Samples past the map's edge (on_map) are not the map's and are left out, with their count printed. Samples farther than NEAR_M from every drawn reach (a pond, a ditch the map doesn't draw) are counted apart as not
 placed. Per map and source: samples, placed, species-sample pairs, here %, shown %. The check fails where a map's
 pairs shown fall below MIN_SHOWN of its placed pairs.
 
@@ -21,7 +21,9 @@ Writes fish_recall.md and fish_recall_misses.csv in AUDIT_TABLES. Exit 1 on a fa
 import os, re, sys
 import numpy as np, pandas as pd, geopandas as gpd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import NAMES, BROOT, TABLES, ROOT, load_map
+if sys.argv[1:]:        # (a new area's entry joins common.AREAS only where a run names it)
+    os.environ["AUDIT_AREAS"] = " ".join([os.environ.get("AUDIT_AREAS", "")] + sys.argv[1:]).strip()
+from common import AREAS, NAMES, BROOT, TABLES, ROOT, load_map
 sys.path.insert(0, f"{ROOT}/scripts")
 import troutspecies, fishspecies, spread
 from shapely.geometry import shape
@@ -136,6 +138,30 @@ def trout_key(n):
     return next(iter(k)) if len(k) == 1 else None
 
 
+def on_map(a, ev):
+    """Whether each sample lies on the map: inside the area's own outline (config `outline`) and the states it stops at
+    (clip_state), as 06_map.py cuts every context layer (areaclip.cut). A sample past the edge is no record of this map
+    (kenai 2026-12-28: a museum's rainbow trout 78 m outside the outline counted as a miss). All True for an area that is
+    just its boxes."""
+    keep = np.ones(len(ev), bool)
+    c = AREAS.get(a) or {}
+    o = c.get("outline")
+    if isinstance(o, str):
+        f = next((x for x in (o, f"{BROOT}/{o}", f"{ROOT}/{o}") if os.path.exists(x)), None)
+        if f is None:
+            raise SystemExit(f"fish_recall: {a}'s outline {o} isn't there")
+        keep &= ev.geometry.intersects(gpd.read_file(f).to_crs(ev.crs).geometry.union_all()).to_numpy()
+    st = c.get("clip_state")
+    if st:
+        f = next((x for x in (f"{r}/data/raw/_national/tl_2024_us_state.zip" for r in (BROOT, ROOT)) if os.path.exists(x)), None)
+        if f is None:
+            raise SystemExit(f"fish_recall: no state outlines (tl_2024_us_state.zip) for {a}")
+        q = gpd.read_file(f"zip://{f}")
+        q = q[q.STUSPS.isin([st] if isinstance(st, str) else list(st))]
+        keep &= ev.geometry.intersects(q.to_crs(ev.crs).geometry.union_all()).to_numpy()
+    return keep
+
+
 rows, misses, unplaced = [], [], []
 mdir = os.environ.get("MAP_DIR") or f"{BROOT}/output"
 rdir = os.environ.get("REF_DIR") or f"{BROOT}/output"
@@ -145,6 +171,10 @@ for a in sys.argv[1:] or list(NAMES):
         rows.append(dict(map=a, source="-", note="no fish_evidence.gpkg (no species-per-sample source on this map)"))
         continue
     ev = gpd.read_file(ref)
+    in_ = on_map(a, ev)
+    if not in_.all():
+        print(f"{a}: {int((~in_).sum())} of {len(ev)} samples lie past the map's edge: not the map's, not judged")
+    ev = ev[in_]
     try:
         m = load_map(a, mdir)
     except Exception as e:          # noqa: BLE001
