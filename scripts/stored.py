@@ -1166,17 +1166,23 @@ def sample_colours(url, layer, pts_lonlat, what):
 
 
 # ---- tables of a service (registry column `how` = table): records with no shape of their own ----
-# Fields that say who wrote or edited a record, or how to reach a person: never asked for.
+# Fields that say who wrote or edited a record, or how to reach a person, and its free text (people are named there): not
+# asked for unless the registry row names them.
 STAFF_FIELDS = re.compile(r"(?i)observer|recorder|surveyor|crew|creator|created_?(by|user)|edited_?(by|user)|last_edit|editor|"
-                          r"submit(ted)?_?by|entered_?by|contact|e_?mail|phone|first_?name|last_?name|full_?name")
-LAT_FIELD, LON_FIELD = re.compile(r"(?i)^(dec(imal)?_?)?latt?i?(tude)?(_?dd|_?wgs84)?$"), re.compile(r"(?i)^(dec(imal)?_?)?(lon|long|longitude|lng)(_?dd|_?wgs84)?$")
+                          r"submit(ted)?_?by|entered_?by|contact|e_?mail|phone|first_?name|last_?name|full_?name|"
+                          r"comment|remark|enter_more|^owner(_?name)?\d?$|^attention$")
+_DEG = r"(?i)^(dec(imal)?_?(deg(rees)?)?_?)?%s(_?dd|_?wgs84|\d)?$"
+LAT_FIELD, LON_FIELD = re.compile(_DEG % r"latt?i?(tude)?"), re.compile(_DEG % r"(lon|long|longitude|lng)")
+MAX_PLACELESS = 20_000   # records of a table without a usable place, kept beside its points
 NUMBERS = ("esriFieldTypeDouble", "esriFieldTypeSingle", "esriFieldTypeInteger", "esriFieldTypeSmallInteger")
 
 
 def read_table(row, bbox):
     """The records of one table of an ArcGIS service (`layer`: its number), by pages, without shapes. A table with
-    latitude and longitude fields is read inside bbox and comes as points; one without is kept whole (_keep_table).
-    `fields`: the columns kept, else all but those that name a person (STAFF_FIELDS, PERSON_FIELDS). `where` as ever."""
+    latitude and longitude fields is read inside bbox and comes as points; its records whose place is missing or can't be
+    one (a longitude of 2018: KPB's fish passage list has its columns shifted) are kept beside them as a table, and a
+    table without such fields is kept whole (_keep_table). `fields`: the columns kept, else all but those that name a
+    person (STAFF_FIELDS, PERSON_FIELDS). `where` as ever."""
     u = f"{row['url'].strip().rstrip('/')}/{row['layer']}"
     W, S, E, N = bbox
     try:
@@ -1189,41 +1195,53 @@ def read_table(row, bbox):
             return None, "not read (the table has none of the fields asked for)"
         num = {f["name"] for f in fs if f.get("type") in NUMBERS}
         la, lo = (next((n for n in names if rx.match(n) and n in num), None) for rx in (LAT_FIELD, LON_FIELD))
-        where = [f"({row['where']})"] if row["where"] else []
-        if la and lo:
-            where.append(f"{la} >= {S:.5f} AND {la} <= {N:.5f} AND {lo} >= {W:.5f} AND {lo} <= {E:.5f}")
-        where = " AND ".join(where) or "1=1"
         oid = info.get("objectIdField") or next((f["name"] for f in fs if f.get("type") == "esriFieldTypeOID"), None)
+        size = min(int(info.get("maxRecordCount") or 1000), 2000)
 
-        def ask(**kw):
-            js = netfetch.fetch("POST", f"{u}/query", headers=UA, timeout=300, data=dict(where=where, f="json", returnGeometry="false", **kw),
-                                ok=lambda r: r.ok and "error" not in r.json()).json()
-            return js
+        def ask(where, **kw):
+            return netfetch.fetch("POST", f"{u}/query", headers=UA, timeout=300, ok=lambda r: r.ok and "error" not in r.json(),
+                                  data=dict(where=where, f="json", returnGeometry="false", **kw)).json()
 
-        def fetch():
-            total = ask(returnCountOnly="true").get("count")
-            got, size = [], min(int(info.get("maxRecordCount") or 1000), 2000)
-            while total and len(got) < min(total, MAX_FEATURES):
-                js = ask(outFields=",".join(names), resultOffset=len(got), resultRecordCount=size, **({"orderByFields": oid} if oid else {}))
+        def pages(where, most):
+            """The records of a filter, up to `most`, and how many the server counts."""
+            total, got = ask(where, returnCountOnly="true").get("count") or 0, []
+            while len(got) < min(total, most):
+                js = ask(where, outFields=",".join(names), resultOffset=len(got), resultRecordCount=size, **({"orderByFields": oid} if oid else {}))
                 page = [f["attributes"] for f in js.get("features", [])]
                 if not page:
                     raise netfetch.FetchError(f"{u}: {len(got):,} of {total:,} records came, then none")
                 got += page
-            return dict(total=total or 0, rows=got)
-        got = _kept(f"stored-table-{netfetch.key(u, where, names, *bbox)}", fetch, row["key"])
+            return dict(total=total, rows=got)
+        mine = f"({row['where']})" if row["where"] else ""
+        both = lambda x: f"{mine} AND {x}" if mine else x
+        here = f"{la} >= {S:.5f} AND {la} <= {N:.5f} AND {lo} >= {W:.5f} AND {lo} <= {E:.5f}"
+        lost = f"({la} IS NULL OR {lo} IS NULL OR {la} = 0 OR {lo} = 0 OR {la} > 90 OR {la} < -90 OR {lo} > 180 OR {lo} < -180)"
+
+        def fetch():
+            if not (la and lo):
+                return dict(here=pages(mine or "1=1", MAX_FEATURES))
+            return dict(here=pages(both(here), MAX_FEATURES), lost=pages(both(lost), MAX_PLACELESS))
+        got = _kept(f"stored-table-{netfetch.key(u, row['where'], names, *bbox)}", fetch, row["key"])
     except Exception as e:                                          # noqa: BLE001 (as a file's: noted, never the end of the step)
         return None, f"not read ({type(e).__name__}: {str(e)[:120]})"
-    df, cut = pd.DataFrame(got["rows"]), ""
-    if got["total"] > len(df):
-        cut = f"kept to its first {len(df):,} records of {got['total']:,}; "
-    if not len(df):
-        return gpd.GeoDataFrame({"_layer": []}, geometry=[], crs=4326), "no record inside the study area"
+    h, bare = got["here"], got.get("lost") or dict(total=0, rows=[])
+    df, why = pd.DataFrame(h["rows"]), ""
+    if h["total"] > len(df):
+        why = f"kept to its first {len(df):,} records of {h['total']:,}; "
+    none = gpd.GeoDataFrame({"_layer": []}, geometry=[], crs=4326)
     if not (la and lo):
+        if not len(df):
+            return none, "no record in the table"
         g, said = _keep_table(df, row["key"])
-        return g, cut + said
+        return g, why + said
+    if bare["total"]:
+        _keep_table(pd.DataFrame(bare["rows"]), row["key"])
+        why += f"{len(bare['rows']):,} of its {bare['total']:,} records without a usable place kept as a table; "
+    if not len(df):
+        return none, why + "no record inside the study area"
     g = _points(df, la, lo)
     g["_layer"] = str(info.get("name") or row["key"])[:40]
-    return g, cut
+    return g, why
 
 
 # ---- files and station lists (registry column `how` = file): one download of the whole list, cut to the area here ----

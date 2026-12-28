@@ -198,7 +198,10 @@ def line_units(line, how, lays):
     if how == "erddap" and re.search(r"stations not read", note) or how == "table" and "kept to its first" in note:
         return {"": Unit("not", n, note[:200], day)}
     if how in ("file", "table", "erddap"):
-        kept = "table without coordinates kept whole" in note
+        some = re.search(r"([\d,]+) of its ([\d,]+) records without a usable place kept", note)     # (stored.read_table)
+        if some and some[1] != some[2]:
+            return {"": Unit("not", n, note[:200], day)}
+        kept = "table without coordinates kept whole" in note or bool(some)
         return {"": Unit("read" if n or kept else "empty" if note else "none", n, note if kept else "", day)}
     got = line.get("layers") or ""
     if lays is None:

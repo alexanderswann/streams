@@ -250,6 +250,8 @@ def main():
                                ("raster", "not read (FetchError: x)", 0, "not"), ("raster", "no value inside the study area", 0, "empty"),
                                ("table", "", 5, "read"), ("table", "no record inside the study area", 0, "empty"),
                                ("table", "table without coordinates kept whole: 87 rows x 5 columns (Year)", 0, "read"),
+                               ("table", "48 of its 48 records without a usable place kept as a table; no record inside the study area", 0, "read"),
+                               ("table", "20,000 of its 48,000 records without a usable place kept as a table; ", 9, "not"),
                                ("table", "kept to its first 400,000 records of 1,042,002; ", 400000, "not"), ("table", "not read (FetchError: x)", 0, "not"),
                                ("erddap", "monthly means of 2 stations, 40 values", 2, "read"), ("erddap", "1 stations not read (a X); monthly", 2, "not")):
         got = S.line_units(dict(features=str(n), layers="", read="2026-12-20", note=note), how, None)[""]
