@@ -195,9 +195,9 @@ def line_units(line, how, lays):
         if note.startswith("one value"):                 # how a fill value nobody named looks: looked at first
             return {"": Unit("not", n, f"{note}: a fill value, unless looked at", day)}
         return {"": Unit("read" if n else "empty", n, "", day)}
-    if how == "erddap" and re.search(r"stations not read", note) or how == "table" and "kept to its first" in note:
+    if how == "erddap" and re.search(r"stations not read", note) or how in ("table", "ogc") and re.search("kept to its first|without a place", note):
         return {"": Unit("not", n, note[:200], day)}
-    if how in ("file", "table", "erddap"):
+    if how in ("file", "table", "ogc", "erddap"):
         some = re.search(r"([\d,]+) of its ([\d,]+) records without a usable place kept", note)     # (stored.read_table)
         if some and some[1] != some[2]:
             return {"": Unit("not", n, note[:200], day)}
@@ -361,9 +361,10 @@ class Data:
             return n, day if n else ""
         if where == "file":
             ps = sorted(glob.glob(f"{self.root}/{name.replace('{map}', area)}"))
-            k, _, v = c["only"].partition("=")                      # `only`: the records of one source, where a file holds several
+            # `only`: the records of one source, where a file holds several (field=value, or field~words the value holds)
+            k, eq, v = re.match(r"([^=~]*)([=~]?)(.*)", c["only"]).groups()
             got = [self._table(p, lambda q: by_field(q, k), k) if k else self._table(p, count_file) for p in ps]
-            n = sum(n.get(v, 0) if k else n for n, _d in got)
+            n = sum((sum(m for x, m in n.items() if (v in str(x) if eq == "~" else str(x) == v)) if k else n) for n, _d in got)
             return n, min(d for _n, d in got) if n else ""
         p = f"{self.root}/output/{area}/context/stock_{where}." + ("gpkg" if where == "list" else "csv")
         rows, day = self._table(p, stock_table)
@@ -466,7 +467,7 @@ def elsewhere(d, areas):
 
 
 def is_kind(r):
-    if r.get("how") in ("tiles", "colours", "file", "table", "raster", "erddap"):
+    if r.get("how") in ("tiles", "colours", "file", "table", "ogc", "raster", "erddap"):
         return r["how"]
     return "image" if re.search(r"(?i)/ImageServer/?$", r["url"]) else "layers"
 
@@ -477,7 +478,7 @@ def stored_proof(d, rid, maps, pf):
         kind = is_kind(r)
         by = "11g_stored.py"
         if kind != "layers":
-            unit = (norm(r["url"]), r["where"] if kind == "erddap" else r["layer"])      # (a table: as its service lists it)
+            unit = (norm(r["url"]), r["where"] if kind in ("ogc", "erddap") else r["layer"])      # (a table: as its service lists it)
             pf.kind[unit] = kind
             for a in maps:
                 ln = d.man.get(r["key"], {}).get(a)

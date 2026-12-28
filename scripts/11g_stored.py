@@ -189,8 +189,8 @@ def one(r):
         return cols, m, msg
     if r.get("how") == "raster":
         return rasters(r)
-    if r.get("how") in ("file", "table", "erddap"):
-        g, why = {"file": stored.read_file, "table": stored.read_table, "erddap": erddap.read}[r["how"]](r, (W, S, E, N))
+    if r.get("how") in ("file", "table", "ogc", "erddap"):
+        g, why = {"file": stored.read_file, "table": stored.read_table, "ogc": stored.read_ogc, "erddap": erddap.read}[r["how"]](r, (W, S, E, N))
         g = stored.without_people(g)
         n_feat = 0 if g is None else len(g)
         touched = 0

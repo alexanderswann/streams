@@ -9,7 +9,8 @@ lies along each reach:
   data/stored_layers.csv   id (the inventory's), key (file name), states ("US" = national), url, layer (blank = every
                            feature layer of the service), where, fields, note, how (blank: an ArcGIS layer or image
                            service; tiles, colours; file: a list or vector file; table: a table of a service, its number in
-                           `layer`; raster: grids published as files, rasterfiles.py; erddap: stations, erddap.py)
+                           `layer`; ogc: a collection of an OGC API; raster: grids
+                           published as files, rasterfiles.py; erddap: stations, erddap.py)
   MAP_OUT/context/stored/<key>.gpkg   the layer's features inside the study area (EPSG:4326), every attribute as served
   MAP_OUT/stored_reach.csv.gz         per reach (sid): <key>_n features within TOUCH_M of it, <key>_what the nearest one's
                                       name and year as its layer calls them
@@ -1242,6 +1243,70 @@ def read_table(row, bbox):
     g = _points(df, la, lo)
     g["_layer"] = str(info.get("name") or row["key"])[:40]
     return g, why
+
+
+# ---- collections of an OGC API (registry column `how` = ogc): USGS's Water Data API, pygeoapi and ldproxy servers ----
+OGC_PAGE = 5000
+OGC_IDS = 40             # ids of another collection's items asked for at once (longer addresses are refused)
+
+
+def read_ogc(row, bbox):
+    """The items of one collection inside bbox. `url`: .../collections/<name>; `where`: its query parameters
+    (parameter_code=00060&time=../2020-12-31); `fields`: the properties kept. `layer`: another collection of the server
+    whose items in the box say which are wanted, and the parameter that takes their ids:
+    "monitoring-locations?site_type_code=ST>monitoring_location_id" (USGS cancels a question for a box of field
+    measurements after a minute, and answers for 40 sites within a second, 2026-12-28). Every page is followed ("next")
+    until the server names no more; past MAX_FEATURES no more is asked, and the note says so."""
+    from urllib.parse import parse_qsl
+    base = re.sub(r"/items/?$", "", row["url"].strip().rstrip("/"))
+    want = ";".join(f.strip() for f in row["fields"].split(";") if f.strip())
+    by, _, takes = row["layer"].strip().partition(">")
+    inside = ",".join(f"{v:.4f}" for v in bbox)
+
+    def items(u, room, **q):
+        """(every item of a question, whether the server had more than `room`)."""
+        out, q = {}, dict(q, limit=OGC_PAGE, f="json")
+        while u:
+            js = netfetch.fetch("GET", u, headers={**UA, **netfetch.usgs_key(u)}, timeout=120, params=q,
+                                ok=lambda r: r.ok and "features" in r.json()).json()
+            page = js["features"]
+            out.update({f.get("id") or f"-{len(out) + i}": f for i, f in enumerate(page)})
+            u = next((l.get("href") for l in js.get("links") or [] if l.get("rel") == "next"), None) if page else None
+            q = None                                     # (USGS names a next page after the last one too: an empty one ends it)
+            if u and len(out) >= room:
+                return out, True
+        return out, False
+
+    def fetch():
+        ask = dict(parse_qsl(row["where"]), **({"properties": want.replace(";", ",")} if want else {}))
+        if not by:
+            got, more = items(f"{base}/items", MAX_FEATURES, bbox=inside, **ask)
+            return dict(more=more, features=list(got.values()))
+        name, _, q = by.partition("?")
+        ids, more = items(f"{base.rsplit('/', 1)[0]}/{name}/items", MAX_FEATURES, bbox=inside, **dict(parse_qsl(q)))
+        at, ids, got = {k: f.get("geometry") for k, f in ids.items()}, sorted(ids), {}
+        for k in range(0, len(ids), OGC_IDS):
+            if len(got) >= MAX_FEATURES:
+                more = True
+                break
+            some, m = items(f"{base}/items", MAX_FEATURES - len(got), **{takes: ",".join(ids[k:k + OGC_IDS])}, **ask)
+            got.update(some)
+            more |= m
+        fe = [f if f.get("geometry") else dict(f, geometry=at.get((f.get("properties") or {}).get(takes))) for f in got.values()]
+        return dict(more=more, features=fe)
+    try:
+        got = _kept(f"stored-ogc-{netfetch.key(base, by, row['where'], want, *bbox)}", fetch, row["key"])
+    except Exception as e:                                          # noqa: BLE001
+        return None, f"not read ({type(e).__name__}: {str(e)[:120]})"
+    fe = got["features"]
+    if not fe:
+        return gpd.GeoDataFrame({"_layer": []}, geometry=[], crs=4326), "no feature inside the study area"
+    g = _gdf([dict(f, properties=dict(f.get("properties") or {}, id_=f.get("id"))) for f in fe])
+    lost = int(g.geometry.isna().sum())
+    g = g[g.geometry.notna()].reset_index(drop=True)
+    g = g[[c for c in g.columns if c == "geometry" or not g[c].map(lambda v: isinstance(v, (list, dict))).any()]]
+    g["_layer"] = base.rsplit("/", 1)[-1][:40]
+    return g, (f"kept to its first {len(fe):,} records; " if got["more"] else "") + (f"{lost:,} records without a place left out; " if lost else "")
 
 
 # ---- files and station lists (registry column `how` = file): one download of the whole list, cut to the area here ----

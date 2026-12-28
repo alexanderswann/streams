@@ -253,6 +253,7 @@ def main():
                                ("table", "48 of its 48 records without a usable place kept as a table; no record inside the study area", 0, "read"),
                                ("table", "20,000 of its 48,000 records without a usable place kept as a table; ", 9, "not"),
                                ("table", "kept to its first 400,000 records of 1,042,002; ", 400000, "not"), ("table", "not read (FetchError: x)", 0, "not"),
+                               ("ogc", "", 7, "read"), ("ogc", "kept to its first 400,000 records; ", 400000, "not"), ("ogc", "3 records without a place left out; ", 7, "not"),
                                ("erddap", "monthly means of 2 stations, 40 values", 2, "read"), ("erddap", "1 stations not read (a X); monthly", 2, "not")):
         got = S.line_units(dict(features=str(n), layers="", read="2026-12-20", note=note), how, None)[""]
         assert got.state == want, (how, note, got)
@@ -324,6 +325,9 @@ def main():
         v, t = copies(["file", "src=ADF&G", "data/raw/{map}/_shared/falls.gpkg", "", "02f_known_falls.py"])
         assert v == "partial" and "m1 2" in t and "on m2" in t, (v, t)
         assert copies(["file", "src=OSM", "data/raw/{map}/_shared/falls.gpkg", "", "x.py"])[0] == "read"
+        assert copies(["file", "src~S", "data/raw/{map}/_shared/falls.gpkg", "", "x.py"])[0] == "read"
+        v, t = copies(["file", "src~DF&", "data/raw/{map}/_shared/falls.gpkg", "", "x.py"])
+        assert v == "partial" and "m1 2" in t, (v, t)
         assert copies(["file", "nothing=OSM", "data/raw/{map}/_shared/falls.gpkg", "", "x.py"])[0] == "not"
         # a lidar survey: the reaches measured on it, not the ones it was only picked for
         for m, n in (("m1", 120), ("m2", 0)):

@@ -299,3 +299,18 @@ US-b7984bcc,asked,,iNaturalist records by week,,11b_calendar.py
 US-e87bb39e,asked,,iNaturalist records by week,the observations themselves with their places: the reader takes the number a week in the map's box,11b_calendar.py
 CA-4f085cac,file,,output/{map}/*/soils_streams.csv,"rock outcrop, the units away from the reaches, and STATSGO's fill where SSURGO has no survey (the service does not hold it)",11g_soils.py
 NC-7fbc7012,file,,output/{map}/*/soils_streams.csv,"depth to rock, erodibility and pH, and the units away from the reaches",11g_soils.py
+AK-084b98d2,file,,data/raw/{map}/*/nhd_flowlines.gpkg,,02_download_vectors.py
+AK-084b98d2,file,,data/raw/{map}/_shared/flow/nhdplus_v2.gpkg,,akflow.py
+AK-6653f29d,file,src=ADF&G,data/raw/{map}/_shared/known_falls_points.gpkg,,agencyfalls.py
+AK-857318fa,file,Designation~ADF&G Anadromous Waters Catalog 2026,output/{map}/context/wild_trout_waters.gpkg,,troutdata.py
+AK-857318fa,file,Designation~ADF&G Anadromous Waters Catalog 2026,output/{map}/context/salmon_waters.gpkg,,troutdata.py
+AK-857318fa,file,src=ADF&G,data/raw/{map}/_shared/known_falls_points.gpkg,,agencyfalls.py
+AK-857318fa,file,,output/{map}/context/stored/ak_aa558919_7.gpkg,,11g_stored.py
+AK-857318fa,file,,output/{map}/context/stored/ak_aa558919_9.gpkg,,11g_stored.py
+AK-bbf736bb,file,,data/raw/{map}/_shared/flow/gauges_daily.csv.gz,,02b_download_flow.py
+AK-bbf736bb,copy,,usgs-temp-2*,,tempsites.py
+AK-bbf736bb,file,,output/{map}/context/stored/ak_bbf736bb_visits.gpkg,,11g_stored.py
+AK-ea7b9d37,lidar,,PC:AK_Kenai_2008*,,05f_falls.py
+AK-f50e8c50,copy,,aktemp-*,,tempsites.py
+AK-fd5d47e9,evidence,,GBIF record,,gbiffish.py
+AK-fd5d47e9,evidence,,iNaturalist (GBIF),,gbiffish.py
