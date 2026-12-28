@@ -20,13 +20,22 @@ if ! mkdir $LOCK 2>/dev/null; then
 fi
 echo $$ > $LOCK/pid
 trap 'rm -rf $LOCK' EXIT INT TERM
-freegb() { df -k "$X" | awk 'NR==2 {print int($4/1048576)}' }
+freegb() { df -k "$X" 2>/dev/null | awk 'NR==2 {print int($4/1048576)}' }
+# The drive can go away in the middle (unplugged, or its connection drops: 2026-12-28, 47 minutes into a copy, and the
+# run still ended with status 0). Then nothing more is tried and the run fails, with the words "NOT COMPLETE".
+gone() {
+  [[ -d $X && -n $(freegb) ]] && return 1
+  echo "NOT COMPLETE: the external drive went away $(date '+%F %T')"; return 0
+}
 (( $(freegb) >= MIN_FREE_GB )) || { echo "STOP: only $(freegb) GB free on the drive (need $MIN_FREE_GB)"; exit 1; }
 # Run one rsync at background priority; stop it if the drive runs low.
 guarded() {
   os_bg /usr/bin/rsync "$@" >> $LOG 2>&1 &
   local rp=$!
   while kill -0 $rp 2>/dev/null; do
+    if gone; then
+      kill $(pgrep -P $rp) $rp 2>/dev/null; exit 2
+    fi
     if (( $(freegb) < STOP_GB )); then
       echo "STOP: drive under $STOP_GB GB free $(date '+%F %T'); copy stopped, partly done" | tee -a $LOG
       local kids=$(pgrep -P $rp)
@@ -35,7 +44,9 @@ guarded() {
     fi
     sleep 3
   done
-  wait $rp
+  wait $rp; local rc=$?
+  gone && exit 2
+  return $rc
 }
 for p in $(pgrep -f 'python.* [0-9][0-9a-z_]*\.py'); do
   [[ $(os_cwd $p) == $T/scripts ]] && { echo "STOP: a project step runs"; exit 1; }
@@ -73,5 +84,8 @@ fi
 os_bg python3 -I $T/tools/overview/strip_appledouble.py "$X/project-copy" | tee -a $LOG
 os_bg python3 -I $T/tools/overview/strip_appledouble.py "$X/notes-copy" | tee -a $LOG
 echo "done $(date '+%F %T') project rc=$r1 notes rc=$r2 (rc 23 = some links skipped: expected on exFAT; 99 = stopped, drive low) free $(freegb) GB" | tee -a $LOG
+gone && exit 2
 [[ $r1 == 99 || $r2 == 99 ]] && exit 1
+# 23: some links skipped (exFAT holds none), all else copied; any other status is a copy that did not go through
+for r in $r1 $r2; do [[ $r == (0|23) ]] || { echo "NOT COMPLETE: a copy ended with status $r (see $LOG)"; exit 1; }; done
 exit 0
