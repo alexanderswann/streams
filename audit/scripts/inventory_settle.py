@@ -405,7 +405,8 @@ class Data:
             lo, hi = [min(x[i] for x in b) for i in (0, 1)], [max(x[i] for x in b) for i in (2, 3)]
             g = gpd.GeoSeries([box(*lo, *hi)], crs=crs)
             far = g.to_crs(4326).total_bounds[1] > 50           # Alaska: the lower 48's projection turns and stretches it there
-            w = (g if far else g.to_crs(5070)).buffer(3000).to_crs(4326).total_bounds
+            w = g.to_crs(3338 if far else 5070).buffer(3000).to_crs(4326).total_bounds     # (never in the file's own, which
+            # is degrees: 3,000 of them around Kenai asked the servers for the whole world, and 11 empty layers stood open)
             self.boxes[area] = ",".join(f"{v:.4f}" for v in w)
         return self.boxes[area]
 
@@ -687,7 +688,7 @@ def empty_check(d, unit, areas, pf, us):
         elif "error" in c:
             u.state, u.why = "not", f"0 features came, and the server gave no count when asked ({c['error'][:60]})"
         elif c["n"]:
-            u.state, u.why = "not", f"0 features kept, but the server counts {c['n']:,} in the box: they come without a shape"
+            u.state, u.why = "not", f"0 features kept, but the server counts {c['n']:,} in the box: our reader lost them (no shape, or its own fault)"
         else:
             u.state = "empty"
             pf.counted.add(unit)

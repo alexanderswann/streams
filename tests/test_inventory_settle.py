@@ -106,7 +106,7 @@ def main():
         v, t, _ = say(data(d, one, nil, services=LISTING, counts={f"{L3} box-m1": dict(n=0), f"{L3} box-m2": dict(n=0)}))
         assert v == "read" and "server's own count" in t, (v, t)
         v, t, _ = say(data(d, one, nil, services=LISTING, counts={f"{L3} box-m1": dict(n=9), f"{L3} box-m2": dict(n=0)}))
-        assert v == "not" and "without a shape" in t, (v, t)
+        assert v == "not" and "our reader lost them" in t, (v, t)
 
         # a row that names the whole service: the layer that was not taken keeps it partial; so does a table
         whole = row(url=f"{A}/Rivers/MapServer")
