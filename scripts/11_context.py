@@ -56,6 +56,7 @@ import troutspecies   # the trout species a record or a designated water names, 
 import publicland     # which PAD-US "restricted" holdings are open on foot (2026-11-24)
 import landnames    # which land holdings' names the maps print: never a private individual's (2026-11-24)
 import netfetch     # every download: timeouts, a breaker, and the last good copy when one fails (2026-11-22)
+from waternames import same_water   # when two names are one stream's
 import patchshare   # how much of a reach's drainage lies inside a patch or catchment polygon (2026-12-02)
 
 FIRE_SINCE = 2016
@@ -937,25 +938,6 @@ def creek_lines(s):
     lid = s.link_id.where(~s.in_lake.fillna(False).astype(bool))
     many = lid.notna() & lid.duplicated(keep=False)
     return line.where(~many, lid)
-
-KIND_WORDS = {"creek", "ck", "cr", "river", "r", "brook", "bk", "branch", "br", "run", "stream", "kill", "canyon", "cyn",
-              "wash", "the", "of", "to"}
-SHORT = {"n": "north", "s": "south", "e": "east", "w": "west", "m": "middle", "nb": "north", "sb": "south", "eb": "east",
-         "wb": "west", "mb": "middle", "nf": "north fork", "sf": "south fork", "ef": "east fork", "wf": "west fork",
-         "mf": "middle fork", "trib": "tributary", "unt": "tributary", "mt": "mount", "mtn": "mountain"}
-def water_words(n):
-    """A stream name's own words: not the ones that say what kind of stream it is, a state's site codes ("Guys Run,
-    10GUY-01T") or notes in brackets ("(rm 13.86 - modena)"); short forms written out ("Simpson Creek, NB")."""
-    n = re.sub(r"\(.*?\)|\[.*?\]", " ", ("" if pd.isna(n) else str(n)).lower().replace("'", ""))
-    n = " ".join(w for w in n.split() if not re.search(r"\d", w))
-    return sorted(set(" ".join(SHORT.get(w, w) for w in re.sub(r"[^a-z ]", " ", n).split()).split()) - KIND_WORDS)
-
-def same_water(a, b):
-    """True when two names are one stream's: the same own words in any order ("Bitch Creek, South" is South Bitch
-    Creek), or nearly the same letters ("Suga Creek"). "Camp Creek Trib" is not Camp Creek, nor "Little Toccoa Creek"
-    Toccoa Creek. False when either has no name."""
-    x, y = water_words(a), water_words(b)
-    return bool(x) and bool(y) and (x == y or difflib.SequenceMatcher(None, " ".join(x), " ".join(y)).ratio() >= 0.85)
 
 def trout_attrs(s, ev_=None):
     """Per reach: latest year trout were found (a survey or an iNaturalist sighting; trout_stocked, the latest year a

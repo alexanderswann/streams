@@ -1,0 +1,91 @@
+"""Stream names as the agencies and the map write them: when two names are one stream's (same_water; 11_context.py's and
+stocked.py's matching), and when a stocking report's water is a section a state maps (fit; troutdata.py's _section_of)."""
+import difflib, re
+import pandas as pd
+
+KIND_WORDS = {"creek", "ck", "cr", "river", "r", "brook", "bk", "branch", "br", "run", "stream", "kill", "canyon", "cyn",
+              "wash", "the", "of", "to"}
+SHORT = {"n": "north", "s": "south", "e": "east", "w": "west", "m": "middle", "nb": "north", "sb": "south", "eb": "east",
+         "wb": "west", "mb": "middle", "nf": "north fork", "sf": "south fork", "ef": "east fork", "wf": "west fork",
+         "mf": "middle fork", "trib": "tributary", "unt": "tributary", "mt": "mount", "mtn": "mountain"}
+def water_words(n):
+    """A stream name's own words: not the ones that say what kind of stream it is, a state's site codes ("Guys Run,
+    10GUY-01T") or notes in brackets ("(rm 13.86 - modena)"); short forms written out ("Simpson Creek, NB")."""
+    n = re.sub(r"\(.*?\)|\[.*?\]", " ", ("" if pd.isna(n) else str(n)).lower().replace("'", ""))
+    n = " ".join(w for w in n.split() if not re.search(r"\d", w))
+    return sorted(set(" ".join(SHORT.get(w, w) for w in re.sub(r"[^a-z ]", " ", n).split()).split()) - KIND_WORDS)
+
+
+def same_water(a, b):
+    """True when two names are one stream's: the same own words in any order ("Bitch Creek, South" is South Bitch
+    Creek), or nearly the same letters ("Suga Creek"). "Camp Creek Trib" is not Camp Creek, nor "Little Toccoa Creek"
+    Toccoa Creek. False when either has no name."""
+    x, y = water_words(a), water_words(b)
+    return bool(x) and bool(y) and (x == y or difflib.SequenceMatcher(None, " ".join(x), " ".join(y)).ratio() >= 0.85)
+
+
+# ---- a stocking report's water and a state's stocked section ----
+STREAM = {"creek", "river", "brook", "run", "branch", "fork", "stream", "kill", "prong"}
+_LONG = {**SHORT, "ck": "creek", "cr": "creek", "bk": "brook", "br": "branch", "r": "river", "rvr": "river", "rt": "route", "rte": "route",
+         "tw": "tailwater", "tailwaters": "tailwater", "rr": "rail", "railroad": "rail"}
+# words that tell no stretch from another (above and below only beside the place they go with: against())
+_NO_STRETCH = {"the", "of", "to", "and", "from", "at", "in", "on", "near", "a", "section", "sections", "area", "only", "stocking",
+               "stockings", "stocked", "double", "above", "below", "upstream", "downstream", "mile", "county", "park",
+               "proper", "youth", "event", "kids", "day", "children", "class", "for"} | STREAM
+_PHRASES = ((r"c\s*&(?:amp;)?\s*r\b|catch[\s-]*(?:and|&)[\s-]*release", "catchrelease"), (r"\bdh\b|delayed[\s-]*harvest", "delayedharvest"),
+            (r"\bspec(?:ial)?\.?\s+reg(?:ulation)?s?\b\.?", "specialreg"), (r"\bt\.\s*w\.?", "tw"), (r"\b([nsew])\.\s*f\.", r"\1f"),
+            (r"\b([a-z])\.\s*([a-z])\.(?=\s+[a-z]{3})", r"\1\2"),       # "R. D. Bailey Tailwaters"
+            (r"\bgold\s+rush\b", " "))                               # West Virginia's stocking event, no water's name
+KINDS = {"catchrelease", "delayedharvest", "specialreg"}      # a stretch by its rules, in brackets or not ("Chattooga DH")
+
+
+def words(text):
+    """A text's words in order, lower case, short forms written out ("S. Fork": south, fork; "C&R": catchrelease)."""
+    t = ("" if pd.isna(text) else str(text)).lower().replace("'", "").replace("’", "")
+    for a, b in _PHRASES:
+        t = re.sub(a, b, t)
+    return [w for x in re.sub(r"[^a-z0-9 ]", " ", t).split() for w in _LONG.get(x, x).split()]
+
+
+def split(name):
+    """(the words of a water's name in order, the words of its brackets)."""
+    n = "" if pd.isna(name) else str(name)
+    return [w for w in words(re.sub(r"\(.*?(?:\)|$)", " ", n)) if w not in ("the", "of")], words(" ".join(re.findall(r"\((.*?)(?:\)|$)", n)))
+
+
+def fit(report, listed):
+    """How a stocking report's name of a water and a state's name of a stocked section go together: (rank, the report's
+    words for the stretch, the section's), None for two waters. Rank 0: one name ("Rock Castle Creek", "Rockcastle
+    Creek"); 1: one name goes on where the other ends ("Pedlar River Upper", "Peak Creek-Town of Pulaski"); 2: nearly the
+    same letters ("Howard Creek", "Howards Creek"); 3: the section's name says which creek of that name it is ("Laurel
+    Creek of Cherry River", "Piney River, SF") and the report doesn't. A report that names the creek it means ("Laurel
+    Creek Cherry River") is not another Laurel Creek."""
+    (a, x), (b, y) = split(report), split(listed)
+    if not a or not b:
+        return None
+    own = lambda n: sorted(set(n) - KIND_WORDS)
+    if own(a) and own(a) == own(b) or "".join(a) == "".join(b):
+        return 0, x, y
+    dam = lambda n, z: set(n + z) - {"lake", "reservoir", "dam"}          # "Summersville Tailwaters", "Summersville Lake (Tailwaters)"
+    if not set(a + b) & STREAM and len(dam(a, x)) > 1 and dam(a, x) == dam(b, y):
+        return 0, x, y
+    k = next((i for i, (u, v) in enumerate(zip(a, b)) if u != v), min(len(a), len(b)))
+    while k and a[k - 1] not in STREAM:       # the name both begin with, to its stream word
+        k -= 1
+    if k > 1:
+        more = a[k:] + b[k:]
+        if not set(more) & STREAM or y and set(y) <= set(a[k:]) or x and set(x) <= set(b[k:]):
+            return 1, x + a[k:], y + b[k:]       # (or the one's brackets say what the other's name goes on with)
+        return None if set(a[k:]) & STREAM else (3, x + a[k:], y + b[k:])
+    big = lambda n: re.sub(r"(?i)^\s*big\s+(?=\w+\s+\w)", "", str(n))        # "Big Stoney Creek", the map's Stony Creek
+    return (2, x, y) if same_water(report, listed) or same_water(big(report), big(listed)) else None
+
+
+def stretch(ws, skip=()):
+    """The words that tell a stretch of a water from another ("upper", "natural", "chimneys", "623")."""
+    return {w[:-1] if len(w) > 4 and w.endswith("s") else w for w in ws} - _NO_STRETCH - set(skip)
+
+
+def against(a, b):
+    """Two stretches on two sides: "Below Powerhouse" and "above Powerhouse", "Upper" and "Lower"."""
+    return any(u in a and v in b or v in a and u in b for u, v in (("above", "below"), ("upper", "lower")))

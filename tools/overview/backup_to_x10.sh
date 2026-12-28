@@ -33,7 +33,7 @@ guarded() {
       kill $rp $kids 2>/dev/null; sleep 2; kill $(pgrep -f "rsync.*${X}/" ) 2>/dev/null
       wait $rp; return 99
     fi
-    sleep 20
+    sleep 3
   done
   wait $rp
 }
@@ -43,13 +43,35 @@ done
 mkdir -p $X/logs
 LOG="$X/logs/backup_$(date +%Y%m%d-%H%M).log"
 echo "start $(date '+%F %T')" | tee $LOG
-guarded -rt --modify-window=1 --delete --delete-excluded \
-  --exclude '/baselines/' --exclude '/.venv/' --exclude '__pycache__/' --exclude '/numba/' --exclude '.DS_Store' \
-  $T/ "$X/project-copy/"; r1=$?
-r2=skipped; (( r1 == 99 )) || { guarded -rt --modify-window=1 "$NOTES" "$X/notes-copy/"; r2=$?; }
+# What exists only on this Mac goes first: the notes, then the project without the two parts that can be fetched or built
+# again and hold most of its size (data/raw's downloads, output's stored layers: 170 of 220 GB on 2026-12-28), and
+# without the clones and test folders in local/ (they look like 550 GB, APFS shares them with the project). Those two
+# parts follow, each only where its growth fits. No --delete-excluded: a part left out keeps its older copy.
+COMMON=(-rt --modify-window=1 --exclude __pycache__/ --exclude .DS_Store)
+guarded $COMMON "$NOTES" "$X/notes-copy/"; r2=$?
+r1=skipped
+if (( r2 != 99 )); then
+  guarded $COMMON --delete --exclude '/baselines/' --exclude '/.venv/' --exclude '/numba/' --exclude '/local/fishing-*/' \
+    --exclude '/data/raw/' --exclude '/output/*/context/stored/' $T/ "$X/project-copy/"; r1=$?
+fi
+mb() { du -sm "$@" 2>/dev/null | awk '{s+=$1} END {print int(s)}' }
+part() {    # name, folder in the project: copied whole when what it adds leaves MIN_FREE_GB / 2 on the drive
+  local from=$T/$1 to="$X/project-copy/$1" grow
+  [[ -d $from ]] || return 0
+  grow=$(( ($(mb $from) - $(mb "$to")) / 1024 )); (( grow < 0 )) && grow=0
+  if (( $(freegb) - grow < MIN_FREE_GB / 2 )); then
+    echo "left out: $1 would add $grow GB, $(freegb) GB free (it can be fetched or built again; its older copy stays)" | tee -a $LOG
+    return 0
+  fi
+  mkdir -p "$to"; guarded $COMMON --delete $from/ "$to/"
+}
+if (( r1 != 99 && r2 != 99 )); then
+  part data/raw
+  for d in $T/output/*/context/stored(N/); do part ${d#$T/}; done
+fi
 # macOS writes a 4 KB "._" file beside each copied file on exFAT, and each takes a 1 MB block (243 GB by 2026-12-14).
 os_bg python3 -I $T/tools/overview/strip_appledouble.py "$X/project-copy" | tee -a $LOG
 os_bg python3 -I $T/tools/overview/strip_appledouble.py "$X/notes-copy" | tee -a $LOG
 echo "done $(date '+%F %T') project rc=$r1 notes rc=$r2 (rc 23 = some links skipped: expected on exFAT; 99 = stopped, drive low) free $(freegb) GB" | tee -a $LOG
-(( r1 == 99 )) && exit 1
+[[ $r1 == 99 || $r2 == 99 ]] && exit 1
 exit 0
