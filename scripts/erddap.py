@@ -75,7 +75,8 @@ def fetch(row, bbox):
             continue
         out.append(dict(id=r.datasetID, title=r.title, institution=r.institution, lon=r.minLongitude, lat=r.minLatitude, units=vs, months=rows))
         time.sleep(PAUSE_S)
-    return dict(stations=out, fails=fails)
+    got = dict(stations=out, fails=fails)
+    return netfetch.Partial(got, f"{len(fails)} stations") if fails else got      # (used now, never kept as the good copy)
 
 
 def read(row, bbox):

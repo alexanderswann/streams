@@ -243,6 +243,39 @@ def main():
         assert R.page_key("https://data.wa.gov/d/aaaa-bbbb") == R.page_key(view) != R.page_key("https://data.wa.gov/d/aaaa-cccc")
         assert R.page_key("https://x.gov/a?id=1&f=json") != R.page_key("https://x.gov/a?id=2")
 
+    # ---- rasters read as files, a service's tables, ERDDAP stations (2026-12-28): the manifest proves them, files.csv says
+    #      that what was read is the row's own source
+    for how, note, n, want in (("raster", "", 9, "read"), ("raster", "", 0, "empty"), ("raster", "1 of 12 rasters not read (a: OSError)", 9, "not"),
+                               ("raster", "only the first band of 4", 9, "not"), ("raster", "one value, 0, on 95 of 96 points", 96, "not"),
+                               ("raster", "not read (FetchError: x)", 0, "not"), ("raster", "no value inside the study area", 0, "empty"),
+                               ("table", "", 5, "read"), ("table", "no record inside the study area", 0, "empty"),
+                               ("table", "table without coordinates kept whole: 87 rows x 5 columns (Year)", 0, "read"),
+                               ("table", "kept to its first 400,000 records of 1,042,002; ", 400000, "not"), ("table", "not read (FetchError: x)", 0, "not"),
+                               ("erddap", "monthly means of 2 stations, 40 values", 2, "read"), ("erddap", "1 stations not read (a X); monthly", 2, "not")):
+        got = S.line_units(dict(features=str(n), layers="", read="2026-12-20", note=note), how, None)[""]
+        assert got.state == want, (how, note, got)
+    with tempfile.TemporaryDirectory() as d:
+        z = "https://x.gov/data/swe.zip"
+        looked = [["XX-1", "read", "the archive its page links", "", "2026-12-28"]]
+        rr = [["k1", "XX-1", "snow", "XX", z, r"swe_\d+", "raster", "", ""]]
+        two = [line_of("m1", 9), line_of("m2", 8)]
+        page = row(url="https://portal.x.gov/snow")
+        v, t, _ = say(data(d, rr, two, files=looked), page)
+        assert v == "read" and "reaches with a value" in t, (v, t)
+        assert say(data(d, rr, two), page)[0] == "unknown"                                  # nobody said the file is the page's
+        v, t, _ = say(data(d, rr, two[:1], files=looked), page)
+        assert v == "partial" and "m2" in t, (v, t)                                         # one map's only
+        v, t, _ = say(data(d, rr, [two[0], line_of("m2", 8, "one value, 0, on 8 of 8 points")], files=looked), page)
+        assert v == "partial" and "one value, 0" in t, (v, t)
+        # a service's table, read as a table: the unit its service lists
+        svc = f"{A}/Rivers/MapServer"
+        lst = {svc: dict(layers=[[3, "Rivers", "Feature Layer", False]], tables=[[7, "Species"]])}
+        both = [reg("k1", "XX-1", svc), reg("k2", "XX-1", svc, "7", "table")]
+        man = [line_of(m, 4, layers="Rivers") for m in MAPS]
+        v, t, _ = say(data(d, both[:1], man, services=lst), row(url=svc))
+        assert v == "partial" and "Species" in t, (v, t)
+        v, t, _ = say(data(d, both, man + [line_of(m, 12, key="k2") for m in MAPS], services=lst), row(url=svc))
+        assert v == "read", (v, t)
     # ---- copies.csv: the row's source under its reader's own name for it, in a map's own files
     with tempfile.TemporaryDirectory() as d:
         def copies(*lines):
@@ -281,6 +314,15 @@ def main():
         v, t = copies(["file", "", "data/raw/{map}/_shared/r.csv.gz", "", "x.py"])
         assert v == "partial" and "m1 2" in t and "on m2" in t, (v, t)
         assert copies(["catalogue", "", "cat.csv#w", "", "x.py"])[0] == "read" and copies(["catalogue", "", "cat.csv#p", "", "x.py"])[0] == "not"
+        # `only` on a file: the records of one source, where a step merges several into one
+        import geopandas as gpd
+        from shapely.geometry import Point
+        for m, srcs in (("m1", ["ADF&G", "ADF&G", "OSM"]), ("m2", ["OSM"])):
+            gpd.GeoDataFrame(dict(src=srcs), geometry=[Point(0, i) for i in range(len(srcs))], crs=4326).to_file(f"{d}/data/raw/{m}/_shared/falls.gpkg", driver="GPKG")
+        v, t = copies(["file", "src=ADF&G", "data/raw/{map}/_shared/falls.gpkg", "", "02f_known_falls.py"])
+        assert v == "partial" and "m1 2" in t and "on m2" in t, (v, t)
+        assert copies(["file", "src=OSM", "data/raw/{map}/_shared/falls.gpkg", "", "x.py"])[0] == "read"
+        assert copies(["file", "nothing=OSM", "data/raw/{map}/_shared/falls.gpkg", "", "x.py"])[0] == "not"
         # a lidar survey: the reaches measured on it, not the ones it was only picked for
         for m, n in (("m1", 120), ("m2", 0)):
             os.makedirs(f"{d}/data/derived/{m}/_shared", exist_ok=True)

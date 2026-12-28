@@ -116,9 +116,12 @@ def rasters(r):
     """A how=raster row (rasterfiles.py): its grids' values at the reaches' midpoints, kept like a layer. One grid: its
     value is <key>_v. Several: <key>_v is their mean, and each one's values stand in context/stored/<key>_values.csv.gz."""
     cols, note, names = {}, "", []
+
+    def fetch():
+        d = rasterfiles.sample(r, mid_ll, (W, S, E, N), stored.UA)
+        return netfetch.Partial(d, d["note"]) if "rasters not read" in d["note"] else d
     try:
-        d = stored._kept(f"stored-raster-{netfetch.key(r['url'], r['layer'], r['where'], r['fields'], _points_key())}",
-                         lambda: rasterfiles.sample(r, mid_ll, (W, S, E, N), stored.UA), r["key"])
+        d = stored._kept(f"stored-raster-{netfetch.key(r['url'], r['layer'], r['where'], r['fields'], _points_key())}", fetch, r["key"])
         names, note = d["names"], d["note"]
         v = np.array([[np.nan if x is None else x for x in c] for c in d["values"]], dtype=float).T
     except Exception as e:                       # noqa: BLE001 (noted, never the end of the step)

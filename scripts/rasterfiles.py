@@ -14,9 +14,12 @@ their own). Registry rows of data/stored_layers.csv with how=raster (11g_stored.
           with several variables (netCDF): the variable's name after "::"
   where   "mosaic": the files are neighbouring tiles of one raster, one value a point; blank: each file is a grid of its own
   fields  for a file of many bands: "mean" (over all of them: days of a year) or "all" (each its own column); blank =
-          the first band, and the note says so where there are more
+          the first band, and the note says so where there are more. "nodata=0" (after a ";"): a fill value the file
+          itself doesn't name
 
-Values are taken from the cell a point lies in; NaN where the raster has no data or doesn't reach. A host that refuses
+Values are taken from the cell a point lies in. A cell outside the data is NaN, never 0: the file's own NoData, the
+one the row names, and the numbers no grid measures (FILLS) where the file names none; a point off the raster too. One
+value on nearly every point is said in the note (one_value): it is how a fill that nobody named shows. A host that refuses
 Claude's agents by name is not read (netfetch.check_refused; GDAL's requests don't pass netfetch.py by themselves).
 """
 import os, re, io, struct, zlib, zipfile, tempfile, itertools, contextlib
@@ -26,8 +29,10 @@ import netfetch
 BIG = 400_000_000        # a zip member bigger than this (unpacked) isn't written out: read in place through GDAL
 WINDOW = 40_000_000      # cells read at once: points close together in one window, else block by block
 RASTER = re.compile(r"(?i)\.(tif|tiff|nc|asc|txt|img|vrt|grd|bil|flt|adf)$")
+FILLS = (-9999.0, -99999.0, -32768.0, -2147483648.0, 1e20)     # (and anything past +-1e30) taken as no data in a file that names none
+SAME = 0.95              # one value on this share of the points that have one is said in the note
 GDAL = dict(GDAL_HTTP_USERAGENT="stream-analysis/0.1 (personal GIS project)", GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR",
-            CPL_VSIL_CURL_ALLOWED_EXTENSIONS="", GDAL_HTTP_TIMEOUT="300")
+            GDAL_HTTP_TIMEOUT="300")
 
 
 # ---- the addresses ----
@@ -183,11 +188,36 @@ def files(row, bbox, ua):
 
 
 # ---- values ----
+def _mean(a):
+    """Over the first axis, of the values there are; NaN where there is none."""
+    n = np.isfinite(a).sum(axis=0)
+    return np.where(n > 0, np.nansum(a, axis=0) / np.maximum(n, 1), np.nan)
+
+
+def options(fields):
+    """("mean", "all" or "", the NoData value named or None) of a row's `fields`."""
+    said = [x.strip().lower() for x in str(fields).split(";") if x.strip()]
+    fill = next((float(x.split("=")[1]) for x in said if x.startswith("nodata=")), None)
+    return next((x for x in said if x in ("mean", "all")), ""), fill
+
+
+def one_value(cols, share=SAME):
+    """What a fill value nobody named looks like: "0 on 98% of the points" where one number stands on nearly all of them."""
+    for c in cols:
+        v = np.asarray(c, dtype=float)
+        v = v[np.isfinite(v)]
+        if len(v) >= 20:
+            x, n = np.unique(v, return_counts=True)
+            if n.max() >= share * len(v):
+                return f"one value, {x[n.argmax()]:g}, on {n.max():,} of {len(v):,} points"
+    return ""
+
+
 def _bands(src, mode):
     return [1] if mode not in ("mean", "all") else list(range(1, src.count + 1))
 
 
-def values(src, pts, mode=""):
+def values(src, pts, mode="", nodata=None):
     """An open raster's values at (lon, lat) points: an array points x columns (1, or a column a band with mode "all")."""
     import rasterio
     from rasterio.windows import Window
@@ -219,12 +249,14 @@ def values(src, pts, mode=""):
         v = np.ma.filled(a[:, r[which] - win.row_off, c[which] - win.col_off].astype("float64"), np.nan)      # bands x points
         sc = np.array([src.scales[b - 1] for b in bands])[:, None]
         of = np.array([src.offsets[b - 1] for b in bands])[:, None]
+        for x in ([nodata] if nodata is not None else []) + (list(FILLS) if src.nodata is None else []):
+            v[v == x] = np.nan
+        v[np.abs(v) > 1e30] = np.nan
         v = v * sc + of
         if mode == "all":
             out[which] = v.T
         else:
-            n = np.isfinite(v).sum(axis=0)
-            out[which, 0] = np.where(n > 0, np.nansum(v, axis=0) / np.maximum(n, 1), np.nan)
+            out[which, 0] = _mean(v)
 
     r0, r1, c0, c1 = r[idx].min(), r[idx].max() + 1, c[idx].min(), c[idx].max() + 1
     if (r1 - r0) * (c1 - c0) * len(bands) <= WINDOW:
@@ -249,7 +281,7 @@ def values(src, pts, mode=""):
 def sample(row, pts, bbox, ua):
     """{"names": [column], "values": [[a value or None a point] a column], "note": what was left out} of a how=raster row."""
     import rasterio
-    mosaic, mode = row.get("where", "").strip().lower() == "mosaic", row.get("fields", "").strip().lower()
+    mosaic, (mode, nodata) = row.get("where", "").strip().lower() == "mosaic", options(row.get("fields", ""))
     names, cols, seen, more, fails = [], [], 0, 0, []
     total = np.full((len(pts), 1), np.nan)
     it = files(row, bbox, ua)
@@ -267,7 +299,7 @@ def sample(row, pts, bbox, ua):
                     with rasterio.open(q) as src:
                         if src.count == 0 and src.subdatasets:
                             raise ValueError(f"several variables, none named: {', '.join(s.rsplit(':', 1)[-1] for s in src.subdatasets[:6])}")
-                        v = values(src, pts, mode)
+                        v = values(src, pts, mode, nodata)
                         more = max(more, src.count if mode not in ("mean", "all") else 0)
             except Exception as e:                       # noqa: BLE001 (one damaged file is named, the rest are read)
                 fails.append(f"{nm}: {type(e).__name__} {str(e)[:80]}")
@@ -286,6 +318,7 @@ def sample(row, pts, bbox, ua):
         raise netfetch.FetchError(f"no raster of it could be read: {fails[0]}")
     note = (f"{len(fails)} of {seen} rasters not read ({'; '.join(fails[:3])}); " if fails else "") + \
            (f"only the first band of {more}; " if more > 1 else "")
+    note += one_value(cols if len(cols) == 1 else [_mean(np.array(cols, dtype=float))]) if cols else ""
     dup = {}
     for k, n in enumerate(names):                        # (two members of one name in different folders)
         dup[n] = dup.get(n, 0) + 1

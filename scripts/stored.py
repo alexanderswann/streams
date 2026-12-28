@@ -7,7 +7,9 @@ the service address, an optional layer number, filter and fields) for the study 
 lies along each reach:
 
   data/stored_layers.csv   id (the inventory's), key (file name), states ("US" = national), url, layer (blank = every
-                           feature layer of the service), where, fields, note
+                           feature layer of the service), where, fields, note, how (blank: an ArcGIS layer or image
+                           service; tiles, colours; file: a list or vector file; table: a table of a service, its number in
+                           `layer`; raster: grids published as files, rasterfiles.py; erddap: stations, erddap.py)
   MAP_OUT/context/stored/<key>.gpkg   the layer's features inside the study area (EPSG:4326), every attribute as served
   MAP_OUT/stored_reach.csv.gz         per reach (sid): <key>_n features within TOUCH_M of it, <key>_what the nearest one's
                                       name and year as its layer calls them

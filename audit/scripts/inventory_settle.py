@@ -148,6 +148,20 @@ def count_file(p):
     return n, day_of(p)
 
 
+def by_field(p, col):
+    """({a value of the column: records}, day) of a file count_file() counts whole: GeoPackage or CSV."""
+    if p.endswith(".gpkg"):
+        c = sqlite3.connect(f"file:{p}?mode=ro&immutable=1", uri=True)
+        out = collections.Counter()
+        for t, in c.execute("select table_name from gpkg_contents").fetchall():
+            if col in [x[1] for x in c.execute(f'pragma table_info("{t}")')]:
+                out.update(dict(c.execute(f'select "{col}", count(*) from "{t}" group by 1')))
+        c.close()
+        return out, day_of(p)
+    with gzip.open(p, "rt", newline="", encoding="utf-8") if p.endswith(".gz") else open(p, newline="", encoding="utf-8", errors="replace") as f:
+        return collections.Counter(r.get(col) for r in csv.DictReader(f)), day_of(p)
+
+
 def leaves(listing):
     """The layers of a service that hold data themselves: [(id, name, type)]."""
     return [(str(i), nm, tp) for i, nm, tp, holds in listing.get("layers", []) if not holds and tp != "Group Layer"]
@@ -175,7 +189,15 @@ def line_units(line, how, lays):
         if re.search(r"not decoded|^\d+$|Error", note):
             return {"": Unit("not", n, f"part of it failed: {note}", day)}
         return {"": Unit("read" if n else "empty", n, "", day)}
-    if how == "file":
+    if how == "raster":                                 # (rasterfiles.py: some of its grids not read, or of its bands)
+        if re.search(r"rasters not read|only the first band of|Error", note):
+            return {"": Unit("not", n, f"part of it not read: {note}"[:200], day)}
+        if note.startswith("one value"):                 # how a fill value nobody named looks: looked at first
+            return {"": Unit("not", n, f"{note}: a fill value, unless looked at", day)}
+        return {"": Unit("read" if n else "empty", n, "", day)}
+    if how == "erddap" and re.search(r"stations not read", note) or how == "table" and "kept to its first" in note:
+        return {"": Unit("not", n, note[:200], day)}
+    if how in ("file", "table", "erddap"):
         kept = "table without coordinates kept whole" in note
         return {"": Unit("read" if n or kept else "empty" if note else "none", n, note if kept else "", day)}
     got = line.get("layers") or ""
@@ -336,8 +358,9 @@ class Data:
             return n, day if n else ""
         if where == "file":
             ps = sorted(glob.glob(f"{self.root}/{name.replace('{map}', area)}"))
-            got = [self._table(p, count_file) for p in ps]
-            n = sum(n for n, _d in got)
+            k, _, v = c["only"].partition("=")                      # `only`: the records of one source, where a file holds several
+            got = [self._table(p, lambda q: by_field(q, k), k) if k else self._table(p, count_file) for p in ps]
+            n = sum(n.get(v, 0) if k else n for n, _d in got)
             return n, min(d for _n, d in got) if n else ""
         p = f"{self.root}/output/{area}/context/stock_{where}." + ("gpkg" if where == "list" else "csv")
         rows, day = self._table(p, stock_table)
@@ -440,7 +463,7 @@ def elsewhere(d, areas):
 
 
 def is_kind(r):
-    if r.get("how") in ("tiles", "colours", "file"):
+    if r.get("how") in ("tiles", "colours", "file", "table", "raster", "erddap"):
         return r["how"]
     return "image" if re.search(r"(?i)/ImageServer/?$", r["url"]) else "layers"
 
@@ -451,7 +474,7 @@ def stored_proof(d, rid, maps, pf):
         kind = is_kind(r)
         by = "11g_stored.py"
         if kind != "layers":
-            unit = (norm(r["url"]), r["layer"])
+            unit = (norm(r["url"]), r["where"] if kind == "erddap" else r["layer"])      # (a table: as its service lists it)
             pf.kind[unit] = kind
             for a in maps:
                 ln = d.man.get(r["key"], {}).get(a)
@@ -1033,7 +1056,7 @@ def proof_words(d, row, maps, pf, units, days, by, how, under):
             whole |= pf.by[unit] == {"species_collect.py"}
     keys = [r["key"] for r in regs]
     who = " and ".join(sorted(by)) or "11g_stored.py"
-    what = "reaches with a value" if kinds and kinds <= {"tiles", "image", "colours"} else "features"
+    what = "reaches with a value" if kinds and kinds <= {"tiles", "image", "colours", "raster"} else "features"
     s = f"read and stored by {who}"
     if keys:
         s += f" ({'key' if len(keys) == 1 else f'{len(keys)} keys'} {', '.join(keys[:3])}{' ...' if len(keys) > 3 else ''})"
