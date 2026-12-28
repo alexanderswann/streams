@@ -14,7 +14,10 @@ be). For every listed stretch of a stream:
                      daily schedule, ... 2026-12-03), the marked reaches' stocked note names the report's latest year:
                      its dates reached the map, not only another list's mark
 Lake and reservoir reaches are left out (the stocked score is for streams). Misses are listed with the miles of the
-stream's reaches (imperial). The check fails where a map's misses pass
+stream's reaches (imperial). A report's water that could
+not be told apart or found in its place (stock_list's why, but for those outside the map: two creeks of the name in its county,
+2026-12-28) is counted (not_told) and named apart: it is no miss of the map's, but a stocking no reach shows. The check
+fails where a map's misses pass
 MAX_MISS of its listed stretches named on it, for marking or for species.
 
     .venv/bin/python audit/scripts/stocking_recall.py [area ...]      (TABLES_DIR / BROOT's output/: the build's tables)
@@ -67,7 +70,7 @@ def md(df):
     return "\n".join(out)
 
 
-rows, misses = [], []
+rows, misses, left = [], [], []
 areas = sys.argv[1:] or list(NAMES)
 for a in areas:
     t = tables(a)
@@ -107,6 +110,10 @@ for a in areas:
     lst = lst.to_crs(crs)
     lst["k"] = lst.water.map(key)
     named_anywhere = set(d.k[d["name"].notna()])
+    why = lst["why"].fillna("") if "why" in lst else pd.Series("", index=lst.index)
+    lst["left"] = [w_ if w_ and w_ not in ("outside the map", "no creek of that name in the part of its place on this map") and (g_ is None or g_.is_empty) else "" for w_, g_ in zip(why, lst.geometry)]
+    left += [dict(map=a, state=x.state, source=x.source, water=x.water, where=x.where, why=x.left, name_on_map=x.k in named_anywhere)
+             for x in lst[lst.left.ne("")].itertuples()]
     for (st, src), g in lst.groupby(["state", "source"]):
         n_list = n_named = n_marked = n_sp = n_sp_ok = n_unplaced = n_dated = 0
         per_water = "(per water" in src          # an agency's per-water stocking report: its stockings' dates
@@ -142,7 +149,7 @@ for a in areas:
                                    mi=round(on.mi.sum(), 1), undated=undated,
                                    stock_note=" | ".join(sorted(set(on.stock_note.dropna().astype(str))))[:300] if undated else ""))
         rows.append(dict(map=a, state=st, source=src, year=int(g.year.max()) if g.year.notna().any() else "", listed=n_list,
-                         not_placed=n_unplaced, named_on_map=n_named, marked=n_marked,
+                         not_placed=n_unplaced, not_told=int(g.left.ne("").sum()), named_on_map=n_named, marked=n_marked,
                          marked_pct=round(100 * n_marked / n_named, 1) if n_named else np.nan,
                          species_checked=n_sp, species_ok=n_sp_ok,
                          species_pct=round(100 * n_sp_ok / n_sp, 1) if n_sp else np.nan,
@@ -166,10 +173,15 @@ with open(f"{TABLES}/stocking_recall.md", "w") as f:
     f.write("# Stocking recall\n\n" + md(t_) + "\n\n")
     if len(m_):
         f.write("## Misses (miles of the stream's reaches near the stretch)\n\n" + md(m_) + "\n")
+    if left:
+        f.write("\n## Listed waters no line was found for in their place\n\n" + md(pd.DataFrame(left)) + "\n")
 pd.set_option("display.width", 250)
 print(t_.to_string(index=False))
 if len(m_):
     print(f"\n{len(m_)} misses ({m_.mi.sum():.0f} mi); first ones:")
     print(m_.head(15).to_string(index=False))
+if left:
+    print(f"\n{len(left)} listed waters no line was found for in their place (not outside the map):")
+    print(pd.DataFrame(left).to_string(index=False))
 print("\nFAIL:\n  " + "\n  ".join(fail) if fail else "\nPASS")
 sys.exit(1 if fail else 0)

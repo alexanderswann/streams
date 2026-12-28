@@ -150,14 +150,15 @@ def _post(url, **params):
     raise netfetch.FetchError(f"no answer from {url}")
 
 
-def fetch(key, url, where="1=1", fields="*"):
-    """Every feature of an ArcGIS layer in the study area, in the area's CRS. Asks for the ids first and then the
+def fetch(key, url, where="1=1", fields="*", whole=False):
+    """Every feature of an ArcGIS layer in the study area, in the area's CRS (whole: all the layer's). Asks for the ids first and then the
     features by id, which also works on the servers that refuse paging (Vermont's)."""
     os.makedirs(CACHE, exist_ok=True)
     p = f"{CACHE}/trout_{key}.geojson"
     def refresh():     # written only when every part came (an earlier download stays when it fails)
-        ids = _post(f"{url}/query", where=where, geometry=f"{_W},{_S},{_E},{_N}", geometryType="esriGeometryEnvelope",
-                    inSR=4326, spatialRel="esriSpatialRelIntersects", returnIdsOnly="true", f="json").json().get("objectIds") or []
+        box_ = {} if whole else dict(geometry=f"{_W},{_S},{_E},{_N}", geometryType="esriGeometryEnvelope", inSR=4326,
+                                     spatialRel="esriSpatialRelIntersects")
+        ids = _post(f"{url}/query", where=where, **box_, returnIdsOnly="true", f="json").json().get("objectIds") or []
         feats = []
         for i in range(0, len(ids), 150):
             # (plain x, y: a layer with z or m values, PA DEP's Chapter 93 streams, would give 4 numbers a point)
@@ -179,7 +180,7 @@ def fetch(key, url, where="1=1", fields="*"):
         return _EMPTY
     g = valid_polygons(g.set_crs(CRS, allow_override=True))
     g = g[g.geometry.notna() & ~g.geometry.is_empty]
-    return g[g.intersects(_area_u)].reset_index(drop=True)
+    return g.reset_index(drop=True) if whole else g[g.intersects(_area_u)].reset_index(drop=True)
 
 
 def _mid(g):
@@ -283,7 +284,8 @@ def _spp_named(text):
 
 
 def _tkey(n):
-    """A town's or county's name as a key: "Mt. Tabor town" and "Mount Tabor" alike."""
+    """A town's or county's name as a key: "Mt. Tabor town" and "Mount Tabor", "City of Salem" and "Salem" alike."""
+    n = re.sub(r"(?i)^\s*(?:city|town|county)\s+of\s+", "", str(n))
     n = re.sub(r"(?i)\b(?:town(?:ship)?|city|village|borough|county|cdp|gore|grant|plantation)\b", "", str(n))
     n = re.sub(r"(?i)\bmt\.?\s", "mount ", n)
     n = re.sub(r"(?i)\bst\.?\s", "saint ", n)
@@ -312,42 +314,219 @@ def _places(state):
 
 
 def _named_lines():
-    """NHD's named stream lines in the study area (gnis_name, key: _wkey), read once from the HU4 downloads."""
+    """NHD's named stream lines in the study area (gnis_id: one id a named creek; gnis_name; key: _wkey), read once from
+    the HU4 downloads."""
     if not _nl:
         parts = []
         for h in sorted({h for v in REGIONS.values() for h in v["hu4"]}):
             f = f"{NATIONAL}/NHD_H_{h}_HU4_GPKG.gpkg"
             if os.path.exists(f):
-                g = gpd.read_file(f, layer="NHDFlowline", bbox=(_W, _S, _E, _N), columns=["gnis_name"],
+                g = gpd.read_file(f, layer="NHDFlowline", bbox=(_W, _S, _E, _N), columns=["gnis_id", "gnis_name"],
                                   where="gnis_name IS NOT NULL")
                 if len(g):
                     parts.append(g.to_crs(CRS))
-        g = gpd.GeoDataFrame(pd.concat(parts, ignore_index=True), crs=CRS) if parts else _EMPTY.assign(gnis_name=[])
+        g = gpd.GeoDataFrame(pd.concat(parts, ignore_index=True), crs=CRS) if parts else _EMPTY.assign(gnis_id=[], gnis_name=[])
         g["geometry"] = shapely.force_2d(g.geometry.values)
         g["key"] = g.gnis_name.map(_wkey)
         _nl.append(g)
     return _nl[0]
 
 
-def _stretch(water, towns, county, state):
-    """NHD's lines of the named water inside the towns (else the county or counties) a stocking list gives for a stretch, as one
-    geometry; None where the water or the place isn't found in the study area."""
-    nl = _named_lines()
-    k = _wkey(re.sub(r"\s*\(.*?\)", "", str(water)))
-    lines = nl[nl.key == k]
-    if not len(lines):
-        return None
+ONE_CREEK = 5            # two creeks of a report's name in its place: the report means the longest where it is this many
+                         # times as long as the others together, else it can't be told which (the record isn't placed)
+ONE_CREEK_M = 100        # lines of one name this near one another are one creek, whatever their GNIS ids
+# why a listed water has no line, where the map can't say more: its place is no part of the map, or only a part of it, or the
+# list names no place (the other reasons are names to fix or to tell apart: _dated's log, stocking_recall.py)
+OUTSIDE, NOT_HERE = "outside the map", "no creek of that name in the part of its place on this map"
+
+
+def _place_area(towns, county, state):
+    """The ground a stocking list's towns (else its county or counties) cover, 200 m wider: the state's own lines and
+    NHD's run along borders. A county with the independent cities inside it (Virginia's lists put Waynesboro's stretch
+    of the South River in Augusta County, Salem's of the Roanoke in Roanoke County). None where the study area has none
+    of them."""
     pl = _places(state)
     where = pl[(pl.kind == "town") & pl.key.isin({_tkey(t) for t in towns if str(t).strip()})]
     if not len(where) and county:
         cs = {_tkey(c) for c in ([county] if isinstance(county, str) else county) if str(c).strip()}
         where = pl[(pl.kind == "county") & pl.key.isin(cs)]
-    if not len(where):
-        return None
-    x = lines[lines.intersects(where.buffer(200).union_all())]
-    if not len(x):
-        return None
-    return shapely.line_merge(shapely.intersection(x.union_all(), where.buffer(200).union_all()))
+        where = where.set_geometry([shapely.union_all([shapely.Polygon(p.exterior) for p in getattr(g, "geoms", [g])
+                                                       if p.geom_type == "Polygon"]) for g in where.geometry], crs=CRS) if len(where) else where
+    return where.buffer(200).union_all() if len(where) else None
+
+
+def _creeks(lines):
+    """NHD lines of one name as the creeks they are, the longest first: a creek is a GNIS feature, with any whose lines
+    come within ONE_CREEK_M of it."""
+    if not len(lines):
+        return []
+    ids = lines.gnis_id.where(lines.gnis_id.notna(), pd.Series([f"line {i}" for i in range(len(lines))], index=lines.index))
+    by = [shapely.union_all(g.values) for _, g in lines.geometry.groupby(ids.values)]
+    if len(by) > 1:
+        tree = shapely.STRtree(by)
+        a, b = tree.query(by, predicate="dwithin", distance=ONE_CREEK_M)
+        lab = connected_components(coo_matrix((np.ones(len(a)), (a, b)), shape=(len(by), len(by))), directed=False)[1]
+        by = [shapely.union_all([g for g, l_ in zip(by, lab) if l_ == k]) for k in range(lab.max() + 1)]
+    return sorted((g for g in by if g.length > 0), key=lambda g: -g.length)
+
+
+def _one_creek(lines, where="there"):
+    """(the one creek a report means among NHD's lines of its name, why none): ONE_CREEK."""
+    c = _creeks(lines)
+    if not c:
+        return None, f"no creek of that name {where}"
+    if len(c) > 1 and c[0].length < ONE_CREEK * sum(g.length for g in c[1:]):
+        return None, f"{len(c)} creeks of that name {where}"
+    return shapely.line_merge(c[0]) if c[0].geom_type != "LineString" else c[0], ""
+
+
+def _stretch_why(water, towns, county, state):
+    """(_stretch's geometry, why there is none)."""
+    area = _place_area(towns, county, state)
+    if area is None:
+        return None, OUTSIDE
+    nl = _named_lines()
+    x = nl[nl.key == _wkey(re.sub(r"\s*\(.*?\)", "", str(water)))]
+    x = x[x.intersects(area)]
+    x = x.set_geometry(shapely.intersection(x.geometry.values, area), crs=CRS) if len(x) else x
+    if not len(x) and area.difference(_area_u).area > 0.02 * area.area:
+        return None, NOT_HERE
+    return _one_creek(x)
+
+
+def _stretch(water, towns, county, state):
+    """NHD's lines of the named water inside the towns (else the county or counties) a stocking list gives for a
+    stretch, as one geometry; None where the water or the place isn't found in the study area, or where the place has two
+    creeks of the name and none is plainly the one meant (_one_creek; named in the log)."""
+    g, why = _stretch_why(water, towns, county, state)
+    if "creeks of that name" in why:
+        print(f"a listed stocking NOT PLACED: {water}, {_place_words(towns, [county] if isinstance(county, str) else county or [])} ({why})")
+    return g
+
+
+def _sections(g, name, extent="", code="", county=None, whole=False, dh=None):
+    """A state's map of its stocked sections (lines or areas), for _dated: the section's name, its extent in words, its
+    stocking category and its counties, where the map gives them (else the counties its line lies in). whole: the
+    state's whole map, not its part in the study area (_statewide). dh: which are delayed harvest (else by the category
+    "DH" or the name's words)."""
+    import waternames as wn
+    out = gpd.GeoDataFrame(dict(name=pd.Series(name, index=g.index).fillna("").astype(str).str.strip().values,
+                                 extent=pd.Series(extent, index=g.index).fillna("").astype(str).values,
+                                 code=pd.Series(code, index=g.index).fillna("").astype(str).str.strip().values,
+                                 county=[None] * len(g) if county is None else list(county)),
+                            geometry=g.geometry.values, crs=CRS)
+    out["dh"] = [c == "DH" or "delayedharvest" in wn.words(n) for c, n in zip(out.code, out.name)] if dh is None else list(map(bool, dh))
+    out.attrs["whole"] = whole
+    return out
+
+
+def _own_name(geom, water, where=""):
+    """(NHD's name of the creek a stocked section lies on, as the map's reaches have it; its lines along the section),
+    ("", none) where NHD has no such name there: the maps match a stocked water to a reach by the reach's own name, and a
+    state's "Meadow Creek of New River" is Meadow Creek, its "Moormans River (S. Fork)" South Fork Moormans River and its
+    "Morgan Falls TW" the river the section lies on. where: the report's or the state's whole words for it."""
+    import waternames as wn
+    zone = geom.buffer(ONE_CREEK_M)
+    nl = _named_lines()
+    nl = nl[nl.intersects(zone)]
+    if not len(nl):
+        return "", nl
+    nl = nl.set_geometry(shapely.intersection(nl.geometry.values, zone), crs=CRS)
+    w0, w1 = set(wn.words(re.sub(r"\(.*?(?:\)|$)", " ", str(water)))), set(wn.words(where or water))
+    own = nl[[wn.fit(n_, water) is not None or w0 <= set(wn.words(n_)) <= w1 for n_ in nl.gnis_name]]
+    if not len(own) and not w0 & wn.STREAM:
+        by = nl.length.groupby(nl.gnis_name.values).sum()
+        own = nl[nl.gnis_name == by.idxmax()] if by.max() >= 0.8 * geom.length else own
+    if not len(own):
+        return "", own
+    n_ = own.length.groupby(own.gnis_name.values).sum().idxmax()
+    return n_, own[own.gnis_name == n_]
+
+
+SECTION_SHARE, SECTION_M, SECTION_NEAR_M = 0.1, 800, 1000
+
+
+def _in_place(secs, area, counties):
+    """Which sections lie in a record's place: in its counties by the state's own word, else by the line (SECTION_SHARE of
+    it, or SECTION_M); where none does, those of the name within SECTION_NEAR_M of it (Virginia's Mill Creek section of
+    Rockbridge County lies just over the line in Bath)."""
+    keys = {_tkey(c) for c in counties}
+    L = secs.geometry.intersection(area).length if area is not None else pd.Series(0.0, index=secs.index)
+    ok = np.array([bool(keys & {_tkey(c) for c in cs}) if isinstance(cs, (list, tuple, set)) and len(cs)
+                   else l_ >= min(SECTION_SHARE * g_.length, SECTION_M) and l_ > 0
+                   for cs, l_, g_ in zip(secs.county, L, secs.geometry)], dtype=bool)
+    if not ok.any() and area is not None:
+        ok = np.array([not (isinstance(cs, (list, tuple, set)) and len(cs)) for cs in secs.county], dtype=bool) \
+             & (secs.distance(area) <= SECTION_NEAR_M).to_numpy()
+    return secs[ok]
+
+
+def _section_of(recs, secs):
+    """The stocked section each record of a per-water report is for: {record: rows of secs}, the records in none left
+    out. recs (index: the record): where (the report's words), counties (those it names), area (_place_area's, None
+    where it names none), code (its stocking category). A record goes to sections of its own water (waternames.fit) in its
+    own place, never by the name alone; there to those of its category, where the map has any; then by the words that tell
+    a stretch ("(Natural Chimneys)" and "(Natural Chimney/Lower)", "(Marlinton)" and an extent "... to Marlinton"). A
+    record without such words, or with words on no section, is for the water's sections that no other record names."""
+    import waternames as wn
+    pick, rest = {}, {}
+    fits = {}
+    for r in recs.itertuples():
+        if r.where not in fits:
+            f = {n: wn.fit(r.where, n) for n in set(secs.name)}
+            fits[r.where] = {n: v for n, v in f.items() if v is not None}
+        f = fits[r.where]
+        c = secs[secs.name.isin(f.keys())]
+        if len(c) and r.counties:
+            c = _in_place(c, r.area, r.counties)
+        if not len(c):
+            continue
+        own = set(wn.words(" ".join(r.counties)))          # "(Rockbridge)" on a section says its county, no stretch
+        rows = []
+        for i, n, e, cd in zip(c.index, c.name, c.extent, c.code):
+            rank, rw, sw = f[n]
+            want, has = wn.stretch(rw, own), wn.stretch(sw, own)
+            if wn.against(rw, sw):
+                continue
+            rows.append((i, rank, cd, len(want & (has | wn.stretch(wn.words(e)))), len(want & has), len(has - want),
+                         not (wn.stretch(wn.split(n)[1], own) if rank == 3 else has)))      # ("of Dry Fork" says which creek, no stretch)
+        c = pd.DataFrame(rows, columns=["i", "rank", "code", "n", "n_name", "extra", "plain"])
+        if r.code and c.code.eq(r.code).any():
+            c = c[c.code == r.code]
+            by_code = True
+        else:
+            by_code = False
+        exact = c[c.i.map(secs.name).map(_wkey) == _wkey(r.where)] if len(c) and wn.split(r.where)[1] else c[:0]
+        if len(exact):                                    # the section's own name, stretch words and all
+            pick[r.Index] = sorted(exact.i)
+        elif len(c) and c.n.max() > 0:
+            for col, best in (("n", max), ("n_name", max), ("rank", min), ("extra", min)):
+                c = c[c[col] == best(c[col])]
+            if "proper" in wn.words(r.where):             # "(S. Fork & Proper)": the fork and the stream itself
+                more = [x[0] for x in rows if x[6] and x[1] <= 1 and (not by_code or x[2] == r.code)]
+                pick[r.Index] = sorted(set(c.i) | set(more))
+            else:
+                pick[r.Index] = sorted(c.i)
+        elif len(c):
+            rest[r.Index] = (c, by_code)
+    told = {i for v in pick.values() for i in v}
+    for k, (c, by_code) in rest.items():
+        # (a section with no words of its own is always the water's own: another record can be told by its extent)
+        free = c[~c.i.isin(told) | c.plain]
+        free = c if by_code and not len(free) else free
+        for near in (free[free["rank"] <= 1], free[free["rank"] == 2], free[free["rank"] == 3]):
+            if not len(near):
+                continue
+            if near["rank"].iat[0] == 3:      # "Laurel Fork" and the map's "Laurel Fork of Dry Fork": where it is the only one
+                if near.i.map(secs.name.map(lambda n: " ".join(wn.split(n)[0]))).nunique() == 1:
+                    pick[k] = sorted(near.i)
+            else:
+                pick[k] = sorted(near.i)
+            break
+        else:
+            if not recs.counties.at[k]:       # every section is another record's, and no county to look in: the creek is known
+                pick[k] = sorted(c.i[c["rank"] == c["rank"].min()])
+    return pick
 
 
 def _along(geom, every=STRETCH_EVERY_M):
@@ -1067,7 +1246,8 @@ def _va_more():
         if re.fullmatch(r"\d{2}/\d{2}/\d{4}", L[i]):
             _events.append(dict(state="VA", source="Virginia DWR's monthly trout stocking schedule", water=re.sub(r"\s*\[.*?\]", "", L[i + 1]).strip(),
                                 where=L[i + 1], date=pd.to_datetime(L[i], format="%m/%d/%Y").strftime("%Y-%m-%d"),
-                                species="trout", number=np.nan, status="planned"))
+                                species="trout", number=np.nan, status="planned",
+                                place=L[i + 2] if re.search(r"(?i)\bcount(?:y|ies)$|^city of ", L[i + 2]) else ""))
     L = pages["preannounced"]                 # water (and its place, on one or two lines), date
     i = next((n for n, l in enumerate(L) if l == "Stocking Date"), len(L)) + 1
     buf = []
@@ -1548,8 +1728,8 @@ def _va_dated():
     """Virginia DWR's Daily Trout Stocking Schedule and its archive (2016 on; date, county, the water with its stretch
     in brackets, species; no counts), every year from VA_FIRST_YEAR, a year a request a few seconds apart: a past year
     is read once and kept (it no longer changes), this year's each day. All of them go to stock_events; _dated places the
-    last STOCK_YEARS. A water on DWR's stocked trout reach of the same name (its "Waterbody", stretch words included),
-    else on NHD's lines of its name in its county."""
+    last STOCK_YEARS: a water on DWR's stocked trout reaches of its name in its county (its stretch by the words and the
+    category), else on NHD's creek of its name in its county."""
     rows = []
     for y in range(VA_FIRST_YEAR, THIS_YEAR + 1):
         key = f"va-daily-stocking-{y}"
@@ -1566,7 +1746,7 @@ def _va_dated():
                     continue
                 txt = [html.unescape(re.sub(r"<[^>]*>", " ", x)).strip() for x in td]
                 sp = [html.unescape(x).strip() for x in re.findall(r"<li>(.*?)</li>", td[4], re.S)]
-                out.append([txt[0], txt[1], re.sub(r"\s*\[[^\]]*\]", "", txt[2]).strip(), ", ".join(sp)])
+                out.append([txt[0], txt[1], re.sub(r"\s*\[[^\]]*\]", "", txt[2]).strip(), ", ".join(sp), txt[3]])
             if not out and "stocking-table" not in r.text:
                 raise RuntimeError("Virginia's stocking schedule: no table on the page")
             return {"rows": out}
@@ -1581,19 +1761,20 @@ def _va_dated():
         rows += d["rows"]
     if not rows:
         return []
-    t = pd.DataFrame(rows, columns=["day", "county", "where", "species"])
+    # (the category, "A" ... "DH", kept since 2026-12-28: a year read before has none)
+    t = pd.DataFrame([(r_ + [""])[:5] for r_ in rows], columns=["day", "county", "where", "species", "code"])
     t["date"] = pd.to_datetime(t.day, format="%B %d, %Y", errors="coerce").dt.strftime("%Y-%m-%d")
     t = t[t["date"].notna() & t["where"].str.strip().ne("")]
-    reach = fetch("va_stock_reaches_sp", f"{VA}/DWR_Stocked_Trout_Reaches/FeatureServer/0",
-                  fields="Waterbody,Designation,StockSched,RainbowTrout,BrownTrout,BrookTrout")
-    line = {}
-    if len(reach):
-        for n_, g_ in reach.groupby(reach.Waterbody.fillna("").str.strip().str.lower()):
-            line[n_] = shapely.line_merge(g_.union_all())
-    t = t.assign(water=t["where"].str.replace(r"\s*\(.*?\)", "", regex=True).str.strip(),
-                 geometry=[line.get(w_.strip().lower()) for w_ in t["where"]], towns=[[]] * len(t),
+    lyr = f"{VA}/DWR_Stocked_Trout_Reaches/FeatureServer/0"
+    reach = fetch("va_stock_reaches_sp", lyr, fields="Waterbody,Designation,StockSched,RainbowTrout,BrownTrout,BrookTrout")
+    reach, whole = _statewide("va_stock_all", lyr, reach, fields="Waterbody,Designation,StockSched")
+    if len(reach):                        # (its wild trout reaches without a stocking category are not stocked)
+        reach = reach[reach.Designation.fillna("").astype(str).str.strip().ne("WT") | reach.StockSched.fillna("").astype(str).str.strip().ne("")]
+    t = t.assign(water=t["where"].str.replace(r"\s*\(.*?\)", "", regex=True).str.strip(), geometry=None, towns=[[]] * len(t),
                  county=[[re.sub(r"(?i)\s+county$", "", c_).strip()] for c_ in t.county], number=np.nan)
-    return _dated(t, "51", "VA:stocked", "Virginia DWR's daily stocking schedule (per water)", "VA DWR", "VA DWR stocking")
+    return _dated(t, "51", "VA:stocked", "Virginia DWR's daily stocking schedule (per water)", "VA DWR", "VA DWR stocking",
+                  # (the map's words for two of the schedule's categories: special regulation, catch and release; fee fishing area)
+                  sections=_sections(reach, reach.Waterbody, code=reach.StockSched.replace({"SR": "CR", "FF": "+"}), whole=whole) if len(reach) else None)
 
 
 # ---- West Virginia (2026-12-03: a quarter of the Lexington map, which read no West Virginia trout water) ----
@@ -1690,8 +1871,8 @@ def _wv():
     """WVDNR's stocked trout streams (lines with the stretch stocked, its counties and its stocking frequency: the
     state's list), and its daily list of the waters stocked each day (a public sheet behind wvdnr.gov/fishing/fish-
     stocking; January 2025 on; the water and its stretch in words, no counts or species): each day's water on the
-    stocked line of its name (the stretch in its parentheses where the line's extent names it), else NHD's lines of its
-    name in the line's counties."""
+    stocked section of its name (the one its words tell: _section_of), else, where its brackets name a county, on NHD's
+    creek of its name there; a water that is on no section here and has no county is another part of the state's."""
     _wv_more()          # WVDNR's Gold Rush PDF, weekly posts, hatcheries and regulations text: kept, not placed
     wa = []
     # wild trout water (2026-12-03): WVDNR's trout distribution on NHDPlus reaches, the verified and high-likelihood
@@ -1720,7 +1901,9 @@ def _wv():
            + (f", {r_.lower()}" if r_ and r_ != "General" else "") + (f": {e}" if isinstance(e, str) and e.strip() else "")
            for h, r_, e in zip(how, reg, s.StockExtent)]
     dh_ = reg.str.contains("Delayed", case=False).values
-    _stocked(s, s.Name, np.where(dh_, "WV:DH", "WV"), [l_ + " (WVDNR)" for l_ in lab], dh=dh_)
+    # (each section under its creek's own name: "Shavers Fork of Cheat River" marked no reach of Shavers Fork)
+    own = pd.Series([_own_name(g_, n_)[0] or n_ for g_, n_ in zip(s.geometry, s.Name.fillna("").astype(str).str.strip())], index=s.index, dtype=object)
+    _stocked(s, own, np.where(dh_, "WV:DH", "WV"), [l_ + " (WVDNR)" for l_ in lab], dh=dh_)
     # the regulation waters it stocks (catch-and-release, fly-fishing only, delayed harvest, children and Class Q):
     # designated trout water, as other states' special-regulation streams are (2026-12-10)
     rg = s[reg.ne("") & reg.ne("General") & ~reg.str.contains("Maryland", case=False)]
@@ -1735,9 +1918,9 @@ def _wv():
         wa.append(_waters(b2, b2.wv_strname.fillna("").str.title(),
                           ["Trout water, designated use B2 (WVDEP)" + (f": {str(x).strip().lower()}" if isinstance(x, str) and x.strip() else "")
                            for x in b2.trout_rch]))
-    _lists.extend(dict(state="WV", source="WVDNR's stocked trout streams", year=THIS_YEAR, water=str(n_).strip(),
-                       where=str(e_ or n_), species="trout", geometry=g_) for n_, e_, g_ in zip(s.Name, s.StockExtent, s.geometry))
-    ev = [_ev(s, "WVDNR stocking", s.Name, THIS_YEAR, True, lab)]
+    _lists.extend(dict(state="WV", source="WVDNR's stocked trout streams", year=THIS_YEAR, water=o_,
+                       where=str(n_).strip() + (f": {e_}" if e_ else ""), species="trout", geometry=g_) for o_, n_, e_, g_ in zip(own, s.Name, s.StockExtent, s.geometry))
+    ev = [_ev(s, "WVDNR stocking", own, THIS_YEAR, True, lab)]
     key = "wv-daily-stocking"
     try:
         d = netfetch.fresh_copy(key, 1) or netfetch.last_good(key, lambda: {"csv": netfetch.get(
@@ -1753,28 +1936,26 @@ def _wv():
         return ev, wa
     t = pd.DataFrame(rows, columns=["day", "where"])
     t["date"] = pd.to_datetime(t.day, format="%m/%d/%Y", errors="coerce").dt.strftime("%Y-%m-%d")
-    t = t[t["date"].notna()]
-    nm = s.Name.fillna("").str.strip().str.lower()
+    # (not the sheet's own notes: "No waters stocked today.", "TROUT STOCKINGS", "This concludes the catfish stocking")
+    t = t[t["date"].notna() & ~t["where"].str.contains(
+        r"(?i)^(?:channel\s+)?(?:catfish|trout)\s+stockings?\W*$|\bno\s+(?:waters|stockings?)\b|\bconcludes?\b")]
+    a_, whole = _statewide("wv_stocked_all", WV_STOCKED, s, fields="Name,StockCode,StockExtent,County_1,County_2,County_3")
+    a_ = a_[~a_.StockCode.fillna("").isin(["NS", "MD"])]
+    wv_ = _state_counties("WV")
     def place(where):
-        base = re.sub(r"\s*\(.*?\)", "", where).strip().lower()
-        g_ = s[nm == base]
-        m = re.search(r"\((.*?)\)", where)
-        cty = re.sub(r"(?i)\s+county$", "", m.group(1)).strip().lower() if m else ""
-        if cty and cty in _state_counties("WV"):
-            # a parenthesis naming a county is that county's stream: not a same-named one of another county ("Laurel Fork
-            # (Wyoming)" is Wyoming County's, not Randolph County's; its county is the list's, outside the map or not)
-            g_ = g_[g_[["County_1", "County_2", "County_3"]].apply(lambda c: c.fillna("").str.lower().eq(cty)).any(axis=1)]
-            return (shapely.line_merge(g_.union_all()) if len(g_) else None, [cty.title()])
-        if m and len(g_) > 1:
-            w_ = g_[g_.StockExtent.fillna("").str.contains(re.escape(m.group(1).split()[0]), case=False)]
-            g_ = w_ if len(w_) else g_
-        return (shapely.line_merge(g_.union_all()) if len(g_) else None,
-                sorted({c for c in g_[["County_1", "County_2", "County_3"]].values.ravel() if isinstance(c, str) and c}))
+        """The counties a water's brackets name ("Laurel Fork (Wyoming)", "Elk River (Randolph, Webster)"): that county's stream,
+        not a same-named one of another county; its county is the list's, outside the map or not."""
+        for m in re.findall(r"\((.*?)\)", where):
+            cs = [re.sub(r"(?i)\s+(?:county|counties)$", "", x).strip() for x in re.split(r",|/|&|\band\b", m)]
+            if cs and all(c.lower() in wv_ for c in cs):
+                return [c.title() for c in cs]
+        return []
     pc = {w_: place(w_) for w_ in t["where"].unique()}
-    t = t.assign(water=t["where"].str.replace(r"\s*\(.*?\)", "", regex=True).str.strip(),
-                 geometry=[pc[w_][0] for w_ in t["where"]], county=[pc[w_][1] for w_ in t["where"]],
-                 towns=[[]] * len(t), species="", number=np.nan)
-    return ev + _dated(t, "54", "WV", "WVDNR's daily stocking list (per water)", "WVDNR", "WVDNR stocking"), wa
+    t = t.assign(water=t["where"].str.replace(r"\s*\(.*?(?:\)|$)", "", regex=True).str.strip(), geometry=None,
+                 county=[pc[w_] for w_ in t["where"]], towns=[[]] * len(t), species="", number=np.nan)
+    return ev + _dated(t, "54", "WV", "WVDNR's daily stocking list (per water)", "WVDNR", "WVDNR stocking",
+                       sections=_sections(a_, a_.Name, a_.StockExtent, whole=whole, county=[
+                           [c for c in cs if isinstance(c, str) and c.strip()] for cs in a_[["County_1", "County_2", "County_3"]].values])), wa
 
 
 # ---- Massachusetts, Rhode Island, Maryland, South Carolina (2026-12-03: parts of the NE CT, SE PA, western NC and
@@ -2863,10 +3044,10 @@ def _kept_weeks(prefix, rows):
 
 
 GA_WEEKLY = "https://georgiawildlife.com/sites/default/files/wrd/pdf/trout/Weekly_Stocking_Report.pdf"
-def _ga_dated():
+def _ga_dated(recent):
     """GA WRD's Weekly Trout Stocking Report (a PDF of this week's stockings: date, county, water with its section
-    marks; replaced each week; no counts or species), kept a week a build (_kept_weeks), each water on NHD's lines of
-    its name in its county."""
+    marks; replaced each week; no counts or species), kept a week a build (_kept_weeks), each water on GA DNR's stocked
+    section of its name in its county (recent: its layer of recently stocked streams), else on NHD's creek of its name there."""
     rows = []
     try:
         pdf = netfetch.get(GA_WEEKLY, headers=UA, timeout=(20, 120)).content
@@ -2881,9 +3062,12 @@ def _ga_dated():
     t = _kept_weeks("ga-weekly-stocking", rows)
     if not len(t):
         return []
-    t = t.assign(water=t["where"].str.replace(r"\s*\(.*?\)", "", regex=True).str.strip(), county=[[c_] for c_ in t.county],
+    # (a water on a county line has both: "Fulton/Cobb")
+    t = t.assign(water=t["where"].str.replace(r"\s*\(.*?\)", "", regex=True).str.strip(),
+                 county=[[x.strip() for x in str(c_).split("/") if x.strip()] for c_ in t.county],
                  geometry=None, towns=[[]] * len(t), species="", number=np.nan)
-    return _dated(t, "13", "GA:stocked", "GA WRD's weekly stocking reports (per water)", "GA WRD", "GA DNR stocking")
+    return _dated(t, "13", "GA:stocked", "GA WRD's weekly stocking reports (per water)", "GA WRD", "GA DNR stocking",
+                  sections=_sections(recent, recent.Name) if len(recent) else None)
 
 
 
@@ -2988,7 +3172,8 @@ def _ga_more():
 
 def _ga():
     _west("GA")
-    ev, wa = _ga_dated(), []
+    s = fetch("ga_recent_stock", f"{GA}/Recently_Stocked_Streams/FeatureServer/0", fields="Name,LastStock")
+    ev, wa = _ga_dated(s), []
     _ga_more()          # GA WRD's frequency lists, the archive's weekly reports, hatcheries: kept, not placed      # first: a reach both read takes its dated stockings (stocked.attrs keeps the first)
     t = fetch("ga_trout_streams", f"{GA}/Georgia_Trout_Streams_Public_Download_All_Layers/FeatureServer/1",
               fields="Name,Spec_Reg,Delay_har,Hvy_stock")
@@ -3000,7 +3185,6 @@ def _ga():
         _stocked(t[hv | dh_], t.Name[hv | dh_], np.where(dh_[hv | dh_], "GA:DH", "GA:stocked"),
                  np.where(dh_[hv | dh_], "a delayed-harvest trout stream (GA DNR)", "a heavily stocked trout stream (GA DNR)"),
                  dh=dh_[hv | dh_].values)
-    s = fetch("ga_recent_stock", f"{GA}/Recently_Stocked_Streams/FeatureServer/0", fields="Name,LastStock")
     if len(s):
         when = _ms(s.LastStock)
         s, when = s[_recent(when).values], when[_recent(when).values]
@@ -3107,33 +3291,39 @@ def _idfg_stocking():
     _events.extend(dict(state="ID", source="IDFG's stocking records", water=w_, where=str(l_) + " County", date=str(d_),
                         species=str(sp_), number=n_) for w_, l_, d_, sp_, n_ in zip(r["name"], r["loc"], r["stocked"], r["spp"], r["n"]))
     r = r[r.spp.fillna("").map(lambda v: bool(_spp_named(v)))]
+    several = r.groupby("name")["loc"].nunique()       # a name stocked in more than one place says which
     ev = []
     sites = []
+    left = []
     for (w_, loc_), g_ in r.groupby(["name", "loc"]):
         lake = bool(re.search(LAKE, w_) and not re.search(RUNNING, w_))
         if lake:
             continue
-        geom = _stretch(w_, [], [c.strip() for c in str(loc_).split(",")], "16")
+        geom, why_ = _stretch_why(w_, [], [c.strip() for c in str(loc_).split(",")], "16")
         sp_ = ", ".join(sorted(set(g_.spp)))
         yrs = f"{int(g_.year.min())}" + (f"-{int(g_.year.max())}" if g_.year.max() > g_.year.min() else "")
         _lists.append(dict(state="ID", source="IDFG's stocking records", year=int(g_.year.max()), water=w_,
-                           where=str(loc_) + " County", species=sp_, geometry=geom))
+                           where=str(loc_) + " County", species=sp_, geometry=geom, why=why_))
         if geom is None or geom.is_empty:
+            if why_ not in (OUTSIDE, NOT_HERE):
+                left.append(f"{w_}, {loc_} County ({why_})")
             continue
         n_ = pd.to_numeric(g_.n.astype(str).str.replace(",", ""), errors="coerce")
-        sites.append(dict(water=w_, sp=sp_, yrs=yrs, year=int(g_.year.max()),
+        sites.append(dict(water=w_, loc=str(loc_), sp=sp_, yrs=yrs, year=int(g_.year.max()),
                           n=n_[g_.year == g_.year.max()].sum(), geometry=geom))
+    if left:
+        print(f"IDFG's stocking records: {len(left)} waters NOT PLACED: " + "; ".join(left))
     if not sites:
         return []
     st = gpd.GeoDataFrame(sites, crs=CRS)
-    lab = [f"stocked by IDFG in {x.yrs} ({x.sp})" for x in st.itertuples()]
+    lab = [f"stocked by IDFG in {x.yrs} ({x.sp})" + (f": {x.loc} County" if several[x.water] > 1 else "") for x in st.itertuples()]
     pts = [(i_, p_) for i_, g_ in zip(st.index, st.geometry) for p_ in _along(g_)]
     if pts:
         pg = gpd.GeoDataFrame(dict(i=[i_ for i_, _ in pts]), geometry=[p_ for _, p_ in pts], crs=CRS)
         ev.append(_ev(pg, "IDFG stocking", st.water.reindex(pg.i).values, st.year.reindex(pg.i).values, True,
                       [lab[st.index.get_loc(i_)] for i_ in pg.i]))
     _stocked(st, st.water, "ID", [l_ + " (IDFG)" for l_ in lab], fish=st.n.where(st.n > 0), fish_year=st.year,
-             fish_kind="actual", fish_key=["ID|" + _wkey(w_) for w_ in st.water])
+             fish_kind="actual", fish_key=[f"ID|{_wkey(w_)}|{l_}" for w_, l_ in zip(st.water, st["loc"])])
     return ev
 
 
@@ -3142,9 +3332,10 @@ def _idfg_stocking():
 # be accounted for". Beside each state's yearly list or plan, most agencies publish each water's stockings with their
 # dates (and some the number and the species): Wyoming's Fish Stocking Report, Virginia's daily stocking archive,
 # Maryland's stocking API, ... Each is read into one table (_dated: one row per stocking) and placed here: a water on
-# the line its report or the state's own layer gives, else on NHD's lines of its name in its towns or county
-# (_stretch). A placed water is a stocked water (the latest date, the half-months of the last 12 months' dates, the
-# latest year's count where the report gives counts) and its records name the species stocked; every water the report
+# the line its report gives, else the state's stocked section of its name in its own towns or county (_section_of), else
+# NHD's one creek of the name there (_stretch); never every creek of the name (2026-12-28). A placed water
+# is a stocked water (the latest date, the half-months of the last 12 months' dates, the latest year's count where the
+# report gives counts) and its records name the species stocked; every water the report
 # names is a row of the map's full lists, under the report's own name, for stocking_recall.py.
 _events = []       # every stocking the per-water reports give, every species (stock_events(); the map reads trout)
 _plans = []        # the agencies' stocking plans and program lists, by water (stock_plans(): kept, read by no map step)
@@ -3219,18 +3410,33 @@ def _plain_name(name):
     return re.sub(r"\s+", " ", n).strip().title()
 
 
-def _dated(t, state, prog, source, who, kind, planned=False):
+def _place_words(towns, counties):
+    """The towns or counties a report gives for a water, as the popup says them: "Rockbridge County", "Kent, Sherman"."""
+    if towns:
+        return ", ".join(towns)
+    return ", ".join(c if re.search(r"(?i)\b(?:county|city)\b", c) else f"{c} County" for c in counties)
+
+
+def _dated(t, state, prog, source, who, kind, planned=False, sections=None):
     """Place a per-water stocking report and record it. t: one row per stocking, columns water, date ("YYYY-MM-DD" or
-    "YYYY-MM"), species (words; may be ""), number (may be NaN), and where it lies: geometry (a line of the water from
-    the report or the state's layer, may be None), towns (list), county (list), where (the report's place words).
-    Returns trout records (for the species filter and popup)."""
+    "YYYY-MM"), species (words; may be ""), number (may be NaN), and where it lies: geometry (the report's own line or
+    site, by its id; may be None), towns (list), county (list), where (the report's words for the water and its
+    stretch), code (its stocking category, where the report gives one). sections: the state's map of its stocked sections
+    (_sections). Returns trout records (for the species filter and popup).
+    A stocking counts for the water in its own place, never for every water of the name (2026-12-28: five South Rivers
+    of Virginia added up, Greene County's showing Rockbridge's stockings too): the report's own line or site; else the
+    state's stocked section of that water in that place (_section_of); else NHD's one creek of the name there (_stretch).
+    Stockings are added up only where the water, its stretch words, its place and its line are the same. A record that
+    can't be placed inside the map is named in the log, with the reason, and in the stocking list (why)."""
     if not len(t):
         return []
     t = t.copy()
     t["date"] = t["date"].astype(str)
+    t["_pl"] = [_place_words(sorted({str(x).strip() for x in (a or []) if str(x).strip()}),
+                             sorted({str(x).strip() for x in (b or []) if str(x).strip()})) for a, b in zip(t.towns, t.county)]
     _events.extend(dict(state=_STATE_ABBR.get(state, state), source=source, water=w_, where=wh_, date=d_, species=sp_,
-                        number=n_) for w_, wh_, d_, sp_, n_ in zip(t.water, t["where"].astype(str), t["date"],
-                                                                    t.species.fillna("").astype(str), t.number))
+                        number=n_, place=p_) for w_, wh_, d_, sp_, n_, p_ in zip(t.water, t["where"].astype(str), t["date"],
+                                                                    t.species.fillna("").astype(str), t.number, t._pl))
     # what the map reads: trout and char stockings (a report that names no species stocks trout only)
     sp_ = t.species.fillna("").astype(str)
     t = t[sp_.str.strip().eq("") | sp_.map(lambda v: bool(_spp_named(v)))]
@@ -3240,45 +3446,137 @@ def _dated(t, state, prog, source, who, kind, planned=False):
     t = t[~t.water.map(_is_lake) & ~t["where"].fillna("").map(_is_lake)]       # the stocked score is for streams
     if not len(t):
         return []
+    t["water"], t["where"] = t.water.str.strip(), t["where"].fillna("").astype(str).str.strip()
+    t["code"] = t["code"].fillna("").astype(str).str.strip() if "code" in t else ""
+    # a year read before its category was kept: the water's one category since; with two (Back Creek in Bath County, a
+    # stocked and a delayed-harvest section), its rows can't be told apart and the newer ones stand
+    known = t[t.code.ne("")].groupby(["where", "_pl"]).code.agg(lambda v: sorted(set(v)))
+    if len(known):
+        k_ = [known.get(x, []) if not c else [c] for x, c in zip(zip(t["where"], t._pl), t.code)]
+        keep = [len(v) < 2 for v in k_]
+        if not all(keep):
+            print(f"{source}: {len(k_) - sum(keep)} older rows without their category left out, of waters with two since: "
+                  + "; ".join(sorted({f"{w_}, {p_}" for w_, p_, y in zip(t["where"], t._pl, keep) if not y})))
+        t = t.assign(code=[v[0] if v else "" for v in k_])[keep]
+    import waternames as wn
+    # ---- where each record lies: one row of r a water, its words, its place, its category and its own line or site
+    at = [None if x is None or getattr(x, "is_empty", True) else x.wkb_hex for x in t.geometry]
+    t["_rec"] = pd.factorize(pd.Series(list(zip(t.water, t["where"], t._pl, t.code, at)), index=t.index))[0]
+    r = t.drop_duplicates("_rec").set_index("_rec")
+    r = pd.DataFrame(dict(water=r.water, where=r["where"], place=r._pl, code=r.code, geometry=pd.Series(list(r.geometry), index=r.index, dtype=object),
+                          towns=[sorted({str(x).strip() for x in (a or []) if str(x).strip()}) for a in r.towns],
+                          counties=[sorted({str(x).strip() for x in (b or []) if str(x).strip()}) for b in r.county]), index=r.index)
+    given = np.array([x is not None and not getattr(x, "is_empty", True) for x in r.geometry], dtype=bool)
+    named = np.array([bool(a or b) for a, b in zip(r.towns, r.counties)], dtype=bool)
+    areas = {}
+    for p_, a_, b_ in zip(r.place, r.towns, r.counties):
+        if p_ not in areas:
+            areas[p_] = _place_area(a_, b_, state) if a_ or b_ else None
+    r["area"] = [areas[p_] for p_ in r.place]
+    r["dh"] = False
+    how = pd.Series(np.where(given, "line", ""), index=r.index)
+    why = pd.Series("", index=r.index)
+    listed = sections is not None and len(sections) > 0
+    pick = {}
+    if listed and not given.all():
+        q = r[~given & np.array([a is not None or not n for a, n in zip(r.area, named)], dtype=bool)]
+        pick = _section_of(q.assign(counties=[a or b for a, b in zip(q.towns, q.counties)]), sections)
+        users = {}
+        for k, v in pick.items():
+            for i_ in v:
+                users.setdefault(i_, set()).add(r.place[k])
+        for k, v in pick.items():
+            g_ = []
+            for i_ in v:
+                x = sections.geometry.at[i_]
+                if len(users[i_]) > 1 and r.area[k] is not None:       # a section two counties' records share: each its part
+                    y = shapely.intersection(x, r.area[k])
+                    x = x if y.is_empty else y
+                g_.append(x)
+            u = shapely.union_all(g_)
+            own, nl = _own_name(u, r.water[k], r["where"][k])
+            if own:
+                c = _creeks(nl) if len(v) > 1 else []
+                if len(c) > 1 and c[0].length < ONE_CREEK * sum(x.length for x in c[1:]):
+                    why[k] = f"{len(c)} creeks of that name on the state's map there"      # the report doesn't say which
+                    continue
+                r.at[k, "water"] = own
+            r.at[k, "geometry"] = shapely.line_merge(u) if "LineString" in u.geom_type else u
+            r.at[k, "dh"] = bool(sections.dh[v].all())
+            how[k] = "section"
+    for k in r.index[(how == "") & (why == "")]:
+        if not named[r.index.get_loc(k)]:
+            if listed:                 # the state's map has the waters its report names: a name to fix, or another part of the state
+                why[k] = "on no section of the state's map" if sections.attrs.get("whole") else OUTSIDE
+                continue
+            pl = _places(state)        # a report that names no place: the state's part of the study area
+            g_, w_ = _stretch_why(r.water[k], [], pl[pl.kind == "county"].key.tolist(), state)
+            w_ = NOT_HERE if w_.startswith("no creek") else w_
+        elif r.area[k] is None:
+            g_, w_ = None, OUTSIDE
+        else:
+            g_, w_ = _stretch_why(r.water[k], r.towns[k], r.counties[k], state)
+        if g_ is None or g_.is_empty:
+            why[k] = w_ or "no line there"
+        else:
+            r.at[k, "geometry"], how[k] = g_, "creek"
+    off = np.array([g_ is not None and not g_.is_empty and not g_.intersects(_area_u) for g_ in r.geometry], dtype=bool)
+    r["geometry"] = pd.Series([None if o_ else g_ for g_, o_ in zip(r.geometry, off)], index=r.index, dtype=object)
+    how, why = how.where(~off, ""), why.where(~off, OUTSIDE)
+    out_ = why.eq(OUTSIDE)
+    called = lambda x: (x.where or x.water) + (f", {x.place}" if x.place else "")
+    nowhere, bad = r[why.eq(NOT_HERE)], r[why.ne("") & ~out_ & why.ne(NOT_HERE)]
+    print(f"{source}: {len(r)} stocked waters by name, stretch and place: {int(how.eq('line').sum())} on the report's own lines or sites, "
+          f"{int(how.eq('section').sum())} on the state's stocked sections, {int(how.eq('creek').sum())} on the one creek of the name in "
+          f"their place; {int(out_.sum())} outside this map; "
+          + (f"{len(nowhere)} on no creek of their name in the part of their place on this map: " + "; ".join(map(called, nowhere.itertuples()))
+             + "; " if len(nowhere) else "") + f"{len(bad)} NOT PLACED"
+          + (": " + "; ".join(f"{called(x)} ({why[x.Index]})" for x in bad.itertuples()) if len(bad) else ""))
+    # ---- the sites: the stockings put on one line with one stretch in words are added up ("Howard Creek" and "Howards
+    # Creek", "Meadow Creek of New River" and "Meadow Creek (Summers)": one section of West Virginia's map each)
+    r["line"] = [f"{k}" if g_ is None or g_.is_empty else g_.wkb_hex for k, g_ in zip(r.index, r.geometry)]
+    said = [frozenset(wn.stretch(wn.split(w_)[1], wn.words(p_)) | (set(wn.split(w_)[0]) & wn.KINDS)) for w_, p_ in zip(r["where"], r.place)]
+    r["site"] = pd.factorize(pd.Series(list(zip(r.line, said)), index=r.index))[0]
+    r["n"] = t.groupby("_rec").size()
+    several = r.groupby(["water", "where"]).place.nunique()      # a water the report has in more than one place says which
     sites, ev = [], []
-    for w_, g_ in t.groupby(t.water.str.strip() + "|" + t["where"].fillna("").astype(str)):
-        water, where = w_.split("|", 1)
-        geom = next((x for x in g_.geometry if x is not None and not getattr(x, "is_empty", True)), None)
-        if geom is None:
-            towns = sorted({x for l_ in g_.towns for x in (l_ or [])})
-            counties = sorted({x for l_ in g_.county for x in (l_ or [])})
-            if not towns and not counties:      # a report that names no place: the state's part of the study area
-                pl = _places(state)
-                counties = pl[pl.kind == "county"].key.tolist()
-            geom = _stretch(water, towns, counties, state)
-        sp_ = sorted({x.strip() for v_ in g_.species.fillna("") for x in str(v_).split(",") if x.strip()})
-        _lists.append(dict(state=_STATE_ABBR.get(state, state), source=source, year=int(g_.year.max()), water=water,
-                           where=where or water, species=", ".join(sp_), geometry=geom))
+    for _, q in r.groupby("site"):
+        x, g_ = q.loc[q.n.idxmax()], t[t._rec.isin(q.index)]      # (its commonest name)
+        sp_ = sorted({x_.strip() for v_ in g_.species.fillna("") for x_ in str(v_).split(",") if x_.strip()})
+        words_ = ", ".join(w_ for w_ in (x["where"] if x["where"] and _wkey(x["where"]) != _wkey(x.water) else "",
+                                         "delayed harvest" if x.dh and "delayedharvest" not in wn.words(x["where"]) else "",
+                                         x.place if several[(x.water, x["where"])] > 1 else "") if w_)
+        geom = x.geometry
+        _lists.append(dict(state=_STATE_ABBR.get(state, state), source=source, year=int(g_.year.max()), water=x.water,
+                           where=(x["where"] or x.water) + (f", {x.place}" if x.place else ""), species=", ".join(sp_), geometry=geom,
+                           why=why[q.index[0]]))
         if geom is None or geom.is_empty:
             continue
         last = max(g_["date"])
         recent = g_[g_["date"] >= f"{THIS_YEAR - 1}{last[4:]}"] if len(last) >= 7 else g_
         n_ = pd.to_numeric(g_.number, errors="coerce")
         ny = n_[g_.year == g_.year.max()]
-        sites.append(dict(water=water, where=where, last=last, n=ny.sum() if ny.notna().any() else np.nan,
+        sites.append(dict(water=x.water, where=words_, last=last, n=ny.sum() if ny.notna().any() else np.nan,
                           year=int(g_.year.max()), nst=len(g_[g_.year == g_.year.max()]),
-                          sp=", ".join(sp_), hs=_halfmonths(recent["date"]), geometry=geom))
+                          sp=", ".join(sp_), hs=_halfmonths(recent["date"]), key=f"{x['where']}|{x.place}" + ("|DH" if x.dh else ""),
+                          dh=bool(x.dh), geometry=geom))
     if not sites:
         return []
     st = gpd.GeoDataFrame(sites, crs=CRS)
     when = lambda d: (pd.Timestamp(d).strftime("%b %-d, %Y") if len(d) >= 10 else pd.Timestamp(d + "-01").strftime("%B %Y"))
     lab = [(f"on {who}'s {x.year} stocking schedule, {x.nst} stocking{'s' if x.nst > 1 else ''}, the last on {when(x.last)}" if planned else
             f"{who} stocked it {x.nst}x in {x.year}, last {when(x.last)}") + (f" ({x.sp})" if x.sp else "")
-           + (f", {int(x.n):,} fish" if x.n == x.n and x.n > 0 else "") + (f": {x.where}" if x.where and _wkey(x.where) != _wkey(x.water) else "")
+           + (f", {int(x.n):,} fish" if x.n == x.n and x.n > 0 else "") + (f": {x.where}" if x.where else "")
            for x in st.itertuples()]
     pts = [(i_, p_) for i_, g_ in zip(st.index, st.geometry) for p_ in _along(g_)]
     if pts:
         pg = gpd.GeoDataFrame(dict(i=[i_ for i_, _ in pts]), geometry=[p_ for _, p_ in pts], crs=CRS)
         ev.append(_ev(pg, kind, st.water.reindex(pg.i).values, st.year.reindex(pg.i).values, True,
                       [lab[st.index.get_loc(i_)] for i_ in pg.i]))
-    _stocked(st, st.water, prog, [f"{l_} ({who})" for l_ in lab], last=[x[:10] if len(x) >= 10 else x + "-15" for x in st["last"]],
+    # (a delayed-harvest section's stockings are its own line's, so its note has their dates: stocked.attrs)
+    _stocked(st, st.water, [str(prog).split(":")[0] + ":DH" if d_ else prog for d_ in st.dh], [f"{l_} ({who})" for l_ in lab], dh=st.dh.values, last=[x[:10] if len(x) >= 10 else x + "-15" for x in st["last"]],
              fish=st.n.where(st.n > 0), fish_year=st.year, fish_kind="actual",
-             fish_key=[f"{prog}|{_wkey(w_)}|{wh_}" for w_, wh_ in zip(st.water, st["where"])],
+             fish_key=[f"{prog}|{_wkey(w_)}|{k_}" for w_, k_ in zip(st.water, st.key)],
              hs=st.hs.where(st.hs.ne(""), None))
     return ev
 
@@ -3290,9 +3588,9 @@ _STATE_ABBR = {"30": "MT", "08": "CO", "49": "UT", "32": "NV", "35": "NM", "04":
 def _wgfd_stocking():
     """Wyoming Game and Fish's Fish Stocking Report (wgfdstock.py): every stocking since 1985 (wgfdstock.FIRST_YEAR) in
     the study area's Wyoming counties, by water, month, species, number and size, all of them kept (stock_events);
-    _dated places the last STOCK_YEARS. A water on its Fishing Guide line (the
-    report's names are the guide's, ignoring case: "Green River (Below New Fork River)"), else on NHD's lines of its
-    name in its county. Until 2026-12-03 the map read no Wyoming stocking (the module doc called it an app only)."""
+    _dated places the last STOCK_YEARS. A water on its Fishing Guide line in its county (the
+    report's names are the guide's, ignoring case: "Green River (Below New Fork River)"), else on NHD's creek of its
+    name in its county (until 2026-12-28 on every guide line of the name: three Cabin Creeks, two Fish Creeks). Until 2026-12-03 the map read no Wyoming stocking (the module doc called it an app only)."""
     import wgfdstock
     pl = _places("56")
     keys = set(pl[pl.kind == "county"].key)
@@ -3303,15 +3601,11 @@ def _wgfd_stocking():
     if not len(t):
         return []
     guide = _try("wy_guide_lines", f"{WY}/Streams_FishingGuide_PublicView/FeatureServer/0", fields="WaterName")
-    line = {}
-    if len(guide):
-        for n_, g_ in guide.groupby(guide.WaterName.fillna("").str.upper().str.strip()):
-            line[n_] = shapely.line_merge(g_.union_all())
-    t = t.assign(date=t.month, geometry=[line.get(w_.upper().strip()) for w_ in t.water], towns=[[]] * len(t),
-                 county=[[c_.title()] for c_ in t.county], where=t.water,
+    t = t.assign(date=t.month, geometry=None, towns=[[]] * len(t), county=[[c_.title()] for c_ in t.county], where=t.water,
                  water=t.water.map(_plain_name),
                  species=t.species.str.title())
-    return _dated(t, "56", "WY", "WGFD's stocking report (per water)", "WGFD", "WGFD stocking")
+    return _dated(t, "56", "WY", "WGFD's stocking report (per water)", "WGFD", "WGFD stocking",
+                  sections=_sections(guide, guide.WaterName) if len(guide) else None)
 
 
 # ---- salmon, steelhead and kokanee in the western states (StreamNet; the module doc) ----
@@ -3428,8 +3722,11 @@ def _pfbc_dated(counties):
     week, read a county a request a few seconds apart, kept a week (netfetch.fresh_copy) and each year's last read kept
     for good: PFBC shows only the current season, so a year's copy is its only record once the next season replaces it.
     Where a season can be read neither live nor from that copy, the copy in data/seed/pfbc (_pfbc_seed).
-    {"<water key>|<section>": dict(n, last, last_words, hs, year)} for the newest year with stockings; every stocking
-    of every year read goes to stock_events (_events)."""
+    {"<water key>|<section>": {"<county>": dict(n, last, last_words, hs, year)}} for the newest year with stockings; every
+    stocking of every year read goes to stock_events (_events). By county (_pfbc_of): the section numbers start anew on
+    each water, so "Laurel Run, section 2" is five creeks of five counties, whose stockings were added up until
+    2026-12-28; and each county a section touches lists all of its stockings (Allegheny River 5: Potter's two and
+    McKean's are the same two), which were counted twice."""
     out, years = {}, {}
     for c in counties:
         for y in range(THIS_YEAR - 10, THIS_YEAR + 1):
@@ -3463,15 +3760,29 @@ def _pfbc_dated(counties):
             for r in (d or {}).get("rows", []):
                 _events.append(dict(state="PA", source="PFBC's stocking schedule", water=r["water"],
                                     where=f"section {r['section']}: {r.get('upper', '')} to {r.get('lower', '')}".strip(),
-                                    date=r["date"], species=", ".join(r["species"]), number=np.nan))
-                years.setdefault(f"{_wkey(r['water'])}|{r['section']}", {}).setdefault(int(r["date"][:4]), []).append(r)
-    for k, by in years.items():
+                                    date=r["date"], species=", ".join(r["species"]), number=np.nan, place=f"{c} County"))
+                years.setdefault((f"{_wkey(r['water'])}|{r['section']}", _tkey(c)), {}).setdefault(int(r["date"][:4]), []).append(r)
+    for (k, c), by in years.items():
         y = max(by)
         dates = sorted(r["date"] for r in by[y])
-        out[k] = dict(n=len(dates), last=dates[-1], year=y, hs=_halfmonths(dates),
-                      last_words=pd.Timestamp(dates[-1]).strftime("%b %-d, %Y")
-                      + (" (week of)" if any(r["week"] and r["date"] == dates[-1] for r in by[y]) else ""))
+        out.setdefault(k, {})[c] = dict(n=len(dates), last=dates[-1], year=y, hs=_halfmonths(dates),
+                                        last_words=pd.Timestamp(dates[-1]).strftime("%b %-d, %Y")
+                                        + (" (week of)" if any(r["week"] and r["date"] == dates[-1] for r in by[y]) else ""),
+                                        limits={(r.get("upper", ""), r.get("lower", "")) for r in by[y]})
     return out
+
+
+def _pfbc_of(dd, water, section, county):
+    """(the schedule's stockings of one section of PFBC's layer (_pfbc_dated's dict), None where the schedule has none;
+    why not, where it has the water and section in other counties alone and they are not one water). The section's own
+    county; else, where that county doesn't list it, the one section the others list (one county, or the same limits)."""
+    by = dd.get(f"{_wkey(water)}|{section}") or {}
+    d = by.get(_tkey(re.sub(r"(?i)\s+county$", "", str(county or ""))))
+    if d or not by:
+        return d, ""
+    if len(by) == 1 or len(set().union(*(x["limits"] for x in by.values()))) == 1:
+        return next(iter(by.values())), ""
+    return None, f"in {len(by)} other counties: " + ", ".join(sorted(c.title() for c in by))
 
 
 def _pa_wild_candidates():
@@ -3657,15 +3968,19 @@ def _pa():
         # (the layer writes " Union" for some reaches, and the schedule knows no such county: none of Penns, Buffalo and
         # White Deer creeks' stockings in Union County had a date until 2026-12-25)
         dd = _pfbc_dated(sorted(set(s["County"].dropna().astype(str).str.strip()) - {""}) if "County" in s else [])
-        key_ = (s.WtrName.map(_wkey) + "|" + sec_).values
-        sched = [dd.get(k_) for k_ in key_]
+        got_ = [_pfbc_of(dd, w_, k_, c_) for w_, k_, c_ in zip(s.WtrName, sec_, s["County"] if "County" in s else sec_)]
+        sched = [d_ for d_, _ in got_]
+        left = [f"{w_} section {k_}, {c_} County ({y_})" for w_, k_, c_, (_, y_) in zip(s.WtrName, sec_, s["County"] if "County" in s else sec_, got_) if y_]
+        if dd:
+            print(f"PFBC's stocking schedule: {sum(d_ is not None for d_ in sched)} of {len(s)} stocked sections have their dates"
+                  + (f"; {len(left)} NOT TOLD which county's stockings are theirs: " + "; ".join(left) if left else ""))
         _stocked(s, s.WtrName, np.where(dh_, "PA:DH", "PA:stocked"),
                  [f"stocked with trout in {int(y_)}" + (f" ({w_})" if w_ else "") + (f"; {r_}" if r_ and r_ != "Stocked Trout Water" else "")
                   + (f"; on PFBC's {d_['year']} schedule {d_['n']}x, the last on {d_['last_words']}" if d_ else "")
                   + " (PFBC)" for y_, w_, r_, d_ in zip(y, what, reg, sched)], dh=dh_.values,
                  last=[d_["last"] if d_ else None for d_ in sched], hs=[d_["hs"] if d_ else None for d_ in sched],
                  fish=n_.where(n_ > 0).values, fish_year=y.values, fish_kind="planned", fish_mi=mi_.where(mi_ > 0).values,
-                 fish_key=("PA|" + s.WtrName.astype(str) + "|" + sec_).values)
+                 fish_key=("PA|" + s.WtrName.astype(str) + "|" + sec_ + ("|" + s["County"].astype(str) if "County" in s else "")).values)
     k = fetch("pa_stocked_lakes", f"{PFBC}/PFBC_Stocked_Trout_Waters/MapServer/5", fields="WtrName,GNIS_NAME")
     if len(k):
         ev.append(_ev(k, "PFBC stocking", k.WtrName.fillna(k.GNIS_NAME), THIS_YEAR, True,
@@ -3704,6 +4019,20 @@ def _try(key, url, **kw):
         return _EMPTY
 
 
+def _statewide(key, url, here, **kw):
+    """A state's whole map of its stocked waters, for placing its per-water report: a water whose section lies outside the
+    study area is there, not on a creek of its name inside it. `here`, its part in the study area, where it can't be read."""
+    try:
+        g = fetch(key, url, whole=True, **kw)
+        return (g, True) if len(g) else (here, False)
+    except netfetch.NetworkDown as e:
+        if not netfetch.source_out(e):
+            raise
+    except (RuntimeError, requests.RequestException, KeyError, ValueError) as e:
+        print(f"NOTE: {key} not read ({netfetch._short(e)}); the map's own part of it is used")
+    return here, False
+
+
 # ---- North Carolina ----
 NCWRC = "https://services1.arcgis.com/YfqBAUM5nWR3yhGP/arcgis/rest/services"
 
@@ -3739,10 +4068,11 @@ def nc_lake_entries(k):
 
 NC_SCHEDULE = "https://ncpaws.org/PAWS/Fish/Stocking/Reports/RSReports.aspx?ReportType=Public"
 NC_MONTHS = {"APRIL": 4, "MAY": 5, "JUNE": 6, "JULY": 7, "AUGUST": 8, "OCT": 10, "NOV": 11, "DEC": 12}
-def _nc_dated():
+def _nc_dated(pmtw=None):
     """NCWRC's trout stocking schedule (its public report: each Hatchery Supported water by county, the day of each
     month April-December it is stocked; no counts or species; 2026 cut back for the Setzer hatchery's renovation), the
-    dates up to today, each water on NHD's lines of its name in its county. The report's PDF runs some words together
+    dates up to today, each water on NCWRC's own stocked section of its name in its county (pmtw: its map of Hatchery
+    Supported and Delayed Harvest waters: name, extent, geometry), else on NHD's creek of its name there. The report's PDF runs some words together
     ("LINVILLERIVER"): a name is matched to NHD's spelling without spaces."""
     # (ncpaws.org's robots.txt refuses Claude's agents by name: read from the file the user saves)
     fs = sorted(glob.glob(f"{userfiles.folder('NC', 'stocking-schedule')}/*.pdf"), key=os.path.getmtime)
@@ -3768,7 +4098,7 @@ def _nc_dated():
             if not nm or not days or not re.search(r"[A-Z]{3}", nm):
                 continue
             plain = re.sub(r"\s*\(.*?\)?$", "", nm).strip()
-            water = spelled.get(re.sub(r"[^a-z]", "", plain.lower()), plain.title())
+            water = spelled.get(re.sub(r"[^a-z]", "", plain.lower()), re.sub(r"\s+", " ", plain).title())
             for x, day in days:
                 mon = min(cols, key=lambda c: abs(c[0] - x))[1]
                 try:
@@ -3776,13 +4106,13 @@ def _nc_dated():
                 except ValueError:
                     continue
                 if dd <= today:
-                    rows.append(dict(date=dd.isoformat(), where=re.sub(r"\s+", " ", nm).title(), water=water,
+                    rows.append(dict(date=dd.isoformat(), where=(water + " " + " ".join(re.findall(r"\(.*?(?:\)|$)", re.sub(r"\s+", " ", nm).title()))).strip(), water=water,
                                      county=[mc.group(1).strip().title()]))
     if not rows:
         return []
     t = pd.DataFrame(rows).assign(geometry=None, towns=[[]] * len(rows), species="", number=np.nan)
     return _dated(t, "37", "NC:HS", "NCWRC's trout stocking schedule (per water, planned dates)", "NCWRC", "NCWRC stocking",
-                  planned=True)
+                  planned=True, sections=pmtw)
 
 
 
@@ -3924,11 +4254,15 @@ def _nc_more():
 
 
 def _nc():
-    ev, wa = _nc_dated(), []
-    _nc_more()          # NCWRC's weekly, daily, delayed harvest, warmwater, winter and landing records: kept, not placed      # first: a reach both read takes its dated stockings (stocked.attrs keeps the first)
+    ev, wa = [], []
+    _nc_more()          # NCWRC's weekly, daily, delayed harvest, warmwater, winter and landing records: kept, not placed
     yr, svc = _ncwrc_newest("Streams")
     s = _try(f"nc_pmtw_streams_{yr}", f"{NCWRC}/{svc}/FeatureServer/0",
              fields="Displ_Name,FIRST_Reg_Name,FIRST_Reg_Descri,FIRST_WRC_CLASS,FIRST_MHTW_City")
+    # first the schedule: a reach both read takes its dated stockings (stocked.attrs keeps the first)
+    hs_ = s[s.FIRST_WRC_CLASS.fillna("").str.contains("Hatchery Supported|Delayed Harvest", case=False)] if len(s) else s
+    ev += _nc_dated(_sections(hs_, hs_.Displ_Name.where(hs_.Displ_Name.fillna("").str.strip().ne(""), hs_.FIRST_Reg_Name),
+                              hs_.FIRST_Reg_Descri, dh=hs_.FIRST_WRC_CLASS.str.contains("Delayed", case=False)) if len(hs_) else None)
     if len(s):
         # Every water on the Nantahala, Pisgah and other game lands is "Wild Trout Waters unless otherwise noted": a rule
         # drawn on every mapped creek there (85% of the km in the Smokies' boxes), not a record of trout. Left out
@@ -4490,6 +4824,20 @@ def _odfw_name(w):
     return re.sub(r"\s+", " ", n).strip()
 
 
+def _odfw_there(geom, key, region, sites):
+    """Can this creek be the one of its name on ODFW's schedule? Not where ODFW's own sites of the name in the schedule's
+    region (sites: name's words, region, point; the whole state's) all lie farther off than one water reaches
+    (ODFW_ONE_WATER_KM: "Salmon, Lower" at Oakridge; a site named "Blue" alone doesn't say it is Blue River's), nor where the site nearest the creek is another region's."""
+    if not len(sites):
+        return True
+    d = sites.distance(geom)
+    says = {"river", "creek", "lower", "middle", "upper"}
+    same = d[(sites.region == region) & sites.key.map(lambda k: bool(k & says) and k - says == key - says)]
+    if len(same) and same.min() > ODFW_ONE_WATER_KM * 1000:
+        return False
+    return pd.isna(region) or sites.region.at[d.idxmin()] == region
+
+
 def _odfw_stocking():
     """ODFW's stocking sites in the area with this year's scheduled fish: stocking records (evidence) for streams
     and lakes, and stocked points with their counts and weeks for streams (_stocked). [] where either part is
@@ -4510,8 +4858,9 @@ def _odfw_stocking():
     t["sec"] = pd.to_numeric(t.water.str.extract(r"-(\d+)\b", expand=False), errors="coerce")
     g = gpd.GeoDataFrame(pd.DataFrame(sites, columns=["name", "lon", "lat", "region"]),
                          geometry=gpd.points_from_xy([s[1] for s in sites], [s[2] for s in sites]), crs=4326).to_crs(CRS)
-    g = g[g.intersects(_area_u)].reset_index(drop=True)
     g["key"] = g.name.map(_okey)
+    every = g                          # the state's sites, on this map or not
+    g = g[g.intersects(_area_u)].reset_index(drop=True)
     # a lake, pond or reservoir: the last water word of the water's name says ("North Fork Reservoir", "Mill Pond Brook")
     kinds = g.name.str.split(" - ").str[0].str.findall(r"(?i)\b(?:lakes?|ponds?|reservoirs?|brook|river|creek|stream|run|"
                                                         r"branch|fork|outlet|canal|slough)\b")
@@ -4537,20 +4886,28 @@ def _odfw_stocking():
                         geometry=s_.geometry))
     # a scheduled stream no stocking site matches (2026-12-02: 94 of 2026's 255 scheduled waters, 7 of them streams,
     # Blue River and Fall Creek among them, were left out): on NHD's lines of its name in the study area, where those
-    # lie together (ODFW_ONE_WATER_KM across), so a name two creeks share stays unplaced
+    # lie together (ODFW_ONE_WATER_KM across) and are one creek (_one_creek), so a name two creeks share stays unplaced;
+    # and only where that creek can be the schedule's (_odfw_there: 2026-12-28, Salmon Creek at Oakridge stood on
+    # Washington's by Vancouver, and the John Day country's Willow Creek on one south of Mount Hood)
+    land = _places("41")
+    land = land[land.kind == "county"].buffer(200).union_all() if len(land) else _area_u
     for w_, gw in t[~t.water.isin(used)].groupby("water"):
         nm = _odfw_name(w_)
         if not nm or re.search(LAKE, nm) and not re.search(RUNNING, nm):
             continue
         nl = _named_lines()
-        x = nl[(nl.key == _wkey(nm)) & nl.intersects(_area_u)]
-        geom = x.union_all() if len(x) else None
+        x = nl[(nl.key == _wkey(nm)) & nl.intersects(_area_u) & nl.intersects(land)]
+        geom, why_ = _one_creek(x) if len(x) else (None, OUTSIDE)       # (the schedule is the whole state's)
         if geom is not None:
-            b = geom.bounds
+            b = x.total_bounds
             if ((b[2] - b[0]) ** 2 + (b[3] - b[1]) ** 2) ** 0.5 > ODFW_ONE_WATER_KM * 1000:
-                geom = None
+                geom, why_ = None, f"its lines more than {ODFW_ONE_WATER_KM} km across"
+            elif not _odfw_there(geom, gw.key.iat[0], gw.region.iat[0], every):
+                geom, why_ = None, OUTSIDE
+        if geom is None and why_ != OUTSIDE:
+            print(f"ODFW's stocking schedule: {w_} NOT PLACED ({why_})")
         _lists.append(dict(state="OR", source="ODFW's stocking schedule", year=d["year"], water=nm, where=w_,
-                           species="", geometry=geom))
+                           species="", geometry=geom, why=why_))
         if geom is None:
             continue
         hs = "".join(troutcal.CHARS[h] for h in sorted({2 * (x_.month - 1) + (x_.day >= 16) for x_ in gw.when}))
@@ -4639,10 +4996,17 @@ def _wdfw_plants(swifd):
     sw = swifd.assign(key=swifd.LLID_STRM_NAME.fillna("").map(_okey))
     kind = frozenset(("river", "creek"))
     ev = []
-    for key, w in p.groupby("key"):
+    # by the release's county too (2026-12-28: a name is one creek a county, not one a state)
+    p["cty"] = p.county.fillna("").astype(str).str.strip()
+    several = p.groupby("key").cty.nunique()
+    for (key, cty), w in p.groupby(["key", "cty"]):
         if not key:
             continue
+        area = _place_area([], [cty], "53") if cty else _area_u
         line = sw[sw.key == key] if key & kind else sw[sw.key.map(lambda x: x - kind) == key]
+        line = line[line.intersects(area)] if area is not None else line[:0]
+        if several[key] > 1 and len(line):       # a river two counties' releases name: each its own part
+            line = line.set_geometry(shapely.intersection(line.geometry.values, area), crs=CRS)
         n, k = int(w.n.sum()), len(w)
         hs = "".join(troutcal.CHARS[h] for h in sorted({2 * (x.month - 1) + (x.day >= 16) for x in w.when}))
         a, b = w.when.min(), w.when.max()
@@ -4664,7 +5028,7 @@ def _wdfw_plants(swifd):
         if line is None:
             continue
         _stocked(line, name, "WA", note, fish=n, fish_year=d["year"], fish_kind="actual",
-                 fish_key="WA|" + "|".join(sorted(w.release_location.str.strip().unique())), hs=hs,
+                 fish_key="WA|" + "|".join(sorted(w.release_location.str.strip().unique())) + f"|{cty}", hs=hs,
                  last=f"{b:%Y-%m-%d}")
         pts = _along(line.union_all())
         if pts:
@@ -5855,8 +6219,26 @@ def _attach_plan_notice(out):
     (events marked planned, or dated today or later; up to 3, as JSON [[date, "what"], ...]), and ntc, a recent notice
     that names the water beside a word of cancellation, delay or closure (the agency's alerts, today Virginia DWR's:
     up to 2, JSON [[date, title, sentence, link], ...]). Matched by state (the record's programme) and the water's
-    name; the page shows a planned date only while it is still ahead of the viewer, and a notice for NOTICE_DAYS."""
+    name, and by the county (or Vermont's town) where the plan or the notice's sentence names one: Virginia's plan
+    for "Mill Creek [Rockbridge County]" is no other county's Mill Creek (2026-12-28). The page shows a planned date only
+    while it is still ahead of the viewer, and a notice for NOTICE_DAYS."""
     import json
+    fips = {v: k for k, v in _STATE_ABBR.items()}
+    areas = {}
+    def there(st, place, geom):
+        """Does a record lie in the place these words name? True where they name none that is known."""
+        if (st, place) not in areas:
+            cs = {c.strip().lower() for c in re.findall(r"((?:[A-Z][\w.'-]*\s+){1,3})Count(?:y|ies)\b", place)}
+            cs |= {c.strip().lower() for c in re.findall(r"City of ([A-Z][\w ]+?)\s*$", place)}       # Virginia's independent cities
+            names = _state_counties(st) if cs else set()
+            # ("In Bath County": the longest ending of the words that is a county of the state)
+            cs = {next((" ".join(c.split()[i:]) for i in range(len(c.split())) if " ".join(c.split()[i:]) in names), "") for c in cs} - {""}
+            if cs:
+                areas[(st, place)] = _place_area([], sorted(cs), fips[st]) or "outside"
+            else:
+                areas[(st, place)] = _place_area([place], [], fips[st]) if place and st in fips and len(place) < 40 else None
+        a = areas[(st, place)]
+        return a is None or (a != "outside" and geom.intersects(a))
     today = dt.date.today().isoformat()
     plan = {}
     for e in _events:
@@ -5866,14 +6248,15 @@ def _attach_plan_notice(out):
             continue
         k = (e.get("state"), _plan_key(e.get("water", "")))
         if k[1]:
-            plan.setdefault(k, set()).add((d, str(e.get("source", "")).replace("Virginia DWR's ", "DWR's ").replace("Vermont's ", "")))
+            plan.setdefault(k, set()).add((d, str(e.get("source", "")).replace("Virginia DWR's ", "DWR's ").replace("Vermont's ", ""),
+                                           str(e.get("place") or e.get("where") or "")))
     since = (dt.date.today() - dt.timedelta(days=NOTICE_DAYS)).isoformat()
     notes = [n for n in _notices if str(n.get("date", "")) >= since]
     nxt, ntc = [], []
-    for name, prog in zip(out["Name"], out["prog"]):
+    for name, prog, geom in zip(out["Name"], out["prog"], out.geometry):
         st = str(prog).split(":")[0]
         key = _plan_key(name)
-        got = sorted(plan.get((st, key), ()))[:3]
+        got = sorted({(d, w) for d, w, p_ in plan.get((st, key), ()) if there(st, p_, geom)})[:3]
         nxt.append(json.dumps([[d, w] for d, w in got]) if got else None)
         hits = []
         if key and len(key) >= 5:
@@ -5883,7 +6266,8 @@ def _attach_plan_notice(out):
                     continue
                 # (DWR's alert pages carry the title only today: the title is the first sentence)
                 for sent in re.split(r"(?<=[.!?])\s+", re.sub(r"\s+", " ", f"{n.get('title', '')}. {n.get('text', '')}")):
-                    if pat.search(re.sub(r"[^A-Za-z ]", "", sent)) and re.search(_NOTICE_WORDS, sent):
+                    if pat.search(re.sub(r"[^A-Za-z ]", "", sent)) and re.search(_NOTICE_WORDS, sent) \
+                            and there(st, sent if "Count" in sent else "", geom):
                         # the link only on the agency's own domain: the host the notice feed was read from (n["host"],
                         # taken from the source's URL), over https
                         lk = n.get("link", "")
