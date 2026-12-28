@@ -143,6 +143,26 @@ def main():
                            counts={**{k.replace("/3 ", "/4 "): n for k, n in zero.items()}, f"{L4} {S.LOWER48}": dict(n=2)}), whole)
         assert v == "read" and "1 of its layers not taken by a reader" in t, (v, t)                             # it completes a row
 
+        # Alaska's maps: its layers are looked for in Alaska, not in the lower 48; none in a box around the map's own is none
+        # in it (a map asked before its first build, by the larger boxes of its config), never the other way round
+        old, S.Data.box = S.Data.box, lambda self, a: "-151.5,60.0,-149.0,60.8"
+        wide, small, ak = f"{L3} -152.0,59.6,-148.7,60.9", f"{L3} -151.0,60.2,-150.0,60.5", f"{L3} {S.ALASKA}"
+        v, t, pf = say(data(d, services=LISTING, counts={wide: dict(n=0)}))
+        assert v == "unknown" and set(pf.ask) == {("counts", ak)}, (v, t, pf.ask)
+        v, t, _ = say(data(d, services=LISTING, counts={wide: dict(n=0), ak: dict(n=70)}))
+        assert v == "read" and "finds 70 features in Alaska" in t and "lower 48" not in t, (v, t)
+        assert say(data(d, services=LISTING, counts={small: dict(n=0), ak: dict(n=70)}))[0] == "unknown"
+        assert say(data(d, services=LISTING, counts={wide: dict(n=5), ak: dict(n=70)}))[0] == "unknown"
+        # ... a registered layer of a map not built yet: the server's word, not a reader's; one layer with features and no
+        # line keeps the row from being called read in part
+        v, t, _ = say(data(d, one, services=LISTING, counts={wide: dict(n=0), ak: dict(n=70)}))
+        assert v == "read" and "server was asked" in t and "11g_stored" not in t, (v, t)
+        wide4, ak4 = wide.replace("/3 ", "/4 "), ak.replace("/3 ", "/4 ")
+        v, t, _ = say(data(d, [reg("k1", "XX-1", f"{A}/Rivers/MapServer")], services=LISTING,
+                           counts={wide: dict(n=0), ak: dict(n=70), wide4: dict(n=9), ak4: dict(n=9)}), whole)
+        assert v == "not" and "Lakes" in t, (v, t)
+        S.Data.box = old
+
         # nothing read it: never settled
         v, t, _ = say(data(d, services=LISTING), row(evidence="read by the build, all good"))
         assert v == "unknown" and "no reader" in t, (v, t)

@@ -712,6 +712,17 @@ def read(row, bbox, near=None):
     return gpd.GeoDataFrame(g, crs=4326), why
 
 
+# Fields that name the private person a land case belongs to: Alaska DNR's "customer" (its whole name, last, first and
+# middle), on nearly every land layer it serves, Native allotments among them. Never stored: a layer keeps its case number,
+# kind and status. The state's labels don't repeat the name (464 records of four layers looked at, 2026-12-28).
+PERSON_FIELDS = re.compile(r"(?i)^cstmr(nm|lstnm|frstn|mddln)$")
+
+
+def without_people(g):
+    """A layer's features without the fields that name a private person (PERSON_FIELDS); None stays None."""
+    return g if g is None else g.drop(columns=[c for c in g.columns if PERSON_FIELDS.match(str(c))])
+
+
 def _filled(c):
     """Which values of a column say something: not missing and not blank."""
     return c.notna() & ~c.astype(str).str.strip().isin(["", "None", "nan", "<Null>"])

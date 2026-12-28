@@ -23,8 +23,8 @@ Proof (all read, never written):
            proof; an empty answer of the server itself is one. `rest`: what the reader leaves out: the row stays partial
   readers  the other readers' own records (inventory_readers.py), by the address they read
   asked    no reader, only the server's own answer: "nothing there". counts.jsonl: every layer of the row was counted in
-           each map's box and has 0 there, and the same question finds features elsewhere in the lower 48 (or the layer
-           holds none at all). erddap.jsonl: a portal's page leads to data sets of an ERDDAP server (buoys, stations,
+           each map's box and has 0 there, and the same question finds features elsewhere in the lower 48 (in Alaska
+           for its rows; or the layer holds none at all). None in a box that holds the map's own is none in it. erddap.jsonl: a portal's page leads to data sets of an ERDDAP server (buoys, stations,
            cruises) whose own list of places puts each outside the box of every map. The evidence says which of the two
 
 What counts as read, unit by unit (a unit is a layer, a table, an image service or a file; a row needs all of its units
@@ -386,7 +386,14 @@ class Data:
                       else {s["id"] for s in self.src.get(rid, ())})
 
     def box(self, area):
-        """The box 11g_stored.py asks for: the map's reaches and 3 km around, "w,s,e,n"."""
+        """The box 11g_stored.py asks for: the map's reaches and 3 km around, "w,s,e,n". Before a map's first build: the
+        boxes its config lays out and 3 km around them, which hold every reach it can get (Kenai, 2026-12-28)."""
+        if area not in self.boxes and not glob.glob(f"{self.root}/output/{area}/*/streams_scored.gpkg"):
+            import coverage_matrix as cm, geopandas as gpd
+            from shapely.geometry import box
+            cm.new_areas()
+            g = gpd.GeoSeries([box(*r["bbox"]) for r in cm.AREAS[area]["ranges"].values()], crs=cm.AREAS[area]["crs"])
+            self.boxes[area] = ",".join(f"{v:.4f}" for v in g.buffer(3000).to_crs(4326).total_bounds)
         if area not in self.boxes:
             import geopandas as gpd, pyogrio
             from shapely.geometry import box
@@ -396,12 +403,39 @@ class Data:
                 b.append(info["total_bounds"])
                 crs = info["crs"]
             lo, hi = [min(x[i] for x in b) for i in (0, 1)], [max(x[i] for x in b) for i in (2, 3)]
-            w = gpd.GeoSeries([box(*lo, *hi)], crs=crs).to_crs(5070).buffer(3000).to_crs(4326).total_bounds
+            g = gpd.GeoSeries([box(*lo, *hi)], crs=crs)
+            far = g.to_crs(4326).total_bounds[1] > 50           # Alaska: the lower 48's projection turns and stretches it there
+            w = (g if far else g.to_crs(5070)).buffer(3000).to_crs(4326).total_bounds
             self.boxes[area] = ",".join(f"{v:.4f}" for v in w)
         return self.boxes[area]
 
 
+    def count(self, unit, box):
+        """(features, day) of the server's own count of a layer in a box, or None. None in a larger box is none in this one."""
+        said = self.unit_counts.get(unit, {})
+        if box in said:
+            c = said[box][1]
+            return (c["n"], c["day"]) if "n" in c else None
+        me = corners(box)
+        for b, (_u, c) in said.items():
+            if me and c.get("n") == 0 and (it := corners(b)) and it[0] <= me[0] and it[1] <= me[1] and it[2] >= me[2] and it[3] >= me[3]:
+                return 0, c["day"]
+        return None
+
+
+def corners(box):
+    """[west, south, east, north] of a box as it is asked, "w,s,e,n"; None for "*", every feature."""
+    return [float(v) for v in box.split(",")] if box.count(",") == 3 else None
+
+
 LOWER48 = "-125,24,-66,50"
+ALASKA = "-180,51,-129,72"                  # the state east of 180, as derive.py's in_alaska() takes it
+
+
+def elsewhere(d, areas):
+    """The box a layer's features are looked for in, to show that the question finds them at all: the lower 48, or Alaska
+    for a row of Alaska's maps."""
+    return ALASKA if areas and all((corners(d.box(a)) or [0, 0])[1] > 50 for a in areas) else LOWER48
 
 
 def is_kind(r):
@@ -646,6 +680,8 @@ def empty_check(d, unit, areas, pf, us):
             continue
         q = f"{url} {d.box(a)}"
         c = d.counts.get(q)
+        if c is None and (z := d.count(unit, d.box(a))) is not None:
+            c = dict(n=z[0])
         if c is None:
             pf.ask.append(("counts", q))
         elif "error" in c:
@@ -660,10 +696,10 @@ def empty_check(d, unit, areas, pf, us):
 def asked_empty(d, unit, areas, pf, more=False):
     """A layer no reader has a record of on a map: the server's own count in the map's box (inventory_ask.py counts). None
     there is an answer as good as a reader's, once the same question does find the layer's features elsewhere in the lower
-    48, or the layer holds none at all; a layer whose features have no place answers 0 to every box. False where a map
-    stays open; `more`: ask what is missing for it."""
+    48 (or in Alaska), or the layer holds none at all; a layer whose features have no place answers 0 to every box. False
+    where a map stays open; `more`: ask what is missing for it."""
     said, whole = d.unit_counts.get(unit, {}), True
-    n = lambda box: said[box][1].get("n") if box in said else None
+    n = lambda box: (d.count(unit, box) or (None,))[0]
     for a in areas:
         u = pf.units.get(unit, {}).get(a)
         if u is not None and u.state in ("read", "empty"):
@@ -671,15 +707,16 @@ def asked_empty(d, unit, areas, pf, more=False):
         if not said or n("*") != 0 and n(d.box(a)) != 0:
             whole = False
             continue
-        if n("*") != 0 and not n(LOWER48):
-            q = LOWER48 if LOWER48 not in said else "*" if "*" not in said else ""
+        if n("*") != 0 and not n(LOWER48) and not n(ALASKA):
+            far = elsewhere(d, areas)
+            q = far if far not in said else "*" if "*" not in said else ""
             whole &= bool(q)
             if q and more:
                 pf.ask.append(("counts", f"{next(iter(said.values()))[0]} {q}"))
             elif not q and n("*") and u is not None:
                 u.why = f"its server counts {n('*'):,} features and finds none of them by place"
             continue
-        pf.units[unit][a] = Unit("empty", 0, "", said["*" if n("*") == 0 else d.box(a)][1]["day"])
+        pf.units[unit][a] = Unit("empty", 0, "", d.count(unit, "*" if n("*") == 0 else d.box(a))[1])
         pf.asked.setdefault(unit, set()).add(a)
     return whole
 
@@ -877,7 +914,8 @@ def judge(d, row, maps):
                     under[by].add(unit)
     if not units:
         return "unknown", "; ".join(dict.fromkeys(pf.notes)) or "nothing read", pf
-    known = claimed or any(pf.units.get(u) for u in units)
+    had = any(pf.units.get(u) for u in units)                # some reader's own record of one of them
+    known = claimed or had
     if all([asked_empty(d, unit, maps, pf) for unit in units]):
         for unit in units:
             asked_empty(d, unit, maps, pf, more=True)
@@ -909,9 +947,9 @@ def judge(d, row, maps):
                 by |= pf.by[unit]
     if any(k == "counts" for k, _q in pf.ask) and any("not asked yet" in w for _n, ws in bad for w in ws):
         return "unknown", "0 features came; the server's own count not asked yet", pf
-    if not good and not any(u.state == "read" for us in pf.units.values() for u in us.values()):
+    if bad and not had or not good and not any(u.state == "read" for us in pf.units.values() for u in us.values()):
         return "not", say_bad(bad, maps), pf
-    if not known and not bad:
+    if not had and not bad:                                  # (a layer the registry names, on a map not built yet, too)
         seen = asked_words(d, units, maps)
     elif units and all(u[0] == "doc" for u in units):
         seen = doc_words(maps, pf, units, how)
@@ -954,11 +992,13 @@ def asked_words(d, units, maps):
     all_ = [d.unit_counts[u] for u in units]
     day = min(a["day"] for said in all_ for _u, a in said.values() if "day" in a)
     none = sum(said.get("*", ("", {}))[1].get("n") == 0 for said in all_)
-    away = sum(said.get(LOWER48, ("", {}))[1].get("n") or 0 for said in all_)
+    away, ak = (sum(said.get(b, ("", {}))[1].get("n") or 0 for said in all_) for b in (LOWER48, ALASKA))
     s = (f"its server was asked for the box of each map (inventory_ask.py counts, kept in audit/inventory/counts.jsonl) and counts 0 features on each of "
          f"{' '.join(maps)}, in {'its one layer' if len(units) == 1 else f'all {len(units)} of its layers and tables'}")
     if away:
         s += f"; the same question finds {away:,} features in the lower 48 states"
+    if ak:
+        s += f"; the same question finds {ak:,} features in Alaska"
     if none:
         s += f"; {none} of them hold{'s' if none == 1 else ''} no feature at all" if len(units) > 1 else "; it holds no feature at all"
     return f"{s}; nothing there to read or store; asked {day}"

@@ -36,6 +36,11 @@ on the sites it has).
            2026-12-10: NE Connecticut 458 summer sites, central Vermont 201, Lexington 68, central PA 14.
   aksouth  southern Alaska's stream loggers, 1980-2020 (Larson et al. 2024, CC BY 4.0, on Zenodo): 40 sites on the Kenai
            map (2026-12-16), Cook Inletkeeper's, UAF's and the Chugach National Forest's among them.
+  aktemp   Alaska's water temperature database (AKTEMP, University of Alaska Anchorage; aktemp.uaa.alaska.edu), the loggers
+           its agencies and groups send it: their daily means, from its public API, a station's summers kept until it has
+           newer ones. Asked for a map in Alaska only. 2026-12-28: 137 stations in the Kenai map's box, 136 on streams
+           (the Kachemak Bay reserve 67, the Kenai Watershed Forum 37, Cook Inletkeeper 10, the Chugach National Forest 10),
+           beside aksouth's 40 sites, which stop in 2020.
   srbc     the Susquehanna River Basin Commission's continuous instream monitoring stations (15-minute temperature,
            pH, conductance), the latest SRBC_SUMMERS summers each, a station-summer per request, paced (PACE_S) and
            cached for good; it stops at the first refusal. 46 stations in central PA's box, none within 150 m of a USGS
@@ -358,16 +363,89 @@ class _Refused(RuntimeError):
 PACE_S = 2.0             # s between two requests to one small agency server (SRBC, CDEC): one at a time
 
 
-def _paced(url, what, **kw):
-    """One GET to a small agency server, PACE_S after the last one; _Refused on a refusal, FetchError on no answer."""
+def _paced(url, what, pace=PACE_S, **kw):
+    """One GET to a small agency server, `pace` s after the last one; _Refused on a refusal, FetchError on no answer."""
     import time
-    time.sleep(PACE_S)
+    time.sleep(pace)
     r = netfetch.request("GET", url, timeout=(20, 300), headers=netfetch.UA, **kw)
     if r.status_code in (401, 403, 429):
         raise _Refused(f"{what}: HTTP {r.status_code}")
     if not r.ok:
         raise netfetch.FetchError(f"{what}: HTTP {r.status_code}")
     return r
+
+
+AKTEMP = "https://u5ozso2814.execute-api.us-west-2.amazonaws.com/api/public"      # what aktemp.uaa.alaska.edu itself reads
+AKTEMP_PACE_S = 0.5      # a station is one request and one more a logger record: about 600 for the Kenai map, once
+ALASKA_S = 51.0          # a map north of this may be Alaska's (the lower 48 end at 49.4)
+
+
+def _summers(t0, t1):
+    """Whether the days t0..t1 (ISO times) hold any of July or August."""
+    a, b = pd.to_datetime(t0, utc=True, errors="coerce"), pd.to_datetime(t1, utc=True, errors="coerce")
+    if pd.isna(a) or pd.isna(b):
+        return False
+    return any(a <= pd.Timestamp(y, 8, 31, 23, tz="UTC") and b >= pd.Timestamp(y, 7, 1, tz="UTC")
+               for y in range(max(a.year, START_YEAR), b.year + 1))
+
+
+def _aktemp_days(station):
+    """[(day, mean C)] of one AKTEMP station's Julys and Augusts: the daily means of its logger records, a day kept with
+    DAY_SHARE of the record's usual readings; two records of one day (two loggers, two depths) are averaged."""
+    rows = []
+    for x in _paced(f"{AKTEMP}/stations/{station}/series", f"AKTEMP station {station}", AKTEMP_PACE_S).json():
+        if not _summers(x.get("start_datetime"), x.get("end_datetime")):
+            continue
+        d = pd.DataFrame(_paced(f"{AKTEMP}/series/{x['id']}/daily", f"AKTEMP record {x['id']}", AKTEMP_PACE_S).json())
+        if not len(d):
+            continue
+        d["n_values"] = pd.to_numeric(d.n_values, errors="coerce")
+        d["mean_temp_c"] = pd.to_numeric(d.mean_temp_c, errors="coerce")
+        d = d[d.n_values >= DAY_SHARE * d.n_values.median()]
+        d = d[d.date.str[5:7].isin(["07", "08"]) & (d.date.str[:4] >= str(START_YEAR)) & d.mean_temp_c.between(0, 40)]
+        rows.append(d[["date", "mean_temp_c"]])
+    if not rows:
+        return []
+    g = pd.concat(rows).groupby("date").mean_temp_c.mean()
+    return [(str(k)[:10], round(float(v), 3)) for k, v in g.items()]
+
+
+def aktemp(bounds):
+    """Alaska's stream loggers from AKTEMP, the state's shared water temperature database (University of Alaska Anchorage;
+    no licence stated on its API: the maps publish only the fit, no logger records). The station list, then each stream
+    station in the box one after another; a station's days are kept for good under its last reading's date, so a rebuild
+    asks only for those with newer ones. w: the median of the July-August daily means, as usgs()."""
+    none = pd.DataFrame(columns=["id", "name", "lat", "lon", "w", "n", "y0", "y1", "source"])
+    W, S, E, N = bounds
+    if N < ALASKA_S:
+        return none
+    nm = f"aktemp-stations-{netfetch.key(AKTEMP)}"
+    st = pd.DataFrame(netfetch.fresh_copy(nm, 30) or netfetch.last_good(
+        nm, lambda: _paced(f"{AKTEMP}/stations", "AKTEMP stations", AKTEMP_PACE_S).json(), "AKTEMP stations"))
+    st["lat"], st["lon"] = (pd.to_numeric(st[c], errors="coerce") for c in ("latitude", "longitude"))
+    st = st[st.lon.between(W, E) & st.lat.between(S, N) & (st.waterbody_type == "STREAM") & ~st.private.astype(bool)]
+    st = st[[_summers(a, b) for a, b in zip(st.series_start_datetime, st.series_end_datetime)]]
+    out = []
+    for _, x in st.iterrows():
+        name = f"aktemp-{x['id']}-{str(x.series_end_datetime)[:10]}"
+        days = netfetch.fresh_copy(name, 3650)
+        if days is None:
+            try:
+                days = netfetch.last_good(name, lambda x=x: _aktemp_days(x["id"]), f"AKTEMP station {x.code}")
+            except _Refused as e:
+                netfetch.note(f"AKTEMP refused a request ({e}); its stations stop here")
+                break
+            except Exception as e:      # noqa: BLE001 (no answer, no copy: the next station)
+                netfetch.note(f"AKTEMP station {x.code} not read ({netfetch._short(e)})")
+                continue
+        if len(days) < MIN_DAYS:
+            continue
+        v = pd.Series([v_ for _, v_ in days])
+        yrs = [int(d_[:4]) for d_, _ in days]
+        water = x.waterbody_name if isinstance(x.waterbody_name, str) and x.waterbody_name else x.code
+        out.append(dict(id=f"AKTEMP-{x['id']}", name=f"{water} logger ({x.provider_code})", lat=x.lat, lon=x.lon,
+                        w=float(v.median()), n=len(v), y0=min(yrs), y1=max(yrs), source="aktemp"))
+    return pd.DataFrame(out) if out else none
 
 
 def _html_tables(text):
@@ -671,7 +749,7 @@ def readings(bounds):
 
 
 SOURCES = {"usgs": usgs, "usgs2024": usgs2024, "shen2017": shen2017, "ns204": ns204, "ecosheds": ecosheds,
-           "srbc": srbc, "cdec": cdec, "aksouth": aksouth}
+           "srbc": srbc, "cdec": cdec, "aksouth": aksouth, "aktemp": aktemp}
 
 
 def logger_sites(bounds):

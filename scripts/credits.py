@@ -583,6 +583,17 @@ SOURCES = [
       "Larson, E., Shaftel, R., Jones, L., Merrigan, D., Sloat, M. et al. (2024) Stream Thermal Sensitivities in Southern "
       "Alaska. Zenodo, https://doi.org/10.5281/zenodo.12796476",
       hosts=("zenodo.org",), accessed=("_national/stream_temp_aksouth/*.csv",)),
+    S("aktemp", "temp", "AKTEMP, the Alaska Water Temperature Database",
+      "Alaska Center for Conservation Science, University of Alaska Anchorage, from the loggers of the Kachemak Bay National "
+      "Estuarine Research Reserve, the Kenai Watershed Forum, Cook Inletkeeper, the Chugach National Forest, USFWS and others",
+      "https://aktemp.uaa.alaska.edu/",
+      "Daily mean water temperature at Alaska's stream loggers.",
+      "The July–August temperatures of the Alaska map's creeks the water-temperature estimate is fitted to.",
+      "src:ak_trout", "No licence stated; only the estimate fitted to it is shown, no logger records.",
+      "https://aktemp.uaa.alaska.edu/",
+      "AKTEMP: Alaska Water Temperature Database, Alaska Center for Conservation Science, University of Alaska Anchorage, "
+      "https://aktemp.uaa.alaska.edu/",
+      hosts=("u5ozso2814.execute-api.us-west-2.amazonaws.com",)),
     S("wqp", "temp", "Water Quality Portal",
       "National Water Quality Monitoring Council, with USGS and the U.S. Environmental Protection Agency",
       "https://www.waterqualitydata.us/",
