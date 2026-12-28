@@ -15,7 +15,7 @@ and MAP_OUT/stored_manifest.csv; changes nothing else.
 import os, re, sys, gc, time, pickle, hashlib, threading, concurrent.futures as cf, datetime as dt, numpy as np, pandas as pd, geopandas as gpd
 from urllib.parse import urlsplit
 from config import AREA, REGIONS, CRS, MAP_OUT, AREA_STATES
-import netfetch, stored
+import netfetch, stored, rasterfiles, erddap
 
 args = sys.argv[1:]
 MERGE, SAVED, NAMES = "--merge" in args, "--saved" in args, "--names" in args
@@ -112,6 +112,32 @@ def near():
     return _near[0]
 
 
+def rasters(r):
+    """A how=raster row (rasterfiles.py): its grids' values at the reaches' midpoints, kept like a layer. One grid: its
+    value is <key>_v. Several: <key>_v is their mean, and each one's values stand in context/stored/<key>_values.csv.gz."""
+    cols, note, names = {}, "", []
+    try:
+        d = stored._kept(f"stored-raster-{netfetch.key(r['url'], r['layer'], r['where'], r['fields'], _points_key())}",
+                         lambda: rasterfiles.sample(r, mid_ll, (W, S, E, N), stored.UA), r["key"])
+        names, note = d["names"], d["note"]
+        v = np.array([[np.nan if x is None else x for x in c] for c in d["values"]], dtype=float).T
+    except Exception as e:                       # noqa: BLE001 (noted, never the end of the step)
+        v, note = np.full((len(mid_ll), 1), np.nan), f"not read ({type(e).__name__}: {str(e)[:120]})"
+    n = np.isfinite(v).sum(axis=1)
+    cols[f"{r['key']}_v"] = np.where(n > 0, np.nansum(v, axis=1) / np.maximum(n, 1), np.nan)
+    got = int((n > 0).sum())
+    if len(names) > 1 and got:
+        put(pd.concat([table[["sid"]], pd.DataFrame(v, columns=names, index=table.index)], axis=1),
+            f"{MAP_OUT}/context/stored/{r['key']}_values.csv.gz")
+    m = dict(id=r["id"], key=r["key"], area=AREA, features=got, reaches_touched=got, layers=f"{len(names)} grids' values at reach midpoint",
+             read=str(dt.date.today()), note=note or ("" if got else "no value inside the study area"))
+    return cols, m, f"{r['key']}: {len(names)} grids, value on {got}/{len(v)} reaches" + (f" | {note}" if note else "")
+
+
+def _points_key():
+    return hashlib.sha1(";".join(f"{x:.6f},{y:.6f}" for x, y in mid_ll).encode()).hexdigest()[:16]
+
+
 def one(r):
     """One registry row: its features or values read (the network part) and counted along the reaches. Returns
     (the reach table's columns for it, its manifest row, its log line); writes its own files only."""
@@ -158,8 +184,10 @@ def one(r):
                         read=str(dt.date.today()), note=f"{bad}" if bad else ("" if got else "no value inside the study area")))
         msg = (f"{r['key']}: image, value on {got}/{len(v)} reaches" + (f" | {bad} failed batches" if bad else ""))
         return cols, m, msg
-    if r.get("how") == "file":
-        g, why = stored.read_file(r, (W, S, E, N))
+    if r.get("how") == "raster":
+        return rasters(r)
+    if r.get("how") in ("file", "table", "erddap"):
+        g, why = {"file": stored.read_file, "table": stored.read_table, "erddap": erddap.read}[r["how"]](r, (W, S, E, N))
         g = stored.without_people(g)
         n_feat = 0 if g is None else len(g)
         touched = 0
@@ -173,9 +201,9 @@ def one(r):
                 a = stored.along(reaches, g)
                 cols[f"{r['key']}_n"], cols[f"{r['key']}_what"] = a.n.values, a["what"].values
                 touched = int((a.n > 0).sum())
-        m = (dict(id=r["id"], key=r["key"], area=AREA, features=n_feat, reaches_touched=touched, layers="file",
+        m = (dict(id=r["id"], key=r["key"], area=AREA, features=n_feat, reaches_touched=touched, layers=r["how"],
                         read=str(dt.date.today()), note=why))
-        msg = (f"{r['key']}: file, {n_feat} features, {touched} reaches" + (f" | {why}" if why else ""))
+        msg = (f"{r['key']}: {r['how']}, {n_feat} features, {touched} reaches" + (f" | {why}" if why else ""))
         return cols, m, msg
     g, why = stored.read(r, (W, S, E, N), near)
     g = stored.without_people(g)

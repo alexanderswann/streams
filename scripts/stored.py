@@ -1157,6 +1157,67 @@ def sample_colours(url, layer, pts_lonlat, what):
     return out, labels, f"drawn at {DRAW_RES_M} m ({len(squares)} squares), {len(colours)} colours"
 
 
+# ---- tables of a service (registry column `how` = table): records with no shape of their own ----
+# Fields that say who wrote or edited a record, or how to reach a person: never asked for.
+STAFF_FIELDS = re.compile(r"(?i)observer|recorder|surveyor|crew|creator|created_?(by|user)|edited_?(by|user)|last_edit|editor|"
+                          r"submit(ted)?_?by|entered_?by|contact|e_?mail|phone|first_?name|last_?name|full_?name")
+LAT_FIELD, LON_FIELD = re.compile(r"(?i)^(dec(imal)?_?)?latt?i?(tude)?(_?dd|_?wgs84)?$"), re.compile(r"(?i)^(dec(imal)?_?)?(lon|long|longitude|lng)(_?dd|_?wgs84)?$")
+NUMBERS = ("esriFieldTypeDouble", "esriFieldTypeSingle", "esriFieldTypeInteger", "esriFieldTypeSmallInteger")
+
+
+def read_table(row, bbox):
+    """The records of one table of an ArcGIS service (`layer`: its number), by pages, without shapes. A table with
+    latitude and longitude fields is read inside bbox and comes as points; one without is kept whole (_keep_table).
+    `fields`: the columns kept, else all but those that name a person (STAFF_FIELDS, PERSON_FIELDS). `where` as ever."""
+    u = f"{row['url'].strip().rstrip('/')}/{row['layer']}"
+    W, S, E, N = bbox
+    try:
+        info = _info(u, f"{u} (its description)")
+        fs = [f for f in info.get("fields") or [] if f.get("type") not in ("esriFieldTypeGeometry", "esriFieldTypeBlob", "esriFieldTypeRaster")]
+        want = {f.strip().lower() for f in row["fields"].split(";") if f.strip()}
+        names = [f["name"] for f in fs if (f["name"].lower() in want if want
+                                           else not STAFF_FIELDS.search(f["name"]) and not PERSON_FIELDS.match(f["name"]))]
+        if not names:
+            return None, "not read (the table has none of the fields asked for)"
+        num = {f["name"] for f in fs if f.get("type") in NUMBERS}
+        la, lo = (next((n for n in names if rx.match(n) and n in num), None) for rx in (LAT_FIELD, LON_FIELD))
+        where = [f"({row['where']})"] if row["where"] else []
+        if la and lo:
+            where.append(f"{la} >= {S:.5f} AND {la} <= {N:.5f} AND {lo} >= {W:.5f} AND {lo} <= {E:.5f}")
+        where = " AND ".join(where) or "1=1"
+        oid = info.get("objectIdField") or next((f["name"] for f in fs if f.get("type") == "esriFieldTypeOID"), None)
+
+        def ask(**kw):
+            js = netfetch.fetch("POST", f"{u}/query", headers=UA, timeout=300, data=dict(where=where, f="json", returnGeometry="false", **kw),
+                                ok=lambda r: r.ok and "error" not in r.json()).json()
+            return js
+
+        def fetch():
+            total = ask(returnCountOnly="true").get("count")
+            got, size = [], min(int(info.get("maxRecordCount") or 1000), 2000)
+            while total and len(got) < min(total, MAX_FEATURES):
+                js = ask(outFields=",".join(names), resultOffset=len(got), resultRecordCount=size, **({"orderByFields": oid} if oid else {}))
+                page = [f["attributes"] for f in js.get("features", [])]
+                if not page:
+                    raise netfetch.FetchError(f"{u}: {len(got):,} of {total:,} records came, then none")
+                got += page
+            return dict(total=total or 0, rows=got)
+        got = _kept(f"stored-table-{netfetch.key(u, where, names, *bbox)}", fetch, row["key"])
+    except Exception as e:                                          # noqa: BLE001 (as a file's: noted, never the end of the step)
+        return None, f"not read ({type(e).__name__}: {str(e)[:120]})"
+    df, cut = pd.DataFrame(got["rows"]), ""
+    if got["total"] > len(df):
+        cut = f"kept to its first {len(df):,} records of {got['total']:,}; "
+    if not len(df):
+        return gpd.GeoDataFrame({"_layer": []}, geometry=[], crs=4326), "no record inside the study area"
+    if not (la and lo):
+        g, said = _keep_table(df, row["key"])
+        return g, cut + said
+    g = _points(df, la, lo)
+    g["_layer"] = str(info.get("name") or row["key"])[:40]
+    return g, cut
+
+
 # ---- files and station lists (registry column `how` = file): one download of the whole list, cut to the area here ----
 NEAR_M = 25_000         # a reach's nearest station of a list counts to this far
 
