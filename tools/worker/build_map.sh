@@ -19,7 +19,8 @@
 # tools/worker/pull_map.sh on the Mac reads before it copies anything. Logs: data/{base,mid,late,checks}_<area>.log and
 # ~/fishing-logs/build_<area>_<time>.log.
 emulate -L zsh
-[[ -f ~/.config/fishing/worker.env ]] && source ~/.config/fishing/worker.env
+WORKER_ENV=${WORKER_ENV:-$HOME/.config/fishing/worker.env}     # another checkout beside a running build: its own settings file
+[[ -f $WORKER_ENV ]] && source $WORKER_ENV
 source ${0:a:h:h:h}/scripts/oscompat.sh       # FISHING_ROOT (default ~/Fishing here)
 R=${0:a:h:h:h}
 PY=$R/.venv/bin/python
@@ -139,10 +140,16 @@ trap '[[ -n $awake ]] && kill $awake 2>/dev/null' EXIT INT TERM HUP
 
 echo "== build_map $area${from:+ from $from} on $(hostname), code ${commit[1,9]} ($B), $(date '+%Y-%m-%d %H:%M:%S')"
 out=$(mktemp)
-cd $R/scripts && ./run_area.sh $area $from 2>&1 | tee $out
-rc=${pipestatus[1]}
+cd $R/scripts || exit 1
+# its exit status goes through a file: a signal to this script runs the trap above as soon as the pipeline ends, and the
+# trap leaves its own status in pipestatus (Kenai, 2026-12-25: a stopped build read as exit 0). No status written: stopped
+{ ./run_area.sh $area $from 2>&1; print -r -- $? > $out.rc } | tee $out
+rc=$(cat $out.rc 2>/dev/null); rc=${rc:-143}
 summary=("${(@f)$(grep -E '^(steps|checks|stamp):' $out)}")
-rm -f $out
+rm -f $out $out.rc
+# a build that was stopped (Kenai, 2026-12-25: by the memory guard) can leave exit 0: only run_area.sh's own "steps: OK"
+# line, its last word after every step, says that it is whole
+(( rc == 0 )) && [[ ${summary[(r)steps: OK*]} != "steps: OK"* ]] && { rc=1; summary=("steps: STOPPED before the end (exit 0, but no 'steps: OK' line)"); }
 cd $R
 state $( (( rc == 0 )) && echo done || echo failed ) $rc $summary
 echo "== build_map $area ended $(date '+%Y-%m-%d %H:%M:%S'), exit $rc: data/worker_$area.json"

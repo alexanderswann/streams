@@ -73,4 +73,23 @@ e = gpd.GeoDataFrame(dict(kind=["GBIF record (coarse)"], water=[""], year=[2026]
 here, near, desc = spread.tiers(re_, e)
 assert not here.get("side") and not here.get("river") and "river" in near and "side" not in near, (here, near)
 assert desc == ["iNaturalist sighting 2026, within 0.75 mi"], desc
+# ... and on the biggest one outside a lake: the link through a reservoir has no popup (n_georgia, 2026-12-25: the brown
+# trout of Seed Lake's and Lake Burton's rounded points showed nowhere); where every stream near is a lake's, on that
+for lake_, on in (([True, False], "side"), ([True, True], "river")):
+    here, near, desc = spread.tiers(re_.assign(in_lake=lake_), e)
+    assert list(near) == [on] and not here, (lake_, here, near)
+
+# a rounded place served in single precision is still a rounded place; one good to five decimals is not
+for la, lo, want in ((34.139999, -84.660004, True), (34.79999999999999, -83.54, True), (60.480000, -150.039993, True),
+                     (43.63, -110.519997, True), (34.14, -84.6601, False), (34.1401, -84.66, False), (34.139, -84.66, False)):
+    assert bool(gbiffish.rounded([la], [lo])[0]) is want, (la, lo)
+    ll = gpd.GeoSeries([Point(round(lo, 5), round(la, 5))], crs=4326).to_crs(5070).to_crs(4326).iloc[0]    # (as the files keep it)
+    assert bool(gbiffish.rounded([ll.y], [ll.x])[0]) is want, (la, lo, ll)
+# a lake's record at a rounded point says so (05d_lakes.py's "near"), and hides no exact one of its species and source
+r = pd.Series(dict(records=json.dumps([dict(species="Salmo trutta", year=2009, source="MARIS (state fish survey)", gbif=1, near=True),
+                                       dict(species="Salmo trutta", year=2003, source="MARIS (state fish survey)", gbif=2),
+                                       dict(species="Salmo trutta", year=2001, source="MARIS (state fish survey)", gbif=3, near=True)]),
+                   agency_recs=None, game_fish=None, agency_trout=False))
+got = maplakes._fish(r)[2]
+assert len(got) == 2 and got[0].endswith("MARIS (state fish survey) 2009, within 0.75 mi") and got[1].endswith("survey) 2003"), got
 print("test_sightings_shown: ok")

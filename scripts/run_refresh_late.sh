@@ -33,12 +33,14 @@ NET_PAUSE=${NET_PAUSE:-120}
 maps=(${(@)@:#adk_*} ${(@M)@:#adk_*})                               # the Adirondack maps last,
 (( ${maps[(Ie)adk_northwest]} )) && maps=(${maps:#adk_northwest} adk_northwest)   # adk_northwest last of all
 source ${0:a:h}/netretry.sh    # net_failed, why_failed: a download step is tried again only after a network failure
+source ${0:a:h}/settings.sh    # fresh_settings: the map's states and sources, worked out again before its first step
 source ${0:a:h}/buildslot.sh    # the copy beside this script (the project's): the slots are machine-wide, and it has the
 export BUILDSLOT_PRIORITY=critical   # critical lane even when the clone's own copy predates it
 buildslot_acquire "refresh_late from $from: $maps"
 
 run() {   # run <map> <range or ""> <script> [args]: as run_late.sh's run()
   local try=1 n0 rc
+  fresh_settings $1 $3
   while true; do
     echo "== $1/${2:-all} $3 $(date +%H:%M:%S)" >> $LOG
     n0=$(wc -l < $LOG)

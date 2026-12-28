@@ -10,6 +10,7 @@ cd ${0:a:h}          # the scripts folder this driver is in (a scratch copy's ow
 PY=../.venv/bin/python
 source ./buildslot.sh      # at most 2 heavy builds at once on this Mac, project builds first; the slot goes when the driver ends
 source ./netretry.sh       # net_failed, why_failed: a download step is tried again only after a network failure
+source ./settings.sh       # fresh_settings: the map's states and sources, worked out again before its first step
 buildslot_acquire "${0:t} $*"
 # Steps that download (netfetch.py): one that fails with a network failure in its output (netretry.sh) is run once
 # more after NET_PAUSE s (a network drop, a server down for a minute) before it counts as failed; any other failure
@@ -37,6 +38,7 @@ skipped() {   # skipped <area> <range or ""> <step>: true, with a line in the lo
 run() {   # run <area> <range or ""> <script> [args]
   local try=1 n0 rc
   skipped $1 "$2" $3 && return 0
+  fresh_settings $1 $3
   while true; do
     echo "== $1/${2:-all} $3 $(date +%H:%M:%S)" >> $LOG
     n0=$(wc -l < $LOG)
@@ -69,6 +71,7 @@ steps() {
   # the stored layers (hours a map) are read at the very end, below. A build that starts after this point (FROM: a map
   # redrawn, its pages) leaves them as they are, as it did when the step ran here
   local stored=""; [[ -z $FROM || -n $reached || $FROM == 11g_stored ]] && stored=1
+  [[ -n ${STORED_LATER:-} && $FROM != (11g_stored|store) ]] && stored=later
   run $a "" watertemp || echo "NOTE $a: no water-temperature fit; the thermal term stays neutral" >> $LOG
   run $a "" 11b_calendar || echo "NOTE $a: no trout calendar; the popups show none" >> $LOG
   run $a "" 11e_coverage || echo "NOTE $a: no cell coverage layer this build (11e_coverage.py failed; it left no old one)" >> $LOG
@@ -86,7 +89,12 @@ steps() {
   run $a "" 06p_pages || return 1
   # the stored layers along the reaches: no step reads them and nothing draws them, so they come after the map (the
   # user, 2026-12-24). Read by themselves later, they no longer make the publish gate refuse a map that is as it was
-  if [[ -n $stored ]]; then
+  # STORED_LATER=1 (2026-12-25): the build ends with the map, and `run_area.sh <map> 11g_stored` reads both afterwards:
+  # hours a map, which six rebuilt maps would have waited for before they could be sent and published
+  if [[ $stored == later ]]; then
+    echo "== $a/all 11g_stored skipped, store skipped (STORED_LATER: read them after the map, from 11g_stored)" >> $LOG
+    return 0
+  elif [[ -n $stored ]]; then
     run $a "" 11g_stored || echo "NOTE $a: no stored context layers this build (11g_stored.py failed; it left no old ones)" >> $LOG
   else
     echo "== $a/all 11g_stored skipped (FROM=$FROM: the stored layers stay as they are)" >> $LOG

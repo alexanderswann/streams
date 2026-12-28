@@ -18,7 +18,7 @@ chk "run_refresh_late.sh runs it after the pages too" \
   '(( $(grep -n "run \$a \"\" 11g_stored" $f | cut -d: -f1) > $(grep -n "run \$a \"\" 06p_pages" $f | cut -d: -f1) ))'
 
 M=$T/root; mkdir -p $M/scripts $M/data $M/output/m1 $M/.venv/bin; ln -sf $PY $M/.venv/bin/python
-cp $R/scripts/{run_late.sh,buildslot.sh,hydrolock.sh,netretry.sh,lidarshare.py} $M/scripts/
+cp $R/scripts/{run_late.sh,buildslot.sh,hydrolock.sh,netretry.sh,settings.sh,lidarshare.py} $M/scripts/
 [[ -f $R/scripts/oscompat.sh ]] && cp $R/scripts/oscompat.sh $M/scripts/
 print -r -- 'import sys' > $M/scripts/build_stamp.py; : > $M/scripts/profiles.html
 printf '%s\n' 'import os' 'REGIONS = {"r1": {}}' > $M/scripts/config.py
@@ -26,7 +26,7 @@ for s_ in $order store; do print -r -- "open('$T/ran', 'a').write('$s_ ')" > $M/
 build() {   # build <from-step or ""> [reached]: the steps run_late.sh ran, in order; "reached": an earlier driver began it
   : > $T/ran; rm -f $T/reached; [[ -n ${2:-} ]] && : > $T/reached
   FROM=$1 FROM_REACHED=$T/reached BUILDSLOT_DIR=$T/slots BUILDSLOT_POLL=1 NET_PAUSE=0 zsh $M/scripts/run_late.sh m1 > /dev/null 2>&1
-  ran=($(cat $T/ran))
+  ran=(${$(<$T/ran):#00_area})      # (the settings worked out again first: test_settings_fresh.sh)
 }
 build "";              chk "a whole build reads them once, after the pages" '[[ "$ran" == *"06p_pages 11g_stored store" && ${#${(M)ran:#11g_stored}} == 1 ]]'
 build 05_score reached; chk "so does one begun in an earlier driver" '[[ "$ran" == 07_road_closures*"06p_pages 11g_stored store" ]]'
@@ -36,5 +36,12 @@ for s_ in watertemp 11e_coverage 06_map; do
 done
 build 06p_pages;       chk "from 06p_pages: the pages alone, and the log says so" '[[ "$ran" == "06p_pages store" ]] && grep -q "11g_stored skipped (FROM=06p_pages" $M/data/late_m1.log'
 build 11g_stored;      chk "from 11g_stored: the stored layers, no map step" '[[ "$ran" == "11g_stored store" ]]'
+# STORED_LATER=1: the build ends with the map; the stored layers are read afterwards, by themselves
+export STORED_LATER=1
+build "";              chk "STORED_LATER: a whole build ends with the pages, and the log says so" '[[ "$ran" == *"06p_pages" && "$ran" != *11g_stored* && "$ran" != *store* ]] && grep -q "11g_stored skipped, store skipped (STORED_LATER" $M/data/late_m1.log'
+build 05_score reached; chk "STORED_LATER: so does one begun in an earlier driver" '[[ "$ran" == 07_road_closures*"06p_pages" ]]'
+build 06_map;          chk "STORED_LATER: and a redraw" '[[ "$ran" == 06_map*"06p_pages" ]]'
+build 11g_stored;      chk "STORED_LATER: asked for by name, they are read" '[[ "$ran" == "11g_stored store" ]]'
+unset STORED_LATER
 (( fail )) && { echo "test_stored_step_last: FAIL"; exit 1; }
 echo "test_stored_step_last: ok"

@@ -208,8 +208,8 @@ def listing_lines():
             if "error" in js:                   # (a server's error comes as a page of its own, with status 200)
                 raise RuntimeError(f"ATTAINS: {js['error']}")
             feats += js.get("features", [])
-            if not js.get("properties", {}).get("exceededTransferLimit") and len(js.get("features", [])) < 2000:
-                return feats
+            if not netfetch.more(js, len(js.get("features", [])), 2000):
+                return netfetch.once(feats)
             off += len(js.get("features", []))
     feats = netfetch.fresh_copy(name, 30) or netfetch.last_good(name, fetch, "ATTAINS impaired waters")
     return gpd.GeoDataFrame.from_features(feats, crs=4326) if feats else None

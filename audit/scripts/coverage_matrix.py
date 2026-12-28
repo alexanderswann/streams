@@ -45,8 +45,10 @@ request. The failing rows are counted per owner (the owner session of the row's 
 coverage_rows.csv; the run fails on any of them.
 
 FAILS (exit 1) on any failing cell or row, an inventory row with an unknown kind, read value or status, or a missing
-inventory. COVERAGE_GATE=report prints and writes the same tables and exits 0 (for a run before the upgrade that reads
-the missing sources lands).
+inventory. COVERAGE_GATE=report prints and writes the same tables and exits 0. COVERAGE_GATE=known fails on what is not
+in data/coverage_known.csv, the cells and rows that failed when the check was first set to stop a build (2026-12-25): a new
+gap stops it, the listed ones are still counted, printed and to be settled. --known takes the settled ones off that list
+(and makes it when there is none); it never adds one.
 
 Writes AUDIT_TABLES/coverage_matrix.csv (one row per cell: map, state, county, kind, status, ok, read, partial,
 unread, reasons, owners), coverage_rows.csv (the failing rows and the rows waiting on the user, with their owner) and
@@ -60,6 +62,31 @@ from common import AREAS, NAMES, TABLES, ROOT, BROOT, SCR, _filled
 sys.path.insert(0, f"{ROOT}/scripts")
 INVENTORY = os.environ.get("INVENTORY", f"{ROOT}/data/agency_inventory.csv")
 GATE = os.environ.get("COVERAGE_GATE", "fail")
+KNOWN = os.environ.get("COVERAGE_KNOWN", f"{ROOT}/data/coverage_known.csv")
+
+
+def read_known():
+    if not os.path.exists(KNOWN):
+        return None
+    with open(KNOWN, newline="", encoding="utf-8") as f:
+        return {(r["what"], r["key"]) for r in csv.DictReader(f)}
+
+
+def write_known(now, areas):
+    """The list with what is settled taken off; made from `now` when there is none. A run of some maps can't shrink it:
+    the cells and rows of the others weren't looked at."""
+    old = read_known()
+    if set(areas) != set(NAMES):
+        sys.exit("--known needs a run of every map")
+    keep = now if old is None else old & now
+    with open(KNOWN + ".tmp", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["what", "key"])
+        w.writerows(sorted(keep))
+    os.replace(KNOWN + ".tmp", KNOWN)
+    print(f"{KNOWN}: {len(keep)} known gaps" + (f" ({len(old) - len(keep)} settled ones taken off)" if old is not None else " (new list)"))
+
+
 # kind -> the playbook's group (section 3): one cell per kind, so a group read in one kind can't hide another's gap
 GROUP = {"elevation": "1", "hydrography": "2", "flow": "3", "stocking": "4a", "designation": "4b", "survey": "4c",
          "species": "4d", "insects": "5", "temperature": "6", "waterquality": "6", "groundwater": "6", "springs": "6",
@@ -337,6 +364,9 @@ def cover_index(cells):
     return idx
 
 
+KNOWN_WRITE = False
+
+
 def main(areas):
     names = set(NAMES)
     inv, bad = load_inventory(names)
@@ -446,7 +476,21 @@ def main(areas):
         print(f"FAIL row {x['id'] or x['line']} [{x['owner']}] {x['state']} {x['kind']}: {x['category']}: {x['product'][:100]}")
     if len(rowfails) > 20:
         print(f"... and {len(rowfails) - 20} more failing rows (coverage_rows.csv)")
+    now = {("cell", f"{c['map']}/{c['county'] or c['state']}/{c['kind']}") for c in fails} | {("row", x["id"] or x["line"]) for x in rowfails}
+    now = {(w, str(k)) for w, k in now}
+    if KNOWN_WRITE:
+        write_known(now, areas)
     failed = bool(fails or rowfails or bad or not inv)
+    if GATE == "known":
+        known = read_known()
+        if known is None:
+            print(f"FAIL no {KNOWN}")
+            return 1
+        new = sorted(now - known)
+        for w, k in new[:60]:
+            print(f"FAIL new gap: {w} {k}")
+        print(f"COVERAGE_GATE=known: {len(new)} new gap(s); {len(now & known)} known ones still open of {len(known)} listed")
+        return 1 if new or bad or not inv else 0
     if failed and GATE == "report":
         print("COVERAGE_GATE=report: not failing the run")
         return 0
@@ -454,5 +498,6 @@ def main(areas):
 
 
 if __name__ == "__main__":
+    KNOWN_WRITE = "--known" in sys.argv[1:]
     new_areas()
-    sys.exit(main(sys.argv[1:] or NAMES))
+    sys.exit(main([a for a in sys.argv[1:] if a != "--known"] or NAMES))

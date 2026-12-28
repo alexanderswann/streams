@@ -18,6 +18,7 @@ project  data/raw/_national/plain/
 project  data/raw/_national/history/     copy-only
 project  data/raw/{area}/_shared/netcache/     only=*-weekly-stocking-*  copy-only
 project  data/raw/{area}/empty/
+drive    a_file_of_the_drive.gpkg
 L
 print mac > $M/data/raw/_national/plain/a; print mac-new > $M/data/raw/_national/plain/b
 print here-old > $L/data/raw/_national/plain/b; print here-only > $L/data/raw/_national/plain/c
@@ -56,4 +57,13 @@ out=$(run mac@test ne_ct); rc=$?
 [[ $(cat $L/data/raw/ne_ct/$N/*-weekly-stocking-{1,2,3}.json) == $'mac\nhere\nhere' ]] || fail "a weekly file here was replaced or removed" "$out"
 [[ $(cat $L/data/raw/ne_ct/$N/other.json) == here ]] || fail "a file outside only= was touched" "$out"
 [[ $(cat $M/data/raw/_national/plain/a) == mac && ! -e $M/data/raw/_national/history ]] || fail "the Mac's side changed" "$out"
+# a file of the Mac's external drive, which no login over the network may read, is left out and stops nothing (2026-12-26:
+# it stopped the copy of 47 fetched files and three builds); SYNC_DRIVE=1 asks for it, and its refusal is said
+[[ $out == *"left out: 1 file(s) of the Mac's external drive"* ]] || fail "the drive's file should be left out, and said so" "$out"
+out=$(SYNC_DRIVE=1 run verify mac@test ne_ct); [[ $out == *"left out"* ]] && fail "SYNC_DRIVE=1 asks for the drive's files" "$out"
+# the script run from elsewhere for this checkout
+cp $L/tools/worker/sync_inputs.sh $T/elsewhere.sh
+out=$(HOME=$H INPUTS_MAC_PROJECT=$M INPUTS_HERE_PROJECT=$L INPUTS_HERE_INBOX=$H/fishing-inbox INPUTS_HERE_DRIVE=$H/stored SYNC_ROOT=$L zsh $T/elsewhere.sh list ne_ct); [[ $out == *"$L/data/raw/_national/plain/"* ]] || fail "SYNC_ROOT is not used" "$out"
+out=$(HOME=$H SYNC_ROOT=$L zsh $T/elsewhere.sh list ne_ct)      # and its "here" is that checkout, not ~/Fishing
+[[ $(print -r -- "$out" | cut -f2) == *"$L/data/raw/_national/plain/"* ]] || fail "the inputs would go to another checkout" "$out"
 print "test_sync_inputs: OK"

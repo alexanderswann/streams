@@ -131,6 +131,7 @@ if need_lidar:
         cat, why_ = lidarstore.catalog(tuple(bb.buffer(3000).to_crs(4326).total_bounds), f"{SHARED}/cache")
         if why_:
             note.append(why_)
+            print(f"NOTE: {why_}", flush=True)     # at once: the step can run for hours on what is left
         top = lidarstore.newest(cat, EPSG, [corr[i].bounds for i in need_lidar],
                                 list(shapely.line_interpolate_point(L[need_lidar], 0.5, normalized=True)))
         for i, (wk, sr) in zip(need_lidar, top):

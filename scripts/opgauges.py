@@ -44,10 +44,11 @@ DUP_M = 300.0              # a station this near a USGS gauge ...
 DUP_RATIO = 1.25           # ... whose drainage is within this factor (or either unknown) is that gauge
 CACHE_DAYS = 7             # a station's daily record is fetched again after this (as 02b's USGS records)
 # CWMS series by parameter (the Location.Parameter.Type.Interval.Duration.Version names): the coarsest interval first
-INTERVALS = ("~1Day", "1Day", "1Hour", "30Minutes", "15Minutes")
+INTERVALS = ("~1Day", "1Day", "1Hour", "30Minutes", "15Minutes", "0")          # 0: at no fixed interval
 # (the districts name a dam's release differently: Flow-Out at most, Flow-Res Out in Sacramento District)
 CWMS_PARAMS = {"q": ("Flow-Out", "Flow-Res Out", "Flow-Outflow", "Flow-Release"), "tq": ("Flow-TW",),
                "th": ("Stage-TW",), "tw": ("Temp-Water-TW",)}
+PICK_TRIES = 8             # a project's series asked for a reading, at most
 SAME_DAM_M = 1000.0        # a CWMS project and a CDEC dam station this near are one dam: the longer record is kept
 
 
@@ -61,19 +62,45 @@ def _inside(lon, lat, area4326):
     return shapely.contains(area4326, pts) if len(pts) else np.zeros(0, bool)
 
 
-def _pick(names, loc, params):
-    """The series of `loc` for any of `params` with the coarsest interval (CWMS names), or None."""
-    best = None
+def _ranked(names, loc, params):
+    """The series of `loc` for any of `params` (CWMS names), the coarsest interval first, a revised series before a raw
+    one; no forecasts."""
+    out = []
     for n in names:
         p = n.split(".")
-        if len(p) != 6 or p[0] != loc or p[1] not in params or p[3] not in INTERVALS:
+        if len(p) != 6 or p[0] != loc or p[1] not in params or p[3] not in INTERVALS or "FCST" in p[5].upper():
             continue
-        r = (INTERVALS.index(p[3]), "Raw" in p[5], n)          # a revised series before a raw one
-        best = r if best is None or r < best else best
-    return best[2] if best else None
+        out.append((INTERVALS.index(p[3]), "RAW" in p[5].upper(), n))
+    return [n for _, _, n in sorted(out)]
+
+
+def _pick(names, loc, params, office=None):
+    """The first of _ranked's series, or None. With `office`: the first that has a reading of the last 3 days. The
+    catalog also lists series whose values the service doesn't give out (2026-12-25: every daily and hourly release of
+    the Corps' Willamette dams comes back empty, only the one at no fixed interval answers, so or_cascades showed none
+    of its six dams); when none answers, the first all the same (its summers may still be there)."""
+    r = _ranked(names, loc, params)
+    if office:
+        for n in r[:PICK_TRIES]:
+            try:
+                if _cwms_latest(office, n):
+                    return n
+            except netfetch.NetworkDown:
+                break
+            except RuntimeError:
+                continue
+    return r[0] if r else None
 
 
 # ---- USACE CWMS ----
+def _cwms_names(off, loc):
+    """The names of a project's series, from the service's catalog."""
+    return netfetch.last_good(f"cwms-cat-{off}-{netfetch.key(loc)}", lambda: [x["name"] for x in _get(
+        f"{CWMS}/catalog/TIMESERIES", "CWMS", headers=CWMS_HDR,
+        params={"office": off, "like": re.escape(loc) + r"\..*", "page-size": 1000}).json()["entries"]],
+        "USACE CWMS series")
+
+
 def cwms_projects(area4326):
     """The CWMS projects (dams) inside the area: [{office, loc, name, lat, lon, series: {q, tq, th, tw}}]."""
     js = netfetch.last_good("cwms-projects", lambda: _get(
@@ -85,13 +112,10 @@ def cwms_projects(area4326):
     for e in (e for e, k in zip(pj, keep) if k):
         loc, off = e["name"], e["office"]
         try:
-            cat = netfetch.last_good(f"cwms-cat-{off}-{netfetch.key(loc)}", lambda: [x["name"] for x in _get(
-                f"{CWMS}/catalog/TIMESERIES", "CWMS", headers=CWMS_HDR,
-                params={"office": off, "like": re.escape(loc) + r"\..*", "page-size": 1000}).json()["entries"]],
-                "USACE CWMS series")
+            cat = _cwms_names(off, loc)
         except RuntimeError:
             continue
-        ser = {k: _pick(cat, loc, p) for k, p in CWMS_PARAMS.items()}
+        ser = {k: _pick(cat, loc, p, off) for k, p in CWMS_PARAMS.items()}
         if any(ser.values()):
             out.append(dict(office=off, loc=loc, name=e.get("public-name") or e.get("long-name") or loc,
                             lat=float(e["latitude"]), lon=float(e["longitude"]), series=ser))
@@ -396,11 +420,17 @@ def latest(area_m, usgs4326):
                 cfs, t = cd.get(r.site.removeprefix("CDEC "), (None, None, None))[:2]
                 url = f"https://cdec.water.ca.gov/dynamicapp/staMeta?station_id={r.site.removeprefix('CDEC ')}"
             else:
+                loc = r.site.split()[-1]
                 for k in ("q", "tq"):
                     if lv.get(k) and cfs is None:
                         try:
                             x = netfetch.last_good(f"cwms-latest-{netfetch.key(lv[k])}",
                                                    lambda k=k: _cwms_latest(lv["o"], lv[k]), "USACE CWMS readings")
+                            if not x and r.source == "cwms":       # picked before 2026-12-25: one that answers now?
+                                n = _pick(_cwms_names(lv["o"], loc), loc, CWMS_PARAMS[k], lv["o"])
+                                x = _cwms_latest(lv["o"], n) if n and n != lv[k] else None
+                                if x:
+                                    lv[k] = n
                         except RuntimeError:
                             x = None
                         if x:
@@ -410,7 +440,7 @@ def latest(area_m, usgs4326):
                 continue
             rows.append(dict(site=r.site, name=f"{r.name} ({r.operator})" if r.operator else r.name, cfs=round(cfs, 1),
                              stage_ft=stage, time=t, status="no history", url=url,
-                             live=r.live if r.source == "cwms" else "{}", operator=r.operator, geometry=r.geometry))
+                             live=json.dumps(lv) if r.source == "cwms" else "{}", operator=r.operator, geometry=r.geometry))
     known = list(usgs4326) + ([g for g in op.geometry] if op is not None and len(op) else [])
     try:
         nw = nwps_gauges(a4, known)

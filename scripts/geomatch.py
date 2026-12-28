@@ -38,7 +38,7 @@ def esri(url, bbox, fields, where="1=1", file_as=None, pause=0):
     as the server answers), with a NOTE when it doesn't cover all of it. `pause`: seconds between pages (the agency
     barrier and waterfall layers are read 1 s apart, the overview's rule of 2026-12-10 for shared public services)."""
     def fetch():
-        feats, off, page = [], 0, 1000
+        feats, off, page, short = [], 0, 1000, False
         while True:
             js = {}
             for attempt in range(4):
@@ -59,12 +59,13 @@ def esri(url, bbox, fields, where="1=1", file_as=None, pause=0):
                 raise netfetch.FetchError(f"{url}: no usable answer after 4 tries ({str(js)[:200]})")   # a network failure (netretry.sh)
             batch = js["features"]
             feats += [f for f in batch if f.get("geometry")]
-            if len(batch) < page and not js.get("properties", {}).get("exceededTransferLimit"):
+            if not netfetch.more(js, len(batch), page):
                 break
+            short = short or len(batch) < page
             off += len(batch)
             if pause:
                 netfetch.wait(pause, url)
-        return feats
+        return netfetch.once(feats) if short else feats
     what, bb = re.sub(r".*/services/|/(?:Feature|Map)Server", "", url), [float(v) for v in bbox]
     exact = f"esri-{netfetch.key(url, bb, fields, where)}"
     if file_as is None:

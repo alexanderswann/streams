@@ -116,6 +116,27 @@ _W, _S, _E, _N = _area.to_crs(4326).total_bounds
 _EMPTY = gpd.GeoDataFrame(geometry=[], crs=CRS)
 
 
+
+def label_rank(designation):
+    """Which designation a reach's popup names where several lie on the same part of it, the lowest first: 0 a state's
+    own class of wild trout water (Class A, classes I to IV), 1 other water known to hold trout (wild, natural
+    reproduction, a mapped or documented population), 2 a fishing rule and the rest, 3 a state's existing use, 4 its
+    designated use. Pennsylvania draws its Class A list, its natural reproduction list and DEP's uses on one line per
+    creek, so a reach is covered alike by all of them, and which one showed was chance: 830 reaches of central_pa
+    changed theirs between two builds from the same lists, 168 of them from Class A to natural reproduction
+    (2026-12-25). Which label shows only: no score reads it."""
+    d = str(designation).lower()
+    if d.startswith("existing use"):
+        return 3
+    if d.startswith(("designated use", "trout waters, class")) or ", designated use" in d:
+        return 4
+    if re.search(r"class a wild trout|wild trout stream, class", d):
+        return 0
+    if "presumed" not in d and re.search(r"\bwild\b|natural|self-sustaining|population|documented|native|reproduc|habitat", d):
+        return 1
+    return 2
+
+
 def _post(url, **params):
     for attempt in range(4):
         try:
@@ -2760,6 +2781,21 @@ def _wsr():
     return [], []
 
 SC_WEEKLY = "https://www.dnr.sc.gov/fish/stocking/results.html"
+def _sc_places(cell):
+    """The waters a day's cell names, without the note SCDNR can put under one ("Chattooga River (Delayed Harvest)<br>This
+    delayed harvest area was stocked in collaboration with ..."): a line that is a sentence is no water."""
+    lines = html.unescape(re.sub(r"<[^>]*>", "", re.sub(r"(?i)<br\s*/?>|</?(?:p|div|li|ul)\b[^>]*>", "\n", re.sub(r"\s+", " ", cell))))
+    lines = re.sub(r"(?<=[a-z)])(?=(?:This|These|The)\s)", "\n", lines)      # the same note, its line break already lost
+    note = re.compile(r"^(?:This|These|The)\s.*\b(?:was|were|is|are|will|has|have)\b|\.$", re.S)
+    keep = [x for x in (re.sub(r"\s+", " ", x).strip() for x in lines.split("\n")) if x and not note.search(x)]
+    parts = [q.strip() for q in re.split(r",\s*|\s+and\s+|\n", "\n".join(re.sub(r"\s+and$", ",", x) for x in keep))]
+    return [q for q in parts if q and not re.search(r"(?i)state park", q)]
+
+
+def _sc_name(place):
+    return re.sub(r"(?i)^(?:lower|upper)\s+|\s*\(.*?\)", "", place).replace(" of the ", " ").strip()
+
+
 def _sc():
     """SCDNR's weekly trout stocking summary (this week's and last week's stocked rivers and lakes by day; no counts
     per water, no archive: each build reads what it shows), on NHD's lines of the river's name in the study area's
@@ -2778,16 +2814,16 @@ def _sc():
     for _, yr, body in re.findall(r"(\w+ \d{1,2}, \d{4}) through \w+ \d{1,2}, (\d{4})(.*?)</table>", d["html"], re.S):
         yr = int(yr)
         for day, water in re.findall(r"<td[^>]*>\s*\w+day\s+(\d{1,2}/\d{1,2})\s*</td>\s*<td[^>]*>(.*?)</td>", body, re.S):
-            w_ = html.unescape(re.sub(r"<[^>]*>", "", water)).strip()
-            for part in re.split(r",\s*|\s+and\s+", w_):
-                part = part.strip()
-                if part and not re.search(r"(?i)state park", part):
-                    m_, d_ = day.split("/")
-                    rows.append(dict(date=f"{yr}-{int(m_):02d}-{int(d_):02d}", where=part,
-                                     water=re.sub(r"(?i)^(?:lower|upper)\s+|\s*\(.*?\)", "", part).replace(" of the ", " ").strip()))
+            for part in _sc_places(water):
+                m_, d_ = day.split("/")
+                rows.append(dict(date=f"{yr}-{int(m_):02d}-{int(d_):02d}", where=part, water=_sc_name(part)))
     t = _kept_weeks("sc-weekly-stocking", rows)
     if not len(t):
         return [], _sc_waters()
+    # (a week kept before Dec 25, 2026 can hold a name with the cell's note run into it)
+    t["where"] = [(_sc_places(w) or [w])[0] for w in t["where"]]
+    t["water"] = [_sc_name(w) for w in t["where"]]
+    t = t.drop_duplicates(subset=["date", "where"]).reset_index(drop=True)
     t = t.assign(geometry=None, towns=[[]] * len(t), county=[[]] * len(t), species="", number=np.nan)
     return _dated(t, "45", "SC", "SCDNR's weekly trout stocking summary (per water)", "SCDNR", "SCDNR stocking"), _sc_waters()
 
@@ -3500,6 +3536,8 @@ def _pfbc_dated(counties):
         for y in range(THIS_YEAR - 10, THIS_YEAR + 1):
             key = f"pfbc-schedule-{y}-{_wkey(c).replace(' ', '-')}"
             d = netfetch.fresh_copy(key, 7 if y == THIS_YEAR else 10 ** 6)
+            if d is not None and not d.get("rows"):      # an empty copy says nothing (Philadelphia's, with 8 stockings,
+                d = None                                 # from a minute the server answered none: 2026-12-17)
             if d is None and y == THIS_YEAR:
                 def fetch_(c=c, y=y):
                     time.sleep(3)
@@ -3510,7 +3548,7 @@ def _pfbc_dated(counties):
                         raise RuntimeError(f"PFBC's schedule for {c} County: no results page")
                     return {"rows": _pfbc_parse(r.text, c)}
                 try:
-                    d = netfetch.last_good(key, fetch_, f"PFBC's stocking schedule ({c} County, {y})")
+                    d = netfetch.last_good(key, fetch_, f"PFBC's stocking schedule ({c} County, {y})", grows=True)
                 except netfetch.NetworkDown as e:      # the seed is the copy at hand; with none, the drop stops the step
                     d = _pfbc_seed(y, c)
                     if d is None:
@@ -3521,8 +3559,8 @@ def _pfbc_dated(counties):
                     d = _pfbc_seed(y, c)
                     print(f"NOTE: PFBC's stocking schedule for {c} County not read ({netfetch._short(e)})"
                           + ("; the season's seed copy is used (data/seed/pfbc)" if d else ""))
-            if d is None and y < THIS_YEAR:          # a past season this machine never read: the seed copy, if any
-                d = _pfbc_seed(y, c)
+            if not (d or {}).get("rows"):            # a season this machine never read, or read as empty: the seed copy, if any
+                d = _pfbc_seed(y, c) or d
             for r in (d or {}).get("rows", []):
                 _events.append(dict(state="PA", source="PFBC's stocking schedule", water=r["water"],
                                     where=f"section {r['section']}: {r.get('upper', '')} to {r.get('lower', '')}".strip(),
@@ -3717,7 +3755,9 @@ def _pa():
         sec_ = s["SecNum"].astype(str) if "SecNum" in s else pd.Series("", index=s.index)
         # PFBC's stocking schedule, by date (_pfbc_dated): each section's dates this year give its season (hs) and its
         # last stocking; every stocking of every year read is kept (stock_events)
-        dd = _pfbc_dated(sorted(set(s["County"].dropna().astype(str))) if "County" in s else [])
+        # (the layer writes " Union" for some reaches, and the schedule knows no such county: none of Penns, Buffalo and
+        # White Deer creeks' stockings in Union County had a date until 2026-12-25)
+        dd = _pfbc_dated(sorted(set(s["County"].dropna().astype(str).str.strip()) - {""}) if "County" in s else [])
         key_ = (s.WtrName.map(_wkey) + "|" + sec_).values
         sched = [dd.get(k_) for k_ in key_]
         _stocked(s, s.WtrName, np.where(dh_, "PA:DH", "PA:stocked"),
@@ -5140,26 +5180,28 @@ def _ca_more():
 
 
 def _soc_to_file(res, path, base="https://data.wa.gov/resource", days=30):
-    """A whole Socrata table paged by 50,000 into one gz csv (a table too big to hold as records); read again after `days`."""
+    """A whole Socrata table paged by 50,000 into one gz csv (a table too big to hold as records); read again after `days`.
+    Its own csv, whose pages all carry every column: its json leaves a column out of a page that has no value in it, and
+    the pages then stood side by side one column off (Washington's hatchery returns from row 50,001 on, 2026-12-25)."""
+    import csv, gzip
     if os.path.exists(path) and time.time() - os.path.getmtime(path) < days * 86400:
         return
-    tmp, off, first = path + ".part", 0, True
-    while True:
-        time.sleep(2)
-        r = netfetch.request("GET", f"{base}/{res}.json", params={"$limit": 50000, "$offset": off, "$order": ":id"}, headers={**UA, "Accept": "*/*"}, timeout=(20, 300))
-        if r.status_code != 200:
-            raise RuntimeError(f"{res}: HTTP {r.status_code}")
-        part = r.json()
-        if part:
-            pd.DataFrame(part).to_csv(tmp, mode="w" if first else "a", header=first, index=False, compression="gzip" if False else None)
-            first = False
-        if len(part) < 50000:
-            break
-        off += 50000
-    if not first:
-        import gzip, shutil
-        with open(tmp, "rb") as a_, gzip.open(path, "wb") as b_:
-            shutil.copyfileobj(a_, b_)
+    tmp, off, head, n = path + ".part", 0, None, 0
+    with gzip.open(tmp, "wt", newline="", encoding="utf-8") as f:
+        while head is None or n == 50000:
+            time.sleep(2)
+            r = netfetch.request("GET", f"{base}/{res}.csv", params={"$limit": 50000, "$offset": off, "$order": ":id"}, headers={**UA, "Accept": "*/*"}, timeout=(20, 300))
+            if r.status_code != 200:
+                raise RuntimeError(f"{res}: HTTP {r.status_code}")
+            rows = list(csv.reader(io.StringIO(r.content.decode("utf-8-sig"), newline="")))
+            if not rows or head not in (None, rows[0]):
+                raise RuntimeError(f"{res}: page at row {off} has other columns than the first")
+            csv.writer(f).writerows(rows if head is None else rows[1:])
+            head, n = rows[0], len(rows) - 1
+            off += n
+    if off:
+        os.replace(tmp, path)
+    else:
         os.remove(tmp)
 
 
@@ -5174,7 +5216,7 @@ def _wa_more():
     if rows:
         pd.DataFrame(rows).to_csv(os.path.join(NATIONAL, "wa_rmis_releases.csv.gz"), index=False)
     for res, nm in (("dpqw-kc2b", "creel_summary_counts"), ("9q4e-xhag", "hatchery_adult_salmon_returns"), ("65me-p2av", "salmonid_population_indicators")):
-        _soc_to_file(res, os.path.join(NATIONAL, f"wa_{nm}.csv.gz"))
+        _soc_to_file(res, os.path.join(NATIONAL, f"wa_{nm}_all.csv.gz"))
 
 
 def _nm_reports():
@@ -5309,23 +5351,37 @@ def _wqp():
 
 def _community(s, who):
     """Community samples (s: water, year, species, geometry; who: each one's agency) that took every fish: all their
-    species to fish() (full), and, as CT DEEP's, the trout records: per site its latest sample with trout, and its
-    latest of 2 species or more with none ("no trout")."""
+    species to fish() (full), and, as CT DEEP's, the trout records: per site its latest year with trout, its latest with
+    brook trout, and its latest of 2 species or more with none ("no trout")."""
     s = s.assign(who=pd.Series(who, index=s.index).values)
     s["trout"] = [any(fishspecies.is_trout(x) for x in str(v).split(", ")) for v in s.species]
     _fish.append(gpd.GeoDataFrame(dict(kind=[f"{w} survey" for w in s.who], water=s.water.values, year=s.year.values,
                                        species=s.species.values, full=True,
                                        label=[f"{w} fish sample {int(y)}" for w, y in zip(s.who, s.year)]),
                                   geometry=s.geometry.values, crs=CRS))
-    n = s.species.str.split(", ").map(lambda v: len([x for x in v if x]))
-    s = s.assign(n=n.values, site=[f"{g.x:.0f},{g.y:.0f}" for g in s.geometry])
-    s = s[s.trout | (s.n >= 2)].sort_values("year")
-    keep = s.groupby(["site", "trout"]).tail(1)
+    # a site's samples of one year are one record, with every species any of them found (2026-12-25: Armstrong Creek was
+    # sampled three times in 1999; which of the three was named changed from build to build, and with it the creek's
+    # wild brook trout)
+    s = s.assign(site=[f"{g.x:.0f},{g.y:.0f}" for g in s.geometry],
+                 wild=[_brook_in(v) for v in s.species]).reset_index(drop=True)
+    by = s.groupby(["site", "who", "year"], sort=True)
+    s = s.loc[by.head(1).index].set_index(["site", "who", "year"]).sort_index().assign(
+        species=by.species.agg(lambda v: ", ".join(sorted({x for t_ in v for x in str(t_).split(", ") if x}))),
+        trout=by.trout.any(), wild=by.wild.any()).reset_index()
+    s["n"] = [len(v.split(", ")) if v else 0 for v in s.species]
+    s = s[s.trout | (s.n >= 2)].sort_values(["year", "who"], kind="stable")
+    # its latest with trout, its latest with brook trout among them where that one is older, its latest with none
+    keep = s.groupby(["site", "trout", "wild"]).tail(1)
     tr = keep.species.str.split(", ").map(lambda v: ", ".join(x for x in v if fishspecies.is_trout(x)))
     lab = [f"{w} fish sample {int(y)}: " + (t_ if f_ else f"no trout ({k} other species)")
            for w, y, t_, f_, k in zip(keep.who, keep.year, tr, keep.trout, keep.n)]
     return _ev(keep, [f"{w} survey" for w in keep.who], keep.water, keep.year.values, keep.trout.values, lab, lake=False,
-               brook=tr.str.contains("brook trout").values)
+               brook=keep.wild.values)
+
+
+def _brook_in(species):
+    """Whether a sample's species names (", ") hold brook trout (a hybrid, "brook trout x brown trout", is none)."""
+    return any(fishspecies.name(x) == "brook trout" for x in str(species).split(", "))
 
 
 # USGS's compilation of brook trout counts in southern Appalachia, 1958-2021 (ScienceBase 6439af5dd34ee8d4ade231f8,
@@ -5355,7 +5411,8 @@ def _usgs_bkt():
     g = g[g.intersects(_area_u)]
     if not len(g):
         return [], []
-    g = g.sort_values("year").groupby([g.Latitude.round(5), g.Longitude.round(5)]).tail(1)    # each site's latest
+    # each site's latest year, by its largest count (more than one sample a year: not whichever the sort left last)
+    g = g.sort_values(["year", "n"], kind="stable").groupby([g.Latitude.round(5), g.Longitude.round(5)]).tail(1)
     lab = [f"{s_} brook trout sample {int(y)}: brook trout ({int(k)})" for s_, y, k in zip(g.Source, g.year, g.n)]
     return [_ev(g, "USGS brook trout survey", g.StreamName.fillna("").astype(str), g.year.values, True, lab, lake=False,
                 brook=True)], []

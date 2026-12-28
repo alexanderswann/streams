@@ -24,7 +24,8 @@
 #     out data/raw/<area>'s download cache (netcache) and the HU4 files (receive_map.sh stops if the Mac lacks one).
 #     The publish gate must take the map here before anything is sent. The manifest says lean; its data/ is not whole, so it is never promoted into the project (2026-12-24)
 set -u
-[[ -f ~/.config/fishing/worker.env ]] && source ~/.config/fishing/worker.env
+WORKER_ENV=${WORKER_ENV:-$HOME/.config/fishing/worker.env}     # another checkout beside a running build: its own settings file
+[[ -f $WORKER_ENV ]] && source $WORKER_ENV
 R=${0:a:h:h:h}
 PY=$R/.venv/bin/python
 SSH=${PUSH_SSH:-ssh}

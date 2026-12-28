@@ -38,4 +38,26 @@ with tempfile.TemporaryDirectory() as d:
     # without the reaches (a map with no streams_scored yet) the rule is silent and the old join stands
     lk = maplakes.load([])
     assert len(json.loads(lk.agency_recs[lk.name == "Butte Creek"].item())) == 3
+# a fish sample's line names its own source and year (2026-12-25: 378 lakes of the 14 maps showed the right species under
+# another record's agency and year, "NJDEP survey record 2022" on a Pennsylvania lake: the samples were cut to those with
+# a shown species, their sources read from the uncut table)
+with tempfile.TemporaryDirectory() as d:
+    out, sh = f"{d}/out", f"{d}/shared"
+    os.makedirs(f"{out}/context"); os.makedirs(sh)
+    gpd.GeoDataFrame(dict(lid=[1, 2], name=["Chambers Lake", "Other Lake"], gnis_name=[None] * 2, agency_name=[None] * 2),
+                     geometry=[box(500000, 5000000, 500400, 5000400), box(520000, 5000000, 520400, 5000400)],
+                     crs=CRS).to_file(f"{sh}/lakes.gpkg")
+    pts = [Point(500200, 5000200), Point(500210, 5000200), Point(520200, 5000200), Point(500220, 5000200)]
+    gpd.GeoDataFrame(dict(kind=["NJDEP survey record", "PFBC survey record", "ODFW survey record", "PFBC survey record"],
+                          water=["Chambers Lake", "Chambers Lake", "Other Lake", "Chambers Lake"],
+                          year=[2022, 2002, 1999, float("nan")],
+                          species=["bluegill", "bluegill, rainbow trout", "brook trout", "brown trout"]),
+                     geometry=pts, crs=CRS).to_file(f"{out}/context/fish_evidence.gpkg")
+    gpd.GeoDataFrame(dict(kind=["x"], water=["nowhere"], year=[2000], trout=[True], lake=[False], label=["x"]),
+                     geometry=[Point(600000, 5100000)], crs=CRS).to_file(f"{out}/context/trout_evidence.gpkg")
+    maplakes.MAP_OUT, maplakes.SHARED_DERIVED = out, sh
+    lk = maplakes.load([])
+    rec = {n: (json.loads(v) if isinstance(v, str) else []) for n, v in zip(lk.name, lk.agency_recs)}
+    assert rec["Chambers Lake"] == ["PFBC survey record 2002: rainbow trout", "PFBC survey record: brown trout"], rec
+    assert rec["Other Lake"] == ["ODFW survey record 1999: brook trout"], rec
 print("ok")

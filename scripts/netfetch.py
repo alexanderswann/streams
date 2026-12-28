@@ -334,11 +334,38 @@ def wait(seconds, url=None):
     time.sleep(seconds)
 
 
+def rest(url):
+    """Waits until the host's cool-off is over, and the network's (one host's slow answers alone set off both): for a
+    reader whose own slow questions brought it on, before it asks the same host something smaller. Not offline."""
+    with _lock:
+        left = max(_down.get(_host(url), 0), _net["until"]) - time.time()
+    if left > 0 and os.environ.get("NET_FAIL", "") != "1":
+        time.sleep(left + 0.5)
+
+
+FAULT_PAUSE = (2, 6)
+
+
+def arcgis_fault(r):
+    """Whether an ArcGIS server says, under an HTTP success, that it failed itself ({"error": {"code": 500 ...}}; 504,
+    a timeout). A wrong question (code 400) or a layer that wants a sign-in (499) says the same when asked again."""
+    if "/rest/services" not in r.url or len(r.content) > 5000 or not r.content.lstrip()[:1] == b"{":
+        return False
+    try:
+        e = r.json().get("error")
+        return isinstance(e, dict) and 500 <= int(e.get("code") or 0) < 600
+    except (ValueError, TypeError, AttributeError):
+        return False
+
+
 def fetch(method, url, tries=3, pause=(5, 15, 30), ok=None, **kw):
     """request() until ok(response) (default: an HTTP success) or `tries` attempts, with the pauses between them.
+    An ArcGIS server's own failure under an HTTP success (arcgis_fault) is asked again too, after FAULT_PAUSE; when it
+    stays, the answer is given back as it is, for the caller to read (2026-12-25: the Forest Service's burn-severity
+    catalog failed one time in three, and a map was built without that answer).
     A server over its request limit (HTTP 429) is waited out as long as it asks (Retry-After, 10 min at most), twice
     at most, outside the tries. FetchError when no attempt gives a usable answer; NetworkDown when the host is out."""
-    ok = ok or (lambda r: r.ok)
+    asked, ok = ok, ok or (lambda r: r.ok)
     last, waits, n = None, 0, 0
     while n < tries:
         try:
@@ -351,6 +378,10 @@ def fetch(method, url, tries=3, pause=(5, 15, 30), ok=None, **kw):
                 continue
             try:
                 if ok(r):
+                    if asked is None and n + 1 < tries and not kw.get("stream") and arcgis_fault(r):
+                        n += 1
+                        wait(FAULT_PAUSE[min(n - 1, len(FAULT_PAUSE) - 1)], url)
+                        continue
                     return r
             except ValueError:                 # an answer that isn't what was asked for (JSON that doesn't parse)
                 pass
@@ -363,6 +394,47 @@ def fetch(method, url, tries=3, pause=(5, 15, 30), ok=None, **kw):
         if n < tries:
             wait(pause[min(n - 1, len(pause) - 1)] if isinstance(pause, (tuple, list)) else pause, url)
     raise FetchError(f"no usable answer from {_host(url)} after {tries} tries ({last})")
+
+
+def more(js, n, size):
+    """Whether an ArcGIS layer has more features after this page of `n` (`size` were asked for): the server's word where
+    it gives it, at the top of its answer or in its properties, never the page's length. ArcGIS cuts a page first and
+    leaves out what isn't in the box after, so a page of 971 of 1,000 can say "more" (2026-12-25: 44 stored layers were
+    kept to such a first page and called whole)."""
+    said = [d["exceededTransferLimit"] for d in (js, js.get("properties") or {}) if "exceededTransferLimit" in d]
+    return n > 0 and (any(said) if said else n >= size)
+
+
+def once(feats):
+    """The features, each once (by its id, or by all it holds where the server gives none): after a short page the next
+    one starts where the features that came end, so some can come twice."""
+    seen, out = set(), []
+    for f in feats:
+        k = f.get("id")
+        k = json.dumps(f, sort_keys=True) if k is None else k
+        if k not in seen:
+            seen.add(k)
+            out.append(f)
+    return out
+
+
+def unsent(ok, names, asks=150):
+    """Which of `names` (a layer's fields) a server can't send, where asking for all of them fails: ok(some of them) is
+    asked by halves, `asks` times at most (None when that isn't enough). A field of binary data, or one the layer lists
+    and its table no longer has, makes every query for all fields fail (2026-12-25)."""
+    left = [asks]
+
+    def bad(ns):
+        left[0] -= 1
+        if left[0] < 0:
+            raise OverflowError
+        if ok(ns):
+            return []
+        return list(ns) if len(ns) == 1 else bad(ns[:len(ns) // 2]) + bad(ns[len(ns) // 2:])
+    try:
+        return bad(list(names)) if names else []
+    except OverflowError:
+        return None
 
 
 OVERPASS = ("https://overpass-api.de/api/interpreter",)   # .fr dropped 2026-12-15: "only available to white-listed usages"
@@ -639,15 +711,47 @@ def fresh_copy(name, days):
     return None
 
 
-def last_good(name, fetch, what, also=()):
+GROWS_PAUSE = 30
+
+
+def _filled(d):
+    """How many values an answer holds, however deep; an empty list, text or dict holds none."""
+    if isinstance(d, (dict, list, tuple)):
+        return sum(map(_filled, d.values() if isinstance(d, dict) else d))
+    return int(d is not None and d != "")
+
+
+def _held(path):
+    """How many values a kept copy holds; 0 without one, or for one over 3 MB (reading those again takes longer than
+    the check is worth, and an empty answer in their place shows on the map's checks)."""
+    try:
+        if os.path.getsize(path) > 3e6:
+            return 0
+        with gzip.open(path, "rt") as f:
+            return _filled(json.load(f)["data"])
+    except (OSError, EOFError, ValueError, KeyError, TypeError):
+        return 0
+
+
+def last_good(name, fetch, what, also=(), grows=False):
     """fetch()'s result, saved as `name`'s last good copy; when fetch() fails, that copy (see the module's docstring),
-    or else the first there of the copies under the older names `also`. A Partial answer is used and not saved."""
+    or else the first there of the copies under the older names `also`. A Partial answer is used and not saved.
+    `grows`: a record that is only added to (a stocking season's list). An answer with under half of what its copy
+    holds is a failure of the server, asked once more and then not taken over the copy (2026-12-25: PFBC's schedule
+    answered "no stockings" for 17 counties within one minute, and their whole seasons were written over)."""
     path = f"{_dir()}/{name}.json.gz"
     also = list(also) + [name.replace(k, o) for k, o in _LEGACY.items() if k in name]     # its pre-2026-12-01 name
     olds = [path] + [f"{_dir()}/{a}.json.gz" for a in also]
     _copy_stack().append(any(os.path.exists(p) for p in olds))
     try:
         data = fetch()
+        had = _held(path) if not isinstance(data, Partial) else 0
+        if grows:
+            if _filled(data) < had / 2:
+                wait(GROWS_PAUSE)
+                data = fetch()
+                if not isinstance(data, Partial) and _filled(data) < had / 2:
+                    raise FetchError(f"its answer holds {_filled(data):,} values, the copy {had:,}")
         if isinstance(data, Partial):
             note(f"{what}: part of the answer is missing ({data.why}); used, but not kept as the last good copy")
             return data.data
@@ -671,6 +775,13 @@ def last_good(name, fetch, what, also=()):
         return old["data"]
     finally:
         _copy_stack().pop()
+    if had >= 20 and _filled(data) < had / 2 and not grows:      # it may be so (fires out, a list replaced): taken, but said
+        note(f"{what}: the answer holds {_filled(data):,} values, the copy before it {had:,}; taken, and that copy kept "
+             f"as {name}.fuller.json.gz")
+        try:
+            os.replace(path, f"{_dir()}/{name}.fuller.json.gz")
+        except OSError:
+            pass
     tmp = f"{path}.{os.getpid()}.tmp"
     try:                               # (a copy that can't be written never stops the step that fetched it)
         with gzip.open(tmp, "wt", compresslevel=3) as f:

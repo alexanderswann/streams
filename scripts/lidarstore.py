@@ -855,9 +855,7 @@ def _ot_tiles(bounds_ll, cache):
                             project=f"OT:{key}", survey=f"OT:{key}", src="ot", date=date, **kw))
 
     for ds, date in OT_RASTER.items():
-        r = netfetch.get(f"{OT_HOST}/dataspace", timeout=120, params={"list-type": 2, "prefix": f"{ds}/raster/"})
-        r.raise_for_status()
-        keys = [k for k in re.findall(r"<Key>([^<]+)</Key>", r.text)
+        keys = [k for k in s3_keys(f"{OT_HOST}/dataspace", f"{ds}/raster/")
                 if k.lower().endswith(".tif") and re.search(r"(DTM|DEM)_", os.path.basename(k))]
         if not keys:
             raise RuntimeError(f"OpenTopography {ds}: no bare-earth raster listed")
@@ -890,13 +888,10 @@ def _uav_tiles(bounds_ll):
     """UVM's post-flood drone lidar DEMs on VCGI's open-data bucket (cloud-optimized GeoTIFFs of 2023-24 flights, metres,
     NAVD88: the names say so; their CRS is in feet), one row per top-level *_DEM_* file over the box, dated by the
     YYYYMMDD in the name."""
-    import netfetch
     from rasterio.warp import transform_bounds
     w, s, e, n = bounds_ll
-    r = netfetch.get(f"{UAV_BUCKET}/", timeout=120, params={"list-type": 2, "prefix": UAV_PREFIX, "max-keys": 1000})
-    r.raise_for_status()
     out = []
-    for k in re.findall(r"<Key>([^<]+)</Key>", r.text):
+    for k in s3_keys(UAV_BUCKET, UAV_PREFIX):
         nm = k[len(UAV_PREFIX):]
         if "/" in nm or not nm.lower().endswith(".tif") or "_DEM_" not in nm:
             continue
@@ -1702,6 +1697,7 @@ class Lidar:
 OPR_DATASET = "Original Product Resolution (OPR) Digital Elevation Model (DEM)"
 NOAA = "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com"
 REFRESH_DAYS = 30
+AGAIN_S = 60             # the wait before a source of the tile lists that failed is asked once more
 
 
 def _name_date(name, fallback=None):
@@ -1732,6 +1728,24 @@ def _opr_tiles(bounds_ll):
         if off >= d.get("total", 0):
             break
     return out
+
+
+def s3_keys(bucket, prefix, stop=None, timeout=120, **more):
+    """Every key of an S3 bucket under `prefix`, page by page: one answer names 1,000 at most, and what came after them
+    was never seen (NOAA's Kachemak Bay 2023 survey and Los Angeles' of 2015: the file that lists their tiles is named
+    after 1,000 others). stop(key): no further page once a key meets it."""
+    import netfetch, html
+    keys, tok = [], None
+    while True:
+        r = netfetch.get(bucket.rstrip("/") + "/", timeout=timeout, params={
+            "list-type": 2, "prefix": prefix, **more, **({"continuation-token": tok} if tok else {})})
+        r.raise_for_status()
+        new = [html.unescape(k) for k in re.findall(r"<Key>([^<]+)</Key>", r.text)]
+        keys += new
+        m = re.search(r"<NextContinuationToken>([^<]+)</NextContinuationToken>", r.text)
+        if not m or (stop and any(map(stop, new))):
+            return keys
+        tok = html.unescape(m.group(1))
 
 
 def _noaa_tiles(bounds_ll, cache):
@@ -1773,8 +1787,23 @@ def _noaa_tiles(bounds_ll, cache):
                                 end=(j["extent"].get("temporal", {}).get("interval") or [[None, None]])[0][1])
             except (ValueError, KeyError, IndexError, TypeError):
                 return nm, None
-        with ThreadPoolExecutor(12) as ex:
-            got = list(ex.map(col, names))
+        def tried(nm):
+            try:
+                return col(nm)
+            except Exception as ex_:               # noqa: BLE001  asked again below; the last failure is raised there
+                return nm, ex_
+        got, ask = [], names
+        for pause, at_once in ((0, 12), (20, 6), (90, 3)):      # those that failed asked again, slower: one dropped request
+            time.sleep(pause)                      # of 525 left the whole list out (kenai 2026-12-25: 974 reaches without
+            with ThreadPoolExecutor(at_once) as ex:             # NOAA's 2018-24 surveys, 8 h of 2008's point cloud instead)
+                res = list(ex.map(tried, ask))
+            got += [r_ for r_ in res if not isinstance(r_[1], Exception)]
+            bad_ = [r_ for r_ in res if isinstance(r_[1], Exception)]
+            ask = [nm for nm, _ in bad_]
+            if not ask or len(ask) > len(names) / 2:            # (most failed: the server is out)
+                break
+        if ask:
+            raise bad_[0][1]
         cols = [c for _, c in got if c]
         no_stac = [nm for nm, c in got if c is None]
         with open(f"{pc}.{os.getpid()}.tmp", "w") as f:
@@ -1785,11 +1814,12 @@ def _noaa_tiles(bounds_ll, cache):
         b = c["bbox"]
         if b[0] > e or b[2] < w or b[1] > n or b[3] < s:
             continue
-        lst = netfetch.get(NOAA + "/", params={"list-type": 2, "prefix": f"dem/{c['name']}/stac/", "delimiter": "/"},
-                           timeout=60)                  # the items file (noaa_items_m<id>.ndjson)
-        lst.raise_for_status()
-        nd = [k for k in re.findall(r"<Key>([^<]+)</Key>", lst.text) if k.endswith(".ndjson")]
+        items = lambda k: k.endswith(".ndjson")         # the items file (noaa_items_m<id>.ndjson), asked by its name:
+        ls_ = lambda pre: [k for k in s3_keys(NOAA, f"dem/{c['name']}/stac/{pre}", stop=items, timeout=60, delimiter="/")
+                           if items(k)]
+        nd = ls_("noaa_items") or ls_("")               # a big survey has thousands of files before it
         if not nd:
+            print(f"NOTE: NOAA's {c['name']} is over the box and has no list of its tiles: not used", flush=True)
             continue
         r = netfetch.get(f"{NOAA}/{nd[0]}", timeout=600)
         r.raise_for_status()
@@ -1923,11 +1953,22 @@ def source_counts(bounds_ll):
     return out
 
 
+def readers():
+    """What lidar_more.json is made from in this code: the sources registered here, as one short hash. A source added
+    to the code makes every kept list again (2026-12-25: Penn State's 2025 survey, registered on Dec 10, was missing
+    from central_pa's list kept from that morning, and 63 mi of its creeks stayed on a 2019 survey). A change of how a
+    source is read that finds more of it goes in here as well."""
+    import hashlib
+    return hashlib.sha1(json.dumps([sorted(AGS_SOURCES.items()), sorted(PASDA.items()), sorted(OT_RASTER.items()),
+                                    sorted(OT_LAZ.items()), DOGAMI, UAV_PREFIX, "s3_keys: whole listings"], default=str).encode()).hexdigest()[:12]
+
+
 def more_fresh(bounds_ll, cache, p):
     """Whether the kept lidar_more.json still lists what its sources list now (2026-12-21: a kept list hid a survey
     published inside its 30 days for up to 30 days). The counts of its sources when it was made are kept beside it
     (lidar_more_counts.json); asked again at most every CHECK_HOURS, a source that doesn't answer or an offline build
-    leaves the list as it is. A list with no counts kept (made before this) is made again once it is a day old.
+    leaves the list as it is. A list with no counts kept (made before this) is made again once it is a day old, and
+    one made before a source was added to this code (readers()) at the next build with a network.
     (fresh, note or None)"""
     pc = f"{cache}/lidar_more_counts.json"
     try:
@@ -1940,11 +1981,13 @@ def more_fresh(bounds_ll, cache, p):
         if not source_counts(bounds_ll):
             return True, None                      # (no source answers: the list as it is)
         return False, "OPR and NOAA lidar lists: no source counts kept, made again"
-    if time.time() - meta.get("checked", 0) < CHECK_HOURS * 3600:
+    if time.time() - meta.get("checked", 0) < CHECK_HOURS * 3600 and meta.get("readers") == readers():
         return True, None
     now = source_counts(bounds_ll)
     if not now:
         return True, None                          # (nothing answered: offline, or every source down)
+    if meta.get("readers") != readers():
+        return False, "lidar lists: sources were added to the code since the list was made: made again"
     moved = {k: (meta.get("counts", {}).get(k), v) for k, v in now.items()
              if k in meta.get("counts", {}) and meta["counts"][k] != v}
     if moved:
@@ -1975,28 +2018,44 @@ def more_tiles(bounds_ll, cache):
     notes = [why] if why else []
 
     def refresh():
-        rows, failed = [], []
-        for what, f in (("USGS OPR tile list", lambda: _opr_tiles(bounds_ll)),
-                        ("NOAA Digital Coast index", lambda: _noaa_tiles(bounds_ll, cache)),
-                        ("DOGAMI lidar mosaic", lambda: _dogami_tiles(bounds_ll)),
-                        ("registered ImageServers (DWR, DGGS)", lambda: _ags_tiles(bounds_ll)),
-                        ("UVM drone lidar DEMs (VCGI)", lambda: _uav_tiles(bounds_ll)),
-                        ("PASDA lidar (Stone Valley, Penn State campus)", lambda: _pasda_tiles(bounds_ll)),
-                        ("OpenTopography (Apple Fire, StREAM Lab)", lambda: _ot_tiles(bounds_ll, cache))):
-            try:
-                rows += f()
-            except Exception as ex:                # noqa: BLE001  one source down: the other still read
-                failed.append(f"{what} not read ({type(ex).__name__}: {str(ex)[:60]})")
+        srcs = (("opr", "USGS OPR tile list", lambda: _opr_tiles(bounds_ll)),
+                ("noaa", "NOAA Digital Coast index", lambda: _noaa_tiles(bounds_ll, cache)),
+                ("dogami", "DOGAMI lidar mosaic", lambda: _dogami_tiles(bounds_ll)),
+                ("ags", "registered ImageServers (DWR, DGGS)", lambda: _ags_tiles(bounds_ll)),
+                ("uav", "UVM drone lidar DEMs (VCGI)", lambda: _uav_tiles(bounds_ll)),
+                ("pasda", "PASDA lidar (Stone Valley, Penn State campus)", lambda: _pasda_tiles(bounds_ll)),
+                ("ot", "OpenTopography (Apple Fire, StREAM Lab)", lambda: _ot_tiles(bounds_ll, cache)))
+        rows, failed, ask = [], [], srcs
+        for again in (0, 1):                       # a source that failed is asked once more, after the others
+            failed, left_ = [], []
+            for src, what, f in ask:
+                try:
+                    rows += f()
+                except Exception as ex:            # noqa: BLE001  one source down: the other still read
+                    failed.append(f"{what} not read ({type(ex).__name__}: {str(ex)[:60]})")
+                    left_.append((src, what, f))
+            ask = left_
+            if not ask or len(ask) > 2 or again:   # (more than two failed: the network is out)
+                break
+            time.sleep(AGAIN_S)
         notes.extend(failed)
-        if failed and os.path.exists(p):
-            raise RuntimeError("; ".join(failed))  # the last whole copy stays
+        if len(failed) > 2 and os.path.exists(p):
+            raise RuntimeError("; ".join(failed))  # the network is out: the last copy stays
+        if failed and os.path.exists(p):           # one or two sources down: their rows of the last copy, the others' new
+            try:                                   # ones (one silent server hid every other's new surveys, 2026-12-26)
+                was = [r_ for r_ in json.load(open(p)) if r_.get("src") in {src for src, _, _ in ask}]
+            except (OSError, ValueError):
+                was = []
+            rows += was
+            notes.append(f"{len(was)} tiles of the last copy kept for " + ", ".join(what for _, what, _ in ask))
         with open(f"{p}.{os.getpid()}.tmp", "w") as f_:
             json.dump(rows, f_)
         os.replace(f"{p}.{os.getpid()}.tmp", p)
         if not failed:                             # what the sources list now, for more_fresh
             try:
                 with open(f"{cache}/lidar_more_counts.json", "w") as f_:
-                    json.dump(dict(counts=source_counts(bounds_ll), checked=time.time(), made=time.time()), f_)
+                    json.dump(dict(counts=source_counts(bounds_ll), readers=readers(), checked=time.time(),
+                                   made=time.time()), f_)
             except OSError:
                 pass
         if failed:                                 # a partial list: tried again on the next build

@@ -259,8 +259,8 @@ def midn_legacy(f):
 @dataset("grsm", "Great Smoky Mountains National Park macroinvertebrate monitoring 2023", "US-9d0c108d", "NC TN",
          {"grsm.xlsx": NPS + "700545"})
 def grsm(f):
-    import benthic as B
-    x = pd.read_excel(f["grsm.xlsx"], sheet_name=None, dtype=str)
+    import benthic as B, xlsxtable
+    x = xlsxtable.tables(f["grsm.xlsx"], text=True)         # the venv has no openpyxl for pandas' read_excel
     loc, sp = x["Location Data"], x["Specimen Data"].dropna(subset=["NPS Sample Code"])
     xy = {str(n)[:6]: (float(lo), float(la)) for n, lo, la in zip(loc.STATION_NAME, loc.LON, loc.LAT)}
     # sampled 14 June to 2 August 2023; the file gives no day a sample, so each is dated the middle of that window

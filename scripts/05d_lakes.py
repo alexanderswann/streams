@@ -36,6 +36,7 @@ from rasterio.windows import from_bounds
 from shapely.geometry import box
 from config import AREA, REGIONS, CRS, EPSG, NATIONAL, SHARED, SHARED_DERIVED, has, raw_dir, out_dir, A, WORKED_OUT
 import areaclip
+import gbiffish     # rounded: a point good to 0.01 degree only
 import sources
 from units import ft        # the notes the map popups show are in feet (units.py); the columns stay metric
 
@@ -997,11 +998,13 @@ ev = ev[ev.uncert.isna() | (ev.uncert <= EV_MAX_UNCERT_M)]
 ev = ev[~ev.withheld.fillna("").str.contains("obscured|withheld|uncertainty increased", case=False)]
 ev = gpd.GeoDataFrame(ev, geometry=gpd.points_from_xy(ev.lon, ev.lat), crs=4326).to_crs(CRS)
 li, ei = lk.sindex.query(ev.geometry, predicate="dwithin", distance=EV_BUFFER_M)
-recs = {}
+recs, ev_round = {}, gbiffish.rounded(ev.lat, ev.lon)
 for e_, l_ in zip(li, ei):
     r = ev.iloc[e_]
+    # (a point rounded to 0.01 degree, MARIS's and NAS's, says the lake only to about 0.7 mi: "near", and the popup says so)
     recs.setdefault(l_, []).append(dict(species=r.species, year=None if pd.isna(r.year) else int(r.year),
-                                        source=SHORT.get(r.dataset, r.dataset), gbif=int(r.gbif)))
+                                        source=SHORT.get(r.dataset, r.dataset), gbif=int(r.gbif),
+                                        **(dict(near=True) if ev_round[e_] else {})))
 lk["records"] = [json.dumps(sorted(recs.get(i, []), key=lambda x: (x["year"] or 0), reverse=True)) for i in range(len(lk))]
 lk["n_records"] = [len(recs.get(i, [])) for i in range(len(lk))]
 print(f"fish records (GBIF) usable at lake level: {len(ev)} of the area's records; at {int((lk.n_records > 0).sum())} lakes: "
@@ -1021,7 +1024,8 @@ for i, r in lk.iterrows():
     rr = json.loads(r.records)
     if r.game_fish == "None" and rr:
         lk.loc[i, "conflict"] = "Game & Fish lists no game fish, but " + "; ".join(
-            sorted({f"{SCI.get(x['species'], x['species'])} recorded {x['year'] or ''} ({x['source']})" for x in rr}))
+            sorted({f"{SCI.get(x['species'], x['species'])} recorded {x['year'] or ''} ({x['source']}"
+                    + (", within 0.75 mi)" if x.get("near") else ")") for x in rr}))
 print(f"lakes where the agency's 'no game fish' meets a fish record: {len(conf)}" + ("".join(f"\n  {c}" for c in conf) if conf else ""))
 # species recorded at the lake since 2000 that the agency's list doesn't have (a stocking change, a mix-up, or a fish
 # that moved in): shown beside the list, not merged into it
@@ -1036,7 +1040,8 @@ for i, r in lk.iterrows():
     for x in json.loads(r.records):
         kw = KEYWORD.get(x["species"])
         if kw and (x["year"] or 0) >= 2000 and kw.lower() not in r.game_fish.lower():
-            extra.setdefault(SCI.get(x["species"], x["species"]), []).append(f"{x['source']} {x['year']}")
+            extra.setdefault(SCI.get(x["species"], x["species"]), []).append(
+                f"{x['source']} {x['year']}" + (", within 0.75 mi" if x.get("near") else ""))
     if extra:
         lk.loc[i, "also_recorded"] = "; ".join(f"{k} ({', '.join(sorted(set(v))[-2:])})" for k, v in sorted(extra.items()))
 print("species recorded since 2000 beyond the agency's list: "

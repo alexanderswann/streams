@@ -129,6 +129,28 @@ for down, n in ((["about", "query", "query"], 0), (["about"] * 3, 1), (["query"]
     v, bad = run()
     assert bad == n and not down, (bad, n, down)
 
+# a catalogue that answers no query: identify says how many rasters lie over the points without a value. Few (or none, off
+# the image): the batches are read; as many as the service opens, or not told: they aren't known to be whole
+real_yearly, over = yearly, [3]
+
+
+def no_catalogue(method, url, **kw):
+    if url.endswith("/query"):
+        return R({"error": {"code": 400, "message": "Failed to execute query.", "details": []}})
+    if url.endswith("/identify"):
+        asks.append(json.loads(kw["params"]["geometry"])["x"])
+        return R({"value": "NoData", **({} if over[0] is None else {"catalogItems": {"features": [{}] * over[0]}})})
+    return real_yearly(method, url, **kw)
+
+
+netfetch.fetch = no_catalogue
+for over[0], n in ((0, 0), (12, 0), (19, 0), (20, 5), (None, 5)):
+    asks = []
+    v, bad = run()
+    assert bad == n and np.isfinite(v).sum() == sum(1 <= x % 97 <= 20 for x, _y in pts), (over, bad)
+    assert all(not 1 <= x % 97 <= 20 for x in asks) and len(asks) <= 3 * 5, asks          # asked of points without a value
+netfetch.fetch = yearly
+
 # the same service, but one that takes no raster list: the values of the first 20 years stay, and every batch says it isn't whole
 locks = False
 v, bad = run()
