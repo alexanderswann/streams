@@ -981,10 +981,14 @@ def sample_image(url, pts_lonlat, what):
     return out, len(left)
 
 
+EXPORT_NODATA = -9999
+
+
 def export_sample(url, pts_lonlat, what, px=4000):
     """For services without getSamples (mosaic datasets): one exportImage of the points' box as a TIFF in lon/lat, the
-    value read under each point locally. At most px x px cells (a 100 km box is about 25 m cells). NaN under 0 on a
-    service whose NoData is 0 can't be told from a value: the manifest says 'exported'."""
+    value read under each point locally. At most px x px cells (a 100 km box is about 25 m cells). The picture is asked
+    for with a NoData value of its own: without one a server fills the cells outside its survey with plain 0 and names no
+    NoData, and Homer's 2019 lidar, 12 x 7 miles, stood as "0.0" on 15,466 of Kenai's 15,551 reaches (2026-12-28)."""
     import io, rasterio
     P = np.array(pts_lonlat)
     W, S, E, N = P[:, 0].min() - 1e-3, P[:, 1].min() - 1e-3, P[:, 0].max() + 1e-3, P[:, 1].max() + 1e-3
@@ -993,12 +997,14 @@ def export_sample(url, pts_lonlat, what, px=4000):
     w, h = (cells, max(1, int(cells * asp))) if asp <= 1 else (max(1, int(cells / asp)), cells)
     r = netfetch.fetch("GET", f"{url.rstrip('/')}/exportImage", headers=UA, timeout=600, tries=3,
                        params=dict(bbox=f"{W},{S},{E},{N}", bboxSR=4326, imageSR=4326, size=f"{w},{h}", format="tiff",
-                                   interpolation="RSP_NearestNeighbor", f="image"))
+                                   interpolation="RSP_NearestNeighbor", f="image", pixelType="F32", noData=EXPORT_NODATA,
+                                   noDataInterpretation="esriNoDataMatchAny"))
     with rasterio.open(io.BytesIO(r.content)) as src:
         v = np.array([x[0] for x in src.sample([(x, y) for x, y in pts_lonlat])], dtype=float)
         nd = src.nodata
-    if nd is not None:
-        v[v == nd] = np.nan
+    for x in (EXPORT_NODATA, nd):
+        if x is not None:
+            v[v == x] = np.nan
     return v
 
 
