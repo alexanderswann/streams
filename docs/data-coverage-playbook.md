@@ -147,6 +147,9 @@ The human-readable summary is `docs/agency-data-inventory.md`.
   back `id,status,read_by_pipeline,kind,evidence,by` CSVs; the merge applies only the allowed statuses, rejects the rest
   with the reason (rejects go back to the owner), moves a row's owner with its kind, and `--sweep` makes every open row
   no map covers `catalogued` (and re-opens a catalogued row a map now covers: run it whenever the maps change).
+- **A name is not a place:** a report's water is placed in the town or county the report gives and, where the state maps
+  its sections, on the section; two creeks of one name there are not told apart, so neither gets the record, and the
+  log and `stocking_recall.py` name it (`troutdata._dated`, `_section_of`, `_one_creek`; `tests/test_dated_same_name.py`).
 - **Recall checks per product:** `stocking_recall.py` holds each map to every stocking list and per-water report;
   `completeness.sh` to falls, swimming holes, lakes and streams references. Each new kind gets its recall check.
 - **New-area test:** a made-up area crossing several states must get every kind of source from its config entry
