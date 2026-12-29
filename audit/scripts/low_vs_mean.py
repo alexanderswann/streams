@@ -9,7 +9,7 @@ source (an outside auditor's, 2026-12-29: Crystal Creek on the Jackson map read 
 Per map the reaches and miles of each, and the ten longest creeks above the mean. Either figure may be the wrong one: of
 the 9 measured places on such a creek the low flow found was above our mean at 5 and far below it at 4, so nothing here
 corrects a figure. It fails where a map has more miles above the mean than audit/low_vs_mean_known.json holds for it, plus
-a tenth (what was there when the check was made); "--known" writes the file anew from these tables.
+a tenth (the tables with handflow.py, which this came with: a build without its measurements shows here); "--known" writes the file anew from these tables.
     low_vs_mean.py [area ...]        tables: TABLES_DIR, else output/  ->  audit/tables/low_vs_mean.csv
 """
 import json, os, sys
