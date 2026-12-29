@@ -24,27 +24,34 @@ Marked down (scoring.acid_factor, x ACID_FACTOR), the same rule on every map:
   - not the pipes and tunnels of the mines themselves (DISCHARGE in the station's name, unless it places the station
     on the creek above or below one: RELATIVE): their water is the discharge before it meets the creek
   - the reach the station sits on (NHDPlus V2: watertemp.area_at; none for a station its own words put on an unnamed side
-    stream where only the named creek is mapped: Shoup Run's UNT 2 reads 4.0, Shoup Run 6.9), and from there down the same stream until the
-    drainage is CARRY times the station's (a tributary as big as the creek doubles it and dilutes the acid) or a
-    station reads PH_OK or more, whichever comes first. Never upstream: above a discharge the creek can be clean
+    stream where only the named creek is mapped: Shoup Run's UNT 2 reads 4.0, Shoup Run 6.9), and from there down the
+    same stream until the drainage is CARRY times the station's (a tributary as big as the creek doubles it and dilutes
+    the acid) or a station reads PH_OK or more, whichever comes first. Never upstream: above a discharge the creek can be clean
   - not a reach with trout evidence of its own (scoring.trout_signs: a survey, a designation, stocking): water that
     holds trout is no fishless water, whatever a station nearby reads
-Labelled only (the popup's Notes line; no part in the score): the assessment units a state lists in EPA's ATTAINS as
-impaired by pH / acidity (and by metals, mine drainage's other mark), by temperature or by low oxygen (CAUSES). A
-listing says the water fails the state's criterion somewhere along the unit, often only in part, and many listed creeks
-hold trout in their cleaner stretches; a cold-water criterion is failed by creeks trout live in all year.
+On the card, not in the score (its "Water quality" line, card(); 2026-12-29):
+  - the reading we hold, whatever it says (shown(), reading()): "pH 6.8 measured (2012–2024, 14 readings)"; the last
+    one's year where it is over RECENT_YEARS old; a volunteers' kit named as one, and left out where a probe contradicts
+    it. No reading: nothing about pH, never "fine"
+  - what the state lists the water for (waterlists.py: the state's own newest list, or EPA's copy): too warm, low
+    oxygen, too acid, a pH that is too high, a metal, silt. A listing says the water fails the state's criterion somewhere
+    along the unit, often only in part, and many listed creeks hold trout in their cleaner stretches; a cold-water
+    criterion is failed by creeks trout live in all year. "pH" alone is not called acid: the state's own words, or the
+    readings on that water, tell which way (in south-east Pennsylvania 20 of 21 are too high), else neither is said
 
-Written per range as output/<range>/chem_streams.csv (sid, acid_ph, acid_site, acid_by, listings), made again when missing,
-older than the range's streams_scored.gpkg, of other reaches, or without acid_by. A table without listings (one of before 2026-12-25,
-or of a build that could not read them) gets those alone; its measured marks, which the score reads, stay as they are.
+Written per range as output/<range>/chem_streams.csv (sid, MARKS, READING, listings), made again when missing, older than
+the range's streams_scored.gpkg, of other reaches, or without the columns of today's. A table without listings (of a
+build that could not read them) gets those alone; its measured marks, which the score reads, stay as they are.
 """
 import os, re, datetime as dt
 import numpy as np, pandas as pd, geopandas as gpd
 from shapely.geometry import box
-from config import REGIONS, CRS, SHARED
+from config import REGIONS, CRS, SHARED, AREA_STATES
+import waterlists
 
 PH_MAX = 5.0             # median pH under this: too acid for trout (brook trout fail below about 5; eggs and fry first)
 PH_SURE = 4.5            # under this the measurement outranks a state's trout water list (the user, 2026-12-28)
+LOW, HIGH = 6.5, 8.5     # the usual limits of the states' criteria: a reading outside tells which way a listed pH is off
 PH_OK = 6.0              # a station downstream at or over this ends the carry
 MIN_READS = 3
 RECENT_YEARS = 15
@@ -63,7 +70,6 @@ DISCHARGE = re.compile(r"(?i)\b(disch(arge)?s?|tunnel|seep(age)?|outfall|bore ?h
 RELATIVE = re.compile(r"(?i)\b((up|down)stream|above|below|abv|blw|ab|bl|[ud]/?s)\b")   # "above the Korb discharge": the creek
 SIDE = re.compile(r"(?i)\b(unnamed trib\w*|UNT|NNT|trib\w* (to|of))\b")
 FILE = "chem_streams.csv"
-ATTAINS = "https://services.arcgis.com/cJ9YHowT8TU7DUyn/arcgis/rest/services/ATTAINS_Assessment/FeatureServer/1/query"
 CACHE = f"{SHARED}/cache"
 
 
@@ -135,42 +141,67 @@ def one_station(r, st):
     return r[~again].drop(columns="was")
 
 
+_rows = None
+
+
+def _portal():
+    """The Portal's pH readings in the box since 1995 (wqprows.readings) and its stations by their id, read once."""
+    global _rows
+    if _rows is None:
+        import wqprows
+        b = _bounds()
+        res, st = _wqp("Result", b), _wqp("Station", b)
+        _rows = (wqprows.readings(res, lo=1, hi=12),
+                 st.drop_duplicates("MonitoringLocationIdentifier").set_index("MonitoringLocationIdentifier"))
+    return _rows
+
+
+def _places(g, st):
+    """g (by station id) with name, lat, lon and side (on an unnamed side stream, by the station's name or description);
+    stations of no known place are left out."""
+    say = "MonitoringLocationDescriptionText"
+    words = [st["MonitoringLocationName"], st[say] if say in st else pd.Series("", index=st.index)]
+    side = words[0].fillna("").astype(str).map(on_side) | words[1].fillna("").astype(str).map(on_side)
+    g = g.join(st[["MonitoringLocationName", "LatitudeMeasure", "LongitudeMeasure"]].assign(side=side), how="inner")
+    return g.rename(columns={"MonitoringLocationName": "name", "LatitudeMeasure": "lat", "LongitudeMeasure": "lon"})
+
+
+def _discharge(names):
+    return names.fillna("").astype(str).map(lambda x: bool(DISCHARGE.search(x)) and not RELATIVE.search(x))
+
+
+def _srbc():
+    """SRBC's continuous stations (tempsites.srbc_ph: their July-August days' pH, a day counting as a reading): the Portal
+    has none of them. In central PA's box they read Morris Run at pH 3.2 and the Tioga River at Blossburg at 3.8, which no
+    Portal station reads (2026-12-10; the Tioga drains north, outside the map's basins today)."""
+    import tempsites, netfetch
+    try:
+        return tempsites.srbc_ph(tuple(_bounds()))
+    except Exception as e:               # noqa: BLE001 (no SRBC: the Portal's stations alone)
+        netfetch.note(f"no SRBC pH ({netfetch._short(e)}); the Water Quality Portal's stations alone")
+        return pd.DataFrame()
+
+
 def stations():
     """The area's stream stations with pH readings: id, name, lat, lon, ph (median of the recent readings, a probe's or
     laboratory's alone where there are MIN_READS of them), n, y1, kit (a strip's or a colour kit's are among them),
     side (on an unnamed side stream, by its name or description),
     discharge (a mine pipe or tunnel by its name)."""
-    import wqprows
-    b = _bounds()
-    res, st = _wqp("Result", b), _wqp("Station", b).drop_duplicates("MonitoringLocationIdentifier") \
-        .set_index("MonitoringLocationIdentifier")
-    r = wqprows.readings(res, lo=1, hi=12)
+    r, st = _portal()
     r = r[r.date.dt.year > dt.date.today().year - RECENT_YEARS]
     r = one_station(r.assign(kit=by_kit(r)), st)
     probes = r[~r.kit].groupby("MonitoringLocationIdentifier").v.transform("size") >= MIN_READS
     probed = set(r.loc[probes.index[probes], "MonitoringLocationIdentifier"])
     r = r[~r.kit | ~r.MonitoringLocationIdentifier.isin(probed)]
     g = r.groupby("MonitoringLocationIdentifier").agg(ph=("v", "median"), n=("v", "size"), y1=("date", "max"), kit=("kit", "any"))
-    say = "MonitoringLocationDescriptionText"
-    words = [st["MonitoringLocationName"], st[say] if say in st else pd.Series("", index=st.index)]
-    side = words[0].fillna("").astype(str).map(on_side) | words[1].fillna("").astype(str).map(on_side)
-    g = g.join(st[["MonitoringLocationName", "LatitudeMeasure", "LongitudeMeasure"]].assign(side=side), how="inner")
-    g = g.rename(columns={"MonitoringLocationName": "name", "LatitudeMeasure": "lat", "LongitudeMeasure": "lon"})
+    g = _places(g, st)
     g["y1"] = g.y1.dt.year
     g = g.rename_axis("id").reset_index()
-    # SRBC's continuous stations (tempsites.srbc_ph: their July-August days' pH, a day counting as a reading): the
-    # Portal has none of them. In central PA's box they read Morris Run at pH 3.2 and the Tioga River at Blossburg at
-    # 3.8, which no Portal station reads (2026-12-10; the Tioga drains north, outside the map's basins today)
-    import tempsites, netfetch
-    try:
-        sr = tempsites.srbc_ph(tuple(b))
-    except Exception as e:               # noqa: BLE001 (no SRBC: the Portal's stations alone)
-        netfetch.note(f"no SRBC pH ({netfetch._short(e)}); the Water Quality Portal's stations alone")
-        sr = pd.DataFrame()
+    sr = _srbc()
     if len(sr):
         g = pd.concat([g, sr[sr.y1 > dt.date.today().year - RECENT_YEARS][["id", "name", "lat", "lon", "ph", "n", "y1"]]
                        .assign(kit=False, side=False)], ignore_index=True)
-    g["discharge"] = g.name.fillna("").astype(str).map(lambda x: bool(DISCHARGE.search(x)) and not RELATIVE.search(x))
+    g["discharge"] = _discharge(g.name)
     return g
 
 
@@ -218,54 +249,73 @@ def snap(st, v2):
     return out
 
 
+class Creeks:
+    """NHDPlus V2's flowlines, with the stations st placed on them: st's rows on a known flowline, with comid, da (its
+    drainage, km2) and h (its hydroseq); the mines' own pipes (discharge) apart, in no creek. off: the stations on no
+    known flowline (nor on an unnamed side stream by their words)."""
+
+    def __init__(self, st):
+        v2 = gpd.read_file(f"{SHARED}/flow/nhdplus_v2.gpkg", columns=["comid", "gnis_name", "ftype", "hydroseq", "dnhydroseq",
+                                                                      "totdasqkm"]).drop_duplicates("comid").to_crs(CRS)
+        v2 = v2[v2.ftype.isin(["StreamRiver", "ArtificialPath"])].reset_index(drop=True)
+        sn = snap(st, v2)
+        st = st.assign(comid=[c for c, _ in sn], da=[a for _, a in sn])
+        self.off = st[st.comid.isna() & ~st.discharge & (~st.side.astype(bool) if "side" in st else True)]
+        st = st.dropna(subset=["comid"])
+        self.hs = dict(zip(v2.comid.astype("int64"), v2.hydroseq))
+        self.cid = dict(zip(v2.hydroseq, v2.comid.astype("int64")))
+        self.dn = dict(zip(v2.hydroseq, v2.dnhydroseq))
+        self.ta = dict(zip(v2.hydroseq, v2.totdasqkm))
+        self.gnis = dict(zip(v2.hydroseq, v2.gnis_name.fillna("").astype(str)))
+        self.up = {}                                  # the flowline with the most drainage above each
+        for h, d, a in zip(v2.hydroseq, v2.dnhydroseq, v2.totdasqkm):
+            if d not in self.up or a > self.ta[self.up[d]]:
+                self.up[d] = h
+        st = st[~st.discharge & st.comid.astype("int64").isin(self.hs)].reset_index(drop=True)
+        st["kit"] = st.kit.astype(bool) if "kit" in st else False
+        st["h"] = [self.hs[int(c)] for c in st.comid]
+        self.st, self.xy = st, gpd.GeoSeries(gpd.points_from_xy(st.lon, st.lat), crs=4326).to_crs(CRS)
+        self.x, self.y = self.xy.x.to_numpy(), self.xy.y.to_numpy()
+
+    def down(self, h, da, times=CARRY):
+        """The flowlines from h down the same stream, until the drainage has grown `times` (doubled)."""
+        top = self.ta.get(h) or da
+        lim, first, path = times * (top if np.isfinite(top) and top > 0 else 0), True, []
+        while h in self.cid and (first or self.ta.get(h, np.inf) <= lim):
+            path.append(h)
+            first, h = False, self.dn.get(h)
+        return path
+
+    def above(self, h, times):
+        """The flowlines above h on the same stream while they drain h's area over `times` or more."""
+        least, path, h = (self.ta.get(h) or np.inf) / times, [], self.up.get(h)
+        while h in self.cid and self.ta.get(h, 0) >= least:
+            path.append(h)
+            h = self.up.get(h)
+        return path
+
+    def beside(self, i):
+        """The other stations on station i's creek within NEAR_M (by its name, or up or down the same stream), and how far."""
+        st, x, far = self.st, self.st.loc[i], np.hypot(self.x - self.x[i], self.y - self.y[i])
+        mine = set(self.down(x.h, x.da))
+        out = [j for j in np.flatnonzero(far <= NEAR_M) if j != i and (
+            st.h[j] in mine or (self.gnis[st.h[j]] and self.gnis[st.h[j]] == self.gnis[x.h]) or x.h in self.down(st.h[j], st.da[j]))]
+        return st.loc[out].assign(far=far[out])
+
+
 def acid_comids(st, listed=None):
     """{comid: (pH, station name, by)}: the NHDPlus flowlines acid by the rule above, from the stations st; by: "probe", or
-    "list" where a kit's reading is backed by the state's listing alone. listed(): the state's listed lines (listing_lines),
-    asked for only when a kit's reading needs them."""
+    "list" where a kit's reading is backed by the state's listing alone. listed(): the units the states list
+    (waterlists.lines), asked for only when a kit's reading needs them."""
     st = st[st.n >= MIN_READS]
     if not len(st):
         return {}
-    v2 = gpd.read_file(f"{SHARED}/flow/nhdplus_v2.gpkg", columns=["comid", "gnis_name", "ftype", "hydroseq", "dnhydroseq",
-                                                                  "totdasqkm"]).drop_duplicates("comid").to_crs(CRS)
-    v2 = v2[v2.ftype.isin(["StreamRiver", "ArtificialPath"])].reset_index(drop=True)
-    sn = snap(st, v2)
-    st = st.assign(comid=[c for c, _ in sn], da=[a for _, a in sn]).dropna(subset=["comid"])
-    hs = dict(zip(v2.comid.astype("int64"), v2.hydroseq))
-    cid = dict(zip(v2.hydroseq, v2.comid.astype("int64")))
-    dn = dict(zip(v2.hydroseq, v2.dnhydroseq))
-    ta = dict(zip(v2.hydroseq, v2.totdasqkm))
-    ok = {hs.get(int(c)) for c in st.comid[(st.ph >= PH_OK) & ~st.discharge]}
-    st = st[~st.discharge & st.comid.astype("int64").isin(hs)].reset_index(drop=True)
-    st["kit"] = st.kit.astype(bool) if "kit" in st else False
-    gnis = dict(zip(v2.hydroseq, v2.gnis_name.fillna("").astype(str)))
-    st["h"] = [hs[int(c)] for c in st.comid]
-    xy = gpd.GeoSeries(gpd.points_from_xy(st.lon, st.lat), crs=4326).to_crs(CRS)
-    x_, y_ = xy.x.to_numpy(), xy.y.to_numpy()
-
-    def limit(h, da):
-        top = ta.get(h) or da
-        return CARRY * (top if np.isfinite(top) and top > 0 else 0)
-
-    def down(h, da):
-        """The flowlines from h down the same stream, until the drainage has doubled."""
-        lim, first, path = limit(h, da), True, []
-        while h in cid and (first or ta.get(h, np.inf) <= lim):
-            path.append(h)
-            first, h = False, dn.get(h)
-        return path
-
-    def beside(i):
-        """The other stations on station i's creek within NEAR_M (by its name, or up or down the same stream)."""
-        x, mine, out = st.loc[i], set(down(st.h[i], st.da[i])), []
-        for j in np.flatnonzero(np.hypot(x_ - x_[i], y_ - y_[i]) <= NEAR_M):
-            if j != i and (st.h[j] in mine or (gnis[st.h[j]] and gnis[st.h[j]] == gnis[x.h])
-                           or x.h in down(st.h[j], st.da[j])):
-                out.append(j)
-        return st.loc[out].assign(far=np.hypot(x_ - x_[i], y_ - y_[i])[out])
-
+    net = Creeks(st)
+    st = net.st
+    ok = set(st.h[st.ph >= PH_OK])
     lines, out = None, {}
     for i, x in st[st.ph < PH_MAX].iterrows():
-        near = beside(i)
+        near = net.beside(i)
         lo, hi = np.minimum(near.da, x.da), np.maximum(near.da, x.da)
         if (near.ph.gt(x.ph + CONTRADICTS) & (hi <= SAME_WATER * lo)).any():
             continue                                    # another station on this water says otherwise
@@ -279,128 +329,252 @@ def acid_comids(st, listed=None):
                     lines = listed() if listed else None
                     lines = lines if lines is not None else ()
                     if len(lines):
-                        lines = lines[lines[PH_CAUSE].eq("Cause")].to_crs(CRS).geometry
-                if not len(lines) or not (lines.distance(xy[i]) <= SNAP_M).any():
+                        lines = lines[lines.codes.str.split(",").map(lambda c: bool({"acid", "ph"} & set(c)))].to_crs(CRS).geometry
+                if not len(lines) or not (lines.distance(net.xy[i]) <= SNAP_M).any():
                     continue                            # a kit alone: not near-certain
                 by = "list"
-        for k, h in enumerate(down(x.h, x.da)):
+        for k, h in enumerate(net.down(x.h, x.da)):
             if k and h in ok:
                 break
-            c = cid[h]
+            c = net.cid[h]
             if c not in out or (by != "probe", ph) < (out[c][2] != "probe", out[c][0]):
                 out[c] = (round(float(ph), 2), str(x["name"]), by)
     return out
 
 
-# ATTAINS's cause columns that are labelled -> the code in a reach's "listings" (joined with ","); "ph+metals" where
-# metals are listed beside the acidity; with a "*" where the state lists the creek only among others (GROUP_ENDS)
-CAUSES = {"temperature": "temp", "oxygen_depletion": "do", "ph_acidity_caustic_conditions": "ph"}
-PH_CAUSE = "ph_acidity_caustic_conditions"
-METALS = "metals_other_than_mercury"
-WORDS = {"temp": "warmer than its standard", "do": "low oxygen", "ph": "acid water (low pH)",
-         "ph+metals": "acid water with metals (as mine drainage leaves it)"}       # in the order the popup names them
+# ---- the readings the cards show (2026-12-29): any value, not the acid ones alone ----
+
+def shown():
+    """The pH readings for the cards, by flowline: {comid: dict(ph_med, ph_lo, ph_hi, ph_n, ph_y0, ph_y1, ph_kit, km2)}, and the
+    stations they come from (id, lat, lon, low, high: a probe's readings under LOW and over HIGH), by which a listing "for
+    pH" gets its direction (direction()); and the probes' stations on no known flowline (compute() looks for their reach).
+
+    A flowline's value is the median of all readings at its stations over the last RECENT_YEARS years; with none in them,
+    of the older ones (the card then says when it was last measured). Where its stations differ by more than CONTRADICTS
+    (below and above a treatment plant), the lowest and the highest station's median. A probe's or laboratory's
+    readings; strips' and colour kits' only where there are none, and not where a probe on the same creek within NEAR_M
+    reads more than CONTRADICTS off. The value holds up and down the same stream while its drainage is about the same
+    (SAME_WATER); a flowline with stations of its own keeps its own."""
+    r, st = _portal()
+    r = one_station(r.assign(kit=by_kit(r)), st)
+    r = pd.DataFrame(dict(id=r.MonitoringLocationIdentifier, y=r.date.dt.year, v=r.v, kit=r.kit))
+    # each station's probe and kit readings apart: the last RECENT_YEARS years', or the older ones
+    r = r[r.y.gt(dt.date.today().year - RECENT_YEARS) | r.groupby(["id", "kit"]).y.transform("max").le(dt.date.today().year - RECENT_YEARS)]
+    g = r.groupby(["id", "kit"]).agg(ph=("v", "median"), n=("v", "size"), y0=("y", "min"), y1=("y", "max"),
+                                     low=("v", lambda v: int((v < LOW).sum())), high=("v", lambda v: int((v > HIGH).sum())))
+    g = _places(g.reset_index("kit"), st).rename_axis("id").reset_index()
+    sr = _srbc()
+    if len(sr):
+        g = pd.concat([g, sr.assign(kit=False, side=False, low=(sr.ph < LOW) * sr.n, high=(sr.ph > HIGH) * sr.n)], ignore_index=True)
+    g["discharge"] = _discharge(g.name)
+    if not len(g):
+        return {}, g, g
+    net = Creeks(g)
+    g, loose = net.st, net.off[~net.off.kit.astype(bool)]
+    vals = {k: x.to_numpy() for k, x in r.groupby(["id", "kit"]).v}
+    drop = []
+    for i, x in g[g.kit].iterrows():
+        near = net.beside(i)
+        # (the station's own probe too, where it has both)
+        near = pd.concat([near, g[g.id.eq(x.id) & ~g.kit]])
+        if ((near.ph - x.ph).abs().gt(CONTRADICTS) & ~near.kit).any():
+            drop.append(i)
+    g = g.drop(index=drop)
+    recent, out = dt.date.today().year - RECENT_YEARS, {}
+    for kit in (False, True):
+        here = {}
+        for h, x in g[g.kit.eq(kit)].groupby("h"):
+            if x.y1.max() > recent:
+                x = x[x.y1 > recent]
+            v = np.concatenate([vals.get((i, kit), np.repeat(p, n)) for i, p, n in zip(x.id, x.ph, x.n)])
+            sure = x[x.n >= MIN_READS]
+            apart = len(sure) > 1 and sure.ph.max() - sure.ph.min() > CONTRADICTS
+            here[h] = dict(ph_med=round(float(np.median(v)), 2), ph_lo=round(float(sure.ph.min()), 2) if apart else np.nan,
+                           ph_hi=round(float(sure.ph.max()), 2) if apart else np.nan, ph_n=int(x.n.sum()), ph_y0=int(x.y0.min()),
+                           ph_y1=int(x.y1.max()), ph_kit=int(kit), km2=net.ta.get(h, np.nan))
+        far = {}
+        for h, d in here.items():
+            for k in (*net.above(h, SAME_WATER), *net.down(h, d["km2"], SAME_WATER)[1:]):
+                if k in here:
+                    break                               # another station's own water from here on
+                off = abs(np.log((net.ta.get(k) or np.nan) / d["km2"])) if d["km2"] else np.inf
+                if k not in far or off < far[k][0]:
+                    far[k] = (off, d)
+        for h, d in {**{k: dict(d, km2=net.ta.get(k, np.nan)) for k, (_, d) in far.items()}, **here}.items():
+            out.setdefault(net.cid[h], d)
+    return out, g, loose
 
 
-# a unit with this many free ends or more is several creeks listed as one (a creek alone has 2, with a fork 3): Oregon
-# lists the small creeks of a whole drainage together (126 of its 378 units over or_cascades have 10 ends or more, and
-# 12,183 of their 13,892 mi), tested somewhere among them, so many of them are cold
-GROUP_ENDS = 4
+def _tenth(ph):
+    return f"{ph + 1e-6:.1f}"                          # (4.35 is 4.4, as anyone rounds it)
+
+
+def reading(ph, n, y0, y1, kit=0, lo=np.nan, hi=np.nan):
+    """The card's words for a pH reading: "pH 6.8 measured (2012–2024, 14 readings)"; "" for none (nothing is said of a
+    creek without one: "no reading" is not "fine")."""
+    if pd.isna(ph):
+        return ""
+    val = f"{_tenth(lo)} to {_tenth(hi)}" if pd.notna(lo) and pd.notna(hi) else _tenth(ph)
+    n, y1, y0 = int(n), int(y1), int(y1 if pd.isna(y0) else y0)
+    who, many = "volunteers' kit, " if kit else "", f"{n:,} reading{'s' if n != 1 else ''}"
+    if y1 <= dt.date.today().year - RECENT_YEARS:
+        return f"pH last measured {y1}: {val} ({who}{many})"
+    return f"pH {val} measured ({who}{y0 if y0 == y1 else f'{y0}–{y1}'}, {many})"
+
+
+# ---- what the states list the waters for (waterlists.py): its codes, in the order and words of the card ----
+WORDS = {"temp": "too warm", "do": "low oxygen", "acid": "too acid", "high": "pH too high", "ph": "pH out of limits",
+         **{m: m for m in waterlists.METALS}, "metals": "metals", "silt": "silt"}
+MANY = 3                 # more metals than this by name: "metals"
 
 
 def words(codes):
-    """The popup's words for a reach's listings, "" for none."""
-    has = str(codes).split(",")
-    own, group = ([w for c, w in WORDS.items() if c + s in has] for s in ("", "*"))
-    # "these waters", not the reach: the state's test was somewhere along the unit
-    return "; ".join(x for x in (
-        "the state lists these waters as impaired: " + ", ".join(own) if own else "",
-        "the state lists the small creeks here as one group, impaired somewhere among them (not known for this one): "
-        + ", ".join(group) if group else "") if x)
+    """The card's words for a reach's listings, "" for none."""
+    has = [c for c in str(codes).split(",") if c]
 
-
-def _free_ends(g):
-    """The ends of a unit's lines where no other of its lines goes on (within 5 m)."""
-    import shapely
-    ends = {}
-    for part in shapely.get_parts(shapely.line_merge(g)):
-        c = shapely.get_coordinates(part)
-        for x, y in (c[0], c[-1]):
-            k = round(x / 5), round(y / 5)
-            ends[k] = ends.get(k, 0) + 1
-    return sum(n == 1 for n in ends.values())
+    def say(cs):
+        cs = set(cs)
+        if len(cs & set(waterlists.METALS)) > MANY:
+            cs = cs - set(waterlists.METALS) | {"metals"}
+        return ", ".join(w for c, w in WORDS.items() if c in cs)
+    own, group = say(c for c in has if not c.endswith("*")), say(c[:-1] for c in has if c.endswith("*"))
+    # (a group: the state's test was somewhere among them, and many of its creeks are fine)
+    if not own:
+        return f"State's impaired list (small creeks here as one group): {group}" if group else ""
+    return f"State's impaired list: {own}" + (f" · small creeks here as one group: {group}" if group else "")
 
 
 def listing_lines():
-    """The area's ATTAINS assessment lines listed for one of CAUSES, fetched once (kept 30 days)."""
+    """The listed units of the map's states (waterlists.lines), a "pH" of no stated direction given one by the readings on
+    that water where they tell (direction)."""
+    g = waterlists.lines(tuple(_bounds()), AREA_STATES)
+    if g is None or not g.codes.str.split(",").map(lambda c: "ph" in c).any():
+        return g
     import netfetch
-    W, S, E, N = _bounds()
-    name = f"attains-listed-{netfetch.key(round(W, 4), round(S, 4), round(E, 4), round(N, 4))}"
+    try:
+        return direction(g, _shown()[1])
+    except Exception as e:             # noqa: BLE001 (no readings: "pH out of limits" says neither way)
+        netfetch.note(f"which way the pH listings are off: no readings ({netfetch._short(e)})")
+        return g
 
-    def fetch():
-        feats, off = [], 0
-        while True:
-            js = netfetch.fetch("GET", ATTAINS, tries=2, timeout=300, headers=netfetch.UA, params=dict(
-                where=" OR ".join(f"{c}='Cause'" for c in CAUSES), outFields=",".join([*CAUSES, METALS]),
-                geometry=f"{W},{S},{E},{N}", geometryType="esriGeometryEnvelope", inSR=4326, outSR=4326, f="geojson",
-                resultOffset=off, orderByFields="OBJECTID")).json()
-            if "error" in js:                   # (a server's error comes as a page of its own, with status 200)
-                raise RuntimeError(f"ATTAINS: {js['error']}")
-            feats += js.get("features", [])
-            if not netfetch.more(js, len(js.get("features", [])), 2000):
-                return netfetch.once(feats)
-            off += len(js.get("features", []))
-    feats = netfetch.fresh_copy(name, 30) or netfetch.last_good(name, fetch, "ATTAINS impaired waters")
-    return gpd.GeoDataFrame.from_features(feats, crs=4326) if feats else None
+
+def direction(lines, st):
+    """lines (waterlists.lines) with "ph" made "acid" or "high" where the probes' readings at the stations st on that unit
+    are out of the usual limits (LOW, HIGH) on one side, twice as often as on the other or more."""
+    st = st[~st.kit.astype(bool)]
+    pts = gpd.GeoSeries(gpd.points_from_xy(st.lon, st.lat), crs=4326).to_crs(CRS).values
+    lines = lines.copy()
+    tell = lines.index[lines.codes.str.split(",").map(lambda c: "ph" in c)]
+    geo = lines.geometry.loc[tell].to_crs(CRS)
+    # a unit drawn in pieces is one water: its stations together
+    at = {}
+    if len(pts):
+        import shapely
+        tree = shapely.STRtree(pts)
+        for i, g in geo.items():
+            at.setdefault((lines.state[i], lines.unit[i]), set()).update(tree.query(g, predicate="dwithin", distance=SNAP_M).tolist())
+    codes = lines.codes.copy()
+    for i in tell:
+        k = sorted(at.get((lines.state[i], lines.unit[i]), ()))
+        low, high = st.low.iloc[k].sum(), st.high.iloc[k].sum()
+        way = "acid" if low and low >= 2 * high else "high" if high and high >= 2 * low else "ph"
+        codes[i] = ",".join(sorted(waterlists.tidy(set(codes[i].split(",")) - {"ph"} | {way})))
+    lines["codes"] = codes
+    return lines
 
 
 def listings(region_geoms, lines):
-    """For reach lines (CRS): the codes (CAUSES) of the listed assessment lines they run along (within 30 m for half
-    their length), "" for none. A code only a group of creeks gives has a "*"."""
+    """For reach lines (CRS): the codes of the listed units they run along (within 30 m, for half their length or more,
+    a unit's pieces together), "" for none. A code only a group of creeks gives has a "*"."""
     import shapely
     out = np.full(len(region_geoms), "", object)
     if lines is None or not len(lines):
         return out
-    lines = lines.to_crs(CRS)
-    cause = {c: lines[col].eq("Cause").to_numpy(dtype=bool) for col, c in {**CAUSES, METALS: "metals"}.items()}
-    zone = shapely.buffer(lines.geometry.values, 30)
+    # piece by piece: a watershed unit's hundreds of creeks are one shape, slow to cut a reach with
+    lines = lines.to_crs(CRS).explode(index_parts=False)
+    lines = lines[~lines.geometry.is_empty]
+    geo = lines.geometry.values
+    zone = np.where(shapely.get_dimensions(geo) == 2, geo, shapely.buffer(geo, 30))      # (Washington's are strips already)
     tree = shapely.STRtree(zone)
-    group = ["*" if _free_ends(g) >= GROUP_ENDS else "" for g in lines.geometry.values]
+    codes = [[c + ("*" if g else "") for c in str(x).split(",") if c] for x, g in zip(lines.codes, lines.group)]
     for i, g in enumerate(region_geoms):
         if g is None or g.is_empty:
             continue
-        codes = set()
+        along = {}
         for j in tree.query(g, predicate="intersects"):
-            if shapely.length(shapely.intersection(g, zone[j])) >= 0.5 * g.length:
-                acid = "ph+metals" if cause["metals"][j] else "ph"
-                codes |= {(acid if c == "ph" else c) + group[j] for c in CAUSES.values() if cause[c][j]}
-        for s in ("", "*"):
-            if "ph+metals" + s in codes:
-                codes.discard("ph" + s)
+            cut = shapely.intersection(g, zone[j])
+            for c in codes[j]:
+                along.setdefault(c, []).append(cut)
+        got = {c for c, cuts in along.items() if shapely.length(shapely.union_all(cuts)) >= 0.5 * g.length}
         # listed by itself too (or more exactly): the group's says no more
-        codes -= {c + "*" for c in codes} | ({"ph*"} if "ph+metals" in codes else set())
-        out[i] = ",".join(sorted(codes))
+        own, group = waterlists.tidy(c for c in got if not c.endswith("*")), {c[:-1] for c in got if c.endswith("*")}
+        group = waterlists.tidy(group | own) - own - ({"metals"} if own & set(waterlists.METALS) else set()) \
+            - ({"ph"} if own & {"acid", "high"} else set())
+        out[i] = ",".join(sorted([*own, *(c + "*" for c in group)]))
     return out
 
 
-def compute(mine, acid):
-    """The measured marks of one range's reaches mine (with comid): sid, acid_ph, acid_site, acid_by."""
+READING = ["ph_med", "ph_lo", "ph_hi", "ph_n", "ph_y0", "ph_y1", "ph_kit"]
+
+
+REACH_M = 30             # a station on no NHDPlus flowline reads the drawn reach within this
+
+
+def compute(mine, acid, read=None, off=None):
+    """The measured marks of one range's reaches mine (with comid): sid, acid_ph, acid_site, acid_by; and READING, the
+    reading its card shows (read: shown()'s flowlines), where the reach drains about what the flowline does (a brook
+    NHDPlus doesn't map is matched to the river it joins: not its water). off: shown()'s stations on creeks NHDPlus doesn't
+    map or draws elsewhere (Rocky Brook's of 2023): the reach within REACH_M of one gets its reading."""
     c = pd.to_numeric(mine["comid"], errors="coerce") if "comid" in mine else pd.Series(np.nan, index=mine.index)
     hit = [acid.get(int(x)) if pd.notna(x) else None for x in c]
     return pd.DataFrame({"sid": mine.sid.values,
                          "acid_ph": [h[0] if h else np.nan for h in hit],
                          "acid_site": [h[1] if h else "" for h in hit],
-                         "acid_by": [h[2] if h else "" for h in hit]})
+                         "acid_by": [h[2] if h else "" for h in hit]}).assign(**_reading(mine, c, read or {}, off))
 
 
-_acid = None
+def _reading(mine, comid, read, off=None):
+    km2 = next((pd.to_numeric(mine[k], errors="coerce") for k in ("area_full_km2", "area_km2") if k in mine),
+               pd.Series(np.nan, index=mine.index))
+    got = [read.get(int(x)) if pd.notna(x) else None for x in comid]
+    got = [d if d and not (d["km2"] > SNAP_SPAN * a or a > SNAP_SPAN * d["km2"]) else {} for d, a in zip(got, km2)]
+    if off is not None and len(off) and len(mine):
+        import shapely
+        pts = gpd.GeoSeries(gpd.points_from_xy(off.lon, off.lat), crs=4326).to_crs(CRS).values
+        tree = shapely.STRtree(mine.to_crs(CRS).geometry.values)
+        names = (mine["name"] if "name" in mine else pd.Series("", index=mine.index)).fillna("").astype(str).str.lower().to_numpy()
+        # (the latest record first: a reach with two such stations shows that one's)
+        for _, x in off.assign(p=pts).sort_values(["y1", "n"], ascending=False).iterrows():
+            i, d = tree.query(x.p, predicate="dwithin", distance=REACH_M), None
+            if not len(i):
+                continue
+            i, a = i[np.argsort(shapely.distance(tree.geometries[i], x.p))], km2.to_numpy()[i]
+            if np.isfinite(a).any() and np.nanmax(a) > SNAP_SPAN * max(np.nanmin(a), 1e-6):       # (a confluence, as snap())
+                i = [k for k in i if names[k] and names[k] in str(x["name"]).lower()]
+            if len(i) and not got[i[0]]:
+                got[i[0]] = dict(ph_med=round(float(x.ph), 2), ph_n=int(x.n), ph_y0=int(x.y0), ph_y1=int(x.y1), ph_kit=0)
+    return {c: [d.get(c, np.nan) for d in got] for c in READING}
+
+
+_acid = _read = None
+MARKS = ["acid_ph", "acid_site", "acid_by"]
+
+
+def _shown():
+    """shown(), worked out once."""
+    global _read
+    if _read is None:
+        _read = shown()
+    return _read
 
 
 def attach(s, dirs):
-    """s (06_map.py's reaches, any CRS, with comid) with acid_ph, acid_site, acid_by and listings from each range's
-    chem_streams.csv, made or made again here when missing, older than the range's streams_scored.gpkg, of other
-    reaches, or without acid_by (one of before 2026-12-29, when a colour kit's reading alone could mark a creek). A
-    failure to read the chemistry leaves the range unmarked, with a NOTE; one to read the listings leaves them out.
-    Neither is kept, so the next build reads them."""
+    """s (06_map.py's reaches, any CRS, with comid) with MARKS, READING and listings from each range's chem_streams.csv,
+    made or made again here when missing, older than the range's streams_scored.gpkg, of other reaches, or without the
+    columns of today's (acid_by, 2026-12-29: before it a colour kit's reading alone could mark a creek; ph_n, the same
+    day: before it no reading of 5.0 or more was kept, and the listings were EPA's alone).
+    A failure to read the chemistry leaves the range unmarked, with a NOTE (its last marks stay where only the readings
+    are missing); one to read the listings leaves them out. Neither is kept, so the next build reads them."""
     global _acid
     import netfetch
     frames, got = [], []
@@ -413,25 +587,27 @@ def attach(s, dirs):
         region, p, src = os.path.basename(d), f"{d}/{FILE}", f"{d}/streams_scored.gpkg"
         mine = s[s.sid.str.startswith(region + ":")]
         t = pd.read_csv(p, keep_default_na=False, na_values=[""]) if os.path.exists(p) else None
-        old, read = t, True
-        if (t is None or set(t.sid) != set(mine.sid) or "acid_by" not in t
-                or (os.path.exists(src) and os.path.getmtime(p) < os.path.getmtime(src))):
+        read = True
+        marks = (t is not None and set(t.sid) == set(mine.sid) and "acid_by" in t
+                 and not (os.path.exists(src) and os.path.getmtime(p) < os.path.getmtime(src)))
+        if not (marks and "ph_n" in t):
+            old = t
             try:
                 if _acid is None:
                     _acid = acid_comids(stations(), lines)
-                t = compute(mine, _acid)
-                if old is not None and "listings" in old and set(old.sid) == set(mine.sid) and not (
-                        os.path.exists(src) and os.path.getmtime(p) < os.path.getmtime(src)):
-                    t = t.merge(old[["sid", "listings"]], on="sid", how="left")      # (only the marks were out of date)
+                t = compute(mine, _acid, _shown()[0], _shown()[2])
             except Exception as e:     # noqa: BLE001 (no chemistry: nothing marked)
-                netfetch.note(f"{region}: no water chemistry ({netfetch._short(e)}); no creek marked acid")
-                t, read = pd.DataFrame({"sid": mine.sid.values, "acid_ph": np.nan, "acid_site": "", "acid_by": ""}), False
+                netfetch.note(f"{region}: no water chemistry ({netfetch._short(e)}); "
+                              + ("its last marks stay, no reading on the cards" if marks else "no creek marked acid"))
+                t = (old[["sid", *MARKS]] if marks else pd.DataFrame({"sid": mine.sid.values, "acid_ph": np.nan, "acid_site": "",
+                                                                      "acid_by": ""})).assign(**{c: np.nan for c in READING})
+                read = False
             if read:
                 t.to_csv(p, index=False)
         if "listings" not in t:
             try:
                 g = dict(zip(mine.sid, listings(mine.to_crs(CRS).geometry.values, lines())))
-                t = t.drop(columns=[c for c in ["listed"] if c in t]).assign(listings=t.sid.map(g))
+                t = t.assign(listings=t.sid.map(g))
                 if read:
                     t.to_csv(p, index=False)
             except Exception as e:     # noqa: BLE001 (no listings: no labels; the measured marks stand)
@@ -440,16 +616,29 @@ def attach(s, dirs):
             ls = t.listings.fillna("").astype(str)
             n = pd.Series([c.rstrip("*") for x in ls for c in x.split(",") if c]).value_counts()
             print(f"{region}: water chemistry (chemistry.py): {int(t.acid_ph.notna().sum())} reaches measured under "
-                  f"pH {PH_MAX}, {int(ls.ne('').sum())} on waters a state lists as impaired ("
-                  f"{n.get('temp', 0)} too warm, {n.get('do', 0)} low oxygen, {n.get('ph', 0) + n.get('ph+metals', 0)} acid; "
+                  f"pH {PH_MAX}, a pH reading on {int(t.ph_med.notna().sum())}; {int(ls.ne('').sum())} on waters a state lists as "
+                  f"impaired ({', '.join(f'{n[c]} {w}' for c, w in WORDS.items() if n.get(c)) or 'none'}; "
                   f"{int(ls.map(lambda x: bool(x) and all(c.endswith('*') for c in x.split(','))).sum())} only in a group of creeks)")
-        t["acid_site"], t["acid_by"] = t.acid_site.fillna("").astype(str), t.acid_by.fillna("").astype(str)
-        t["listings"] = t.listings.fillna("").astype(str)
-        frames.append(t[["sid", "acid_ph", "acid_site", "acid_by", "listings"]])
-    s = s.drop(columns=[c for c in ["acid_ph", "acid_site", "acid_by", "listings"] if c in s])
+        for c in ("acid_site", "acid_by", "listings"):
+            t[c] = t[c].fillna("").astype(str)
+        frames.append(t[["sid", *MARKS, *READING, "listings"]])
+    s = s.drop(columns=[c for c in [*MARKS, *READING, "listings"] if c in s])
     if not frames:
-        return s.assign(acid_ph=np.nan, acid_site="", acid_by="", listings="")
+        return s.assign(acid_ph=np.nan, acid_site="", acid_by="", **{c: np.nan for c in READING}, listings="")
     s = s.merge(pd.concat(frames, ignore_index=True), on="sid", how="left")
     for c in ("acid_site", "acid_by", "listings"):
         s[c] = s[c].fillna("")
     return s
+
+
+def card(r):
+    """The card's "Water quality" line of one reach (a row with acid_factor, acid_ph, READING and listings), "" where nothing is
+    known: the reading we hold, that the water is too acid for trout where the score is marked down for it, and what the
+    state lists it for."""
+    low = r.get("acid_factor", 1.0) < 1
+    ph = reading(r.get("ph_med"), r.get("ph_n"), r.get("ph_y0"), r.get("ph_y1"), r.get("ph_kit") == 1, r.get("ph_lo"), r.get("ph_hi"))
+    if low:
+        if not ph or r.get("ph_med") >= PH_MAX:            # (its own station reads better: the one above it decides)
+            ph = (ph + " · " if ph else "") + f"pH {_tenth(r['acid_ph'])} measured upstream"
+        ph += ": too acid for trout (fish score × 0.2)"
+    return " · ".join(x for x in (ph, words(r.get("listings") or "")) if x)

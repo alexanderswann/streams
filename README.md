@@ -1063,6 +1063,14 @@ loses score only where the harm is near-certain; when unsure, a possible trout s
   on the same creek within 2 mi, or the state's own pH listing, behind it; and no reading counts where another station on
   that water within 2 mi reads more than 1 higher. Kits are told by the method's name or by readings in quarter units;
   one station under two owners' names is one station (2026-12-29).
+  On the card only, in its Water quality row and never in the score (`chemistry.card`): the pH reading we hold, any value, with
+  its years and count ("last measured 2009" when over 15 years old; a volunteers' kit named as one, and left out where a
+  probe on that creek contradicts it; nothing at all where there is no reading), and what the state lists the water for
+  (`waterlists.py`): too warm, low oxygen, too acid, pH too high, a metal by name, silt. California, Oregon, Washington,
+  Vermont, North Carolina and Pennsylvania are read from their own newest lists, the other states (and one whose server is
+  down) from EPA's copy. Which way a listed pH is off comes from the state's words, else the readings on that water, else
+  the card says "pH out of limits". "As one group" is said only where the state's number for the unit, or its name, is
+  that of several creeks.
 - **channel:** ×0.2 on a built conveyance, by name only: aqueduct, canal, flood-control channel, diversion, ditch,
   flume and the like, with no natural word in the name (creek, river, wash, brook, branch, fork, run) and no trout
   record (in LA the three aqueducts and the named flood channels). A natural name stays as it is, concrete or not
