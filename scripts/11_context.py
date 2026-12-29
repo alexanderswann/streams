@@ -999,10 +999,9 @@ def record_hits(s, ev_):
             # it lies on where our map has a name for it and it drains less than the creek it flows into
             into = norm(into)
             own = set(into.split()) - GENERIC
-            main = {n for n in set(named[(d <= 5000) & (named != "")]) if own and (alike(n, into) or own <= set(n.split()))}
-            main = named.isin(main)
+            main = named.isin([n for n in set(named[d <= 5000]) if n and own and (alike(n, into) or own <= set(n.split()))])
             here = (d <= 300) & (named == "")
-            if main.any() and d[main].min() <= 5000:
+            if main.any():
                 here |= (d <= 50) & (named != "") & ~main & (area < area[d[main].idxmin()])
             return (d.index == d.where(here).idxmin()) if here.any() else None
         if e.kind in ("iNaturalist", SEEN):
