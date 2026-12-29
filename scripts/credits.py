@@ -99,6 +99,12 @@ def S(key, group, name, by, url, what, use, maps, terms, terms_url=None, credit=
                 accessed=tuple(accessed), odbl=odbl, bysa=bysa)
 
 
+def _documents():
+    """The documents of data/fish_surveys_documents.csv, for the credits: "title (who surveyed)" each."""
+    t = pd.read_csv(f"{ROOT}/data/fish_surveys_documents.csv", usecols=["title", "surveyor"], dtype=str).drop_duplicates()
+    return "; ".join(f"{a} ({b})" for a, b in sorted(zip(t.title, t.surveyor))) + "."
+
+
 # The user's decisions on sources' terms, so that no later session asks again:
 # - 2026-11-25 (relayed word for word by the overview session):
 #   - Esri's base maps: "Keep as is" (licensed under Esri's Master License Agreement; drawn with no account or key).
@@ -1384,6 +1390,14 @@ SOURCES = [
       "trout records (found, or none in a sample of every fish); every species is stored.", "all",
       "Each source's own terms (public agency data; the licence is in each source's entry in data/survey_sources.json).",
       None, "Credited in each popup by the agency and survey name", hosts=()),
+    S("fish_documents", "trout", "Fish surveys taken out of documents and files (data/fish_surveys_documents.csv)",
+      "The agencies and companies that made them, each with its document",
+      "https://github.com/alexanderswann/streams/blob/main/data/fish_surveys_documents.csv",
+      "The surveys' places, years, species and counts, out of: " + _documents(),
+      "Their trout records and the species they found (the popup, the species filter), by the rules every survey follows; "
+      "old ones show with their year.", "all",
+      "Public agency documents and data; California's open data portal: CC BY 4.0.", CC_BY,
+      "Credited in each popup by the surveyor and the year", hosts=()),
     S("shen_fish", "trout", "Shenandoah National Park fisheries monitoring", "National Park Service, Shenandoah National Park",
       "https://irma.nps.gov/DataStore/Reference/Profile/2317445",
       "The park's electrofishing visits since 1982 at about 250 stream sites: every species found, brook trout measured "

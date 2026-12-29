@@ -2885,7 +2885,7 @@ def _edna():
         return [], []
     s = gpd.GeoDataFrame(pd.concat(parts, ignore_index=True), crs=CRS)
     s = s.sort_values("found", ascending=False, kind="stable").drop_duplicates(["species", "tag"]).sort_index()
-    _dna.append(s[~s.found & s.year.notna()].drop(columns=["found", "tag"]))
+    _dna.append(s[~s.found & s.year.notna()].drop(columns=["found", "tag"]).assign(how="DNA test"))
     ev = []
     salmon = set(dict(troutspecies.GROUPS)["Salmon"])
     for name, g in s[s.found].groupby("species", sort=False):
@@ -2897,33 +2897,34 @@ def _edna():
 
 
 def dna_none():
-    """The DNA tests that did not find the species they were for (_edna; code 2): species, year, water, agency, geometry,
-    one row a sample, streams only, in the area's CRS; possibly empty. For the card alone (dna_words): the test speaks
-    for one species, so it is no trout record of any kind, and no score reads it."""
+    """The tests and surveys for one species that did not find it (_edna's code 2; _documents): species, year, water, agency, how
+    ("DNA test" or "survey"), geometry, one row a sample, streams only, in the area's CRS; possibly empty. For the card
+    alone (dna_words): each speaks for one species, so it is no trout record of any kind, and no score reads it."""
     _load()
     d = [x for x in _dna if len(x)]
     out = gpd.GeoDataFrame(pd.concat(d, ignore_index=True), crs=CRS) if d else gpd.GeoDataFrame(
-        dict(species=[], year=[], water=[], agency=[], lake=[]), geometry=[], crs=CRS)
+        dict(species=[], year=[], water=[], agency=[], how=[], lake=[]), geometry=[], crs=CRS)
     return out[~out.lake.astype(bool)].drop(columns="lake").reset_index(drop=True)
 
 
 def dna_words(tests, spp_found):
-    """The card's words for the tests on one creek that found none of their species ([(species, year)]): the newest test
-    of each, one line a year, the newest first ("DNA test for brook trout and bull trout: not found, 2020"); without a
-    species the creek's records name that year or later (spp_found, 11_context.py's: "brook 2018, brown 2024"; one named
-    with no year counts). None where nothing is left."""
+    """The card's words for the tests on one creek that found none of their species ([(species, year, how)]): the newest
+    of each, one line a year and kind, the newest first ("DNA test for brook trout and bull trout: not found, 2020");
+    without a species the creek's records name that year or later (spp_found, 11_context.py's: "brook 2018, brown 2024";
+    one named with no year counts). None where nothing is left."""
     have = {m.group(1): int(m.group(2) or 9999) for m in re.finditer(r"([a-z]+)(?: (\d{4}))?", spp_found if isinstance(spp_found, str) else "")}
     last = {}
-    for sp, y in tests:
+    for sp, y, how in tests:
         if not any(have.get(k, 0) >= y for k in troutspecies.named(sp)):
-            last[sp] = max(int(y), last.get(sp, 0))
-    years = {}
-    for sp, y in last.items():
-        years.setdefault(y, []).append(sp)
+            last[sp] = max((int(y), how), last.get(sp, (0, "")))
+    lines = {}
+    for sp, k in last.items():
+        lines.setdefault(k, []).append(sp)
     def words(v):
         v = sorted(v, key=str.lower)
         return v[0] if len(v) == 1 else ", ".join(v[:-1]) + " and " + v[-1]
-    return " · ".join(f"DNA test for {words(v)}: not found, {y}" for y, v in sorted(years.items(), reverse=True)) or None
+    return " · ".join(f"{how[0].upper() + how[1:]} for {words(v)}: not found, {y}"
+                      for (y, how), v in sorted(lines.items(), key=lambda x: (-x[0][0], x[0][1]))) or None
 
 
 YCT = "https://fwp-gis.mt.gov/arcgis/rest/services/fish/yctStatus/FeatureServer"
@@ -6148,6 +6149,107 @@ def _reprinted(g, have):
     return out
 
 
+DOC_DNA = "DNA test (document)"
+
+
+def _documents(unplaced):
+    """The surveys taken out of documents and files (fishdocs.py: data/fish_surveys_documents.csv), by the rules every
+    survey here follows. At a place: a survey that found trout is a trout record (its site's latest year, and its latest
+    with wild brook trout, as _community; every year is stored), one that took every fish and found none a no-trout
+    record; stocked fish it caught are stocking, no wild trout; a species' DNA found is a record of it, no survey of
+    fish (as the eDNAtlas's); a single species not found is the card's line for that species alone (dna_none); salmon
+    are the species filter's. Without a place: the species at the water where its name is one water's (_place_by_name),
+    else a line in survey_unplaced.csv. From RECORDS_SINCE on."""
+    import fishdocs
+    from config import AREA_STATES
+    t = fishdocs.read()
+    t = t[t.state.isin(set(AREA_STATES)) & (t.year >= RECORDS_SINCE)]
+    if not len(t):
+        return []
+    t = t.assign(year=t.year.astype(int), dna=t.method.map(fishdocs.is_dna), any=t.species.str.lower().isin(fishdocs.ANY),
+                 sp=[troutspecies.ordered(troutspecies.named(x)) for x in t.species], name=t.species.map(fishspecies.name))
+    here = t[t.lat.notna()]
+    here = gpd.GeoDataFrame(here, geometry=gpd.points_from_xy(here.lon, here.lat), crs=4326).to_crs(CRS)
+    here = here[here.intersects(_area_u)].reset_index(drop=True)
+    ev = []
+    groups = dict(troutspecies.GROUPS)
+    trouty = {*groups["Trout"], *groups["Char"], "grayling"}
+    def add(g, kind, trout, label, brook=False, to=ev):
+        to.append(_ev(g, kind, g.water, g.year, trout, label, brook=brook))
+    def words(g):       # "rainbow trout (78), brown trout (120 a mile)"
+        out = []
+        for r in g.itertuples():
+            n = f"{r.fish_per_mile:,.0f} a mile" if r.fish_per_mile > 0 else f"{r.count_:,.0f}" if r.count_ > 0 else ""
+            out.append(r.species + (f" ({n})" if n else ""))
+        return ", ".join(dict.fromkeys(out))
+    here = here.rename(columns={"count": "count_"})
+    place = ["source_id", "water", "lat", "lon"]
+    yes = here[here.found.eq("yes")]
+    # every species found, stored (fish()); a survey already read from its program's own data is not stored twice
+    for (dna, who, _), g in yes.groupby(["dna", "surveyor", "source_id"], sort=False):
+        first = g.drop_duplicates([*place, "year"])
+        sp = g.groupby([*place, "year"]).name.agg(lambda v: ", ".join(sorted({x for x in v if x})))
+        f = gpd.GeoDataFrame(dict(kind=DOC_DNA if dna else f"{who} survey", water=first.water, year=first.year,
+                                  species=sp.reindex(pd.MultiIndex.from_frame(first[[*place, "year"]])).values, full=False,
+                                  label=[f"{who} {'DNA test' if dna else 'survey'} {y}" for y in first.year]),
+                             geometry=first.geometry, crs=CRS)
+        again = np.zeros(len(f), bool) if dna else _reprinted(f, _fish)
+        if again.any():
+            here = here[~here.set_index([*place, "year"]).index.isin(pd.MultiIndex.from_frame(first[again][[*place, "year"]]))]
+        if (~again).any():
+            _fish.append(f[~again].reset_index(drop=True))
+    yes, no = here[here.found.eq("yes")], here[here.found.eq("no")]
+    trout = yes[[bool(set(x) & trouty) for x in yes.sp]]
+    salmon = yes[[bool(x) and not set(x) & trouty for x in yes.sp]]
+    for d, to in ((trout, ev), (salmon, _sal_ev)):
+        x = d[d.dna].drop_duplicates([*place, "year", "species"])
+        if len(x):
+            add(x, DOC_DNA, True, [f"DNA test for {n}: found, {y} ({w})" for n, y, w in zip(x.species, x.year, x.surveyor)], to=to)
+        x = d[~d.dna]
+        rows = [(g.index[0], y, st == "stocked", "brook trout" in set(g.name) and st != "stocked", w, m, words(g))
+                for (*_, y, st, w, m), g in x.groupby([*place, "year", "wild_or_stocked", "surveyor", "method"], sort=True)]
+        if rows:
+            r = pd.DataFrame(rows, columns=["i", "yr", "stk", "brook", "who", "how", "what"])
+            q = x.loc[r.i, [*place, "year", "geometry"]].reset_index(drop=True)
+            r = r.assign(site=q.groupby(place).ngroup())
+            r = r.sort_values("yr", kind="stable").groupby(["site", "stk", "brook"]).tail(1).sort_index()
+            q = q.loc[r.index]
+            add(q, [f"stocking (fish in a {w} survey)" if s_ else f"{w} survey" for w, s_ in zip(r.who, r.stk)], True,
+                [f"{w} {h or 'survey'} {y}: {s_}" + (", stocked" if k else "") for w, h, y, s_, k in zip(r.who, r.how, r.yr, r.what, r.stk)],
+                brook=r.brook.values, to=to)
+    # a survey of every fish that found no trout at its site: only where no row of it found one
+    none = no[no["any"] & ~no.dna].drop_duplicates([*place, "year"])
+    got = trout[~trout.dna].set_index([*place, "year"]).index
+    none = none[~none.set_index([*place, "year"]).index.isin(got)]
+    if len(none):
+        none = none.sort_values("year", kind="stable").groupby(place).tail(1).sort_index()
+        add(none, [f"{w} survey" for w in none.surveyor], False,
+            [f"{w} {h or 'survey'} {y}: no {s_.split()[-1].lower()} found"
+             for w, h, y, s_ in zip(none.surveyor, none.method, none.year, none.species)])
+    one = no[~no["any"] & no.sp.map(bool)]
+    if len(one):
+        _dna.append(gpd.GeoDataFrame(dict(species=one.species.values, year=one.year.values, water=one.water.values,
+                                          agency=one.surveyor.values, how=np.where(one.dna, "DNA test", "survey"),
+                                          lake=(one.water.str.contains(LAKE) & ~one.water.str.contains(RUNNING)).values),
+                                     geometry=one.geometry.values, crs=CRS))
+    # no place in the document
+    far = t[t.lat.isna() & t.found.eq("yes") & t.name.notna()]
+    if len(far):
+        rows = far.groupby(["source_id", "surveyor", "state", "county", "water", "year"], as_index=False).agg(
+            species=("name", lambda v: ", ".join(sorted(set(v)))), landmarks=("landmarks", lambda v: "; ".join(sorted(set(v)))))
+        rows["lake"] = (rows.water.str.contains(LAKE) & ~rows.water.str.contains(RUNNING)).astype(int)
+        cty = {w: (g.state.iat[0], g.county.iat[0]) for w, g in rows.groupby("water") if g.county.ne("").all()}
+        g, bad = _place_by_name(rows, AREA_STATES, cty)
+        if len(g):
+            _fish.append(gpd.GeoDataFrame(dict(kind="report table (placed by water name)", water=g.water, year=g.year,
+                                               species=g.species, full=False,
+                                               label=[f"{w} survey {y}" for w, y in zip(g.surveyor, g.year)]),
+                                          geometry=g.geometry, crs=CRS))
+        if len(bad):
+            unplaced.append(bad.rename(columns={"source_id": "source"}))
+    return ev
+
+
 def _survey_files():
     """Every agency survey of data/survey_sources.json and the report tables of data/survey_pdf (surveyfiles.py) whose
     extent meets the map: all species stored (fish()); a full community sample is also a trout record, found or none
@@ -6194,6 +6296,7 @@ def _survey_files():
     # the tables that name a water and no place: put on the NHD water of that name where the name is one water's
     from config import AREA_STATES
     unplaced = []
+    ev += _documents(unplaced)
     for key, t_ in surveyfiles.pdf_unplaced().items():
         inmap = t_[t_.state.fillna("").astype(str).map(lambda s: bool(set(re.split(r"[/,; ]+", s)) & set(AREA_STATES)))]
         if not len(inmap):

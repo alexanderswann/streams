@@ -203,6 +203,12 @@ https://claude.ai/artifact/PZVQMWYPYHfrgHwLqEzYyk, updated at every status repor
   own filter button, their EBTJV patches, the wild brook trout sizing (`brook_size`) and their popup name, even though
   `troutspecies.py` groups them under Char. Hybrids are kept as such: tiger trout (brown × brook) and splake
   (brook × lake). Every reader's hand-in shows brook trout miles per map before and after.
+- **Surveys in documents go into one table (2026-12-29):** `data/fish_surveys_documents.csv`, one row a species, place and
+  year, read by every map (`scripts/fishdocs.py` holds the columns' meaning and refuses a bad row;
+  `troutdata._documents` makes the records). A place is given only where the document's own words fix it, and
+  `how_placed` says how; the rest keep the document's words in `landmarks` and are listed as unplaced. No people's
+  names. Rows that come out of saved files are written by `tools/fish_documents.py` (it reads Access files with
+  `tools/accessdb.py`); a source whose terms ask for permission first is held there (`HELD`) until its owners say yes.
 - **Read a source's own status column before its lines (2026-12-29).** A layer of populations can hold those that are
   gone (the Yellowstone cutthroat assessment's "No Longer Present"): they are left out, never drawn as current. Editors'
   and surveyors' names in its columns are never read.

@@ -853,13 +853,13 @@ if salmon_ev is not None:
     salmon_ev.to_crs(4326).to_file(f"{CTX}/salmon_evidence.gpkg")
     print("salmon records", salmon_ev.groupby(["kind", "lake"]).size().to_dict())
 
-# ---- DNA tests that did not find their one species (troutdata.dna_none): for the card alone. No trout record of any kind:
+# ---- DNA tests, and surveys for a single species, that did not find it (troutdata.dna_none): for the card alone. No trout record:
 # kept out of trout_evidence and salmon_evidence, so no score, filter, map point or survey count reads one
 DNA_NONE = "DNA test, not found"
 dna_ev = troutdata.dna_none()
 if len(dna_ev):
-    dna_ev = dna_ev.assign(kind=DNA_NONE, trout=False, lake=False, label=dna_ev.species, wild_brook=False)
-    dna_ev[["species", "year", "water", "agency", "geometry"]].to_crs(4326).to_file(f"{CTX}/dna_not_found.gpkg")
+    dna_ev = dna_ev.assign(kind=DNA_NONE, trout=False, lake=False, label=list(zip(dna_ev.species, dna_ev.how)), wild_brook=False)
+    dna_ev[["species", "year", "water", "agency", "how", "geometry"]].to_crs(4326).to_file(f"{CTX}/dna_not_found.gpkg")
     print("DNA tests that did not find their species (the card's words only)", dna_ev.species.value_counts().to_dict())
 elif os.path.exists(f"{CTX}/dna_not_found.gpkg"):
     os.remove(f"{CTX}/dna_not_found.gpkg")
@@ -1094,7 +1094,7 @@ def dna_attrs(s, spp_found):
     if h is None:
         return pd.Series(None, index=s.sid.values, dtype=object)
     spp = dict(zip(s.sid, spp_found))
-    return pd.Series({k: troutdata.dna_words(list(zip(g.label, g.year)), spp.get(k)) for k, g in h.groupby("sid")}
+    return pd.Series({k: troutdata.dna_words([(l_[0], y_, l_[1]) for l_, y_ in zip(g.label, g.year)], spp.get(k)) for k, g in h.groupby("sid")}
                      ).reindex(s.sid.values)
 
 def stock_attrs(s):

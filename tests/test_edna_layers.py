@@ -72,14 +72,16 @@ assert not set(n.columns) & {"trout", "wild_brook"}         # nothing a trout re
 
 # on the card: the newest test of each species, in one line a year; none for a species found there that year or later
 line = T.dna_words
-assert line([("brook trout", 2020)], None) == "DNA test for brook trout: not found, 2020"
-assert line([("brook trout", 2018), ("brook trout", 2020), ("bull trout", 2020), ("rainbow trout", 2017)], "brown 2021") \
+assert line([("brook trout", 2020, "DNA test")], None) == "DNA test for brook trout: not found, 2020"
+assert line([("brook trout", 2018, "DNA test"), ("brook trout", 2020, "DNA test"), ("bull trout", 2020, "DNA test"), ("rainbow trout", 2017, "DNA test")], "brown 2021") \
     == "DNA test for brook trout and bull trout: not found, 2020 · DNA test for rainbow trout: not found, 2017"
-assert line([("brook trout", 2020)], "brook 2020, brown 2024") is None
-assert line([("brook trout", 2020)], "brook 2015") == "DNA test for brook trout: not found, 2020"
-assert line([("Yellowstone cutthroat trout", 2020)], "cutthroat 2022, ysc 2022") is None
-assert line([("Yellowstone cutthroat trout", 2020), ("brook trout", 2020)], "brook") \
+assert line([("brook trout", 2020, "DNA test")], "brook 2020, brown 2024") is None
+assert line([("brook trout", 2020, "DNA test")], "brook 2015") == "DNA test for brook trout: not found, 2020"
+assert line([("Yellowstone cutthroat trout", 2020, "DNA test")], "cutthroat 2022, ysc 2022") is None
+assert line([("Yellowstone cutthroat trout", 2020, "DNA test"), ("brook trout", 2020, "DNA test")], "brook") \
     == "DNA test for Yellowstone cutthroat trout: not found, 2020"          # found, no year said
+assert line([("brook trout", 2019, "survey"), ("bull trout", 2019, "DNA test")], None) \
+    == "DNA test for bull trout: not found, 2019 · Survey for brook trout: not found, 2019"
 assert line([], None) is None
 
 # on the reaches (11_context.py): a test's words, by name within 1.5 km, whatever the map; no trout column reads one
@@ -97,7 +99,7 @@ for CA in (False, True):
     ns = dict(pd=pd, np=np, re=re, difflib=difflib, troutdata=T, troutspecies=troutspecies, CA=CA)
     exec(compile(ast.Module(body, []), "11_context", "exec"), ns)
     ns["trout_ev"] = pd.concat([e, T._ev(pts("x", [(1, "A1", D20, "Trout Run")]), "VT survey", "Mill Run", 2019, True, "VT survey 2019: brown trout")])
-    ns["dna_ev"] = n.assign(kind=ns["DNA_NONE"], trout=False, lake=False, label=n.species, wild_brook=False)
+    ns["dna_ev"] = n.assign(kind=ns["DNA_NONE"], trout=False, lake=False, label=list(zip(n.species, n.how)), wild_brook=False)
     t = ns["trout_attrs"](s).set_index("sid")
     assert t.trout_found["a"] == 2021 and t.trout_found["b"] == 2020 and t.trout_found["c"] == 2019 and t.trout_absent.isna().all(), t
     assert "not found" not in " ".join(t.trout_ev.dropna())

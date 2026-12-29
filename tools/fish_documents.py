@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+"""The rows of data/fish_surveys_documents.csv (scripts/fishdocs.py) that come out of saved files, written again from those files:
+
+  fish_documents.py --src FOLDER SOURCE_ID [SOURCE_ID ...] [--out CSV]
+
+FOLDER holds one folder a source, its name starting with the source's id, with the source's own files inside. The rows of
+the sources named are replaced in the table; every other row stays as it is (other rows are typed in from documents by
+hand and reviewed). Nothing in the files is run; people's names in them (crews, editors) are not read. A site gets a
+place only where its own description fixes it, with the reason in how_placed; the others keep the document's words in
+landmarks.
+"""
+import argparse
+import collections
+import glob
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE, os.path.join(HERE, "..", "scripts")]
+import accessdb
+
+
+def _file(src, sid, pattern):
+    got = sorted(glob.glob(f"{glob.escape(src)}/{sid}*/**/{pattern}", recursive=True))
+    if not got:
+        raise SystemExit(f"{sid}: no {pattern} under {src}/{sid}*")
+    return got[0]
+
+
+# ---- CDFW's Red Bluff office: electrofishing in Mill, Deer and Antelope Creeks, 1994-2002 (the state's open data, CC BY 4.0).
+# Its protocol names the sites: "Deer Creek: Ponderosa Way, A-Line or Red Bridge; Mill Creek: Black Rock, Hole-in-the-Ground"
+RED_BLUFF = {
+    "Deer Creek A-Line (Brg., Trl. Hd.)": ("Deer Creek", 40.1639, -121.5966, "the A Line's bridge: the one road bridge over Deer Creek "
+                                           "between Ponderosa Way and Highway 32 (USFS road 27N08, OpenStreetMap)"),
+    "Deer Creek Ponderosa Way (G. Pl.)": ("Deer Creek", 40.0704, -121.7043, "Ponderosa Way's crossing: Deer Creek (USGS NHD) between the "
+                                          "trailheads on its north and south sides"),
+    "Deer Creek Hwy-32 Bridge": ("Deer Creek", 40.1728, -121.5561, "Highway 32's Red Bridge over Deer Creek, the protocol's third site "
+                                 "(OpenStreetMap)"),
+    "Deer Creek at Upper Falls Pool": ("Deer Creek", 40.2024, -121.5132, "the pool below upper Deer Creek Falls (OpenStreetMap)"),
+    "Deer Creek-Beaver Creek confluence": ("Deer Creek", 40.0811, -121.6912, "where Beaver Creek joins Deer Creek (USGS NHD)"),
+    "Mill Creek Black Rock": ("Mill Creek", 40.1836, -121.7111, "Mill Creek at Black Rock, where Ponderosa Way crosses it (USGS GNIS, NHD)"),
+    "Mill Creek Hole in Ground": ("Mill Creek", 40.3096, -121.56, "Mill Creek at Hole in the Ground Campground (USGS GNIS, NHD)"),
+    "Antelope Creek (up) Paynes Place": ("Antelope Creek", 40.2334, -121.8778, "Antelope Creek at Payne Place (USGS GNIS, NHD)"),
+    # their own words don't fix these
+    "Antelope Creek (low) Facht Place": ("Antelope Creek", None, None, ""),
+    "Deer Creek A-Line/HWY 32 BR.": ("Deer Creek", None, None, ""), "Deer Creek at Vina Dam": ("Deer Creek", None, None, ""),
+    "Deer Creek at canyon mouth": ("Deer Creek", None, None, ""), "Mill Creek at Ward Dam": ("Mill Creek", None, None, ""),
+    "Beegum Creek Hwy-36 Bridge": ("Beegum Creek", None, None, ""), "Clear Creek - Need Camp": ("Clear Creek", None, None, "")}
+RED_BLUFF_SAME = {"Deer Creek at Beaver Creek": "Deer Creek-Beaver Creek confluence", "Beaver Creek Confluence": "Deer Creek-Beaver Creek confluence",
+                  "BEEGUM CREEK 36HWY BRIDGE": "Beegum Creek Hwy-36 Bridge", "Beegum Creek Bridge": "Beegum Creek Hwy-36 Bridge"}
+RED_BLUFF_FISH = {"RAITRO": "rainbow trout", "BRWTRO": "brown trout", "BROTRO": "brook trout", "CHISAL": "Chinook salmon",
+                  "SCUSPP": "sculpin species", "LAMSPP": "lamprey species", "CALROA": "California roach", "SACSUC": "Sacramento sucker",
+                  "SACSUK": "Sacramento sucker", "SPEDAC": "speckled dace", "RIFSCU": "riffle sculpin", "SACPIK": "Sacramento pikeminnow",
+                  "HARDHE": "hardhead", "PACLAM": "Pacific lamprey", "GRESUN": "green sunfish", "PRISCU": "prickly sculpin",
+                  "SMABAS": "smallmouth bass"}
+def red_bluff(src, sid):
+    db = accessdb.AccessDB(_file(src, sid, "ELECTROFISHING Data Final.mdb"))
+    n = collections.Counter()
+    for r in db.table("FISH INFORMATION"):
+        site = (r["Location"] or "").strip()
+        code = (r["Species"] or "").split()[0]         # (one cell holds its code four times)
+        n[RED_BLUFF_SAME.get(site, site), r["Date"].year, RED_BLUFF_FISH[code]] += r["Count"] or 1
+    for (site, year, fish), k in sorted(n.items()):
+        water, lat, lon, how = RED_BLUFF[site]
+        yield dict(water=water, state="CA", county="" if water in ("Beegum Creek", "Clear Creek") else "Tehama", lat=lat, lon=lon,
+                   landmarks=site, year=year, species=fish, count=int(round(k)), found="yes", method="electrofishing", surveyor="CDFW",
+                   title="Historical electrofishing monitoring, Red Bluff fisheries: Antelope, Mill and Deer creeks",
+                   link="https://data.ca.gov/dataset/historical-electrofishing-monitoring-red-bluff-fisheries-antelope-mill-and-deer-creeks",
+                   page="ELECTROFISHING Data Final.mdb, FISH INFORMATION", how_placed=how)
+
+
+# ---- Piru Creek between Pyramid Dam and Lake Piru, 2018: DWR and LADWP's study 4.1.3 for the dam's federal licence. Water
+# samples for DNA at 60 stations "every 500 meters" down from the dam, and electrofishing at three sites. The stations'
+# places are the study's distances laid on Piru Creek's own line (USGS NHD, dam at the National Inventory of Dams' place):
+# its river miles (18.42 to Lake Piru) and the line's (18.75) differ by 2 %
+PIRU = dict(water="Piru Creek", state="CA", year=2018, surveyor="California DWR and LADWP", title="Pyramid Reach Fish Populations "
+            "study (South SWP Hydropower, FERC project 2426)", link="https://data.ca.gov/dataset/sswp-pyramid-reach-fish-populations")
+PIRU_MILES = 18.42
+def piru(src, sid):
+    """The stations' results, from the laboratory's table ("Piru_Creek_eDNA_Repo", the text of its PDF saved beside it
+    as .txt): a station has two filters, and its species was found if either has it (the study's own count: rainbow
+    trout at 59 of 60)."""
+    import re
+    import geopandas as gpd
+    import shapely
+    from shapely.geometry import Point
+    text = open(_file(src, sid, "Piru_Creek_eDNA_Repo*.txt")).read()
+    hit = collections.defaultdict(lambda: [False] * 3)
+    for m in re.finditer(r"^\s*\d+\s+PC_(\d+)(?:[AB]|_[12])\s+(\+|ND)\s+(\+|ND)\s+(\+|ND)\s*$", text, re.M):
+        k = int(m.group(1))
+        hit[k] = [a or b == "+" for a, b in zip(hit[k], m.groups()[1:])]
+    if sorted(hit) != list(range(1, 61)):
+        raise SystemExit(f"{sid}: stations {sorted(hit)} read, not 1 to 60")
+    nhd = os.environ.get("NHD_1807") or os.path.join(HERE, "..", "data", "raw", "_national", "NHD_H_1807_HU4_GPKG.gpkg")
+    g = gpd.read_file(nhd, layer="NHDFlowline", bbox=(-118.95, 34.40, -118.6, 34.75), columns=["gnis_name"]).to_crs(26911)
+    line = shapely.line_merge(g[g.gnis_name.eq("Piru Creek")].geometry.union_all())
+    pt = lambda lat, lon: gpd.GeoSeries([Point(lon, lat)], crs=4326).to_crs(26911).iloc[0]
+    if line.project(pt(34.64, -118.76)) > line.project(pt(34.48, -118.75)):
+        line = shapely.reverse(line)
+    top = line.project(pt(34.6443, -118.7645))
+    w = gpd.read_file(nhd, layer="NHDWaterbody", bbox=(-118.95, 34.40, -118.6, 34.75)).to_crs(26911)
+    lake = shapely.get_coordinates(line.intersection(w[w.gnis_name.eq("Lake Piru")].geometry.union_all()))
+    scale = (min(line.project(Point(p)) for p in lake) - top) / (PIRU_MILES * 1609.344)
+    def at(metres):
+        p = gpd.GeoSeries([line.interpolate(top + metres * scale)], crs=26911).to_crs(4326).iloc[0]
+        return dict(lat=round(p.y, 5), lon=round(p.x, 5))
+    for k, got in sorted(hit.items()):
+        for name, yes in zip(("sucker species", "rainbow trout", "arroyo chub"), got):
+            if yes or name == "rainbow trout":
+                yield dict(PIRU, **at(500 * (k - 1)), county="", species=name, found="yes" if yes else "no",
+                           landmarks=f"station PC_{k}, {(k - 1) * 0.3107:.1f} mi below Pyramid Dam", method="DNA", page="Genidaqs report, table 1",
+                           how_placed="the station's distance below Pyramid Dam along Piru Creek (USGS NHD)")
+    sites = (("about 1 mile below Pyramid Dam", at(1609), "one mile below Pyramid Dam along Piru Creek (USGS NHD)", "Los Angeles",
+              (("rainbow trout", 78, 786), ("largemouth bass", 49, 498), ("prickly sculpin", 10, 96))),
+             ("below Frenchman's Flat", dict(lat=34.61696, lon=-118.74525), "Piru Creek at Frenchmans Flat (USGS GNIS, NHD); the site was within a "
+              "mile below it", "Los Angeles", (("rainbow trout", 47, 406), ("sucker species", 81, 646))),
+             ("above Blue Point Campground; no fish caught or seen, 650 ft above and below it too", dict(lat=34.53022, lon=-118.75662),
+              "Piru Creek at Blue Point Campground (USGS GNIS, NHD)", "Ventura", (("any fish", None, None),)))
+    for where, place, how, county, fish in sites:
+        for name, n, mile in fish:
+            yield dict(PIRU, **place, county=county, landmarks=where, species=name, count=n, fish_per_mile=mile, found="yes" if n else "no",
+                       method="electrofishing", page="field results and data summary, July 2019, table 3", how_placed=how)
+
+
+# ---- the Yellowstone cutthroat assessment's database (StreamNet's copy): its dated estimates and genetic samples, each
+# for one population (a set of stream lines), none for a point: the middle of the population's longest line, where the
+# whole population is no longer than YCT_KM; else no place, the population's waters in landmarks
+YCT_KM = 19.3          # 12 mi
+YCT_HOW = {1: "3-pass removal", 2: "2-pass removal", 3: "relative abundance", 4: "mark-recapture", 5: "spawning trap count"}
+def yct_estimates(src, sid):
+    import gzip
+    import json
+    import re
+    from shapely.geometry import shape
+    db = accessdb.AccessDB(_file(src, sid, "Range-WideYCTDatabase.mdb"))
+    pops = collections.defaultdict(list)
+    for r in list(gzip.open(_file(src, sid, "*current_populations.geojsonl.gz"), "rt"))[1:]:     # the 2025 lines, by population
+        r = json.loads(r)
+        pops[r["properties"]["CURPOPID"]].append((r["properties"]["Shape__Length"], (r["properties"]["GNIS_NAME"] or "").strip(), shape(r["geometry"])))
+    def row(pop, year, **kw):
+        lines = pops[pop]
+        km = sum(x[0] for x in lines) / 1000
+        _, name, g = max(lines, key=lambda x: x[0])
+        names = sorted({x[1] for x in lines if x[1]})
+        mid = g.interpolate(0.5, normalized=True) if g.geom_type == "LineString" else max(g.geoms, key=lambda x: x.length).interpolate(0.5, normalized=True)
+        place = dict(lat=round(mid.y, 5), lon=round(mid.x, 5), how_placed=f"the middle of its population's longest line ({km * 0.6214:.1f} mi of streams)") \
+            if km <= YCT_KM else {}
+        state = "MT" if g.representative_point().y > 45.001 else "WY" if mid.x > -111.05 else "ID"
+        return dict(water=name or (names or ["unnamed stream"])[0], state=state, county="", year=year, species="Yellowstone cutthroat trout",
+                    landmarks=f"population {pop}: " + (", ".join(names) or "no named stream"), surveyor="the states' fish agencies",
+                    title="Range-wide Yellowstone cutthroat trout assessment database", link="https://app.streamnet.org/datastore_search_classic.cfm?id=804",
+                    **place, **kw)
+    best = {}
+    for e in db.table("CurPop_PopEst"):
+        y = re.search(r"/(\d{2}|\d{4})$", str(e["SampleDate"] or "").strip())
+        n = re.match(r"([\d.,]+)\s*(/mile)?$", str(e["Number"] or "").strip())
+        if e["CurPopID"] not in pops or not y or not n:
+            continue
+        year, k = int(y.group(1)) + (2000 if len(y.group(1)) == 2 else 0), float(n.group(1).replace(",", ""))
+        best[e["CurPopID"], year, YCT_HOW.get(e["MethodID"], "")] = max((k, n.group(2)), best.get((e["CurPopID"], year, YCT_HOW.get(e["MethodID"], "")), (-1, None)))
+    for (pop, year, how), (k, mile) in sorted(best.items()):
+        yield row(pop, year, found="yes" if k else "no", method=how, page="table CurPop_PopEst",
+                  **({"fish_per_mile": k} if mile else {"count": k} if k else {}))
+    fish = collections.Counter()
+    for e in db.table("CurPop_Genetics"):
+        if e["CurPopID"] in pops and e["CollectionDate"]:
+            fish[e["CurPopID"], e["CollectionDate"].year] += e["NoFishSampled"] or 0
+    for (pop, year), k in sorted(fish.items()):
+        if k:
+            yield row(pop, year, found="yes", method="genetic sample", count=k, page="table CurPop_Genetics")
+
+
+SOURCES = {"CA-dcf2f886": red_bluff, "CA-cd140fcb": piru, "US-a3534992": yct_estimates}
+# sources whose terms ask for a yes before their data is published: never into the repository's table without one
+HELD = {"US-a3534992": "its terms: \"If you wish to use any data for published work contact the individual data provider(s) for permission\""}
+
+
+def main():
+    import pandas as pd
+    import fishdocs
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    a.add_argument("--src", required=True)
+    a.add_argument("--out", default=fishdocs.TABLE)
+    a.add_argument("source", nargs="+", choices=sorted(SOURCES))
+    a.add_argument("--permitted", action="store_true", help="the data's owners said yes to publishing it (HELD)")
+    a = a.parse_args()
+    held = [s for s in a.source if s in HELD]
+    if held and not a.permitted and os.path.realpath(a.out) == os.path.realpath(fishdocs.TABLE):
+        raise SystemExit("\n".join(f"{s} is held: {HELD[s]}. Name another --out, or --permitted once they said yes" for s in held))
+    old = pd.read_csv(a.out, dtype=str, keep_default_na=False) if os.path.exists(a.out) else pd.DataFrame(columns=fishdocs.COLS)
+    new = [dict(source_id=s, **r) for s in a.source for r in SOURCES[s](a.src, s)]
+    new = pd.DataFrame(new).reindex(columns=fishdocs.COLS)
+    new = new.astype(object).where(new.notna(), "")
+    for c in ("count", "fish_per_mile", "year"):
+        new[c] = [str(int(v)) if v != "" else "" for v in new[c]]
+    t = pd.concat([old[~old.source_id.isin(a.source)], new.astype(str)], ignore_index=True)
+    why = fishdocs.problems(t)
+    if why:
+        raise SystemExit("\n".join(why))
+    t.to_csv(a.out, index=False)
+    print(t.groupby("source_id").agg(rows=("water", "size"), placed=("lat", lambda v: int(v.ne("").sum()))).to_string())
+
+
+if __name__ == "__main__":
+    main()
