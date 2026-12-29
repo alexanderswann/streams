@@ -25,6 +25,7 @@ project  data/raw/_national/stream_temp_ns204/        # tempsites.ns204: the dai
 project  data/raw/_national/stream_temp_usgs2024/     # tempsites.compiled_summary
 project  data/raw/_national/stream_temp_shen2017/     # tempsites.shen2017
 project  data/raw/_national/sgmc/                     # bedrock.ensure (11f_bedrock, 05_score's limestone credit)
+project  data/raw/_national/geomaps/                  # geomaps.fetch (11f_bedrock): published map files, fetched once
 project  data/raw/{area}/_shared/bathymetry/little_rock/   # lake_bathymetry.usgs_little_rock (la)
 
 # stored layers read from a file saved once on the drive (stored.py _drive_file), named by data/stored_layers.csv:
