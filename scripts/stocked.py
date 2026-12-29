@@ -35,6 +35,7 @@ temperature stands for them. Nothing here changes the fish score.
 The pages work the score out from a short string per reach (sx, parts()), as map_score.js does the fish score's, and
 06_map.py checks every reach's string comes to its score.
 """
+import datetime as dt
 import math, re
 import numpy as np, pandas as pd, geopandas as gpd, shapely
 import troutcal
@@ -324,43 +325,42 @@ STOCK_SHARE = 0.5      # of a reach's line a stocked line must lie along (within
 STOCK_OWN_SHARE = 0.25  # ... or this much where the stocked line names the reach's own creek (same_water)
 STOCK_M = 30.0          # read this far from the stocked lines (themselves buffered 25 m: troutdata._stocked)
 STOCK_PT_M = 3000.0     # a stocking site counts for its creek, by name, this far along it
-def attrs(s, stock_w, same_water, norm, CRS):
-    """Per reach (11_context.py's stock_attrs, with its name matching same_water and norm): stock_prog (the programme:
-    "<state>:<programme>", stocked.PROGRAMS), stock_note (the agency's words), stock_dh (the state, on a delayed-harvest
-    section), stock_dh_text (the source's own window, TWRA's), stock_h (the half-months its own records say it was
-    stocked: CDFW's plants, CT DEEP's and GA DNR's last stocking). A stocked line (an agency's stocked section or class)
-    counts for a reach it lies along over STOCK_SHARE of its length, or STOCK_OWN_SHARE where it names the reach's own
-    creek; a delayed-harvest line the same way on its own (a hatchery-supported river with a delayed-harvest section
-    in it is delayed harvest only along the section). A stocking site (a point) counts for the reaches of its creek's
-    name within STOCK_PT_M, else the nearest reach within 300 m and its creek's within 1.5 km, as a trout record does
-    (trout_attrs). Reaches lying in a lake are left out: the score is for streams. Nothing here changes the fish score."""
-    cols = ["stock_prog", "stock_note", "stock_dh", "stock_dh_text", "stock_h", "stock_fish", "stock_fish_year",
-            "stock_fish_kind", "stock_fish_pm", "stock_next", "stock_notice"]
-    out = pd.DataFrame({"sid": s.sid.values, **{c: pd.Series([None] * len(s), dtype=object) for c in cols}})
-    if not len(stock_w):
-        return out
+WHOLE_SHARE = 0.75     # from this much of a reach's line up the record is the whole reach's; less is "part of this stretch"
+SAME_CREEK_M = 150.0   # lines of one name closer than this are one creek (a point's record stays on the creek nearest it)
+
+
+def marked(s, rec, same_water, norm, CRS):
+    """Which reaches a set of stocking records marks: the one test behind the card's stocking year, the species a stocking names
+    (11_context.py's trout_attrs) and the stocked score (attrs), so that they agree (2026-12-29: the card's records were each
+    one point, carried to every reach of the creek's name within 5 km; Virginia's 318 stocked miles showed as 872).
+    rec: Name, geometry (a stocked line, buffered, an area, or a site's point) and, where the records are of several years,
+    year; somewhere: the line is the creek its list names, the list doesn't say where on it.
+    A line marks a reach it lies along over STOCK_SHARE of its length, or STOCK_OWN_SHARE where it names the reach's own creek;
+    lines are taken together, the newest year's first (a reach is a year's where the lines of that year and later pass). A
+    named reach reads only lines of its own name: one named otherwise is a tributary at its mouth, not the stocked water
+    (Rottenwood Creek's last reach beside the Chattahoochee's delayed-harvest line). An unnamed reach goes by the share alone.
+    A point marks its creek within STOCK_PT_M, by name, and only the creek nearest it (two Deer Creeks), else the nearest reach
+    within 300 m and its creek within 1.5 km.
+    Reaches lying in a lake are left out. Returns (i, k, share, where), i the reach's row in s, k the record's index label, where
+    "here" (the record's line lies along the reach), "part" (along less than WHOLE_SHARE of it) or "creek" (somewhere on this
+    creek: a site near by, or a list that says no more)."""
     s = s.reset_index(drop=True)
     names = s["name"] if "name" in s else pd.Series(None, index=s.index, dtype=object)
     lake = s["in_lake"].fillna(False).astype(bool).to_numpy() if "in_lake" in s else np.zeros(len(s), bool)
     if "water_class" in s:
         lake |= s["water_class"].astype(str).eq("reservoir").to_numpy()
-    st = stock_w.reset_index(drop=True)
-    st["state"] = st.prog.str.split(":").str[0]
-    hs_ = st["hs"] if "hs" in st else pd.Series(None, index=st.index, dtype=object)
-    last_ = pd.to_datetime(st["last"], errors="coerce")
-    # the half-months a source's own dates give: CDFW's plants (all of them), CT's and GA's last stocking
-    st["dated"] = [h if isinstance(h, str) and h else (troutcal.CHARS[2 * (d.month - 1) + (d.day >= 16)] if pd.notna(d) else None)
-                   for h, d in zip(hs_, last_)]
-    got = {}        # reach row -> (priority, row of st)
-    line = st[~st.point.astype(bool)]
+    out, pt = [], rec.geom_type.eq("Point").to_numpy()
+    some = rec["somewhere"].fillna(False).astype(bool) if "somewhere" in rec else pd.Series(False, index=rec.index)
+    year = pd.to_numeric(rec["year"], errors="coerce").fillna(0) if "year" in rec else pd.Series(0, index=rec.index)
+    line = rec[~pt]
     if len(line):
         zone = line.geometry.buffer(STOCK_M)
         reach = gpd.GeoDataFrame({"i": np.arange(len(s))}, geometry=s.geometry.values, crs=s.crs)
         j = gpd.sjoin(reach[~lake], gpd.GeoDataFrame({"k": zone.index}, geometry=zone.values, crs=CRS), predicate="intersects")
         # a line named for no stream (GA DNR's "Morgan Falls T.W.", "Blue Ridge T.W.") takes the name of the creek it
         # lies along most (the named reaches it covers, by length), so that creek's reaches read it by name
-        line = line.copy()
-        stream_ = line.Name.fillna("").str.contains(RUNNING)
+        called = line.Name.fillna("").astype(str).copy()
+        stream_ = called.str.contains(RUNNING)
         if (~stream_).any():
             nm_ = gpd.GeoDataFrame({"n": names.values}, geometry=s.geometry.values, crs=s.crs)
             nm_ = nm_[nm_.n.notna() & nm_.n.astype(str).ne("") & ~lake]
@@ -368,65 +368,147 @@ def attrs(s, stock_w, same_water, norm, CRS):
                 near = nm_[nm_.intersects(zone.at[k])]
                 if len(near):
                     by = near.geometry.intersection(zone.at[k]).length.groupby(near.n.values).sum()
-                    line.at[k, "Name"] = by.idxmax()
+                    called.at[k] = by.idxmax()
                     stream_.at[k] = True
         for i, g_ in j.groupby("i"):
             ln, ks = s.geometry.iat[i], np.sort(g_.k.unique())      # (two lines that lie along it alike: always the first read, not the join's order)
-            # a named creek counts only the stocked lines of its own name: one named otherwise is a tributary at its
-            # mouth, not the stocked water (Rottenwood Creek's last reach beside the Chattahoochee's delayed-harvest
-            # line). An unnamed reach goes by the share alone
+            own = [k for k in ks if same_water(names.iat[i], called.at[k])]
             if isinstance(names.iat[i], str) and names.iat[i]:
-                ks = np.array([k for k in ks if stream_.at[k] and same_water(names.iat[i], line.Name.at[k])])
+                ks = np.array([k for k in own if stream_.at[k]])
                 if not len(ks):
                     continue
+                own = [k for k in own if k in ks]
             L = max(ln.length, 1e-9)
-            own = [k for k in ks if same_water(names.iat[i], line.Name.at[k])]
-            def share(kk):
-                return ln.intersection(shapely.union_all(zone.loc[kk].values)).length / L if len(kk) else 0.0
-            if not (share(ks) >= STOCK_SHARE - 1e-9 or (own and share(own) >= STOCK_OWN_SHARE - 1e-9)):
-                continue
-            dh_ = [k for k in ks if line.dh.at[k]]
-            dho = [k for k in dh_ if k in own]
-            is_dh = bool(dh_) and (share(dh_) >= STOCK_SHARE - 1e-9 or (dho and share(dho) >= STOCK_OWN_SHARE - 1e-9))
-            pool = (dho or dh_) if is_dh else ([k for k in own if not line.dh.at[k]] or [k for k in ks if not line.dh.at[k]] or list(ks))
-            # its own creek's line first; then a line from a report with its own dates (its latest stocking first)
-            # where it lies along the reach as an own line must: an agency's dated daily report is not hidden behind
-            # its undated list of stocked streams (lexington_va 2026-12-18: 10 VA and 16 WV stretches lost their
-            # dates); then the longest along it
-            def rank(k_):
-                ov = ln.intersection(zone.at[k_]).length
-                d_ = last_.at[k_]
-                dated = pd.notna(d_) and ov / L >= STOCK_OWN_SHARE - 1e-9
-                return (k_ in own, dated, d_ if dated else pd.Timestamp.min, ov)
-            k = max(pool, key=rank)
-            got[i] = (0, k, is_dh)
-    pts = st[st.point.astype(bool)]
+            share = lambda kk: ln.intersection(shapely.union_all(zone.loc[kk].values)).length / L if len(kk) else 0.0
+            for y in sorted(set(year[ks]), reverse=True):
+                kk, oo = [k for k in ks if year.at[k] >= y], [k for k in own if year.at[k] >= y]
+                sh = share(kk)
+                if sh >= STOCK_SHARE - 1e-9 or (oo and share(oo) >= STOCK_OWN_SHARE - 1e-9):
+                    for k in kk:
+                        if year.at[k] == y:
+                            out.append((i, k, round(sh, 2), "creek" if some.at[k] else "here" if sh >= WHOLE_SHARE else "part"))
+    pts = rec[pt]
     if len(pts):
         nm = names.fillna("").map(norm)
         for k, e in pts.iterrows():
-            d = s.distance(e.geometry).where(~lake, np.inf)
-            if not len(d) or d.min() > STOCK_PT_M:
+            at = s.sindex.query(e.geometry, predicate="dwithin", distance=STOCK_PT_M)
+            at = np.sort(at[~lake[at]])
+            if not len(at):
                 continue
-            same = np.array([same_water(a, e.Name) for a in names], dtype=bool) & (d <= STOCK_PT_M).to_numpy()
-            if not same.any():
+            d = s.geometry.iloc[at].distance(e.geometry)
+            same = np.array([same_water(names.iat[a], e.Name) for a in at], dtype=bool)
+            if same.any():
+                own = d[same]
+                if len(own) > 1:                    # (the creek of the name nearest the site, not another of the name near by)
+                    parts = shapely.get_parts(shapely.union_all(shapely.buffer(s.geometry.loc[own.index].values, SAME_CREEK_M)))
+                    if len(parts) > 1:
+                        its = min(parts, key=lambda p_: s.geometry.loc[own.index][s.geometry.loc[own.index].intersects(p_)].distance(e.geometry).min())
+                        own = own[s.geometry.loc[own.index].intersects(its)]
+            else:
                 j_ = d.idxmin()
                 if d[j_] > 300:
                     continue
-                same = ((d <= 1500) & (nm == nm[j_])).to_numpy() if nm[j_] else (d.index == j_)
-            for i in np.flatnonzero(same):
-                # (CDFW's own plants of the last 12 months stand for a reach before its stocking plan's line: their
-                # dates and words, where they reach it; the plan holds the rest of its water, 2026-12-03)
-                if (i not in got or got[i][0] > 0 and bool(e.dh) and not got[i][2]
-                        or got[i][0] == 0 and st.prog.at[got[i][1]] == "CA:plan" and e.prog == "CA"):
-                    got[i] = (1, k, bool(e.dh))
+                own = d[(d <= 1500) & (nm.loc[d.index] == nm[j_])] if nm[j_] else d.loc[[j_]]
+            out += [(i, k, 0.0, "creek") for i in own.index]
+    return pd.DataFrame(out, columns=["i", "k", "share", "where"])
+
+
+def together(names, points, apart=10_000):
+    """A number for each group of sites of one name that lie within `apart` m of one another: two waters of one name are two."""
+    names, out = pd.Series(list(names)), {}
+    pts = gpd.GeoSeries(list(points))
+    for n_, i_ in names.groupby(names).groups.items():
+        zone = shapely.get_parts(shapely.union_all(shapely.buffer(pts.loc[i_].values, apart / 2)))
+        out.update({k: int(np.argmin([z.distance(pts[k]) for z in zone])) for k in i_})
+    return [out.get(k, 0) for k in range(len(names))]
+
+
+WHERE_RANK = {"here": 0, "part": 1, "creek": 2}
+SOMEWHERE = "somewhere on this creek"
+def where_words(where, share):
+    """The card's words for a record that is not the whole reach's: "" for one that is."""
+    return {"part": f"part of this stretch only, about {max(int(round(20 * share)) * 5, 5)}% of it", "creek": SOMEWHERE}.get(where, "")
+
+
+def now_or_until(cs, year=None):
+    """A reach's stocking, now or until when: cs with trout_attrs' and attrs' columns. stock_until: the last year a list or a
+    report has its water, where no newer one does (it has no stocked water of today: attrs). Its card says so, and the reach
+    is not stocked now. stock_where: attrs', else the last record's."""
+    year = year or dt.date.today().year
+    col = lambda c: cs[c] if c in cs else pd.Series(None, index=cs.index, dtype=object)
+    last, now = pd.to_numeric(col("stocked_listed"), errors="coerce"), col("stock_prog").notna()
+    cs["stock_until"] = last.where(~now & (last < year))
+    cs["stock_where"] = col("stock_where").where(now, col("stocked_where"))
+    ev = col("trout_ev")
+    cs["trout_ev"] = [f"stocked until {int(y_)}, on no list since" + (f" · {e_}" if isinstance(e_, str) and e_ else "") if y_ == y_ else e_
+                      for y_, e_ in zip(cs.stock_until, ev)]
+    return cs.drop(columns=[c for c in ("stocked_where", "stocked_listed") if c in cs])
+
+
+def attrs(s, stock_w, same_water, norm, CRS):
+    """Per reach (11_context.py's stock_attrs, with its name matching same_water and norm): stock_prog (the programme:
+    "<state>:<programme>", stocked.PROGRAMS), stock_note (the agency's words), stock_where ("here", "part", "creek": marked),
+    stock_dh (the state, on a delayed-harvest section), stock_dh_text (the source's own window, TWRA's), stock_h (the
+    half-months its own records say it was stocked: CDFW's plants, CT DEEP's and GA DNR's last stocking). Which reaches a
+    stocked line (an agency's stocked section or class) or site counts for: marked. A delayed-harvest line counts the same way
+    on its own (a hatchery-supported river with a delayed-harvest section in it is delayed harvest only along the section).
+    Nothing here changes the fish score."""
+    cols = ["stock_prog", "stock_note", "stock_where", "stock_dh", "stock_dh_text", "stock_h", "stock_fish", "stock_fish_year",
+            "stock_fish_kind", "stock_fish_pm", "stock_next", "stock_notice"]
+    out = pd.DataFrame({"sid": s.sid.values, **{c: pd.Series([None] * len(s), dtype=object) for c in cols}})
+    if not len(stock_w):
+        return out
+    s = s.reset_index(drop=True)
+    names = s["name"] if "name" in s else pd.Series(None, index=s.index, dtype=object)
+    st = stock_w.reset_index(drop=True)
+    st["state"] = st.prog.str.split(":").str[0]
+    hs_ = st["hs"] if "hs" in st else pd.Series(None, index=st.index, dtype=object)
+    last_ = pd.to_datetime(st["last"], errors="coerce")
+    # the half-months a source's own dates give: CDFW's plants (all of them), CT's and GA's last stocking
+    st["dated"] = [h if isinstance(h, str) and h else (troutcal.CHARS[2 * (d.month - 1) + (d.day >= 16)] if pd.notna(d) else None)
+                   for h, d in zip(hs_, last_)]
+    got = {}        # reach row -> (priority, row of st, delayed harvest, where, share)
+    hit = marked(s, st, same_water, norm, CRS)
+    isline = ~st.point.astype(bool)
+    dh_only = marked(s, st[isline & st.dh.astype(bool)], same_water, norm, CRS) if (isline & st.dh.astype(bool)).any() else hit[:0]
+    dh_at = set(dh_only.i)
+    zone = st.geometry[isline].buffer(STOCK_M)
+    for i, g_ in hit[hit.k.map(isline).astype(bool)].groupby("i") if len(hit) else []:
+        ln, ks = s.geometry.iat[i], list(g_.k)
+        L = max(ln.length, 1e-9)
+        own = [k for k in ks if same_water(names.iat[i], st.Name.at[k])]
+        dh_ = [k for k in ks if st.dh.at[k]]
+        dho = [k for k in dh_ if k in own]
+        is_dh = bool(dh_) and i in dh_at
+        pool = (dho or dh_) if is_dh else ([k for k in own if not st.dh.at[k]] or [k for k in ks if not st.dh.at[k]] or list(ks))
+        # its own creek's line first; then a line from a report with its own dates (its latest stocking first)
+        # where it lies along the reach as an own line must: an agency's dated daily report is not hidden behind
+        # its undated list of stocked streams (lexington_va 2026-12-18: 10 VA and 16 WV stretches lost their
+        # dates); then a line that says where before one that doesn't; then the longest along it
+        def rank(k_):
+            ov = ln.intersection(zone.at[k_]).length
+            d_ = last_.at[k_]
+            dated = pd.notna(d_) and ov / L >= STOCK_OWN_SHARE - 1e-9
+            return (k_ in own, dated, d_ if dated else pd.Timestamp.min, bool(g_["where"][g_.k.eq(k_)].ne("creek").any()), ov)
+        k = max(pool, key=rank)
+        # where: as the best placed of its records says (a creek's dated report on the state's own stocked line is there)
+        w_ = min(g_["where"], key=WHERE_RANK.get)
+        got[i] = (0, k, is_dh, w_, float(g_.share.max()))
+    for i, k in hit.loc[~hit.k.map(isline).astype(bool), ["i", "k"]].itertuples(index=False) if len(hit) else []:
+        # (CDFW's own plants of the last 12 months stand for a reach before its stocking plan's line: their
+        # dates and words, where they reach it; the plan holds the rest of its water, 2026-12-03)
+        e = st.loc[k]
+        if (i not in got or got[i][0] > 0 and bool(e.dh) and not got[i][2]
+                or got[i][0] == 0 and st.prog.at[got[i][1]] == "CA:plan" and e.prog == "CA"):
+            got[i] = (1, k, bool(e.dh), "creek", 0.0)
     # fish per mile: a count over the miles its source gives (PFBC's section), else over the reaches its water's
     # records (fish_key) are read on here, as the map draws them
     fk = st["fish_key"] if "fish_key" in st else pd.Series(None, index=st.index, dtype=object)
     L_ = {}
-    for i, (_, k, _) in got.items():
+    for i, (_, k, *_) in got.items():
         if isinstance(fk.at[k], str):
             L_[fk.at[k]] = L_.get(fk.at[k], 0.0) + s.geometry.iat[i].length / 1609.344
-    for i, (pri, k, is_dh) in got.items():
+    for i, (pri, k, is_dh, w_, sh_) in got.items():
         r = st.loc[k]
         n_ = pd.to_numeric(r.get("fish"), errors="coerce")
         if isinstance(fk.at[k], str) and pd.notna(n_) and n_ > 0:
@@ -438,7 +520,9 @@ def attrs(s, stock_w, same_water, norm, CRS):
                 out.iat[i, out.columns.get_loc("stock_fish_kind")] = r.fish_kind
                 out.iat[i, out.columns.get_loc("stock_fish_pm")] = round(float(n_) / max(mi_, FISH_MIN_MI), 1)
         out.iat[i, out.columns.get_loc("stock_prog")] = r.prog
-        out.iat[i, out.columns.get_loc("stock_note")] = r.note
+        more_ = where_words(w_, sh_)
+        out.iat[i, out.columns.get_loc("stock_note")] = r.note + (f"; {more_}" if more_ and more_ not in str(r.note) and "somewhere on" not in str(r.note) else "")
+        out.iat[i, out.columns.get_loc("stock_where")] = w_
         out.iat[i, out.columns.get_loc("stock_next")] = r.get("nxt") if isinstance(r.get("nxt"), str) else None
         out.iat[i, out.columns.get_loc("stock_notice")] = r.get("ntc") if isinstance(r.get("ntc"), str) else None
         out.iat[i, out.columns.get_loc("stock_dh")] = r.state if is_dh else None

@@ -83,6 +83,14 @@ def with_words(g):
     return out
 
 
+def with_line(g):
+    """as_kept, each row with the section's own words and line (a town's own stocking: data/seed/<state>/town_stocking.csv)."""
+    out = as_kept(g)
+    for x, r in zip(out, g.itertuples()):
+        x["where"], x["geometry"] = _s(r.where), getattr(r, "geometry", None)
+    return out
+
+
 def ct_annual(g):
     """CT DEEP's annual report: its tables "Name | Town | numbers ... | Total", a name or a town running on to the next line."""
     out, on, last = [], False, None
@@ -216,6 +224,13 @@ def pa_sections(g):
             out.append(_row(w, w + (f" (section {sec})" if sec and sec != "0" else ""), int(y.group(0)) if y else _year(r.year), counties=cs, number=float(n.group(1)) if n else np.nan,
                             stocks="on PFBC's list of stocked trout waters", geometry=getattr(r, "geometry", None)))
     return out
+
+
+def pa_undated(g):
+    """PFBC's map layers that name no year: their lakes and ponds. Their stream sections are not read: a layer that says no year is
+    no word on this year where PFBC's dated sections say it (Left Branch Young Womans Creek: on 2024's and 2025's, not 2026's)."""
+    g = g[g.program.astype(str).str.contains("lake or pond")]
+    return pa_sections(g) if len(g) else []
 
 
 def pa_fingerling(g):
@@ -435,7 +450,7 @@ RULES = [
     ("VT", r"stocking locations \(2021", "2021's points: placed from the source itself where the search places nothing (_vt)"),
     ("PA", r"TroutStocked(?:Sections_)?\d{4}$|trout stocked sections 2024|stocked trout water bodies|stocked waters \(2023\)|PASDA archive", pa_sections, False),
     ("PA", r"fingerling", pa_fingerling, False),
-    ("PA", r"PFBC map services", pa_sections, False),
+    ("PA", r"PFBC map services", pa_undated, False),
     ("PA", r"stocked trout waters \(flowing\)", "a copy of PFBC's sections that names no year: the sections are read for 2024, 2025 and this year"),
     ("PA", r"PFBC's stocking schedule", PLACED + "_pfbc_dated, on PFBC's stocked sections"),
     ("PA", r"warmwater|wwsummary", FISH),
@@ -466,6 +481,7 @@ RULES = [
     ("WV", r"daily stocking list \(per water\)", PLACED + "_wv"),
     ("WV", r"hatcheries", HATCHERY),
     ("WV", r"regulations", TEXT),
+    ("TN", r"^City of .*'s trout stocking$", with_line, False),
     ("TN", r"trout stocking schedule|trout stocking report", tn_report, False),
     ("TN", r"Trout-Stocking-Schedule-Complete|Coldwater-Trout|Trout_Stocking-Report|winter-trout-schedule", tn_lines, False),
     ("TN", r"tailwater trout", tn_tail, False),

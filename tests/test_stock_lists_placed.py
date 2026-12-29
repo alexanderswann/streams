@@ -101,7 +101,7 @@ assert abs(lst.geometry[0].length - 10.2 * KM) < 500 and new.geometry.within(box
 new, lst, st = run([dict(state="VA", source="Virginia DWR's pre-announced trout stockings", water="Canada Creek", where="Canada Creek – Upper Gorge (Union Co.)", year=Y, date=f"{Y}-03-01", species="trout")])
 assert not len(new) and "stretch" in lst.why[0], lst
 # the list's own line stands as it is
-new, lst, st = run([dict(state="PA", source="PFBC map services", water="Wolf Creek", where="section 3, Union County", year=Y, program="stocked trout water", species="", geometry=line(7, 5, 2))])
+new, lst, st = run([dict(state="PA", source=f"PFBC TroutStocked{Y}", water="Wolf Creek", where="section 3, Union County", year=Y, program="stocked trout water", species="", geometry=line(7, 5, 2))])
 assert lst.how.eq("own").all() and abs(lst.geometry[0].length - 2 * KM) < 1, lst
 
 # ---- 4. dropped from the newest list: its last year stays as a record, and it is not stocked now
@@ -116,6 +116,13 @@ new, lst, st = run([ga("Wolf Creek", "Union", Y - 3)])                   # older
 assert not len(new) and not len(lst)
 new, lst, st = run([ga("Wolf Creek", "Union") | dict(source="Virginia DWR's monthly trout stocking schedule", state="VA", place="Union County", date=f"{Y + 1}-02-01")])
 assert new.year.eq(Y).all(), new                                         # a stocking still to come is this year's list, no stocking of next year's
+
+# an undated map layer is no word on this year where the state has its years' own lists (PFBC: Left Branch Young Womans Creek)
+pa = lambda src, y, c, prog="stocked trout water": dict(state="PA", source=src, water=c, where="section 3, Union County", year=y, program=prog, species="", geometry=line(7, 5, 2) if c == "Wolf Creek" else line(5, 10, 3))
+T._whole["PA"] = Y                 # (this year's sections, which PFBC's own reader places)
+new, lst, st = run([pa("PFBC map services", Y, "Wolf Creek"), pa(f"PFBC TroutStocked{Y - 1}", Y - 1, "Wolf Creek"), pa(f"PFBC TroutStocked{Y}", Y, "Canada Creek")])
+assert new.year[new.water.eq("Wolf Creek")].eq(Y - 1).all() and set(st.Name) == {"Canada Creek"}, (new.drop(columns="geometry"), st.Name)
+T._whole.clear()
 
 # ---- 5. shown already: told, not placed twice; an older record gets the list's year
 rec = lambda y: gpd.GeoDataFrame(dict(kind=["GA DNR stocking"], water=["Wolf Creek"], year=[float(y)], trout=[True], lake=[False], label=["x"], wild_brook=[False], url=[None]), geometry=[Point(10 * KM, 5 * KM)], crs=CRS)

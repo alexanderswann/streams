@@ -50,7 +50,7 @@ from config import REGIONS, CRS, EPSG, MAP_OUT, SHARED, NATIONAL, ROOT, raw_dir,
 from scoring import HEAT_START
 from geomatch import wilderness_path, valid_polygons
 import troutdata
-import stocked          # the stocked-trout score (stock_attrs below)
+import stocked, stockcheck          # the stocked-trout score (stock_attrs below); the build's two checks of stocked water
 from troutcal import CHARS as troutcal_chars
 import troutspecies   # the trout species a record or a designated water names, for the maps' species filter (2026-11-25)
 import publicland     # which PAD-US "restricted" holdings are open on foot (2026-11-24)
@@ -654,12 +654,16 @@ if len(hwt):   # CDFW Heritage & Wild Trout Program: electrofishing / snorkel su
 plant = esri(f"{BIOS}/biosds2897_fmu/FeatureServer/0", fields="WaterName,WeekOfPlantStart,FishType",
              what="CDFW stocking") if CA else []
 if len(plant):   # CDFW trout stocking (planting) locations
+    troutdata.STOCK_SITES["CA"] = [(n_, g_) for n_, g_, f_ in zip(plant.WaterName, plant.geometry, plant.FishType)
+                                   if isinstance(n_, str) and g_ is not None and "trout" in str(f_).lower()]      # (the stocking plan's creeks: which of two)
     plant["when"] = pd.to_datetime(plant.WeekOfPlantStart, errors="coerce")
     plant = plant[plant.FishType.str.contains("trout", case=False, na=False).values
                   & (plant.when >= pd.Timestamp(dt.date.today()) - pd.Timedelta(days=365)).values]
     if len(plant):
-        pg = plant.groupby(plant.WaterName.str.strip()).agg(n=("when", "size"), last=("when", "max"),
-                                                             geometry=("geometry", "first"))
+        # (one name can be two creeks: each group of sites that lie together is its own, 2026-12-29)
+        plant["WaterName"] = plant.WaterName.str.strip()
+        plant["site"] = stocked.together(plant.WaterName, plant.geometry)
+        pg = plant.groupby(["WaterName", "site"]).agg(n=("when", "size"), last=("when", "max"), geometry=("geometry", "first"))
         pg = gpd.GeoDataFrame(pg.reset_index(), geometry="geometry", crs=CRS)
         ev.append(pg.assign(kind="CDFW stocking", water=pg.WaterName, year=pg["last"].dt.year, trout=True,
                             lake=pg.WaterName.str.contains(LAKE), url=None,
@@ -674,7 +678,7 @@ if CA and len(plant):
     _pw = plant[~plant.WaterName.fillna("").str.contains(LAKE)].copy()
     if len(_pw):
         _pw["h"] = 2 * (_pw.when.dt.month - 1) + (_pw.when.dt.day >= 16).astype(int)
-        _pg = _pw.groupby(_pw.WaterName.str.strip()).agg(n=("when", "size"), last=("when", "max"), geometry=("geometry", "first"),
+        _pg = _pw.groupby(["WaterName", "site"]).agg(n=("when", "size"), last=("when", "max"), geometry=("geometry", "first"),
                                                          hs=("h", lambda v: "".join(troutcal_chars[h] for h in sorted(set(v)))))
         _pg = gpd.GeoDataFrame(_pg.reset_index(), geometry="geometry", crs=CRS)
         stock_w = pd.concat([stock_w, gpd.GeoDataFrame(dict(
@@ -790,8 +794,11 @@ if trout_ev is not None:
                               ).fillna(False).astype(bool)
     if "comid" not in trout_ev:        # the NHDPlus line a record stands for, where that is all its source says (nhdline.py)
         trout_ev["comid"] = np.nan
-    trout_ev = trout_ev[["kind", "water", "year", "trout", "lake", "label", "url", "air_aug", "wild_brook", "comid", "geometry"]]
-    trout_ev.to_crs(4326).to_file(f"{CTX}/trout_evidence.gpkg")
+    for c_, v_ in (("extent", None), ("somewhere", False)):       # (a stocking record's own line: troutdata._ev)
+        trout_ev[c_] = trout_ev[c_] if c_ in trout_ev else v_
+    trout_ev["somewhere"] = trout_ev.somewhere.fillna(False).astype(bool)
+    trout_ev = trout_ev[["kind", "water", "year", "trout", "lake", "label", "url", "air_aug", "wild_brook", "comid", "somewhere", "extent", "geometry"]]
+    trout_ev.drop(columns="extent").to_crs(4326).to_file(f"{CTX}/trout_evidence.gpkg")
     print("trout evidence", trout_ev.groupby(["kind", "trout", "lake"]).size().to_dict())
     creek = trout_ev[trout_ev.trout & ~trout_ev.lake]
     hot = creek.loc[creek.air_aug.idxmax()] if creek.air_aug.notna().any() else None
@@ -1073,6 +1080,28 @@ def record_hits(s, ev_):
         h = h[ok_]
     return h.drop(columns=["line"])
 
+STOCKED_KIND = r"(?i)stocking"
+def stock_hits(s, ev_):
+    """Which reaches the stocking records mark (stocked.marked, the stocked score's own test: a record with a line marks the
+    reaches on it, one with a site or a creek's name alone is somewhere on that creek), one row a reach and record as
+    record_hits', with where and share. Until 2026-12-29 each went to every reach of its creek's name within 5 km."""
+    q = ev_[ev_.kind.str.contains(STOCKED_KIND) & ~ev_.lake & ev_.geometry.notna()]
+    if not len(q):
+        return None
+    ext = list(q["extent"]) if "extent" in q else [None] * len(q)
+    has = [g_ is not None and not isinstance(g_, float) and not g_.is_empty for g_ in ext]
+    rec = gpd.GeoDataFrame(dict(Name=q.water.fillna("").astype(str), year=q.year, e=q.index,
+                                somewhere=q["somewhere"].fillna(False).astype(bool) if "somewhere" in q else False,
+                                on=[g_.wkb_hex if h_ else i_ for g_, h_, i_ in zip(ext, has, q.index)], label=q.label),
+                           geometry=[(g_ if "Polygon" in g_.geom_type else g_.buffer(25)) if h_ else p_ for g_, h_, p_ in zip(ext, has, q.geometry)], crs=CRS)
+    rec = rec.drop_duplicates(["on", "label", "year"])       # (a line's record stands at several points along it)
+    m = stocked.marked(s, rec, same_water, norm, CRS)
+    if not len(m):
+        return None
+    r = ev_.loc[rec.e.reindex(m.k).to_numpy()]
+    return pd.DataFrame(dict(sid=s.sid.to_numpy()[m.i.to_numpy()], e=r.index, kind=r.kind.to_numpy(), year=r.year.to_numpy(), trout=r.trout.to_numpy(bool),
+                             label=r.label.to_numpy(), brook=r.wild_brook.to_numpy(bool), where=m["where"].to_numpy(), share=m.share.to_numpy()))
+
 def trout_attrs(s, ev_=None):
     """Per reach: latest year trout were found (a survey or an iNaturalist sighting; trout_stocked, the latest year a
     stocking list names the creek, apart: 2026-12-02), latest CDFW survey year that
@@ -1081,14 +1110,19 @@ def trout_attrs(s, ev_=None):
     for the creek of the same name within 5 km of the point
     (else the nearest reach within 300 m and the same creek within 1.5 km); a sighting for its reach (within 150 m)
     and the same creek within 1.5 km.
-    Lakes are left out: their trout are stocked."""
+    Lakes are left out: their trout are stocked. Stocking records mark the reaches stock_hits says; stocked_where: whether the
+    latest one lies along the reach ("here"), along part of it ("part") or is only somewhere on its creek ("creek")."""
     out = pd.DataFrame({"sid": s.sid.values})
     ev_ = trout_ev if ev_ is None else ev_       # salmon_ev: the salmon records, read the same way (species only)
     if ev_ is None:
         return out
-    h = record_hits(s, ev_)
-    if h is None:
+    st_ = ev_.kind.str.contains(STOCKED_KIND) if len(ev_) else pd.Series(False, index=ev_.index)
+    h = [x for x in (record_hits(s, ev_[~st_]), stock_hits(s, ev_[st_])) if x is not None]
+    if not h:
         return out
+    h = pd.concat(h, ignore_index=True)
+    if "where" not in h:
+        h["where"], h["share"] = None, np.nan
     # a find carried along the creek does not speak past a survey of the same year or later that found none (finds.py)
     none = ~h.trout & h.kind.str.endswith(("survey", DOC_NONE))
     past = finds.answered(s, h, ev_, none, h.trout & ~h.kind.str.contains("stocking") & h.kind.ne(NOT_EXACT))
@@ -1108,7 +1142,13 @@ def trout_attrs(s, ev_=None):
     # the water, no fish in the same study's nets: fish 11 -> 87)
     wild_ = pos[~pos.kind.str.contains("stocking", case=False) & pos.kind.ne(NOT_EXACT) & ~doubt[pos.index]]
     out["trout_found"] = out.sid.map(wild_.groupby("sid").year.max())
-    out["trout_stocked"] = out.sid.map(pos[pos.kind.str.contains("stocking", case=False)].groupby("sid").year.max())
+    fed_ = pos[pos.kind.str.contains(STOCKED_KIND)]
+    out["trout_stocked"] = out.sid.map(fed_.groupby("sid").year.max())
+    if len(fed_):
+        w_ = fed_.assign(r_=fed_["where"].map(stocked.WHERE_RANK)).sort_values(["year", "r_"], ascending=[False, True]).drop_duplicates("sid")
+        out["stocked_where"] = out.sid.map(w_.set_index("sid")["where"])
+        # (the latest year of a list or a report: a stocked fish caught in a survey says nothing of when stocking ended)
+        out["stocked_listed"] = out.sid.map(fed_[~fed_.kind.str.startswith("stocking (fish")].groupby("sid").year.max())
     # (a document's survey with no trout is told on the card, and no score reads it: troutdata.DOC_NONE; trout_none, the latest
     # year of any survey with none, is for the user's decision on that rule)
     out["trout_absent"] = out.sid.map(neg[~neg.kind.str.endswith(DOC_NONE)].groupby("sid").year.max())
@@ -1118,7 +1158,9 @@ def trout_attrs(s, ev_=None):
     # scoring.py's warm-water gate takes as proof of trout in water its temperature estimate reads warm (2026-11-25)
     out["trout_survey"] = out.sid.map(pos[pos.kind.str.endswith("survey")].groupby("sid").year.max())
     def summary(g):
-        recs = g[g.kind != "iNaturalist"].sort_values("year", ascending=False)
+        recs = g[g.kind != "iNaturalist"].sort_values("year", ascending=False, kind="stable")
+        say = [stocked.where_words(w_, sh_) if isinstance(w_, str) else "" for w_, sh_ in zip(recs["where"], recs.share)]
+        recs = recs.assign(label=[l_ + (f"; {x_}" if x_ and "somewhere on" not in str(l_) else "") for l_, x_ in zip(recs.label, say)])
         parts = list(dict.fromkeys(recs.label))[:3]
         if recs.brook.any() and recs[recs.brook].label.iat[0] not in parts:   # the brook trout find scoring.py sizes on
             parts.append(recs[recs.brook].label.iat[0])
@@ -1639,6 +1681,7 @@ def attrs(gdf, key, buf, region=None):
                                               + (f"; hazard map as of {w_}" if w_ else "") + ")")
     return out
 
+_stocked_reaches = []
 for r in REGIONS:
     s = gpd.read_file(f"{MAP_OUT}/{r}/streams_scored.gpkg").to_crs(CRS)
     d = gpd.read_file(f"{MAP_OUT}/{r}/waterfall_candidates.gpkg").to_crs(CRS)
@@ -1650,8 +1693,10 @@ for r in REGIONS:
     cs["spp_found"] = [merge_spp(f_, sal_.get(k_)) for f_, k_ in
                        zip(cs.get("spp_found", pd.Series(None, index=cs.index, dtype=object)), cs.sid)]
     cs["dna_none"] = cs.sid.map(dna_attrs(s, s.sid.map(cs.set_index("sid").spp_found)))
-    cs = cs.merge(stock_attrs(s), on="sid", how="left")       # the stocked-trout score's (stocked.py); not the fish score's
+    cs = stocked.now_or_until(cs.merge(stock_attrs(s), on="sid", how="left"))       # the stocked-trout score's (stocked.py); not the fish score's
     cs.to_csv(f"{MAP_OUT}/{r}/context_streams.csv", index=False)
+    _stocked_reaches.append(s[[c_ for c_ in ("sid", "name", "in_lake", "geometry") if c_ in s]].merge(
+        cs[["sid", "stock_prog", "stock_where", "stock_until"]], on="sid", how="left"))
     cd.to_csv(f"{MAP_OUT}/{r}/context_drops.csv", index=False)
     print(f"{REGIONS[r]['label']}: reaches with each trout species, recorded / designated: " + ", ".join(
         f"{x_} {cs.get('spp_found', pd.Series(dtype=object)).fillna('').str.contains(x_).sum()}"
@@ -1666,3 +1711,11 @@ for r in REGIONS:
           f"{cs.get('debris_flow', pd.Series(dtype=object)).notna().sum()} | canopy median {np.nanmedian(cs.canopy_pct):.0f}% | "
           f"August air {np.nanmin(cs.air_aug):.1f}-{np.nanmax(cs.air_aug):.1f} C, above the heat gate "
           f"{int((cs.air_aug > HEAT_START).sum())}")
+
+# ---- stocked water, counted by state: listed waters against marked ones, the lines' miles against the marked miles (stockcheck.py;
+# out of range: the publish gate refuses the map) ----
+_chk = stockcheck.check(gpd.GeoDataFrame(pd.concat(_stocked_reaches, ignore_index=True), crs=CRS), stock_w, _sl, same_water)
+_chk.to_csv(f"{CTX}/stock_check.csv", index=False)
+print("stocked water by state:\n" + _chk.drop(columns=["missed", "why"]).to_string(index=False))
+for _c in _chk[~_chk.ok.astype(bool)].itertuples():
+    print(f"STOCKED WATER OUT OF RANGE, {_c.state}: {_c.why}")
