@@ -1778,7 +1778,7 @@ for r in REGIONS:
     cs, cd = attrs(s, "sid", 30, r), attrs(d, "did", 60)
     # a drop's designated waters are its reach's: read by its own 60 m, it took the class of a creek beside it
     at_ = gpd.sjoin_nearest(d[["did", "geometry"]], s[["sid", "geometry"]], max_distance=60).drop_duplicates("did").set_index("did").sid
-    for c_ in ("trout_water", "brook_water", "trout_water_2024", "brook_water_2024", "brook_list"):
+    for c_ in [x_ for x_ in ("trout_water", "brook_water", "trout_water_2024", "brook_water_2024", "brook_list") if x_ in cs]:
         cd[c_] = cd.did.map(at_).map(cs.set_index("sid")[c_])
     cs["canopy_pct"] = canopy_pct(s, r)
     cs["air_aug"] = air_along(s)
