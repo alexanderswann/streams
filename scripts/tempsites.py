@@ -54,19 +54,20 @@ import netfetch
 
 START_YEAR = 1995       # as the Water Quality Portal's query (watertemp._wqp)
 WD = "https://api.waterdata.usgs.gov/ogcapi/v1/collections"
+UA = {"User-Agent": "stream-map-research/0.1 (automated reader; academic)"}
 MIN_DAYS = 10           # a logger site needs this many July-August days
 
 
 def _items(coll, **params):
     """Every feature's properties a query matches, following the "next" links (as 02b_download_flow.items)."""
-    js, out = netfetch.fetch("GET", f"{WD}/{coll}/items", headers=netfetch.usgs_key(WD), tries=2, timeout=300,
+    js, out = netfetch.fetch("GET", f"{WD}/{coll}/items", headers={**UA, **netfetch.usgs_key(WD)}, tries=2, timeout=300,
                              params=dict(f="json", **params)).json(), []
     while True:
         out += [f["properties"] | {k: f[k] for k in ("id", "geometry") if f.get(k)} for f in js["features"]]
         nxt = next((l["href"] for l in js.get("links", []) if l.get("rel") == "next"), None)
         if nxt is None or not js["features"]:
             return out
-        js = netfetch.fetch("GET", nxt, headers=netfetch.usgs_key(nxt), tries=2, timeout=300).json()
+        js = netfetch.fetch("GET", nxt, headers={**UA, **netfetch.usgs_key(nxt)}, tries=2, timeout=300).json()
 
 
 def usgs(bounds):
@@ -95,6 +96,7 @@ def usgs(bounds):
     site = site[site.n >= MIN_DAYS]
     if not len(site):
         return pd.DataFrame(columns=["id", "name", "lat", "lon", "w", "n", "y0", "y1", "source"])
+    site["yrs"] = summers(d.monitoring_location_id, d.date, d.v)
     ids = sorted(site.index)
     ml = netfetch.last_good(f"usgs-temp-sites-{netfetch.key(ids)}", lambda: [
         f for i in range(0, len(ids), 40) for f in _items(
@@ -107,6 +109,99 @@ def usgs(bounds):
     site = site.join(m[["name", "lat", "lon"]], how="inner")
     site["y0"], site["y1"] = site.y0.dt.year, site.y1.dt.year
     return site.rename_axis("id").reset_index().assign(source="usgs")
+
+
+MAXMIN_OVER = 0.1      # C the middle of a day's highest and lowest temperature lies above the day's mean: 0.10 +- 0.16 over
+                       # 410 summers at gauges of 9 maps that publish all three (2005, 2015, 2023; read 2026-12-29)
+LIVE_FROM = 2007       # the first summer the API's 15-minute readings reach back to
+
+
+def usgs_more(bounds, held=()):
+    """USGS stream thermometers in the box that publish no July-August daily mean usgs() reads (held: the ids it and the
+    compilation gave): those with the day's highest and lowest temperature only (their middle, less MAXMIN_OVER), with a
+    daily median, with 15-minute readings only (the day's mean, from days with DAY_SHARE of the usual readings), and
+    those whose daily means ended before START_YEAR. Any year: most ran in the 1950s to 1990s, so they are read only
+    where each reading is judged against its own summer's air (watertemp.py's SUMMERS). One request for the map's
+    series, then one for each 25 thermometers and statistic and one for each live-only thermometer's summer; kept
+    180 days. Columns as usgs(), with `yrs`."""
+    W, S, E, N = bounds
+    bb = f"{W:.3f},{S:.3f},{E:.3f},{N:.3f}"
+    cols = ["id", "name", "lat", "lon", "w", "n", "y0", "y1", "source", "yrs"]
+    get = lambda coll, **k: _items(coll, skipGeometry="true", limit=50000, **k)
+
+    def kept(name, what, f, days=180):
+        got = netfetch.fresh_copy(name, days)
+        return got if got is not None else netfetch.last_good(name, f, what)
+    ser = kept(f"usgs-temp-series-{netfetch.key(bb)}", "USGS water temperature series", lambda: get(
+        "time-series-metadata", bbox=bb, parameter_code="00010",
+        properties="monitoring_location_id,statistic_id,begin,end"))
+    ser = pd.DataFrame(ser, columns=["monitoring_location_id", "statistic_id", "begin", "end"]) \
+        .rename(columns={"monitoring_location_id": "id"})
+    ser = ser[~ser.id.isin({f"USGS-{str(x).removeprefix('USGS-')}" for x in held})]
+    if not len(ser):
+        return pd.DataFrame(columns=cols)
+    has_ = ser.groupby("id").statistic_id.agg(lambda s: set(s.dropna()))
+    how = has_.map(lambda s: "00003" if "00003" in s else "maxmin" if {"00001", "00002"} <= s else "00008" if "00008" in s else "live")
+    day = []
+    for stat, sites in (("00003", how.index[how == "00003"]), ("00008", how.index[how == "00008"]),
+                        ("00001", how.index[how == "maxmin"]), ("00002", how.index[how == "maxmin"])):
+        for i in range(0, len(sites), 25):
+            ids = sorted(sites)[i:i + 25]
+            rows = kept(f"usgs-temp-more-{netfetch.key(ids, stat)}", f"USGS daily water temperature ({stat})", lambda: [
+                x for x in get("daily", monitoring_location_id=",".join(ids), parameter_code="00010", statistic_id=stat,
+                               properties="monitoring_location_id,time,value") if x["time"][5:7] in ("07", "08")])
+            day += [(x["monitoring_location_id"], x["time"][:10], stat, x["value"]) for x in rows]
+    today = dt.date.today()
+    last = today.year if today.month >= 9 else today.year - 1
+    live = ser[ser.id.isin(how.index[how == "live"]) & ser.end.notna()]
+    for x in live.itertuples():
+        for yr in range(max(LIVE_FROM, int(x.begin[:4])), min(last, int(x.end[:4])) + 1):
+            if x.begin[:10] > f"{yr}-08-22" or x.end[:10] < f"{yr}-07-10":
+                continue
+            rows = kept(f"usgs-temp-live-{netfetch.key(x.id, yr)}", f"USGS live water temperature {x.id} {yr}",
+                        lambda: _live_days(x.id, yr), 3650 if yr < last else 30)
+            day += [(x.id, a, "live", b) for a, b in rows]
+    d = pd.DataFrame(day, columns=["id", "date", "stat", "v"])
+    d["v"] = pd.to_numeric(d.v, errors="coerce")
+    d = d[d.v.between(0, 40)].drop_duplicates(["id", "date", "stat"])
+    p = d.pivot(index=["id", "date"], columns="stat", values="v").reindex(columns=["00001", "00002", "00003", "00008", "live"])
+    v = p["00003"].fillna(p["00008"]).fillna(p["live"]).fillna((p["00001"] + p["00002"]) / 2 - MAXMIN_OVER)
+    d = v.dropna().rename("v").reset_index()
+    d["date"] = pd.to_datetime(d.date)
+    d = d[d.date.dt.year >= MORE_FROM]
+    s = d.groupby("id").agg(w=("v", "median"), n=("v", "size"), y0=("date", "min"), y1=("date", "max"))
+    s["yrs"] = summers(d.id, d.date, d.v)
+    s = s[s.n >= MIN_DAYS]
+    if not len(s):
+        return pd.DataFrame(columns=cols)
+    ids = sorted(s.index)
+    ml = kept(f"usgs-temp-more-sites-{netfetch.key(ids)}", "USGS water temperature sites", lambda: [
+        f for i in range(0, len(ids), 40) for f in _items("monitoring-locations", id=",".join(ids[i:i + 40]), limit=1000,
+                                                          properties="monitoring_location_name,site_type_code")])
+    m = pd.DataFrame([dict(id=f["id"], name=f.get("monitoring_location_name"), type=f.get("site_type_code") or "",
+                           lon=f["geometry"]["coordinates"][0], lat=f["geometry"]["coordinates"][1]) for f in ml
+                      if f.get("geometry")]).set_index("id")
+    s = s.join(m[m.type.str.startswith("ST")][["name", "lat", "lon"]], how="inner")
+    s["y0"], s["y1"] = s.y0.dt.year, s.y1.dt.year
+    return s.rename_axis("id").reset_index().assign(source="usgs_more")[cols]
+
+
+MORE_FROM = 1950        # summerair.py's first summer
+
+
+def _live_days(site, yr):
+    """[(day, mean C)] of a USGS thermometer's 15-minute readings in July-August of yr (local days taken as UTC less 6 h,
+    near enough for a day's mean); days with under DAY_SHARE of the series' usual readings are left out."""
+    got = _items("continuous", monitoring_location_id=site, parameter_code="00010", skipGeometry="true", limit=10000,
+                 time=f"{yr}-07-01T06:00:00Z/{yr}-09-01T06:00:00Z", properties="time,value")
+    t = pd.DataFrame(got, columns=["time", "value"])
+    if not len(t):
+        return []
+    t["v"] = pd.to_numeric(t.value, errors="coerce")
+    t["day"] = (pd.to_datetime(t.time, utc=True) - pd.Timedelta(hours=6)).dt.date
+    g = t[t.v.between(0, 40)].groupby("day").v.agg(["mean", "size"])
+    g = g[g["size"] >= DAY_SHARE * g["size"].median()]
+    return [(str(a), round(float(b), 3)) for a, b in g["mean"].items()]
 
 
 COMPILED = "https://www.sciencebase.gov/catalog/file/get/5f60d95e82ce3550e3c23133?f=__disk__"
@@ -138,17 +233,8 @@ def compiled_summary():
     if os.path.exists(out):
         return pd.read_csv(out)
     os.makedirs(d, exist_ok=True)
-    daily, meta = (_local(d, n_, "stream_temp_usgs2024") for n_ in ("daily_stream_temperature.zip", "site_metadata.csv"))
-    parts = []
-    for c in pd.read_csv(daily, usecols=["site_id", "date", "mean_temp_degC", "source", "frequency"],
-                         dtype={"site_id": str, "date": str, "source": str, "frequency": str}, chunksize=2_000_000):
-        # loggers: USGS's continuous records, and NorWeST's and EcoSHEDS's (all loggers; their frequency is left blank)
-        c = c[c.source.isin(COMPILED_SOURCES) & ((c.frequency == "continuous") | c.source.isin(["norwest", "ecosheds"]))
-              & c.date.str[5:7].isin(["07", "08"])
-              & (c.date.str[:4] >= str(START_YEAR))]
-        parts.append(c[["site_id", "date", "mean_temp_degC", "source"]])
-    t = pd.concat(parts, ignore_index=True)
-    t = t[t.mean_temp_degC.between(0, 40)]
+    meta = _local(d, "site_metadata.csv", "stream_temp_usgs2024")
+    t = _compiled_days()
     s = t.groupby("site_id").agg(w=("mean_temp_degC", "median"), n=("mean_temp_degC", "size"),
                                  y0=("date", lambda x: int(x.min()[:4])), y1=("date", lambda x: int(x.max()[:4])),
                                  src=("source", "first"))
@@ -158,6 +244,22 @@ def compiled_summary():
     s.to_csv(out + ".tmp", index=False)
     os.replace(out + ".tmp", out)
     return s
+
+
+def _compiled_days():
+    """The compilation's July-August daily means of loggers since START_YEAR: site_id, date (text), mean_temp_degC, source."""
+    from config import NATIONAL
+    daily = _local(f"{NATIONAL}/stream_temp_usgs2024", "daily_stream_temperature.zip", "stream_temp_usgs2024")
+    parts = []
+    for c in pd.read_csv(daily, usecols=["site_id", "date", "mean_temp_degC", "source", "frequency"],
+                         dtype={"site_id": str, "date": str, "source": str, "frequency": str}, chunksize=2_000_000):
+        # loggers: USGS's continuous records, and NorWeST's and EcoSHEDS's (all loggers; their frequency is left blank)
+        c = c[c.source.isin(COMPILED_SOURCES) & ((c.frequency == "continuous") | c.source.isin(["norwest", "ecosheds"]))
+              & c.date.str[5:7].isin(["07", "08"])
+              & (c.date.str[:4] >= str(START_YEAR))]
+        parts.append(c[["site_id", "date", "mean_temp_degC", "source"]])
+    t = pd.concat(parts, ignore_index=True)
+    return t[t.mean_temp_degC.between(0, 40)]
 
 
 def usgs2024(bounds):
@@ -190,12 +292,8 @@ def shen2017(bounds):
     out = f"{d}/summer_sites.csv"
     if not os.path.exists(out):
         os.makedirs(d, exist_ok=True)
-        hourly, places = (_local(d, n_, "stream_temp_shen2017")
-                          for n_ in ("Water_hourly_WY2012to2016_long_v2.csv", "TempSites_UTMcoords_v2.csv"))
-        t = pd.read_csv(hourly)
-        t["dt"] = pd.to_datetime(t.DateTime, format="%m/%d/%Y %H:%M:%S", errors="coerce")
-        t = t[t.dt.dt.month.isin([7, 8]) & t.TempC.between(0, 40)]
-        day = t.groupby(["SiteID", t.dt.dt.date]).TempC.mean().rename("v").reset_index()
+        places = _local(d, "TempSites_UTMcoords_v2.csv", "stream_temp_shen2017")
+        day = _shen_days()
         s = day.groupby("SiteID").agg(w=("v", "median"), n=("v", "size"), y0=("dt", lambda x: min(x).year),
                                       y1=("dt", lambda x: max(x).year))
         xy = pd.read_csv(places).set_index("SiteID")
@@ -210,6 +308,15 @@ def shen2017(bounds):
     s = s[s.lon.between(W, E) & s.lat.between(S, N) & (s.n >= MIN_DAYS)]
     return pd.DataFrame(dict(id="SHEN-" + s.site, name="Shenandoah NP logger " + s.site, lat=s.lat, lon=s.lon, w=s.w,
                              n=s.n, y0=s.y0, y1=s.y1, source="shen2017"))
+
+
+def _shen_days():
+    """Shenandoah's July-August daily means: SiteID, dt (the day), v."""
+    from config import NATIONAL
+    t = pd.read_csv(_local(f"{NATIONAL}/stream_temp_shen2017", "Water_hourly_WY2012to2016_long_v2.csv", "stream_temp_shen2017"))
+    t["dt"] = pd.to_datetime(t.DateTime, format="%m/%d/%Y %H:%M:%S", errors="coerce")
+    t = t[t.dt.dt.month.isin([7, 8]) & t.TempC.between(0, 40)]
+    return t.groupby(["SiteID", t.dt.dt.date]).TempC.mean().rename("v").reset_index()
 
 
 NS204 = "https://www.sciencebase.gov/catalog/file/get/635c2482d34ebe442504b33b?f=__disk__"
@@ -230,10 +337,8 @@ def ns204(bounds):
     d = f"{NATIONAL}/stream_temp_ns204"
     out = f"{d}/summer_sites.csv"
     if not os.path.exists(out):
-        daily, sites = (_local(d, n_, "stream_temp_ns204") for n_ in (NS204_DAILY, "NS204_Sites.csv"))
-        t = pd.read_csv(daily, usecols=["SiteID", "Date", "WaterTemp_c_MEAN"])
-        t["dt"] = pd.to_datetime(t.Date, errors="coerce")
-        t = t[t.dt.dt.month.isin([7, 8]) & t.WaterTemp_c_MEAN.between(0, 40)]
+        sites = _local(d, "NS204_Sites.csv", "stream_temp_ns204")
+        t = _ns204_days()
         s = t.groupby("SiteID").agg(w=("WaterTemp_c_MEAN", "median"), n=("WaterTemp_c_MEAN", "size"),
                                     y0=("dt", lambda x: x.min().year), y1=("dt", lambda x: x.max().year))
         xy = pd.read_csv(sites).set_index("SiteID")[["Lat", "Long"]].rename(columns={"Lat": "lat", "Long": "lon"})
@@ -247,6 +352,15 @@ def ns204(bounds):
                              lat=s.lat, lon=s.lon, w=s.w, n=s.n, y0=s.y0, y1=s.y1, source="ns204"))
 
 
+def _ns204_days():
+    """The network's July-August daily means: SiteID, dt, WaterTemp_c_MEAN."""
+    from config import NATIONAL
+    t = pd.read_csv(_local(f"{NATIONAL}/stream_temp_ns204", NS204_DAILY, "stream_temp_ns204"),
+                    usecols=["SiteID", "Date", "WaterTemp_c_MEAN"])
+    t["dt"] = pd.to_datetime(t.Date, errors="coerce")
+    return t[t.dt.dt.month.isin([7, 8]) & t.WaterTemp_c_MEAN.between(0, 40)]
+
+
 WTDB = "https://wtdb.ecosheds.org/api/v1/public/staged/"
 WTDB_DAYS = 180          # the staged file is rebuilt nightly; its summer table is made again when this old
 DAY_SHARE = 0.75         # a logger day counts when it holds this share of the series' usual readings a day
@@ -258,7 +372,7 @@ def wtdb():
     July-August daily means and kept as <NATIONAL>/stream_temp_wtdb/summer_sites.csv (made again after WTDB_DAYS).
     Days flagged FAIL or SUSPECT by the database's checks are left out, and so are partial days (under DAY_SHARE of the
     series' usual count of readings: a logger put in or taken out that day)."""
-    import os, time, zipfile
+    import os, time
     from config import NATIONAL
     d = f"{NATIONAL}/stream_temp_wtdb"
     out = f"{d}/summer_sites.csv"
@@ -277,6 +391,20 @@ def wtdb():
             return pd.read_csv(out)
         if not os.path.exists(z):
             raise
+    t = _wtdb_days()
+    s = t.groupby(["provider_code", "station_code"]).agg(
+        w=("mean_value", "median"), n=("mean_value", "size"), y0=("date_local", lambda x: int(x.min()[:4])),
+        y1=("date_local", lambda x: int(x.max()[:4])), lat=("latitude", "first"), lon=("longitude", "first")).reset_index()
+    s.to_csv(out + ".tmp", index=False)
+    os.replace(out + ".tmp", out)
+    return s
+
+
+def _wtdb_days():
+    """The EcoSHEDS export's July-August daily means that count (wtdb()): provider_code, station_code, date_local, mean_value."""
+    import zipfile
+    from config import NATIONAL
+    z = f"{NATIONAL}/stream_temp_wtdb/ecosheds-wtdb-staged-daily.zip"
     cols = ["station_code", "latitude", "longitude", "timeseries_id", "date_local", "n_values", "mean_value",
             "provider_code", "qc_flag"]
     with zipfile.ZipFile(z) as zf:
@@ -287,13 +415,7 @@ def wtdb():
             parts.append(c)
     t = pd.concat(parts, ignore_index=True)
     full = t.groupby("timeseries_id").n_values.transform("median")
-    t = t[t.qc_flag.isna() & t.mean_value.between(0, 40) & (t.n_values >= DAY_SHARE * full)]
-    s = t.groupby(["provider_code", "station_code"]).agg(
-        w=("mean_value", "median"), n=("mean_value", "size"), y0=("date_local", lambda x: int(x.min()[:4])),
-        y1=("date_local", lambda x: int(x.max()[:4])), lat=("latitude", "first"), lon=("longitude", "first")).reset_index()
-    s.to_csv(out + ".tmp", index=False)
-    os.replace(out + ".tmp", out)
-    return s
+    return t[t.qc_flag.isna() & t.mean_value.between(0, 40) & (t.n_values >= DAY_SHARE * full)]
 
 
 def ecosheds(bounds):
@@ -475,9 +597,10 @@ def _srbc_sites(rows, st):
     d = pd.DataFrame(rows)
     s = d.groupby("id").agg(w=("v", "median"), n=("v", "size"), y0=("date", lambda x: int(min(x)[:4])),
                             y1=("date", lambda x: int(max(x)[:4])))
+    s["yrs"] = summers(d.id, d.date, d.v)
     s = s[s.n >= MIN_DAYS].join(st.set_index("STATIONID")[["SITE", "lat", "lon"]], how="inner")
     return pd.DataFrame(dict(id="SRBC-" + s.index.astype(str), name="SRBC monitor: " + s.SITE, lat=s.lat, lon=s.lon,
-                             w=s.w, n=s.n, y0=s.y0, y1=s.y1, source="srbc"))
+                             w=s.w, n=s.n, y0=s.y0, y1=s.y1, source="srbc", yrs=s.yrs))
 
 
 CDEC_ST = "https://cdec.water.ca.gov/dynamicapp/staSearch"
@@ -528,9 +651,10 @@ def cdec(bounds):
     day = day[day["size"] >= DAY_SHARE * 24]
     s = day.groupby("id").agg(w=("mean", "median"), n=("mean", "size"), y0=("dt", lambda x: min(x).year),
                               y1=("dt", lambda x: max(x).year))
+    s["yrs"] = summers(day.id, day.dt, day["mean"])
     s = s[s.n >= MIN_DAYS].join(st.set_index("ID")[["Station Name", "Latitude", "Longitude", "Operator"]], how="inner")
     return pd.DataFrame(dict(id="CDEC-" + s.index, name=s["Station Name"].str.title() + " (CDEC, " + s.Operator + ")",
-                             lat=s.Latitude, lon=s.Longitude, w=s.w, n=s.n, y0=s.y0, y1=s.y1, source="cdec"))
+                             lat=s.Latitude, lon=s.Longitude, w=s.w, n=s.n, y0=s.y0, y1=s.y1, source="cdec", yrs=s.yrs))
 
 
 def _cdec_hours(sta, t0, t1):
@@ -614,13 +738,51 @@ def _ceden_rows(table, lo, hi, bounds):
         off += CEDEN_ROWS
 
 
+WQX3 = "https://www.waterqualitydata.us/wqx3/Result/search"
+WQX3_FROM = "03-11-2024"     # the day the Portal's older service, which watertemp._wqp asks, stopped taking USGS's results
+
+
+def usgs_hand(bounds):
+    """USGS's water temperatures taken by hand since WQX3_FROM, which only the Water Quality Portal's newer service
+    (WQX 3.0) gives: July-August, daytime (07:00-18:00), in the columns of the Portal's older one, as ceden(). One
+    request a map, kept 30 days."""
+    import csv, io
+    b = ",".join(f"{x:.3f}" for x in bounds)
+
+    def get():
+        r = netfetch.fetch("GET", WQX3, tries=2, timeout=600, headers=UA, params=dict(
+            bBox=b, siteType="Stream", providers="NWIS", characteristicName="Temperature, water", startDateLo=WQX3_FROM,
+            mimeType="csv", dataProfile="narrow"))
+        keep = ("Location_Identifier", "Location_Name", "Location_Latitude", "Location_Longitude", "Activity_StartDate",
+                "Activity_StartTime", "Result_Measure", "Result_MeasureUnit")
+        rows = list(csv.DictReader(io.StringIO(r.text)))
+        if rows and not set(keep) <= set(rows[0]):
+            raise netfetch.FetchError(f"WQX 3.0: columns {', '.join(list(rows[0])[:5])} ...")
+        return [[x[k] for k in keep] for x in rows]
+    name = f"usgs-hand-temp-{netfetch.key(b, WQX3_FROM)}"
+    got = netfetch.fresh_copy(name, 30)
+    if got is None:
+        got = netfetch.last_good(name, get, "USGS hand temperatures since March 2024")
+    t = pd.DataFrame(got, columns=["MonitoringLocationIdentifier", "MonitoringLocationName", "LatitudeMeasure",
+                                   "LongitudeMeasure", "day", "time", "v", "unit"])
+    t["date"], t["v"] = pd.to_datetime(t.day, errors="coerce"), pd.to_numeric(t.v, errors="coerce")
+    t["hour"] = pd.to_numeric(t.time.astype(str).str[:2], errors="coerce")
+    t.loc[t.unit.astype(str).str.lower().str.contains("f"), "v"] = (t.v - 32) * 5 / 9
+    t = t[t.date.dt.month.isin([7, 8]) & t.v.between(0, 40) & (t.hour.between(7, 18) | t.hour.isna())]
+    return t.assign(LatitudeMeasure=pd.to_numeric(t.LatitudeMeasure), LongitudeMeasure=pd.to_numeric(t.LongitudeMeasure),
+                    src="wqp")[["MonitoringLocationIdentifier", "MonitoringLocationName", "LatitudeMeasure",
+                                "LongitudeMeasure", "v", "date", "hour", "src"]]
+
+
 READINGS = {"ceden": ceden}      # sources of single field readings (beside the Portal's), not loggers
+READINGS_MORE = {"usgs_hand": usgs_hand}      # ... read only with watertemp.py's SUMMERS on
 
 
-def readings(bounds):
-    """Every READINGS source's summer readings in the box, one table; a source that can't be had is left out."""
+def readings(bounds, more=False):
+    """Every READINGS source's summer readings in the box, one table; a source that can't be had is left out. With `more`,
+    READINGS_MORE's too."""
     parts = []
-    for k, f in READINGS.items():
+    for k, f in {**READINGS, **(READINGS_MORE if more else {})}.items():
         try:
             parts.append(f(bounds))
         except Exception as e:          # noqa: BLE001
@@ -628,18 +790,170 @@ def readings(bounds):
     return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
 
 
+def summers(site, date, v):
+    """Each site's July-August readings by summer, as text a table can hold: "2014:62:15.31 2015:60:16.02" (the year, the
+    days or readings, their median in C)."""
+    d = pd.DataFrame(dict(site=np.asarray(site), y=pd.to_datetime(pd.Series(np.asarray(date))).dt.year.to_numpy(),
+                          v=np.asarray(v, float))).dropna()
+    g = d.groupby(["site", "y"]).v.agg(["size", "median"]).reset_index()
+    return (g.y.astype(int).astype(str) + ":" + g["size"].astype(str) + ":" + g["median"].round(2).astype(str)) \
+        .groupby(g.site).agg(" ".join)
+
+
+def parse_summers(text):
+    """[(year, readings, median C), ...] of a summers() text; [] for none."""
+    return [(int(a), int(b), float(c)) for a, b, c in (x.split(":") for x in str(text).split())] \
+        if isinstance(text, str) and text else []
+
+
+# the sources kept as one national table of summers (summer_sites.csv): the same sites' summers one by one, from the same
+# daily files, in summer_years.csv beside it (id as in the source's table, yrs). Made once, and again when the source's
+# table is newer; a machine without the daily file uses the copy it was given
+def _wtdb_ids(t):
+    return "WTDB-" + t.provider_code + "-" + t.station_code.astype(str)
+
+
+def wtdb_providers():
+    """The EcoSHEDS database's data providers by code: name, and whether they released their records (CC0). For the others
+    no licence has been granted and the database asks not to republish their data without asking them: the maps fit on it
+    and show nothing of it. Read once from the export's README into <NATIONAL>/stream_temp_wtdb/providers.csv."""
+    import os, re, zipfile
+    from config import NATIONAL
+    out = f"{NATIONAL}/stream_temp_wtdb/providers.csv"
+    if not os.path.exists(out):
+        with zipfile.ZipFile(f"{NATIONAL}/stream_temp_wtdb/ecosheds-wtdb-staged-daily.zip") as z:
+            t = z.read("README.txt").decode("utf-8", "replace")
+        names = dict(re.findall(r"^(\S+)\s{2,}(\S.*?)\s{2,}\d+\s+\d+\s*$", t, re.M))
+        m = re.search(r"CC0 1\.0[^\n]*\n((?:- [^\n]+\n)+)", t)
+        free = {x[2:].strip() for x in m.group(1).splitlines()} if m else set()
+        if not names or not free or not free & set(names.values()):
+            raise ValueError("EcoSHEDS README: no providers or no licences read")
+        pd.DataFrame([(k, v, v in free) for k, v in names.items()], columns=["code", "name", "cc0"]).to_csv(out, index=False)
+    return pd.read_csv(out, dtype={"code": str}).set_index("code")
+
+
+def _years_table(folder, days):
+    import os
+    from config import NATIONAL
+    out, table = (f"{NATIONAL}/{folder}/{n_}" for n_ in ("summer_years.csv", "summer_sites.csv"))
+    if not os.path.exists(out) or (os.path.exists(table) and os.path.getmtime(table) > os.path.getmtime(out) + 86400):
+        try:
+            s = summers(*days()).rename("yrs").rename_axis("id").reset_index()
+            s.to_csv(out + ".tmp", index=False)
+            os.replace(out + ".tmp", out)
+        except FileNotFoundError:
+            if not os.path.exists(out):
+                raise
+    return pd.read_csv(out, dtype={"id": str}).set_index("id").yrs
+
+
+NATIONAL_YEARS = {
+    "usgs2024": lambda: _years_table("stream_temp_usgs2024", lambda: (lambda t: (t.site_id, t.date.str[:10], t.mean_temp_degC))(_compiled_days())),
+    "shen2017": lambda: _years_table("stream_temp_shen2017", lambda: (lambda t: ("SHEN-" + t.SiteID, t.dt, t.v))(_shen_days())),
+    "ns204": lambda: _years_table("stream_temp_ns204", lambda: (lambda t: ("NS204-" + t.SiteID.astype(str), t.dt, t.WaterTemp_c_MEAN))(_ns204_days())),
+    "ecosheds": lambda: _years_table("stream_temp_wtdb", lambda: (lambda t: (_wtdb_ids(t), t.date_local, t.mean_value))(_wtdb_days()))}
+
+
+HALF_MIN, HALF_DAYS = 10, 5     # half_months(): July-August days a logger needs, and days a half-month needs
+
+
+def half_months(bounds):
+    """The loggers' whole years, for the trout calendar's water (troutcal.water_season_on): one row a site in the box, id,
+    lat, lon, summer (C, the median of its July-August daily means) and the median of its daily means in each half-month
+    ("0" = Jan 1-15 ... "23"). From the national files above, since START_YEAR, read once into
+    <NATIONAL>/stream_temp_half_months.csv.gz; a site two of them hold (the same spot to 3 decimals) once."""
+    import os
+    from config import NATIONAL
+    out = f"{NATIONAL}/stream_temp_half_months.csv.gz"
+    if not os.path.exists(out):
+        parts = [t for t in (_whole_years(k) for k in ("usgs2024", "ecosheds", "ns204", "shen2017")) if t is not None]
+        if not parts:
+            raise FileNotFoundError(out)
+        t = pd.concat(parts, ignore_index=True)
+        t = t[~pd.Series(list(zip(t.lat.round(3), t.lon.round(3)))).duplicated()]
+        t.to_csv(out + ".tmp", index=False, compression="gzip")
+        os.replace(out + ".tmp", out)
+    t = pd.read_csv(out, dtype={"id": str})
+    W, S, E, N = bounds
+    return t[t.lon.between(W, E) & t.lat.between(S, N)].reset_index(drop=True)
+
+
+def _whole_years(k):
+    """half_months()'s rows of one national file; None where the file isn't here."""
+    import zipfile
+    from config import NATIONAL
+    key = {"usgs2024": "stream_temp_usgs2024", "ecosheds": "stream_temp_wtdb", "ns204": "stream_temp_ns204", "shen2017": "stream_temp_shen2017"}[k]
+    d, parts = f"{NATIONAL}/{key}", []
+    try:
+        if k == "usgs2024":
+            at = pd.read_csv(_local(d, "site_metadata.csv", key), usecols=["site_id", "site_type", "longitude", "latitude"],
+                             dtype={"site_id": str}).drop_duplicates("site_id")
+            at = at[at.site_type.fillna("ST").str.startswith("ST")].set_index("site_id")[["latitude", "longitude"]]
+            for c in pd.read_csv(_local(d, "daily_stream_temperature.zip", key), chunksize=2_000_000, dtype={"site_id": str, "date": str,
+                                 "source": str, "frequency": str}, usecols=["site_id", "date", "mean_temp_degC", "source", "frequency"]):
+                c = c[c.source.isin(COMPILED_SOURCES) & ((c.frequency == "continuous") | c.source.isin(["norwest", "ecosheds"]))
+                      & (c.date.str[:4] >= str(START_YEAR)) & c.site_id.isin(at.index)]
+                parts.append(pd.DataFrame(dict(id=c.site_id, day=c.date.str[5:10], v=c.mean_temp_degC.astype("float32"))))
+        elif k == "ecosheds":
+            with zipfile.ZipFile(f"{d}/ecosheds-wtdb-staged-daily.zip") as z:
+                t = pd.read_csv(z.open("timeseries_daily.csv"), usecols=["station_code", "latitude", "longitude", "date_local",
+                                "mean_value", "provider_code", "qc_flag"], dtype={"station_code": str, "date_local": str,
+                                "provider_code": str, "qc_flag": str})
+            t = t[t.qc_flag.isna() & (t.date_local.str[:4] >= str(START_YEAR))]
+            t["id"] = _wtdb_ids(t)
+            at = t.groupby("id")[["latitude", "longitude"]].first()
+            parts.append(pd.DataFrame(dict(id=t["id"], day=t.date_local.str[5:10], v=t.mean_value)))
+        elif k == "ns204":
+            t = pd.read_csv(_local(d, NS204_DAILY, key), usecols=["SiteID", "Date", "WaterTemp_c_MEAN"])
+            at = pd.read_csv(_local(d, "NS204_Sites.csv", key)).set_index("SiteID")[["Lat", "Long"]]
+            at.index = "NS204-" + at.index.astype(str)
+            parts.append(pd.DataFrame(dict(id="NS204-" + t.SiteID.astype(str), v=t.WaterTemp_c_MEAN,
+                                           day=pd.to_datetime(t.Date, errors="coerce").dt.strftime("%m-%d"))))
+        else:
+            t = pd.read_csv(_local(d, "Water_hourly_WY2012to2016_long_v2.csv", key))
+            t["dt"] = pd.to_datetime(t.DateTime, format="%m/%d/%Y %H:%M:%S", errors="coerce")
+            t = t[t.TempC.between(-1, 40)].groupby(["SiteID", t.dt.dt.normalize().rename("d")]).TempC.mean().reset_index()
+            s = pd.read_csv(f"{d}/summer_sites.csv").set_index("site")[["lat", "lon"]]
+            at = s.set_axis("SHEN-" + s.index, axis=0)
+            parts.append(pd.DataFrame(dict(id="SHEN-" + t.SiteID, day=t.d.dt.strftime("%m-%d"), v=t.TempC)))
+    except FileNotFoundError:
+        return None
+    t = pd.concat(parts, ignore_index=True).dropna()
+    t = t[t.v.between(-1, 40)]
+    m, dd = t.day.str[:2].astype(int), t.day.str[3:5].astype(int)
+    t["h"] = (m - 1) * 2 + (dd > 15).astype(int)
+    ja = t[m.isin([7, 8])].groupby("id").v.agg(["median", "size"])
+    g = t.groupby(["id", "h"]).v.agg(["median", "size"])
+    P = g["median"].where(g["size"] >= HALF_DAYS).unstack().reindex(columns=range(24)).round(2)
+    P.columns = [str(c) for c in P.columns]
+    P.insert(0, "summer", ja["median"].where(ja["size"] >= HALF_MIN).round(2))
+    P = P[P.summer.notna()]
+    P = P[P.drop(columns=["summer", "12", "13", "14", "15"]).notna().any(axis=1)]     # a year beyond its summer
+    at = at.set_axis(["lat", "lon"], axis=1).reindex(P.index).astype(float).round(5)
+    return pd.concat([at, P], axis=1)[at.lat.notna()].rename_axis("id").reset_index()
+
+
 SOURCES = {"usgs": usgs, "usgs2024": usgs2024, "shen2017": shen2017, "ns204": ns204, "ecosheds": ecosheds,
            "srbc": srbc, "cdec": cdec}
 
 
-def logger_sites(bounds):
-    """Every source's sites in the box, one table; a source that can't be had (no network, no copy) is left out."""
+def logger_sites(bounds, years=False, more=False):
+    """Every source's sites in the box, one table; a source that can't be had (no network, no copy) is left out. With
+    `years`, each site's summers one by one too (yrs: summers()); with `more`, the thermometers read only with watertemp.py's SUMMERS on (usgs_more)."""
     parts = []
     for k, f in SOURCES.items():
         try:
-            parts.append(f(bounds))
+            p_ = f(bounds)
+            if years and k in NATIONAL_YEARS and len(p_):
+                p_["yrs"] = p_["id"].map(NATIONAL_YEARS[k]())
+            parts.append(p_)
         except Exception as e:          # noqa: BLE001 (any failure: the fit runs on what it has)
             netfetch.note(f"no {k} logger temperatures ({netfetch._short(e)}); the fit runs without them")
+    if more:
+        try:
+            parts.append(usgs_more(bounds, [i for p_ in parts for i, s_ in zip(p_["id"], p_["source"]) if s_ == "usgs"]))
+        except Exception as e:          # noqa: BLE001
+            netfetch.note(f"no USGS thermometers without a daily mean ({netfetch._short(e)}); the fit runs without them")
     parts = [p_ for p_ in parts if len(p_)]       # an empty source's table (no dtypes) would make every column text
     out = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=["id", "name", "lat", "lon", "w", "n",
                                                                                  "y0", "y1", "source"])

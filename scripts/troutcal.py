@@ -434,6 +434,136 @@ def water_season(res, st, summer_months=(7, 8), min_pairs=6):
                 n=[int(v) for v in n])
 
 
+# ---- the same with watertemp.py's SUMMERS on (2026-12-29): the loggers' whole years beside the Portal's readings, and how
+# much colder or warmer than the map's typical site the half-month's own normal air is at a place. A creek high up warms
+# in June, not in April, and a coast stays mild all winter, which its July-August warmth alone doesn't say. The page needs
+# nothing new of a reach: the air normal is read off its elevation, longitude and latitude (a plane fitted on the map's
+# sites; at hidden sites as good as PRISM's own cell to 0.1 F), so `air` holds three figures a half-month:
+#   T(h) = S + d[h] + k[h] (T_aug - S) + air.c[h] . (el / 1000 - air.at[0], lon - air.at[1], lat - air.at[2])
+SEASON_GAIN = 0.01      # the share the hidden sites' error must fall by (as watertemp.PART_GAIN)
+SEASON_MIN = 30         # sites a half-month needs for the air part (else 0 there)
+
+
+def site_seasons(res, st, loggers=None):
+    """(P, S, places): each site's median water temperature by half-month (P, sites x 24), its July-August median (S) and
+    its lat, lon: the Portal's sites as water_season() reads them, and the loggers' (tempsites.half_months())."""
+    import wqprows
+    r = wqprows.readings(res, fahrenheit=True, daytime=True, lo=0, hi=40)
+    r = r.join(st[["LatitudeMeasure", "LongitudeMeasure"]], on="MonitoringLocationIdentifier")
+    r["key"] = r.LatitudeMeasure.round(3).astype(str) + "," + r.LongitudeMeasure.round(3).astype(str)
+    r["h"] = half_of(r.date)
+    P = r.groupby(["key", "h"]).v.median().unstack().reindex(columns=range(HALF))
+    S = r[r.date.dt.month.isin([7, 8])].groupby("key").v.median().reindex(P.index)
+    at = r.groupby("key")[["LatitudeMeasure", "LongitudeMeasure"]].first().reindex(P.index).set_axis(["lat", "lon"], axis=1)
+    if loggers is not None and len(loggers):
+        lg = loggers.set_index("id")
+        Q = lg[[str(h) for h in range(HALF)]].set_axis(range(HALF), axis=1).astype(float)
+        P, S, at = pd.concat([P, Q]), pd.concat([S, lg.summer.astype(float)]), pd.concat([at, lg[["lat", "lon"]]])
+    ok = S.notna() & at.notna().all(axis=1)
+    return P[ok], S[ok], at[ok]
+
+
+def _season(P, S, Z=None, min_pairs=6):
+    """water_season()'s least squares on P (sites x 24) and S (arrays); Z (sites x 24): each site's air normal of the
+    half-month less its mean over the sites, one more term where SEASON_MIN sites have readings. -> (S, d, k, b)"""
+    s0, sm = float(S.mean()), lambda a: (np.roll(a, 1) + 2 * a + np.roll(a, -1)) / 4
+    d, k, b = np.full(HALF, np.nan), np.full(HALF, np.nan), np.full(HALF, np.nan)
+    for h in range(HALF):
+        ok = np.isfinite(P[:, h])
+        if ok.sum() < min_pairs:
+            continue
+        x, y = S[ok] - s0, P[ok, h] - S[ok]
+        air = Z is not None and ok.sum() >= SEASON_MIN
+        X = np.c_[np.ones_like(x), x, Z[ok, h]] if air else np.c_[np.ones_like(x), x]
+        c = np.linalg.lstsq(X, y, rcond=None)[0]
+        k[h] = min(max(1 + c[1], 0.0), 1.0)
+        if air and k[h] != 1 + c[1]:                 # k held at its end: the other two fitted again beside it
+            c2 = np.linalg.lstsq(X[:, [0, 2]], y - (k[h] - 1) * x, rcond=None)[0]
+            c = np.array([c2[0], k[h] - 1, c2[1]])
+        d[h], b[h] = c[0], c[2] if air else 0.0
+    for a in (d, k, b):
+        i = np.flatnonzero(~np.isnan(a))
+        if len(i):
+            a[:] = np.interp(np.arange(HALF), np.r_[i - HALF, i, i + HALF], np.r_[a[i], a[i], a[i]])
+    return s0, sm(d), sm(k), sm(b)
+
+
+def _planes(air, X):
+    """The 24 half-months' air normals (air: sites x 24) read off place (X: sites x elevation km, lon, lat): the
+    coefficients (24 x 3) round the sites' mean place."""
+    return np.linalg.lstsq(X - X.mean(0), air - air.mean(0), rcond=None)[0].T
+
+
+def season_predict(f, S, X):
+    """The water of sites with July-August temperature S at places X by half-month, from a _fit_season() result."""
+    s0, d, k, c, x0 = f
+    return np.maximum(s0 + d + np.outer(S - s0, k) + ((X - x0) @ c.T if c is not None else 0.0), 0.5)
+
+
+def _fit_season(P, S, X=None, air=None):
+    if air is None:
+        s0, d, k, _ = _season(P, S)
+        return s0, d, k, None, None
+    c = _planes(air, X)
+    s0, d, k, b = _season(P, S, (X - X.mean(0)) @ c.T)
+    return s0, d, k, c * b[:, None], X.mean(0)
+
+
+def water_season_on(res, st, loggers, air_at, elev_at, groups):
+    """water_season() from the Portal's sites and the loggers', with the air part where hidden sites gain by it. air_at,
+    elev_at: functions of (lat, lon) giving the 24 air normals (C) and the elevation (m); groups: a function of
+    (lat, lon) giving the labels of what is left out together, one array a test (whole creeks, 25-mile squares). Each
+    step (loggers, then air) is taken only where the error at the hidden sites, July and August aside, falls by
+    SEASON_GAIN or more in every test. `test_f`: those errors in F."""
+    P, S, at = site_seasons(res, st, loggers)
+    el, air = np.asarray(elev_at(at.lat, at.lon), float), np.asarray(air_at(at.lat, at.lon), float)
+    ok = np.isfinite(el) & np.isfinite(air).all(1)
+    P, S, at, air = P[ok].to_numpy(float), S[ok].to_numpy(float), at[ok], air[ok]
+    X = np.c_[el[ok] / 1000, at.lon, at.lat]
+    portal = ~at.index.isin(set(loggers["id"])) if loggers is not None and len(loggers) else np.ones(len(S), bool)
+    off_summer = [h for h in range(HALF) if h not in (12, 13, 14, 15)]
+    seen = np.isfinite(P[:, off_summer])
+
+    def error(lg, place):
+        out = []
+        for g in groups(at.lat, at.lon):
+            e = np.full((len(S), len(off_summer)), np.nan)
+            for v in np.unique(g):
+                te = g == v
+                tr = ~te if lg else ~te & portal
+                if tr.sum() < 20:
+                    tr = ~te
+                f = _fit_season(P[tr], S[tr], X[tr], air[tr] if place else None)
+                e[te] = (season_predict(f, S[te], X[te]) - P[te])[:, off_summer]
+            out.append(float(np.sqrt(np.mean(np.clip(e[seen], -8, 8) ** 2))))
+        return out
+    use, now, log = dict(loggers=False, air=False), error(False, False), []
+    for part in use:
+        if part == "loggers" and portal.all():
+            continue
+        new = error(**{"lg": True if part == "loggers" else use["loggers"], "place": part == "air"})
+        take = all(b <= a * (1 - SEASON_GAIN) for a, b in zip(now, new))
+        log.append([part, *(round(v * 1.8, 2) for v in now), *(round(v * 1.8, 2) for v in new), bool(take)])
+        if take:
+            use[part], now = True, new
+    tr = np.ones(len(S), bool) if use["loggers"] else portal
+    f = _fit_season(P[tr], S[tr], X[tr], air[tr] if use["air"] else None)
+    out = dict(S=round(f[0], 2), d=[round(float(v), 2) for v in f[1]], k=[round(float(v), 3) for v in f[2]],
+               n=[int(v) for v in np.isfinite(P[tr]).sum(0)], test_f=log)
+    if use["air"]:
+        out["air"] = dict(at=[round(float(v), 4) for v in f[4]], c=[[round(float(v), 3) for v in row] for row in f[3]])
+    return out
+
+
+def air_part(ws, el, lon, lat, h):
+    """C the half-month's own normal air moves a reach's water there by (water_season_on); 0 without it."""
+    a = ws.get("air")
+    if not a:
+        return 0.0
+    c, at = a["c"][h], a["at"]
+    return c[0] * (el / 1000 - at[0]) + c[1] * (lon - at[1]) + c[2] * (lat - at[2])
+
+
 # ---- the flow's year and its ice: each USGS gauge's typical day by half-month ----
 def flow_shapes(daily, sites, first_year=1991, min_years=10):
     """[[log10 km2, lat, lon, [24 ratios], site_no], ...]: per gauge with min_years+ of daily values (since first_year
@@ -799,16 +929,16 @@ def _at(curve, x):
     return a + (b - a) * f
 
 
-def hatch_shift(ws, wt, h, tab):
+def hatch_shift(ws, wt, h, tab, air=0.0):
     """How many half-months later (+) or earlier (-) a reach's aquatic hatches come than the area's, in half-month h:
-    its water's difference from the area's typical site then, k[h] (wt - S), over the area's warming then (the change
+    its water's difference from the area's typical site then, k[h] (wt - S) (and air_part()), over the area's warming then (the change
     of d across the half-months either side, halved), faded as that warming falls under HATCH_SHIFT[0] C a half-month
     (0 while the water cools) and held to HATCH_SHIFT[1]. See HATCH_SHIFT."""
     r = (ws["d"][(h + 1) % HALF] - ws["d"][(h - 1) % HALF]) / 2
     if r <= 0:
         return 0.0
     r0, cap = tab["hshift"]
-    s = -ws["k"][h] * (wt - ws["S"]) * r / (r * r + r0 * r0)
+    s = -(ws["k"][h] * (wt - ws["S"]) + air) * r / (r * r + r0 * r0)
     return min(max(s, -cap), cap)
 
 
@@ -816,7 +946,8 @@ def half(P, p, tab, h):
     """One half-month of a reach (P = prep(p, tab)): its score 0..100 and its parts."""
     ws = tab["water"]
     base = ws["S"] if P["wt"] is None else P["wt"]
-    T = max(0.5, ws["S"] + ws["d"][h] + ws["k"][h] * (base - ws["S"]))
+    air = air_part(ws, P["el"], p["x"], p["y"], h)
+    T = max(0.5, ws["S"] + ws["d"][h] + ws["k"][h] * (base - ws["S"]) + air)
     if P["tw"]:
         T = min(max(T, tab["tail"][0]), tab["tail"][1])
     sT = _lin(tab["thermal"]["brook" if P["brook"] else "trout"], T)
@@ -841,7 +972,7 @@ def half(P, p, tab, h):
     # what there is to eat: the aquatic insects' curve read at the reach's own timing (a tailwater's water is the dam's:
     # the area's timing), the terrestrials' as it is, the larger of the two (HATCH_TAXA, STONE_TAXA, TERR_TAXA)
     hc = tab["hatch"]
-    sh = 0.0 if P["tw"] or P["wt"] is None else hatch_shift(ws, P["wt"], h, tab)
+    sh = 0.0 if P["tw"] or P["wt"] is None else hatch_shift(ws, P["wt"], h, tab, air)
     relA = None if hc["rel"][0] is None else _at(hc["rel"], h - sh)
     st, te = hc.get("st"), hc.get("terr")
     relS = None if not st or st["rel"][0] is None else _at(st["rel"], h - sh)

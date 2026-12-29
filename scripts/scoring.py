@@ -835,10 +835,18 @@ def score(s, left_out=None):
     carb = num(s, "carb_ws") if "carb_ws" in s else None
     # (with what the fit misses at measured sites on the same stream nearby: watertemp.near_correction)
     near = watertemp.near_correction(s["comid"], big) if "comid" in s else 0.0
-    wt = pd.Series(watertemp.estimate(num(s, "air_aug"), s.elev_m, big, lake, carb) + near, index=s.index)
+    own = watertemp.measured_on(s, big) if watertemp.ON else None
+    # (and, where the map's fit reads it, the wetness index of the reach's watershed: watertemp.wetness)
+    wet = watertemp.wetness(s["comid"]) if "comid" in s and watertemp.reads_wet() else None
+    if own is not None:                      # (a reach with its own thermometer: what that measured, watertemp.measured_on)
+        here = own["use"].eq(True).to_numpy()
+        guess = np.asarray(watertemp.estimate(num(s, "air_aug"), s.elev_m, big, lake, carb, wet), float)
+        c_, rel_ = pd.to_numeric(own["c"]).to_numpy(float), pd.to_numeric(own["rel"]).to_numpy(float)
+        near = np.where(here, np.where(np.isfinite(guess), rel_ * (c_ - guess), 0.0), near)
+    wt = pd.Series(watertemp.estimate(num(s, "air_aug"), s.elev_m, big, lake, carb, wet) + near, index=s.index)
     # a reach that starts just below a lake is scored on its estimate as a whole (the mean along it), but its first
     # stretch runs warmer: that stretch's own estimate and length, for the maps to say (no part in the score)
-    top = pd.Series(watertemp.estimate(num(s, "air_aug"), s.elev_m, big, lake_top, carb) + near, index=s.index)
+    top = pd.Series(watertemp.estimate(num(s, "air_aug"), s.elev_m, big, lake_top, carb, wet) + near, index=s.index)
     outlet = (top - wt >= OUTLET_NOTE_C) & (lake_m >= OUTLET_NOTE_M)
     # no estimate: where the area's fit has no skill, its measured sites' mean stands for every creek (the model the
     # skill test compares with: a cold area stays cold); with no measured sites at all, neutral
@@ -871,6 +879,9 @@ def score(s, left_out=None):
         s.loc[by_gauge, "water_class"] = np.where(gw[by_gauge] <= 0.2, "mostly dry", "seasonal")
     s["thermal"] = thermal.round(2)
     s["water_aug"] = wt.round(1)
+    if own is not None:
+        for c_ in own:
+            s["meas_" + c_] = own[c_]
     s["water_outlet"] = top.round(1).where(outlet)
     s["outlet_m"] = pd.Series(lake_m, index=s.index).round().where(outlet)
     s["water_term"] = water.round(2)

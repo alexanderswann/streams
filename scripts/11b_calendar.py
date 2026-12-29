@@ -69,7 +69,23 @@ def wqp(kind, char, tag):
 st = pd.read_csv(f"{CACHE}/wqp_station_temp.csv", low_memory=False).set_index("MonitoringLocationIdentifier")
 st = st[~st.index.duplicated()]
 temp = pd.read_csv(f"{CACHE}/wqp_result_temp.csv", low_memory=False)
-water = tc.water_season(temp, st)
+import watertemp
+if watertemp.ON:       # the loggers' whole years and each half-month's own normal air, where hidden sites gain by them
+    import summerair, tempsites
+
+    def _pts(lat, lon):
+        return gpd.GeoDataFrame(geometry=gpd.points_from_xy(lon, lat), crs=4326).to_crs(CRS)
+
+    def _groups(lat, lon):
+        d = pd.DataFrame(dict(lat=np.asarray(lat), lon=np.asarray(lon), yrs=""))
+        d["comid"] = watertemp.area_at(_pts(d.lat, d.lon), comid=True)[1]
+        return watertemp.hidden_groups(d)
+    water = tc.water_season_on(temp, st, tempsites.half_months((W_, S_, E_, N_)), summerair.normals,
+                               lambda la, lo: watertemp.elev_at(_pts(la, lo)), _groups)
+    print("water by half-month at hidden sites, F (creeks, squares; before -> after): " + "; ".join(
+        f"{k} {a}, {b} -> {c}, {d}: {'taken' if t else 'left out'}" for k, a, b, c, d, t in water.pop("test_f")))
+else:
+    water = tc.water_season(temp, st)
 print(f"water temperature's year from {max(water['n'])} sites at most a half-month (fewest {min(water['n'])}); "
       f"Jul-Aug mean {water['S']:.1f} C; Jan 1-15 a site at that mean reads {water['S'] + water['d'][0]:.1f} C, "
       f"May 1-15 {water['S'] + water['d'][8]:.1f} C, Oct 1-15 {water['S'] + water['d'][18]:.1f} C")
