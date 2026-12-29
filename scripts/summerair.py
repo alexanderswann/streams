@@ -45,7 +45,9 @@ def last_summer(today=None):
 
 
 def recent_years(last=None):
-    last = last or last_summer()
+    """The last RECENT summers that are known: the kept copy may end a summer short of last_summer() (ACIS didn't answer in
+    the September a new one was due)."""
+    last = last or min(last_summer(), int(_file()["year"].max()))
     return range(last - RECENT + 1, last + 1)
 
 
@@ -177,4 +179,4 @@ def normals(lat, lon):
 def recent():
     """C the July-August air of the last RECENT summers lay above the 1991-2020 normal, on average."""
     s = summer()
-    return float(np.mean([s[y] for y in recent_years()]))
+    return float(np.mean([s[y] for y in recent_years() if y in s]))

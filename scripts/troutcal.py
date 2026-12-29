@@ -509,6 +509,17 @@ def _fit_season(P, S, X=None, air=None):
     return s0, d, k, c * b[:, None], X.mean(0)
 
 
+def water_year(on, off):
+    """on() (water_season_on with its inputs), or off() where one of them can't be had: no copy of PRISM's months or of the
+    loggers' half-months, and no network. The step goes on and names what is missing."""
+    import netfetch
+    try:
+        return on()
+    except (OSError, ValueError, RuntimeError) as e:
+        netfetch.note(f"the water's year goes by the Portal's readings alone, as with WATER_SUMMERS off: {netfetch._short(e)}")
+        return off()
+
+
 def water_season_on(res, st, loggers, air_at, elev_at, groups):
     """water_season() from the Portal's sites and the loggers', with the air part where hidden sites gain by it. air_at,
     elev_at: functions of (lat, lon) giving the 24 air normals (C) and the elevation (m); groups: a function of
@@ -1082,6 +1093,14 @@ def page_props(sids, regions, map_out):
             t = pd.read_csv(f, dtype=str, keep_default_na=False)
             cz.update(zip(t.sid, t.cz))
     return [cz.get(str(s).split("+")[0]) for s in sids], json.load(open(p))
+
+
+def same_summers(cal, setting):
+    """Stops where the calendar's tables (calendar.json) were made with another WATER_SUMMERS than this step runs with: the
+    water of the card and of the calendar would mean different summers."""
+    was = (cal or {}).get("water_summers", "off")
+    if cal and was != setting:
+        raise SystemExit(f"calendar.json was made with WATER_SUMMERS {was!r}, this step runs with it {setting!r}: run 11b_calendar.py again")
 
 
 def add_to_pages(map_out):

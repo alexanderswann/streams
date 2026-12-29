@@ -1743,6 +1743,7 @@ print(f"reaches with a fish barrier downstream: {props.bd.notna().sum():,}")
 # its time zone (cz), and the area's tables in LBL["cal"]; map_calendar.js works it out in the popups
 import troutcal
 props["cz"], _cal = troutcal.page_props(s_show.sid.values, done, MAP_OUT)
+troutcal.same_summers(_cal, WATER_SUMMERS)
 if _cal:
     LBL["cal"] = _cal
 print(f"trout calendar: {props.cz.notna().sum():,} of {len(props):,} drawn reaches"
