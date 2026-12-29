@@ -152,6 +152,14 @@ def speaks(t, gdf, key, buf, waters, line, listed=None):
     return keep | np.array([k in good for k in zip(at, des, nam)], bool)
 
 
+def says_none(classes, waters, key):
+    """The reaches the state says hold no trout ("No trout present"): those with such a class (classes: the rows that speak for their
+    reach, label), but for one a trout water of its own creek is on too (waters: attrs' rows; _lbl: by the name or the line, _share:
+    along half of the reach): the two disagree, and the trout water stands."""
+    own = waters["_lbl"] | (waters["_share"] >= OWN_SHARE) & ~waters["broad"]
+    return set(classes[key][classes.label.str.contains(NO_TROUT)]) - set(waters[key][own])
+
+
 def otherwise(line, name, designation, listed, buf):
     """Whether a state's schedule lists the creek itself, with another class: by its line along half of the reach, or by its name on a
     line it touches. (North Carolina's rule for side creeks is for those "not listed in a river basin classification schedule".)"""

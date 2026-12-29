@@ -69,6 +69,11 @@ assert read(stub, [("Wild brook trout water", "", box(-50, -50, 50, 50), None, "
 cut = [("a", None, 5, [(0, 1000), (0, 600)]), ("b", None, 5, [(0, 600), (0, 0)])]
 assert read(cut, [(CLASS_A, "Sandy Run", drawn((0, 1000), (0, 0)))], line=["k", "k"]) == {"a": ["Sandy Run"], "b": ["Sandy Run"]}
 
+# ---- the state's word that a creek holds no trout: over an area's or a side-creek rule's class, not over the creek's own trout water ----
+u = pd.DataFrame(dict(sid=["a", "b", "c", "d"], label=["No trout present (WGFD stream class): Stub Creek"] * 3 + ["Cold-water aquatic life use (WY DEQ)"]))
+w = pd.DataFrame(dict(sid=["a", "b", "c", "d"], _lbl=[False, True, False, False], _share=[0.1, 0.1, 0.9, 0.0], broad=[False, False, True, False]))
+assert C.says_none(u, w, "sid") == {"a", "c"} and C.says_none(u, w.assign(broad=False), "sid") == {"a"}
+
 # ---- the table: each list once, with its words, where they stand and when they were read ----
 t = pd.read_csv(C.TABLE, dtype=str).fillna("")
 assert t.side_creeks.isin(["yes", "no"]).all() and (t.words != "").all() and (t["where"] != "").all() and t["read"].str.match(r"\d{4}-\d\d-\d\d$").all() and t["list"].is_unique

@@ -5,7 +5,7 @@ PFBC Class A wild trout,^Class A wild trout stream,no,(names sections; 57.8a say
 "NCWRC catch and release, artificial flies and lures",^Catch and Release/Artificial Flies and Lures Only.*\(NCWRC\),yes,Waters with this designation include tributaries unless otherwise noted.,"15A NCAC 10C .0205(b)(2), https://www.law.cornell.edu/regulations/north-carolina/15A-N-C-Admin-Code-10C-0205",2026-12-29
 NCWRC other mountain trout waters,^(?:Delayed Harvest|Hatchery Supported|Special Regulation|Wild) ?.*\(NCWRC\),no,Waters with this designation do not include tributaries unless otherwise noted.,"15A NCAC 10C .0205(b)(3)-(6), https://www.law.cornell.edu/regulations/north-carolina/15A-N-C-Admin-Code-10C-0205",2026-12-29
 NJDEP trout production and maintenance waters,\(NJDEP class\),yes,"Unnamed or unlisted freshwater streams that flow into streams classified as FW2-TP, FW2-TM, or FW2-NT take the classification of the classified stream they enter","N.J.A.C. 7:9B-1.15(b)5, https://www.law.cornell.edu/regulations/new-jersey/N-J-A-C-7-9B-1-15",2026-12-29
-VA DEQ natural trout waters,"^Natural trout water, class VI.*\(VA DEQ\)",no,"(each row's own words are read: ""upstream including all named and unnamed tributaries"")","9VAC25-260-390 to 540, the layer's SECTION_DESCRIPTION",2026-12-29
+VA DEQ natural and stockable trout waters,\(VA DEQ\)$,no,"(each row's own words are read: ""upstream including all named and unnamed tributaries"")","9VAC25-260-390 to 540, the layer's SECTION_DESCRIPTION",2026-12-29
 CDFW wild and heritage trout waters,^(?:Wild|Heritage) Trout Water\b,no,"(each row's own words are read: ""including tributaries"", ""excluding tributaries"", ""watershed"")",the layer's Designation_Boundary,2026-12-29
 GA EPD primary trout streams,^Primary trout stream,no,"(the rule lists watersheds, ""all streams""; the layer draws each NHD stream of them)","Ga. Comp. R. & Regs. 391-3-6-.03(15), https://www.law.cornell.edu/regulations/georgia/Ga-Comp-R-Regs-R-391-3-6-.03",2026-12-29
 GA DNR designated trout streams,^Georgia designated trout stream,no,(the layer draws each stream),the layer,2026-12-29
@@ -15,7 +15,7 @@ WVDEP trout waters (B2),"^Trout water, designated use B2 \(WVDEP\)",no,"(names e
 WVDNR trout distribution and regulations,\(WVDNR(?:\)|'),no,(the layers draw each stream),the layers,2026-12-29
 VA DWR wild trout streams,"^Wild trout (?:stream, class|water, not stocked).*\(VA DWR\)",no,(the layer draws each stream),the layer,2026-12-29
 GRSM fish distribution,\(GRSM fish distribution,no,(the layer draws each stream),the layer,2026-12-29
-WGFD stream classes and trout streams,\(WGFD\),no,(the layers draw each stream),the layers,2026-12-29
+WGFD stream classes and trout streams,\(WGFD(?: stream class)?\),no,(the layers draw each stream),the layers,2026-12-29
 IDFG and range-wide cutthroat trout,^Yellowstone cutthroat trout (?:water|population),no,(the layers draw each stream),the layers,2026-12-29
 ODFW fish habitat distribution,ODFW Fish Habitat Distribution\),no,(the layer draws each stream),the layer,2026-12-29
 WDFW fish distribution (SWIFD),\(WDFW SWIFD\),no,(the layer draws each stream),the layer,2026-12-29
@@ -27,3 +27,12 @@ Maryland,\((?:MDE|MD DNR)\),no,(the layers draw each stream),the layers,2026-12-
 Delaware designated trout streams,\(DNREC\),no,(names stretches),the layer,2026-12-29
 NJ Fish & Wildlife regulation classes,\(NJ Fish & Wildlife\),no,(names stretches),the layer,2026-12-29
 EBCI enterprise waters,\(EBCI\),no,(the layer draws each stream),the layer,2026-12-29
+Basin Plan beneficial uses (California),\(Basin Plan\)$,yes,The beneficial uses of any specifically identified water body generally apply to its tributary streams,"Sacramento and San Joaquin River Basins plan 2.1, https://www.waterboards.ca.gov/centralvalley/water_issues/basin_plans/sacsjr_201902.pdf; Tulare Lake Basin plan, https://www.waterboards.ca.gov/centralvalley/water_issues/basin_plans/tularelakebp_201805.pdf (Los Angeles' and Lahontan's not read)",2026-12-29
+TDEC trout stream uses,\(TDEC use class\)$,no,"All other surface water named and unnamed in the Upper Tennessee River Basin, with the exception of wet weather conveyances, which have not been specifically noted shall be classified (an X under FAL, REC, LWW and IRR, none under TS or NRTS)","Tenn. Comp. R. & Regs. 0400-40-04-.08, https://www.law.cornell.edu/regulations/tennessee/Tenn-Comp-R-Regs-0400-40-04-.08",2026-12-29
+GA EPD secondary trout streams,^Secondary trout stream,no,(as the primary ones),Ga. Comp. R. & Regs. 391-3-6-.03(15),2026-12-29
+NCWRC trout resource protection watersheds,^Trout resource protection watershed,no,(an area: read for the reaches inside it),the layer,2026-12-29
+WY DEQ aquatic life use,\(WY DEQ\)$,no,(the layer draws each stream),the layer,2026-12-29
+OR DEQ fish use,"\(OR DEQ(?: fish use|, 2026)\)$",no,(the layer draws each stream),the layer,2026-12-29
+SC DES water classes,\(SC water class\)$,no,(the layer draws each stream),the layer,2026-12-29
+"Wild and Scenic Rivers, state scenic rivers",^National Wild and Scenic River|\bState Scenic (?:Waterway|River)\b,no,(name a river's stretch),the layers,2026-12-29
+CDFW special fishing rules,^(?:Special fishing rules|Protected salmon and steelhead spawning area),no,(name a stretch),the layers,2026-12-29

@@ -966,7 +966,8 @@ SOURCES = [
       "src:va_trout", "No licence stated (checked 2026-12-10).", None, "Virginia Department of Environmental Quality", hosts=('apps.deq.virginia.gov',)),
     S("ncdeq_tr", "trout", "North Carolina trout waters classification", "North Carolina Department of Environmental Quality",
       "https://www.deq.nc.gov/",
-      "The Trout Waters (Tr) supplemental classification of streams.",
+      "The Trout Waters (Tr) supplemental classification of streams, and the schedule of every classified stream (which side creeks "
+      "have a class of their own).",
       "Designated trout water.",
       "src:nc_trout", "No licence stated (checked 2026-12-10).", None, "North Carolina Department of Environmental Quality", hosts=('services2.arcgis.com/kcu40sdxscgcuuwo',)),
     S("ordeq_fishuse", "trout", "Oregon fish use designations", "Oregon Department of Environmental Quality",
@@ -1408,6 +1409,12 @@ SOURCES = [
       "old ones show with their year.", "all",
       "Public agency documents and data, and figures from the licence filings of water and power companies, public in FERC's eLibrary; California's open data portal: CC BY 4.0.", CC_BY,
       "Credited in each popup by the surveyor and the year", hosts=()),
+    S("tn_trout_uses", "trout", "Tennessee's trout streams by its water quality rule", "Tennessee Department of Environment and Conservation",
+      "https://www.law.cornell.edu/regulations/tennessee/Tenn-Comp-R-Regs-0400-40-04-.10",
+      "The naturally reproducing trout streams (NRTS) and trout streams (TS) of the use classifications for surface waters, Tenn. Comp. "
+      "R. & Regs. 0400-40-04, read at Cornell's Legal Information Institute and drawn on NHD's creeks of their names.",
+      "Naturally reproducing trout streams as designated trout water; the other trout streams as a water class (no score).",
+      ["src:tn_trout"], "A state's published rule.", None, "Tennessee Department of Environment and Conservation", hosts=("law.cornell.edu",)),
     S("stream_ratings", "trout", "West Virginia's rating of its trout streams, 1975-80", "West Virginia Division of Natural Resources",
       "https://wvdnr.gov/wp-content/uploads/2022/04/Pub_TroutManagePlan_Appendix4_DNR.pdf",
       "Each of 163 streams rated for its water, fish and habitat, class I (native or wild trout) to IV (no trout for much "

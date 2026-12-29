@@ -2925,7 +2925,8 @@ def _va_deq():
     t3 = v.TIER_III.fillna("").astype(str).str.strip().str.lower().isin(["yes", "y", "1", "true"])
     six = v.CLASS.fillna("").astype(str).str.strip().eq("VI").values
     lab = lambda k: [(k + ("; Exceptional State Water (Tier III)" if t_ else "") + " (VA DEQ)") for t_ in t3]
-    _class_waters(v[~six], nm[~six], [x for x, k in zip(lab("Stockable trout water, class V"), six) if not k])
+    _class_waters(v[~six], nm[~six], [x for x, k in zip(lab("Stockable trout water, class V"), six) if not k],
+                  text=v.SECTION_DESCRIPTION[~six] if "SECTION_DESCRIPTION" in v else None)
     return [], [_waters(v[six], nm[six], [x for x, k in zip(lab("Natural trout water, class VI"), six) if k],
                         text=v.SECTION_DESCRIPTION[six] if "SECTION_DESCRIPTION" in v else None)] if six.any() else []
 
@@ -3664,14 +3665,15 @@ _classes = []
 _listed = []
 
 
-def _class_waters(g, name, label, buffer=25, note=False, comid=None):
+def _class_waters(g, name, label, buffer=25, note=False, comid=None, text=None):
     """note: no class a state gives the water but something a source says of it (a rating of long ago, a restoration): said
     after the class, and only of the creek it names, not of a stream that touches its line. comid: the number of the
-    NHDPlus line a note was drawn on: for the reaches on that line (nhdline.reaches_on)."""
+    NHDPlus line a note was drawn on: for the reaches on that line (nhdline.reaches_on). text: as _waters'."""
     if len(g):
         geom = g.geometry if g.geom_type.isin(["Polygon", "MultiPolygon"]).all() else g.buffer(buffer)
         _classes.append(gpd.GeoDataFrame(dict(Name=pd.Series(name, index=g.index).fillna("").astype(str).str.strip(),
                                               label=pd.Series(label, index=g.index), note=note or comid is not None,
+                                              Designation_Boundary=pd.Series(text, index=g.index, dtype=object),
                                               comid=pd.to_numeric(pd.Series(comid, index=g.index, dtype=object), errors="coerce")),
                                          geometry=shapely.make_valid(geom.values), crs=CRS))
 

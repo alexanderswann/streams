@@ -617,7 +617,7 @@ fishw["edition"] = fishw.edition.fillna("")
 fishw["broad"] = fishw.broad.fillna(False).astype(bool)
 # the state water classes that are no trout designation (troutdata.water_classes, 2026-12-10): the popup's "Water class"
 wclass = troutdata.water_classes().to_crs(CRS)
-unsaid_ = classscope.unsaid(fishw.Designation[~fishw.broad & ~fishw._sal].unique())
+unsaid_ = classscope.unsaid([*fishw.Designation[~fishw.broad & ~fishw._sal].unique(), *wclass.label[~wclass.note.astype(bool)].unique()])
 if unsaid_:
     print("NOTE: data/class_scope.csv has no row for", "; ".join(unsaid_), "(read as speaking for no side creek)")
 listed = troutdata.listed_otherwise()       # the creeks a schedule gives another class (classscope.otherwise)
@@ -1678,7 +1678,7 @@ def attrs(gdf, key, buf, region=None):
             out["state_class"] = out[key].map(u_.groupby(key).label.first())
             # the state's word that its own creek holds no trout: a class read there through another water (a list's side creeks, an
             # area) says nothing against it, one of its own creek does
-            none_ = out[key].isin(u_[key][u_.label.str.contains(classscope.NO_TROUT)]) & ~out[key].isin(t[key][t["_lbl"] | (t["_share"] >= 0.5) & ~t["broad"]])
+            none_ = out[key].isin(classscope.says_none(u_, t, key))
             for c_ in [x_ for x_ in out if x_.startswith(("trout_water", "brook_water", "brook_list"))]:
                 out[c_] = out[c_].where(~none_, None)
         # ... and, after it, what a source says of the creek it names or of its NHDPlus line (troutdata._class_waters' note)
