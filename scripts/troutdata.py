@@ -6388,6 +6388,8 @@ def _id_spawning():
     return [], []
 
 
+NOT_EXACT = "angler catch, place not exact"     # a catch known by its water and its town or county: on the card with its year, in no score
+                                                # (11_context.py: no trout found; 2026-12-29)
 CATCH_NEAR_M = 5000        # a catch with only its water's name stands for this much of it (as far as any record of trout goes)
 def _catch_place(water, town, county, state):
     """Where a catch known by its water's name and its town was made: (the creek's stretch in the town, or a point in the
@@ -6441,8 +6443,8 @@ def _catches(t, fips, program):
     salmon = np.array([set(troutspecies.named(s)) <= {"atlantic"} for s in q.sp])
     for d, to in ((q[~salmon], ev), (q[salmon], _sal_ev)):
         if len(d):
-            to.append(_ev(d, "angler catch", d.water, d.year, True, d.label, lake=d.lake))
-    _fish.append(gpd.GeoDataFrame(dict(kind="angler catch", water=q.water, year=q.year, species=q.sp.map(fishspecies.name), full=False,
+            to.append(_ev(d, NOT_EXACT, d.water, d.year, True, d.label, lake=d.lake))
+    _fish.append(gpd.GeoDataFrame(dict(kind=NOT_EXACT, water=q.water, year=q.year, species=q.sp.map(fishspecies.name), full=False,
                                        label=q.label), geometry=q.geometry, crs=CRS))
     return ev
 
@@ -6558,6 +6560,7 @@ def _not_told_again(e, others, found=True):
 
 
 DOC_DNA = "DNA test (document)"
+DNA_KINDS = ("USFS eDNAtlas", DOC_DNA)          # (trout's DNA in the water: a find, but not beside a survey of fish that found none)
 DOC_LIST = "list of trout waters (document)"
 DOC_NONE = " survey, none found"        # (after the surveyor's name: a document's survey with no trout; the card says it with its
                                         # year, and no score reads it yet: the user decides that rule; 11_context.py's trout_none)

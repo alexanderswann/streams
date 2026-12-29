@@ -46,7 +46,7 @@ vtcatches.rows = lambda: C
 del T._sal_ev[:], T._fish[:]
 ev = pd.concat(quiet(T._vt_catches)[0]).sort_values(["water", "year"]).reset_index(drop=True)
 assert list(zip(ev.water, ev.year, ev.lake)) == [("Alder Creek", 2024, False), ("Bear Creek", 2020, False), ("Clear Pond", 2022, True), ("Knapp Creek", 2021, False)], ev
-assert ev.trout.all() and not ev.wild_brook.any() and set(ev.kind) == {"angler catch"}        # no survey, no wild brook trout
+assert ev.trout.all() and not ev.wild_brook.any() and set(ev.kind) == {T.NOT_EXACT}        # no survey, no wild brook trout
 assert ev.geometry[0].distance(L((2500, 0), (2500.1, 0))) < 60 and ev.geometry[1].x > X + 20000 and west.contains(ev.geometry[2])
 assert ev.label[0] == "Brown trout caught 2024 (22.5 in), somewhere on this water in Westton; 2 such catches since 2019 (Vermont's Master Angler program)", ev.label[0]
 assert "(town given: Nowhere)" in ev.label[3]

@@ -52,11 +52,11 @@ z = T._dna[0]
 assert list(zip(z.species, z.year, z.water, z.how, z.comid)) == [("brook trout", 2017, "Side Branch", "survey", 3)]
 
 # on the reaches (11_context.py): the line's own, not the creek within 5 km as a point's
-import ast, difflib, functools, re, troutspecies
+import ast, difflib, finds, functools, re, troutspecies
 src = ast.parse(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts", "11_context.py")).read())
-want = {"norm", "cut_lines", "alike", "record_hits", "trout_attrs", "whole_area", "GENERIC", "SEEN", "DOC_NONE", "DNA_NONE"}
+want = {"norm", "cut_lines", "alike", "record_hits", "trout_attrs", "whole_area", "GENERIC", "SEEN", "DOC_NONE", "DNA_NONE", "NOT_EXACT"}
 body = [n for n in src.body if getattr(n, "name", None) in want or isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) in want]
-ns = dict(pd=pd, np=np, re=re, os=os, difflib=difflib, functools=functools, troutspecies=troutspecies, nhdline=nhdline, CA=False, MAP_OUT="/nowhere")
+ns = dict(pd=pd, np=np, re=re, os=os, difflib=difflib, functools=functools, troutspecies=troutspecies, nhdline=nhdline, finds=finds, troutdata=T, dna_ev=pd.DataFrame(), CA=False, MAP_OUT="/nowhere")
 exec(compile(ast.Module(body, []), "11_context", "exec"), ns)
 s = s.assign(area_km2=[2.5, 3.8, 8.5, 0.9, 880, 3.0])
 for ev, want in ((e[e.comid.notna()], ["a", "b"]), (e[e.comid.isna()], ["a", "b", "c"])):

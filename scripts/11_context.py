@@ -58,6 +58,7 @@ import landnames    # which land holdings' names the maps print: never a private
 import netfetch     # every download: timeouts, a breaker, and the last good copy when one fails (2026-11-22)
 from waternames import same_water   # when two names are one stream's
 import nhdline      # records that name an NHDPlus line and no point (2026-12-29)
+import finds        # how far a find speaks along its creek (2026-12-29)
 import patchshare   # how much of a reach's drainage lies inside a patch or catchment polygon (2026-12-02)
 
 FIRE_SINCE = 2016
@@ -865,6 +866,7 @@ if salmon_ev is not None:
 # ---- DNA tests, and surveys for a single species, that did not find it (troutdata.dna_none): for the card alone. No trout record:
 # kept out of trout_evidence and salmon_evidence, so no score, filter, map point or survey count reads one
 DNA_NONE = "DNA test, not found"
+NOT_EXACT = "angler catch, place not exact"      # (troutdata.NOT_EXACT)
 DOC_NONE = " survey, none found"    # (troutdata.DOC_NONE)
 SEEN = "fish seen (document)"        # (troutdata.DOC_SEEN: a sighting, no survey of the creek)
 dna_ev = troutdata.dna_none()
@@ -976,7 +978,7 @@ def alike(n, want):
 
 def record_hits(s, ev_):
     """Which reaches each record of ev_ counts for (trout_attrs' rules), one row a reach and record: sid, kind, year,
-    trout, label, brook. None where there is none."""
+    trout, label, brook, and e, the record's index in ev_. None where there is none."""
     s = s.reset_index(drop=True)
     named = s["name"].fillna("").map(norm)
     # The lines 03b_stitch.py laid lower along NHD's named and year-round lines (05_score.py's low_channel) take records
@@ -1000,6 +1002,8 @@ def record_hits(s, ev_):
             reach_m = 5000 if e.trout or (CA and e.kind != DNA_NONE) else 1500
             want, close = norm(e.water), (d <= reach_m) & (named != "")
             ok = {n: alike(n, want) for n in set(named[close])}
+            if ok.get(want):        # the creek itself is drawn here: no other creek with a name like it
+                ok = {want: True}
             sel = close & named.map(lambda n: ok.get(n, False))
             if not sel.any() and d[j] <= 300:   # else the nearest reach and the same creek within 1.5 km
                 sel = (d <= 1500) & (named == named[j]) if named[j] else (d.index == j)
@@ -1050,7 +1054,7 @@ def record_hits(s, ev_):
         ok_ = (~h.sid.map(nc_).fillna(False).astype(bool).to_numpy() | tn_.isna().to_numpy()
                | np.array([not by_.get((l_, e_)) or t_ in by_[(l_, e_)] for t_, l_, e_ in zip(tn_, h.line, h.e)], dtype=bool))
         h = h[ok_]
-    return h.drop(columns=["line", "e"])
+    return h.drop(columns=["line"])
 
 def trout_attrs(s, ev_=None):
     """Per reach: latest year trout were found (a survey or an iNaturalist sighting; trout_stocked, the latest year a
@@ -1068,11 +1072,24 @@ def trout_attrs(s, ev_=None):
     h = record_hits(s, ev_)
     if h is None:
         return out
-    pos, neg = h[h.trout], h[~h.trout & h.kind.str.endswith(("survey", DOC_NONE))]
+    # a find carried along the creek does not speak past a survey of the same year or later that found none (finds.py)
+    none = ~h.trout & h.kind.str.endswith(("survey", DOC_NONE))
+    past = finds.answered(s, h, ev_, none, h.trout & ~h.kind.str.contains("stocking") & h.kind.ne(NOT_EXACT))
+    dna = h.trout & h.kind.isin(troutdata.DNA_KINDS)
+    since = h[none].groupby("sid").year.max()
+    if ev_ is trout_ev and dna.any() and len(dna_ev):       # (the counts by eye that saw no trout are kept with the DNA tests)
+        eye = record_hits(s, dna_ev[dna_ev.species.eq("trout") & dna_ev.how.ne("DNA test")])
+        since = since if eye is None else pd.concat([since, eye.groupby("sid").year.max()]).groupby(level=0).max()
+    doubt = dna & (past | (h.sid.map(since) >= h.year))
+    h = h[~past | dna]
+    pos, neg = h[h.trout], h[none[h.index]]
     # the wild score's trout found: wild evidence only (a survey, a sighting), not a stocking list (the user,
     # 2026-12-02: "Stocked score only": stocking counts for the stocked score and the species list, not the wild
     # score, which takes stocked water for trout water no more). Stocking stays in trout_ev, spp_found and stock_*
-    wild_ = pos[~pos.kind.str.contains("stocking", case=False)]
+    # Nor a catch known by its water and town alone (NOT_EXACT), nor DNA where a survey that catches or counts fish found
+    # none on the same water that year or later: both stand on the card (2026-12-29; Piru Creek 2018: rainbow trout DNA in
+    # the water, no fish in the same study's nets: fish 11 -> 87)
+    wild_ = pos[~pos.kind.str.contains("stocking", case=False) & pos.kind.ne(NOT_EXACT) & ~doubt[pos.index]]
     out["trout_found"] = out.sid.map(wild_.groupby("sid").year.max())
     out["trout_stocked"] = out.sid.map(pos[pos.kind.str.contains("stocking", case=False)].groupby("sid").year.max())
     # (a document's survey with no trout is told on the card, and no score reads it: troutdata.DOC_NONE; trout_none, the latest

@@ -236,6 +236,12 @@ https://claude.ai/artifact/PZVQMWYPYHfrgHwLqEzYyk, updated at every status repor
   Files of rows somebody placed by hand join with `tools/fish_documents.py --placed FILE ...` (California's 2,197 rows from
   the dams' licence filings; run again, it replaces the rows of the sources the file names; `sure` = likely is said in `how_placed`).
   Name all the files that share a source in one command: a source's rows are replaced as a whole. A survey two files hold is kept once.
+  So is one survey told by two documents (the same creek, year, species, gear and agency within 0.3 mi, no count or the same one:
+  `fishdocs.told_once`). An account of a creek, or a survey whose year nobody gives, is a list, not a survey (`fishdocs.is_list`).
+- **A record speaks for its own water only (2026-12-29).** A find goes 3.1 mi along its creek, but stops at a survey of the same year or
+  later that found none (`finds.py`: Rock Run, Pennsylvania, has brook trout above a mine's drainage and no fish below it); DNA beside
+  nets that caught nothing, and a catch known by its town alone, are told on the card and never scored. When a reader brings a new kind of
+  record, decide which of these it is before it counts.
 - **A document's survey with no trout is shown, not scored (2026-12-29).** "any trout: no" by a method that took every fish stands on
   the card with its year and in `trout_none`; `trout_absent`, which the score reads, stays the survey programs' own until the user
   decides. "No young trout" says nothing about trout.

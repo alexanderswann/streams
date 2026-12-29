@@ -1,0 +1,75 @@
+"""How far a find of trout speaks (scripts/finds.py; 11_context.py's trout_attrs): not past a later survey that found none, DNA not
+beside a survey of fish that found none, a catch with no exact place in no score, a creek's record not on one with a name like it."""
+import ast, difflib, functools, os, re, sys
+R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts")
+sys.path.insert(0, R)
+os.environ.setdefault("AREA", "la")
+import numpy as np, pandas as pd, geopandas as gpd
+from shapely.geometry import LineString, Point
+import finds, nhdline, troutspecies, troutdata as T
+
+x0, y0 = T._area_u.representative_point().coords[0]
+def line(*p): return LineString([(x0 + x, y0 + y) for x, y in p])
+def reaches(**k): return gpd.GeoDataFrame(dict(sid=list(k), name=[v[0] for v in k.values()]), geometry=[v[1] for v in k.values()], crs=T.CRS)
+s = reaches(a=("Rock Run", line((0, 0), (1000, 0))), b=("Rock Run", line((1000, 0), (2500, 0))), c=("Rock Run", line((4000, 0), (2500, 0))),
+            t=("Mill Run", line((1000, 0), (1000, 900))), d=("Rock Run", line((4300, 0), (4900, 0))))
+def rec(x, year, trout=True, kind="PFBC survey", water="Rock Run", label=None, y=0, comid=np.nan, brook=False):
+    return dict(kind=kind, water=water, year=year, trout=trout, lake=False, wild_brook=brook, comid=comid, geometry=Point(x0 + x, y0 + y),
+                label=label or f"{kind} {year} at {x}: " + ("brook trout" if trout else "no trout found"))
+def recs(*r): return gpd.GeoDataFrame(list(r), geometry="geometry", crs=T.CRS)
+def past(*r):
+    ev = recs(*r)
+    h = pd.DataFrame([dict(sid=k, e=i, year=v.year, trout=v.trout) for i, v in ev.iterrows() for k in
+                      ("abcd" if pd.isna(v.comid) and v.water == "Rock Run" else "t" if pd.isna(v.comid) else "b")])
+    m = finds.answered(s, h, ev, ~h.trout, h.trout)
+    assert not m[~h.trout].any()
+    return "".join(h.sid[m & h.e.eq(0)])
+none = dict(trout=False)
+assert past(rec(900, 2005), rec(1200, 2005, **none)) == "bcd"               # on the next piece: it and those beyond, over a lake's gap too
+assert past(rec(900, 2005), rec(1200, 2004, **none)) == ""                  # an older one answers nothing
+assert past(rec(900, 2005), rec(3000, 2019, **none)) == "cd"
+assert past(rec(3000, 2005), rec(1200, 2019, **none)) == "ab"               # up the creek as down it
+assert past(rec(900, 2005), rec(1000, 2019, y=400, water="Mill Run", **none)) == ""          # another creek's
+assert past(rec(400, 2005), rec(800, 2005, **none)) == "bcd"                # on the find's own piece, on the way: the piece itself keeps it
+assert past(rec(400, 2005), rec(100, 2005, **none)) == ""                   # behind it
+assert past(rec(400, 2005), rec(430, 2005, **none)) == ""                   # at one place
+assert past(rec(900, 2005, comid=7), rec(1200, 2005, **none)) == ""         # a record of an NHDPlus line is carried nowhere
+assert past(rec(900, 2005), rec(1200, 2006, comid=7, **none)) == "bcd"
+assert past(rec(900, 2005), rec(4600, 2005, **none)) == "d"
+assert past(rec(4600, 2005), rec(3900, 2005, **none)) == "abc"
+
+src = ast.parse(open(f"{R}/11_context.py").read())
+want = {"norm", "cut_lines", "alike", "record_hits", "trout_attrs", "whole_area", "GENERIC", "SEEN", "DOC_NONE", "DNA_NONE", "NOT_EXACT"}
+body = [n for n in src.body if getattr(n, "name", None) in want or isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) in want]
+def attrs(reach, *r, eye=()):
+    ns = dict(pd=pd, np=np, re=re, os=os, difflib=difflib, functools=functools, troutspecies=troutspecies, nhdline=nhdline, finds=finds,
+              troutdata=T, CA=False, MAP_OUT="/nowhere", trout_ev=recs(*r), dna_ev=pd.DataFrame())
+    exec(compile(ast.Module(body, []), "11_context", "exec"), ns)
+    if eye:
+        e = recs(*eye)
+        ns["dna_ev"] = e.assign(species="trout", how="snorkel count", kind=ns["DNA_NONE"], trout=False)
+    return ns["trout_attrs"](reach).set_index("sid")
+assert (T.DOC_NONE, T.NOT_EXACT) == tuple(ast.literal_eval(n.value) for v in ("DOC_NONE", "NOT_EXACT") for n in body
+                                          if isinstance(n, ast.Assign) and n.targets[0].id == v)
+none = dict(trout=False, kind="PFBC" + T.DOC_NONE)
+t = attrs(s, rec(900, 2020, brook=True), rec(1200, 2020, **none))
+assert t.trout_found["a"] == t.brook_found["a"] == t.trout_survey["a"] == 2020 and t.trout_found[["b", "c"]].isna().all() and t.brook_found[["b", "c"]].isna().all()
+assert t.trout_ev["b"] == "PFBC survey, none found 2020 at 1200: no trout found" and not isinstance(t.spp_found["b"], str) and t.trout_none["b"] == 2020
+# DNA beside a survey of fish that found none, that year or later: both on the card, neither in the score; an older survey answers nothing
+dna = dict(kind=T.DOC_DNA, label="DNA test for rainbow trout: found, 2018 (DWR)")
+for y, found in ((2018, False), (2021, False), (2017, True)):
+    t = attrs(s, rec(900, 2018, **dna), rec(950, y, **none))
+    assert bool(t.trout_found["a"] == 2018) == found and "DNA test for rainbow trout: found, 2018" in t.trout_ev["a"] and "no trout found" in t.trout_ev["a"], (y, t)
+    assert t.spp_found["a"] == "rainbow 2018"
+t = attrs(s, rec(900, 2018, **dna), rec(950, 2018, **none), rec(100, 2016))         # another survey's find still counts
+assert t.trout_found["a"] == 2016
+t = attrs(s, rec(900, 2018, **dna), eye=[rec(950, 2019, trout=False)])               # a count by eye that saw none is a survey here too
+assert pd.isna(t.trout_found["a"]) and attrs(s, rec(900, 2018), eye=[rec(950, 2019, trout=False)]).trout_found["a"] == 2018
+# a catch with no exact place
+t = attrs(s, rec(900, 2023, kind=T.NOT_EXACT, label="Brook trout caught 2023, somewhere on this water in Goshen (Vermont's Master Angler program)"))
+assert "trout_found" not in t or t.trout_found.isna().all() and t.trout_survey.isna().all() and t.trout_ev["a"].startswith("Brook trout caught 2023")
+# a name inside a longer one: the longer one's own creek takes the record where it is drawn, the river else ("San Gabriel River")
+f = reaches(m=("Middle Fork American River", line((0, 0), (1000, 0))), n=("North Fork of Middle Fork American River", line((1000, 0), (1000, 900))))
+r = rec(1000, 2012, y=500, water="North Fork of Middle Fork American River")
+assert attrs(f, r).trout_found.dropna().index.tolist() == ["n"] and attrs(f[:1], r).trout_found.dropna().index.tolist() == ["m"]
+print("test_finds: ok")

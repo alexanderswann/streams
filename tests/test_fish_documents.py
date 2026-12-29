@@ -93,6 +93,7 @@ S = lambda m, sp=("rainbow trout", "brown trout"): fishdocs.says(m, sp)
 assert S("multi-pass electrofishing, estimate, all sizes; from fish per 100 m") == ("multi-pass electrofishing", [])
 assert S("multi-pass electrofishing, estimate of trout over 6 in only, brown and rainbow trout together (mean of two parts of the site by length: 204; 225)"
          ) == ("multi-pass electrofishing", ["trout over 6 in only", "brown and rainbow trout together"])
+assert S("electrofishing, one pass: no trout; mine drainage") == ("electrofishing", ["one pass", "mine drainage"])
 assert S("electrofishing in fall, estimate, adult trout only") == ("electrofishing in fall", ["adult trout only"])
 assert S("electrofishing of 24,300 ft on five dates, 2002 and 2003, fish caught (34 of the rainbow trout over 6 in)"
          ) == ("electrofishing of 24,300 ft on five dates", ["2002 and 2003", "fish caught"])
@@ -219,9 +220,9 @@ import subprocess, tempfile
 tool = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "fish_documents.py")
 with tempfile.TemporaryDirectory() as d:
     table({}, dict(source_id="CA-2", year="2001")).to_csv(f"{d}/t.csv", index=False)
-    table(dict(source_id="CA-9", our_sid="a:s1", our_score="80", sure="likely"), dict(source_id="CA-9", year="2011", our_sid="", our_score="", sure="yes"),
+    table(dict(source_id="CA-9", water="Other Creek", our_sid="a:s1", our_score="80", sure="likely"), dict(source_id="CA-9", water="Other Creek", year="2011", our_sid="", our_score="", sure="yes"),
           ).to_csv(f"{d}/p.csv", index=False)
-    table(dict(source_id="new:x-1", state="VT", our_sid="a:s1", our_score="80", sure="yes", map="central_vt")).to_csv(f"{d}/q.csv", index=False)
+    table(dict(source_id="new:x-1", water="Far Brook", state="VT", our_sid="a:s1", our_score="80", sure="yes", map="central_vt")).to_csv(f"{d}/q.csv", index=False)
     run = lambda *a: subprocess.run([sys.executable, tool, "--out", f"{d}/t.csv", *a], capture_output=True, text=True)
     for _ in range(2):
         r = run("--placed", f"{d}/p.csv", f"{d}/q.csv")
@@ -230,16 +231,34 @@ with tempfile.TemporaryDirectory() as d:
         assert list(j.source_id) == ["CA-1", "CA-2", "CA-9", "CA-9", "new:x-1"] and list(j.columns) == fishdocs.COLS
         assert list(j.how_placed) == ["the bridge", "the bridge", "likely: the bridge", "the bridge", "the bridge"]
     # a survey two files hold (one source, water, year and place) stays once: from the file that places it better
-    table(dict(source_id="CA-9", sure="likely", count="5"), dict(source_id="CA-9", sure="likely", species="brown trout", lat=north(3))).to_csv(f"{d}/p.csv", index=False)
-    table(dict(source_id="CA-9", sure="yes", lat=f"{at.y + 0.003:.4f}", count="6"), dict(source_id="CA-9", sure="yes", year="2013")).to_csv(f"{d}/q.csv", index=False)
+    table(dict(source_id="CA-9", water="Other Creek", sure="likely", count="5"), dict(source_id="CA-9", water="Other Creek", sure="likely", species="brown trout", lat=north(3))).to_csv(f"{d}/p.csv", index=False)
+    table(dict(source_id="CA-9", water="Other Creek", sure="yes", lat=f"{at.y + 0.003:.4f}", count="6"), dict(source_id="CA-9", water="Other Creek", sure="yes", year="2013")).to_csv(f"{d}/q.csv", index=False)
     r = run("--placed", f"{d}/p.csv", f"{d}/q.csv")
     j = real(f"{d}/t.csv")
     j = j[j.source_id == "CA-9"]
     assert r.returncode == 0 and sorted(zip(j.year, j.species, j["count"].fillna(0))) == [(2013, "rainbow trout", 0), (2019, "brown trout", 0), (2019, "rainbow trout", 6)], (r.stderr, sorted(zip(j.year, j.species, j["count"])))
-    table(dict(source_id="CA-9"), dict(source_id="CA-9", year="2011"), dict(source_id="new:x-1", state="VT")).to_csv(f"{d}/t.csv", index=False)
-    table(dict(), dict(source_id="CA-2", year="2001"), dict(source_id="CA-9"), dict(source_id="CA-9", year="2011"), dict(source_id="new:x-1", state="VT")).to_csv(f"{d}/t.csv", index=False)
+    # ... and told in words only by one file, placed by the other
+    table(dict(source_id="CA-9", water="Other Creek", lat="", lon="", landmarks="the creek", our_sid="", sure="not placed"), dict(source_id="CA-9", water="Other Creek", lat="", lon="", landmarks="the creek", species="brown trout", sure="not placed")).to_csv(f"{d}/p.csv", index=False)
+    table(dict(source_id="CA-9", water="Other Creek", sure="yes")).to_csv(f"{d}/q.csv", index=False)
+    r = run("--placed", f"{d}/p.csv", f"{d}/q.csv")
+    j = real(f"{d}/t.csv")
+    assert r.returncode == 0 and sorted(zip(j.species[j.source_id == "CA-9"], j.lat[j.source_id == "CA-9"].notna())) == [("brown trout", False), ("rainbow trout", True)], (r.stderr, j)
+    table(dict(source_id="CA-9", water="Other Creek"), dict(source_id="CA-9", water="Other Creek", year="2011"), dict(source_id="new:x-1", water="Far Brook", state="VT")).to_csv(f"{d}/t.csv", index=False)
+    table(dict(), dict(source_id="CA-2", year="2001"), dict(source_id="CA-9", water="Other Creek"), dict(source_id="CA-9", water="Other Creek", year="2011"), dict(source_id="new:x-1", water="Far Brook", state="VT")).to_csv(f"{d}/t.csv", index=False)
     table(dict(source_id="CA-cd140fcb", sure="yes")).to_csv(f"{d}/p.csv", index=False)
     assert run("--placed", f"{d}/p.csv").returncode and len(real(f"{d}/t.csv")) == 5      # (a source this tool writes from its own files)
     table(dict(source_id="CA-8", found="maybe", sure="yes")).to_csv(f"{d}/p.csv", index=False)
     assert "yes nor no" in run("--placed", f"{d}/p.csv").stderr and len(real(f"{d}/t.csv")) == 5
+# one survey told by two documents (the same water, year, species, gear and agency within 0.3 miles, no count or the same one): once, with its count
+u = table(dict(source_id="A-1", water="Buck Fork", year="1975", surveyor="U.S. Fish and Wildlife Service", method="electrofishing of 528-foot sections; kinds only, no count", count=""),
+          dict(source_id="B-1", water="Buck Fork", year="1975", surveyor="TWRA, U.S. Fish and Wildlife Service and Forest Service surveys, compiled at a university", method="electrofishing, June 20", count="12", lat=f"{at.y + 0.002:.4f}"),
+          dict(source_id="C-1", water="Buck Fork", year="1975", surveyor="U.S. Fish and Wildlife Service", method="snorkel count", count=""),
+          dict(source_id="D-1", water="Buck Fork", year="1975", surveyor="PG&E", method="electrofishing", count=""),
+          dict(source_id="E-1", water="Buck Fork", year="1975", surveyor="U.S. Fish and Wildlife Service", method="electrofishing", count="15"),
+          dict(source_id="F-1", water="Buck Fork", year="1975", surveyor="U.S. Fish and Wildlife Service", method="electrofishing", count="", lat=f"{at.y + 0.02:.4f}"),
+          dict(source_id="B-1", water="Buck Fork", year="1975", species="brook trout", surveyor="U.S. Fish and Wildlife Service", method="electrofishing", count=""))
+assert u.source_id[fishdocs.told_once(u.reset_index(drop=True))].tolist() == ["A-1"], fishdocs.told_once(u)
+assert fishdocs.is_list("the state's account by stream (2008 report), no survey date or place given") and fishdocs.is_list("brook trout water on the national park's map from its surveys of 1973-77")
+assert not fishdocs.is_list("electrofishing for brook trout genetics samples, July 1992 to June 1993; no survey date or place given")
+assert fishdocs.short("Georgia Department of Natural Resources, Wildlife Resources Division") == "GA DNR" and fishdocs.short("United States Geological Survey") == "USGS"
 print("test_fish_documents: ok")

@@ -127,6 +127,7 @@ def says(method, species):
         first, rest = first.split(": ", 1)
         more = [rest] + more
     more = [re.sub(r":\s.*\bper 100 m2?$", "", x) for x in more]
+    more = [re.sub(r": no (?:fish|trout)$", "", x) for x in more]
     own = set().union(*(troutspecies.named(x) for x in species)) if len(species) else set()
     out = [re.sub(r"^estimate of (?:the )?", "", x) for x in more if not re.fullmatch(_SAID, x) and not re.search(r"\d ?(?:m2|m|km|cm|ha)\b", x)]
     return first or "survey", [x for x in dict.fromkeys(out) if x and troutspecies.named(x) <= own]
@@ -141,9 +142,10 @@ def is_sighting(method):
 
 
 def is_list(method):
-    """Whether a row is from a list of waters and what lives in them, no survey ("the park's list of brook trout water"): a line
-    on the card with the list's year; no year of trout found, no survey."""
-    return bool(re.search(r"(?i)\b(?:check)?list of|\bknown to live\b|\bnamed for comparison\b|\bclosed to fishing\b|\bno survey\b|^present\b(?!.*\bsurvey)", str(method)))
+    """Whether a row is from a list of waters and what lives in them, no survey ("the park's list of brook trout water", a
+    biologist's account of a creek), or tells of a survey whose year nobody gives: a line on the card with the document's
+    year; no year of trout found, no survey."""
+    return bool(re.search(r"(?i)\b(?:check)?list of|\bknown to live\b|\bnamed for comparison\b|\bclosed to fishing\b|\bno survey\b(?! date or place given$)|\baccount\b|\bon the national park's map\b|\bpublished in that year\b|^present\b(?!.*\bsurvey)", str(method)))
 
 
 _MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December|Spring|Summer|Fall|Autumn|Winter"
@@ -172,16 +174,42 @@ _SHORT = [(rf"California {_DEPT}Fish and (?:Game|Wildlife)", "CDFW"), (rf"Califo
           (rf"Oregon {_DEPT}Fish and Wildlife", "ODFW"), (rf"Washington {_DEPT}Fish and Wildlife", "WDFW"),
           (rf"Idaho (?:{_DEPT})?Fish and Game", "IDFG"), (r"Wyoming Game and Fish(?: Dep(?:t\.|artment))?", "WGFD"),
           (r"Pennsylvania Fish and Boat Commission", "PFBC"), (r"North Carolina Wildlife Resources Commission", "NCWRC"),
-          (rf"Virginia {_DEPT}Game and Inland Fisheries", "Virginia DGIF"), (r"Vermont Fish and Wildlife Department", "VT Fish & Wildlife"),
+          (rf"Virginia {_DEPT}Game and Inland Fisheries", "Virginia DGIF"), (r"Vermont Fish (?:and|&) Wildlife Department", "VT Fish & Wildlife"),
           (r"(?:U\.S\. )?Fish and Wildlife Service", "USFWS"), (r"(?:U\.S\. )?Forest Service", "USFS"), (r"U\.S\. Geological Survey", "USGS"),
-          (r"(?:U\.S\. )?National Park Service", "NPS"), (r"Tennessee Valley Authority", "TVA")]
+          (r"(?:U\.S\. )?National Park Service", "NPS"), (r"Tennessee Valley Authority", "TVA"),
+          (r"Tennessee Wildlife Resources Agency", "TWRA"), (r"Susquehanna River Basin Commission", "SRBC"),
+          (rf"Pennsylvania {_DEPT}Environmental Protection", "PA DEP"), (rf"West Virginia {_DEPT}Environmental Protection", "WVDEP"),
+          (rf"West Virginia {_DEPT}Natural Resources", "WVDNR"), (rf"Georgia (?:{_DEPT}Natural Resources|DNR)", "GA DNR")]
 
 
 def short(who):
     """A surveyor's name as the card writes it: an agency by its usual letters, without the office that did the work."""
+    who = who.replace("United States ", "U.S. ")
     for name, letters in _SHORT:
         who = re.sub(rf"(?:\bthe )?\b{name}", letters, who)
-    return re.sub(r"\b(CDFW|ODFW|WDFW|USFWS|USFS|USGS|NPS), [^,;()]*\b(?:Program|Region|Center|Network|District|[Oo]ffice)$", r"\1", who)
+    return re.sub(r"\b(CDFW|ODFW|WDFW|USFWS|USFS|USGS|NPS|GA DNR), [^,;()]*\b(?:Program|Region|Center|Network|District|Division|Section|[Oo]ffice)$", r"\1", who)
+
+
+def told_once(t):
+    """The rows of t (a table as read as text) that tell again, from another document, of a survey a row beside them holds:
+    the same water, year, species and answer within 0.3 miles by the same kind of gear, an agency in both, and no count
+    or the same one. The row with the count stays; else the first. Two surveyors' rows, or two counts, are two surveys."""
+    import numpy as np
+    gear = lambda m: (re.search(r"electrofish|snorkel|sein|trap|redd|gene|DNA|list|map", m, re.I) or [""])[0].lower()
+    who = lambda s: {x for x in re.split(r"\s*(?:,|;|\band\b|\bwith\b|\bfor\b|\(|\)|\bsurveys\b|\bstudy crew\b)\s*", short(s)) if x}
+    x = t[t.lat.ne("")]
+    x = x.assign(_w=x.water.str.lower().str.replace(r"\(.*?\)", "", regex=True).str.strip(), _m=x.method.map(gear))
+    drop = []
+    for _, g in x.groupby(["_w", "year", "species", "found", "_m"]):
+        if g.source_id.nunique() < 2:
+            continue
+        kept = []
+        for i, r in sorted(g.iterrows(), key=lambda k: k[1]["count"] == ""):
+            la, lo = float(r.lat), float(r.lon)
+            again = any(q.source_id != r.source_id and r["count"] in ("", q["count"]) and who(q.surveyor) & who(r.surveyor)
+                        and np.hypot((la - float(q.lat)) * 69.1, (lo - float(q.lon)) * 69.1 * np.cos(np.radians(la))) <= 0.3 for q in kept)
+            drop.append(i) if again else kept.append(r)
+    return sorted(drop)
 
 
 def is_dna(method):

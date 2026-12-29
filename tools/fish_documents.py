@@ -318,7 +318,7 @@ def placed(paths):
 def one_set(tables):
     """The files' rows, a survey that two files hold (one source, water and year, at one place: within half a mile, or in
     the same words) kept once, from the file that places it better: placed, then likely, then in words only; the file
-    named first where they are equal. Rows of one file are never held against each other."""
+    named first where they are equal. A species told in words only goes where another file places it. Rows of one file are never held against each other."""
     import math
     import pandas as pd
     t = pd.concat([x.assign(_f=i) for i, x in enumerate(tables)], ignore_index=True)
@@ -339,6 +339,8 @@ def one_set(tables):
                 drop |= {*s.index}
             else:
                 kept.append(a)
+    for _, g in t.drop(index=sorted(drop)).groupby([t.source_id, t.water.str.lower(), t.year, t.species]):        # told in words only here, placed there
+        drop |= {i for i, a in g[g.lat.eq("")].iterrows() if (g.lat.ne("") & g._f.ne(a._f)).any()}
     if drop:
         print(f"{len(drop)} rows of surveys another file places as well or better left out")
     return t.drop(index=sorted(drop)).drop(columns=["_f", "_g"]).reset_index(drop=True)
@@ -378,6 +380,10 @@ def main():
         for c in ("count", "fish_per_mile", "year"):
             new[c] = [str(int(v)) if v != "" else "" for v in new[c]]
     t = pd.concat([old[~old.source_id.isin({*a.source, *new.source_id})], new.astype(str)], ignore_index=True)
+    again = fishdocs.told_once(t)
+    if again:
+        print(f"{len(again)} rows tell of a survey another document's row holds: left out ({', '.join(sorted(set(t.source_id[again])))})")
+        t = t.drop(index=again).reset_index(drop=True)
     why = fishdocs.problems(t)
     if why:
         raise SystemExit("\n".join(why))
