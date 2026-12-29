@@ -235,6 +235,10 @@ https://claude.ai/artifact/PZVQMWYPYHfrgHwLqEzYyk, updated at every status repor
   `tools/accessdb.py`); a source whose terms ask for permission first is held there (`HELD`) until its owners say yes.
   Files of rows somebody placed by hand join with `tools/fish_documents.py --placed FILE ...` (California's 2,197 rows from
   the dams' licence filings; run again, it replaces the rows of the sources the file names; `sure` = likely is said in `how_placed`).
+  Name all the files that share a source in one command: a source's rows are replaced as a whole. A survey two files hold is kept once.
+- **A document's survey with no trout is shown, not scored (2026-12-29).** "any trout: no" by a method that took every fish stands on
+  the card with its year and in `trout_none`; `trout_absent`, which the score reads, stays the survey programs' own until the user
+  decides. "No young trout" says nothing about trout.
 - **Say what a count counts (2026-12-29).** An estimate of the trout over 6 in is no count of all trout, and a snorkel count in one
   pool is no estimate of a creek. The card says it after the species ("trout over 6 in only"), and where one place and year has
   several methods the best speaks (`fishdocs.rank`: multi-pass estimate, one pass, snorkel, fish seen) and the others are only named.
