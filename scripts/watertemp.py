@@ -158,6 +158,7 @@ CARB_GAIN = 0.01        # ... and its refit to miss the sites by this share less
                         # noise; Lexington's 0.6 % is the gain of a term that sorts its spring runs from its warm creeks no
                         # better than chance)
 CARB_SNAP = 4           # cells around a measured site's point where its channel is looked for (bedrock.carbonate_share)
+OLD_ENDS = (1969, 1976, 1981, 1986, 1990)      # the older readings are asked for a few years at a time: the spans' last years
 MIN_SITES = 25          # fewer measured sites than this: no fit (the score falls back to the air temperature alone)
 
 
@@ -176,16 +177,22 @@ def _cached(name, fetch, days=30):
 
 def _wqp(kind, bounds, older=False):
     """The Portal's stream temperatures in the box since 1995; older: those before (read with SUMMERS on only, _sites_older)."""
-    import tempsites
+    import summerair, tempsites
     W, S, E, N = bounds
-    span = dict(startDateHi=f"12-31-{tempsites.START_YEAR - 1}") if older else dict(startDateLo="01-01-1995")
+    # (the older ones a few years at a time: asked for Lexington's 45 years at once the Portal sent nothing in 15 minutes)
+    ends = [y for y in OLD_ENDS if y < tempsites.START_YEAR - 1] + [tempsites.START_YEAR - 1]
+    spans = [dict(startDateLo=f"01-01-{a}", startDateHi=f"12-31-{b}") for a, b in zip([summerair.FIRST] + [y + 1 for y in ends], ends)] \
+        if older else [dict(startDateLo="01-01-1995")]
     def fetch(p):
         import netfetch
-        r = netfetch.fetch("GET", f"https://www.waterqualitydata.us/data/{kind}/search", tries=2, timeout=900, params=dict(
-            bBox=f"{W:.3f},{S:.3f},{E:.3f},{N:.3f}", characteristicName="Temperature, water", siteType="Stream",
-            **span, mimeType="csv", **({"dataProfile": "narrowResult"} if kind == "Result" else {})),
-            headers={"User-Agent": "stream-analysis/0.1 (personal GIS project)"})
-        open(p, "wb").write(r.content)
+        with open(p, "wb") as f:
+            for i, span in enumerate(spans):
+                got = netfetch.fetch("GET", f"https://www.waterqualitydata.us/data/{kind}/search", tries=2, timeout=900, params=dict(
+                    bBox=f"{W:.3f},{S:.3f},{E:.3f},{N:.3f}", characteristicName="Temperature, water", siteType="Stream",
+                    **span, mimeType="csv", **({"dataProfile": "narrowResult"} if kind == "Result" else {})),
+                    headers={"User-Agent": "stream-analysis/0.1 (personal GIS project)"}).content
+                got = got if i == 0 else got.partition(b"\n")[2]             # (one header)
+                f.write(got + (b"" if got.endswith(b"\n") or not got else b"\n"))
     return pd.read_csv(_cached(f"wqp_{kind.lower()}_temp{'_older' if older else ''}.csv", fetch, 365 if older else 30), low_memory=False)
 
 
@@ -430,6 +437,9 @@ def _printed(st, by="key"):
 # young lava; both with SUMMERS on
 TERMS = {"air": +1, "elev_km": -1, "log_area": +1, "lake": +1, "wet": +1, "bfi": -1, "lava": -1}
 GROUND = ("wet", "bfi", "lava")      # what a fit may read of a site's watershed beside its size, each a part the map tries
+# what a card says the estimate reads (06_map.py), a line for every term
+TERM_WORDS = {"air": "air temperature", "elev_km": "elevation", "log_area": "stream size", "lake": "how close a lake lies upstream",
+              "wet": "how flat and wet its watershed is", "bfi": "how much of its flow is groundwater", "lava": "how much of its watershed is young lava"}
 LAKE_FULL_KM2, LAKE_NONE_KM2 = 50.0, 500.0   # the lake term: a creek up to this size takes its lake share in full, a
                                              # river from this size on none of it (between: by log drainage)
 LAKE_MIN_SITES = 5      # the lake term needs this many measured sites with a lake term of 0.5 or more (10 until the
@@ -851,11 +861,25 @@ def _placed(pts):
     with np.errstate(divide="ignore", invalid="ignore"):
         far = np.abs(np.log(np.maximum(at.area.astype(float), 0.1) / np.maximum(line.astype(float), 0.1))) > np.log(siteplace.FIT)
     pts["da_km2"], pts["comid"] = at.area.astype(float), at.comid.where(~far).astype(float)
+    pts["comid"] = pts.comid.fillna(_same_line(pts.geometry, at.water, pts.da_km2, v2))
     pts["water"], pts["drawn"] = at.water, at.drawn.to_numpy(bool)
     no = at[~at.ok]
     print(f"stations on their stretch: {int(at.ok.sum()):,} ({int((at.ok & at.drawn).sum()):,} on the map's own reaches); left out {len(no) + int(copy.sum())}: "
           + "; ".join(f"{k} {v}" for k, v in [*no.why.value_counts().items(), *([("a copy standing elsewhere than its original", int(copy.sum()))] if copy.any() else [])]))
     return pts[at.ok.to_numpy(bool)].copy()
+
+
+def _same_line(points, water, km2, v2):
+    """The comid of NHDPlus's own line of the river each point stands on, where the reach has none that fits (05b_flow.py's
+    was a line far off, or none: the Yuba below Englebright Dam): the nearest within siteplace.V2_M that drains the same
+    (SAME times) and bears no other name; NaN where there is none."""
+    import shapely, siteplace
+    i, j = shapely.STRtree(v2.geometry.values).query(points.values, predicate="dwithin", distance=siteplace.V2_M)
+    t = pd.DataFrame(dict(i=i, a=np.asarray(water, object)[i], b=v2.name_.to_numpy(object)[j], c=v2.comid.to_numpy(float)[j],
+                          d=shapely.distance(points.values[i], v2.geometry.values[j]),
+                          far=np.abs(np.log(np.maximum(v2.area_.to_numpy(float)[j], 0.1) / np.maximum(np.asarray(km2, float)[i], 0.1)))))
+    t = t[(t.far <= np.log(siteplace.SAME)) & (t.a.isna() | t.b.isna() | (t.a == t.b))].sort_values("d").drop_duplicates("i").set_index("i").c
+    return pd.Series(t.reindex(range(len(points))).to_numpy(float), index=points.index)
 
 
 FOLDS = 60               # at most this many groups of creeks are left out one after the other
@@ -1031,7 +1055,7 @@ def _sites_older(newer):
     bounds, dep, last = area.to_crs(4326).total_bounds, summerair.summer(), tempsites.START_YEAR - 1
     parts = []
     try:
-        res, st = _wqp("Result", bounds, True), _wqp("Station", bounds, True).set_index("MonitoringLocationIdentifier")
+        res, st = _wqp("Result", bounds, True), _wqp("Station", bounds, True).drop_duplicates("MonitoringLocationIdentifier").set_index("MonitoringLocationIdentifier")
         res = wqprows.readings(res, fahrenheit=True, daytime=True, lo=0, hi=40)
         res = res[res.date.dt.month.isin([7, 8]) & res.date.dt.year.between(summerair.FIRST, last)]
         res = res.join(st[["MonitoringLocationName", "LatitudeMeasure", "LongitudeMeasure"]], on="MonitoringLocationIdentifier")

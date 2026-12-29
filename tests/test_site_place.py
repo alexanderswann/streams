@@ -113,6 +113,27 @@ for shift, helps in ((0.5, True), (12.0, False)):
     a_, b_, k_ = wt._older_test(nw, nw, nw, od, None, 1.0)
     assert k_ == n_ and (b_ < a_ * 0.99) == helps, (shift, a_, b_)
 wt.hidden, wt.hidden_groups = hid, grp
+# a site whose reach has no line of NHDPlus's that fits takes the river's own beside it: same drainage, no other name
+V4 = gpd.GeoDataFrame(dict(comid=[1, 2, 3, 4], name_=["Yuba River", None, "Rill", "Yuba River"], area_=[3131.0, 4.0, 2900.0, 3100.0]),
+                      geometry=[LineString([(0, y), (1000, y)]) for y in (77, 5, 20, 90)], crs=26918)
+got = wt._same_line(gpd.GeoSeries([Point(500, 0), Point(500, 0), Point(500, 5000)], index=list("abc"), crs=26918), pd.Series(["Yuba River", "Dry Creek", "Yuba River"]), [3130.0, 4.1, 3130.0], V4)
+assert got.index.tolist() == list("abc") and got.iloc[0] == 1 and got.iloc[1] == 2 and np.isnan(got.iloc[2]), got
+# the readings of before 1995 are asked for a few years at a time: the spans meet, one header, a last line without its end kept whole
+import netfetch
+asked, fetch_, cache_ = [], netfetch.fetch, wt.CACHE
+def answer(method, url, params=None, **k):
+    asked.append((params["startDateLo"], params.get("startDateHi")))
+    return type("R", (), {"content": b"MonitoringLocationIdentifier,v\nS1,%d" % len(asked)})()
+with tempfile.TemporaryDirectory() as tmp:
+    netfetch.fetch, wt.CACHE = answer, tmp
+    got = wt._wqp("Station", (-80, 37, -79, 38), True)
+    one = wt._wqp("Result", (-80, 37, -79, 38))
+    netfetch.fetch, wt.CACHE = fetch_, cache_
+a_, b_ = zip(*asked[:-1])
+assert a_[0] == "01-01-1950" and b_[-1] == "12-31-1994" and [int(x[-4:]) for x in a_[1:]] == [int(x[-4:]) + 1 for x in b_[:-1]], asked
+assert got.v.tolist() == list(range(1, len(a_) + 1)) and asked[-1] == ("01-01-1995", None) and len(one) == 1
+# a card has words for every term a fit may read
+assert set(wt.TERM_WORDS) == set(wt.TERMS) >= set(wt.GROUND) and "watertemp.TERM_WORDS[t]" in open(f"{SCR}/06_map.py").read()
 # nobody's name on a card: an organization's, or "a volunteer"
 assert wt._who("Vermont Fish and Wildlife Department") == "Vermont Fish and Wildlife Department" and wt._who("OARS") == "OARS" and wt._who(None) is None
 assert wt._who("Jane Q. Doe") == "a volunteer"

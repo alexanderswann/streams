@@ -1109,8 +1109,7 @@ def sev_label(v, src=None):
 # how this area's water-temperature estimate is made (watertemp.py), for the popups
 import watertemp
 _wt = watertemp.fit_record() or {}
-WT_FROM = " and ".join({"air": "air temperature", "elev_km": "elevation", "log_area": "stream size", "lake": "how close a lake lies upstream",
-                        "wet": "how flat and wet its watershed is"}[t] for t in _wt.get("terms", []))
+WT_FROM = " and ".join(watertemp.TERM_WORDS[t] for t in _wt.get("terms", []))
 WT_HOW = (f"estimated from {WT_FROM}" + f", ± {degf_diff(_wt.get('rmse_loo', 3))}") if _wt.get("ok") else ""
 # with watertemp.py's SUMMERS on: which summers the figure is for, how far off the estimate is where no thermometer
 # stands (its mean miss with whole creeks left out), and on a thermometer's own reach who measured, when and how often
