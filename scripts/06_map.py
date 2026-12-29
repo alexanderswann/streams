@@ -13,7 +13,7 @@ import statehydro
 from folium.plugins import MeasureControl, MousePosition, Fullscreen
 import matplotlib
 from matplotlib import colors
-from config import REGIONS, MAP_OUT, HOME, SHARED, EPSG, AREA_LABEL, AREA_TITLE, MINOR, LONG_TRAIL, LONG_TRAILS, LONG_TRAIL_NAME, AREA, AREAS, has, CRS, ROOT
+from config import REGIONS, MAP_OUT, HOME, SHARED, EPSG, AREA_LABEL, AREA_TITLE, MINOR, LONG_TRAIL, LONG_TRAILS, LONG_TRAIL_NAME, AREA, AREAS, has, CRS, ROOT, WATER_SUMMERS
 from units import ft, mi, sqmi, degf, degf_diff, imperial_text, FT_PER_M   # what the maps show is imperial (units.py)
 # Layer names and credits that depend on the area's data sources (config.py); both maps read them (window.LBL, D.lbl)
 CA = has("cdfw_trout")
@@ -41,7 +41,7 @@ LBL = dict(
             + ("CAL FIRE · " if has("cal_fire") else "NIFC fire history · ") + "NIFC WFIGS · USGS gauges &amp; debris-flow hazard · USACE CWMS · NOAA NWPS · "
             + ("CDEC · " if has("cdec") else "") + ("TNC Natural Flows" if has("tnc_flows") else "NHDPlus V2 (EROM)")
             + " · PRISM Group, Oregon State University"
-            + (" · NOAA Regional Climate Centers (ACIS) · EPA StreamCat" if os.environ.get("WATER_SUMMERS", "off") != "off" else "")
+            + (" · NOAA Regional Climate Centers (ACIS) · EPA StreamCat" if WATER_SUMMERS != "off" else "")
             + " · known falls: OSM, USGS GNIS, Wikidata and the guides named in each")
 from scoring import attach, score, written_over, SIDE_NHD, SIDE_BELOW, THIS_YEAR
 import crossbox

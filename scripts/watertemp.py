@@ -130,7 +130,7 @@ FIT = f"{SHARED}/water_temp_fit.json"
 SITES = f"{SHARED}/water_temp_sites.csv"     # this area's measured sites, for the fits of the maps it shares one with
 GROUP = [a for a in AREAS if A.get("water_temp_group") and AREAS[a].get("water_temp_group") == A["water_temp_group"]] or [AREA]
 CACHE = f"{SHARED}/cache"
-SUMMERS = os.environ.get("WATER_SUMMERS", "off")     # "off" (as published), "normal", "recent" or "recent_mark_normal" (docstring)
+from config import WATER_SUMMERS as SUMMERS     # "off" (as published), "normal", "recent" or "recent_mark_normal" (docstring)
 if SUMMERS not in ("off", "normal", "recent", "recent_mark_normal"):
     raise SystemExit(f"WATER_SUMMERS={SUMMERS!r}: off, normal, recent or recent_mark_normal")
 ON = SUMMERS != "off"
@@ -1507,17 +1507,18 @@ def near_correction(comids, km2=None, **k):
     return near_detail(comids, km2, **k)["near_c"].to_numpy(float)
 
 
-def near_detail(comids, km2=None, mark=False, sure=False):
+def near_detail(comids, km2=None, sure=False):
     """near_correction() with what it rests on: per reach, near_c (C), weight (sum of k), and the measured site that
-    weighs most in it: site, site_miss_c (what the fit misses there, C), site_km (flow distance). `mark`: for the water the
-    74 F mark reads; `sure`: only from the sites that may bring a reach over it (_may_mark)."""
+    weighs most in it: site, site_miss_c (what the fit misses there, C), site_km (flow distance). `sure`: only from
+    the sites that may bring a reach over the 74 F mark (_may_mark)."""
     comids = np.asarray(pd.to_numeric(pd.Series(comids), errors="coerce"), float) if comids is not None else np.zeros(0)
     n = len(comids)
     out = pd.DataFrame(dict(near_c=np.zeros(n), weight=np.zeros(n), site=[None] * n, site_miss_c=np.nan, site_km=np.nan))
     rec = fit_record()
     if not rec or not rec.get("ok") or not rec.get("near", {}).get("used") or not os.path.exists(NEAR) or not n:
         return out
-    warms = rec["near"].get("warms_recent" if todays(mark) else "warms", True)
+    # (the warming half's test asks what the 74 F mark would do with it: on the summers the mark reads, for the card too)
+    warms = rec["near"].get("warms_recent" if todays(mark=True) else "warms", True)
     sites = pd.read_csv(NEAR)
     if sure:
         sites = sites[sites["mark"].astype(bool)].reset_index(drop=True)

@@ -486,13 +486,11 @@ def mark_water(s, inputs, own, near):
     here = np.isfinite(pull)                 # (a logger speaks, or readings by hand that may bring it over the mark:)
     sure = own["mark"].eq(True).to_numpy() | ~own["use"].eq(True).to_numpy()
     comid, big = s["comid"] if "comid" in s else None, inputs[2]
-    if comid is not None and watertemp.todays() != watertemp.todays(mark=True):
-        near = np.where(here, 0.0, watertemp.near_correction(comid, big, mark=True))
     out = guess + np.where(here, pull, near)
     by_hand = np.zeros(len(s), bool)
     j = np.flatnonzero(out * 9 / 5 + 32 >= WARM_GATE_F)
     if len(j):
-        only = watertemp.near_correction(comid.iloc[j], np.asarray(big, float)[j], mark=True, sure=True) if comid is not None else 0.0
+        only = watertemp.near_correction(comid.iloc[j], np.asarray(big, float)[j], sure=True) if comid is not None else 0.0
         out[j] = np.minimum(out[j], guess[j] + np.where((here & sure)[j], pull[j], only))
         by_hand[j] = out[j] * 9 / 5 + 32 < WARM_GATE_F
     return out, by_hand

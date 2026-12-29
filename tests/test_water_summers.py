@@ -300,7 +300,7 @@ own_ = pd.DataFrame(dict(c=[np.nan] * 3 + [c74 + 1, c74 + 1] + [np.nan] * 5, rel
                          mark=[None] * 3 + [True, False] + [None] * 5, logger_miss=np.nan, logger_rel=np.nan))
 keep_, brook_ = (wt.estimate, wt.near_correction, scoring.brook_water), np.arange(10) == 7
 wt.estimate = lambda *a_, mark=False: base + (shift if wt.todays(mark) else 0)
-wt.near_correction = lambda c_, km2=None, mark=False, sure=False: (near_sure if sure else near_all)[np.asarray(c_)]
+wt.near_correction = lambda c_, km2=None, sure=False: (near_sure if sure else near_all)[np.asarray(c_)]
 wt.recent_shift = lambda rec=None, measured=False, mark=False: shift if wt.todays(mark) else 0.0
 scoring.brook_water = lambda s_: brook_
 none = pd.Series("", index=r_.index)
