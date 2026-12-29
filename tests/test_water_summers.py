@@ -103,10 +103,10 @@ def sites(wet_c, weather, tilt=False, sd=0.6):
 wt.hidden_groups = lambda d_: (np.arange(len(d_)) % 40, np.arange(len(d_)) % 17)
 hot = sites(0.0, 1.0, tilt=True)                           # the big rivers happened to be read on hot days
 parts, log = wt._choose(hot, hot)
-assert parts == dict(own_air=True, more=False, wet=False), (parts, log)
+assert parts == dict(own_air=True, level=False, more=False, wet=False), (parts, log)
 flat = sites(1.5, 0.0)
 parts, log = wt._choose(flat, flat)
-assert parts == dict(own_air=False, more=False, wet=True) and [r_[0] for r_ in log] == ["own_air", "more", "wet"]
+assert parts == dict(own_air=False, level=False, more=False, wet=True) and [r_[0] for r_ in log] == list(wt.PARTS)
 extra = sites(0.0, 0.0)                                    # 12 sites on creeks of one size, which can't show what size does,
 la = np.log10(extra.da_km2)                                # and three far bigger ones, which only the new readings explain
 few_ = pd.concat([extra[la.between(0.4, 0.8)].iloc[:12], extra[la > 2.7].iloc[:3]])
@@ -123,7 +123,8 @@ warm["yrs"] = [f"2014:62:{q:.2f} 2015:62:{q:.2f} 2016:62:{q:.2f}" for q in warm.
 wt._sites_on = lambda more: warm
 wt.SLOPE = (0.8, 5, 50, 0.8)
 rec, used, _ = wt._fit_on()
-assert not rec["summers"]["own_air"] and abs(rec["summers"]["read_air"] - 1.0) < 0.01
+su = rec["summers"]
+assert su["own_air"] and abs(su["read_air"] - 1.0) < 0.01 and su["offset"] == 0           # (1 C too warm everywhere: a gain of the first part)
 wt._fit = None
 at = lambda: float(wt.estimate(np.array([20.0]), np.array([100.0]), np.array([10.0]), np.array([0.0]))[0])
 normal = at()
@@ -134,6 +135,17 @@ wt.SUMMERS, wt.ON, wt._fit = "off", False, None
 assert fails(wt.fit_record, SystemExit)                      # a fit of the other setting is not read
 assert wt.recent_shift(rec) == 0.0
 wt.SUMMERS, wt.ON, wt._fit = "normal", True, None
+# without either part the fit stays on its readings' level, and today's summers add only what those lacked
+wt._choose = lambda few, all_: (dict.fromkeys(wt.PARTS, False), [])
+rec, used, _ = wt._fit_on()
+assert abs(rec["summers"]["offset"] - 1.0) < 0.01
+wt._fit = None
+plain = at()
+assert abs(plain - normal - 1.0) < 0.05
+wt.SUMMERS = "recent"
+assert abs(at() - plain - (0.8 * summerair.recent() - 1.0)) < 0.01
+assert abs(wt.recent_shift(measured=True) - 0.8 * summerair.recent()) < 0.01        # a thermometer's reading is put on the normal
+wt.SUMMERS, wt._fit = "normal", None
 
 # ---- wetness: kept once a map, NaN where there is none
 import sqlite3

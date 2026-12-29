@@ -85,24 +85,26 @@ water is cold enough already that hardly a score moves); not to Lexington (-0.8 
 1.765 C, under CARB_GAIN: its limestone valleys hold both spring runs and warm farm creeks), central Vermont (+4.0 C:
 its farm valleys run warmer), north Georgia (+0.3 C), LA or NE Connecticut (no limestone sites).
 Which summers the map means (2026-12-29; the switch SUMMERS, "off" until the owner decides). Off, everything is as above:
-the fit stands for the summers its readings happen to come from. On, it stands for a stated summer, a normal one of
-1991-2020 ("normal") or one of the last ten ("recent"), and four parts are tried, each used on a map only where
-thermometers it never saw gain 1 % or more by it (_choose, _near_test: the same test on every map; the first three with
-whole creeks left out and with 25-mile squares left out, and both must gain; near_air at sites with another one near,
-on_site at sites with other summers).
+the fit stands for the summers its readings happen to come from. On, it stands for a normal summer of 1991-2020 ("normal")
+or one of the last ten ("recent"), and six parts are tried, each used on a map only where thermometers it never saw gain
+1 % or more by it (_choose, _near_test, _own_test: the same test on every map; the first four with whole creeks left out
+and with 25-mile squares left out, and both must gain; near_air at sites with another one near, on_site at sites with
+other summers).
   own_air   the fit reads each site's temperature in a normal summer (`wn`), not the readings as they are. A single
             reading is put on a normal summer's middle of the day: less AIR_DAY per C its last three days' air lay above
             the normal, less HOUR_C per hour past MID_HOUR. A logger's summers are put on the normal by how far their
-            July-August air lay from it (summerair.py) times the map's slope (summer_slope). Without the part only the
-            sites' mean is put on the normal (_level).
+            July-August air lay from it (summerair.py) times the map's slope (summer_slope)
+  level     without own_air: only the fit as a whole is moved by what its readings lay above the normal on average
+            (-0.4 to +0.5 F a map: `read_air`)
   more      readings the fit never saw: USGS thermometers without a daily mean, USGS's hand temperatures since March 2024
             (tempsites.usgs_more, usgs_hand)
   wet       the wetness index of the site's watershed (EPA StreamCat, wetness()): flat wet ground runs warmer
   near_air  the misses at measured sites that correct the reaches near them, taken from `wn` too
   on_site   the reach a thermometer stands on takes what it measured (as well as it is known, `rel`), where a logger stood
             for a summer or readings were taken in two or more (measured_on); held to summers the guess hadn't seen
-"recent" adds the slope times what the last ten summers' air lay above the normal (recent_shift): one figure a map. One fit
-file serves both.
+"recent" adds the slope times what the last ten summers' air lay above the normal, less what the readings' own summers
+already lay above it where neither own_air nor level took that off (recent_shift): one figure a map. One fit file serves
+both.
 
 Left out of a fit: sites with a median above GEOTHERMAL_C (hot-spring creeks: Warm Creek in San Bernardino reads
 32-37 C), and sites far off the first fit (OUTLIER_MADS; e.g. two Connecticut logger records reading 9-10 C in
@@ -765,7 +767,7 @@ def hidden_groups(d):
 
 def _level(rec, used, wn):
     """C the readings of the fit's sites lie above what they would read in a normal summer, on average, taken off the fit
-    (its intercept): it stands for a normal summer whichever parts the map took. 0 with the own-air part."""
+    (its intercept)."""
     c = float(np.average(used.w - wn.loc[used.index], weights=used.wt))
     for k in ("intercept", "mean_sites"):
         if k in rec:
@@ -774,7 +776,8 @@ def _level(rec, used, wn):
 
 
 def hidden(d, group, wn):
-    """The fit's guess at every site of d from the sites of other groups only (the fit alone: no neighbours' misses)."""
+    """The fit's guess at every site of d from the sites of other groups only (the fit alone: no neighbours' misses); wn:
+    the sites' normal summers for the level part, None without it."""
     out = np.full(len(d), np.nan)
     for g in np.unique(group):
         te = group == g
@@ -782,7 +785,8 @@ def hidden(d, group, wn):
         if not rec["ok"]:
             out[te] = rec["mean_sites"]
             continue
-        _level(rec, used, wn)
+        if wn is not None:
+            _level(rec, used, wn)
         rec.update(_carb_credit(rec, used))
         if "wet" in d:
             rec["summers"] = dict(wet_mid=float(d.wet.median()))
@@ -791,11 +795,12 @@ def hidden(d, group, wn):
     return out
 
 
+PARTS = ("own_air", "level", "more", "wet")
 SITE_COLS = ["w", "n", "name", "lat", "lon", "air", "elev", "da_km2", "lake", "carb", "sigma_w2", "area", "source", "comid"]
 
 
 def _choose(few, all_):
-    """Which of the three parts this map takes (module docstring), one after the other: own air, more, wet. few / all_:
+    """Which parts the fit takes on this map (module docstring), one after the other: PARTS. few / all_:
     its sites without and with the readings only read now. Every fit is held to one yardstick, what each site would read at
     the middle of the day in a normal summer (`wn`), at the same sites, those of `few` the plain fit keeps, weighed as it
     weighs them. (Held to the readings as taken, with each site's own days' air given back to the own-air fit alone, that
@@ -812,13 +817,13 @@ def _choose(few, all_):
         x = _with_parts(d, parts)
         out = []
         for g in groups:
-            p = pd.Series(hidden(x, g[[at[i] for i in d.index]], d.wn), index=d.index).loc[judge].to_numpy(float)
+            p = pd.Series(hidden(x, g[[at[i] for i in d.index]], d.wn if parts["level"] else None), index=d.index).loc[judge].to_numpy(float)
             out.append(float(np.sqrt(np.average((truth - p) ** 2, weights=wt))))
         return out
-    parts = dict(own_air=False, more=False, wet=False)
+    parts = dict.fromkeys(PARTS, False)
     now, log = error(parts), []
-    for k in parts:
-        if k == "wet" and "wet" not in all_:
+    for k in PARTS:
+        if (k == "wet" and "wet" not in all_) or (k == "level" and parts["own_air"]):
             continue
         new = error({**parts, k: True})
         take = all(b <= a * (1 - PART_GAIN) for a, b in zip(now, new))
@@ -859,23 +864,28 @@ def _fit_on(write=True):
     d = _with_parts(all_ if parts["more"] else few, parts)
     rec, used, left = _fit_sites(d)
     base = (all_ if parts["more"] else few).loc[used.index]
-    level = _level(rec, used, base.wn)
+    above = float(np.average(base.w - base.wn, weights=used.wt))        # what the readings lay above a normal summer ...
+    level = _level(rec, used, base.wn) if parts["level"] else 0.0
+    offset = 0.0 if parts["own_air"] or parts["level"] else above         # ... and what the fit still does
     rec["summers"] = dict(**parts, slope=round(SLOPE[0], 3), slope_from=[SLOPE[1], SLOPE[2], round(SLOPE[3], 3) if np.isfinite(SLOPE[3]) else None],
                           recent_air=round(summerair.recent(), 3), recent_years=[summerair.recent_years()[0], summerair.recent_years()[-1]],
-                          read_air=round(float(np.average(base.w - base.wn, weights=used.wt)), 3), test_f=log, **({"wet_mid": round(float(d.wet.median()), 3)} if parts["wet"] else {}))
+                          read_air=round(above, 3), offset=round(offset, 3), test_f=log,
+                          **({"wet_mid": round(float(d.wet.median()), 3)} if parts["wet"] else {}))
     rec.update(_carb_credit(rec, used))
-    # the misses at measured sites nearby: from the readings as taken, or from what each site would read in a normal summer
-    raw = base.w - rec["summers"]["read_air"]
-    a, b = (_near_test(rec, used, False, o, base.wn, level).get("near") for o in (raw, base.wn))
+    # the misses at measured sites nearby: from the readings as taken, or from what each site would read in a normal
+    # summer, both on the fit's own level
+    raw, norm = base.w - above + offset, base.wn + offset
+    a, b = (_near_test(rec, used, False, o, norm, level).get("near") for o in (raw, norm))
     if a:
         take = b["rmse_loo"][1] <= a["rmse_loo"][1] * (1 - PART_GAIN)
         log.append(["near_air", round(a["rmse_loo"][1] * 1.8, 2), round(b["rmse_loo"][1] * 1.8, 2), bool(take)])
         rec["summers"]["near_air"] = bool(take)
-        rec.update(_near_test(rec, used, write, base.wn if take else raw, base.wn, level))
+        rec.update(_near_test(rec, used, write, norm if take else raw, norm, level))
     read = all_ if parts["more"] else few
-    rec["summers"]["hidden_f"] = _hidden_error(d, read)
+    wn = read.wn if parts["level"] else None
+    rec["summers"]["hidden_f"] = _hidden_error(d, read, wn)
     own = _own_sites(all_, used)      # (a thermometer's own reach reads it whether or not the fit does)
-    half, full, sites = _own_test(d, read, own)
+    half, full, sites = _own_test(d, read, own, wn)
     if sites:
         take = full <= half * (1 - PART_GAIN)
         log.append(["on_site", round(half * 1.8, 2), round(full * 1.8, 2), bool(take)])
@@ -888,12 +898,12 @@ def _fit_on(write=True):
     return rec, used, left
 
 
-def _hidden_error(d, read):
+def _hidden_error(d, read, wn):
     """The typical error at a creek without a thermometer (F), for the cards: whole creeks left out, the fit's guess (no
     neighbours' misses) against what the sites would read in a normal summer (read.wn), all of them, also those the fit
     leaves out as odd: [mean size of the miss, root mean square, sites]."""
     k = np.isfinite(d.da_km2.to_numpy(float))
-    e = (read.wn.loc[d.index].to_numpy(float) - hidden(d, hidden_groups(read)[0], read.wn))[k] * 1.8
+    e = (read.wn.loc[d.index].to_numpy(float) - hidden(d, hidden_groups(read)[0], wn))[k] * 1.8
     return [round(float(np.mean(np.abs(e))), 2), round(float(np.sqrt(np.mean(e ** 2))), 2), int(len(e))]
 
 
@@ -956,14 +966,14 @@ def _own_sites(d, used):
     return pd.DataFrame(rows, columns=["name", "lat", "lon", "da_km2", "c", "rel", "n", "summers", "y0", "y1", "by", "logger", "use"])
 
 
-def _own_test(d, read, own):
+def _own_test(d, read, own, wn):
     """Does a thermometer's own reach do better on what it measured (weight rel) than on the fit pulled part of the way
     (rel / (NEAR_K0 + rel), as the near-site correction does)? Each summer of a site is held to a guess from its other
     summers and the fit without its creek. -> (error of the pull, error of the measured value, sites), each site
     counting once; C, mean miss."""
     import summerair, tempsites
     dep, out = summerair.summer(), []
-    guess = pd.Series(hidden(d, hidden_groups(read)[0], read.wn), index=d.index)
+    guess = pd.Series(hidden(d, hidden_groups(read)[0], wn), index=d.index)
     noise = float(read.sigma_n2.iloc[0])
     tau2 = float(np.median(own.rel * noise / own.n / (1 - own.rel).clip(lower=1e-6))) if len(own) else 0.1
     for i in d.index:
@@ -1016,7 +1026,7 @@ def measured_on(s, km2):
                 best = (round(off, 1), far), j
         if best and best[1] not in seen:
             seen.add(best[1])
-            out.loc[best[1]] = [r.c + recent_shift(rec), r.rel, bool(r.use) and use_all, r.n, r.summers, r.y0, r.y1, r.by, bool(r.logger)]
+            out.loc[best[1]] = [r.c + recent_shift(rec, measured=True), r.rel, bool(r.use) and use_all, r.n, r.summers, r.y0, r.y1, r.by, bool(r.logger)]
     return out.set_axis(s.index)
 
 
@@ -1103,11 +1113,12 @@ def estimate(air_aug, elev_m, area_km2=None, lake=None, carb=None, wet=None):
     return _estimate(rec, air_aug, elev_m, area_km2, lake, carb, wet) + recent_shift(rec)
 
 
-def recent_shift(rec=None):
-    """C added to the estimate of a normal summer (1991-2020) for today's summers: the map's slope x how far the last ten
-    summers' July-August air lay above the normal; 0 unless SUMMERS is "recent"."""
+def recent_shift(rec=None, measured=False):
+    """C added for today's summers: the map's slope x how far the last ten summers' July-August air lay above the
+    1991-2020 normal; 0 unless SUMMERS is "recent". On the fit's estimate less what that lies above a normal summer
+    already (`offset`); `measured`: on what a thermometer would read in a normal summer."""
     s = ((fit_record() if rec is None else rec) or {}).get("summers")
-    return s["slope"] * s["recent_air"] if SUMMERS == "recent" and s else 0.0
+    return s["slope"] * s["recent_air"] - (0.0 if measured else s["offset"]) if SUMMERS == "recent" and s else 0.0
 
 
 def reads_wet():
@@ -1311,7 +1322,7 @@ def _near_test(rec, used, write=True, obs=None, truth=None, level=0.0):
     after = float(np.sqrt(np.sum(w * (true - loo - corr) ** 2) / np.sum(w)))
     more = {}
     if ON:                             # the same question on the map of today's summers: every site and guess that much warmer
-        s_ = rec["summers"]["slope"] * rec["summers"]["recent_air"]
+        s_ = rec["summers"]["slope"] * rec["summers"]["recent_air"] - rec["summers"]["offset"]
         g_ = lambda c_: int(((true + s_ < gate) & (loo + s_ + c_ >= gate)).sum())
         more["warms_recent"] = bool(g_(_near_rule(corr if warm else with_warm, weight, True)) <= g_(0.0))
     if write:
@@ -1410,7 +1421,7 @@ if __name__ == "__main__":
               f"{', '.join(map(str, v[len(v) // 2:]))}: {'taken' if ok else 'left out'}" for k, *v, ok in su["test_f"]))
         print(f"  a hidden creek is off by {su['hidden_f'][0]} F on average ({su['hidden_f'][2]} sites); water +{su['slope']} per degree of a "
               f"summer's air; the summers of {su['recent_years'][0]}-{su['recent_years'][1]}: air {su['recent_air'] * 1.8:+.2f} F, water "
-              f"{su['slope'] * su['recent_air'] * 1.8:+.2f} F")
+              f"{su['slope'] * su['recent_air'] * 1.8:+.2f} F ({(su['slope'] * su['recent_air'] - su['offset']) * 1.8:+.2f} F on this fit)")
     print("  sites by source: " + ", ".join(f"{k} {v}" for k, v in d["source"].value_counts().items()))
     print("  left out (over 30 C, or far off the first fit):", ", ".join(f"{n} ({w:.1f} C)" for n, w in zip(left.name, left.w)) or "none")
     print(f"  written to {FIT}")
