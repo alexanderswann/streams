@@ -121,6 +121,10 @@ def net_rows(d_):
 _lo = [left_out(d_) for d_ in dirs if os.path.exists(f"{d_}/buried_reaches.gpkg")]
 _read = chemistry.attach(channels.attach(soils.attach(bedrock.attach(attach(s_ll.drop(columns="fish_score"), "sid", dirs, "streams"),
                                                                      dirs), dirs), dirs), dirs)
+# (the depth in the score goes by the low flow the cards show, handflow.py's; cardflow.py's figures below dams come later)
+import handflow
+_read["low_cfs"] = pd.to_numeric(_read.dry_cfs, errors="coerce") if "dry_cfs" in _read else np.nan
+_read["low_cfs"] = pd.to_numeric(handflow.on_cards(_read, f"{SHARED}/flow").low_cfs, errors="coerce")
 s_ll = score(_read, left_out=pd.concat(_lo, ignore_index=True) if _lo else None)
 # what was read at a reach may not be lost under a column of the score's own (scoring.attach(): the fishing closures were)
 _lost = written_over(_read, s_ll)

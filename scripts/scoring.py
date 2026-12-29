@@ -892,7 +892,10 @@ def score(s, left_out=None):
     cool = np.clip((WATER_ZERO - wt) / (WATER_ZERO - WATER_FULL), 0, 1).fillna(no_est)
     cool = np.where(tw.ne("") & np.isnan(tail_c), 1.0, cool)
     # (a second outlet on its creek's water, and one capped by the line below, by that line's flow, as its water above)
-    cfs = num(s, "dry_cfs").to_numpy(float).copy()
+    # (the low flow the cards show, where the map step hands it over: the model's, corrected by what USGS measured,
+    # handflow.py; the flow model's own elsewhere. Only the depth reads it: the class goes on by dry_cfs)
+    low = num(s, "low_cfs") if "low_cfs" in s else pd.Series(np.nan, index=s.index)
+    cfs = low.where(low.notna(), num(s, "dry_cfs")).to_numpy(float).copy()
     cfs[sec] = cfs[of_]
     cfs[cap_] = cfs[below_]
     deep = deep_cover(cfs, cool)
