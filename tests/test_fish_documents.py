@@ -99,6 +99,10 @@ assert S("electrofishing of 24,300 ft on five dates, 2002 and 2003, fish caught 
 # (the species filter reads the kinds a label names: a kind the survey did not find is not named)
 assert S("snorkel count, all sizes (55 trout a mile over 6 in); from trout per 100 m; steelhead and rainbow trout not told apart") == ("snorkel count", [])
 assert S("snorkel count, brown, rainbow and brook trout together") == ("snorkel count", []) and S("") == ("survey", [])
+assert S("nets, traps and electrofishing, 3-7 June, all fish caught") == ("nets, traps and electrofishing", ["3-7 June"])
+assert S("hook and line, backpack electrofishing") == ("hook and line, backpack electrofishing", []) and S("snorkel count, checked by electrofishing") == ("snorkel count", ["checked by electrofishing"])
+assert S("backpack and barge electrofishing, one pass, all species") == ("backpack and barge electrofishing", ["one pass"])
+assert fishdocs.rank("mark-recapture in January, all trout") == 1 and fishdocs.rank("snorkel estimate checked by electrofishing") == 1
 assert S("creel (anglers' catch, estimated from interviews)") == ("creel", [])
 
 # two methods at one place in one year: the better evidence speaks, the others are named, with the trout only they found
@@ -136,6 +140,23 @@ assert [(k, tr) for e in T._documents([]) for k, tr in zip(e.kind, e.trout)] == 
 rows = table(dict(lat=f"{at.y + 8:.4f}"))
 assert not T._documents([])
 
+# "none" is a survey with no trout only where every fish was taken; a count by eye that saw none is a line on the card
+for how, want in (("backpack electrofishing", True), ("one seine or electrofishing sample of all species", True), ("fish surveys by Georgia Power, 1988-1991", True),
+                  ("fish community sample, all species", True), ("rotenone", True), ("electrofishing in the shallow units and snorkeling in the pools", True),
+                  ("snorkel count of all fish; an otter was hunting in the site", False), ("seen from the bank", False), ("smolt trap", False),
+                  ("hook and line", False), ("adults worked out from 18 redds counted", False), ("fish caught for tagging", False), ("", False), ("DNA", False)):
+    assert fishdocs.every_fish(how) == want, how
+T._dna.clear()
+rows = table(dict(species="any trout", found="no", year="2016", method="snorkel count in one pool, mean of the passes"),
+             dict(species="any trout", found="no", year="2017", method="snorkel count"), dict(species="any trout", found="no", year="2017", method="electrofishing"),
+             dict(species="any trout", found="no", year="2018", method="snorkel count"), dict(year="2018", method="electrofishing"))
+got = pd.concat(T._documents([]))
+assert set(zip(got.year, got.trout)) == {(2017, False), (2018, True)}
+d_ = pd.concat(T._dna)
+assert list(zip(d_.species, d_.year, d_.how)) == [("trout", 2016, "snorkel count in one pool")]
+assert T.dna_words([("trout", 2016, "snorkel count in one pool")], None) == "Snorkel count in one pool for trout: not found, 2016"
+assert T.dna_words([("trout", 2016, "snorkel count")], "brown 2018") is None and T.dna_words([("trout", 2016, "snorkel count")], "brown 2012")
+
 # files of placed rows (tools/fish_documents.py --placed): the helper's own columns go, "likely" is said, run again it replaces its rows
 import subprocess, tempfile
 tool = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "fish_documents.py")
@@ -151,6 +172,15 @@ with tempfile.TemporaryDirectory() as d:
         j = real(f"{d}/t.csv")
         assert list(j.source_id) == ["CA-1", "CA-2", "CA-9", "CA-9", "new:x-1"] and list(j.columns) == fishdocs.COLS
         assert list(j.how_placed) == ["the bridge", "the bridge", "likely: the bridge", "the bridge", "the bridge"]
+    # a survey two files hold (one source, water, year and place) stays once: from the file that places it better
+    table(dict(source_id="CA-9", sure="likely", count="5"), dict(source_id="CA-9", sure="likely", species="brown trout", lat=north(3))).to_csv(f"{d}/p.csv", index=False)
+    table(dict(source_id="CA-9", sure="yes", lat=f"{at.y + 0.003:.4f}", count="6"), dict(source_id="CA-9", sure="yes", year="2013")).to_csv(f"{d}/q.csv", index=False)
+    r = run("--placed", f"{d}/p.csv", f"{d}/q.csv")
+    j = real(f"{d}/t.csv")
+    j = j[j.source_id == "CA-9"]
+    assert r.returncode == 0 and sorted(zip(j.year, j.species, j["count"].fillna(0))) == [(2013, "rainbow trout", 0), (2019, "brown trout", 0), (2019, "rainbow trout", 6)], (r.stderr, sorted(zip(j.year, j.species, j["count"])))
+    table(dict(source_id="CA-9"), dict(source_id="CA-9", year="2011"), dict(source_id="new:x-1", state="VT")).to_csv(f"{d}/t.csv", index=False)
+    table(dict(), dict(source_id="CA-2", year="2001"), dict(source_id="CA-9"), dict(source_id="CA-9", year="2011"), dict(source_id="new:x-1", state="VT")).to_csv(f"{d}/t.csv", index=False)
     table(dict(source_id="CA-cd140fcb", sure="yes")).to_csv(f"{d}/p.csv", index=False)
     assert run("--placed", f"{d}/p.csv").returncode and len(real(f"{d}/t.csv")) == 5      # (a source this tool writes from its own files)
     table(dict(source_id="CA-8", found="maybe", sure="yes")).to_csv(f"{d}/p.csv", index=False)

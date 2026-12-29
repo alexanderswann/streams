@@ -12,7 +12,8 @@ landmarks.
 
 --placed joins files of rows already taken out of documents and set on their creeks: the table's columns, and the
 placing's own, which are not kept (our_sid, our_score, map: the piece of our map; sure: "likely" is said in how_placed).
-The rows of the sources a file names are replaced, so a file joined again after a correction leaves nothing old behind.
+The rows of the sources a file names are replaced, so a file joined again after a correction leaves nothing old behind;
+files that share a source are therefore named together, and a survey two of them hold stays once (one_set).
 """
 import argparse
 import collections
@@ -310,7 +311,36 @@ def placed(paths):
                 raise SystemExit(f"{p}: sure is {bad} on placed rows (yes or likely)")
             t["how_placed"] = t.how_placed.where(~(t.sure.eq("likely") & t.lat.ne("") & ~t.how_placed.str.startswith("likely")), "likely: " + t.how_placed)
         out.append(t[fishdocs.COLS])
-    return pd.concat(out, ignore_index=True)
+    return one_set(out)
+
+
+def one_set(tables):
+    """The files' rows, a survey that two files hold (one source, water and year, at one place: within half a mile, or in
+    the same words) kept once, from the file that places it better: placed, then likely, then in words only; the file
+    named first where they are equal. Rows of one file are never held against each other."""
+    import math
+    import pandas as pd
+    t = pd.concat([x.assign(_f=i) for i, x in enumerate(tables)], ignore_index=True)
+    t["_g"] = t.lat.eq("") * 1 + t.how_placed.str.startswith("likely") * 1 + t.lat.eq("") * 1        # 0 placed, 1 likely, 2 in words
+    def near(a, b):
+        if a.lat and b.lat:
+            la, lo, la2, lo2 = map(float, (a.lat, a.lon, b.lat, b.lon))
+            return math.hypot((la - la2) * 111.2, (lo - lo2) * 111.2 * math.cos(math.radians(la))) <= 0.8
+        return bool(a.landmarks) and a.landmarks.lower() == b.landmarks.lower()
+    drop = set()
+    for _, g in t.groupby([t.source_id, t.water.str.lower(), t.year]):
+        if g._f.nunique() < 2:
+            continue
+        kept = []
+        for (f, *_), s in sorted(g.groupby(["_f", "lat", "lon", "landmarks"]), key=lambda k: (k[1]._g.iat[0], k[0][0])):
+            a = s.iloc[0]
+            if any(b._f != f and near(a, b) for b in kept):
+                drop |= {*s.index}
+            else:
+                kept.append(a)
+    if drop:
+        print(f"{len(drop)} rows of surveys another file places as well or better left out")
+    return t.drop(index=sorted(drop)).drop(columns=["_f", "_g"]).reset_index(drop=True)
 
 
 def main():

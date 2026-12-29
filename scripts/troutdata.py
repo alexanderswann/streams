@@ -2919,8 +2919,8 @@ def _edna():
 
 
 def dna_none():
-    """The tests and surveys for one species that did not find it (_edna's code 2; _documents): species, year, water, agency, how
-    ("DNA test" or "survey"), geometry, one row a sample, streams only, in the area's CRS; possibly empty. For the card
+    """The tests and surveys for one species that did not find it (_edna's code 2; _documents), and the counts by eye that
+    saw no trout: species ("trout"), year, water, agency, how ("DNA test", "survey", "snorkel count"), geometry, one row a sample, streams only, in the area's CRS; possibly empty. For the card
     alone (dna_words): each speaks for one species, so it is no trout record of any kind, and no score reads it."""
     _load()
     d = [x for x in _dna if len(x)]
@@ -2936,8 +2936,8 @@ def dna_words(tests, spp_found):
     one named with no year counts). None where nothing is left."""
     have = {m.group(1): int(m.group(2) or 9999) for m in re.finditer(r"([a-z]+)(?: (\d{4}))?", spp_found if isinstance(spp_found, str) else "")}
     last = {}
-    for sp, y, how in tests:
-        if not any(have.get(k, 0) >= y for k in troutspecies.named(sp)):
+    for sp, y, how in tests:            # ("trout": a count by eye that saw none; any kind found since answers it)
+        if not any(have.get(k, 0) >= y for k in (have if sp == "trout" else troutspecies.named(sp))):
             last[sp] = max((int(y), how), last.get(sp, (0, "")))
     lines = {}
     for sp, k in last.items():
@@ -6527,9 +6527,17 @@ def _documents(unplaced):
             q = q.loc[r.index]
             add(q, [f"stocking (fish in a {w} survey)" if s_ else f"{w} survey" for w, s_ in zip(r.who, r.stk)], True, list(r.label), brook=r.brook.values, to=to)
     # a survey of every fish that found no trout at its site: only where no row of it found one
-    none = no[no["any"] & ~no.dna].drop_duplicates([*place, "year"])
+    none = no[no["any"] & ~no.dna]
     got = trout[~trout.dna].set_index([*place, "year"]).index
     none = none[~none.set_index([*place, "year"]).index.isin(got)]
+    # (a count by eye or a trap that saw none did not take every fish: the card's line alone)
+    all_ = none.method.map(fishdocs.every_fish).astype(bool)
+    by_eye = none[~all_ & ~none.set_index([*place, "year"]).index.isin(none[all_].set_index([*place, "year"]).index)].drop_duplicates([*place, "year"])
+    if len(by_eye):
+        _dna.append(gpd.GeoDataFrame(dict(species="trout", year=by_eye.year.values, water=by_eye.water.values, agency=by_eye.surveyor.values,
+                                          how=[fishdocs.says(m, ())[0] for m in by_eye.method], lake=by_eye.water.map(lake_name).values),
+                                     geometry=by_eye.geometry.values, crs=CRS))
+    none = none[all_].drop_duplicates([*place, "year"])
     if len(none):
         none = none.sort_values("year", kind="stable").groupby(place).tail(1).sort_index()
         add(none, [f"{w} survey" for w in none.surveyor], False,
