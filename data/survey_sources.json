@@ -1251,7 +1251,8 @@
   "records_in_maps": null,
   "tested": "Item 5d7ff0f3e4b0c4f70d04be43 files listed and downloaded 2026-12-10 (see dl/5d7ff0f3e4b0c4f70d04be43); fields not verified in detail.",
   "key": "usgs_bass_5d7ff0f3",
-  "species_fixed": "smallmouth bass"
+  "species_fixed": "smallmouth bass",
+  "needs_user": "its host refuses Claude's agents: the user downloads https://www.sciencebase.gov/catalog/item/5d7ff0f3e4b0c4f70d04be43 into ~/fishing-inbox/user-fetched/<state>/usgs_bass_5d7ff0f3/"
  },
  {
   "rows": [
