@@ -1111,7 +1111,7 @@ def stock_hits(s, ev_):
     has = [g_ is not None and not isinstance(g_, float) and not g_.is_empty for g_ in ext]
     rec = gpd.GeoDataFrame(dict(Name=q.water.fillna("").astype(str), year=q.year, e=q.index,
                                 somewhere=q["somewhere"].fillna(False).astype(bool) if "somewhere" in q else False,
-                                on=[g_.wkb_hex if h_ else i_ for g_, h_, i_ in zip(ext, has, q.index)], label=q.label),
+                                on=[f"line {id(g_)}" if h_ else i_ for g_, h_, i_ in zip(ext, has, q.index)], label=q.label),
                            geometry=[(g_ if "Polygon" in g_.geom_type else g_.buffer(25)) if h_ else p_ for g_, h_, p_ in zip(ext, has, q.geometry)], crs=CRS)
     rec = rec.drop_duplicates(["on", "label", "year"])       # (a line's record stands at several points along it)
     m = stocked.marked(s, rec, same_water, norm, CRS)
