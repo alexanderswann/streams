@@ -3818,6 +3818,9 @@ def _trend_records(g, years):
             continue
         last = max(found)
         how, unit = _SN_COUNT.get(r.DataCategory, ("fish count", "fish"))
+        caught = r.DataCategory == "Freshwater Harvest"
+        if caught and not re.search(r"(?i)sport", str(r.Type_)):
+            how = "commercial or treaty catch"
         if re.search(r"(?i)per mile", str(r.Type_)):
             unit += " a mile"
         n = f"{last[1]:,.0f}" if last[1] >= 10 or last[1] == int(last[1]) else f"{last[1]:.1f}"
@@ -3833,7 +3836,7 @@ def _trend_records(g, years):
             k = 1 if q.geom_type != "LineString" else max(1, int(np.ceil(q.length / 8000)))
             for j in range(k):
                 pt = q if q.geom_type == "Point" else q.interpolate((j + 0.5) / k, normalized=True)
-                rows.append(dict(water=re.sub(r"(?i)^unnamed.*$", "", str(r.StreamName or "").strip()), year=last[0], species=sp, by=by, catch=how == "anglers' catch",
+                rows.append(dict(water=re.sub(r"(?i)^unnamed.*$", "", str(r.StreamName or "").strip()), year=last[0], species=sp, by=by, catch=caught,
                                  made=made, label=lab, geometry=pt))
     return gpd.GeoDataFrame(rows, geometry="geometry", crs=CRS) if rows else None
 
