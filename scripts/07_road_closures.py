@@ -47,10 +47,10 @@ the fetch time written for the map and the access-line notes is the oldest copy'
 dropped as usual (NOW is today). A feed with no copy at all stops the step, the park and state feeds too, which used to
 be left out with only a print (run_late.sh then keeps the last whole closure list, dated, and says so).
 """
-import json, os, re, time, datetime as dt, requests, shapely, numpy as np, pandas as pd, geopandas as gpd, networkx as nx
+import gzip, json, os, re, time, datetime as dt, requests, shapely, numpy as np, pandas as pd, geopandas as gpd, networkx as nx
 from shapely.geometry import LineString, Point, box, shape
 from shapely.ops import substring
-from config import REGIONS, CRS, EPSG, ROOT, MAP_OUT, AREA_COUNTIES, raw_dir, has
+from config import AREA, REGIONS, CRS, EPSG, ROOT, MAP_OUT, AREA_COUNTIES, raw_dir, has
 from areaterrain import min_relief_m
 MIN_RELIEF_M = min_relief_m()
 from geomatch import relief_at
@@ -71,7 +71,7 @@ UA = {"User-Agent": "la-stream-analysis/0.1 (personal GIS project)"}
 # Every time here is on the area's own clock, whichever machine builds the map: a feed's moment (epoch or ISO), "now" and
 # the fetch stamp all go through the process's time zone. Until 2026-12-24 that was the build machine's, so North
 # Carolina's and Virginia's road work, built on Pacific clocks, read 5:00 to 14:00 for 8:00 to 17:00.
-import accesspoints, troutcal, closuretable
+import accesspoints, troutcal, closuretable, caltransheld
 from closuretable import iso
 _w, _s, _e, _n = accesspoints.area_bounds()
 os.environ["TZ"] = troutcal.zone_of(accesspoints.area_states(), (_w + _e) / 2, (_s + _n) / 2)
@@ -181,47 +181,111 @@ to_utm = lambda lon, lat: gpd.GeoSeries([Point(lon, lat)], crs=4326).to_crs(CRS)
 rows = []
 
 # ---- Caltrans LCS ----
+def caltrans(l, still_closed=None):
+    """A Lane Closure System record's row; nothing when it is over, outside the map or closes no road here.
+    still_closed: what to say of a closure the feed no longer lists (caltransheld.py)."""
+    c = l["closure"]; b = l["location"]["begin"]; e = l["location"]["end"]
+    t = c["closureTimestamp"]
+    start = dt.datetime.fromtimestamp(int(t["closureStartEpoch"]))
+    indefinite = t["isClosureEndIndefinite"] == "true"
+    end = None if indefinite or not t["closureEndEpoch"] else dt.datetime.fromtimestamp(int(t["closureEndEpoch"]))
+    if (end is not None and end < NOW) or start > NOW + LOOKAHEAD:
+        return
+    p = to_utm(float(b["beginLongitude"]), float(b["beginLatitude"]))
+    q = to_utm(float(e["endLongitude"] or b["beginLongitude"]), float(e["endLatitude"] or b["beginLatitude"]))
+    if not (area.contains(Point(p)) or area.contains(Point(q))):
+        return
+    # A "Full" closure of a ramp, connector or rest area closes that, not the highway: the Tejon Pass rest areas
+    # and a truck escape ramp used to count as full closures of I-5, and the routing cut the freeway there
+    side = bool(SIDE.search(c.get("facility") or ""))
+    full = not side and (c["typeOfClosure"] == "Full" or c["lanesClosed"] == c["totalExistingLanes"])
+    lanes = pd.to_numeric(str(c.get("totalExistingLanes") or "").strip(), errors="coerce")
+    conv = "conventional" in (c.get("facility") or "").lower()
+    if side or not (full or (conv and pd.notna(lanes) and lanes <= LANE_MAX)):
+        return
+    line, placed = route(p, q)
+    rows.append(dict(
+        source="Caltrans", road=f"{b['beginRoute']} ({l['location']['travelFlowDirection']})",
+        from_=b["beginLocationName"], to=e["endLocationName"],
+        severity="full closure (one direction)" if full and c["typeOfClosure"] != "Full" else
+                 "full closure" if full else "ramp / rest area closed" if side else "lane / one-way",
+        work=c["typeOfWork"],
+        reason=f"{c['typeOfWork']} · {c['typeOfClosure']} closure, {c['lanesClosed']}/{c['totalExistingLanes']} lanes"
+               + ("" if c["facility"] == "Mainline" else f" ({c['facility']})") + (f" · {still_closed}" if still_closed else ""),
+        start=start.strftime("%Y-%m-%d %H:%M"),
+        end="indefinite" if end is None else end.strftime("%Y-%m-%d %H:%M"),
+        when="active now" if start <= NOW else "upcoming (7 days)",
+        long_term=indefinite or (end is not None and end - start > dt.timedelta(days=7)),
+        t0=start, t1=end, placed=placed, geometry=line, _ends=None if conv else (p, q)))
+
+
+def in_area(l):
+    """A record of the highway's own lanes with an end on the map."""
+    if SIDE.search(l["closure"].get("facility") or ""):
+        return False
+    b, e = l["location"]["begin"], l["location"]["end"]
+    try:
+        return any(area.contains(Point(to_utm(float(x), float(y)))) for x, y in (
+            (b["beginLongitude"], b["beginLatitude"]), (e["endLongitude"] or b["beginLongitude"], e["endLatitude"] or b["beginLatitude"])))
+    except (TypeError, ValueError):
+        return False
+
+
+def road_conditions(num):
+    """The stretches Caltrans' road conditions call closed on a highway; None when they can't be read."""
+    try:
+        r = netfetch.fetch("GET", caltransheld.PAGE.format(num), headers=UA, timeout=60, tries=3,
+                           ok=lambda r: r.ok and caltransheld.segments(r.text) is not None)
+        return caltransheld.segments(r.text)
+    except Exception as e:                                    # noqa: BLE001  no news: the closure stays
+        print(f"NOTE {AREA}: Caltrans' road conditions for highway {num} not read ({type(e).__name__})", flush=True)
+        return None
+
+
+HELD = f"{netfetch._dir()}/caltrans_long.json"                # the long closures seen so far (caltransheld.py)
+was, now_ = {}, []
+if CA:                                                        # before the feeds are asked: their kept copies are replaced then
+    for d in CALTRANS_DISTRICTS:
+        k_ = netfetch.key(f"https://cwwp2.dot.ca.gov/data/d{d}/lcs/lcsStatusD{d:02d}.json", None)
+        for f_ in (f"feed-{k_}.fuller.json.gz", f"feed-{k_}.json.gz"):
+            try:
+                with gzip.open(f"{netfetch._dir()}/{f_}", "rt") as fh:
+                    was.update(caltransheld.held([json.load(fh)["data"]["data"]]))
+            except (OSError, ValueError, KeyError, TypeError):
+                pass
+    if os.path.exists(HELD):
+        try:
+            was.update(json.load(open(HELD)))
+        except ValueError:
+            pass
+    was = {k: l for k, l in was.items() if in_area(l)}
 for d in (CALTRANS_DISTRICTS if CA else ()):
     data = get_json(f"https://cwwp2.dot.ca.gov/data/d{d}/lcs/lcsStatusD{d:02d}.json", what="Caltrans", need="data")["data"]
     seen = set()
     for rec in data:
-        l = rec["lcs"]; c = l["closure"]; b = l["location"]["begin"]; e = l["location"]["end"]
-        key = (c["closureID"], c["logNumber"])
+        l = rec["lcs"]; key = (l["closure"]["closureID"], l["closure"]["logNumber"])
         if key in seen:
             continue
         seen.add(key)
-        t = c["closureTimestamp"]
-        start = dt.datetime.fromtimestamp(int(t["closureStartEpoch"]))
-        indefinite = t["isClosureEndIndefinite"] == "true"
-        end = None if indefinite or not t["closureEndEpoch"] else dt.datetime.fromtimestamp(int(t["closureEndEpoch"]))
-        if (end is not None and end < NOW) or start > NOW + LOOKAHEAD:
+        now_.append(l)
+        caltrans(l)
+if CA:
+    keep, said = {caltransheld.key(l): l for l in now_ if caltransheld.is_long(l) and in_area(l)}, {}
+    for k, l in caltransheld.gone(was, now_).items():
+        num, where = caltransheld.number(l["location"]["begin"]["beginRoute"]), " to ".join(map(str, caltransheld.ends(l)))
+        if num not in said:
+            said[num] = road_conditions(num)
+        if said[num] is not None and not caltransheld.still(l, said[num]):
+            print(f"Caltrans: highway {num}, {where}: reopened (in neither its feed nor its road conditions)", flush=True)
             continue
-        p = to_utm(float(b["beginLongitude"]), float(b["beginLatitude"]))
-        q = to_utm(float(e["endLongitude"] or b["beginLongitude"]), float(e["endLatitude"] or b["beginLatitude"]))
-        if not (area.contains(Point(p)) or area.contains(Point(q))):
-            continue
-        # A "Full" closure of a ramp, connector or rest area closes that, not the highway: the Tejon Pass rest areas
-        # and a truck escape ramp used to count as full closures of I-5, and the routing cut the freeway there
-        side = bool(SIDE.search(c.get("facility") or ""))
-        full = not side and (c["typeOfClosure"] == "Full" or c["lanesClosed"] == c["totalExistingLanes"])
-        lanes = pd.to_numeric(str(c.get("totalExistingLanes") or "").strip(), errors="coerce")
-        conv = "conventional" in (c.get("facility") or "").lower()
-        if side or not (full or (conv and pd.notna(lanes) and lanes <= LANE_MAX)):
-            continue
-        line, placed = route(p, q)
-        rows.append(dict(
-            source="Caltrans", road=f"{b['beginRoute']} ({l['location']['travelFlowDirection']})",
-            from_=b["beginLocationName"], to=e["endLocationName"],
-            severity="full closure (one direction)" if full and c["typeOfClosure"] != "Full" else
-                     "full closure" if full else "ramp / rest area closed" if side else "lane / one-way",
-            work=c["typeOfWork"],
-            reason=f"{c['typeOfWork']} · {c['typeOfClosure']} closure, {c['lanesClosed']}/{c['totalExistingLanes']} lanes"
-                   + ("" if c["facility"] == "Mainline" else f" ({c['facility']})"),
-            start=start.strftime("%Y-%m-%d %H:%M"),
-            end="indefinite" if end is None else end.strftime("%Y-%m-%d %H:%M"),
-            when="active now" if start <= NOW else "upcoming (7 days)",
-            long_term=indefinite or (end is not None and end - start > dt.timedelta(days=7)),
-            t0=start, t1=end, placed=placed, geometry=line, _ends=None if conv else (p, q)))
+        keep[k] = l
+        why = ("still closed in Caltrans' road conditions" if said[num] is not None else
+               "no longer in Caltrans' feed; not confirmed as reopened") + f", {NOW:%b} {NOW.day}"
+        caltrans(l, why)
+        print(f"NOTE {AREA}: highway {num}, {where}: {why}, though its lane closure feed dropped it", flush=True)
+    with open(f"{HELD}.{os.getpid()}.tmp", "w") as f_:
+        json.dump(keep, f_)
+    os.replace(f"{HELD}.{os.getpid()}.tmp", HELD)
 _ends = [i for i, r in enumerate(rows) if r.get("_ends")]
 if _ends:      # freeways, connectors and city streets: only in the map's mountain terrain, tested at either end
     _pts = gpd.GeoSeries([Point(e) for i in _ends for e in rows[i]["_ends"]], crs=CRS)
@@ -955,6 +1019,18 @@ cl["in_season"] = [x[0] for x in rule]       # cuts the road in 08_hike.py and 0
 cl["times"] = [x[1] for x in rule]
 cl["note"] = [x[2] if w == "active now" else None for x, w in zip(rule, cl["when"])]
 cl = cl.drop(columns=["t0", "t1"])
+# a long closure the last build counted that no feed lists now, said by name: a feed can drop a road that is still shut
+# (Caltrans' are held above until its road conditions agree; the other sources have no second list to ask)
+if os.path.exists(f"{MAP_OUT}/road_closures.csv"):
+    try:
+        b4 = pd.read_csv(f"{MAP_OUT}/road_closures.csv")
+        b4 = b4[b4.severity.eq("full closure") & b4.in_season.astype(str).eq("True") & b4.long_term.astype(str).eq("True")]
+        k_ = lambda d: d[["road", "from", "to"]].fillna("").astype(str).agg("|".join, axis=1)
+        for r in b4[~k_(b4).isin(set(k_(cl)) if len(cl) else set())].itertuples(index=False):
+            print(f"NOTE {AREA}: {r.source}: {r.road} was closed in the last build (since {r.start}) and is in no feed now: "
+                  f"counted as open", flush=True)
+    except (OSError, ValueError, KeyError, AttributeError) as e:
+        print(f"NOTE {AREA}: the last build's closures could not be compared ({type(e).__name__})", flush=True)
 if len(cl):
     cl["gate"] = cl.gate.fillna("")
     # a spot closure is a small ring (Point.buffer().exterior, a LinearRing): written as the closed line it reads back as.
