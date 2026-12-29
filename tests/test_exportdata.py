@@ -26,7 +26,7 @@ for i in range(60):
     p = {"n": [None, "Mad River", "Caf\u00e9 Brook", "O'Neil <Creek> & \"Fork\""][i % 4], "d": "Winooski", "k": ["Mad River", "Winooski", None][i % 3],
          "o": i % 5 or None, "a": 0.4 + i * 3.1, "fs": 30 + i, "tr": ["brook trout", "", "None", "brown trout (stocked)"][i % 4],
          "dq": FLOWS[i % len(FLOWS)], "fl": "summer: year-round", "acc": "<b>Drive</b> 12 min &rarr; hike " + "far " * (i * 3) + "\u2192 there",
-         "el": 300.5 + i, "gr": round(i / 7, 1), "ht": None if i % 2 else "warm in July", "burn": "", "flags": "x &amp; y", "x": x, "y": y,
+         "el": 300.5 + i, "gr": round(i / 7, 1), "ht": None if i % 2 else "warm in July", "burn": "", "flags": "x &amp; y", "wq": None if i % 3 else "pH 6.8 measured (2012\u20132024, 14 readings)", "x": x, "y": y,
          "fx": "a b", "cz": "zz", "sp": "K", "ss": 40 if i % 3 else None, "sx": "1 1 1 1 9 A0 d", "zz": "not the export's"}
     streams.append(feat({k: v for k, v in p.items() if v is not None or i % 5}, line(c)))
 streams[40]["geometry"]["coordinates"][1][0] += 0.0000012345                    # finer than the file's step: kept whole

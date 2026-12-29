@@ -105,7 +105,7 @@
       : r.chWhy === "buried" ? "buried under the city's streets (culvert or tunnel)" : "a built channel, by its name", r.Ch]);
     // the warm-water gate: summer water estimated at 74 °F or more, with no tailwater, trout survey or wild brook trout
     if (r.K !== 1) mult.push(["Warm water", `est. ${r.wt == null ? "?" : degf(r.wt)} in summer (see Heat)`, r.K]);
-    if (r.Ac !== 1) mult.push(["Acid water", "measured too acid for trout (pH under 5; see Flags)", r.Ac]);
+    if (r.Ac !== 1) mult.push(["Acid water", "measured too acid for trout (pH under 5; see Water quality)", r.Ac]);
     if (r.No !== 1) mult.push(["None found", `A survey in ${r.noYear} took all the fish here and found no trout: ${Math.round(100 * (1 - r.No))}\u00a0% off`, r.No]);
     if (r.Ba > 1) mult.push(["Waterfall", "Native trout live above a waterfall here, one that fish can't climb", r.Ba]);
     if (r.Ba < 1) mult.push(["Waterfall", "Above a waterfall that fish can't climb, and no trout are on record up here", r.Ba]);

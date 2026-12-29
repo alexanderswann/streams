@@ -509,15 +509,15 @@ def srbc(bounds):
 
 def srbc_ph(bounds):
     """pH of SRBC's stations in the box, for chemistry.py: id, name, lat, lon, ph (the median of the July-August days'
-    median pH), n (days), y1 (the latest year). Summer days only, the season acid mine water runs most acid at."""
+    median pH), n (days), y0 and y1 (the first and the latest year). Summer days only, the season acid mine water runs most acid at."""
     rows, st = _srbc_days(bounds)
     d = pd.DataFrame(rows)
     if not len(d) or "ph" not in d or d.ph.isna().all():
-        return pd.DataFrame(columns=["id", "name", "lat", "lon", "ph", "n", "y1"])
+        return pd.DataFrame(columns=["id", "name", "lat", "lon", "ph", "n", "y0", "y1"])
     d = d.dropna(subset=["ph"]).assign(y=lambda x: pd.to_datetime(x.date).dt.year)
-    g = d.groupby("id").agg(ph=("ph", "median"), n=("ph", "size"), y1=("y", "max")).reset_index()
+    g = d.groupby("id").agg(ph=("ph", "median"), n=("ph", "size"), y0=("y", "min"), y1=("y", "max")).reset_index()
     g = g.merge(st[["STATIONID", "SITE", "lat", "lon"]], left_on="id", right_on="STATIONID")
-    return pd.DataFrame(dict(id="SRBC-" + g.id.astype(str), name=g.SITE, lat=g.lat, lon=g.lon, ph=g.ph, n=g.n, y1=g.y1))
+    return pd.DataFrame(dict(id="SRBC-" + g.id.astype(str), name=g.SITE, lat=g.lat, lon=g.lon, ph=g.ph, n=g.n, y0=g.y0, y1=g.y1))
 
 
 def _srbc_days(bounds):

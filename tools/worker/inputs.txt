@@ -42,6 +42,12 @@ project  data/raw/{area}/_shared/calendar/benthic_sites.json
 project  data/raw/{area}/_shared/flow/         only=hand_flows.csv.gz,hand_sites.csv,short_daily.csv.gz,daily_*.csv  copy-only   # handflow.py
 project  data/raw/{area}/_shared/flow/stats/   only=gagestats_*.csv.gz                  # handflow.published (05b_flow): USGS's published low flows with their names (flowstats.py, 2026-12-29)
 
+# the states' lists of impaired waters and EPA's copy of them (waterlists.py): the build fetches them itself; the Mac's last
+# good copies are for a build whose server is down
+project  data/raw/{area}/_shared/netcache/     only=attains-causes-*,attains-units-*,statelist-*  copy-only
+# the Portal's pH readings since 1995 (chemistry.py: the acid creeks and the reading on a card), the same way
+project  data/raw/{area}/_shared/cache/        only=wqp_result_ph.csv,wqp_station_ph.csv  copy-only
+
 # histories the builds add to, a week or a season at a time: what the Mac has kept is not on the web any more
 project  data/raw/_national/stock_archive/     copy-only    # troutdata._accumulate (MassWildlife's current season)
 project  data/raw/{area}/_shared/netcache/     only=*-weekly-stocking-*,pfbc-schedule-*  copy-only   # troutdata._kept_weeks; PFBC's past seasons

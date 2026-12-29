@@ -574,7 +574,8 @@ SOURCES = [
       "The measured July–August water temperatures of stream sites that the water-temperature estimate is fitted "
       "to and checked against; and the stream-insect (benthic macroinvertebrate) samples of the states, the National "
       "Park Service and EPA's National Rivers and Streams Assessment, for which hatches live near each creek; and "
-      "the pH readings of stream stations, by which creeks measured too acid for trout are marked down; and the "
+      "the pH readings of stream stations: shown on a creek's card, and creeks measured too acid for trout are marked "
+      "down by them; and the "
       "fish community samples of the states (NC DEQ, GA EPD, NJDEP, Idaho DEQ, TDEC), EPA's National Rivers and "
       "Streams Assessment and the National Park Service: the trout, char, salmon and whitefish each found, for the "
       "species filter and the popup, and their trout records (trout found, or a sample of every fish with none).",
@@ -587,10 +588,22 @@ SOURCES = [
       "from the states' water quality assessments (Clean Water Act sections 303(d) and 305(b))",
       "https://www.epa.gov/waterdata/attains",
       "The waters each state assessed, with the causes it lists them as impaired for.",
-      "The popup label on creeks a state lists as impaired because the water is too warm, low in oxygen or acid "
-      "(with metals beside it, where listed); a label only, with no part in the fish score.", "all", GOV_NO_TERMS, "https://www.epa.gov/web-policies-and-procedures",
+      "The card's words on creeks a state lists as impaired because the water is too warm, low in oxygen, its pH too low or "
+      "too high, or for metals or silt, where the state's own list (below) isn't read; words only, with no part in the "
+      "fish score.", "all", GOV_NO_TERMS, "https://www.epa.gov/web-policies-and-procedures",
       "U.S. EPA, ATTAINS (Assessment, Total Maximum Daily Load Tracking and Implementation System)",
       hosts=("services.arcgis.com/cJ9YHowT8TU7DUyn",)),
+    S("state_lists", "temp", "The states' own lists of impaired waters", "California State Water Resources Control Board; Oregon "
+      "DEQ; Washington Department of Ecology; Vermont DEC; North Carolina DEQ; Pennsylvania DEP; Tennessee DEC",
+      "https://www.epa.gov/tmdl/impaired-waters-and-tmdls-region",
+      "Each state's newest list of waters that fail its standards, with the causes: California 2026, Oregon 2026, Washington's "
+      "current one, Vermont 2024, North Carolina 2022, Pennsylvania 2026, Tennessee 2026 (which way a pH is off).",
+      "The card's words on what a creek is listed for (waterlists.py); words only, with no part in the fish score.",
+      ["st:CA", "st:OR", "st:WA", "st:VT", "st:NC", "st:PA", "st:TN"], "No licence stated on the services; state agencies' "
+      "public data (checked 2026-12-29).", None, "The states' agencies as named",
+      hosts=("gispublic.waterboards.ca.gov", "services.arcgis.com/uUvqNMGPm7axC2dD", "services.arcgis.com/6lCKYNJLvwTXqrmp",
+             "anrmaps.vermont.gov", "services2.arcgis.com/kCu40SDxsCGcuUWO", "gis.dep.pa.gov",
+             "services5.arcgis.com/bPacKTm9cauMXVfn")),
     S("usgs_temp", "temp", "USGS continuous water temperature (daily means)", "U.S. Geological Survey",
       "https://waterdata.usgs.gov/",
       "Water temperature logged every 15 minutes at USGS stream gauges, served as daily means by the Water Data API.",

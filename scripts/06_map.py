@@ -52,7 +52,7 @@ import bedrock       # the rock under each reach and its watershed's share on li
 import drawsmooth    # creek lines smoothed for drawing, never moved more than 3 m (drawsmooth.py)
 import channels      # built channels on their own evidence: NHD's canal areas, creeks under a city (channels.py)
 import brookpatches  # what the cards say of the brook trout patches (EBTJV's 2024 edition)
-import chemistry     # creeks measured too acid for trout, and the waters states list as too warm, low in oxygen or acid (chemistry.py)
+import chemistry     # the water: the pH read in it, creeks too acid for trout, what the states list creeks for (chemistry.py)
 DRAINS_MIN = bedrock.DRAINS_MIN    # a popup's "Drains" line from this share of the watershed on limestone (the credit too)
 import weblib        # the pages' libraries from the site's lib/, and the offline web app (sw.js, offline.js)
 
@@ -700,7 +700,7 @@ for c_ in CONTEXT + FLOWC:   # older context files may lack a column
 kp_ll.drop(columns="geometry").to_csv(f"{MAP_OUT}/waterfall_candidates.csv", index=False)
 mid = s_ll.geometry.interpolate(0.5, normalized=True)
 s_ll.assign(lat=mid.y.round(6), lon=mid.x.round(6)).sort_values("fish_score", ascending=False)[
-    ["sid", "region", "drainage", "fork", "name", "flow", *[c_ for c_ in ("flow_by", "state_classes") if c_ in s_ll], *FLOWC, *[c_ for c_ in ("in_lake", "len_drawn_m") if c_ in s_ll], "water_term", "fish_score", "thermal", "water_aug", "water_outlet", "outlet_m", "tailwater", "burn_factor", "trout_factor", "brook_size", "heat_factor", "channel_factor", "channel_why", "warm_factor", *[c_ for c_ in ("none_factor", "barrier_factor", "none_alone", "acid_factor", "acid_ph", "acid_site", "listings") if c_ in s_ll], "area_rank_pct", "area_km2", "area_edge_km2", "area_full_km2", "strahler", "elev_m",
+    ["sid", "region", "drainage", "fork", "name", "flow", *[c_ for c_ in ("flow_by", "state_classes") if c_ in s_ll], *FLOWC, *[c_ for c_ in ("in_lake", "len_drawn_m") if c_ in s_ll], "water_term", "fish_score", "thermal", "water_aug", "water_outlet", "outlet_m", "tailwater", "burn_factor", "trout_factor", "brook_size", "heat_factor", "channel_factor", "channel_why", "warm_factor", *[c_ for c_ in ("none_factor", "barrier_factor", "none_alone", "acid_factor", "acid_ph", "acid_site", *chemistry.READING, "listings") if c_ in s_ll], "area_rank_pct", "area_km2", "area_edge_km2", "area_full_km2", "strahler", "elev_m",
      "gradient_pct", "len_m", "approach_med_min", "bike_med_min"] + ACCESS + CONTEXT + [c_ for c_ in ("trout_water_2024", "brook_water_2024", "trout_water_own_2024", "brook_list") if c_ in s_ll] + ["q_ann_cfs", *CARDF, "elev_low_m", "lat", "lon", "rock", "carb_ws", "carb_in"]
 ].to_csv(f"{MAP_OUT}/stream_reaches_ranked.csv", index=False)
 # from here on the brook trout patches in the cards' words, the 2024 edition's (brookpatches.py); the tables above keep what the score read
@@ -1709,19 +1709,14 @@ props = pd.DataFrame({
                                       "buried: runs under the city's streets (OpenStreetMap: culvert or tunnel): "
                                       "fish score × 0.2" if cw == "buried" else
                                       "built channel (aqueduct, canal or flood-control channel by name): fish score × 0.2")
-                                     if ch < 1 else "",
-                                     # chemistry.py: measured acid water (scored), a state's listing (a label only)
-                                     (f"acid water: pH {ph:.1f} measured at {st} (fish score × 0.2)" if ac < 1 else
-                                      f"pH {ph:.1f} measured at {st}, but trout are recorded here" if pd.notna(ph) else ""),
-                                     chemistry.words(ls)) if x)
-              for wrl, pb, c, w, o, a, ch, cw, ac, ph, st, ls in zip(
+                                     if ch < 1 else "") if x)
+              for wrl, pb, c, w, o, a, ch, cw in zip(
                   s_show.fishing_rule, s_show.public_bed, s_show.crit_habitat, s_show.wilderness, s_show.non_fs_land,
                   s_show.cpad_access, s_show.channel_factor,
-                  s_show["channel_why"] if "channel_why" in s_show else [None] * len(s_show),
-                  s_show["acid_factor"] if "acid_factor" in s_show else [1.0] * len(s_show),
-                  pd.to_numeric(s_show["acid_ph"], errors="coerce") if "acid_ph" in s_show else [np.nan] * len(s_show),
-                  s_show["acid_site"] if "acid_site" in s_show else [""] * len(s_show),
-                  s_show["listings"] if "listings" in s_show else [""] * len(s_show))],
+                  s_show["channel_why"] if "channel_why" in s_show else [None] * len(s_show))],
+    # the water's chemistry: the pH reading we hold, too acid for trout (scored), what the state lists it for (words only)
+    "wq": [chemistry.card(r) or None for r in s_show[[c for c in ("acid_factor", "acid_ph", *chemistry.READING, "listings")
+                                                      if c in s_show]].to_dict("records")],
     # where the reach stands among this area's reaches (scores aren't comparable between areas)
     "rk": s_show.area_rank_pct.astype(int),
     "fx": fx_,                                    # the score's terms, for its breakdown (fs_parts above)

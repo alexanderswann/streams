@@ -2,6 +2,7 @@
 does; no reading does where another station on that water reads more than 1 higher. The places are real, the lines made up:
 Ramseys Draft and Kennedy Creek (Virginia, strips against the university's laboratory), Beech Creek and Shoup Run
 (Pennsylvania's coal fields), Contrary Creek (Virginia's pyrite mines).
+And the readings the cards show (shown, reading, direction, card).
 Run: .venv/bin/python tests/test_acid_stations.py"""
 import os, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -22,13 +23,13 @@ def creek(comid, name, y, x0, x1, km2, down=0):
                       geometry=LineString([(X0 + x0, Y0 + y), (X0 + x1, Y0 + y)])))
 
 
-def site(id, org, x, y, vals, method=(None, None), name="", words="", first=0):
+def site(id, org, x, y, vals, method=(None, None), name="", words="", first=0, ago=5):
     p = gpd.GeoSeries(gpd.points_from_xy([X0 + x], [Y0 + y]), crs=CRS).to_crs(4326).iloc[0]
     SITES.append(dict(MonitoringLocationIdentifier=id, MonitoringLocationName=name or id, MonitoringLocationDescriptionText=words,
                       LatitudeMeasure=p.y, LongitudeMeasure=p.x))
     for k, v in enumerate(vals):
         ROWS.append({"MonitoringLocationIdentifier": id, "OrganizationIdentifier": org.split(" ")[0], "OrganizationFormalName": org,
-                     "ActivityStartDate": f"{C.dt.date.today().year - 5}-{1 + (first + k) % 12:02d}-{1 + (first + k) // 12:02d}", "ResultMeasureValue": v,
+                     "ActivityStartDate": f"{C.dt.date.today().year - ago}-{1 + (first + k) % 12:02d}-{1 + (first + k) // 12:02d}", "ResultMeasureValue": v,
                      "ResultMeasure/MeasureUnitCode": "std units", "ResultAnalyticalMethod/MethodIdentifier": method[0],
                      "ResultAnalyticalMethod/MethodName": method[1]})
 
@@ -69,6 +70,18 @@ def build():
     site("WAL-b", PA, 2000, 21000, [6.6, 6.5, 6.7], ("150.1", "pH"))
     site("ONE-a", PA, 1000, 24000, [4.1, 4.2], ("150.1", "pH"))     # two readings are no median
     creek(9, "Two Reads", 24000, 0, 3000, 5)
+    # (for the cards) an old record; a plant's outfall between two stations; a strip alone; a side stream's mouth
+    creek(10, "Stack Rock Creek", 27000, 0, 3000, 5, 101)
+    creek(101, "Stack Rock Creek", 27000, 3000, 6000, 6, 102)
+    creek(102, "Big River", 27000, 6000, 9000, 60)
+    site("STA", PA, 1000, 27000, [4.35, 4.3, 4.4], PROBE, ago=17)
+    site("STA-older", PA, 1010, 27000, [5.9], PROBE, ago=25)
+    creek(11, "Treated Creek", 30000, 0, 5000, 5)
+    site("TRE-a", PA, 1000, 30000, [4.6, 4.6, 4.6, 4.7], PROBE)
+    site("TRE-b", PA, 1500, 30000, [7.4, 7.5, 7.5], PROBE)
+    creek(12, "Quiet Run", 33000, 0, 5000, 5)
+    site("OFF", PA, 1000, 33500, [5.2, 5.2], PROBE)                      # (on a creek NHDPlus doesn't map)
+    site("QUI", VOL, 1000, 33000, [6.5], STRIP)
     return gpd.GeoDataFrame(LINES, crs=CRS)
 
 
@@ -77,7 +90,7 @@ def run(listed):
         os.makedirs(f"{t}/flow")
         V2.to_file(f"{t}/flow/nhdplus_v2.gpkg")
         C.SHARED = t
-        return C.acid_comids(C.stations(), listed)
+        return C.shown() if listed == "shown" else C.acid_comids(C.stations(), listed)
 
 
 V2 = build()
@@ -89,7 +102,7 @@ def test_kits():
     """The method's name, the quarter steps, a volunteer owner with no method; a volunteer's probe is a probe."""
     r = pd.DataFrame(ROWS).assign(v=lambda d: d.ResultMeasureValue.astype(float))
     kit = C.by_kit(r).groupby(r.MonitoringLocationIdentifier).mean()
-    assert set(kit.index[kit > .5]) == {"RAM-kit", "KEN-kit", "KEN-copy", "BEE-kit", "SUG-kit", "COA-kit"}, kit.to_dict()
+    assert set(kit.index[kit > .5]) == {"RAM-kit", "KEN-kit", "KEN-copy", "BEE-kit", "SUG-kit", "COA-kit", "QUI"}, kit.to_dict()
     one = pd.DataFrame({"v": [6.6, 6.7], "OrganizationIdentifier": "x", "OrganizationFormalName": ["Creek Friends (Volunteer)", "State DEQ"]})
     assert list(C.by_kit(one)) == [True, False]
 
@@ -103,8 +116,8 @@ def test_two_names():
 
 
 def test_marks():
-    au = gpd.GeoDataFrame({C.PH_CAUSE: ["Cause", "Meeting Criteria"]}, geometry=[V2.geometry[V2.comid.eq(6)].iloc[0], V2.geometry[V2.comid.eq(5)].iloc[0]],
-                          crs=CRS).to_crs(4326)
+    au = gpd.GeoDataFrame({"codes": ["ph,temp", "high,temp"]}, geometry=[V2.geometry[V2.comid.eq(6)].iloc[0], V2.geometry[V2.comid.eq(5)].iloc[0]],
+                          crs=CRS).to_crs(4326)                     # (a listing for a pH too high backs no low reading)
     a = run(lambda: au)
     assert 1 not in a, "Ramseys Draft: a strip against a laboratory"
     assert 2 not in a, "Kennedy Creek: a strip, its copy under a second name, and a laboratory at 5.1"
@@ -113,6 +126,66 @@ def test_marks():
     assert 5 not in a and 8 not in a and 9 not in a and 7 not in a, a
     assert a[6] == (4.0, "COA-kit", "list") and set(a) == {3, 33, 4, 6}, a
     assert set(run(None)) == {3, 33, 4}                             # no listings to be had: the kit alone marks nothing
+
+
+def test_shown():
+    """The cards' readings: any value, the last 15 years' or the older ones with their year, a strip only where no probe
+    says otherwise, two answers where a plant stands between two stations; up and down the same water, no further."""
+    a, st, off = run("shown")
+    Y = C.dt.date.today().year
+    say = lambda c: C.reading(*(a[c][k] for k in ("ph_med", "ph_n", "ph_y0", "ph_y1", "ph_kit", "ph_lo", "ph_hi")))
+    assert say(1) == f"pH 6.6 measured ({Y - 5}, 4 readings)"                # Ramseys Draft: the laboratory's, not the strips'
+    assert a[2]["ph_med"] == 5.11 and not a[2]["ph_kit"] and abs(a[8]["ph_lo"] - 4.935) < .01 and a[8]["ph_hi"] == 6.6
+    assert say(9) == f"pH 4.2 measured ({Y - 5}, 2 readings)"               # (4.15)
+    assert say(10) == f"pH last measured {Y - 17}: 4.4 (4 readings)" == say(101) and 102 not in a, a.get(10)     # not the river it joins
+    assert say(11) == f"pH 4.6 to 7.5 measured ({Y - 5}, 7 readings)"
+    assert say(12) == f"pH 6.5 measured (volunteers' kit, {Y - 5}, 1 reading)"
+    assert say(5) == f"pH 4.0 measured (volunteers' kit, {Y - 5}, 3 readings)" and 7 not in a      # (a side stream's station says nothing of Shoup Run)
+    assert a[34]["ph_med"] == 6.61 and a[3]["ph_med"] == 4.95 and 44 in a and a[44]["ph_med"] == 7.01
+    assert list(off.id) == ["OFF"] and "OFF" not in set(st.id)
+    assert not st.discharge.any() and st.set_index("id").low["BEE-usgs"] == 4
+
+
+def test_direction():
+    """A listing "for pH" is called acid or too high by the probes' readings on that water, and neither where they don't tell."""
+    st = run("shown")[1]
+    g = lambda *c: gpd.GeoDataFrame(dict(state="VA", unit=[f"u{i}" for i in c], codes="ph,temp"), geometry=[V2.geometry[V2.comid.eq(i)].iloc[0] for i in c], crs=CRS).to_crs(4326)
+    assert list(C.direction(g(3, 5, 11), st).codes) == ["acid,temp", "ph,temp", "acid,temp"]       # (strips tell nothing)
+    assert list(C.direction(g(3), st.assign(low=0, high=2)).codes) == ["high,temp"] and list(C.direction(g(3), st.assign(low=1, high=1)).codes) == ["ph,temp"]
+
+
+def test_card():
+    r = dict(acid_factor=1.0, acid_ph=np.nan, ph_med=6.8, ph_lo=np.nan, ph_hi=np.nan, ph_n=1204, ph_y0=2012, ph_y1=2024, ph_kit=0, listings="high,temp")
+    assert C.card(r) == "pH 6.8 measured (2012–2024, 1,204 readings) · State's impaired list: too warm, pH too high"
+    assert C.card(dict(r, ph_med=np.nan, listings="")) == "" and "pH" not in C.card(dict(r, ph_med=np.nan, listings="temp"))      # nothing said, never "fine"
+    assert C.card(dict(r, acid_factor=.2, acid_ph=3.9, ph_med=3.87, listings="")) == "pH 3.9 measured (2012–2024, 1,204 readings): too acid for trout (fish score × 0.2)"
+    assert C.card(dict(r, acid_factor=.2, acid_ph=3.87, ph_med=np.nan, listings="")).startswith("pH 3.9 measured upstream: too acid")
+    assert C.card(dict(r, acid_factor=.2, acid_ph=3.87, ph_med=5.6, listings="")) == "pH 5.6 measured (2012–2024, 1,204 readings) · pH 3.9 measured upstream: too acid for trout (fish score × 0.2)"
+    # one field, the same words in the 2D card, the 3D card, the portable map and the export
+    read = lambda f: open(f"{ROOT}/scripts/{f}").read()
+    row = """(p.wq ? `<tr><td>Water quality</td><td>${esc(p.wq).split(" · ").join("<br>")}</td></tr>` : "")"""
+    assert all(row in read(f) for f in ("map_drainages.js", "map3d.html", "14_portable.py")) and '["wq", "Water quality"]' in read("web/lib/streams/export.js")
+    # on a phone the shell sorts the rows: what is wrong stays on top, the whole row in the Water section, not under "More details"
+    shell = read("map_shell.js")
+    assert 'rowOf(tbl, "Water quality")' in shell and "/too acid for trout|impaired list|as one group/" in shell
+    import exportdata
+    assert "wq" in exportdata.REACH and '"wq": [chemistry.card(r)' in read("06_map.py")
+
+
+def test_brook():
+    """A brook NHDPlus doesn't map is matched to the river it joins: it gets no reading of the river's."""
+    mine = pd.DataFrame(dict(sid=["a", "b"], comid=[1, 1], area_full_km2=[50.0, 2.0]))
+    t = C.compute(mine, {}, {1: dict(ph_med=6.6, ph_lo=np.nan, ph_hi=np.nan, ph_n=3, ph_y0=2020, ph_y1=2021, ph_kit=0, km2=55.0)})
+    # ... but a station's own where one stands on it; not at a confluence, unless the station names the creek
+    line = lambda y: LineString([(X0, Y0 + y), (X0 + 2000, Y0 + y)])
+    pt = gpd.GeoSeries(gpd.points_from_xy([X0 + 1000], [Y0 + 36010]), crs=CRS).to_crs(4326).iloc[0]
+    mine = gpd.GeoDataFrame(dict(sid=list("abc"), comid=np.nan, name=["", "Red Run", "Big River"], area_full_km2=[2.0, 3.0, 90.0]),
+                            geometry=[line(33500), line(36000), line(36020)], crs=CRS)
+    off = run("shown")[2]
+    two = pd.concat([off, off.assign(id="B", name="At Bridge", lat=pt.y, lon=pt.x)])
+    assert list(C.compute(mine, {}, {}, two).ph_med.fillna(0)) == [5.2, 0, 0]
+    assert list(C.compute(mine, {}, {}, two.assign(name="Red Run at Bridge")).ph_med.fillna(0)) == [5.2, 5.2, 0]
+    assert t.ph_med[0] == 6.6 and pd.isna(t.ph_med[1]) and list(t)[4:] == C.READING
 
 
 def test_score():
