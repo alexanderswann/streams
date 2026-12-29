@@ -114,16 +114,19 @@ fish_score (0-100) = 100 x water x (0.30 size + 0.30 thermal + 0.15 gradient + 0
              and tunnels, no open water beside it, 40 % impervious cover or more)
   acid       x0.2 on water measured too acid for trout (chemistry.py, 2026-12-10): a stream station's recent pH readings
              with a median under 5.0, on its reach and down the same stream until the drainage doubles or a station
-             reads 6.0 or more; never on a mine's own discharge pipe, and never where trout are recorded. A state's
-             designation of trout water spares it too, unless the measured pH is under 4.5 (chemistry.PH_SURE): no trout
-             live in that, whatever the list says (the user, 2026-12-28: "yes to all"). A state's listing for acidity,
-             temperature or low oxygen (EPA ATTAINS) is a popup label only
+             reads 6.0 or more; never on a mine's own discharge pipe, and never where trout are recorded. A paper strip's or
+             colour kit's reading counts only with a probe's or the state's pH listing behind it, and no reading where
+             another station on that water reads more than 1 higher (chemistry.py). A state's designation of trout water
+             spares it too, unless a probe measured pH under 4.5 (chemistry.PH_SURE): no trout live in that, whatever
+             the list says (the user, 2026-12-28: "yes to all"). A state's listing for acidity, temperature or low
+             oxygen (EPA ATTAINS) is a popup label only
   barrier    a natural barrier downstream that fish can't pass, a waterfall or cascade (11g_barriers.py): x BARRIER_NATIVE
-             (1.2) where a survey, a sighting or a DNA test found a trout native to the map's states above it, on the reach's
-             own creek (the user, 2026-12-28: "yes to all"; stocking lists don't count, and on a stocked creek a survey alone does). Dams never count: trout live above and
-             between them (the user). Above a waterfall with no trout on record up there: x BARRIER_EMPTY (0.5) only with
-             BARRIER_EMPTY_ON, which is off until the user decides. Where that rule and "none found" would both
-             mark a reach down, the lower of the two counts, never both (one_lowering)
+             (1.2) where a survey, a sighting or a DNA test found a trout native to the map's states above it, on the
+             reach's own creek (the user, 2026-12-28: "yes to all"; stocking lists don't count, and on a stocked creek a
+             survey alone does). Dams never count: trout live above and between them (the user). Above a waterfall with no
+             trout on record up there: x BARRIER_EMPTY (0.5) only with BARRIER_EMPTY_ON, which is off until the user
+             decides. Where that rule and "none found" would both mark a reach down, the lower of the two counts, never
+             both (one_lowering)
 Critical habitat, wilderness and non-Forest-Service land are flags, not score terms.
 """
 import datetime as dt, os, numpy as np, pandas as pd, geopandas as gpd
@@ -562,10 +565,12 @@ def channel_factor(s):
 def acid_factor(s):
     """chemistry.ACID_FACTOR where chemistry.py measured the water too acid for trout (acid_ph), 1 elsewhere; never
     where trout are recorded (trout_signs): water that holds trout is no fishless water. Nor where the state designates
-    trout water, unless the pH is under chemistry.PH_SURE (the user, 2026-12-28)."""
+    trout water, unless a probe or a laboratory read a pH under chemistry.PH_SURE (the user, 2026-12-28); a colour kit's
+    reading backed by the state's pH listing alone (acid_by "list") doesn't outrank it."""
     import chemistry
     ph = num(s, "acid_ph") if "acid_ph" in s else pd.Series(np.nan, index=s.index)
-    spared = trout_signs(s)[0] | (s.trout_water.notna() & ~(ph < chemistry.PH_SURE))
+    sure = ph.lt(chemistry.PH_SURE) & (s["acid_by"].eq("probe") if "acid_by" in s else False)
+    spared = trout_signs(s)[0] | (s.trout_water.notna() & ~sure)
     return np.where(ph.notna() & ~spared, chemistry.ACID_FACTOR, 1.0)
 
 

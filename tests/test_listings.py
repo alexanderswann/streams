@@ -68,7 +68,7 @@ def test_table():
         d = f"{tmp}/r"
         os.makedirs(d)
         pd.DataFrame({"sid": r.sid, "acid_ph": [np.nan, 4.1] + [np.nan] * 5, "acid_site": ["", "A Creek"] + [""] * 5,
-                      "listed": ["ph"] + [""] * 6}).to_csv(f"{d}/{chemistry.FILE}", index=False)
+                      "acid_by": ["", "probe"] + [""] * 5, "listed": ["ph"] + [""] * 6}).to_csv(f"{d}/{chemistry.FILE}", index=False)
 
         def no(*a, **k):
             raise RuntimeError("down")
@@ -85,7 +85,19 @@ def test_table():
             chemistry.listing_lines = no               # ... and the table made is read as it is
             s = chemistry.attach(r, [d])
             assert list(s.listings) == WANT and s.acid_ph[1] == 4.1
+            # a table that doesn't say who read the pH: the marks are read again, the listings stay
+            old = pd.read_csv(f"{d}/{chemistry.FILE}").drop(columns="acid_by")
+            old.to_csv(f"{d}/{chemistry.FILE}", index=False)
+            s = chemistry.attach(r, [d])               # (unread: nothing marked, and the table waits for the next build)
+            assert s.acid_ph.isna().all() and "acid_by" not in pd.read_csv(f"{d}/{chemistry.FILE}")
+            chemistry.stations, was, chemistry.acid_comids = (lambda: None), chemistry.acid_comids, lambda st, listed: {}
+            try:
+                s = chemistry.attach(r, [d])
+            finally:
+                chemistry.acid_comids = was
+            assert s.acid_ph.isna().all() and list(s.listings) == WANT and "acid_by" in pd.read_csv(f"{d}/{chemistry.FILE}")
         finally:
+            chemistry._acid = None
             chemistry.stations, chemistry.listing_lines = keep
 
 

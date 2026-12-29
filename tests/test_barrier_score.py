@@ -93,6 +93,7 @@ def test_acid():
     """Under 4.5 the measurement outranks the state's list; a trout record always stands."""
     s = rows(trout_water=["Class A", "Class A", None, "Class A", None], trout_found=[N, N, N, Y - 2, N])
     s["acid_ph"] = [4.4, 4.7, 4.7, 4.1, N]
+    s["acid_by"] = "probe"
     assert list(scoring.acid_factor(s)) == [.2, 1, .2, 1, 1] and chemistry.PH_SURE == 4.5
 
 
