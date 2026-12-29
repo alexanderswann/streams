@@ -1603,49 +1603,6 @@
  },
  {
   "rows": [
-   123
-  ],
-  "agency": "StreamNet / PSMFC",
-  "title": "StreamNet Fish Monitoring Time Series (salmon/steelhead/bull trout/trout abundance trends)",
-  "url": "https://gis.psmfc.org/server/rest/services/StreamNet/Fish_Monitoring_Time_Series_Data/MapServer",
-  "licence": "none stated",
-  "type": "arcgis",
-  "layer_url": "https://gis.psmfc.org/server/rest/services/StreamNet/Fish_Monitoring_Time_Series_Data/MapServer/1",
-  "where": "1=1",
-  "file_url": null,
-  "member": null,
-  "sheet": null,
-  "encoding": "utf-8",
-  "species_field": "Species",
-  "species_columns": null,
-  "species_codes": null,
-  "count_field": null,
-  "zero_means_absent": false,
-  "sample_fields": [
-   "TrendID"
-  ],
-  "date_field": null,
-  "year_field": "Years",
-  "water_field": "StreamName",
-  "lat_field": null,
-  "lon_field": null,
-  "geometry": true,
-  "lake_field": null,
-  "lake_value": null,
-  "all_lake": false,
-  "full_community": false,
-  "extent": [
-   -124.7,
-   38.0,
-   -109.0,
-   49.0
-  ],
-  "records_in_maps": null,
-  "tested": "MapServer lists layers 0 (points 1,983), 1 (stream lines), 2 (grouped lines), 3 (lake/area polygons) and tables 4-6; layer 0 json + count + sample read: StreamName, Species, Run, Production, Type_ (e.g. Redd count), Years, Observations, PopulationName. Tables Trends4GIS (19,968 rows) hold the same trends plus counts tables 5-6.",
-  "key": "streamnet_trends"
- },
- {
-  "rows": [
    124
   ],
   "agency": "Northeast CASC / USGS",

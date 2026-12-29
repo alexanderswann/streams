@@ -41,7 +41,7 @@ dated NOTE in the log and "(as of <date>)" in the source wording the map shows: 
 records' labels, the trout waters' designation, critical habitat's unit, the land layers' unit or owner, the debris-flow
 hazard. The gauges' readings carry their own times. Only a source with no copy at all stops the step.
 """
-import os, re, glob, time, difflib, urllib.request, datetime as dt, requests, shapely, rasterio, numpy as np, pandas as pd, geopandas as gpd
+import functools, os, re, glob, time, difflib, urllib.request, datetime as dt, requests, shapely, rasterio, numpy as np, pandas as pd, geopandas as gpd
 from rasterio.transform import from_origin
 from rasterio.windows import from_bounds
 from scipy.ndimage import uniform_filter
@@ -964,6 +964,13 @@ def whole_area(s):
     a_ = s.area_km2.astype(float)
     return a_ if not os.path.exists(p_) else s.sid.map(pd.read_csv(p_).set_index("sid").area_full_km2).fillna(a_)
 
+@functools.lru_cache(maxsize=None)
+def alike(n, want):
+    """Whether a reach's name is a record's water: nearly the same words, or the reach's name inside the record's."""
+    return difflib.SequenceMatcher(None, n, want).ratio() >= 0.85 or (
+        len(c := set(n.split()) - GENERIC) >= 2 and c <= set(want.split()) - GENERIC)
+
+
 def record_hits(s, ev_):
     """Which reaches each record of ev_ counts for (trout_attrs' rules), one row a reach and record: sid, kind, year,
     trout, label, brook. None where there is none."""
@@ -988,9 +995,8 @@ def record_hits(s, ev_):
             # there sample warm lower reaches of creeks whose headwaters hold trout (CDFW's surveys keep 5 km)
             # So does a DNA test that did not find its species, everywhere
             reach_m = 5000 if e.trout or (CA and e.kind != DNA_NONE) else 1500
-            want, wcore, close = norm(e.water), set(norm(e.water).split()) - GENERIC, (d <= reach_m) & (named != "")
-            ok = {n: difflib.SequenceMatcher(None, n, want).ratio() >= 0.85
-                     or (len(c := set(n.split()) - GENERIC) >= 2 and c <= wcore) for n in set(named[close])}
+            want, close = norm(e.water), (d <= reach_m) & (named != "")
+            ok = {n: alike(n, want) for n in set(named[close])}
             sel = close & named.map(lambda n: ok.get(n, False))
             if not sel.any() and d[j] <= 300:   # else the nearest reach and the same creek within 1.5 km
                 sel = (d <= 1500) & (named == named[j]) if named[j] else (d.index == j)
@@ -1007,7 +1013,12 @@ def record_hits(s, ev_):
             sel = on_[(int(e.comid), e.water if isinstance(e.water, str) else "")]
             hits += [(sid, e.Index, e.kind, e.year, e.trout, e.label, e.wild_brook) for sid in s.sid[sel]]
             continue
-        d = s.distance(e.geometry)
+        # (the reaches within 5 km alone are measured: no record counts for one further off)
+        at_ = s.sindex.query(e.geometry, predicate="dwithin", distance=5001) if not e.geometry.is_empty else []
+        if not len(at_):
+            continue
+        d = pd.Series(np.inf, index=s.index)
+        d.iloc[at_] = s.geometry.iloc[at_].distance(e.geometry).to_numpy()
         sel = pick(e, d.where(~low, np.inf)) if low.any() else pick(e, d)
         if low.any():
             sl = pick(e, d)

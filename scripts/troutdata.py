@@ -3771,6 +3771,99 @@ def _streamnet():
     _sal_wa.append(_waters(g, name, des))
 
 
+# StreamNet's yearly counts (Fish Monitoring Time Series; public service of the Pacific States Marine Fisheries
+# Commission): each trend is one agency's count of one species on one stretch of stream (layer 1) or at one place, a dam,
+# weir or hatchery (layer 0), and table 5 has its years. Until 2026-12-29 the lines alone were read, their species with
+# no year: the years are what makes a count a record ("ODFW redd count 2015: Chinook salmon (34 redds)"). Left out: the
+# counts over several streams together (layer 2) and lakes and areas (layer 3), which are no one creek's
+STREAMNET_TRENDS = "https://gis.psmfc.org/server/rest/services/StreamNet/Fish_Monitoring_Time_Series_Data/MapServer"
+_SN_COUNT = {"Redd Counts": ("redd count", "redds"), "Spawner Counts": ("spawner count", "fish"), "Spawner Abundance Est.": ("estimate of spawners", "fish"),
+             "Dam / Weir Counts": ("count at a dam or weir", "fish"), "Fish Counts": ("fish count", "fish"),
+             "Hatchery Returns": ("count of fish back at the hatchery", "fish"), "Freshwater Harvest": ("anglers' catch", "fish")}
+
+
+def _trend_years(ids):
+    """{TrendID: [(year, count)]} of the counts since RECORDS_SINCE, from StreamNet's table of yearly values."""
+    def get():
+        out = {}
+        for i in range(0, len(ids), 100):
+            at = 0
+            while True:
+                r = _post(f"{STREAMNET_TRENDS}/5/query", f="json", outFields="TrendID,EndYear,CountValue", returnGeometry="false",
+                          where=f"TrendID IN ({','.join(map(str, ids[i:i + 100]))}) AND EndYear >= {RECORDS_SINCE} AND CountValue IS NOT NULL",
+                          orderByFields="OBJECTID", resultOffset=at, resultRecordCount=2000).json()
+                if "features" not in r:
+                    raise netfetch.FetchError(f"StreamNet's yearly counts: {r.get('error')}")
+                for f in r["features"]:
+                    a = f["attributes"]
+                    out.setdefault(str(a["TrendID"]), []).append((int(a["EndYear"]), float(a["CountValue"])))
+                at += len(r["features"])
+                if len(r["features"]) < 2000 and not r.get("exceededTransferLimit"):
+                    break
+        return out
+    return netfetch.last_good("streamnet-trend-counts", get, "StreamNet's yearly counts") if len(ids) else {}
+
+
+def _trend_records(g, years):
+    """The trends g (rows of layers 0 and 1) as records, from their yearly counts: each trend's latest year that counted
+    a fish, on its stretch (a point every 5 miles of it at most, so that the whole stretch reads it). A salmon is the
+    species filter's, a trout, char or whitefish a trout record; hatchery fish alone are no wild trout (_catch); every
+    species is stored. A year that counted none says nothing here: the label tells the years counted."""
+    rows = []
+    for r in g.itertuples():
+        y = [(a, n) for a, n in years.get(str(r.TrendID), [])]
+        found = [(a, n) for a, n in y if n > 0]
+        sp = fishspecies.name(r.Species)
+        if not found or not sp or sp.startswith("mixed"):
+            continue
+        last = max(found)
+        how, unit = _SN_COUNT.get(r.DataCategory, ("fish count", "fish"))
+        if re.search(r"(?i)per mile", str(r.Type_)):
+            unit += " a mile"
+        n = f"{last[1]:,.0f}" if last[1] >= 10 or last[1] == int(last[1]) else f"{last[1]:.1f}"
+        by = str(r.CompiledBy or "").strip() or "StreamNet"
+        run = str(r.Run or "").strip().lower()
+        fish = (f"{run} " if run in ("spring", "summer", "fall", "winter") else "") + str(r.Species).strip().lower().replace("chinook", "Chinook")
+        made = str(r.Production or "").strip() == "Hatchery"
+        lo, hi = min(a for a, _ in y), max(a for a, _ in y)
+        lab = (f"{by} {how} {last[0]}: {'hatchery ' if made else ''}{fish} ({n} {unit})"
+               + (f"; counted {lo}-{hi}" if hi > lo else "") + ("" if by == "StreamNet" else " (StreamNet)"))
+        parts = [r.geometry] if r.geometry.geom_type in ("Point", "LineString") else list(getattr(r.geometry, "geoms", [r.geometry]))
+        for q in parts:
+            k = 1 if q.geom_type != "LineString" else max(1, int(np.ceil(q.length / 8000)))
+            for j in range(k):
+                pt = q if q.geom_type == "Point" else q.interpolate((j + 0.5) / k, normalized=True)
+                rows.append(dict(water=re.sub(r"(?i)^unnamed.*$", "", str(r.StreamName or "").strip()), year=last[0], species=sp, by=by, catch=how == "anglers' catch",
+                                 made=made, label=lab, geometry=pt))
+    return gpd.GeoDataFrame(rows, geometry="geometry", crs=CRS) if rows else None
+
+
+def _streamnet_counts():
+    f = "TrendID,StreamName,Species,Run,Production,DataCategory,Type_,CompiledBy"
+    g = [x for x in (fetch(f"streamnet_trends_{i}", f"{STREAMNET_TRENDS}/{i}", fields=f) for i in (0, 1)) if len(x)]
+    if not g:
+        return
+    g = gpd.GeoDataFrame(pd.concat(g, ignore_index=True), crs=CRS)
+    q = _trend_records(g, _trend_years(sorted({int(x) for x in g.TrendID})))
+    if q is None:
+        return
+    # one record a place, kind and species: the newest count of it
+    q = q.assign(at=[f"{p.x:.0f},{p.y:.0f}" for p in q.geometry]).sort_values("year", kind="stable")
+    q = q.groupby(["at", "species", "made", "catch"], sort=False).tail(1).reset_index(drop=True)
+    kind = [f"{w} survey" if not c else "angler catch" for w, c in zip(q.by, q["catch"])]
+    _fish.append(gpd.GeoDataFrame(dict(kind=kind, water=q.water, year=q.year, species=q.species, full=False, label=q.label), geometry=q.geometry, crs=CRS))
+    # steelhead counts are read as the salmon's: they are fish from the sea, and no word on the trout of the creek
+    trouty = {k for g_, ks in troutspecies.GROUPS if g_ in ("Trout", "Char") for k in ks} - {"steelhead"}
+    named = [troutspecies.named(x) for x in q.species]
+    is_t = np.array([bool(x & trouty) for x in named], bool)
+    ev = []
+    for d, to in ((q[np.array([bool(x) for x in named], bool) & ~is_t], _sal_ev), (q[is_t], ev)):
+        if len(d):
+            k = [f"stocking (fish in a {w} count)" if m else "angler catch" if c else f"{w} survey" for w, m, c in zip(d.by, d.made & (to is ev), d["catch"])]
+            to.append(_ev(d, k, d.water, d.year, True, d.label, brook=(d.species.eq("brook trout") & ~d.made).values))
+    return ev, []
+
+
 # ---- Pennsylvania ----
 PFBC = "https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services"
 # PFBC's Class A wild trout layer: its own map services leave it out, DCNR's Conservation Explorer serves it
@@ -6665,7 +6758,7 @@ def _load():
     if _done is None:
         ev, wa = [], []
         del _stk[:], _sal_ev[:], _sal_wa[:], _lists[:], _events[:], _classes[:], _plans[:], _notices[:], _fish[:], _missing[:], _dna[:]
-        for src, fn in _BY_SOURCE + (("streamnet", _streamnet), ("wqp_fish", _wqp), ("nfhp_fish", _nfhp),
+        for src, fn in _BY_SOURCE + (("streamnet", _streamnet), ("streamnet", _streamnet_counts), ("wqp_fish", _wqp), ("nfhp_fish", _nfhp),
                                       ("usgs_bkt", _usgs_bkt), ("edi_fish", _edi), ("cdfw_lakes", _cdfw_lakes),
                                       ("shen_fish", _shen_fish), ("usgs_shen_valley", _usgs_shen_valley),
                                       ("vfwd_historic", _vfwd_historic), ("survey_files", _survey_files)):

@@ -753,10 +753,10 @@ SOURCES = [
       "Fish and Wildlife",
       "https://www.streamnet.org/",
       "Fish distribution by stream from the western states' agencies (the 2026-03-12 compilation for salmon and "
-      "steelhead).",
+      "steelhead); the agencies' yearly counts of salmon, steelhead and trout (Fish Monitoring Time Series).",
       "Idaho Fish and Game's Yellowstone cutthroat trout streams on the Idaho side of the Jackson map; the Chinook, coho, "
       "sockeye, pink and chum salmon, kokanee, steelhead, golden trout, bull trout and mountain whitefish streams of the "
-      "species filter on the California, Oregon and Washington maps.",
+      "species filter on the California, Oregon and Washington maps, and the counts with their years there and in Idaho.",
       ["src:id_trout", "src:cdfw_trout", "src:or_trout", "src:wa_trout"],
       "No licence on the map service; StreamNet's data use agreements cover its data downloads.",
       "https://www.streamnet.org/resources/exchange-tools/data-agreements/",

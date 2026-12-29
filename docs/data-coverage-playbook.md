@@ -213,6 +213,9 @@ https://claude.ai/artifact/PZVQMWYPYHfrgHwLqEzYyk, updated at every status repor
   words on the card with its year (`troutdata._class_waters`; `data/stream_ratings.csv` for ratings out of documents); an angler's
   catch known by water and town is a sighting on the creek's stretch in that town (`troutdata._catch_place`), never on
   another creek of the name. Read no angler's name, even where the page prints it.
+- **A service's lines and its yearly values can be two tables (2026-12-29).** StreamNet's trend lines came in with no year; the
+  205,162 yearly counts stand in table 5 of the same service, joined by `TrendID`. Read every table a service lists, not its
+  map layers alone; a species with no year beside a source that has years is the sign.
 - **A survey of a lake is not one of its creek, and a stocked fish is no wild one (2026-12-29).** Say in a survey file's entry when its
   sites are lakes (`all_lake`), and keep the source's own words for a fish's origin ("Brown Trout, Stocked"): the readers do the
   rest. A layer with a reader of its own in `troutdata.py` never gets an entry in `survey_sources.json` besides
