@@ -220,27 +220,68 @@ def read_arc(r, ctx):
 
 
 # ---- GageStats ----
+GS_NAMES = {"regressiontypes": ("id", "code", "name", "description"), "units": ("id", "abbreviation"),
+            "citations": ("id", "title", "citationURL")}
+GS_NAMES_DAYS = 30
+
+
+def gagestats_names():
+    """{table: {id: row}} of GageStats' own lists (GS_NAMES): stations/Bounds gives a statistic's name, unit and citation by
+    their ids only."""
+    def ask():
+        out = {}
+        for t, cols in GS_NAMES.items():
+            out[t] = [{c: x.get(c) for c in cols} for x in _json(f"{GS}/{t}", timeout=120)]
+            time.sleep(1)
+        if not all(out.values()):
+            raise ValueError("GageStats' lists of names came back empty")
+        return out
+    got = netfetch.fresh_copy("gagestats-names", GS_NAMES_DAYS) or netfetch.last_good(
+        "gagestats-names", ask, "USGS GageStats' lists of names")
+    return {t: {x["id"]: x for x in rows} for t, rows in got.items()}
+
+
+def gagestats_rows(stations, names):
+    """One row per statistic of the answer of stations/Bounds, named by gagestats_names(). A statistic without a name says
+    nothing (all 92,232 kept had none until 2026-12-29: the reader looked for the names inside the answer, which holds
+    only their ids, and didn't keep those); an id the lists don't know keeps its number, and is counted by the reader."""
+    kind, unit, cite = (names[t] for t in ("regressiontypes", "units", "citations"))
+    rows = []
+    for x in stations:
+        for t in x.get("statistics") or []:
+            g, k, c = t.get("statisticGroupType") or {}, kind.get(t.get("regressionTypeID"), {}), cite.get(t.get("citationID"), {})
+            rows.append(dict(station_id=x["id"], code=x["code"], group=g.get("code"), group_name=g.get("name"),
+                             stat_id=t.get("regressionTypeID"), stat=k.get("code"), stat_name=k.get("name"),
+                             stat_desc=k.get("description"), value=t.get("value"), unit_id=t.get("unitTypeID"),
+                             unit=unit.get(t.get("unitTypeID"), {}).get("abbreviation"), years_of_record=t.get("yearsofRecord"),
+                             preferred=t.get("isPreferred"), comments=t.get("comments"), citation=c.get("title"),
+                             citation_url=c.get("citationURL")))
+    return pd.DataFrame(rows, columns=GS_COLS)
+
+
+GS_COLS = ["station_id", "code", "group", "group_name", "stat_id", "stat", "stat_name", "stat_desc", "value", "unit_id", "unit",
+           "years_of_record", "preferred", "comments", "citation", "citation_url"]
+
+
 def read_gagestats(r, ctx):
     w, s, e, n = ctx["bbox"]
     js = netfetch.last_good(f"gagestats-{netfetch.key(w, s, e, n)}", lambda: _json(
         f"{GS}/stations/Bounds", params=dict(xmin=w, xmax=e, ymin=s, ymax=n, includeStats="true"), timeout=300),
         "USGS GageStats")
-    st, rows = [], []
+    st = []
     for x in js:
         lon, lat = (x.get("location") or {}).get("coordinates", [None, None])[:2]
         st.append(dict(station_id=x["id"], code=x["code"], name=x["name"], lon=lon, lat=lat, agency_id=x.get("agencyID"),
                        is_regulated=x.get("isRegulated"), station_type=(x.get("stationType") or {}).get("code"),
-                       region_id=x.get("regionID")))
-        for t in x.get("statistics") or []:
-            c = t.get("citation") or {}
-            rows.append(dict(station_id=x["id"], code=x["code"], group=(t.get("statisticGroupType") or {}).get("code"),
-                             group_name=(t.get("statisticGroupType") or {}).get("name"),
-                             stat=(t.get("regressionType") or {}).get("code"), stat_name=(t.get("regressionType") or {}).get("name"),
-                             stat_desc=(t.get("regressionType") or {}).get("description"), value=t.get("value"),
-                             unit_id=t.get("unitTypeID"), years_of_record=t.get("yearsofRecord"), preferred=t.get("isPreferred"),
-                             comments=t.get("comments"), citation=c.get("title"), citation_url=c.get("citationURL")))
+                       region_id=x.get("regionID"), drainage_sqmi=next((
+                           c.get("value") for c in x.get("characteristics") or []
+                           if (c.get("variableType") or {}).get("code") == "DRNAREA" and c.get("unitTypeID") == 35), None)))
     if not st:
         return dict(n_box=0, status="read", note="no GageStats station in the box")
+    stats = gagestats_rows(js, gagestats_names() if any(x.get("statistics") for x in js) else dict.fromkeys(GS_NAMES, {}))
+    unnamed = int((stats.stat.isna() | stats.unit.isna()).sum())
+    if unnamed > 0.05 * len(stats):
+        raise ValueError(f"{unnamed:,} of {len(stats):,} GageStats statistics have no name or unit")
     sd = pd.DataFrame(st)
     sd.insert(0, "arc_id", np.arange(len(sd)))
     g = gpd.GeoDataFrame(sd, geometry=gpd.points_from_xy(sd.lon, sd.lat), crs=4326)
@@ -248,13 +289,13 @@ def read_gagestats(r, ctx):
     sd = sd[sd.station_id.isin(g.station_id)].merge(join_points(g, ctx["v2"]), on="arc_id", how="left").drop(columns="arc_id")
     gauges = ctx["gauge_sites"]
     sd["usgs_gauge_in_flow_tables"] = sd.code.isin(gauges) & (sd.agency_id == 1)
-    stats = pd.DataFrame(rows, columns=None if rows else ["station_id"])     # (stations without a statistic: none in the box)
     stats = stats[stats.station_id.isin(sd.station_id)]
     _write(sd, f"{ctx['out']}/gagestats_sites.csv.gz")
     _write(stats, f"{ctx['out']}/gagestats_stats.csv.gz")
     return dict(n_box=len(st), n_kept=len(sd), n_joined=int(sd.comid.notna().sum()),
                 files="gagestats_sites.csv.gz, gagestats_stats.csv.gz",
-                note=f"{len(stats)} statistics; {int(sd.usgs_gauge_in_flow_tables.sum())} stations are gauges 02b reads")
+                note=f"{len(stats)} statistics{f' ({unnamed} without a name)' if unnamed else ''}; "
+                     f"{int(sd.usgs_gauge_in_flow_tables.sum())} stations are gauges 02b reads")
 
 
 # ---- StreamCat ----
