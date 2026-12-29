@@ -726,6 +726,9 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       (prof ? `<a class="sh-act" href="${esc(prof.getAttribute("href"))}" target="_blank">${ic("prof")}Profile</a>` : "") +
       ($(".lkb", tbl) ? `<button type="button" class="sh-act sh-a-like">${ic("like")}Similar</button>` : ""));
     parts.push(acts);
+    // whether the flow, the water temperature and the fish were measured on this creek or estimated (measured.py): the
+    // reach's own words, else what most reaches say
+    const known = k => esc(p[k] ?? (((O.D || {}).lbl || {}).known || {})[k] ?? "");
     // the popup's own rows, in folded sections
     const sec = (title, v, rows, open) => {
       rows = rows.filter(Boolean);
@@ -748,9 +751,6 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     }
     const best = calr ? (($(".calh", calr) || {}).textContent || "").replace(/^Best time\s*/, "") : "";
     const route = $("tr.rtr", tbl);
-    // whether the flow, the water temperature and the fish were measured on this creek or estimated (measured.py): the
-    // reach's own words, else what most reaches say
-    const known = k => esc(p[k] ?? (((O.D || {}).lbl || {}).known || {})[k] ?? "");
     const secs = [...(useS ? [stock, why] : [why, stock]),
       sec("Best time", esc(best), [calr]),
       sec("Getting there", "", [accRow, route]),
