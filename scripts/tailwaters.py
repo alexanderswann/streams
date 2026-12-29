@@ -20,6 +20,8 @@ Smokies); the rule below finds those and the others on every map:
     Lake's New River, Carters Lake's Coosawattee and LA's flood-control basins have none and are left out;
   - its extent: from the first reach with that evidence to the last, with the river's braids and side channels (below Lake James, the cold water comes in from
     the powerhouse 6.6 mi down the old Catawba channel, where the North Carolina trout water starts).
+Where the river has been measured in summer, its own water counts in place of "cold" (temperature(), 2026-12-28): not every
+river below a deep dam is cold, and a cold one warms on its way.
 """
 import numpy as np, pandas as pd, geopandas as gpd, shapely
 
@@ -38,6 +40,43 @@ MIN_HA_PER_KM2 = 0.1      # a lake this small for its river's drainage is a run-
 MI = 1609.344
 JOIN_M = 25.0             # a reach's end this near another's start runs into it (scoring.SIDE_JOIN_M)
 BRAID_MAX = 5             # reaches followed down a braid before it meets the tailwater again
+
+
+MIN_READS = 3             # July-August readings a measured spot needs (measured.py)
+SAME = 1.02               # spots whose drainages are this near are one place on the river
+
+
+def temperature(names, area, reach, w, n):
+    """The river's own summer water (C) on each tailwater reach, from the spots measured on it (the user's yes, 2026-12-28), NaN
+    where that isn't known: there the reach stays cold water, as a deep dam's river is on the whole. names: the reservoir per
+    reach ("" on none); area: drainage (km2); reach, w, n: each spot's reach (position), summer median (C) and readings.
+    Between two spots it follows the drainage, so the step comes where the warm tributary does: the Jackson below Lake
+    Moomaw reads 60-64 F down to Covington and 71-72 F below Dunlap Creek there. Below the last spot it stays that spot's;
+    above the first one that spot's too, unless the river has grown by a tenth from the dam to there (then unknown).
+    Each of 28 spots on nine rivers guessed from the river's others is off by 2.1 F, the estimate from the air by 6.0."""
+    names, area = np.asarray(names, object), np.asarray(area, float)
+    reach, w, n = np.asarray(reach, int), np.asarray(w, float), np.asarray(n, float)
+    out = np.full(len(names), np.nan)
+    use = (reach >= 0) & (n >= MIN_READS) & ~np.isnan(w)
+    for dam in {names[r] for r in reach[use] if names[r]}:
+        k = np.flatnonzero(use & (names[np.maximum(reach, 0)] == dam))
+        k = k[np.argsort(area[reach[k]], kind="stable")]
+        A, W, N = [], [], []
+        for q in k:
+            a = area[reach[q]]
+            if A and a <= SAME * A[-1]:
+                c = min(n[q], 30.0)
+                W[-1], N[-1] = (W[-1] * N[-1] + w[q] * c) / (N[-1] + c), N[-1] + c
+            else:
+                A.append(a); W.append(w[q]); N.append(min(n[q], 30.0))
+        on = np.flatnonzero(names == dam)
+        at = area[on]
+        main = at[at >= 0.5 * A[0]]                 # (a side channel's own drainage is no measure of where it lies)
+        t = np.interp(at, A, W)
+        if len(main) and A[0] > 1.1 * main.min():
+            t[at < A[0] / SAME] = np.nan
+        out[on] = t
+    return out
 
 
 def find(s, evidence, lakes, dams, crs):

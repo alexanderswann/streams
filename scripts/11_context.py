@@ -50,6 +50,7 @@ from config import REGIONS, CRS, EPSG, MAP_OUT, SHARED, NATIONAL, ROOT, raw_dir,
 from scoring import HEAT_START
 from geomatch import wilderness_path, valid_polygons
 import troutdata
+import fishhistory      # the stockings kept for the cards' fish history (save_stock)
 import stocked          # the stocked-trout score (stock_attrs below)
 from troutcal import CHARS as troutcal_chars
 import troutspecies   # the trout species a record or a designated water names, for the maps' species filter (2026-11-25)
@@ -694,6 +695,8 @@ _sl.to_crs(4326).to_file(f"{CTX}/stock_list.gpkg")
 # every stocking the agencies' per-water reports give, every species (troutdata.stock_events; the user, 2026-12-03:
 # "still collect data on all fish"): kept for later, read by no map step
 troutdata.stock_events().to_csv(f"{CTX}/stock_events.csv", index=False)
+# ... and each with the water it was put in, all the years the reports keep: the cards' fish history (12b_facts.py)
+fishhistory.save_stock(troutdata.stock_history(), CTX)
 # ... and the agencies' stocking plans and program lists, and their stocking notices (troutdata.stock_plans,
 # stock_notices; gap #11's follow-up, 2026-12-10): kept, read by no map step
 troutdata.stock_plans().to_csv(f"{CTX}/stock_plans.csv", index=False)

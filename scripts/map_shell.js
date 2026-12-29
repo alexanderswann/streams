@@ -6,7 +6,7 @@
 //  - a bar at the top: ☰ (the menu) and #shell-search, where the map search mounts (it shows the area's name until
 //    then); the filter notes under it;
 //  - round buttons on the right (phone): layers, 2D/3D, my location, My Waters;
-//  - one sheet at the bottom (phone) or a sidebar on the left (desktop): the area, four shortcuts (each turns on a set
+//  - one sheet at the bottom (phone) or a sidebar on the left (desktop): the area, the shortcuts (each turns on a set
 //    of layers, as their own switches do), "Filter creeks" (the creek filters, opened in place), the colour modes, the
 //    legend and the drainage list;
 //  - a popup is that sheet (phone: half the screen, dragged up for all of it or down to close; desktop: the sidebar),
@@ -16,6 +16,7 @@
 //  - "Map layers" (the old "View & layers"): a way to the filters, then the layers by purpose (streams, fish, waterfalls &
 //    swimming, getting there, land), base map and terrain, and "More layers" for the rest and anything new;
 //  - the menu: another area, all areas, My Waters, offline, measure, creek profiles, credits;
+//  - "List creeks" beside "Filter creeks": the ranked creeks in view with numbered pins (map_list.js; the user, 2026-12-28);
 //  - a hint on the first visit.
 (function () {
   const narrow = () => window.innerWidth <= 640;
@@ -47,6 +48,8 @@
     msg: '<path d="M4 5h16v11H9l-5 4z"/>',
     map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    list: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+    back: '<path d="M15 5l-7 7 7 7"/>',
     filter: '<path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/>',
   };
   const ic = k => `<svg class="shi" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
@@ -73,6 +76,7 @@ body.shell{--top:calc(env(safe-area-inset-top) + 8px);--sheet:150px;-webkit-text
 #shell-results{position:fixed;z-index:9;top:calc(var(--top) + 54px);left:10px;right:10px;max-height:60vh;overflow:auto;background:#fff;border-radius:14px;box-shadow:0 4px 16px rgba(0,0,0,.22)}
 #shell-notes{position:fixed;z-index:7;top:calc(var(--top) + 54px);left:10px;right:66px;display:flex;flex-direction:column;gap:4px;pointer-events:none}
 #shell-notes>*{pointer-events:auto;background:rgba(255,255,255,.96);border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.18);padding:4px 8px;font-size:12px}
+#shell-notes.sh-under{display:none}
 #shell-notes>[hidden],#shell-notes>:empty{display:none}
 #shell-fabs{position:fixed;z-index:7;right:10px;top:calc(var(--top) + 58px);display:flex;flex-direction:column;gap:10px;align-items:flex-end}
 #shell-fabs>*{margin:0!important}
@@ -155,6 +159,8 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 .sh-card .sh-name{font-weight:700;display:block;padding-right:30px}
 .sh-card .dw{margin:1px 0 0;color:#495057}
 .sh-card .sh-rank{color:#495057;font-size:13px}
+.sh-card .sh-know{margin-top:10px;font-size:14px;line-height:1.4;color:#343a40}.sh-card .sh-know.good b{color:#2b8a3e}
+.sh-card .sh-care{margin-top:6px;padding:6px 10px;border-radius:8px;background:#fff6e5;color:#8a4600;font-size:13px;line-height:1.35}
 .sh-card .sh-now{border-radius:10px;padding:7px 10px;margin-top:10px;background:#f1f3f5}
 .sh-card .sh-now.good{background:#ebf6ec}.sh-card .sh-now.good b{color:#2b8a3e}
 .sh-card .sh-now.fair{background:#fff6e5}.sh-card .sh-now.fair b{color:#b35c00}
@@ -190,6 +196,9 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 .fl-tabs span{flex:1;text-align:center;padding:6px 0;font:13px system-ui,sans-serif;border-radius:7px;color:#495057;cursor:pointer}
 .fl-tabs span.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:600;color:#111}
 .fall-card .sh-badge.un{background:#fff!important;border:2.5px dashed currentColor}
+.fl-f{display:flex;gap:8px;margin:7px 0 4px}.fl-f select{min-width:0;height:36px;border:1px solid #d0d5db;border-radius:18px;background:#fff;color:#212529;font:500 16px system-ui,sans-serif;padding:0 10px}
+.fl-f select.on{border-color:#1864ab;background:#e7f0fb;color:#0b4f8a;font-weight:600}.fl-f .sh-chip{height:36px}
+.fl-d small{display:flex;align-items:center;justify-content:flex-end;gap:3px;color:#6c757d;font-size:12.5px;margin-top:1px}.fl-d .shi{width:15px;height:15px}.fl-d{text-align:right}
 .fl-rows{max-height:40vh;overflow-y:auto;margin:0 -14px;padding:0 14px}
 /* the list open takes most of the panel (the user, 2026-12-01: "the list is super small and only displays 3 at a time"):
    on the phone sheet's first height most of the screen's lower half; opened, the whole list with the legend below it, the
@@ -212,6 +221,12 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 #shell-home.f-on{overflow-y:auto}#shell-home.f-on .sh-body{flex:none;overflow:visible;min-height:auto}
 .sh-filter .sh-fjump{width:100%;border:0;background:none;font-family:inherit;text-align:left;cursor:pointer}
 .sh-filter .sh-fjump::after{content:"›";margin-left:auto;color:#adb5bd;font-size:16px}
+/* the creek list (map_list.js) open: the sheet is the filters and the list */
+#shell-home.cl-on .sh-more,#shell-home.cl-on .sh-body,#shell-home.cl-on .fl-box{display:none!important}
+#shell-home.cl-on{overflow:hidden;padding-bottom:0}#shell-home.cl-on.f-on{overflow-y:auto}#shell-home.cl-on.f-on .cl-box{flex:none}#shell-home.cl-on.f-on .cl-rows{overflow:visible}
+@media (max-width:640px){#shell-home.cl-on{height:52vh}#shell-home.cl-on.open{height:calc(100% - var(--top) - 60px)}
+  .sh-lbtn~.sh-fnone{display:none}
+  #shell-home.cl-on .sh-status,#shell-home.cl-on .sh-sub,#shell-home.cl-on .sh-chips,#shell-home.cl-on #shell-keys{display:none}}
 .fl-r{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f1f3f5;cursor:pointer}.fl-r img{width:28px;height:28px;flex:none}
 .fl-r b{display:block;font-size:14px}.fl-r small{color:#6c757d;font-size:12.5px}.fl-d{margin-left:auto;color:#495057;font-size:13px;white-space:nowrap}
 /* Directions: Google Maps, Apple Maps or the trailhead's coordinates (dirPick) */
@@ -299,7 +314,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
   // and also just give/copy the coordinates"): a tap on any Directions button (a.sh-go with the trailhead in data-ll; its
   // href stays the one-app link above) opens this chooser. The choice last made comes first (localStorage, this device)
   const DIRK = "streams-dir-last";
-  function dirPick(lat, lon) {
+  function dirPick(lat, lon, title) {
     const ll = `${(+lat).toFixed(5)}, ${(+lon).toFixed(5)}`, q = ll.replace(" ", "");
     let last = ""; try { last = localStorage.getItem(DIRK) || ""; } catch (e) { /* private mode */ }
     const opts = [["g", `https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=driving`, "Google Maps"],
@@ -311,7 +326,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       d = make("div"); d.id = "sh-dir"; document.body.appendChild(d);
       d.addEventListener("click", e => { if (e.target === d || e.target.closest(".dno")) d.hidden = true; });
     }
-    d.innerHTML = `<div class="dbox" role="dialog" aria-label="Directions to the trailhead"><div class="dhd">Directions to the trailhead</div>` +
+    d.innerHTML = `<div class="dbox" role="dialog" aria-label="${esc(title)}"><div class="dhd">${esc(title)}</div>` +
       opts.map(([k, u, t]) => `<${u ? `a href="${u}" target="_blank" rel="noopener"` : `button type="button"`} class="dopt${k === last ? " last" : ""}" data-k="${k}">` +
         `${k === "c" ? COPY : ic("map")}${t}${k === last ? "<small>last used</small>" : ""}</${u ? "a" : "button"}>`).join("") +
       `<div class="dll">${ll}</div><button type="button" class="dno">Cancel</button></div>`;
@@ -332,14 +347,15 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
   }
   document.addEventListener("click", e => {
     const a = e.target.closest && e.target.closest("a.sh-go[data-ll]");
-    if (a) { e.preventDefault(); const [la, lo] = a.dataset.ll.split(","); dirPick(la, lo); }
+    if (a) { e.preventDefault(); const [la, lo] = a.dataset.ll.split(","); dirPick(la, lo, a.textContent.trim()); }
   }, true);
 
   let M = null, O = {}, home = null, popped = null, openOffline = () => {};
 
-  // ---- the four shortcuts: each a set of the page's own switches (on when all of them are) ----
+  // ---- the shortcuts: each a set of the page's own switches (on when all of them are) ----
   const CHIPS = [
     {k: "fish", icon: "fish", t: "Best trout water", ids: ["best"], mode: "f"},
+    {k: "public", icon: "p", t: "Where you can fish", ids: ["pub-ps", "pub-pb", "pub-pp"]},      // map_public.js, where a map has it
     {k: "falls", icon: "drop", t: "Waterfalls &amp; swimming", ids: ["falls"]},
     {k: "access", icon: "p", t: "Parking &amp; trailheads", ids: ["poi-th", "poi-pk", "poi-ac"]},
     {k: "land", icon: "tree", t: "Public land", ids: ["land"]},
@@ -368,6 +384,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
   // ---- Map layers: the panel's pieces by purpose ----
   const GROUPS = [
     ["streams", "map", "Streams &amp; lakes", ["streams", "basins", "lakes", "lake_depth"]],
+    ["public", "p", "Where the public can fish", ["pub-ps", "pub-pb", "pub-pp"]],
     ["fish", "fish", "Fish", ["best", "wild_trout_waters", "trout", "gauges", "barriers"]],
     ["falls", "drop", "Waterfalls &amp; swimming", ["G:drops"]],
     ["access", "boot", "Getting there", ["pct", "G:trails", "G:roads", "closures", "closures-fire", "poi-th", "poi-pk", "poi-ac"]],
@@ -466,12 +483,12 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       `<label class="sh-mi sh-goto">${ic("globe")}<span>Go to another area</span></label>` +
       `<button type="button" class="sh-mi sh-all">${ic("map")}<span>Map of all areas</span></button>` +
       `<a class="sh-mi sh-dim" href="#">${ic("layers")}<span></span></a>` +
-      `<button type="button" class="sh-mi sh-mw">${ic("star")}<span>My Waters (gauges you follow)</span></button>` +
+      `<button type="button" class="sh-mi sh-mw">${ic("star")}<span>Saved places<small>And your fishing log, and a letter to a landowner</small></span></button>` +
       `<details class="sh-oflw"><summary class="sh-mi">${ic("dl")}<span>Save for offline<small class="sh-oflst" hidden></small></span></summary><div class="sh-ofl"></div></details>` +
       `<button type="button" class="sh-mi sh-meas">${ic("ruler")}<span>Measure a distance or area</span></button>` +
       `<a class="sh-mi" href="profiles.html">${ic("prof")}<span>Creek profiles</span></a>` +
       `<a class="sh-mi" href="../credits.html">${ic("info")}<span>Data sources &amp; credits</span></a>` +
-      (window.mapReport ? `<button type="button" class="sh-mi sh-rep">${ic("msg")}<span>Report a problem</span></button>` : "") +
+      (window.mapReport ? `<button type="button" class="sh-mi sh-rep">${ic("msg")}<span>Report or request something</span></button>` : "") +
       (window.mapState ? `<button type="button" class="sh-mi sh-reset">${ic("x")}<span>Reset the map<small>Its view, layers, colours and filters back to how it first opens</small></span></button>` : "");
     document.body.append(scrim, m);
     const open = () => { m.hidden = false; scrim.hidden = false; };
@@ -512,8 +529,10 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
   // ---- the home sheet / sidebar ----
   function setSheet() {
     const h = narrow() ? (popped ? 0 : home.getBoundingClientRect().height) : 0;
-    if (narrow() && !!shKept().open !== home.classList.contains("open")) shKeep({open: home.classList.contains("open")});
+    if (narrow() && !home.classList.contains("cl-on") && !!shKept().open !== home.classList.contains("open")) shKeep({open: home.classList.contains("open")});
     document.body.style.setProperty("--sheet", Math.round(h) + "px");
+    // the creek list drawn up over the notes under the search bar: they step aside (its filter chips say the same)
+    notes.classList.toggle("sh-under", narrow() && home.classList.contains("cl-on") && home.classList.contains("open"));
     // a sheet tall enough (the falls list, the keys) to put the scale and credits over the round buttons hides them
     const fb = document.getElementById("shell-fabs");
     document.body.classList.toggle("sh-tall", !!(h && fb && fb.getBoundingClientRect().bottom + 56 > window.innerHeight - h));
@@ -560,10 +579,11 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     // carrier picker) go under the shortcuts, in sight with the sheet folded: they went into the old legend, hidden
     // here, so the land colours had no key and the coverage was stuck on "Any carrier" (2026-12-01). One made
     // already (a layer the link turned on) comes along.
-    $$("#legend .pb .landkey, #legend .pb .cellkey").forEach(k => $("#shell-keys", home).appendChild(k));
+    $$("#legend .pb .landkey, #legend .pb .cellkey, #legend .pb .pubkey").forEach(k => $("#shell-keys", home).appendChild(k));
     side.appendChild(home);
     chips($(".sh-chips", home));
     filters();
+    list();
     const toggle = () => { home.classList.toggle("open"); setSheet(); };
     $(".sh-grab", home).addEventListener("click", toggle);
     $(".sh-more", home).addEventListener("click", toggle);
@@ -596,7 +616,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     bar.hidden = false;
     const sync = () => {
       const a = F.active();
-      bar.innerHTML = `<button type="button" class="sh-chip sh-fbtn${a.length ? " on" : ""}" aria-expanded="${!box.hidden}">` +
+      bar.innerHTML = listChip() + `<button type="button" class="sh-chip sh-fbtn${a.length ? " on" : ""}" aria-expanded="${!box.hidden}">` +
         `${ic("filter")}Filter creeks${a.length ? `<span class="sh-fn">${a.length}</span>` : ""}<span class="sh-fv">›</span></button>` +
         a.map((x, i) => `<span class="sh-fp">${esc(x.t)}<button type="button" data-i="${i}" aria-label="Take off ${esc(x.t)}">${ic("x")}</button></span>`).join("") +
         (a.length > 1 ? `<button type="button" class="sh-fclr">Clear all</button>` : "") +
@@ -609,8 +629,10 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       if (x) { const f = F.active()[+x.dataset.i]; if (f) F.update(f.off); return; }
       if (e.target.closest(".sh-fclr")) { F.clear(); return; }
       if (e.target.closest(".sh-fbtn")) show(box.hidden);
+      if (e.target.closest(".sh-lbtn")) creekList.toggle();
     });
     document.addEventListener("streamfilter", sync);
+    document.addEventListener("creeklist", sync);
     openFilters = () => {
       if (popped) popped.remove();
       show(true);
@@ -619,6 +641,23 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     // the note's tap opens the filters here (its own handler would open Map layers)
     notes.addEventListener("click", e => { if (e.target.closest(".sfnt")) { e.stopPropagation(); openFilters(); } }, true);
     sync();
+  }
+
+  // ---- the creek list with its numbered pins (map_list.js), under the filters: "List creeks" beside "Filter creeks".
+  // While it is open a phone's sheet is the filters and the list, half the screen or (dragged up) all of it ----
+  const hasList = () => !!(window.creekList && creekList.has(O.D) && window.streamFilter);
+  const listChip = () => hasList() ? `<button type="button" class="sh-chip sh-lbtn${creekList.on() ? " on" : ""}" aria-pressed="${creekList.on()}">${ic("list")}List creeks</button>` : "";
+  function list() {
+    if (!hasList()) return;
+    let was = false;
+    creekList.mount({map: M, host: $(".sh-fbox", home), col: fsCol, mins, ic, narrow, toast, isolate: O.isolate,
+      from: String((O.D.home || {}).label || "the start").replace(/^\d{5}\s+|\s*\(.*$/g, ""),
+      open: (ll, p, id) => O.open(ll, null, "streams", p, id),
+      room: () => narrow() ? [Math.max(0, $("#shell-top").getBoundingClientRect().bottom - M.getContainer().getBoundingClientRect().top),
+                              home.getBoundingClientRect().height] : [0, 0],
+      // (half the screen when it opens; closed, the sheet is as it was before)
+      changed: on => { if (home.classList.contains("cl-on") !== on) { if (on) was = home.classList.contains("open");
+        home.classList.toggle("open", !on && was); home.classList.toggle("cl-on", on); } setSheet(); }});
   }
 
   // ---- the round buttons (phone) ----
@@ -668,6 +707,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     h.querySelector("button").addEventListener("click", done);
     document.addEventListener("shell-popup", done, {once: true});
     document.addEventListener("shell-search-focus", done, {once: true});
+    document.addEventListener("creeklist-open", done, {once: true});
     document.body.appendChild(h);
   }
 
@@ -680,6 +720,48 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     if (!d && !legs.length) return "";
     return (d ? `<span>${ic("car")}${mins(+d[1])} drive${d[2] ? ` (${d[2]} mi)` : ""}</span>` : "") +
       legs.map(l => `<span>${ic(l[1] === "bike" ? "bike" : "boot")}${l[1]} ${mins(+l[2])}</span>`).join("");
+  }
+  // The card's one line under its name (2026-12-28): are trout proven here, and who may fish it. From creekfacts.py's pf
+  // (the trout records in short) and la (whose land the banks are). "No survey here yet" is said as what it is, no bad sign.
+  const yr = y => y ? ` (${y})` : "";
+  function proofWords(p) {
+    const q = {}, name = c => window.streamFilter && streamFilter.speciesName ? streamFilter.speciesName(c) : "";
+    // brook trout, brown trout -> "brook and brown trout"
+    const join = cs => { const ns = [...cs].map(name).filter(Boolean), t = ns.length > 1 && ns.every(n => / trout$/.test(n));
+      const xs = t ? ns.map(n => n.replace(/ trout$/, "")) : ns;
+      return (xs.length > 1 ? xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1] : xs[0] || "") + (t ? " trout" : ""); };
+    (p.pf || "").split(",").forEach(t => { if (t) q[t[0]] = t.slice(1); });
+    const none = q.x ? `a ${q.x} survey found none` : "", up = s => s.replace(/^./, m => m.toUpperCase());
+    if (q.f) return {good: true, t: `Trout proven here: ${join(q.f.slice(4)) || "trout"}, ${q.f.slice(0, 4)} survey` + (none ? `; ${none}` : "") + ("k" in q ? "; also stocked" : "")};
+    if ("w" in q || "m" in q) return {t: `Listed as ${"w" in q ? "wild " : ""}trout water` +
+      (none ? `, but ${none}` : "k" in q ? ` and stocked${yr(q.k)}` : "i" in q ? `; trout seen here${q.i ? " in " + q.i : ""}` : "; no survey here yet")};
+    if ("k" in q) return {t: `Stocked with trout${yr(q.k)}` + (none ? `; ${none}` : "i" in q ? "; trout also seen here" : "")};
+    if (none) return {t: `A ${q.x} survey found no trout here` + ("i" in q ? `; trout seen here${q.i ? " in " + q.i : ""}` : "")};
+    if ("i" in q) return {t: `Trout seen here${q.i ? " in " + q.i : ""}; no survey yet`};
+    // a species record that isn't in the trout records, else the nearest record along the same water
+    const own = [...(p.sp || "").matchAll(/([A-Z])(\d{4})/g)];
+    if (own.length) { const y = own.map(m => m[2]).sort().pop(); return {t: `${up(join(own.map(m => m[1])))} recorded here in ${y}; no survey yet`}; }
+    const near = (p.spn || "").split(",").map(t => /^([A-Z]):\d+:([ud])(\d+)$/.exec(t)).filter(Boolean).sort((a, b) => a[3] - b[3]);
+    if (near.length) { const [, , w, d] = near[0], cs = near.filter(m => m[2] === w && m[3] === d).map(m => m[1]);
+      return {t: `No survey here yet; ${join(cs)} found ${d} mi ${w === "u" ? "upstream" : "downstream"}`}; }
+    return {t: "No survey here yet (many creeks have none)"};
+  }
+  // whose land: [the line's words, the warning by Directions ("": none)]. Where the map has the public access lists
+  // (map_public.js), their word stands (v: publicCard's), never the banks' alone: private land can be open by agreement
+  function landWords(p, v) {
+    const la = p.la || "", ASK = "ask first, unless posted open";      // (one line on a phone)
+    if (v) {
+      if (/^listed as public/.test(v)) return ["Listed as open to the public.", ""];
+      if (/^open with/.test(v)) return ["Open with limits.", "Open with limits: read “Who can fish here” first"];
+      if (/closed/.test(v)) return [/^part/.test(v) ? "Part is closed." : "Closed to the public.", "Closed" + (/^part/.test(v) ? " in part" : "") + ": read “Who can fish here” first"];
+      if (/^public/.test(v)) return [la === "o" ? "Public land." : "Partly public land.", la === "o" ? "" : "Partly private land: stay on the public side"];
+      if (/^not sure/.test(v)) return ["Not known who may fish it.", "Not known who may fish here: check first"];
+    }
+    return la === "o" ? ["Public land.", ""]
+      : la[0] === "h" ? [`Partly public land (about ${+la.slice(1) * 10}%).`, "Partly private land: " + ASK]
+      : la === "p" ? ["Private land.", "Private land: " + ASK]
+      : la === "r" ? ["Limited or closed land.", "Limited or closed land: check its rules first"]
+      : ["Landowner not known.", "Landowner not known: check before you walk in"];
   }
   function card(el, p, info) {
     const c = $(".maplibregl-popup-content", el), pp = $(".pp", c), tbl = pp && $("table", pp);
@@ -700,6 +782,10 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     if (where) hx.appendChild(where);
     if (rank && !useS) hx.appendChild(make("div", "sh-rank", esc(rank.replace(/^ahead/, "Ahead").replace(/reaches here$/, "creeks on this map"))));
     const parts = [hd];
+    // are trout proven, and who may fish it (a map built since creekfacts.py)
+    const pubr = $("tr.pubr", tbl), known = ((((O.D || {}).tiles || {}).classes || {}).drive) && !p.__err;
+    const land = known ? landWords(p, pubr ? pubr.cells[1].dataset.v : "") : null;
+    if (known) { const w = proofWords(p); parts.push(make("div", "sh-know" + (w.good ? " good" : ""), `<b>${esc(w.t)}.</b> ${esc(land[0])}`)); }
     // how it is now: the calendar's line for this half-month
     const calr = $("tr.calr", tbl), cald = calr && $(".cald", calr);
     if (cald) {
@@ -713,11 +799,15 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       if (fk && fk.short) now.insertAdjacentHTML("beforeend", `<div class="sh-fly">${esc(fk.short)}</div>`);
       parts.push(now);
     }
+    // how it is today, from the live gauges and the weather (map_today.js): its numbers while "Today" is on, before the
+    // season's line, else one button that gets them for this creek
+    if (window.troutToday && troutToday.ready() && info.fid != null) parts.splice(troutToday.on() ? 1 : parts.length, 0, troutToday.card(p, info.fid, useS));
     const accRow = rowOf(tbl, "Access"), t = accRow ? trip(accRow.cells[1].textContent) : "";
     if (t) parts.push(make("div", "sh-trip", t));
     const warn = ["Heat", "Fire", "Notes"].map(l => rowOf(tbl, l)).filter(Boolean);
     if (warn.length) parts.push(make("div", "sh-warn", warn.map(r => `<div>${esc(r.cells[1].textContent)}</div>`).join("")));
     const go = make("a", "sh-go", `${ic("car")}Directions to the trailhead`); go.hidden = true; go.target = "_blank"; go.rel = "noopener";
+    if (land && land[1]) parts.push(make("div", "sh-care", esc(land[1])));      // over the button, where it is read first
     parts.push(go);
     const prof = $(":scope > a[href^='profiles.html']", pp);
     const acts = make("div", "sh-acts",
@@ -748,7 +838,10 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     }
     const best = calr ? (($(".calh", calr) || {}).textContent || "").replace(/^Best time\s*/, "") : "";
     const route = $("tr.rtr", tbl);
-    const secs = [...(useS ? [stock, why] : [why, stock]),
+    // who can fish here (map_public.js): in the state's words, and which banks are public land
+    const pubs = pubr ? make("details", "sh-sec", `<summary>Who can fish here<span class="v">${esc(pubr.cells[1].dataset.v)}</span></summary><div></div>`) : null;
+    if (pubs) { $("div", pubs).append(...pubr.cells[1].childNodes); pubr.remove(); }
+    const secs = [pubs, ...(useS ? [stock, why] : [why, stock]),
       sec("Best time", esc(best), [calr]),
       sec("Getting there", "", [accRow, route]),
       sec("Water", "", [$("tr.spr", tbl), rowOf(tbl, "Summer flow") || rowOf(tbl, "NHD flow"), rowOf(tbl, "Sun"),
@@ -772,6 +865,10 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       if (e.detail.el !== el) return;
       const r = e.detail.r, last = r && r.runs.length ? r.runs[r.runs.length - 1].ll : null, th = last && last[last.length - 1];
       if (th) { go.href = dirUrl(th[0], th[1]); go.dataset.ll = `${+th[0]},${+th[1]}`; go.hidden = false; }
+      // a creek right by the road has no way in to walk, so no trailhead: the directions go to the creek itself (one in
+      // four on the Lexington map had no Directions at all)
+      else if (r) { const at = p.x != null && p.y != null ? [+p.y, +p.x] : [info.lngLat.lat, info.lngLat.lng];
+        go.href = dirUrl(at[0], at[1]); go.dataset.ll = `${at[0]},${at[1]}`; go.lastChild.textContent = "Directions to the creek"; go.hidden = false; }
       const see = $(".rts", el), rb = $(".sh-a-route", el);
       if (see) { rb.hidden = false; rb.onclick = () => see.click(); }
     };
@@ -884,6 +981,9 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
   // [lon, lat, name, icon, height m, height source, creek, drainage km², rank, confidence (finds: 3 high .. 1 low)], known
   // falls ("f") and the unmapped finds ("u"); the tabs: Nearest, Tallest, Swimming (known, likely, possible, then by creek
   // size), Unmapped (the surest first, then the tallest).
+  // Under the tabs, where the rows carry them ([10] the drive in minutes, [11] whose land the spot is: creekfacts.py), two
+  // filters: the longest drive, and public land only (the spot and what is round it). The map's icons follow them. They
+  // aren't kept for the next visit, so a fall isn't missed for a filter you forgot.
   // the sheet open or folded (a phone) and the falls list's tab, as you left them (map3d.html keeps the rest)
   const SH_KEY = "streams.shell.v1";
   const shKept = () => { try { return JSON.parse(localStorage.getItem(SH_KEY) || "{}") || {}; } catch (e) { return {}; } };
@@ -905,7 +1005,10 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     if (window.fallIcon) ["fall", "cascade", "swim", "likely", "possible", "uncheck"].forEach(k => { const cv = document.createElement("canvas");
       cv.width = cv.height = 44; cv.getContext("2d").putImageData(fallIcon(k), 0, 0); icons[k] = cv.toDataURL(); });
     flist = make("section", "fl-box", `<div class="fl-hd"><b>Waterfalls &amp; swimming holes</b><span class="fl-n"></span></div>
-      <div class="fl-tabs">${[["near", "Nearest"], ["tall", "Tallest"], ["swim", "Swimming"], ["un", "Unmapped"]].map(([k, t]) => `<span data-s="${k}"${k === fsort ? ' class="on"' : ""}>${t}</span>`).join("")}</div><div class="fl-rows"></div>`);
+      <div class="fl-tabs">${[["near", "Nearest"], ["tall", "Tallest"], ["swim", "Swimming"], ["un", "Unmapped"]].map(([k, t]) => `<span data-s="${k}"${k === fsort ? ' class="on"' : ""}>${t}</span>`).join("")}</div>` +
+      (fItems().some(o => o.r[10] != null) ? `<div class="fl-f"><select aria-label="The longest drive"><option value="0">Any drive</option>` +
+        [30, 45, 60, 90, 120, 150, 180].filter(m => fItems().some(o => o.r[10] > m)).map(m => `<option value="${m}">Up to ${mins(m)}</option>`).join("") +
+        `</select><button type="button" class="sh-chip" aria-pressed="false">${ic("tree")}Public land only</button></div>` : "") + `<div class="fl-rows"></div>`);
     $(".sh-chips", home).after(flist);
     let here = null;
     M.on("moveend", () => { if (fallsOn()) render(); });
@@ -913,6 +1016,22 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     if (ctl) ctl.on("geolocate", e => { here = {lng: e.coords.longitude, lat: e.coords.latitude}; render(); });
     const miles = (o, c) => { const r = Math.PI / 180, a = Math.sin((o.r[1] - c.lat) * r / 2) ** 2 + Math.cos(c.lat * r) * Math.cos(o.r[1] * r) * Math.sin((o.r[0] - c.lng) * r / 2) ** 2;
       return 2 * 3958.8 * Math.asin(Math.sqrt(a)); };
+    // the two filters, on the list and on the map's icons (their zoom rule, map3d.html fallFilter, stays)
+    const ff = {drive: 0, pub: false}, lets = o => (!ff.drive || (o.r[10] != null && o.r[10] <= ff.drive)) && (!ff.pub || o.r[11] === "o");
+    const fbar = $(".fl-f", flist), rule = {};
+    if (fbar) {
+      const put = () => {
+        ["falls", "unmapped"].filter(l => M.getLayer(l)).forEach(l => {
+          if (!(l in rule)) rule[l] = M.getFilter(l) || ["all"];
+          M.setFilter(l, ff.drive || ff.pub ? ["all", rule[l], ["in", ["id"], ["literal", fItems().filter(o => o.layer === l && lets(o)).map(o => o.i)]]] : rule[l]);
+        });
+        render();
+      };
+      const pub = $(".sh-chip", fbar), pick = $("select", fbar);
+      pick.addEventListener("change", () => { ff.drive = +pick.value; pick.classList.toggle("on", !!ff.drive); put(); });
+      pub.addEventListener("click", () => { ff.pub = !ff.pub; pub.classList.toggle("on", ff.pub); pub.setAttribute("aria-pressed", ff.pub); put(); });
+    }
+    const LAND = {o: "public land", h: "edge of public land", p: "private land", r: "limited or closed land"};
     // Tallest: heights a source gives first, then the terrain's drops (a drop over a step's whole run, larger than a fall)
     const tallKey = o => (o.r[5] === "l" ? 10000 : 0) + (o.r[4] || 0);
     const swimKey = o => ({swim: 3000, likely: 2000, possible: 1000}[o.r[3]] || 0) + (o.r[7] || 0) * SQ;
@@ -922,7 +1041,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       const y0 = narrow() ? Math.min(ct.height - 1, ($("#shell-top") || ct).getBoundingClientRect().bottom - ct.top) : 0;
       const y1 = Math.max(y0 + 1, ct.height - sh), b = new maplibregl.LngLatBounds(M.unproject([0, y1]), M.unproject([ct.width, y0]));
       const c = here || M.unproject([ct.width / 2, (y0 + y1) / 2]);
-      let xs = fItems().filter(o => fsort === "near" || b.contains([o.r[0], o.r[1]]));
+      let xs = fItems().filter(o => lets(o) && (fsort === "near" || b.contains([o.r[0], o.r[1]])));
       if (fsort === "swim") xs = xs.filter(o => /swim|likely|possible/.test(o.r[3]));
       if (fsort === "un") xs = xs.filter(o => o.layer === "unmapped");
       xs.forEach(o => { o.d = miles(o, c); });
@@ -930,8 +1049,9 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
         : (p, q) => swimKey(q) - swimKey(p));
       $(".fl-n", flist).textContent = fsort === "near" ? (here ? "from you" : "from the map's middle") : `${xs.length} in view`;
       $(".fl-rows", flist).innerHTML = xs.slice(0, 40).map(o => `<div class="fl-r" data-l="${o.layer}" data-i="${o.i}">${icons[o.r[3]] ? `<img src="${icons[o.r[3]]}" alt="">` : ""}
-        <div><b>${esc(o.r[2])}</b><small>${[hText(o.r[4], o.r[5]), {swim: "swimming hole", likely: "likely pool", possible: "possible pool", uncheck: "unmapped"}[o.r[3]] || "", {3: "high confidence", 2: "medium confidence", 1: "low confidence"}[o.r[9]] || "", o.r[6] || ""].filter(Boolean).map(esc).join(" · ")}</small></div>
-        <span class="fl-d">${o.d < 10 ? o.d.toFixed(1) : Math.round(o.d)} mi</span></div>`).join("") || `<div class="dm fl-none">None in view: zoom out or move the map.</div>`;
+        <div><b>${esc(o.r[2])}</b><small>${[hText(o.r[4], o.r[5]), {swim: "swimming hole", likely: "likely pool", possible: "possible pool", uncheck: "unmapped"}[o.r[3]] || "", {3: "high confidence", 2: "medium confidence", 1: "low confidence"}[o.r[9]] || "", o.r[6] || "", fbar ? LAND[(o.r[11] || "")[0]] || "landowner not known" : ""].filter(Boolean).map(esc).join(" · ")}</small></div>
+        <span class="fl-d">${o.d < 10 ? o.d.toFixed(1) : Math.round(o.d)} mi${o.r[10] != null ? `<small>${ic("car")}${mins(o.r[10])}</small>` : ""}</span></div>`).join("") ||
+        `<div class="dm fl-none">None ${ff.drive || ff.pub ? "that pass the filters" : ""}${fsort === "near" ? "" : " in view"}: ${ff.drive || ff.pub ? "take one off, or " : ""}zoom out or move the map.</div>`;
     }
     $(".fl-tabs", flist).addEventListener("click", e => { const t = e.target.closest("[data-s]"); if (!t) return;
       fsort = t.dataset.s; shKeep({fsort}); $$(".fl-tabs span", flist).forEach(x => x.classList.toggle("on", x === t)); render(); });
@@ -984,8 +1104,12 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     popped = pop;
     document.body.classList.add("pop-open");
     if (info.id === "streams") card(el, info.p, info);
+    if (info.id === "streams" && window.streamFacts) streamFacts.card(el, info.p, info);     // map_facts.js
     if (info.id === "falls" || info.id === "unmapped") fallCard(el, info.p, info, pop);
     if (/^drop\d+$/.test(info.id) && info.p && info.p.s && !info.p.__err) dropCard(el, info.p, info);
+    if (window.creekList) creekList.opened(pop, el, info.id, info.fid);
+    if (window.mapReport) mapReport.card(el, info);        // map_report.js: "Something wrong or missing here?"
+    document.dispatchEvent(new CustomEvent("shell-card", {detail: {el, info}}));     // the card is built, not yet measured: Save (map_saved.js)
     if (narrow()) {
       dragSheet(pop, el);
       // what was tapped stays in sight above the sheet

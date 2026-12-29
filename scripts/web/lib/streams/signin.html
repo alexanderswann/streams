@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- The page Google sends a visitor back to after "Sign in with Google" (scripts/map_signin.js, which started it and
+     finishes it). It hands what Google sent to the map the visitor came from, on this browser, and goes back there. It
+     sits in lib/streams/ so that it is published with the libraries (weblib.py install). Its address must stand, letter
+     for letter, among the "Authorized redirect URIs" of the Google client (docs/visits-and-sign-in.md). -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Signing in · Stream maps</title>
+<style>body{font:16px/1.5 system-ui,-apple-system,sans-serif;color:#1d2329;margin:0;padding:80px 24px;text-align:center}a{color:#1864ab;font-weight:600}</style>
+</head>
+<body>
+<p id="say">Taking you back to the map…</p>
+<script>
+(function () {
+  "use strict";
+  const root = new URL("../../", location.href).href, q = new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null, "", location.pathname);          // (the answer doesn't stay in the address)
+  let w = null, kept = false;
+  try { w = JSON.parse(localStorage.getItem("streams.signin.wait.v1") || "null"); } catch (e) { /* storage blocked */ }
+  // only an answer to a sign-in this browser asked for, in the last 15 minutes, and back only to a page of this site
+  if (w && w.state && q.get("state") === w.state && Date.now() - w.t < 15 * 60e3 && String(w.back).startsWith(root)) {
+    try { localStorage.setItem("streams.signin.got.v1", JSON.stringify({token: q.get("id_token") || "", error: q.get("error") || "", t: Date.now()})); kept = true; } catch (e) { /* full */ }
+  }
+  if (kept) { location.replace(w.back); return; }
+  const p = document.getElementById("say"), a = document.createElement("a");
+  p.textContent = "This sign-in didn't start on this browser, or it took too long. ";
+  a.href = root; a.textContent = "Go to the maps and try again";
+  p.appendChild(a);
+})();
+</script>
+</body>
+</html>

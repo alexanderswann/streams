@@ -299,3 +299,15 @@ A gap row (a search found no source at all) is `catalogued` with evidence starti
 the places checked, each with its URL and date; it is a recorded reason for its coverage cell.
 
 A complete catalogue listing (every entry of a catalogue, paged to its end for stated queries) is recorded as a `catalogued` row whose evidence starts "fully listed:" with the queries, counts, URL and date; it is the recorded end of that catalogue for the cell. Used for open-ended kinds where searching does not converge.
+
+## Where the public can fish (2026-12-28, a prototype on lexington_va)
+
+`11h_public.py` says which banks are public land (from the land layer and the counties' parcels already on the map:
+`publicbanks.py`), which stretches a state lists for the public (`publicwaters.py`, one reader per state: Virginia so far; the
+other states known to publish the like are in its docstring) and which parking and pull-offs by a creek the map's points
+lack (`pulloffs.py`). An agency's access map that is only a picture is read once by hand-set colours
+(`tools/access/read_access_maps.py`, with `geopdf.py` for GeoPDFs) into `scripts/access_maps.geojson`; the points its web
+pages list go into `scripts/access_points_read.csv`. Both name the page and the day they were read: read them again when the
+agency changes the page. A stretch is public only where an agency says so or the land data shows it; rules for a water are not
+a right to be there, a stocked water is not by itself public, and where sources disagree the closed one wins.
+The step is not in the drivers yet: run it by hand after 06_map.py and before 06p_pages.py.

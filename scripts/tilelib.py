@@ -206,6 +206,22 @@ def encode_geoms(geoms, kind, tx, ty, z, buf):
     return res
 
 
+def join_lines(f, tx, ty, pieces, alike, ok):
+    """add_layer(merge): the pieces (their feature f and tile tx, ty) of one tile and one `alike` as one piece, its
+    lines joined where two of them (and no third) meet. The first feature stands for the others: their props are the
+    same. Drawn, they look as they did, but for the round ends that lay double at every joint."""
+    f, tx, ty, pieces, alike = f[ok], tx[ok], ty[ok], pieces[ok], alike[ok]
+    _, first, grp = np.unique(np.stack([tx, ty, alike]), axis=1, return_index=True, return_inverse=True)
+    parts, src = shapely.get_parts(pieces, return_index=True)
+    line = shapely.get_type_id(parts) == 1                      # (a clip can leave a point on the tile's edge)
+    g = np.ravel(grp)[src[line]]
+    o = np.argsort(g, kind="stable")
+    has = np.unique(g)
+    out = shapely.line_merge(shapely.multilinestrings(parts[line][o], indices=np.searchsorted(has, g[o])))
+    first = first[has]
+    return f[first], tx[first], ty[first], out
+
+
 # ---------------------------------------------------------------- tile set
 class TileSet:
     def __init__(self, maxzoom=13, minzoom=5):
@@ -214,11 +230,12 @@ class TileSet:
         self.layers_meta = []
         self.bounds = [180, 90, -180, -90]
 
-    def add_layer(self, name, geoms, props, minzoom=5, maxzoom=None, simplify=2.0, ids=None, buf=64, drop_props=None):
+    def add_layer(self, name, geoms, props, minzoom=5, maxzoom=None, simplify=2.0, ids=None, buf=64, drop_props=None, merge=False):
         """geoms: lon/lat shapely array; props: list of dicts (None, "" and lists/dicts are left out); minzoom, maxzoom:
         int or per-feature array (maxzoom: the set's last zoom when None); ids: the features' MVT ids; buf: the clip
-        buffer in tile units; drop_props: {zoom: keys} left out of the tiles below that zoom. Returns the number of
-        feature pieces written."""
+        buffer in tile units; drop_props: {zoom: keys} left out of the tiles below that zoom; merge (lines, no ids): a
+        tile's lines with the same props become one feature, end to end where they meet, before they are simplified.
+        Returns the number of feature pieces written."""
         mxz = np.broadcast_to(np.asarray(self.maxzoom if maxzoom is None else maxzoom), len(geoms))
         geoms = np.asarray(geoms, dtype=object)
         mz = np.broadcast_to(np.asarray(minzoom), len(geoms))
@@ -241,6 +258,10 @@ class TileSet:
         self.layers_meta.append({"id": name, "fields": dict(sorted(kinds.items())), "minzoom": int(np.min(mz[ok])),
                                  "maxzoom": maxzoom})
         nfeat = 0
+        if merge:                                       # the features' props as one number: equal props, equal number
+            assert ids is None, "merged features have no ids"
+            seen = {}
+            alike = [seen.setdefault(json.dumps(p, sort_keys=True, default=str), len(seen)) for p in props]
         if kind == 3:
             merc = shapely.make_valid(merc)
         prev = {}                                       # (feature, tx, ty) -> its unsimplified piece at the zoom above
@@ -293,6 +314,8 @@ class TileSet:
                 empty = shapely.is_empty(pieces) | shapely.is_missing(pieces)
                 if z < maxzoom:
                     prev = {(int(f_rep[j]), int(TX[j]), int(TY[j])): (None if empty[j] else pieces[j]) for j in range(len(f_rep))}
+                if merge and kind == 2:
+                    f_rep, TX, TY, pieces = join_lines(f_rep, TX, TY, pieces, np.asarray(alike)[idx_all[f_rep]], ~empty)
                 if simplify and z < self.maxzoom:           # full detail at the set's last zoom (deeper zooms reuse it)
                     pieces = shapely.simplify(pieces, simplify * ts / EXTENT, preserve_topology=(kind == 3))
             enc = []

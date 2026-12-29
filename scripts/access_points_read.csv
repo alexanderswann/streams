@@ -1,0 +1,86 @@
+# Fishing access points an agency's own web pages list with coordinates, for 11h_public.py: read by hand from each page's
+# "Maps & Directions" links (only a link that gives the coordinates themselves), with the day it was read. No point is guessed.
+st,name,water,atype,parking,lat,lon,note,source,url,read
+VA,Wallace Tract,Cowpasture River,walk-in access,,38.166428,-79.577104,,Virginia DWR,https://dwr.virginia.gov/waterbody/cowpasture-river/,2026-12-28
+VA,Walton Tract,Cowpasture River,hand launch,,37.958423,-79.702817,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/cowpasture-river/,2026-12-28
+VA,"Jackson River, Route 623",Jackson River,walk-in access,,38.168667,-79.749467,,Virginia DWR,https://dwr.virginia.gov/waterbody/jackson-river/,2026-12-28
+VA,Hidden Valley,Jackson River,walk-in access,,38.102325,-79.815158,,Virginia DWR,https://dwr.virginia.gov/waterbody/jackson-river/,2026-12-28
+VA,Gathright Dam,Jackson River,walk-in access,,37.94965,-79.952969,,Virginia DWR,https://dwr.virginia.gov/waterbody/jackson-river/,2026-12-28
+VA,Johnson Springs,Jackson River,walk-in access,,37.914322,-79.971831,,Virginia DWR,https://dwr.virginia.gov/waterbody/jackson-river/,2026-12-28
+VA,Smith Bridge,Jackson River,walk-in access,,37.876536,-79.976547,,Virginia DWR,https://dwr.virginia.gov/waterbody/jackson-river/,2026-12-28
+VA,Indian Draft,Jackson River,walk-in access,,37.868464,-79.988717,,Virginia DWR,https://dwr.virginia.gov/waterbody/jackson-river/,2026-12-28
+VA,Petticoat Junction,Jackson River,walk-in access,,37.841947,-79.989192,,Virginia DWR,https://dwr.virginia.gov/waterbody/jackson-river/,2026-12-28
+VA,Water Plant,Jackson River,walk-in access,,37.812981,-79.987631,,Virginia DWR,https://dwr.virginia.gov/waterbody/jackson-river/,2026-12-28
+VA,"City Park, Covington",Jackson River,walk-in access,,37.792222,-79.999839,,Virginia DWR,https://dwr.virginia.gov/waterbody/jackson-river/,2026-12-28
+VA,Island Ford,Jackson River,walk-in access,,37.778431,-79.933878,,Virginia DWR,https://dwr.virginia.gov/waterbody/jackson-river/,2026-12-28
+VA,Low Moor,Jackson River,walk-in access,,37.797056,-79.875394,,Virginia DWR,https://dwr.virginia.gov/waterbody/jackson-river/,2026-12-28
+VA,Dabney Lancaster,Jackson River,walk-in access,,37.809583,-79.843572,,Virginia DWR,https://dwr.virginia.gov/waterbody/jackson-river/,2026-12-28
+VA,Lick Run,Jackson River,walk-in access,,37.775431,-79.781025,,Virginia DWR,https://dwr.virginia.gov/waterbody/jackson-river/,2026-12-28
+VA,Iron Gate (Lick Run),James River,hand launch,,37.773764,-79.782691,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/james-river-upper-middle/,2026-12-28
+VA,Glen Wilton,James River,hand launch,,37.750793,-79.816078,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/james-river-upper-middle/,2026-12-28
+VA,Gala,James River,hand launch,,37.691324,-79.812402,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/james-river-upper-middle/,2026-12-28
+VA,Craig Creek (Eagle Rock),James River,hand launch,,37.645719,-79.814116,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/james-river-upper-middle/,2026-12-28
+VA,Horseshoe Bend,James River,hand launch,,37.589178,-79.727824,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/james-river-upper-middle/,2026-12-28
+VA,Springwood,James River,hand launch,,37.547669,-79.74252,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/james-river-upper-middle/,2026-12-28
+VA,Buchanan,James River,hand launch,,37.529987,-79.679403,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/james-river-upper-middle/,2026-12-28
+VA,Arcadia,James River,hand launch,,37.554629,-79.637173,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/james-river-upper-middle/,2026-12-28
+VA,Alpine,James River,hand launch,,37.582006,-79.602766,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/james-river-upper-middle/,2026-12-28
+VA,Snowden,James River,hand launch,,37.596654,-79.389548,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/james-river-upper-middle/,2026-12-28
+VA,Monacan Park,James River,hand launch,,37.49117,-79.21961,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/james-river-upper-middle/,2026-12-28
+VA,Joshua Falls,James River,hand launch,,37.419291,-79.040562,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/james-river-upper-middle/,2026-12-28
+VA,Bent Creek,James River,hand launch,,37.634118,-78.811464,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/james-river-upper-middle/,2026-12-28
+VA,Wingina,James River,hand launch,,37.635966,-78.719901,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/james-river-upper-middle/,2026-12-28
+VA,James River Wildlife Management Area,James River,hand launch,,37.669075,-78.715001,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/james-river-upper-middle/,2026-12-28
+VA,Scottsville,James River,hand launch,,37.797045,-78.493266,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/james-river-upper-middle/,2026-12-28
+VA,Hardware River Wildlife Management Area,James River,hand launch,,37.740261,-78.40782,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/james-river-upper-middle/,2026-12-28
+VA,New Canton,James River,hand launch,,37.7097,-78.29982,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/james-river-upper-middle/,2026-12-28
+VA,Columbia,James River,hand launch,,37.74941,-78.162753,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/james-river-upper-middle/,2026-12-28
+VA,Cartersville,James River,hand launch,,37.669455,-78.086853,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/james-river-upper-middle/,2026-12-28
+VA,West View,James River,hand launch,,37.642536,-78.010382,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/james-river-upper-middle/,2026-12-28
+VA,"Bean's Bottom, Route 631 (Furrs Mill Road)",Maury River,hand launch,,37.812434,-79.448567,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/maury-river/,2026-12-28
+VA,"Jordan Point Park, Lexington",Maury River,hand launch,,37.793349,-79.431049,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/maury-river/,2026-12-28
+VA,Ben Salem Wayside,Maury River,hand launch,,37.753414,-79.393622,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/maury-river/,2026-12-28
+VA,"Glen Maury Park, Buena Vista",Maury River,hand launch,,37.726669,-79.365795,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/maury-river/,2026-12-28
+VA,Miller's Dam (River Road),Maury River,hand launch,,37.679945,-79.415746,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/maury-river/,2026-12-28
+VA,Glasgow (Locher Landing),Maury River,hand launch,,37.624911,-79.4448,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/maury-river/,2026-12-28
+VA,"Mossy Creek parking, Route 613 (Kyles Mill Road)",Mossy Creek,parking,yes,38.352967,-79.048619,the only parking DWR lists for the special regulation section; free landowner permit needed,Virginia DWR,https://dwr.virginia.gov/waterbody/mossy-creek/,2026-12-28
+VA,Peppers Ferry,New River,hand launch,,37.161137,-80.553818,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/new-river/,2026-12-28
+VA,Whitethorne,New River,hand launch,,37.224178,-80.610638,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/new-river/,2026-12-28
+VA,Eggleston,New River,hand launch,,37.315704,-80.642052,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/new-river/,2026-12-28
+VA,Pembroke,New River,hand launch,,37.332495,-80.679302,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/new-river/,2026-12-28
+VA,Bluff City,New River,hand launch,,37.339319,-80.762215,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/new-river/,2026-12-28
+VA,Rich Creek,New River,hand launch,,37.371249,-80.81955,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/new-river/,2026-12-28
+VA,"Moormans River, North and South Forks",Moormans River,walk-in access,,38.138247,-78.748342,,Virginia DWR,https://dwr.virginia.gov/waterbody/north-fork-moormans-river/,2026-12-28
+VA,"North River, upper",North River,walk-in access,,38.339645,-79.246291,,Virginia DWR,https://dwr.virginia.gov/waterbody/north-river/,2026-12-28
+VA,"North River, upper",North River,walk-in access,,38.329669,-79.233592,,Virginia DWR,https://dwr.virginia.gov/waterbody/north-river/,2026-12-28
+VA,Elkhorn Lake,North River,walk-in access,,38.327026,-79.223185,,Virginia DWR,https://dwr.virginia.gov/waterbody/north-river/,2026-12-28
+VA,North River tailwater,North River,walk-in access,,38.332802,-79.206552,,Virginia DWR,https://dwr.virginia.gov/waterbody/north-river/,2026-12-28
+VA,Staunton Dam,North River,walk-in access,,38.339515,-79.207371,,Virginia DWR,https://dwr.virginia.gov/waterbody/north-river/,2026-12-28
+VA,North River Gorge,North River,walk-in access,,38.352479,-79.087614,,Virginia DWR,https://dwr.virginia.gov/waterbody/north-river/,2026-12-28
+VA,"Wildwood Park, Bridgewater",North River,walk-in access,,38.38031,-78.979806,,Virginia DWR,https://dwr.virginia.gov/waterbody/north-river/,2026-12-28
+VA,Darden Towe Park,Rivanna River,hand launch,,38.042,-78.4537,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/rivanna-river/,2026-12-28
+VA,Riverview Park,Rivanna River,hand launch,,38.0235,-78.4537,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/rivanna-river/,2026-12-28
+VA,Milton,Rivanna River,hand launch,,38.00517,-78.399,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/rivanna-river/,2026-12-28
+VA,Crofton,Rivanna River,hand launch,,37.91873,-78.297568,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/rivanna-river/,2026-12-28
+VA,Palmyra,Rivanna River,hand launch,,37.857304,-78.268404,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/rivanna-river/,2026-12-28
+VA,Port Republic,South Fork Shenandoah River,hand launch,,38.295852,-78.808063,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/shenandoah-river-south-fork/,2026-12-28
+VA,Island Ford,South Fork Shenandoah River,hand launch,,38.354537,-78.695587,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/shenandoah-river-south-fork/,2026-12-28
+VA,Elkton,South Fork Shenandoah River,hand launch,,38.409114,-78.634651,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/shenandoah-river-south-fork/,2026-12-28
+VA,Shenandoah,South Fork Shenandoah River,hand launch,,38.480361,-78.623684,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/shenandoah-river-south-fork/,2026-12-28
+VA,Grove Hill,South Fork Shenandoah River,hand launch,,38.52735,-78.594702,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/shenandoah-river-south-fork/,2026-12-28
+VA,Newport,South Fork Shenandoah River,hand launch,,38.583054,-78.594373,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/shenandoah-river-south-fork/,2026-12-28
+VA,Alma,South Fork Shenandoah River,hand launch,,38.58865,-78.564802,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/shenandoah-river-south-fork/,2026-12-28
+VA,White House,South Fork Shenandoah River,hand launch,,38.646108,-78.534156,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/shenandoah-river-south-fork/,2026-12-28
+VA,Massanutten,South Fork Shenandoah River,hand launch,,38.672434,-78.529108,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/shenandoah-river-south-fork/,2026-12-28
+VA,Inskeep,South Fork Shenandoah River,hand launch,,38.701535,-78.491717,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/shenandoah-river-south-fork/,2026-12-28
+VA,Foster's,South Fork Shenandoah River,hand launch,,38.770321,-78.422486,river access (float trip put-in or take-out),Virginia DWR,https://dwr.virginia.gov/waterbody/shenandoah-river-south-fork/,2026-12-28
+VA,"South River special regulation water, Lyndhurst",South River,walk-in access,,38.045431,-78.94292,free landowner permit needed,Virginia DWR,https://dwr.virginia.gov/waterbody/south-river/,2026-12-28
+VA,"Ridgeview Park, Waynesboro",South River,walk-in access,,38.065661,-78.905706,,Virginia DWR,https://dwr.virginia.gov/waterbody/south-river/,2026-12-28
+VA,"Constitution Park, Waynesboro",South River,walk-in access,,38.068936,-78.886712,,Virginia DWR,https://dwr.virginia.gov/waterbody/south-river/,2026-12-28
+VA,"North Park, Waynesboro",South River,walk-in access,,38.078608,-78.877945,,Virginia DWR,https://dwr.virginia.gov/waterbody/south-river/,2026-12-28
+VA,"Basic Park, Waynesboro",South River,walk-in access,,38.085142,-78.874998,youth-only trout water April 1 to June 15,Virginia DWR,https://dwr.virginia.gov/waterbody/south-river/,2026-12-28
+VA,Dooms,South River,hand launch,,38.107976,-78.865081,,Virginia DWR,https://dwr.virginia.gov/waterbody/south-river/,2026-12-28
+VA,Crimora Park,South River,hand launch,,38.154635,-78.85338,,Virginia DWR,https://dwr.virginia.gov/waterbody/south-river/,2026-12-28
+VA,"Grand Caverns Park, Grottoes",South River,walk-in access,,38.259494,-78.831396,,Virginia DWR,https://dwr.virginia.gov/waterbody/south-river/,2026-12-28
+VA,Grottoes Town Park,South River,walk-in access,,38.284559,-78.83351,,Virginia DWR,https://dwr.virginia.gov/waterbody/south-river/,2026-12-28
+VA,Leesville hand launch,Staunton River,hand launch,,37.093658,-79.401681,,Virginia DWR,https://dwr.virginia.gov/waterbody/staunton-river/,2026-12-28

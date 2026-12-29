@@ -29,6 +29,8 @@ from config import AREAS, ROOT, worked_out
 from flowlib import GREEN_YEARS     # the late summers of Sentinel-2 greenness (02g_greenness.py)
 from accesspoints import LEFT_OUT as _ACC_OUT     # access sources left out for their terms (accesspoints.py)
 _acc = lambda key, text: "" if key in _ACC_OUT else text
+# where a map here has the "Where you can fish" layers (11h_public.py)
+_pub = lambda text: text if glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "output", "*", "public_core.js")) else ""
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TERMS_READ = dt.date(2026, 11, 24)      # when the publishers' terms pages were read for the entries below
@@ -711,11 +713,15 @@ SOURCES = [
       "stocking archive since 2016, the catchable trout stocking plan, the monthly, pre-announced, youth-only and urban "
       "stocking lists, the warmwater stocking summaries and its alerts (kept), public fishing lakes, the Lake "
       "Robertson depth map, and the Fish and Wildlife Information Service's species observations (fish surveys, "
-      "collection permits' reports and other records; rare species' sites withheld).",
+      "collection permits' reports and other records; rare species' sites withheld); its trout map's sections and "
+      "its pages of special regulation and delayed harvest waters.",
       "Trout waters and stocking records, the trout species DWR's observations record (the species filter and the "
-      "popup), lake access and boat rules, Lake Robertson's depth" + _acc("vadwr", "; its "
+      "popup), the names of its river sections with where each runs (the map, the cards and the search), its surveys "
+      "in the cards' fish history, lake access and boat rules, Lake Robertson's depth" + _acc("vadwr", "; its "
       "boating access locations as official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" "
-      "layer, where routes may start)") + ".",
+      "layer, where routes may start)") + _pub("; which stretches it lists for the public, its landowner-permit waters, its "
+      "maps of four special-regulation waters' open and closed parts, and the access points on its river pages (the "
+      "\"Where you can fish\" layers and the stream popups)") + ".",
       "src:va_trout",
       "DWR's GIS data disclaimer: its data \"are available by permission of the Virginia Department of Wildlife "
       "Resources\" and are to be cited as below; no licence stated.", "https://dwr.virginia.gov/gis/gis-data-disclaimer/",
@@ -802,8 +808,8 @@ SOURCES = [
     S("vadwr_daily", "trout", "Virginia daily trout stocking schedule", "Virginia Department of Wildlife Resources",
       "https://dwr.virginia.gov/fishing/trout-stocking-schedule/",
       "Each day's trout stockings since October 2016: the date, county, water and stretch, and the species stocked.",
-      "Stocked water and its stocking dates for the stocked-trout score, and the species stocked in the popups and "
-      "the species filter.", "src:va_trout", "No licence stated (checked 2026-12-03).", None,
+      "Stocked water and its stocking dates for the stocked-trout score, the species stocked in the popups and "
+      "the species filter, and every year's stockings in the cards' fish history.", "src:va_trout", "No licence stated (checked 2026-12-03).", None,
       "Virginia Department of Wildlife Resources, Daily Trout Stocking Schedule",
       hosts=("dwr.virginia.gov/fishing/trout-stocking-schedule",)),
     S("wvdnr", "trout", "West Virginia Division of Natural Resources", "West Virginia Division of Natural Resources",
@@ -814,7 +820,8 @@ SOURCES = [
       "public fishing access sites and its public fishing lake depth contours.",
       "Trout waters, stocked water and its stocking dates and season for the stocked-trout score" + _acc("wvdnr", "; its "
       "public fishing access sites as official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" "
-      "layer, where routes may start)") + "; the depths of West Virginia's public fishing lakes.", "src:wv_trout",
+      "layer, where routes may start)") + "; the names of its stocked river sections and the cards' fish history; the "
+      "depths of West Virginia's public fishing lakes.", "src:wv_trout",
       "WVDNR's terms for its GIS data (checked 2026-12-10): use and derivative products allowed with credit to the West "
       "Virginia Division of Natural Resources and a link to it; no exact copy of a whole dataset passed on; not an "
       "official WVDNR product, and no endorsement by WVDNR implied. Information may change: check current regulations "
@@ -1356,7 +1363,7 @@ SOURCES = [
       "7,939 brook trout samples (young of the year and adults per pass, zero catches included) by Shenandoah and Great "
       "Smoky Mountains National Parks, VA DWR, NCWRC, TWRA, GA DNR, SC DNR, Clemson and others.",
       "Wild brook trout records on the southern maps (the samples that caught brook trout since 1990): the popup, the "
-      "species filter and the fish score's trout records.", "all", "Public domain (USGS data release).", None,
+      "species filter and the fish score's trout records; every sample in the cards' fish history.", "all", "Public domain (USGS data release).", None,
       "Brook trout abundance in streams across southern Appalachia 1958-2021. U.S. Geological Survey data release, "
       "https://doi.org/10.5066/P9DQID6G", hosts=("www.sciencebase.gov",)),
     S("edi_coweeta", "trout", "Coweeta LTER and Peeks Creek fish studies (EDI)",
@@ -2008,6 +2015,20 @@ SOURCES = [
       hosts=("sdmdataaccess.sc.egov.usda.gov",), accessed=("_national/ssurgo/mukeys.csv",)),
 
     # ---- bedrock ----
+    S("vadeq_springs", "geology", "Virginia springs and their measured flow", "Virginia Department of Environmental Quality",
+      "https://geohub-vadeq.hub.arcgis.com/",
+      "DEQ's spring database: 1,638 springs and the flow and temperature measured at them since 1928.",
+      "The stream type on a creek's card: a spring creek is one whose measured springs give half or more of its late-summer flow. "
+      "No score reads it.", "src:va_springs",
+      "DEQ's terms of use (read 2026-12-28): its GIS information is in the public domain and may be copied; it suggests citing the source.",
+      "https://geohub-vadeq.hub.arcgis.com/pages/terms-of-use",
+      "Joel P. Maynard, Virginia Department of Environmental Quality, Groundwater Characterization Program",
+      hosts=("services2.arcgis.com/sbxfmy5nfd6wmwcw",)),
+    S("wvdep_springs", "geology", "West Virginia karst springs", "West Virginia Department of Environmental Protection",
+      "https://tagis.dep.wv.gov/", "204 karst springs with their flow, most from the state geological survey's Springs of West Virginia.",
+      "The stream type on a creek's card, as Virginia's springs. No score reads it.", "src:wv_springs",
+      "No licence stated (checked 2026-12-28).", None, "West Virginia Department of Environmental Protection",
+      hosts=("tagis.dep.wv.gov/arcgis/rest/services/wrpa_web_gis",)),
     S("sgmc", "geology", "State Geologic Map Compilation (SGMC), ver. 1.1", "U.S. Geological Survey",
       "https://doi.org/10.5066/F7WH2N65",
       "One seamless map of the 48 state geologic maps (1:50,000 to 1:1,000,000), each unit with its rocks. Horton, "

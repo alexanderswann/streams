@@ -1,0 +1,276 @@
+"""Three facts per creek stretch that the page's creek list, drive time filter and creek card read (the user, 2026-12-28, after
+trying Andrew's results list: "i like these a lot"), worked out from what the map already has. 06_map.py calls add() just
+before it writes the map's data; tiles.py puts dm in the stream tiles and index.js, and creeks() in names.js.
+
+  dm   the drive in minutes, from the reach's own access line ("Drive 52 min (31 mi) from ...")
+  pf   is trout proven there, from the reach's own trout records ("tr"): comma-separated, the first one leads
+         f2023BN  a survey or sample found trout, the latest year and the species it names (map_filter.js's letters)
+         x2014    a survey found none (the latest year); after an f only when it is later than the find
+         i2012    a sighting on the creek nearby (iNaturalist), no survey
+         w, m     listed or mapped by an agency as wild (or natural) trout water, or as trout water
+         k2026    stocked
+       No survey is never held against a creek: a reach with none of these simply has no pf
+  la   whose land the creek runs through, from the map's own land layer (land_data.js, parcels_data.js), read a little way out
+       from the water on both sides every SAMPLE_M:
+         o        open public or conservation land (at least 90 % of both banks)
+         h1..h9   some of it is: tenths of the banks
+         p        private (a county's parcel, or private land in the land layer); r limited: a permit, set hours, tribal
+                  land or closed; none: not on record, which is not the same as open
+The rule for open land is 11_context.py's and map_land.js's: public land that is open, or restricted land open on foot. A
+county's private parcel wins over an outline of public land it overlaps (the outlines are good to 30-60 ft)."""
+import json, os, re, time
+import numpy as np
+import shapely
+from pyproj import Transformer
+
+import troutspecies
+
+SAMPLE_M = 90
+DRIVE = re.compile(r"\bDrive (\d+) min")
+YEAR = re.compile(r"\b(?:19|20)\d\d\b")
+STOCK = re.compile(r"\bstock(?:ed|ing|s)\b|\bhatchery supported\b|\bdelayed harvest\b", re.I)
+SURVEY = re.compile(r"\b(?:survey|sample|sampled|sampling|collection|eDNA)\b|^[^:(]*\b(?:19|20)\d\d:", re.I)
+WILD = re.compile(r"\b(?:wild|natural|native|self-sustaining|reproduc\w*|class a)\b", re.I)
+NONE = re.compile(r"\bno (?:trout|fish)\b", re.I)
+
+
+def drive(acc):
+    m = DRIVE.search(acc or "")
+    return int(m.group(1)) if m else None
+
+
+def _letters(text):
+    return "".join(sorted(troutspecies.CODE[s] for s in troutspecies.named(text) if s in troutspecies.CODE)).upper()
+
+
+def proof(tr):
+    """The code of a reach's trout records (the module's pf), or None."""
+    found, fsp, none, seen, stocked, listed = 0, {}, 0, None, None, ""
+    for q in (tr or "").split(" · "):
+        ys = [int(y) for y in YEAR.findall(q)]
+        y = max(ys, default=0)
+        if not q:
+            continue
+        if NONE.search(q):
+            none = max(none, y)
+        elif STOCK.search(q):
+            stocked = max(stocked or 0, y)
+        elif re.match(r"iNaturalist|GBIF", q):
+            seen = max(seen or 0, y)
+        elif y and SURVEY.search(q):
+            found = max(found, y)
+            fsp.setdefault(y, set()).update(_letters(q))
+        else:
+            listed = "w" if listed == "w" or WILD.search(q) else "m"
+    out = []
+    if found:
+        out.append(f"f{found}" + "".join(sorted(fsp.get(found, ()))))         # (that survey's fish, not older ones')
+    if none and none > found:
+        out.insert(0 if not found else 1, f"x{none}")
+    if listed:
+        out.append(listed)
+    if seen is not None:
+        out.append(f"i{seen or ''}")
+    if stocked is not None:
+        out.append(f"k{stocked or ''}")
+    return ",".join(out) or None
+
+
+# ---- the land ----
+def _rings(strings):
+    """Many encoded rings (1e-5 degrees, 11c_land.py enc) at once: their lon/lat points, and each ring's count."""
+    raw = "".join(strings)
+    if not raw:
+        return np.zeros((0, 2)), np.zeros(0, int)
+    b = np.frombuffer(raw.encode("latin1"), np.uint8).astype(np.int64) - 63
+    lens = np.array([len(s) for s in strings])
+    end = np.flatnonzero(b < 32)
+    start = np.r_[0, end[:-1] + 1]
+    size = end - start + 1
+    v = np.zeros(len(end), np.int64)
+    for k in range(int(size.max())):
+        m = size > k
+        v[m] |= (b[start[m] + k] & 31) << (5 * k)
+    d = np.where(v & 1, ~(v >> 1), v >> 1).reshape(-1, 2)
+    ring = np.searchsorted(np.cumsum(lens), start[::2], side="right")
+    n = np.bincount(ring, minlength=len(lens))
+    first = np.r_[0, np.cumsum(n)[:-1]]
+    c = np.cumsum(d, axis=0)
+    base = np.where(first[:, None] > 0, c[np.maximum(first - 1, 0)], 0)
+    return (c - np.repeat(base, n, axis=0))[:, ::-1] / 1e5, n
+
+
+def _shapes(recs, tr):
+    """records' [[ring, hole, ...] per polygon] of encoded rings as projected geometries."""
+    strings, owner, poly, hole = [], [], [], []
+    np_ = 0
+    for i, r in enumerate(recs):
+        for pl in r or []:
+            for j, s in enumerate(pl):
+                strings.append(s); owner.append(i); poly.append(np_); hole.append(j > 0)
+            np_ += 1
+    pts, n = _rings(strings)
+    out = np.full(len(recs), None, dtype=object)
+    if not len(n):
+        return out
+    xy = np.column_stack(tr.transform(pts[:, 0], pts[:, 1]))
+    ok = n >= 3
+    keep = np.repeat(ok, n)
+    idx = np.repeat(np.cumsum(ok) - 1, n)[keep]
+    ring = shapely.linearrings(xy[keep], indices=idx)
+    owner, poly, hole = np.array(owner)[ok], np.array(poly)[ok], np.array(hole)[ok]
+    has = np.zeros(np_, bool); has[poly[~hole]] = True                   # a hole whose outline is gone goes with it
+    ring, owner, poly, hole = (a[has[poly]] for a in (ring, owner, poly, hole))
+    at, pi = np.unique(poly, return_inverse=True)                        # (each polygon's outline comes first, then its holes)
+    polys = shapely.polygons(ring, indices=pi)
+    own = np.zeros(np_, int); own[poly] = owner
+    own = own[at]
+    mp = shapely.multipolygons(polys, indices=np.unique(own, return_inverse=True)[1])
+    out[np.unique(own)] = shapely.make_valid(mp)
+    return out
+
+
+def _kind(p):
+    """A land_data.js piece: 3 open, 2 private, 1 limited, 0 not on record."""
+    c, a, flagged = p.get("c"), p.get("a"), bool(p.get("g"))
+    if a == "L":
+        return 0
+    if c == 3:
+        return 2
+    if c == 2 or a == "XA" or flagged:
+        return 1
+    return 3 if a == "OA" or (a == "RA" and c == 0) else 1 if a == "RA" else 0
+
+
+class Land:
+    """The map's land layer, asked at points (metres). None is made where the map has no land layer (load())."""
+    def __init__(self, L, P, tr):
+        def pieces(recs):
+            g = _shapes(recs, tr)
+            ok = np.flatnonzero([x is not None for x in g])
+            q, i = shapely.get_parts(g[ok], return_index=True)
+            return q, ok[i]
+        self.pc, src = pieces([p.get("r") for p in L["f"]])
+        self.k = np.array([_kind(p) for p in L["f"]])[src]
+        self.parcels = pieces([f[0] for f in (P or {}).get("f", []) if len(f) <= 6])[0]     # (a public body's parcel says
+                                                                                             # nothing of access)
+
+    def at(self, xy):
+        # the outlines asked of the points, not the points of the outlines: each outline is indexed once for all its points
+        tree, out = shapely.STRtree(shapely.points(xy)), np.zeros(len(xy), int)
+        g, t = tree.query(self.pc, predicate="intersects")
+        for v in (3, 2, 1):                                               # limited wins over private, private over open
+            out[t[self.k[g] == v]] = v
+        out[np.unique(tree.query(self.parcels, predicate="intersects")[1])] = 2
+        return out
+
+
+def load(out, bounds):
+    import tiles
+    L = tiles.load_js(f"{out}/land_data.js")
+    if not L or not L.get("f"):
+        return None, None
+    lon, lat = (bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2
+    tr = Transformer.from_crs(4326, f"+proj=laea +lat_0={lat:.3f} +lon_0={lon:.3f} +units=m", always_xy=True)
+    return Land(L, tiles.load_js(f"{out}/parcels_data.js"), tr), tr
+
+
+def _code(v):
+    n, o, p, r = len(v), (v == 3).mean(), (v == 2).mean(), (v == 1).mean()
+    if o >= 0.9:
+        return "o"
+    if o >= 0.1:
+        return f"h{min(9, max(1, round(o * 10)))}"
+    return "p" if p >= 0.5 else "r" if r >= 0.5 else "p" if p + r >= 0.5 else None
+
+
+def reaches(geoms, km2, land, tr):
+    """la of each line (lon/lat): the land at the bank, both sides, every SAMPLE_M."""
+    g = shapely.transform(geoms, lambda c: np.column_stack(tr.transform(c[:, 0], c[:, 1])))
+    parts, own = shapely.get_parts(g, return_index=True)
+    ln = shapely.length(parts)
+    n = np.maximum(2, np.ceil(ln / SAMPLE_M).astype(int))
+    w = np.repeat(np.arange(len(parts)), n)
+    k = np.arange(len(w)) - np.repeat(np.cumsum(n) - n, n)
+    s = (k + 0.5) * ln[w] / n[w]
+    P = lambda d: shapely.get_coordinates(shapely.line_interpolate_point(parts[w], np.clip(d, 0, ln[w])))
+    t = P(s + 12) - P(s - 12)
+    t /= np.maximum(np.hypot(t[:, 0], t[:, 1]), 1e-6)[:, None]
+    nrm = np.column_stack([-t[:, 1], t[:, 0]])
+    # half the creek's width, from its drainage (about 10 ft at 0.4 sq mi, 160 ft at 400), and 50 ft of bank
+    off = (15 + 1.5 * np.maximum(np.asarray(km2, float)[own[w]], 0.1) ** 0.4)[:, None]
+    mid = P(s)
+    v = np.r_[land.at(mid + off * nrm), land.at(mid - off * nrm)]
+    o2 = np.r_[own[w], own[w]]
+    order = np.argsort(o2, kind="stable")
+    o2, v = o2[order], v[order]
+    cut = np.flatnonzero(np.r_[True, o2[1:] != o2[:-1]])
+    out = [None] * len(geoms)
+    for a, b in zip(cut, np.r_[cut[1:], len(o2)]):
+        out[o2[a]] = _code(v[a:b])
+    return out
+
+
+def spots(lonlat, land, tr):
+    """la of points (the falls): o where the spot and most of what is round it is open."""
+    xy = np.column_stack(tr.transform(*np.asarray(lonlat, float).T))
+    ring = [(0, 0)] + [(25 * np.cos(a), 25 * np.sin(a)) for a in np.arange(6) * np.pi / 3]
+    v = np.array([land.at(xy + np.array(d)) for d in ring])
+    out = []
+    for c in v.T:
+        out.append("o" if (c == 3).sum() >= 5 else "h1" if (c == 3).any() else "p" if (c == 2).sum() >= 4 else "r" if (c == 1).sum() >= 4 else None)
+    return out
+
+
+def add(X, out):
+    """dm, pf and la into the reaches of X (06_map.py's X3D, or a map's data read back), and [dm, la] onto each row of
+    its falls list (fs_list: a known fall's row filled to the length of a find's first)."""
+    from shapely.geometry import shape
+    t0 = time.time()
+    feats = X["streams"]["features"] + ((X.get("streams_lake") or {}).get("features") or [])
+    geoms = np.array([shape(f["geometry"]) for f in feats], dtype=object)
+    land, tr = load(out, shapely.total_bounds(geoms))
+    la = reaches(geoms, [f["properties"].get("a") or 0 for f in feats], land, tr) if land else [None] * len(feats)
+    memo = {}
+    for f, l in zip(feats, la):
+        p = f["properties"]
+        t = p.get("tr") or ""
+        if t not in memo:
+            memo[t] = proof(t)
+        for k, v in (("dm", drive(p.get("acc"))), ("pf", memo[t]), ("la", l)):
+            if v is not None:
+                p[k] = v
+            else:
+                p.pop(k, None)
+    L = X.get("fs_list") or {}
+    for key, layer in (("f", "falls"), ("u", "unmapped")):
+        rows = L.get(key) or []
+        fs = ((X.get(layer) or {}).get("features") or [])
+        dr = [q["properties"].get("dr") for q in fs] if len(fs) == len(rows) else [None] * len(rows)
+        lf = spots([r[:2] for r in rows], land, tr) if land and rows else [None] * len(rows)
+        for r, d, l in zip(rows, dr, lf):
+            r[:] = (r + [None] * 10)[:10] + [d, l]
+    n = len(feats)
+    say = lambda k: sum(1 for f in feats if f["properties"].get(k)) / max(n, 1)
+    print(f"creek facts: {n:,} reaches; drive {say('dm'):.0%}, trout records {say('pf'):.0%}, land {say('la'):.0%} "
+          f"({time.time() - t0:.0f} s)", flush=True)
+
+
+def creeks(D, groups, least=15):
+    """names.js's "r": the stretches of each named creek for the page's list, those scoring `least` or more (the maps' gray is
+    under 15) and outside lakes. groups: (the creek's place in names.js, its reaches' ids). Columns: k how many stretches each
+    creek has, c its place, i ids (differences), x, y a point of each in 1e-4 degrees (differences), l its la, p its pf without
+    the species: the list says "trout found 2023"."""
+    S = D["streams"]["features"]
+    c, k, i, x, y, l, p = [], [], [], [], [], [], []
+    for at, ids in groups:
+        ids = [j for j in sorted(ids) if j < len(S) and max(S[j]["properties"].get("fs") or 0, S[j]["properties"].get("ss") or 0) >= least]
+        if not ids:
+            continue
+        c.append(at); k.append(len(ids)); i += ids
+        for j in ids:
+            q = S[j]["properties"]
+            x.append(round(q["x"] * 1e4)); y.append(round(q["y"] * 1e4)); l.append(q.get("la") or ""); p.append(q.get("pf") or "")
+    d = lambda a: [int(v) for v in np.diff(np.array(a, dtype=np.int64), prepend=0)] if a else []
+    look = lambda a: (lambda t: [t, [t.index(v) for v in a]])(sorted(set(a)))
+    return {"c": d(c), "k": k, "i": d(i), "x": d(x), "y": d(y), "l": look(l), "p": look(p)}

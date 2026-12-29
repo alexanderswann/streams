@@ -77,12 +77,14 @@ EXCLUDE = [re.compile(p) for p in (r"^data/\.hydro\.lock(/|$)", r"(^|/)__pycache
                                    r"(^|/)\.DS_Store$", r"(^|/)\.build_stamp\.lock$", r"^data/promoted\.log$")] + [
     re.compile(rf"^(output|data/raw|data/derived)/{a}(/|$)|^data/[^/]*{a}[^/]*$") for a in ARCHIVED]
 TOLERATED = {"05d_lakes", "lake_bathymetry", "07_road_closures", "watertemp", "11b_calendar",
-             "11e_coverage", "11f_bedrock", "11g_barriers", "11g_stored", "11g_soils", "store"}                                               # the drivers' NOTEs
+             "11e_coverage", "11f_bedrock", "11g_barriers", "11g_stored", "11g_soils", "11h_public", "12b_facts", "store"}                                               # the drivers' NOTEs
 STEP_PAT = r"run_[a-z_]+\.sh|[0-9][0-9][a-z]?_[a-z_]+\.py|watertemp\.py|lake_bathymetry\.py|fish_score_diagram\.py"
 PUBLISHED = {"map3d_data.js", "stream_map.html", "stream_map_3d.html",          # the pages: 06p_pages.py (pages.py)
              "stream_map.js", "map3d_layers.js",
-             "profiles_index.js", "hillshade.png", "coverage_data.js",
-             "map.pmtiles", "detail.pmtiles", "map3d_core.js", "index.js", "land.pmtiles", "land_core.js", "relief.pmtiles", "names.js"}      # tiles.py, in 06_map.py
+             "profiles_index.js", "hillshade.png", "coverage_data.js", "public.pmtiles", "public_core.js",
+             "map.pmtiles", "detail.pmtiles", "map3d_core.js", "index.js", "land.pmtiles", "land_core.js", "relief.pmtiles", "names.js",      # tiles.py, in 06_map.py
+             "today_data.js",      # todaylive.py, in 06p_pages.py
+             "facts.js"}      # 12b_facts.py
 SLOTS = os.environ.get("BUILDSLOT_DIR", "/private/tmp/fishing-build-slots")
 
 

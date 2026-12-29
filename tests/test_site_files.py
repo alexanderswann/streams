@@ -32,7 +32,8 @@ def small(t):
     for a in ("a", "b"):
         put(f"{a}/stream_map.html", page); put(f"{a}/stream_map_3d.html", page); put(f"{a}/profiles.html", prof)
         for f in ("map.pmtiles", "detail.pmtiles", "land.pmtiles", "relief.pmtiles", "map3d_core.js.gz", "index.js.gz", "land_core.js.gz",
-                  "names.js.gz", "coverage_data.js.gz", "routes_data.js.gz", "export_data.json.gz", "profiles_x.js.gz"):
+                  "names.js.gz", "today_data.js.gz", "facts.js.gz", "coverage_data.js.gz", "routes_data.js.gz", "export_data.json.gz", "profiles_x.js.gz",
+                  "public.pmtiles", "public_core.js"):
             put(f"{a}/{f}")
         put(f"{a}/profiles_index.js", 'x={"r":{"file": "profiles_x.js"}}')
         put(f"{a}/offline.json", '{"files":[["map.pmtiles",0,"h"]]}')
@@ -42,7 +43,7 @@ with tempfile.TemporaryDirectory() as t:
     small(t)
     assert site_files.problems(t) == [], site_files.problems(t)
     for gone, named in (("b/export_data.json.gz", "lib/streams/export.js asks for b/map3d_data.js"), ("a/map3d_core.js.gz", "a/stream_map.html"),
-                        ("b/relief.pmtiles", "b/stream_map.html"), ("a/names.js.gz", "a/stream_map.html"), ("lib/streams/export.js", "offline.js"),
+                        ("b/relief.pmtiles", "b/stream_map.html"), ("a/names.js.gz", "a/stream_map.html"), ("b/today_data.js.gz", "b/stream_map_3d.html"), ("lib/streams/export.js", "offline.js"),
                         ("lib/streams/inflate.js", "lib/streams/load.js"), ("a/map.pmtiles", "credits.html"), ("b/stream_map.html", "index.html"),
                         ("a/profiles_x.js.gz", "a/profiles_index.js"), ("a/detail.pmtiles", "lib/streams/map_tiles.js"), ("credits.html", "index.html")):
         shutil.move(f"{t}/{gone}", f"{t}/away")

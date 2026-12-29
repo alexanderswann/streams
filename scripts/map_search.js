@@ -55,8 +55,10 @@ window.streamSearch = (function () {
 
   // ---- the names (names.js), loaded once ----
   function load() {
-    if (!loading) loading = StreamsLoad.script("names.js").then(() => {
-      E = (window.STREAMS_NAMES || {}).e || [];
+    // (and the names the states' agencies give their river sections and creeks, after the map's own: map_facts.js)
+    const more = window.streamFacts ? streamFacts.entries().catch(() => []) : [];
+    if (!loading) loading = Promise.all([StreamsLoad.script("names.js"), more]).then(([, facts]) => {
+      E = ((window.STREAMS_NAMES || {}).e || []).concat(facts);
       W = E.map(e => { const n = words(e[1]); return {n, c: n.map(canon), d: words(e[2]).map(canon), full: n.join(" ")}; });
     }).catch(err => { loading = null; throw err; });
     return loading;
@@ -196,6 +198,7 @@ window.streamSearch = (function () {
   let isolated = false;
   function isoSpec(e) {
     if (e[0] === "l") return {lake: e[6], d: null};
+    if (e[8]) return {d: null, m: ["in", ["id"], ["literal", e[8]]]};      // a river section: its own reaches
     const [w, s, ea, n] = e[5], P = 0.002;
     return {d: null, m: ["all", ["in", ["get", "n"], ["literal", [e[1], e[1] + " (side channel)"]]],
       [">=", ["get", "xi"], Math.floor((w - P) * 1e5)], ["<=", ["get", "xi"], Math.ceil((ea + P) * 1e5)],
@@ -426,5 +429,5 @@ window.streamSearch = (function () {
 @media (max-width:640px){.ss{right:10px;width:auto;max-width:none}.ssr em{display:none}}`;
     document.head.appendChild(s);
   }
-  return {init, part, parse};
+  return {init, part, parse, spec: isoSpec};        // spec: a names.js stream as map3d.html isolates it (map_list.js)
 })();

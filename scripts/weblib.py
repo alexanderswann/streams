@@ -101,9 +101,9 @@ def head(up):
 # map draws), approach_routes.py routes_data.js, 12_profiles.py profiles_data.js, 11c_land.py land_data.js and
 # 11d_parcels.py parcels_data.js (map_land.js loads those two), 11e_coverage.py coverage_data.js (map_coverage.js),
 # tiles.py map3d_core.js and index.js (the tile pages: map3d.html, lib/streams/map_tiles.js) and names.js (the
-# search, map_search.js).
+# search, map_search.js), todaylive.py today_data.js (the "Today" fish score, map_today.js: the maps with data/today/<area>.json), and 12b_facts.py facts.js (map_facts.js).
 GZ = ("map3d_data.js", "stream_map.js", "map3d_layers.js", "routes_data.js", "profiles_data.js", "land_data.js",
-      "parcels_data.js", "coverage_data.js", "map3d_core.js", "index.js", "land_core.js", "names.js", exportdata.FILE)
+      "parcels_data.js", "coverage_data.js", "map3d_core.js", "index.js", "land_core.js", "names.js", "today_data.js", "facts.js", exportdata.FILE)
 # and 12_profiles.py's profiles_index.js and profiles_<range>.js (profilefiles.py; profiles_data.js until 2026-12-01)
 GZ_PAT = re.compile(r"^profiles_[a-z0-9_]+\.js$")
 packed = lambda name: name in GZ or bool(GZ_PAT.match(name))

@@ -64,7 +64,8 @@ TILED = {
 }
 # kept in map3d_core.js: gauges (map_gauges.js recolours them in place), springs, wilderness, closure_areas (small)
 # a reach's own keys kept in its tile (style, filters, specs, Similar streams, hover label, profile link, detail key)
-TILE_KEYS = ["n", "d", "k", "o", "c", "fs", "ss", "fl", "a", "q", "gr", "le", "sp", "ssp", "spn", "np", "g", "lk"]
+TILE_KEYS = ["n", "d", "k", "o", "c", "fs", "ss", "fl", "a", "q", "gr", "le", "sp", "ssp", "spn", "np", "g", "lk",
+             "dm"]                                      # the drive in minutes (creekfacts.py), for the drive time filter
 LOW_DROP = {"k", "fl", "np", "g"}                      # left out of the tiles below zoom 9 (the popup gets them from detail)
 # numbers kept as whole numbers in the tiles (smaller, and exact: x / scale gives the very double JSON did); the page
 # divides them back (map_tiles.js SCALE)
@@ -72,6 +73,10 @@ SCALE = {"a": 100, "q": 100, "gr": 10}
 MINZ_TRAIL = {1: 10, 2: 11, 3: 12, 4: 13}
 LO_SIMPLIFY = 8.0            # streams-lo: one pixel (tile units, 4096 to a 512 px tile), its lines being thin
 LO_KEYS = ("o", "cd", "fs", "ss", "hm", "hs", "d")   # streams-lo: what map3d.html colours and widens it by, and the focus
+# streams-lo's scores (fs, ss and each half-month's in hm, hs) are kept only as the step of the fish colours they fall in
+# (map3d.html rampX: gray under LOW, then six steps to 100), as the step's middle: the same colour, a width within 0.1 px.
+# Reaches that then draw alike are one feature in a tile (2026-12-28: the opening tile was 1.1 MB, nearly all this layer)
+LO_LOW, LO_STEPS = 15, 6
 MINZ_ROAD = {"dirt": 11}
 # the trout calendar's "When" colours: each half-month's fish score x calendar score (map_calendar.js fishIn, the same
 # sum in troutcal.calendar), 0-100, one character each (ALPHA[v]); map3d.html reads them with
@@ -79,6 +84,27 @@ MINZ_ROAD = {"dirt": 11}
 ALPHA = "".join(chr(c) for c in range(35, 126) if c != 92) + "".join(chr(c) for c in range(0xC0, 0xCB))
 assert len(ALPHA) == 101
 DETAIL_Z = 12
+
+
+def lo_step(v):
+    """The middle of the fish colours' step a score falls in (LO_STEPS above)."""
+    w = (100 - LO_LOW) / LO_STEPS
+    return LO_LOW // 2 if v < LO_LOW else int(round(LO_LOW + w * (min(LO_STEPS - 1, int((v - LO_LOW) / w)) + 0.5)))
+
+
+LO_CHAR = {c: ALPHA[lo_step(i)] for i, c in enumerate(ALPHA)}
+
+
+def lo_props(p):
+    """A reach's props in streams-lo: LO_KEYS, its scores as steps."""
+    r = {k: p[k] for k in LO_KEYS if k in p}
+    for k in ("fs", "ss"):
+        if r.get(k) is not None:
+            r[k] = lo_step(r[k])
+    for k in ("hm", "hs"):
+        if r.get(k):
+            r[k] = "".join(LO_CHAR[c] for c in r[k])
+    return r
 
 
 def load_js(path):
@@ -109,7 +135,7 @@ def stream_minzoom(p):
     return z
 
 
-IDX = ["fs", "ss", "a", "q", "sp", "ssp", "spn", "gr", "le", "o"]
+IDX = ["fs", "ss", "a", "q", "sp", "ssp", "spn", "gr", "le", "o", "dm"]
 
 
 def miles(g):
@@ -426,8 +452,8 @@ def build(src, out=None, D=None, R=None):
         px = 2 * tilelib.HALF / (512 * np.maximum(shapely.length(tilelib.to_merc(g)), 1.0))
         z0 = np.clip(np.ceil(np.log2(px)), ts.minzoom, 13).astype(int)
         z0[np.array([(props[i].get("o") or 1) > 1 for i in lo])] = ts.minzoom
-        nl = ts.add_layer("streams-lo", g, [{k: props[i][k] for k in LO_KEYS if k in props[i]} for i in lo],
-                          minzoom=z0, maxzoom=mz[lo] - 1, simplify=LO_SIMPLIFY)
+        nl = ts.add_layer("streams-lo", g, [lo_props(props[i]) for i in lo],
+                          minzoom=z0, maxzoom=mz[lo] - 1, simplify=LO_SIMPLIFY, merge=True)
         print(f"streams-lo {len(lo):,} reaches -> {nl:,} tile features; by first zoom",
               dict(zip(*np.unique(z0[z0 < mz[lo]], return_counts=True))), f"{time.time() - t0:.0f} s", flush=True)
 
@@ -490,7 +516,8 @@ def build(src, out=None, D=None, R=None):
            # the kinds (subspecies, runs: 06_map.py "ssp") some reach names, by their ids (map_filter.js's kinds row)
            "kinds": sorted({re.sub(r"\d", "", t).lower() for f in feats
                             for t in (f["properties"].get("ssp") or "").split(",") if t}),
-           "flow": any(f["properties"].get("q") is not None for f in feats)}
+           "flow": any(f["properties"].get("q") is not None for f in feats),
+           "drive": max((f["properties"].get("dm") or 0 for f in feats), default=0)}      # the longest drive (0: none known)
     for k in TILED:
         if D.get(k):
             core[k] = {"type": "FeatureCollection", "features": []}     # drawn from the tiles
@@ -507,6 +534,7 @@ def build(src, out=None, D=None, R=None):
     layers = sorted(m["id"] for m in ts.layers_meta)
     lnd = land(src, out)
     rel = relief(src, out, D.get("relief"))
+    core["towns"] = mapsearch.towns(view)       # the town names the page draws while zoomed out (map3d.html)
     core["tiles"] = {"view": view, "classes": cls, "alpha": ALPHA, "scale": SCALE, "n0": n0, "n": len(feats),
                      "land": bool(lnd),
                      "relief": rel and {k: v for k, v in rel.items() if k != "zb"},       # relief.pmtiles (relief())

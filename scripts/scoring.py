@@ -62,6 +62,9 @@ fish_score (0-100) = 100 x water x (0.30 size + 0.30 thermal + 0.15 gradient + 0
              temperatures. No penalty for cold. Where there's no estimate the term is neutral (0.5). Shade combines
              the terrain's shade (share of mid-July daylight) with the tree canopy along the reach (USFS canopy
              cover, latest year): 1 - (1 - terrain) x (1 - 0.8 canopy); 45%+ is full credit.
+             Deep, cold water is cover as shade is (deep_cover; the user, 2026-12-28: "the snake has few drops but is
+             deep to fish can hide there"): the shade part takes the larger of the two. Depth is the average across
+             the creek in late summer, from its typical dry-season flow; it says nothing of single pools
              A tailwater below a dam that releases cold water from the reservoir's bottom (tailwaters.py: a lake of
              100+ acres behind a dam of 100+ ft in the National Inventory of Dams, with trout evidence below it; Piru
              Creek below Pyramid, the Chattahoochee below Buford, the Smith below Philpott) gets the water-temperature
@@ -305,7 +308,7 @@ def dam_of(s):
 SIDE_EVIDENCE = ("flow", "water", "water_class", "water_rule", "water_by_gauge", "flow_src", "dry_cfs", "dry_cfs_drought",
                  "flow_years", "below_dam", "below_div", "div_gauge", "div_share", "div_years", "div_water", "green_p90",
                  "green_dry", "green_p90_max", "green_sur", "green_water", "gauge_site", "gauge_name", "gauge_share", "gauge_summers",
-                 "gauge_years", "gauge_area_km2", "gauge_m", "gauge_below", "tailwater", "model_class", "water_floor")
+                 "gauge_years", "gauge_area_km2", "gauge_m", "gauge_below", "tailwater", "tail_c", "model_class", "water_floor")
 
 
 def second_outlets(s):
@@ -426,6 +429,23 @@ def find_tailwaters(s):
     return out.where(~s.sid.isin(list(found)), s.sid.map(found)).fillna("")
 
 
+def tail_measured(s, tw, big):
+    """The river's own summer water (C) on a tailwater reach where it has been measured (measured.py, tailwaters.temperature),
+    NaN elsewhere: there the reach counts as cold, as before 2026-12-28 every tailwater did (the user's yes, that day: the
+    Jackson through Covington reads 71-72 F, the Raystown Branch below its lake 82)."""
+    import measured, tailwaters
+    none, t = np.full(len(s), np.nan), measured.load()
+    if t is None or not isinstance(s, gpd.GeoDataFrame) or not tw.ne("").any():
+        return none
+    t = t[t.w.notna()].reset_index(drop=True)
+    on = measured.snap(t, s.geometry.to_crs(measured.CRS).values, s["name"].tolist(), np.asarray(big, float))
+    out = tailwaters.temperature(tw.to_numpy(object), big, on, t.w, t.n)
+    if np.isfinite(out).any():
+        q = pd.DataFrame(dict(dam=tw.to_numpy(object), f=out * 9 / 5 + 32, mi=pd.to_numeric(s["len_m"], errors="coerce") / 1609.344))[np.isfinite(out)]
+        print("tailwaters measured in summer: " + "; ".join(f"{d_} {x.f.min():.0f}-{x.f.max():.0f} F on {x.mi.sum():.1f} mi" for d_, x in q.groupby("dam")))
+    return out
+
+
 def tailwater(s):
     """The reservoir's name where a reach is a cold tailwater below it, else '' (score() works them out once,
     find_tailwaters(), into the column _tw)."""
@@ -519,6 +539,29 @@ def heat_factor(s):
     f = np.clip(1 - (air - HEAT_START) / (HEAT_FULL - HEAT_START) * (1 - HEAT_FLOOR), HEAT_FLOOR, 1.0)
     below = (dam.ne("") & ~dam.str.startswith("in:")) | tailwater(s).ne("")
     return np.where(trout_signs(s)[0] | s.trout_water.notna() | below | air.isna(), 1.0, f)
+
+
+# Deep water as cover. A creek's average depth (area / width) in August-October against its flow, as USGS crews measured
+# both at 26 gauges (12 around Jackson, 14 in Virginia, 2-2,760 cfs; medians; r 0.95; left out one at a time, the
+# estimate is off by 13 % at the median, 32 % at the 90th percentile). In cold year-round water on 14 maps (2026-12-28),
+# open reaches have trout evidence less often than shaded ones up to about 1 ft (63 % of miles against 85 % at
+# 0.75-1 ft) and as often past it (88 % and 87 % at 1-1.25 ft): the credit rises over DEPTH_FT
+DEPTH_COEF, DEPTH_EXP = 0.406, 0.247       # ft, from cfs
+DEPTH_FT = (0.75, 1.25)                    # none at the first, full from the second
+DEPTH_WARM = 22.2                          # deg C (72 F): no credit from here up, full from WATER_FULL (68 F) down
+
+
+def depth_ft(cfs):
+    """The average depth (ft) of a creek carrying cfs in late summer; NaN without a flow, 0 for a dry one."""
+    return DEPTH_COEF * np.power(np.clip(np.asarray(cfs, float), 0, None), DEPTH_EXP)
+
+
+def deep_cover(cfs, cool):
+    """0-1: how far a reach's late-summer depth stands in for shade; cool is its water-temperature part (0-1)."""
+    lo, hi = DEPTH_FT
+    warm = (WATER_ZERO - DEPTH_WARM) / (WATER_ZERO - WATER_FULL)
+    d = np.clip((depth_ft(cfs) - lo) / (hi - lo), 0, 1) * np.clip((np.asarray(cool, float) - warm) / (1 - warm), 0, 1)
+    return np.nan_to_num(d, nan=0.0)
 
 
 def creeks(s, extra=None):
@@ -836,16 +879,24 @@ def score(s, left_out=None):
     # (with what the fit misses at measured sites on the same stream nearby: watertemp.near_correction)
     near = watertemp.near_correction(s["comid"], big) if "comid" in s else 0.0
     wt = pd.Series(watertemp.estimate(num(s, "air_aug"), s.elev_m, big, lake, carb) + near, index=s.index)
+    tail_c = tail_measured(s, tw, big)                 # (a tailwater's own water, where measured, for the estimate from the air)
+    wt = wt.where(np.isnan(tail_c), tail_c)
     # a reach that starts just below a lake is scored on its estimate as a whole (the mean along it), but its first
     # stretch runs warmer: that stretch's own estimate and length, for the maps to say (no part in the score)
     top = pd.Series(watertemp.estimate(num(s, "air_aug"), s.elev_m, big, lake_top, carb) + near, index=s.index)
-    outlet = (top - wt >= OUTLET_NOTE_C) & (lake_m >= OUTLET_NOTE_M)
+    outlet = (top - wt >= OUTLET_NOTE_C) & (lake_m >= OUTLET_NOTE_M) & np.isnan(tail_c)
     # no estimate: where the area's fit has no skill, its measured sites' mean stands for every creek (the model the
     # skill test compares with: a cold area stays cold); with no measured sites at all, neutral
     avg = watertemp.area_mean()
     no_est = float(np.clip((WATER_ZERO - avg) / (WATER_ZERO - WATER_FULL), 0, 1)) if np.isfinite(avg) else 0.5
     cool = np.clip((WATER_ZERO - wt) / (WATER_ZERO - WATER_FULL), 0, 1).fillna(no_est)
-    thermal = 0.5 * np.where(tw.ne(""), 1.0, cool) + 0.35 * shade + 0.15 * north
+    cool = np.where(tw.ne("") & np.isnan(tail_c), 1.0, cool)
+    # (a second outlet on its creek's water, and one capped by the line below, by that line's flow, as its water above)
+    cfs = num(s, "dry_cfs").to_numpy(float).copy()
+    cfs[sec] = cfs[of_]
+    cfs[cap_] = cfs[below_]
+    deep = deep_cover(cfs, cool)
+    thermal = 0.5 * cool + 0.35 * np.maximum(shade, deep) + 0.15 * north
     grad = band(s.gradient_pct, 1, np.where(np.asarray(brook, bool), BROOK_GRAD_TOP, GRAD_TOP), 10)
     ridden = num(s, "bike_med_min").fillna(0)          # 08_hike.py: the minutes of the typical approach ridden
     remote = np.clip((s.approach_med_min.fillna(0) + (RIDE_REMOTENESS - 1) * ridden) / 120, 0, 1)
@@ -859,7 +910,7 @@ def score(s, left_out=None):
     # two give the same term as before
     burn = np.fmin(burn_factor(num(s, "burn_year"), num(s, "burn_sev")), burn_factor(d_year, d_sev))
     trout, heat, chan, acid = trout_factor(s), heat_factor(s), channel_factor(s), acid_factor(s)
-    warm_f = warm_factor(s, wt, tw)
+    warm_f = warm_factor(s, wt, tw.where(np.isnan(tail_c), ""))     # (a measured tailwater passes the gate by its own water)
     s = s.copy()
     s["model_class"] = model_class                 # the borrowed estimate's own class where the rules above lifted it
     changed = rule.ne("") & rule.ne("no estimate") & rule.ne("NHD class")
@@ -879,6 +930,7 @@ def score(s, left_out=None):
     s["brook_size"] = np.asarray(brook, bool)      # sized as wild brook trout water (brook_water)
     s["heat_factor"] = np.round(heat, 2)
     s["tailwater"] = tw.where(tw.ne(""), None)
+    s["tail_c"] = np.round(tail_c, 1)
     s.drop(columns="_tw", inplace=True)
     s["channel_factor"] = chan
     s["channel_why"] = pd.Series(channel_why(s), index=s.index).where(lambda v: v.ne(""), None)
@@ -897,7 +949,9 @@ def score(s, left_out=None):
     # fs_parts, map_score.js): water, size and the drainage it reads, the water-temperature part of the thermal term
     # (in full on a tailwater), burn and heat. The pages work out the others from their inputs, as above
     s["t_water"], s["t_size"], s["t_big"] = water.to_numpy(float), np.asarray(size, float), np.asarray(big, float)
-    s["t_cool"], s["t_burn"], s["t_heat"] = np.where(tw.ne(""), 1.0, cool), np.asarray(burn, float), np.asarray(heat, float)
+    s["t_cool"], s["t_burn"], s["t_heat"] = cool, np.asarray(burn, float), np.asarray(heat, float)
+    s["t_deep"] = np.where(deep > np.asarray(shade, float), deep, np.nan)      # only where depth counts, not the shade
+    s["t_depth"] = np.where(s["t_deep"].notna(), depth_ft(cfs), np.nan)
     s["fish_score"] = np.clip(100 * water * (0.30 * size + 0.30 * thermal + 0.15 * grad + 0.25 * remote) * burn * trout
                               * heat * chan * warm_f * acid, 0, 100).round(0)
     return s

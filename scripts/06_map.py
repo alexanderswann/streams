@@ -49,6 +49,7 @@ import soils         # the soil under each reach (11g_soils.py)
 import bedrock       # the rock under each reach and its watershed's share on limestone (11f_bedrock.py)
 import drawsmooth    # creek lines smoothed for drawing, never moved more than 3 m (drawsmooth.py)
 import channels      # built channels on their own evidence: NHD's canal areas, creeks under a city (channels.py)
+import streamtype    # (its WARM_F: from there on a river below a dam is no cold tailwater)
 import chemistry     # creeks measured too acid for trout, and the waters states list as too warm, low in oxygen or acid (chemistry.py)
 DRAINS_MIN = bedrock.DRAINS_MIN    # a popup's "Drains" line from this share of the watershed on limestone (the credit too)
 import weblib        # the pages' libraries from the site's lib/, and the offline web app (sw.js, offline.js)
@@ -697,7 +698,7 @@ for c_ in CONTEXT + FLOWC:   # older context files may lack a column
 kp_ll.drop(columns="geometry").to_csv(f"{MAP_OUT}/waterfall_candidates.csv", index=False)
 mid = s_ll.geometry.interpolate(0.5, normalized=True)
 s_ll.assign(lat=mid.y.round(6), lon=mid.x.round(6)).sort_values("fish_score", ascending=False)[
-    ["sid", "region", "drainage", "fork", "name", "flow", *[c_ for c_ in ("flow_by", "state_classes") if c_ in s_ll], *FLOWC, *[c_ for c_ in ("in_lake", "len_drawn_m") if c_ in s_ll], "water_term", "fish_score", "thermal", "water_aug", "water_outlet", "outlet_m", "tailwater", "burn_factor", "trout_factor", "brook_size", "heat_factor", "channel_factor", "channel_why", "warm_factor", *[c_ for c_ in ("acid_factor", "acid_ph", "acid_site", "listings") if c_ in s_ll], "area_rank_pct", "area_km2", "area_edge_km2", "area_full_km2", "strahler", "elev_m",
+    ["sid", "region", "drainage", "fork", "name", "flow", *[c_ for c_ in ("flow_by", "state_classes") if c_ in s_ll], *FLOWC, *[c_ for c_ in ("in_lake", "len_drawn_m") if c_ in s_ll], "water_term", "fish_score", "thermal", "water_aug", "water_outlet", "outlet_m", "tailwater", "tail_c", "burn_factor", "trout_factor", "brook_size", "heat_factor", "channel_factor", "channel_why", "warm_factor", *[c_ for c_ in ("acid_factor", "acid_ph", "acid_site", "listings") if c_ in s_ll], "area_rank_pct", "area_km2", "area_edge_km2", "area_full_km2", "strahler", "elev_m",
      "gradient_pct", "len_m", "approach_med_min", "bike_med_min"] + ACCESS + CONTEXT + ["q_ann_cfs", *CARDF, "elev_low_m", "lat", "lon", "rock", "carb_ws"]
 ].to_csv(f"{MAP_OUT}/stream_reaches_ranked.csv", index=False)
 
@@ -1117,12 +1118,23 @@ HOT = (tev[tev.trout.astype(bool) & ~tev.lake.astype(bool)].air_aug.max()
        if tev is not None and "air_aug" in tev else np.nan)
 
 
-def warm_line(w, k):
-    """The warm-water gate (scoring.warm_factor), for the popup's Heat row."""
+def warm_line(w, k, tail=None):
+    """The warm-water gate (scoring.warm_factor), for the popup's Heat row. tail: a tailwater's own measured water."""
     if not (pd.notna(k) and k < 1):
         return ""
+    if pd.notna(tail):
+        return (f"warm water: the river measures about {degf(tail)} in summer below the dam, and no trout survey or wild "
+                f"brook trout water here · fish score × {k:g}")
     return (f"warm water: summer water about {degf(w)} ({WT_HOW}), and no tailwater, trout survey or wild brook trout "
             f"water here · fish score × {k:g}")
+
+
+def tail_line(dam, t):
+    """A tailwater's line: its own measured summer water (scoring.py's tail_c), or what a deep dam's river is on the whole."""
+    if pd.isna(t):
+        return f"tailwater below {dam}: the dam releases cold water from the bottom of the reservoir"
+    warm = t * 9 / 5 + 32 >= streamtype.WARM_F
+    return f"below the dam of {dam}: the river measures about {degf(t)} in summer" + (", too warm for a cold tailwater" if warm else "")
 
 
 def heat_line(air, f):
@@ -1465,10 +1477,11 @@ def side_text(r, sd_, lk_):
 # water temperature (°C, one decimal, as the popup shows it); tree canopy and terrain shade (%); northness
 # (hundredths); the typical approach (min) and the minutes of it ridden. "-" is a value missing: score() then takes
 # canopy 0, terrain 20, northness 0, approach 0. Then flags: t trout evidence (x 1.2), b sized as wild brook trout
-# water (and its gradient best to 12 %, scoring.BROOK_GRAD_TOP), w tailwater, c built channel (x 0.2), x the warm-water gate (x 0.5, scoring.warm_factor); and, where they apply, B burn, H heat gate, C the water-temperature part
+# water (and its gradient best to 12 %, scoring.BROOK_GRAD_TOP), w tailwater, m its own summer water is measured (the temperature shown; with no w it is too warm for a tailwater), c built channel (x 0.2), x the warm-water gate (x 0.5, scoring.warm_factor); and, where they apply, B burn, H heat gate, C the water-temperature part
 # of the thermal term (where the temperature shown doesn't give it: 0 at 25 °C and up, 1 at 20 °C and under), A the
 # drainage the size term reads (where not the one shown), G the gradient (where not the one shown), N the northness
-# (where not in hundredths). The page reads the gradient from gr. Water, size, burn, heat and C carry three decimals,
+# (where not in hundredths), P deep water's credit as cover where it beats the shade's (scoring.deep_cover) and D that
+# water's average depth (ft, for the words only). The page reads the gradient from gr. Water, size, burn, heat and C carry three decimals,
 # or more where that takes the page's sum off the reach's score: checked here on every drawn reach, and a reach whose
 # string still doesn't come to its score (score() changed and the page not) gets none, so no breakdown is shown wrong.
 def _fs_dec(v, d=None):
@@ -1480,12 +1493,12 @@ def _fs_dec(v, d=None):
     return t.replace("0.", ".", 1) if t.startswith(("0.", "-0.")) else t
 
 
-def _fs_page(W, S, c1, cp, sp, nn, am, bm, gr, B, T, H, Ch, K=1.0, brook=False, Ac=1.0):
+def _fs_page(W, S, c1, cp, sp, nn, am, bm, gr, B, T, H, Ch, K=1.0, brook=False, Ac=1.0, deep=0.0):
     """The score as map_score.js works it out, operation by operation as scoring.score() does, before rounding."""
     terrain, canopy = sp / 100, min(max(cp / 100, 0.0), 1.0)
     shade = min(max((1 - (1 - terrain) * (1 - 0.8 * canopy)) / 0.45, 0.0), 1.0)
     north = min(max((nn + 0.15) / 0.30, 0.0), 1.0)
-    thermal = 0.5 * c1 + 0.35 * shade + 0.15 * north
+    thermal = 0.5 * c1 + 0.35 * max(shade, deep) + 0.15 * north
     grad = min(max(1 - max(max(1 - gr, gr - (12 if brook else 8)), 0.0) / 10, 0.0), 1.0)   # scoring.BROOK_GRAD_TOP
     remote = min(max((am + bm) / 120, 0.0), 1.0)
     x = 100 * W * (0.30 * S + 0.30 * thermal + 0.15 * grad + 0.25 * remote) * B * T * H * Ch * K * Ac
@@ -1507,9 +1520,12 @@ def fs_parts(s):
     AC = np.where(np.isnan(AC), 1.0, AC)
     CP, SP, NN, AM, BM = col("canopy_pct"), col("shade_pct"), col("northness"), col("approach_med_min"), col("bike_med_min")
     GR, WT = col("gradient_pct"), col("water_aug")
+    DP, DF = col("t_deep"), col("t_depth")
     A = s.area_full_km2.fillna(s.area_km2).astype(float).round(2).to_numpy()
     brook = s["brook_size"].fillna(False).astype(bool).to_numpy() if "brook_size" in s else np.zeros(len(s), bool)
     tw = s["tailwater"].notna().to_numpy() if "tailwater" in s else np.zeros(len(s), bool)
+    tm = tw & ~np.isnan(col("tail_c"))                 # its own water measured: one too warm for a tailwater isn't one to the
+    tw = tw & ~(tm & (col("tail_c") * 9 / 5 + 32 >= streamtype.WARM_F))    # calendar either (troutcal.py holds a "w" at 46-55 F)
 
     def whole(v):                                   # a count or percent: as an integer where it is one
         return "-" if np.isnan(v) else str(int(v)) if float(int(v)) == v else _fs_dec(v)
@@ -1519,7 +1535,7 @@ def fs_parts(s):
             continue
         nn = 0.0 if np.isnan(NN[i]) else float(NN[i])
         k = int(round(nn * 100))
-        flags = [f for f, on in (("t", T[i] == 1.2), ("b", brook[i]), ("w", tw[i]), ("c", CH[i] == 0.2 and why[i] not in ("nhd", "buried")),
+        flags = [f for f, on in (("t", T[i] == 1.2), ("b", brook[i]), ("w", tw[i]), ("m", tm[i]), ("c", CH[i] == 0.2 and why[i] not in ("nhd", "buried")),
                                  ("d", CH[i] == 0.2 and why[i] == "nhd"), ("u", CH[i] == 0.2 and why[i] == "buried"),
                                  ("x", K[i] == 0.5), ("a", AC[i] == 0.2)) if on]
         if round(float(GR[i]), 1) != GR[i]:          # the page reads gr, the gradient to one decimal
@@ -1529,14 +1545,14 @@ def fs_parts(s):
         if not np.isnan(BIG[i]) and round(float(BIG[i]), 2) != A[i]:
             flags.append("A" + _fs_dec(BIG[i], 2))
         wt_ = None if np.isnan(WT[i]) else float(f"{WT[i]:.1f}")
-        c1_page = 1.0 if tw[i] else None if wt_ is None else min(max((25 - wt_) / 5, 0.0), 1.0)
+        c1_page = 1.0 if tw[i] and not tm[i] else None if wt_ is None else min(max((25 - wt_) / 5, 0.0), 1.0)
         need_c = c1_page is None or C1[i] != c1_page
         head = ["-" if wt_ is None else f"{wt_:.1f}", whole(CP[i]), whole(SP[i]), "-" if np.isnan(NN[i]) else str(k),
                 whole(AM[i]), whole(BM[i])]
         cp, sp = (0.0 if np.isnan(CP[i]) else CP[i]), (20.0 if np.isnan(SP[i]) else SP[i])
         am, bm = (0.0 if np.isnan(AM[i]) else AM[i]), (0.0 if np.isnan(BM[i]) else BM[i])
         for d in (3, 4, 5, 6, 8, None):
-            w_, s_, extra, c1, b_, h_ = _fs_dec(W[i], d), _fs_dec(S[i], d), list(flags), c1_page, 1.0, 1.0
+            w_, s_, extra, c1, b_, h_, p_ = _fs_dec(W[i], d), _fs_dec(S[i], d), list(flags), c1_page, 1.0, 1.0, 0.0
             if need_c:
                 extra.append("C" + _fs_dec(C1[i], d))
                 c1 = float(extra[-1][1:])
@@ -1546,8 +1562,12 @@ def fs_parts(s):
             if H[i] != 1:
                 extra.append("H" + _fs_dec(H[i], d))
                 h_ = float(extra[-1][1:])
+            if not np.isnan(DP[i]):
+                extra.append("P" + _fs_dec(DP[i], d))
+                p_ = float(extra[-1][1:])
+                extra.append("D" + _fs_dec(DF[i], 1))
             x = _fs_page(float(w_), float(s_), c1, cp, sp, nn, am, bm, float(GR[i]), b_, float(T[i]), h_, float(CH[i]),
-                         float(K[i]), bool(brook[i]), float(AC[i]))
+                         float(K[i]), bool(brook[i]), float(AC[i]), p_)
             if round(x) == FS[i]:
                 out.append(" ".join([w_, s_] + head + extra))
                 break
@@ -1606,6 +1626,7 @@ print(f"stream popups' profile links: {int(_nm.sum()) - no_prof.notna().sum():,}
 un_prof = pd.Series(_pu, index=s_show.index, dtype=object)
 print(f"unnamed creeks' profiles: {len(PROFILES.unnamed):,}; reaches no source names linking one: {un_prof.notna().sum():,} "
       f"of {int((~_nm).sum()):,}")
+TAIL_C = (pd.to_numeric(s_show["tail_c"], errors="coerce") if "tail_c" in s_show else pd.Series(np.nan, index=s_show.index)).to_numpy(float)
 props = pd.DataFrame({
     "n": [f"{n_} (side channel)" if (sd_ or lk_) and isinstance(n_, str) else n_ if isinstance(n_, str) else None
           for n_, sd_, lk_ in zip(s_show["name"].values, _side, _lk)],
@@ -1634,15 +1655,15 @@ props = pd.DataFrame({
                 + (f"; about {degf(wo)} over its first {ft(round(om * FT_PER_M / 50) * 50 / FT_PER_M)}, just below a lake"
                    if pd.notna(wo) and pd.notna(om) else "")      # scoring.py's water_outlet: the reach is scored as a whole
                 if pd.notna(w) and not isinstance(tw, str) else "",
-                f"tailwater below {tw}: the dam releases cold water from the bottom of the reservoir" if isinstance(tw, str) else "")
+                tail_line(tw, tc) if isinstance(tw, str) else "")
                        if x)
-            for h, p, n, cv, a, w, tw, wo, om, cw in zip(s_show.sun_hours, s_show.shade_pct, s_show.northness, pd.to_numeric(s_show.canopy_pct),
+            for h, p, n, cv, a, w, tw, wo, om, cw, tc in zip(s_show.sun_hours, s_show.shade_pct, s_show.northness, pd.to_numeric(s_show.canopy_pct),
                                                      pd.to_numeric(s_show.air_aug), pd.to_numeric(s_show.water_aug), s_show.tailwater,
                                                      pd.to_numeric(s_show.water_outlet), pd.to_numeric(s_show.outlet_m),
-                                                     pd.to_numeric(s_show.carb_ws))],
-    "ht": [" · ".join(x for x in (heat_line(a, f), warm_line(w, k)) if x)
-           for a, f, w, k in zip(pd.to_numeric(s_show.air_aug), s_show.heat_factor, pd.to_numeric(s_show.water_aug),
-                                 s_show["warm_factor"] if "warm_factor" in s_show else [1.0] * len(s_show))],
+                                                     pd.to_numeric(s_show.carb_ws), TAIL_C)],
+    "ht": [" · ".join(x for x in (heat_line(a, f), warm_line(w, k, tc)) if x)
+           for a, f, w, k, tc in zip(pd.to_numeric(s_show.air_aug), s_show.heat_factor, pd.to_numeric(s_show.water_aug),
+                                     s_show["warm_factor"] if "warm_factor" in s_show else [1.0] * len(s_show), TAIL_C)],
     "burn": [" · ".join(x for x in (
                  f"{f} fire {y:.0f}" + (f" ({sev_label(sv, ss)})" if pd.notna(sv) else "") if pd.notna(y) else "",
                  f"⚠ debris-flow hazard {dfl}" if isinstance(dfl, str) else "") if x)
@@ -3148,6 +3169,8 @@ elif os.path.exists(f"{MAP_OUT}/routes_data.js"):
 # layers only the 3D map draws (they were inline in its page until 2026-11-25). Its page (map3d.html) runs both with
 # lib/streams/load.js before it draws: the site keeps them gzip-compressed (weblib.pack); opened straight from disk, the
 # page runs the plain files. 14_portable.py reads both.
+import creekfacts
+creekfacts.add(X3D, MAP_OUT)        # each reach's drive (dm), trout proof (pf) and whose land it is (la); the falls' too
 with open(f"{MAP_OUT}/map3d_data.js", "w") as f:
     f.write("window.MAP3D=" + json.dumps({k: X3D[k] for k in SHARED_3D.values() if k in X3D}, separators=(",", ":"),
                                          default=str) + ";\n")

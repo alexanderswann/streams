@@ -40,6 +40,10 @@
 // (map3d.html) sets it here (setScore), so the fish score slider, the miles it counts and the note read the chosen score:
 // the fish score (fs, the wild-trout score), the stocked-trout score (ss, stocked.py; a reach without one has none) or
 // the better of the two. It goes along in the link as "&score=stocked" / "&score=best" (none: wild).
+// The drive time (2026-12-28, of Andrew's ideas): a slider with one thumb, the longest drive shown (15 min to 4 h, as far
+// as this map's own drives go, or any), on the drive the popups show ("dm", creekfacts.py). In the link: "&drive=60" (min).
+// Shown only where the page says how long the drives here are (init's drive). The public access filter has its place
+// right under it (data-k "access", empty until that data is in).
 // Shared by map_drainages.js (2D) and map3d.html (3D), inlined by 06_map.py: each page says where the sliders and the
 // note go and how it hides a stream (init below). Its styles are its own (the end of this file).
 window.streamFilter = (function () {
@@ -50,6 +54,9 @@ window.streamFilter = (function () {
     sqmi: {steps: [0, 0.5, 1, 2, 5, 10, 25, 50, 100], lo: "sqmi", hi: "sqmax", name: "Drainage", unit: "sq mi"},
     cfs: {steps: [0, 0.5, 1, 3, 5, 10, 15, 25, 50, 100], lo: "cfs", hi: "cfsmax", name: "Mean flow", unit: "cfs"}};
   const TOP = k => RANGES[k].steps.length;
+  // the drive slider's places (minutes), trimmed in init to those that leave something out here; past the last: any
+  let DRIVES = [15, 30, 45, 60, 90, 120, 150, 180, 240];
+  const hm = m => m < 60 ? `${m}\u00a0min` : `${Math.floor(m / 60)}${m % 60 === 30 ? "½" : ""}\u00a0h`;
   const KM2 = 2.589988;                                  // km² in a sq mi: the reaches carry km² (06_map.py "a")
   const THUMB = 26;                                      // the sliders' thumb, px (the tick labels sit under its centre)
   // the species (troutspecies.py): key, the reaches' code letter, the name, the button's word, its group (GROUPS: one row
@@ -94,8 +101,8 @@ window.streamFilter = (function () {
     lwf: ["whitefish", "lake whitefish", "Coregonus clupeaformis"], blw: ["whitefish", "Bear Lake whitefish", "Prosopium abyssicola"],
     bwf: ["whitefish", "Bonneville whitefish", "Prosopium spilonotus"], hwf: ["whitefish", "humpback whitefish", "Coregonus pidschian"],
     rwf: ["whitefish", "round whitefish", "Prosopium cylindraceum"], bci: ["cisco", "Bonneville cisco", "Prosopium gemmifer"]};
-  const st = {fish: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", kd: "", rec: false, score: ""};   // 0 or "": no limit
-  const NONE = {fish: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", kd: "", rec: false, score: ""};
+  const st = {fish: 0, drive: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", kd: "", rec: false, score: ""};   // 0 or "": no limit
+  const NONE = {fish: 0, drive: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", kd: "", rec: false, score: ""};
   // the chosen score: "" wild (the fish score), "s" stocked, "b" the better of the two; its value on a reach (null:
   // none, a reach with no stocked score under "s"), its MapLibre expression (-1: none) and its name
   const SCORES = {"": "wild score", s: "stocked score", b: "best score"};
@@ -106,7 +113,7 @@ window.streamFilter = (function () {
   let o = null, el = null, note = null, miles = null, timer = 0, applied = "", have = [], hasFlow = false;
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
-  const on = () => !!(st.fish || st.sqmi || st.sqmax || st.cfs || st.cfsmax || st.sp);
+  const on = () => !!(st.fish || st.drive || st.sqmi || st.sqmax || st.cfs || st.cfsmax || st.sp);
   // a reach has the chosen species: a record on the reach names it (the capital), or, unless "recorded here only", a
   // designation does (small) or a record reported nearby along like water does (06_map.py's "spn", spread.py)
   const recorded = (p, k) => (p.sp || "").includes(SPC[k]);
@@ -132,7 +139,7 @@ window.streamFilter = (function () {
   // the flow: the popups show it as 06_map.py rounds it (whole cfs from 10, tenths from 1, hundredths under 1), so the
   // reach's q is compared as it is; one with no flow figure passes no flow limit
   const hasQ = p => p.q !== undefined && p.q !== null;
-  const pass = p => (!st.fish || (scoreOf(p) !== null && scoreOf(p) >= st.fish)) && (!st.sqmi || (p.a || 0) >= minKm2(st.sqmi)) &&
+  const pass = p => (!st.fish || (scoreOf(p) !== null && scoreOf(p) >= st.fish)) && (!st.drive || p.dm <= st.drive) && (!st.sqmi || (p.a || 0) >= minKm2(st.sqmi)) &&
                     (!st.sqmax || (p.a || 0) < maxKm2(st.sqmax)) &&
                     (!st.cfs || (hasQ(p) && p.q >= st.cfs)) && (!st.cfsmax || (hasQ(p) && p.q <= st.cfsmax)) &&
                     (!st.sp || (st.rec ? recSel(p) : hasSel(p)));
@@ -141,7 +148,7 @@ window.streamFilter = (function () {
     return a && b ? `${a}–${b}${u}` : a ? `${a}+${u}` : b ? `up to ${b}${u}` : ""; };
   const sizeWords = () => rangeWords("sqmi");
   const spWords = () => st.sp ? selName() + (st.rec ? " (recorded)" : "") : "";
-  const words = () => [st.fish ? `${SCORES[st.score]} ${st.fish}+` : "", sizeWords() && `drainage ${sizeWords()}`,
+  const words = () => [st.fish ? `${SCORES[st.score]} ${st.fish}+` : "", st.drive ? `drive up to ${hm(st.drive)}` : "", sizeWords() && `drainage ${sizeWords()}`,
                         rangeWords("cfs") && `mean flow ${rangeWords("cfs")}`, spWords()]
     .filter(Boolean).join(", ");
   // a two-thumb slider's thumbs as places on its track: the least (0: none) and the most (its TOP: none)
@@ -160,6 +167,9 @@ window.streamFilter = (function () {
       else if (k === "fish") {
         const f = parseFloat(v);
         if (f > 0) r.fish = Math.min(FISH[1], Math.floor(f / FISH[2]) * FISH[2]);
+      } else if (k === "drive") {
+        const d = parseFloat(v);
+        if (d > 0) r.drive = DRIVES.find(s => s >= d) || 0;
       } else if (RANGES[k]) {
         const R = RANGES[k], [lo, hi] = v.split("-").map(x => parseFloat(x));
         if (lo > 0) r[R.lo] = R.steps.filter(s => s <= lo).pop();
@@ -210,6 +220,16 @@ window.streamFilter = (function () {
     fv.classList.toggle("any", !st.fish);
     fi.setAttribute("aria-valuetext", fv.textContent);
     fr.querySelectorAll(".sft button").forEach(t => t.classList.toggle("on", +t.dataset.i === st.fish));
+    const er = el.querySelector(".sfr[data-k=drive]");
+    if (er) {
+      const di = er.querySelector("input"), dv = er.querySelector(".sfv"), T = DRIVES.length, i = st.drive ? DRIVES.indexOf(st.drive) : T;
+      if (+di.value !== i) di.value = i;
+      di.style.setProperty("--p", at(i, T));
+      dv.textContent = st.drive ? `up to ${hm(st.drive)}` : "any";
+      dv.classList.toggle("any", !st.drive);
+      di.setAttribute("aria-valuetext", dv.textContent);
+      er.querySelectorAll(".sft button").forEach(t => t.classList.toggle("on", +t.dataset.i === i));
+    }
     // the drainage and the mean flow: each its two thumbs, the track blue between them
     Object.entries(RANGES).forEach(([k, R]) => {
       const dr = el.querySelector(`.sfr[data-k=${k}]`);
@@ -263,7 +283,7 @@ window.streamFilter = (function () {
   // hide and show the streams (the page's own way), then tell the page (its links to the other map: "streamfilter")
   function apply() {
     clearTimeout(timer); timer = 0;
-    const key = [st.fish, st.sqmi, st.sqmax, st.cfs, st.cfsmax, st.sp, st.kd, st.rec, st.score].join("|");
+    const key = [st.fish, st.drive, st.sqmi, st.sqmax, st.cfs, st.cfsmax, st.sp, st.kd, st.rec, st.score].join("|");
     if (key !== applied) { applied = key; o.apply(on() ? pass : null); }
     render();
     document.dispatchEvent(new CustomEvent("streamfilter", {detail: Object.assign({}, st)}));
@@ -279,9 +299,11 @@ window.streamFilter = (function () {
   // init({features, section, note, open, apply}): features = the drawn reaches (GeoJSON, for the miles); section = the
   // panel element the sliders go at the top of; note = an element to fill with the note (the page puts it by the panel);
   // open() = show the panel; apply(pass) = hide every stream for which pass(properties) is false (pass null: show all);
+  // drive = the longest drive on the map (minutes; none: no drive slider), from = the town the drives start in
   // lakeSpecies = the lakes' species counts (maplakes.py's lake_species: {letter: [lakes, lakes a record names it in]})
   function init(opts) {
     o = opts;
+    DRIVES = DRIVES.filter(m => m < (o.drive || 0));                     // (none: no drive times here, no slider)
     Object.assign(st, parse(location.hash));
     // the species some stream on this map has (a record, a designation or a nearby report naming it): only those are offered, and one in
     // the link that none has is left out
@@ -319,6 +341,11 @@ window.streamFilter = (function () {
       `<div class="sfr" data-k="fish">${head("Fish score")}<input type="range" min="0" max="${FISH[1]}" step="${FISH[2]}" ` +
       `value="0" aria-label="Fish score: the least shown"><div class="sft">${ticks([0, 25, 50, 75, 100], FISH[1],
         i => i ? i : "any")}</div></div>` +
+      // the drive time, and under it the place kept for the public access filter
+      (DRIVES.length ? `<div class="sfr" data-k="drive">${head("Drive" + (o.from ? ` from ${esc(o.from)}` : " time"))}<input type="range" ` +
+        `class="upto" min="0" max="${DRIVES.length}" step="1" value="${DRIVES.length}" aria-label="Drive time: the longest shown">` +
+        `<div class="sft">${ticks([...DRIVES.keys(), DRIVES.length], DRIVES.length, i => i < DRIVES.length ? hm(DRIVES[i]).replace(/\u00a0min/, "") : "any")}</div></div>` : "") +
+      `<div class="sfr" data-k="access" hidden></div>` +
       range("sqmi") +
       // the mean annual flow, where the reaches carry it
       (hasFlow ? range("cfs", `<div class="sfq" hidden>Streams with no flow figure are left out</div>`) : "") +
@@ -341,10 +368,14 @@ window.streamFilter = (function () {
         `water or an agency's list of a lake's fish</small></span></label></div>` : "") +
       `<div class="sfn"></div>`;
     o.section.insertBefore(el, o.section.firstChild);
-    const fr = el.querySelector(".sfr[data-k=fish]"), fi = fr.querySelector("input");
-    fi.addEventListener("input", () => set({fish: +fi.value}, false));
-    fi.addEventListener("change", () => set({fish: +fi.value}, true));
-    fr.querySelectorAll(".sft button").forEach(t => t.addEventListener("click", () => set({fish: +t.dataset.i}, true)));
+    // the sliders with one thumb (the fish score, the drive): v = the slider's value, val(v) = what it sets
+    const one = (k, val) => {
+    const fr = el.querySelector(`.sfr[data-k=${k}]`), fi = fr && fr.querySelector("input");
+    if (!fr) return;
+    const [max, step] = [+fi.max, +fi.step];
+    fi.addEventListener("input", () => set(val(+fi.value), false));
+    fi.addEventListener("change", () => set(val(+fi.value), true));
+    fr.querySelectorAll(".sft button").forEach(t => t.addEventListener("click", () => set(val(+t.dataset.i), true)));
     // a tap on its track puts the thumb there (iOS Safari moves a slider's thumb only when it is dragged: the UI review,
     // 2026-12-01): a touch or click that ends within a few px of where it began; a drag is the slider's own
     let tap = null;
@@ -354,8 +385,11 @@ window.streamFilter = (function () {
       const t = tap; tap = null;
       if (!t || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 6) return;
       const r = fi.getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientX - r.left - THUMB / 2) / Math.max(1, r.width - THUMB)));
-      set({fish: Math.round(f * FISH[1] / FISH[2]) * FISH[2]}, true);
+      set(val(Math.round(f * max / step) * step), true);
     });
+    };
+    one("fish", v => ({fish: v}));
+    one("drive", i => ({drive: DRIVES[i] || 0}));
 
     // each two-thumb slider's thumbs (0 the least, 1 the most): each stops a place short of the other
     Object.keys(RANGES).forEach(k => {
@@ -452,6 +486,10 @@ window.streamFilter = (function () {
       `.sf input[type=range]::-webkit-slider-runnable-track{${track}}` +
       `.sf input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;${thumb};margin-top:${3 - T / 2}px}` +
       `.sf input[type=range]::-moz-range-track{${track}}.sf input[type=range]::-moz-range-thumb{${thumb}}` +
+      // the drive: what is kept is under the thumb's place, not past it
+      `.sf input.upto::-webkit-slider-runnable-track{${track.replace(/#ced4da/g, "#x").replace(/#1864ab/g, "#ced4da").replace(/#x/g, "#1864ab")}}` +
+      `.sf input.upto::-moz-range-track{${track.replace(/#ced4da/g, "#x").replace(/#1864ab/g, "#ced4da").replace(/#x/g, "#1864ab")}}` +
+      ".sf .sfr[hidden]{display:none}" +
       ".sf input[type=range]:focus{outline:none}" +
       ".sf input[type=range]:focus-visible::-webkit-slider-thumb{outline:2px solid #74c0fc;outline-offset:1px}" +
       // the drainage's two thumbs: two sliders laid on one track, blue between them, the track taking the pointer (init)
@@ -536,6 +574,7 @@ window.streamFilter = (function () {
   };
 
   return {init, pass, parse, on, speciesRow, recount: render,
+          speciesName: c => (SPECIES.find(x => x[1] === c) || [])[2] || "",      // a code letter's species ("B": brook trout)
           // the lakes (map3d.html): with no species chosen null (every lake as it is), else a MapLibre expression true for
           // a lake whose "sp" names it; lakePass the same test on a lake's properties
           lakeExpr: () => st.sp ? spExpr() : null,
@@ -543,12 +582,13 @@ window.streamFilter = (function () {
           // "&fish=60&sqmi=5-25&cfs=3-15&trout=brook" for the link to the other map ("" unfiltered; "&sqmi=5" without a
           // most, "&sqmi=0-25" without a least, the same for "&cfs="; "&trout=brook-recorded": recorded only)
           part: () => (st.score ? "&score=" + (st.score === "s" ? "stocked" : "best") : "") +
-                      (st.fish ? "&fish=" + st.fish : "") +
+                      (st.fish ? "&fish=" + st.fish : "") + (st.drive ? "&drive=" + st.drive : "") +
                       (st.sqmi || st.sqmax ? "&sqmi=" + st.sqmi + (st.sqmax ? "-" + st.sqmax : "") : "") +
                       (st.cfs || st.cfsmax ? "&cfs=" + st.cfs + (st.cfsmax ? "-" + st.cfsmax : "") : "") +
                       (st.sp ? "&trout=" + st.sp + (st.kd ? "." + st.kd : "") + (st.rec ? "-recorded" : "") : ""),
           // the filter as a MapLibre expression (map3d.html): ["all"] unfiltered
           expr: () => ["all", ...(st.fish ? [[">=", scoreExpr(), st.fish]] : []),
+                              ...(st.drive ? [["<=", ["to-number", ["get", "dm"], 1e6], st.drive]] : []),
                               ...(st.sqmi ? [[">=", ["to-number", ["get", "a"], 0], minKm2(st.sqmi)]] : []),
                               ...(st.sqmax ? [["<", ["to-number", ["get", "a"], 0], maxKm2(st.sqmax)]] : []),
                               ...(st.cfs ? [["all", ["has", "q"], [">=", ["to-number", ["get", "q"], -1], st.cfs]]] : []),
@@ -558,6 +598,7 @@ window.streamFilter = (function () {
           // the filters that are on, each its words and the change that takes it off (map_shell.js: a chip each under
           // "Filter creeks", its × taking it off); update(change) sets the filter, clear() takes them all off
           active: () => [st.fish ? {t: `${SCORES[st.score][0].toUpperCase() + SCORES[st.score].slice(1)} ${st.fish}+`, off: {fish: 0}} : null,
+                         st.drive ? {t: `Up to ${hm(st.drive)} drive`, off: {drive: 0}} : null,
                          st.sqmi || st.sqmax ? {t: `Drainage ${sizeWords()}`, off: {sqmi: 0, sqmax: 0}} : null,
                          st.cfs || st.cfsmax ? {t: `Mean flow ${rangeWords("cfs")}`, off: {cfs: 0, cfsmax: 0}} : null,
                          st.sp ? {t: spWords()[0].toUpperCase() + spWords().slice(1), off: {sp: "", kd: "", rec: false}} : null].filter(Boolean),

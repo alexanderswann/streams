@@ -1,6 +1,6 @@
 """The two map pages of an area, stream_map_3d.html and stream_map.html (the 3D page, flat), from the page code in
 scripts/ and nothing of the map's data but its name (config.AREA_TITLE) and whether it has a cell coverage layer (coverage_data.js
-beside the pages).
+beside the pages) and the names, types and history of its creeks (facts.js).
 06p_pages.py writes them, after 06_map.py has made the map's data and tiles (the user, 2026-12-02: split the map step so
 a page-only change goes live in minutes, not after the hour 06_map takes): 06_map.py wrote them at its end until then,
 and these are the same bytes. PAGE_FILES are the scripts/ files the pages are made of (tools/test_site/plan.py: a
@@ -13,12 +13,21 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 HEAD_JS = ["map_filter.js", "map_specs.js", "map_gauges.js"]          # in <head>: the filters, specs, live gauges
 BODY_JS = ["map_score.js", "layer_order.js", "map_routes.js", "map_land.js", "map_tools.js",
            "map_search.js",                                            # the map search (names.js: tiles.py)
+           "map_report.js",                                            # "Report or request": the user's Google form
+           "map_list.js",                                              # the creek list and its numbered pins
            "map_shell.js"]                                             # the layout, phone first (the user's option A)
-PAGE_FILES = ["map3d.html"] + HEAD_JS + BODY_JS + ["map_calendar.js", "map_coverage.js"]
+PAGE_FILES = ["map3d.html"] + HEAD_JS + BODY_JS + ["map_calendar.js", "map_coverage.js", "map_today.js", "todaylive.py", "map_public.js", "map_facts.js"]
 
 
 def _page_file(f):
     return open(os.path.join(HERE, f)).read()
+
+
+# what a visitor keeps on the phone, after the layout whose cards and sheets it adds to: saved places, the fishing log
+# and the letter to a landowner, and the optional sign-in (off while it has no account: docs/visits-and-sign-in.md)
+KEPT_JS = ["map_saved.js", "map_triplog.js", "map_signin.js"]
+BODY_JS += KEPT_JS
+PAGE_FILES += KEPT_JS
 
 
 def write(map_out, title):
@@ -46,11 +55,32 @@ def write(map_out, title):
     if os.path.exists(p2):
         os.remove(p2)
     troutcal.add_to_pages(map_out)
+    # the "Today" choice (map_today.js), where todaylive.py made its data (today_data.js beside the pages), after the
+    # calendar it builds on
+    if os.path.exists(f"{map_out}/today_data.js"):
+        js = _page_file("map_today.js")
+        assert "</script" not in js.lower(), "map_today.js must not close its <script>"
+        with open(p3) as f:
+            h = f.read()
+        i = h.rfind("</body>")
+        with open(p3, "w") as f:
+            f.write(h[:i] + "<script>" + js + "</script>\n" + h[i:])
     # the cell coverage layer on the 3D page, before its own script reads it (map3d.html: cellMaplibre, cellSpot,
     # cellNote), where 11e_coverage.py made one (06_map.py's LBL.cell: coverage_data.js beside the pages)
-    if os.path.exists(f"{map_out}/coverage_data.js"):
-        js = _page_file("map_coverage.js")
-        assert "</script" not in js.lower(), "map_coverage.js must not close its <script>"
+    # and where the public can fish, where 11h_public.py has run for the map
+    extra = [f for f, data in (("map_coverage.js", ["coverage_data.js"]), ("map_public.js", ["public.pmtiles", "public_core.js"]))
+             if all(os.path.exists(f"{map_out}/{d}") for d in data)]
+    for f_ in extra:
+        js = _page_file(f_)
+        assert "</script" not in js.lower(), f"{f_} must not close its <script>"
+        with open(p3) as f:
+            h = f.read()
+        with open(p3, "w") as f:
+            f.write(h.replace(tag3d, tag3d + "\n<script>" + js + "</script>", 1))
+    # the agencies' names, stream type and fish history, where 12b_facts.py made the map's facts.js
+    if os.path.exists(f"{map_out}/facts.js"):
+        js = _page_file("map_facts.js")
+        assert "</script" not in js.lower(), "map_facts.js must not close its <script>"
         with open(p3) as f:
             h = f.read()
         with open(p3, "w") as f:

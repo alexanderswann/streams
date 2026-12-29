@@ -538,10 +538,19 @@
     window.fsRow = p => fs0(p) + (tab() ? window.calRow(p) : "");
     window.fsRow.cal = true;
   }
+  // what the "Today" sum shares with the calendar (map_today.js): the insects' part of a half-month (half()'s sB) from a
+  // reach's summer water, and the sun's height (declination, deg) on a day
+  const food = (T, wt, tw, h) => {
+    const hc = T.hatch, sh = tw || wt === null || !T.hshift ? 0.0 : hatchShift(T, T.water, wt, h);
+    const a = hc.rel[0] === null ? null : at(hc.rel, h - sh), t = hc.terr && hc.terr.rel[0] !== null ? hc.terr.rel[h] : null;
+    const rel = a === null ? t : t === null ? a : Math.max(a, t);
+    return rel === null ? 1.0 : T.hatch_lo + (1 - T.hatch_lo) * Math.min(Math.max(rel, 0.0), 1.0);
+  };
+  const decl = day => 23.45 * Math.sin(rad(360 * (284 + (Date.parse(day) - Date.parse(day.slice(0, 4) + "-01-01")) / 864e5 + 1) / 365));
   // the maps' "When" choice: the fish score scaled by how half-month h rates on the creek (null: no calendar here)
   window.troutCal = {calendar, score, spawn, oxyNotes, name: hName, now, fly: (p, h) => fly(p, h == null ? now() : h),
                      fishIn: (p, h) => { const s = score(p, h); return s === null ? null : Math.round(p.fs * s / 100); },
-                     ready: () => !!tab()};
+                     ready: () => !!tab(), core: {lin, at, doSat, food, decl}};
 
   if (typeof document !== "undefined" && !document.getElementById("cal-style")) {
     const st = document.createElement("style");

@@ -215,7 +215,7 @@ assemble() {     # 4. the site in $DOCS, with test-site.json (what it holds)
   for m in $MAPS; do
     mkdir -p $DOCS/$m
     # publish_site.sh's list
-    for f in stream_map.html stream_map_3d.html map3d_data.js map3d_layers.js routes_data.js coverage_data.js profiles.html map.pmtiles detail.pmtiles map3d_core.js index.js land.pmtiles land_core.js relief.pmtiles names.js build_stamp.json; do
+    for f in stream_map.html stream_map_3d.html map3d_data.js map3d_layers.js routes_data.js coverage_data.js profiles.html map.pmtiles detail.pmtiles map3d_core.js index.js land.pmtiles land_core.js relief.pmtiles names.js today_data.js public.pmtiles public_core.js facts.js build_stamp.json; do
       [[ -f $ROOT/output/$m/$f ]] && cp $ROOT/output/$m/$f $DOCS/$m/$f
     done
     for f in $ROOT/output/$m/profiles_*.js(N); do cp $f $DOCS/$m/; done

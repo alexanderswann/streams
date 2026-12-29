@@ -268,6 +268,7 @@ STRETCH_EVERY_M = 1000     # a stocking record every this far along a placed str
                            # its creek within a few km of the point)
 _tw, _nl = {}, []
 _missing = []      # sources not read, with no earlier copy (missing_sources())
+_hist = []         # every placed stocking of the dated reports, all their years (stock_history())
 _lists = []        # each state's full stocking list, placed or not (stock_lists(): audit/scripts/stocking_recall.py)
 
 
@@ -3417,7 +3418,7 @@ def _place_words(towns, counties):
     return ", ".join(c if re.search(r"(?i)\b(?:county|city)\b", c) else f"{c} County" for c in counties)
 
 
-def _dated(t, state, prog, source, who, kind, planned=False, sections=None):
+def _dated(t, state, prog, source, who, kind, planned=False, sections=None, history=False):
     """Place a per-water stocking report and record it. t: one row per stocking, columns water, date ("YYYY-MM-DD" or
     "YYYY-MM"), species (words; may be ""), number (may be NaN), and where it lies: geometry (the report's own line or
     site, by its id; may be None), towns (list), county (list), where (the report's words for the water and its
@@ -3427,21 +3428,26 @@ def _dated(t, state, prog, source, who, kind, planned=False, sections=None):
     of Virginia added up, Greene County's showing Rockbridge's stockings too): the report's own line or site; else the
     state's stocked section of that water in that place (_section_of); else NHD's one creek of the name there (_stretch).
     Stockings are added up only where the water, its stretch words, its place and its line are the same. A record that
-    can't be placed inside the map is named in the log, with the reason, and in the stocking list (why)."""
+    can't be placed inside the map is named in the log, with the reason, and in the stocking list (why).
+    history: every year the report has, placed the same way, for the cards' fish history alone (stock_history(), 12b_facts.py):
+    a second pass, so nothing the scores, the popups or the species filter read changes with it."""
     if not len(t):
         return []
+    if not history:
+        _dated(t, state, prog, source, who, kind, planned, sections, history=True)
     t = t.copy()
     t["date"] = t["date"].astype(str)
     t["_pl"] = [_place_words(sorted({str(x).strip() for x in (a or []) if str(x).strip()}),
                              sorted({str(x).strip() for x in (b or []) if str(x).strip()})) for a, b in zip(t.towns, t.county)]
-    _events.extend(dict(state=_STATE_ABBR.get(state, state), source=source, water=w_, where=wh_, date=d_, species=sp_,
-                        number=n_, place=p_) for w_, wh_, d_, sp_, n_, p_ in zip(t.water, t["where"].astype(str), t["date"],
-                                                                    t.species.fillna("").astype(str), t.number, t._pl))
+    if not history:
+        _events.extend(dict(state=_STATE_ABBR.get(state, state), source=source, water=w_, where=wh_, date=d_, species=sp_,
+                            number=n_, place=p_) for w_, wh_, d_, sp_, n_, p_ in zip(t.water, t["where"].astype(str), t["date"],
+                                                                        t.species.fillna("").astype(str), t.number, t._pl))
     # what the map reads: trout and char stockings (a report that names no species stocks trout only)
     sp_ = t.species.fillna("").astype(str)
     t = t[sp_.str.strip().eq("") | sp_.map(lambda v: bool(_spp_named(v)))]
     t["year"] = pd.to_numeric(t["date"].str[:4], errors="coerce")
-    t = t[t.year > THIS_YEAR - STOCK_YEARS]
+    t = t[t.year > THIS_YEAR - STOCK_YEARS] if not history else t[t.year.notna() & (t["date"] <= dt.date.today().isoformat())]
     t = t[t.water.fillna("").str.count(r"[A-Za-z]") >= 3]
     t = t[~t.water.map(_is_lake) & ~t["where"].fillna("").map(_is_lake)]       # the stocked score is for streams
     if not len(t):
@@ -3454,7 +3460,7 @@ def _dated(t, state, prog, source, who, kind, planned=False, sections=None):
     if len(known):
         k_ = [known.get(x, []) if not c else [c] for x, c in zip(zip(t["where"], t._pl), t.code)]
         keep = [len(v) < 2 for v in k_]
-        if not all(keep):
+        if not all(keep) and not history:
             print(f"{source}: {len(k_) - sum(keep)} older rows without their category left out, of waters with two since: "
                   + "; ".join(sorted({f"{w_}, {p_}" for w_, p_, y in zip(t["where"], t._pl, keep) if not y})))
         t = t.assign(code=[v[0] if v else "" for v in k_])[keep]
@@ -3525,6 +3531,14 @@ def _dated(t, state, prog, source, who, kind, planned=False, sections=None):
     how, why = how.where(~off, ""), why.where(~off, OUTSIDE)
     out_ = why.eq(OUTSIDE)
     called = lambda x: (x.where or x.water) + (f", {x.place}" if x.place else "")
+    if history:
+        if not planned:                              # (a schedule is a plan, not a stocking)
+            t = t.join(r[["geometry", "dh"]].rename(columns={"geometry": "_g", "dh": "_dh"}).assign(_w=r.water), on="_rec")
+            _hist.extend(dict(state=_STATE_ABBR.get(state, state), source=source, who=who, water=w_, where=wh_, place=p_, dh=bool(d_),
+                              date=x_, species=sp_, number=n_, geometry=g_)
+                         for w_, wh_, p_, d_, x_, sp_, n_, g_ in zip(t._w, t["where"], t._pl, t._dh, t["date"], t.species.fillna("").astype(str),
+                                                                     t.number, t._g) if g_ is not None and not g_.is_empty)
+        return []
     nowhere, bad = r[why.eq(NOT_HERE)], r[why.ne("") & ~out_ & why.ne(NOT_HERE)]
     print(f"{source}: {len(r)} stocked waters by name, stretch and place: {int(how.eq('line').sum())} on the report's own lines or sites, "
           f"{int(how.eq('section').sum())} on the state's stocked sections, {int(how.eq('creek').sum())} on the one creek of the name in "
@@ -6130,7 +6144,7 @@ def _load():
     global _done
     if _done is None:
         ev, wa = [], []
-        del _stk[:], _sal_ev[:], _sal_wa[:], _lists[:], _events[:], _classes[:], _plans[:], _notices[:], _fish[:], _missing[:]
+        del _stk[:], _sal_ev[:], _sal_wa[:], _lists[:], _events[:], _hist[:], _classes[:], _plans[:], _notices[:], _fish[:], _missing[:]
         for src, fn in _BY_SOURCE + (("streamnet", _streamnet), ("wqp_fish", _wqp), ("nfhp_fish", _nfhp),
                                       ("usgs_bkt", _usgs_bkt), ("edi_fish", _edi), ("cdfw_lakes", _cdfw_lakes),
                                       ("shen_fish", _shen_fish), ("usgs_shen_valley", _usgs_shen_valley),
@@ -6175,6 +6189,21 @@ def missing_sources():
     context/missing_sources.json, read by stocking_recall.py and the publish gate, scripts/build_stamp.py)."""
     _load()
     return pd.DataFrame(_missing, columns=["state", "source", "reason"])
+
+
+def stock_history():
+    """Every stocking of the states' dated reports, all the years they keep, on the water it was put in (_dated's history
+    pass): state, source, who, water, where (the report's words), place, dh, date, species, number, geometry. For the
+    cards' fish history (12b_facts.py); no score, filter or popup line reads it."""
+    _load()
+    return _history_frame()
+
+
+def _history_frame():
+    cols = ["state", "source", "who", "water", "where", "place", "dh", "date", "species", "number"]
+    if not _hist:
+        return gpd.GeoDataFrame({c: [] for c in cols}, geometry=[], crs=CRS)
+    return gpd.GeoDataFrame(pd.DataFrame(_hist), geometry="geometry", crs=CRS)
 
 
 def stock_plans():

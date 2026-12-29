@@ -1548,3 +1548,35 @@
                            net: () => net.on, canSave: CAN,
                            saved: async key => !!(CAN && await getMeta("area", key || areaKey))};   // (map_gauges.js)
 })();
+
+// ---- visits (the user, 2026-12-28: "i also want to see who visits my site") ----
+// Counted with GoatCounter (docs/visits-and-sign-in.md: why it, what it shows, the steps to make the account), here
+// because every page of the site loads this file, and gets the site's own copy of it at each visit. While SITE is empty
+// nothing is counted and nothing is asked of anyone. It counts visits, pages, places and kinds of device; it can't say
+// who a person is.
+// What is sent, once per page opened, to https://<SITE>.goatcounter.com/count: the page's address without what follows
+// "?" or "#" (a map's address says where the visitor is looking, and a pin's name: neither is sent), its title, the
+// screen's size, and the page of another site the visitor came from, without its "?" and "#". No cookie, nothing kept in
+// the browser but the switch below, no script of theirs. Not counted: a browser that asks not to be tracked, a robot, a
+// page opened with no connection or from another place than the site, and a browser that said so: opening any page of
+// the site with #dont-count-me at the end of its address stops it there, #count-me starts it again.
+(function () {
+  const SITE = "";                  // the account's name at GoatCounter: "mymaps" for mymaps.goatcounter.com
+  const HOST = "alexanderswann.github.io", OFF = "streams.nocount";
+  const has = w => location.hash.split(/[#&]/).includes(w);
+  try {
+    if (has("dont-count-me")) { localStorage.setItem(OFF, "1"); alert("Visits from this browser are no longer counted."); }
+    if (has("count-me")) { localStorage.removeItem(OFF); alert("Visits from this browser are counted again."); }
+    if (localStorage.getItem(OFF)) return;
+  } catch (e) { /* storage blocked: counted like any visit */ }
+  if (!SITE || location.hostname !== HOST || navigator.onLine === false || navigator.webdriver ||
+      navigator.globalPrivacyControl || navigator.doNotTrack === "1") return;
+  const send = () => {
+    let from = "";
+    try { const r = new URL(document.referrer); if (r.host !== location.host) from = r.origin + r.pathname; } catch (e) { /* none */ }
+    const q = new URLSearchParams({p: location.pathname, t: document.title, r: from, s: [screen.width, screen.height, devicePixelRatio || 1].join(","),
+                                   rnd: Math.random().toString(36).slice(2, 8)});
+    new Image().src = `https://${SITE}.goatcounter.com/count?${q}`;        // (their documented address for a page's own count)
+  };
+  if (document.readyState === "complete") send(); else addEventListener("load", send, {once: true});
+})();

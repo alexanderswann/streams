@@ -294,6 +294,7 @@
         const lake = id >= n0, i = lake ? id - n0 : id;
         ctl.show(popup, () => route(lake, i));
       },
+      clear: ctl.other,                    // a route kept after its popup closed, taken off (map_list.js: back to the list)
     };
   };
 

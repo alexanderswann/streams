@@ -32,7 +32,7 @@ reason) when, for an area with a changed file:
   4. one step ran on different code in two of the area's boxes;
   5. the latest run of a step failed, other than those the drivers let a map be made without (05d_lakes,
      lake_bathymetry, 07_road_closures, watertemp, 11b_calendar, 11c_land, 11d_parcels, 11e_coverage, 11f_bedrock, 11g_barriers, 11g_stored, 11g_soils,
-     05f_falls: a
+     11h_public, 05f_falls: a
      NOTE in the log then);
   6. the standing checks have not passed on this map: no audit/tables/*/run_all_status.json (audit/scripts/run_all.sh
      writes it) holds this map3d_data.js's sha1 with no check script failed and no golden place broken.
@@ -54,16 +54,16 @@ SCR = f"{ROOT}/scripts"
 STEP_RE = re.compile(r"^([0-9]{2}[a-z]?_[a-z0-9_]+|watertemp|lake_bathymetry|fish_score_diagram)\.py$")
 SITE_STEPS = {"13_overview", "14_portable", "15_preview"}       # the site's pages, not an area's step
 TOLERATED = {"05d_lakes", "lake_bathymetry", "07_road_closures", "watertemp",
-             "11b_calendar", "11c_land", "11d_parcels", "11e_coverage", "11f_bedrock", "11g_barriers", "11g_stored", "11g_soils", "05f_falls", "store"}   # the drivers go on without them
+             "11b_calendar", "11c_land", "11d_parcels", "11e_coverage", "11f_bedrock", "11g_barriers", "11g_stored", "11g_soils", "11h_public", "05f_falls", "12b_facts", "store"}   # the drivers go on without them
 PUBLISHED = {"map3d_data.js": "06_map", "stream_map.html": "06p_pages", "stream_map_3d.html": "06p_pages",  # pages.py
              "stream_map.js": "06_map", "map3d_layers.js": "06_map",   # the 2D page's script, the 3D map's own layers
              "routes_data.js": "06_map",                         # approach_routes.pack(), beside each map
              "profiles_index.js": "12_profiles", "hillshade.png": "05_score",
              "land_data.js": "11c_land", "parcels_data.js": "11d_parcels",
-             "coverage_data.js": "11e_coverage",
+             "coverage_data.js": "11e_coverage", "public.pmtiles": "11h_public", "public_core.js": "11h_public",
              "map.pmtiles": "06_map", "detail.pmtiles": "06_map",          # tiles.py, at the end of 06_map.py
              "map3d_core.js": "06_map", "index.js": "06_map", "land.pmtiles": "06_map", "land_core.js": "06_map",
-             "relief.pmtiles": "06_map", "names.js": "06_map"}       # publish_site.sh's map files: the step
+             "relief.pmtiles": "06_map", "names.js": "06_map", "today_data.js": "06p_pages", "facts.js": "12b_facts"}       # publish_site.sh's map files: the step
 PROFILE_PART = re.compile(r"^profiles_[a-z0-9_]+\.js$")   # 12_profiles.py's per-range files (profilefiles.py)
 
 

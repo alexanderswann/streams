@@ -14,6 +14,7 @@ What it holds, each entry [kind, name, detail, lon, lat, where, id, minzoom]:
   id       the feature's id in its tile layer (tiles.py: a reach's number, a lake's, a fall's or an access point's
            own number), a gauge's place in D.gauges, -1 for a place
   minzoom  the first zoom its feature is in the tiles (a stream's best reach: tiles.stream_minzoom), else 0
+"r" beside the list: the named creeks' stretches, for the page's creek list (creekfacts.creeks; map_shell.js).
 The list is in order of weight (a stream's miles, a lake's area, a place's land), which breaks ties between equally
 good matches.
 
@@ -30,6 +31,7 @@ import shapely
 from shapely.geometry import shape
 
 sys.path.insert(0, os.path.dirname(__file__))
+import creekfacts
 
 SCRAP_MI = 0.2          # a piece of a stream this short ...
 SCRAP_DEG = 0.03        # ... this near (about 2 mi) a longer stretch of its name goes with it
@@ -64,7 +66,7 @@ def point_zoom(lat, km2):
 
 
 def streams(D, minzoom):
-    """The stream entries: [name, detail, lon, lat, bbox, id, minzoom, weight]."""
+    """The stream entries: [name, detail, lon, lat, bbox, id, minzoom, weight, its reaches' ids]."""
     S = D["streams"]["features"]
     L = (D.get("streams_lake") or {}).get("features", [])
     n0 = len(S)
@@ -135,7 +137,7 @@ def streams(D, minzoom):
             if drain and drain != name:
                 det.append(drain)
             out.append([name, " · ".join(det), r5(p["x"]), r5(p["y"]), bbox(b), int(ids[best]),
-                        int(minzoom(p)), mi + fs / 10])
+                        int(minzoom(p)), mi + fs / 10, [ids[x] for x in xs]])
     return out
 
 
@@ -219,6 +221,44 @@ def drainages(D):
     return out
 
 
+def towns(bounds, far=1.2):
+    """The town names the page draws itself while zoomed out (map3d.html "towns"): [name, lon, lat, the zoom it shows
+    from, 2 a city, 1 a town, 0 another place], the same Census places as the search's. The biggest first, each at the
+    first zoom that leaves it room among those already there, so any map gets as many as it can hold. The gazetteer
+    lists no people, so a place's size here is its land times the ZIP code areas inside it, a small one (a dense
+    town's) counting for more than a wide country one, and far out only the biggest few in a hundred are let in. Round the map (`far` degrees) cities only."""
+    w, s, e, n = bounds
+    near, seen, rows = places((w - far, s - far, e + far, n + far)), set(), []
+    zs = np.array([(r[3], r[4], min(1.0, 25 / max(r[8] * 100, 1))) for r in near if r[0] == "z"] or [(0, 0, 0)])
+    for r in near:
+        if r[0] != "c" or (r[1], r[3], r[4]) in seen:
+            continue
+        seen.add((r[1], r[3], r[4]))
+        kind = r[2].split(",")[0]
+        if kind not in ("City", "Town", "Borough", "Village", "Place") or re.search(r", | UT$", r[1]):    # no township
+            continue
+        name = re.sub(r"[-/][A-Z][\w ]* County$", "", r[1])                  # Augusta-Richmond County: Augusta
+        k = 2 if kind == "City" else 1 if kind in ("Town", "Borough", "Village") else 0
+        reach = max(2.0, 1.15 * math.sqrt(r[8] / math.pi))                 # km: the place as a circle of its land
+        d = np.hypot((zs[:, 0] - r[3]) * 111.3 * math.cos(math.radians(r[4])), (zs[:, 1] - r[4]) * 111.0)
+        km2 = 8 if k == 1 and r[8] > 30 else min(r[8], 1500)          # New England's towns: mostly woods, not houses
+        rows.append((-math.sqrt(km2) * (0.3 + float(zs[d < reach, 2].sum())) * (0.5, 0.8, 1)[k], k, name, r[3], r[4]))
+    rows.sort()
+    out, left, on = [], [(i / max(len(rows), 1), r) for i, r in enumerate(rows)], []
+    for z, share in ((5, 0.03), (6, 0.06), (7, 0.12), (8, 0.25), (9, 0.6), (10, 1)):
+        px, rest = 512 * 2 ** z / 360, []
+        for q, r in left:
+            _, k, name, x, y = r
+            c = math.cos(math.radians(y))
+            if q > share or any(abs(x - a) * px < 100 and abs(y - b) * px / c < 46 for a, b in on):
+                rest.append((q, r))
+            elif (z <= 8 and k == 2) or (w - 0.1 <= x <= e + 0.1 and s - 0.1 <= y <= n + 0.1):
+                on.append((x, y))
+                out.append([name, round(x, 4), round(y, 4), z, k])
+        left = rest
+    return out
+
+
 def places(bounds):
     """Census places, towns and ZIP codes near the map: [kind, name, detail, lon, lat, zoom, -1, 0, weight]."""
     import gazetteer
@@ -261,7 +301,9 @@ def build(D, out, bounds, minzoom):
     """names.js for the map in `out`. D: the map's data (map3d_data.js + map3d_layers.js); bounds: its tiles' (w, s,
     e, n); minzoom(properties): the first zoom of a reach in the tiles. Returns {kind: count}."""
     E = []                                   # [kind, name, detail, lon, lat, where, id, minzoom, weight, rank]
+    own = {}                                 # a stream's reaches, by its best one's id (creekfacts.creeks)
     for r in streams(D, minzoom):
+        own[r[5]] = r.pop()
         E.append(["s"] + r + [0])
     for r in lakes(D):
         E.append(["l"] + r + [1])
@@ -274,7 +316,8 @@ def build(D, out, bounds, minzoom):
     # in order of weight within each kind, the kinds in the order above
     E.sort(key=lambda e: (e[9], -e[8]))
     rows = [e[:8] for e in E]
-    js = "window.STREAMS_NAMES=" + json.dumps({"v": 1, "e": rows}, separators=(",", ":"), ensure_ascii=False) + ";\n"
+    r = creekfacts.creeks(D, [(j, own[e[6]]) for j, e in enumerate(rows) if e[0] == "s"])
+    js = "window.STREAMS_NAMES=" + json.dumps({"v": 1, "e": rows, "r": r}, separators=(",", ":"), ensure_ascii=False) + ";\n"
     js = js.replace("</", "<\\/")
     with open(f"{out}/names.js", "w", encoding="utf-8") as f:
         f.write(js)

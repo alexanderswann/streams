@@ -1,4 +1,4 @@
-// Live gauge readings and My Waters on the area maps (the user, 2026-11-25, picking onWater's "My Waters": follow flow
+// Live gauge readings and saved gauges on the area maps (the user, 2026-11-25, picking onWater's "My Waters": follow flow
 // stations, set an ideal flow and gauge-height range for each, and see each one's flow, height and water temperature,
 // green inside the range and red outside). Shared by the 2D and 3D pages: 06_map.py inlines it in both, and the trout
 // calendar (map_calendar.js) asks it for the reading under its "now".
@@ -16,15 +16,18 @@
 // the build's snapshot), and says which and from when. A value the gauge didn't send is never shown: USGS's reason is
 // (ice, equipment, not run this season...). An area saved for offline use (offline.js) keeps its gauges' last readings:
 // they are fetched as it is saved, and again when it is opened with a connection and they are over 30 minutes old; the
-// gauges in My Waters are kept fresh the same way on any map, so the list has its last readings with no signal (the
+// gauges the visitor saved are kept fresh the same way on any map, so the list has its last readings with no signal (the
 // user, 2026-11-30, on offline-plan.md's P4). A gauge's icon takes the colour of the newest reading the phone has for it
 // (else the build's).
 //
-// My Waters. "☆ Add to My Waters" in a gauge's popup puts the gauge in the visitor's list, with a name of their own, an
-// ideal flow range and, if wanted, a gauge-height range: green when the latest reading is inside them, red outside, grey
-// with no range set or no reading. The list lives on the phone (localStorage), with no account: one list for all 12 maps
-// (one site, one storage). The ★ button under the map's buttons (there once the list has a gauge) opens it; each gauge's
-// "Show on map" goes to it, on this map or on the map it was added from (#lat,lon,zoom&on=gauges&gauge=<site>).
+// Saved gauges (My Waters until 2026-12-28). "☆ Save" in a gauge's popup puts the gauge in the visitor's list, with a name
+// and a note of their own, an ideal flow range and, if wanted, a gauge-height range: green when the latest reading is
+// inside them, red outside, grey with no range set or no reading. They live on the phone (localStorage), with no account,
+// under the key they always had, so what was saved before stays, and a page saved for offline use before then, which
+// runs its own older copy of this file, reads and writes the same list. The list itself, one for all saved places, is
+// map_saved.js: it draws a gauge's row and changes it through gaugeSaved (below). The ★ button under the map's buttons
+// (there once something is saved) opens it; a gauge's row goes to it, on this map or on the map it was added from
+// (#lat,lon,zoom&on=gauges&gauge=<site>).
 //
 // The pages call gaugeLive.fill(element) for every popup they open (it fills what carries data-gauge or data-gauge-now
 // in it), gaugeLive.mount({...}) once the map is ready (below), and keep a popup that grows in view ("popup-grow":
@@ -98,16 +101,30 @@
     }
   }
   // the visitor's list: [{s: site, n: their name, g: the gauge's own name, a: area key, at: the area's title, y, x,
-  // q0, q1 (cfs), h0, h1 (ft): the ideal range, null where open, add: when added (ms)}]
-  const favs = () => (load(KEY_W) || []).filter(f => f && f.s);
+  // q0, q1 (cfs), h0, h1 (ft): the ideal range, null where open, add: when added (ms), t: their note, u: when last
+  // changed (ms)}]. A list the browser wouldn't write (storage blocked or full) is held here until the page closes.
+  let heldFavs = null;
+  const favs = () => { const F = heldFavs || load(KEY_W); return (Array.isArray(F) ? F : []).filter(f => f && f.s); };
   const isFav = s => favs().some(f => f.s === s);
   // whose gauge a site is ("USGS", "USACE", "NWS") and how to read it (this map's list, else the visitor's list keeps it)
   const who = s => /^\d/.test(s) ? "USGS" : String(s).split(" ")[0];
   const spec = s => { const g = mapGauges().get(s), f = favs().find(x => x.s === s);
     return (g && g.lv && g.lv.k) ? g.lv : (f && f.L) || {}; };
   const liveOk = s => /^\d{8,15}$/.test(s) || ["cwms", "nws"].includes(spec(s).k);
-  let storeOk = true;
-  function saveFavs(list) { storeOk = store(KEY_W, list); syncButton(); }
+  // room for what the visitor saves: the readings kept of gauges they don't follow go (fetched again when asked for).
+  // Returns whether any went
+  function makeRoom() {
+    const r = readings(), mine = new Set(favs().map(f => f.s)), drop = Object.keys(r).filter(s => !mine.has(s));
+    drop.forEach(s => delete r[s]);
+    return drop.length > 0 && store(KEY_R, r);
+  }
+  function saveFavs(list) {
+    const ok = store(KEY_W, list) || (makeRoom() && store(KEY_W, list));
+    heldFavs = ok ? null : list;
+    syncButton();
+    changed();
+    return ok;
+  }
 
   // ---- asking USGS ----
   async function getJSON(url, headers) {
@@ -340,8 +357,8 @@
     const on = isFav(s);
     b.dataset.fav = s;
     b.classList.toggle("on", on);
-    b.textContent = on ? "★ In My Waters ›" : "☆ Add to My Waters";
-    b.title = on ? "Open My Waters, the gauges you follow" : "Follow this gauge in My Waters, with your ideal flow";
+    b.textContent = on ? "★ Saved ›" : "☆ Save";
+    b.title = on ? "Open it in your saved places" : "Save this gauge, with your ideal flow";
   }
   // the trout calendar's "now" on a reach with a gauge on its creek (map_calendar.js)
   function paintCal(el) {
@@ -369,7 +386,7 @@
     let n = 0;
     document.querySelectorAll("[data-gauge], [data-gauge-now]").forEach(el => { if (set.has(siteOf(el))) { paint(el); n++; } });
     recolor(sites);
-    if (list && !list.hidden) items();
+    changed(sites);
     if (n) grew();
   }
   // a popup just opened: what it has of gauges shown at once from what is kept, then fetched where it is old
@@ -393,8 +410,8 @@
     });
   }
 
-  // ---- My Waters ----
-  let opts = {}, list = null, bar = null, editing = null;
+  // ---- saved gauges ----
+  let opts = {}, bar = null;
   const rng = (a, b, unit) => a != null && b != null ? `${num(a)}–${num(b)} ${unit}` : a != null ? `${num(a)} ${unit} or more`
     : b != null ? `up to ${num(b)} ${unit}` : "";
   // against the visitor's ranges: [colour, words]
@@ -427,131 +444,36 @@
     return bits.join(" · ") + (st ? ` · <span style="color:${GCOL[st.st] || "inherit"}">${esc(st.st)}</span>` : "") +
       `<div class="gdm">${pre ? `<span class="gwarn">${esc(pre)}</span>` : ""}${kind === `${who(s)} reading` ? "" : kind + ": "}${when(tm)} · ${ago(tm)}${loading.has(s) ? " · updating…" : ""}</div>`;
   }
-  const field = (k, v, ph) => `<input name="${k}" inputmode="decimal" autocomplete="off" placeholder="${ph}" value="${v == null ? "" : esc(v)}">`;
-  function itemHtml(f) {
-    const c = cur(f.s), [col, words] = judge(f, c), here = mapGauges().has(f.s);
-    const ed = editing === f.s;
-    return `<div class="mwi${ed ? " ed" : ""}" data-s="${esc(f.s)}">` +
-      `<div class="mwt"><i class="mwd" style="background:${col}"></i><b>${esc(f.n)}</b>` +
-      `<button type="button" class="mwb" data-act="edit">${ed ? "Close" : "Edit"}</button></div>` +
-      `<div class="mwv">${short(f.s, c)}</div><div class="mwj" style="color:${col === NONE ? "#6b7280" : col}">${esc(words)}</div>` +
-      `<div class="mwa"><a href="#" data-act="go">Show on map ›</a> <span class="gdm">${here ? "this map" : esc(f.at || f.a || "")}` +
-      `${f.g && f.g !== f.n ? " · " + esc(f.g) : ""}</span></div>` +
-      (ed ? `<form class="mwed" data-s="${esc(f.s)}" novalidate>` +
-        `<label class="mwrow">Name <input name="n" autocomplete="off" value="${esc(f.n)}"></label>` +
-        `<div class="mwrow">Ideal flow ${field("q0", f.q0, "least")} – ${field("q1", f.q1, "most")} cfs</div>` +
-        `<div class="mwrow">Gauge height ${field("h0", f.h0, "least")} – ${field("h1", f.h1, "most")} ft</div>` +
-        `<div class="gdm">Leave a box empty for no limit; the height is optional.</div><div class="mwmsg"></div>` +
-        `<div class="mwbtns"><button type="submit" class="mwsave">Save</button><button type="button" data-act="cancel">Cancel</button>` +
-        `<button type="button" data-act="remove" class="mwdel">Remove</button></div></form>` : "") + `</div>`;
-  }
-  // the list: drawn whole when gauges come or go or the editor opens; the readings alone otherwise (what the visitor is
-  // typing stays)
-  function draw() {
-    if (!list) return;
-    const F = favs();
-    list.querySelector(".mwn").textContent = F.length ? `(${F.length})` : "";
-    list.querySelector(".mwl").innerHTML = F.length ? F.map(itemHtml).join("")
-      : `<div class="mwempty">No gauges yet. Turn on the gauges layer (View &amp; layers), tap a gauge, then ` +
-        `<b>☆ Add to My Waters</b>.</div>`;
-    list.querySelector(".mwst").innerHTML = storeOk ? "" : `<span class="gwarn">This browser isn't keeping data for this site ` +
-      `(private browsing?): the list goes when the page closes.</span>`;
-  }
-  function items() {
-    if (!list) return;
-    const F = favs();
-    list.querySelectorAll(".mwi").forEach(el => {
-      const f = F.find(x => x.s === el.dataset.s);
-      if (!f) return;
-      const c = cur(f.s), [col, words] = judge(f, c);
-      el.querySelector(".mwd").style.background = col;
-      el.querySelector(".mwv").innerHTML = short(f.s, c);
-      const j = el.querySelector(".mwj");
-      j.textContent = words; j.style.color = col === NONE ? "#6b7280" : col;
-    });
-    const ts = F.map(f => (readings()[f.s] || {}).f || 0).filter(Boolean);
-    list.querySelector(".mwup").textContent = F.length && ts.length ? `Checked ${when(Math.max(...ts))}` : "";
-  }
-  function buildList() {
-    list = document.createElement("div");
-    list.className = "mw";
-    list.hidden = true;
-    list.setAttribute("role", "dialog");
-    list.setAttribute("aria-label", "My Waters");
-    list.innerHTML = `<div class="mwh"><b>★ My Waters <span class="mwn"></span></b><span>` +
-      `<button type="button" data-act="refresh" title="Get the latest readings" aria-label="Get the latest readings">↻</button>` +
-      `<button type="button" data-act="close" title="Close" aria-label="Close">×</button></span></div>` +
-      `<div class="mws"><span class="mwup"></span> <span class="mwst"></span></div><div class="mwl"></div>` +
-      `<div class="mwf">Flows from USGS, Corps of Engineers and Weather Service gauges (provisional data), read by this ` +
-      `browser. Kept on this device only, ` +
-      `with no account.</div>`;
-    (opts.host || document.body).appendChild(list);
-    if (opts.shield) opts.shield(list);
-    list.addEventListener("click", e => {
-      const a = e.target.closest("[data-act]");
-      if (!a) return;
-      e.preventDefault();
-      const it = a.closest(".mwi"), s = it && it.dataset.s, act = a.dataset.act;
-      if (act === "close") close();
-      else if (act === "refresh") { const F = favs().map(f => f.s); if (F.length) { refresh(F, true); items(); } }
-      else if (act === "edit") { editing = editing === s ? null : s; draw(); focusEditor(); }
-      else if (act === "cancel") { editing = null; draw(); }
-      else if (act === "remove") {
-        const f = favs().find(x => x.s === s);
-        if (f && confirm(`Remove ${f.n} from My Waters?`)) { saveFavs(favs().filter(x => x.s !== s)); editing = null; draw(); repaint([s]); }
-      } else if (act === "go") goTo(favs().find(x => x.s === s));
-    });
-    list.addEventListener("submit", e => {
-      e.preventDefault();
-      const fm = e.target, s = fm.dataset.s, msg = fm.querySelector(".mwmsg");
-      const numIn = k => { const t = String(fm.elements[k].value || "").trim().replace(/,/g, "");
-                           if (!t) return null; const v = Number(t); return isFinite(v) && v >= 0 ? v : NaN; };
-      let [q0, q1, h0, h1] = ["q0", "q1", "h0", "h1"].map(numIn);
-      if ([q0, q1, h0, h1].some(v => Number.isNaN(v))) { msg.textContent = "Numbers only, 0 or more (or leave the box empty)."; return; }
-      if (q0 != null && q1 != null && q0 > q1) [q0, q1] = [q1, q0];
-      if (h0 != null && h1 != null && h0 > h1) [h0, h1] = [h1, h0];
-      const F = favs(), f = F.find(x => x.s === s);
-      if (!f) return;
-      Object.assign(f, {n: String(fm.elements.n.value || "").trim().slice(0, 80) || f.g || who(s) + " " + s, q0, q1, h0, h1});
-      saveFavs(F);
-      editing = null;
-      draw(); items();
-    });
-  }
-  function focusEditor() {
-    const fm = list && list.querySelector(".mwed");
-    if (!fm) return;
-    fm.scrollIntoView({block: "nearest"});
-    const empty = ["q0", "q1"].map(k => fm.elements[k]).find(i => !i.value);
-    if (empty && window.innerWidth > 640) empty.focus();     // (on a phone the keyboard would cover the list at once)
-  }
-  // the list; edit: a gauge whose editor opens (one just added), at: one to show (one already in it)
-  function open(edit, at) {
-    if (!list) buildList();
-    editing = edit || null;
-    list.hidden = false;
-    draw(); items();
-    if (editing) focusEditor();
-    const it = at && [...list.querySelectorAll(".mwi")].find(el => el.dataset.s === at);
-    if (it) { it.scrollIntoView({block: "nearest"}); it.classList.add("hl"); setTimeout(() => it.classList.remove("hl"), 1600); }
-    const F = favs().map(f => f.s);
-    if (F.length) refresh(F);
-  }
-  function close() { if (list) { list.hidden = true; editing = null; } }
   function add(s) {
     const F = favs();
     if (F.some(f => f.s === s)) return;
     const g = mapGauges().get(s) || {}, L0 = LBLX();
     F.push({s, n: g.n || who(s) + " " + s, g: g.n || "", a: L0.area || "", at: L0.title || "", y: g.y, x: g.x,
-            q0: null, q1: null, h0: null, h1: null, add: Date.now(), L: g.lv && g.lv.k ? g.lv : undefined});
+            q0: null, q1: null, h0: null, h1: null, add: Date.now(), u: Date.now(), L: g.lv && g.lv.k ? g.lv : undefined});
     saveFavs(F);
     repaint([s]);
   }
+  // the one list of saved places (map_saved.js), opened at a gauge's editor (one just added) or its row
+  const open = (edit, at) => { if (window.savedPlaces) savedPlaces.open(edit ? {edit: "g:" + edit} : at ? {at: "g:" + at} : {}); };
+  // For that list. all(), set(list): the gauges saved, read and written (false where the browser won't keep them);
+  // row(f): {col, words, html}, a gauge's latest reading against the visitor's range; here(site): on this map; show(f):
+  // goes to it; refresh(force): their readings fetched where old, or all; checked(): when last (ms); room(): makes room
+  // in a full storage; watch(fn): called with the sites whose readings changed, or with nothing when the list did
+  let watcher = null;
+  function changed(sites) { if (watcher) watcher(sites); }
+  window.gaugeSaved = {
+    all: favs, who, room: makeRoom, here: s => mapGauges().has(s), show: f => goTo(f),
+    set(list) { const was = favs(), ok = saveFavs(list); repaint([...was, ...list].map(f => f.s)); return ok; },
+    row(f) { const c = cur(f.s), [col, words] = judge(f, c); return {col, words, html: short(f.s, c)}; },
+    refresh(force) { const s = favs().map(f => f.s); return s.length ? refresh(s, force) : Promise.resolve(); },
+    checked: () => Math.max(0, ...favs().map(f => (readings()[f.s] || {}).f || 0)),
+    watch(fn) { watcher = fn; },
+  };
   // a gauge on this map: its popup here; one on another map: that map, the gauges on, its popup opened (the link's
   // gauge=, read by fromHash there)
   function goTo(f) {
     if (!f) return;
-    if (mapGauges().has(f.s) && opts.show) { if (window.innerWidth <= 640) close(); opts.show(f.s); return; }
+    if (mapGauges().has(f.s) && opts.show) { opts.show(f.s); return; }
     if (!f.a || f.y == null) return;
     const page = window.MAP_FLAT || opts.kind !== "3d" ? "stream_map.html" : "stream_map_3d.html";
     location.href = `../${encodeURIComponent(f.a)}/${page}#${(+f.y).toFixed(5)},${(+f.x).toFixed(5)},13&on=gauges&gauge=${encodeURIComponent(f.s)}`;
@@ -566,31 +488,31 @@
   }
   const STAR = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z" ' +
     'fill="currentColor" stroke="#7a5b00" stroke-width="1" stroke-linejoin="round"/></svg>';
-  function syncButton() { if (bar) bar.style.display = favs().length ? "" : "none"; }
+  function syncButton() { if (bar) bar.style.display = favs().length || (window.savedPlaces && savedPlaces.count()) ? "" : "none"; }
 
-  // the pages, once their map is ready. o: {kind: "2d" | "3d", host: where the list goes (the map's own element, so it
-  // shows in full screen too), shield(el): keeps the map's gestures out of it, place(button) -> the bar it sits in
-  // (under the map's buttons), show(site): goes to a gauge of this map and opens its popup, recolor(site, colour)}
+  // the pages, once their map is ready. o: {kind: "2d" | "3d", place(button) -> the bar it sits in (under the map's
+  // buttons), show(site): goes to a gauge of this map and opens its popup, recolor(site, colour)}
   function mount(o) {
     opts = o || {};
     style();
     if (opts.place) {
       const b = document.createElement(opts.kind === "3d" ? "button" : "a");
       b.className = "mwbtn";
-      b.title = "My Waters: the gauges you follow";
-      b.setAttribute("aria-label", "My Waters");
+      b.title = "Saved places";
+      b.setAttribute("aria-label", "Saved places");
       if (b.tagName === "A") { b.href = "#"; b.setAttribute("role", "button"); } else b.type = "button";
       b.innerHTML = STAR;
-      b.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); if (list && !list.hidden) close(); else open(); });
+      b.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); if (window.savedPlaces) savedPlaces.toggle(); });
       bar = opts.place(b);
       syncButton();
+      document.addEventListener("saved-places", syncButton);
     }
     recolor([...mapGauges().keys()]);
     fromHash();
     addEventListener("hashchange", fromHash);
     // The last readings kept for the time without signal (offline-plan.md, P4): an area saved for offline use keeps its
     // gauges' (fetched as it is saved, and when it is opened with a connection and they are older than AREA_OLD), and
-    // the visitor's own gauges (My Waters, on any map) are kept fresh the same way, so the list shows its last readings
+    // the visitor's own gauges (saved, on any map) are kept fresh the same way, so the list shows its last readings
     // with no signal. One request for all of them (refresh() asks 40 gauges at a time), never a sweep.
     const area = LBLX().area, all = () => [...mapGauges().keys()];
     const due = (sites, force) => { const r = readings(), now = Date.now();
@@ -607,14 +529,15 @@
     // the connection back: what is on the screen is fetched again, and what is kept for no signal where it is old
     if (window.StreamsOffline && StreamsOffline.onNet) StreamsOffline.onNet(on => {
       const shown = [...document.querySelectorAll("[data-gauge], [data-gauge-now]")].map(siteOf)
-        .concat(list && !list.hidden ? favs().map(f => f.s) : []);
+        .concat(window.savedPlaces && savedPlaces.shown() ? favs().map(f => f.s) : []);
       if (on && shown.length) refresh(shown, true); else repaint(shown);
       if (on) keepFresh(false);
     });
-    // the list changed in another tab
+    // the list changed in another tab (the test site puts its own words before every key: tools/test_site/inject.py)
     addEventListener("storage", e => {
-      if (e.key === KEY_R) R = null;
-      if (e.key === KEY_W || e.key === KEY_R) { syncButton(); if (list && !list.hidden) { draw(); items(); } }
+      const is = k => String(e.key || "").endsWith(k);
+      if (is(KEY_R)) R = null;
+      if (is(KEY_W) || is(KEY_R)) { syncButton(); changed(); }
     });
   }
   // the buttons in the gauge popups (taps anywhere on the page, before a map stops them)
@@ -645,35 +568,9 @@
       "color:#1d1d1f;padding:5px 11px;cursor:pointer;-webkit-tap-highlight-color:transparent}" +
       ".gfav.on{border-color:#e0a800;background:#fff9db}.glc{margin-top:3px;line-height:1.35}" +
       // the ★ button under the map's buttons
-      ".leaflet-bar a.mwbtn,.maplibregl-ctrl-group button.mwbtn{display:flex;align-items:center;justify-content:center;color:#f0b400}" +
-      // the list
-      ".mw{position:absolute;z-index:1100;top:10px;right:10px;width:310px;max-width:calc(100% - 20px);max-height:calc(100% - 20px);" +
-      "display:flex;flex-direction:column;box-sizing:border-box;background:rgba(255,255,255,.97);border-radius:10px;" +
-      "box-shadow:0 2px 12px rgba(0,0,0,.28);font:13px/1.4 system-ui,-apple-system,sans-serif;color:#1d1d1f;cursor:auto}" +
-      ".mw[hidden]{display:none}.mwh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px 6px;" +
-      "border-bottom:1px solid #e9ecef}.mwh b{font-size:14px}.mwn{color:#6b7280;font-weight:400}" +
-      ".mwh button{border:0;background:#f1f3f5;border-radius:6px;min-width:32px;height:30px;margin-left:6px;font-size:17px;" +
-      "line-height:1;cursor:pointer;color:#1d1d1f}.mws{padding:3px 10px 0;color:#6b7280;font-size:11px}.mws:empty{display:none}" +
-      ".mwl{overflow-y:auto;min-height:0;padding:0 10px;touch-action:pan-y;-webkit-overflow-scrolling:touch}" +
-      ".mwi{border-bottom:1px solid #eef0f2;padding:8px 0;transition:background .4s}.mwi.hl{background:#fff9db}.mwt{display:flex;align-items:center;gap:7px}" +
-      ".mwt b{flex:1;min-width:0;overflow-wrap:anywhere}.mwd{flex:none;width:12px;height:12px;border-radius:50%;" +
-      "box-shadow:0 0 0 1px rgba(0,0,0,.25) inset}.mwb{flex:none;font:inherit;font-size:12px;border:1px solid #c9ced6;" +
-      "border-radius:6px;background:#fff;padding:4px 9px;cursor:pointer;color:#1d1d1f}" +
-      ".mwv,.mwj,.mwa{margin-left:19px}.mwv .gdm{font-size:11px}.mwj{font-size:12px}.mwa{margin-top:3px;font-size:12px}" +
-      ".mwa a{color:#1864ab;font-weight:600;text-decoration:none}.mwempty{padding:12px 0;color:#495057}" +
-      ".mwed{margin:6px 0 2px 19px;padding:8px;background:#f4f6f8;border-radius:8px}" +
-      ".mwrow{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;margin-bottom:6px}" +
-      // (a field under 16 px makes iPhone Safari zoom in on it)
-      ".mwed input{font:16px system-ui,-apple-system,sans-serif;box-sizing:border-box;border:1px solid #c9ced6;" +
-      "border-radius:6px;padding:4px 6px;background:#fff;color:#1d1d1f}.mwed input[name=n]{flex:1;min-width:150px}" +
-      ".mwed input[inputmode]{width:76px}.mwmsg{color:#c92a2a;font-size:12px;min-height:0}" +
-      ".mwbtns{display:flex;gap:6px;margin-top:6px}.mwbtns button{font:inherit;flex:1;border:1px solid #c9ced6;" +
-      "border-radius:6px;background:#fff;padding:6px 4px;cursor:pointer;color:#1d1d1f}" +
-      ".mwbtns .mwsave{background:#1864ab;border-color:#1864ab;color:#fff;font-weight:600}.mwbtns .mwdel{color:#c92a2a}" +
-      ".mwf{padding:6px 10px 8px;color:#6b7280;font-size:11px;border-top:1px solid #e9ecef}" +
-      "@media (max-width:640px){.mw{left:10px;right:10px;width:auto;max-width:none}}";
+      ".leaflet-bar a.mwbtn,.maplibregl-ctrl-group button.mwbtn{display:flex;align-items:center;justify-content:center;color:#f0b400}";
     document.head.appendChild(st);
   }
 
-  window.gaugeLive = {fill, mount, open, refresh, cur, readings, favs, _rel: rel};
+  window.gaugeLive = {fill, mount, open, refresh, latest, cur, readings, favs, _rel: rel};      // (latest: map_today.js)
 })();

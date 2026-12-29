@@ -1,0 +1,16 @@
+// The rules of the sign-in's store (scripts/map_signin.js; docs/visits-and-sign-in.md): each person can read, write and
+// delete their own record and nothing else; nobody can list or read another's; a record is {v: 1, data: text}, held to
+// a size. Paste the whole file under Firestore Database > Rules in the Firebase console, then Publish.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /people/{uid} {
+      allow get, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['v', 'data'])
+        && request.resource.data.v == 1
+        && request.resource.data.data is string
+        && request.resource.data.data.size() <= 950000;
+    }
+  }
+}

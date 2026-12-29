@@ -9,6 +9,8 @@ const LAYER_ORDER = [
   "hillshade", "labels", "relief",
   // what the maps open with: streams, drainages, the long trail and lakes; the lakes' depths beside them
   "streams", "basins", "pct", "lakes", "lake_depth",
+  // where the public can fish (map_public.js): the state's stretches, the public banks, the parking the other lists lack
+  "pub-ps", "pub-pb", "pub-pp",
   // fishing
   "best", "wild_trout_waters", "trout", "gauges", "barriers", "springs",
   // falls and drops (one group): the known falls, then the drops from most to least like a fall

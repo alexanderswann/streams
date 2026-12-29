@@ -5,7 +5,7 @@
 // out as score() does, operation by operation, so the breakdown comes to the score shown:
 //   100 × water × (0.30 size + 0.30 thermal + 0.15 gradient + 0.25 remoteness) × burn × trout × heat × channel × warm,
 //   capped at 100 and rounded (a half to the even number, as numpy does); thermal = 0.5 water temperature + 0.35 shade
-//   + 0.15 north-facing slope
+//   + 0.15 north-facing slope; deep, cold water counts as cover where it gives more than the shade (scoring.deep_cover)
 // Each line gives what the reach reads, in the popup's own words and imperial units (units.py), and what it adds or
 // multiplies. 06_map.py checks that every drawn reach's fx comes to its score, and audit/scripts/fish_breakdown_check.js
 // runs this file on every reach of every map.
@@ -30,7 +30,7 @@
     const t = p.fx.split(" ");
     const r = {W: num(t[0]), S: num(t[1]), wt: num(t[2]), cp: num(t[3]), sp: num(t[4]),
                nn: t[5] === "-" ? null : Number(t[5]) / 100, am: num(t[6]), bm: num(t[7]), gr: p.gr,
-               B: 1, H: 1, T: 1, Ch: 1, K: 1, Ac: 1, C: null, A: null, brook: false, tw: false};
+               B: 1, H: 1, T: 1, Ch: 1, K: 1, Ac: 1, C: null, A: null, brook: false, tw: false, tm: false, deep: 0, ft: null};
     t.slice(8).forEach(k => {
       const v = Number(k.slice(1));
       if (k === "t") r.T = 1.2; else if (k === "c") r.Ch = 0.2; else if (k === "b") r.brook = true;
@@ -38,17 +38,18 @@
       else if (k === "u") { r.Ch = 0.2; r.chWhy = "buried"; }     // channels.py: under a city's streets
       else if (k === "x") r.K = 0.5;            // the warm-water gate (scoring.warm_factor)
       else if (k === "a") r.Ac = 0.2;           // measured acid water (scoring.acid_factor, chemistry.py)
-      else if (k === "w") r.tw = true; else if (k[0] === "B") r.B = v; else if (k[0] === "H") r.H = v;
+      else if (k === "w") r.tw = true; else if (k === "m") r.tm = true; else if (k[0] === "B") r.B = v; else if (k[0] === "H") r.H = v;
       else if (k[0] === "C") r.C = v; else if (k[0] === "A") r.A = v; else if (k[0] === "G") r.gr = v;
-      else if (k[0] === "N") r.nn = v;
+      else if (k[0] === "N") r.nn = v; else if (k[0] === "P") r.deep = v; else if (k[0] === "D") r.ft = v;
     });
     // as in scoring.score(), with its fills for an input that is missing: canopy 0, terrain 20, northness 0, approach 0
     const terrain = (r.sp == null ? 20 : r.sp) / 100, canopy = clip((r.cp == null ? 0 : r.cp) / 100);
     r.shadeAll = 1 - (1 - terrain) * (1 - 0.8 * canopy);
     r.shade = clip(r.shadeAll / 0.45);
     r.north = clip(((r.nn == null ? 0 : r.nn) + 0.15) / 0.30);
-    r.c1 = r.C != null ? r.C : r.tw ? 1 : clip((25 - r.wt) / 5);
-    r.thermal = 0.5 * r.c1 + 0.35 * r.shade + 0.15 * r.north;
+    r.c1 = r.C != null ? r.C : r.tw && !r.tm ? 1 : clip((25 - r.wt) / 5);
+    r.cover = Math.max(r.shade, r.deep);       // deep water as cover, where it beats the shade
+    r.thermal = 0.5 * r.c1 + 0.35 * r.cover + 0.15 * r.north;
     // scoring.GRAD_TOP, BROOK_GRAD_TOP: best 1-8 %, on wild brook trout water 1-12 % (the user's choice, 2026-11-30)
     r.gtop = r.brook ? 12 : 8;
     r.G = clip(1 - Math.max(Math.max(1 - r.gr, r.gr - r.gtop), 0) / 10);
@@ -72,7 +73,7 @@
 
   function table(p, r) {
     const hab = 100 * r.habitat;
-    const pts = tenths([30 * r.S, 15 * r.c1, 10.5 * r.shade, 4.5 * r.north, 15 * r.G, 25 * r.R], hab);
+    const pts = tenths([30 * r.S, 15 * r.c1, 10.5 * r.cover, 4.5 * r.north, 15 * r.G, 25 * r.R], hab);
     const full = [30, 15, 10.5, 4.5, 15, 25];
     // each line: what the reach reads, and a hint where the term falls short of full (left out on the narrowest
     // phones, 360 px and under, with the heading: the breakdown must fit whole between the map's controls there)
@@ -80,8 +81,10 @@
     const rows = [
       ["Size", (r.A != null ? `scored on ${sqmi(r.A)}` : sqmi(p.a)) + (r.brook ? ", ×6 as brook trout water" : ""),
        r.S <= 0 ? `none under ${sqmi(1 / sc)}` : r.S < 1 ? `full from ${sqmi(50 / sc)}` : ""],
-      ["Water temp", r.tw ? "tailwater: the dam releases cold water" : r.wt == null ? "no estimate" : `about ${degf(r.wt)}`,
+      ["Water temp", r.tm ? `measured below the dam: about ${degf(r.wt)}` : r.tw ? "tailwater: the dam releases cold water" : r.wt == null ? "no estimate" : `about ${degf(r.wt)}`,
        r.c1 >= 1 ? "" : r.c1 <= 0 ? "none from 77\u00a0°F" : "full to 68\u00a0°F, none from 77\u00a0°F"],
+      r.deep > r.shade ? ["Cover", `deep water, about ${r.ft}\u00a0ft on average in late summer (${Math.round(100 * r.shadeAll)}%\u00a0shade)`,
+       r.cover < 1 ? "full from 1.25\u00a0ft and 68\u00a0°F" : ""] :
       ["Shade", `${Math.round(100 * r.shadeAll)}%: tree canopy\u00a0${r.cp == null ? "?" : r.cp + "%"}, terrain\u00a0` +
        `${r.sp == null ? "?" : r.sp + "%"}`, r.shade < 1 ? "full from 45%" : ""],
       ["Slope", face(r.nn), r.north < 1 ? "full facing north" : ""],
@@ -100,7 +103,7 @@
     if (r.Ch !== 1) mult.push(["Channel", r.chWhy === "nhd" ? "a built channel: NHD maps it as a canal or concrete flood channel"
       : r.chWhy === "buried" ? "buried under the city's streets (culvert or tunnel)" : "a built channel, by its name", r.Ch]);
     // the warm-water gate: summer water estimated at 74 °F or more, with no tailwater, trout survey or wild brook trout
-    if (r.K !== 1) mult.push(["Warm water", `est. ${r.wt == null ? "?" : degf(r.wt)} in summer (see Heat)`, r.K]);
+    if (r.K !== 1) mult.push(["Warm water", `${r.tm ? "measured" : "est."} ${r.wt == null ? "?" : degf(r.wt)} in summer (see Heat)`, r.K]);
     if (r.Ac !== 1) mult.push(["Acid water", "measured too acid for trout (pH under 5; see Flags)", r.Ac]);
     h += mult.map(([a, b, v]) => row(a, esc(b), times(v))).join("");
     const half = r.x * 2 === Math.round(r.x * 2) && r.x % 1 !== 0;

@@ -1003,7 +1003,11 @@ loses score only where the harm is near-certain; when unsure, a possible trout s
   cooler, none at 25 °C or warmer, the same in every area because a trout's limits are water temperatures; no penalty
   for cold. Where an area's fit has no skill, every reach takes the measured sites' mean (a cold area stays cold);
   any other reach with no estimate (no fit, or an input missing) gets half credit. Shade combines the terrain's shade
-  with the tree canopy: 1 − (1 − terrain) × (1 − 0.8 × canopy), full credit at 45%. **Tailwaters** (rivers below a
+  with the tree canopy: 1 − (1 − terrain) × (1 − 0.8 × canopy), full credit at 45%. **Deep, cold water counts as cover
+  too** (`deep_cover`; the user's choice, 2026-12-28): the shade part takes the larger of the two. The average depth in
+  late summer comes from the dry-season flow (0.406 × cfs^0.247 ft, from USGS crews' measurements at 26 gauges): no
+  credit at 0.75 ft, full from 1.25 ft, in water of 68 °F or less, fading to none at 72 °F. Nothing scores lower. It is
+  the average across the creek: single deep pools aren't known. **Tailwaters** (rivers below a
   dam that releases cold water from its bottom; per area in the table under Study areas) get the water-temperature
   part in full: reaches the flow step flags below that dam, and the river's main stem by name (20 km² or more) below a
   set elevation with no dam flagged above it. Nothing stops a tailwater at the next reservoir: lower Piru Creek below

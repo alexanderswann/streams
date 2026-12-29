@@ -601,6 +601,9 @@ def fit(write=True):
     Before that fallback, an area in a group (config.py's water_temp_group) tries the fit on the whole group's sites
     (_group_fit). Its own sites are written to SITES for the other maps of the group."""
     pts = measured_sites()
+    if write:
+        import measured                # every site as measured, with its winter and chemistry: scoring.py's tailwaters, streamtype.py
+        measured.build(pts, gpd.GeoSeries([box(*v["bbox"]).buffer(3000) for v in REGIONS.values()], crs=CRS).to_crs(4326).total_bounds)
     pts["da_km2"], pts["comid"] = area_at(pts, comid=True)
     pts["lake"] = lake_at(pts)
     pts["carb"] = carb_at(pts)

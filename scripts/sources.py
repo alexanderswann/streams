@@ -48,6 +48,8 @@ SOURCES = {
     "de_trout": dict(what="Delaware DNREC trout data", steps="troutdata", states=("DE",)),
     # (2026-12-03: the states the maps reach into whose stocking no source read; each agency's per-water stocking)
     "wv_trout": dict(what="WVDNR's trout distribution, stocked trout streams and daily stocking list", steps="troutdata", states=("WV",)),
+    "va_springs": dict(what="Virginia DEQ's springs and the flow measured at them (the cards' stream type)", steps="12b_facts", states=("VA",)),
+    "wv_springs": dict(what="West Virginia DEP's karst springs with their flow (the cards' stream type)", steps="12b_facts", states=("WV",)),
     "ma_trout": dict(what="MassWildlife's coldwater fisheries resources and trout stocking report", steps="troutdata", states=("MA",)),
     "ri_trout": dict(what="RIDEM's trout-stocked rivers", steps="troutdata", states=("RI",)),
     "md_trout": dict(what="Maryland's trout waters (MDE uses, DNR wild trout watersheds and areas) and stockings", steps="troutdata", states=("MD",)),

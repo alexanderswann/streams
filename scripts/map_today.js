@@ -1,0 +1,513 @@
+// "Today" in the fish score colours and on the creek cards: the fish score x how the creek fishes today (the user,
+// 2026-12-28: "like our calendar but live"). todaylive.py says what it is and makes today_data.js (window.TODAY), which
+// loads only once Today is picked. This file reads the live numbers in the visitor's own browser and does the sum:
+//   flow     USGS's latest readings (map_gauges.js latest(); yesterday's daily means say rising or falling), each judged
+//            against that gauge's own usual for the date; a creek with no gauge takes the nearby gauges' standing
+//            (kriging by distance and size); below a dam only the creek's own gauge
+//   water    the calendar's usual temperature for the date, moved by how far the nearby USGS thermometers are from their
+//            own usual (yesterday's highs, then the change in the air); the creek's own thermometer where it has one
+//   weather  Open-Meteo at a few fixed points of the map: rain (muddy, rising water; the days ahead), sun, air, pressure
+//            (shown, never scored)
+// The rest is the calendar's own (map_calendar.js): light, oxygen, ice, insects. No key and no place of the visitor's
+// goes out. With no live data a creek reads as usual for the date, and says so.
+// window.troutToday: init(map, redraw), set(on, past day), card(reach, its number, stocked), key(), expr(...) the map's
+// colours; core: the parts the tests use (tools/today_test).
+(function () {
+  "use strict";
+  const API = "https://api.waterdata.usgs.gov/ogcapi/v0/collections/daily/items";
+  const FORECAST = "https://api.open-meteo.com/v1/forecast", ARCHIVE = "https://archive-api.open-meteo.com/v1/archive";
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const LBLX = () => window.LBL || (window.MAP3D || {}).lbl || {};
+  const cal = () => LBLX().cal || null, K = () => window.troutCal.core;
+  const clip = (v, a, b) => Math.min(Math.max(v, a), b), l10 = Math.log10, rad = d => d * Math.PI / 180;
+  const miles = (y0, x0, y1, x1) => 69.05 * Math.hypot(y0 - y1, (x0 - x1) * Math.cos(rad((y0 + y1) / 2)));
+  // a standard normal's share below z, in per cent
+  const pct = z => { const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2);
+    const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return 100 * (z > 0 ? 1 - p : p); };
+  const ZPC = {5: -1.645, 10: -1.282, 25: -0.674, 50: 0, 75: 0.674, 90: 1.282, 95: 1.645};
+
+  // ---- the day: at the map's place, not the visitor's (a visitor out West looks at the East's creeks) ----
+  let asof = null;                 // "2026-05-20": a past day (the address's when=...; for checks), else null: today
+  const iso = t => new Date(t).toISOString().slice(0, 10);
+  const day0 = () => asof || iso(Date.now() + ((cal() || {}).tz || -5) * 3600e3 + 3600e3 * ((cal() || {}).dst ? 0.5 : 0));
+  const plus = (d, n) => iso(Date.parse(d + "T12:00:00Z") + n * 864e5);
+  // a day as a place in the 24 half-months, whose middles are the 8th and the 23rd
+  const place = d => { const [, m, a] = d.split("-").map(Number); return 2 * (m - 1) + (a - 8) / 15; };
+  const halfOf = d => { const [, m, a] = d.split("-").map(Number); return 2 * (m - 1) + (a > 15 ? 1 : 0); };
+
+  // ---- today_data.js, unpacked ----
+  let X = null;
+  const dig = c => { const v = c - 35; return c > 92 ? v - 1 : v; };         // todaylive.ALPHA
+  function unpack() {
+    const D = window.TODAY;
+    if (X || !D) return X;
+    const n = D.n, C = D.cols, one = s => { const a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = dig(s.charCodeAt(i)); return a; };
+    const two = s => { const a = new Uint16Array(s.length / 2); for (let i = 0; i < a.length; i++) a[i] = dig(s.charCodeAt(2 * i)) * 90 + dig(s.charCodeAt(2 * i + 1)); return a; };
+    X = {D, n, P: D.par, cell: two(C.c), la: one(C.a), wt: two(C.t), e: one(C.e), W: one(C.w), f: one(C.f), el: one(C.l), dr: two(C.d),
+         own: new Map(Object.entries(D.own).map(([i, s]) => [+i, s])), g: D.g.map(([s, y, x, a, reg, yr, q]) => ({s, y, x, a, reg, yr, q})),
+         w: D.w.map(([s, y, x, reg, u]) => ({s, y, x, reg, u}))};
+    X.gi = new Map(X.g.map((g, i) => [g.s, i]));
+    return X;
+  }
+  const where = c => { const [y0, x0, s, nx] = X.D.cell; return [y0 + (Math.floor(c / nx) + 0.5) * s, x0 + (c % nx + 0.5) * s]; };
+
+  // ---- a gauge against its own usual for the date ----
+  // its percentiles on a day (log10 cfs), between the half-months' values
+  function usualQ(g, x) {
+    const m = X.D.pc.length, i = Math.floor(x), f = x - i, a = ((i % 24) + 24) % 24, b = (a + 1) % 24;
+    return X.D.pc.map((_, k) => g.yr + (g.q[a * m + k] * (1 - f) + g.q[b * m + k] * f) / 100);
+  }
+  // a flow's standing: z (a normal's, 0 the usual, held to 3), r (log10 of flow over the usual)
+  function stand(g, cfs, x) {
+    const v = l10(Math.max(cfs, 0.01)), q = usualQ(g, x).map((c, k) => c + k * 1e-5), z = X.D.pc.map(p => ZPC[p]), n = q.length;
+    const lo = (z[2] - z[0]) / Math.max(q[2] - q[0], 0.05), hi = (z[n - 1] - z[n - 3]) / Math.max(q[n - 1] - q[n - 3], 0.05);
+    let s = v <= q[0] ? z[0] + (v - q[0]) * lo : v >= q[n - 1] ? z[n - 1] + (v - q[n - 1]) * hi : 0;
+    if (v > q[0] && v < q[n - 1]) for (let k = 1; k < n; k++) if (v <= q[k]) { s = z[k - 1] + (z[k] - z[k - 1]) * (v - q[k - 1]) / (q[k] - q[k - 1]); break; }
+    return {z: clip(s, -3, 3), r: v - q[X.D.pc.indexOf(50)], usual: 10 ** q[X.D.pc.indexOf(50)]};
+  }
+
+  // ---- the nearby gauges' standing, anywhere: simple kriging (par.gp: miles, decades of drainage, noise, mean) ----
+  const cov = (d, a) => { const [L, S, , m] = X.P.gp; return Math.exp(-d / L) * Math.exp(-Math.abs(a) / S) + m; };
+  function solve(A, B) {          // A (n x n, symmetric) \ B (n x k), by elimination with pivots
+    const n = A.length, k = B[0].length;
+    A = A.map((r, i) => Float64Array.from([...r, ...B[i]]));
+    for (let c = 0; c < n; c++) {
+      let p = c;
+      for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+      [A[c], A[p]] = [A[p], A[c]];
+      for (let r = c + 1; r < n; r++) { const f = A[r][c] / A[c][c]; if (f) for (let j = c; j < n + k; j++) A[r][j] -= f * A[c][j]; }
+    }
+    const out = Array.from({length: n}, () => new Float64Array(k));
+    for (let c = n - 1; c >= 0; c--) for (let j = 0; j < k; j++) {
+      let v = A[c][n + j];
+      for (let r = c + 1; r < n; r++) v -= A[c][r] * out[r][j];
+      out[c][j] = v / A[c][c];
+    }
+    return out;
+  }
+  // rows: [{y, x, a, v: [values]}] -> each row's weights: a place's value is the sum of its covariance with a row x them
+  function krige(rows) {
+    if (rows.length < 3) return null;
+    const M = rows.map((p, i) => rows.map((q, j) => i === j ? 1 + X.P.gp[3] + X.P.gp[2] : cov(miles(p.y, p.x, q.y, q.x), p.a - q.a)));
+    return solve(M, rows.map(r => r.v));
+  }
+
+  // ---- the live numbers -> what the sum reads. S: {day, t (ms), flow: {site: [cfs, ms, ice 0/1, cfs yesterday]},
+  // temp: {site: yesterday's high, deg F}, now: {site: [deg F, ms]}, wx: {t: [days], p: [{a, ax, r, sun, cl, pr, pp}]}, err} ----
+  let L = null;
+  function digest(S) {
+    unpack();
+    const x = place(S.day), rows = [], own = new Map(), iced = [];
+    X.g.forEach(g => {
+      const v = S.flow[g.s];
+      if (!v) return;
+      if (v[2]) { iced.push([g, 1]); return; }
+      if (v[0] == null) return;
+      iced.push([g, 0]);
+      const s = stand(g, v[0], x), b = v[3] == null ? null : stand(g, v[3], place(plus(S.day, -1)));
+      s.rise = b ? s.r - b.r : 0; s.cfs = v[0]; s.t = v[1];
+      own.set(g.s, s);
+      if (!g.reg) rows.push({y: g.y, x: g.x, a: g.a, s: g.s, v: [s.z, s.r, s.rise]});
+    });
+    const wrows = X.w.filter(w => !w.reg && S.temp[w.s] != null).map(w => ({w, d: S.temp[w.s] - K().at(w.u, place(plus(S.day, -1)))}));
+    L = {S, x, h: halfOf(S.day), rows, own, iced, wrows, f: krige(rows), memo: new Map(), wmemo: new Map(), cells: new Map(), sizes: new Map()};
+    // the air against its usual at the weather's points, by day from 9 days back
+    const W = S.wx;
+    L.wx = !W ? null : W.p.map((p, i) => ({y: X.D.wx[i][0], x: X.D.wx[i][1], an: W.t.map((d, j) => p.a[j] == null ? null : p.a[j] - K().at(X.D.wx[i][2], place(d))), ...p}));
+    L.d0 = W ? W.t.indexOf(S.day) : -1;
+    return L;
+  }
+  // the weather at a cell: the points by distance (20 miles)
+  function weather(c) {
+    if (!L.wx || L.d0 < 0) return null;
+    if (L.wmemo.has(c)) return L.wmemo.get(c);
+    const [y, x] = where(c), W = L.wx, w = W.map(p => Math.exp(-miles(y, x, p.y, p.x) / 20)), n = L.S.wx.t.length, o = {};
+    for (const k of ["an", "ax", "r", "sun", "cl", "pr", "pp"]) {
+      const q = o[k] = new Array(n);
+      for (let j = 0; j < n; j++) {
+        let a = 0, b = 0;
+        for (let i = 0; i < W.length; i++) { const v = W[i][k] && W[i][k][j]; if (v != null) { a += w[i] * v; b += w[i]; } }
+        q[j] = b ? a / b : null;
+      }
+    }
+    // what the last days' air does to the water (par.air: today, yesterday, 2-4 and 5-9 days back)
+    const A = X.P.air, m = (j, a, b) => { let s = 0, k = 0; for (let i = j - b; i <= j - a; i++) if (o.an[i] != null) { s += o.an[i]; k++; } return k ? s / k : 0; };
+    o.air = j => A[0] * m(j, 0, 0) + A[1] * m(j, 1, 1) + A[2] * m(j, 2, 4) + A[3] * m(j, 5, 9);
+    L.wmemo.set(c, o);
+    return o;
+  }
+  // the nearby gauges and thermometers at a cell and drainage class. The weights are a part by distance x a part by size,
+  // so each is worked out once: thousands of cells and classes are asked for when the map is coloured
+  function near(c, a) {
+    const k = c * 100 + a, R = L.rows, m0 = X.P.gp[3];
+    if (L.memo.has(k)) return L.memo.get(k);
+    let C = L.cells.get(c), Z = L.sizes.get(a);
+    if (!C) {
+      const [y, x] = where(c), ds = R.map(g => miles(y, x, g.y, g.x)), three = ds.slice().sort((p, q) => p - q);
+      C = {e: ds.map(d => Math.exp(-d / X.P.gp[0])), live: !!L.f && three[2] <= X.P.reach, n: ds.filter(d => d <= 30).length || 3, mi: three[0], dt: null,
+           ice: L.iced.map(([g]) => Math.exp(-0.5 * (miles(y, x, g.y, g.x) / 37) ** 2))};
+      let s = 0, t = 0, m = Infinity;
+      L.wrows.forEach(q => { const d = miles(y, x, q.w.y, q.w.x), w = Math.exp(-d / 40); s += w * q.d; t += w; m = Math.min(m, d); });
+      if (t && m <= X.P.reach) Object.assign(C, {dt: s / t, tmi: m});
+      L.cells.set(c, C);
+    }
+    if (!Z) {
+      const la = a * 0.08 - 2;
+      L.sizes.set(a, Z = {e: R.map(g => Math.exp(-Math.abs(la - g.a) / X.P.gp[1])), ice: L.iced.map(([g]) => Math.exp(-0.5 * ((la - g.a) / 0.5) ** 2))});
+    }
+    const o = {z: 0, r: 0, rise: 0, live: C.live, dt: C.dt, ice: null};
+    if (C.live) {
+      let z = 0, r = 0, u = 0;
+      for (let i = 0; i < R.length; i++) { const w = C.e[i] * Z.e[i] + m0, v = L.f[i]; z += w * v[0]; r += w * v[1]; u += w * v[2]; }
+      Object.assign(o, {z: clip(z, -3, 3), r, rise: u, n: C.n, mi: C.mi});
+    }
+    if (C.dt !== null) { o.tn = L.wrows.length; o.tmi = C.tmi; }
+    let s = 0, t = 0;
+    for (let i = 0; i < L.iced.length; i++) { const w = C.ice[i] * Z.ice[i]; s += w * L.iced[i][1]; t += w; }
+    if (t > 1e-6) o.ice = s / t;
+    L.memo.set(k, o);
+    return o;
+  }
+  // the days ahead: the flow's standing a day on (par.step), from the rain that is forecast
+  function ahead(r, w, k, warm) {
+    const b = X.P.step;
+    for (let i = 1; i <= k; i++) {
+      const p1 = Math.min(w.r[L.d0 + i] || 0, 3), p0 = Math.min(w.r[L.d0 + i - 1] || 0, 3);
+      r = b[0] * r + b[1] * Math.max(r, 0) + b[2] * p1 + b[3] * Math.max(p1 - 0.5, 0) + b[4] * p1 * r + b[5] * p1 * warm + b[6] * p0 + b[7] * p0 * r + b[8];
+    }
+    return r;
+  }
+
+  // ---- one reach on a day (k days on from today): the calendar's sum with today's flow, water, sun and clearness ----
+  function rate(i, k) {
+    k = k || 0;
+    const T = cal(), C = K(), t0 = X.wt[i];
+    if (!t0 || !L) return null;
+    const day = plus(L.S.day, k), x = place(day), h = halfOf(day), f = X.f[i] % 8, brook = !!(f & 1), tw = !!(f & 2), held = !!(f & 4);
+    const c = X.cell[i], N = near(c, X.la[i]), w = weather(c), j = L.d0 + k, el = X.el[i] * 40, site = X.own.get(i), mine = site && L.own.get(site);
+    const at = (cv, y) => C.at(cv, y);
+    // flow
+    const src = mine ? "here" : !held && N.live ? "near" : "usual";
+    let z = mine ? mine.z : src === "near" ? N.z : 0, r = mine ? mine.r : src === "near" ? N.r : 0, rise = mine ? mine.rise : src === "near" ? N.rise : 0;
+    const lyr = mine ? (g => usualQ(g, x)[X.D.pc.indexOf(50)] - g.yr)(X.g[X.gi.get(site)]) : lrAt(T, c, X.la[i], x);
+    if (k && w && src !== "usual") { const was = r; r = ahead(r, w, k, h >= 10 && h <= 19 ? 1 : 0); z = clip(z + (r - was) * 2.7, -3, 3); rise = r - (k > 1 ? ahead(was, w, k - 1, 0) : was); }
+    // (low for the date counts half the season's surplus over the typical day: a creek at half its March usual isn't low)
+    const pc = pct(z), P = X.P, low = C.lin(P.low, 10 ** (r + Math.max(lyr, 0) / 2 * (r < 0 ? 1 : 0))), hi = Math.min(C.lin(P.high, 10 ** r), C.lin(P.big, 10 ** (r + lyr)));
+    const sQ = low * hi;
+    // water: the usual for the date, then today's difference
+    const ws = T.water, wt = t0 === 8000 ? ws.S : (t0 - 1) / 100, d = at(ws.d, x), kk = at(ws.k, x);
+    let Tw = Math.max(0.5, ws.S + d + kk * (wt - ws.S)), dT = 0, tsrc = "usual";
+    const own = site && X.w.find(q => q.s === site), ot = own ? L.S.temp[site] : null;
+    const airTo = (a, b) => w ? w.air(b) - w.air(a) : 0;
+    if (ot != null) { Tw = (ot - 32) * 5 / 9; tsrc = "here"; dT = L.d0 >= 0 ? airTo(L.d0 - 1, j) : 0; }
+    else if (!held && N.dt != null) {
+      // yesterday's difference at the thermometers near, today by the air's change; further on it fades to what the air says
+      const y = P.near[0] * N.dt; tsrc = "near";
+      dT = k ? (w ? w.air(j) + Math.pow(0.9, k) * (y - w.air(L.d0 - 1)) : y * Math.pow(0.9, k))
+             : y + (w && L.d0 > 1 ? P.near[1] * ((w.an[j] || 0) - (w.an[j - 1] || 0)) + P.near[2] * ((w.an[j - 1] || 0) - (w.an[j - 2] || 0)) : 0);
+    } else if (!held && w) { dT = w.air(j); tsrc = "air"; }
+    const usT = tw ? clip(Tw, T.tail[0], T.tail[1]) : ot != null ? (at(own.u, x) - 32) * 5 / 9 : Tw;
+    Tw = tw && ot == null ? usT : Math.max(0.3, Tw + dT * 5 / 9);
+    const sT = C.lin(T.thermal[brook ? "brook" : "trout"], Tw);
+    // light: the sun that is really out (its share of the day's length), warm water the worse for it, cold the better
+    const de = P.decl, e5 = [0, 1, 2, 3, 4].map(q => [de[q], X.e[5 * i + q] / 89]), e0 = C.lin(e5, C.decl(day)), sf = w && w.sun[j] != null ? clip(w.sun[j], 0, 1) : 1;
+    const e = e0 * sf, warm = 1 - 0.30 * e, cold = 0.85 + 0.15 * e, m = clip((Tw - T.light[1]) / (T.light[0] - T.light[1]), 0, 1), sL = cold + (warm - cold) * m;
+    // clearness: the season's, muddied by high or rising water (par.mud: measured)
+    const n0 = T.clarity.ntu[h], ntu = n0 === null ? null : n0 * 10 ** (P.mud[r < 0 ? 0 : 1] * r + (r > 0 ? P.mud[2] * Math.max(rise, 0) : 0));
+    const sC = ntu === null ? 1 : C.lin(T.clar, ntu);
+    const ice = Tw > 4 ? 0 : k === 0 && N.ice !== null ? N.ice : iceAt(T, c, X.la[i], h), sI = 1 - T.ice_k * ice;
+    const sat = T.oxygen.sat[h], ox = sat === null ? null : C.doSat(Tw, el) * sat, sO = ox === null ? 1 : C.lin(T.oxy, ox);
+    // a creek that may run dry in late summer (its own evidence): less so when the water is up
+    const W = X.W[i] === 89 ? null : X.W[i] / 88, yr = W === null || W >= T.year_round;
+    const dry0 = !yr && h >= T.dry[0] && h < T.dry[1] ? Math.min(1, W / T.year_round) : 1, dry = dry0 + (1 - dry0) * clip((pc - 50) / 40, 0, 1);
+    const sB = C.food(T, t0 === 8000 ? null : wt, tw, h);
+    const v = 100 * sT * sQ * sL * sI * sC * sO * sB * dry;
+    return {rating: v, day, h, z, pc, r, ratio: 10 ** r, big: 10 ** (r + lyr), rise, src, site, mine, N, w, j, held, tw, brook, T: Tw, usT, tsrc, sT, sQ, low, hi, sL, sun: sf,
+            ntu, sC, ice, sI, ox, sO, sB, dry, yr, sq: 10 ** (X.la[i] * 0.08 - 2) * 0.386102};
+  }
+  // the season's flow over the year's typical day, and the ice, as the calendar blends its gauges
+  const bl = new Map(), blC = new Map(), blA = new Map();
+  let blG = null;
+  function blend(T, c, a) {
+    const key = c * 100 + a;
+    if (bl.has(key)) return bl.get(key);
+    const G = blG || (blG = T.gauges.map(g => ({la: g[0], y: g[1], x: g[2], l: Float64Array.from(g[3], l10), i: g[5] == null ? null : Float64Array.from(g[5])})));
+    let C = blC.get(c), A = blA.get(a);
+    if (!C) { const [y, x] = where(c), k = Math.cos(rad(y)); blC.set(c, C = G.map(g => Math.exp(-0.5 * (111.2 * Math.hypot(y - g.y, (x - g.x) * k) / T.sig[1]) ** 2))); }
+    if (!A) { const la = a * 0.08 - 2; blA.set(a, A = G.map(g => Math.exp(-0.5 * ((la - g.la) / T.sig[0]) ** 2))); }
+    const lr = new Float64Array(24), ic = new Float64Array(24);
+    let s = 0, t = 0;
+    for (let i = 0; i < G.length; i++) {
+      const w = C[i] * A[i], g = G[i];
+      s += w;
+      for (let h = 0; h < 24; h++) lr[h] += w * g.l[h];
+      if (g.i) { t += w; for (let h = 0; h < 24; h++) ic[h] += w * g.i[h]; }
+    }
+    const o = {lr: lr.map(v => s ? v / s : 0), ice: ic.map(v => t ? v / t : 0)};
+    bl.set(key, o);
+    return o;
+  }
+  const lrAt = (T, c, a, x) => K().at(blend(T, c, a).lr, x), iceAt = (T, c, a, h) => blend(T, c, a).ice[h];
+
+  // ---- the live readings ----
+  async function json(url) {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 20000);
+    try { const r = await fetch(url, {signal: c.signal, credentials: "omit"}); if (!r.ok) throw new Error("answered " + r.status); return await r.json(); }
+    finally { clearTimeout(t); }
+  }
+  const chunks = (xs, n) => { const o = []; for (let i = 0; i < xs.length; i += n) o.push(xs.slice(i, i + n)); return o; };
+  // the daily values of the days a..b: flow's means, water's highs -> {site: {day: v}}
+  async function daily(sites, code, stat, a, b) {
+    const out = {};
+    await Promise.all(chunks(sites, 40).map(async ids => {
+      const js = await json(API + "?" + new URLSearchParams({f: "json", skipGeometry: "true", limit: "1000", parameter_code: code, statistic_id: stat,
+        monitoring_location_id: ids.map(s => "USGS-" + s).join(","), datetime: `${a}/${b}`, properties: "monitoring_location_id,time,value"}));
+      (js.features || []).forEach(({properties: p}) => { if (p.value != null) (out[p.monitoring_location_id.slice(5)] ||= {})[p.time.slice(0, 10)] = Number(p.value); });
+    }));
+    return out;
+  }
+  async function wxAsk(day) {
+    const p = X.D.wx, q = {latitude: p.map(a => a[0]).join(","), longitude: p.map(a => a[1]).join(","), temperature_unit: "fahrenheit", precipitation_unit: "inch",
+      timezone: "America/New_York", daily: "temperature_2m_mean,temperature_2m_max,precipitation_sum,sunshine_duration,daylight_duration,cloud_cover_mean,pressure_msl_mean"};
+    q.timezone = {"-5": "America/New_York", "-6": "America/Chicago", "-7": "America/Denver", "-8": "America/Los_Angeles", "-9": "America/Anchorage"}[(cal() || {}).tz] || "auto";
+    if (asof) Object.assign(q, {start_date: plus(day, -10), end_date: plus(day, 6)}); else { q.past_days = "10"; q.forecast_days = "7"; q.daily += ",precipitation_probability_max"; }
+    let js = await json((asof ? ARCHIVE : FORECAST) + "?" + new URLSearchParams(q));
+    if (!Array.isArray(js)) js = [js];
+    const D = js.map(x => x.daily);
+    return {t: D[0].time, p: D.map(d => ({a: d.temperature_2m_mean, ax: d.temperature_2m_max, r: d.precipitation_sum, cl: d.cloud_cover_mean, pr: d.pressure_msl_mean, pp: d.precipitation_probability_max || null,
+      sun: d.sunshine_duration.map((v, i) => v == null || !d.daylight_duration[i] ? null : v / d.daylight_duration[i])}))};
+  }
+  async function ask() {
+    const day = day0(), y = plus(day, -1), gs = X.g.map(g => g.s), ws = X.w.map(w => w.s), S = {day, t: Date.now(), flow: {}, temp: {}, now: {}, wx: null, err: []};
+    const ok = (p, what) => p.catch(e => { S.err.push(what); console.warn("Today: " + what + ": " + e.message); return null; });
+    const [lat, dq, dt, wx] = await Promise.all([asof ? {} : ok(gaugeLive.latest([...new Set([...gs, ...ws])]), "USGS readings"),
+      ok(daily(gs, "00060", "00003", asof ? y : plus(day, -2), asof ? day : y), "USGS daily flows"), ok(daily(ws, "00010", "00001", plus(day, -2), y), "USGS water temperatures"), ok(wxAsk(day), "the weather")]);
+    gs.forEach(s => {
+      const d = (dq || {})[s] || {}, was = d[y] ?? d[plus(day, -2)] ?? null;
+      if (asof) { if (d[day] != null) S.flow[s] = [d[day], Date.parse(day + "T17:00:00Z"), 0, d[y] ?? null]; return; }
+      const q = ((lat || {})[s] || {}).q;
+      if (!q || Date.now() - q[1] > X.P.old * 3600e3) return;
+      const ice = (q[2] || []).some(k => /ice/i.test(k));
+      if (q[0] != null || ice) S.flow[s] = [q[0], q[1], ice ? 1 : 0, was];
+    });
+    ws.forEach(s => { const d = (dt || {})[s] || {}, v = d[y] ?? d[plus(day, -2)]; if (v != null) S.temp[s] = v * 9 / 5 + 32;
+      const w = ((lat || {})[s] || {}).w; if (w && w[0] != null && Date.now() - w[1] < X.P.old * 3600e3) S.now[s] = [w[0], w[1]]; });
+    S.wx = wx;
+    return S;
+  }
+
+  // ---- on and off ----
+  const KEY = () => "streams.today.v1." + (LBLX().area || "");
+  let busy = null, map = null, done = () => {}, applied = 0, tried = 0;      // tried: when the live numbers were last asked for
+  const NONE = () => ({day: day0(), t: Date.now(), flow: {}, temp: {}, now: {}, wx: null, err: ["everything"]});
+  const flows = S => !!S && Object.keys(S.flow).length > 0;
+  function load(force) {
+    if (busy) return busy;
+    // (a try that brought no gauges, or only kept ones, may be made again after two minutes; by itself never sooner than par.again)
+    if (L && !force && L.S.day === day0() && Date.now() - tried < (flows(L.S) && !L.S.kept ? X.P.again : 2) * 60e3) return Promise.resolve(L);
+    return busy = (async () => {
+      if (!window.TODAY) await StreamsLoad.script("today_data.js");
+      unpack();
+      tried = Date.now();
+      let S = null;
+      try { S = navigator.onLine === false ? null : await ask(); } catch (e) { console.warn("Today: " + e.message); }
+      // no answer, or none from the gauges: the last whole one this phone had, for the same day only
+      if (!asof) try {
+        const o = flows(S) ? null : JSON.parse(localStorage.getItem(KEY()) || "null");
+        if (o && o.day === day0()) S = Object.assign(o, {kept: 1}); else if (flows(S)) localStorage.setItem(KEY(), JSON.stringify(S));
+      } catch (e) { /* full, or private */ }
+      digest(S || NONE());
+      return L;
+    })().finally(() => { busy = null; });
+  }
+  // every reach's rating onto the map: a feature state the colours read (map3d.html), and each drainage's mean against
+  // the calendar's for the small zoomed-out lines, which carry no number of their own. In slices of a few hundredths of a
+  // second, so the map can be moved meanwhile; newer numbers stop it (their own call paints)
+  async function paint() {
+    const sum = new Map(), h = L.h, mine = L;
+    let t = performance.now();
+    for (let i = 0; i < X.n; i++) {
+      if (i % 200 === 0 && performance.now() - t > 25) { await new Promise(f => setTimeout(f)); if (L !== mine || !on) return; t = performance.now(); }
+      const R = rate(i);
+      if (!R) continue;
+      const u = usualRate(i, h), v = Math.round(R.rating * 10) / 10;
+      map.setFeatureState({source: "streams", id: i}, {td: v / 100, tr: u > 0 ? v / u : 1});
+      if (i < X.D.n0) { const s = sum.get(X.dr[i]) || [0, 0]; s[0] += R.rating; s[1] += u; sum.set(X.dr[i], s); }
+    }
+    L.byDrain = [...sum].map(([d, [a, b]]) => [X.D.d[d], b > 0 ? Math.round(1000 * a / b) / 1000 : 1]);
+    applied = L.S.t;
+    document.dispatchEvent(new Event("today-scores"));          // the creek list ranks again (map_list.js)
+  }
+  // the calendar's rating of this half-month on the packed numbers (troutcal.half)
+  function usualRate(i, h) {
+    const T = cal(), C = K(), t0 = X.wt[i], f = X.f[i] % 8, tw = !!(f & 2), ws = T.water, wt = t0 === 8000 ? ws.S : (t0 - 1) / 100, b = blend(T, X.cell[i], X.la[i]);
+    let Tw = Math.max(0.5, ws.S + ws.d[h] + ws.k[h] * (wt - ws.S)); if (tw) Tw = clip(Tw, T.tail[0], T.tail[1]);
+    const W = X.W[i] === 89 ? null : X.W[i] / 88, yr = W !== null && W >= T.year_round, lr = b.lr[h], sQ = tw || (lr < 0 && yr) ? 1 : C.lin(T.flow, lr);
+    const dry = W !== null && h >= T.dry[0] && h < T.dry[1] ? Math.min(1, W / T.year_round) : 1, e = C.lin([0, 1, 2, 3, 4].map(q => [X.P.decl[q], X.e[5 * i + q] / 89]), C.decl(L.S.day));
+    const m = clip((Tw - T.light[1]) / (T.light[0] - T.light[1]), 0, 1), cold = 0.85 + 0.15 * e, ntu = T.clarity.ntu[h], sat = T.oxygen.sat[h];
+    return 100 * C.lin(T.thermal[f & 1 ? "brook" : "trout"], Tw) * sQ * dry * (cold + (1 - 0.3 * e - cold) * m) * (1 - T.ice_k * b.ice[h]) * (ntu === null ? 1 : C.lin(T.clar, ntu)) *
+      (sat === null ? 1 : C.lin(T.oxy, C.doSat(Tw, X.el[i] * 40) * sat)) * C.food(T, t0 === 8000 ? null : wt, tw, h);
+  }
+  let on = false, state = "";                 // state: "" (off or ready), "busy", "failed"
+  async function set(v, day) {
+    if (day !== undefined && day !== asof) { asof = day; L = null; applied = 0; }
+    const was = on;
+    on = !!v;
+    if (was && !on) document.dispatchEvent(new Event("today-scores"));
+    if (!on) return;
+    state = "busy"; done();
+    try { await load(); if (on && applied !== L.S.t) await paint(); state = ""; }
+    catch (e) { console.warn("Today: " + e.message); state = "failed"; }
+    if (on) { done(); refill(); }
+  }
+  const again = async () => { state = "busy"; done(); try { await load(true); await paint(); state = ""; } catch (e) { state = "failed"; } done(); refill(); };
+  setInterval(() => { if (on && !asof && L && document.visibilityState === "visible" && Date.now() - tried > X.P.again * 60e3) again(); }, 60e3);
+
+  // ---- words ----
+  const degf = c => Math.round(c * 9 / 5 + 32) + " °F", CLS = [[75, "best", "q4"], [55, "good", "q3"], [35, "fair", "q2"], [15, "poor", "q1"], [-1, "bad", "q0"]];
+  const cls = v => CLS.find(k => v >= k[0]);
+  const clock = t => new Date(t).toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"});
+  const times = r => r >= 10 ? `${Math.round(r)}×` : `${r.toFixed(1)}×`;
+  const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const part = d => { const [, m, a] = d.split("-").map(Number); return `${a <= 10 ? "early" : a <= 20 ? "mid" : "late"}-${MON[m - 1]}`.replace(/^(early|late)-/, "$1 "); };
+  const SRC = {here: ["Measured here", "m"], near: ["Estimated from nearby gauges", "e"], usual: ["The usual for the date", "u"], air: ["Estimated from the weather", "e"]};
+  const chip = (s, txt) => `<span class="td-src ${SRC[s][1]}">${txt || SRC[s][0]}</span>`;
+  // the flow in words, against the creek's own usual; never "dry"
+  function flowWords(R) {
+    if (R.src === "usual") return R.held ? "Not known. Below a dam: the dam sets its water, it can rise without warning, and no gauge on this creek says how much there is today." : L.rows.length ? "Not known: no live gauge near enough to say." : "Not known: the gauges' readings didn't come.";
+    const p = R.pc, lab = R.hi < 0.6 ? "Blown out" : R.hi < 0.92 ? "High" : p < 10 ? "Very low" : p < 25 ? "Low" : p < 40 ? "A little low" : p <= 60 ? "About its usual" : p <= 75 ? "A little above usual" : "Nicely above usual";
+    const dp = Math.round(100 * (R.ratio ** X.P.depth - 1)), tr = R.rise > 0.08 ? ", rising" : R.rise < -0.06 ? ", falling" : "", q = R.ratio;
+    const n = q >= 1.5 ? `about ${times(q)} the usual for ${part(R.day)}` : q >= 1.05 || q < 0.95 ? `about ${Math.round(q * 20) * 5}% of the usual for ${part(R.day)}` : `the usual for ${part(R.day)}`;
+    const own = p >= 60 ? `, more water than on ${p > 98 ? "nearly all" : Math.round(p) + "% of"} days then` : p <= 40 ? `, less than on ${p < 2 ? "nearly all" : Math.round(100 - p) + "% of"} days then` : "";
+    // (the sum's fit is low for floods, where high water itself marks the day down: the words go by the readings' middle at
+    // 3-5, 5-8 and over 8 times the usual: 17, 50 and 92 NTU)
+    const m = Math.max(R.ntu || 0, q >= 8 ? 92 : q >= 5 ? 49 : q >= 3 ? 17 : 0);
+    const mud = m < 10 ? "" : m < 25 ? " Likely a little cloudy." : m < 50 ? " Likely murky." : " Likely muddy.";
+    return `<b>${lab}</b>${tr}: ${R.mine ? `${R.mine.cfs >= 10 ? Math.round(R.mine.cfs).toLocaleString("en-US") : R.mine.cfs.toFixed(1)} cfs, ` : ""}${n}${own}.` +
+      (Math.abs(dp) >= 5 ? ` Roughly ${Math.abs(dp)}% ${dp > 0 ? "deeper" : "shallower"} than usual.` : "") + mud;
+  }
+  function waterWords(R) {
+    const d = Math.round((R.T - R.usT) * 9 / 5), f = R.T * 9 / 5 + 32, nw = R.site && L.S.now[R.site];
+    const w = R.T < 4 ? "cold, trout barely feed" : R.T < 7 ? "cold, trout are slow" : R.T < 10 ? "cool, trout are waking up" : R.sT >= 0.95 ? "good for trout" : "warm for trout";
+    return `About <b>${Math.round(f)} °F</b> at the day's warmest: ${w}.` + (Math.abs(d) >= 2 ? ` ${Math.abs(d)}° ${d > 0 ? "warmer" : "colder"} than usual.` : "") +
+      (nw ? ` It was ${Math.round(nw[0])} °F at ${clock(nw[1])}.` : "");
+  }
+  function warnings(R) {
+    const o = [], f = R.T * 9 / 5 + 32, stop = R.brook ? X.P.stop[0] : X.P.stop[1], m = R.tsrc === "here" ? 0 : X.P.margin;
+    // 68 deg F and more: rainbows, browns and brook trout alike (deaths after release measured from there up); brook trout
+    // water from 65: the agencies' advice, without a study of deaths behind it, so it says less
+    const all = X.P.stop[1], near = `water near ${Math.round(f)} °F at its warmest`;
+    if (f >= all) o.push(`Too warm to fish for trout ${f >= all + 4 ? "today" : "this afternoon"}: ${near}. Trout played in water this warm can die after you let them go.`);
+    else if (f >= all - m) o.push(`This creek may pass ${all} °F this afternoon, too warm to fish for trout. Take its temperature before you fish.`);
+    else if (f >= stop) o.push(`Warm for brook trout: ${near}. Fish early, land them fast, or pick a colder creek.`);
+    if (R.hi < 0.92 || (R.rise > 0.15 && R.pc > 60)) o.push(`${R.hi < 0.6 ? "Very high" : "High"} water${R.rise > 0.08 ? " and rising" : ""}: wading is dangerous.`);
+    const w = R.w, rn = w ? Math.max(w.r[R.j] || 0, w.r[R.j + 1] || 0) : 0;
+    if (rn >= 1) o.push(`About ${rn.toFixed(1)} in of rain ${w.r[R.j] >= 1 ? "today" : "tomorrow"}: creeks can rise fast.`);
+    return o;
+  }
+  function why(R) {
+    const parts = [[R.sT, R.T < 10 ? "cold water" : "warm water"], [R.low, "low water"], [R.hi, R.hi < 0.6 ? "blown out" : "high water"], [R.sL, R.T >= 12 ? "bright sun" : "no sun to warm it"], [R.sI, "ice"], [R.sC, "muddy water"],
+      [R.sO, "low oxygen"], [R.sB, "few insects about"], [R.dry, "it runs dry some summers"]].filter(a => a[0] < 0.9).sort((a, b) => a[0] - b[0]);
+    return parts.slice(0, 2).map(a => a[1]);
+  }
+  const inch = v => v < 0.05 ? "" : `${v.toFixed(1)} in`;
+  function wxWords(R) {
+    const w = R.w, j = R.j;
+    if (!w) return "";
+    const past = [0, 1, 2].reduce((a, q) => a + (w.r[j - 1 - q] || 0), 0), dp = w.pr[j] != null && w.pr[j - 1] != null ? w.pr[j] - w.pr[j - 1] : null;
+    const sky = w.sun[j] == null ? "" : w.sun[j] > 0.7 ? "mostly sunny" : w.sun[j] > 0.35 ? "some sun" : "cloudy";
+    const a = [sky, w.ax[j] != null ? `high ${Math.round(w.ax[j])} °F` : "", inch(w.r[j] || 0) ? inch(w.r[j]) + " of rain today" : "no rain", inch(past) ? `${inch(past)} over the 3 days before` : ""].filter(Boolean).join(", ");
+    return a[0].toUpperCase() + a.slice(1) + "." + (w.pr[j] != null ? ` <span class="cdm">Air pressure ${(w.pr[j] / 33.8639).toFixed(1)} in${dp == null || Math.abs(dp) < 2 ? ", steady" : dp > 0 ? ", rising" : ", falling"} (not scored).</span>` : "");
+  }
+  // tomorrow and the weekend (the next Saturday and Sunday within the forecast)
+  function days() {
+    const wd = k => new Date(plus(L.S.day, k) + "T12:00:00Z").getUTCDay(), o = [[1, "Tomorrow"]];
+    for (let k = 1; k <= 6; k++) if (wd(k) === 6 || wd(k) === 0) { const n = wd(k) === 6 ? "Saturday" : "Sunday"; if (k === 1) o[0][1] = "Tomorrow"; else o.push([k, n]); }
+    return o;
+  }
+  // today's score in the card's words: the badge's own (the wild one, or the stocked one, less outside its season, as the
+  // map's colours count it: stocked.when_values)
+  function sumWords(p, R, stocked) {
+    const ss = stocked && window.ssParts ? ssParts(p) : null, off = ss && !ss.hs.has(R.h) ? X.P.out : 1, v = ss ? +p.ss : +p.fs || 0;
+    return `${ss ? "Stocked" : "Fish"} score ${Math.round(v)} × ${Math.round(R.rating)}%${off < 1 ? ` × ${Math.round(100 * off)}% (not stocked lately)` : ""} = <b>${Math.round(v * R.rating * off / 100)}</b> today`;
+  }
+  function html(p, id, stocked) {
+    if (state === "busy" && !L) return `<div class="td-load">Getting today's water and weather…</div>`;
+    if (!L) return `<div class="td-load">Today's numbers couldn't be loaded.</div>`;
+    const R = rate(id);
+    if (!R) return `<div class="td-load">No rating here: this creek has no temperature estimate.</div>`;
+    const [, lab, q] = cls(R.rating), w = why(R), g = X.g[X.gi.get(R.site)], rows = [];
+    const est = R.src === "near" ? `${chip("near")} <span class="cdm">${R.N.n} within 30 mi, nearest ${Math.max(1, Math.round(R.N.mi))} mi</span>` : R.src === "here" ? `${chip("here")} <span class="cdm">${esc(g ? (LBLX().gauge_list || []).find(z => String(z[0]) === g.s)?.[1] || "" : "")}, ${asof ? "daily mean" : clock(R.mine.t)}</span>` : chip("usual", "Scored as if usual for the date");
+    rows.push(["Flow", flowWords(R) + `<div>${est}</div>`]);
+    rows.push(["Water", (R.tw && R.tsrc === "usual" ? `Held cool by the dam: about <b>${degf(R.T)}</b>.` : waterWords(R)) + `<div>${R.tsrc === "near" ? chip("near", "Estimated from nearby thermometers") : chip(R.tsrc)}${R.tsrc === "here" ? ` <span class="cdm">yesterday's high here, moved by the air's change</span>` : R.tsrc === "near" || R.tsrc === "air" ? ` <span class="cdm">about ${R.sq < 1 ? 4 : 3} °F off on average</span>` : ""}</div>`]);
+    const wx = wxWords(R);
+    if (wx) rows.push(["Weather", wx]);
+    if (R.w && R.src !== "usual") rows.push(["Next", days().map(([k, n]) => { const F = rate(id, k), rn = F.w.r[F.j] || 0, c = cls(F.rating); if (F.w.r[F.j] == null) return "";
+      return `<div><b>${n}</b> <i class="${c[2]} td-dot"></i>${c[1]} (${Math.round(F.rating)})${inch(rn) ? ` · ${inch(rn)} rain` : ""}${F.hi < 0.92 ? ` · ${F.hi < 0.6 ? "blown out" : "high water"}` : ""}</div>`; }).join("") + `<div class="cdm">From the forecast: rough.</div>`]);
+    const warn = warnings(R), small = R.src === "near" && R.sq < 5;
+    return `<div class="td-h"><i class="${q}">${Math.round(R.rating)}</i><div><b>${asof ? new Date(asof + "T12:00:00Z").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric", timeZone: "UTC"}) : "Today"}: ${lab}${R.src === "usual" ? ", if its flow is about usual" : ""}</b>` +
+      `${w.length ? " · " + esc(w.join(", ")) : ""}<div class="cdm">${sumWords(p, R, stocked)}</div></div></div>` +
+      (warn.length ? `<div class="td-warn">${warn.map(x => `<div>${esc(x)}</div>`).join("")}</div>` : "") +
+      `<table class="td-t">${rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("")}</table>` +
+      `<div class="cdm td-f">${small ? "No gauge is on a creek this small, so this is a rough guess. " : ""}Nobody has looked at this creek today: look before you wade.` +
+      `${L.S.kept ? ` From ${clock(L.S.t)}: no newer numbers came.` : ""} USGS (provisional) · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather: Open-Meteo</a>, CC BY 4.0</div>`;
+  }
+  // the card's block: open with today's numbers while Today is on, else one line that turns them on for this card
+  const open = new Map();
+  function fill(box) {
+    const o = open.get(box);
+    if (!o || !box.isConnected) { open.delete(box); return; }
+    if (on || o.want) {
+      box.innerHTML = html(o.p, o.id, o.s); box.className = "sh-now td-box";
+      // beside today's numbers the season's line ("Now (Dec 16–31): fair") is the usual for those dates, and says so
+      const b = box.parentElement.querySelector(".sh-now:not(.td-box) > b");
+      if (b) b.textContent = b.textContent.replace(/^Now \((.*?)\):/, "Usual for $1:");
+    }
+    else {
+      box.className = "td-ask"; box.innerHTML = `<button type="button">How is it today? ›</button>`;
+      box.firstChild.onclick = async () => { o.want = 1; state = "busy"; fill(box); try { await load(); } catch (e) { /* html() says so */ } state = ""; fill(box); grew(); };
+    }
+  }
+  const grew = () => document.dispatchEvent(new CustomEvent("popup-grow"));
+  const refill = () => { [...open.keys()].forEach(fill); grew(); };
+  function card(p, id, stocked) {
+    const box = document.createElement("div");
+    open.set(box, {p, id, s: stocked});
+    requestAnimationFrame(() => fill(box));
+    box.className = "td-ask";
+    return box;
+  }
+  // the colour key's lines while Today is on
+  function key() {
+    if (state === "busy") return "Getting today's water and weather…";
+    if (state === "failed" || !L) return `Today's numbers couldn't be loaded. <a href="#" class="td-again">Try again</a>`;
+    const S = L.S, n = L.rows.length, m = L.wrows.length;
+    const got = [n ? `${n} stream gauges` : "", m ? `${m} water thermometers` : "", S.wx ? "the weather" : ""].filter(Boolean);
+    return (got.length ? `The score × how each creek fishes ${asof ? "that day" : "today"}: its flow against its own usual for the date, its water temperature, sun and mud. From ${got.join(", ")}${asof ? "" : ", " + clock(S.t)}.` +
+        (n ? " Most creeks are estimates from nearby gauges; the card says which." : " <b>No stream gauge numbers came, so high or low water doesn't show.</b>") : "No live numbers came: every creek reads as usual for the date.") +
+      (S.err.length && got.length ? ` <b>Missing: ${esc(S.err.join(", "))}.</b>` : "") + (S.kept ? " No newer numbers came." : "") +
+      ` Gray = under 15. <a href="#" class="td-again">Update</a><div>USGS (provisional) · Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, CC BY 4.0</div>`;
+  }
+  // the colours' value for the map (map3d.html): the reach's own rating x the score where it has been worked out, else (the
+  // small zoomed-out lines) this half-month's calendar value x its drainage's mean change
+  const expr = (score, now, k) => { const m = L && L.byDrain && L.byDrain.length ? ["match", ["get", "d"], ...L.byDrain.flat(), 1] : 1;
+    return ["min", 100, ["case", ["!=", ["feature-state", "td"], null], k === "s" ? ["*", now, ["number", ["feature-state", "tr"], 1]] : ["*", score, ["number", ["feature-state", "td"], 0]], ["*", now, m]]]; };
+
+  // a reach's score today for the creek list: the score times how it fishes today, as the card's own sum. null: Today is off,
+  // its numbers aren't on the map yet, or the reach has none. (The list's data has no stocking season, so it isn't in it.)
+  const scored = (score, id) => { if (!on || !L || !applied || score == null) return null; const R = rate(id); return R ? Math.min(100, score * R.rating / 100) : null; };
+
+  window.troutToday = {scored, init: (m, cb) => { map = m; done = cb; }, set, again, expr, card, key, on: () => on, day: () => asof, half: () => halfOf(day0()), ready: () => !!cal() && !!window.troutCal,
+                       core: {unpack, digest, rate, stand, near, usualRate, get L() { return L; }, get X() { return X; }, html}};
+
+  if (typeof document !== "undefined" && !document.getElementById("td-style")) {
+    const st = document.createElement("style");
+    st.id = "td-style";
+    st.textContent = ".td-ask button{font:inherit;font-size:13px;width:100%;text-align:left;border:1px solid #c9ced6;border-radius:8px;background:#fff;color:#1864ab;font-weight:600;padding:9px 11px;margin:6px 0 2px;cursor:pointer}" +
+      ".td-box{line-height:1.4}.td-h{display:flex;gap:10px;align-items:center}.td-h>i{flex:none;width:38px;height:38px;border-radius:9px;color:#fff;font:700 17px/38px system-ui,-apple-system,sans-serif;text-align:center}" +
+      ".td-h>i.q0{color:#123}.td-t{border-collapse:collapse;margin:6px 0 2px;width:100%}.td-t td{padding:4px 0;vertical-align:top;border-top:1px solid #e3e7ec;white-space:normal}.td-t td:first-child{color:#6b7280;width:62px;padding-right:8px}" +
+      ".td-src{display:inline-block;font-size:11px;border-radius:9px;padding:0 7px;line-height:17px;margin-top:2px}.td-src.m{background:#d3f9d8;color:#1b5e2a}.td-src.e{background:#fff3bf;color:#6b4e00}.td-src.u{background:#e9ecef;color:#495057}" +
+      ".td-warn{margin:7px 0 2px;padding:7px 9px;border-radius:7px;background:#ffe3e3;color:#8f1d1d;font-weight:600}.td-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px}.td-f{font-size:11px;margin-top:3px}.td-load{padding:4px 0;color:#495057}";
+    document.head.appendChild(st);
+  }
+})();
