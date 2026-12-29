@@ -203,6 +203,75 @@ https://claude.ai/artifact/PZVQMWYPYHfrgHwLqEzYyk, updated at every status repor
   own filter button, their EBTJV patches, the wild brook trout sizing (`brook_size`) and their popup name, even though
   `troutspecies.py` groups them under Char. Hybrids are kept as such: tiger trout (brown × brook) and splake
   (brook × lake). Every reader's hand-in shows brook trout miles per map before and after.
+- **No coordinates is no reason to drop a record (2026-12-29).** Look for the other way its source says the place: an
+  NHDPlus line's number (`nhdline.py`), a site's number in a second table, the Northwest's stream number (LLID), a
+  water's name with its state and county (`surveyfiles.unplaced`, `troutdata._place_by_name`). A record placed by a line counts for that
+  line; one placed by a name is presence only. A reader that leaves rows out for want of a place prints how many
+  (`surveyfiles._rows`): 1,090 southern Appalachian brook trout samples and all but 8 rows of EPA's 2018-19 rivers survey
+  were lost without a word.
+- **What a source is decides where it goes (2026-12-29):** a rating of long ago or a map of possible spawning streams is
+  words on the card with its year (`troutdata._class_waters`; `data/stream_ratings.csv` for ratings out of documents); an angler's
+  catch known by water and town is a sighting on the creek's stretch in that town (`troutdata._catch_place`), never on
+  another creek of the name. Read no angler's name, even where the page prints it.
+- **A service's lines and its yearly values can be two tables (2026-12-29).** StreamNet's trend lines came in with no year; the
+  205,162 yearly counts stand in table 5 of the same service, joined by `TrendID`. Read every table a service lists, not its
+  map layers alone; a species with no year beside a source that has years is the sign.
+- **A survey of a lake is not one of its creek, and a stocked fish is no wild one (2026-12-29).** Say in a survey file's entry when its
+  sites are lakes (`all_lake`), and keep the source's own words for a fish's origin ("Brown Trout, Stocked"): the readers do the
+  rest. A layer with a reader of its own in `troutdata.py` never gets an entry in `survey_sources.json` besides
+  (`tests/test_lake_surveys.py`): CDFW's high-lakes layer had both, and the second put the lakes' "no trout" on creeks.
+- **Coordinates to two decimals: cut off or rounded? Measure it (2026-12-29).** A place printed as 40.51, -77.30 is either rounded
+  (the water around the point) or cut off (the square north-west of it): half a mile's difference, and another creek. MARIS and
+  USGS's NAS cut off. `audit/scripts/gbif_cutoff.py` tells: a dataset's survey squares hold a creek most often where the record
+  really was. Run it when a new dataset on that grid comes in, and add it to `gbiffish.CUT_OFF` only on its own numbers.
+- **USGS's Nonindigenous Aquatic Species (NAS) records reach the maps through GBIF (2026-12-29).** Its own service gives the same points
+  without saying how blurred they are: GBIF marks 11 of the 23 "new" ones checked as good to 1 to 3 mi only. Read them from
+  GBIF, never from NAS's service beside it.
+- **Surveys in documents go into one table (2026-12-29):** `data/fish_surveys_documents.csv`, one row a species, place and
+  year, read by every map (`scripts/fishdocs.py` holds the columns' meaning and refuses a bad row;
+  `troutdata._documents` makes the records). A place is given only where the document's own words fix it, and
+  `how_placed` says how; the rest keep the document's words in `landmarks` and are listed as unplaced. No people's
+  names. Rows that come out of saved files are written by `tools/fish_documents.py` (it reads Access files with
+  `tools/accessdb.py`); a source whose terms ask for permission first is held there (`HELD`) until its owners say yes.
+  Files of rows somebody placed by hand join with `tools/fish_documents.py --placed FILE ...` (California's 2,197 rows from
+  the dams' licence filings; run again, it replaces the rows of the documents the file names, and prints the rows before and after; `sure` = likely is said in `how_placed`).
+  One id is one document (one link): a row of the inventory that covers a whole filing gets each document's own after a slash
+  (`fishdocs.document_ids`), and a table where an id stands for two is refused (23 documents had shared the id "new": joining one of
+  them again would have deleted the others' rows). Name all the files that share a source in one command: a survey two files hold is kept once.
+  So is one survey told by two documents (the same creek, year, species, gear and agency within 0.3 mi, no count or the same one:
+  `fishdocs.told_once`). An account of a creek, or a survey whose year nobody gives, is a list, not a survey (`fishdocs.is_list`).
+- **A name is a creek only in its own county (2026-12-29).** A row with no coordinates is looked up by its water's name inside its own
+  county, else its own state's part of the map, never beyond (`troutdata._place_by_name`); so write the county whenever the document
+  gives it. Without one, a name the document itself uses in several counties is not placed. "Unnamed tributary of Lost Bottom Creek" is a
+  record of the tributary, never of Lost Bottom Creek (`waternames.side_stream`).
+- **A record speaks for its own water only (2026-12-29).** A find goes 3.1 mi along its creek, but stops at a survey of the same year or
+  later that found none (`finds.py`: Rock Run, Pennsylvania, has brook trout above a mine's drainage and no fish below it); DNA beside
+  nets that caught nothing, and a catch known by its town alone, are told on the card and never scored. When a reader brings a new kind of
+  record, decide which of these it is before it counts.
+- **A document's survey with no trout is shown, not scored (2026-12-29).** "any trout: no" by a method that took every fish stands on
+  the card with its year and in `trout_none`; `trout_absent`, which the score reads, stays the survey programs' own until the user
+  decides. "No young trout" says nothing about trout.
+- **Say what a count counts (2026-12-29).** An estimate of the trout over 6 in is no count of all trout, and a snorkel count in one
+  pool is no estimate of a creek. The card says it after the species ("trout over 6 in only"), and where one place and year has
+  several methods the best speaks (`fishdocs.rank`: multi-pass estimate, one pass, snorkel, fish seen) and the others are only named.
+  Keep a trout's name out of such words unless the survey found it: the species filter reads the card's words.
+- **Read a source's own status column before its lines (2026-12-29).** A layer of populations can hold those that are
+  gone (the Yellowstone cutthroat assessment's "No Longer Present"): they are left out, never drawn as current. Editors'
+  and surveyors' names in its columns are never read.
+- **What a DNA test says (2026-12-29).** A water sample is tested for one species at a time. Its DNA found is a record of
+  the species. Not found speaks for that one species at that place, never for trout: it is kept apart
+  (`troutdata.dna_none()`, `context/dna_not_found.gpkg`) and shows on the card with its year ("DNA test for brook trout:
+  not found, 2020"). It never counts as "no trout found", is no point on the map, and no score reads it. The same goes
+  for any survey that looked for one species only. The eDNAtlas (USFS) is read from every species' own location layers
+  (`troutdata.edna_layers`: the NHDPlusV2 layer and the NHDPlusHR one, the species taken from the service's own layer
+  list), one sample once although both services hold it.
+  DNA drifts down from the creeks above, so a find raises a score only in a stream of 20 sq mi or less, tested there
+  (`finds.adrift`, with the nets it was measured against); in a bigger one it is a line on the card.
+- **A few brook trout make no brook trout creek (2026-12-29).** Write every trout's number, not the brook trout's alone: a survey
+  with counts sizes its creek for brook trout only where they are half of the wild trout or more (`troutdata.BROOK_SHARE`, read
+  from the card's line by `brook_share`).
+- **A line that names no stream speaks only for the reach it runs along (2026-12-29).** Give such a layer `along=True` in
+  `_waters` (BLM's fish lines): else its end makes the river it flows into trout water, and the raise names no record of that river's.
 - Owner names: official layers whose terms allow reuse, or that publish owner names openly with no reuse terms stated.
   Never a layer whose terms restrict or forbid it (Cobb, Fulton, Bedford, Berks, Lancaster counties, Philadelphia's
   licence), never a data broker. Private individuals' contact only through links to county records.

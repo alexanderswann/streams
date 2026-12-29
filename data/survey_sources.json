@@ -1500,8 +1500,16 @@
    41.7
   ],
   "records_in_maps": null,
-  "tested": "csv downloaded (1,026 rows): Unit_Code,Site_ID,Site_Name,Date_Visit,No_Fish,Species,Field_Count,Collected_Count,Scientific_Name,Family. No coordinates: join Site_ID to the 2022-23 Site table (same ALPO.1001 style ids).",
-  "key": "ermn_stream_fish_2013_14"
+  "tested": "csv downloaded (1,026 rows): Unit_Code,Site_ID,Site_Name,Date_Visit,No_Fish,Species,Field_Count,Collected_Count,Scientific_Name,Family. No coordinates: join Site_ID to the 2022-23 Site table (same ALPO.1001 style ids). 2026-12-29: joined; 66 of its 78 sites are in that table.",
+  "key": "ermn_stream_fish_2013_14",
+  "site_table": {
+   "file_url": "https://irma.nps.gov/DataStore/DownloadFile/708287",
+   "key": "Site_ID",
+   "lat_field": "LAT_Y",
+   "lon_field": "LON_X",
+   "water_field": "Site_Name"
+  },
+  "join_field": "Site_ID"
  },
  {
   "rows": [
@@ -1592,49 +1600,6 @@
   "tested": "csv 64 rows x 60 cols read; species columns decoded from metadata xml (47 codes incl. EBT brook trout, BT brown trout, RT rainbow trout). No coordinates (State, Watershed, Waterbody name only): match by name.",
   "key": "dwm_host_fish_surveys",
   "needs_user": "its host refuses Claude's agents (or gives no robots.txt): the user downloads https://www.sciencebase.gov/catalog/item/6238c9c4d34e915b67cc4727 into ~/fishing-inbox/user-fetched/<state>/dwm_host_fish_surveys/"
- },
- {
-  "rows": [
-   123
-  ],
-  "agency": "StreamNet / PSMFC",
-  "title": "StreamNet Fish Monitoring Time Series (salmon/steelhead/bull trout/trout abundance trends)",
-  "url": "https://gis.psmfc.org/server/rest/services/StreamNet/Fish_Monitoring_Time_Series_Data/MapServer",
-  "licence": "none stated",
-  "type": "arcgis",
-  "layer_url": "https://gis.psmfc.org/server/rest/services/StreamNet/Fish_Monitoring_Time_Series_Data/MapServer/1",
-  "where": "1=1",
-  "file_url": null,
-  "member": null,
-  "sheet": null,
-  "encoding": "utf-8",
-  "species_field": "Species",
-  "species_columns": null,
-  "species_codes": null,
-  "count_field": null,
-  "zero_means_absent": false,
-  "sample_fields": [
-   "TrendID"
-  ],
-  "date_field": null,
-  "year_field": "Years",
-  "water_field": "StreamName",
-  "lat_field": null,
-  "lon_field": null,
-  "geometry": true,
-  "lake_field": null,
-  "lake_value": null,
-  "all_lake": false,
-  "full_community": false,
-  "extent": [
-   -124.7,
-   38.0,
-   -109.0,
-   49.0
-  ],
-  "records_in_maps": null,
-  "tested": "MapServer lists layers 0 (points 1,983), 1 (stream lines), 2 (grouped lines), 3 (lake/area polygons) and tables 4-6; layer 0 json + count + sample read: StreamName, Species, Run, Production, Type_ (e.g. Redd count), Years, Observations, PopulationName. Tables Trends4GIS (19,968 rows) hold the same trends plus counts tables 5-6.",
-  "key": "streamnet_trends"
  },
  {
   "rows": [
@@ -2411,15 +2376,16 @@
    50
   ],
   "records_in_maps": null,
-  "tested": "fish count (22,057 rows) and SiteInfo (2,112 rows) downloaded and read.",
+  "tested": "fish count (22,057 rows) and SiteInfo (2,112 rows) downloaded and read. 2026-12-29: the two files number the visits (UID) differently, 8 rows joined; joined by SITE_ID, all 1,600 sites.",
   "key": "epa_nrsa_2018_19",
   "site_table": {
    "file_url": "https://www.epa.gov/system/files/other-files/2023-01/NRSA_1819_SiteInfo.csv",
-   "key": "UID",
+   "key": "SITE_ID",
    "lat_field": "LAT_DD83",
    "lon_field": "LON_DD83",
    "water_field": "GNIS_NAME"
-  }
+  },
+  "join_field": "SITE_ID"
  },
  {
   "rows": [
@@ -3409,7 +3375,9 @@
    39.8
   ],
   "records_in_maps": null,
-  "tested": "64 rows; fields verified; values are catch numbers; no coordinates (match ponds by name, Becks/Lums are New Castle)"
+  "tested": "64 rows; fields verified; values are catch numbers; no coordinates (match ponds by name, Becks/Lums are New Castle)",
+  "state": "DE",
+  "county_field": "county"
  },
  {
   "key": "de_fish_kills",
@@ -3516,7 +3484,6 @@
   "sheet": "FWFishRawData",
   "encoding": "utf-8",
   "species_field": null,
-  "species_columns": "every column after HUC10_Name (counts; blank = not caught)",
   "species_codes": null,
   "count_field": null,
   "zero_means_absent": false,
@@ -3526,14 +3493,14 @@
   ],
   "date_field": null,
   "year_field": "Year",
-  "water_field": "HUC12_Name",
+  "water_field": null,
   "lat_field": null,
   "lon_field": null,
-  "geometry": true,
+  "geometry": false,
   "lake_field": null,
   "lake_value": null,
   "all_lake": false,
-  "full_community": true,
+  "full_community": false,
   "extent": [
    -72.4,
    41.2,
@@ -3541,7 +3508,14 @@
    42.2
   ],
   "records_in_maps": 36,
-  "tested": "zip 251 KB downloaded; sheet FWFishRawData 956 rows x species columns; join SiteID to layer field site_id (layer fields site_id,Lat,Lon,State,DataSource,SourceYear)"
+  "tested": "zip 251 KB downloaded; sheet FWFishRawData 956 rows x species columns; join SiteID to layer field site_id (layer fields site_id,Lat,Lon,State,DataSource,SourceYear) 2026-12-29: read (the workbook inside its zip, a column a species, places by the site layer); HUC12_Name is a watershed's name, not the stream's: not used as the water. It has no column for brown or rainbow trout: a sample without trout in it is no sign of none (full_community off).",
+  "species_columns_after": "HUC10_Name",
+  "join_field": "SiteID",
+  "site_layer": {
+   "url": "https://services6.arcgis.com/aknZhNpfQunD2p0u/arcgis/rest/services/FWFISH_Assemblage_SamplingStations_NBEP2017/FeatureServer/0",
+   "key": "site_id"
+  },
+  "species_columns_before": "Total Abundance"
  },
  {
   "key": "massdep_fish_population_stations",
@@ -4595,7 +4569,9 @@
    "dead_total",
    "new_redds"
   ],
-  "water_drop": "\\s*\\([\\d.]+\\)\\s*$"
+  "water_drop": "\\s*\\([\\d.]+\\)\\s*$",
+  "llid_field": "llid",
+  "state": "WA"
  },
  {
   "key": "wdfw_creel_catch",
@@ -4639,7 +4615,8 @@
   ],
   "records_in_maps": 8107,
   "tested": "Columns read (119,394 rows; species, run, fate, gear_type, life_stage, fin_mark, length, water_body, event_date, creel_event_id, interview_id, fish_count). No coordinates: match by water_body name. Count of rows whose water_body is one of Washougal River, Wind River, White Salmon River, Little White Salmon River, Columbia River, Vancouver Lake, Battle Ground Lake, Lacamas Lake, Klineline Pond = 8,107 (Columbia River is the bulk). Lakes: Little Ash, Vancouver etc. appear as water_body.",
-  "rev": 2
+  "rev": 2,
+  "state": "WA"
  },
  {
   "key": "wdfw_creel_summary_counts",
@@ -4685,7 +4662,8 @@
   ],
   "records_in_maps": null,
   "tested": "Columns read: project_name, fishery_name, survey_date, water_body, catch_area_code, anglers, boatanglers, species_name, wild/hatchery/other released+harvest, hours_fished; 16,380 rows (column non_null shows 13,464 for project_name). Separate table from the fish-level Catch (6y4e-8ftk): this one is a per-day summary by species, so it is its own spec, not a duplicate. No coordinates; match by water_body.",
-  "rev": 2
+  "rev": 2,
+  "state": "WA"
  },
  {
   "key": "wdfw_spi_escapement",
@@ -5772,63 +5750,6 @@
   "tested": "layer json (fields STATION, STREAM_NAME, LATITUDE, LONGITUDE, FIRST_FISH_DATE, LAST_FISH_DATE, FISH_COUNT, BENTHIC_COUNT); count FISH_COUNT>0 = 481; register only: species catch is in DEQ's EDAS/CEDS (row status needs_user)",
   "station_only": true,
   "needs_user": "its host refuses Claude's agents (or gives no robots.txt): the user downloads https://apps.deq.virginia.gov/arcgis/rest/services/public/WQM_STATIONS_ALL/MapServer/0 into ~/fishing-inbox/user-fetched/<state>/va_deq_wqm_fish_stations/"
- },
- {
-  "licence": "CDFW BIOS data, CC BY 4.0 per BIOS",
-  "type": "arcgis",
-  "where": "1=1",
-  "file_url": null,
-  "member": null,
-  "sheet": null,
-  "encoding": "utf-8",
-  "species_columns": null,
-  "species_codes": {
-   "None": "",
-   "Unknown": "",
-   "Crappie, black": "black crappie",
-   "Minnow, Lahontan redside": "lahontan redside",
-   "Minnow, golden shiner": "golden shiner",
-   "Minnow, goldfish": "goldfish",
-   "Minnow, carp": "common carp",
-   "Minnow, hitch": "hitch",
-   "Minnows, tui chub": "tui chub",
-   "Large mouth bass": "largemouth bass",
-   "Salmon, kokanee": "kokanee",
-   "Sculpin, spp": "sculpin",
-   "Sunfish, warmouth": "warmouth",
-   "Sunfish (all)": "sunfish"
-  },
-  "lat_field": null,
-  "lon_field": null,
-  "geometry": true,
-  "lake_field": null,
-  "lake_value": null,
-  "rows": [],
-  "key": "cdfw_hml_fish_ds102",
-  "agency": "CDFW High Mountain Lakes / Sierra Lakes Inventory / Redwood Sciences Lab",
-  "title": "Fish - High Mountain Lakes [ds102]",
-  "url": "https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds102_fmu/FeatureServer/0",
-  "layer_url": "https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds102_fmu/FeatureServer/0",
-  "species_field": "SpeciesName",
-  "count_field": "FishCount",
-  "zero_means_absent": false,
-  "sample_fields": [
-   "HML_ID",
-   "SurveyDate"
-  ],
-  "date_field": "SurveyDate",
-  "year_field": null,
-  "water_field": "LakeName",
-  "all_lake": true,
-  "full_community": true,
-  "absence_species": "trout (all)",
-  "extent": [
-   -124.23,
-   36.3,
-   -118.1,
-   41.9
-  ],
-  "tested": "surveyfiles.samples over the area boxes: s_sierra 3967, shasta_lassen 234, feather_yuba 2727 samples (la 0); rows with no fish are kept as trout-absent samples"
  },
  {
   "key": "usfs_mon_aeui_stream_reach_master",

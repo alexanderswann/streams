@@ -447,7 +447,8 @@ def brook_water(s):
     """Wild brook trout water, sized for brook trout (BROOK_SCALE): a designation of wild brook trout covers the reach
     (11_context.py's brook_water: a brook trout patch, a state's wild brook trout stream or catchment), or a survey
     found wild brook trout on the creek with no later survey finding none (brook_found, matched as trout_found is):
-    in the last 10 years on any stream, and before that on a stream under 50 sq mi (BROOK_OLD_FIND_KM2). Not a
+    in the last 10 years on any stream, and before that on a stream under 50 sq mi (BROOK_OLD_FIND_KM2); where it
+    counted the trout, half of them or more brook trout (troutdata.BROOK_SHARE: brook_found is empty else). Not a
     stocking list, and not an iNaturalist sighting: neither tells wild fish from stocked.
     A creek's older find counts (2026-12-10): the trout factor's window (trout_signs) asks how sure trout are there
     now; this asks what water it is, and a creek's wild brook trout population a survey found stays brook water until

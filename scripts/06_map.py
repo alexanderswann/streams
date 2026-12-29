@@ -682,7 +682,7 @@ ACCESS = ["drive_min", "drive_km", "th_road", "th_lat", "th_lon", "bike_min", "b
           "approach_min", "th_closed"]
 CONTEXT = ["sun_hours", "shade_pct", "northness", "canopy_pct", "air_aug", "burn_fire", "burn_year", "burn_sev", "burn_sev_src", "debris_flow",
            "trout_water", "trout_found", "trout_stocked", "trout_absent", "trout_survey", "trout_ev", "brook_water", "brook_found", "state_class", "crit_habitat",
-           "wilderness", "non_fs_land", "cpad_access", "public_bed", "fishing_rule", "spp_found", "spp_water"]
+           "wilderness", "non_fs_land", "cpad_access", "public_bed", "fishing_rule", "spp_found", "spp_water", "dna_none"]
 FLOWC = ["water_class", "dry_cfs", "dry_cfs_drought", "flow_years", "flow_src", "below_dam",   # 05b_flow.py
          "below_div", "div_share", "div_years", "gauge_name", "gauge_share", "gauge_years", "green_p90", "green_sur", "green_dry",
          "model_class", "water_floor", "borrowed_via", "water_by_gauge", "water_rule"]       # (the last two: scoring.py)
@@ -1649,10 +1649,11 @@ props = pd.DataFrame({
              for f, y, sv, ss, dfl in zip(s_show.burn_fire, s_show.burn_year, pd.to_numeric(s_show.burn_sev),
                                           s_show["burn_sev_src"] if "burn_sev_src" in s_show else [None] * len(s_show),
                                           s_show.debris_flow)],
-    # the brook trout designation the size term reads (scoring.brook_water), where another designation is the label
+    # the brook trout designation the size term reads (scoring.brook_water), where another designation is the label; last,
+    # the DNA tests that did not find their one species (11_context.py's dna_none: words only, no score reads it)
     "tr": [" · ".join(x for x in (t if isinstance(t, str) else "", b if isinstance(b, str) and b != t else "",
-                                  e if isinstance(e, str) else "") if x)
-           for t, b, e in zip(s_show.trout_water, s_show.brook_water, s_show.trout_ev)],
+                                  e if isinstance(e, str) else "", n if isinstance(n, str) else "") if x)
+           for t, b, e, n in zip(s_show.trout_water, s_show.brook_water, s_show.trout_ev, s_show.dna_none)],
     # the state water class that is no trout designation (11_context.py's state_class; no score reads it)
     "uc": [c if isinstance(c, str) and c else None for c in s_show.state_class],
     "flags": [" · ".join(x for x in (f"⚠ {wrl}" if isinstance(wrl, str) else "",
@@ -2975,7 +2976,8 @@ if tev is not None and len(tev):
     note_stale("trout records", tev.label[tev.kind != "iNaturalist"])
     tgrp, t3 = folium.FeatureGroup(name=f"<span style='color:#2b8a3e'>●</span> {LBL['trout_ev']}", show=False), []
     for r in tev.sort_values("kind", ascending=False).itertuples():
-        col = (TCOL.get(r.kind) or ("#1c7ed6" if r.kind.endswith("stocking") else "#2b8a3e")) if r.trout else "#e03131"
+        # (stocking's blue for "stocking (fish in a CT DEEP survey)" too: a sample of stocked trout alone)
+        col = (TCOL.get(r.kind) or ("#1c7ed6" if "stocking" in r.kind else "#2b8a3e")) if r.trout else "#e03131"
         head = r.water if isinstance(r.water, str) and r.water else r.kind
         lab = r.label + (" (at a lake: likely stocked)" if r.lake and r.kind == "iNaturalist" else "")
         html_ = (f"<b>{hesc(head)}</b><br>{hesc(lab)}"

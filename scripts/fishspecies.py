@@ -18,7 +18,7 @@ import re
 _TROUT = re.compile(r"(?i)\btrout\b(?![\s-]*perch)|salmon|\bchar\b|charr|grayling|whitefish|cisco|kokanee|steelhead|dolly varden|"
                     r"chinook|\bcoho\b|sockeye|\bchum\b|pink salmon|\bredband\b|cutthroat|"
                     r"inconnu|splake|tiger trout|\bOncorhynchus|\bSalmo\b|\bSalvelinus|\bThymallus|\bProsopium|\bCoregonus")
-_NOT_FISH = re.compile(r"(?i)crayfish|crawfish|salamander|frog|tadpole|turtle|newt|mussel|clam|snail|crab|shrimp|"
+_NOT_FISH = re.compile(r"(?i)crayfish|crawfish|salamander|frog|tadpole|turtle|newt|mussel|clam|snail(?! bullhead| darter)|crab|shrimp|"
                        r"hellbender|mudpuppy|siren\b|cambarus|faxonius|orconectes|procambarus|^no fish|^none\b|^unknown|^unidentified|^n/?a$|^nan$|^$")
 
 
@@ -34,6 +34,16 @@ def name(raw):
     if m:
         s = f"{m.group(2)} {m.group(1)}"
     return s.lower()
+
+
+def with_origin(raw):
+    """name(), with a stocked fish told apart where the source does: "Brown Trout, Stocked" is "stocked brown trout" and
+    "brown trout - hatchery" is "hatchery brown trout" (troutdata._catch: a sample of these alone shows no wild trout)."""
+    n, m = name(raw), re.search(r"(?i)\b(stocked|hatchery)\b", str(raw or ""))
+    if n is None or not m:
+        return n
+    n = re.sub(r"\s*(?:-\s*)?\b(?:stocked|hatchery)\b\s*", " ", n).strip()
+    return f"{m.group(1).lower()} {n}" if n else None
 
 
 def is_trout(n):
