@@ -1425,9 +1425,12 @@ def _drive_file(row, bbox):
 def read_file(row, bbox):
     """A file or station list: AWDB's station JSON, AgriMet's location.csv, GHCN-Daily's fixed-width station list, any
     CSV or JSON list with latitude and longitude, or a vector file geopandas reads (zip shapefile, GeoJSON, KMZ not
-    among them). Returns (features inside bbox in EPSG:4326 with `_layer`, why)."""
+    among them). An address with {w} {s} {e} {n} in it is asked for the map's box. Returns (features inside bbox in
+    EPSG:4326 with `_layer`, why)."""
     import base64, io, json, tempfile
     url, what = row["url"].strip(), row["key"]
+    for k, v in zip("wsen", bbox):
+        url = url.replace("{" + k + "}", f"{v:.4f}")
     if is_saved(row):
         return _drive_file(row, bbox)
     try:
@@ -1445,6 +1448,8 @@ def read_file(row, bbox):
             g = _vector_layers(content, low[low.rfind("."):], bbox)
         else:
             text = content.decode("utf-8", "replace")
+            if not text.strip():
+                return gpd.GeoDataFrame({"_layer": []}, geometry=[], crs=4326), "no feature inside the study area"
             if text.lstrip().startswith(("[", "{")):
                 js = json.loads(text)
                 df = pd.DataFrame(js if isinstance(js, list) else next(v for v in js.values() if isinstance(v, list)))

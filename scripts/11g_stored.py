@@ -112,23 +112,32 @@ def near():
     return _near[0]
 
 
+RASTER_DAYS = 365
+
+
 def rasters(r):
     """A how=raster row (rasterfiles.py): its grids' values at the reaches' midpoints, kept like a layer. One grid: its
-    value is <key>_v. Several: <key>_v is their mean, and each one's values stand in context/stored/<key>_values.csv.gz."""
-    cols, note, names = {}, "", []
+    value is <key>_v. Several: <key>_v is the year's grid where one is named "annual", else their mean, and each one's
+    values stand in context/stored/<key>_values.csv.gz. A class raster's names: <key>_codes.csv. Published grids don't
+    change: what was read for the same reaches stands for RASTER_DAYS."""
+    cols, note, names, codes = {}, "", [], []
+    name = f"stored-raster-{netfetch.key(r['url'], r['layer'], r['where'], r['fields'], _points_key())}"
 
     def fetch():
         d = rasterfiles.sample(r, mid_ll, (W, S, E, N), stored.UA)
         return netfetch.Partial(d, d["note"]) if "rasters not read" in d["note"] else d
     try:
-        d = stored._kept(f"stored-raster-{netfetch.key(r['url'], r['layer'], r['where'], r['fields'], _points_key())}", fetch, r["key"])
-        names, note = d["names"], d["note"]
+        d = netfetch.fresh_copy(name, RASTER_DAYS) or stored._kept(name, fetch, r["key"])
+        names, note, codes = d["names"], d["note"], d.get("codes") or []
         v = np.array([[np.nan if x is None else x for x in c] for c in d["values"]], dtype=float).T
     except Exception as e:                       # noqa: BLE001 (noted, never the end of the step)
         v, note = np.full((len(mid_ll), 1), np.nan), f"not read ({type(e).__name__}: {str(e)[:120]})"
     n = np.isfinite(v).sum(axis=1)
-    cols[f"{r['key']}_v"] = np.where(n > 0, np.nansum(v, axis=1) / np.maximum(n, 1), np.nan)
+    year = [k for k, x in enumerate(names) if "annual" in x.lower()]
+    cols[f"{r['key']}_v"] = v[:, year[0]] if len(year) == 1 else np.where(n > 0, np.nansum(v, axis=1) / np.maximum(n, 1), np.nan)
     got = int((n > 0).sum())
+    if codes and got:
+        put(pd.DataFrame(codes), f"{MAP_OUT}/context/stored/{r['key']}_codes.csv")
     if len(names) > 1 and got:
         put(pd.concat([table[["sid"]], pd.DataFrame(v, columns=names, index=table.index)], axis=1),
             f"{MAP_OUT}/context/stored/{r['key']}_values.csv.gz")

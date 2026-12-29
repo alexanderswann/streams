@@ -1073,10 +1073,19 @@ def stock_attrs(s):
 
 # ---- USFS tree canopy cover (NLCD TCC), latest year, 30 m ----
 TCC = "https://imagery.geoplatform.gov/iipp/rest/services/Vegetation/USFS_EDW_NLCD_TCC_CONUS/ImageServer"
+AK_CANOPY = "mrlc_download__NLCD_2016_Tree_Canopy_AK"
+
+
+def _made_of(p_):
+    """The layer an Alaska range's canopy raster was made from (its own tag; none on one made before 2026-12-28, of 2011)."""
+    with rasterio.open(p_) as src:
+        return src.tags().get("layer")
+
+
 def canopy_tif(r, tile=1500):
     """The region's canopy cover raster (% , 255 = no data), downloaded in tiles and cached for 90 days."""
     p_ = f"{raw_dir(r)}/canopy_tcc.tif"
-    if os.path.exists(p_) and time.time() - os.path.getmtime(p_) < 90 * 86400:
+    if os.path.exists(p_) and time.time() - os.path.getmtime(p_) < 90 * 86400 and ("AK" not in AREA_STATES or _made_of(p_) == AK_CANOPY):
         return p_
     if "AK" in AREA_STATES:
         netfetch.keep_old(p_, lambda: _canopy_alaska(r, p_), f"tree canopy cover ({r})")
@@ -1113,7 +1122,9 @@ def canopy_tif(r, tile=1500):
 
 def _canopy_alaska(r, p_):
     """The same raster for an Alaska range: the USFS tree canopy layer covers only the Southeast there, so MRLC's NLCD
-    2011 tree canopy for Alaska (percent, 30 m, EPSG:3338), put on the range's own 30 m grid."""
+    2016 tree canopy for Alaska (percent, 30 m, EPSG:3338), put on the range's own 30 m grid. It is the 2011 layer (read
+    until 2026-12-28) with the burns since taken out: in four 12 km squares of the Kenai 95-100 % of the cells are the
+    same, 4.9 % lost over 20 points in the Funny River burn of 2014, 2.2 % in the Card Street burn of 2015, none gained."""
     from rasterio.warp import reproject, transform_bounds, Resampling
     x0, y0, x1, y1 = REGIONS[r]["bbox"]
     w_, h_ = int(np.ceil((x1 - x0) / 30)), int(np.ceil((y1 - y0) / 30))
@@ -1121,7 +1132,7 @@ def _canopy_alaska(r, p_):
     rr = netfetch.fetch("GET", "https://www.mrlc.gov/geoserver/mrlc_download/wcs", headers=UA, timeout=600, tries=4,
                         ok=lambda q: q.ok and q.content[:4] in (b"II*\x00", b"MM\x00*"),
                         params=[("service", "WCS"), ("version", "2.0.1"), ("request", "GetCoverage"),
-                                ("CoverageId", "mrlc_download__NLCD_2011_Tree_Canopy_AK"),
+                                ("CoverageId", AK_CANOPY),
                                 ("subset", f"x({bx0 - 300:.0f},{bx1 + 300:.0f})"),       # (this grid's axes are x, y)
                                 ("subset", f"y({by0 - 300:.0f},{by1 + 300:.0f})"), ("format", "image/geotiff")])
     arr = np.full((h_, w_), 255, np.uint8)
@@ -1133,6 +1144,7 @@ def _canopy_alaska(r, p_):
     with rasterio.open(p_ + ".tmp", "w", driver="GTiff", height=h_, width=w_, count=1, dtype="uint8", crs=CRS,
                        transform=from_origin(x0, y1, 30, 30), nodata=255, compress="deflate") as dst:
         dst.write(arr, 1)
+        dst.update_tags(layer=AK_CANOPY)
     os.replace(p_ + ".tmp", p_)
 
 

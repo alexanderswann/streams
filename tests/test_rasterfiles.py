@@ -8,6 +8,7 @@ os.environ.setdefault("AREA", "la")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
 import numpy as np, rasterio
 from rasterio.transform import from_origin
+from rasterio.warp import transform
 import netfetch, rasterfiles as R
 
 netfetch.check_refused = lambda url: None               # (no robots.txt to ask on this machine)
@@ -80,6 +81,7 @@ tif("fill.tif", g, -150.0, 60.1)
 many = [(-149.995 + 0.01 * i, 60.095 - 0.01 * j) for i in range(10) for j in range(10)]
 assert ask(f"{WEB}/fill.tif", many)["note"] == "one value, 0, on 99 of 100 points", ask(f"{WEB}/fill.tif", many)["note"]
 assert not ask(f"{WEB}/a.tif", many)["note"]
+assert not ask(f"{WEB}/fill.tif", many, fields="mostly=0")["note"] and ask(f"{WEB}/fill.tif", many, fields="mostly=5")["note"]
 
 # many bands: the first one, and the note says so; their mean; each its own column. Scale and offset are the file's
 tif("b.tif", np.stack([grid, grid + 2, grid + 4]), -150.0, 60.1)
@@ -87,6 +89,10 @@ assert ask(f"{WEB}/b.tif", P[:1])["note"] == "only the first band of 3" and ask(
 assert ask(f"{WEB}/b.tif", P[:1], fields="mean")["values"] == [[2.0]]
 d = ask(f"{WEB}/b.tif", P[:1], fields="all")
 assert d["names"] == ["b_b01", "b_b02", "b_b03"] and d["values"] == [[0.0], [2.0], [4.0]], d
+
+# marked #whole: one plain request, not block by block
+sent.clear()
+assert ask(f"{WEB}/a.tif?download=1#whole", P)["values"] == [[0.0, 99.0, 44.0, None]] and sent == {"/a.tif?download=1": os.path.getsize(f"{tmp}/a.tif")}, sent
 
 # a zip: its members by range, chosen by the pattern; the archive isn't fetched whole. Without ranges it is
 big = np.random.default_rng(1).random((400, 400)).astype("float32")
@@ -109,6 +115,49 @@ try:
     raise SystemExit("a pattern that names no member must fail")
 except netfetch.FetchError as e:
     assert "no member" in str(e)
+
+# a class raster's names come from the table beside it
+import geopandas as gpd, pandas as pd, pyogrio
+pyogrio.write_dataframe(pd.DataFrame(dict(Value=[44, 99], Fine_LC=["Sedge", "Alder"], Count=[2.0, 5.5])), f"{tmp}/v.dbf", driver="ESRI Shapefile")
+with zipfile.ZipFile(f"{tmp}/veg.zip", "w", zipfile.ZIP_DEFLATED) as z:
+    z.write(f"{tmp}/a.tif", "veg.tif")
+    z.write(f"{tmp}/v.dbf", "veg.tif.vat.dbf")
+d = ask(f"{WEB}/veg.zip", P)
+assert [(c["Value"], c["Fine_LC"], c["Count"]) for c in d["codes"]] == [(44, "Sedge", 2.0), (99, "Alder", 5.5)] and d["names"] == ["veg"], d
+
+# a netCDF of days, stored from the south up as SNAP's are: the mean over the days, by the netCDF library and by GDAL
+try:
+    import netCDF4
+except ImportError:
+    netCDF4 = None
+if netCDF4:
+    d = netCDF4.Dataset(f"{tmp}/ros.nc", "w")
+    for n, k in (("time", 4), ("y", 10), ("x", 10)):
+        d.createDimension(n, k)
+        d.createVariable(n, "f8", (n,))[:] = range(k)
+    d["y"][:], d["x"][:] = 1100500 + 1000 * np.arange(10), 200500 + 1000 * np.arange(10)
+    d["y"].standard_name, d["x"].standard_name, d["y"].units, d["x"].units = "projection_y_coordinate", "projection_x_coordinate", "m", "m"
+    m = d.createVariable("albers", "i4")
+    m.setncatts(dict(rasterio.crs.CRS.from_epsg(3338).to_dict() and dict(grid_mapping_name="albers_conical_equal_area", standard_parallel=[55.0, 65.0],
+                longitude_of_central_meridian=-154.0, latitude_of_projection_origin=50.0, false_easting=0.0, false_northing=0.0, semi_major_axis=6378137.0,
+                inverse_flattening=298.257222101)))
+    v = d.createVariable("ROS", "f4", ("time", "y", "x"), fill_value=-999.9, zlib=True)
+    v.grid_mapping = "albers"
+    d.createVariable("other", "f4", ("time", "y", "x"))[:] = 1
+    a = np.stack([grid + k for k in (0, 1, 2, 5)])                  # row 0 is the southern one here
+    a[:, 0, 0] = -999.9
+    a[3, 9, 9] = -999.9                                             # one day missing: the mean of the others
+    v[:] = a
+    d.close()
+    x, y = transform(3338, 4326, [200500, 209500, 203500], [1100500, 1109500, 1102500])
+    N = list(zip(x, y))
+    got = ask(f"{WEB}/ros.nc", N, layer="::ROS", fields="mean")
+    assert got["values"] == [[None, 100.0, 25.0]] and not got["note"], got
+    keep, R._stack = R._stack, lambda *a: None
+    assert ask(f"{WEB}/ros.nc", N, layer="::ROS", fields="mean")["values"] == got["values"]       # GDAL's own answer is the same
+    assert [c[2] for c in ask(f"{WEB}/ros.nc", N, layer="::ROS", fields="all")["values"]] == [23.0, 24.0, 25.0, 28.0]
+    R._stack = keep
+    assert [c[2] for c in ask(f"{WEB}/ros.nc", N, layer="::ROS", fields="all")["values"]] == [23.0, 24.0, 25.0, 28.0]
 
 # a member that can't be read is named and the rest are read; when none can, the row is not read
 with zipfile.ZipFile(f"{tmp}/half.zip", "w") as z:
@@ -135,7 +184,6 @@ tif("t_1.tif", grid, -150.0, 60.1); tif("t_2.tif", grid + 100, -149.9, 60.1)
 d = ask(f"{WEB}/t_{{1,2}}.tif", [P[0], (-149.895, 60.095), P[3]], where="mosaic")
 assert d["names"] == ["value"] and d["values"] == [[0.0, 100.0, None]] and d["files"] == 2, d
 tif("alb.tif", np.full((50, 50), 3, "int16"), 200000, 1200000, cell=1000, crs="EPSG:3338", nodata=-1)
-from rasterio.warp import transform
 x, y = transform(3338, 4326, [225500], [1175500])
 assert ask(f"{WEB}/alb.tif", [(x[0], y[0]), P[3]])["values"] == [[3.0, None]]
 assert R.expand("u?b={w},{s},{e},{n}", (-150, 60, -149, 61)) == [("u?b=-150.00000,60.00000,-149.00000,61.00000", "")]

@@ -10,7 +10,7 @@ A station is a dataset of one place inside the map's box. Its whole record comes
 (orderByMean), one small request a station: never the hourly values. Kept beside the map: the stations as points
 (what each measures, first and last month) and every monthly mean in context/stored/<key>_months.csv.gz.
 """
-import io, os, re, json, time
+import functools, io, os, re, time
 from urllib.parse import quote
 import pandas as pd, geopandas as gpd
 import netfetch
@@ -35,6 +35,7 @@ def stations(base, bbox):
     return d[one].sort_values("datasetID").reset_index(drop=True)
 
 
+@functools.lru_cache(maxsize=None)
 def variables(base, i):
     """{variable: unit} of a dataset's measured values: numbers, not places, times or quality flags."""
     d = _json(f"{base}/info/{i}/index.json")

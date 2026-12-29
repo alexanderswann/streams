@@ -317,6 +317,14 @@ def main():
         v, t = copies(["file", "", "data/raw/{map}/_shared/r.csv.gz", "", "x.py"])
         assert v == "partial" and "m1 2" in t and "on m2" in t, (v, t)
         assert copies(["catalogue", "", "cat.csv#w", "", "x.py"])[0] == "read" and copies(["catalogue", "", "cat.csv#p", "", "x.py"])[0] == "not"
+        # a layer of the registry beside a reader's own file: its line of the manifest
+        def with_reg(*lines, man):
+            table(f"{d}/ans/copies.csv", ["id", "where", "only", "name", "rest", "by"], [["XX-1", *x] for x in lines])
+            return say(data(d, [["k9", "XX-1", "flow", "XX", "https://x.gov/c/visits", "", "ogc", "", ""]], man))[:2]
+        k9 = ["stored", "", "k9", "", "11g_stored.py"]
+        v, t = with_reg(k9, man=[line_of("m1", 7, key="k9"), line_of("m2", 0, "no feature inside the study area", key="k9")])
+        assert v == "read" and "m1 7, m2 0" in t, (v, t)
+        assert with_reg(k9, man=[line_of("m1", 7, key="k9"), line_of("m2", 0, "not read (FetchError: x)", key="k9")])[0] == "partial"
         # `only` on a file: the records of one source, where a step merges several into one
         import geopandas as gpd
         from shapely.geometry import Point
@@ -329,6 +337,13 @@ def main():
         v, t = copies(["file", "src~DF&", "data/raw/{map}/_shared/falls.gpkg", "", "x.py"])
         assert v == "partial" and "m1 2" in t, (v, t)
         assert copies(["file", "nothing=OSM", "data/raw/{map}/_shared/falls.gpkg", "", "x.py"])[0] == "not"
+        import numpy as np, rasterio
+        for m, tag in (("m1", "NLCD_2016"), ("m2", "NLCD_2011")):          # a raster: the cells with a value, by its own tag
+            with rasterio.open(f"{d}/data/raw/{m}/_shared/c.tif", "w", driver="GTiff", width=3, height=2, count=1, dtype="uint8", nodata=255, crs="EPSG:3338") as r_:
+                r_.write(np.array([[[1, 2, 255], [0, 5, 6]]], "uint8"))
+                r_.update_tags(layer=tag)
+        v, t = copies(["file", "layer=NLCD_2016", "data/raw/{map}/_shared/c.tif", "", "11_context.py"])
+        assert v == "partial" and "m1 5" in t and "on m2" in t, (v, t)
         # a lidar survey: the reaches measured on it, not the ones it was only picked for
         for m, n in (("m1", 120), ("m2", 0)):
             os.makedirs(f"{d}/data/derived/{m}/_shared", exist_ok=True)

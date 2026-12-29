@@ -21,8 +21,10 @@ def keep(name, fetch, what, also=()):
 
 
 stored._kept = keep
+old = {}
+netfetch.fresh_copy = lambda name, days: old.get(name)
 ns = dict(np=np, pd=pd, os=os, dt=dt, hashlib=hashlib, netfetch=netfetch, stored=stored, rasterfiles=rasterfiles, AREA="m", MAP_OUT=d,
-          mid_ll=[(-150.0, 60.0), (-150.1, 60.0), (-150.2, 60.0)], table=pd.DataFrame(dict(sid=["a", "b", "c"])), W=-151, S=59, E=-149, N=61)
+          RASTER_DAYS=365, mid_ll=[(-150.0, 60.0), (-150.1, 60.0), (-150.2, 60.0)], table=pd.DataFrame(dict(sid=["a", "b", "c"])), W=-151, S=59, E=-149, N=61)
 exec(compile(ast.Module(fns, []), "rasters", "exec"), ns)
 row = dict(id="AK-1", key="k", url="https://x.gov/{1..2}.tif", layer="", where="", fields="")
 
@@ -43,6 +45,10 @@ cols, m, msg = run(dict(names=["jan", "feb"], files=2, note="", values=[[1.0, 2.
 assert cols["k_v"][:2].tolist() == [2.0, 2.0] and np.isnan(cols["k_v"][2])
 t = pd.read_csv(f"{d}/context/stored/k_values.csv.gz")
 assert list(t) == ["sid", "jan", "feb"] and t.jan.tolist()[:2] == [1.0, 2.0] and t.feb.isna().tolist() == [False, True, True], t
+cols, m, msg = run(dict(names=["ppt_01", "ppt_annual"], files=2, note="", values=[[1.0, 2.0, None], [30.0, None, None]], codes=[]))
+assert cols["k_v"][0] == 30.0 and np.isnan(cols["k_v"][1]), cols                 # the year's own grid, not a mean with it
+run(dict(names=["veg"], files=1, note="", values=[[3.0, 5.0, None]], codes=[dict(Value=3, Fine_LC="Sedge (Wet)")]))
+assert pd.read_csv(f"{d}/context/stored/k_codes.csv").Fine_LC.tolist() == ["Sedge (Wet)"]
 cols, m, msg = run(dict(names=["jan"], files=2, note="1 of 2 rasters not read (feb: OSError)", values=[[1.0, 1.0, 1.0]]))
 assert not kept[-1][1] and m["note"].startswith("1 of 2 rasters not read") and m["features"] == 3, m
 cols, m, msg = run(netfetch.FetchError("no usable answer"))
@@ -53,4 +59,8 @@ assert len({n for n, _w in kept}) == 1                    # the copy is of these
 ns["mid_ll"][0] = (-150.3, 60.0)
 run(dict(names=["one"], files=1, note="", values=[[1.0, 1.0, 1.0]]))
 assert len({n for n, _w in kept}) == 2                    # other reaches: another copy
+# what was read for these reaches within the year stands: nothing is asked
+n = len(kept)
+old[kept[-1][0]] = dict(names=["one"], files=1, note="", values=[[7.0, 7.5, 8.0]])
+assert run(netfetch.FetchError("must not be asked"))[0]["k_v"].tolist() == [7.0, 7.5, 8.0] and len(kept) == n
 print("test_stored_rasters: ok")

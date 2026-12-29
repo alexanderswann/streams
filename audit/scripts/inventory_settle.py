@@ -149,7 +149,12 @@ def count_file(p):
 
 
 def by_field(p, col):
-    """({a value of the column: records}, day) of a file count_file() counts whole: GeoPackage or CSV."""
+    """({a value of the column: records}, day) of a file count_file() counts whole: GeoPackage or CSV. Of a raster: its
+    cells that hold a value, under what its tag `col` says."""
+    if p.endswith(".tif"):
+        import rasterio
+        with rasterio.open(p) as src:
+            return collections.Counter({src.tags().get(col, ""): int((src.read_masks(1) > 0).sum())}), day_of(p)
     if p.endswith(".gpkg"):
         c = sqlite3.connect(f"file:{p}?mode=ro&immutable=1", uri=True)
         out = collections.Counter()
@@ -325,6 +330,10 @@ class Data:
         where, name = c["where"], c["name"]
         if where == "asked":
             return self.asked(area, name)
+        if where == "stored":                                       # a layer of stored_layers.csv, by its key: its manifest line
+            ln, r = self.man.get(name, {}).get(area), next((r for rs in self.reg.values() for r in rs if r["key"] == name), None)
+            u = line_units(ln, is_kind(r), None)[""] if ln is not None and r is not None else Unit("not")
+            return (u.n, u.day) if u.state in ("read", "empty") else (0, "")
         if where == "catalogue":                                    # a reader's own list of what it asked: "file#slug"
             p, slug = name.split("#")
             r = self._table(f"{self.root}/data/raw/{area}/_shared/{p}", catalogue)[0].get(slug) or {}
@@ -864,7 +873,8 @@ def from_copies(d, row, maps):
         have = {a: n for a, (n, day) in got.items() if day}
         what = (f"'{c['name'].replace('data/raw/{map}/', '')}'" + (f" ({c['only'].replace('=', ' ')})" if c["only"] else "")
                 + {"copy": " in netfetch.py's kept copies", "file": "", "catalogue": "", "evidence": " in context/fish_evidence.gpkg", "drive": " in benthic.py's files on the drive",
-                   "gbif": " in the GBIF boxes on the drive", "lidar": " (reaches whose bed was measured on its tiles)", "asked": " (its server's kept answer)"}.get(c["where"], f" in context/stock_{c['where']}"))
+                   "gbif": " in the GBIF boxes on the drive", "lidar": " (reaches whose bed was measured on its tiles)", "asked": " (its server's kept answer)",
+                   "stored": " in stored_manifest.csv"}.get(c["where"], f" in context/stock_{c['where']}"))
         if have:
             ns = sorted(set(have.values()))
             each = f"{ns[0]:,} on each" if len(ns) == 1 and len(have) > 1 else ", ".join(f"{a} {n:,}" for a, n in have.items())
