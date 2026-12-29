@@ -9,7 +9,7 @@
 // (units.py). The reaches carry q (cfs) and le (m) from 06_map.py (streamspecs.py), and their order (o), drainage (a,
 // km²) and gradient (gr, %) as before. The velocity is worked out here, as NHDPlus does (EROM, Jobson 1996), at the
 // mean annual flow from the reach's own flow, drainage and slope: streamspecs.velocity(). The flow and the velocity are
-// estimates ("about"), or a gauge measured the flow (qs "g": "2,320 cfs mean (gauge)") or a dam sets it and the map has no
+// estimates ("about"), or a gauge measured the flow (qs "g": "2,320 cfs mean (measured)": measured.py's words) or a dam sets it and the map has no
 // figure (qs "d"; both: cardflow.py); a reach with no flow figure shows neither, a reach lying in a lake no velocity, and a reach the
 // DEM reads flat (a gradient under 0.05 %, shown 0.0) its velocity as "under" what it would be at 0.05 %.
 //
@@ -52,7 +52,7 @@ window.streamSpecs = (function () {
     if (has(p.q) && +p.q >= 0.01) {
       const v = inLake(p) || !has(p.a) ? null : vel(+p.q, +p.a, flat ? FLAT : +p.gr);
       const g = p.qs === "g";                                // a gauge's mean; the velocity stays an estimate
-      out.push((g ? "" : "about ") + `${cfs(+p.q)}${NB}cfs mean` + (g ? " (gauge)" : "") +
+      out.push((g ? "" : "about ") + `${cfs(+p.q)}${NB}cfs mean` + (g ? " (measured)" : "") +
                (v === null ? "" : (flat ? ", under " : g ? ", about " : ", ") + fps(v)));
     } else out.push(has(p.q) ? `under 0.01${NB}cfs mean` : p.qs === "d" ? "flow set by a dam upstream" : "no flow estimate");     // (06_map.py rounds to 0.01)
     if (has(p.gr)) out.push(flat ? `slope under ${FLAT}%` : `slope ${(+p.gr).toFixed(1)}%`);
@@ -63,7 +63,7 @@ window.streamSpecs = (function () {
     return out.join(" · ");
   }
   const HOW = "Mean annual flow: NHDPlus's gauge-adjusted mean (1971–2000) of the creek's NHDPlus line, or of the first one " +
-    "below it, scaled to this reach's drainage; \"(gauge)\": measured by the gauge on this creek since 2011. Velocity: at that flow, by NHDPlus's own formula (Jobson 1996), from the " +
+    "below it, scaled to this reach's drainage; \"(measured)\": by the gauge on this creek since 2011. Velocity: at that flow, by NHDPlus's own formula (Jobson 1996), from the " +
     "flow, drainage and slope. Slope and lower-end elevation: the 10 m elevation model along the reach.";
   // the popup row; opts.like false: no "Similar streams" button (a page without the highlight: 14_portable.py)
   function row(p, opts) {

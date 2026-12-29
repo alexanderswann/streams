@@ -748,12 +748,15 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     }
     const best = calr ? (($(".calh", calr) || {}).textContent || "").replace(/^Best time\s*/, "") : "";
     const route = $("tr.rtr", tbl);
+    // whether the flow, the water temperature and the fish were measured on this creek or estimated (measured.py): the
+    // reach's own words, else what most reaches say
+    const known = k => esc(p[k] ?? (((O.D || {}).lbl || {}).known || {})[k] ?? "");
     const secs = [...(useS ? [stock, why] : [why, stock]),
       sec("Best time", esc(best), [calr]),
       sec("Getting there", "", [accRow, route]),
-      sec("Water", "", [$("tr.spr", tbl), rowOf(tbl, "Summer flow") || rowOf(tbl, "NHD flow"), rowOf(tbl, "Sun"),
+      sec("Water", known("hw"), [$("tr.spr", tbl), rowOf(tbl, "Summer flow") || rowOf(tbl, "NHD flow"), rowOf(tbl, "Sun"),
                      rowOf(tbl, "Bedrock"), rowOf(tbl, "Drains"), rowOf(tbl, "Soil")]),     // 11f_bedrock.py: the rock, and its limestone share
-      sec("Trout", "", [rowOf(tbl, "Trout"), rowOf(tbl, "Species"),
+      sec("Trout", known("hf"), [rowOf(tbl, "Trout"), rowOf(tbl, "Species"),
                      rowOf(tbl, "Fish barrier downstream")])];      // 11g_barriers.py: the agencies' inventories
     if (fsr) fsr.remove();
     if (ssr) ssr.remove();
