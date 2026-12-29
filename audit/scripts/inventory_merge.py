@@ -13,8 +13,8 @@ with its reason (the row stays as it was):
   read         read_by_pipeline yes (installed) or in-progress (in a patch): the reader's name goes in `evidence`
   needs_user   `evidence` holds the exact URL, what to fill in or click, what to ask for (layer, years, area), the folder
                under /Users/mac/fishing-inbox/user-fetched/ where the file goes, and what it adds to the maps
-  catalogued   only where NO map covers the row (a state or area no map has yet; read when one does), or a GAP row: no
-               source exists, and `evidence` starts "no published source found:" then the places checked, URLs and dates
+  catalogued   only where NO map covers the row (a state or area no map has yet; read when one does), where the source has
+               nothing on any map its state reaches (places.csv, or the counts on the row), or a GAP row: no source exists, and `evidence` starts "no published source found:" then the places checked, URLs and dates
   duplicate    `evidence` says what was compared, and the numbers (counts, areas, dates, miles)
   superseded   the same
   open         reopens the row (a blank status changes nothing)
@@ -220,7 +220,7 @@ def check(row, rec, new_status, new_read, new_kind, evidence, idx):
         probe = dict(row, kind=new_kind or row["kind"])
         probe["_states"], probe["_maps"] = cm._covers(probe, set(cm.NAMES))
         maps = cm.covering_maps(probe, idx)
-        if maps:
+        if maps and not cm.nothing_there(dict(probe, evidence=ev), maps, cm.read_places(), list(cm.NAMES), cm.outlines(cm.NAMES)):
             return "catalogued is only for rows no map covers; covered by " + " ".join(sorted(maps))
     return ""
 
@@ -272,6 +272,7 @@ def merge(inv_path, files, rejects_path, dry, sweep=False):
     swept = collections.Counter()
     if sweep:
         names = set(cm.NAMES)
+        places, outl = cm.read_places(), cm.outlines(cm.NAMES)
         for row in rows:
             if row["status"] not in ("open", "catalogued") or cm.is_gap(row["evidence"]):
                 continue
@@ -282,7 +283,7 @@ def merge(inv_path, files, rejects_path, dry, sweep=False):
                 row["status"] = "catalogued"
                 row["evidence"] = row["evidence"] or f"no map covers {row['state']} {row['kind']} yet; read when one does ({today})"
                 swept["open -> catalogued"] += 1
-            elif maps and row["status"] == "catalogued":
+            elif maps and row["status"] == "catalogued" and not cm.nothing_there(probe, maps, places, list(cm.NAMES), outl):
                 row["status"] = "open"
                 row["evidence"] = ""
                 swept["catalogued -> open"] += 1

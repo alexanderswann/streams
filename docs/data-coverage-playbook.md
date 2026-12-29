@@ -120,11 +120,11 @@ Each product found becomes one row in `data/agency_inventory.csv`:
 | holds | dates, counts, species (all / salmonids only / non-salmonids only), geometry, years covered, licence |
 | covers | for a US or multi-state row: "all", state codes, or map names; empty = the row's own state, whole |
 | automatable | yes, partial (parsing, name matching), no (request, login, app-only), blocked |
-| read_by_pipeline | yes (the newest full product), partial (older, a subset, a fallback), no, in-progress |
-| status | read; open (not read: a gap); needs_user; catalogued (a state or area no map covers yet); duplicate or superseded, with evidence. The section "No skips" below is the rule; "none published", "terms forbid", "blocked" and "user skipped" are the old words and settle nothing on a row a map covers |
+| read_by_pipeline | yes (the newest full product, and a score, a card or a check uses it), partial (older, a subset, a fallback), no, in-progress (read and only kept, or in a patch) |
+| status | read; open (not read: a gap); needs_user; catalogued (a state or area no map covers yet, or shown to have nothing on any map); duplicate or superseded, with evidence; none found (looked for in the places the row names: a record of a search, which can't say that nobody publishes it). The section "No skips" below is the rule; "none published", "terms forbid", "blocked" and "user skipped" are the old words and settle nothing on a row a map covers |
 | evidence | duplicate / superseded: what was compared, and the numbers (counts, miles, areas, dates); needs_user: the exact URL, what to fill in or click, what to ask for, the inbox folder, what it adds; read: the reader |
 | gap_size | what reading it would change: miles, reaches, sites, waters, maps |
-| maps | the maps it touches |
+| maps | the maps it has something on, as our readers or the server count it ("(its box)": counted in the box round the map only); "none" with the reason; "not counted (its state or area reaches ...)" where nobody has looked; "(as ID)" on a copy |
 | effort | S (one service or file with coordinates), M (joins, parsing, name matching), L (PDFs, requests, new processing) |
 | owner | the session that owns the row's kind (`OWNER_OF` in `coverage_matrix.py`); it hands back statuses, never edits the CSV |
 | checked | what was verified and how; for read_by_pipeline yes/partial the script:line that reads it |
@@ -138,8 +138,9 @@ The human-readable summary is `docs/agency-data-inventory.md`.
   is not read in full and is not settled by an allowed status (needs_user with its request on the row; duplicate or
   superseded with evidence), or when no product covers it at all; so one read product can't hide an unread newer or
   fuller one beside it (parcels keep parcelsrc's "download only"). Edge states gate only for the water kinds.
-  **Every row a map covers is also judged on its own** and counted per owner (read, needs_user, reasoned, in a patch,
-  open, not allowed, no evidence, no request): any row not read or settled fails. Tables: `coverage_matrix.csv` (one
+  **Every row a map covers is also judged on its own** and counted per owner (read, stored, needs_user, reasoned, in a patch,
+  open, not allowed, no evidence, no request): any row not read or settled fails. "stored" is read and kept but used by no
+  score, card or check: not done, counted apart, and no reason to stop a build. Tables: `coverage_matrix.csv` (one
   row per cell), `coverage_rows.csv` (the failing rows, with owner and maps) and `coverage_matrix.md` (the grid, the
   open rows per owner, the failing cells). `COVERAGE_GATE=report` prints the same tables without failing the run (for
   runs before the one upgrade lands).
@@ -147,6 +148,16 @@ The human-readable summary is `docs/agency-data-inventory.md`.
   back `id,status,read_by_pipeline,kind,evidence,by` CSVs; the merge applies only the allowed statuses, rejects the rest
   with the reason (rejects go back to the owner), moves a row's owner with its kind, and `--sweep` makes every open row
   no map covers `catalogued` (and re-opens a catalogued row a map now covers: run it whenever the maps change).
+- **What a row says is held against our own files (2026-12-29)** (`audit/scripts/inventory_claims.py`, in `run_all.sh`).
+  An outside audit found 230 wrong claims in samples of the list; each was one of a kind that can be looked for in every
+  row: "no map" beside a count on a map, "read" for what only lies in the store, a source with nothing on any map, a
+  false 0, a pointer to a row's place in the list or to another copy, two rows for one address, "waiting for the user"
+  when only our own network was down, another state's code. The proof is what we have: the row's words, the readers'
+  records, the code that names the address, the maps' outlines. It fails on any row it can prove wrong; `--list DIR`
+  writes them, `--fix` puts them right and keeps the old words. After new reading, in this order: `inventory_settle.py`,
+  `inventory_merge.py`, `inventory_places.py` (which map has how much of each row: `audit/inventory/places.csv`),
+  `inventory_claims.py --fix`. A reader that only stores is on its `KEEPERS` list; `tests/test_inventory_claims.py` fails
+  the day a scoring, drawing or checking step opens what it keeps. The 230 one by one: `audit/inventory/claims_20261229.csv`.
 - **A name is not a place:** a report's water is placed in the town or county the report gives and, where the state maps
   its sections, on the section; two creeks of one name there are not told apart, so neither gets the record, and the
   log and `stocking_recall.py` name it (`troutdata._dated`, `_section_of`, `_one_creek`; `tests/test_dated_same_name.py`).
@@ -394,7 +405,7 @@ Never solve a CAPTCHA, sign up, or send a request yourself.
 "No map value" is never a reason. Every source is read and stored along the reaches and lakes;
 the map shows only what has a use, the rest is kept for later (as with all fish species).
 Allowed statuses: read; needs_user (CAPTCHA, form, request, key, order); catalogued (state or area
-no map covers yet, read when one does); duplicate or superseded ONLY with evidence on the row
+no map covers yet, read when one does; or shown to have nothing on any map); none found (a search); duplicate or superseded ONLY with evidence on the row
 (what was compared, and the numbers). PDF-only is read (tables extracted). The inventory merge
 rejects any other status.
 
