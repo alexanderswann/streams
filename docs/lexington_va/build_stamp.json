@@ -26,13 +26,13 @@
     "scripts/sources.py": "917591e0f3cc0f604adb32608e26515408958f81",
     "scripts/weblib.py": "fe2f80507dc0f9aede93f8dbed00106013522286"
    },
-   "commit": "8656e462fd001c8d72713fae89632ff55e6ed302",
+   "commit": "836ad404bc134525a808b134587bdfc980db475f",
    "edited_during": [],
-   "ended": 1798454792.8617947,
-   "ended_at": "2026-12-28 02:46:32",
-   "pid": 3151032,
-   "started": 1798454788.4752924,
-   "started_at": "2026-12-28 02:46:28",
+   "ended": 1798528949.0541105,
+   "ended_at": "2026-12-28 23:22:29",
+   "pid": 430834,
+   "started": 1798528944.3588836,
+   "started_at": "2026-12-28 23:22:24",
    "status": "ended",
    "step": "00_area",
    "uncommitted": [],
@@ -12684,7 +12684,7 @@
     "scripts/flowpath.py": "ed624713c5e1a3442baacaa5541eda847b5e9e4d",
     "scripts/lakelidar.py": "4536dc0418e4dbea158b9868ac8bc55a78067962",
     "scripts/lidarshare.py": "500e0e94c1d417111173b08982a03ce65dddc263",
-    "scripts/lidarstore.py": "4441be9898394f0d7a4a6033cba5a40f1f2fbb89",
+    "scripts/lidarstore.py": "60ea26678ef6d268e449112b564bc3fb06a75ea1",
     "scripts/map3d.html": "514ff25887bfec58853834838e8e0ea8bf9f2785",
     "scripts/map_calendar.js": "fe57e0983f126abcb0c571b888328a64e5a4116a",
     "scripts/map_coverage.js": "44892256213645f256407352a87f06a1ea77e41f",
@@ -12700,31 +12700,31 @@
     "scripts/userfiles.py": "c3cc7202719aec80c45ce636107c1c6e672aa530",
     "scripts/weblib.py": "fe2f80507dc0f9aede93f8dbed00106013522286"
    },
-   "commit": "8656e462fd001c8d72713fae89632ff55e6ed302",
+   "commit": "836ad404bc134525a808b134587bdfc980db475f",
    "edited_during": [],
-   "ended": 1798463005.090534,
-   "ended_at": "2026-12-28 05:03:25",
-   "pid": 3155737,
-   "started": 1798460271.5834754,
-   "started_at": "2026-12-28 04:17:51",
+   "ended": 1798529478.431896,
+   "ended_at": "2026-12-28 23:31:18",
+   "pid": 432584,
+   "started": 1798529416.277694,
+   "started_at": "2026-12-28 23:30:16",
    "status": "ended",
    "step": "05f_falls",
    "uncommitted": [],
    "wrote": {
     "falls_checked.csv": [
-     1798463005084568314,
+     1798529478413929112,
      217301
     ],
     "falls_finds.gpkg": [
-     1798463005056571334,
+     1798529478393929305,
      532480
     ],
     "falls_known_lidar.csv": [
-     1798463005036573492,
+     1798529478377929455,
      19276
     ],
     "lidar_share.json": [
-     1798462973899259979,
+     1798529442994267421,
      232
     ]
    }
@@ -12738,10 +12738,10 @@
     "scripts/05b_flow.py": "ff85a4ff3fa4ab7b22935b37c0d431b65fb34d30",
     "scripts/05c_drainages.py": "bd5bdd8c1b0e044ff65ce19496f1ae2b80f2e360",
     "scripts/05d_lakes.py": "a9ef91cfb1447d4463931c7781fda5c99cac84d1",
-    "scripts/06_map.py": "553826babe499d5501e29085b204b543d9e5370a",
+    "scripts/06_map.py": "bf5fda530e60b64b4fa140fe37d4246e44ea50c7",
     "scripts/08_hike.py": "ba87c79e41c11de31d7d4825cbf6fcc1327f5dad",
     "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
-    "scripts/11_context.py": "da5e3b8f073707c785d2aaa07d0226172132c9f7",
+    "scripts/11_context.py": "4cb1b0ddde7157afbc6b966014a503c4e59b1740",
     "scripts/accesspoints.py": "def21386e7cf16691a7679bc71e018cbbf6e0428",
     "scripts/accesstable.py": "811fb424590d02dcdc892efbf1f85d821f4477f5",
     "scripts/add12.py": "ac533bb1522965a6b0fec1914fd8e7cbd3baf577",
@@ -12804,7 +12804,7 @@
     "scripts/map_shell.js": "5aa8aada85899151f1b37a9bc43268204618cc6e",
     "scripts/map_specs.js": "72c9f1f5e31f18a0ba4cb3da74ed8532029c587b",
     "scripts/map_style.css": "3b21c70dfc85b609c84ab6dfe41f5a4159c3d00c",
-    "scripts/maplakes.py": "e24beb379ac8fd1dc03db1508153df5a9d12bf71",
+    "scripts/maplakes.py": "e2ec0c9c6a20bc05132fbbc93508e78f31965660",
     "scripts/mapsearch.py": "666b22b75960a92df33760fd6504cf7d1840daac",
     "scripts/netfetch.py": "5d1b80cc688c8a47b631121307164591b063a251",
     "scripts/nfhpfish.py": "99fcb5cbe21fd839a49160732cd46c2fadce1f09",
@@ -12822,7 +12822,7 @@
     "scripts/rights.py": "afcce030187c41f500e4672324a523d39ffc13a0",
     "scripts/rights_sources.csv": "4e6ded35c8a2331ce56c79ec1aaabb9c2c8a84b7",
     "scripts/roadclosures.py": "ffaadfda2f2cd58c7cf970a926c7ec378afb90d7",
-    "scripts/scoring.py": "dd42a61cdacbe59513b9c473796dae41565f720d",
+    "scripts/scoring.py": "846753b7b2ace06271bf14406c15dbc0564187ca",
     "scripts/soils.py": "799faf4e13d0f4fa0d872274e2e23388e0c68fa2",
     "scripts/sources.py": "917591e0f3cc0f604adb32608e26515408958f81",
     "scripts/spkreports.py": "f1ba2897f143f73000b3225355169495426965c8",
@@ -12832,7 +12832,7 @@
     "scripts/stored_sets.csv": "dc1a1d9d44df45868e84f1be6f1ec56430a80c76",
     "scripts/storedsets.py": "4b5cf9fac776fc1c1d380b906409aaa03751fa7b",
     "scripts/streamspecs.py": "b497bf3d7c88b6b4091f3ab0a39f8883e390a81a",
-    "scripts/surveyfiles.py": "055671545ed2f001989d6e30987b49c04c704d36",
+    "scripts/surveyfiles.py": "21164a5079453f57272228aff828345af1fd723a",
     "scripts/table_sources.csv": "51073510feb400bbb9e4ff27f71248009c729637",
     "scripts/tables.py": "94adecd6e22e72e96756f0515d44bd11282cbe35",
     "scripts/tailwaters.py": "0f27c01f0ddc501696f6cf72b5ce4ec182d4874f",
@@ -12841,11 +12841,12 @@
     "scripts/tiles.py": "40b9ba1c864f4d3f0068b9dbec9554ebd3aa3a62",
     "scripts/trailrules.py": "9713e0c8d41096c6523132d1f7596105e405321a",
     "scripts/troutcal.py": "20be95d91abea493b2e2261500ff077a7bdcd23c",
-    "scripts/troutdata.py": "cd8632a0e44057c5042a24774c1e25ba3c100408",
+    "scripts/troutdata.py": "6b1e3ddf255674270a2ad51280d5657592b4d1f0",
     "scripts/troutspecies.py": "edac348bc4fd1ae4bb63be9804feb80d20dc764b",
     "scripts/units.py": "457d91b748911ac1641330db9f64539d2e8e7af5",
     "scripts/userfiles.py": "c3cc7202719aec80c45ce636107c1c6e672aa530",
     "scripts/uwfish.py": "bf4e0aa33ff36257dfb0b25c348f7c3420fe2f69",
+    "scripts/waternames.py": "5624c8718df4b9bc20bfd43cd1d1ec072e28aac3",
     "scripts/watertemp.py": "7f8330340afab945960fabca10d22575695f9bec",
     "scripts/weblib.py": "fe2f80507dc0f9aede93f8dbed00106013522286",
     "scripts/wgfdstock.py": "80a4d4ab77193b66faa1cba3db4e5de5dd85a2ff",
@@ -12853,91 +12854,91 @@
     "scripts/wqprows.py": "2c64eb477935b69334822eb00a456d9cd9a103fd",
     "scripts/xlsxtable.py": "7d30b6399bd49449eff458578567177bb1a49e98"
    },
-   "commit": "8656e462fd001c8d72713fae89632ff55e6ed302",
+   "commit": "482bc995dfb674c6613b60167c00e6b38639ee4e",
    "edited_during": [],
-   "ended": 1798464762.628505,
-   "ended_at": "2026-12-28 05:32:42",
-   "pid": 3158401,
-   "started": 1798463816.2276688,
-   "started_at": "2026-12-28 05:16:56",
+   "ended": 1798537752.9757483,
+   "ended_at": "2026-12-29 01:49:12",
+   "pid": 459797,
+   "started": 1798536811.9697232,
+   "started_at": "2026-12-29 01:33:31",
    "status": "ended",
    "step": "06_map",
    "uncommitted": [],
    "wrote": {
     "detail.pmtiles": [
-     1798464648779705753,
-     11883185
+     1798537639131006150,
+     11800387
     ],
     "index.js": [
-     1798464649170004692,
-     3478810
+     1798537639487002164,
+     3468519
     ],
     "lakes.csv": [
-     1798464442537459649,
+     1798537434565342869,
      1541842
     ],
     "lakes.gpx": [
-     1798464442680785326,
+     1798537434713341321,
      1110805
     ],
     "land.pmtiles": [
-     1798464704641881184,
+     1798537694558384678,
      21279410
     ],
     "land_core.js": [
-     1798464704665881863,
+     1798537694582384406,
      140186
     ],
     "map.pmtiles": [
-     1798464646721315247,
-     70125481
+     1798537637099028894,
+     69622557
     ],
     "map3d_core.js": [
-     1798464761693974449,
-     1315902
+     1798537752033726794,
+     1284476
     ],
     "map3d_data.js": [
-     1798464459111849403,
-     197502620
+     1798537450281169897,
+     196842115
     ],
     "map3d_layers.js": [
-     1798464459851030642,
-     40415935
+     1798537451001161914,
+     39203804
     ],
     "names.js": [
-     1798464652692248891,
+     1798537642934963571,
      720374
     ],
     "overview.json": [
-     1798464455421859384,
+     1798537446709209519,
      5513705
     ],
     "relief.pmtiles": [
-     1798464761630716736,
+     1798537751989727291,
      16882572
     ],
     "routes_data.js": [
-     1798464456935936927,
+     1798537448193193056,
      3358484
     ],
     "stocked_scores.csv": [
-     1798464342147588927,
-     669277
+     1798537333746493445,
+     312075
     ],
     "stream_reaches_ranked.csv": [
-     1798463994801239878,
-     37569928
+     1798536994146371852,
+     37281550
     ],
     "streams_drawn.gpkg": [
-     1798463970910291304,
+     1798536970250646874,
      95916032
     ],
     "waterfall_candidates.csv": [
-     1798463992902563556,
-     1154135
+     1798536992358392413,
+     1156137
     ],
     "waterfall_candidates.gpx": [
-     1798463994849025013,
+     1798536994194371330,
      270695
     ]
    }
@@ -12969,23 +12970,23 @@
     "scripts/weblib.py": "fe2f80507dc0f9aede93f8dbed00106013522286",
     "scripts/wqprows.py": "2c64eb477935b69334822eb00a456d9cd9a103fd"
    },
-   "commit": "8656e462fd001c8d72713fae89632ff55e6ed302",
+   "commit": "482bc995dfb674c6613b60167c00e6b38639ee4e",
    "edited_during": [],
-   "ended": 1798464937.409135,
-   "ended_at": "2026-12-28 05:35:37",
-   "pid": 3159233,
-   "started": 1798464937.1288967,
-   "started_at": "2026-12-28 05:35:37",
+   "ended": 1798537927.630874,
+   "ended_at": "2026-12-29 01:52:07",
+   "pid": 461793,
+   "started": 1798537927.3401785,
+   "started_at": "2026-12-29 01:52:07",
    "status": "ended",
    "step": "06p_pages",
    "uncommitted": [],
    "wrote": {
     "stream_map.html": [
-     1798464937403716399,
+     1798537927627740416,
      490795
     ],
     "stream_map_3d.html": [
-     1798464937403716399,
+     1798537927619740511,
      490757
     ]
    }
@@ -15297,7 +15298,7 @@
     "scripts/05d_lakes.py": "a9ef91cfb1447d4463931c7781fda5c99cac84d1",
     "scripts/08_hike.py": "ba87c79e41c11de31d7d4825cbf6fcc1327f5dad",
     "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
-    "scripts/11_context.py": "da5e3b8f073707c785d2aaa07d0226172132c9f7",
+    "scripts/11_context.py": "999fc0eb05a28928efcd0dfc8cfa41a2619a5f27",
     "scripts/accesspoints.py": "def21386e7cf16691a7679bc71e018cbbf6e0428",
     "scripts/accesstable.py": "811fb424590d02dcdc892efbf1f85d821f4477f5",
     "scripts/add12.py": "ac533bb1522965a6b0fec1914fd8e7cbd3baf577",
@@ -15367,18 +15368,19 @@
     "scripts/stocked.py": "0818967176e2759cd9a0fd49ae63a17615071cd4",
     "scripts/stored_sets.csv": "dc1a1d9d44df45868e84f1be6f1ec56430a80c76",
     "scripts/storedsets.py": "4b5cf9fac776fc1c1d380b906409aaa03751fa7b",
-    "scripts/surveyfiles.py": "055671545ed2f001989d6e30987b49c04c704d36",
+    "scripts/surveyfiles.py": "21164a5079453f57272228aff828345af1fd723a",
     "scripts/table_sources.csv": "51073510feb400bbb9e4ff27f71248009c729637",
     "scripts/tables.py": "94adecd6e22e72e96756f0515d44bd11282cbe35",
     "scripts/tailwaters.py": "0f27c01f0ddc501696f6cf72b5ce4ec182d4874f",
     "scripts/tempsites.py": "61fab45d304dc7ed26cdd2958e2edc0eee097ab9",
     "scripts/trailrules.py": "9713e0c8d41096c6523132d1f7596105e405321a",
     "scripts/troutcal.py": "20be95d91abea493b2e2261500ff077a7bdcd23c",
-    "scripts/troutdata.py": "cd8632a0e44057c5042a24774c1e25ba3c100408",
+    "scripts/troutdata.py": "6b1e3ddf255674270a2ad51280d5657592b4d1f0",
     "scripts/troutspecies.py": "edac348bc4fd1ae4bb63be9804feb80d20dc764b",
     "scripts/units.py": "457d91b748911ac1641330db9f64539d2e8e7af5",
     "scripts/userfiles.py": "c3cc7202719aec80c45ce636107c1c6e672aa530",
     "scripts/uwfish.py": "bf4e0aa33ff36257dfb0b25c348f7c3420fe2f69",
+    "scripts/waternames.py": "5624c8718df4b9bc20bfd43cd1d1ec072e28aac3",
     "scripts/watertemp.py": "7f8330340afab945960fabca10d22575695f9bec",
     "scripts/weblib.py": "fe2f80507dc0f9aede93f8dbed00106013522286",
     "scripts/wgfdstock.py": "80a4d4ab77193b66faa1cba3db4e5de5dd85a2ff",
@@ -15386,256 +15388,256 @@
     "scripts/wqprows.py": "2c64eb477935b69334822eb00a456d9cd9a103fd",
     "scripts/xlsxtable.py": "7d30b6399bd49449eff458578567177bb1a49e98"
    },
-   "commit": "8656e462fd001c8d72713fae89632ff55e6ed302",
+   "commit": "836ad404bc134525a808b134587bdfc980db475f",
    "edited_during": [],
-   "ended": 1798459363.8334262,
-   "ended_at": "2026-12-28 04:02:43",
-   "pid": 3153970,
-   "started": 1798457768.4228916,
-   "started_at": "2026-12-28 03:36:08",
+   "ended": 1798523106.5789857,
+   "ended_at": "2026-12-28 21:45:06",
+   "pid": 414460,
+   "started": 1798521886.1102707,
+   "started_at": "2026-12-28 21:24:46",
    "status": "ended",
    "step": "11_context",
    "uncommitted": [],
    "wrote": {
     "anthony_bath/context_drops.csv": [
-     1798458872396311592,
+     1798522832350652515,
      6771
     ],
     "anthony_bath/context_streams.csv": [
-     1798458872396311592,
-     687868
+     1798522832350652515,
+     664510
     ],
     "banister/context_drops.csv": [
-     1798458151525229370,
+     1798522505794479488,
      394
     ],
     "banister/context_streams.csv": [
-     1798458151525229370,
-     93124
+     1798522505794479488,
+     84279
     ],
     "bullpasture_south_branch/context_drops.csv": [
-     1798459132135802402,
+     1798522950389265130,
      5692
     ],
     "bullpasture_south_branch/context_streams.csv": [
-     1798459132135802402,
-     908227
+     1798522950389265130,
+     868408
     ],
     "context/cpad_restricted.gpkg": [
-     1798457837882107353,
+     1798521955172934256,
      5844992
     ],
     "context/critical_habitat.gpkg": [
-     1798457900355156664,
+     1798522017152226512,
      761856
     ],
     "context/fires.gpkg": [
-     1798457790723150923,
+     1798521901941548841,
      1572864
     ],
     "context/fish_evidence.gpkg": [
-     1798458034780060512,
+     1798522245917536388,
      4718592
     ],
     "context/gauges.gpkg": [
-     1798458110605390767,
+     1798522475378828657,
      167936
     ],
     "context/missing_sources.json": [
-     1798458034427301487,
+     1798522245717538640,
      2
     ],
     "context/nid_dams.gpkg": [
-     1798457901374430179,
+     1798522018032217368,
      245760
     ],
     "context/non_fs_land.gpkg": [
-     1798457828795889008,
+     1798521945829048615,
      5996544
     ],
     "context/salmon_evidence.gpkg": [
-     1798458055692039922,
+     1798522267653281538,
      98304
     ],
     "context/springs.gpkg": [
-     1798457815840540210,
+     1798521927525269308,
      122880
     ],
     "context/stock_events.csv": [
-     1798457989854235049,
-     1909119
+     1798522199190100263,
+     2100876
     ],
     "context/stock_list.gpkg": [
-     1798457989806067989,
+     1798522199126100945,
      9682944
     ],
     "context/stock_notices.csv": [
-     1798457989902402108,
+     1798522199262099497,
      70731
     ],
     "context/stock_plans.csv": [
-     1798457989898388186,
+     1798522199258099538,
      4090010
     ],
     "context/stocked_waters.gpkg": [
-     1798457989276230341,
+     1798522198994102356,
      19050496
     ],
     "context/trout_evidence.gpkg": [
-     1798458053914492157,
+     1798522266061299646,
      2052096
     ],
     "context/wild_trout_waters.gpkg": [
-     1798457987570548125,
+     1798522197858114493,
      93638656
     ],
     "context/wilderness.gpkg": [
-     1798457815896320783,
+     1798521927573268803,
      561152
     ],
     "craig_catawba/context_drops.csv": [
-     1798458411805165654,
+     1798522657804699110,
      8943
     ],
     "craig_catawba/context_streams.csv": [
-     1798458411801151135,
-     466649
+     1798522657804699110,
+     451872
     ],
     "cranberry_williams/context_drops.csv": [
-     1798459012222012001,
+     1798522887386015738,
      17708
     ],
     "cranberry_williams/context_streams.csv": [
-     1798459012218021498,
-     619485
+     1798522887382015784,
+     588331
     ],
     "franklin_wv/context_drops.csv": [
-     1798459332566230317,
+     1798523084607696734,
      8709
     ],
     "franklin_wv/context_streams.csv": [
-     1798459332562239795,
-     497088
+     1798523084603696782,
+     476934
     ],
     "greenbrier_lewisburg/context_drops.csv": [
-     1798458624778320056,
+     1798522703824166202,
      6980
     ],
     "greenbrier_lewisburg/context_streams.csv": [
-     1798458624778320056,
-     381209
+     1798522703824166202,
+     318969
     ],
     "harrisonburg_south_fork/context_drops.csv": [
-     1798459186715475203,
+     1798522984208870491,
      12171
     ],
     "harrisonburg_south_fork/context_streams.csv": [
-     1798459186711474043,
-     624862
+     1798522984204870537,
+     594269
     ],
     "jackson_cowpasture/context_drops.csv": [
-     1798458684704074127,
+     1798522740939730383,
      10560
     ],
     "jackson_cowpasture/context_streams.csv": [
-     1798458684700085596,
-     658949
+     1798522740939730383,
+     642216
     ],
     "lexington_blue_ridge/context_drops.csv": [
-     1798458749565796150,
+     1798522777403298124,
      41219
     ],
     "lexington_blue_ridge/context_streams.csv": [
-     1798458749565796150,
-     688797
+     1798522777399298182,
+     646303
     ],
     "lynchburg_appomattox/context_drops.csv": [
-     1798458448501286472,
+     1798522680084439708,
      2071
     ],
     "lynchburg_appomattox/context_streams.csv": [
-     1798458448501286472,
-     309854
+     1798522680084439708,
+     311132
     ],
     "new_river/context_drops.csv": [
-     1798458196257942381,
+     1798522535902135796,
      5649
     ],
     "new_river/context_streams.csv": [
-     1798458196257942381,
-     406172
+     1798522535902135796,
+     399823
     ],
     "new_river_gorge/context_drops.csv": [
-     1798458358025004042,
+     1798522625169085158,
      14392
     ],
     "new_river_gorge/context_streams.csv": [
-     1798458358025004042,
-     634767
+     1798522625169085158,
+     587721
     ],
     "north_fork_shenandoah/context_drops.csv": [
-     1798459363805393945,
+     1798523106543444873,
      9042
     ],
     "north_fork_shenandoah/context_streams.csv": [
-     1798459363801393530,
-     383970
+     1798523106539444919,
+     376480
     ],
     "rapidan/context_drops.csv": [
-     1798459224175969027,
+     1798523010744572302,
      16694
     ],
     "rapidan/context_streams.csv": [
-     1798459224175969027,
-     419120
+     1798523010740572348,
+     410733
     ],
     "rivanna/context_drops.csv": [
-     1798458781102060060,
+     1798522795811085490,
      1219
     ],
     "rivanna/context_streams.csv": [
-     1798458781102060060,
+     1798522795811085490,
      230833
     ],
     "roanoke_smith_mtn/context_drops.csv": [
-     1798458244365175471,
+     1798522566517786595,
      3978
     ],
     "roanoke_smith_mtn/context_streams.csv": [
-     1798458244361164940,
-     450211
+     1798522566517786595,
+     406086
     ],
     "smith_river/context_drops.csv": [
-     1798458134743290032,
+     1798522494678605148,
      1225
     ],
     "smith_river/context_streams.csv": [
-     1798458134743290032,
-     209108
+     1798522494678605148,
+     209406
     ],
     "staunton_middle_river/context_drops.csv": [
-     1798458915460185696,
+     1798522857166365649,
      4620
     ],
     "staunton_middle_river/context_streams.csv": [
-     1798458915460185696,
-     401571
+     1798522857166365649,
+     375296
     ],
     "staunton_river/context_drops.csv": [
-     1798458265984381777,
+     1798522583453577207,
      1097
     ],
     "staunton_river/context_streams.csv": [
-     1798458265980391118,
+     1798522583453577207,
      165383
     ],
     "tygart_shavers/context_drops.csv": [
-     1798459282277540509,
+     1798523044488180663,
      7874
     ],
     "tygart_shavers/context_streams.csv": [
-     1798459282277540509,
-     378636
+     1798523044488180663,
+     369465
     ]
    }
   },
@@ -15650,7 +15652,7 @@
     "scripts/05d_lakes.py": "a9ef91cfb1447d4463931c7781fda5c99cac84d1",
     "scripts/08_hike.py": "ba87c79e41c11de31d7d4825cbf6fcc1327f5dad",
     "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
-    "scripts/11_context.py": "da5e3b8f073707c785d2aaa07d0226172132c9f7",
+    "scripts/11_context.py": "999fc0eb05a28928efcd0dfc8cfa41a2619a5f27",
     "scripts/11b_calendar.py": "c0d858b5613b30d9a83c7be86c8721abbd9c1829",
     "scripts/accesspoints.py": "def21386e7cf16691a7679bc71e018cbbf6e0428",
     "scripts/accesstable.py": "811fb424590d02dcdc892efbf1f85d821f4477f5",
@@ -15722,18 +15724,19 @@
     "scripts/stocked.py": "0818967176e2759cd9a0fd49ae63a17615071cd4",
     "scripts/stored_sets.csv": "dc1a1d9d44df45868e84f1be6f1ec56430a80c76",
     "scripts/storedsets.py": "4b5cf9fac776fc1c1d380b906409aaa03751fa7b",
-    "scripts/surveyfiles.py": "055671545ed2f001989d6e30987b49c04c704d36",
+    "scripts/surveyfiles.py": "21164a5079453f57272228aff828345af1fd723a",
     "scripts/table_sources.csv": "51073510feb400bbb9e4ff27f71248009c729637",
     "scripts/tables.py": "94adecd6e22e72e96756f0515d44bd11282cbe35",
     "scripts/tailwaters.py": "0f27c01f0ddc501696f6cf72b5ce4ec182d4874f",
     "scripts/tempsites.py": "61fab45d304dc7ed26cdd2958e2edc0eee097ab9",
     "scripts/trailrules.py": "9713e0c8d41096c6523132d1f7596105e405321a",
     "scripts/troutcal.py": "20be95d91abea493b2e2261500ff077a7bdcd23c",
-    "scripts/troutdata.py": "cd8632a0e44057c5042a24774c1e25ba3c100408",
+    "scripts/troutdata.py": "6b1e3ddf255674270a2ad51280d5657592b4d1f0",
     "scripts/troutspecies.py": "edac348bc4fd1ae4bb63be9804feb80d20dc764b",
     "scripts/units.py": "457d91b748911ac1641330db9f64539d2e8e7af5",
     "scripts/userfiles.py": "c3cc7202719aec80c45ce636107c1c6e672aa530",
     "scripts/uwfish.py": "bf4e0aa33ff36257dfb0b25c348f7c3420fe2f69",
+    "scripts/waternames.py": "5624c8718df4b9bc20bfd43cd1d1ec072e28aac3",
     "scripts/watertemp.py": "7f8330340afab945960fabca10d22575695f9bec",
     "scripts/weblib.py": "fe2f80507dc0f9aede93f8dbed00106013522286",
     "scripts/wgfdstock.py": "80a4d4ab77193b66faa1cba3db4e5de5dd85a2ff",
@@ -15741,103 +15744,103 @@
     "scripts/wqprows.py": "2c64eb477935b69334822eb00a456d9cd9a103fd",
     "scripts/xlsxtable.py": "7d30b6399bd49449eff458578567177bb1a49e98"
    },
-   "commit": "8656e462fd001c8d72713fae89632ff55e6ed302",
+   "commit": "836ad404bc134525a808b134587bdfc980db475f",
    "edited_during": [],
-   "ended": 1798460088.1668193,
-   "ended_at": "2026-12-28 04:14:48",
-   "pid": 3155538,
-   "started": 1798460009.7448068,
-   "started_at": "2026-12-28 04:13:29",
+   "ended": 1798529367.7255614,
+   "ended_at": "2026-12-28 23:29:27",
+   "pid": 431986,
+   "started": 1798529286.3218985,
+   "started_at": "2026-12-28 23:28:06",
    "status": "ended",
    "step": "11b_calendar",
    "uncommitted": [],
    "wrote": {
     "anthony_bath/calendar_streams.csv": [
-     1798460086913852116,
+     1798529366590998739,
      119608
     ],
     "banister/calendar_streams.csv": [
-     1798460086853830827,
+     1798529366526999355,
      39828
     ],
     "bullpasture_south_branch/calendar_streams.csv": [
-     1798460086933859215,
+     1798529366602998623,
      189316
     ],
     "calendar.json": [
-     1798460088161409588,
-     59171
+     1798529367722987847,
+     59169
     ],
     "craig_catawba/calendar_streams.csv": [
-     1798460086873837922,
+     1798529366558999047,
      173096
     ],
     "cranberry_williams/calendar_streams.csv": [
-     1798460086929857793,
+     1798529366598998661,
      94408
     ],
     "franklin_wv/calendar_streams.csv": [
-     1798460086949864893,
+     1798529366614998508,
      99490
     ],
     "greenbrier_lewisburg/calendar_streams.csv": [
-     1798460086881840761,
+     1798529366566998969,
      132132
     ],
     "harrisonburg_south_fork/calendar_streams.csv": [
-     1798460086937860632,
+     1798529366606998583,
      172800
     ],
     "jackson_cowpasture/calendar_streams.csv": [
-     1798460086889843600,
+     1798529366574998891,
      168202
     ],
     "lexington_blue_ridge/calendar_streams.csv": [
-     1798460086901847860,
+     1798529366578998855,
      196240
     ],
     "lynchburg_appomattox/calendar_streams.csv": [
-     1798460086877839343,
+     1798529366562999008,
      170500
     ],
     "new_river/calendar_streams.csv": [
-     1798460086857832244,
+     1798529366538999238,
      116644
     ],
     "new_river_gorge/calendar_streams.csv": [
-     1798460086869836505,
+     1798529366554999085,
      167497
     ],
     "north_fork_shenandoah/calendar_streams.csv": [
-     1798460086953866310,
+     1798529366618998470,
      98620
     ],
     "rapidan/calendar_streams.csv": [
-     1798460086941862054,
+     1798529366610998547,
      104610
     ],
     "rivanna/calendar_streams.csv": [
-     1798460086909850699,
+     1798529366586998777,
      108671
     ],
     "roanoke_smith_mtn/calendar_streams.csv": [
-     1798460086861833666,
+     1798529366546999163,
      192994
     ],
     "smith_river/calendar_streams.csv": [
-     1798460086849829406,
+     1798529366526999355,
      46045
     ],
     "staunton_middle_river/calendar_streams.csv": [
-     1798460086921854955,
+     1798529366594998700,
      150730
     ],
     "staunton_river/calendar_streams.csv": [
-     1798460086865835083,
+     1798529366546999163,
      87820
     ],
     "tygart_shavers/calendar_streams.csv": [
-     1798460086945863471,
+     1798529366610998547,
      44120
     ]
    }
@@ -15882,32 +15885,33 @@
     "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/ridb.py": "49207ac45984aae7864745713eea15dfa56446dd",
     "scripts/sources.py": "917591e0f3cc0f604adb32608e26515408958f81",
-    "scripts/surveyfiles.py": "055671545ed2f001989d6e30987b49c04c704d36",
+    "scripts/surveyfiles.py": "21164a5079453f57272228aff828345af1fd723a",
     "scripts/trailrules.py": "9713e0c8d41096c6523132d1f7596105e405321a",
     "scripts/troutcal.py": "20be95d91abea493b2e2261500ff077a7bdcd23c",
-    "scripts/troutdata.py": "cd8632a0e44057c5042a24774c1e25ba3c100408",
+    "scripts/troutdata.py": "6b1e3ddf255674270a2ad51280d5657592b4d1f0",
     "scripts/troutspecies.py": "edac348bc4fd1ae4bb63be9804feb80d20dc764b",
     "scripts/userfiles.py": "c3cc7202719aec80c45ce636107c1c6e672aa530",
     "scripts/uwfish.py": "bf4e0aa33ff36257dfb0b25c348f7c3420fe2f69",
+    "scripts/waternames.py": "5624c8718df4b9bc20bfd43cd1d1ec072e28aac3",
     "scripts/weblib.py": "fe2f80507dc0f9aede93f8dbed00106013522286",
     "scripts/wgfdstock.py": "80a4d4ab77193b66faa1cba3db4e5de5dd85a2ff",
     "scripts/wqpfish.py": "ab40b8194d4a82d036eedcc5f56a061e447a4d90",
     "scripts/wqprows.py": "2c64eb477935b69334822eb00a456d9cd9a103fd",
     "scripts/xlsxtable.py": "7d30b6399bd49449eff458578567177bb1a49e98"
    },
-   "commit": "8656e462fd001c8d72713fae89632ff55e6ed302",
+   "commit": "836ad404bc134525a808b134587bdfc980db475f",
    "edited_during": [],
-   "ended": 1798459528.1698098,
-   "ended_at": "2026-12-28 04:05:28",
-   "pid": 3155078,
-   "started": 1798459365.1601183,
-   "started_at": "2026-12-28 04:02:45",
+   "ended": 1798523266.505879,
+   "ended_at": "2026-12-28 21:47:46",
+   "pid": 418262,
+   "started": 1798523108.1005995,
+   "started_at": "2026-12-28 21:45:08",
    "status": "ended",
    "step": "11c_land",
    "uncommitted": [],
    "wrote": {
     "land_data.js": [
-     1798459528158729910,
+     1798523266493582676,
      3469607
     ]
    }
@@ -15954,32 +15958,33 @@
     "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/publicowner.py": "768c4063d043694e91140de5c153d4a2ee6c0591",
     "scripts/sources.py": "917591e0f3cc0f604adb32608e26515408958f81",
-    "scripts/surveyfiles.py": "055671545ed2f001989d6e30987b49c04c704d36",
+    "scripts/surveyfiles.py": "21164a5079453f57272228aff828345af1fd723a",
     "scripts/troutcal.py": "20be95d91abea493b2e2261500ff077a7bdcd23c",
-    "scripts/troutdata.py": "cd8632a0e44057c5042a24774c1e25ba3c100408",
+    "scripts/troutdata.py": "6b1e3ddf255674270a2ad51280d5657592b4d1f0",
     "scripts/troutspecies.py": "edac348bc4fd1ae4bb63be9804feb80d20dc764b",
     "scripts/units.py": "457d91b748911ac1641330db9f64539d2e8e7af5",
     "scripts/userfiles.py": "c3cc7202719aec80c45ce636107c1c6e672aa530",
     "scripts/uwfish.py": "bf4e0aa33ff36257dfb0b25c348f7c3420fe2f69",
+    "scripts/waternames.py": "5624c8718df4b9bc20bfd43cd1d1ec072e28aac3",
     "scripts/weblib.py": "fe2f80507dc0f9aede93f8dbed00106013522286",
     "scripts/wgfdstock.py": "80a4d4ab77193b66faa1cba3db4e5de5dd85a2ff",
     "scripts/wqpfish.py": "ab40b8194d4a82d036eedcc5f56a061e447a4d90",
     "scripts/wqprows.py": "2c64eb477935b69334822eb00a456d9cd9a103fd",
     "scripts/xlsxtable.py": "7d30b6399bd49449eff458578567177bb1a49e98"
    },
-   "commit": "8656e462fd001c8d72713fae89632ff55e6ed302",
+   "commit": "836ad404bc134525a808b134587bdfc980db475f",
    "edited_during": [],
-   "ended": 1798459634.4562168,
-   "ended_at": "2026-12-28 04:07:14",
-   "pid": 3155189,
-   "started": 1798459530.3660324,
-   "started_at": "2026-12-28 04:05:30",
+   "ended": 1798523373.0105991,
+   "ended_at": "2026-12-28 21:49:33",
+   "pid": 418565,
+   "started": 1798523268.6297014,
+   "started_at": "2026-12-28 21:47:48",
    "status": "ended",
    "step": "11d_parcels",
    "uncommitted": [],
    "wrote": {
     "parcels_data.js": [
-     1798459634419950287,
+     1798523372976329157,
      16158103
     ]
    }
@@ -16006,20 +16011,20 @@
     "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/weblib.py": "fe2f80507dc0f9aede93f8dbed00106013522286"
    },
-   "commit": "8656e462fd001c8d72713fae89632ff55e6ed302",
+   "commit": "836ad404bc134525a808b134587bdfc980db475f",
    "edited_during": [],
-   "ended": 1798460270.9604976,
-   "ended_at": "2026-12-28 04:17:50",
-   "pid": 3155617,
-   "started": 1798460088.8191266,
-   "started_at": "2026-12-28 04:14:48",
+   "ended": 1798529415.8325725,
+   "ended_at": "2026-12-28 23:30:15",
+   "pid": 432462,
+   "started": 1798529368.3182416,
+   "started_at": "2026-12-28 23:29:28",
    "status": "ended",
    "step": "11e_coverage",
    "uncommitted": [],
    "wrote": {
     "coverage_data.js": [
-     1798460270954828762,
-     2107355
+     1798529415826527308,
+     2107319
     ]
    }
   },
@@ -16047,109 +16052,109 @@
     "scripts/osmlocal.py": "99ceb693223dd8b4e6000731a3440abcd376e95d",
     "scripts/osmsource.py": "9adf62bf54c90b149a148b76719bbbb6e1b6a6bb",
     "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
-    "scripts/surveyfiles.py": "055671545ed2f001989d6e30987b49c04c704d36",
+    "scripts/surveyfiles.py": "21164a5079453f57272228aff828345af1fd723a",
     "scripts/troutspecies.py": "edac348bc4fd1ae4bb63be9804feb80d20dc764b",
     "scripts/userfiles.py": "c3cc7202719aec80c45ce636107c1c6e672aa530",
     "scripts/weblib.py": "fe2f80507dc0f9aede93f8dbed00106013522286",
     "scripts/xlsxtable.py": "7d30b6399bd49449eff458578567177bb1a49e98"
    },
-   "commit": "8656e462fd001c8d72713fae89632ff55e6ed302",
+   "commit": "836ad404bc134525a808b134587bdfc980db475f",
    "edited_during": [],
-   "ended": 1798459705.4319613,
-   "ended_at": "2026-12-28 04:08:25",
-   "pid": 3155255,
-   "started": 1798459635.3548348,
-   "started_at": "2026-12-28 04:07:15",
+   "ended": 1798523444.2538347,
+   "ended_at": "2026-12-28 21:50:44",
+   "pid": 418769,
+   "started": 1798523373.861018,
+   "started_at": "2026-12-28 21:49:33",
    "status": "ended",
    "step": "11f_bedrock",
    "uncommitted": [],
    "wrote": {
     "anthony_bath/bedrock_streams.csv": [
-     1798459705392616015,
+     1798523444219117883,
      268172
     ],
     "banister/bedrock_streams.csv": [
-     1798459705337176049,
+     1798523444155120926,
      95688
     ],
     "bedrock.gpkg": [
-     1798459639453075726,
+     1798523377640271300,
      3469312
     ],
     "bullpasture_south_branch/bedrock_streams.csv": [
-     1798459705404496007,
+     1798523444231117311,
      372131
     ],
     "craig_catawba/bedrock_streams.csv": [
-     1798459705364896033,
+     1798523444187119406,
      411282
     ],
     "cranberry_williams/bedrock_streams.csv": [
-     1798459705400536009,
+     1798523444227117504,
      168368
     ],
     "franklin_wv/bedrock_streams.csv": [
-     1798459705424295994,
+     1798523444247116553,
      238571
     ],
     "greenbrier_lewisburg/bedrock_streams.csv": [
-     1798459705372816027,
+     1798523444199118834,
      240149
     ],
     "harrisonburg_south_fork/bedrock_streams.csv": [
-     1798459705408456004,
+     1798523444235117121,
      336181
     ],
     "jackson_cowpasture/bedrock_streams.csv": [
-     1798459705376776025,
+     1798523444203118644,
      367164
     ],
     "lexington_blue_ridge/bedrock_streams.csv": [
-     1798459705384696020,
+     1798523444207118455,
      413823
     ],
     "lynchburg_appomattox/bedrock_streams.csv": [
-     1798459705368856030,
+     1798523444195119024,
      411247
     ],
     "new_river/bedrock_streams.csv": [
-     1798459705341136046,
+     1798523444159120736,
      273123
     ],
     "new_river_gorge/bedrock_streams.csv": [
-     1798459705353016038,
+     1798523444183119595,
      357768
     ],
     "north_fork_shenandoah/bedrock_streams.csv": [
-     1798459705428255992,
+     1798523444251116360,
      193469
     ],
     "rapidan/bedrock_streams.csv": [
-     1798459705412416002,
+     1798523444239116932,
      256434
     ],
     "rivanna/bedrock_streams.csv": [
-     1798459705388656017,
+     1798523444211118263,
      305386
     ],
     "roanoke_smith_mtn/bedrock_streams.csv": [
-     1798459705345096044,
+     1798523444163120546,
      401766
     ],
     "smith_river/bedrock_streams.csv": [
-     1798459705333216051,
+     1798523444151121118,
      108476
     ],
     "staunton_middle_river/bedrock_streams.csv": [
-     1798459705396576012,
+     1798523444223117693,
      313673
     ],
     "staunton_river/bedrock_streams.csv": [
-     1798459705349056041,
+     1798523444167120356,
      216697
     ],
     "tygart_shavers/bedrock_streams.csv": [
-     1798459705416375999,
+     1798523444243116742,
      85092
     ]
    }
@@ -16177,103 +16182,103 @@
     "scripts/profiles.html": "0b1bb40cc03d9b6fef11010b8eb2cc37846075fc",
     "scripts/weblib.py": "fe2f80507dc0f9aede93f8dbed00106013522286"
    },
-   "commit": "8656e462fd001c8d72713fae89632ff55e6ed302",
+   "commit": "836ad404bc134525a808b134587bdfc980db475f",
    "edited_during": [],
-   "ended": 1798459719.1011264,
-   "ended_at": "2026-12-28 04:08:39",
-   "pid": 3155317,
-   "started": 1798459706.0724385,
-   "started_at": "2026-12-28 04:08:26",
+   "ended": 1798523458.6292446,
+   "ended_at": "2026-12-28 21:50:58",
+   "pid": 418933,
+   "started": 1798523444.9078517,
+   "started_at": "2026-12-28 21:50:44",
    "status": "ended",
    "step": "11g_barriers",
    "uncommitted": [],
    "wrote": {
     "anthony_bath/barriers_streams.csv": [
-     1798459718979195921,
+     1798523458435318914,
      289373
     ],
     "banister/barriers_streams.csv": [
-     1798459718895399895,
+     1798523458295320793,
      116902
     ],
     "bullpasture_south_branch/barriers_streams.csv": [
-     1798459719003137329,
+     1798523458471318431,
      363709
     ],
     "context/barriers.gpkg": [
-     1798459719090940857,
+     1798523458619316445,
      2121728
     ],
     "craig_catawba/barriers_streams.csv": [
-     1798459718939293052,
+     1798523458355319987,
      502711
     ],
     "cranberry_williams/barriers_streams.csv": [
-     1798459718999147353,
+     1798523458463318538,
      111689
     ],
     "franklin_wv/barriers_streams.csv": [
-     1798459719027083745,
+     1798523458527317679,
      204113
     ],
     "greenbrier_lewisburg/barriers_streams.csv": [
-     1798459718947273624,
+     1798523458371319773,
      135225
     ],
     "harrisonburg_south_fork/barriers_streams.csv": [
-     1798459719011119465,
+     1798523458499318053,
      503045
     ],
     "jackson_cowpasture/barriers_streams.csv": [
-     1798459718955254199,
+     1798523458383319610,
      544148
     ],
     "lexington_blue_ridge/barriers_streams.csv": [
-     1798459718963234774,
+     1798523458415319181,
      529299
     ],
     "lynchburg_appomattox/barriers_streams.csv": [
-     1798459718943283339,
+     1798523458363319880,
      225092
     ],
     "new_river/barriers_streams.csv": [
-     1798459718903380470,
+     1798523458307320630,
      483462
     ],
     "new_river_gorge/barriers_streams.csv": [
-     1798459718927322192,
+     1798523458339320202,
      554374
     ],
     "north_fork_shenandoah/barriers_streams.csv": [
-     1798459719031074813,
+     1798523458535317572,
      176569
     ],
     "rapidan/barriers_streams.csv": [
-     1798459719019101606,
+     1798523458515317839,
      273757
     ],
     "rivanna/barriers_streams.csv": [
-     1798459718971215346,
+     1798523458427319022,
      165319
     ],
     "roanoke_smith_mtn/barriers_streams.csv": [
-     1798459718915351331,
+     1798523458319320468,
      520388
     ],
     "smith_river/barriers_streams.csv": [
-     1798459718891409610,
+     1798523458291320845,
      139391
     ],
     "staunton_middle_river/barriers_streams.csv": [
-     1798459718995157067,
+     1798523458455318645,
      385867
     ],
     "staunton_river/barriers_streams.csv": [
-     1798459718919341617,
+     1798523458327320361,
      114853
     ],
     "tygart_shavers/barriers_streams.csv": [
-     1798459719023092674,
+     1798523458519317787,
      73778
     ]
    }
@@ -16299,99 +16304,99 @@
     "scripts/soils.py": "799faf4e13d0f4fa0d872274e2e23388e0c68fa2",
     "scripts/weblib.py": "fe2f80507dc0f9aede93f8dbed00106013522286"
    },
-   "commit": "8656e462fd001c8d72713fae89632ff55e6ed302",
+   "commit": "836ad404bc134525a808b134587bdfc980db475f",
    "edited_during": [],
-   "ended": 1798459965.0015464,
-   "ended_at": "2026-12-28 04:12:45",
-   "pid": 3155356,
-   "started": 1798459719.738988,
-   "started_at": "2026-12-28 04:08:39",
+   "ended": 1798529235.5200734,
+   "ended_at": "2026-12-28 23:27:15",
+   "pid": 430859,
+   "started": 1798528949.5225139,
+   "started_at": "2026-12-28 23:22:29",
    "status": "ended",
    "step": "11g_soils",
    "uncommitted": [],
    "wrote": {
     "anthony_bath/soils_streams.csv": [
-     1798459885790473132,
+     1798529135901249634,
      318760
     ],
     "banister/soils_streams.csv": [
-     1798459729375715597,
+     1798528958854962499,
      120699
     ],
     "bullpasture_south_branch/soils_streams.csv": [
-     1798459917476991566,
+     1798529174712874572,
      436067
     ],
     "craig_catawba/soils_streams.csv": [
-     1798459806644792190,
+     1798529038566189251,
      436286
     ],
     "cranberry_williams/soils_streams.csv": [
-     1798459910639442094,
+     1798529165608959541,
      234670
     ],
     "franklin_wv/soils_streams.csv": [
-     1798459958332974610,
+     1798529226952368370,
      283729
     ],
     "greenbrier_lewisburg/soils_streams.csv": [
-     1798459831086714964,
+     1798529068085893539,
      286735
     ],
     "harrisonburg_south_fork/soils_streams.csv": [
-     1798459928222287300,
+     1798529188628744677,
      375885
     ],
     "jackson_cowpasture/soils_streams.csv": [
-     1798459841629846527,
+     1798529081241782913,
      374584
     ],
     "lexington_blue_ridge/soils_streams.csv": [
-     1798459859579596711,
+     1798529103433573782,
      455769
     ],
     "lynchburg_appomattox/soils_streams.csv": [
-     1798459822456232152,
+     1798529056490017709,
      463253
     ],
     "new_river/soils_streams.csv": [
-     1798459746569733551,
+     1798528974990807449,
      316357
     ],
     "new_river_gorge/soils_streams.csv": [
-     1798459792471077367,
+     1798529021622366142,
      412469
     ],
     "north_fork_shenandoah/soils_streams.csv": [
-     1798459964993452669,
+     1798529235516281295,
      212393
     ],
     "rapidan/soils_streams.csv": [
-     1798459947599506603,
+     1798529212760503822,
      328193
     ],
     "rivanna/soils_streams.csv": [
-     1798459876527258921,
+     1798529123749356755,
      353209
     ],
     "roanoke_smith_mtn/soils_streams.csv": [
-     1798459770026651312,
+     1798528998718583669,
      444801
     ],
     "smith_river/soils_streams.csv": [
-     1798459724888416400,
+     1798528954231008051,
      140217
     ],
     "staunton_middle_river/soils_streams.csv": [
-     1798459904660456832,
+     1798529157485039333,
      363219
     ],
     "staunton_river/soils_streams.csv": [
-     1798459781182642445,
+     1798529010254475503,
      255430
     ],
     "tygart_shavers/soils_streams.csv": [
-     1798459951385957759,
+     1798529218136452737,
      121402
     ]
    }
@@ -17237,107 +17242,107 @@
     "scripts/units.py": "457d91b748911ac1641330db9f64539d2e8e7af5",
     "scripts/weblib.py": "fe2f80507dc0f9aede93f8dbed00106013522286"
    },
-   "commit": "8656e462fd001c8d72713fae89632ff55e6ed302",
+   "commit": "482bc995dfb674c6613b60167c00e6b38639ee4e",
    "edited_during": [],
-   "ended": 1798464934.659919,
-   "ended_at": "2026-12-28 05:35:34",
-   "pid": 3159089,
-   "started": 1798464774.231788,
-   "started_at": "2026-12-28 05:32:54",
+   "ended": 1798537924.6994045,
+   "ended_at": "2026-12-29 01:52:04",
+   "pid": 461433,
+   "started": 1798537764.170877,
+   "started_at": "2026-12-29 01:49:24",
    "status": "ended",
    "step": "12_profiles",
    "uncommitted": [],
    "wrote": {
     "profiles.html": [
-     1798464934645849429,
+     1798537924687768883,
      65130
     ],
     "profiles_anthony_bath.js": [
-     1798464933570920439,
-     2276407
+     1798537923571778451,
+     2276395
     ],
     "profiles_banister.js": [
-     1798464931899541344,
+     1798537921859793306,
      995770
     ],
     "profiles_bullpasture_south_branch.js": [
-     1798464933907739809,
-     2700832
+     1798537923923775415,
+     2700825
     ],
     "profiles_craig_catawba.js": [
-     1798464932692959374,
-     3854144
+     1798537922667786268,
+     3854166
     ],
     "profiles_cranberry_williams.js": [
-     1798464933767398405,
-     1565173
+     1798537923779776658,
+     1565172
     ],
     "profiles_franklin_wv.js": [
-     1798464934352993556,
+     1798537924371771581,
      2443189
     ],
     "profiles_greenbrier_lewisburg.js": [
-     1798464932949439569,
-     2293364
+     1798537922935783939,
+     2293354
     ],
     "profiles_harrisonburg_south_fork.js": [
-     1798464934052114229,
-     2883840
+     1798537924071774145,
+     2883841
     ],
     "profiles_index.js": [
-     1798464934641837704,
+     1798537924675768985,
      2867956
     ],
     "profiles_jackson_cowpasture.js": [
-     1798464933129847454,
-     3388196
+     1798537923115782382,
+     3388217
     ],
     "profiles_lexington_blue_ridge.js": [
-     1798464933298257138,
-     3262060
+     1798537923283780934,
+     3262059
     ],
     "profiles_lynchburg_appomattox.js": [
-     1798464932833221979,
-     2686441
+     1798537922815784982,
+     2686440
     ],
     "profiles_new_river.js": [
-     1798464932031721363,
+     1798537922023791869,
      2653988
     ],
     "profiles_new_river_gorge.js": [
-     1798464932488576716,
-     2886500
+     1798537922471787973,
+     2886499
     ],
     "profiles_north_fork_shenandoah.js": [
-     1798464934465321834,
-     2042723
+     1798537924503770454,
+     2042720
     ],
     "profiles_rapidan.js": [
-     1798464934180489406,
+     1798537924195773086,
      2352950
     ],
     "profiles_rivanna.js": [
-     1798464933442608297,
+     1798537923443779554,
      2754339
     ],
     "profiles_roanoke_smith_mtn.js": [
-     1798464932232096517,
+     1798537922223790131,
      3719379
     ],
     "profiles_smith_river.js": [
-     1798464931847477250,
-     1022331
+     1798537921807793762,
+     1022332
     ],
     "profiles_staunton_middle_river.js": [
-     1798464933683193562,
-     2195918
+     1798537923691777416,
+     2195917
     ],
     "profiles_staunton_river.js": [
-     1798464932336291598,
-     2021031
+     1798537922323789259,
+     2021045
     ],
     "profiles_tygart_shavers.js": [
-     1798464934228630098,
+     1798537924243772676,
      884262
     ]
    }
@@ -17398,7 +17403,7 @@
     "scripts/05d_lakes.py": "a9ef91cfb1447d4463931c7781fda5c99cac84d1",
     "scripts/08_hike.py": "ba87c79e41c11de31d7d4825cbf6fcc1327f5dad",
     "scripts/10_sun.py": "e5e314054179e2eca929c760c13c3c83f2e4c8ac",
-    "scripts/11_context.py": "da5e3b8f073707c785d2aaa07d0226172132c9f7",
+    "scripts/11_context.py": "999fc0eb05a28928efcd0dfc8cfa41a2619a5f27",
     "scripts/accesspoints.py": "def21386e7cf16691a7679bc71e018cbbf6e0428",
     "scripts/accesstable.py": "811fb424590d02dcdc892efbf1f85d821f4477f5",
     "scripts/add12.py": "ac533bb1522965a6b0fec1914fd8e7cbd3baf577",
@@ -17468,18 +17473,19 @@
     "scripts/stocked.py": "0818967176e2759cd9a0fd49ae63a17615071cd4",
     "scripts/stored_sets.csv": "dc1a1d9d44df45868e84f1be6f1ec56430a80c76",
     "scripts/storedsets.py": "4b5cf9fac776fc1c1d380b906409aaa03751fa7b",
-    "scripts/surveyfiles.py": "055671545ed2f001989d6e30987b49c04c704d36",
+    "scripts/surveyfiles.py": "21164a5079453f57272228aff828345af1fd723a",
     "scripts/table_sources.csv": "51073510feb400bbb9e4ff27f71248009c729637",
     "scripts/tables.py": "94adecd6e22e72e96756f0515d44bd11282cbe35",
     "scripts/tailwaters.py": "0f27c01f0ddc501696f6cf72b5ce4ec182d4874f",
     "scripts/tempsites.py": "61fab45d304dc7ed26cdd2958e2edc0eee097ab9",
     "scripts/trailrules.py": "9713e0c8d41096c6523132d1f7596105e405321a",
     "scripts/troutcal.py": "20be95d91abea493b2e2261500ff077a7bdcd23c",
-    "scripts/troutdata.py": "cd8632a0e44057c5042a24774c1e25ba3c100408",
+    "scripts/troutdata.py": "6b1e3ddf255674270a2ad51280d5657592b4d1f0",
     "scripts/troutspecies.py": "edac348bc4fd1ae4bb63be9804feb80d20dc764b",
     "scripts/units.py": "457d91b748911ac1641330db9f64539d2e8e7af5",
     "scripts/userfiles.py": "c3cc7202719aec80c45ce636107c1c6e672aa530",
     "scripts/uwfish.py": "bf4e0aa33ff36257dfb0b25c348f7c3420fe2f69",
+    "scripts/waternames.py": "5624c8718df4b9bc20bfd43cd1d1ec072e28aac3",
     "scripts/watertemp.py": "7f8330340afab945960fabca10d22575695f9bec",
     "scripts/weblib.py": "fe2f80507dc0f9aede93f8dbed00106013522286",
     "scripts/wgfdstock.py": "80a4d4ab77193b66faa1cba3db4e5de5dd85a2ff",
@@ -17487,13 +17493,13 @@
     "scripts/wqprows.py": "2c64eb477935b69334822eb00a456d9cd9a103fd",
     "scripts/xlsxtable.py": "7d30b6399bd49449eff458578567177bb1a49e98"
    },
-   "commit": "8656e462fd001c8d72713fae89632ff55e6ed302",
+   "commit": "836ad404bc134525a808b134587bdfc980db475f",
    "edited_during": [],
-   "ended": 1798460008.9846375,
-   "ended_at": "2026-12-28 04:13:28",
-   "pid": 3155484,
-   "started": 1798459965.4893656,
-   "started_at": "2026-12-28 04:12:45",
+   "ended": 1798529285.532705,
+   "ended_at": "2026-12-28 23:28:05",
+   "pid": 431783,
+   "started": 1798529236.6105847,
+   "started_at": "2026-12-28 23:27:16",
    "status": "ended",
    "step": "watertemp",
    "uncommitted": [],
