@@ -398,7 +398,9 @@
 
   // ---- words ----
   const degf = c => Math.round(c * 9 / 5 + 32) + " °F", CLS = [[75, "best", "q4"], [55, "good", "q3"], [35, "fair", "q2"], [15, "poor", "q1"], [-1, "bad", "q0"]];
-  const cls = v => CLS.find(k => v >= k[0]);
+  // water that is dangerous to wade never reads "good" or "best": the word stops at "fair", the number stays
+  const wade = R => R.hi < 0.92 || (R.rise > 0.15 && R.pc > 60);
+  const cls = R => CLS.find((k, i) => R.rating >= k[0] && (i > 1 || !wade(R)));
   const clock = t => new Date(t).toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"});
   const times = r => r >= 10 ? `${Math.round(r)}×` : `${r.toFixed(1)}×`;
   const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -438,7 +440,7 @@
     else if (f >= all - m) o.push(`This creek may pass ${all} °F this afternoon, too warm to fish for trout. Take its temperature before you fish.`);
     else if (f >= stop) o.push(`Warm for brook trout: ${near}. Fish early, land them fast, or pick a colder creek.`);
     else if (R.sure.t && f >= stop - m) o.push(`This creek may pass ${stop} °F this afternoon, warm for brook trout. Take its temperature before you fish.`);
-    if (R.hi < 0.92 || (R.rise > 0.15 && R.pc > 60)) o.push(`${R.hi < 0.6 ? "Very high" : "High"} water${R.rise > 0.08 ? " and rising" : ""}: wading is dangerous.`);
+    if (wade(R)) o.push(`${R.hi < 0.6 ? "Very high" : "High"} water${R.rise > 0.08 ? " and rising" : ""}: wading is dangerous.`);
     const w = R.w, rn = w ? Math.max(w.r[R.j] || 0, w.r[R.j + 1] || 0) : 0;
     if (rn >= 1) o.push(`About ${rn.toFixed(1)} in of rain ${w.r[R.j] >= 1 ? "today" : "tomorrow"}: creeks can rise fast.`);
     return o;
@@ -505,7 +507,7 @@
     if (!L) return `<div class="td-load">Today's numbers couldn't be loaded.</div>`;
     const R = rate(id);
     if (!R) return `<div class="td-load">No rating here: this creek has no temperature estimate.</div>`;
-    const [, lab, q] = cls(R.rating), w = why(R), g = X.g[X.gi.get(R.site)], rows = [];
+    const [, lab, q] = cls(R), w = why(R), g = X.g[X.gi.get(R.site)], rows = [];
     const est = R.src === "near" ? flowFrom(R) : R.src === "here" ? `${chip("here")} <span class="cdm">${esc(g ? (LBLX().gauge_list || []).find(z => String(z[0]) === g.s)?.[1] || "" : "")}, ${asof ? "daily mean" : clock(R.mine.t)}</span>` : chip("usual", "Scored as if usual for the date");
     rows.push(["Flow", flowWords(R) + `<div>${est}</div>`]);
     rows.push(["Water", (R.tw && R.tsrc === "usual" ? `Held cool by the dam: about <b>${degf(R.T)}</b>.` : waterWords(R)) + `<div>${waterFrom(R) ? waterFrom(R) : R.tsrc === "near" ? chip("near", "Estimated from nearby thermometers") : chip(R.tsrc)}${waterFrom(R) ? "" : R.tsrc === "here" ? ` <span class="cdm">yesterday's high here, moved by the air's change</span>` : R.tsrc === "near" || R.tsrc === "air" ? ` <span class="cdm">about ${R.sq < 1 ? 4 : 3} °F off on average</span>` : ""}</div>`]);
@@ -513,8 +515,8 @@
     if (sp) rows.push(["Springs", sp]);
     const wx = wxWords(R);
     if (wx) rows.push(["Weather", wx]);
-    if (R.w && R.src !== "usual") rows.push(["Next", days().map(([k, n]) => { const F = rate(id, k), rn = F.w.r[F.j] || 0, c = cls(F.rating); if (F.w.r[F.j] == null) return "";
-      return `<div><b>${n}</b> <i class="${c[2]} td-dot"></i>${c[1]} (${Math.round(F.rating)})${inch(rn) ? ` · ${inch(rn)} rain` : ""}${F.hi < 0.92 ? ` · ${F.hi < 0.6 ? "blown out" : "high water"}` : ""}</div>`; }).join("") + `<div class="cdm">From the forecast: rough.</div>`]);
+    if (R.w && R.src !== "usual") rows.push(["Next", days().map(([k, n]) => { const F = rate(id, k), rn = F.w.r[F.j] || 0, c = cls(F); if (F.w.r[F.j] == null) return "";
+      return `<div><b>${n}</b> <i class="${c[2]} td-dot"></i>${c[1]} (${Math.round(F.rating)})${inch(rn) ? ` · ${inch(rn)} rain` : ""}${wade(F) ? ` · ${F.hi < 0.6 ? "blown out" : "high water"}` : ""}</div>`; }).join("") + `<div class="cdm">From the forecast: rough.</div>`]);
     const warn = warnings(R), small = R.src === "near" && R.sq < 5;
     return `<div class="td-h"><i class="${q}">${Math.round(R.rating)}</i><div><b>${asof ? new Date(asof + "T12:00:00Z").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric", timeZone: "UTC"}) : "Today"}: ${lab}${R.src === "usual" ? ", if its flow is about usual" : ""}</b>` +
       `${w.length ? " · " + esc(w.join(", ")) : ""}<div class="cdm">${sumWords(p, R, stocked)}</div></div></div>` +
