@@ -387,11 +387,11 @@
     turn();
     while (held && !signal.aborted) await new Promise(ok => { wake.push(ok); signal.addEventListener("abort", ok, {once: true}); });
   }
-  // a file whole, size bytes unpacked (offline.json). Broken off for a card, the rest is asked for from where it stopped, but
-  // only taken from a server that counts as we do: GitHub counts a page's bytes compressed for a browser that asks for it
-  // so. From any other the file starts over, and is not broken off again; nor is one that got nowhere since the last time
-  async function download(url, size, signal, onBytes) {
-    let parts = [], got = 0, type = "", whole = false, last = -1;
+  // Reads what ask(got, signal) fetches (from byte got of it on): broken off for a card, it goes on from where it stopped.
+  // ask gives null for an answer that is no rest of what we have: then it starts over and is not broken off again (null at
+  // the very start: null). Nor is one that got nowhere since the last time
+  async function read(signal, ask, onBytes) {
+    let parts = [], got = 0, whole = false, last = -1;
     for (;;) {
       await goOn(signal);
       const c = new AbortController(), stop = () => c.abort(), brk = () => { if (!whole) c.abort(); };
@@ -399,20 +399,20 @@
       if (signal.aborted) stop();
       cut.add(brk);
       try {
-        const r = await fetch(url, {cache: "no-store", signal: c.signal, ...(got ? {headers: {Range: `bytes=${got}-`}} : {})});
-        if (got && !(r.status === 206 && r.headers.get("content-range") === `bytes ${got}-${size - 1}/${size}`)) {
-          parts = []; got = 0; whole = true; c.abort();
+        const r = await ask(got, c.signal);
+        if (!r) {
+          c.abort();
+          if (!got) return null;
+          parts = []; got = 0; whole = true;
           continue;
         }
-        if (!r.ok) throw new Error(r.status + " for " + url.slice(ROOT.length));
-        if (!got) { type = r.headers.get("content-type") || ""; whole = whole || r.headers.get("accept-ranges") !== "bytes"; }
-        if (!r.body || !r.body.getReader) { const b = await r.blob(); onBytes(got + b.size); return [new Blob([...parts, b], {type}), type]; }
+        if (r.status !== 206 && r.headers.get("accept-ranges") !== "bytes") whole = true;
+        if (!r.body || !r.body.getReader) { const b = await r.blob(); onBytes(got + b.size); return {r, got: got + b.size, parts: [...parts, b]}; }
         const rd = r.body.getReader();
         for (;;) {
           const {done, value} = await rd.read();
-          if (done) return [new Blob(parts, {type}), type];
+          if (done) return {r, got, parts};
           parts.push(value); got += value.length; onBytes(got);
-          if (got >= size) whole = true;          // all there: nothing left to break off
         }
       } catch (e) {
         if (signal.aborted || !c.signal.aborted) throw e;      // stopped, or a real failure; else broken off for a card
@@ -421,19 +421,31 @@
       } finally { cut.delete(brk); signal.removeEventListener("abort", stop); }
     }
   }
-  // one small piece of a save (a tile of the map's own files: map_tiles.js saveView), get(signal) fetching it: broken off
-  // for a card once at most, then asked for again
-  async function piece(signal, get) {
-    await goOn(signal);
-    const c = new AbortController(), stop = () => c.abort();
-    signal.addEventListener("abort", stop);
-    if (signal.aborted) stop();
-    cut.add(stop);
-    try { return await get(c.signal); }
-    catch (e) { if (signal.aborted || !c.signal.aborted) throw e; }
-    finally { cut.delete(stop); signal.removeEventListener("abort", stop); }
-    await goOn(signal);
-    return get(signal);
+  // a file whole, size bytes unpacked (offline.json). Its rest is only taken from a server that counts as we do: GitHub
+  // counts a page's bytes compressed for a browser that asks for it so
+  async function download(url, size, signal, onBytes) {
+    let type = "";
+    const {parts} = await read(signal, async (got, sg) => {
+      if (got >= size) return new Response(new Blob([]), {status: 200, headers: {"accept-ranges": "bytes"}});     // all there already
+      const r = await fetch(url, {cache: "no-store", signal: sg, ...(got ? {headers: {Range: `bytes=${got}-`}} : {})});
+      if (got && !(r.status === 206 && r.headers.get("content-range") === `bytes ${got}-${size - 1}/${size}`)) return null;
+      if (!r.ok) throw new Error(r.status + " for " + url.slice(ROOT.length));
+      if (!got) type = r.headers.get("content-type") || "";
+      return r;
+    }, onBytes);
+    return [new Blob(parts, {type}), type];
+  }
+  // n bytes of a file, from `from` on: a piece of the map's tile files (map_tiles.js saveView). null when the server answers
+  // otherwise than asked (a whole file, another version of it): the caller then asks its own way
+  async function bytes(url, from, n, signal) {
+    let etag = null;
+    const a = await read(signal, async (got, sg) => {
+      const r = await fetch(url, {signal: sg, headers: {Range: `bytes=${from + got}-${from + n - 1}`}}), tag = r.headers.get("etag");
+      if (r.status !== 206 || !(r.headers.get("content-range") || "").startsWith(`bytes ${from + got}-${from + n - 1}/`) || (got && tag !== etag)) return null;
+      etag = tag;
+      return r;
+    }, () => {});
+    return a && a.got === n ? {data: await new Blob(a.parts).arrayBuffer(), etag: etag || undefined} : null;
   }
   async function pool(items, n, fn) {
     let i = 0;
@@ -656,7 +668,7 @@
   let job = null;
   function startJob(kind, onProgress) {
     const ctl = new AbortController();
-    job = {kind, signal: ctl.signal, cancel: () => ctl.abort(), lock: null, piece: get => piece(ctl.signal, get),
+    job = {kind, signal: ctl.signal, cancel: () => ctl.abort(), lock: null, bytes: (url, from, n) => bytes(url, from, n, ctl.signal),
            check() { if (ctl.signal.aborted) throw new DOMException("Stopped", "AbortError"); },
            progress: onProgress};
     if (navigator.wakeLock) navigator.wakeLock.request("screen").then(l => { job && (job.lock = l); }, () => {});
@@ -719,7 +731,7 @@
                     b: boxAround(lat, lon, KEEP_MI), z0: 8, z: KEEP_Z, d0: 8, dz: VIEW_DEM, data: !!window.StreamsTiles,
                     auto: kind, used: new Date().toISOString()};
     const ctl = new AbortController();
-    job = {kind: "auto", auto: true, signal: ctl.signal, cancel: () => ctl.abort(), lock: null, piece: get => piece(ctl.signal, get),
+    job = {kind: "auto", auto: true, signal: ctl.signal, cancel: () => ctl.abort(), lock: null, bytes: (url, from, n) => bytes(url, from, n, ctl.signal),
            check() { if (ctl.signal.aborted) throw new DOMException("Stopped", "AbortError"); }, progress() {}};
     panels.forEach(p => p.note("Keeping this spot for use with no connection…"));
     autoBusy = (async () => {

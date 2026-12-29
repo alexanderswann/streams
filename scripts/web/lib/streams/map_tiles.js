@@ -28,9 +28,12 @@ window.StreamsTiles = (function () {
   // and for the file's header it lost the file's creeks for that load (2026-12-02). sw.js does the same for the pages
   // it answers; this covers a page it doesn't (the first load after the publish that brings it, the kill switch).
   let Ranged = null;
-  function tileFile(url) {
+  // For a save (job, offline.js): read so that it gives way to a card, and goes on from where it stopped.
+  function tileFile(url, job) {
     if (!Ranged) Ranged = class extends pmtiles.FetchSource {
       async getBytes(offset, length, signal, etag) {
+        const r = this.job && this.job.bytes ? await this.job.bytes(this.getKey(), offset, length) : null;
+        if (r && !(etag && r.etag && r.etag !== etag)) return r;
         try { return await super.getBytes(offset, length, signal, etag); }
         catch (e) {
           if (this.mustReload || !/content-length/.test(String(e && e.message))) throw e;
@@ -39,7 +42,9 @@ window.StreamsTiles = (function () {
         }
       }
     };
-    return new pmtiles.PMTiles(new Ranged(url));
+    const src = new Ranged(url);
+    src.job = job;
+    return new pmtiles.PMTiles(src);
   }
   // ["get", k] -> ["/", ["get", k], scale] for the numbers kept whole
   function fix(e) {
@@ -225,7 +230,7 @@ window.StreamsTiles = (function () {
     const cache = await caches.open(TILES), todo = [];
     let bytes = 0, done = 0, failed = 0;
     for (const [f, z0, z1] of files()) {
-      const pm = f === "detail.pmtiles" ? DP : tileFile(base + f);
+      const pm = tileFile(base + f, job);
       const tj = await proto.tile({url: "pmtiles://" + base + f, type: "json"}, new AbortController()).catch(() => null);
       if (f !== "detail.pmtiles" && tj) await cache.put(base + f + "/tilejson", new Response(JSON.stringify(tj.data)));
       for (const c of cells(b, z0, z1)) todo.push([pm, f, ...c]);
@@ -236,7 +241,7 @@ window.StreamsTiles = (function () {
         const [pm, f, z, x, y] = todo[i++];
         job.check();
         try {
-          const get = sg => pm.getZxy(z, x, y, sg), r = await (job.piece ? job.piece(get) : get(job.signal));   // (gives way to a card)
+          const r = await pm.getZxy(z, x, y, job.signal);
           if (r && r.data) { await cache.put(`${base}${f}/${z}/${x}/${y}`, new Response(r.data)); bytes += r.data.byteLength; }
         } catch (e) { if (job.signal.aborted || (e && e.name === "QuotaExceededError")) throw e; failed++; }
         job.progress(++done, todo.length, "tiles");
