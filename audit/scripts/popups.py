@@ -39,8 +39,11 @@ def parse(p):
     m = re.search(r"NHD: (\w+)", dq)
     out["nhd_class"] = m.group(1) if m else (fl[4:] if fl.startswith("NHD ") else None)
     # cardflow.py's words are a part of their own, and no reason for the class
-    said = [x for x in dq.split(" · ") if not re.match(r"measured low flow|.*, so no flow figure is given", x)]
-    own = [x for x in dq.split(" · ") if x not in said]
+    own = [x for x in dq.split(" · ") if re.match(r"measured low flow|.*, so no flow figure is given", x)]
+    # ... nor are handflow.py's, on the flows USGS measured there by hand or at a gauge (the figure's, not the class's)
+    hand = [x for x in dq.split(" · ") if re.match(r"low flow about .*USGS", x)]
+    said = [x for x in dq.split(" · ") if x not in own and x not in hand]
+    out["low_by"] = "" if not hand else "estimated" if "(estimated" in hand[0] else "measured"
     out["flow_from"] = ("gauge" if own and own[0].startswith("measured") else "dam" if own else
                         "lake" if "for its whole watershed" in dq else "")
     m = re.search(rf"(?:low flow about|measured low flow) {NUM} cfs in a typical July–October, {NUM} cfs in a drought year", dq)

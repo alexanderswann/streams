@@ -26,6 +26,7 @@ if sys.argv[1:]:        # (a new area's entry joins common.AREAS only where a ru
 from common import AREAS, NAMES, BROOT, TABLES, ROOT, load_map
 sys.path.insert(0, f"{ROOT}/scripts")
 import troutspecies, fishspecies, spread
+import shapely
 from shapely.geometry import shape
 
 NEAR_M = 300
@@ -191,7 +192,10 @@ for a in sys.argv[1:] or list(NAMES):
     lakes = drawn_lakes(a, mdir, crs)
     j, ties = on_reach(ev, g)
     ll = ev.geometry.to_crs(4326)        # (the misses file: where a sample is, the reach it was put on, and how far the nearest drawn reach is)
-    nearest = ev.geometry.map(lambda p: round(float(g.distance(p).min()), 1))
+    # (by index: every record against every reach took over 16 minutes on lexington_va, 2026-12-29)
+    at, d = shapely.STRtree(g.geometry.values).query_nearest(ev.geometry.values, return_distance=True, all_matches=False)
+    nearest = pd.Series(np.nan, index=ev.index)
+    nearest.iloc[at[0]] = np.round(d, 1)
     # (a source: the agency, or for GBIF's and iNaturalist's records their dataset)
     gb_ = ev.kind.str.startswith("GBIF record") | ev.kind.eq("iNaturalist")
     src_ = ev.kind.str.replace(r" (survey|stocking).*$", "", regex=True).where(

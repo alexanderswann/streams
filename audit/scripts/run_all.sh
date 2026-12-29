@@ -24,7 +24,7 @@ if [[ -z ${AUDIT_BUILD_ROOT:-} ]]; then b_=${${tabs:-$maps}:h}; [[ -d $b_/data/d
 mkdir -p $AUDIT_TABLES
 failed=()
 rm -f $AUDIT_TABLES/run_all_status.json
-for s in provenance_steps streams_vs_nhd area_vs_reference flow_vs_gauges drawn_jumps popup_checks fish_score_audit falls_lakes_checks \
+for s in provenance_steps streams_vs_nhd area_vs_reference flow_vs_gauges low_vs_mean drawn_jumps popup_checks fish_score_audit falls_lakes_checks \
          watertemp_vs_sites stocking_recall fish_recall extra_tables completeness parcel_coverage golden_check lidar_currency area_settings report_tables; do
   echo "== $s $(date +%H:%M:%S)"
   if [[ $s == report_tables ]]; then $PY audit/scripts/$s.py $label > /dev/null 2>&1 || { echo "FAILED $s"; failed+=$s; }; continue; fi

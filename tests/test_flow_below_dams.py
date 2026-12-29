@@ -15,7 +15,7 @@ sys.path.insert(0, S)
 
 # ---- the card's words, as 06_map.py makes them (its functions alone: the step itself builds a map)
 src = open(f"{S}/06_map.py").read()
-WANT = {"cfs", "gauge_label", "water_word", "peers", "peers_of", "trout_why", "flow_who", "nhd_tag", "summer_flow",
+WANT = {"cfs", "gauge_label", "water_word", "peers", "peers_of", "trout_why", "flow_who", "nhd_tag", "summer_flow", "model_flow", "low_line",
         "gauge_words", "dam_words", "card_flow"}
 page = {"pd": pd, "re": re, "THIS_YEAR": 2026, "FLOW_DRIES": True, "LBL": {"flow": "TNC Natural Flows model"},
         "statehydro": types.SimpleNamespace(label=lambda b: b)}
