@@ -111,7 +111,7 @@ assert S("the park's list of brook trout water: 0.43 miles, southern Appalachian
     "list of brook trout water", ["0.43 miles", "southern Appalachian strain"])
 assert S("three-pass electrofishing; a visit before the last of 4 that year, which found none")[1] == ["a visit before the last of 4 that year, which found none"]
 for x_, want in (("U.S. Geological Survey, mark-recapture electrofishing each fall", "U.S. Geological Survey"), ("U.S. Fish and Wildlife Service, Northeast Fishery Center", None),
-                 ("National Park Service study, hook and line and electrofishing, 1994", "National Park Service study"), ("ODFW redd survey, 9-13 Sep and 7-11 Oct 2024", "ODFW redd survey")):
+                 ("National Park Service study, hook and line and electrofishing, 1994", "National Park Service"), ("ODFW redd survey, 9-13 Sep and 7-11 Oct 2024", "ODFW")):
     assert fishdocs.agency(x_) == (want or x_), fishdocs.agency(x_)
 assert fishdocs.is_list("the park's list of brook trout water: 1 mile") and not fishdocs.is_list("electrofishing of listed sites")
 for x_, want in (("Bull Trout in Oregon (Goetz, 1997)", "Bull Trout in Oregon (1997)"), ("Changes (Moore, Ridley, Larson)", "Changes"), ("A list (Lennon and Parker, 1960)", "A list (1960)"),

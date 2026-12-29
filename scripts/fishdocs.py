@@ -153,7 +153,8 @@ _CITED = rf"{_AUTHOR}(?:, {_AUTHOR})*(?:,? and [A-Z][a-z][A-Za-z'-]*)?(?: and ot
 
 def agency(text):
     """A surveyor's name without how or when it surveyed: "U.S. Geological Survey, mark-recapture electrofishing each fall"."""
-    return re.sub(r",\s(?:[^,]*\b(?:electrofish\w*|surveyed|snorkel\w*|hook and line)\b|\d).*$", "", without_authors(text))
+    text = re.sub(r",\s(?:[^,]*\b(?:electrofish\w*|surveyed|snorkel\w*|hook and line)\b|\d).*$", "", without_authors(text))
+    return re.sub(r"^distribution study, | (?:redd surveys?|study)$", "", text)
 
 
 def without_authors(text):
