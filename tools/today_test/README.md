@@ -22,7 +22,8 @@ and that gauge never speaks for another creek.
 
 ## The flow in cfs (2026-12-29, shown and never scored)
 
-A creek's usual flow for the date (`todaylive.flows`, files `data/today/<area>_flow.*`) x the ratio the sum uses, with the range that holds the real flow 8 days in 10. The usual flow is
+A creek's usual flow for the date (`todaylive.flows`, files `data/today/<area>_flow.*`) x the ratio the sum uses, with the range that held the real flow on 77 days in 100 (the card says about 3 in 4). A range over four times from end to end is shown without a middle number. A map shows cfs only where its own hidden
+gauges pass (`todaylive.cfs_ok`: at least 8 gauges, 60 of 100 late-summer days within 50 %; `tests/test_today_cfs.py`): the test's result travels in `_flow.json`. The usual flow is
 learned from 896 natural gauges and 1,150 hand-measured places (`flow_model/`, RESULTS-11 in the overview's notes); each river hidden, late-summer days within 25 % of the real flow: 44 in
 100, against 32 with the natural-flows model. Its late-summer level is half the card's own low flow (better than either alone on 1,329 hidden places), a stretch USGS measured keeps its own
 figure, and what that adds in cfs is added all year (`carry.py`). The ranges are by limestone, size, season and the neighbours' water; on Lexington's 92 hidden rivers 77 days in 100 were inside. No figure below a dam that holds back 10 days or

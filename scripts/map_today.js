@@ -268,9 +268,10 @@
     // the flow in cfs, shown and never scored: the usual x the ratio, and 8 days in 10 the real one lies in cfr (by limestone, size,
     // season and the neighbours' water; each river hidden)
     const sq = 10 ** (X.la[i] * 0.08 - 2) * 0.386102, ucfs = usualCfs(i, x), cfs = ucfs != null && src === "near" ? ucfs * 10 ** r : null;
-    const cfr = cfs != null ? X.fl.range[X.qk[i]][X.fl.sq_mi.filter(v => sq >= v).length][h >= 12 && h < 20 ? 1 : 0][wk].map(q => q * cfs) : null;
+    const fq = X.ql && X.ql[i] ? X.fl.range[X.qk[i]][X.fl.sq_mi.filter(v => sq >= v).length][h >= 12 && h < 20 ? 1 : 0] : null;
+    const cfr = cfs != null ? fq[wk].map(q => q * cfs) : null, ucfr = ucfs != null && !site && fq ? fq[1].map(q => q * ucfs) : null;
     const sure = {flow: kind && src === "near" ? X.P.sure[damp || kind !== "spring" ? kind : "ordinary"][wk].map(q => q * 10 ** r) : null, t: hs ? hs[Fq < 58 ? 0 : 1] : null};
-    return {i, k, kind, damp, from, u, sure, rating: v, day, h, z, pc, r, ratio: 10 ** r, big: 10 ** (r + lyr), rise, src, site, mine, N, w, j, held, tw, brook, T: Tw, usT, tsrc, sT, sQ, low, hi, sL, sun: sf, cfs, ucfs, cfr,
+    return {i, k, kind, damp, from, u, sure, rating: v, day, h, z, pc, r, ratio: 10 ** r, big: 10 ** (r + lyr), rise, src, site, mine, N, w, j, held, tw, brook, T: Tw, usT, tsrc, sT, sQ, low, hi, sL, sun: sf, cfs, ucfs, cfr, ucfr,
             ntu, sC, ice, sI, ox, sO, sB, dry, yr, sq};
   }
   // the season's flow over the year's typical day, and the ice, as the calendar blends its gauges
@@ -424,14 +425,22 @@
   const times = r => r >= 10 ? `${Math.round(r)}×` : `${r.toFixed(1)}×`;
   const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   const part = d => { const [, m, a] = d.split("-").map(Number); return `${a <= 10 ? "early" : a <= 20 ? "mid" : "late"}-${MON[m - 1]}`.replace(/^(early|late)-/, "$1 "); };
-  const SRC = {here: ["Measured here", "m"], near: ["Estimated from nearby gauges", "e"], usual: ["The usual for the date", "u"], air: ["Estimated from the weather", "e"]};
+  // measured or estimated, the first words of a row (measured.py's words for the card's other facts: measured here, measured on this
+  // creek, estimated from ...)
+  const SRC = {here: ["Measured on this creek", "m"], near: ["Estimated from other gauges", "e"], usual: ["Estimated: the usual for the date", "e"], air: ["Estimated from the weather", "e"], none: ["Not known", "u"]};
+  const HERE = 0.25;        // miles: a gauge or thermometer this near stands on the stretch
   const chip = (s, txt) => `<span class="td-src ${SRC[s][1]}">${txt || SRC[s][0]}</span>`;
   // the flow in words, against the creek's own usual; never "dry"
   // cfs as said: two digits at most, more would sound surer than it is
   const flo = v => v < 0.095 ? "under 0.1" : v < 9.5 ? v.toFixed(1).replace(/\.0$/, "") : v < 99.5 ? String(Math.round(v)) : (p => (Math.round(v / p) * p).toLocaleString("en-US"))(10 ** (Math.floor(l10(v)) - 1));
+  // a range over four times from end to end is said alone: a middle number would sound surer than it is
+  const wideR = q => q[1] > 4 * q[0];
+  const cfsWords = R => { const [a, b] = R.cfr, m = flo(R.cfs), u = "under 0.1";
+    if (flo(b) === u) return `<b>${u} cfs</b>`;
+    return wideR(R.cfr) || m === u ? `<b>likely ${flo(a)} to ${flo(b)} cfs</b>` : `about <b>${m} cfs</b> (likely ${flo(a)} to ${flo(b)})`; };
   function flowWords(R) {
-    if (R.src === "usual") return R.held ? "Not known. Below a dam: the dam sets its water, it can rise without warning, and no gauge on this creek says how much there is today." :
-      (L.rows.length ? "Not known: no live gauge near enough to say." : "Not known: the gauges' readings didn't come.") + (R.ucfs != null ? ` The usual for ${part(R.day)} is about ${flo(R.ucfs)} cfs${R.site ? "" : " (estimated)"}.` : "");
+    if (R.src === "usual") return R.held ? "Below a dam: the dam sets its water, it can rise without warning, and no gauge on this creek says how much there is today." :
+      (L.rows.length ? "No live gauge near enough to say." : "The gauges' readings didn't come.") + (R.ucfs != null && !(R.ucfr && wideR(R.ucfr)) ? ` The usual for ${part(R.day)} is about ${flo(R.ucfs)} cfs${R.site ? "" : " (estimated)"}.` : "");
     // (a spring creek without a gauge is named by its ratio: how its days rank isn't known)
     const D_ = R.damp && !R.mine, p = D_ ? (q => q < 0.5 ? 5 : q < 0.72 ? 15 : q < 0.9 ? 30 : q <= 1.1 ? 50 : q <= 1.3 ? 65 : 80)(R.ratio) : R.pc, lab = R.hi < 0.6 ? "Blown out" : R.hi < 0.92 ? "High" : p < 10 ? "Very low" : p < 25 ? "Low" : p < 40 ? "A little low" : p <= 60 ? "About its usual" : p <= 75 ? "A little above usual" : "Nicely above usual";
     const dp = Math.round(100 * (R.ratio ** X.P.depth - 1)), tr = R.rise > 0.08 ? ", rising" : R.rise < -0.06 ? ", falling" : "", q = R.ratio;
@@ -442,7 +451,7 @@
     const m = Math.max(R.ntu || 0, q >= 8 ? 92 : q >= 5 ? 49 : q >= 3 ? 17 : 0);
     const mud = m < 10 ? "" : m < 25 ? " Likely a little cloudy." : m < 50 ? " Likely murky." : " Likely muddy.";
     const [a, b] = R.sure.flow || [], n1 = v => v >= 9.5 ? Math.round(v) : v.toFixed(1), rg = R.cfr ? "" : R.sure.flow ? ` <span class="cdm">Likely ${b >= 2 ? `${n1(a)} to ${n1(b)} times` : `${Math.round(a * 20) * 5} to ${Math.round(b * 20) * 5}% of`} the usual (8 days in 10).</span>` : "";
-    return `<b>${lab}</b>${tr}: ${R.mine ? `${R.mine.cfs >= 10 ? Math.round(R.mine.cfs).toLocaleString("en-US") : R.mine.cfs.toFixed(1)} cfs, ` : R.cfs != null ? `${flo(R.cfs) === "under 0.1" ? "" : "about "}<b>${flo(R.cfs)} cfs</b>${flo(R.cfr[1]) === "under 0.1" ? "" : ` (likely ${flo(R.cfr[0])} to ${flo(R.cfr[1])})`}, ` : ""}${n}${own}.` +
+    return `<b>${lab}</b>${tr}: ${R.mine ? `${R.mine.cfs >= 10 ? Math.round(R.mine.cfs).toLocaleString("en-US") : R.mine.cfs.toFixed(1)} cfs, ` : R.cfs != null ? `${cfsWords(R)}, ` : ""}${n}${own}.` +
       (Math.abs(dp) >= 5 ? ` Roughly ${Math.abs(dp)}% ${dp > 0 ? "deeper" : "shallower"} than usual.` : "") + mud + rg;
   }
   function waterWords(R) {
@@ -485,18 +494,18 @@
   // what the flow rests on where no gauge is on the creek: how many gauges, how near, and what creeks they are on
   function flowFrom(R) {
     const N = R.N, n = N.n, mi = v => Math.max(1, Math.round(v));
-    if (!R.kind) return `${chip("near")} <span class="cdm">${n} within 30 mi, nearest ${mi(N.mi)} mi</span>`;
+    if (!R.kind) return `<span class="cdm">${n} within 30 mi, nearest ${mi(N.mi)} mi</span>`;
     const o = N.on("o"), s = N.on("s") + N.on("p"), u = n - o - s, a = (k, one, many) => k ? `${k} on ${k > 1 ? many : one}` : "";
     const on = [a(o, "an ordinary creek", "ordinary creeks"), s ? `${s} with springs` : "", u > 0 ? `${u} not known` : ""].filter(Boolean);
     const all = on.length === 1 && o ? ` on ${n > 1 ? "ordinary creeks" : "an ordinary creek"}` : "";
-    return `${chip("near", "Estimated")} <span class="cdm">No gauge here: from ${n} gauge${n > 1 ? "s" : ""}${all} within ${Math.max(30, Math.ceil(N.far))} mi, nearest ${mi(N.mi)} mi${all ? "" : ` (${on.join(", ")})`}.${R.damp ? " Spring creeks swing less, and that is counted." : ""}${R.cfs != null ? " The usual flow is an estimate too. 8 days in 10 the real flow is in the range." : ""}</span>`;
+    return `<span class="cdm">From ${n} gauge${n > 1 ? "s" : ""}${all} within ${Math.max(30, Math.ceil(N.far))} mi, nearest ${mi(N.mi)} mi${all ? "" : ` (${on.join(", ")})`}.${R.damp ? " Spring creeks swing less, and that is counted." : ""}${R.cfs != null ? " The usual flow is an estimate too. The real flow is in the range about 3 days in 4." : ""}</span>`;
   }
   function waterFrom(R) {
     if (!R.kind || (R.tsrc !== "near" && R.tsrc !== "air")) return null;
     const by = R.tsrc === "near" ? "how warm or cold thermometers nearby read now" : "the weather", n = R.u && R.u[2];
-    const t = {own: `No thermometer here now: from ${n ? n + " past readings" : "a past thermometer"} on this creek, and ${by}.`, mile: `No thermometer here: from a past one within a mile on this creek, and ${by}.`,
+    const t = {own: `No thermometer here now: from ${n ? n + " readings" : "a thermometer that stood here"}, and ${by}.`, mile: `No thermometer here: from a past one within a mile on this creek, and ${by}.`,
       kind: `No reading here: from how limestone spring creeks run at this time of year, and ${by}.`, today: `No thermometer here: from the usual for a creek of this size and elevation, and ${by}.`}[R.from];
-    return `${chip("near", "Estimated")} <span class="cdm">${t}</span>`;
+    return `<span class="cdm">${t}</span>`;
   }
   // what we hold on springs here, and what it rests on. Only what was measured is said as a fact
   function springWords(R) {
@@ -534,15 +543,20 @@
     const ss = stocked && window.ssParts ? ssParts(p) : null, off = ss && !ss.hs.has(R.h) ? X.P.out : 1, v = ss ? +p.ss : +p.fs || 0;
     return `${ss ? "Stocked" : "Fish"} score ${Math.round(v)} × ${Math.round(R.rating)}%${off < 1 ? ` × ${Math.round(100 * off)}% (not stocked lately)` : ""} = <b>${Math.round(v * R.rating * off / 100)}</b> today`;
   }
+  // "Measured here" where the gauge or thermometer stands on the stretch, else how far off on the creek
+  const onCreek = (p, g) => { const d = g && p.x != null && p.y != null ? miles(+p.y, +p.x, g.y, g.x) : null;
+    return d === null ? chip("here") : d <= HERE ? chip("here", "Measured here") : chip("here", `Measured on this creek, ${d < 0.95 ? d.toFixed(1) : d.toFixed(1).replace(/\.0$/, "")} mi from here`); };
   function html(p, id, stocked) {
     if (state === "busy" && !L) return `<div class="td-load">Getting today's water and weather…</div>`;
     if (!L) return `<div class="td-load">Today's numbers couldn't be loaded.</div>`;
     const R = rate(id);
     if (!R) return `<div class="td-load">No rating here: this creek has no temperature estimate.</div>`;
     const [, lab, q] = cls(R), w = why(R), g = X.g[X.gi.get(R.site)], rows = [];
-    const est = R.src === "near" ? flowFrom(R) : R.src === "here" ? `${chip("here")} <span class="cdm">${esc(g ? (LBLX().gauge_list || []).find(z => String(z[0]) === g.s)?.[1] || "" : "")}, ${asof ? "daily mean" : clock(R.mine.t)}</span>` : chip("usual", "Scored as if usual for the date");
-    rows.push(["Flow", flowWords(R) + `<div>${est}</div>`]);
-    rows.push(["Water", (R.tw && R.tsrc === "usual" ? `Held cool by the dam: about <b>${degf(R.T)}</b>.` : waterWords(R)) + `<div>${waterFrom(R) ? waterFrom(R) : R.tsrc === "near" ? chip("near", "Estimated from nearby thermometers") : chip(R.tsrc)}${waterFrom(R) ? "" : R.tsrc === "here" ? ` <span class="cdm">yesterday's high here, moved by the air's change</span>` : R.tsrc === "near" || R.tsrc === "air" ? ` <span class="cdm">about ${R.sq < 1 ? 4 : 3} °F off on average</span>` : ""}</div>`]);
+    const est = R.src === "near" ? flowFrom(R) : R.src === "here" ? `<span class="cdm">${esc(g ? (LBLX().gauge_list || []).find(z => String(z[0]) === g.s)?.[1] || "" : "")}, ${asof ? "daily mean" : clock(R.mine.t)}</span>` : `<span class="cdm">Scored as if usual for the date.</span>`;
+    rows.push(["Flow", `<div>${R.src === "here" ? onCreek(p, g) : chip(R.src === "near" ? "near" : "none")}</div>${flowWords(R)}<div>${est}</div>`]);
+    const wq = X.w.find(q => q.s === R.site), wc = R.tsrc === "here" ? onCreek(p, wq) : R.tw && R.tsrc === "usual" ? chip("usual", "Estimated: held cool by the dam") : chip(R.tsrc, R.tsrc !== "near" ? "" : R.from === "own" ? "Estimated from this creek's past readings" : "Estimated from other thermometers");
+    const wn = waterFrom(R) || (R.tsrc === "here" ? `<span class="cdm">Yesterday's high there, moved by the air's change.</span>` : R.tsrc === "near" || R.tsrc === "air" ? `<span class="cdm">About ${R.sq < 1 ? 4 : 3} °F off on average.</span>` : "");
+    rows.push(["Water", `<div>${wc}</div>${R.tw && R.tsrc === "usual" ? `About <b>${degf(R.T)}</b>.` : waterWords(R)}${wn ? `<div>${wn}</div>` : ""}`]);
     const sp = springWords(R);
     if (sp) rows.push(["Springs", sp]);
     const wx = wxWords(R);

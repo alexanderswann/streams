@@ -37,6 +37,7 @@ PC = [5, 10, 25, 50, 75, 90, 95]
 FIRST_YEAR, MIN_DAYS, WIN = 1991, 3000, 15
 DAM_DAYS = 30                  # upstream storage (NID normal storage) over the mean flow, in days
 CELL = 0.04                    # deg: about 2.5 miles; the blends change over 60
+CFS_GAUGES, CFS_WITHIN50 = 8, 60       # cfs_ok(): what a map's hidden gauges must show before its cards say a flow in cfs
 DECL = [23, 20, 17, 14, 11]    # half-months whose sun stands for the year's (declinations -23, -16, 0, 16, 23.5 deg)
 E = lambda v, top=89: ALPHA[int(min(max(round(v), 0), top))]
 E2 = lambda v: ALPHA[int(min(max(round(v), 0), 8099)) // 90] + ALPHA[int(min(max(round(v), 0), 8099)) % 90]
@@ -158,16 +159,32 @@ def slow(daily, G):
     return str(last)[:10], out
 
 
+def cfs_ok(test):
+    """Whether a map may show a creek's flow in cfs, by its own hidden gauges (test: how many gauges, each with its river hidden,
+    and on how many of 100 July-October days the estimate came within 50 % of the real flow): (yes or no, why). A map without
+    the test shows none. On the 14 maps of 2026-12-29 the share is 69 to 88 on ten and 6 to 48 on four."""
+    if not test:
+        return False, "it was never tested on hidden gauges"
+    n, w = test["gauges"], test["within50"]
+    say = f"within 50 % of the real flow on {w} of 100 late-summer days at {n} hidden gauges"
+    return n >= CFS_GAUGES and w >= CFS_WITHIN50, say + ("" if n >= CFS_GAUGES else f", fewer than {CFS_GAUGES}") + ("" if w >= CFS_WITHIN50 else f", under {CFS_WITHIN50}")
+
+
 def flows(path, about, sid, n0):
     """what the page needs to say a creek's flow in cfs: its usual flow (ql: 100 ln cfs of the year's middle + 1000, 0 none;
     qs: which of the year's shapes; qk: 1 in limestone) and how far today's figure may be off (fl). {} without the files.
     Shown only: the sum reads the ratio to the usual, not this. path: one row a reach, about: the shapes and the ranges, both
     from tools/today_test/flow_model (learned from all gauges and hand-measured places, each river hidden in its test).
-    No estimate below a dam that holds back DAM_DAYS or more, nor (from n0 on) on a lake's own water."""
+    No estimate below a dam that holds back DAM_DAYS or more, nor (from n0 on) on a lake's own water, and none on a map
+    whose own hidden gauges it fails (cfs_ok())."""
     if not (os.path.exists(path) and os.path.exists(about)):
         return {}
     d = pd.read_csv(io.BytesIO(gzip.decompress(base64.b64decode(open(path).read())))).drop_duplicates("sid").set_index("sid")
     j = json.load(open(about))
+    ok, say = cfs_ok(j.get("test"))
+    if not ok:
+        print(f"no flow in cfs on this map: {say}")
+        return {}
     z = d.reindex(sid)
     has = (z.l.notna() & (z.x == 0) & (np.arange(len(sid)) < n0)).values
     lev = np.where(has, np.clip(z.l.fillna(0) + 1000, 1, 8099), 0)
