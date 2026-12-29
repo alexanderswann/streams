@@ -782,6 +782,15 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     if (where) hx.appendChild(where);
     if (rank && !useS) hx.appendChild(make("div", "sh-rank", esc(rank.replace(/^ahead/, "Ahead").replace(/reaches here$/, "creeks on this map"))));
     const parts = [hd];
+    // fishing closed or by permit on this stretch (06_map.py's fr): right under the name, before how the creek fishes
+    // today. The notes begin with it too (for the other popups): here they keep the rest
+    if (p.fr) {
+      parts.push(make("div", "sh-care sh-rule", esc("⚠ " + p.fr)));
+      const nr = rowOf(tbl, "Notes"), nt = nr ? nr.cells[1].textContent : "";
+      if (nt === "⚠ " + p.fr) nr.remove();
+      else if (nt.startsWith("⚠ " + p.fr + " · ")) nr.cells[1].textContent = nt.slice(p.fr.length + 5);
+    }
+    const top = parts.length;
     // are trout proven, and who may fish it (a map built since creekfacts.py)
     const pubr = $("tr.pubr", tbl), known = ((((O.D || {}).tiles || {}).classes || {}).drive) && !p.__err;
     const land = known ? landWords(p, pubr ? pubr.cells[1].dataset.v : "") : null;
@@ -801,7 +810,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     }
     // how it is today, from the live gauges and the weather (map_today.js): its numbers while "Today" is on, before the
     // season's line, else one button that gets them for this creek
-    if (window.troutToday && troutToday.ready() && info.fid != null) parts.splice(troutToday.on() ? 1 : parts.length, 0, troutToday.card(p, info.fid, useS));
+    if (window.troutToday && troutToday.ready() && info.fid != null) parts.splice(troutToday.on() ? top : parts.length, 0, troutToday.card(p, info.fid, useS));
     const accRow = rowOf(tbl, "Access"), t = accRow ? trip(accRow.cells[1].textContent) : "";
     if (t) parts.push(make("div", "sh-trip", t));
     const warn = ["Heat", "Fire", "Notes"].map(l => rowOf(tbl, l)).filter(Boolean);

@@ -38,4 +38,9 @@ assert "water_rule" in made and "fishing_rule" in read, "the patterns no longer 
 assert not made & read, f"both 11_context.py and scoring.py write {sorted(made & read)}"
 flags = page[page.index('"flags": ['):]
 assert "s_show.fishing_rule" in flags[:3000] and "s_show.water_rule" not in flags[:3000]
+# ... and alone as "fr", which the phone's card shows under the name: never guessed from the notes' words, since a map
+# built before the repair above still has "⚠ typical" there
+shell = open(f"{S}/map_shell.js", encoding="utf-8").read()
+assert re.search(r'"fr": \[wrl .* for wrl in s_show\.fishing_rule\]', page) and re.search(r'for k_ in \([^)]*"fr"[^)]*\):', page)
+assert shell.index("if (p.fr)") < shell.index("troutToday.card(p"), "the rule comes before how the creek fishes today"
 print("fishing rules on the cards: ok")

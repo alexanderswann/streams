@@ -1700,6 +1700,9 @@ props = pd.DataFrame({
                   pd.to_numeric(s_show["acid_ph"], errors="coerce") if "acid_ph" in s_show else [np.nan] * len(s_show),
                   s_show["acid_site"] if "acid_site" in s_show else [""] * len(s_show),
                   s_show["listings"] if "listings" in s_show else [""] * len(s_show))],
+    # the fishing closure or permit alone, written only where there is one: the phone's card says it under the name
+    # (map_shell.js), over everything else; the notes above begin with it for the other popups
+    "fr": [wrl if isinstance(wrl, str) and wrl else None for wrl in s_show.fishing_rule],
     # where the reach stands among this area's reaches (scores aren't comparable between areas)
     "rk": s_show.area_rank_pct.astype(int),
     "fx": fx_,                                    # the score's terms, for its breakdown (fs_parts above)
@@ -2225,7 +2228,7 @@ X3D = {"streams": json.loads(s_feat.to_json(na="null", drop_id=True)),
        "streams_lake": json.loads(s_feat_lake.to_json(na="null", drop_id=True)), "forks": f_json, "divides": d_json,
        "drains": drains, "home": HOME, "pct": pct_json, "pct_labels": pct_labels, "lbl": LBL}
 for f_ in X3D["streams"]["features"] + X3D["streams_lake"]["features"]:
-    for k_ in ("np", "pu", "q", "qs", "le", "sp", "ssp", "spn", "g", "bk", "dr", "uc"):   # "np", "pu", "sp", "ssp", "spn", "g", "uc" only where set, the specs where known (above)
+    for k_ in ("np", "pu", "q", "qs", "le", "sp", "ssp", "spn", "g", "bk", "dr", "uc", "fr"):   # "np", "pu", "sp", "ssp", "spn", "g", "uc", "fr" only where set, the specs where known (above)
         if f_["properties"].get(k_) is None:
             f_["properties"].pop(k_, None)
 gj = lambda g: json.loads(g.to_json(na="null", drop_id=True))
