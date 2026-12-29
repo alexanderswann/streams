@@ -6557,6 +6557,7 @@ def _not_told_again(e, docs):
 
 
 DOC_DNA = "DNA test (document)"
+DOC_LIST = "list of trout waters (document)"
 DOC_SEEN = "fish seen (document)"        # (a sighting: found, but no survey; 11_context.py puts it on its creek as an iNaturalist one)
 
 
@@ -6599,17 +6600,17 @@ def _documents(unplaced, tables=()):
     # (tables: the kinds of the reports' species tables in data/survey_pdf: a survey they hold too is stored once, and
     # told in this table's words, which carry its method and numbers)
     programs = [h for h in others if not h.kind.isin(tables).any()]
-    for (dna, who, _), g in yes.groupby(["dna", "surveyor", "source_id"], sort=False):
+    for (dna, lst, who, _), g in yes.groupby(["dna", "list", "surveyor", "source_id"], sort=False):
         first = g.drop_duplicates([*place, "year"])
         sp = g.groupby([*place, "year"]).name.agg(lambda v: ", ".join(sorted({x for x in v if x})))
-        f = gpd.GeoDataFrame(dict(kind=DOC_DNA if dna else f"{who} survey", water=first.water, year=first.year,
+        f = gpd.GeoDataFrame(dict(kind=DOC_DNA if dna else DOC_LIST if lst else f"{who} survey", water=first.water, year=first.year,
                                   species=sp.reindex(pd.MultiIndex.from_frame(first[[*place, "year"]])).values, full=False,
-                                  label=[f"{who} {'DNA test' if dna else 'survey'} {y}" for y in first.year]),
+                                  label=[f"{who} {'DNA test' if dna else 'list' if lst else 'survey'} {y}" for y in first.year]),
                              geometry=first.geometry, crs=CRS)
-        again = np.zeros(len(f), bool) if dna else _reprinted(f, others)
+        again = np.zeros(len(f), bool) if dna or lst else _reprinted(f, others)
         told = again & _reprinted(f, programs) if again.any() and len(programs) < len(others) else again
         if told.any():
-            its = here.dna.eq(dna) & here.surveyor.eq(who)
+            its = here.dna.eq(dna) & here.list.eq(lst) & here.surveyor.eq(who)
             here = here[~(its & here.set_index([*place, "year"]).index.isin(pd.MultiIndex.from_frame(first[told][[*place, "year"]])))]
         if (~again).any():
             _fish.append(f[~again].reset_index(drop=True))
@@ -6624,7 +6625,7 @@ def _documents(unplaced, tables=()):
         x = d[d.list & ~d.dna].drop_duplicates([*place, "year", "species", "surveyor"])
         for (*_, y, w), g in x.groupby([*place, "year", "surveyor"], sort=False):      # (no year of trout found, no survey: the card's line)
             name, more = fishdocs.says(g.method.iat[0], g.species)
-            to.append(_ev(g.iloc[:1], "list of trout waters (document)", g.water.iloc[:1], np.nan, True,
+            to.append(_ev(g.iloc[:1], DOC_LIST, g.water.iloc[:1], np.nan, True,
                           f"{w} {name}, {y}: {words(g)}" + "".join(f"; {k}" for k in more), brook="brook trout" in set(g.name)))
         x = d[~d.dna & ~d.list]
         # one survey is one surveyor's at one place in one year: where it used several methods the best evidence speaks
