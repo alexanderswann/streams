@@ -75,7 +75,8 @@ Which sources an area has is in config.py (`sources`); all were checked against 
              put on SWIFD's line of that name where the name is one stream's in the area, else on NHD's lines of the
              name in its counties, with the species (_wdfw_plants; 2026-12-02); lakes have no place there and the
              stocked score leaves lakes out
-  tu_brook_trout  Trout Unlimited's latest brook trout portfolio (the EBTJV wild brook trout patches), CT to GA
+  tu_brook_trout  the EBTJV's brook trout patches, areas where brook trout are expected (brookpatches.py): its 2024 edition,
+             and the one before as Trout Unlimited's portfolio, CT to GA
 Salmon, steelhead and char (the user, 2026-12-02: "add salmon to all of the other locations too if they have them"),
 for the species filter only, kept apart from the trout records and waters so that no score reads them (salmon()):
   streamnet  StreamNet's fish distribution streams (Pacific States Marine Fisheries Commission, the 2026-03-12
@@ -101,7 +102,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from shapely.geometry import box
 from config import REGIONS, CRS, EPSG, SHARED, NATIONAL, ROOT, has
-import netfetch, fishspecies, troutspecies, nhdline, waternames
+import netfetch, fishspecies, troutspecies, nhdline, waternames, brookpatches
 from troutspecies import RECORDS_SINCE
 from geomatch import valid_polygons
 
@@ -963,16 +964,26 @@ def _ct_counts(g, col):
 
 # ---- Vermont ----
 VT = "https://anrmaps.vermont.gov/arcgis/rest/services/map_services/MAP_ANR_ANRATLASFISHWILDLIFE_WM_NOCACHE/MapServer"
+def _vt_sampled(year, count):
+    """Who says a Vermont catchment holds wild trout, and from which year's sample. count is EBTJV's CATCH_CNT: 1 for a catchment
+    with a sample of its own, more for one that took over the answer of the catchment downstream, a step each (694 of the 1,099 on
+    central_vt, 2026-12-16), whose year it carries. A year of 1900 or 0 is EBTJV's word for not known."""
+    y, n = pd.to_numeric(year, errors="coerce"), pd.to_numeric(count, errors="coerce")
+    y = f"sampled {int(y)}" if pd.notna(y) and y > 1900 else ""
+    if pd.notna(n) and n > 1:
+        return f"Vermont Fish & Wildlife, carried over from a catchment downstream{', ' + y if y else ''}"
+    return "Vermont Fish & Wildlife" + (f", {y}" if y else "")
+
+
 def _vt():
     _west("VT")
     ev, wa = [], []
-    b = fetch("vt_brook", f"{VT}/49", fields="trout_stat,samp_year,featureid")
+    b = fetch("vt_brook_waters", f"{VT}/49", fields="trout_stat,samp_year,catch_cnt,featureid")
     if len(b):
         b = b[b.trout_stat.fillna("").str.contains("Trout")]
-        yr = pd.to_numeric(b.samp_year, errors="coerce")
         # "Wild Brook Trout Only" and "Mixed Wild Trout Only" (brook trout with other wild trout: the layer marks every
         # catchment brk_trout = "brook trout", EBTJV codes 1.1-1.4)
-        wa.append(_waters(b, ["Vermont Fish & Wildlife" + (f", sampled {int(y)}" if pd.notna(y) and y > 1900 else "") for y in yr],
+        wa.append(_waters(b, [_vt_sampled(y, n) for y, n in zip(b.samp_year, b.catch_cnt)],
                           b.trout_stat.str.replace(" Only", "", regex=False).str.lower().str.capitalize() + " water",
                           brook=b.trout_stat.str.contains("Wild").values))
     s = fetch("vt_stock", f"{VT}/52", fields="Waterbody,Location,Town,Species")
@@ -5485,10 +5496,27 @@ def _wa():
                         brook=(g.SPECIESRUN == "Eastern Brook Trout").values)]
 
 
-# ---- eastern brook trout patches ----
+# ---- eastern brook trout patches (brookpatches.py: what they are, and the two editions) ----
+EBTJV_2024 = "https://services.arcgis.com/kpMKjjLr8H1rZ4XO/arcgis/rest/services/2024_wild_BKTPatches/FeatureServer/0"
+def _tu():
+    """The patches of both editions, told apart by `edition`: "before" and "2024"; "" for the older one's where the 2024 edition
+    has no data at all (it could not be read and no copy of it is kept): they stand for both."""
+    was = _tu_before()[1]
+    try:
+        p = fetch("bkt_patches_2024", EBTJV_2024, fields="EBTJV_Code,Patch_Comp")
+    except (RuntimeError, requests.RequestException, KeyError, ValueError) as e:
+        if isinstance(e, netfetch.NetworkDown) and not netfetch.source_out(e):
+            raise                                       # the network itself dropped, not the source
+        print(f"NOTE: the {brookpatches.EDITION} brook trout patches not read ({netfetch._short(e)}); the older edition's stand for them")
+        return [], [w.assign(edition="") for w in was]
+    p = p[p.EBTJV_Code.astype(str).str.startswith("1.")] if len(p) else p       # (1.1 to 1.4: wild brook trout, with which other trout)
+    now = [_waters(p, [brookpatches.says(c, n) for c, n in zip(p.EBTJV_Code, p.Patch_Comp)], brookpatches.EXPECTED, brook=True)] if len(p) else []
+    return [], [w.assign(edition="before") for w in was] + [w.assign(edition=str(brookpatches.EDITION)) for w in now]
+
+
 TU = ("https://services1.arcgis.com/754BERmVIq3RqSf8/arcgis/rest/services/"
       "Most_Recent_Brook_Trout_Portolio_Assessment_Results/FeatureServer/0")
-def _tu():
+def _tu_before():
     p = fetch("tu_brook", TU, fields="Trout_community,Portfolio_category")
     if not len(p):
         return [], []
@@ -5512,7 +5540,7 @@ def _tu():
     # a community that names no brook trout (Pennsylvania's "Allopatric" / "Sympatric" are brook trout's): other trout
     other = ~raw.str.contains(r"(?i)brook|EBT|allopatric|sympatric").values
     return [], [_waters(p, com, np.where(other, "Wild trout patch (EBTJV / Trout Unlimited)",
-                                         "Wild brook trout patch (EBTJV / Trout Unlimited)"), brook=~other)]
+                                         brookpatches.BEFORE), brook=~other)]
 
 
 
@@ -7662,13 +7690,16 @@ def _no_waters():
                              "wild_brook": pd.Series(dtype=bool)}, geometry=[], crs=CRS)
 
 
-def waters():
-    """One GeoDataFrame of trout-water polygons (possibly empty), in the columns 11_context.py uses."""
+def waters(editions=False):
+    """One GeoDataFrame of trout-water polygons (possibly empty), in the columns 11_context.py uses. editions: with the brook trout
+    patches of the 2024 edition too, and `edition`, which tells them from the older ones' ("before"; "": every other water)."""
     wa = [w for w in _load()[1] if len(w)]
     if not wa:
         return _no_waters()
     out = gpd.GeoDataFrame(pd.concat(wa, ignore_index=True), crs=CRS)
-    return out[~out.geometry.is_empty & out.geometry.notna()].reset_index(drop=True)
+    out = out[~out.geometry.is_empty & out.geometry.notna()].reset_index(drop=True)
+    ed = out.pop("edition").fillna("") if "edition" in out else pd.Series("", index=out.index)
+    return out.assign(edition=ed) if editions else out[ed.ne(str(brookpatches.EDITION))].reset_index(drop=True)
 
 
 if __name__ == "__main__":
