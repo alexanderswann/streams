@@ -269,9 +269,21 @@ at_km = lambda x: gpd.GeoSeries([Point(1.9e6 + 1000 * x, 2.3e6)], crs=CRS).to_cr
 flow = [LineString([(1.9e6 + 5000 * (i + 1), 2.3e6), (1.9e6 + 5000 * i, 2.3e6)]) for i in range(9)]    # each line runs down, to 0
 os.remove(f"{T}/flow/nhdplus_v2.gpkg")
 gpd.GeoDataFrame(dict(comid=np.arange(1, 10), hydroseq=np.arange(100, 109), dnhydroseq=np.arange(99, 108), lengthkm=5.0,
-                      totdasqkm=[200.0, 195, 190, 185, 90, 85, 80, 75, 70]), geometry=flow, crs=CRS).to_file(f"{T}/flow/nhdplus_v2.gpkg")
+                      totdasqkm=[200.0, 195, 190, 185, 90, 85, 80, 75, 70], gnis_name="Long River"), geometry=flow, crs=CRS).to_file(f"{T}/flow/nhdplus_v2.gpkg")
 pd.DataFrame(dict(comid=np.arange(1, 10), levelpathi=7.0)).to_csv(f"{T}/flow/nhdplus_v2_paths.csv", index=False)
 os.makedirs(f"{T}/context", exist_ok=True)
+# below a dam: on its line, or, its point lying loosely, on the river it is named for; not on that river's tributary, not where the
+# river has doubled since
+off_ = lambda x: gpd.GeoSeries([Point(1.9e6 + 1000 * x, 2.3e6 + 600)], crs=CRS).to_crs(4326).iloc[0]
+keep_ = config.MAP_OUT, wt._dam_years
+config.MAP_OUT, wt._dam_years = T, lambda: {"a": 1957, "b": 1920, "c": 1999}
+gauge = pd.DataFrame(dict(comid=[2, 5, 7], da_km2=[195.0, 90.0, 80.0]))
+for id_, name_, pt_, below, year_ in (("a", "LONG RIVER", off_(28.0), [False, True, False], 1957), ("b", "TR-LONG RIVER", off_(28.0), [False] * 3, None),
+                                      ("b", None, off_(28.0), [False] * 3, None), ("b", "LONG RIVER-OS", off_(28.0), [False] * 3, None), ("c", None, at_km(43.0), [False, True, True], 1999), ("z", None, at_km(43.0), [False, True, True], None)):
+    gpd.GeoDataFrame(dict(NIDID=[id_], RIVER_OR_STREAM=[name_]), geometry=[pt_], crs=4326).to_file(f"{T}/context/nid_dams.gpkg")
+    got_, y_ = wt._dam_above(gauge)
+    assert got_.tolist() == below and (np.isnan(y_).all() if year_ is None else set(y_[got_]) == {year_}), (id_, name_, got_, y_)
+config.MAP_OUT, wt._dam_years = keep_
 gpd.GeoDataFrame(dict(NIDID=["x"]), geometry=[at_km(32.0)], crs=4326).to_file(f"{T}/context/nid_dams.gpkg")
 gpd.GeoDataFrame(dict(kind=["dam"], status=["removed"]), geometry=[at_km(5.0)], crs=4326).to_file(f"{T}/context/barriers.gpkg")
 config.MAP_OUT, wt._net = T, None

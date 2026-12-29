@@ -1258,7 +1258,7 @@ def _by_hand(d):
 def _summers_of(r, logger):
     """A site's summers since START_YEAR (an older site's: all) as (year, days or readings, C); a logger's of OWN_DAYS days or more."""
     import tempsites
-    since = 0 if getattr(r, "older", False) is True else tempsites.START_YEAR
+    since = 0 if bool(getattr(r, "older", False)) else tempsites.START_YEAR
     days = getattr(r, "daily", None) if logger else None
     return [(a, n, w) for a, n, w in tempsites.parse_summers(days if isinstance(days, str) and days else r.yrs)
             if a >= since and (n >= OWN_DAYS or not logger)]
@@ -1295,6 +1295,7 @@ def _logger_near(d, shown):
 
 COLD_CARB = 0.25         # a site far colder than the fit is its water's own on this share of limestone in its watershed ...
 WARM_LAKE = 0.25         # ... one far warmer with this share of its water from a lake just above
+DAM_NAMED_M = 1000.0     # a dam's point this near the river it is named for stands on it
 CONFIRM_KM = 5.0         # ... and one that another thermometer this near on the same river confirms (3 mi)
 
 
@@ -1326,8 +1327,10 @@ NID = "https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/NID_v1
 
 def _dam_above(d):
     """Does each site of d stand below a dam of the National Inventory (25 ft or more) on its river line, before the
-    river's drainage has doubled (tailwaters.MAX_GROWTH)? -> (bool, the year the latest of them was built; NaN: not known, or none)"""
-    import shapely
+    river's drainage has doubled (tailwaters.MAX_GROWTH)? A dam stands on the line within OWN_M of its point, or, the points
+    lying loosely (Buford Dam's is 1,000 ft off the Chattahoochee), on the river it is named for within DAM_NAMED_M.
+    -> (bool, the year the latest of them was built; NaN: not known, or none)"""
+    import shapely, siteplace
     from config import MAP_OUT
     from tailwaters import MAX_GROWTH
     out, year, f = np.zeros(len(d), bool), np.full(len(d), np.nan), f"{MAP_OUT}/context/nid_dams.gpkg"
@@ -1335,7 +1338,7 @@ def _dam_above(d):
         return out, year
     path = pd.read_csv(f"{SHARED}/flow/nhdplus_v2_paths.csv").drop_duplicates("comid").set_index("comid").levelpathi
     own = d.comid.map(path).to_numpy()
-    v2 = gpd.read_file(f"{SHARED}/flow/nhdplus_v2.gpkg", columns=["comid", "hydroseq", "totdasqkm"]).drop_duplicates("comid")
+    v2 = gpd.read_file(f"{SHARED}/flow/nhdplus_v2.gpkg", columns=["comid", "gnis_name", "hydroseq", "totdasqkm"]).drop_duplicates("comid")
     v2 = v2.assign(path=v2.comid.map(path))
     v2 = v2[v2.path.isin(own[pd.notna(own)])].to_crs(CRS).reset_index(drop=True)
     seq = v2.set_index("comid").hydroseq
@@ -1345,7 +1348,14 @@ def _dam_above(d):
         return out, year
     built = _dam_years()
     built = np.array([float(built.get(str(i)) or np.nan) for i in dam.NIDID], float)
-    q, k = shapely.STRtree(v2.geometry.values).query(dam.geometry.values, predicate="dwithin", distance=OWN_M)
+    q, k = shapely.STRtree(v2.geometry.values).query(dam.geometry.values, predicate="dwithin", distance=DAM_NAMED_M)
+    near = shapely.distance(dam.geometry.values[q], v2.geometry.values[k]) <= OWN_M
+    river, line = dam.RIVER_OR_STREAM.to_numpy() if "RIVER_OR_STREAM" in dam else np.full(len(dam), None), v2.gnis_name.to_numpy()
+    # (the inventory's "TR-LONG RIVER" stands on a tributary, its "LONG RIVER-OS" beside the river)
+    said = {i: siteplace.says(river[i]) for i in np.unique(q[~near]) if isinstance(river[i], str)
+            and not re.search(r"^\s*(?:tr|trib\w*|unt?|unnamed)\b|\bos\s*$|\boff[- ]?stream", river[i], re.I)}
+    near |= np.array([not n and i in said and isinstance(line[j], str) and siteplace.role(line[j], said[i]) in ("own", "like") for n, i, j in zip(near, q, k)], bool)
+    q, k = q[near], k[near]
     at = v2.iloc[k].assign(built=np.where(built[q] > 1600, built[q], np.nan))
     for i, (p, c, a) in enumerate(zip(own, d.comid, d.da_km2)):
         if c in seq.index:                 # (hydroseq grows upstream)
