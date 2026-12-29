@@ -2926,12 +2926,40 @@ def dna_words(tests, spp_found):
     return " · ".join(f"DNA test for {words(v)}: not found, {y}" for y, v in sorted(years.items(), reverse=True)) or None
 
 
-YCT_STATUS = "https://fwp-gis.mt.gov/arcgis/rest/services/fish/yctStatus/FeatureServer/5"
+YCT = "https://fwp-gis.mt.gov/arcgis/rest/services/fish/yctStatus/FeatureServer"
+YCT_STATUS, YCT_OTHERS = f"{YCT}/5", f"{YCT}/8"
+# the assessment's genetic status, in the card's words (its other words, "Unknown" and "Not Applicable", say nothing)
+_YCT_GENES = {"unaltered (< 1%)": "genetically pure (under 1 % other trout's genes)", ">1% and <=10%": "1 to 10 % other trout's genes",
+              ">10% and <=25%": "10 to 25 % other trout's genes", ">25%": "over 25 % other trout's genes",
+              "not tested - suspected unaltered": "genes not tested, thought pure",
+              "not tested - suspected hybridized": "genes not tested, thought hybridized", "co-existence": "pure and hybridized fish together"}
+
+
 def _yct():
     """The range-wide Yellowstone cutthroat trout assessment (2025; the states' fish agencies, served by Montana FWP):
-    current populations on stream lines: designated trout water."""
-    g = _try("yct_status_2025", YCT_STATUS, fields="GNIS_NAME,ORIGIN")
-    return [], [_waters(g, g.GNIS_NAME.fillna(""), "Yellowstone cutthroat trout population (range-wide assessment 2025)")] if len(g) else []
+    the populations on stream lines: designated trout water, with the assessment's fish a mile (its class: "50 to 150
+    fish"; the unit is its database's, "fish/Mi") and genetic status. A population it marks "No Longer Present" is none
+    (nine lines, read as current until 2026-12-29). The other trout it lists among these populations (brook, brown,
+    rainbow, lake trout: its non-native layer) join the species filter alone, as the salmon waters do: they are the
+    assessment's word on a line, no survey, and no wild brook trout designation."""
+    g = _try("yct_status_2025_populations", YCT_STATUS, fields="GNIS_NAME,POPULATION,POPULATI_1,GENETICSTA")
+    wa = []
+    if len(g):
+        g = g[~g.POPULATION.fillna("").str.contains("no longer", case=False)]
+        def say(den, gen):
+            den = str(den or "").strip().lower()
+            parts = [f"{den} a mile" if re.fullmatch(r"(?:over )?\d+(?: to \d+)? fish", den) else "",
+                     _YCT_GENES.get(str(gen or "").strip().lower(), "")]
+            return ", ".join(["Yellowstone cutthroat trout population", *[x for x in parts if x]]) + " (range-wide assessment 2025)"
+        wa.append(_waters(g, g.GNIS_NAME.fillna(""), [say(d, n) for d, n in zip(g.POPULATI_1, g.GENETICSTA)]))
+    o = _try("yct_status_2025_others", YCT_OTHERS, fields="GNIS_NAME,NNNONNATFISH")
+    if len(o):
+        # (its "Other trout species (specify ...)" and "Other cutthroat species ..." name none)
+        o = o[[fishspecies.shown(fishspecies.name(x)) and not str(x).lower().startswith("other") for x in o.NNNONNATFISH]]
+        if len(o):
+            _sal_wa.append(_waters(o, o.GNIS_NAME.fillna(""), [f"{str(x).strip().capitalize()} beside Yellowstone cutthroat trout "
+                                                             "(range-wide assessment 2025)" for x in o.NNNONNATFISH]))
+    return [], wa
 
 
 LCT = ("https://services1.arcgis.com/754BERmVIq3RqSf8/arcgis/rest/services/"

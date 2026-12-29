@@ -203,6 +203,9 @@ https://claude.ai/artifact/PZVQMWYPYHfrgHwLqEzYyk, updated at every status repor
   own filter button, their EBTJV patches, the wild brook trout sizing (`brook_size`) and their popup name, even though
   `troutspecies.py` groups them under Char. Hybrids are kept as such: tiger trout (brown × brook) and splake
   (brook × lake). Every reader's hand-in shows brook trout miles per map before and after.
+- **Read a source's own status column before its lines (2026-12-29).** A layer of populations can hold those that are
+  gone (the Yellowstone cutthroat assessment's "No Longer Present"): they are left out, never drawn as current. Editors'
+  and surveyors' names in its columns are never read.
 - **What a DNA test says (2026-12-29).** A water sample is tested for one species at a time. Its DNA found is a record of
   the species. Not found speaks for that one species at that place, never for trout: it is kept apart
   (`troutdata.dna_none()`, `context/dna_not_found.gpkg`) and shows on the card with its year ("DNA test for brook trout:
