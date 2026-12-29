@@ -141,4 +141,5 @@ sa._kept, sa.last_summer = keep, last
 # what the fit reads is on the list of files both machines share
 t = open(os.path.join(os.path.dirname(SCR), "tools/worker/inputs.txt")).read()
 assert "only=summer_years.csv,summer_sites.csv,providers.csv" in t
+assert "wetness.csv,baseflow.csv" in t and "wqp_result_temp_older.csv" in t and "nid-years-*" in t
 print("test_site_place: ok")
