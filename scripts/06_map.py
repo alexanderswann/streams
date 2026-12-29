@@ -966,7 +966,7 @@ def low_line(r):
     figs = f"low flow about {cfs(r.low_cfs)} cfs in a typical July–October, {cfs(r.low_cfs_dry)} cfs in a drought year"
     if how in ("gauge", "hand", "short") and note:
         return f"{figs}: {note}"
-    return (f"{figs} (estimated" + (", and corrected by flows USGS measured on creeks around here" if how == "map" else "")
+    return (f"{figs} (estimated" + (", and corrected by flows USGS measured on creeks " + {"map": "around here", "like": "like it"}[how] if how in ("map", "like") else "")
             + ")" + (f"; {note}" if note else ""))
 
 
