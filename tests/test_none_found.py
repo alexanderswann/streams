@@ -86,6 +86,14 @@ for c in ("trout_found", "trout_stocked", "trout_survey", "brook_found"):       
     for y in (1995.0, 2024.0):
         assert same(none_alone=2012.0, none_state="CT", **{c: y}), (c, y)
 assert same(none_alone=2012.0, none_state="CT", stock_prog="CT") and same(none_alone=2012.0, none_state="CT", stock_until=2019.0)       # stocked by the state, now or once
+# on an agency's list of waters where it found wild trout: the creek's own place on it, not its river's nor a class of whole valleys
+for w in ("Class A wild trout stream (brown trout) (PFBC): Mill Brook", "Wild trout stream: natural reproduction (PFBC): Mill Brook", "Wild trout stream, class II (VA DWR): Mill Brook",
+          "Mixed wild trout water: Vermont Fish & Wildlife, sampled 2010", "Wild brook trout water: Vermont Fish & Wildlife", "Trout stream: rainbow trout (GRSM fish distribution, 2018): Mill Brook",
+          "Coldwater fisheries resource: wild coldwater fish reproduce (MassWildlife): Mill Brook"):
+    on = dict(none_alone=2012.0, none_state="CT", trout_water=w)
+    assert same(**on, trout_water_own=True) and not same(**on, trout_water_own=False), w
+for w in ("Wild brook trout patch (EBTJV / Trout Unlimited): brook trout only", "Trout waters, class Tr (NC DEQ): Mill Brook", "Georgia designated trout stream (GA DNR): Mill Brook", "Designated use HQ-CWF: Mill Brook"):
+    assert not same(none_alone=2012.0, none_state="CT", trout_water=w, trout_water_own=True), w
 assert score(trout_found=2024.0).trout_factor == 1.2 and score(trout_water="Class A").trout_factor == 1.2             # the bonus as it was
 both = score(trout_water="Class A", none_alone=2012.0, none_state="CT")
 assert both.trout_factor == 1.2 and both.none_factor == .7

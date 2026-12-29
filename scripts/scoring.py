@@ -85,7 +85,8 @@ fish_score (0-100) = 100 x water x (0.30 size + 0.30 thermal + 0.15 gradient + 0
              that found none marks nothing down where trout are on record (trout_factor; else: none found, below). Capped at 100
   none found x NONE_FOUND (0.7) where a survey that took every fish found no trout and no record of trout is known on the creek at
              all (11_context.py's none_alone, finds.alone: no survey, stocking, catch, sighting or DNA on the card, and no stored find
-             of any year within a mile on the same creek), up to NONE_FOUND_KM2 (50 sq mi) of drainage, in the East (the user's
+             of any year within a mile on the same creek; nor is it on an agency's list of waters where it found wild
+             trout: LISTED_FOUND), up to NONE_FOUND_KM2 (50 sq mi) of drainage, in the East (the user's
              choice, 2026-12-29: "yes" to 30 % off). Measured on the re-surveys of the 14 maps: such a creek has trout about half as
              often as a like creek nobody surveyed (x0.53, 95 %: 0.42-0.68; 504 later surveys on 204 creeks), at every size up to
              50 sq mi, not provably above it; in the West on three creeks alone, so nothing is marked down there
@@ -487,6 +488,11 @@ def warm_factor(s, wt, tw):
 NONE_FOUND = 0.7            # (the user's "yes", 2026-12-29) a survey took every fish and found no trout, and no trout are on record
 NONE_FOUND_KM2 = 129.5      # (50 sq mi) ... on a stream no bigger: above it the re-surveys do not show that it means less trout
 NONE_CREEKS = 15            # a region's re-surveys are enough from this many creeks on, and where they show for certain that it does
+# an agency's list of the waters where it found wild trout is a record of them too: Pennsylvania's Class A and natural reproduction,
+# Virginia's wild trout streams, Vermont's ("sampled 2010"), the Smokies' map of where each trout lives, Massachusetts' coldwater fish.
+# Not a water-quality class, a stocked water's name or a brook trout patch: those cover whole valleys
+LISTED_FOUND = (r"(?i)\bclass a wild\b|\bwild (?:brook )?trout (?:stream|water|management)|grsm fish distribution|"
+                r"coldwater fish reproduce|^brook trout stream \(masswildlife")
 _NONE_STATES = None
 
 
@@ -504,12 +510,16 @@ def none_states():
 def none_factor(s, km2):
     """NONE_FOUND where a survey that took every fish found no trout and no trout are on record on the creek (none_alone, the survey's
     year), in a state of none_states, on a stream draining km2 of NONE_FOUND_KM2 or less; 1 elsewhere, and everywhere where nobody
-    surveyed. A record of trout in s, of any year and kind, keeps it at 1 whatever none_alone says."""
+    surveyed. A record of trout in s, of any year and kind, keeps it at 1 whatever none_alone says, as does the creek's own place on
+    a list of waters where wild trout were found (LISTED_FOUND)."""
     if "none_alone" not in s or "none_state" not in s:
         return np.ones(len(s))
     known = np.zeros(len(s), bool)
     for c in ("trout_found", "trout_stocked", "trout_survey", "brook_found", "stock_prog", "stock_until"):     # (stocked now, or once)
         known |= s[c].notna().to_numpy() if c in s else False
+    if "trout_water" in s:
+        own = s["trout_water_own"].astype(str).eq("True") if "trout_water_own" in s else True       # (a tributary's mouth reads the river's)
+        known |= (s.trout_water.astype("string").str.contains(LISTED_FOUND).fillna(False).astype(bool) & own).to_numpy(bool)
     at = num(s, "none_alone").notna() & s["none_state"].isin(none_states())
     return np.where(at.to_numpy() & ~known & (np.asarray(km2, float) <= NONE_FOUND_KM2), NONE_FOUND, 1.0)
 

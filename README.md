@@ -1026,7 +1026,8 @@ loses score only where the harm is near-certain; when unsure, a possible trout s
   list empty samples.
 - **none found (the user's choice, 2026-12-29):** ×0.7 where a survey that took every fish found no trout (since 1990) and
   no record of trout is known on the creek at all: none of any kind on its card, and no stored find of any year within a
-  mile on the same creek (`11_context.py`'s `none_alone`, `finds.alone`). Only on streams draining 50 sq mi or less, and
+  mile on the same creek (`11_context.py`'s `none_alone`, `finds.alone`), nor is the creek itself on an agency's list of
+  waters where it found wild trout (Pennsylvania's Class A, Virginia's wild trout streams: `LISTED_FOUND`). Only on streams draining 50 sq mi or less, and
   only in the states where later surveys show that it means less trout (`data/none_found_regions.csv`: the East, where such
   a creek had trout about half as often as a like creek nobody had surveyed, ×0.53 (0.42–0.68) on 204 creeks; the West has
   three such creeks, so nothing is marked down there). Never on a creek nobody surveyed, and the ×1.2 for known trout is
