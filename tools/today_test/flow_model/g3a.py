@@ -1,0 +1,8 @@
+"""what g3.py needs of every drawn stretch as plain numbers (run with the project's python) -> x_<map>.npz: the flow model's columns, the score's water figures, the model's yearly lows"""
+import pandas as pd,numpy as np,sys,glob,warnings; warnings.filterwarnings("ignore"); R="/Users/mac/Fishing/data/raw/"
+for m in sys.argv[1:]:
+    x=pd.read_pickle(f"ft_{m}.pkl").drop_duplicates("sid"); r=pd.read_csv(f"/Users/mac/Fishing/output/{m}/stream_reaches_ranked.csv",low_memory=False).drop_duplicates("sid").set_index("sid"); lo=pd.read_csv(f"../sm10/low_{m}.csv").drop_duplicates("sid").set_index("sid"); x=x[x.sid.isin(r.index)].reset_index(drop=True); r=r.reindex(x.sid)
+    nf=pd.read_csv(f"{R}{m}/_shared/flow/natural_flows.csv"); nf=nf[(nf.variable=="estimated")&(nf.statistic=="mean")]; L=nf.groupby(["comid","year"]).value.min().unstack(); L=L.dropna(axis=1,thresh=int(.9*len(L)))
+    num=x.select_dtypes("number").columns; o={"c_"+c:pd.to_numeric(x[c],errors="coerce").values.astype("f8") for c in num if c!="path"}; Y=L.reindex(x.comid.fillna(-1).astype("int64")).values
+    for c in ("water_term","flow_years","fish_score","dry_cfs","area_full_km2","area_km2","len_m","len_drawn_m"): o["r_"+c]=pd.to_numeric(r[c],errors="coerce").values
+    t=lambda c:np.array([v if isinstance(v,str) else "" for v in r[c].tolist()],dtype="U40"); o.update(flow=t("flow"),src=t("flow_src"),floor=t("water_floor"),cls=t("water_class"),rule=t("water_rule"),dam=t("below_dam"),div=t("below_div"),lake=r.in_lake.fillna(0).astype(float).values,card=lo.low.reindex(x.sid).values,Y=Y.astype("f4"),sid=np.array(x.sid.tolist(),dtype="U60")); np.savez_compressed(f"x_{m}.npz",**o);print(m,len(x),"years",L.shape[1],"rules",r.water_rule.value_counts(dropna=False).to_dict(),flush=True)

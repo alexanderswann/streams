@@ -118,3 +118,7 @@ page works as before (0 of 71,336 reaches differ on four days). `todaylive.sprin
   partly spring-fed 97 / 11.3 (81 / 6.4); ordinary with their own 97 / 9.3 (80 / 3.7), without 90 / 8.8 (77 / 3.6); not known 87 / 6.3 (65 / 2.3).
 - "Not spring-fed" is said as a fact only where it was measured. Where it is a guess the card says "counted as an ordinary creek"
   and how often such creeks turned out steady; where nothing is known, "we don't know if springs feed this creek".
+
+## The maps' own late-summer flow against the learned one (2026-12-29)
+`flow_model/` g1, cmp1, g2 (g2slim: without the spring and soil columns), cmp4, cmp5, g3a, g3, in this order: the figure the score reads (`dry_cfs`), the one the cards show (`handflow.py`) and a learned one at 1,733 measured
+places, each river hidden. Within 50 % of the measured low at 55, 63 and 67 of 100 places. Better than the cards' on eight maps; no better at telling whether a creek holds 0.1 cfs, which is all the score asks.
