@@ -26,6 +26,7 @@ project  data/raw/_national/stream_temp_usgs2024/     # tempsites.compiled_summa
 project  data/raw/_national/stream_temp_shen2017/     # tempsites.shen2017
 project  data/raw/_national/sgmc/                     # bedrock.ensure (11f_bedrock, 05_score's limestone credit)
 project  data/raw/_national/geomaps/                  # geomaps.fetch (11f_bedrock): published map files, fetched once
+project  data/raw/_national/survey_files/  only=usgs_nas_*,pfbc_pafish_*  copy-only   # surveyfiles.py: USGS's records of fish outside their native water, PFBC's database of 1975-95
 project  data/raw/{area}/_shared/bathymetry/little_rock/   # lake_bathymetry.usgs_little_rock (la)
 
 # stored layers read from a file saved once on the drive (stored.py _drive_file), named by data/stored_layers.csv:
@@ -39,6 +40,7 @@ project  data/raw/{area}/_shared/calendar/benthic_sites.json
 # the flows USGS measured by hand, its short daily gauges and the gauges' whole records (daily_*: those before 1950): 02b_download_flow.py fetches them where they are missing or
 # over 30 days old, so a copy only saves the laptop the download; a newer one there is no fault
 project  data/raw/{area}/_shared/flow/         only=hand_flows.csv.gz,hand_sites.csv,short_daily.csv.gz,daily_*.csv  copy-only   # handflow.py
+project  data/raw/{area}/_shared/flow/stats/   only=gagestats_*.csv.gz                  # handflow.published (05b_flow): USGS's published low flows with their names (flowstats.py, 2026-12-29)
 
 # histories the builds add to, a week or a season at a time: what the Mac has kept is not on the web any more
 project  data/raw/_national/stock_archive/     copy-only    # troutdata._accumulate (MassWildlife's current season)
