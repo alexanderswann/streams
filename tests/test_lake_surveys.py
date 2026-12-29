@@ -28,7 +28,7 @@ rows = lambda s: pd.DataFrame([dict(water="", year=2008, species="", lat=ll.y[0]
                                dict(water="Iron Lake", year=2008, species="golden trout", lat=ll.y[1], lon=ll.x[1], lake=s["all_lake"], absent=False)])
 surveyfiles.specs, surveyfiles.samples = lambda: [spec, stream], lambda s, b: rows(s)
 surveyfiles.unplaced, surveyfiles.pdf_samples, surveyfiles.pdf_unplaced = lambda s, b: pd.DataFrame(), lambda b: {}, lambda: {}
-T._documents = lambda u: []
+T._documents = lambda *a: []
 T._fish.clear()
 got = pd.concat(T._survey_files()[0])
 assert {(k, t, bool(l_)) for k, t, l_ in zip(got.kind, got.trout, got.lake)} == {
