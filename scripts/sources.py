@@ -90,7 +90,7 @@ SOURCES = {
                               "NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split())),
     "wsr": dict(what="National Wild and Scenic River segments, and the scenic rivers of South Carolina and Tennessee", steps="troutdata",
                 states=("CA", "OR", "WA", "ID", "WY", "AK", "SC", "TN")),
-    "tu_brook_trout": dict(what="Trout Unlimited / EBTJV wild brook trout patches (the eastern brook trout's range)",
+    "tu_brook_trout": dict(what="EBTJV's brook trout patches of 2024, and Trout Unlimited's of the edition before (the eastern brook trout's range)",
                            steps="troutdata", states=_EBTJV),
     # Grand Teton National Park; Teton County, Wyoming
     "grte_roads": dict(what="Grand Teton NP road status", steps="07_road_closures", states=("WY",),

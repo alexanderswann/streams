@@ -112,7 +112,7 @@ fish_score (0-100) = 100 x water x (0.30 size + 0.30 thermal + 0.15 gradient + 0
 Critical habitat, wilderness and non-Forest-Service land are flags, not score terms.
 """
 import datetime as dt, os, numpy as np, pandas as pd, geopandas as gpd
-import watertemp
+import watertemp, brookpatches
 from config import has
 
 THIS_YEAR = dt.date.today().year
@@ -203,6 +203,7 @@ def attach(gdf, key, region_dirs, kind):
     out = gdf
     for t in parts.values():
         out = out.merge(t, on=key, how="left")
+    out = brookpatches.for_score(out, BROOK_PATCHES)
     if kind == "streams":
         out = line_terms(out)
     ths = [gpd.read_file(f"{d}/trailheads.gpkg") for d in region_dirs if os.path.exists(f"{d}/trailheads.gpkg")]
@@ -256,6 +257,9 @@ RIDE_REMOTENESS = 2.0    # a minute ridden on the approach counts as this many m
 # brook trout, all 12 maps, stocking and lakes left out (2026-11-23, on the reaches of the 0.1 sq mi floor): agency
 # surveys 31 / 4.6 km^2 (80 and 287 records: 6.7), iNaturalist 59 / 9.8 km^2 (1,120 and 423: 6.0). The lower one
 BROOK_SCALE = 6.0
+# Which edition of the wild brook trout patches (brookpatches.py) the score reads: "before 2024", or "2024" (EBTJV's assessment of
+# 2024). SWITCH_NOTE
+BROOK_PATCHES = "before 2024"
 # Gradient term: full credit from 1 % to GRAD_TOP, nothing 10 points past either end; on wild brook trout water
 # (brook_water) to BROOK_GRAD_TOP. Brook trout hold the steep headwaters (Larson & Moore 1985; NPS, Great Smoky
 # Mountains): the Smokies' brook trout records lie at a median 11 % slope, 42 % of their miles over 15 % (bluelining
