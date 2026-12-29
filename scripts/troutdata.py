@@ -6243,7 +6243,39 @@ def _county_area(state, county):
     want = {re.sub(r"(?i)\s+county$", "", x).strip().lower() for x in re.split(r"[/;,]", county) if x.strip()}
     of_state = _CTY_GEOM[_CTY_GEOM.STUSPS == state.strip()]
     hit = of_state[of_state.NAME.str.lower().isin(want)]
+    if want and not len(hit):
+        return _former_county(state.strip(), want)
     return hit.union_all() if want and len(hit) == len(want & set(of_state.NAME.str.lower())) and want <= set(of_state.NAME.str.lower()) else None
+
+
+_FORMER = {}
+def _former_counties(state):
+    """{county: its towns' keys (_tkey)} by the USGS names file, for a state whose counties the census file no longer has: Connecticut's
+    are planning regions there since 2022, and every report still writes "New London" County. {} where the file isn't kept."""
+    if state not in _FORMER:
+        f = sorted(glob.glob(f"{NATIONAL}/gnis/{state}_Features_*.txt"))
+        q = pd.read_csv(f[-1], sep="|", dtype=str, encoding="utf-8-sig", usecols=["FEATURE_NAME", "FEATURE_CLASS", "STATE_ALPHA", "COUNTY_NAME"]) if f else None
+        _FORMER[state] = {} if q is None else q[q.FEATURE_CLASS.eq("Civil") & q.STATE_ALPHA.eq(state) & q.COUNTY_NAME.notna() & q.FEATURE_NAME.str.match(r"(?:Town|City) of ")
+                                                ].groupby(lambda i: q.COUNTY_NAME[i].lower()).FEATURE_NAME.agg(lambda v: {_tkey(x) for x in v}).to_dict()
+    return _FORMER[state]
+
+
+def _former_county(state, want):
+    """The land of counties the census file no longer has, from their towns in the study area; None where it isn't known."""
+    of = _former_counties(state)
+    if not want or not want <= set(of):
+        return None
+    try:
+        pl = _places(_CTY_GEOM.STATEFP[_CTY_GEOM.STUSPS == state].iloc[0])
+    except netfetch.NetworkDown as e:          # (the towns' lines alone: the surveys that need no county stay)
+        if not netfetch.source_out(e):
+            raise
+        if not any(m["source"] == "tiger_towns" for m in _missing):
+            print(f"NOTE: SOURCE NOT READ: the towns' lines ({netfetch.reason(e)}); waters named with a former county of {state} are left out")
+            _missing.append(dict(state=state, source="tiger_towns", reason=netfetch.reason(e)))
+        return shapely.Polygon()
+    towns = pl[pl.kind.eq("town") & pl.key.isin(set().union(*(of[c] for c in want)))]
+    return towns.union_all() if len(towns) else shapely.Polygon()        # (a county, and none of it on this map)
 
 
 def _state_area(state):
@@ -6292,8 +6324,9 @@ def _place_by_name(rows, known=None):
     k_ = rows if known is None else known
     of = {}
     for st, c, w in set(zip(text(k_, "state"), text(k_, "county"), text(k_, "water"))):
-        ours = set().union(*(_state_counties(x) for x in re.split(r"[/,; ]+", st) if x))          # ("Great Smoky Mountains NP" is no county)
-        of.setdefault((st, _wname(w), _water_kind(w)), set()).update({x.strip().lower() for x in re.split(r"[/;,]", c)} & ours)
+        said = {x.strip().lower() for x in re.split(r"[/;,]", c)}
+        ours = {x for x in said for s in re.split(r"[/,; ]+", st) if s and (x in _state_counties(s) or x in _former_counties(s))}     # ("Great Smoky Mountains NP" is no county)
+        of.setdefault((st, _wname(w), _water_kind(w)), set()).update(ours)
     pts, why = {}, {}
     for key in sorted(set(keys.itertuples(index=False, name=None))):
         st, cty, w = key
@@ -6309,6 +6342,9 @@ def _place_by_name(rows, known=None):
             why[key] = "its state isn't known"
             continue
         area = shapely.union_all(areas)
+        if area.is_empty:
+            why[key] = NOT_HERE
+            continue
         g = names.get(k)
         g = g if g is None or not want else g[g.kind == want]
         if g is not None and len(g) and want == "line" and (its := _stream_kinds(w)):

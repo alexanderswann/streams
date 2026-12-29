@@ -2,7 +2,7 @@
 the map, and not at all where the source itself knows waters of that name in several counties (2026-12-29: one county had been kept a
 name for a whole table, and the state never asked: Shasta County's Bear Creek salmon stood on the San Bernardinos' Bear Creek,
 Washington's Grays River on Oregon's Grays Creek). On made-up counties and creeks."""
-import os, sys
+import os, sys, tempfile
 os.environ.setdefault("AREA", "la")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
 import geopandas as gpd, pandas as pd
@@ -50,6 +50,22 @@ assert set(where(rows(("Line River", "CA", "Oak", 2003), ("Line River", "NV", ""
 assert where(rows(("Mill Creek", "CA", "", 2003)))[1]["Mill Creek", "", 2003].startswith("the name is 2")
 # the place itself lies in the row's county, on a creek that runs through two
 assert where(rows(("Long Creek", "CA", "Pine", 2003), ("Long Creek", "CA", "Oak", 2003)))[0] == {("Long Creek", "Pine", 2003): 6000, ("Long Creek", "Oak", 2003): 14500}
+
+# a county the census file no longer has (Connecticut's, planning regions there since 2022) is its towns, by the USGS names file
+with tempfile.TemporaryDirectory() as d:
+    os.makedirs(f"{d}/gnis")
+    pd.DataFrame([("Town of Ashton", "Civil", "CA", "Old Shire"), ("City of Birch", "Civil", "CA", "Old Shire"), ("Town of Cove", "Civil", "CA", "New Shire"), ("Town of Dale", "Civil", "CA", "Far Shire"),
+                  ("Bear Creek", "Stream", "CA", "Old Shire")], columns=["FEATURE_NAME", "FEATURE_CLASS", "STATE_ALPHA", "COUNTY_NAME"]).to_csv(f"{d}/gnis/CA_Features_1.txt", sep="|", index=False)
+    was, T.NATIONAL = T.NATIONAL, d
+    T._FORMER.clear()
+    T._tw["06"] = gpd.GeoDataFrame(dict(key=["ashton", "birch", "cove"], kind="town", fips=None), geometry=[B(0, 5000), B(5000, 10000), B(10000, 20000)], crs=T.CRS)
+    r = rows(("Bear Creek", "CA", "Old Shire", 1932), ("Bear Creek", "CA", "New Shire", 1933), ("Bear Creek", "CA", "Far Shire", 1934), ("Bear Creek", "CA", "", 1935))
+    at, no = where(r)
+    assert at == {("Bear Creek", "Old Shire", 1932): 2000, ("Bear Creek", "New Shire", 1933): 13000}, at
+    assert "several counties" in no["Bear Creek", "", 1935] and "several" not in no["Bear Creek", "Far Shire", 1934], no
+    T.NATIONAL = was
+    T._FORMER.clear()
+    T._tw.clear()
 
 # the readers ask it so: the documents' table and a survey file whose rows name a water and a county
 config.AREA_STATES = ("CA", "NV")
