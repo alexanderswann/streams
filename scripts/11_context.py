@@ -58,6 +58,7 @@ import landnames    # which land holdings' names the maps print: never a private
 import netfetch     # every download: timeouts, a breaker, and the last good copy when one fails (2026-11-22)
 from waternames import long_name, same_water, short_name, side_stream   # when two names are one stream's; a tributary that has none
 import nhdline      # records that name an NHDPlus line and no point (2026-12-29)
+import derive       # the states' outlines (state_of)
 import finds        # how far a find speaks along its creek (2026-12-29)
 import patchshare   # how much of a reach's drainage lies inside a patch or catchment polygon (2026-12-02)
 
@@ -1098,6 +1099,29 @@ def record_hits(s, ev_):
         h = h[ok_]
     return h.drop(columns=["line"])
 
+def kept_finds(s):
+    """The samples and records stored for the species line (fish_ev) that name a trout, wild or stocked, within a record's reach of the
+    pieces s, as record_hits reads them: a creek with one has a record of trout, though its card names none (finds.alone). Not those
+    that say their place to half a mile only (GBIF's coarse points and squares, a catch by town)."""
+    f = fish_ev
+    if f is None or not len(f) or not len(s):
+        return gpd.GeoDataFrame(dict(kind=[]), geometry=[], crs=CRS)
+    f = f[f.geometry.notna() & ~f.geometry.is_empty & ~f.kind.isin([NOT_EXACT, spread.SQUARE, "GBIF record (coarse)"])]
+    f = f.iloc[np.unique(s.sindex.query(f.geometry, predicate="dwithin", distance=5000)[0])]
+    f = f[np.array([troutdata.names_trout(x) and not troutdata.lake_name(w) for x, w in zip(f.species, f.water)], bool)]
+    return gpd.GeoDataFrame(dict(kind=[SEEN if str(k).startswith("iNaturalist") else k for k in f.kind], water=f.water.values, year=f.year.values, trout=True, lake=False,
+                                 label=f.kind.values, wild_brook=False, comid=np.nan), geometry=f.geometry.values, crs=f.crs)
+
+
+def state_of(s):
+    """{sid: the state (two letters) its middle lies in}."""
+    if not len(s):
+        return {}
+    g = gpd.GeoDataFrame(dict(sid=s.sid.values), geometry=s.geometry.interpolate(0.5, normalized=True).values, crs=s.crs)
+    j = gpd.sjoin_nearest(g.to_crs(derive.EQUAL_AREA), derive._state_outlines())
+    return dict(zip(j.sid, j.STUSPS))
+
+
 def trout_attrs(s, ev_=None):
     """Per reach: latest year trout were found (a survey or an iNaturalist sighting; trout_stocked, the latest year a
     stocking list names the creek, apart: 2026-12-02), latest CDFW survey year that
@@ -1116,6 +1140,7 @@ def trout_attrs(s, ev_=None):
         return out
     if ev_ is trout_ev:
         trout_attrs.hits = [*getattr(trout_attrs, "hits", []), h[["sid", "e"]]]      # (for finds.left_out, below)
+    all_ = h
     # a find carried along the creek does not speak past a survey of the same year or later that found none (finds.py)
     none = ~h.trout & h.kind.str.endswith(("survey", DOC_NONE))
     past = finds.answered(s, h, ev_, none, h.trout & ~h.kind.str.contains("stocking") & h.kind.ne(NOT_EXACT))
@@ -1139,10 +1164,19 @@ def trout_attrs(s, ev_=None):
     wild_ = pos[~pos.kind.str.contains("stocking", case=False) & pos.kind.ne(NOT_EXACT) & ~doubt[pos.index]]
     out["trout_found"] = out.sid.map(wild_.groupby("sid").year.max())
     out["trout_stocked"] = out.sid.map(pos[pos.kind.str.contains("stocking", case=False)].groupby("sid").year.max())
-    # (a document's survey with no trout is told on the card, and no score reads it: troutdata.DOC_NONE; trout_none, the latest
-    # year of any survey with none, is for the user's decision on that rule)
+    # (a document's survey with no trout is told on the card and counts only where no trout are on record at all, none_alone below:
+    # troutdata.DOC_NONE; trout_none: the latest year of any survey with none)
     out["trout_absent"] = out.sid.map(neg[~neg.kind.str.endswith(DOC_NONE)].groupby("sid").year.max())
     out["trout_none"] = out.sid.map(neg.groupby("sid").year.max())
+    if ev_ is trout_ev:
+        # (the latest year a survey that took every fish found none, on a creek with no record of trout at all, and the state it is in:
+        # what scoring.none_factor marks down; the user, 2026-12-29)
+        ny = finds.alone(s, h, none[h.index], [(all_, ev_)])
+        if ny:
+            near = kept_finds(s[s.sid.isin(ny)])
+            ny = finds.alone(s, h, none[h.index], [(all_, ev_), (record_hits(s, near), near)]) if len(near) else ny
+        out["none_alone"] = out.sid.map(ny)
+        out["none_state"] = out.sid.map(state_of(s[s.sid.isin(ny)]))
     out["brook_found"] = out.sid.map(h[h.brook].groupby("sid").year.max())
     # the latest year a survey (an agency's sampling, not a stocking list or an iNaturalist sighting) found trout: what
     # scoring.py's warm-water gate takes as proof of trout in water its temperature estimate reads warm (2026-11-25)

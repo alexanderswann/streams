@@ -1,0 +1,3 @@
+region,states,resurveys,creeks,trout_found_again,expected_unsurveyed,factor,low95,high95,measured
+East,CT DE GA MA MD NC NJ NY PA RI SC TN VA VT WV,504,204,0.235,0.446,0.53,0.42,0.68,2026-12-29
+West,CA ID OR WA WY,6,3,0.333,0.695,0.48,0.00,1.02,2026-12-29

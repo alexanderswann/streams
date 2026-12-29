@@ -95,6 +95,29 @@ def answered(s, h, ev, none, find):
     return out
 
 
+ALONE_M = 1609      # a mile: a find this near on the same creek, of whatever year, and a survey with none does not speak alone
+
+
+def alone(s, told, none, hits):
+    """{sid: year}: where a survey that took every fish found no trout (told: record_hits' rows without the finds a later survey answered;
+    none: their mask; the latest year from RECORDS_SINCE on) and no record of trout is known at all: none of any kind on the piece's card (a
+    survey, a stocking, a catch, a sighting, DNA), and no stored find, of whatever year, within a mile of the piece on the same creek
+    (hits: pairs of record_hits' rows and the records they index; the finds answered since and those kept for the species line are in them).
+    What scoring.none_factor marks down. A record that names its NHDPlus line and no point counts for all of that line."""
+    from troutspecies import RECORDS_SINCE
+    year = told[none & (told.year >= RECORDS_SINCE)].groupby("sid").year.max()
+    known = set(told.sid[told.trout.astype(bool)])
+    geom = dict(zip(s.sid, s.geometry))
+    for h, ev in hits:
+        if h is None or not len(h):
+            continue
+        line = ev.comid.notna() if "comid" in ev else pd.Series(False, index=ev.index)
+        for k, e in zip(*(h.loc[h.trout.astype(bool) & h.sid.isin(set(year.index) - known), c] for c in ("sid", "e"))):
+            if line[e] or geom[k].distance(ev.geometry[e]) <= ALONE_M:
+                known.add(k)
+    return year[~year.index.isin(known)].astype(int).to_dict()
+
+
 def _on_the_way(geom, home, onward, p, sites):
     """Whether one of the sites on the find's own piece lies between the find (p) and the piece's end that meets onward."""
     g = geom[home]

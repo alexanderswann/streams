@@ -90,7 +90,7 @@ names = {"norm", "cut_lines", "alike", "record_hits", "trout_attrs", "whole_area
 body = [n for n in src.body if getattr(n, "name", None) in names or isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) in names]
 def card(reach, ev):
     ns = dict(pd=pd, np=np, re=re, os=os, difflib=difflib, functools=functools, troutspecies=troutspecies, nhdline=nhdline, finds=finds, troutdata=T,
-              side_stream=waternames.side_stream, long_name=waternames.long_name, short_name=waternames.short_name, CA=False, MAP_OUT="/nowhere", trout_ev=ev, dna_ev=pd.DataFrame())
+              side_stream=waternames.side_stream, long_name=waternames.long_name, short_name=waternames.short_name, kept_finds=lambda s: (), state_of=lambda s: {}, CA=False, MAP_OUT="/nowhere", trout_ev=ev, dna_ev=pd.DataFrame())
     exec(compile(ast.Module(body, []), "11_context", "exec"), ns)
     t = ns["trout_attrs"](reach).set_index("sid")
     return t, pd.concat(ns["trout_attrs"].hits)

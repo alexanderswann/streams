@@ -6781,7 +6781,7 @@ DOC_DNA = "DNA test (document)"
 DNA_KINDS = ("USFS eDNAtlas", DOC_DNA)          # (trout's DNA in the water: a find, but not beside a survey of fish that found none)
 DOC_LIST = "list of trout waters (document)"
 DOC_NONE = " survey, none found"        # (after the surveyor's name: a document's survey with no trout; the card says it with its
-                                        # year, and no score reads it yet: the user decides that rule; 11_context.py's trout_none)
+                                        # year, and the score reads it where no trout are on record: scoring.none_factor)
 DOC_SEEN = "fish seen (document)"        # (a sighting: found, but no survey; 11_context.py puts it on its creek as an iNaturalist one)
 
 
