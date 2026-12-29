@@ -1,2 +1,3 @@
-# The test site's maps, one word each (deploy.sh; TEST_MAPS="..." overrides for one deploy). Add "la" to have LA too.
+# The test site's maps, one word each (deploy.sh; TEST_MAPS="..." overrides for one deploy). Lexington: the user, 2026-12-28.
 central_vt
+lexington_va
