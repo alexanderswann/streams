@@ -67,20 +67,23 @@ def reaches_on(reaches, area, comids, water):
     if v2 is None or not len(reaches):
         return {k: np.zeros(len(reaches), bool) for k in want}
     reaches, area = reaches.reset_index(drop=True), np.asarray(area, float)
-    on = match_points(reaches.geometry.interpolate(0.5, normalized=True), area, v2).to_numpy()
-    by = v2.set_index("comid")
+    on = pd.Series(match_points(reaches.geometry.interpolate(0.5, normalized=True), area, v2).to_numpy())
+    near, on = reaches.sindex, on.groupby(on).indices
+    by, names = v2.set_index("comid"), reaches["name"].to_numpy(object)
+    agree = functools.lru_cache(maxsize=None)(names_agree)
     out = {}
     for c, w in want:
-        ours = np.array([names_agree(n, w) or (isinstance(by.gnis_name.get(c), str) and names_agree(n, by.gnis_name[c])) for n in reaches["name"]])
-        sel = (on == c) & ours
-        if not sel.any() and c in by.index:       # a reach longer than the line has its middle on a neighbour: the line's middle, then
+        line = by.gnis_name.get(c)
+        ours = lambda i: agree(names[i], w) or isinstance(line, str) and agree(names[i], line)
+        sel = np.zeros(len(reaches), bool)
+        i = [i for i in on.get(c, ()) if ours(i)]
+        if not i and c in by.index:       # a reach longer than the line has its middle on a neighbour: the line's middle, then
             g = by.geometry[c]
             g = max(g.geoms, key=lambda x: x.length) if g.geom_type.startswith("Multi") else g
-            d = reaches.distance(g.interpolate(0.5, normalized=True)).to_numpy()
-            r = area / (by.totdasqkm[c] or np.nan)
-            ok = ours & (d <= NEAR_M) & (np.isnan(r) | (r >= RATIO[0]) & (r <= RATIO[1]))
-            if ok.any():
-                sel = np.zeros(len(reaches), bool)
-                sel[np.flatnonzero(ok)[np.argmin(d[ok])]] = True
+            mid, km2 = g.interpolate(0.5, normalized=True), by.totdasqkm[c] or np.nan
+            i = [i for i in near.query(mid, predicate="dwithin", distance=NEAR_M) if ours(i) and not (
+                 area[i] / km2 < RATIO[0] or area[i] / km2 > RATIO[1])]
+            i = sorted(i, key=lambda i: reaches.geometry.iat[i].distance(mid))[:1]
+        sel[i] = True
         out[(c, w)] = sel
     return out

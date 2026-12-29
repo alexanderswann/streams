@@ -13,6 +13,7 @@ Columns:
   year            the survey's year
   species         one species' name; or "any trout" / "any fish", with found "no", for a survey that took every fish and
                   found none
+                  ("trout species": trout were found, which kind the document doesn't say)
   count, fish_per_mile    numbers, blank where the document gives none
   wild_or_stocked wild, stocked, or blank (the document doesn't say)
   found           yes or no. No beside a species' name speaks for that species alone, never for trout

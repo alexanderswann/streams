@@ -39,6 +39,7 @@ rows = table(
     dict(lat=north(4), species="arroyo chub", method="DNA", year="2018", found="no"),
     dict(lat=north(5), species="brown trout", wild_or_stocked="stocked", year="2020", count="12", method=""),
     dict(lat=north(6), species="Chinook salmon", year="2011"),
+    dict(lat=north(8), species="trout species", year="2021", count="", method="visual survey", surveyor="NPS"),       # trout seen, kind not told
     # a survey of every fish that found none, beside a row of the same survey that did find trout: no no-trout record
     dict(lat=north(7), species="any trout", found="no", year="2015"), dict(lat=north(7), year="2015"),
     dict(nowhere, water="Lost Creek", year="2001"), dict(nowhere, water="Lone Creek", year="2002"), dict(nowhere, water="Lone Creek", year="2002", species="brown trout"),
@@ -60,7 +61,8 @@ for x in (T._fish, T._sal_ev, T._dna):
 left = []
 e = pd.concat(T._documents(left))
 got = {(k, y, tr, w, l_) for k, y, tr, w, l_ in zip(e.kind, e.year, e.trout, e.wild_brook, e.label)}
-want = {("CDFW survey", 2019, True, False, "CDFW electrofishing 2019: rainbow trout (40), brown trout (1,200 a mile)"),
+want = {("NPS survey", 2021, True, False, "NPS visual survey 2021: trout species"),
+        ("CDFW survey", 2019, True, False, "CDFW electrofishing 2019: rainbow trout (40), brown trout (1,200 a mile)"),
         ("CDFW survey", 2008, True, True, "CDFW electrofishing 2008: rainbow trout (9), brook trout (2)"),
         ("CDFW survey", 2018, False, False, "CDFW electrofishing 2018: no fish found"),
         ("CDFW survey", 2015, True, False, "CDFW electrofishing 2015: rainbow trout"),

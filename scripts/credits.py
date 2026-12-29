@@ -1398,6 +1398,24 @@ SOURCES = [
       "old ones show with their year.", "all",
       "Public agency documents and data; California's open data portal: CC BY 4.0.", CC_BY,
       "Credited in each popup by the surveyor and the year", hosts=()),
+    S("stream_ratings", "trout", "West Virginia's rating of its trout streams, 1975-80", "West Virginia Division of Natural Resources",
+      "https://wvdnr.gov/wp-content/uploads/2022/04/Pub_TroutManagePlan_Appendix4_DNR.pdf",
+      "Each of 163 streams rated for its water, fish and habitat, class I (native or wild trout) to IV (no trout for much "
+      "of the year): Trout Management Plan 2022-2031, appendix 4.",
+      "The \"Water class\" line of a creek's popup, with the rating's years; no score reads it.", ["src:wv_trout"],
+      NONE_STATED, hosts=("wvdnr.gov/wp-content/uploads/2022/04",)),
+    S("id_spawning", "trout", "Salmonid spawning in Idaho, geography and timing", "Idaho Department of Environmental Quality",
+      "https://www.arcgis.com/home/item.html?id=6c437c1c843c4e85ab2ebc86427eabcf",
+      "The streams each trout and salmon may spawn in, with the weeks its spawning starts and its last fry leave the gravel "
+      "(2014; worked out from habitat, not surveyed).",
+      "The \"Water class\" line of a creek's popup; no score reads it.", ["src:id_trout"],
+      "No restriction stated; the department gives no warranty.", None,
+      "Idaho DEQ, BioAnalysts Inc., Anchor QEA, StreamNet", hosts=("www.arcgis.com/sharing/rest/content/items/6c437c1c843c4e85ab2ebc86427eabcf",)),
+    S("vt_master_angler", "trout", "Vermont's Master Angler program", "Vermont Fish & Wildlife Department",
+      "https://anrweb.vt.gov/FWD/FW/MasterAnglerSearch.aspx",
+      "Notable catches anglers entered since 2010: species, length, date, water and town. The anglers' names are not read.",
+      "Trout sightings on the water's stretch in its town (the popup, the species filter, and the fish score as any dated "
+      "sighting).", ["src:vt_trout"], NONE_STATED, hosts=("anrweb.vt.gov/fwd/fw/masteranglersearch",)),
     S("shen_fish", "trout", "Shenandoah National Park fisheries monitoring", "National Park Service, Shenandoah National Park",
       "https://irma.nps.gov/DataStore/Reference/Profile/2317445",
       "The park's electrofishing visits since 1982 at about 250 stream sites: every species found, brook trout measured "

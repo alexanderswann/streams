@@ -170,9 +170,71 @@ def yct_estimates(src, sid):
             yield row(pop, year, found="yes", method="genetic sample", count=k, page="table CurPop_Genetics")
 
 
-SOURCES = {"CA-dcf2f886": red_bluff, "CA-cd140fcb": piru, "US-a3534992": yct_estimates}
+# ---- Lassen Volcanic National Park, June-July 2021 (NPS, public domain): the park's search for places a frog could be
+# brought back to: at 50 sites a walk along the bank and a water sample, tested for rainbow, brook and brown trout (the
+# frog's predators). The tables hold what was found; a kind of trout a site's sample has no row for was tested for and not
+# found (the inventory's own count: trout "not detected" at 12 of its frog sites). "Salmonidae": trout seen, no kind told
+LAVO_FISH = {"Oncorhynchus mykiss": "rainbow trout", "Salvelinus fontinalis": "brook trout", "Salmo trutta": "brown trout"}
+def lassen(src, sid):
+    import re
+    import pandas as pd
+    o = pd.read_csv(_file(src, sid, "*Occurrence.csv"), encoding="utf-8-sig", dtype=str)
+    e = pd.read_csv(_file(src, sid, "*SurveyEvents.csv"), encoding="utf-8-sig", dtype=str)
+    e = e[e.samplingProtocol.str.contains("eDNA")]
+    o = o.assign(fish=[next((n for k, n in LAVO_FISH.items() if str(s).startswith(k)), "trout species" if s == "Salmonidae" else None)
+                       for s in o.scientificName]).dropna(subset=["fish"])
+    if e.eventID.duplicated().any() or not set(o.eventID) <= set(e.eventID):
+        raise SystemExit(f"{sid}: its sites don't fit its finds")
+    for r in e.itertuples():
+        got, water = set(o.fish[o.eventID == r.eventID]), str(r.waterFeatureName)
+        if not re.search("[a-z]{3}", water) or water in ("nan", "Unnamed"):          # (some hold the map's code for a stream, "46006")
+            water = "unnamed " + ("pond" if "pond" in r.habitatDescription else "lake" if r.habitatDescription == "lake" else "stream")
+        place = dict(water=re.sub(r"(?<=Lake) \d$", "", water), state="CA", county=r.county, lat=round(float(r.verbatimLatitude), 5),
+                     lon=round(float(r.verbatimLongitude), 5), landmarks=f"site {r.eventID}", year=int(r.startDateTime[:4]), surveyor="NPS",
+                     title="Cascades Frog and eDNA Inventory at Lassen Volcanic National Park, 2021",
+                     link="https://irma.nps.gov/DataStore/Reference/Profile/2299791", how_placed="the inventory's own coordinates")
+        for n in LAVO_FISH.values():
+            yield dict(place, species=n, found="yes" if n in got else "no", method="DNA", page="Occurrence and SurveyEvents tables")
+        if "trout species" in got:
+            yield dict(place, species="trout species", found="yes", method="visual survey", page="Occurrence and SurveyEvents tables")
+
+
+SOURCES = {"CA-dcf2f886": red_bluff, "CA-cd140fcb": piru, "CA-7c77e66c": lassen, "US-a3534992": yct_estimates}
 # sources whose terms ask for a yes before their data is published: never into the repository's table without one
 HELD = {"US-a3534992": "its terms: \"If you wish to use any data for published work contact the individual data provider(s) for permission\""}
+
+
+# ---- West Virginia DNR's rating of its trout streams, 1975-80 (its Trout Management Plan 2022-2031, appendix 4): eight
+# measures a stream, a total and a class. Two totals carry a footnote's number run on to them ("174": 17, note 4)
+def wv_ratings(src, sid):
+    import re
+    from pypdf import PdfReader
+    text = "\n".join(p.extract_text() for p in PdfReader(_file(src, sid, "*Appendix4*.pdf")).pages[4:9])
+    # (letters the page sets apart)
+    def tidy(s):
+        for a, b in (("LIttle", "Little"), ("R iver", "River"), ("Tygar t", "Tygart"), ("Kanawh a", "Kanawha"), ("Sectio n", "Section")):
+            s = s.replace(a, b)
+        return re.sub(r"\s+", " ", s).strip()
+    counties = r"(?:Barbour|Berkeley|Boone|Buckhannon|Clay|Fayette|Grant|Greenbrier|Hampshire|Hancock|Hardy|Jefferson|Lewis|Logan|" \
+               r"Marion|Marshall|McDowell|Mercer|Mineral|Monongalia|Monroe|Morgan|Nicholas|Ohio|Pendleton|Pocahontas|Preston|Raleigh|" \
+               r"Randolph|Summers|Taylor|Tucker|Upshur|Wayne|Webster|Wetzel|Wyoming)"
+    n = 0
+    for line in text.splitlines():
+        m = re.match(rf"\*?(.+?) ({counties}(?:(?:, | & ){counties})*) +(\d+) (I|II|III|IV) *$", tidy(line))
+        if not m:
+            continue
+        n += 1
+        water, part = re.match(r"(.+?)(?: \((.+)\))?$", m[1]).groups()
+        # "Upshur & Buckhannon": Buckhannon is Upshur County's town
+        yield dict(state="WV", water=water, part=part or "", county="/".join(c for c in re.split(", | & ", m[2]) if c != "Buckhannon"),
+                   rating=int(m[3][:2]), rated_class=m[4], years="1975-80", agency="WV DNR",
+                   title="West Virginia Trout Management Plan 2022-2031, appendix 4, table 3: trout streams classified",
+                   link="https://wvdnr.gov/wp-content/uploads/2022/04/Pub_TroutManagePlan_Appendix4_DNR.pdf")
+    if n != 163:
+        raise SystemExit(f"{sid}: {n} rated streams read, not 163")
+
+
+RATINGS = {"WV-4bfd23ae": wv_ratings}          # an agency's dated ratings of its streams: data/stream_ratings.csv (troutdata._rated)
 
 
 def main():
@@ -181,9 +243,18 @@ def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--src", required=True)
     a.add_argument("--out", default=fishdocs.TABLE)
-    a.add_argument("source", nargs="+", choices=sorted(SOURCES))
+    a.add_argument("source", nargs="+", choices=sorted([*SOURCES, *RATINGS]))
     a.add_argument("--permitted", action="store_true", help="the data's owners said yes to publishing it (HELD)")
     a = a.parse_args()
+    for s in [s for s in a.source if s in RATINGS]:
+        out = os.path.join(HERE, "..", "data", "stream_ratings.csv") if a.out == fishdocs.TABLE else a.out
+        new = pd.DataFrame([dict(source_id=s, **r) for r in RATINGS[s](a.src, s)])
+        old = pd.read_csv(out, dtype=str, keep_default_na=False) if os.path.exists(out) else new[:0]
+        pd.concat([old[old.source_id != s], new]).to_csv(out, index=False)
+        print(f"{s}: {len(new)} rated streams")
+        a.source.remove(s)
+    if not a.source:
+        return
     held = [s for s in a.source if s in HELD]
     if held and not a.permitted and os.path.realpath(a.out) == os.path.realpath(fishdocs.TABLE):
         raise SystemExit("\n".join(f"{s} is held: {HELD[s]}. Name another --out, or --permitted once they said yes" for s in held))

@@ -209,6 +209,10 @@ https://claude.ai/artifact/PZVQMWYPYHfrgHwLqEzYyk, updated at every status repor
   line; one placed by a name is presence only. A reader that leaves rows out for want of a place prints how many
   (`surveyfiles._rows`): 1,090 southern Appalachian brook trout samples and all but 8 rows of EPA's 2018-19 rivers survey
   were lost without a word.
+- **What a source is decides where it goes (2026-12-29):** a rating of long ago or a map of possible spawning streams is
+  words on the card with its year (`troutdata._class_waters`; `data/stream_ratings.csv` for ratings out of documents); an angler's
+  catch known by water and town is a sighting on the creek's stretch in that town (`troutdata._catch_place`), never on
+  another creek of the name. Read no angler's name, even where the page prints it.
 - **Surveys in documents go into one table (2026-12-29):** `data/fish_surveys_documents.csv`, one row a species, place and
   year, read by every map (`scripts/fishdocs.py` holds the columns' meaning and refuses a bad row;
   `troutdata._documents` makes the records). A place is given only where the document's own words fix it, and
