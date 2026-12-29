@@ -43,7 +43,7 @@ LBL = dict(
             + " · PRISM Group, Oregon State University"
             + (" · NOAA Regional Climate Centers (ACIS) · EPA StreamCat" if WATER_SUMMERS != "off" else "")
             + " · known falls: OSM, USGS GNIS, Wikidata and the guides named in each")
-from scoring import attach, score, written_over, SIDE_NHD, SIDE_BELOW, THIS_YEAR
+from scoring import attach, attach_barriers, score, written_over, SIDE_NHD, SIDE_BELOW, THIS_YEAR
 import crossbox
 import areaclip      # an area that stops at a state line (config clip_state) shows nothing past it
 import approach_routes   # each reach's route from its trailhead, drawn on a click (08_hike.py builds them)
@@ -121,8 +121,8 @@ def net_rows(d_):
     low_channel 1 and 2): the paths drawn through below dams and at the edges read the 0.25 km2 network's reaches."""
     return d_[pd.to_numeric(d_["low_channel"], errors="coerce").fillna(0).to_numpy() == 0] if "low_channel" in d_ else d_
 _lo = [left_out(d_) for d_ in dirs if os.path.exists(f"{d_}/buried_reaches.gpkg")]
-_read = chemistry.attach(channels.attach(soils.attach(bedrock.attach(attach(s_ll.drop(columns="fish_score"), "sid", dirs, "streams"),
-                                                                     dirs), dirs), dirs), dirs)
+_read = attach_barriers(chemistry.attach(channels.attach(soils.attach(bedrock.attach(attach(s_ll.drop(columns="fish_score"), "sid", dirs, "streams"),
+                                                                     dirs), dirs), dirs), dirs), dirs)
 s_ll = score(_read, left_out=pd.concat(_lo, ignore_index=True) if _lo else None)
 # what was read at a reach may not be lost under a column of the score's own (scoring.attach(): the fishing closures were)
 _lost = written_over(_read, s_ll)
@@ -700,7 +700,7 @@ for c_ in CONTEXT + FLOWC:   # older context files may lack a column
 kp_ll.drop(columns="geometry").to_csv(f"{MAP_OUT}/waterfall_candidates.csv", index=False)
 mid = s_ll.geometry.interpolate(0.5, normalized=True)
 s_ll.assign(lat=mid.y.round(6), lon=mid.x.round(6)).sort_values("fish_score", ascending=False)[
-    ["sid", "region", "drainage", "fork", "name", "flow", *[c_ for c_ in ("flow_by", "state_classes") if c_ in s_ll], *FLOWC, *[c_ for c_ in ("in_lake", "len_drawn_m") if c_ in s_ll], "water_term", "fish_score", "thermal", "water_aug", "water_outlet", "outlet_m", "tailwater", "burn_factor", "trout_factor", "brook_size", "heat_factor", "channel_factor", "channel_why", "warm_factor", *[c_ for c_ in ("none_factor", "none_alone", "acid_factor", "acid_ph", "acid_site", "listings") if c_ in s_ll], "area_rank_pct", "area_km2", "area_edge_km2", "area_full_km2", "strahler", "elev_m",
+    ["sid", "region", "drainage", "fork", "name", "flow", *[c_ for c_ in ("flow_by", "state_classes") if c_ in s_ll], *FLOWC, *[c_ for c_ in ("in_lake", "len_drawn_m") if c_ in s_ll], "water_term", "fish_score", "thermal", "water_aug", "water_outlet", "outlet_m", "tailwater", "burn_factor", "trout_factor", "brook_size", "heat_factor", "channel_factor", "channel_why", "warm_factor", *[c_ for c_ in ("none_factor", "barrier_factor", "none_alone", "acid_factor", "acid_ph", "acid_site", "listings") if c_ in s_ll], "area_rank_pct", "area_km2", "area_edge_km2", "area_full_km2", "strahler", "elev_m",
      "gradient_pct", "len_m", "approach_med_min", "bike_med_min"] + ACCESS + CONTEXT + [c_ for c_ in ("trout_water_2024", "brook_water_2024", "trout_water_own_2024", "brook_list") if c_ in s_ll] + ["q_ann_cfs", *CARDF, "elev_low_m", "lat", "lon", "rock", "carb_ws", "carb_in"]
 ].to_csv(f"{MAP_OUT}/stream_reaches_ranked.csv", index=False)
 # from here on the brook trout patches in the cards' words, the 2024 edition's (brookpatches.py); the tables above keep what the score read
@@ -1497,7 +1497,7 @@ def side_text(r, sd_, lk_):
 # water temperature (°C, one decimal, as the popup shows it); tree canopy and terrain shade (%); northness
 # (hundredths); the typical approach (min) and the minutes of it ridden. "-" is a value missing: score() then takes
 # canopy 0, terrain 20, northness 0, approach 0. Then flags: t trout evidence (x 1.2), b sized as wild brook trout
-# water (and its gradient best to 12 %, scoring.BROOK_GRAD_TOP), w tailwater, c built channel (x 0.2), x the warm-water gate (x 0.5, scoring.warm_factor), n and a year: that year's survey took every fish and found no trout, and none are on record (x 0.7, scoring.none_factor); and, where they apply, B burn, H heat gate, C the water-temperature part
+# water (and its gradient best to 12 %, scoring.BROOK_GRAD_TOP), w tailwater, c built channel (x 0.2), x the warm-water gate (x 0.5, scoring.warm_factor), n and a year: that year's survey took every fish and found no trout, and none are on record (x 0.7, scoring.none_factor), f native trout above a waterfall (x 1.2), e above a waterfall with no trout on record there (x 0.5; both scoring.barrier_factor); and, where they apply, B burn, H heat gate, C the water-temperature part
 # of the thermal term (where the temperature shown doesn't give it: 0 at 25 °C and up, 1 at 20 °C and under), A the
 # drainage the size term reads (where not the one shown), G the gradient (where not the one shown), N the northness
 # (where not in hundredths). The page reads the gradient from gr. Water, size, burn, heat and C carry three decimals,
@@ -1512,7 +1512,7 @@ def _fs_dec(v, d=None):
     return t.replace("0.", ".", 1) if t.startswith(("0.", "-0.")) else t
 
 
-def _fs_page(W, S, c1, cp, sp, nn, am, bm, gr, B, T, H, Ch, K=1.0, brook=False, Ac=1.0, No=1.0):
+def _fs_page(W, S, c1, cp, sp, nn, am, bm, gr, B, T, H, Ch, K=1.0, brook=False, Ac=1.0, No=1.0, Ba=1.0):
     """The score as map_score.js works it out, operation by operation as scoring.score() does, before rounding."""
     terrain, canopy = sp / 100, min(max(cp / 100, 0.0), 1.0)
     shade = min(max((1 - (1 - terrain) * (1 - 0.8 * canopy)) / 0.45, 0.0), 1.0)
@@ -1520,7 +1520,7 @@ def _fs_page(W, S, c1, cp, sp, nn, am, bm, gr, B, T, H, Ch, K=1.0, brook=False, 
     thermal = 0.5 * c1 + 0.35 * shade + 0.15 * north
     grad = min(max(1 - max(max(1 - gr, gr - (12 if brook else 8)), 0.0) / 10, 0.0), 1.0)   # scoring.BROOK_GRAD_TOP
     remote = min(max((am + bm) / 120, 0.0), 1.0)
-    x = 100 * W * (0.30 * S + 0.30 * thermal + 0.15 * grad + 0.25 * remote) * B * T * H * Ch * K * Ac * No
+    x = 100 * W * (0.30 * S + 0.30 * thermal + 0.15 * grad + 0.25 * remote) * B * T * H * Ch * K * Ac * No * Ba
     return min(max(x, 0.0), 100.0)
 
 
@@ -1539,6 +1539,8 @@ def fs_parts(s):
     AC = np.where(np.isnan(AC), 1.0, AC)
     NO = col("none_factor") if "none_factor" in s else np.ones(len(s))      # a survey took every fish, no trout on record
     NO, NY = np.where(np.isnan(NO), 1.0, NO), col("none_alone")
+    BA = col("barrier_factor") if "barrier_factor" in s else np.ones(len(s))    # scoring.barrier_factor
+    BA = np.where(np.isnan(BA), 1.0, BA)
     CP, SP, NN, AM, BM = col("canopy_pct"), col("shade_pct"), col("northness"), col("approach_med_min"), col("bike_med_min")
     GR, WT = col("gradient_pct"), col("water_aug")
     A = s.area_full_km2.fillna(s.area_km2).astype(float).round(2).to_numpy()
@@ -1555,7 +1557,8 @@ def fs_parts(s):
         k = int(round(nn * 100))
         flags = [f for f, on in (("t", T[i] == 1.2), ("b", brook[i]), ("w", tw[i]), ("c", CH[i] == 0.2 and why[i] not in ("nhd", "buried")),
                                  ("d", CH[i] == 0.2 and why[i] == "nhd"), ("u", CH[i] == 0.2 and why[i] == "buried"),
-                                 ("x", K[i] == 0.5), ("a", AC[i] == 0.2)) if on]
+                                 ("x", K[i] == 0.5), ("a", AC[i] == 0.2),
+                                 ("f", BA[i] == 1.2), ("e", BA[i] == 0.5)) if on]
         if NO[i] != 1:
             flags.append(f"n{int(NY[i])}")
         if round(float(GR[i]), 1) != GR[i]:          # the page reads gr, the gradient to one decimal
@@ -1583,7 +1586,7 @@ def fs_parts(s):
                 extra.append("H" + _fs_dec(H[i], d))
                 h_ = float(extra[-1][1:])
             x = _fs_page(float(w_), float(s_), c1, cp, sp, nn, am, bm, float(GR[i]), b_, float(T[i]), h_, float(CH[i]),
-                         float(K[i]), bool(brook[i]), float(AC[i]), float(NO[i]))
+                         float(K[i]), bool(brook[i]), float(AC[i]), float(NO[i]), float(BA[i]))
             if round(x) == FS[i]:
                 out.append(" ".join([w_, s_] + head + extra))
                 break

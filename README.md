@@ -1049,6 +1049,20 @@ loses score only where the harm is near-certain; when unsure, a possible trout s
   Appalachians): on the maps of 2026-11-25 half of north Georgia's best water lay below 1,600 ft at an estimated
   70–75 °F (`bluelining-bands-report.md` in the overview's notes). The popup's Heat row and the score's breakdown
   ("Warm water ×0.5") say so.
+- **waterfall (the user's choice, 2026-12-28):** ×1.2 where a trout native to the map's states was found above a natural
+  barrier that fish can't pass (a waterfall or cascade an agency calls complete), on the reach's own creek: a survey, a
+  sighting or a DNA test at its own place above the fall, with no later survey that found none; never a stocking list, and
+  on a creek the state stocks only a survey (`11g_barriers.py`'s `nat_c` and `nat_found`; without its tables `06_map.py`
+  stops). Dams never count: trout live above and between them (the user). A ×0.5 above such a waterfall with no trout on
+  record up there is written and off (`scoring.BARRIER_EMPTY_ON`): of the 42 creeks above one with a first every-fish
+  survey (2026-12-29, all in the West) 41 had trout, as many as like creeks with no fall below. Were it on, it and "none
+  found" would never both mark a reach down: the lower of the two counts (`scoring.one_lowering`).
+- **acid:** ×0.2 on water measured under pH 5.0 (`chemistry.py`), never where trout are recorded. A state's trout water
+  designation spares it too, unless a probe or laboratory measured pH under 4.5 (the user's choice, 2026-12-28). A paper
+  strip or colour kit can read two units low in soft water, so its reading counts only with a probe's reading under 5.0
+  on the same creek within 2 mi, or the state's own pH listing, behind it; and no reading counts where another station on
+  that water within 2 mi reads more than 1 higher. Kits are told by the method's name or by readings in quarter units;
+  one station under two owners' names is one station (2026-12-29).
 - **channel:** ×0.2 on a built conveyance, by name only: aqueduct, canal, flood-control channel, diversion, ditch,
   flume and the like, with no natural word in the name (creek, river, wash, brook, branch, fork, run) and no trout
   record (in LA the three aqueducts and the named flood channels). A natural name stays as it is, concrete or not

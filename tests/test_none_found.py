@@ -105,7 +105,14 @@ assert (scoring.none_factor(gpd.GeoDataFrame([old]), np.array([20.0])) == 1).all
 src = ast.parse(open(f"{R}/06_map.py").read()).body
 m = dict(np=np, pd=pd)
 exec(compile(ast.Module([n for n in src if getattr(n, "name", None) in ("_fs_dec", "_fs_page", "fs_parts")], []), "06_map", "exec"), m)
-rows = [cut, plain, both, score(none_alone=1998.0, none_state="VT", canopy_pct=20, gradient_pct=6.3, area_full_km2=3.0, area_km2=3.0), score(none_alone=2020.0, none_state="NC", air_aug=26.0)]
+rows = [cut, plain, both, score(none_alone=1998.0, none_state="VT", canopy_pct=20, gradient_pct=6.3, area_full_km2=3.0, area_km2=3.0), score(none_alone=2020.0, none_state="NC", air_aug=26.0),
+        score(nat_c=1, nat_found=1, n_norec=0, spp_found="brook 2015", trout_found=2015.0, canopy_pct=20, approach_med_min=5.0, area_full_km2=3.0, area_km2=3.0)]
+assert rows[-1].barrier_factor == 1.2 and rows[-1].none_factor == 1              # native trout above a waterfall (scoring.barrier_factor)
+scoring.BARRIER_EMPTY_ON = True                                                  # (off; were it on, it and a survey with none are one lowering)
+two = score(none_alone=2012.0, none_state="CT", nat_c=1, nat_found=0, n_norec=1)
+scoring.BARRIER_EMPTY_ON = False
+assert (two.none_factor, two.barrier_factor) == (1, .5) and abs(two.fish_score - .5 * raw(plain)) <= .5
+rows.append(two)
 F = pd.DataFrame(rows).reset_index(drop=True)
 fx, bad = m["fs_parts"](F)
 assert bad == 0 and all(fx), (bad, fx)
@@ -125,6 +132,8 @@ if os.path.exists(B.JSC):
     assert [a for a, _, _ in out] == [p["fs"] for p in P]
     text = [re.sub(r"<[^>]*>", " ", h).replace("\u00a0", " ") for _, _, h in out]
     assert "A survey in 2012 took all the fish here and found no trout: 30 % off" in text[0] and "× 0.7" in text[0], text[0]
+    assert "Native trout live above a waterfall here" in text[-2] and "× 1.2" in text[-2] and "Waterfall" not in text[0]
+    assert "no trout are on record up here" in text[-1] and "took all the fish" not in text[-1] and "× 0.5" in text[-1]
     assert "took all the fish" not in text[1] and "designated trout water" in text[2] and "trout found or trout water" not in text[2]
     for (_, raw_, _), t in zip(out, text):                         # the line that sums it up multiplies to the score
         hab, *f = [float(x) for x in re.findall(r"[\d.]+", re.search(r"Score\s+([\d.]+(?: × [\d.]+)*) = [\d.]+(?:, [a-z0-9 ]+)?\s+\d+\s*$", t.strip()).group(1))]
