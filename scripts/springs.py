@@ -53,25 +53,25 @@ def va():
     m["q"] = cfs.where(cfs.notna(), gpm / 448.83)
     t = pd.to_numeric(m.Temp_Water, errors="coerce")
     m["t"] = t.where(t.between(1, 60))
-    a = m.groupby("DEQ_NUM").agg(q=("q", "median"), n=("q", "count"), t=("t", "median"), last=("Year", "max"))
+    a = m.groupby("DEQ_NUM").agg(q=("q", "median"), n=("q", "count"), lo=("q", "min"), hi=("q", "max"), t=("t", "median"), last=("Year", "max"))
     s = s.merge(a, left_on="DEQ_NUMBER", right_index=True, how="left")
-    return pd.DataFrame(dict(name=None, q=s.q, n=s.n.fillna(0), temp=s.t, lon=s.lon, lat=s.lat, who="Virginia DEQ"))
+    return pd.DataFrame(dict(name=None, q=s.q, n=s.n.fillna(0), lo=s.lo, hi=s.hi, temp=s.t, lon=s.lon, lat=s.lat, who="Virginia DEQ"))
 
 
 def wv():
     s = _rows(WV_KARST, "springs-wv-karst", "West Virginia DEP's karst springs", page=1000)
     q = pd.to_numeric(s.ft3_sec, errors="coerce")
-    return pd.DataFrame(dict(name=s.Spring, q=np.nan, listed=q.where(q > 0), n=0, temp=np.nan, lon=s.lon, lat=s.lat, who="West Virginia DEP"))
+    return pd.DataFrame(dict(name=s.Spring, q=np.nan, listed=q.where(q > 0), n=0, lo=np.nan, hi=np.nan, temp=np.nan, lon=s.lon, lat=s.lat, who="West Virginia DEP"))
 
 
 READERS = {"VA": va, "WV": wv}
 
 
 def read(states, crs, bounds=None):
-    """the springs of the states' inventories (name, q cfs or NaN, n measurements, temp C, who, geometry in crs)"""
+    """the springs of the states' inventories (name, q cfs or NaN, n measurements, lo and hi the least and most of them, temp C, who, geometry in crs)"""
     p = [READERS[s]() for s in states if s in READERS]
     if not p:
-        return gpd.GeoDataFrame(dict(name=[], q=[], n=[], temp=[], who=[]), geometry=[], crs=crs)
+        return gpd.GeoDataFrame(dict(name=[], q=[], n=[], lo=[], hi=[], temp=[], who=[]), geometry=[], crs=crs)
     d = pd.concat(p, ignore_index=True)
     g = gpd.GeoDataFrame(d.drop(columns=["lon", "lat"]), geometry=gpd.points_from_xy(d.lon, d.lat), crs=4326).to_crs(crs)
     if bounds is not None:

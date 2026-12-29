@@ -134,7 +134,7 @@ for a, b in itertools.product((M.HERE, M.CREEK, M.GUESS, M.NONE), repeat=2):
     t = M.label(a, b)
     assert ("measured" in t) == ({a, b} & {M.HERE, M.CREEK} != set()) and ("estimated" in t) == (M.GUESS in (a, b)), (a, b, t)
     assert len(t) <= 40, f"too long for a phone: {t}"
-assert M.COMMON["hf"] == M.fish_label(fish()) and M.COMMON["hw"] == M.label(M.GUESS, M.GUESS) == "flow and temperature estimated"
+assert M.COMMON["hf"] == M.fish_label(fish()) and M.COMMON["hw"] == M.label(M.GUESS, M.GUESS) == "summer flow and temperature estimated"
 shell = open(f"{HERE}/../scripts/map_shell.js").read()
 assert all(f'how("{k}")' in shell and f'"{k}"' in src for k in M.COMMON)
 print("the words beside the sections: OK")
@@ -146,3 +146,10 @@ for k in (dict(trout_survey=2015.0), dict(trout_survey=2008.0, trout_absent=2014
     first = M.fish_words(fish(**k))
     assert re.sub(drop, "", first) == "" and re.sub(drop, "", f"{first} · wild trout water · sample 2015") == "wild trout water · sample 2015", first
 print("the exported files' trout line: OK")
+
+# ---- the first words are no record: who reads the trout row's records reads it without them
+import creekfacts
+for first in (M.fish_words(fish(trout_found=2026.0)), M.fish_words(fish(trout_stocked=2026.0)), M.fish_words(fish())):
+    assert creekfacts.proof(f"{first} · on Virginia's trout stocking plan (put-and-take, RBT)") == "k" and creekfacts.proof(first) is None, first
+assert creekfacts.proof(M.fish_words(fish(trout_survey=2014.0)) + " · survey 2014: brook trout (VA DWR)").startswith("f2014")
+print("who reads the records reads them without the first words: OK")

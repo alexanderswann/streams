@@ -71,8 +71,12 @@ window.streamFacts = (function () {
   function typeLine(i) {
     const T = F.type, t = T.t[i], w = T.w[i], l = pct(i), ft = fall(i), s = T.s[i], dam = damOf.get(i), m = (T.m || {})[i];
     if (!t || t === " ") return "";
-    const spr = s ? (s[1] === 1 ? "a measured spring gives" : `${s[1]} measured springs give`) + ` about ${trim(s[0])} cfs, ` +
-      (s[2] <= 0 || s[0] >= s[2] ? "more than" : `${Math.round(100 * s[0] / s[2])}% of`) + " its late-summer flow" : "";
+    // (the springs' middle flow, and the least and most they were found to give; the creek's low flow is the one its flow row tells)
+    const spr = s ? (s[1] === 1 ? "a measured spring gives" : `${s[1]} measured springs give`) + ` about ${trim(s[0])} cfs ` +
+      (s.length > 3 ? `(${trim(s[3])} to ${trim(s[4])} when measured)` : s[1] === 1 ? "(measured once)" : "(each measured once)") +
+      // (a creek's low flow under what its springs give at their least is the flow model's, which knows nothing of springs)
+      (s[2] < (s.length > 3 ? 0.9 * s[3] : 0.5 * s[0]) ? `; the estimate of its late-summer flow (${s[2] < 0.1 ? "under 0.1" : trim(s[2])} cfs) leaves ${s[1] === 1 ? "it" : "them"} out`
+        : `; the creek runs about ${trim(s[2])} cfs in late summer`) : "";
     const K = {T: "Tailwater", S: "Spring creek", L: "Limestone stream", F: "Freestone stream"}, up = t.toUpperCase();
     if (K[up]) {
       const name = up === t ? K[up] : "Probably a " + K[up].toLowerCase();

@@ -136,7 +136,8 @@ def main():
     whys = {"dam": "d", "below": "b", "norock": "n", "springs": "s", "lime": "l", "outside": "o", "between": "m", "slow": "w", "free": "f",
             "warm": "h", "steady": "y", "hard": "a", "soft": "e", "softwater": "r"}
     fed = (t.share >= streamtype.SPR_FED) & (t.cfs >= 0.1)
-    spr = {int(i): [round(float(t.cfs[i]), 1), int(t.n[i]), round(float(t["dry"][i]), 1)] for i in np.flatnonzero(fed.to_numpy())}
+    spr = {int(i): [round(float(t.cfs[i]), 1), int(t.n[i]), round(float(t["dry"][i]), 1 if t["dry"][i] >= 0.95 else 2)]
+           + ([round(float(t.lo[i]), 1), round(float(t.hi[i]), 1)] if t.again[i] else []) for i in np.flatnonzero(fed.to_numpy())}
     dams, dam = [], {}
     for i, a, b in zip(range(n), t["tail"], t["dam"]):
         d = a if isinstance(a, str) else b if isinstance(b, str) else None

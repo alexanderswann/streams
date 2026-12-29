@@ -23,7 +23,7 @@ import numpy as np
 import shapely
 from pyproj import Transformer
 
-import troutspecies
+import measuredwords, troutspecies
 
 SAMPLE_M = 90
 DRIVE = re.compile(r"\bDrive (\d+) min")
@@ -46,7 +46,7 @@ def _letters(text):
 def proof(tr):
     """The code of a reach's trout records (the module's pf), or None."""
     found, fsp, none, seen, stocked, listed = 0, {}, 0, None, None, ""
-    for q in (tr or "").split(" · "):
+    for q in measuredwords.records(tr).split(" · "):
         ys = [int(y) for y in YEAR.findall(q)]
         y = max(ys, default=0)
         if not q:

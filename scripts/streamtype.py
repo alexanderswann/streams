@@ -131,23 +131,28 @@ def classify(g, sp):
     (share), on (1 limestone under it, 0.5 mixed, 0 other, NaN not mapped), rock (class), dry (cfs), tail (reservoir's name or
     None), dam (a big dam's name above it, or None), len_m; and where they were measured (measured.on_reaches; the columns may
     be missing) swing (of the map's usual), alk (mg/L) and tail_f (a tailwater's summer water, F). sp: springs.read(). Returns a DataFrame: type, sure (True, or
-    False: "likely"), why, cfs (measured springs above it), share (of its late-summer flow), n (springs measured)"""
+    False: "likely"), why, cfs (measured springs above it), share (of its late-summer flow), n (springs measured),
+    lo and hi (what those springs gave at the least and the most of their measurements), again (how many were measured twice or more)"""
     n = len(g)
     area = g["area"].to_numpy(float)
     down = links(g, np.nan_to_num(area))
     w = np.maximum(g.len_m.to_numpy(float), 1.0)
     grad, on = _even(g["grad"].to_numpy(float), w, down, area), _even(g["on"].to_numpy(float), w, down, area)
-    q, cnt = np.zeros(n), np.zeros(n)
+    q, cnt, lo, hi, again = (np.zeros(n) for _ in range(5))
     m = sp[pd.to_numeric(sp.q, errors="coerce") > 0]
     if len(m):
         t = shapely.STRtree(g.geometry.values)
         (a, b), d = t.query_nearest(m.geometry.values, max_distance=SPR_NEAR_M, return_distance=True, all_matches=False)
         np.add.at(q, b, m.q.to_numpy(float)[a])
         np.add.at(cnt, b, 1)
+        own = lambda c: pd.to_numeric(m[c], errors="coerce").fillna(m.q).to_numpy(float)[a] if c in m else m.q.to_numpy(float)[a]
+        np.add.at(lo, b, own("lo"))
+        np.add.at(hi, b, own("hi"))
+        np.add.at(again, b, (pd.to_numeric(m["n"]).to_numpy(float)[a] >= 2) if "n" in m else 0)
     for i in _order(down, area):
         if down[i] >= 0:
-            q[down[i]] += q[i]
-            cnt[down[i]] += cnt[i]
+            for v in (q, cnt, lo, hi, again):
+                v[down[i]] += v[i]
     dry = np.maximum(g.dry.to_numpy(float), 0.0)
     share = np.where(q > 0, q / np.maximum(np.fmax(dry, q), 1e-6), 0.0)
     carb, seen = np.round(g.carb.to_numpy(float), 2), g.seen.to_numpy(float)     # (as the card gives it: 40 % is 40 %)
@@ -190,4 +195,4 @@ def classify(g, sp):
             why[i] = "slow"
         else:
             typ[i], why[i], sure[i] = "F", "free", bool(grad[i] >= 1.0 and carb[i] < 0.05) and not alk[i] >= SOFT
-    return pd.DataFrame(dict(type=typ, sure=sure, why=why, cfs=q, share=share, n=cnt.astype(int), grad=grad, swing=swing, alk=alk), index=g.index)
+    return pd.DataFrame(dict(type=typ, sure=sure, why=why, cfs=q, share=share, n=cnt.astype(int), lo=lo, hi=hi, again=again.astype(int), grad=grad, swing=swing, alk=alk), index=g.index)

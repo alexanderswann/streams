@@ -155,6 +155,15 @@ def fish_words(r):
     return f"{k}: {said}" if k == CREEK else f"{k} from {said}"
 
 
+FIRST = re.compile(r"^(?:measured on this creek: |estimated from )[^·]*(?:· |$)")
+
+
+def records(tr):
+    """A card's trout row without its first words: its records alone, for what reads them (creekfacts.proof(), as export.js
+    does). Read with them, "no fish survey of this creek near here (2026)" is a survey that found none in 2026."""
+    return FIRST.sub("", tr or "")
+
+
 def fish_label(r):
     """The Trout section's."""
     return fish(r)[2]
@@ -168,12 +177,13 @@ def fish_missed(r):
 
 # ---- the few words beside the card's folded sections ----
 def label(flow_known, temp_known):
-    """The Water section's: "flow measured · temperature estimated"."""
+    """The Water section's: "summer flow measured · temp. estimated". (Summer: today's flow, over it on the card, may be
+    an estimate on a creek whose summer low was measured.)"""
     say = {HERE: "measured", CREEK: "measured", GUESS: "estimated"}
     a, b = say.get(flow_known), say.get(temp_known)
     if a and a == b:
-        return f"flow and temperature {a}"
-    return " · ".join(x for x in (f"flow {a}" if a else "", f"temperature {b}" if b else "") if x)
+        return f"summer flow and temperature {a}"
+    return " · ".join(x for x in (f"summer flow {a}" if a else "", (f"temp. {b}" if a else f"summer temperature {b}") if b else "") if x)
 
 
 COMMON = {"hw": label(GUESS, GUESS), "hf": "estimated, no survey"}       # what most reaches say: written once a page (LBL["known"])
