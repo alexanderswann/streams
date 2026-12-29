@@ -64,7 +64,8 @@ S3 = gpd.GeoDataFrame([row("Delaware River Morrisville Transect 6", 10), row("St
 assert sp.place(S3, D3, V3).ok.tolist() == [False, False, True, True]
 assert sp.is_lake("Lake Luxembourg-Small Boat Launch") and not sp.is_lake("Lake Creek at Rt. 2") and not sp.is_lake("East Branch Marsh Creek below Marsh Creek Lake")
 
-import watertemp as wt
+import watertemp as wt, summerair
+summerair._kept = {"year": np.arange(1950, 2027), "dep": np.zeros((77, 1, 1))}      # the air of ordinary summers (no download)
 # loggers' daily means filed in the Portal are loggers (Knowlton Brook's 124 days)
 q = pd.DataFrame(dict(source=["wqp", "wqp", "usgs"], daily=["2022:62:18.1 2008:62:18.2", None, None], yrs=["2022:66:19.0", "2019:3:20.0 2021:2:21.0", "2020:62:15.0"]))
 assert wt._by_hand(q).tolist() == [False, True, False] and wt._may_mark(q).tolist() == [True, False, True]
