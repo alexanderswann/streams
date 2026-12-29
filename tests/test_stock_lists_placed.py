@@ -53,12 +53,13 @@ for fips in ("13", "51", "50", "09", "54"):
 line = lambda x, y, km: LineString([(x * KM, y * KM), ((x + km) * KM, y * KM)])
 nhd = [("1", "Wolf Creek", line(5, 5, 10)), ("2", "Wolf Creek", line(50, 5, 12)), ("3", "Canada Creek", line(5, 10, 8)), ("4", "Mill Creek", line(5, 15, 5)),
        ("5", "Mill Creek", line(20, 15, 5)), ("6", "Hiwassee River", line(5, 20, 20)), ("7", "Rapid Run", line(5, 25, 10)), ("8", "Long Brook", line(45, 30, 30)),
-       ("9", "Tiger Creek", line(50, 12, 10)), ("10", "Lonely Branch", line(5, 33, 6)), ("11", "Wide River", line(30, 36, 30)), ("12", "Edge River", line(60, 2, 19.8))]
+       ("9", "Tiger Creek", line(50, 12, 10)), ("10", "Lonely Branch", line(5, 33, 6)), ("11", "Wide River", line(30, 36, 30)), ("12", "Edge River", line(60, 2, 19.8)),
+       *[("13", "Piece River", line(20 + 5 * q, 8, 5)) for q in range(8)]]
 T._nl[:] = [gpd.GeoDataFrame(dict(gnis_id=[a for a, _, _ in nhd], gnis_name=[b for _, b, _ in nhd], key=[T._wkey(b) for _, b, _ in nhd]), geometry=[g for *_, g in nhd], crs=CRS)]
 lakes = [("Lake Vogel", box(10 * KM, 38 * KM, 11 * KM, 39 * KM))]
 T._NAMES = {T._wname(n): gpd.GeoDataFrame(dict(gnis_name=[n], kind=["lake"], key=[T._wname(n)]), geometry=[g], crs=CRS) for n, g in lakes}
 T._gnis_streams.update({s: {} for s in ("GA", "VA", "VT", "CT", "WV")})
-T._gnis_streams["GA"] = {T._wkey("Edge River"): [("12", "Rabun")], T._wkey("Lonely Branch"): [("10", "Union")], T._wkey("Wolf Creek"): [("1", "Union"), ("2", "Rabun")], T._wkey("Wide River"): [("11", "Union")]}
+T._gnis_streams["GA"] = {T._wkey("Piece River"): [("13", "Union")], T._wkey("Edge River"): [("12", "Rabun")], T._wkey("Lonely Branch"): [("10", "Union")], T._wkey("Wolf Creek"): [("1", "Union"), ("2", "Rabun")], T._wkey("Wide River"): [("11", "Union")]}
 FREQ, WEEK = "GA WRD's trout stocking frequencies", "GA WRD's weekly stocking reports (Internet Archive copies)"
 ga = lambda w, c, y=Y, s=FREQ, sp="trout": dict(state="GA", source=s, water=w, where=f"{c} County" if c else "", year=y, species=sp, program="twice each month", window="", flags="")
 wa_ = lambda n, g, d: T._waters(gpd.GeoDataFrame(geometry=[g], crs=CRS), n, d)
@@ -83,6 +84,7 @@ assert set(new.water) == {"Hiwassee River"}, new
 # the list names no county: another list's place for it, else the state's only stream of the name, else it isn't placed
 new, lst, st = run([ga("Wolf Creek", ""), ga("Lonely Branch", ""), ga("Wide River", "")])
 assert set(new.water) == {"Lonely Branch"} and "names no county" in lst.why[lst.water.eq("Wolf Creek")].iat[0] and "runs through several" in lst.why[lst.water.eq("Wide River")].iat[0], lst
+assert "runs through several" in run([ga("Piece River", "")])[1].why[0]          # (a river NHD has in pieces, some in the county of its mouth)
 assert "runs through several" in run([ga("Edge River", "")])[1].why[0]          # (one county's on this map, and it runs on beyond it)
 new, lst, st = run([ga("Wolf Creek", ""), ga("Wolf Creek", "Rabun", s=WEEK) | dict(date=f"{Y}-04-02")])
 assert len(lst) == 1 and new.geometry.within(land["Rabun"]).all(), lst

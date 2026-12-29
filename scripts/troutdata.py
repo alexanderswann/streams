@@ -7326,9 +7326,11 @@ def _settle(ev, wa, today=None):
                         known = [*known.geometry[(known.intersects(zone) & ~known.lake.astype(bool)).to_numpy()], *s_.geometry]
                         line, why = _stretch_why(there.gnis_name.iloc[0] if len(there) else w_, towns, cs, fips[st], area=a, at=known)
                         how = "creek" if line is not None else ""
-                # (a river that runs on beyond this map: the Greenbrier's last county is not all of it)
-                if line is not None and by_name and len(there) and (there.intersection(a).length.sum() < 0.8 * there.length.sum()
-                                                                    or there.distance(_area_u.boundary).min() < 1000):
+                # (the whole stream, not the pieces that touch the county of its mouth: 28 of the Greenbrier's 154 miles are Summers
+                # County's; and one that runs on beyond this map is more than its part here)
+                all_ = nl[nl.gnis_id.isin(there.gnis_id.dropna())] if by_name and len(there) else there
+                if line is not None and by_name and len(all_) and (all_.intersection(a).length.sum() < 0.8 * all_.length.sum()
+                                                                   or all_.distance(_area_u.boundary).min() < 1000):
                     line, how, why = None, "", "the list names no county, and the stream runs through several"
                 if line is not None and how in ("section", "designated", "creek"):
                     n_ = of_name("no", "Name", no, w_)
