@@ -1,12 +1,14 @@
 """Springs from the states' own inventories, with the flow measured at them, for the cards' stream type (streamtype.py,
 12b_facts.py). NHD's spring points (11_context.py: context/springs.gpkg) say only that a spring is there; these say how
-much water it gives, which is what tells a spring creek from a creek that has a spring.
+much water it gives, where it was measured with a date, which is what tells a spring creek from a creek that has a spring.
 
   VA  Virginia DEQ's spring database (J. P. Maynard, Groundwater Characterization Program): 1,638 springs, and the
       field measurements at them since 1928 (flow in cfs, temperature). A spring's flow is the median of its measured or
       estimated flows
-  WV  West Virginia DEP's karst springs with discharge (204, mostly from the Geological Survey's "Springs of West
-      Virginia")
+  WV  West Virginia DEP's karst springs (204). Its one flow a spring has no date and is no late-summer flow: Davis Spring's
+      320 cfs stands beside a mean of about 110 (West Virginia Encyclopedia) and a range of 10 to over 1,000 (GSA 2010), and
+      where the list tells the ground a spring drains, six of seven come to 0.7 to 1.1 cfs a square mile, a year's mean flow or
+      more, Davis Spring to 4.4. So it says that a spring is there and never how much it gives (listed: the figure as written)
 Other states with an inventory (not read yet): PA (DCNR's springs), TN and GA (USGS spring records), FL's kind of list is
 rare in the West; where none is read a creek is called a spring creek nowhere, and the card says "not known" or what the
 rock says. National: USGS's site inventory holds springs (site type SP) with some flow measurements, through its API."""
@@ -59,7 +61,7 @@ def va():
 def wv():
     s = _rows(WV_KARST, "springs-wv-karst", "West Virginia DEP's karst springs", page=1000)
     q = pd.to_numeric(s.ft3_sec, errors="coerce")
-    return pd.DataFrame(dict(name=s.Spring, q=q.where(q > 0), n=1, temp=np.nan, lon=s.lon, lat=s.lat, who="West Virginia DEP"))
+    return pd.DataFrame(dict(name=s.Spring, q=np.nan, listed=q.where(q > 0), n=0, temp=np.nan, lon=s.lon, lat=s.lat, who="West Virginia DEP"))
 
 
 READERS = {"VA": va, "WV": wv}

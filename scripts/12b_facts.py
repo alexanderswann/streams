@@ -54,7 +54,9 @@ def types(g, sp):
     below = col("below_dam")
     t = gpd.GeoDataFrame(dict(
         area=area, seen=d.area_edge_km2 / area.clip(lower=1e-6), grad=d.gradient_pct, carb=col("carb_ws"),
-        on=col("rock").map({"carb": 1, "mix": 0.5, "sed": 0, "xtl": 0, "vol": 0, "unc": 0}), rock=col("rock"), dry=d.dry_cfs.fillna(0),
+        on=col("rock").map({"carb": 1, "mix": 0.5, "sed": 0, "xtl": 0, "vol": 0, "unc": 0}), rock=col("rock"),
+        # the late-summer low its card tells (06_map.py leaves it in the table: measured where it was, handflow.py), else the model's
+        dry=pd.to_numeric(col("low_cfs"), errors="coerce").fillna(d.dry_cfs).fillna(0),
         tail=col("tailwater"), dam=below.where(below.notna() & ~below.fillna("").astype(str).str.startswith("in:")), len_m=d.length),
         geometry=d.geometry.values, crs=CRS)
     m, usual = measured.on_reaches(t.geometry.values, d["name"].tolist(), area.to_numpy(float), t["tail"])

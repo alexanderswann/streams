@@ -115,9 +115,9 @@ for k, words, few in (
          "stocked trout alone in 2015", "measured, stocked trout 2015"),
         (dict(trout_found=2018.0, trout_ev="DNA test for rainbow trout: found, 2018 (a study)"), "measured on this creek: trout DNA was in its "
          "water in 2018", "measured, DNA found 2018"),
-        (dict(dna_none=troutdata.dna_words([("brook trout", 2020, "DNA test"), ("bull trout", 2020, "DNA test")], None)),
+        (dict(dna_none="DNA test for brook trout and bull trout: not found, 2020"),
          "measured on this creek: a DNA test found no brook trout or bull trout in 2020", "measured, DNA test 2020"),
-        (dict(dna_none=troutdata.dna_words([("trout", 2012, "snorkel count")], None)), "measured on this creek: a snorkel count found no trout in "
+        (dict(dna_none="snorkel count for trout: not found, 2012"), "measured on this creek: a snorkel count found no trout in "
          "2012", "measured, snorkel count 2012")):
     r = fish(**k)
     assert M.fish_words(r) == words and M.fish_label(r) == few and not guess.search(words + few), (M.fish_words(r), M.fish_label(r))
@@ -136,7 +136,7 @@ for a, b in itertools.product((M.HERE, M.CREEK, M.GUESS, M.NONE), repeat=2):
     assert len(t) <= 40, f"too long for a phone: {t}"
 assert M.COMMON["hf"] == M.fish_label(fish()) and M.COMMON["hw"] == M.label(M.GUESS, M.GUESS) == "flow and temperature estimated"
 shell = open(f"{HERE}/../scripts/map_shell.js").read()
-assert all(f'known("{k}")' in shell and f'"{k}"' in src for k in M.COMMON)
+assert all(f'how("{k}")' in shell and f'"{k}"' in src for k in M.COMMON)
 print("the words beside the sections: OK")
 
 # ---- the files for Gaia GPS and onX keep the records alone: export.js drops the row's first words, whole

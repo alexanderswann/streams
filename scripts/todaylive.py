@@ -117,7 +117,7 @@ def usual_temp(v, mid=None):
 
 # springs() -> a character a reach: what we hold on springs there, and what it rests on (map_today.js springWords)
 SPRING_CODES = dict(limestone=1, steady=2, dam=3, spring_temp=4, spring_flow=5, spring_likely=6, partly=7, not_temp=8, not_flow=9, not_along=10,
-                    not_rock=11, not_lime=12, spring_flow_not=13, ground=14, partly_likely=15)
+                    not_rock=11, not_lime=12, spring_flow_not=13, ground=14, partly_likely=15, not_mapped=16)
 
 
 def reach_ids(feats, map_out):
@@ -172,7 +172,9 @@ def cfs_ok(test):
 
 def flows(path, about, sid, n0):
     """what the page needs to say a creek's flow in cfs: its usual flow (ql: 100 ln cfs of the year's middle + 1000, 0 none;
-    qs: which of the year's shapes; qk: 1 in limestone) and how far today's figure may be off (fl). {} without the files.
+    qs: which of the year's shapes; qk: 1 in limestone; qf: {reach: what the springs measured above it on three dated days or
+    more give at their least, cfs}, which no figure for it may lie under) and how far today's figure may be off (fl). {}
+    without the files.
     Shown only: the sum reads the ratio to the usual, not this. path: one row a reach, about: the shapes and the ranges, both
     from tools/today_test/flow_model (learned from all gauges and hand-measured places, each river hidden in its test).
     No estimate below a dam that holds back DAM_DAYS or more, nor (from n0 on) on a lake's own water, and none on a map
@@ -189,7 +191,10 @@ def flows(path, about, sid, n0):
     has = (z.l.notna() & (z.x == 0) & (np.arange(len(sid)) < n0)).values
     lev = np.where(has, np.clip(z.l.fillna(0) + 1000, 1, 8099), 0)
     print(f"usual flow in cfs on {int(has.sum()):,} of {len(sid):,} reaches")
-    return dict(ql="".join(E2(v) for v in lev), qs="".join(E(v) for v in z.s.fillna(0)), qk="".join(E(v) for v in z.k.fillna(0)),
+    least = z.f.fillna(0).values / 100 if "f" in z else np.zeros(len(z))
+    least = {int(i): float(np.floor(10 * least[i]) / 10 if least[i] >= 1 else np.floor(100 * least[i]) / 100) for i in np.flatnonzero(has & (least >= 0.05))}
+    print(f"  {len(least):,} of them below springs measured on three dated days or more: no figure under the springs' least")
+    return dict(ql="".join(E2(v) for v in lev), qf=least, qs="".join(E(v) for v in z.s.fillna(0)), qk="".join(E(v) for v in z.k.fillna(0)),
                 fl=dict(shapes=j["shapes"], range=j["range"], sq_mi=j["sq_mi"]))
 
 
@@ -217,6 +222,9 @@ def springs(path, curves, feats, map_out, G, sid):
     code[a == "not_measured"] = np.where(flow[a == "not_measured"], C["not_flow"], C["not_temp"])
     code[a == "not_likely"] = np.where(why[a == "not_likely"].str.startswith("no limestone"), C["not_rock"], np.where(why[a == "not_likely"].str.startswith("limestone near"), C["not_lime"], C["not_along"]))
     code[code.index.isin(fo)] = C["spring_flow_not"]
+    # (a spring one of the lists has beside the stretch, with no flow or none that is dated: the card can't say it knows of none)
+    if "spring_mapped" in d:
+        code[(code == C["not_rock"]) & (d.spring_mapped > 0)] = C["not_mapped"]
     known = pd.Index(sid).isin(d.index)
     s = np.where(known, code.reindex(sid).fillna(0).values, 0).astype(int)
     share = (d.spring_measured + d.spring_likely) / d.mi

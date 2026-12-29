@@ -72,7 +72,7 @@ window.streamFacts = (function () {
     const T = F.type, t = T.t[i], w = T.w[i], l = pct(i), ft = fall(i), s = T.s[i], dam = damOf.get(i), m = (T.m || {})[i];
     if (!t || t === " ") return "";
     const spr = s ? (s[1] === 1 ? "a measured spring gives" : `${s[1]} measured springs give`) + ` about ${trim(s[0])} cfs, ` +
-      (s[2] <= 0 || s[0] >= s[2] ? "more than" : `${Math.round(100 * s[0] / s[2])}% of`) + " its estimated late-summer flow" : "";
+      (s[2] <= 0 || s[0] >= s[2] ? "more than" : `${Math.round(100 * s[0] / s[2])}% of`) + " its late-summer flow" : "";
     const K = {T: "Tailwater", S: "Spring creek", L: "Limestone stream", F: "Freestone stream"}, up = t.toUpperCase();
     if (K[up]) {
       const name = up === t ? K[up] : "Probably a " + K[up].toLowerCase();
