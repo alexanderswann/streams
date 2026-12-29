@@ -3,6 +3,25 @@ stocked.py's matching), and when a stocking report's water is a section a state 
 import difflib, re
 import pandas as pd
 
+_SHORT = (("R", "River"), ("Cr", "Creek"), ("Fk", "Fork"), ("N", "North"), ("S", "South"), ("E", "East"),
+          ("W", "West"), ("MF", "Middle Fork"), ("NF", "North Fork"), ("SF", "South Fork"), ("L", "Lake"),
+          ("Lk", "Lake"), ("Res", "Reservoir"), ("Pd", "Pond"), ("Ltl", "Little"))
+_PART = (("Lwr", "Lower"), ("Upr", "Upper"), ("Mid", "Middle"))
+def in_full(w, turned=False):
+    """A list's water as the maps name it: "BLUE R" Blue River, "FALL CR (WILLAMETTE R)" Fall Creek, "POWDER R-2" Powder River
+    (its basin and section dropped). turned: the list puts a name's first word last, "TWIN LK, LWR" Lower Twin Lake; a lone letter
+    there stays ("CINCHA LK, L": little or lower, the list doesn't say)."""
+    n = re.sub(r"\s*\(.*?\)|-\d+\b", "", str(w)).strip()
+    if turned:
+        n = re.sub(r"^(.+?),\s*(LWR|UPR|MID|LTL|LOWER|UPPER|MIDDLE|LITTLE|BIG|NORTH|SOUTH|EAST|WEST)$", r"\2 \1", n, flags=re.I)
+        if re.search(r",\s*\w$", n):
+            return n
+    n = re.sub(r"'S\b", "'s", n.title())
+    for a_, b_ in _SHORT + _PART * turned:
+        n = re.sub(rf"(?<!')\b{a_}\b", b_, n, flags=re.I)
+    return re.sub(r"\s+", " ", n).strip()
+
+
 KIND_WORDS = {"creek", "ck", "cr", "river", "r", "brook", "bk", "branch", "br", "run", "stream", "kill", "canyon", "cyn",
               "wash", "the", "of", "to"}
 SHORT = {"n": "north", "s": "south", "e": "east", "w": "west", "m": "middle", "nb": "north", "sb": "south", "eb": "east",

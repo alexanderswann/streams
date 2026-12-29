@@ -29,6 +29,7 @@ def area(towns, county, state):
     c = [county] if isinstance(county, str) else county or []
     return {"both": west.union(east).envelope, "far": None}.get(c[0]) if c else None
 T._place_area = area
+T._former_county = lambda *a: None          # (no USGS names file read here, wherever one is kept)
 
 # ---- catches
 P = """<html><select><option>|Catch| Waterbody: No</option></select><table><tr><td>Catch</td><td>Angler: <b>Pat Example</b></td>
