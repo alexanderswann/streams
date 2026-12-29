@@ -10,7 +10,8 @@ sys.path.insert(0, os.path.join(R, "scripts"))
 os.chdir(sys.path[0])
 import geopandas as gpd, shapely
 import config
-config.CRS = getattr(config, "CRS", None) or 26905
+if "None" in str(getattr(config, "CRS", None)):            # a checkout where kenai_test was never set up ("EPSG:None")
+    config.CRS = "EPSG:26905"
 import akflow, agencyfalls, netfetch, troutdata
 
 HOST = netfetch.HostDown("a.host didn't answer 3 requests in a row; not tried again before 23:44:07")
