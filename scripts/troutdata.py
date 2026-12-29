@@ -6545,12 +6545,13 @@ def _reprinted(g, have):
     return out
 
 
-def _not_told_again(e, docs):
-    """The trout records e without those a record of docs tells of: the same year within REPRINT_M, trout found or none alike."""
+def _not_told_again(e, others, found=True):
+    """The trout records e without those a record of others tells of: the same year within REPRINT_M, trout found by both, or (found False)
+    by neither."""
     out = np.zeros(len(e), bool)
-    for d in docs:
+    for d in others:
         i_, j_ = d.sindex.query(e.geometry.values, predicate="dwithin", distance=REPRINT_M)
-        same = (e.year.to_numpy()[i_] == d.year.to_numpy()[j_]) & (e.trout.to_numpy()[i_] == d.trout.to_numpy()[j_]) & (
+        same = (e.year.to_numpy()[i_] == d.year.to_numpy()[j_]) & (e.trout.to_numpy()[i_] == found) & (d.trout.to_numpy()[j_] == found) & (
             d.wild_brook.to_numpy()[j_] | ~e.wild_brook.to_numpy()[i_]) & ~d.kind.str.contains("stocking").to_numpy()[j_]
         out[i_[same]] = True
     return e[~out].reset_index(drop=True)
@@ -6558,6 +6559,8 @@ def _not_told_again(e, docs):
 
 DOC_DNA = "DNA test (document)"
 DOC_LIST = "list of trout waters (document)"
+DOC_NONE = " survey, none found"        # (after the surveyor's name: a document's survey with no trout; the card says it with its
+                                        # year, and no score reads it yet: the user decides that rule; 11_context.py's trout_none)
 DOC_SEEN = "fish seen (document)"        # (a sighting: found, but no survey; 11_context.py puts it on its creek as an iNaturalist one)
 
 
@@ -6670,7 +6673,7 @@ def _documents(unplaced, tables=()):
     none = none[all_].drop_duplicates([*place, "year"])
     if len(none):
         none = none.sort_values("year", kind="stable").groupby(place).tail(1).sort_index()
-        add(none, [f"{w} survey" for w in none.surveyor], False,
+        add(none, [f"{w}{DOC_NONE}" for w in none.surveyor], False,
             [f"{w} {named(n, y)}: no {s_.split()[-1].lower()} found" + "".join(f"; {k}" for k in more)
              for w, (n, more), y, s_ in zip(none.surveyor, [fishdocs.says(h, ()) for h in none.method], none.year, none.species)])
     one = no[~no["any"] & no.sp.map(bool)]
@@ -6754,7 +6757,7 @@ def _survey_files():
     # a survey both a report's species table and the documents' table hold (the Smokies' three-pass sites): the documents'
     # row speaks, with its method and numbers
     ev[n_:] = [_not_told_again(e, docs) for e in ev[n_:]]
-    ev += docs
+    ev += [_not_told_again(d, ev, found=False) for d in docs]           # (one with no trout stays the program's own, which the score reads)
     named |= {k: (v, k.replace("_", " ")) for k, v in surveyfiles.pdf_unplaced().items()}
     for key, (t_, who) in named.items():
         inmap = t_[t_.state.fillna("").astype(str).map(lambda s: bool(set(re.split(r"[/,; ]+", s)) & set(AREA_STATES)))]

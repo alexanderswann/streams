@@ -865,6 +865,7 @@ if salmon_ev is not None:
 # ---- DNA tests, and surveys for a single species, that did not find it (troutdata.dna_none): for the card alone. No trout record:
 # kept out of trout_evidence and salmon_evidence, so no score, filter, map point or survey count reads one
 DNA_NONE = "DNA test, not found"
+DOC_NONE = " survey, none found"    # (troutdata.DOC_NONE)
 SEEN = "fish seen (document)"        # (troutdata.DOC_SEEN: a sighting, no survey of the creek)
 dna_ev = troutdata.dna_none()
 if len(dna_ev):
@@ -1067,14 +1068,17 @@ def trout_attrs(s, ev_=None):
     h = record_hits(s, ev_)
     if h is None:
         return out
-    pos, neg = h[h.trout], h[~h.trout & h.kind.str.endswith("survey")]
+    pos, neg = h[h.trout], h[~h.trout & h.kind.str.endswith(("survey", DOC_NONE))]
     # the wild score's trout found: wild evidence only (a survey, a sighting), not a stocking list (the user,
     # 2026-12-02: "Stocked score only": stocking counts for the stocked score and the species list, not the wild
     # score, which takes stocked water for trout water no more). Stocking stays in trout_ev, spp_found and stock_*
     wild_ = pos[~pos.kind.str.contains("stocking", case=False)]
     out["trout_found"] = out.sid.map(wild_.groupby("sid").year.max())
     out["trout_stocked"] = out.sid.map(pos[pos.kind.str.contains("stocking", case=False)].groupby("sid").year.max())
-    out["trout_absent"] = out.sid.map(neg.groupby("sid").year.max())
+    # (a document's survey with no trout is told on the card, and no score reads it: troutdata.DOC_NONE; trout_none, the latest
+    # year of any survey with none, is for the user's decision on that rule)
+    out["trout_absent"] = out.sid.map(neg[~neg.kind.str.endswith(DOC_NONE)].groupby("sid").year.max())
+    out["trout_none"] = out.sid.map(neg.groupby("sid").year.max())
     out["brook_found"] = out.sid.map(h[h.brook].groupby("sid").year.max())
     # the latest year a survey (an agency's sampling, not a stocking list or an iNaturalist sighting) found trout: what
     # scoring.py's warm-water gate takes as proof of trout in water its temperature estimate reads warm (2026-11-25)

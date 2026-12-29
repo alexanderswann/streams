@@ -87,7 +87,7 @@ def rank(method):
     if "electrofish" in m:
         more = re.search(r"\bmulti-pass|\bpasses\b|\b(?:[2-9]|two|three|four|five)-pass", m) is not None
         return 0 if more and "estimate" in m else 1 if more or "estimate" in m else 2
-    if re.search(r"mark-recapture|population estimate", m):
+    if re.search(r"mark-recapture|mark and recapture|population estimate|^(?:the plan's )?estimate\b", m):
         return 1
     return 3 if "snorkel" in m else 5 if re.search(r"\bseen\b|\blooked for\b|\bcamera\b|\bvisual\b", m) else 4
 
@@ -116,7 +116,7 @@ def says(method, species):
     trout not among the survey's own species is left out too."""
     import troutspecies
     m = re.sub(r"\s*\([^)]*\)", "", str(method)).strip()
-    m = re.sub(r"(?i)^the (?:park|state|agency)'s ", "", m)
+    m = re.sub(r"(?i)^the (?:park|state|agency|plan|report)'s ", "", m)
     m = re.sub(r"\b(brook|brown|rainbow), (?=[^;]*\btogether)", "\\1\0", m)      # ("brown, rainbow and brook trout together": one part)
     gear = re.match(r"(?:(?!electrofish)[^;:])*?, [^;:,]*electrofishing", m)          # ("nets, traps and electrofishing": one name)
     if gear and "electrofish" not in m.split(",")[0] and "snorkel" not in m.split(",")[0]:
@@ -143,7 +143,7 @@ def is_sighting(method):
 def is_list(method):
     """Whether a row is from a list of waters and what lives in them, no survey ("the park's list of brook trout water"): a line
     on the card with the list's year; no year of trout found, no survey."""
-    return bool(re.search(r"(?i)\b(?:check)?list of|\bknown to live\b|\bnamed for comparison\b|\bclosed to fishing\b|\bno survey\b", str(method)))
+    return bool(re.search(r"(?i)\b(?:check)?list of|\bknown to live\b|\bnamed for comparison\b|\bclosed to fishing\b|\bno survey\b|^present\b(?!.*\bsurvey)", str(method)))
 
 
 _MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December|Spring|Summer|Fall|Autumn|Winter"
@@ -154,6 +154,7 @@ _CITED = rf"{_AUTHOR}(?:, {_AUTHOR})*(?:,? and [A-Z][a-z][A-Za-z'-]*)?(?: and ot
 def agency(text):
     """A surveyor's name without how or when it surveyed: "U.S. Geological Survey, mark-recapture electrofishing each fall"."""
     text = re.sub(r",\s(?:[^,]*\b(?:electrofish\w*|surveyed|snorkel\w*|hook and line)\b|\d).*$", "", without_authors(text))
+    text = re.sub(r"(\bUniversity\b[^()]*) \([A-Z][a-z]+\)", r"\1", text)           # (whose study it was)
     return re.sub(r"^distribution study, | (?:redd surveys?|study)$", "", text)
 
 

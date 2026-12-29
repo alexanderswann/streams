@@ -64,7 +64,7 @@ got = {(k, y, tr, w, l_) for k, y, tr, w, l_ in zip(e.kind, e.year, e.trout, e.w
 want = {("NPS survey", 2021, True, False, "NPS visual survey 2021: trout species"),
         ("CDFW survey", 2019, True, False, "CDFW electrofishing 2019: rainbow trout (40), brown trout (1,200 a mile)"),
         ("CDFW survey", 2008, True, True, "CDFW electrofishing 2008: rainbow trout (9), brook trout (2)"),
-        ("CDFW survey", 2018, False, False, "CDFW electrofishing 2018: no fish found"),
+        ("CDFW survey, none found", 2018, False, False, "CDFW electrofishing 2018: no fish found"),
         ("CDFW survey", 2015, True, False, "CDFW electrofishing 2015: rainbow trout"),
         (T.DOC_DNA, 2018, True, False, "DNA test for rainbow trout: found, 2018 (CDFW)"),
         ("stocking (fish in a CDFW survey)", 2020, True, False, "stocked trout caught in 2020: brown trout (12) (CDFW survey)")}
@@ -111,8 +111,10 @@ assert S("the park's list of brook trout water: 0.43 miles, southern Appalachian
     "list of brook trout water", ["0.43 miles", "southern Appalachian strain"])
 assert S("three-pass electrofishing; a visit before the last of 4 that year, which found none")[1] == ["a visit before the last of 4 that year, which found none"]
 for x_, want in (("U.S. Geological Survey, mark-recapture electrofishing each fall", "U.S. Geological Survey"), ("U.S. Fish and Wildlife Service, Northeast Fishery Center", None),
-                 ("National Park Service study, hook and line and electrofishing, 1994", "National Park Service"), ("ODFW redd survey, 9-13 Sep and 7-11 Oct 2024", "ODFW")):
+                 ("National Park Service study, hook and line and electrofishing, 1994", "National Park Service"), ("ODFW redd survey, 9-13 Sep and 7-11 Oct 2024", "ODFW"),
+                 ("University of California, Davis (Agnew) for a project", "University of California, Davis for a project")):
     assert fishdocs.agency(x_) == (want or x_), fishdocs.agency(x_)
+assert fishdocs.is_list("present, the State biologist says") and not fishdocs.is_list("present by survey") and fishdocs.rank("estimate for the stretch from site counts") == 1
 assert fishdocs.is_list("the park's list of brook trout water: 1 mile") and not fishdocs.is_list("electrofishing of listed sites")
 for x_, want in (("Bull Trout in Oregon (Goetz, 1997)", "Bull Trout in Oregon (1997)"), ("Changes (Moore, Ridley, Larson)", "Changes"), ("A list (Lennon and Parker, 1960)", "A list (1960)"),
                  ("Fin samples (Stephens 2007, Stephens and May 2010), USFWS", "Fin samples (2010), USFWS"), ("Trout (Sweka and others, 2017)", "Trout (2017)"),
@@ -144,14 +146,14 @@ want = {("CDFW survey", 2008, True, False, "CDFW multi-pass electrofishing 2008:
         ("CDFW survey", 1996, True, False, "CDFW multi-pass electrofishing 1996: trout species (215 a mile), rainbow trout, brown trout; trout over 6 in only; "
                                            "brown and rainbow trout together"),
         ("CDFW survey", 2010, True, False, "CDFW snorkel count in one deep pool 2010: rainbow trout"), ("USFS survey", 2010, True, False, "USFS multi-pass electrofishing 2010: rainbow trout"),
-        ("CDFW survey", 2020, False, False, "CDFW electrofishing of all fish in the pools left 2020: no trout found; the creek had stopped flowing"),
-        ("CDFW survey", 2009, False, False, "CDFW electrofishing in 2008 and 2009: no fish found")}
+        ("CDFW survey, none found", 2020, False, False, "CDFW electrofishing of all fish in the pools left 2020: no trout found; the creek had stopped flowing"),
+        ("CDFW survey, none found", 2009, False, False, "CDFW electrofishing in 2008 and 2009: no fish found")}
 got = {(k, y, tr, w, l_) for k, y, tr, w, l_ in zip(e.kind, e.year, e.trout, e.wild_brook, e.label)}
 assert got == want, sorted(got ^ want, key=str)
 
 # a map with no survey that found a fish in it: nothing, and no failure
 rows = table(dict(lat=f"{at.y + 8:.4f}"), dict(species="any trout", found="no", year="2016"))
-assert [(k, tr) for e in T._documents([]) for k, tr in zip(e.kind, e.trout)] == [("CDFW survey", False)]
+assert [(k, tr) for e in T._documents([]) for k, tr in zip(e.kind, e.trout)] == [("CDFW survey, none found", False)]
 rows = table(dict(lat=f"{at.y + 8:.4f}"))
 assert not T._documents([])
 

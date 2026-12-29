@@ -54,7 +54,7 @@ assert list(zip(z.species, z.year, z.water, z.how, z.comid)) == [("brook trout",
 # on the reaches (11_context.py): the line's own, not the creek within 5 km as a point's
 import ast, difflib, functools, re, troutspecies
 src = ast.parse(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts", "11_context.py")).read())
-want = {"norm", "cut_lines", "alike", "record_hits", "trout_attrs", "whole_area", "GENERIC", "SEEN", "DNA_NONE"}
+want = {"norm", "cut_lines", "alike", "record_hits", "trout_attrs", "whole_area", "GENERIC", "SEEN", "DOC_NONE", "DNA_NONE"}
 body = [n for n in src.body if getattr(n, "name", None) in want or isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) in want]
 ns = dict(pd=pd, np=np, re=re, os=os, difflib=difflib, functools=functools, troutspecies=troutspecies, nhdline=nhdline, CA=False, MAP_OUT="/nowhere")
 exec(compile(ast.Module(body, []), "11_context", "exec"), ns)
@@ -63,4 +63,9 @@ for ev, want in ((e[e.comid.notna()], ["a", "b"]), (e[e.comid.isna()], ["a", "b"
     ns["trout_ev"] = ev
     t = ns["trout_attrs"](s)
     assert t.sid[t.brook_found.notna()].tolist() == want, (t, want)
+# a document's survey with no trout: on the card with its year, and not in what the score reads (trout_absent)
+x = e[e.comid.isna()].iloc[:1]
+ns["trout_ev"] = pd.concat([x.assign(kind="NPS" + T.DOC_NONE, year=2020, trout=False, wild_brook=False, label="NPS electrofishing 2020: no trout found"), x.assign(year=2010)], ignore_index=True)
+t = ns["trout_attrs"](s).dropna(subset=["trout_none"])
+assert len(t) and t.trout_none.eq(2020).all() and t.trout_absent.isna().all() and t.trout_found.eq(2010).all() and t.trout_ev.str.startswith("NPS electrofishing 2020: no trout found").all(), t
 print("test_nhd_line_records: ok")
