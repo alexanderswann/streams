@@ -351,6 +351,7 @@ def places(flow_dir, v2, crs):
 # gauges on 14 maps each, best first (typical error x1.15, x1.10, x1.19, x1.20, x1.22, x1.24, x1.33, x1.42)
 STATS = {"M30D2Y": 0.22, "M14D2Y": 0.37, "D80": -0.07, "D90": 0.29, "M7D2Y": 0.43, "D95": 0.55, "M30D10Y": 0.86, "M7D10Y": 1.03}
 STAT_DAYS = 4               # it weighs as four visits do
+STAT_YEARS = 5              # of record at least, where the source says
 WATER = r"\b(?:C|CR|CRK|CREEK|R|RIVER|RUN|RN|BROOK|BK|BRANCH|BR|FORK|FK|PRONG|PR)\b"
 
 
@@ -368,7 +369,8 @@ def published(flow_dir, p, crs):
     if "stat" not in v or v.stat.isna().all():                  # (read before the statistics had names)
         print("NOTE: USGS's published low flows have no names here: run flowstats.py again")
         return p.iloc[:0]
-    v = v[v.stat.isin(STATS) & v.unit.eq("ft^3/s") & (v.value >= 0)]
+    v = v[v.stat.isin(STATS) & v.unit.eq("ft^3/s") & (v.value >= 0)
+          & ~(pd.to_numeric(v.years_of_record) < STAT_YEARS)]                # (the Winooski's, of one year: no flow at all)
     v = v.assign(o=v.stat.map({k: i for i, k in enumerate(STATS)}), pref=v.preferred.eq(True)).sort_values(
         ["o", "pref"], ascending=[True, False], kind="stable").drop_duplicates("code").set_index("code")
     read = set(p.site[p.est.notna() | p.most.notna()]) | set(p.attrs["unread"])         # (places whose visits say something)
@@ -480,7 +482,7 @@ def on_reaches(p, r, geoms):
     q["x"], q["y"] = q.geometry.x, q.geometry.y
     now = (q.y0 >= DAMS_SINCE) | (q.kind.eq("gauge") & (q.y1 >= FIRST_YEAR + 5))
     q["ok"] &= q.dam.eq("|") | now
-    q["use"] = q.ok & q.est.notna() & (q.n > 0)
+    q["use"] = q.ok & q.est.notna() & (q.n > 0) & ~(q.kind.eq("stat") & ((q.est - q.ours).abs() > RESIDUAL))
     q["aside"] = q.old.astype(bool) | q.off | q.kind.eq("stat") | (f.lake if "lake" in f else False)
     return q
 
@@ -717,7 +719,8 @@ def correct(r, q, g=None, step=4000):
     c = np.where(r.ok, np.clip(c, -MOST, MOST), 0.0)
     c, at = measured(use, r, c)
     at = np.where(at >= 0, rows[at] if len(rows) else -1, -1)
-    k = told(r, q, at)
+    # (a published figure further along doesn't speak before a visit near by: Little River, 35 cfs by its visit, 62 without)
+    k = told(r, q, np.where((at >= 0) & (q.kind.eq("stat").to_numpy()[at] if len(q) else False), -1, at))
     h = held(c, r, q, k)
     by = (at >= 0) | (np.abs(h - c) > 1e-9)
     c = h

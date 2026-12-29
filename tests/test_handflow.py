@@ -292,7 +292,7 @@ pd.DataFrame({"station_id": [1, 2], "code": ["02990037", "02000003"], "name": ["
               "lon": [p_.x for p_ in at], "lat": [p_.y for p_ in at], "agency_id": 1, "is_regulated": False,
               "drainage_sqmi": 6 / 2.58999}).to_csv(f"{d9}/stats/gagestats_sites.csv.gz", index=False)
 v9 = pd.DataFrame({"station_id": [1, 1, 2], "code": ["02990037", "02990037", "02000003"], "stat": ["M7D10Y", "M30D2Y", "M30D2Y"],
-                   "unit": "ft^3/s", "value": [0.1, 0.2, 9.0], "preferred": True})
+                   "unit": "ft^3/s", "value": [0.1, 0.2, 9.0], "preferred": True, "years_of_record": [np.nan, 30, 30]})
 v9.to_csv(f"{d9}/stats/gagestats_stats.csv.gz", index=False)
 y9 = cards(s, d9)[0]
 z0 = cards(s, d)[0]
@@ -302,6 +302,10 @@ assert one.low_from == "stat" and one.low_note.startswith("USGS's published low-
 assert abs(np.log(one.low_cfs / want)) < abs(np.log(z0.low_cfs[39] / want)) / 3, (one.low_cfs, want, z0.low_cfs[39])
 rest = ~y9.sid.eq("a:c37")
 assert np.allclose(y9.low_cfs[rest], z0.low_cfs[rest]), "a published figure moves creeks it wasn't measured on, or a visited one"
+for bad_ in (dict(years_of_record=1), dict(value=0.0)):               # (one year of record; none in a creek the model runs)
+    v9.assign(**bad_).to_csv(f"{d9}/stats/gagestats_stats.csv.gz", index=False)
+    s9 = s.assign(dry_cfs=s.dry_cfs.where(~s.sid.eq("a:c37"), 9.0), low_cfs=s.low_cfs.where(~s.sid.eq("a:c37"), 9.0))
+    assert cards(s9, d9)[0].low_from[39] != "stat", bad_
 v9.assign(stat=np.nan).to_csv(f"{d9}/stats/gagestats_stats.csv.gz", index=False)
 y9, said9 = cards(s, d9)
 assert "no names here" in said9 and np.allclose(y9.low_cfs, z0.low_cfs)
