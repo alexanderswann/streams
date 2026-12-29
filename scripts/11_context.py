@@ -56,7 +56,7 @@ import troutspecies   # the trout species a record or a designated water names, 
 import publicland     # which PAD-US "restricted" holdings are open on foot (2026-11-24)
 import landnames    # which land holdings' names the maps print: never a private individual's (2026-11-24)
 import netfetch     # every download: timeouts, a breaker, and the last good copy when one fails (2026-11-22)
-from waternames import misspelled, same_water, side_stream   # when two names are one stream's; a tributary that has none
+from waternames import same_water, side_stream   # when two names are one stream's; a tributary that has none
 import nhdline      # records that name an NHDPlus line and no point (2026-12-29)
 import finds        # how far a find speaks along its creek (2026-12-29)
 import patchshare   # how much of a reach's drainage lies inside a patch or catchment polygon (2026-12-02)
@@ -1015,11 +1015,12 @@ def record_hits(s, ev_):
             reach_m = 5000 if e.trout or (CA and e.kind != DNA_NONE) else 1500
             want, close = norm(e.water), (d <= reach_m) & (named != "")
             ok = {n: alike(n, want) for n in set(named[close])}
-            if ok.get(want):        # the creek itself is drawn here: no other creek with a name like it, but one the site lies nearer
-                # whose name is this one misspelled (a sample of "Vinegar Run" on the map's Vineager Run)
-                ok = {want: True}
-                if d[j] <= 300 and d[j] < d[named == want].min() and misspelled(named[j], want):
-                    ok[named[j]] = True
+            if ok.get(want):
+                # the creek itself is drawn here: no other creek with a name like it, but one the site lies on, away from the
+                # creek of its own name (the park's "Middle Prong Little Pigeon River" site on what NHD calls the Little
+                # Pigeon River; a sample of "Vinegar Run" on the map's Vineager Run)
+                on = named[j] if d[j] <= 50 and d[named == want].min() > 100 and ok.get(named[j]) else want
+                ok = {want: True, on: True}
             sel = close & named.map(lambda n: ok.get(n, False))
             if not sel.any() and d[j] <= 300:   # else the nearest reach and the same creek within 1.5 km
                 sel = (d <= 1500) & (named == named[j]) if named[j] else (d.index == j)
