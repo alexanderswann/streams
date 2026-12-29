@@ -203,6 +203,12 @@ https://claude.ai/artifact/PZVQMWYPYHfrgHwLqEzYyk, updated at every status repor
   own filter button, their EBTJV patches, the wild brook trout sizing (`brook_size`) and their popup name, even though
   `troutspecies.py` groups them under Char. Hybrids are kept as such: tiger trout (brown × brook) and splake
   (brook × lake). Every reader's hand-in shows brook trout miles per map before and after.
+- **No coordinates is no reason to drop a record (2026-12-29).** Look for the other way its source says the place: an
+  NHDPlus line's number (`nhdline.py`), a site's number in a second table, the Northwest's stream number (LLID), a
+  water's name with its state and county (`surveyfiles.unplaced`, `troutdata._place_by_name`). A record placed by a line counts for that
+  line; one placed by a name is presence only. A reader that leaves rows out for want of a place prints how many
+  (`surveyfiles._rows`): 1,090 southern Appalachian brook trout samples and all but 8 rows of EPA's 2018-19 rivers survey
+  were lost without a word.
 - **Surveys in documents go into one table (2026-12-29):** `data/fish_surveys_documents.csv`, one row a species, place and
   year, read by every map (`scripts/fishdocs.py` holds the columns' meaning and refuses a bad row;
   `troutdata._documents` makes the records). A place is given only where the document's own words fix it, and

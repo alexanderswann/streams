@@ -101,7 +101,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from shapely.geometry import box
 from config import REGIONS, CRS, EPSG, SHARED, NATIONAL, ROOT, has
-import netfetch, fishspecies, troutspecies
+import netfetch, fishspecies, troutspecies, nhdline
 from troutspecies import RECORDS_SINCE
 from geomatch import valid_polygons
 
@@ -3020,7 +3020,15 @@ def _nc_genetics():
     ev = []
     for p in sorted(glob.glob(f"{NC_BKT_GENETICS}/*.csv"))[:1]:
         g = pd.read_csv(p)
+        # (three populations name their creek and no place: the creek of that name where it is one water's, its species alone)
+        far = g[(g.Latitude.isna() | g.Longitude.isna()) & g.Location.notna()]
         g = g[g.Latitude.notna() & g.Longitude.notna()]
+        if len(far):
+            at, _ = _place_by_name(pd.DataFrame(dict(water=far.Location.astype(str).str.strip(), year=far.Year, lake=0)), ["NC"])
+            if len(at):
+                _fish.append(gpd.GeoDataFrame(dict(kind="report table (placed by water name)", water=at.water, year=at.year, species="brook trout",
+                                                   full=False, label="wild brook trout population sampled (genetics, NCWRC and USGS)"),
+                                              geometry=at.geometry, crs=CRS))
         pts = gpd.GeoDataFrame(g, geometry=gpd.points_from_xy(g.Longitude, g.Latitude), crs=4326).to_crs(CRS)
         ev.append(_ev(pts, "NCWRC/USGS brook trout genetics", pts.Location, pts.Year, True,
                       [f"wild brook trout population sampled{f' {int(y)}' if pd.notna(y) else ''} (genetics, NCWRC and USGS)" for y in pts.Year], lake=False, brook=True))
@@ -5759,7 +5767,9 @@ def _brook_in(species):
 # DWR, NCWRC, TWRA, GA DNR, the Smokies...), YOY and adults per pass, zero catches kept (the sources audit's studies
 # list, 2026-12-03). A sample that caught brook trout is a trout record (wild brook trout: the counts are of wild fish).
 # A zero catch says only that no brook trout were caught, not that no trout were (the samples count brook trout
-# alone), so it is no "no trout" record. Samples with no coordinates (some GA DNR rows give a COMID only) are left out
+# alone), so it is no "no trout" record. Georgia DNR's and the NCWRC's samples (1,090) give no coordinates but their NHDPlus
+# line's number (COMID): each counts for its line, where the stream's name agrees (nhdline.py; until 2026-12-29 they were
+# dropped)
 USGS_BKT_ITEM = "https://www.sciencebase.gov/catalog/item/6439af5dd34ee8d4ade231f8"
 
 
@@ -5771,21 +5781,29 @@ def _usgs_bkt():
               f"({USGS_BKT_ITEM}) into {surveyfiles.INBOX}/us/usgs_se_brook_trout/; left out")
         return [], []
     t = pd.read_csv(p, na_values=["NA"])
-    t = t[t.Latitude.between(_S, _N) & t.Longitude.between(_W, _E)]
-    if not len(t):
-        return [], []
     n = t.filter(regex=r"^pass\d_(?:YOY|Adult)$").sum(axis=1, min_count=1)
-    t = t.assign(n=n, year=pd.to_datetime(t.SampleDate, errors="coerce", format="%m/%d/%Y").dt.year)
-    t = t[(t.n > 0) & (t.year >= RECORDS_SINCE)]
-    g = gpd.GeoDataFrame(t, geometry=gpd.points_from_xy(t.Longitude, t.Latitude), crs=4326).to_crs(CRS)
-    g = g[g.intersects(_area_u)]
+    t = t.assign(n=n, year=pd.to_datetime(t.SampleDate, errors="coerce", format="%m/%d/%Y").dt.year,
+                 StreamName=t.StreamName.fillna("").astype(str).str.strip())
+    t = t[t.n.notna() & (t.year >= RECORDS_SINCE)]
+    at = t[t.Latitude.between(_S, _N) & t.Longitude.between(_W, _E)]
+    at = gpd.GeoDataFrame(at.assign(comid=np.nan), geometry=gpd.points_from_xy(at.Longitude, at.Latitude), crs=4326).to_crs(CRS)
+    # a sample with its line's number and no coordinates: on that line (nhdline.py)
+    on = t[(t.Latitude.isna() | t.Longitude.isna()) & t.COMID.notna()]
+    on = gpd.GeoDataFrame(on.assign(comid=on.COMID), geometry=nhdline.place(on.COMID, on.StreamName), crs=CRS)
+    g = gpd.GeoDataFrame(pd.concat([at, on[on.geometry.notna()]], ignore_index=True), crs=CRS)
+    g = g[g.intersects(_area_u)].reset_index(drop=True)
     if not len(g):
         return [], []
+    # a brook trout count of zero speaks for brook trout alone: a line on the card (dna_none)
+    zero = g[g.n == 0]
+    _dna.append(gpd.GeoDataFrame(dict(species="brook trout", year=zero.year, water=zero.StreamName, agency=zero.Source, lake=False,
+                                      how="survey", comid=zero.comid), geometry=zero.geometry, crs=CRS))
+    g = g[g.n > 0]
     # each site's latest year, by its largest count (more than one sample a year: not whichever the sort left last)
-    g = g.sort_values(["year", "n"], kind="stable").groupby([g.Latitude.round(5), g.Longitude.round(5)]).tail(1)
-    lab = [f"{s_} brook trout sample {int(y)}: brook trout ({int(k)})" for s_, y, k in zip(g.Source, g.year, g.n)]
-    return [_ev(g, "USGS brook trout survey", g.StreamName.fillna("").astype(str), g.year.values, True, lab, lake=False,
-                brook=True)], []
+    g = g.sort_values(["year", "n"], kind="stable").groupby([g.geometry.x.round(1), g.geometry.y.round(1)]).tail(1)
+    lab = [f"{s_} brook trout sample {int(y)}{', on this creek' if pd.notna(c) else ''}: brook trout ({int(k)})"
+           for s_, y, k, c in zip(g.Source, g.year, g.n, g.comid)]
+    return [_ev(g, "USGS brook trout survey", g.StreamName, g.year.values, True, lab, lake=False, brook=True).assign(comid=g.comid)], []
 
 
 # Field studies' fish samples from EDI (the Environmental Data Initiative), converted to one table by
@@ -6285,11 +6303,15 @@ def _survey_files():
                 full=False, label=[f"{title} {int(y)}" if pd.notna(y) else title for y in rest.year]),
                 geometry=rest.geometry.values, crs=CRS))
 
+    named = {}          # the rows that name a water and no place: (rows, whose)
     for sp in surveyfiles.specs():
         if not surveyfiles.meets(sp.get("extent") or (-180, -90, 180, 90), bounds):
             continue
         put(surveyfiles.samples(sp, bounds), sp.get("agency") or sp["key"], sp["key"], bool(sp.get("full_community")),
             sp.get("agency") or sp["key"])
+        u_ = surveyfiles.unplaced(sp, bounds)
+        if len(u_):
+            named[sp["key"]] = (u_, sp.get("agency") or sp["key"])
     for key, t_ in surveyfiles.pdf_samples(bounds).items():
         for full, g in t_.groupby("full"):
             put(g, key.replace("_", " "), key, bool(full), key.replace("_", " "), table=True)
@@ -6297,7 +6319,8 @@ def _survey_files():
     from config import AREA_STATES
     unplaced = []
     ev += _documents(unplaced)
-    for key, t_ in surveyfiles.pdf_unplaced().items():
+    named |= {k: (v, k.replace("_", " ")) for k, v in surveyfiles.pdf_unplaced().items()}
+    for key, (t_, who) in named.items():
         inmap = t_[t_.state.fillna("").astype(str).map(lambda s: bool(set(re.split(r"[/,; ]+", s)) & set(AREA_STATES)))]
         if not len(inmap):
             continue
@@ -6316,7 +6339,7 @@ def _survey_files():
                 _fish.append(gpd.GeoDataFrame(dict(
                     kind="report table (placed by water name)", water=g.water.values, year=g.year.values,
                     species=g.species.values, full=False,
-                    label=[f"{key.replace('_', ' ')} {int(y)}" if pd.notna(y) else key.replace("_", " ") for y in g.year]),
+                    label=[f"{who} {int(y)}" if pd.notna(y) else who for y in g.year]),
                     geometry=g.geometry.values, crs=CRS))
         if len(bad):
             unplaced.append(bad.assign(source=key))

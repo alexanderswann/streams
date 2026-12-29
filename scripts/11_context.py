@@ -57,6 +57,7 @@ import publicland     # which PAD-US "restricted" holdings are open on foot (202
 import landnames    # which land holdings' names the maps print: never a private individual's (2026-11-24)
 import netfetch     # every download: timeouts, a breaker, and the last good copy when one fails (2026-11-22)
 from waternames import same_water   # when two names are one stream's
+import nhdline      # records that name an NHDPlus line and no point (2026-12-29)
 import patchshare   # how much of a reach's drainage lies inside a patch or catchment polygon (2026-12-02)
 
 FIRE_SINCE = 2016
@@ -783,7 +784,9 @@ if trout_ev is not None:
     # iNaturalist can't tell a wild brook trout from a stocked one
     trout_ev["wild_brook"] = (trout_ev["wild_brook"] if "wild_brook" in trout_ev else pd.Series(False, index=trout_ev.index)
                               ).fillna(False).astype(bool)
-    trout_ev = trout_ev[["kind", "water", "year", "trout", "lake", "label", "url", "air_aug", "wild_brook", "geometry"]]
+    if "comid" not in trout_ev:        # the NHDPlus line a record stands for, where that is all its source says (nhdline.py)
+        trout_ev["comid"] = np.nan
+    trout_ev = trout_ev[["kind", "water", "year", "trout", "lake", "label", "url", "air_aug", "wild_brook", "comid", "geometry"]]
     trout_ev.to_crs(4326).to_file(f"{CTX}/trout_evidence.gpkg")
     print("trout evidence", trout_ev.groupby(["kind", "trout", "lake"]).size().to_dict())
     creek = trout_ev[trout_ev.trout & ~trout_ev.lake]
@@ -950,6 +953,12 @@ def creek_lines(s):
     many = lid.notna() & lid.duplicated(keep=False)
     return line.where(~many, lid)
 
+def whole_area(s):
+    """The reaches' whole drainage, km2 (03b_stitch.py's area_streams.csv, the box's own where a reach isn't in it)."""
+    p_ = f"{MAP_OUT}/{s.sid.iat[0].split(':')[0]}/area_streams.csv" if len(s) else ""
+    a_ = s.area_km2.astype(float)
+    return a_ if not os.path.exists(p_) else s.sid.map(pd.read_csv(p_).set_index("sid").area_full_km2).fillna(a_)
+
 def record_hits(s, ev_):
     """Which reaches each record of ev_ counts for (trout_attrs' rules), one row a reach and record: sid, kind, year,
     trout, label, brook. None where there is none."""
@@ -982,7 +991,17 @@ def record_hits(s, ev_):
                 sel = (d <= 1500) & (named == named[j]) if named[j] else (d.index == j)
         return np.asarray(sel, bool)
     hits = []
-    for e in ev_[~ev_.lake & ev_.geometry.notna()].itertuples():
+    ev_ = ev_[~ev_.lake & ev_.geometry.notna()]
+    # a record that names its NHDPlus line and no point: the reaches on that line, no further (nhdline.py)
+    on_ = {}
+    if "comid" in ev_ and ev_.comid.notna().any():
+        q_ = ev_[ev_.comid.notna()]
+        on_ = nhdline.reaches_on(s, whole_area(s), q_.comid, q_.water)
+    for e in ev_.itertuples():
+        if pd.notna(getattr(e, "comid", np.nan)):
+            sel = on_[(int(e.comid), e.water if isinstance(e.water, str) else "")]
+            hits += [(sid, e.Index, e.kind, e.year, e.trout, e.label, e.wild_brook) for sid in s.sid[sel]]
+            continue
         d = s.distance(e.geometry)
         sel = pick(e, d.where(~low, np.inf)) if low.any() else pick(e, d)
         if low.any():

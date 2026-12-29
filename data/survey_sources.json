@@ -1500,8 +1500,16 @@
    41.7
   ],
   "records_in_maps": null,
-  "tested": "csv downloaded (1,026 rows): Unit_Code,Site_ID,Site_Name,Date_Visit,No_Fish,Species,Field_Count,Collected_Count,Scientific_Name,Family. No coordinates: join Site_ID to the 2022-23 Site table (same ALPO.1001 style ids).",
-  "key": "ermn_stream_fish_2013_14"
+  "tested": "csv downloaded (1,026 rows): Unit_Code,Site_ID,Site_Name,Date_Visit,No_Fish,Species,Field_Count,Collected_Count,Scientific_Name,Family. No coordinates: join Site_ID to the 2022-23 Site table (same ALPO.1001 style ids). 2026-12-29: joined; 66 of its 78 sites are in that table.",
+  "key": "ermn_stream_fish_2013_14",
+  "site_table": {
+   "file_url": "https://irma.nps.gov/DataStore/DownloadFile/708287",
+   "key": "Site_ID",
+   "lat_field": "LAT_Y",
+   "lon_field": "LON_X",
+   "water_field": "Site_Name"
+  },
+  "join_field": "Site_ID"
  },
  {
   "rows": [
@@ -2411,15 +2419,16 @@
    50
   ],
   "records_in_maps": null,
-  "tested": "fish count (22,057 rows) and SiteInfo (2,112 rows) downloaded and read.",
+  "tested": "fish count (22,057 rows) and SiteInfo (2,112 rows) downloaded and read. 2026-12-29: the two files number the visits (UID) differently, 8 rows joined; joined by SITE_ID, all 1,600 sites.",
   "key": "epa_nrsa_2018_19",
   "site_table": {
    "file_url": "https://www.epa.gov/system/files/other-files/2023-01/NRSA_1819_SiteInfo.csv",
-   "key": "UID",
+   "key": "SITE_ID",
    "lat_field": "LAT_DD83",
    "lon_field": "LON_DD83",
    "water_field": "GNIS_NAME"
-  }
+  },
+  "join_field": "SITE_ID"
  },
  {
   "rows": [
@@ -3409,7 +3418,9 @@
    39.8
   ],
   "records_in_maps": null,
-  "tested": "64 rows; fields verified; values are catch numbers; no coordinates (match ponds by name, Becks/Lums are New Castle)"
+  "tested": "64 rows; fields verified; values are catch numbers; no coordinates (match ponds by name, Becks/Lums are New Castle)",
+  "state": "DE",
+  "county_field": "county"
  },
  {
   "key": "de_fish_kills",
@@ -4595,7 +4606,9 @@
    "dead_total",
    "new_redds"
   ],
-  "water_drop": "\\s*\\([\\d.]+\\)\\s*$"
+  "water_drop": "\\s*\\([\\d.]+\\)\\s*$",
+  "llid_field": "llid",
+  "state": "WA"
  },
  {
   "key": "wdfw_creel_catch",
@@ -4639,7 +4652,8 @@
   ],
   "records_in_maps": 8107,
   "tested": "Columns read (119,394 rows; species, run, fate, gear_type, life_stage, fin_mark, length, water_body, event_date, creel_event_id, interview_id, fish_count). No coordinates: match by water_body name. Count of rows whose water_body is one of Washougal River, Wind River, White Salmon River, Little White Salmon River, Columbia River, Vancouver Lake, Battle Ground Lake, Lacamas Lake, Klineline Pond = 8,107 (Columbia River is the bulk). Lakes: Little Ash, Vancouver etc. appear as water_body.",
-  "rev": 2
+  "rev": 2,
+  "state": "WA"
  },
  {
   "key": "wdfw_creel_summary_counts",
@@ -4685,7 +4699,8 @@
   ],
   "records_in_maps": null,
   "tested": "Columns read: project_name, fishery_name, survey_date, water_body, catch_area_code, anglers, boatanglers, species_name, wild/hatchery/other released+harvest, hours_fished; 16,380 rows (column non_null shows 13,464 for project_name). Separate table from the fish-level Catch (6y4e-8ftk): this one is a per-day summary by species, so it is its own spec, not a duplicate. No coordinates; match by water_body.",
-  "rev": 2
+  "rev": 2,
+  "state": "WA"
  },
  {
   "key": "wdfw_spi_escapement",
