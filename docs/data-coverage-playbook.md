@@ -299,8 +299,12 @@ https://claude.ai/artifact/PZVQMWYPYHfrgHwLqEzYyk, updated at every status repor
 - **A few brook trout make no brook trout creek (2026-12-29).** Write every trout's number, not the brook trout's alone: a survey
   with counts sizes its creek for brook trout only where they are half of the wild trout or more (`troutdata.BROOK_SHARE`, read
   from the card's line by `brook_share`).
-- **A line that names no stream speaks only for the reach it runs along (2026-12-29).** Give such a layer `along=True` in
-  `_waters` (BLM's fish lines): else its end makes the river it flows into trout water, and the raise names no record of that river's.
+- **A state's class is for the creek it names (2026-12-29).** A designation or water class counts on a reach of that creek (its
+  name, or its line along the reach), not on a side creek or a river its line only touches (`classscope.py`). Where the list
+  speaks for side creeks, say so in `data/class_scope.csv` with the rule's own words, where they stand and the day they were
+  read; words on one water go to `_waters(text=)`. A new list has no row: the log says so (`classscope.unsaid`), so read its rule.
+  A schedule of the creeks with another class (North Carolina's) goes to `_listed`; a class that says "no trout" is not
+  overruled by another creek's.
 - Owner names: official layers whose terms allow reuse, or that publish owner names openly with no reuse terms stated.
   Never a layer whose terms restrict or forbid it (Cobb, Fulton, Bedford, Berks, Lancaster counties, Philadelphia's
   licence), never a data broker. Private individuals' contact only through links to county records.

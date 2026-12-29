@@ -49,6 +49,8 @@ trib = [(NR, "Muddy Creek", line)]
 assert read(muddy + stub, trib)["s2"] == ["Muddy Creek"] and "s1" not in read(muddy + stub, trib)
 down = [("r1", "Snake River", 900, [(3000, 2000), (3000, 0)]), ("r2", "Snake River", 999, [(3000, 0), (3000, -2000)])]
 assert not {"r1", "r2"} & set(read(muddy + down, trib))
+# ... one drawn onto the river's line between its forks is a side creek too
+assert read(muddy + [("lo", None, 0.3, [(1500, 400), (1500, 0)])], trib)["lo"] == ["Muddy Creek"]
 # ... nor a creek the state's schedule lists itself, with another class
 sched = gpd.GeoDataFrame({"list": ["natural reproduction (PFBC)"], "Name": ["Stub Creek"]}, geometry=[own], crs=CRS)
 assert "s2" not in read(muddy + stub, trib, sched) and "s2" in read(muddy + stub, trib, sched.assign(list="class Tr (NC DEQ)"))

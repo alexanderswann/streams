@@ -65,8 +65,8 @@ def names_it(a, b):
 
 
 def flows_into(s):
-    """The row of the reach each reach of s (lines drawn downstream) flows into: the one that starts at its end, the biggest of them;
-    -1 where none does."""
+    """The row of the reach each reach of s (lines drawn downstream) flows into: the one that starts at its end, the biggest of them,
+    else (a small creek drawn onto a river's line between its forks) the biggest whose line passes there; -1 where none does."""
     g = s.geometry.values
     lines = np.array([max(x.geoms, key=lambda y: y.length) if x.geom_type.startswith("Multi") else x for x in g], dtype=object)
     start, end = shapely.get_coordinates(shapely.get_point(lines, 0)), shapely.get_coordinates(shapely.get_point(lines, -1))
@@ -76,6 +76,12 @@ def flows_into(s):
         near = [k for k in near if k != i and size[k] >= size[i] - 1e-6]
         if near:
             out[i] = max(near, key=lambda k: size[k])
+    left = np.flatnonzero(out < 0)
+    a, b = shapely.STRtree(lines).query(shapely.points(end[left]), predicate="dwithin", distance=MEET_M)
+    for i, k in zip(left[a], b):
+        # (not one that ends there too: another creek of the same mouth)
+        if k != i and size[k] >= size[i] - 1e-6 and np.hypot(*(end[k] - end[i])) > MEET_M and (out[i] < 0 or size[k] > size[out[i]]):
+            out[i] = k
     return out
 
 
