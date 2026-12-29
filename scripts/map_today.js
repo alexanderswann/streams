@@ -489,7 +489,7 @@
     const o = N.on("o"), s = N.on("s") + N.on("p"), u = n - o - s, a = (k, one, many) => k ? `${k} on ${k > 1 ? many : one}` : "";
     const on = [a(o, "an ordinary creek", "ordinary creeks"), s ? `${s} with springs` : "", u > 0 ? `${u} not known` : ""].filter(Boolean);
     const all = on.length === 1 && o ? ` on ${n > 1 ? "ordinary creeks" : "an ordinary creek"}` : "";
-    return `${chip("near", "Estimated")} <span class="cdm">No gauge here: from ${n} gauge${n > 1 ? "s" : ""}${all} within ${Math.max(30, Math.ceil(N.far))} mi, nearest ${mi(N.mi)} mi${all ? "" : ` (${on.join(", ")})`}.${R.damp ? " Spring creeks swing less, and that is counted." : ""}${R.cfs != null ? " Its usual flow is our own estimate, from gauges and USGS's hand measurements; the real flow is in the range 8 days in 10." : ""}</span>`;
+    return `${chip("near", "Estimated")} <span class="cdm">No gauge here: from ${n} gauge${n > 1 ? "s" : ""}${all} within ${Math.max(30, Math.ceil(N.far))} mi, nearest ${mi(N.mi)} mi${all ? "" : ` (${on.join(", ")})`}.${R.damp ? " Spring creeks swing less, and that is counted." : ""}${R.cfs != null ? " The usual flow is an estimate too. 8 days in 10 the real flow is in the range." : ""}</span>`;
   }
   function waterFrom(R) {
     if (!R.kind || (R.tsrc !== "near" && R.tsrc !== "air")) return null;
