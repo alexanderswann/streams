@@ -34,6 +34,7 @@ from shapely.geometry import box
 from config import REGIONS, CRS, SHARED
 
 PH_MAX = 5.0             # median pH under this: too acid for trout (brook trout fail below about 5; eggs and fry first)
+PH_SURE = 4.5            # under this the measurement outranks a state's trout water list (the user, 2026-12-28)
 PH_OK = 6.0              # a station downstream at or over this ends the carry
 MIN_READS = 3
 RECENT_YEARS = 15

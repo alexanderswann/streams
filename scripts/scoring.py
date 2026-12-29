@@ -106,9 +106,15 @@ fish_score (0-100) = 100 x water x (0.30 size + 0.30 thermal + 0.15 gradient + 0
              and tunnels, no open water beside it, 40 % impervious cover or more)
   acid       x0.2 on water measured too acid for trout (chemistry.py, 2026-12-10): a stream station's recent pH readings
              with a median under 5.0, on its reach and down the same stream until the drainage doubles or a station
-             reads 6.0 or more; never on a mine's own discharge pipe, and never where trout are recorded or the water
-             is designated trout water. A state's listing for acidity, temperature or low
-             oxygen (EPA ATTAINS) is a popup label only
+             reads 6.0 or more; never on a mine's own discharge pipe, and never where trout are recorded. A state's
+             designation of trout water spares it too, unless the measured pH is under 4.5 (chemistry.PH_SURE): no trout
+             live in that, whatever the list says (the user, 2026-12-28: "yes to all"). A state's listing for acidity,
+             temperature or low oxygen (EPA ATTAINS) is a popup label only
+  barrier    fish passage barriers (11g_barriers.py; the user, 2026-12-28: "yes to all"): x BARRIER_NATIVE where a survey
+             found trout native to the map's states on the creek and a complete natural barrier (a fall, a cascade)
+             lies downstream, which keeps other trout out; x BARRIER_EMPTY where the nearest complete barrier
+             downstream (a dam, culvert or fall) has no trout record on any reach above it: no survey or sighting of
+             trout, no designated trout water, no stocking
 Critical habitat, wilderness and non-Forest-Service land are flags, not score terms.
 """
 import datetime as dt, os, numpy as np, pandas as pd, geopandas as gpd
@@ -490,10 +496,56 @@ def channel_factor(s):
 
 def acid_factor(s):
     """chemistry.ACID_FACTOR where chemistry.py measured the water too acid for trout (acid_ph), 1 elsewhere; never
-    where trout are recorded or designated (trout_signs, trout_water): water that holds trout is no fishless water."""
+    where trout are recorded (trout_signs): water that holds trout is no fishless water. Nor where the state designates
+    trout water, unless the pH is under chemistry.PH_SURE (the user, 2026-12-28)."""
     import chemistry
     ph = num(s, "acid_ph") if "acid_ph" in s else pd.Series(np.nan, index=s.index)
-    return np.where(ph.notna() & ~(trout_signs(s)[0] | s.trout_water.notna()), chemistry.ACID_FACTOR, 1.0)
+    spared = trout_signs(s)[0] | (s.trout_water.notna() & ~(ph < chemistry.PH_SURE))
+    return np.where(ph.notna() & ~spared, chemistry.ACID_FACTOR, 1.0)
+
+
+# trout native to each state's streams (the species words troutspecies.py writes in spp_found)
+_EAST = ("brook",)
+NATIVE = {**{k: _EAST for k in ("ME", "NH", "VT", "MA", "CT", "RI", "NY", "NJ", "PA", "DE", "MD", "VA", "WV", "NC", "SC",
+                                "GA", "TN", "KY", "OH", "AL")},
+          "CA": ("rainbow", "redband", "golden", "cutthroat", "bull"), "OR": ("rainbow", "redband", "cutthroat", "bull"),
+          "WA": ("rainbow", "redband", "cutthroat", "bull"), "ID": ("cutthroat", "redband", "bull"),
+          "WY": ("cutthroat",), "MT": ("cutthroat", "bull"),
+          "AK": ("rainbow", "cutthroat", "dolly", "lake", "arcticchar")}
+BARRIER_NATIVE, BARRIER_EMPTY = 1.2, 0.5
+BARRIERS = "barriers_streams.csv"       # per range (11g_barriers.py): nat_c, c_norec
+
+
+def attach_barriers(s, dirs):
+    """s with nat_c (a complete natural barrier lies downstream) and c_norec (the nearest complete barrier downstream
+    has no trout record on any reach above it) from 11g_barriers.py's tables. The score reads them, so a map without
+    the tables stops here: built without them, thousands of miles would score as if no barrier stood below."""
+    lost = [d for d in dirs if not os.path.exists(f"{d}/{BARRIERS}")]
+    if lost:
+        raise SystemExit(f"no {BARRIERS} in {', '.join(lost)}: run 11g_barriers.py first (the fish score reads it)")
+    t = pd.concat([pd.read_csv(f"{d}/{BARRIERS}", usecols=["sid", "nat_c", "c_norec"]) for d in dirs], ignore_index=True)
+    return s.drop(columns=[c for c in ("nat_c", "c_norec") if c in s]).merge(t.drop_duplicates("sid"), on="sid", how="left")
+
+
+def native_found(s, states=None):
+    """True where a survey or record found, on the reach's creek, a trout native to the map's states."""
+    if states is None:
+        from config import AREA_STATES as states
+    words = sorted({w for st in states for w in NATIVE.get(st, ())})
+    txt = s["spp_found"].fillna("").astype(str).str.lower() if "spp_found" in s else pd.Series("", index=s.index)
+    hit = txt.str.contains(r"\b(?:" + "|".join(words) + r")\b") if words else pd.Series(False, index=s.index)
+    if "brook" in words and "brook_found" in s:
+        hit = hit | num(s, "brook_found").notna()
+    return hit
+
+
+def barrier_factor(s, states=None):
+    """BARRIER_NATIVE, BARRIER_EMPTY or 1 (the module docstring's barrier term). Trout found on the reach itself are
+    never marked down, whatever the barrier's table says."""
+    if "nat_c" not in s:
+        return np.ones(len(s))
+    empty = num(s, "c_norec").eq(1) & ~(trout_signs(s)[0] | s.trout_water.notna())
+    return np.where(empty, BARRIER_EMPTY, np.where(num(s, "nat_c").eq(1) & native_found(s, states), BARRIER_NATIVE, 1.0))
 
 
 def heat_factor(s):
@@ -843,6 +895,7 @@ def score(s, left_out=None):
     # two give the same term as before
     burn = np.fmin(burn_factor(num(s, "burn_year"), num(s, "burn_sev")), burn_factor(d_year, d_sev))
     trout, heat, chan, acid = trout_factor(s), heat_factor(s), channel_factor(s), acid_factor(s)
+    barrier = barrier_factor(s)
     warm_f = warm_factor(s, wt, tw)
     s = s.copy()
     s["model_class"] = model_class                 # the borrowed estimate's own class where the rules above lifted it
@@ -867,7 +920,7 @@ def score(s, left_out=None):
     s["channel_factor"] = chan
     s["channel_why"] = pd.Series(channel_why(s), index=s.index).where(lambda v: v.ne(""), None)
     s["warm_factor"] = warm_f
-    s["acid_factor"] = acid
+    s["acid_factor"], s["barrier_factor"] = acid, barrier
     # a lake's second outlet on its creek's water (above), and the evidence behind it for the maps: its creek's, or the
     # line's below where that caps it
     s["on_outlet_creek"] = np.isin(np.arange(len(s)), sec) & ~np.isin(np.arange(len(s)), cap_)
@@ -883,5 +936,5 @@ def score(s, left_out=None):
     s["t_water"], s["t_size"], s["t_big"] = water.to_numpy(float), np.asarray(size, float), np.asarray(big, float)
     s["t_cool"], s["t_burn"], s["t_heat"] = np.where(tw.ne(""), 1.0, cool), np.asarray(burn, float), np.asarray(heat, float)
     s["fish_score"] = np.clip(100 * water * (0.30 * size + 0.30 * thermal + 0.15 * grad + 0.25 * remote) * burn * trout
-                              * heat * chan * warm_f * acid, 0, 100).round(0)
+                              * heat * chan * warm_f * acid * barrier, 0, 100).round(0)
     return s
