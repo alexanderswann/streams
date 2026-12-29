@@ -354,19 +354,70 @@
     }
     return out;
   }
-  async function download(url, signal, onBytes) {
-    const r = await fetch(url, {cache: "no-store", signal});
-    if (!r.ok) throw new Error(r.status + " for " + url.slice(ROOT.length));
-    const type = r.headers.get("content-type") || "";
-    if (!r.body || !r.body.getReader) { const b = await r.blob(); onBytes(b.size); return [b, type]; }
-    const rd = r.body.getReader(), parts = [];
-    let got = 0;
+  // ---- a card loading goes first (2026-12-29: at 200 kB/s, tapping card after card while a save ran, the slowest card
+  // took 9 s behind the files being saved; 1.3 s since. The save took 179 s instead of 142) ----
+  // yieldTo(what a tap waits for): until it is there, a save starts no new file and breaks off those on their way; they go
+  // on from where they stopped. A save must end all the same, whoever taps card after card: it gives way for at most
+  // GIVE_MS at a stretch, and earns that time back only by saving, as long as it stood still, so it runs at least half of
+  // the time; and never for less than GIVE_MIN. What is there within CARD_MS (a card's piece already loaded) stops nothing.
+  const GIVE_MS = 20e3, GIVE_MIN = 5e3, CARD_MS = 150;
+  const cut = new Set();                          // how to break off each file on its way
+  let cards = 0, give = GIVE_MS, since = 0, held = false, holdT = null, wake = [];
+  function turn() {
+    const now = performance.now(), dt = now - since;
+    since = now;
+    give = held ? Math.max(0, give - dt) : Math.min(GIVE_MS, give + dt);
+    const was = held;
+    held = !!job && cards > 0 && (was ? give > 0 : give >= GIVE_MIN);
+    clearTimeout(holdT);
+    if (held) holdT = setTimeout(turn, give + 5);
+    else if (job && cards > 0) holdT = setTimeout(turn, GIVE_MIN - give + 5);
+    if (held && !was) [...cut].forEach(f => f());
+    if (!held && was) { const w = wake; wake = []; w.forEach(f => f()); }
+  }
+  function yieldTo(p) {
+    let on = false, over = false;
+    setTimeout(() => { if (!over) { on = true; cards++; turn(); } }, CARD_MS);
+    const end = () => { over = true; if (on) { on = false; cards--; turn(); } };
+    Promise.resolve(p).then(end, end);
+    return p;
+  }
+  // a save's next step waits here while a card loads (a save stopped meanwhile goes on to its job.check())
+  async function goOn(signal) {
+    turn();
+    while (held && !signal.aborted) await new Promise(ok => { wake.push(ok); signal.addEventListener("abort", ok, {once: true}); });
+  }
+  // a file whole, size bytes unpacked (offline.json). Broken off for a card, the rest is asked for from where it stopped, but
+  // only taken from a server that counts as we do: GitHub counts a page's bytes compressed for a browser that asks for it
+  // so. From any other the file starts over, and is not broken off again
+  async function download(url, size, signal, onBytes) {
+    let parts = [], got = 0, type = "", whole = false;
     for (;;) {
-      const {done, value} = await rd.read();
-      if (done) break;
-      parts.push(value); got += value.length; onBytes(got);
+      await goOn(signal);
+      const c = new AbortController(), stop = () => c.abort(), brk = () => { if (!whole) c.abort(); };
+      signal.addEventListener("abort", stop);
+      if (signal.aborted) stop();
+      cut.add(brk);
+      try {
+        const r = await fetch(url, {cache: "no-store", signal: c.signal, ...(got ? {headers: {Range: `bytes=${got}-`}} : {})});
+        if (got && !(r.status === 206 && r.headers.get("content-range") === `bytes ${got}-${size - 1}/${size}`)) {
+          parts = []; got = 0; whole = true; c.abort();
+          continue;
+        }
+        if (!r.ok) throw new Error(r.status + " for " + url.slice(ROOT.length));
+        if (!got) { type = r.headers.get("content-type") || ""; whole = whole || r.headers.get("accept-ranges") !== "bytes"; }
+        if (!r.body || !r.body.getReader) { const b = await r.blob(); onBytes(got + b.size); return [new Blob([...parts, b], {type}), type]; }
+        const rd = r.body.getReader();
+        for (;;) {
+          const {done, value} = await rd.read();
+          if (done) return [new Blob(parts, {type}), type];
+          parts.push(value); got += value.length; onBytes(got);
+          if (got >= size) whole = true;          // all there: nothing left to break off
+        }
+      } catch (e) {
+        if (signal.aborted || !c.signal.aborted) throw e;      // stopped, or a real failure; else broken off for a card
+      } finally { cut.delete(brk); signal.removeEventListener("abort", stop); }
     }
-    return [new Blob(parts, {type}), type];
   }
   async function pool(items, n, fn) {
     let i = 0;
@@ -397,10 +448,10 @@
     const report = () => job.progress([...got.values()].reduce((s, v) => s + v, 0), total, "maps");
     const rest = todo.filter(f => !got.has(K(f))).sort((a, b) => b[1] - a[1]);
     await pool(rest, 3, async f => {
-      const [url, , h, kind] = f, k = K(f);
+      const [url, size, h, kind] = f, k = K(f);
       for (let attempt = 0; ; attempt++) {
         job.check();
-        const [blob, type] = await download(url + "?offline-save=" + h, job.signal, b => { got.set(k, b); report(); });
+        const [blob, type] = await download(url + "?offline-save=" + h, size, job.signal, b => { got.set(k, b); report(); });
         if (kind === "root" || await hashOf(blob) === h) {
           await stage.put(k, new Response(blob, {headers: {"Content-Type": type, "x-offline-hash": h}}));
           return;
@@ -490,6 +541,7 @@
       data = await StreamsTiles.saveView(region.b, job);
     }
     await pool(urls, 6, async url => {
+      await goOn(job.signal);
       job.check();
       if (!(await tiles.match(url, {ignoreVary: true}))) {
         for (let attempt = 0; ; attempt++) {
@@ -588,7 +640,7 @@
   let job = null;
   function startJob(kind, onProgress) {
     const ctl = new AbortController();
-    job = {kind, signal: ctl.signal, cancel: () => ctl.abort(), lock: null,
+    job = {kind, signal: ctl.signal, cancel: () => ctl.abort(), lock: null, goOn: () => goOn(ctl.signal),
            check() { if (ctl.signal.aborted) throw new DOMException("Stopped", "AbortError"); },
            progress: onProgress};
     if (navigator.wakeLock) navigator.wakeLock.request("screen").then(l => { job && (job.lock = l); }, () => {});
@@ -651,7 +703,7 @@
                     b: boxAround(lat, lon, KEEP_MI), z0: 8, z: KEEP_Z, d0: 8, dz: VIEW_DEM, data: !!window.StreamsTiles,
                     auto: kind, used: new Date().toISOString()};
     const ctl = new AbortController();
-    job = {kind: "auto", auto: true, signal: ctl.signal, cancel: () => ctl.abort(), lock: null,
+    job = {kind: "auto", auto: true, signal: ctl.signal, cancel: () => ctl.abort(), lock: null, goOn: () => goOn(ctl.signal),
            check() { if (ctl.signal.aborted) throw new DOMException("Stopped", "AbortError"); }, progress() {}};
     panels.forEach(p => p.note("Keeping this spot for use with no connection…"));
     autoBusy = (async () => {
@@ -1542,7 +1594,7 @@
     }
   }
 
-  window.StreamsOffline = {map2d, map3d, overview, page, check, onNet, test: setTest, root: ROOT, area: areaKey, tool,
+  window.StreamsOffline = {map2d, map3d, overview, page, check, onNet, yieldTo, test: setTest, root: ROOT, area: areaKey, tool,
                            auto: {settings, keep: autoKeep, here, busy: () => autoBusy, total: autoTotal,
                                   reset: () => { autoRuns = []; updTried.clear(); }},   // reset: tests (the hourly limits)
                            net: () => net.on, canSave: CAN,

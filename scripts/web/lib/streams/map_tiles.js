@@ -227,6 +227,7 @@ window.StreamsTiles = (function () {
     await Promise.all(Array.from({length: 6}, async () => {
       while (i < todo.length) {
         const [pm, f, z, x, y] = todo[i++];
+        if (job.goOn) await job.goOn();           // a card loading goes first (offline.js yieldTo)
         job.check();
         try {
           const r = await pm.getZxy(z, x, y, job.signal);

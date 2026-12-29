@@ -95,7 +95,9 @@ carry the maps:
   the newest three) are kept, 10 x 10 mi to zoom 15 with their map data, up to 300 MB of all maps, those used longest
   ago going first; a saved map updates itself when the update is 20 MB or less (any size on Wi-Fi, where the browser
   says so: Chrome on Android), a bigger one shows "update available" and a note over the map with its size, Update and
-  ✕ (only changed files download). The panel asks the browser to keep the saves for good (`navigator.storage.persist()`)
+  ✕ (only changed files download). While a tapped card loads, a save gives way (`StreamsOffline.yieldTo`): the files on
+  their way are broken off and go on from there. It gives way for 20 s at most and then has to save as long as it stood
+  still, so it always ends, whoever taps card after card. The panel asks the browser to keep the saves for good (`navigator.storage.persist()`)
   and says what it answered. **Backups for other apps:** GPX and KML for Gaia GPS and onX (`lib/streams/export.js`: the
   whole map's creeks scoring 55 or more, its falls and trailheads, or the view; at most 1,000 items and 4 MB a file),
   and a map PDF of the view (`lib/streams/mappdf.js`: USGS topo with our creeks, falls and trailheads, georeferenced,
