@@ -80,4 +80,79 @@ assert {(w, y, x) for w, y, x in zip(f.water, f.year, f.species)} >= {
     ("Lone Creek", 2002, "brown trout, rainbow trout"), ("Trout Creek", 2011, "chinook salmon")}, f
 assert not f.water.isin(["Lost Creek", "Far Brook", "Off Map Creek"]).any() and (f.year >= T.RECORDS_SINCE).all()
 assert [(x, y, l_) for q in left for x, y, l_ in zip(q.water, q.source, q.landmarks)] == [("Lost Creek", "CA-1", "the old camp")]
+
+# how good each method's evidence is: a multi-pass estimate, other electrofishing, one pass, a snorkel count, fish seen
+R = fishdocs.rank
+order = ["multi-pass electrofishing, estimate, all sizes; from fish per 100 m", "electrofishing and snorkeling, estimate, all sizes", "electrofishing",
+         "snorkel count in one deep pool, all sizes; from fish per 100 m", "fish seen during a frog survey"]
+assert [R(m) for m in order] == [0, 1, 2, 3, 5] and R("3 or 4 passes of electrofishing in 98 ft, estimate, all sizes") == 0
+assert R("4-pass electrofishing, estimate, all sizes") == 0 and R("multi-pass electrofishing, fish caught") == 1 and R("single-pass electrofishing, at least") == 2
+assert R("night snorkel estimate, all sizes") == 3 and R("creel (anglers' catch)") == 4 and R("") == 4 and R("camera count of the fish going up, 2007") == 5
+# a method's words on the card: its name, and what its numbers count where that is not every trout
+S = lambda m, sp=("rainbow trout", "brown trout"): fishdocs.says(m, sp)
+assert S("multi-pass electrofishing, estimate, all sizes; from fish per 100 m") == ("multi-pass electrofishing", [])
+assert S("multi-pass electrofishing, estimate of trout over 6 in only, brown and rainbow trout together (mean of two parts of the site by length: 204; 225)"
+         ) == ("multi-pass electrofishing", ["trout over 6 in only", "brown and rainbow trout together"])
+assert S("electrofishing in fall, estimate, adult trout only") == ("electrofishing in fall", ["adult trout only"])
+assert S("electrofishing of 24,300 ft on five dates, 2002 and 2003, fish caught (34 of the rainbow trout over 6 in)"
+         ) == ("electrofishing of 24,300 ft on five dates", ["2002 and 2003", "fish caught"])
+# (the species filter reads the kinds a label names: a kind the survey did not find is not named)
+assert S("snorkel count, all sizes (55 trout a mile over 6 in); from trout per 100 m; steelhead and rainbow trout not told apart") == ("snorkel count", [])
+assert S("snorkel count, brown, rainbow and brook trout together") == ("snorkel count", []) and S("") == ("survey", [])
+assert S("creel (anglers' catch, estimated from interviews)") == ("creel", [])
+
+# two methods at one place in one year: the better evidence speaks, the others are named, with the trout only they found
+pool, multi = "snorkel count in one deep pool, all sizes; from fish per 100 m", "multi-pass electrofishing, estimate, all sizes; from fish per 100 m"
+over = "multi-pass electrofishing, estimate of trout over 6 in only, brown and rainbow trout together (mean of two parts of the site by length: 204; 225)"
+rows = table(
+    dict(year="2008", fish_per_mile="789", method=multi), dict(year="2008", species="brown trout", fish_per_mile="1851", method=multi),
+    dict(year="2008", fish_per_mile="3299", method=pool), dict(year="2008", species="hardhead", fish_per_mile="20", method=pool),
+    dict(year="2007", fish_per_mile="50", method=multi),
+    dict(lat=north(2), year="2009", fish_per_mile="483", method=multi), dict(lat=north(2), year="2009", species="brook trout", fish_per_mile="64", method=pool),
+    dict(lat=north(2), year="2009", method="seen from the bank, so low"),
+    dict(lat=north(4), year="1996", species="trout species", count="42", fish_per_mile="215", method=over), dict(lat=north(4), year="1996", method=over),
+    dict(lat=north(4), year="1996", species="brown trout", method=over),
+    dict(lat=north(6), year="2010", method=pool), dict(lat=north(6), year="2010", method=multi, surveyor="USFS"),
+    dict(lat=north(8), year="2020", species="any trout", found="no", method="electrofishing of all fish in the pools left; the creek had stopped flowing"),
+    dict(lat=north(9), year="2009", species="any fish", found="no", method="electrofishing in 2008 and 2009, no fish caught"))
+place = lambda rows_, states, county_of: (rows_[:0], rows_[:0])
+for x in (T._fish, T._sal_ev, T._dna):
+    x.clear()
+e = pd.concat(T._documents([]))
+want = {("CDFW survey", 2008, True, False, "CDFW multi-pass electrofishing 2008: rainbow trout (789 a mile), brown trout (1,851 a mile); also a snorkel count in one deep pool"),
+        ("CDFW survey", 2009, True, True, "CDFW multi-pass electrofishing 2009: rainbow trout (483 a mile); also a snorkel count in one deep pool (brook trout), "
+                                          "seen from the bank"),
+        ("CDFW survey", 1996, True, False, "CDFW multi-pass electrofishing 1996: trout species (215 a mile), rainbow trout, brown trout; trout over 6 in only; "
+                                           "brown and rainbow trout together"),
+        ("CDFW survey", 2010, True, False, "CDFW snorkel count in one deep pool 2010: rainbow trout"), ("USFS survey", 2010, True, False, "USFS multi-pass electrofishing 2010: rainbow trout"),
+        ("CDFW survey", 2020, False, False, "CDFW electrofishing of all fish in the pools left 2020: no trout found; the creek had stopped flowing"),
+        ("CDFW survey", 2009, False, False, "CDFW electrofishing in 2008 and 2009: no fish found")}
+got = {(k, y, tr, w, l_) for k, y, tr, w, l_ in zip(e.kind, e.year, e.trout, e.wild_brook, e.label)}
+assert got == want, sorted(got ^ want, key=str)
+
+# a map with no survey that found a fish in it: nothing, and no failure
+rows = table(dict(lat=f"{at.y + 8:.4f}"), dict(species="any trout", found="no", year="2016"))
+assert [(k, tr) for e in T._documents([]) for k, tr in zip(e.kind, e.trout)] == [("CDFW survey", False)]
+rows = table(dict(lat=f"{at.y + 8:.4f}"))
+assert not T._documents([])
+
+# files of placed rows (tools/fish_documents.py --placed): the helper's own columns go, "likely" is said, run again it replaces its rows
+import subprocess, tempfile
+tool = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "fish_documents.py")
+with tempfile.TemporaryDirectory() as d:
+    table({}, dict(source_id="CA-2", year="2001")).to_csv(f"{d}/t.csv", index=False)
+    table(dict(source_id="CA-9", our_sid="a:s1", our_score="80", sure="likely"), dict(source_id="CA-9", year="2011", our_sid="", our_score="", sure="yes"),
+          ).to_csv(f"{d}/p.csv", index=False)
+    table(dict(source_id="new:x-1", state="VT", our_sid="a:s1", our_score="80", sure="yes", map="central_vt")).to_csv(f"{d}/q.csv", index=False)
+    run = lambda *a: subprocess.run([sys.executable, tool, "--out", f"{d}/t.csv", *a], capture_output=True, text=True)
+    for _ in range(2):
+        r = run("--placed", f"{d}/p.csv", f"{d}/q.csv")
+        assert r.returncode == 0, r.stderr
+        j = real(f"{d}/t.csv")
+        assert list(j.source_id) == ["CA-1", "CA-2", "CA-9", "CA-9", "new:x-1"] and list(j.columns) == fishdocs.COLS
+        assert list(j.how_placed) == ["the bridge", "the bridge", "likely: the bridge", "the bridge", "the bridge"]
+    table(dict(source_id="CA-cd140fcb", sure="yes")).to_csv(f"{d}/p.csv", index=False)
+    assert run("--placed", f"{d}/p.csv").returncode and len(real(f"{d}/t.csv")) == 5      # (a source this tool writes from its own files)
+    table(dict(source_id="CA-8", found="maybe", sure="yes")).to_csv(f"{d}/p.csv", index=False)
+    assert "yes nor no" in run("--placed", f"{d}/p.csv").stderr and len(real(f"{d}/t.csv")) == 5
 print("test_fish_documents: ok")

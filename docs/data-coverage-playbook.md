@@ -222,6 +222,12 @@ https://claude.ai/artifact/PZVQMWYPYHfrgHwLqEzYyk, updated at every status repor
   `how_placed` says how; the rest keep the document's words in `landmarks` and are listed as unplaced. No people's
   names. Rows that come out of saved files are written by `tools/fish_documents.py` (it reads Access files with
   `tools/accessdb.py`); a source whose terms ask for permission first is held there (`HELD`) until its owners say yes.
+  Files of rows somebody placed by hand join with `tools/fish_documents.py --placed FILE ...` (California's 2,197 rows from
+  the dams' licence filings; run again, it replaces the rows of the sources the file names; `sure` = likely is said in `how_placed`).
+- **Say what a count counts (2026-12-29).** An estimate of the trout over 6 in is no count of all trout, and a snorkel count in one
+  pool is no estimate of a creek. The card says it after the species ("trout over 6 in only"), and where one place and year has
+  several methods the best speaks (`fishdocs.rank`: multi-pass estimate, one pass, snorkel, fish seen) and the others are only named.
+  Keep a trout's name out of such words unless the survey found it: the species filter reads the card's words.
 - **Read a source's own status column before its lines (2026-12-29).** A layer of populations can hold those that are
   gone (the Yellowstone cutthroat assessment's "No Longer Present"): they are left out, never drawn as current. Editors'
   and surveyors' names in its columns are never read.

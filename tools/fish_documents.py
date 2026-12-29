@@ -2,12 +2,17 @@
 """The rows of data/fish_surveys_documents.csv (scripts/fishdocs.py) that come out of saved files, written again from those files:
 
   fish_documents.py --src FOLDER SOURCE_ID [SOURCE_ID ...] [--out CSV]
+  fish_documents.py --placed FILE [FILE ...] [--out CSV]
 
 FOLDER holds one folder a source, its name starting with the source's id, with the source's own files inside. The rows of
 the sources named are replaced in the table; every other row stays as it is (other rows are typed in from documents by
 hand and reviewed). Nothing in the files is run; people's names in them (crews, editors) are not read. A site gets a
 place only where its own description fixes it, with the reason in how_placed; the others keep the document's words in
 landmarks.
+
+--placed joins files of rows already taken out of documents and set on their creeks: the table's columns, and the
+placing's own, which are not kept (our_sid, our_score, map: the piece of our map; sure: "likely" is said in how_placed).
+The rows of the sources a file names are replaced, so a file joined again after a correction leaves nothing old behind.
 """
 import argparse
 import collections
@@ -285,15 +290,41 @@ def wv_ratings(src, sid):
 RATINGS = {"WV-4bfd23ae": wv_ratings}          # an agency's dated ratings of its streams: data/stream_ratings.csv (troutdata._rated)
 
 
+PLACING = ["our_sid", "our_score", "sure", "map"]
+def placed(paths):
+    """The rows of files of placed surveys, in the table's columns."""
+    import pandas as pd
+    import fishdocs
+    out = []
+    for p in paths:
+        t = pd.read_csv(p, dtype=str, keep_default_na=False).apply(lambda c: c.str.strip())
+        miss, odd = [c for c in fishdocs.COLS if c not in t], [c for c in t if c not in fishdocs.COLS + PLACING]
+        if miss or odd:
+            raise SystemExit(f"{p}: columns missing {miss}, unknown {odd}")
+        own = sorted(set(t.source_id) & {*SOURCES, *HELD})
+        if own:
+            raise SystemExit(f"{p}: {own} are written from their own files (--src)")
+        if "sure" in t:
+            bad = sorted(set(t.sure[t.lat.ne("")]) - {"yes", "likely"})
+            if bad:
+                raise SystemExit(f"{p}: sure is {bad} on placed rows (yes or likely)")
+            t["how_placed"] = t.how_placed.where(~(t.sure.eq("likely") & t.lat.ne("") & ~t.how_placed.str.startswith("likely")), "likely: " + t.how_placed)
+        out.append(t[fishdocs.COLS])
+    return pd.concat(out, ignore_index=True)
+
+
 def main():
     import pandas as pd
     import fishdocs
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("--src", required=True)
+    a.add_argument("--src")
+    a.add_argument("--placed", nargs="+", metavar="FILE", help="files of rows already placed, to join")
     a.add_argument("--out", default=fishdocs.TABLE)
-    a.add_argument("source", nargs="+", choices=sorted([*SOURCES, *RATINGS]))
+    a.add_argument("source", nargs="*", metavar="SOURCE_ID", help="written from its own files: " + ", ".join(sorted([*SOURCES, *RATINGS])))
     a.add_argument("--permitted", action="store_true", help="the data's owners said yes to publishing it (HELD)")
-    a = a.parse_args()
+    a, usage = a.parse_args(), a
+    if bool(a.source) == bool(a.placed) or bool(a.source) != bool(a.src) or not {*a.source} <= {*SOURCES, *RATINGS}:
+        usage.error("either --src FOLDER and the sources to write, or --placed FILE ...")
     for s in [s for s in a.source if s in RATINGS]:
         out = os.path.join(HERE, "..", "data", "stream_ratings.csv") if a.out == fishdocs.TABLE else a.out
         new = pd.DataFrame([dict(source_id=s, **r) for r in RATINGS[s](a.src, s)])
@@ -301,18 +332,21 @@ def main():
         pd.concat([old[old.source_id != s], new]).to_csv(out, index=False)
         print(f"{s}: {len(new)} rated streams")
         a.source.remove(s)
-    if not a.source:
+    if not a.source and not a.placed:
         return
     held = [s for s in a.source if s in HELD]
     if held and not a.permitted and os.path.realpath(a.out) == os.path.realpath(fishdocs.TABLE):
         raise SystemExit("\n".join(f"{s} is held: {HELD[s]}. Name another --out, or --permitted once they said yes" for s in held))
     old = pd.read_csv(a.out, dtype=str, keep_default_na=False) if os.path.exists(a.out) else pd.DataFrame(columns=fishdocs.COLS)
-    new = [dict(source_id=s, **r) for s in a.source for r in SOURCES[s](a.src, s)]
-    new = pd.DataFrame(new).reindex(columns=fishdocs.COLS)
-    new = new.astype(object).where(new.notna(), "")
-    for c in ("count", "fish_per_mile", "year"):
-        new[c] = [str(int(v)) if v != "" else "" for v in new[c]]
-    t = pd.concat([old[~old.source_id.isin(a.source)], new.astype(str)], ignore_index=True)
+    if a.placed:
+        new = placed(a.placed)
+    else:
+        new = [dict(source_id=s, **r) for s in a.source for r in SOURCES[s](a.src, s)]
+        new = pd.DataFrame(new).reindex(columns=fishdocs.COLS)
+        new = new.astype(object).where(new.notna(), "")
+        for c in ("count", "fish_per_mile", "year"):
+            new[c] = [str(int(v)) if v != "" else "" for v in new[c]]
+    t = pd.concat([old[~old.source_id.isin({*a.source, *new.source_id})], new.astype(str)], ignore_index=True)
     why = fishdocs.problems(t)
     if why:
         raise SystemExit("\n".join(why))

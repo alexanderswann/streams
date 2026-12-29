@@ -77,5 +77,31 @@ def read(path=TABLE):
     return t
 
 
+def rank(method):
+    """How good a method's evidence is, the best first, where one place and year has several (the user's order,
+    2026-12-29): 0 an estimate from two or more electrofishing passes, 1 another estimate or several passes, 2 one pass
+    or electrofishing not further told, 3 a snorkel count, 4 another method or none told, 5 fish seen."""
+    m = re.sub(r"\([^)]*\)", "", str(method)).lower()
+    if "electrofish" in m:
+        more = re.search(r"\bmulti-pass|\bpasses\b|\b(?:[2-9]|two|three|four|five)-pass", m) is not None
+        return 0 if more and "estimate" in m else 1 if more or "estimate" in m else 2
+    return 3 if "snorkel" in m else 5 if re.search(r"\bseen\b|\blooked for\b|\bcamera\b|\bvisual\b", m) else 4
+
+
+def says(method, species):
+    """A method's words for the card: (its name, what else must be known about its numbers, as a list). The numbers read as
+    counts of every trout unless something is said ("trout over 6 in only", "brown and rainbow trout together"), so
+    "all sizes", "estimate", "no fish caught" (the card says so itself), the unit a figure was worked out from ("from fish per 100 m") and what stands in brackets
+    are left in the table. The species filter reads the kinds a card's words name (troutspecies.named): a part naming a
+    trout not among the survey's own species is left out too."""
+    import troutspecies
+    m = re.sub(r"\s*\([^)]*\)", "", str(method)).strip()
+    m = re.sub(r"\b(brook|brown|rainbow), (?=[^;]*\btogether)", "\\1\0", m)      # ("brown, rainbow and brook trout together": one part)
+    first, *more = [x.strip().replace("\0", ", ") for x in re.split(r"[;,]\s+", m)] if m else ["survey"]
+    own = set().union(*(troutspecies.named(x) for x in species)) if len(species) else set()
+    out = [re.sub(r"^estimate of (?:the )?", "", x) for x in more if not re.fullmatch(r"(?:an? )?estimate|all sizes|from .*|no (?:fish|trout)\b.*", x)]
+    return first, [x for x in out if x and troutspecies.named(x) <= own]
+
+
 def is_dna(method):
     return bool(re.search(r"(?i)\bDNA\b", str(method)))

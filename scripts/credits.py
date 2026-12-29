@@ -100,9 +100,9 @@ def S(key, group, name, by, url, what, use, maps, terms, terms_url=None, credit=
 
 
 def _documents():
-    """The documents of data/fish_surveys_documents.csv, for the credits: "title (who surveyed)" each."""
+    """The documents of data/fish_surveys_documents.csv, for the credits: "title (who surveyed, ...)" each."""
     t = pd.read_csv(f"{ROOT}/data/fish_surveys_documents.csv", usecols=["title", "surveyor"], dtype=str).drop_duplicates()
-    return "; ".join(f"{a} ({b})" for a, b in sorted(zip(t.title, t.surveyor))) + "."
+    return "; ".join(f"{a} ({', '.join(sorted(b))})" for a, b in t.groupby("title").surveyor) + "."
 
 
 # The user's decisions on sources' terms, so that no later session asks again:
@@ -1396,7 +1396,7 @@ SOURCES = [
       "The surveys' places, years, species and counts, out of: " + _documents(),
       "Their trout records and the species they found (the popup, the species filter), by the rules every survey follows; "
       "old ones show with their year.", "all",
-      "Public agency documents and data; California's open data portal: CC BY 4.0.", CC_BY,
+      "Public agency documents and data, and figures from the licence filings of water and power companies, public in FERC's eLibrary; California's open data portal: CC BY 4.0.", CC_BY,
       "Credited in each popup by the surveyor and the year", hosts=()),
     S("stream_ratings", "trout", "West Virginia's rating of its trout streams, 1975-80", "West Virginia Division of Natural Resources",
       "https://wvdnr.gov/wp-content/uploads/2022/04/Pub_TroutManagePlan_Appendix4_DNR.pdf",

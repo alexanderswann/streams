@@ -6426,10 +6426,12 @@ def _documents(unplaced):
             n = f"{r.fish_per_mile:,.0f} a mile" if r.fish_per_mile > 0 else f"{r.count_:,.0f}" if r.count_ > 0 else ""
             out.append(r.species + (f" ({n})" if n else ""))
         return ", ".join(dict.fromkeys(out))
+    named = lambda how, y: how if str(y) in how else f"{how} {y}"          # ("electrofishing in 2008 and 2009")
     here = here.rename(columns={"count": "count_"})
     place = ["source_id", "water", "lat", "lon"]
     yes = here[here.found.eq("yes")]
     # every species found, stored (fish()); a survey already read from its program's own data is not stored twice
+    others = list(_fish)            # (the programs' own data: two surveyors' rows in this table are two surveys)
     for (dna, who, _), g in yes.groupby(["dna", "surveyor", "source_id"], sort=False):
         first = g.drop_duplicates([*place, "year"])
         sp = g.groupby([*place, "year"]).name.agg(lambda v: ", ".join(sorted({x for x in v if x})))
@@ -6437,31 +6439,43 @@ def _documents(unplaced):
                                   species=sp.reindex(pd.MultiIndex.from_frame(first[[*place, "year"]])).values, full=False,
                                   label=[f"{who} {'DNA test' if dna else 'survey'} {y}" for y in first.year]),
                              geometry=first.geometry, crs=CRS)
-        again = np.zeros(len(f), bool) if dna else _reprinted(f, _fish)
+        again = np.zeros(len(f), bool) if dna else _reprinted(f, others)
         if again.any():
-            here = here[~here.set_index([*place, "year"]).index.isin(pd.MultiIndex.from_frame(first[again][[*place, "year"]]))]
+            its = here.dna.eq(dna) & here.surveyor.eq(who)
+            here = here[~(its & here.set_index([*place, "year"]).index.isin(pd.MultiIndex.from_frame(first[again][[*place, "year"]])))]
         if (~again).any():
             _fish.append(f[~again].reset_index(drop=True))
     yes, no = here[here.found.eq("yes")], here[here.found.eq("no")]
     kind_unsaid = yes.species.str.lower().eq("trout species")          # trout seen, which kind not told
     trout = yes[np.array([bool(set(x) & trouty) for x in yes.sp], bool) | kind_unsaid]
-    salmon = yes[[bool(x) and not set(x) & trouty for x in yes.sp]]
+    salmon = yes[np.array([bool(x) and not set(x) & trouty for x in yes.sp], bool) & ~kind_unsaid]
     for d, to in ((trout, ev), (salmon, _sal_ev)):
         x = d[d.dna].drop_duplicates([*place, "year", "species"])
         if len(x):
             add(x, DOC_DNA, True, [f"DNA test for {n}: found, {y} ({w})" for n, y, w in zip(x.species, x.year, x.surveyor)], to=to)
         x = d[~d.dna]
-        rows = [(g.index[0], y, st == "stocked", "brook trout" in set(g.name) and st != "stocked", w, m, words(g))
-                for (*_, y, st, w, m), g in x.groupby([*place, "year", "wild_or_stocked", "surveyor", "method"], sort=True)]
+        # one survey is one surveyor's at one place in one year: where it used several methods the best evidence speaks
+        # (fishdocs.rank: by name alone a count in one pool had hidden the electrofishing estimate, 24 of California's
+        # dam surveys) and the others are named, their numbers left out: they count other things
+        rows = []
+        for (*_, y, st, w), g in x.groupby([*place, "year", "wild_or_stocked", "surveyor"], sort=True):
+            how = sorted(g.groupby("method", sort=True), key=lambda k: (fishdocs.rank(k[0]), -len(k[1])))
+            name, more = fishdocs.says(how[0][0], how[0][1].species)
+            also = []
+            for m, o in how[1:]:
+                n = fishdocs.says(m, ())[0]
+                only = [s_ for s_ in dict.fromkeys(o.species) if s_ not in set(how[0][1].species) and s_.lower() != "trout species"]
+                also.append(("a " if n.startswith("snorkel count") else "") + n + (f" ({', '.join(only)})" if only else ""))
+            rows.append((g.index[0], y, st == "stocked", "brook trout" in set(g.name) and st != "stocked", w,
+                         f"{w} {named(name, y)}: {words(how[0][1])}" + (", stocked" if st == "stocked" else "")
+                         + "".join(f"; {k}" for k in more) + (f"; also {', '.join(dict.fromkeys(also))}" if also else "")))
         if rows:
-            r = pd.DataFrame(rows, columns=["i", "yr", "stk", "brook", "who", "how", "what"])
+            r = pd.DataFrame(rows, columns=["i", "yr", "stk", "brook", "who", "label"])
             q = x.loc[r.i, [*place, "year", "geometry"]].reset_index(drop=True)
             r = r.assign(site=q.groupby(place).ngroup())
-            r = r.sort_values("yr", kind="stable").groupby(["site", "stk", "brook"]).tail(1).sort_index()
+            r = r.sort_values("yr", kind="stable").groupby(["site", "who", "stk", "brook"]).tail(1).sort_index()
             q = q.loc[r.index]
-            add(q, [f"stocking (fish in a {w} survey)" if s_ else f"{w} survey" for w, s_ in zip(r.who, r.stk)], True,
-                [f"{w} {h or 'survey'} {y}: {s_}" + (", stocked" if k else "") for w, h, y, s_, k in zip(r.who, r.how, r.yr, r.what, r.stk)],
-                brook=r.brook.values, to=to)
+            add(q, [f"stocking (fish in a {w} survey)" if s_ else f"{w} survey" for w, s_ in zip(r.who, r.stk)], True, list(r.label), brook=r.brook.values, to=to)
     # a survey of every fish that found no trout at its site: only where no row of it found one
     none = no[no["any"] & ~no.dna].drop_duplicates([*place, "year"])
     got = trout[~trout.dna].set_index([*place, "year"]).index
@@ -6469,8 +6483,8 @@ def _documents(unplaced):
     if len(none):
         none = none.sort_values("year", kind="stable").groupby(place).tail(1).sort_index()
         add(none, [f"{w} survey" for w in none.surveyor], False,
-            [f"{w} {h or 'survey'} {y}: no {s_.split()[-1].lower()} found"
-             for w, h, y, s_ in zip(none.surveyor, none.method, none.year, none.species)])
+            [f"{w} {named(n, y)}: no {s_.split()[-1].lower()} found" + "".join(f"; {k}" for k in more)
+             for w, (n, more), y, s_ in zip(none.surveyor, [fishdocs.says(h, ()) for h in none.method], none.year, none.species)])
     one = no[~no["any"] & no.sp.map(bool)]
     if len(one):
         _dna.append(gpd.GeoDataFrame(dict(species=one.species.values, year=one.year.values, water=one.water.values,
