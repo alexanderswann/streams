@@ -7,7 +7,9 @@ Compilation (bedrock.py: the source, its terms and the rock classes), for each m
                                              popup's "Bedrock" line: the unit's major rocks and its name) and carb_ws
                                              (the share of its whole watershed on limestone or dolomite, bedrock.py's
                                              carbonate_share at its own point, the cell 05c_drainages.py reads its
-                                             drainage at, over its area_full_km2: the "Drains" line)
+                                             drainage at, over its area_full_km2: the "Drains" line; empty where the
+                                             rock of too little of it is known) and carb_in (the part of it on the
+                                             map's own ground: watertemp.py's credit)
 Runs after 11_context.py (05c_drainages.py's area_streams.csv and 03b_stitch.py's flowdir.tif are read) and before
 watertemp.py and 06_map.py. The old files go first, so a run that fails leaves the map without the layer and the
 lines, never with old ones (build_stamp.py: a step the drivers go on without).
@@ -17,6 +19,12 @@ jackson 615, n_georgia 680, central_vt 1,520, ne_ct 0, lexington_va 963, se_pa 2
 picture, not a trout sign by itself: held to like creeks (summer water and size), trout records are 2-3 times as common
 on limestone watersheds in SE PA and the Smokies (spring creeks such as Valley Creek), but 0.4 and 0.03 times in the
 farmed limestone valleys of Lexington and central Vermont (the side-session note bedrock-geology.md).
+
+carb_ws and carb_in part ways where water comes in from outside the map (2026-12-29). With the rock out there read, the
+share fits measured alkalinity better (bedrock.py), but not the thermometers: at 1,470 sites on the four maps with a
+credit, creeks hidden in turn, the miss with it is 4.115 F and without it 4.110, and SE Pennsylvania's grows (2.678 ->
+2.719: the Schuylkill, a sixth of whose watershed is limestone far upstream, runs as warm as any river its size). So the
+card shows the whole share and the credit keeps to the map's own ground.
 """
 import os
 import numpy as np, pandas as pd, geopandas as gpd, shapely
@@ -95,7 +103,7 @@ for r in REGIONS:
 share = bedrock.carbonate_share(pts, snap=None, km2_full=full)
 for r in REGIONS:
     t = rows[r]
-    t["carb_ws"] = np.round(share[r][0], 3)
+    t["carb_ws"], t["carb_in"] = np.round(share[r].share, 3), np.round(share[r].inside, 3)
     t.to_csv(f"{out_dir(r)}/{bedrock.FILE}", index=False)
     print(f"{r}: {len(t):,} reaches, rock under the line " + ", ".join(f"{k} {v}" for k, v in t.rock.value_counts().items())
-          + f"; watershed half or more limestone or dolomite: {(t.carb_ws >= 0.5).sum():,}")
+          + f"; watershed half or more limestone or dolomite: {(t.carb_ws >= 0.5).sum():,}, unknown: {t.carb_ws.isna().sum():,}")

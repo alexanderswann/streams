@@ -2025,6 +2025,24 @@ SOURCES = [
            "limestone only as a minor rock shown as its main rock; outlines simplified by 20 m and cut to each map; the "
            "watershed shares worked out on the maps' own drainage grids. Not reviewed or endorsed by USGS.",
       hosts=("www.sciencebase.gov", "doi.org/10.5066/f7wh2n65"), accessed=("_national/sgmc/*.gdb",)),
+    S("va_carbonate", "geology", "Carbonate Rock of Virginia", "Virginia Energy, Geology and Mineral Resources",
+      "https://www.energy.virginia.gov/gis/rest/services/DGMR/CarbonateRock/MapServer",
+      "Where Virginia's limestone and dolomite is, in three classes (carbonate, mixed, minor), from the state's 2021 "
+      "geologic map, 1:250,000.",
+      "In Virginia, the limestone of the Bedrock layer and of the stream popups' Bedrock and Drains lines, in place of "
+      "the national compilation's.", "st:VA", "No licence stated (checked 2026-12-29).", None,
+      "Virginia Energy, Geology and Mineral Resources",
+      note="Changed here: laid over the national compilation's units; its minor class isn't counted as limestone.",
+      hosts=("www.energy.virginia.gov/gis/rest/services/dgmr/carbonaterock",)),
+    S("grsm_geology", "geology", "Geologic map of the Great Smoky Mountains National Park region", "U.S. Geological Survey",
+      "https://pubs.usgs.gov/of/2005/1225/",
+      "The rock units of the park and the valleys around it, Tennessee and North Carolina, 1:100,000. Southworth, S., "
+      "Schultz, A., and Denenny, D., 2005, U.S. Geological Survey Open-File Report 2005-1225.",
+      "Around the park, the limestone of the Bedrock layer and of the stream popups' Bedrock and Drains lines, in place "
+      "of the national compilation's.", "box:-84.0,35.37,-83.0,35.88", PUBLIC_USGS, USGS_TERMS,
+      "U.S. Geological Survey, Open-File Report 2005-1225",
+      note="Changed here: its units grouped into limestone, limestone with other rocks, and the rest.",
+      hosts=("pubs.usgs.gov/of/2005/1225",), accessed=("_national/geomaps/tn_grsm.zip",)),
 
     # ---- base maps ----
     S("esri", "base", "Esri basemaps: World Light Gray (base and labels), World Hillshade, World Imagery", "Esri",
