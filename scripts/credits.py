@@ -1120,12 +1120,15 @@ SOURCES = [
       "fishing rights parking as official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).", ["st:NY"],
       "Open NY Terms of Use.", "https://data.ny.gov/dataset/OPEN-NY-Terms-Of-Use/77gx-ii52",
       hosts=("data.ny.gov", "dec.ny.gov"), also=("lakes", "trails")),
-    S("tu_ebtjv", "trout", "Brook trout portfolio (wild brook trout patches)",
-      "Trout Unlimited and the Eastern Brook Trout Joint Venture", "https://easternbrooktrout.org/",
-      "The latest assessment of wild brook trout patches across the eastern range, Connecticut to Georgia.",
-      "Wild brook trout water: trout labels, and the fish score's brook trout sizing.", "src:tu_brook_trout",
-      "No licence stated on the map service.", None, "Trout Unlimited, Eastern Brook Trout Joint Venture",
-      hosts=("services1.arcgis.com/754BERmVIq3RqSf8",)),
+    S("tu_ebtjv", "trout", "Brook trout patches (EBTJV Eastern Salmonid Range Assessment)",
+      "Eastern Brook Trout Joint Venture, and Trout Unlimited", "https://easternbrooktrout.org/",
+      "The areas where the states' biologists expect wild brook trout, Maine to Georgia: the 2024 assessment (surveys "
+      "through 2023), and Trout Unlimited's portfolio of the one before.",
+      "\"Brook trout expected in this area\" on the cards, and the fish score's brook trout sizing.", "src:tu_brook_trout",
+      "No licence stated on the map services; the assessment asks to be cited as: Eastern Brook Trout Joint Venture, 2026. "
+      "EBTJV Eastern Salmonid Range Assessment: Data Sources and 2024 Dataset Summary.",
+      None, "Trout Unlimited, Eastern Brook Trout Joint Venture",
+      hosts=("services1.arcgis.com/754BERmVIq3RqSf8", "services.arcgis.com/kpMKjjLr8H1rZ4XO")),
     S("inat", "trout", "iNaturalist", "iNaturalist and its observers", "https://www.inaturalist.org/",
       "Wildlife sightings shared by the public, confirmed by other observers.",
       "Research-grade sightings of rainbow and brown trout (brook and cutthroat trout too in some areas) with an "
