@@ -14,13 +14,19 @@ the sum, in the visitor's own browser, from USGS's and Open-Meteo's live reading
   cols each reach (by its number in the map's tiles), a few characters: where it lies (a cell of CELL deg), its drainage,
        its summer water temperature, the sun on its water at five heights of the sun, its water term, its flags and
        order, its elevation and its drainage's name; own: the reaches with a gauge on their own creek
+  sp   (a map with data/today/<area>_springs.csv.gz.b64) which creeks springs feed, a code a reach (SPRING_CODES); part: the
+       reaches fed over a part of their length only; slow: each gauge's standing over the last month and the last year;
+       cv, u: the usual water through the year where a thermometer has stood on the creek (or its kind's own); gk: the
+       gauges' own kind
   par  the numbers below, so page and tests use the same
 
 How a creek without a gauge is estimated: the nearby gauges' standing against THEIR usual for the date, blended by
 distance and size (simple kriging: GP; tested by hiding each gauge, see tools/today_test). A creek below a dam that holds
 back DAM_DAYS or more of its mean flow never takes a neighbour's reading, and such a gauge never speaks for another creek.
+A creek that springs feed swings less than its neighbours: their news is let through in part only (PAR["spring"]), the last
+weeks' least, the long wet or dry spell's most (RESULTS-3: each river hidden, 9.1 marks off against 11.9).
 """
-import gzip, json, math, os, datetime as dt
+import base64, gzip, io, json, math, os, datetime as dt
 import numpy as np, pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -106,6 +112,91 @@ def usual_temp(v, mid=None):
     return [round(float(k.mean()), 1) for k in m] if min(len(k) for k in m) > 40 else None
 
 
+# springs() -> a character a reach: what we hold on springs there, and what it rests on (map_today.js springWords)
+SPRING_CODES = dict(limestone=1, steady=2, dam=3, spring_temp=4, spring_flow=5, spring_likely=6, partly=7, not_temp=8, not_flow=9, not_along=10,
+                    not_rock=11, not_lime=12, spring_flow_not=13)
+
+
+def reach_ids(feats, map_out):
+    """each drawn reach's sid (the page's features carry none): the ranked reach within 60 m of its label point with its
+    drainage."""
+    import geopandas as gpd, shapely
+    c = pd.read_csv(f"{map_out}/stream_reaches_ranked.csv", usecols=["sid", "area_full_km2"], low_memory=False).drop_duplicates("sid").set_index("sid")
+    st = gpd.read_file(f"{map_out}/streams_drawn.gpkg", columns=["sid"]).to_crs(5070)
+    st = st[st.sid.isin(c.index)].reset_index(drop=True)
+    ar, fa = c.area_full_km2.reindex(st.sid).values, np.array([p["a"] or 0 for p in feats])
+    p = gpd.GeoSeries(gpd.points_from_xy([f["x"] for f in feats], [f["y"] for f in feats]), crs=4326).to_crs(5070).values
+    i, j = shapely.STRtree(st.geometry.values).query(p, predicate="dwithin", distance=60)
+    q = pd.DataFrame(dict(i=i, j=j, d=shapely.distance(p[i], st.geometry.values[j]), e=np.abs(ar[j] - fa[i])))
+    q = q[q.e <= 0.0101 * np.maximum(1, fa[q.i])].sort_values("d").drop_duplicates("i")
+    sid = np.full(len(feats), None, object)
+    sid[q.i.values] = st.sid.values[q.j.values]
+    return sid
+
+
+def slow(daily, G):
+    """(day, [[now, month, year]]): each gauge's log10 ratio to its usual for the date on the last day of its record, and that
+    ratio's running means (half-lives 30 and 365 days), x 1000. None: too short or too old a record."""
+    out, last = [], daily.date.max()
+    mid = np.array([(dt.date(2027, h // 2 + 1, 8 if h % 2 == 0 else 23)).timetuple().tm_yday for h in range(24)])
+    k = PC.index(50)
+    for g in G:
+        t = daily[daily.site_no == g[0]]
+        d = pd.DatetimeIndex(t.date)
+        v = pd.Series(np.log10(t.cfs.clip(lower=0.01).values), index=d)
+        v = v[~v.index.duplicated()].asfreq("D")
+        v = v[v.index >= v.index[-1] - pd.Timedelta(days=3650)]
+        x = 2 * (v.index.month - 1) + (v.index.day - 8) / 15                    # as map_today.js place(), usualQ()
+        a, f = np.floor(x).astype(int), (x - np.floor(x)).to_numpy()
+        q = np.array(g[6]).reshape(24, len(PC))[:, k] / 100
+        r = (v - g[5] - (q[a % 24] * (1 - f) + q[(a + 1) % 24] * f)).interpolate(limit=15)
+        m, y = r.ewm(halflife=30, min_periods=60).mean(), r.ewm(halflife=365, min_periods=400).mean()
+        ok = (pd.Timestamp(last) - v.index[-1]).days <= 10 and np.isfinite([r.iloc[-1], m.iloc[-1], y.iloc[-1]]).all()
+        out.append([int(round(1000 * z.iloc[-1])) for z in (r, m, y)] if ok else None)
+    return str(last)[:10], out
+
+
+def springs(path, curves, feats, map_out, G):
+    """what the page needs of the spring map (path: one row a reach, the miles under each answer, the answer) and of the
+    thermometers that stood on the creeks (curves). {} without the file."""
+    if not os.path.exists(path):
+        return {}
+    # (as text, base64 of the .gz: tools/test_site/deploy.sh loses track of a binary file that a patch adds)
+    d = pd.read_csv(io.BytesIO(gzip.decompress(base64.b64decode(open(path).read()))), low_memory=False).drop_duplicates("sid").set_index("sid")
+    cv = json.load(open(curves)) if os.path.exists(curves) else dict(curves=[], reach={}, flow_ordinary=[])
+    fo, C = set(cv["flow_ordinary"]), SPRING_CODES
+    why = d.why.fillna("")
+    flow = why.str.contains("flow|gauge")
+    code = pd.Series(0, index=d.index)
+    a = d.answer
+    code[a == "not_known"] = C["limestone"]
+    code[(a == "not_known") & why.str.startswith(("steady water, but", "water temperature", "single flow"))] = C["steady"]
+    code[(a == "not_known") & why.str.startswith("below a dam")] = C["dam"]
+    code[a == "spring_measured"] = np.where(flow[a == "spring_measured"], C["spring_flow"], C["spring_temp"])
+    code[a == "spring_likely"] = C["spring_likely"]
+    code[a == "partly_measured"] = C["partly"]
+    code[a == "not_measured"] = np.where(flow[a == "not_measured"], C["not_flow"], C["not_temp"])
+    code[a == "not_likely"] = np.where(why[a == "not_likely"].str.startswith("no limestone"), C["not_rock"], np.where(why[a == "not_likely"].str.startswith("limestone near"), C["not_lime"], C["not_along"]))
+    code[code.index.isin(fo)] = C["spring_flow_not"]
+    sid = reach_ids(feats, map_out)
+    known = pd.Index(sid).isin(d.index)
+    s = np.where(known, code.reindex(sid).fillna(0).values, 0).astype(int)
+    share = (d.spring_measured + d.spring_likely) / d.mi
+    pt = share[(share > 0.05) & (share < 0.95)]
+    part = {i: [int(round(100 * pt[z])), int(d.spring_part[z] == "lower part")] for i, z in enumerate(sid) if z in pt.index}
+    u = {i: cv["reach"][z][:2] + ([cv["reach"][z][3]] if cv["reach"][z][3] else []) for i, z in enumerate(sid) if z in cv["reach"]}
+    # the gauges' own creeks: s spring-fed, p partly, o ordinary, u not known
+    x, y, la = np.array([p["x"] for p in feats]), np.array([p["y"] for p in feats]), np.log10([max(p["a"], 0.01) for p in feats])
+    kinds, K = "", {**{C[k]: "s" for k in ("spring_temp", "spring_flow", "spring_likely", "spring_flow_not")}, C["partly"]: "p", C["limestone"]: "u", C["steady"]: "u", C["dam"]: "u", 0: "u"}
+    for g in G:
+        m = np.hypot((x - g[2]) * 69 * math.cos(math.radians(g[1])), (y - g[1]) * 69)
+        near = np.flatnonzero((m < 0.6) & (np.abs(la - g[3]) < 0.12))
+        kinds += K.get(int(s[near[np.argmin(m[near])]]), "o") if len(near) else "u"
+    print(f"springs ({os.path.basename(path)}): {int(known.sum()):,} of {len(feats):,} reaches; {(d.spring_measured + d.spring_likely).sum():.1f} mi spring-fed; "
+          f"a thermometer's own year on {len(u):,} reaches; gauges on spring creeks {kinds.count('s')}, partly {kinds.count('p')}, ordinary {kinds.count('o')}, not known {kinds.count('u')}")
+    return dict(sp="".join(E(v) for v in s), part=part, cv="".join(E((v - 31) / 0.6) for c in cv["curves"] for v in c), u=u, gk=kinds)       # (cv: 24 characters a curve)
+
+
 def write(map_out, shared, temp_file, out=None):
     """today_data.js into out (default map_out). None, and no file, where the map can't have it (no calendar, no gauges
     with a history, no whole data file)."""
@@ -133,7 +224,8 @@ def write(map_out, shared, temp_file, out=None):
     st = gpd.read_file(f"{flow}/gauge_sites.gpkg").drop_duplicates("site_no").set_index("site_no")
     st["km2"] = pd.to_numeric(st.drain_area_va, errors="coerce") * 2.589988
     live = [g for g in glist if g.isdigit() and g in st.index and st.km2[g] > 0]
-    U = usual_flow(pd.read_csv(need[1], dtype={"site_no": str}), live)
+    daily = pd.read_csv(need[1], dtype={"site_no": str})
+    U = usual_flow(daily, live)
     held, v2 = held_back(flow, f"{map_out}/context/nid_dams.gpkg")
     pt = gpd.GeoDataFrame({"s": live}, geometry=gpd.points_from_xy([glist[g][3] for g in live], [glist[g][2] for g in live]), crs=4326).to_crs(5070)
 
@@ -203,6 +295,9 @@ def write(map_out, shared, temp_file, out=None):
     wx = TF["air"]                       # the weather's points, each with its usual mean air temperature by half-month
     data = dict(v=1, made=str(dt.date.today()), pc=PC, g=G, w=W, wx=wx, d=names, n0=n0, n=len(feats), decl=DECL,
                 cell=[round(lat0, 4), round(lon0, 4), round(cell, 4), nx], own=own, par=dict(PAR, out=stocked.OUT_OF_SEASON), cols={k: "".join(v) for k, v in cols.items()})
+    more = springs(*spring_files(temp_file), feats, map_out, G)
+    if more:
+        data.update(more, slow=slow(daily[daily.site_no.isin([g[0] for g in G])], G))
     js = "window.TODAY=" + json.dumps(data, separators=(",", ":")) + ";\n"
     with open(path, "w") as f:
         f.write(js)
@@ -236,14 +331,37 @@ PAR = dict(
     step=[0.972, -0.159, 0.222, 0.108, 0.02, -0.014, 0.326, -0.14, -0.043],
     depth=0.247,                 # average depth goes as flow^0.247 (26 USGS gauges, SNAKE.md)
     stop=[65, 68], margin=2,     # deg F: brook, brown and rainbow trout; an estimate warns 2 deg sooner (94 % of 68+ readings caught)
+    # a spring creek's flow (limestone): the share of the neighbours' news let through: of the last weeks, the months before,
+    # a year and longer; one share for all where the slow parts aren't known; and the share of the season's own swing. Each
+    # river hidden: 9.3 marks off, today's way 14.6, "as usual" 13.4 (4 rivers)
+    spring=dict(flow=[0.46, 0.56, 0.91], one=0.56, season=0.35, half=[30, 365]),
+    # how sure the flow is without a gauge: 8 days in 10 the real flow is the estimate x these, when the neighbours are dry
+    # for the date, about usual, wet (z -0.674, 0.674)
+    sure=dict(spring=[[.73, 1.71], [.68, 1.31], [.55, 1.65]], partly=[[.76, 1.79], [.70, 1.42], [.54, 1.61]],
+              ordinary=[[.63, 1.53], [.68, 1.41], [.60, 1.70]], unknown=[[.58, 1.90], [.64, 1.50], [.53, 1.64]]),
+    # water: the share of the nearby thermometers' news let through where the creek's own year is known (own), another's
+    # within a mile (mile), or only its kind's (kind)
+    heat=dict(k=dict(spring=dict(own=.50, mile=.51, kind=.42), partly=dict(own=.74), ordinary=dict(own=.84), unknown=dict(own=.66)),
+              # how sure, deg F below and above the estimate (it 58 F or less, above): the day's warmest lands in it 8 days in
+              # 10, on spring creeks 9 in 10 (few hot readings there, so its warm end is set wider). A warning goes by the warm
+              # end. Readings of 68 F and more caught, on creeks left out: spring 97 % (own), 84 % (kind); ordinary 90 to 97 %
+              sure=dict(spring_own=[[-3.3, 4.4], [-4.4, 4.1]], spring_mile=[[-5.5, 5.2], [-7.8, 2.8]], spring_kind=[[-5.2, 5.6], [-6.5, 5.5]],
+                        partly_own=[[-3.4, 4.3], [-3.6, 3.4]], partly_today=[[-3.3, 5.6], [-4.5, 3.6]], ordinary_own=[[-3.2, 3.7], [-3.8, 3.9]],
+                        unknown_own=[[-3.2, 3.7], [-3.8, 3.9]], ordinary_today=[[-4.3, 3.7], [-3.4, 4.6]], unknown_today=[[-3.6, 5.5], [-4.5, 5.5]])),
     decl=[round(23.45 * math.sin(math.radians(360 * (284 + dt.date(2027, h // 2 + 1, 23 if h % 2 else 8).timetuple().tm_yday) / 365)), 1) for h in DECL],
 )
+
+
+def spring_files(temp_file):
+    b = temp_file[:-len(".json")]
+    return f"{b}_springs.csv.gz.b64", f"{b}_curves.json"
 
 
 def refresh(map_out, shared, temp_file):
     """write(), unless today_data.js is newer than all it reads (seconds saved on a page-only change)."""
     path = f"{map_out}/today_data.js"
     src = [f"{map_out}/map3d_data.js", temp_file, os.path.abspath(__file__), f"{shared}/flow/gauges_daily.csv.gz"]
+    src += [p for p in spring_files(temp_file) if os.path.exists(p)]
     if os.path.exists(path) and all(os.path.exists(p) and os.path.getmtime(p) <= os.path.getmtime(path) for p in src):
         return path
     return write(map_out, shared, temp_file)

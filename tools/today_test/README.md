@@ -89,3 +89,23 @@ on a computer slowed four times; the whole "Today", readings included, 8 s there
 3. `python hide_gauges.py ...` prints that map's own table. Read it before the choice goes live there.
 
 `#...&mode=fish&when=2026-05-10` in a map's address rates a past day (for checks; no button makes it).
+
+## Creeks that springs feed (Lexington's test version, 2026-12-29)
+
+`data/today/<area>_springs.csv.gz.b64` (base64 of the packed table, so a patch carries it as text; a row a drawn reach: the miles under each answer, the answer, why) and
+`data/today/<area>_curves.json` (the usual water through the year where a thermometer has stood) switch this on; without them the
+page works as before (0 of 71,336 reaches differ on four days). `todaylive.springs()` packs them, `PAR["spring"]`, `["sure"]` and
+`["heat"]` hold the numbers, `map_today.js` `springWords()`, `flowFrom()`, `waterFrom()` the words. The tests are on the branch
+`claude/live-score-30104f`, `tools/today_test/spring/`.
+
+- **Flow without a gauge on a spring creek**: the neighbours' news in part (0.46 of the last weeks', 0.56 of the months', 0.91 of
+  a year's and longer), and 0.35 of the season's swing. Each river hidden (4 rivers, daily since 1950): 9.3 marks off, today's
+  way 14.6, "as usual" 13.4. When the neighbours run over 2.8 times their usual, today's way says 1.9 times the real flow, this 1.0.
+- **Water**: a creek's own past readings where a thermometer stood within a quarter mile (1,605 reaches), one within a mile on spring
+  creeks (105), the kind's own rule on the other spring creeks (52). Elsewhere as before: tested, a thermometer a mile off is no better there.
+- **How sure**: the ranges are what the real value fell in on creeks left out, 8 days in 10 (water on spring creeks 9 in 10).
+- **Heat warnings** go by the warm end of the range. Readings of 68 deg F and more caught / false among cooler ones, daily highs and
+  visits, creeks left out: spring creeks with their own readings 97 / 7.0 % (before 71 / 5.4), by their kind 84 / 4.1 (72 / 5.0);
+  partly spring-fed 97 / 11.3 (81 / 6.4); ordinary with their own 97 / 9.3 (80 / 3.7), without 90 / 8.8 (77 / 3.6); not known 87 / 6.3 (65 / 2.3).
+- "Not spring-fed" is said as a fact only where it was measured. Where it is a guess the card says "counted as an ordinary creek"
+  and how often such creeks turned out steady; where nothing is known, "we don't know if springs feed this creek".
