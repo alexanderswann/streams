@@ -415,7 +415,7 @@
       ["Water temp", `about ${r.Tc == null ? "?" : degf(r.Tc)} on average in season`, r.Tm < 1 ? "best 50–64\u00a0°F" : ""],
       ["Season", `${seasonWords(r)} (${how})`, r.Ln < 1 ? "full from 8 months" : ""],
       ["Size", sqmi(p.a), r.S <= 0 ? `none under ${sqmi(1)}` : r.S < 1 ? `full from ${sqmi(50)}` : ""],
-      ["Wading", `gradient ${(+p.gr).toFixed(1)}%` + (p.q != null && +p.q > 300 ? `, about ${Math.round(+p.q).toLocaleString("en-US")}\u00a0cfs mean` : ""),
+      ["Wading", `gradient ${(+p.gr).toFixed(1)}%` + (p.q != null && +p.q > 300 ? `, ${p.qs === "g" ? "" : "about "}${Math.round(+p.q).toLocaleString("en-US")}\u00a0cfs mean` : ""),
        r.Wd < 1 ? "best 0.5–5%, under 300\u00a0cfs" : ""]];
     const row = (a, b, c, cls) => `<tr${cls ? ` class="${cls}"` : ""}><td>${a}</td><td>${b}</td><td>${c}</td></tr>`;
     let h = rows.map(([a, b, x], i) => row(a, esc(b) + (x ? `<span class="fsx"> (${esc(x)})</span>` : ""),
@@ -3116,7 +3116,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 // the choice is "Species". In the link: "&trout=chinook" as for the trout.
 // The mean annual flow (the user, 2026-11-25, after the r/bluelining thread whose anglers like 3-15 cfs blue lines): a
 // second two-thumb slider like the drainage's, in cfs (any, 0.5, 1, 3, 5, 10, 15, 25, 50, 100, any), on the flow the
-// popups' specs line shows ("q", map_specs.js / streamspecs.py). A stream with no flow estimate can't be placed, so it
+// popups' specs line shows ("q", map_specs.js / streamspecs.py). A stream with no flow figure can't be placed, so it
 // leaves the map while a flow limit is set, and the slider says so. In the link: "&cfs=3-15" ("&cfs=3", "&cfs=0-15").
 // Shown only where the reaches carry q.
 // Which score (the user, 2026-12-01: "Second score + toggle"): the fish-score key's Wild / Stocked / Best of the two
@@ -3213,7 +3213,7 @@ window.streamFilter = (function () {
   const minKm2 = t => t ? (t - (t <= 1 ? 0.005 : 0.05)) * KM2 : 0;
   const maxKm2 = t => (t + (t < 1 ? 0.005 : t < 100 ? 0.05 : 0.5)) * KM2;
   // the flow: the popups show it as 06_map.py rounds it (whole cfs from 10, tenths from 1, hundredths under 1), so the
-  // reach's q is compared as it is; one with no flow estimate passes no flow limit
+  // reach's q is compared as it is; one with no flow figure passes no flow limit
   const hasQ = p => p.q !== undefined && p.q !== null;
   const pass = p => (!st.fish || (scoreOf(p) !== null && scoreOf(p) >= st.fish)) && (!st.sqmi || (p.a || 0) >= minKm2(st.sqmi)) &&
                     (!st.sqmax || (p.a || 0) < maxKm2(st.sqmax)) &&
@@ -3404,7 +3404,7 @@ window.streamFilter = (function () {
         i => i ? i : "any")}</div></div>` +
       range("sqmi") +
       // the mean annual flow, where the reaches carry it
-      (hasFlow ? range("cfs", `<div class="sfq" hidden>Streams with no flow estimate are left out</div>`) : "") +
+      (hasFlow ? range("cfs", `<div class="sfq" hidden>Streams with no flow figure are left out</div>`) : "") +
       // the species: "Any", then a row per group (Trout, Char, Salmon, Grayling, whitefish) with a button for each
       // species this map's streams or lakes have, and "recorded only" while one is chosen
       (have.length ? `<div class="sfr" data-k="sp">${head("Species")}<div class="sfc" role="group" ` +
@@ -3661,7 +3661,8 @@ window.streamFilter = (function () {
 // (units.py). The reaches carry q (cfs) and le (m) from 06_map.py (streamspecs.py), and their order (o), drainage (a,
 // km²) and gradient (gr, %) as before. The velocity is worked out here, as NHDPlus does (EROM, Jobson 1996), at the
 // mean annual flow from the reach's own flow, drainage and slope: streamspecs.velocity(). The flow and the velocity are
-// estimates ("about"); a reach with no flow estimate shows neither, a reach lying in a lake no velocity, and a reach the
+// estimates ("about"), or a gauge measured the flow (qs "g": "2,320 cfs mean (gauge)") or a dam sets it and the map has no
+// figure (qs "d"; both: cardflow.py); a reach with no flow figure shows neither, a reach lying in a lake no velocity, and a reach the
 // DEM reads flat (a gradient under 0.05 %, shown 0.0) its velocity as "under" what it would be at 0.05 %.
 //
 // Similar streams: a button after the specs highlights the streams of the map whose specs are like this reach's, and
@@ -3702,8 +3703,10 @@ window.streamSpecs = (function () {
     const flat = has(p.gr) && +p.gr === 0, out = [];
     if (has(p.q) && +p.q >= 0.01) {
       const v = inLake(p) || !has(p.a) ? null : vel(+p.q, +p.a, flat ? FLAT : +p.gr);
-      out.push(`about ${cfs(+p.q)}${NB}cfs mean` + (v === null ? "" : (flat ? ", under " : ", ") + fps(v)));
-    } else out.push(has(p.q) ? `under 0.01${NB}cfs mean` : "no flow estimate");     // (06_map.py rounds to 0.01)
+      const g = p.qs === "g";                                // a gauge's mean; the velocity stays an estimate
+      out.push((g ? "" : "about ") + `${cfs(+p.q)}${NB}cfs mean` + (g ? " (gauge)" : "") +
+               (v === null ? "" : (flat ? ", under " : g ? ", about " : ", ") + fps(v)));
+    } else out.push(has(p.q) ? `under 0.01${NB}cfs mean` : p.qs === "d" ? "flow set by a dam upstream" : "no flow estimate");     // (06_map.py rounds to 0.01)
     if (has(p.gr)) out.push(flat ? `slope under ${FLAT}%` : `slope ${(+p.gr).toFixed(1)}%`);
     if (has(p.o)) out.push(`order ${p.o}`);
     if (has(p.a)) out.push(sqmi(+p.a));
@@ -3712,7 +3715,7 @@ window.streamSpecs = (function () {
     return out.join(" · ");
   }
   const HOW = "Mean annual flow: NHDPlus's gauge-adjusted mean (1971–2000) of the creek's NHDPlus line, or of the first one " +
-    "below it, scaled to this reach's drainage. Velocity: at that flow, by NHDPlus's own formula (Jobson 1996), from the " +
+    "below it, scaled to this reach's drainage; \"(gauge)\": measured by the gauge on this creek since 2011. Velocity: at that flow, by NHDPlus's own formula (Jobson 1996), from the " +
     "flow, drainage and slope. Slope and lower-end elevation: the 10 m elevation model along the reach.";
   // the popup row; opts.like false: no "Similar streams" button (a page without the highlight: 14_portable.py)
   function row(p, opts) {
@@ -3792,7 +3795,7 @@ window.streamSpecs = (function () {
     el.innerHTML = `<div class="lkh"><span>Streams like <b>${esc(r.n || "this reach")}</b></span>` +
       `<button type="button" class="lkx" title="Show all streams again" aria-label="Show all streams again">×</button></div>` +
       `<div class="lkcs">` +
-      chip("q", flow, u.q, b.q ? "Mean annual flow (a stream with no flow estimate: its drainage)" : "Drainage (this reach has no flow estimate)") +
+      chip("q", flow, u.q, b.q ? "Mean annual flow (a stream with no flow figure: its drainage)" : "Drainage (this reach has no flow figure)") +
       chip("gr", `slope ${(b.gr[0] + 1e-9).toFixed(1)}–${(b.gr[1] - 1e-9).toFixed(1)}%`, u.gr, "Slope") +
       (lev === null ? "" : chip("le", `${feet10(lev - (st.wide ? 1500 : 750) / FT)}–${feet10(lev + (st.wide ? 1500 : 750) / FT)}${NB}ft`,
                               u.le, "Elevation of the lower end")) +
