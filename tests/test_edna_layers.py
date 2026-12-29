@@ -89,7 +89,7 @@ import ast, difflib, finds, functools, re
 import numpy as np
 from shapely.geometry import LineString
 src = ast.parse(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts", "11_context.py")).read())
-want = {"norm", "cut_lines", "alike", "record_hits", "trout_attrs", "dna_attrs", "GENERIC", "SEEN", "DOC_NONE", "DNA_NONE", "NOT_EXACT"}
+want = {"norm", "cut_lines", "alike", "record_hits", "stock_hits", "STOCKED_KIND", "trout_attrs", "dna_attrs", "GENERIC", "SEEN", "DOC_NONE", "DNA_NONE", "NOT_EXACT"}
 body = [n for n in src.body if getattr(n, "name", None) in want
         or isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) in want]
 s = gpd.GeoDataFrame(dict(sid=["a", "b", "c", "d"], name=["Trout Run", "Trout Run", "Mill Run", None]), crs=T.CRS, geometry=[

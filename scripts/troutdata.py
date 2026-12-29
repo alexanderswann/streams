@@ -7197,7 +7197,11 @@ def _settle(ev, wa, today=None):
             areas[ak] = _ground(st, towns, cs, fips.get(st))
         a = areas[ak]
         line, how, why = None, "", ""
-        own = [q for q in g_.geometry[g_.year.eq(y_)] if q is not None and not getattr(q, "is_empty", True)] if "geometry" in g_ else []
+        own = []
+        if "geometry" in g_:                # the list's own line, else the one a year before gives the same section
+            has_ = g_[[q is not None and q == q and not getattr(q, "is_empty", True) for q in g_.geometry]]
+            has_ = has_[has_.year.eq(y_) | has_["where"].isin(set(g_["where"][g_.year.eq(y_)]))]
+            own = list(has_.geometry[has_.year.eq(has_.year.max())])
         if not towns and not cs and not own:
             why = "the list names no county or town, and the name is not one stream's in the state"
         elif a is None and not own:

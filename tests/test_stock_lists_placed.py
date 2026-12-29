@@ -122,6 +122,8 @@ pa = lambda src, y, c, prog="stocked trout water": dict(state="PA", source=src, 
 T._whole["PA"] = Y                 # (this year's sections, which PFBC's own reader places)
 new, lst, st = run([pa("PFBC map services", Y, "Wolf Creek"), pa(f"PFBC TroutStocked{Y - 1}", Y - 1, "Wolf Creek"), pa(f"PFBC TroutStocked{Y}", Y, "Canada Creek")])
 assert new.year[new.water.eq("Wolf Creek")].eq(Y - 1).all() and set(st.Name) == {"Canada Creek"}, (new.drop(columns="geometry"), st.Name)
+new, lst, st = run([pa(f"PFBC TroutStocked{Y - 2}", Y - 2, "Wolf Creek"), pa(f"PFBC TroutStocked{Y - 1}", Y - 1, "Wolf Creek") | dict(geometry=None)])
+assert lst.how.eq("own").all() and new.year.eq(Y - 1).all() and not len(st), lst.drop(columns="geometry")      # (the year before's line of the same section)
 T._whole.clear()
 
 # ---- 5. shown already: told, not placed twice; an older record gets the list's year
