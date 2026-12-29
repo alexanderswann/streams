@@ -641,6 +641,7 @@ LAKE = r"(?i)\b(?:lakes?|ponds?|reservoir)\b"
 ev = []
 hwt = esri(f"{BIOS}/HWT_Project_Map_WFL1/FeatureServer/14", fields="ProjectYear,WaterName,SpeciesPresent",
            what="CDFW surveys") if CA else []
+hwt = troutdata.told(hwt, "SpeciesPresent") if len(hwt) else hwt
 if len(hwt):   # CDFW Heritage & Wild Trout Program: electrofishing / snorkel surveys and what they found
     spp = hwt.SpeciesPresent.fillna("").str.strip()
     found = spp.str.contains("trout", case=False)

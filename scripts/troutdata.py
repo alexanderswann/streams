@@ -119,6 +119,12 @@ def lake_name(water):
     return bool(re.search(LAKE, w)) and not re.search(RUNNING, w) and not re.search(_NO_LAKE, w)
 
 
+def told(g, field):
+    """The surveys g that say what they found: "NA" or "unknown" in the species' field is no "none" (CDFW's 2024 survey of the South
+    Fork Kern River read "no trout found (found NA)"); an empty field, as CDFW leaves it, is."""
+    return g[~g[field].fillna("").astype(str).str.strip().str.fullmatch(r"(?i)n\s?/?\s?a\.?|unknown|not (?:recorded|available)|pending|tbd")]
+
+
 def lake_surveys(ev):
     """Trout or salmon records with every survey of a lake marked the lake's (lake True: no creek reads it, neither its trout
     nor its none), whatever its reader said: by its water's name. 11_context.py's surveys pass through here (2026-12-29:

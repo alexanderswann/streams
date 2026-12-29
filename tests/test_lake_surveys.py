@@ -19,6 +19,10 @@ e = gpd.GeoDataFrame(dict(kind=["CDFW survey", "CDFW survey", "stocking (fish in
                           water=["Cottonwood Lakes", "Cottonwood Creek", "Mill Pond", "Mill Pond", "", ""], lake=[False, False, False, False, False, True]), geometry=at, crs=T.CRS)
 assert list(T.lake_surveys(e).lake) == [True, False, True, False, False, True]
 
+# a survey that doesn't say what it found is none ("NA"), one that found no fish is
+s_ = pd.DataFrame(dict(sp=["NA", "n/a", "Unknown", "", None, "None", "Rainbow Trout", "Nashua Dace"]))
+assert T.told(s_, "sp").index.tolist() == [3, 4, 5, 6, 7]
+
 # a source of lakes read by the shared reader: its samples with no trout are the lakes' too (Iron Creek's "no trout found",
 # 2008, was a lake's: 5,393 such records lay on creeks)
 ll = gpd.GeoSeries(at, crs=T.CRS).to_crs(4326)
