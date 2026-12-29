@@ -5989,7 +5989,21 @@ def names_trout(species):
     return any(set(troutspecies.named(x)) != {"steelhead"} for x in _trout_names(species))
 
 
-def _told_once(ev):
+def gbif_surveys(gb):
+    """GBIF's records (gbiffish.records) of a data set that is a survey's own list, its places exact (data/survey_record_is.csv, "gbif:"
+    and the data set's name): (every record, theirs of the kind a survey file's have; their finds of trout, for told_once)."""
+    import surveyfiles
+    kind, out = gb.kind.to_numpy(object).copy(), []
+    name = gb.label.str.replace(r"\s\d{4}$", "", regex=True)
+    for x in sorted(set(name[gb.kind.eq("GBIF record")])):
+        r, on = surveyfiles.record_is("gbif:" + x), (name.eq(x) & gb.kind.eq("GBIF record")).to_numpy()
+        if r["is"] == "find":
+            kind[on] = f"{r['who']} survey record"
+            out.append(_finds(gb[on & ~gb.water.map(lake_name).astype(bool).to_numpy()], r["who"], r["how"]))
+    return gb.assign(kind=kind), [f for f in out if len(f)]
+
+
+def told_once(ev):
     """The trout records without the finds (_finds: aimed) another record tells of: the same year within REPRINT_M. The programs' own
     data and the documents give the numbers; of two that don't, the first read stays."""
     keep = [e.drop(columns="aimed") if "aimed" in e else e for e in ev]
@@ -7051,7 +7065,7 @@ def _load():
                 _sal_ev[s0:] = [netfetch.tag(x, "label", *old) for x in _sal_ev[s0:]]
                 _sal_wa[w0:] = [netfetch.tag(x, "Designation", *old) for x in _sal_wa[w0:]]
                 _fish[f0:] = [netfetch.tag(x, "label", *old) for x in _fish[f0:]]
-        _done = (_told_once(ev), wa)
+        _done = (told_once(ev), wa)
     return _done
 
 

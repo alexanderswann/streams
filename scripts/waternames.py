@@ -54,6 +54,18 @@ def long_name(name):
     return " ".join(out)
 
 
+_NOT_A_PLACE = {*_SIDE.values(), "fork", "branch", "prong", "left", "right", "trib", "tributary", "tributaries", "lake", "pond", "reservoir"}
+
+
+def short_name(name, long):
+    """Whether a name is the start of a longer one that goes on with the water it flows into or a place on it: "Soda Fork" of "Soda
+    Fork South Santiam River", "Elk Creek" of "Elk Creek below the falls". Not "Rock Creek" of "Rock Creek West Fork", which is another
+    creek, or of "Rock Creek Pond"."""
+    n, w = long_name(name).split(), long_name(long).split()
+    rest = w[len(n):]
+    return len(n) >= 2 and w[:len(n)] == n and bool(rest) and rest[0] not in _NOT_A_PLACE - set(_SIDE.values()) and not set(rest) <= _NOT_A_PLACE
+
+
 def side_stream(name):
     """The creek a stream with no name of its own flows into ("Unnamed Tributary 1 of Little Rock Creek", "UT Laurel Creek",
     "Fenton River, tributary to"), as the name says it ("Little Rock Creek"; "" where it says none); None for any other

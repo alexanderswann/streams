@@ -203,7 +203,7 @@ def _read_file(s, spec, key):
     if t in ("shapefile", "zip_gdb"):
         import geopandas as gpd
         g = gpd.read_file(f"zip://{p}" + (f"!{spec['member']}" if spec.get("member") else ""))
-        g = g.to_crs(4326)
+        g = (g.set_crs(spec["crs"], allow_override=True) if spec.get("crs") else g).to_crs(4326)      # (crs: where the file's own leaves out the datum)
         c = g.geometry.representative_point()
         return pd.DataFrame(g.drop(columns="geometry")).assign(_lon=c.x.values, _lat=c.y.values)
     with zipfile.ZipFile(p) as z:
@@ -271,6 +271,10 @@ def _table(s, bounds):
         return _expanded(s)
     if t == "socrata":
         return _socrata(s)
+    if t == "nas":              # (USGS's records of fish outside their native waters)
+        import nasfish
+        with open(_cached(_name(s), "json", lambda: _get(s["file_url"]), f"survey source {s['key']}")) as f:
+            return nasfish.rows(json.load(f)["results"])
     if t == "json_api":
         p = _cached(s["key"], "json", lambda: _get(s["file_url"]), f"survey source {s['key']}")
         with open(p) as f:

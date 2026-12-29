@@ -96,7 +96,7 @@ s = gpd.GeoDataFrame(dict(sid=["a", "b", "c", "d"], name=["Trout Run", "Trout Ru
     LineString([(x0, y0), (x0 + 900, y0)]), LineString([(x0 + 2000, y0), (x0 + 2900, y0)]),
     LineString([(x0, y0 + 250), (x0 + 900, y0 + 250)]), LineString([(x0 + 9000, y0), (x0 + 9900, y0)])])
 for CA in (False, True):
-    ns = dict(pd=pd, np=np, re=re, os=os, MAP_OUT="/nowhere", difflib=difflib, functools=functools, troutdata=T, troutspecies=troutspecies, finds=finds, side_stream=T.waternames.side_stream, long_name=T.waternames.long_name, CA=CA)
+    ns = dict(pd=pd, np=np, re=re, os=os, MAP_OUT="/nowhere", difflib=difflib, functools=functools, troutdata=T, troutspecies=troutspecies, finds=finds, side_stream=T.waternames.side_stream, long_name=T.waternames.long_name, short_name=T.waternames.short_name, CA=CA)
     exec(compile(ast.Module(body, []), "11_context", "exec"), ns)
     ns["trout_ev"] = pd.concat([e, T._ev(pts("x", [(1, "A1", D20, "Trout Run")]), "VT survey", "Mill Run", 2019, True, "VT survey 2019: brown trout")])
     ns["dna_ev"] = n.assign(kind=ns["DNA_NONE"], trout=False, lake=False, label=list(zip(n.species, n.how)), wild_brook=False)

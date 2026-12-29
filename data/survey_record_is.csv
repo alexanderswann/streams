@@ -140,3 +140,7 @@ wdfw_bthyb_bull_trout_redds_2019_2021,find,WDFW and US Fish & Wildlife Service,c
 wdfw_fishwa_lakes_gorge,no,,,"a list of lakes and their fish, no survey"
 pa_class_a_pfbc_reports,no,,,"a trout named in the text of a report by a word search, no catch read"
 pa_class_a_pfbc_reports_tables,find,PFBC,electrofishing,
+pfbc_pafish_1975_95,find,PFBC,fish sample,
+usgs_nas_*,find,USGS introduced-fish database,record,
+gbif:Fishes of Vermont,find,Vermont Fish & Wildlife and DEC,fish record,
+gbif:Lewis Creek fish surveys 2016,find,Lewis Creek,fish survey,

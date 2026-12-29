@@ -56,7 +56,7 @@ import troutspecies   # the trout species a record or a designated water names, 
 import publicland     # which PAD-US "restricted" holdings are open on foot (2026-11-24)
 import landnames    # which land holdings' names the maps print: never a private individual's (2026-11-24)
 import netfetch     # every download: timeouts, a breaker, and the last good copy when one fails (2026-11-22)
-from waternames import long_name, same_water, side_stream   # when two names are one stream's; a tributary that has none
+from waternames import long_name, same_water, short_name, side_stream   # when two names are one stream's; a tributary that has none
 import nhdline      # records that name an NHDPlus line and no point (2026-12-29)
 import finds        # how far a find speaks along its creek (2026-12-29)
 import patchshare   # how much of a reach's drainage lies inside a patch or catchment polygon (2026-12-02)
@@ -716,6 +716,8 @@ import json
 with open(f"{CTX}/missing_sources.json", "w") as _f:
     json.dump(troutdata.missing_sources().to_dict("records") + gbiffish.missing + baer_missing, _f, indent=1)
 if len(_gb):
+    _gb, _f = troutdata.gbif_surveys(_gb)        # (Vermont's own fish records reach us by GBIF alone: finds, as any agency's)
+    ev = troutdata.told_once([*ev, *_f])
     fish_ev = gpd.GeoDataFrame(pd.concat([fish_ev, _gb], ignore_index=True), crs=CRS)
     print(f"GBIF fish records: {len(_gb):,} places and years ({int(_gb.kind.eq('GBIF record (coarse)').sum()):,} coarse, "
           f"{int(_gb.kind.eq(spread.SQUARE).sum()):,} cut off to a square)")
@@ -1040,6 +1042,10 @@ def record_hits(s, ev_):
                 # Pigeon River; a sample of "Vinegar Run" on the map's Vineager Run)
                 on = named[j] if d[j] <= 50 and d[named == want].min() > 100 and ok.get(named[j]) else want
                 ok = {want: True, on: True}
+            elif isinstance(e.water, str) and (near_ := {named[i] for i in d.index[(d <= 300) & (named != "")] if short_name(s["name"][i], e.water)}):
+                # a creek our map names by the start of its long name, where the record lies on it: that creek's alone ("Soda Fork South
+                # Santiam River" is Soda Fork, not the South Santiam River)
+                ok = {max(near_, key=len): True}
             sel = close & named.map(lambda n: ok.get(n, False))
             if not sel.any() and d[j] <= 300:   # else the nearest reach and the same creek within 1.5 km
                 sel = (d <= 1500) & (named == named[j]) if named[j] else (d.index == j)

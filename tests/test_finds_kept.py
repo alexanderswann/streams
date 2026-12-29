@@ -65,11 +65,11 @@ assert len(stored) == 12, stored                                                
 # a find another record tells of (the program's own data, a document with its numbers) is told once, in the other's words
 f = T._finds(gpd.GeoDataFrame(dict(water="Jones Creek", year=[2025, 2021], species="brook trout"), geometry=[at(7000), at(7000)], crs=T.CRS), "GA DNR", "trout sample")
 mine = T._ev(gpd.GeoDataFrame(dict(water=["Jones Creek"]), geometry=[at(7040)], crs=T.CRS), "GA DNR survey", "Jones Creek", 2025, True, "GA DNR trout sample 2025: brook trout (7)", brook=True)
-assert [len(x) for x in T._told_once([f, mine])] == [0, 1] and [len(x) for x in T._told_once([f, f, mine.assign(year=2020)])] == [1, 0, 1]
+assert [len(x) for x in T.told_once([f, mine])] == [0, 1] and [len(x) for x in T.told_once([f, f, mine.assign(year=2020)])] == [1, 0, 1]
 test = mine.assign(kind="USFS eDNAtlas", label="DNA test for brook trout: found, 2025")
-assert [len(x) for x in T._told_once([test, f])] == [1, 1] and not len(T._not_told_again(test, [mine]))      # (a DNA test tells of no fish in hand)
+assert [len(x) for x in T.told_once([test, f])] == [1, 1] and not len(T._not_told_again(test, [mine]))      # (a DNA test tells of no fish in hand)
 assert not any(len(T._finds(x, "GA DNR", "trout sample")) for x in (mine.assign(species="creek chub"), mine.assign(species="brown trout").iloc[:0]))
-assert "aimed" not in T._told_once([f])[0] and f.wild_brook.all() and len(f) == 1
+assert "aimed" not in T.told_once([f])[0] and f.wild_brook.all() and len(f) == 1
 T._documents = docs
 for k, v in keep.items():
     setattr(surveyfiles, k, v)
@@ -90,7 +90,7 @@ names = {"norm", "cut_lines", "alike", "record_hits", "trout_attrs", "whole_area
 body = [n for n in src.body if getattr(n, "name", None) in names or isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) in names]
 def card(reach, ev):
     ns = dict(pd=pd, np=np, re=re, os=os, difflib=difflib, functools=functools, troutspecies=troutspecies, nhdline=nhdline, finds=finds, troutdata=T,
-              side_stream=waternames.side_stream, long_name=waternames.long_name, CA=False, MAP_OUT="/nowhere", trout_ev=ev, dna_ev=pd.DataFrame())
+              side_stream=waternames.side_stream, long_name=waternames.long_name, short_name=waternames.short_name, CA=False, MAP_OUT="/nowhere", trout_ev=ev, dna_ev=pd.DataFrame())
     exec(compile(ast.Module(body, []), "11_context", "exec"), ns)
     t = ns["trout_attrs"](reach).set_index("sid")
     return t, pd.concat(ns["trout_attrs"].hits)
@@ -123,10 +123,10 @@ surveyfiles._arcgis = ask
 # ---- 5. the class: each stored find on a drawn creek is on a card, or listed with the reason ----
 ev = recs(rec("Back Creek", 200, 10, 2015), none, rec("Back Creek", 200, 10, 2010, label="PFBC survey 2010: brook trout"),
           *(rec("Back Creek", 2500, 5, y, label=f"NCWRC survey {y}: rainbow trout") for y in (2021, 2020, 2019)),
-          rec("Unnamed tributary of Back Creek", 600, 5, 2016), rec("Back Creek Pond", 1500, 20, 2016, lake=True), rec("Back Creek", 2600, 5, 2024, kind="PFBC stocking"))
+          rec("Unnamed tributary of Back Creek", 600, 5, 2016), rec("Back Creek", 900, 5, 2012, kind="stocking (fish in a CT DEEP survey)"), rec("Back Creek Pond", 1500, 20, 2016, lake=True), rec("Back Creek", 2600, 5, 2024, kind="PFBC stocking"))
 fish = gpd.GeoDataFrame([dict(kind=k, water=w, year=y, species=sp, geometry=at(x, 5)) for k, w, x, y, sp in (
     ("PFBC survey", "Back Creek", 205, 2015, "brown trout, creek chub"), ("PFBC survey", "Back Creek", 205, 2003, "brown trout"), ("PFBC survey", "Back Creek", 205, 2003, "creek chub"),
-    ("ODFW survey record", "", 1200, 2017, "coastal cutthroat trout"), ("GBIF record (square)", "", 1300, 2003, "brown trout"), ("GBIF record", "", 1300, 2003, "steelhead"),
+    ("CT DEEP survey", "Back Creek", 900, 2012, "brown trout"), ("ODFW survey record", "", 1200, 2017, "coastal cutthroat trout"), ("GBIF record (square)", "", 1300, 2003, "brown trout"), ("GBIF record", "", 1300, 2003, "steelhead"),
     ("TWRA brook trout restoration", "", 1800, 2003, "brook trout"), ("University of Wyoming (Walters lab) survey record", "Back Creek", 1700, np.nan, "brook trout"),
     ("Somebody survey record", "Back Creek", 1700, 2020, "brook trout"), ("a new kind", "Back Creek", 1700, 2020, "brook trout"), ("a new kind", "", 90000, 2020, "brook trout"))],
     geometry="geometry", crs=T.CRS)
