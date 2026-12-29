@@ -248,6 +248,18 @@ def copies(st):
     return set(near.index[near > COPY_KM])
 
 
+BESIDE_M = 1000.0        # a named water this near the unnamed reach a station of that name was put on ...
+BESIDE_TIMES = 10.0      # ... that drains this many times as much is the one it names, not the rill beside it
+_LAKE = re.compile(r"^\s*(?:lake\s+\w+|[\w.' ]*?\w\s+(?:lake|pond|reservoir)\b)", re.I)
+_FLOWS = re.compile(r"\b(?:creek|crk?|ck|river|riv|r|brook|bk|run|branch|br|fork|stream|outlet|inlet|below|bel|blw|downstream|ds|dws|near|nr|above|abv|at|"
+                    r"trib\w*|unt|dam|spillway|tailrace)\b", re.I)
+
+
+def is_lake(name):
+    """Is a station named for a lake and nothing that flows ("Struble Lake - Western Shoreline"; not "Moon Lake Outlet")?"""
+    return isinstance(name, str) and bool(_LAKE.search(name)) and not _FLOWS.search(name)
+
+
 def place(sites, reaches, v2):
     """sites (a GeoDataFrame with name, ids, printed), reaches (the drawn ones: geometry, name, area, comid), v2 (NHDPlus's
     lines: geometry, name, area, comid; both in the sites' CRS) -> one row a site: area (km2), comid, water (the reach's
@@ -283,6 +295,21 @@ def place(sites, reaches, v2):
         cand.append((n, j, d, nm))
         out.append((g.area_.iloc[j[i]], g.comid.iloc[j[i]], nm[i], why, True, n == 0) if i >= 0 else (np.nan, np.nan, None, why, False, n == 0))
     out = pd.DataFrame(out, columns=["area", "comid", "water", "why", "ok", "drawn"], index=sites.index)
+    # a station that names a big river, put on the unnamed rill beside it (the Delaware at Morrisville on 1.9 sq mi)
+    for k, (p, name) in enumerate(zip(pts, sites["name"])):
+        if is_lake(name):
+            out.iloc[k] = [np.nan, np.nan, None, "a lake, by its name", False, out.drawn.iloc[k]]
+            continue
+        said = says(name)
+        if not out.ok.iloc[k] or out.water.iloc[k] is not None or not said[3] or said[2]:
+            continue
+        for g, _, tree in lay:
+            for x in tree.query(p, predicate="dwithin", distance=BESIDE_M) if tree is not None else []:
+                if g.area_.iloc[x] >= BESIDE_TIMES * out.area.iloc[k] and role(g.name_.iloc[x], said) == "own":
+                    out.iloc[k] = [np.nan, np.nan, None, "its name is a river's beside it", False, out.drawn.iloc[k]]
+                    break
+            if not out.ok.iloc[k]:
+                break
     code = [code_of(i) for i in sites["ids"]]
     right = codes(code, out.water)
     for k, c in enumerate(code):
@@ -300,6 +327,7 @@ def disagree(name, water, area, printed):
     """Does what a station says of itself contradict the stretch it speaks for (its reach's name and drainage)? The test the
     on-site part is held to: "" when not, else in a few words."""
     said = says(name)
+    area, printed = (np.nan if v is None else float(v) for v in (area, printed))
     if role(water, said) == "not":
         return "the stretch is a landmark in its name" if not said[2] else "the stretch is the river it runs into"
     if np.isfinite(printed) and printed > 0 and np.isfinite(area) and abs(np.log(max(area, 0.01) / printed)) > np.log(FIT):

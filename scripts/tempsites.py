@@ -794,25 +794,31 @@ def _added(bounds, kind):
     return t.assign(v=((pd.to_numeric(t.mean_f, errors="coerce") - 32) * 5 / 9))
 
 
-def added(bounds):
+def added(bounds, lo=None, hi=9999):
     """Loggers read out of reports by hand or by another helper (dam-licence studies, state report pages): ADDED, one row a
     logger and month, read only with watertemp.py's SUMMERS on. Columns: place (the logger's name, the same on all its
     rows), lat, lon (WGS84 degrees), year, month (7 or 8), mean_f (the month's mean of the daily means, F), days (days
-    measured in it), kind ("logger"), by (who measured, as a card says it), show ("yes": its licence lets a card show the
+    measured in it), kind ("logger"), by (the organization that measured, as a card says it; "a volunteer" for a person, never
+    a name), show ("yes": its licence lets a card show the
     value; else the fit reads it and no card says so), source (link). kind "reading" is a single reading: mean_f its value,
-    with date (YYYY-MM-DD) and hour (0-23, local; empty: not known) beside the others: added_readings()."""
+    with date (YYYY-MM-DD) and hour (0-23, local; empty: not known) beside the others: added_readings(). A column dam ("yes":
+    the source names a dam or diversion above it) is optional: such a logger speaks for its own stretch, not for the fit."""
     t = _added(bounds, "logger")
     if not len(t):
         return pd.DataFrame(columns=["id", "name", "lat", "lon", "w", "n", "y0", "y1", "source", "yrs"])
-    t = t[t.month.isin([7, 8]) & (t.year >= START_YEAR) & t.v.between(0, 40) & (t.days > 0)].drop_duplicates(["place", "year", "month"])
+    t = t[t.month.isin([7, 8]) & t.year.between(START_YEAR if lo is None else lo, hi) & t.v.between(0, 40) & (t.days > 0)] \
+        .drop_duplicates(["place", "year", "month"])
+    if not len(t):
+        return pd.DataFrame(columns=["id", "name", "lat", "lon", "w", "n", "y0", "y1", "source", "yrs"])
     g = t.assign(vd=t.v * t.days).groupby(["place", "year"]).agg(vd=("vd", "sum"), n=("days", "sum")).reset_index()
     g["c"], g["n"] = g.vd / g.n, g.n.astype(int)
     s = g.groupby("place").agg(vd=("vd", "sum"), n=("n", "sum"), y0=("year", "min"), y1=("year", "max"))
     s["w"] = s.vd / s.n
     s["yrs"] = (g.year.astype(int).astype(str) + ":" + g.n.astype(str) + ":" + g.c.round(2).astype(str)).groupby(g.place).agg(" ".join)
     s = s[s.n >= MIN_DAYS].join(t.groupby("place")[["lat", "lon"]].first())
+    s["dam"] = t.assign(dam=t["dam"].astype(str).str.lower().eq("yes") if "dam" in t else False).groupby("place").dam.any()
     return s.rename_axis("name").reset_index().assign(id=lambda q: "ADDED-" + q.name, source="added")[
-        ["id", "name", "lat", "lon", "w", "n", "y0", "y1", "source", "yrs"]]
+        ["id", "name", "lat", "lon", "w", "n", "y0", "y1", "source", "yrs", "dam"]]
 
 
 def added_readings(bounds):
@@ -837,15 +843,14 @@ def added_by():
 
 
 READINGS = {"ceden": ceden}      # sources of single field readings (beside the Portal's), not loggers
-READINGS_MORE = {"usgs_hand": usgs_hand}      # ... read only with watertemp.py's SUMMERS on, and only where the fit gains
-READINGS_ON = {"added_reading": added_readings}      # ... with SUMMERS on
+READINGS_MORE = {"usgs_hand": usgs_hand, "added_reading": added_readings}      # ... read only with watertemp.py's SUMMERS on, and only where the fit gains
 
 
 def readings(bounds, more=False, on=False):
     """Every READINGS source's summer readings in the box, one table; a source that can't be had is left out. With `more`,
-    READINGS_MORE's too; with `on` (watertemp.py's SUMMERS), READINGS_ON's."""
+    READINGS_MORE's too."""
     parts = []
-    for k, f in {**READINGS, **(READINGS_ON if on else {}), **(READINGS_MORE if more else {})}.items():
+    for k, f in {**READINGS, **(READINGS_MORE if more else {})}.items():
         try:
             parts.append(f(bounds))
         except Exception as e:          # noqa: BLE001
@@ -994,6 +999,57 @@ def _whole_years(k):
     P = P[P.drop(columns=["summer", "12", "13", "14", "15"]).notna().any(axis=1)]     # a year beyond its summer
     at = at.set_axis(["lat", "lon"], axis=1).reindex(P.index).astype(float).round(5)
     return pd.concat([at, P], axis=1)[at.lat.notna()].rename_axis("id").reset_index()
+
+
+def _compiled_older():
+    """The compilation's loggers before START_YEAR (MORE_FROM on): site_id, name, lat, lon, source, yrs; read once from the
+    national files into older_years.csv beside them."""
+    import os
+    from config import NATIONAL
+    out = f"{NATIONAL}/stream_temp_usgs2024/older_years.csv"
+    if not os.path.exists(out):
+        daily = _local(f"{NATIONAL}/stream_temp_usgs2024", "daily_stream_temperature.zip", "stream_temp_usgs2024")
+        parts = []
+        for c in pd.read_csv(daily, usecols=["site_id", "date", "mean_temp_degC", "source", "frequency"],
+                             dtype={"site_id": str, "date": str, "source": str, "frequency": str}, chunksize=2_000_000):
+            c = c[c.source.isin(COMPILED_SOURCES) & ((c.frequency == "continuous") | c.source.isin(["norwest", "ecosheds"]))
+                  & c.date.str[5:7].isin(["07", "08"]) & c.date.str[:4].between(str(MORE_FROM), str(START_YEAR - 1)) & c.mean_temp_degC.between(0, 40)]
+            parts.append(c[["site_id", "date", "mean_temp_degC", "source"]])
+        t = pd.concat(parts, ignore_index=True)
+        m = pd.read_csv(f"{NATIONAL}/stream_temp_usgs2024/site_metadata.csv", usecols=["site_id", "site_type", "longitude", "latitude"], dtype={"site_id": str}) \
+            .drop_duplicates("site_id").set_index("site_id")
+        s = t.groupby("site_id").agg(source=("source", "first"))
+        s["yrs"] = summers(t.site_id, pd.to_datetime(t.date), t.mean_temp_degC)
+        s = s.join(m[m.site_type.fillna("ST").str.startswith("ST")][["latitude", "longitude"]], how="inner")
+        s.rename_axis("id").reset_index().rename(columns=dict(latitude="lat", longitude="lon")).to_csv(out + ".tmp", index=False)
+        os.replace(out + ".tmp", out)
+    return pd.read_csv(out, dtype={"id": str})
+
+
+def older(bounds):
+    """Loggers in the box whose summers all lie before START_YEAR (MORE_FROM on), as logger_sites(years=True): the
+    compilation's, ADDED's and USGS's own (usgs_more). Read only with watertemp.py's SUMMERS on, each summer against its own
+    air; a place with a summer since is left to the newer record."""
+    W, S, E, N = bounds
+    parts, held = [], []
+    try:
+        c, now_ = _compiled_older(), usgs2024(bounds)
+        c = c[c.lon.between(W, E) & c.lat.between(S, N) & ~c["id"].isin(set(now_["id"]))]
+        held = list(now_["id"][now_.source == "usgs"])
+        parts.append(c.assign(name=c["id"]))
+    except Exception as e:          # noqa: BLE001 (any failure: the fit runs on what it has)
+        netfetch.note(f"no loggers before {START_YEAR} from the compilation ({netfetch._short(e)}); the fit runs without them")
+    parts.append(added(bounds, MORE_FROM, START_YEAR - 1).assign(dam=False))
+    try:
+        u = usgs_more(bounds, [*usgs(bounds)["id"], *held])        # (as logger_sites asks for them: the same saved answers)
+        parts.append(u[u.yrs.map(lambda t: max((y for y, *_ in parse_summers(t)), default=0) < START_YEAR)])
+    except Exception as e:          # noqa: BLE001
+        netfetch.note(f"no USGS thermometers before {START_YEAR} ({netfetch._short(e)}); the fit runs without them")
+    parts = [p_ for p_ in parts if len(p_)]
+    if not parts:
+        return pd.DataFrame(columns=["id", "name", "lat", "lon", "source", "yrs"])
+    t = pd.concat(parts, ignore_index=True)[["id", "name", "lat", "lon", "source", "yrs"]]
+    return t[t.yrs.map(lambda s: sum(n for _, n, _ in parse_summers(s)) >= MIN_DAYS)].reset_index(drop=True)
 
 
 SOURCES = {"usgs": usgs, "usgs2024": usgs2024, "shen2017": shen2017, "ns204": ns204, "ecosheds": ecosheds,

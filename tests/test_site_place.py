@@ -57,6 +57,12 @@ S = gpd.GeoDataFrame([row("CTDEEP-17479", 98), row("DELAWARE RIVER AT CHESTER", 
                       row("Honey Run at mouth", -158, ["21VASWCB-1BHDY001.00"]), row("Honey Run at Rt. 2", -161, ["21VASWCB-1BHDY002.00"])], crs=26918)
 P = sp.place(S, D, V)
 assert P.water.tolist() == ["Thornton Brook", "Delaware River", "Honey Run", "Honey Run", "Honey Run"] and P.drawn.tolist() == [True, False, True, True, True], P
+# a river's station that got the rill beside it, and stations of a lake, speak for nothing
+V3 = gpd.GeoDataFrame([line(400, "Delaware River", 17000.0, 9)], crs=26918)
+D3 = gpd.GeoDataFrame([line(0, None, 5.0, 1), line(3000, None, 4.0, 2)], crs=26918)
+S3 = gpd.GeoDataFrame([row("Delaware River Morrisville Transect 6", 10), row("Struble Lake - Western Shoreline", 3010), row("Moon Lake Outlet", 3010), row("Rock Run", 10)], crs=26918)
+assert sp.place(S3, D3, V3).ok.tolist() == [False, False, True, True]
+assert sp.is_lake("Lake Luxembourg-Small Boat Launch") and not sp.is_lake("Lake Creek at Rt. 2") and not sp.is_lake("East Branch Marsh Creek below Marsh Creek Lake")
 
 import watertemp as wt
 # loggers' daily means filed in the Portal are loggers (Knowlton Brook's 124 days)
@@ -69,9 +75,17 @@ site = pd.DataFrame(dict(ids=[{"A"}, {"B"}, {"C"}], yrs=["2015:4:20.0 2024:2:21.
 lg = pd.DataFrame(dict(id=["USGS-1", "USGS-2", "USGS-3"], old=[True, True, False], yrs=["1975:62:22.0 1996:5:22.0", "2001:62:21.0", "2000:62:21.0"]))
 assert wt._newest_speaks(site, at, lg, gpd.GeoSeries([Point(20, 0), Point(5020, 0), Point(9000, 5)], crs=26918)).tolist() == [False, True, True]
 # what the fit threw out as an outlier speaks for nothing, unless its own water explains it
-d = pd.DataFrame(dict(comid=nan, da_km2=5.0, carb=[0.0, 0.6, 0.0, 0.0, 0.0], lake=[0.0, 0.0, 0.9, 0.0, 0.0], judged=[True, True, True, True, False]), index=list("abcde"))
-bad, far = wt._bad_record(d, [-9.0, -9.0, 8.0, 1.0, 9.5], ["a", "b", "c"])
-assert bad.tolist() == [True, False, False, False, True] and far.tolist() == [True, True, True, False, True]
+d = pd.DataFrame(dict(comid=nan, da_km2=5.0, carb=[0.0, 0.6, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], lake=[0.0, 0.0, 0.9, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+                      judged=[True, True, True, True, False, True, True, True, True, True], dam=False, source=["usgs"] * 7 + ["wqp"] * 3, daily=None, wn=10.0,
+                      yrs=["2010:62:10.0"] * 5 + ["2010:62:10.0 2012:62:10.5", "2010:62:10.0", "2010:1:10.0", "2010:1:10.0", "2010:1:10.0 2011:1:10.0"]), index=list("abcdefghij"))
+sl, ar, wt.SLOPE, wt._along_river = wt.SLOPE, wt._along_river, (0.0, 0, 0, 0.0), lambda q: (np.array([1, 2, 3, 4, 5, 6, 7, 7, 8, 8]), np.arange(10.0))
+bad, far, why = wt._bad_record(d, [-9.0, -9.0, 8.0, 1.0, 9.5, -9.0, -9.0, -8.0, -8.0, -8.5], ["a", "b", "c", "f", "g", "h", "i", "j"])
+# a: one summer, alone; b: limestone; c: below a lake; e: never in the fit; f: a second summer agrees (a cold creek: it speaks);
+# g, h: a logger and a reading 1 km apart; h is confirmed by the logger, g not by the one reading of its own summer; i by j's other summer, j by itself
+assert far.tolist() == [True, True, True, False, True, True, True, True, True, True], far
+assert why.tolist()[:6] == ["", "limestone", "a lake above", "", "", "2 summers"] and [bool(x) for x in why[6:]] == [False, True, True, True], why
+assert (bad == (far & (why == ""))).all()
+wt.SLOPE, wt._along_river = sl, ar
 # a creek's thermometer 20 m from the river sets the creek, never the river, though it stands nearer the river's line
 with tempfile.TemporaryDirectory() as tmp:
     wt.MEASURED, wt._fit = f"{tmp}/m.csv", {"summers": {"on_site": True, "recent_air": 0.0, "slope": 0.8}, "ok": True}

@@ -86,8 +86,8 @@ water is cold enough already that hardly a score moves); not to Lexington (-0.8 
 its farm valleys run warmer), north Georgia (+0.3 C), LA or NE Connecticut (no limestone sites).
 Which summers the map means (2026-12-29; the switch SUMMERS, "off" until the owner decides). Off, everything is as above:
 the fit stands for the summers its readings happen to come from. On, it stands for a normal summer of 1991-2020 ("normal")
-or one of the last ten ("recent"), and seven parts are tried, each used on a map only where thermometers it never saw
-gain 1 % or more by it (_choose, _near_test, _own_test: the same test on every map; the first five with whole creeks left
+or one of the last ten ("recent"), and nine parts are tried, each used on a map only where thermometers it never saw
+gain 1 % or more by it (_choose, _near_test, _own_test: the same test on every map; the first seven with whole creeks left
 out and with 25-mile squares left out, and both must gain; near_air at sites with another one near, on_site at sites with
 other summers).
   lakes_out the fit leaves out the sites that stand in a lake the map draws (in_lake): agencies file lake buoys and boat
@@ -98,8 +98,13 @@ other summers).
             July-August air lay from it (summerair.py) times the map's slope (summer_slope)
   level     without own_air: only the fit as a whole is moved by what its readings lay above the normal on average
             (-0.4 to +0.5 F a map: `read_air`)
+  dams_out  the fit leaves out the sites below a dam of 25 ft or more on their river (_dam_above): the lake above makes their
+            water, not their air and size. No test counts them. A logger whose own source names the dam above it is never in
+            the fit (California's licence studies: with 84 of them the Feather-Yuba fit missed its other creeks by more)
   more      readings the fit never saw: USGS thermometers without a daily mean, USGS's hand temperatures since March 2024
-            (tempsites.usgs_more, usgs_hand)
+            (tempsites.usgs_more, usgs_hand), single readings out of reports and other services (added_readings)
+  older     the places measured before 1995 only, from 1950 on, each summer moved to a normal one by its own air
+            (_sites_older): none where a newer record stands on the stretch, or from before a dam above it was built
   wet       the wetness index of the site's watershed (EPA StreamCat, wetness()): flat wet ground runs warmer
   near_air  the misses at measured sites that correct the reaches near them, taken from `wn` too
   on_site   the reach a thermometer stands on takes what it measured (as well as it is known, `rel`), where a logger stood
@@ -151,12 +156,12 @@ CARB_SNAP = 4           # cells around a measured site's point where its channel
 MIN_SITES = 25          # fewer measured sites than this: no fit (the score falls back to the air temperature alone)
 
 
-def _cached(name, fetch):
-    """A download kept 30 days; when it can't be refreshed, the earlier one stays (netfetch.py: a dated NOTE)."""
+def _cached(name, fetch, days=30):
+    """A download kept `days`; when it can't be refreshed, the earlier one stays (netfetch.py: a dated NOTE)."""
     import netfetch
     os.makedirs(CACHE, exist_ok=True)
     p = f"{CACHE}/{name}"
-    if not (os.path.exists(p) and time.time() - os.path.getmtime(p) < 30 * 86400):
+    if not (os.path.exists(p) and time.time() - os.path.getmtime(p) < days * 86400):
         def refresh():
             fetch(p + ".tmp")
             os.replace(p + ".tmp", p)
@@ -164,16 +169,19 @@ def _cached(name, fetch):
     return p
 
 
-def _wqp(kind, bounds):
+def _wqp(kind, bounds, older=False):
+    """The Portal's stream temperatures in the box since 1995; older: those before (read with SUMMERS on only, _sites_older)."""
+    import tempsites
     W, S, E, N = bounds
+    span = dict(startDateHi=f"12-31-{tempsites.START_YEAR - 1}") if older else dict(startDateLo="01-01-1995")
     def fetch(p):
         import netfetch
         r = netfetch.fetch("GET", f"https://www.waterqualitydata.us/data/{kind}/search", tries=2, timeout=900, params=dict(
             bBox=f"{W:.3f},{S:.3f},{E:.3f},{N:.3f}", characteristicName="Temperature, water", siteType="Stream",
-            startDateLo="01-01-1995", mimeType="csv", **({"dataProfile": "narrowResult"} if kind == "Result" else {})),
+            **span, mimeType="csv", **({"dataProfile": "narrowResult"} if kind == "Result" else {})),
             headers={"User-Agent": "stream-analysis/0.1 (personal GIS project)"})
         open(p, "wb").write(r.content)
-    return pd.read_csv(_cached(f"wqp_{kind.lower()}_temp.csv", fetch), low_memory=False)
+    return pd.read_csv(_cached(f"wqp_{kind.lower()}_temp{'_older' if older else ''}.csv", fetch, 365 if older else 30), low_memory=False)
 
 
 PRISM = "ftp://prism.oregonstate.edu/normals/us/800m/tmean/monthly/prism_tmean_us_30s_202008_avg_30y"
@@ -357,6 +365,9 @@ def _with_loggers(site, bounds, more_sources=ON):
     lg = lg.drop_duplicates("key").set_index("key")
     pl = gpd.GeoSeries(gpd.points_from_xy(lg.lon, lg.lat), crs=4326).to_crs(CRS)
     pw = gpd.GeoSeries(gpd.points_from_xy(site.lon, site.lat), crs=4326).to_crs(CRS)
+    if ON:           # (those of before START_YEAR are _sites_older's)
+        now_ = np.array([not o or any(y >= tempsites.START_YEAR for y, *_ in tempsites.parse_summers(t)) for o, t in zip(lg.old, lg.yrs)], bool)
+        lg, pl = lg[now_], pl[now_]
     if ON and lg.old.any():
         speaks = _newest_speaks(site, pw, lg, pl)
         lg, pl = lg[speaks], pl[speaks]
@@ -374,7 +385,8 @@ def _with_loggers(site, bounds, more_sources=ON):
         lg = lg.assign(ids=[{i} for i in lg["id"].astype(str)], daily=None,
                        printed=lg["id"].astype(str).map(_printed(pd.read_csv(f"{CACHE}/wqp_station_temp.csv", low_memory=False), by="id")))
     return pd.concat([site[~(near | same.to_numpy())] if ON else site[~(near | same.to_numpy())].drop(columns="ids"),
-                      lg[["w", "n", "name", "lat", "lon", "source"] + (["yrs", "wn", "ids", "daily", "printed"] if ON else [])]])
+                      lg[["w", "n", "name", "lat", "lon", "source"] + (["yrs", "wn", "ids", "daily", "printed"]
+                                                                       + (["dam"] if "dam" in lg else []) if ON else [])]])
 
 
 def _newest_speaks(site, pw, lg, pl):
@@ -898,26 +910,27 @@ def hidden(d, group, wn):
     return out
 
 
-PARTS = ("lakes_out", "own_air", "level", "more", "wet")
+PARTS = ("lakes_out", "dams_out", "own_air", "level", "more", "older", "wet")
 IN_LAKE_M = 10.0         # a site this far inside a drawn lake's shore stands in the lake
 SITE_COLS = ["w", "n", "name", "lat", "lon", "air", "elev", "da_km2", "lake", "carb", "sigma_w2", "area", "source", "comid", "yrs"]
 
 
-def _choose(few, all_):
+def _choose(few, all_, old):
     """Which parts the fit takes on this map (module docstring), one after the other: PARTS. few / all_:
-    its sites without and with the readings only read now. Every fit is held to one yardstick, what each site would read at
+    its sites without and with the readings only read now; old: _sites_older(). Every fit is held to one yardstick, what each site would read at
     the middle of the day in a normal summer (`wn`), at the same sites, those of `few` the plain fit keeps, weighed as it
     weighs them. (Held to the readings as taken, with each site's own days' air given back to the own-air fit alone, that
     part seemed to gain 4-14 % on six of seven maps: nearly all of it was the weather leaving the yardstick, not a better
     map. 2026-12-29.) -> (parts, [[part, F before in creeks, squares, F after in creeks, squares, taken], ...])"""
     rec, used, _ = _fit_sites(few[SITE_COLS])
-    judge = [i for i in used.index if i in all_.index and np.isfinite(used.da_km2[i]) and not few.in_lake[i]]
+    judge = [i for i in used.index if i in all_.index and np.isfinite(used.da_km2[i]) and not few.in_lake[i] and not few["dam"][i]]
     truth, wt = few.wn.loc[judge].to_numpy(float), used.wt.loc[judge].to_numpy(float)
-    groups = hidden_groups(all_)
-    at = {i: k for k, i in enumerate(all_.index)}
+    every = pd.concat([all_, old]) if len(old) else all_
+    groups = hidden_groups(every)
+    at = {i: k for k, i in enumerate(every.index)}
 
     def error(parts):
-        d = all_ if parts["more"] else few[few.index.isin(all_.index)]
+        d = _read(few, all_, old, parts)
         x = _with_parts(d, parts)
         out = []
         for g in groups:
@@ -927,7 +940,7 @@ def _choose(few, all_):
     parts = dict.fromkeys(PARTS, False)
     now, log = error(parts), []
     for k in PARTS:
-        if (k == "wet" and "wet" not in all_) or (k == "level" and parts["own_air"]):
+        if (k == "wet" and "wet" not in all_) or (k == "older" and not len(old)) or (k == "level" and parts["own_air"]):
             continue
         new = error({**parts, k: True})
         take = all(b <= a * (1 - PART_GAIN) for a, b in zip(now, new))
@@ -938,7 +951,11 @@ def _choose(few, all_):
 
 
 def _with_parts(d, parts):
-    """The sites as a fit with these parts reads them."""
+    """The sites as a fit with these parts reads them. (Never a logger whose source names the dam above it: California's
+    licence studies stand below dams, and with the 84 of 2026-12-29 the Feather-Yuba fit missed its other creeks by more.)"""
+    d = d[~d.dam_named.to_numpy(bool)]
+    if parts["dams_out"]:
+        d = d[~d["dam"].to_numpy(bool)]
     if parts["lakes_out"]:
         d = d[~d.in_lake]
     if parts["own_air"]:
@@ -960,8 +977,17 @@ def _in_lake(pts):
 
 
 def _sites_on(more):
-    """measured_sites() with the fit's inputs, `wet` and the noise of a reading on its own air (sigma_n2) and as read."""
-    pts = _inputs(measured_sites(more_sources=more))
+    """measured_sites() with the fit's inputs, `wet`, the noise of a reading on its own air (sigma_n2) and as read, and `dam`:
+    does it stand below a dam (_dam_above, or its source names one: dam_named)?"""
+    return _finish(_inputs(measured_sites(more_sources=more)))
+
+
+def _finish(pts):
+    pts["dam_named"] = pts["dam"].eq(True).to_numpy(bool) if "dam" in pts else False
+    below, year = _dam_above(pts)
+    pts["dam"], pts["dam_year"] = below | pts.dam_named.to_numpy(bool), year
+    if "older" not in pts:
+        pts["older"] = False
     pts["sigma_n2"], pts["sigma_w2"] = SIGMA_W2, SIGMA_RAW2
     pts["in_lake"] = _in_lake(pts)
     try:
@@ -973,6 +999,76 @@ def _sites_on(more):
     return d[d.w <= GEOTHERMAL_C]
 
 
+OLD_NEAR_M = 500         # an older record this near a newer one, on water of its size and name, is the same stretch's
+
+
+def _sites_older(newer):
+    """The places measured in July-August before tempsites.START_YEAR only (summerair.FIRST on), each summer moved to a
+    normal one by its own air, in _sites_on()'s columns, `older` True: the Portal's readings and the loggers of
+    tempsites.older. None where a newer record (newer: _sites_on(True)) speaks for the same stretch, and none taken before
+    a dam above it was built, or below one whose year isn't known: that river has gone."""
+    import areaclip, shapely, summerair, tempsites, wqprows
+    area = gpd.GeoSeries([box(*v["bbox"]).buffer(3000) for v in REGIONS.values()], crs=CRS)
+    bounds, dep, last = area.to_crs(4326).total_bounds, summerair.summer(), tempsites.START_YEAR - 1
+    parts = []
+    try:
+        res, st = _wqp("Result", bounds, True), _wqp("Station", bounds, True).set_index("MonitoringLocationIdentifier")
+        res = wqprows.readings(res, fahrenheit=True, daytime=True, lo=0, hi=40)
+        res = res[res.date.dt.month.isin([7, 8]) & res.date.dt.year.between(summerair.FIRST, last)]
+        res = res.join(st[["MonitoringLocationName", "LatitudeMeasure", "LongitudeMeasure"]], on="MonitoringLocationIdentifier")
+        res["key"] = res.LatitudeMeasure.round(3).astype(str) + "," + res.LongitudeMeasure.round(3).astype(str)
+        site = res.groupby("key").agg(w=("v", "median"), n=("v", "size"), name=("MonitoringLocationName", "first"), lat=("LatitudeMeasure", "first"),
+                                      lon=("LongitudeMeasure", "first"), ids=("MonitoringLocationIdentifier", lambda s_: set(s_)))
+        site["yrs"], site["wn"] = tempsites.summers(res.key, res.date, res.v), (res.v - _above_normal(res)).groupby(res.key).median()
+        day = res[res["stat"].fillna(False).astype(bool)]
+        day = day.assign(d_=day.date.dt.normalize()).drop_duplicates(["key", "d_"])
+        y = tempsites.summers(day.key, day.date, day.v) if len(day) else pd.Series(dtype=object)
+        site["daily"] = y[[any(n >= OWN_DAYS for _, n, _ in tempsites.parse_summers(t)) for t in y]].reindex(site.index) if len(y) else None
+        parts.append(site.assign(source="wqp", printed=_printed(st).reindex(site.index)))
+    except Exception as e:             # noqa: BLE001 (no answer and no copy: the newer records alone)
+        print(f"NOTE: no Water Quality Portal readings before {last + 1} ({e})")
+    lg = tempsites.older(bounds)
+    if len(lg):
+        y = [tempsites.parse_summers(t) for t in lg.yrs]
+        lg["n"] = [sum(v[1] for v in q) for q in y]
+        lg["w"] = [sum(v[1] * v[2] for v in q) / sum(v[1] for v in q) for q in y]
+        lg["wn"] = [sum(v[1] * (v[2] - SLOPE[0] * dep.get(v[0], 0.0)) for v in q) / sum(v[1] for v in q) for q in y]
+        lg = lg.assign(key=lg.lat.round(4).astype(str) + "," + lg.lon.round(4).astype(str) + ":" + lg.source, daily=None, printed=np.nan,
+                       ids=[{i} for i in lg["id"].astype(str)]).sort_values("n", ascending=False).drop_duplicates("key").set_index("key")
+        pl = gpd.GeoSeries(gpd.points_from_xy(lg.lon, lg.lat), crs=4326).to_crs(CRS)
+        if parts:
+            pw = gpd.GeoSeries(gpd.points_from_xy(parts[0].lon, parts[0].lat), crs=4326).to_crs(CRS)
+            parts[0] = parts[0][np.asarray(pw.distance(pl.union_all()) > LOGGER_SAME_M)]
+        parts.append(lg.drop(columns="id"))
+    if not parts or not sum(map(len, parts)):
+        return newer.iloc[:0]
+    site = pd.concat(parts)
+    site.index = site.index.astype(str) + ":older"
+    pts = gpd.GeoDataFrame(site, geometry=gpd.points_from_xy(site.lon, site.lat), crs=4326).to_crs(CRS)
+    pts = pts[pts.intersects(area.union_all())]
+    pts = pts[areaclip.inside(pts.geometry.values)].copy()
+    pts["air"], pts["elev"], pts["older"] = air_at(pts), elev_at(pts), True
+    pts = _finish(_inputs(pts))
+    first = pts.yrs.map(lambda t: min(y for y, *_ in tempsites.parse_summers(t)))
+    gone = pts["dam"].to_numpy(bool) & ~(pts.dam_year.to_numpy(float) < first.to_numpy(float))
+    near = np.zeros(len(pts), bool)
+    i, j = shapely.STRtree(newer.geometry.values).query(pts.geometry.values, predicate="dwithin", distance=OLD_NEAR_M)
+    a, b = pts.iloc[i], newer.iloc[j]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        size = np.abs(np.log(a.da_km2.to_numpy(float) / b.da_km2.to_numpy(float))) < np.log(2)
+    near[i[size | (a.water.notna().to_numpy() & (a.water.to_numpy() == b.water.to_numpy()))]] = True
+    held = near | pts.comid.isin(newer.comid.dropna()).to_numpy()
+    print(f"places measured before {last + 1} only: {int((~held & ~gone).sum()):,} (left out: {int(held.sum()):,} on a stretch with a newer "
+          f"record, {int((gone & ~held).sum())} from before a dam above them)")
+    return pts[~held & ~gone]
+
+
+def _read(few, all_, old, parts):
+    """The sites a fit with these parts reads."""
+    d = all_ if parts["more"] else few[few.index.isin(all_.index)]
+    return pd.concat([d, old]) if parts.get("older") and len(old) else d
+
+
 def _fit_on(write=True):
     """fit() with SUMMERS on: the same fit, on the parts this map takes; the record's `summers` says which, and what they
     gained at hidden sites. (No group fit: only the four Adirondack maps shared one, and they are archived.)"""
@@ -980,8 +1076,9 @@ def _fit_on(write=True):
     few, all_ = _sites_on(False), _sites_on(True)
     if len(few) < MIN_SITES:
         raise SystemExit(f"{AREA}: only {len(few)} measured sites (need {MIN_SITES}); no water-temperature fit written")
-    parts, log = _choose(few, all_)
-    read = all_ if parts["more"] else few
+    old = _sites_older(all_)
+    parts, log = _choose(few, all_, old)
+    read = _read(few, all_, old, parts) if parts["more"] or parts["older"] else few
     d = _with_parts(read, parts)
     rec, used, left = _fit_sites(d)
     base = read.loc[used.index]
@@ -996,12 +1093,14 @@ def _fit_on(write=True):
     # the misses at measured sites nearby: from the readings as taken, or from what each site would read in a normal
     # summer, both on the fit's own level
     raw, norm = base.w - above + offset, base.wn + offset
-    a, b = (_near_test(rec, used, False, o, norm, level).get("near") for o in (raw, norm))
+    # (a record that ended before START_YEAR passes nothing on along its river)
+    now_ = used[~used.index.isin(old.index)]
+    a, b = (_near_test(rec, now_, False, o, norm, level).get("near") for o in (raw, norm))
     if a:
         take = b["rmse_loo"][1] <= a["rmse_loo"][1] * (1 - PART_GAIN)
         log.append(["near_air", round(a["rmse_loo"][1] * 1.8, 2), round(b["rmse_loo"][1] * 1.8, 2), bool(take)])
         rec["summers"]["near_air"] = bool(take)
-        rec.update(_near_test(rec, used, write, norm if take else raw, norm, level))
+        rec.update(_near_test(rec, now_, write, norm if take else raw, norm, level))
     wn = read.wn if parts["level"] else None
     rec["summers"]["hidden_f"] = _hidden_error(d, read, wn)
     # (a thermometer's own reach reads it whether or not the fit does, unless the fit threw it out as a bad record)
@@ -1031,7 +1130,7 @@ def _hidden_error(d, read, wn):
     """The typical error at a creek without a thermometer (F), for the cards: whole creeks left out, the fit's guess (no
     neighbours' misses) against what the sites would read in a normal summer (read.wn), all of them, also those the fit
     leaves out as odd: [mean size of the miss, root mean square, sites]."""
-    k = np.isfinite(d.da_km2.to_numpy(float)) & ~read.in_lake.loc[d.index].to_numpy(bool)
+    k = np.isfinite(d.da_km2.to_numpy(float)) & ~read.in_lake.loc[d.index].to_numpy(bool) & ~read["dam"].loc[d.index].to_numpy(bool)
     e = (read.wn.loc[d.index].to_numpy(float) - hidden(d, hidden_groups(read.loc[d.index])[0], wn))[k] * 1.8
     return [round(float(np.mean(np.abs(e))), 2), round(float(np.sqrt(np.mean(e ** 2))), 2), int(len(e))]
 
@@ -1068,10 +1167,11 @@ def _by(d):
     """Who measured at each site of d, as the cards say it; None where the record may not be shown (an EcoSHEDS provider
     who has granted no licence: tempsites.wtdb_providers; the 2024 USGS compilation's copy of the same loggers is CC0)."""
     import tempsites
-    st, org, who = f"{CACHE}/wqp_station_temp.csv", {}, None
-    if (d.source == "wqp").any() and os.path.exists(st):
-        a = pd.read_csv(st, low_memory=False, usecols=["OrganizationFormalName", "LatitudeMeasure", "LongitudeMeasure"])
-        org = dict(zip(a.LatitudeMeasure.round(3).astype(str) + "," + a.LongitudeMeasure.round(3).astype(str), a.OrganizationFormalName.astype(str)))
+    org, who = {}, None
+    for st, end in ((f"{CACHE}/wqp_station_temp_older.csv", ":older"), (f"{CACHE}/wqp_station_temp.csv", "")):
+        if (d.source == "wqp").any() and os.path.exists(st):
+            a = pd.read_csv(st, low_memory=False, usecols=["OrganizationFormalName", "LatitudeMeasure", "LongitudeMeasure"])
+            org.update(zip(a.LatitudeMeasure.round(3).astype(str) + "," + a.LongitudeMeasure.round(3).astype(str) + end, a.OrganizationFormalName.astype(str)))
     out = []
     for k, s, n in zip(d.index, d.source, d["name"].astype(str)):
         if s == "wqp":
@@ -1088,7 +1188,7 @@ def _by(d):
             c = n.split(" logger ")[0] if direct else n.split("-")[0]
             b = _who(who["name"].get(c)) if c in who.index and (not direct or bool(who.cc0[c])) else None if direct else "EcoSHEDS"
         elif s in ("added", "added_reading"):
-            b = _who(tempsites.added_by().get(n))
+            b = tempsites.added_by().get(n)          # (that table names organizations only: tempsites.added)
         else:
             b = BY.get(s, s)
         out.append(b)
@@ -1099,25 +1199,28 @@ def _by_hand(d):
     """Which sites of d were read by hand: single readings, not a logger's days (a logger's daily means may be filed in the
     Portal too: `daily`, measured_sites)."""
     import tempsites
-    hand = d.source.isin(["wqp", *tempsites.READINGS, *tempsites.READINGS_ON]).to_numpy()
+    hand = d.source.isin(["wqp", *tempsites.READINGS, *tempsites.READINGS_MORE]).to_numpy()
     return hand & ~d["daily"].map(lambda t: isinstance(t, str) and bool(t)).to_numpy(bool) if "daily" in d else hand
 
 
 def _summers_of(r, logger):
-    """A site's summers since START_YEAR as (year, days or readings, C); a logger's of OWN_DAYS days or more."""
+    """A site's summers since START_YEAR (an older site's: all) as (year, days or readings, C); a logger's of OWN_DAYS days or more."""
     import tempsites
+    since = 0 if getattr(r, "older", False) is True else tempsites.START_YEAR
     days = getattr(r, "daily", None) if logger else None
     return [(a, n, w) for a, n, w in tempsites.parse_summers(days if isinstance(days, str) and days else r.yrs)
-            if a >= tempsites.START_YEAR and (n >= OWN_DAYS or not logger)]
+            if a >= since and (n >= OWN_DAYS or not logger)]
 
 
 def _may_mark(d):
     """May what was measured at each site of d bring a reach over the 74 F mark? Loggers may; readings by hand from
-    MARK_SUMMERS summers on, the latest MARK_SINCE or later."""
+    MARK_SUMMERS summers on, the latest MARK_SINCE or later; no record that ended before START_YEAR."""
     out = ~_by_hand(d)
+    if "older" in d:
+        out &= ~d.older.to_numpy(bool)
     for i in np.flatnonzero(~out):
         y = [a for a, *_ in _summers_of(d.iloc[i], False)]
-        out[i] = len(y) >= MARK_SUMMERS and max(y) >= MARK_SINCE
+        out[i] = len(y) >= MARK_SUMMERS and max(y) >= MARK_SINCE      # (an older record's latest never is)
     return out
 
 
@@ -1127,7 +1230,7 @@ def _logger_near(d, shown):
     may be shown (a stretch takes nearly the logger's own value). -> (its row in d or -1, km)."""
     hand = _by_hand(d)
     stretch, km = _along_river(d)
-    logs = np.array([not h and s and bool(_summers_of(r, True)) for h, s, r in zip(hand, shown, d.itertuples())], bool)
+    logs = np.array([not h and s and not getattr(r, "older", False) and bool(_summers_of(r, True)) for h, s, r in zip(hand, shown, d.itertuples())], bool)
     row, far = np.full(len(d), -1), np.full(len(d), np.nan)
     few = np.array([len(_summers_of(r, False)) < HAND_SUMMERS for r in d.itertuples()], bool)
     for i in np.flatnonzero(hand & few):
@@ -1140,51 +1243,99 @@ def _logger_near(d, shown):
 
 COLD_CARB = 0.25         # a site far colder than the fit is its water's own on this share of limestone in its watershed ...
 WARM_LAKE = 0.25         # ... one far warmer with this share of its water from a lake just above
+CONFIRM_KM = 5.0         # ... and one that another thermometer this near on the same river confirms (3 mi)
+
+
+def _dam_years():
+    """{NIDID: year built} of the map's dams (nid_dams.gpkg has no years), from the National Inventory once a year; {} without an
+    answer or a copy: then no dam's year is known."""
+    import netfetch
+    from config import MAP_OUT
+    ids = sorted(gpd.read_file(f"{MAP_OUT}/context/nid_dams.gpkg").NIDID.dropna().astype(str).unique())
+
+    def get():
+        out = {}
+        for i in range(0, len(ids), 100):
+            r = netfetch.fetch("GET", NID + "/query", tries=2, timeout=120, params=dict(
+                where="NIDID IN (" + ",".join(f"'{x}'" for x in ids[i:i + 100]) + ")", outFields="NIDID,YEAR_COMPLETED", returnGeometry="false", f="json"))
+            out.update({f["attributes"]["NIDID"]: f["attributes"]["YEAR_COMPLETED"] for f in r.json()["features"]})
+        return out
+    name = f"nid-years-{netfetch.key(ids)}"
+    try:
+        got = netfetch.fresh_copy(name, 365)
+        return got if got is not None else netfetch.last_good(name, get, "dams' building years (NID)")
+    except Exception as e:             # noqa: BLE001
+        print(f"NOTE: no building years of dams ({e}): records of before {1995} below any dam are left out")
+        return {}
+
+
+NID = "https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/NID_v1/FeatureServer/0"
 
 
 def _dam_above(d):
     """Does each site of d stand below a dam of the National Inventory (25 ft or more) on its river line, before the
-    river's drainage has doubled (tailwaters.MAX_GROWTH)?"""
+    river's drainage has doubled (tailwaters.MAX_GROWTH)? -> (bool, the year the latest of them was built; NaN: not known, or none)"""
     import shapely
     from config import MAP_OUT
     from tailwaters import MAX_GROWTH
-    out, f = np.zeros(len(d), bool), f"{MAP_OUT}/context/nid_dams.gpkg"
+    out, year, f = np.zeros(len(d), bool), np.full(len(d), np.nan), f"{MAP_OUT}/context/nid_dams.gpkg"
     if not len(d) or not os.path.exists(f):
-        return out
+        return out, year
     path = pd.read_csv(f"{SHARED}/flow/nhdplus_v2_paths.csv").drop_duplicates("comid").set_index("comid").levelpathi
     own = d.comid.map(path).to_numpy()
     v2 = gpd.read_file(f"{SHARED}/flow/nhdplus_v2.gpkg", columns=["comid", "hydroseq", "totdasqkm"]).drop_duplicates("comid")
     v2 = v2.assign(path=v2.comid.map(path))
     v2 = v2[v2.path.isin(own[pd.notna(own)])].to_crs(CRS).reset_index(drop=True)
     seq = v2.set_index("comid").hydroseq
-    dam = gpd.read_file(f).to_crs(CRS).geometry
-    dam = dam[dam.notna() & ~dam.is_empty].values
+    dam = gpd.read_file(f).to_crs(CRS)
+    dam = dam[dam.geometry.notna() & ~dam.geometry.is_empty]
     if not len(v2) or not len(dam):
-        return out
-    k = shapely.STRtree(v2.geometry.values).query(dam, predicate="dwithin", distance=OWN_M)[1]
-    at = v2.iloc[np.unique(k)]
+        return out, year
+    built = _dam_years()
+    built = np.array([float(built.get(str(i)) or np.nan) for i in dam.NIDID], float)
+    q, k = shapely.STRtree(v2.geometry.values).query(dam.geometry.values, predicate="dwithin", distance=OWN_M)
+    at = v2.iloc[k].assign(built=np.where(built[q] > 1600, built[q], np.nan))
     for i, (p, c, a) in enumerate(zip(own, d.comid, d.da_km2)):
         if c in seq.index:                 # (hydroseq grows upstream)
             q = at[(at.path == p) & (at.hydroseq >= seq[c]) & (at.totdasqkm * MAX_GROWTH >= a)]
             out[i] = len(q) > 0
-    return out
+            year[i] = q.built.max(skipna=False) if len(q) else np.nan
+    return out, year
 
 
 def _bad_record(d, miss, left):
     """Which sites of d stand far off for no reason of their own water, and so speak for no stretch: those the fit left out as
     outliers (left: a logger in a spring's mouth or out of the water, a mislabelled unit) and those it never saw that miss by
-    as much, except the cold ones below a dam or on limestone (COLD_CARB) and the warm ones just below a lake (WARM_LAKE)."""
+    as much, except the cold ones below a dam or on limestone (COLD_CARB), the warm ones just below a lake (WARM_LAKE), and
+    those that something else confirms: a second summer that misses at least half as far the same way, or another
+    thermometer on the same river (_along_river, CONFIRM_KM) that does. On a spring creek the thermometer is right and the
+    fit is wrong (the outside audit, 2026-12-29). -> (bad, far off, why each far one speaks: "" where it doesn't)"""
+    import summerair
     miss = np.asarray(miss, float)
     out = d.index.isin(left)
     cut = np.nanmin(np.abs(miss[out])) if np.isfinite(miss[out]).any() else np.inf
     if "judged" in d:
         out |= ~d["judged"].to_numpy(bool) & (np.abs(miss) >= cut)
     cold, warm = miss < 0, miss > 0
-    dam = np.zeros(len(d), bool)
-    dam[out & cold] = _dam_above(d[out & cold])
-    own = (cold & (dam | (pd.to_numeric(d.carb, errors="coerce").fillna(0).to_numpy(float) >= COLD_CARB))) \
-        | (warm & (pd.to_numeric(d.lake, errors="coerce").fillna(0).to_numpy(float) >= WARM_LAKE))
-    return out & ~own, out
+    share = lambda c: pd.to_numeric(d[c], errors="coerce").fillna(0).to_numpy(float)
+    why = np.where(out & cold & d["dam"].to_numpy(bool), "a dam above", "").astype(object)
+    why[out & cold & (why == "") & (share("carb") >= COLD_CARB)] = "limestone"
+    why[out & warm & (share("lake") >= WARM_LAKE)] = "a lake above"
+    if (out & (why == "")).any() and "yrs" in d:
+        dep, slope, hand = summerair.summer(), (SLOPE or (SUMMER_SLOPE,))[0], _by_hand(d)
+        stretch, km = _along_river(d)
+        for i in np.flatnonzero(out & (why == "")):
+            like = lambda v: np.sign(v) == np.sign(miss[i]) and abs(v) >= abs(miss[i]) / 2
+            guess = d.wn.iat[i] - miss[i]
+            y = [like(w - slope * dep.get(a, 0.0) - guess) for a, _, w in _summers_of(d.iloc[i], not hand[i])]
+            # (a logger, or readings of another summer: one crew's readings of one week share their thermometer's fault)
+            near = [j for j in np.flatnonzero((stretch == stretch[i]) & (np.abs(km - km[i]) <= CONFIRM_KM)) if j != i and like(miss[j])
+                    and (not hand[j] or not {a for a, *_ in _summers_of(d.iloc[j], False)} <= {a for a, *_ in _summers_of(d.iloc[i], False)})]
+            why[i] = f"{sum(y)} summers" if sum(y) >= 2 else f"another thermometer, {abs(km[near[0]] - km[i]) / 1.609344:.1f} mi away" if near else ""
+    return out & (why == ""), out, why
+
+
+FAR = None               # a path: the thermometers far off the fit are written there (for a list of cold creeks)
 
 
 def _own_sites(d, used, rec, left=()):
@@ -1200,10 +1351,12 @@ def _own_sites(d, used, rec, left=()):
         d = d[d.drawn.to_numpy(bool)]
     if rec.get("ok") and len(d):
         miss = d.wn.to_numpy(float) - _estimate(rec, d.air, d.elev, d.da_km2, d.lake, d.carb, d.wet if "wet" in d else None)
-        bad, far = _bad_record(d.assign(judged=d.index.isin(used.index) | d.index.isin(left)), miss, left)
+        bad, far, why = _bad_record(d.assign(judged=d.index.isin(used.index) | d.index.isin(left)), miss, left)
         if far.any():
-            print(f"{int(far.sum())} thermometers the fit left out as far off: {int(bad.sum())} speak for no stretch, "
-                  f"{int((far & ~bad).sum())} do, their own water explains it (a dam or lake above, limestone)")
+            print(f"{int(far.sum())} thermometers far off the fit: {int(bad.sum())} speak for no stretch; {int((far & ~bad).sum())} do: "
+                  + "; ".join(f"{k} {v}" for k, v in pd.Series(np.where(np.char.find(why.astype(str), "summers") > 0, "two summers or more",
+                      np.where(np.char.startswith(why.astype(str), "another"), "another thermometer agrees", why))[far & ~bad]).value_counts().items()))
+        d.assign(guess=d.wn - miss, why=why)[far].drop(columns="geometry", errors="ignore").to_pickle(FAR) if FAR else None
         d = d[~bad]
     dep, rows = summerair.summer(), []
     noise = float(d.sigma_n2.iloc[0]) if len(d) else 0.0

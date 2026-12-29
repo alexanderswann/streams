@@ -121,25 +121,45 @@ def sites(wet_c, weather, tilt=False, sd=0.6):
     true = 14 + 2 * la + wet_c * (wet - 6.5) + rng.normal(0, sd, N)
     t = pd.DataFrame(dict(wn=true, w=true + weather * (la - 1.5 if tilt else 1), n=30, name=[f"s{i}" for i in range(N)], lat=41.6 + 0.3 * rng.random(N), lon=-72.4 + 0.4 * rng.random(N),
                           source="usgs", air=20.0, elev=100.0, da_km2=10 ** la, lake=0.0, carb=0.0, sigma_w2=0.5, sigma_n2=0.5, area="ne_ct", in_lake=False,
-                          comid=np.arange(N) + 1.0, wet=wet, yrs="2012:30:15"), index=[f"k{i}" for i in range(N)])
+                          comid=np.arange(N) + 1.0, wet=wet, yrs="2012:30:15", dam=False, dam_named=False, older=False), index=[f"k{i}" for i in range(N)])
     return t
 
 
 wt.hidden_groups = lambda d_: (np.arange(len(d_)) % 40, np.arange(len(d_)) % 17)
 hot = sites(0.0, 1.0, tilt=True)                           # the big rivers happened to be read on hot days
-parts, log = wt._choose(hot, hot)
+none = hot.iloc[:0]
+parts, log = wt._choose(hot, hot, none)
 took = lambda p_: {k for k, v_ in p_.items() if v_}
 assert took(parts) == {"own_air"}, (parts, log)
 flat = sites(1.5, 0.0)
-parts, log = wt._choose(flat, flat)
-assert took(parts) == {"wet"} and [r_[0] for r_ in log] == list(wt.PARTS)
+parts, log = wt._choose(flat, flat, none)
+assert took(parts) == {"wet"} and [r_[0] for r_ in log] == [k for k in wt.PARTS if k != "older"]
 extra = sites(0.0, 0.0)                                    # 12 sites on creeks of one size, which can't show what size does,
 la = np.log10(extra.da_km2)                                # and three far bigger ones, which only the new readings explain
 few_ = pd.concat([extra[la.between(0.4, 0.8)].iloc[:12], extra[la > 2.7].iloc[:3]])
 few_ = few_.assign(sigma_w2=0.5)
 some = extra.copy()
-parts, log = wt._choose(few_, some)
+parts, log = wt._choose(few_, some, none)
 assert parts["more"] and not parts["own_air"], log
+# the same readings from before 1995: read where they help, and not where they are far off
+old_ = some[~some.index.isin(few_.index)].assign(older=True)
+parts, log = wt._choose(few_, few_, old_)
+assert parts["older"] and set(wt._read(few_, few_, old_, parts).index) == set(some.index), log
+parts, log = wt._choose(flat, flat, sites(0.0, 0.0, sd=8.0).add_prefix("", axis=0).rename(index=lambda k: k + ":older").assign(older=True))
+assert not parts["older"], log
+# sites below dams: cold rivers that air and size can't know. Left out where the other creeks gain, never judged, and those whose
+# source names the dam never read
+dams = sites(0.0, 0.0, sd=0.5)
+cold = np.argsort(-dams.da_km2.to_numpy())[:60:2]
+for c in ("w", "wn"):
+    dams.iloc[cold, dams.columns.get_loc(c)] -= 7.0
+dams.iloc[cold, dams.columns.get_loc("dam")] = True
+parts, log = wt._choose(dams, dams, none)
+assert parts["dams_out"] and not wt._with_parts(dams, parts).index.isin(dams.index[cold]).any(), log
+assert not wt._with_parts(dams.assign(dam_named=dams["dam"]), dict.fromkeys(wt.PARTS, False)).index.isin(dams.index[cold]).any()
+# an older record speaks for its own summers, never for the 74 F mark; a newer record's old summers don't count
+o_ = pd.DataFrame(dict(source="usgs_more", daily=None, yrs="1975:62:24.0 1976:62:25.0 1977:62:25.0", older=[True, False]))
+assert [len(wt._summers_of(r_, True)) for r_ in o_.itertuples()] == [3, 0] and wt._may_mark(o_).tolist() == [False, True]
 
 # sites in a lake: lake buoys filed as streams, on small drainages, read warm. Left out where creeks gain, never judged
 import shapely
@@ -155,7 +175,7 @@ assert set(np.flatnonzero(inside)) >= set(small) and inside.sum() < 70
 wt._lakes = np.array([at_[small[0]].buffer(5)], dtype=object)
 assert not wt._in_lake(buoys).any()                          # on the shore: a creek's mouth or outlet, kept
 buoys["in_lake"] = inside
-parts, log = wt._choose(buoys, buoys)
+parts, log = wt._choose(buoys, buoys, none)
 assert parts["lakes_out"] and not set(wt._with_parts(buoys, parts).index) & set(buoys.index[inside]), log
 
 # the level, one fit file for both summers, the shift, the switch
@@ -165,6 +185,7 @@ wt.FIT, wt.MEASURED, wt.CACHE = f"{T}/fit.json", f"{T}/measured.csv", T
 warm = sites(0.0, 1.0)                                    # every site read in summers 1 C above the normal
 warm["yrs"] = [f"2014:62:{q:.2f} 2015:62:{q:.2f} 2016:62:{q:.2f}" for q in warm.w]
 wt._sites_on = lambda more: warm
+wt._sites_older = lambda newer: newer.iloc[:0]
 wt.SLOPE = (0.8, 5, 50, 0.8)
 rec, used, _ = wt._fit_on()
 su = rec["summers"]
@@ -180,7 +201,7 @@ assert fails(wt.fit_record, SystemExit)                      # a fit of the othe
 assert wt.recent_shift(rec) == 0.0
 wt.SUMMERS, wt.ON, wt._fit = "normal", True, None
 # without either part the fit stays on its readings' level, and today's summers add only what those lacked
-wt._choose = lambda few, all_: (dict.fromkeys(wt.PARTS, False), [])
+wt._choose = lambda few, all_, old: (dict.fromkeys(wt.PARTS, False), [])
 rec, used, _ = wt._fit_on()
 assert abs(rec["summers"]["offset"] - 1.0) < 0.01
 wt._fit = None
@@ -259,7 +280,7 @@ long_ = D_.assign(yrs=[" ".join(f"{q}:1:15" for q in range(2010, 2015))] + list(
 assert (wt._logger_near(long_, [True] * 8)[0] == -1).all()                # five summers by hand speak for themselves
 assert (wt._logger_near(D_, [False] * 8)[0] == -1).all()                # a logger whose record may not be shown: not on a stretch either
 # ... and what the stretch then reads: the estimate, and all the fit misses at the logger
-D_ = D_.assign(name=list("abcdefgh"), wn=[15.0, 15, 26.5, 15, 15, 15, 15, 15], w=15.0, n=3, da_km2=100.0, air=20.0, elev=100.0, lake=0.0, carb=0.0, sigma_n2=1.0, source=D_.source)
+D_ = D_.assign(name=list("abcdefgh"), dam=False, wn=[15.0, 15, 26.5, 15, 15, 15, 15, 15], w=15.0, n=3, da_km2=100.0, air=20.0, elev=100.0, lake=0.0, carb=0.0, sigma_n2=1.0, source=D_.source)
 by_, wt._by = wt._by, lambda d_: ["USGS"] * len(d_)
 one = dict(ok=True, intercept=13.0, coef=dict(air=0.0), ranges=dict(air=[0, 40]), summers=dict(slope=0.8, recent_air=1.0, offset=0.3, on_site=True))
 M_ = wt._own_sites(D_, pd.DataFrame(dict(wt=[0.2] * 8, sigma_w2=1.0, n=3)), one).set_index("name")
