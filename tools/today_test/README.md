@@ -20,6 +20,14 @@ Ice, oxygen, insects and "runs dry some summers" stay the calendar's. Air pressu
 Below a dam that holds 30 days or more of the creek's mean flow (National Inventory of Dams), only the creek's own gauge counts,
 and that gauge never speaks for another creek.
 
+## The flow in cfs (2026-12-29, shown and never scored)
+
+A creek's usual flow for the date (`todaylive.flows`, files `data/today/<area>_flow.*`) x the ratio the sum uses, with the range that holds the real flow 8 days in 10. The usual flow is
+learned from 896 natural gauges and 1,150 hand-measured places (`flow_model/`, RESULTS-11 in the overview's notes); each river hidden, late-summer days within 25 % of the real flow: 44 in
+100, against 32 with the natural-flows model. In late summer 0.4 of the card's own low flow is mixed in (better than either alone on 1,329 hidden places), and a stretch USGS measured keeps
+its own figure. The ranges are by limestone, size, season and the neighbours' water; on Lexington's 92 hidden rivers 78 days in 100 were inside. No figure below a dam that holds back 10 days or
+more, nor on a lake. Made by `flow_model/{lexuse,lowmix,lowmix2,lexflow,rngtab2,pack}.py`.
+
 ## Where the cut-offs come from
 
 - **Low water** (`low`: 25 % of the usual -> 0.25, half -> 0.5, 70 % -> 0.72, usual -> 0.9). The user's rule: below its own usual

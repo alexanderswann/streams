@@ -18,6 +18,8 @@ the sum, in the visitor's own browser, from USGS's and Open-Meteo's live reading
        reaches fed over a part of their length only; slow: each gauge's standing over the last month and the last year;
        cv, u: the usual water through the year where a thermometer has stood on the creek (or its kind's own); gk: the
        gauges' own kind
+  ql   (a map with data/today/<area>_flow.csv.gz.b64) each creek's usual flow in cfs through the year, so the card can say
+       today's in cfs and how far off that may be: flows(). Shown only, no part of the sum
   par  the numbers below, so page and tests use the same
 
 How a creek without a gauge is estimated: the nearby gauges' standing against THEIR usual for the date, blended by
@@ -156,7 +158,25 @@ def slow(daily, G):
     return str(last)[:10], out
 
 
-def springs(path, curves, feats, map_out, G):
+def flows(path, about, sid, n0):
+    """what the page needs to say a creek's flow in cfs: its usual flow (ql: 100 ln cfs of the year's middle + 1000, 0 none;
+    qs: which of the year's shapes; qk: 1 in limestone) and how far today's figure may be off (fl). {} without the files.
+    Shown only: the sum reads the ratio to the usual, not this. path: one row a reach, about: the shapes and the ranges, both
+    from tools/today_test/flow_model (learned from all gauges and hand-measured places, each river hidden in its test).
+    No estimate below a dam that holds back DAM_DAYS or more, nor (from n0 on) on a lake's own water."""
+    if not (os.path.exists(path) and os.path.exists(about)):
+        return {}
+    d = pd.read_csv(io.BytesIO(gzip.decompress(base64.b64decode(open(path).read())))).drop_duplicates("sid").set_index("sid")
+    j = json.load(open(about))
+    z = d.reindex(sid)
+    has = (z.l.notna() & (z.x == 0) & (np.arange(len(sid)) < n0)).values
+    lev = np.where(has, np.clip(z.l.fillna(0) + 1000, 1, 8099), 0)
+    print(f"usual flow in cfs on {int(has.sum()):,} of {len(sid):,} reaches")
+    return dict(ql="".join(E2(v) for v in lev), qs="".join(E(v) for v in z.s.fillna(0)), qk="".join(E(v) for v in z.k.fillna(0)),
+                fl=dict(shapes=j["shapes"], range=j["range"], sq_mi=j["sq_mi"]))
+
+
+def springs(path, curves, feats, map_out, G, sid):
     """what the page needs of the spring map (path: one row a reach, the miles under each answer, the answer) and of the
     thermometers that stood on the creeks (curves). {} without the file."""
     if not os.path.exists(path):
@@ -180,7 +200,6 @@ def springs(path, curves, feats, map_out, G):
     code[a == "not_measured"] = np.where(flow[a == "not_measured"], C["not_flow"], C["not_temp"])
     code[a == "not_likely"] = np.where(why[a == "not_likely"].str.startswith("no limestone"), C["not_rock"], np.where(why[a == "not_likely"].str.startswith("limestone near"), C["not_lime"], C["not_along"]))
     code[code.index.isin(fo)] = C["spring_flow_not"]
-    sid = reach_ids(feats, map_out)
     known = pd.Index(sid).isin(d.index)
     s = np.where(known, code.reindex(sid).fillna(0).values, 0).astype(int)
     share = (d.spring_measured + d.spring_likely) / d.mi
@@ -194,11 +213,13 @@ def springs(path, curves, feats, map_out, G):
     # and 1 where they leave a doubt (one station, near the cut-off or far off; two that disagree), 2 where one well read station says spring-fed
     rs = {i: [int(d.rests_n[z]), int(d.rests_days[z]), int(d.rests_from[z]), int(d.rests_to[z]), int(round(10 * d.rests_mi[z])), int(d.rests_doubt[z])]
           for i, z in enumerate(sid) if z in d.index and d.rests_n[z] <= 2 and code[z] in (C["spring_temp"], C["spring_likely"], C["partly"])} if "rests_n" in d else {}
-    # of 100 measured creeks like it, how many were steady though called ordinary by their rock alone (no spring rock;
-    # limestone), and how many of those said to be fed at least in part were
+    # of 100 measured creeks like it, how many were steady though nothing points to springs (no spring rock and no measured
+    # spring; limestone), and of the creeks below measured springs that give half their low flow: how many of how many were fed
+    # at least in part
     odds = [int(m[0]) if len(m) else 0 for m in (why[a == w].str.extract(rf"^{k}.* (\d+) in 100", expand=False).dropna().values
-                                                for w, k in (("not_likely", "no limestone"), ("not_likely", "limestone near"),
-                                                             ("partly_likely", "limestone country")))]
+                                                for w, k in (("not_likely", "no limestone"), ("not_likely", "limestone near")))]
+    m = why[a == "partly_likely"].str.extract(r"^measured springs.* (\d+) of (\d+) such", expand=True).dropna().values
+    odds.append([int(v) for v in m[0]] if len(m) else 0)
     # the gauges' own creeks: s spring-fed, p partly, o ordinary, u not known
     x, y, la = np.array([p["x"] for p in feats]), np.array([p["y"] for p in feats]), np.log10([max(p["a"], 0.01) for p in feats])
     kinds, K = "", {**{C[k]: "s" for k in ("spring_temp", "spring_flow", "spring_likely", "spring_flow_not")}, C["partly"]: "p", C["limestone"]: "u", C["steady"]: "u", C["dam"]: "u", C["ground"]: "u", C["partly_likely"]: "u", 0: "u"}
@@ -309,7 +330,9 @@ def write(map_out, shared, temp_file, out=None):
     wx = TF["air"]                       # the weather's points, each with its usual mean air temperature by half-month
     data = dict(v=1, made=str(dt.date.today()), pc=PC, g=G, w=W, wx=wx, d=names, n0=n0, n=len(feats), decl=DECL,
                 cell=[round(lat0, 4), round(lon0, 4), round(cell, 4), nx], own=own, par=dict(PAR, out=stocked.OUT_OF_SEASON), cols={k: "".join(v) for k, v in cols.items()})
-    more = springs(*spring_files(temp_file), feats, map_out, G)
+    sid = reach_ids(feats, map_out) if any(os.path.exists(p) for p in more_files(temp_file)) else None
+    data.update(flows(*flow_files(temp_file), sid, n0))
+    more = springs(*spring_files(temp_file), feats, map_out, G, sid)
     if more:
         data.update(more, slow=slow(daily[daily.site_no.isin([g[0] for g in G])], G))
     js = "window.TODAY=" + json.dumps(data, separators=(",", ":")) + ";\n"
@@ -371,11 +394,20 @@ def spring_files(temp_file):
     return f"{b}_springs.csv.gz.b64", f"{b}_curves.json"
 
 
+def flow_files(temp_file):
+    b = temp_file[:-len(".json")]
+    return f"{b}_flow.csv.gz.b64", f"{b}_flow.json"
+
+
+def more_files(temp_file):
+    return spring_files(temp_file) + flow_files(temp_file)
+
+
 def refresh(map_out, shared, temp_file):
     """write(), unless today_data.js is newer than all it reads (seconds saved on a page-only change)."""
     path = f"{map_out}/today_data.js"
     src = [f"{map_out}/map3d_data.js", temp_file, os.path.abspath(__file__), f"{shared}/flow/gauges_daily.csv.gz"]
-    src += [p for p in spring_files(temp_file) if os.path.exists(p)]
+    src += [p for p in more_files(temp_file) if os.path.exists(p)]
     if os.path.exists(path) and all(os.path.exists(p) and os.path.getmtime(p) <= os.path.getmtime(path) for p in src):
         return path
     return write(map_out, shared, temp_file)

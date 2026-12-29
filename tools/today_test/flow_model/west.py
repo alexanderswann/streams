@@ -1,0 +1,10 @@
+from uf import *; from sklearn.gaussian_process import GaussianProcessRegressor as GP; from sklearn.gaussian_process.kernels import RBF,WhiteKernel,Matern,ConstantKernel as CK; from sklearn.preprocessing import StandardScaler
+G=pd.read_csv("F.csv",dtype={"site_no":str},low_memory=False); cv=pd.read_pickle("cv.pkl"); Y,g,f10=cv["Y"],cv["g"],cv["f10"]; W=np.flatnonzero(G["map"].isin(["jackson","or_cascades","shasta_lassen","feather_yuba","s_sierra","la"]).values); X,nm=feats(G); w=np.clip(G.yrs.fillna(1).values/10,.3,1.); s=lambda P:round(float(np.exp(np.median(abs(P-Y)[W][:,12:20].mean(1)))),3); yr=lambda P:round(float(np.exp(np.median(abs(P-Y)[W].mean(1)))),3); print("all-map trees+kriging",s(cv["K"]),yr(cv["K"]),"trees",s(cv["T"]),yr(cv["T"]),"used (with natural flows)",s(np.load("K_used.npy")))
+P=np.full_like(Y,np.nan); Q=P.copy(); Xg=np.where(X==-99,np.nan,X); med=np.nanmedian(Xg[W],0); Xg=np.where(np.isfinite(Xg),Xg,med); keep=[i for i,n in enumerate(nm) if n in("la","lat","lon","be","bmx","h18","h24","gr","yv","carb","sc_precip9120ws","sc_tmean9120ws","sc_hydrlcondws","sc_permws","sc_bfiws","sc_runoffws","nf7","nf9","qa_07","qa_09","pp08","bud","s8")]; pc=np.linalg.svd(Y[W]-Y[W].mean(0),full_matrices=False)[2][:4]
+for f in range(10):
+    te=W[f10[W]==f]; tr=W[f10[W]!=f]; P[te]=fit(X[tr],Y[tr],w[tr]).predict(X[te]); m=Y[tr].mean(0); C=(Y[tr]-m)@pc.T; sc=StandardScaler().fit(Xg[tr][:,keep]); A,B=sc.transform(Xg[tr][:,keep]),sc.transform(Xg[te][:,keep]); out=np.zeros((len(te),4))
+    for k in range(4): v=C[:,k].std(); gp=GP(CK(1.)*Matern(3.*np.ones(len(keep)),(.3,60),nu=1.5)+WhiteKernel(.2),alpha=1e-6,n_restarts_optimizer=0,random_state=0).fit(A,C[:,k]/v); out[:,k]=gp.predict(B)*v
+    Q[te]=m+out@pc
+K=np.load("K_used.npy"); print("West only trees",s(P),yr(P),"West only gaussian process",s(Q),yr(Q)); 
+for a in (.25,.5,.75): print("blend used + west trees/gp",a,s((1-a)*K+a*(P+Q)/2),yr((1-a)*K+a*(P+Q)/2))
+print({m:(s_:=lambda R,k=(G["map"].values[W]==m):round(float(np.exp(np.median(abs(R-Y)[W][k][:,12:20].mean(1)))),2)) and (s_(K),s_(P),s_(Q),s_((2*K+P+Q)/4)) for m in np.unique(G["map"].values[W])})

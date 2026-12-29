@@ -1,0 +1,2 @@
+cd /private/tmp/claude-501/s/802880871435/scratchpad/fm || exit 1; export OMP_NUM_THREADS=1 PYTHONWARNINGS=ignore; p2() { nice /Users/mac/miniconda3/bin/python3 "$@"; }
+for q in 0 1; do export SAME=$q; p2 f3b.py > cv_$q.txt 2>&1 || exit 1; p2 f4.py > n_$q.txt 2>&1 || exit 1; p2 f5.py > t_$q.txt 2>/dev/null; p2 f7.py > r_$q.txt 2>/dev/null; done; SAME=0 p2 f8.py > v_0.txt 2>/dev/null; echo done > chain.done
