@@ -101,6 +101,7 @@ import glob, os, io, re, html, time, datetime as dt, requests, shapely, numpy as
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from shapely.geometry import box
+from shapely.ops import substring
 from config import REGIONS, CRS, EPSG, SHARED, NATIONAL, ROOT, has
 import netfetch, fishspecies, troutspecies, nhdline, waternames, brookpatches
 from troutspecies import RECORDS_SINCE
@@ -406,12 +407,13 @@ def _named_lines():
         for h in sorted({h for v in REGIONS.values() for h in v["hu4"]}):
             f = f"{NATIONAL}/NHD_H_{h}_HU4_GPKG.gpkg"
             if os.path.exists(f):
-                g = gpd.read_file(f, layer="NHDFlowline", bbox=(_W, _S, _E, _N), columns=["gnis_id", "gnis_name"],
+                g = gpd.read_file(f, layer="NHDFlowline", bbox=(_W, _S, _E, _N), columns=["gnis_id", "gnis_name", "reachcode"],
                                   where="gnis_name IS NOT NULL")
                 if len(g):
                     parts.append(g.to_crs(CRS))
         g = gpd.GeoDataFrame(pd.concat(parts, ignore_index=True), crs=CRS) if parts else _EMPTY.assign(gnis_id=[], gnis_name=[])
         g["geometry"] = shapely.force_2d(g.geometry.values)
+        g["hu8"] = g.reachcode.fillna("").astype(str).str[:8] if "reachcode" in g else ""
         g["key"] = g.gnis_name.map(_wkey)
         _nl.append(g)
     return _nl[0]
@@ -4830,7 +4832,7 @@ def _between(water, a, b):
         return None
     for g in shapely.get_parts(shapely.line_merge(shapely.union_all(x.geometry.values))):
         if g.distance(a) < ONE_CREEK_M and g.distance(b) < ONE_CREEK_M:
-            return shapely.ops.substring(g, *sorted((g.project(a), g.project(b))))
+            return substring(g, *sorted((g.project(a), g.project(b))))
     return None
 
 
@@ -4927,10 +4929,102 @@ def _tn_more():
             print(f"NOTE: TN's {fn.__name__[4:]} not read ({type(e).__name__}: {str(e)[:100]})")
 
 
+TN_USES = f"{ROOT}/data/tn_trout_streams.csv"
+def _one_line(line, gap=300):
+    """A creek's line that comes in pieces (a braid, a pond between) as one, drawn downstream: the longest piece, with those that
+    begin where it ends and end where it begins, the longest first; None where that leaves out more than a tenth of it."""
+    left = sorted(getattr(line, "geoms", [line]), key=lambda g: -g.length)
+    whole, c = line.length, [left.pop(0).coords[:]]
+    for down in (True, False):
+        while True:
+            tip = shapely.Point(c[-1][-1] if down else c[0][0])
+            on = [g for g in left if tip.distance(shapely.Point(g.coords[0 if down else -1])) <= gap]
+            if not on:
+                break
+            left.remove(on[0])
+            c.insert(len(c) if down else 0, on[0].coords[:])
+    return shapely.LineString([p for g in c for p in g]) if whole - sum(g.length for g in left) >= 0.9 * whole else None
+
+
+def _mile_part(line, a, b):
+    """The part of a creek's line (drawn downstream) from mile a to mile b above its mouth (b None: to its head); None where the
+    line can't be measured."""
+    if a == 0 and b is None:
+        return line
+    line = _one_line(line)
+    ends = [] if line is None else gpd.GeoSeries([shapely.Point(line.coords[i]) for i in (0, -1)], crs=CRS).to_crs(4326)
+    if line is None or not ends.within(box(_W, _S, _E, _N)).all():       # its mouth or head beyond the study area: no miles to count from
+        return None
+    at = lambda m: max(line.length - m * 1609.344, 0.0)
+    if at(a) <= 0:
+        return None
+    return substring(line, 0.0 if b is None else at(b), at(a))
+
+
+def _tn_uses():
+    """Tennessee's trout streams by its water quality rule (data/tn_trout_streams.csv, tools/tn_use_classes.py): the naturally
+    reproducing trout streams (NRTS) as trout water, the other trout streams (TS: stocked ones too) as a class. The rule
+    names a creek, its basin and the miles above its mouth: NHD's creek of that name in the basin's subbasins, in Tennessee.
+    One it can't tell apart, or whose stretch it gives by a bridge or a town, isn't drawn (told in the log)."""
+    import waternames as wn
+    r = pd.read_csv(TN_USES, dtype=str, keep_default_na=False)
+    _county_area("TN", "x")                       # (loads the county file once)
+    if _CTY_GEOM is False or not len(_named_lines()):
+        return []
+    tn = _CTY_GEOM.geometry[_CTY_GEOM.STUSPS == "TN"].union_all().buffer(200)
+    nl = _named_lines()
+    nl = nl[nl.intersects(tn)]
+    rows, lost = [], []
+    for (hu, basin), g in r.groupby(["hu8", "basin"]):
+        here = nl[nl.hu8.str.match(hu)]
+        names = sorted(set(here.gnis_name))
+        for x in g.itertuples() if names else ():
+            say = _tn_name(x.stream)
+            fit = {n: 0 if _wkey(n) == _wkey(say) else 1 + f[0] if (f := wn.fit(say, n)) is not None and f[0] < 3 else None for n in names}
+            fit = {n: f for n, f in fit.items() if f is not None}
+            best = [n for n, f in fit.items() if f == min(fit.values())]
+            into = re.match(r"(?i)at (.+?) \(?mile", x.stretch)       # "At Doe River (Mile 7.0); Mile 0.0 to Origin"
+            at = list(here.geometry[here.key == _wkey(_tn_name(into[1]))]) if into else []
+            line, why = _one_creek(here[here.gnis_name.isin(best)], at=at) if len(best) == 1 else (None, f"{len(best)} names" if best else NOT_HERE)
+            m = re.search(r"(?i)\bmile ([\d.]+) to (?:mile )?(origin|[\d.]+)", x.stretch)
+            up = re.match(r"(?i)upper ([\d.]+) miles", x.stretch)
+            if line is not None:
+                if m:
+                    line = _mile_part(line, float(m[1].rstrip(".")), None if m[2].lower() == "origin" else float(m[2].rstrip(".")))
+                elif up:
+                    whole = _one_line(line)
+                    line = whole and _mile_part(line, max(whole.length / 1609.344 - float(up[1]), 0.001), None)
+                elif not re.search(r"(?i)^(?:tennessee portion|state ?line to origin|mile 0\.0 to n\. carolina line|mile 0\.0 to origin)", x.stretch):
+                    line = None
+                why = "its stretch"
+                line = None if line is None else line.intersection(tn)
+            if line is None or line.is_empty:
+                lost.append((x.stream, x.stretch, basin, why))
+            else:
+                rows.append((best[0], x.use, line))
+    if lost:
+        print(f"Tennessee's trout streams: {len(rows)} drawn, {sum(w != NOT_HERE for *_, w in lost)} not: "
+              + "; ".join(f"{s} ({t}: {w})" for s, t, _, w in lost if w != NOT_HERE))
+    if not rows:
+        return []
+    g = gpd.GeoDataFrame(dict(name=[x[0] for x in rows], use=[x[1] for x in rows]), geometry=[x[2] for x in rows], crs=CRS)
+    ts, nr = g[g.use == "TS"], g[g.use == "NRTS"]
+    _class_waters(ts, ts["name"], "Trout stream (TDEC use class)")
+    return [_waters(nr, nr["name"], "Naturally reproducing trout stream (TDEC use class)")] if len(nr) else []
+
+
+def _tn_name(x):
+    """The rule's short words in a creek's name spelled out: "W. Prong Little Pigeon R.", "Peckerwood Br"."""
+    for a, b in ((r"^W\. ?", "West "), (r"^E\. ?", "East "), (r"^N\. ?", "North "), (r"^S\. ?", "South "), (r"\bFk\b\.?", "Fork"), (r"\bBr\b\.?", "Branch"),
+                 (r"\bCr\b\.?", "Creek"), (r"\bR(?:\.|$)", "River"), (r"\bMtn\b\.?", "Mountain")):
+        x = re.sub(a, b, x)
+    return " ".join(x.split())
+
+
 def _tn():
     _west("TN")
     _tn_more()          # TWRA's schedule and report tables, archived PDFs, small layers: read by _settle
-    ev, wa = [], []
+    ev, wa = [], _tn_uses()
     # the stocking sites of TWRA's current program (its fishing map's layer; no dates in it)
     # (with each site's NumStocked, 2026-12-03: TWRA's yearly number for the site, no date; set on about 3 sites in 5)
     s = _try("tn_stocking_n", f"{TWRA}/TWRA_Trout_Stocking_Locations/FeatureServer/0",

@@ -299,11 +299,16 @@
   // asks of the angler (the report's wording: watch for redds, clean pale gravel, and don't wade on them)
   const SPN = {brook: "brook", brown: "brown", rainbow: "rainbow", cutthroat: "cutthroat"};
   const inRun = (h, a, b) => a <= b ? h >= a && h <= b : h >= a || h <= b;
+  // how the reach knows the species, in the words after its name: a record here (a capital in "sp") none; "reported
+  // nearby" ("spn"); else "expected" (a designation, a brook trout patch: no fish on record here)
+  const spKnown = (p, k) => { const l = Object.entries(tab().spawn.spp).filter(x => x[1] === k).map(x => x[0]);
+    return l.some(c => String(p.sp || "").includes(c)) ? ""
+      : l.some(c => String(p.spn || "").split(",").some(t => t.split(":")[0] === c)) ? "reported nearby" : "expected"; };
   const spawnGroups = sw => {
     const g = [];
-    sw.forEach(([k, a, b, e]) => { const x = g.find(y => y.a === a && y.b === b && y.e === e);
-      if (x) x.k.push(k); else g.push({k: [k], a, b, e}); });
-    g.forEach(x => { x.name = x.k.map(k => SPN[k]).join(" and ") + " trout"; });
+    sw.forEach(([k, a, b, e, how]) => { const w = how || "", x = g.find(y => y.a === a && y.b === b && y.e === e && y.how === w);
+      if (x) x.k.push(k); else g.push({k: [k], a, b, e, how: w}); });
+    g.forEach(x => { x.name = x.k.map(k => SPN[k]).join(" and ") + " trout" + (x.how ? ` (${x.how})` : ""); });
     return g;
   };
   const spawnLine = sw => spawnGroups(sw).map(g => `${g.name} ${span(g.a, g.b)}`).join(" · ");
@@ -322,8 +327,11 @@
     return x ? `but ${x[2]} of ${x[1]} ${MONTH[x[0] - 1]} readings ${oxWhere(o)} were under 6 mg/L (lowest ${x[3].toFixed(1)})` : ""; })
     .filter(Boolean).join("; ");
   const spawnNow = (sw, h) => spawnGroups(sw).map(g => { const N = g.name[0].toUpperCase() + g.name.slice(1);
-    return inRun(h, g.a, g.b) ? `${N} spawning: watch for redds (clean, pale gravel), don't wade on them`
-      : g.e !== g.b && inRun(h, (g.b + 1) % 24, g.e) ? `${N} eggs in the gravel: step around redds` : ""; }).filter(Boolean);
+    // where no fish is on record here, the season and what to look for, not that they are spawning here
+    return inRun(h, g.a, g.b) ? (g.how ? `${N}: this is their spawning season, so watch for redds (clean, pale gravel) and don't wade on them`
+        : `${N} spawning: watch for redds (clean, pale gravel), don't wade on them`)
+      : g.e !== g.b && inRun(h, (g.b + 1) % 24, g.e) ? (g.how ? `${N}: any eggs are in the gravel now, so step around redds`
+        : `${N} eggs in the gravel: step around redds`) : ""; }).filter(Boolean);
 
   // ---- what to fish with (troutcal.py FLY_*: the hatch groups with the water they live in and the temperatures they
   // come off at, the flies, spin lures and baits; the user's "What to fish with", 2026-12-02). On reach p in
@@ -496,7 +504,8 @@
   window.calRow = function (p) {
     const cal = calendar(p);
     if (!cal) return "";
-    const key = ++seq, nowH = now(), sw = spawn(p, cal), T = tab();
+    const key = ++seq, nowH = now(), T = tab(),
+      sw = spawn(p, cal).map(x => [...x, spKnown(p, x[0])]);
     const ox = oxyNotes(p).map(i => { const s = T.oxylow[i];
       return {s, mi: 111.2 * Math.hypot(p.y - s[1], (p.x - s[0]) * Math.cos(rad(p.y))) / 1.609344}; });
     kept[key] = {cal, nowH, g: p.g, sw, ox, p};
