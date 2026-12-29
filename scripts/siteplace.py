@@ -229,6 +229,39 @@ def code_of(ids):
     return None
 
 
+def _others(a, b):
+    """Do two stations at one spot name different creeks? a, b: (the code's creek, its own words)."""
+    if a[0] and b[0]:
+        return a[0] != b[0]
+    if not a[1] or not b[1]:
+        return False
+    x, y = ("".join(_core(w)) for w in (a[1], b[1]))
+    p, q = ({z for z in w if z in _PART and z not in _KINDS} for w in (a[1], b[1]))
+    if x and y and x not in y and y not in x and difflib.SequenceMatcher(None, x, y).ratio() < _LIKE:
+        return True
+    return bool(p and q and not (p <= q or q <= p))
+
+
+def split(key, ids, names):
+    """The spots (key: one a reading, coordinates to 0.001 degree) with stations of two creeks parted by creek: "Rt. 658 Bridge"
+    is South River's and, 200 ft off, Pine Run's. The first creek's stations (by id) and those that say nothing keep the key."""
+    t = pd.DataFrame(dict(k=np.asarray(key, object), i=np.asarray(ids, object).astype(str), n=np.asarray(names, object)))
+    d = t.drop_duplicates(["k", "i"])
+    new = {}
+    for k, q in d[d.groupby("k").i.transform("size") > 1].sort_values(["k", "i"]).groupby("k"):
+        said = [(code_of([i]), says(n)[3]) for i, n in zip(q.i, q.n)]
+        creeks = []
+        for i, a in zip(q.i, said):
+            at = next((j for j, c in enumerate(creeks) if not any(_others(a, b) for b in c)), None)
+            if at is None:
+                creeks.append([])
+                at = len(creeks) - 1
+            creeks[at].append(a)
+            if at:
+                new[(k, i)] = f"{k}|{at + 1}"
+    return [new.get(x, x[0]) for x in zip(t.k, t.i)]
+
+
 def codes(code, water):
     """The creek each code stands for, from where its stations stand (code, water: one a station): the name most of them
     have, else the only one the letters spell. {code: name}"""

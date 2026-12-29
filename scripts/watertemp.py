@@ -274,6 +274,9 @@ def measured_sites(more_sources=ON):
         seen = set(zip(res.key, res.date.dt.date))
         more = more[[k not in seen for k in zip(more.key, more.date.dt.date)]]
         res = pd.concat([res, more], ignore_index=True)
+    if ON:                              # (two creeks' stations at one spot are two sites)
+        import siteplace
+        res["key"] = siteplace.split(res.key, res.MonitoringLocationIdentifier, res.MonitoringLocationName)
     summer = res[res.date.dt.month.isin([7, 8])]
     site = summer.groupby("key").agg(w=("v", "median"), n=("v", "size"), name=("MonitoringLocationName", "first"),
                                      lat=("LatitudeMeasure", "first"), lon=("LongitudeMeasure", "first"),
@@ -289,7 +292,7 @@ def measured_sites(more_sources=ON):
         day = day.assign(d_=day.date.dt.normalize()).drop_duplicates(["key", "d_"])
         y = tempsites.summers(day.key, day.date, day.v) if len(day) else pd.Series(dtype=object)
         site["daily"] = y[[any(n >= OWN_DAYS for _, n, _ in tempsites.parse_summers(t)) for t in y]].reindex(site.index) if len(y) else None
-        site["printed"] = _printed(st).reindex(site.index)
+        site["printed"] = _printed_at(site.ids, st)
     site = _with_loggers(site, bounds, more_sources)
     pts = gpd.GeoDataFrame(site, geometry=gpd.points_from_xy(site.lon, site.lat), crs=4326).to_crs(CRS)
     pts = pts[pts.intersects(area.union_all())].copy()
@@ -395,7 +398,7 @@ def _with_loggers(site, bounds, more_sources=ON):
     lg = lg[keep]
     if ON:
         lg = lg.assign(ids=[{i} for i in lg["id"].astype(str)], daily=None,
-                       printed=lg["id"].astype(str).map(_printed(pd.read_csv(f"{CACHE}/wqp_station_temp.csv", low_memory=False), by="id")))
+                       printed=lg["id"].astype(str).map(_printed(pd.read_csv(f"{CACHE}/wqp_station_temp.csv", low_memory=False))))
     return pd.concat([site[~(near | same.to_numpy())] if ON else site[~(near | same.to_numpy())].drop(columns="ids"),
                       lg[["w", "n", "name", "lat", "lon", "source"] + (["yrs", "wn", "ids", "daily", "printed"]
                                                                        + (["dam"] if "dam" in lg else []) if ON else [])]])
@@ -415,18 +418,22 @@ def _newest_speaks(site, pw, lg, pl):
     return ~out
 
 
-def _printed(st, by="key"):
-    """The drainage (km2) the agencies print for the Portal's stations st, by spot (key) or station id; the ones without
-    are left out."""
+def _printed(st):
+    """The drainage (km2) the agencies print for the Portal's stations st, by station id; the ones without are left out."""
     if "MonitoringLocationIdentifier" not in st:
         st = st.reset_index()
     v, u = (st.get(f"DrainageAreaMeasure/Measure{x}", pd.Series(np.nan, index=st.index)) for x in ("Value", "UnitCode"))
     u = u.astype(str).str.lower().str.strip()
     km2 = pd.to_numeric(v, errors="coerce") * np.select([u.isin(["sq mi", "mi2", "sqmi"]), u.eq("ac"), u.isin(["sq km", "km2"]), u.eq("ha")],
                                                         [2.58999, 0.00404686, 1.0, 0.01], np.nan)
-    k = st.MonitoringLocationIdentifier.astype(str) if by == "id" else \
-        st.LatitudeMeasure.round(3).astype(str) + "," + st.LongitudeMeasure.round(3).astype(str)
+    k = st.MonitoringLocationIdentifier.astype(str)
     return km2[km2 > 0].groupby(k[km2 > 0]).first()
+
+
+def _printed_at(ids, st):
+    """The drainage printed for the first of each site's stations (ids: a set a site) that has one."""
+    p = _printed(st)
+    return [next((float(p[i]) for i in sorted(map(str, x)) if i in p.index), np.nan) for x in ids]
 
 
 # predictors a fit may use, with the sign physics allows: warmer air -> warmer water, higher -> cooler,
@@ -1050,7 +1057,7 @@ def _sites_older(newer):
     tempsites.older. `held`: a newer record (newer: _sites_on(True)) speaks for the same stretch; such a site is read by the
     test only (_older_test). None taken before a dam above it was built, or below one whose year isn't known: that river has
     gone."""
-    import areaclip, shapely, summerair, tempsites, wqprows
+    import areaclip, shapely, siteplace, summerair, tempsites, wqprows
     area = gpd.GeoSeries([box(*v["bbox"]).buffer(3000) for v in REGIONS.values()], crs=CRS)
     bounds, dep, last = area.to_crs(4326).total_bounds, summerair.summer(), tempsites.START_YEAR - 1
     parts = []
@@ -1060,6 +1067,7 @@ def _sites_older(newer):
         res = res[res.date.dt.month.isin([7, 8]) & res.date.dt.year.between(summerair.FIRST, last)]
         res = res.join(st[["MonitoringLocationName", "LatitudeMeasure", "LongitudeMeasure"]], on="MonitoringLocationIdentifier")
         res["key"] = res.LatitudeMeasure.round(3).astype(str) + "," + res.LongitudeMeasure.round(3).astype(str)
+        res["key"] = siteplace.split(res.key, res.MonitoringLocationIdentifier, res.MonitoringLocationName)
         site = res.groupby("key").agg(w=("v", "median"), n=("v", "size"), name=("MonitoringLocationName", "first"), lat=("LatitudeMeasure", "first"),
                                       lon=("LongitudeMeasure", "first"), ids=("MonitoringLocationIdentifier", lambda s_: set(s_)))
         site["yrs"], site["wn"] = tempsites.summers(res.key, res.date, res.v), (res.v - _above_normal(res)).groupby(res.key).median()
@@ -1067,7 +1075,7 @@ def _sites_older(newer):
         day = day.assign(d_=day.date.dt.normalize()).drop_duplicates(["key", "d_"])
         y = tempsites.summers(day.key, day.date, day.v) if len(day) else pd.Series(dtype=object)
         site["daily"] = y[[any(n >= OWN_DAYS for _, n, _ in tempsites.parse_summers(t)) for t in y]].reindex(site.index) if len(y) else None
-        parts.append(site.assign(source="wqp", printed=_printed(st).reindex(site.index)))
+        parts.append(site.assign(source="wqp", printed=_printed_at(site.ids, st)))
     except Exception as e:             # noqa: BLE001 (no answer and no copy: the newer records alone)
         print(f"NOTE: no Water Quality Portal readings before {last + 1} ({e})")
     lg = tempsites.older(bounds)

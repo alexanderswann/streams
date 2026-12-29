@@ -57,6 +57,13 @@ S = gpd.GeoDataFrame([row("CTDEEP-17479", 98), row("DELAWARE RIVER AT CHESTER", 
                       row("Honey Run at mouth", -158, ["21VASWCB-1BHDY001.00"]), row("Honey Run at Rt. 2", -161, ["21VASWCB-1BHDY002.00"])], crs=26918)
 P = sp.place(S, D, V)
 assert P.water.tolist() == ["Thornton Brook", "Delaware River", "Honey Run", "Honey Run", "Honey Run"] and P.drawn.tolist() == [True, False, True, True, True], P
+# two creeks' stations at one spot are two sites, whatever the order they come in; one creek's under two spellings are one
+spot = [("k1", "21VASWCB-1BSTH044.90", "Rt. 658 Bridge"), ("k1", "21VASWCB-1BPNE000.04", "Rt. 658 Bridge"), ("k2", "A-1", "Schuylkill River"), ("k2", "A-2", "Valley Creek (Bottom Site)"),
+        ("k2", "A-3", "Bottom Site"), ("k3", "G-1", "Soquee River at State Road 197"), ("k3", "U-1", "SOQUE RIVER AT GA 197, NEAR CLARKSVILLE, GA"), ("k4", "W-1", "Fall Creek   Above Snake Confluence"),
+        ("k4", "W-2", "MRW0143 - Fall Creek   Above Snake Confluence"), ("k5", "N-1", "Lower Middle Prong Little River"), ("k5", "N-2", "Lower West Prong Little River"), ("k2", "A-2", "Valley Creek (Bottom Site)")]
+want = ["k1|2", "k1", "k2", "k2|2", "k2", "k3", "k3", "k4", "k4", "k5", "k5|2", "k2|2"]
+for o_ in (range(len(spot)), range(len(spot))[::-1]):
+    assert sp.split(*zip(*[spot[i] for i in o_])) == [want[i] for i in o_], sp.split(*zip(*[spot[i] for i in o_]))
 # a wide river's stations stand far from its line, their names said less fully or cut short
 wbs = "West Branch Susquehanna River"
 for name_, water_, want_ in (("WB_SUSQ_61", wbs, "own"), ("WB Sus River Williamsport Dam Transect 3", wbs, "own"), ("Mill Creek at Rt 3", "North Fork Mill Creek", "like"), ("Cat Creek", "Catawba Creek", ""),
