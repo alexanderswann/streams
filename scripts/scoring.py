@@ -120,7 +120,7 @@ fish_score (0-100) = 100 x water x (0.30 size + 0.30 thermal + 0.15 gradient + 0
              temperature or low oxygen (EPA ATTAINS) is a popup label only
   barrier    a natural barrier downstream that fish can't pass, a waterfall or cascade (11g_barriers.py): x BARRIER_NATIVE
              (1.2) where a survey, a sighting or a DNA test found a trout native to the map's states above it, on the reach's
-             own creek (the user, 2026-12-28: "yes to all"; stocking lists don't count). Dams never count: trout live above and
+             own creek (the user, 2026-12-28: "yes to all"; stocking lists don't count, and on a stocked creek a survey alone does). Dams never count: trout live above and
              between them (the user). Above a waterfall with no trout on record up there: x BARRIER_EMPTY (0.5) only with
              BARRIER_EMPTY_ON, which is off until the user decides. Where that rule and "none found" would both
              mark a reach down, the lower of the two counts, never both (one_lowering)
@@ -603,12 +603,14 @@ def native_found(s, states=None):
 
 
 def barrier_factor(s, states=None):
-    """BARRIER_NATIVE where native trout were found above a natural barrier fish can't pass, BARRIER_EMPTY above one with no trout on
+    """BARRIER_NATIVE where native trout were found above a natural barrier fish can't pass (on a stocked creek by a survey: a rainbow someone
+    saw in Burney Creek, stocked with rainbows, may be a hatchery's), BARRIER_EMPTY above one with no trout on
     record up there (only with BARRIER_EMPTY_ON), 1 elsewhere. Trout found or designated on the reach itself are never marked down."""
     if "nat_c" not in s:
         return np.ones(len(s))
     empty = num(s, "n_norec").eq(1) & ~(trout_signs(s)[0] | s.trout_water.notna()) & BARRIER_EMPTY_ON
-    raised = num(s, "nat_c").eq(1) & num(s, "nat_found").eq(1) & native_found(s, states)
+    fed = num(s, "trout_stocked").notna() | (s["stock_prog"].notna() if "stock_prog" in s else False)
+    raised = num(s, "nat_c").eq(1) & num(s, "nat_found").eq(1) & native_found(s, states) & ~(fed & num(s, "trout_survey").isna())
     return np.where(raised, BARRIER_NATIVE, np.where(empty, BARRIER_EMPTY, 1.0))
 
 

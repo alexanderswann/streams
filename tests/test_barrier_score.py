@@ -30,6 +30,10 @@ def test_native():
              nat_c=[1, 1, 0, 1, 1, 1, 1], nat_found=[1, 1, 0, 1, 1, 0, 1], trout_found=[2020, 2020, 2020, 2012, 2019, N, 2012], trout_absent=[N, N, N, N, N, N, 2020])
     assert list(scoring.barrier_factor(s, ("VA",))) == [1.2, 1, 1, 1.2, 1, 1, 1]
     assert list(scoring.barrier_factor(s, ("CA",))) == [1, 1, 1, 1, 1.2, 1, 1]
+    # on a stocked creek a sighting may be a hatchery fish: a survey's find alone counts
+    f = rows(spp_found=["rainbow 2024"] * 4, nat_c=[1] * 4, nat_found=[1] * 4, trout_found=[2024] * 4)
+    f["trout_stocked"], f["stock_prog"], f["trout_survey"] = [N, 2026, N, 2026], [None, None, "CA:plan", None], [N, N, N, 2023]
+    assert list(scoring.barrier_factor(f, ("CA",))) == [1.2, 1, 1, 1.2]
     r = rows(spp_found=["rainbow 2019", "rainbow 2019, rbd"], nat_c=[1, 1], nat_found=[1, 1], trout_found=[2019, 2019])
     assert list(scoring.barrier_factor(r, ("ID",))) == [1, 1.2]           # Idaho's rainbows: the redband alone
 
