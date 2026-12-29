@@ -7,3 +7,11 @@ one less stocking, (H) Heritage Day, ** fee-fishing section). Read from
 https://dwr.virginia.gov/wp-content/uploads/media/catchable-trout-stocking-plan.pdf (2026 Freshwater Fishing &
 Boating guide, 2 pages) on 2026-12-10 by troutdata._va_plan_rows. Public agency data, no licence stated; credited in
 credits.py (va_dwr). troutdata._va_more reads the live PDF first and falls back to this file only when it can't.
+
+# DWR's fingerling waters named in its Stocked Trout Management Plan (seed)
+
+fingerling_waters_2026.csv: the three permit streams the Virginia Stocked Trout Management Plan (2026-2031), page 12, names as
+receiving fingerling trout (https://dwr.virginia.gov/wp-content/uploads/media/Virginia-Stocked-Trout-Management-Plan.pdf, read
+2026-12-29). The plan has no table of waters: its page 9 is a map of points, and its other fingerling waters are on a map alone.
+DWR's reaches layer names more of them in its notes ("Fingerlings stocked once a year in spring"). Read by troutdata._va: a
+special regulation alone does not say a reach is stocked.
