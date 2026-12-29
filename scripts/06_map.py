@@ -408,6 +408,7 @@ s_ll = cardflow.on_cards(s_ll, _gsite, MAP_OUT, has("tnc_flows"))
 # the words for the place measured on the stretch. The class and the score go on reading dry_cfs
 import handflow
 s_ll = handflow.on_cards(s_ll, f"{SHARED}/flow")
+import measuredwords as measured      # whether a card's flow, water temperature and fish were measured on the creek or estimated, in one set of words
 _sp_end = shapely.get_point(gpd.GeoSeries(s_ll.geometry.values, crs=4326).to_crs(EPSG).values, -1)
 _sp_xy = [pd.to_numeric(s_ll[c_], errors="coerce").to_numpy(float) if c_ in s_ll else np.full(len(s_ll), np.nan)
           for c_ in ("own_x", "own_y")]
@@ -954,17 +955,26 @@ def card_flow(r):
 
 
 def low_line(r):
-    """The low flow a card shows where handflow.py has better than the model's figure, or a measurement to tell: says
-    whether it is measured or estimated. "" elsewhere (the model's figure stands in its own words)."""
+    """The low flow a card shows where handflow.py has better than the model's figure, or a measurement to tell. "" elsewhere
+    (the model's figure stands in its own words). The row's first words say whether it was measured (measured.py)."""
     note, how = getattr(r, "low_note", None), getattr(r, "low_from", None)
     note, how = (x if isinstance(x, str) else "" for x in (note, how))
     if isinstance(r.flow_from, str) or not (note or how) or pd.isna(r.low_cfs):
         return ""
     figs = f"low flow about {cfs(r.low_cfs)} cfs in a typical July–October, {cfs(r.low_cfs_dry)} cfs in a drought year"
-    if how in ("gauge", "hand", "short") and note:
+    if how in measured.GAUGED and note:
         return f"{figs}: {note}"
-    return (f"{figs} (estimated" + (", and corrected by flows USGS measured on creeks around here" if how == "map" else "")
-            + ")" + (f"; {note}" if note else ""))
+    # (a place measured too little to go by alone: the figure is the model's, which the row's first words don't say then)
+    return figs + (f", by the flow model{' and flows USGS measured on creeks around here' if how == 'map' else ''}; {note}" if note else "")
+
+
+def flow_row(r):
+    """The card's flow row: first whether it was measured here or estimated (measured.py), then low_line(), the figure with
+    what was measured, then the rest of summer_flow()."""
+    said, low = summer_flow(r), low_line(r)
+    if low and said.endswith(f" · {low}"):
+        said = f"{low} · {said[:-len(low) - 3]}"
+    return " · ".join(x for x in (measured.flow_words(r, FLOW_DRIES, gauge_words) if said else "", said) if x)
 
 
 def summer_flow(r):
@@ -1122,14 +1132,14 @@ HOT = (tev[tev.trout.astype(bool) & ~tev.lake.astype(bool)].air_aug.max()
        if tev is not None and "air_aug" in tev else np.nan)
 
 
-def warm_line(w, k, tail=None):
+def warm_line(w, k, tail=None, how=None):
     """The warm-water gate (scoring.warm_factor), for the popup's Heat row. tail: a tailwater's own measured water."""
     if not (pd.notna(k) and k < 1):
         return ""
     if pd.notna(tail):
         return (f"warm water: the river measures about {degf(tail)} in summer below the dam, and no trout survey or wild "
                 f"brook trout water here · fish score × {k:g}")
-    return (f"warm water: summer water about {degf(w)} ({WT_HOW}), and no tailwater, trout survey or wild brook trout "
+    return (f"warm water: summer water about {degf(w)} ({how or WT_HOW}), and no tailwater, trout survey or wild brook trout "
             f"water here · fish score × {k:g}")
 
 
@@ -1618,6 +1628,12 @@ PROFILES = creekprofiles.ProfileLines(pd.concat(_nhd, ignore_index=True) if _nhd
 # as profiles.html opens and shows them: a named reach links where the profile its link opens passes within link_m of
 # its line (more on a braided river's arms, through reaches of its name), an unnamed one where its creek's profile
 # passes within link_m of its point or of both its ends.
+# how each reach's summer water temperature is known: a thermometer on the reach (watertemp.measured_on()'s meas_*; else a site
+# on the creek's line that the map's fit was made on), or the map's estimate
+if "meas_c" not in s_show:
+    s_show["temp_site"] = measured.thermometers(s_show, pd.read_csv(watertemp.NEAR) if os.path.exists(watertemp.NEAR)
+                                                and "near" in _wt else None)
+wt_how = lambda r: measured.temperature_words(r, WT_HOW, degf, mi, globals().get("WT_FOR", ""))
 _mid_m = gpd.GeoSeries(gpd.points_from_xy(mid_ll.x.round(5), mid_ll.y.round(5)), crs=4326).to_crs(EPSG).values
 _line_m = gpd.GeoSeries(s_show.geometry.values, crs=4326).to_crs(EPSG).values
 _km2 = s_show.area_full_km2.fillna(s_show.area_km2).astype(float).values
@@ -1631,6 +1647,7 @@ un_prof = pd.Series(_pu, index=s_show.index, dtype=object)
 print(f"unnamed creeks' profiles: {len(PROFILES.unnamed):,}; reaches no source names linking one: {un_prof.notna().sum():,} "
       f"of {int((~_nm).sum()):,}")
 TAIL_C = (pd.to_numeric(s_show["tail_c"], errors="coerce") if "tail_c" in s_show else pd.Series(np.nan, index=s_show.index)).to_numpy(float)
+wt_how_all = [wt_how(r) for r in s_show.itertuples()]
 props = pd.DataFrame({
     "n": [f"{n_} (side channel)" if (sd_ or lk_) and isinstance(n_, str) else n_ if isinstance(n_, str) else None
           for n_, sd_, lk_ in zip(s_show["name"].values, _side, _lk)],
@@ -1638,7 +1655,7 @@ props = pd.DataFrame({
     "c": [fcol.get((d, f), dcol.get(d, MINOR_COL)) for d, f in zip(s_show.drainage, s_show.fork)],
     "fs": s_show.fish_score.round(0).astype(int),
     "fl": [f"summer: {c}" if isinstance(c, str) and c != "no data" else f"NHD {f}" for c, f in zip(s_show.water_class, s_show.flow)],
-    "dq": [side_text(r, sd_, lk_) + summer_flow(r) + green_note(r) for r, sd_, lk_ in zip(s_show.itertuples(), _side, _lk)],
+    "dq": [side_text(r, sd_, lk_) + flow_row(r) + green_note(r) for r, sd_, lk_ in zip(s_show.itertuples(), _side, _lk)],
     # drainage (km2, to 0.01 so the popups' square miles keep two places) and elevation (m): the pages show them in
     # square miles and feet
     "a": s_show.area_full_km2.fillna(s_show.area_km2).astype(float).round(2), "el": [nz(v) for v in s_show.elev_m], "gr": s_show.gradient_pct.astype(float).round(1),
@@ -1653,31 +1670,34 @@ props = pd.DataFrame({
                 f"tree canopy {cv:.0f}%" if pd.notna(cv) else "",
                 f"slope faces {'north' if n > 0.04 else 'south' if n < -0.04 else 'east/west or mixed'}" if pd.notna(n) else "",
                 f"August air averages {degf(a)}" if pd.notna(a) else "",
-                f"summer water about {degf(w)} ({WT_HOW})"
+                f"summer water about {degf(w)} ({how})"
                 + (f"; {degf_diff(-CARB_C * cw)} cooler for the limestone in its watershed"   # watertemp.py's credit
                    if CARB_C and pd.notna(cw) and cw >= DRAINS_MIN and -CARB_C * cw >= 0.3 else "")
                 + (f"; about {degf(wo)} over its first {ft(round(om * FT_PER_M / 50) * 50 / FT_PER_M)}, just below a lake"
                    if pd.notna(wo) and pd.notna(om) else "")      # scoring.py's water_outlet: the reach is scored as a whole
+                + (f"; no warm-water mark: {why}" if isinstance(why, str) else "")                  # (scoring.no_mark)
                 if pd.notna(w) and not isinstance(tw, str) else "",
                 tail_line(tw, tc) if isinstance(tw, str) else "")
                        if x)
-            for h, p, n, cv, a, w, tw, wo, om, cw, tc in zip(s_show.sun_hours, s_show.shade_pct, s_show.northness, pd.to_numeric(s_show.canopy_pct),
+            for h, p, n, cv, a, w, tw, wo, om, cw, tc, how, why in zip(s_show.sun_hours, s_show.shade_pct, s_show.northness, pd.to_numeric(s_show.canopy_pct),
                                                      pd.to_numeric(s_show.air_aug), pd.to_numeric(s_show.water_aug), s_show.tailwater,
                                                      pd.to_numeric(s_show.water_outlet), pd.to_numeric(s_show.outlet_m),
-                                                     pd.to_numeric(s_show.carb_ws), TAIL_C)],
-    "ht": [" · ".join(x for x in (heat_line(a, f), warm_line(w, k, tc)) if x)
-           for a, f, w, k, tc in zip(pd.to_numeric(s_show.air_aug), s_show.heat_factor, pd.to_numeric(s_show.water_aug),
-                                     s_show["warm_factor"] if "warm_factor" in s_show else [1.0] * len(s_show), TAIL_C)],
+                                                     pd.to_numeric(s_show.carb_ws), TAIL_C, wt_how_all,
+                                                     s_show["mark_why"] if "mark_why" in s_show else [None] * len(s_show))],
+    "ht": [" · ".join(x for x in (heat_line(a, f), warm_line(w, k, tc, how)) if x)
+           for a, f, w, k, tc, how in zip(pd.to_numeric(s_show.air_aug), s_show.heat_factor, pd.to_numeric(s_show.water_aug),
+                                          s_show["warm_factor"] if "warm_factor" in s_show else [1.0] * len(s_show), TAIL_C, wt_how_all)],
     "burn": [" · ".join(x for x in (
                  f"{f} fire {y:.0f}" + (f" ({sev_label(sv, ss)})" if pd.notna(sv) else "") if pd.notna(y) else "",
                  f"⚠ debris-flow hazard {dfl}" if isinstance(dfl, str) else "") if x)
              for f, y, sv, ss, dfl in zip(s_show.burn_fire, s_show.burn_year, pd.to_numeric(s_show.burn_sev),
                                           s_show["burn_sev_src"] if "burn_sev_src" in s_show else [None] * len(s_show),
                                           s_show.debris_flow)],
-    # the brook trout designation the size term reads (scoring.brook_water), where another designation is the label
-    "tr": [" · ".join(x for x in (t if isinstance(t, str) else "", b if isinstance(b, str) and b != t else "",
+    # the brook trout designation the size term reads (scoring.brook_water), where another designation is the label; before it
+    # whether a fish survey stood on the creek (measuredwords.py)
+    "tr": [" · ".join(x for x in (first, t if isinstance(t, str) else "", b if isinstance(b, str) and b != t else "",
                                   e if isinstance(e, str) else "") if x)
-           for t, b, e in zip(s_show.trout_water, s_show.brook_water, s_show.trout_ev)],
+           for first, t, b, e in zip(map(measured.fish_words, s_show.itertuples()), s_show.trout_water, s_show.brook_water, s_show.trout_ev)],
     # the state water class that is no trout designation (11_context.py's state_class; no score reads it)
     "uc": [c if isinstance(c, str) and c else None for c in s_show.state_class],
     "flags": [" · ".join(x for x in (f"⚠ {wrl}" if isinstance(wrl, str) else "",
@@ -1721,6 +1741,17 @@ props = pd.DataFrame({
     "so": [t if isinstance(t, str) else None for t in s_show["soil_text"]],      # 11g_soils.py
     "pu": un_prof})                               # an unnamed creek's profile (above)
 props["_lk"] = s_show.lk_.values
+# the few words beside the card's folded sections Water and Trout (map_shell.js), where they are not what most cards say
+_known = pd.DataFrame({"hw": [measured.label(measured.flow(r) if summer_flow(r) else "", measured.temperature(r)) for r in s_show.itertuples()],
+                       "hf": [measured.fish_label(r) for r in s_show.itertuples()]}, index=props.index)
+LBL["known"] = measured.COMMON
+for c_ in _known:
+    props[c_] = _known[c_].astype(object).where(_known[c_].ne(measured.COMMON[c_]), None)
+    print(f"cards say of the {'water' if c_ == 'hw' else 'fish'}: " + "; ".join(f"{k_ or 'nothing'} {n_:,}" for k_, n_ in
+          _known[c_].str.replace(r" \d{4}$", "", regex=True).value_counts().items()))
+_miss = s_show.trout_ev[[measured.fish_missed(r) for r in s_show.itertuples()]]
+if len(_miss):
+    print(f"WARNING: {len(_miss)} cards say no fish survey beside a record of one, a kind measured.fish() doesn't know: {_miss.iloc[0][:200]}")
 # A reach with a USGS gauge on its creek (05b_flow.py's gauge_site: the nearest gauge on its own creek's line within 4
 # km, of about its drainage), where that gauge is on this map's gauges layer, carries its site: the trout calendar's
 # "now" shows that gauge's latest reading (map_gauges.js). _gsite: read with the cards' flows, above
@@ -2232,7 +2263,7 @@ X3D = {"streams": json.loads(s_feat.to_json(na="null", drop_id=True)),
        "streams_lake": json.loads(s_feat_lake.to_json(na="null", drop_id=True)), "forks": f_json, "divides": d_json,
        "drains": drains, "home": HOME, "pct": pct_json, "pct_labels": pct_labels, "lbl": LBL}
 for f_ in X3D["streams"]["features"] + X3D["streams_lake"]["features"]:
-    for k_ in ("np", "pu", "q", "qs", "le", "sp", "ssp", "spn", "g", "bk", "dr", "uc", "fr"):   # "np", "pu", "sp", "ssp", "spn", "g", "uc", "fr" only where set, the specs where known (above)
+    for k_ in ("np", "pu", "q", "qs", "le", "sp", "ssp", "spn", "g", "bk", "dr", "uc", "fr", "hw", "hf"):   # "np", "pu", "sp", "ssp", "spn", "g", "uc", "fr" only where set, the specs where known (above)
         if f_["properties"].get(k_) is None:
             f_["properties"].pop(k_, None)
 gj = lambda g: json.loads(g.to_json(na="null", drop_id=True))

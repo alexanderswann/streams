@@ -208,7 +208,10 @@
       for (const l of lineOf(f.geometry)) { g.lines.push(l); g.len += metres(l); }
       if (p.fs > g.hi) { g.hi = p.fs; g.best = p; }
       g.lo = Math.min(g.lo, p.fs);
-      if (val(p.tr)) g.tr.add(val(p.tr));
+      // (without the card's first words, "measured on this creek: ..." or "estimated from ...", measuredwords.py: the line has
+      // room for the records themselves, and none was written for a creek with none)
+      const tr = val(p.tr).replace(/^(?:measured|estimated) [^·]*(?:· |$)/, "");
+      if (tr) g.tr.add(tr);
     }
     const creeks = [...groups.values()].sort((x, y) => y.hi - x.hi || y.len - x.len);
     const osm = [...falls, ...parking].some(f => /OpenStreetMap|\bOSM\b/.test(val(f.properties.src)));

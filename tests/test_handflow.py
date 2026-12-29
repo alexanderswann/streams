@@ -10,7 +10,7 @@ from shapely.geometry import LineString, Point
 os.environ.setdefault("AREA", "ne_ct")
 HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, f"{HERE}/../scripts")
-import handflow as H
+import handflow as H, measuredwords as measured
 from config import CRS
 
 rng = np.random.default_rng(3)
@@ -151,21 +151,22 @@ assert H.words(p(lo=0, hi=0)).endswith(": no flow") and H.words(p(lo=0)).endswit
 assert "most July–October days" in H.words(p(kind="short"))
 S = open(f"{HERE}/../scripts/06_map.py").read()
 page = {"pd": pd, "re": re, "THIS_YEAR": 2026, "FLOW_DRIES": False, "LBL": {"flow": "NHDPlus flow model"},
-        "statehydro": types.SimpleNamespace(label=lambda b: b)}
+        "statehydro": types.SimpleNamespace(label=lambda b: b), "measured": measured}
 for n in ast.parse(S).body:
-    if isinstance(n, ast.FunctionDef) and n.name in {"cfs", "low_line", "model_flow", "summer_flow", "nhd_tag", "flow_who"}:
+    if isinstance(n, ast.FunctionDef) and n.name in {"cfs", "low_line", "model_flow", "summer_flow", "nhd_tag", "flow_who", "flow_row", "gauge_words"}:
         exec(ast.get_source_segment(S, n), page)
 r = dict(water_class="year-round", water_rule=None, model_class="year-round", water_floor=None, flow="perennial", flow_src="model",
          flow_years=1.0, dry_cfs=2.39, dry_cfs_drought=1.4, below_dam=None, below_div=None, div_share=np.nan, water_by_gauge=False,
          gauge_share=np.nan, flow_from=None, low_cfs=0.55, low_cfs_dry=0.32, low_from="hand", low_note=H.words(p()), flow_by=None)
-card = lambda **k: page["summer_flow"](types.SimpleNamespace(**{**r, **k}))
+card = lambda **k: page["flow_row"](types.SimpleNamespace(**{**r, **k}))
 said = card()
 assert "2.4 cfs" not in said and "low flow about 0.55 cfs" in said and "measured by USGS on 8 summer visits" in said, said
-assert said.startswith("year-round") and "kept flowing 100% of summers" in said, said
+assert said.startswith("measured here · low flow about 0.55 cfs") and " · year-round · " in said and "kept flowing 100% of summers" in said, said
 est = card(low_from="map", low_note=None, low_cfs=0.8)
-assert "low flow about 0.80 cfs" in est and "estimated, and corrected by flows USGS measured" in est and "2.4 cfs" not in est, est
+assert "low flow about 0.80 cfs" in est and "2.4 cfs" not in est, est
+assert est.startswith("estimated from rainfall, this area's gauges and flows USGS measured on creeks around here · "), est
 old = card(low_from=None, low_note=None, low_cfs=2.39, low_cfs_dry=1.4)
-assert "low flow about 2.4 cfs" in old and "measured" not in old, old
+assert "low flow about 2.4 cfs" in old and "measured" not in old and old.startswith("estimated from "), old
 assert card(low_from=None, low_note=H.words(p()), low_cfs=2.39).count("low flow about") == 1
 print("the card says measured or estimated, and one low flow only: OK")
 
