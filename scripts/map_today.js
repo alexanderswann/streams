@@ -51,7 +51,7 @@
     X.gi = new Map(X.g.map((g, i) => [g.s, i]));
     if (D.sp) {                      // what we hold on springs (todaylive.springs)
       const c = one(D.cv);
-      X.S = one(D.sp); X.part = D.part; X.cs = D.cs || {}; X.odds = D.odds || []; X.u = D.u; X.slow = D.slow;
+      X.S = one(D.sp); X.part = D.part; X.cs = D.cs || {}; X.rs = D.rs || {}; X.odds = D.odds || []; X.u = D.u; X.slow = D.slow;
       X.cv = i => Array.from(c.subarray(24 * i, 24 * i + 24), v => 31 + 0.6 * v);
       X.g.forEach((g, i) => { g.k = D.gk[i]; g.slow = D.slow[1][i]; });
     }
@@ -193,7 +193,8 @@
   }
 
   // ---- one reach on a day (k days on from today): the calendar's sum with today's flow, water, sun and clearness ----
-  function rate(i, k) {
+  // (as: the sum if its springs were of another kind than we think, for what-if below)
+  function rate(i, k, as) {
     k = k || 0;
     const T = cal(), C = K(), t0 = X.wt[i];
     if (!t0 || !L) return null;
@@ -206,7 +207,7 @@
     let lyr = mine ? (g => usualQ(g, x)[X.D.pc.indexOf(50)] - g.yr)(X.g[X.gi.get(site)]) : lrAt(T, c, X.la[i], x);
     // a spring creek without a gauge: the neighbours' news in part, the last weeks' least (par.spring; not where its own
     // flow was measured as an ordinary creek's: springs there hold the water's temperature only)
-    const kind = X.S ? kindOf(i) : null, damp = kind === "spring" && X.S[i] !== 13 && !mine && !held ? X.P.spring : null, all = r;
+    const kind = X.S ? as || kindOf(i) : null, damp = kind === "spring" && X.S[i] !== 13 && !mine && !held ? X.P.spring : null, all = r;
     if (damp) {
       const [a, b, d] = damp.flow;
       if (src === "near") { r = L.slow ? a * (N.r - N.month) + b * (N.month - N.year) + d * N.year : damp.one * N.r; rise *= a; }
@@ -225,7 +226,7 @@
     const own = site && X.w.find(q => q.s === site), ot = own ? L.S.temp[site] : null;
     // where a thermometer has stood on the creek (or, on a spring creek, by its kind): its own usual year, and its own share
     // of the news (par.heat)
-    const u = X.u && ot == null && !held ? X.u[i] : null, from = u ? ["own", "mile", "kind"][u[1] - 1] : "today", kT = u ? X.P.heat.k[kind][from] / P.near[0] : 1;
+    const u = X.u && ot == null && !held ? X.u[i] : null, from = u ? ["own", "mile", "kind"][u[1] - 1] : "today", kT = u ? (X.P.heat.k[kind][from] || X.P.heat.k[kind].own) / P.near[0] : 1;
     if (u) Tw = Math.max(0.5, (at(X.cv(u[0]), x) - 32) * 5 / 9);
     const airTo = (a, b) => w ? w.air(b) - w.air(a) : 0;
     if (ot != null) { Tw = (ot - 32) * 5 / 9; tsrc = "here"; dT = L.d0 >= 0 ? airTo(L.d0 - 1, j) : 0; }
@@ -255,7 +256,7 @@
     // how sure: the flow's ratio 8 days in 10, the water's warmest (deg F below and above; par.sure, par.heat.sure)
     const Fq = Tw * 9 / 5 + 32, wk = N.z <= -0.674 ? 0 : N.z >= 0.674 ? 2 : 1, hs = kind && !held && ot == null ? X.P.heat.sure[kind + "_" + from] : null;
     const sure = {flow: kind && src === "near" ? X.P.sure[damp || kind !== "spring" ? kind : "ordinary"][wk].map(q => q * 10 ** r) : null, t: hs ? hs[Fq < 58 ? 0 : 1] : null};
-    return {i, kind, damp, from, u, sure, rating: v, day, h, z, pc, r, ratio: 10 ** r, big: 10 ** (r + lyr), rise, src, site, mine, N, w, j, held, tw, brook, T: Tw, usT, tsrc, sT, sQ, low, hi, sL, sun: sf,
+    return {i, k, kind, damp, from, u, sure, rating: v, day, h, z, pc, r, ratio: 10 ** r, big: 10 ** (r + lyr), rise, src, site, mine, N, w, j, held, tw, brook, T: Tw, usT, tsrc, sT, sQ, low, hi, sL, sun: sf,
             ntu, sC, ice, sI, ox, sO, sB, dry, yr, sq: 10 ** (X.la[i] * 0.08 - 2) * 0.386102};
   }
   // the season's flow over the year's typical day, and the ice, as the calendar blends its gauges
@@ -400,7 +401,11 @@
   const degf = c => Math.round(c * 9 / 5 + 32) + " °F", CLS = [[75, "best", "q4"], [55, "good", "q3"], [35, "fair", "q2"], [15, "poor", "q1"], [-1, "bad", "q0"]];
   // water that is dangerous to wade never reads "good" or "best": the word stops at "fair", the number stays
   const wade = R => R.hi < 0.92 || (R.rise > 0.15 && R.pc > 60);
-  const cls = R => CLS.find((k, i) => R.rating >= k[0] && (i > 1 || !wade(R)));
+  // a spring answer that one temperature station gives, or two that disagree: the same day if springs fed it only in part, or fully.
+  // On a day of high water that one label can decide the rating, and hide that the creek is dangerous
+  const whatIf = R => X.rs && X.rs[R.i] && X.rs[R.i][5] && !R.mine && (R.kind === "spring" || R.kind === "partly") ? rate(R.i, R.k, R.kind === "spring" ? "partly" : "spring") : null;
+  const mayBeHigh = R => { if (R.kind !== "spring" || wade(R)) return false; const A = whatIf(R); return !!A && wade(A); };
+  const cls = R => CLS.find((k, i) => R.rating >= k[0] && (i > 1 || !(wade(R) || mayBeHigh(R))));
   const clock = t => new Date(t).toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"});
   const times = r => r >= 10 ? `${Math.round(r)}×` : `${r.toFixed(1)}×`;
   const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -441,6 +446,7 @@
     else if (f >= stop) o.push(`Warm for brook trout: ${near}. Fish early, land them fast, or pick a colder creek.`);
     else if (R.sure.t && f >= stop - m) o.push(`This creek may pass ${stop} °F this afternoon, warm for brook trout. Take its temperature before you fish.`);
     if (wade(R)) o.push(`${R.hi < 0.6 ? "Very high" : "High"} water${R.rise > 0.08 ? " and rising" : ""}: wading is dangerous.`);
+    else if (mayBeHigh(R)) o.push(`The water may be much higher than this: that springs feed this creek rests on ${X.rs[R.i][0] > 1 ? "two stations that disagree" : "one station"}. Look before you wade.`);
     const w = R.w, rn = w ? Math.max(w.r[R.j] || 0, w.r[R.j + 1] || 0) : 0;
     if (rn >= 1) o.push(`About ${rn.toFixed(1)} in of rain ${w.r[R.j] >= 1 ? "today" : "tomorrow"}: creeks can rise fast.`);
     return o;
@@ -480,20 +486,24 @@
     if (!X.S) return "";
     const s = X.S[R.i], pt = X.part[R.i], m = t => `<div>${chip("here", "Measured")} <span class="cdm">${t}</span></div>`, e = t => `<div>${chip("near", "Not measured here")} <span class="cdm">${t}</span></div>`;
     const it = pt ? `the ${pt[1] ? "lower" : "upper"} ${pt[0] >= 40 && pt[0] <= 60 ? "half" : "part"} of this stretch` : "this creek";
-    const T = "By its water temperature: cool in summer, mild in winter.", rest = pt ? " We don't know about the rest." : "";
+    // (what it rests on, where that is little: how many stations, readings and years; and what today would be if they mislead)
+    const b = X.rs[R.i], at1 = b ? ` ${b[0] > 1 ? "Two stations" + (b[5] === 1 ? " that disagree" : "") : "One station"}: ${b[1]} readings, ${b[2]}${b[3] > b[2] ? ` to ${b[3]}` : ""}.` : "", A = whatIf(R);
+    const doubt = A && Math.abs(A.rating - R.rating) >= 20 ? `<div class="cdm">${b[5] > 1 ? "All on this one station" : "Not certain"}: if springs feed it ${R.kind === "spring" ? "only in part" : "fully"}, today would be ${Math.round(A.rating)}, not ${Math.round(R.rating)}.</div>` : "";
+    const T = "By its water temperature: cool in summer, mild in winter." + at1, rest = pt ? " We don't know about the rest." : "";
+    const often = v => [[50, "half the time"], [60, "6 times in 10"], [67, "2 times in 3"], [70, "7 times in 10"], [75, "3 times in 4"], [80, "4 times in 5"], [90, "9 times in 10"]].reduce((p, q) => Math.abs(q[0] - v) < Math.abs(p[0] - v) ? q : p)[1];
     const odd = v => v ? ` Of 100 such creeks measured here, ${v} ${v > 1 ? "were" : "was"} steady all the same, as spring creeks are.` : "";
     // (a fact beside the answer, not a part of it: springs near a creek don't always feed it much)
     const c = X.cs[R.i], cold = c ? m(`A ${c[0] <= 57 ? "cold " : ""}spring, ${c[0]} °F, rises ${c[1] ? (c[1] / 10).toFixed(1) + " mi upstream" : "beside this stretch"}.`) : "";
     return ({4: `<b>Springs feed ${it}.</b>${rest}` + m(T), 5: `<b>Springs feed ${it}.</b>${rest}` + m("By its flow: it holds up when other creeks drop."), 13: `<b>Springs feed ${it}</b> and hold its temperature steady; its flow rises and falls like an ordinary creek's.` + m("By its water temperature and its flow."),
-      6: `Springs likely feed ${it}.` + e("Measured further along the same creek."), 7: `<b>Springs feed part of its water.</b>` + m("By its water temperature or its flow."),
+      6: `Springs likely feed ${it}.` + e(b && b[4] ? `Measured ${(b[4] / 10).toFixed(1)} mi along the same creek.${at1}` : "Measured further along the same creek."), 7: `<b>Springs feed part of its water.</b>` + m(b ? "By its water temperature." + at1 : "By its water temperature or its flow."),
       8: `An ordinary creek here, not spring-fed.` + m("By its water temperature: it follows the air."), 9: `An ordinary creek here, not spring-fed.` + m("By its flow: it drops like other creeks."),
       10: `Counted as an ordinary creek.` + e("Measured further along the same creek: not spring-fed there."), 11: `Counted as an ordinary creek.` + e("No limestone near." + odd(X.odds[0])),
       12: `Counted as an ordinary creek.` + e("Limestone is near, but this creek is unlike the measured spring creeks." + odd(X.odds[1])),
       14: `<b>Its water holds steadier than most creeks' here</b>: cooler in summer, milder in winter. We don't know why.` + m("By its water temperature. No rock known for springs is near."),
-      15: pt ? `<b>Springs feed ${it}</b>, and likely at least part of the rest.` + m(T) : `Springs likely feed at least part of its water.` + e("From the rock, the springs and the flows around." + (X.odds[2] ? ` Of 100 such creeks measured here, ${X.odds[2]} turned out so.` : "")),
+      15: pt ? `<b>Springs feed ${it}</b>, and likely at least part of the rest.` + m(T) : `Springs likely feed at least part of its water.` + `<div>${chip("near", "Estimated")} <span class="cdm">${X.odds[2] ? `Right about ${often(X.odds[2])}.` : "From the rock, the springs and the flows around."}</span></div>`,
       1: `<b>We don't know if springs feed this creek.</b> <span class="cdm">We hold no reading, and the rock doesn't settle it. Counted as an ordinary creek, with a wider range.</span>`,
       2: `<b>We don't know if springs feed this creek.</b> <span class="cdm">Water measured on it holds steady, but no rock known for springs is near.</span>`,
-      3: `<b>We don't know if springs feed this creek.</b> <span class="cdm">Below a dam steady water proves nothing.</span>`}[s] || "") + (s >= 7 && s < 13 && pt ? ` <span class="cdm">Springs feed ${it}.</span>` : "") + cold;
+      3: `<b>We don't know if springs feed this creek.</b> <span class="cdm">Below a dam steady water proves nothing.</span>`}[s] || "") + (s >= 7 && s < 13 && pt ? ` <span class="cdm">Springs feed ${it}.</span>` : "") + doubt + cold;
   }
   // tomorrow and the weekend (the next Saturday and Sunday within the forecast)
   function days() {

@@ -190,6 +190,10 @@ def springs(path, curves, feats, map_out, G):
     # a cold spring somebody measured, beside the stretch (0) or up to a mile upstream: deg F, tenths of a mile
     cs = {i: [int(d.cold_spring_f[z]), int(round(10 * d.cold_spring_mi[z]))] for i, z in enumerate(sid)
           if z in d.index and d.cold_spring_f[z] == d.cold_spring_f[z]} if "cold_spring_f" in d else {}
+    # what a spring answer rests on where that is one temperature station or two: stations, days read, the years, tenths of a mile,
+    # and 1 where they leave a doubt (one station, near the cut-off or far off; two that disagree), 2 where one well read station says spring-fed
+    rs = {i: [int(d.rests_n[z]), int(d.rests_days[z]), int(d.rests_from[z]), int(d.rests_to[z]), int(round(10 * d.rests_mi[z])), int(d.rests_doubt[z])]
+          for i, z in enumerate(sid) if z in d.index and d.rests_n[z] <= 2 and code[z] in (C["spring_temp"], C["spring_likely"], C["partly"])} if "rests_n" in d else {}
     # of 100 measured creeks like it, how many were steady though called ordinary by their rock alone (no spring rock;
     # limestone), and how many of those said to be fed at least in part were
     odds = [int(m[0]) if len(m) else 0 for m in (why[a == w].str.extract(rf"^{k}.* (\d+) in 100", expand=False).dropna().values
@@ -204,7 +208,7 @@ def springs(path, curves, feats, map_out, G):
         kinds += K.get(int(s[near[np.argmin(m[near])]]), "o") if len(near) else "u"
     print(f"springs ({os.path.basename(path)}): {int(known.sum()):,} of {len(feats):,} reaches; {(d.spring_measured + d.spring_likely).sum():.1f} mi spring-fed; "
           f"a thermometer's own year on {len(u):,} reaches; gauges on spring creeks {kinds.count('s')}, partly {kinds.count('p')}, ordinary {kinds.count('o')}, not known {kinds.count('u')}")
-    return dict(sp="".join(E(v) for v in s), part=part, cs=cs, odds=odds, cv="".join(E((v - 31) / 0.6) for c in cv["curves"] for v in c), u=u, gk=kinds)       # (cv: 24 characters a curve)
+    return dict(sp="".join(E(v) for v in s), part=part, cs=cs, rs=rs, odds=odds, cv="".join(E((v - 31) / 0.6) for c in cv["curves"] for v in c), u=u, gk=kinds)       # (cv: 24 characters a curve)
 
 
 def write(map_out, shared, temp_file, out=None):
