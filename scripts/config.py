@@ -43,7 +43,7 @@ STREAM_KM2 = 0.25             # channel initiation (2,500 cells at 10 m): 03b_st
 #   nc_trout, tn_trout   North Carolina WRC's mountain trout waters; Tennessee WRA's stocking sites and fish samples
 #   grsm_trout, ebci_trout   Great Smoky Mountains NP's trout distribution; the Cherokee tribal fishing zones
 #   grsm_falls   Great Smoky Mountains NP's waterfalls layer (02f_known_falls.py)
-#   tu_brook_trout   Trout Unlimited / EBTJV wild brook trout patches, Connecticut to Georgia (troutdata.py)
+#   tu_brook_trout   EBTJV's brook trout patches of 2024 and Trout Unlimited's of the edition before, Maine to Georgia (troutdata.py, brookpatches.py)
 #   grte_roads, teton_county, gdot_511, ne_compass, vdot_511, blri_roads, id_511   current road closures (07_road_closures.py)
 #   ncdot_tims, tdot_smartway, grsm_roads, cherokee_nf   the same for North Carolina DOT, Tennessee DOT, Great Smoky
 #              Mountains National Park and the Cherokee National Forest (07_road_closures.py)
