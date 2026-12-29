@@ -33,7 +33,7 @@
 // the choice is "Species". In the link: "&trout=chinook" as for the trout.
 // The mean annual flow (the user, 2026-11-25, after the r/bluelining thread whose anglers like 3-15 cfs blue lines): a
 // second two-thumb slider like the drainage's, in cfs (any, 0.5, 1, 3, 5, 10, 15, 25, 50, 100, any), on the flow the
-// popups' specs line shows ("q", map_specs.js / streamspecs.py). A stream with no flow estimate can't be placed, so it
+// popups' specs line shows ("q", map_specs.js / streamspecs.py). A stream with no flow figure can't be placed, so it
 // leaves the map while a flow limit is set, and the slider says so. In the link: "&cfs=3-15" ("&cfs=3", "&cfs=0-15").
 // Shown only where the reaches carry q.
 // Which score (the user, 2026-12-01: "Second score + toggle"): the fish-score key's Wild / Stocked / Best of the two
@@ -130,7 +130,7 @@ window.streamFilter = (function () {
   const minKm2 = t => t ? (t - (t <= 1 ? 0.005 : 0.05)) * KM2 : 0;
   const maxKm2 = t => (t + (t < 1 ? 0.005 : t < 100 ? 0.05 : 0.5)) * KM2;
   // the flow: the popups show it as 06_map.py rounds it (whole cfs from 10, tenths from 1, hundredths under 1), so the
-  // reach's q is compared as it is; one with no flow estimate passes no flow limit
+  // reach's q is compared as it is; one with no flow figure passes no flow limit
   const hasQ = p => p.q !== undefined && p.q !== null;
   const pass = p => (!st.fish || (scoreOf(p) !== null && scoreOf(p) >= st.fish)) && (!st.sqmi || (p.a || 0) >= minKm2(st.sqmi)) &&
                     (!st.sqmax || (p.a || 0) < maxKm2(st.sqmax)) &&
@@ -321,7 +321,7 @@ window.streamFilter = (function () {
         i => i ? i : "any")}</div></div>` +
       range("sqmi") +
       // the mean annual flow, where the reaches carry it
-      (hasFlow ? range("cfs", `<div class="sfq" hidden>Streams with no flow estimate are left out</div>`) : "") +
+      (hasFlow ? range("cfs", `<div class="sfq" hidden>Streams with no flow figure are left out</div>`) : "") +
       // the species: "Any", then a row per group (Trout, Char, Salmon, Grayling, whitefish) with a button for each
       // species this map's streams or lakes have, and "recorded only" while one is chosen
       (have.length ? `<div class="sfr" data-k="sp">${head("Species")}<div class="sfc" role="group" ` +

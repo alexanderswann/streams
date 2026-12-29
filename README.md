@@ -355,7 +355,7 @@ its words, with the imperial figure in brackets after each metric one (`units.im
 | `map3d_data.js` | The layers both maps draw (streams, drainage fills and divides, the long trail, trails, roads, parking and their labels), which the tiles are made from and the audits read; not on the website (`export_data.json` there, above) |
 | `stream_map_3d.html` | The same map in 3D (tilt, rotate, real terrain). It runs `map3d_data.js` and `map3d_layers.js` (the layers only it draws; inside the page until 2026-11-25); keep it next to them. Needs internet for the terrain tiles, unless saved for offline use |
 | `map3d_layers.js` | The layers only the 3D map draws (lakes, falls, drops, context layers ...) |
-| `stream_reaches_ranked.csv` | Every reach of every range, ranked by fish score: the DEM stream links draining 1 km² or more with the water carried to them, or 0.25 km² where NHD maps the creek perennial or names it, and those creeks on up from where NHD's line starts (step 3), cut at lake shores and 200 m below lakes (step 5), with the final score and its terms |
+| `stream_reaches_ranked.csv` | Every reach of every range, ranked by fish score: the DEM stream links draining 1 km² or more with the water carried to them, or 0.25 km² where NHD maps the creek perennial or names it, and those creeks on up from where NHD's line starts (step 3), cut at lake shores and 200 m below lakes (step 5), with the final score and its terms. `low_cfs`, `low_cfs_dry` and `q_ann_cfs` are the flows the cards show, `flow_from` and `mean_from` where they are from; `dry_cfs` is the score's input, on the California maps the ground below a dam alone (`cardflow.py`) |
 | `waterfall_candidates.csv` | All detected drops with status, height, run, slope above/below, plunge-pool coordinates |
 | `waterfall_candidates.gpx` | The unmapped waterfall-like steps, cascades and short falls and the drops at mapped waterfalls, each with its pool. Import into Gaia, CalTopo or onX |
 | `road_closures.csv` / `.gpkg` | Current closures on mountain roads (step 07), routed along the roads; whether the approach times count them (`in_season`, `times`) and the access-line note of those they don't (`note`). `road_closures.json`: when the feeds were read |
@@ -706,21 +706,34 @@ West Virginia DNR's). Road and trail downloads are cached for a week (`REFRESH=1
   the access line, any full road closure within 3 km, and links to satellite imagery and the creek's profile.
 
 - **Stream specs and similar streams** (the user, 2026-11-25, after an r/bluelining thread on an ArcGIS map of NHDPlus
-  High Resolution's flowlines). The popup's first row, in its head above the fish score: "about 10 cfs mean, 1.1 ft/s ·
-  slope 2.4% · order 3 · 5.7 sq mi · lower end 1,532 ft". The mean annual flow is NHDPlus V2's gauge-adjusted mean
-  (EROM's QE_MA, 1971-2000) of the line `05b_flow.py` matched the reach to, scaled to the reach's drainage as 05b scales
-  that line's summer flows (`streamspecs.py`; every area, LA too). At 479 USGS gauges it comes to the gauge's own
-  1971-2000 mean (median ratio 1.00, 88% within 25%) and to 1.07 of its whole record. The velocity is at that flow, by
-  NHDPlus's own formula (Jobson 1996) from the reach's flow, drainage and slope (`map_specs.js`; the Firehole example of
-  the thread, 55 cfs, 33 sq mi, 2.64%, gives its 1.49 ft/s); none in a lake, and "under" on a reach the DEM reads flat.
-  The lower end is the DEM at the reach's lowest cell, where its gradient is measured to. A reach with no flow estimate
-  shows none. "Similar streams ›" after the specs dims the map's streams unlike this one and lays a yellow glow under
-  those like it: mean annual flow within x/÷ 2 (drainage where either has no flow estimate), slope within x/÷ 1.5 (at
-  least ±0.3 points) and the lower end within ±750 ft; each band a switch in a note by the layer panel, "order" (the same
-  order) off at first, "wider" x/÷ 3, x/÷ 2 (±0.5) and ±1,500 ft. Among the streams the filters keep; it rides the 2D/3D
-  link as `&like=`. The one-file phone map shows the specs only. The stream filters (`map_filter.js`) have a mean-flow
-  slider in cfs beside the drainage one (the user, 2026-11-25): any, 0.5, 1, 3, 5, 10, 15, 25, 50, 100, any, on the flow
-  the specs line shows; a stream with no flow estimate leaves the map while a flow limit is set; `&cfs=3-15` in the link.
+  High Resolution's flowlines). The popup's first row, in its head above the fish score: "about 10 cfs mean, 1.1 ft/s
+  · slope 2.4% · order 3 · 5.7 sq mi · lower end 1,532 ft". The mean annual flow is NHDPlus V2's gauge-adjusted mean
+  (EROM's QE_MA, 1971-2000) of the line `05b_flow.py` matched the reach to, scaled to the reach's drainage as 05b
+  scales that line's summer flows (`streamspecs.py`; every area, LA too). At 479 USGS gauges it comes to the gauge's
+  own 1971-2000 mean (median ratio 1.00, 88% within 25%) and to 1.07 of its whole record. The velocity is at that
+  flow, by NHDPlus's own formula (Jobson 1996) from the reach's flow, drainage and slope (`map_specs.js`; the Firehole
+  example of the thread, 55 cfs, 33 sq mi, 2.64%, gives its 1.49 ft/s); none in a lake, and "under" on a reach the DEM
+  reads flat. The lower end is the DEM at the reach's lowest cell, where its gradient is measured to. A reach with no
+  flow estimate shows none. On the California maps the flow below a dam is a gauge's own ("2,320 cfs mean (gauge)") or
+  none ("flow set by a dam upstream"; the card's flow below dams, below). "Similar streams ›" after the specs dims the
+  map's streams unlike this one and lays a yellow glow under those like it: mean annual flow within x/÷ 2 (drainage
+  where either has no flow figure), slope within x/÷ 1.5 (at least ±0.3 points) and the lower end within ±750 ft; each
+  band a switch in a note by the layer panel, "order" (the same order) off at first, "wider" x/÷ 3, x/÷ 2 (±0.5) and
+  ±1,500 ft. Among the streams the filters keep; it rides the 2D/3D link as `&like=`. The one-file phone map shows the
+  specs only. The stream filters (`map_filter.js`) have a mean-flow slider in cfs beside the drainage one (the user,
+  2026-11-25): any, 0.5, 1, 3, 5, 10, 15, 25, 50, 100, any, on the flow the specs line shows; a stream with no flow
+  figure leaves the map while a flow limit is set; `&cfs=3-15` in the link.
+
+- **The card's flow below dams** (`cardflow.py`, 2026-12-29; the California maps, whose model is for natural flow).
+  `05b_flow.py` leaves the water from above a lake or dam out of a reach with half its drainage there, so its figures
+  are those of the ground below the dam: right for the score, which keeps them, and no figure for a card (the Yuba below
+  Englebright Dam read 1.3 cfs where its gauge measures 850). The card shows, best first: the flow measured by the gauge
+  on the reach's own creek, with its years, where no dam or diversion stands between them ("measured low flow 850 cfs in
+  a typical July–October"); below a dam with no such gauge, that the dam sets the flow, and no figure; below lakes with no
+  dam, the model's estimate for the whole watershed. No figure below dams because none held up on the gauges there, which
+  the model never saw: the natural flow of the whole drainage is off by x2.4 in the middle (40% within x2), NHDPlus's mean
+  flow by x2.5 where it wasn't fitted to the gauge (31%), against x1.7 (57%) and x1.4 (77%) on the maps' other creeks. The
+  filter, "Similar streams", the velocity and the stocked-trout score's wading term go by the same mean flow.
 
 - **Approach routes** (the user, 2026-11-24). A tap on a reach draws its fastest route from the trailhead to its
   approach point, as `08_hike.py` found it (`map_routes.js`, in both maps): the bike leg orange; the walk raspberry,
