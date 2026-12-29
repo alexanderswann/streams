@@ -67,7 +67,7 @@ want = {("NPS survey", 2021, True, False, "NPS visual survey 2021: trout species
         ("CDFW survey", 2018, False, False, "CDFW electrofishing 2018: no fish found"),
         ("CDFW survey", 2015, True, False, "CDFW electrofishing 2015: rainbow trout"),
         (T.DOC_DNA, 2018, True, False, "DNA test for rainbow trout: found, 2018 (CDFW)"),
-        ("stocking (fish in a CDFW survey)", 2020, True, False, "CDFW survey 2020: brown trout (12), stocked")}
+        ("stocking (fish in a CDFW survey)", 2020, True, False, "stocked trout caught in 2020: brown trout (12) (CDFW survey)")}
 assert got == want, sorted(got ^ want, key=str)
 assert not e.lake.any() and not T.DOC_DNA.endswith("survey")
 s = pd.concat(T._sal_ev)

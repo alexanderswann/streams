@@ -36,6 +36,16 @@ def name(raw):
     return s.lower()
 
 
+def with_origin(raw):
+    """name(), with a stocked fish told apart where the source does: "Brown Trout, Stocked" is "stocked brown trout" and
+    "brown trout - hatchery" is "hatchery brown trout" (troutdata._catch: a sample of these alone shows no wild trout)."""
+    n, m = name(raw), re.search(r"(?i)\b(stocked|hatchery)\b", str(raw or ""))
+    if n is None or not m:
+        return n
+    n = re.sub(r"\s*(?:-\s*)?\b(?:stocked|hatchery)\b\s*", " ", n).strip()
+    return f"{m.group(1).lower()} {n}" if n else None
+
+
 def is_trout(n):
     """A salmon, trout, char, grayling or whitefish: troutspecies.py's species, not this module's (a trout-perch,
     Percopsis, is none)."""

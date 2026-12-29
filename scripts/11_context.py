@@ -772,6 +772,7 @@ if obs:
     ev.append(nat[nat.intersects(area_u)])
 trout_ev = gpd.GeoDataFrame(pd.concat(ev, ignore_index=True), crs=CRS) if ev else None
 if trout_ev is not None:
+    trout_ev = troutdata.lake_surveys(trout_ev)     # a survey of a lake is the lake's, neither trout nor none on the creek
     # trout at a lake or reservoir are stocked fish: sightings within 100 m of an NHD lake / reservoir of 2 ha or more,
     # or within 400 m of a stocked lake, don't count for the creeks
     wb = [gpd.read_file(p_, layer="NHDWaterbody", bbox=(W, S, E, N)) for p_ in sorted([f"{NATIONAL}/NHD_H_{h}_HU4_GPKG.gpkg" for h in sorted({h for v in REGIONS.values() for h in v["hu4"]})])]
@@ -850,6 +851,7 @@ def salmon_records():
     se_ = gpd.GeoDataFrame(pd.concat([p__[["kind", "water", "year", "trout", "lake", "label", "geometry"]] for p__ in parts],
                                      ignore_index=True), crs=CRS)
     se_["wild_brook"] = False
+    se_ = troutdata.lake_surveys(se_)
     if trout_ev is not None and len(lakes_):
         se_.loc[se_.kind.isin(["iNaturalist", "GBIF record"]) & (se_.distance(lakes_.union_all()) < 100), "lake"] = True
     se_["lake"] = se_.lake.fillna(False).astype(bool)

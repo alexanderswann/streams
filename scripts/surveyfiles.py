@@ -271,26 +271,26 @@ def _table(s, bounds):
 
 
 def _species_of(r, s):
-    """The species a row names (fishspecies.name), possibly none."""
+    """The species a row names (fishspecies.with_origin), possibly none."""
     out = []
     codes = s.get("species_codes") or {}
     if s.get("species_fixed"):
         fixed = s["species_fixed"]                      # (one name or a list of them)
-        out += [fishspecies.name(x) for x in ([fixed] if isinstance(fixed, str) else fixed)]
+        out += [fishspecies.with_origin(x) for x in ([fixed] if isinstance(fixed, str) else fixed)]
     if s.get("species_value"):
-        out.append(fishspecies.name(s["species_value"]))
+        out.append(fishspecies.with_origin(s["species_value"]))
     if s.get("species_columns"):
         for col, nm in s["species_columns"].items():
             v = pd.to_numeric(r.get(col), errors="coerce")
             if pd.notna(v) and v > 0:
-                out.append(fishspecies.name(nm))
+                out.append(fishspecies.with_origin(nm))
     for fld in (s.get("species_fields") or ([s["species_field"]] if s.get("species_field") else [])):
         sep = s.get("species_list_separator")
-        parts = str(r.get(fld) or "").split(sep) if sep else re.split(r"[;/]|,(?!\s*(?:wild|stocked))| and ", str(r.get(fld) or ""))
+        parts = str(r.get(fld) or "").split(sep) if sep else re.split(r"(?i)[;/]|,(?!\s*(?:wild|stocked|hatchery)\b)| and ", str(r.get(fld) or ""))
         for x in parts:
             x = x.strip()
             if x and x.lower() != "nan":
-                out.append(fishspecies.name(codes.get(x, codes.get(x.upper(), x))))
+                out.append(fishspecies.with_origin(codes.get(x, codes.get(x.upper(), x))))
     if s.get("count_fields"):
         if not any(pd.to_numeric(r.get(c), errors="coerce") > 0 for c in s["count_fields"]):
             return []
@@ -441,7 +441,7 @@ def pdf_samples(bounds):
         t = t[~(n.notna() & (n <= 0))] if "count" in t else t
         rows = []
         for (w, la, lo, y), g in t.groupby([t.water.fillna(""), "lat", "lon", t.year.fillna(0)], sort=False):
-            sp = sorted({x for x in (fishspecies.name(v) for v in g.species.dropna()) if x})
+            sp = sorted({x for x in (fishspecies.with_origin(v) for v in g.species.dropna()) if x})
             rows.append(dict(water=w, year=y or float("nan"), species=", ".join(sp), lat=la, lon=lo,
                              lake=bool(pd.to_numeric(g.get("lake"), errors="coerce").fillna(0).max()) if "lake" in g else False,
                              full=bool(pd.to_numeric(g.get("full_community"), errors="coerce").fillna(0).max())

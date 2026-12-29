@@ -2868,7 +2868,8 @@ if tev is not None and len(tev):
     note_stale("trout records", tev.label[tev.kind != "iNaturalist"])
     tgrp, t3 = folium.FeatureGroup(name=f"<span style='color:#2b8a3e'>●</span> {LBL['trout_ev']}", show=False), []
     for r in tev.sort_values("kind", ascending=False).itertuples():
-        col = (TCOL.get(r.kind) or ("#1c7ed6" if r.kind.endswith("stocking") else "#2b8a3e")) if r.trout else "#e03131"
+        # (stocking's blue for "stocking (fish in a CT DEEP survey)" too: a sample of stocked trout alone)
+        col = (TCOL.get(r.kind) or ("#1c7ed6" if "stocking" in r.kind else "#2b8a3e")) if r.trout else "#e03131"
         head = r.water if isinstance(r.water, str) and r.water else r.kind
         lab = r.label + (" (at a lake: likely stocked)" if r.lake and r.kind == "iNaturalist" else "")
         html_ = (f"<b>{hesc(head)}</b><br>{hesc(lab)}"

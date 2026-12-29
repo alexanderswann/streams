@@ -213,6 +213,10 @@ https://claude.ai/artifact/PZVQMWYPYHfrgHwLqEzYyk, updated at every status repor
   words on the card with its year (`troutdata._class_waters`; `data/stream_ratings.csv` for ratings out of documents); an angler's
   catch known by water and town is a sighting on the creek's stretch in that town (`troutdata._catch_place`), never on
   another creek of the name. Read no angler's name, even where the page prints it.
+- **A survey of a lake is not one of its creek, and a stocked fish is no wild one (2026-12-29).** Say in a survey file's entry when its
+  sites are lakes (`all_lake`), and keep the source's own words for a fish's origin ("Brown Trout, Stocked"): the readers do the
+  rest. A layer with a reader of its own in `troutdata.py` never gets an entry in `survey_sources.json` besides
+  (`tests/test_lake_surveys.py`): CDFW's high-lakes layer had both, and the second put the lakes' "no trout" on creeks.
 - **Coordinates to two decimals: cut off or rounded? Measure it (2026-12-29).** A place printed as 40.51, -77.30 is either rounded
   (the water around the point) or cut off (the square north-west of it): half a mile's difference, and another creek. MARIS and
   USGS's NAS cut off. `audit/scripts/gbif_cutoff.py` tells: a dataset's survey squares hold a creek most often where the record
