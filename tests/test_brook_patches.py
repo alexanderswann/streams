@@ -61,9 +61,9 @@ s = pd.DataFrame([  # sid, trout_water, brook_water, their 2024 ones, the state'
     ("state's list", state, was, state, now, state, None, None), ("2024 only", None, None, now, now, None, "brown", None), ("none", None, None, None, None, None, None, None)],
     columns=["sid", "trout_water", "brook_water", "trout_water_2024", "brook_water_2024", "brook_list", "spp_found", "brook_found"]).set_index("sid", drop=False)
 tw, bw = B.words(s)
-assert tw["no record"] == bw["no record"] == f"{now}; no record from this creek"
-assert tw["found"] == now and tw["2024 only"] == f"{now}; no record from this creek" and tw["none"] is None or pd.isna(tw["none"])
-assert tw["dropped"] == "Brook trout expected in this area by an older assessment (EBTJV / Trout Unlimited), not by the 2024 one; no record from this creek"
+assert tw["no record"] == bw["no record"] == f"{now}; no brook trout record from this creek"
+assert tw["found"] == now and tw["2024 only"] == f"{now}; no brook trout record from this creek" and tw["none"] is None or pd.isna(tw["none"])
+assert tw["dropped"] == "Brook trout expected in this area by an older assessment (EBTJV / Trout Unlimited), not by the 2024 one; no brook trout record from this creek"
 assert tw["state's list"] == state and bw["state's list"] == now                                    # a state's own list is a record: no such words
 assert not any("Wild brook trout patch" in str(x) for x in [*tw, *bw])                              # never the name of a designation
 assert B.words(s, records=False)[0]["no record"] == now                                              # a drop's table holds no records: it says nothing of them

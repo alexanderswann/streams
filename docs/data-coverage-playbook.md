@@ -214,6 +214,11 @@ https://claude.ai/artifact/PZVQMWYPYHfrgHwLqEzYyk, updated at every status repor
   own filter button, their EBTJV patches, the wild brook trout sizing (`brook_size`) and their popup name, even though
   `troutspecies.py` groups them under Char. Hybrids are kept as such: tiger trout (brown × brook) and splake
   (brook × lake). Every reader's hand-in shows brook trout miles per map before and after.
+- **An area where a fish is expected is no record of it, and no designation (2026-12-29).** EBTJV's brook trout patches
+  (`brookpatches.py`) are catchments with a survey and those upstream of one, which take its answer over; Vermont's
+  layer gives most catchments a year that is their downstream neighbour's (`catch_cnt` above 1). The cards say what it
+  is, how old its data are and "no brook trout record from this creek" where we hold none. A new edition is measured against our own
+  surveys, those made after its data apart, before the score reads it (`scoring.BROOK_PATCHES`).
 - **No coordinates is no reason to drop a record (2026-12-29).** Look for the other way its source says the place: an
   NHDPlus line's number (`nhdline.py`), a site's number in a second table, the Northwest's stream number (LLID), a
   water's name with its state and county (`surveyfiles.unplaced`, `troutdata._place_by_name`). A record placed by a line counts for that

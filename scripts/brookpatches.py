@@ -20,7 +20,7 @@ EXPECTED = f"Brook trout expected in this area (EBTJV assessment {EDITION})"
 BEFORE = "Wild brook trout patch (EBTJV / Trout Unlimited)"         # the older edition's designation (troutdata._tu)
 DROPPED = f"Brook trout expected in this area by an older assessment (EBTJV / Trout Unlimited), not by the {EDITION} one"
 STAND_IN = f"Brook trout expected in this area (EBTJV / Trout Unlimited, an assessment before {EDITION})"      # where the 2024 one could not be read
-NO_RECORD = "no record from this creek"
+NO_RECORD = "no brook trout record from this creek"
 WITH = {"1.1": "brook trout only", "1.2": "with brown trout", "1.3": "with rainbow trout", "1.4": "with brown and rainbow trout"}
 COLUMNS = ("trout_water", "brook_water", "trout_water_own")          # what a reach reads, once an edition
 
