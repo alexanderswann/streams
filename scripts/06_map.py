@@ -683,7 +683,7 @@ LBL["acc_asof"] = ("Times for summer (mid-July)" if _rc is None else
 ACCESS = ["drive_min", "drive_km", "th_road", "th_lat", "th_lon", "bike_min", "bike_check", "bike_check_min", "walk_min",
           "approach_min", "th_closed"]
 CONTEXT = ["sun_hours", "shade_pct", "northness", "canopy_pct", "air_aug", "burn_fire", "burn_year", "burn_sev", "burn_sev_src", "debris_flow",
-           "trout_water", "trout_found", "trout_stocked", "trout_absent", "trout_survey", "trout_ev", "brook_water", "brook_found", "state_class", "crit_habitat",
+           "trout_water", "trout_found", "trout_stocked", "stock_where", "stock_until", "trout_absent", "trout_survey", "trout_ev", "brook_water", "brook_found", "state_class", "crit_habitat",
            "wilderness", "non_fs_land", "cpad_access", "public_bed", "fishing_rule", "spp_found", "spp_water", "dna_none"]
 FLOWC = ["water_class", "dry_cfs", "dry_cfs_drought", "flow_years", "flow_src", "below_dam",   # 05b_flow.py
          "below_div", "div_share", "div_years", "gauge_name", "gauge_share", "gauge_years", "green_p90", "green_sur", "green_dry",
@@ -1765,6 +1765,10 @@ props["st"] = pd.Series([n_ if q_ else None for n_, q_ in zip(
 props["dh"] = pd.Series([stocked.dh_words(d_, t_) if isinstance(d_, str) and d_ else None for d_, t_ in zip(
     s_show["stock_dh"] if "stock_dh" in s_show else [None] * len(s_show),
     s_show["stock_dh_text"] if "stock_dh_text" in s_show else [None] * len(s_show))], index=props.index, dtype=object)
+# where: "p" stocked along a part of the stretch, "c" somewhere on this creek (a stocking site or a name alone: stocked.marked);
+# nothing where the state's stocked line lies along it. For the filter to tell them apart; the card's words are in st
+props["sa"] = pd.Series([{"part": "p", "creek": "c"}.get(w_) if q_ else None for q_, w_ in zip(
+    _q, s_show["stock_where"] if "stock_where" in s_show else [None] * len(s_show))], index=props.index, dtype=object)
 # the published count (stocked.AMOUNT), where a state gives one: "2,100 trout stocked in 2026 (planned), about 680 a mile"
 _sfc = lambda c_: s_show[c_].to_numpy(object) if c_ in s_show else np.full(len(s_show), None, object)
 props["sf"] = pd.Series([f"{int(n_):,} trout stocked in {int(y_)} ({k_}), about {int(round(float(m_))):,} a mile"
@@ -1780,7 +1784,7 @@ props["sn"] = pd.Series([_ld(v_) if q_ else None for q_, v_ in zip(_q, _sfc("sto
 props["sw"] = pd.Series([_ld(v_) if q_ else None for q_, v_ in zip(_q, _sfc("stock_notice"))], index=props.index, dtype=object)
 pd.DataFrame({"sid": s_show.sid.values, "name": s_show["name"].values, "fish_score": props.fs.values, "stocked_score": _ss,
               "prog": _prog, "dh": props.dh.values, "season": [stocked.runs_text(h) if h else None for h in _sw],
-              "sx": _sx, "note": props.st.values, "count": props.sf.values})[_q].to_csv(f"{MAP_OUT}/stocked_scores.csv", index=False)
+              "sx": _sx, "note": props.st.values, "count": props.sf.values, "where": props.sa.values})[_q].to_csv(f"{MAP_OUT}/stocked_scores.csv", index=False)
 print(f"stocked-trout score: {props.ss.notna().sum():,} of {int(_q.sum()):,} stocked reaches ({props.dh.notna().sum():,} "
       f"delayed harvest)" + (f"; WARNING: {int(_q.sum()) - props.ss.notna().sum():,} stocked reaches without one (no "
                               f"trout calendar for them, or their terms don't come to their score)"
