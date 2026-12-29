@@ -23,6 +23,7 @@ APART_M, OTHER = 15.0, 2.72       # a silent station between two creeks (one OTH
 FIT, SAME = 2.0, 1.25             # a printed drainage within this factor agrees; within SAME it outweighs another name
 ON_LINE_M = 1.0                   # a station this near an NHDPlus line was put on it
 COPY_KM = 1.6
+CUT = 0.6                         # a word this share of another's letters or shorter, and its beginning, is that word cut short
 
 _KIND = {"creek": "creek", "crk": "creek", "cr": "creek", "ck": "creek", "c": "creek", "river": "river", "riv": "river", "r": "river",
          "branch": "branch", "br": "branch", "brook": "brook", "brk": "brook", "bk": "brook", "fork": "fork", "fk": "fork", "f": "fork",
@@ -155,7 +156,13 @@ def role(water, said):
     at, exact = _find(n, w)
     if at:
         return ("own" if exact else "like") if min(at) < land else "not"
-    return "like" if len(own) > 1 and set(own) <= set(n) else ""         # ("West Branch" on West Branch Little Northeast Creek)
+    if len(own) > 1 and set(own) <= set(n):          # ("West Branch" on West Branch Little Northeast Creek; "Mill Creek" on its North Fork)
+        return "own" if set(own) <= _PART else "like"
+    # (its own word cut short, beside the fork's: "WB Sus River" on West Branch Susquehanna River; never by the short word alone:
+    # Cat Creek is not Catawba Creek)
+    cut = [x for x in own if x not in n]
+    return "own" if cut and set(own) & _PART & set(n) and all(
+        len(x) > 2 and x not in _KINDS and x not in _PART and any(y.startswith(x) and len(x) <= CUT * len(y) for y in n) for x in cut) else ""
 
 
 def choose(name, dist, area, water, printed=np.nan, snapped=False):
@@ -177,8 +184,10 @@ def choose(name, dist, area, water, printed=np.nan, snapped=False):
     def apart(i, j):
         return abs(np.log(max(area[i], 0.01) / max(area[j], 0.01))) >= np.log(OTHER)
 
-    def main(c):               # (of one creek's pieces at one spot the main one, not a side channel's)
-        same = [i for i in c if water[i] == water[c[0]] and named[i] and dist[i] - dist[c[0]] < APART_M and area[i] > area[c[0]] and apart(i, c[0])]
+    def main(c):               # (of one creek's pieces at one spot the main one, not a side channel's; nor the piece of a river's name that
+        #                      drains next to nothing where the river itself, BESIDE_TIMES as large, is in reach: it holds the river's water)
+        same = [i for i in c if water[i] == water[c[0]] and named[i] and area[i] > area[c[0]]
+                and (dist[i] - dist[c[0]] < APART_M and apart(i, c[0]) or area[i] >= BESIDE_TIMES * max(area[c[0]], 0.01))]
         return max(same, key=lambda i: area[i]) if same else c[0]
     if said[2]:                                              # a tributary of the river its name gives
         big = max([area[i] for i in order if r[i] == "not"], default=np.inf)

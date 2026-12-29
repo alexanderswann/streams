@@ -86,10 +86,10 @@ water is cold enough already that hardly a score moves); not to Lexington (-0.8 
 its farm valleys run warmer), north Georgia (+0.3 C), LA or NE Connecticut (no limestone sites).
 Which summers the map means (2026-12-29; the switch SUMMERS, "off" until the owner decides). Off, everything is as above:
 the fit stands for the summers its readings happen to come from. On, it stands for a normal summer of 1991-2020 ("normal")
-or one of the last ten ("recent"), and eleven parts are tried, each used on a map only where thermometers it never saw
-gain 1 % or more by it (_choose, _near_test, _own_test: the same test on every map; all but the last two with whole creeks left
-out and with 25-mile squares left out, and both must gain; near_air at sites with another one near, on_site at sites with
-other summers).
+or one of the last ten ("recent"), and twelve parts are tried, each used on a map only where thermometers it never saw
+gain 1 % or more by it (_choose, _near_test, _own_test, _older_test: the same test on every map; all but the last three with whole
+creeks left out and with 25-mile squares left out, and both must gain; near_air at sites with another one near, on_site at
+sites with other summers, older_on_site at places measured in both times).
   lakes_out the fit leaves out the sites that stand in a lake the map draws (in_lake): agencies file lake buoys and boat
             ramps as streams (36 of Los Angeles' 291 sites). No test counts them, and none is a reach's own thermometer
   own_air   the fit reads each site's temperature in a normal summer (`wn`), not the readings as they are. A single

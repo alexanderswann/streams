@@ -57,6 +57,15 @@ S = gpd.GeoDataFrame([row("CTDEEP-17479", 98), row("DELAWARE RIVER AT CHESTER", 
                       row("Honey Run at mouth", -158, ["21VASWCB-1BHDY001.00"]), row("Honey Run at Rt. 2", -161, ["21VASWCB-1BHDY002.00"])], crs=26918)
 P = sp.place(S, D, V)
 assert P.water.tolist() == ["Thornton Brook", "Delaware River", "Honey Run", "Honey Run", "Honey Run"] and P.drawn.tolist() == [True, False, True, True, True], P
+# a wide river's stations stand far from its line, their names said less fully or cut short
+wbs = "West Branch Susquehanna River"
+for name_, water_, want_ in (("WB_SUSQ_61", wbs, "own"), ("WB Sus River Williamsport Dam Transect 3", wbs, "own"), ("Mill Creek at Rt 3", "North Fork Mill Creek", "like"), ("Cat Creek", "Catawba Creek", ""),
+                             ("NF Mill Cr nr X", "North Fork Miller Creek", ""), ("Kish Creek", "Kishacoquillas Creek", ""), ("East Branch Sus River", wbs, "")):
+    assert sp.role(water_, sp.says(name_)) == want_, (name_, water_, sp.role(water_, sp.says(name_)))
+assert sp.choose("WB_SUSQ_61", [98, 122], [13934.0, 1.3], [wbs, None])[0] == 0
+# ... nor on a side channel that bears the river's name and drains next to nothing; a creek's own upper piece is no side channel
+assert sp.choose("WB_SUSQ_07", [20, 110], [0.3, 17715.0], [wbs, wbs])[0] == 1
+assert sp.choose("Mill Creek at Rt 3", [10, 110], [9.0, 14.0], ["Mill Creek", "Mill Creek"])[0] == 0
 # a river's station that got the rill beside it, and stations of a lake, speak for nothing
 V3 = gpd.GeoDataFrame([line(400, "Delaware River", 17000.0, 9)], crs=26918)
 D3 = gpd.GeoDataFrame([line(0, None, 5.0, 1), line(3000, None, 4.0, 2)], crs=26918)
