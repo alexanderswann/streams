@@ -234,10 +234,9 @@ window.StreamsTiles = (function () {
     await Promise.all(Array.from({length: 6}, async () => {
       while (i < todo.length) {
         const [pm, f, z, x, y] = todo[i++];
-        if (job.goOn) await job.goOn();           // a card loading goes first (offline.js yieldTo)
         job.check();
         try {
-          const r = await pm.getZxy(z, x, y, job.signal);
+          const get = sg => pm.getZxy(z, x, y, sg), r = await (job.piece ? job.piece(get) : get(job.signal));   // (gives way to a card)
           if (r && r.data) { await cache.put(`${base}${f}/${z}/${x}/${y}`, new Response(r.data)); bytes += r.data.byteLength; }
         } catch (e) { if (job.signal.aborted || (e && e.name === "QuotaExceededError")) throw e; failed++; }
         job.progress(++done, todo.length, "tiles");

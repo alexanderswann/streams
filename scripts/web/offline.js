@@ -355,7 +355,7 @@
     return out;
   }
   // ---- a card loading goes first (2026-12-29: at 200 kB/s, tapping card after card while a save ran, the slowest card
-  // took 9 s behind the files being saved; 1.3 s since. The save took 179 s instead of 142) ----
+  // took 9 s behind the files being saved; 1.3 s since. The save took about 3 minutes instead of 2 1/2) ----
   // yieldTo(what a tap waits for): until it is there, a save starts no new file and breaks off those on their way; they go
   // on from where they stopped. A save must end all the same, whoever taps card after card: it gives way for at most
   // GIVE_MS at a stretch, and earns that time back only by saving, as long as it stood still, so it runs at least half of
@@ -389,9 +389,9 @@
   }
   // a file whole, size bytes unpacked (offline.json). Broken off for a card, the rest is asked for from where it stopped, but
   // only taken from a server that counts as we do: GitHub counts a page's bytes compressed for a browser that asks for it
-  // so. From any other the file starts over, and is not broken off again
+  // so. From any other the file starts over, and is not broken off again; nor is one that got nowhere since the last time
   async function download(url, size, signal, onBytes) {
-    let parts = [], got = 0, type = "", whole = false;
+    let parts = [], got = 0, type = "", whole = false, last = -1;
     for (;;) {
       await goOn(signal);
       const c = new AbortController(), stop = () => c.abort(), brk = () => { if (!whole) c.abort(); };
@@ -416,8 +416,24 @@
         }
       } catch (e) {
         if (signal.aborted || !c.signal.aborted) throw e;      // stopped, or a real failure; else broken off for a card
+        if (got <= last) whole = true;
+        last = got;
       } finally { cut.delete(brk); signal.removeEventListener("abort", stop); }
     }
+  }
+  // one small piece of a save (a tile of the map's own files: map_tiles.js saveView), get(signal) fetching it: broken off
+  // for a card once at most, then asked for again
+  async function piece(signal, get) {
+    await goOn(signal);
+    const c = new AbortController(), stop = () => c.abort();
+    signal.addEventListener("abort", stop);
+    if (signal.aborted) stop();
+    cut.add(stop);
+    try { return await get(c.signal); }
+    catch (e) { if (signal.aborted || !c.signal.aborted) throw e; }
+    finally { cut.delete(stop); signal.removeEventListener("abort", stop); }
+    await goOn(signal);
+    return get(signal);
   }
   async function pool(items, n, fn) {
     let i = 0;
@@ -640,7 +656,7 @@
   let job = null;
   function startJob(kind, onProgress) {
     const ctl = new AbortController();
-    job = {kind, signal: ctl.signal, cancel: () => ctl.abort(), lock: null, goOn: () => goOn(ctl.signal),
+    job = {kind, signal: ctl.signal, cancel: () => ctl.abort(), lock: null, piece: get => piece(ctl.signal, get),
            check() { if (ctl.signal.aborted) throw new DOMException("Stopped", "AbortError"); },
            progress: onProgress};
     if (navigator.wakeLock) navigator.wakeLock.request("screen").then(l => { job && (job.lock = l); }, () => {});
@@ -703,7 +719,7 @@
                     b: boxAround(lat, lon, KEEP_MI), z0: 8, z: KEEP_Z, d0: 8, dz: VIEW_DEM, data: !!window.StreamsTiles,
                     auto: kind, used: new Date().toISOString()};
     const ctl = new AbortController();
-    job = {kind: "auto", auto: true, signal: ctl.signal, cancel: () => ctl.abort(), lock: null, goOn: () => goOn(ctl.signal),
+    job = {kind: "auto", auto: true, signal: ctl.signal, cancel: () => ctl.abort(), lock: null, piece: get => piece(ctl.signal, get),
            check() { if (ctl.signal.aborted) throw new DOMException("Stopped", "AbortError"); }, progress() {}};
     panels.forEach(p => p.note("Keeping this spot for use with no connection…"));
     autoBusy = (async () => {
