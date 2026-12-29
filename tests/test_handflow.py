@@ -242,7 +242,7 @@ S = open(f"{HERE}/../scripts/06_map.py").read()
 page = {"pd": pd, "re": re, "THIS_YEAR": 2026, "FLOW_DRIES": False, "LBL": {"flow": "NHDPlus flow model"},
         "statehydro": types.SimpleNamespace(label=lambda b: b), "measured": measured}
 for n in ast.parse(S).body:
-    if isinstance(n, ast.FunctionDef) and n.name in {"cfs", "low_line", "model_flow", "summer_flow", "nhd_tag", "flow_who", "flow_row"}:
+    if isinstance(n, ast.FunctionDef) and n.name in {"cfs", "low_line", "model_flow", "summer_flow", "nhd_tag", "flow_who", "flow_row", "gauge_words"}:
         exec(ast.get_source_segment(S, n), page)
 r = dict(water_class="year-round", water_rule=None, model_class="year-round", water_floor=None, flow="perennial", flow_src="model",
          flow_years=1.0, dry_cfs=2.39, dry_cfs_drought=1.4, below_dam=None, below_div=None, div_share=np.nan, water_by_gauge=False,
@@ -250,7 +250,7 @@ r = dict(water_class="year-round", water_rule=None, model_class="year-round", wa
 card = lambda **k: page["flow_row"](types.SimpleNamespace(**{**r, **k}))
 said = card()
 assert "2.4 cfs" not in said and "low flow about 0.55 cfs" in said and "measured by USGS on 8 summer visits" in said, said
-assert said.startswith("measured here · year-round · ") and "kept flowing 100% of summers" in said, said
+assert said.startswith("measured here · low flow about 0.55 cfs") and " · year-round · " in said and "kept flowing 100% of summers" in said, said
 est = card(low_from="map", low_note=None, low_cfs=0.8)
 assert "low flow about 0.80 cfs" in est and "2.4 cfs" not in est, est
 assert est.startswith("estimated from rainfall, this area's gauges and flows USGS measured on creeks around here · "), est

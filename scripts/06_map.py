@@ -964,9 +964,12 @@ def low_line(r):
 
 
 def flow_row(r):
-    """The card's flow row: first whether it was measured here or estimated (measured.py), then summer_flow()."""
-    said = summer_flow(r)
-    return " · ".join(x for x in (measured.flow_words(r, FLOW_DRIES) if said else "", said) if x)
+    """The card's flow row: first whether it was measured here or estimated (measured.py), then low_line(), the figure with
+    what was measured, then the rest of summer_flow()."""
+    said, low = summer_flow(r), low_line(r)
+    if low and said.endswith(f" · {low}"):
+        said = f"{low} · {said[:-len(low) - 3]}"
+    return " · ".join(x for x in (measured.flow_words(r, FLOW_DRIES, gauge_words) if said else "", said) if x)
 
 
 def summer_flow(r):
@@ -1602,11 +1605,10 @@ PROFILES = creekprofiles.ProfileLines(pd.concat(_nhd, ignore_index=True) if _nhd
 # its line (more on a braided river's arms, through reaches of its name), an unnamed one where its creek's profile
 # passes within link_m of its point or of both its ends.
 # how each reach's summer water temperature is known: a thermometer on the reach (watertemp.measured_on()'s meas_*; else a site
-# the map's fit was made on), or the map's estimate
+# on the creek's line that the map's fit was made on), or the map's estimate
 if "meas_c" not in s_show:
-    _near = pd.read_csv(watertemp.NEAR) if os.path.exists(watertemp.NEAR) and "near" in _wt else None
-    s_show["temp_here"] = measured.thermometers(s_show, _near, watertemp.near_detail(
-        s_show.comid, s_show.area_full_km2.fillna(s_show.area_km2))["near_c"].to_numpy(float) if _near is not None else 0.0)
+    s_show["temp_site"] = measured.thermometers(s_show, pd.read_csv(watertemp.NEAR) if os.path.exists(watertemp.NEAR)
+                                                and "near" in _wt else None)
 wt_how = lambda r: measured.temperature_words(r, WT_HOW, degf, mi, globals().get("WT_FOR", ""))
 _mid_m = gpd.GeoSeries(gpd.points_from_xy(mid_ll.x.round(5), mid_ll.y.round(5)), crs=4326).to_crs(EPSG).values
 _line_m = gpd.GeoSeries(s_show.geometry.values, crs=4326).to_crs(EPSG).values
@@ -1713,7 +1715,7 @@ props = pd.DataFrame({
     "pu": un_prof})                               # an unnamed creek's profile (above)
 props["_lk"] = s_show.lk_.values
 # the few words beside the card's folded sections Water and Trout (map_shell.js), where they are not what most cards say
-_known = pd.DataFrame({"hw": [measured.label(measured.flow(r), measured.temperature(r)) for r in s_show.itertuples()],
+_known = pd.DataFrame({"hw": [measured.label(measured.flow(r) if summer_flow(r) else "", measured.temperature(r)) for r in s_show.itertuples()],
                        "hf": [measured.fish_label(r) for r in s_show.itertuples()]}, index=props.index)
 LBL["known"] = measured.COMMON
 for c_ in _known:

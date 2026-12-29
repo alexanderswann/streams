@@ -50,10 +50,12 @@ for kind, away, frm in itertools.product(("gauge", "hand", "short", "stat"), (0,
 for name, r in dict(
         dam_gauge=reach(flow_from="gauge", gauge_name="BIG R NR TOWN CA", gauge_share=1.0, gauge_years="2011–2024", mean_from="gauge",
                         flow_years_at="2011–2024", flow_dam="High Lake"),
+        gauge_untold=reach(gauge_name="BIG R NR TOWN CA", gauge_share=1.0, gauge_years="2011–2024", below_dam="in:High Lake"),
         class_gauge=reach(water_rule="gauge", gauge_name="BIG R NR TOWN CA", gauge_share=0.9, gauge_years="2011–2024"),
         diverted=reach(water_by_gauge=True, below_div="the diversions on Big River", div_share=0.4, div_years="2011–2024")).items():
     said = page["flow_row"](r)
-    assert M.flow(r) == M.CREEK and said.startswith("measured on this creek · ") and not guess.search(said), (name, said)
+    assert M.flow(r) == M.CREEK and re.match("measured on this creek(?: · |: the USGS gauge)", said) and not guess.search(said), (name, said)
+    assert "gauge" in said, f"{name}: measured, and the row doesn't say by what: {said}"
 for name, r in dict(plain=reach(), around=reach(low_from="map", low_cfs=0.8), lake=reach(flow_from="lake", flow_dam="Clear Lake"),
                     typical=reach(water_rule="typical", model_class="mostly dry"), trout=reach(water_rule="trout water"),
                     scaled=reach(flow_src="scaled")).items():
@@ -72,8 +74,9 @@ HOW = "estimated from elevation and stream size, ± 3 °F"
 wet = lambda **k: types.SimpleNamespace(**{**dict(water_aug=17.0, tailwater=None), **k})
 word = lambda r, how=HOW, on="": M.temperature_words(r, how, degf, mi, on)
 assert word(wet()) == HOW and M.temperature(wet()) == M.GUESS and not own.search(word(wet()))
-fit = word(wet(temp_here=18.0))
-assert fit == "measured here: about 64 °F on July–August days; the figure goes by that and by elevation and stream size", fit
+fit = word(wet(temp_site=True))
+assert M.temperature(wet(temp_site=True)) == M.CREEK and M.temperature(wet(temp_site=False)) == M.GUESS
+assert fit == "measured on this creek: the figure goes by that and by elevation and stream size", fit
 log = dict(meas_c=18.0, meas_n=63, meas_summers=5, meas_y0=2012, meas_y1=2019, meas_by="USFS", meas_use=True, meas_logger=True,
            meas_logger_rel=np.nan, meas_logger_km=np.nan, meas_logger_by=None)
 far = dict(meas_logger_rel=0.8, meas_logger_km=3.2, meas_logger_by="USGS")
@@ -83,14 +86,12 @@ for a, b, c in itertools.product((True, False), (True, False), ({}, far)):
         said = word(r, how, on)
         assert M.temperature(r) == M.HERE and said.startswith("measured here: ") and not guess.search(said), said
         assert "elevation and stream size" in said or a or c, said
-assert M.temperature(wet(tailwater="Big Dam", temp_here=9.0)) == M.NONE == M.temperature(wet(water_aug=np.nan))
-# the sites the fit read, placed on the reaches: the line's own, of about its size, the figure as read there
-s = pd.DataFrame(dict(comid=[1, 1, 2, 3, np.nan], area_km2=[10.0, 60.0, 10.0, 10.0, 10.0], area_full_km2=[np.nan] * 5,
-                      water_aug=[17.0, 17.0, 17.0, np.nan, 17.0]))
-near = pd.DataFrame(dict(comid=[1, 1, 3], name=["a", "b", "c"], miss=[2.0, 9.0, 1.0], rel=[0.9, 0.3, 0.9], da_km2=[11.0, 11.0, 10.0]))
-got = M.thermometers(s, near, np.full(5, 0.5))
-assert got[0] == 17.0 - 0.5 + 2.0 and np.isnan(got[1:]).all(), got
-assert np.isnan(M.thermometers(s, None, 0.0)).all() and np.isnan(M.thermometers(s, near[:0], 0.0)).all()
+assert M.temperature(wet(tailwater="Big Dam", temp_site=True)) == M.NONE == M.temperature(wet(water_aug=np.nan))
+# the sites the fit read, placed on the reaches: the line's own, of about its size
+s = pd.DataFrame(dict(comid=[1, 1, 2, 3, np.nan], area_km2=[10.0, 60.0, 10.0, 10.0, 10.0], area_full_km2=[np.nan] * 5))
+near = pd.DataFrame(dict(comid=[1, 1, 3], name=["a", "b", "c"], miss=[2.0, 9.0, 1.0], rel=[0.9, 0.3, 0.9], da_km2=[1.0, 11.0, np.nan]))
+assert M.thermometers(s, near).tolist() == [True] + [False] * 4, M.thermometers(s, near)
+assert not M.thermometers(s, None).any() and not M.thermometers(s, near[:0]).any()
 print("water temperature: OK")
 
 # ---- the fish
@@ -110,9 +111,9 @@ for k in ({}, dict(trout_found=2021.0), dict(trout_stocked=2026.0), dict(trout_w
 print("fish: OK")
 
 # ---- beside the folded sections: the same as in the rows, and what most reaches say is left out of the data
-for a, b in itertools.product((M.HERE, M.CREEK, M.GUESS, M.NONE), (M.HERE, M.GUESS, M.NONE)):
+for a, b in itertools.product((M.HERE, M.CREEK, M.GUESS, M.NONE), repeat=2):
     t = M.label(a, b)
-    assert ("measured" in t) == (a in (M.HERE, M.CREEK) or b == M.HERE) and ("estimated" in t) == (M.GUESS in (a, b)), (a, b, t)
+    assert ("measured" in t) == ({a, b} & {M.HERE, M.CREEK} != set()) and ("estimated" in t) == (M.GUESS in (a, b)), (a, b, t)
     assert len(t) <= 40, f"too long for a phone: {t}"
 assert M.COMMON["hf"] == M.fish_label(fish()) and M.COMMON["hw"] == M.label(M.GUESS, M.GUESS) == "flow and temperature estimated"
 shell = open(f"{HERE}/../scripts/map_shell.js").read()

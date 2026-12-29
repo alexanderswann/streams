@@ -3,8 +3,8 @@
 
 The rule, the same for all three:
   measured here            somebody gauged it, read it or caught fish on this stretch; what, by whom and when follow
-  measured on this creek   ... elsewhere on the same creek, the place in the words that follow
-  estimated from ...       nobody did, in the records the map holds: what the figure is worked out from
+  measured on this creek   ... elsewhere on the same creek; where the place is known, how far follows
+  estimated from ...       nobody did near the stretch, in the records the map holds: what the figure is worked out from
 A stretch with a measurement of its own never reads "estimated", and one without never reads "measured here". A sighting, a
 stocking list or a state's list of trout waters is no measurement of the fish. The words are the first part of their row
 (the rows' parts stand between " · "); label() says the same in two or three words beside the card's folded sections.
@@ -44,9 +44,20 @@ def flow(r):
     return GUESS if pd.notna(getattr(r, "low_cfs", None)) else NONE
 
 
-def flow_words(r, natural):
-    """The first words of the card's flow row; natural: the map's flows are the model of natural flows (tnc_flows)."""
+def told(r):
+    """Whether the row's own words tell of the measurement flow() goes by: a gauge of the creek is told of only where its
+    record gave the figure or the class."""
+    return bool(_text(r, "low_note") or _text(r, "flow_from") == "gauge" or _text(r, "water_rule") == "gauge"
+                or getattr(r, "water_by_gauge", None) == True)
+
+
+def flow_words(r, natural, gauge):
+    """The first words of the card's flow row; natural: the map's flows are the model of natural flows (tnc_flows); gauge:
+    06_map.py's name for the creek's gauge (gauge_words())."""
     k = flow(r)
+    if k in (HERE, CREEK) and not told(r):
+        return (f"{k}: {gauge(r)} kept flowing {r.gauge_share:.0%} of summers in {r.gauge_years}; the low flow told here is "
+                f"the flow model's")
     if k != GUESS:
         return k
     src = "a model of natural flow" if natural else "rainfall and this area's gauges"
@@ -58,23 +69,24 @@ def flow_words(r, natural):
 # ---- the summer water temperature ----
 def temperature(r):
     """HERE, CREEK, GUESS, or NONE where the card gives no temperature. meas_*: the thermometer on the reach
-    (watertemp.measured_on()); temp_here: a site the map's fit read stands on it (thermometers())."""
+    (watertemp.measured_on()); temp_site: a site the map's fit read stands on its creek's line (thermometers())."""
     if pd.isna(getattr(r, "water_aug", None)) or _text(r, "tailwater"):
         return NONE
-    if pd.notna(getattr(r, "meas_c", None)) or pd.notna(getattr(r, "temp_here", None)):
+    if pd.notna(getattr(r, "meas_c", None)):
         return HERE
-    return GUESS
+    return CREEK if getattr(r, "temp_site", False) == True else GUESS
 
 
 def temperature_words(r, how, degf, mi, summers=""):
     """How the reach's summer water temperature is known, for the brackets after the figure. how: how the map's estimate is
     made ("estimated from elevation and stream size, ± 3 °F"); summers: which summers the figure stands for."""
-    if temperature(r) != HERE:
+    k = temperature(r)
+    if k not in (HERE, CREEK):
         return how
     made = re.sub(rf"^{GUESS}(?: for .*?)? from ", "", how).split(",")[0].split(";")[0]
     on = f"; put on {summers}" if summers else ""
-    if pd.isna(getattr(r, "meas_c", None)):
-        return f"{HERE}: about {degf(r.temp_here)} on July–August days; the figure goes by that and by {made}"
+    if k == CREEK:
+        return f"{CREEK}: the figure goes by that and by {made}"
     n, y = int(r.meas_n), int(r.meas_summers)
     when = f"{y} summers, {int(r.meas_y0)}–{int(r.meas_y1)}" if y > 1 else f"summer {int(r.meas_y0)}"
     what = f"{n:,} {'day' if r.meas_logger else 'reading'}{'s' if n > 1 else ''}, {when}, {r.meas_by}"
@@ -88,23 +100,19 @@ def temperature_words(r, how, degf, mi, summers=""):
 SIZE = 1.5                  # a site is on a reach of its line whose drainage is within this factor of the site's
 
 
-def thermometers(s, near, detail):
-    """Per reach of s the summer water temperature measured on it (C), as far as the map's fit keeps it: a measured site
-    (near: watertemp.NEAR's table) on the reach's own NHDPlus line, of about its drainage; the figure without what it was
-    corrected by (detail: watertemp.near_detail()) plus what the fit misses at the site. NaN: none. The biggest-weighted
-    site of a line speaks. (watertemp.measured_on() places the sites themselves, with their years: meas_*, where it ran.)"""
-    out = np.full(len(s), np.nan)
-    if near is None or not len(near) or "comid" not in s or "water_aug" not in s:
+def thermometers(s, near):
+    """Bool per reach of s: a site whose summer water temperature the map's fit read (near: watertemp.NEAR's table, or None)
+    is on the reach's own NHDPlus line (between two confluences) and of about its drainage. The table has neither the place
+    nor the years, so the card says "on this creek" and no more; watertemp.measured_on() has both (meas_*, where it ran)."""
+    out = np.zeros(len(s), bool)
+    if near is None or not len(near) or "comid" not in s:
         return out
-    q = near.sort_values("rel", ascending=False)
-    by = {c: list(zip(g.da_km2, g.miss)) for c, g in q.groupby(q.comid.astype("int64"))}
+    by = near.groupby(near.comid.astype("int64")).da_km2.apply(np.array).to_dict()
     km2 = (s.area_full_km2.fillna(s.area_km2) if "area_full_km2" in s else s.area_km2).to_numpy(float)
-    wet, comid = pd.to_numeric(s.water_aug).to_numpy(float), pd.to_numeric(s.comid, errors="coerce").to_numpy(float)
-    for i in np.flatnonzero(np.isfinite(comid) & np.isfinite(wet)):
-        for da, miss in by.get(int(comid[i]), ()):
-            if da > 0 and km2[i] > 0 and 1 / SIZE <= km2[i] / da <= SIZE:
-                out[i] = wet[i] - detail[i] + miss
-                break
+    comid = pd.to_numeric(s.comid, errors="coerce").to_numpy(float)
+    for i in np.flatnonzero(np.isfinite(comid) & (km2 > 0)):
+        da = by.get(int(comid[i]))
+        out[i] = da is not None and bool(((km2[i] / SIZE <= da) & (da <= km2[i] * SIZE)).any())
     return out
 
 
@@ -124,9 +132,9 @@ def fish_words(r):
     if k == CREEK:
         return f"{CREEK}: a survey found no trout in {none}" + (f", an earlier one found them in {found}" if found else "")
     seen, fed = _year(r, "trout_found"), _year(r, "trout_stocked")
-    src = (f"trout seen or reported here ({seen})" if seen else f"stocking lists ({fed})" if fed else
+    src = (f"trout seen on this creek ({seen})" if seen else f"stocking lists ({fed})" if fed else
            "maps and lists of trout water" if _text(r, "trout_water") or _text(r, "brook_water") else "its water, size, shade and slope")
-    return f"{GUESS} from {src}: no fish survey of this creek in our records"
+    return f"{GUESS} from {src}: no fish survey of this creek near here in our records"
 
 
 # ---- the few words beside the card's folded sections ----
