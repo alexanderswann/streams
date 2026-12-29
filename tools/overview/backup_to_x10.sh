@@ -62,8 +62,19 @@ COMMON=(-rt --modify-window=1 --exclude __pycache__/ --exclude .DS_Store)
 guarded $COMMON "$NOTES" "$X/notes-copy/"; r2=$?
 r1=skipped
 if (( r2 != 99 )); then
+  # Left out: whole-map roots under local/ (clones: 600 GB copied out), the site's own clones (on GitHub), and saved work
+  # folders of many small files: the drive gives every file 1 MB at least (12,000 files of 4 GB took 12 GB and more on
+  # 2026-12-28, with 16 GB left), so each of those goes over as one archive below
   guarded $COMMON --delete --exclude '/baselines/' --exclude '/.venv/' --exclude '/numba/' --exclude '/local/fishing-*/' \
+    --exclude '/local/recv-*/' --exclude '/local/scratch-saved-*/' --exclude '/publish/streams-site/' \
+    --exclude '/publish/alexanderswann.github.io/' \
     --exclude '/data/raw/' --exclude '/output/*/context/stored/' $T/ "$X/project-copy/"; r1=$?
+  for d in $T/local/scratch-saved-*(N/); do
+    z="$X/archive/${d:t}.tar.gz"
+    [[ -s $z || $r1 == 99 ]] && continue            # saved once: such a folder isn't written to again
+    if os_bg tar -czf "$z.part" -C $T/local ${d:t} 2>> $LOG && gzip -t "$z.part"; then mv "$z.part" "$z"; echo "archive ${z:t} $(du -m "$z" | cut -f1) MB" | tee -a $LOG
+    else rm -f "$z.part"; echo "NOT COMPLETE: ${d:t} was not archived" | tee -a $LOG; r1=1; fi
+  done
 fi
 mb() { du -sm "$@" 2>/dev/null | awk '{s+=$1} END {print int(s)}' }
 part() {    # name, folder in the project: copied whole when what it adds leaves MIN_FREE_GB / 2 on the drive
