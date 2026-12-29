@@ -236,6 +236,10 @@ arcgislayers.records(area.to_crs(4326).union_all())
 if "CA" in AREA_STATES:
     import spkreports
     spkreports.records(FLOW)
+# Reclamation's Hydromet series RISE lacks (canal takes, river stations; hydromet.py): _shared/flow/hydromet_daily.csv.gz;
+# stored only
+import hydromet
+hydromet.records(FLOW, AREA_STATES)
 # field observations and models of stream flow permanence (FLOwPER, PROSPER, SDAM, OWRD/BLM/ODF points, headwater
 # gauges, 3DHP and look-up probabilities; permanence.py, table permanence_sets.csv): stored along the NHDPlus lines
 # as permanence_*.csv.gz for permanence_check.py; no rule or score reads them

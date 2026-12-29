@@ -105,7 +105,7 @@ def call(path, **kw):
     auth = netfetch.fcc_auth(url)
     if not auth:
         raise RuntimeError("no FCC username and API token (~/.config/fcc/bdc_api; README, Cell coverage)")
-    if not os.environ.get("NET_FAIL"):
+    if not netfetch._forced(url):          # (a NET_FAIL naming other hosts keeps the pace: only a request not made needs none)
         time.sleep(max(0.0, _last[0] + PACE_S - time.time()))
     try:
         return netfetch.request("GET", url, headers={**netfetch.UA, **auth}, **kw)
