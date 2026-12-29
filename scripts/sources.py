@@ -85,7 +85,7 @@ SOURCES = {
                      steps="troutdata", states=("OR",)),
     "wa_trout": dict(what="Washington Department of Fish and Wildlife's statewide fish distribution (SWIFD), the trout species",
                      steps="troutdata", states=("WA",)),
-    "edna": dict(what="USFS Aquatic eDNAtlas (eDNA samples: salmonids and char found)", steps="troutdata",
+    "edna": dict(what="USFS Aquatic eDNAtlas (eDNA samples: each salmonid and char found or not)", steps="troutdata",
                  states=tuple("AL AZ AR CA CO CT DE FL GA ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY "
                               "NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split())),
     "wsr": dict(what="National Wild and Scenic River segments, and the scenic rivers of South Carolina and Tennessee", steps="troutdata",

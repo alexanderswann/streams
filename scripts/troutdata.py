@@ -101,7 +101,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from shapely.geometry import box
 from config import REGIONS, CRS, EPSG, SHARED, NATIONAL, ROOT, has
-import netfetch, fishspecies
+import netfetch, fishspecies, troutspecies
 from troutspecies import RECORDS_SINCE
 from geomatch import valid_polygons
 
@@ -2808,18 +2808,49 @@ def _wy_classes():
 # ---- the inventory's remaining designation and species rows (2026-12-10) ----
 EDNA = "https://apps.fs.usda.gov/fsgisx02/rest/services/rmrs"
 EDNA_SERVICES = ("RMRSAWAE_Aquatic_eDNAtlas_East", "RMRSAWAE_Aquatic_eDNAtlas_01")
-# the eDNAtlas's salmonid and char markers (its taxon codes)
-EDNA_TAXA = {"BRKT": "brook trout", "BRNT": "brown trout", "RNBT": "rainbow trout", "BULL": "bull trout",
-             "CCUT": "cutthroat trout", "WSCT": "cutthroat trout", "YSCT": "cutthroat trout", "LHCT": "cutthroat trout",
-             "DOVN": "dolly varden", "LAKT": "lake trout", "ARGR": "arctic grayling", "CHIN": "chinook salmon",
-             "COHO": "coho salmon", "CHUM": "chum salmon", "PNKS": "pink salmon"}
-_EDNA_SALMON = {"CHIN", "COHO", "CHUM", "PNKS"}
+# a species' own words, small on the card; any other word of its name is a name and keeps its capital ("Atlantic salmon")
+_EDNA_SMALL = {"trout", "salmon", "cutthroat", "brook", "brown", "rainbow", "bull", "lake", "golden", "pink", "chum", "coho",
+               "sockeye", "coastal", "westslope", "grayling", "steelhead", "whitefish"}
+
+
+def edna_layers(layers):
+    """The location layers of one eDNAtlas service (its layer list) that test for a species the maps show: (code, the
+    species' name, "v2" or "hr", the layer's id). Every species has its samples in up to two layers, those on NHDPlusV2
+    lines ("(BRKT) NHDPlusV2 streamlines", most of them) and those only NHDPlusHR has a line for ("(BRKT) NHDPlusHR
+    locations"), under a group that names it ("Brook Trout (BRKT)"); a species with one layer carries the name on the
+    layer. The group's code counts where the two differ (a layer named BULL lies in the Olympic mudminnow's group). The
+    Salmonidae marker names no species: left out; so are the service's two layers of every site, whose species columns
+    miss samples the species' own layers have (2026-12-29: 1,319 brook trout finds of 1,588)."""
+    by = {x["id"]: x for x in layers}
+    def read(n):
+        m = re.match(r"\s*(.*?)\s*\((\w+)\)", str(n or ""))
+        return (m.group(1), m.group(2)) if m else ("", "")
+    out = []
+    for x in layers:
+        kind = re.search(r"NHDPlus(V2|HR)\b", x["name"])
+        if not kind or x.get("type", "Feature Layer") != "Feature Layer":
+            continue
+        name, code = read(x["name"])
+        up = by.get(x.get("parentLayerId"))
+        if up is not None and read(up["name"])[1]:
+            name, code = read(up["name"])
+        name = " ".join(w.lower() if w.lower() in _EDNA_SMALL else w for w in name.split("/")[0].split())
+        if code and fishspecies.shown(name):
+            out.append((code, name, kind.group(1).lower(), x["id"]))
+    return out
+
+
+_dna = []          # the DNA tests that did not find their species (dna_none())
 
 
 def _edna():
-    """The Forest Service's Aquatic eDNAtlas (RMRS): every sampled site where a species' DNA was found (its code 3;
-    2 is "sampled, absent", which is not read: no record is no evidence of absence), with the date collected."""
-    ev = []
+    """The Forest Service's Aquatic eDNAtlas (RMRS): every water sample tested for a trout, char, salmon or grayling (edna_layers:
+    both location layers of every species, in both services). A species' DNA found (its code 3) is a record of the
+    species, its card line one a creek and year. Not found (code 2) speaks for that one species at that one place and
+    says nothing of other trout: it is kept apart (dna_none(), a line on the card), never a trout record nor a survey
+    that found no trout. The national service holds the eastern one's samples again: a sample (its ID tag) counts once a
+    species. Its other codes (results pending) are not read. A sample taken in a lake or pond is the lake's."""
+    parts = []
     for svc in EDNA_SERVICES:
         try:
             lyrs = netfetch.last_good(f"edna-layers-{svc}", lambda svc=svc: netfetch.get(
@@ -2830,22 +2861,69 @@ def _edna():
         except Exception as e:          # noqa: BLE001
             print(f"NOTE: eDNAtlas {svc} not read ({e})")
             continue
-        for l_ in lyrs:
-            m = re.match(r"\s*\((\w+)\)\s*NHDPlusHR locations", l_["name"])
-            code = m.group(1) if m else None
-            if code not in EDNA_TAXA:
-                continue
-            g = _try(f"edna_{svc[-4:].lower()}_{code.lower()}", f"{EDNA}/{svc}/MapServer/{l_['id']}", where=f"{code} = 3",
-                     fields="GNIS_NAME,FEAT_NAME,Date_Collected,Agency")
+        for code, name, kind, i in edna_layers(lyrs):
+            g = _try(f"edna_{svc[-4:].lower()}_{code.lower()}_{kind}", f"{EDNA}/{svc}/MapServer/{i}", where=f"{code} IN (2, 3)")
+            g = g[pd.to_numeric(g[code], errors="coerce").isin([2, 3])] if len(g) else g
             if not len(g):
                 continue
+            def col(c):         # (the two kinds of layer have different columns)
+                return (g[c] if c in g else pd.Series("", index=g.index)).fillna("").astype(str).str.strip()
+            water = col("GNIS_NAME")
+            for c in ("GNIS_NME_H", "FEAT_NAME"):
+                water = water.where(water.ne(""), col(c))
+            # ("Rock Camp Run tributary" is not Rock Camp Run: no name, the reach it lies on)
+            water = water.where(~water.str.contains(r"(?i)\btrib|\bunnamed\b|\bunt\b"), "")
             when = pd.to_datetime(pd.to_numeric(g.Date_Collected, errors="coerce"), unit="ms")
-            name = g.GNIS_NAME.fillna("").str.strip().where(g.GNIS_NAME.fillna("").str.strip().ne(""), g.FEAT_NAME.fillna(""))
-            lab = [f"eDNA sample {w.date() if pd.notna(w) else ''}: {EDNA_TAXA[code]} found (USFS eDNAtlas"
-                   + (f"; {a}" if isinstance(a, str) and a.strip() else "") + ")" for w, a in zip(when, g.Agency)]
-            e = _ev(g, "USFS eDNAtlas", name, when.dt.year.values, True, lab, lake=False)
-            (_sal_ev if code in _EDNA_SALMON else ev).append(e)
+            at = g.geometry.representative_point()
+            spot = at.x.round().astype(str) + " " + at.y.round().astype(str) + " " + when.astype(str)
+            parts.append(gpd.GeoDataFrame(dict(
+                species=name, tag=col("ID_Tag").where(col("ID_Tag").ne(""), spot), found=pd.to_numeric(g[code], errors="coerce").eq(3),
+                water=water, year=when.dt.year, agency=col("Agency"),
+                lake=col("FTYPE").eq("LakePond") | col("FEAT_TYPE").str.lower().isin(["waterbody", "pond", "lake"])),
+                geometry=at, crs=CRS))
+    if not parts:
+        return [], []
+    s = gpd.GeoDataFrame(pd.concat(parts, ignore_index=True), crs=CRS)
+    s = s.sort_values("found", ascending=False, kind="stable").drop_duplicates(["species", "tag"]).sort_index()
+    _dna.append(s[~s.found & s.year.notna()].drop(columns=["found", "tag"]))
+    ev = []
+    salmon = set(dict(troutspecies.GROUPS)["Salmon"])
+    for name, g in s[s.found].groupby("species", sort=False):
+        lab = [f"DNA test for {name}: found" + (f", {int(y)}" if pd.notna(y) else "") + " (USFS eDNAtlas" + (f"; {a}" if a else "") + ")"
+               for y, a in zip(g.year, g.agency)]
+        e = _ev(g, "USFS eDNAtlas", g.water, g.year, True, lab, lake=g.lake)
+        (_sal_ev if troutspecies.named(name) <= salmon else ev).append(e)
     return ev, []
+
+
+def dna_none():
+    """The DNA tests that did not find the species they were for (_edna; code 2): species, year, water, agency, geometry,
+    one row a sample, streams only, in the area's CRS; possibly empty. For the card alone (dna_words): the test speaks
+    for one species, so it is no trout record of any kind, and no score reads it."""
+    _load()
+    d = [x for x in _dna if len(x)]
+    out = gpd.GeoDataFrame(pd.concat(d, ignore_index=True), crs=CRS) if d else gpd.GeoDataFrame(
+        dict(species=[], year=[], water=[], agency=[], lake=[]), geometry=[], crs=CRS)
+    return out[~out.lake.astype(bool)].drop(columns="lake").reset_index(drop=True)
+
+
+def dna_words(tests, spp_found):
+    """The card's words for the tests on one creek that found none of their species ([(species, year)]): the newest test
+    of each, one line a year, the newest first ("DNA test for brook trout and bull trout: not found, 2020"); without a
+    species the creek's records name that year or later (spp_found, 11_context.py's: "brook 2018, brown 2024"; one named
+    with no year counts). None where nothing is left."""
+    have = {m.group(1): int(m.group(2) or 9999) for m in re.finditer(r"([a-z]+)(?: (\d{4}))?", spp_found if isinstance(spp_found, str) else "")}
+    last = {}
+    for sp, y in tests:
+        if not any(have.get(k, 0) >= y for k in troutspecies.named(sp)):
+            last[sp] = max(int(y), last.get(sp, 0))
+    years = {}
+    for sp, y in last.items():
+        years.setdefault(y, []).append(sp)
+    def words(v):
+        v = sorted(v, key=str.lower)
+        return v[0] if len(v) == 1 else ", ".join(v[:-1]) + " and " + v[-1]
+    return " · ".join(f"DNA test for {words(v)}: not found, {y}" for y, v in sorted(years.items(), reverse=True)) or None
 
 
 YCT_STATUS = "https://fwp-gis.mt.gov/arcgis/rest/services/fish/yctStatus/FeatureServer/5"
@@ -6130,7 +6208,7 @@ def _load():
     global _done
     if _done is None:
         ev, wa = [], []
-        del _stk[:], _sal_ev[:], _sal_wa[:], _lists[:], _events[:], _classes[:], _plans[:], _notices[:], _fish[:], _missing[:]
+        del _stk[:], _sal_ev[:], _sal_wa[:], _lists[:], _events[:], _classes[:], _plans[:], _notices[:], _fish[:], _missing[:], _dna[:]
         for src, fn in _BY_SOURCE + (("streamnet", _streamnet), ("wqp_fish", _wqp), ("nfhp_fish", _nfhp),
                                       ("usgs_bkt", _usgs_bkt), ("edi_fish", _edi), ("cdfw_lakes", _cdfw_lakes),
                                       ("shen_fish", _shen_fish), ("usgs_shen_valley", _usgs_shen_valley),

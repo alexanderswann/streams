@@ -203,6 +203,13 @@ https://claude.ai/artifact/PZVQMWYPYHfrgHwLqEzYyk, updated at every status repor
   own filter button, their EBTJV patches, the wild brook trout sizing (`brook_size`) and their popup name, even though
   `troutspecies.py` groups them under Char. Hybrids are kept as such: tiger trout (brown × brook) and splake
   (brook × lake). Every reader's hand-in shows brook trout miles per map before and after.
+- **What a DNA test says (2026-12-29).** A water sample is tested for one species at a time. Its DNA found is a record of
+  the species. Not found speaks for that one species at that place, never for trout: it is kept apart
+  (`troutdata.dna_none()`, `context/dna_not_found.gpkg`) and shows on the card with its year ("DNA test for brook trout:
+  not found, 2020"). It never counts as "no trout found", is no point on the map, and no score reads it. The same goes
+  for any survey that looked for one species only. The eDNAtlas (USFS) is read from every species' own location layers
+  (`troutdata.edna_layers`: the NHDPlusV2 layer and the NHDPlusHR one, the species taken from the service's own layer
+  list), one sample once although both services hold it.
 - Owner names: official layers whose terms allow reuse, or that publish owner names openly with no reuse terms stated.
   Never a layer whose terms restrict or forbid it (Cobb, Fulton, Bedford, Berks, Lancaster counties, Philadelphia's
   licence), never a data broker. Private individuals' contact only through links to county records.

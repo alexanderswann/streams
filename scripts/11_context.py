@@ -853,6 +853,17 @@ if salmon_ev is not None:
     salmon_ev.to_crs(4326).to_file(f"{CTX}/salmon_evidence.gpkg")
     print("salmon records", salmon_ev.groupby(["kind", "lake"]).size().to_dict())
 
+# ---- DNA tests that did not find their one species (troutdata.dna_none): for the card alone. No trout record of any kind:
+# kept out of trout_evidence and salmon_evidence, so no score, filter, map point or survey count reads one
+DNA_NONE = "DNA test, not found"
+dna_ev = troutdata.dna_none()
+if len(dna_ev):
+    dna_ev = dna_ev.assign(kind=DNA_NONE, trout=False, lake=False, label=dna_ev.species, wild_brook=False)
+    dna_ev[["species", "year", "water", "agency", "geometry"]].to_crs(4326).to_file(f"{CTX}/dna_not_found.gpkg")
+    print("DNA tests that did not find their species (the card's words only)", dna_ev.species.value_counts().to_dict())
+elif os.path.exists(f"{CTX}/dna_not_found.gpkg"):
+    os.remove(f"{CTX}/dna_not_found.gpkg")
+
 GENERIC = {"creek", "canyon", "wash", "river", "ck", "cyn"}
 def norm(n):
     return " ".join(sorted(re.sub(r"[^a-z ]", " ", str(n).lower()).replace("secco", "seco").split()))
@@ -939,19 +950,9 @@ def creek_lines(s):
     many = lid.notna() & lid.duplicated(keep=False)
     return line.where(~many, lid)
 
-def trout_attrs(s, ev_=None):
-    """Per reach: latest year trout were found (a survey or an iNaturalist sighting; trout_stocked, the latest year a
-    stocking list names the creek, apart: 2026-12-02), latest CDFW survey year that
-    found none, latest year a survey found wild brook trout (brook_found), latest year a survey found trout
-    (trout_survey), and a summary. Surveys and stocking count
-    for the creek of the same name within 5 km of the point
-    (else the nearest reach within 300 m and the same creek within 1.5 km); a sighting for its reach (within 150 m)
-    and the same creek within 1.5 km.
-    Lakes are left out: their trout are stocked."""
-    out = pd.DataFrame({"sid": s.sid.values})
-    ev_ = trout_ev if ev_ is None else ev_       # salmon_ev: the salmon records, read the same way (species only)
-    if ev_ is None:
-        return out
+def record_hits(s, ev_):
+    """Which reaches each record of ev_ counts for (trout_attrs' rules), one row a reach and record: sid, kind, year,
+    trout, label, brook. None where there is none."""
     s = s.reset_index(drop=True)
     named = s["name"].fillna("").map(norm)
     # The lines 03b_stitch.py laid lower along NHD's named and year-round lines (05_score.py's low_channel) take records
@@ -971,7 +972,8 @@ def trout_attrs(s, ev_=None):
         else:   # same name, or the reach's name inside the survey's (NHD calls the East Fork "San Gabriel River")
             # A no-trout sample outside California speaks for the creek within 1.5 km of its site only: the states
             # there sample warm lower reaches of creeks whose headwaters hold trout (CDFW's surveys keep 5 km)
-            reach_m = 5000 if (e.trout or CA) else 1500
+            # So does a DNA test that did not find its species, everywhere
+            reach_m = 5000 if e.trout or (CA and e.kind != DNA_NONE) else 1500
             want, wcore, close = norm(e.water), set(norm(e.water).split()) - GENERIC, (d <= reach_m) & (named != "")
             ok = {n: difflib.SequenceMatcher(None, n, want).ratio() >= 0.85
                      or (len(c := set(n.split()) - GENERIC) >= 2 and c <= wcore) for n in set(named[close])}
@@ -991,7 +993,7 @@ def trout_attrs(s, ev_=None):
             continue
         hits += [(sid, e.Index, e.kind, e.year, e.trout, e.label, e.wild_brook) for sid in s.sid[sel]]
     if not hits:
-        return out
+        return None
     h = pd.DataFrame(hits, columns=["sid", "e", "kind", "year", "trout", "label", "brook"])
     line = pd.DataFrame({"sid": s.sid.values, "line": cut_lines(s).values})   # a cut line's pieces: the whole line's
     h = h.merge(line, on="sid")
@@ -1010,7 +1012,24 @@ def trout_attrs(s, ev_=None):
         ok_ = (~h.sid.map(nc_).fillna(False).astype(bool).to_numpy() | tn_.isna().to_numpy()
                | np.array([not by_.get((l_, e_)) or t_ in by_[(l_, e_)] for t_, l_, e_ in zip(tn_, h.line, h.e)], dtype=bool))
         h = h[ok_]
-    h = h.drop(columns=["line", "e"])
+    return h.drop(columns=["line", "e"])
+
+def trout_attrs(s, ev_=None):
+    """Per reach: latest year trout were found (a survey or an iNaturalist sighting; trout_stocked, the latest year a
+    stocking list names the creek, apart: 2026-12-02), latest CDFW survey year that
+    found none, latest year a survey found wild brook trout (brook_found), latest year a survey found trout
+    (trout_survey), and a summary. Surveys and stocking count
+    for the creek of the same name within 5 km of the point
+    (else the nearest reach within 300 m and the same creek within 1.5 km); a sighting for its reach (within 150 m)
+    and the same creek within 1.5 km.
+    Lakes are left out: their trout are stocked."""
+    out = pd.DataFrame({"sid": s.sid.values})
+    ev_ = trout_ev if ev_ is None else ev_       # salmon_ev: the salmon records, read the same way (species only)
+    if ev_ is None:
+        return out
+    h = record_hits(s, ev_)
+    if h is None:
+        return out
     pos, neg = h[h.trout], h[~h.trout & h.kind.str.endswith("survey")]
     # the wild score's trout found: wild evidence only (a survey, a sighting), not a stocking list (the user,
     # 2026-12-02: "Stocked score only": stocking counts for the stocked score and the species list, not the wild
@@ -1066,6 +1085,17 @@ def salmon_attrs(s):
     keep = set(troutspecies.ADDED) | set(troutspecies.KINDS)
     return pd.DataFrame({"sid": a.sid.values, "spp_salmon": [merge_spp(None, ", ".join(
         x for x in v.split(", ") if x.split(" ")[0] in keep)) if isinstance(v, str) else None for v in a.spp_found]})
+
+def dna_attrs(s, spp_found):
+    """Per reach: the card's words for the DNA tests on its creek that did not find their species (dna_none;
+    troutdata.dna_words), read by the creek's name within 1.5 km of the sample, else at the nearest reach, as a survey
+    that found no trout is outside California. No score reads it. spp_found: the reaches' species (s' order)."""
+    h = record_hits(s, dna_ev) if len(dna_ev) else None
+    if h is None:
+        return pd.Series(None, index=s.sid.values, dtype=object)
+    spp = dict(zip(s.sid, spp_found))
+    return pd.Series({k: troutdata.dna_words(list(zip(g.label, g.year)), spp.get(k)) for k, g in h.groupby("sid")}
+                     ).reindex(s.sid.values)
 
 def stock_attrs(s):
     """Per reach: the stocking it has, for the stocked-trout score (stocked.attrs; not the fish score's)."""
@@ -1528,6 +1558,7 @@ for r in REGIONS:
     sal_ = salmon_attrs(s).set_index("sid").spp_salmon      # the salmon records' species join the trout records'
     cs["spp_found"] = [merge_spp(f_, sal_.get(k_)) for f_, k_ in
                        zip(cs.get("spp_found", pd.Series(None, index=cs.index, dtype=object)), cs.sid)]
+    cs["dna_none"] = cs.sid.map(dna_attrs(s, s.sid.map(cs.set_index("sid").spp_found)))
     cs = cs.merge(stock_attrs(s), on="sid", how="left")       # the stocked-trout score's (stocked.py); not the fish score's
     cs.to_csv(f"{MAP_OUT}/{r}/context_streams.csv", index=False)
     cd.to_csv(f"{MAP_OUT}/{r}/context_drops.csv", index=False)
