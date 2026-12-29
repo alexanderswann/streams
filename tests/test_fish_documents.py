@@ -103,6 +103,21 @@ assert S("nets, traps and electrofishing, 3-7 June, all fish caught") == ("nets,
 assert S("hook and line, backpack electrofishing") == ("hook and line, backpack electrofishing", []) and S("snorkel count, checked by electrofishing") == ("snorkel count", ["checked by electrofishing"])
 assert S("backpack and barge electrofishing, one pass, all species") == ("backpack and barge electrofishing", ["one pass"])
 assert fishdocs.rank("mark-recapture in January, all trout") == 1 and fishdocs.rank("snorkel estimate checked by electrofishing") == 1
+assert S("three-pass depletion electrofishing, estimate for the site (464 m2): 3.0 per 100 m2; 13 young of the year, 2 older") == (
+    "three-pass depletion electrofishing", ["estimate for the site", "13 young of the year", "2 older"])
+assert S("multi-pass electrofishing of a fixed reach of about 330 ft, estimate: 12 older trout and 5 young of the year per 100 m2") == ("multi-pass electrofishing of a fixed reach of about 330 ft", [])
+assert S("whole-community sample, July 15, 2021: fish counted, not an estimate; 4 kinds of fish, no trout") == ("whole-community sample", ["July 15, 2021: fish counted"])
+assert S("the park's list of brook trout water: 0.43 miles, southern Appalachian strain; no count, the surveys behind it are not dated", ("brook trout",)) == (
+    "list of brook trout water", ["0.43 miles", "southern Appalachian strain"])
+assert S("three-pass electrofishing; a visit before the last of 4 that year, which found none")[1] == ["a visit before the last of 4 that year, which found none"]
+for x_, want in (("U.S. Geological Survey, mark-recapture electrofishing each fall", "U.S. Geological Survey"), ("U.S. Fish and Wildlife Service, Northeast Fishery Center", None),
+                 ("National Park Service study, hook and line and electrofishing, 1994", "National Park Service study"), ("ODFW redd survey, 9-13 Sep and 7-11 Oct 2024", "ODFW redd survey")):
+    assert fishdocs.agency(x_) == (want or x_), fishdocs.agency(x_)
+assert fishdocs.is_list("the park's list of brook trout water: 1 mile") and not fishdocs.is_list("electrofishing of listed sites")
+for x_, want in (("Bull Trout in Oregon (Goetz, 1997)", "Bull Trout in Oregon (1997)"), ("Changes (Moore, Ridley, Larson)", "Changes"), ("A list (Lennon and Parker, 1960)", "A list (1960)"),
+                 ("Fin samples (Stephens 2007, Stephens and May 2010), USFWS", "Fin samples (2010), USFWS"), ("Trout (Sweka and others, 2017)", "Trout (2017)"),
+                 *((k, k) for k in ("Draft (July 2003)", "Project (FERC 2088)", "Report (National Park Service, Northeast Region)", "USFWS (ESA 1985)", "Surveys (Pennsylvania and SRBC)", "Alcoa (Tapoco)"))):
+    assert fishdocs.without_authors(x_) == want, (x_, fishdocs.without_authors(x_))
 assert S("creel (anglers' catch, estimated from interviews)") == ("creel", [])
 
 # two methods at one place in one year: the better evidence speaks, the others are named, with the trout only they found
@@ -140,6 +155,15 @@ assert [(k, tr) for e in T._documents([]) for k, tr in zip(e.kind, e.trout)] == 
 rows = table(dict(lat=f"{at.y + 8:.4f}"))
 assert not T._documents([])
 
+# one method's rows with each species' own numbers are one survey; a list of waters is no survey and gives no year of trout found
+depl = "three-pass depletion electrofishing, estimate for the site (464 m2): {} per 100 m2; {} young of the year, {} older"
+rows = table(dict(year="2024", count="15", method=depl.format("3.0", 13, 2)), dict(year="2024", species="brook trout", count="9", method=depl.format("2.0", 8, 1)),
+             dict(lat=north(3), year="2015", species="brook trout", method="the park's list of brook trout water: 1.5 miles, mixed strains; no count"))
+got = pd.concat(T._documents([]))
+assert set(zip(got.kind, got.year.fillna(0), got.label, got.wild_brook)) == {
+    ("CDFW survey", 2024, "CDFW three-pass depletion electrofishing 2024: rainbow trout (15), brook trout (9); estimate for the site", True),
+    ("list of trout waters (document)", 0, "CDFW list of brook trout water, 2015: brook trout; 1.5 miles; mixed strains", True)}, got[["kind", "year", "label"]].to_dict("records")
+
 # "none" is a survey with no trout only where every fish was taken; a count by eye that saw none is a line on the card
 for how, want in (("backpack electrofishing", True), ("one seine or electrofishing sample of all species", True), ("fish surveys by Georgia Power, 1988-1991", True),
                   ("fish community sample, all species", True), ("rotenone", True), ("electrofishing in the shallow units and snorkeling in the pools", True),
@@ -156,6 +180,20 @@ d_ = pd.concat(T._dna)
 assert list(zip(d_.species, d_.year, d_.how)) == [("trout", 2016, "snorkel count in one pool")]
 assert T.dna_words([("trout", 2016, "snorkel count in one pool")], None) == "Snorkel count in one pool for trout: not found, 2016"
 assert T.dna_words([("trout", 2016, "snorkel count")], "brown 2018") is None and T.dna_words([("trout", 2016, "snorkel count")], "brown 2012")
+
+# a survey a report's species table (data/survey_pdf) holds too: stored once, told in the documents' words; a program's own sample keeps its record
+def held(kind):
+    T._fish.clear()
+    T._fish.append(gpd.GeoDataFrame(dict(kind=kind, water="Trout Creek", year=[2024], species="rainbow trout, brook trout, blacknose dace", full=True, label="x"),
+                                    geometry=gpd.GeoSeries([at], crs=4326).to_crs(T.CRS).values, crs=T.CRS))
+    return T._documents([], {"park table survey"})
+rows = table(dict(year="2024", count="15"), dict(year="2024", species="brook trout", count="9"))
+got = pd.concat(held("park table survey"))
+assert list(got.label) == ["CDFW electrofishing 2024: rainbow trout (15), brook trout (9)"] and len(T._fish) == 1
+mine = T._ev(T._fish[0], "park table survey", "Trout Creek", [2024], True, "park table fish sample 2024", lake=False, brook=True)
+older = T._ev(T._fish[0], "park table survey", "Trout Creek", [2023], True, "park table fish sample 2023", lake=False, brook=True)
+assert not len(T._not_told_again(mine, [got])) and len(T._not_told_again(older, [got])) == 1
+assert not len(held("CDFW lab survey"))
 
 # files of placed rows (tools/fish_documents.py --placed): the helper's own columns go, "likely" is said, run again it replaces its rows
 import subprocess, tempfile

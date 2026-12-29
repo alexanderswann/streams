@@ -11,7 +11,7 @@ place only where its own description fixes it, with the reason in how_placed; th
 landmarks.
 
 --placed joins files of rows already taken out of documents and set on their creeks: the table's columns, and the
-placing's own, which are not kept (our_sid, our_score, map: the piece of our map; sure: "likely" is said in how_placed).
+placing's own, which are not kept (our_sid, our_score, map: the piece of our map; sure: "likely" is said in how_placed). A document's authors go from its title.
 The rows of the sources a file names are replaced, so a file joined again after a correction leaves nothing old behind;
 files that share a source are therefore named together, and a survey two of them hold stays once (one_set).
 """
@@ -310,6 +310,7 @@ def placed(paths):
             if bad:
                 raise SystemExit(f"{p}: sure is {bad} on placed rows (yes or likely)")
             t["how_placed"] = t.how_placed.where(~(t.sure.eq("likely") & t.lat.ne("") & ~t.how_placed.str.startswith("likely")), "likely: " + t.how_placed)
+        t["title"], t["surveyor"] = t.title.map(fishdocs.without_authors), t.surveyor.map(fishdocs.agency)
         out.append(t[fishdocs.COLS])
     return one_set(out)
 

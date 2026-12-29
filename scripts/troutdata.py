@@ -6539,10 +6539,21 @@ def _reprinted(g, have):
     return out
 
 
+def _not_told_again(e, docs):
+    """The trout records e without those a record of docs tells of: the same year within REPRINT_M, trout found or none alike."""
+    out = np.zeros(len(e), bool)
+    for d in docs:
+        i_, j_ = d.sindex.query(e.geometry.values, predicate="dwithin", distance=REPRINT_M)
+        same = (e.year.to_numpy()[i_] == d.year.to_numpy()[j_]) & (e.trout.to_numpy()[i_] == d.trout.to_numpy()[j_]) & (
+            d.wild_brook.to_numpy()[j_] | ~e.wild_brook.to_numpy()[i_]) & ~d.kind.str.contains("stocking").to_numpy()[j_]
+        out[i_[same]] = True
+    return e[~out].reset_index(drop=True)
+
+
 DOC_DNA = "DNA test (document)"
 
 
-def _documents(unplaced):
+def _documents(unplaced, tables=()):
     """The surveys taken out of documents and files (fishdocs.py: data/fish_surveys_documents.csv), by the rules every
     survey here follows. At a place: a survey that found trout is a trout record (its site's latest year, and its latest
     with wild brook trout, as _community; every year is stored), one that took every fish and found none a no-trout
@@ -6556,7 +6567,7 @@ def _documents(unplaced):
     t = t[t.state.isin(set(AREA_STATES)) & (t.year >= RECORDS_SINCE)]
     if not len(t):
         return []
-    t = t.assign(year=t.year.astype(int), dna=t.method.map(fishdocs.is_dna), any=t.species.str.lower().isin(fishdocs.ANY),
+    t = t.assign(year=t.year.astype(int), dna=t.method.map(fishdocs.is_dna), list=t.method.map(fishdocs.is_list), any=t.species.str.lower().isin(fishdocs.ANY),
                  sp=[troutspecies.ordered(troutspecies.named(x)) for x in t.species], name=t.species.map(fishspecies.name))
     here = t[t.lat.notna()]
     here = gpd.GeoDataFrame(here, geometry=gpd.points_from_xy(here.lon, here.lat), crs=4326).to_crs(CRS)
@@ -6578,6 +6589,9 @@ def _documents(unplaced):
     yes = here[here.found.eq("yes")]
     # every species found, stored (fish()); a survey already read from its program's own data is not stored twice
     others = list(_fish)            # (the programs' own data: two surveyors' rows in this table are two surveys)
+    # (tables: the kinds of the reports' species tables in data/survey_pdf: a survey they hold too is stored once, and
+    # told in this table's words, which carry its method and numbers)
+    programs = [h for h in others if not h.kind.isin(tables).any()]
     for (dna, who, _), g in yes.groupby(["dna", "surveyor", "source_id"], sort=False):
         first = g.drop_duplicates([*place, "year"])
         sp = g.groupby([*place, "year"]).name.agg(lambda v: ", ".join(sorted({x for x in v if x})))
@@ -6586,9 +6600,10 @@ def _documents(unplaced):
                                   label=[f"{who} {'DNA test' if dna else 'survey'} {y}" for y in first.year]),
                              geometry=first.geometry, crs=CRS)
         again = np.zeros(len(f), bool) if dna else _reprinted(f, others)
-        if again.any():
+        told = again & _reprinted(f, programs) if again.any() and len(programs) < len(others) else again
+        if told.any():
             its = here.dna.eq(dna) & here.surveyor.eq(who)
-            here = here[~(its & here.set_index([*place, "year"]).index.isin(pd.MultiIndex.from_frame(first[again][[*place, "year"]])))]
+            here = here[~(its & here.set_index([*place, "year"]).index.isin(pd.MultiIndex.from_frame(first[told][[*place, "year"]])))]
         if (~again).any():
             _fish.append(f[~again].reset_index(drop=True))
     yes, no = here[here.found.eq("yes")], here[here.found.eq("no")]
@@ -6599,21 +6614,32 @@ def _documents(unplaced):
         x = d[d.dna].drop_duplicates([*place, "year", "species"])
         if len(x):
             add(x, DOC_DNA, True, [f"DNA test for {n}: found, {y} ({w})" for n, y, w in zip(x.species, x.year, x.surveyor)], to=to)
-        x = d[~d.dna]
+        x = d[d.list & ~d.dna].drop_duplicates([*place, "year", "species", "surveyor"])
+        for (*_, y, w), g in x.groupby([*place, "year", "surveyor"], sort=False):      # (no year of trout found, no survey: the card's line)
+            name, more = fishdocs.says(g.method.iat[0], g.species)
+            to.append(_ev(g.iloc[:1], "list of trout waters (document)", g.water.iloc[:1], np.nan, True,
+                          f"{w} {name}, {y}: {words(g)}" + "".join(f"; {k}" for k in more), brook="brook trout" in set(g.name)))
+        x = d[~d.dna & ~d.list]
         # one survey is one surveyor's at one place in one year: where it used several methods the best evidence speaks
         # (fishdocs.rank: by name alone a count in one pool had hidden the electrofishing estimate, 24 of California's
         # dam surveys) and the others are named, their numbers left out: they count other things
         rows = []
         for (*_, y, st, w), g in x.groupby([*place, "year", "wild_or_stocked", "surveyor"], sort=True):
-            how = sorted(g.groupby("method", sort=True), key=lambda k: (fishdocs.rank(k[0]), -len(k[1])))
-            name, more = fishdocs.says(how[0][0], how[0][1].species)
+            # (a method's words can hold one species' own numbers, "13 young of the year": rows of one method go by its name)
+            by_name = {}
+            for m, o in g.groupby("method", sort=True):
+                by_name.setdefault(fishdocs.says(m, ())[0], []).append((fishdocs.rank(m), m, o))
+            how = sorted(((min(k[0] for k in v), pd.concat([k[2] for k in v]).sort_index(), n, [k[1] for k in v]) for n, v in by_name.items()),
+                         key=lambda k: (k[0], -len(k[1])))
+            best, name = how[0][1], how[0][2]
+            told = [fishdocs.says(m, best.species)[1] for m in how[0][3]]
+            more = [k for k in told[0] if all(k in x_ for x_ in told[1:])]
             also = []
-            for m, o in how[1:]:
-                n = fishdocs.says(m, ())[0]
-                only = [s_ for s_ in dict.fromkeys(o.species) if s_ not in set(how[0][1].species) and s_.lower() != "trout species"]
+            for _, o, n, _ in how[1:]:
+                only = [s_ for s_ in dict.fromkeys(o.species) if s_ not in set(best.species) and s_.lower() != "trout species"]
                 also.append(("a " if n.startswith("snorkel count") else "") + n + (f" ({', '.join(only)})" if only else ""))
             rows.append((g.index[0], y, st == "stocked", "brook trout" in set(g.name) and st != "stocked", w,
-                         (_stocked_words(w, y, words(how[0][1]), name) if st == "stocked" else f"{w} {named(name, y)}: {words(how[0][1])}")
+                         (_stocked_words(w, y, words(best), name) if st == "stocked" else f"{w} {named(name, y)}: {words(best)}")
                          + "".join(f"; {k}" for k in more) + (f"; also {', '.join(dict.fromkeys(also))}" if also else "")))
         if rows:
             r = pd.DataFrame(rows, columns=["i", "yr", "stk", "brook", "who", "label"])
@@ -6708,13 +6734,19 @@ def _survey_files():
         u_ = surveyfiles.unplaced(sp, bounds)
         if len(u_):
             named[sp["key"]] = (u_, sp.get("agency") or sp["key"])
-    for key, t_ in surveyfiles.pdf_samples(bounds).items():
+    n_ = len(ev)
+    tables = surveyfiles.pdf_samples(bounds)
+    for key, t_ in tables.items():
         for full, g in t_.groupby("full"):
             put(g, key.replace("_", " "), key, bool(full), key.replace("_", " "), table=True)
     # the tables that name a water and no place: put on the NHD water of that name where the name is one water's
     from config import AREA_STATES
     unplaced = []
-    ev += _documents(unplaced)
+    docs = _documents(unplaced, {f"{k.replace('_', ' ')} survey" for k in tables})
+    # a survey both a report's species table and the documents' table hold (the Smokies' three-pass sites): the documents'
+    # row speaks, with its method and numbers
+    ev[n_:] = [_not_told_again(e, docs) for e in ev[n_:]]
+    ev += docs
     named |= {k: (v, k.replace("_", " ")) for k, v in surveyfiles.pdf_unplaced().items()}
     for key, (t_, who) in named.items():
         inmap = t_[t_.state.fillna("").astype(str).map(lambda s: bool(set(re.split(r"[/,; ]+", s)) & set(AREA_STATES)))]

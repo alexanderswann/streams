@@ -62,6 +62,8 @@ def problems(t):
     bad((num["count"] > 0) & t.found.eq("no"), "a count beside found no")
     bad(~t.link.str.fullmatch(r"https://\S+"), "link is no https address")
     bad(t.duplicated(KEY, keep="first"), "the same survey and species twice")
+    for c in ("title", "surveyor"):
+        bad(t[c].map(without_authors).ne(t[c]), f"{c} names a document's authors")
     return [w for _, w in sorted(out)]
 
 
@@ -98,26 +100,59 @@ def every_fish(method):
     if re.search(r"electrofish|\bsein(?:e|ing)\b|rotenone|poison", m):
         return True
     return not re.search(r"snorkel|\bseen\b|looked for|camera|visual|\bby eye\b|sonar|hook and line|angl|\btrap|redd|tagg|\bDNA\b", m, re.I) \
-        and bool(re.search(r"\b(?:all|every) (?:fish|species)\b|\bfish (?:population |community )?(?:survey|sampl)|\bfish community", m))
+        and bool(re.search(r"\b(?:all|every) (?:fish|species)\b|\bfish (?:population |community )?(?:survey|sampl)|\bfish community|\bfish inventory|community sample", m))
+
+
+_SAID = (r"(?:an? )?(?:fall |spring )?estimate|all sizes|from .*|no (?:fish|trout)\b.*|all (?:species|fish(?: caught)?)|kinds only|no count\b.*|not an estimate"
+         r"|(?:every fish recorded: )?\d+ (?:other )?kinds?(?: of fish)?|every fish recorded|the surveys behind .*|.* found")
 
 
 def says(method, species):
     """A method's words for the card: (its name, what else must be known about its numbers, as a list). The numbers read as
     counts of every trout unless something is said ("trout over 6 in only", "brown and rainbow trout together"), so
-    "all sizes", "all species", "estimate", "no fish caught" (the card says so itself), the unit a figure was worked out from ("from fish per 100 m") and what stands in brackets
-    are left in the table. The species filter reads the kinds a card's words name (troutspecies.named): a part naming a
+    "all sizes", "all species", "estimate", "no count", "no fish caught" (the card says so itself), the unit a figure was worked out
+    from ("from fish per 100 m"), figures by metric area ("3.0 per 100 m2") and what stands in brackets are left in the
+    table. The species filter reads the kinds a card's words name (troutspecies.named): a part naming a
     trout not among the survey's own species is left out too."""
     import troutspecies
     m = re.sub(r"\s*\([^)]*\)", "", str(method)).strip()
+    m = re.sub(r"(?i)^the (?:park|state|agency)'s ", "", m)
     m = re.sub(r"\b(brook|brown|rainbow), (?=[^;]*\btogether)", "\\1\0", m)      # ("brown, rainbow and brook trout together": one part)
-    gear = re.match(r"(?:(?!electrofish)[^;])*?, [^;,]*electrofishing", m)          # ("nets, traps and electrofishing": one name)
+    gear = re.match(r"(?:(?!electrofish)[^;:])*?, [^;:,]*electrofishing", m)          # ("nets, traps and electrofishing": one name)
     if gear and "electrofish" not in m.split(",")[0] and "snorkel" not in m.split(",")[0]:
         m = gear.group().replace(", ", "\0") + m[gear.end():]
-    first, *more = [x.strip().replace("\0", ", ") for x in re.split(r"[;,]\s+", m)] if m else ["survey"]
+    m = re.sub(r"\b([A-Z][a-z]+ \d{1,2}), (?=\d{4}\b)", "\\1\0", m)       # (a date, "July 15, 2021", and ", which found none" are one part)
+    first, *more = [x.strip().replace("\0", ", ") for x in re.split(r"[;,]\s+(?!which\b)", m)] if m else ["survey"]
+    if ": " in first:           # ("one-pass electrofishing of 300 ft: fish caught": what follows is about its numbers)
+        first, rest = first.split(": ", 1)
+        more = [rest] + more
+    more = [re.sub(r":\s.*\bper 100 m2?$", "", x) for x in more]
     own = set().union(*(troutspecies.named(x) for x in species)) if len(species) else set()
-    out = [re.sub(r"^estimate of (?:the )?", "", x) for x in more 
-           if not re.fullmatch(r"(?:an? )?estimate|all sizes|from .*|no (?:fish|trout)\b.*|all (?:species|fish(?: caught)?)|kinds only|no count|.* found", x)]
-    return first, [x for x in out if x and troutspecies.named(x) <= own]
+    out = [re.sub(r"^estimate of (?:the )?", "", x) for x in more if not re.fullmatch(_SAID, x) and not re.search(r"\d ?(?:m2|m|km|cm|ha)\b", x)]
+    return first or "survey", [x for x in dict.fromkeys(out) if x and troutspecies.named(x) <= own]
+
+
+def is_list(method):
+    """Whether a row is from a list of waters and what lives in them, no survey ("the park's list of brook trout water"): a line
+    on the card with the list's year; no year of trout found, no survey."""
+    return bool(re.search(r"(?i)\b(?:check)?list of|\bknown to live\b|\bnamed for comparison\b|\bclosed to fishing\b|\bno survey\b", str(method)))
+
+
+_MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December|Spring|Summer|Fall|Autumn|Winter"
+_AUTHOR = rf"(?!(?:{_MONTHS})\b)[A-Z][a-z][A-Za-z'-]*"
+_CITED = rf"{_AUTHOR}(?:, {_AUTHOR})*(?:,? and [A-Z][a-z][A-Za-z'-]*)?(?: and others| et al\.?)?"
+
+
+def agency(text):
+    """A surveyor's name without how or when it surveyed: "U.S. Geological Survey, mark-recapture electrofishing each fall"."""
+    return re.sub(r",\s(?:[^,]*\b(?:electrofish\w*|surveyed|snorkel\w*|hook and line)\b|\d).*$", "", without_authors(text))
+
+
+def without_authors(text):
+    """A title or surveyor without the authors cited in it: "(Goetz, 1997)" is "(1997)", "(Lennon and Parker)" goes. No
+    people's names stand in the table."""
+    text = re.sub(rf"\s*\((?:{_CITED},? \d{{4}}[a-z]?, )*(?:{_CITED}),? (\d{{4}})[a-z]?\)", r" (\1)", str(text))
+    return re.sub(rf"\s*\({_AUTHOR}(?:, {_AUTHOR})*(?:,? and [A-Z][a-z][A-Za-z'-]*|, {_AUTHOR})\)", "", text)
 
 
 def is_dna(method):
