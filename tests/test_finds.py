@@ -43,7 +43,7 @@ want = {"norm", "cut_lines", "alike", "record_hits", "trout_attrs", "whole_area"
 body = [n for n in src.body if getattr(n, "name", None) in want or isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) in want]
 def attrs(reach, *r, eye=()):
     ns = dict(pd=pd, np=np, re=re, os=os, difflib=difflib, functools=functools, troutspecies=troutspecies, nhdline=nhdline, finds=finds,
-              troutdata=T, side_stream=waternames.side_stream, CA=False, MAP_OUT="/nowhere", trout_ev=recs(*r), dna_ev=pd.DataFrame())
+              troutdata=T, side_stream=waternames.side_stream, misspelled=waternames.misspelled, CA=False, MAP_OUT="/nowhere", trout_ev=recs(*r), dna_ev=pd.DataFrame())
     exec(compile(ast.Module(body, []), "11_context", "exec"), ns)
     if eye:
         e = recs(*eye)
@@ -83,4 +83,11 @@ assert hears(said("UNT 3 of Ryan's Bend", 2000, 10)) == ""                      
 f = reaches(m=("Middle Fork American River", line((0, 0), (1000, 0))), n=("North Fork of Middle Fork American River", line((1000, 0), (1000, 900))))
 r = rec(1000, 2012, y=500, water="North Fork of Middle Fork American River")
 assert attrs(f, r).trout_found.dropna().index.tolist() == ["n"] and attrs(f[:1], r).trout_found.dropna().index.tolist() == ["m"]
+# ... but a site nearer a creek whose name is the record's own misspelled is that creek's too (Vinegar Run, the map's Vineager Run); a creek
+# of nearly the name farther off is not (Mingus Creek, Mingo Creek)
+f = reaches(m=("Vineager Run", line((0, 0), (1000, 0))), n=("Vinegar Run", line((1000, 300), (2000, 300))))
+assert [attrs(f, rec(900, 2017, y=y, water="Vinegar Run")).trout_found.dropna().index.tolist() for y in (20, 290)] == [["m", "n"], ["n"]]
+f["name"] = ["Kishacoquillas Creek", "Little Kishacoquillas Creek"]
+assert attrs(f, rec(900, 2017, y=20, water="Little Kishacoquillas Creek")).trout_found.dropna().index.tolist() == ["n"]
+assert waternames.misspelled("huling branch", "hulling branch") and not any(waternames.misspelled(*x) for x in (("north twin creek", "south twin creek"), ("mingus creek", "mingo creek"), ("sugar run", "sugar run")))
 print("test_finds: ok")

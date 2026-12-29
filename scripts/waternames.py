@@ -24,6 +24,14 @@ def same_water(a, b):
     return bool(x) and bool(y) and (x == y or difflib.SequenceMatcher(None, " ".join(x), " ".join(y)).ratio() >= 0.85)
 
 
+def misspelled(a, b):
+    """Whether two names differ by the spelling of one word alone ("Vinegar Run", "Vineager Run"), not by another word ("North Twin
+    Creek", "South Twin Creek"; "Little Sugar Run", "Sugar Run")."""
+    x, y = a.lower().split(), b.lower().split()
+    one, two = [w for w in x if w not in y], [w for w in y if w not in x]
+    return len(x) == len(y) and len(one) == len(two) == 1 and difflib.SequenceMatcher(None, one[0], two[0]).ratio() >= 0.75
+
+
 def side_stream(name):
     """The creek a stream with no name of its own flows into ("Unnamed Tributary 1 of Little Rock Creek", "UT Laurel Creek",
     "Fenton River, tributary to"), as the name says it ("Little Rock Creek"; "" where it says none); None for any other
