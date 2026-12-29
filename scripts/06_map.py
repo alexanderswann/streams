@@ -41,7 +41,7 @@ LBL = dict(
             + ("CAL FIRE · " if has("cal_fire") else "NIFC fire history · ") + "NIFC WFIGS · USGS gauges &amp; debris-flow hazard · USACE CWMS · NOAA NWPS · "
             + ("CDEC · " if has("cdec") else "") + ("TNC Natural Flows" if has("tnc_flows") else "NHDPlus V2 (EROM)")
             + " · PRISM Group, Oregon State University · known falls: OSM, USGS GNIS, Wikidata and the guides named in each")
-from scoring import attach, score, SIDE_NHD, SIDE_BELOW, THIS_YEAR
+from scoring import attach, score, written_over, SIDE_NHD, SIDE_BELOW, THIS_YEAR
 import crossbox
 import areaclip      # an area that stops at a state line (config clip_state) shows nothing past it
 import approach_routes   # each reach's route from its trailhead, drawn on a click (08_hike.py builds them)
@@ -118,9 +118,15 @@ def net_rows(d_):
     low_channel 1 and 2): the paths drawn through below dams and at the edges read the 0.25 km2 network's reaches."""
     return d_[pd.to_numeric(d_["low_channel"], errors="coerce").fillna(0).to_numpy() == 0] if "low_channel" in d_ else d_
 _lo = [left_out(d_) for d_ in dirs if os.path.exists(f"{d_}/buried_reaches.gpkg")]
-s_ll = score(chemistry.attach(channels.attach(soils.attach(bedrock.attach(attach(s_ll.drop(columns="fish_score"), "sid", dirs, "streams"),
-                                                                        dirs), dirs), dirs), dirs),
-             left_out=pd.concat(_lo, ignore_index=True) if _lo else None)
+_read = chemistry.attach(channels.attach(soils.attach(bedrock.attach(attach(s_ll.drop(columns="fish_score"), "sid", dirs, "streams"),
+                                                                     dirs), dirs), dirs), dirs)
+s_ll = score(_read, left_out=pd.concat(_lo, ignore_index=True) if _lo else None)
+# what was read at a reach may not be lost under a column of the score's own (scoring.attach(): the fishing closures were)
+_lost = written_over(_read, s_ll)
+if _lost:
+    raise SystemExit("scoring.score() writes over columns read for the cards: " + ", ".join(_lost))
+if "fishing_rule" in s_ll:
+    print("fishing closures and restrictions on the cards:", int(s_ll.fishing_rule.notna().sum()), "reaches")
 # the share of this area's reaches that score lower: the score was tuned on LA's mostly dry channels and runs high
 # everywhere else, so the standing within the area says more than the number
 s_ll["area_rank_pct"] = ((s_ll.fish_score.rank(method="min") - 1) / max(len(s_ll) - 1, 1) * 100).round(0)
@@ -660,7 +666,7 @@ ACCESS = ["drive_min", "drive_km", "th_road", "th_lat", "th_lon", "bike_min", "b
           "approach_min", "th_closed"]
 CONTEXT = ["sun_hours", "shade_pct", "northness", "canopy_pct", "air_aug", "burn_fire", "burn_year", "burn_sev", "burn_sev_src", "debris_flow",
            "trout_water", "trout_found", "trout_stocked", "trout_absent", "trout_survey", "trout_ev", "brook_water", "brook_found", "state_class", "crit_habitat",
-           "wilderness", "non_fs_land", "cpad_access", "public_bed", "water_rule", "spp_found", "spp_water"]
+           "wilderness", "non_fs_land", "cpad_access", "public_bed", "fishing_rule", "spp_found", "spp_water"]
 FLOWC = ["water_class", "dry_cfs", "dry_cfs_drought", "flow_years", "flow_src", "below_dam",   # 05b_flow.py
          "below_div", "div_share", "div_years", "gauge_name", "gauge_share", "gauge_years", "green_p90", "green_sur", "green_dry",
          "model_class", "water_floor", "borrowed_via", "water_by_gauge", "water_rule"]       # (the last two: scoring.py)
@@ -1559,7 +1565,7 @@ props = pd.DataFrame({
                                       f"pH {ph:.1f} measured at {st}, but trout are recorded here" if pd.notna(ph) else ""),
                                      chemistry.words(ls)) if x)
               for wrl, pb, c, w, o, a, ch, cw, ac, ph, st, ls in zip(
-                  s_show.water_rule, s_show.public_bed, s_show.crit_habitat, s_show.wilderness, s_show.non_fs_land,
+                  s_show.fishing_rule, s_show.public_bed, s_show.crit_habitat, s_show.wilderness, s_show.non_fs_land,
                   s_show.cpad_access, s_show.channel_factor,
                   s_show["channel_why"] if "channel_why" in s_show else [None] * len(s_show),
                   s_show["acid_factor"] if "acid_factor" in s_show else [1.0] * len(s_show),

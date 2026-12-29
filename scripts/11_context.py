@@ -1360,7 +1360,7 @@ def attrs(gdf, key, buf, region=None):
         out["cpad_access"] = out[key].map(text)
     if key == "sid":
         out["public_bed"] = out[key].map(public_beds(gdf, mid))
-        out["water_rule"] = out[key].map(water_rules(gdf, mid))
+        out["fishing_rule"] = out[key].map(water_rules(gdf, mid))    # (not water_rule: scoring.py's, see attach())
     h = gpd.sjoin(g, habitat[["species", "geometry"]], predicate="intersects")
     out["crit_habitat"] = out[key].map(h.groupby(key).species.agg(lambda s: ", ".join(sorted(set(s)))))
     gt = g              # the designated trout waters: every creek piece of a link reads them on the whole link (creek_lines)
