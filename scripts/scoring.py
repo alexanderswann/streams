@@ -871,8 +871,8 @@ def score(s, left_out=None):
     north = np.clip((s.northness.fillna(0) + 0.15) / 0.30, 0, 1)
     tw = tailwater(s)
     lake, lake_top, lake_m = watertemp.lake_parts(s)
-    # (with the area's limestone credit on a watershed of limestone or dolomite, watertemp.py; bedrock.py's carb_ws)
-    carb = num(s, "carb_ws") if "carb_ws" in s else None
+    # (with the area's limestone credit on a watershed of limestone or dolomite, watertemp.py; bedrock.py's carb_in)
+    carb = num(s, "carb_in" if "carb_in" in s else "carb_ws") if "carb_ws" in s else None
     # (with what the fit misses at measured sites on the same stream nearby: watertemp.near_correction)
     near = watertemp.near_correction(s["comid"], big) if "comid" in s else 0.0
     own = watertemp.measured_on(s, big) if watertemp.ON else None

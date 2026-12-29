@@ -66,7 +66,7 @@ checks compared a map only with the sources it already read. So nothing showed w
 | 8 | Waterfalls, swimming holes, barriers | GNIS, Wikidata, Overture, OSM, park and geological survey inventories, gazetteers, fish barrier and culvert layers (SARP/NABI, USFS AOP, state passage inventories, DOT culverts) | `02f_known_falls.py` (`agencyfalls.py`), `11g_barriers.py` (`barriers.py`), `05f_falls.py` |
 | 9 | Access, trails, roads, closures | OSM, NDT, USFS (incl. MVUM), parks, fishing access and easements, state trails, parking, every 511/DOT and park/forest closure feed | `02d_trails.py`, `02e_access.py`, `07_road_closures.py` |
 | 10 | Land and owners | PAD-US, state protected areas, land managers' pages, **owner-name parcel layers for every county**, county record links | `11c_land.py`, `11d_parcels.py`, `parcel_sources.csv`, `county_viewers.csv` |
-| 11 | Fire, geology, soils, climate, snow, land cover | WFIGS/state perimeters, BAER, debris flow, SGMC (lower 48), state geology (AK), soils, snow, NLCD | `11_context.py`, `11f_bedrock.py` |
+| 11 | Fire, geology, soils, climate, snow, land cover | WFIGS/state perimeters, BAER, debris flow, SGMC (lower 48) with the finer state maps that pass the test under "Geology", state geology (AK), soils, snow, NLCD | `11_context.py`, `11f_bedrock.py` (`bedrock.py`, `geomaps.py`) |
 | 12 | Everything else on the maps | cell coverage (FCC), base maps, place names, towns, ZIP codes | `11e_coverage.py`, `06_map.py` |
 
 A new kind the user names goes into this table first, then into the inventory for every state.
@@ -264,6 +264,23 @@ it, no more questions coming up over therer they will all run through you".
    after research agents ran large OSM queries on top of the builds' own). Research and counting read local extracts
    (Geofabrik .osm.pbf) or downloaded files; builds read OSM from local extracts. A refusal is never retried or routed
    around: use the saved copy and report it.
+
+## Geology: which map of a state is read (2026-12-29)
+
+SGMC (the state maps joined, 1:50,000 to 1:1,000,000) is read everywhere. A finer or newer map of a state goes over it
+(`scripts/geomaps.py`, one entry in `LAYERS`) when the creeks say it is better, not because its scale is finer:
+
+1. Look first whether SGMC already carries the same map (its REF_ID and the map's own year and scale). Vermont's,
+   Pennsylvania's, Tennessee's, Wyoming's, Georgia's and the Carolinas' statewide maps are SGMC's own source: nothing to gain.
+2. Run `11f_bedrock.py` with and without the map, then `audit/scripts/limestone_check.py <map> --against <the output
+   without it>`: the limestone share of each watershed against measured alkalinity, creeks left out in turn. It goes in
+   when the miss falls and the range of the difference stays under 0. For a new state, first add its stations to
+   `data/alkalinity_stations.csv.gz` (Water Quality Portal: alkalinity, all years).
+3. Then the water temperature: the limestone credit's own leave-one-out numbers in `water_temp_fit.json` may not get worse.
+
+A map that says where the state's limestone is (classes, or units with a rock name) is enough: SGMC keeps the units' names.
+Water that comes in from outside a map brings the rock of the watershed units above it (WBDHU12 in the NHD files), and a
+share is written only where the rock of 80 % of the watershed is known: an empty share means unknown, never "no limestone".
 
 ## Sources only a person can open (the user, 2026-12-10)
 
