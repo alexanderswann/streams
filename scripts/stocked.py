@@ -371,7 +371,7 @@ def attrs(s, stock_w, same_water, norm, CRS):
                     line.at[k, "Name"] = by.idxmax()
                     stream_.at[k] = True
         for i, g_ in j.groupby("i"):
-            ln, ks = s.geometry.iat[i], g_.k.unique()
+            ln, ks = s.geometry.iat[i], np.sort(g_.k.unique())      # (two lines that lie along it alike: always the first read, not the join's order)
             # a named creek counts only the stocked lines of its own name: one named otherwise is a tributary at its
             # mouth, not the stocked water (Rottenwood Creek's last reach beside the Chattahoochee's delayed-harvest
             # line). An unnamed reach goes by the share alone

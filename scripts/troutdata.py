@@ -7101,8 +7101,11 @@ def _settle(ev, wa, today=None):
     # what the map has: its stocking records, and its stocked waters
     rec = [e_[["water", "year", "lake", "geometry"]][e_.kind.astype(str).str.contains("stocking", case=False).to_numpy()] for e_ in ev if len(e_)]
     rec = gpd.GeoDataFrame(pd.concat(rec, ignore_index=True), crs=CRS) if any(len(x) for x in rec) else gpd.GeoDataFrame(dict(water=[], year=[], lake=[]), geometry=[], crs=CRS)
-    stk = [x[["Name", "prog", "geometry"]] for x in _stk if len(x)]
-    stk = gpd.GeoDataFrame(pd.concat(stk, ignore_index=True), crs=CRS) if stk else gpd.GeoDataFrame(dict(Name=[], prog=[]), geometry=[], crs=CRS)
+    fish = ["fish", "fish_year", "fish_kind", "fish_mi", "fish_key"]
+    stk = [x.reindex(columns=["Name", "prog", *fish, "geometry"]) for x in _stk if len(x)]
+    stk = gpd.GeoDataFrame(pd.concat(stk, ignore_index=True), geometry="geometry", crs=CRS) if stk else \
+        gpd.GeoDataFrame({c_: [] for c_ in ["Name", "prog", *fish]}, geometry=[], crs=CRS)
+    counted = set(stk.prog[pd.to_numeric(stk.fish, errors="coerce").gt(0)].astype(str).str.split(":").str[0])      # the states whose fish are counted
     des = [x[["Name", "Designation", "geometry"]][(~x.broad.astype(bool) & ~x.Designation.astype(str).str.contains(_WILD_WORDS)).to_numpy()] for x in wa if len(x) and "broad" in x]
     des = gpd.GeoDataFrame(pd.concat(des, ignore_index=True), crs=CRS) if des else gpd.GeoDataFrame(dict(Name=[], Designation=[]), geometry=[], crs=CRS)
     # the waters a state says it does not stock (Virginia's wild and special-regulation reaches, West Virginia's, Rhode Island's side brooks)
@@ -7214,9 +7217,23 @@ def _settle(ev, wa, today=None):
         said = {"creek": f"; somewhere on this creek in {place or _place_words([], cs)}", "designated": f"; somewhere on its trout water in {place or _place_words([], cs)}",
                 "section": "", "own": "", "lake": ""}[how]
         # (a list's year, never a date; the species as the list writes them)
-        sp_ = f" ({x.species})" if x.species and _spp_named(x.species) and str(x.species).strip().lower() != "trout" else ""
+        sp_ = list(dict.fromkeys(str(q).strip() for q in g_.species[g_.year.eq(y_)] if q and _spp_named(q) and str(q).strip().lower() != "trout"))
+        sp_ = f" ({', '.join(sp_)})" if sp_ else ""
         lab = f"stocked with trout by {y_}'s list{sp_}: {x.source}" + (f" ({x.stocks})" if x.stocks else "") + said + ("" if cur else f"; not on the {whole.get(st, THIS_YEAR)} list")
-        sites.append(dict(state=st, water=(_own_name(line, w_, x["where"])[0] or w_) if not x.lake and line.geom_type not in ("Point", "MultiPoint") else w_, year=y_, lab=lab, lake=bool(x.lake), cur=cur,
+        # how many: what the state's own row of that water there says (one count, shared over all the reaches it is read on), else the
+        # list's own total of the year, in a state whose stocked waters carry counts
+        n_ = dict.fromkeys(fish)
+        if cur and not x.lake and st in counted and how != "lake":
+            s_ = of_name("stk", "Name", stk, w_)
+            s_ = s_[(s_.prog.astype(str).str.split(":").str[0].eq(st) & pd.to_numeric(s_.fish, errors="coerce").gt(0)
+                     & s_.intersects(line.buffer(500))).to_numpy()]
+            m_ = g_[g_.year.eq(y_) & ~g_.source.str.contains("(?i)fingerling")]
+            m_ = pd.to_numeric(m_.number, errors="coerce").groupby(m_.source).sum().max() if len(m_) else 0
+            if len(s_):
+                n_ = s_.sort_values("fish_year").iloc[-1][fish].to_dict()
+            elif m_ > 0:
+                n_ = dict(fish=float(m_), fish_year=y_, fish_kind="actual", fish_mi=None, fish_key=f"{st} list|{key}|{place}")
+        sites.append(dict(**n_, state=st, water=(_own_name(line, w_, x["where"])[0] or w_) if not x.lake and line.geom_type not in ("Point", "MultiPoint") else w_, year=y_, lab=lab, lake=bool(x.lake), cur=cur,
                           dh=str(x.code) == "DH", geometry=line))
     _lists.extend(out)
     # a water whose last dated stocking is a season or more old, and that the newest lists don't have, is not stocked now
@@ -7252,7 +7269,8 @@ def _settle(ev, wa, today=None):
     c = s[(s.cur & ~s.lake).to_numpy() & ~s.geom_type.isin(["Point", "MultiPoint"]).to_numpy()]
     if len(c):
         n0 = len(_lists)
-        _stocked(c, c.water, [f"{st}:DH" if d_ else LIST_PROG.get(st, st) for st, d_ in zip(c.state, c.dh)], c.lab, dh=c.dh.values)
+        _stocked(c, c.water, [f"{st}:DH" if d_ else LIST_PROG.get(st, st) for st, d_ in zip(c.state, c.dh)], c.lab, dh=c.dh.values,
+                 **{c_: c[c_] for c_ in fish})
         del _lists[n0:]                 # (its rows are the lists' own, above)
     return e_
 

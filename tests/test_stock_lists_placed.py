@@ -123,6 +123,28 @@ new, lst, st = run([ga("Wolf Creek", "Union")], ev=[rec(Y)])
 assert not len(new) and lst.how.eq("shown").all(), lst
 assert len(run([ga("Wolf Creek", "Union")], ev=[rec(Y - 2)])[0]) and len(run([ga("Wolf Creek", "Rabun")], ev=[rec(Y)])[0])       # (and another county's creek of the name is no proof)
 
+# a creek its state counts the fish of keeps its count on the list's line; a new one has its list's own total, only in a state that counts
+pt = gpd.GeoDataFrame(geometry=[Point(47 * KM, 30 * KM)], crs=CRS)
+def counted(prog="VT"):
+    T._stk[:] = []; T._stocked(pt, ["Long Brook"], prog, "on the 2021 list", fish=[1200.0], fish_year=[Y], fish_kind="actual", fish_key=["VT|long|x"]); return list(T._stk)
+of_ = lambda w, n, d="05-01", sp="BKT": vt | dict(water=w, number=str(n), date=f"{Y}-{d}", species=sp)
+new, lst, st = run([], [of_("Long Brook", 100), of_("Long Brook", 60, "05-02", "RBT")] , stk=counted())
+got = st[~st.point.astype(bool)]
+assert len(got) == 1 and "BKT, RBT" in got.note.iat[0], got.note.tolist()
+assert got.fish.iat[0] == 160 or got.fish_key.iat[0] == "VT|long|x", got.iloc[0].to_dict()
+near = lambda: [x_.set_geometry([Point(62 * KM, 30 * KM)], crs=CRS) for x_ in counted()]
+new, lst, st = run([], [of_("Long Brook", 100)], stk=near())
+assert st.fish[~st.point.astype(bool)].tolist() == [1200.0] and st.fish_key.nunique() == 1, st.drop(columns="geometry").to_dict("records")
+assert st.fish.isna().all() if len(st := run([], [of_("Long Brook", 100)])[2]) else False
+# two stocked lines that lie along a reach alike: which one counts doesn't depend on other creeks' lines
+import stocked, waternames
+sr = gpd.GeoDataFrame(dict(sid=["a:s1"], name=["Wolf Creek"]), geometry=[line(6, 5, 4)], crs=CRS)
+def pick(extra):
+    T._stk[:] = []; T._stocked(gpd.GeoDataFrame(geometry=[line(5, 5, 10), line(4, 5, 10)] + [line(6 + q / 9, 5.1 + q / 9, 3) for q in range(extra)], crs=CRS),
+                               ["Wolf Creek"] * 2 + ["Other Run"] * extra, "GA:stocked", ["first", "second"] + ["x"] * extra)
+    return stocked.attrs(sr, pd.concat(T._stk, ignore_index=True).assign(nxt=None, ntc=None), waternames.same_water, lambda n: str(n).lower(), CRS).stock_note[0]
+assert {pick(n_) for n_ in (0, 3, 15, 40)} == {"first"}
+
 # ---- 6. warm-water fish are no trout; a lake is a lake
 new, lst, st = run([dict(state="GA", source="Georgia walleye fishing and stocking information", water="Wolf Creek", where="Union County", year=Y, species="walleye")])
 assert not len(new) and not len(lst) and T._list_notes[0]["why"] == L.FISH, T._list_notes
