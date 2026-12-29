@@ -44,5 +44,5 @@ project  data/raw/{area}/_shared/netcache/     only=*-weekly-stocking-*,pfbc-sch
 # (StreamCat) a map, the loggers' summers and half-months read once out of the national files, PRISM's monthly normals
 project  data/raw/{area}/_shared/              only=summer_air.npz,wetness.csv
 project  data/raw/_national/stream_temp_wtdb/  only=summer_years.csv,providers.csv
-project  data/raw/_national/                   only=stream_temp_half_months.csv.gz
+project  data/raw/_national/                   only=stream_temp_half_months.csv.gz,stream_temp_added.csv   # (the second: tempsites.added, where there is one)
 project  data/raw/_national/prism_tmean_4km/

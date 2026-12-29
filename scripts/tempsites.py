@@ -774,15 +774,78 @@ def usgs_hand(bounds):
                                 "LongitudeMeasure", "v", "date", "hour", "src"]]
 
 
+ADDED = "stream_temp_added.csv"       # under data/raw/_national; no file: nothing is added
+
+
+def _added(bounds, kind):
+    """The rows of ADDED in the box of one kind ("logger" or "reading"), v in C; empty without the file."""
+    import os
+    from config import NATIONAL
+    path = f"{NATIONAL}/{ADDED}"
+    if not os.path.exists(path):
+        return pd.DataFrame()
+    t = pd.read_csv(path, dtype={"place": str, "by": str, "show": str, "source": str, "kind": str, "date": str})
+    lack = {"place", "lat", "lon", "year", "month", "mean_f", "days", "kind", "by", "show", "source"} - set(t.columns)
+    odd = sorted(set(t.kind.dropna()) - {"logger", "reading"}) if "kind" in t else []
+    if lack or odd:
+        raise ValueError(f"{ADDED}: " + (f"no column {', '.join(sorted(lack))}" if lack else f"kind {odd[0]!r} is neither logger nor reading"))
+    W, S, E, N = bounds
+    t = t[t.kind.eq(kind) & t.lon.between(W, E) & t.lat.between(S, N)]
+    return t.assign(v=((pd.to_numeric(t.mean_f, errors="coerce") - 32) * 5 / 9))
+
+
+def added(bounds):
+    """Loggers read out of reports by hand or by another helper (dam-licence studies, state report pages): ADDED, one row a
+    logger and month, read only with watertemp.py's SUMMERS on. Columns: place (the logger's name, the same on all its
+    rows), lat, lon (WGS84 degrees), year, month (7 or 8), mean_f (the month's mean of the daily means, F), days (days
+    measured in it), kind ("logger"), by (who measured, as a card says it), show ("yes": its licence lets a card show the
+    value; else the fit reads it and no card says so), source (link). kind "reading" is a single reading: mean_f its value,
+    with date (YYYY-MM-DD) and hour (0-23, local; empty: not known) beside the others: added_readings()."""
+    t = _added(bounds, "logger")
+    if not len(t):
+        return pd.DataFrame(columns=["id", "name", "lat", "lon", "w", "n", "y0", "y1", "source", "yrs"])
+    t = t[t.month.isin([7, 8]) & (t.year >= START_YEAR) & t.v.between(0, 40) & (t.days > 0)].drop_duplicates(["place", "year", "month"])
+    g = t.assign(vd=t.v * t.days).groupby(["place", "year"]).agg(vd=("vd", "sum"), n=("days", "sum")).reset_index()
+    g["c"], g["n"] = g.vd / g.n, g.n.astype(int)
+    s = g.groupby("place").agg(vd=("vd", "sum"), n=("n", "sum"), y0=("year", "min"), y1=("year", "max"))
+    s["w"] = s.vd / s.n
+    s["yrs"] = (g.year.astype(int).astype(str) + ":" + g.n.astype(str) + ":" + g.c.round(2).astype(str)).groupby(g.place).agg(" ".join)
+    s = s[s.n >= MIN_DAYS].join(t.groupby("place")[["lat", "lon"]].first())
+    return s.rename_axis("name").reset_index().assign(id=lambda q: "ADDED-" + q.name, source="added")[
+        ["id", "name", "lat", "lon", "w", "n", "y0", "y1", "source", "yrs"]]
+
+
+def added_readings(bounds):
+    """The single readings of ADDED, July-August by day, in the columns of the Portal's older service, as ceden()."""
+    t = _added(bounds, "reading")
+    if not len(t):
+        return pd.DataFrame()
+    day, hour = pd.to_datetime(t.date, errors="coerce"), pd.to_numeric(t.hour, errors="coerce")
+    k = day.dt.month.isin([7, 8]) & (day.dt.year >= START_YEAR) & t.v.between(0, 40) & (hour.between(7, 18) | hour.isna())
+    return pd.DataFrame(dict(MonitoringLocationIdentifier="ADDED-" + t.place, MonitoringLocationName=t.place, LatitudeMeasure=t.lat,
+                             LongitudeMeasure=t.lon, v=t.v, date=day, hour=hour, src="added_reading"))[k]
+
+
+def added_by():
+    """{place: who measured, or None where its licence shows nothing} of ADDED."""
+    import os
+    from config import NATIONAL
+    if not os.path.exists(f"{NATIONAL}/{ADDED}"):
+        return {}
+    t = pd.read_csv(f"{NATIONAL}/{ADDED}", dtype=str).drop_duplicates("place")
+    return {p: b if str(s).strip().lower() == "yes" and isinstance(b, str) else None for p, b, s in zip(t.place, t.by, t.show)}
+
+
 READINGS = {"ceden": ceden}      # sources of single field readings (beside the Portal's), not loggers
-READINGS_MORE = {"usgs_hand": usgs_hand}      # ... read only with watertemp.py's SUMMERS on
+READINGS_MORE = {"usgs_hand": usgs_hand}      # ... read only with watertemp.py's SUMMERS on, and only where the fit gains
+READINGS_ON = {"added_reading": added_readings}      # ... with SUMMERS on
 
 
-def readings(bounds, more=False):
+def readings(bounds, more=False, on=False):
     """Every READINGS source's summer readings in the box, one table; a source that can't be had is left out. With `more`,
-    READINGS_MORE's too."""
+    READINGS_MORE's too; with `on` (watertemp.py's SUMMERS), READINGS_ON's."""
     parts = []
-    for k, f in {**READINGS, **(READINGS_MORE if more else {})}.items():
+    for k, f in {**READINGS, **(READINGS_ON if on else {}), **(READINGS_MORE if more else {})}.items():
         try:
             parts.append(f(bounds))
         except Exception as e:          # noqa: BLE001
@@ -941,7 +1004,7 @@ def logger_sites(bounds, years=False, more=False):
     """Every source's sites in the box, one table; a source that can't be had (no network, no copy) is left out. With
     `years`, each site's summers one by one too (yrs: summers()); with `more`, the thermometers read only with watertemp.py's SUMMERS on (usgs_more)."""
     parts = []
-    for k, f in SOURCES.items():
+    for k, f in {**SOURCES, **({"added": added} if years else {})}.items():
         try:
             p_ = f(bounds)
             if years and k in NATIONAL_YEARS and len(p_):

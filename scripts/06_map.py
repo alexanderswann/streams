@@ -1090,7 +1090,7 @@ WT_HOW = (f"estimated from {WT_FROM}" + f", ± {degf_diff(_wt.get('rmse_loo', 3)
 WT_FOR = ""
 if watertemp.ON and _wt.get("ok"):
     _ws = _wt["summers"]
-    WT_FOR = ("the summers of {}–{}".format(*_ws["recent_years"]) if watertemp.SUMMERS == "recent" else "an average summer of 1991–2020")
+    WT_FOR = ("the summers of {}–{}".format(*_ws["recent_years"]) if watertemp.todays() else "an average summer of 1991–2020")
     WT_HOW = (f"estimated for {WT_FOR} from {WT_FROM}"
               + f"; {'a rough figure on this map, ' if _ws['hidden_f'][0] > 3 else ''}off by {degf_diff(_ws['hidden_f'][0] / 1.8, 1)} on average "
               + "where no thermometer stands")
@@ -1105,7 +1105,9 @@ def wt_how(r):
     what = f"{n:,} {'day' if r.meas_logger else 'reading'}{'s' if n > 1 else ''}, {when}, {r.meas_by}"
     if r.meas_use:
         return f"measured here: {what}; put on {WT_FOR}"
-    return f"{WT_HOW}; measured here: about {degf(r.meas_c)} from {what}, too little to go by alone"
+    if pd.notna(r.meas_logger_rel):          # (a logger on the same river speaks for a stretch read by hand)
+        return f"by a logger {mi(r.meas_logger_km)} away on the same river, {r.meas_logger_by}; put on {WT_FOR}; by hand here: about {degf(r.meas_c)} from {what}"
+    return f"{WT_HOW}; measured here: about {degf(r.meas_c)} from {what}{'' if r.meas_logger else ', too little to go by alone'}"
 
 
 CARB_C = watertemp.carb_credit()      # the limestone credit (C at a whole limestone watershed), 0 where the map has none
@@ -1632,13 +1634,15 @@ props = pd.DataFrame({
                    if CARB_C and pd.notna(cw) and cw >= DRAINS_MIN and -CARB_C * cw >= 0.3 else "")
                 + (f"; about {degf(wo)} over its first {ft(round(om * FT_PER_M / 50) * 50 / FT_PER_M)}, just below a lake"
                    if pd.notna(wo) and pd.notna(om) else "")      # scoring.py's water_outlet: the reach is scored as a whole
+                + (f"; no warm-water mark: {why}" if isinstance(why, str) else "")                  # (scoring.no_mark)
                 if pd.notna(w) and not isinstance(tw, str) else "",
                 f"tailwater below {tw}: the dam releases cold water from the bottom of the reservoir" if isinstance(tw, str) else "")
                        if x)
-            for h, p, n, cv, a, w, tw, wo, om, cw, how in zip(s_show.sun_hours, s_show.shade_pct, s_show.northness, pd.to_numeric(s_show.canopy_pct),
+            for h, p, n, cv, a, w, tw, wo, om, cw, how, why in zip(s_show.sun_hours, s_show.shade_pct, s_show.northness, pd.to_numeric(s_show.canopy_pct),
                                                      pd.to_numeric(s_show.air_aug), pd.to_numeric(s_show.water_aug), s_show.tailwater,
                                                      pd.to_numeric(s_show.water_outlet), pd.to_numeric(s_show.outlet_m),
-                                                     pd.to_numeric(s_show.carb_ws), wt_how_all)],
+                                                     pd.to_numeric(s_show.carb_ws), wt_how_all,
+                                                     s_show["mark_why"] if "mark_why" in s_show else [None] * len(s_show))],
     "ht": [" · ".join(x for x in (heat_line(a, f), warm_line(w, k, how)) if x)
            for how, a, f, w, k in zip(wt_how_all, pd.to_numeric(s_show.air_aug), s_show.heat_factor, pd.to_numeric(s_show.water_aug),
                                  s_show["warm_factor"] if "warm_factor" in s_show else [1.0] * len(s_show))],

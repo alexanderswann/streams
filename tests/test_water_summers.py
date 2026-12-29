@@ -1,6 +1,8 @@
 """watertemp.py's SUMMERS switch (2026-12-29) and what it reads, on made-up tables, no network:
   - summerair: the yearly and daily answers of ACIS, five points on land, the departures, the last ten summers;
-  - tempsites: a site's summers as text and back; EcoSHEDS's providers and their licences;
+  - tempsites: a site's summers as text and back; loggers and readings added from one table; EcoSHEDS's providers and their licences;
+  - the switch's values: the card on today's summers with the 74 F mark on 1991-2020; readings by hand too few or too old,
+    or with a logger on the same river nearby, mark nothing down; why a card of 74 F or more carries no mark;
   - watertemp: a reading put on a normal summer, a map's slope, the wetness index kept a map, a part taken only where
     hidden sites gain, the level, the shift to today's summers, a thermometer's own reach; and with the switch off none
     of it is used, and a fit file of the other setting is refused;
@@ -74,6 +76,29 @@ with zipfile.ZipFile(f"{T}/stream_temp_wtdb/ecosheds-wtdb-staged-daily.zip", "w"
 P = tempsites.wtdb_providers()
 assert bool(P.cc0["VTFWD"]) and not bool(P.cc0["CTDEEP"]) and P["name"]["CTDEEP"].startswith("CT Department")
 
+# sites added from one table: a logger's months, a reading; the licence; a table with a column or a kind it doesn't know
+box_ = (-73.0, 41.0, -72.0, 42.0)
+assert not len(tempsites.added(box_)) and not len(tempsites.added_readings(box_)) and tempsites.added_by() == {}      # no file
+A_ = pd.DataFrame([("Mill Brook at A", 41.5, -72.5, 2021, 7, 68.0, 31, "logger", "A power company", "yes", "x", None, None),
+                   ("Mill Brook at A", 41.5, -72.5, 2021, 8, 66.0, 31, "logger", "A power company", "yes", "x", None, None),
+                   ("Mill Brook at A", 41.5, -72.5, 2022, 8, 64.4, 20, "logger", "A power company", "yes", "x", None, None),
+                   ("Far", 45.5, -72.5, 2021, 7, 60.0, 31, "logger", "B", "no", "x", None, None),
+                   ("Mill Brook at B", 41.6, -72.5, 2013, 7, 59.0, 1, "reading", "C", "no", "x", "2013-07-09", 14),
+                   ("Mill Brook at B", 41.6, -72.5, 2013, 7, 59.0, 1, "reading", "C", "no", "x", "2013-07-09", 23)],
+                  columns=["place", "lat", "lon", "year", "month", "mean_f", "days", "kind", "by", "show", "source", "date", "hour"])
+A_.to_csv(f"{T}/{tempsites.ADDED}", index=False)
+g_ = tempsites.added(box_)
+assert len(g_) == 1 and g_.n[0] == 82 and tempsites.parse_summers(g_.yrs[0]) == [(2021, 62, 19.44), (2022, 20, 18.0)] and abs(g_.w[0] - (62 * 19.444 + 20 * 18) / 82) < 0.01
+q_ = tempsites.added_readings(box_)
+assert len(q_) == 1 and abs(q_.v.iloc[0] - 15) < 0.01 and q_.hour.iloc[0] == 14 and q_.date.iloc[0].year == 2013           # not the one at night
+assert wt._by(pd.DataFrame(dict(source="added", name=["Mill Brook at A", "Far"]))) == ["A power company", None]
+assert wt._by_hand(pd.DataFrame(dict(source=["added", "added_reading"]))).tolist() == [False, True]
+A_.assign(kind="graph").to_csv(f"{T}/{tempsites.ADDED}", index=False)
+assert fails(lambda: tempsites.added(box_), ValueError)
+A_.drop(columns="days").to_csv(f"{T}/{tempsites.ADDED}", index=False)
+assert fails(lambda: tempsites.added(box_), ValueError)
+os.remove(f"{T}/{tempsites.ADDED}")
+
 # ---- watertemp: a reading on a normal summer's middle of the day, the slope
 R = pd.DataFrame(dict(date=pd.to_datetime(["2010-07-10", "2010-07-20", "2010-07-20", "2010-07-20", "1970-07-20"]), hour=[12, 16, 16, np.nan, 12],
                       stat=[False, False, True, False, False]))
@@ -135,6 +160,7 @@ assert parts["lakes_out"] and not set(wt._with_parts(buoys, parts).index) & set(
 
 # the level, one fit file for both summers, the shift, the switch
 wt._near_test = lambda *a_, **k_: {}
+along, wt._along_river = wt._along_river, lambda d_: (np.arange(len(d_)) * -1.0, np.full(len(d_), np.nan))         # no two on one river
 wt.FIT, wt.MEASURED, wt.CACHE = f"{T}/fit.json", f"{T}/measured.csv", T
 warm = sites(0.0, 1.0)                                    # every site read in summers 1 C above the normal
 warm["yrs"] = [f"2014:62:{q:.2f} 2015:62:{q:.2f} 2016:62:{q:.2f}" for q in warm.w]
@@ -194,7 +220,7 @@ s = gpd.GeoDataFrame(dict(sid=[1, 2, 3]), geometry=[LineString([(-72.2, 41.8), (
                                                     LineString([(-72.1, 41.7), (-72.09, 41.7)])], crs=4326)
 pd.DataFrame(dict(name=["a", "b", "far"], lat=[41.8004, 41.7001, 41.75], lon=[-72.195, -72.095, -72.15], da_km2=[10.0, 5.0, 5.0], c=[15.0, 17.0, 12.0],
                   rel=[0.9, 0.6, 0.9], n=[62, 1, 62], summers=[1, 1, 1], y0=2014, y1=2014, by=["USGS", "a state", "USGS"], logger=[True, False, True],
-                  use=[True, False, True])).to_csv(wt.MEASURED, index=False)
+                  use=[True, False, True], mark=[True, False, True], logger_km=np.nan, logger_by=None, logger_miss=np.nan, logger_rel=np.nan)).to_csv(wt.MEASURED, index=False)
 rec["summers"]["on_site"] = True
 json.dump(rec, open(wt.FIT, "w"))
 wt._fit = None
@@ -203,8 +229,106 @@ assert o.c[0] == 15.0 and o.use[0] is True and pd.isna(o.c[1]) and o.c[2] == 17.
 wt.SUMMERS = "recent"
 assert abs(wt.measured_on(s, np.array([11.0, 200.0, 5.0])).c[0] - 15 - 0.8 * summerair.recent()) < 0.01
 wt.SUMMERS = "normal"
+# ... and readings by hand: a logger on the same river nearby speaks instead, not one past a lake, a dam or a large
+# tributary; three summers or more, the latest since 2010, for the 74 F mark
+from shapely.geometry import Point, box
+at_km = lambda x: gpd.GeoSeries([Point(1.9e6 + 1000 * x, 2.3e6)], crs=CRS).to_crs(4326).iloc[0]      # km up one river of nine 5 km lines
+flow = [LineString([(1.9e6 + 5000 * (i + 1), 2.3e6), (1.9e6 + 5000 * i, 2.3e6)]) for i in range(9)]    # each line runs down, to 0
+os.remove(f"{T}/flow/nhdplus_v2.gpkg")
+gpd.GeoDataFrame(dict(comid=np.arange(1, 10), hydroseq=np.arange(100, 109), dnhydroseq=np.arange(99, 108), lengthkm=5.0,
+                      totdasqkm=[200.0, 195, 190, 185, 90, 85, 80, 75, 70]), geometry=flow, crs=CRS).to_file(f"{T}/flow/nhdplus_v2.gpkg")
+pd.DataFrame(dict(comid=np.arange(1, 10), levelpathi=7.0)).to_csv(f"{T}/flow/nhdplus_v2_paths.csv", index=False)
+os.makedirs(f"{T}/context", exist_ok=True)
+gpd.GeoDataFrame(dict(NIDID=["x"]), geometry=[at_km(32.0)], crs=4326).to_file(f"{T}/context/nid_dams.gpkg")
+gpd.GeoDataFrame(dict(kind=["dam"], status=["removed"]), geometry=[at_km(5.0)], crs=4326).to_file(f"{T}/context/barriers.gpkg")
+config.MAP_OUT, wt._net = T, None
+mid = gpd.GeoSeries([at_km(42.5)], crs=4326).to_crs(CRS).iloc[0]
+wt._lakes = np.array([mid.buffer(500)], dtype=object)                      # a lake at km 42.5, on the topmost line
+places = [("wqp", 3.0, "2012:1:15 2014:1:15"), ("usgs", 6.0, "2015:62:15"),             # 3 km of open river (a dam taken out between)
+          ("wqp", 12.0, "2001:1:26 2002:1:27"), ("wqp", 17.0, "2008:2:15 2012:1:15 2015:1:15"),     # 6 km; and one km below the forks at km 20
+          ("usgs", 21.0, "2015:62:15"), ("wqp", 31.0, "2001:1:15 2003:1:15 2005:1:15"), ("usgs", 33.0, "2015:10:15"),       # a dam between; too few days
+          ("wqp", 34.0, "2014:1:15 2015:1:15 2016:1:15")]
+pt = [at_km(x) for _, x, _ in places]
+D_ = pd.DataFrame(dict(source=[q[0] for q in places], yrs=[q[2] for q in places], lon=[q.x for q in pt], lat=[q.y for q in pt], comid=[int(q[1] // 5) + 1 for q in places]))
+wt._along_river = along
+stretch, km = wt._along_river(D_)
+assert np.allclose(km, [q[1] for q in places], atol=0.02) and pd.factorize(stretch)[0].tolist() == [0, 0, 0, 0, 1, 1, 2, 2], stretch
+row, far = wt._logger_near(D_, [True] * 8)
+assert row.tolist() == [1] + [-1] * 7 and abs(far[0] - 3) < 0.05 and np.isnan(far[1:]).all(), (row, far)
+long_ = D_.assign(yrs=[" ".join(f"{q}:1:15" for q in range(2010, 2015))] + list(D_.yrs[1:]))
+assert (wt._logger_near(long_, [True] * 8)[0] == -1).all()                # five summers by hand speak for themselves
+assert (wt._logger_near(D_, [False] * 8)[0] == -1).all()                # a logger whose record may not be shown: not on a stretch either
+# ... and what the stretch then reads: the estimate, and all the fit misses at the logger
+D_ = D_.assign(name=list("abcdefgh"), wn=[15.0, 15, 26.5, 15, 15, 15, 15, 15], w=15.0, n=3, da_km2=100.0, air=20.0, elev=100.0, lake=0.0, carb=0.0, sigma_n2=1.0, source=D_.source)
+by_, wt._by = wt._by, lambda d_: ["USGS"] * len(d_)
+one = dict(ok=True, intercept=13.0, coef=dict(air=0.0), ranges=dict(air=[0, 40]), summers=dict(slope=0.8, recent_air=1.0, offset=0.3, on_site=True))
+M_ = wt._own_sites(D_, pd.DataFrame(dict(wt=[0.2] * 8, sigma_w2=1.0, n=3)), one).set_index("name")
+assert M_.use.tolist() == [False, True, True, True, True, True, True] and M_.logger_by["a"] == "USGS" and "g" not in M_.index       # (g: too few days)
+top = 15 - 0.8 * summerair.summer()[2015] - 13
+assert abs(M_.logger_miss["a"] - top) < 0.01 and pd.isna(M_.logger_rel["c"])
+own_ = pd.DataFrame(dict(c=[20.0, 20.0, np.nan], rel=[0.5, 0.5, np.nan], use=[True, False, None], logger_miss=[np.nan, 2.0, np.nan], logger_rel=[np.nan, 0.9, np.nan]))
+wt._fit = one
+assert np.allclose(wt.own_pull(own_, np.array([14.0, 14, 14])), [3, 1.8, np.nan], equal_nan=True)
+wt.SUMMERS = "recent_mark_normal"                          # the card's c is for today's summers; the mark's for the normal one
+assert np.allclose(wt.own_pull(own_, np.array([14.0, 14, 14])), [3, 0.9 * 2.3, np.nan], equal_nan=True)
+assert np.allclose(wt.own_pull(own_, np.array([14.0, 14, 14]), mark=True), [0.5 * (20 - 0.8 - 14), 1.8, np.nan], equal_nan=True)
+wt.SUMMERS, wt._fit = "normal", None
+assert wt._may_mark(D_).tolist() == [False, True, False, True, True, False, True, True]
+wt._by = by_
 who = pd.DataFrame(dict(source=["ecosheds", "ecosheds", "ecosheds", "norwest"], name=["CTDEEP logger 12", "VTFWD logger 3", "CTDEEP-12", "x"]))
 assert wt._by(who) == [None, "VT Fish and Wildlife Department", "CT Department of Energy and so on", wt.BY["norwest"]]   # no licence: not shown
+
+# ---- the switch's four values: which summers the card's figure and the 74 F mark stand for
+want = dict(normal=(0, 0), recent=(1, 1), recent_mark_normal=(1, 0))
+for k_, (fig, mark) in want.items():
+    wt.SUMMERS = k_
+    up_ = [wt.recent_shift(rec, measured=True, mark=q) / (0.8 * summerair.recent()) for q in (False, True)]
+    assert np.allclose(up_, [fig, mark]) and (wt.todays(), wt.todays(mark=True)) == (bool(fig), bool(mark)), k_
+assert fails(lambda: subprocess.run([sys.executable, "-c", "import watertemp"], cwd=SCR, check=True, capture_output=True,
+                                    env={**os.environ, "WATER_SUMMERS": "warm"}), subprocess.CalledProcessError)
+
+# the mark: on the normal summer; not by readings by hand too few or too old, neither on their stretch nor through the
+# near-site correction; the card says why it carries none
+import scoring
+c74 = (74 - 32) / 1.8
+base = np.array([c74 - 1.0, c74 - 0.2, c74 + 0.2, c74 - 1.0, c74 - 1.0, c74 - 1.0, c74 + 0.5, c74 + 0.5, c74 - 3.0, c74 - 1.0])      # the estimate, a normal summer
+shift = 1.5
+near_all = np.array([0, 0, 0, 0, 0, 1.5, 0, 0, 0, 1.5], float)                          # what all sites near by add ...
+near_sure = np.array([0, 0, 0, 0, 0, 0.0, 0, 0, 0, 1.5], float)                         # ... and those that may mark
+r_ = pd.DataFrame(dict(comid=np.arange(10), trout_survey=[np.nan] * 6 + [scoring.THIS_YEAR - 2, np.nan, np.nan, np.nan], trout_absent=np.nan))
+own_ = pd.DataFrame(dict(c=[np.nan] * 3 + [c74 + 1, c74 + 1] + [np.nan] * 5, rel=1.0, use=[None] * 3 + [True, True] + [None] * 5,
+                         mark=[None] * 3 + [True, False] + [None] * 5, logger_miss=np.nan, logger_rel=np.nan))
+keep_, brook_ = (wt.estimate, wt.near_correction, scoring.brook_water), np.arange(10) == 7
+wt.estimate = lambda *a_, mark=False: base + (shift if wt.todays(mark) else 0)
+wt.near_correction = lambda c_, km2=None, mark=False, sure=False: (near_sure if sure else near_all)[np.asarray(c_)]
+wt.recent_shift = lambda rec=None, measured=False, mark=False: shift if wt.todays(mark) else 0.0
+scoring.brook_water = lambda s_: brook_
+none = pd.Series("", index=r_.index)
+
+
+def score_at(mode):
+    wt.SUMMERS = mode
+    o_ = own_.assign(c=own_.c + wt.recent_shift(measured=True))
+    here = o_.use.eq(True).to_numpy()
+    fig = wt.estimate() + np.where(here, o_.c - wt.estimate(), near_all)
+    m_, hand_ = scoring.mark_water(r_, (None, None, np.ones(10)), o_, np.where(here, o_.c - wt.estimate(), near_all))
+    t_ = r_.assign(water_aug=np.round(fig, 1), water_mark=np.round(m_, 2))
+    f_ = scoring.warm_factor(r_, m_, none)
+    return f_ < 1, scoring.no_mark(t_, f_, hand_, none, brook_).tolist(), fig
+
+
+hit, why, fig_n = score_at("normal")
+assert np.flatnonzero(hit).tolist() == [2, 3, 9], hit
+assert why[:4] == [None, "it is just under 74 °F", None, None] and "by hand" in why[4] and "by hand" in why[5], why
+assert "survey found trout here in" in why[6] and "brook trout" in why[7] and why[8:] == [None, None]
+hit, _, fig_r = score_at("recent")
+assert np.flatnonzero(hit).tolist() == [0, 1, 2, 3, 4, 5, 9] and np.allclose(fig_r - fig_n, shift)     # (the estimate alone says so)
+hit, why, fig = score_at("recent_mark_normal")                                    # today's figure, the normal summer's mark
+assert np.flatnonzero(hit).tolist() == [2, 3, 9] and np.allclose(fig, fig_r)
+assert why[0] == "in an average summer of 1991–2020 it is about 72 °F" and why[1].endswith("it is just under 74 °F") and why[2] is None, why
+assert "by hand" in why[4] and "by hand" in why[5] and why[8] is None
+wt.estimate, wt.near_correction, scoring.brook_water = keep_
+wt.SUMMERS = "normal"
 
 # ---- the calendar's water: sites whose spring comes later with height
 n = 90
