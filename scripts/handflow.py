@@ -605,6 +605,19 @@ def notes(r, q, k, geoms):
     return out
 
 
+def mean_told(s):
+    """s without a mean flow (q_ann_cfs) where the late-summer low USGS measured on the stretch is over it: that mean is
+    NHDPlus's estimate and wrong there (the Metolius: 398 cfs over the year, 1,170-1,190 measured in late summer), and by how
+    much nobody measured, so the card gives none. An estimated low flow over the mean may be the wrong one itself: it stays
+    for audit/scripts/low_vs_mean.py to count."""
+    if "q_ann_cfs" not in s:
+        return s
+    low, mean = pd.to_numeric(s.low_cfs), pd.to_numeric(s.q_ann_cfs)
+    mean_measured = s.mean_from.eq("gauge") if "mean_from" in s else False
+    k = s.low_from.isin(["gauge", "hand", "short"]) & (low > 1.02 * mean) & ~mean_measured
+    return s.assign(q_ann_cfs=mean.where(~k))
+
+
 def on_cards(s, flow_dir):
     """s (06_map.py's reaches after cardflow.on_cards()) with the low flow its cards show (low_cfs, low_cfs_dry) corrected by
     the flows USGS measured, and COLS: low_from, low_note. The class, the score and what they read (dry_cfs) stay. A
@@ -630,6 +643,7 @@ def on_cards(s, flow_dir):
     s.loc[k, "low_cfs_dry"] = np.minimum(pd.to_numeric(s.dry_cfs_drought) * f.factor, f.low)[k].round(2)
     s["low_from"] = pd.Series(list(f.low_from), index=s.index, dtype=object)
     s["low_note"] = pd.Series(list(notes(r, q, f["at"].to_numpy(int), m.geometry.values)), index=s.index, dtype=object)
+    s = mean_told(s)
     mi = (s.to_crs(5070).length / 1609.344)
     print(f"cards' low flows: {q.site.nunique():,} places USGS measured on the drawn creeks ({q.site[q.kind.eq('hand')].nunique():,} by hand, "
           f"{q.site[q.old].nunique():,} before 1950 only); "

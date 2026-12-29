@@ -258,6 +258,13 @@ assert "low flow about 2.4 cfs" in old and "measured" not in old, old
 assert card(low_from=None, low_note=H.words(p()), low_cfs=2.39).count("low flow about") == 1
 print("the card says measured or estimated, and one low flow only: OK")
 
+# ---- no mean flow beside a measured late-summer low above it; an estimated low, and a measured mean, stay
+x = pd.DataFrame(dict(low_cfs=[988.0, 988.0, 5.0, 988.0, 988.0], q_ann_cfs=[398.0, 398.0, 20.0, np.nan, 398.0],
+                      low_from=["hand", "map", "hand", "gauge", "gauge"], mean_from=[None, None, None, None, "gauge"]))
+assert H.mean_told(x).q_ann_cfs.fillna(-1).tolist() == [-1, 398, 20, -1, 398]
+assert H.mean_told(x.drop(columns="q_ann_cfs")).equals(x.drop(columns="q_ann_cfs"))
+print("a measured low flow stands over an estimated mean: OK")
+
 # ---- the download: stream places on the map only, discharge in cfs, each visit once, the short gauges' days
 def items(coll, **k):
     v = lambda i, t, c, u="ft^3/s": {"properties": dict(monitoring_location_id=i, time=t, value=c, unit_of_measure=u)}
