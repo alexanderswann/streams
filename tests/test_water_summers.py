@@ -133,7 +133,19 @@ took = lambda p_: {k for k, v_ in p_.items() if v_}
 assert took(parts) == {"own_air"}, (parts, log)
 flat = sites(1.5, 0.0)
 parts, log = wt._choose(flat, flat, none)
-assert took(parts) == {"wet"} and [r_[0] for r_ in log] == [k for k in wt.PARTS if k != "older"]
+assert took(parts) == {"wet"} and [r_[0] for r_ in log] == [k for k in wt.PARTS if k not in ("older", "bfi", "lava")]        # (no old records, no such columns)
+spring = sites(0.0, 0.0)                                   # a third of the creeks come out of young lava, 5 C colder; one map without any
+spring["lava"], spring["bfi"] = np.where(rng.random(N) < 0.33, 0.9, 0.0), rng.uniform(0.4, 0.8, N)
+for c in ("w", "wn"):
+    spring[c] -= 5 * spring.lava
+parts, log = wt._choose(spring, spring, none)
+assert took(parts) == {"lava"}, log
+rec_ = wt._fit_sites(wt._with_parts(spring, parts))[0]
+assert rec_["coef"]["lava"] < -4 and "wet" not in rec_["coef"]
+rec_["summers"] = dict(lava_mid=0.0)
+of_ = lambda g_: wt._estimate(rec_, np.full(3, 20.0), np.full(3, 100.0), np.full(3, 30.0), np.zeros(3), None, g_)
+assert np.allclose(of_(pd.DataFrame(dict(lava=[0.0, 0.9, np.nan]))) - of_(None), [0, 0.9 * rec_["coef"]["lava"], 0], atol=0.01)      # not known: the map's middle
+assert "lava" not in [r_[0] for r_ in wt._choose(flat.assign(lava=0.0), flat.assign(lava=0.0), none)[1]]
 extra = sites(0.0, 0.0)                                    # 12 sites on creeks of one size, which can't show what size does,
 la = np.log10(extra.da_km2)                                # and three far bigger ones, which only the new readings explain
 few_ = pd.concat([extra[la.between(0.4, 0.8)].iloc[:12], extra[la > 2.7].iloc[:3]])
@@ -185,7 +197,7 @@ wt.FIT, wt.MEASURED, wt.CACHE = f"{T}/fit.json", f"{T}/measured.csv", T
 warm = sites(0.0, 1.0)                                    # every site read in summers 1 C above the normal
 warm["yrs"] = [f"2014:62:{q:.2f} 2015:62:{q:.2f} 2016:62:{q:.2f}" for q in warm.w]
 wt._sites_on = lambda more: warm
-wt._sites_older = lambda newer: newer.iloc[:0]
+wt._sites_older = lambda newer: newer.iloc[:0].assign(held=False)
 wt.SLOPE = (0.8, 5, 50, 0.8)
 rec, used, _ = wt._fit_on()
 su = rec["summers"]

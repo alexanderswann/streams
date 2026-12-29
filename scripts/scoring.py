@@ -876,15 +876,15 @@ def score(s, left_out=None):
     # (with what the fit misses at measured sites on the same stream nearby: watertemp.near_correction)
     near = watertemp.near_correction(s["comid"], big) if "comid" in s else 0.0
     own = watertemp.measured_on(s, big) if watertemp.ON else None
-    # (and, where the map's fit reads it, the wetness index of the reach's watershed: watertemp.wetness)
-    wet = watertemp.wetness(s["comid"]) if "comid" in s and watertemp.reads_wet() else None
+    # (and what the map's fit reads of the ground of the reach's watershed: watertemp.ground; None with SUMMERS off)
+    land = watertemp.ground(s) if watertemp.ON else None
     if own is not None:                      # (a reach with its own thermometer: what that measured, watertemp.measured_on)
-        pull = watertemp.own_pull(own, np.asarray(watertemp.estimate(num(s, "air_aug"), s.elev_m, big, lake, carb, wet), float))
+        pull = watertemp.own_pull(own, np.asarray(watertemp.estimate(num(s, "air_aug"), s.elev_m, big, lake, carb, land), float))
         near = np.where(np.isfinite(pull), pull, near)
-    wt = pd.Series(watertemp.estimate(num(s, "air_aug"), s.elev_m, big, lake, carb, wet) + near, index=s.index)
+    wt = pd.Series(watertemp.estimate(num(s, "air_aug"), s.elev_m, big, lake, carb, land) + near, index=s.index)
     # a reach that starts just below a lake is scored on its estimate as a whole (the mean along it), but its first
     # stretch runs warmer: that stretch's own estimate and length, for the maps to say (no part in the score)
-    top = pd.Series(watertemp.estimate(num(s, "air_aug"), s.elev_m, big, lake_top, carb, wet) + near, index=s.index)
+    top = pd.Series(watertemp.estimate(num(s, "air_aug"), s.elev_m, big, lake_top, carb, land) + near, index=s.index)
     outlet = (top - wt >= OUTLET_NOTE_C) & (lake_m >= OUTLET_NOTE_M)
     # no estimate: where the area's fit has no skill, its measured sites' mean stands for every creek (the model the
     # skill test compares with: a cold area stays cold); with no measured sites at all, neutral
@@ -907,7 +907,7 @@ def score(s, left_out=None):
     trout, heat, chan, acid = trout_factor(s), heat_factor(s), channel_factor(s), acid_factor(s)
     mark_wt = wt
     if watertemp.ON:                         # the water the warm-water mark reads, for the summers it stands for
-        inputs = (num(s, "air_aug"), s.elev_m, big, lake, carb, wet)
+        inputs = (num(s, "air_aug"), s.elev_m, big, lake, carb, land)
         mark_wt, by_hand = mark_water(s, inputs, own, near)
         mark_wt = pd.Series(mark_wt, index=s.index)
     warm_f = warm_factor(s, mark_wt, tw)

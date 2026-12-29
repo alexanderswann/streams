@@ -96,6 +96,22 @@ with tempfile.TemporaryDirectory() as tmp:
                                                                                     LineString([(499000, 4600030), (501000, 4600030)])], crs=wt.CRS)
     got = wt.measured_on(s, [2.4, 2.1, 5.0])                # (the river's side channel here has nearly the creek's drainage: the name decides)
     assert got.c.notna().tolist() == [False, True, False], got.c
+    # a record of before 1995 on the same stretch, longer and better known, doesn't push the newer one out; alone it speaks
+    two = pd.read_csv(wt.MEASURED).assign(older=False)
+    pd.concat([two.assign(c=19.0, n=600, rel=1.0, y0=1970, y1=1980, mark=False, older=True), two.assign(rel=0.4, use=False)]).to_csv(wt.MEASURED, index=False)
+    got = wt.measured_on(s, [2.4, 2.1, 5.0])
+    assert got.c[1] == 16.0 and got.y1[1] == 2020 and not got.use[1]
+    two.assign(c=19.0, y0=1970, y1=1980, mark=False, older=True).to_csv(wt.MEASURED, index=False)
+    assert wt.measured_on(s, [2.4, 2.1, 5.0]).c[1] == 19.0
+# an older record speaks where places measured in both times say it is nearer than the estimate, and not where it isn't
+n_ = 14
+nw = gpd.GeoDataFrame(dict(wn=np.linspace(14, 22, n_), n=62, in_lake=False, dam=False, older=False, da_km2=10.0, sigma_n2=0.5, source="usgs", daily=None), geometry=[Point(5000 * i, 0) for i in range(n_)], crs=26918)
+hid, grp, wt.hidden, wt.hidden_groups = wt.hidden, wt.hidden_groups, lambda d, g, w: np.full(len(d), 18.0), lambda d: (np.arange(len(d)),) * 2
+for shift, helps in ((0.5, True), (12.0, False)):
+    od = nw.assign(older=True, wn=nw.wn + shift, geometry=nw.geometry.translate(0, 100)).rename(index=lambda k: f"{k}:older")
+    a_, b_, k_ = wt._older_test(nw, nw, nw, od, None, 1.0)
+    assert k_ == n_ and (b_ < a_ * 0.99) == helps, (shift, a_, b_)
+wt.hidden, wt.hidden_groups = hid, grp
 # nobody's name on a card: an organization's, or "a volunteer"
 assert wt._who("Vermont Fish and Wildlife Department") == "Vermont Fish and Wildlife Department" and wt._who("OARS") == "OARS" and wt._who(None) is None
 assert wt._who("Jane Q. Doe") == "a volunteer"
