@@ -120,3 +120,11 @@ assert M.COMMON["hf"] == M.fish_label(fish()) and M.COMMON["hw"] == M.label(M.GU
 shell = open(f"{HERE}/../scripts/map_shell.js").read()
 assert all(f'known("{k}")' in shell and f'"{k}"' in src for k in M.COMMON)
 print("the words beside the sections: OK")
+
+# ---- the files for Gaia GPS and onX keep the records alone: export.js drops the row's first words, whole
+export = open(f"{HERE}/../scripts/web/lib/streams/export.js").read()
+drop = re.search(r'val\(p\.tr\)\.replace\(/(.+?)/, ""\)', export).group(1)
+for k in (dict(trout_survey=2015.0), dict(trout_survey=2008.0, trout_absent=2014.0), {}, dict(trout_found=2021.0), dict(trout_water="wild trout water")):
+    first = M.fish_words(fish(**k))
+    assert re.sub(drop, "", first) == "" and re.sub(drop, "", f"{first} · wild trout water · sample 2015") == "wild trout water · sample 2015", first
+print("the exported files' trout line: OK")
