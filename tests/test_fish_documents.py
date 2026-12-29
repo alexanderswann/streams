@@ -39,7 +39,7 @@ rows = table(
     dict(lat=north(4), species="arroyo chub", method="DNA", year="2018", found="no"),
     dict(lat=north(5), species="brown trout", wild_or_stocked="stocked", year="2020", count="12", method=""),
     dict(lat=north(6), species="Chinook salmon", year="2011"),
-    dict(lat=north(8), species="trout species", year="2021", count="", method="visual survey", surveyor="NPS"),       # trout seen, kind not told
+    dict(lat=north(8), species="trout species", year="2021", count="", method="visual survey", surveyor="NPS"), dict(lat=north(8), species="signal crayfish", year="2021", count="", method="visual survey", surveyor="NPS"),       # trout seen, kind not told
     # a survey of every fish that found none, beside a row of the same survey that did find trout: no no-trout record
     dict(lat=north(7), species="any trout", found="no", year="2015"), dict(lat=north(7), year="2015"),
     dict(nowhere, water="Lost Creek", year="2001"), dict(nowhere, water="Lone Creek", year="2002"), dict(nowhere, water="Lone Creek", year="2002", species="brown trout"),
@@ -114,6 +114,13 @@ for x_, want in (("U.S. Geological Survey, mark-recapture electrofishing each fa
                  ("National Park Service study, hook and line and electrofishing, 1994", "National Park Service"), ("ODFW redd survey, 9-13 Sep and 7-11 Oct 2024", "ODFW"),
                  ("University of California, Davis (Agnew) for a project", "University of California, Davis for a project")):
     assert fishdocs.agency(x_) == (want or x_), fishdocs.agency(x_)
+# ... and as the card writes it
+for x_, want in (("California Dept. of Fish and Wildlife, Heritage and Wild Trout Program", "CDFW"), ("California Department of Fish and Game for the National Park Service", "CDFW for NPS"),
+                 ("U.S. Fish and Wildlife Service, Northeast Fishery Center", "USFWS"), ("PG&E", "PG&E"), ("Friends of the Teton River, Idaho Fish and Game", "Friends of the Teton River, IDFG"),
+                 ("Oregon Department of Fish and Wildlife with the U.S. Forest Service", "ODFW with USFS"), ("Virginia Tech for the Virginia Department of Game and Inland Fisheries", "Virginia Tech for Virginia DGIF")):
+    assert fishdocs.short(x_) == want, fishdocs.short(x_)
+import fishspecies        # (a map whose table held a fish with no name in it stopped the step: snail bullhead, taken for a snail)
+assert fishspecies.name("snail bullhead") == "snail bullhead" and fishspecies.name("Snail Darter") == "snail darter" and fishspecies.name("river snail") is None
 assert fishdocs.is_list("present, the State biologist says") and not fishdocs.is_list("present by survey") and fishdocs.rank("estimate for the stretch from site counts") == 1
 assert fishdocs.is_list("the park's list of brook trout water: 1 mile") and not fishdocs.is_list("electrofishing of listed sites")
 for x_, want in (("Bull Trout in Oregon (Goetz, 1997)", "Bull Trout in Oregon (1997)"), ("Changes (Moore, Ridley, Larson)", "Changes"), ("A list (Lennon and Parker, 1960)", "A list (1960)"),

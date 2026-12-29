@@ -18,7 +18,7 @@ import re
 _TROUT = re.compile(r"(?i)\btrout\b(?![\s-]*perch)|salmon|\bchar\b|charr|grayling|whitefish|cisco|kokanee|steelhead|dolly varden|"
                     r"chinook|\bcoho\b|sockeye|\bchum\b|pink salmon|\bredband\b|cutthroat|"
                     r"inconnu|splake|tiger trout|\bOncorhynchus|\bSalmo\b|\bSalvelinus|\bThymallus|\bProsopium|\bCoregonus")
-_NOT_FISH = re.compile(r"(?i)crayfish|crawfish|salamander|frog|tadpole|turtle|newt|mussel|clam|snail|crab|shrimp|"
+_NOT_FISH = re.compile(r"(?i)crayfish|crawfish|salamander|frog|tadpole|turtle|newt|mussel|clam|snail(?! bullhead| darter)|crab|shrimp|"
                        r"hellbender|mudpuppy|siren\b|cambarus|faxonius|orconectes|procambarus|^no fish|^none\b|^unknown|^unidentified|^n/?a$|^nan$|^$")
 
 

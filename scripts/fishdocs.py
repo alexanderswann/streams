@@ -165,5 +165,24 @@ def without_authors(text):
     return re.sub(rf"\s*\({_AUTHOR}(?:, {_AUTHOR})*(?:,? and [A-Z][a-z][A-Za-z'-]*|, {_AUTHOR})\)", "", text)
 
 
+# agencies' names as the cards write them (a phone's width: "California Dept. of Fish and Wildlife, Heritage and Wild Trout Program
+# electrofishing 2013" took two lines before its first fish); the table keeps the name in full
+_DEPT = r"Dep(?:t\.|artment) of "
+_SHORT = [(rf"California {_DEPT}Fish and (?:Game|Wildlife)", "CDFW"), (rf"California {_DEPT}Water Resources", "California DWR"),
+          (rf"Oregon {_DEPT}Fish and Wildlife", "ODFW"), (rf"Washington {_DEPT}Fish and Wildlife", "WDFW"),
+          (rf"Idaho (?:{_DEPT})?Fish and Game", "IDFG"), (r"Wyoming Game and Fish(?: Dep(?:t\.|artment))?", "WGFD"),
+          (r"Pennsylvania Fish and Boat Commission", "PFBC"), (r"North Carolina Wildlife Resources Commission", "NCWRC"),
+          (rf"Virginia {_DEPT}Game and Inland Fisheries", "Virginia DGIF"), (r"Vermont Fish and Wildlife Department", "VT Fish & Wildlife"),
+          (r"(?:U\.S\. )?Fish and Wildlife Service", "USFWS"), (r"(?:U\.S\. )?Forest Service", "USFS"), (r"U\.S\. Geological Survey", "USGS"),
+          (r"(?:U\.S\. )?National Park Service", "NPS"), (r"Tennessee Valley Authority", "TVA")]
+
+
+def short(who):
+    """A surveyor's name as the card writes it: an agency by its usual letters, without the office that did the work."""
+    for name, letters in _SHORT:
+        who = re.sub(rf"(?:\bthe )?\b{name}", letters, who)
+    return re.sub(r"\b(CDFW|ODFW|WDFW|USFWS|USFS|USGS|NPS), [^,;()]*\b(?:Program|Region|Center|Network|District|[Oo]ffice)$", r"\1", who)
+
+
 def is_dna(method):
     return bool(re.search(r"(?i)\bDNA\b", str(method)))

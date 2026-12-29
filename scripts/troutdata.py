@@ -6578,7 +6578,7 @@ def _documents(unplaced, tables=()):
     t = t[t.state.isin(set(AREA_STATES)) & (t.year >= RECORDS_SINCE)]
     if not len(t):
         return []
-    t = t.assign(year=t.year.astype(int), dna=t.method.map(fishdocs.is_dna), list=t.method.map(fishdocs.is_list), any=t.species.str.lower().isin(fishdocs.ANY),
+    t = t.assign(surveyor=t.surveyor.map(fishdocs.short), year=t.year.astype(int), dna=t.method.map(fishdocs.is_dna), list=t.method.map(fishdocs.is_list), any=t.species.str.lower().isin(fishdocs.ANY),
                  sp=[troutspecies.ordered(troutspecies.named(x)) for x in t.species], name=t.species.map(fishspecies.name))
     here = t[t.lat.notna()]
     here = gpd.GeoDataFrame(here, geometry=gpd.points_from_xy(here.lon, here.lat), crs=4326).to_crs(CRS)
@@ -6605,7 +6605,7 @@ def _documents(unplaced, tables=()):
     programs = [h for h in others if not h.kind.isin(tables).any()]
     for (dna, lst, who, _), g in yes.groupby(["dna", "list", "surveyor", "source_id"], sort=False):
         first = g.drop_duplicates([*place, "year"])
-        sp = g.groupby([*place, "year"]).name.agg(lambda v: ", ".join(sorted({x for x in v if x})))
+        sp = g.groupby([*place, "year"]).name.agg(lambda v: ", ".join(sorted({x for x in v if isinstance(x, str)})))       # (no name: a crayfish)
         f = gpd.GeoDataFrame(dict(kind=DOC_DNA if dna else DOC_LIST if lst else f"{who} survey", water=first.water, year=first.year,
                                   species=sp.reindex(pd.MultiIndex.from_frame(first[[*place, "year"]])).values, full=False,
                                   label=[f"{who} {'DNA test' if dna else 'list' if lst else 'survey'} {y}" for y in first.year]),
