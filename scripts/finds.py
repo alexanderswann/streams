@@ -156,9 +156,11 @@ def left_out(s, ev, hits, cards, fish, names_trout, why, side_stream, lake_name)
     f = fish[[names_trout(x) for x in fish.species]] if len(fish) else fish
     f = f[near(f) >= 0] if len(f) else f
     if len(f):
-        a, b = t.sindex.query(f.geometry, predicate="dwithin", distance=SITE_M)
-        same = t.year.to_numpy(float)[b] == f.year.to_numpy(float)[a]
-        newer = t.year.to_numpy(float)[b] > f.year.to_numpy(float)[a]
+        # (a survey that caught stocked trout alone is told as that)
+        k = ev[ev.trout & (~ev.kind.str.contains("stocking") | ev.kind.str.startswith("stocking (fish in a")) & ev.geometry.notna()]
+        a, b = k.sindex.query(f.geometry, predicate="dwithin", distance=SITE_M)
+        same = k.year.to_numpy(float)[b] == f.year.to_numpy(float)[a]
+        newer = k.year.to_numpy(float)[b] > f.year.to_numpy(float)[a]
         told, later = set(a[same]), set(a[newer])
         for k, (r, n) in enumerate(zip(f.itertuples(), near(f))):
             if k in told:
