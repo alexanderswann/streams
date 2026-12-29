@@ -1691,9 +1691,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       if (tl && !p.__full) {
         const s = ++openSeq;
         // (with the words of "Who can fish here", loaded with the first creek: map_public.js; without them if they can't be)
-        const rec = Promise.all([StreamsTiles.full(tl, p, fid), id === "streams" && window.publicLoad ? publicLoad().catch(() => null) : null]);
-        if (window.StreamsOffline && StreamsOffline.yieldTo) StreamsOffline.yieldTo(rec);      // a save for offline use gives way to it
-        rec.then(([q]) => { if (s === openSeq) openAt(lngLat, point, id, Object.assign(q, {__full: 1}), fid); },
+        Promise.all([StreamsTiles.full(tl, p, fid), id === "streams" && window.publicLoad ? publicLoad().catch(() => null) : null]).then(([q]) => { if (s === openSeq) openAt(lngLat, point, id, Object.assign(q, {__full: 1}), fid); },
           e => { console.error(e); if (s === openSeq) openAt(lngLat, point, id, Object.assign({}, p, {__full: 1, __err: 1}), fid); });
         return;
       }

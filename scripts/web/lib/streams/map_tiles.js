@@ -142,7 +142,14 @@ window.StreamsTiles = (function () {
   };
   // a feature's whole record: its tile's properties and its detail (tiles.py: a reach's by the tile of its point x, y;
   // another layer's by its dk, "x/y")
-  async function full(layer, p, id) {
+  // What a tapped card waits for, so a save for offline use gives way to it (offline.js yieldTo), and to the words of "Who
+  // can fish here" that a map's first creek card waits for too (map_public.js)
+  function full(layer, p, id) {
+    const r = record(layer, p, id), O = window.StreamsOffline;
+    if (O && O.yieldTo) O.yieldTo(layer === "streams" && window.publicLoad ? Promise.all([r, publicLoad().catch(() => null)]) : r);
+    return r;
+  }
+  async function record(layer, p, id) {
     if (layer === "streams" && p.x != null) {
       const [x, y] = tileOf(p.x, p.y), c = await chunk(x, y);
       const r = Object.assign({}, p, (c.s || {})[id] || {});
