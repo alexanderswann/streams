@@ -11,7 +11,7 @@ summer ends, or when the boxes have grown.
 
 One figure a map and year: the map's mean departure tells as much of a thermometer's warm and cool summers as its own
 cell's does (within loggers of 3+ summers on 14 maps, 2026-12-29: what is left of their year-to-year scatter is the same
-to 0.05 F, on most maps a little less), and the cells carry steps where a weather station came or went.
+to 0.12 F, on most maps a little less), and the cells carry steps where a weather station came or went.
 
   summer()          {year: C}, the map's mean July-August departure
   days(dates)       C, the mean departure of the date and the two days before it; NaN before DAYS_FROM

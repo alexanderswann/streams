@@ -274,7 +274,8 @@ def measured_sites(more_sources=ON):
 
 SIGMA_W2 = SIGMA_RAW2 = float("nan")
 AIR_DAY = 0.5           # C a daytime reading runs warmer per C the last three days' air lay above the summer normal: within
-                        # sites with 4+ readings, 0.50-0.58 on every map tried (2026-12-29)
+                        # sites with 4+ readings, 0.50-0.58 on the five eastern maps measured (2026-12-29). With this and
+                        # HOUR_C taken out, a site's readings scatter less on 12 of the 14 maps, more on LA and Shasta-Lassen
 HOUR_C, MID_HOUR = 0.25, 12.5    # C it runs warmer per hour later in the day (1.4-1.9 C from 10:00 to 16:00), and the middle of
                         # the 07:00-18:00 the readings are kept in: the median of them all matches the day's mean (tempsites.py)
 SUMMER_SLOPE, SUMMER_K = 0.75, 60   # C a logger's July-August runs warmer per C its summer's air lay above the normal: the 14
