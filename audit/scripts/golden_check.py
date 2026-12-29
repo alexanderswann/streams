@@ -102,7 +102,7 @@ def measure(g, d, area, row):
     if chk == "area_max_sqmi":
         return round(float(c["a"].astype(float).max()) / SQMI, 2), top
     if chk == "cfs_min":
-        m = re.search(r"low flow about ([\d.,]+) cfs in a typical", str(top.get("dq") or ""))
+        m = re.search(r"(?:low flow about|measured low flow) ([\d.,]+) cfs in a typical", str(top.get("dq") or ""))
         return (float(m.group(1).replace(",", "")) if m else -1.0), top
     raise SystemExit(f"row {row['id']}: unknown check {chk}")
 

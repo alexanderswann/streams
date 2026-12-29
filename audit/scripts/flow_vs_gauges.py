@@ -8,7 +8,8 @@ For every gauge inside an area with 5+ complete dry seasons (July-October) since
 The drawn reach is the one within reach of the gauge whose drainage area fits the gauge's best (area within 0.8-1.25,
 else the gauge is left out as not on a drawn line of its size).
 Outside LA the estimate is NHDPlus's mean monthly flow times an index made from the same gauges, so agreement at a
-gauge is partly built in there; in LA (TNC's natural-flow model) the gauges are independent.
+gauge is partly built in there; on the California maps (TNC's natural-flow model) the gauges are independent. There a card
+may show the gauge's own measured flow (cardflow.py): that is no estimate, so its map_typ_cfs is left empty here.
 Tables: audit/tables/flow_vs_gauges.csv (per gauge), flow_vs_gauges_summary.csv; flow_class_vs_nhd.csv (how the
 map's class and NHD's own perennial / intermittent label agree, by length).
 """
@@ -60,7 +61,9 @@ def main(areas):
             j = c[np.argmin(np.abs(np.log(np.maximum(km2[c], 1e-3) / ref)))]
             if not 0.8 <= km2[j] / ref <= 1.25:
                 continue
-            q, g = r.iloc[j], st.loc[s.site_no]
+            q, g = r.iloc[j].copy(), st.loc[s.site_no]
+            if q.flow_from == "gauge":
+                q["typ_cfs"] = q["drought_cfs"] = np.nan
             ll = gpd.GeoSeries([s.geometry], crs=epsg(a)).to_crs(4326).iloc[0]
             rows.append(dict(area=a, site_no=s.site_no, station=s.station_nm, sq_mi=round(s.drain_area_va, 1), summers=int(g.summers),
                              gauge_typ_cfs=round(g.gauge_typ, 3), map_typ_cfs=q.typ_cfs, gauge_drought_cfs=round(g.gauge_drought, 3),

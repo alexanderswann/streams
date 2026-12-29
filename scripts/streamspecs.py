@@ -11,7 +11,8 @@ the map doesn't have: a reach with no flow estimate shows none, and neither its 
       summer flows: x the reach's full drainage / the line's, at most x 1.2. So it is about the reach in the way the
       popup's summer low flow is. Every area has the table (02b_download_flow.py: nhdplus_v2.gpkg's qe_ma), California
       too, where the summer flows come from TNC's model instead: there NHDPlus's mean flow, with the dams and their
-      reservoirs in it as its gauges saw them, is the mean annual flow shown.
+      reservoirs in it as its gauges saw them, is the mean annual flow shown. Not below those dams: there the line
+      was matched on the ground below the dam alone, so cardflow.py puts a gauge's measured mean in its place, or none.
   le  lower elevation (m): the DEM (dem_10m.tif) at the reach's own lowest cell (05_score.py's own_x / own_y, where its
       gradient is measured to). A piece the map step draws through a break (draw_through: not a reach of its own) at
       its own last point.

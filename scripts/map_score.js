@@ -141,7 +141,7 @@
       ["Water temp", `about ${r.Tc == null ? "?" : degf(r.Tc)} on average in season`, r.Tm < 1 ? "best 50–64\u00a0°F" : ""],
       ["Season", `${seasonWords(r)} (${how})`, r.Ln < 1 ? "full from 8 months" : ""],
       ["Size", sqmi(p.a), r.S <= 0 ? `none under ${sqmi(1)}` : r.S < 1 ? `full from ${sqmi(50)}` : ""],
-      ["Wading", `gradient ${(+p.gr).toFixed(1)}%` + (p.q != null && +p.q > 300 ? `, about ${Math.round(+p.q).toLocaleString("en-US")}\u00a0cfs mean` : ""),
+      ["Wading", `gradient ${(+p.gr).toFixed(1)}%` + (p.q != null && +p.q > 300 ? `, ${p.qs === "g" ? "" : "about "}${Math.round(+p.q).toLocaleString("en-US")}\u00a0cfs mean` : ""),
        r.Wd < 1 ? "best 0.5–5%, under 300\u00a0cfs" : ""]];
     const row = (a, b, c, cls) => `<tr${cls ? ` class="${cls}"` : ""}><td>${a}</td><td>${b}</td><td>${c}</td></tr>`;
     let h = rows.map(([a, b, x], i) => row(a, esc(b) + (x ? `<span class="fsx"> (${esc(x)})</span>` : ""),

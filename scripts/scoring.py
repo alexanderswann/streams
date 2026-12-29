@@ -162,6 +162,17 @@ def line_terms(s):
     return s
 
 
+def written_over(before, after, key="sid"):
+    """The columns of `before` (attach()'s table) that score() may not change and did: what 11_context.py read at a
+    reach (closures, land, trout, fires) reaches the card as it was read. score() changes only its own evidence
+    (SIDE_EVIDENCE: a second outlet takes its lake's creek's; water_class by its rules)."""
+    b, a = before.set_index(key), after.set_index(key).reindex(before[key])
+    own = set(SIDE_EVIDENCE) | {"geometry"}
+    return [c for c in b.columns if c not in own and c in a
+            and not (b[c].astype(object).where(b[c].notna(), None).map(str).values
+                     == a[c].astype(object).where(a[c].notna(), None).map(str).values).all()]
+
+
 def attach(gdf, key, region_dirs, kind):
     """Merge hike_/sun_/context_/flow_/area_ CSVs (kind = 'streams' or 'drops') and trailhead drive times onto gdf."""
     parts = {}
@@ -173,6 +184,11 @@ def attach(gdf, key, region_dirs, kind):
             if not os.path.exists(p):
                 continue
             t = pd.read_csv(p)
+            if name == "context":       # until 2026-12-29 the fishing closures and restrictions were called water_rule,
+                # the name of score()'s own column (the rule that set the summer flow class), which wrote over them: no
+                # card showed one from 2026-12-15 on (252 reaches, 84 mi of them Cherokee waters closed to the public),
+                # and thousands of cards read "⚠ NHD class" instead
+                t = t.rename(columns={"water_rule": "fishing_rule"})
             # The keys are row numbers 05_score.py gives the reaches and drops of a range. A table written for an
             # earlier set of them would attach its values to the wrong ones, so the two must list the same keys.
             mine = gdf[key][gdf[key].str.startswith(os.path.basename(d) + ":")]
