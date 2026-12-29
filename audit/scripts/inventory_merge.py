@@ -44,7 +44,12 @@ ALIASES = {"catalogued, read when a map covers it": ("catalogued", None), "in-pa
 CLAUDE_BLOCKED = {"aas.gaepd.org", "archive.epa.gov", "coastalanglermag.com", "gardenandgun.com", "gomaspublic.gaepd.org",
                   "ipt.vtatlasoflife.org", "midcurrent.com", "wdfw.wa.gov", "www.dgs.udel.edu", "www.ncwater.org",
                   "www.sciencebase.gov", "www.troutnut.com", "www.waterfallsnorthwest.com", "www.worldwaterfalldatabase.com",
-                  "overpass-api.de", "ncpaws.org", "www.ncpaws.org", "conservationexplorer.dcnr.pa.gov", "www.google.com"}
+                  "overpass-api.de", "ncpaws.org", "www.ncpaws.org", "conservationexplorer.dcnr.pa.gov", "www.google.com",
+                  # seen 2026-12-29
+                  "agsci.oregonstate.edu", "bishopvisitor.com", "dec.vermont.gov", "efiles.portlandoregon.gov", "gon.com",
+                  "seafwa.org", "vtfishandwildlife.com", "webarchive.library.unt.edu", "www.biodiversitylibrary.org",
+                  "www.csuchico.edu", "www.garrettcountymd.gov", "www.gon.com", "www.highsierratopix.com",
+                  "www.seafwa.org", "www.tu.org"}
 CLAUDE_AGENTS = {"claude-user", "claudebot", "claude-web", "anthropic-ai"}
 ROBOTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "cache", "robots")
 
