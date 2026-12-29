@@ -85,18 +85,18 @@ assert line([("brook trout", 2019, "survey"), ("bull trout", 2019, "DNA test")],
 assert line([], None) is None
 
 # on the reaches (11_context.py): a test's words, by name within 1.5 km, whatever the map; no trout column reads one
-import ast, difflib, re
+import ast, difflib, functools, re
 import numpy as np
 from shapely.geometry import LineString
 src = ast.parse(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts", "11_context.py")).read())
-want = {"norm", "cut_lines", "record_hits", "trout_attrs", "dna_attrs", "GENERIC", "DNA_NONE"}
+want = {"norm", "cut_lines", "alike", "record_hits", "trout_attrs", "dna_attrs", "GENERIC", "DNA_NONE"}
 body = [n for n in src.body if getattr(n, "name", None) in want
         or isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) in want]
 s = gpd.GeoDataFrame(dict(sid=["a", "b", "c", "d"], name=["Trout Run", "Trout Run", "Mill Run", None]), crs=T.CRS, geometry=[
     LineString([(x0, y0), (x0 + 900, y0)]), LineString([(x0 + 2000, y0), (x0 + 2900, y0)]),
     LineString([(x0, y0 + 250), (x0 + 900, y0 + 250)]), LineString([(x0 + 9000, y0), (x0 + 9900, y0)])])
 for CA in (False, True):
-    ns = dict(pd=pd, np=np, re=re, difflib=difflib, troutdata=T, troutspecies=troutspecies, CA=CA)
+    ns = dict(pd=pd, np=np, re=re, difflib=difflib, functools=functools, troutdata=T, troutspecies=troutspecies, CA=CA)
     exec(compile(ast.Module(body, []), "11_context", "exec"), ns)
     ns["trout_ev"] = pd.concat([e, T._ev(pts("x", [(1, "A1", D20, "Trout Run")]), "VT survey", "Mill Run", 2019, True, "VT survey 2019: brown trout")])
     ns["dna_ev"] = n.assign(kind=ns["DNA_NONE"], trout=False, lake=False, label=list(zip(n.species, n.how)), wild_brook=False)
