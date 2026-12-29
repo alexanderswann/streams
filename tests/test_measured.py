@@ -38,8 +38,9 @@ p = lambda kind, **k: types.SimpleNamespace(**{**dict(kind=kind, y0=1975, y1=200
 STAT = "USGS's published low-flow statistics for its station {} come to about 1.2 cfs in a typical July–October"    # (handflow.py's, once it reads them)
 for kind, away, frm in itertools.product(("gauge", "hand", "short", "stat"), (0, 0.8, 12.4), (True, False)):
     for down in (True, False) if away else (True,):
-        note = (STAT.format(f"{away} mi {'down' if down else 'up'} this creek" if away else "here") if kind == "stat" else
-                handflow.words(p(kind), away, down))
+        note = handflow.words(p(kind), away, down)
+        if kind == "stat" and "statistics" not in note:
+            note = STAT.format(f"{away} mi {'down' if down else 'up'} this creek" if away else "here")
         # the figure goes by the place (low_from: its kind), or the place says too little alone (low_from "map" or none)
         for low in (kind,) if frm else ("map", None):
             r = reach(low_from=low, low_note=note, low_cfs=0.5)
