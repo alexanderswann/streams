@@ -683,7 +683,7 @@ ACCESS = ["drive_min", "drive_km", "th_road", "th_lat", "th_lon", "bike_min", "b
           "approach_min", "th_closed"]
 CONTEXT = ["sun_hours", "shade_pct", "northness", "canopy_pct", "air_aug", "burn_fire", "burn_year", "burn_sev", "burn_sev_src", "debris_flow",
            "trout_water", "trout_found", "trout_stocked", "stock_where", "stock_until", "trout_absent", "trout_survey", "trout_ev", "brook_water", "brook_found", "state_class", "crit_habitat",
-           "wilderness", "non_fs_land", "cpad_access", "public_bed", "fishing_rule", "spp_found", "spp_water", "dna_none"]
+           "wilderness", "non_fs_land", "cpad_access", "public_bed", "fishing_rule", "spp_found", "spp_water", "dna_none", "trout_none"]
 FLOWC = ["water_class", "dry_cfs", "dry_cfs_drought", "flow_years", "flow_src", "below_dam",   # 05b_flow.py
          "below_div", "div_share", "div_years", "gauge_name", "gauge_share", "gauge_years", "green_p90", "green_sur", "green_dry",
          "model_class", "water_floor", "borrowed_via", "water_by_gauge", "water_rule"]       # (the last two: scoring.py)
@@ -1722,6 +1722,9 @@ for c_ in _known:
     props[c_] = _known[c_].astype(object).where(_known[c_].ne(measured.COMMON[c_]), None)
     print(f"cards say of the {'water' if c_ == 'hw' else 'fish'}: " + "; ".join(f"{k_ or 'nothing'} {n_:,}" for k_, n_ in
           _known[c_].str.replace(r" \d{4}$", "", regex=True).value_counts().items()))
+_miss = s_show.trout_ev[[measured.fish_missed(r) for r in s_show.itertuples()]]
+if len(_miss):
+    print(f"WARNING: {len(_miss)} cards say no fish survey beside a record of one, a kind measured.fish() doesn't know: {_miss.iloc[0][:200]}")
 # A reach with a USGS gauge on its creek (05b_flow.py's gauge_site: the nearest gauge on its own creek's line within 4
 # km, of about its drainage), where that gauge is on this map's gauges layer, carries its site: the trout calendar's
 # "now" shows that gauge's latest reading (map_gauges.js). _gsite: read with the cards' flows, above

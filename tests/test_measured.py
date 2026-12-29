@@ -97,18 +97,36 @@ print("water temperature: OK")
 
 # ---- the fish
 fish = lambda **k: types.SimpleNamespace(**{**dict(trout_survey=np.nan, trout_absent=np.nan, trout_found=np.nan, trout_stocked=np.nan,
-                                                   trout_water=None, brook_water=None), **k})
+                                                   trout_none=np.nan, trout_ev=None, dna_none=None, trout_water=None, brook_water=None), **k})
+import troutdata
+EDNA = "eDNA sample 2020-08-18: brook trout found (USFS eDNAtlas; Virginia Department of Game and Inland Fisheries)"
 for k, words, few in (
         (dict(trout_survey=2015.0, trout_found=2021.0), "measured on this creek: a survey found trout in 2015", "measured, found 2015"),
         (dict(trout_absent=2014.0), "measured on this creek: a survey found no trout in 2014", "measured, none found 2014"),
         (dict(trout_survey=2008.0, trout_absent=2014.0), "measured on this creek: a survey found no trout in 2014, an earlier one found "
          "them in 2008", "measured, none found 2014"),
-        (dict(trout_survey=2014.0, trout_absent=2014.0), "measured on this creek: a survey found trout in 2014", "measured, found 2014")):
+        (dict(trout_survey=2014.0, trout_absent=2014.0), "measured on this creek: a survey found trout in 2014", "measured, found 2014"),
+        (dict(trout_none=2012.0), "measured on this creek: a survey found no trout in 2012", "measured, none found 2012"),   # (a document's)
+        (dict(trout_absent=2009.0, trout_none=2012.0, trout_found=2015.0, trout_ev=EDNA), "measured on this creek: a survey found no trout "
+         "in 2012", "measured, none found 2012"),
+        (dict(trout_found=2020.0, trout_ev=f"VA DWR stocked it 3x in 2026 · {EDNA}"), "measured on this creek: trout DNA was in its water in 2020",
+         "measured, DNA found 2020"),
+        (dict(trout_stocked=2015.0, trout_ev="stocked trout caught in 2015: brown trout (CT DEEP sample)"), "measured on this creek: a survey found "
+         "stocked trout alone in 2015", "measured, stocked trout 2015"),
+        (dict(trout_found=2018.0, trout_ev="DNA test for rainbow trout: found, 2018 (a study)"), "measured on this creek: trout DNA was in its "
+         "water in 2018", "measured, DNA found 2018"),
+        (dict(dna_none=troutdata.dna_words([("brook trout", 2020, "DNA test"), ("bull trout", 2020, "DNA test")], None)),
+         "measured on this creek: a DNA test found no brook trout or bull trout in 2020", "measured, DNA test 2020"),
+        (dict(dna_none=troutdata.dna_words([("trout", 2012, "snorkel count")], None)), "measured on this creek: a snorkel count found no trout in "
+         "2012", "measured, snorkel count 2012")):
     r = fish(**k)
     assert M.fish_words(r) == words and M.fish_label(r) == few and not guess.search(words + few), (M.fish_words(r), M.fish_label(r))
-for k in ({}, dict(trout_found=2021.0), dict(trout_stocked=2026.0), dict(trout_water="wild trout water"), dict(brook_water="brook trout patch")):
+for k in ({}, dict(trout_found=2021.0), dict(trout_stocked=2026.0), dict(trout_water="wild trout water"), dict(brook_water="brook trout patch"),
+          dict(trout_found=2021.0, trout_ev="iNaturalist: 3 trout sightings on this creek nearby, latest 2021")):
     r = fish(**k)
+    assert not M.fish_missed(r)
     assert M.fish_words(r).startswith("estimated from ") and "measured" not in M.fish_words(r) + M.fish_label(r), M.fish_words(r)
+assert M.fish_missed(fish(trout_found=2014.0, trout_ev="EPA NRSA fish sample 2014: brook trout (3)")), "a new kind of survey passes unseen"
 print("fish: OK")
 
 # ---- beside the folded sections: the same as in the rows, and what most reaches say is left out of the data

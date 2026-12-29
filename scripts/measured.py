@@ -117,24 +117,53 @@ def thermometers(s, near):
 
 
 # ---- the fish ----
+DNA = re.compile(r"(?:^| · )(?:eDNA sample (\d{4})|DNA test for [^·]*?: found, (\d{4}))")      # troutdata.py's labels, in trout_ev
+FED = re.compile(r"stocked trout caught in (\d{4}):")                              # ... a sample of stocked trout alone
+TEST = re.compile(r"^(.+?) for (.+?): not found, (\d{4})")                              # troutdata.dna_words(), in dna_none
+SAMPLE = re.compile(r"\b(?:survey|sample) \d{4}|electrofish", re.I)                    # what only a measured creek's records say
+
+
 def fish(r):
-    """(CREEK or GUESS, the latest year an agency's survey found trout on this creek, the latest a survey found none):
-    11_context.py's, of the creek's name and within 3 miles of the reach, else on the nearest reach."""
-    found, none = _year(r, "trout_survey"), _year(r, "trout_absent")
-    return GUESS if found is None and none is None else CREEK, found, none
+    """(CREEK or GUESS, the row's first words, the few beside the section's name). An agency's survey on this creek
+    (11_context.py: of its name and within 3 miles of the reach, else on the nearest reach) speaks first, the latest year
+    of one that found trout (trout_survey) against that of one that found none (trout_absent; trout_none, a document's
+    too); then a sample of stocked trout alone; then trout's DNA in its water; then a test or count that didn't find its kind (dna_none)."""
+    found, none = _year(r, "trout_survey"), max((y for y in (_year(r, "trout_absent"), _year(r, "trout_none")) if y), default=None)
+    if found and found >= (none or 0):
+        return CREEK, f"a survey found trout in {found}", f"measured, found {found}"
+    if none:
+        return CREEK, f"a survey found no trout in {none}" + (f", an earlier one found them in {found}" if found else ""), f"measured, none found {none}"
+    fed = [int(y) for y in FED.findall(_text(r, "trout_ev"))]
+    if fed:
+        return CREEK, f"a survey found stocked trout alone in {max(fed)}", f"measured, stocked trout {max(fed)}"
+    dna = [int(a or b) for a, b in DNA.findall(_text(r, "trout_ev"))]
+    if dna:
+        return CREEK, f"trout DNA was in its water in {max(dna)}", f"measured, DNA found {max(dna)}"
+    t = TEST.match(_text(r, "dna_none"))
+    if t:
+        how = t[1] if t[1].startswith("DNA") else t[1][0].lower() + t[1][1:]
+        return CREEK, f"a {how} found no {t[2].replace(' and ', ' or ')} in {t[3]}", f"measured, {how} {t[3]}"
+    seen, fed = _year(r, "trout_found"), _year(r, "trout_stocked")
+    src = (f"trout seen on this creek ({seen})" if seen else f"stocking lists ({fed})" if fed else
+           "maps and lists of trout water" if _text(r, "trout_water") or _text(r, "brook_water") else "its water, size, shade and slope")
+    return GUESS, f"{src}: no fish survey of this creek near here in our records", "estimated, no survey"
 
 
 def fish_words(r):
     """The first words of the card's trout row: every creek card has them, with a record or without."""
-    k, found, none = fish(r)
-    if k == CREEK and (none is None or found is not None and found >= none):
-        return f"{CREEK}: a survey found trout in {found}"
-    if k == CREEK:
-        return f"{CREEK}: a survey found no trout in {none}" + (f", an earlier one found them in {found}" if found else "")
-    seen, fed = _year(r, "trout_found"), _year(r, "trout_stocked")
-    src = (f"trout seen on this creek ({seen})" if seen else f"stocking lists ({fed})" if fed else
-           "maps and lists of trout water" if _text(r, "trout_water") or _text(r, "brook_water") else "its water, size, shade and slope")
-    return f"{GUESS} from {src}: no fish survey of this creek near here in our records"
+    k, said, _ = fish(r)
+    return f"{k}: {said}" if k == CREEK else f"{k} from {said}"
+
+
+def fish_label(r):
+    """The Trout section's."""
+    return fish(r)[2]
+
+
+def fish_missed(r):
+    """Whether the card would say "no fish survey" beside a record of one: a kind of record fish() doesn't know (06_map.py
+    prints how many)."""
+    return fish(r)[0] == GUESS and bool(SAMPLE.search(_text(r, "trout_ev")))
 
 
 # ---- the few words beside the card's folded sections ----
@@ -145,13 +174,6 @@ def label(flow_known, temp_known):
     if a and a == b:
         return f"flow and temperature {a}"
     return " · ".join(x for x in (f"flow {a}" if a else "", f"temperature {b}" if b else "") if x)
-
-
-def fish_label(r):
-    """The Trout section's."""
-    k, found, none = fish(r)
-    return ("estimated, no survey" if k != CREEK else f"measured, found {found}" if (found or 0) >= (none or 0) else
-            f"measured, none found {none}")
 
 
 COMMON = {"hw": label(GUESS, GUESS), "hf": "estimated, no survey"}       # what most reaches say: written once a page (LBL["known"])
