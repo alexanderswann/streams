@@ -644,6 +644,9 @@ def wanted(d, row, pf):
     """(the units the row's address names, or None where the address is not one that can be compared; why)."""
     said = d.files.get(row["id"], {}).get("address", "")            # looked at by hand: the page names this service
     adrs, items = addresses(said or row["url"])
+    files = {norm(x) for x in said.split(" ; ")} if said and not adrs else set()          # ... or a file the registry reads
+    if mine := [u for u in pf.units if u[0] in files]:
+        return mine, ""
     if not adrs and not items and ask.portal_pages(said or row["url"]):
         adrs, why = portal(d, row, said or row["url"], pf)
         if not adrs:
@@ -918,6 +921,9 @@ def judge(d, row, maps):
                 return "partial", f"{words + '. ' if words else ''}NOT THE WHOLE SOURCE: {how}", pf
             if words:
                 return "read", f"{words}; {how}", pf
+            if gone := [i for i in d.sources(row["id"]) if not d.res.get(i)]:            # judged whole, and a file of it never came
+                came = any(u.state == "read" for us in pf.units.values() for u in us.values())
+                return "partial" if came else "not", f"NOT READ: store.py has no result for {', '.join(gone[:5])}", pf
         elif pf.same and not pf.docs:
             how = pf.same
         elif not (claimed and any(u.state in ("read", "empty") for us in pf.units.values() for u in us.values())) and (docs := doc_units(d, row, maps, pf)):

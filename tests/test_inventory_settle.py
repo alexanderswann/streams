@@ -270,6 +270,16 @@ def main():
         assert v == "partial" and "m2" in t, (v, t)                                         # one map's only
         v, t, _ = say(data(d, rr, [two[0], line_of("m2", 8, "one value, 0, on 8 of 8 points")], files=looked), page)
         assert v == "partial" and "one value, 0" in t, (v, t)
+        # files store.py keeps, judged whole: one it was never asked for, or that didn't come, keeps the row open
+        two_src = [["XX-1", "https://x.gov/map.csv", "XX"], ["XX-1#2", "https://x.gov/report.pdf", "XX"]]
+        kept = lambda i, u, how="read": [i, "", "", u, how, 90 if how == "read" else 0, "" if how == "read" else "timed out", "2026-12-20"]
+        whole = [["XX-1", "read", "the map and its report", "", "2026-12-28"]]
+        r1, r2 = kept("XX-1", "https://x.gov/map.csv"), kept("XX-1#2", "https://x.gov/report.pdf")
+        assert say(data(d, res=[r1, r2], sources=two_src, files=whole), page)[0] == "read"
+        v, t, _ = say(data(d, res=[r1], sources=two_src, files=whole), page)
+        assert v == "partial" and "no result for XX-1#2" in t, (v, t)
+        assert say(data(d, res=[r1, kept("XX-1#2", "https://x.gov/report.pdf", "failed")], sources=two_src, files=whole), page)[0] == "partial"
+        assert say(data(d, sources=two_src, files=whole), page)[0] == "not"
         # a service's table, read as a table: the unit its service lists
         svc = f"{A}/Rivers/MapServer"
         lst = {svc: dict(layers=[[3, "Rivers", "Feature Layer", False]], tables=[[7, "Species"]])}

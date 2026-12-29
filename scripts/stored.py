@@ -1422,10 +1422,46 @@ def _drive_file(row, bbox):
     return g, "" if len(g) else "no feature inside the study area"
 
 
+def _shapefile(url):
+    """A shapefile lying open on a server, as one zip of its parts (the index, table and projection beside the .shp)."""
+    import io, zipfile
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for ext in (".shp", ".shx", ".dbf", ".prj"):
+            u = re.sub(r"(?i)\.shp$", ext, url)
+            z.writestr(u.rsplit("/", 1)[-1], netfetch.fetch("GET", u, headers=UA, timeout=600).content)
+    return out.getvalue()
+
+
+def _heights(g):
+    """The lowest and highest height of each feature drawn with heights (a breakline: the water's level), as columns."""
+    z = [shapely.get_coordinates(x, include_z=True)[:, 2] if x is not None and shapely.has_z(x) else np.array([np.nan]) for x in g.geometry.values]
+    if any(np.isfinite(v).any() for v in z):
+        g["z_low"], g["z_high"] = [np.round(np.nanmin(v), 2) if np.isfinite(v).any() else np.nan for v in z], [
+            np.round(np.nanmax(v), 2) if np.isfinite(v).any() else np.nan for v in z]
+    return g
+
+
+def _read_files(row, bbox, urls):
+    """read_file() of each file a pattern names, as one layer: all of them, or none (a failed one is named; those read are
+    kept, so the next run asks only for the rest)."""
+    parts = []
+    for u in urls:
+        g, why = read_file({**row, "url": u}, bbox)
+        if g is None:
+            return None, f"{why[:-1]}; in {u.rsplit('/', 1)[-1]}, file {urls.index(u) + 1} of {len(urls)})"
+        if len(g):
+            parts.append(g)
+    if not parts:
+        return gpd.GeoDataFrame({"_layer": []}, geometry=[], crs=4326), "no feature inside the study area"
+    return gpd.GeoDataFrame(pd.concat(parts, ignore_index=True), crs=4326), ""
+
+
 def read_file(row, bbox):
     """A file or station list: AWDB's station JSON, AgriMet's location.csv, GHCN-Daily's fixed-width station list, any
     CSV or JSON list with latitude and longitude, or a vector file geopandas reads (zip shapefile, GeoJSON, KMZ not
-    among them). An address with {w} {s} {e} {n} in it is asked for the map's box. Returns (features inside bbox in
+    among them). An address with {w} {s} {e} {n} in it is asked for the map's box; one with {a,b,c} names a file for each
+    (_read_files); an open .shp is read with the parts beside it. Returns (features inside bbox in
     EPSG:4326 with `_layer`, why)."""
     import base64, io, json, tempfile
     url, what = row["url"].strip(), row["key"]
@@ -1433,17 +1469,23 @@ def read_file(row, bbox):
         url = url.replace("{" + k + "}", f"{v:.4f}")
     if is_saved(row):
         return _drive_file(row, bbox)
+    import rasterfiles
+    if len(urls := rasterfiles.expand(url)) > 1:
+        return _read_files(row, bbox, [u for u, _n in urls])
+    shp = url.lower().endswith(".shp")
     try:
         name = f"stored-file-{netfetch.key(url)}"
         got = netfetch.fresh_copy(name, SHARE_DAYS) if _file_shared(name) else None       # just fetched for another map
         content = base64.b64decode(got if got is not None else _kept(           # (the last good copy is kept as text)
             name,
-            lambda: base64.b64encode(netfetch.fetch("GET", url, headers=UA, timeout=600).content).decode(), what))
+            lambda: base64.b64encode(_shapefile(url) if shp else netfetch.fetch("GET", url, headers=UA, timeout=600).content).decode(), what))
         low = (url.partition("#")[2] or url.split("?")[0]).lower()       # an address with no extension marks it: ...#.zip
         if low.endswith("ghcnd-stations.txt"):
             t = pd.read_fwf(io.BytesIO(content), colspecs=[(0, 11), (12, 20), (21, 30), (31, 37), (41, 71)],
                             names=["id", "lat", "lon", "elev_m", "name"])
             g = _points(t, "lat", "lon")
+        elif shp:
+            g = _heights(_vector_layers(content, ".zip", bbox))
         elif low.endswith((".zip", ".geojson", ".gpkg", ".kml")):
             g = _vector_layers(content, low[low.rfind("."):], bbox)
         else:

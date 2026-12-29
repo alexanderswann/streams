@@ -658,3 +658,37 @@ AK-6a4a7baa,address,the viewer's web map 4d6ef9913efd452bb727c6aee805bdf0: its l
 AK-aa558919,address,"the catalog's own map service: 109 lakes and 8 polygons inside kenai, the counts of the geodatabase's scn_lake and scn_poly",https://gis.adfg.alaska.gov/mapping/rest/services/sf_public/AWC_2026/MapServer/7 ; https://gis.adfg.alaska.gov/mapping/rest/services/sf_public/AWC_2026/MapServer/9,2026-12-28
 AK-37adcff1,read,"the publication's own GIS data (gb008_kenai_quaternary_history.zip, the one data file its page names)",,2026-12-28
 AK-491e966c,read,"the reports' own shapefiles of the four quadrangles that meet the map (Kenai, Seward, Seldovia, Blying Sound); SIM 3153's page: 'The digital data for this map are available in USGS Open-File Report 2009-1108'",,2026-12-28
+AK-5d0c5aa5,read,"the server's data sets alaska-dot-rwis-*, every one with a place inside the map's box: the monthly means of the whole record of all they measure",,2026-12-28
+AK-1449c835,read,the server's data sets of the Alaska Railroad and the avalanche center's Crown Point station inside the map's box: the monthly means of the whole record (Alyeska Resort's lie 7 mi north of the box and more),,2026-12-28
+AK-b016fd0c,read,every data set of the server inside the map's box with a snow variable: the monthly means of the whole record,,2026-12-28
+AK-fc4018a9,read,"every data set of the server inside the map's box with a weather variable, the road department's aside (AK-5d0c5aa5): the monthly means of the whole record",,2026-12-28
+AK-0ecd2dab,read,"all 53 grids of the folder: mean, high and low temperature and precipitation, each month and the year, and the heights they are made on",,2026-12-28
+AK-6e7c803b,read,"the folder's one archive, all 246 files of it: the mean of each year's days",,2026-12-28
+AK-48508e4b,address,the map's own download on its page in ACCS's catalogue; the tiles are its picture,https://accs.uaa.alaska.edu/files/data/AlaskaVegetationWetlandComposite.zip,2026-12-28
+AK-f2fac906,read,"the record's occurrence rasters that meet the map (zones 5N and 6N, South a and b); its lake outlines are the same rasters cut at 25 %",,2026-12-28
+AK-2b3c14db,read,both NOAA models read at the reaches; the state's Homer 2019 lidar is AK-4e06ed2e's; Grewingk 2019 (59.577 to 59.613 N) lies south of every box of the map (59.633 N),,2026-12-28
+AK-1856ee01,read,"both organizations' stations, samples and results inside the map's box, as the entry's own question asks for them",,2026-12-28
+US-c91bb2f3,address,the State's service of the same statewide tiles: at 100 points of the upper Kenai its heights equal USGS's own AK_IFSAR rasters in 3DEP to 0.01 m (2026-12-28),https://maps.dggs.alaska.gov/arcgis/rest/services/elevation/IFSAR_DTM/ImageServer,2026-12-28
+AK-5b4203ee,partial,"the decade means of 1910-2009 at 771 m are read (keys ak_5b4203ee_tas, ak_5b4203ee_pr), not the single years, nor the 2 km series to CRU TS 4.08",,2026-12-28
+AK-87462320,partial,"the 2018 version's decades of 1910-2009 are read (key ak_87462320), not the projections",,2026-12-28
+AK-826387be,partial,"the decades of 1910-2009 are read (key ak_826387be), not the projections nor SWE_dSWE_SFEtoPR.zip",,2026-12-28
+AK-3c84b232,partial,"the vegetation types are read (key ak_3c84b232_types), not the foliar cover (142 GB) nor the time series, whose download asks for a NASA Earthdata sign-in",,2026-12-28
+AK-166a94c2,partial,"the 10 m mosaic is read (key ak_166a94c2), not the 2 m mosaic nor the single strips",,2026-12-28
+AK-01f86a87,partial,"Resurrection Bay 2015 is read (key ak_01f86a87_resurrection); Exit Glacier 2019 lies outside the map's outline; Chugach 2016, a tenth of the map, is given out only by the portal's download query",,2026-12-28
+AK-ae909f31,partial,"its list of 217 projects is kept whole (key ak_ae909f31), and 12 of the 17 in the map's box have entries of their own; the surfaces from Homer photographs of 1951, 1952, 1964 and 1985 are given out only by its download query",,2026-12-28
+US-9d4a6389,address,"the State's service of the same statewide tiles: at 100 land points of USGS's own DSM_N5945W15245P.tif, 5 to 789 m high, its heights are the same to 0.01 m (its bare-earth twin's lie 3.2 m lower in the middle)",https://maps.dggs.alaska.gov/arcgis/rest/services/elevation/IFSAR_DSM/ImageServer,2026-12-28
+AK-03127ead,partial,"the breaklines are read from their first publisher, USGS (key ak_03127ead: 79 of the 84 quarter-degree cells that meet the box have a file, the other five lie in the sea); the contours, drawn from the same IfSAR terrain the map is made on, are given out only by the portal's download query",,2026-12-28
+AK-1e538a20,read,"the three pages themselves, with their text: the season's last reports, of 24, 4 and 16 September 2026",,2026-12-28
+AK-3e702569,read,"the land cover map of 2008 itself, the 24 tables of its field plots and its report",,2026-12-28
+AK-51d0308e,read,the repository's eight files of results and stations: 2000 to 2021 and 2025; it holds none of 2022 to 2024 (its 485 files listed 2026-12-28),,2026-12-28
+AK-5ab0bfe7,read,"CIRI's page and its page on permits, with their text; for the village corporations' land it says to ask each one",,2026-12-28
+AK-5ece313e,read,"the page's own table: 498 water temperatures at 22 places, July 2000 to April 2011; the chemistry is AK-51d0308e's",,2026-12-28
+AK-7513ac2c,read,"the page itself, with its text, and 50 CFR 36.39 whole",,2026-12-28
+AK-90e91b5b,read,the archive itself: the 63 files of hourly temperatures and the table of their sites,,2026-12-28
+AK-b56135a4,read,"the plan itself, its 69 pages with their text",,2026-12-28
+AK-d8d002da,read,the archive itself: water and air temperatures of 2015 and 2016 and the two databases of fish and diet,,2026-12-28
+AK-eba54d95,read,"the atlas itself, its 98 pages; the depth maps are pictures in it",,2026-12-28
+AK-ece921e1,read,"the export itself: 25 wells with 31,758 levels and 7,174 water analyses, its field descriptions and its procedures",,2026-12-28
+US-74cea42e,read,"the page itself, with its text: the state of Exit Glacier Road and the trails",,2026-12-28
+AK-79a2fdb6,partial,"the statistics of 2019 and the list of the fire center's files are kept, not the other years nor those files",,2026-12-28
+AK-835d1866,partial,"the list of the region's orders of 2026 is kept, with waters, kind and dates, not the text of each order nor the years before",,2026-12-28

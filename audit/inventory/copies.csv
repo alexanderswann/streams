@@ -308,7 +308,7 @@ AK-857318fa,file,src=ADF&G,data/raw/{map}/_shared/known_falls_points.gpkg,,agenc
 AK-857318fa,stored,,ak_aa558919_7,,11g_stored.py
 AK-857318fa,stored,,ak_aa558919_9,,11g_stored.py
 AK-bbf736bb,file,,data/raw/{map}/_shared/flow/gauges_daily.csv.gz,,02b_download_flow.py
-AK-bbf736bb,copy,,usgs-temp-2*,,tempsites.py
+AK-bbf736bb,copy,,usgs-temp-*,,tempsites.py
 AK-bbf736bb,stored,,ak_bbf736bb_visits,,11g_stored.py
 AK-ea7b9d37,lidar,,PC:AK_Kenai_2008*,,05f_falls.py
 AK-f50e8c50,copy,,aktemp-*,,tempsites.py
@@ -316,3 +316,7 @@ AK-fd5d47e9,evidence,,GBIF record,,gbiffish.py
 AK-fd5d47e9,evidence,,iNaturalist (GBIF),,gbiffish.py
 US-094f0724,file,layer=mrlc_download__NLCD_2016_Tree_Canopy_AK,data/raw/{map}/*/canopy_tcc.tif,,11_context.py
 US-094f0724,stored,,us_094f0724_change,,11g_stored.py
+AK-41f076df,gbif,,cb0eb5bf-4759-4aa1-92b5-4143b0a64e15,,benthic_files.py
+AK-41f076df,gbif,,8044ee43-c5fe-44da-ad96-cc1a9cfb91ba,,benthic_files.py
+AK-41f076df,gbif,,ecca1a3e-3b7d-4229-8a7a-d106997e6d03,,benthic_files.py
+US-faafc75f,file,,data/raw/{map}/_shared/flow/nwm_summer_ak.csv,"the hourly values, the velocity, the months November-June and the years before 2011",nwm.py
