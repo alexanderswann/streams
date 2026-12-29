@@ -808,7 +808,7 @@ def _choose(few, all_):
     its sites without and with the readings only read now. Every fit is held to one yardstick, what each site would read at
     the middle of the day in a normal summer (`wn`), at the same sites, those of `few` the plain fit keeps, weighed as it
     weighs them. (Held to the readings as taken, with each site's own days' air given back to the own-air fit alone, that
-    part seemed to gain 5-16 % on every map tried: nearly all of it was the weather leaving the yardstick, not a better
+    part seemed to gain 4-14 % on six of seven maps: nearly all of it was the weather leaving the yardstick, not a better
     map. 2026-12-29.) -> (parts, [[part, F before in creeks, squares, F after in creeks, squares, taken], ...])"""
     rec, used, _ = _fit_sites(few[SITE_COLS])
     judge = [i for i in used.index if i in all_.index and np.isfinite(used.da_km2[i]) and not few.in_lake[i]]
