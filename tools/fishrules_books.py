@@ -154,6 +154,8 @@ def connecticut(txt):
     out, cur = [], None
     for l in txt.split("\n"):
         l = re.sub("[\u200b\u200e\ufeff]", "", l).strip()
+        if out and re.match(r"(?i)content last updated|phone:|e-mail:|(?:please )?contact .*questions|for (?:more|further) information", l):
+            break                                              # the page's foot
         m = re.match(r"([A-Z][A-Z' .\-]{3,}(?:, ?(?:EAST|WEST|NORTH|SOUTH|MIDDLE) BRANCH)?(?: ?\([^)]*\) ?)?(?: ?AND TRIBUTARIES ?)?) ?, ?([A-Z][a-z][A-Za-z \-./]*?) ?"
                      r"(?:\(([A-Z ,]+)\)|;|$)[;. ]*(.*)$", l)
         m = m or re.match(r"((?=[A-Z' .]*\b(?:BROOK|RIVER|CREEK|POND|STREAM)\b)[A-Z][A-Z' .]{3,}(?:(?:and|&) [A-Z' .]+)*)[^,;]*, ?([A-Z][a-z][A-Za-z \-./]*)()()", l)

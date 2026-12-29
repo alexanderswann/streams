@@ -1,26 +1,22 @@
-"""The states' fishing rules on the drawn creeks: which creek is closed, from when to when, and which has a rule of its own (2026-12-29:
-the cards named a rule's number, "CCR title 14, 7.50(b)(111)", on creeks closed to all fishing all year, and Oregon's, Idaho's and
-Wyoming's rules were on no card at all).
+"""The states' fishing rules as one kept table, data/seed/rules/rules.csv (2026-12-29). PARKED: the user decided that fishing regulations come
+later and are only kept track of now. No card, map layer, score, build step or publish check reads this; docs/fishing-rules-parked.md says
+what is in the table, what is missing and what comes next.
 
-A rule says nothing of how good a creek is for trout: no score reads this module.
+  .venv/bin/python tools/fishrules.py place <map> <reaches.gpkg ...> <folder>    where each rule lies on one map (writes <folder>/<map>.csv)
+  .venv/bin/python tools/fishrules.py table <folder>                             all maps together -> data/seed/rules/rules.csv
 
-  rows(...)     every rule we hold for the map's states: the states' own lines and areas (California, Pennsylvania, Washington, Vermont,
-                North Carolina, Georgia, West Virginia, Virginia, Maryland, Delaware) and their books' lists (data/seed/rules/)
-  closure(...)  what a rule's words close: all year, from when to when, or only a part of the water. A closure for salmon, steelhead or
-                bull trout alone closes no trout fishing
-  Placer        where a rule lies: on the state's own line; else the listed creek (its county, zone or basin, the state's landmark points)
-                and the stretch between the two landmarks its words give. A stretch that can't be found is said to be "a stretch of this
-                creek", a creek that can't be told from another of its name "a creek of this name": nothing is guessed, and a closure is
-                never left out
-  table(...)    a line for each reach: fishing_rule (the card's words), rule_closed ("all year", "season", "part"), rule_year, rule_book,
-                rule_link
-  check(...)    the publish gate's count by state: listed closed waters on drawn creeks, and whether each says so
+No step downloads anything: the states' lines and areas are the copies kept on the external drive (HELD), the lists are the seeds beside the
+table: books.csv, vt.csv, ca_text.csv (tools/fishrules_books.py, from the states' files), lists.csv (waters listed on web pages, entered by
+hand in the page's words), types.csv (what a layer's regulation type means, in the book's words), or_points.csv (ODFW's landmark points of its
+regulations). Streams only; a lake's rule is not in the table.
 
-Seeds (data/seed/rules/): books.csv, vt.csv, ca_text.csv (tools/fishrules_books.py, from the states' files), lists.csv (waters listed on
-web pages, entered by hand in the page's words), types.csv (what a layer's regulation type means, in the book's words), or_points.csv
-(ODFW's landmark points of its regulations). All stream rules; a lake's rule is not read."""
-import functools, glob, os, re, datetime as dt
+  closure(...)  what a rule's words close: all year, from when to when, or only a part of the water. A closure for salmon, steelhead or bull
+                trout alone closes no trout fishing
+  Placer        where a rule lies: on the state's own line; else the listed creek (its county, zone or basin, the state's landmark points) and
+                the stretch between the two landmarks its words give. What can't be told is said (PLACED), nothing is guessed"""
+import functools, glob, gzip, json, os, re, sys, datetime as dt
 import geopandas as gpd, numpy as np, pandas as pd, shapely
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
 from waternames import same_water as _alike, water_words, words as _words
 
 SEED = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "seed", "rules")
@@ -28,6 +24,10 @@ ALL, SEASON, PART = "all year", "season", "part"
 ON_LINE = 55.0                  # m: a drawn reach this near a state's line lies on it (stockcheck.NEAR)
 COLS = ["state", "zone", "water", "county", "basin", "stretch", "rule", "year", "book", "link", "geometry", "loose", "src"]
 READ = " (read the rule)"
+DRIVE = "/Volumes/Extreme/Claude/Fishing/species-collect"
+HELD = {"ca_rules_2": "CA/CA-460cc5e6*/2_*.gz", "ca_rules_3": "CA/CA-460cc5e6*/3_*.gz", "wa_rules_1": "WA/11604*/1_*.gz", "vt_rules": "VT/VT-38ce134a*/*.gz",
+        "pa_rules": "PA/9252*/2_*.gz", "nc_rules": "NC/6219*/*.gz", "ga_rules": "GA/GA-bc3935a9*/*.gz", "md_rules": "MD/5119*/0_*.gz",
+        "or_angling_zones": "OR/8589*/*.gz"}         # the layers as species_collect.py kept them (features in the maps' boxes, read 2026-12-16)
 
 # ---- what a rule closes ----
 _MON = r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\b\.?"
@@ -50,18 +50,19 @@ def _clauses(rule):
 
 def _shuts(c):
     """What one sentence closes to all fishing (or to trout fishing): ALL, SEASON, PART or None."""
-    if not re.search(r"(?i)\bclosed\b|\bclosure\b|\bno (?:fishing|angling)(?: (?:is )?allowed\b|$)|fishing is (?:not allowed|prohibited)|prohibit fishing", c):
+    if not re.search(r"(?i)\bclosed\b|\bclosure\b|\bno (?:fishing|angling)(?: (?:is )?allowed\b|$)|(?<!while )fishing is (?:not allowed|prohibited)|^(?:all )?fishing prohibited|prohibit fishing", c):
         return None
-    if re.search(r"(?i)\bnot closed|no closed season|hours? (?:before|after) (?:official )?sun|\bnight closure|(?:now|has|have|listed as|gate is) closed|floating device|\bboats?\b", c):
+    if re.search(r"(?i)\bnot closed|no closed season|hours? (?:before|after) (?:official )?sun|\bnight closure|(?:now|has|have|listed as|gate is) closed|floating device|\bboats?\b(?! (?:ramp|launch|landing))", c):
         return None
-    if re.search(rf"(?i)^(?:closure (?:for|of) )?(?:(?:all|wild|hatchery|adult|angling|fishing|for|and|retention|of|the|native)\W+)*{_OTHER}\b", c) or \
+    trout = re.search(r"(?i)\bclosed (?:to|for) (?:[\w-]+,? (?:and )?){0,4}(?<!except )trout\b", c)       # "to salmon, steelhead, and trout angling"
+    if not trout and (re.search(rf"(?i)^(?:closure (?:for|of) )?(?:(?:all|wild|hatchery|adult|angling|fishing|for|and|retention|of|the|native)\W+)*{_OTHER}\b", c) or \
             re.search(rf"(?i)\bclos(?:ed|ure)\b(?:[ -]*(?:all year|year[ -]round))?[ ,]*(?:to|for)\s+(?:(?:the|all|any|angling|fishing|harvest|retention|take|taking|for|of|and|or|wild|hatchery|adult|native)\s+)*{_OTHER}\b", c) or \
-            re.search(rf"(?i)\b(?:no angling|no fishing) for (?:\w+ )?{_OTHER}", c):
+            re.search(rf"(?i)\b(?:no angling|no fishing) for (?:\w+ )?{_OTHER}", c)):
         return None
     dated = re.search(rf"(?i){_DATE}", c) or re.search(rf"(?i)closed (?:to (?:all )?fishing )?(?:on |every )?{_DAY}", c)
     if re.search(rf"(?i)\bclosed\b(?: to (?:all )?(?:fishing|angling|trout fishing))?(?: all year| year-round)?[ ,–-]*(?:within|between|in(?! the)|in the|at|above|below|upstream|"
                  rf"downstream|from(?! (?:about )?(?:\d+ ?[:\d]* ?[ap]\.?m|{_DATE}))|for \d|approx|\d+ ?(?:ft|feet|yards|mi))\b", c) or \
-            re.search(r"(?i)^\W*(?:thermal refuges?|areas? within|within)\b|within (?:\d+|one hundred) feet|closure area|\baround the mouth\b", c):
+            re.search(r"(?i)fishing prohibited (?:from|within|in|below|above)\b|\b(?:below|above|between|within) [^.]*\bis closed\b|^\W*(?:thermal refuges?|areas? within|within)\b|within (?:\d+|one hundred) feet|closure area|\baround the mouth\b", c):
         return PART
     return SEASON if dated else ALL
 
@@ -214,15 +215,10 @@ def _type(state, name):
     return next((x for x in t[t.state.eq(state)].itertuples() if re.search(x.type, str(name or ""), re.I)), None)
 
 
-CA_REG = "https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/regLinkFishing/FeatureServer"
-CA_BOOK = dict(year=2026, book="CDFW's map of its fishing regulations (CCR title 14)", link="https://wildlife.ca.gov/Fishing/Inland")
-WA_REG = "https://services.arcgis.com/rcya3vExsaVBGUDp/arcgis/rest/services/Trout_Rules_WDFW/FeatureServer"
+# The words are CDFW's own table beside its map (read 2026-12-16). It gives no year; three of its sections still carry the page headers of the
+# 2021-2022 booklet, others name 2022 to 2025: so the year is the oldest its words can be, and the 2026 booklet has not been read.
+CA_BOOK = dict(year=2021, book="CDFW's map of its fishing regulations (CCR title 14), words of the 2021-2022 booklet or later", link="https://wildlife.ca.gov/Fishing/Inland")
 WA_BOOK = dict(book="WDFW's trout rules map, season 2025/2026", link="https://wdfw.wa.gov/fishing/regulations")
-VT_REG = "https://anrmaps.vermont.gov/arcgis/rest/services/map_services/MAP_ANR_ANRATLASFISHWILDLIFE_WM_NOCACHE/MapServer/31"
-GA_REG = "https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/Georgia_Trout_Streams_Public_Download_All_Layers/FeatureServer/3"
-MD_REG = "https://services.arcgis.com/njFNhDsUCentVYJW/arcgis/rest/services/Fisheries_Management_Areas_view/FeatureServer/0"
-NPS = ("https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/NPS_Land_Resources_Division_Boundary_and_Tract_Data_Service/"
-       "FeatureServer/2")
 _pick = lambda q, keep: q[np.fromiter(keep, bool, count=len(q))]           # (rows of a frame, an empty one too)
 _txt = lambda v: "" if v is None or (isinstance(v, float) and np.isnan(v)) else re.sub(r"\s+", " ", str(v)).strip()
 
@@ -240,7 +236,7 @@ def california(g, text=None):
         t = text.get(n, "")
         if re.search(r"(?i)pending review|covered under statewide", t) or (t and "|" not in t and not re.search(r"(?i)closed to all fishing", t)):
             continue
-        shut = re.search(r"(?i)closed to all fishing all year", t)
+        shut = re.search(r"(?i)closed to all fishing(?:[\s|]*all[\s|]*year|(?:[\s|]*all)?[\s|.]*$)", t)            # (a cell's edge may cut "all | year")
         parts = ca_parts(t)
         rule = "Closed to all fishing all year" if shut else t if parts else ""
         see = re.search(r"\|\s*See (.*?)(?: \|)?$", t)
@@ -249,7 +245,7 @@ def california(g, text=None):
         r = _row("CA", _txt(x.feat_desc) or t.split("|")[0].strip(), rule, geometry=x.geometry, **CA_BOOK)
         r.update(number=n, area=x.geometry.geom_type.endswith("Polygon"))
         if parts and not shut:
-            r["plain"], r["shut"] = ca_plain(t, CA_BOOK["year"]), ca_shut(parts, CA_BOOK["year"])
+            r["plain"], r["shut"] = ca_plain(t, 2026), ca_shut(parts, 2026)
         if see is None or shut:
             out.append(r)
     return out
@@ -295,18 +291,19 @@ def pennsylvania(g, stocked):
     """PFBC's special regulation lines (every type that concerns trout, and every closure) and its stocked trout sections, closed from
     February 16 to opening day unless in the year-round program or under a special regulation."""
     out = []
+    _sec = lambda x: " to ".join(v for v in (_txt(x.SecUpper_1), _txt(x.SecLower_1)) if v)
     for x in g.itertuples():
         kind = _txt(x.Spec_Reg_1)
         if not re.search(r"(?i)trout", _txt(x.Reg_Type)) and not re.search(r"(?i)closed|trout", kind):
             continue
         t = _type("PA", kind)
         name = _txt(x.WtrName)
-        out.append(_row("PA", name, t.rule if t else kind, " to ".join(v for v in (_txt(x.SecUpper_1), _txt(x.SecLower_1)) if v), x.geometry, year=t.year if t else 2026,
+        out.append(_row("PA", name, t.rule if t else kind, _sec(x), x.geometry, county=_txt(x.CountyString), year=t.year if t else 2026,
                         book=t.book if t else "Pennsylvania Fish and Boat Commission", link=t.link if t else "https://www.pa.gov/agencies/fishandboat"))
         out[-1]["kind"] = kind
     t = _type("PA", "Stocked Trout Waters")
     for x in stocked[stocked.Reg_Name.fillna("").str.fullmatch(r"\s*Stocked Trout Waters?\s*")].itertuples() if len(stocked) else ():
-        out.append(_row("PA", _txt(x.WtrName), t.rule, geometry=x.geometry, year=t.year, book=t.book, link=t.link, src="class"))
+        out.append(_row("PA", _txt(x.WtrName), t.rule, _sec(x), x.geometry, county=_txt(x.County), year=t.year, book=t.book, link=t.link, src="class"))
     return out
 
 
@@ -317,7 +314,7 @@ def carolina(g):
         name = _txt(x.Displ_Name) or _txt(x.FIRST_Reg_Name)
         if t:
             every = re.search(r"(?i)unless otherwise noted", _txt(x.FIRST_Reg_Descri))
-            out.append(_row("NC", "" if every else name, t.rule, "" if every else _txt(x.FIRST_Reg_Descri), x.geometry, year=t.year, book=t.book, link=t.link,
+            out.append(_row("NC", name, t.rule, _txt(x.FIRST_Reg_Descri), x.geometry, year=t.year, book=t.book, link=t.link,
                             src="class" if every else "layer"))
     return out
 
@@ -328,7 +325,7 @@ def with_lines(rows, lines):
     names keeps its own type's words."""
     used = set()
     for r in rows:
-        x = lines[(lines.state.eq(r["state"]) & [_same(n, _name(r["water"])) for n in lines.name]).to_numpy()] if len(lines) else lines
+        x = _pick(lines, (st == r["state"] and _same(n, _name(r["water"])) for st, n in zip(lines.state, lines["name"]))) if len(lines) else lines
         k = r.pop("lines", "")
         if not len(x) or r["geometry"] is not None or k.startswith("park:"):
             r["park"] = k[5:] if k.startswith("park:") else ""
@@ -354,76 +351,77 @@ KIND = {"VA": lambda r: "DH" if "October 1" in r["rule"] else "SR|FF",
         else "Trophy Trout Stream" if "Trophy" in r["rule"] else "Trout Park" if "Trout Park" in r["rule"] else "Trout Management Area"}
 
 
-def rows(T, states):
-    """(every rule we hold for these states, [(state, why)] of what could not be read). T: troutdata, for its fetch (cached, with the last
-    good copy)."""
+def held(key, crs, cache=None):
+    """A layer as it is kept: on the drive (HELD), else a map's own copy that troutdata.py's readers left (the newest file of the key).
+    Raises FileNotFoundError where there is none."""
+    if key in HELD:
+        f = glob.glob(f"{DRIVE}/{HELD[key]}")
+        if not f:
+            raise FileNotFoundError(f"{DRIVE}/{HELD[key]}")
+        got = [x for x in (json.loads(l) for l in gzip.open(f[0], "rt", encoding="utf-8") if l.strip()) if x.get("geometry")]
+        g = gpd.GeoDataFrame.from_features(got, crs=4326).to_crs(crs) if got else gpd.GeoDataFrame(geometry=[], crs=crs)
+        return g.assign(geometry=[x if x.is_valid else shapely.make_valid(x) for x in g.geometry])
+    f = sorted(glob.glob(f"{cache}/trout_{key}.geojson"))
+    if not f:
+        raise FileNotFoundError(f"{cache}/trout_{key}.geojson")
+    g = gpd.read_file(f[-1]) if os.path.getsize(f[-1]) > 60 else gpd.GeoDataFrame(geometry=[], crs=crs)
+    return g.set_crs(crs, allow_override=True)
+
+
+def rows(states, crs, cache):
+    """(every rule we hold for these states, [(state, why)] of the copies that could not be read)."""
     out, gone = listed(states), []
-    def get(state, key, url, **kw):
+    empty = gpd.GeoDataFrame(geometry=[], crs=crs)
+    def get(state, key):
         try:
-            return T.fetch(key, url, **kw)
-        except Exception as e:                                # noqa: BLE001 (NetworkDown among them: the map is built, the gate says what is missing)
+            return held(key, crs, cache)
+        except (OSError, ValueError) as e:
             gone.append((state, f"{key}: {type(e).__name__}"))
-            print(f"FISHING RULES NOT READ: {state}, {key} ({type(e).__name__}: {str(e)[:120]})")
-            return T._EMPTY
+            return empty
     if "CA" in states:
         for n in (2, 3):
-            out += california(get("CA", f"ca_rules_{n}", f"{CA_REG}/{n}", fields="feat_desc,reg_number"))
+            out += california(get("CA", f"ca_rules_{n}"))
     if "WA" in states:
-        out += washington(get("WA", "wa_rules_1", f"{WA_REG}/1"))
+        out += washington(get("WA", "wa_rules_1"))
     if "VT" in states:
-        out += vermont(get("VT", "vt_rules", VT_REG))
+        out += vermont(get("VT", "vt_rules"))
     if "PA" in states:
-        yr, svc = T._pfbc_stocked()
-        out += pennsylvania(get("PA", "pa_rules", f"{T.PFBC}/Special_Regulations/MapServer/2", fields="WtrName,Spec_Reg_1,Reg_Type,SecUpper_1,SecLower_1"),
-                            get("PA", f"pa_stocked_{yr}", f"{T.PFBC}/{svc}/MapServer/0") if svc else T._EMPTY)
+        out += pennsylvania(get("PA", "pa_rules"), get("PA", "pa_stocked_20*"))
     if "NC" in states:
-        yr, svc = T._ncwrc_newest("Streams")
-        out += carolina(get("NC", f"nc_pmtw_streams_{yr}", f"{T.NCWRC}/{svc}/FeatureServer/0",
-                            fields="Displ_Name,FIRST_Reg_Name,FIRST_Reg_Descri,FIRST_WRC_CLASS,FIRST_MHTW_City"))
+        out += carolina(get("NC", "nc_rules"))
     ln = []
-    def lines(state, g, name, kind, county=""):
+    def lines(state, g, name, kind, county=None):
         if len(g):
-            ln.append(gpd.GeoDataFrame(dict(state=state, name=[_txt(v) for v in name], kind=[_txt(v) for v in kind], county=county if isinstance(county, str) else list(county)),
-                                       geometry=g.geometry.values, crs=g.crs))
+            ln.append(gpd.GeoDataFrame(dict(state=state, name=[_txt(v) for v in g[name]], kind=[_txt(v) for v in g[kind]], county=county or ""), geometry=g.geometry.values, crs=g.crs))
     if "GA" in states:
-        g = get("GA", "ga_rules", GA_REG, fields="Name,Regs,Delay_har")
-        lines("GA", g, g.get("Name", []), g.get("Regs", []))
+        lines("GA", get("GA", "ga_rules"), "Name", "Regs")
     if "WV" in states:
-        g = get("WV", "wv_stocked", T.WV_STOCKED, fields="Name,StockCode,StockExtent,County_1,County_2,County_3,RegType")
+        g = get("WV", "wv_stocked")
         g = g[g.RegType.fillna("General").ne("General")] if len(g) else g
-        lines("WV", g, g.get("Name", []), g.get("RegType", []), ["; ".join(_txt(c) for c in cs if _txt(c)) for cs in g[["County_1", "County_2", "County_3"]].values] if len(g) else "")
+        lines("WV", g, "Name", "RegType", ["; ".join(_txt(c) for c in cs if _txt(c)) for cs in g[["County_1", "County_2", "County_3"]].values] if len(g) else None)
     if "VA" in states:
-        g = get("VA", "va_stock_reaches_n", f"{T.VA}/DWR_Stocked_Trout_Reaches/FeatureServer/0", fields="Waterbody,Designation,StockSched,RainbowTrout,BrownTrout,BrookTrout,Notes,County")
-        g = g[g.Designation.isin(["SR", "DH", "FF"])] if len(g) else g
-        lines("VA", g, g.get("Waterbody", []), g.get("Designation", []), [re.sub(r"(?i)\s*county", "", _txt(c)) for c in g.County] if "County" in g else "")
+        g = get("VA", "va_stock_reaches_sp")
+        lines("VA", g[g.Designation.isin(["SR", "DH", "FF"])] if len(g) else g, "Waterbody", "Designation")
     if "CT" in states:
-        g = get("CT", "ct_mgmt", f"{T.CT}/Fisheries_management_Areas/FeatureServer/0", where="MGMT_AREA LIKE '%Trout%'", fields="MGMT_AREA,FISH_TYPE,STREAM")
-        lines("CT", g, g.get("STREAM", []), g.get("MGMT_AREA", []))
+        lines("CT", get("CT", "ct_mgmt"), "STREAM", "MGMT_AREA")
     if "MD" in states:
-        g = get("MD", "md_rules", MD_REG, fields="LOCATION,TYPE,CLOSECODE")
-        lines("MD", g, g.get("LOCATION", []), g.get("TYPE", []))
+        lines("MD", get("MD", "md_rules"), "LOCATION", "TYPE")
     if "DE" in states:
-        g = get("DE", "de_trout", T.DE, fields="WATERBODYNAME,RESTRICTION")
-        g = g[g.RESTRICTION.fillna("").str.contains("Fly", case=False)] if len(g) else g
-        lines("DE", g, g.get("WATERBODYNAME", []), g.get("RESTRICTION", []))
+        g = get("DE", "de_trout")
+        lines("DE", g[g.RESTRICTION.fillna("").str.contains("Fly", case=False)] if len(g) else g, "WATERBODYNAME", "RESTRICTION")
     for r in out:
         r.setdefault("lines", "")
-    ln = gpd.GeoDataFrame(pd.concat(ln, ignore_index=True), crs=ln[0].crs) if ln else gpd.GeoDataFrame(dict(state=[], name=[], kind=[], county=[]), geometry=[])
+    ln = gpd.GeoDataFrame(pd.concat(ln, ignore_index=True), crs=crs) if ln else gpd.GeoDataFrame(dict(state=[], name=[], kind=[], county=[]), geometry=[], crs=crs)
     for i in with_lines(out, ln):                              # a mapped special water that no row of the book names: its type's words
         x = ln.loc[i]
         t = _type(x.state, x.kind)
         words = t.rule if t else x.kind if x.state == "GA" else ""
         if words:
-            b = t if t else next((q for q in _seed("lists").itertuples() if q.state == x.state))
+            b = t if t else next(q for q in _seed("lists").itertuples() if q.state == x.state)
             out.append({**_row(x.state, x["name"], words, "", x.geometry, county=x.county, year=b.year, book=b.book, link=b.link), "park": ""})
-    if any(r["park"] for r in out):
-        g = get("US", "nps_units", NPS, fields="UNIT_CODE,UNIT_NAME")
-        for r in out:
-            if r["park"]:
-                p = g[g.UNIT_NAME.fillna("").str.contains(r["park"], case=False)] if len(g) else g
-                r["geometry"], r["area"] = (shapely.union_all(p.geometry.values), True) if len(p) else (None, True)
-    if len(out) and "CA" in states and not any(r["state"] == "CA" for r in out):
-        gone.append(("CA", "no rule on the map"))
+    for r in out:
+        r.setdefault("park", "")
+        r["area"] = r.get("area", False) or bool(r["park"])   # (a park's outline is not among the kept copies: its rows are in the table, not placed)
     return out, gone
 
 
@@ -814,176 +812,135 @@ class Placer:
         return out(idx, "here") + (out(self.above(idx, G) - set(idx), "trib") if tribs else []), ""
 
 
-# ---- what a reach's card says ----
-RULE_COLS = ["fishing_rule", "rule_closed", "rule_year", "rule_book", "rule_link"]
-_LEVEL = {"here": 0, "stretch": 1, "name": 1, "trib": 2}
-
-
-def says(row, how):
-    """(the closing words, what they close, the rule's other words) of one rule on one reach."""
-    kind, cs = closure(row["rule"]) if "shut" not in row else ((SEASON, []) if row["shut"] else ("", []))
-    w = parse_water(row["water"])
-    name = w["names"][0]
-    at = re.sub(r"\s*\*$", "", " ".join(x for x in (w["stretch"], row["stretch"]) if x))
-    at = "" if _ends(at) == "all" else at
-    at = f" ({at[:120].rstrip() + ('...' if len(at) > 120 else '')})" if at else ""
-    other = row.get("plain") or plain(row["rule"])
-    shut = ""
-    if kind and not row.get("shut"):
-        when = _when(cs[0])
-        c = re.sub(r"(?i)^closed(?: to (?:all )?fishing)?[ :,–-]*", "", cs[0]).strip()
-        what = "closed to all fishing all year" if kind == ALL else f"closed to all fishing {when}" if kind == SEASON and when else f"closed to fishing: {cs[0]}" if kind == SEASON else f"closed to fishing: {c}"
-        shut = {"here": what[:1].upper() + what[1:] if kind != PART else f"Part of this creek is {what}", "trib": f"{what[:1].upper()}{what[1:]}, as a tributary of {_the(name)}",
-                "stretch": f"Part of this creek is {what}{at}: read the rule", "name": f"A creek of this name{_which(row, w)} is {what}: read the rule"}[how]
-        if how == "trib" and kind == PART:                     # a closed place on the river itself
-            shut, kind = "", ""
-        more = [c_ for c_ in cs[1:] if c_ != cs[0]]
-        if more and how == "here":
-            shut += ". Also: " + "; ".join(c_[:1].lower() + c_[1:] for c_ in more[:2])
-    if row.get("shut"):
-        kind = SEASON
-    if other:
-        other = {"here": f"Special rule: {other}", "trib": f"Rule of {_the(name)} and its tributaries: {other}", "stretch": f"A stretch of this creek has its own rule{at}: {other}",
-                 "name": f"A creek of this name{_which(row, w)} has its own rule: {other}"}[how]
-    return shut, (PART if kind and how in ("stretch", "name") else kind), other
-
-
-_the = lambda n: f"the {n}" if re.search(r"(?i)\b(?:river|fork|branch)$|river, ", n) else n
-def _which(row, w):
-    x = w["basin"] or row["county"] or row["zone"]
-    return f" ({x})" if x else ""
-
-
-def table(placer, rules, most=430):
-    """The card's columns (RULE_COLS) by sid, and the rules with where each was placed (how, n, mi, why). On a reach its own rule counts before one of
-    the river it runs into, that before an area's or a class of water's; a closure is said first."""
-    hits, r = {}, placer.r
-    for k, row in enumerate(rules):
-        got, why = placer.place(row)
-        row["why"], row["how"] = why, "+".join(h for _, h in got)
-        row["n"], row["mi"] = sum(len(i) for i, _ in got), float(sum(placer.len[i].sum() for i, _ in got)) / 1609.344
-        row["at"] = got
-        for idx, how in got:
-            lvl = _LEVEL[how] + (3 if row.get("area") else 4 if row["src"] == "class" else 0)
-            said = says(row, how)
-            for i in idx:
-                hits.setdefault(i, []).append((lvl, k, how, said))
-    out = {}
-    for i, h in hits.items():
-        sure = [x for x in h if x[2] in ("here", "trib")]
-        best = min((x[0] for x in sure), default=None)
-        h = [x for x in sure if x[0] == best] + [x for x in h if x[2] in ("stretch", "name")]
-        zone = {_name(rules[x[1]]["water"]) for x in h if x[2] != "stretch" and re.search(r"(?i)\bzone regulations apply", rules[x[1]]["rule"])}
-        h = [x for x in h if not (rules[x[1]]["stretch"].startswith("The following apply") and _name(rules[x[1]]["water"]) in zone)] or h
-        shut = sorted({(_RANK[x[3][1]], x[3][1], x[3][0], x[1]) for x in h if x[3][1]}, key=lambda x: (x[0], x[3]))
-        first = [x[2] for x in shut if x[2]]
-        rest = [x[3][2] for x in sorted(h, key=lambda x: (x[2] in ("stretch", "name"), x[0], x[1])) if x[3][2]]
-        if shut and shut[0][1] == ALL:
-            rest = []                                          # closed all year: nothing else matters there
-        parts = list(dict.fromkeys(first[:3] + rest))
-        text, n = "", 0
-        for p in parts:
-            if text and len(text) + len(p) > most:
-                break
-            text, n = text + (". " if text else "") + p, n + 1
-        if n < len(parts):
-            text += f". {len(parts) - n} more rules on this creek" if len(parts) - n > 1 else ". One more rule on this creek"
-        top = rules[shut[0][3] if shut else min(h, key=lambda x: (x[2] in ("stretch", "name"), x[0], x[1]))[1]]
-        out[r.sid[i]] = (text, shut[0][1] if shut else None, top["year"], top["book"], top["link"])
-    return pd.DataFrame([(k, *v) for k, v in out.items()], columns=["sid", *RULE_COLS])
-
-
-CHECK = ["state", "rules", "placed", "closed", "closed_drawn", "closed_shown", "missed", "closed_mi", "season_mi", "part_mi", "rule_mi", "ok", "why"]
-def check(placer, rules, tab, states, gone=()):
-    """A row a state for the publish gate: every listed water closed all year that has a creek of its name (in its state) or a line on the map must
-    be said to be closed on a card there, unless the list itself says it is another creek. A state whose rules could not be read, or that has
-    none here with no reason given, is out of range too."""
-    r = placer.r
-    says_ = tab.set_index("sid")
-    text = r.sid.map(says_.fishing_rule).fillna("")
-    shut = r.sid.map(says_.rule_closed)
-    st = placer.state_of(states) if hasattr(placer, "state_of") else None
-    out = []
-    for s in sorted(states):
-        mine = [x for x in rules if x["state"] == s]
-        closed = [x for x in mine if closure(x["rule"])[0] == ALL and "shut" not in x]
-        drawn, shown, missed = 0, 0, []
-        for x in closed:
-            if x["geometry"] is not None:
-                near = placer.tree.query(x["geometry"], predicate="dwithin", distance=ON_LINE)
-                along = shapely.length(shapely.intersection(r.geometry.values[near], shapely.buffer(x["geometry"], ON_LINE)))
-                on = [i for i, a in zip(near, along) if a >= 25 and (not placer.name[i] or a >= 0.5 * placer.len[i])]
-            else:
-                on = [i for n in parse_water(x["water"])["names"] for G in placer.creeks(n) for i in G]
-                if re.match(r"a creek of that name|its place is outside", x.get("why", "")):
-                    on = []
-            if not on:
-                continue
-            drawn += 1
-            if any(re.search(r"(?i)closed", text[i]) for i in on):
-                shown += 1
-            else:
-                missed.append(x["water"] + (f" ({x['stretch'][:40]})" if x["stretch"] else ""))
-        here = (st == s) if st is not None else np.ones(len(r), bool)
-        mi = lambda k: round(float(placer.len[here & shut.eq(k).to_numpy()].sum()) / 1609.344, 1)
-        why = [f"not read: {w}" for q, w in gone if q == s]
-        if missed:
-            why.append(f"{len(missed)} of {drawn} closed waters on drawn creeks do not say so: {', '.join(missed[:6])}")
-        if not mine and s not in NO_LIST and not why:
-            why.append("no rule list for this state (fishrules.NO_LIST gives a reason where there is none)")
-        out.append(dict(state=s, rules=len(mine), placed=sum(x.get("n", 0) > 0 for x in mine), closed=len(closed), closed_drawn=drawn, closed_shown=shown,
-                        missed="; ".join(missed), closed_mi=mi(ALL), season_mi=mi(SEASON), part_mi=mi(PART), rule_mi=round(float(placer.len[here & text.ne("").to_numpy()].sum()) / 1609.344, 1),
-                        ok=not why, why="; ".join(why) or (NO_LIST.get(s, "") if not mine else "")))
-    return pd.DataFrame(out, columns=CHECK)
-
-
-def placer(T, reaches, states):
+def placer(T, reaches, states, crs, national, shared):
     """The Placer of a build: its counties, towns and zones (troutdata's census outlines, ODFW's zones), USGS names, ODFW's landmark points
     (or_points.csv) and the area's roads."""
-    from config import CRS, NATIONAL, SHARED
     fips = {**{v: k for k, v in T._STATE_ABBR.items()}, "DE": "10", "RI": "44"}
+    def counties(state, names):                                # (the national county file: no request)
+        g = [x for x in (T._county_area(state, c) for c in names) if x is not None and not x.is_empty]
+        return shapely.union_all(g).buffer(200) if g else None
     @functools.lru_cache(maxsize=None)
     def ground(state, places, zone):
-        if state not in fips:
-            return None
         if places:
-            return T._place_area(places if state in ("CT", "RI", "MA", "VT") else (), places, fips[state])
+            towns = T._place_area(places, (), fips[state]) if state in ("CT", "RI", "MA", "VT") else None
+            return towns if towns is not None else counties(state, places)
         if state == "OR" and zone:
-            g = T.fetch("or_angling_zones", "https://nrimp.dfw.state.or.us/arcgis/rest/services/ODFW_Regs/AnglingZones/MapServer/0", fields="Zone")
-            g = g[g.Zone.fillna("").str.contains(zone.split(" Zone")[0], case=False)] if len(g) else g
+            g = held("or_angling_zones", crs)
+            g = g[g.Zone.fillna("").str.contains(zone.split(" Zone")[0], case=False)]
             return g.buffer(300).union_all() if len(g) else None
-        if state == "ID" and zone in ID_REGION:
-            return T._place_area((), ID_REGION[zone], fips[state])
         if state == "ID" and zone:
-            return None
-        p = T._places(fips[state])
-        p = p[p.kind.eq("county")]
-        return p.union_all() if len(p) else None
+            return counties(state, ID_REGION[zone]) if zone in ID_REGION else None
+        every = T._state_counties(state)
+        return T._CTY_GEOM[T._CTY_GEOM.STUSPS.eq(state)].union_all() if every else None
     names = []
     for st in states:
-        f = sorted(glob.glob(f"{NATIONAL}/gnis/{st}_Features_*.txt"))
+        f = sorted(glob.glob(f"{national}/gnis/{st}_Features_*.txt"))
         if f:
             q = pd.read_csv(f[-1], sep="|", dtype=str, encoding="utf-8-sig", usecols=["FEATURE_NAME", "FEATURE_CLASS", "COUNTY_NAME", "PRIM_LAT_DEC", "PRIM_LONG_DEC", "SOURCE_LAT_DEC", "SOURCE_LONG_DEC"])
             q = q[q.FEATURE_CLASS.isin(["Stream", "Falls", "Dam", "Bridge", "Lake", "Reservoir", "Park", "Locale", "Rapids", "Populated Place"]) & q.COUNTY_NAME.notna()]
             xy = q[["PRIM_LONG_DEC", "PRIM_LAT_DEC", "SOURCE_LONG_DEC", "SOURCE_LAT_DEC"]].astype(float).to_numpy()
             xy[:, 2:] = np.where(np.isfinite(xy[:, 2:]) & (xy[:, 2:] != 0), xy[:, 2:], xy[:, :2])
-            pt = lambda k: gpd.GeoSeries(gpd.points_from_xy(xy[:, k], xy[:, k + 1]), crs=4326).to_crs(CRS).values
+            pt = lambda k: gpd.GeoSeries(gpd.points_from_xy(xy[:, k], xy[:, k + 1]), crs=4326).to_crs(crs).values
             a, b = pt(0), pt(2)
-            names.append(gpd.GeoDataFrame(dict(state=st, name=q.FEATURE_NAME.values, kind=q.FEATURE_CLASS.values, county=q.COUNTY_NAME.values, source=[shapely.LineString([u, v]) for u, v in zip(a, b)]), geometry=a, crs=CRS))
+            names.append(gpd.GeoDataFrame(dict(state=st, name=q.FEATURE_NAME.values, kind=q.FEATURE_CLASS.values, county=q.COUNTY_NAME.values, source=[shapely.LineString([u, v]) for u, v in zip(a, b)]), geometry=a, crs=crs))
     pts = _seed("or_points")
-    marks = gpd.GeoDataFrame(dict(state="OR", zone=pts.zone, water=pts.water, place=pts.place), geometry=gpd.points_from_xy(pts.lon.astype(float), pts.lat.astype(float)), crs=4326).to_crs(CRS)
+    marks = gpd.GeoDataFrame(dict(state="OR", zone=pts.zone, water=pts.water, place=pts.place), geometry=gpd.points_from_xy(pts.lon.astype(float), pts.lat.astype(float)), crs=4326).to_crs(crs)
     roads = None
-    for f in (f"{SHARED}/access_roads.gpkg",):
+    for f in (f"{shared}/access_roads.gpkg",):
         if os.path.exists(f):
-            roads = gpd.read_file(f, columns=["name", "ref"], where="name IS NOT NULL OR ref IS NOT NULL").to_crs(CRS)
-    p = Placer(reaches.to_crs(CRS), lambda st, pl, z: ground(st, tuple(pl), z), pd.concat(names, ignore_index=True) if names else None, marks if "OR" in states else None, roads)
-    def state_of(sts):
-        out = np.full(len(p.r), "", object)
-        for st in sts:
-            a = ground(st, (), "")
-            if a is not None:
-                shapely.prepare(a)
-                out[(out == "") & shapely.contains(a, p.mid)] = st
-        return out
-    p.state_of = state_of
+            roads = gpd.read_file(f, columns=["name", "ref"], where="name IS NOT NULL OR ref IS NOT NULL").to_crs(crs)
+    p = Placer(reaches.to_crs(crs), lambda st, pl, z: ground(st, tuple(pl), z), pd.concat(names, ignore_index=True) if names else None, marks if "OR" in states else None, roads)
     return p
+
+
+# ---- the table ----
+PLACED = {"line": "on the state's own line", "whole": "the whole creek", "stretch": "between the landmarks its words give",
+          "part": "somewhere on this creek: its stretch could not be placed", "name": "a creek of this name, which one could not be told", "": "not placed"}
+_BEST = ["line", "whole", "stretch", "part", "name", ""]
+TABLE = ["state", "zone", "water", "county", "basin", "stretch", "rule", "plain", "closed", "season", "year", "book", "link", "number", "placed", "why", "maps", "miles"]
+_KEY = ["state", "zone", "water", "county", "basin", "stretch", "rule", "year", "book", "number"]
+
+
+def _ca_shut_too(rule):
+    """What CDFW's words close beside the open season: "Closed to all fishing from Apr. 1 through Jul. 31", and a water open "to fishing for
+    non-salmonids only", which is closed to trout. (closed, season) or None."""
+    if re.search(r"(?i)open to fishing for non-? ?salmonids only|closed to the take (?:and possession )?of (?:\w+,? (?:and )?)*trout", rule) and not re.search(r"\|[^|]*\d (?:hatchery )?trout", rule):
+        return "all year", ""
+    m = re.search(r"(?i)closed to all fishing from (\w+)\. ?(\d+) through (\w+)\. ?(\d+)", rule)
+    return ("from-to", _dates_nice(f"{m[1]}. {m[2]} through {m[3]}. {m[4]}").replace(" through ", " to ")) if m else None
+
+
+def told(row):
+    """(short plain words, closed: "all year" / "from-to" / "part" / "no" / "not known", the dates) of a rule."""
+    if re.search(r"(?i)see the (?:rule's own words|state's page|miscellaneous waters pages)", row["rule"]):
+        return row["rule"], "not known", ""                   # (the source has a line and no words: it may be a closure)
+    if row.get("shut"):
+        return row["plain"], "from-to", "closed outside: " + "; ".join(_dates_nice(p[0]).replace(" through ", " to ") for p in ca_parts(row["rule"]))
+    if row["state"] == "CA" and "plain" in row and (x := _ca_shut_too(row["rule"])):
+        return ("Closed to trout all year" if x[0] == "all year" else f"Closed to all fishing {x[1]}") + (f". {row['plain']}" if row["plain"] else ""), *x
+    kind, cs = closure(row["rule"]) if "plain" not in row else ("", [])
+    when = "; ".join(dict.fromkeys(w for c in cs if (w := _when(c))))
+    rest = row.get("plain") or plain(row["rule"])
+    if kind == ALL and re.search(r"(?i)\btrout\b", cs[0]) and not re.search(r"(?i)\ball (?:fishing|angling|species)", cs[0]):
+        return ". ".join(x for x in ("Closed to trout all year", rest) if x), "all year", ""
+    shut = ("" if not kind else "Closed to all fishing all year" if kind == ALL else f"Closed to all fishing {_when(cs[0])}" if kind == SEASON and _when(cs[0]) else
+            cs[0][:1].upper() + cs[0][1:] if kind == SEASON else "Part of it is closed: " + "; ".join(cs))
+    return ". ".join(x for x in (shut, rest) if x), {ALL: "all year", SEASON: "from-to", PART: "part", "": "no"}[kind], when
+
+
+def one_map(name, files, out):
+    """Where each rule of a map's states lies on its reaches: <out>/<map>.csv, a row a rule; and <out>/<map>_shut.csv, the reaches surely under a
+    closure all year, for counting."""
+    os.environ["AREA"] = name
+    import troutdata as T, accesspoints
+    from config import CRS, NATIONAL, SHARED
+    g = pd.concat([gpd.read_file(f).to_crs(CRS) for f in files], ignore_index=True)
+    states = sorted(accesspoints.area_states())
+    rules, gone = rows(states, CRS, T.CACHE)
+    p = placer(T, g, states, CRS, NATIONAL, SHARED)
+    got, shut, own = [], {}, set()
+    for r in rules:
+        at, why = p.place(r)
+        hows = [h for _, h in at]
+        mark = "" if not at else "part" if "stretch" in hows else "name" if "name" in hows else "line" if r["geometry"] is not None else \
+            "whole" if _ends(" ".join(x for x in (parse_water(r["water"])["stretch"], r["stretch"]) if x)) == "all" else "stretch"
+        words, closed, season = told(r)
+        got.append({**{k: r.get(k, "") for k in _KEY}, "link": r["link"], "plain": words, "closed": closed, "season": season, "placed": mark, "why": why,
+                    "miles": round(float(sum(p.len[i].sum() for i, _ in at)) / 1609.344, 1)})
+        for idx, h in at:
+            if closed == "all year" and h in ("here", "trib"):
+                shut.update({i: (r["state"], r["water"], h) for i in idx if h == "here" or i not in shut})
+            elif h == "here" and r["src"] != "class" and not r.get("area"):
+                own.update(idx)
+    keep = [i for i, x in shut.items() if x[2] == "here" or i not in own]             # (a tributary with a rule of its own is not closed by the river's)
+    pd.DataFrame(got).to_csv(f"{out}/{name}.csv", index=False)
+    pd.DataFrame(dict(sid=[p.r.sid[i] for i in keep], state=[shut[i][0] for i in keep], water=[shut[i][1] for i in keep])).to_csv(f"{out}/{name}_shut.csv", index=False)
+    print(f"{name}: {len(got)} rules of {', '.join(states)}, {sum(x['placed'] != '' for x in got)} on the map" + (f"; NOT READ: {gone}" if gone else ""))
+
+
+def join(folder):
+    """The maps' files as the one table, each rule once: its best place on any map, the maps it is on, its miles of drawn creek; and every
+    listed rule of a state no map's list could place, with why."""
+    t = pd.concat([pd.read_csv(f, dtype=str, keep_default_na=False).assign(map=os.path.basename(f)[:-4]) for f in sorted(glob.glob(f"{folder}/*.csv"))
+                   if not f.endswith("_shut.csv")], ignore_index=True)
+    out = []
+    def miles(on):                                             # (a rule in several pieces of the state's line: their sum; one listed rule: once)
+        m = on.assign(miles=on.miles.astype(float)).groupby("map").miles
+        return float((m.sum() if on.placed.eq("line").all() else m.max()).sum())
+    for _, g in t.groupby(_KEY, sort=False):
+        on = g[g.placed.ne("")]
+        b = min(g.itertuples(), key=lambda x: (_BEST.index(x.placed), -float(x.miles)))
+        out.append({**{k: getattr(b, k) for k in TABLE if k not in ("placed", "maps", "miles")}, "placed": PLACED[b.placed], "maps": "; ".join(dict.fromkeys(on["map"])),
+                    "miles": round(miles(on), 1) if len(on) else 0.0})
+    d = pd.DataFrame(out, columns=TABLE).sort_values(["state", "water", "stretch", "rule"], kind="stable")
+    d.to_csv(f"{SEED}/rules.csv", index=False)
+    print(f"{SEED}/rules.csv: {len(d)} rules; " + "; ".join(f"{k} {v}" for k, v in d.closed.value_counts().items()))
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["place"] and len(sys.argv) > 4:
+        one_map(sys.argv[2], sys.argv[3:-1], sys.argv[-1])
+    elif sys.argv[1:2] == ["table"] and len(sys.argv) == 3:
+        join(sys.argv[2])
+    else:
+        sys.exit(__doc__)
