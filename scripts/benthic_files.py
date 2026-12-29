@@ -322,11 +322,14 @@ def knb_ca(f):
 # Plecoptera, Trichoptera, Megaloptera) with coordinates, inside the area's padded boxes. Preserved specimens and material
 # samples only (the observers' records, iNaturalist's, give the hatch calendar its timing already). A specimen is presence
 # only (a sample of one taxon, never whole-community): it can say a group lives near, never that it doesn't. One request
-# a page of 300 records, PACE s apart, cached with the area's boxes for DAYS days; an answer over 100,000 records is cut
-# in latitude bands (GBIF pages no deeper). GBIF dataset keys of the collections the inventory lists need no filter here.
+# a page of 300 records, PACE s apart, cached with the area's boxes for DAYS days. A tile with over GBIF_TILE records is cut
+# in four: GBIF answers slower the deeper one pages (2026-12-29: the Smokies' one-degree tile holds 16,318, its later pages
+# ran past every time limit, and the Smokies and western NC lost the source). A finished tile is kept, so a break costs one
+# tile, not the box. GBIF dataset keys of the collections the inventory lists need no filter here.
 GBIF = "https://api.gbif.org/v1/occurrence/search"
 GBIF_ORDERS = (1225, 787, 1003, 1451)           # Ephemeroptera, Plecoptera, Trichoptera, Megaloptera
 GBIF_BASIS = ("PRESERVED_SPECIMEN", "MATERIAL_SAMPLE")
+GBIF_TILE = 3000                                # records a tile may hold before it is cut in four
 
 
 def _gbif_page(W, S, E, N, off, pace):
@@ -347,31 +350,41 @@ def gbif(W, S, E, N, store, days, pace):
         return json.load(open(p))
 
     def refresh():
-        rows = []
+        rows, kept = [], os.path.join(d, "tiles")
+        os.makedirs(kept, exist_ok=True)
         # one-degree tiles: a larger box's count alone can run past GBIF's time limit
         xs = [W + i for i in range(int(np.ceil(E - W)))] or [W]
         ys = [S + i for i in range(int(np.ceil(N - S)))] or [S]
         for x0 in xs:
             for y0 in ys:
                 x1, y1 = min(x0 + 1, E), min(y0 + 1, N)
-                bands = [(y0, y1)]
-                while bands:
-                    s0, n0 = bands.pop()
-                    first = _gbif_page(x0, s0, x1, n0, 0, pace)
-                    if first["count"] > 100000 and n0 - s0 > 0.01:
-                        bands += [(s0, (s0 + n0) / 2), ((s0 + n0) / 2, n0)]
+                tiles = [(x0, y0, x1, y1)]
+                while tiles:
+                    w0, s0, e0, n0 = tiles.pop()
+                    t = os.path.join(kept, "_".join(f"{v:.4f}" for v in (w0, s0, e0, n0)) + ".json")
+                    if os.path.exists(t) and time.time() - os.path.getmtime(t) < days * 86400 and os.environ.get(
+                            "REFRESH") != "1":
+                        rows += json.load(open(t))
                         continue
-                    off, page = 0, first
+                    first = _gbif_page(w0, s0, e0, n0, 0, pace)
+                    if first["count"] > GBIF_TILE and n0 - s0 > 0.01:
+                        xm, ym = (w0 + e0) / 2, (s0 + n0) / 2
+                        tiles += [(w0, s0, xm, ym), (xm, s0, e0, ym), (w0, ym, xm, n0), (xm, ym, e0, n0)]
+                        continue
+                    off, page, here = 0, first, []
                     while True:
                         for o in page["results"]:
-                            rows.append([o.get("decimalLongitude"), o.get("decimalLatitude"),
+                            here.append([o.get("decimalLongitude"), o.get("decimalLatitude"),
                                          (o.get("eventDate") or "")[:10], o.get("family"), o.get("genus"),
                                          str(o.get("lifeStage") or "").lower().startswith("pup"), o.get("datasetKey"),
                                          o.get("coordinateUncertaintyInMeters")])
                         off += 300
                         if page.get("endOfRecords") or off >= first["count"]:
                             break
-                        page = _gbif_page(x0, s0, x1, n0, off, pace)
+                        page = _gbif_page(w0, s0, e0, n0, off, pace)
+                    json.dump(here, open(t + ".tmp", "w"), separators=(",", ":"))
+                    os.replace(t + ".tmp", t)
+                    rows += here
         # a record on a tile's edge comes from both tiles: once
         seen, out = set(), []
         for r in rows:
