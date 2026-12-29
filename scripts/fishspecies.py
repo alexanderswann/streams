@@ -18,22 +18,33 @@ import re
 _TROUT = re.compile(r"(?i)\btrout\b(?![\s-]*perch)|salmon|\bchar\b|charr|grayling|whitefish|cisco|kokanee|steelhead|dolly varden|"
                     r"chinook|\bcoho\b|sockeye|\bchum\b|pink salmon|\bredband\b|cutthroat|"
                     r"inconnu|splake|tiger trout|\bOncorhynchus|\bSalmo\b|\bSalvelinus|\bThymallus|\bProsopium|\bCoregonus")
-_NOT_FISH = re.compile(r"(?i)crayfish|crawfish|salamander|frog|tadpole|turtle|newt|mussel|clam|snail|crab|shrimp|"
+_NOT_FISH = re.compile(r"(?i)crayfish|crawfish|salamander|frog|tadpole|turtle|newt|mussel|clam|snail(?! bullhead| darter)|crab|shrimp|"
                        r"hellbender|mudpuppy|siren\b|cambarus|faxonius|orconectes|procambarus|^no fish|^none\b|^unknown|^unidentified|^n/?a$|^nan$|^$")
 
 
 def name(raw):
     """The species' name as the map writes it (see the module doc); None for what isn't a fish."""
-    s = re.sub(r"\s+", " ", str(raw or "")).strip()
+    s = re.sub(r"[\s_]+", " ", str(raw or "")).strip()          # ("rainbow_trout": a column's name)
     s = re.sub(r",\s*(?:wild|stocked|hatchery|adult|juvenile|young of year|yoy|sea run|sea-run)\b.*$", "", s, flags=re.I)
     s = re.sub(r"\s*\((?:wild|stocked|hatchery|adult|juvenile|yoy)\)\s*$", "", s, flags=re.I)
     if _NOT_FISH.search(s):
         return None
+    s = re.sub(r"(?i)^o\.\s*mykiss$", "rainbow trout / steelhead (O. mykiss)", s)       # (the Feather River's snorkel counts)
     # a list's inverted name ("Dace, blacknose": VA DWR's) the right way round
     m = re.fullmatch(r"([^,]+),\s*([^,]+)", s)
     if m:
         s = f"{m.group(2)} {m.group(1)}"
     return s.lower()
+
+
+def with_origin(raw):
+    """name(), with a stocked fish told apart where the source does: "Brown Trout, Stocked" is "stocked brown trout" and
+    "brown trout - hatchery" is "hatchery brown trout" (troutdata._catch: a sample of these alone shows no wild trout)."""
+    n, m = name(raw), re.search(r"(?i)\b(stocked|hatchery)\b", str(raw or ""))
+    if n is None or not m:
+        return n
+    n = re.sub(r"\s*(?:-\s*)?\b(?:stocked|hatchery)\b\s*", " ", n).strip()
+    return f"{m.group(1).lower()} {n}" if n else None
 
 
 def is_trout(n):

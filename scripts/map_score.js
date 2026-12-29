@@ -3,8 +3,8 @@
 // (map_drainages.js and map3d.html, inlined by 06_map.py) and the one-file phone map (14_portable.py); it adds its
 // own styles. Each reach carries fx (06_map.py fs_parts): the terms scoring.score() combines, which fsParts multiplies
 // out as score() does, operation by operation, so the breakdown comes to the score shown:
-//   100 × water × (0.30 size + 0.30 thermal + 0.15 gradient + 0.25 remoteness) × burn × trout × heat × channel × warm,
-//   capped at 100 and rounded (a half to the even number, as numpy does); thermal = 0.5 water temperature + 0.35 shade
+//   100 × water × (0.30 size + 0.30 thermal + 0.15 gradient + 0.25 remoteness) × burn × trout × heat × channel × warm
+//   × acid × none found, capped at 100 and rounded (a half to the even number, as numpy does); thermal = 0.5 water temperature + 0.35 shade
 //   + 0.15 north-facing slope
 // Each line gives what the reach reads, in the popup's own words and imperial units (units.py), and what it adds or
 // multiplies. 06_map.py checks that every drawn reach's fx comes to its score, and audit/scripts/fish_breakdown_check.js
@@ -30,7 +30,7 @@
     const t = p.fx.split(" ");
     const r = {W: num(t[0]), S: num(t[1]), wt: num(t[2]), cp: num(t[3]), sp: num(t[4]),
                nn: t[5] === "-" ? null : Number(t[5]) / 100, am: num(t[6]), bm: num(t[7]), gr: p.gr,
-               B: 1, H: 1, T: 1, Ch: 1, K: 1, Ac: 1, Ba: 1, C: null, A: null, brook: false, tw: false};
+               B: 1, H: 1, T: 1, Ch: 1, K: 1, Ac: 1, No: 1, Ba: 1, C: null, A: null, brook: false, tw: false};
     t.slice(8).forEach(k => {
       const v = Number(k.slice(1));
       if (k === "t") r.T = 1.2; else if (k === "c") r.Ch = 0.2; else if (k === "b") r.brook = true;
@@ -38,8 +38,10 @@
       else if (k === "u") { r.Ch = 0.2; r.chWhy = "buried"; }     // channels.py: under a city's streets
       else if (k === "x") r.K = 0.5;            // the warm-water gate (scoring.warm_factor)
       else if (k === "a") r.Ac = 0.2;           // measured acid water (scoring.acid_factor, chemistry.py)
-      else if (k === "n") r.Ba = 1.2;           // native trout above a natural barrier (scoring.barrier_factor)
-      else if (k === "e") r.Ba = 0.5;           // above a barrier with no trout record on any reach above it
+      // that year's survey took every fish and found no trout, and none are on record (scoring.none_factor)
+      else if (k[0] === "n") { r.No = 0.7; r.noYear = v; }
+      else if (k === "f") r.Ba = 1.2;           // native trout above a waterfall (scoring.barrier_factor)
+      else if (k === "e") r.Ba = 0.5;           // above a waterfall, no trout on record there (scoring.BARRIER_EMPTY_ON)
       else if (k === "w") r.tw = true; else if (k[0] === "B") r.B = v; else if (k[0] === "H") r.H = v;
       else if (k[0] === "C") r.C = v; else if (k[0] === "A") r.A = v; else if (k[0] === "G") r.gr = v;
       else if (k[0] === "N") r.nn = v;
@@ -56,7 +58,7 @@
     r.G = clip(1 - Math.max(Math.max(1 - r.gr, r.gr - r.gtop), 0) / 10);
     r.R = clip(((r.am == null ? 0 : r.am) + (r.bm == null ? 0 : r.bm)) / 120);
     r.habitat = 0.30 * r.S + 0.30 * r.thermal + 0.15 * r.G + 0.25 * r.R;
-    r.raw = 100 * r.W * r.habitat * r.B * r.T * r.H * r.Ch * r.K * r.Ac * r.Ba;
+    r.raw = 100 * r.W * r.habitat * r.B * r.T * r.H * r.Ch * r.K * r.Ac * r.No * r.Ba;
     r.x = Math.min(Math.max(r.raw, 0), 100);
     r.score = rint(r.x);
     return r;
@@ -96,7 +98,7 @@
       row("Habitat", "", `${hab.toFixed(1)}<span class="fsm"> of 100</span>`, "fss");
     const fl = String(p.fl || "").replace(/^summer: /, "");
     const mult = [["Summer flow", fl, r.W]];
-    if (r.T !== 1) mult.push(["Trout", "trout found or trout water", r.T]);
+    if (r.T !== 1) mult.push(["Trout", r.No !== 1 ? "designated trout water" : "trout found or trout water", r.T]);
     if (r.B !== 1) mult.push(["Fire", "a fire since 2016 (see Fire)", r.B]);
     if (r.H !== 1) mult.push(["Heat", "desert heat gate (see Heat)", r.H]);
     if (r.Ch !== 1) mult.push(["Channel", r.chWhy === "nhd" ? "a built channel: NHD maps it as a canal or concrete flood channel"
@@ -104,8 +106,9 @@
     // the warm-water gate: summer water estimated at 74 °F or more, with no tailwater, trout survey or wild brook trout
     if (r.K !== 1) mult.push(["Warm water", `est. ${r.wt == null ? "?" : degf(r.wt)} in summer (see Heat)`, r.K]);
     if (r.Ac !== 1) mult.push(["Acid water", "measured too acid for trout (pH under 5; see Flags)", r.Ac]);
-    if (r.Ba > 1) mult.push(["Barrier", "native trout above a fall that keeps other trout out", r.Ba]);
-    if (r.Ba < 1) mult.push(["Barrier", "above a dam or fall fish can't pass, no trout on record up here", r.Ba]);
+    if (r.No !== 1) mult.push(["None found", `A survey in ${r.noYear} took all the fish here and found no trout: ${Math.round(100 * (1 - r.No))}\u00a0% off`, r.No]);
+    if (r.Ba > 1) mult.push(["Waterfall", "Native trout live above a waterfall here, one that fish can't climb", r.Ba]);
+    if (r.Ba < 1) mult.push(["Waterfall", "Above a waterfall that fish can't climb, and no trout are on record up here", r.Ba]);
     h += mult.map(([a, b, v]) => row(a, esc(b), times(v))).join("");
     const half = r.x * 2 === Math.round(r.x * 2) && r.x % 1 !== 0;
     h += row("Score", `${hab.toFixed(1)} ${mult.map(m => times(m[2])).join(" ")} = ${r.raw.toFixed(1)}` +
@@ -145,7 +148,7 @@
       ["Water temp", `about ${r.Tc == null ? "?" : degf(r.Tc)} on average in season`, r.Tm < 1 ? "best 50–64\u00a0°F" : ""],
       ["Season", `${seasonWords(r)} (${how})`, r.Ln < 1 ? "full from 8 months" : ""],
       ["Size", sqmi(p.a), r.S <= 0 ? `none under ${sqmi(1)}` : r.S < 1 ? `full from ${sqmi(50)}` : ""],
-      ["Wading", `gradient ${(+p.gr).toFixed(1)}%` + (p.q != null && +p.q > 300 ? `, about ${Math.round(+p.q).toLocaleString("en-US")}\u00a0cfs mean` : ""),
+      ["Wading", `gradient ${(+p.gr).toFixed(1)}%` + (p.q != null && +p.q > 300 ? `, ${p.qs === "g" ? "" : "about "}${Math.round(+p.q).toLocaleString("en-US")}\u00a0cfs mean` : ""),
        r.Wd < 1 ? "best 0.5–5%, under 300\u00a0cfs" : ""]];
     const row = (a, b, c, cls) => `<tr${cls ? ` class="${cls}"` : ""}><td>${a}</td><td>${b}</td><td>${c}</td></tr>`;
     let h = rows.map(([a, b, x], i) => row(a, esc(b) + (x ? `<span class="fsx"> (${esc(x)})</span>` : ""),

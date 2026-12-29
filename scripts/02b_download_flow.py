@@ -15,6 +15,8 @@
   nwm_summer.csv        National Water Model v3.0 retrospective (nwm.py): modelled July-October flow per COMID and year
                         (nwm_summer_ak.csv in Alaska); from nwm.py's cache, downloaded only with NWM_FETCH=1. No score reads it
   gauge_sites.gpkg      gauge locations, drainage area, and the span and count of their daily values
+  hand_flows.csv.gz     the flows USGS measured by hand (field-measurements) at the area's stream places, with their sites
+                        (hand_sites.csv) and the daily values of gauges with under 5 years of them (short_daily.csv.gz)
 
 No REGION needed. Re-run to refresh; downloads are cached per COMID batch / site for CACHE_DAYS (REFRESH=1 forces).
 A download that fails (no network, a server that doesn't answer: netfetch.py) keeps its earlier copy, with a dated NOTE
@@ -202,6 +204,12 @@ dv = pd.concat([dv[s].assign(site_no=s) for s in gs.site_no], ignore_index=True)
 dv = dv[dv.date >= "1950-01-01"][["site_no", "date", "cfs"]]
 dv.to_csv(f"{FLOW}/gauges_daily.csv.gz", index=False)
 print("gauges", gs.site_no.nunique(), "| daily rows", len(dv))
+# the flows USGS measured by hand at stream places without a gauge, and its short daily gauges (handflow.py):
+# hand_flows.csv.gz, hand_sites.csv, short_daily.csv.gz, for the low flow the cards show (2026-12-29)
+import handflow
+import shapely
+_on = area.to_crs(4326).union_all()
+handflow.fetch(items, boxes, lambda x, y: shapely.contains_xy(_on, x, y), ts, gs.site_no, FLOW, fresh)
 # the stations and dam releases of other operators (USACE CWMS, CDEC; opgauges.py, 2026-12-10), apart from these:
 # op_sites.gpkg and op_daily.csv.gz. (The yearly flow index below stays on the USGS gauges: most of those stations
 # measure regulated water.)
@@ -228,6 +236,10 @@ arcgislayers.records(area.to_crs(4326).union_all())
 if "CA" in AREA_STATES:
     import spkreports
     spkreports.records(FLOW)
+# Reclamation's Hydromet series RISE lacks (canal takes, river stations; hydromet.py): _shared/flow/hydromet_daily.csv.gz;
+# stored only
+import hydromet
+hydromet.records(FLOW, AREA_STATES)
 # field observations and models of stream flow permanence (FLOwPER, PROSPER, SDAM, OWRD/BLM/ODF points, headwater
 # gauges, 3DHP and look-up probabilities; permanence.py, table permanence_sets.csv): stored along the NHDPlus lines
 # as permanence_*.csv.gz for permanence_check.py; no rule or score reads them

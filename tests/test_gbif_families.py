@@ -33,6 +33,10 @@ down = {1}
 assert read() == (["bass", "dace"], ["gbif_fish (Salmonidae)"]), read()
 down = {"titles"}
 assert read() == ([], ["gbif_fish (all)"]), read()
+DATA_, down = DATA, set()
+DATA = {k: [] for k in DATA_}                       # every family answers, none has a record: a map with no GBIF fish at all is named
+assert read() == ([], ["gbif_fish (all)"]), read()
+DATA = DATA_
 def no_taxa():
     raise netfetch.FetchError("no usable answer")
 g.taxon_keys, down = no_taxa, set()

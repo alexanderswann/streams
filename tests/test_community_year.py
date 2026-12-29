@@ -31,5 +31,5 @@ for seed in range(6):
     at_a = e[[g.x == 0 for g in e.geometry]]
     seen.append(sorted(at_a.label))
 assert all(x == seen[0] for x in seen)
-assert T._brook_in("creek chub, brook trout") and not T._brook_in("brown trout, creek chub") and not T._brook_in("")
+assert T._catch("creek chub, brook trout")[2] and not T._catch("brown trout, creek chub")[2] and not T._catch("")[2]
 print("test_community_year: ok")

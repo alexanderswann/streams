@@ -14,8 +14,10 @@ a sign of absence, never a score. iNaturalist's records here are "iNaturalist (G
   - Kept: present (not absent), since troutspecies.RECORDS_SINCE, a location good to UNCERT_M (or not stated), not a
     fossil, a living or material sample or a machine's (acoustic tags), not obscured, named to its species. Datasets of
     tagged fish (telemetry) are left out by their titles.
-  - coarse: a record whose point is rounded to 0.01 degree (MARIS's: about 0.7 mi) or good to no better than COARSE_M,
-    which says the stream only to within that: spread.py reports it nearby, never on a reach.
+  - coarse: a record whose point is rounded to 0.01 degree (about 0.7 mi) or good to no better than COARSE_M, which says
+    the stream only to within that: spread.py reports it nearby, never on a reach.
+  - square: a record whose dataset cuts its coordinates off at 0.01 degree (CUT_OFF: MARIS, USGS's NAS). Its point here is
+    the middle of the square it stands for; where one creek alone runs through the square the record is that creek's.
   - water: the record's water body, or its locality where that names one ("Inman Pond").
 Downloads: GBIF's occurrence search, 300 a page, per taxon and box, kept with netfetch's last good copy (DAYS days).
 A family that can't be read is left out alone (until 2026-12-25 one that timed out left out every fish: the sunfishes',
@@ -58,6 +60,26 @@ def rounded(lat, lon):
     places and their trout as recorded on the creek within 150 m of a corner of the grid (2026-12-25)."""
     off = lambda v: np.abs(v * 100 - np.round(v * 100)) / 100
     return (off(np.asarray(lat, float)) < ROUND_TOL) & (off(np.asarray(lon, float)) < ROUND_TOL)
+
+
+# Datasets whose 0.01-degree points are CUT OFF, not rounded: the record stands for the square north-west of the printed point
+# (latitude to +0.01, longitude to -0.01), not for the water around it. Measured per dataset over every map's saved copies
+# (audit/scripts/gbif_cutoff.py, 2026-12-29: the share of a dataset's grid squares with a drawn creek over 0.8 sq mi in
+# them, for the square on each side of the printed point): MARIS 90 % north-west against 62-79 % on the others and
+# centred (1,272 squares, the same on each of its four maps), USGS's NAS 93 % against 63-82 % (850). Of the others only
+# INSDC's sequences have squares enough to look at (31) and tell nothing: read as rounded, as any new dataset is until measured
+CUT_OFF = re.compile(r"(?i)^(?:Multistate Aquatic Resources Information System|USGS Nonindigenous Aquatic Species)")
+
+
+def placed(lat, lon, dataset):
+    """(lat, lon, how) of records by their dataset's title: how "square" for a point its dataset cut off at 0.01 degree
+    (CUT_OFF), its lat, lon then the middle of the square it stands for; "coarse" for another point on the 0.01-degree
+    grid (rounded()); "" for a place as given."""
+    lat, lon = np.array(lat, float), np.array(lon, float)
+    grid = rounded(lat, lon)
+    cut = grid & np.array([bool(CUT_OFF.match(str(d))) for d in dataset], bool)
+    mid = lambda v: np.where(cut, np.round(v, 2) + np.sign(v) * 0.005, v)
+    return mid(lat), mid(lon), np.where(cut, "square", np.where(grid, "coarse", ""))
 
 
 def _get(path, **params):
@@ -145,6 +167,10 @@ def records(bounds, area_u):
             rows += netfetch.fresh_copy(tag, DAYS) or netfetch.last_good(tag, lambda: _search(key, bounds), f"GBIF's {name} records")
         except Exception as e:      # noqa: BLE001
             _left_out(name, e)
+    if not rows and not missing:        # (w_nc, 2026-12-18: one family's time-out had dropped them all, and nothing said so)
+        why = "every family was read and GBIF has no record of any in this map's box"
+        print(f"NOTE: SOURCE NOT READ: GBIF's fish records: {why}")
+        missing.append(dict(state="", source="gbif_fish (all)", reason=why))
     t = pd.DataFrame(rows, columns=list(FIELDS))
     u = pd.to_numeric(t.coordinateUncertaintyInMeters, errors="coerce")
     t = t[t.species.notna() & ~t.occurrenceStatus.fillna("").isin(["ABSENT", "NOT_DETECTED"])     # (PRESENT, DETECTED)
@@ -161,7 +187,8 @@ def records(bounds, area_u):
     t = t.assign(title=t.datasetKey.map(titles).fillna(""))
     t = t[~t.title.str.contains(SKIP_DATASET)]
     lat, lon = t.decimalLatitude.astype(float), t.decimalLongitude.astype(float)
-    t = t.assign(lat=lat, lon=lon, coarse=rounded(lat, lon) | (u.reindex(t.index).fillna(0) > COARSE_M).values)
+    la_, lo_, how = placed(lat, lon, t.title)
+    t = t.assign(lat=la_, lon=lo_, coarse=np.where((how != "square") & (u.reindex(t.index).fillna(0) > COARSE_M).values, "coarse", how))
     w = t.waterBody.fillna("").astype(str)
     loc = t.locality.fillna("").astype(str).str.replace(r"\s*[,;(].*$", "", regex=True)\
         .str.replace(r"(?i)\s+(?:near|nr\.?|at|above|below|abv\.?|blw\.?|in|from|off|upstream|downstream|@)\s.*$", "",
@@ -169,10 +196,16 @@ def records(bounds, area_u):
     t["water"] = np.where(w.str.len() > 0, w, np.where(loc.str.contains(WATER) & (loc.str.len() < 60), loc, ""))
     t["cn"] = [fishspecies.name(wqpfish.common_name(s)) for s in t.species]
     t = t[t.cn.notna() & (t.cn != "")]
-    short = lambda s: re.sub(r"(?i)^MARIS.*", "MARIS (state agency surveys)", re.sub(r"\s*\(.*?\)\s*$", "", s))[:60]
+    names = ((r"(?i)^(?:MARIS|Multistate Aquatic Resources Information System).*", "MARIS (state agency surveys)"),
+             (r"(?i)^USGS Nonindigenous Aquatic Species.*", "USGS nonindigenous species list"))
+    def short(s):
+        for pat, name in names:
+            if re.match(pat, s):
+                return name
+        return re.sub(r"\s*\(.*?\)\s*$", "", s)[:60]
     out = []
     for (title, la, lo, yr, coarse), g in t.groupby(["title", t.lat.round(5), t.lon.round(5), "year", "coarse"], sort=False):
-        out.append(dict(kind="GBIF record (coarse)" if coarse else
+        out.append(dict(kind=f"GBIF record ({coarse})" if coarse else
                         ("iNaturalist (GBIF)" if title.startswith("iNaturalist") else "GBIF record"),
                         water=g.water.iat[0], year=int(yr), species=", ".join(sorted(set(g.cn))), full=False,
                         label=f"{short(title) or 'GBIF record'} {int(yr)}", lon=lo, lat=la))

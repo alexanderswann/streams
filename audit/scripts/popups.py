@@ -8,6 +8,8 @@ Columns (metric, as the pipeline keeps them; the maps show imperial):
   flow_class  year-round / usually flows / seasonal / mostly dry / reservoir, or None where the popup shows NHD's class
   flow_shown  the text the map shows ('summer: year-round', 'NHD perennial', ...)
   nhd_class   NHD's class as the popup quotes it (perennial, intermittent, ephemeral, unmapped, other)
+  flow_from   where the card's flow figures are from, when they aren't the flow model's own (cardflow.py): 'gauge'
+              (measured on this creek), 'dam' (a dam sets the flow: no figure), 'lake' (the whole watershed's estimate)
   typ_cfs, drought_cfs, pct_flowing, flow_src ('TNC' / 'NHDPlus x gauges'), scaled (taken from the creek below)
   rule        why the class differs from the model's ('bare channel', 'gauge', 'tailwater', 'below <dam>', '')
   km2, elev_m, grad_pct
@@ -36,7 +38,15 @@ def parse(p):
     dq = p.get("dq") or ""
     m = re.search(r"NHD: (\w+)", dq)
     out["nhd_class"] = m.group(1) if m else (fl[4:] if fl.startswith("NHD ") else None)
-    m = re.search(rf"low flow about {NUM} cfs in a typical July–October, {NUM} cfs in a drought year", dq)
+    # cardflow.py's words are a part of their own, and no reason for the class
+    own = [x for x in dq.split(" · ") if re.match(r"measured low flow|.*, so no flow figure is given", x)]
+    # ... nor are handflow.py's, on the flows USGS measured there by hand or at a gauge (the figure's, not the class's)
+    hand = [x for x in dq.split(" · ") if re.match(r"low flow about .*USGS", x)]
+    said = [x for x in dq.split(" · ") if x not in own and x not in hand]
+    out["low_by"] = "" if not hand else "estimated" if "(estimated" in hand[0] else "measured"
+    out["flow_from"] = ("gauge" if own and own[0].startswith("measured") else "dam" if own else
+                        "lake" if "for its whole watershed" in dq else "")
+    m = re.search(rf"(?:low flow about|measured low flow) {NUM} cfs in a typical July–October, {NUM} cfs in a drought year", dq)
     out["typ_cfs"], out["drought_cfs"] = _f(m, 1), _f(m, 2)
     m = re.search(rf"kept flowing {NUM}% of summers since (\d+)", dq)
     out["pct_flowing"] = _f(m, 1)
@@ -47,9 +57,9 @@ def parse(p):
         rule = "bare channel"
     elif "its releases keep it flowing" in dq:
         rule = "tailwater"
-    elif re.search(r"gauge|USGS", dq):
+    elif re.search(r"gauge|USGS", " · ".join(said)):
         rule = "gauge"
-    elif "releases set the flow" in dq:
+    elif "releases set the flow" in dq or out["flow_from"] == "dam":
         rule = "below dam"
     out["rule"] = rule
     acc = p.get("acc") or ""

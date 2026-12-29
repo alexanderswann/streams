@@ -59,6 +59,19 @@ def newest(pattern):
     return max(hits)[1]
 
 
+def unpack(path, patterns, into):
+    """Unpack a 7z archive's members matching `patterns` into `into`."""
+    tar = shutil.which("bsdtar") or (shutil.which("tar") if os.uname().sysname == "Darwin" else None)
+    seven = shutil.which("7zz") or shutil.which("7z")
+    if tar:
+        cmd = [tar, "-xf", path, "-C", into] + [a for p in patterns for a in ("--include", p)]
+    elif seven:
+        cmd = [seven, "x", "-y", f"-o{into}", path] + ["-ir!" + os.path.basename(p) for p in patterns]
+    else:
+        raise RuntimeError(f"{os.path.basename(path)} is a 7z file: install bsdtar (libarchive-tools) or 7zip")
+    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
+
+
 def extract(key, patterns, into):
     """Download the archive `key` and unpack its members matching `patterns` into `into`."""
     if shutil.disk_usage(into).free < MIN_FREE_GB * 1e9:
@@ -75,15 +88,7 @@ def extract(key, patterns, into):
             if k == 2:
                 raise
             netfetch.wait(10 * (k + 1), BUCKET)
-    tar = shutil.which("bsdtar") or (shutil.which("tar") if os.uname().sysname == "Darwin" else None)
-    seven = shutil.which("7zz") or shutil.which("7z")
-    if tar:
-        cmd = [tar, "-xf", path, "-C", into] + [a for p in patterns for a in ("--include", p)]
-    elif seven:
-        cmd = [seven, "x", "-y", f"-o{into}", path] + ["-ir!" + os.path.basename(p) for p in patterns]
-    else:
-        raise RuntimeError("NHDPlus's files are 7z: install bsdtar (libarchive-tools) or 7zip")
-    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
+    unpack(path, patterns, into)
     os.remove(path)
 
 

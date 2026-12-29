@@ -66,7 +66,7 @@ checks compared a map only with the sources it already read. So nothing showed w
 | 8 | Waterfalls, swimming holes, barriers | GNIS, Wikidata, Overture, OSM, park and geological survey inventories, gazetteers, fish barrier and culvert layers (SARP/NABI, USFS AOP, state passage inventories, DOT culverts) | `02f_known_falls.py` (`agencyfalls.py`), `11g_barriers.py` (`barriers.py`), `05f_falls.py` |
 | 9 | Access, trails, roads, closures | OSM, NDT, USFS (incl. MVUM), parks, fishing access and easements, state trails, parking, every 511/DOT and park/forest closure feed | `02d_trails.py`, `02e_access.py`, `07_road_closures.py` |
 | 10 | Land and owners | PAD-US, state protected areas, land managers' pages, **owner-name parcel layers for every county**, county record links | `11c_land.py`, `11d_parcels.py`, `parcel_sources.csv`, `county_viewers.csv` |
-| 11 | Fire, geology, soils, climate, snow, land cover | WFIGS/state perimeters, BAER, debris flow, SGMC (lower 48), state geology (AK), soils, snow, NLCD | `11_context.py`, `11f_bedrock.py` |
+| 11 | Fire, geology, soils, climate, snow, land cover | WFIGS/state perimeters, BAER, debris flow, SGMC (lower 48) with the finer state maps that pass the test under "Geology", state geology (AK), soils, snow, NLCD | `11_context.py`, `11f_bedrock.py` (`bedrock.py`, `geomaps.py`) |
 | 12 | Everything else on the maps | cell coverage (FCC), base maps, place names, towns, ZIP codes | `11e_coverage.py`, `06_map.py` |
 
 A new kind the user names goes into this table first, then into the inventory for every state.
@@ -150,6 +150,17 @@ The human-readable summary is `docs/agency-data-inventory.md`.
 - **A name is not a place:** a report's water is placed in the town or county the report gives and, where the state maps
   its sections, on the section; two creeks of one name there are not told apart, so neither gets the record, and the
   log and `stocking_recall.py` name it (`troutdata._dated`, `_section_of`, `_one_creek`; `tests/test_dated_same_name.py`).
+- **No stocking list is only kept (2026-12-29).** A list a reader saves (`stock_events`, `stock_plans`) needs a line in
+  `stocklists.RULES`: the reader of its waters, or the reason it names none; `troutdata._settle` then shows, places or explains every
+  water (name in its county or town; the state's designated part, else "somewhere on this creek"; a year, never a made-up date). A
+  town's own stocking goes in `data/seed/<state>/town_stocking.csv`. A code or class the state has not explained is printed, never
+  taken as stocked (Virginia's "WT" is wild trout, not a frequency), and a layer that names no year is no word on this year.
+  `tests/test_stock_lists_placed.py` fails on a list with no rule.
+- **A stocking counts where its line lies (2026-12-29).** `stocked.marked` is the one test for the card's year, the species and the
+  stocked score. A reader hands `_ev` and `_stocked` the line or section, and `somewhere=True` where it only knows the creek. Two
+  creeks of one name in a county: the one by a known site, else neither. `stock_where` tells "here", "part" and "creek" apart,
+  `stock_until` the last year of a water no newer list has. `stockcheck.py` counts listed waters and miles by state on every build
+  and the publish gate refuses a map out of range (`tests/test_stocking_extent.py`).
 - **Recall checks per product:** `stocking_recall.py` holds each map to every stocking list and per-water report;
   `completeness.sh` to falls, swimming holes, lakes and streams references. Each new kind gets its recall check.
 - **New-area test:** a made-up area crossing several states must get every kind of source from its config entry
@@ -203,6 +214,88 @@ https://claude.ai/artifact/PZVQMWYPYHfrgHwLqEzYyk, updated at every status repor
   own filter button, their EBTJV patches, the wild brook trout sizing (`brook_size`) and their popup name, even though
   `troutspecies.py` groups them under Char. Hybrids are kept as such: tiger trout (brown × brook) and splake
   (brook × lake). Every reader's hand-in shows brook trout miles per map before and after.
+- **No coordinates is no reason to drop a record (2026-12-29).** Look for the other way its source says the place: an
+  NHDPlus line's number (`nhdline.py`), a site's number in a second table, the Northwest's stream number (LLID), a
+  water's name with its state and county (`surveyfiles.unplaced`, `troutdata._place_by_name`). A record placed by a line counts for that
+  line; one placed by a name is presence only. A reader that leaves rows out for want of a place prints how many
+  (`surveyfiles._rows`): 1,090 southern Appalachian brook trout samples and all but 8 rows of EPA's 2018-19 rivers survey
+  were lost without a word.
+- **What a source is decides where it goes (2026-12-29):** a rating of long ago or a map of possible spawning streams is
+  words on the card with its year (`troutdata._class_waters`; `data/stream_ratings.csv` for ratings out of documents); an angler's
+  catch known by water and town is a sighting on the creek's stretch in that town (`troutdata._catch_place`), never on
+  another creek of the name. Read no angler's name, even where the page prints it.
+- **A service's lines and its yearly values can be two tables (2026-12-29).** StreamNet's trend lines came in with no year; the
+  205,162 yearly counts stand in table 5 of the same service, joined by `TrendID`. Read every table a service lists, not its
+  map layers alone; a species with no year beside a source that has years is the sign.
+- **A survey of a lake is not one of its creek, and a stocked fish is no wild one (2026-12-29).** Say in a survey file's entry when its
+  sites are lakes (`all_lake`), and keep the source's own words for a fish's origin ("Brown Trout, Stocked"): the readers do the
+  rest. A layer with a reader of its own in `troutdata.py` never gets an entry in `survey_sources.json` besides
+  (`tests/test_lake_surveys.py`): CDFW's high-lakes layer had both, and the second put the lakes' "no trout" on creeks.
+- **Coordinates to two decimals: cut off or rounded? Measure it (2026-12-29).** A place printed as 40.51, -77.30 is either rounded
+  (the water around the point) or cut off (the square north-west of it): half a mile's difference, and another creek. MARIS and
+  USGS's NAS cut off. `audit/scripts/gbif_cutoff.py` tells: a dataset's survey squares hold a creek most often where the record
+  really was. Run it when a new dataset on that grid comes in, and add it to `gbiffish.CUT_OFF` only on its own numbers.
+- **USGS's Nonindigenous Aquatic Species (NAS) records: GBIF has every one, NAS's own service has the creek's name and the fish's
+  status (2026-12-29).** Nearly five in six of its trout are MARIS's surveys, cut off at 0.01 degree with no creek named: no better there than in
+  GBIF's copy. `scripts/nasfish.py` reads the others, and only those USGS calls "Accurate": of 243 such trout on five maps
+  GBIF has all 243 and gives none more than 600 ft of doubt (the ones it marks as good to 1 to 3 mi only are not among them). Its "stocked" is
+  a word on how the fish came to the state, so most brown trout there are stocked fish; a book's or atlas's year is the book's.
+- **A source without years is no survey of a year (2026-12-29).** Pennsylvania's fish occurrence database (1975-95 as a whole) and
+  such go on the species line with their span in the name, never into the 10-year window. A shapefile with no datum: try NAD27 and NAD83
+  and keep the one whose sites lie nearer the drawn creeks (NAD27: half of them within 50 ft).
+- **A data set of GBIF's can be a state's own survey list (2026-12-29).** Fishes of Vermont is: exact places, the brook in `locality`. Say so in
+  `data/survey_record_is.csv` ("gbif:" and the data set's name) and its trout are finds as any agency's; museums' and sightings are not.
+- **Surveys in documents go into one table (2026-12-29):** `data/fish_surveys_documents.csv`, one row a species, place and
+  year, read by every map (`scripts/fishdocs.py` holds the columns' meaning and refuses a bad row;
+  `troutdata._documents` makes the records). A place is given only where the document's own words fix it, and
+  `how_placed` says how; the rest keep the document's words in `landmarks` and are listed as unplaced. No people's
+  names. Rows that come out of saved files are written by `tools/fish_documents.py` (it reads Access files with
+  `tools/accessdb.py`); a source whose terms ask for permission first is held there (`HELD`) until its owners say yes.
+  Files of rows somebody placed by hand join with `tools/fish_documents.py --placed FILE ...` (California's 2,197 rows from
+  the dams' licence filings; run again, it replaces the rows of the documents the file names, and prints the rows before and after; `sure` = likely is said in `how_placed`).
+  One id is one document (one link): a row of the inventory that covers a whole filing gets each document's own after a slash
+  (`fishdocs.document_ids`), and a table where an id stands for two is refused (23 documents had shared the id "new": joining one of
+  them again would have deleted the others' rows). Name all the files that share a source in one command: a survey two files hold is kept once.
+  So is one survey told by two documents (the same creek, year, species, gear and agency within 0.3 mi, no count or the same one:
+  `fishdocs.told_once`). An account of a creek, or a survey whose year nobody gives, is a list, not a survey (`fishdocs.is_list`).
+- **A name is a creek only in its own county (2026-12-29).** A row with no coordinates is looked up by its water's name inside its own
+  county, else its own state's part of the map, never beyond (`troutdata._place_by_name`); so write the county whenever the document
+  gives it. Without one, a name the document itself uses in several counties is not placed. "Unnamed tributary of Lost Bottom Creek" is a
+  record of the tributary, never of Lost Bottom Creek (`waternames.side_stream`).
+- **A record speaks for its own water only (2026-12-29).** A find goes 3.1 mi along its creek, but stops at a survey of the same year or
+  later that found none (`finds.py`: Rock Run, Pennsylvania, has brook trout above a mine's drainage and no fish below it); DNA beside
+  nets that caught nothing, and a catch known by its town alone, are told on the card and never scored. When a reader brings a new kind of
+  record, decide which of these it is before it counts.
+- **Say what a new source's records are (2026-12-29).** A source whose samples did not take every fish gets a row in
+  `data/survey_record_is.csv` (key, is, who, how, why): "find" where its people caught, counted or saw the fish there that year, "catch"
+  for anglers' creels, "no" with the reason for a map, a list, a goal or fish passing a dam. Without a row its trout are stored and read by
+  no card, and the test fails (`tests/test_finds_kept.py`). After a build read `context/trout_finds_left.csv`: every stored find of trout
+  on a drawn creek that no card names, with its reason. Check that a new source's points lie on creeks of the names it gives (Georgia
+  DNR's samples all lay where the forms were filled in: `no_place`). Never give a watershed's name (HUC12) as a source's `water_field`.
+- **A document's survey with no trout is shown, not scored (2026-12-29).** "any trout: no" by a method that took every fish stands on
+  the card with its year and in `trout_none`; `trout_absent`, which the score reads, stays the survey programs' own until the user
+  decides. "No young trout" says nothing about trout.
+- **Say what a count counts (2026-12-29).** An estimate of the trout over 6 in is no count of all trout, and a snorkel count in one
+  pool is no estimate of a creek. The card says it after the species ("trout over 6 in only"), and where one place and year has
+  several methods the best speaks (`fishdocs.rank`: multi-pass estimate, one pass, snorkel, fish seen) and the others are only named.
+  Keep a trout's name out of such words unless the survey found it: the species filter reads the card's words.
+- **Read a source's own status column before its lines (2026-12-29).** A layer of populations can hold those that are
+  gone (the Yellowstone cutthroat assessment's "No Longer Present"): they are left out, never drawn as current. Editors'
+  and surveyors' names in its columns are never read.
+- **What a DNA test says (2026-12-29).** A water sample is tested for one species at a time. Its DNA found is a record of
+  the species. Not found speaks for that one species at that place, never for trout: it is kept apart
+  (`troutdata.dna_none()`, `context/dna_not_found.gpkg`) and shows on the card with its year ("DNA test for brook trout:
+  not found, 2020"). It never counts as "no trout found", is no point on the map, and no score reads it. The same goes
+  for any survey that looked for one species only. The eDNAtlas (USFS) is read from every species' own location layers
+  (`troutdata.edna_layers`: the NHDPlusV2 layer and the NHDPlusHR one, the species taken from the service's own layer
+  list), one sample once although both services hold it.
+  DNA drifts down from the creeks above, so a find raises a score only in a stream of 20 sq mi or less, tested there
+  (`finds.adrift`, with the nets it was measured against); in a bigger one it is a line on the card.
+- **A few brook trout make no brook trout creek (2026-12-29).** Write every trout's number, not the brook trout's alone: a survey
+  with counts sizes its creek for brook trout only where they are half of the wild trout or more (`troutdata.BROOK_SHARE`, read
+  from the card's line by `brook_share`).
+- **A line that names no stream speaks only for the reach it runs along (2026-12-29).** Give such a layer `along=True` in
+  `_waters` (BLM's fish lines): else its end makes the river it flows into trout water, and the raise names no record of that river's.
 - Owner names: official layers whose terms allow reuse, or that publish owner names openly with no reuse terms stated.
   Never a layer whose terms restrict or forbid it (Cobb, Fulton, Bedford, Berks, Lancaster counties, Philadelphia's
   licence), never a data broker. Private individuals' contact only through links to county records.
@@ -264,6 +357,23 @@ it, no more questions coming up over therer they will all run through you".
    after research agents ran large OSM queries on top of the builds' own). Research and counting read local extracts
    (Geofabrik .osm.pbf) or downloaded files; builds read OSM from local extracts. A refusal is never retried or routed
    around: use the saved copy and report it.
+
+## Geology: which map of a state is read (2026-12-29)
+
+SGMC (the state maps joined, 1:50,000 to 1:1,000,000) is read everywhere. A finer or newer map of a state goes over it
+(`scripts/geomaps.py`, one entry in `LAYERS`) when the creeks say it is better, not because its scale is finer:
+
+1. Look first whether SGMC already carries the same map (its REF_ID and the map's own year and scale). Vermont's,
+   Pennsylvania's, Tennessee's, Wyoming's, Georgia's and the Carolinas' statewide maps are SGMC's own source: nothing to gain.
+2. Run `11f_bedrock.py` with and without the map, then `audit/scripts/limestone_check.py <map> --against <the output
+   without it>`: the limestone share of each watershed against measured alkalinity, creeks left out in turn. It goes in
+   when the miss falls and the range of the difference stays under 0. For a new state, first add its stations to
+   `data/alkalinity_stations.csv.gz` (Water Quality Portal: alkalinity, all years).
+3. Then the water temperature: the limestone credit's own leave-one-out numbers in `water_temp_fit.json` may not get worse.
+
+A map that says where the state's limestone is (classes, or units with a rock name) is enough: SGMC keeps the units' names.
+Water that comes in from outside a map brings the rock of the watershed units above it (WBDHU12 in the NHD files), and a
+share is written only where the rock of 80 % of the watershed is known: an empty share means unknown, never "no limestone".
 
 ## Sources only a person can open (the user, 2026-12-10)
 

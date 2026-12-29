@@ -82,7 +82,15 @@ fish_score (0-100) = 100 x water x (0.30 size + 0.30 thermal + 0.15 gradient + 0
              or more, against 9% of unburned ones (2026-11-22)
   trout      evidence of trout, x1.2: trout found in the last 10 years (a state survey or stocking, an iNaturalist
              sighting) with no later survey finding none, or a designated trout water or wild trout patch. A survey
-             that found none marks nothing down (trout_factor). Capped at 100
+             that found none marks nothing down where trout are on record (trout_factor; else: none found, below). Capped at 100
+  none found x NONE_FOUND (0.7) where a survey that took every fish found no trout and no record of trout is known on the creek at
+             all (11_context.py's none_alone, finds.alone: no survey, stocking, catch, sighting or DNA on the card, and no stored find
+             of any year within a mile on the same creek; nor is it on an agency's list of waters where it found wild
+             trout: LISTED_FOUND), up to NONE_FOUND_KM2 (50 sq mi) of drainage, in the East (the user's
+             choice, 2026-12-29: "yes" to 30 % off). Measured on the re-surveys of the 14 maps: such a creek has trout about half as
+             often as a like creek nobody surveyed (x0.53, 95 %: 0.42-0.68; 504 later surveys on 204 creeks), at every size up to
+             50 sq mi, not provably above it; in the West on three creeks alone, so nothing is marked down there
+             (data/none_found_regions.csv). A creek nobody surveyed is never marked down
   warm       warm-water gate (the user's choice, 2026-11-25, after the r/bluelining rules of thumb): x WARM_FACTOR
              where the reach's estimated summer water temperature (watertemp.py) is WARM_GATE_F (23.3 C) or more, unless it is a tailwater, a survey found trout on it in the last 10 years with no
              later survey finding none (11_context.py's trout_survey), or it is wild brook trout water (brook_water).
@@ -110,11 +118,12 @@ fish_score (0-100) = 100 x water x (0.30 size + 0.30 thermal + 0.15 gradient + 0
              designation of trout water spares it too, unless the measured pH is under 4.5 (chemistry.PH_SURE): no trout
              live in that, whatever the list says (the user, 2026-12-28: "yes to all"). A state's listing for acidity,
              temperature or low oxygen (EPA ATTAINS) is a popup label only
-  barrier    fish passage barriers (11g_barriers.py; the user, 2026-12-28: "yes to all"): x BARRIER_NATIVE where a survey
-             found trout native to the map's states on the creek and a complete natural barrier (a fall, a cascade)
-             lies downstream, which keeps other trout out; x BARRIER_EMPTY where the nearest complete barrier
-             downstream (a dam, culvert or fall) has no trout record on any reach above it: no survey or sighting of
-             trout, no designated trout water, no stocking
+  barrier    a natural barrier downstream that fish can't pass, a waterfall or cascade (11g_barriers.py): x BARRIER_NATIVE
+             (1.2) where a survey, a sighting or a DNA test found a trout native to the map's states above it, on the reach's
+             own creek (the user, 2026-12-28: "yes to all"; stocking lists don't count). Dams never count: trout live above and
+             between them (the user). Above a waterfall with no trout on record up there: x BARRIER_EMPTY (0.5) only with
+             BARRIER_EMPTY_ON, which is off until the user decides. Where that rule and "none found" would both
+             mark a reach down, the lower of the two counts, never both (one_lowering)
 Critical habitat, wilderness and non-Forest-Service land are flags, not score terms.
 """
 import datetime as dt, os, numpy as np, pandas as pd, geopandas as gpd
@@ -168,6 +177,17 @@ def line_terms(s):
     return s
 
 
+def written_over(before, after, key="sid"):
+    """The columns of `before` (attach()'s table) that score() may not change and did: what 11_context.py read at a
+    reach (closures, land, trout, fires) reaches the card as it was read. score() changes only its own evidence
+    (SIDE_EVIDENCE: a second outlet takes its lake's creek's; water_class by its rules)."""
+    b, a = before.set_index(key), after.set_index(key).reindex(before[key])
+    own = set(SIDE_EVIDENCE) | {"geometry"}
+    return [c for c in b.columns if c not in own and c in a
+            and not (b[c].astype(object).where(b[c].notna(), None).map(str).values
+                     == a[c].astype(object).where(a[c].notna(), None).map(str).values).all()]
+
+
 def attach(gdf, key, region_dirs, kind):
     """Merge hike_/sun_/context_/flow_/area_ CSVs (kind = 'streams' or 'drops') and trailhead drive times onto gdf."""
     parts = {}
@@ -179,6 +199,11 @@ def attach(gdf, key, region_dirs, kind):
             if not os.path.exists(p):
                 continue
             t = pd.read_csv(p)
+            if name == "context":       # until 2026-12-29 the fishing closures and restrictions were called water_rule,
+                # the name of score()'s own column (the rule that set the summer flow class), which wrote over them: no
+                # card showed one from 2026-12-15 on (252 reaches, 84 mi of them Cherokee waters closed to the public),
+                # and thousands of cards read "⚠ NHD class" instead
+                t = t.rename(columns={"water_rule": "fishing_rule"})
             # The keys are row numbers 05_score.py gives the reaches and drops of a range. A table written for an
             # earlier set of them would attach its values to the wrong ones, so the two must list the same keys.
             mine = gdf[key][gdf[key].str.startswith(os.path.basename(d) + ":")]
@@ -437,7 +462,8 @@ def brook_water(s):
     """Wild brook trout water, sized for brook trout (BROOK_SCALE): a designation of wild brook trout covers the reach
     (11_context.py's brook_water: a brook trout patch, a state's wild brook trout stream or catchment), or a survey
     found wild brook trout on the creek with no later survey finding none (brook_found, matched as trout_found is):
-    in the last 10 years on any stream, and before that on a stream under 50 sq mi (BROOK_OLD_FIND_KM2). Not a
+    in the last 10 years on any stream, and before that on a stream under 50 sq mi (BROOK_OLD_FIND_KM2); where it
+    counted the trout, half of them or more brook trout (troutdata.BROOK_SHARE: brook_found is empty else). Not a
     stocking list, and not an iNaturalist sighting: neither tells wild fish from stocked.
     A creek's older find counts (2026-12-10): the trout factor's window (trout_signs) asks how sure trout are there
     now; this asks what water it is, and a creek's wild brook trout population a survey found stays brook water until
@@ -466,9 +492,48 @@ def warm_factor(s, wt, tw):
     return np.where(warm & tw.eq("").to_numpy() & ~surveyed.to_numpy() & ~np.asarray(brook_water(s), bool), WARM_FACTOR, 1.0)
 
 
+NONE_FOUND = 0.7            # (the user's "yes", 2026-12-29) a survey took every fish and found no trout, and no trout are on record
+NONE_FOUND_KM2 = 129.5      # (50 sq mi) ... on a stream no bigger: above it the re-surveys do not show that it means less trout
+NONE_CREEKS = 15            # a region's re-surveys are enough from this many creeks on, and where they show for certain that it does
+# an agency's list of the waters where it found wild trout is a record of them too: Pennsylvania's Class A and natural reproduction,
+# Virginia's wild trout streams, Vermont's ("sampled 2010"), the Smokies' map of where each trout lives, Massachusetts' coldwater fish.
+# Not a water-quality class, a stocked water's name or a brook trout patch: those cover whole valleys
+LISTED_FOUND = (r"(?i)\bclass a wild\b|\bwild (?:brook )?trout (?:stream|water|management)|grsm fish distribution|"
+                r"coldwater fish reproduce|^brook trout stream \(masswildlife")
+_NONE_STATES = None
+
+
+def none_states():
+    """The states where a survey with no trout is known to mean less trout (data/none_found_regions.csv: the states of a region and
+    what the later surveys on its creeks found there: factor, its 95 % range, the creeks). A state no region names is not among them."""
+    global _NONE_STATES
+    if _NONE_STATES is None:
+        r = pd.read_csv(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "none_found_regions.csv"))
+        r = r[(r.creeks >= NONE_CREEKS) & (r.high95 < 1)]
+        _NONE_STATES = frozenset(x for v in r.states for x in v.split())
+    return _NONE_STATES
+
+
+def none_factor(s, km2):
+    """NONE_FOUND where a survey that took every fish found no trout and no trout are on record on the creek (none_alone, the survey's
+    year), in a state of none_states, on a stream draining km2 of NONE_FOUND_KM2 or less; 1 elsewhere, and everywhere where nobody
+    surveyed. A record of trout in s, of any year and kind, keeps it at 1 whatever none_alone says, as does the creek's own place on
+    a list of waters where wild trout were found (LISTED_FOUND)."""
+    if "none_alone" not in s or "none_state" not in s:
+        return np.ones(len(s))
+    known = np.zeros(len(s), bool)
+    for c in ("trout_found", "trout_stocked", "trout_survey", "brook_found", "stock_prog", "stock_until"):     # (stocked now, or once)
+        known |= s[c].notna().to_numpy() if c in s else False
+    if "trout_water" in s:
+        own = s["trout_water_own"].astype(str).eq("True") if "trout_water_own" in s else True       # (a tributary's mouth reads the river's)
+        known |= (s.trout_water.astype("string").str.contains(LISTED_FOUND).fillna(False).astype(bool) & own).to_numpy(bool)
+    at = num(s, "none_alone").notna() & s["none_state"].isin(none_states())
+    return np.where(at.to_numpy() & ~known & (np.asarray(km2, float) <= NONE_FOUND_KM2), NONE_FOUND, 1.0)
+
+
 def trout_factor(s):
     """x1.2 with trout found (trout_signs) or on a designated trout water, else 1. A survey that found none marks
-    nothing down: an empty sample is no near-certainty. Where a later survey sampled the same reach it found trout
+    nothing down where trout are on record: an empty sample is no near-certainty (none_factor: where none are). Where a later survey sampled the same reach it found trout
     after 80% of empty samples in NE Connecticut (on 40 of 54 creeks) and 56% in the Smokies (2 of 3 creeks), and
     after two empty samples in a row 83% and 53%; in LA on one of the three creeks sampled again (2026-11-22)."""
     return np.where(trout_signs(s)[0] | s.trout_water.notna(), 1.2, 1.0)
@@ -504,50 +569,54 @@ def acid_factor(s):
     return np.where(ph.notna() & ~spared, chemistry.ACID_FACTOR, 1.0)
 
 
-# trout native to each state's streams (the species words troutspecies.py writes in spp_found)
-_EAST = ("brook",)
-NATIVE = {**{k: _EAST for k in ("ME", "NH", "VT", "MA", "CT", "RI", "NY", "NJ", "PA", "DE", "MD", "VA", "WV", "NC", "SC",
-                                "GA", "TN", "KY", "OH", "AL")},
-          "CA": ("rainbow", "redband", "golden", "cutthroat", "bull"), "OR": ("rainbow", "redband", "cutthroat", "bull"),
-          "WA": ("rainbow", "redband", "cutthroat", "bull"), "ID": ("cutthroat", "redband", "bull"),
-          "WY": ("cutthroat",), "MT": ("cutthroat", "bull"),
-          "AK": ("rainbow", "cutthroat", "dolly", "lake", "arcticchar")}
-BARRIER_NATIVE, BARRIER_EMPTY = 1.2, 0.5
-BARRIER_EMPTY_BY = "n_norec"            # natural barriers only: trout live above and between dams (the user, 2026-12-28); "c_norec" would count dams and culverts too
-BARRIERS = "barriers_streams.csv"       # per range (11g_barriers.py): nat_c, c_norec, n_norec
-BARRIER_COLS = ("nat_c", "c_norec", "n_norec")
+BARRIER_NATIVE = 1.2          # native trout found above a waterfall fish can't climb (the user, 2026-12-28)
+BARRIER_EMPTY = 0.5           # above one, no trout on record up there ...
+BARRIER_EMPTY_ON = False      # ... not decided: the user is asked (2026-12-29). Dams never count: trout live above and between them (the user)
+BARRIERS = "barriers_streams.csv"       # per range (11g_barriers.py)
+BARRIER_COLS = ("nat_c", "nat_found", "n_norec")
 
 
 def attach_barriers(s, dirs):
-    """s with nat_c (a complete natural barrier lies downstream), c_norec (the nearest complete barrier downstream has
-    no trout record on any reach above it) and n_norec (the same for the nearest natural one) from 11g_barriers.py's tables. The score reads them, so a map without
-    the tables stops here: built without them, thousands of miles would score as if no barrier stood below."""
-    lost = [d for d in dirs if not os.path.exists(f"{d}/{BARRIERS}")]
+    """s with 11g_barriers.py's nat_c (a waterfall, cascade or other natural barrier that fish can't pass lies downstream), nat_found (a
+    trout native here was found above it) and n_norec (no trout are on record above it). The score reads them, so a map without the
+    tables, or with those of an older 11g_barriers.py, stops here."""
+    lost = [d for d in dirs if not os.path.exists(f"{d}/{BARRIERS}") or not set(BARRIER_COLS) <= set(pd.read_csv(f"{d}/{BARRIERS}", nrows=0).columns)]
     if lost:
-        raise SystemExit(f"no {BARRIERS} in {', '.join(lost)}: run 11g_barriers.py first (the fish score reads it)")
+        raise SystemExit(f"no {BARRIERS} with {', '.join(BARRIER_COLS)} in {', '.join(lost)}: run 11g_barriers.py first (the fish score reads it)")
     t = pd.concat([pd.read_csv(f"{d}/{BARRIERS}", usecols=["sid", *BARRIER_COLS]) for d in dirs], ignore_index=True)
     return s.drop(columns=[c for c in BARRIER_COLS if c in s]).merge(t.drop_duplicates("sid"), on="sid", how="left")
 
 
 def native_found(s, states=None):
-    """True where a survey or record found, on the reach's creek, a trout native to the map's states."""
+    """True where a trout native to the map's states is on record on the reach's creek (spp_found, brook_found) and no later survey found
+    none. spp_found names stocked trout too: whether one was found in the wild above the fall is 11g_barriers.py's nat_found."""
+    import troutspecies
     if states is None:
         from config import AREA_STATES as states
-    words = sorted({w for st in states for w in NATIVE.get(st, ())})
+    words = troutspecies.native(states)
     txt = s["spp_found"].fillna("").astype(str).str.lower() if "spp_found" in s else pd.Series("", index=s.index)
-    hit = txt.str.contains(r"\b(?:" + "|".join(words) + r")\b") if words else pd.Series(False, index=s.index)
+    hit = txt.str.contains(r"\b(?:" + "|".join(sorted(words)) + r")\b") if words else pd.Series(False, index=s.index)
     if "brook" in words and "brook_found" in s:
         hit = hit | num(s, "brook_found").notna()
-    return hit
+    found, absent = num(s, "trout_found"), num(s, "trout_absent")
+    return hit & ~(absent.notna() & (found.isna() | (absent > found)))
 
 
 def barrier_factor(s, states=None):
-    """BARRIER_NATIVE, BARRIER_EMPTY or 1 (the module docstring's barrier term). Trout found on the reach itself are
-    never marked down, whatever the barrier's table says."""
+    """BARRIER_NATIVE where native trout were found above a natural barrier fish can't pass, BARRIER_EMPTY above one with no trout on
+    record up there (only with BARRIER_EMPTY_ON), 1 elsewhere. Trout found or designated on the reach itself are never marked down."""
     if "nat_c" not in s:
         return np.ones(len(s))
-    empty = num(s, BARRIER_EMPTY_BY).eq(1) & ~(trout_signs(s)[0] | s.trout_water.notna())
-    return np.where(empty, BARRIER_EMPTY, np.where(num(s, "nat_c").eq(1) & native_found(s, states), BARRIER_NATIVE, 1.0))
+    empty = num(s, "n_norec").eq(1) & ~(trout_signs(s)[0] | s.trout_water.notna()) & BARRIER_EMPTY_ON
+    raised = num(s, "nat_c").eq(1) & num(s, "nat_found").eq(1) & native_found(s, states)
+    return np.where(raised, BARRIER_NATIVE, np.where(empty, BARRIER_EMPTY, 1.0))
+
+
+def one_lowering(none_f, barrier):
+    """(none_factor, barrier_factor) with one lowering left where both would mark a reach down for the same missing trout: the lower of the
+    two counts, never both."""
+    both = (none_f < 1) & (barrier < 1)
+    return np.where(both & (barrier < none_f), 1.0, none_f), np.where(both & (barrier >= none_f), 1.0, barrier)
 
 
 def heat_factor(s):
@@ -869,8 +938,8 @@ def score(s, left_out=None):
     north = np.clip((s.northness.fillna(0) + 0.15) / 0.30, 0, 1)
     tw = tailwater(s)
     lake, lake_top, lake_m = watertemp.lake_parts(s)
-    # (with the area's limestone credit on a watershed of limestone or dolomite, watertemp.py; bedrock.py's carb_ws)
-    carb = num(s, "carb_ws") if "carb_ws" in s else None
+    # (with the area's limestone credit on a watershed of limestone or dolomite, watertemp.py; bedrock.py's carb_in)
+    carb = num(s, "carb_in" if "carb_in" in s else "carb_ws") if "carb_ws" in s else None
     # (with what the fit misses at measured sites on the same stream nearby: watertemp.near_correction)
     near = watertemp.near_correction(s["comid"], big) if "comid" in s else 0.0
     wt = pd.Series(watertemp.estimate(num(s, "air_aug"), s.elev_m, big, lake, carb) + near, index=s.index)
@@ -897,8 +966,8 @@ def score(s, left_out=None):
     # two give the same term as before
     burn = np.fmin(burn_factor(num(s, "burn_year"), num(s, "burn_sev")), burn_factor(d_year, d_sev))
     trout, heat, chan, acid = trout_factor(s), heat_factor(s), channel_factor(s), acid_factor(s)
-    barrier = barrier_factor(s)
-    warm_f = warm_factor(s, wt, tw)
+    warm_f, none_f = warm_factor(s, wt, tw), none_factor(s, big)
+    none_f, barrier = one_lowering(none_f, barrier_factor(s))
     s = s.copy()
     s["model_class"] = model_class                 # the borrowed estimate's own class where the rules above lifted it
     changed = rule.ne("") & rule.ne("no estimate") & rule.ne("NHD class")
@@ -922,7 +991,8 @@ def score(s, left_out=None):
     s["channel_factor"] = chan
     s["channel_why"] = pd.Series(channel_why(s), index=s.index).where(lambda v: v.ne(""), None)
     s["warm_factor"] = warm_f
-    s["acid_factor"], s["barrier_factor"] = acid, barrier
+    s["acid_factor"] = acid
+    s["none_factor"], s["barrier_factor"] = none_f, barrier
     # a lake's second outlet on its creek's water (above), and the evidence behind it for the maps: its creek's, or the
     # line's below where that caps it
     s["on_outlet_creek"] = np.isin(np.arange(len(s)), sec) & ~np.isin(np.arange(len(s)), cap_)
@@ -938,5 +1008,5 @@ def score(s, left_out=None):
     s["t_water"], s["t_size"], s["t_big"] = water.to_numpy(float), np.asarray(size, float), np.asarray(big, float)
     s["t_cool"], s["t_burn"], s["t_heat"] = np.where(tw.ne(""), 1.0, cool), np.asarray(burn, float), np.asarray(heat, float)
     s["fish_score"] = np.clip(100 * water * (0.30 * size + 0.30 * thermal + 0.15 * grad + 0.25 * remote) * burn * trout
-                              * heat * chan * warm_f * acid * barrier, 0, 100).round(0)
+                              * heat * chan * warm_f * acid * none_f * barrier, 0, 100).round(0)
     return s

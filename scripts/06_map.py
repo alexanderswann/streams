@@ -41,7 +41,7 @@ LBL = dict(
             + ("CAL FIRE · " if has("cal_fire") else "NIFC fire history · ") + "NIFC WFIGS · USGS gauges &amp; debris-flow hazard · USACE CWMS · NOAA NWPS · "
             + ("CDEC · " if has("cdec") else "") + ("TNC Natural Flows" if has("tnc_flows") else "NHDPlus V2 (EROM)")
             + " · PRISM Group, Oregon State University · known falls: OSM, USGS GNIS, Wikidata and the guides named in each")
-from scoring import attach, attach_barriers, score, SIDE_NHD, SIDE_BELOW, THIS_YEAR
+from scoring import attach, attach_barriers, score, written_over, SIDE_NHD, SIDE_BELOW, THIS_YEAR
 import crossbox
 import areaclip      # an area that stops at a state line (config clip_state) shows nothing past it
 import approach_routes   # each reach's route from its trailhead, drawn on a click (08_hike.py builds them)
@@ -118,9 +118,15 @@ def net_rows(d_):
     low_channel 1 and 2): the paths drawn through below dams and at the edges read the 0.25 km2 network's reaches."""
     return d_[pd.to_numeric(d_["low_channel"], errors="coerce").fillna(0).to_numpy() == 0] if "low_channel" in d_ else d_
 _lo = [left_out(d_) for d_ in dirs if os.path.exists(f"{d_}/buried_reaches.gpkg")]
-s_ll = score(attach_barriers(chemistry.attach(channels.attach(soils.attach(bedrock.attach(attach(s_ll.drop(columns="fish_score"), "sid", dirs, "streams"),
-                                                                        dirs), dirs), dirs), dirs), dirs),
-             left_out=pd.concat(_lo, ignore_index=True) if _lo else None)
+_read = attach_barriers(chemistry.attach(channels.attach(soils.attach(bedrock.attach(attach(s_ll.drop(columns="fish_score"), "sid", dirs, "streams"),
+                                                                     dirs), dirs), dirs), dirs), dirs)
+s_ll = score(_read, left_out=pd.concat(_lo, ignore_index=True) if _lo else None)
+# what was read at a reach may not be lost under a column of the score's own (scoring.attach(): the fishing closures were)
+_lost = written_over(_read, s_ll)
+if _lost:
+    raise SystemExit("scoring.score() writes over columns read for the cards: " + ", ".join(_lost))
+if "fishing_rule" in s_ll:
+    print("fishing closures and restrictions on the cards:", int(s_ll.fishing_rule.notna().sum()), "reaches")
 # the share of this area's reaches that score lower: the score was tuned on LA's mostly dry channels and runs high
 # everywhere else, so the standing within the area says more than the number
 s_ll["area_rank_pct"] = ((s_ll.fish_score.rank(method="min") - 1) / max(len(s_ll) - 1, 1) * 100).round(0)
@@ -381,6 +387,22 @@ from config import raw_dir
 s_ll["q_ann_cfs"] = streamspecs.mean_flow(s_ll["comid"].to_numpy() if "comid" in s_ll else np.full(len(s_ll), np.nan),
                                           s_ll.area_full_km2.fillna(s_ll.area_km2).to_numpy(float),
                                           streamspecs.nhdplus_flows(f"{SHARED}/flow"))
+# ... and where the flow model leaves a dam's water out, what the cards show in place of its figures (cardflow.py): a
+# gauge's measured flow, or that the dam sets the flow. dry_cfs stays as 05b_flow.py wrote it, the score's input;
+# low_cfs is the figure to show. The gauges' sites are read as text: attach() reads the tables as numbers, which drops
+# the site numbers' leading zeros (_gsite: the calendar's live gauge below reads it too)
+import cardflow
+_gsite = {}
+for d_ in dirs:
+    if os.path.exists(f"{d_}/flow_streams.csv"):
+        _t = pd.read_csv(f"{d_}/flow_streams.csv", usecols=lambda c_: c_ in ("sid", "gauge_site"), dtype={"gauge_site": str})
+        if "gauge_site" in _t:
+            _gsite.update(zip(_t.sid, _t.gauge_site))
+s_ll = cardflow.on_cards(s_ll, _gsite, MAP_OUT, has("tnc_flows"))
+# ... and elsewhere the model's low flow corrected by what USGS measured, by hand and at its gauges (handflow.py), with
+# the words for the place measured on the stretch. The class and the score go on reading dry_cfs
+import handflow
+s_ll = handflow.on_cards(s_ll, f"{SHARED}/flow")
 _sp_end = shapely.get_point(gpd.GeoSeries(s_ll.geometry.values, crs=4326).to_crs(EPSG).values, -1)
 _sp_xy = [pd.to_numeric(s_ll[c_], errors="coerce").to_numpy(float) if c_ in s_ll else np.full(len(s_ll), np.nan)
           for c_ in ("own_x", "own_y")]
@@ -659,11 +681,14 @@ LBL["acc_asof"] = ("Times for summer (mid-July)" if _rc is None else
 ACCESS = ["drive_min", "drive_km", "th_road", "th_lat", "th_lon", "bike_min", "bike_check", "bike_check_min", "walk_min",
           "approach_min", "th_closed"]
 CONTEXT = ["sun_hours", "shade_pct", "northness", "canopy_pct", "air_aug", "burn_fire", "burn_year", "burn_sev", "burn_sev_src", "debris_flow",
-           "trout_water", "trout_found", "trout_stocked", "trout_absent", "trout_survey", "trout_ev", "brook_water", "brook_found", "state_class", "crit_habitat",
-           "wilderness", "non_fs_land", "cpad_access", "public_bed", "water_rule", "spp_found", "spp_water"]
+           "trout_water", "trout_found", "trout_stocked", "stock_where", "stock_until", "trout_absent", "trout_survey", "trout_ev", "brook_water", "brook_found", "state_class", "crit_habitat",
+           "wilderness", "non_fs_land", "cpad_access", "public_bed", "fishing_rule", "spp_found", "spp_water", "dna_none"]
 FLOWC = ["water_class", "dry_cfs", "dry_cfs_drought", "flow_years", "flow_src", "below_dam",   # 05b_flow.py
          "below_div", "div_share", "div_years", "gauge_name", "gauge_share", "gauge_years", "green_p90", "green_sur", "green_dry",
          "model_class", "water_floor", "borrowed_via", "water_by_gauge", "water_rule"]       # (the last two: scoring.py)
+CARDF = ["low_cfs", "low_cfs_dry", "flow_from", "flow_dam", "flow_years_at", "mean_from",    # cardflow.py: as the cards show it
+         "low_from", "low_note"]                                                              # handflow.py
+kp_ll = handflow.on_drops(cardflow.on_drops(kp_ll, s_ll), s_ll)
 for c_ in CONTEXT + FLOWC:   # older context files may lack a column
     if c_ not in s_ll:
         s_ll[c_] = None
@@ -672,8 +697,8 @@ for c_ in CONTEXT + FLOWC:   # older context files may lack a column
 kp_ll.drop(columns="geometry").to_csv(f"{MAP_OUT}/waterfall_candidates.csv", index=False)
 mid = s_ll.geometry.interpolate(0.5, normalized=True)
 s_ll.assign(lat=mid.y.round(6), lon=mid.x.round(6)).sort_values("fish_score", ascending=False)[
-    ["sid", "region", "drainage", "fork", "name", "flow", *[c_ for c_ in ("flow_by", "state_classes") if c_ in s_ll], *FLOWC, *[c_ for c_ in ("in_lake", "len_drawn_m") if c_ in s_ll], "water_term", "fish_score", "thermal", "water_aug", "water_outlet", "outlet_m", "tailwater", "burn_factor", "trout_factor", "brook_size", "heat_factor", "channel_factor", "channel_why", "warm_factor", *[c_ for c_ in ("acid_factor", "acid_ph", "acid_site", "listings", "barrier_factor") if c_ in s_ll], "area_rank_pct", "area_km2", "area_edge_km2", "area_full_km2", "strahler", "elev_m",
-     "gradient_pct", "len_m", "approach_med_min", "bike_med_min"] + ACCESS + CONTEXT + ["q_ann_cfs", "elev_low_m", "lat", "lon", "rock", "carb_ws"]
+    ["sid", "region", "drainage", "fork", "name", "flow", *[c_ for c_ in ("flow_by", "state_classes") if c_ in s_ll], *FLOWC, *[c_ for c_ in ("in_lake", "len_drawn_m") if c_ in s_ll], "water_term", "fish_score", "thermal", "water_aug", "water_outlet", "outlet_m", "tailwater", "burn_factor", "trout_factor", "brook_size", "heat_factor", "channel_factor", "channel_why", "warm_factor", *[c_ for c_ in ("none_factor", "barrier_factor", "none_alone", "acid_factor", "acid_ph", "acid_site", "listings") if c_ in s_ll], "area_rank_pct", "area_km2", "area_edge_km2", "area_full_km2", "strahler", "elev_m",
+     "gradient_pct", "len_m", "approach_med_min", "bike_med_min"] + ACCESS + CONTEXT + ["q_ann_cfs", *CARDF, "elev_low_m", "lat", "lon", "rock", "carb_ws", "carb_in"]
 ].to_csv(f"{MAP_OUT}/stream_reaches_ranked.csv", index=False)
 
 # GPX for a GPS / phone (onX, Gaia, CalTopo all import GPX). The apps refuse a file that isn't valid XML, so text
@@ -856,7 +881,96 @@ def green_note(r):
     return f" · late-summer greenness {g:.2f}{s_}, {t} (Sentinel-2, 2022–24)"
 
 
+def gauge_words(r):
+    """The gauge on a reach's own creek (05b_flow.py's gauge_name), in words."""
+    # (another operator's station, opgauges.py, comes named "Oroville Dam [CDEC]", "Buford Dam ... release [USACE]")
+    op_ = re.match(r"(.*) \[(.+)\]$", str(r.gauge_name))
+    return (f"the {op_.group(2)} {'release record' if op_.group(1).endswith(' release') else 'gauge'} on this creek "
+            f"({op_.group(1)})" if op_ else f"the USGS gauge on this creek ({gauge_label(r.gauge_name)})")
+
+
+def dam_words(name):
+    """What sets the flow of a reach below a dam (cardflow.py's flow_dam: the lake behind it, None where only 05b_flow.py's
+    routing says that most of the drainage lies above a lake or dam, and not which)."""
+    if not isinstance(name, str):
+        return "most of its drainage lies above a lake or dam"
+    return ("a dam upstream" if name.startswith("unnamed") else f"the dam at {name} upstream") + " sets the flow"
+
+
+def card_flow(r):
+    """summer_flow() where cardflow.py has better than the model's figure: a gauge's measured flow, a dam's with no figure,
+    or the whole drainage's estimate below lakes with no dam. The class, why a rule of scoring.py's set it, the flow and
+    NHD's class. The model's own figure isn't there: it counts only the ground below the dam or lake."""
+    c = r.water_class if isinstance(r.water_class, str) and r.water_class != "no data" else ""
+    rule = r.water_rule if isinstance(r.water_rule, str) else ""
+    moved = not c or (isinstance(r.model_class, str) and r.model_class != c)
+    div = r.below_div if isinstance(r.below_div, str) else ""
+    like = (f"what the map's creeks of its size{peers_of(r)} read on the model's own estimates, or NHD's class where that "
+            f"says more")
+    why = ""
+    below = (f"below {div}: the USGS gauge there kept flowing {r.div_share:.0%} of summers in {r.div_years}"
+             if div and pd.notna(r.div_share) else "")
+    if below and r.water_by_gauge == True:
+        why, below = f"{below}, which the score uses", ""
+    elif rule == "gauge" and pd.notna(r.gauge_share):
+        why = f"{gauge_words(r)} kept flowing {r.gauge_share:.0%} of summers in {r.gauge_years}, which the score uses"
+    elif rule == "tailwater releases":
+        tw = r.tailwater if isinstance(getattr(r, "tailwater", None), str) else "the dam"
+        why = f"below {tw}: its releases keep it flowing every summer, which the score uses"
+    elif rule == "bare channel":
+        why = ("likely dry most summers: no green along the channel in late summer anywhere on this creek between its "
+               "confluences (satellite, 2022–24); the score takes it as seasonal")
+    elif rule == "trout record":
+        why = "trout were found here, so it holds water most summers"
+    elif rule in ("trout water", "no estimate, trout water"):
+        why = f"{trout_why(r)}, so it holds water every summer"
+    elif rule and not c:
+        why = f"no flow class: the score takes {like} ({water_word(r.water_term)})"
+    elif rule == "no estimate, typical" or (rule == "typical" and moved):
+        why = f"the map takes {like}"
+    elif rule == "NHD class" and moved:
+        why = f"the map takes {flow_who(r)}'s class"
+    figs = (f"{cfs(r.low_cfs)} cfs in a typical July–October, {cfs(r.low_cfs_dry)} cfs in a drought year"
+            if pd.notna(r.low_cfs) else "")
+    if r.flow_from == "gauge":
+        flow = f"measured low flow {figs}" + (f", and {cfs(r.q_ann_cfs)} cfs on average over the year"
+                                             if r.mean_from == "gauge" else "") + (
+            f" ({r.flow_years_at}, {'that gauge' if 'gauge on this creek' in why else gauge_words(r)})")
+    elif r.flow_from == "dam":
+        far = isinstance(r.gauge_name, str) or (div and pd.notna(r.div_share))      # a gauge, but past another dam
+        flow = (f"{dam_words(r.flow_dam)}; {'the gauge on this creek does not measure' if far else 'no gauge measures'} this "
+                f"stretch, so no flow figure is given") + (f" · {below}" if below else "")
+    else:
+        flow = (f"low flow about {figs} ({LBL['flow']}, for its whole watershed" if figs else
+                f"no flow estimate (the {LBL['flow']} has no line for its whole watershed")
+        flow += (f", {r.flow_dam} above it included)" if isinstance(r.flow_dam, str) and not r.flow_dam.startswith("unnamed")
+                 else ", the lakes above it included)")
+    return " · ".join(x for x in (c, why, flow, nhd_tag(r)) if x)
+
+
+def low_line(r):
+    """The low flow a card shows where handflow.py has better than the model's figure, or a measurement to tell: says
+    whether it is measured or estimated. "" elsewhere (the model's figure stands in its own words)."""
+    note, how = getattr(r, "low_note", None), getattr(r, "low_from", None)
+    note, how = (x if isinstance(x, str) else "" for x in (note, how))
+    if isinstance(r.flow_from, str) or not (note or how) or pd.isna(r.low_cfs):
+        return ""
+    figs = f"low flow about {cfs(r.low_cfs)} cfs in a typical July–October, {cfs(r.low_cfs_dry)} cfs in a drought year"
+    if how in ("gauge", "hand", "short") and note:
+        return f"{figs}: {note}"
+    return (f"{figs} (estimated" + (", and corrected by flows USGS measured on creeks around here" if how == "map" else "")
+            + ")" + (f"; {note}" if note else ""))
+
+
 def summer_flow(r):
+    """The popup's flow line: model_flow(), or card_flow() below dams, then low_line()."""
+    if isinstance(r.flow_from, str):
+        return card_flow(r)
+    said, low = model_flow(r), low_line(r)
+    return f"{said} · {low}" if said and low and not said.startswith("reservoir") else said
+
+
+def model_flow(r):
     """Popup line from the flow model (05b_flow.py) and the rules scoring.py applies to it: the class, why a rule set
     it where one did, the model's typical / drought-year low flow and share of summers flowing, and NHD's class.
     Below a gauged diversion, the record of the USGS gauge below it too; where the score uses it, it comes first."""
@@ -894,7 +1008,7 @@ def summer_flow(r):
                 + f" · {nhd_tag(r)}")
     if rule == "borrowed, no class" or (rule == "typical" and isinstance(r.model_class, str) and r.model_class != c):
         own = []
-        if pd.notna(r.dry_cfs):
+        if pd.notna(r.dry_cfs) and not low_line(r):
             own.append(f"low flow about {cfs(r.dry_cfs)} cfs in a typical July–October, {cfs(r.dry_cfs_drought)} cfs "
                        f"in a drought year")
         if pd.notna(r.flow_years):
@@ -922,11 +1036,13 @@ def summer_flow(r):
     if c == "reservoir":
         return f"reservoir ({dam[3:] or 'lake'})"
     bits = []
-    if pd.notna(r.dry_cfs):
+    if pd.notna(r.dry_cfs) and not low_line(r):          # (else low_line() has it: one low flow a card)
         bits.append(f"low flow about {cfs(r.dry_cfs)} cfs in a typical July–October, {cfs(r.dry_cfs_drought)} cfs in a "
                     f"drought year")
     if pd.notna(r.flow_years):
         bits.append(f"kept flowing {r.flow_years:.0%} of summers since 2011")
+    if not bits and pd.notna(r.dry_cfs):
+        bits.append("an estimate")
     if not bits:      # a rule below gave a class to a reach the model has no estimate for (LA: piru:s2443, a trout record)
         bits.append("no estimate (no line on this creek or below it on the map)")
     src = LBL["flow"] + (", scaled from the creek below" if r.flow_src == "scaled" else "")
@@ -938,11 +1054,7 @@ def summer_flow(r):
                 + f" · {nhd_tag(r)}")
     # scoring.py's water (1) and (2): a gauge on this creek, or a creek bare in late summer, overrides the model
     if rule == "gauge" and pd.notna(r.gauge_share):
-        # (another operator's station, opgauges.py, comes named "Oroville Dam [CDEC]", "Buford Dam ... release [USACE]")
-        op_ = re.match(r"(.*) \[(.+)\]$", str(r.gauge_name))
-        who_ = (f"the {op_.group(2)} {'release record' if op_.group(1).endswith(' release') else 'gauge'} on this creek "
-                f"({op_.group(1)})" if op_ else f"the USGS gauge on this creek ({gauge_label(r.gauge_name)})")
-        return (f"{c} · {who_} kept flowing {r.gauge_share:.0%} of "
+        return (f"{c} · {gauge_words(r)} kept flowing {r.gauge_share:.0%} of "
                 f"summers in {r.gauge_years}, which the score uses · the {src}: " + ", ".join(bits) + f" · {nhd_tag(r)}")
     if rule == "bare channel":
         nhd = {"unmapped": "doesn't map it as a stream"}.get(r.flow, f"maps it {r.flow}")
@@ -1353,7 +1465,7 @@ def side_text(r, sd_, lk_):
 # water temperature (°C, one decimal, as the popup shows it); tree canopy and terrain shade (%); northness
 # (hundredths); the typical approach (min) and the minutes of it ridden. "-" is a value missing: score() then takes
 # canopy 0, terrain 20, northness 0, approach 0. Then flags: t trout evidence (x 1.2), b sized as wild brook trout
-# water (and its gradient best to 12 %, scoring.BROOK_GRAD_TOP), w tailwater, c built channel (x 0.2), x the warm-water gate (x 0.5, scoring.warm_factor), n native trout above a natural barrier (x 1.2), e above a barrier with no trout record (x 0.5, both scoring.barrier_factor); and, where they apply, B burn, H heat gate, C the water-temperature part
+# water (and its gradient best to 12 %, scoring.BROOK_GRAD_TOP), w tailwater, c built channel (x 0.2), x the warm-water gate (x 0.5, scoring.warm_factor), n and a year: that year's survey took every fish and found no trout, and none are on record (x 0.7, scoring.none_factor), f native trout above a waterfall (x 1.2), e above a waterfall with no trout on record there (x 0.5; both scoring.barrier_factor); and, where they apply, B burn, H heat gate, C the water-temperature part
 # of the thermal term (where the temperature shown doesn't give it: 0 at 25 °C and up, 1 at 20 °C and under), A the
 # drainage the size term reads (where not the one shown), G the gradient (where not the one shown), N the northness
 # (where not in hundredths). The page reads the gradient from gr. Water, size, burn, heat and C carry three decimals,
@@ -1368,7 +1480,7 @@ def _fs_dec(v, d=None):
     return t.replace("0.", ".", 1) if t.startswith(("0.", "-0.")) else t
 
 
-def _fs_page(W, S, c1, cp, sp, nn, am, bm, gr, B, T, H, Ch, K=1.0, brook=False, Ac=1.0, Ba=1.0):
+def _fs_page(W, S, c1, cp, sp, nn, am, bm, gr, B, T, H, Ch, K=1.0, brook=False, Ac=1.0, No=1.0, Ba=1.0):
     """The score as map_score.js works it out, operation by operation as scoring.score() does, before rounding."""
     terrain, canopy = sp / 100, min(max(cp / 100, 0.0), 1.0)
     shade = min(max((1 - (1 - terrain) * (1 - 0.8 * canopy)) / 0.45, 0.0), 1.0)
@@ -1376,7 +1488,7 @@ def _fs_page(W, S, c1, cp, sp, nn, am, bm, gr, B, T, H, Ch, K=1.0, brook=False, 
     thermal = 0.5 * c1 + 0.35 * shade + 0.15 * north
     grad = min(max(1 - max(max(1 - gr, gr - (12 if brook else 8)), 0.0) / 10, 0.0), 1.0)   # scoring.BROOK_GRAD_TOP
     remote = min(max((am + bm) / 120, 0.0), 1.0)
-    x = 100 * W * (0.30 * S + 0.30 * thermal + 0.15 * grad + 0.25 * remote) * B * T * H * Ch * K * Ac * Ba
+    x = 100 * W * (0.30 * S + 0.30 * thermal + 0.15 * grad + 0.25 * remote) * B * T * H * Ch * K * Ac * No * Ba
     return min(max(x, 0.0), 100.0)
 
 
@@ -1393,6 +1505,8 @@ def fs_parts(s):
     K = np.where(np.isnan(K), 1.0, K)
     AC = col("acid_factor") if "acid_factor" in s else np.ones(len(s))      # chemistry.py: measured acid water
     AC = np.where(np.isnan(AC), 1.0, AC)
+    NO = col("none_factor") if "none_factor" in s else np.ones(len(s))      # a survey took every fish, no trout on record
+    NO, NY = np.where(np.isnan(NO), 1.0, NO), col("none_alone")
     BA = col("barrier_factor") if "barrier_factor" in s else np.ones(len(s))    # scoring.barrier_factor
     BA = np.where(np.isnan(BA), 1.0, BA)
     CP, SP, NN, AM, BM = col("canopy_pct"), col("shade_pct"), col("northness"), col("approach_med_min"), col("bike_med_min")
@@ -1412,7 +1526,9 @@ def fs_parts(s):
         flags = [f for f, on in (("t", T[i] == 1.2), ("b", brook[i]), ("w", tw[i]), ("c", CH[i] == 0.2 and why[i] not in ("nhd", "buried")),
                                  ("d", CH[i] == 0.2 and why[i] == "nhd"), ("u", CH[i] == 0.2 and why[i] == "buried"),
                                  ("x", K[i] == 0.5), ("a", AC[i] == 0.2),
-                                 ("n", BA[i] == 1.2), ("e", BA[i] == 0.5)) if on]
+                                 ("f", BA[i] == 1.2), ("e", BA[i] == 0.5)) if on]
+        if NO[i] != 1:
+            flags.append(f"n{int(NY[i])}")
         if round(float(GR[i]), 1) != GR[i]:          # the page reads gr, the gradient to one decimal
             flags.append("G" + _fs_dec(GR[i]))
         if k / 100 != nn:
@@ -1438,7 +1554,7 @@ def fs_parts(s):
                 extra.append("H" + _fs_dec(H[i], d))
                 h_ = float(extra[-1][1:])
             x = _fs_page(float(w_), float(s_), c1, cp, sp, nn, am, bm, float(GR[i]), b_, float(T[i]), h_, float(CH[i]),
-                         float(K[i]), bool(brook[i]), float(AC[i]), float(BA[i]))
+                         float(K[i]), bool(brook[i]), float(AC[i]), float(NO[i]), float(BA[i]))
             if round(x) == FS[i]:
                 out.append(" ".join([w_, s_] + head + extra))
                 break
@@ -1511,6 +1627,7 @@ props = pd.DataFrame({
     # the specs line's mean annual flow (cfs, as the popups round a flow) and lower end (m); written only where known
     "q": [None if np.isnan(v) else int(v) if v >= 10 else float(v)
           for v in streamspecs.round_cfs(pd.to_numeric(s_show.q_ann_cfs, errors="coerce").to_numpy(float))],
+    "qs": [{"gauge": "g", "dam": "d"}.get(v) for v in s_show.mean_from],     # q measured by a gauge, or none: a dam sets it
     "le": [nz(v) for v in s_show.elev_low_m],
     "acc": [approach(r) for r in s_show.itertuples()],
     "sun": [" · ".join(x for x in (
@@ -1529,7 +1646,7 @@ props = pd.DataFrame({
             for h, p, n, cv, a, w, tw, wo, om, cw in zip(s_show.sun_hours, s_show.shade_pct, s_show.northness, pd.to_numeric(s_show.canopy_pct),
                                                      pd.to_numeric(s_show.air_aug), pd.to_numeric(s_show.water_aug), s_show.tailwater,
                                                      pd.to_numeric(s_show.water_outlet), pd.to_numeric(s_show.outlet_m),
-                                                     pd.to_numeric(s_show.carb_ws))],
+                                                     pd.to_numeric(s_show.carb_in))],
     "ht": [" · ".join(x for x in (heat_line(a, f), warm_line(w, k)) if x)
            for a, f, w, k in zip(pd.to_numeric(s_show.air_aug), s_show.heat_factor, pd.to_numeric(s_show.water_aug),
                                  s_show["warm_factor"] if "warm_factor" in s_show else [1.0] * len(s_show))],
@@ -1539,10 +1656,11 @@ props = pd.DataFrame({
              for f, y, sv, ss, dfl in zip(s_show.burn_fire, s_show.burn_year, pd.to_numeric(s_show.burn_sev),
                                           s_show["burn_sev_src"] if "burn_sev_src" in s_show else [None] * len(s_show),
                                           s_show.debris_flow)],
-    # the brook trout designation the size term reads (scoring.brook_water), where another designation is the label
+    # the brook trout designation the size term reads (scoring.brook_water), where another designation is the label; last,
+    # the DNA tests that did not find their one species (11_context.py's dna_none: words only, no score reads it)
     "tr": [" · ".join(x for x in (t if isinstance(t, str) else "", b if isinstance(b, str) and b != t else "",
-                                  e if isinstance(e, str) else "") if x)
-           for t, b, e in zip(s_show.trout_water, s_show.brook_water, s_show.trout_ev)],
+                                  e if isinstance(e, str) else "", n if isinstance(n, str) else "") if x)
+           for t, b, e, n in zip(s_show.trout_water, s_show.brook_water, s_show.trout_ev, s_show.dna_none)],
     # the state water class that is no trout designation (11_context.py's state_class; no score reads it)
     "uc": [c if isinstance(c, str) and c else None for c in s_show.state_class],
     "flags": [" · ".join(x for x in (f"⚠ {wrl}" if isinstance(wrl, str) else "",
@@ -1562,7 +1680,7 @@ props = pd.DataFrame({
                                       f"pH {ph:.1f} measured at {st}, but trout are recorded here" if pd.notna(ph) else ""),
                                      chemistry.words(ls)) if x)
               for wrl, pb, c, w, o, a, ch, cw, ac, ph, st, ls in zip(
-                  s_show.water_rule, s_show.public_bed, s_show.crit_habitat, s_show.wilderness, s_show.non_fs_land,
+                  s_show.fishing_rule, s_show.public_bed, s_show.crit_habitat, s_show.wilderness, s_show.non_fs_land,
                   s_show.cpad_access, s_show.channel_factor,
                   s_show["channel_why"] if "channel_why" in s_show else [None] * len(s_show),
                   s_show["acid_factor"] if "acid_factor" in s_show else [1.0] * len(s_show),
@@ -1585,16 +1703,9 @@ props = pd.DataFrame({
 props["_lk"] = s_show.lk_.values
 # A reach with a USGS gauge on its creek (05b_flow.py's gauge_site: the nearest gauge on its own creek's line within 4
 # km, of about its drainage), where that gauge is on this map's gauges layer, carries its site: the trout calendar's
-# "now" shows that gauge's latest reading (map_gauges.js). Read as text: attach() reads the tables as numbers, which
-# drops the site numbers' leading zeros.
+# "now" shows that gauge's latest reading (map_gauges.js). _gsite: read with the cards' flows, above
 _glive = set() if ctx("gauges") is None else {str(s_) for s_ in ctx("gauges").site if not str(s_).startswith("CDEC")}
 # (CDEC answers no other web site: its stations keep the build's reading; USGS, USACE CWMS and NWS gauges are read live)
-_gsite = {}
-for d_ in dirs:
-    if os.path.exists(f"{d_}/flow_streams.csv"):
-        _t = pd.read_csv(f"{d_}/flow_streams.csv", usecols=lambda c_: c_ in ("sid", "gauge_site"), dtype={"gauge_site": str})
-        if "gauge_site" in _t:
-            _gsite.update(zip(_t.sid, _t.gauge_site))
 props["g"] = [g_ if isinstance(g_, str) and g_ in _glive else None for g_ in map(_gsite.get, s_show.sid.values)]
 print(f"reaches with a live gauge on their creek: {props.g.notna().sum():,} ({len({g_ for g_ in props.g if g_}):,} gauges)")
 # the popup's "Fish barrier downstream" line (11g_barriers.py: the nearest complete or partial barrier below the reach in
@@ -1631,6 +1742,10 @@ props["st"] = pd.Series([n_ if q_ else None for n_, q_ in zip(
 props["dh"] = pd.Series([stocked.dh_words(d_, t_) if isinstance(d_, str) and d_ else None for d_, t_ in zip(
     s_show["stock_dh"] if "stock_dh" in s_show else [None] * len(s_show),
     s_show["stock_dh_text"] if "stock_dh_text" in s_show else [None] * len(s_show))], index=props.index, dtype=object)
+# where: "p" stocked along a part of the stretch, "c" somewhere on this creek (a stocking site or a name alone: stocked.marked);
+# nothing where the state's stocked line lies along it. For the filter to tell them apart; the card's words are in st
+props["sa"] = pd.Series([{"part": "p", "creek": "c"}.get(w_) if q_ else None for q_, w_ in zip(
+    _q, s_show["stock_where"] if "stock_where" in s_show else [None] * len(s_show))], index=props.index, dtype=object)
 # the published count (stocked.AMOUNT), where a state gives one: "2,100 trout stocked in 2026 (planned), about 680 a mile"
 _sfc = lambda c_: s_show[c_].to_numpy(object) if c_ in s_show else np.full(len(s_show), None, object)
 props["sf"] = pd.Series([f"{int(n_):,} trout stocked in {int(y_)} ({k_}), about {int(round(float(m_))):,} a mile"
@@ -1646,7 +1761,7 @@ props["sn"] = pd.Series([_ld(v_) if q_ else None for q_, v_ in zip(_q, _sfc("sto
 props["sw"] = pd.Series([_ld(v_) if q_ else None for q_, v_ in zip(_q, _sfc("stock_notice"))], index=props.index, dtype=object)
 pd.DataFrame({"sid": s_show.sid.values, "name": s_show["name"].values, "fish_score": props.fs.values, "stocked_score": _ss,
               "prog": _prog, "dh": props.dh.values, "season": [stocked.runs_text(h) if h else None for h in _sw],
-              "sx": _sx, "note": props.st.values, "count": props.sf.values})[_q].to_csv(f"{MAP_OUT}/stocked_scores.csv", index=False)
+              "sx": _sx, "note": props.st.values, "count": props.sf.values, "where": props.sa.values})[_q].to_csv(f"{MAP_OUT}/stocked_scores.csv", index=False)
 print(f"stocked-trout score: {props.ss.notna().sum():,} of {int(_q.sum()):,} stocked reaches ({props.dh.notna().sum():,} "
       f"delayed harvest)" + (f"; WARNING: {int(_q.sum()) - props.ss.notna().sum():,} stocked reaches without one (no "
                               f"trout calendar for them, or their terms don't come to their score)"
@@ -1711,6 +1826,9 @@ _here, _near, LBL["sprec"] = {}, {}, []
 import fishspecies
 _fev = ctx("fish_evidence")
 _API4, _SAL = {"rainbow", "brown", "brook", "cutthroat"}, set(troutspecies.ADDED) | {"nerka"}
+# (a survey file's stored samples are kind "X survey record", VA DWR's records "VAFWIS observation": the finds of trout in them are
+# trout records since 2026-12-29, kind "X survey")
+_as = lambda kind: "VA DWR survey" if kind == "VAFWIS observation" else re.sub(r" survey record$", " survey", kind)
 _have = {}      # (kind, place to 1 m, species): the latest year a trout record names it
 for e_ in (_rec[0].itertuples() if "trout_evidence" in _rec_from else []):
     for k_ in troutspecies.named(str(e_.label)) | ({"brook"} if e_.wild_brook else set()):
@@ -1742,6 +1860,7 @@ _sockw = s_ll[s_ll.spp_water.fillna("").str.contains("sockeye")].to_crs(CRS) if 
 def _nerka(pt):
     return "sockeye salmon" if len(_sockw) and len(_sockw.sindex.query(pt, predicate="dwithin", distance=1500)) else "kokanee salmon"
 def _shown_of(kind, species, year, pt):
+    kind = _as(kind)
     if kind in _tk and not kind.endswith(" survey"):
         return []
     y_ = int(year) if pd.notna(year) else 0
@@ -2101,7 +2220,7 @@ X3D = {"streams": json.loads(s_feat.to_json(na="null", drop_id=True)),
        "streams_lake": json.loads(s_feat_lake.to_json(na="null", drop_id=True)), "forks": f_json, "divides": d_json,
        "drains": drains, "home": HOME, "pct": pct_json, "pct_labels": pct_labels, "lbl": LBL}
 for f_ in X3D["streams"]["features"] + X3D["streams_lake"]["features"]:
-    for k_ in ("np", "pu", "q", "le", "sp", "ssp", "spn", "g", "bk", "dr", "uc"):   # "np", "pu", "sp", "ssp", "spn", "g", "uc" only where set, the specs where known (above)
+    for k_ in ("np", "pu", "q", "qs", "le", "sp", "ssp", "spn", "g", "bk", "dr", "uc"):   # "np", "pu", "sp", "ssp", "spn", "g", "uc" only where set, the specs where known (above)
         if f_["properties"].get(k_) is None:
             f_["properties"].pop(k_, None)
 gj = lambda g: json.loads(g.to_json(na="null", drop_id=True))
@@ -2226,7 +2345,9 @@ for r in kp_ll.rename(columns={"pass": "pass_n"}).itertuples():   # "pass" is a 
             + (f"Excess drop over creek trend <b>{ft(r.excess_drop_m)}</b> · DEM pool depth {ft(r.pool_depth_m)}<br>"
                if r.pass_n == 2 else "") +
             f"Drainage {sqmi(r.area_km2)} · "
-            + (f"summer: {r.water_class}" + (f" (about {cfs(r.dry_cfs)} cfs typical low flow)" if pd.notna(r.dry_cfs) else "")
+            + (f"summer: {r.water_class}" + (f" ({dam_words(r.flow_dam)})" if r.flow_from == "dam" else
+                                               f" ({'about ' if r.flow_from != 'gauge' else 'measured '}{cfs(r.low_cfs)} cfs typical low flow)"
+                                               if pd.notna(r.low_cfs) else "")
                if isinstance(r.water_class, str) and r.water_class != "no data" else f"NHD {r.flow}")
             + f" · elev {ft(r.elev_m)}<br>"
             f"<b>Access:</b> {approach(r)}<br>"
@@ -2870,7 +2991,8 @@ if tev is not None and len(tev):
     note_stale("trout records", tev.label[tev.kind != "iNaturalist"])
     tgrp, t3 = folium.FeatureGroup(name=f"<span style='color:#2b8a3e'>●</span> {LBL['trout_ev']}", show=False), []
     for r in tev.sort_values("kind", ascending=False).itertuples():
-        col = (TCOL.get(r.kind) or ("#1c7ed6" if r.kind.endswith("stocking") else "#2b8a3e")) if r.trout else "#e03131"
+        # (stocking's blue for "stocking (fish in a CT DEEP survey)" too: a sample of stocked trout alone)
+        col = (TCOL.get(r.kind) or ("#1c7ed6" if "stocking" in r.kind else "#2b8a3e")) if r.trout else "#e03131"
         head = r.water if isinstance(r.water, str) and r.water else r.kind
         lab = r.label + (" (at a lake: likely stocked)" if r.lake and r.kind == "iNaturalist" else "")
         html_ = (f"<b>{hesc(head)}</b><br>{hesc(lab)}"
