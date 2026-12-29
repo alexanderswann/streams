@@ -63,7 +63,7 @@ e = pd.concat(T._documents(left))
 got = {(k, y, tr, w, l_) for k, y, tr, w, l_ in zip(e.kind, e.year, e.trout, e.wild_brook, e.label)}
 want = {("NPS survey", 2021, True, False, "NPS visual survey 2021: trout species"),
         ("CDFW survey", 2019, True, False, "CDFW electrofishing 2019: rainbow trout (40), brown trout (1,200 a mile)"),
-        ("CDFW survey", 2008, True, True, "CDFW electrofishing 2008: rainbow trout (9), brook trout (2)"),
+        ("CDFW survey", 2008, True, False, "CDFW electrofishing 2008: rainbow trout (9), brook trout (2)"),
         ("CDFW survey, none found", 2018, False, False, "CDFW electrofishing 2018: no fish found"),
         ("CDFW survey", 2015, True, False, "CDFW electrofishing 2015: rainbow trout"),
         (T.DOC_DNA, 2018, True, False, "DNA test for rainbow trout: found, 2018 (CDFW)"),
@@ -149,8 +149,8 @@ for x in (T._fish, T._sal_ev, T._dna):
     x.clear()
 e = pd.concat(T._documents([]))
 want = {("CDFW survey", 2008, True, False, "CDFW multi-pass electrofishing 2008: rainbow trout (789 a mile), brown trout (1,851 a mile); also a snorkel count in one deep pool"),
-        ("CDFW survey", 2009, True, True, "CDFW multi-pass electrofishing 2009: rainbow trout (483 a mile); also a snorkel count in one deep pool (brook trout), "
-                                          "seen from the bank"),
+        ("CDFW survey", 2009, True, False, "CDFW multi-pass electrofishing 2009: rainbow trout (483 a mile); also a snorkel count in one deep pool (brook trout), "
+                                          "seen from the bank"),            # (the best count found no brook trout: not their creek)
         ("CDFW survey", 1996, True, False, "CDFW multi-pass electrofishing 1996: trout species (215 a mile), rainbow trout, brown trout; trout over 6 in only; "
                                            "brown and rainbow trout together"),
         ("CDFW survey", 2010, True, False, "CDFW snorkel count in one deep pool 2010: rainbow trout"), ("USFS survey", 2010, True, False, "USFS multi-pass electrofishing 2010: rainbow trout"),
@@ -180,7 +180,7 @@ rows = table(dict(year="2024", count="15", method=depl.format("3.0", 13, 2)), di
              dict(lat=north(3), year="2015", species="brook trout", method="the park's list of brook trout water: 1.5 miles, mixed strains; no count"))
 got = pd.concat(T._documents([]))
 assert set(zip(got.kind, got.year.fillna(0), got.label, got.wild_brook)) == {
-    ("CDFW survey", 2024, "CDFW three-pass depletion electrofishing 2024: rainbow trout (15), brook trout (9); estimate for the site", True),
+    ("CDFW survey", 2024, "CDFW three-pass depletion electrofishing 2024: rainbow trout (15), brook trout (9); estimate for the site", False),
     ("list of trout waters (document)", 0, "CDFW list of brook trout water, 2015: brook trout; 1.5 miles; mixed strains", True)}, got[["kind", "year", "label"]].to_dict("records")
 
 # "none" is a survey with no trout only where every fish was taken; a count by eye that saw none is a line on the card

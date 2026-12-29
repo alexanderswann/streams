@@ -96,10 +96,10 @@ for a in areas:
     if "water_class" in r:
         lk |= r["water_class"].astype(str).eq("reservoir")
     r = r[~lk.to_numpy()]
-    cs = pd.concat([pd.read_csv(p_, low_memory=False, usecols=lambda c: c in ("sid", "stock_note", "spp_found"))
+    cs = pd.concat([pd.read_csv(p_, low_memory=False, usecols=lambda c: c in ("sid", "stock_note", "spp_found", "stock_until"))
                     for p_ in glob.glob(f"{t}/*/context_streams.csv")], ignore_index=True).drop_duplicates("sid")
     r = r.merge(cs, on="sid", how="left")
-    for c_ in ("stock_note", "spp_found"):
+    for c_ in ("stock_note", "spp_found", "stock_until"):
         if c_ not in r:
             r[c_] = np.nan
     d = gpd.read_file(f"{t}/streams_drawn.gpkg")
@@ -127,7 +127,8 @@ for a in areas:
             if not len(on):
                 continue
             n_named += 1
-            marked = on.stock_note.notna().any()
+            # (an earlier year's list, whose water no newer one has: the card says "stocked until" that year)
+            marked = on.stock_note.notna().any() or on.stock_until.notna().any()
             n_marked += marked
             # a per-water report's stretch: its marked reaches name the report's latest year (its dates are on the map)
             # (that year or a later one: a stretch last listed in 2025 whose water the map shows stocked in 2026 has
