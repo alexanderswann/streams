@@ -638,7 +638,7 @@ def carb_at(pts):
         sh = bedrock.carbonate_share({r: xy[i] for r, i in by.items()}, snap=CARB_SNAP,
                                      km2_full={r: pts.da_km2.to_numpy(float)[i] for r, i in by.items()})
         for r, i in by.items():
-            out.iloc[i] = sh[r][0]
+            out.iloc[i] = sh[r].inside         # (the rock of the water from outside gains nothing here: 11f_bedrock.py)
     except Exception as e:                  # noqa: BLE001  (no bedrock data: no credit, the fit as before)
         print(f"NOTE: no limestone share at the measured sites ({e}); no limestone credit")
     return out
