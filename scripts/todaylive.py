@@ -114,7 +114,7 @@ def usual_temp(v, mid=None):
 
 # springs() -> a character a reach: what we hold on springs there, and what it rests on (map_today.js springWords)
 SPRING_CODES = dict(limestone=1, steady=2, dam=3, spring_temp=4, spring_flow=5, spring_likely=6, partly=7, not_temp=8, not_flow=9, not_along=10,
-                    not_rock=11, not_lime=12, spring_flow_not=13)
+                    not_rock=11, not_lime=12, spring_flow_not=13, ground=14, partly_likely=15)
 
 
 def reach_ids(feats, map_out):
@@ -170,11 +170,13 @@ def springs(path, curves, feats, map_out, G):
     code = pd.Series(0, index=d.index)
     a = d.answer
     code[a == "not_known"] = C["limestone"]
-    code[(a == "not_known") & why.str.startswith(("steady water, but", "water temperature", "single flow"))] = C["steady"]
+    code[(a == "not_known") & why.str.startswith(("steady water", "water temperature", "single flow"))] = C["steady"]
     code[(a == "not_known") & why.str.startswith("below a dam")] = C["dam"]
     code[a == "spring_measured"] = np.where(flow[a == "spring_measured"], C["spring_flow"], C["spring_temp"])
     code[a == "spring_likely"] = C["spring_likely"]
-    code[a == "partly_measured"] = C["partly"]
+    # (steady water where no rock known for springs is near: measured, without a cause; the sum counts it as not known)
+    code[a == "partly_measured"] = np.where(why[a == "partly_measured"].str.startswith("ground water"), C["ground"], C["partly"])
+    code[a == "partly_likely"] = C["partly_likely"]
     code[a == "not_measured"] = np.where(flow[a == "not_measured"], C["not_flow"], C["not_temp"])
     code[a == "not_likely"] = np.where(why[a == "not_likely"].str.startswith("no limestone"), C["not_rock"], np.where(why[a == "not_likely"].str.startswith("limestone near"), C["not_lime"], C["not_along"]))
     code[code.index.isin(fo)] = C["spring_flow_not"]
@@ -185,16 +187,24 @@ def springs(path, curves, feats, map_out, G):
     pt = share[(share > 0.05) & (share < 0.95)]
     part = {i: [int(round(100 * pt[z])), int(d.spring_part[z] == "lower part")] for i, z in enumerate(sid) if z in pt.index}
     u = {i: cv["reach"][z][:2] + ([cv["reach"][z][3]] if cv["reach"][z][3] else []) for i, z in enumerate(sid) if z in cv["reach"]}
+    # a cold spring somebody measured, beside the stretch (0) or up to a mile upstream: deg F, tenths of a mile
+    cs = {i: [int(d.cold_spring_f[z]), int(round(10 * d.cold_spring_mi[z]))] for i, z in enumerate(sid)
+          if z in d.index and d.cold_spring_f[z] == d.cold_spring_f[z]} if "cold_spring_f" in d else {}
+    # of 100 measured creeks like it, how many were steady though called ordinary by their rock alone (no spring rock;
+    # limestone), and how many of those said to be fed at least in part were
+    odds = [int(m[0]) if len(m) else 0 for m in (why[a == w].str.extract(rf"^{k}.* (\d+) in 100", expand=False).dropna().values
+                                                for w, k in (("not_likely", "no limestone"), ("not_likely", "limestone near"),
+                                                             ("partly_likely", "limestone country")))]
     # the gauges' own creeks: s spring-fed, p partly, o ordinary, u not known
     x, y, la = np.array([p["x"] for p in feats]), np.array([p["y"] for p in feats]), np.log10([max(p["a"], 0.01) for p in feats])
-    kinds, K = "", {**{C[k]: "s" for k in ("spring_temp", "spring_flow", "spring_likely", "spring_flow_not")}, C["partly"]: "p", C["limestone"]: "u", C["steady"]: "u", C["dam"]: "u", 0: "u"}
+    kinds, K = "", {**{C[k]: "s" for k in ("spring_temp", "spring_flow", "spring_likely", "spring_flow_not")}, C["partly"]: "p", C["limestone"]: "u", C["steady"]: "u", C["dam"]: "u", C["ground"]: "u", C["partly_likely"]: "u", 0: "u"}
     for g in G:
         m = np.hypot((x - g[2]) * 69 * math.cos(math.radians(g[1])), (y - g[1]) * 69)
         near = np.flatnonzero((m < 0.6) & (np.abs(la - g[3]) < 0.12))
         kinds += K.get(int(s[near[np.argmin(m[near])]]), "o") if len(near) else "u"
     print(f"springs ({os.path.basename(path)}): {int(known.sum()):,} of {len(feats):,} reaches; {(d.spring_measured + d.spring_likely).sum():.1f} mi spring-fed; "
           f"a thermometer's own year on {len(u):,} reaches; gauges on spring creeks {kinds.count('s')}, partly {kinds.count('p')}, ordinary {kinds.count('o')}, not known {kinds.count('u')}")
-    return dict(sp="".join(E(v) for v in s), part=part, cv="".join(E((v - 31) / 0.6) for c in cv["curves"] for v in c), u=u, gk=kinds)       # (cv: 24 characters a curve)
+    return dict(sp="".join(E(v) for v in s), part=part, cs=cs, odds=odds, cv="".join(E((v - 31) / 0.6) for c in cv["curves"] for v in c), u=u, gk=kinds)       # (cv: 24 characters a curve)
 
 
 def write(map_out, shared, temp_file, out=None):

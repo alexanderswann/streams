@@ -51,7 +51,7 @@
     X.gi = new Map(X.g.map((g, i) => [g.s, i]));
     if (D.sp) {                      // what we hold on springs (todaylive.springs)
       const c = one(D.cv);
-      X.S = one(D.sp); X.part = D.part; X.u = D.u; X.slow = D.slow;
+      X.S = one(D.sp); X.part = D.part; X.cs = D.cs || {}; X.odds = D.odds || []; X.u = D.u; X.slow = D.slow;
       X.cv = i => Array.from(c.subarray(24 * i, 24 * i + 24), v => 31 + 0.6 * v);
       X.g.forEach((g, i) => { g.k = D.gk[i]; g.slow = D.slow[1][i]; });
     }
@@ -481,14 +481,19 @@
     const s = X.S[R.i], pt = X.part[R.i], m = t => `<div>${chip("here", "Measured")} <span class="cdm">${t}</span></div>`, e = t => `<div>${chip("near", "Not measured here")} <span class="cdm">${t}</span></div>`;
     const it = pt ? `the ${pt[1] ? "lower" : "upper"} ${pt[0] >= 40 && pt[0] <= 60 ? "half" : "part"} of this stretch` : "this creek";
     const T = "By its water temperature: cool in summer, mild in winter.", rest = pt ? " We don't know about the rest." : "";
-    return {4: `<b>Springs feed ${it}.</b>${rest}` + m(T), 5: `<b>Springs feed ${it}.</b>${rest}` + m("By its flow: it holds up when other creeks drop."), 13: `<b>Springs feed ${it}</b> and hold its temperature steady; its flow rises and falls like an ordinary creek's.` + m("By its water temperature and its flow."),
+    const odd = v => v ? ` Of 100 such creeks measured here, ${v} ${v > 1 ? "were" : "was"} steady all the same, as spring creeks are.` : "";
+    // (a fact beside the answer, not a part of it: springs near a creek don't always feed it much)
+    const c = X.cs[R.i], cold = c ? m(`A ${c[0] <= 57 ? "cold " : ""}spring, ${c[0]} °F, rises ${c[1] ? (c[1] / 10).toFixed(1) + " mi upstream" : "beside this stretch"}.`) : "";
+    return ({4: `<b>Springs feed ${it}.</b>${rest}` + m(T), 5: `<b>Springs feed ${it}.</b>${rest}` + m("By its flow: it holds up when other creeks drop."), 13: `<b>Springs feed ${it}</b> and hold its temperature steady; its flow rises and falls like an ordinary creek's.` + m("By its water temperature and its flow."),
       6: `Springs likely feed ${it}.` + e("Measured further along the same creek."), 7: `<b>Springs feed part of its water.</b>` + m("By its water temperature or its flow."),
       8: `An ordinary creek here, not spring-fed.` + m("By its water temperature: it follows the air."), 9: `An ordinary creek here, not spring-fed.` + m("By its flow: it drops like other creeks."),
-      10: `Counted as an ordinary creek.` + e("Measured further along the same creek: not spring-fed there."), 11: `Counted as an ordinary creek.` + e("No limestone near. About 1 in 7 such creeks turned out steady, as spring creeks are."),
-      12: `Counted as an ordinary creek.` + e("Limestone is near. About 1 in 10 such creeks turned out steady, as spring creeks are."),
-      1: `<b>We don't know if springs feed this creek.</b> <span class="cdm">The rock allows it, and we hold no reading. Counted as an ordinary creek, with a wider range.</span>`,
-      2: `<b>We don't know if springs feed this creek.</b> <span class="cdm">Its water holds steady, but no rock known for springs is near.</span>`,
-      3: `<b>We don't know if springs feed this creek.</b> <span class="cdm">Below a dam steady water proves nothing.</span>`}[s] + (s >= 7 && pt && s !== 13 ? ` <span class="cdm">Springs feed ${it}.</span>` : "") || "";
+      10: `Counted as an ordinary creek.` + e("Measured further along the same creek: not spring-fed there."), 11: `Counted as an ordinary creek.` + e("No limestone near." + odd(X.odds[0])),
+      12: `Counted as an ordinary creek.` + e("Limestone is near, but this creek is unlike the measured spring creeks." + odd(X.odds[1])),
+      14: `<b>Its water holds steadier than most creeks' here</b>: cooler in summer, milder in winter. We don't know why.` + m("By its water temperature. No rock known for springs is near."),
+      15: pt ? `<b>Springs feed ${it}</b>, and likely at least part of the rest.` + m(T) : `Springs likely feed at least part of its water.` + e("From the rock, the springs and the flows around." + (X.odds[2] ? ` Of 100 such creeks measured here, ${X.odds[2]} turned out so.` : "")),
+      1: `<b>We don't know if springs feed this creek.</b> <span class="cdm">We hold no reading, and the rock doesn't settle it. Counted as an ordinary creek, with a wider range.</span>`,
+      2: `<b>We don't know if springs feed this creek.</b> <span class="cdm">Water measured on it holds steady, but no rock known for springs is near.</span>`,
+      3: `<b>We don't know if springs feed this creek.</b> <span class="cdm">Below a dam steady water proves nothing.</span>`}[s] || "") + (s >= 7 && s < 13 && pt ? ` <span class="cdm">Springs feed ${it}.</span>` : "") + cold;
   }
   // tomorrow and the weekend (the next Saturday and Sunday within the forecast)
   function days() {
