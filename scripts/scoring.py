@@ -508,8 +508,8 @@ def none_factor(s, km2):
     if "none_alone" not in s or "none_state" not in s:
         return np.ones(len(s))
     known = np.zeros(len(s), bool)
-    for c in ("trout_found", "trout_stocked", "trout_survey", "brook_found"):
-        known |= num(s, c).notna().to_numpy()
+    for c in ("trout_found", "trout_stocked", "trout_survey", "brook_found", "stock_prog", "stock_until"):     # (stocked now, or once)
+        known |= s[c].notna().to_numpy() if c in s else False
     at = num(s, "none_alone").notna() & s["none_state"].isin(none_states())
     return np.where(at.to_numpy() & ~known & (np.asarray(km2, float) <= NONE_FOUND_KM2), NONE_FOUND, 1.0)
 

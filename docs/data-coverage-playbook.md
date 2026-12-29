@@ -150,6 +150,17 @@ The human-readable summary is `docs/agency-data-inventory.md`.
 - **A name is not a place:** a report's water is placed in the town or county the report gives and, where the state maps
   its sections, on the section; two creeks of one name there are not told apart, so neither gets the record, and the
   log and `stocking_recall.py` name it (`troutdata._dated`, `_section_of`, `_one_creek`; `tests/test_dated_same_name.py`).
+- **No stocking list is only kept (2026-12-29).** A list a reader saves (`stock_events`, `stock_plans`) needs a line in
+  `stocklists.RULES`: the reader of its waters, or the reason it names none; `troutdata._settle` then shows, places or explains every
+  water (name in its county or town; the state's designated part, else "somewhere on this creek"; a year, never a made-up date). A
+  town's own stocking goes in `data/seed/<state>/town_stocking.csv`. A code or class the state has not explained is printed, never
+  taken as stocked (Virginia's "WT" is wild trout, not a frequency), and a layer that names no year is no word on this year.
+  `tests/test_stock_lists_placed.py` fails on a list with no rule.
+- **A stocking counts where its line lies (2026-12-29).** `stocked.marked` is the one test for the card's year, the species and the
+  stocked score. A reader hands `_ev` and `_stocked` the line or section, and `somewhere=True` where it only knows the creek. Two
+  creeks of one name in a county: the one by a known site, else neither. `stock_where` tells "here", "part" and "creek" apart,
+  `stock_until` the last year of a water no newer list has. `stockcheck.py` counts listed waters and miles by state on every build
+  and the publish gate refuses a map out of range (`tests/test_stocking_extent.py`).
 - **Recall checks per product:** `stocking_recall.py` holds each map to every stocking list and per-water report;
   `completeness.sh` to falls, swimming holes, lakes and streams references. Each new kind gets its recall check.
 - **New-area test:** a made-up area crossing several states must get every kind of source from its config entry

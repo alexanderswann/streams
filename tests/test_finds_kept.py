@@ -86,10 +86,10 @@ for a, b in (("Back Creek, NF", "North Fork Back Creek"), ("Spy Run, N. Fork", "
     assert sorted(waternames.long_name(a).split()) == sorted(waternames.long_name(b).split()), (a, waternames.long_name(a))
 assert waternames.long_name("R. D. Bailey Creek") == "r d bailey creek" and waternames.long_name("Howard's Creek") == "howards creek" and waternames.long_name(np.nan) == ""
 src = ast.parse(open(f"{R}/11_context.py").read())
-names = {"norm", "cut_lines", "alike", "record_hits", "trout_attrs", "whole_area", "GENERIC", "SEEN", "DOC_NONE", "DNA_NONE", "NOT_EXACT"}
+names = {"norm", "cut_lines", "alike", "record_hits", "stock_hits", "STOCKED_KIND", "trout_attrs", "whole_area", "GENERIC", "SEEN", "DOC_NONE", "DNA_NONE", "NOT_EXACT"}
 body = [n for n in src.body if getattr(n, "name", None) in names or isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) in names]
 def card(reach, ev):
-    ns = dict(pd=pd, np=np, re=re, os=os, difflib=difflib, functools=functools, troutspecies=troutspecies, nhdline=nhdline, finds=finds, troutdata=T,
+    ns = dict(gpd=gpd, stocked=__import__("stocked"), same_water=waternames.same_water, CRS=T.CRS, pd=pd, np=np, re=re, os=os, difflib=difflib, functools=functools, troutspecies=troutspecies, nhdline=nhdline, finds=finds, troutdata=T,
               side_stream=waternames.side_stream, long_name=waternames.long_name, short_name=waternames.short_name, kept_finds=lambda s: (), state_of=lambda s: {}, CA=False, MAP_OUT="/nowhere", trout_ev=ev, dna_ev=pd.DataFrame())
     exec(compile(ast.Module(body, []), "11_context", "exec"), ns)
     t = ns["trout_attrs"](reach).set_index("sid")

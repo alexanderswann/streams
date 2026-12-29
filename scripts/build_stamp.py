@@ -312,6 +312,16 @@ def _missing_sources(out):
         return []
 
 
+def _stock_check(out):
+    """The states whose stocked water is out of range on this map (context/stock_check.csv, stockcheck.py): (state, why)."""
+    import csv
+    try:
+        with open(f"{out}/context/stock_check.csv", newline="") as f:
+            return [(r["state"], r["why"]) for r in csv.DictReader(f) if r["ok"] != "True"]
+    except (OSError, KeyError):
+        return []
+
+
 def _acked():
     """(area, source) pairs the owner has acknowledged in data/missing_sources_ack.csv."""
     import csv
@@ -462,6 +472,12 @@ def gate(paths):
                 refuse.append(f"{area}: source {m_['source']} was not read ({m_.get('reason', '')[:120]}): the map is "
                               f"missing its data; list it in data/missing_sources_ack.csv (area, source, reason, who, date) "
                               f"to publish anyway")
+        # stocked water out of range (stockcheck.py: listed waters with no stocked reach, or miles marked off the state's lines):
+        # refused unless the same file names it, source "stocked water <state>"
+        for st_, why_ in _stock_check(out):
+            if (area, f"stocked water {st_}") not in _acked():
+                refuse.append(f"{area}: stocked water of {st_} out of range ({why_[:300]}); list it in data/missing_sources_ack.csv as source "
+                              f"\"stocked water {st_}\" (area, source, reason, who, date) to publish anyway")
         # reported only: code changed since, in the newest commit the area was built on
         if runs:
             newest = max(runs.values(), key=lambda r: r["started"]).get("commit")

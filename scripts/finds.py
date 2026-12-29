@@ -98,15 +98,15 @@ def answered(s, h, ev, none, find):
 ALONE_M = 1609      # a mile: a find this near on the same creek, of whatever year, and a survey with none does not speak alone
 
 
-def alone(s, told, none, hits):
+def alone(s, told, none, hits, fed=()):
     """{sid: year}: where a survey that took every fish found no trout (told: record_hits' rows without the finds a later survey answered;
     none: their mask; the latest year from RECORDS_SINCE on) and no record of trout is known at all: none of any kind on the piece's card (a
     survey, a stocking, a catch, a sighting, DNA), and no stored find, of whatever year, within a mile of the piece on the same creek
-    (hits: pairs of record_hits' rows and the records they index; the finds answered since and those kept for the species line are in them).
+    (hits: pairs of record_hits' rows and the records they index; the finds answered since and those kept for the species line are in them). fed: pieces of a creek that is stocked, on whatever stretch.
     What scoring.none_factor marks down. A record that names its NHDPlus line and no point counts for all of that line."""
     from troutspecies import RECORDS_SINCE
     year = told[none & (told.year >= RECORDS_SINCE)].groupby("sid").year.max()
-    known = set(told.sid[told.trout.astype(bool)])
+    known = set(told.sid[told.trout.astype(bool)]) | set(fed)
     geom = dict(zip(s.sid, s.geometry))
     for h, ev in hits:
         if h is None or not len(h):

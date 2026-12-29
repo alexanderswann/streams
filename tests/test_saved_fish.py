@@ -59,9 +59,9 @@ assert list(zip(f[0].kind, f[0].label, f[0].wild_brook)) == [("Vermont Fish & Wi
 for a, b, want in (("Soda Fork", "Soda Fork South Santiam River", True), ("Elk Creek", "Elk Creek below the falls", True), ("Rock Creek", "Rock Creek West Fork", False), ("Rock Creek", "Rock Creek Pond", False),
                    ("Back Creek", "Back Creek, SF", False), ("Elk Creek", "Elk Creek", False), ("South Santiam River", "Soda Fork South Santiam River", False), ("Bear Creek", "Bear Creek tributary to Elk Creek", False), (None, "Elk Creek", False)):
     assert waternames.short_name(a, b) == want, (a, b)
-names = {"norm", "cut_lines", "alike", "record_hits", "trout_attrs", "whole_area", "GENERIC", "SEEN", "DOC_NONE", "DNA_NONE", "NOT_EXACT"}
+names = {"norm", "cut_lines", "alike", "record_hits", "stock_hits", "STOCKED_KIND", "trout_attrs", "whole_area", "GENERIC", "SEEN", "DOC_NONE", "DNA_NONE", "NOT_EXACT"}
 body = [n for n in ast.parse(open(f"{R}/11_context.py").read()).body if getattr(n, "name", None) in names or isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) in names]
-ns = dict(pd=pd, np=np, re=re, os=os, difflib=difflib, functools=functools, troutspecies=troutspecies, nhdline=nhdline, finds=finds, troutdata=T, side_stream=waternames.side_stream,
+ns = dict(gpd=gpd, stocked=__import__("stocked"), same_water=waternames.same_water, CRS=T.CRS, pd=pd, np=np, re=re, os=os, difflib=difflib, functools=functools, troutspecies=troutspecies, nhdline=nhdline, finds=finds, troutdata=T, side_stream=waternames.side_stream,
           long_name=waternames.long_name, short_name=waternames.short_name, CA=False, MAP_OUT="/nowhere", trout_ev=None, dna_ev=pd.DataFrame())
 exec(compile(ast.Module(body, []), "11_context", "exec"), ns)
 line = lambda *p: LineString([(x0 + x, y0 + y) for x, y in p])

@@ -7,13 +7,13 @@ sys.path.insert(0, R)
 os.environ["AREA"] = "ne_ct"
 import numpy as np, pandas as pd, geopandas as gpd
 from shapely.geometry import LineString, Point
-import derive, finds, nhdline, scoring, spread, troutspecies, waternames, troutdata as T
+import derive, finds, nhdline, scoring, spread, stocked, troutspecies, waternames, troutdata as T
 from config import CRS
 
 # ---- 11_context.py: which pieces have such a survey and no trout on record (none_alone, none_state) ----
-names = {"norm", "cut_lines", "alike", "record_hits", "trout_attrs", "whole_area", "kept_finds", "state_of", "GENERIC", "SEEN", "DOC_NONE", "DNA_NONE", "NOT_EXACT"}
+names = {"norm", "cut_lines", "alike", "record_hits", "stock_hits", "STOCKED_KIND", "trout_attrs", "whole_area", "kept_finds", "state_of", "GENERIC", "SEEN", "DOC_NONE", "DNA_NONE", "NOT_EXACT"}
 body = [n for n in ast.parse(open(f"{R}/11_context.py").read()).body if getattr(n, "name", None) in names or isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) in names]
-ns = dict(pd=pd, np=np, re=re, os=os, gpd=gpd, difflib=difflib, functools=functools, troutspecies=troutspecies, nhdline=nhdline, finds=finds, troutdata=T, spread=spread, derive=derive, CRS=CRS,
+ns = dict(stocked=stocked, same_water=waternames.same_water, pd=pd, np=np, re=re, os=os, gpd=gpd, difflib=difflib, functools=functools, troutspecies=troutspecies, nhdline=nhdline, finds=finds, troutdata=T, spread=spread, derive=derive, CRS=CRS,
           side_stream=waternames.side_stream, long_name=waternames.long_name, short_name=waternames.short_name, CA=False, MAP_OUT="/nowhere", trout_ev=None, dna_ev=pd.DataFrame(), fish_ev=None)
 exec(compile(ast.Module(body, []), "11_context", "exec"), ns)
 # (two square states, for the outlines the census file gives)
@@ -43,6 +43,9 @@ for kind in ("CT DEEP survey", "CT DEEP stocking", "iNaturalist", "USFS eDNAtlas
     for year in (1996, 2020):
         got = alone(none, rec("Mill Brook", 520, 5, year, kind=kind))[0]
         assert got == {}, (kind, year, got)
+# a creek stocked on another stretch: its record's line marks c alone, the creek has trout on record for a and b too (2026-12-29)
+fed = {**rec("Mill Brook", 2500, 0, 2020, kind="CT DEEP stocking"), "extent": LineString([at(2100), at(2900)]), "somewhere": False}
+assert alone(none, fed)[0] == {}, alone(none, fed)
 # a find a later survey answered: on record within a mile of it, though no card names it there
 far = alone(rec("Mill Brook", 3900, 5, 2008), rec("Mill Brook", 500, 5, 2012, trout=False))[0]
 assert "a" in far and "c" not in far and "b" not in far, far                                 # (b ends 1.18 mi off; c, d within the mile or with the find)
@@ -82,6 +85,7 @@ assert score(none_alone=2012.0, none_state="CT", river_km2=500.0, side_of="Big R
 for c in ("trout_found", "trout_stocked", "trout_survey", "brook_found"):                      # a trout record of any year
     for y in (1995.0, 2024.0):
         assert same(none_alone=2012.0, none_state="CT", **{c: y}), (c, y)
+assert same(none_alone=2012.0, none_state="CT", stock_prog="CT") and same(none_alone=2012.0, none_state="CT", stock_until=2019.0)       # stocked by the state, now or once
 assert score(trout_found=2024.0).trout_factor == 1.2 and score(trout_water="Class A").trout_factor == 1.2             # the bonus as it was
 both = score(trout_water="Class A", none_alone=2012.0, none_state="CT")
 assert both.trout_factor == 1.2 and both.none_factor == .7
