@@ -509,6 +509,13 @@ SOURCES = [
       "kept flowing), beside the Corps' and CDEC's.",
       "all", "Public domain (a U.S. federal agency's work); Reclamation asks that provisional data be read as such.",
       None, "U.S. Bureau of Reclamation, RISE", hosts=("data.usbr.gov",)),
+    S("usbr_hydromet", "flow", "Hydromet daily data", "U.S. Bureau of Reclamation, Columbia-Pacific Northwest Region",
+      "https://www.usbr.gov/pn/hydromet/",
+      "Daily release, inflow, storage and canal diversion at Reclamation's reservoirs and stations in the Snake basin "
+      "and the Oregon Cascades.",
+      "Stored with the flow data; no score or map layer uses it.",
+      ["st:WY", "st:ID", "st:OR"], "Public domain (a U.S. federal agency's work); the data are provisional.", None,
+      "U.S. Bureau of Reclamation, Hydromet", hosts=("www.usbr.gov",)),
     S("noaa_nwps", "flow", "National Water Prediction Service API (NWPS)", "NOAA National Weather Service",
       "https://api.water.noaa.gov/nwps/v1/docs/",
       "The river gauges the Weather Service reads and forecasts for, with their latest stage and flow.",

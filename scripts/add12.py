@@ -603,7 +603,7 @@ def cdec_sensors(area4326):
 
 def hydromet_stations(area4326):
     """IDWR's list of Reclamation's Hydromet stations inside the area (code, name), kept as hydromet_stations.csv.gz.
-    The list only: the readings are on usbr.gov/pn-bin, which its robots.txt closes."""
+    The list only: hydromet.py reads the readings of the series RISE lacks."""
     if "ID" not in AREA_STATES:
         return
     bbox = area4326.bounds
