@@ -788,6 +788,7 @@ if trout_ev is not None:
     # iNaturalist can't tell a wild brook trout from a stocked one
     trout_ev["wild_brook"] = (trout_ev["wild_brook"] if "wild_brook" in trout_ev else pd.Series(False, index=trout_ev.index)
                               ).fillna(False).astype(bool)
+    trout_ev = troutdata.same_survey_brook(trout_ev)
     if "comid" not in trout_ev:        # the NHDPlus line a record stands for, where that is all its source says (nhdline.py)
         trout_ev["comid"] = np.nan
     trout_ev = trout_ev[["kind", "water", "year", "trout", "lake", "label", "url", "air_aug", "wild_brook", "comid", "geometry"]]
@@ -909,6 +910,24 @@ PATCH_RIVER_KM2 = 25.9  # ... asked only of streams this big (10 sq mi) or bigge
                         # five of the 327 survey sites that found wild brook trout (CT DEEP, TWRA, NCWRC, GA DNR) lie on
                         # streams of 10 sq mi or less (80th percentile 8.3, 85th 14.0); every "brook trout only" river of
                         # 50 sq mi or more is far above it
+ALONG_M = 150           # of a creek a line that names no stream must lie along: more than the width of one crossing it
+
+
+def runs_along(t, gdf, key, buf, waters):
+    """t (attrs' designated waters per reach) without the lines that name no stream (troutdata._waters' along) on a reach they only
+    touch: together they lie along OWN_SHARE of the reach's own line, and along ALONG_M of its creek. BLM's cutthroat trout line on
+    one creek had made the creeks it meets trout water (23 of the 38 pieces those lines raised in the Cascades, 2026-12-29)."""
+    on = waters["along"].reindex(t.index_right).fillna(False).astype(bool).to_numpy() if "along" in waters else np.zeros(len(t), bool)
+    if not on.any():
+        return t
+    g = gdf.set_index(key)
+    run = {k: g.geometry[k].intersection(waters.geometry.loc[j.unique()].buffer(buf).union_all()).length for k, j in t[on].groupby(key).index_right}
+    name = {k: v if isinstance(v, str) else k for k, v in (g["name"] if "name" in g else pd.Series(index=g.index, dtype=object)).items()}
+    creek = pd.Series(run).groupby([name[k] for k in run]).sum()
+    own = {k for k, m in run.items() if m >= OWN_SHARE * g.geometry[k].length - 1e-9 and creek[name[k]] >= ALONG_M}
+    return t[~on | t[key].isin(own).to_numpy()]
+
+
 def patch_own(t, gdf, key, region):
     """t (attrs' designated waters per reach) without the patch and catchment designations (broad: an area, not a
     mapped stream line) a reach only passes through. A patch's designation speaks for its own streams: a reach reads it
@@ -1098,6 +1117,8 @@ def trout_attrs(s, ev_=None):
         eye = record_hits(s, dna_ev[dna_ev.species.eq("trout") & dna_ev.how.ne("DNA test")])
         since = since if eye is None else pd.concat([since, eye.groupby("sid").year.max()]).groupby(level=0).max()
     doubt = dna & (past | (h.sid.map(since) >= h.year))
+    if ev_ is trout_ev and dna.any():
+        doubt |= finds.adrift(s, h, ev_, dna, dict(zip(s.sid, whole_area(s))))
     h = h[~past | dna]
     pos, neg = h[h.trout], h[none[h.index]]
     # the wild score's trout found: wild evidence only (a survey, a sighting), not a stocking list (the user,
@@ -1105,7 +1126,8 @@ def trout_attrs(s, ev_=None):
     # score, which takes stocked water for trout water no more). Stocking stays in trout_ev, spp_found and stock_*
     # Nor a catch known by its water and town alone (NOT_EXACT), nor DNA where a survey that catches or counts fish found
     # none on the same water that year or later: both stand on the card (2026-12-29; Piru Creek 2018: rainbow trout DNA in
-    # the water, no fish in the same study's nets: fish 11 -> 87)
+    # the water, no fish in the same study's nets: fish 11 -> 87), nor DNA in a stream over
+    # 20 sq mi (finds.adrift)
     wild_ = pos[~pos.kind.str.contains("stocking", case=False) & pos.kind.ne(NOT_EXACT) & ~doubt[pos.index]]
     out["trout_found"] = out.sid.map(wild_.groupby("sid").year.max())
     out["trout_stocked"] = out.sid.map(pos[pos.kind.str.contains("stocking", case=False)].groupby("sid").year.max())
@@ -1120,6 +1142,11 @@ def trout_attrs(s, ev_=None):
     def summary(g):
         recs = g[g.kind != "iNaturalist"].sort_values("year", ascending=False)
         parts = list(dict.fromkeys(recs.label))[:3]
+        # the find the score takes, where newer lines hide it (the White River's 2018 survey behind two stocking lists and a
+        # catch: raised, and no record named; 2026-12-29)
+        own_ = recs[recs.index.isin(wild_.index)]
+        if len(own_) and own_.year.max() == wild_.year.reindex(g.index).max() and not own_[own_.year.eq(own_.year.max())].label.isin(parts).any():
+            parts.append(own_.label.iat[0])
         if recs.brook.any() and recs[recs.brook].label.iat[0] not in parts:   # the brook trout find scoring.py sizes on
             parts.append(recs[recs.brook].label.iat[0])
         nat_ = g[g.kind == "iNaturalist"]
@@ -1527,6 +1554,8 @@ def attrs(gdf, key, buf, region=None):
                         add_.append(m_.assign(**{key: gdf.at[i_, key], "_line_own": True}).set_axis(pd.Index([i_] * len(m_))))
                 if add_:
                     t = pd.concat([t] + add_)
+    if key == "sid" and len(t):
+        t = runs_along(t, gdf, key, buf, fishw)
     # a patch's or catchment's designation, only on the streams that are its own (patch_own)
     if key == "sid" and region is not None and len(t):
         t = patch_own(t, gdf, key, region)

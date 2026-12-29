@@ -265,6 +265,13 @@ https://claude.ai/artifact/PZVQMWYPYHfrgHwLqEzYyk, updated at every status repor
   for any survey that looked for one species only. The eDNAtlas (USFS) is read from every species' own location layers
   (`troutdata.edna_layers`: the NHDPlusV2 layer and the NHDPlusHR one, the species taken from the service's own layer
   list), one sample once although both services hold it.
+  DNA drifts down from the creeks above, so a find raises a score only in a stream of 20 sq mi or less, tested there
+  (`finds.adrift`, with the nets it was measured against); in a bigger one it is a line on the card.
+- **A few brook trout make no brook trout creek (2026-12-29).** Write every trout's number, not the brook trout's alone: a survey
+  with counts sizes its creek for brook trout only where they are half of the wild trout or more (`troutdata.BROOK_SHARE`, read
+  from the card's line by `brook_share`).
+- **A line that names no stream speaks only for the reach it runs along (2026-12-29).** Give such a layer `along=True` in
+  `_waters` (BLM's fish lines): else its end makes the river it flows into trout water, and the raise names no record of that river's.
 - Owner names: official layers whose terms allow reuse, or that publish owner names openly with no reuse terms stated.
   Never a layer whose terms restrict or forbid it (Cobb, Fulton, Bedford, Berks, Lancaster counties, Philadelphia's
   licence), never a data broker. Private individuals' contact only through links to county records.

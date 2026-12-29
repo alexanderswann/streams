@@ -12,6 +12,7 @@ from shapely.geometry import Point
 
 FAR_M = 12000       # along the creek: more than any record goes (5 km in a straight line)
 SAME_M = 50         # two records this near each other on one piece were taken at one place
+DNA_KM2 = 51.8      # 20 sq mi: DNA alone raises no bigger stream (adrift)
 BY_LINE = 1.15      # where the drawn lines do not meet (a lake between): a survey on the same creek is between where the way
                     # over it is no more than this much longer
 
@@ -102,3 +103,19 @@ def _on_the_way(geom, home, onward, p, sites):
     first = Point(g.coords[0]).distance(onward) <= Point(g.coords[-1]).distance(onward)
     left = lambda q: g.project(q) if first else g.length - g.project(q)
     return any(left(q) < left(p) - SAME_M for q in sites)
+
+
+def adrift(s, h, ev, dna, km2):
+    """Which rows of h (as in answered) are DNA (dna: a mask) that says too little of its stream: DNA drifts down from the creeks
+    above, so in a river it need not mean that trout live there. km2: {sid: its whole drainage}. Measured on the 14 maps
+    (2026-12-29), DNA of a trout beside a survey that caught or counted fish on the same creek within a mile and 5 years: the
+    nets had trout at 17 of 18 tests under 5 sq mi and 12 of 12 at 5 to 20, at the one test between 20 and 50, and at 11 of 16
+    over 50 (Piru Creek, 295 to 372 sq mi). Within 3.1 miles, as far as a find speaks, and 10 years: 44 of 45 under 20, 2 of 2 and
+    25 of 35. So a test counts where nets bear out 9 in 10 and there are enough to say so: taken on 20 sq mi or less, for the pieces
+    of 20 sq mi or less. By summer water temperature: 30 of 31 up to 72 F, Piru Creek's 11 of 16 above it, the same streams again."""
+    out = np.asarray(dna, bool).copy()
+    if out.any():
+        geom, small = dict(zip(s.sid, s.geometry)), {k for k, v in km2.items() if v <= DNA_KM2}
+        at = {e: min(v, key=lambda k: geom[k].distance(ev.geometry[e])) for e, v in h[out].groupby("e").sid.agg(list).items()}
+        out &= ~np.array([k in small and at.get(e) in small for k, e in zip(h.sid, h.e)], bool)
+    return out

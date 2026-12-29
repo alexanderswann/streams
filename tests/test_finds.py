@@ -12,7 +12,7 @@ x0, y0 = T._area_u.representative_point().coords[0]
 def line(*p): return LineString([(x0 + x, y0 + y) for x, y in p])
 def reaches(**k): return gpd.GeoDataFrame(dict(sid=list(k), name=[v[0] for v in k.values()]), geometry=[v[1] for v in k.values()], crs=T.CRS)
 s = reaches(a=("Rock Run", line((0, 0), (1000, 0))), b=("Rock Run", line((1000, 0), (2500, 0))), c=("Rock Run", line((4000, 0), (2500, 0))),
-            t=("Mill Run", line((1000, 0), (1000, 900))), d=("Rock Run", line((4300, 0), (4900, 0))))
+            t=("Mill Run", line((1000, 0), (1000, 900))), d=("Rock Run", line((4300, 0), (4900, 0)))).assign(area_km2=5)
 def rec(x, year, trout=True, kind="PFBC survey", water="Rock Run", label=None, y=0, comid=np.nan, brook=False):
     return dict(kind=kind, water=water, year=year, trout=trout, lake=False, wild_brook=brook, comid=comid, geometry=Point(x0 + x, y0 + y),
                 label=label or f"{kind} {year} at {x}: " + ("brook trout" if trout else "no trout found"))
@@ -48,7 +48,11 @@ def attrs(reach, *r, eye=()):
     if eye:
         e = recs(*eye)
         ns["dna_ev"] = e.assign(species="trout", how="snorkel count", kind=ns["DNA_NONE"], trout=False)
-    return ns["trout_attrs"](reach).set_index("sid")
+    t = ns["trout_attrs"](reach).set_index("sid")
+    # no raise without its record: whatever year of trout found the score takes, the card has a record of that year
+    if "trout_found" in t:
+        assert all(str(int(y)) in e for y, e in zip(t.trout_found, t.trout_ev) if pd.notna(y)), t[["trout_found", "trout_ev"]].to_dict("records")
+    return t
 assert (T.DOC_NONE, T.NOT_EXACT) == tuple(ast.literal_eval(n.value) for v in ("DOC_NONE", "NOT_EXACT") for n in body
                                           if isinstance(n, ast.Assign) and n.targets[0].id == v)
 none = dict(trout=False, kind="PFBC" + T.DOC_NONE)
@@ -65,6 +69,21 @@ t = attrs(s, rec(900, 2018, **dna), rec(950, 2018, **none), rec(100, 2016))     
 assert t.trout_found["a"] == 2016
 t = attrs(s, rec(900, 2018, **dna), eye=[rec(950, 2019, trout=False)])               # a count by eye that saw none is a survey here too
 assert pd.isna(t.trout_found["a"]) and attrs(s, rec(900, 2018), eye=[rec(950, 2019, trout=False)]).trout_found["a"] == 2018
+# DNA drifts down from the creeks above: alone it raises water of 20 sq mi or less, tested there, where nets confirm it (finds.DNA_KM2);
+# in a bigger stream it stands on the card and in the species, and raises nothing, nor does a test taken there raise the creek above
+def by_size(a, b, *r, **k):
+    return attrs(s[:2].assign(area_km2=[a, b]), *r, **k)
+for kind in T.DNA_KINDS:
+    d_ = {**dna, "kind": kind}
+    for a_, b_, x, want in ((30, 51, 900, "ab"), (30, 60, 900, "a"), (30, 60, 1100, ""), (300, 310, 900, "")):
+        t = by_size(a_, b_, rec(x, 2018, **d_))
+        assert "".join(i for i, v in t.trout_found.items() if pd.notna(v)) == want, (kind, a_, b_, x, t.trout_found.to_dict())
+        assert t.trout_ev.str.contains("DNA test for rainbow trout: found, 2018").all() and t.spp_found.eq("rainbow 2018").all()
+assert by_size(300, 310, rec(900, 2018, **dna), rec(950, 2017)).trout_found.eq(2017).all()                  # a survey raises any river, by its own year
+assert by_size(np.nan, 30, rec(900, 2018, **dna)).trout_found.isna().all()                                 # (a drainage we don't know is not a small one)
+# the record the score takes is on the card, whatever else is newer (the White River's 2018 survey was hidden by two stocking lists and a catch)
+t = attrs(s, rec(900, 2018, label="VT Fish & Wildlife fish sample 2018: rainbow trout"), *(rec(900, y, kind="VT stocking", label=f"stocking list {y}") for y in (2026, 2025, 2024)))
+assert t.trout_found["a"] == 2018 and "fish sample 2018" in t.trout_ev["a"] and t.trout_ev["a"].count(" · ") == 3, t.trout_ev["a"]
 # a catch with no exact place
 t = attrs(s, rec(900, 2023, kind=T.NOT_EXACT, label="Brook trout caught 2023, somewhere on this water in Goshen (Vermont's Master Angler program)"))
 assert "trout_found" not in t or t.trout_found.isna().all() and t.trout_survey.isna().all() and t.trout_ev["a"].startswith("Brook trout caught 2023")
