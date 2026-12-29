@@ -485,13 +485,53 @@ def brook_water(s):
 
 def warm_factor(s, wt, tw):
     """The warm-water gate (module docstring): WARM_FACTOR where the estimated summer water temperature wt (C) is
-    WARM_GATE_F or more, except on a tailwater (tw, tailwater()'s names), a reach a survey found trout on in the last 10
+    WARM_GATE_F or more (with watertemp.py's SUMMERS on: mark_water's), except on a tailwater (tw, tailwater()'s names), a reach a survey found trout on in the last 10
     years with no later survey finding none, and wild brook trout water. The estimate as it is, not as the popups round
     it to whole °F: the rule the user chose on its measured effect (bluelining-bands-report.md, option 2)."""
     found, absent = num(s, "trout_survey"), num(s, "trout_absent")
     surveyed = (found >= THIS_YEAR - 10) & (absent.isna() | (found >= absent))
     warm = np.asarray(wt, float) * 9 / 5 + 32 >= WARM_GATE_F                # NaN (no estimate): never
     return np.where(warm & tw.eq("").to_numpy() & ~surveyed.to_numpy() & ~np.asarray(brook_water(s), bool), WARM_FACTOR, 1.0)
+
+
+def mark_water(s, inputs, own, near):
+    """The summer water temperature (C) of each reach that the warm-water mark reads, with watertemp.py's SUMMERS on:
+    for the summers the mark stands for (watertemp.todays(mark=True)), and where that comes to WARM_GATE_F only by
+    readings by hand too few or too old to say so (watertemp._may_mark), without them; and which reaches those are.
+    inputs: watertemp.estimate's; own: measured_on()'s table; near: what the card's estimate was corrected by."""
+    guess = np.asarray(watertemp.estimate(*inputs, mark=True), float)
+    pull = watertemp.own_pull(own, guess, mark=True)
+    here = np.isfinite(pull)                 # (a logger speaks, or readings by hand that may bring it over the mark:)
+    sure = own["mark"].eq(True).to_numpy() | ~own["use"].eq(True).to_numpy()
+    comid, big = s["comid"] if "comid" in s else None, inputs[2]
+    out = guess + np.where(here, pull, near)
+    by_hand = np.zeros(len(s), bool)
+    j = np.flatnonzero(out * 9 / 5 + 32 >= WARM_GATE_F)
+    if len(j):
+        only = watertemp.near_correction(comid.iloc[j], np.asarray(big, float)[j], sure=True) if comid is not None else 0.0
+        out[j] = np.minimum(out[j], guess[j] + np.where((here & sure)[j], pull[j], only))
+        by_hand[j] = out[j] * 9 / 5 + 32 < WARM_GATE_F
+    return out, by_hand
+
+
+def no_mark(s, warm_f, by_hand, tw, brook):
+    """Why a card whose summer water reads WARM_GATE_F or more carries no warm-water mark, in a few words; None where it
+    reads less, on a marked reach, and on a tailwater (its card gives no summer water). s: with water_aug and water_mark."""
+    f = lambda c: np.asarray(c, float) * 9 / 5 + 32
+    out = pd.Series([None] * len(s), index=s.index, dtype=object)
+    todo = (np.round(f(s.water_aug)) >= WARM_GATE_F) & (np.asarray(warm_f) == 1.0) & tw.eq("").to_numpy()
+    found = num(s, "trout_survey")
+    for i in np.flatnonzero(todo):
+        if f(s.water_mark.iat[i]) >= WARM_GATE_F:           # only what warm_factor() spares
+            out.iat[i] = "this is wild brook trout water" if np.asarray(brook, bool)[i] else f"a survey found trout here in {found.iat[i]:.0f}"
+        elif by_hand[i]:
+            out.iat[i] = "it rests on readings by hand too few or too old for one"
+        elif f(s.water_aug.iat[i]) < WARM_GATE_F or watertemp.todays() == watertemp.todays(mark=True):
+            out.iat[i] = f"it is just under {WARM_GATE_F} °F"
+        else:
+            m = np.round(f(s.water_mark.iat[i]))
+            out.iat[i] = (f"in an average summer of 1991–2020 it is {f'about {m:.0f} °F' if m < WARM_GATE_F else f'just under {WARM_GATE_F} °F'}")
+    return out
 
 
 NONE_FOUND = 0.7            # (the user's "yes", 2026-12-29) a survey took every fish and found no trout, and no trout are on record
@@ -892,10 +932,16 @@ def score(s, left_out=None):
     carb = num(s, "carb_in" if "carb_in" in s else "carb_ws") if "carb_ws" in s else None
     # (with what the fit misses at measured sites on the same stream nearby: watertemp.near_correction)
     near = watertemp.near_correction(s["comid"], big) if "comid" in s else 0.0
-    wt = pd.Series(watertemp.estimate(num(s, "air_aug"), s.elev_m, big, lake, carb) + near, index=s.index)
+    own = watertemp.measured_on(s, big) if watertemp.ON else None
+    # (and what the map's fit reads of the ground of the reach's watershed: watertemp.ground; None with SUMMERS off)
+    land = watertemp.ground(s) if watertemp.ON else None
+    if own is not None:                      # (a reach with its own thermometer: what that measured, watertemp.measured_on)
+        pull = watertemp.own_pull(own, np.asarray(watertemp.estimate(num(s, "air_aug"), s.elev_m, big, lake, carb, land), float))
+        near = np.where(np.isfinite(pull), pull, near)
+    wt = pd.Series(watertemp.estimate(num(s, "air_aug"), s.elev_m, big, lake, carb, land) + near, index=s.index)
     # a reach that starts just below a lake is scored on its estimate as a whole (the mean along it), but its first
     # stretch runs warmer: that stretch's own estimate and length, for the maps to say (no part in the score)
-    top = pd.Series(watertemp.estimate(num(s, "air_aug"), s.elev_m, big, lake_top, carb) + near, index=s.index)
+    top = pd.Series(watertemp.estimate(num(s, "air_aug"), s.elev_m, big, lake_top, carb, land) + near, index=s.index)
     outlet = (top - wt >= OUTLET_NOTE_C) & (lake_m >= OUTLET_NOTE_M)
     # no estimate: where the area's fit has no skill, its measured sites' mean stands for every creek (the model the
     # skill test compares with: a cold area stays cold); with no measured sites at all, neutral
@@ -916,7 +962,12 @@ def score(s, left_out=None):
     # two give the same term as before
     burn = np.fmin(burn_factor(num(s, "burn_year"), num(s, "burn_sev")), burn_factor(d_year, d_sev))
     trout, heat, chan, acid = trout_factor(s), heat_factor(s), channel_factor(s), acid_factor(s)
-    warm_f, none_f = warm_factor(s, wt, tw), none_factor(s, big)
+    mark_wt = wt
+    if watertemp.ON:                         # the water the warm-water mark reads, for the summers it stands for
+        inputs = (num(s, "air_aug"), s.elev_m, big, lake, carb, land)
+        mark_wt, by_hand = mark_water(s, inputs, own, near)
+        mark_wt = pd.Series(mark_wt, index=s.index)
+    warm_f, none_f = warm_factor(s, mark_wt, tw), none_factor(s, big)
     s = s.copy()
     s["model_class"] = model_class                 # the borrowed estimate's own class where the rules above lifted it
     changed = rule.ne("") & rule.ne("no estimate") & rule.ne("NHD class")
@@ -928,6 +979,11 @@ def score(s, left_out=None):
         s.loc[by_gauge, "water_class"] = np.where(gw[by_gauge] <= 0.2, "mostly dry", "seasonal")
     s["thermal"] = thermal.round(2)
     s["water_aug"] = wt.round(1)
+    if own is not None:
+        s["water_mark"] = mark_wt.round(2)
+        s["mark_why"] = no_mark(s, warm_f, by_hand, tw, brook)
+        for c_ in own:
+            s["meas_" + c_] = own[c_]
     s["water_outlet"] = top.round(1).where(outlet)
     s["outlet_m"] = pd.Series(lake_m, index=s.index).round().where(outlet)
     s["water_term"] = water.round(2)

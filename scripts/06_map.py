@@ -13,7 +13,7 @@ import statehydro
 from folium.plugins import MeasureControl, MousePosition, Fullscreen
 import matplotlib
 from matplotlib import colors
-from config import REGIONS, MAP_OUT, HOME, SHARED, EPSG, AREA_LABEL, AREA_TITLE, MINOR, LONG_TRAIL, LONG_TRAILS, LONG_TRAIL_NAME, AREA, AREAS, has, CRS, ROOT
+from config import REGIONS, MAP_OUT, HOME, SHARED, EPSG, AREA_LABEL, AREA_TITLE, MINOR, LONG_TRAIL, LONG_TRAILS, LONG_TRAIL_NAME, AREA, AREAS, has, CRS, ROOT, WATER_SUMMERS
 from units import ft, mi, sqmi, degf, degf_diff, imperial_text, FT_PER_M   # what the maps show is imperial (units.py)
 # Layer names and credits that depend on the area's data sources (config.py); both maps read them (window.LBL, D.lbl)
 CA = has("cdfw_trout")
@@ -40,7 +40,9 @@ LBL = dict(
             + ("CDFW · " if CA else "") + "iNaturalist · "
             + ("CAL FIRE · " if has("cal_fire") else "NIFC fire history · ") + "NIFC WFIGS · USGS gauges &amp; debris-flow hazard · USACE CWMS · NOAA NWPS · "
             + ("CDEC · " if has("cdec") else "") + ("TNC Natural Flows" if has("tnc_flows") else "NHDPlus V2 (EROM)")
-            + " · PRISM Group, Oregon State University · known falls: OSM, USGS GNIS, Wikidata and the guides named in each")
+            + " · PRISM Group, Oregon State University"
+            + (" · NOAA Regional Climate Centers (ACIS) · EPA StreamCat" if WATER_SUMMERS != "off" else "")
+            + " · known falls: OSM, USGS GNIS, Wikidata and the guides named in each")
 from scoring import attach, score, written_over, SIDE_NHD, SIDE_BELOW, THIS_YEAR
 import crossbox
 import areaclip      # an area that stops at a state line (config clip_state) shows nothing past it
@@ -1113,9 +1115,33 @@ def sev_label(v, src=None):
 # how this area's water-temperature estimate is made (watertemp.py), for the popups
 import watertemp
 _wt = watertemp.fit_record() or {}
-WT_HOW = ("estimated from " + " and ".join({"air": "air temperature", "elev_km": "elevation", "log_area": "stream size",
-                                           "lake": "how close a lake lies upstream"}[t]
-                                           for t in _wt.get("terms", [])) + f", ± {degf_diff(_wt.get('rmse_loo', 3))}") if _wt.get("ok") else ""
+WT_FROM = " and ".join(watertemp.TERM_WORDS[t] for t in _wt.get("terms", []))
+WT_HOW = (f"estimated from {WT_FROM}" + f", ± {degf_diff(_wt.get('rmse_loo', 3))}") if _wt.get("ok") else ""
+# with watertemp.py's SUMMERS on: which summers the figure is for, how far off the estimate is where no thermometer
+# stands (its mean miss with whole creeks left out), and on a thermometer's own reach who measured, when and how often
+WT_FOR = ""
+if watertemp.ON and _wt.get("ok"):
+    _ws = _wt["summers"]
+    WT_FOR = ("the summers of {}–{}".format(*_ws["recent_years"]) if watertemp.todays() else "an average summer of 1991–2020")
+    WT_HOW = (f"estimated for {WT_FOR} from {WT_FROM}"
+              + f"; {'a rough figure on this map, ' if _ws['hidden_f'][0] > 3 else ''}off by {degf_diff(_ws['hidden_f'][0] / 1.8, 1)} on average "
+              + "where no thermometer stands")
+
+
+def wt_how(r):
+    """How this reach's summer water temperature is known (r: its row): measured, or estimated."""
+    if not watertemp.ON or pd.isna(getattr(r, "meas_c", None)):
+        return WT_HOW
+    n, y = int(r.meas_n), int(r.meas_summers)
+    when = f"{y} summers, {int(r.meas_y0)}–{int(r.meas_y1)}" if y > 1 else f"summer {int(r.meas_y0)}"
+    what = f"{n:,} {'day' if r.meas_logger else 'reading'}{'s' if n > 1 else ''}, {when}, {r.meas_by}"
+    if r.meas_use:
+        return f"measured here: {what}; put on {WT_FOR}"
+    if pd.notna(r.meas_logger_rel):          # (a logger on the same river speaks for a stretch read by hand)
+        return f"by a logger {mi(r.meas_logger_km)} away on the same river, {r.meas_logger_by}; put on {WT_FOR}; by hand here: about {degf(r.meas_c)} from {what}"
+    return f"{WT_HOW}; measured here: about {degf(r.meas_c)} from {what}{'' if r.meas_logger else ', too little to go by alone'}"
+
+
 CARB_C = watertemp.carb_credit()      # the limestone credit (C at a whole limestone watershed), 0 where the map has none
 # the hottest creek with a trout record (11_context.py), for the heat gate's popup line
 tev = ctx("trout_evidence")
@@ -1123,11 +1149,11 @@ HOT = (tev[tev.trout.astype(bool) & ~tev.lake.astype(bool)].air_aug.max()
        if tev is not None and "air_aug" in tev else np.nan)
 
 
-def warm_line(w, k):
+def warm_line(w, k, how=None):
     """The warm-water gate (scoring.warm_factor), for the popup's Heat row."""
     if not (pd.notna(k) and k < 1):
         return ""
-    return (f"warm water: summer water about {degf(w)} ({WT_HOW}), and no tailwater, trout survey or wild brook trout "
+    return (f"warm water: summer water about {degf(w)} ({how or WT_HOW}), and no tailwater, trout survey or wild brook trout "
             f"water here · fish score × {k:g}")
 
 
@@ -1616,6 +1642,7 @@ print(f"stream popups' profile links: {int(_nm.sum()) - no_prof.notna().sum():,}
 un_prof = pd.Series(_pu, index=s_show.index, dtype=object)
 print(f"unnamed creeks' profiles: {len(PROFILES.unnamed):,}; reaches no source names linking one: {un_prof.notna().sum():,} "
       f"of {int((~_nm).sum()):,}")
+wt_how_all = [wt_how(r) for r in s_show.itertuples()]
 props = pd.DataFrame({
     "n": [f"{n_} (side channel)" if (sd_ or lk_) and isinstance(n_, str) else n_ if isinstance(n_, str) else None
           for n_, sd_, lk_ in zip(s_show["name"].values, _side, _lk)],
@@ -1638,20 +1665,22 @@ props = pd.DataFrame({
                 f"tree canopy {cv:.0f}%" if pd.notna(cv) else "",
                 f"slope faces {'north' if n > 0.04 else 'south' if n < -0.04 else 'east/west or mixed'}" if pd.notna(n) else "",
                 f"August air averages {degf(a)}" if pd.notna(a) else "",
-                f"summer water about {degf(w)} ({WT_HOW})"
+                f"summer water about {degf(w)} ({how})"
                 + (f"; {degf_diff(-CARB_C * cw)} cooler for the limestone in its watershed"   # watertemp.py's credit
                    if CARB_C and pd.notna(cw) and cw >= DRAINS_MIN and -CARB_C * cw >= 0.3 else "")
                 + (f"; about {degf(wo)} over its first {ft(round(om * FT_PER_M / 50) * 50 / FT_PER_M)}, just below a lake"
                    if pd.notna(wo) and pd.notna(om) else "")      # scoring.py's water_outlet: the reach is scored as a whole
+                + (f"; no warm-water mark: {why}" if isinstance(why, str) else "")                  # (scoring.no_mark)
                 if pd.notna(w) and not isinstance(tw, str) else "",
                 f"tailwater below {tw}: the dam releases cold water from the bottom of the reservoir" if isinstance(tw, str) else "")
                        if x)
-            for h, p, n, cv, a, w, tw, wo, om, cw in zip(s_show.sun_hours, s_show.shade_pct, s_show.northness, pd.to_numeric(s_show.canopy_pct),
+            for h, p, n, cv, a, w, tw, wo, om, cw, how, why in zip(s_show.sun_hours, s_show.shade_pct, s_show.northness, pd.to_numeric(s_show.canopy_pct),
                                                      pd.to_numeric(s_show.air_aug), pd.to_numeric(s_show.water_aug), s_show.tailwater,
                                                      pd.to_numeric(s_show.water_outlet), pd.to_numeric(s_show.outlet_m),
-                                                     pd.to_numeric(s_show.carb_in))],
-    "ht": [" · ".join(x for x in (heat_line(a, f), warm_line(w, k)) if x)
-           for a, f, w, k in zip(pd.to_numeric(s_show.air_aug), s_show.heat_factor, pd.to_numeric(s_show.water_aug),
+                                                     pd.to_numeric(s_show.carb_in), wt_how_all,
+                                                     s_show["mark_why"] if "mark_why" in s_show else [None] * len(s_show))],
+    "ht": [" · ".join(x for x in (heat_line(a, f), warm_line(w, k, how)) if x)
+           for how, a, f, w, k in zip(wt_how_all, pd.to_numeric(s_show.air_aug), s_show.heat_factor, pd.to_numeric(s_show.water_aug),
                                  s_show["warm_factor"] if "warm_factor" in s_show else [1.0] * len(s_show))],
     "burn": [" · ".join(x for x in (
                  f"{f} fire {y:.0f}" + (f" ({sev_label(sv, ss)})" if pd.notna(sv) else "") if pd.notna(y) else "",
@@ -1724,6 +1753,7 @@ print(f"reaches with a fish barrier downstream: {props.bd.notna().sum():,}")
 # its time zone (cz), and the area's tables in LBL["cal"]; map_calendar.js works it out in the popups
 import troutcal
 props["cz"], _cal = troutcal.page_props(s_show.sid.values, done, MAP_OUT)
+troutcal.same_summers(_cal, WATER_SUMMERS)
 if _cal:
     LBL["cal"] = _cal
 print(f"trout calendar: {props.cz.notna().sum():,} of {len(props):,} drawn reaches"

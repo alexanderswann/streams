@@ -144,6 +144,19 @@ def polygons(bounds, crs=CRS):
     return geomaps.apply(g, bounds, crs, tuple(WORKED_OUT.get("states", ())) + tuple(WORKED_OUT.get("edge_states", ())))
 
 
+def young_lava(bounds, crs=CRS):
+    """polygons() for carbonate_share(rock=...), counting young lava in place of limestone: SGMC's volcanic rocks no older than
+    the Pliocene and as young as the Quaternary (the High Cascades, Lassen, Yellowstone). Snow and rain sink into it and come
+    out of a few big springs at the ground's temperature, all summer (watertemp.py, with SUMMERS on)."""
+    bb = gpd.GeoSeries([shapely.box(*bounds).segmentize(2000)], crs=crs).to_crs(ALBERS).total_bounds
+    g = pyogrio.read_dataframe(ensure(), layer="SGMC_Geology", bbox=tuple(bb), columns=["AGE_MIN", "AGE_MAX", "GENERALIZED_LITH"])
+    young = g.GENERALIZED_LITH.fillna("").str.startswith("Igneous, volcanic") & g.AGE_MIN.fillna("").str.contains("Quaternary") \
+        & g.AGE_MAX.fillna("").str.contains("Quaternary|Pliocene")
+    g["cls"], g["rocks"] = np.where(young, "carb", "xtl"), ""
+    g["geometry"] = g.geometry.make_valid()
+    return g.to_crs(crs)
+
+
 # ---- the carbonate share of a watershed ----
 CODES = (64, 128, 1, 2, 4, 8, 16, 32)                  # flowdir.tif's D8 codes (03b_stitch.py: N NE E SE S SW W NW)
 _DR, _DC = np.zeros(256, np.int64), np.zeros(256, np.int64)
@@ -308,7 +321,7 @@ def unit_share(unit, km2, above, areas):
     return None
 
 
-def outside_rock():
+def outside_rock(rock=None):
     """{region: [(row, col, km2, share)]}: the water that comes in from outside the map or over a dam (crossbox.py's
     inflows.json: the cell and the km2) whose rock is known, and the share of it on carbonate: the watershed units
     (WBDHU12) above the cell, on the geologic maps bedrock.polygons() reads. A water whose units don't add up to it
@@ -341,7 +354,7 @@ def outside_rock():
     t = rasterio.transform.from_origin(w, n, UNIT_CELL, UNIT_CELL)
     shape = int((n - s) / UNIT_CELL) + 2, int((e - w) / UNIT_CELL) + 2
     ids = rasterio.features.rasterize(((g, j) for j, g in enumerate(hu.geometry, 1)), out_shape=shape, transform=t, dtype="int32")
-    wt = _weights(polygons((w, s, e, n)), shape, t)
+    wt = _weights((rock or polygons)((w, s, e, n)), shape, t)
     inside = rasterio.features.rasterize([(shapely.box(*v["bbox"]), 1) for v in REGIONS.values()], out_shape=shape,
                                          transform=t, dtype="uint8") == 1
     c2 = UNIT_CELL ** 2 / 1e6
@@ -375,7 +388,7 @@ def _weights(geo, shape, transform):
 Share = collections.namedtuple("Share", "share carb_km2 km2 known inside")
 
 
-def carbonate_share(points, snap=None, km2_full=None):
+def carbonate_share(points, snap=None, km2_full=None, rock=None):
     """points: {region: array (n, 2) of x, y in the area's CRS}. Returns {region: Share} per point. share: the share of the
     point's whole drainage on carbonate (module docstring), NaN where less than SEEN_MIN of its rock is known and the
     known part alone doesn't reach DRAINS_MIN; carb_km2, km2: the area on carbonate and the drainage; known: the share of
@@ -385,11 +398,11 @@ def carbonate_share(points, snap=None, km2_full=None):
     from outside the map whose rock is known (outside_rock), or km2_full ({region: array}: 05c_drainages.py's
     area_full_km2, a site's NHDPlus drainage) where that is larger. snap: a site's point stands beside its channel: the cell of its own drainage near it
     (_place), else the one of most flow within this many cells (None: the point's own cell, as 05c_drainages.py reads a
-    reach's own point)."""
+    reach's own point). rock: another rock's polygons to count (young_lava) in place of the limestone's."""
     regions = list(REGIONS)
-    geo = polygons(_area_bounds())
+    geo = (rock or polygons)(_area_bounds())
     geo = geo[geo.cls.map(lambda k: CLASSES[k][2] > 0)]
-    info, outside = {}, outside_rock()
+    info, outside = {}, outside_rock(rock)
     # 1. each box alone: its own accumulation at its points and at the cells its water leaves it by
     for region in regions:
         with rasterio.open(f"{derived_dir(region)}/flowdir.tif") as src:
