@@ -283,13 +283,14 @@ def _ev(g, kind, water, year, trout, label, lake=None, url=None, brook=False, ex
                             geometry=_mid(g) if not pts_ else g.geometry, crs=CRS)
 
 
-def _waters(g, name, designation, buffer=25, brook=False, along=False):
-    """along: lines that name no stream: they speak for the reaches they run along alone (11_context.py's runs_along)."""
+def _waters(g, name, designation, buffer=25, brook=False, text=None):
+    """text: the row's own words on where its class holds ("... including all named and unnamed tributaries"), which say whether it
+    speaks for the side creeks too (classscope.py)."""
     geom = g.geometry if g.geom_type.isin(["Polygon", "MultiPolygon"]).all() else g.buffer(buffer)
     # broad: an area the record covers as a whole (a catchment, a patch), not a mapped stream line
     return gpd.GeoDataFrame(dict(Name=pd.Series(name, index=g.index).fillna("").astype(str).str.strip(),
-                                 Designation=pd.Series(designation, index=g.index), Designation_Boundary=None,
-                                 broad=bool(g.geom_type.isin(["Polygon", "MultiPolygon"]).all()), along=along,
+                                 Designation=pd.Series(designation, index=g.index), Designation_Boundary=pd.Series(text, index=g.index, dtype=object),
+                                 broad=bool(g.geom_type.isin(["Polygon", "MultiPolygon"]).all()),
                                  wild_brook=pd.Series(brook, index=g.index).astype(bool)),
                             geometry=shapely.make_valid(geom.values), crs=CRS)
 
@@ -2923,14 +2924,22 @@ def _va_deq():
     six = v.CLASS.fillna("").astype(str).str.strip().eq("VI").values
     lab = lambda k: [(k + ("; Exceptional State Water (Tier III)" if t_ else "") + " (VA DEQ)") for t_ in t3]
     _class_waters(v[~six], nm[~six], [x for x, k in zip(lab("Stockable trout water, class V"), six) if not k])
-    return [], [_waters(v[six], nm[six], [x for x, k in zip(lab("Natural trout water, class VI"), six) if k])] if six.any() else []
+    return [], [_waters(v[six], nm[six], [x for x, k in zip(lab("Natural trout water, class VI"), six) if k],
+                        text=v.SECTION_DESCRIPTION[six] if "SECTION_DESCRIPTION" in v else None)] if six.any() else []
 
 
 NC_TR = "https://services2.arcgis.com/kCu40SDxsCGcuUWO/arcgis/rest/services/Classification_Tr/FeatureServer/0"
+NC_CLASSES = ("https://services2.arcgis.com/kCu40SDxsCGcuUWO/arcgis/rest/services/"
+              "NC_WATERS_100K_PLUS_20220804_gdb/FeatureServer/1")
 def _nc_tr():
     """NC DEQ's Trout Waters supplemental classification (Tr: waters for natural trout propagation and the survival of
     stocked trout): designated trout water."""
     t = _try("nc_deq_tr", NC_TR, fields="BIMS_Name,BIMS_Descr")
+    # the schedule's other creeks: a side creek "not listed" there has the class of the one it flows into (data/class_scope.csv), one
+    # listed without Tr does not
+    o = _try("nc_deq_schedule", NC_CLASSES, where="BIMS_CLASS IS NOT NULL AND BIMS_CLASS NOT LIKE '%Tr%'", fields="AU_Name,BIMS_CLASS")
+    if len(o):
+        _listed.append(gpd.GeoDataFrame({"list": "class Tr (NC DEQ)", "Name": o.AU_Name.fillna("").values}, geometry=o.buffer(25).values, crs=CRS))
     return [], [_waters(t, t.BIMS_Name.fillna(""), "Trout waters, class Tr (NC DEQ)")] if len(t) else []
 
 
@@ -3649,6 +3658,8 @@ _notices = []      # the agencies' stocking notices (stock_notices(): kept, read
 # temperature classes): the popup's "Water class" line, read by no score (the user's "Stocked score only": a class for
 # stocked trout is no sign of wild trout)
 _classes = []
+# the creeks a state's schedule of classes lists with another class than the one a list of trout waters gives (list: that one's words)
+_listed = []
 
 
 def _class_waters(g, name, label, buffer=25, note=False, comid=None):
@@ -3670,6 +3681,12 @@ def water_classes():
     if not c:
         return gpd.GeoDataFrame(dict(Name=[], label=[], note=[], comid=[]), geometry=[], crs=CRS)
     return gpd.GeoDataFrame(pd.concat(c, ignore_index=True), crs=CRS)
+
+
+def listed_otherwise():
+    """The creeks a schedule lists with another class (_listed: list, Name, geometry): classscope.otherwise."""
+    _load()
+    return gpd.GeoDataFrame(pd.concat(_listed, ignore_index=True), crs=CRS) if _listed else None
 
 
 def stock_events():
@@ -6871,7 +6888,7 @@ def _blm_or():
         g = g[g.fish.notna()]
         if len(g):
             wa.append(_waters(g, "", g.fish.str[0].str.upper() + g.fish.str[1:] + " water, the fish seen in a field survey (BLM)",
-                              brook=g.fish.eq("brook trout").values, along=True))
+                              brook=g.fish.eq("brook trout").values))
     return [], wa
 
 

@@ -1,0 +1,29 @@
+list,match,side_creeks,words,where,read
+NC DEQ trout waters (Tr),"^Trout waters, class Tr \(NC DEQ\)",yes,Any stream that is not listed in a river basin classification schedule carries the same classification as that assigned to the stream segment to which it is tributary,"15A NCAC 02B .0301(f)(1), https://www.law.cornell.edu/regulations/north-carolina/15A-N-C-Admin-Code-02B-0301",2026-12-29
+PFBC natural reproduction,^Wild trout stream: natural reproduction \(PFBC\),yes,"Tributaries to wild trout streams are classified as wild trout streams for their function as habitat for segments of wild trout populations, including nurseries and refuges, and in sustaining water quality necessary for wild trout.","58 Pa. Code 57.11(b)(4), https://www.pacodeandbulletin.gov/Display/pacode?file=/secure/pacode/data/058/chapter57/s57.11.html",2026-12-29
+PFBC Class A wild trout,^Class A wild trout stream,no,(names sections; 57.8a says nothing of tributaries),"58 Pa. Code 57.8a, https://www.pacodeandbulletin.gov/Display/pacode?file=/secure/pacode/data/058/chapter57/s57.8a.html",2026-12-29
+"NCWRC catch and release, artificial flies and lures",^Catch and Release/Artificial Flies and Lures Only.*\(NCWRC\),yes,Waters with this designation include tributaries unless otherwise noted.,"15A NCAC 10C .0205(b)(2), https://www.law.cornell.edu/regulations/north-carolina/15A-N-C-Admin-Code-10C-0205",2026-12-29
+NCWRC other mountain trout waters,^(?:Delayed Harvest|Hatchery Supported|Special Regulation|Wild) ?.*\(NCWRC\),no,Waters with this designation do not include tributaries unless otherwise noted.,"15A NCAC 10C .0205(b)(3)-(6), https://www.law.cornell.edu/regulations/north-carolina/15A-N-C-Admin-Code-10C-0205",2026-12-29
+NJDEP trout production and maintenance waters,\(NJDEP class\),yes,"Unnamed or unlisted freshwater streams that flow into streams classified as FW2-TP, FW2-TM, or FW2-NT take the classification of the classified stream they enter","N.J.A.C. 7:9B-1.15(b)5, https://www.law.cornell.edu/regulations/new-jersey/N-J-A-C-7-9B-1-15",2026-12-29
+VA DEQ natural trout waters,"^Natural trout water, class VI.*\(VA DEQ\)",no,"(each row's own words are read: ""upstream including all named and unnamed tributaries"")","9VAC25-260-390 to 540, the layer's SECTION_DESCRIPTION",2026-12-29
+CDFW wild and heritage trout waters,^(?:Wild|Heritage) Trout Water\b,no,"(each row's own words are read: ""including tributaries"", ""excluding tributaries"", ""watershed"")",the layer's Designation_Boundary,2026-12-29
+GA EPD primary trout streams,^Primary trout stream,no,"(the rule lists watersheds, ""all streams""; the layer draws each NHD stream of them)","Ga. Comp. R. & Regs. 391-3-6-.03(15), https://www.law.cornell.edu/regulations/georgia/Ga-Comp-R-Regs-R-391-3-6-.03",2026-12-29
+GA DNR designated trout streams,^Georgia designated trout stream,no,(the layer draws each stream),the layer,2026-12-29
+PA DEP Chapter 93 uses,^(?:Designated|Existing) use .*\(PA DEP,no,"(lists a stream's ""Basin"" or ""Main Stem""; the layer draws each stream of a basin, the unnamed ones too)","25 Pa. Code 93.9, https://www.pacodeandbulletin.gov/Display/pacode?file=/secure/pacode/data/025/chapter93/s93.9.html",2026-12-29
+PFBC special regulations,\(PFBC\)$,no,(names sections),the layer,2026-12-29
+WVDEP trout waters (B2),"^Trout water, designated use B2 \(WVDEP\)",no,"(names each stream and its length: ""trout-entire"", ""rm 3.6 to hw"")","47CSR2 Appendix A, the layer's trout_e_p",2026-12-29
+WVDNR trout distribution and regulations,\(WVDNR(?:\)|'),no,(the layers draw each stream),the layers,2026-12-29
+VA DWR wild trout streams,"^Wild trout (?:stream, class|water, not stocked).*\(VA DWR\)",no,(the layer draws each stream),the layer,2026-12-29
+GRSM fish distribution,\(GRSM fish distribution,no,(the layer draws each stream),the layer,2026-12-29
+WGFD stream classes and trout streams,\(WGFD\),no,(the layers draw each stream),the layers,2026-12-29
+IDFG and range-wide cutthroat trout,^Yellowstone cutthroat trout (?:water|population),no,(the layers draw each stream),the layers,2026-12-29
+ODFW fish habitat distribution,ODFW Fish Habitat Distribution\),no,(the layer draws each stream),the layer,2026-12-29
+WDFW fish distribution (SWIFD),\(WDFW SWIFD\),no,(the layer draws each stream),the layer,2026-12-29
+WDFW trout rules,"^Trout water, .*\(WDFW\)",no,"(the layer draws the side creeks a rule covers: ""Lewis River, East Fork"" on Rock and Cedar Creek)",the layer,2026-12-29
+BLM field surveys,\(BLM\),no,(the layer draws where the fish were seen),the layer,2026-12-29
+CT DEEP trout management areas,\(CT DEEP\),no,(names stretches),the layer,2026-12-29
+MassWildlife coldwater streams,\(MassWildlife,no,(the layer draws each stream),the layer,2026-12-29
+Maryland,\((?:MDE|MD DNR)\),no,(the layers draw each stream),the layers,2026-12-29
+Delaware designated trout streams,\(DNREC\),no,(names stretches),the layer,2026-12-29
+NJ Fish & Wildlife regulation classes,\(NJ Fish & Wildlife\),no,(names stretches),the layer,2026-12-29
+EBCI enterprise waters,\(EBCI\),no,(the layer draws each stream),the layer,2026-12-29
