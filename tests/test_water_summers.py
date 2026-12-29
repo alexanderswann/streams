@@ -95,7 +95,7 @@ def sites(wet_c, weather, tilt=False, sd=0.6):
     la, wet = rng.uniform(0, 3, N), rng.normal(6.5, 0.7, N)
     true = 14 + 2 * la + wet_c * (wet - 6.5) + rng.normal(0, sd, N)
     t = pd.DataFrame(dict(wn=true, w=true + weather * (la - 1.5 if tilt else 1), n=30, name=[f"s{i}" for i in range(N)], lat=41.6 + 0.3 * rng.random(N), lon=-72.4 + 0.4 * rng.random(N),
-                          source="usgs", air=20.0, elev=100.0, da_km2=10 ** la, lake=0.0, carb=0.0, sigma_w2=0.5, sigma_n2=0.5, area="ne_ct",
+                          source="usgs", air=20.0, elev=100.0, da_km2=10 ** la, lake=0.0, carb=0.0, sigma_w2=0.5, sigma_n2=0.5, area="ne_ct", in_lake=False,
                           comid=np.arange(N) + 1.0, wet=wet, yrs="2012:30:15"), index=[f"k{i}" for i in range(N)])
     return t
 
@@ -103,10 +103,11 @@ def sites(wet_c, weather, tilt=False, sd=0.6):
 wt.hidden_groups = lambda d_: (np.arange(len(d_)) % 40, np.arange(len(d_)) % 17)
 hot = sites(0.0, 1.0, tilt=True)                           # the big rivers happened to be read on hot days
 parts, log = wt._choose(hot, hot)
-assert parts == dict(own_air=True, level=False, more=False, wet=False), (parts, log)
+took = lambda p_: {k for k, v_ in p_.items() if v_}
+assert took(parts) == {"own_air"}, (parts, log)
 flat = sites(1.5, 0.0)
 parts, log = wt._choose(flat, flat)
-assert parts == dict(own_air=False, level=False, more=False, wet=True) and [r_[0] for r_ in log] == list(wt.PARTS)
+assert took(parts) == {"wet"} and [r_[0] for r_ in log] == list(wt.PARTS)
 extra = sites(0.0, 0.0)                                    # 12 sites on creeks of one size, which can't show what size does,
 la = np.log10(extra.da_km2)                                # and three far bigger ones, which only the new readings explain
 few_ = pd.concat([extra[la.between(0.4, 0.8)].iloc[:12], extra[la > 2.7].iloc[:3]])
@@ -114,6 +115,23 @@ few_ = few_.assign(sigma_w2=0.5)
 some = extra.copy()
 parts, log = wt._choose(few_, some)
 assert parts["more"] and not parts["own_air"], log
+
+# sites in a lake: lake buoys filed as streams, on small drainages, read warm. Left out where creeks gain, never judged
+import shapely
+from config import CRS
+buoys = sites(0.0, 0.0, sd=1.0)
+small = np.argsort(buoys.da_km2.to_numpy())[:50]
+for c in ("w", "wn"):
+    buoys.iloc[small, buoys.columns.get_loc(c)] += 4.0
+at_ = gpd.GeoSeries(gpd.points_from_xy(buoys.lon, buoys.lat), crs=4326).to_crs(CRS).values
+wt._lakes = np.array([at_[i].buffer(40) for i in small], dtype=object)
+inside = wt._in_lake(buoys)
+assert set(np.flatnonzero(inside)) >= set(small) and inside.sum() < 70
+wt._lakes = np.array([at_[small[0]].buffer(5)], dtype=object)
+assert not wt._in_lake(buoys).any()                          # on the shore: a creek's mouth or outlet, kept
+buoys["in_lake"] = inside
+parts, log = wt._choose(buoys, buoys)
+assert parts["lakes_out"] and not set(wt._with_parts(buoys, parts).index) & set(buoys.index[inside]), log
 
 # the level, one fit file for both summers, the shift, the switch
 wt._near_test = lambda *a_, **k_: {}

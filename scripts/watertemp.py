@@ -86,10 +86,12 @@ water is cold enough already that hardly a score moves); not to Lexington (-0.8 
 its farm valleys run warmer), north Georgia (+0.3 C), LA or NE Connecticut (no limestone sites).
 Which summers the map means (2026-12-29; the switch SUMMERS, "off" until the owner decides). Off, everything is as above:
 the fit stands for the summers its readings happen to come from. On, it stands for a normal summer of 1991-2020 ("normal")
-or one of the last ten ("recent"), and six parts are tried, each used on a map only where thermometers it never saw gain
-1 % or more by it (_choose, _near_test, _own_test: the same test on every map; the first four with whole creeks left out
-and with 25-mile squares left out, and both must gain; near_air at sites with another one near, on_site at sites with
+or one of the last ten ("recent"), and seven parts are tried, each used on a map only where thermometers it never saw
+gain 1 % or more by it (_choose, _near_test, _own_test: the same test on every map; the first five with whole creeks left
+out and with 25-mile squares left out, and both must gain; near_air at sites with another one near, on_site at sites with
 other summers).
+  lakes_out the fit leaves out the sites that stand in a lake the map draws (in_lake): agencies file lake buoys and boat
+            ramps as streams (36 of Los Angeles' 291 sites). No test counts them, and none is a reach's own thermometer
   own_air   the fit reads each site's temperature in a normal summer (`wn`), not the readings as they are. A single
             reading is put on a normal summer's middle of the day: less AIR_DAY per C its last three days' air lay above
             the normal, less HOUR_C per hour past MID_HOUR. A logger's summers are put on the normal by how far their
@@ -795,7 +797,8 @@ def hidden(d, group, wn):
     return out
 
 
-PARTS = ("own_air", "level", "more", "wet")
+PARTS = ("lakes_out", "own_air", "level", "more", "wet")
+IN_LAKE_M = 10.0         # a site this far inside a drawn lake's shore stands in the lake
 SITE_COLS = ["w", "n", "name", "lat", "lon", "air", "elev", "da_km2", "lake", "carb", "sigma_w2", "area", "source", "comid"]
 
 
@@ -807,7 +810,7 @@ def _choose(few, all_):
     part seemed to gain 5-16 % on every map tried: nearly all of it was the weather leaving the yardstick, not a better
     map. 2026-12-29.) -> (parts, [[part, F before in creeks, squares, F after in creeks, squares, taken], ...])"""
     rec, used, _ = _fit_sites(few[SITE_COLS])
-    judge = [i for i in used.index if i in all_.index and np.isfinite(used.da_km2[i])]
+    judge = [i for i in used.index if i in all_.index and np.isfinite(used.da_km2[i]) and not few.in_lake[i]]
     truth, wt = few.wn.loc[judge].to_numpy(float), used.wt.loc[judge].to_numpy(float)
     groups = hidden_groups(all_)
     at = {i: k for k, i in enumerate(all_.index)}
@@ -817,7 +820,7 @@ def _choose(few, all_):
         x = _with_parts(d, parts)
         out = []
         for g in groups:
-            p = pd.Series(hidden(x, g[[at[i] for i in d.index]], d.wn if parts["level"] else None), index=d.index).loc[judge].to_numpy(float)
+            p = pd.Series(hidden(x, g[[at[i] for i in x.index]], d.wn if parts["level"] else None), index=x.index).loc[judge].to_numpy(float)
             out.append(float(np.sqrt(np.average((truth - p) ** 2, weights=wt))))
         return out
     parts = dict.fromkeys(PARTS, False)
@@ -835,15 +838,31 @@ def _choose(few, all_):
 
 def _with_parts(d, parts):
     """The sites as a fit with these parts reads them."""
+    if parts["lakes_out"]:
+        d = d[~d.in_lake]
     if parts["own_air"]:
         d = d.assign(w=d.wn, sigma_w2=d.sigma_n2)
     return d[SITE_COLS + (["wet"] if parts["wet"] else [])]
+
+
+def _in_lake(pts):
+    """Does each site stand in a lake the map draws, IN_LAKE_M or more from its shore?"""
+    import shapely
+    lk = _lake_outlines()
+    if lk is None or not len(lk):
+        return np.zeros(len(pts), bool)
+    inner = shapely.buffer(lk, -IN_LAKE_M)
+    at = gpd.GeoSeries(gpd.points_from_xy(pts.lon, pts.lat), crs=4326).to_crs(CRS).values
+    out = np.zeros(len(pts), bool)
+    out[shapely.STRtree(inner).query(at, predicate="within")[0]] = True
+    return out
 
 
 def _sites_on(more):
     """measured_sites() with the fit's inputs, `wet` and the noise of a reading on its own air (sigma_n2) and as read."""
     pts = _inputs(measured_sites(more_sources=more))
     pts["sigma_n2"], pts["sigma_w2"] = SIGMA_W2, SIGMA_RAW2
+    pts["in_lake"] = _in_lake(pts)
     try:
         pts["wet"] = wetness(pts.comid)
         pts["wet"] = pts.wet.fillna(pts.wet.median())
@@ -861,9 +880,10 @@ def _fit_on(write=True):
     if len(few) < MIN_SITES:
         raise SystemExit(f"{AREA}: only {len(few)} measured sites (need {MIN_SITES}); no water-temperature fit written")
     parts, log = _choose(few, all_)
-    d = _with_parts(all_ if parts["more"] else few, parts)
+    read = all_ if parts["more"] else few
+    d = _with_parts(read, parts)
     rec, used, left = _fit_sites(d)
-    base = (all_ if parts["more"] else few).loc[used.index]
+    base = read.loc[used.index]
     above = float(np.average(base.w - base.wn, weights=used.wt))        # what the readings lay above a normal summer ...
     level = _level(rec, used, base.wn) if parts["level"] else 0.0
     offset = 0.0 if parts["own_air"] or parts["level"] else above         # ... and what the fit still does
@@ -881,10 +901,9 @@ def _fit_on(write=True):
         log.append(["near_air", round(a["rmse_loo"][1] * 1.8, 2), round(b["rmse_loo"][1] * 1.8, 2), bool(take)])
         rec["summers"]["near_air"] = bool(take)
         rec.update(_near_test(rec, used, write, norm if take else raw, norm, level))
-    read = all_ if parts["more"] else few
     wn = read.wn if parts["level"] else None
     rec["summers"]["hidden_f"] = _hidden_error(d, read, wn)
-    own = _own_sites(all_, used)      # (a thermometer's own reach reads it whether or not the fit does)
+    own = _own_sites(all_[~all_.in_lake], used)      # (a thermometer's own reach reads it whether or not the fit does)
     half, full, sites = _own_test(d, read, own, wn)
     if sites:
         take = full <= half * (1 - PART_GAIN)
@@ -902,8 +921,8 @@ def _hidden_error(d, read, wn):
     """The typical error at a creek without a thermometer (F), for the cards: whole creeks left out, the fit's guess (no
     neighbours' misses) against what the sites would read in a normal summer (read.wn), all of them, also those the fit
     leaves out as odd: [mean size of the miss, root mean square, sites]."""
-    k = np.isfinite(d.da_km2.to_numpy(float))
-    e = (read.wn.loc[d.index].to_numpy(float) - hidden(d, hidden_groups(read)[0], wn))[k] * 1.8
+    k = np.isfinite(d.da_km2.to_numpy(float)) & ~read.in_lake.loc[d.index].to_numpy(bool)
+    e = (read.wn.loc[d.index].to_numpy(float) - hidden(d, hidden_groups(read.loc[d.index])[0], wn))[k] * 1.8
     return [round(float(np.mean(np.abs(e))), 2), round(float(np.sqrt(np.mean(e ** 2))), 2), int(len(e))]
 
 
@@ -973,14 +992,14 @@ def _own_test(d, read, own, wn):
     counting once; C, mean miss."""
     import summerair, tempsites
     dep, out = summerair.summer(), []
-    guess = pd.Series(hidden(d, hidden_groups(read)[0], wn), index=d.index)
+    guess = pd.Series(hidden(d, hidden_groups(read.loc[d.index])[0], wn), index=d.index)
     noise = float(read.sigma_n2.iloc[0])
     tau2 = float(np.median(own.rel * noise / own.n / (1 - own.rel).clip(lower=1e-6))) if len(own) else 0.1
     for i in d.index:
         logger = read.source[i] not in ("wqp", *tempsites.READINGS)
         y = [(a, n, w - SLOPE[0] * dep[a]) for a, n, w in tempsites.parse_summers(read.yrs[i])
              if a >= tempsites.START_YEAR and a in dep and (n >= OWN_DAYS or not logger)]
-        if len(y) < (2 if logger else 3) or not np.isfinite(guess[i]) or not np.isfinite(d.da_km2[i]):
+        if len(y) < (2 if logger else 3) or read.in_lake[i] or not np.isfinite(guess[i]) or not np.isfinite(d.da_km2[i]):
             continue
         e = []
         for a, n, w in y:
