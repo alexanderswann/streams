@@ -1,0 +1,9 @@
+"""stretches of Lexington whose card says 'We know of no springs here' though a list we hold has a spring beside them: into data/today/lexington_va_springs (column spring_mapped: how many within 100 m of the drawn line, on their own creek's side of it)"""
+import pandas as pd,numpy as np,geopandas as gpd,shapely,gzip,base64,io,sys; sys.path.insert(0,"../rootL/scripts")
+W="../wt9/data/today/lexington_va_springs.csv.gz.b64"; raw=gzip.decompress(base64.b64decode(open(W).read())); d=pd.read_csv(io.BytesIO(raw),low_memory=False); print(d.columns.tolist(),len(d))
+A=pd.read_csv("../sm10/springs_all.csv",low_memory=False); A=A[A["map"].eq("lexington_va")]; print("springs on the map",len(A),A.source.str[:14].value_counts().head(8).to_dict())
+g=gpd.read_file("../rootL/output/lexington_va/streams_drawn.gpkg",columns=["sid"]).to_crs(5070); p=gpd.GeoSeries(gpd.points_from_xy(A.lon,A.lat),crs=4326).to_crs(5070).values
+i,dd=shapely.STRtree(g.geometry.values).query_nearest(p,max_distance=100,return_distance=True,all_matches=False); n=pd.Series(1,index=g.sid.values[i[1]]).groupby(level=0).size(); print("springs within 100 m of a creek",i.shape[1],"stretches",len(n))
+w=d.set_index("sid"); no=w.answer.eq("not_likely")&w.why.fillna("").str.startswith("no limestone"); k=n.index.intersection(w.index[no]); mi=w.mi[k].sum(); print("say 'no springs here'",int(no.sum()),"stretches",round(w.mi[no].sum()),"mi | of them with a listed spring beside them",len(k),round(mi,1),"mi"); lm=w.answer.eq("not_likely")&w.why.fillna("").str.startswith("limestone near"); print("limestone near, unlike",int(lm.sum()),"with one",len(n.index.intersection(w.index[lm])))
+if len(sys.argv)>1:
+    d["spring_mapped"]=n.reindex(d.sid).fillna(0).astype(int).values; b=base64.b64encode(gzip.compress(d.to_csv(index=False).encode(),9,mtime=1)).decode(); open(W,"w").write("\n".join(b[i:i+100] for i in range(0,len(b),100))+"\n"); print("written")
