@@ -80,7 +80,7 @@ def named_reach(e, g):
     """The drawn reach of the water a record names nearest it within spread.NAMED_M (the map's anchor for a survey or
     stocking site off the drawn lines: spread.anchors), or None; never for iNaturalist or a coarse record."""
     import difflib
-    if e.kind.startswith("iNaturalist") or e.kind in spread.NEAR_ONLY or "n" not in g:
+    if e.kind.startswith("iNaturalist") or e.kind in {*spread.NEAR_ONLY, spread.SQUARE} or "n" not in g:
         return None
     w = words(e.water) if isinstance(e.water, str) else ""
     if not w:
@@ -187,6 +187,8 @@ for a in sys.argv[1:] or list(NAMES):
     crs = g.estimate_utm_crs()
     g, ev = g.to_crs(crs), ev.to_crs(crs)
     ev = ev.reset_index(drop=True)
+    sq_ = ev.kind.eq(spread.SQUARE)
+    squares = dict(zip(ev.index[sq_], spread.squares(ev.geometry[sq_]))) if sq_.any() else {}
     lakes = drawn_lakes(a, mdir, crs)
     j, ties = on_reach(ev, g)
     ll = ev.geometry.to_crs(4326)        # (the misses file: where a sample is, the reach it was put on, and how far the nearest drawn reach is)
@@ -219,6 +221,9 @@ for a in sys.argv[1:] or list(NAMES):
                 ks = list(g.sindex.query(e.geometry, predicate="dwithin", distance=COARSE_M))
                 if ks:
                     k, near_ = ks[0], ks
+            elif e.kind == spread.SQUARE:            # (its creek's reaches in its square, or near on the biggest stream there)
+                ks = list(g.sindex.query(squares[i], predicate="intersects"))
+                k, near_ = (ks[0], ks) if ks else (None, ())
             lh, ls = lake_species(e.geometry, lakes)        # (the lake's popup names its species: a lake sample is shown there)
             if k is None and ls:
                 placed += 1

@@ -26,7 +26,7 @@ KIND = {"Alpine Lakes": "alpine lake (Game & Fish class)", "Lowland Lakes": "low
         "Lowland Reservoirs": "lowland reservoir (Game & Fish class)", "Trout Farm Ponds": "trout farm pond",
         "Unsuitable Standing Waters": "standing water Game & Fish rates unsuitable for fish"}
 from lakedata import SALMONIDS as SCI     # the trout family's names, as the popups say them
-import fishspecies, troutspecies   # the trout species a record or a list names (map_filter.js's species filter, 2026-11-30)
+import fishspecies, spread, troutspecies   # the trout species a record or a list names (map_filter.js's species filter, 2026-11-30)
 
 
 def _flown(d):
@@ -116,7 +116,7 @@ def sightings(done, lk=None):
     within 50 m of a shore, 11_context.py keeps a sighting within 100 m of one off the creeks (kenai_test, 2026-12-25:
     two rainbow trout 6 and 8 m from a creek, 81 and 94 m from a lake; 464 of the 14 live maps' 1,582 lake
     sightings, 186 of them one rounded point: gbiffish.rounded, 06_map.py's). None without any."""
-    import gbiffish, spread
+    import gbiffish
     p = f"{SHARED_DERIVED}/lakes.gpkg"
     lk = lk if lk is not None else gpd.read_file(p) if os.path.exists(p) else None
     parts = []
@@ -231,8 +231,20 @@ def load(done):
             # (cut first, then named: named from the uncut table, a record carried another record's agency and year, right
             # species but "NJDEP survey record 2022" on Pennsylvania's Chambers Lake; 2026-12-18 to 12-25)
             fe = fe[[bool(x) for x in sh]]
-            fe = fe.assign(label=[_record_label(k_, y_, x) for k_, y_, x in zip(fe.kind, fe.year, [x for x in sh if x])],
+            # (a GBIF record by its dataset, which its label names: "MARIS (state agency surveys)")
+            who_ = [re.sub(r"\s*\d{4}$", "", l_) if k_.startswith("GBIF record") and isinstance(l_, str) and l_ else k_ for k_, l_ in zip(fe.kind, fe.label if "label" in fe else fe.kind)]
+            fe = fe.assign(label=[_record_label(k_, y_, x) for k_, y_, x in zip(who_, fe.year, [x for x in sh if x])],
                            trout=True, lake=False)
+            # a record that stands for a square (spread.SQUARE) is the lake's where that lake is all the water in it
+            sq_ = np.flatnonzero(fe.kind.eq(spread.SQUARE))
+            if len(sq_):
+                st_ = _creeks(done, lk.crs)
+                at_ = spread.lake_alone(fe.geometry.iloc[sq_], st_ if st_ is not None else lk.iloc[:0][["geometry"]], lk.geometry.values)
+                g_, l_ = fe.geometry.to_numpy().copy(), np.zeros(len(fe), bool)
+                for i, j in zip(sq_, at_):
+                    if j is not None:
+                        g_[i], l_[i] = lk.geometry.iat[j].representative_point(), True
+                fe = fe.set_geometry(gpd.GeoSeries(g_, index=fe.index, crs=fe.crs)).assign(lake=l_)
             if len(fe):
                 te = gpd.GeoDataFrame(pd.concat([te, fe[["kind", "water", "year", "trout", "lake", "label", "geometry"]]],
                                                 ignore_index=True), crs=lk.crs)

@@ -32,7 +32,7 @@ except ProcessLookupError:
 # hung once, then fine: the second try answers
 flag = f"{tmp}/once"
 ls.PDAL = fake("hang_once", f'cat > /dev/null\nif [ ! -e {flag} ]; then touch {flag}; sleep 300; fi\necho fine\n')
-rc, txt = ls.run_pdal([{}], 2)
+rc, txt = ls.run_pdal([{}], 8)              # (not 2 s: on a busy machine the second try's shell alone took that long)
 print("hang once:", rc, txt.strip())
 assert rc == 0 and "fine" in txt
 # S3 "Could not read": tried again (as before), then fine; "no points" and other failures return at once
