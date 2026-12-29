@@ -110,7 +110,7 @@ def is_buried(sid):
 
 
 s = gpd.read_file(f"{OUT}/streams_scored.gpkg").to_crs(CRS)
-s = with_buried(s[["sid", "area_km2", "flow", "geometry"] + [c_ for c_ in ("side_sid", "cut_sid", "in_lake", "low_channel")
+s = with_buried(s[["sid", "area_km2", "flow", "geometry"] + [c_ for c_ in ("name", "side_sid", "cut_sid", "in_lake", "low_channel")
                                                              if c_ in s]], REGION)
 # A creek cut 200 m below a lake (05_score.py cuts it for its water temperature alone; a first piece's cut_sid names
 # the rest of its line) is read here whole, as it was before the cut, and both pieces take its row: its model line and
@@ -753,7 +753,9 @@ print("borrowed estimates it lifts, by how they were found: " + (", ".join(f"{k}
 # and the record of a USGS gauge on the reach's own creek (flowlib.gauge_record). scoring.py decides, one-sided: it
 # lowers a creek only where the evidence agrees and no trout are known, and lets a gauge raise one (Piru Creek below
 # Pyramid Dam flows every summer on its releases; the natural-flow model rated it seasonal).
+# A reach of another name has no part in it where the gauge's own creek is drawn at it (handflow.on_own_creeks).
 from flowlib import channel_green, creek_gauges, gauge_record, gauge_reach_comids, gauge_own_lines
+import handflow
 extra = channel_green(s.geometry.values, REGION)
 extra.index = s.index
 area_full_ = area_box.copy()
@@ -763,11 +765,17 @@ if os.path.exists(f"{OUT}/area_streams.csv"):
 cg_ = creek_gauges(v2)
 comid_ = ev.comid.astype(float).values
 near_ = gauge_reach_comids(cg_, s.geometry.values, area_full_.values, comid_)
+creek_ = pd.Series(s["name"].map(handflow.creek).to_numpy(object) if "name" in s else None, index=s.index, dtype=object)
+creek_ = creek_.where(creek_.notna(), None)
+own_, _ = handflow.other_creeks(creek_.to_numpy(object), s.geometry.values, area_full_.values, cg_)
+near_.update({cg_.site_no.iat[k_]: float(comid_[i_]) for k_, i_ in enumerate(own_) if i_ >= 0 and not np.isnan(comid_[i_])})
 # (a side channel stands for its river: a gauge on the river is matched on the river's drainage)
 area_full_ = pd.Series(np.where(side_row >= 0, area_full_.values[np.maximum(side_row, 0)], area_full_.values), index=s.index)
-gr_ = gauge_record(mid.values, area_full_.values, comid_, ev.flow_src.values,
-                   ev.below_dam.fillna("").astype(str).str.startswith("in:").values, cg_, near_,
-                   gauge_own_lines(cg_, v2, near_))
+creek_ = np.where(side_row >= 0, creek_.values[np.maximum(side_row, 0)], creek_.values)
+_lake, _lines = ev.below_dam.fillna("").astype(str).str.startswith("in:").values, gauge_own_lines(cg_, v2, near_)
+gr_ = handflow.on_own_creeks(
+    lambda i_, g_: gauge_record(mid.values[i_], area_full_.values[i_], comid_[i_], ev.flow_src.values[i_], _lake[i_], g_, near_, _lines),
+    creek_, s.geometry.values, area_full_.values, cg_)
 gr_.index = s.index
 extra = extra.join(gr_)
 print(f"late-summer channel greenness for {int(extra.green_p90.notna().sum())} of {len(s)} reaches; the record of a gauge "
