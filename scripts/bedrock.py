@@ -503,8 +503,8 @@ def carbonate_share(points, snap=None, km2_full=None):
 
 def known_share(floor, known):
     """A watershed's limestone share from the part on limestone of all of it (floor) and the part whose rock is known: the
-    floor where SEEN_MIN is known or the floor alone reaches DRAINS_MIN (of 17 such reaches with measured alkalinity
-    16 have the water of limestone), else unknown (NaN)."""
+    floor where SEEN_MIN is known or the floor alone reaches DRAINS_MIN (16 of 17 such reaches with measured alkalinity
+    hold 48 mg/L and more), else unknown (NaN)."""
     return min(floor, 1.0) if known >= SEEN_MIN or floor >= DRAINS_MIN else np.nan
 
 
