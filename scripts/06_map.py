@@ -401,6 +401,10 @@ for d_ in dirs:
         if "gauge_site" in _t:
             _gsite.update(zip(_t.sid, _t.gauge_site))
 s_ll = cardflow.on_cards(s_ll, _gsite, MAP_OUT, has("tnc_flows"))
+# ... and elsewhere the model's low flow corrected by what USGS measured, by hand and at its gauges (handflow.py), with
+# the words for the place measured on the stretch. The class and the score go on reading dry_cfs
+import handflow
+s_ll = handflow.on_cards(s_ll, f"{SHARED}/flow")
 _sp_end = shapely.get_point(gpd.GeoSeries(s_ll.geometry.values, crs=4326).to_crs(EPSG).values, -1)
 _sp_xy = [pd.to_numeric(s_ll[c_], errors="coerce").to_numpy(float) if c_ in s_ll else np.full(len(s_ll), np.nan)
           for c_ in ("own_x", "own_y")]
@@ -684,8 +688,9 @@ CONTEXT = ["sun_hours", "shade_pct", "northness", "canopy_pct", "air_aug", "burn
 FLOWC = ["water_class", "dry_cfs", "dry_cfs_drought", "flow_years", "flow_src", "below_dam",   # 05b_flow.py
          "below_div", "div_share", "div_years", "gauge_name", "gauge_share", "gauge_years", "green_p90", "green_sur", "green_dry",
          "model_class", "water_floor", "borrowed_via", "water_by_gauge", "water_rule"]       # (the last two: scoring.py)
-CARDF = ["low_cfs", "low_cfs_dry", "flow_from", "flow_dam", "flow_years_at", "mean_from"]    # cardflow.py: as the cards show it
-kp_ll = cardflow.on_drops(kp_ll, s_ll)
+CARDF = ["low_cfs", "low_cfs_dry", "flow_from", "flow_dam", "flow_years_at", "mean_from",    # cardflow.py: as the cards show it
+         "low_from", "low_note"]                                                              # handflow.py
+kp_ll = handflow.on_drops(cardflow.on_drops(kp_ll, s_ll), s_ll)
 for c_ in CONTEXT + FLOWC:   # older context files may lack a column
     if c_ not in s_ll:
         s_ll[c_] = None
@@ -945,12 +950,32 @@ def card_flow(r):
     return " · ".join(x for x in (c, why, flow, nhd_tag(r)) if x)
 
 
+def low_line(r):
+    """The low flow a card shows where handflow.py has better than the model's figure, or a measurement to tell: says
+    whether it is measured or estimated. "" elsewhere (the model's figure stands in its own words)."""
+    note, how = getattr(r, "low_note", None), getattr(r, "low_from", None)
+    note, how = (x if isinstance(x, str) else "" for x in (note, how))
+    if isinstance(r.flow_from, str) or not (note or how) or pd.isna(r.low_cfs):
+        return ""
+    figs = f"low flow about {cfs(r.low_cfs)} cfs in a typical July–October, {cfs(r.low_cfs_dry)} cfs in a drought year"
+    if how in ("gauge", "hand", "short") and note:
+        return f"{figs}: {note}"
+    return (f"{figs} (estimated" + (", and corrected by flows USGS measured on creeks around here" if how == "map" else "")
+            + ")" + (f"; {note}" if note else ""))
+
+
 def summer_flow(r):
+    """The popup's flow line: model_flow(), or card_flow() below dams, then low_line()."""
+    if isinstance(r.flow_from, str):
+        return card_flow(r)
+    said, low = model_flow(r), low_line(r)
+    return f"{said} · {low}" if said and low and not said.startswith("reservoir") else said
+
+
+def model_flow(r):
     """Popup line from the flow model (05b_flow.py) and the rules scoring.py applies to it: the class, why a rule set
     it where one did, the model's typical / drought-year low flow and share of summers flowing, and NHD's class.
     Below a gauged diversion, the record of the USGS gauge below it too; where the score uses it, it comes first."""
-    if isinstance(r.flow_from, str):
-        return card_flow(r)
     c = r.water_class
     rule = r.water_rule if isinstance(r.water_rule, str) else ""
     if rule == "no estimate, typical":
@@ -985,7 +1010,7 @@ def summer_flow(r):
                 + f" · {nhd_tag(r)}")
     if rule == "borrowed, no class" or (rule == "typical" and isinstance(r.model_class, str) and r.model_class != c):
         own = []
-        if pd.notna(r.dry_cfs):
+        if pd.notna(r.dry_cfs) and not low_line(r):
             own.append(f"low flow about {cfs(r.dry_cfs)} cfs in a typical July–October, {cfs(r.dry_cfs_drought)} cfs "
                        f"in a drought year")
         if pd.notna(r.flow_years):
@@ -1013,11 +1038,13 @@ def summer_flow(r):
     if c == "reservoir":
         return f"reservoir ({dam[3:] or 'lake'})"
     bits = []
-    if pd.notna(r.dry_cfs):
+    if pd.notna(r.dry_cfs) and not low_line(r):          # (else low_line() has it: one low flow a card)
         bits.append(f"low flow about {cfs(r.dry_cfs)} cfs in a typical July–October, {cfs(r.dry_cfs_drought)} cfs in a "
                     f"drought year")
     if pd.notna(r.flow_years):
         bits.append(f"kept flowing {r.flow_years:.0%} of summers since 2011")
+    if not bits and pd.notna(r.dry_cfs):
+        bits.append("an estimate")
     if not bits:      # a rule below gave a class to a reach the model has no estimate for (LA: piru:s2443, a trout record)
         bits.append("no estimate (no line on this creek or below it on the map)")
     src = LBL["flow"] + (", scaled from the creek below" if r.flow_src == "scaled" else "")
