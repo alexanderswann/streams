@@ -54,7 +54,7 @@ assert list(zip(z.species, z.year, z.water, z.how, z.comid)) == [("brook trout",
 # on the reaches (11_context.py): the line's own, not the creek within 5 km as a point's
 import ast, difflib, functools, re, troutspecies
 src = ast.parse(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts", "11_context.py")).read())
-want = {"norm", "cut_lines", "alike", "record_hits", "trout_attrs", "whole_area", "GENERIC", "DNA_NONE"}
+want = {"norm", "cut_lines", "alike", "record_hits", "trout_attrs", "whole_area", "GENERIC", "SEEN", "DNA_NONE"}
 body = [n for n in src.body if getattr(n, "name", None) in want or isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) in want]
 ns = dict(pd=pd, np=np, re=re, os=os, difflib=difflib, functools=functools, troutspecies=troutspecies, nhdline=nhdline, CA=False, MAP_OUT="/nowhere")
 exec(compile(ast.Module(body, []), "11_context", "exec"), ns)

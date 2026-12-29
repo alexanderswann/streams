@@ -6551,6 +6551,7 @@ def _not_told_again(e, docs):
 
 
 DOC_DNA = "DNA test (document)"
+DOC_SEEN = "fish seen (document)"        # (a sighting: found, but no survey; 11_context.py puts it on its creek as an iNaturalist one)
 
 
 def _documents(unplaced, tables=()):
@@ -6638,16 +6639,16 @@ def _documents(unplaced, tables=()):
             for _, o, n, _ in how[1:]:
                 only = [s_ for s_ in dict.fromkeys(o.species) if s_ not in set(best.species) and s_.lower() != "trout species"]
                 also.append(("a " if n.startswith("snorkel count") else "") + n + (f" ({', '.join(only)})" if only else ""))
-            rows.append((g.index[0], y, st == "stocked", "brook trout" in set(g.name) and st != "stocked", w,
+            rows.append((g.index[0], y, st == "stocked", "brook trout" in set(g.name) and st != "stocked", w, all(map(fishdocs.is_sighting, g.method)),
                          (_stocked_words(w, y, words(best), name) if st == "stocked" else f"{w} {named(name, y)}: {words(best)}")
                          + "".join(f"; {k}" for k in more) + (f"; also {', '.join(dict.fromkeys(also))}" if also else "")))
         if rows:
-            r = pd.DataFrame(rows, columns=["i", "yr", "stk", "brook", "who", "label"])
+            r = pd.DataFrame(rows, columns=["i", "yr", "stk", "brook", "who", "seen", "label"])
             q = x.loc[r.i, [*place, "year", "geometry"]].reset_index(drop=True)
             r = r.assign(site=q.groupby(place).ngroup())
-            r = r.sort_values("yr", kind="stable").groupby(["site", "who", "stk", "brook"]).tail(1).sort_index()
+            r = r.sort_values("yr", kind="stable").groupby(["site", "who", "stk", "brook", "seen"]).tail(1).sort_index()
             q = q.loc[r.index]
-            add(q, [f"stocking (fish in a {w} survey)" if s_ else f"{w} survey" for w, s_ in zip(r.who, r.stk)], True, list(r.label), brook=r.brook.values, to=to)
+            add(q, [f"stocking (fish in a {w} survey)" if s_ else DOC_SEEN if n_ else f"{w} survey" for w, s_, n_ in zip(r.who, r.stk, r.seen)], True, list(r.label), brook=r.brook.values, to=to)
     # a survey of every fish that found no trout at its site: only where no row of it found one
     none = no[no["any"] & ~no.dna]
     got = trout[~trout.dna].set_index([*place, "year"]).index

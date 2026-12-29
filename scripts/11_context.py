@@ -864,6 +864,7 @@ if salmon_ev is not None:
 # ---- DNA tests, and surveys for a single species, that did not find it (troutdata.dna_none): for the card alone. No trout record:
 # kept out of trout_evidence and salmon_evidence, so no score, filter, map point or survey count reads one
 DNA_NONE = "DNA test, not found"
+SEEN = "fish seen (document)"        # (troutdata.DOC_SEEN: a sighting, no survey of the creek)
 dna_ev = troutdata.dna_none()
 if len(dna_ev):
     dna_ev = dna_ev.assign(kind=DNA_NONE, trout=False, lake=False, label=list(zip(dna_ev.species, dna_ev.how)), wild_brook=False)
@@ -986,7 +987,7 @@ def record_hits(s, ev_):
         if not len(d) or d.min() > 5000:
             return None
         j = d.idxmin()
-        if e.kind == "iNaturalist":
+        if e.kind in ("iNaturalist", SEEN):
             if d[j] > 150:
                 return None
             sel = (d <= 1500) & (named == named[j]) if named[j] else (d.index == j)

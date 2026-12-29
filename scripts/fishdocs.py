@@ -132,6 +132,14 @@ def says(method, species):
     return first or "survey", [x for x in dict.fromkeys(out) if x and troutspecies.named(x) <= own]
 
 
+def is_sighting(method):
+    """Whether fish were only seen, by people there for something else or from the bank ("fish seen during a frog survey"):
+    a sighting, no survey of fish (one by eye, "visual survey", or a snorkel count is one)."""
+    m = str(method).lower()
+    return bool(re.search(r"\bseen\b|\bby eye\b|\blooked for\b", m)) and not re.search(
+        r"electrofish|snorkel|\bsein|\bnets?\b|\btrap|hook and line|\brod\b|redd|spawning|visual survey|camera|field survey|survey crew|fish survey|shocker|\btagged\b|by hand", m)
+
+
 def is_list(method):
     """Whether a row is from a list of waters and what lives in them, no survey ("the park's list of brook trout water"): a line
     on the card with the list's year; no year of trout found, no survey."""

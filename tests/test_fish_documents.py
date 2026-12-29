@@ -155,6 +155,15 @@ assert [(k, tr) for e in T._documents([]) for k, tr in zip(e.kind, e.trout)] == 
 rows = table(dict(lat=f"{at.y + 8:.4f}"))
 assert not T._documents([])
 
+# fish seen by people there for something else: a sighting, no survey
+for how, want in (("fish seen during a frog survey; none seen in January 2021", True), ("seen from the bank, so low", True), ("visual survey", False), ("snorkeling: fish seen, not an estimate", False),
+                  ("electrofishing; more seen", False), ("fish seen on foot, spawning survey", False), ("field survey in low clear water, no fish seen or caught", False)):
+    assert fishdocs.is_sighting(how) == want, how
+T._fish.clear()
+rows = table(dict(year="2018", method="fish seen during a frog survey; none seen in January 2021"), dict(year="2018", lat=north(3), method="electrofishing"), dict(year="2018", lat=north(3), method="seen from the bank"))
+got = pd.concat(T._documents([]))
+assert sorted(got.kind) == ["CDFW survey", T.DOC_SEEN] and got.trout.all()
+
 # one method's rows with each species' own numbers are one survey; a list of waters is no survey and gives no year of trout found
 depl = "three-pass depletion electrofishing, estimate for the site (464 m2): {} per 100 m2; {} young of the year, {} older"
 rows = table(dict(year="2024", count="15", method=depl.format("3.0", 13, 2)), dict(year="2024", species="brook trout", count="9", method=depl.format("2.0", 8, 1)),
@@ -171,6 +180,7 @@ for how, want in (("backpack electrofishing", True), ("one seine or electrofishi
                   ("hook and line", False), ("adults worked out from 18 redds counted", False), ("fish caught for tagging", False), ("", False), ("DNA", False)):
     assert fishdocs.every_fish(how) == want, how
 T._dna.clear()
+T._fish.clear()
 rows = table(dict(species="any trout", found="no", year="2016", method="snorkel count in one pool, mean of the passes"),
              dict(species="any trout", found="no", year="2017", method="snorkel count"), dict(species="any trout", found="no", year="2017", method="electrofishing"),
              dict(species="any trout", found="no", year="2018", method="snorkel count"), dict(year="2018", method="electrofishing"))
