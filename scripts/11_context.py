@@ -1704,10 +1704,12 @@ def attrs(gdf, key, buf, region=None):
     # from mostly dry to year-round (teton_valley:s244, 1 %: fish 6 -> 54; 2026-11-24)
     if key == "sid":
         zone_, line_ = fishw.geometry.buffer(buf), gdf.set_index(key).geometry
+        # (the waters cut to the reach's box before they are joined: ODFW's rivers come whole, 80,000 points each)
+        near_ = lambda w_, l_: shapely.make_valid(shapely.clip_by_rect(w_, *(np.array(l_.bounds) + [-1, -1, 1, 1])))
         for ed_, t_ in each_:
             own_ = pd.Series(False, index=out.index)
             if len(t_):
-                along_ = {k_: (line_[k_].intersection(shapely.union_all(zone_.loc[j_.unique()].values)).length
+                along_ = {k_: (line_[k_].intersection(shapely.union_all(near_(zone_.loc[j_.unique()].values, line_[k_]))).length
                                / max(line_[k_].length, 1e-9)) for k_, j_ in t_.groupby(key).index_right}
                 own_ = (out[key].map(pd.Series(along_, dtype=float)).ge(OWN_SHARE - 1e-9)
                         | out[key].map(t_.groupby(key).own.any()).eq(True))
@@ -1719,7 +1721,7 @@ def attrs(gdf, key, buf, region=None):
         if len(t_all):
             ts_ = t_all[[key, "index_right", "own"]].assign(sp=[sorted(trout_spp[j_]) for j_ in t_all.index_right])
             for (k_, x_), g_ in ts_.explode("sp").dropna(subset=["sp"]).groupby([key, "sp"]):
-                if g_.own.any() or (line_[k_].intersection(shapely.union_all(zone_.loc[g_.index_right.unique()].values))
+                if g_.own.any() or (line_[k_].intersection(shapely.union_all(near_(zone_.loc[g_.index_right.unique()].values, line_[k_])))
                                     .length / max(line_[k_].length, 1e-9)) >= OWN_SHARE - 1e-9:
                     water.setdefault(k_, set()).add(x_)
         out["spp_water"] = out[key].map({k_: ", ".join(troutspecies.ordered(v)) for k_, v in water.items()})
