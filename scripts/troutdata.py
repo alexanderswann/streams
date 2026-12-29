@@ -7388,7 +7388,7 @@ def _settle(ev, wa, today=None):
     if not sites:
         return []
     s = gpd.GeoDataFrame(sites, crs=CRS)
-    pts = [(i_, p_) for i_, g_ in zip(s.index, s.geometry) for p_ in ([g_.representative_point()] if s.lake[i_] and g_.geom_type not in ("Point",) else _along(g_))]
+    pts = [(i_, p_) for i_, g_ in zip(s.index, s.geometry) for p_ in ([g_.representative_point()] if s.lake[i_] and g_.geom_type not in ("Point",) else _along(shapely.line_merge(g_) if g_.geom_type == "MultiLineString" else g_))]
     e_ = []
     for st in sorted(set(s.state)):
         q = [(i_, p_) for i_, p_ in pts if s.state[i_] == st]
