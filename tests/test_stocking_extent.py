@@ -70,6 +70,10 @@ caught = T._ev(gpd.GeoDataFrame(geometry=[Point(2.5 * KM, 0)], crs=CRS), "stocki
 c = stocked.now_or_until(C["trout_attrs"](s, caught).assign(stock_prog=None), Y).set_index("sid")
 assert c.stock_until.isna().all() and c.trout_stocked["a:s2"] == Y - 5       # (a stocked fish caught is no list's last year)
 
+T._stk[:] = []; T._stocked(gpd.GeoDataFrame(geometry=[line(3, 0, 2)], crs=CRS), ["Cowpasture River"], "GA:stocked", "a heavily stocked trout stream (GA DNR)")
+c = stocked.now_or_until(C["trout_attrs"](s, ev.iloc[:0]).merge(stocked.attrs(s, pd.concat(T._stk, ignore_index=True), waternames.same_water, C["norm"], CRS), on="sid"), Y).set_index("sid")
+assert mk(c) == sc(c) == {"3", "4", "22"} and c.trout_stocked["a:s3"] == Y        # (a class with no dated record: the card has it too)
+
 # 4. California's sites of one name: two waters where they lie apart
 assert (lambda g: g[0] == g[1] != g[2])(stocked.together(["Deer Creek"] * 3, [Point(0, 0), Point(4 * KM, 0), Point(60 * KM, 0)]))
 

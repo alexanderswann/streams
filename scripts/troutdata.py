@@ -4770,7 +4770,7 @@ def _town_stocking():
         a, b = gpd.GeoSeries(gpd.points_from_xy([x.lon0, x.lon1], [x.lat0, x.lat1]), crs=4326).to_crs(CRS)
         if not a.intersects(_area_u) and not b.intersects(_area_u):
             continue
-        _plans.append(dict(state=x.state, source=f"{x.agency}'s trout stocking", year=int(x.year), water=x.water, where=f"{x.water}, {x.where}, {x.county} County",
+        _plans.append(dict(state=x.state, source=f"{x.agency}'s trout stocking", year=int(x.year), water=x.water, where=f"{x.county} County; {x.where}",
                            program=x.how_often, window="", flags="", species=x.species, geometry=_between(x.water, a, b)))
 
 
@@ -7160,9 +7160,10 @@ def _settle(ev, wa, today=None):
     rec = [e_[["water", "year", "lake", "geometry"]][e_.kind.astype(str).str.contains("stocking", case=False).to_numpy()] for e_ in ev if len(e_)]
     rec = gpd.GeoDataFrame(pd.concat(rec, ignore_index=True), crs=CRS) if any(len(x) for x in rec) else gpd.GeoDataFrame(dict(water=[], year=[], lake=[]), geometry=[], crs=CRS)
     fish = ["fish", "fish_year", "fish_kind", "fish_mi", "fish_key"]
-    stk = [x.reindex(columns=["Name", "prog", *fish, "geometry"]) for x in _stk if len(x)]
+    stk = [x.reindex(columns=["Name", "prog", *fish, "somewhere", "geometry"]) for x in _stk if len(x)]
     stk = gpd.GeoDataFrame(pd.concat(stk, ignore_index=True), geometry="geometry", crs=CRS) if stk else \
-        gpd.GeoDataFrame({c_: [] for c_ in ["Name", "prog", *fish]}, geometry=[], crs=CRS)
+        gpd.GeoDataFrame({c_: [] for c_ in ["Name", "prog", *fish, "somewhere"]}, geometry=[], crs=CRS)
+    stk["somewhere"] = [v is True or v == 1 for v in stk.somewhere]
     counted = set(stk.prog[pd.to_numeric(stk.fish, errors="coerce").gt(0)].astype(str).str.split(":").str[0])      # the states whose fish are counted
     des = [x[["Name", "Designation", "geometry"]][(~x.broad.astype(bool) & ~x.Designation.astype(str).str.contains(_WILD_WORDS)).to_numpy()] for x in wa if len(x) and "broad" in x]
     des = gpd.GeoDataFrame(pd.concat(des, ignore_index=True), crs=CRS) if des else gpd.GeoDataFrame(dict(Name=[], Designation=[]), geometry=[], crs=CRS)
@@ -7213,7 +7214,13 @@ def _settle(ev, wa, today=None):
             r_ = of_name("rec", "water", rec, w_)
             r_ = r_[(r_.lake.astype(bool) == bool(x.lake)).to_numpy()]
             r_ = r_[r_.intersects(zone).to_numpy()]
-            if len(r_) and pd.to_numeric(r_.year, errors="coerce").max() >= y_:
+            told = len(r_) and pd.to_numeric(r_.year, errors="coerce").max() >= y_
+            if told and own and not x.lake:      # (a list's own line says more than a site or a name somewhere on that creek)
+                q = stk[(stk.prog.astype(str).str.split(":").str[0].eq(st) & ~stk.somewhere.astype(bool) & stk.geom_type.ne("Point")).to_numpy()]
+                q = q[q.intersects(shapely.union_all(own)).to_numpy()]
+                u_ = shapely.union_all(own)
+                told = u_.length == 0 or u_.intersection(q.buffer(30).union_all() if len(q) else shapely.Point()).length >= 0.5 * u_.length
+            if told:
                 how, line = "shown", shapely.MultiPoint([p_.representative_point() for p_ in r_.geometry])
             elif x.lake:
                 k = [v for n_, v in _names().items() if sorted(n_.split()) == sorted(_wname(w_).split())]        # ("Vogel Lake" is Lake Vogel)

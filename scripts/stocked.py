@@ -433,12 +433,16 @@ def where_words(where, share):
 def now_or_until(cs, year=None):
     """A reach's stocking, now or until when: cs with trout_attrs' and attrs' columns. stock_until: the last year a list or a
     report has its water, where no newer one does (it has no stocked water of today: attrs). Its card says so, and the reach
-    is not stocked now. stock_where: attrs', else the last record's."""
+    is not stocked now. stock_where: attrs', else the last record's. A reach stocked now has its stocking year (trout_stocked) in any
+    case, from the note's own year where it names one: a class of stocked streams (Georgia's "heavily stocked") is no dated record."""
     year = year or dt.date.today().year
     col = lambda c: cs[c] if c in cs else pd.Series(None, index=cs.index, dtype=object)
     last, now = pd.to_numeric(col("stocked_listed"), errors="coerce"), col("stock_prog").notna()
     cs["stock_until"] = last.where(~now & (last < year))
     cs["stock_where"] = col("stock_where").where(now, col("stocked_where"))
+    said = pd.to_numeric(col("stock_note").astype("string").str.extract(r"\b(20\d\d)\b", expand=False), errors="coerce").fillna(year).clip(upper=year)
+    had = pd.to_numeric(col("trout_stocked"), errors="coerce")
+    cs["trout_stocked"] = had.where(~now, had.fillna(said.astype(float)))
     ev = col("trout_ev")
     cs["trout_ev"] = [f"stocked until {int(y_)}, on no list since" + (f" · {e_}" if isinstance(e_, str) and e_ else "") if y_ == y_ else e_
                       for y_, e_ in zip(cs.stock_until, ev)]

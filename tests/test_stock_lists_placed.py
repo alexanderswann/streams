@@ -154,6 +154,13 @@ def pick(extra):
     return stocked.attrs(sr, pd.concat(T._stk, ignore_index=True).assign(nxt=None, ntc=None), waternames.same_water, lambda n: str(n).lower(), CRS).stock_note[0]
 assert {pick(n_) for n_ in (0, 3, 15, 40)} == {"first"}
 
+# a list's own section is placed though a site is shown somewhere on that creek, and not twice where the state's line has it
+own = pa(f"PFBC TroutStocked{Y}", Y, "Wolf Creek") | dict(geometry=line(7, 5, 4))
+new, lst, st = run([own], ev=[rec(Y)])
+assert lst.how.eq("own").all() and len(st) == 1 and not st.somewhere.any(), lst
+T._stk[:] = []; T._stocked(gpd.GeoDataFrame(geometry=[line(5, 5, 10)], crs=CRS), ["Wolf Creek"], "PA:stocked", "x"); line_ = list(T._stk)
+assert run([own], ev=[rec(Y)], stk=line_)[1].how.eq("shown").all()
+
 # ---- 6. warm-water fish are no trout; a lake is a lake
 new, lst, st = run([dict(state="GA", source="Georgia walleye fishing and stocking information", water="Wolf Creek", where="Union County", year=Y, species="walleye")])
 assert not len(new) and not len(lst) and T._list_notes[0]["why"] == L.FISH, T._list_notes
