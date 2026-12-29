@@ -82,7 +82,15 @@ fish_score (0-100) = 100 x water x (0.30 size + 0.30 thermal + 0.15 gradient + 0
              or more, against 9% of unburned ones (2026-11-22)
   trout      evidence of trout, x1.2: trout found in the last 10 years (a state survey or stocking, an iNaturalist
              sighting) with no later survey finding none, or a designated trout water or wild trout patch. A survey
-             that found none marks nothing down (trout_factor). Capped at 100
+             that found none marks nothing down where trout are on record (trout_factor; else: none found, below). Capped at 100
+  none found x NONE_FOUND (0.7) where a survey that took every fish found no trout and no record of trout is known on the creek at
+             all (11_context.py's none_alone, finds.alone: no survey, stocking, catch, sighting or DNA on the card, and no stored find
+             of any year within a mile on the same creek; nor is it on an agency's list of waters where it found wild
+             trout: LISTED_FOUND), up to NONE_FOUND_KM2 (50 sq mi) of drainage, in the East (the user's
+             choice, 2026-12-29: "yes" to 30 % off). Measured on the re-surveys of the 14 maps: such a creek has trout about half as
+             often as a like creek nobody surveyed (x0.53, 95 %: 0.42-0.68; 504 later surveys on 204 creeks), at every size up to
+             50 sq mi, not provably above it; in the West on three creeks alone, so nothing is marked down there
+             (data/none_found_regions.csv). A creek nobody surveyed is never marked down
   warm       warm-water gate (the user's choice, 2026-11-25, after the r/bluelining rules of thumb): x WARM_FACTOR
              where the reach's estimated summer water temperature (watertemp.py) is WARM_GATE_F (23.3 C) or more, unless it is a tailwater, a survey found trout on it in the last 10 years with no
              later survey finding none (11_context.py's trout_survey), or it is wild brook trout water (brook_water).
@@ -477,9 +485,48 @@ def warm_factor(s, wt, tw):
     return np.where(warm & tw.eq("").to_numpy() & ~surveyed.to_numpy() & ~np.asarray(brook_water(s), bool), WARM_FACTOR, 1.0)
 
 
+NONE_FOUND = 0.7            # (the user's "yes", 2026-12-29) a survey took every fish and found no trout, and no trout are on record
+NONE_FOUND_KM2 = 129.5      # (50 sq mi) ... on a stream no bigger: above it the re-surveys do not show that it means less trout
+NONE_CREEKS = 15            # a region's re-surveys are enough from this many creeks on, and where they show for certain that it does
+# an agency's list of the waters where it found wild trout is a record of them too: Pennsylvania's Class A and natural reproduction,
+# Virginia's wild trout streams, Vermont's ("sampled 2010"), the Smokies' map of where each trout lives, Massachusetts' coldwater fish.
+# Not a water-quality class, a stocked water's name or a brook trout patch: those cover whole valleys
+LISTED_FOUND = (r"(?i)\bclass a wild\b|\bwild (?:brook )?trout (?:stream|water|management)|grsm fish distribution|"
+                r"coldwater fish reproduce|^brook trout stream \(masswildlife")
+_NONE_STATES = None
+
+
+def none_states():
+    """The states where a survey with no trout is known to mean less trout (data/none_found_regions.csv: the states of a region and
+    what the later surveys on its creeks found there: factor, its 95 % range, the creeks). A state no region names is not among them."""
+    global _NONE_STATES
+    if _NONE_STATES is None:
+        r = pd.read_csv(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "none_found_regions.csv"))
+        r = r[(r.creeks >= NONE_CREEKS) & (r.high95 < 1)]
+        _NONE_STATES = frozenset(x for v in r.states for x in v.split())
+    return _NONE_STATES
+
+
+def none_factor(s, km2):
+    """NONE_FOUND where a survey that took every fish found no trout and no trout are on record on the creek (none_alone, the survey's
+    year), in a state of none_states, on a stream draining km2 of NONE_FOUND_KM2 or less; 1 elsewhere, and everywhere where nobody
+    surveyed. A record of trout in s, of any year and kind, keeps it at 1 whatever none_alone says, as does the creek's own place on
+    a list of waters where wild trout were found (LISTED_FOUND)."""
+    if "none_alone" not in s or "none_state" not in s:
+        return np.ones(len(s))
+    known = np.zeros(len(s), bool)
+    for c in ("trout_found", "trout_stocked", "trout_survey", "brook_found", "stock_prog", "stock_until"):     # (stocked now, or once)
+        known |= s[c].notna().to_numpy() if c in s else False
+    if "trout_water" in s:
+        own = s["trout_water_own"].astype(str).eq("True") if "trout_water_own" in s else True       # (a tributary's mouth reads the river's)
+        known |= (s.trout_water.astype("string").str.contains(LISTED_FOUND).fillna(False).astype(bool) & own).to_numpy(bool)
+    at = num(s, "none_alone").notna() & s["none_state"].isin(none_states())
+    return np.where(at.to_numpy() & ~known & (np.asarray(km2, float) <= NONE_FOUND_KM2), NONE_FOUND, 1.0)
+
+
 def trout_factor(s):
     """x1.2 with trout found (trout_signs) or on a designated trout water, else 1. A survey that found none marks
-    nothing down: an empty sample is no near-certainty. Where a later survey sampled the same reach it found trout
+    nothing down where trout are on record: an empty sample is no near-certainty (none_factor: where none are). Where a later survey sampled the same reach it found trout
     after 80% of empty samples in NE Connecticut (on 40 of 54 creeks) and 56% in the Smokies (2 of 3 creeks), and
     after two empty samples in a row 83% and 53%; in LA on one of the three creeks sampled again (2026-11-22)."""
     return np.where(trout_signs(s)[0] | s.trout_water.notna(), 1.2, 1.0)
@@ -860,7 +907,7 @@ def score(s, left_out=None):
     # two give the same term as before
     burn = np.fmin(burn_factor(num(s, "burn_year"), num(s, "burn_sev")), burn_factor(d_year, d_sev))
     trout, heat, chan, acid = trout_factor(s), heat_factor(s), channel_factor(s), acid_factor(s)
-    warm_f = warm_factor(s, wt, tw)
+    warm_f, none_f = warm_factor(s, wt, tw), none_factor(s, big)
     s = s.copy()
     s["model_class"] = model_class                 # the borrowed estimate's own class where the rules above lifted it
     changed = rule.ne("") & rule.ne("no estimate") & rule.ne("NHD class")
@@ -885,6 +932,7 @@ def score(s, left_out=None):
     s["channel_why"] = pd.Series(channel_why(s), index=s.index).where(lambda v: v.ne(""), None)
     s["warm_factor"] = warm_f
     s["acid_factor"] = acid
+    s["none_factor"] = none_f
     # a lake's second outlet on its creek's water (above), and the evidence behind it for the maps: its creek's, or the
     # line's below where that caps it
     s["on_outlet_creek"] = np.isin(np.arange(len(s)), sec) & ~np.isin(np.arange(len(s)), cap_)
@@ -900,5 +948,5 @@ def score(s, left_out=None):
     s["t_water"], s["t_size"], s["t_big"] = water.to_numpy(float), np.asarray(size, float), np.asarray(big, float)
     s["t_cool"], s["t_burn"], s["t_heat"] = np.where(tw.ne(""), 1.0, cool), np.asarray(burn, float), np.asarray(heat, float)
     s["fish_score"] = np.clip(100 * water * (0.30 * size + 0.30 * thermal + 0.15 * grad + 0.25 * remote) * burn * trout
-                              * heat * chan * warm_f * acid, 0, 100).round(0)
+                              * heat * chan * warm_f * acid * none_f, 0, 100).round(0)
     return s

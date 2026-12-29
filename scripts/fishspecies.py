@@ -24,11 +24,12 @@ _NOT_FISH = re.compile(r"(?i)crayfish|crawfish|salamander|frog|tadpole|turtle|ne
 
 def name(raw):
     """The species' name as the map writes it (see the module doc); None for what isn't a fish."""
-    s = re.sub(r"\s+", " ", str(raw or "")).strip()
+    s = re.sub(r"[\s_]+", " ", str(raw or "")).strip()          # ("rainbow_trout": a column's name)
     s = re.sub(r",\s*(?:wild|stocked|hatchery|adult|juvenile|young of year|yoy|sea run|sea-run)\b.*$", "", s, flags=re.I)
     s = re.sub(r"\s*\((?:wild|stocked|hatchery|adult|juvenile|yoy)\)\s*$", "", s, flags=re.I)
     if _NOT_FISH.search(s):
         return None
+    s = re.sub(r"(?i)^o\.\s*mykiss$", "rainbow trout / steelhead (O. mykiss)", s)       # (the Feather River's snorkel counts)
     # a list's inverted name ("Dace, blacknose": VA DWR's) the right way round
     m = re.fullmatch(r"([^,]+),\s*([^,]+)", s)
     if m:

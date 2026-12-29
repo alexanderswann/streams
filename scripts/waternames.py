@@ -43,14 +43,56 @@ def same_water(a, b):
     return bool(x) and bool(y) and (x == y or difflib.SequenceMatcher(None, " ".join(x), " ".join(y)).ratio() >= 0.85)
 
 
+_SIDE = {"n": "north", "s": "south", "e": "east", "w": "west", "m": "middle"}
+_ARM = {"f": "fork", "b": "branch", "p": "prong"}
+_KIND = {"cr": "creek", "ck": "creek", "crk": "creek", "br": "branch", "bk": "brook", "brk": "brook", "fk": "fork", "frk": "fork", "pr": "prong",
+         "r": "river", "rvr": "river", "riv": "river"}
+_WATER = {"fork", "branch", "prong", "river", "creek", "brook", "run"}
+
+
+def long_name(name):
+    """A stream's name with its short forms written out, small letters: "Back Creek, NF" and "Spy Run, N. Fork" are "back creek north
+    fork" and "spy run north fork", "MP Little River" the Middle Prong, "M Fk S Fk New R" "middle fork south fork new river", "Howard
+    Br" Howard Branch. A letter alone is a direction at the name's start, before the word it goes with or after a comma; "Cr", "Br"
+    and "R" are the kind of stream only after a name (2026-12-29: Virginia's trout of "Back Creek, NF" stood on Back Creek, and North
+    Fork Back Creek's card said that no trout were found)."""
+    n = re.sub(r"['\u2019]", "", ("" if pd.isna(name) else str(name)).lower())
+    n = re.sub(r"\b([nsewm])\s*\.\s*([fbp])\s*\.", r"\1\2 ", n)          # "N.F."
+    w = re.findall(r"[a-z]+|,", n)
+    out = []
+    for i, x in enumerate(w):
+        nxt = _KIND.get(w[i + 1], w[i + 1]) if i + 1 < len(w) else ""
+        if x in _SIDE and len(nxt) != 1 and (not out or nxt in _WATER or w[i - 1] == ","):
+            out.append(_SIDE[x])
+        elif len(x) == 2 and x[0] in _SIDE and x[1] in _ARM:
+            out += [_SIDE[x[0]], _ARM[x[1]]]
+        elif x in _KIND and out and not (x == "r" and nxt in _WATER):
+            out.append(_KIND[x])
+        elif x != ",":
+            out.append(x)
+    return " ".join(out)
+
+
+_NOT_A_PLACE = {*_SIDE.values(), "fork", "branch", "prong", "left", "right", "trib", "tributary", "tributaries", "lake", "pond", "reservoir"}
+
+
+def short_name(name, long):
+    """Whether a name is the start of a longer one that goes on with the water it flows into or a place on it: "Soda Fork" of "Soda
+    Fork South Santiam River", "Elk Creek" of "Elk Creek below the falls". Not "Rock Creek" of "Rock Creek West Fork", which is another
+    creek, or of "Rock Creek Pond"."""
+    n, w = long_name(name).split(), long_name(long).split()
+    rest = w[len(n):]
+    return len(n) >= 2 and w[:len(n)] == n and bool(rest) and rest[0] not in _NOT_A_PLACE - set(_SIDE.values()) and not set(rest) <= _NOT_A_PLACE
+
+
 def side_stream(name):
     """The creek a stream with no name of its own flows into ("Unnamed Tributary 1 of Little Rock Creek", "UT Laurel Creek",
     "Fenton River, tributary to"), as the name says it ("Little Rock Creek"; "" where it says none); None for any other
     name ("Yuba River and tributaries", "Olallie Creek (McKenzie River tributary)": those are the creek's own)."""
     n = re.sub(r"\(.*?\)|\[.*?\]", " ", "" if pd.isna(name) else str(name))
-    if not re.search(r"(?i)\bunt\b|^\s*ut\b|\btrib(?:utary)?\b", n):
+    if not re.search(r"(?i)\b[un]nt\b|^\s*ut\b|\btrib(?:utary)?\b", n):       # ("Baker Brook, NNT to": Connecticut's no-name tributary)
         return None
-    n = re.sub(r"(?i)\bun-?named\b|\bno[- ]name\b|\bunt\b|^\s*ut\b|\btrib(?:utary)?\b|\bsprings?\b(?= to\b)|\b(?:to|of|the|at river mile)\b|[\d#.,-]+", " ", n)
+    n = re.sub(r"(?i)\bun-?named\b|\bno[- ]name\b|\b[un]nt\b|^\s*ut\b|\btrib(?:utary)?\b|\bsprings?\b(?= to\b)|\b(?:to|of|the|at river mile)\b|[\d#.,-]+", " ", n)
     return " ".join(n.split())
 
 

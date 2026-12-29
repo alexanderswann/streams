@@ -235,9 +235,16 @@ https://claude.ai/artifact/PZVQMWYPYHfrgHwLqEzYyk, updated at every status repor
   (the water around the point) or cut off (the square north-west of it): half a mile's difference, and another creek. MARIS and
   USGS's NAS cut off. `audit/scripts/gbif_cutoff.py` tells: a dataset's survey squares hold a creek most often where the record
   really was. Run it when a new dataset on that grid comes in, and add it to `gbiffish.CUT_OFF` only on its own numbers.
-- **USGS's Nonindigenous Aquatic Species (NAS) records reach the maps through GBIF (2026-12-29).** Its own service gives the same points
-  without saying how blurred they are: GBIF marks 11 of the 23 "new" ones checked as good to 1 to 3 mi only. Read them from
-  GBIF, never from NAS's service beside it.
+- **USGS's Nonindigenous Aquatic Species (NAS) records: GBIF has every one, NAS's own service has the creek's name and the fish's
+  status (2026-12-29).** Nearly five in six of its trout are MARIS's surveys, cut off at 0.01 degree with no creek named: no better there than in
+  GBIF's copy. `scripts/nasfish.py` reads the others, and only those USGS calls "Accurate": of 243 such trout on five maps
+  GBIF has all 243 and gives none more than 600 ft of doubt (the ones it marks as good to 1 to 3 mi only are not among them). Its "stocked" is
+  a word on how the fish came to the state, so most brown trout there are stocked fish; a book's or atlas's year is the book's.
+- **A source without years is no survey of a year (2026-12-29).** Pennsylvania's fish occurrence database (1975-95 as a whole) and
+  such go on the species line with their span in the name, never into the 10-year window. A shapefile with no datum: try NAD27 and NAD83
+  and keep the one whose sites lie nearer the drawn creeks (NAD27: half of them within 50 ft).
+- **A data set of GBIF's can be a state's own survey list (2026-12-29).** Fishes of Vermont is: exact places, the brook in `locality`. Say so in
+  `data/survey_record_is.csv` ("gbif:" and the data set's name) and its trout are finds as any agency's; museums' and sightings are not.
 - **Surveys in documents go into one table (2026-12-29):** `data/fish_surveys_documents.csv`, one row a species, place and
   year, read by every map (`scripts/fishdocs.py` holds the columns' meaning and refuses a bad row;
   `troutdata._documents` makes the records). A place is given only where the document's own words fix it, and
@@ -259,6 +266,12 @@ https://claude.ai/artifact/PZVQMWYPYHfrgHwLqEzYyk, updated at every status repor
   later that found none (`finds.py`: Rock Run, Pennsylvania, has brook trout above a mine's drainage and no fish below it); DNA beside
   nets that caught nothing, and a catch known by its town alone, are told on the card and never scored. When a reader brings a new kind of
   record, decide which of these it is before it counts.
+- **Say what a new source's records are (2026-12-29).** A source whose samples did not take every fish gets a row in
+  `data/survey_record_is.csv` (key, is, who, how, why): "find" where its people caught, counted or saw the fish there that year, "catch"
+  for anglers' creels, "no" with the reason for a map, a list, a goal or fish passing a dam. Without a row its trout are stored and read by
+  no card, and the test fails (`tests/test_finds_kept.py`). After a build read `context/trout_finds_left.csv`: every stored find of trout
+  on a drawn creek that no card names, with its reason. Check that a new source's points lie on creeks of the names it gives (Georgia
+  DNR's samples all lay where the forms were filled in: `no_place`). Never give a watershed's name (HUC12) as a source's `water_field`.
 - **A document's survey with no trout is shown, not scored (2026-12-29).** "any trout: no" by a method that took every fish stands on
   the card with its year and in `trout_none`; `trout_absent`, which the score reads, stays the survey programs' own until the user
   decides. "No young trout" says nothing about trout.

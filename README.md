@@ -1022,7 +1022,16 @@ loses score only where the harm is near-certain; when unsure, a possible trout s
   until LANDFIRE publishes their year.
 - **trout:** ×1.2 with evidence of trout (found in the last 10 years by a state survey, stocking or an iNaturalist
   sighting, with no later survey finding none) or on a designated trout water or wild trout patch. A survey that found
-  no trout marks nothing down (a later survey of the reach often finds them); the popups still list empty samples.
+  no trout marks nothing down where trout are on record (a later survey of the reach often finds them); the popups still
+  list empty samples.
+- **none found (the user's choice, 2026-12-29):** ×0.7 where a survey that took every fish found no trout (since 1990) and
+  no record of trout is known on the creek at all: none of any kind on its card, and no stored find of any year within a
+  mile on the same creek (`11_context.py`'s `none_alone`, `finds.alone`), nor is the creek itself on an agency's list of
+  waters where it found wild trout (Pennsylvania's Class A, Virginia's wild trout streams: `LISTED_FOUND`). Only on streams draining 50 sq mi or less, and
+  only in the states where later surveys show that it means less trout (`data/none_found_regions.csv`: the East, where such
+  a creek had trout about half as often as a like creek nobody had surveyed, ×0.53 (0.42–0.68) on 204 creeks; the West has
+  three such creeks, so nothing is marked down there). Never on a creek nobody surveyed, and the ×1.2 for known trout is
+  unchanged. The breakdown says "A survey in 2012 took all the fish here and found no trout: 30 % off".
 - **heat (desert gate):** ×1 where the August mean air temperature (PRISM 1991–2020 normal, 800 m) is ≤29 °C, falling
   linearly to ×0.2 at 30.5 °C; never on a reach with trout evidence or below a dam (its releases may run cold). The
   cutoff sits more than 2 °C above the hottest creek with a trout record (lower Piru Creek, a tailwater, at 26.7 °C):

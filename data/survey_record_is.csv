@@ -1,0 +1,146 @@
+key,is,who,how,why
+or_fhd2_*,no,,,"Oregon's map of where each fish lives, no survey: the creek is trout water by it (its own reader), and its year is the map's"
+calfish_chinook_abundance_ds181,no,,,salmon back from the sea to spawn
+calfish_nonsalmonid_abundance_ds186,no,,,a fish count at a dam or in a bay: fish passing
+calfish_steelhead_lines_ds185,no,,,steelhead back from the sea to spawn
+calfish_steelhead_points_ds184,no,,,steelhead back from the sea to spawn
+cdfw_fish_rescues,no,,,a rescue known by its county alone: no creek
+cdfw_cmp_lines_ds2804,no,,,"a map of where salmon and steelhead are watched, no survey"
+cdfw_salmonid_monitoring_sites_ds938,no,,,"a map of where salmon and steelhead are watched, no survey"
+cdfw_cmp_areas_ds3001,no,,,"a map of where salmon and steelhead are watched, no survey"
+cdfw_shrc_projects_ds657,no,,,"a list of projects, no survey"
+cdfw_shrc_card_data,no,,,"anglers' steelhead cards by river: no place, fish back from the sea"
+ceden_tissue_fish,find,California State Water Board,fish tissue sample,
+cdfw_hatchery_trap_counts,no,,,fish back at a hatchery
+long_bar_stranding_yuba,find,Yuba Water Agency,stranded-fish survey,
+feather_chinook_redds_edi1802,no,,,salmon back from the sea to spawn
+sacramento_shallow_redds,no,,,salmon back from the sea to spawn
+dart_adult_daily,no,,,fish passing a dam on their way from the sea
+aremp_instream_2023,no,,,"habitat, stations or ratings: it names no fish"
+blm_aim_lotic,no,,,"habitat, stations or ratings: it names no fish"
+blm_or_pfc_lotic,no,,,"habitat, stations or ratings: it names no fish"
+usgs_bass_65d4dbcd,no,,,bass alone
+usgs_bass_622f591f,no,,,bass alone
+usgs_bass_606ef3bf,no,,,bass alone
+usgs_bass_65e22659,no,,,bass alone
+usgs_bass_63e7bc7f,no,,,bass alone
+usgs_bass_5a1f24eb,no,,,bass alone
+usgs_bass_5d7ff0f3,no,,,bass alone
+usgs_cutthroat_mt_wy,find,USGS,cutthroat trout survey,
+grsm_acid_fish,find,USGS and Great Smoky Mountains National Park,fish sample,
+fishtail_huc12,no,,,"habitat, stations or ratings: it names no fish"
+grsm_creel,catch,Great Smoky Mountains National Park,creel survey,
+usgs_snake_cutthroat_hybrid,find,USGS,cutthroat trout sample,
+ne_fish_occurrence_huc12,no,,,known by its watershed alone: no creek
+usgs_coho_mason_creek,find,USGS,fish survey,
+nwfhs_cases,find,US Fish & Wildlife Service,fish health sample,
+neon_fish_dp1_20107,find,NEON,fish sample,
+nfhp_2015_hci,no,,,"habitat, stations or ratings: it names no fish"
+nfhp_2026_prelim,no,,,"habitat, stations or ratings: it names no fish"
+pibo_sites,no,,,"habitat, stations or ratings: it names no fish"
+ptagis_interrogation_sites,no,,,"a list of tag readers, no fish"
+usgs_snp_bkt_pools,find,USGS and Shenandoah National Park,pool survey,
+cbay_fish_status_trends,no,,,"habitat, stations or ratings: it names no fish"
+usfs_wcf_priority_watersheds,no,,,"habitat, stations or ratings: it names no fish"
+klmn_streams_electrofishing,find,"National Park Service, Klamath Network",electrofishing,
+fws_ct_fishway_2025,no,,,fish passing a fishway on their way from the sea
+ct_stream_survey_sites,no,,,"a list of survey sites, no fish named"
+ct_trophy_fish,no,,,a prize catch known by its water alone
+ct_lake_trout_survey,no,,,anglers' catches in lakes
+de_watar_2024,find,DNREC,fish tissue sample,
+de_pond_surveys,no,,,a survey of ponds
+de_fish_kills,no,,,dead fish: where they lived is not said
+de_fwm_surveys,no,,,"habitat, stations or ratings: it names no fish"
+nbep_fish_assemblage,find,"Narragansett Bay Estuary Program (MA, RI and CT samples)",fish sample,
+massdep_fish_population_stations,no,,,"habitat, stations or ratings: it names no fish"
+mass_swmi_fish_points,no,,,"habitat, stations or ratings: it names no fish"
+md_mbss_ibi_strata,no,,,"habitat, stations or ratings: it names no fish"
+md_tier2_baseline_2016,no,,,"habitat, stations or ratings: it names no fish"
+md_tier2_mbss_stations,no,,,"habitat, stations or ratings: it names no fish"
+md_no_trout_sites,no,,,"habitat, stations or ratings: it names no fish"
+delriver_sav_2019_points,no,,,"habitat, stations or ratings: it names no fish"
+delriver_sav_2017_points,no,,,"habitat, stations or ratings: it names no fish"
+delriver_sav_2019_polygons,no,,,"habitat, stations or ratings: it names no fish"
+nj_macrophyte_surveys,no,,,"habitat, stations or ratings: it names no fish"
+nj_bfbm_stations,no,,,"habitat, stations or ratings: it names no fish"
+nj_fibi_samples,no,,,"habitat, stations or ratings: it names no fish"
+nj_pfas_fish_tissue,find,NJDEP,fish tissue sample,
+nj_oldmans_raccoon_sites,no,,,"habitat, stations or ratings: it names no fish"
+pa_biologist_reports,no,,,"a list of reports, no fish named"
+chester_ibi_fixed,no,,,"habitat, stations or ratings: it names no fish"
+chester_ibi_flexible,no,,,"habitat, stations or ratings: it names no fish"
+pfbc_fisheries_allsections,no,,,"habitat, stations or ratings: it names no fish"
+pfbc_wwcw_species,no,,,"a list of warm and cool water fish by section, no survey"
+vt_d4_angler_survey_locations,no,,,"habitat, stations or ratings: it names no fish"
+vt_dec_fish_assessment_sites,no,,,"habitat, stations or ratings: it names no fish"
+usgs_upper_snake_yoy_cutthroat_2021_23,find,USGS and Wyoming Game & Fish,young-trout survey,
+wgfd_instream_flow_segments,no,,,"a list of stream segments and their game fish, no survey"
+wdfw_spawning_ground_surveys_gorge,no,,,salmon and steelhead back from the sea to spawn
+wdfw_creel_catch,catch,WDFW,creel survey,
+wdfw_creel_summary_counts,catch,WDFW,creel survey,
+wdfw_spi_escapement,no,,,an estimate for a whole population of salmon or steelhead
+wdfw_spi_recovery_goals,no,,,"a goal, no survey"
+wdfw_lower_columbia_population_indicators,no,,,an estimate for a whole population of salmon or steelhead
+noaa_wcr_fish_populations_wa,no,,,"a map of salmon and steelhead populations by watershed, no survey"
+ga_black_bass_tournament_creel,no,,,bass tournaments on lakes
+ga_blue_ridge_tailwater_creel,catch,GA DNR,creel survey,
+ga_fish_kills,no,,,dead fish: where they lived is not said
+ga_trout_standardized_sampling,no,,,"its points are where the forms were filled in, no sites: read by the creek's name"
+ga_trout_standardized_fish_data,no,,,"its points are where the forms were filled in, no sites: read by the creek's name"
+nc_dwr_fish_community_ratings,no,,,"habitat, stations or ratings: it names no fish"
+nc_dwr_fish_community_locations,no,,,"habitat, stations or ratings: it names no fish"
+nc_deq_fish_kills_algal_blooms,no,,,dead fish: where they lived is not said
+sc_des_fish_tissue_stations,no,,,"habitat, stations or ratings: it names no fish"
+tn_brook_trout_abundance,find,TWRA,brook trout sample,
+grsm_creel_survey_processed,no,,,the park's creel records again (grsm_creel reads them)
+grsm_fish_ibi_sites,no,,,"habitat, stations or ratings: it names no fish"
+grsm_aquatic_monitoring_vs,no,,,"habitat, stations or ratings: it names no fish"
+grsm_three_pass_sites,no,,,"habitat, stations or ratings: it names no fish"
+cbp_brook_trout_monitoring_sites,no,,,a list of monitoring sites with no year and no catch
+creelcat_survey_data,no,,,anglers' catches summed over a whole water: no place
+wv_wab_fish_survey_register,no,,,"habitat, stations or ratings: it names no fish"
+wv_wab_fish_tissue_register,no,,,"habitat, stations or ratings: it names no fish"
+va_deq_wqm_fish_stations,no,,,"habitat, stations or ratings: it names no fish"
+de_invasive_fish_tracker,no,,,reports of invasive fish
+wvdnr_nhd_trout_distribution,no,,,"a map of wild trout streams, no survey: the creek is trout water by it, not a creek where trout were found in a year"
+ny_nysm_fish_atlas,find,New York State Museum,fish record,
+uwyo_s2d_western_fish_occurrences,find,University of Wyoming (stream species dataset),fish survey,
+wgfd_yct_redd_counts_snake_tributaries_1971_2021,find,Wyoming Game & Fish,count of spawning beds,
+cdfw_redwood_creek_snorkel_ds3222,find,CDFW,snorkel count,
+ct_f57r_2024_stream_trout_sites,find,CT DEEP,electrofishing,
+ct_fish_community_pre1990,find,CT DEEP,fish sample,
+ct_sitedetail_extra,find,CT DEEP,fish sample,
+dwr_feather_juvenile_steelhead_other_fishes,find,California DWR,seine sample,
+dwr_feather_snorkel_1999_present,find,California DWR,snorkel count,
+idaho_deq_burp_2026_bull_trout_assessment_units,no,,,"a list of stream units where bull trout are to be protected, no survey"
+long_bar_stranding_2025_2026,find,Yuba Water Agency,stranded-fish survey,
+lower_american_stranding_2016_2026,find,California DWR,stranded-fish survey,
+md_dnr_gifs_individual_fish,find,MD DNR,electrofishing,
+md_dnr_gifs_summary_catch,find,MD DNR,electrofishing,
+md_fish_pathogens_lmbv_wd_2013,no,,,disease tests of hatchery and lake fish
+ny_catskill_brook_trout_locations,find,NYSDEC,fish survey,
+ny_mercury_fish_tissue_central_vt_box,find,NYSDEC,fish tissue sample,
+odfw_aqi_reach,find,ODFW,stream survey,
+odfw_curry_county_snorkel_surveys,find,ODFW,snorkel count,
+odfw_klamath_redband_surveys,catch,ODFW,creel survey,
+odfw_life_cycle_monitoring_smolt_traps,no,,,fish passing a trap on their way to the sea
+odfw_lookingglass_imnaha_weir_collections,no,,,fish passing a weir
+odfw_metolius_bull_trout_redds_1986_2012,find,ODFW,count of spawning beds,
+odfw_minto_fish_facility,no,,,fish taken at a dam
+pa_class_a_pfbc_reports_more,no,,,"a trout named in the text of a report by a word search, no catch read"
+pa_pfbc_biologist_reports,no,,,"a trout named in the text of a report by a word search, no catch read"
+pa_pfbc_biologist_reports_more,no,,,"a trout named in the text of a report by a word search, no catch read"
+pa_wild_trout_streams_considered,no,,,"a list of streams proposed as wild trout streams, no catch read"
+pge_clackamas_counts,no,,,fish passing a dam
+sc_des_fish_advisories,no,,,"advice on which fish to eat, no survey"
+usfws_crfwco_white_salmon_clackamas_tryon_eagle,find,US Fish & Wildlife Service,fish survey,
+usgs_lakes_of_oregon_vol3_hood_river_multnomah_1974,no,,,a survey of lakes
+uwyo_powder_river_fish_community_130_years,find,University of Wyoming,fish sample,
+wdfw_bthyb_bull_trout_redds_2019_2021,find,WDFW and US Fish & Wildlife Service,count of spawning beds,
+wdfw_fishwa_lakes_gorge,no,,,"a list of lakes and their fish, no survey"
+pa_class_a_pfbc_reports,no,,,"a trout named in the text of a report by a word search, no catch read"
+pa_class_a_pfbc_reports_tables,find,PFBC,electrofishing,
+pfbc_pafish_1975_95,find,PFBC,fish sample,
+usgs_nas_*,find,USGS introduced-fish database,record,
+gbif:Fishes of Vermont,find,Vermont Fish & Wildlife and DEC,fish record,
+gbif:Lewis Creek fish surveys 2016,find,Lewis Creek,fish survey,
