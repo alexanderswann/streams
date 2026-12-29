@@ -41,6 +41,13 @@ assert not len(a) and len(b) == 3 and set(b.lake) == {1} and "county" not in b
 a, b, said = run({}, t.drop(columns=["la", "lo", "id"]))
 assert not len(a) and not len(b) and "no place columns" in said
 
+# a column a species, the places an ArcGIS layer's (the Narragansett Bay program's workbook)
+wide = pd.DataFrame(dict(SiteID=["7", "8"], Year=[2005, 2006], Basin=["b", "b"], **{"Brook Trout": [3, None], "Fallfish": [None, None], "Total": [3, 0], "NBEPYear": [2017, 2017]}))
+sf._arcgis = lambda s, bounds, url=None, also="": pd.DataFrame(dict(site_id=[7, 8, 9], _lon=[-120.0] * 3, _lat=[45.0] * 3))
+spec = dict(species_field=None, species_columns_after="Basin", species_columns_before="Total", sample_fields=["SiteID", "Year"], year_field="Year", water_field=None, join_field="SiteID", site_layer=dict(url="u", key="site_id"))
+a, b, said = run(spec, wide)
+assert [(r.year, r.species, r.lat) for r in a.itertuples()] == [(2005, "brook trout", 45.0), (2006, "", 45.0)], a
+
 # every source's own words for its places are there (its sites' key in both tables)
 for s in sf.specs():
     st = s.get("site_table") or {}

@@ -199,7 +199,55 @@ def lassen(src, sid):
             yield dict(place, species="trout species", found="yes", method="visual survey", page="Occurrence and SurveyEvents tables")
 
 
-SOURCES = {"CA-dcf2f886": red_bluff, "CA-cd140fcb": piru, "CA-7c77e66c": lassen, "US-a3534992": yct_estimates}
+# ---- the points the US Forest Service trained its model of the upper limit of cutthroat trout on (UPRLIMET, 2017): the
+# last trout found going up a creek, by a crew. MS: the creek itself; T4.1: a tributary without a name
+def upper_limit(src, sid):
+    import datetime
+    import gzip
+    import json
+    import re
+    for f in json.load(gzip.open(_file(src, sid, "*upper_limit_training_points*.gz"), "rt"))["features"]:
+        p, (lon, lat) = f["properties"], f["geometry"]["coordinates"][:2]
+        creek, own = f"{p['Stream'].strip()} Creek", re.search(r"\((.+ Creek)\)", p["Trib"])
+        yield dict(water=creek if p["Trib"].strip() == "MS" else own[1] if own else "unnamed stream", state="OR", county="", lat=round(lat, 5), lon=round(lon, 5),
+                   landmarks=creek + ("" if p["Trib"].strip() == "MS" else f", tributary {p['Trib'].strip()}") + ": the last trout found going up",
+                   year=datetime.datetime.fromtimestamp(p["Date"] / 1000, datetime.timezone.utc).year, species="cutthroat trout", found="yes", surveyor="USFS",
+                   title="Upper limit of cutthroat trout (UPRLIMET): training points, 2017",
+                   link="https://services1.arcgis.com/gGHDlz6USftL5Pau/arcgis/rest/services/UPRLIMET_Web/FeatureServer/1", page="layer 1",
+                   how_placed="the layer's own point")
+
+
+# ---- CDFW's Central Valley angler survey, 2009-2016 (public domain, data.ca.gov): the trout and salmon anglers caught, kept
+# or let go, by river section and month, worked out from interviews. A section is a stretch of river, no site: its fish
+# are for its river, by name. Fish with a clipped fin (hatchery origin) are the river's own hatcheries' and left out
+CREEL_FISH = {"RainbowTroutNaturalOrigin": ("rainbow trout", "wild"), "RainbowTroutUnknownOrigin": ("rainbow trout", ""),
+              "SteelheadNaturalOrigin": ("steelhead", "wild"), "SteelheadUnknownOrigin": ("steelhead", ""), "ChinookSalmon": ("Chinook salmon", "")}
+def creel(src, sid):
+    import csv
+    rows = lambda name: list(csv.reader(open(_file(src, sid, name), encoding="latin-1")))
+    about = {r[0]: r for r in rows("SurveySectionDescriptions.csv")[1:]}
+    n = collections.Counter()
+    for key, fish in CREEL_FISH.items():
+        for part in ("Harvest", "Released"):
+            if not glob.glob(f"{glob.escape(src)}/{sid}*/**/{key}_AnglerCatch_{part}.csv", recursive=True):
+                continue
+            head, *body = rows(f"{key}_AnglerCatch_{part}.csv")
+            for r in body:
+                for section, v in zip(head[2:], r[2:]):
+                    v = v.replace(",", "").strip()
+                    if v.isdigit() and int(v):
+                        n[section.strip(), int(r[1]), fish] += int(v)
+    for (section, year, (fish, origin)), k in sorted(n.items()):
+        _, river, words = about[section][:3]
+        if river != "Delta":
+            yield dict(water=f"{river} River", state="CA", county="", landmarks=f"section {section}: {words.rstrip('.')}", year=year, species=fish,
+                       count=k, wild_or_stocked=origin, found="yes", method="creel (anglers' catch, estimated from interviews)", surveyor="CDFW",
+                       title="Central Valley Angler Survey database", link="https://data.ca.gov/dataset/central-valley-angler-survey-database",
+                       page="AnglerCatch tables, by section and month")
+
+
+SOURCES = {"CA-dcf2f886": red_bluff, "CA-cd140fcb": piru, "CA-7c77e66c": lassen, "OR-740bf5a0": upper_limit, "CA-3a296ec7": creel,
+           "US-a3534992": yct_estimates}
 # sources whose terms ask for a yes before their data is published: never into the repository's table without one
 HELD = {"US-a3534992": "its terms: \"If you wish to use any data for published work contact the individual data provider(s) for permission\""}
 

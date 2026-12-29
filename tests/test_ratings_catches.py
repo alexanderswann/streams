@@ -67,7 +67,7 @@ assert quiet(T._rated) == ([], [])
 c = T._classes[0].set_index("Name").label
 assert c["Alder Creek"] == "Class II, trout should last the year; class I (fly fishing only section), in WV DNR's trout stream rating of 1975-80", c["Alder Creek"]
 assert set(c.index) == {"Alder Creek", "Knapp Creek", "North Fork South Branch Potomac River"}      # two Bear Creeks: neither
-assert T.label_rank(c["Alder Creek"]) > max(map(T.label_rank, ("Designated use: trout", "Existing use: x", "Class A wild trout water", "Trout water, catch and release")))
+assert T._classes[0].note.all()                # said after the state's own class, and only of the creek it names
 T.pd = pd
 
 # ---- spawning streams: by NHDPlus line, in words
@@ -80,6 +80,39 @@ pd.DataFrame(dict(SpeciesName=["Yellowstone Cutthroat", "Spring/Summer Chinook",
 del T._classes[:]
 assert T._id_spawning() == ([], [])
 c = T._classes[0]
-assert list(c.comid) == [11, 11] and c.label.iat[0] == "Yellowstone cutthroat trout may spawn here from about May 1, last fry out of the gravel by about Oct 31 (Idaho DEQ, 2014)", c.label.iat[0]
+assert c.note.all() and list(c.comid) == [11, 11] and c.label.iat[0] == "Yellowstone cutthroat trout may spawn here from about May 1, last fry out of the gravel by about Oct 31 (Idaho DEQ, 2014)", c.label.iat[0]
 assert c.label.iat[1].startswith("Spring and summer Chinook salmon may spawn here from about Aug 22")
+
+# ---- Georgia's Trout Slam: a county and no town, no names asked for
+asked = []
+def arc(url, fields="*", **k):
+    asked.append(fields)
+    return [dict(species="brook", county="both County", waterbody="Knapp Creek", slam_year=2026), dict(species="brown", county="both County", waterbody="Knapp Creek Trib", slam_year=2026),
+            dict(species="brown", county="both County", waterbody="Bear Creek", slam_year=2026), dict(species="rainbow", county="both County", waterbody="Knapp Creek", slam_year=1981)]
+T._arc_all = arc
+e = pd.concat(quiet(T._ga_catches)[0])
+assert "name" not in asked[0] and list(e.label) == ["Brook trout caught 2026, somewhere on this water (Georgia DNR's Trout Slam)"], list(e.label)
+
+# ---- BLM's lines: only fish a biologist saw; TWRA's restorations: words on their creek, brook trout of the year they were put back
+q = {}
+def layer(key, url, where="1=1", fields="*", **k):
+    q[key] = where
+    if key == "blm_or_4":
+        return gpd.GeoDataFrame(dict(SPECIES_CD=["ONCLCL", "COPE", "SAFO", "ONMYJ"]), geometry=list(nl.geometry[:4]), crs=T.CRS)
+    if key.startswith("twra"):
+        ms = lambda y: pd.Timestamp(f"{y}-01-01").value // 10 ** 6
+        return gpd.GeoDataFrame(dict(stream_name=["N. Fork Alder Creek", "Bear Creek", "Knapp Creek"], restoration_type=["Restoration", "Enhancement", "Restoration"], year=[ms(2021), ms(1981), 1],
+                                     stream_length_restored_km=[1.8, 2.0, 1.0], barrier_type=["Natural", "Artificial", None], restoration_technique=["Fingerling_Stocking,Removal", "Removal", "Translocation"],
+                                     species_removed=["Rainbow_Trout", "Rainbow_Trout,Brown_Trout", "N/A"]), geometry=[g.interpolate(0) for g in nl.geometry[:3]], crs=T.CRS)
+    return T._EMPTY
+T._try = layer
+(w,) = T._blm_or()[1]
+assert "PV" in q["blm_or_4"] and "Field Surveyed" in q["blm_or_7"]
+assert list(w.Designation) == [x + " water, the fish seen in a field survey (BLM)" for x in ("Coastal cutthroat trout", "Brook trout", "Rainbow or redband trout")] and list(w.wild_brook) == [False, True, False]
+del T._classes[:], T._fish[:]
+assert T._twra_restored() == ([], [])
+c = pd.concat(T._classes)
+assert dict(zip(c.Name, c.label)) == {"North Fork Alder Creek": "Brook trout restored here in 2021 along 1.1 mi, rainbow trout taken out, above a natural barrier (TWRA)",
+    "Bear Creek": "Brook trout strengthened here in 1981 along 1.2 mi, rainbow trout and brown trout taken out, above an artificial barrier (TWRA)"}, dict(zip(c.Name, c.label))
+assert list(T._fish[0].water) == ["North Fork Alder Creek"]              # (1970: a slip; 1981 before RECORDS_SINCE, and nothing moved in)
 print("test_ratings_catches: ok")

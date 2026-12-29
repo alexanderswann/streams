@@ -1488,25 +1488,28 @@ def attrs(gdf, key, buf, region=None):
     out["brook_water"] = out[key].map(t[t.wild_brook.astype(bool)].groupby(key).label.first())
     # the state water class covering most of the reach (no score reads it)
     if key == "sid" and len(wclass):
-        drawn_ = wclass[wclass.comid.isna()]
+        drawn_ = wclass[~wclass.note]
         u_ = gpd.sjoin(g, drawn_[["label", "geometry"]], predicate="intersects")
         if len(u_):
             u_["cover"] = shapely.area(shapely.intersection(u_.geometry.values, wclass.geometry.reindex(u_.index_right).values))
             u_ = u_.assign(_share=(u_.cover / shapely.area(u_.geometry.values)).round(2), _rank=u_.label.map(troutdata.label_rank))
             u_ = u_.sort_values(["_share", "_rank", "cover", "index_right"], ascending=[False, True, False, True])
             out["state_class"] = out[key].map(u_.groupby(key).label.first())
-        # ... and what a source says of its NHDPlus line, for the reaches on that line alone (nhdline.py: Idaho DEQ's
-        # spawning streams), after the class
-        on_ = wclass[wclass.comid.notna()]
+        # ... and, after it, what a source says of the creek it names or of its NHDPlus line (troutdata._class_waters' note)
+        note_, say_ = wclass[wclass.note], {}
+        on_ = note_[note_.comid.notna()]
         if len(on_):
             hit_ = nhdline.reaches_on(gdf, whole_area(gdf), on_.comid, on_.Name)
-            say_ = {}
             for c_, n_, l_ in zip(on_.comid, on_.Name, on_.label):
                 for sid_ in gdf.sid[hit_[(int(c_), n_)]]:
                     say_.setdefault(sid_, []).append(l_)
-            more_ = out[key].map({k_: "; ".join(dict.fromkeys(v_)) for k_, v_ in say_.items()})
-            had_ = out["state_class"] if "state_class" in out else pd.Series(index=out.index, dtype=object)
-            out["state_class"] = (had_ + "; " + more_).where(had_.notna() & more_.notna(), had_.fillna(more_))
+        by_ = gpd.sjoin(g.assign(_n=gdf["name"]), note_.loc[note_.comid.isna(), ["Name", "label", "geometry"]], predicate="intersects")
+        for sid_, n_, w_, l_ in zip(by_.sid, by_._n, by_.Name, by_.label):
+            if same_water(n_, w_):
+                say_.setdefault(sid_, []).append(l_)
+        more_ = out[key].map({k_: "; ".join(dict.fromkeys(v_)) for k_, v_ in say_.items()})
+        had_ = out["state_class"] if "state_class" in out else pd.Series(index=out.index, dtype=object)
+        out["state_class"] = (had_ + "; " + more_).where(had_.notna() & more_.notna(), had_.fillna(more_))
     # the reach's own trout water, which scoring.py's water (5) takes for water every summer: designated waters along
     # OWN_SHARE of the reach's own line (within buf of them, together: a river's line can come in short segments, a
     # patch is an area), or one naming its own creek. A tributary's 30 m touches the river's line at its mouth and

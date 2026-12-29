@@ -3527,7 +3527,6 @@
   "sheet": "FWFishRawData",
   "encoding": "utf-8",
   "species_field": null,
-  "species_columns": "every column after HUC10_Name (counts; blank = not caught)",
   "species_codes": null,
   "count_field": null,
   "zero_means_absent": false,
@@ -3537,14 +3536,14 @@
   ],
   "date_field": null,
   "year_field": "Year",
-  "water_field": "HUC12_Name",
+  "water_field": null,
   "lat_field": null,
   "lon_field": null,
-  "geometry": true,
+  "geometry": false,
   "lake_field": null,
   "lake_value": null,
   "all_lake": false,
-  "full_community": true,
+  "full_community": false,
   "extent": [
    -72.4,
    41.2,
@@ -3552,7 +3551,14 @@
    42.2
   ],
   "records_in_maps": 36,
-  "tested": "zip 251 KB downloaded; sheet FWFishRawData 956 rows x species columns; join SiteID to layer field site_id (layer fields site_id,Lat,Lon,State,DataSource,SourceYear)"
+  "tested": "zip 251 KB downloaded; sheet FWFishRawData 956 rows x species columns; join SiteID to layer field site_id (layer fields site_id,Lat,Lon,State,DataSource,SourceYear) 2026-12-29: read (the workbook inside its zip, a column a species, places by the site layer); HUC12_Name is a watershed's name, not the stream's: not used as the water. It has no column for brown or rainbow trout: a sample without trout in it is no sign of none (full_community off).",
+  "species_columns_after": "HUC10_Name",
+  "join_field": "SiteID",
+  "site_layer": {
+   "url": "https://services6.arcgis.com/aknZhNpfQunD2p0u/arcgis/rest/services/FWFISH_Assemblage_SamplingStations_NBEP2017/FeatureServer/0",
+   "key": "site_id"
+  },
+  "species_columns_before": "Total Abundance"
  },
  {
   "key": "massdep_fish_population_stations",

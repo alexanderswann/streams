@@ -16,7 +16,9 @@ unplaced()). Where more than one row in twenty has no place and no other way, a 
 Also: rev (a number: the spec was corrected, its earlier copies aren't read), count_fields (a row counts when any is over
 0), water_drop (a pattern taken off the water's name), place_layers (a table's places: ArcGIS layers with the same
 join_field; the ones named in lake_layers are lakes; order_field: what a table without object ids is paged by), place ([lon, lat] of a source whose every row is one water's),
-expand ({"proj": {code: [lat, lon]}, "year": [first]}: file_url's blanks, one file per value).
+expand ({"proj": {code: [lat, lon]}, "year": [first]}: file_url's blanks, one file per value),
+site_layer ({url, key}: a file's places, an ArcGIS layer's, joined to its join_field), species_columns_after (a table with
+a column a species: those after this one, up to species_columns_before), member (a file inside a zip, a spreadsheet's too).
 
 samples(spec, bounds) -> DataFrame (water, year, species "a, b", lat, lon, lake): one row per sample."""
 import datetime as dt, glob, gzip, io, json, os, re, time, zipfile
@@ -161,6 +163,9 @@ def _read_file(s, spec, key):
         return pd.read_csv(p, encoding=enc, low_memory=False, skiprows=skip)
     if t == "xlsx":
         import xlsxtable
+        if spec.get("member"):              # a spreadsheet inside a zip file
+            with zipfile.ZipFile(p) as z:
+                p = z.read(next(n for n in z.namelist() if n.endswith(spec["member"])))
         return xlsxtable.table(p, spec.get("sheet") or 0, skip)     # the venv has no openpyxl for pandas' read_excel
     if t in ("shapefile", "zip_gdb"):
         import geopandas as gpd
@@ -237,6 +242,16 @@ def _table(s, bounds):
             d = json.load(f)
         return pd.json_normalize(d if isinstance(d, list) else d.get("features") or d.get("data") or d.get("results"))
     d = _read_file(s, s, s["key"])
+    if s.get("species_columns_after"):          # a column a species, named by the species
+        c = list(d)
+        c = c[c.index(s["species_columns_after"]) + 1:c.index(s["species_columns_before"]) if s.get("species_columns_before") else None]
+        s["species_columns"] = {x: x for x in c}
+    if s.get("site_layer"):                     # the places are an ArcGIS layer's, by its own column for the site
+        k = s["site_layer"]["key"]
+        at = _arcgis(dict(s, where="1=1"), bounds, s["site_layer"]["url"], "-sites")
+        at = at if len(at) else pd.DataFrame(columns=[k, "_lon", "_lat"])
+        return d.assign(_k=d[s["join_field"]].astype(str)).merge(at[[k, "_lon", "_lat"]].drop_duplicates(k).assign(_k=lambda x: x[k].astype(str)),
+                                                                 on="_k", how="inner")
     st = s.get("site_table")
     if st and st.get("file_url") and st.get("lat_field") and st.get("lon_field"):   # the places are in a second file
         loc = user_file(s["key"], "_sites.csv") if s.get("_local") else None
@@ -307,7 +322,7 @@ def _rows(s, bounds):
         s = dict({k: v for k, v in s.items() if k != "needs_user"}, _local=f)
     if s.get("habitat_only") or s.get("metrics_only") or s.get("station_only") or s.get("sites_only") \
             or s["type"] in ("pdf", "json_api") or not (
-            s.get("species_field") or s.get("species_columns") or s.get("species_fixed") or s.get("species_fields")
+            s.get("species_field") or s.get("species_columns") or s.get("species_columns_after") or s.get("species_fixed") or s.get("species_fields")
             or s.get("species_value") or s.get("absence_species")):
         return None
     try:
@@ -320,7 +335,7 @@ def _rows(s, bounds):
             t = t[t[c_].astype(str) == str(v_)]
     if not len(t):
         return None
-    joined = "_lat" in t and any(s.get(k) for k in ("site_table", "place_layers", "place", "expand"))
+    joined = "_lat" in t and any(s.get(k) for k in ("site_table", "site_layer", "place_layers", "place", "expand"))
     shaped = s["type"] in ("shapefile", "zip_gdb")
     lat = "_lat" if joined or shaped or (s["type"] == "arcgis" and not s.get("lat_field")) else s.get("lat_field")
     lon = "_lon" if joined or shaped or (s["type"] == "arcgis" and not s.get("lon_field")) else s.get("lon_field")

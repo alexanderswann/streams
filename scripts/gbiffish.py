@@ -145,6 +145,10 @@ def records(bounds, area_u):
             rows += netfetch.fresh_copy(tag, DAYS) or netfetch.last_good(tag, lambda: _search(key, bounds), f"GBIF's {name} records")
         except Exception as e:      # noqa: BLE001
             _left_out(name, e)
+    if not rows and not missing:        # (w_nc, 2026-12-18: one family's time-out had dropped them all, and nothing said so)
+        why = "every family was read and GBIF has no record of any in this map's box"
+        print(f"NOTE: SOURCE NOT READ: GBIF's fish records: {why}")
+        missing.append(dict(state="", source="gbif_fish (all)", reason=why))
     t = pd.DataFrame(rows, columns=list(FIELDS))
     u = pd.to_numeric(t.coordinateUncertaintyInMeters, errors="coerce")
     t = t[t.species.notna() & ~t.occurrenceStatus.fillna("").isin(["ABSENT", "NOT_DETECTED"])     # (PRESENT, DETECTED)

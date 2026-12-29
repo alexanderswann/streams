@@ -121,13 +121,11 @@ def label_rank(designation):
     """Which designation a reach's popup names where several lie on the same part of it, the lowest first: 0 a state's
     own class of wild trout water (Class A, classes I to IV), 1 other water known to hold trout (wild, natural
     reproduction, a mapped or documented population), 2 a fishing rule and the rest, 3 a state's existing use, 4 its
-    designated use, 5 a rating of long ago (_rated). Pennsylvania draws its Class A list, its natural reproduction list and DEP's uses on one line per
+    designated use. Pennsylvania draws its Class A list, its natural reproduction list and DEP's uses on one line per
     creek, so a reach is covered alike by all of them, and which one showed was chance: 830 reaches of central_pa
     changed theirs between two builds from the same lists, 168 of them from Class A to natural reproduction
     (2026-12-25). Which label shows only: no score reads it."""
     d = str(designation).lower()
-    if re.search(r"rating of (?:19|20)\d\d", d):
-        return 5
     if d.startswith("existing use"):
         return 3
     if d.startswith(("designated use", "trout waters, class")) or ", designated use" in d:
@@ -3466,23 +3464,24 @@ _notices = []      # the agencies' stocking notices (stock_notices(): kept, read
 _classes = []
 
 
-def _class_waters(g, name, label, buffer=25, comid=None):
-    """comid: the number of the NHDPlus line each class was drawn on, where the source gives it: the class is for the reaches
-    on that line (nhdline.reaches_on), not for whatever its geometry touches."""
+def _class_waters(g, name, label, buffer=25, note=False, comid=None):
+    """note: no class a state gives the water but something a source says of it (a rating of long ago, a restoration): said
+    after the class, and only of the creek it names, not of a stream that touches its line. comid: the number of the
+    NHDPlus line a note was drawn on: for the reaches on that line (nhdline.reaches_on)."""
     if len(g):
         geom = g.geometry if g.geom_type.isin(["Polygon", "MultiPolygon"]).all() else g.buffer(buffer)
         _classes.append(gpd.GeoDataFrame(dict(Name=pd.Series(name, index=g.index).fillna("").astype(str).str.strip(),
-                                              label=pd.Series(label, index=g.index),
+                                              label=pd.Series(label, index=g.index), note=note or comid is not None,
                                               comid=pd.to_numeric(pd.Series(comid, index=g.index, dtype=object), errors="coerce")),
                                          geometry=shapely.make_valid(geom.values), crs=CRS))
 
 
 def water_classes():
-    """The state water classes that are no trout designation (_classes): Name, label, comid, geometry; possibly empty."""
+    """The state water classes that are no trout designation (_classes): Name, label, note, comid, geometry; possibly empty."""
     _load()
     c = [x for x in _classes if len(x)]
     if not c:
-        return gpd.GeoDataFrame(dict(Name=[], label=[], comid=[]), geometry=[], crs=CRS)
+        return gpd.GeoDataFrame(dict(Name=[], label=[], note=[], comid=[]), geometry=[], crs=CRS)
     return gpd.GeoDataFrame(pd.concat(c, ignore_index=True), crs=CRS)
 
 
@@ -6186,7 +6185,7 @@ def _rated():
         print(f"rated streams with no line here: {'; '.join(lost)}")
     if rows:
         g = gpd.GeoDataFrame(dict(name=[x[0] for x in rows], label=[x[1][0].upper() + x[1][1:] for x in rows]), geometry=[x[2] for x in rows], crs=CRS)
-        _class_waters(g, g.name, g.label)
+        _class_waters(g, g["name"], g.label, note=True)
     return [], []
 
 
@@ -6262,19 +6261,17 @@ def _catch_place(water, town, county, state):
     return None
 
 
-def _vt_catches():
-    """Vermont's Master Angler catches (vtcatches.py): a trout an angler caught in a water, by its name, town and date. A
-    sighting, no survey: placed on the water's stretch in the town (_catch_place). One record a species and stretch, its
+def _catches(t, fips, program):
+    """The catches of a state's angler program (t: species, year, water, town, county, inches): each a sighting, no survey,
+    placed on the water's stretch in its town, else its county (_catch_place). One record a species and stretch, its
     latest catch; every one is stored (fish())."""
-    import vtcatches
-    t = vtcatches.rows()
-    t = t[t.year >= RECORDS_SINCE]
-    t = t.assign(county=t.groupby("town").county.transform(lambda v: v.mode().iat[0] if len(v.mode()) else ""),
+    t = t[t.year.between(RECORDS_SINCE, THIS_YEAR)]
+    mode = lambda v: v.mode().iat[0] if len(v.mode()) else ""
+    t = t.assign(county=t.county.where(t.town.eq(""), t.groupby("town").county.transform(mode)),
                  lake=t.water.str.contains(LAKE) & ~t.water.str.contains(RUNNING))
-    at = {k: _catch_place(*k, "50") for k in dict.fromkeys(zip(t.water, t.town, t.county))}
-    lost = sorted({k[0] for k, v in at.items() if v is None})
-    if lost:
-        print(f"Vermont's Master Angler catches: {sum(v is not None for v in at.values())} waters placed by town, {len(lost)} not on this map or not told apart")
+    at = {k: _catch_place(*k, fips) for k in dict.fromkeys(zip(t.water, t.town, t.county))}
+    lost = {k[0] for k, v in at.items() if v is None}
+    print(f"{program}: {sum(v is not None for v in at.values())} waters and towns placed; {len(lost)} waters off this map or not told apart")
     t = t[[at[k] is not None for k in zip(t.water, t.town, t.county)]]
     ev, rows = [], []
     for (w, town, cty, sp), g in t.groupby(["water", "town", "county", "species"]):
@@ -6282,12 +6279,12 @@ def _vt_catches():
         last = g.sort_values("year", kind="stable").iloc[-1]
         if geom.geom_type != "Point":
             geom = max(getattr(geom, "geoms", [geom]), key=lambda x: x.length).interpolate(0.5, normalized=True)
+        where = f", somewhere on this water in {town}" if by_town else ", somewhere on this water" + (f" (town given: {town})" if town else "")
         rows.append(dict(water=w, year=int(last.year), sp=sp, lake=bool(last.lake), geometry=geom, label=(
-            f"{sp[0].upper() + sp[1:]} caught {int(last.year)}" + (f" ({last.inches:g} in)" if last.inches > 0 else "")
-            + (f", somewhere on this water in {town}" if by_town else f", somewhere on this water (town given: {town})")
-            + (f"; {len(g)} such catches since {g.year.min()}" if len(g) > 1 else "") + " (Vermont's Master Angler program)")))
+            f"{sp[0].upper() + sp[1:]} caught {int(last.year)}" + (f" ({last.inches:g} in)" if last.inches > 0 else "") + where
+            + (f"; {len(g)} such catches since {g.year.min()}" if len(g) > 1 else "") + f" ({program})")))
     if not rows:
-        return [], []
+        return ev
     q = gpd.GeoDataFrame(rows, crs=CRS)
     salmon = np.array([set(troutspecies.named(s)) <= {"atlantic"} for s in q.sp])
     for d, to in ((q[~salmon], ev), (q[salmon], _sal_ev)):
@@ -6295,7 +6292,77 @@ def _vt_catches():
             to.append(_ev(d, "angler catch", d.water, d.year, True, d.label, lake=d.lake))
     _fish.append(gpd.GeoDataFrame(dict(kind="angler catch", water=q.water, year=q.year, species=q.sp.map(fishspecies.name), full=False,
                                        label=q.label), geometry=q.geometry, crs=CRS))
-    return ev, []
+    return ev
+
+
+def _vt_catches():
+    """Vermont's Master Angler program (vtcatches.py): the notable catches since 2010, by water and town."""
+    import vtcatches
+    return _catches(vtcatches.rows(), "50", "Vermont's Master Angler program"), []
+
+
+GA_SLAM = "https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/Trout_Slam__view/FeatureServer/1"
+def _ga_catches():
+    """Georgia DNR's Trout Slam: a brook, a brown and a rainbow trout caught in one year, each with its water and county (no
+    town). The anglers' names in the table are not asked for. A tributary ("Jones Creek Trib") has no name to go by."""
+    rows = _arc_all(GA_SLAM, "species,county,waterbody,slam_year")
+    t = pd.DataFrame(rows, columns=["species", "county", "waterbody", "slam_year"]).fillna("")
+    t = t[~t.waterbody.str.contains(r"(?i)\btrib|^other$|^$") & t.species.isin(["brook", "brown", "rainbow"])]
+    t = pd.DataFrame(dict(species=t.species + " trout", year=pd.to_numeric(t.slam_year, errors="coerce"), water=t.waterbody.str.strip(), town="",
+                          county=t.county.str.replace(r"\s+County$", "", regex=True), inches=float("nan")))
+    return _catches(t[t.year.ge(2020)], "13", "Georgia DNR's Trout Slam"), []      # (the program is of the 2020s: a year before it is a slip)
+
+
+BLM_OR = "https://gis.blm.gov/orarcgis/rest/services/Water/BLM_OR_Fish_Distribution/MapServer"
+def _blm_or():
+    """BLM's fish distribution lines of Oregon and Washington: the streams where a biologist saw the fish (presence verified,
+    field surveyed), by species: designated trout water, as ODFW's lines are. The lines marked by opinion or model are not
+    taken, nor a verified absence (one species, no date). The layer dates its entries, not the visits: no survey."""
+    names = lambda c: ("coastal cutthroat trout" if c.startswith("ONCLCL") else "cutthroat trout" if c.startswith("ONCL") else "steelhead" if c == "ONMYS"
+                       else "rainbow or redband trout" if c.startswith("ONMY") else {"SACO": "bull trout", "SAFO": "brook trout", "SATR": "brown trout"}.get(c))
+    wa = []
+    for layer in (4, 7):          # resident fish; fish not native there
+        g = _try(f"blm_or_{layer}", f"{BLM_OR}/{layer}", where="PRESENCE_CD = 'PV' AND FISH_METHOD = 'Field Surveyed'", fields="SPECIES_CD")
+        if not len(g):
+            continue
+        g = g.assign(fish=g.SPECIES_CD.fillna("").map(names))
+        g = g[g.fish.notna()]
+        if len(g):
+            wa.append(_waters(g, "", g.fish.str[0].str.upper() + g.fish.str[1:] + " water, the fish seen in a field survey (BLM)",
+                              brook=g.fish.eq("brook trout").values))
+    return [], wa
+
+
+TWRA_BROOK = "https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services/survey123_7cd2df92fab84761ac85f68266585a7e/FeatureServer/0"
+def _twra_restored():
+    """TWRA's brook trout restorations: where, when and how much of a creek was cleared of other trout or given brook trout
+    again, and the barrier below it: words on the card of that creek within the stretch restored. The fish moved in are
+    brook trout of that year for the species filter; no survey, and no wild brook trout water by this alone."""
+    g = _try("twra_brook_restored", TWRA_BROOK, fields="stream_name,restoration_type,year,stream_length_restored_km,barrier_type,"
+             "restoration_technique,species_removed")
+    if not len(g):
+        return [], []
+    text = lambda v: "" if str(v).strip() in ("", "None", "nan", "N/A") else str(v).replace("_", " ").lower()
+    g = g.assign(yr=_ms(g.year).dt.year, km=pd.to_numeric(g.stream_length_restored_km, errors="coerce").fillna(0),
+                 name=g.stream_name.fillna("").str.strip().str.replace(r"^N\. ", "North ", regex=True).str.replace(r"^E\. ", "East ", regex=True)
+                 .str.replace(r"^R\. ", "Right ", regex=True))
+    g = g[g.yr.le(THIS_YEAR) & pd.to_numeric(g.year, errors="coerce").abs().gt(86400e3) & g["name"].ne("")]      # (a year typed as "1": Jan 1970)
+    if not len(g):
+        return [], []
+    lab = []
+    for r in g.itertuples():
+        gone, bar = text(r.species_removed).replace(",", " and "), text(r.barrier_type)
+        lab.append(f"Brook trout {'strengthened' if text(r.restoration_type) == 'enhancement' else 'restored'} here in {r.yr}"
+                   + (f" along {r.km * 0.6214:.1f} mi" if r.km > 0 else "") + (f", {gone} taken out" if gone else "")
+                   + (f", above {'a culvert' if bar == 'culvert' else 'an artificial barrier' if bar == 'artificial' else 'a natural barrier'}" if bar in ("culvert", "artificial", "natural") else "")
+                   + " (TWRA)")
+    for km, x in g.assign(lab=lab).groupby(g.km.clip(0.3, 5)):
+        _class_waters(x, x["name"], x.lab, buffer=km * 1000, note=True)
+    put = g[g.restoration_technique.fillna("").str.contains("(?i)stocking|translocation") & (g.yr >= RECORDS_SINCE)]
+    if len(put):
+        _fish.append(gpd.GeoDataFrame(dict(kind="TWRA brook trout restoration", water=put["name"], year=put.yr, species="brook trout", full=False,
+                                           label=[f"TWRA brook trout restoration {y}" for y in put.yr]), geometry=put.geometry, crs=CRS))
+    return [], []
 
 
 REPRINT_M = 100
@@ -6414,14 +6481,15 @@ def _documents(unplaced):
     far = t[t.lat.isna() & t.found.eq("yes") & t.name.notna()]
     if len(far):
         rows = far.groupby(["source_id", "surveyor", "state", "county", "water", "year"], as_index=False).agg(
-            species=("name", lambda v: ", ".join(sorted(set(v)))), landmarks=("landmarks", lambda v: "; ".join(sorted(set(v)))))
+            species=("name", lambda v: ", ".join(sorted(set(v)))), landmarks=("landmarks", lambda v: "; ".join(sorted(set(v)))),
+            method=("method", lambda v: v.iat[0].split(" (")[0] or "survey"))
         rows["lake"] = (rows.water.str.contains(LAKE) & ~rows.water.str.contains(RUNNING)).astype(int)
         cty = {w: (g.state.iat[0], g.county.iat[0]) for w, g in rows.groupby("water") if g.county.ne("").all()}
         g, bad = _place_by_name(rows, AREA_STATES, cty)
         if len(g):
             _fish.append(gpd.GeoDataFrame(dict(kind="report table (placed by water name)", water=g.water, year=g.year,
                                                species=g.species, full=False,
-                                               label=[f"{w} survey {y}" for w, y in zip(g.surveyor, g.year)]),
+                                               label=[f"{w} {m} {y}" for w, m, y in zip(g.surveyor, g.method, g.year)]),
                                           geometry=g.geometry, crs=CRS))
         if len(bad):
             unplaced.append(bad.rename(columns={"source_id": "source"}))
@@ -6516,6 +6584,7 @@ _BY_SOURCE = (("cdfw_trout", _ca_plan), ("ct_trout", _ct), ("vt_trout", _vt), ("
               ("or_trout", _or_deq), ("wa_trout", _wa_rules), ("cdfw_trout", _ca_uses), ("wy_trout", _wy_classes), ("wy_trout", _yct), ("id_trout", _yct), ("cdfw_trout", _lct), ("nv_trout", _lct),
               ("cdfw_trout", _ca_rules), ("ct_trout", _ct_broodstock), ("nj_trout", _nj_zone), ("or_trout", _or_more), ("edna", _edna), ("nc_trout", _nc_genetics), ("cdfw_trout", _socal_refuge), ("ma_trout", _ma_brook), ("wsr", _wsr), ("mt_trout", _mt), ("co_trout", _co), ("ut_trout", _ut), ("nv_trout", _nv),
               ("wv_trout", _rated), ("id_trout", _id_spawning), ("vt_trout", _vt_catches),
+              ("ga_trout", _ga_catches), ("or_trout", _blm_or), ("wa_trout", _blm_or), ("tn_trout", _twra_restored),
               ("nm_trout", _nm), ("az_trout", _az), ("nh_trout", _nh), ("ky_trout", _ky),
               ("tu_brook_trout", _tu))       # state designations first: a reach's label is the first that covers it
 _done = None

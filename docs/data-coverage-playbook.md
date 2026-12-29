@@ -213,6 +213,9 @@ https://claude.ai/artifact/PZVQMWYPYHfrgHwLqEzYyk, updated at every status repor
   words on the card with its year (`troutdata._class_waters`; `data/stream_ratings.csv` for ratings out of documents); an angler's
   catch known by water and town is a sighting on the creek's stretch in that town (`troutdata._catch_place`), never on
   another creek of the name. Read no angler's name, even where the page prints it.
+- **USGS's Nonindigenous Aquatic Species (NAS) records reach the maps through GBIF (2026-12-29).** Its own service gives the same points
+  without saying how blurred they are: GBIF marks 11 of the 23 "new" ones checked as good to 1 to 3 mi only. Read them from
+  GBIF, never from NAS's service beside it.
 - **Surveys in documents go into one table (2026-12-29):** `data/fish_surveys_documents.csv`, one row a species, place and
   year, read by every map (`scripts/fishdocs.py` holds the columns' meaning and refuses a bad row;
   `troutdata._documents` makes the records). A place is given only where the document's own words fix it, and
