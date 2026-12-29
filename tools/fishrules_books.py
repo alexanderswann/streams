@@ -149,6 +149,21 @@ def idaho(txt):
     return out
 
 
+# ---- a booklet's other text is no water: species lists, licence notes, records and tips, set in the same type as the waters' names
+_WATER = re.compile(r"(?i)\b(?:creeks?|cr|rivers?|lakes?|forks?|branch|run|brook|ponds?|reservoirs?|slough|canals?|streams?|bay|drain|falls|pool|kill|swamp|springs?|"
+                    r"dams?|tributar\w+|laurel|ditch|draft|race|wilderness|wildlife (?:management )?area|state park|pits?|pothole|lagoon|harbor)\b")
+_BOATS = re.compile(r"^(?:.{3,90}?\s-\s(?:Electric motors only|No motors)\s+)+(?=\S)")       # (Idaho's list of lakes with a motor rule, run into the next name)
+_ASIDE = re.compile(r"\s*\(?\b[Ss]ee (?:map on )?[Pp]ages? \d[\d-]*\)?|^River is illegal\s+")
+_TALK = re.compile(r"(?i)\b(?:pages? \d|photo|licen[sc]es?|qr code|\w+\.gov|please|thanks|tips|risks\?|nongame|other fish|stocked|for example|must be|may be taken|"
+                   r"photographs?|nerka|recycling|(?:weekend|limits?)$)|^(?:fishing season|between hells|if this|however|oncorhynchus|grayling,|river drainage)")
+
+
+def clean(r):
+    """The row with its water's name alone, or None where the line names no water."""
+    w = _ASIDE.sub("", _BOATS.sub("", r["water"])).strip()
+    return dict(r, water=w) if len(w) <= 300 and len(r["stretch"]) <= 600 and _WATER.search(w) and not _TALK.search(w) else None
+
+
 # ---- Connecticut: "FENTON RIVER , Mansfield-Willington (T); Intermittent sections ..." and the paragraphs under it
 def connecticut(txt):
     out, cur = [], None
@@ -277,6 +292,7 @@ if __name__ == "__main__":
         print(f"{out}/{name}", len(rows), "rows")
     rows = [r for r in oregon(f"{d}/or.pdf") if r["zone"] != "Marine Zone" and r["water"] != "Columbia River"] + idaho(t("id.txt")) + connecticut(t("ct.txt")) + virginia(t("va.txt")) + \
         virginia(t("va_dh.txt"), True) + west_virginia(t("wv.txt"))
+    rows = [c for r in rows if (c := clean(r) if r["state"] in ("ID", "OR") else r)]
     write("books.csv", COLS, [[r[c] for c in COLS] for r in rows])
     write("vt.csv", ["id", "water", "rule"], vermont(d))
     write("ca_text.csv", ["code", "text"], california(f"{d}/ca_text.geojsonl.gz"))

@@ -6,7 +6,7 @@ waters) is unchanged.
 
 ## What is kept
 
-`data/seed/rules/rules.csv`: 3,671 rules by water from 17 of the 18 states of the 14 maps (all but Massachusetts); 2,129 of them lie on a creek we draw. One row a rule: state, zone,
+`data/seed/rules/rules.csv`: 3,653 rules by water from 17 of the 18 states of the 14 maps (all but Massachusetts); 2,129 of them lie on a creek we draw. One row a rule: state, zone,
 water, county, basin and stretch in the source's words, the rule in its words, short plain words, what it closes, the season, the year of the
 rule book, the book and its link, the state's own number, how well it is placed, why not, the maps and the miles.
 
@@ -14,7 +14,7 @@ rule book, the book and its link, the state's own number, how well it is placed,
   fish but closed to trout counts as closed and says "Closed to trout". A closure for salmon, steelhead or bull trout alone is
   `no`. `not known`: the source has a line or a page and we have no words for it, so it may be a closure.
 - **placed**: on the state's own line 1,904; the whole creek 28; between the landmarks its words give 24; somewhere on this creek, its stretch
-  could not be placed 158; a creek of this name, which one could not be told 15; not placed 1,542 (nearly all outside the maps; `why` says).
+  could not be placed 158; a creek of this name, which one could not be told 15; not placed 1,524 (nearly all outside the maps; `why` says).
 - Streams only. A zone's or state's general season (Oregon's Willamette Zone: trout May 22 to October 31) is not a row: it applies wherever no row does.
 
 | state | rules | on our maps | closed all year | closed for a season | part closed | source, year |
@@ -22,7 +22,7 @@ rule book, the book and its link, the state's own number, how well it is placed,
 | CA | 347 | 120 | 28 | 32 | 0 | CDFW's rules map and its words, 2021-22 or later; Lassen, Yosemite 2026 |
 | OR | 432 | 66 | 12 | 2 | 11 | booklet 2027 |
 | WA | 34 | 26 | 11 | 1 | 0 | WDFW's trout rules layer, season 2025/26 |
-| ID | 183 | 6 | 0 | 1 | 0 | booklet 2025-2027 |
+| ID | 165 | 6 | 0 | 1 | 0 | booklet 2025-2027 |
 | WY | 13 | 11 | 2 | 5 | 0 | booklet 2026; Grand Teton |
 | PA | 616 | 289 | 7 | 180 | 0 | PFBC's layers and summary 2026 |
 | VT | 26 | 26 | 1 | 10 | 0 | ANR's layer and the state's page of each water |

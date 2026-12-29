@@ -18,6 +18,16 @@ for r in rows:
     assert (r["closed"] != "from-to") or r["season"] or "losed" in r["plain"], r
     assert r["closed"] in ("no", "not known") or re.search(r"(?i)closed", r["plain"]), r        # a closure's plain words say so
     assert not re.search(r"(?i)^closed(?: to (?:all )?fishing)?(?: all year| year-round)?[. ]*$", r["rule"]) or r["closed"] == "all year", r
+# ---- a booklet's species lists, licence notes and tips are no water's name (Idaho's reader took 18 of them for waters)
+import sys
+sys.path.insert(0, f"{ROOT}/tools")
+import fishrules_books as fb
+W = lambda w: (fb.clean(dict(water=w, stretch="")) or {}).get("water")
+assert max(len(r["water"]) for r in rows) <= 400, max((len(r["water"]), r["water"][:80]) for r in rows)      # (California's law words are the longest)
+assert not [r for r in rows if r["state"] in ("ID", "OR") and "Idaho Fishing" in r["book"] and not W(r["water"])], "a line of the booklet's other text"
+assert W("Henrys Fork (Snake River, North Fork) (see map on page 42)") == "Henrys Fork (Snake River, North Fork)"
+assert W("Teton River tributaries (includes Bitch, Badger and Trail creeks)") and W("Dawson Lake - Electric motors only Fernan Lake") == "Fernan Lake"
+assert not W("Tiger Muskie") and not W("Photo courtesy of an angler at Lake Lowell") and not W("Licenses purchased online for any lake must be printed")
 KEY = COLS[:7] + ["year", "book", "number"]
 assert len({tuple(r[k] for k in KEY) for r in rows}) == len(rows), "a rule twice"
 
