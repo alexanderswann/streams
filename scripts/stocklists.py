@@ -14,6 +14,7 @@ troutdata.settle() places what rows() gives and writes the outcome of each liste
 import re
 import numpy as np
 import pandas as pd
+import waternames
 
 SEASONS = 3                 # lists of the last this many seasons are read for their waters (troutdata.STOCK_YEARS)
 UNKNOWN = "no rule says how this list is read"
@@ -379,7 +380,7 @@ def or_report(g):
         if m and len(n) >= 4:
             v = [int(x.replace(",", "")) for x in n]
             if v[-2] > 0:
-                out.append(_row(m.group("a"), m.group("a"), y or 2025, species=m.group("sp").lower() + " trout", number=v[-2], stocks="released there by ODFW in the year"))
+                out.append(_row(waternames.in_full(m.group("a"), True), m.group("a"), y or 2025, species=m.group("sp").lower() + " trout", number=v[-2], stocks="released there by ODFW in the year"))
     return out
 
 

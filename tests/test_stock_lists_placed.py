@@ -86,6 +86,19 @@ new, lst, st = run([ga("Wolf Creek", ""), ga("Lonely Branch", ""), ga("Wide Rive
 assert set(new.water) == {"Lonely Branch"} and "names no county" in lst.why[lst.water.eq("Wolf Creek")].iat[0] and "runs through several" in lst.why[lst.water.eq("Wide River")].iat[0], lst
 assert "runs through several" in run([ga("Piece River", "")])[1].why[0]          # (a river NHD has in pieces, some in the county of its mouth)
 assert "runs through several" in run([ga("Edge River", "")])[1].why[0]          # (one county's on this map, and it runs on beyond it)
+# a list's short names are read in full, and a water with no county is looked up by its own name, a lake among the lakes; the reason
+# says what the names file has (Oregon's report: "MCKENZIE R" and "TRILLIUM LK" were "not one stream's")
+W = T.waternames
+assert [W.in_full(x, True) for x in ("BLUE R", "TRILLIUM LK", "TWIN LK, LWR", "POWDER R-2", "CINCHA LK, L")] == \
+    ["Blue River", "Trillium Lake", "Lower Twin Lake", "Powder River", "CINCHA LK, L"]
+assert W.in_full("Salmon, Lower") == "Salmon, Lower" and T._odfw_name("FALL CR (WILLAMETTE R)") == "Fall Creek"
+_rep = pd.DataFrame(dict(where=["Annual report 2025", "MCKENZIE R | RAINBOW | 72T | LEABURG | 0 | 900 | 0 | 900 | 300",
+                                "TRILLIUM LK | RAINBOW | 72T | OAK SPRINGS | 0 | 0 | 0 | 0 | 0"]))
+assert [r["water"] for r in __import__("stocklists").or_report(_rep)] == ["Mckenzie River"]        # (none released: not stocked)
+T._gnis_streams["OR"] = {T._wkey("McKenzie River"): [("1", "Lane")], T._wkey("Salmon Creek"): [("2", "Lane"), ("3", "Linn")]}
+T._gnis_streams[("OR", "lake")] = {"trillium": [("4", "Clackamas")]}
+assert T._gnis_counties("OR", "Mckenzie River") == ["Lane"] and T._gnis_counties("OR", "Salmon Creek") == []
+assert T._gnis_counties("OR", "Trillium Lake", True) == ["Clackamas"] and T._gnis_counties("OR", "Trillium Lake") == []
 new, lst, st = run([ga("Wolf Creek", ""), ga("Wolf Creek", "Rabun", s=WEEK) | dict(date=f"{Y}-04-02")])
 assert len(lst) == 1 and new.geometry.within(land["Rabun"]).all(), lst
 

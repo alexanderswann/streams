@@ -5261,17 +5261,7 @@ def _odfw_sites():
 
 
 ODFW_ONE_WATER_KM = 60     # a stream's NHD lines of one name lying no farther apart than this are one water
-_ODFW_ABBR = (("R", "River"), ("Cr", "Creek"), ("Fk", "Fork"), ("N", "North"), ("S", "South"), ("E", "East"),
-              ("W", "West"), ("MF", "Middle Fork"), ("NF", "North Fork"), ("SF", "South Fork"), ("L", "Lake"),
-              ("Lk", "Lake"), ("Res", "Reservoir"), ("Pd", "Pond"), ("Ltl", "Little"))
-def _odfw_name(w):
-    """A schedule's water as NHD names it: "BLUE R" Blue River, "FALL CR (WILLAMETTE R)" Fall Creek, "POWDER R-2"
-    Powder River (its basin and section dropped)."""
-    n = re.sub(r"\s*\(.*?\)|-\d+\b", "", str(w)).strip()
-    n = re.sub(r"'S\b", "'s", n.title())
-    for a_, b_ in _ODFW_ABBR:
-        n = re.sub(rf"(?<!')\b{a_}\b", b_, n, flags=re.I)
-    return re.sub(r"\s+", " ", n).strip()
+_odfw_name = waternames.in_full       # (a schedule's water as NHD names it)
 
 
 def _odfw_there(geom, key, region, sites):
@@ -7148,8 +7138,25 @@ LIST_PROG = {"GA": "GA:stocked", "VA": "VA:stocked", "PA": "PA:stocked", "NC": "
 _WILD_WORDS = r"(?i)\bwild\b|class a\b|natural|native|coldwater|reproduc|not stocked|no stocking|not on the list"
 
 
-def _gnis_counties(state, water):
-    """The counties of a state's only stream of a name, by the USGS names file: [] where it has none or several."""
+def _gnis_counties(state, water, lake=False):
+    """The counties of a state's only stream (or lake) of a name, by the USGS names file: [] where it has none or several
+    (_gnis_named: how many)."""
+    got = _gnis_named(state, water, lake)
+    return [got[0][1]] if len(got) == 1 else []
+
+
+def _gnis_named(state, water, lake=False):
+    if lake:
+        if (state, "lake") not in _gnis_streams:
+            f = sorted(glob.glob(f"{NATIONAL}/gnis/{state}_Features_*.txt"))
+            q = pd.read_csv(f[-1], sep="|", dtype=str, encoding="utf-8-sig", usecols=["FEATURE_ID", "FEATURE_NAME", "FEATURE_CLASS", "STATE_ALPHA", "COUNTY_NAME"]) if f else None
+            d = {}
+            if q is not None:
+                q = q[q.FEATURE_CLASS.isin(["Lake", "Reservoir"]) & q.STATE_ALPHA.eq(state) & q.COUNTY_NAME.notna()]
+                for n_, i_, c_ in zip(q.FEATURE_NAME, q.FEATURE_ID, q.COUNTY_NAME):
+                    d.setdefault(" ".join(sorted(_wname(n_).split())), []).append((i_, c_))
+            _gnis_streams[(state, "lake")] = d
+        return _gnis_streams[(state, "lake")].get(" ".join(sorted(_wname(water).split())), [])
     if state not in _gnis_streams:
         f = sorted(glob.glob(f"{NATIONAL}/gnis/{state}_Features_*.txt"))
         q = pd.read_csv(f[-1], sep="|", dtype=str, encoding="utf-8-sig", usecols=["FEATURE_ID", "FEATURE_NAME", "FEATURE_CLASS", "STATE_ALPHA", "COUNTY_NAME"]) if f else None
@@ -7161,8 +7168,7 @@ def _gnis_counties(state, water):
         _gnis_streams[state] = d
     if not set(waternames.water_words(water)) - {"north", "south", "east", "west", "middle", "left", "right", "upper", "lower", "fork", "big", "little", "prong"}:
         return []                                # ("North Fork": a part of some river, no stream's own name)
-    got = _gnis_streams[state].get(_wkey(water), [])
-    return [got[0][1]] if len(got) == 1 else []
+    return _gnis_streams[state].get(_wkey(water), [])
 _gnis_streams = {}
 
 
@@ -7248,9 +7254,9 @@ def _settle(ev, wa, today=None):
         w_, y_ = re.sub(r"\s*\(.*?(?:\)|$)", "", x.water).strip(), int(x.year)
         towns, cs = list(x.towns), list(x.counties)
         by_name = False
-        if not place and not x.lake:
-            cs = _gnis_counties(st, w_)
-            by_name = bool(cs)              # (the county of its mouth)
+        if not place:
+            cs = _gnis_counties(st, w_, True) if x.lake else _gnis_counties(st, w_)
+            by_name = bool(cs) and not x.lake              # (the county of its mouth)
         ak = (st, tuple(towns), tuple(cs))
         if ak not in areas:
             areas[ak] = _ground(st, towns, cs, fips.get(st))
@@ -7262,7 +7268,8 @@ def _settle(ev, wa, today=None):
             has_ = has_[has_.year.eq(y_) | has_["where"].isin(set(g_["where"][g_.year.eq(y_)]))]
             own = list(has_.geometry[has_.year.eq(has_.year.max())])
         if not towns and not cs and not own:
-            why = "the list names no county or town, and the name is not one stream's in the state"
+            n_ = len(_gnis_named(st, w_, True) if x.lake else _gnis_named(st, w_))
+            why = f"the list names no county or town, and the state has {n_ or 'no'} {'lakes' if x.lake else 'streams'} of that name"
         elif a is None and not own:
             why = OUTSIDE
         elif own and not shapely.union_all(own).intersects(_area_u):
