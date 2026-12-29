@@ -127,9 +127,12 @@ def speaks(t, gdf, key, buf, waters, line, listed=None):
     # each class (a list's designation and the name on it) on each line once, however many pieces its own line comes in
     c = pd.DataFrame(dict(at=at, des=des, nam=nam, j=j, keep=keep))[~free].groupby(["at", "des", "nam"], sort=False).agg(
         js=("j", lambda v: tuple(dict.fromkeys(v))), keep=("keep", "any")).reset_index()
-    geom = waters.geometry
-    drawn = np.array([shapely.union_all(geom.loc[list(k)].values) if len(k) > 1 else geom.loc[k[0]] for k in c.js], dtype=object)
-    ln = g[c["at"].to_numpy()]
+    # (each class cut out round the line first: a list's river comes whole, 80,000 points of it)
+    geom, ln = waters.geometry, g[c["at"].to_numpy()]
+    size = pd.DataFrame(dict(area=shapely.area(geom.values), length=shapely.length(geom.values)), index=geom.index)
+    wide = np.array([size.area.loc[list(k)].sum() > WIDE_M * size.length.loc[list(k)].sum() / 2 for k in c.js], bool)
+    drawn = np.array([shapely.union_all(shapely.make_valid(shapely.clip_by_rect(geom.loc[list(k)].values, x0 - 3 * buf, y0 - 3 * buf, x1 + 3 * buf, y1 + 3 * buf)))
+                      for k, (x0, y0, x1, y1) in zip(c.js, shapely.bounds(ln))], dtype=object)
     seg = shapely.intersection(ln, shapely.buffer(drawn, buf))
     c["on"], c["share"] = shapely.length(seg), shapely.length(seg) / np.maximum(shapely.length(ln), 1e-9)
     c["within"] = shapely.length(shapely.intersection(ln, drawn))           # inside the class's own line as drawn (25 m of it)
@@ -138,7 +141,6 @@ def speaks(t, gdf, key, buf, waters, line, listed=None):
     # inside an area drawn as one (a watershed "including tributaries", a lake), not beside its edge
     text = waters["Designation_Boundary"] if "Designation_Boundary" in waters else pd.Series(None, index=waters.index, dtype=object)
     side = np.array([any(tells(text.loc[x]) for x in k) for k in c.js], bool)
-    wide = shapely.area(drawn) > WIDE_M * shapely.length(drawn) / 2
     half = (c.share >= OWN_SHARE - 1e-9).to_numpy()
     sure = c.keep.to_numpy() | (wide & (c.within >= OWN_SHARE * shapely.length(ln)).to_numpy())
     # by its line: along ALONG_M of the creek, and half of the reach or a stretch that long; not where another creek's reach runs beside
