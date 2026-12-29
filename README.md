@@ -1027,6 +1027,13 @@ loses score only where the harm is near-certain; when unsure, a possible trout s
   Appalachians): on the maps of 2026-11-25 half of north Georgia's best water lay below 1,600 ft at an estimated
   70–75 °F (`bluelining-bands-report.md` in the overview's notes). The popup's Heat row and the score's breakdown
   ("Warm water ×0.5") say so.
+- **barrier (fish passage barriers, the user's choice 2026-12-28):** ×1.2 where a survey found trout native to the
+  map's states and a complete natural barrier (a fall, a cascade) lies downstream, which keeps other trout out; ×0.5
+  where the nearest complete barrier downstream has no trout record on any reach above it (`scoring.BARRIER_EMPTY_BY`
+  says which barriers count). Trout recorded or designated on the reach itself are never marked down. From
+  `11g_barriers.py`'s tables: without them `06_map.py` stops.
+- **acid:** ×0.2 on water measured under pH 5.0 (`chemistry.py`), never where trout are recorded. A state's trout water
+  designation spares it too, unless the measured pH is under 4.5 (the user's choice, 2026-12-28).
 - **channel:** ×0.2 on a built conveyance, by name only: aqueduct, canal, flood-control channel, diversion, ditch,
   flume and the like, with no natural word in the name (creek, river, wash, brook, branch, fork, run) and no trout
   record (in LA the three aqueducts and the named flood channels). A natural name stays as it is, concrete or not

@@ -1,6 +1,6 @@
 """Fish passage barriers on the map's creeks (barriers.py: the agencies' inventories, part B of the data upgrade,
-2026-12-10). Nothing here changes a score: the barriers are information (the overview, 2026-12-10: the barrier term's
-options are measured, not installed; tools: audit/scripts/barrier_options.py).
+2026-12-10). The fish score reads nat_c and one of c_norec / n_norec since 2026-12-28 (scoring.barrier_factor; the
+options' measure: audit/scripts/barrier_options.py), so a build stops when this step fails.
   - the barriers within 50 m (165 ft) of a drawn reach, placed on it: output/context/barriers.gpkg, the map's "Fish
     barriers" layer (06_map.py; off when the map opens)
   - per reach (output/<area>/<range>/barriers_streams.csv): bd, the popup's "Fish barrier downstream" line (the nearest
@@ -112,7 +112,10 @@ for r in REGIONS:
         for k in REC_COLS:
             if k in c:
                 v = c[k].fillna("").str.strip()
-                has |= (v != "") & ~v.str.lower().isin(("0", "false", "nan", "none"))
+                # a sample that caught none is no trout record ("...: no trout (20 other species)"; until 2026-12-28 it
+                # counted as one, so no creek a survey found empty was ever "no record above it")
+                has |= (v != "") & ~v.str.lower().isin(("0", "false", "nan", "none")) & ~(
+                    v.str.contains("no trout", case=False) if k == "trout_ev" else False)
         rec |= set(c.sid[has])
 own_rec = s.sid.isin(rec).values
 

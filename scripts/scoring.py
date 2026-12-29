@@ -513,18 +513,20 @@ NATIVE = {**{k: _EAST for k in ("ME", "NH", "VT", "MA", "CT", "RI", "NY", "NJ", 
           "WY": ("cutthroat",), "MT": ("cutthroat", "bull"),
           "AK": ("rainbow", "cutthroat", "dolly", "lake", "arcticchar")}
 BARRIER_NATIVE, BARRIER_EMPTY = 1.2, 0.5
-BARRIERS = "barriers_streams.csv"       # per range (11g_barriers.py): nat_c, c_norec
+BARRIER_EMPTY_BY = "n_norec"            # natural barriers only: trout live above and between dams (the user, 2026-12-28); "c_norec" would count dams and culverts too
+BARRIERS = "barriers_streams.csv"       # per range (11g_barriers.py): nat_c, c_norec, n_norec
+BARRIER_COLS = ("nat_c", "c_norec", "n_norec")
 
 
 def attach_barriers(s, dirs):
-    """s with nat_c (a complete natural barrier lies downstream) and c_norec (the nearest complete barrier downstream
-    has no trout record on any reach above it) from 11g_barriers.py's tables. The score reads them, so a map without
+    """s with nat_c (a complete natural barrier lies downstream), c_norec (the nearest complete barrier downstream has
+    no trout record on any reach above it) and n_norec (the same for the nearest natural one) from 11g_barriers.py's tables. The score reads them, so a map without
     the tables stops here: built without them, thousands of miles would score as if no barrier stood below."""
     lost = [d for d in dirs if not os.path.exists(f"{d}/{BARRIERS}")]
     if lost:
         raise SystemExit(f"no {BARRIERS} in {', '.join(lost)}: run 11g_barriers.py first (the fish score reads it)")
-    t = pd.concat([pd.read_csv(f"{d}/{BARRIERS}", usecols=["sid", "nat_c", "c_norec"]) for d in dirs], ignore_index=True)
-    return s.drop(columns=[c for c in ("nat_c", "c_norec") if c in s]).merge(t.drop_duplicates("sid"), on="sid", how="left")
+    t = pd.concat([pd.read_csv(f"{d}/{BARRIERS}", usecols=["sid", *BARRIER_COLS]) for d in dirs], ignore_index=True)
+    return s.drop(columns=[c for c in BARRIER_COLS if c in s]).merge(t.drop_duplicates("sid"), on="sid", how="left")
 
 
 def native_found(s, states=None):
@@ -544,7 +546,7 @@ def barrier_factor(s, states=None):
     never marked down, whatever the barrier's table says."""
     if "nat_c" not in s:
         return np.ones(len(s))
-    empty = num(s, "c_norec").eq(1) & ~(trout_signs(s)[0] | s.trout_water.notna())
+    empty = num(s, BARRIER_EMPTY_BY).eq(1) & ~(trout_signs(s)[0] | s.trout_water.notna())
     return np.where(empty, BARRIER_EMPTY, np.where(num(s, "nat_c").eq(1) & native_found(s, states), BARRIER_NATIVE, 1.0))
 
 
