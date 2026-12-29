@@ -101,7 +101,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from shapely.geometry import box
 from config import REGIONS, CRS, EPSG, SHARED, NATIONAL, ROOT, has
-import netfetch, fishspecies, troutspecies, nhdline
+import netfetch, fishspecies, troutspecies, nhdline, waternames
 from troutspecies import RECORDS_SINCE
 from geomatch import valid_polygons
 
@@ -2899,8 +2899,8 @@ def _edna():
             water = col("GNIS_NAME")
             for c in ("GNIS_NME_H", "FEAT_NAME"):
                 water = water.where(water.ne(""), col(c))
-            # ("Rock Camp Run tributary" is not Rock Camp Run: no name, the reach it lies on)
-            water = water.where(~water.str.contains(r"(?i)\btrib|\bunnamed\b|\bunt\b"), "")
+            # ("Rock Camp Run tributary" is not Rock Camp Run: waternames.side_stream reads it as the unnamed stream it is)
+            water = water.where(~water.str.contains(r"(?i)\bunnamed\b") | water.map(lambda w: waternames.side_stream(w) is not None), "")
             when = pd.to_datetime(pd.to_numeric(g.Date_Collected, errors="coerce"), unit="ms")
             at = g.geometry.representative_point()
             spot = at.x.round().astype(str) + " " + at.y.round().astype(str) + " " + when.astype(str)
@@ -3052,7 +3052,7 @@ def _nc_genetics():
         far = g[(g.Latitude.isna() | g.Longitude.isna()) & g.Location.notna()]
         g = g[g.Latitude.notna() & g.Longitude.notna()]
         if len(far):
-            at, _ = _place_by_name(pd.DataFrame(dict(water=far.Location.astype(str).str.strip(), year=far.Year, lake=0)), ["NC"])
+            at, _ = _place_by_name(pd.DataFrame(dict(water=far.Location.astype(str).str.strip(), state="NC", year=far.Year, lake=0)))
             if len(at):
                 _fish.append(gpd.GeoDataFrame(dict(kind="report table (placed by water name)", water=at.water, year=at.year, species="brook trout",
                                                    full=False, label="wild brook trout population sampled (genetics, NCWRC and USGS)"),
@@ -6223,6 +6223,7 @@ def _names():
 
 
 _CTY_GEOM = None
+_STATE_GEOM = {}
 
 
 def _county_area(state, county):
@@ -6245,6 +6246,16 @@ def _county_area(state, county):
     return hit.union_all() if want and len(hit) == len(want & set(of_state.NAME.str.lower())) and want <= set(of_state.NAME.str.lower()) else None
 
 
+def _state_area(state):
+    """The land of a state (its counties'), in CRS; None where the county file isn't kept, or no state of ours."""
+    _county_area(state, "x")                      # (loads the county file once)
+    if _CTY_GEOM is False or state not in set(_CTY_GEOM.STUSPS):
+        return None
+    if state not in _STATE_GEOM:
+        _STATE_GEOM[state] = _CTY_GEOM.geometry[_CTY_GEOM.STUSPS == state].union_all()
+    return _STATE_GEOM[state]
+
+
 def _state_counties(state):
     """The names of a state's counties (TIGER/Line, lower case, without "County"); empty where the file isn't kept."""
     _county_area(state, "x")                      # (loads the county file once)
@@ -6253,45 +6264,79 @@ def _state_counties(state):
     return set(_CTY_GEOM[_CTY_GEOM.STUSPS == state].NAME.str.lower())
 
 
-def _place_by_name(rows, states, county_of=None):
-    """rows (surveyfiles.pdf_unplaced's table) -> (placed GeoDataFrame water, year, species, lake, geometry; the
-    unplaced rows with a 'why'). county_of: {water: (state, county)} from the rows: a water the report puts in a county
-    is the NHD water of that name inside it (not a Big Bear Lake or McCloud of another county)."""
+def _water_kind(w):
+    """What a report's name says its water is, by its last kind word: "lake", "line" (a stream), or None. "McCloud River" is
+    not McCloud Lake (_wname drops the kind words); "Bass Lake Creek" is a creek (fish_recall, s_sierra, 2026-12-18)."""
+    last = re.findall(r"(?i)\b(lake|pond|reservoir|res|river|creek|ck|cr|branch|br|fork|run|brook|stream|kill|canal)\b", re.sub(r"\(.*?\)", " ", str(w)))
+    return None if not last else "lake" if last[-1].lower() in ("lake", "pond", "reservoir", "res") else "line"
+
+
+NOT_HERE = "no NHD water of that name in its county or state in the map"
+_STREAMS = {"ck": "creek", "cr": "creek", "r": "river", "riv": "river", "br": "branch", "fk": "fork", "bk": "brook"}
+def _stream_kinds(w):
+    """The words a stream's name says its kind with ({"creek"}; "Hood River, Middle Fork": river and fork): Grays River is not Grays Creek."""
+    return {_STREAMS.get(x, x) for x in re.findall(r"\b(river|riv|r|creek|ck|cr|branch|br|fork|fk|run|brook|bk|kill)\b", re.sub(r"\(.*?\)", " ", str(w)).lower())}
+
+
+def _place_by_name(rows, known=None):
+    """rows (surveyfiles.pdf_unplaced's table: water, state, county where the source gives one, year, species, lake) -> (placed
+    GeoDataFrame, the rows with a geometry; the unplaced rows with a 'why').
+    A name is looked up in the row's own county, else in its own state's part of the map: a creek name is many creeks'
+    (2026-12-29: one county had been kept a name for a whole table, and the state not asked at all: Shasta County's Bear
+    Creek salmon stood on the San Bernardinos' Bear Creek, Washington's Grays River on Oregon's Grays Creek). A row that
+    names no county is not placed where the source itself knows waters of that name in several counties of the state.
+    known: every row of the source (water, state, county) for that test; rows when left out."""
     names = _names()
+    text = lambda d, c: (d[c] if c in d else pd.Series("", index=d.index)).fillna("").astype(str).str.strip()
+    keys = pd.DataFrame(dict(state=text(rows, "state"), county=text(rows, "county"), water=text(rows, "water")), index=rows.index)
+    k_ = rows if known is None else known
+    of = {}
+    for st, c, w in set(zip(text(k_, "state"), text(k_, "county"), text(k_, "water"))):
+        ours = set().union(*(_state_counties(x) for x in re.split(r"[/,; ]+", st) if x))          # ("Great Smoky Mountains NP" is no county)
+        of.setdefault((st, _wname(w), _water_kind(w)), set()).update({x.strip().lower() for x in re.split(r"[/;,]", c)} & ours)
     pts, why = {}, {}
-    for w in sorted(set(rows.water.astype(str))):
-        k = _wname(w)
+    for key in sorted(set(keys.itertuples(index=False, name=None))):
+        st, cty, w = key
+        k, want = _wname(w), _water_kind(w)
+        states = [x for x in re.split(r"[/,; ]+", st) if x]
+        areas = [a for a in (_county_area(x, cty) for x in states) if a is not None] if cty else []
+        if not areas:
+            if len(of.get((st, k, want), ())) > 1:
+                why[key] = "no county said, and the source knows the name in several counties"
+                continue
+            areas = [a for a in map(_state_area, states) if a is not None]
+        if not areas:
+            why[key] = "its state isn't known"
+            continue
+        area = shapely.union_all(areas)
         g = names.get(k)
-        # the report's own kind word decides what it names: "McCloud River" is not McCloud Lake (the name keys drop the
-        # kind words), a lake, pond or reservoir is a waterbody and a river, creek or branch a flowline
-        # (fish_recall, s_sierra, 2026-12-18)
-        last = re.findall(r"(?i)\b(lake|pond|reservoir|res|river|creek|ck|cr|branch|br|fork|run|brook|stream|kill|canal)\b", re.sub(r"\(.*?\)", " ", str(w)))
-        want = None if not last else "lake" if last[-1].lower() in ("lake", "pond", "reservoir", "res") else "line"   # ("Bass Lake Creek": a creek)
-        if want and g is not None and len(g):
-            g = g[g.kind == want]
-        if county_of and w in county_of and g is not None and len(g):
-            area = _county_area(*county_of[w])
-            if area is not None:
-                g = g[g.intersects(area)]
+        g = g if g is None or not want else g[g.kind == want]
+        if g is not None and len(g) and want == "line" and (its := _stream_kinds(w)):
+            g = g[g.gnis_name.map(_stream_kinds).map(lambda x: not x or x == its)]
         if not k or g is None or not len(g):
-            why[w] = "no NHD water of that name in the map"
+            why[key] = NOT_HERE
             continue
         u = shapely.union_all(g.geometry.buffer(PLACE_JOIN_M / 2).values)
-        parts = list(u.geoms) if u.geom_type == "MultiPolygon" else [u]
-        if len(parts) > 1:
-            why[w] = f"the name is {len(parts)} separate waters in the map"
+        parts = [x for x in (u.geoms if u.geom_type == "MultiPolygon" else [u]) if x.intersects(area)]     # (whole waters: a river on the state line has pieces on both sides)
+        if len(parts) != 1:
+            why[key] = f"the name is {len(parts)} separate waters in its county or state in the map" if parts else NOT_HERE
             continue
+        g = g[g.intersects(parts[0])]
+        g = g.assign(geometry=g.intersection(area))         # (the place itself inside the county)
         line = g[g.kind == "line"]
+        line = line[line.length > 0]
         if len(line):
             big = line.loc[line.length.idxmax()].geometry
-            big = max(big.geoms, key=lambda x: x.length) if big.geom_type.startswith("Multi") else big
-            pts[w] = big.interpolate(0.5, normalized=True)
+            big = max((x for x in big.geoms if x.length), key=lambda x: x.length) if hasattr(big, "geoms") else big
+            pts[key] = big.interpolate(0.5, normalized=True)
+        elif g.area.max() > 0:
+            pts[key] = g.geometry.loc[g.area.idxmax()].representative_point()
         else:
-            pts[w] = g.geometry.iloc[0].representative_point()
-    ok = rows[rows.water.astype(str).isin(pts)]
-    placed = gpd.GeoDataFrame(ok.assign(water=ok.water.astype(str)).reset_index(drop=True),
-                              geometry=[pts[w] for w in ok.water.astype(str)], crs=CRS)
-    bad = rows[~rows.water.astype(str).isin(pts)].assign(why=lambda d: d.water.astype(str).map(why))
+            why[key] = NOT_HERE
+    at = pd.Series([pts.get(x) for x in keys.itertuples(index=False, name=None)], index=rows.index, dtype=object)
+    ok = at.notna()
+    placed = gpd.GeoDataFrame(rows[ok].assign(water=keys.water[ok]).reset_index(drop=True), geometry=list(at[ok]), crs=CRS)
+    bad = rows[~ok].assign(why=[why[x] for x in keys[~ok].itertuples(index=False, name=None)])
     return placed, bad
 
 
@@ -6370,6 +6415,7 @@ def _id_spawning():
         raise
     except Exception as e:      # noqa: BLE001
         print(f"NOTE: Idaho DEQ's salmonid spawning streams not read ({netfetch._short(e)}); left out")
+        _missing.append(dict(state="ID", source="id_spawning", reason=netfetch.reason(e)))
         return [], []
     v2 = nhdline.lines()
     if v2 is None:
@@ -6426,7 +6472,7 @@ def _catches(t, fips, program):
     at = {k: _catch_place(*k, fips) for k in dict.fromkeys(zip(t.water, t.town, t.county))}
     lost = {k[0] for k, v in at.items() if v is None}
     print(f"{program}: {sum(v is not None for v in at.values())} waters and towns placed; {len(lost)} waters off this map or not told apart")
-    t = t[[at[k] is not None for k in zip(t.water, t.town, t.county)]]
+    t = t[np.array([at[k] is not None for k in zip(t.water, t.town, t.county)], bool)]       # (none read: an empty list would pick columns)
     ev, rows = [], []
     for (w, town, cty, sp), g in t.groupby(["water", "town", "county", "species"]):
         geom, by_town = at[w, town, cty]
@@ -6452,7 +6498,8 @@ def _catches(t, fips, program):
 def _vt_catches():
     """Vermont's Master Angler program (vtcatches.py): the notable catches since 2010, by water and town."""
     import vtcatches
-    return _catches(vtcatches.rows(), "50", "Vermont's Master Angler program"), []
+    lost = lambda sp, e: _missing.append(dict(state="VT", source=f"vt_master_angler ({sp})", reason=netfetch.reason(e)))
+    return _catches(vtcatches.rows(lost), "50", "Vermont's Master Angler program"), []
 
 
 GA_SLAM = "https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/Trout_Slam__view/FeatureServer/1"
@@ -6577,7 +6624,8 @@ def _documents(unplaced, tables=()):
     else a line in survey_unplaced.csv. From RECORDS_SINCE on."""
     import fishdocs
     from config import AREA_STATES
-    t = fishdocs.read()
+    whole = t = fishdocs.read()
+    t = t.assign(source_id=t.source_id.str.split("/").str[0])        # (a survey two documents of one filing tell of is one survey)
     t = t[t.state.isin(set(AREA_STATES)) & (t.year >= RECORDS_SINCE)]
     if not len(t):
         return []
@@ -6622,8 +6670,11 @@ def _documents(unplaced, tables=()):
             _fish.append(f[~again].reset_index(drop=True))
     yes, no = here[here.found.eq("yes")], here[here.found.eq("no")]
     kind_unsaid = yes.species.str.lower().eq("trout species")          # trout seen, which kind not told
-    trout = yes[np.array([bool(set(x) & trouty) for x in yes.sp], bool) | kind_unsaid]
-    salmon = yes[np.array([bool(x) and not set(x) & trouty for x in yes.sp], bool) & ~kind_unsaid]
+    # steelhead in a trap or counted as adults are fish on their way to or from the sea, no word on the trout of the creek (as
+    # StreamNet's counts, _streamnet_counts): the species filter's, with the salmon
+    at_sea = yes.sp.map(set).eq({"steelhead"}) & yes.method.map(fishdocs.is_passing).astype(bool)
+    trout = yes[(np.array([bool(set(x) & trouty) for x in yes.sp], bool) | kind_unsaid) & ~at_sea]
+    salmon = yes[(np.array([bool(x) and not set(x) & trouty for x in yes.sp], bool) & ~kind_unsaid) | at_sea]
     for d, to in ((trout, ev), (salmon, _sal_ev)):
         x = d[d.dna].drop_duplicates([*place, "year", "species"])
         if len(x):
@@ -6652,7 +6703,8 @@ def _documents(unplaced, tables=()):
             for _, o, n, _ in how[1:]:
                 only = [s_ for s_ in dict.fromkeys(o.species) if s_ not in set(best.species) and s_.lower() != "trout species"]
                 also.append(("a " if n.startswith("snorkel count") else "") + n + (f" ({', '.join(only)})" if only else ""))
-            rows.append((g.index[0], y, st == "stocked", "brook trout" in set(g.name) and st != "stocked", w, all(map(fishdocs.is_sighting, g.method)),
+            seen = all(map(fishdocs.is_sighting, g.method))          # (seen from the bank, "most likely Brook Trout": no wild brook trout sizing from it)
+            rows.append((g.index[0], y, st == "stocked", "brook trout" in set(g.name) and st != "stocked" and not seen, w, seen,
                          (_stocked_words(w, y, words(best), name) if st == "stocked" else f"{w} {named(name, y)}: {words(best)}")
                          + "".join(f"; {k}" for k in more) + (f"; also {', '.join(dict.fromkeys(also))}" if also else "")))
         if rows:
@@ -6692,8 +6744,7 @@ def _documents(unplaced, tables=()):
             species=("name", lambda v: ", ".join(sorted(set(v)))), landmarks=("landmarks", lambda v: "; ".join(sorted(set(v)))),
             method=("method", lambda v: v.iat[0].split(" (")[0] or "survey"))
         rows["lake"] = (rows.water.str.contains(LAKE) & ~rows.water.str.contains(RUNNING)).astype(int)
-        cty = {w: (g.state.iat[0], g.county.iat[0]) for w, g in rows.groupby("water") if g.county.ne("").all()}
-        g, bad = _place_by_name(rows, AREA_STATES, cty)
+        g, bad = _place_by_name(rows, whole)
         if len(g):
             _fish.append(gpd.GeoDataFrame(dict(kind="report table (placed by water name)", water=g.water, year=g.year,
                                                species=g.species, full=False,
@@ -6768,12 +6819,9 @@ def _survey_files():
             continue
         t2 = inmap.assign(water=inmap.water.astype(str).str.strip())
         t2 = t2[t2.water.ne("") & ~t2.water.str.lower().isin(["statewide", "basin", "various"])]
-        names = t2.groupby("water", as_index=False).size()
-        cty_ = {w_: (g_.state.dropna().iat[0] if g_.state.notna().any() else None, g_.county.dropna().iat[0])
-                for w_, g_ in t2.groupby("water") if "county" in g_ and g_.county.notna().any()}
-        placed, bad = _place_by_name(t2.groupby(["water", t2.year.fillna(0), "lake"], as_index=False)
-                                     .agg(species=("species", lambda v: ", ".join(sorted({x for x in map(fishspecies.name, v) if x}))))
-                                     .rename(columns={"year": "year"}), AREA_STATES, cty_)
+        t2 = t2.assign(county=t2.county.fillna("").astype(str).str.strip() if "county" in t2 else "")
+        placed, bad = _place_by_name(t2.groupby(["water", "state", "county", t2.year.fillna(0), "lake"], as_index=False)
+                                     .agg(species=("species", lambda v: ", ".join(sorted({x for x in map(fishspecies.name, v) if x})))), t_)
         if len(placed):
             placed = placed.assign(year=placed.year.where(placed.year > 0), lake=placed.lake.fillna(0).astype(bool))
             g = placed[placed.species.ne("") & (placed.year.isna() | (placed.year >= RECORDS_SINCE))]

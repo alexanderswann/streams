@@ -26,7 +26,7 @@ for bad, word in ((dict(found="maybe"), "yes nor no"), (dict(year="19x"), "no nu
                   (dict(species="any trout"), "found none"), (dict(species="brook trout, brown trout"), "one species"),
                   (dict(wild_or_stocked="both"), "wild"), (dict(found="no", count="3"), "count beside"), (dict(surveyor=""), "surveyor"),
                   (dict(state="California"), "two letters"), (dict(lat="12.0"), "outside")):
-    why = fishdocs.problems(table({}, dict(water="Other Creek") | bad))
+    why = fishdocs.problems(table({}, dict(water="Other Creek", source_id="CA-2") | bad))
     assert len(why) >= 1 and all(w.startswith("row 3") for w in why) and any(word in w for w in why), (bad, why)
 assert "twice" in fishdocs.problems(table({}, {}))[0] and not fishdocs.problems(table({}))
 
@@ -44,8 +44,8 @@ rows = table(
     dict(lat=north(7), species="any trout", found="no", year="2015"), dict(lat=north(7), year="2015"),
     dict(nowhere, water="Lost Creek", year="2001"), dict(nowhere, water="Lone Creek", year="2002"), dict(nowhere, water="Lone Creek", year="2002", species="brown trout"),
     dict(state="VT", water="Far Brook"), dict(lat=f"{at.y + 8:.4f}", water="Off Map Creek"))
-def place(rows_, states, county_of):
-    assert county_of == {"Lost Creek": ("CA", "Ventura"), "Lone Creek": ("CA", "Ventura")}
+def place(rows_, known):
+    assert set(zip(rows_.state, rows_.county, rows_.water)) == {("CA", "Ventura", "Lost Creek"), ("CA", "Ventura", "Lone Creek")} and "Far Brook" in set(known.water)
     ok = rows_.water.eq("Lone Creek")
     return (gpd.GeoDataFrame(rows_[ok].reset_index(drop=True), geometry=[T._area_u.representative_point()] * int(ok.sum()), crs=T.CRS),
             rows_[~ok].assign(why="no NHD water of that name in the map"))
@@ -215,6 +215,21 @@ older = T._ev(T._fish[0], "park table survey", "Trout Creek", [2023], True, "par
 assert not len(T._not_told_again(mine, [got])) and len(T._not_told_again(older, [got])) == 1
 assert not len(held("CDFW lab survey"))
 
+# fish seen from the bank, "most likely Brook Trout": a sighting, no brook trout water; a survey's is
+rows = table(dict(species="brook trout", year="2022", method='seen from the bank, "most likely Brook Trout"'), dict(lat=north(2), species="brook trout", year="2022"))
+got = pd.concat(T._documents([])).sort_values("wild_brook")
+assert list(zip(got.kind, got.wild_brook)) == [(T.DOC_SEEN, False), ("CDFW survey", True)], got
+# steelhead in a trap or counted on their way up are fish of the sea (as StreamNet's counts); young ones caught in the creek are its trout
+rows = table(*[dict(lat=north(k), species="steelhead", year="2021", count="308", method=m) for k, m in enumerate(
+    ("downstream-migrant trap in spring: young fish on their way to sea caught, not an estimate", "adults seen", "camera count of the fish going up", "electrofishing"))],
+             dict(lat=north(5), species="rainbow trout", year="2021", method="smolt trap"))
+T._sal_ev.clear()
+got, sea = pd.concat(T._documents([])), pd.concat(T._sal_ev)
+assert len(got) == 2 and len(sea) == 3 and sea.label.str.contains("steelhead").all(), (got.label, sea.label)
+# one survey told in two documents of one filing is one survey (ids of one row of the inventory)
+rows = table(dict(source_id="CA-7/a-1", count="4"), dict(source_id="CA-7/b-2", species="brown trout", link="https://example.org/b", count="2"))
+assert [x.label.tolist() for x in T._documents([])] == [["CDFW electrofishing 2019: rainbow trout (4), brown trout (2)"]]
+
 # files of placed rows (tools/fish_documents.py --placed): the helper's own columns go, "likely" is said, run again it replaces its rows
 import subprocess, tempfile
 tool = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "fish_documents.py")
@@ -249,6 +264,24 @@ with tempfile.TemporaryDirectory() as d:
     assert run("--placed", f"{d}/p.csv").returncode and len(real(f"{d}/t.csv")) == 5      # (a source this tool writes from its own files)
     table(dict(source_id="CA-8", found="maybe", sure="yes")).to_csv(f"{d}/p.csv", index=False)
     assert "yes nor no" in run("--placed", f"{d}/p.csv").stderr and len(real(f"{d}/t.csv")) == 5
+    # one id is one document: "new" and a row of the inventory that covers several documents become each document's own, so a join of
+    # one document leaves the others' rows; a table where an id still covers two is refused (23 documents had shared "new")
+    a, b, c = (dict(link=f"https://example.org/{k}/report.pdf", sure="yes") for k in "abc")
+    os.remove(f"{d}/t.csv")
+    table(*[dict(source_id="new", water=f"{w} Creek") | k for w, k in (("Ash", a), ("Birch", b), ("Cedar", b))], *[dict(source_id="CA-7", water=f"{w} Creek") | k for w, k in (("Dogwood", a), ("Elm", c))]).to_csv(f"{d}/p.csv", index=False)
+    r = run("--placed", f"{d}/p.csv")
+    assert r.returncode == 0, r.stderr
+    j = real(f"{d}/t.csv")
+    assert len(j) == 5 and j.source_id.nunique() == 4 and j.groupby("source_id").link.nunique().max() == 1 and set(j.source_id.str.extract("^(new:|CA-7/)")[0]) == {"new:", "CA-7/"}, j.source_id
+    for sid, k, w in (("new", b, "Fir"), ("CA-7", c, "Gum")):
+        table(dict(source_id=sid, water=f"{w} Creek") | k).to_csv(f"{d}/p.csv", index=False)
+        r = run("--placed", f"{d}/p.csv")
+        assert r.returncode == 0, r.stderr
+    assert "5 rows of 4 documents before" not in r.stdout and "4 rows of 4 documents before, 4 of 4 after" in r.stdout, r.stdout
+    assert sorted(real(f"{d}/t.csv").water) == ["Ash Creek", "Dogwood Creek", "Fir Creek", "Gum Creek"]
+bad = fishdocs.problems(table(dict(source_id="CA-7"), dict(source_id="CA-7", water="Other Creek", link="https://example.org/b")))
+assert len(bad) == 2 and "one document" in bad[0] and fishdocs.problems(table(dict(source_id="new")))
+assert not {"new"} & set(t.source_id) and t.groupby("source_id").link.nunique().max() == 1
 # one survey told by two documents (the same water, year, species, gear and agency within 0.3 miles, no count or the same one): once, with its count
 u = table(dict(source_id="A-1", water="Buck Fork", year="1975", surveyor="U.S. Fish and Wildlife Service", method="electrofishing of 528-foot sections; kinds only, no count", count=""),
           dict(source_id="B-1", water="Buck Fork", year="1975", surveyor="TWRA, U.S. Fish and Wildlife Service and Forest Service surveys, compiled at a university", method="electrofishing, June 20", count="12", lat=f"{at.y + 0.002:.4f}"),

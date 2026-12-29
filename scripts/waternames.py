@@ -24,6 +24,17 @@ def same_water(a, b):
     return bool(x) and bool(y) and (x == y or difflib.SequenceMatcher(None, " ".join(x), " ".join(y)).ratio() >= 0.85)
 
 
+def side_stream(name):
+    """The creek a stream with no name of its own flows into ("Unnamed Tributary 1 of Little Rock Creek", "UT Laurel Creek",
+    "Fenton River, tributary to"), as the name says it ("Little Rock Creek"; "" where it says none); None for any other
+    name ("Yuba River and tributaries", "Olallie Creek (McKenzie River tributary)": those are the creek's own)."""
+    n = re.sub(r"\(.*?\)|\[.*?\]", " ", "" if pd.isna(name) else str(name))
+    if not re.search(r"(?i)\bunt\b|^\s*ut\b|\btrib(?:utary)?\b", n):
+        return None
+    n = re.sub(r"(?i)\bun-?named\b|\bno[- ]name\b|\bunt\b|^\s*ut\b|\btrib(?:utary)?\b|\bsprings?\b(?= to\b)|\b(?:to|of|the|at river mile)\b|[\d#.,-]+", " ", n)
+    return " ".join(n.split())
+
+
 # ---- a stocking report's water and a state's stocked section ----
 STREAM = {"creek", "river", "brook", "run", "branch", "fork", "stream", "kill", "prong"}
 _LONG = {**SHORT, "ck": "creek", "cr": "creek", "bk": "brook", "br": "branch", "r": "river", "rvr": "river", "rt": "route", "rte": "route",

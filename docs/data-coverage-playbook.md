@@ -234,10 +234,16 @@ https://claude.ai/artifact/PZVQMWYPYHfrgHwLqEzYyk, updated at every status repor
   names. Rows that come out of saved files are written by `tools/fish_documents.py` (it reads Access files with
   `tools/accessdb.py`); a source whose terms ask for permission first is held there (`HELD`) until its owners say yes.
   Files of rows somebody placed by hand join with `tools/fish_documents.py --placed FILE ...` (California's 2,197 rows from
-  the dams' licence filings; run again, it replaces the rows of the sources the file names; `sure` = likely is said in `how_placed`).
-  Name all the files that share a source in one command: a source's rows are replaced as a whole. A survey two files hold is kept once.
+  the dams' licence filings; run again, it replaces the rows of the documents the file names, and prints the rows before and after; `sure` = likely is said in `how_placed`).
+  One id is one document (one link): a row of the inventory that covers a whole filing gets each document's own after a slash
+  (`fishdocs.document_ids`), and a table where an id stands for two is refused (23 documents had shared the id "new": joining one of
+  them again would have deleted the others' rows). Name all the files that share a source in one command: a survey two files hold is kept once.
   So is one survey told by two documents (the same creek, year, species, gear and agency within 0.3 mi, no count or the same one:
   `fishdocs.told_once`). An account of a creek, or a survey whose year nobody gives, is a list, not a survey (`fishdocs.is_list`).
+- **A name is a creek only in its own county (2026-12-29).** A row with no coordinates is looked up by its water's name inside its own
+  county, else its own state's part of the map, never beyond (`troutdata._place_by_name`); so write the county whenever the document
+  gives it. Without one, a name the document itself uses in several counties is not placed. "Unnamed tributary of Lost Bottom Creek" is a
+  record of the tributary, never of Lost Bottom Creek (`waternames.side_stream`).
 - **A record speaks for its own water only (2026-12-29).** A find goes 3.1 mi along its creek, but stops at a survey of the same year or
   later that found none (`finds.py`: Rock Run, Pennsylvania, has brook trout above a mine's drainage and no fish below it); DNA beside
   nets that caught nothing, and a catch known by its town alone, are told on the card and never scored. When a reader brings a new kind of

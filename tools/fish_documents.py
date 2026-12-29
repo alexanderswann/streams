@@ -12,8 +12,10 @@ landmarks.
 
 --placed joins files of rows already taken out of documents and set on their creeks: the table's columns, and the
 placing's own, which are not kept (our_sid, our_score, map: the piece of our map; sure: "likely" is said in how_placed). A document's authors go from its title.
-The rows of the sources a file names are replaced, so a file joined again after a correction leaves nothing old behind;
-files that share a source are therefore named together, and a survey two of them hold stays once (one_set).
+The rows of the documents a file names are replaced, so a file joined again after a correction leaves nothing old behind. A
+document is known by its own id (fishdocs.document_ids: one link, one id; a source_id that covers several is split, and a table
+where one still does is refused), so no other document's rows go. Files that share a source are named together, and a survey
+two of them hold stays once (one_set). The rows before and after are printed, document by document where some went.
 """
 import argparse
 import collections
@@ -310,6 +312,7 @@ def placed(paths):
             if bad:
                 raise SystemExit(f"{p}: sure is {bad} on placed rows (yes or likely)")
             t["how_placed"] = t.how_placed.where(~(t.sure.eq("likely") & t.lat.ne("") & ~t.how_placed.str.startswith("likely")), "likely: " + t.how_placed)
+        t["source_id"] = t.source_id.where(t.source_id.ne("new"), fishdocs.document_ids(t))
         t["title"], t["surveyor"] = t.title.map(fishdocs.without_authors), t.surveyor.map(fishdocs.agency)
         out.append(t[fishdocs.COLS])
     return one_set(out)
@@ -379,7 +382,11 @@ def main():
         new = new.astype(object).where(new.notna(), "")
         for c in ("count", "fish_per_mile", "year"):
             new[c] = [str(int(v)) if v != "" else "" for v in new[c]]
-    t = pd.concat([old[~old.source_id.isin({*a.source, *new.source_id})], new.astype(str)], ignore_index=True)
+    both = pd.concat([old, new.astype(str)], ignore_index=True)
+    both["source_id"] = fishdocs.document_ids(both)
+    old, new = both[:len(old)], both[len(old):]
+    went = old.source_id.str.split("/").str[0].isin(a.source) | old.source_id.isin(set(new.source_id))      # (--src writes all of a source)
+    t = pd.concat([old[~went], new], ignore_index=True)
     again = fishdocs.told_once(t)
     if again:
         print(f"{len(again)} rows tell of a survey another document's row holds: left out ({', '.join(sorted(set(t.source_id[again])))})")
@@ -387,6 +394,11 @@ def main():
     why = fishdocs.problems(t)
     if why:
         raise SystemExit("\n".join(why))
+    was, now = old.source_id.value_counts(), t.source_id.value_counts()
+    print(f"{len(old)} rows of {len(was)} documents before, {len(t)} of {len(now)} after")
+    for s, n in was.items():
+        if now.get(s, 0) < n:
+            print(f"  fewer rows: {s}: {n} -> {now.get(s, 0)}")
     t.to_csv(a.out, index=False)
     print(t.groupby("source_id").agg(rows=("water", "size"), placed=("lat", lambda v: int(v.ne("").sum()))).to_string())
 

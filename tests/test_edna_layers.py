@@ -57,7 +57,7 @@ e = pd.concat(ev)
 assert e.trout.all() and wa == []
 assert sorted(e.label) == ["DNA test for brook trout: found, 2020 (USFS eDNAtlas; Trout Unlimited)",
                            "DNA test for brook trout: found, 2021 (USFS eDNAtlas; Trout Unlimited)"], sorted(e.label)
-assert set(e.water) == {"Trout Run", ""}            # a tributary of Little Run is not Little Run
+assert set(e.water) == {"Trout Run", "Little Run tributary"} and T.waternames.side_stream("Little Run tributary") == "Little Run"     # (a tributary of Little Run is not Little Run)
 assert set(e.kind) == {"USFS eDNAtlas"} and not e.kind.str.endswith("survey").any() and not e.wild_brook.any()
 assert all(troutspecies.named(x) == {"brook"} for x in e.label)
 s = pd.concat(T._sal_ev)
@@ -96,12 +96,13 @@ s = gpd.GeoDataFrame(dict(sid=["a", "b", "c", "d"], name=["Trout Run", "Trout Ru
     LineString([(x0, y0), (x0 + 900, y0)]), LineString([(x0 + 2000, y0), (x0 + 2900, y0)]),
     LineString([(x0, y0 + 250), (x0 + 900, y0 + 250)]), LineString([(x0 + 9000, y0), (x0 + 9900, y0)])])
 for CA in (False, True):
-    ns = dict(pd=pd, np=np, re=re, difflib=difflib, functools=functools, troutdata=T, troutspecies=troutspecies, finds=finds, CA=CA)
+    ns = dict(pd=pd, np=np, re=re, difflib=difflib, functools=functools, troutdata=T, troutspecies=troutspecies, finds=finds, side_stream=T.waternames.side_stream, CA=CA)
     exec(compile(ast.Module(body, []), "11_context", "exec"), ns)
     ns["trout_ev"] = pd.concat([e, T._ev(pts("x", [(1, "A1", D20, "Trout Run")]), "VT survey", "Mill Run", 2019, True, "VT survey 2019: brown trout")])
     ns["dna_ev"] = n.assign(kind=ns["DNA_NONE"], trout=False, lake=False, label=list(zip(n.species, n.how)), wild_brook=False)
     t = ns["trout_attrs"](s).set_index("sid")
-    assert t.trout_found["a"] == 2021 and t.trout_found["b"] == 2020 and t.trout_found["c"] == 2019 and t.trout_absent.isna().all(), t
+    # (the 2021 find was in a tributary of Little Run that no map draws: no word on Trout Run, the nearest reach)
+    assert t.trout_found["a"] == 2020 and t.trout_found["b"] == 2020 and t.trout_found["c"] == 2019 and t.trout_absent.isna().all(), t
     assert "not found" not in " ".join(t.trout_ev.dropna())
     d = ns["dna_attrs"](s, t.spp_found.reindex(s.sid))
     # (brook trout were found there that year; the Atlantic salmon test was the Big River's, which is not drawn: the

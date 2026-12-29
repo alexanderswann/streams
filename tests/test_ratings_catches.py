@@ -42,7 +42,15 @@ C = pd.DataFrame([["brown trout", 2019, "Alder Creek", "Westton", "both", 21.0],
                   ["brown trout", 2021, "Knapp Creek", "Elsewhere", "far", 20.0],          # a creek of the name off the map
                   ["landlocked Atlantic salmon", 2022, "Alder Creek", "Westton", "both", 24.0], ["brook trout", 2022, "Clear Pond", "Westton", "both", 15.0]],
                  columns=vtcatches.COLS)
-vtcatches.rows = lambda: C
+# a species whose list can't be read, and Idaho DEQ's file: named among the sources not read, like any other
+real_, fails = (vtcatches._species, vtcatches.netfetch.fresh_copy, vtcatches.netfetch.last_good), lambda *a, **k: (_ for _ in ()).throw(RuntimeError("the search page changed"))
+vtcatches.netfetch.fresh_copy, vtcatches.netfetch.last_good = lambda *a, **k: None, fails
+T._missing.clear()
+quiet(T._vt_catches)
+assert len(T._missing) == len(vtcatches.SPECIES) and {(m["state"], m["reason"]) for m in T._missing} == {("VT", "the search page changed")}, T._missing
+T._missing.clear()
+vtcatches._species, vtcatches.netfetch.fresh_copy, vtcatches.netfetch.last_good = real_
+vtcatches.rows = lambda lost=None: C
 del T._sal_ev[:], T._fish[:]
 ev = pd.concat(quiet(T._vt_catches)[0]).sort_values(["water", "year"]).reset_index(drop=True)
 assert list(zip(ev.water, ev.year, ev.lake)) == [("Alder Creek", 2024, False), ("Bear Creek", 2020, False), ("Clear Pond", 2022, True), ("Knapp Creek", 2021, False)], ev

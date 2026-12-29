@@ -4,7 +4,9 @@ way"). One row is one species in one survey: at one place, in one year. troutdat
 rules every survey follows; nothing here changes a score.
 
 Columns:
-  source_id       the inventory's row the document belongs to ("CA-dcf2f886")
+  source_id       the document's own id: the inventory's row it belongs to ("CA-dcf2f886"), with the document's after a slash where the row
+                  covers several ("CA-602e6f55/exhibit-e-3fa2c1"), or "new:" and a word of its own. One id is one document (one link):
+                  tools/fish_documents.py replaces a document's rows by its id (document_ids)
   water           the stream's or lake's name; state (two letters), county (one, no "County"; may be blank)
   lat, lon        where the survey was, only where its own description fixes it; both blank otherwise, and then
   landmarks       says where in the document's words ("Facht Place"); a row needs a place or landmarks. A row with no place
@@ -23,6 +25,7 @@ Columns:
   how_placed      how lat and lon were found; required beside them
 
 read() refuses a table with a bad row and says which (problems())."""
+import hashlib
 import re
 import pandas as pd
 from config import ROOT
@@ -33,6 +36,21 @@ COLS = ["source_id", "water", "state", "county", "lat", "lon", "landmarks", "yea
 NUMBERS = ["lat", "lon", "year", "count", "fish_per_mile"]
 ANY = {"any trout", "any fish"}
 KEY = ["source_id", "water", "lat", "lon", "landmarks", "year", "species", "wild_or_stocked", "found", "method"]
+
+
+def _of_link(link):
+    """A document's own words for an id, from its link alone: the file's name and six letters of the link's hash."""
+    word = re.sub(r"[^a-z0-9]+", "-", re.sub(r"\.\w{2,4}$", "", str(link).rstrip("/").split("/")[-1]).lower()).strip("-")[-24:].strip("-")
+    return f"{word}-{hashlib.sha1(str(link).encode()).hexdigest()[:6]}"
+
+
+def document_ids(t):
+    """t's source_id with an id a document: an id that stands for several documents (links) gets each one's own after a slash, and
+    "new", a file's word for a document the inventory does not know, becomes "new:" and the document's own (23 documents had
+    shared it, and a join of one would have deleted the others' rows; 2026-12-29)."""
+    row, own = t.source_id.str.split("/").str[0], t.link.map({x: _of_link(x) for x in t.link.unique()})
+    many = t.link.groupby(row).transform("nunique").gt(1) | t.source_id.str.contains("/").groupby(row).transform("any")
+    return ("new:" + own).where(row.eq("new"), t.source_id.where(~many, row + "/" + own))
 
 
 def problems(t):
@@ -48,6 +66,7 @@ def problems(t):
         bad(num[c].isna() & t[c].ne(""), f"{c} is no number")
     for c in ("source_id", "water", "species", "surveyor", "title"):
         bad(t[c].eq(""), f"no {c}")
+    bad(t.source_id.eq("new") | t.link.groupby(t.source_id).transform("nunique").gt(1), "a source_id that is not one document's own (document_ids)")
     bad(~t.state.str.fullmatch(r"[A-Z]{2}"), "state is not two letters")
     bad(~num["year"].between(1850, pd.Timestamp.today().year), "no year, or one that can't be")
     placed = num["lat"].notna() & num["lon"].notna()
@@ -139,6 +158,13 @@ def is_sighting(method):
     m = str(method).lower()
     return bool(re.search(r"\bseen\b|\bby eye\b|\blooked for\b", m)) and not re.search(
         r"electrofish|snorkel|\bsein|\bnets?\b|\btrap|hook and line|\brod\b|redd|spawning|visual survey|camera|field survey|survey crew|fish survey|shocker|\btagged\b|by hand", m)
+
+
+def is_passing(method):
+    """Whether the fish were taken or counted on their way past, by a trap, a weir, a ladder or a camera, or as adults come to spawn:
+    for steelhead, fish of the sea."""
+    m = str(method).lower()
+    return "electrofish" not in m and bool(re.search(r"\btrap|\bweir\b|\bladders?\b|camera|sonar|\bfish going up\b|\badults?\b|\bredds?\b|\bsmolts?\b|to sea\b", m))
 
 
 def is_list(method):

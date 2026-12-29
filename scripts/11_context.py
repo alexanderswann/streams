@@ -56,7 +56,7 @@ import troutspecies   # the trout species a record or a designated water names, 
 import publicland     # which PAD-US "restricted" holdings are open on foot (2026-11-24)
 import landnames    # which land holdings' names the maps print: never a private individual's (2026-11-24)
 import netfetch     # every download: timeouts, a breaker, and the last good copy when one fails (2026-11-22)
-from waternames import same_water   # when two names are one stream's
+from waternames import same_water, side_stream   # when two names are one stream's; a tributary that has none
 import nhdline      # records that name an NHDPlus line and no point (2026-12-29)
 import finds        # how far a find speaks along its creek (2026-12-29)
 import patchshare   # how much of a reach's drainage lies inside a patch or catchment polygon (2026-12-02)
@@ -981,6 +981,7 @@ def record_hits(s, ev_):
     trout, label, brook, and e, the record's index in ev_. None where there is none."""
     s = s.reset_index(drop=True)
     named = s["name"].fillna("").map(norm)
+    area = pd.to_numeric(s["area_km2"], errors="coerce") if "area_km2" in s else pd.Series(np.nan, index=s.index)
     # The lines 03b_stitch.py laid lower along NHD's named and year-round lines (05_score.py's low_channel) take records
     # as any reach does, but a record goes to the 0.25 km2 network's reaches as without them: a sighting nearer a new
     # line at the top of a creek stays with the creek's reach it went to before
@@ -991,6 +992,19 @@ def record_hits(s, ev_):
         if not len(d) or d.min() > 5000:
             return None
         j = d.idxmin()
+        into = side_stream(e.water) if e.kind not in ("iNaturalist", SEEN) else None
+        if into is not None:
+            # a stream known only as another's tributary says nothing of that creek ("Unnamed Tributary 1 of Little Rock
+            # Creek" had spoken for 3 miles of Little Rock Creek; 2026-12-29): the unnamed reach it lies by, or the one
+            # it lies on where our map has a name for it and it drains less than the creek it flows into
+            into = norm(into)
+            own = set(into.split()) - GENERIC
+            main = {n for n in set(named[(d <= 5000) & (named != "")]) if own and (alike(n, into) or own <= set(n.split()))}
+            main = named.isin(main)
+            here = (d <= 300) & (named == "")
+            if main.any() and d[main].min() <= 5000:
+                here |= (d <= 50) & (named != "") & ~main & (area < area[d[main].idxmin()])
+            return (d.index == d.where(here).idxmin()) if here.any() else None
         if e.kind in ("iNaturalist", SEEN):
             if d[j] > 150:
                 return None

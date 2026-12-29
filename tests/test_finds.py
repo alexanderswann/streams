@@ -6,7 +6,7 @@ sys.path.insert(0, R)
 os.environ.setdefault("AREA", "la")
 import numpy as np, pandas as pd, geopandas as gpd
 from shapely.geometry import LineString, Point
-import finds, nhdline, troutspecies, troutdata as T
+import finds, nhdline, troutspecies, waternames, troutdata as T
 
 x0, y0 = T._area_u.representative_point().coords[0]
 def line(*p): return LineString([(x0 + x, y0 + y) for x, y in p])
@@ -43,7 +43,7 @@ want = {"norm", "cut_lines", "alike", "record_hits", "trout_attrs", "whole_area"
 body = [n for n in src.body if getattr(n, "name", None) in want or isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) in want]
 def attrs(reach, *r, eye=()):
     ns = dict(pd=pd, np=np, re=re, os=os, difflib=difflib, functools=functools, troutspecies=troutspecies, nhdline=nhdline, finds=finds,
-              troutdata=T, CA=False, MAP_OUT="/nowhere", trout_ev=recs(*r), dna_ev=pd.DataFrame())
+              troutdata=T, side_stream=waternames.side_stream, CA=False, MAP_OUT="/nowhere", trout_ev=recs(*r), dna_ev=pd.DataFrame())
     exec(compile(ast.Module(body, []), "11_context", "exec"), ns)
     if eye:
         e = recs(*eye)
@@ -68,6 +68,17 @@ assert pd.isna(t.trout_found["a"]) and attrs(s, rec(900, 2018), eye=[rec(950, 20
 # a catch with no exact place
 t = attrs(s, rec(900, 2023, kind=T.NOT_EXACT, label="Brook trout caught 2023, somewhere on this water in Goshen (Vermont's Master Angler program)"))
 assert "trout_found" not in t or t.trout_found.isna().all() and t.trout_survey.isna().all() and t.trout_ev["a"].startswith("Brook trout caught 2023")
+# a stream known only as another's tributary: the unnamed reach it lies by, the smaller creek our map names there, never the creek it flows
+# into (Little Rock Creek's tributary and Lost Bottom Creek's had spoken for the creeks themselves)
+f = reaches(m=("Little Rock Creek", line((0, 0), (4000, 0))), u=(None, line((1000, 0), (1000, 900))), k=("Cooper Creek", line((3000, 0), (3000, 900))))
+f["area_km2"] = [60, 2, 5]
+said = lambda w, x, y, **k: attrs(f, dict(rec(x, 2020, water=w, **k), geometry=Point(x0 + x, y0 + y)))
+def hears(t):
+    return "".join(i for i, v in t.trout_found.items() if pd.notna(v)) if "trout_found" in t else ""
+for w in ("Unnamed Tributary 1 of Little Rock Creek", "UT Little Rock Creek", "Little Rock Creek, No Name Tributary To", "Little Rock Creek Trib."):
+    assert [hears(said(w, *p)) for p in ((1010, 400), (1100, 50), (2990, 500), (2000, 10))] == ["u", "u", "k", ""], (w, [hears(said(w, *p)) for p in ((1010, 400), (1100, 50), (2990, 500), (2000, 10))])
+assert hears(said("Little Rock Creek", 1010, 400)) == "m" and hears(said("Little Rock Creek and tributaries", 1010, 400)) == "m"
+assert hears(said("UNT 3 of Ryan's Bend", 2000, 10)) == ""                      # (a tributary of what our map can't say: no named creek)
 # a name inside a longer one: the longer one's own creek takes the record where it is drawn, the river else ("San Gabriel River")
 f = reaches(m=("Middle Fork American River", line((0, 0), (1000, 0))), n=("North Fork of Middle Fork American River", line((1000, 0), (1000, 900))))
 r = rec(1000, 2012, y=500, water="North Fork of Middle Fork American River")

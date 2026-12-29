@@ -56,7 +56,7 @@ import ast, difflib, finds, functools, re, troutspecies
 src = ast.parse(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts", "11_context.py")).read())
 want = {"norm", "cut_lines", "alike", "record_hits", "trout_attrs", "whole_area", "GENERIC", "SEEN", "DOC_NONE", "DNA_NONE", "NOT_EXACT"}
 body = [n for n in src.body if getattr(n, "name", None) in want or isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) in want]
-ns = dict(pd=pd, np=np, re=re, os=os, difflib=difflib, functools=functools, troutspecies=troutspecies, nhdline=nhdline, finds=finds, troutdata=T, dna_ev=pd.DataFrame(), CA=False, MAP_OUT="/nowhere")
+ns = dict(pd=pd, np=np, re=re, os=os, difflib=difflib, functools=functools, troutspecies=troutspecies, nhdline=nhdline, finds=finds, troutdata=T, side_stream=T.waternames.side_stream, dna_ev=pd.DataFrame(), CA=False, MAP_OUT="/nowhere")
 exec(compile(ast.Module(body, []), "11_context", "exec"), ns)
 s = s.assign(area_km2=[2.5, 3.8, 8.5, 0.9, 880, 3.0])
 for ev, want in ((e[e.comid.notna()], ["a", "b"]), (e[e.comid.isna()], ["a", "b", "c"])):

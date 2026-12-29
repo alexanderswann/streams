@@ -50,7 +50,8 @@ def _species(name):
     return got
 
 
-def rows():
+def rows(lost=None):
+    """The catches (COLS). lost(species, the error): called for a species whose list could not be read."""
     out = []
     for form, name in SPECIES.items():
         key = "vt-master-angler-" + name.lower().replace(" ", "-")
@@ -60,6 +61,8 @@ def rows():
             raise
         except (RuntimeError, requests.RequestException, ValueError) as e:
             print(f"NOTE: Vermont's Master Angler catches ({name}) not read ({netfetch._short(e)})")
+            if lost:
+                lost(name, e)
             continue
         for date, water, place, length in d["rows"]:
             y, at, n = re.search(r"\b(?:19|20)\d\d\b", date), re.match(r"(.+?) in (.+?) County$", place), re.match(r"([\d.]+) inches", length)
