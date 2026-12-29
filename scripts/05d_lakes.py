@@ -996,12 +996,15 @@ ev = gbif_salmonids()
 ev = ev[(ev.status.fillna("PRESENT") != "ABSENT") & ev.species.notna()]
 ev = ev[ev.uncert.isna() | (ev.uncert <= EV_MAX_UNCERT_M)]
 ev = ev[~ev.withheld.fillna("").str.contains("obscured|withheld|uncertainty increased", case=False)]
+# (a place its dataset cut off at 0.01 degree, MARIS's and NAS's, is the corner of the square it stands for: no lake's by its
+# point. maplakes.load gives a lake the ones whose square holds no other water, and those that name it)
+ev = ev[gbiffish.placed(ev.lat, ev.lon, ev.dataset)[2] != "square"]
 ev = gpd.GeoDataFrame(ev, geometry=gpd.points_from_xy(ev.lon, ev.lat), crs=4326).to_crs(CRS)
 li, ei = lk.sindex.query(ev.geometry, predicate="dwithin", distance=EV_BUFFER_M)
 recs, ev_round = {}, gbiffish.rounded(ev.lat, ev.lon)
 for e_, l_ in zip(li, ei):
     r = ev.iloc[e_]
-    # (a point rounded to 0.01 degree, MARIS's and NAS's, says the lake only to about 0.7 mi: "near", and the popup says so)
+    # (a point rounded to 0.01 degree says the lake only to about 0.7 mi: "near", and the popup says so)
     recs.setdefault(l_, []).append(dict(species=r.species, year=None if pd.isna(r.year) else int(r.year),
                                         source=SHORT.get(r.dataset, r.dataset), gbif=int(r.gbif),
                                         **(dict(near=True) if ev_round[e_] else {})))

@@ -213,6 +213,10 @@ https://claude.ai/artifact/PZVQMWYPYHfrgHwLqEzYyk, updated at every status repor
   words on the card with its year (`troutdata._class_waters`; `data/stream_ratings.csv` for ratings out of documents); an angler's
   catch known by water and town is a sighting on the creek's stretch in that town (`troutdata._catch_place`), never on
   another creek of the name. Read no angler's name, even where the page prints it.
+- **Coordinates to two decimals: cut off or rounded? Measure it (2026-12-29).** A place printed as 40.51, -77.30 is either rounded
+  (the water around the point) or cut off (the square north-west of it): half a mile's difference, and another creek. MARIS and
+  USGS's NAS cut off. `audit/scripts/gbif_cutoff.py` tells: a dataset's survey squares hold a creek most often where the record
+  really was. Run it when a new dataset on that grid comes in, and add it to `gbiffish.CUT_OFF` only on its own numbers.
 - **USGS's Nonindigenous Aquatic Species (NAS) records reach the maps through GBIF (2026-12-29).** Its own service gives the same points
   without saying how blurred they are: GBIF marks 11 of the 23 "new" ones checked as good to 1 to 3 mi only. Read them from
   GBIF, never from NAS's service beside it.

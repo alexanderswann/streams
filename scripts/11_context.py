@@ -705,7 +705,7 @@ troutdata.stock_notices().to_csv(f"{CTX}/stock_notices.csv", index=False)
 # in my map but still collect data on all fish if we want to change in the future"). 06_map.py shows the species
 # troutspecies.SHOWN names (the salmonids) in the trout tiers; no score reads them. (The species session's readers,
 # scratchpad rb8, 2026-12-02)
-import gbiffish
+import gbiffish, spread
 fish_ev = troutdata.fish()
 _gb = gbiffish.records((W, S, E, N), area_u)
 # the sources this build could not read and had no earlier copy of, for stocking_recall.py and the publish gate
@@ -715,7 +715,8 @@ with open(f"{CTX}/missing_sources.json", "w") as _f:
     json.dump(troutdata.missing_sources().to_dict("records") + gbiffish.missing + baer_missing, _f, indent=1)
 if len(_gb):
     fish_ev = gpd.GeoDataFrame(pd.concat([fish_ev, _gb], ignore_index=True), crs=CRS)
-    print(f"GBIF fish records: {len(_gb):,} places and years ({int(_gb.kind.eq('GBIF record (coarse)').sum()):,} coarse)")
+    print(f"GBIF fish records: {len(_gb):,} places and years ({int(_gb.kind.eq('GBIF record (coarse)').sum()):,} coarse, "
+          f"{int(_gb.kind.eq(spread.SQUARE).sum()):,} cut off to a square)")
 if len(fish_ev):
     import fishspecies
     _all = {x for s_ in fish_ev.species for x in str(s_ or "").split(", ") if x}
@@ -825,7 +826,9 @@ def salmon_records():
                 & ~gb.withheld.fillna("").str.contains("obscured|withheld|uncertainty increased", case=False)
                 & gb.lat.notna() & gb.lon.notna()]
         if len(gb):
-            gb = gpd.GeoDataFrame(gb, geometry=gpd.points_from_xy(gb.lon, gb.lat), crs=4326).to_crs(CRS)
+            # (a dataset that cuts its places off at 0.01 degree speaks for a square: spread.py puts it on its creek)
+            la_, lo_, how_ = gbiffish.placed(gb.lat, gb.lon, gb.dataset)
+            gb = gpd.GeoDataFrame(gb.assign(square=how_ == "square"), geometry=gpd.points_from_xy(lo_, la_), crs=4326).to_crs(CRS)
             gb = gb[gb.intersects(area_u)]
         if len(gb):
             near_ = (gb.distance(_sockeye_w.union_all()) <= 1500).to_numpy() if len(_sockeye_w) else np.zeros(len(gb), bool)
@@ -834,7 +837,7 @@ def salmon_records():
                      for x_, n_ in zip(sci_, near_)]
             inat_ = gb.dataset.fillna("").str.startswith("iNaturalist")
             parts.append(gpd.GeoDataFrame(dict(
-                kind=np.where(inat_, "iNaturalist", "GBIF record"), water="", trout=True, lake=False, url=None,
+                kind=np.where(gb.square, spread.SQUARE, np.where(inat_, "iNaturalist", "GBIF record")), water="", trout=True, lake=False, url=None,
                 year=pd.to_numeric(gb.year, errors="coerce").values, wild_brook=False,
                 label=[f"{'iNaturalist' if i_ else d_} {int(y_) if pd.notna(y_) else ''}: {w_} ({x_})".replace(" :", ":")
                        + netfetch.asof("GBIF trout records") for i_, d_, y_, w_, x_ in zip(inat_, gb.dataset, gb.year, word_, gb.species)]),
@@ -1098,7 +1101,7 @@ def salmon_attrs(s):
     records are (trout_attrs on salmon_ev); merged into spp_found below, nothing else."""
     if salmon_ev is None:
         return pd.DataFrame({"sid": s.sid.values, "spp_salmon": None})
-    a = trout_attrs(s, salmon_ev)
+    a = trout_attrs(s, salmon_ev[salmon_ev.kind.ne(spread.SQUARE)])
     if "spp_found" not in a:
         return pd.DataFrame({"sid": s.sid.values, "spp_salmon": None})
     keep = set(troutspecies.ADDED) | set(troutspecies.KINDS)

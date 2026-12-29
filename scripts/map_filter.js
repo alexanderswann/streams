@@ -504,12 +504,12 @@ window.streamFilter = (function () {
     // "reported nearby": the record (LBL.sprec) and how far along the water: "CT DEEP survey 2019, Kahn Brook, 4 mi
     // downstream"
     const rec = ((window.LBL || (window.MAP3D || {}).lbl || {}).sprec) || [];
-    const near = {};
+    const near = {}, on = {};      // "o": a record good to about half a mile whose square holds this creek alone (spread.py)
     String((p && p.spn) || "").split(",").filter(Boolean).forEach(t => {
       const [c, i, w] = t.split(":"), m = /^([ud])(\d+)$/.exec(w || "");
-      near[c] = `${rec[+i] || "a record"}` + (m ? `, ${m[2]} mi ${m[1] === "u" ? "upstream" : "downstream"}` : "");
+      (w && w[0] === "o" ? on : near)[c] = `${rec[+i] || "a record"}` + (m ? `, ${m[2]} mi ${m[1] === "u" ? "upstream" : "downstream"}` : "");
     });
-    const how = (m, d, n) => [m ? "recorded here" + (m[1] ? " " + m[1] : "") : "", d ? "designated" : "",
+    const how = (m, d, n, o) => [m ? (o ? "recorded on this creek (" + esc(o) + ")" : "recorded here" + (m[1] ? " " + m[1] : "")) : "", d ? "designated" : "",
                               !m && n ? "reported nearby (" + esc(n) + ")" : ""].filter(Boolean).join(", ");
     const parts = SPECIES.map(([k, c, name]) => {
       const m = s.match(new RegExp(c + "(\\d{4})?")), d = s.includes(c.toLowerCase()), n = near[c];
@@ -520,7 +520,7 @@ window.streamFilter = (function () {
         return km || kdz ? `<span${x === st.kd ? ' class="sfsp"' : ""}>${esc(KINDS[x][1])}` +
           (KINDS[x][2] ? ` <i>(${esc(KINDS[x][2])})</i>` : "") + `, ${how(km, kdz)}</span>` : "";
       }).filter(Boolean);
-      return `<span${k === st.sp && !st.kd ? ' class="sfsp"' : ""}>${name}: ${how(m, d, n)}</span>` +
+      return `<span${k === st.sp && !st.kd ? ' class="sfsp"' : ""}>${name}: ${how(m, d, n, on[c])}</span>` +
         (kd.length ? ` (${kd.join("; ")})` : "");
     }).filter(Boolean);
     return parts.length ? `<tr><td>Species</td><td>${parts.join(" · ")}</td></tr>` : "";
