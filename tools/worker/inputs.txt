@@ -40,6 +40,7 @@ project  data/raw/{area}/_shared/calendar/benthic_sites.json
 # the flows USGS measured by hand, its short daily gauges and the gauges' whole records (daily_*: those before 1950): 02b_download_flow.py fetches them where they are missing or
 # over 30 days old, so a copy only saves the laptop the download; a newer one there is no fault
 project  data/raw/{area}/_shared/flow/         only=hand_flows.csv.gz,hand_sites.csv,short_daily.csv.gz,daily_*.csv  copy-only   # handflow.py
+project  data/raw/{area}/_shared/flow/stats/   only=gagestats_*.csv.gz                  # handflow.published (05b_flow): USGS's published low flows with their names (flowstats.py, 2026-12-29)
 
 # histories the builds add to, a week or a season at a time: what the Mac has kept is not on the web any more
 project  data/raw/_national/stock_archive/     copy-only    # troutdata._accumulate (MassWildlife's current season)
