@@ -1815,6 +1815,9 @@ _here, _near, LBL["sprec"] = {}, {}, []
 import fishspecies
 _fev = ctx("fish_evidence")
 _API4, _SAL = {"rainbow", "brown", "brook", "cutthroat"}, set(troutspecies.ADDED) | {"nerka"}
+# (a survey file's stored samples are kind "X survey record", VA DWR's records "VAFWIS observation": the finds of trout in them are
+# trout records since 2026-12-29, kind "X survey")
+_as = lambda kind: "VA DWR survey" if kind == "VAFWIS observation" else re.sub(r" survey record$", " survey", kind)
 _have = {}      # (kind, place to 1 m, species): the latest year a trout record names it
 for e_ in (_rec[0].itertuples() if "trout_evidence" in _rec_from else []):
     for k_ in troutspecies.named(str(e_.label)) | ({"brook"} if e_.wild_brook else set()):
@@ -1846,6 +1849,7 @@ _sockw = s_ll[s_ll.spp_water.fillna("").str.contains("sockeye")].to_crs(CRS) if 
 def _nerka(pt):
     return "sockeye salmon" if len(_sockw) and len(_sockw.sindex.query(pt, predicate="dwithin", distance=1500)) else "kokanee salmon"
 def _shown_of(kind, species, year, pt):
+    kind = _as(kind)
     if kind in _tk and not kind.endswith(" survey"):
         return []
     y_ = int(year) if pd.notna(year) else 0

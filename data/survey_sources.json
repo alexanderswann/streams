@@ -2332,8 +2332,7 @@
    "key": "UID",
    "lat_field": "LAT_DD83",
    "lon_field": "LON_DD83",
-   "water_field": "HUC12_NM",
-   "extra": "COMID, STATE_NM"
+   "extra": "COMID, STATE_NM; HUC12_NM names the watershed, not the water: 'Williamson Creek-French Broad River' had put a sample of Williamson Creek on the French Broad (2026-12-29)"
   }
  },
  {
@@ -5026,6 +5025,8 @@
   "water_field": "master_stream",
   "lat_field": null,
   "lon_field": null,
+  "no_place": "its points are where the forms were filled in: 134 samples of 16 creeks lie within 500 ft of one another at Lake Burton (2026-12-29)",
+  "state": "GA",
   "geometry": false,
   "lake_field": null,
   "lake_value": null,

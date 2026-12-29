@@ -53,6 +53,39 @@ def specs():
         return json.load(f)
 
 
+RECORD_IS = f"{ROOT}/data/survey_record_is.csv"
+NOT_SAID = "its source has not said yet what its records are (data/survey_record_is.csv)"
+_is = None
+
+
+def record_is(key):
+    """What a source's or report table's records are, where its samples did not take every fish (data/survey_record_is.csv: key, is,
+    who, how, why): is "find" (its people caught, counted or saw the fish there that year: a trout in it is a find of trout), "catch"
+    (anglers did) or "no" (a map, a list, a goal, fish passing a dam: why says it in the words of trout_finds_left.csv). A source
+    that is not in the table is "no": it is stored, no card reads it, and 11_context.py warns of it (tests/test_finds_kept.py asks for
+    its row)."""
+    global _is
+    if _is is None:
+        _is = pd.read_csv(RECORD_IS, dtype=str, keep_default_na=False)
+        _is = {r["key"]: r for r in _is.to_dict("records")}
+    return _is.get(key) or next((r for k, r in _is.items() if k.endswith("*") and key.startswith(k[:-1])), None) \
+        or {"key": key, "is": "no", "who": "", "how": "", "why": NOT_SAID}
+
+
+def why(kind):
+    """Why the records of a kind ("ODFW survey record") are no finds of trout, by the sources and tables of that name; None where
+    one of them gives finds, or nothing says: such a record left off the cards has no reason."""
+    who = re.sub(r" survey record$", "", str(kind))
+    if who == kind:
+        return None
+    ours = [s for s in specs() if (s.get("agency") or s["key"]) == who]
+    if ours and all(s.get("all_lake") for s in ours):
+        return "a lake's"
+    keys = [s["key"] for s in ours if not s.get("full_community")] or [who.replace(" ", "_")]
+    said = [record_is(k) for k in keys]
+    return next((r["why"] for r in said if not r["why"].startswith("habitat")), said[0]["why"]) if all(r["is"] == "no" and r["why"] != NOT_SAID for r in said) else None
+
+
 def _text(v):
     """A cell as text, "" where it is empty: str(nan or "") is "nan", and 3,440 of or_cascades' spread fish records said
     "ODFW survey record 2017, nan" (2026-12-25)."""
@@ -230,6 +263,8 @@ def _table(s, bounds):
         return _placed_table(s, bounds)
     if s.get("place"):
         return _arcgis(s, None).assign(_lon=s["place"][0], _lat=s["place"][1])
+    if t == "arcgis" and s.get("no_place"):     # (its points are no sites: why, in the spec; its waters are looked up by name, unplaced())
+        return _arcgis(s, None).drop(columns=["_lon", "_lat"], errors="ignore")
     if t == "arcgis":
         return _arcgis(s, bounds)
     if s.get("expand"):
@@ -369,6 +404,7 @@ def _rows(s, bounds):
 def _water(f, s):
     """The water's name in a source's row."""
     w = s.get("water_value") or (_text(f.get(s["water_field"])) if s.get("water_field") else "") or _text(f.get("_site_water"))
+    w = w.replace("_", " ")          # ("NF_Moccasin")
     return re.sub(s["water_drop"], "", w).strip() if s.get("water_drop") else w
 
 

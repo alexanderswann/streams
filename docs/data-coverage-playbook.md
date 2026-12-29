@@ -248,6 +248,12 @@ https://claude.ai/artifact/PZVQMWYPYHfrgHwLqEzYyk, updated at every status repor
   later that found none (`finds.py`: Rock Run, Pennsylvania, has brook trout above a mine's drainage and no fish below it); DNA beside
   nets that caught nothing, and a catch known by its town alone, are told on the card and never scored. When a reader brings a new kind of
   record, decide which of these it is before it counts.
+- **Say what a new source's records are (2026-12-29).** A source whose samples did not take every fish gets a row in
+  `data/survey_record_is.csv` (key, is, who, how, why): "find" where its people caught, counted or saw the fish there that year, "catch"
+  for anglers' creels, "no" with the reason for a map, a list, a goal or fish passing a dam. Without a row its trout are stored and read by
+  no card, and the test fails (`tests/test_finds_kept.py`). After a build read `context/trout_finds_left.csv`: every stored find of trout
+  on a drawn creek that no card names, with its reason. Check that a new source's points lie on creeks of the names it gives (Georgia
+  DNR's samples all lay where the forms were filled in: `no_place`). Never give a watershed's name (HUC12) as a source's `water_field`.
 - **A document's survey with no trout is shown, not scored (2026-12-29).** "any trout: no" by a method that took every fish stands on
   the card with its year and in `trout_none`; `trout_absent`, which the score reads, stays the survey programs' own until the user
   decides. "No young trout" says nothing about trout.

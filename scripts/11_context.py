@@ -56,7 +56,7 @@ import troutspecies   # the trout species a record or a designated water names, 
 import publicland     # which PAD-US "restricted" holdings are open on foot (2026-11-24)
 import landnames    # which land holdings' names the maps print: never a private individual's (2026-11-24)
 import netfetch     # every download: timeouts, a breaker, and the last good copy when one fails (2026-11-22)
-from waternames import same_water, side_stream   # when two names are one stream's; a tributary that has none
+from waternames import long_name, same_water, side_stream   # when two names are one stream's; a tributary that has none
 import nhdline      # records that name an NHDPlus line and no point (2026-12-29)
 import finds        # how far a find speaks along its creek (2026-12-29)
 import patchshare   # how much of a reach's drainage lies inside a patch or catchment polygon (2026-12-02)
@@ -880,7 +880,7 @@ elif os.path.exists(f"{CTX}/dna_not_found.gpkg"):
 
 GENERIC = {"creek", "canyon", "wash", "river", "ck", "cyn"}
 def norm(n):
-    return " ".join(sorted(re.sub(r"[^a-z ]", " ", str(n).lower()).replace("secco", "seco").split()))
+    return " ".join(sorted(long_name(n).replace("secco", "seco").split()))
 
 def cut_lines(s):
     """The line each reach is part of. 05_score.py cuts a creek 200 m below a lake for its water temperature alone (a
@@ -1108,6 +1108,8 @@ def trout_attrs(s, ev_=None):
     h = record_hits(s, ev_)
     if h is None:
         return out
+    if ev_ is trout_ev:
+        trout_attrs.hits = [*getattr(trout_attrs, "hits", []), h[["sid", "e"]]]      # (for finds.left_out, below)
     # a find carried along the creek does not speak past a survey of the same year or later that found none (finds.py)
     none = ~h.trout & h.kind.str.endswith(("survey", DOC_NONE))
     past = finds.answered(s, h, ev_, none, h.trout & ~h.kind.str.contains("stocking") & h.kind.ne(NOT_EXACT))
@@ -1668,6 +1670,7 @@ def attrs(gdf, key, buf, region=None):
                                               + (f"; hazard map as of {w_}" if w_ else "") + ")")
     return out
 
+drawn, cards = [], {}
 for r in REGIONS:
     s = gpd.read_file(f"{MAP_OUT}/{r}/streams_scored.gpkg").to_crs(CRS)
     d = gpd.read_file(f"{MAP_OUT}/{r}/waterfall_candidates.gpkg").to_crs(CRS)
@@ -1675,6 +1678,8 @@ for r in REGIONS:
     cs["canopy_pct"] = canopy_pct(s, r)
     cs["air_aug"] = air_along(s)
     cs = cs.merge(trout_attrs(s), on="sid", how="left")
+    drawn.append(s[["sid", "name", "geometry"]])
+    cards |= dict(zip(cs.sid, cs["trout_ev"])) if "trout_ev" in cs else {}
     sal_ = salmon_attrs(s).set_index("sid").spp_salmon      # the salmon records' species join the trout records'
     cs["spp_found"] = [merge_spp(f_, sal_.get(k_)) for f_, k_ in
                        zip(cs.get("spp_found", pd.Series(None, index=cs.index, dtype=object)), cs.sid)]
@@ -1695,3 +1700,14 @@ for r in REGIONS:
           f"{cs.get('debris_flow', pd.Series(dtype=object)).notna().sum()} | canopy median {np.nanmedian(cs.canopy_pct):.0f}% | "
           f"August air {np.nanmin(cs.air_aug):.1f}-{np.nanmax(cs.air_aug):.1f} C, above the heat gate "
           f"{int((cs.air_aug > HEAT_START).sum())}")
+
+# ---- every stored find of trout on a creek the map draws is on its card, or listed here with the reason (finds.left_out) ----
+if trout_ev is not None:
+    left = finds.left_out(pd.concat(drawn, ignore_index=True), trout_ev, pd.concat(getattr(trout_attrs, "hits", []) or [pd.DataFrame(columns=["sid", "e"])]),
+                          cards, fish_ev, troutdata.names_trout, troutdata.why_no_find, side_stream, troutdata.lake_name)
+    ll_ = gpd.GeoSeries(left.geometry.values, crs=CRS).to_crs(4326)
+    left.assign(lat=ll_.y.round(5).values, lon=ll_.x.round(5).values).drop(columns="geometry").to_csv(f"{CTX}/trout_finds_left.csv", index=False)
+    print(f"stored finds of trout on drawn creeks that no card names (trout_finds_left.csv): {len(left):,}", left.why.value_counts().to_dict())
+    n_ = left[left.why.eq(finds.NO_REASON)]
+    if len(n_):
+        print(f"WARNING: {len(n_)} stored finds of trout are on no card and nothing says why:", n_.kind.value_counts().to_dict())

@@ -1758,6 +1758,7 @@ def _va():
         if len(o):
             _samples(o, ["ObsID"], "COMMON_NAME", "Waterbody", "year", pd.Series(False, index=o.index),
                      "VAFWIS observation", "VA DWR record")
+            ev.append(_finds(_fish[-1], "VA DWR", "fish record"))
     c = fetch("va_coldwater", f"{VA}/DWR_Cold_Water_Stream_Survey_Trout_Streams/FeatureServer/0",
               fields="NAME,CLASS_1,BROOK,BROWN,RAINBOW")
     if len(c):
@@ -3395,18 +3396,8 @@ def _ga():
                      np.where(dh_[st_], "GA:DH", "GA:stocked"),
                      [f"stocked with trout, last on {d:%b %-d, %Y} (GA DNR)" for d in when[st_.values]], dh=dh_[st_].values,
                      last=[f"{d:%Y-%m-%d}" for d in when[st_.values]])
-    m = fetch("ga_sampling", f"{GA}/Trout_Standardized_Sampling_view/FeatureServer/0",
-              fields="master_stream,master_sample_date,master_species,total_fish")
-    if len(m):
-        sp = {"BKT": "brook trout", "RBT": "rainbow trout", "BRT": "brown trout", "BNT": "brown trout"}
-        m["when"], m["n"] = _ms(m.master_sample_date), pd.to_numeric(m.total_fish, errors="coerce").fillna(0)
-        m = m[m.n > 0]
-        if len(m):
-            g = m.dissolve(by="master_stream", aggfunc={"when": "max", "master_species": lambda v: ", ".join(
-                sorted({sp.get(str(x).strip().upper(), str(x).strip().lower()) for x in v}))}).reset_index()
-            ev.append(_ev(g, "GA DNR survey", g.master_stream, g.when.dt.year.values, True,
-                          [f"GA DNR trout sample {d:%Y}: {s_}" for d, s_ in zip(g.when, g.master_species)],
-                          brook=g.master_species.str.contains("brook trout").values))
+    # (GA DNR's standardized trout samples have no sites: their points are where the forms were filled in, all at Lake Burton. Until
+    # 2026-12-29 sixteen creeks' trout stood on Moccasin Creek there; surveyfiles.py reads them by the creeks' names)
     return ev, wa
 
 
@@ -5938,6 +5929,76 @@ def _community(s, who):
                brook=keep.wild.values)
 
 
+def _trout_names(species):
+    """The trout and char (and grayling) a sample names, as its text has them; not the salmon and whitefish."""
+    g = dict(troutspecies.GROUPS)
+    of = {*g["Trout"], *g["Char"], "grayling"}
+    return [x for x in _fish_names(species) if set(troutspecies.named(x)) & of or re.fullmatch(r"(?i)(?:(?:wild|stocked|hatchery) )?trout(?: species)?", x)]
+
+
+def _finds(s, who, how, kind=None):
+    """The finds of trout in samples that did not take every fish (s: water, year, species, geometry): a count of trout alone, a
+    snorkel count, spawning beds, a museum's fish, a list of what a program caught. A trout in one is trout found, as in any survey; no
+    trout in one says nothing. Per site its latest year with trout, with brook trout and with stocked trout only, as _community.
+    how: the survey in words ("electrofishing", "creel survey": then anglers caught it, and it is no survey); kind: the name its stored
+    samples go by, where the card's is another. Until 2026-12-29 these
+    were stored for the species line alone: North Bitch Creek (Jackson) had cutthroat in 2015, and its card's record was a survey of
+    2005 with none."""
+    s = s[pd.to_numeric(s.year, errors="coerce").notna().to_numpy()]
+    s = s.assign(tr=[_trout_names(v) for v in s.species], who=who, site=[f"{g.x:.0f},{g.y:.0f}" for g in s.geometry])
+    s = s[s.species.map(names_trout).astype(bool)].reset_index(drop=True)          # (steelhead alone are fish from the sea)
+    if not len(s):
+        return _ev(s, "survey", "", [], [], [], brook=[]).assign(aimed=True)
+    by = s.groupby(["site", "year"], sort=True)
+    s = s.loc[by.head(1).index].set_index(["site", "year"]).sort_index().assign(
+        tr=by.tr.agg(lambda v: sorted({x for t in v for x in t}))).reset_index()
+    s["_t"], s["only"], s["wild"] = zip(*(_catch(", ".join(t)) for t in s.tr))
+    s = s.sort_values("year", kind="stable").groupby(["site", "only", "wild"]).tail(1).sort_index()
+    catch = how == "creel survey"
+    fish = [", ".join(_origin_first(x) for x in t) for t in s.tr]
+    lab = [_stocked_words(who, y, t, how) if o else f"anglers' catch {int(y)}: {t} ({who} creel survey)" if catch else f"{who} {how} {int(y)}: {t}"
+           for y, t, o in zip(s.year, fish, s.only)]
+    kinds = [k if o or not catch else "angler catch" for k, o in zip(_survey_kinds([kind or who] * len(s), s.only), s.only)]
+    return _ev(gpd.GeoDataFrame(s, geometry="geometry", crs=CRS), kinds, s.water, s.year.values, True, lab, brook=s.wild.values & (not catch)).assign(aimed=True)
+
+
+# the stored records of trout (fish()) that are no find of trout in a survey, by their kind, in the words of trout_finds_left.csv; a survey
+# file's says its own (surveyfiles.why)
+NOT_FINDS = {
+    "GBIF record (coarse)": "GBIF's copy, its place good to about 0.7 mi: which creek is a guess",
+    "GBIF record (square)": "GBIF's copy, its place cut off to a square 0.6 mi wide: which creek is a guess",
+    "GBIF record": "GBIF's copy of a museum's or agency's list, which names no survey: on the species line, not scored",
+    "iNaturalist (GBIF)": "a sighting only GBIF's copy has, not iNaturalist's own list: on the species line, not scored",
+    "report table (placed by water name)": "a report that names the creek and no place on it: on the species line, not scored",
+    "USGS fish survey (placed by creek name)": "a sample that names the creek and no place on it: on the species line, not scored",
+    "UW stream species record": "a sample the University of Wyoming's later copy of the same dataset does not have",
+    "TWRA brook trout restoration": "brook trout put there, not found there",
+    "CDFW lake survey": "a lake's",
+    "list of trout waters (document)": "a document's list of trout waters, no survey",
+}
+
+
+def why_no_find(kind):
+    """Why a stored record of trout of this kind is no trout record; None where nothing says (11_context.py warns of it)."""
+    import surveyfiles
+    return NOT_FINDS.get(kind) or surveyfiles.why(kind)
+
+
+def names_trout(species):
+    """Whether a stored sample names a trout or char of the creek: steelhead alone are fish from the sea (the species filter's)."""
+    return any(set(troutspecies.named(x)) != {"steelhead"} for x in _trout_names(species))
+
+
+def _told_once(ev):
+    """The trout records without the finds (_finds: aimed) another record tells of: the same year within REPRINT_M. The programs' own
+    data and the documents give the numbers; of two that don't, the first read stays."""
+    keep = [e.drop(columns="aimed") if "aimed" in e else e for e in ev]
+    for i, e in enumerate(ev):
+        if "aimed" in e and len(e):
+            keep[i] = _not_told_again(keep[i], [o for j, o in enumerate(keep) if len(o) and (j < i or j > i and "aimed" not in ev[j])])
+    return keep
+
+
 _ORIGIN = r"(?i)\b(?:stocked|hatchery)\b"
 
 
@@ -6690,12 +6751,14 @@ def _reprinted(g, have):
 
 def _not_told_again(e, others, found=True):
     """The trout records e without those a record of others tells of: the same year within REPRINT_M, trout found by both, or (found False)
-    by neither. One with wild brook trout only where the other's line names them."""
-    out = np.zeros(len(e), bool)
+    by neither. One with wild brook trout only where the other's line names them; fish in hand never by a test for their DNA, which the
+    score takes for less."""
+    out, dna = np.zeros(len(e), bool), e.kind.isin(DNA_KINDS).to_numpy()
     for d in others:
         i_, j_ = d.sindex.query(e.geometry.values, predicate="dwithin", distance=REPRINT_M)
         same = (e.year.to_numpy()[i_] == d.year.to_numpy()[j_]) & (e.trout.to_numpy()[i_] == found) & (d.trout.to_numpy()[j_] == found) & (
-            d.label.str.contains("brook trout", case=False).to_numpy(bool)[j_] | ~e.wild_brook.to_numpy()[i_]) & ~d.kind.str.contains("stocking").to_numpy()[j_]
+            d.label.str.contains("brook trout", case=False).to_numpy(bool)[j_] | ~e.wild_brook.to_numpy()[i_]) & ~d.kind.str.contains("stocking").to_numpy()[j_] & (
+            dna[i_] | ~d.kind.isin(DNA_KINDS).to_numpy()[j_])
         out[i_[same]] = True
     return e[~out].reset_index(drop=True)
 
@@ -6878,6 +6941,11 @@ def _survey_files():
         if len(comm):
             ev.append(_community(comm, pd.Series(who, index=comm.index)))
         rest = g[~(full & ~g.lake.astype(bool) & g.year.notna())]
+        is_ = surveyfiles.record_is(key)
+        if len(rest) and is_["is"] != "no":        # (a lake's are the lake's; a record with no year tells no find: stored)
+            f = _finds(rest[~rest.lake.astype(bool)], is_["who"] or who, is_["how"], who)
+            if len(f):
+                ev.append(f)
         if len(rest):
             _fish.append(gpd.GeoDataFrame(dict(
                 kind=f"{who} survey record", water=rest.water.values, year=rest.year.values, species=rest.species.values,
@@ -6983,7 +7051,7 @@ def _load():
                 _sal_ev[s0:] = [netfetch.tag(x, "label", *old) for x in _sal_ev[s0:]]
                 _sal_wa[w0:] = [netfetch.tag(x, "Designation", *old) for x in _sal_wa[w0:]]
                 _fish[f0:] = [netfetch.tag(x, "label", *old) for x in _fish[f0:]]
-        _done = (ev, wa)
+        _done = (_told_once(ev), wa)
     return _done
 
 
