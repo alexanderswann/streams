@@ -98,6 +98,9 @@ else:
     long = json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", js.split("const D")[0] + "JSON.stringify(" + json.dumps([[r["words"], r["src"], r["url"], r["read"]] for r in per]) + ".map(r => window.placeSay.permits({pm: 0}, {lbl: {permits: [r]}})))"], capture_output=True, text=True, check=True).stdout)
     vis = [re.sub(r"<[^>]+>", "", re.sub(r"<details>.*?</details>", "", x)) for x in long]
     assert all(len(v) < 230 for v in vis) and "<summary>Exceptions</summary>Children under 16" in "".join(long), "a phone's card has little room: " + max(vis, key=len)
+    va = next(r for r in per if r["state"] == "VA")
+    nm = json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", js.split("const D")[0] + "JSON.stringify(['Jackson River', 'Fern Run', null].map(n => window.placeSay.permits({pm: 0, n}, {lbl: {permits: [" + json.dumps([va["words"], va["src"], va["url"], va["read"]]) + "]}}).includes('<details open>')))"], capture_output=True, text=True, check=True).stdout)
+    assert nm == [True, False, False], "a river the agency exempts in part says so at once"
     assert "An &lt;entrance&gt; pass. <a" in a[2] and a[2].count("<div>") == 2 and "Fernland Parks ↗" in a[2], a[2]
 assert 'placeSay.permits(p, O.D)' in open(f"{ROOT}/scripts/map_shell.js").read()
 print(f"test_permits: ok ({len(per)} rows)")
