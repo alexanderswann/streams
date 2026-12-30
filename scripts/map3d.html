@@ -483,6 +483,12 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
                 ["max", 0, ["-", need, ["/", ["coalesce", ["get", "dm"], 0], 64750 / 2 ** z]]]]];
   })];
 
+  // Esri's names are a pale grey made for its own light map; over the terrain shading and the creeks nobody could read them. Dark there
+  // (of Andrew's wishes, 2026-12-30), as they come over a picture or a topo map, where a dark letter is lost
+  function labelInk() {
+    if (map.getLayer("labels-ref")) map.setPaintProperty("labels-ref", "raster-brightness-max",
+      !map.getLayer("base-gray") || map.getLayoutProperty("base-gray", "visibility") !== "none" ? 0.35 : 1);
+  }
   // layer ids filled in by the load handler; wireInteraction() (outside it) hovers and clicks them
   const roadCoreIds = [], trailLineIds = [];
   let pub = null;                  // where the public can fish (map_public.js), on a map 11h_public.py has run for
@@ -494,7 +500,8 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
     // Esri's place and road names, under the streams. Where the map has its own town names (D.towns, below) they start
     // where those end (zoom 10.6 to 11: Esri names small hamlets the Census has not) and are darker: farther out they are a few pale names the streams run over
     map.addLayer({id: "labels-ref", type: "raster", source: "labels",
-      paint: {"raster-opacity": (D.towns || []).length ? ["interpolate", ["linear"], ["zoom"], 10.6, 0, 11, 0.8] : 0.55}});
+      paint: {"raster-opacity": (D.towns || []).length ? ["interpolate", ["linear"], ["zoom"], 10.6, 0, 11, 1] : 0.55}});
+    labelInk();
     const src = (id, data) => map.addSource(id, {type: "geojson", data});
     map.addSource("streams", {type: "geojson", data: D.streams, generateId: true,
                               attribution: "USGS NHD · " + ((D.lbl || {}).credits || "TNC Natural Flows · PRISM Group, Oregon State University")});
@@ -1190,6 +1197,7 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
     document.querySelectorAll("input[name=base]").forEach(r => r.onchange = () => {
       BASES.forEach(([k]) => map.setLayoutProperty("base-" + k, "visibility", k === r.value ? "visible" : "none"));
       map.setPaintProperty("hillshade", "hillshade-exaggeration", r.value === "gray" ? 0.45 : 0.15);
+      labelInk();
     });
     document.getElementById("lbl").onchange = e => ["labels-ref", "towns"].filter(l => map.getLayer(l))
       .forEach(l => map.setLayoutProperty(l, "visibility", e.target.checked ? "visible" : "none"));
