@@ -24,6 +24,9 @@ Offline (NET_FAIL), the lists' last good copies (netfetch.last_good) and these c
 downloaded by hand from the FCC's Data Download page, put in data/raw/_national/fcc_bdc/zips/ under its own name, is
 read instead of downloading it.
 
+At the end the states' own phone tests go into the same file (signaltests.py; alone, over a finished file:
+`AREA=<area> python signaltests.py`, which asks the FCC for nothing).
+
 Writes output/<area>/coverage_data.js: window.CELL = {each carrier's coverage within the map (its boxes; where an area
 stops at a state line, there) as encoded polylines (Google's, 1e-4 degrees), simplified by SIMPLIFY_M; the union of them
 all for "any carrier"; each one's share of the map; the FCC's as-of date and the files' publication date}. A run removes
@@ -36,7 +39,7 @@ import numpy as np, pandas as pd, geopandas as gpd, shapely, pyogrio, requests
 from shapely.geometry import box
 import config
 from config import AREA, AREAS, REGIONS, EPSG, MAP_OUT, NATIONAL, A
-import areaclip, netfetch
+import areaclip, netfetch, signaltests
 
 API = os.environ.get("FCC_BDC_API", "https://bdc.fcc.gov/api/public/map").rstrip("/")
 DIR = f"{NATIONAL}/fcc_bdc"
@@ -416,3 +419,4 @@ print(f"coverage_data.js {os.path.getsize(OUT) / 1e6:.2f} MB: {len(carriers)} ca
       f"any carrier {CELL['any']['p']} % of the map; "
       f"FCC data as of {CELL['asof']}" + (f", published {CELL['pub']}" if CELL["pub"] else "")
       + (f"; lists from the copy of {stale}" if stale else ""), flush=True)
+signaltests.add(OUT, set(fips.values()), outline_ll)

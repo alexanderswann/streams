@@ -941,6 +941,11 @@ line of each route whose drive runs on them ("⚠ Teton Park Road closed for win
   there, and the other popups end with the same line. The FCC's API terms ask for the notice "This product uses the FCC
   Data API but is not endorsed or certified by the FCC", in the layer's key and on the credits page. 5G at 35/3 Mbps
   lies inside 5G at 7/1 and isn't read; 3G isn't shown.
+  Its last act, or alone over a finished file (`AREA=<area> python signaltests.py`: no FCC download): `signaltests.py`
+  puts in the states' own phone tests, Vermont's test calls (2024/25, by hexagon) and California's data tests (CalSPEED,
+  the newest round), so a card says "Test calls that worked within a mile: Verizon 11 of 13 ..." under the carriers'
+  claims, and the key and the log say how the tests came out where a carrier claims signal and where it doesn't: the
+  check of the layer, once an FCC edition (Vermont, June 2026 edition: 89 to 93 % inside, 9 to 45 % outside).
 - `12_profiles.py` (after `06_map.py`): long profiles for every named creek (`profiles_index.js` and one
   `profiles_<range>.js` per range, `profilefiles.py`; with which creek each runs into, its mouth within 300 m of a
   bigger creek's profile), and the page beside them: the longest

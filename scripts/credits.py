@@ -2142,6 +2142,22 @@ SOURCES = [
       note="Networks most phones can't use are left out of the layer: Southern Linc, Southern Company's network for "
            "utilities and businesses (the FCC's data doesn't mark them, so they are named in 11e_coverage.py).",
       hosts=("bdc.fcc.gov/api/public/map", "broadbandmap.fcc.gov"), accessed=("_national/fcc_bdc/*.json.gz",)),
+    S("vt_drive", "cell", "Mobile Wireless Drive Test, 2024/25: voice test totals", "Vermont Department of Public Service",
+      "https://www.arcgis.com/home/item.html?id=b5a57ec08f0a44229aa8d1740cd0e3bb",
+      "Test calls placed with ordinary phones on Vermont's roads, fall 2024 to summer 2025: how many worked, by carrier and "
+      "hexagon about 0.6 mi across.",
+      "The Cell coverage layer: the test calls made within a mile of a tapped spot, and how the calls came out where a carrier "
+      "claims signal and where it doesn't.",
+      ["st:VT"], "No warranty (Vermont Center for Geographic Information's disclaimer); no licence stated.", None,
+      "Vermont Department of Public Service",
+      hosts=("services3.arcgis.com/5tLOjexclC0TuD0h",), accessed=("_national/signal_tests/vt_*.csv.gz",)),
+    S("cpuc_calspeed", "cell", "CalSPEED mobile broadband field test", "California Public Utilities Commission",
+      "https://www.cpuc.ca.gov/industries-and-topics/internet-and-phone/broadband-mapping-program/mobile-broadband-testing",
+      "A phone of each carrier tried at about 4,300 places in California, twice a year: whether a download finished, how fast. "
+      "The newest round is read. It sends data and places no call, so it doesn't show whether a call would go through.",
+      "The same as Vermont's, on the California maps: the data tests made within a mile of a tapped spot.",
+      ["st:CA"], NONE_STATED, None, "California Public Utilities Commission (CalSPEED)",
+      hosts=("www.cpuc.ca.gov",), accessed=("_national/signal_tests/ca_*.csv.gz",)),
 
     # ---- soils ----
     S("ssurgo", "geology", "Soil Survey Geographic Database (SSURGO), through Soil Data Access",
