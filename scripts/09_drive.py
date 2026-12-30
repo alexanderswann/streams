@@ -241,6 +241,7 @@ if notes and (em != 0).any():
 # Snap those to the nearest reachable node within FAR_SNAP_M and add the gap at GAP_KMH, flagged approximate.
 reach_idx = np.flatnonzero(np.isfinite(t_min))
 rtree = cKDTree(uniq[reach_idx])
+driven = np.zeros(M, bool)          # the nodes on some trailhead's drive
 for r in REGIONS:
     th = ths[r]
     pts = np.c_[th.geometry.x, th.geometry.y]
@@ -252,6 +253,9 @@ for r in REGIONS:
     node = np.where(ok, ii, fi)
     gap = np.where(ok, 0.0, fd)
     use = ok | far
+    for j in np.unique(node[use]):
+        while j >= 0 and not driven[j]:
+            driven[j], j = True, pred[j]
     th["drive_min"] = np.where(use, np.round(t_min[node] + gap / 1000 / GAP_KMH * 60), np.nan)
     th["drive_km"] = np.where(use, np.round(km[node] + gap / 1000, 1), np.nan)
     th["drive_approx"] = far | (use & bridged[node])
@@ -267,3 +271,6 @@ for r in REGIONS:
     print(f"{REGIONS[r]['label']}: {use.sum()}/{len(th)} trailheads routed ({int(th.drive_approx.sum())} approximate); drive {np.nanmin(th.drive_min):.0f}–"
           f"{np.nanmax(th.drive_min):.0f} min (median {np.nanmedian(th.drive_min):.0f}); {sum(map(bool, today))} "
           f"reached on a road closed today, {sum(' is open ' in x or ' is closed ' in x for x in way)} on one with a season, {int((th.rough_mi >= ROUGH_MI).sum())} over rough dirt")
+# the roads the drives use, a row a segment (x1, y1, x2, y2 in tenths of a metre; the map's CRS): what audit/scripts/roads_say.py holds against the roads we call closed
+j = np.flatnonzero(driven & (pred >= 0))
+np.savez_compressed(f"{MAP_OUT}/drive_used.npz", seg=np.round(np.c_[uniq[j], uniq[pred[j]]] * 10).astype(np.int32), epsg=int(str(CRS).split(":")[-1]))

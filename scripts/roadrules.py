@@ -12,7 +12,7 @@ same rules. No area settings here, so tests load it alone.
        level 2 (2,340)              2 %                       15 %                      83 %
        level 3   (870)             22 %                       59 %                      19 %
        level 4   (200)             62 %                       37 %                       1 %
-   a gravel surface alone doesn't lift a level 2 road (353 miles of it: 10 %, 33 %, 58 %), nor does track grade 2 (196 miles: 9 %, 50 %, 40 %).
+   a gravel surface alone doesn't lift a level 2 road (263 miles of it: 13 %, 44 %, 43 %), nor does track grade 2 (196 miles: 9 %, 51 %, 40 %).
    So: a fire closure; closed to cars; paved (by OpenStreetMap or the Forest Service); how smooth its mappers found it; the maintenance level;
    the vehicle map where it is for high-clearance vehicles only; then OpenStreetMap's track grade and surface.
 3. CARS IN MID-JULY (car): "no" closed to them, by its tags, the Forest Service's record or the months of its vehicle map; "yes"; "" nothing says.
@@ -334,6 +334,12 @@ AWFUL = {"horrible", "very_horrible", "impassable"}
 _HARD = r"^(AC|BST|PCC|P)\b"
 
 
+def fs_paved(rd):
+    """Where the Forest Service's own records call a road's surface hard (asphalt, a bituminous treatment, concrete): a Series of True and False."""
+    t = lambda n: (rd[n] if n in rd else pd.Series(None, index=rd.index, dtype=object)).fillna("").astype(str)
+    return t("fs_surface").str.match(_HARD) | t("mv_surface").str.match(_HARD)
+
+
 def classes(rd):
     """The class of each road (module docstring, 2) and whether cars may use it in mid-July ("yes", "no", "": nothing says): two Series. rd: 02e's roads,
     OpenStreetMap's tags beside fs_level, fs_surface, fs_closed, mv_car, mv_hc, mv_surface, open_dates, fire_closed, fire_cars."""
@@ -342,11 +348,12 @@ def classes(rd):
     b = lambda n: c(n).fillna(False).astype(bool)
     surf, track, smooth, grade, lv = t("surface"), rd.highway.eq("track"), t("smoothness"), t("tracktype"), pd.to_numeric(c("fs_level"), errors="coerce")
     osm = c("source").fillna("OSM").eq("OSM")
-    hard = t("fs_surface").str.match(_HARD) | t("mv_surface").str.match(_HARD)
+    hard = fs_paved(rd)
     soft = t("fs_surface").str.match(r"^(NAT|AGG|IMP)\b")
-    # OpenStreetMap's untagged roads are paved; a Forest Service road is paved only where it says so
+    # OpenStreetMap's untagged roads are paved; a Forest Service road is paved only where it says so, and one it keeps for high clearance only where
+    # somebody does
     paved = surf.isin(PAVED) | ~surf.isin(UNPAVED) & (hard & ~grade.isin({"grade2", "grade3", "grade4", "grade5"}) |
-                                                       ~track & (surf == "") & (grade == "") & ~soft & osm)
+                                                       ~track & (surf == "") & (grade == "") & ~soft & osm & ~lv.eq(2))
     may = t("motor_vehicle").isin(OPEN_TAGS) | t("motorcar").isin(OPEN_TAGS)
     shut_tag = t("motor_vehicle").isin(SHUT_TAGS) | t("motorcar").isin(SHUT_TAGS) | t("access").isin(SHUT_TAGS) & ~may
     mapped = b("mv_car") | b("mv_hc")                       # the vehicle map designates it: the official word

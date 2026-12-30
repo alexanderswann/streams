@@ -60,6 +60,7 @@ CASES = [
     (dict(fs_level=2, mv_car=True, smoothness="intermediate"), "graded", "yes"),
     (dict(fs_level=2, surface="asphalt"), "paved", "yes"),
     (dict(fs_level=2, fs_surface="BST - BITUMINOUS SURFACE TREATMENT", highway="unclassified"), "paved", "yes"),
+    (dict(fs_level=2, highway="unclassified"), "high_clearance", "yes"),           # OpenStreetMap's untagged roads are paved, but not this one
     (dict(fs_level=2, fs_surface="AC - ASPHALT", surface="ground"), "high_clearance", "yes"),
     (dict(fs_level=2, smoothness="horrible"), "4wd", "yes"),
     (dict(fs_level=3, mv_car=True), "graded", "yes"),

@@ -344,7 +344,8 @@ if LAKES is not None:
     print(f"{LABEL}: {len(LAKES)} lakes, {int(lake_cells.sum()):,} water cells off trails made impassable")
 else:
     lake_cells = np.zeros(shape, bool)
-if shut_land.any():           # as slow as open water: a way in goes round it
+if shut_land.any():           # as slow as open water: a way in goes round it. The creeks in it are walked to from its edge (footlayer.inside)
+    free_cost = 60.0 / (speed * 1000.0) * RES
     speed, ride = np.where(shut_land, CLIFF_KMH, speed), np.where(shut_land, CLIFF_KMH, ride)
 barred = lake_cells | shut_land
 walk_cost = 60.0 / (speed * 1000.0) * RES      # minutes to cross one cell edge-to-edge, on foot
@@ -400,8 +401,12 @@ import footlayer
 order = np.argsort(cumf, kind="stable").astype(np.int32)
 t_ = time.time()
 fcum, ftb, drop, fmsum, fvia = footlayer.on_foot(cumf, order, walk_cost.ravel(), H, W, offs.astype(np.int64), lens,
-                                                 float(RES), msum, via, barred.ravel())
+                                                 float(RES), msum, via, barred.ravel(), np.zeros(H * W, bool))
 del order, walk_cost
+if shut_land.any():
+    _in = footlayer.inside(shut_land.ravel(), fcum, ftb, drop, fmsum, fvia, free_cost.ravel(), H, W, offs.astype(np.int64), lens, float(RES), lake_cells.ravel())
+    print(f"{LABEL}: {int((_in & ~shut_land.ravel()).sum()):,} cells outside closed land are only reached across it or across water")
+    del free_cost, _in
 print(f"{LABEL}: on foot {time.time() - t_:.0f} s; median minutes over terrain {np.nanmedian(fcum[np.isfinite(fcum)]):.0f}, "
       f"{np.mean(drop != np.arange(H * W)):.0%} of cells walked to past the bike")
 streams = gpd.read_file(f"{OUT}/streams_scored.gpkg").to_crs(CRS)
