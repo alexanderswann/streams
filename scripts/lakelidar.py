@@ -50,6 +50,30 @@ def _get(url, **params):
     raise netfetch.FetchError(f"no answer from {url}")
 
 
+def tnm_items(dataset, bounds_ll, page=500):
+    """Every product of a USGS National Map dataset over a lon/lat box, page by page, or a FetchError: never a part.
+    The server can answer a page with HTTP 200 and nothing in it; that was read as the end of the list (2026-12-28:
+    n_georgia kept 500 of 40,183 OPR tiles, and 15,973 creek lines went from the 2025 survey back to the one of 2018)."""
+    w, s, e, n = bounds_ll
+    items, total = [], None
+    while total is None or len(items) < total:
+        for again in (0, 1):                    # an empty page is asked once more
+            d = _get(TNM, datasets=dataset, bbox=f"{w},{s},{e},{n}", max=page, offset=len(items), outputFormat="JSON")
+            d = d if isinstance(d, dict) else {}
+            if d.get("total") is not None:
+                total = max(total or 0, int(d["total"]))
+            if d.get("items") or (total is not None and len(items) >= total and "items" in d):
+                break
+            if not again:
+                netfetch.wait(5, TNM)
+        if "items" not in d:                    # an error answered as HTTP 200: not a list
+            raise netfetch.FetchError(f"TNM products answered without items: {str(d)[:160]}")
+        items += d["items"]
+        if total is None or (not d["items"] and len(items) < total):
+            raise netfetch.FetchError(f"TNM's list of {dataset} stopped at {len(items)} of {total or 'an unknown number of'} products")
+    return items
+
+
 class Catalog:
     def __init__(self, tiles, units):
         self.tiles, self.units = tiles, units
@@ -72,16 +96,7 @@ def catalog(bounds_ll, cache):
     if js is None or os.environ.get("REFRESH") == "1" or time.time() - os.path.getmtime(p) >= 30 * 86400:
         def refresh():     # (a refresh that fails keeps the earlier catalogue: a dated NOTE)
             w, s, e, n = bounds_ll
-            items, off = [], 0
-            while True:
-                d = _get(TNM, datasets="Digital Elevation Model (DEM) 1 meter", bbox=f"{w},{s},{e},{n}", max=500,
-                         offset=off, outputFormat="JSON")
-                if "items" not in d:        # an error answered as HTTP 200: not a catalogue
-                    raise netfetch.FetchError(f"TNM products answered without items: {str(d)[:160]}")
-                items += d.get("items", [])
-                off += 500
-                if off >= d.get("total", 0):
-                    break
+            items = tnm_items("Digital Elevation Model (DEM) 1 meter", bounds_ll)
             wu = _get(WU, where="1=1", geometryType="esriGeometryEnvelope", spatialRel="esriSpatialRelIntersects",
                       geometry=json.dumps(dict(xmin=w, ymin=s, xmax=e, ymax=n, spatialReference={"wkid": 4326})),
                       outFields="workunit,project,collect_start,collect_end,ql", returnGeometry="true", outSR=4326,
