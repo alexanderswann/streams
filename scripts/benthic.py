@@ -33,10 +33,13 @@ qualitative pick only where it does. A sample whose taxa name a family but not w
 identification, as WV DEP's 2002-2014 index samples) can't tell that a group of one genus of that family is missing
 (x): a visit can't where any of one source's replicates can't (the genus may be in that one), and can where another
 source's copy names the genera.
-  sites(area, bounds, reaches, taxa, km, save, states) -> the sample sites within km of the area's reaches: [lon,
-         lat, drainage km2 of the reach it lies on (None when none within SNAP_M), groups found (a bit each, in taxa's
-         order), samples, full samples, and, where some full samples can't tell groups missing, [[those groups' bits,
-         samples], ...]], per group the samples by half-month holding its pupae (FLY timing where enough), and the
+  sites(area, bounds, reaches, taxa, km, save, states) -> the sample sites within km of the area's reaches, a row each
+         (two where a place has both whole-community and other samples): [lon, lat, drainage km2 of the reach it lies on
+         (None when none within SNAP_M), groups found (a bit each, in taxa's order), samples, full samples (all of the
+         row's, or 0), 0 or, where some full samples can't tell groups missing, [[those groups' bits, samples], ...], 0 or,
+         where the row has more than one sample, how many hold each group found (in the bits' order), and the creek it
+         lies on (its place in names; only a name that one creek has round there: _creeks())], names, per group the
+         samples by half-month holding its pupae (FLY timing where enough), how many groups were looked for, and the
          samples each source gave
 """
 import io, os, re, json, time, zipfile, datetime as dt
@@ -107,6 +110,7 @@ GENERA = {
     "Perlidae": "Acroneuria Agnetina Anacroneuria Attaneuria Beloneuria Calineuria Claassenia Doroneuria Eccoptura "
                 "Hansonoperla Hesperoperla Neoperla Paragnetina Perlesta Perlinella",
     "Pteronarcyidae": "Pteronarcella Pteronarcys",
+    "Potamanthidae": "Anthopotamus Potamanthus",
 }
 FAMILY_OF = {g: f for f, gs in GENERA.items() for g in gs.split()}
 # the family of each genus a hatch group counts by itself (FLY_GROUPS' "g:" taxa): a sample naming that family but
@@ -115,7 +119,8 @@ GENUS_FAMILY = {"Ephemerella": "Ephemerellidae", "Drunella": "Ephemerellidae", "
                 "Hexagenia": "Ephemeridae", "Isonychia": "Isonychiidae", "Tricorythodes": "Leptohyphidae",
                 "Ephoron": "Polymitarcyidae", "Callibaetis": "Baetidae", "Chimarra": "Philopotamidae",
                 "Rhyacophila": "Rhyacophilidae", "Pycnopsyche": "Limnephilidae", "Dicosmoecus": "Limnephilidae",
-                "Nectopsyche": "Leptoceridae", "Isoperla": "Perlodidae"}
+                "Nectopsyche": "Leptoceridae", "Isoperla": "Perlodidae", "Skwala": "Perlodidae",
+                "Siphlonurus": "Siphlonuridae", "Eurylophella": "Ephemerellidae", "Timpanoga": "Ephemerellidae"}
 COUNTED = set(GENERA) | set(GENUS_FAMILY.values())     # the families whose genera the groups read
 
 
@@ -531,9 +536,50 @@ def _one_sample(t, crs):
     return np.array([root(i) for i in range(len(t))])
 
 
+JOIN_M = 1000.0             # two pieces of one creek (an unnamed link, a box's edge between them) lie this near
+PARTED = 20.0               # km2: a creek this big may be parted by a reservoir its name isn't drawn through
+
+
+def _creeks(reaches, at, km):
+    """{row: name} for at's reaches, {row: drainage of the sample site on it, km2 (None: not known)}: the creek's name where
+    no other creek of that name with water of the site's size (a tenth of its drainage or more, as map_calendar.js reads
+    the samples) lies within km of it; None for an unnamed reach and for such a name ("Mill Creek"), where a sample on the
+    one creek says nothing certain about the other. One creek: its reaches within JOIN_M of each other, and the pieces a
+    reservoir parts (the upper one of PARTED km2 or more, most of the lower one draining as much as it, or more)."""
+    out = {i: None for i in at}
+    if "name" not in reaches:
+        return out
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    from shapely import STRtree
+    nm = reaches.name.where(reaches.name.notna(), "").astype(str).str.strip()
+    want = {nm[i] for i in at if nm[i]}
+    for name, ix in nm[nm.isin(want)].groupby(nm).groups.items():
+        g, a = reaches.geometry.loc[ix].values, reaches.area_km2.loc[ix].fillna(0).to_numpy(float)
+        t = STRtree(g)
+        i, j = t.query(g, predicate="dwithin", distance=JOIN_M)
+        n, lab = connected_components(coo_matrix((np.ones(len(i)), (i, j)), shape=(len(g), len(g))), directed=False)
+        top = np.array([a[lab == k].max() for k in range(n)])
+        near = np.zeros((n, n), bool)
+        if n > 1:
+            i, j = t.query(g, predicate="dwithin", distance=km * 1000.0)
+            near[lab[i], lab[j]] = True
+            mid = np.array([np.median(a[lab == k]) for k in range(n)])
+            one = near & ((mid[:, None] >= 0.9 * top[None, :]) & (top >= PARTED)[None, :])      # row: the lower piece
+            n, same = connected_components(coo_matrix(one | one.T), directed=False)
+            near = np.array([[near[np.ix_(same == p, same == q)].any() for q in range(n)] for p in range(n)])
+            top, lab = np.array([top[same == k].max() for k in range(n)]), same[lab]
+        for r, k in zip(ix, lab):
+            if r in out:
+                other = near[k] & (np.arange(n) != k)
+                if not (other & (top >= (at[r] or 0.0) / 10)).any():
+                    out[r] = name
+    return out
+
+
 def sites(area, bounds, reaches, taxa, km, save, states=()):
     """The area's sample sites and pupae (see the module's docstring). bounds: the area's boxes in lon/lat; reaches:
-    the drawn reaches (geometry in the area's CRS, area_km2); taxa: FLY_GROUPS' sx lists, in order; km: how far from a
+    the drawn reaches (geometry in the area's CRS, area_km2, name); taxa: FLY_GROUPS' sx lists, in order; km: how far from a
     reach a site counts; save: the summary's path (the last one is read when the drive is gone); states: the states
     the area reaches into (config.AREA_STATES: which state sources to read). {sites: [...], pupae: {group index: [24]},
     n: samples, src: {source: samples}}."""
@@ -571,29 +617,44 @@ def sites(area, bounds, reaches, taxa, km, save, states=()):
                             full=g.full.any()))
     fx = t[t.full].groupby(["s", "src"]).x.agg(orr).groupby(level="s").agg(andd)
     one["x"] = fx.reindex(one.index).fillna(0).astype(np.int64) & ~one.m.astype(np.int64)
-    # one row a site (the same point to 1e-3 deg, about 100 m)
-    one["k"] = one.lon.round(3).astype(str) + "," + one.lat.round(3).astype(str)
+    # one row a site (the same point to 1e-3 deg, about 100 m) and kind (whole-community samples, others)
+    one["k"] = one.lon.round(3).astype(str) + "," + one.lat.round(3).astype(str) + "," + one.full.astype(int).astype(str)
     g = one.groupby("k")
 
     def xs(v):
         c = v[v != 0].value_counts()
         return [[int(k), int(n)] for k, n in c.items()]
+
+    def held(v):                    # how many of the samples hold each group found, in the bits' order
+        a = v.to_numpy(np.int64)
+        return [int(((a >> i) & 1).sum()) for i in range(len(taxa)) if ((a >> i) & 1).any()] if len(a) > 1 else []
     site = pd.DataFrame(dict(lon=g.lon.first(), lat=g.lat.first(), m=g.m.agg(orr), n=g.size(), f=g.full.sum()))
     site["x"] = pd.Series({k: xs(v) for k, v in g.x})
-    # each site's drainage: the drawn reach within SNAP_M of it
+    site["c"] = pd.Series({k: held(v) for k, v in g.m})
+    # each site's drainage and creek: the drawn reach within SNAP_M of it
     pts = gpd.GeoSeries(gpd.points_from_xy(site.lon, site.lat), crs=4326).to_crs(reaches.crs)
     j = gpd.sjoin_nearest(gpd.GeoDataFrame(geometry=pts.values, crs=reaches.crs, index=site.index),
                           reaches[["area_km2", "geometry"]], how="left", max_distance=SNAP_M)
-    j = j[~j.index.duplicated()]
-    site["a"] = j.area_km2.reindex(site.index)
+    j = j[~j.index.duplicated()].reindex(site.index)
+    site["a"] = j.area_km2
+    creek = _creeks(reaches, {int(v): reaches.area_km2.loc[int(v)] for v in j.index_right.dropna()}, km)
+    on = [None if pd.isna(v) else creek[int(v)] for v in j.index_right]
+    names = sorted({v for v in on if v})
+    at = {v: i for i, v in enumerate(names)}
+
+    def row(r, w):
+        w = at.get(w)
+        v = [r.x or 0, r.c or 0] + ([] if w is None else [w])
+        while v and w is None and v[-1] == 0:
+            v.pop()
+        return [round(float(r.lon), 4), round(float(r.lat), 4), None if pd.isna(r.a) else round(float(r.a), 1), int(r.m),
+                int(r.n), int(r.f)] + v
     pupae, pu = {}, one.pu.to_numpy(np.int64)
     for i in range(len(taxa)):
         hit = one.d[((pu >> i) & 1) == 1]
         if len(hit):
             pupae[i] = np.bincount([_half(x) for x in hit], minlength=HALF).tolist()
-    out = dict(sites=[[round(float(r.lon), 4), round(float(r.lat), 4), None if pd.isna(r.a) else round(float(r.a), 1),
-                       int(r.m), int(r.n), int(r.f)] + ([r.x] if r.x else []) for r in site.itertuples()],
-               pupae=pupae, n=int(len(one)), src={SOURCES[k]: int(v) for k, v in src.items()},
+    out = dict(sites=[row(r, w) for r, w in zip(site.itertuples(), on)], names=names, groups=len(taxa), pupae=pupae, n=int(len(one)), src={SOURCES[k]: int(v) for k, v in src.items()},
                fetched=dt.date.today().isoformat())
     _save(save, out)
     return out

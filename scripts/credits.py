@@ -23,7 +23,8 @@ setting it has). Hidden areas (config.py hidden=True) and the sources only they 
 else on the site; they come back with the flag. So are archived areas (config.py's
 ARCHIVED_AREAS: the Adirondacks since 2026-11-30) and the sources only they use.
 """
-import csv, datetime as dt, fnmatch, glob, html, os, re
+import csv
+import datetime as dt, fnmatch, glob, html, os, re
 import numpy as np, pandas as pd
 from config import AREAS, ROOT, worked_out
 from flowlib import GREEN_YEARS     # the late summers of Sentinel-2 greenness (02g_greenness.py)
@@ -103,6 +104,14 @@ def _documents():
     """The documents of data/fish_surveys_documents.csv, for the credits: "title (who surveyed, ...)" each."""
     t = pd.read_csv(f"{ROOT}/data/fish_surveys_documents.csv", usecols=["title", "surveyor"], dtype=str).drop_duplicates()
     return "; ".join(f"{a} ({', '.join(sorted(b))})" for a, b in t.groupby("title").surveyor) + "."
+
+
+def _hatch_charts():
+    """The hatch charts of data/hatch_chart_list.csv, for the credits: whose, and of which rivers."""
+    by = {}
+    for c in csv.DictReader(open(f"{ROOT}/data/hatch_chart_list.csv", newline="")):
+        by.setdefault(c["source"], {})[c["river"] or "their region"] = c["url"]
+    return "; ".join(f"{k} ({', '.join(sorted(v))})" for k, v in sorted(by.items())) + "."
 
 
 # The user's decisions on sources' terms, so that no later session asks again:
@@ -1198,6 +1207,12 @@ SOURCES = [
       "state's open data portal.", "Which hatches live near each creek in California, and which don't; caddis pupae "
       "for when they come off.", "st:CA", "No licence stated on the dataset's page (California's open data portal).",
       hosts=("data.ca.gov",)),
+    S("river_charts", "hatches", "Hatch charts of trout rivers and their regions",
+      "fly shops, magazines and Trout Unlimited, each named in the list", "https://bigyflyco.com/pages/penns-creek-pennsylvania-hatch-chart",
+      "When each insect hatches on a river, or in a region, as its anglers publish it: 80 charts, read 2026-12-29.",
+      "The hatches' seasons, moved by each creek's own water temperature; on a river with a chart of its own, that chart's "
+      "months, with its source named in the popup.", "all", "Cited for their facts (insects and dates); no text or picture reproduced.",
+      note=_hatch_charts()),
     S("orvis_hatch", "hatches", "Eastern hatch chart", "Orvis",
       "https://howtoflyfish.orvis.com/choosing-equipment/equipment-articles/471-eastern-hatch-chart",
       "The eastern mayfly, caddis and stonefly hatches with their months and hook sizes.",

@@ -253,6 +253,7 @@ print(f"low oxygen: {len(oxylow)} oxygen sites with a month at least half under 
       + "".join(f"\n  {s[4]} ({s[2]}): " + ", ".join(f"{tc.MON[m - 1]} {lo} of {n}" for m, n, lo, _ in s[7]) for s in oxylow))
 # the stream-insect samples near the area's reaches (benthic.py): which hatch groups live near each, for the pages
 if fly is not None:
+    fly["area"] = AREA                 # its own rivers' hatch charts (hatchcharts.py)
     try:
         import benthic
         # the other stream-insect sources the inventory lists (reports, hatch charts, agency files, services' rows in the
