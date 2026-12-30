@@ -30,8 +30,11 @@ Official fishing access sites and boat ramps (the user, 2026-11-25; accesspoints
 agencies, USFS, NPS, TVA), kind "access" with their type (atype) and water: inside the map's boxes and within 1 km of
 the water the map draws; an OSM lot within 150 m of one is its parking (one point, not two).
 
-Where a road is on the USFS Motor Vehicle Use Map, its official designation decides the class (open to passenger
-vehicles: paved or graded; high-clearance only: high_clearance) and its open dates are kept.
+Whose Forest Service record a road has, what it takes to get up it, whether cars may use it in mid-July and its season in words: roadrules.py
+(2026-12-30). The Motor Vehicle Use Map says who may drive a road and when, not what gets through; its open dates are kept.
+
+ROADS_ONLY=1 makes the roads again and nothing else (from the week's own OpenStreetMap copy, however old): access_roads.gpkg and road_facts.gpkg.
+Also writes data/raw/_shared/road_facts.gpkg (the map's CRS): what the drives and the ways in ask of a road (drivenet.py), of streets that aren't drawn too.
 
 Writes data/raw/_shared/access_roads.gpkg and data/raw/_shared/parking_trailheads.gpkg (EPSG:4326).
 Map attribution: (c) OpenStreetMap contributors (ODbL), USFS.
@@ -45,6 +48,7 @@ import netfetch
 import trailrules, accesspoints, accesstable, roadrules, drivenet
 from roadrules import marks
 
+ROADS_ONLY = os.environ.get("ROADS_ONLY") == "1"
 EDW = "https://apps.fs.usda.gov/arcx/rest/services/EDW"
 TAGS = ["name", "ref", "highway", "service", "surface", "tracktype", "smoothness", "4wd_only", "access",
         "motor_vehicle", "motorcar", "bicycle", "foot", "seasonal", "access:conditional"]
@@ -57,7 +61,7 @@ boxes = {k: gpd.GeoSeries([shapely.box(*r["bbox"])], crs=CRS).to_crs(4326).total
 roads, pts = {}, {}
 for key, (W, S, E, N) in boxes.items():
     cache_p = f"{SHARED}/cache/access_osm_{key}.json"   # a week-long cache (REFRESH=1 to force a new download)
-    if os.path.exists(cache_p) and time.time() - os.path.getmtime(cache_p) < 7 * 86400 and os.environ.get("REFRESH") != "1":
+    if os.path.exists(cache_p) and (time.time() - os.path.getmtime(cache_p) < 7 * 86400 or ROADS_ONLY) and os.environ.get("REFRESH") != "1":
         els = json.load(open(cache_p))
     else:   # written only after a download: re-saving a cached copy made it look new, so it never turned a week old
         def dl(S=S, W=W, N=N, E=E):
@@ -251,7 +255,7 @@ print("access roads:", len(rd), "ways,", round(km.sum()), "km | km by class:",
       km.groupby(rd.cls.values).sum().round().to_dict(), "| USFS records only, km by class:",
       km[rd.source.ne("OSM").values].groupby(rd.cls.values[rd.source.ne("OSM").values]).sum().round().to_dict())
 
-if os.environ.get("ROADS_ONLY") == "1":     # the roads made again and nothing else: parking_trailheads.gpkg stays as it is (offline, a dozen of its sources have no copy)
+if ROADS_ONLY:     # the roads made again and nothing else: parking_trailheads.gpkg stays as it is (offline, a dozen of its sources have no copy)
     raise SystemExit(0)
 
 # ---- parking and trailheads ----
