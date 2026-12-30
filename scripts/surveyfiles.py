@@ -47,6 +47,22 @@ def user_file(source, ext=None):
     return max(found, key=os.path.getmtime) if found else None
 
 
+_bases = None
+
+
+def user_copy(url):
+    """The file the user saved from ScienceBase for its address (user-fetched/sciencebase/<item>/, tools/sciencebase/get.py: files.csv there
+    gives every file's address and what came of it), else None. www.sciencebase.gov refuses Claude's agents."""
+    global _bases
+    if _bases is None:
+        _bases = {}
+        for p in glob.glob(f"{INBOX}/sciencebase/files.csv"):
+            t = pd.read_csv(p, dtype=str, keep_default_na=False)
+            _bases = {r["url"]: os.path.join(os.path.dirname(p), r["item"], r["file"]) for r in t.to_dict("records") if r["url"]}
+    p = _bases.get(url)
+    return p if p and os.path.isfile(p) else None
+
+
 def specs():
     if not os.path.exists(SPECS):
         return []
@@ -207,7 +223,8 @@ def _read_file(s, spec, key):
     ext = {"csv": "csv", "zip_csv": "zip", "xlsx": "xlsx", "shapefile": "zip", "zip_gdb": "zip"}[t]
     p = spec["_local"] if spec.get("_local") else _cached(key, ext, lambda: _get(url, **_trust(spec)), f"survey source {key}")
     enc = spec.get("encoding") or "utf-8"
-    skip = list(range(1, 1 + int(spec.get("skip_rows") or 0)))      # (the rows after the header that aren't data)
+    top = int(spec.get("title_rows") or 0)                          # (the lines before the header)
+    skip = [*range(top), *range(top + 1, top + 1 + int(spec.get("skip_rows") or 0))]         # (and those after it that aren't data)
     if t == "csv":
         return pd.read_csv(p, encoding=enc, low_memory=False, skiprows=skip)
     if t == "xlsx":
@@ -300,7 +317,7 @@ def _table(s, bounds):
     if s.get("species_columns_after"):          # a column a species, named by the species
         c = list(d)
         c = c[c.index(s["species_columns_after"]) + 1:c.index(s["species_columns_before"]) if s.get("species_columns_before") else None]
-        s["species_columns"] = {x: x for x in c}
+        s["species_columns"] = {x: x.replace("_", " ") for x in c}
     if s.get("site_layer"):                     # the places are an ArcGIS layer's, by its own column for the site
         k = s["site_layer"]["key"]
         at = _arcgis(dict(s, where="1=1"), bounds, s["site_layer"]["url"], "-sites")
@@ -309,7 +326,7 @@ def _table(s, bounds):
                                                                  on="_k", how="inner")
     st = s.get("site_table")
     if st and st.get("file_url") and st.get("lat_field") and st.get("lon_field"):   # the places are in a second file
-        loc = user_file(s["key"], "_sites.csv") if s.get("_local") else None
+        loc = user_file(s["key"], "_sites.csv") or user_copy(st["file_url"]) if s.get("_local") else None
         if s.get("_local") and not loc:
             return d
         sites = _read_file(s, dict(st, type=st.get("type") or "csv", _local=loc), s["key"] + "_sites")
@@ -371,7 +388,7 @@ def _rows(s, bounds):
     no species."""
     if s.get("needs_user"):       # only from the user's file (a CSV, zip or spreadsheet; an ArcGIS layer isn't one)
         ext = {"csv": ".csv", "zip_csv": ".zip", "xlsx": ".xlsx", "shapefile": ".zip", "zip_gdb": ".zip"}.get(s["type"])
-        f = user_file(s["key"], ext) if ext else None
+        f = user_file(s["key"], ext) or user_copy(s.get("file_url")) if ext else None
         if not f and ext and s.get("kept"):     # its address was open once and closed later: our last good copy of then
             f = f"{NATIONAL}/survey_files/{s['key']}{ext}"
         if not f or not os.path.exists(f):
@@ -418,6 +435,10 @@ def _rows(s, bounds):
         d = t[s["date_field"]]
         yr = (pd.to_datetime(d, unit="ms", errors="coerce") if pd.api.types.is_numeric_dtype(d)
               else pd.to_datetime(d, errors="coerce", format="mixed")).dt.year
+    elif s.get("year_in"):           # (the year ends the sample's number: "ACS-99-1994")
+        yr = pd.to_numeric(t[s["year_in"]].astype(str).str.extract(r"((?:19|20)\d\d)$")[0], errors="coerce")
+    elif s.get("year_value"):        # (the last year of the field work, where the rows give none)
+        yr = pd.Series(float(s["year_value"]), index=t.index)
     else:
         yr = pd.Series(float("nan"), index=t.index)
     return t.assign(_year=yr.values)
@@ -427,6 +448,8 @@ def _water(f, s):
     """The water's name in a source's row."""
     w = s.get("water_value") or (_text(f.get(s["water_field"])) if s.get("water_field") else "") or _text(f.get("_site_water"))
     w = w.replace("_", " ")          # ("NF_Moccasin")
+    if s.get("water_names"):         # (its field crew's short names for the creeks: "Blacktail")
+        w = s["water_names"].get(w, w)
     return re.sub(s["water_drop"], "", w).strip() if s.get("water_drop") else w
 
 
