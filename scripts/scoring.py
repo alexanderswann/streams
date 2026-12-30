@@ -1052,8 +1052,10 @@ def score(s, left_out=None):
     lake, lake_top, lake_m = watertemp.lake_parts(s)
     # (with what the fit misses at measured sites on the same stream nearby: watertemp.near_correction)
     near = watertemp.near_correction(s["comid"], big) if "comid" in s else 0.0
-    own = watertemp.measured_on(s, big) if watertemp.ON else None
+    own = watertemp.measured_on(s, big) if watertemp.OWN else None
+    own = own if watertemp.ON or own is not None and own.c.notna().any() else None       # (SUMMERS off and no logger's table: as before)
     inputs = water_inputs(s, lake)
+    plain = near
     if own is not None:                      # (a reach with its own thermometer: what that measured, watertemp.measured_on)
         pull = watertemp.own_pull(own, np.asarray(watertemp.estimate(*inputs), float))
         near = np.where(np.isfinite(pull), pull, near)
@@ -1088,6 +1090,10 @@ def score(s, left_out=None):
     if watertemp.ON:                         # the water the warm-water mark reads, for the summers it stands for
         mark_wt, by_hand = mark_water(s, inputs, own, near)
         mark_wt = pd.Series(mark_wt, index=s.index)
+    elif own is not None:                    # (a logger just over the mark where the estimate is under it: none)
+        f_, plain = lambda c: c * 9 / 5 + 32, pd.Series(watertemp.estimate(*inputs) + plain, index=s.index)
+        just = own.c.notna() & (f_(plain) < WARM_GATE_F) & (f_(wt) >= WARM_GATE_F) & (f_(wt) < WARM_GATE_F + watertemp.LOGGER_SPARE_F)
+        mark_wt = wt.where(~just, plain)
     warm_f, none_f = warm_factor(s, mark_wt, tw), none_factor(s, big)
     none_f, barrier = one_lowering(none_f, barrier_factor(s))
     s = s.copy()
@@ -1105,8 +1111,11 @@ def score(s, left_out=None):
         w = watertemp.regional(*inputs)
         s["water_width"] = w.width.where(w.share > 0).round(2).to_numpy()       # (none of it in the figure: the map's own fit speaks)
     if own is not None:
-        s["water_mark"] = mark_wt.round(2)
-        s["mark_why"] = no_mark(s, warm_f, by_hand, tw, brook)
+        if watertemp.ON:
+            s["water_mark"] = mark_wt.round(2)
+            s["mark_why"] = no_mark(s, warm_f, by_hand, tw, brook)
+        else:
+            s["mark_why"] = pd.Series(f"its logger reads just over {WARM_GATE_F} °F, the map's estimate is under it", index=s.index, dtype=object).where(just & tw.eq(""), None)
         for c_ in own:
             s["meas_" + c_] = own[c_]
     s["water_outlet"] = top.round(1).where(outlet)
