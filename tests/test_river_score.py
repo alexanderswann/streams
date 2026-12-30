@@ -59,10 +59,12 @@ penn = [("p", "Penns Creek", 200, [(0, 0), (3000, 0)])]
 assert own(penn, [(CLASS_A, "Penns Creek", drawn((0, 0), (1000, 0)))]) == {}
 assert own(penn, [(CLASS_A, "Penns Creek", drawn((0, 0), (1800, 0)))]) == {"p": "A"}
 assert own(river[:1], [(BLUE, "Snake River", drawn((-3000, 0), (-1600, 0))), (GREEN, "Snake River", drawn((-1600, 0), (0, 0)))]) == {"r1": "green"}
-# Virginia writes a side creek by the creek it runs into: the class drawn along a small creek is its own, unless the creek of that name is what it joins, ten times its size
+# the class drawn along a small creek under another name is its own, unless the creek of that name is what it joins, ten times its size, and the name is not a side creek's
 small = [("v", "Christian Run", 1.5, [(0, 2000), (0, 0)])]
 assert own(small, [(VA2, "Laurel Fork, 07LAR-01T", drawn((0, 2000), (0, 0)))]) == {"v": "II"}
-assert own(small + [("f", "Laurel Fork", 40, [(-900, 0), (900, 0)])], [(VA2, "Laurel Fork, 07LAR-01T", drawn((0, 2000), (0, 0)))]) == {}
+fork = [("f", "Laurel Fork", 40, [(-900, 0), (900, 0)])]
+assert own(small + fork, [(VA2, "Laurel Fork, 07LAR-01T", drawn((0, 2000), (0, 0)))]) == {"v": "II"}         # (Virginia's code for a side creek)
+assert own(small + fork, [(VA2, "Laurel Fork, 07LAR-01", drawn((0, 2000), (0, 0)))]) == {}
 # the gap of a braided river, whose line lies well off ours, is closed; an unnamed creek has the class drawn along it
 braid = [("b1", "Snake River", 4000, [(0, 3000), (0, 2000)]), ("b2", "Snake River", 4001, [(0, 2000), (0, 1000)]), ("b3", "Snake River", 4002, [(0, 1000), (0, 0)])]
 assert own(braid, [(BLUE, "Snake River", drawn((0, 3000), (0, 2000), (400, 1900), (400, 1100), (0, 1000), (0, 0)))]) == {"b1": "blue", "b2": "blue", "b3": "blue"}
