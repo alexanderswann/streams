@@ -14,7 +14,7 @@ LIST = "Wild trout stream, class II (brook trout) (VA DWR)"
 #        records                                                             the code                      the line
 rows = [(None, None, "No survey here yet (many creeks have none)"),
         ("VA DWR fish record 2013: brook trout, brown trout (as of Dec 29)", f"f2013{k('brook trout', 'brown trout')}", "Trout proven here: brook and brown trout, 2013 survey"),
-        # a DNA test that found none of its kind is no listing (203 stretches of the Lexington map read "Listed as trout water")
+        # a DNA test that found none of its kind is no listing (95 stretches of the Lexington map with nothing else read "Listed as trout water")
         (NOT, f"t2020{BK}", "A 2020 DNA test found no brook trout"),
         (f"measured on this creek: a DNA test found no brook trout in 2020 · {NOT}", f"t2020{BK}", "A 2020 DNA test found no brook trout"),
         ("Survey for brook trout: not found, 1993", f"l1993{BK}", "A 1993 search found no brook trout"),
