@@ -30,6 +30,8 @@ with tempfile.TemporaryDirectory() as d:
     rows, day = F.kept("cherokee")
     assert rows[1][3] == "Citico Creek Rd" and day == " (as of Jan 5, 2027)"
     assert [(r["name"], r["id"], r["july"]) for r in F.kept("nc_seasonal")[0]] == [("Deep Gap", "71", False), ("Seaborn", "174", True)]
+    F.take(f"{d}/a.html", "2026-12-20")
+    assert F.kept("cherokee")[1] == " (as of Jan 5, 2027)"          # (an older page takes nothing's place)
     try:
         F.take(f"{d}/c.html")
         raise SystemExit("a refusal was taken for a page")

@@ -68,7 +68,11 @@ def take(path, day=None):
         except ValueError:
             continue
         have = json.load(open(KEPT, encoding="utf-8")) if os.path.exists(KEPT) else {}
-        have[key] = dict(url=URLS[key], read=day or f"{dt.date.fromtimestamp(os.path.getmtime(path))}", rows=rows)
+        on = day or f"{dt.date.fromtimestamp(os.path.getmtime(path))}"
+        if on < have.get(key, {}).get("read", ""):
+            print(f"{key}: {path} is of {on}, the one held of {have[key]['read']}: left as it is")
+            return key
+        have[key] = dict(url=URLS[key], read=on, rows=rows)
         with open(KEPT + ".tmp", "w", encoding="utf-8") as f:
             json.dump(have, f, indent=1, ensure_ascii=False)
         os.replace(KEPT + ".tmp", KEPT)
