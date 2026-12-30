@@ -123,7 +123,9 @@ def main():
         c.js("history.replaceState(null, '', location.pathname)")
         return still, f" (or, for {len(none)} of {len(J['areas'])}, as the map is moved in)"
 
-    line = "((document.getElementById('om-shut') || {}).innerText || '')"
+    line, name = "((document.getElementById('om-shut') || {}).innerText || '')", {x["k"]: x["t"] for x in J["areas"]}
+    # the line says that a region (the one under the middle first, others in view after it) isn't saved
+    unsaved = lambda k: f"({line}.startsWith({json.dumps(name[k])}) && /n't saved: /.test({line}))"
     # the country on the screen, no region's page or white sheet over it, and the line with its button
     stands = lambda c, said: c.until(f"!StreamsOne.state().busy && !StreamsOne.state().open && {line}.includes({json.dumps(said)}) && /Try again/.test({line})", 30) and c.js(
         "(m => m.loaded() || m.isStyleLoaded())(StreamsOne.map) && StreamsOne.map.queryRenderedFeatures({layers: ['om-river', '~%s/streams', '~%s/streams-lo'].filter(l => StreamsOne.map.getLayer(l))}).length > 0" % (b, b) +
@@ -140,7 +142,7 @@ def main():
         c.do("Network.emulateNetworkConditions", {"offline": True, "latency": 0, "downloadThroughput": -1, "uploadThroughput": -1})
         c.read(1)
         c.js(f"StreamsOne.goTo('{b}')")
-        lost = c.until(f"{line}.includes(\"isn't saved\")", 15)
+        lost = c.until(unsaved(b), 15)
         c.read(5)
         c.errors()
         srv = serve()
@@ -158,7 +160,6 @@ def main():
     def beside(c, say):
         """A region that isn't saved at the side of the screen, the saved one next to it open: the line and the panel say so."""
         F, u = faulty()
-        name = {x["k"]: x["t"] for x in J["areas"]}
         net = lambda on: c.do("Network.emulateNetworkConditions", {"offline": not on, "latency": 0, "downloadThroughput": -1, "uploadThroughput": -1})
         try:
             for (x, y), how, t in ((two, "drop", "no connection"), (two[::-1], "hang", "a bar of signal, no data")):
@@ -183,7 +184,7 @@ def main():
                 (x0, y0), (x1, y1) = mid(x), mid(y)
                 z = c.js("(m => m.cameraForBounds([[%s, %s], [%s, %s]], {padding: 20}).zoom)(StreamsOne.map)" % (min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)))
                 move(c, x0 * .55 + x1 * .45, y0 * .55 + y1 * .45, z)
-                says = c.until(f"{line}.includes({json.dumps(name[y])}) && /n't saved/.test({line})", 20) and f"{name[x]} isn" not in c.js(line)
+                says = c.until(f"({line}.includes({json.dumps(name[y])}) || /more maps here/.test({line})) && /n't saved: /.test({line})", 20) and name[x] not in c.js(line)
                 c.read(3)
                 say(f"{t}: {y}, not saved, at the side of {x}: the line says so, nothing says 'all creeks shown'", saved and up and says and c.js(f"/n't saved/.test({line})")
                     and not c.js("/all creeks shown/.test(document.body.innerText)"))
@@ -335,11 +336,11 @@ def main():
                     c.do("Page.reload")
                     say("no connection: a reload in 3D", c.until("window.__same !== 2 && window.StreamsOne && StreamsOne.state().open && StreamsOne.state().areas > 0") and drawn(c, a))
                     c.js(f"StreamsOne.goTo('{b}')")
-                    say(f"no connection: {b}, not saved, says so", b == a or c.until("/isn't saved/.test(((document.getElementById('om-shut') || document.querySelector('.ofl-net')) || {}).textContent)"))
+                    say(f"no connection: {b}, not saved, says so", b == a or c.until(f"{unsaved(b)} || /isn't saved/.test((document.querySelector('.ofl-net') || {{}}).textContent)"))
                     if b != a:                              # next door the first one's panel is still there, farther off the front page's: neither says all is shown
                         c.until("StreamsOne.map.loaded() && !StreamsOne.map.isMoving() && (StreamsOne.missing() || !StreamsOne.state().open)", 10)
                         say(f"no connection: nothing says 'all creeks shown' over {b}", not c.js("/all creeks shown/.test(document.body.innerText)"))
-                        shut = "/isn't saved: /.test((document.getElementById('om-shut') || {}).innerText)"
+                        shut = unsaved(b)
                         lasts = c.until(shut, 10)
                         for z in (9.5, 11.5):               # closer in, and after the passing notes have gone
                             move(c, *mid(b), z)
@@ -356,7 +357,7 @@ def main():
                         move(c, *mid(b), 12.5)
                         lost = c.until("StreamsOne.missing()", 15)
                         say(f"no connection: {b} from an earlier visit: the line, and no 'all creeks shown'", lost
-                            and c.until("/isn't saved: /.test((document.getElementById('om-shut') || {}).innerText)", 10)
+                            and c.until(unsaved(b), 10)
                             and not c.js("/all creeks shown/.test(document.body.innerText)") and c.js("/creeks missing here/.test(document.body.innerText)"))
                     e = c.errors(True)
                     say("no errors" + "".join("\n        " + x for x in e[:5]), not e)
@@ -365,7 +366,7 @@ def main():
                         c.read(1)
                         c.until("window.StreamsOne && StreamsOne.map && StreamsOne.map.loaded()")
                         c.js(f"StreamsOne.goTo('{b}')")
-                        lost = c.until("/isn't saved: /.test((document.getElementById('om-shut') || {}).innerText)", 15)
+                        lost = c.until(unsaved(b), 15)
                     srv = serve()
                     time.sleep(1)
                     if b != a:

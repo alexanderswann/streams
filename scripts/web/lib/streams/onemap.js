@@ -897,7 +897,9 @@
       if (how === "part" || how === "none" || how === "far") { if (seen_(a, whole)) out.push({a, how}); }
       else if (how === "whole" && a !== open && failed.has(a.k) && over(a)) out.push({a, how: "shut"});
     });
-    return out;
+    // the one under the middle first, then the largest in view
+    const b = map.getBounds(), share = a => Math.max(0, Math.min(a.v[2], b.getEast()) - Math.max(a.v[0], b.getWest())) * Math.max(0, Math.min(a.v[3], b.getNorth()) - Math.max(a.v[1], b.getSouth()));
+    return out.sort((p, q) => within(q.a.v, c) - within(p.a.v, c) || share(q.a) - share(p.a));
   }
   // A line under the bar says so, for as long as they are in view
   const kept_ = new Map();               // region -> whether some of it is saved on this device (offline.js)
@@ -908,8 +910,8 @@
       e = document.createElement("div");
       e.id = "om-shut"; e.setAttribute("role", "status");
       e.style.cssText = "position:fixed;z-index:7;box-sizing:border-box;max-width:min(420px,calc(100vw - 76px));padding:7px 12px;border-radius:12px;background:#fff4e6;color:#8a4b08;"
-        + "border:1px solid #ffd8a8;box-shadow:0 1px 6px rgba(0,0,0,.18);font:600 13px/1.35 system-ui,-apple-system,sans-serif;display:flex;align-items:center;gap:10px";
-      e.innerHTML = '<span></span><button type="button" style="flex:none;min-height:36px;padding:0 12px;border:0;border-radius:9px;background:#8a4b08;color:#fff;font:inherit;cursor:pointer">Try again</button>';
+        + "border:1px solid #ffd8a8;box-shadow:0 1px 6px rgba(0,0,0,.18);font:600 13px/1.35 system-ui,-apple-system,sans-serif;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px";
+      e.innerHTML = '<span style="flex:1 1 165px"></span><button type="button" style="flex:none;min-height:36px;padding:0 12px;border:0;border-radius:9px;background:#8a4b08;color:#fff;font:inherit;cursor:pointer">Try again</button>';
       e.lastChild.addEventListener("click", tryAgain);
       document.body.appendChild(e);
       const n = map.getContainer().querySelector(".ofl-net");      // the passing note on the same
@@ -917,7 +919,7 @@
     }
     const off = offline(), one = list.length === 1, how = list[0].how, all = h => list.every(x => x.how === h), names = list.map(x => x.a.t);
     const big = all("none") && map.getLayer("om-river") ? new Set(map.queryRenderedFeatures({layers: ["om-river"]}).map(f => f.properties.a)) : new Set();
-    const who = names.length < 3 ? names.join(" and ") : `${names.length} maps here`, part = list.every(x => kept_.get(x.a.k));
+    const who = names.length < 3 ? names.join(" and ") : `${names[0]} and ${names.length - 1} more maps here`, part = list.every(x => kept_.get(x.a.k));
     const is = !off ? (list.every(x => failed.has(x.a.k)) ? "didn't open" : "didn't load") : part ? `${one ? "is" : "are"} saved only in part` : `${one ? "isn't" : "aren't"} saved`;
     const what = how === "shut" && one ? "only its creeks are drawn" : !all("none") ? `some of ${one ? "its" : "their"} creeks are missing`
       : list.some(x => big.has(x.a.k)) ? `only ${one ? "its" : "their"} biggest rivers are drawn` : "no creeks here";
