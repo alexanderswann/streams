@@ -1,33 +1,15 @@
-"""What was measured in the creeks: a tailwater's own summer water in the score's place of "cold", and the stream types
-that a measurement decides (measured.py, tailwaters.temperature, streamtype.classify; 2026-12-28)."""
+"""What was measured in the creeks: the stream types that a measurement decides (measured.py, streamtype.classify; 2026-12-28)."""
 import os, sys
 os.environ.setdefault("AREA", "ne_ct")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
 import numpy as np, pandas as pd, geopandas as gpd
 from shapely.geometry import LineString
-import measured, streamtype, tailwaters
+import measured, streamtype
 
-F = lambda f: (f - 32) / 1.8
 
 
 def river(n, step=1000.0, y=0.0):
     return [LineString([(i * step, y), ((i + 1) * step, y)]) for i in range(n)]
-
-
-def test_tailwater_follows_the_drainage():
-    names, area = ["Lake"] * 6 + [""], [100, 101, 102, 150, 151, 152, 300]
-    t = tailwaters.temperature(names, area, [0, 2, 4, 6], [F(60), F(62), F(72), F(90)], [30, 30, 30, 30])
-    assert abs(t[0] - F(60)) < 0.6 and abs(t[2] - F(62)) < 0.6            # (spots within 2 % of drainage are one place)
-    assert t[2] < F(63) and t[3] > F(71)                                   # the step comes with the tributary, 102 -> 150
-    assert abs(t[5] - F(72)) < 1e-9 and np.isnan(t[6])                     # past the last spot it holds; off the tailwater none
-
-
-def test_tailwater_unknown_stays_cold():
-    # one or two readings are none, and a spot far down, after the river has grown, says nothing of the water at the dam
-    assert np.isnan(tailwaters.temperature(["Lake"] * 2, [100, 101], [0], [F(80)], [2])).all()
-    t = tailwaters.temperature(["Lake"] * 3, [100, 140, 141], [2], [F(72)], [10])
-    assert np.isnan(t[0]) and abs(t[1] - F(72)) < 1e-9 and abs(t[2] - F(72)) < 1e-9
-    assert np.isnan(tailwaters.temperature(["Lake", ""], [100, 5], [-1, 1], [F(80), F(80)], [9, 9])).all()
 
 
 def reaches(**k):
@@ -60,12 +42,12 @@ def test_chemistry_overrules_the_rock_map():
 
 
 def test_a_warm_river_below_a_dam_is_no_tailwater():
-    o = streamtype.classify(reaches(tail=["Lake"] * 5, tail_f=[60.0, 70.3, 71.5, N, 82.0]), NONE)
+    o = streamtype.classify(reaches(tail=["Lake"] * 5, cold=[True, True, False, True, False]), NONE)        # (cold: tailwaters.temper's word)
     assert list(o.type) == ["T", "T", "?", "T", "?"] and list(o.why[[2, 4]]) == ["warm", "warm"]
 
 
 def test_without_measurements_the_types_stand():
-    a, b = streamtype.classify(reaches(), NONE), streamtype.classify(reaches(swing=[N] * 5, alk=[N] * 5, tail_f=[N] * 5), NONE)
+    a, b = streamtype.classify(reaches(), NONE), streamtype.classify(reaches(swing=[N] * 5, alk=[N] * 5, cold=[False] * 5), NONE)
     assert a.type.equals(b.type) and a.sure.equals(b.sure) and a.why.equals(b.why)
 
 

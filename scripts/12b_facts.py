@@ -57,10 +57,13 @@ def types(g, sp):
         on=col("rock").map({"carb": 1, "mix": 0.5, "sed": 0, "xtl": 0, "vol": 0, "unc": 0}), rock=col("rock"),
         # the late-summer low its card tells (06_map.py leaves it in the table: measured where it was, handflow.py), else the model's
         dry=pd.to_numeric(col("low_cfs"), errors="coerce").fillna(d.dry_cfs).fillna(0),
-        tail=col("tailwater"), dam=below.where(below.notna() & ~below.fillna("").astype(str).str.startswith("in:")), len_m=d.length),
+        # (the reservoir whose water it is, as far down as the score goes by it, and whether that is still cold: tailwaters.temper())
+        tail=col("tailwater").fillna(col("below_res").where(pd.to_numeric(col("tail_c"), errors="coerce").notna())), cold=col("tailwater").notna(), dam=below.where(below.notna() & ~below.fillna("").astype(str).str.startswith("in:")), len_m=d.length),
         geometry=d.geometry.values, crs=CRS)
     m, usual = measured.on_reaches(t.geometry.values, d["name"].tolist(), area.to_numpy(float), t["tail"])
     t["swing"], t["alk"], t["tail_f"] = m.swing.to_numpy(), m.alk.to_numpy(), pd.to_numeric(col("tail_c"), errors="coerce") * 9 / 5 + 32
+    # (told only where a thermometer below the dam speaks: a reservoir's depth or the state's class says cold, not how cold)
+    t["tail_f"] = t["tail_f"].where(col("tail_why").fillna("").astype(str).str.startswith(("a thermometer", "readings by hand")))
     o = streamtype.classify(t, sp).join(t[["carb", "tail", "dam", "dry", "tail_f"]])
     # the number a measured type stands on: the swing between summer and winter water (F), the alkalinity (mg/L) or the river's
     # summer water (F)

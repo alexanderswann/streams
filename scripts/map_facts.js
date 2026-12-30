@@ -80,7 +80,7 @@ window.streamFacts = (function () {
     const K = {T: "Tailwater", S: "Spring creek", L: "Limestone stream", F: "Freestone stream"}, up = t.toUpperCase();
     if (K[up]) {
       const name = up === t ? K[up] : "Probably a " + K[up].toLowerCase();
-      const why = up === "T" ? `below the dam of ${esc(dam || "a reservoir")}` + (m != null ? `, measures about ${m} °F in summer` : "")
+      const why = up === "T" ? `below the dam of ${esc(dam || "a reservoir")}` + (m != null ? `, about ${m} °F in summer by the thermometers there` : "")
         : w === "y" ? `its water stays steady, only about ${m} °F between summer and winter` + (s ? `; ${spr}` : "") : up === "S" ? spr
         : w === "a" ? `hard water measured on this creek (alkalinity about ${m} mg/L)` + (l > 0 ? `, ${l}% of its watershed is limestone or dolomite` : "")
         : w === "r" ? `soft water measured on this creek (alkalinity about ${m} mg/L)`
@@ -88,7 +88,7 @@ window.streamFacts = (function () {
         : `${l > 0 ? l + "%" : "no"} limestone in its watershed, drops ${ft >= 100 ? Math.round(ft / 10) * 10 : Math.round(ft)} ft a mile`;
       return `<div class="sf-type"><b>${name}</b>: ${why}.</div>`;
     }
-    if (w === "h") return `<div class="sf-type"><b>Not a cold tailwater</b>: below the dam of ${esc(dam || "a reservoir")}, but it measures about ${m} °F in summer.</div>`;
+    if (w === "h") return `<div class="sf-type"><b>Not a cold tailwater</b>: below the dam of ${esc(dam || "a reservoir")}, but ${m != null ? `about ${m} °F in summer by the thermometers there` : "its water has warmed by here"}.</div>`;
     const why = {b: `below the dam of ${esc(dam || "a reservoir")}, no known trout tailwater`,
                  e: `${l}% limestone in its watershed, but its water measures soft (alkalinity about ${m} mg/L)`, n: "no rock map here",
                  o: "part of its watershed is off this map", m: `${l}% limestone in its watershed, between a freestone and a limestone stream`,

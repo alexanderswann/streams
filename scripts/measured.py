@@ -2,8 +2,7 @@
 (the user, 2026-12-28, of the stream types: "these classifications are incredibly important for fish score too"; checking
 them found a tailwater scored as cold where it measures 71 F).
 
-  who reads it    scoring.py: a tailwater's own water in place of "cold because it's below a dam" (tailwaters.temperature);
-                  streamtype.py: spring creeks by their steady water, limestone and freestone by their chemistry
+  who reads it    streamtype.py: spring creeks by their steady water, limestone and freestone by their chemistry
   where from      the Water Quality Portal's stream sites (USGS, states, volunteers) since 1995, and the continuous loggers of
                   tempsites.py for the summer; alkalinity since 2000. Medians: July-August daytime water (watertemp.py's own
                   readings), December-February water, alkalinity in mg/L as CaCO3

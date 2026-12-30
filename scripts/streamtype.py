@@ -30,7 +30,7 @@ on the same side of 50 and 100 mg/L 76-86 times in 100 (Lexington)
   hard water      alkalinity of HARD mg/L or more is limestone water where the map has that clue too (dry country's water is
                   hard without any: 324 spots in the LA mountains); under SOFT it is not, whatever the rock map says; between
                   them the type stays, as "likely"
-  a tailwater     whose own water measures WARM_F or more in summer is none (tailwaters.temperature)
+  a tailwater     only while its water is cold (cold: tailwaters.temper's word, the score's own); warmed past that it is none
 
 why (one letter with the type, and the numbers in ev): the card's one line is made from them (map_facts.js)."""
 import numpy as np, pandas as pd, shapely
@@ -48,8 +48,6 @@ CARRY = 2.0                                  # a measured spot speaks for its cr
 STEADY, ORDINARY = 0.67, 0.9                 # of the map's usual summer-winter swing
 CLUE = 0.05                                  # share of the watershed on limestone that lets steady water be a spring creek's
 HARD, SOFT = 100.0, 50.0                     # mg/L of alkalinity as CaCO3
-WARM_F = 71.0                                # 70 F is the warmest a stocked trout water may be (Virginia's class V: 21 C), and
-                                             # a degree for what a few readings can be off (the Chattahoochee at Atlanta: 70.3)
 MI = 1609.344
 
 
@@ -130,7 +128,8 @@ def classify(g, sp):
     """g: the reaches (metric CRS; index 0..n-1) with area (km2), seen (share of the watershed inside the map), grad (%), carb
     (share), on (1 limestone under it, 0.5 mixed, 0 other, NaN not mapped), rock (class), dry (cfs), tail (reservoir's name or
     None), dam (a big dam's name above it, or None), len_m; and where they were measured (measured.on_reaches; the columns may
-    be missing) swing (of the map's usual), alk (mg/L) and tail_f (a tailwater's summer water, F). sp: springs.read(). Returns a DataFrame: type, sure (True, or
+    be missing) swing (of the map's usual), alk (mg/L); and cold (is the water below tail's
+    dam still cold? True where the column is missing). sp: springs.read(). Returns a DataFrame: type, sure (True, or
     False: "likely"), why, cfs (measured springs above it), share (of its late-summer flow), n (springs measured),
     lo and hi (what those springs gave at the least and the most of their measurements), again (how many were measured twice or more)"""
     n = len(g)
@@ -163,10 +162,10 @@ def classify(g, sp):
     none = np.full(n, np.nan)
     swing = carried(g["swing"].to_numpy(float) if "swing" in g else none, down, area, w)[0]
     alk = carried(g["alk"].to_numpy(float) if "alk" in g else none, down, area, w)[0]
-    tail_f = g["tail_f"].to_numpy(float) if "tail_f" in g else none
+    cold = g["cold"].to_numpy(bool) if "cold" in g else np.ones(n, bool)
     clue = (carb >= CLUE) | (on >= 0.5)
     for i in range(n):
-        if tail[i] and tail_f[i] >= WARM_F:
+        if tail[i] and not cold[i]:
             why[i] = "warm"
         elif tail[i]:
             typ[i], why[i] = "T", "dam"

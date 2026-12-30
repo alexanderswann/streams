@@ -37,7 +37,7 @@ def rebuilt(p):
     W, S, wt, cp, sp, am, bm = float(t[0]), float(t[1]), val(t[2], None), val(t[3], 0.0), val(t[4], 20.0), val(t[6], 0.0), val(t[7], 0.0)
     nn, gr = (0.0 if t[5] == "-" else int(t[5]) / 100), float(p["gr"])
     B = H = T = CH = K = AC = NO = BA = 1.0
-    C, tw, tm, brook, deep, seen, cls = None, False, False, False, 0.0, 1.0, 0.0
+    C, tw, brook, deep, seen, cls = None, False, False, 0.0, 1.0, 0.0
     for k in t[8:]:
         if k == "t": T = 1.2
         elif k == "b": brook = True        # wild brook trout water: gradient best to 12 % (scoring.BROOK_GRAD_TOP)
@@ -48,7 +48,6 @@ def rebuilt(p):
         elif k == "f": BA = 1.2           # native trout above a waterfall (scoring.barrier_factor)
         elif k == "e": BA = 0.5           # above a waterfall, no trout on record there (the same; off: BARRIER_EMPTY_ON)
         elif k == "w": tw = True
-        elif k == "m": tm = True                    # its own summer water measured: the temperature shown counts
         elif k[0] == "B": B = float(k[1:])
         elif k[0] == "H": H = float(k[1:])
         elif k[0] == "C": C = float(k[1:])
@@ -59,7 +58,7 @@ def rebuilt(p):
         elif k[0] == "L": cls = CLASS_LIFT[k[1:]]     # the state's class of trout water (the same)
     shade = clip((1 - (1 - sp / 100) * (1 - 0.8 * clip(cp / 100))) / 0.45)
     north, cover = clip((nn + 0.15) / 0.30), max(shade, deep)
-    c1 = C if C is not None else 1.0 if tw and not tm else clip((25 - wt) / 5)
+    c1 = C if C is not None else 1.0 if tw else clip((25 - wt) / 5)
     thermal = 0.5 * c1 + 0.35 * cover + 0.15 * north if seen >= 1 else (1 - 0.5 * seen) * c1 + seen * 0.35 * cover + seen * 0.15 * north
     grad = clip(1 - max(max(1 - gr, gr - (12 if brook else 8)), 0.0) / 10)
     remote = clip((am + bm) / 120)

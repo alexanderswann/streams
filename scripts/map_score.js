@@ -41,7 +41,7 @@
     const t = p.fx.split(" ");
     const r = {W: num(t[0]), S: num(t[1]), wt: num(t[2]), cp: num(t[3]), sp: num(t[4]),
                nn: t[5] === "-" ? null : Number(t[5]) / 100, am: num(t[6]), bm: num(t[7]), gr: p.gr,
-               B: 1, H: 1, T: 1, Ch: 1, K: 1, Ac: 1, No: 1, Ba: 1, C: null, A: null, brook: false, tw: false, tm: false, deep: 0, ft: null};
+               B: 1, H: 1, T: 1, Ch: 1, K: 1, Ac: 1, No: 1, Ba: 1, C: null, A: null, brook: false, tw: false, deep: 0, ft: null};
     // <rivers
     r.seen = 1;
     r.lift = 0;
@@ -58,7 +58,7 @@
       else if (k[0] === "n") { r.No = 0.7; r.noYear = v; }
       else if (k === "f") r.Ba = 1.2;           // native trout above a waterfall (scoring.barrier_factor)
       else if (k === "e") r.Ba = 0.5;           // above a waterfall, no trout on record there (scoring.BARRIER_EMPTY_ON)
-      else if (k === "w") r.tw = true; else if (k === "m") r.tm = true; else if (k[0] === "B") r.B = v; else if (k[0] === "H") r.H = v;
+      else if (k === "w") r.tw = true; else if (k[0] === "B") r.B = v; else if (k[0] === "H") r.H = v;
       else if (k[0] === "C") r.C = v; else if (k[0] === "A") r.A = v; else if (k[0] === "G") r.gr = v;
       else if (k[0] === "N") r.nn = v; else if (k[0] === "P") r.deep = v; else if (k[0] === "D") r.ft = v;
     });
@@ -67,7 +67,7 @@
     r.shadeAll = 1 - (1 - terrain) * (1 - 0.8 * canopy);
     r.shade = clip(r.shadeAll / 0.45);
     r.north = clip(((r.nn == null ? 0 : r.nn) + 0.15) / 0.30);
-    r.c1 = r.C != null ? r.C : r.tw && !r.tm ? 1 : clip((25 - r.wt) / 5);
+    r.c1 = r.C != null ? r.C : r.tw ? 1 : clip((25 - r.wt) / 5);
     r.cover = Math.max(r.shade, r.deep);       // deep water as cover, where it beats the shade
     r.thermal = 0.5 * r.c1 + 0.35 * r.cover + 0.15 * r.north;
     // <rivers
@@ -111,7 +111,7 @@
     const rows = [
       ["Size", (r.A != null ? `scored on ${sqmi(r.A)}` : sqmi(p.a)) + (r.brook ? ", ×6 as brook trout water" : ""),
        r.S <= 0 ? `none under ${sqmi(1 / sc)}` : r.S < 1 ? `full from ${sqmi(50 / sc)}` : ""],
-      ["Water temp", r.tm ? `measured below the dam: about ${degf(r.wt)}` : r.tw ? "tailwater: the dam releases cold water" : r.wt == null ? "no estimate" : `about ${degf(r.wt)}`,
+      ["Water temp", r.tw ? "tailwater: the dam releases cold water" : r.wt == null ? "no estimate" : `about ${degf(r.wt)}`,
        r.c1 >= 1 ? "" : r.c1 <= 0 ? "none from 77\u00a0°F" : "full to 68\u00a0°F, none from 77\u00a0°F"],
       r.deep > r.shade ? ["Cover", `deep water, about ${r.ft}\u00a0ft on average in late summer (${Math.round(100 * r.shadeAll)}%\u00a0shade)`,
        r.cover < 1 ? "full from 1.25\u00a0ft and 68\u00a0°F" : ""] :
@@ -144,7 +144,7 @@
     if (r.Ch !== 1) mult.push(["Channel", r.chWhy === "nhd" ? "a built channel: NHD maps it as a canal or concrete flood channel"
       : r.chWhy === "buried" ? "buried under the city's streets (culvert or tunnel)" : "a built channel, by its name", r.Ch]);
     // the warm-water gate: summer water estimated at 74 °F or more, with no tailwater, trout survey or wild brook trout
-    if (r.K !== 1) mult.push(["Warm water", `${r.tm ? "measured" : "est."} ${r.wt == null ? "?" : degf(r.wt)} in summer (see Heat)`, r.K]);
+    if (r.K !== 1) mult.push(["Warm water", `est. ${r.wt == null ? "?" : degf(r.wt)} in summer (see Heat)`, r.K]);
     if (r.Ac !== 1) mult.push(["Acid water", "measured too acid for trout (pH under 5; see Water quality)", r.Ac]);
     if (r.No !== 1) mult.push(["None found", `A survey in ${r.noYear} took all the fish here and found no trout: ${Math.round(100 * (1 - r.No))}\u00a0% off`, r.No]);
     if (r.Ba > 1) mult.push(["Waterfall", "Native trout live above a waterfall here, one that fish can't climb", r.Ba]);
