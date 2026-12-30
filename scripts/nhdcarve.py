@@ -51,7 +51,10 @@ does is helped (weight: its length times its water); a cut with more harm than h
 its cells is undone, and the box conditioned again (the routing as it was there). Left as they are:
   - a line whose water the terrain sends down another arm of NHD's own split (a braided river, a side channel: the
     D8 path runs at least half its way along lines of a split NHD makes within SPLIT_KM upstream);
-  - a line that ends or goes underground (a pipeline or conduit next): the surface path is where the water goes;
+  - a line that ends or goes underground (a pipeline or conduit next): the surface path is where the water goes; but a pipe
+    of at most PIPE_M that the same creek goes into and comes out of is the creek's way like any other line of it
+    (through_pipes, 2026-12-29: Homer Gap Run's 784 ft under the rail yard at Altoona; the routing took its 5.4 sq mi
+    0.8 mi along the tracks, without a name, and left the last 360 ft of its own bed dry);
   - lake, reservoir and estuary water NHD maps, dams and spillways, and the area's outer EDGE_M (as flatlines.py).
   - a creek NHD's line is off from (in_bed): the water runs in a bed the ground shows (BED_BANK of ground above it on
     both sides) along most of its way and NHD's stretch doesn't (BED_OWN). A bed along part of the way says little: on
@@ -64,7 +67,7 @@ profiles see the creek under the road, not a wall; the raw dem_10m.tif stays as 
 cuts of the box's own cells are saved (nhd_cuts.npz) for 03b_stitch.py, which conditions pieces of DEM again at
 seams. A stretch that runs into another box's cells is left (the neighbour cuts its own, so a cut across the seam would
 end there); one that runs off the map past every box is cut up to the outer EDGE_M."""
-import os, functools
+import os, re, functools
 import numpy as np, pandas as pd, geopandas as gpd, shapely, shapely.ops, pyogrio, rasterio, rasterio.features
 from numba import njit
 from scipy import ndimage
@@ -115,6 +118,10 @@ HR_FIELDS = "OBJECTID,permanent_identifier,totdasqkm,divergence"
 WALK_FT = (460, 558, 334)          # StreamRiver, ArtificialPath, Connector
 NET_FT = WALK_FT + (336, 420, 428)  # CanalDitch, UnderGroundConduit, Pipeline: kept for the network only
 UNDER_FT = (420, 428)
+PIPE_M = 500.0       # m: a creek's pipe up to this long is walked and cut like its open channel (the length up to which the maps
+                     # draw a creek's gap under a city, buried.KEEP_GAP_UNDER_M); a longer one is a creek led away
+BUILT = re.compile(r"aqueduct|canal|ditch|diversion|conduit|penstock|flume|lateral|feeder", re.I)   # a pipe of these is no creek's
+PIPE_SAME = 1.5      # a creek without a name is the same on both sides when what comes out drains at most this many times what goes in
 AREA_FT = (460, 336, 431, 343, 455)        # NHDArea: river, canal, rapids, dam, spillway
 RUN_FT = (460, 336, 431)                   # ... of these the running water: river, canal, rapids
 BODY_FT = (390, 436, 493)                  # NHDWaterbody: lake or pond, reservoir, estuary (not swamp: 466)
@@ -405,6 +412,42 @@ def bed_share(z, x, y):
     return (float((bank > BED_BANK).mean()) if len(bank) else np.nan), len(bank)
 
 
+def through_pipes(ftype, name, succ, pred, length, km2):
+    """The pipe lines (UNDER_FT) a creek runs through: those of a run of pipes of PIPE_M or less in all, with an open channel of
+    the creek (WALK_FT) at both ends: of the same name; or, without names, one line in and one line out, nothing else joining, and
+    no more than PIPE_SAME times the water below (NHDPlus HR's drainage, where it has both lines). A name in the pipe that is
+    another water's rules it out, and so does an aqueduct's or a canal's (BUILT). length: km. Returns their numbers."""
+    word = lambda i: name[i] if isinstance(name[i], str) and name[i] else None
+    walk = lambda ids: [q for q in ids if ftype[q] in WALK_FT]
+    out = set()
+    for p0 in range(len(ftype)):
+        if ftype[p0] not in UNDER_FT or not walk(pred[p0]):
+            continue
+        todo = [[p0]]
+        while todo:
+            run = todo.pop()
+            if sum(length[q] for q in run) * 1000 > PIPE_M:
+                continue
+            todo += [run + [q] for q in succ[run[-1]] if ftype[q] in UNDER_FT and q not in run]
+            above, below = walk(pred[p0]), walk(succ[run[-1]])
+            if not below:
+                continue
+            inside = {word(q) for q in run} - {None}
+            same = {word(q) for q in above} & {word(q) for q in below} - {None}
+            if any(BUILT.search(n) for n in inside | same):
+                continue
+            if same:
+                ok = inside <= same
+            else:
+                named = {word(q) for q in above + below} - {None}
+                ok = (not named and not inside and len(above) == len(pred[p0]) == len(below) == len(succ[run[-1]]) == 1
+                      and len(pred[below[0]]) == 1 and all(len(pred[q]) == 1 for q in run[1:])
+                      and not km2[below[0]] > PIPE_SAME * km2[above[0]])
+            if ok:
+                out.update(run)
+    return sorted(out)
+
+
 def _cells(geom, inv, H, W, step=2.5):
     p = shapely.line_interpolate_point(geom, np.arange(0.0, geom.length + step, step).clip(max=geom.length))
     cc, rr = inv * (shapely.get_x(p), shapely.get_y(p))
@@ -436,6 +479,10 @@ class Channels:
         att = [h.get(p) for p in hr.permanent_identifier.values]
         self.hr_km2 = np.array([a[0] if a else np.nan for a in att])      # NHDPlus HR's total drainage, NaN: no line
         self.hr_div = np.array([a[1] if a else 0 for a in att])             # 2: a minor path of a split
+        self.pipes = through_pipes(self.ft, hr.gnis_name.values, self.succ, self.pred, self.length, self.hr_km2)
+        if self.pipes:
+            self.ft = np.array(self.ft)
+            self.ft[self.pipes] = 558                                   # walked, cut and held as the creek's own line
         self.cap = np.where(np.isfinite(self.hr_km2), CAP_X * self.hr_km2 + CAP_KM2,
                             OWN_KM2_PER_KM * np.maximum(self.up, 0.5))      # km2 a cut on the line may gain
         self.sel = np.flatnonzero(hr.intersects(self.box).values)
