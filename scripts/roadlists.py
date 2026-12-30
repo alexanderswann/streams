@@ -44,6 +44,10 @@ def vermont(r):
 # ---- Oregon: the Department of Forestry's road file. Its columns are filled by many hands: owners spelled out, coded or left out ----
 OR_PUBLIC = re.compile(r"(?i)^(?:cnty|county|city|municipal|local government|state|odot|odf|oregon dep.*|usfs|us forest service|blm|(?:us )?bureau of land management|fed|federal|osu|other agency|ota)$")
 OR_UNKNOWN = re.compile(r"(?i)^(?:u|nkn|not known|unknown|other|null|n/?a|)$")
+# only the rows that say something: 12,600 of the 129,000 over the Oregon Cascades map
+OR_WHERE = ("Ownership NOT IN ('CNTY','County','CITY','Municipal','Local Government','STATE','ODOT','ODF','Oregon Department of Forestry','USFS','BLM','US Bureau of Land Management',"
+            "'Bureau of Land Management','FED','Federal','OSU','Other Agency','OTA','U','NKN','Not Known','Unknown','Other','OTHER') "
+            "OR Status IN ('B','Blocked','Gated','Closed','V','Vacated','Dormant','Abadoned','Private','Skid Trail') OR Class='D'")
 OR_SHUT = re.compile(r"(?i)^(?:b|blocked|gated|closed|v|vacated|dormant|aba?n?doned|de - .*|skid trail)$")
 def oregon(r):
     own, st, cl = (str(r.get(c) or "").strip() for c in ("Ownership", "Status", "Class"))
@@ -88,7 +92,7 @@ LISTS = [
     L("VTrans", ("VT",), "https://maps.vtrans.vermont.gov/arcgis/rest/services/Master/General/FeatureServer/39", "OBJECTID,AOTCLASS,SURFACETYPE,ROADCLOSED,PRIMARYNAME,RDFLNAME,RTNAME",
       ("RDFLNAME", "PRIMARYNAME", "RTNAME"), vermont, "the Vermont Agency of Transportation", "https://geodata.vermont.gov"),
     L("ODF", ("OR",), "https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/Transportation_Road/FeatureServer/0", "OBJECTID,Official_Name,Ownership,Status,Class",
-      ("Official_Name",), oregon, "the Oregon Department of Forestry", "https://geo.maps.arcgis.com"),
+      ("Official_Name",), oregon, "the Oregon Department of Forestry", "https://geo.maps.arcgis.com", where=OR_WHERE),
     # draw: the roads OpenStreetMap lacks join the road layer (trailrules.usfs_only's rules)
     L("PGC", ("PA",), "https://services1.arcgis.com/k8yxvICm95iIFicb/arcgis/rest/services/PGC_Roads/FeatureServer/200",
       "OBJECTID,road_classification,road_name,road_surface,date_opened_fall,date_closed_fall,date_opened_spring,date_closed_spring,recreation_bicycle,road_exists",
