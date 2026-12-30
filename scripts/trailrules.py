@@ -277,21 +277,28 @@ def unit_at(points, land, kind):
     return out
 
 
-def on_named(g, on, ref, columns, dist=100.0):
-    """`on` (which ways follow a line of ref), and the ways that carry the name of a line of ref (any of `columns`) and run within `dist` m of it for half their
-    length: two surveys of one trail lie up to 300 ft apart in the woods (the Nipmuck Trail)."""
-    on = np.asarray(on, bool).copy()
+def by_name(g, best, ref, columns, dist=100.0, whole=True):
+    """`best` (for each way the line of ref it follows, else -1), and for the ways that follow none the line of ref that carries the way's own name (any of
+    `columns`) and lies within `dist` m of it over half its length: two surveys of one trail lie up to 300 ft apart in the woods (the Nipmuck Trail; the
+    Forest Service's Mc Cain Creek). whole: the names are the same but for spaces and "Trail"; else one may begin with the other ("Nipmuck Trail - East Branch")."""
+    best = np.asarray(best).copy()
     if not len(ref):
-        return on
+        return best
     by = {}
     for c in columns:
-        for n, x in zip(ref[c], ref.geometry.values):
+        for j, n in enumerate(ref[c]):
             k = _plain(n) if isinstance(n, str) else ""
             if k:
-                by.setdefault(k, []).append(x)
+                by.setdefault(k.replace(" ", "") if whole else k, []).append(j)
     names = np.array([_plain(n) if isinstance(n, str) else "" for n in g["name"]], dtype=object)
-    for k, lines in by.items():
-        i = np.flatnonzero(~on & np.array([n == k or n.startswith(k + " ") or k.startswith(n + " ") if n else False for n in names]))
+    if whole:
+        names = np.array([n.replace(" ", "") for n in names], dtype=object)
+    lines = ref.geometry.values
+    for k, js in by.items():
+        i = np.flatnonzero((best < 0) & np.array([n == k or not whole and (n.startswith(k + " ") or k.startswith(n + " ")) if n else False for n in names]))
         if len(i):
-            on[i] = share_near(g.geometry.values[i], lines, dist) >= 0.5
-    return on
+            own = g.geometry.values[i]
+            ok = share_near(own, lines[js], dist) >= 0.5
+            each = np.array([share_near(own, [lines[j]], dist) for j in js])
+            best[i[ok]] = np.asarray(js)[each.argmax(axis=0)][ok]
+    return best

@@ -140,7 +140,10 @@ assert len(c) == 3 and round(c.length.sum()) == round(g.length[0]) and set(c.osm
 
 ref = gpd.GeoDataFrame(dict(TrailName=["Nipmuck Trail - East Branch"], Par_Name=["Nipmuck Trails"]), geometry=[z(lambda i: 60)], crs=26918)
 w3 = gpd.GeoDataFrame(dict(name=["Nipmuck Trail", "Nipmuck Trail", "Oak Trail", None]), geometry=[z(lambda i: 0), z(lambda i: 900), z(lambda i: 0), z(lambda i: 0)], crs=26918)
-assert T.on_named(w3, [False] * 4, ref, ("TrailName", "Par_Name")).tolist() == [True, False, False, False] and T.on_named(w3, [False] * 3 + [True], ref[:0], ("TrailName",)).tolist() == [False] * 3 + [True]
+assert T.by_name(w3, [-1] * 4, ref, ("TrailName", "Par_Name"), whole=False).tolist() == [0, -1, -1, -1]
+assert T.by_name(w3, [-1] * 3 + [0], ref[:0], ("TrailName",)).tolist() == [-1, -1, -1, 0] and T.by_name(w3, [-1] * 4, ref, ("TrailName",)).tolist() == [-1] * 4
+fsr = gpd.GeoDataFrame(dict(trail_name=["OAK", "OAK", "OA K"]), geometry=[z(lambda i: 5000), z(lambda i: 90), z(lambda i: 30)], crs=26918)
+assert T.by_name(w3, [-1] * 4, fsr, ("trail_name",)).tolist()[2] in (1, 2) and T.by_name(w3, [-1, -1, 0, -1], fsr, ("trail_name",)).tolist() == [-1, -1, 0, -1]
 assert trailtable.copied_by_ndt("Connecticut Department of Energy and Environmental Protection") and not trailtable.copied_by_ndt("U.S. Forest Service")
 
 # ---- the table: every rule has its page and day ----

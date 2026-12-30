@@ -466,7 +466,7 @@ if gu.shut.notna().any():
 val = lambda df, m, c: pd.Series([df[c].iat[i] if i >= 0 and c in df else None for i in m], index=gu.index)
 fs_kind = [bikerules.forest(r_) for r_ in fs_tr.drop(columns="geometry").to_dict("records")]
 fs_snow = np.array([bool(r_["winter"]) for r_ in fs_kind], bool)
-m_fs = follow(gu, fs_tr[~fs_snow])
+m_fs = trailrules.by_name(gu, follow(gu, fs_tr[~fs_snow]), fs_tr[~fs_snow], ("trail_name",))
 m_fs = np.where(m_fs >= 0, np.flatnonzero(~fs_snow)[np.maximum(m_fs, 0)], -1) if (~fs_snow).any() else np.full(len(gu), -1)
 for c_, k_ in (("fs_bike", "bike"), ("fs_why", "why"), ("fs_when", "when"), ("fs_ebike", "ebike")):
     gu[c_] = [fs_kind[i][k_] or None if i >= 0 else None for i in m_fs]
@@ -485,7 +485,7 @@ m_nps = follow(gu, nps)
 cu, cs = val(nps, m_nps, "CU").fillna(""), val(nps, m_nps, "CS").fillna("")
 gu["inv"] = np.where(cu.eq("MU"), "Y", np.where(cu.isin(["HE", "HO"]), "N", ""))
 gu["unofficial"] = gu.unofficial | cs.eq("EU")                       # NPS lists it as an unofficial trail
-gu["blue"] = trailrules.on_named(gu, follow(gu, blue) >= 0, blue, ("TrailName", "Par_Name"))
+gu["blue"] = trailrules.by_name(gu, follow(gu, blue), blue, ("TrailName", "Par_Name"), whole=False) >= 0
 
 # ---- whose land it runs on (PAD-US, the kept copy of 11c_land.py): national parks, Connecticut's state parks and forests, Pennsylvania's game lands ----
 bike_rows = bikerules.table()
