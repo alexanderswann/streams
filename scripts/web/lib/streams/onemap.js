@@ -948,7 +948,8 @@
   // (GitHub Pages lets it keep them 10 minutes): it opened, with creeks missing
   async function inReach(k) {
     const O = window.StreamsOffline;
-    return !O || !O.saved || O.net() || await O.saved(k);
+    // (a page takes the connection to be there until its first look at it is back: that is waited for)
+    return !O || !O.saved || (O.sure ? await O.sure() : O.net()) || await O.saved(k);
   }
   const seen = new Set();
   let busy = null, want = null;          // the region being opened; the newest wish while one is
