@@ -348,7 +348,9 @@ def main():
                             lasts = lasts and c.js(shut)
                         say(f"no connection: a line over {b} stays and says so", lasts)
                         into(c, a)
-                        say(f"no connection: gone again over {a}", opened(c, a) and c.until("!document.getElementById('om-shut')", 10))
+                        back = opened(c, a) and c.until(f"!{line}.includes({json.dumps(name[a])})", 10)
+                        into(c, a, -2)                      # (closer in: a neighbor that isn't saved is out of view too)
+                        say(f"no connection: gone again over {a}", back and c.until("!document.getElementById('om-shut')", 15))
                     # its page by its address: the browser may have it from the visit above, with some of its creeks
                     c.do("Page.navigate", {"url": f"{U}{b}/stream_map.html"})
                     c.read(2)
