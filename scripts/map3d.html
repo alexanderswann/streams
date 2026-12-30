@@ -885,7 +885,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       src("springs", D.springs);
       map.addLayer({id: "springs", type: "circle", source: "springs", layout: {visibility: "none"},
         paint: {"circle-radius": 3.5, "circle-color": "#66d9e8", "circle-stroke-color": "#0b7285", "circle-stroke-width": 1}});
-      ov.push(["springs", "Springs and seeps (NHD)", "<span style='color:#1098ad'>●</span>", ["springs"]]);
+      ov.push(["springs", "Springs and seeps (NHD, USGS)", "<span style='color:#1098ad'>●</span>", ["springs"]]);
     }
     // trailheads (z11+) and parking (z12+), 02e_access.py
     if (D.parking) {

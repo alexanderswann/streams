@@ -223,7 +223,8 @@ def _read_file(s, spec, key):
     ext = {"csv": "csv", "zip_csv": "zip", "xlsx": "xlsx", "shapefile": "zip", "zip_gdb": "zip"}[t]
     p = spec["_local"] if spec.get("_local") else _cached(key, ext, lambda: _get(url, **_trust(spec)), f"survey source {key}")
     enc = spec.get("encoding") or "utf-8"
-    skip = list(range(1, 1 + int(spec.get("skip_rows") or 0)))      # (the rows after the header that aren't data)
+    top = int(spec.get("title_rows") or 0)                          # (the lines before the header)
+    skip = [*range(top), *range(top + 1, top + 1 + int(spec.get("skip_rows") or 0))]         # (and those after it that aren't data)
     if t == "csv":
         return pd.read_csv(p, encoding=enc, low_memory=False, skiprows=skip)
     if t == "xlsx":
@@ -316,7 +317,7 @@ def _table(s, bounds):
     if s.get("species_columns_after"):          # a column a species, named by the species
         c = list(d)
         c = c[c.index(s["species_columns_after"]) + 1:c.index(s["species_columns_before"]) if s.get("species_columns_before") else None]
-        s["species_columns"] = {x: x for x in c}
+        s["species_columns"] = {x: x.replace("_", " ") for x in c}
     if s.get("site_layer"):                     # the places are an ArcGIS layer's, by its own column for the site
         k = s["site_layer"]["key"]
         at = _arcgis(dict(s, where="1=1"), bounds, s["site_layer"]["url"], "-sites")

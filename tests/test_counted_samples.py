@@ -124,4 +124,8 @@ sp = dict(key="x_test", type="csv", file_url=url, needs_user="the user saves it"
 s = surveyfiles.samples(sp, (-180, -90, 180, 90))
 assert set(zip(s.water, s.year, s.species)) == {("Big Bee Creek", 1994, "brook trout"), ("Big Bee Creek", 2002, "rainbow trout"), ("Cub Creek", 2002, "")}, s
 assert len(surveyfiles.samples(dict(sp, file_url=url + "3"), (-180, -90, 180, 90))) == 0
+
+# ---- 9. every source's species columns are columns, not a sentence about them (two such stopped North Georgia once the user's file was there) ----
+bad = [s["key"] for s in surveyfiles.specs() if not isinstance(s.get("species_columns") or {}, dict)]
+assert not bad, bad
 print("counted samples: ok")

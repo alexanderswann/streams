@@ -1441,9 +1441,10 @@
    48.99
   ],
   "records_in_maps": null,
-  "tested": "csv header read: basin,year,condition,Season,Length1,Weight1,PIT,date_marked,recap_date,Species,Stream. Streams: Cyclone/Langford/McGee (Flathead), Rock/Leidy (Spread Creek basin), Duck, Shields basin (Dugout, Lodgepole, Grouse, Turkey). Second file 'Trout emigration data.csv' (marking_stream,Basin,Year). No coordinates; Spread/Rock/Leidy/Duck Creeks are the possible jackson-box streams (name match needed).",
+  "tested": "csv header read: basin,year,condition,Season,Length1,Weight1,PIT,date_marked,recap_date,Species,Stream. Streams: Cyclone/Langford/McGee (Flathead), Rock/Leidy (Spread Creek basin), Duck, Shields basin (Dugout, Lodgepole, Grouse, Turkey). Second file 'Trout emigration data.csv' (marking_stream,Basin,Year). No coordinates; Spread/Rock/Leidy/Duck Creeks are the possible jackson-box streams (name match needed). 2026-12-29: the user's copy: on the Jackson map only Leidy and Rock Creek of the Spread Creek basin (299 fish, 2012-2016), no places: usgs_upper_snake_cutthroat_genetics has both with their place.",
   "key": "usgs_cutthroat_mt_wy",
-  "needs_user": "its host refuses Claude's agents (or gives no robots.txt): the user downloads https://www.sciencebase.gov/catalog/item/5b6da357e4b0f5d57875dc9c into ~/fishing-inbox/user-fetched/<state>/usgs_cutthroat_mt_wy/"
+  "needs_user": "its host refuses Claude's agents (or gives no robots.txt): the user downloads https://www.sciencebase.gov/catalog/item/5b6da357e4b0f5d57875dc9c into ~/fishing-inbox/user-fetched/<state>/usgs_cutthroat_mt_wy/",
+  "metrics_only": true
  },
  {
   "rows": [
@@ -1469,7 +1470,9 @@
   "species_codes": null,
   "count_field": null,
   "zero_means_absent": false,
-  "sample_fields": [],
+  "sample_fields": [
+   "Site ID and survey year"
+  ],
   "date_field": null,
   "year_field": null,
   "water_field": null,
@@ -1489,18 +1492,19 @@
   "records_in_maps": 389,
   "tested": "TableS2 (389 site-year rows: richness, community density/biomass, brook/rainbow trout and minnow density/biomass) and TableS1 (52 sites with lat/lon, years) downloaded and read; row 128's 'GSMNP acid-chemistry fish (52 sites)' is this same item (52 sites). The xlsx smoky_data-release_09-06-2017.xlsx (1.5 MB) in the item may hold per-species data; richness per site only in the csv. 2026-12-29: read from the user's copy, 389 samples at 51 places with their year (it ends the sample's number).",
   "key": "grsm_acid_fish",
-  "skip_rows": 1,
   "site_table": {
    "file_url": "https://www.sciencebase.gov/catalog/file/get/59a61873e4b0fd9b77cd0e0f?f=__disk__05%2F8e%2F10%2F058e104af698a81ee45817b598809afb5642b9f8",
    "key": "Study site ID",
    "lat_field": "Latitude in decimal degrees",
    "lon_field": "Longitude in decimal degrees",
    "water_field": "Great Smoky Mountains National Park study site or station name",
-   "skip_rows": 1,
-   "join": "site id = first part of 'Site ID and survey year' (e.g. ACS-99-1994 -> ACS-99, year 1994)"
+   "join": "site id = first part of 'Site ID and survey year' (e.g. ACS-99-1994 -> ACS-99, year 1994)",
+   "title_rows": 1
   },
   "needs_user": "its host refuses Claude's agents (or gives no robots.txt): the user downloads https://www.sciencebase.gov/catalog/item/59a61873e4b0fd9b77cd0e0f into ~/fishing-inbox/user-fetched/<state>/grsm_acid_fish/",
-  "year_in": "Site ID and survey year"
+  "year_in": "Site ID and survey year",
+  "title_rows": 1,
+  "join_field": "Site ID and survey year"
  },
  {
   "rows": [
@@ -1692,7 +1696,7 @@
    44.56
   ],
   "records_in_maps": null,
-  "tested": "csv 64 rows x 60 cols read; species columns decoded from metadata xml (47 codes incl. EBT brook trout, BT brown trout, RT rainbow trout). No coordinates (State, Watershed, Waterbody name only): match by name.",
+  "tested": "csv 64 rows x 60 cols read; species columns decoded from metadata xml (47 codes incl. EBT brook trout, BT brown trout, RT rainbow trout). No coordinates (State, Watershed, Waterbody name only): match by name. 2026-12-29: the user's copy: the Connecticut and Ashuelot in New Hampshire, the Neversink and others: none on our maps.",
   "key": "dwm_host_fish_surveys",
   "needs_user": "its host refuses Claude's agents (or gives no robots.txt): the user downloads https://www.sciencebase.gov/catalog/item/6238c9c4d34e915b67cc4727 into ~/fishing-inbox/user-fetched/<state>/dwm_host_fish_surveys/"
  },
@@ -1868,10 +1872,11 @@
    45.0
   ],
   "records_in_maps": null,
-  "tested": "csv 293 fish x genotype markers (FishID + OmyRD/OclWD marker columns); no coordinates, site is the FishID prefix (BuffaloFork...). Row 128's second item 'GSMNP acid-chemistry fish (52 sites)' is the same data as row 118 (52 sites in TableS1).",
+  "tested": "csv 293 fish x genotype markers (FishID + OmyRD/OclWD marker columns); no coordinates, site is the FishID prefix (BuffaloFork...). Row 128's second item 'GSMNP acid-chemistry fish (52 sites)' is the same data as row 118 (52 sites in TableS1). 2026-12-29: the user's copy: 293 cutthroat trout of 2014 from ten waters, no places: usgs_upper_snake_cutthroat_genetics has places on all ten, 2020-2022; the gene markers feed nothing.",
   "key": "usgs_snake_cutthroat_hybrid",
   "species_fixed": "cutthroat trout x rainbow trout (genotyped)",
-  "needs_user": "its host refuses Claude's agents (or gives no robots.txt): the user downloads https://www.sciencebase.gov/catalog/item/5ae9fb4ae4b0860c0f708fc4 into ~/fishing-inbox/user-fetched/<state>/usgs_snake_cutthroat_hybrid/"
+  "needs_user": "its host refuses Claude's agents (or gives no robots.txt): the user downloads https://www.sciencebase.gov/catalog/item/5ae9fb4ae4b0860c0f708fc4 into ~/fishing-inbox/user-fetched/<state>/usgs_snake_cutthroat_hybrid/",
+  "metrics_only": true
  },
  {
   "rows": [
@@ -2133,7 +2138,7 @@
   "sheet": null,
   "encoding": "utf-8",
   "species_field": null,
-  "species_columns": "all columns after Sample method/Number_kick_set_samples (genus_species, 0/1 or counts; underscore to space)",
+  "species_columns": null,
   "species_codes": null,
   "count_field": null,
   "zero_means_absent": true,
@@ -2149,7 +2154,7 @@
   "lake_field": null,
   "lake_value": null,
   "all_lake": false,
-  "full_community": true,
+  "full_community": false,
   "extent": [
    -84.98,
    34.12,
@@ -2157,9 +2162,10 @@
    34.63
   ],
   "records_in_maps": null,
-  "tested": "csv read: Field number, Date, Site_description, Latitude, Longitude, then one column per species (Coosawattee 10 samples, Etowah 14).",
+  "tested": "csv read: Field number, Date, Site_description, Latitude, Longitude, then one column per species (Coosawattee 10 samples, Etowah 14). 2026-12-29: read from the user's copy: no trout among them, and riffles sampled by kick net and quadrat for the native fishes, not every fish of the river: says nothing of trout.",
   "key": "ga_coosawattee_tailwater",
-  "needs_user": "its host refuses Claude's agents (or gives no robots.txt): the user downloads https://www.sciencebase.gov/catalog/item/63cb0c1bd34e06fef14f403b into ~/fishing-inbox/user-fetched/<state>/ga_coosawattee_tailwater/"
+  "needs_user": "its host refuses Claude's agents (or gives no robots.txt): the user downloads https://www.sciencebase.gov/catalog/item/63cb0c1bd34e06fef14f403b into ~/fishing-inbox/user-fetched/<state>/ga_coosawattee_tailwater/",
+  "species_columns_after": "Number_kick_set_samples"
  },
  {
   "rows": [
@@ -2177,7 +2183,7 @@
   "sheet": null,
   "encoding": "utf-8",
   "species_field": null,
-  "species_columns": "all columns after Sample method/Number_kick_set_samples (genus_species, 0/1 or counts; underscore to space)",
+  "species_columns": null,
   "species_codes": null,
   "count_field": null,
   "zero_means_absent": true,
@@ -2193,7 +2199,7 @@
   "lake_field": null,
   "lake_value": null,
   "all_lake": false,
-  "full_community": true,
+  "full_community": false,
   "extent": [
    -84.98,
    34.12,
@@ -2201,9 +2207,10 @@
    34.63
   ],
   "records_in_maps": null,
-  "tested": "csv read: Field number, Date, Site_description, Latitude, Longitude, then one column per species (Coosawattee 10 samples, Etowah 14).",
+  "tested": "csv read: Field number, Date, Site_description, Latitude, Longitude, then one column per species (Coosawattee 10 samples, Etowah 14). 2026-12-29: read from the user's copy: no trout among them, and riffles sampled by kick net and quadrat for the native fishes, not every fish of the river: says nothing of trout.",
   "key": "ga_etowah_tailwater",
-  "needs_user": "its host refuses Claude's agents (or gives no robots.txt): the user downloads https://www.sciencebase.gov/catalog/item/63cb0c1bd34e06fef14f403b into ~/fishing-inbox/user-fetched/<state>/ga_etowah_tailwater/"
+  "needs_user": "its host refuses Claude's agents (or gives no robots.txt): the user downloads https://www.sciencebase.gov/catalog/item/63cb0c1bd34e06fef14f403b into ~/fishing-inbox/user-fetched/<state>/ga_etowah_tailwater/",
+  "species_columns_after": "Number_kick_set_samples"
  },
  {
   "rows": [
@@ -2639,7 +2646,7 @@
   "file_url": "https://www.sciencebase.gov/catalog/file/get/65f486a0d34ebfb8e16780ac?f=__disk__07%2Fba%2F16%2F07ba162686fafda1614f0bf00a0c05c27558c39c",
   "member": null,
   "sheet": null,
-  "encoding": "utf-8",
+  "encoding": "latin-1",
   "species_field": "CommonName",
   "species_columns": null,
   "species_codes": null,
@@ -2667,7 +2674,7 @@
    40.2
   ],
   "records_in_maps": null,
-  "tested": "4_FishCatch 1,856 rows, 2_ReachInfo 59 reaches read.",
+  "tested": "4_FishCatch 1,856 rows, 2_ReachInfo 59 reaches read. 2026-12-29: the user's copy: brown or rainbow trout in 15 of its 30 streams, June 2023 (Donegal, Leibs, Rambo, Chiques ...), all outside our maps' boxes.",
   "key": "usgs_pa_md_piedmont_2023",
   "site_table": {
    "file_url": "https://www.sciencebase.gov/catalog/file/get/65f486a0d34ebfb8e16780ac?f=__disk__04%2F41%2Fa9%2F0441a99e7f5edbb1375fdd2542a2a9a53121546a",

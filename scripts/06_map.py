@@ -52,6 +52,7 @@ import soils         # the soil under each reach (11g_soils.py)
 import bedrock       # the rock under each reach and its watershed's share on limestone (11f_bedrock.py)
 import drawsmooth    # creek lines smoothed for drawing, never moved more than 3 m (drawsmooth.py)
 import channels      # built channels on their own evidence: NHD's canal areas, creeks under a city (channels.py)
+import usgssprings   # the words of a spring or a sinking creek on the map
 import brookpatches  # what the cards say of the brook trout patches (EBTJV's 2024 edition)
 import chemistry     # the water: the pH read in it, creeks too acid for trout, what the states list creeks for (chemistry.py)
 DRAINS_MIN = bedrock.DRAINS_MIN    # a popup's "Drains" line from this share of the watershed on limestone (the credit too)
@@ -3172,8 +3173,8 @@ if bar is not None and len(bar):
     print(f"fish barriers layer: {len(b3):,}", bar.status.value_counts().to_dict())
 spr = ctx("springs")
 if spr is not None and len(spr):
-    sgrp = folium.FeatureGroup(name="<span style='color:#1098ad'>●</span> Springs and seeps (NHD)", show=False)
-    tips = [f"{n} (spring, NHD)" if isinstance(n, str) and n else "Spring or seep (NHD)" for n in spr.gnis_name]
+    sgrp = folium.FeatureGroup(name="<span style='color:#1098ad'>●</span> Springs and seeps (NHD, USGS)", show=False)
+    tips = [t if isinstance(t, str) else usgssprings.tip(n) for t, n in zip(spr["tip"] if "tip" in spr else [None] * len(spr), spr.gnis_name)]
     for g_, t_ in zip(spr.geometry, tips):
         folium.CircleMarker([g_.y, g_.x], radius=3.5, color="#0b7285", weight=1, fill=True, fill_color="#66d9e8",
                             fill_opacity=1, tooltip=t_).add_to(sgrp)
