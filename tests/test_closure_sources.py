@@ -68,6 +68,8 @@ ok(c.row("x", "u", NOW, "Mill Road", "Mill Road is closed", start=D(2027, 2, 1))
 ok(c.row("x", "u", NOW, "Mill Road", "Mill Road is closed", start=D(2026, 12, 30), end=D(2026, 12, 31)) is None, "a night's work")
 ok(len(c.row("x", "u", NOW, "Mill Road", "w " * 400)["reason"]) <= 300, "300 characters")
 
+ok(c.row("x", "u", NOW, "County Line Road", "County Line Road is closed during the week, from Monday through Friday.")["days"] == "weekdays" and c.row("x", "u", NOW, "Mill Road", "Mill Road is closed for the season")["days"] is None, "closed on weekdays only")
+
 # ---------------------------------------------------------------- the parks' alerts
 A = lambda title, text, **k: dict(dict(is_active="1", title=title, description=text, category="Park Closure", road_closure_event_type="no", road_closure_vehicle_impact="0",
                                        start_date="", end_date="", road_closure_road_names=""), **k)
@@ -198,7 +200,7 @@ url = "https://ctparks.com/parks/air-line-state-park-trail"
 ct = lambda alert: html(f"<h1>Air Line State Park Trail</h1><div>Alert</div><p>{alert}</p><p>Leonard Bridge Road, 0.35 miles north of the intersection</p>")
 text = "Sections of the Air Line State Park Trail will be closed for routine maintenance on weekdays between 8 a.m. and 5 p.m. through January 2027. Trail users are asked to avoid work zones."
 r = c.ct_park(ct(text), "Air Line State Park Trail", url, NOW)
-ok(len(r) == 1 and r[0]["severity"] == "trail closure" and r[0]["end"] == D(2027, 1, 31, 23, 59) and "weekdays" in r[0]["reason"] and r[0]["part"], "sections of it, on weekdays, to the end of January")
+ok(len(r) == 1 and r[0]["severity"] == "trail closure" and r[0]["end"] == D(2027, 1, 31, 23, 59) and r[0]["days"] == "weekdays" and r[0]["part"], "sections of it, on weekdays, to the end of January")
 ok(c.ct_park(ct(text), "Air Line State Park Trail", url, D(2027, 2, 2)) == [], "over in February")
 ok(c.ct_park(ct("The trail is open. Bring water."), "Air Line State Park Trail", url, NOW) == [], "an alert that closes nothing")
 changed(lambda: c.ct_park(html("<h1>Not found</h1>"), "Air Line State Park Trail", url, NOW), "another page")

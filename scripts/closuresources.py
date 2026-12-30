@@ -2,7 +2,7 @@
 ArcGIS layer (2026-12-30): what 07_road_closures.py's feeds and closuretable.py's layers don't have.
 
     rows(states, bbox, now)  -> [row], every closure in force (or starting within a week) of the sources on a map
-    place(row, roads, places=None) -> its geometry along the roads, or None where it can't be told
+    place(row, roads, places=None, more=None) -> its geometry along the roads, or None where it can't be told
     areas(states, bbox, now) -> [area], closures the agency draws as areas (closuretable.AREAS' kind: an area holds
                                 open roads too, so it is never cut from the roads)
 
@@ -18,7 +18,10 @@ or `name` with `frm` / `to` (cross roads or places; None where the notice gives 
     beyond  True: closed past `frm`
     spot    "bridge": only a bridge of the road is closed, and the notice doesn't say where on it
     whole   True: the source calls the whole road closed; frm / to only narrow it where they can be found
-    part    True: "a portion of" the road, and the notice doesn't say which so that it can be found: not placed
+    part    True: "a portion of" the road, and the notice doesn't say which so that it can be found: not placed. With a
+            `line` (the Air Line Trail: "sections ... at times") the line is the whole trail the notice is about: show
+            it, never as all of it closed
+    days    "weekdays": closed on those only ("closed during the week, from Monday through Friday"); else None
     path    the whole road's own line (EPSG:4326) from the agency that keeps it, for a name the map's roads don't have
 
 What the readers hold to:
@@ -376,6 +379,9 @@ def kind_of(road, words=""):
     return "trail closure" if re.search(r"(?i)\btrail\b(?!head| ridge)", road) or (re.search(r"(?i)\bloop$", road) and re.search(r"(?i)\btrail closures?\b", words)) else "full closure"
 
 
+_WEEKDAYS = re.compile(r"(?i)\bon weekdays\b|\bweekdays only\b|\bduring the week\b|\bmon(?:day)?s? (?:to|through|thru|-) fri(?:day)?s?\b")
+
+
 def row(source, url, now, road, reason, severity=None, start=None, end=None, **where):
     """A row of the shape 07_road_closures.py plugs in; None for a closure that is over, further off than a week, or
     over within hours."""
@@ -386,7 +392,8 @@ def row(source, url, now, road, reason, severity=None, start=None, end=None, **w
     if start is not None and end is not None and end - start < HOURS:
         return None
     r = dict(source=source, url=url, road=squeeze(road), severity=severity or kind_of(road, reason), reason=reason, start=start, end=end, gate="",
-             line=None, name=squeeze(road), also=[], frm=None, to=None, near=None, within=None, ends=None, side=None, at=False, beyond=False, spot=None, whole=False, part=False, path=None)
+             line=None, name=squeeze(road), also=[], frm=None, to=None, near=None, within=None, ends=None, side=None, at=False, beyond=False, spot=None, whole=False, part=False, path=None,
+             days="weekdays" if _WEEKDAYS.search(reason) else None)
     r.update({k: v for k, v in where.items() if k in r})
     return r
 
@@ -767,11 +774,16 @@ def dcnr(text, forest, now, home):
 
 
 # ---- Connecticut DEEP: the alert on a state park's own page ----
-CT_PARKS = {"Air Line State Park Trail": "https://ctparks.com/parks/air-line-state-park-trail"}
+CT_PARK = "https://ctparks.com/parks/{}"
+CT_PARKS = {                                            # the state's parks and forests on our map with roads or trails: (longitude, latitude); None: a trail that is the park, by its own line
+    "Air Line State Park Trail": None, "Hop River State Park Trail": (-72.35, 41.74), "Moosup Valley State Park Trail": (-71.83, 41.72), "Natchaug State Forest": (-72.08, 41.84),
+    "Nipmuck State Forest": (-72.17, 42.00), "Pachaug State Forest": (-71.87, 41.58), "James L. Goodwin State Forest": (-72.08, 41.78), "Mashamoquet Brook State Park": (-71.98, 41.86),
+    "Bigelow Hollow State Park": (-72.13, 42.00), "Mansfield Hollow State Park": (-72.17, 41.76), "Shenipsit State Forest": (-72.40, 41.95), "Quaddick State Park": (-71.81, 41.95)}
 DEEP_TRAILS = "https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/DEEP_Trails_Set/FeatureServer/3/query"
 
 
-def ct_park(text, park, url, now, line=None):
+def ct_park(text, park, url, now, line=None, at=None):
+    """The alert at the top of a park's page; a page without one has none today."""
     b = [t for _, t in parse(text).blocks]
     if not any(park.lower() in t.lower() for t in b):
         raise Changed("the park's name")
@@ -781,7 +793,7 @@ def ct_park(text, park, url, now, line=None):
             continue
         for k, s in notice(None, b[i + 1], now):
             why = " ".join(x for x in sentences(b[i + 1]) if x == s or re.search(r"(?i)\bclos", x))
-            add(out, "CT DEEP", url, now, dict(k, reason=why), line=line)
+            add(out, "CT DEEP", url, now, dict(k, reason=why), line=line if same_name(k["name"], park) else None, near=(*at, 8.0) if at else None)
     return out
 
 
@@ -1136,9 +1148,10 @@ def rows(states, bbox, now):
                 src = f"PA DCNR, {k} State Forest"
                 out += _read(src, lambda: dcnr(page(ADVISORIES.format(FORESTS[k]), src), k, now, g))
     if "CT" in st:
-        for park, url in CT_PARKS.items():
-            line = _read(f"CT DEEP's line of {park}", lambda: [_ct_line(park)])
-            out += _read(f"CT DEEP, {park}", lambda: ct_park(page(url, "CT DEEP"), park, url, now, line[0] if line else None))
+        for park, at in CT_PARKS.items():
+            url = CT_PARK.format(re.sub(r"[^a-z]+", "-", park.lower()))
+            line = [] if at else _read(f"CT DEEP's line of {park}", lambda: [_ct_line(park)])
+            out += _read(f"CT DEEP, {park}", lambda: ct_park(page(url, "CT DEEP"), park, url, now, line[0] if line else None, at))
     if "WV" in st and (cs := homes("wv_county", bbox)):
         for title, url in _read("West Virginia DOH", lambda: wv_links(page(WV511, "West Virginia DOH"))):
             out += _read(f"West Virginia DOH, {title}", lambda: wv511(_pdf(url, f"West Virginia DOH, {title}"), now, cs))
