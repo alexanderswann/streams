@@ -86,6 +86,9 @@ with tempfile.TemporaryDirectory() as d:
     L = W.lines(f"{d}/shared", [f"{d}/raw/r1"], cl, UTM)
     assert "Open Forest Road" not in set(L.name), "the Forest Service's map opens it, whatever OSM's tag"
     assert set(L.name.dropna()) == {"Smith Creek Road", "Oak Lane", "SR-2 (East / West)"}, set(L.name.dropna())
+    # a map none of whose closures is counted in July (jackson), one with gates alone, and one without any
+    for none in (cl[~cl.in_season], cl.iloc[:1], cl.iloc[:0], None):
+        assert set(W.lines(f"{d}/shared", [f"{d}/raw/r1"], none, UTM).name.dropna()) == {"Smith Creek Road", "Oak Lane"} and len(W.gates(none, UTM)) == 2
     # segments run from the creek toward the car: 0 the first 400 m, 1 on from there; the others one each
     segs = [LineString([(x + 400, y), (x, y)]), LineString([(x + 1700, y), (x + 400, y)]), LineString([(x + 1600, y + 1000), (x, y + 1000)]),
             LineString([(x + 800, y + 2000), (x, y + 2000)]), LineString([(x + 900, y + 3000), (x, y + 3000)]), LineString([(x + 900, y + 4000), (x, y + 4000)])]

@@ -42,7 +42,7 @@ def lines(shared, raw_dirs, closures, crs):
         out.append(gpd.GeoDataFrame({"name": r["name"].map(_name).to_numpy(), "who": np.where(r.access.eq("private"), "private", "OpenStreetMap"), "rank": 4}, geometry=r.geometry.values, crs=crs))
     if closures is not None and len(closures):
         c = closures[closures.severity.eq("full closure") & closures.placed.astype(bool) & closures.in_season.astype(bool)].to_crs(crs)
-        c = c[[spot(x) is None for x in c.geometry]]           # (a gate or a bridge is a point: gates())
+        c = c[np.array([spot(x) is None for x in c.geometry], bool)]           # (a gate or a bridge is a point: gates())
         ag = c.gate.fillna("").ne("").to_numpy() if "gate" in c else np.zeros(len(c), bool)
         out.append(gpd.GeoDataFrame({"name": c.road.map(_name).to_numpy(), "who": c.source.to_numpy(), "rank": np.where(ag, 1, 0), "why": c.reason.to_numpy()}, geometry=c.geometry.values, crs=crs))
     out = [x for x in out if len(x)]
