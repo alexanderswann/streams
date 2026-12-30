@@ -30,7 +30,7 @@ DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
 RANK = ("in", "swim", "ask", "care")
 NO_SWIM, NO_WAY = {"in", "swim", "ask"}, {"in"}
 NEAR_M, NAMED_M, OSM_M = 45, 800, 30          # a row's place: the fall within 150 ft of its point, or of its name within half a mile
-GA_PRIVATE = "f602c5"                          # (agencyfalls2.GA_ITEMS: "Private Georgia Waterfalls")
+GA_PRIVATE = "f602c5"                          # (agencyfalls2.GA_PRIVATE: "Private Georgia Waterfalls")
 
 # ---- the words of a note ----
 _PRIV = r"\bprivate(?:ly[- ]owned)?\b(?: (?:property|land))?"

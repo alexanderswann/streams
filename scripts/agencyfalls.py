@@ -69,7 +69,7 @@ FIELDS = {
     "odfw": "fpbFtrID,fpbFtrTy,fpbFtrNm,fpbStrNm,fpbHeight,fpbFPasSta,fpbRmvDt,fpbLocAccu,fpbLocMd",
     "blm_or": "FPBFTRID,FPBFTRTY,FPBFTRNM,FPBSTRNM,FPBHEIGHT,FPBFPASSTA,FPBRMVDT,FPBLOCACCU,FPBLOCMD",
     "nantahala": "OBJECTID,resultstbl_maxdrop,resultstbl_sumdrop,Waterfall_Visible,Duplicate",
-    "tnl": "id,name,alt_name,type,height,visible",
+    "tnl": "id,name,alt_name,type,height,visible,access",
     "usfs_aop": "passage_sample_cn,passage_type,passage_location_name,structure_height_measured_m,jump_height_calc_m,"
                 "passability_assess,passage_survey_year",
 }
@@ -217,7 +217,8 @@ def tnl(get, kind_from_name):
         h = _num(r.height)
         rows.append(dict(name=nm or None, alt=[a.strip() for a in _s(r.alt_name).split(";") if a.strip()],
                          kind=_kind(nm, r.type, kind_from_name), src="TNL", precise=False, rank=4, nrank=3,
-                         note=" ".join(filter(None, [_hi(h) + ("," if h else ""), f"({LABEL['TNL']})"])), url=None,
+                         note=" ".join(filter(None, ["Private land." if _s(str(r.access)).lower() == "private" else "",      # (placerules.py says it first on the card)
+                                                     _hi(h) + ("," if h else ""), f"({LABEL['TNL']})"])), url=None,
                          lon=r.geometry.x, lat=r.geometry.y, ref=f"tnl/{r.id}", onstream=False))
     return rows
 
