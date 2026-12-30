@@ -915,13 +915,13 @@ Jackson Jefferson Kanawha Lewis Lincoln Logan Marion Marshall Mason McDowell Mer
 Pocahontas Preston Putnam Raleigh Randolph Ritchie Roane Summers Taylor Tucker Tyler Upshur Wayne Webster Wetzel Wirt Wood Wyoming""".split())
 
 
-def _pdf(url, what):
-    """A PDF's text, laid out as on its pages."""
+def _pdf(url, what, name):
+    """A PDF's text, laid out as on its pages. name: what its kept copy goes by (West Virginia's addresses change with each issue)."""
     import pypdf
     def get():
         r = netfetch.fetch("GET", url, tries=2, pause=10, headers=UA, timeout=60, ok=lambda r: r.ok and r.content[:5] == b"%PDF-")
         return "\n".join(p.extract_text(extraction_mode="layout") for p in pypdf.PdfReader(io.BytesIO(r.content)).pages)
-    return netfetch.last_good(f"closures-{netfetch.key(what, None)}", get, what)
+    return netfetch.last_good(f"closures-{netfetch.key(name, None)}", get, what)
 
 
 # ---- WYDOT: the closures and advisories page ----
@@ -1027,7 +1027,7 @@ def tdec(js, now):
 # The property's page is kept as an ArcGIS item: its cards, of which only those shown to everyone count (a card "CLOSED Until Further
 # Notice" waits there for the staff's groups).
 JOCASSEE = "https://www.arcgis.com/sharing/rest/content/items/244a7849c8f84d59a31b046ad40e9a8a/data"
-JOCASSEE_PAGE = "https://jocassee-gorges-scdnr.hub.arcgis.com/"
+JOCASSEE_PAGE = "https://www.arcgis.com/home/item.html?id=244a7849c8f84d59a31b046ad40e9a8a"
 
 
 def jocassee(js, now, home):
@@ -1080,7 +1080,7 @@ def nc_park(text, slug, now):
 # The district put the agencies' winter closures for wildlife on one map and calls it unofficial; the Bridger-Teton's are nowhere
 # else we may read. Only the zones it calls Closed; the agency and what is still allowed on foot are told in the reason.
 TCD_ZONES = "https://services8.arcgis.com/eCLS4f0h0nFFIPhM/arcgis/rest/services/InteragencyTravelZones_2025/FeatureServer/8/query"
-TCD_PAGE = "https://www.tetonconservation.org/"
+TCD_PAGE = "https://www.arcgis.com/home/item.html?id=942a6e4b83ed4fdb9f272ade9e9203b2"      # (with the district's own warning: "unofficial reference")
 
 
 def travel_zones(js, now):
@@ -1154,7 +1154,7 @@ def rows(states, bbox, now):
             out += _read(f"CT DEEP, {park}", lambda: ct_park(page(url, "CT DEEP"), park, url, now, line[0] if line else None, at))
     if "WV" in st and (cs := homes("wv_county", bbox)):
         for title, url in _read("West Virginia DOH", lambda: wv_links(page(WV511, "West Virginia DOH"))):
-            out += _read(f"West Virginia DOH, {title}", lambda: wv511(_pdf(url, f"West Virginia DOH, {title}"), now, cs))
+            out += _read(f"West Virginia DOH, {title}", lambda: wv511(_pdf(url, "West Virginia DOH", f"{WV511} {title}"), now, cs))
     if "WY" in st:
         out += _read("WYDOT", lambda: wydot(page(WYOROAD, "WYDOT"), now))
     if "DE" in st:
