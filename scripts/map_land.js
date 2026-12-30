@@ -135,7 +135,7 @@
     if (!c) return "";
     const [county, name, url, at] = c;
     if (!url) return row(label, `In the land records of the town or county assessor (${esc(county)})`);
-    const href = at ? at.replace("{lat}", lat.toFixed(6)).replace("{lon}", lon.toFixed(6)) : url;
+    const href = at ? at.replace(/\{(lat|lon)([+-][\d.]+)?\}/g, (_, k, d) => ((k === "lat" ? lat : lon) + (+d || 0)).toFixed(6)) : url;
     return row(label, `${text ? esc(text) + " " : ""}<a href="${esc(href)}" target="_blank" rel="noopener">${esc(name || county + " parcel viewer")} ↗</a>` +
                       `<div class="dm">The official parcel map for ${esc(county)}${at ? ", opened at this spot" : ""}</div>`);
   }
@@ -185,7 +185,7 @@
       row("Owner", nm ? esc(nm) : `<span class="dm">Withheld by law at the owner's request</span>`) +
       (ez ? row("Easement", `${cap(esc(ez[2] || "a conservation easement"))}${+ez[1] ? " on part of it" : ""}${ez[0] ? ", held by " + esc(ez[0]) : ""}` +
         `<div class="dm">The owner keeps the land: an easement doesn't open it to the public</div>`) : "") +
-      row("Source", `${esc(ds)} (${esc(pub)})${asof ? (/^read /.test(asof) ? ", " : ", as of ") + esc(asof) : ""}` +
+      row("Source", `${esc(ds)} (${esc(pub)})${asof ? (/^read /.test(asof) ? "; no day of the record given, " : ", as of ") + esc(asof) : "; no day of the record given"}` +
                     `<div class="dm">${terms ? `<a href="${esc(terms)}" target="_blank" rel="noopener">${esc(lic)} ↗</a>` : esc(lic)}</div>`) +
       record(q.y, lat, lon, "Record", "") +
       `</table><div class="dm">Parcel lines are approximate, not a survey</div></div>`;

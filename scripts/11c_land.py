@@ -265,7 +265,11 @@ pad["extra"] = ""
 _states = {STATES.get(str(c)) for c in cty.STATE} if len(cty) else set()
 EXTRA = landsrc.applicable(landsrc.sources(), _states)
 for xs in EXTRA:
-    xg = arcgis(xs["url"], ",".join(landsrc.fields_of(xs)), xs["name"], xs["where"] or "1=1")
+    try:
+        xg = arcgis(xs["url"], ",".join(landsrc.fields_of(xs)), xs["name"], xs["where"] or "1=1")
+    except Exception as ex:          # noqa: BLE001 (never read before, and its server is out: the map keeps its other land, as with accessareas.py's)
+        netfetch.note(f"land source unavailable: {xs['name']} ({netfetch.reason(ex)})")
+        continue
     if not len(xg):
         netfetch.note(f"{xs['name']} ({xs['publisher']}): no holdings read on this map")
         continue
