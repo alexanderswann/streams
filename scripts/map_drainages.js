@@ -347,7 +347,7 @@ function initDrainageMap(map, ctrl) {
                  5: "high comfort"};
   const roadGroups = {}, roadLayers = {}, roadOverlays = [];
   const rw = () => Math.max(1.2, Math.min(4, 1.2 + (map.getZoom() - 10) * 0.55));
-  const rtip = p => `<b>${esc(p.n || "Unnamed road")}</b><div class="dw">${p.pv && p.c === "bike" ? "Closed to cars, private" : ROAD[p.c][0]}</div>` +
+  const rtip = p => `<b>${esc(p.n || "Unnamed road")}</b><div class="dw">${p.pv && p.c === "bike" ? (p.pv === 2 ? "Closed to cars, no bikes by its keeper's list" : "Closed to cars, private") : ROAD[p.c][0]}</div>` +
     [p.fs ? `USFS road ${esc(p.fs)}${p.lv ? ` · maintenance level ${p.lv} (${LEVEL[p.lv] || ""}${p.lx || ""})` : ""}` : "",
      p.sf ? "Surface: " + esc(p.sf) : "", p.tt ? `Track grade ${esc(String(p.tt).replace("grade", ""))} of 5` : "",
      p.sm ? "Smoothness: " + esc(String(p.sm).replace(/_/g, " ")) : "",

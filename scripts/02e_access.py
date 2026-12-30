@@ -243,6 +243,7 @@ july = [roadrules.open_on(d, q) is False for d, q in zip(rd.open_dates, rd["acce
 rd["why"] = np.where(rd.car.ne("no"), None, np.where(rd.fire_closed | rd.fire_cars, "fire closure", np.where(rd.fs_closed & ~rd.mv_car & ~rd.mv_hc, "closed to the public by the Forest Service",
                      np.where(july, "not open to cars in mid-July", np.where(rd.li_car.eq("no"), rd.li_why, "closed to cars in OpenStreetMap")))))
 rd["whose"], rd["list"] = rd.li_whose, rd.li_list
+rd["bike_no"] = rd.li_who.where(rd.li_bike.eq(False) & rd.car.eq("no"), None)          # who says no bikes on a road closed to cars (one open to cars is open to a bike)
 # ... said on the road's card where a list closes it, calls it private or calls it rough
 rd["list_note"] = rd.li_why.where(rd.li_why.notna() & (rd.li_car.eq("no") & rd.car.eq("no") | rd.li_whose.isin(["private", "open land"]) | rd.li_cls.notna() | rd.open_dates.eq(said.dates)), None)
 f_ = rd[rd.fs_id.notna() | rd.car.eq("no") | rd.say.notna() | rd.whose.notna() | rd.cls.isin(["high_clearance", "4wd", "closed"])].assign(
@@ -270,7 +271,7 @@ rd = rd[keep].copy()
 rd["name"] = rd["name"].fillna(rd.fs_id.map(lambda v: f"USFS road {v}" if isinstance(v, str) else None))
 rd = rd.rename(columns={"access:conditional": "access_conditional"})
 cols = ["osm_id", "name", "ref", "highway", "cls", "surface", "tracktype", "smoothness", "fs_id", "fs_level", "seasonal",
-        "access_conditional", "mvum", "open_dates", "closed_why", "source", "car", "fs_paved", "list_note", "whose", "geometry"]
+        "access_conditional", "mvum", "open_dates", "closed_why", "source", "car", "fs_paved", "list_note", "whose", "bike_no", "geometry"]
 rd[[c for c in cols if c in rd]].to_crs(4326).to_file(f"{SHARED}/access_roads.tmp.gpkg")
 os.replace(f"{SHARED}/access_roads.tmp.gpkg", f"{SHARED}/access_roads.gpkg")    # 08_hike.py may be reading it
 km = rd.length / 1000

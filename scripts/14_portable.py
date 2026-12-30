@@ -289,7 +289,7 @@ async function loadExtra(a) {
   await new Promise(r => setTimeout(r, 30));
   const d = await unpack("extra-" + a.key);
   const roads = L.geoJSON(d.roads, {filter: f => f.properties.c !== "paved", style: f => ({color: ROAD[f.properties.c] || "#a68a64", weight: 2.2, opacity: .9}),
-    onEachFeature: (f, l) => { const p = f.properties; l.bindPopup(`<div class="pp"><b>${esc(p.n || "Unnamed road")}</b><br>${esc(p.pv && p.c === "bike" ? "closed to cars, private" : ROADNAME[p.c] || p.c)}` +
+    onEachFeature: (f, l) => { const p = f.properties; l.bindPopup(`<div class="pp"><b>${esc(p.n || "Unnamed road")}</b><br>${esc(p.pv && p.c === "bike" ? (p.pv === 2 ? "closed to cars, no bikes by its keeper's list" : "closed to cars, private") : ROADNAME[p.c] || p.c)}` +
       (p.sf ? ` · ${esc(p.sf)}` : "") + (p.fs ? `<br>USFS road ${esc(p.fs)}` : "") + (p.cw ? `<br><span class="warn">${esc(p.cw)}</span>` : "") + "</div>"); }});
   const trails = L.geoJSON(d.trails, {style: f => ({color: BIKE[f.properties.b] || "#8c6d46", weight: f.properties.k === "fire road" ? 2 : 1.6, opacity: .9,
       dashArray: f.properties.k === "fire road" ? "9 5" : "4 4"}),

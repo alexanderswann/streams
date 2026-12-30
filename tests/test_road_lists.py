@@ -63,7 +63,12 @@ src = lambda f: open(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".
 wrote = set(re.findall(r'"(\w+)"', re.search(r'\ncols = \[(.*?)\]', src("02e_access.py"), re.S)[1]))
 block = src("06_map.py"); block = block[block.index("getc = lambda c: ar[c] if c in ar"):block.index('print("access roads:")')]
 read = set(re.findall(r'getc\("(\w+)"\)', block)) | set(re.findall(r'"(\w+)" in ar\b', src("08_hike.py")))
-assert {"whose", "list_note"} <= read and read <= wrote, read - wrote
+assert {"whose", "list_note", "bike_no"} <= read and read <= wrote, read - wrote
+# whose records a road is from that OpenStreetMap lacks: the Game Commission's is no Forest Service road (2026-12-30)
+h_ = src("08_hike.py"); ns = {}
+exec(re.search(r'^DOUBT = ".*?$', h_, re.M)[0] + "\n" + re.search(r"^def only_theirs.*?(?=\n\n\n)", h_, re.S | re.M)[0], ns)
+assert ns["only_theirs"]("USFS records only") == "a Forest Service road missing from OpenStreetMap, maybe overgrown or gated"
+assert ns["only_theirs"]("the Pennsylvania Game Commission records only") == "a road of the Pennsylvania Game Commission missing from OpenStreetMap, maybe overgrown or gated"
 # private on a list, on a government's land that is open to all: not a private road to a visitor, its closing stands, and a road that only crosses such land stays private
 import shapely as _sh
 _said = pd.DataFrame(dict(car=[None, "no", None, None, "yes"], whose=["private", "private", "private", "private", "public"],

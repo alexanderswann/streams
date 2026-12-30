@@ -83,7 +83,13 @@ LONG_NO = "a hiking trail closed to bikes (the Appalachian, Long or Pacific Cres
 OWN_NO = "no bikes there by the land's own rule, unless posted"
 OSM_NO = "closed or private in OpenStreetMap"
 LIST_NO = "private on the state's road map"      # (a timber company's or a farm's track: its ride counts, as every fire road's does, and is flagged)
-DOUBT = {"a Forest Service road missing from OpenStreetMap, maybe overgrown or gated"}
+LIST_BIKE_NO = "no bikes on {}'s road map"       # (the Pennsylvania Game Commission's: 3,826 of its 4,181 records say so; the ride counts and is flagged)
+DOUBT = "missing from OpenStreetMap, maybe overgrown or gated"       # a warning that ends so is a doubt, not a rule
+
+
+def only_theirs(source):
+    """The warning on a road OpenStreetMap lacks, by whose records it is from (02e_access.py's column source)."""
+    return f"a Forest Service road {DOUBT}" if source.startswith("USFS") else f"a road of {source.replace(' records only', '')} {DOUBT}"
 
 
 def forbidden(d):
@@ -330,7 +336,8 @@ CHECK = {"wilderness, no bikes by law": burn(bl.geometry[in_wild & bl.kind.eq("r
          "fire closure": burn(pd.concat([fire.geometry[fire_closure], ar.geometry[ar.cls.eq("closed").values]])),
          **({LIST_NO: burn(ar.geometry[ar.whose.eq("private").values])} if "whose" in ar else {}),
          OSM_NO: burn(pd.concat([fire.geometry[osm_closed], _paths.geometry[_paths.bike_why.eq("closed").values]])),
-         "a Forest Service road missing from OpenStreetMap, maybe overgrown or gated": burn(us.geometry)}
+         **({LIST_BIKE_NO.format(w): burn(ar.geometry[ar.bike_no.eq(w).values]) for w in sorted(ar.bike_no.dropna().unique())} if "bike_no" in ar else {}),
+         **{only_theirs(s): burn(us.geometry[us.source.eq(s).values]) for s in sorted(us.source.unique())}}
 CHECK = {k: v & bike for k, v in CHECK.items()}
 CHECK = {k: v for k, v in CHECK.items() if v.any()} or {"posted no bikes": np.zeros(shape, bool)}       # (a reason with no cell here costs no memory)
 print(f"{LABEL}: bikeable cells {int(bike.sum()):,} ({int(bike.sum() - (surf_factor < 0.6)[bike].sum()):,} on roads), "
@@ -570,7 +577,7 @@ def table(gdf, key, cells=None):
         fin = np.isfinite(mins)
         if cells is not None:
             cells.append(int(i) if fin else -1)
-        why = [lab for j, lab in enumerate(LABELS) if fin and dsum[j, d] >= (CHECK_MIN if lab in DOUBT else FORBID_MIN)]
+        why = [lab for j, lab in enumerate(LABELS) if fin and dsum[j, d] >= (CHECK_MIN if lab.endswith(DOUBT) else FORBID_MIN)]
         rows.append(dict({key: k}, approach_min=round(float(mins), 0) if fin else None,
                          bike_min=round(float(bsum[d]), 0) if fin else None,
                          # the bike leg can round a hair above the whole approach: never "hike -0 min" (153 lines)
