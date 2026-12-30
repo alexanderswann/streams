@@ -40,7 +40,7 @@ window.troutKinds = (function () {
   const whose = x => (WHOSE.find(w => w[0].test(x || "")) || [0, x && !/^the state/.test(x) ? x : "the state"])[1], up = t => t[0].toUpperCase() + t.slice(1);
   function said(e, k) {
     const m = /^([a-z]+?)(\d{4})?(?::(.*))?$/.exec(e) || [], [, c, y, x] = m, it = NAME[k].toLowerCase(), who = whose(x);
-    return {s: `A survey in ${y} found ${x ? x + " of them" : "them"}.`, z: `A survey in ${y} found none.`, p: `Seen by an angler in ${y}; a photo can't tell wild from stocked.`,
+    return {s: `A survey in ${y} found ${x ? (+x).toLocaleString("en-US") + " of them" : "them"}.`, z: `A survey in ${y} found none.`, p: `Seen by an angler in ${y}; a photo can't tell wild from stocked.`,
       c: `Caught by an angler in ${y}.`, d: `Their DNA was in the water in ${y}.`, f: `The state stocked some, last in ${y}.`,
       lw: `On ${who}'s list of wild ${it} streams.`, ln: `Native ${it} water, says ${who}.`, lt: up(`${who} names them among this water's fish.`), lk: up(`${who} expects them in this area; no list of this creek's own.`),
       j: "Found by the state's trout samples of 2001 to 2012.", i: "The state's trout samples of 2001 to 2012 found other trout here, but none of these.",
@@ -105,7 +105,10 @@ window.troutKinds = (function () {
   // t: a stretch's kinds in short (troutkinds.short): "bvn12 nPw s-s20"; k: the score chosen. of: which kinds that score is about
   const about_ = {n: r => "bcd".includes(r.k), g: r => "nr".includes(r.k), s: r => r.k === "s"};
   const short = t => (t || "").split(" ").filter(Boolean).map(q => ({k: q[0], w: q[1] === "P" ? "p" : q[1], o: q[2], s: (+q.slice(3) || 0) / 2, ev: q[1] === "P" ? ["P"] : [], x: ""}));
-  const line = (t, k) => brief(short(t), k === "n" ? "bcd" : k === "g" ? "nr" : "");
+  function line(t, k) {
+    const b = brief(short(t), k === "n" ? "bcd" : k === "g" ? "nr" : ""), m = k === "s" && /^(.*); stocked too$/.exec(b);
+    return m ? `Stocked; ${m[1][0].toLowerCase() + m[1].slice(1)} too` : b;                 // (Stocked asked for: that first)
+  }
   // the size a creek sorts by: the biggest of its kinds asked for that are likely there, or on record
   const inches = (t, k) => Math.max(0, ...short(t).filter(r => (!about_[k] || about_[k](r)) && (r.w === "v" || r.w === "l" || r.k === "s" && k === "s" || r.ev.length)).map(r => r.s)) || null;
   // whether a stretch belongs in the list for the score chosen: one of its kinds is possible there at least
