@@ -31,6 +31,7 @@ LISTS = {
            ("ID-bc085a88.gpkg", "Hydrort_", "name", None),
            ("ID-eb8adac9.gpkg", "L14_", "STREAM", None)],                      # 2020 305(b) streams
     "ct": [("CT-768718bc.gpkg", "Hydrography_Line", "STREAM", None)],
+    "ca": [("CA-62d14462.gpkg", "Hydro_ln", "NAME", None)],
 }
 NEAR_M, SIMPLE_M, METRES = 60.0, 4.0, 5070
 

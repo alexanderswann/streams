@@ -29,6 +29,7 @@ SETS = {
     "or": (("OR", "WA"), [("Pacific Northwest framework", 30.0), ("Washington's fish program", 30.0), ("Oregon's Private Forest Accord", 30.0)]),
     "wy": (("WY", "ID"), [("Teton Conservation District", 30.0), ("StreamNet", 30.0), ("Idaho's water quality report", 30.0)]),
     "ct": (("CT",), [("Connecticut's hydrography", 30.0)]),
+    "ca": (("CA",), [("CAL FIRE's timber harvest hydrology", 30.0)]),
 }
 STREAM = {"creek", "branch", "river", "fork", "prong", "brook", "run", "stream", "lick", "kill", "draft", "wash", "slough"}
 VALLEY = {"hollow", "canyon", "gulch", "ravine", "cove", "draw", "coulee"}
