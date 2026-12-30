@@ -106,6 +106,8 @@ def _status(st, src, k):
         return dict(permit="A Sno-Park permit is needed November to April")
     if s in ("closed", "closed indefinitely", "permanently closed"):
         return dict(k="in", t=accesswords.FS_CLOSED if src.startswith("USFS") else "Closed." if s == "closed" else s.capitalize() + ".")
+    if s.startswith("closed for "):          # (accesstable.py's decoded states: "closed for the season", "closed for now")
+        return dict(k="in", t=s.capitalize() + ".")
     if s.startswith("temporarily closed"):
         return dict(k="in", t="Closed for now.")
     if s == "not cleared":
@@ -374,6 +376,18 @@ def clean(pk, said, crs, folder=None, rules=None):
     print(f"places: {len(pk)} marks, {int((k == 'in').sum())} closed, {int((k == 'ask').sum())} not for everyone, {int((k == 'care').sum())} with a warning, {sum('season' in x for x in w)} with a season, "
           f"{sum(x.get('fee') not in (None, 'no') for x in w)} with a fee, {sum('permit' in x for x in w)} with a permit; {sum(o is not None and l == 'private' and x.get('k') != 'in' for o, l, x in zip(pk.own_line, land, w))} official ones on private land say whose they are")
     return pk
+
+
+def closed(pk, said, crs, rules=None):
+    """Which of 02e_access.py's points nobody may use today, for the route starts (08_hike.py): [bool]. Not the ones closed for a season alone:
+    the times are a summer's, and a winter's closure cuts no road there either (07_road_closures.py)."""
+    if not len(pk):
+        return np.zeros(0, bool)
+    g = gpd.GeoDataFrame(pk[["name", "source", "kind"]].reset_index(drop=True), geometry=pk.geometry.to_crs(crs).values, crs=crs)
+    w = join(g, said, crs, rules)
+    st = pk["status"] if "status" in pk else [None] * len(pk)
+    w = [x if x.get("k") else _status(s, str(r), k) for x, s, r, k in zip(w, st, pk.source, pk.kind)]
+    return np.array([x.get("k") in NO_WAY and not re.search(r"(?i)\bseason|water levels?\b", x.get("t") or "") for x in w], bool)
 
 
 def rule(w):

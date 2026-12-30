@@ -170,6 +170,13 @@ if os.path.exists(f"{SHARED}/parking_trailheads.gpkg"):
     _pk = gpd.read_file(f"{SHARED}/parking_trailheads.gpkg").to_crs(CRS)
     if "atype" in _pk:
         acc_pts = _pk[_pk.kind.eq("access") & _pk.parking.fillna(False).astype(bool)].cx[XMIN:XMAX, YMIN:YMAX]
+        # not the closed ones, by the agencies' own words (accesswords.py): nobody can park there, whatever the season
+        import accesssites, accesswords
+        _said = f"{SHARED}/access_words.json"
+        _shut = accesssites.closed(acc_pts, json.load(open(_said, encoding="utf-8")) if os.path.exists(_said) else None, CRS, accesswords.table())
+        if _shut.any():
+            print(f"{LABEL}: {int(_shut.sum())} official access sites are closed and start no route: " + ", ".join(str(n) for n in acc_pts.name[_shut])[:400])
+            acc_pts = acc_pts[~_shut]
         if len(acc_pts):
             _near = shapely.STRtree(open_roads.geometry.values).query(acc_pts.geometry.values, predicate="dwithin",
                                                                        distance=ACCESS_ROAD_M)[0]

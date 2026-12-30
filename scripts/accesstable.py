@@ -48,9 +48,9 @@ def _first(*vals):
 
 
 def _closed(v):
-    """The source's own status word when it says closed or seasonal."""
+    """The source's own status word when it says closed or seasonal ("No Closure" says neither: five of Washington's sites read as closed)."""
     v = _s(v)
-    return v.lower() if v and CLOSED.search(v) else None
+    return v.lower() if v and CLOSED.search(v) and not re.match(r"(?i)(?:no|not|none|never)\b(?! open)", v) else None
 
 
 def S(key, state, url, kind, name, fields="*", where="1=1", atype=None, parking=None, water=None, link=None,
@@ -120,8 +120,16 @@ def _va_wma(r):
 
 
 def _wa_dnr(r):
-    t = _s(r.get("SITE_TYPE")) or ""
-    return "trailhead" if t == "Trailhead" else "parking" if t == "Day Use Area" else None
+    t = _s(r.get("SITE_TYPE")) or ""          # (the layer answers with the codes of its domain, not its words: none of its sites was kept, 2026-12-30)
+    if _s(r.get("SITE_STATUS")) in ("P", "Planned"):
+        return None
+    return "trailhead" if t in ("TH", "Trailhead") else "parking" if t in ("DUA", "Day Use Area") else None
+
+
+WA_DNR = {"CT": "closed for now", "CP": "closed for good"}
+ODF_KIND = {"6": "trailhead", "5": "parking", "2": "parking"}          # its domain: 1 campground, 2 OHV staging, 3 OHV camp, 4 dispersed, 5 day use, 6 trailhead, 7 boat ramp, 8 shooting, 9 equestrian
+ODF_NAME = {"6": "State forest trailhead", "5": "State forest day-use area", "2": "State forest OHV staging area"}
+ODF_STATUS = {"1": "closed for the season", "2": "closed for forest work"}
 
 
 def _wdfw_atype(r):
@@ -257,10 +265,8 @@ SOURCES = [
     S("Oregon Metro", "OR", "https://services2.arcgis.com/McQ0OlIABe29rJJy/arcgis/rest/services/DestinationAccessPoints/FeatureServer/0",
       "parking", lambda r: _first(r.get("ACCESS_POINT_NAME"), r.get("SITENAME")), fields="ACCESS_POINT_NAME,SITENAME"),
     S("ODF", "OR", "https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/Recreation_Inventory_Public_View/FeatureServer/2",
-      lambda r: "trailhead" if re.search(r"(?i)trailhead", _s(r.get("facilitytype")) or "") else
-      "parking" if re.search(r"(?i)day use|staging", _s(r.get("facilitytype")) or "") else None,
-      lambda r: _first(r.get("facilitytype")), fields="facilitytype,facilitystatus,season,websitedocumentlink",
-      status=lambda r: _closed(r.get("facilitystatus")), link=lambda r: _s(r.get("websitedocumentlink"))),
+      lambda r: ODF_KIND.get(str(r.get("facilitytype"))), lambda r: ODF_NAME.get(str(r.get("facilitytype"))), fields="facilitytype,facilitystatus,season,websitedocumentlink",
+      status=lambda r: ODF_STATUS.get(str(r.get("facilitystatus"))), link=lambda r: _s(r.get("websitedocumentlink"))),
     S("Oregon Parks", "OR", "https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/OPRD_Rec_Features_View_Hosted_view/FeatureServer/2",
       _oprd_kind, lambda r: _first(r.get("LABEL"), r.get("NAME")),
       fields="NAME,LABEL,SITE_TYPE,STATUS,STATUS_CHG_REASON,OPERATING_DATES,WEB_URL,PUBLIC_DISPLAY", where="PUBLIC_DISPLAY='YES'",
@@ -320,9 +326,8 @@ SOURCES = [
     S("Virginia DWR", "VA", "https://services.dwr.virginia.gov/arcgis/rest/services/HUB_Layers/DWR_Fishing_Piers/FeatureServer/0",
       "access", lambda r: _first(r.get("Facility_N")), fields="Facility_N,Body_of_Wa", atype="fishing pier",
       water=lambda r: _t(r.get("Body_of_Wa"))),
-    S("Virginia DWR", "VA", "https://services.dwr.virginia.gov/arcgis/rest/services/Projects/ShenandoahWatershedRiverAccess/FeatureServer/0",
-      "access", lambda r: _first(r.get("Location")), fields="Location,Waterbody,Category", atype="walk-in access",
-      water=lambda r: _t(r.get("Waterbody"))),
+    # (Virginia DWR's ShenandoahWatershedRiverAccess layer is no list of access sites but a plan: the places on the Shenandoah's rivers where one
+    # could be bought or built, on private land. Its 24 points stood on the map as walk-in access until 2026-12-30)
     S("Virginia State Parks", "VA", "https://services1.arcgis.com/PxUNqSbaWFvFgHnJ/arcgis/rest/services/StatePark_FacilitiesPOI/FeatureServer/12",
       lambda r: "trailhead" if re.search(r"(?i)trailhead", _s(r.get("Use_Type")) or "") else
       "access" if re.search(r"(?i)launch|ramp|pier|fishing", _s(r.get("Use_Type")) or "") else
@@ -346,7 +351,7 @@ SOURCES = [
     # ---- Washington ----
     S("WA DNR", "WA", "https://gis.dnr.wa.gov/site2/rest/services/Recreation/DNR_Recreation_Sites/MapServer/0",
       _wa_dnr, lambda r: _first(r.get("NAME")), fields="NAME,SITE_TYPE,SITE_STATUS,WEBSITE",
-      status=lambda r: _closed(r.get("SITE_STATUS")), link=lambda r: _s(r.get("WEBSITE"))),
+      status=lambda r: WA_DNR.get(_s(r.get("SITE_STATUS"))) or _closed(r.get("SITE_STATUS")), link=lambda r: _s(r.get("WEBSITE"))),
     S("WA Ecology", "WA", "https://gis.ecology.wa.gov/serverext/rest/services/GIS/Lakes/MapServer/2",
       "access", lambda r: _first(r.get("SITE_NAME")), fields="SITE_NAME,MANAGER", atype="boat ramp"),
     S("WA State Parks", "WA", "https://services5.arcgis.com/4LKAHwqnBooVDUlX/arcgis/rest/services/SnoParks_(Public)/FeatureServer/0",
