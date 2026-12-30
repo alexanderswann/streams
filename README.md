@@ -1000,7 +1000,8 @@ loses score only where the harm is near-certain; when unsure, a possible trout s
   of the trout on most creeks so listed; a creek's own lists go before a patch's (`brookpatches.brook_lists`, which has the
   numbers). No list does on a stream of 50 sq mi or more. A survey does where it found wild brook trout, half or more of the
   trout where it counted them, and no later survey found none: in the last 10 years on any stream, earlier only under 50 sq
-  mi. The card still says every list that names brook trout there. Stocking lists, iNaturalist sightings (they
+  mi; there a record that gives no share of the trout (names several, or is a table of brook trout alone) doesn't count.
+  The card still says every list that names brook trout there. Stocking lists, iNaturalist sightings (they
   can't tell wild fish from stocked), New York's Wild-Quality class and Connecticut's Wild Trout Management Areas
   (they name no species) don't count.
 - **thermal:** 50% water temperature, 35% summer shade, 15% north-facing mountainside. Water temperature is the

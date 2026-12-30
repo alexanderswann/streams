@@ -64,6 +64,8 @@ assert t.trout_ev["b"] == "PFBC survey, none found 2020 at 1200: no trout found"
 listed, half, few = ("PFBC survey 2020: " + x for x in ("brook trout, brown trout, cutthroat trout", "brook trout (12), brown trout (3)", "brook trout"))
 for km2, want_ in ((5, (1, 1, 1)), (900, (0, 1, 1))):
     got = [attrs(s.assign(area_km2=km2), rec(900, 2020, brook=True, label=x)) for x in (listed, half, few)]
+    alone = attrs(s.assign(area_km2=km2), rec(900, 2020, brook=True, kind=T.BKT_KIND, label="VA Dept. Wildlife Resources brook trout sample 2020: brook trout (31)"))
+    assert pd.notna(alone.brook_found["a"]) == (km2 < 100) and alone.trout_found["a"] == 2020       # a table of brook trout alone: trout there, no share of them
     assert tuple(int(pd.notna(g.brook_found["a"])) for g in got) == want_ and all("brook trout" in g.trout_ev["a"] and "brook" in g.spp_found["a"] for g in got)
 # DNA beside a survey of fish that found none, that year or later: both on the card, neither in the score; an older survey answers nothing
 dna = dict(kind=T.DOC_DNA, label="DNA test for rainbow trout: found, 2018 (DWR)")

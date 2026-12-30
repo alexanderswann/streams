@@ -1234,11 +1234,13 @@ def trout_attrs(s, ev_=None):
             ny = finds.alone(s, h, none[h.index], [(all_, ev_), *([(record_hits(s, near), near)] if len(near) else [])], () if fed_ is None else fed_.sid)
         out["none_alone"] = out.sid.map(ny)
         out["none_state"] = out.sid.map(state_of(s[s.sid.isin(ny)]))
-    # (on a river, only where the survey counted them, or found no other trout: "brook trout, brown trout, cutthroat trout" is what lives in
-    # the Snake River, not half of it)
+    # (on a river, only where the survey counted the trout, or found no other: "brook trout, brown trout, cutthroat trout" is what lives in
+    # the Snake River, not half of it; nor USGS's compilation, a table of brook trout alone: it had 31 of the Jackson River, 812 sq mi, where
+    # every survey of all the trout, 2008 to 2025, names rainbow and brown)
     if h.brook.any():
-        mixed_ = h.brook & h.label.map(lambda x_: troutdata.brook_share(x_) is None and brookpatches.names_trout(x_)[2]).astype(bool)
-        h.loc[mixed_ & h.sid.map(pd.Series(stream_size(s).to_numpy(), index=s.sid.to_numpy())).ge(BROOK_RIVER_KM2), "brook"] = False
+        river_ = h.sid.map(pd.Series(stream_size(s).to_numpy(), index=s.sid.to_numpy())).ge(BROOK_RIVER_KM2)
+        no_share_ = h.kind.eq(troutdata.BKT_KIND) | h.label.map(lambda x_: troutdata.brook_share(x_) is None and brookpatches.names_trout(x_)[2]).astype(bool)
+        h.loc[h.brook & river_ & no_share_, "brook"] = False
     out["brook_found"] = out.sid.map(h[h.brook].groupby("sid").year.max())
     # the latest year a survey (an agency's sampling, not a stocking list or an iNaturalist sighting) found trout: what
     # scoring.py's warm-water gate takes as proof of trout in water its temperature estimate reads warm (2026-11-25)
