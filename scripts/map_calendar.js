@@ -454,9 +454,13 @@
                   p.ss != null ? "dough bait for stocked trout" : ""].filter(Boolean).join(", ");
     return {hatch, flies, str, short, spin, bait, near: nb};
   }
+  // n: all the samples nearby() reads (S.km, water of about the reach's size), km: the nearest's distance. (Until 2026-12-29 the
+  // line said "found in 51 insect samples within 2 mi": two of the 51 were that near)
+  const miles = km => Math.max(1, Math.round(km / 1.609344));
+  const sampleWords = b => `✓ found in insect samples nearby (${b.n === 1 ? `one, ${miles(b.km)} mi away` : `${b.n} within ${miles(tab().fly.smp.km)} mi, the nearest ${miles(b.km)} mi away`})`;
   const flyLines = k => !k ? "" : `<div class="calfk">` +
     (k.hatch.length ? `<div><span class="calt">Hatching</span> ${esc(k.hatch.slice(0, 3).map(x => `${x.name} ${x.sz}${x.b === "s" ? " ✓" : ""}`).join(", "))}</div>` : "") +
-    (k.hatch.slice(0, 3).some(x => x.b === "s") ? `<div class="cdm">✓ found in ${k.near.n} insect sample${k.near.n > 1 ? "s" : ""} within ${Math.max(1, Math.round(k.near.km / 1.609344))} mi</div>` : "") +
+    (k.hatch.slice(0, 3).some(x => x.b === "s") ? `<div class="cdm">${sampleWords(k.near)}</div>` : "") +
     `<div><span class="calt">Flies</span> ${esc(k.flies.concat(k.str ? [k.str[0]] : []).join(", "))}</div>` +
     `<div><span class="calt">Spin</span> ${esc(k.spin)}</div>` +
     `<div><span class="calt">Bait, where allowed</span> ${esc(k.bait)}</div></div>`;
