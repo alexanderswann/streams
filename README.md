@@ -212,7 +212,7 @@ swimming: the popups' NHD flow class and the drop / plunge-pool and waterfall la
 | The Smokies | North Carolina WRC's mountain trout waters by class (Hatchery Supported and Delayed Harvest, which it stocks, catch-and-release, named Wild Trout Waters; not the game lands' blanket "Wild Trout Waters unless otherwise noted", which covers every creek there); Tennessee WRA's stocking sites, electrofishing samples (1996-2022) and brook trout genetics collections |
 | The Smokies (park and tribe) | the national park's own trout distribution map (its "No Fish" code marks unsampled streams and is not used; segments it marks internal are left out) and the Cherokee tribal fishing zones (the Raven Fork trophy section and the Enterprise Waters) |
 | The Adirondacks | New York DEC's categorized trout stream reaches (Wild-Quality, Stocked, Stocked-Extended, with the species and number stocked), the streams classed trout (T) or trout spawning (TS) in the state's water quality standards, and public fishing access along trout streams (DEC's fishing rights easements). DEC publishes no survey layer, and its pond stocking list has towns, not coordinates |
-| All but LA and Jackson | Trout Unlimited's brook trout patches, from New York and Connecticut to Georgia (a patch of brown and rainbow trout only is not called a brook trout patch) |
+| All but LA and Jackson | The Eastern Brook Trout Joint Venture's brook trout patches, from New York and Connecticut to Georgia: its 2024 edition (`scoring.BROOK_PATCHES`, the user's choice of 2026-12-30), Trout Unlimited's older copy where that can't be read (a patch of brown and rainbow trout only is not called a brook trout patch) |
 | All but LA | iNaturalist (rainbow, brown, brook and cutthroat trout). A no-trout sample counts for the same creek within 1.5 km only, and only Connecticut's and Tennessee's electrofishing samples make one |
 
 Each source marks its records of wild brook trout (`wild_brook`: a survey that found them, a water it lists for them),
@@ -1079,7 +1079,7 @@ loses score only where the harm is near-certain; when unsure, a possible trout s
   "Complete" is the source's own word (`barriers.SAID`: every word of every inventory and what we make of it, 2026-12-29).
   Washington's natural barriers don't say how far they stop fish, so they don't count: the national inventory calls
   Shipherd Falls on the Wind River no barrier and Moulton Falls a partial one. A ×0.5 above such a waterfall with no trout on
-  record up there is written and off (`scoring.BARRIER_EMPTY_ON`): of the 42 creeks above one with a first every-fish
+  record up there is written and off, by the user's choice of 2026-12-30 (`scoring.BARRIER_EMPTY_ON`): of the 42 creeks above one with a first every-fish
   survey (2026-12-29, all in the West) 41 had trout, as many as like creeks with no fall below. Were it on, it and "none
   found" would never both mark a reach down: the lower of the two counts (`scoring.one_lowering`).
 - **acid:** ×0.2 on water measured under pH 5.0 (`chemistry.py`), never where trout are recorded. A state's trout water
