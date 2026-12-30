@@ -6,13 +6,14 @@ A rule is a row {t, s, u, d, k}: the sentence, whose word it is, its address, th
   in     nobody may go in: private and posted, or closed. No directions, no walking time
   ask    private or closed as far as the source knows ("probably private", "reported closed"): the way in stays, not a word of swimming
   swim   one may go there, not swim
+  gone   the falls are under a reservoir's water, or no longer there (fallnotes.py gone, flat): no swimming word either
   care   a warning beside whatever else the card says (visitors drowned here; part of the land is private; closed at times)
   open   (the table only) looked at, and nothing forbids it: no line, whatever the note's words seem to say
 
 Where they come from, for every map alike:
   the table     data/falls_rules*.csv: an agency's own page, and the fields of guides that have one for it (ncwaterfalls.com "no
                 trespassing", New England Waterfalls "swimming" and "private property", Tennessee Landforms "access"), a row a place, by
-                its point. A place closed for a time has `since` and `ask_days`: audit/scripts/falls_rules.py lists what is due to be
+                its point; `also` is a guide's field that is no rule (Portland State University's list: the swimming skill). A place closed for a time has `since` and `ask_days`: audit/scripts/falls_rules.py lists what is due to be
                 asked again
   outlines      data/falls_rules_areas.geojson: a rule for all the water inside (a city that bans swimming in its creeks); and the closures
                 the map draws anyway: LA County's fire closure areas (02d_trails.py), trail and area closures of a park or forest
@@ -27,8 +28,8 @@ import geopandas as gpd, numpy as np, shapely
 import closedwaters
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
-RANK = ("in", "swim", "ask", "care")
-NO_SWIM, NO_WAY = {"in", "swim", "ask"}, {"in"}
+RANK = ("in", "swim", "gone", "ask", "care")
+NO_SWIM, NO_WAY = {"in", "swim", "gone", "ask"}, {"in"}
 NEAR_M, NAMED_M, OSM_M = 45, 800, 30          # a row's place: the fall within 150 ft of its point, or of its name within half a mile
 GA_PRIVATE = "f602c5"                          # (agencyfalls2.GA_PRIVATE: "Private Georgia Waterfalls")
 
@@ -242,6 +243,32 @@ def _name(n):
     return "".join(w for w in re.sub(r"[^a-z0-9 ]", "", re.sub(r"[-/]", " ", n.lower())).split() if w not in ("the", "falls", "fall", "waterfall", "of", "on", "at", "a")) if isinstance(n, str) else ""
 
 
+def _at(near, names, pts, tree, crs):
+    """(the fall's number, what stands there) for each place (lon, lat, name or None, what, how near in m): the falls that near, and those of its name within NAMED_M."""
+    if not len(pts) or not near:
+        return
+    g = gpd.GeoSeries(gpd.points_from_xy([x[0] for x in near], [x[1] for x in near]), crs=4326).to_crs(crs).values
+    for (_, _, nm, r, m), p in zip(near, g):
+        w = _name(nm)
+        for i in tree.query(p, predicate="dwithin", distance=NAMED_M if w else m):
+            if shapely.distance(pts[i], p) <= m or w and w == _name(names[i]):
+                yield i, r
+
+
+def also(names, pts, crs, rows):
+    """What a guide's field adds to each fall's card beside any rule (the table's `also`: "Swimming skill needed: moderate."), or None."""
+    pts = np.asarray(pts, dtype=object)
+    out = [None] * len(pts)
+    for i, t in _at([(r["lon"], r["lat"], r["name"], f"{r['also']} ({r['source']})", NEAR_M) for r in rows if r.get("also")], names, pts, shapely.STRtree(pts) if len(pts) else None, crs):
+        out[i] = out[i] or t
+    return out
+
+
+def stricter(a, b):
+    """The one of two rules that is said (either may be None); of two alike, the first."""
+    return min((r for r in (a, b) if r), key=lambda r: RANK.index(r["k"]), default=None)
+
+
 def for_falls(names, notes, srcs, urls, pts, crs, rows=(), marks=(), areas=(), lists=(), public=()):
     """The rule of each fall (a row, or None). pts: their points in crs, in metres; rows: table(); marks: saved_marks(); areas: outlines();
     lists: curated(); public: open_land()."""
@@ -249,14 +276,9 @@ def for_falls(names, notes, srcs, urls, pts, crs, rows=(), marks=(), areas=(), l
     pts = np.asarray(pts, dtype=object)
     found = [[] for _ in range(n)]
     tree = shapely.STRtree(pts) if n else None
-    near = [(r["lon"], r["lat"], r["name"], row(r["kind"], r["words"], r["source"], r["url"], r["read"]), NEAR_M) for r in rows] + list(marks)
-    if n and near:
-        g = gpd.GeoSeries(gpd.points_from_xy([x[0] for x in near], [x[1] for x in near]), crs=4326).to_crs(crs).values
-        for (_, _, nm, r, m), p in zip(near, g):
-            w = _name(nm)
-            for i in tree.query(p, predicate="dwithin", distance=NAMED_M if w else m):
-                if shapely.distance(pts[i], p) <= m or w and w == _name(names[i]):
-                    found[i].append(r)
+    near = [(r["lon"], r["lat"], r["name"], row(r["kind"], r["words"], r["source"], r["url"], r["read"]), NEAR_M) for r in rows if r["kind"]] + list(marks)
+    for i, r in _at(near, names, pts, tree, crs):
+        found[i].append(r)
     for r, a in areas:
         if n:
             for i in tree.query(a, predicate="covers"):

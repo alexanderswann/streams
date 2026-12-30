@@ -19,7 +19,7 @@ copy offline). Which ones an area reads comes from the states it reaches into, s
             the licence named (credits.py).
   USFS      Forest Service Aquatic Organism Passage surveys (EDW): the natural features among them (waterfall,
             cascade, chute), with the surveyed height.
-A height the source measured goes into the note as "N ft high", which 06_map.py's listed_height() reads.
+A height the source measured goes into the note as "N ft high", which fallnotes.listed_height() reads for 06_map.py.
 """
 import json, re
 import numpy as np, pandas as pd, geopandas as gpd
@@ -97,6 +97,16 @@ def sarp_source(src):
     return re.sub(r"\s+", " ", t).strip(" ,;-") or "unknown"
 
 
+# surveys in SARP's list whose "drop" is the length of a stretch of cascades (why: fallnotes.py): never a fall's height
+LENGTHS = re.compile(r"USFS Helene Recovery", re.I)
+LONG_FT = 30           # from here on the figure is a length; a smaller one may be either (up to 20 ft its median is lidar's drop)
+
+
+def length_words(ft):
+    """A length survey's figure in plain words."""
+    return f"A stretch of cascades about {ft:,.0f} ft long" if ft >= LONG_FT else f"The survey's figure, {ft:.0f} ft, may be the drop or the length"
+
+
 def sarp_label(src):
     """A SARP source as the notes name it: short, without its dates or a citation's tail."""
     t = re.sub(r"\s*\(https?://.*?\)|,? *https?://\S+", "", src).strip()
@@ -146,7 +156,7 @@ def sarp(get, kind_from_name, skip_sources):
         creek = _s(r.stream_nam)
         h = _num(r.max_drop) or _num(r.total_drop)
         sev = _s(r.BarrierSeverity)
-        note = " ".join(filter(None, [_hi(h) + ("," if h else ""),
+        note = " ".join(filter(None, [length_words(h) if h and LENGTHS.search(src) else _hi(h) + ("," if h else ""),
                                       f"(National Aquatic Barrier Inventory, from {sarp_label(src)}" + (f"; on {creek}" if creek and creek.lower() not in nm.lower() else "")
                                       + (f"; barrier to fish: {sev.lower()}" if sev else "") + ")"]))
         surveyed = str(r.surveyed or "").lower() in ("yes", "1", "true") or "survey" in src.lower() or "helene" in src.lower()

@@ -164,7 +164,7 @@ def falls(D):
     for j, f in enumerate((D.get("falls") or {}).get("features", [])):
         p = f["properties"]
         name = (p.get("name") or "").strip()
-        if not name or not f.get("geometry"):
+        if not name or name.endswith(", unnamed") or not f.get("geometry"):          # (a survey's code stood there: fallnotes.py)
             continue
         x, y = f["geometry"]["coordinates"][:2]
         kind = (p.get("kind") or "waterfall")

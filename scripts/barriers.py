@@ -355,9 +355,11 @@ def read_all(bbox, states, shared):
             if _s(r.Source).lower().startswith(agencyfalls.SARP_WITHHELD):     # the park's internal barrier set
                 continue
             h = _num(r.max_drop) or _num(r.total_drop)
+            run = h if h and agencyfalls.LENGTHS.search(_s(r.Source)) else None          # (how long a stretch of cascades is, no height)
+            h = None if run else h
             rows.append(_row("SARP", kind_of(r.fall_type, "fall") if _s(r.fall_type) != "rapids" else "cascade",
                              said("SARP", r.BarrierSeverity), _s(r.name) or _s(r.gnis_name_), r.stream_nam, h, None,
-                             f"waterfall, from {agencyfalls.sarp_label(_s(r.Source))}", None, r.geometry,
+                             f"waterfall, from {agencyfalls.sarp_label(_s(r.Source))}" + (f"; {agencyfalls.length_words(run)[0].lower()}{agencyfalls.length_words(run)[1:]}" if run else ""), None, r.geometry,
                              f"sarpfall/{r.SARPUniqueId}"))
         n["sarp_falls"] = len(rows) - k0
 

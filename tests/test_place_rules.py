@@ -56,8 +56,11 @@ assert all(R.from_note(r["note"])[0] == "in" for r in csv.DictReader(open(f"{R.D
 
 # ---- the table: every row whole, its day real, its place's rule asked again ----
 T = R.table()
-assert len(T) > 100 and {r["file"] for r in T} == {"falls_rules.csv", "falls_rules_tnl.csv"}
+assert len(T) > 100 and {r["file"] for r in T} == {"falls_rules.csv", "falls_rules_psu.csv", "falls_rules_tnl.csv"}
+assert all(r["also"] and not r["words"] for r in T if not r["kind"])          # (a row without a rule is there for what its guide's field adds)
 for r in T:
+    if not r["kind"]:
+        continue
     assert r["kind"] in (*R.RANK, "open") and 20 < -r["lon"] - 40 < 130 and 24 < r["lat"] < 72, r
     assert r["name"] and r["words"][0].isupper() and r["words"][-1] == "." and r["source"] and re.match(r"https?://\S+$", r["url"]) and datetime.date.fromisoformat(r["read"]) and int(r["ask_days"]) > 0, r
     assert not re.search(r"\d ?(?:m|km)\b", r["words"]), r                                   # feet and miles only
