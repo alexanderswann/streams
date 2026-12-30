@@ -102,7 +102,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from shapely.geometry import box
 from shapely.ops import substring
-from config import REGIONS, CRS, EPSG, SHARED, NATIONAL, ROOT, has
+from config import REGIONS, CRS, EPSG, SHARED, SHARED_DERIVED, NATIONAL, ROOT, has
 import netfetch, fishspecies, troutspecies, nhdline, waternames, brookpatches
 from troutspecies import RECORDS_SINCE
 from geomatch import valid_polygons
@@ -6643,6 +6643,38 @@ def _names():
     return _NAMES
 
 
+_LAKE_NAMES = None
+
+
+def _lakes_of(fits, area, said=True):
+    """The lakes of a name inside an area: NHD's, else the map's own drawn lakes (05d_lakes.py) that only OpenStreetMap or an
+    agency names (Ashe Park Pond, Lake Dense, 2026-12-29). Only where NHD has no lake of the name there, so that no lake a
+    list has found already becomes one of two. fits(key) says whether a normalised name (_wname) is the one asked for. said: the
+    row says which county or town it means; one that doesn't is not put on a lake only OpenStreetMap names (Virginia's Swan
+    Lake with its bowfin is Richmond's, not the pond of that name in the hills), an agency's name being its state's own."""
+    global _LAKE_NAMES
+    if _LAKE_NAMES is None:
+        p, parts = f"{SHARED_DERIVED}/lakes.gpkg", []
+        lk = gpd.read_file(p).to_crs(CRS) if os.path.exists(p) else gpd.GeoDataFrame(geometry=[], crs=CRS)
+        for c in ("name", "agency_name"):
+            if c in lk:
+                n = lk[c].astype("string").str.strip()
+                n = n.where(~n.str.fullmatch(r"(?i)<?(null|none|n/a)>?|").fillna(True))      # (an agency's empty cell is no name)
+                osm = lk["name_src"].isin(["OpenStreetMap", "survey"]) if c == "name" and "name_src" in lk else False
+                parts.append(gpd.GeoDataFrame(dict(gnis_name=n, kind="lake", osm=osm, key=[_wname(x) if isinstance(x, str) else "" for x in n]), geometry=lk.geometry, crs=CRS))
+        t = pd.concat(parts, ignore_index=True) if parts else gpd.GeoDataFrame(dict(gnis_name=[], kind=[], osm=[], key=[]), geometry=[], crs=CRS)
+        t = t[t.key.ne("").to_numpy()].sort_values("osm", kind="stable")
+        _LAKE_NAMES = {k: v.drop_duplicates("geometry") for k, v in t.groupby("key")}
+    for of in (_names(), _LAKE_NAMES):
+        k = [v for n, v in of.items() if fits(n)]
+        k = pd.concat(k, ignore_index=True) if k else []
+        k = k[(k.kind.eq("lake") & k.intersects(area)).to_numpy()] if len(k) else []
+        k = k[~k.osm.to_numpy(bool)] if len(k) and "osm" in k and not said else k
+        if len(k):
+            return k
+    return []
+
+
 _CTY_GEOM = None
 _STATE_GEOM = {}
 
@@ -6754,6 +6786,7 @@ def _place_by_name(rows, known=None):
         k, want = _wname(w), _water_kind(w)
         states = [x for x in re.split(r"[/,; ]+", st) if x]
         areas = [a for a in (_county_area(x, cty) for x in states) if a is not None] if cty else []
+        said = bool(areas)
         if not areas:
             if len(of.get((st, k, want), ())) > 1:
                 why[key] = "no county said, and the source knows the name in several counties"
@@ -6770,6 +6803,8 @@ def _place_by_name(rows, known=None):
         g = g if g is None or not want else g[g.kind == want]
         if g is not None and len(g) and want == "line" and (its := _stream_kinds(w)):
             g = g[g.gnis_name.map(_stream_kinds).map(lambda x: not x or x == its)]
+        if k and want == "lake":
+            g = _lakes_of(k.__eq__, area, said)
         if not k or g is None or not len(g):
             why[key] = NO_WATER_HERE
             continue
@@ -6905,8 +6940,7 @@ def _catch_place(water, town, county, state):
         if area is None or not by_town and area.difference(_area_u).area > 0.02 * area.area:
             continue
         if lake:
-            g = _names().get(_wname(name))
-            g = g[(g.kind == "lake") & g.intersects(area)] if g is not None else []
+            g = _lakes_of(_wname(name).__eq__, area)
             if len(g) and shapely.union_all(g.buffer(PLACE_JOIN_M / 2).values).geom_type == "Polygon":
                 return g.geometry.iloc[0].representative_point(), by_town
         else:
@@ -7515,9 +7549,7 @@ def _settle(ev, wa, today=None):
             if told:
                 how, line = "shown", shapely.MultiPoint([p_.representative_point() for p_ in r_.geometry])
             elif x.lake:
-                k = [v for n_, v in _names().items() if sorted(n_.split()) == sorted(_wname(w_).split())]        # ("Vogel Lake" is Lake Vogel)
-                k = pd.concat(k) if k else []
-                k = k[(k.kind.eq("lake") & k.intersects(zone)).to_numpy()] if len(k) else []
+                k = _lakes_of(lambda n_: sorted(n_.split()) == sorted(_wname(w_).split()), zone)        # ("Vogel Lake" is Lake Vogel)
                 if own:
                     line, how = shapely.union_all(own), "own"
                 elif not len(k):
