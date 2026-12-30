@@ -1358,6 +1358,7 @@ if os.path.exists(osm_wp):
 _st, _valley = statestreams.read(s.geometry.values, CRS, AREA_STATES, s["name"].to_numpy(object), full_km2)
 _sf = pd.notna(_st)
 s["name"] = s["name"].where(~_sf, _st)
+s["name_by"] = np.where(_sf, "state", None)      # (the lists read such a name with care: statestreams.lands)
 s["valley"] = _valley
 if _sf.any() or pd.notna(_valley).any():
     _mi = lambda m: s.geometry[m].length.sum() / 1609.344

@@ -1728,7 +1728,7 @@ _km2 = s_show.area_full_km2.fillna(s_show.area_km2).astype(float).values
 # what the agencies' stored fish records say of each reach's creek near it (every species), so that a card says "no fish survey"
 # only where the map holds none
 _fish_ev = ctx("fish_evidence")
-s_show["near"] = measuredwords.surveyed(gpd.GeoDataFrame({"sid": s_show.sid.values, "name": s_show["name"].values}, geometry=_line_m, crs=EPSG),
+s_show["near"] = measuredwords.surveyed(gpd.GeoDataFrame({c_: s_show[c_].values for c_ in ("sid", "name", "name_by") if c_ in s_show}, geometry=_line_m, crs=EPSG),
                                         _fish_ev if _fish_ev is None else _fish_ev.to_crs(EPSG))
 _linked, _pu, n_braid = creekprofiles.reach_links(PROFILES, s_show["name"].values, _line_m, _mid_m,
                                                   mid_ll.y.round(5).values, mid_ll.x.round(5).values, _km2)

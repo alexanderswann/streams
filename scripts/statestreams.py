@@ -127,7 +127,7 @@ def read(geoms, crs, states, names=None, area=None):
                     if to[r] is None:
                         to[r] = top[1]
     if names is not None:
-        out = np.array(settle(out, names, below(geoms), area), object)
+        out = np.array(settle(out, names, below(geoms), area, shapely.length(geoms)), object)
         valley[[isinstance(a, str) or isinstance(b, str) for a, b in zip(names, out)]] = None
     return out, valley
 
@@ -138,15 +138,19 @@ def below(geoms):
     return np.array([first.get(tuple(p), -1) for p in shapely.get_coordinates(shapely.get_point(geoms, -1)).round(1)])
 
 
-def settle(said, names, down, area):
+def settle(said, names, down, area, length=None):
     """Which of the names a state's lines give to unnamed reaches are the reaches' own. Some lists write a creek's name on its tributaries
     too (Virginia's wild trout streams: "Doyles River" on Jones Run). At a junction a creek's name goes up one way: the way that has it
     on our map; else the biggest of those the list gives it to, and not that one either where the list writes the name on a bigger creek
     there that we know by another name. Nor does a feeder of another water that joins the creek further down have the creek's name (Idaho's
-    "Mahogany Creek" above the South Fork of Mahogany Creek). What is refused at a junction is refused all the way up.
-    said: the state's names (None: none); names: the map's (None: unnamed); down: the reach below each (-1: none); area: their drainage."""
+    "Mahogany Creek" above the South Fork of Mahogany Creek). Nor the head of a creek that the list calls so further down over a longer
+    stretch and our map by another name (Pennsylvania's Ludington Run is our Middle Branch Genesee River): the lists' records of it would
+    leave the river for the head. A creek our map names above or below keeps our map's spelling ("Dutch Hollow", not "Dutch Hollow Run"). What is refused at a junction is refused all the way up.
+    said: the state's names (None: none); names: the map's (None: unnamed); down: the reach below each (-1: none); area: their drainage;
+    length: their length (1 each where not given)."""
     n = len(said)
     down, area = np.asarray(down), np.nan_to_num(np.asarray(area, float))
+    length = np.ones(n) if length is None else np.asarray(length, float)
     said = [x if isinstance(x, str) else None for x in said]
     has = [x if isinstance(x, str) else None for x in names]
     alike = functools.lru_cache(None)(lambda a, b: a == b or same_water(a, b))
@@ -164,6 +168,17 @@ def settle(said, names, down, area):
                 return biggest or not other
             other, a, k, steps = other or bool(out[k]), k, down[k], steps + 1
         return True
+    def ours_otherwise(i, k):
+        """Whether the list's name goes on below reach i over a longer stretch that our map calls by another name than it has above."""
+        L = U = 0.0
+        while k >= 0 and has[k] and said[k] and alike(said[k], said[i]) and not alike(has[k], said[i]):
+            L, k = L + length[k], down[k]
+        at = [i] if L else []
+        while at:
+            j = at.pop()
+            U += length[j]
+            at += [q for q in into.get(int(j), []) if said[q] and not has[q] and alike(said[q], said[i])]
+        return L > 0 and L >= U
     out, no = list(has), [False] * n          # out: the name a reach goes by now; no: the state's name for it was refused
     seen, order = np.zeros(n, bool), []
     for i in range(n):                        # each reach after the one below it (a loop is cut where it closes)
@@ -185,11 +200,42 @@ def settle(said, names, down, area):
             continue
         if not (k >= 0 and out[k] and alike(out[k], said[i])):
             junctions.pop()                   # another water comes next: whatever else joins there is no rival
-            no[i] = not own_way(i, out)
-        for a, k in junctions:
-            for j in into.get(int(k), []):
+            no[i] = not own_way(i, out) or ours_otherwise(i, k)
+        for a, b in junctions:
+            for j in into.get(int(b), []):
                 if j != a and (has[j] and alike(has[j], said[i]) or area[j] > area[a] and said[j] and alike(said[j], said[i])):
                     no[i] = True
         if not no[i]:
-            out[i] = said[i]
+            near = [out[k] if k >= 0 else None, *(has[j] for j in into.get(i, []))]
+            out[i] = next((q for q in near if q and alike(q, said[i])), said[i])
     return [None if has[i] else out[i] for i in range(n)]
+
+
+ON_M, JOIN_M = 300.0, 150.0      # a record lies on a creek this near; a creek's pieces lie this near one another
+
+
+def given(s):
+    """Which reaches of a table have their name from a state's lines alone (05_score.py's name_by)."""
+    return s["name_by"].notna().to_numpy() if "name_by" in s else np.zeros(len(s), bool)
+
+
+def lands(geoms, d, own, mapped, sel):
+    """Which reaches a record that names its creek counts for (a survey, a stocking site), once a state's lines name reaches our map had no
+    name for. The lists find a creek by its name some miles from the record, and there may be two of a name. sel: the reaches it counts for
+    where those have no name (None: none); mapped: those of them that are its creek by our map's own name; own: the reaches that a state
+    alone calls by its name; d: how far each lies (m). Added are the pieces of own that go on from mapped, one to the next; where the map
+    has no creek of the name, the record goes to the nearest one of own, if it lies on that (ON_M) or counts for none else. A second creek
+    of the name takes nothing, and no record leaves the creek it lies on for one further off."""
+    own = np.asarray(own, bool)
+    if not own.any():
+        return sel
+    d, mapped = np.asarray(d, float), np.zeros(len(own), bool) if mapped is None else np.asarray(mapped, bool)
+    at = np.flatnonzero(own | mapped)
+    parts = shapely.get_parts(shapely.union_all(shapely.buffer(geoms[at], JOIN_M / 2)))
+    j, i = shapely.STRtree(parts).query(geoms[at], predicate="intersects")[::-1]
+    creek = np.full(len(own), -1)
+    creek[at[i]] = j
+    if mapped.any():
+        return np.asarray(sel, bool) | own & np.isin(creek, creek[mapped])
+    near = np.flatnonzero(own)[np.argmin(d[own])]
+    return own & (creek == creek[near]) if d[near] <= ON_M or sel is None or not np.any(sel) else sel

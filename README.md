@@ -387,7 +387,8 @@ The rules that decide what the maps show are listed with their values, code loca
    name for unnamed lines that run from a named stream's mouth to its source; `gnis_names.csv` lists what was named
    and what was left, and why.
    What the register, NHD and OpenStreetMap leave unnamed, `05_score.py` names by the state's own stream lines (`statestreams.py`;
-   `data/state_streams_<set>.json.gz`, made once from the stored lines by `tools/state_streams.py`, whose `--check` says how often they are right).
+   `data/state_streams_<set>.json.gz`, made once from the stored lines by `tools/state_streams.py`, whose `--check` says how often they are right). Such a reach has `name_by` "state": the lists that find a creek by its
+   name some miles off read it with care (`statestreams.lands`).
    The map's search finds a creek by the register's other names for it too (`mapsearch.py:older_names`, the national
    file of all names, 24 MB); `names.js` holds those as numbers, never as words, for some were changed for being offensive.
 3. `03_hydrology.py` (per range) + `03b_stitch.py` (per area): fill pits/depressions → D8 flow direction → flow

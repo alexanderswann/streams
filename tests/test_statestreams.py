@@ -35,11 +35,28 @@ assert settle([None, D, D], [D, "Jones Run", None], [-1, 0, 0], [60, 50, 8]) == 
 assert settle([None, None, D], [D, "Jones Run", None], [-1, 0, 1], [60, 9, 5]) == [None, None, D]
 assert settle([None, None, D, None], [D, "Jones Run", None, D], [-1, 0, 1, 0], [60, 9, 5, 50]) == [None] * 4
 # ... (above: "Jones Run" is a stray name on a piece of it, the only way there)
+# the head of a creek that the list calls so over a longer stretch and our map by another name; not over a short bit at the mouth
+L_ = "Ludington Run"
+assert T.settle([L_, L_, L_, L_], ["Middle Branch"] * 2 + [None] * 2, [-1, 0, 1, 2], [60, 50, 5, 3], [5000, 4000, 100, 800]) == [None] * 4
+assert T.settle([L_, L_, L_, L_], ["Middle Branch"] * 2 + [None] * 2, [-1, 0, 1, 2], [60, 50, 5, 3], [100, 100, 100, 800]) == [None, None, L_, L_]
+# a creek our map names above or below keeps our spelling
+assert settle(["Dutch Hollow Run"] * 3, [None, "Dutch Hollow", None], [-1, 0, 1], [7, 6, 3]) == ["Dutch Hollow", None, "Dutch Hollow"]
 # a new creek: its main stem and not its feeders, also over a reach the list says nothing of
 assert settle([None, "Otts Creek", None, "Otts Creek", "Otts Creek"], ["James River"] + [None] * 4, [-1, 0, 1, 2, 2], [900, 20, 19, 12, 6]) == [None, "Otts Creek", None, "Otts Creek", None]
 # never over a name the map has
 assert settle(["B Creek"], ["A Creek"], [-1], [5]) == [None]
 assert settle(["A Creek", "A Creek"], [None, None], [1, 0], [5, 5]).count("A Creek") >= 1          # a loop ends
+
+# --- what a list's record makes of such names. A creek of three reaches (0, 1 by our map, 2 above them by the state), and another of
+# the name 3 km off (3 by the state)
+g = np.array([L([(0, 0), (1000, 0)]), L([(1000, 0), (2000, 0)]), L([(2000, 0), (3000, 0)]), L([(0, 3000), (1000, 3000)])], dtype=object)
+B = lambda *i: np.isin(np.arange(4), i)
+d = lambda x, y: np.array([q.distance(shapely.Point(x, y)) for q in g])
+assert T.lands(g, d(500, 10), B(2, 3), B(0, 1), B(0, 1)).tolist() == B(0, 1, 2).tolist()              # it goes on up its creek, not to the other
+assert T.lands(g, d(500, 10), B(3), None, B(0)).tolist() == B(0).tolist()                             # on another creek: it stays there
+assert T.lands(g, d(500, 2900), B(2, 3), None, None).tolist() == B(3).tolist() == T.lands(g, d(500, 2900), B(2, 3), None, B(0)).tolist()   # on its own
+assert T.lands(g, d(500, 10), B(), B(0), B(0)).tolist() == B(0).tolist() and T.lands(g, d(500, 10), B(), None, None) is None
+assert T.given(dict(name_by=__import__("pandas").Series(["state", None]))).tolist() == [True, False]
 
 # --- read along the reaches, from a file as tools/state_streams.py writes it: two lists, the first more trusted
 def part(*p):

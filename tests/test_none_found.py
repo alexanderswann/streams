@@ -16,7 +16,7 @@ from config import CRS
 # ---- 11_context.py: which pieces have such a survey and no trout on record (none_alone, none_state) ----
 names = {"norm", "cut_lines", "alike", "record_hits", "stock_hits", "STOCKED_KIND", "trout_attrs", "whole_area", "kept_finds", "state_of", "GENERIC", "SEEN", "DOC_NONE", "DNA_NONE", "NOT_EXACT"}
 body = [n for n in ast.parse(open(f"{R}/11_context.py").read()).body if getattr(n, "name", None) in names or isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) in names]
-ns = dict(stocked=stocked, same_water=waternames.same_water, pd=pd, np=np, re=re, os=os, gpd=gpd, difflib=difflib, functools=functools, troutspecies=troutspecies, nhdline=nhdline, finds=finds, troutdata=T, spread=spread, derive=derive, CRS=CRS,
+ns = dict(stocked=stocked, same_water=waternames.same_water, pd=pd, np=np, re=re, os=os, gpd=gpd, difflib=difflib, functools=functools, troutspecies=troutspecies, nhdline=nhdline, statestreams=__import__("statestreams"), finds=finds, troutdata=T, spread=spread, derive=derive, CRS=CRS,
           side_stream=waternames.side_stream, long_name=waternames.long_name, short_name=waternames.short_name, CA=False, MAP_OUT="/nowhere", trout_ev=None, dna_ev=pd.DataFrame(), fish_ev=None)
 exec(compile(ast.Module(body, []), "11_context", "exec"), ns)
 # (two square states, for the outlines the census file gives)

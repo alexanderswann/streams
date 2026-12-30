@@ -57,6 +57,7 @@ import stocked, stockcheck          # the stocked-trout score (stock_attrs below
 from troutcal import CHARS as troutcal_chars
 import troutspecies   # the trout species a record or a designated water names, for the maps' species filter (2026-11-25)
 import publicland     # which PAD-US "restricted" holdings are open on foot (2026-11-24)
+import statestreams  # the names a state's lines alone give (2026-12-29)
 import landnames    # which land holdings' names the maps print: never a private individual's (2026-11-24)
 import netfetch     # every download: timeouts, a breaker, and the last good copy when one fails (2026-11-22)
 from waternames import long_name, same_water, short_name, side_stream   # when two names are one stream's; a tributary that has none
@@ -1004,6 +1005,17 @@ def record_hits(s, ev_):
     trout, label, brook, and e, the record's index in ev_. None where there is none."""
     s = s.reset_index(drop=True)
     named = s["name"].fillna("").map(norm)
+    # a name from a state's lines alone: first as if the reach had none, then statestreams.lands()
+    given, called = statestreams.given(s), named
+    named = named.where(~given, "")
+    def states_too(e, d, sel):
+        if not given.any() or e.kind in ("iNaturalist", SEEN) or side_stream(e.water) is not None:
+            return sel
+        want, near = norm(e.water), given & (d <= (5000 if e.trout or (CA and e.kind != DNA_NONE) else 1500)).to_numpy()
+        its = {n for n in set(called[near]) if n and alike(n, want)}
+        its = {want} if want in its else its
+        mapped = None if sel is None else sel & named.map(lambda n: n != "" and (n == want or alike(n, want))).to_numpy()
+        return statestreams.lands(s.geometry.values, d, near & called.isin(its).to_numpy(), mapped, sel)
     area = pd.to_numeric(s["area_km2"], errors="coerce") if "area_km2" in s else pd.Series(np.nan, index=s.index)
     # The lines 03b_stitch.py laid lower along NHD's named and year-round lines (05_score.py's low_channel) take records
     # as any reach does, but a record goes to the 0.25 km2 network's reaches as without them: a sighting nearer a new
@@ -1075,6 +1087,7 @@ def record_hits(s, ev_):
             sl = pick(e, d)
             if sl is not None:
                 sel = (sl & low) if sel is None else (sel | (sl & low))
+        sel = states_too(e, d, sel)
         if sel is None:
             continue
         hits += [(sid, e.Index, e.kind, e.year, e.trout, e.label, e.wild_brook) for sid in s.sid[sel]]
@@ -1494,11 +1507,12 @@ def public_beds(gdf, mid):
     the limit's nearest reach of it."""
     res = {}
     names = gdf.set_index("sid")["name"] if "name" in gdf else pd.Series(dtype=object)
+    given = set(gdf.sid[statestreams.given(gdf)])       # (a state's name for a reach takes no rule off it)
     if len(nav):
         j = gpd.sjoin(mid, nav.assign(geometry=nav.buffer(NAV_M))[["nav_name", "nav_text", "geometry"]])
         for sid_, nm, tx in zip(j.sid, j.nav_name, j.nav_text):
             own = names.get(sid_)
-            if sid_ not in res and (not isinstance(own, str) or not isinstance(nm, str) or same_water(own, nm)):
+            if sid_ not in res and (not isinstance(own, str) or sid_ in given or not isinstance(nm, str) or same_water(own, nm)):
                 res[sid_] = tx
     if len(nav_limits) and len(names):
         area_ = gdf.set_index("sid")["area_km2"].astype(float)
@@ -1525,12 +1539,13 @@ def water_rules(gdf, mid):
     if not len(wrules):
         return res
     names = gdf.set_index("sid")["name"] if "name" in gdf else pd.Series(dtype=object)
+    given = set(gdf.sid[statestreams.given(gdf)])       # (a state's name for a reach takes no rule off it)
     poly = wrules.geom_type.isin(["Polygon", "MultiPolygon"]).values
     w_ = wrules.assign(geometry=np.where(poly, wrules.geometry.values, wrules.buffer(NAV_M).values))
     j = gpd.sjoin(mid, w_[["wr_name", "wr_text", "geometry"]])
     for sid_, nm, tx in zip(j.sid, j.wr_name, j.wr_text):
         own = names.get(sid_)
-        if not isinstance(own, str) or not isinstance(nm, str) or same_water(own, nm):
+        if not isinstance(own, str) or sid_ in given or not isinstance(nm, str) or same_water(own, nm):
             res[sid_] = tx if sid_ not in res or tx in res[sid_] else res[sid_] + " · " + tx
     return res
 

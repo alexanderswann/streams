@@ -89,14 +89,14 @@ def check(key, m, project):
         said, valley = T.read(s.geometry.values, area["crs"], of)
         ok, got, wrong = [], [], Counter()
         for k in range(5):
-            back = T.settle(said, np.where(fold == k, None, names), down, full)
+            back = T.settle(said, np.where(fold == k, None, names), down, full, s.length)
             for i in np.flatnonzero(drawn & (fold == k) & pd.notna(said)):
                 got.append(i if back[i] else -1)
                 ok.append(back[i] is not None and right(names[i], back[i]))
                 if back[i] and not ok[-1]:
                     wrong[f"{names[i]} <- {back[i]}"] += mi[i]
         ok, got = np.array(ok, bool), np.array(got, int)
-        new = np.array([isinstance(n, str) for n in T.settle(said, names, down, full)]) & drawn
+        new = np.array([isinstance(n, str) for n in T.settle(said, names, down, full, s.length)]) & drawn
         lies = unnamed & ~new & pd.notna(valley)
         both = drawn & (fold >= 0) & pd.notna(valley) & np.array([bool(n) and n.split()[-1].lower() in T.VALLEY for n in names])
         same = np.array([right(a, b) for a, b in zip(names[both], valley[both])], bool)
