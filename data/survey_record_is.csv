@@ -87,6 +87,8 @@ wdfw_lower_columbia_population_indicators,no,,,an estimate for a whole populatio
 noaa_wcr_fish_populations_wa,no,,,"a map of salmon and steelhead populations by watershed, no survey"
 ga_black_bass_tournament_creel,no,,,bass tournaments on lakes
 ga_blue_ridge_tailwater_creel,catch,GA DNR,creel survey,
+ga_coosawattee_tailwater,no,,,"riffles below a dam sampled by kick net for the native small fishes: no trout among them, and it says nothing of trout"
+ga_etowah_tailwater,no,,,"riffles below a dam sampled by kick net for the native small fishes: no trout among them, and it says nothing of trout"
 ga_fish_kills,no,,,dead fish: where they lived is not said
 ga_trout_standardized_sampling,no,,,"its points are where the forms were filled in, no sites: read by the creek's name"
 ga_trout_standardized_fish_data,no,,,"its points are where the forms were filled in, no sites: read by the creek's name"
