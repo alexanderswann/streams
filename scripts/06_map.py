@@ -2862,6 +2862,8 @@ for k_, r in enumerate(kp_ll.itertuples()):
                 link = shapely.LineString([top_c, pool_c]) if shapely.distance(top_c, pool_c) > 1 else None
             pool_ll = pool_c
     di = len(_drop_feats)
+    if _dk_rule[k_] and _dk_rule[k_]["k"] in placerules.NO_WAY:          # (its terrain data names no way in either)
+        _drop_html[r.Index] = re.sub(r"<b>Access:</b> .*?<br>", lambda _: f"<b>Access:</b> {hesc(_dk_rule[k_]['t'])}<br>", _drop_html.get(r.Index, ""))
     # the tiles keep s, c, h, lb, tw (style, label, filter); the rest comes with the tap (tiles.py)
     tp = {"s": r.status, "c": color[r.status], "h": hm_, "lb": lb_, **({"tw": tw_} if tw_ else {})}
     g_ = _to_ll([top_c])[0]
