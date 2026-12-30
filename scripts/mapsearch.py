@@ -164,11 +164,18 @@ def falls(D):
     for j, f in enumerate((D.get("falls") or {}).get("features", [])):
         p = f["properties"]
         name = (p.get("name") or "").strip()
-        if not name or not f.get("geometry"):
+        if not name or name.endswith(", unnamed") or not f.get("geometry"):          # (a survey's code stood there: fallnotes.py)
             continue
         x, y = f["geometry"]["coordinates"][:2]
         kind = (p.get("kind") or "waterfall")
-        out.append(["w" if kind == "swimming hole" else "f", name, kind[:1].upper() + kind[1:], r5(x), r5(y), 14, j, 0])
+        k, what = "w" if kind == "swimming hole" else "f", kind[:1].upper() + kind[1:]
+        out.append([k, name, what, r5(x), r5(y), 14, j, 0])
+        # a fall's other names (02f_known_falls.py's "Also called ..."): USGS's High Falls stands on the map as Little Rock Creek Falls, and
+        # under its official name nobody could find it
+        aka = re.search(r"(?:^| )Also called (.+?)\.(?= [A-Z][a-z]+:|$)", p.get("note") or "")
+        for other in dict.fromkeys(o.strip(" ,") for o in re.split(r", (?![^(]*\))", aka[1])) if aka else ():
+            if other and other.lower() != name.lower():
+                out.append([k, other, f"{what} · {name} on this map", r5(x), r5(y), 14, j, 0])
     return out
 
 

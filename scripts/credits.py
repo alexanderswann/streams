@@ -1656,7 +1656,7 @@ SOURCES = [
       "Falls and cascades as known falls.", ['st:MT', 'st:WY', 'st:ID'], NONE_STATED, None,
       "Montana Fish, Wildlife & Parks, Yellowstone cutthroat trout assessment", hosts=('fwp-gis.mt.gov',)),
     S("swimmingholes_list", "falls", "swimmingholes.org listings", "swimmingholes.org (an ArcGIS copy of its 2014 snapshot)",
-      "https://www.swimmingholes.org/",
+      "https://services.arcgis.com/hRUr1F8lE8Jq2uJo/arcgis/rest/services/Swimming_holes_in_the_USA/FeatureServer/0",      # (the site itself closes on December 31, 2026)
       "A hand-kept guide to natural swimming holes, with position accuracy.",
       "Swimming holes as known falls and swimming holes.", "all", NONE_STATED, None,
       "swimmingholes.org listings", hosts=('services.arcgis.com/hRUr1F8lE8Jq2uJo',)),

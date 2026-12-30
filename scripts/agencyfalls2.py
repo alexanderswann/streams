@@ -21,7 +21,7 @@ area needs no list. Registered into agencyfalls.py's tables on import (URL, FIEL
   World Waterfall Database (wwd_rows) and USGS waterfalls and rapids V2.0 (usgs_rows): their hosts refuse Claude's
     agents by name, so both read only the files the user saves under user-fetched/ (USER_FETCHED); none saved, none read.
 """
-import io, json, re, zipfile
+import html, io, json, re, zipfile
 import userfiles       # the folder of files the user fetched by hand (USER_FETCHED)
 import os
 import glob
@@ -218,7 +218,7 @@ def wwd_rows(bbox, states, kind_from_name):
             u_ = re.search(r'href="(https://www.worldwaterfalldatabase.com/waterfall/[^"]+)"', pm)
             pts.append([n_.group(1).strip() if n_ else None, s_.group(1) if s_ else None, u_.group(1) if u_ else None, lon, lat])
         for n_, s_, u_, lon, lat in pts:
-            n_ = re.sub(r"&amp;", "&", n_ or "").strip()
+            n_ = html.unescape(n_ or "").strip()
             if not n_:
                 continue
             ok = (s_ or "").lower().startswith("confirm")
@@ -264,6 +264,9 @@ def usgs_rows(bbox, kind_from_name):
 GA_ITEMS = ("02ace3e6afc04d6aab483a013d71be7b", "f602c574b68d495ba06bcdb436f7fb94")
 
 
+GA_PRIVATE = GA_ITEMS[1][:6]          # "Private Georgia Waterfalls": the note says so, and placerules.py first on the card
+
+
 def ga_rows(bbox, states, kind_from_name, cached, shared):
     if "GA" not in states:
         return [], []
@@ -292,7 +295,7 @@ def ga_rows(bbox, states, kind_from_name, cached, shared):
             continue
         hh = _num(re.sub(r"[^\d.]", "", _s(h)) or None)
         rows.append(dict(name=nm, alt=[], kind=kind_from_name(nm, "waterfall"), src="GA waterfalls list", precise=False, rank=4, nrank=2,
-                         note=" ".join(filter(None, [_hi(hh) + ("," if hh else ""), f"({LAB['ga']}" + (f"; on {_s(creek)}" if _s(creek) else "") + ")"])),
+                         note=" ".join(filter(None, ["Private property." if it == GA_PRIVATE else "", _hi(hh) + ("," if hh else ""), f"({LAB['ga']}" + (f"; on {_s(creek)}" if _s(creek) else "") + ")"])),
                          url=_s(url) or None, lon=lon, lat=lat, ref=f"gawf/{it}/{nm}", onstream=True))
     return _unnamed(rows), [f"Georgia waterfalls lists: {len(rows)} points"]
 
@@ -329,13 +332,32 @@ def nhd_rows(hu4s, national, bbox, kind_from_name):
     return _unnamed(rows)
 
 
+# swimmingholes.org closes on December 31, 2026, and the ArcGIS copy of its listings has no keeper either: the whole list, read once on
+# 2026-12-29 (1,570 places), is a file beside the national ones. No build asks for it again and none writes it, so none can lose it
+SWIM_ALL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "raw", "_national", "swimmingholes", "swimming_holes.json")
+
+
+def kept_swimholes(bbox):
+    """The kept list's swimming holes (its type SH; HS are hot springs) in the box, as getter()'s answer; None without the file."""
+    if not os.path.exists(SWIM_ALL):
+        return None
+    W, S, E, N = bbox
+    with open(SWIM_ALL) as f:
+        feats = json.load(f)["data"]["features"]
+    at = lambda f: (f.get("geometry") or {}).get("coordinates") or (999, 999)
+    feats = [f for f in feats if f["properties"]["type"] == "SH" and W <= at(f)[0] <= E and S <= at(f)[1] <= N]
+    return gpd.GeoDataFrame.from_features(feats, crs=4326) if feats else gpd.GeoDataFrame({c: [] for c in A.FIELDS["swimholes"].split(",")}, geometry=[], crs=4326)
+
+
 def more_rows(bbox, states, kind_from_name, cached, shared):
     """All the readers above for the area's states: (rows, {source: count}, notes)."""
     rows, counts, notes = [], {}, []
-    get = A.getter(bbox, cached, shared)
+    get, swim = A.getter(bbox, cached, shared), kept_swimholes(bbox)
+    if swim is None:
+        notes.append("swimmingholes.org listings: no kept copy (data/raw/_national/swimmingholes), its ArcGIS copy asked")
     for key in SPEC:
         if A.on(key, states):
-            got = read(key, get, kind_from_name)
+            got = read(key, (lambda _k: swim) if key == "swimholes" and swim is not None else get, kind_from_name)
             rows += got
             counts[key] = len(got)
     return _unnamed(rows), counts, notes
