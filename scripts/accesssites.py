@@ -11,7 +11,7 @@
             one its list's makers put on a stocked stretch says that there is no built access
 
 A closed site is a rule in placerules.py's form ({t, s, u, d, k}, `z` the day it ends), its place in LBL["place_rules"]."""
-import datetime, json, os, re
+import difflib, datetime, json, os, re
 import numpy as np, pandas as pd, geopandas as gpd, shapely
 import accesswords
 from placerules import NO_WAY, when
@@ -44,7 +44,7 @@ _KIND = re.compile(r"\b(?:pier|ramp)\b", re.I)
 def core(name):
     """What is left of a name to compare: "East Table Boating Site" and "East Table" are one; "Lot 1" and "Lot 2" are two. The words of the
     kind of place count again where nothing else is left ("River Landing")."""
-    n = re.sub(r"[^a-z0-9 ]", "", re.sub(r"[-/&,.()]", " ", str(name or "").lower()))
+    n = " ".join(re.sub(r"[^a-z0-9 ]", "", re.sub(r"[-/&,.()]", " ", str(name or "").lower())).split())
     n = re.sub(r"(?<=[a-z]{2} )[a-z] (?=[a-z]{2})", "", n)          # a middle initial: "Charles D. Owen Park"
     c = " ".join(_NOISE.sub(" ", n).split())
     return c or " ".join(n.split())
@@ -175,12 +175,21 @@ def join(pk, said, crs, rules=None):
                 out[i] = merge(out[i], w)
             elif w.get("k") and same and d <= SITE_M and srcs[i] != "OSM":          # another list's copy of the closed place
                 out[i] = merge(out[i], {k: v for k, v in w.items() if k in ("k", "t", "s", "u", "d", "z", "season")})
+    like = []                                                 # a closed place's name that is nearly one of the map's: a person should look
     bare = lambda v: core(re.sub(r"\(.*?\)", " ", str(v or "")))
     for x in (said or {}).get("closed") or []:                # an agency's page names its area, without a point: its own points of that name ("Red Hill (Hwy 197)")
-        c = bare(x["name"])
+        c, hit = bare(x["name"]), False
         for i in range(n):
-            if c and x["src"] in srcs[i] and bare(pk["name"].iloc[i]) == c:
+            own = bare(pk["name"].iloc[i]) if c and x["src"] in srcs[i] else ""
+            if own and own != c and difflib.SequenceMatcher(None, own, c).ratio() > 0.8:
+                like.append(f"{x['name']} ({x.get('county')}) and {pk['name'].iloc[i]}")
+            if own and own == c:
+                hit = True
                 out[i] = merge({**x["w"], "s": by(x["src"], "its page of closed areas"), "d": when(x["w"].get("d"))}, {k: v for k, v in out[i].items() if k not in ("k", "t", "s", "u", "d", "z")})
+        if hit:
+            like = [s for s in like if not s.startswith(f"{x['name']} (")]
+    if like:
+        print(f"NOTE closed by its agency's page under a name nearly one of the map's, not joined: {'; '.join(sorted(set(like))[:12])}")
     rules = [x for x in rules or [] if x["lat"] is not None]
     for x, p in zip(rules, to(rules)):
         c, w = core(x["name"]), {**x["w"], "d": when(x["w"].get("d"))}
@@ -322,6 +331,26 @@ def _one(pk, w, cores):
     return to
 
 
+def beside(pk, w, said, crs):
+    """A mark with no warning of its own within ONE_M of a site its agency calls closed, under another name: it may be open, so it says what is
+    closed beside it, and keeps its directions. Returns how many."""
+    shut = [(x["name"], (x["lon"], x["lat"]), {**x["w"], "s": by(x["src"]), "d": when(x.get("d") or said["read"])}) for x in (said or {}).get("sites") or []
+            if x["w"].get("k") in NO_WAY and "drop" not in x["w"] and isinstance(x["name"], str)]
+    shut += [(n, (p.x, p.y), x) for n, p, x in zip(pk["name"], pk.geometry, w) if x.get("k") in NO_WAY and isinstance(n, str)]
+    if not shut:
+        return 0
+    pts, n = pk.geometry.to_crs(crs).values, 0
+    at = gpd.GeoSeries(gpd.points_from_xy([a[0] for _, a, _ in shut], [a[1] for _, a, _ in shut]), crs=4326).to_crs(crs).values
+    for i, j in zip(*shapely.STRtree(at).query_nearest(pts, max_distance=ONE_M, all_matches=False)):
+        name, _, x = shut[j]
+        if not w[i].get("k"):
+            name = name.title() if name.isupper() else name
+            w[i].update(k="care", t=f"{name}, {max(10, round(shapely.distance(pts[i], at[j]) / 0.3048, -1)):.0f} ft from here, is closed.", s=x.get("s"), u=x.get("u"), d=x.get("d"))
+            n += 1
+    print(f"places: {n} beside a closed one of another name say so")
+    return n
+
+
 def clean(pk, said, crs, folder=None, rules=None):
     """The points ready for the map, their crs 4326: each with name, kind, atype, `w` (its words: accesswords), `own_line`, `park` ([lat, lon] of
     its lot where that stands apart). Prints what it did."""
@@ -381,6 +410,7 @@ def clean(pk, said, crs, folder=None, rules=None):
                 x.pop(c, None)
         if x.get("season") and x.get("hours") and (x["season"][-20:].lower() in x["hours"].lower() or x["hours"][-20:].lower() in x["season"].lower()):
             del x["hours"]
+    beside(pk, w, said, crs)
     pk["land"], pk["w"] = pd.Series(land, dtype=object), pd.Series(w, dtype=object)
     pk["own_line"] = pd.Series([whose(s, k, x, l) for s, k, x, l in zip(pk.source, pk.kind, w, land)], dtype=object)
     k = pd.Series([x.get("k") for x in w], dtype=object)
