@@ -512,9 +512,9 @@ def mark_water(s, inputs, own, near):
         only = watertemp.near_correction(comid.iloc[j], np.asarray(big, float)[j], sure=True) if comid is not None else 0.0
         out[j] = np.minimum(out[j], guess[j] + np.where((here & sure)[j], pull[j], only))
         by_hand[j] = out[j] * 9 / 5 + 32 < WARM_GATE_F
-    if watertemp.REGIONAL:                   # (2: the model of all maps would mark it, the map's own fit wouldn't)
+    if watertemp.REGIONAL:                   # (2: the map's own fit puts it lower than the model of all maps, and under the mark)
         one = np.asarray(watertemp.estimate(*inputs, mark=True, sure=False, alone=True), float) + near
-        by_hand[~here & (by_hand == 0) & (one * 9 / 5 + 32 >= WARM_GATE_F) & (out * 9 / 5 + 32 < WARM_GATE_F)] = 2
+        by_hand[~here & (by_hand == 0) & (one - out > 0.3) & (out * 9 / 5 + 32 < WARM_GATE_F)] = 2
     return out, by_hand
 
 
