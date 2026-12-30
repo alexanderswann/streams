@@ -993,13 +993,16 @@ loses score only where the harm is near-certain; when unsure, a possible trout s
   lake's second outlet the drainage of the creek its lake's main outlet starts.
   **Wild brook trout water** is sized for brook trout, which live in smaller creeks than the other trout
   (`BROOK_SCALE`; the user's choice, 2026-11-22): its drainage counts six times over, so the credit starts at
-  0.06 sq mi instead of 0.39 and is full from 3.2 sq mi instead of 19. It is a reach that a designation of wild brook
-  trout covers (any of them, not only the label the map shows: a Trout Unlimited / EBTJV brook trout patch; Vermont's
-  brook trout waters; a Virginia wild trout stream or a Pennsylvania Class A stream with brook trout; the Smokies
-  park's brook trout segments; a Wyoming trout stream with brook trout among its game fish), or where a survey found
-  wild brook trout in the last 10 years and no later survey found none. Stocking lists, iNaturalist sightings (they
+  0.06 sq mi instead of 0.39 and is full from 3.2 sq mi instead of 19. A list makes a reach that (any list covering it, not
+  only the label the map shows) where it is a list of brook trout: a brook trout patch with brook trout alone, a Class A,
+  Virginia, Vermont, Smokies or Wyoming stream listed for them alone. One that names other trout beside them does so only on
+  a creek under 10 sq mi (5 in Georgia, the Carolinas and Tennessee), where the surveys found brook trout to be half or more
+  of the trout on most creeks so listed; a creek's own lists go before a patch's (`brookpatches.brook_lists`, which has the
+  numbers). No list does on a stream of 50 sq mi or more. A survey does where it found wild brook trout, half or more of the
+  trout where it counted them, and no later survey found none: in the last 10 years on any stream, earlier only under 50 sq
+  mi. The card still says every list that names brook trout there. Stocking lists, iNaturalist sightings (they
   can't tell wild fish from stocked), New York's Wild-Quality class and Connecticut's Wild Trout Management Areas
-  (they name no species) don't count. Nothing scores lower, and other creeks are unchanged.
+  (they name no species) don't count.
 - **thermal:** 50% water temperature, 35% summer shade, 15% north-facing mountainside. Water temperature is the
   reach's estimated July–August daytime water temperature (*Water temperature* below): full credit at 20 °C or
   cooler, none at 25 °C or warmer, the same in every area because a trout's limits are water temperatures; no penalty
