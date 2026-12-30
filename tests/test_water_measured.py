@@ -82,7 +82,7 @@ word = lambda r: measuredwords.temperature_words(r, "estimated from elevation, �
 r = next(got.loc[["e"]].reset_index().itertuples())
 assert word(r) == "measured here: 76 °F over 124 days, 2 summers, 2018–2019, USGS; put on an average summer of 1991–2020", word(r)
 r = next(got.assign(meas_summers=1, meas_y0=1998, meas_y1=1998, meas_n=62).loc[["e"]].reset_index().itertuples())
-assert word(r) == "measured here: 76 °F over 62 days, one summer only 1998, none since, USGS; put on an average summer of 1991–2020", word(r)
+assert word(r) == "measured here: 76 °F over 62 days, one summer only, 1998, none since, USGS; put on an average summer of 1991–2020", word(r)
 r = next(got.assign(meas_rel=.65, water_aug=c(70)).loc[["e"]].reset_index().itertuples())
 assert word(r).endswith("1991–2020; the figure is 65% this and 35% the map's estimate, as the record is old"), word(r)
 r = next(got.loc[["a"]].reset_index().itertuples())
