@@ -19,6 +19,11 @@ Tried and left out, as hidden rivers gained nothing: the late-summer flow learne
 natural flows, snow heights. Half the rivers teach the western maps as much as all of them: more thermometers of the same kind
 would not help, only what tells a spring creek from its neighbour.
 
+Above a map's highest thermometers the share is what did best when its highest fifth and tenth of places were hidden together
+(`top`; never more than the map's own share). On 2026-12-29's places the maps' own fits do better there in Los Angeles, Jackson and
+Shasta-Lassen, where the model reads 3 to 6 F too warm, and worse in Oregon, Feather-Yuba and the Southern Sierra, where they read
+4 to 7 F too cold.
+
 The range (`width`): what holds the water of 8 of 10 hidden places, by map, size and kind; tested on rivers the widths never saw.
 The 74 F mark: what places read by hand too seldom or too long ago (watertemp._may_mark) add to a stretch near them does not
 count for it (`mark`).
@@ -45,6 +50,9 @@ SAME_M, NAME_M = 150.0, 8000.0       # one river for the test: places this near 
 SQUARE = 40234.0             # 25 miles
 SAMPLE, PER_RIVER, STEPS = 3000, 6, 50       # the settings are learned on so many places, so many a river at most, in so many steps
 ODD = 3.0                    # standard deviations off its neighbours' word a place is trusted less from
+HIGH = {0.8: "own_high80", 0.9: "own_high90"}       # a map's highest fifth and tenth of places, hidden together: what its own fit says of them (watertemp.py)
+HIGH_MIN = 8                 # fewer places than this among them: the half at most above the map's highest thermometers
+COVER = 0.95                 # from this height among a map's places the share goes over to that above the highest of them
 NEAR_M = 10000.0             # a thermometer this near on the same river narrows the range
 KM = 1000.0
 MILE = 1609.344
@@ -178,10 +186,11 @@ def streamcat(comids):
                                 params=dict(name=names, areaOfInterest="ws,catrp100", comid=",".join(map(str, new[i:i + 250])))).json()
             q = pd.DataFrame(js.get("items") or [{"comid": new[i]}]).set_index("comid")
             parts.append(pd.DataFrame({k: q.reindex(columns=v).sum(axis=1, min_count=1) for k, v in SC.items()}).reindex(new[i:i + 250]))
+            if len(parts) == 20 or i + 250 >= len(new):          # (kept as it comes: Lexington's 60,000 take a while)
+                t, parts = pd.concat([x for x in [t, *parts] if len(x)]).astype(float).round(4), []
+                t.rename_axis("comid").to_csv(STREAMCAT + ".tmp")
+                os.replace(STREAMCAT + ".tmp", STREAMCAT)
             time.sleep(0.5)
-        t = pd.concat([x for x in [t, *parts] if len(x)]).astype(float).round(4)
-        t.rename_axis("comid").to_csv(STREAMCAT + ".tmp")
-        os.replace(STREAMCAT + ".tmp", STREAMCAT)
     return t.reindex(want).reset_index(drop=True)
 
 
@@ -455,18 +464,53 @@ def learn(t=None, write=True, log=print):
     kinds["a thermometer near by on the river"] = float(np.clip(_holds(e2[near], noise[near], _width(by, kinds, t["map"][near], X[near])), 0.4, 1.0)) if near.sum() >= 15 else 1.0
     h = settings(a, P, y, t)
     Ki, more = _solve(h, a, P, y - mean, t)
+    top, cover, far = _tops(t, x, y, w, Ki, mean, share, noise, _width(by, kinds, t["map"], X))
+    kinds["above the highest thermometers of the map"] = far
     out = dict(area=np.array(t["map"], dtype="U20"), a=a, P=P, path=t.path.to_numpy(float), alpha=(Ki @ (y - mean)).astype("f8"), mean=mean, may=t.may_mark.astype(bool).to_numpy(),
                s=h["s"], l=h["l"], rest=np.array([h[k] for k in _REST]), lo=sc["lo"].to_numpy(), hi=sc["hi"].to_numpy(), mu=sc["mu"].to_numpy(), sd=sc["sd"].to_numpy(),
                med=sc["med"].to_numpy(), med_maps=np.array(sc["med"].index, dtype="U20"), all=sc["all"].to_numpy(),
                **{f"tree_{k}": v for k, v in boost(x, y, w).items()},
-               record=json.dumps(dict(cols=COLS, share=share, test=table, width=by, kinds=kinds, inside=round(float(np.nanmean(inside)) * 100, 1),
+               record=json.dumps(dict(cols=COLS, share=share, top=top, cover=cover, test=table, width=by, kinds=kinds, inside=round(float(np.nanmean(inside)) * 100, 1),
                                       places=len(t), rivers=int(t.river.max() + 1), trusted_less=int((more > 0).sum()), learned=time.strftime("%Y-%m-%d"),
-                                      stamp=hashlib.sha1(np.r_[y, a.ravel(), h["s"], h["l"]].astype("f4").tobytes()).hexdigest()[:16])))
+                                      stamp=hashlib.sha1(np.r_[y, a.ravel(), h["s"], h["l"], list(share.values()), list(top.values())].astype("f4").tobytes()).hexdigest()[:16])))
     if write:
         np.savez_compressed(MODEL + ".tmp.npz", **out)
         os.replace(MODEL + ".tmp.npz", MODEL)
     log(f"  {len(t):,} places on {t.river.max() + 1:,} rivers; the range held {np.nanmean(inside) * 100:.0f} % of the hidden places; {time.time() - T:.0f} s")
     return dict(out, held=pd.DataFrame({**got, "inside": inside}, index=t.index).assign(river=t.river, model_river=model["river"], model_square=model["square"], e=e))
+
+
+def _tops(t, x, y, w, Ki, mean, share, noise, width):
+    """What a map takes of the model above its highest thermometers: {map: share}, {map: [the height from which it goes over to it,
+    the highest place's]} (m), and how much wider the range is there."""
+    from watertemp import PART_GAIN
+    top, cover, al, e_, n_, w_ = {}, {}, Ki @ (y - mean), [], [], []
+    for m in share:
+        me = (t["map"] == m).to_numpy()
+        cover[m] = [round(float(v), 1) for v in np.quantile(t.elev[me], [COVER, 1.0])]
+        judge, own, new = me & t.judge.astype(bool).to_numpy(), {}, {}
+        for u, k in HIGH.items():
+            hid = judge & (t.elev > np.quantile(t.elev[judge], u)).to_numpy() & t[k].notna().to_numpy() if judge.any() and k in t else judge & False
+            if hid.sum() < HIGH_MIN:
+                break
+            drop = me & np.isin(t.river, t.river[hid])
+            i = np.flatnonzero(drop)
+            g = pd.Series(y[i] - np.linalg.solve(Ki[np.ix_(i, i)], al[i]), index=i).reindex(np.flatnonzero(hid)).to_numpy()
+            new[u] = hid, _fence(g, boosted(boost(x[~drop], y[~drop], w[~drop]), x[hid]))
+            own[u] = t[k].to_numpy(float)[hid]
+        if len(new) < len(HIGH):
+            top[m] = min(share[m], 0.5)
+            continue
+        err = lambda s: [float(np.sqrt(np.average((s * v + (1 - s) * own[u] - y[hid]) ** 2, weights=w[hid]))) for u, (hid, v) in new.items()]
+        s, now = 0.0, err(0.0)
+        for try_ in (0.5, 1.0):
+            if all(b <= q * (1 - PART_GAIN) for b, q in zip(err(try_), now)):
+                s, now = try_, err(try_)
+        top[m] = min(s, share[m])
+        u, (hid, v) = list(new.items())[-1]
+        e_.append(y[hid] - top[m] * v - (1 - top[m]) * own[u]), n_.append(noise[hid]), w_.append(width[hid])
+    far = _holds(np.concatenate(e_), np.concatenate(n_), np.concatenate(w_)) if e_ else np.nan
+    return top, cover, float(np.clip(np.nan_to_num(far, nan=1.25), 1.0, 2.0))
 
 
 def _beside(t, sites, itself=False):
@@ -506,7 +550,7 @@ def share(area):
 
 def estimate(t, area, X=None):
     """The model's water temperature (C, a normal summer) of each row of t (inputs()'s columns, and x, y in CONUS Albers metres, path):
-    est; mark, the one the 74 F mark reads; width, C each way that hold 8 of 10. X: inputs(t), where the caller has it."""
+    est; mark, the one the 74 F mark reads; width, C each way that hold 8 of 10; share, how much of the reach's estimate it is. X: inputs(t), where the caller has it."""
     m = model()
     X = (inputs(t) if X is None else X).reset_index(drop=True)
     t = t.reset_index(drop=True)
@@ -525,7 +569,12 @@ def estimate(t, area, X=None):
     beside = _beside(t, pd.DataFrame(dict(x=m["P"][:, 0] * MILE, y=m["P"][:, 1] * MILE, path=m["path"])))
     w = np.where(beside, w * rec["kinds"]["a thermometer near by on the river"], w)
     nan = lambda v: np.where(ok, v, np.nan)
-    return pd.DataFrame(dict(est=nan(_fence(g, b)), mark=nan(_fence(g - np.maximum(few, 0), b)), width=nan(w)))
+    whole = rec["share"].get(area, 0.0)
+    lo, hi = rec["cover"].get(area, [np.inf, np.inf])
+    up = np.clip((P[:, 3] * KM - lo) / max(hi - lo, 1.0), 0, 1) if np.isfinite(hi) else np.zeros(len(t))
+    w = w * (1 + up * (rec["kinds"]["above the highest thermometers of the map"] - 1))
+    return pd.DataFrame(dict(est=nan(_fence(g, b)), mark=nan(_fence(g - np.maximum(few, 0), b)), width=nan(w),
+                             share=nan(whole + up * (rec["top"].get(area, whole) - whole))))
 
 
 if __name__ == "__main__":
@@ -533,4 +582,5 @@ if __name__ == "__main__":
         raise SystemExit(__doc__)
     r = json.loads(learn()["record"])
     print(pd.DataFrame(r["test"]).to_string(index=False))
+    print("above the highest thermometers:", r["top"], "from, to (m):", r["cover"])
     print("the range, F each way:", {k: round(v * 1.8, 1) for k, v in r["width"].items()}, {k: round(v, 2) for k, v in r["kinds"].items()})

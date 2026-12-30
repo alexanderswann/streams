@@ -946,11 +946,11 @@ def _level(rec, used, wn):
     return c
 
 
-def hidden(d, group, wn):
+def hidden(d, group, wn, only=None):
     """The fit's guess at every site of d from the sites of other groups only (the fit alone: no neighbours' misses); wn:
-    the sites' normal summers for the level part, None without it."""
+    the sites' normal summers for the level part, None without it; only: just these groups."""
     out = np.full(len(d), np.nan)
-    for g in np.unique(group):
+    for g in np.unique(group) if only is None else only:
         te = group == g
         rec, used, _ = _fit_sites(d[~te])
         if not rec["ok"]:
@@ -1255,8 +1255,14 @@ def _regional_places(all_, read, d, wn):
     t["hand"], t["may_mark"] = _by_hand(t), _may_mark(t)
     # (the loggers of the last test, tempsites.added, have no say in what a map takes: they stay unseen)
     t["judge"] = ~t.dam.to_numpy(bool) & ~t.in_lake.to_numpy(bool) & np.isfinite(t.da_km2.to_numpy(float)) & t.own_river.notna().to_numpy() & t.source.ne("added").to_numpy()
+    # ... and of the map's highest places with all of them hidden, and their creeks: what it is worth above the highest thermometer
+    creek, high = _creeks(read.loc[d.index])[0], t.elev.reindex(d.index).to_numpy(float)
+    for u, k in regionaltemp.HIGH.items():
+        cut = np.quantile(t.elev[t.judge], u) if t.judge.any() else np.inf
+        up_ = high > cut
+        t[k] = pd.Series(np.where(up_, hidden(d, np.isin(creek, creek[up_]).astype(int), wn, only=[1] if up_.any() else []), np.nan), index=d.index).reindex(t.index)
     x = regionaltemp.inputs(t)
-    keep = ["name", "lat", "lon", "x", "y", "comid", "path", "sid", "water", "source", "da_km2", "wn", "n", "sigma_n2", "hand", "may_mark", "in_lake", "judge", "own_river", "own_square"]
+    keep = ["name", "lat", "lon", "x", "y", "comid", "path", "sid", "water", "source", "da_km2", "wn", "n", "sigma_n2", "hand", "may_mark", "in_lake", "judge", "own_river", "own_square", *regionaltemp.HIGH.values()]
     out, f = pd.concat([t[keep].reset_index(drop=True), x], axis=1), f"{SHARED}/{regionaltemp.PLACES}"
     out.to_csv(f + ".tmp", index_label="row")
     os.replace(f + ".tmp", f)
@@ -1717,6 +1723,7 @@ def estimate(air_aug, elev_m, area_km2=None, lake=None, carb=None, ground=None, 
     if not k:
         return out
     r = regional(air_aug, elev_m, area_km2, lake, carb, ground)
+    k = r["share"].to_numpy(float)             # (the map's share, less above its highest thermometers where the map's own fit does better there)
     r = r["mark" if mark and sure else "est"].to_numpy(float) + recent_shift(rec, measured=True, mark=mark)
     # (where one of the two has no value, the other)
     both = np.where(np.isfinite(r), np.where(np.isfinite(out), k * r + (1 - k) * out, r), out)
@@ -1738,7 +1745,7 @@ _regional = {}
 
 def regional(air_aug, elev_m, area_km2, lake, carb, ground):
     """regionaltemp.estimate() of the reaches of estimate()'s inputs (ground: ground()'s, with the reaches' places): est, mark, width
-    (C). Kept on disk (REGIONAL_KEPT) and worked out again when the model or anything it reads of a reach has changed."""
+    (C), share. Kept on disk (REGIONAL_KEPT) and worked out again when the model or anything it reads of a reach has changed."""
     import regionaltemp
     t = ground[_PLACE].copy()
     for k, v in dict(air=air_aug, elev=elev_m, da_km2=area_km2, lake=lake, carb=carb).items():
@@ -1747,8 +1754,8 @@ def regional(air_aug, elev_m, area_km2, lake, carb, ground):
     key = lambda q: pd.util.hash_pandas_object(q, index=False).to_numpy() ^ salt
     said = key(t)
     if not _regional and os.path.exists(REGIONAL_KEPT):
-        q = pd.read_csv(REGIONAL_KEPT, dtype={"key": "uint64"})
-        _regional.update(zip(q.key.tolist(), q[["est", "mark", "width"]].itertuples(index=False, name=None)))
+        q = pd.read_csv(REGIONAL_KEPT, dtype={"key": "uint64"}).reindex(columns=["key", *_WORTH]).dropna(subset=["share"])
+        _regional.update(zip(q.key.tolist(), q[_WORTH].itertuples(index=False, name=None)))
     new = np.array([k not in _regional for k in said.tolist()], bool)
     if new.any():
         q = t[new].drop_duplicates().reset_index(drop=True)
@@ -1757,12 +1764,12 @@ def regional(air_aug, elev_m, area_km2, lake, carb, ground):
         q["dam"] = _dam_above(q)[0]
         got = regionaltemp.estimate(q, AREA).round(3)
         _regional.update(zip(keys.tolist(), got.itertuples(index=False, name=None)))
-        now = pd.DataFrame([(k, *_regional[k]) for k in dict.fromkeys(said.tolist())], columns=["key", "est", "mark", "width"])
+        now = pd.DataFrame([(k, *_regional[k]) for k in dict.fromkeys(said.tolist())], columns=["key", *_WORTH])
         if len(now) >= 1000:                 # (a whole map, not a test's few reaches)
             old = pd.read_csv(REGIONAL_KEPT, dtype={"key": "uint64"}) if os.path.exists(REGIONAL_KEPT) else now.iloc[:0]
             pd.concat([now, old]).drop_duplicates("key").head(3 * len(now)).to_csv(REGIONAL_KEPT + ".tmp", index=False)
             os.replace(REGIONAL_KEPT + ".tmp", REGIONAL_KEPT)
-    return pd.DataFrame([_regional[k] for k in said.tolist()], columns=["est", "mark", "width"])
+    return pd.DataFrame([_regional[k] for k in said.tolist()], columns=_WORTH)
 
 
 def recent_shift(rec=None, measured=False, mark=False):
@@ -1789,6 +1796,7 @@ def ground(s):
     return pd.DataFrame({k: wetness(s["comid"]) if k == "wet" else baseflow(s["comid"]) if k == "bfi" else lava_of(s["sid"]) for k in use}, index=s.index)
 
 
+_WORTH = ["est", "mark", "width", "share"]
 _PLACE = ["lava", "comid", "x", "y", "lat", "lon", "slope_pct", "canopy"]
 REGIONAL_KEPT = f"{SHARED}/water_temp_regional.csv"
 
@@ -2179,6 +2187,11 @@ if __name__ == "__main__":
         print(f"  a hidden creek is off by {su['hidden_f'][0]} F on average ({su['hidden_f'][2]} sites); water +{su['slope']} per degree of a "
               f"summer's air; the summers of {su['recent_years'][0]}-{su['recent_years'][1]}: air {su['recent_air'] * 1.8:+.2f} F, water "
               f"{su['slope'] * su['recent_air'] * 1.8:+.2f} F ({(su['slope'] * su['recent_air'] - su['offset']) * 1.8:+.2f} F on this fit)")
+    if REGIONAL:
+        import regionaltemp
+        if regionaltemp.model():
+            r_ = regionaltemp.model()["record"]
+            print(f"  WATER_REGIONAL=on: {regional_share():g} of this map's estimate is the model of all maps, {r_['stamp']} (learned {r_['learned']} from {r_['places']:,} places)")
     print("  sites by source: " + ", ".join(f"{k} {v}" for k, v in d["source"].value_counts().items()))
     print("  left out (over 30 C, or far off the first fit):", ", ".join(f"{n} ({w:.1f} C)" for n, w in zip(left.name, left.w)) or "none")
     print(f"  written to {FIT}")

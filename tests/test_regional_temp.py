@@ -66,6 +66,19 @@ with tempfile.TemporaryDirectory() as tmp:
     wild = q.assign(air=400.0, elev=9000.0)
     b = rt.boosted({k[5:]: v for k, v in rt.model().items() if k.startswith("tree_")}, wild[rt.COLS].to_numpy(float))
     assert (np.abs(rt.estimate(wild, "far", wild[rt.COLS]).est - b) <= rt.FENCE + 1e-9).all()
+    # above the map's highest thermometers it takes what did best with its highest places hidden: here the own fit knows them, the model doesn't
+    assert rec["top"] == {"good": 0.0, "far": 0.5} and (got["share"] == 1.0).iloc[:5].any(), rec["top"]        # (no such test in the table: a half)
+    hot = t.assign(wn=t.wn + np.where(t.elev > 380, 8.0, 0.0))
+    for u, k in rt.HIGH.items():
+        hot[k] = np.where(hot.elev > 300, hot.wn, nan)
+    rt._kept.clear()
+    r2 = json.loads(rt.learn(hot, log=lambda *a: None)["record"])
+    assert r2["share"]["far"] == 1.0 and r2["top"]["far"] == 0.0, r2["top"]
+    lo, hi = r2["cover"]["far"]
+    top = rt.estimate(q.iloc[:3].assign(elev=[lo - 50, (lo + hi) / 2, hi + 300]), "far", q[rt.COLS].iloc[:3])
+    assert np.allclose(top["share"], [1, 0.5, 0], atol=0.01) and top.width[2] >= top.width[0], top
+    rt._kept.clear()
+    rt.learn(t, log=lambda *a: None)
     # what isn't held of a stretch costs the estimate nothing but skill; a stretch without a place has none
     few = q.assign(**{c: nan for c in ("canopy", "bfi", "precip")})
     assert np.isfinite(rt.estimate(few, "far", few[rt.COLS]).est).all()
@@ -85,7 +98,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # ---- in watertemp.estimate
     import watertemp as wt
     wt._fit = dict(ok=True, terms=["air"], intercept=0.0, coef={"air": 1.0}, ranges={"air": [0, 40]}, summers=dict(slope=0.8, recent_air=1.0, offset=0.2))
-    wt.regional = lambda *a: pd.DataFrame(dict(est=[21.0, nan], mark=[20.0, nan], width=[2.0, nan]))
+    wt.regional = lambda *a: pd.DataFrame(dict(est=[21.0, nan], mark=[20.0, nan], width=[2.0, nan], share=[wt.regional_share(), nan]))
     e = lambda **k: wt.estimate([18.0, 18.0], [100.0, 100.0], **k)
     for part, want in ((0.0, 18.6), (0.5, (18.6 + 21.8) / 2), (1.0, 21.8)):
         wt.regional_share = lambda: part
@@ -95,7 +108,7 @@ with tempfile.TemporaryDirectory() as tmp:
         # a reach near a logger on its river: the map's own fit takes its miss there, the model has it already
         own = pd.DataFrame(dict(use=[False], rel=[nan], c=[nan], logger_rel=[0.9], logger_miss=[1.0]))
         assert np.allclose(wt.own_pull(own, np.array([20.0])), 0.9 * (1.0 + 0.8 - 0.6) * (1 - part))
-    wt.regional = lambda *a: pd.DataFrame(dict(est=[17.0, nan], mark=[16.0, nan], width=[2.0, nan]))
+    wt.regional = lambda *a: pd.DataFrame(dict(est=[17.0, nan], mark=[16.0, nan], width=[2.0, nan], share=[1.0, nan]))
     assert np.allclose(e(mark=True), [16.0, 18.0]) and np.allclose(e(mark=True, sure=False), [17.0, 18.0])
 
 # ---- StreamCat: asked once, what it has no figures for too
