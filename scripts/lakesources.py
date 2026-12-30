@@ -262,13 +262,17 @@ def named_here(row, lk):
 
 
 def vt_closed_only(lk, listed):
-    """The lakes with Vermont's seasonal closure said of the listed ponds alone. listed: vt_closed_ponds' rows, or None where the rule can't be read:
-    then nothing is said of a closure but where to look. For lakes.gpkg written before 05d_lakes.py had the names (06_map.py's late repair)."""
+    """The lakes with Vermont's seasonal closure said of the listed ponds alone. listed: vt_closed_ponds' rows; None (the list can't be read) changes
+    nothing: a mark is taken off a lake that isn't on the list, never because a server is down. For lakes.gpkg written before 05d_lakes.py had the
+    names (06_map.py's late repair)."""
     has = lk["rules"].fillna("").str.contains("Seasonally closed water", regex=False) if "rules" in lk else pd.Series(False, index=lk.index)
     if not has.any():
         return lk
+    if listed is None:
+        print(f"Vermont's seasonally closed ponds: the list can't be read, the {int(has.sum())} lakes said so stay as they are")
+        return lk
     lk, ok = lk.copy(), set()
-    for r in listed.to_crs(lk.crs).itertuples() if listed is not None else ():
+    for r in listed.to_crs(lk.crs).itertuples():
         ok |= set(named_here(r, lk))
     for i in np.flatnonzero(has):
         if i not in ok:
@@ -280,6 +284,16 @@ def vt_closed_only(lk, listed):
 
 VT_RULE = "https://legislature.vermont.gov/statutes/section/10APPENDIX/002/00122"
 TIGER_TOWNS = "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer/22"
+
+
+# the rule's list as last read, for a machine that has no copy when the legislature's site doesn't answer
+VT_KEPT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "vt_closed_ponds.json")
+
+
+def _vt_names(item):
+    """The names of a listed pond, "|"-joined: "Zack Woods Pond (Perch Pond), Hyde Park" -> "Zack Woods Pond|Perch Pond"."""
+    nm = item.rsplit(", ", 1)[0]
+    return "|".join([re.sub(r"\s*\(.*?\)", "", nm).strip()] + re.findall(r"\((.*?)\)", nm))
 
 
 def _town_key(s):
@@ -305,25 +319,35 @@ def vt_closed_ponds(bounds_ll):
     try:
         items = netfetch.last_good("vt_closed_ponds", get, "Vermont closed waters rule")
     except Exception as ex:             # noqa: BLE001
-        print(f"  lake source unavailable: Vermont closed waters rule ({str(ex)[:80]})")
+        if not os.path.exists(VT_KEPT):
+            print(f"  lake source unavailable: Vermont closed waters rule ({str(ex)[:80]})")
+            return None
+        with open(VT_KEPT) as f:        # the project's own copy, dated
+            kept = json.load(f)
+        items, day = kept["items"], f" (as of {kept['read']})"
+        netfetch.note(f"Vermont closed waters rule: not read and no saved copy; the project's own list, of {kept['read']}")
+    else:
+        day = netfetch.asof("Vermont closed waters rule")
+    if not items:
         return None
     towns = _g(TIGER_TOWNS, bounds_ll, "NAME", where="STATE='50'")
-    if towns is None or not len(items):
-        return None
+    if towns is None:                   # no outlines: by the name alone, with the town in the words, so that no closed pond is passed over
+        print(f"  Vermont closed waters: {len(items)} listed, by name alone (no town outlines)")
+        return gpd.GeoDataFrame([dict(kind="rules", text=f"Seasonally closed water, if this is the one in {it.rsplit(', ', 1)[1]}: fishing only from the second Saturday in April "
+                                      f"through October 31 (Vermont rule 10 V.S.A. App. 122, 6.1){day}", url=VT_RULE, match_name=_vt_names(it), geometry=shapely.box(*bounds_ll)) for it in items], crs=4326)
     towns["k"] = towns.NAME.map(_town_key)
     rows = []
     for it in items:
-        nm, town = it.rsplit(", ", 1)
-        names = [re.sub(r"\s*\(.*?\)", "", nm).strip()] + re.findall(r"\((.*?)\)", nm)
+        town = it.rsplit(", ", 1)[1]
         for t_ in re.split(r" and ", town):
             hit = towns[towns.k == _town_key(t_)]
             for g in hit.geometry:
                 rows.append(dict(kind="rules", text="Seasonally closed water: fishing only from the second Saturday "
-                                 "in April through October 31 (Vermont rule 10 V.S.A. App. 122, 6.1)" +
-                                 netfetch.asof("Vermont closed waters rule"),
-                                 url=VT_RULE, match_name="|".join(names), geometry=g))
+                                 "in April through October 31 (Vermont rule 10 V.S.A. App. 122, 6.1)" + day,
+                                 url=VT_RULE, match_name=_vt_names(it), geometry=g))
     print(f"  Vermont closed waters: {len(items)} listed, {len(rows)} in this box")
-    return gpd.GeoDataFrame(rows, crs=4326) if rows else None
+    # (none of them here: an empty table, "none is closed"; None is "the list can't be read")
+    return gpd.GeoDataFrame(rows or {"kind": [], "text": [], "url": [], "match_name": []}, geometry=None if rows else [], crs=4326)
 
 
 def _nc_impoundments():

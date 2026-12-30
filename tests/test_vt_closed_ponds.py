@@ -15,10 +15,32 @@ listed = gpd.GeoDataFrame({"match_name": ["Silver Lake", "Sterling Pond", "Zack 
 assert [L.named_here(r, lk) for r in listed.itertuples()] == [[0], [3], [5]]           # (a pond on the town line; one by its other name; not the Silver Lake of another town)
 r = L.vt_closed_only(lk, listed).rules
 assert r[0] == T and r[3] == T and r[1] == "Public Waters Rule: speed limit 5 mph; Special fishing regulations" and pd.isna(r[2]) and pd.isna(r[4]), r.tolist()
-assert not L.vt_closed_only(lk, None).rules.fillna("").str.contains("Seasonally").any()          # (the rule not read: nothing is called closed)
+assert L.vt_closed_only(lk, None).rules.equals(lk.rules)                 # (the rule not read: no pond is opened because a server is down)
+assert not L.vt_closed_only(lk, listed.iloc[:0]).rules.fillna("").str.contains("Seasonally").any()          # (read, and none of them here)
+# the towns' outlines or the rule itself out of reach: by name, the town said; from the project's own dated list
+def down(*a, **k):
+    raise RuntimeError("down")
+keep = L._g, L.netfetch.last_good, L.netfetch.note
+L._g, L.netfetch.note = (lambda *a, **k: None), (lambda *a, **k: None)
+L.netfetch.last_good = lambda *a, **k: ["Silver Lake, Leicester", "Perch Pond (Zack Woods Pond), Hyde Park"]
+ll = tuple(lk.to_crs(4326).total_bounds)
+q = L.vt_closed_ponds(ll)
+assert q.match_name.tolist() == ["Silver Lake", "Perch Pond|Zack Woods Pond"] and q.text[0].startswith("Seasonally closed water, if this is the one in Leicester: fishing only"), q.text[0]
+r = L.vt_closed_only(lk, q).rules
+assert r[0] == T and "Seasonally" not in str(r[1]) and pd.isna(r[4]), r.tolist()
+L.netfetch.last_good = down
+q = L.vt_closed_ponds(ll)
+assert len(q) > 30 and "(as of Dec 17, 2026)" in q.text[0] and "Sterling Pond" in set(q.match_name)
+town_ = gpd.GeoDataFrame({"NAME": ["Leicester town"]}, geometry=[box(*ll)], crs=4326)
+L._g = lambda *a, **k: town_.copy()
+q = L.vt_closed_ponds(ll)
+assert q.match_name.tolist() == ["Silver Lake"] and q.text[0].startswith("Seasonally closed water: fishing only"), q
+L._g = lambda *a, **k: town_.assign(NAME="Nowhere town")
+q = L.vt_closed_ponds(ll)
+assert q is not None and len(q) == 0
+L._g, L.netfetch.last_good, L.netfetch.note = keep
 assert L.vt_closed_only(lk.assign(rules=None), listed).rules.isna().all()
 # extras() hands the names on to 05d_lakes.py
-keep = L.vt_closed_ponds, L._g, L.lakelists.read if hasattr(L, "lakelists") else None
 src = open(L.__file__, encoding="utf-8").read()
 assert '"match_name", "geometry") if c in q' in src
 print("test_vt_closed_ponds: ok")
