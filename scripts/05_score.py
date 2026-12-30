@@ -1357,8 +1357,9 @@ if os.path.exists(osm_wp):
 # lies in by them, for its card alone ("valley": no list of streams goes by it)
 _st, _valley = statestreams.read(s.geometry.values, CRS, AREA_STATES, s["name"].to_numpy(object), full_km2)
 _sf = pd.notna(_st)
+_ours = set(s["name"].dropna())
 s["name"] = s["name"].where(~_sf, _st)
-s["name_by"] = np.where(_sf, "state", None)      # (the lists read such a name with care: statestreams.lands)
+s["name_by"] = _st           # (the name itself for now: settled below, once the rules that move a creek's name along have run)
 s["valley"] = _valley
 if _sf.any() or pd.notna(_valley).any():
     _mi = lambda m: s.geometry[m].length.sum() / 1609.344
@@ -1640,6 +1641,9 @@ for _i in np.flatnonzero(_below_name_cut[:len(s)] & _ncut[:len(s)]):
         _nm_[_i] = _nm_[_i - 1]
         _back += 1
 s["name"] = _nm_
+# "state" where a reach goes by a name that only the state's lines give: the lists read it with care (statestreams.lands)
+_said = set(s["name_by"].dropna())
+s["name_by"] = ["state" if isinstance(n, str) and (n == b or n in _said and n not in _ours) else None for n, b in zip(s["name"], s["name_by"])]
 print(f"pieces below a named line's end on a stream {SIDE_RATIO:g} times their water or more, given the creek's name: {_back}")
 
 # Fishability score 0-100 (heuristic, tuned for SoCal trout water)
