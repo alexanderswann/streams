@@ -164,6 +164,8 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 .sh-card .sh-rank{color:#495057;font-size:13px}
 .sh-card .sh-know{margin-top:10px;font-size:14px;line-height:1.4;color:#343a40}.sh-card .sh-know.good b{color:#2b8a3e}
 .sh-card .sh-care{margin-top:6px;padding:6px 10px;border-radius:8px;background:#fff6e5;color:#8a4600;font-size:13px;line-height:1.35}
+.sh-card .sh-permit{margin-top:8px;padding-left:10px;border-left:3px solid #ced4da;color:#343a40;font-size:13px;line-height:1.35}
+.sh-card .sh-permit div+div{margin-top:4px}.sh-card .sh-permit a{color:#495057;white-space:nowrap}
 .sh-card .sh-now{border-radius:10px;padding:7px 10px;margin-top:10px;background:#f1f3f5}
 .sh-card .sh-now.good{background:#ebf6ec}.sh-card .sh-now.good b{color:#2b8a3e}
 .sh-card .sh-now.fair{background:#fff6e5}.sh-card .sh-now.fair b{color:#b35c00}
@@ -892,6 +894,8 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     if (warn.length || bad.length) parts.push(make("div", "sh-warn", [...warn.map(r => r.cells[1].textContent), ...bad].map(x => `<div>${esc(x)}</div>`).join("")));
     if (land && land[1] && !noWay) parts.push(make("div", "sh-care", esc(land[1])));      // over the button, where it is read first
     if (walk) parts.push(make("div", "sh-care", esc(walk)));
+    // the permit or pass its banks' land asks for (map_places.js; the user, 2026-12-30), before the button too
+    if (!noWay && window.placeSay && placeSay.permits) parts.push(...make("div", "", placeSay.permits(p, O.D)).children);
     // p.th: the parking outside closed land, or where to stop for a creek right by its road (06_map.py), which has no route
     const go = make("div", "sh-way"), th0 = typeof p.th === "string" ? JSON.parse(p.th) : p.th;
     if (th0) go.innerHTML = goHtml(th0, shut ? "Directions to the parking outside it" : "Directions to the creek", shut ? {} : p);

@@ -6,6 +6,8 @@ maps, where a new field would else ask for the whole map step; a run of 06_map.p
 
 What it adds:
   wi              the walk in over land not on record as open (creekfacts.walks)
+  pm              the permit or pass the land on its banks asks for (creekfacts.permits, data/access_rules.csv), and the land cards' rules as that table
+                  has them today (tiles.land); the places' cards (trailheads, parking) get theirs from 06_map.py alone
   ns bs tk        the kinds of trout again, with each creek's true latitude (troutkinds.on_map; maps of before 2026-12-30's evening were read as if
                   at 38 degrees north)
   kb kn kr kc     a score for one kind of trout alone, which is also the number on that kind's row in tk (troutkinds.kind_score)

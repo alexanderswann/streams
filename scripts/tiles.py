@@ -25,6 +25,7 @@ import shapely
 from shapely.geometry import shape
 
 sys.path.insert(0, os.path.dirname(__file__))
+import accesswords
 import deadlinks
 import mapsearch
 import tilelib
@@ -364,6 +365,7 @@ def land(src, out):
     if not L:
         return None
     P = load_js(f"{src}/parcels_data.js")
+    accesswords.rules_again(L)                     # what the agencies ask for on their land, as the table has it today (a map's land may be older)
     for t in (L, P):                               # the links of its cards (contacts, county viewers, rules, terms) that are dead: not the shapes
         deadlinks.clean({k: v for k, v in (t or {}).items() if k != "f"})
     lt = tilelib.TileSet(maxzoom=13, minzoom=5)

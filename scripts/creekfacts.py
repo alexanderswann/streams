@@ -1,4 +1,4 @@
-"""Three facts per creek stretch that the page's creek list, drive time filter and creek card read (the user, 2026-12-28, after
+"""Facts per creek stretch that the page's creek list, drive time filter and creek card read (the user, 2026-12-28, after
 trying Andrew's results list: "i like these a lot"), worked out from what the map already has. 06_map.py calls add() just
 before it writes the map's data; tiles.py puts dm in the stream tiles and index.js, and creeks() in names.js.
 
@@ -22,6 +22,9 @@ before it writes the map's data; tiles.py puts dm in the stream tiles and index.
        record as open (of Andrew's wishes, the user, 2026-12-30: "public water, check the walk in"); none under WALK_FT. Land counts only
        where it is that EDGE_M round the spot too: a strip between two outlines (Grand Teton's and Jackson Lake's) is nobody's land.
        The parts on trails and roads aren't judged: many of them cross private land by right
+  pm   the permit, pass or fee the land on its banks asks for ("0,2": places in lbl.permits, [words, whose word, its page, the day it was read]),
+       from data/access_rules.csv's rows of the kind permit (accesswords.of_land), where at least a tenth of the banks lie in such land. A creek
+       without one is said nothing of: it is not known that no permit is needed
 The rule for open land is 11_context.py's and map_land.js's: public land that is open, or restricted land open on foot. A
 county's private parcel wins over an outline of public land it overlaps (the outlines are good to 30-60 ft)."""
 import json, os, re, time
@@ -29,10 +32,11 @@ import numpy as np
 import shapely
 from pyproj import Transformer
 
-import measuredwords, troutspecies
+import accesswords, measuredwords, troutspecies
 
 SAMPLE_M = 90
 WALK_M, WALK_FT, EDGE_M = 25, 100, 40      # the walk in: asked every so far; less than this over other land isn't said; an outline's error
+PERMIT_SHARE = 0.1            # of a stretch's banks in the land that asks for a permit, as _code()'s "some of it is open"
 DRIVE = re.compile(r"\bDrive (\d+) min")
 YEAR = re.compile(r"\b(?:19|20)\d\d\b")
 STOCK = re.compile(r"\bstock(?:ed|ings?|s)\b|\bhatchery supported\b|\bdelayed harvest\b|\breleased\b", re.I)
@@ -189,6 +193,7 @@ class Land:
         self.pc, src = pieces([p.get("r") for p in L["f"]])
         self.k = np.array([_kind(p) for p in L["f"]])[src]
         self.lake = np.array([p.get("a") == "L" for p in L["f"]])[src]
+        self.src, self.names = src, [("", "") if p.get("x") or p.get("a") == "L" else accesswords.holding(L, p) for p in L["f"]]
         self.parcels = pieces([f[0] for f in (P or {}).get("f", []) if len(f) <= 6])[0]     # (a public body's parcel says
                                                                                              # nothing of access)
 
@@ -201,6 +206,11 @@ class Land:
         out[np.unique(tree.query(self.parcels, predicate="intersects")[1])] = 2
         return out
 
+
+    def of(self, row):
+        """The outlines (their places in pc) of the land a row of accesswords.table() is about."""
+        hit = np.array([bool(accesswords.of_land(a, b, [row])) for a, b in self.names], bool)
+        return np.flatnonzero(hit[self.src]) if len(self.src) else np.zeros(0, int)
 
     def shut(self, xy):
         """True where a walk leaves the land on record as open: neither there nor EDGE_M round it is open land or a lake."""
@@ -234,8 +244,8 @@ def _code(v):
     return "p" if p >= 0.5 else "r" if r >= 0.5 else "p" if p + r >= 0.5 else None
 
 
-def reaches(geoms, km2, land, tr):
-    """la of each line (lon/lat): the land at the bank, both sides, every SAMPLE_M."""
+def banks(geoms, km2, tr):
+    """Points on the banks of each line (lon/lat), both sides, every SAMPLE_M, in metres, and the line each belongs to (in order)."""
     g = shapely.transform(geoms, lambda c: np.column_stack(tr.transform(c[:, 0], c[:, 1])))
     parts, own = shapely.get_parts(g, return_index=True)
     ln = shapely.length(parts)
@@ -250,15 +260,50 @@ def reaches(geoms, km2, land, tr):
     # half the creek's width, from its drainage (about 10 ft at 0.4 sq mi, 160 ft at 400), and 50 ft of bank
     off = (15 + 1.5 * np.maximum(np.asarray(km2, float)[own[w]], 0.1) ** 0.4)[:, None]
     mid = P(s)
-    v = np.r_[land.at(mid + off * nrm), land.at(mid - off * nrm)]
     o2 = np.r_[own[w], own[w]]
     order = np.argsort(o2, kind="stable")
-    o2, v = o2[order], v[order]
+    return np.r_[mid + off * nrm, mid - off * nrm][order], o2[order]
+
+
+def reaches(geoms, km2, land, tr, at=None):
+    """la of each line (lon/lat): the land at the bank (at: banks()' points, where they are known)."""
+    xy, o2 = at or banks(geoms, km2, tr)
+    v = land.at(xy)
     cut = np.flatnonzero(np.r_[True, o2[1:] != o2[:-1]])
     out = [None] * len(geoms)
     for a, b in zip(cut, np.r_[cut[1:], len(o2)]):
         out[o2[a]] = _code(v[a:b])
     return out
+
+
+def permits(names, at, land, tr, rows, states=None):
+    """pm of each line, and lbl.permits: which of the rows (accesswords.table(), kind permit) its banks lie in the land of. names: the creeks' (a row
+    can leave some out); at: banks()' points; states(lon/lat points): the state of each (troutkinds.state_at), asked for a row that holds in one."""
+    xy, own = at
+    n, out, said = np.bincount(own, minlength=len(names)), [[] for _ in names], []
+    for r in rows:
+        i = land.of(r)
+        if not len(i):
+            continue
+        t = np.unique(shapely.STRtree(shapely.points(xy)).query(land.pc[i], predicate="intersects")[1])
+        t = t[land.at(xy[t]) != 2]                                       # (a county's private parcel inside the outline is not that land)
+        k = np.flatnonzero(np.bincount(own[t], minlength=len(names)) >= np.maximum(1, PERMIT_SHARE * n))
+        if r.get("not_creek"):
+            k = k[[not re.search(r["not_creek"], str(names[j] or "").lower()) for j in k]]
+        if r.get("state") and len(k):
+            # the state at the banks that lie in the land: a stretch's own first one (a stretch is a mile or so; a state line is rarely crossed)
+            first = np.array([t[np.searchsorted(own[t], j)] for j in k])
+            k = k[np.asarray(states(tr.transform(*xy[first].T, direction="INVERSE"))) == r["state"]]
+        if len(k):
+            for j in k:
+                out[j].append(len(said))
+            said.append([r["words"], r["src"], r["url"], r["read"]])
+    return [",".join(map(str, o)) or None for o in out], said
+
+
+def _states(lonlat):
+    import geopandas as gpd, troutkinds
+    return troutkinds.state_at(gpd.GeoSeries(gpd.points_from_xy(*lonlat), crs=4326))
 
 
 def _decode(strings):
@@ -329,25 +374,32 @@ def spots(lonlat, land, tr):
 
 
 def add(X, out, routes=None):
-    """dm, pf, la and wi (routes: approach_routes.pack's dict, none: no wi) into the reaches of X (06_map.py's X3D, or a map's data read back), and [dm, la] onto each row of
+    """dm, pf, la, pm and wi (routes: approach_routes.pack's dict, none: no wi) into the reaches of X (06_map.py's X3D, or a map's data read back), and [dm, la] onto each row of
     its falls list (fs_list: a known fall's row filled to the length of a find's first)."""
     from shapely.geometry import shape
     t0 = time.time()
     feats = X["streams"]["features"] + ((X.get("streams_lake") or {}).get("features") or [])
     geoms = np.array([shape(f["geometry"]) for f in feats], dtype=object)
     land, tr = load(out, shapely.total_bounds(geoms))
-    la = reaches(geoms, [f["properties"].get("a") or 0 for f in feats], land, tr) if land else [None] * len(feats)
+    la = pm = [None] * len(feats)
+    if land:
+        at = banks(geoms, [f["properties"].get("a") or 0 for f in feats], tr)
+        la = reaches(geoms, None, land, tr, at)
+        pm, said = permits([f["properties"].get("n") for f in feats], at, land, tr, [r for r in accesswords.table() if r["kind"] == "permit"], _states)
+        if isinstance(X.get("lbl"), dict):
+            X["lbl"].pop("permits", None)
+            X["lbl"].update({"permits": said} if said else {})
     memo = {}
     wi = [None] * len(feats)
     if land and routes and len(routes["s"]) + len(routes["l"]) == len(feats):
         W = walks(routes, land, tr)
         wi = [W[i] if i >= 0 and (l or "")[:1] in ("o", "h") else None for i, l in zip(routes["s"] + routes["l"], la)]
-    for f, l, w in zip(feats, la, wi):
+    for f, l, w, m in zip(feats, la, wi, pm):
         p = f["properties"]
         t = p.get("tr") or ""
         if t not in memo:
             memo[t] = proof(t)
-        for k, v in (("dm", drive(p.get("acc"))), ("pf", memo[t]), ("la", l), ("wi", w)):
+        for k, v in (("dm", drive(p.get("acc"))), ("pf", memo[t]), ("la", l), ("wi", w), ("pm", m)):
             if v is not None:
                 p[k] = v
             else:
@@ -362,7 +414,7 @@ def add(X, out, routes=None):
             r[:] = (r + [None] * 12)[:12] + [d, l]      # (10 and 11: closed, and its rule, 06_map.py)
     n = len(feats)
     say = lambda k: sum(1 for f in feats if f["properties"].get(k)) / max(n, 1)
-    print(f"creek facts: {n:,} reaches; drive {say('dm'):.0%}, trout records {say('pf'):.0%}, land {say('la'):.0%}, a walk in over other land {say('wi'):.0%} "
+    print(f"creek facts: {n:,} reaches; drive {say('dm'):.0%}, trout records {say('pf'):.0%}, land {say('la'):.0%}, a walk in over other land {say('wi'):.0%}, a permit or pass {say('pm'):.0%} "
           f"({time.time() - t0:.0f} s)", flush=True)
 
 

@@ -461,9 +461,9 @@ def read_csv(name, key):
 
 # contacts: the organizations' own pages, matched by organization on "kind|code|state|name|unit" (body() above)
 # what the agencies' and owners' own pages say of their land ("a State Forest Use Permit is needed from age 16"): data/access_rules.csv's rows
-# with a `land`, matched on "name @ owner" as accesssites.on_land() does, said on the land's card with the page and the day it was read
+# with a `land` (accesswords.of_land), said on the land's card with the page and the day it was read; a tribe's own word on its land too
 import accesswords
-RULES, RULED = [(re.compile(r["land"]), (r["words"], r["src"], r["url"], r["read"])) for r in accesswords.table() if r.get("land")], {}
+RULES, RULED = [r for r in accesswords.table() if r.get("land")], {}
 CONTACTS = [(re.compile(r["match"], re.I), r) for r in read_csv("land_contacts.csv", "match")]
 VIEWERS = {r["geoid"]: r for r in read_csv("county_viewers.csv", "geoid")}
 ORGS, CTY, FLAGS, missing = {}, {}, {}, {}
@@ -590,9 +590,8 @@ for h, r in enumerate(pad.itertuples()):
         if k is not None:
             p["k"] = k
     p["s"] = list(SRCS).index(r.src)
-    if not military[h] and not tribal[h]:
-        said_ = f"{org_name(unit) or ''} @ {S_[p['o']] if p.get('o') is not None else ''}".lower()
-        ru_ = [RULED.setdefault(r_, len(RULED)) for rx, r_ in RULES if rx.search(said_)]
+    if not military[h]:
+        ru_ = [RULED.setdefault((r_["words"], r_["src"], r_["url"], r_["read"]), len(RULED)) for r_ in accesswords.of_land(org_name(unit), S_[p["o"]] if p.get("o") is not None else "", RULES)]
         if ru_:
             p["ru"] = ru_
     if members[h] and not firm[h] and own[h] in PUBLIC:
