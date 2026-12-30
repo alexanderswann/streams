@@ -611,12 +611,21 @@ parking test still use them; on flat ground (under the area's relief
 within 1 km), a way that is unnamed, on no route and follows no official trail, unless it runs along the water (half
 its length within 150 m of a reach the map draws or of a lake: `trailrules.py`, the user's choice of 2026-11-25); private
 fire roads unless walking is allowed. Unnamed OSM paths that follow no official trail or route are "possibly
-unofficial" (use trails, firebreaks), dotted and shown only from zoom 13; an unnamed bike path is not. **Mountain
-bikes**, first rule that applies: none in wilderness, on the PCT, where OSM says no or where the trail is closed; then
-the agencies' designations (USFS trails: no under an order in `bicycle_restricted`, yes when `allowed_terra_use`
-contains 3, "N/A" meaning no information, not a ban; State Parks routes; the NPS Santa Monica Mountains inventory);
-then OSM bicycle tags; fire roads outside wilderness; state-park singletrack "probably not"; other Forest Service
-trails "likely" (open to bikes unless an order closes them). LA County's Eaton Fire layer closes the trails and roads
+unofficial" (use trails, firebreaks), dotted and shown only from zoom 13; an unnamed bike path is not. NDT's winter
+trails (type "Snow Trail": the forests' ski and snowmobile routes) name no path either; where nothing else has a path
+they are drawn for what they are, and no way in uses them. **Mountain bikes** (`bikerules.py`, the first rule that
+applies): none in land closed to everybody (`closedwaters.py`), in a wilderness, on the Pacific Crest, the Appalachian
+and Vermont's Long Trail (by route, and by the names the Forest Service gives them: "PCT SECTION 21", "ANST"), where
+OSM says no, or where the trail is closed (an agency's record of its bikes goes before OSM's "private"); then the
+land's owner: the Forest Service's record (an order in `bicycle_restricted`, uses in `allowed_terra_use`, with the
+months and e-bikes it gives; "N/A" is no information, not a ban), a national park's own list of bike routes
+(`data/bike_rules.csv`: each rule with its page and the day it was read) or the uses its trail layer lists, else no
+bikes unless posted; State Parks routes; Connecticut's blue-blazed trails for walkers only. A rail trail, bike path or
+signed bike route keeps its own yes where a hiking route shares it. Then OSM's bicycle tags and the states' records.
+A fire road nobody has a rule for is "likely" (a rule of thumb), and so are other Forest Service trails; state-park
+singletrack and Pennsylvania's game lands off their posted routes "probably not". A piece of a trail nobody speaks of
+takes the word of the rest of it. The card says who says the opposite, the months and whose rule it is
+(`map_trails.js`); `audit/scripts/trails_say.py` checks the built layer. LA County's Eaton Fire layer closes the trails and roads
 it lists, and everything inside its closure areas. **Not used:** AllTrails, Gaia GPS, CalTopo, the Strava heatmap,
 Wikiloc and Hiking Project (their terms forbid it), and Ventura County's trail layer (internal use only); Gaia's
 trails are largely the same open sources. OSM data is ODbL: credit it, and share-alike applies if you publish the
