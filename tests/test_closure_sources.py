@@ -203,6 +203,67 @@ ok(c.ct_park(ct(text), "Air Line State Park Trail", url, D(2027, 2, 2)) == [], "
 ok(c.ct_park(ct("The trail is open. Bring water."), "Air Line State Park Trail", url, NOW) == [], "an alert that closes nothing")
 changed(lambda: c.ct_park(html("<h1>Not found</h1>"), "Air Line State Park Trail", url, NOW), "another page")
 
+# ---------------------------------------------------------------- West Virginia's report (a PDF's text, its columns centred under their headings)
+WV = """                                                       Closures By County
+Category             Local Name                  Route               Status      Closed Date          Event         Open Date             Comments             MP        E-MP
+                                                                                 Pocahontas
+Road and          Country Girl Road           CO 0019 / 33           Active        2/7/2020      Slip/Rock Fall
+ Bridge        from WV-112 to US-                                                 1:30:00 PM
+ Closure               460
+ Report
+                      Beech Rd                CO 0020 / 00           Active       12/11/2026      Tree Canopy      1/18/2027      Emergency vehicles
+                                                                                  7:30:00 AM        Cutting        4:00:00 PM        accommodated.
+                    Dallas Pike               CO 0041 / 00           Active       12/8/2026        Road Slip       1/15/2027                             2.7300     2.7500
+                    Mill Bridge               WV 0002 / 00           Active       12/22/2023     Bridge Closed                     Detour: US 22
+                      Elk Rd                  CO 0008 / 01           Active       11/30/2026      Slip Repair      12/18/2026
+                      Oak Rd                  CO 0009 / 00           Active       12/10/2026     Construction      1/20/2027      Night closures, 8 pm
+                                                                                                                                        to 6 am
+                                                                                  Wood
+Road and               17th St                CO 0084 / 00           Active       8/10/2026         Bridge         3/31/2027
+"""
+CS = {"Pocahontas": ("Pocahontas County, WV", HOME)}
+r = by(c.wv511(WV, NOW, CS))
+ok(set(r) == {"Country Girl Road", "Dallas Pike", "Mill Bridge"}, f"no tree cutting, night work, ended repair or other county: {set(r)}")
+ok((r["Country Girl Road"]["frm"], r["Country Girl Road"]["to"], r["Country Girl Road"]["also"]) == ("WV-112", "US-460", ["CR 19/33"]) and r["Country Girl Road"]["start"] == D(2020, 2, 7), "a name over three lines, its county route")
+ok(r["Dallas Pike"]["part"] and r["Mill Bridge"]["spot"] == "bridge", "a milepost: somewhere on the road; a bridge")
+changed(lambda: c.wv511("Road  County  Reason\nMill Road  Wood  slip", NOW, CS), "a report with other columns")
+changed(lambda: c.wv_links(html("<p>no reports today</p>")), "a page without the report")
+ok(c.wv_links('<a id="h" title="Road and Bridge Closure Report" href="/wsvc/dfile/FID/9/1/Road%20and%20Bridge.pdf" target="_blank">x</a>')[0][1].startswith("https://wv511.org/wsvc/"), "the report's address, from the page")
+
+# ---------------------------------------------------------------- WYDOT
+wy = lambda *r, head=("Route", "Nearest Town", "Location", "Closure Reason", "Advisories"): html("<table>" + "".join("<tr>" + "".join(f"<td>{x}</td>" for x in y) + "</tr>" for y in (head, *r)) + "</table>")
+flagg = ("Between Flagg Ranch and the S Boundary of Yellowstone Nat'l Park", "Road Closed Due To Seasonal Closure", "")
+r = c.wydot(wy(("US 14", "Cody NWS Forecast", "Between the E Gate and Pahaska", "Road Closed Due To Seasonal Closure"), ("US 89", "Jackson NWS Forecast", "Between Hoback Jct and Jackson", "Road Open"), flagg,
+               ("US 191", "Jackson NWS Forecast", *flagg), ("WY 22", "Jackson NWS Forecast", "Between Wilson and the Idaho State Line", "Road Closed Due To Winter Conditions")), NOW)
+ok([(x["name"], x["also"], x["frm"]) for x in r] == [("US 89", ["US 191"], "Flagg Ranch")] and c.SEASON.search(r[0]["reason"]), "once for its two numbers; no open road, no day's weather, no other town's")
+changed(lambda: c.wydot(wy(head=("Road", "Town", "Where", "Why")), NOW), "a table with other headings")
+
+# ---------------------------------------------------------------- DelDOT
+ms = lambda *a: str(int(D(*a).timestamp() * 1000))
+adv = lambda t, impact="", when=(2026, 12, 1): dict(where=dict(location=t, lon=-75.6, lat=39.7), impact=impact, timestampMS=ms(*when))
+r = by(c.deldot(dict(advisories=[adv("DE-9 (TAYLORS BRIDGE RD) IS CLOSED FOR ROAD WORK BETWEEN UNION CHURCH RD AND CEDAR SWAMP RD UNTIL JULY 3, 2028."), adv("POWELL FARM RD CLOSED BETWEEN BURBAGE RD AND DAISY RD DUE TO ROAD WORK", "UNTIL FRI, JAN 8, 2027."),
+        adv("N DUPONT RD CLOSED BETWEEN BRANDON LN AND KENNETT PIKE DUE TO DOWNED TREE", "UNTIL FURTHER NOTICE."), adv("US-13 SOUTHBOUND RIGHT LANE CLOSED BETWEEN GORDY RD AND SALT BARN RD DUE TO ROAD WORK"),
+        adv("STOCKLEY RD CLOSED BETWEEN BUNTING RD AND GROVE RD DUE TO ROAD WORK", "UNTIL FURTHER NOTICE.", (2026, 12, 29, 12)), adv("OLD MILL RD CLOSED BETWEEN A ST AND B ST DUE TO ROAD WORK", "UNTIL DECEMBER 15, 2026.")]), NOW))
+ok(set(r) == {"DE-9", "Powell Farm Rd"}, f"road work of days, not a tree, a lane, yesterday's or one that is over: {set(r)}")
+ok(r["DE-9"]["end"] == D(2028, 7, 3, 23, 59) and r["DE-9"]["also"] == ["Taylors Bridge Rd"] and (r["Powell Farm Rd"]["frm"], r["Powell Farm Rd"]["to"]) == ("Burbage Rd", "Daisy Rd") and r["Powell Farm Rd"]["end"] == D(2027, 1, 8, 23, 59), "days and cross roads")
+changed(lambda: c.deldot(dict(advisories=[dict(text="x")]), NOW), "advisories with other fields")
+
+# ---------------------------------------------------------------- Maryland, Tennessee, South Carolina
+md = lambda n, a, b, **k: dict(attributes=dict(dict(RoadName=n, ClosureTyp="Closed", Comments="Bridge replacement", ClosureSta=int(ms(*a)), ClosureEnd=int(ms(*b)), Pub=1, TestRec=0, CrossSt1="Barnett Dr, Elkton", CrossSt2="Russell Rd, Elkton", Lat=39.7, Long=-75.8), **k))
+r = by(c.maryland(dict(features=[md("  LITTLE EGYPT RD ", (2026, 11, 1), (2027, 3, 1)), md("BOOTH RD", (2018, 9, 13), (2068, 9, 20)), md("HILL RD", (2026, 12, 28), (2027, 1, 5), Snow=1), md("TEST RD", (2026, 11, 1), (2027, 3, 1), TestRec=1), md("SIDE RD", (2026, 11, 1), (2027, 3, 1), ClosureTyp="Limited Public Access")]), NOW))
+ok(set(r) == {"Little Egypt Rd"} and r["Little Egypt Rd"]["to"] == "Russell Rd", "a dated closure; none with an end fifty years off, for snow, a test or limited access")
+changed(lambda: c.maryland(dict(features=[dict(attributes=dict(NAME="x"))]), NOW), "entries with other fields")
+tn = lambda n, st: dict(geometry=dict(type="LineString", coordinates=[[-82.1, 36.16], [-82.1, 36.17]]), properties=dict(TR_NAME=n, SEGMNT_NAM=None, TRSTAT=st, EditDate=int(ms(2026, 5, 26))))
+r = c.tdec(dict(features=[tn("Bearwallow Trail", "Temporarily Closed"), tn("Lake Trail", "Open"), tn("Hill Trail", "Not Closed")]), NOW)
+ok([x["name"] for x in r] == ["Bearwallow Trail"] and "May 26, 2026" in r[0]["reason"] and r[0]["line"] is not None and r[0]["start"] is None, "closed trails, with the entry's day in words and not as the closure's")
+card = lambda t, access="default": dict(visibility=dict(access=access), rows=[dict(cards=[dict(component=dict(settings=dict(markdown=t)))])])
+sc = lambda *cs: dict(values=dict(layout=dict(sections=[card("<h1>Jocassee Gorges</h1>"), *cs])))
+warn = "<b>__ ALERTS IN EFFECT __</b> <p>Effective immediately, the S.C. Department of Natural Resources has closed the Beech Bottom Falls and Twin Falls hiking trails in the Natural Area. The trails are closed due to severe damage.</p>"
+r = c.jocassee(sc(card("CLOSED Until Further Notice", "group"), card(warn)), NOW, HOME)
+ok([x["name"] for x in r] == ["Beech Bottom Falls Trail", "Twin Falls Trail"] and all(x["severity"] == "trail closure" and "severe damage" in x["reason"] for x in r), f"two trails: {[x['name'] for x in r]}")
+ok(c.jocassee(sc(card(warn, "group")), NOW, HOME) == [], "a card the public isn't shown")
+changed(lambda: c.jocassee(dict(values=dict(layout={})), NOW, HOME), "an empty page")
+
 # ---------------------------------------------------------------- areas
 g = dict(type="Polygon", coordinates=[[[-110.7, 43.7], [-110.6, 43.7], [-110.6, 43.8], [-110.7, 43.7]]])
 w = lambda name, days, **k: dict(geometry=g, properties=dict(dict(NAME=name, CLOSURE_DATE=days, STATUS="Closed", ACTIVITY="Active", SPECIES="Ungulates"), **k))
@@ -245,6 +306,12 @@ ok(near(P("Highway 180", frm="West Cross Road", side="east").length, 6500), "by 
 ok(near(c.place(c.row("s", "u", NOW, "CA 180", "closed", ends=tuple(geo(Point(X + a, Y + 1500)).coords[0] for a in (-3000, 3000)), near=(-118.75, 36.52, 8.0)), roads).length, 6000), "between the source's own two points")
 ok(c.place(c.row("s", "u", NOW, "Mill Road", "closed", near=(-118.2, 36.5, 5.0)), roads) is None, "near another place")
 ok(near(P("Unknown Name Road", path=geo(L((0, -3000), (1000, -3000)))).length, 1000), "the line of the agency that keeps the road")
+nums = gpd.GeoDataFrame([("Canyon Byway", "primary", "CR 7/2", L((-9000, 1500), (-2000, 1500))), ("Dell Trail", "path", "", L((1000, 20), (1000, 900))), ("Quarry Road", "track", "", L((0, 2500), (1500, 2500)))], columns=["name", "highway", "ref", "geometry"], crs=CRS)
+Q = lambda name, **k: c.place(c.row("s", "u", NOW, name, "closed", **dict(dict(within=land), **k)), roads.drop(columns="ref"), more=nums)
+ok(near(Q("CR 7/2").length, 3150) and near(Q("Quarry Road").length, 1500), "a number and a road only the second set has")
+ok(near(Q("Mill Road", frm="West Cross Road", to="Dell Trail trailhead").length, 3000), "to where a trail leaves the road")
+ok(Q("CR 7") is None and P("US 180", frm="West Cross Road", side="east") is None, "CR 7/2 isn't CR 7, CA 180 not US 180")
+ok(Q("East Cross Road", frm="Mill Road") is None, "from a junction half way along: which half isn't told")
 places = gpd.GeoDataFrame({"name": ["Dry Flat"]}, geometry=[Point(X + 1000, Y + 300)], crs=CRS)
 ok(near(c.place(c.row("s", "u", NOW, "Mill Road", "closed", within=land, frm="West Cross Road", to="Dry Flat"), roads, places).length, 3000), "to a named place beside the road")
 
