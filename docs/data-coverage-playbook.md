@@ -411,6 +411,19 @@ A place that is private, closed or no place to swim says so first on its card (`
 - check a new source's "private" against PAD-US's public land before it goes in: that found a neighbour's note on four
   Georgia falls and a 2006 survey's "possibly private" on National Park Service land.
 
+## What a fall's source says, and what it doesn't (2026-12-30)
+
+`scripts/fallnotes.py`, read by `06_map.py`, says what a source's figure or name is worth. For a new list of falls:
+
+- is its "height" a height? Compare it with lidar's drop at the same falls: `audit/scripts/falls_rules.py` prints it for
+  every list and marks one that most likely wrote lengths. Read the survey's remarks, then put it into
+  `agencyfalls.LENGTHS`: the Forest Service's survey after Helene wrote how far a stretch of cascades runs (1,640 ft).
+- is its "name" a name? A survey's code ("MF44.9a", "Reach RM 1.24") or remark ("Excessive Gradient") goes into the small
+  print, and the fall is "Falls, unnamed". A new kind of code gets a line in `tests/test_fall_notes.py`, with a real name
+  that looks like it and must stay.
+- does it say how exact its points are? An approximate place says so on its card.
+- a guide's field that is no rule (the swimming skill it asks for) goes into the `also` column of its `falls_rules_*.csv`.
+
 ## Sources only a person can open (the user, 2026-12-10)
 
 A source behind a CAPTCHA, a sign-up, a request form, an emailed data request, a key or a paid
