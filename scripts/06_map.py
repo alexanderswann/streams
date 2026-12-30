@@ -91,11 +91,11 @@ LBL["credits"] += " · " + SENTINEL_CREDIT
 closures = gpd.read_file(f"{MAP_OUT}/road_closures.gpkg") if os.path.exists(f"{MAP_OUT}/road_closures.gpkg") else None
 gated = gpd.read_file(f"{MAP_OUT}/gated_roads.gpkg") if os.path.exists(f"{MAP_OUT}/gated_roads.gpkg") else None
 closures, gated = areaclip.cut(closures), areaclip.cut(gated)
-# the agencies' gates and gated roads (closuretable.py, 2026-12-10) are a layer of their own, not today's closures
-agate = None
+# the agencies' gates and gated roads (closuretable.py, 2026-12-10) are not today's closures. No page draws them: their
+# layer was on the folium map alone, which was never published (2026-12-29)
 if closures is not None and "gate" in closures and closures.gate.fillna("").ne("").any():
     _g = closures.gate.fillna("").ne("")
-    agate, closures = closures[_g].reset_index(drop=True), closures[~_g].reset_index(drop=True)
+    closures = closures[~_g].reset_index(drop=True)
 orders = gpd.read_file(f"{MAP_OUT}/closure_orders.gpkg") if os.path.exists(f"{MAP_OUT}/closure_orders.gpkg") else None
 orders = areaclip.cut(orders)
 if closures is not None and len(closures):
