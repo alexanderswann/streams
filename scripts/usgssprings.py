@@ -1,6 +1,6 @@
 """USGS's springs and sinks beside the national map's (NHD) springs layer: data/usgs_springs.csv (tools/sciencebase/springs.py makes it from
 the releases the user saved): 106 groundwater springs beside the upper Snake River, the springs of the western Smokies' dye traces, those of
-Shenandoah National Park, and the places where a creek of Tennessee's karst loses all its water into the ground. NHD had 5 of the 156
+Shenandoah National Park, and the places where a creek of Tennessee's karst loses all its water into the ground. NHD had 3 of the 156
 springs within 1,000 ft (2026-12-29).
 
 add(springs, crs, within): NHD's springs (gnis_name, geometry) and USGS's inside `within`, with `tip`, the words the map shows. A spring
