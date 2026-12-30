@@ -1712,21 +1712,14 @@ def _name_date(name, fallback=None):
 
 def _opr_tiles(bounds_ll):
     import lakelidar
-    w, s, e, n = bounds_ll
-    out, off = [], 0
-    while True:
-        d = lakelidar._get(lakelidar.TNM, datasets=OPR_DATASET, bbox=f"{w},{s},{e},{n}", max=500, offset=off,
-                           outputFormat="JSON")
-        for x in d.get("items", []):
-            u = x.get("downloadURL", "")
-            if not u.endswith(".tif") or "/OPR/Projects/" not in u:
-                continue
-            proj, wu = u.split("/OPR/Projects/")[1].split("/")[:2]
-            out.append(dict(title=x["title"], url=u, bbox=x["boundingBox"], pub=x.get("publicationDate"),
-                            project=wu, survey=proj, src="opr", date=_name_date(wu, _name_date(proj, x.get("publicationDate")))))
-        off += 500
-        if off >= d.get("total", 0):
-            break
+    out = []
+    for x in lakelidar.tnm_items(OPR_DATASET, bounds_ll):
+        u = x.get("downloadURL", "")
+        if not u.endswith(".tif") or "/OPR/Projects/" not in u:
+            continue
+        proj, wu = u.split("/OPR/Projects/")[1].split("/")[:2]
+        out.append(dict(title=x["title"], url=u, bbox=x["boundingBox"], pub=x.get("publicationDate"),
+                        project=wu, survey=proj, src="opr", date=_name_date(wu, _name_date(proj, x.get("publicationDate")))))
     return out
 
 
@@ -1887,6 +1880,16 @@ def unit_years(cat):
     return {str(w): int(v) for w, v in zip(cat.units["workunit"], y) if v == v}
 
 
+def unlisted_newer(old, new, years, listed):
+    """Whether a line's own survey has gone from the lists while the newest one listed there is no newer: the line stays
+    (a list cut short, or a survey its server withdrew, never sends a creek back to older ground). old, new: work units;
+    years: unit_years(cat); listed: the catalogue's work units."""
+    if not old or old in listed:
+        return False
+    y = _name_date(old)
+    return y is not None and int(y[:4]) >= years.get(new, 0)
+
+
 def years_behind(cat, crs, lines, read):
     """Per reach: how many years older the survey it was read from (read: work unit, "" for none) is than the newest
     survey over its midpoint (a survey whose outline and tiles both reach it); 0 where none newer, NaN unknown."""
@@ -1963,6 +1966,14 @@ def readers():
                                     sorted(OT_LAZ.items()), DOGAMI, UAV_PREFIX, "s3_keys: whole listings"], default=str).encode()).hexdigest()[:12]
 
 
+def _opr_held(p):
+    """How many OPR tiles a kept lidar_more.json holds."""
+    try:
+        return sum(r.get("src") == "opr" for r in json.load(open(p)))
+    except (OSError, ValueError, AttributeError):
+        return 0
+
+
 def more_fresh(bounds_ll, cache, p):
     """Whether the kept lidar_more.json still lists what its sources list now (2026-12-21: a kept list hid a survey
     published inside its 30 days for up to 30 days). The counts of its sources when it was made are kept beside it
@@ -1981,6 +1992,9 @@ def more_fresh(bounds_ll, cache, p):
         if not source_counts(bounds_ll):
             return True, None                      # (no source answers: the list as it is)
         return False, "OPR and NOAA lidar lists: no source counts kept, made again"
+    held, said = _opr_held(p), int((meta.get("counts") or {}).get("opr") or 0)
+    if held < 0.98 * said:                         # (a list cut short, from before tnm_items: 500 of 40,183)
+        return False, f"USGS OPR tile list cut short ({held:,} of {said:,} tiles): made again"
     if time.time() - meta.get("checked", 0) < CHECK_HOURS * 3600 and meta.get("readers") == readers():
         return True, None
     now = source_counts(bounds_ll)
@@ -2159,15 +2173,7 @@ def _catalog(bounds_ll, cache):
     p = f"{cache}/lidar_tiles_only.json"
     items = None
     try:
-        w, s, e, n = bounds_ll
-        items, off = [], 0
-        while True:
-            d = lakelidar._get(lakelidar.TNM, datasets="Digital Elevation Model (DEM) 1 meter",
-                               bbox=f"{w},{s},{e},{n}", max=500, offset=off, outputFormat="JSON")
-            items += d.get("items", [])
-            off += 500
-            if off >= d.get("total", 0):
-                break
+        items = lakelidar.tnm_items("Digital Elevation Model (DEM) 1 meter", bounds_ll)
         js = [dict(title=x["title"], url=x["downloadURL"], bbox=x["boundingBox"], pub=x.get("publicationDate"))
               for x in items if x.get("downloadURL", "").endswith(".tif")]
         os.makedirs(cache, exist_ok=True)

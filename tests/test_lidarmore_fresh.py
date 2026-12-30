@@ -8,7 +8,8 @@ import lidarstore as ls, netfetch
 
 cache = tempfile.mkdtemp(prefix="fresh")
 p = f"{cache}/lidar_more.json"
-json.dump([dict(project="X")], open(p, "w"))
+KEPT = [dict(project="X", src="opr")] * 10
+json.dump(KEPT, open(p, "w"))
 json.dump(dict(listed=0, cols=[], no_stac=[]), open(f"{cache}/noaa_collections.json", "w"))
 BB = (-123.2, 43.4, -121.0, 45.8)
 asked, made = [], []
@@ -24,11 +25,11 @@ def old(days):
 # 1. counts the same: the kept list, one question
 COUNTS = dict(opr=10, noaa=5, dogami=3); meta(dict(opr=10, noaa=5, dogami=3), time.time() - 13 * 3600); old(5)
 rows, note = ls.more_tiles(BB, cache)
-assert rows == [dict(project="X")] and not note and len(asked) == 1 and not made, (rows, note, asked, made)
+assert rows == KEPT and not note and len(asked) == 1 and not made, (rows, note, asked, made)
 assert time.time() - json.load(open(f"{cache}/lidar_more_counts.json"))["checked"] < 60      # (checked again: noted)
 # 2. just checked: no question at all
 rows, note = ls.more_tiles(BB, cache)
-assert rows == [dict(project="X")] and len(asked) == 1 and not made
+assert rows == KEPT and len(asked) == 1 and not made
 # 3. a source lists more (OPR 10 -> 12): made again, with a note
 meta(dict(opr=10, noaa=5, dogami=3), time.time() - 13 * 3600); COUNTS = dict(opr=12, noaa=5, dogami=3)
 rows, note = ls.more_tiles(BB, cache)
@@ -36,10 +37,10 @@ assert rows == [dict(project="NEW")] and made and "opr 10 -> 12" in (note or "")
 # 4. no source answers (offline): the kept list
 made.clear(); COUNTS = {}; meta(dict(opr=10), time.time() - 13 * 3600)
 rows, note = ls.more_tiles(BB, cache)
-assert rows == [dict(project="X")] and not made
+assert rows == KEPT and not made
 # 5. a list with no counts kept: left alone while a day young, made again when older and a source answers
 os.remove(f"{cache}/lidar_more_counts.json"); COUNTS = dict(opr=10); old(0.5)
-assert ls.more_tiles(BB, cache)[0] == [dict(project="X")] and not made
+assert ls.more_tiles(BB, cache)[0] == KEPT and not made
 old(2); rows, note = ls.more_tiles(BB, cache)
 assert rows == [dict(project="NEW")] and made
 # 6. the kept list's own limit and STORE_ONLY
@@ -50,7 +51,7 @@ made.clear(); old(1); meta(dict(opr=10), time.time(), "before"); COUNTS = dict(o
 rows, note = ls.more_tiles(BB, cache)
 assert rows == [dict(project="NEW")] and made and "added to the code" in note, (rows, note)
 made.clear(); COUNTS = {}; meta(dict(opr=10), time.time(), None)
-assert ls.more_tiles(BB, cache)[0] == [dict(project="X")] and not made
+assert ls.more_tiles(BB, cache)[0] == KEPT and not made
 r0 = ls.readers(); ls.PASDA["another_2026"] = dict(kind="las", url="x"); assert ls.readers() != r0; del ls.PASDA["another_2026"]
 assert ls.readers() == r0
 ls.STORE_ONLY = True; made.clear(); old(40)
