@@ -27,6 +27,39 @@ for r in parcelsrc.sources():
 import exportdata
 assert not {"land_data.js", "parcels_data.js", "land.pmtiles", "land_core.js"} & set(exportdata.SOURCES)
 
+# ---- the day of a record: its data's, never a setting's or a day that can't be ----
+import datetime as dt
+ms = lambda *d: (dt.date(*d) - dt.date(1970, 1, 1)).days * 86400000
+now, read = dt.date(2026, 12, 30), dt.date(2026, 12, 2)
+assert parcelsrc.day_says(ms(2026, 4, 13), read, now) == "2026-04-13"
+assert parcelsrc.day_says(ms(2026, 12, 15), read, now) == "copy 2026-12-02"         # passed on since our copy was read
+assert [parcelsrc.day_says(x, read, now) for x in (None, 0, ms(1900, 1, 1), ms(5004, 5, 19), float("nan"))] == [""] * 5
+assert parcelsrc.years_say([{"y": 2018, "g": 2025}, {"y": 2026, "g": None}, {"y": 0, "g": 2025}], "y", "g", 2026) == "outlines of 2018 to 2026, owners of the 2025 list"
+assert parcelsrc.years_say([{"y": 0, "g": None}], "y", "g", 2026) == ""
+assert parcelsrc.short("Swain County, NC") == "Swain" and parcelsrc.short("Covington city, VA") == "Covington"
+for r in parcelsrc.sources():
+    parcelsrc.day_ask(r)            # every row's "day" can be read
+    assert not (r["as_of"] and r["day"]), r["key"]
+src11d = open(f"{S}/11d_parcels.py", encoding="utf-8").read()
+assert re.search(r'e\.get\("dataLastEditDate"\) or e\.get\("lastEditDate"\)', src11d)
+
+# ---- whose ground a parcel is: its middle on private land; in a pond or on an open easement by area ----
+import numpy as np, shapely
+sq = lambda x0, y0, x1, y1: shapely.box(x0, y0, x1, y1)
+ns = {"np": np, "shapely": shapely, "NEAR_M": 2000, "priv_y": np.array([4, 7]), "opened": np.array([sq(300, 0, 400, 100)], dtype=object),
+      "others": np.array([sq(0, 200, 400, 300)], dtype=object)}
+
+
+class Values(list):
+    values = np.array([sq(0, 0, 100, 100), sq(200, 0, 300, 100)], dtype=object)          # (a pond between them: no piece)
+
+
+ns["priv"] = Values(); ns["ptree"] = shapely.STRtree(Values.values)
+for f in ("share", "on_private"):
+    exec(re.search(rf"^def {f}\(.*?(?=^\S)", src11d, re.S | re.M)[0], ns)
+got = ns["on_private"](np.array([sq(10, 10, 60, 60), sq(80, 10, 220, 60), sq(110, 10, 180, 60), sq(310, 10, 390, 90), sq(0, 210, 90, 290), sq(0, 90, 90, 290), sq(9000, 0, 9100, 100)], dtype=object))
+assert got[[0, 3, 4, 5, 6]].tolist() == [4, 7, -1, -1, -1] and got[1] in (4, 7) and got[2] in (4, 7), got
+
 if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
     run = lambda code: subprocess.run(["osascript", "-l", "JavaScript", "-e", code], capture_output=True, text=True, timeout=60)
     js = open(f"{S}/map_land.js", encoding="utf-8").read()
@@ -48,7 +81,14 @@ if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
     gc = next((c for v, c in zip(rows, cards) if "{lon-0.004}" in v["at_point"]), "-79.254000")                  # a frame around the spot
     assert "-79.254000" in gc
     assert two > 20                 # (Vermont's and Massachusetts's viewers take the map's centre and a mark)
-    assert "no day of the record given</" not in cards[2] and "as of 2016-03" in cards[2] and "no day of the record given, read Dec 18, 2026" in cards[1] and "no day of the record given" in cards[0]
+    assert "no day of the record given</" not in cards[2] and "as of Mar 2016" in cards[2] and "no day of the record given, read Dec 18, 2026" in cards[1] and "no day of the record given" in cards[0]
+
+    # ---- a record's day in words ----
+    r = run("var window = {LAND: null, PARCELS: null}, document = {};\n" + js.replace("  window.landPopup = popup;", "  window.landPopup = popup; window.recordDay = recordDay;") +
+            '\nJSON.stringify(["2026-04-13", "2025-12", "2025", "copy 2026-12-02", "outlines of 2018 to 2026, owners of the 2025 list", "read Dec 2, 2026", ""].map(window.recordDay))')
+    assert r.returncode == 0, r.stderr[-500:]
+    assert json.loads(r.stdout) == [", as of Apr 13, 2026", ", as of Dec 2025", ", as of 2025", ", in a copy read Dec 2, 2026", ", outlines of 2018 to 2026, owners of the 2025 list",
+                                    "; no day of the record given, read Dec 2, 2026", "; no day of the record given"], r.stdout
 
     # ---- a tap: the ground under the finger, a line within reach before it, a neighbour only where there is nothing under it ----
     page = open(f"{S}/map3d.html", encoding="utf-8").read()

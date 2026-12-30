@@ -102,6 +102,10 @@
   const madeOn = () => D ? day(D.built) : "";
   const day = x => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(x || "");
     return m ? `${"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[m[2] - 1]} ${+m[3]}, ${m[1]}` : ""; };
+  // a parcel record's day in words (11d_parcels.as_of(): a day, a month, the day it was read, the day of a copy older than the record, or years)
+  const recordDay = a => { a = a || ""; const m = /^(\d{4})-(\d\d)$/.exec(a);
+    return !a ? "; no day of the record given" : /^read /.test(a) ? "; no day of the record given, " + a : /^copy /.test(a) ? ", in a copy read " + day(a.slice(5)) :
+      /^\d/.test(a) ? ", as of " + (day(a) || (m ? day(a + "-01").replace(/ \d+,/, "") : a)) : ", " + a; };
   // whose word the access is, where it isn't the holding's own record, and the record that says otherwise (v: 11c_land.py, landwords.careful)
   function whoSays(p) {
     const v = arr(p.v);
@@ -140,7 +144,8 @@
                       `<div class="dm">The official parcel map for ${esc(county)}${at ? ", opened at this spot" : ""}</div>`);
   }
   // the popup for piece p tapped at lat, lon (both maps)
-  function popup(p, lat, lon) {
+  // (par: the parcel under it, where an easement lets the public in: the ground is still its owner's)
+  function popup(p, lat, lon, par) {
     if (!D) return `<div class="pp lp"><strong>${swatch(look(p))}${esc(look(p).t)}</strong>` +
       `<div class="dm" style="margin-top:4px">Its owner and access records haven't loaded (no connection?). Tap it again in a moment.</div></div>`;
     const k = look(p), easement = !!p.e, name = S(p.n), own = S(p.o), from = source(p.s);
@@ -158,6 +163,7 @@
         S(p.w) ? `${esc(S(p.w))}<div class="dm">No source gives its name</div>` : "") +
       row(own ? "Managed by" : "Manager", esc(S(p.m))) + row("Public use", esc(S(p.u))) +
       (easement ? row("Easement", p.h !== undefined && p.h !== null ? (S(p.z) ? cap(esc(S(p.z))) + ", held by " : "Held by ") + esc(S(p.h)) : cap(esc(right(p)))) : "") +
+      (par ? row("Land owner", `${esc(par.name)}<div class="dm">${esc(par.from)}. The owner keeps the land: go by the signs</div>`) : "") +
       row("Kind", esc(S(p.d))) + (p.c === 3 && !p.a && !arr(p.g).length ? "" : row("Access", accessText(p))) + row("Rules", rules(p)) +
       row("Contact", contact) +
       (p.c === 3 && !p.x ? record(p.y, lat, lon, own ? "Record" : "Owner", own ? "" : "Look it up in") : "") +
@@ -176,6 +182,9 @@
   function parcelPopup(q, lat, lon) {
     if (!P) return "";
     const nm = q.nm != null ? q.nm : P.s[q.n] || "", s = P.src[q.src] || [], [ds, pub, lic, asof, terms] = s;
+    // on an easement that the public may use, its own card, whose access and rules count there, and the owner on it
+    const on = MAP && MAP.getLayer && MAP.getLayer("land") && D ? MAP.queryRenderedFeatures(MAP.project([lon, lat]), {layers: ["land"]}).map(f => f.properties).find(p => p.e) : null;
+    if (on && nm) return popup(on, lat, lon, {name: nm, from: `${ds} (${pub})${recordDay(asof)}`});
     const site = siteNote(lat, lon), k = PBS[q.pb], water = !q.pb && WATERCO.test(nm);
     const ask = q.pb === 2 ? "Closed unless the base says otherwise: ask the base" : q.pb === 3 ? "The tribe's rules apply, and you may need its permit: ask the tribe" :
       q.pb ? "Public access not recorded: check with the owner" : water ? "A water company's land, often closed to guard the supply: ask the company" : "Ask the owner";
@@ -185,7 +194,7 @@
       row("Owner", nm ? esc(nm) : `<span class="dm">Withheld by law at the owner's request</span>`) +
       (ez ? row("Easement", `${cap(esc(ez[2] || "a conservation easement"))}${+ez[1] ? " on part of it" : ""}${ez[0] ? ", held by " + esc(ez[0]) : ""}` +
         `<div class="dm">The owner keeps the land: an easement doesn't open it to the public</div>`) : "") +
-      row("Source", `${esc(ds)} (${esc(pub)})${asof ? (/^read /.test(asof) ? "; no day of the record given, " : ", as of ") + esc(asof) : "; no day of the record given"}` +
+      row("Source", `${esc(ds)} (${esc(pub)})${esc(recordDay(asof))}` +
                     `<div class="dm">${terms ? `<a href="${esc(terms)}" target="_blank" rel="noopener">${esc(lic)} ↗</a>` : esc(lic)}</div>`) +
       record(q.y, lat, lon, "Record", "") +
       `</table><div class="dm">Parcel lines are approximate, not a survey</div></div>`;
