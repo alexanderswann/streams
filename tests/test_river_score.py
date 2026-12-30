@@ -1,4 +1,4 @@
-"""The rivers' part of the fish score (scoring.RIVER_SCORE), a proposal kept off until the user has chosen: off, no score and no page changes; "a",
+"""The rivers' part of the fish score (scoring.RIVER_SCORE), "ab" since the user chose both changes, 2026-12-30: off, no score and no page changes; "a",
 shade and the valley's side give way to the water's temperature on a wide river; "ab", the state's class of trout water that is the reach's own
 (classscope.own_class) closes a part of what is left to 100. The cards say both, and come to the score (06_map.py's fs_parts, map_score.js, and
 audit/scripts/fish_breakdown_check.py)."""
@@ -11,7 +11,7 @@ from shapely.geometry import LineString
 import classscope as C, fish_breakdown_check as B, pages, scoring, troutdata as T
 from config import CRS
 
-assert scoring.RIVER_SCORE == "off"          # (no map reads it before the user has seen it)
+assert scoring.RIVER_SCORE == "ab"           # (the user, 2026-12-30: "Yes, both changes")
 sq = 2.589988
 assert scoring.shade_counts([1, 10 * sq, 100 * sq, 2707 * sq]).round(3).tolist() == [1, 1, 0, 0]
 assert abs(float(scoring.shade_counts(np.sqrt(1000) * sq)) - 0.5) < 1e-3          # half way by the log
@@ -81,7 +81,7 @@ def score(switch="off", **k):
     try:
         return scoring.score(gpd.GeoDataFrame({c: [v] for c, v in {**BASE, **k}.items()}, geometry=[LineString([at(0), at(900)])], crs=CRS)).iloc[0]
     finally:
-        scoring.RIVER_SCORE = "off"
+        scoring.RIVER_SCORE = "ab"
 
 
 off, a, ab = score(), score("a"), score("ab")
@@ -141,7 +141,8 @@ if os.path.exists(B.JSC):
     js = open(f"{R}/map_score.js").read()
     said = {k: (float(v), w) for k, v, w in re.findall(r'(\w+): \[(0\.\d+), "([^"]+)"\]', js)}
     assert said == {k: (v, T.CLASSES[k][1]) for k, v in scoring.CLASS_LIFT.items()}, said
-# off, the pages carry nothing of it
-assert "ivers" not in pages.score_js() and "CLASSES" not in pages.score_js() and pages.score_js(True) == open(f"{R}/map_score.js").read()
+# on, the pages carry it whole; off, nothing of it
+assert pages.score_js() == pages.score_js(True) == open(f"{R}/map_score.js").read()
+assert "ivers" not in pages.score_js(False) and "CLASSES" not in pages.score_js(False)
 assert pages._page_file("map_score.js") == pages.score_js()
 print("test_river_score: ok")

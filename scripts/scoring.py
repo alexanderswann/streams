@@ -822,7 +822,7 @@ def borrowed(s, cls):
     return pd.Series(out, index=s.index) & cls.isin(WATER_CLASSES)
 
 
-# The rivers' part of the score, a proposal the user has not chosen yet (2026-12-30): "off" as the maps are, "a" with the first two, "ab" with all three
+# The rivers' part of the score (the user, 2026-12-30: "Yes, both changes"): "off" as the maps were, "a" with the first two, "ab" with all three
 # - shade and the valley's side weighed by whether they can still cool the water: in full on a stream draining SHADE_KM2[0] or less, not at all from
 #   SHADE_KM2[1] on (evenly by the log of it between), and what they lose goes to the water's temperature. The Snake River below Jackson (2,707 sq mi)
 #   lost 6 of its 30 thermal points to the sun, though its water is 62 F in summer
@@ -831,7 +831,7 @@ def borrowed(s, cls):
 #   class closes half of what is left to 100, the second a quarter (CLASS_LIFT), less by every term that marks the reach down (water not always there,
 #   too warm, acid, a built channel, a fire, a survey without trout). No class takes anything off
 # The cards say both (06_map.py's fs_parts, map_score.js); pages.py leaves the cards' code for it out while this is "off"
-RIVER_SCORE = "off"
+RIVER_SCORE = "ab"
 SHADE_KM2 = (25.9, 259.0)       # 10 and 100 sq mi
 CLASS_LIFT = {"blue": 0.5, "A": 0.5, "I": 0.5, "red": 0.25, "II": 0.25}
 

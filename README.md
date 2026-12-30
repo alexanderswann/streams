@@ -1101,7 +1101,7 @@ loses score only where the harm is near-certain; when unsure, a possible trout s
   record (in LA the three aqueducts and the named flood channels). A natural name stays as it is, concrete or not
   (the Los Angeles River, Tujunga Wash).
 
-- **big rivers (a proposal, off: `scoring.RIVER_SCORE`, the user to choose):** "a": shade and the valley's side keep their full weight on a stream
+- **big rivers (`scoring.RIVER_SCORE`, "ab" since 2026-12-30: the user chose both changes):** "a": shade and the valley's side keep their full weight on a stream
   draining 10 sq mi or less and have none from 100 sq mi on (evenly by its logarithm between), and the water's temperature takes what they lose: they
   can no longer cool a wide river. A river's side arms are sized as the river (`11_context.py`'s `stream_size`). "ab": besides, the state's own class
   of trout water closes a part of what is left to 100 (`CLASS_LIFT`): half for the best (Wyoming's blue ribbon, Pennsylvania's Class A, Virginia's
