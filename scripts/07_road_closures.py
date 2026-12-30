@@ -89,6 +89,11 @@ SEASONAL = re.compile(r"(?i)\bwinter\b|\bseasons?\b|\bseasonal(?:ly)?\b|\bsnow(?
                       r"|\bstorm (?:event|watch|warning)\b")
 
 
+def line_of(g):
+    g = merged(g)
+    return g if g.geom_type in ("LineString", "MultiLineString") else Point(g.representative_point().coords[0]).buffer(60).exterior
+
+
 def text_end(text):
     """The reopening a closure's own notes give, as (the day, the words to show); (None, None) if they give none (roadclosures.text_end)."""
     return roadclosures.text_end(text, NOW)

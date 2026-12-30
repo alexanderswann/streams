@@ -52,4 +52,24 @@ assert rc.shuts("On I-81 ... The south right shoulder is closed.") is None
 # the seasonal table of the Smokies
 pat = re.compile(re.search(r'm = re\.fullmatch\(r"(\(\?:20.*?)", tds\[1\]\)', src)[1])
 assert pat.fullmatch("5/14-10/11").groups() == ("5", "14", "10", "11") and pat.fullmatch("2027: 3/5-12/31 2026: Closes 12/31") and not pat.fullmatch("Year-round") and not pat.fullmatch("TBD / closed due to Hurricane Helene impacts")
+# no name the step or its helpers use is without a definition (07 can't be run here: it reads the lists)
+import ast, builtins
+def undefined(path):
+    t = ast.parse(open(path, encoding="utf-8").read())
+    have = set(dir(builtins)) | {"__file__"}
+    for n in ast.walk(t):
+        if isinstance(n, (ast.FunctionDef, ast.ClassDef)):
+            have.add(n.name)
+        elif isinstance(n, (ast.Import, ast.ImportFrom)):
+            have |= {(x.asname or x.name).split(".")[0] for x in n.names}
+        elif isinstance(n, ast.arg):
+            have.add(n.arg)
+        elif isinstance(n, ast.ExceptHandler) and n.name:
+            have.add(n.name)
+        elif isinstance(n, ast.Name) and not isinstance(n.ctx, ast.Load):
+            have.add(n.id)
+    star = any(isinstance(n, ast.ImportFrom) and n.names[0].name == "*" for n in ast.walk(t))
+    return set() if star else {n.id for n in ast.walk(t) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)} - have
+for f in ("07_road_closures", "roadclosures", "waysin", "closuretable", "closuresources", "closedbridges", "caltransroads", "caltransheld", "fspages", "08_hike", "09_drive"):
+    assert not undefined(os.path.join(HERE, "..", "scripts", f + ".py")), (f, undefined(os.path.join(HERE, "..", "scripts", f + ".py")))
 print("test_closures_07: ok")
