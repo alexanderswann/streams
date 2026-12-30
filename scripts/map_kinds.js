@@ -76,13 +76,15 @@ window.troutKinds = (function () {
     const rs = rows(p), hd = pp.querySelector(".sh-hd");
     if (!rs.length || !hd) return;
     const full = full_(rs), ns = full_(rs).filter(r => !r.s), un = rs.filter(r => r.w === "u" && r.k !== "s"), nk = rs.filter(r => r.w === "x" && r.k !== "s");
-    const list = a => a.map(r => nameOf(r).toLowerCase()).join(", ").replace(/, ([^,]*)$/, " and $1");
+    // (no survey of this creek: said once where it holds for more than one kind)
+    const far = full.filter(r => r.k !== "s").map(r => r.ev.find(e => /^a:/.test(e))).filter(Boolean), once = far.length > 1 ? far[0] : null;
+    const list = a => a.map(r => nameOf(r) === NAME[r.k] ? NAME[r.k].toLowerCase() : nameOf(r)).join(", ").replace(/, ([^,]*)$/, " and $1");
     const d = document.createElement("details");
     d.className = "sh-sec tk";
     d.innerHTML = `<summary>What you are likely to find<span class="v"></span></summary><div>` + full.map(r =>
       `<div class="tk-r"><div class="tk-h"><div><b class="tk-n">${esc(nameOf(r))}</b><span class="tk-w">${r.k === "s" ? (r.x ? "Stocked and fished " + esc(r.x.replace("–", " to ")) : "On the state's stocking list") : WORD[r.w][0]}${r.k === "s" ? "" : dots(r)}${FROM[r.o] && r.k !== "s" ? `<em>${FROM[r.o]}</em>` : ""}</span></div>${chip(r.v)}</div>` +
-      `${size(r) ? `<div class="tk-s">${size(r)}</div>` : ""}<div class="tk-e">${esc(r.ev.map(e => said(e, r.k)).filter(Boolean).join(" ") + (r.k !== "s" && !r.ev.some(e => !/^(a:|o$|r:)/.test(e)) ? none : ""))}</div></div>`).join("") +
-      (un.length ? `<div class="tk-l"><b>Unlikely:</b> ${esc(list(un))}.</div>` : "") + (nk.length ? `<div class="tk-l"><b>Not known:</b> ${esc(list(nk))}. ${esc([...new Set(nk.map(why))].join(" "))}</div>` : "") +
+      `${size(r) ? `<div class="tk-s">${size(r)}</div>` : ""}<div class="tk-e">${esc(r.ev.filter(e => e !== once).map(e => said(e, r.k)).filter(Boolean).join(" ") + (r.k !== "s" && !r.ev.some(e => !/^(a:|o$|r:)/.test(e)) ? none : ""))}</div></div>`).join("") +
+      (once ? `<div class="tk-l">${esc(said(once, full[0].k))}</div>` : "") + (un.length ? `<div class="tk-l"><b>Unlikely:</b> ${esc(list(un))}.</div>` : "") + (nk.length ? `<div class="tk-l"><b>Not known:</b> ${esc(list(nk))}. ${esc([...new Set(nk.map(why))].join(" "))}</div>` : "") +
       (ns.length ? `<div class="tk-l"><b>Size not known:</b> ${esc(list(ns))}. ${ns.every(r => r.o === "u") ? "Wild and stocked fish can't be told apart here." : "Too few of them are measured in this region."}</div>` : "") +
       `<div class="tk-f">In our tests on creeks kept back, "very likely" was right 9 times in 10, "likely" 7 in 10, and "unlikely" was wrong about 1 in 10.${full.some(r => r.s) ? " Sizes are averages of fish of 4 in and longer." : ""}</div></div>`;
     const at = pp.querySelector(":scope > details.sh-sec");
