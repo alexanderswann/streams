@@ -1000,7 +1000,11 @@ def on_map(s, folder, states, area=None, fed=None):
     model = json.load(open(MODEL))
     g = s.to_crs(CRS).reset_index(drop=True)
     m = g.geometry.interpolate(0.5, normalized=True)
+    ll = gpd.GeoSeries(m.values, crs=g.crs).to_crs(4326)
     r = pd.DataFrame(g.drop(columns="geometry")).assign(creek=creek_of(g), mx=m.x, my=m.y)
+    # the model reads how far north a creek is (water()), and the drawn reaches come without it: until 2026-12-30 every map was read as if at
+    # 38 degrees north, while the tests, on the reach table, had the true one. Vermont's brook trout stood too low
+    r["lat"], r["lon"] = ll.y.to_numpy(), ll.x.to_numpy()
     V["sid"] = place(V, g)
     V["creek"] = V.sid.map(dict(zip(r.sid, r.creek)))
     if os.path.exists(SAMPLES):
@@ -1008,9 +1012,8 @@ def on_map(s, folder, states, area=None, fed=None):
         V, T, H = add_samples(V, T, H, r, z[z.state.isin(states)], CRS)
     w = f"{folder}/wild_trout_waters.gpkg"
     said = lists(g[[c for c in ("sid", "name", "drainage", "geometry") if c in g]], gpd.read_file(w).to_crs(CRS)) if os.path.exists(w) else {}
-    ll = gpd.GeoSeries(m.values, crs=g.crs).to_crs(4326)
     big = pd.read_csv(SIZES, dtype={"water": str}) if os.path.exists(SIZES) else pd.DataFrame()
-    big = measured(r.assign(lat=ll.y.to_numpy(), lon=ll.x.to_numpy()), big[big.state.isin(states)]) if len(big) else {}
+    big = measured(r, big[big.state.isin(states)]) if len(big) else {}
     out = for_map(r, V, T, H, other, said, states, model, fed=fed, state=state_at(m) if len(states) > 1 else None, area=area, sizes_=big)
     nat = native_kinds(states)
     print(f"kinds of trout: {len(V):,} visits, {V.sid.notna().sum():,} on a drawn reach; native ({', '.join(nat)}) score 60+ on {int((pd.to_numeric(out.ns) >= 60).sum()):,} reaches, "
