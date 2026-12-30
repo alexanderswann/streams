@@ -220,7 +220,9 @@ def _poly(polys):
 
 
 def ground(folder, lon, lat):
-    """What the land layer says at each point: "private", "tribal", "closed", "public", or None (no land layer, or nothing there)."""
+    """What the land layer says at each point: "private" (a private owner's parcel, or a holding recorded as private), "unlisted" (the layer's
+    private land that only no public list has: often the agency's own strip, as at Colter Bay in Grand Teton National Park or West Thompson Dam),
+    "tribal", "closed", "public", or None (no land layer, or nothing there)."""
     out = [None] * len(lon)
     land = _read(f"{folder}/land_data.js")
     if land is None or not len(lon):
@@ -229,7 +231,7 @@ def ground(folder, lon, lat):
     a, b = shapely.STRtree([_poly(p["r"]) for p in land["f"]]).query(pts, predicate="intersects")
     for i, j in zip(a, b):
         p = land["f"][j]
-        out[i] = "closed" if p.get("a") == "XA" else ("public", "public", "tribal", "private")[p["c"]]
+        out[i] = "closed" if p.get("a") == "XA" else ("public", "public", "tribal", "private" if p.get("n") is not None or p.get("o") is not None else "unlisted")[p["c"]]
     land = _read(f"{folder}/parcels_data.js")
     if land is not None:
         a, b = shapely.STRtree([_poly(f[0]) for f in land["f"]]).query(pts, predicate="intersects")
@@ -239,7 +241,7 @@ def ground(folder, lon, lat):
 
 
 WHAT = {"access": "Public access", "trailhead": "Public trailhead", "parking": "Public parking"}
-AROUND = {"private": "The land around it is private: ask the owner before you cross it.", "tribal": "It lies on tribal land: the tribe's rules apply.",
+AROUND = {"private": "The land around it is private: ask the owner before you cross it.", "unlisted": "The land around it is on no public list: take it as private unless signs say otherwise.", "tribal": "It lies on tribal land: the tribe's rules apply.",
           "closed": "The land around it is listed as closed to the public: keep to the site."}
 
 
@@ -256,7 +258,8 @@ def whose(src, kind, w, land):
     s, name = src0(src), WHO.get(src0(src))
     if w.get("made"):
         return ("No built access here: a point Virginia's inventory of 2021 put on a stretch " + ("the state stocks with trout" if w["made"] == "stocked" else "listed for fishing") + "."
-                + (" The land here is private: fish only where signs open the bank, or ask the owner." if land == "private" else ""))
+                + (" The land here is private: fish only where signs open the bank, or ask the owner." if land == "private" else
+                   " The land here is on no public list: fish only where signs open the bank." if land == "unlisted" else ""))
     if name is None:
         return None
     around, own, body = AROUND.get(land, ""), w.get("own") or ("agency" if s in OWN else None), w.get("body")
@@ -372,7 +375,7 @@ def clean(pk, said, crs, folder=None, rules=None):
     pk["own_line"] = pd.Series([whose(s, k, x, l) for s, k, x, l in zip(pk.source, pk.kind, w, land)], dtype=object)
     k = pd.Series([x.get("k") for x in w], dtype=object)
     print(f"places: {len(pk)} marks, {int((k == 'in').sum())} closed, {int((k == 'ask').sum())} not for everyone, {int((k == 'care').sum())} with a warning, {sum('season' in x for x in w)} with a season, "
-          f"{sum(x.get('fee') not in (None, 'no') for x in w)} with a fee, {sum('permit' in x for x in w)} with a permit; {sum(o is not None and l == 'private' and x.get('k') != 'in' for o, l, x in zip(pk.own_line, land, w))} official ones on private land say whose they are")
+          f"{sum(x.get('fee') not in (None, 'no') for x in w)} with a fee, {sum('permit' in x for x in w)} with a permit; {sum(o is not None and l in ('private', 'unlisted') and x.get('k') != 'in' for o, l, x in zip(pk.own_line, land, w))} official ones on private land say whose they are")
     return pk
 
 

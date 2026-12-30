@@ -88,7 +88,7 @@
       try { fs = map.querySourceFeatures(s, o); } catch (e) { fs = []; }
       for (const f of fs) {
         const p = f.properties, c = f.geometry && f.geometry.coordinates;
-        if (!c || !p.ow || !/^Public access|^A site of/.test(p.ow)) continue;
+        if (!c || !p.ow || !/^(?:Public |A site of)/.test(p.ow)) continue;
         const d = Math.hypot((c[1] - ll.lat) * 111200, (c[0] - ll.lng) * 111200 * Math.cos(ll.lat * Math.PI / 180));
         if (d <= 100 && (!out.has(p.n) || d < out.get(p.n).d)) out.set(p.n, {p, d});
       }
@@ -98,7 +98,7 @@
   function landNote(map, ll, D) {
     return officialNear(map, ll).slice(0, 2).map(({p}) => {
       const st = ruleOf(p, D), shut = st && st.r.k === "in";
-      return `<div class="shut ok">${esc(p.n || kindOf(p))} is here: ${esc(shut ? `${kindOf(p).toLowerCase()}, ${st.r.t[0].toLowerCase()}${st.r.t.slice(1)}` : p.ow[0].toLowerCase() + p.ow.slice(1).replace(/ The land around.*$/, ""))}</div>`;
+      return `<div class="shut ok">${esc(p.n || kindOf(p))} is here: ${esc(shut ? `${kindOf(p).toLowerCase()}, ${st.r.t[0].toLowerCase()}${st.r.t.slice(1)}` : p.ow[0].toLowerCase() + p.ow.slice(1).replace(/ (?:The land|It lies on).*$/, ""))}</div>`;
     }).join("");
   }
 

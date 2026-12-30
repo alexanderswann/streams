@@ -19,8 +19,8 @@ def pts(*rows):
     return gpd.GeoDataFrame([{**dict.fromkeys(c), "parking": False, **{k: v for k, v in r.items() if k != "x"}} for r in rows], geometry=[at(*(r["x"] if isinstance(r["x"], tuple) else (r["x"],))) for r in rows], crs=4326)
 
 
-def land(d, cls):
-    """A land_data.js whose one piece of class `cls` (0 public .. 3 private) lies around the points."""
+def land(d, cls, **k):
+    """A land_data.js whose one piece of class `cls` (0 public .. 3 private) lies around the points; n: the holding's name."""
     def enc(ring):
         out, a0, o0 = [], 0, 0
         for lo, la in ring:
@@ -34,7 +34,7 @@ def land(d, cls):
         return "".join(out)
     r = list(shapely.box(LON - .1, LAT - .1, LON + .1, LAT + .1).exterior.coords)[:-1]
     with open(f"{d}/land_data.js", "w") as f:
-        f.write("window.LAND=" + json.dumps({"f": [{"c": cls, "r": [[enc(r)]]}], "s": [], "o": [], "y": [], "g": []}) + ";\n")
+        f.write("window.LAND=" + json.dumps({"f": [{"c": cls, "r": [[enc(r)]], **k}], "s": [], "o": [], "y": [], "g": []}) + ";\n")
     return d
 
 
@@ -43,12 +43,15 @@ said = lambda *s, closed=(): dict(read="2026-12-30", sites=list(s), closed=list(
 
 # ---- 1. an agency's own public site on ground whose parcel is private: whose it is, open at the site, the land around as it is ----
 with tempfile.TemporaryDirectory() as d:
-    priv = land(d, 3)
+    priv = land(d, 3, n=0)
     c = S.clean(pts(dict(name="Black Bear", kind="access", source="NCWRC", atype="boat ramp", x=0), dict(name="A lot", kind="parking", source="OSM", x=900),
                     dict(name="Wilson", kind="access", source="WGFD", atype="boat ramp", x=2000)), said(), CRS, priv)
     own = dict(zip(c.name, c.own_line))
     assert own["Black Bear"].startswith("Public access listed by the NC Wildlife Resources Commission: open to the public at the site.") and "The land around it is private: ask the owner" in own["Black Bear"], own
     assert own["Wilson"].startswith("Public access of Wyoming Game and Fish") and not own["A lot"], own          # (OpenStreetMap is no agency)
+    # land that is only on no public list is not called private: it may be the agency's own strip
+    c = S.clean(pts(dict(name="Colter Bay", kind="parking", source="NPS", x=0)), said(), CRS, land(d, 3))
+    assert "on no public list" in c.own_line[0] and "is private" not in c.own_line[0], c.own_line[0]
     # the opposite: on public land nothing is said of private land
     c = S.clean(pts(dict(name="Black Bear", kind="access", source="NCWRC", atype="boat ramp", x=0)), said(), CRS, land(d, 0))
     assert "private" not in c.own_line[0] and "open to the public" in c.own_line[0]
