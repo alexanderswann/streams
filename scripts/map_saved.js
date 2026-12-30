@@ -317,7 +317,7 @@
   }
 
   // ---- going to a saved place ----
-  const OVER = {falls: "falls", unmapped: "falls", "poi-access": "poi-ac", "poi-trailhead": "poi-th", "poi-parking": "poi-pk"};
+  const OVER = {falls: "falls", unmapped: "falls", "poi-access": "poi-ac", "poi-boat": "poi-bt", "poi-boat-far": "poi-bt", "poi-trailhead": "poi-th", "poi-parking": "poi-pk"};
   const settled = fn => { let done = false; const go = () => { if (!done) { done = true; fn(); } }; M.once("idle", go); setTimeout(go, 3000); };
   let going = 0;
   function show(s, stay) {

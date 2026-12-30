@@ -37,6 +37,7 @@
     font: 700 9px/1 system-ui, sans-serif; vertical-align: -2px; }
   .poi.th { background: #2b8a3e; border-radius: 50%; } .poi.pk { background: #1c7ed6; border-radius: 3px; }
   .poi.ac { background: #0c8599; border-radius: 3px 50% 50% 50%; }
+  .poi.bt { background: #0b3d5c; border-radius: 50%; }
   .bksym { display: inline-block; width: 16px; height: 6px; border-radius: 3px; vertical-align: 1px;
     background: linear-gradient(90deg, #37b24d 0 33%, #a9e34b 33% 66%, #f03e3e 66%); }
   .seg { display: flex; margin: 7px 0 6px; border: 1px solid #ced4da; border-radius: 6px; overflow: hidden; }
@@ -863,13 +864,16 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       map.addLayer({id: "poi-trailhead", type: "circle", source: "pois", minzoom: 11, filter: ["==", ["get", "k"], "trailhead"],
         paint: {"circle-radius": 8.5, "circle-stroke-color": "#fff", "circle-stroke-width": 1.5,
                 "circle-color": ["case", ["in", "closed", ["downcase", ["coalesce", ["get", "st"], ""]]], "#868e96", "#2b8a3e"]}});
-      // official fishing access sites and boat ramps (z11+), a layer of their own
+      // official fishing access sites and boat ramps (z11+), a layer of their own: B a ramp, H a hand launch (canoe, kayak), A the rest
+      const BOATS = ["boat ramp", "boat launch", "hand launch"], kindT = ["coalesce", ["get", "t"], ""];
+      const BOATT = ["match", kindT, ["boat ramp", "boat launch"], "B", "hand launch", "H", "A"];
+      const BOATC = other => ["case", ["in", "closed", ["downcase", ["coalesce", ["get", "st"], ""]]], "#868e96", ["match", kindT, BOATS, "#0b3d5c", other]];
       map.addLayer({id: "poi-access", type: "circle", source: "pois", minzoom: 11, filter: ["==", ["get", "k"], "access"],
         layout: {visibility: "none"},
         paint: {"circle-radius": 8, "circle-stroke-color": "#fff", "circle-stroke-width": 1.5,
-                "circle-color": ["case", ["in", "closed", ["downcase", ["coalesce", ["get", "st"], ""]]], "#868e96", "#0c8599"]}});
+                "circle-color": BOATC("#0c8599")}});
       map.addLayer({id: "poi-ac-text", type: "symbol", source: "pois", minzoom: 11, filter: ["==", ["get", "k"], "access"],
-        layout: {"text-field": "A", "text-font": ["Noto Sans Medium"], "text-size": 11, "text-allow-overlap": true,
+        layout: {"text-field": BOATT, "text-font": ["Noto Sans Medium"], "text-size": 11, "text-allow-overlap": true,
                  "text-ignore-placement": true, visibility: "none"},
         paint: {"text-color": "#ffffff"}});
       map.addLayer({id: "poi-text", type: "symbol", source: "pois", minzoom: 11,
@@ -881,6 +885,33 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       ov.push(["poi-pk", "Parking", "<span class='poi pk mini'>P</span>", ["poi-parking"], false]);
       if (D.tiles.classes.parking.includes("access"))
         ov.push(["poi-ac", "Fishing access &amp; boat ramps", "<span class='poi ac mini'>A</span>", ["poi-access", "poi-ac-text"], false]);
+      // the ramps and launches alone, at every zoom (of Andrew's wishes, 2026-12-30): from zoom 11 the tiles' own points, farther out
+      // those of the search's list (names.js, mapsearch.py: "Boat ramp · Jackson River · Virginia DWR"), read when it is first switched on
+      if (D.tiles.classes.parking.includes("access")) {
+        const boat = ["all", ["==", ["get", "k"], "access"], ["in", kindT, ["literal", BOATS]]], ids = [];
+        src("boats-far", {type: "FeatureCollection", features: []});
+        [["poi-boat-far", "boats-far", {maxzoom: 11}], ["poi-boat", "pois", {minzoom: 11}]].forEach(([id, source, z]) => {
+          map.addLayer({id, type: "circle", source, ...z, filter: boat, layout: {visibility: "none"},
+            paint: {"circle-radius": ["interpolate", ["linear"], ["zoom"], 7, 4, 9, 6, 11, 8], "circle-stroke-color": "#fff", "circle-stroke-width": 1.5, "circle-color": BOATC("#0b3d5c")}});
+          map.addLayer({id: id + "-text", type: "symbol", source, ...z, ...(z.minzoom ? {} : {minzoom: 9}), filter: boat,
+            layout: {"text-field": BOATT, "text-font": ["Noto Sans Medium"], "text-size": ["interpolate", ["linear"], ["zoom"], 9, 9, 11, 11],
+                     "text-allow-overlap": true, "text-ignore-placement": true, visibility: "none"}, paint: {"text-color": "#ffffff"}});
+          ids.push(id, id + "-text");
+        });
+        let asked = false;
+        ov.push(["poi-bt", "Boat ramps (B), canoe &amp; kayak launches (H)", "<span class='poi bt mini'>B</span>", ids, false, on => {
+          if (!on || asked) return;
+          asked = true;
+          (window.STREAMS_NAMES ? Promise.resolve() : StreamsLoad.script("names.js")).then(() => {
+            const s = map.getSource("boats-far");
+            if (s) s.setData({type: "FeatureCollection", features: ((window.STREAMS_NAMES || {}).e || []).filter(e => e[0] === "a").map(e => {
+              const [t, ...of] = String(e[2]).split(" · ");
+              return {type: "Feature", geometry: {type: "Point", coordinates: [e[3], e[4]]},
+                      properties: {k: "access", n: e[1], t: t.toLowerCase(), ...(of.length > 1 ? {w: of[0]} : {}), src: of[of.length - 1] || ""}};
+            })});
+          }).catch(() => { asked = false; });
+        }]);
+      }
     }
     if (pub) pub.points();        // the parking and pull-offs the lists above lack, above the lines like them
     src("trailheads", D.trailheads);
@@ -1360,7 +1391,7 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
     const routes = window.routesMaplibre ? routesMaplibre(map, D) : null;   // a reach's route (map_routes.js)
     if (routes) document.addEventListener("creeklist-back", () => routes.clear());      // back to the creek list (map_list.js)
     const tip = new maplibregl.Popup({closeButton: false, closeOnClick: false, className: "tip", offset: 12, maxWidth: "300px"});
-    const hoverIds = ["poi-more", "poi-trailhead", "poi-parking", "poi-access", "pct-core", ...trailLineIds, ...roadCoreIds, "streams", "falls", "unmapped", "gauges", "trout", "barriers", "springs", "trailheads", "closures", "closure-fill", "fires", "lakes", "lake-depth", "wild_trout_waters", "wilderness",
+    const hoverIds = ["poi-more", "poi-trailhead", "poi-parking", "poi-access", "poi-boat", "poi-boat-far", "pct-core", ...trailLineIds, ...roadCoreIds, "streams", "falls", "unmapped", "gauges", "trout", "barriers", "springs", "trailheads", "closures", "closure-fill", "fires", "lakes", "lake-depth", "wild_trout_waters", "wilderness",
                       "critical_habitat", "non_fs_land", ...Object.keys(D.drop_colors || {}).flatMap((_, i) => ["drop" + i, "drop" + i + "-pool", "drop" + i + "-link"]), "land", "land-p", "parcels-pb", "parcels-f", "bedrock"]
       .filter(id => map.getLayer(id));
     const tipHtml = (id, p) => {

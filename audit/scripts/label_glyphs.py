@@ -17,7 +17,7 @@ MEDIUM, ITALIC = "Noto-Sans-Medium", "Noto-Sans-Italic"
 LABELS = {"map.pmtiles": [("drops", "lb", [MEDIUM]), ("falls", "lb", [MEDIUM]), ("unmapped", "lb", [MEDIUM]), ("streams", "n", [ITALIC])],
           "land.pmtiles": [("land-lbl", "t", [MEDIUM]), ("parcels-lbl", "t", [MEDIUM])],
           "overview.pmtiles": [("names", "d", [MEDIUM])]}
-USES = {"map3d.html": 10, "map_facts.js": 1, "map_land.js": 1, "map_public.js": 1, "web/lib/streams/onemap.js": 2}
+USES = {"map3d.html": 11, "map_facts.js": 1, "map_land.js": 1, "map_public.js": 1, "web/lib/streams/onemap.js": 2}
 
 
 OLD = lambda c, where: c == "≈" and where in ("map.pmtiles drops", "map.pmtiles falls", "map.pmtiles unmapped")

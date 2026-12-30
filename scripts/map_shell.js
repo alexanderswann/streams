@@ -388,7 +388,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     ["public", "p", "Where the public can fish", ["pub-ps", "pub-pb", "pub-pp"]],
     ["fish", "fish", "Fish", ["best", "wild_trout_waters", "trout", "gauges", "barriers"]],
     ["falls", "drop", "Waterfalls &amp; swimming", ["G:drops"]],
-    ["access", "boot", "Getting there", ["pct", "G:trails", "G:roads", "closures", "closures-fire", "poi-th", "poi-pk", "poi-ac"]],
+    ["access", "boot", "Getting there", ["pct", "G:trails", "G:roads", "closures", "closures-fire", "poi-th", "poi-pk", "poi-ac", "poi-bt"]],
     ["land", "tree", "Land &amp; signal", ["land", "cpad_restricted", "non_fs_land", "wilderness", "fires", "bedrock", "cell"]],
   ];
   function regroup() {
