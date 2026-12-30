@@ -399,6 +399,19 @@ def features(pk, lbl):
     return {"type": "FeatureCollection", "features": out}
 
 
+def shut_list(pk, lbl):
+    """The closed places as the page looks them up: [[lat, lon, name, the rule's place in lbl["place_rules"], the kind of place]]."""
+    said, out = lbl.setdefault("place_rules", []), []
+    for r in pk.itertuples():
+        ru = rule(r.w)
+        if ru is None or ru["k"] not in NO_WAY:
+            continue
+        if ru not in said:
+            said.append(ru)
+        out.append([round(r.geometry.y, 5), round(r.geometry.x, 5), r.name if isinstance(r.name, str) else f"the {r.kind} there", said.index(ru), r.kind[0]])
+    return out
+
+
 def closed_near(pk, lon, lat, crs, within=START_M):
     """For each point (a start of the way in): the closed place it stands at, as "Penland is closed", or None."""
     shut = pk[[x.get("k") in NO_WAY for x in pk.w]]
@@ -479,6 +492,19 @@ def within(geoms, areas, share=0.5):
             for j in i[ok]:
                 out[j].append(n)
     return [",".join(map(str, x)) or None for x in out]
+
+
+def on_creeks(names, geoms, rows, crs):
+    """[(rule, reaches it is said on)]: the rows of accesswords.table() that name a creek, on the reaches of that name around their point."""
+    out, geoms = [], np.asarray(geoms, dtype=object)
+    for x in rows:
+        if not x.get("creek") or not len(geoms):
+            continue
+        p = gpd.GeoSeries(gpd.points_from_xy([x["lon"]], [x["lat"]]), crs=4326).to_crs(crs).iloc[0]
+        i = np.flatnonzero(np.array([isinstance(n, str) and n.lower() == x["creek"].lower() for n in names]) & (shapely.distance(geoms, p) <= x["near"]))
+        if len(i):
+            out.append((rule({**x["w"], "d": when(x["w"].get("d"))}), i))
+    return out
 
 
 # ---- the way in: where a route starts (06_map.py's reaches and drops: th_lat, th_lon, th_road, th_closed) ----

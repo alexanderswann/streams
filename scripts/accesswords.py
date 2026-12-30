@@ -390,7 +390,7 @@ def table(path=None):
             for r in csv.DictReader(f):
                 if r["until"] and r["until"] < datetime.date.today().isoformat():
                     continue
-                out.append(dict(src=r["source"], name=r["name"], lat=float(r["lat"]), lon=float(r["lon"]), near=float(r["near_m"] or 200),
+                out.append(dict(src=r["source"], name=r["name"], lat=float(r["lat"]), lon=float(r["lon"]), near=float(r["near_m"] or 200), creek=r.get("creek") or None,
                                 w=words(k=r["kind"], t=r["words"], s=r["source"], u=r["url"], d=r["read"], z=r["until"])))
     return out
 

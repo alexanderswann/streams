@@ -11,7 +11,7 @@ import weblib        # the pages' libraries from the site's lib/, and the web ap
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HEAD_JS = ["map_filter.js", "map_specs.js", "map_gauges.js"]          # in <head>: the filters, specs, live gauges
-BODY_JS = ["map_score.js", "layer_order.js", "map_routes.js", "map_land.js", "map_tools.js",
+BODY_JS = ["map_score.js", "layer_order.js", "map_routes.js", "map_places.js", "map_land.js", "map_tools.js",
            "map_search.js",                                            # the map search (names.js: tiles.py)
            "map_shell.js"]                                             # the layout, phone first (the user's option A)
 PAGE_FILES = ["map3d.html"] + HEAD_JS + BODY_JS + ["map_calendar.js", "map_coverage.js"]

@@ -159,7 +159,7 @@ def sightings(done, lk=None):
     return sg.iloc[keep].assign(home=home).reset_index(drop=True)
 
 
-def load(done):
+def load(done, places=None):
     """lakes.gpkg (the area's CRS) with access, drive and wilderness columns and lat / lon of a point inside, or None."""
     p = f"{SHARED_DERIVED}/lakes.gpkg"
     if not os.path.exists(p):
@@ -342,7 +342,10 @@ def load(done):
             lk.loc[lk[c].astype("string").str.fullmatch(r"(?i)\s*<?(null|none|n/a)>?\s*").fillna(False).to_numpy(bool), c] = None
     lk["depth_report"] = lakedepth.reports(lk)
     pk, nid = f"{SHARED}/parking_trailheads.gpkg", f"{MAP_OUT}/context/nid_dams.gpkg"
-    lk["shore_access"] = lakeaccess.shore(lk, gpd.read_file(pk) if os.path.exists(pk) else None)
+    pk = places if places is not None else gpd.read_file(pk) if os.path.exists(pk) else None        # (accesssites.clean's, at the map step)
+    lk["shore_access"] = lakeaccess.shore(lk, pk)
+    lk["site_shut"] = lakeaccess.shut_sites(lk, pk)
+    lakeaccess.other_names(lk, pk)
     lk["closed"] = lakeaccess.closed(lk, closedwaters.areas(lk.crs, f"{SHARED}/netcache"))
     lk["supply"] = lakeaccess.supply(lk, gpd.read_file(nid) if os.path.exists(nid) else None)
     pt = lk.geometry.representative_point().to_crs(4326)
@@ -489,8 +492,9 @@ def popup(r, approach, profile=None):
                         f"{r.drainage} · {r.fork}" if isinstance(r.drainage, str) and r.fork != r.drainage else r.drainage)
             if isinstance(x, str) and x]
     # the agency's own name for it, where it differs (Wyoming Game & Fish; NCWRC's "Calderwood Reservoir")
-    who = {"Wyoming Game & Fish": "Game & Fish"}.get(r.agency, r.agency) if isinstance(r.agency, str) else "agency"
-    html = (f"<div class='pp'><b>{hesc(nm)}</b>" + (f" <span class='dm'>({hesc(who)}: {hesc(alt)})</span>" if alt else "")
+    who = r.name_who if isinstance(getattr(r, "name_who", None), str) else {"Wyoming Game & Fish": "Game & Fish"}.get(r.agency, r.agency) if isinstance(r.agency, str) else "agency"
+    html = (f"<div class='pp'><b>{hesc(nm)}</b>" + (f"<div class='dw'>Also called {hesc(alt)} ({hesc(who)})</div>" if alt else "")
+            + "".join(f"<div class='shut'>{hesc(n_)}: {hesc(t_[0].lower() + t_[1:])}<span>Source: {hesc(s_)}</span></div>" for n_, t_, s_ in (getattr(r, "site_shut", None) or []))
             + "<table>" + "".join(f"<tr><td>{k}</td><td>{v}</td></tr>" for k, v in rows) + "</table>"
             + ("".join(f"<div class='warn'>{hesc(x)}</div>" if x in (r.conflict, r.water_note, r.private_shore) else
                        f"<div class='dw'>{hesc(x)}</div>" for x in note))
@@ -512,12 +516,13 @@ def popup(r, approach, profile=None):
     return cls, html, tip, short
 
 
-def add(m, X3D, done, approach, profile=None):
+def add(m, X3D, done, approach, profile=None, places=None, order_of=None):
     """Add the lake layers to the folium map and X3D; write lakes.csv and lakes.gpx. Returns the lakes or None.
     profile: the outlet profile link (popup)."""
-    lk = load(done)
+    lk = load(done, places)
     if lk is None or not len(lk):
         return None
+    lk["oc"] = order_of(lk.geometry.values) if order_of is not None else None        # the closed areas and rules it lies in (accesssites.py)
     out = [popup(r, approach, profile) for r in lk.itertuples()]
     _n_out = int(lk.outlet_name.notna().sum()) if "outlet_name" in lk else 0
     print(f"lake popups' profile links: {sum('profiles.html' in o[1] for o in out)} of {_n_out} lakes with a named "
@@ -527,11 +532,12 @@ def add(m, X3D, done, approach, profile=None):
     lk["dry"] = lk.water_note.fillna("").str.startswith("no level water")
     lk["sp"] = [species_code(r) for r in lk.itertuples()]
     lk["ssp"] = [kinds_code(r) for r in lk.itertuples()]
-    g2 = lk[["lid", "c", "e", "dry", "tip", "html", "sp", "ssp", "geometry"]].copy()
+    lk["aka"] = [r.agency_name if isinstance(r.agency_name, str) and r.agency_name != r.name else None for r in lk.itertuples()]
+    g2 = lk[["lid", "c", "e", "dry", "tip", "html", "sp", "ssp", "oc", "aka", "geometry"]].copy()
     g2["geometry"] = shapely.set_precision(g2.geometry.simplify(2.0).to_crs(4326).values, 1e-6)   # area CRS: metres
     js = json.loads(g2.to_json(drop_id=True))
     for f_ in js["features"]:                                  # "sp" only where a lake has one
-        for k_ in ("sp", "ssp"):
+        for k_ in ("sp", "ssp", "oc", "aka"):
             if f_["properties"].get(k_) is None:
                 f_["properties"].pop(k_, None)
     # per species letter: the lakes with any of it and those a dated record names it in (the filter's line and note)
