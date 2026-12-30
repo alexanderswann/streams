@@ -536,8 +536,9 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const h = narrow() ? (popped ? 0 : home.getBoundingClientRect().height) : 0;
     if (narrow() && !home.classList.contains("cl-on") && !!shKept().open !== home.classList.contains("open")) shKeep({open: home.classList.contains("open")});
     document.body.style.setProperty("--sheet", Math.round(h) + "px");
-    // the creek list drawn up over the notes under the search bar: they step aside (its filter chips say the same)
-    notes.classList.toggle("sh-under", narrow() && home.classList.contains("cl-on") && home.classList.contains("open"));
+    // a sheet drawn up over the notes under the search bar (the creek list, the open filters): they step aside (its filter chips say the same)
+    notes.classList.remove("sh-under");
+    notes.classList.toggle("sh-under", narrow() && (home.classList.contains("cl-on") && home.classList.contains("open") || !!h && notes.getBoundingClientRect().bottom > innerHeight - h));
     // a sheet tall enough (the falls list, the keys) to put the scale and credits over the round buttons hides them
     const fb = document.getElementById("shell-fabs");
     document.body.classList.toggle("sh-tall", !!(h && fb && fb.getBoundingClientRect().bottom + 56 > window.innerHeight - h));
