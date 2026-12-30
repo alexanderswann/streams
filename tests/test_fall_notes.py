@@ -105,6 +105,16 @@ assert R.also(["Milepost 26", "x"], pt, 26910, [row()]) == ["Swimming skill need
 assert [r and r["t"] for r in R.for_falls(["Milepost 26", "x"], [None, None], ["A", "A"], [None, None], pt, 26910, [row()])] == ["Poison oak grows here.", None]
 assert R.for_falls(["Milepost 26"], [None], ["A"], [None], pt[:1], 26910, [row(kind="", words="")]) == [None]        # a skill alone is no rule
 
+# ---- the audit: a list whose heights are lengths shows against lidar ----
+sys.path.insert(0, os.path.join(HERE, "..", "audit", "scripts"))
+import falls_rules as F
+with tempfile.TemporaryDirectory() as d:
+    open(f"{d}/falls_known_lidar.csv", "w").write("name,src,h_m,vert_m,htot_m,len_m,lon,lat\n" + "".join(f"x,y,5.0,1.0,6.0,9.0,{-83 - i / 100},35.0\n" for i in range(24)))
+    fall = lambda i, t: {"properties": {"note": t}, "geometry": {"coordinates": [-83 - i / 100, 35.0001]}}
+    lay = {"falls": {"features": [fall(i, f"{200 if i % 2 else 22} ft high, (Survey A; on X) 25 ft high, (National Aquatic Barrier Inventory, from Survey B)") for i in range(24)] + [fall(500, "90 ft high, (Survey A)"), fall(1, None)]}}
+    got = F.against_lidar(lay, d)
+    assert len(got) == 48 and [(s, n, round(p, 2), x) for s, n, p, x in F.lengths(got)] == [("Survey A", 24, 0.5, True), ("Survey B", 24, 0.0, False)] and F.lengths(got[:10]) == [] and F.against_lidar(lay, d + "/none") == []
+
 # ---- the pages ----
 S, M = page("map_shell.js"), page("06_map.py")
 assert "the steepest step only, from lidar (at most 65 ft of creek): the whole fall may be higher" in S and "drop measured on lidar, not on the ground" not in S

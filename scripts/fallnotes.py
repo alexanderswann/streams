@@ -7,7 +7,7 @@ known, and falls that are no longer there. By the words and fields of a source, 
   lengths      the Forest Service's survey after Helene (2025, in the National Aquatic Barrier Inventory) wrote how far a whole stretch of
                cascades runs, in round metres, in the inventory's field for a drop: its remarks say so ("Endless chain of waterfalls and cascades
                culminating at Upper Creek Falls", 1,640 ft; "40 meter waterfall at upper end", 213 ft), "no barrier" to fish stands beside 105 ft,
-               and lidar's drop there is under half its figure at 62% of its falls of 20 ft and more, against 5 to 22% for every other list
+               and lidar's drop there is under half its figure at 62% of its falls of 20 ft and more, against 5 to 26% for every other list
                (audit/scripts/falls_rules.py counts it for each list, so the next such survey shows). Its figure is never a height
   names        name_of(name, src, creek): "Instream Barrier - LC6.9a", "Brush Creek Dam Reach RM 1.24", "Excessive Gradient", "Unnamed Waterfall"
                are no names: the fall is "Falls, unnamed", the survey's words go into the small print. "Jacks River Falls 80" is Jacks River Falls
