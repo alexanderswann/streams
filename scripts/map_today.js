@@ -510,9 +510,12 @@
     return `<b>${lab}</b>${tr}: ${R.mine ? `${R.mine.cfs >= 10 ? Math.round(R.mine.cfs).toLocaleString("en-US") : R.mine.cfs.toFixed(1)} cfs, ` : R.cfs != null ? `${cfsWords(R)}, ` : ""}${n}${own}.` +
       (Math.abs(dp) >= 5 ? ` Roughly ${Math.abs(dp)}% ${dp > 0 ? "deeper" : "shallower"} than usual.` : "") + mud + rg;
   }
+  // a map whose estimates missed the warm readings of its own test (D.heat: the lowest estimate, deg F, at which water of 68 was
+  // read; tools/today_test/hand_temps.py) never calls an estimated creek cool enough
+  const blind = R => !!X.D.heat && R.tsrc !== "here" && !R.tw;
   function waterWords(R) {
     const d = Math.round((R.T - R.usT) * 9 / 5), f = R.T * 9 / 5 + 32, nw = R.site && L.S.now[R.site];
-    const w = R.T < 4 ? "cold, trout barely feed" : R.T < 7 ? "cold, trout are slow" : R.T < 10 ? "cool, trout are waking up" : R.sT >= 0.95 ? "good for trout" : "warm for trout";
+    const w = R.T < 4 ? "cold, trout barely feed" : R.T < 7 ? "cold, trout are slow" : R.T < 10 ? "cool, trout are waking up" : R.sT < 0.95 ? "warm for trout" : blind(R) ? "but we can't tell here if it gets too warm for trout" : "good for trout";
     return `About <b>${Math.round(f)} °F</b> at the day's warmest: ${w}.` + (Math.abs(d) >= 2 ? ` ${Math.abs(d)}° ${d > 0 ? "warmer" : "colder"} than usual.` : "") +
       (R.sure.t && (R.tsrc === "near" || R.tsrc === "air") ? ` <span class="cdm">Likely ${Math.max(32, Math.round(f + R.sure.t[0]))} to ${Math.round(f + R.sure.t[1])} °F (${R.kind === "spring" ? 9 : 8} days in 10).</span>` : "") +
       (nw ? ` It was ${Math.round(nw[0])} °F at ${clock(nw[1])}.` : "");
@@ -548,6 +551,7 @@
     if (f >= all) o.push(`Too warm to fish for trout ${f >= all + 4 ? "today" : "this afternoon"}: ${near}. Trout played in water this warm can die after you let them go.`);
     else if (f >= all - m) o.push(`This creek may pass ${all} °F this afternoon, too warm to fish for trout. Take its temperature before you fish.`);
     else if (f >= stop) o.push(`Warm for brook trout: ${near}. Fish early, land them fast, or pick a colder creek.`);
+    else if (blind(R) && f >= X.D.heat) o.push("We can't tell whether this creek gets too warm for trout today: our estimates on this map run too cool. Take its temperature before you fish.");
     else if (R.sure.t && f >= stop - m) o.push(`This creek may pass ${stop} °F this afternoon, warm for brook trout. Take its temperature before you fish.`);
     const ww = waterWarn(R, p);
     if (ww) o.push(ww[1]);

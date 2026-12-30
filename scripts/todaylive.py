@@ -481,6 +481,8 @@ def write(map_out, shared, temp_file, out=None):
         own.pop(i, None)                    # (data["own"] too: the river's gauge says nothing of its side arm)
     if TF.get("off"):                       # how far off its water temperature is by hand readings (tools/today_test/hand_temps.py),
         data["off"] = TF["off"]             # deg F, and under a square mile; without it Lexington's 3 and 4
+    if TF.get("heat"):                      # ... and where it missed water of 68 and more: from which estimate on the card says so
+        data["heat"] = TF["heat"]
     data.update(flows(*flow_files(temp_file), sid, n0))
     data.update(big=big_water(*flow_files(temp_file), sid, n0, [p["a"] or 0 for p in feats], own, G, (fl & 4) > 0) if sid is not None else [],
                 rv=river_gauges(*flow_files(temp_file), sid, (fl & 4) > 0, own, G) if sid is not None else [])

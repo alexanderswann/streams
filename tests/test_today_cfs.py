@@ -34,6 +34,18 @@ if shutil.which("osascript"):
     JSON.stringify([f({la: [50]}, "near"), f({la: [50], ql: [1400], qk: [0], fl}, "near"), f({la: [50], ql: [1400], qk: [0], fl}, "here")])"""
     got = json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", js], capture_output=True, text=True, timeout=60, check=True).stdout)
     assert got == [[None, None, 50], [50, [30, 75], 50], [None, None, 50]], got
+    # a map whose estimates missed its warm readings (Jackson): an estimated creek is never called good for trout, and from D.heat on
+    # the card says that it can't tell; a creek with its own thermometer, and a map without D.heat, as before
+    words, warn = m[m.index("  const blind = R =>"):m.index("  // the water's own warning, one line")], m[m.index("  function warnings(R, p) {"):m.index("  function why(R) {")]
+    js = """const L = {S: {now: {}}}, clock = 0, waterWarn = () => null; let X; const c = f => (f - 32) / 1.8;
+""" + words + warn + """
+    const say = (heat, F, tsrc, brook) => { X = {D: {heat}, P: {stop: [65, 68], margin: 2}}; const R = {T: c(F), usT: c(F), sT: 1, tsrc, brook, sure: {}, sq: 9}; return [waterWords(R), warnings(R, {}).join()]; };
+    JSON.stringify([say(57, 60, "near"), say(57, 52, "air"), say(57, 60, "here"), say(undefined, 60, "near"), say(57, 67, "near"), say(57, 71, "usual"), say(57, 65.5, "near", true)])"""
+    got = json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", js], capture_output=True, text=True, timeout=60, check=True).stdout)
+    assert [("good for trout" in a, "can't tell" in a, "can't tell" in b) for a, b in got[:4]] == [(False, True, True), (False, True, False), (True, False, False), (True, False, False)], got
+    assert "may pass 68" in got[4][1] and got[5][1].startswith("Too warm to fish") and got[6][1].startswith("Warm for brook trout"), got
+    j = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "today", "jackson.json")))
+    assert j["heat"] == 57 and j["off"] == [5, 5]
     # the weather's words: snow is named as snow, and only rain goes into what lifts the creek
     part = m[m.index("  const inch = v =>"):m.index("  function wxWords(R)")]
     js = part + """JSON.stringify([falls(0.3, 0, "of "), falls(0, 4.9, ""), falls(0.21, 3.5, "of "), falls(null, 0.01, "of ")])"""
