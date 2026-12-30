@@ -41,6 +41,7 @@ assert T.settle([L_, L_, L_, L_], ["Middle Branch"] * 2 + [None] * 2, [-1, 0, 1,
 assert T.settle([L_, L_, L_, L_], ["Middle Branch"] * 2 + [None] * 2, [-1, 0, 1, 2], [60, 50, 5, 3], [100, 100, 100, 800]) == [None, None, L_, L_]
 # a creek our map names above or below keeps our spelling
 assert settle(["Dutch Hollow Run"] * 3, [None, "Dutch Hollow", None], [-1, 0, 1], [7, 6, 3]) == ["Dutch Hollow", None, "Dutch Hollow"]
+assert settle(["Green Leaf Creek"] * 4, [None, None, "Greenleaf Creek", None], [-1, 0, 1, 2], [9, 8, 7, 3]) == ["Greenleaf Creek"] * 2 + [None, "Greenleaf Creek"]
 # a new creek: its main stem and not its feeders, also over a reach the list says nothing of
 assert settle([None, "Otts Creek", None, "Otts Creek", "Otts Creek"], ["James River"] + [None] * 4, [-1, 0, 1, 2, 2], [900, 20, 19, 12, 6]) == [None, "Otts Creek", None, "Otts Creek", None]
 # never over a name the map has

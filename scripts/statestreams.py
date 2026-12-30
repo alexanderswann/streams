@@ -145,7 +145,8 @@ def settle(said, names, down, area, length=None):
     there that we know by another name. Nor does a feeder of another water that joins the creek further down have the creek's name (Idaho's
     "Mahogany Creek" above the South Fork of Mahogany Creek). Nor the head of a creek that the list calls so further down over a longer
     stretch and our map by another name (Pennsylvania's Ludington Run is our Middle Branch Genesee River): the lists' records of it would
-    leave the river for the head. A creek our map names above or below keeps our map's spelling ("Dutch Hollow", not "Dutch Hollow Run"). What is refused at a junction is refused all the way up.
+    leave the river for the head. A creek our map names above or below keeps our map's
+    spelling ("Dutch Hollow", not "Dutch Hollow Run"). What is refused at a junction is refused all the way up.
     said: the state's names (None: none); names: the map's (None: unnamed); down: the reach below each (-1: none); area: their drainage;
     length: their length (1 each where not given)."""
     n = len(said)
@@ -206,9 +207,14 @@ def settle(said, names, down, area, length=None):
                 if j != a and (has[j] and alike(has[j], said[i]) or area[j] > area[a] and said[j] and alike(said[j], said[i])):
                     no[i] = True
         if not no[i]:
-            near = [out[k] if k >= 0 else None, *(has[j] for j in into.get(i, []))]
-            out[i] = next((q for q in near if q and alike(q, said[i])), said[i])
-    return [None if has[i] else out[i] for i in range(n)]
+            out[i] = said[i]
+    ours = list(has)                          # our map's own spelling, carried along the creek, up and down
+    for way in (order, order[::-1], order):
+        for i in way:
+            if out[i] and not ours[i]:
+                near = [*([down[i]] if down[i] >= 0 else []), *into.get(int(i), [])]
+                ours[i] = next((ours[q] for q in near if ours[q] and alike(ours[q], out[i])), None)
+    return [None if has[i] else ours[i] or out[i] for i in range(n)]
 
 
 ON_M, JOIN_M = 300.0, 150.0      # a record lies on a creek this near; a creek's pieces lie this near one another
