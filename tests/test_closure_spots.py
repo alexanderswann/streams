@@ -43,4 +43,7 @@ assert rc.open_on("cars 01/01-01/02") is None and rc.open_on(None) is None and r
 ar = gpd.GeoDataFrame({"name": list("abcdef"), "fs_id": ["1", "2", "3", None, "5", "6"], "cls": ["bike", "graded", "graded", "bike", "bike", "graded"], "highway": ["track", "unclassified", "unclassified", "track", "secondary", None],
                        "open_dates": [None, "cars 09/01-02/29", "cars 04/01-12/15", None, None, "cars 01/01-01/02"]}, geometry=[LineString([(0, k), (9, k)]) for k in range(6)], crs=26917)
 assert rc.fs_shut(ar).name.tolist() == ["a", "b"], rc.fs_shut(ar).name.tolist()
+import pandas as pd
+r_ = pd.DataFrame({"highway": ["service", "service", "unclassified", "track", "residential", "service"], "access": [None, "private", "yes", None, None, "permit"]})
+assert rc.fs_ridden(r_).tolist() == [True, False, True, False, False, True]          # (a private road isn't ridden because a record closes it to cars)
 print("ok")

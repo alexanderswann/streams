@@ -161,6 +161,12 @@ def open_on(dates, md="07-15"):
     return any(a <= md <= b if a <= b else md >= a or md <= b for a, b in w)
 
 
+def fs_ridden(roads):
+    """Which of a range's roads (OSM's: highway, access) a Forest Service record can turn into a ride: the small ones, a private one never (a ski resort's
+    service road at Teton Village, private in OSM and closed to cars in the record, was ridden like a public one, 20 minutes too fast): [bool]."""
+    return (roads.highway.isin(["service", "unclassified"]) & ~roads.access.fillna("").eq("private")).to_numpy()
+
+
 def fs_shut(ar):
     """The Forest Service's roads (02e's access_roads.gpkg) shut to cars in mid-July: on its record of roads closed to the public (class "bike"
     there), or open by its vehicle map in other months only. Its small roads: not a street or a highway it also has a number for."""
@@ -360,17 +366,38 @@ def weather_only(words, end):
 _MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
 
 
+# (whole names or their short forms: "to Marion", "through Augusta" are places)
+_M = r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?![a-z])\.?"
+_END = re.compile(rf"(?i)(?:\b(?:to|until|till|through|thru)\s*|\b{_M}\s*(?:\d{{1,2}})?(?:st|nd|rd|th)?\s*[-\u2013\u2014]\s*)(?:(mid|early|late)[\s-]*)?({_M})\s*(\d{{1,2}})?(?!\d)"
+                  r"(?:st|nd|rd|th)?(?:,?\s*(20\d\d))?")
+_SHUTS = re.compile(r"(?i)\b(?:clos(?:ed|ure|ures|es|ing)|unplowed|not (?:be )?open|won't open|(re)?open\w*)\b")
+
+
+def text_end(words, now):
+    """The day a closure's own words give for its end, and how to say it ("closed November 1 to April 30" -> Apr 30, "Apr 30"; "until mid-May" ->
+    May 15, "mid-May"), or (None, None). Only what is said of the closure counts: "groomed road is open to skiing from mid-December to mid-March. The
+    road is closed to vehicles Nov. 1-Apr. 30" ends on April 30 (Teton Park Road, until 2026-12-30: March 15). Of several days the last. Without a
+    year it is the next such day, or the last one if that was under two months ago (notes not yet updated after the reopening)."""
+    found = []
+    for part in re.split(rf"\s\u00b7\s|(?<=[.;!?])(?<!\b(?i:jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec)\.)(?<!(?i:sept)\.)\s+(?=[A-Z])", str(words or "")):
+        for m in _END.finditer(part):
+            before = [x for x in _SHUTS.finditer(part[:m.start(2)])]
+            of = "open" if before and re.match(r"(?i)open", before[-1][0]) else "shut" if before else ""
+            if of == "open":
+                continue
+            mon = _MONTHS.index(m[2][:3].lower()) + 1
+            last = (dt.date(2001, mon % 12 + 1, 1) - dt.timedelta(days=1)).day
+            day = int(m[3]) if m[3] and 1 <= int(m[3]) <= last else {"early": 5, "mid": 15, "late": 25}.get((m[1] or "").lower(), last)
+            end = dt.datetime(int(m[4]), mon, day, 23, 59) if m[4] else \
+                min(d for d in (dt.datetime(y, mon, day, 23, 59) for y in (now.year - 1, now.year, now.year + 1)) if d >= now - dt.timedelta(days=60))
+            name = dt.date(2001, mon, 1).strftime("%b")
+            found.append((of == "shut", end, f"{m[1].lower()}-{name}" if m[1] and not m[3] else f"{name} {day}" if m[3] else name))
+    return max(found)[1:] if found else (None, None)
+
+
 def said_end(words, now):
-    """The day a closure's own words give for its end ("closed November 1 to April 30", "until mid-May"), or None: 07_road_closures.py's text_end()."""
-    m = re.search(r"(?i)\b(?:to|until|till|through|thru)\s+(?:(mid|early|late)[\s-]*)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*(\d{1,2})?(?!\d)(?:st|nd|rd|th)?(?:,?\s*(20\d\d))?", str(words or ""))
-    if not m:
-        return None
-    mon = _MONTHS.index(m[2].lower()) + 1
-    last = (dt.date(2001, mon % 12 + 1, 1) - dt.timedelta(days=1)).day
-    day = int(m[3]) if m[3] and 1 <= int(m[3]) <= last else {"early": 5, "mid": 15, "late": 25}.get((m[1] or "").lower(), last)
-    if m[4]:
-        return dt.datetime(int(m[4]), mon, day, 23, 59)
-    return min(d for d in (dt.datetime(y, mon, day, 23, 59) for y in (now.year - 1, now.year, now.year + 1)) if d >= now - dt.timedelta(days=60))
+    """The day alone (text_end)."""
+    return text_end(words, now)[0]
 
 
 def read_day(src, fetched):
