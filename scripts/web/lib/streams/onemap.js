@@ -598,27 +598,76 @@
   // the zoom at which a region just fits the map (flat, whatever the tilt)
   const my = lat => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2; };
   const fitZ = a => { const c = map.getContainer(); return Math.log2(Math.min(c.clientWidth / ((a.v[2] - a.v[0]) / 360 * 512), c.clientHeight / ((my(a.v[1]) - my(a.v[3])) * 512))); };
-  // The view of all the areas, and how their names stand in it: each on its area where it is whole there, else beside it
-  // (far out a name is wider than its area: "Central Vermont" was cut off at the edge of a phone)
+  // The view of all the areas
   const everywhere = () => {
     const fabs = document.getElementById("om-fabs"), top = fabs ? parseFloat(getComputedStyle(fabs).top) || 66 : 66;       // on a phone: below its two round buttons
     return [AREAS.reduce((b, a) => b.extend([[a.b[0], a.b[1]], [a.b[2], a.b[3]]]), new maplibregl.LngLatBounds()),
       {padding: narrow() ? {top: top + 132, bottom: 40, left: 20, right: 20} : 40, pitch: 0, bearing: 0}];
   };
-  function places() {
-    const [box, how] = everywhere(), cam = map.cameraForBounds(box, how), W = map.getContainer().clientWidth, x0 = maplibregl.MercatorCoordinate.fromLngLat(cam.center).x;
-    const ink = document.createElement("canvas").getContext("2d"), wide = t => ink.measureText(t).width * 1.12;       // (px, in a font a little narrower than the map's)
+  // Where the areas' names stand in that view: region -> {t: the name in lines, r: which goes first, at: its places for
+  // text-variable-anchor-offset}. Far out a name is wider than its area, and two next door take each other's room (on a phone
+  // "Central Vermont" was cut off at the edge, the Smokies had no name). So the places are chosen together: as many names
+  // as go in whole, each on or beside its area, over no other name; of two choices with as many, the one that names the
+  // areas with more creeks. An area whose name doesn't go in (14 areas on a phone) gets it as the map is moved in on it,
+  // and a tap on it opens it
+  function names() {
+    const [box, how] = everywhere(), cam = map.cameraForBounds(box, how), el = map.getContainer(), W = el.clientWidth, H = el.clientHeight, size = 512 * 2 ** cam.zoom, top = how.padding.top;
+    const mid = maplibregl.MercatorCoordinate.fromLngLat(cam.center), px = (lng, lat) => [W / 2 + (lng / 360 + .5 - mid.x) * size, H / 2 + (my(lat) - mid.y) * size];
+    const ink = document.createElement("canvas").getContext("2d"), wide = t => ink.measureText(t).width * 1.12 + 4;       // (px, in a font a little narrower than the map's; its halo)
     ink.font = '500 13px "Noto Sans", system-ui, sans-serif';
-    // where the name goes from the area's middle -> [how far left and right of it that is, in names], and its shift in em
-    const AT = {center: [.5, .5, [0, 0]], top: [.5, .5, [0, .6]], bottom: [.5, .5, [0, -.6]], left: [0, 1, [.6, 0]], right: [1, 0, [-.6, 0]],
-                "top-left": [0, 1, [.4, .4]], "top-right": [1, 0, [-.4, .4]], "bottom-left": [0, 1, [.4, -.4]], "bottom-right": [1, 0, [-.4, -.4]]};
-    const list = ks => ks.flatMap(k => [k, AT[k][2]]);
-    const mine = a => {
-      const x = W / 2 + ((a.b[0] + a.b[2]) / 2 / 360 + .5 - x0) * 512 * 2 ** cam.zoom, w = Math.min(wide(a.t), Math.max(126, ...a.t.split(" ").map(wide))) + 8;
-      const ks = Object.keys(AT).filter(k => x - AT[k][0] * w - 8 >= 4 && x + AT[k][1] * w + 8 <= W - 4);
-      return list(ks.length ? ks : ["center"]);
+    // a name in as few lines of 117 px as it takes, the longest as short as can be
+    const lines = t => {
+      const w = t.split(" "), n = Math.min(w.length, Math.ceil(wide(t) / 121));
+      let best = null;
+      (function cut(i, got) {
+        if (got.length === n - 1) { const g = [...got, w.slice(i).join(" ")], m = Math.max(...g.map(wide)); if (!best || m < best.w) best = {w: m, t: g}; return; }
+        for (let j = i + 1; j < w.length; j++) cut(j, [...got, w.slice(i, j).join(" ")]);
+      })(0, []);
+      return best;
     };
-    return ["match", ["get", "a"], ...AREAS.flatMap(a => [a.k, ["literal", mine(a)]]), ["literal", list(["center"])]];
+    // what lies over the map: the phone's bar and round buttons, a desk's buttons and layer panel
+    const taken = narrow() ? [[0, 0, W, top - 136], [W - 62, 0, W, top - 24]] : [[0, 0, 46, 190], [W - 252, 0, W, 48]];
+    const over = (p, q) => p[0] < q[2] && p[2] > q[0] && p[1] < q[3] && p[3] > q[1];
+    const list = AREAS.map(a => {
+      const [x0, y0] = px(a.b[0], a.b[3]), [x1, y1] = px(a.b[2], a.b[1]), x = (x0 + x1) / 2, y = (y0 + y1) / 2, hw = (x1 - x0) / 2, hh = (y1 - y0) / 2, L = lines(a.t), w = L.w, h = 15.6 * L.t.length + 4;
+      // [anchor, px from the area's middle, how far from the best]: on it, over and under it, beside it, at its corners
+      const at = [["center", 0, 0, 0], ["top", 0, hh + 2, 1], ["bottom", 0, -hh - 2, 1], ["left", hw + 3, 0, 1], ["right", -hw - 3, 0, 1], ["left", 7, 0, .8], ["right", -7, 0, .8], ["top", 0, 8, .8], ["bottom", 0, -8, .8],
+        ["top-left", -hw, hh + 2, 1.3], ["top-right", hw, hh + 2, 1.3], ["bottom-left", -hw, -hh - 2, 1.3], ["bottom-right", hw, -hh - 2, 1.3], ["top-left", hw + 3, 0, 1.5], ["bottom-left", hw + 3, 0, 1.5],
+        ["top-right", -hw - 3, 0, 1.5], ["bottom-right", -hw - 3, 0, 1.5], ["top-left", 5, hh + 2, 1.5], ["bottom-left", 5, -hh - 2, 1.5], ["top-right", -5, hh + 2, 1.5], ["bottom-right", -5, -hh - 2, 1.5]].map(([k, dx, dy, far]) => {
+        const l = x + dx - (/left/.test(k) ? 0 : /right/.test(k) ? w : w / 2), t = y + dy - (/top/.test(k) ? 0 : /bottom/.test(k) ? h : h / 2);
+        return {k, em: [dx / 13, dy / 13], far, box: [l, t, l + w, t + h]};
+      }).filter(c => c.box[0] >= 3 && c.box[2] <= W - 3 && c.box[1] >= 3 && c.box[3] <= H - 3 && !taken.some(q => over(c.box, q)));
+      return {a, at, t: L.t.join("\n"), area: [x0, y0, x1, y1]};
+    });
+    // (a place over another area, the more of it the more, or nearer to one than to its own costs more: the name would seem to be that one's)
+    const gap = (p, q) => Math.hypot(Math.max(p[0] - q[2], q[0] - p[2], 0), Math.max(p[1] - q[3], q[1] - p[3], 0));
+    const part = (p, q) => Math.max(0, Math.min(p[2], q[2]) - Math.max(p[0], q[0])) * Math.max(0, Math.min(p[3], q[3]) - Math.max(p[1], q[1])) / ((p[2] - p[0]) * (p[3] - p[1]));
+    list.forEach(m => m.at.forEach(c => { const own = gap(c.box, m.area); list.forEach(q => { if (q !== m) c.far += over(c.box, q.area) ? .3 + 3 * part(c.box, q.area) : gap(c.box, q.area) < own ? 2 : 0; }); }));
+    list.forEach(m => m.at.sort((p, q) => p.far - q.far));
+    // the areas in groups whose names can reach each other, each group's names chosen by itself
+    const near = (p, q) => p.at.some(c => q.at.some(d => over(c.box, d.box))), left = new Set(list), got = new Map();
+    while (left.size) {
+      const G = [left.values().next().value]; left.delete(G[0]);
+      for (const m of G) [...left].forEach(q => { if (near(m, q)) { left.delete(q); G.push(q); } });
+      const lost = m => 6 + m.a.n / 1e5;
+      // to begin with, the one with more creeks first, each at its best place still free; then better ones are looked for,
+      // the area with the fewest places left first (one with none left has no name)
+      let best = {set: new Map(), far: 0}, tries = 0;
+      G.sort((p, q) => q.a.n - p.a.n).forEach(m => { const c = m.at.find(c => ![...best.set.values()].some(g => over(g.box, c.box))); best.far += c ? c.far : lost(m); if (c) best.set.set(m, c); });
+      (function next(open, set, far) {
+        const [none, some] = [open.filter(o => !o[1].length), open.filter(o => o[1].length)];
+        far += none.reduce((t, o) => t + lost(o[0]), 0);
+        const most = set.size + some.length;
+        if (most < best.set.size || (most === best.set.size && far >= best.far) || ++tries > 12000) return;
+        if (!some.length) { best = {set, far}; return; }
+        const [m, cs] = some.reduce((p, q) => q[1].length < p[1].length ? q : p), rest = some.filter(o => o[0] !== m);
+        cs.forEach(c => next(rest.map(o => [o[0], o[1].filter(d => !over(d.box, c.box))]), new Map([...set, [m, c]]), far + c.far));
+        next(rest, set, far + lost(m));
+      })(G.map(m => [m, m.at]), new Map(), 0);
+      best.set.forEach((c, m) => got.set(m, c));
+    }
+    return new Map(list.map(m => { const c = got.get(m), at = [...(c ? [c] : []), ...m.at.filter(x => x !== c)];
+      return [m.a.k, {t: m.t, r: (c ? -1e7 : 0) - m.a.n, at: at.length ? at.flatMap(x => [x.k, x.em]) : ["center", [0, 0]]}]; }));
   }
   const OPEN = 0.6, SHUT = 1.6;       // a region opens from this much farther out than it fits, and closes from that
   // The front page's list and regions (index.html: #om-css, #om-front, #om-areas): there on the front page itself; a
@@ -649,9 +698,10 @@
     if (map.getSource("overview")) return;
     const up = "om-regions", src = {source: "overview"};
     map.addSource("overview", {type: "vector", url: archive(ROOT + "overview.pmtiles"), attribution: "Streams: USGS 3DEP &amp; NHD" + CREDIT});
+    const N = names();
     map.addSource("om-areas", {type: "geojson", data: {type: "FeatureCollection", features: AREAS.flatMap(a => { const [w, s, e, n] = a.b; return [
       {type: "Feature", properties: {a: a.k, box: 1}, geometry: {type: "LineString", coordinates: [[w, s], [e, s], [e, n], [w, n], [w, s]]}},
-      {type: "Feature", properties: {a: a.k, t: a.t, r: -a.n}, geometry: {type: "Point", coordinates: [(w + e) / 2, (s + n) / 2]}},
+      {type: "Feature", properties: {a: a.k, t: N.get(a.k).t, r: N.get(a.k).r}, geometry: {type: "Point", coordinates: [(w + e) / 2, (s + n) / 2]}},
       {type: "Feature", properties: {a: a.k, home: a.h[2]}, geometry: {type: "Point", coordinates: [a.h[0], a.h[1]]}}]; })}});
     const lay = l => map.addLayer(l, up);
     lay({id: "om-basin", type: "fill", ...src, "source-layer": "basins", paint: {"fill-color": ["get", "c"], "fill-opacity": 0.13}});
@@ -668,7 +718,8 @@
                "symbol-sort-key": ["-", 0, ["get", "k"]], "text-padding": 8},
       paint: {"text-color": ["get", "c"], "text-halo-color": "#fff", "text-halo-width": 2}});
     top({id: "om-area", type: "symbol", source: "om-areas", filter: ["has", "t"], maxzoom: 8,
-      layout: {"text-field": ["get", "t"], "text-font": ["Noto Sans Medium"], "text-size": 13, "text-max-width": 9, "symbol-sort-key": ["get", "r"], "text-variable-anchor-offset": places(), "text-justify": "auto", "text-padding": 1},
+      layout: {"text-field": ["get", "t"], "text-font": ["Noto Sans Medium"], "text-size": 13, "text-max-width": 99, "symbol-sort-key": ["get", "r"],
+               "text-variable-anchor-offset": ["match", ["get", "a"], ...AREAS.flatMap(a => [a.k, ["literal", N.get(a.k).at]]), ["literal", ["center", [0, 0]]]], "text-justify": "auto", "text-padding": 1},
       paint: {"text-color": "#0b3d91", "text-halo-color": "#fff", "text-halo-width": 2}});
     countrySync();
     map.once("idle", () => setTimeout(keepWhole, 1500, ROOT + "overview.pmtiles"));
@@ -804,15 +855,36 @@
   const tilesOf = id => ((map.style || {}).tileManagers || {})[id];
   const headless = id => broken.has(id) && tilesOf(id) && !tilesOf(id)._sourceLoaded;       // not even its file's head came
   let missing = false, noted = "";
-  // the map stands over a region that couldn't be opened, the last one's panel still there
+  // the region the map stands over that couldn't be opened, if any (the last one's panel may still be there)
   function overShut() {
     const z = map.getZoom(), c = map.getCenter(), a = rec && areaOf(rec.key);
-    return !!a && !within(a.v, c, 0.02) && AREAS.some(x => x !== a && failed.has(x.k) && within(x.v, c) && z >= fitZ(x) - OPEN);
+    return a && within(a.v, c, 0.02) ? null : AREAS.find(x => x !== a && failed.has(x.k) && within(x.v, c) && z >= fitZ(x) - OPEN) || null;
+  }
+  // over it a line under the bar says that its creeks are missing, for as long as the map stands there
+  function shutLine(a) {
+    let e = document.getElementById("om-shut");
+    if (!a) { if (e) e.remove(); return; }
+    if (!e) {
+      e = document.createElement("div");
+      e.id = "om-shut"; e.setAttribute("role", "status");
+      e.style.cssText = "position:fixed;z-index:7;box-sizing:border-box;max-width:min(420px,calc(100vw - 76px));padding:7px 12px;border-radius:12px;background:#fff4e6;color:#8a4b08;"
+        + "border:1px solid #ffd8a8;box-shadow:0 1px 6px rgba(0,0,0,.18);font:600 13px/1.35 system-ui,-apple-system,sans-serif;pointer-events:none";
+      document.body.appendChild(e);
+      const n = map.getContainer().querySelector(".ofl-net");      // the passing note on the same
+      if (n && n.textContent.startsWith(a.t)) n.style.display = "none";
+    }
+    const O = window.StreamsOffline, rivers = map.getLayer("om-river") && map.queryRenderedFeatures({layers: ["om-river"]}).some(f => f.properties.a === a.k);
+    const t = `${a.t} ${!O || !O.net || O.net() ? "didn't open" : "isn't saved"}: ${rivers ? "only its biggest rivers are drawn" : "no creeks here"}`;
+    if (e.textContent !== t) e.textContent = t;
+    const m = map.getContainer().getBoundingClientRect(), under = ["om-top", "shell-top", "shell-notes"].map(i => document.getElementById(i)).filter(b => b && b.offsetHeight && getComputedStyle(b).position === "fixed").map(b => b.getBoundingClientRect().bottom);
+    e.style.top = Math.max(m.top + 10, ...under.map(b => b + 8)) + "px";
+    e.style.left = m.left + (narrow() ? 10 : 56) + "px";
   }
   function creeksIn() {
     const k = rec && rec.up ? rec.key : null, T = k && tilesOf(k + "/vt");
     const now = !!T && (headless(k + "/vt") || (!!T._inViewTiles && T._inViewTiles.getAllTiles().some(t => t.state === "errored")));
-    const any = now || overShut();
+    const shut = overShut(), any = now || !!(rec && shut);
+    shutLine(shut);
     if (any !== missing) { missing = any; document.dispatchEvent(new CustomEvent("creeks-missing")); }
     const O = window.StreamsOffline;
     if (!now || !O || !O.say) { if (!now && O && O.net && O.net()) noted = ""; return; }
@@ -928,11 +1000,12 @@
       if (how.then) how.then(s);
     } catch (e) {
       (navigator.onLine ? console.error : console.warn)(e);
-      const a = areaOf(k), off = window.StreamsOffline && StreamsOffline.say;
-      if (off && (how.hash || !failed.has(k))) StreamsOffline.say(map.getContainer(),        // said once, and when it was asked for
-        `${a ? a.t : "This map"} didn't open: ${!navigator.onLine || !StreamsOffline.net() ? "no connection, and it isn't saved here" : "try again in a moment"}`);
+      const a = areaOf(k), again = failed.has(k);
       failed.set(k, Date.now());
       creeksIn();
+      // said once, and when it was asked for; not where the line over the map says it (shutLine)
+      if (window.StreamsOffline && StreamsOffline.say && (how.hash || !again) && !(a && overShut() === a)) StreamsOffline.say(map.getContainer(),
+        `${a ? a.t : "This map"} didn't open: ${!navigator.onLine || !StreamsOffline.net() ? "no connection, and it isn't saved here" : "try again in a moment"}`);
       if (s) { close(s); closeLayers(s); address(HOME + QUERY + "#" + viewPart()); frontShow(); }
     } finally {
       busy = null;

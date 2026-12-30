@@ -901,7 +901,7 @@
     // under the page layout's bar and the notes under it, where they lie over the map (map_shell.js on a phone)
     let top = 10;
     const ct = container.getBoundingClientRect().top;
-    for (const id of ["shell-top", "shell-notes"]) {
+    for (const id of ["shell-top", "shell-notes", "om-top", "om-shut"]) {
       const b = document.getElementById(id);
       if (b && b.offsetHeight && getComputedStyle(b).position === "fixed") top = Math.max(top, Math.round(b.getBoundingClientRect().bottom - ct + 8));
     }
