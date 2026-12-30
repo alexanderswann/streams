@@ -178,6 +178,7 @@ class Code:
 
     def __init__(self, scripts=SCRIPTS, data=f"{ROOT}/data"):
         self.text = {}
+        self.checks = {os.path.basename(p): open(p, encoding="utf-8").read() for p in glob.glob(f"{os.path.dirname(os.path.abspath(scripts))}/audit/scripts/*.py")}
         import ast
         trees = {}
         for p in glob.glob(f"{scripts}/*.py"):
@@ -231,6 +232,9 @@ class Code:
         said = re.match(r"used: (\w+)\.py", row.get("evidence", ""))        # looked up by hand: the step and what it does with it
         if said and f"{said[1]}.py" in self.text:
             return f"{said[1]}.py"
+        check = re.search(r"used by the check audit/scripts/(\w+\.py)", row.get("evidence", ""))        # (a check names the rows it holds against ours)
+        if check and row["id"] in self.checks.get(check[1], ""):
+            return f"the check {check[1]}"
         item = re.search(r"\bid=([0-9a-f]{32})\b", row["url"].lower())
         for m in SERVICE.finditer((self.items.get(item[1], "") if item else row["url"]).replace(" ", "%20")):
             got = self.layer(*m.groups()) or self.specs.get(norm(m[0]))

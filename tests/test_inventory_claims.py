@@ -142,6 +142,16 @@ def get(kind):
     assert cm.row_state(r[1]) == "stored" and cm.row_state(r[3]) == "read" and "no map draws" not in r[3]["evidence"]
 
 
+def test_a_check_is_a_use(d):
+    """A row held against ours by a check is used by it, where the check itself names the row."""
+    os.makedirs(f"{d}/audit/scripts", exist_ok=True)
+    with open(f"{d}/audit/scripts/lows.py", "w") as f:
+        f.write(f'"""Low flows (inventory row {ic_id(1)}) against ours."""')
+    said = "read and stored by 11g_stored.py (key x): features east 5; used by the check audit/scripts/lows.py: x8 too low"
+    r = fixed(world(d, [row(i, url=f"{S}/Low{i}/FeatureServer/0", evidence=said, read_by_pipeline="yes") for i in (1, 2)], {ic_id(i): ("east 5", "", "yes") for i in (1, 2)}, {}))
+    assert {i: r[i]["read_by_pipeline"] for i in (1, 2)} == {1: "yes", 2: "in-progress"}, r
+
+
 def test_not_found_is_not_unpublished(d):
     r = fixed(world(d, [row(1, status="none published", product="none found: two portals searched for gauges")]))
     assert r[1]["status"] == cm.NONE and cm.row_state(r[1]) == "reasoned" and r[1]["maps"].startswith("none (a search")
