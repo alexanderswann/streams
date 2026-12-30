@@ -145,6 +145,7 @@ def main():
     def faults(c, say, all_):
         """The connection there, and a file of the region's doesn't come: once (each of them), or always (one at a time)."""
         F = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Faulty, directory=site))
+        F.handle_error = lambda *a: None               # (a page that left before its answer was through)
         threading.Thread(target=F.serve_forever, daemon=True).start()
         u = f"http://127.0.0.1:{F.server_address[1]}/"
         try:
