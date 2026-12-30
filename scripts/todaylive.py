@@ -392,6 +392,15 @@ PAR = dict(
     # the day before's rain, that x standing, a constant
     step=[0.972, -0.159, 0.222, 0.108, 0.02, -0.014, 0.326, -0.14, -0.043],
     depth=0.247,                 # average depth goes as flow^0.247 (26 USGS gauges, SNAKE.md)
+    # high water is called dangerous to wade from this flow on (cfs): wade[0] x (sq mi)^wade[1]. There depth x speed in the
+    # deepest, fastest part of a usual creek of that size reaches 3.2 sq ft a second (0.3 m2/s), up to which water is
+    # "generally safe for vehicles, people and buildings": Australian Institute for Disaster Resilience, Guideline 7-3
+    # (2017), table 2; the strictest line with a number found. At 6.5 it is unsafe for children and the elderly; US field
+    # crews stay out from 10 (New Mexico Environment Department, SOP 7.0). The Weather Service's "6 inches of fast-moving
+    # flood water" has no speed; at 6 inches this line stands at 6.5 ft/s. The creeks' width: 64,995 USGS measurements at
+    # 831 places of the Lexington map (11.2 x, rounded down), each place hidden: of 2,237 visits at high water under the line none
+    # was over 10 and one over 6.5; the crews waded 98.5 % of those told (tools/today_test/wading.py)
+    wade=[10.5, 0.38],
     stop=[65, 68], margin=2,     # deg F: brook, brown and rainbow trout; an estimate warns 2 deg sooner (94 % of 68+ readings caught)
     # a spring creek's flow (limestone): the share of the neighbours' news let through: of the last weeks, the months before,
     # a year and longer; one share for all where the slow parts aren't known; and the share of the season's own swing. Each

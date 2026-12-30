@@ -415,13 +415,17 @@
 
   // ---- words ----
   const degf = c => Math.round(c * 9 / 5 + 32) + " °F", CLS = [[75, "best", "q4"], [55, "good", "q3"], [35, "fair", "q2"], [15, "poor", "q1"], [-1, "bad", "q0"]];
-  // water that is dangerous to wade never reads "good" or "best": the word stops at "fair", the number stays
+  // high water never reads "good" or "best": the word stops at "fair", the number stays
   const wade = R => R.hi < 0.92 || (R.rise > 0.15 && R.pc > 60);
   // a spring answer that one temperature station gives, or two that disagree: the same day if springs fed it only in part, or fully.
   // On a day of high water that one label can decide the rating, and hide that the creek is dangerous
   const whatIf = R => X.rs && X.rs[R.i] && X.rs[R.i][5] && !R.mine && (R.kind === "spring" || R.kind === "partly") ? rate(R.i, R.k, R.kind === "spring" ? "partly" : "spring") : null;
   const mayBeHigh = R => { if (R.kind !== "spring" || wade(R)) return false; const A = whatIf(R); return !!A && wade(A); };
   const cls = R => CLS.find((k, i) => R.rating >= k[0] && (i > 1 || !(wade(R) || mayBeHigh(R))));
+  // high water that can knock someone over (todaylive.py PAR.wade: by the high end of what the creek may carry, with the rise
+  // going on for as long again, against its size). Without a flow in cfs it isn't known, so the card warns
+  const knocks = R => { const q = R.mine ? R.mine.cfs : R.cfr ? R.cfr[1] : null;
+    return q == null || !(q >= 0) || !(R.sq > 0) || q * 10 ** Math.max(R.rise || 0, 0) >= X.P.wade[0] * R.sq ** X.P.wade[1]; };
   const clock = t => new Date(t).toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"});
   const times = r => r >= 10 ? `${Math.round(r)}×` : `${r.toFixed(1)}×`;
   const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -472,7 +476,7 @@
     else if (f >= all - m) o.push(`This creek may pass ${all} °F this afternoon, too warm to fish for trout. Take its temperature before you fish.`);
     else if (f >= stop) o.push(`Warm for brook trout: ${near}. Fish early, land them fast, or pick a colder creek.`);
     else if (R.sure.t && f >= stop - m) o.push(`This creek may pass ${stop} °F this afternoon, warm for brook trout. Take its temperature before you fish.`);
-    if (wade(R)) o.push(`${R.hi < 0.6 ? "Very high" : "High"} water${R.rise > 0.08 ? " and rising" : ""}: wading is dangerous.`);
+    if (wade(R)) o.push(`${R.hi < 0.6 ? "Very high" : "High"} water${knocks(R) ? "" : " for this creek"}${R.rise > 0.08 ? knocks(R) ? " and rising" : ", and rising" : ""}${knocks(R) ? ": wading is dangerous" : ""}.`);
     else if (mayBeHigh(R)) o.push(`The water may be much higher than this: that springs feed this creek rests on ${X.rs[R.i][0] > 1 ? "two stations that disagree" : "one station"}. Look before you wade.`);
     const w = R.w, rn = w ? Math.max(w.r[R.j] || 0, w.r[R.j + 1] || 0) : 0;
     if (rn >= 1) o.push(`About ${rn.toFixed(1)} in of rain ${w.r[R.j] >= 1 ? "today" : "tomorrow"}: creeks can rise fast.`);
