@@ -39,7 +39,16 @@ with tempfile.TemporaryDirectory() as d:
                               [r[0] == "held" for r in rows])
     out = run()
     json.dump(dict(shapes=[[0] * 24], test=dict(gauges=80, within50=30)), open(f"{d}/f.json", "w"))
-    assert run() == [], "a map that shows no flow in cfs says nothing of it"
+    assert run() == [], "a map that shows no flow in cfs and never tested the line says nothing of it"
+    big = lambda **k: json.dump(dict(shapes=[[0] * 24], test=dict(gauges=80, within50=30), big=dict(dict(gauges=20, right=95, found=99, near=.9), **k)), open(f"{d}/f.json", "w"))
+    big()
+    assert run() == out, "its own test of the line is enough, and near is never narrower than NEAR"
+    big(near=.7)
+    wide = {n for mask, code, ids in run() if code == 6 for n in [rows[int(v)][0] for v in np.cumsum([int(x, 36) for x in ids.split(",")])]}
+    assert wide == {"close", "under"}, wide          # (a map that is estimated too low says "may be" from further down)
+    for bad in (dict(right=70), dict(found=80), dict(gauges=5)):
+        big(**bad)
+        assert run() == [], bad
 got = {}
 for mask, code, ids in out:
     v = 0

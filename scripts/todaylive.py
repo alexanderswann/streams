@@ -39,6 +39,7 @@ DAM_DAYS = 30                  # upstream storage (NID normal storage) over the 
 CELL = 0.04                    # deg: about 2.5 miles; the blends change over 60
 SPRING_RUN = 4                 # cfs a square mile and more over the year: a spring's run, not what the land gives (big_water())
 NEAR = 0.85                    # an estimate from here to the line may as well be over it (big_water())
+BIG_RIGHT, BIG_FOUND = 80, 95    # big_ok(): of 100 half-months, really over the line where the estimate is; found from its "near" on
 CFS_GAUGES, CFS_WITHIN50 = 8, 60       # cfs_ok(): what a map's hidden gauges must show before its cards say a flow in cfs
 DECL = [23, 20, 17, 14, 11]    # half-months whose sun stands for the year's (declinations -23, -16, 0, 16, 23.5 deg)
 E = lambda v, top=89: ALPHA[int(min(max(round(v), 0), top))]
@@ -172,6 +173,19 @@ def cfs_ok(test):
     return n >= CFS_GAUGES and w >= CFS_WITHIN50, say + ("" if n >= CFS_GAUGES else f", fewer than {CFS_GAUGES}") + ("" if w >= CFS_WITHIN50 else f", under {CFS_WITHIN50}")
 
 
+def big_ok(j):
+    """whether a map's cards may say "big water" by the estimate, and from which share of the line they say it may be: (yes or no,
+    the share). j: the flow file's about. Its own test ("big"), apart from cfs_ok()'s: a map whose hidden gauges don't bear a figure
+    in cfs can still know which rivers are too big to wade (Central Vermont, 2026-12-30: 59 late-summer days in 100 within 50 %,
+    but where the estimate was over the line the real usual flow was too, 95 half-months in 100). near: the share from which on the
+    estimate finds 95 in 100 of the half-months really over the line (Jackson 0.5: its snowmelt is estimated too low; elsewhere NEAR).
+    A map without that test goes by cfs_ok()."""
+    b = j.get("big")
+    if not b:
+        return cfs_ok(j.get("test"))[0], NEAR
+    return b["gauges"] >= CFS_GAUGES and b["right"] >= BIG_RIGHT and b["found"] >= BIG_FOUND, min(b["near"], NEAR)
+
+
 def flows(path, about, sid, n0):
     """what the page needs to say a creek's flow in cfs: its usual flow (ql: 100 ln cfs of the year's middle + 1000, 0 none;
     qs: which of the year's shapes; qk: 1 in limestone; qf: {reach: what the springs measured above it on three dated days or
@@ -254,7 +268,8 @@ def big_water(path, about, sid, n0, km2, own, G, held):
         return []
     z = pd.read_csv(io.BytesIO(gzip.decompress(base64.b64decode(open(path).read()))), dtype={"g": str}).drop_duplicates("sid").set_index("sid").reindex(sid)
     j = json.load(open(about))
-    if not cfs_ok(j.get("test"))[0]:
+    ok, near_ = big_ok(j)
+    if not ok:
         return []
     k50, n = PC.index(50), len(sid)
     col = lambda c, v: z[c] if c in z else pd.Series(v, index=z.index, dtype=object if v is None else float)
@@ -277,7 +292,7 @@ def big_water(path, about, sid, n0, km2, own, G, held):
     creek = dry & ~(np.where(known[:, None], use, 0).mean(1) > SPRING_RUN * sq)
     with np.errstate(invalid="ignore"):
         big = (use >= (line * far)[:, None]) & creek[:, None]
-        near = (use >= NEAR * line[:, None]) & ~big & (creek & has & (sure == 0))[:, None]
+        near = (use >= near_ * line[:, None]) & ~big & (creek & has & (sure == 0))[:, None]
     why, held = col("w", None).values, np.asarray(held, bool)
     size = sq[big.any(1)].min() if big.any() else np.inf
     large = dry & (sq >= size)
