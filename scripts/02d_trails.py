@@ -62,7 +62,7 @@ def copy(name, fetch, days=CACHE_DAYS, need=()):
     import json
     import netfetch
     path = f"{CACHE}/{name}"
-    fresh = os.path.exists(path) and time.time() - os.path.getmtime(path) < max(days, trailrules.KEEP_DAYS) * 86400 \
+    fresh = os.path.exists(path) and time.time() - os.path.getmtime(path) < max(days, float(os.environ.get("TRAILS_KEEP_DAYS", 0))) * 86400 \
         and os.environ.get("REFRESH") != "1"
     if name.endswith(".json"):
         if fresh:
