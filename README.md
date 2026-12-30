@@ -1079,7 +1079,7 @@ loses score only where the harm is near-certain; when unsure, a possible trout s
   "Complete" is the source's own word (`barriers.SAID`: every word of every inventory and what we make of it, 2026-12-29).
   Washington's natural barriers don't say how far they stop fish, so they don't count: the national inventory calls
   Shipherd Falls on the Wind River no barrier and Moulton Falls a partial one. A ×0.5 above such a waterfall with no trout on
-  record up there is written and off (`scoring.BARRIER_EMPTY_ON`): of the 42 creeks above one with a first every-fish
+  record up there is written and off, by the user's choice of 2026-12-30 (`scoring.BARRIER_EMPTY_ON`): of the 42 creeks above one with a first every-fish
   survey (2026-12-29, all in the West) 41 had trout, as many as like creeks with no fall below. Were it on, it and "none
   found" would never both mark a reach down: the lower of the two counts (`scoring.one_lowering`).
 - **acid:** ×0.2 on water measured under pH 5.0 (`chemistry.py`), never where trout are recorded. A state's trout water

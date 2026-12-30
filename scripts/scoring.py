@@ -124,8 +124,8 @@ fish_score (0-100) = 100 x water x (0.30 size + 0.30 thermal + 0.15 gradient + 0
              (1.2) where a survey, a sighting or a DNA test found a trout native to the map's states above it, on the
              reach's own creek (the user, 2026-12-28: "yes to all"; stocking lists don't count, and on a stocked creek a
              survey alone does). Dams never count: trout live above and between them (the user). Above a waterfall with no
-             trout on record up there: x BARRIER_EMPTY (0.5) only with BARRIER_EMPTY_ON, which is off until the user
-             decides. Where that rule and "none found" would both mark a reach down, the lower of the two counts, never
+             trout on record up there: x BARRIER_EMPTY (0.5) only with BARRIER_EMPTY_ON, which the user left off
+             (2026-12-30: "No, leave them"). Where that rule and "none found" would both mark a reach down, the lower of the two counts, never
              both (one_lowering)
 Critical habitat, wilderness and non-Forest-Service land are flags, not score terms.
 """
@@ -654,7 +654,7 @@ def acid_factor(s):
 
 BARRIER_NATIVE = 1.2          # native trout found above a waterfall fish can't climb (the user, 2026-12-28)
 BARRIER_EMPTY = 0.5           # above one, no trout on record up there ...
-BARRIER_EMPTY_ON = False      # ... not decided: the user is asked (2026-12-29). Dams never count: trout live above and between them (the user)
+BARRIER_EMPTY_ON = False      # ... off, and stays off (the user, 2026-12-30: "No, leave them"). Dams never count: trout live above and between them (the user)
 BARRIERS = "barriers_streams.csv"       # per range (11g_barriers.py)
 BARRIER_COLS = ("nat_c", "nat_found", "n_norec")
 
