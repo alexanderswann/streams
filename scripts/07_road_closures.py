@@ -92,6 +92,11 @@ END_WORDS = re.compile(rf"(?i)\b(?:to|until|till|through|thru)\s+(?:(mid|early|l
                        r"(?:st|nd|rd|th)?(?:,?\s*(20\d\d))?")
 
 
+def line_of(g):
+    g = merged(g)
+    return g if g.geom_type in ("LineString", "MultiLineString") else Point(g.representative_point().coords[0]).buffer(60).exterior
+
+
 def text_end(text):
     """The reopening a closure's own notes give ("closed November 1 to April 30", "Seasonal Closure ... Through May31",
     "until mid-May") as (the day, the words to show); (None, None) if they give none. Without a year it is the next
@@ -500,9 +505,6 @@ def arc(url, where="1=1", fields="*", what=None):
                                        f="geojson"), what)
     g = gpd.GeoDataFrame.from_features(js.get("features", []), crs=CRS) if js.get("features") else None
     return [] if g is None else [(row._asdict(), row.geometry) for row in g[g.geometry.notna() & g.intersects(area)].itertuples()]
-def line_of(g):
-    g = merged(g)
-    return g if g.geom_type in ("LineString", "MultiLineString") else Point(g.representative_point().coords[0]).buffer(60).exterior
 def when_of(start, end):
     """(start text, end text, 'active now' / 'upcoming (7 days)' / None if it is over or further off, long-term?)."""
     if end is not None and end < NOW:
