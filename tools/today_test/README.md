@@ -72,11 +72,18 @@ warned on 11 % of cooler ones. The calendar's usual was partly fitted on reading
 **The days ahead**, with the rain that really fell (a forecast will do worse): flow 18 % off after one day (21 % by "same as today"), 48 % after
 five (66 %). High days caught: 84 % at one day, 59 % at five.
 
+## Central Vermont and Jackson (2026-12-30)
+
+Each gauge hidden, 400 days: Central Vermont 10 off against 23 by the usual, better at 17 of 17 gauges; Jackson 7.3 against 8.8, better at 9 of 13, in winter no
+better and no worse (most of its gauges freeze). Water temperature by hand readings (`hand_temps.py`): Central Vermont 2.2 deg F off (199 readings), Jackson 4.5 (151):
+the cards say each map's own number (`off` in `data/today/<area>.json`). No figure in cfs on either (`flow_model/rngmap.py`: Central Vermont 59 late-summer days in 100
+within 50 %, the bar is 60). Big water has its own test (`flow_model/bigtest.py`, `todaylive.big_ok`). Rain and snow are told apart: only rain lifts a creek.
+
 ## Not tested
 
 - Creeks under 5 sq mi: 71 % of the map's stretches, and no gauge is on one. The card says "a rough guess".
 - Fishing itself: no catch rates by flow exist for these creeks. The marks for low and high water are a judgement from the above.
-- Any map but Lexington. Snowmelt rivers and the dry West need their own look at `PAR`.
+- Any map but Lexington, Central Vermont and Jackson. Snowmelt rivers and the dry West need their own look at `PAR`.
 - Real forecasts, and creeks below dams without a gauge (never estimated).
 
 ## Limits of the services
