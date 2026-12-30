@@ -132,7 +132,15 @@ Left out of a fit: sites with a median above GEOTHERMAL_C (hot-spring creeks: Wa
 32-37 C), and sites far off the first fit (OUTLIER_MADS; e.g. two Connecticut logger records reading 9-10 C in
 midsummer on lowland rivers).
 
+With config.WATER_MEASURED "on" (2026-12-30) and SUMMERS off, the estimate stays as published and one thing is added: the
+stretch a logger stands on shows what the logger measured, its July-August mean over the summers it stood there (LOGGERS,
+written by this step after the fit: loggers(), in a process of its own with SUMMERS on, which reads more sources and puts each
+on its own creek). Readings by hand stay what they were, sites the fit reads. Nothing passes to a neighbour: a logger the
+fit has not read (tempsites.added) changes its own stretch alone. The 74 F mark goes on such a stretch only where both the
+summers measured and a normal summer there come to 74 F.
+
   ../.venv/bin/python watertemp.py        fit this AREA, print the check, write <area>/_shared/water_temp_fit.json
+  ../.venv/bin/python watertemp.py loggers   (SUMMERS on) the table of what loggers measured alone: LOGGERS
   watertemp.estimate(air, elev, area)     the fitted estimate (NaN where an input is missing or the fit has no skill)
 The Water Quality Portal downloads are cached for 30 days in <area>/_shared/cache (the same files
 data/validate_heat.py uses).
@@ -153,6 +161,10 @@ from config import WATER_REGIONAL
 if WATER_REGIONAL not in ("off", "on") or (WATER_REGIONAL == "on" and not ON):
     raise SystemExit(f"WATER_REGIONAL={WATER_REGIONAL!r}: off, or on with WATER_SUMMERS on")
 REGIONAL = WATER_REGIONAL == "on"      # one model for all maps (regionaltemp.py), beside this map's own fit or instead of it
+from config import WATER_MEASURED
+if WATER_MEASURED not in ("off", "on"):
+    raise SystemExit(f"WATER_MEASURED={WATER_MEASURED!r}: off or on")
+OWN = ON or WATER_MEASURED == "on"     # does a stretch with a thermometer of its own show what that measured (measured_on)?
 
 
 def todays(mark=False):
@@ -1290,6 +1302,7 @@ def _hidden_error(d, read, wn):
 
 
 MEASURED = f"{SHARED}/water_temp_measured.csv"
+LOGGERS = f"{SHARED}/water_temp_loggers.csv"       # ... with SUMMERS off: the loggers' alone (loggers())
 OWN_M = 150.0            # a thermometer stands on a reach this near its line ...
 OWN_SIZE = 0.4           # ... whose drainage is within this factor of the site's own (natural log: 1.5 times)
 OWN_DAYS = 20            # days in July-August that make a logger's summer
@@ -1546,9 +1559,34 @@ def _own_sites(d, used, rec, left=()):
             _, _, c_, rel_ = known(d.iloc[j], True)
             near = (round(far, 2), who[j], round(c_ - est[j], 3), round(rel_, 4))
         rows.append((r["name"], r.lat, r.lon, r.da_km2, round(c, 3), round(rel, 4), n, len(y), min(y)[0], max(y)[0],
-                     by, logger, logger or (len(y) >= 2 and near[0] is None), bool(mark), *near, r.get("water"), r.get("printed"), bool(r.get("older", False))))
+                     by, logger, logger or (len(y) >= 2 and near[0] is None), bool(mark), *near, r.get("water"), r.get("printed"), bool(r.get("older", False)),
+                     round(sum(v[1] * v[2] for v in y) / n, 3)))
     return pd.DataFrame(rows, columns=["name", "lat", "lon", "da_km2", "c", "rel", "n", "summers", "y0", "y1", "by", "logger", "use", "mark",
-                                       "logger_km", "logger_by", "logger_miss", "logger_rel", "water", "printed", "older"])
+                                       "logger_km", "logger_by", "logger_miss", "logger_rel", "water", "printed", "older", "read"])
+
+
+def loggers(write=True):
+    """What the loggers on this map's reaches measured (LOGGERS), for the maps with SUMMERS off: _own_sites()' rows of loggers since
+    tempsites.START_YEAR, `read` their July-August mean over the summers they stood there (C), `c` the same in a normal summer. The
+    rules are those with SUMMERS on: on the right creek (_placed), a licence that lets a card show it, no bad record, none in a
+    lake, none its own name or printed drainage contradicts. Run with SUMMERS on; it writes this one table."""
+    import siteplace
+    if not ON:
+        raise SystemExit("watertemp.loggers: run it with WATER_SUMMERS on")
+    d = _sites_on(True)
+    rec, used, left = _fit_sites(d)
+    own = _own_sites(d[~d.in_lake], used, rec, left.index)
+    own = own[own.logger.astype(bool)]
+    wrong = [siteplace.disagree(*r) for r in own[["name", "water", "da_km2", "printed"]].itertuples(index=False, name=None)]
+    for r, why in zip(own.itertuples(), wrong):
+        if why:
+            print(f"  {r.name}: {why}; it speaks for no stretch")
+    own = own[[not w for w in wrong]].reset_index(drop=True)
+    if write:
+        own.to_csv(LOGGERS + ".tmp", index=False)
+        os.replace(LOGGERS + ".tmp", LOGGERS)
+    print(f"  {len(own)} loggers for the stretch they stand on: {LOGGERS}")
+    return own
 
 
 def _own_test(d, read, own, wn):
@@ -1583,14 +1621,17 @@ def _own_test(d, read, own, wn):
 def measured_on(s, km2):
     """The thermometer standing on each reach of s (a GeoDataFrame; km2: the reaches' drainage), one row a reach: c (C, for
     the summers the map means) and MEASURED's other columns; NaN where none stands. A site stands on the
-    reach nearest to it within OWN_M whose drainage fits its own; of two on one reach, the better known, a newer one first."""
+    reach nearest to it within OWN_M whose drainage fits its own; of two on one reach, the better known, a newer one first.
+    With SUMMERS off, LOGGERS': c as it was measured, and `normal`, the same in a normal summer (for the 74 F mark)."""
     import shapely
-    cols = ["c", "rel", "use", "n", "summers", "y0", "y1", "by", "logger", "mark", "logger_km", "logger_by", "logger_miss", "logger_rel"]
+    cols = ["c", "rel", "use", "n", "summers", "y0", "y1", "by", "logger", "mark", "logger_km", "logger_by", "logger_miss", "logger_rel"] + ([] if ON else ["normal"])
     out = pd.DataFrame(index=range(len(s)), columns=cols, dtype=object)
-    rec = fit_record() or {}
-    if not os.path.exists(MEASURED) or "summers" not in rec or "geometry" not in s or not len(s):
+    rec, table = fit_record() or {}, MEASURED if ON else LOGGERS
+    if not os.path.exists(table) or (ON and "summers" not in rec) or "geometry" not in s or not len(s):
         return out.set_axis(s.index)
-    m = pd.read_csv(MEASURED)
+    m = pd.read_csv(table)
+    if not len(m):
+        return out.set_axis(s.index)
     m["now_"] = ~m.older.astype(bool) if "older" in m else True          # (a record of before 1995 never pushes out a newer one)
     m = m.sort_values(["now_", "use", "rel", "n"], ascending=False)
     g = s.geometry.values
@@ -1605,7 +1646,7 @@ def measured_on(s, km2):
     line = dict(zip(todo, gpd.GeoSeries(g[todo], crs=s.crs).to_crs(CRS).values))
     here = gpd.points_from_xy(m.lon, m.lat, crs=4326).to_crs(CRS)
     name = s["name"].to_numpy() if "name" in s and "water" in m else None        # (the reach the site was put on, by its name too)
-    use_all = bool(rec["summers"].get("on_site"))
+    use_all = not ON or bool(rec["summers"].get("on_site"))
     for q, k, (_, r) in zip(here, pick, m.iterrows()):
         best = None
         for j in k:
@@ -1617,8 +1658,8 @@ def measured_on(s, km2):
                 best = (round(off, 1), far), j
         if best and best[1] not in seen:
             seen.add(best[1])
-            out.loc[best[1]] = [r.c + recent_shift(rec, measured=True), r.rel, bool(r.use) and use_all, r.n, r.summers, r.y0, r.y1, r.by, bool(r.logger),
-                                 bool(r["mark"]), *((r.logger_km, r.logger_by, r.logger_miss, r.logger_rel) if use_all else (np.nan,) * 4)]
+            out.loc[best[1]] = [r.c + recent_shift(rec, measured=True) if ON else r["read"], r.rel, bool(r.use) and use_all, r.n, r.summers, r.y0, r.y1, r.by, bool(r.logger),
+                                 bool(r["mark"]), *((r.logger_km, r.logger_by, r.logger_miss, r.logger_rel) if use_all else (np.nan,) * 4), *([] if ON else [r.c])]
     return out.set_axis(s.index)
 
 
@@ -1627,6 +1668,8 @@ def own_pull(own, guess, mark=False):
     others: on its own stretch up to what it measured, as well as that is known; on a stretch read by hand near a logger,
     what the fit misses at the logger. `mark`: for the water the 74 F mark reads (guess: estimate(mark=True))."""
     num_ = lambda k: pd.to_numeric(own[k]).to_numpy(float)
+    if not ON:                         # (loggers alone: what they measured, for the mark what that is in a normal summer)
+        return num_("rel") * (num_("normal" if mark else "c") - guess)
     to = recent_shift(measured=True, mark=mark)
     here = num_("rel") * (num_("c") - recent_shift(measured=True) + to - guess)
     there = num_("logger_rel") * (num_("logger_miss") + to - recent_shift(mark=mark)) * (1 - regional_share())
@@ -2254,6 +2297,10 @@ NAMES = {"wet": "wetness index of the watershed / 100", "bfi": "share of its flo
 
 
 if __name__ == "__main__":
+    import sys
+    if sys.argv[1:] == ["loggers"]:
+        loggers()
+        raise SystemExit
     rec, d, left = fit()
     if "terms" in rec:
         print(f"{AREA}: water = {rec['intercept']:.2f} " + " ".join(f"{k:+.2f} x {NAMES[t]}" for t, k in rec["coef"].items()))
@@ -2288,3 +2335,8 @@ if __name__ == "__main__":
     print("  sites by source: " + ", ".join(f"{k} {v}" for k, v in d["source"].value_counts().items()))
     print("  left out (over 30 C, or far off the first fit):", ", ".join(f"{n} ({w:.1f} C)" for n, w in zip(left.name, left.w)) or "none")
     print(f"  written to {FIT}")
+    if OWN and not ON:                 # (in a process of its own: SUMMERS is one setting for the whole of one)
+        import subprocess, netfetch
+        if subprocess.run([sys.executable, os.path.abspath(__file__), "loggers"], env={**os.environ, "WATER_SUMMERS": "normal", "WATER_REGIONAL": "off"}).returncode:
+            netfetch.note("what the loggers measured was not read; their stretches keep the last table's" if os.path.exists(LOGGERS) else
+                          "what the loggers measured was not read; their stretches show the estimate")

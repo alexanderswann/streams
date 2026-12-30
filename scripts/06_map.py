@@ -1189,7 +1189,7 @@ def sev_label(v, src=None):
 import watertemp
 _wt = watertemp.fit_record() or {}
 WT_FROM = " and ".join(watertemp.TERM_WORDS[t] for t in _wt.get("terms", []))
-WT_HOW = (f"estimated from {WT_FROM}" + f", ± {degf_diff(_wt.get('rmse_loo', 3))}") if _wt.get("ok") else ""
+WT_HOW = (f"estimated from {WT_FROM}" + f", ± {degf_diff(_wt.get('rmse_loo', 3))} for about two creeks in three") if _wt.get("ok") else ""
 # with watertemp.py's SUMMERS on: which summers the figure is for, how far off the estimate is where no thermometer
 # stands (its mean miss with whole creeks left out), and on a thermometer's own reach who measured, when and how often
 WT_FOR = ""
@@ -1709,7 +1709,7 @@ PROFILES = creekprofiles.ProfileLines(pd.concat(_nhd, ignore_index=True) if _nhd
 # passes within link_m of its point or of both its ends.
 # how each reach's summer water temperature is known: a thermometer on the reach (watertemp.measured_on()'s meas_*; else a site
 # on the creek's line that the map's fit was made on), or the map's estimate
-if "meas_c" not in s_show:
+if not watertemp.ON:
     s_show["temp_site"] = measuredwords.thermometers(s_show, pd.read_csv(watertemp.NEAR) if os.path.exists(watertemp.NEAR)
                                                      and "near" in _wt else None)
 _mid_m = gpd.GeoSeries(gpd.points_from_xy(mid_ll.x.round(5), mid_ll.y.round(5)), crs=4326).to_crs(EPSG).values
