@@ -12,6 +12,7 @@ from config import *
 from areaterrain import artificial_path
 ARTIFICIAL_PATH = artificial_path()     # NHD artificial paths: "other" on a map of dry washes (areaterrain.py)
 import areaclip
+import reachslope
 import statehydro
 
 MAP_MIN_KM2 = 1.0   # draw every channel draining >= 1 km^2 ...
@@ -967,10 +968,9 @@ if _ne_pts:
                     _name_cuts[i].append(d)
 _below_name_cut = np.zeros(len(_pieces), bool)
 _name_line = np.full(len(_pieces), None, dtype=object)     # a piece cut by name: the piece it was cut from (else None)
-_name_own = [None] * len(_pieces)                           # ... and that piece's own cell (its gradient's end)
 _n_name_cuts = 0
 if _name_cuts:
-    _P, _S, _W, _O, _D, _B, _L0, _O0 = [], [], [], [], [], [], [], []
+    _P, _S, _W, _O, _D, _B, _L0 = [], [], [], [], [], [], []
     for i, g in enumerate(_pieces):
         _keep = []
         for d in sorted(_name_cuts.get(i, [])):          # cuts NAME_END_M or more apart
@@ -982,9 +982,9 @@ if _name_cuts:
             _P.append(g if len(bounds) == 2 else shapely.ops.substring(g, a_, b_))
             _S.append(_src[i]); _W.append(_wet[i]); _D.append(_in_drawn[i])
             _O.append(_own_xy[i] if b_ >= g.length else before_vertex(g, b_))
-            _B.append(k_ > 0); _L0.append(g if len(bounds) > 2 else None); _O0.append(_own_xy[i])
+            _B.append(k_ > 0); _L0.append(g if len(bounds) > 2 else None)
     _pieces, _src, _wet, _own_xy, _in_drawn, _below_name_cut = _P, _S, _W, _O, np.array(_D, bool), np.array(_B, bool)
-    _name_line, _name_own = np.array(_L0 + [None], dtype=object)[:-1], _O0
+    _name_line = np.array(_L0 + [None], dtype=object)[:-1]
 print(f"pieces cut where a named NHD line ends along them: {_n_name_cuts} cuts on {len(_name_cuts)} pieces")
 # The first LAKE_NEAR_M (200 m, 650 ft) below a lake is a reach of its own (flowlib.cut_below_lakes). A lake's outlet
 # runs at the temperature of its surface and the warmth fades fast below it, and a reach is scored on one water
@@ -1023,7 +1023,6 @@ _from = np.asarray(_from, int)
 _in_drawn = _in_drawn[_from]
 _below_name_cut = _below_name_cut[_from]
 _name_line = _name_line[_from]
-_name_own = [_name_own[k] for k in _from]
 _ncut = np.array([x is not None for x in _name_line], bool)     # the pieces of a piece cut where a named line ends
 # ... the upper ones (the next row is a piece of the same cut piece): like a first stretch below a lake, each names the
 # rest of its line in cut_row / cut_sid, so the later steps read the line whole (05b_flow.py its flow evidence,
@@ -1046,7 +1045,6 @@ s["name_cut"] = _ncut        # a piece of a piece cut where a named line ends (a
 s["link_id"] = [f"{REGION}:k{int(k)}" for k in _src]
 own_end = gpd.GeoSeries([shapely.Point(q) for q in _own_xy], index=s.index, crs=CRS)
 s["own_x"], s["own_y"] = np.round([q[0] for q in _own_xy], 2), np.round([q[1] for q in _own_xy], 2)   # for 05c_drainages.py
-starts = gpd.GeoSeries([shapely.Point(g.coords[0]) for g in s.geometry], index=s.index, crs=CRS)
 mid = gpd.GeoSeries([vert(g, 0.5) for g in s.geometry], index=s.index, crs=CRS)
 _edge = edge_more(s.geometry.values)     # a piece ending on a shared edge, valued as its link would be in one box
 s["area_km2"] = (sample(area_own, own_end) + _edge).round(2)
@@ -1068,27 +1066,34 @@ s["order"] = np.where(np.isfinite(s["order_cap"].to_numpy(float)),
                       np.minimum(_o, s["order_cap"].to_numpy(float)), _o).astype(_o.dtype)
 s["elev_m"] = sample(dem, mid).round(0)
 s["len_m"] = s.length.round(0)
-s["gradient_pct"] = ((sample(dem, starts) - sample(dem, own_end)) / s.length * 100).clip(lower=0).round(1)
-if _cut.any():           # the two pieces of a line cut below a lake keep the line's gradient (above)
-    _g = _shore[_from[_cut]]
-    _own = s.gradient_pct.to_numpy(float)
-    s.loc[_cut, "gradient_pct"] = np.clip((sample(dem, [shapely.Point(g.coords[0]) for g in _g])
-                                           - sample(dem, [shapely.Point(g.coords[-2]) for g in _g]))
-                                          / shapely.length(_g) * 100, 0, None).round(1)
+# The slope, over enough of the creek that the terrain's error doesn't decide it (reachslope.py): on the reach itself, or
+# where it is short or falls little past its ends. The two pieces of a line cut below a lake, and the pieces of a piece
+# cut where a named line ends (above), keep the line's slope and, below, its NHD class: those cuts are for the water
+# temperature and for the names alone. Read on each piece, the class came from other NHD lines than the whole one's: Tar
+# Creek's 591 m by Sespe Creek (31.5 km2) voted perennial whole and intermittent in both pieces, and read seasonal at
+# fish 20 for year-round at 71 (2026-11-25).
+_line = _from.copy()                                     # the line each row is a piece of
+for k in range(1, len(s)):
+    if _ncut[k] and _ncut[k - 1] and _name_line[k] is _name_line[k - 1]:
+        _line[k] = _line[k - 1]
+def _height(x, y):
+    # (vertices sit on cell corners, those of a piece cut at a shore anywhere: read as sample() reads them)
+    v = sample(dem, shapely.points(x, y)).astype(float)
+    return np.where(v < -1000, np.nan, v)
+_slope, _over, _how = reachslope.slopes(s.geometry.values, _height, full_km2, in_water, whole=_line,
+                                        low=s["low_channel"].to_numpy(bool))
+s["gradient_pct"] = np.round(_slope, 1)
+_mi = s.length.to_numpy() / 1609.344
+_creek_ = ~in_water
+print("slopes: " + ", ".join(f"{t_} {int((_how[_creek_] == h_).sum())} ({_mi[_creek_ & (_how == h_)].sum():.0f} mi)" for h_, t_ in (
+    ("own", "on the reach itself"), ("on", "along its creek past its ends"), ("end", "as far as its creek goes"),
+    ("level", "on level water"), ("flat", "too flat to measure"))) + f"; 0.0 % on "
+    f"{_mi[_creek_ & s.gradient_pct.eq(0).to_numpy()].sum():.0f} mi")
+if _cut.any():
     print(f"creek lines cut {LAKE_NEAR_M:g} m below a lake: {int(_first.sum())} ({s.length[_first].sum() / 1000:.1f} km in "
-          f"the first pieces); both keep the line's gradient, where the first piece's own would be over 8 % on "
-          f"{int((_own[_first] > 8).sum())} (the line's: {int((s.gradient_pct.to_numpy(float)[_first] > 8).sum())})")
+          f"the first pieces); both keep the line's slope")
 else:
     print(f"creek lines cut {LAKE_NEAR_M:g} m below a lake: 0")
-# The pieces of a piece cut where a named line ends (above) keep its gradient and, below, its NHD class: the cut is for
-# the names alone. Read on each piece, the class came from other NHD lines than the whole one's: Tar Creek's 591 m by
-# Sespe Creek (31.5 km2) voted perennial whole and intermittent in both pieces, and read seasonal at fish 20 for
-# year-round at 71 (2026-11-25).
-if _ncut.any():
-    _g0 = _name_line[_ncut]
-    s.loc[_ncut, "gradient_pct"] = np.clip((sample(dem, [shapely.Point(g.coords[0]) for g in _g0])
-                                            - sample(dem, [shapely.Point(_name_own[k]) for k in np.flatnonzero(_ncut)]))
-                                           / shapely.length(_g0) * 100, 0, None).round(1)
 s["road_m"] = mid.distance(road_u).round(0)
 s["trail_m"] = mid.distance(trail_u).round(0)
 pts3 = vertices3(s.geometry, s.index)

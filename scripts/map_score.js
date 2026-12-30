@@ -89,7 +89,7 @@
       ["Shade", `${Math.round(100 * r.shadeAll)}%: tree canopy\u00a0${r.cp == null ? "?" : r.cp + "%"}, terrain\u00a0` +
        `${r.sp == null ? "?" : r.sp + "%"}`, r.shade < 1 ? "full from 45%" : ""],
       ["Slope", face(r.nn), r.north < 1 ? "full facing north" : ""],
-      ["Gradient", `${(+r.gr).toFixed(1)}%`, r.G < 1 ? (r.brook ? "best 1–12% on brook trout water" : "best 1–8%") : ""],
+      ["Gradient", +r.gr ? `${(+r.gr).toFixed(1)}%` : "under 0.2%", r.G < 1 ? (r.brook ? "best 1–12% on brook trout water" : "best 1–8%") : ""],
       // (land closed to entry, closedwaters.py: the points stay, as the score does; no time in is given)
       p.shut != null ? ["Remoteness", "no time given: closed to the public", ""]
         : ["Remoteness", `typical approach ${mins}\u00a0min` + (ride > 0 ? `, ${ride} of them ridden, counted twice` : ""),
@@ -150,7 +150,7 @@
       ["Water temp", `about ${r.Tc == null ? "?" : degf(r.Tc)} on average in season`, r.Tm < 1 ? "best 50–64\u00a0°F" : ""],
       ["Season", `${seasonWords(r)} (${how})`, r.Ln < 1 ? "full from 8 months" : ""],
       ["Size", sqmi(p.a), r.S <= 0 ? `none under ${sqmi(1)}` : r.S < 1 ? `full from ${sqmi(50)}` : ""],
-      ["Wading", `gradient ${(+p.gr).toFixed(1)}%` + (p.q != null && +p.q > 300 ? `, ${p.qs === "g" ? "" : "about "}${Math.round(+p.q).toLocaleString("en-US")}\u00a0cfs mean` : ""),
+      ["Wading", `gradient ${+p.gr ? (+p.gr).toFixed(1) + "%" : "under 0.2%"}` + (p.q != null && +p.q > 300 ? `, ${p.qs === "g" ? "" : "about "}${Math.round(+p.q).toLocaleString("en-US")}\u00a0cfs mean` : ""),
        r.Wd < 1 ? "best 0.5–5%, under 300\u00a0cfs" : ""]];
     const row = (a, b, c, cls) => `<tr${cls ? ` class="${cls}"` : ""}><td>${a}</td><td>${b}</td><td>${c}</td></tr>`;
     let h = rows.map(([a, b, x], i) => row(a, esc(b) + (x ? `<span class="fsx"> (${esc(x)})</span>` : ""),
