@@ -161,6 +161,12 @@ def open_on(dates, md="07-15"):
     return any(a <= md <= b if a <= b else md >= a or md <= b for a, b in w)
 
 
+def fs_ridden(roads):
+    """Which of a range's roads (OSM's: highway, access) a Forest Service record can turn into a ride: the small ones, a private one never (a ski resort's
+    service road at Teton Village, private in OSM and closed to cars in the record, was ridden like a public one, 20 minutes too fast): [bool]."""
+    return (roads.highway.isin(["service", "unclassified"]) & ~roads.access.fillna("").eq("private")).to_numpy()
+
+
 def fs_shut(ar):
     """The Forest Service's roads (02e's access_roads.gpkg) shut to cars in mid-July: on its record of roads closed to the public (class "bike"
     there), or open by its vehicle map in other months only. Its small roads: not a street or a highway it also has a number for."""
