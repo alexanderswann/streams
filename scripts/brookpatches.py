@@ -14,6 +14,7 @@ those names with _2024 with the 2024 edition in its place. The score reads one o
 always the 2024 edition's words."""
 import re
 import numpy as np, pandas as pd
+import troutspecies
 
 EDITION, SURVEYS_TO, OLD_BEFORE = 2024, 2023, 2014
 EXPECTED = f"Brook trout expected in this area (EBTJV assessment {EDITION})"
@@ -49,6 +50,50 @@ def editions(t):
     return [("", t[t.edition.ne(str(EDITION))]), (f"_{EDITION}", t[t.edition.ne("before")])]
 
 
+# ---- which lists say that a creek is wild brook trout water (scoring.py sizes it for brook trout) ----
+# A list says so where it is a list OF brook trout. One that names other trout beside them says it of small creeks alone: Wyoming's "blue
+# ribbon: brook trout, brown trout, lake trout, mountain whitefish, snake river cutthroat" had sized the Snake River (2,707 sq mi) for brook
+# trout (the user, 2026-12-29). Measured by the surveys that counted the wild trout, a creek one vote (2026-12-30; 2,200 creeks of central_pa,
+# lexington_va and ne_ct): brook trout were half of them or more (troutdata.BROOK_SHARE) on this many of a hundred creeks,
+#   draining, sq mi                 under 5   5-10  10-15  15-20  20-25  25-35  35-50  over 50
+#   lists of brook trout alone           98     90     80     67     60      (three creeks of four)
+#   lists naming other trout too         93     78     58     48     42     38     21      2      (the 2024 patches: 95 80 65 56 47 56 24 22)
+#   lists of other trout                 50     42     27     13      8     17     35      6
+# and in both halves of the 34 river basins the lists naming others were over half up to 15 sq mi, not beyond. Jackson's: 12 of 15 creeks under
+# 15 sq mi, 5 of 23 bigger ones; its creeks listed with brook trout alone 8 of 8, though brook trout are not native there
+SHARED_KM2 = 38.8       # (15 sq mi)
+OTHER_TROUT = frozenset({"rainbow", "cutthroat", "brown", "golden", "gila", "apache", "mexgolden", "lake", "bull", "dolly", "arcticchar"})
+_BROOK_AND = re.compile(r"(?i)\bmixed\b|\bwith other trout\b")          # others with them, not named: "Mixed wild trout water", "brook trout with other trout"
+
+
+def names_trout(label, wild_brook=False):
+    """(whether a designation says which trout live there, whether it names brook trout, whether it names or means another trout too).
+    wild_brook: its source lists it for wild brook trout, whatever its words are."""
+    spp = troutspecies.named(label)
+    brook, other = bool(wild_brook) or "brook" in spp, bool(spp & OTHER_TROUT)
+    return brook or other, brook, other or brook and bool(_BROOK_AND.search(str(label)))
+
+
+def brook_lists(t, keys, km2):
+    """(brook_water, brook_among) of the reaches `keys` (a Series, named as t's column of them): the designation by which a reach is wild
+    brook trout water, and else the one that names brook trout there all the same. t: the designations each reads (label, broad,
+    wild_brook), the first to show first; km2: the size of the stream each reach is a piece of (11_context.py's stream_size).
+    What the creek's own lists say of its trout goes before an area's (a patch, a catchment): brown trout water of Class A in a brook trout
+    patch is no brook trout water. Where they, all together, name brook trout alone it is, and under SHARED_KM2 where they name others too."""
+    key, none = keys.name, pd.Series(None, index=keys.index, dtype=object)
+    if not len(t):
+        return none, none.copy()
+    says = {k: names_trout(*k) for k in set(zip(t.label, t.wild_brook.astype(bool)))}
+    say = np.array([says[k] for k in zip(t.label, t.wild_brook.astype(bool))], bool)
+    q = pd.DataFrame(dict(key=t[key].to_numpy(), label=t.label.to_numpy(object), area=t.broad.astype(bool).to_numpy(), brook=say[:, 1], other=say[:, 2]))[say[:, 0]]
+    q = q[q.area == q.key.map(q.groupby("key").area.min())]             # its own lists, or the areas' where it has none
+    who = q.groupby("key")[["brook", "other"]].any()
+    small = pd.Series(np.broadcast_to(np.asarray(km2, float), len(keys)), index=keys.to_numpy()).reindex(who.index) < SHARED_KM2
+    ours = who.index[who.brook & (~who.other | small)]
+    water = keys.map(q[q.brook & q.key.isin(ours)].groupby("key").label.first())
+    return water, keys.map(t[t.wild_brook.astype(bool)].groupby(key).label.first()).where(water.isna(), None)
+
+
 def for_score(s, edition):
     """s (reaches or drops with 11_context.py's columns) as the score reads it: as it is with the edition "before 2024", with
     the _2024 columns in place of today's with "2024". A patch the 2024 edition dropped then lifts nothing any more, and lowers
@@ -74,9 +119,12 @@ def words(s, records=True):
     def col(c):
         return s[c] if c in s else pd.Series(None, index=s.index, dtype=object)
     none = records & ~(col("spp_found").fillna("").astype(str).str.contains(r"\bbrook\b") | col("brook_found").notna() | col("brook_list").notna())
+    # (the brook trout's: the list that makes the reach brook trout water, else the one that only names them there)
+    said = lambda c: col(c) if c != "brook_water" else col(c).where(col(c).notna(), col("brook_among"))
+    said_2024 = lambda c: col(f"{c}_{EDITION}") if c != "brook_water" else col(f"{c}_{EDITION}").where(col(f"{c}_{EDITION}").notna(), col(f"brook_among_{EDITION}"))
     out = []
     for c in COLUMNS[:2]:
-        now, was = col(f"{c}_{EDITION}"), col(c)
+        now, was = said_2024(c), said(c)
         t = [n.replace(BEFORE, STAND_IN) if isinstance(n, str) else DROPPED if str(w).startswith(BEFORE) and f"{c}_{EDITION}" in s else w for n, w in zip(now, was)]
         out.append(pd.Series([f"{x}; {NO_RECORD}" if q and isinstance(x, str) and x.startswith((EXPECTED, DROPPED, STAND_IN)) else x
                               for x, q in zip(t, none)], index=s.index, dtype=object))
