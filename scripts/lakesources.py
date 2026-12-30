@@ -263,17 +263,25 @@ def named_here(row, lk):
 
 def vt_closed_only(lk, listed):
     """The lakes with Vermont's seasonal closure said of the listed ponds alone. listed: vt_closed_ponds' rows; None (the list can't be read) changes
-    nothing: a mark is taken off a lake that isn't on the list, never because a server is down. For lakes.gpkg written before 05d_lakes.py had the
+    nothing: a mark is taken off a lake that isn't on the list, never because a server is down; a listed one without it gets it. For lakes.gpkg written before 05d_lakes.py had the
     names (06_map.py's late repair)."""
     has = lk["rules"].fillna("").str.contains("Seasonally closed water", regex=False) if "rules" in lk else pd.Series(False, index=lk.index)
-    if not has.any():
+    if not has.any() and (listed is None or not len(listed)):
         return lk
     if listed is None:
         print(f"Vermont's seasonally closed ponds: the list can't be read, the {int(has.sum())} lakes said so stay as they are")
         return lk
     lk, ok = lk.copy(), set()
     for r in listed.to_crs(lk.crs).itertuples():
-        ok |= set(named_here(r, lk))
+        here = named_here(r, lk)
+        ok |= set(here)
+        said = getattr(r, "text", None)
+        for i in here if isinstance(said, str) and "if this is the one in" not in said else ():        # on the list, in its town, and not told
+            if not has.iat[i] and "rules" in lk:
+                was = lk["rules"].iat[i]
+                lk.iloc[i, lk.columns.get_loc("rules")] = "; ".join(x for x in (was if isinstance(was, str) else "", said) if x)
+                has.iat[i] = True
+                print(f"  {lk['name'].iat[i]}: on Vermont's list of seasonally closed ponds, said now")
     for i in np.flatnonzero(has):
         if i not in ok:
             rest = "; ".join(x for x in str(lk["rules"].iat[i]).split("; ") if not x.startswith("Seasonally closed water"))

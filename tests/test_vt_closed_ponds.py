@@ -17,6 +17,8 @@ r = L.vt_closed_only(lk, listed).rules
 assert r[0] == T and r[3] == T and r[1] == "Public Waters Rule: speed limit 5 mph; Special fishing regulations" and pd.isna(r[2]) and pd.isna(r[4]), r.tolist()
 assert L.vt_closed_only(lk, None).rules.equals(lk.rules)                 # (the rule not read: no pond is opened because a server is down)
 assert not L.vt_closed_only(lk, listed.iloc[:0]).rules.fillna("").str.contains("Seasonally").any()          # (read, and none of them here)
+r = L.vt_closed_only(lk, listed.assign(text=T)).rules                     # (Perch Pond, in the brackets of a listed name, had no word)
+assert r[5] == T and r[0] == T and pd.isna(r[4]) and pd.isna(r[2]), r.tolist()
 # the towns' outlines or the rule itself out of reach: by name, the town said; from the project's own dated list
 def down(*a, **k):
     raise RuntimeError("down")
@@ -39,7 +41,7 @@ L._g = lambda *a, **k: town_.assign(NAME="Nowhere town")
 q = L.vt_closed_ponds(ll)
 assert q is not None and len(q) == 0
 L._g, L.netfetch.last_good, L.netfetch.note = keep
-assert L.vt_closed_only(lk.assign(rules=None), listed).rules.isna().all()
+assert L.vt_closed_only(lk.assign(rules=None), listed).rules.isna().all() and L.vt_closed_only(lk.assign(rules=None), listed.assign(text=T)).rules.notna().tolist() == [True, False, False, True, False, True]
 # extras() hands the names on to 05d_lakes.py
 src = open(L.__file__, encoding="utf-8").read()
 assert '"match_name", "geometry") if c in q' in src
