@@ -68,6 +68,8 @@ assert run(SHALLOW, site(1, 55.0, km2=20.0))[1].proof.tolist() == [""] == run(SH
 o, t, _ = run(DEEP, site(0, 55.0), site(9, 73.0))                      # it has warmed by mile 11
 assert o.cold.iloc[0] and not o.cold.iloc[9] and o.c.notna().iloc[9] and 71 < F(o.c.iloc[9]) < 74 and 0 < t.cold_mi.iloc[0] < t.fed_mi.iloc[0], F(o.c)
 
+assert [T._plain(x) for x in ("VIRGINIA DEPARTMENT OF ENVIRONMENTAL QUALITY", "NCDENR-DWQ", "USGS")] == ["Virginia Department of Environmental Quality", "NCDENR-DWQ", "USGS"]
+
 # ---- what warms it
 e, one = np.full(4, 25.0), np.ones(4)
 c = lambda flow, area=one * 50, surface=one * 3e4: T.carry(e, area, one * flow, surface, 10.0, 1.0)[0]

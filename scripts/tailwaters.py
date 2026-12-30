@@ -199,6 +199,11 @@ def carry(est, area, flow, surface, start, start_sd, sites=()):
     return t, np.sqrt(np.maximum(var, 0))
 
 
+def _plain(name):
+    """An agency's name the Portal keeps in capitals ("VIRGINIA DEPARTMENT OF ENVIRONMENTAL QUALITY"), as a card prints it."""
+    return re.sub(r"\b(Of|And|The|For)\b", lambda m: m[0].lower(), name.title()) if name.isupper() and " " in name else name
+
+
 def _sites_on(g, path, sites, crs):
     """The thermometers (watertemp.RIVERS) on the reaches `path` of g: [(place in path, the site's row)], each on the nearest reach
     of its drainage and name."""
@@ -287,7 +292,7 @@ def temper(s, found, est, flow, lakes, sites, crs):
             if speaks:
                 j, x = min(speaks, key=lambda v: abs(far[v[0]] - far[k]))
                 out.iloc[i, 3] = (f"{'a thermometer' if x.logger else 'readings by hand'} {max(far[j], 0.1):.1f} mi below the dam: {x.read * 1.8 + 32:.0f} °F, "
-                                  + (f"{x.by}, " if isinstance(x.by, str) else "") + f"{int(x.y0)}" + (f"–{int(x.y1)}" if x.y1 > x.y0 else ""))
+                                  + (f"{_plain(x.by)}, " if isinstance(x.by, str) else "") + f"{int(x.y0)}" + (f"–{int(x.y1)}" if x.y1 > x.y0 else ""))
             else:
                 out.iloc[i, 3] = (f"no thermometer to go by; the reservoir is deep, {depth:.0f} ft on average" if deep else
                                   "no thermometer to go by; the state manages it as trout water of its own")
