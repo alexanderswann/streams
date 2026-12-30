@@ -91,6 +91,9 @@ def _md_atype(r):
 
 
 def _or_atype(r):
+    exact = {"Hand Carry Boat Launch": "hand launch", "Boat Slide": "hand launch", "Trailered Boat Launch": "boat ramp"}.get(_s(r.get("launch_type")))
+    if exact:          # (the general field says "Boat Ramp" of 68 of the 72 hand-carry launches)
+        return exact
     t = (_s(r.get("launch_type")) or "") + " " + (_s(r.get("facility_type")) or "")
     return ("boat ramp" if re.search(r"Trailered|Boat Ramp", t) or _y(r.get("RAMP")) else
             "hand launch" if re.search(r"Hand Carry|Kayak|Slide", t) or _y(r.get("HAND")) else None)

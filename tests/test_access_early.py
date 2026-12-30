@@ -36,4 +36,11 @@ crs = 32617
 pk = g(name=["Shut", "Winter", "Open", "Penland"], source=["Georgia DNR", "ODF", "NCWRC", "NCWRC"], kind=["access"] * 4, status=["closed", "closed for the season", None, None])
 said = dict(read="2026-12-30", sites=[], closed=[dict(src="NCWRC", name="Penland", county="Mitchell", w=dict(k="in", t="Closed until further notice: hurricane damage.", s="x"))])
 assert S.closed(pk, said, crs).tolist() == [True, False, False, True] and S.closed(pk, None, crs).tolist() == [True, False, False, False] and not len(S.closed(pk.iloc[:0], None, crs))
+
+# ---- Oregon's two fields for one launch: the exact one goes first ----
+or_ = lambda **k: T._or_atype(dict(facility_type="Boat Ramp", **k))
+assert or_(launch_type="Hand Carry Boat Launch") == "hand launch" == or_(launch_type="Boat Slide") and or_(launch_type="Trailered Boat Launch") == "boat ramp" == or_() and T._or_atype({}) is None
+
+# ---- a winter's closing is a warning, a closure is a closure ----
+assert S._status("closed for the season", "ODF", "trailhead") == dict(k="care", t="Closed for the season.") and S._status("closed for now", "WA DNR", "trailhead")["k"] == "in"
 print("test_access_early: ok")

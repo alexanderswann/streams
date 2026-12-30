@@ -110,8 +110,8 @@ def _status(st, src, k):
         return dict(permit="A Sno-Park permit is needed November to April")
     if s in ("closed", "closed indefinitely", "permanently closed"):
         return dict(k="in", t=accesswords.FS_CLOSED if src.startswith("USFS") else "Closed." if s == "closed" else s.capitalize() + ".")
-    if s.startswith("closed for "):          # (accesstable.py's decoded states: "closed for the season", "closed for now")
-        return dict(k="in", t=s.capitalize() + ".")
+    if s.startswith("closed for "):          # (accesstable.py's decoded states: "closed for the season" is a winter's word, "closed for now" a closure)
+        return dict(k="care" if "season" in s else "in", t=s.capitalize() + ".")
     if s.startswith("temporarily closed"):
         return dict(k="in", t="Closed for now.")
     if s == "not cleared":
