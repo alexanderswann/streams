@@ -16,8 +16,9 @@ MEDIUM, ITALIC = "Noto-Sans-Medium", "Noto-Sans-Italic"
 # tile file: [(its layer, the label's property, its fonts)]
 LABELS = {"map.pmtiles": [("drops", "lb", [MEDIUM]), ("falls", "lb", [MEDIUM]), ("unmapped", "lb", [MEDIUM]), ("streams", "n", [ITALIC])],
           "land.pmtiles": [("land-lbl", "t", [MEDIUM]), ("parcels-lbl", "t", [MEDIUM])],
+          "streets.pmtiles": [("st", "n", [MEDIUM]), ("sh", "r", [MEDIUM])],
           "overview.pmtiles": [("names", "d", [MEDIUM])]}
-USES = {"map3d.html": 11, "map_facts.js": 1, "map_land.js": 1, "map_public.js": 1, "web/lib/streams/onemap.js": 2}
+USES = {"map3d.html": 12, "map_streets.js": 2, "map_facts.js": 1, "map_land.js": 1, "map_public.js": 1, "web/lib/streams/onemap.js": 2}
 
 
 OLD = lambda c, where: c == "≈" and where in ("map.pmtiles drops", "map.pmtiles falls", "map.pmtiles unmapped")
@@ -113,7 +114,7 @@ def names(v):
 
 def of_map(d, G):
     out = collections.Counter()
-    for f in ("map.pmtiles", "land.pmtiles"):
+    for f in ("map.pmtiles", "land.pmtiles", "streets.pmtiles"):
         if os.path.exists(f"{d}/{f}"):
             out += of_tiles(f"{d}/{f}", LABELS[f], G)
     say = lambda where, texts: out.update((c, where, s) for s in texts if isinstance(s, str) for c in lacking(s, G[MEDIUM]))

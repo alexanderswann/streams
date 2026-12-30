@@ -16,7 +16,7 @@ BODY_JS = ["map_score.js", "layer_order.js", "map_routes.js", "map_places.js", "
            "map_report.js",                                            # "Report or request": the user's Google form
            "map_list.js",                                              # the creek list and its numbered pins
            "map_shell.js"]                                             # the layout, phone first (the user's option A)
-PAGE_FILES = ["map3d.html"] + HEAD_JS + BODY_JS + ["map_calendar.js", "map_coverage.js", "map_today.js", "todaylive.py", "map_public.js", "map_facts.js"]
+PAGE_FILES = ["map3d.html"] + HEAD_JS + BODY_JS + ["map_calendar.js", "map_coverage.js", "map_today.js", "todaylive.py", "map_public.js", "map_facts.js", "map_streets.js"]
 
 
 def _page_file(f):
@@ -83,8 +83,9 @@ def write(map_out, title):
             f.write(h[:i] + "<script>" + js + "</script>\n" + h[i:])
     # the cell coverage layer on the 3D page, before its own script reads it (map3d.html: cellMaplibre, cellSpot,
     # cellNote), where 11e_coverage.py made one (06_map.py's LBL.cell: coverage_data.js beside the pages)
-    # and where the public can fish, where 11h_public.py has run for the map
-    extra = [f for f, data in (("map_coverage.js", ["coverage_data.js"]), ("map_public.js", ["public.pmtiles", "public_core.js"]))
+    # and where the public can fish, where 11h_public.py has run for the map; the streets where 11i_streets.py has
+    extra = [f for f, data in (("map_coverage.js", ["coverage_data.js"]), ("map_public.js", ["public.pmtiles", "public_core.js"]),
+                                      ("map_streets.js", ["streets.pmtiles"]))
              if all(os.path.exists(f"{map_out}/{d}") for d in data)]
     for f_ in extra:
         js = _page_file(f_)

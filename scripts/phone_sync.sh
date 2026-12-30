@@ -13,7 +13,7 @@ for a in $($PY -c "import sys; sys.path.insert(0, 'scripts'); import config; pri
   mkdir -p phone/$a
   rm -f phone/$a/*.gz                       # packed below again from these copies (as on the website)
   # as publish_site.sh: the tile files (tiles.py), the pages' data since 2026-11-30
-  for f in stream_map.html stream_map_3d.html map3d_data.js map3d_layers.js routes_data.js coverage_data.js profiles.html map.pmtiles detail.pmtiles map3d_core.js index.js land.pmtiles land_core.js relief.pmtiles names.js today_data.js public.pmtiles public_core.js facts.js; do
+  for f in stream_map.html stream_map_3d.html map3d_data.js map3d_layers.js routes_data.js coverage_data.js profiles.html map.pmtiles detail.pmtiles map3d_core.js index.js land.pmtiles land_core.js relief.pmtiles names.js today_data.js public.pmtiles public_core.js streets.pmtiles facts.js; do
     [[ -f output/$a/$f ]] && cp output/$a/$f phone/$a/$f
   done
   rm -f phone/$a/profiles_*.js(N)

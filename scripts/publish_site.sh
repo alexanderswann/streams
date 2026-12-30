@@ -119,7 +119,7 @@ for a in $($PY -c "import sys; sys.path.insert(0, 'scripts'); import config; pri
   # map3d_data.js, map3d_layers.js or routes_data.js. The first two are copied for weblib.py pack, below, which makes
   # export_data.json of them ("Export for Gaia GPS / onX") and takes them off the site.
   # relief.pmtiles: the "DEM color relief" overlay as tiles (tiles.py relief()), in place of each range's hillshade.png
-  for f in stream_map.html stream_map_3d.html map3d_data.js map3d_layers.js routes_data.js coverage_data.js profiles.html map.pmtiles detail.pmtiles map3d_core.js index.js land.pmtiles land_core.js relief.pmtiles names.js today_data.js public.pmtiles public_core.js facts.js build_stamp.json; do
+  for f in stream_map.html stream_map_3d.html map3d_data.js map3d_layers.js routes_data.js coverage_data.js profiles.html map.pmtiles detail.pmtiles map3d_core.js index.js land.pmtiles land_core.js relief.pmtiles names.js today_data.js public.pmtiles public_core.js streets.pmtiles facts.js build_stamp.json; do
     [[ -f output/$a/$f ]] && cp output/$a/$f $DEST/$a/$f
   done
   # the creek profiles' files (12_profiles.py: profiles_index.js and one per range; profiles_data.js before 2026-12-01)

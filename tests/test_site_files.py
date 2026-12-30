@@ -34,7 +34,7 @@ def small(t):
         put(f"{a}/stream_map.html", page); put(f"{a}/stream_map_3d.html", page); put(f"{a}/profiles.html", prof)
         for f in ("map.pmtiles", "detail.pmtiles", "land.pmtiles", "relief.pmtiles", "map3d_core.js.gz", "index.js.gz", "land_core.js.gz",
                   "names.js.gz", "today_data.js.gz", "facts.js.gz", "coverage_data.js.gz", "routes_data.js.gz", "export_data.json.gz", "profiles_x.js.gz",
-                  "public.pmtiles", "public_core.js"):
+                  "public.pmtiles", "public_core.js", "streets.pmtiles"):
             put(f"{a}/{f}")
         put(f"{a}/profiles_index.js", 'x={"r":{"file": "profiles_x.js"}}')
         put(f"{a}/offline.json", '{"files":[["map.pmtiles",0,"h"]]}')

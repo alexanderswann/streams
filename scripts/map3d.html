@@ -491,6 +491,7 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
   }
   // layer ids filled in by the load handler; wireInteraction() (outside it) hovers and clicks them
   const roadCoreIds = [], trailLineIds = [];
+  let streets = null;              // streets, road names and numbers (map_streets.js), on a map 11i_streets.py has run for
   let pub = null;                  // where the public can fish (map_public.js), on a map 11h_public.py has run for
   let ROAD = {};
   let layerPart = () => "";     // the layers for the 2D map's link (buildLayerPanel sets it, wireInteraction uses it)
@@ -500,8 +501,11 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
     // Esri's place and road names, under the streams. Where the map has its own town names (D.towns, below) they start
     // where those end (zoom 10.6 to 11: Esri names small hamlets the Census has not) and are darker: farther out they are a few pale names the streams run over
     map.addLayer({id: "labels-ref", type: "raster", source: "labels",
-      paint: {"raster-opacity": (D.towns || []).length ? ["interpolate", ["linear"], ["zoom"], 10.6, 0, 11, 1] : 0.55}});
+      paint: {"raster-opacity": (D.towns || []).length ? ["interpolate", ["linear"], ["zoom"], 10.6, 0, 11, 1, ...(window.streetsMaplibre ? [14, 1, 14.5, 0] : [])] : 0.55}});
     labelInk();
+    // our own streets, their names and road numbers where the map has them (map_streets.js); from zoom 14 Esri's street names would double them
+    streets = window.streetsMaplibre ? streetsMaplibre(map, D) : null;
+    if (streets) streets.roads();
     const src = (id, data) => map.addSource(id, {type: "geojson", data});
     map.addSource("streams", {type: "geojson", data: D.streams, generateId: true,
                               attribution: "USGS NHD · " + ((D.lbl || {}).credits || "TNC Natural Flows · PRISM Group, Oregon State University")});
@@ -947,6 +951,7 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
         paint: {"text-color": "#4a2a12", "text-halo-color": "#ffffff", "text-halo-width": 1.5}});
       trailIds.push("trail-label-" + zb);
     });
+    if (streets) streets.names();                          // under the creeks' names: those win where both want the room
     map.addLayer({id: "creek-names", type: "symbol", source: "streams", minzoom: 11.5,
       filter: ["all", ["has", "n"], [">=", ["get", "o"], 3]],
       layout: {"symbol-placement": "line", "text-field": ["get", "n"], "text-font": ["Noto Sans Italic"],
@@ -969,6 +974,9 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
                  "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": 0.5, "text-justify": "auto",
                  "text-max-width": 8, "text-line-height": 1.1, "symbol-sort-key": ["get", "i"], "text-padding": 3, "icon-padding": 0},
         paint: {"text-color": "#212529", "text-halo-color": "#ffffff", "text-halo-width": 1.8}});
+      // ... and close in again, where Esri's names end
+      if (streets) map.addLayer({id: "towns-near", type: "symbol", source: "towns", minzoom: 14, layout: {"text-field": ["get", "n"], "text-font": ["Noto Sans Medium"], "text-size": 16, "text-max-width": 8},
+        paint: {"text-color": "#212529", "text-halo-color": "#ffffff", "text-halo-width": 2}});
     }
     map.addLayer({id: "flab", type: "symbol", source: "dlabels", minzoom: 10.5, filter: ["==", ["get", "kind"], "fork"],
       layout: {"text-field": ["get", "name"], "text-font": ["Noto Sans Italic"], "text-size": 12.5, "text-max-width": 30,
@@ -1202,9 +1210,12 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       BASES.forEach(([k]) => map.setLayoutProperty("base-" + k, "visibility", k === r.value ? "visible" : "none"));
       map.setPaintProperty("hillshade", "hillshade-exaggeration", r.value === "gray" ? 0.45 : 0.15);
       labelInk();
+      streetsShow();
     });
-    document.getElementById("lbl").onchange = e => ["labels-ref", "towns"].filter(l => map.getLayer(l))
-      .forEach(l => map.setLayoutProperty(l, "visibility", e.target.checked ? "visible" : "none"));
+    const lbl = document.getElementById("lbl"), visible = (l, on) => { if (map.getLayer(l)) map.setLayoutProperty(l, "visibility", on ? "visible" : "none"); };
+    // (the two topo maps have roads and names of their own)
+    const streetsShow = () => { const r = document.querySelector("input[name=base]:checked"); if (streets) streets.ids.forEach(l => visible(l, lbl.checked && (!r || ["gray", "sat"].includes(r.value)))); };
+    lbl.onchange = () => { ["labels-ref", "towns", "towns-near"].forEach(l => visible(l, lbl.checked)); streetsShow(); };
     // the entries in the order of layer_order.js (06_map.py inlines it), the same on every map: each by its id, a drop
     // class by its name
     const DROP_CLASSES = Object.keys(D.drop_colors || {});
