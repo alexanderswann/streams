@@ -13,6 +13,9 @@ lacks many of them) is marked, and drawn as publicly owned land whose access isn
 that a source withholds by law (a protected owner's placeholder, such as Connecticut's "Current Owner") is shown as
 withheld and never looked for elsewhere.
 
+A parcel that lies on a conservation easement (the land layer's own piece under it) says so with the easement's holder, an organization or an
+agency: the parcel is drawn over that piece, and its card alone was what a tap showed (2026-12-30). An easement doesn't open the land.
+
 The servers are asked only for parcels near the water (an ArcGIS distance query along the map's streams and lake shores,
 a cell at a time), and only for the owner fields. A source that can't be read leaves its parcels out with a NOTE.
 Offline, its last good copy is used (netfetch.py).
@@ -29,11 +32,12 @@ TOUCH_M = 30            # a parcel within this of a drawn stream or a lake's sho
 SIMPLIFY_M = 3          # outlines drawn to about 3 m
 CELL_M = 4000           # the water sent to a server a cell at a time
 MAX_GEOM = 60000        # characters of geometry in one request at most; a bigger cell is asked for in quarters
+NEAR_M = 2000           # a parcel on an easement the public may use, or in a pond, is of the county of the private land this near
 FRESH_DAYS = 30         # a parcel layer fetched within this long is used again as it is: tax rolls change once a year
 OUT = f"{MAP_OUT}/parcels_data.js"
 if os.path.exists(OUT):
     os.remove(OUT)      # a run that fails leaves the map no parcels, never old ones
-UA = {"User-Agent": "stream-analysis/0.1 (personal GIS project)"}
+UA = {"User-Agent": "stream-map-research/0.1 (automated reader; academic)"}
 # placeholders a source writes for an owner whose name the law withholds (besides the source's own, in the csv)
 WITHHELD = re.compile(r"^(confidential|name withheld|withheld|protected|redacted|suppressed|not disclosed|exempt)$", re.I)
 KEEP_UPPER = {"LLC", "LLP", "LP", "INC", "LTD", "PC", "PLLC", "II", "III", "IV", "USA", "US", "TR", "TRS", "DBA", "NA",
@@ -132,18 +136,93 @@ if not os.path.exists(LD):
     sys.exit(0)
 L = json.loads(open(LD).read().split("=", 1)[1].rstrip().rstrip(";"))
 cty_names = [y[0] for y in L["y"]]
-priv, priv_y = [], []
+priv, priv_y, ease, ease_h, opened, others = [], [], [], [], [], []
 for f in L["f"]:
     if f.get("c") != 3 or f.get("y") is None:
+        # (an easement that lets the public in lies on land that is still its owner's; the rest is public land and the like)
+        for q in f["r"]:
+            rings = [dec(r) for r in q]
+            if len(rings[0]) >= 3:
+                (opened if f.get("e") and f.get("c") in (0, 1) else others).append(
+                    shapely.make_valid(shapely.Polygon(rings[0], [r for r in rings[1:] if len(r) >= 3])))
         continue
     for q in f["r"]:
         rings = [dec(r) for r in q]
         if len(rings[0]) >= 3:
             priv.append(shapely.make_valid(shapely.Polygon(rings[0], [r for r in rings[1:] if len(r) >= 3])))
             priv_y.append(f["y"])
+            if f.get("e"):
+                ease.append(priv[-1])
+                ease_h.append((L["s"][f["h"]] if f.get("h") is not None else "", L["s"][f["z"]] if f.get("z") is not None else ""))
 priv = gpd.GeoSeries(priv, crs=4326).to_crs(CRS)
 priv_y = np.asarray(priv_y)
 ptree = shapely.STRtree(priv.values)
+
+
+def areal(geoms):
+    """valid polygons only: a line or a point left over from a repaired outline stops an overlay ("mixed-dimension")"""
+    g = shapely.make_valid(np.asarray(geoms, dtype=object))
+    for i in np.flatnonzero(~np.isin(shapely.get_type_id(g), (3, 6))):
+        g[i] = shapely.union_all([p for p in shapely.get_parts(shapely.get_parts(g[i])) if p.geom_type == "Polygon"] or [shapely.Polygon()])
+    return g
+
+
+def flat(geoms):
+    return areal(gpd.GeoSeries(geoms, crs=4326).to_crs(CRS).values) if len(geoms) else np.asarray([], dtype=object)
+
+
+opened, others = flat(opened), flat(others)
+
+
+def share(geoms, pieces):
+    """the area of each parcel that lies on these pieces, square metres"""
+    out = np.zeros(len(geoms))
+    if len(geoms) and len(pieces):
+        geoms, pieces = areal(geoms), areal(pieces)
+        a, b = shapely.STRtree(pieces).query(geoms, predicate="intersects")
+        np.add.at(out, a, shapely.area(shapely.intersection(geoms[a], pieces[b], grid_size=0.01)))
+    return out
+
+
+def on_private(geoms):
+    """For each parcel the number of the county whose private land it is on, or -1 where it isn't private land. Its middle on
+    private land decides. A middle that isn't (in a pond, which the land layer leaves blank: a parcel of 11 acres at Langers
+    Pond, Connecticut, wasn't drawn, 2026-12-30; or on an easement the public may use, whose ground is still its owner's)
+    is asked by area: no less of the parcel on private land or such an easement than on public land."""
+    on = np.full(len(geoms), -1)
+    pi, gi = ptree.query(shapely.point_on_surface(geoms), predicate="within")
+    on[pi] = priv_y[gi]
+    rest = np.flatnonzero(on < 0)
+    if len(rest) and len(priv_y):
+        g = np.asarray(geoms, dtype=object)[rest]
+        mine, public_ = share(g, priv.values) + share(g, opened), share(g, others)
+        ix = ptree.query_nearest(g, max_distance=NEAR_M, all_matches=False)
+        ok = (mine >= public_)[ix[0]]
+        on[rest[ix[0][ok]]] = priv_y[ix[1][ok]]
+    return on
+ease = gpd.GeoSeries(ease, crs=4326).to_crs(CRS).values if ease else np.asarray([], dtype=object)
+etree = shapely.STRtree(ease)
+
+
+def easements(geoms):
+    """For each parcel, (the holder of the easement on most of it, whether on part of it only, what kind it is where it isn't a
+    conservation easement), or None. An easement counts from a tenth
+    of the parcel, or 2 acres of it."""
+    out = [None] * len(geoms)
+    if not len(ease) or not len(geoms):
+        return out
+    a, b = etree.query(geoms, predicate="intersects")
+    ar = shapely.area(shapely.intersection(geoms[a], ease[b]))
+    by = {}
+    for i, j, x in zip(a.tolist(), b.tolist(), ar.tolist()):
+        d = by.setdefault(i, {})
+        d[ease_h[j]] = d.get(ease_h[j], 0) + x
+    for i, d in by.items():
+        whole, x = shapely.area(geoms[i]), sum(d.values())
+        if x >= min(0.1 * whole, 8094):
+            h, z = max(d, key=d.get)
+            out[i] = (h, x < 0.9 * whole, z)
+    return out
 here = set(cty_names[i] for i in set(priv_y.tolist()))
 
 # ---- the water: the map's streams (05_score's reaches, every range) and its lakes' shores ----
@@ -358,8 +437,10 @@ def fetch_source(src, geoms, only=()):
     whole = f"parcels-{netfetch.key(src['url'], src['where'], flds, AREA, TOUCH_M, 4326)}"     # every cell of the map
     name = f"parcels-{netfetch.key(src['url'], src['where'], flds, AREA, TOUCH_M, 4326, *sorted(only))}" if only else whole
     got = netfetch.fresh_copy(name, FRESH_DAYS)
+    src["read"] = name
     if got is None and only:          # a copy asked for every cell holds these too (11d before 2026-12-03)
         got = netfetch.fresh_copy(whole, FRESH_DAYS)
+        src["read"] = name if got is None else whole
     return got if got is not None else netfetch.last_good(name, run, f"{src['name']} ({src['publisher']})",
                                                           also=[whole] if only else [])
 
@@ -404,19 +485,51 @@ def join_table(src, feats):
     return feats
 
 
-def as_of(src):
+def as_of(src, mine):
+    """The day of the record for each of these counties, {county: words}: the source row's own (as_of), or what its fields say
+    (day, parcelsrc.day_ask), or the day the layer's data were last changed (dataLastEditDate; lastEditDate moves when
+    somebody changes a setting: DeKalb County's data are of June 2025, its settings of August 2026), or the day it was
+    read. One small request a layer."""
     if src["as_of"]:
-        return src["as_of"]
+        return dict.fromkeys(mine, src["as_of"])
+    read = netfetch.copy_day(src.get("read") or "") or dt.date.today()
+    none = f"read {read:%b} {read.day}, {read.year}"
+    ask = parcelsrc.day_ask(src)
+    names = sorted(parcelsrc.short(c) for c in mine)
+
+    def stats(by, where="1=1", geom=None, out=None):
+        q = {"f": "json", "where": where, "returnGeometry": "false", "groupByFieldsForStatistics": ",".join(by), "outStatistics": json.dumps(out)}
+        if geom:
+            q |= {"geometry": geom, "geometryType": "esriGeometryEnvelope", "inSR": 4326, "spatialRel": "esriSpatialRelIntersects"}
+        js = netfetch.fetch("GET", f"{src['url']}/query", tries=2, timeout=90, headers=UA, params=q).json()
+        if "features" not in js:
+            raise netfetch.FetchError(str(js.get("error"))[:120])
+        return [{k.lower(): v for k, v in f["attributes"].items()} for f in js["features"]]
+
     def run():
+        if ask and ask[0] == "years":
+            b = gpd.GeoSeries([shapely.box(x0, y0, x1, y1)], crs=CRS).to_crs(4326).total_bounds
+            return {"rows": stats(ask[1], geom=",".join(f"{v:.4f}" for v in b), out=[{"statisticType": "count", "onStatisticField": ask[1][0], "outStatisticFieldName": "n"}])}
+        if ask:
+            where = f"{ask[2]} in ({','.join(chr(39) + n.replace(chr(39), chr(39) * 2) + chr(39) for n in names)})" if ask[2] else "1=1"
+            return {"rows": stats([ask[2]] if ask[2] else [], where, out=[{"statisticType": "max", "onStatisticField": ask[1][0], "outStatisticFieldName": "newest"}])}
         js = netfetch.fetch("GET", src["url"], tries=3, timeout=60, headers=UA, params={"f": "json"}).json()
-        t = (js.get("editingInfo") or {}).get("lastEditDate") or (js.get("editingInfo") or {}).get("dataLastEditDate")
-        return {"t": t}
+        e = js.get("editingInfo") or {}
+        return {"t": e.get("dataLastEditDate") or e.get("lastEditDate")}
     try:
-        name = f"parcels-meta-{netfetch.key(src['url'])}"
-        t = (netfetch.fresh_copy(name, FRESH_DAYS) or netfetch.last_good(name, run, f"{src['name']}: its date"))["t"]
-        return dt.datetime.utcfromtimestamp(t / 1000).strftime("%Y-%m-%d") if t else ""
-    except Exception:          # noqa: BLE001 (the date is a nicety)
-        return ""
+        name = f"parcels-day-{netfetch.key(src['url'], src.get('day') or '', *(names if ask and ask[2] else [AREA] if ask else []))}"
+        got = netfetch.fresh_copy(name, FRESH_DAYS) or netfetch.last_good(name, run, f"{src['name']}: its date")
+    except Exception as e:          # noqa: BLE001 (the date is a nicety)
+        netfetch.note(f"{src['name']}: no day of its record ({type(e).__name__}: {str(e)[:100]})")
+        return dict.fromkeys(mine, none)
+    says, today = lambda ms: parcelsrc.day_says(ms, read, today) or none, dt.date.today()
+    if ask and ask[0] == "years":
+        a, b = (f.lower() for f in ask[1])
+        return dict.fromkeys(mine, parcelsrc.years_say(got["rows"], a, b, today.year) or none)
+    if ask and ask[2]:
+        by = {str(r.get(ask[2].lower()) or "").strip().lower(): r.get("newest") for r in got["rows"]}
+        return {c: says(by.get(parcelsrc.short(c).lower())) for c in mine}
+    return dict.fromkeys(mine, says(got["rows"][0].get("newest") if ask and got["rows"] else got.get("t")))
 
 
 # ---- each source used for a county under this map: named in its row, or a statewide row's state ("*, NC": every
@@ -448,6 +561,7 @@ def s_(x):
         SI[x] = len(S_); S_.append(x)
     return SI[x]
 sources, out, stats = [], [], []
+under = {}          # a parcel's number: [the holder of the easement it lies on, 1 where on part of it]
 yn = {}             # county: [parcels named, withheld], for the audit's parcel_coverage.py (kept in land_core.js)
 for src in SRC:
     mine = {c for c in here if parcelsrc.covers(src, c, GAPS)}
@@ -466,14 +580,18 @@ for src in SRC:
     g = g[g.geometry.notna() & ~g.geometry.is_empty].copy()
     g["geometry"] = shapely.make_valid(g.geometry.values)
     g = g[g.geometry.geom_type.isin(["Polygon", "MultiPolygon"])]
-    rp = shapely.point_on_surface(g.geometry.values)
-    pi, gi = ptree.query(rp, predicate="within")
-    on = np.full(len(g), -1); on[pi] = priv_y[gi]
+    on = on_private(g.geometry.values)
     withheld = set(w.strip().lower() for w in src["withheld"].split(";") if w.strip())
-    si = len(sources)
+    held, days = easements(g.geometry.values), as_of(src, mine)
     # a publisher's attribution sentence with the day the layer was read in it (Colorado asks for "accessed on [DATE]")
     lic = src["licence"].replace("[DATE]", f"{dt.date.today():%B} {dt.date.today().day}, {dt.date.today().year}")
-    sources.append([src["name"], src["publisher"], lic, as_of(src), src["terms"], src["key"]])
+    # (a statewide layer's counties hand their parcels in on days of their own: a row for each day)
+    si, row_ = {}, {}
+    for c in sorted(mine):
+        if days[c] not in row_:
+            row_[days[c]] = len(sources)
+            sources.append([src["name"], src["publisher"], lic, days[c], src["terms"], src["key"]])
+        si[c] = row_[days[c]]
     keep, names = [], []
     for i, (props, y) in enumerate(zip(g.drop(columns="geometry").to_dict("records"), on)):
         if y < 0 or cty_names[y] not in mine:
@@ -505,17 +623,19 @@ for src in SRC:
             rings.append([enc(part.exterior.coords[:-1])] + [enc(r.coords[:-1]) for r in part.interiors if ring_ok(r.coords)])
         if not rings or lab.is_empty:
             continue
-        out.append([rings, round(lab.y * 1e5), round(lab.x * 1e5), s_(name), si, int(on[i])])
+        if held[i]:
+            under[str(len(out))] = [held[i][0], int(held[i][1])] + ([held[i][2]] if held[i][2] else [])
+        out.append([rings, round(lab.y * 1e5), round(lab.x * 1e5), s_(name), si[cty_names[int(on[i])]], int(on[i])])
         yn.setdefault(cty_names[int(on[i])], [0, 0])[0 if name else 1] += 1
         kept += 1
     stats.append((src["key"], len(g), kept))
 
 if not out:
     print(f"{AREA}: no parcels kept"); sys.exit(0)
-data = {"built": dt.date.today().isoformat(), "touch_m": TOUCH_M, "s": S_, "src": sources, "yn": yn, "f": out}
+data = {"built": dt.date.today().isoformat(), "touch_m": TOUCH_M, "s": S_, "src": sources, "yn": yn, "ez": under, "f": out}
 public = publicowner.mark(data)     # a town's, county's or other public body's parcel that PAD-US lacks: drawn as public
 with open(OUT, "w") as f:
     f.write("window.PARCELS=" + json.dumps(data, separators=(",", ":"), ensure_ascii=False) + ";\n")
 named = sum(1 for p in out if S_[p[3]])
 print(f"{AREA}: parcels_data.js {os.path.getsize(OUT) / 1e6:.2f} MB: {len(out):,} parcels ({named:,} named, "
-      f"{len(out) - named:,} withheld), {len(S_):,} names, {public:,} a public body's | " + "; ".join(f"{k} {n:,} fetched, {m:,} kept" for k, n, m in stats))
+      f"{len(out) - named:,} withheld), {len(S_):,} names, {public:,} a public body's, a base's or a tribe's, {len(under):,} on an easement | " + "; ".join(f"{k} {n:,} fetched, {m:,} kept" for k, n, m in stats))
