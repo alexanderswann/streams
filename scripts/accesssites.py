@@ -237,7 +237,7 @@ def _poly(polys):
 def ground(folder, lon, lat):
     """What the land layer says at each point: "private" (a private owner's parcel, or a holding recorded as private), "unlisted" (the layer's
     private land that only no public list has: often the agency's own strip, as at Colter Bay in Grand Teton National Park or West Thompson Dam),
-    "tribal", "closed", "public", or None (no land layer, or nothing there)."""
+    "tribal", "military", "closed", "public", or None (no land layer, or nothing there)."""
     out = [None] * len(lon)
     land = _read(f"{folder}/land_data.js")
     if land is None or not len(lon):
@@ -246,17 +246,19 @@ def ground(folder, lon, lat):
     a, b = shapely.STRtree([_poly(p["r"]) for p in land["f"]]).query(pts, predicate="intersects")
     for i, j in zip(a, b):
         p = land["f"][j]
-        out[i] = "closed" if p.get("a") == "XA" else ("public", "public", "tribal", "private" if p.get("n") is not None or p.get("o") is not None else "unlisted")[p["c"]]
+        out[i] = "military" if p.get("x") else "closed" if p.get("a") == "XA" else ("public", "public", "tribal", "private" if p.get("n") is not None or p.get("o") is not None else "unlisted")[p["c"]]
     land = _read(f"{folder}/parcels_data.js")
     if land is not None:
         a, b = shapely.STRtree([_poly(f[0]) for f in land["f"]]).query(pts, predicate="intersects")
         for i, j in zip(a, b):
-            out[i] = "public" if len(land["f"][j]) > 6 else "private"
+            f = land["f"][j]
+            out[i] = {1: "public", 2: "military", 3: "tribal"}[f[6]] if len(f) > 6 else "private"            # publicowner.kind()
     return out
 
 
 WHAT = {"access": "Public access", "trailhead": "Public trailhead", "parking": "Public parking"}
 AROUND = {"private": "The land around it is private: ask the owner before you cross it.", "unlisted": "The land around it is on no public list: take it as private unless signs say otherwise.", "tribal": "It lies on tribal land: the tribe's rules apply.",
+          "military": "The land around it is a base's: closed unless the base says otherwise, so keep to the site.",
           "closed": "The land around it is listed as closed to the public: keep to the site."}
 
 
