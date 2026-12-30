@@ -99,7 +99,8 @@ with tempfile.TemporaryDirectory() as tmp:
     import watertemp as wt
     wt._fit = dict(ok=True, terms=["air"], intercept=0.0, coef={"air": 1.0}, ranges={"air": [0, 40]}, summers=dict(slope=0.8, recent_air=1.0, offset=0.2))
     wt.regional = lambda *a: pd.DataFrame(dict(est=[21.0, nan], mark=[20.0, nan], width=[2.0, nan], share=[wt.regional_share(), nan]))
-    e = lambda **k: wt.estimate([18.0, 18.0], [100.0, 100.0], **k)
+    e = lambda **k: wt.estimate([18.0, 18.0], [100.0, 100.0], ground=pd.DataFrame(index=[0, 1]), **k)
+    assert np.allclose(wt.estimate([18.0, 18.0], [100.0, 100.0]), wt._estimate(wt.fit_record(), [18.0, 18.0], [100.0, 100.0], None, None, None, None) + wt.recent_shift(wt.fit_record()))      # (no place: the map's own fit)
     for part, want in ((0.0, 18.6), (0.5, (18.6 + 21.8) / 2), (1.0, 21.8)):
         wt.regional_share = lambda: part
         assert np.allclose(e(), [want, 18.6]), (part, e())

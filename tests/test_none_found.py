@@ -5,6 +5,9 @@ import ast, difflib, functools, json, os, re, subprocess, sys, tempfile
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts")
 sys.path.insert(0, R)
 os.environ["AREA"] = "ne_ct"
+# (the map's own fit file, of whichever summers it was made with: a map not built since config.WATER_SUMMERS changed is no fault here)
+_fit = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../data/raw/ne_ct/_shared/water_temp_fit.json")
+os.environ.update(WATER_REGIONAL="off", WATER_SUMMERS="recent_mark_normal" if os.path.exists(_fit) and '"summers"' in open(_fit).read() else "off")
 import numpy as np, pandas as pd, geopandas as gpd
 from shapely.geometry import LineString, Point
 import derive, finds, nhdline, scoring, spread, stocked, troutspecies, waternames, troutdata as T

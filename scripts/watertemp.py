@@ -1720,7 +1720,7 @@ def estimate(air_aug, elev_m, area_km2=None, lake=None, carb=None, ground=None, 
     rec = fit_record()
     out = _estimate(rec, air_aug, elev_m, area_km2, lake, carb, ground) + recent_shift(rec, mark=mark)
     k = regional_share()
-    if not k:
+    if not k or ground is None:                # (no place, no model of all maps)
         return out
     r = regional(air_aug, elev_m, area_km2, lake, carb, ground)
     k = r["share"].to_numpy(float)             # (the map's share, less above its highest thermometers where the map's own fit does better there)
