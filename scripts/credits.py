@@ -697,8 +697,8 @@ SOURCES = [
       "(stocking) locations; and its yearly Provisional Stocking Document (every water it plans to stock, with the "
       "species, size, program and months).",
       "Trout waters on the map, the surveys (trout found or not), the trout, char and salmon its high mountain lake "
-      "surveys [ds102] caught (CDFW's, the Sierra Lakes Inventory Project's and Redwood Sciences Lab's, 1995–2010: "
-      "the lakes' fish), the last year's stocking and the species each water "
+      "surveys [ds102] caught or didn't, with how each looked (CDFW's, the Sierra Lakes Inventory Project's and Redwood "
+      "Sciences Lab's, 1995 on: the lakes' fish), the lakes where it takes trout out for frogs [ds103], the last year's stocking and the species each water "
       "is stocked with in the popups and the "
       "fish score; the public boat launches of its fishing guide (California's boating facility survey) as official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).",
       "src:cdfw_trout", "CC BY 4.0: free to use with credit; BIOS's citation satisfies it.", CC_BY,
