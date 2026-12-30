@@ -466,13 +466,19 @@ def learn(t=None, write=True, log=print):
     Ki, more = _solve(h, a, P, y - mean, t)
     top, cover, far = _tops(t, x, y, w, Ki, mean, share, noise, _width(by, kinds, t["map"], X))
     kinds["above the highest thermometers of the map"] = far
-    out = dict(area=np.array(t["map"], dtype="U20"), a=a, P=P, path=t.path.to_numpy(float), alpha=(Ki @ (y - mean)).astype("f8"), mean=mean, may=t.may_mark.astype(bool).to_numpy(),
+    # what the 74 F mark reads: the same from the places alone whose readings may say so. (Taking off what the doubtful ones add
+    # took 2 F from the New River, 78 F at 36 places. Each place hidden alone, 6,691: 531 marks 88 % right, not 469 at 90 %;
+    # at 1,893 loggers 95 %, not 92 %.)
+    may, sure = t.may_mark.astype(bool).to_numpy(), np.zeros(len(t))
+    if may.any():
+        sure[may] = _solve(h, a[may], P[may], (y - mean)[may], t[may])[0] @ (y - mean)[may]
+    out = dict(area=np.array(t["map"], dtype="U20"), a=a, P=P, path=t.path.to_numpy(float), alpha=(Ki @ (y - mean)).astype("f8"), mean=mean, sure=sure,
                s=h["s"], l=h["l"], rest=np.array([h[k] for k in _REST]), lo=sc["lo"].to_numpy(), hi=sc["hi"].to_numpy(), mu=sc["mu"].to_numpy(), sd=sc["sd"].to_numpy(),
                med=sc["med"].to_numpy(), med_maps=np.array(sc["med"].index, dtype="U20"), all=sc["all"].to_numpy(),
                **{f"tree_{k}": v for k, v in boost(x, y, w).items()},
                record=json.dumps(dict(cols=COLS, share=share, top=top, cover=cover, test=table, width=by, kinds=kinds, inside=round(float(np.nanmean(inside)) * 100, 1),
                                       places=len(t), rivers=int(t.river.max() + 1), trusted_less=int((more > 0).sum()), learned=time.strftime("%Y-%m-%d"),
-                                      stamp=hashlib.sha1(np.r_[y, a.ravel(), h["s"], h["l"], list(share.values()), list(top.values())].astype("f4").tobytes()).hexdigest()[:16])))
+                                      stamp=hashlib.sha1(np.r_[y, a.ravel(), h["s"], h["l"], list(share.values()), list(top.values()), sure].astype("f4").tobytes()).hexdigest()[:16])))
     if write:
         np.savez_compressed(MODEL + ".tmp.npz", **out)
         os.replace(MODEL + ".tmp.npz", MODEL)
@@ -557,13 +563,14 @@ def estimate(t, area, X=None):
     cols = lambda k: pd.Series(m[k], index=COLS)
     sc = dict(lo=cols("lo"), hi=cols("hi"), mu=cols("mu"), sd=cols("sd"), all=cols("all"), med=pd.DataFrame(m["med"], index=m["med_maps"], columns=COLS))
     a, P, h = _scaled(X, sc, [area] * len(t)), _place(t), dict(s=m["s"], l=m["l"], **dict(zip(_REST, m["rest"])))
-    g, few = np.empty(len(t)), np.empty(len(t))
+    g, sure = np.empty(len(t)), np.empty(len(t))
     for i in range(0, len(t), 2000):
         k = slice(i, i + 2000)
         K, near = _parts(h, a[k], P[k], m["a"], m["P"])
-        g[k] = (K + near) @ m["alpha"]
-        few[k] = near[:, ~m["may"]] @ m["alpha"][~m["may"]]
+        K += near
+        g[k], sure[k] = K @ m["alpha"], K @ m["sure"]
     b, g = boosted({k[5:]: v for k, v in m.items() if k.startswith("tree_")}, X.to_numpy(float)), g + m["mean"]
+    sure += m["mean"]
     rec, ok = m["record"], np.isfinite(P).all(1)
     w = _width(rec["width"], rec["kinds"], [area] * len(t), X)
     beside = _beside(t, pd.DataFrame(dict(x=m["P"][:, 0] * MILE, y=m["P"][:, 1] * MILE, path=m["path"])))
@@ -573,7 +580,7 @@ def estimate(t, area, X=None):
     lo, hi = rec["cover"].get(area, [np.inf, np.inf])
     up = np.clip((P[:, 3] * KM - lo) / max(hi - lo, 1.0), 0, 1) if np.isfinite(hi) else np.zeros(len(t))
     w = w * (1 + up * (rec["kinds"]["above the highest thermometers of the map"] - 1))
-    return pd.DataFrame(dict(est=nan(_fence(g, b)), mark=nan(_fence(g - np.maximum(few, 0), b)), width=nan(w),
+    return pd.DataFrame(dict(est=nan(_fence(g, b)), mark=nan(_fence(np.fmin(g, sure), b)), width=nan(w),
                              share=nan(whole + up * (rec["top"].get(area, whole) - whole))))
 
 

@@ -1716,7 +1716,7 @@ def estimate(air_aug, elev_m, area_km2=None, lake=None, carb=None, ground=None, 
     share is bedrock.DRAINS_MIN or more (the fit itself reads every site's share as it is); `ground`: ground() of each reach.
     It stands for the last ten summers where todays(mark) (recent_shift); `mark`: the one the 74 F mark reads.
     With WATER_REGIONAL on, as much of it as the map's test takes is the model of all maps (regionaltemp.py; `sure`: for the
-    mark, without the warmth it has from readings by hand too few or too old to say so; `alone`: without asking the map's own fit)."""
+    mark, no more than the places say whose readings by hand aren't too few or too old for it; `alone`: without asking the map's own fit)."""
     rec = fit_record()
     out = _estimate(rec, air_aug, elev_m, area_km2, lake, carb, ground) + recent_shift(rec, mark=mark)
     k = regional_share()
