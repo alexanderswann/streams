@@ -785,7 +785,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       sec("Getting there", "", [accRow, route]),
       sec("Water", how("hw"), [$("tr.spr", tbl), rowOf(tbl, "Summer flow") || rowOf(tbl, "NHD flow"), rowOf(tbl, "Water quality"), rowOf(tbl, "Oxygen"), rowOf(tbl, "Sun"),
                      rowOf(tbl, "Bedrock"), rowOf(tbl, "Drains"), rowOf(tbl, "Soil")]),     // 11f_bedrock.py: the rock, and its limestone share
-      sec("Trout", how("hf"), [rowOf(tbl, "Trout"), rowOf(tbl, "Species"), rowOf(tbl, "Spawning"),
+      sec("Trout", how("hf"), [rowOf(tbl, "Trout"), rowOf(tbl, "Species"), rowOf(tbl, "Water class"), rowOf(tbl, "Spawning"),
                      rowOf(tbl, "Fish barrier downstream")])];      // 11g_barriers.py: the agencies' inventories
     if (fsr) fsr.remove();
     if (ssr) ssr.remove();

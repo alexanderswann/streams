@@ -53,6 +53,7 @@ import closedwaters      # land closed to entry: said near the top of a card, an
 import soils         # the soil under each reach (11g_soils.py)
 import bedrock       # the rock under each reach and its watershed's share on limestone (11f_bedrock.py)
 import drawsmooth    # creek lines smoothed for drawing, never moved more than 3 m (drawsmooth.py)
+import waterclass    # the states' classes of water in plain words, the card's "Water class"
 import damrelease    # a dam upstream whose releases can raise the water here (11g_barriers.py)
 import channels      # built channels on their own evidence: NHD's canal areas, creeks under a city (channels.py)
 import usgssprings   # the words of a spring or a sinking creek on the map
@@ -1896,7 +1897,7 @@ props = pd.DataFrame({
            for first, t, b, e, n in zip(map(measuredwords.fish_words, s_show.itertuples()), s_show.trout_water, s_show.brook_water,
                                         s_show.trout_ev, s_show.dna_none)],
     # the state water class that is no trout designation (11_context.py's state_class; no score reads it)
-    "uc": [c if isinstance(c, str) and c else None for c in s_show.state_class],
+    "uc": [waterclass.card(c, t) for c, t in zip(s_show.state_class, s_show.trout_found.notna() | s_show.trout_water.notna())],
     "flags": [" · ".join(x for x in (f"⚠ {du}" if du else "",                     # a dam upstream that people work (damrelease.py)
                                      f"⚠ {wrl}" if isinstance(wrl, str) else "",
                                      pb if isinstance(pb, str) else "",
@@ -1929,7 +1930,7 @@ props = pd.DataFrame({
     "bk": [t if isinstance(t, str) else None for t in s_show["rock_text"]],
     "dr": [f"{100 * v:.0f}% of its watershed on limestone or dolomite" if pd.notna(v) and v >= DRAINS_MIN else None
            for v in pd.to_numeric(s_show["carb_ws"])],
-    "so": [t if isinstance(t, str) else None for t in s_show["soil_text"]],      # 11g_soils.py
+    "so": [soils.card(*t) for t in zip(*(s_show[c] for c in ("soil_text", "soil_drain", "soil_wt_cm", "soil_rock_cm", "soil_outcrop")))],      # 11g_soils.py
     "pu": un_prof})                               # an unnamed creek's profile (above)
 props["_lk"] = s_show.lk_.values
 # the few words beside the card's folded sections Water and Trout (map_shell.js), where they are not what most cards say

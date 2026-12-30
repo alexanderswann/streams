@@ -1,4 +1,6 @@
 // Streams, drainage outlines/labels, legend and colour-mode switch for stream_map.html (inlined by 06_map.py).
+// THE OLD PAGE: since 2026-12-02 06p_pages.py writes the published pages from map3d.html (pages.PAGE_FILES). A line for a creek's card goes there
+// (tests/test_card_lines.py): the "Soil" and "Water class" rows were added here alone on 2026-12-16 and stood on no card for two weeks.
 // Data globals written by 06_map.py: STREAMS (reaches), FORKS (fork polygons), DIVIDES (drainage outlines), DRAINS.
 function initDrainageMap(map, ctrl) {
   const S = window.STREAMS, DR = window.DRAINS;
