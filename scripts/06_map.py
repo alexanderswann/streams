@@ -1143,6 +1143,16 @@ if watertemp.ON and _wt.get("ok"):
               + "where no thermometer stands")
 
 
+def summer_spread():
+    """How far this map's creeks move from a cool summer to a hot one (summer_spread.csv: its own loggers), as the popup says it
+    beside the summer water; "" on a map without that figure, and while the water stands for no named summers (SUMMERS off)."""
+    if not WT_FOR:
+        return ""
+    t = pd.read_csv(os.path.join(os.path.dirname(os.path.abspath(__file__)), "summer_spread.csv"), comment="#").set_index("map")
+    return f"; creeks here: {t.spread_f[AREA]:g} °F from a cool to a hot summer" if AREA in t.index else ""
+
+
+SPREAD = summer_spread()
 CARB_C = watertemp.carb_credit()      # the limestone credit (C at a whole limestone watershed), 0 where the map has none
 # the hottest creek with a trout record (11_context.py), for the heat gate's popup line
 tev = ctx("trout_evidence")
@@ -1699,7 +1709,7 @@ props = pd.DataFrame({
                 f"tree canopy {cv:.0f}%" if pd.notna(cv) else "",
                 f"slope faces {'north' if n > 0.04 else 'south' if n < -0.04 else 'east/west or mixed'}" if pd.notna(n) else "",
                 f"August air averages {degf(a)}" if pd.notna(a) else "",
-                f"summer water about {degf(w)} ({how})"
+                f"summer water about {degf(w)} ({how})" + SPREAD
                 + (f"; {degf_diff(-CARB_C * cw)} cooler for the limestone in its watershed"   # watertemp.py's credit
                    if CARB_C and pd.notna(cw) and cw >= DRAINS_MIN and -CARB_C * cw >= 0.3 else "")
                 + (f"; about {degf(wo)} over its first {ft(round(om * FT_PER_M / 50) * 50 / FT_PER_M)}, just below a lake"

@@ -1,0 +1,4 @@
+# From a cool, wet July-August to a hot, dry one (one summer in ten each way), F: the middle of a map's loggers with 8 or more summers of 40+ days that stand below no dam
+# (low, high: one logger in ten lies under or over). Measured 2026-12-29 with the loggers of watertemp.py's fit (warm-summers, round 3; the script: swing2.py). A map without a row shows no such line
+map,spread_f,low_f,high_f,loggers
+lexington_va,3.6,3.0,4.8,15
