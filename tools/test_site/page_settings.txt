@@ -1,6 +1,6 @@
 # How each test page is made: deploy.sh reads this, so nobody has to remember it (the overview, 2026-12-29). One map a line:
 #   <map> [PAGES_ONLY] [WATER_SUMMERS=<off|normal|recent|recent_mark_normal>]
-# PAGES_ONLY: the map's data stays as it is in the test root; a deploy writes its pages again (06p_pages), never 06_map. Lexington's
+# PAGES_ONLY: the map's data stays as it is in the test root; a deploy writes its pages again (06p_pages, profiles.html copied in), never 06_map or 12_profiles. Lexington's
 #   data is built elsewhere and put into the root, Central Vermont's would move about 1,340 scores. PAGES_ONLY="" before the
 #   command lets 06_map run on all, PAGES_ONLY="<maps>" on all but these.
 # WATER_SUMMERS: config.py's setting for every step run on the map here. deploy.sh stops before the push where a page was made

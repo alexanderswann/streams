@@ -25,6 +25,7 @@ with tempfile.TemporaryDirectory() as d:
     assert len(s.check(d, "", ["gone"], f)) == 1
 sh = open(f"{HERE}/../tools/test_site/deploy.sh").read()
 assert sh.index("settings.py check") < sh.index("push -q -f origin gh-pages") and sh.count("WATER_SUMMERS=$ws") == 2
+assert "$act == run:12_profiles ]] && {" in sh and "act=copy:profiles.html; }" in sh, "PAGES_ONLY keeps the profiles' data too"
 assert "$act == run:06_map ]]" in sh and "SETTINGS_OK" in sh
 # a note on a map's page: in its bar and on the index, on that map only
 import re, subprocess
