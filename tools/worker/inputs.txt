@@ -42,6 +42,9 @@ project  data/raw/{area}/_shared/calendar/benthic_sites.json
 project  data/raw/{area}/_shared/flow/         only=hand_flows.csv.gz,hand_sites.csv,short_daily.csv.gz,daily_*.csv  copy-only   # handflow.py
 project  data/raw/{area}/_shared/flow/stats/   only=gagestats_*.csv.gz                  # handflow.published (05b_flow): USGS's published low flows with their names (flowstats.py, 2026-12-29)
 
+# the agencies' fish barrier inventories (barriers.py): the build fetches them itself; the Mac's copies are for a build
+# whose server is down
+project  data/raw/{area}/_shared/              only=barriers_*.json,agency_sarp.json  copy-only
 # the states' lists of impaired waters and EPA's copy of them (waterlists.py): the build fetches them itself; the Mac's last
 # good copies are for a build whose server is down
 project  data/raw/{area}/_shared/netcache/     only=attains-causes-*,attains-units-*,statelist-*  copy-only

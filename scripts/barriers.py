@@ -6,7 +6,8 @@ cached() keeps, so the waterfall layers 02f has read are not read again). Which 
 states it reaches into (STATES), so a new area needs no list.
 
   SARP      National Aquatic Barrier Inventory, combined dams and surveyed road-stream crossings (SARP/USFWS: NID,
-            state dam lists, NAACC and SARP crossing surveys...), and its waterfalls (their barrier severity)
+            state dam lists, NAACC and SARP crossing surveys...), and its waterfalls (their barrier severity); its older
+            crossings layer for the surveyor's own word ("significant" is no "complete")
   USFS      Forest Service aquatic organism passage surveys (every structure, with its passability) and its passage
             work (completed: passage restored; planned)
   WDFW      Washington's Fish Passage Barrier inventory (partial, total and unknown barriers, diversions, natural
@@ -25,7 +26,8 @@ development", Pocahontas County WV): they reach the map through SARP's inventory
 Service's passage work when done, as every other removal does.
 
 Each barrier: fam (built / natural), kind (dam, culvert, crossing, diversion, fishway, weir, ford, fall, cascade,
-natural barrier, passage work), status (complete, partial, passable, unknown, removed, planned), name, stream,
+natural barrier, passage work), status (complete, partial, barrier: one, how bad is not known; passable, unknown: not
+assessed, or no result; removed, breached, planned; SAID: every word a source uses and what we make of it), name, stream,
 height_ft, year, src (keys, " · "), note, url, lon, lat. Points of one barrier from several layers (30 m apart, one
 family) are one, its status from the layer that knows it (a survey over an inventory), the latest first.
 """
@@ -40,7 +42,13 @@ L = {
     "sarp_bar": ("https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/"
                  "Aquatic_Barrier_Prioritization_Dams_Crossings_Indicators_05242024/FeatureServer/0",
                  "SARPID,BarrierType,Name,Source,River,Height,Passability,BarrierSeverity,Removed,YearRemoved,YearSurveyed,"
-                 "CrossingType,Road,Estimated,PassageFacility", "1=1"),
+                 "CrossingType,Road,Estimated,PassageFacility,Condition,TotDASqKm,NIDID,SourceID,YearCompleted", "1=1"),
+    # the same inventory's older layer keeps the surveyor's own word and score of each crossing (0 none passes, 1 all): the
+    # layer above calls "significant" (median score 0.29) and "severe" (0.05) both "Complete barrier" (2026-12-29)
+    "sarp_survey": ("https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/All_RoadBarriers_01212019/FeatureServer/0",
+                    "SARPUniqueID,Potential_Project,SARP_Score",
+                    "Potential_Project LIKE 'Signif%' OR Potential_Project LIKE 'Moderate%' "
+                    "OR Potential_Project LIKE 'Completed%'"),
     "usfs_aop_all": (agencyfalls.URL["usfs_aop"],
                      "passage_sample_cn,passage_type,passage_location_name,structure_height_measured_m,"
                      "passability_assess,passage_survey_year,common_name,life_stage", "1=1"),
@@ -72,9 +80,12 @@ L = {
                   "OBJECTID,DAM_ID,DAM_NAME,YEAR_COMPLETED,STATUS_CODE,HEIGHT", "1=1"),
 }
 WDFW = "https://geodataservices.wdfw.wa.gov/arcgis/rest/services/ApplicationServices/FP_Sites/MapServer"
-WDFW_LAYERS = {1: "partial", 2: "complete", 3: "unknown", 4: "diversion", 5: "natural verified", 6: "natural"}
+# its layers' own descriptions: "only partially blocking", "completely blocks", "a barrier but not classified for percent
+# passable", diversions, "a naturally occurring fish passage barrier" checked in the field or not: how far a natural one
+# stops fish isn't said
+WDFW_LAYERS = {1: "partial", 2: "complete", 3: "barrier", 4: "diversion", 5: "natural", 6: "natural, not checked in the field"}
 for _i in WDFW_LAYERS:
-    L[f"wdfw_{_i}"] = (f"{WDFW}/{_i}", "SiteId,FeatureType,StreamName,PercentFishPassableCode,SurveyDate,"
+    L[f"wdfw_{_i}"] = (f"{WDFW}/{_i}", "SiteId,FeatureType,StreamName,PercentFishPassableCode,FishPassageBarrierStatusCode,SurveyDate,"
                        "BarrierCorrectionYearsText,FormLinkURL", "1=1")
 STATES = {"odfw_all": ("OR",), "blm_or_all": ("OR", "WA"), "cdfw_pad_all": ("CA",), "massdot": ("MA",),
           "ma_sxp": ("MA",), "ma_der": ("MA",), "ncdot_pipes": ("NC",), "ncdot_culverts": ("NC",),
@@ -89,22 +100,69 @@ LABEL = {"SARP": "National Aquatic Barrier Inventory (SARP/USFWS)", "USFS": "USF
          "MD DNR": "Maryland DNR fish blockage locations", "PA DEP": "PA DEP historic and breached dams"}
 # the order a barrier's status is taken in when its layers disagree: field surveys first, inventories last
 TRUST = ["USFS", "WDFW", "ODFW", "BLM OR", "CDFW", "MT FWP", "TU NC", "MD DNR", "SARP", "PA DEP", "MA DER", "MassDOT", "MA SXP", "NCDOT"]
-KNOWN = {"complete", "partial", "passable", "removed"}
+KNOWN = {"complete", "partial", "barrier", "passable", "removed", "breached"}
+GONE = {"removed", "breached"}                       # these block nothing
+SURVEYS = {"USFS", "WDFW", "ODFW", "BLM OR", "CDFW", "MT FWP", "TU NC"}   # fish passage surveys; the other layers are inventories
+
+# Every word the sources use for how fish pass, and what we make of it: never more than the source says (2026-12-29; until
+# then a pattern took any "barrier" for a complete one: "Barrier - unknown severity", "Indeterminate", "Likely"). A word not
+# listed here reads "unknown", with a NOTE. None: no barrier's record (left off)
+_SEVERITY = {"complete barrier": "complete", "complete": "complete", "severe barrier": "complete", "significant barrier": "partial",
+             "moderate barrier": "partial", "minor barrier": "partial", "partial": "partial", "insignificant barrier": "passable",
+             "no barrier": "passable", "unknown": "unknown", "barrier - unknown severity": "barrier", "indeterminate barrier": "barrier",
+             "likely barrier": "barrier", "no upstream habitat": "unknown"}      # (nothing about passing)
+_OREGON = {"blocked": "complete", "partial": "partial", "passable": "passable", "unknown": "unknown",
+           "unkanad": "unknown"}                     # "unknown passage, within the range of anadromy"
+SAID = {
+    "SARP": _SEVERITY,
+    "SARP passability": {"complete barrier": "complete", "partial passability": "partial", "partial passability - salmonid": "partial",
+                         "partial passability - non salmonid": "partial", "seasonably passable - salmonid": "partial",
+                         "seasonably passable - non salmonid": "partial", "no barrier": "passable", "unknown": "unknown"},
+    # the Forest Service: "passage is inadequate for the analysis species": a barrier, to that fish; how bad isn't said
+    "USFS": {"adequate": "passable", "resembles natural": "passable", "inadequate": "barrier", "indeterminate": "unknown",
+             "no upstream habitat": "unknown", "non-native mgt barrier": "barrier"},
+    "ODFW": _OREGON, "BLM OR": _OREGON,
+    # CDFW: temporal: "only a barrier at certain flows"; an off-stream pond is no barrier's record; a screen says nothing of passing
+    "CDFW": {"total": "complete", "partial": "partial", "temporal": "partial", "temporal & partial": "partial",
+             "temporal & total": "partial", "not a barrier": "passable", "remediated, fish response unconfirmed": "removed",
+             "unassessed": "unknown", "unknown": "unknown", "unknown/diversion": "unknown", "screened": "unknown",
+             "unscreened": "unknown", "structure may not still be in existence": "unknown", "offstream/unrated": None},
+    "MT FWP": {"complete": "complete", "partial": "partial", "unknown": "unknown"},
+    "MA DER": _SEVERITY,
+    # Pennsylvania's dam codes (its data dictionary): breached (by permit, by waiver); not found; never built as far as
+    # known: not built, application denied, returned, withdrawn or new, permit new; the others stand
+    "PA DEP": {"b": "breached", "bp": "breached", "bw": "breached", "nf": "breached", "nb": None, "ad": None, "ra": None, "wa": None,
+               "an": None, "pn": None, **dict.fromkeys("wb pb e nj cl la uc cc c".split(), "unknown")},
+}
+_new = {}
+
+
+def said(src, word):
+    """The status of one of the source's words (SAID); "unknown" for none, and for a new word, which is noted."""
+    w = _s(str(word) if word is not None else "").lower()
+    if not w or w in ("nan", "none"):
+        return "unknown"
+    if w not in SAID[src]:
+        _new[(src, w)] = _new.get((src, w), 0) + 1
+    return SAID[src].get(w, "unknown")
 
 
 def on(key, states):
     return key not in STATES or bool(set(STATES[key]) & set(states))
 
 
-def boxcache(path, days, fetch, what, bbox):
+def boxcache(path, days, fetch, what, bbox, fields=()):
     """fetch() -> JSON, kept at path for `days` with the box it was fetched for (02f_known_falls.py's cached() format);
-    a failed fetch uses the copy (a NOTE), or None with a NOTE when there is none."""
+    a failed fetch uses the copy (a NOTE), or None with a NOTE when there is none. A copy without one of `fields` (the
+    layer is asked for more than when it was kept) is fetched again."""
     key = [round(v, 5) for v in bbox]
     old = None
     if os.path.exists(path):
         with open(path) as f:
             old = json.load(f)
-        if old.get("bbox") == key and not old.get("query") and time.time() - os.path.getmtime(path) < days * 86400:
+        feats = (old["data"] or {}).get("features") or []
+        whole = not feats or set(fields) <= set(feats[0].get("properties") or {})
+        if whole and old.get("bbox") == key and not old.get("query") and time.time() - os.path.getmtime(path) < days * 86400:
             return old["data"]
     try:
         data = fetch()
@@ -127,7 +185,7 @@ def layer(key, bbox, shared):
     def fetch():
         g = esri(url, bbox, fields, where=where, pause=PAUSE)
         return json.loads(g.to_json()) if len(g) else {"type": "FeatureCollection", "features": []}
-    js = boxcache(f"{shared}/barriers_{key}.json", 30, fetch, key, bbox)
+    js = boxcache(f"{shared}/barriers_{key}.json", 30, fetch, key, bbox, fields.split(","))
     if not js or not js.get("features"):
         return gpd.GeoDataFrame({c: [] for c in fields.split(",")}, geometry=[], crs=4326)
     g = gpd.GeoDataFrame.from_features(js["features"], crs=4326)
@@ -140,25 +198,6 @@ def layer(key, bbox, shared):
 _s, _num = agencyfalls._s, agencyfalls._num
 
 
-def status(*texts):
-    """One status from a layer's words for passability (the first that says something)."""
-    for t in texts:
-        t = _s(str(t) if t is not None else "").lower()
-        if not t or t in ("nan", "not applicable (dam)", "not applicable (road/stream crossing)"):
-            continue
-        if re.search(r"remov|replaced|fixed|treated|corrected|restored|retrofit", t):
-            return "removed"
-        if re.search(r"no barrier|insignificant|not a barrier|^passable|fully passable|full passage|^yes$|^100|no upstream habitat", t):
-            return "passable"
-        if re.search(r"partial|minor|moderate|significant|severe|\b(33|67)\b|reduced", t):
-            return "partial"
-        if re.search(r"complete|total|block|impass|barrier|^no passage|^0$|^no$", t):
-            return "complete"
-        if re.search(r"unknown|not assessed|unassessed|insufficient|need", t):
-            return "unknown"
-    return "unknown"
-
-
 def kind_of(t, default="crossing"):
     t = _s(str(t or "")).lower()
     for k, pat in (("ford", r"\bford"), ("fall", r"water ?fall|falls"), ("cascade", r"cascade|chute|gradient|velocity"),
@@ -166,7 +205,7 @@ def kind_of(t, default="crossing"):
                    ("dam", r"dam\b|dams|reservoir|lowhead|low-head"), ("diversion", r"divers|ditch|pump|siphon|screen"),
                    ("fishway", r"fishway|fish ladder|ladder"), ("weir", r"weir|sill"),
                    ("tide gate", r"tide"), ("culvert", r"culvert|pipe"), ("bridge", r"bridge"),
-                   ("crossing", r"crossing|road")):
+                   ("buried stream", r"buried"), ("crossing", r"crossing|road")):
         if re.search(pat, t):
             return k
     return default
@@ -188,6 +227,7 @@ def _row(src, kind, st, name, stream, h_ft, year, note, url, g, ref, estimated=F
 def read_all(bbox, states, shared):
     """Every barrier layer the area's states call for: a DataFrame of _row()s and {layer: rows}."""
     rows, n = [], {}
+    _new.clear()
 
     def take(key, fn):
         if not on(key, states):
@@ -200,13 +240,30 @@ def read_all(bbox, states, shared):
                 rows.append(x)
         n[key] = len(rows) - k0
 
+    # the surveyor's own word where it says less than the inventory's "Complete barrier", or that the crossing was fixed
+    g = layer("sarp_survey", bbox, shared)
+    survey = {_s(i): (_s(w), _num(v)) for i, w, v in zip(g.SARPUniqueID, g.Potential_Project, g.SARP_Score)}
+    n["sarp_survey"] = len(survey)
+
     def sarp(r):
         bt = _s(r.BarrierType)
         k = kind_of(bt + " " + _s(r.CrossingType), "crossing")
         if k == "bridge":
             k = "crossing"
-        removed = _s(str(r.Removed)).lower() in ("yes", "true", "1")
-        st = "removed" if removed else status(r.BarrierSeverity, r.Passability)
+        dam, sid = bt.lower().startswith("dam"), _s(r.SARPID)
+        if not dam and _s(r.CrossingType).lower() == "no crossing" and said("SARP", r.BarrierSeverity) in ("passable", "unknown"):
+            return None                                     # (the surveyors found no crossing there)
+        word, score = survey.get(sid, ("", None))
+        st = said("SARP passability", r.Passability) if dam else said("SARP", r.BarrierSeverity)
+        if st == "barrier":                                 # how bad: the inventory's own word for passing, where it has one
+            st = {"unknown": "barrier"}.get(said("SARP passability", r.Passability), said("SARP passability", r.Passability))
+        if st == "complete" and not dam and _SEVERITY.get(word.lower()) == "partial":
+            st = "partial"
+        else:
+            score = None
+        broke = dam and re.search(r"(?i)breach|failed", _s(r.Condition))
+        removed = _s(str(r.Removed)).lower() in ("yes", "true", "1") or word.lower().startswith("completed")
+        st = "removed" if removed else "breached" if broke else st
         h = _num(r.Height)
         est = _s(str(r.Estimated)).lower() in ("yes", "true", "1")
         nm = _s(r.Name)
@@ -216,9 +273,9 @@ def read_all(bbox, states, shared):
             f"{_s(r.CrossingType).lower()}" if _s(r.CrossingType) and "not applicable" not in _s(r.CrossingType).lower() else "",
             f"road: {_s(r.Road)}" if _s(r.Road) and _s(r.Road) != "None" else "",
             "estimated from a pond outline (not seen)" if est else "",
+            f"surveyed: {word.lower()}, scored {score:.2f} of 1 for passing" if score is not None else "",
             f"fishway: {_s(r.PassageFacility).lower()}" if _s(r.PassageFacility) and "unknown" not in _s(r.PassageFacility).lower() else "",
             f"from {agencyfalls.sarp_label(_s(r.Source))}" if _s(r.Source) else ""]))
-        sid = _s(r.SARPID)
         return _row("SARP", k, st, nm, r.River, h, yr, note,
                     f"https://tool.aquaticbarriers.org/report/{'dams' if k == 'dam' else 'combined_barriers'}/{sid}" if sid else None,
                     r.geometry, f"sarp/{sid}", est)
@@ -238,7 +295,7 @@ def read_all(bbox, states, shared):
                 continue
             h = _num(r.max_drop) or _num(r.total_drop)
             rows.append(_row("SARP", kind_of(r.fall_type, "fall") if _s(r.fall_type) != "rapids" else "cascade",
-                             status(r.BarrierSeverity), _s(r.name) or _s(r.gnis_name_), r.stream_nam, h, None,
+                             said("SARP", r.BarrierSeverity), _s(r.name) or _s(r.gnis_name_), r.stream_nam, h, None,
                              f"waterfall, from {agencyfalls.sarp_label(_s(r.Source))}", None, r.geometry,
                              f"sarpfall/{r.SARPUniqueId}"))
         n["sarp_falls"] = len(rows) - k0
@@ -248,7 +305,7 @@ def read_all(bbox, states, shared):
         if k == "bridge":
             k = "crossing"
         hm = _num(r.structure_height_measured_m)
-        return _row("USFS", k, status(r.passability_assess), _s(r.passage_location_name), None,
+        return _row("USFS", k, said("USFS", r.passability_assess), _s(r.passage_location_name), None,
                     hm * FT if hm else None, r.passage_survey_year,
                     "; ".join(filter(None, [_s(r.passage_type).lower(), f"assessed for {_s(r.common_name).lower()}"
                                             + (f" ({_s(r.life_stage).lower()})" if _s(r.life_stage) else "") if _s(r.common_name) else ""])),
@@ -259,8 +316,8 @@ def read_all(bbox, states, shared):
         g = layer("usfs_aop_all", bbox, shared)
         if len(g):
             g["_trout"] = g.common_name.fillna("").str.contains(r"trout|salmon|steelhead|char", case=False)
-            g["_st"] = [status(v) for v in g.passability_assess]
-            g["_rk"] = g._st.map({"complete": 0, "partial": 1, "passable": 2, "removed": 3}).fillna(4)
+            g["_st"] = [said("USFS", v) for v in g.passability_assess]
+            g["_rk"] = g._st.map({"barrier": 0, "passable": 1}).fillna(2)
             g = g.sort_values(["_trout", "_rk"], ascending=[False, True]).drop_duplicates("passage_sample_cn")
         k0 = len(rows)
         rows.extend(x for x in (usfs(r) for r in g.itertuples()) if x)
@@ -284,12 +341,14 @@ def read_all(bbox, states, shared):
                 k = "natural barrier"
             corr = _s(r.BarrierCorrectionYearsText)
             pct = {10: "0", 20: "33", 30: "67", 40: "100"}.get(int(_num(r.PercentFishPassableCode) or 0))
-            st = "removed" if corr else ("complete" if nat else "unknown" if what == "diversion" else
-                                         status(what if what != "unknown" else (pct or "unknown")))
-            note = "; ".join(filter(None, [what if nat else "", f"{pct}% passable" if pct else "",
+            # its own "Barrier?" field: 20 is no (7 of the 111 natural ones checked in the field, 5 of the 51 others)
+            isbar = int(_num(r.FishPassageBarrierStatusCode) or 0)
+            st = ("removed" if corr else "passable" if isbar == 20 else "barrier" if nat and isbar == 10 else "unknown" if nat else
+                  {"0": "complete", "33": "partial", "67": "partial", "100": "passable"}.get(pct, "unknown") if what == "diversion" else what)
+            note = "; ".join(filter(None, [what.replace("natural, ", "") if nat and "," in what else "", f"{pct}% passable" if pct else "",
                                            f"corrected {corr}" if corr else ""]))
             return _row("WDFW", "diversion" if what == "diversion" else k, st, None, r.StreamName, None, r.SurveyDate,
-                        note, _s(r.FormLinkURL), r.geometry, f"wdfw/{r.SiteId}")
+                        note, _s(r.FormLinkURL), r.geometry, f"wdfw/{r.SiteId}", estimated="not checked" in what)
         take(f"wdfw_{i}", wdfw)
 
     def ofpbds(src, F):
@@ -300,7 +359,7 @@ def read_all(bbox, states, shared):
                 return None
             rm = _s(getattr(r, F[6]))
             h = _num(getattr(r, F[4]))
-            return _row(src, k, "removed" if rm else status(getattr(r, F[5])), getattr(r, F[2]), getattr(r, F[3]), h,
+            return _row(src, k, "removed" if rm else said(src, getattr(r, F[5])), getattr(r, F[2]), getattr(r, F[3]), h,
                         rm or getattr(r, F[7]), typ.lower(), None, r.geometry, f"{src.lower().replace(' ', '')}/{getattr(r, F[0])}")
         return fn
     take("odfw_all", ofpbds("ODFW", ("fpbFtrID", "fpbFtrTy", "fpbFtrNm", "fpbStrNm", "fpbHeight", "fpbFPasSta", "fpbRmvDt", "fpbStaEvDt")))
@@ -311,9 +370,11 @@ def read_all(bbox, states, shared):
         if k == "bridge":
             return None
         tr = _s(r.TrtStatus)
-        st = "removed" if re.search(r"(?i)complete|treated|removed", tr) and not re.search(r"(?i)not|partial", tr) else status(r.BarStatus)
+        st = "removed" if re.search(r"(?i)complete|treated|removed", tr) and not re.search(r"(?i)not|partial", tr) else said("CDFW", r.BarStatus)
+        if st is None:
+            return None
         return _row("CDFW", k, st, r.SiteName, r.StreamName, None, r.YrTreated if st == "removed" else r.SurveyDate,
-                    "; ".join(filter(None, [_s(r.SiteType).lower(), f"treatment: {tr.lower()}" if tr else ""])), None,
+                    "; ".join(filter(None, [_s(r.SiteType).lower(), f"treatment: {tr.lower()}" if tr else "", "may no longer be there" if "existence" in _s(r.BarStatus) else ""])), None,
                     r.geometry, f"cdfw/{r.PAD_ID}")
     take("cdfw_pad_all", pad)
 
@@ -326,7 +387,7 @@ def read_all(bbox, states, shared):
     take("massdot", massdot)
     take("ma_sxp", lambda r: _row("MA SXP", "crossing", "unknown", None, r.STREAM, None, None,
                                   f"road crossing{' under ' + _s(r.ROAD) if _s(r.ROAD) else ''}", None, r.geometry, f"masxp/{r.CrosCode}"))
-    take("ma_der", lambda r: _row("MA DER", kind_of(r.Legend, "crossing"), "unknown", None, None, None, None,
+    take("ma_der", lambda r: _row("MA DER", kind_of(r.Legend, "crossing"), said("MA DER", r.AquaticSco), None, None, None, None,
                                   "flagged to restore aquatic connectivity and flood resilience"
                                   + (f" ({_s(r.Legend)})" if _s(r.Legend) else ""), None, r.geometry, f"mader/{r.id}"))
     for key, k in (("ncdot_pipes", "culvert"), ("ncdot_culverts", "culvert")):
@@ -341,8 +402,7 @@ def read_all(bbox, states, shared):
             k = "fall" if re.search(r"(?i)waterfall", typ) else "natural barrier"
         built = bool(re.search(r"(?i)culvert|diversion|dam|restoration barrier", typ))
         k = k if not built or k not in NATURAL else "crossing"
-        return _row("MT FWP", k, "complete" if re.search(r"(?i)complete|total|full", _s(r.BARRIERBLOCKAGEDESC)) else
-                    status(_s(r.BARRIERBLOCKAGEDESC)), _s(r.GNIS_NAME) if re.search(r"(?i)fall|cascade", _s(r.GNIS_NAME)) else None,
+        return _row("MT FWP", k, said("MT FWP", r.BARRIERBLOCKAGEDESC), _s(r.GNIS_NAME) if re.search(r"(?i)fall|cascade", _s(r.GNIS_NAME)) else None,
                     r.GNIS_NAME, None, r.UPDATEDATE, "; ".join(filter(None, [typ.lower(), _s(r.BARRIERBLOCKAGEDESC).lower()])),
                     None, r.geometry, f"mtfwp/{r.BARID}")
     take("yct_mt_all", yct)
@@ -357,18 +417,26 @@ def read_all(bbox, states, shared):
     take("md_block", lambda r: _row("MD DNR", kind_of(r.STRUCT__TY, "crossing"), "unknown", None, r.STREAM, None, None,
                                     "; ".join(filter(None, [_s(r.STRUCT__TY).lower(), _s(r.LOCATION)])), None, r.geometry,
                                     f"mddnr/{r.CODE or r.OBJECTID}"))
-    # the whole set is dams "no longer operational"; the codes carry no domain: B... breached and RA removed taken as
-    # gone, NB left out (not built), the rest unknown (a remnant may still stand)
-    take("pa_breach", lambda r: None if _s(r.STATUS_CODE) == "NB" else _row(
-        "PA DEP", "dam", "removed" if _s(r.STATUS_CODE).startswith("B") or _s(r.STATUS_CODE) == "RA" else "unknown",
-        r.DAM_NAME, None, _num(r.HEIGHT), r.YEAR_COMPLETED, "historic or breached dam (no longer operating)", None, r.geometry,
-        f"padep/{r.DAM_ID}"))
+    # the whole set is dams "no longer operational"; what each code says: SAID
+    def padep(r):
+        code = _s(r.STATUS_CODE).lower()
+        st = said("PA DEP", code)
+        return None if st is None else _row(
+            "PA DEP", "dam", st, r.DAM_NAME, None, _num(r.HEIGHT), r.YEAR_COMPLETED,
+            "historic dam" + (", not found by the state" if code == "nf" else ", breached" if st == "breached" else " (no longer operating)"),
+            None, r.geometry, f"padep/{r.DAM_ID}")
+    take("pa_breach", padep)
+    if _new:
+        print("NOTE: words of the barrier inventories we don't know, read as not assessed: "
+              + "; ".join(f"{a} {w!r} ({k})" for (a, w), k in sorted(_new.items())))
     return pd.DataFrame(rows), n
 
 
 def merge(d, crs, dist=30.0):
     """One barrier per place and family: the points of several layers within `dist` m are one, its status from the most
-    trusted layer that knows one (TRUST; the latest year first), its name, stream, height and year from any."""
+    trusted layer that knows one (TRUST; the latest year first), its name, stream, height and year from any. "A barrier, how
+    bad is not known" gives way to the next layer that says how bad; an inventory's word for passing gives way to another's
+    that the dam is breached or removed."""
     if not len(d):
         return gpd.GeoDataFrame(d.assign(geometry=[]), crs=crs)
     g = gpd.GeoDataFrame(d, geometry=gpd.points_from_xy(d.lon, d.lat), crs=4326).to_crs(crs).reset_index(drop=True)
@@ -387,10 +455,17 @@ def merge(d, crs, dist=30.0):
             parent[rj] = ri
     g["cl"] = [find(i) for i in range(len(g))]
     g["_t"] = g.src.map({s: i for i, s in enumerate(TRUST)}).fillna(len(TRUST))
-    g["_k"] = ~g.status.isin(KNOWN)
+    # (a barrier nobody checked in the field, how bad not known, speaks after every layer that knows: Shipherd Falls, which the
+    # national inventory calls no barrier)
+    g["_k"] = np.where(~g.status.isin(KNOWN), 2, np.where(g.status.eq("barrier") & g.estimated.astype(bool), 1, 0))
     out = []
     for _, c in g.sort_values(["_k", "_t", "year"], ascending=[True, True, False]).groupby("cl", sort=False):
         top = c.iloc[0]
+        gone, bad = c[c.status.isin(GONE)], c[c.status.isin(["complete", "partial"])]
+        if len(gone) and top.src not in SURVEYS:
+            top = gone.iloc[0]
+        elif top.status == "barrier" and len(bad):
+            top = bad.iloc[0]
         srcs = list(dict.fromkeys(c.src))
         first = lambda col: next((v for v in c[col] if isinstance(v, str) and v), None)
         h = c.height_ft.dropna()

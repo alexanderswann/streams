@@ -3039,9 +3039,10 @@ if tev is not None and len(tev):
 # fish, the popup with what the inventories say and their sources; the layer is off when the map opens
 bar = ctx("barriers")
 if bar is not None and len(bar):
-    BCOL = {"complete": "#c92a2a", "partial": "#f08c00", "unknown": "#868e96", "passable": "#2f9e44",
+    BCOL = {"complete": "#c92a2a", "partial": "#f08c00", "barrier": "#f08c00", "breached": "#1c7ed6", "unknown": "#868e96", "passable": "#2f9e44",
             "removed": "#1c7ed6", "planned": "#7048e8"}
-    BST = {"complete": "complete barrier", "partial": "partial barrier", "unknown": "passage not assessed",
+    BST = {"complete": "complete barrier", "partial": "partial barrier", "barrier": "barrier, how bad is not known",
+           "breached": "breached, or no longer found", "unknown": "passage not assessed",
            "passable": "passable", "removed": "removed, or passage restored", "planned": "passage work planned"}
     import barriers as _barriers
     b3 = []
