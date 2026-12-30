@@ -16,6 +16,20 @@ for s in surveyfiles.specs():
 assert surveyfiles._species_of({}, dict(species_fixed="brook trout")) == ["brook trout"]
 assert surveyfiles._species_of({}, dict(species_fixed=["steelhead", "brook trout"])) == ["steelhead", "brook trout"]
 
+# a ScienceBase item saved under its number (tools/sciencebase/get.py) is found where no file stands under the source's own name (2026-12-29)
+import tempfile
+with tempfile.TemporaryDirectory() as d_:
+    os.environ["FISHING_INBOX"], hucs = d_, permanence.area_huc2
+    for it, n_ in (("aaa", 1), ("bbb", 30)):
+        os.makedirs(f"{d_}/sciencebase/{it}")
+        open(f"{d_}/sciencebase/{it}/km.table_17_{n_}day.txt", "w").write('"area.km2" "p" "se" "lo" "hi"\n"1" 0.2 0.5 0.1 0.2 1\n"2" 10 0.1 0.1 0 0.3\n')
+    permanence.area_huc2 = lambda poly: {"17"}
+    tabs, _, units = permanence.read_lookup(dict(slug="lookup75", url="sb:zzz"), None, None, None, dict(sets=["aaa", "bbb"], n=[1, 30]))
+    assert units == ["17"] and set(tabs) == {("17", 1), ("17", 30)} and tabs["17", 1].prob.tolist() == [0.5, 0.1]
+    assert permanence.by_hand("sb:aaa#km\\.table_17.*", "us", "some_slug").endswith("sciencebase/aaa/km.table_17_1day.txt")
+    permanence.area_huc2 = hucs
+    del os.environ["FISHING_INBOX"]
+
 n = 0
 for r in permanence.table():
     if r["format"] != "shp_zip" or not r["url"].startswith("sb:"):

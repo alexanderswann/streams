@@ -155,6 +155,11 @@ SOURCES = [
       "names, inlets and outlets; springs; mapped waterfalls.",
       "all", PUBLIC_USGS, USGS_TERMS, "U.S. Geological Survey, National Hydrography Dataset",
       hosts=("prd-tnm.s3.amazonaws.com/StagedProducts/Hydrography",), also=("flow", "lakes", "falls")),
+    S("usgs_springs", "streams", "USGS field-found springs and sinking creeks", "U.S. Geological Survey, with the University of Wyoming, Wyoming Game & Fish and the "
+      "National Park Service", "https://doi.org/10.5066/P9VV9E9J",
+      "Groundwater springs beside the upper Snake River (2021-2023), the springs of the western Smokies' dye traces (2017-2018) and of Shenandoah National Park "
+      "(1995-2001), and the places where Tennessee's karst creeks lose all their water into the ground (https://doi.org/10.5066/F74F1PZJ).",
+      "Points of the springs layer, beside NHD's.", ["src:wy_trout", "src:tn_trout", "src:va_trout"], PUBLIC_USGS, USGS_TERMS, "U.S. Geological Survey", hosts=("www.sciencebase.gov",)),
     S("nhdplus", "streams", "NHDPlus Version 2", "U.S. Environmental Protection Agency and U.S. Geological Survey",
       "https://www.epa.gov/waterdata/nhdplus-national-hydrography-dataset-plus",
       "The national stream network at 1:100,000 with drainage areas, routing and modelled mean monthly flows (EROM).",

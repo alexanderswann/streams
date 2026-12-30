@@ -131,6 +131,8 @@ def by_hand(url, state, slug):
     user saves the file from the item's page into the inbox folder; it is read from there."""
     item, _, rx = url[3:].partition("#")
     d = inbox(state, slug)
+    if not os.path.isdir(d) and os.path.isdir(inbox("sciencebase", item)):       # (tools/sciencebase/get.py saves an item by its number)
+        d = inbox("sciencebase", item)
     fs = sorted(f for f in (os.listdir(d) if os.path.isdir(d) else []) if re.fullmatch(rx or ".*", f))
     if not fs:
         raise PermissionError(f"needs_user: save {rx.replace(chr(92), '') or 'the files'} from "
@@ -390,7 +392,7 @@ def read_lookup(row, area_poly, v2, flow_dir, spec):
     The tables (km.table_<unit>_<n>day.txt, ScienceBase: the user's download) are read from the inbox."""
     d = inbox("us", row["slug"])
     unit_files = {}                                      # modelling unit -> {n: path}
-    for name in (os.listdir(d) if os.path.isdir(d) else []):
+    for d, name in [(x, f) for x in (*(inbox("sciencebase", i) for i in spec["sets"]), d) if os.path.isdir(x) for f in os.listdir(x)]:
         m = re.match(r"km\.table_(.+)_(\d+)day\.txt", name)
         if m and int(m.group(2)) in spec["n"]:
             u = "05 & 06" if re.fullmatch(r"05\D+06", m.group(1)) else m.group(1)     # (saved with or without its spaces)
