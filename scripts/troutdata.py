@@ -2927,6 +2927,10 @@ def _va_deq():
     lab = lambda k: [(k + ("; Exceptional State Water (Tier III)" if t_ else "") + " (VA DEQ)") for t_ in t3]
     _class_waters(v[~six], nm[~six], [x for x, k in zip(lab("Stockable trout water, class V"), six) if not k],
                   text=v.SECTION_DESCRIPTION[~six] if "SECTION_DESCRIPTION" in v else None)
+    # a creek with a section of its own in class V is none of the "all named and unnamed tributaries" of a class VI section
+    # (Dodd Creek, of the West Fork Little River's)
+    if (~six).any():
+        _listed.append(gpd.GeoDataFrame({"list": "Natural trout water, class VI", "Name": nm[~six].values}, geometry=v[~six].buffer(25).values, crs=CRS))
     return [], [_waters(v[six], nm[six], [x for x, k in zip(lab("Natural trout water, class VI"), six) if k],
                         text=v.SECTION_DESCRIPTION[six] if "SECTION_DESCRIPTION" in v else None)] if six.any() else []
 

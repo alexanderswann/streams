@@ -3,7 +3,7 @@ side creeks in its own words does (data/class_scope.csv)."""
 import os, sys
 os.environ.setdefault("AREA", "la")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
-import geopandas as gpd, numpy as np, pandas as pd
+import geopandas as gpd, numpy as np, pandas as pd, shapely
 from shapely.geometry import LineString, box
 import classscope as C
 
@@ -65,6 +65,10 @@ for text, yes in (("Kings River, from Pine Flat Lake upstream excluding tributar
                   ("South Fork Kern River watershed from its headwaters downstream", True), ("Golden Trout Creek drainage, including tributaries", True),
                   ("including Sharktooth Creek but excluding all other tributaries", False), ("River and all tributaries from Florence Lake", True)):
     assert C.tells(text) is yes, text
+
+# ... creeks drawn 25 m to each side with a lake among them are no area: a reach that strays off the line is still theirs (CDFW's Fall River Complex)
+mixed = shapely.MultiPolygon([box(-2000, 0, 0, 50), box(4000, 0, 5000, 1000)])
+assert read([("f", "Bear Creek", 90, [(-1900, -20), (-900, 10), (-100, -20)])], [(CA, "Fall River Complex", mixed, "Fall River Complex, which consists of Bear Creek and Big Lake.")]) == {"f": ["Fall River Complex"]}
 
 # ---- areas are read as before (patch_own), a link cut at a lake as the whole link it was ----
 assert read(stub, [("Wild brook trout water", "", box(-50, -50, 50, 50), None, "area")]) == {"s1": [""], "s2": [""]} or read(stub, [("Wild brook trout water", "", box(-50, -50, 50, 200), None, "area")]) == {"s1": [""], "s2": [""]}
