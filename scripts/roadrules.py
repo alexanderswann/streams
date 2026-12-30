@@ -54,13 +54,18 @@ def _key(no):
     return re.sub(r"[^0-9A-Z]", "", str(no or "").upper())
 
 
+def _runs(no):
+    """A number by its parts, without their leading zeros: 7S78 is the record's 07S078, 85-02-02 its 0085-002-02."""
+    return tuple(int(x) if x.isdigit() else x for x in re.findall(r"\d+|[A-Z]+", str(no or "").upper()))
+
+
 def fs_numbers(name, ref):
     """The Forest Service numbers a road's own name and ref give ("Forest Road 1010", "NF 3520-620", "24S50")."""
     out = set()
     for t in (name, ref):
         if isinstance(t, str):
-            out |= {_key(a or b) for a, b in _FS_NO.findall(t)} | {_key(x) for x in _TOWNSHIP_NO.findall(t)}
-    return out - {""}
+            out |= {(a or b).upper() for a, b in _FS_NO.findall(t)} | {x.upper() for x in _TOWNSHIP_NO.findall(t)}
+    return {x for x in out if _key(x)}
 
 
 def other_number(ref):
@@ -72,7 +77,9 @@ def same_number(mine, fsid):
     """Do the numbers a road carries hold the record's? Oregon and Washington write a road's last three figures alone (NF 620 for 3520620) and its first figures
     for the main road (NF 1010 for 1010000, NF 12 for 1200000); the Rockies' forests put a district's figure first (264 for 20264)."""
     k = _key(fsid)
-    return bool(k) and any(a.lstrip("0") == k.lstrip("0") or a.ljust(len(k), "0") == k or (len(a) in (3, 4) and len(k) >= 5 and k.endswith(a)) for a in mine)
+    if k and any(_runs(a) == _runs(fsid) for a in mine):
+        return True
+    return bool(k) and any(a.lstrip("0") == k.lstrip("0") or a.ljust(len(k), "0") == k or (len(a) in (3, 4) and len(k) >= 5 and k.endswith(a)) for a in map(_key, mine))
 
 
 def words(name):

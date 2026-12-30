@@ -41,7 +41,8 @@ with tempfile.TemporaryDirectory() as d:
     base = dict(type="Feature", properties=dict(FeatClass="Fee", Own_Type="FED", Mang_Name="DOD", Des_Tp="MIL", Pub_Access="XA", Unit_Nm="Camp Nine"),
                 geometry=mapping(box(X - 9400, Y - 3000, X - 7000, Y + 3000)))
     with gzip.open(f"{shared}/netcache/land-x.json.gz", "wt") as f:
-        json.dump({"fetched": "2026-12-01T00:00:00", "what": "PAD-US land", "data": [pub, base]}, f)
+        line_ = dict(type="Feature", properties=dict(Own_Type="FED", FeatClass="Proclamation", Pub_Access="XA"), geometry=mapping(box(X - 50, Y - 500, X + 9800, Y + 2000)))
+        json.dump({"fetched": "2026-12-01T00:00:00", "what": "PAD-US land", "data": [pub, base, line_]}, f)
     lots = [Point(X + 7290, Y + 430)]
     r, out = D.build(roads, shared, CRS, lots=lots, quiet=True)
     by = lambda n: r[r["name"].eq(n)]
@@ -57,6 +58,14 @@ with tempfile.TemporaryDirectory() as d:
     # a driveway, and the branch beside the way to the lot, start nothing; the way to the lot, a named or opened one, one on public land do
     svc = r[r.highway.eq("service")]
     assert [(round(g.coords[-1][0] - X), bool(q)) for g, q in zip(svc.geometry, svc.doubt)] == [(8000, True), (7000, False), (7300, False), (6700, True), (2000, False), (2500, False), (9000, False)]
+    # an ordinary road that is rough dirt: driven, and said; with the switch off it is ridden
+    facts2 = pd.concat([facts, gpd.GeoDataFrame([fact(roads.geometry[13], highway="secondary", name="Highway 9", fs_level=2.0, cls="high_clearance")], crs=CRS)])
+    facts2.to_file(f"{shared}/road_facts.gpkg")
+    assert D.build(roads, shared, CRS, quiet=True)[0].set_index("name").rough["Highway 9"]
+    D.ROUGH_DRIVEN = False
+    r2, out2 = D.build(roads, shared, CRS, quiet=True)
+    assert "Highway 9" not in set(r2["name"]) and out2.set_index("name").ride["Highway 9"] and "Main Road" in set(r2["name"])
+    D.ROUGH_DRIVEN = True
     # without 02e's facts (a road layer from before): OpenStreetMap's tags alone, as it was, and a note
     os.rename(f"{shared}/road_facts.gpkg", f"{d}/kept.gpkg")
     r0, out0 = D.build(roads, shared, CRS, lots=lots, quiet=True)
@@ -72,4 +81,14 @@ assert D.attach([], A).tolist() == [] and D.attach(A, []).tolist() == [-1] * 3
 row = [x and x["t"][:16] for x in D.land_rows(gpd.GeoDataFrame({"highway": ["track", "tertiary", "track"]}, geometry=[line((100, 100), (200, 100)), line((100, 100), (200, 100)), line((900, 0), (950, 0))], crs=CRS),
                                               [(dict(t="Closed to the public: x"), box(X, Y, X + 500, Y + 500), 12)])]
 assert row == ["Closed to the pu", None, None], row
+
+# what a drive asks: home 0 - 1 - 2 - 3 - 4, and 5 off 1; the legs to 1 and 3 on roads with a season (3's the same as 4's), 2 mi of rough dirt to 3
+pred, say = np.array([-1, 0, 1, 2, 3, 1]), np.array([0, 1, 0, 2, 2, 0])
+km, rough, at = D.down(np.array([0.0, 5, 9, 12, 20, 6]), pred, np.array([0, 4.0, 3, 2, 1, 1]), np.array([0, 0, 0, 2.0, 0, 0]), say)
+says = ["A Road is closed November to May", "B Road is open to cars May 1 to November 30"]
+assert km.tolist() == [0, 4, 7, 9, 10, 5] and rough.tolist() == [0, 0, 0, 2, 2, 0]
+tell = lambda j: D.on_the_way(j, pred, say, at, says, rough[j])
+assert tell(4) == f"{says[1]} \u00b7 {says[0]} \u00b7 2.0 mi of the drive is rough dirt, high clearance advised" and tell(5) == tell(2) == says[0] and tell(0) == "", [tell(j) for j in range(6)]
+assert D._one_each(["G Road is open to cars May 1 to November 30", "X is closed November to May", "G Road is open to cars June 1 to November 30"]) == ["G Road is open to cars June 1 to November 30", "X is closed November to May"]
+assert [D._days(x) for x in ("A is open to cars May 1 to November 30", "A is closed November to March", "A is open in summer only", "A is open to cars September 1 to the end of February")] == [214, 214, 200, 182]
 print("test_drive_net: OK")

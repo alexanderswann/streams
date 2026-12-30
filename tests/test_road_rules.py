@@ -14,10 +14,10 @@ for a in (("Yellow Gap Road", None, "1206", "YELLOW GAP"), ("Forest Road 1010", 
           ("Forest Road 3520-620", "NF 620", "3520620", None), ("National Forest Development Road 264", None, "20264", "JACKASS LOOP"),
           ("Gas Well Road", "FS 366", "366", "FRAZIER RIDGE"), ("Lime Kiln Road", None, "194", "LIMEKILN"), ("Stribling Springs Trail", None, "535", "STRIBBLING SPRING"),
           ("Horse Creek Mesa Road", None, "30459", "HORSE CREEK PLATEAU"), ("F R 374", "SR 374", "374", "EDINBURG GAP"), (None, "24S50", "24S50", "FREEMAN CREEK"),
-          ("River Road", None, "210", "TELLICO RIVER"), ("N Fk Cathey's Creek Rd", None, "471", "CATHEYS CR.")):
+          ("7S78", None, "07S078", "WESTFALL CREEK"), (None, "FR 85-02-02", "0085-002-02", "LAKE STERLING SPUR"), ("River Road", None, "210", "TELLICO RIVER"), ("N Fk Cathey's Creek Rd", None, "471", "CATHEYS CR.")):
     assert R.same_road(*a) == 1, a
 for a in (("Southeast Bull Run Road", None, "1010056", "CAMP HOWARD"), ("Ingleside Road", "WV 112", "112", "DINGS BRANCH"), ("Forest Road 5830", "NF 5830", "5830150", "5830150"),
-          ("Jingling Rocks Road", "SR 658", "175", "PETERS MOUNTAIN"), ("CG-1400 Road", "CG1400", "1400000", "KUEFFLER RD"), ("Fox Creek Road", None, "44", "ELK CREEK")):
+          ("Jingling Rocks Road", "SR 658", "175", "PETERS MOUNTAIN"), ("CG-1400 Road", "CG1400", "1400000", "KUEFFLER RD"), ("7S78", None, "07S079", "NEXT CREEK"), ("Fox Creek Road", None, "44", "ELK CREEK")):
     assert R.same_road(*a) == -1, a
 assert R.same_road(None, None, "4610120", "MINNOW") == 0 and R.same_road("Old Mill Road", None, "77", None) == 0 and R.same_road(None, None, None, None) == 0
 
