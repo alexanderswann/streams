@@ -19,7 +19,7 @@ def pts(*rows):
     return gpd.GeoDataFrame([{**dict.fromkeys(c), "parking": False, **{k: v for k, v in r.items() if k != "x"}} for r in rows], geometry=[at(*(r["x"] if isinstance(r["x"], tuple) else (r["x"],))) for r in rows], crs=4326)
 
 
-def land(d, cls, **k):
+def land(d, cls, names=(), **k):
     """A land_data.js whose one piece of class `cls` (0 public .. 3 private) lies around the points; n: the holding's name."""
     def enc(ring):
         out, a0, o0 = [], 0, 0
@@ -34,7 +34,7 @@ def land(d, cls, **k):
         return "".join(out)
     r = list(shapely.box(LON - .1, LAT - .1, LON + .1, LAT + .1).exterior.coords)[:-1]
     with open(f"{d}/land_data.js", "w") as f:
-        f.write("window.LAND=" + json.dumps({"f": [{"c": cls, "r": [[enc(r)]], **k}], "s": [], "o": [], "y": [], "g": []}) + ";\n")
+        f.write("window.LAND=" + json.dumps({"f": [{"c": cls, "r": [[enc(r)]], **k}], "s": list(names), "o": [], "y": [], "g": []}) + ";\n")
     return d
 
 
@@ -141,10 +141,20 @@ line = shapely.LineString([(O.x, O.y), (O.x + 500, O.y)])
 far = shapely.LineString([(O.x + 9e4, O.y), (O.x + 9e4 + 500, O.y)])
 assert S.within([line, far, O], got) == ["0,1", None, "0,1"]
 # a rule on a creek is on the reaches of its name around its point only
-rows_ = [dict(lon=LON, lat=LAT, near=4000.0, creek="Mossy Creek", name="Mossy Creek", w=dict(k="care", t="A free permit is needed.", s="Virginia DWR", d="2026-12-30"))]
+rows_ = [dict(lon=LON, lat=LAT, near=4000.0, creek="Mossy Creek", land=None, kind="care", name="Mossy Creek", w=dict(k="care", t="A free permit is needed.", s="Virginia DWR", d="2026-12-30"))]
 (r_, i_), = S.on_creeks(["Mossy Creek", "Mossy Creek", "Other"], [line, far, line], rows_, CRS)
 assert list(i_) == [0] and r_["k"] == "care"
-assert not [r for r in W.table() if r["w"]["k"] not in ("in", "care", "ask")] and all(r["w"]["d"] and r["w"]["s"] and r["w"]["u"].startswith("https://") for r in W.table())
+tab = W.table()
+assert not [r for r in tab if r["kind"] not in ("in", "care", "ask", "permit") or (r["w"].get("k") or "permit") != r["kind"]]
+assert all(r["read"] and r["src"] and r["url"].startswith("https://") and int(r["ask_days"]) and (r["land"] or r["lat"]) and (not r["land"] or r["lat"] is None) for r in tab), tab
+# a rule of a piece of land, by its holding's name: on the creek in it (ten anglers at a time), a licence for everyone on the places' cards alone
+with tempfile.TemporaryDirectory() as d:
+    rows_ = [dict(x, land=p) for x, p in ((next(r for r in tab if r["name"] == "McCloud River Preserve"), "^mccloud river preserve"), (next(r for r in tab if r["kind"] == "permit"), "preserve @ the nature conservancy"), (tab[0], None))]
+    L_ = S.on_land(land(d, 1, names=["McCloud River Preserve", "The Nature Conservancy"], n=0, o=1), rows_, CRS)
+    assert [x["kind"] for x, _ in L_] == ["care", "permit"] and S.within([line, far], [(x["w"], g) for x, g in L_ if x["kind"] == "care"]) == ["0", None]
+    c = S.clean(pts(dict(name="Lot", kind="parking", source="OSM", x=0), dict(name="Far", kind="parking", source="OSM", x=90000)), said(), CRS)
+    assert S.land_permits(c, L_, CRS) == 1 and "license" in c.w[0]["permit"] and "permit" not in c.w[1] and "k" not in c.w[0]
+    assert S.on_land(land(d, 1, names=["Other Preserve", "X"], n=0, o=1), rows_, CRS) == [] and S.on_land("/nowhere", rows_, CRS) == []
 
 # ---- 6a. closed water supplies (Portland's Bull Run, data/closed_waters.geojson) and land listed as closed: nobody is sent in, by any card ----
 import closedwaters

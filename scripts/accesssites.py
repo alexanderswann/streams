@@ -179,7 +179,7 @@ def join(pk, said, crs, rules=None):
         for i in range(n):
             if c and x["src"] in srcs[i] and bare(pk["name"].iloc[i]) == c:
                 out[i] = merge({**x["w"], "s": by(x["src"], "its page of closed areas"), "d": when(x["w"].get("d"))}, {k: v for k, v in out[i].items() if k not in ("k", "t", "s", "u", "d", "z")})
-    rules = rules or []
+    rules = [x for x in rules or [] if x["lat"] is not None]
     for x, p in zip(rules, to(rules)):
         c, w = core(x["name"]), {**x["w"], "d": when(x["w"].get("d"))}
         for i in tree.query(p, predicate="dwithin", distance=x["near"]):
@@ -516,11 +516,40 @@ def within(geoms, areas, share=0.5):
     return [",".join(map(str, x)) or None for x in out]
 
 
+def on_land(folder, rows, crs):
+    """[(row, outline in crs)] of the rows of accesswords.table() tied to a piece of land by its name, from the land layer (land_data.js)."""
+    rows, land = [x for x in rows if x.get("land")], _read(f"{folder}/land_data.js") if rows else None
+    if not land:
+        return []
+    s = land["s"]
+    named = [(f"{s[p['n']]} @ {s[p['o']] if isinstance(p.get('o'), int) else ''}".lower(), p) for p in land["f"] if isinstance(p.get("n"), int) and p["n"] < len(s)]
+    out = []
+    for x in rows:
+        g = [_poly(p["r"]) for n, p in named if re.search(x["land"], n)]
+        if g:
+            out.append((x, shapely.make_valid(gpd.GeoSeries([shapely.union_all(g)], crs=4326).to_crs(crs).iloc[0])))
+    return out
+
+
+def land_permits(pk, lands, crs):
+    """The permit that land asks of everyone (kind permit), on the cards of the places in it; returns how many."""
+    n, pts = 0, pk.geometry.to_crs(crs).values
+    for x, g in lands:
+        if x["kind"] != "permit":
+            continue
+        for i in np.flatnonzero(shapely.intersects(g, pts)):
+            w = pk.w.iloc[i]
+            if w.get("k") not in NO_WAY and not w.get("permit"):
+                pk.at[pk.index[i], "w"] = {**w, **x["w"]}
+                n += 1
+    return n
+
+
 def on_creeks(names, geoms, rows, crs):
     """[(rule, reaches it is said on)]: the rows of accesswords.table() that name a creek, on the reaches of that name around their point."""
     out, geoms = [], np.asarray(geoms, dtype=object)
     for x in rows:
-        if not x.get("creek") or not len(geoms):
+        if not x.get("creek") or x["lat"] is None or not len(geoms):
             continue
         p = gpd.GeoSeries(gpd.points_from_xy([x["lon"]], [x["lat"]]), crs=4326).to_crs(crs).iloc[0]
         i = np.flatnonzero(np.array([isinstance(n, str) and n.lower() == x["creek"].lower() for n in names]) & (shapely.distance(geoms, p) <= x["near"]))

@@ -398,15 +398,20 @@ def ncwrc_page(page):
 
 
 def table(path=None):
-    """data/access_rules.csv: [{name, lat, lon, near_m, w}]: rows still in force (a day in `until` ends one by itself)."""
+    """data/access_rules.csv: the rows still in force (a day in `until` ends one by itself). A row is tied to the map in one of three ways: a place
+    (lat, lon and near_m: the points of that name there, and the one at the very spot), a creek (`creek`: the reaches of that name there), or a
+    piece of land (`land`: a pattern its holding's name on the land layer fits, "name @ owner"): all creeks, lakes and places in it. kind: in, ask,
+    care (placerules.py), or permit: a line on the cards of the land's places only, nothing an angler with a license needs to be told."""
     out, p = [], path or f"{DATA}/access_rules.csv"
     if os.path.exists(p):
         with open(p, newline="", encoding="utf-8") as f:
             for r in csv.DictReader(f):
                 if r["until"] and r["until"] < datetime.date.today().isoformat():
                     continue
-                out.append(dict(src=r["source"], name=r["name"], lat=float(r["lat"]), lon=float(r["lon"]), read=r["read"], ask_days=r["ask_days"], near=float(r["near_m"] or 200), creek=r.get("creek") or None,
-                                w=words(k=r["kind"], t=r["words"], s=r["source"], u=r["url"], d=r["read"], z=r["until"])))
+                at = lambda k: float(r[k]) if r[k] else None
+                w = dict(permit=r["words"]) if r["kind"] == "permit" else dict(k=r["kind"], t=r["words"], s=r["source"], u=r["url"], d=r["read"], z=r["until"])
+                out.append(dict(src=r["source"], name=r["name"], lat=at("lat"), lon=at("lon"), read=r["read"], ask_days=r["ask_days"], url=r["url"], words=r["words"], kind=r["kind"], near=at("near_m") or 200.0,
+                                creek=r.get("creek") or None, land=r.get("land") or None, w=words(**w)))
     return out
 
 

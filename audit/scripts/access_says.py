@@ -59,7 +59,7 @@ def broken(lay, rules, near_m=S.START_M):
 
 
 def main(args):
-    rs = [{**r, "words": r["w"]["t"], "url": r["w"]["u"], "kind": r["w"]["k"]} for r in W.table()]
+    rs = W.table()
     late = due(rs)
     print(f"access_says: {len(rs)} rows of data/access_rules.csv; {len(late)} due to be read again")
     for d, r in late:
