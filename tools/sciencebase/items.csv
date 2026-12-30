@@ -1,0 +1,71 @@
+item,group,maps,what,ids
+5ade46bae4b0e2c2dd2b8371,1,lexington_va,"Water and air temperature data from Shenandoah Valley streams, Virginia (2017)",VA-9c51a47e
+624decacd34e21f82766c9da,1,lexington_va,"EcoDrought stream discharge, gage height and water temperature, Shenandoah National Park (ver. 2.0, Nov 2023)",VA-6def9267
+67586e64d34ebb495ab0181c,1,jackson,Upper Snake River basin stream temperature loggers 2021-2023 (same release as the fish sampling),WY-13288c5c WY-d185d3e9
+68518e18d4be027dac17dc14,1,jackson,"Idaho gage height, discharge, water temperature 2023",ID-746be09f
+678584bad34e772deb2c5371,1,feather_yuba,"Stream Temperature and Thermal Sensitivity in Great Basin Region, 2011-2021 (includes the 2017-2019 Lahontan Basin TU loggers, ScienceBase 6",CA-dec29a90
+6661d2e6d34e4d5e8483ddf4,1,or_cascades,"In-Situ Water Temperature Data Compiled from Multiple Agencies Across the Willamette River Basin, Oregon, 2011 to 2024",OR-576a9948
+62156909d34e4465d4090a09,1,or_cascades,"Air and stream temperature and pressure for HJ Andrews Experimental Forest, Western Oregon, 2020 (26 sites, with wet/dry observations)",OR-09844b42
+60403e74d34eb120311873ea,1,or_cascades,Water temperature data to support effectiveness monitoring of channel and floodplain restoration projects alon,OR-96788505
+68518e2ad4be027dac17dc16,1,or_cascades,"Oregon absolute pressure, water temperature, and barometric pressure data, 2019 to 2022",OR-11ad8775
+5a60efb2e4b06e28e9c18f76,1,or_cascades,Point measurements of temperature and water quality in the main channel and off-channel features of the lower,OR-33bf6541
+5f5fd56682ce3550e3bff46d,1,"feather_yuba, la, s_sierra, shasta_lassen","Airborne thermal infrared imagery and longitudinal stream temperature profiles, Hat Creek, California, August",CA-741e80b8
+688cebc3d4be02086276c2dc,1,or_cascades,Airborne Thermal Infrared and True-color Imagery and Longitudinal Profiles of Stream Temperatures: McKenzie River Basin (Sept 1999) and Sant,OR-33c5f234
+6851a576d4be027dac17e084,1,or_cascades,"Airborne Thermal Infrared and True-color Imagery and Longitudinal Profiles of Stream Temperatures, Santiam Riv",OR-6d1f48d5
+69371750d4be0207e913a327,1,or_cascades,Airborne Thermal Infrared and High-resolution True-color Imagery and Longitudinal Profiles of Stream Temperatu,OR-06bd6ce4
+630f7fa4d34e36012efa086d,1,or_cascades,Airborne Thermal Infrared and High-resolution True-color Imagery and Longitudinal Profiles of Stream Temperatu,OR-9487c289
+6320f470d34e71c6d67aaadb,1,ne_ct,Stream temperature and DO responses to small dams and removal,MA-a04e3157
+61d853a5d34ed79294009eef,1,ne_ct,"USGS EcoDrought discharge, stage and water temperature 2019-2021",MA-0780c229
+6850a142d4be025b9e8c7344,1,ne_ct,"MA gage height, discharge and water temperature 2021-2024",MA-889f40be
+5602b533e4b03bc34f5448d6,1,central_vt,"Headwater stream temperature tolerance index (air-water spring slope), Connecticut River watershed",VT-e3ca6a58
+6703eea8d34eabaa4a39b8de,1,se_pa,"Discharge, air temperature, water temperature and gage height at select stream monitoring locations across Pennsylvania and Maryland, 2023 (",US-f724577a
+661fea27d34e7eb9eb7ed056,1,central_pa,"Status and trends in stream temperature across the Chesapeake Bay watershed, 1985-2022",US-d37a0942 VA-f7915ea4
+652dc63fd34edd15305a952f,1,all,"Long-term monotonic trends in stream temperature metrics at multi-source sites (ver. 2.0, June 2025)",US-77a5d39d
+5c8a9de7e4b093882450c88b,1,jackson,"Water chemistry data for selected hot springs and rivers in Southwest Yellowstone National Park, Wyoming",WY-786e1dbb
+59a61873e4b0fd9b77cd0e0f,2,smokies,Data used for assessing relationships between fish assemblages and acid-base chemistry in streams of Great Smoky Mountains National Park (20,US-d76d5837
+52dd65f7e4b065ba96494a75,2,se_pa edge,"Brook Trout Occupancy Modeling 2012, southern range (PA and south) geodatabase and ArcGIS map pack",NJ-7c9f5c3d
+5ae9fb4ae4b0860c0f708fc4,2,jackson,"Individual-specific hybridization data (Yellowstone cutthroat x rainbow), upper Snake River WY, 2014",WY-61d4c603
+694170fdd4be0262a1f6600a,2,jackson,"Fish genetics data and population location information from the Upper Snake River basin, WY (2020-2022)",WY-8b5a3fb0
+5b6da357e4b0f5d57875dc9c,2,jackson,"Cutthroat trout mark-recapture and growth data from western Montana and western Wyoming, 2011-2016",US-b2a53bac
+65f87399d34e97daac9ff53a,2,jackson,Leveraging Existing Data to Assess the Vulnerability of Native Salmonid Populations in the Greater Yellowstone,WY-31b38723
+592f04a8e4b0e9bd0ea793d5,2,jackson,"The thermal regime and species composition of fish and invertebrates in Kelly Warm Spring, Grand Teton National Park (data release 2018)",WY-867a1fce
+54998234e4b08b255be64e6e,2,all but kenai,"MARIS complete database (all states), published 2014-12-22 (state agency fish survey records 1916-2014)",US-837b45f9
+5446a5a1e4b0f888a81b816d,2,all but kenai,IchthyMaps: Historical Stream Fish Distribution Database for the Conterminous United States (1950-1990),US-ead476aa
+606cdef4d34e670a7d5cfff1,2,"lexington_va, central_pa, se_pa",Community metrics from inter-agency compilation of inland fish sampling data within the Chesapeake Bay watershed (data release),US-9a4ae762
+662ff579d34ea70bd5f26411,2,"se_pa, central_pa, lexington_va","Status and trends in stream fish (and benthic macroinvertebrate) assemblage metrics across the Chesapeake Bay watershed (2025 data release),",US-b6acda00
+600871add34e162231fb1ea2,2,"central_pa, se_pa","Pennsylvania fish data releases: fish survey data for Asaph, Straight, Canada and Baldwin Runs, Tioga County, 2012-2017; fish communities in",US-ee72f696
+65f486a0d34ebfb8e16780ac,2,"central_pa, se_pa","Fish communities in PA and MD Piedmont mixed agricultural streams, 2023",PA-5fef6260
+5a4fc6e2e4b0d05ee8c7d9b6,2,"se_pa, central_pa, lexington_va","Chesapeake Bay Brook Trout Assessment decision-support tool (catchment brook trout status, threats, restoration priorities) and reports",US-a9011c52
+594be372e4b062508e385070,2,"central_vt, ne_ct, se_pa, central_pa, lexington_va","Brook Trout Probability of Occurrence, Northeast U.S. (Nature's Network 2017: current, +2, +4 and +6 C per NHDPlus catchment)",US-3975ebde
+560beaf3e4b058f706e54002,2,central_vt,"Connecticut River watershed: Brook Trout Current Probability of Occurrence, Climate Response for Brook Trout, Dam Removal Effects and Culver",US-9ef7dec8
+5514089be4b032384276c9ba,2,"central_pa, se_pa",Predicting Brook Trout Occurrence in Stream Reaches throughout their Native Range in the Eastern United States (2014) and Brook Trout Occupa,US-d1bb8bb7
+56ba27dbe4b08d617f648fc4,2,"kenai, jackson, or_cascades, shasta_lassen, feather_yuba, s_sierra,...","WNTI species distributions for 19 western native salmonids (Bonneville, Colorado River, Greenback, Lahontan, Paiute, Rio Grande, westslope, ",US-05a98de4
+54494685e4b0f888a81bb4d9,2,or_cascades,"Bull trout: stream patches of suitable spawning/rearing habitat (2014), Columbia basin vulnerability assessment geodatabase (2015) and popul",US-9c8784ff
+5583197de4b023124e8f498d,2,or_cascades,Bull trout range-wide distribution assessment,WA-a049a6a8
+5cdaf739e4b0ab16db3a82e8,2,jackson,Bull trout and rainbow trout eDNA occupancy data,ID-fe6b160f
+51dad844e4b072aca9da42e5,2,or_cascades,Umpqua National Forest Fish Distribution,OR-f07ca082
+6792685cd34e88f5864c495a,2,or_cascades,"Electrofishing, environmental DNA, and habitat data for watercourses in the Goose Lake Basin, Oregon, U.S.A.,",OR-5b8b444f
+5fad7132d34eb413d5df4694,2,or_cascades,Fishes of the Harney Basin revisited: A contemporary assessment of the distribution of fish fauna throughout t,OR-15169b74
+67c618d0d34ea599a3b996e0,2,"se_pa, la, s_sierra, central_pa, smokies, n_georgia","Fish eDNA metabarcoding from discarded USGS streamgage capsule filters throughout the USA, 2022 (ESV tables, taxonomy, per-sample and per-CO",US-d5437ae4
+5c9c17eae4b0b8a7f62c361d,2,"or_cascades, jackson, shasta_lassen, feather_yuba, s_sierra, la","Fish eDNA results for streamgage water samples in the Columbia and Colorado River basins, 2018 (kokanee and yellow perch)",US-6e081ac1
+63cb0c1bd34e06fef14f403b,2,n_georgia,"Native riverine fish occurrences downstream from Allatoona and Carters dams (Etowah and Coosawattee rivers), Georgia, 2010 and 2016",US-26387657
+6238c9c4d34e915b67cc4727,2,"central_vt, se_pa","Fish surveys within 500 m of dwarf wedgemussel (Alasmidonta heterodon) sites in the Connecticut and Delaware watersheds, 1999-2019",US-1c5346dd
+6272b2dbd34e76103cd644e1,2,or_cascades,"Native and Non-Native Fish Species in the Willamette River Basin, Oregon (species table with thermal and habitat traits, 1998-2018 surveys)",US-c6d711ad
+5ed1489382ce2832f044ff03,3,smokies,"Dye tracing data for karst hydrologic processes in the carbonate fensters of the western Great Smoky Mountains (Cades Cove, Tuckaleechee Cov",TN-585e3b0c
+679a66f7d34ea8c18376ee32,3,"w_nc, smokies","Karst groundwater dye tracing for Tennessee communities (WY2023, WY2024) and Morristown karst dye tracing (WY2023, WY2024)",TN-a6fab3aa
+599df112e4b04935557f538c,3,lexington_va,"A multi-year record of chemical and isotopic composition of water from springs of Shenandoah National Park, Virginia (1995-2017)",VA-2753b823
+551443cfe4b032384276ca5c,3,la s_sierra,"Springs in the Desert LCC (2015 compilation: NHD, Arizona State Land Office, ADWR, SSI, Grand Canyon Wildlands Council, Sky Island Alliance)",US-9c7c4a2a
+5a5fdc2ae4b06e28e9bfc643,3,"smokies, w_nc, n_georgia","Geospatial dataset of depressions, sinking streams, and associated watersheds in karst areas of Tennessee and parts of surrounding states (L",TN-e65096bb
+609ad73bd34ea221ce36fe61,3,lexington_va,"Monroe County, WV karst data releases: lidar closed depressions and density raster (2021), cave density raster (2021), fluorescein/rhodamine",WV-a6ee3997
+63e51f8cd34efa0476addf95,3,central_vt ne_ct se_pa central_pa,"Distribution Models Predicting Groundwater Influenced Ecosystems in the Northeastern United States (GAM/GLM/MaxEnt/RF probability rasters, 2",US-acb56e17
+682fa1e5d4be027fab6e2d8b,3,or_cascades,"Statewide base-flow estimates for Oregon, water years 1980–2023",OR-998538d8
+6622c6f5d34ea70bd5ef9b35,3,lexington_va,"Regulation index for streamgages in Virginia and West Virginia, 2025 (data release)",US-1279ff30
+6961456bd4be02298529c5b0,3,"la, s_sierra, feather_yuba, shasta_lassen, or_cascades, jackson, ce...","Probabilities of stream permanence for the contiguous United States based on drainage area (ver. 1.1, June 2026): survival-regression look-u",US-69966e1a
+6a1b1fa0b66b015fa00dcb42,3,"or_cascades, jackson","PROSPER-rfops: yearly streamflow-permanence probability rasters, Pacific Northwest, 1989-2022",US-c28303ee
+61520513d34e0df5fb9ba045,3,"jackson, or_cascades","Reach-scale predicted August stream temperature and streamflow permanence, Pacific Northwest 2004-2015 (ver 2.0, 2023)",ID-eb304092
+680100ddd4be0263cab0fe7b,4,"central_pa, se_pa","Macroinvertebrate communities in PA and MD Piedmont mixed agricultural streams, 2023",PA-0cd0b66a
+652ed3b3d34edd15305a9a7f,4,"lexington_va, central_pa, se_pa",Attribution of benthic macroinvertebrate sampling data to NHDPlus V2 and NHDPlus HR catchments within the Chesapeake Bay watershed (1992-201,US-0a083f7f
+56a7f9dce4b0b28f1184dabd,4,all 15,"National Anthropogenic Barrier Dataset (NABD) 2012: NID 2009 dams linked to NHDPlusV1 (CONUS) and NHD (AK, HI), with removals and duplicates",US-f33f241f
+5ace95e3e4b0e2c2dd1a688f,4,all 15,"Dam removals: USGS Dam Removal Science Database v4.0 (2021, 207 studied removals) and American Rivers Dam Removal Database (figshare, all kn",US-c1db48ac
+6859e332d4be024dfd7cb75b,4,or_cascades,"Fish passage classification of the stream network in the Willamette River Basin, 1990-2020",OR-6c60a36e
+5fce600bd34e30b912396ad0,4,"kenai, shasta_lassen",USGS Inland Bathymetric and Topobathymetric Survey Inventory (v4 on ScienceBase; v3/v3Update-2024 and regional inventories as feature servic,US-60ebfbf4
