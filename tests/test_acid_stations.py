@@ -194,6 +194,11 @@ def test_score():
                           trout_found=[np.nan] * 4 + [2020], trout_absent=np.nan, trout_water=["Designated", "Designated", None, "Designated", None]))
     assert list(scoring.acid_factor(s)) == [.2, 1, .2, 1, 1]
     assert list(scoring.acid_factor(s.drop(columns="acid_by"))) == [1, 1, .2, 1, 1]     # a table of before: not known who read it
+    # trout found longer ago than trout_signs' ten years: spared at pH 4.75 (East Fork Glady Fork, found 2012), not under 4.5, nor
+    # where a later survey found none
+    o = pd.DataFrame(dict(acid_ph=[4.75, 4.2, 4.75], acid_by="probe", spp_found=None, brook_found=np.nan, trout_found=2012.0,
+                          trout_absent=[np.nan, np.nan, 2015], trout_water=None))
+    assert list(scoring.acid_factor(o)) == [1, .2, .2]
 
 
 if __name__ == "__main__":

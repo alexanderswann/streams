@@ -303,11 +303,16 @@
   // asks of the angler (the report's wording: watch for redds, clean pale gravel, and don't wade on them)
   const SPN = {brook: "brook", brown: "brown", rainbow: "rainbow", cutthroat: "cutthroat"};
   const inRun = (h, a, b) => a <= b ? h >= a && h <= b : h >= a || h <= b;
+  // how the reach knows the species, in the words after its name: a record here (a capital in "sp") none; "reported
+  // nearby" ("spn"); else "expected" (a designation, a brook trout patch: no fish on record here)
+  const spKnown = (p, k) => { const l = Object.entries(tab().spawn.spp).filter(x => x[1] === k).map(x => x[0]);
+    return l.some(c => String(p.sp || "").includes(c)) ? ""
+      : l.some(c => String(p.spn || "").split(",").some(t => t.split(":")[0] === c)) ? "reported nearby" : "expected"; };
   const spawnGroups = sw => {
     const g = [];
-    sw.forEach(([k, a, b, e]) => { const x = g.find(y => y.a === a && y.b === b && y.e === e);
-      if (x) x.k.push(k); else g.push({k: [k], a, b, e}); });
-    g.forEach(x => { x.name = x.k.map(k => SPN[k]).join(" and ") + " trout"; });
+    sw.forEach(([k, a, b, e, how]) => { const w = how || "", x = g.find(y => y.a === a && y.b === b && y.e === e && y.how === w);
+      if (x) x.k.push(k); else g.push({k: [k], a, b, e, how: w}); });
+    g.forEach(x => { x.name = x.k.map(k => SPN[k]).join(" and ") + " trout" + (x.how ? ` (${x.how})` : ""); });
     return g;
   };
   const spawnLine = sw => spawnGroups(sw).map(g => `${g.name} ${span(g.a, g.b)}`).join(" · ");
@@ -326,8 +331,11 @@
     return x ? `but ${x[2]} of ${x[1]} ${MONTH[x[0] - 1]} readings ${oxWhere(o)} were under 6 mg/L (lowest ${x[3].toFixed(1)})` : ""; })
     .filter(Boolean).join("; ");
   const spawnNow = (sw, h) => spawnGroups(sw).map(g => { const N = g.name[0].toUpperCase() + g.name.slice(1);
-    return inRun(h, g.a, g.b) ? `${N} spawning: watch for redds (clean, pale gravel), don't wade on them`
-      : g.e !== g.b && inRun(h, (g.b + 1) % 24, g.e) ? `${N} eggs in the gravel: step around redds` : ""; }).filter(Boolean);
+    // where no fish is on record here, the season and what to look for, not that they are spawning here
+    return inRun(h, g.a, g.b) ? (g.how ? `${N}: this is their spawning season, so watch for redds (clean, pale gravel) and don't wade on them`
+        : `${N} spawning: watch for redds (clean, pale gravel), don't wade on them`)
+      : g.e !== g.b && inRun(h, (g.b + 1) % 24, g.e) ? (g.how ? `${N}: any eggs are in the gravel now, so step around redds`
+        : `${N} eggs in the gravel: step around redds`) : ""; }).filter(Boolean);
 
   // ---- what to fish with (troutcal.py FLY_*: the hatch groups with the water they live in and the temperatures they
   // come off at, the flies, spin lures and baits; the user's "What to fish with", 2026-12-02). On reach p in
@@ -446,9 +454,13 @@
                   p.ss != null ? "dough bait for stocked trout" : ""].filter(Boolean).join(", ");
     return {hatch, flies, str, short, spin, bait, near: nb};
   }
+  // n: all the samples nearby() reads (S.km, water of about the reach's size), km: the nearest's distance. (Until 2026-12-29 the
+  // line said "found in 51 insect samples within 2 mi": two of the 51 were that near)
+  const miles = km => Math.max(1, Math.round(km / 1.609344));
+  const sampleWords = b => `✓ found in insect samples nearby (${b.n === 1 ? `one, ${miles(b.km)} mi away` : `${b.n} within ${miles(tab().fly.smp.km)} mi, the nearest ${miles(b.km)} mi away`})`;
   const flyLines = k => !k ? "" : `<div class="calfk">` +
     (k.hatch.length ? `<div><span class="calt">Hatching</span> ${esc(k.hatch.slice(0, 3).map(x => `${x.name} ${x.sz}${x.b === "s" ? " ✓" : ""}`).join(", "))}</div>` : "") +
-    (k.hatch.slice(0, 3).some(x => x.b === "s") ? `<div class="cdm">✓ found in ${k.near.n} insect sample${k.near.n > 1 ? "s" : ""} within ${Math.max(1, Math.round(k.near.km / 1.609344))} mi</div>` : "") +
+    (k.hatch.slice(0, 3).some(x => x.b === "s") ? `<div class="cdm">${sampleWords(k.near)}</div>` : "") +
     `<div><span class="calt">Flies</span> ${esc(k.flies.concat(k.str ? [k.str[0]] : []).join(", "))}</div>` +
     `<div><span class="calt">Spin</span> ${esc(k.spin)}</div>` +
     `<div><span class="calt">Bait, where allowed</span> ${esc(k.bait)}</div></div>`;
@@ -500,7 +512,8 @@
   window.calRow = function (p) {
     const cal = calendar(p);
     if (!cal) return "";
-    const key = ++seq, nowH = now(), sw = spawn(p, cal), T = tab();
+    const key = ++seq, nowH = now(), T = tab(),
+      sw = spawn(p, cal).map(x => [...x, spKnown(p, x[0])]);
     const ox = oxyNotes(p).map(i => { const s = T.oxylow[i];
       return {s, mi: 111.2 * Math.hypot(p.y - s[1], (p.x - s[0]) * Math.cos(rad(p.y))) / 1.609344}; });
     kept[key] = {cal, nowH, g: p.g, sw, ox, p};

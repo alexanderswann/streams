@@ -1,0 +1,412 @@
+stream,stretch,use,basin,hu8,rule,read
+Hurricane Creek,Mile 0.0 to Origin,TS,Western Valley Tennessee River,0604000[145],0400-40-04-.04,2026-12-29
+Beaverdam Creek,First bridge above mouth to origin.,TS,Western Valley Tennessee River,0604000[145],0400-40-04-.04,2026-12-29
+Leatherwood Creek,First bridge to origin,TS,Western Valley Tennessee River,0604000[145],0400-40-04-.04,2026-12-29
+E. Fork Leatherwood Cr,Mile 0.0 to second tributary,TS,Western Valley Tennessee River,0604000[145],0400-40-04-.04,2026-12-29
+N. Fork Leatherwood Cr,Mile 0.0 to second tributary,TS,Western Valley Tennessee River,0604000[145],0400-40-04-.04,2026-12-29
+Cane Creek,Hickman Co. line to Lewis Co. line,TS,Duck River,0604000[23],0400-40-04-.05,2026-12-29
+Hurricane Creek,Mile 0.0 to Origin,NRTS,Duck River,0604000[23],0400-40-04-.05,2026-12-29
+Sinking Creek,Mile 0.0 to Origin,TS,Duck River,0604000[23],0400-40-04-.05,2026-12-29
+Little Buffalo River,Mile 0.0 to Origin,TS,Duck River,0604000[23],0400-40-04-.05,2026-12-29
+Hurricane Creek,Mile 0.0 to Origin,TS,Duck River,0604000[23],0400-40-04-.05,2026-12-29
+Beaverdam Creek,Highway 100 to Sulfur Fork Cr,NRTS,Duck River,0604000[23],0400-40-04-.05,2026-12-29
+Sulfur Fork Creek,Mile 0.0 to Origin,NRTS,Duck River,0604000[23],0400-40-04-.05,2026-12-29
+Piney River,Mile 0.0 to Origin,NRTS,Duck River,0604000[23],0400-40-04-.05,2026-12-29
+Mill Creek,Mile 0.0 to Origin,TS,Duck River,0604000[23],0400-40-04-.05,2026-12-29
+Little Spring Creek,Mile 0.0 to Origin,TS,Duck River,0604000[23],0400-40-04-.05,2026-12-29
+Big Spring Creek,Mile 0.0 to Origin,NRTS,Duck River,0604000[23],0400-40-04-.05,2026-12-29
+Garner Creek,Mile 0.0 to Origin,TS,Duck River,0604000[23],0400-40-04-.05,2026-12-29
+Bear Creek,Mile 0.0 to Origin,NRTS,Duck River,0604000[23],0400-40-04-.05,2026-12-29
+Little Swan Creek,Mile 0.0 to Origin,TS,Duck River,0604000[23],0400-40-04-.05,2026-12-29
+Duck River,Mile 244.0 to 248.6 (Normandy Dam),TS,Duck River,0604000[23],0400-40-04-.05,2026-12-29
+Battle Creek,Mile 0.0 to 17.3 (Martin Spring),TS,Lower Tennessee River,0602|0603|0315,0400-40-04-.07,2026-12-29
+Swedens Creek,Mile 0.0 to Origin,TS,Lower Tennessee River,0602|0603|0315,0400-40-04-.07,2026-12-29
+Big Fiery Gizzard,Mile 4.5 to 5.5,TS,Lower Tennessee River,0602|0603|0315,0400-40-04-.07,2026-12-29
+Pocket Creek,Mile 0.0 to Origin,TS,Lower Tennessee River,0602|0603|0315,0400-40-04-.07,2026-12-29
+Sequatchie River,Mile 105.9 to 108.9,TS,Lower Tennessee River,0602|0603|0315,0400-40-04-.07,2026-12-29
+North Chickamauga Creek,Mile 13.2 to 15.0,TS,Lower Tennessee River,0602|0603|0315,0400-40-04-.07,2026-12-29
+Ocoee River,Mile 0.0 to Benton Station Bridge,TS,Lower Tennessee River,0602|0603|0315,0400-40-04-.07,2026-12-29
+Sylco Creek,Mile 0.0 to Origin,TS,Lower Tennessee River,0602|0603|0315,0400-40-04-.07,2026-12-29
+Dutch Creek,Mile 0.0 to Origin,TS,Lower Tennessee River,0602|0603|0315,0400-40-04-.07,2026-12-29
+Rock Creek,Mile 0.0 to Origin,TS,Lower Tennessee River,0602|0603|0315,0400-40-04-.07,2026-12-29
+Clear Creek,Mile 0.0 to Origin,TS,Lower Tennessee River,0602|0603|0315,0400-40-04-.07,2026-12-29
+Caney Creek (East Fork),Mile 0.0 to Origin,TS,Lower Tennessee River,0602|0603|0315,0400-40-04-.07,2026-12-29
+Big Creek,Mile 0.0 to Origin,NRTS,Lower Tennessee River,0602|0603|0315,0400-40-04-.07,2026-12-29
+Goforth Creek,Mile 0.0 to Origin,TS,Lower Tennessee River,0602|0603|0315,0400-40-04-.07,2026-12-29
+Ocoee River,Ocoee #3 Powerhouse to Rock Creek,TS,Lower Tennessee River,0602|0603|0315,0400-40-04-.07,2026-12-29
+Rock Creek,Mile 0.0 to Origin,TS,Lower Tennessee River,0602|0603|0315,0400-40-04-.07,2026-12-29
+Rough Creek,Mile 0.0 to Origin,NRTS,Lower Tennessee River,0602|0603|0315,0400-40-04-.07,2026-12-29
+West Fork Rough Creek,Mile 0.0 to Origin,NRTS,Lower Tennessee River,0602|0603|0315,0400-40-04-.07,2026-12-29
+Conasauga Creek,Mile 0.0 to Cog Hill Mill Dam,TS,Lower Tennessee River,0602|0603|0315,0400-40-04-.07,2026-12-29
+Conasauga Creek,Ruralville Mill to Origin,TS,Lower Tennessee River,0602|0603|0315,0400-40-04-.07,2026-12-29
+Gee Creek,Mile 0.0 to Origin,NRTS,Lower Tennessee River,0602|0603|0315,0400-40-04-.07,2026-12-29
+Yellow Creek,Mile 0.0 to Origin,TS,Lower Tennessee River,0602|0603|0315,0400-40-04-.07,2026-12-29
+Big Lost Creek,Mile 0.0 to Origin,TS,Lower Tennessee River,0602|0603|0315,0400-40-04-.07,2026-12-29
+Little Lost Creek,Mile 0.0 to Origin,TS,Lower Tennessee River,0602|0603|0315,0400-40-04-.07,2026-12-29
+Smith Creek,Mile 0.0 to Origin,TS,Lower Tennessee River,0602|0603|0315,0400-40-04-.07,2026-12-29
+Wolf Creek,Mile 0.0 to Origin,NRTS,Lower Tennessee River,0602|0603|0315,0400-40-04-.07,2026-12-29
+Turtletown Creek,Mile 0.0 to N. Carolina Line,TS,Lower Tennessee River,0602|0603|0315,0400-40-04-.07,2026-12-29
+Brushy Creek,Mile 0.0 to N. Carolina Line,TS,Lower Tennessee River,0602|0603|0315,0400-40-04-.07,2026-12-29
+Coker Creek,Joe Brown Highway to Origin,TS,Lower Tennessee River,0602|0603|0315,0400-40-04-.07,2026-12-29
+Hiwassee River,Mile 34.4 to 64.9 (North Carolina Line),TS,Lower Tennessee River,0602|0603|0315,0400-40-04-.07,2026-12-29
+Clear Creek,Mile 0.0 to 3.0,TS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Ballplay Creek,Upper 7 miles,TS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Cane Creek,Mile 0.0 to Origin,TS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Tellico River,Mile 28.0 to 41.0,TS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Wildcat Creek,Mile 0.0 to Origin,TS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Turkey Creek,Mile 0.0 to Origin,TS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Bald River,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Kirkland Creek,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Henderson Creek,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Barrett Branch,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Service Branch,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Brookshire Branch,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+North River,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Long Branch,Mile 0.0 to Origin,TS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Hemlock Branch,Mile 0.0 to Origin,TS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+McNabb Creek,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Laurel Branch,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Big Cove Branch,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Round Mountain Br,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Service Tree Br,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Sugar Cove Br,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Meadow Branch,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Roaring Br,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Indian Creek,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Panther Branch,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Tellico River,Mile 41.0 to 50.0 (TN - NC Line),NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Sycamore Creek,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Rough Ridge Creek,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Little Tennessee River,Mile 19.0 to 30.0,TS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Citico Creek,Mile 4.5 to 16.0,TS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Jakes Creek,Mile 0.0 to 3.0,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Slide Hollow,Mile 0.0 to 2.0,TS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Little Citico Creek,Mile 0.0 to 3.5,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Jake Best Creek,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Doublecamp Creek,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Mill Branch,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Flint Branch,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Crowder Branch,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Citico Creek,Mile 16.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+N. Fk Citico Creek,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Indian Valley Br,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+South Fork Citico Creek,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Ike Camp Branch,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Falls Branch,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Cochran Creek,Mile 0.0 to mile 2.0,TS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Abrams Creek,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Panther Creek,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Mill Creek,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Bell Cove Branch,Mile 0.0 to Origin,TS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Kingfisher Creek,Mile 0.0 to Origin,TS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Buckshank Branch,Mile 0.0 to Origin,TS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Rabbit Creek,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Hannah Branch,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Peckerwood Br,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Wilson Branch,Mile 0.0 to Origin,TS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Stony Branch,Mile 0.0 to Origin,TS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Arbutus Branch,Mile 0.0 to Origin,TS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Mill Creek,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Forge Creek,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Coalen Ground Br,Mile 0.0 to Origin,TS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Bower Creek,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Tipton Sugar Cove,Mile 0.0 to Origin,TS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Ekanneetlee Br,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Tater Branch,Mile 0.0 to Origin,TS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+McCaulley Branch,Mile 0.0 to Origin,TS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Rowans Branch,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Anthony Creek,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Shop Creek,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Tabcat Creek,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Parson Branch,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Bible Creek,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Slickrock Creek,Tennessee portion,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Little Slickrock Cr,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Little Tennessee River,Mile 30.0 to 49.7 (TM -N C Line),TS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Hesse Creek,Upper 5 miles,TS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Cane Creek,Upper 2.0 miles,TS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Beard Cane Cr,Upper 1.5 miles,TS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Little River,Mile 33.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+M. Pr. Little River,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+W. Prong Little R.,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Laurel Creek,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Meadow Br,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Spruce Flats Br,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Sams Creek,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Thunderhead Pr,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Shut-in Cr,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Lynn Camp Prong,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Marks Creek,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Meigs Creek,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Little Greenbriar Creek,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Mannis Branch,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Blanket Creek,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Shields Branch,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Jakes Creek,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Newt Prong,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Laurel Branch,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Fish Camp Prong,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Goshen Prong,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Silers Prong,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Rich Branch,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Rough Creek,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Meigs Post Prong,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Grouse Creek,Mile 0.0 to Origin,NRTS,Upper Tennessee River,0601020[1-4],0400-40-04-.08,2026-12-29
+Flat Fork Creek,Mile 0.0 to Origin,TS,Clinch River,0601020[5-8],0400-40-04-.09,2026-12-29
+Unnamed Tributary,At Flat Fork (Mile 2.3); Mile 0.0 to Origin,TS,Clinch River,0601020[5-8],0400-40-04-.09,2026-12-29
+Clinch River,Mile 66.2 to 79.8,TS,Clinch River,0601020[5-8],0400-40-04-.09,2026-12-29
+Coal Creek,At Clinch River (Mile 75.0); Mile 0.0 to Origin,TS,Clinch River,0601020[5-8],0400-40-04-.09,2026-12-29
+Clear Creek,Mile 0.0 to 2.0,TS,Clinch River,0601020[5-8],0400-40-04-.09,2026-12-29
+White Creek,Mile 0.0 to 2.0,TS,Clinch River,0601020[5-8],0400-40-04-.09,2026-12-29
+Ball Creek,Mile 0.0 to Origin,TS,Clinch River,0601020[5-8],0400-40-04-.09,2026-12-29
+North Fork Clinch River,At Clinch River (Mile 192.0); Mile 0.0 to 2.2,TS,Clinch River,0601020[5-8],0400-40-04-.09,2026-12-29
+W. Prong Little Pigeon R.,Mile 4.5 to 7.9,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+W. Prong Little Pigeon R.,Mile 7.9 to 8.8,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+W. Prong Little Pigeon R.,Mile 8.8 to 13.0,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+W. Prong Little Pigeon R.,Mile 13.0 to 14.0,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+W. Prong Little Pigeon R.,Mile 14.0 to 19.0,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Dudley Creek,Mile 0.0 to Origin,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Little Dudley Creek,Mile 0.0 to Origin,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Roaring Fork Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Baskins Creek,Mile 0.0 to Origin,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Norton Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Leconte Creek,Mile 0.0 to Origin,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+W. Prong Little Pigeon R.,Mile 19.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Twomile Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Fighting Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Sugarland Branch,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Big Branch,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Road Prong,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Cole Branch,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Alum Cave Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Walker Camp Pr,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Little Pigeon River,Mile 20.3 to Origin,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Dunn Creek,Mile 0.0 to 15.8,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Dunn Creek,Mile 15.8 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Webb Creek,Mile 0.0 to Great Smoky Mtns Pk Boundary (Mile 5.8),TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Soak Ash Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Timothy Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Redwine Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Noisy Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Texas Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Webb Creek,Great Smoky Mts boundary to origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Copeland Creek,Mile 0.0 to Origin,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Injun Creek,Mile 0.0 to Origin,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Rhododendron Creek,Mile 0.0 to Origin,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Porters Creek,Mile 0.0 to Origin,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+False Gap Prong,Mile 0.0 to Origin,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Kalanu Prong,Mile 0.0 to Origin,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Long Branch,Mile 0.0 to Origin,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Cannon Creek,Mile 0.0 to Origin,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Lowes Creek,Mile 0.0 to Origin,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Boulevard Prong,Mile 0.0 to Origin,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Shutts Prong,Mile 0.0 to Origin,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Middle Prong Little Pigeon,Mile 0.0 to Origin,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Ramsey Prong,Mile 0.0 to Origin,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Chapman Prong,Mile 0.0 to Origin,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Eagle Rocks Branch,Mile 0.0 to Origin,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Lost Prong,Mile 0.0 to Origin,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Buck Fork,Mile 0.0 to Origin,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Camp Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Jennings Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Dry Creek,Mile 1.3 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Davis Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Horse Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Squibb Branch,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+"Cassi Creek, East and West Fork",Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Painter Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Clarks Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Devil Fork Branch,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Long Arm Branch,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Chigger Branch,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Dry Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Ramsey Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Briar Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Straight Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Bumpus Cove Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Broad Shoal Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+California Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+North Indian Creek,Upstream of Erwin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Rock Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Duck Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Red Fork Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Clear Fork Branch,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+South Indian Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Mill Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Granny Lewis Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Lower Higgins Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Birchfield Camp Br,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Big Branch,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Spivey Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Coffee Ridge Cr,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Watts Branch,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Tumbling Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Rocky Fork Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Flint Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Devil Fork Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Sams Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Upper Higgins Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+E. Fk Higgins Cr,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Rice Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Jones Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Long Branch,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Matthew Creek,Mile 0.0 to Origin,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Sinking Creek,Mile 0.0 to 5.2,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Sinking Creek,Mile 5.2 to Origin,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Cosby Creek,Mile 0.0 to 4.3,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Cosby Creek,Mile 4.3 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+N. Fork Bogard Cr,Mile 0.0 to Origin,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Indian Camp Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Mill Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Big Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Gulf Fork Big Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Trail Fork Big Creek,Mile 0.0 to Origin,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Dry Fork Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Bailey Branch,Mile 0.0 to Origin,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Bear Branch,Mile 0.0 to Origin,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Laurel Fork Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Moss Camp Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Deep Gap Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+M. Prong Gulf Fork,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Laurel Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Brown Gap Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Tom Creek,Mile 0.0 to Origin,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Wolf Creek,Mile 0.0 to 2.0,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Wolf Creek,Mile 2.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Brush Creek,Mile 0.0 to 1.0,TS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Paint Creek,Mile 0.0 to Origin,NRTS,French Broad River,0601010[5-8],0400-40-04-.10,2026-12-29
+Buffalo Creek,Below Buffalo Springs,TS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Mossy Creek,Mile 3.9 to Origin,TS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Big Creek (Stanley Prong),Holston River (Mile 109.1); Mile 0.0 to Origin,TS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Alexander Creek,At Holston River (Mile 131.9); Mile 0.0 to 3.4,TS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Alexander Creek,Mile 3.4 to Origin,TS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+South Fork Holston River,Mile 5.7 to 19.6,TS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Kendrick Creek,Mile 0.0 to 1.0,TS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Watauga River,Mile 16.4 to 18.0,TS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Watauga River,Mile 18.0 to 25.8,TS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Buffalo Creek,At Watauga River (Mile 22.1); Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Toll Branch,Mile 0.0 to 0.1,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Toll Branch,Mile 0.1 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Watauga River,Mile 25.8 to 55.1 (N.C.-Tenn. Line),NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Stony Creek,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Little Stony Creek,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Pierce Branch,Mile 0.0 to Origin,TS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Bartree Branch,Mile 0.0 to Origin,TS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Mill Creek,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+North Fork Stony Creek,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Doe River,Mile 0.0 to 21.0,TS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Laurel Fork Creek,At Doe River (Mile 7.0); Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Little Laurel Fork,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Wagner Branch,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Simerly Creek,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Clarke Creek,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Tiger Creek,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Roaring Creek,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Georges Creek,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Buck Creek,At Doe River (Mile 20.9); Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Shell Creek,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Hampton Creek,Mile 0.0 to Origin,TS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+L. Prong Hampton Cree,k Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Sugar Hollow Creek,Mile 0.0 to Origin,TS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Hampton Creek,Mile 0.0 to Origin,TS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+L. Prong Hampton Creek,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Shell Creek,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Cove Creek,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Laurel Fork Creek,At Doe River (Mile 7.0); Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Little Laurel Fork,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Wagner Branch,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Buck Creek,At Doe River (Mile 20.9); Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Doe River,Mile 21.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Little Stony Creek,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Elk River,At Watauga (Mile 46.8); Mile 0.0 to 14.5 (Stateline),TS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Black Branch,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Row Branch,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Heaton Branch,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Little Laurel Branch,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Cobb Branch,Mile 0.0 to Origin,TS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Cress Branch,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Roan Creek,At Watauga River (Mile 45.5); Mile 0.0 to 16.7,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Doe Creek,At Roan Creek (Mile 10.9); Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Timothy Branch,Mile 0.0 to Origin,TS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Campbell's Creek,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Roan Creek,Mile 16.7 to 17.7,TS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Mill Creek,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Stout Branch,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Vaught Creek,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Furnace Creek,At Town Creek (Mile 3.0); Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Goose Creek,At Town Creek (Mile 3.0); Mile 1.5 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Roan Creek,Mile 17.7 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Corn Creek,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Forge Creek,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Brush Fork Creek,Mile 0.0 to Origin,TS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Big Dry Run Creek,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Buffalo Creek,Mile 0.0 to Origin,TS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Gap Creek,Mile 0.0 to Origin,TS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+South Fork Holston River,Mile 35.5 to South Holston Dam,TS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Big Creek,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Kendrick Creek,Mile 0.0 to Origin,TS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Fishdam Creek,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Sulphur Springs Branch,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Sharps Creek,Mile 0.0 to Origin,TS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Little Jacobs Creek,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Jacobs Creek,At S. F. Holston (Mile 59.8); Mile 0.0 to 3.4,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Jacobs Creek,Mile 3.4 to 3.6,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Jacobs Creek,Mile 3.6 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Harpers Creek,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Rockhouse Run Creek,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Laurel Creek,Stateline to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Beaverdam Creek,Stateline to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+London Bridge Br,Stateline to Origin,TS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Reservoir Branch,Mile 0.0 to Origin,TS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Stillhouse Branch,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Chalk Branch,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Chestnut Branch,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Haunted Hollow Br.,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Fagall Branch,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Birch Branch,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Parks Branch,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+David Blevin Branch,Mile 0.0 to Origin,TS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Johnson Branch,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Jim Wright Branch,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Ledford Branch,Mile 0.0 to Origin,TS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+W. Fk Beaverdam,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+M. Fk Beaverdam,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+E. Fk Beaverdam,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Lyons Branch,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Gentry Creek,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Dry Branch,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Grindstone Branch,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Flatwood Branch,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Corum Branch,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+West Fork Laurel Creek,Mile 0.0 to Origin,NRTS,Holston River,0601010[1-4],0400-40-04-.11,2026-12-29
+Saline Creek,Hwy 120 to Fort Campbell boundary,TS,Lower Cumberland River,051302|0511,0400-40-04-.12,2026-12-29
+Long Creek,Highway 49 to Origin,TS,Lower Cumberland River,051302|0511,0400-40-04-.12,2026-12-29
+Yellow Creek,Mile 3.4 to Ruskin Cave,TS,Lower Cumberland River,051302|0511,0400-40-04-.12,2026-12-29
+Caney Fork River,Mile 0.0 to 25.4,TS,Upper Cumberland River,051301,0400-40-04-.13,2026-12-29
+Smith Fork Creek,Mile 0.0 to Mile 3.0,TS,Upper Cumberland River,051301,0400-40-04-.13,2026-12-29
+Dry Creek,Mile 0.0 to Origin,TS,Upper Cumberland River,051301,0400-40-04-.13,2026-12-29
+Jones Fork,Mile 0.0 to Origin,TS,Upper Cumberland River,051301,0400-40-04-.13,2026-12-29
+Pine Creek,Mile 2.4 to Origin,TS,Upper Cumberland River,051301,0400-40-04-.13,2026-12-29
+Turner Branch,Mile 0.0 to 0.5,TS,Upper Cumberland River,051301,0400-40-04-.13,2026-12-29
+Sink Creek,Mile 4.6 to Origin,TS,Upper Cumberland River,051301,0400-40-04-.13,2026-12-29
+Mountain Creek,Mile 0.0 to 6.0,TS,Upper Cumberland River,051301,0400-40-04-.13,2026-12-29
+Charles Creek,Mile 0.0 to 9.0,TS,Upper Cumberland River,051301,0400-40-04-.13,2026-12-29
+Barren Fork River,Mile 4.5 to Origin,TS,Upper Cumberland River,051301,0400-40-04-.13,2026-12-29
+Hickory Creek,Mile 19.0 to 24.0,TS,Upper Cumberland River,051301,0400-40-04-.13,2026-12-29
+Hills Creek,Mile 0.0 to Origin,TS,Upper Cumberland River,051301,0400-40-04-.13,2026-12-29
+Collins River,Mile 43.0 to 49.0,TS,Upper Cumberland River,051301,0400-40-04-.13,2026-12-29
+Rocky River,Mile 9.0 to 13.0,TS,Upper Cumberland River,051301,0400-40-04-.13,2026-12-29
+Calfkiller River,Mile 30.8 to Origin,TS,Upper Cumberland River,051301,0400-40-04-.13,2026-12-29
+Cane Creek,Mile 1.0 to 8.0,TS,Upper Cumberland River,051301,0400-40-04-.13,2026-12-29
+Goose Creek,Mile 0.0 to 12.0,TS,Upper Cumberland River,051301,0400-40-04-.13,2026-12-29
+Flynns Creek,Mile 0.0 to 5.0,TS,Upper Cumberland River,051301,0400-40-04-.13,2026-12-29
+Obey River,Mile 0.0 to 7.3,TS,Upper Cumberland River,051301,0400-40-04-.13,2026-12-29
+Neely Creek,Mile 0.0 to Origin (3.3 miles),TS,Upper Cumberland River,051301,0400-40-04-.13,2026-12-29
+Wolf River,Ky State Line to Origin,TS,Upper Cumberland River,051301,0400-40-04-.13,2026-12-29
+No Business Creek,Upper 4.0 miles,TS,Upper Cumberland River,051301,0400-40-04-.13,2026-12-29
+Parch Corn Creek,Upper 1.5 miles,TS,Upper Cumberland River,051301,0400-40-04-.13,2026-12-29
+Station Camp Creek,Upper 4.8 miles,TS,Upper Cumberland River,051301,0400-40-04-.13,2026-12-29
+Laurel Fork Creek,Upper 4.9 miles,TS,Upper Cumberland River,051301,0400-40-04-.13,2026-12-29
+North White Oak Creek,Upper 3.9 miles,TS,Upper Cumberland River,051301,0400-40-04-.13,2026-12-29
+Williams Creek,Upper 7.6 miles,TS,Upper Cumberland River,051301,0400-40-04-.13,2026-12-29
+Salt Lick Creek,Mile 6.8 to mile 9.9,TS,Barren River,05110002,0400-40-04-.14,2026-12-29

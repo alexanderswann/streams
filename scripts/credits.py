@@ -979,7 +979,8 @@ SOURCES = [
       "src:va_trout", "No licence stated (checked 2026-12-10).", None, "Virginia Department of Environmental Quality", hosts=('apps.deq.virginia.gov',)),
     S("ncdeq_tr", "trout", "North Carolina trout waters classification", "North Carolina Department of Environmental Quality",
       "https://www.deq.nc.gov/",
-      "The Trout Waters (Tr) supplemental classification of streams.",
+      "The Trout Waters (Tr) supplemental classification of streams, and the schedule of every classified stream (which side creeks "
+      "have a class of their own).",
       "Designated trout water.",
       "src:nc_trout", "No licence stated (checked 2026-12-10).", None, "North Carolina Department of Environmental Quality", hosts=('services2.arcgis.com/kcu40sdxscgcuuwo',)),
     S("ordeq_fishuse", "trout", "Oregon fish use designations", "Oregon Department of Environmental Quality",
@@ -1421,6 +1422,12 @@ SOURCES = [
       "old ones show with their year.", "all",
       "Public agency documents and data, and figures from the licence filings of water and power companies, public in FERC's eLibrary; California's open data portal: CC BY 4.0.", CC_BY,
       "Credited in each popup by the surveyor and the year", hosts=()),
+    S("tn_trout_uses", "trout", "Tennessee's trout streams by its water quality rule", "Tennessee Department of Environment and Conservation",
+      "https://www.law.cornell.edu/regulations/tennessee/Tenn-Comp-R-Regs-0400-40-04-.10",
+      "The naturally reproducing trout streams (NRTS) and trout streams (TS) of the use classifications for surface waters, Tenn. Comp. "
+      "R. & Regs. 0400-40-04, read at Cornell's Legal Information Institute and drawn on NHD's creeks of their names.",
+      "Naturally reproducing trout streams as designated trout water; the other trout streams as a water class (no score).",
+      ["src:tn_trout"], "A state's published rule.", None, "Tennessee Department of Environment and Conservation", hosts=("law.cornell.edu",)),
     S("stream_ratings", "trout", "West Virginia's rating of its trout streams, 1975-80", "West Virginia Division of Natural Resources",
       "https://wvdnr.gov/wp-content/uploads/2022/04/Pub_TroutManagePlan_Appendix4_DNR.pdf",
       "Each of 163 streams rated for its water, fish and habitat, class I (native or wild trout) to IV (no trout for much "
@@ -1626,8 +1633,15 @@ SOURCES = [
       hosts=("mdgeodata.md.gov",)),
     S("pa_breached_dams", "trout", "Historic and breached dams of Pennsylvania", "Pennsylvania Department of Environmental Protection",
       "https://www.pa.gov/agencies/dep", "Dams no longer operating, taken from old quadrangle maps with the dam safety inventory's attributes.",
-      "The Fish barriers layer (breached ones shown as removed).", "st:PA", NONE_STATED, None,
+      "The Fish barriers layer (breached ones, and those the state no longer finds, block nothing).", "st:PA", NONE_STATED, None,
       "Pennsylvania Department of Environmental Protection", hosts=("gis.dep.pa.gov",)),
+    S("dam_registers", "trout", "State dam registers", "Virginia DCR, Connecticut DEEP, North Carolina DEQ, Georgia EPD, South Carolina DES, "
+      "West Virginia DEP, Massachusetts Office of Dam Safety, Oregon WRD, California DWR, Idaho DWR and Pennsylvania DCNR",
+      "https://www.dcr.virginia.gov/dam-safety-and-floodplains/",
+      "The states' lists of dams with their names, heights and, in some, which are breached, removed or no dam at all.",
+      "Dams on the Fish barriers layer and in the stream popups' \"Fish barrier downstream\" line (no owners' names).",
+      "st:VA,CT,NC,GA,SC,WV,MA,OR,CA,ID,PA", NONE_STATED, None, "The state dam safety programs named above",
+      hosts=("dsfmportal.dcr.virginia.gov",)),
     S("wdfw_fpb", "trout", "Washington Fish Passage Barrier inventory", "Washington Department of Fish and Wildlife",
       "https://wdfw.wa.gov/species-habitats/habitat-recovery/fish-passage",
       "Road crossings, dams and other instream structures and natural barriers, with their fish passage status, from "
@@ -1893,7 +1907,7 @@ SOURCES = [
     S("nbi", "closures", "National Bridge Inventory", "Federal Highway Administration (via the Bureau of Transportation "
       "Statistics' NTAD)", "https://www.fhwa.dot.gov/bridge/nbi.cfm", "Every public road bridge with its condition and "
       "whether it is open, posted or closed (yearly).", "Bridges closed to all traffic over a creek or river, as road "
-      "closures in the approach times.", "all", "Public domain (a U.S. Government work); no restriction stated.", None,
+      "closures in the approach times; on the Fish barriers layer, which crossings are bridges and which culverts.", "all", "Public domain (a U.S. Government work); no restriction stated.", None,
       "FHWA National Bridge Inventory (BTS NTAD)", hosts=("services.arcgis.com/xOi1kZaI0eWDREZv",)),
     S("r06_orders", "closures", "Forest Service closure orders (Regions 4 and 6)", "USDA Forest Service",
       "https://www.fs.usda.gov/r06/alerts", "The forests' fire and other closure orders drawn as areas, with their "

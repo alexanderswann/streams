@@ -4232,7 +4232,6 @@ NJ-6781c80e,se_pa 9,,,the agencies' store of 2026-12-10,2026-12-10,yes
 NJ-9b1a769c,se_pa 186,,,store.py,2026-12-16,yes
 NJ-dd879bc4,se_pa 252,,,store.py,2026-12-16,yes
 NJ-98c6ddc8,,se_pa,,store.py,2026-12-16,yes
-NY-1235a523,central_vt 219 (box),,,surveyfiles.py,2026-12-17,yes
 NY-63714dae,central_vt 4 (box),,,inventory_ask.py,,
 OR-35c6325c,or_cascades 52,,,11g_stored.py,2026-12-23,yes
 OR-558fdfb5,"or_cascades 27,329",,,11g_stored.py,2026-12-23,yes

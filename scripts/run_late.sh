@@ -35,8 +35,17 @@ skipped() {   # skipped <area> <range or ""> <step>: true, with a line in the lo
   echo "== $1/${2:-all} $3 skipped (FROM=$FROM)" >> $LOG
 }
 
+# UNTIL=<step> (2026-12-29): the build ends before that step, one of this driver's; `run_area.sh <map> <step>` goes on from there
+# later. For a map whose last steps wait for a choice, as the water's summers (watertemp): the hours before them are the same
+# either way. Run it with CHECKS=0: the map drawn is still the one of before
+if [[ -n ${UNTIL:-} ]] && ! grep -qE "^ *run .a \"\" $UNTIL( |$)" ./run_late.sh; then
+  echo "run_late.sh: UNTIL=$UNTIL is none of its steps"; exit 2
+fi
+
 run() {   # run <area> <range or ""> <script> [args]
   local try=1 n0 rc
+  [[ -n ${UNTIL:-} && $3 == $UNTIL ]] && ended=1
+  [[ -n $ended ]] && { echo "== $1/${2:-all} $3 skipped (UNTIL=$UNTIL)" >> $LOG; return 0; }
   skipped $1 "$2" $3 && return 0
   fresh_settings $1 $3
   while true; do
@@ -105,7 +114,7 @@ steps() {
 
 failed=0
 for a in "$@"; do
-  LOG=../data/late_$a.log; reached=""
+  LOG=../data/late_$a.log; reached=""; ended=""
   echo "== START $a $(date '+%m-%d %H:%M:%S')" >> $LOG
   if steps $a; then echo "== DONE $a $(date '+%m-%d %H:%M:%S')" >> $LOG; else failed=1; fi
 done

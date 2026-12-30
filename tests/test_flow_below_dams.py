@@ -12,13 +12,14 @@ from shapely.geometry import LineString, Point, box
 HERE = os.path.dirname(os.path.realpath(__file__))
 S = f"{HERE}/../scripts"
 sys.path.insert(0, S)
+import measuredwords
 
 # ---- the card's words, as 06_map.py makes them (its functions alone: the step itself builds a map)
 src = open(f"{S}/06_map.py").read()
 WANT = {"cfs", "gauge_label", "water_word", "peers", "peers_of", "trout_why", "flow_who", "nhd_tag", "summer_flow", "model_flow", "low_line",
         "gauge_words", "dam_words", "card_flow"}
 page = {"pd": pd, "re": re, "THIS_YEAR": 2026, "FLOW_DRIES": True, "LBL": {"flow": "TNC Natural Flows model"},
-        "statehydro": types.SimpleNamespace(label=lambda b: b)}
+        "statehydro": types.SimpleNamespace(label=lambda b: b), "measuredwords": measuredwords}
 for n in ast.parse(src).body:
     if (isinstance(n, ast.FunctionDef) and n.name in WANT) or (isinstance(n, ast.Assign) and
                                                               getattr(n.targets[0], "id", "") == "_GAUGE_WORDS"):
@@ -123,7 +124,7 @@ if os.path.exists(JSC):
     os.unlink(fh.name)
     rows_ = out.stdout.replace("\u00a0", " ").strip().split("\n")
     assert out.returncode == 0 and len(rows_) == 4, out
-    for has_, r_ in zip((">2,320 cfs mean (gauge), about 2.4 ft/s · ", ">flow set by a dam upstream · slope", ">no flow estimate · slope",
+    for has_, r_ in zip((">2,320 cfs mean (measured), about 2.4 ft/s · ", ">flow set by a dam upstream · slope", ">no flow estimate · slope",
                          ">about 2,320 cfs mean, "), rows_):
         assert has_ in r_, (has_, r_)
 print("flow below dams: ok")
