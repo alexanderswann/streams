@@ -339,7 +339,7 @@ function initDrainageMap(map, ctrl) {
     graded:         ["Graded dirt: car OK when dry", "#f3d9a4", "#8a6d3b", null, 10, true],
     high_clearance: ["Rough dirt: high clearance advised", "#ffc078", "#b35900", null, 10, true],
     "4wd":          ["Very rough: 4WD only", "#ffa8a8", "#a51d2d", [3, 2], 10, true],
-    bike:           ["Closed to cars, open to bikes", "#b2f2bb", "#2b8a3e", [3, 2], 10, true],
+    bike:           ["Closed to cars, bikes usually allowed", "#b2f2bb", "#2b8a3e", [3, 2], 10, true],
     dirt:           ["Dirt road, condition unknown", "#e9ecef", "#7a828c", [1.5, 2], 11, true],
     closed:         ["Closed to the public", "#ffc9c9", "#c92a2a", [2, 2], 10, true],
   };
