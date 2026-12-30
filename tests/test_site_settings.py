@@ -26,4 +26,19 @@ with tempfile.TemporaryDirectory() as d:
 sh = open(f"{HERE}/../tools/test_site/deploy.sh").read()
 assert sh.index("settings.py check") < sh.index("push -q -f origin gh-pages") and sh.count("WATER_SUMMERS=$ws") == 2
 assert "$act == run:06_map ]]" in sh and "SETTINGS_OK" in sh
+# a note on a map's page: in its bar and on the index, on that map only
+import re, subprocess
+with tempfile.TemporaryDirectory() as d:
+    tool = f"{d}/t"
+    os.makedirs(tool)
+    open(f"{tool}/inject.py", "w").write(open(f"{HERE}/../tools/test_site/inject.py").read())
+    open(f"{tool}/notes.txt", "w").write("# x\nlexington_va water temperatures are being corrected\n")
+    for m in ("central_vt", "lexington_va"):
+        os.makedirs(f"{d}/docs/{m}")
+        open(f"{d}/docs/{m}/stream_map.html", "w").write("<html><head><title>t</title></head><body></body></html>")
+    json.dump(dict(maps=["central_vt", "lexington_va"], patches=[], rebuilt={}, deployed="now", main="a", baseline="b"), open(f"{d}/s.json", "w"))
+    subprocess.run([sys.executable, f"{tool}/inject.py", f"{d}/docs", "https://x.y/", f"{d}/s.json"], check=True, capture_output=True)
+    bar = {m: re.search(r'createTextNode\("(.*?)"\)', open(f"{d}/docs/{m}/stream_map.html").read())[1] for m in ("central_vt", "lexington_va")}
+    assert bar["central_vt"].startswith("TEST VERSION") and "water temperatures are being corrected" in bar["lexington_va"], bar
+    assert open(f"{d}/docs/index.html").read().count("being corrected") == 1
 print("ok")

@@ -6,6 +6,7 @@ strip() takes it out again exactly (tools/sandbox/port.py).
 - Every HTML page: noindex, "TEST · " in its title, a "TEST VERSION" bar with a link to the same page on the live site,
   and, first in its <head>, the storage shim below. The bar takes its own room at the top: the pages' top bars (placed
   at var(--top)) move down by its height, so it covers none of the page (2026-12-02).
+  A map with a line in notes.txt has it in that bar and on the index: what a visitor must know of its page today.
 - sw.js: the same shim at its top. The test site shares the live site's origin (alexanderswann.github.io), so without
   it the two would share localStorage (the last map, saved maps, My Waters, gauge readings), the offline caches
   ("streams-files-v1" ...) and BroadcastChannels. The shim prefixes every key, cache and channel name with
@@ -81,6 +82,20 @@ BAR = """<!--site-mark-bar--><script>(function () {   // the test site's bar (to
 HEAD = ('<!--site-mark-head--><meta name="robots" content="noindex, nofollow">\n<script>' + SHIM + "</script><!--/site-mark-head-->\n")
 
 
+def notes(path=os.path.join(os.path.dirname(os.path.realpath(__file__)), "notes.txt")):
+    """{map: a few words} (notes.txt, "<map> <words>" a line): short enough for one line on a phone (NOTE_MAX)."""
+    out = {}
+    for line in open(path, encoding="utf-8") if os.path.exists(path) and K["label"] == "TEST VERSION" else []:
+        m, _, words = line.split("#")[0].strip().partition(" ")
+        if words:
+            assert len(words) <= NOTE_MAX and not re.search(r'["\\\\<>]', words), f"notes.txt: {words!r}: {NOTE_MAX} plain characters at most"
+            out[m] = words.strip()
+    return out
+
+
+NOTE_MAX = 44
+
+
 def strip(t):
     """A page as it was before page() marked it (its title too)."""
     t = re.sub(r"\n<!--site-mark-head-->.*?<!--/site-mark-head-->\n", "", t, count=1, flags=re.S)
@@ -92,7 +107,8 @@ def page(path):
     t = open(path, encoding="utf-8").read()
     if "test-site-bar" in t:
         return False
-    bar_ = BAR % (K["color"], live, P.replace("/", "\\/"), K["label"], BAR_H)
+    note = notes().get(os.path.relpath(path, docs).split(os.sep)[0])
+    bar_ = BAR % (K["color"], live, P.replace("/", "\\/"), f"TEST \\u00b7 {note}" if note else K["label"], BAR_H)
     m = re.search(r"<head[^>]*>", t, re.I)
     t = (t[:m.end()] + "\n" + HEAD + t[m.end():]) if m else HEAD + t
     t = re.sub(r"<title>(.*?)</title>", lambda x: f"<title>{K['title']}{x.group(1)}</title>", t, count=1, flags=re.S | re.I)
@@ -106,7 +122,8 @@ def index():
     maps = state["maps"] + state.get("extra", [])      # (extra: a build with a page of its own, deploy.sh)
     rows = "".join(f'<li><b>{html.escape(m)}</b>: <a href="{m}/stream_map.html">2D map</a> · '
                    f'<a href="{m}/stream_map_3d.html">3D map</a> · <a href="{m}/profiles.html">creek profiles</a> '
-                   f'<span class="m">({html.escape(state["rebuilt"].get(m, ""))})</span></li>' for m in maps)
+                   f'<span class="m">({html.escape(state["rebuilt"].get(m, ""))})</span>'
+                   + (f'<br><b>Note:</b> {html.escape(notes()[m])}' if m in notes() else "") + '</li>' for m in maps)
     pats = "".join(f"<li><code>{html.escape(p['name'])}</code> <span class='m'>md5 {p['md5'][:12]}</span></li>"
                    for p in state["patches"]) or "<li>none: plain main</li>"
     t = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">

@@ -1,0 +1,3 @@
+# What a visitor of a test page must know today, in its top bar (inject.py): "<map> <words>", 44 characters at most, one line a map.
+# Take the line out with the deploy that settles it.
+lexington_va water temperatures are being corrected
