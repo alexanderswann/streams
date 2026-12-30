@@ -562,7 +562,7 @@ def no_mark(s, warm_f, by_hand, tw, brook):
             out.iat[i] = "an estimate from this map's thermometers alone is lower"
         elif by_hand[i]:
             out.iat[i] = "it rests on readings by hand too few or too old for one"
-        elif f(s.water_aug.iat[i]) < WARM_GATE_F or watertemp.ON and watertemp.todays() == watertemp.todays(mark=True):
+        elif f(s.water_aug.iat[i]) < WARM_GATE_F or watertemp.todays() == watertemp.todays(mark=True):
             out.iat[i] = f"it is just under {WARM_GATE_F} °F"
         else:
             m = np.round(f(s.water_mark.iat[i]))
@@ -1059,9 +1059,6 @@ def score(s, left_out=None):
     if watertemp.ON:                         # the water the warm-water mark reads, for the summers it stands for
         mark_wt, by_hand = mark_water(s, inputs, own, near)
         mark_wt = pd.Series(mark_wt, index=s.index)
-    elif own is not None:                    # (a logger marks its stretch where its own summers and a normal one there reach it)
-        guess = np.asarray(watertemp.estimate(*inputs), float)
-        mark_wt, by_hand = wt.where(own.c.isna(), np.fmin(wt, guess + watertemp.own_pull(own, guess, mark=True))), np.zeros(len(s), int)
     warm_f, none_f = warm_factor(s, mark_wt, tw), none_factor(s, big)
     none_f, barrier = one_lowering(none_f, barrier_factor(s))
     s = s.copy()
@@ -1079,8 +1076,9 @@ def score(s, left_out=None):
         w = watertemp.regional(*inputs)
         s["water_width"] = w.width.where(w.share > 0).round(2).to_numpy()       # (none of it in the figure: the map's own fit speaks)
     if own is not None:
-        s["water_mark"] = mark_wt.round(2)
-        s["mark_why"] = no_mark(s, warm_f, by_hand, tw, brook).where(watertemp.ON | own.c.notna())
+        if watertemp.ON:
+            s["water_mark"] = mark_wt.round(2)
+            s["mark_why"] = no_mark(s, warm_f, by_hand, tw, brook)
         for c_ in own:
             s["meas_" + c_] = own[c_]
     s["water_outlet"] = top.round(1).where(outlet)

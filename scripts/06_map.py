@@ -1729,7 +1729,7 @@ print(f"stream popups' profile links: {int(_nm.sum()) - no_prof.notna().sum():,}
 un_prof = pd.Series(_pu, index=s_show.index, dtype=object)
 print(f"unnamed creeks' profiles: {len(PROFILES.unnamed):,}; reaches no source names linking one: {un_prof.notna().sum():,} "
       f"of {int((~_nm).sum()):,}")
-wt_how_all = [measuredwords.temperature_words(r, wt_guess(r), degf, mi, WT_FOR) for r in s_show.itertuples()]
+wt_how_all = [measuredwords.temperature_words(r, wt_guess(r), degf, mi, WT_FOR or "an average summer of 1991–2020") for r in s_show.itertuples()]
 props = pd.DataFrame({
     "n": [f"{n_} (side channel)" if (sd_ or lk_) and isinstance(n_, str) else n_ if isinstance(n_, str) else None
           for n_, sd_, lk_ in zip(s_show["name"].values, _side, _lk)],

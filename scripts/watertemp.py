@@ -133,11 +133,11 @@ Left out of a fit: sites with a median above GEOTHERMAL_C (hot-spring creeks: Wa
 midsummer on lowland rivers).
 
 With config.WATER_MEASURED "on" (2026-12-30) and SUMMERS off, the estimate stays as published and one thing is added: the
-stretch a logger stands on shows what the logger measured, its July-August mean over the summers it stood there (LOGGERS,
-written by this step after the fit: loggers(), in a process of its own with SUMMERS on, which reads more sources and puts each
-on its own creek). Readings by hand stay what they were, sites the fit reads. Nothing passes to a neighbour: a logger the
-fit has not read (tempsites.added) changes its own stretch alone. The 74 F mark goes on such a stretch only where both the
-summers measured and a normal summer there come to 74 F.
+stretch a logger stands on shows what the logger measured, put on a normal summer by the air of the summers it stood there
+(LOGGERS, written by this step after the fit: loggers(), in a process of its own with SUMMERS on, which reads more sources and
+puts each on its own creek), most of the way: a record of one summer, or an old one, says less (_logger_weight). Readings by
+hand stay what they were, sites the fit reads. Nothing passes to a neighbour: a logger the fit has not read (tempsites.added)
+changes its own stretch alone. The 74 F mark reads the same figure.
 
   ../.venv/bin/python watertemp.py        fit this AREA, print the check, write <area>/_shared/water_temp_fit.json
   ../.venv/bin/python watertemp.py loggers   (SUMMERS on) the table of what loggers measured alone: LOGGERS
@@ -1574,6 +1574,7 @@ def loggers(write=True):
     if not ON:
         raise SystemExit("watertemp.loggers: run it with WATER_SUMMERS on")
     d = _sites_on(True)
+    d = d.drop(columns=[k for k in GROUND if k in d])          # (the plain fit is enough to tell a bad record)
     rec, used, left = _fit_sites(d)
     own = _own_sites(d[~d.in_lake], used, rec, left.index)
     own = own[own.logger.astype(bool)]
@@ -1622,9 +1623,9 @@ def measured_on(s, km2):
     """The thermometer standing on each reach of s (a GeoDataFrame; km2: the reaches' drainage), one row a reach: c (C, for
     the summers the map means) and MEASURED's other columns; NaN where none stands. A site stands on the
     reach nearest to it within OWN_M whose drainage fits its own; of two on one reach, the better known, a newer one first.
-    With SUMMERS off, LOGGERS': c as it was measured, and `normal`, the same in a normal summer (for the 74 F mark)."""
+    With SUMMERS off, LOGGERS': c in a normal summer, and `read`, as it was measured, for the card's words."""
     import shapely
-    cols = ["c", "rel", "use", "n", "summers", "y0", "y1", "by", "logger", "mark", "logger_km", "logger_by", "logger_miss", "logger_rel"] + ([] if ON else ["normal"])
+    cols = ["c", "rel", "use", "n", "summers", "y0", "y1", "by", "logger", "mark", "logger_km", "logger_by", "logger_miss", "logger_rel"] + ([] if ON else ["read"])
     out = pd.DataFrame(index=range(len(s)), columns=cols, dtype=object)
     rec, table = fit_record() or {}, MEASURED if ON else LOGGERS
     if not os.path.exists(table) or (ON and "summers" not in rec) or "geometry" not in s or not len(s):
@@ -1658,8 +1659,8 @@ def measured_on(s, km2):
                 best = (round(off, 1), far), j
         if best and best[1] not in seen:
             seen.add(best[1])
-            out.loc[best[1]] = [r.c + recent_shift(rec, measured=True) if ON else r["read"], r.rel, bool(r.use) and use_all, r.n, r.summers, r.y0, r.y1, r.by, bool(r.logger),
-                                 bool(r["mark"]), *((r.logger_km, r.logger_by, r.logger_miss, r.logger_rel) if use_all else (np.nan,) * 4), *([] if ON else [r.c])]
+            out.loc[best[1]] = [r.c + recent_shift(rec, measured=True), r.rel, bool(r.use) and use_all, r.n, r.summers, r.y0, r.y1, r.by, bool(r.logger),
+                                 bool(r["mark"]), *((r.logger_km, r.logger_by, r.logger_miss, r.logger_rel) if use_all else (np.nan,) * 4), *([] if ON else [r["read"]])]
     return out.set_axis(s.index)
 
 
@@ -1668,8 +1669,6 @@ def own_pull(own, guess, mark=False):
     others: on its own stretch up to what it measured, as well as that is known; on a stretch read by hand near a logger,
     what the fit misses at the logger. `mark`: for the water the 74 F mark reads (guess: estimate(mark=True))."""
     num_ = lambda k: pd.to_numeric(own[k]).to_numpy(float)
-    if not ON:                         # (loggers alone: what they measured, for the mark what that is in a normal summer)
-        return num_("rel") * (num_("normal" if mark else "c") - guess)
     to = recent_shift(measured=True, mark=mark)
     here = num_("rel") * (num_("c") - recent_shift(measured=True) + to - guess)
     there = num_("logger_rel") * (num_("logger_miss") + to - recent_shift(mark=mark)) * (1 - regional_share())

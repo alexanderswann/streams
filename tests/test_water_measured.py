@@ -1,8 +1,9 @@
 """With WATER_SUMMERS off, the stretch a logger stands on shows what the logger measured, and nothing else changes. Made-up map, no network:
   - without a table (watertemp.LOGGERS), or with WATER_MEASURED off, every column of the score is as before
-  - with one: its own stretch reads the July-August mean of its summers; not the neighbour up or down the creek, not the small
+  - with one: its own stretch reads what its summers come to in a normal one; not the neighbour up or down the creek, not the small
     creek beside it, not a stretch of another drainage, nor of another name
-  - the 74 F mark: taken off where the logger reads less; put on only where its summers and a normal one there both reach it
+  - the 74 F mark goes by the same figure: taken off where the logger reads less, put on where it reads more
+  - the card says that it is measured, what was read, in which years, by whom, and whether it was one summer only or long ago
   - loggers(): readings by hand, a record whose owner gives no licence and one its own name contradicts are not in the table
 AREA is ne_ct; reads the area's config only."""
 import json, os, subprocess, sys, tempfile
@@ -59,16 +60,24 @@ def table(*rows):
 
 same = lambda a, k: pd.testing.assert_frame_equal(a.loc[k, before.columns.drop("geometry")], before.loc[k].drop(columns="geometry"))
 got = table(("Mill Brook logger", "Mill Brook", 450, 25, 20.0, 57.0, 56.0))
-assert abs(f(got.water_aug["a"]) - 57) < .1 and got.fish_score["a"] > before.fish_score["a"] and got.meas_n["a"] == 124 and got.meas_by["a"] == "USGS"
+assert abs(f(got.water_aug["a"]) - 56) < .1 and got.fish_score["a"] > before.fish_score["a"] and got.meas_n["a"] == 124 and got.meas_by["a"] == "USGS"
 same(got, list("bcde"))                                    # not the next stretch, not the brook 60 m from it
 same(table(("no creek of this size here", None, 450, 25, 150.0, 57.0, 57.0)), list("abcde"))
 same(table(("another creek", "Trout Run", 450, 25, 20.0, 57.0, 57.0)), list("abde"))
 got = table(("river", "Stony River", 450, 5010, 590.0, 70.0, 69.0))
-assert got.warm_factor["d"] == 1 and abs(f(got.water_aug["d"]) - 70) < .1 and got.fish_score["d"] > before.fish_score["d"]
+assert got.warm_factor["d"] == 1 and abs(f(got.water_aug["d"]) - 69) < .1 and got.fish_score["d"] > before.fish_score["d"]
 got = table(("hot summers", "Hot Run", 450, 9010, 20.0, 76.0, 73.0))
-assert abs(f(got.water_aug["e"]) - 76) < .1 and got.warm_factor["e"] == 1 and "average summer of 1991–2020" in got.mark_why["e"] and got.mark_why.drop("e").isna().all()
-assert table(("hot always", "Hot Run", 450, 9010, 20.0, 76.0, 75.0)).warm_factor["e"] == scoring.WARM_FACTOR
-assert table(("cool summers", "Hot Run", 450, 9010, 20.0, 73.0, 75.0)).warm_factor["e"] == 1
+assert abs(f(got.water_aug["e"]) - 73) < .1 and got.warm_factor["e"] == 1 and "water_mark" not in got and "mark_why" not in got
+assert table(("cool summers", "Hot Run", 450, 9010, 20.0, 73.0, 75.0)).warm_factor["e"] == scoring.WARM_FACTOR
+import measuredwords
+from units import degf, mi
+word = lambda r: measuredwords.temperature_words(r, "estimated from elevation, ± 3 °F for about two creeks in three", degf, mi, "an average summer of 1991–2020")
+r = next(got.loc[["e"]].reset_index().itertuples())
+assert word(r) == "measured here: 76 °F over 124 days, 2 summers, 2018–2019, USGS; put on an average summer of 1991–2020", word(r)
+r = next(got.assign(meas_summers=1, meas_y0=1998, meas_y1=1998, meas_n=62).loc[["e"]].reset_index().itertuples())
+assert word(r) == "measured here: 76 °F over 62 days, one summer only 1998, none since, USGS; put on an average summer of 1991–2020", word(r)
+r = next(got.loc[["a"]].reset_index().itertuples())
+assert word(r).startswith("estimated from")
 wt.OWN = False
 same(score(), list("abcde"))
 wt.OWN = True
