@@ -2528,7 +2528,7 @@ known_falls = known_falls[[not (fallnotes.no_swim_name(n_) and k_ == "swimming h
 _said = [fallnotes.own_words(n_) for n_ in known_falls.note]
 _named = [fallnotes.name_of(n_, s_) for n_, s_ in zip(known_falls.name, known_falls.src)]
 known_falls["name"] = [n_ or (fallnotes.UNNAMED.get(k_, "Falls, unnamed") if w_ else None) for (n_, w_), k_ in zip(_named, known_falls.kind)]
-known_falls["note"] = [" ".join(filter(None, [n_ if isinstance(n_, str) else None, f"The survey's own words for this place: {w_}." if w_ else None])) or None for (n_, _), (_, w_) in zip(_said, _named)]
+known_falls["note"] = [" ".join(filter(None, [f"Surveyed as \"{w_}\"." if w_ else None, n_ if isinstance(n_, str) else None])) or None for (n_, _), (_, w_) in zip(_said, _named)]
 _kf_m = known_falls.geometry.to_crs(EPSG).values
 _matched = kp_ll[kp_ll.status == "matches mapped waterfall"]
 # a listed fall's lidar step (05f_falls.py's falls_known_lidar.csv: the step at the fall's own point on the creek's lidar
