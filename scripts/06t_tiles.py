@@ -32,7 +32,7 @@ def need(D, out):
     gave it, and would lose it without a word.)"""
     P, there = stretches(D), lambda p: os.path.exists(p) or os.path.exists(p + ".gz")
     want = [f"{out}/{r['u']}" for r in D.get("relief") or []]
-    if any(p.get("la") for p in P):
+    if any(tiles.land_letter(p) not in (None, "c") for p in P):              # (c, closed, a stretch can be without the land layer)
         want.append(f"{out}/land_data.js")
     gone = []
     if any(p.get("tk") for p in P):
