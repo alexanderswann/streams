@@ -129,7 +129,7 @@ SIDE = re.compile(r"ramp|connector|rest area|vista|weigh|inspection|park\s*(?:an
 area = gpd.GeoSeries([box(*v["bbox"]).buffer(2000) for v in REGIONS.values()], crs=CRS).union_all()
 W_, S_, E_, N_ = gpd.GeoSeries([area], crs=CRS).to_crs(4326).total_bounds
 
-READ, MISSED, UNPLACED = set(), set(), []      # the lists read here (or their kept copy), those not, and closures that no line could be found for
+READ, MISSED, UNPLACED, LOST = set(), set(), [], set()      # the lists read here (or their kept copy), those not, and closures that no line could be found for
 
 
 def listed(what, fn):
@@ -940,7 +940,8 @@ def table_rows(spec):
     try:
         return arc_all(spec["url"], spec["where"], spec["fields"], spec["source"])
     except NO_FEED as e:
-        netfetch.note(f"{spec['key']}: not read and no saved copy ({str(e)[:80]}): left out")
+        netfetch.note(f"{spec['key']}: not read and no saved copy ({str(e)[:80]}): what the last build read of it stands")
+        LOST.add((spec["source"], spec in closuretable.GATES))          # (an agency can have a list of gates and one of closures: only the one not read)
         return []
 
 
@@ -1065,10 +1066,11 @@ elif os.path.exists(f"{MAP_OUT}/closure_orders.gpkg"):
 # day its server was down, and their roads open to cars (2026-12-30). Only what has no end yet to come: a gate, a closed road
 _last = f"{MAP_OUT}/road_closures.gpkg"
 _miss = MISSED - READ
-if _miss and os.path.exists(_last):
+if (_miss or LOST) and os.path.exists(_last):
     _b4 = gpd.read_file(_last).to_crs(CRS)
     _src = _b4.source.map(roadclosures.source)
-    for r in _b4[_src.isin(_miss)].to_dict("records"):
+    _keep = _src.isin(_miss) | np.array([(a_, bool(b_)) in LOST for a_, b_ in zip(_src, _b4.gate.fillna("") if "gate" in _b4 else [""] * len(_b4))], bool)
+    for r in _b4[_keep].to_dict("records"):
         t1_ = roadclosures.moment(r["end"])
         if t1_ is not None and t1_ < NOW:
             continue
@@ -1078,7 +1080,7 @@ if _miss and os.path.exists(_last):
                          url=r.get("url"), counts=False if str(r.get("times")).startswith("not counted (a bridge") else None, geometry=r["geometry"]))
     if not _src.eq("National Forests in North Carolina").any():
         MISSED.discard("National Forests in North Carolina")          # (none of its roads on this map)
-    print("kept from the last build, their lists not read: " + (", ".join(f"{n_} of {s_}" for s_, n_ in _src[_src.isin(_miss)].value_counts().items()) or "none"))
+    print("kept from the last build, their lists not read: " + (", ".join(f"{n_} of {s_}" for s_, n_ in _src[_keep].value_counts().items()) or "none"))
 
 COLS = ["source", "road", "from_", "to", "severity", "work", "reason", "start", "end", "when", "long_term", "always", "t0", "t1",
         "placed", "gate", "url", "counts", "geometry"]
@@ -1254,7 +1256,7 @@ N_TABLE = sum(len(closuretable.take(k_, STATES_)) for k_ in (closuretable.GATES,
 with open(f"{MAP_OUT}/road_closures.json", "w") as f_:
     json.dump(dict(fetched=FETCHED.strftime("%Y-%m-%d %H:%M"), feeds=sum(map(has, FEEDS)) + N_TABLE, closures=int(len(cl)),
                    counted=int(cl.in_season.sum()) if len(cl) else 0, season=SEASON.strftime("%Y-%m-%d"), lists=sorted(x_ for x_ in READ if "(geometry)" not in x_),
-                   unread=sorted(MISSED - READ), unplaced=UNPLACED), f_)
+                   unread=sorted((MISSED - READ) | {a_ for a_, _ in LOST}), unplaced=UNPLACED), f_)
 
 # ---- static: gated / no public vehicles (OSM) ----
 gated = roads[roads.access.isin(["no", "private"]) | roads.motor_vehicle.isin(["no", "private"])]
