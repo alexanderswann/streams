@@ -221,7 +221,7 @@ def _mid(g):
 # A state's classes of trout water, by how much trout is in it: 3 the best, 2 the second, 1 and 0 the others. Wyoming's ribbons are pounds of trout
 # a mile as its crews estimated them (blue over 600, red 300-600, yellow 50-300, green under 50; WGFD's stream categorization), Pennsylvania's
 # Class A is pounds of wild trout an acre, Virginia's I to IV the quality of its wild trout streams. scoring.CLASS_LIFT reads it
-_CLASSES = ((r"(blue|red|yellow|green) ribbon", dict(blue=3, red=2, yellow=1, green=0)), (r"(Class A) wild trout", {"Class A": 3}),
+_CLASSES = ((r"(?i)\b(blue|red|yellow|green) ribbon", dict(blue=3, red=2, yellow=1, green=0)), (r"(Class A) wild trout", {"Class A": 3}),
             (r"Wild trout stream, class (IV|III|II|I)\b", dict(I=3, II=2, III=1, IV=0)))
 
 
@@ -230,7 +230,7 @@ def trout_class(label):
     for rx, steps in _CLASSES:
         m = re.search(rx, str(label))
         if m:
-            return steps[m.group(1)]
+            return steps.get(m.group(1), steps.get(m.group(1).lower()))
 
 
 BROOK_SHARE = 0.5
