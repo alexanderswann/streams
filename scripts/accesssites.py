@@ -525,7 +525,8 @@ def starts(d, places, crs, roads=None, gates=None):
         g = gates.to_crs(crs)
         for i, j in zip(*shapely.STRtree(g.geometry.values).query(pts, predicate="dwithin", distance=20)):
             r = g.iloc[j]
-            gate[i] = gate[i] or f"{r['road'] if isinstance(r['road'], str) and r['road'] else 'its road'} has a gate that is open only part of the year ({r['source']})"
+            road, said = (r["road"] if isinstance(r["road"], str) and r["road"] else "its road"), re.match(r"(?i)seasonal closure (.*?\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b[^(:]*)", str(r.get("reason") or ""))
+            gate[i] = gate[i] or (f"{road} is closed {re.sub(r' ?- ?', ' to ', said[1].strip())} ({r['source']})" if said else f"{road} has a gate that is open only part of the year ({r['source']})")
     near = [None] * len(one)
     if roads is not None and len(roads) and len(one):
         q = roads[roads["name"].notna()].to_crs(crs)

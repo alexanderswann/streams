@@ -118,7 +118,7 @@
     // (<strong>, not <b>: the phone placement, map_phone.js and map3d.html, keeps the part down to a popup's first <b>
     // in view; here all of it is what matters, the owner and the record at its foot)
     return `<div class="pp lp"><strong>${swatch(p.c)}${esc(title)}</strong>` + site +
-      (p.c === 3 ? `<div class="dw">${site ? "Beyond the site, ask" : "Ask"} the owner before you fish or cross it</div>` : "") +
+      (p.c === 3 ? `<div class="dw">${site ? "Beyond the site: ask" : "Ask"} the owner before you fish or cross it</div>` : "") +
       (name ? `<div class="dw">${esc(name)}</div>` : "") + `<table>` +
       row("Owner", own ? `${esc(own)} <span class="dm">(${esc(D.src)})</span>` : "") +
       row(own ? "Managed by" : "Manager", esc(S(p.m))) +
@@ -138,9 +138,9 @@
   function parcelPopup(q, lat, lon) {
     if (!P) return "";
     const nm = q.nm != null ? q.nm : P.s[q.n] || "", s = P.src[q.src] || [], [ds, pub, lic, asof, terms] = s;
-    const site = siteNote(lat, lon), ask = q.pb ? "public access isn't recorded: check with the owner" : "ask the owner";
+    const site = siteNote(lat, lon), ask = q.pb ? "Public access not recorded: check with the owner" : "Ask the owner";
     return `<div class="pp lp"><strong>${q.pb ? swatch("pb") + PUB.t : swatch(3) + "Private land"}</strong>${site}<div class="dw">` +
-      `${site ? "Beyond the site, " + ask : ask[0].toUpperCase() + ask.slice(1)} before you fish or cross it</div><table>` +
+      `${site ? "Beyond the site: " + ask[0].toLowerCase() + ask.slice(1) : ask} before you fish or cross it</div><table>` +
       row("Owner", nm ? esc(nm) : `<span class="dm">Withheld by law at the owner's request</span>`) +
       row("Source", `${esc(ds)} (${esc(pub)})${asof ? ", as of " + esc(asof) : ""}` +
                     `<div class="dm">${terms ? `<a href="${esc(terms)}" target="_blank" rel="noopener">${esc(lic)} ↗</a>` : esc(lic)}</div>`) +

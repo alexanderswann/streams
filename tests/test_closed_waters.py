@@ -121,7 +121,7 @@ assert C.no_stocking(pd.DataFrame(dict(trout_ev=["stocked until 2019, on no list
 
 # 06_map.py's own lines, on made-up reaches: the river stocked by name, half of it closed; the fish score, and what lies outside, as they were
 a_ = src.index("# ---- land closed to entry (closedwaters.py): the creeks")
-part = src[a_:src.index('kp_ll.drop(columns="geometry").to_csv', a_)]
+part = src[a_:src.index("# ---- the places people are sent to (accesssites.py)", a_)]
 whole = [line((1500, 5000), (6000, 5000)), line((11000, 5000), (14000, 5000))]
 ll = lambda g: gpd.GeoSeries(g, crs=CRS).to_crs(4326)
 s_ll = gpd.GeoDataFrame(dict(sid=["in", "out"], name="North Saluda River", fish_score=[80, 70], trout_stocked=2026.0, stock_prog="SC", trout_ev="SCDNR stocked it 2x in 2026"), geometry=ll(whole).values, crs=4326)

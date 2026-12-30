@@ -90,6 +90,9 @@ n = S.starts(rows, c, CRS, roads, gates)
 assert n == (1, 1, 1) and "High Prairie" in rows.th_closed[0] and "closed" in rows.th_closed[0].lower() and rows.th_near[0] == "Laurel Road" and rows.th_near[1] is None, (n, rows)
 assert rows.th_closed[1].startswith("closed until May · Ridge Road has a gate that is open only part of the year") and rows.th_closed[2] is None, rows.th_closed[1]
 assert [x[2] for x in S.shut_list(c, lbl)] == ["High Prairie"]
+rows["th_closed"] = None
+S.starts(rows, None, CRS, None, gates.assign(reason="Seasonal closure January 2nd- April 1st (as of Dec 18)", source="National Forests in North Carolina"))
+assert rows.th_closed[1] == "Ridge Road is closed January 2nd to April 1st (National Forests in North Carolina)" and rows.th_near.isna().all(), rows.th_closed[1]
 
 # ---- 4. a lake: its closed ramp, its agency's other name; a lake next door keeps its own name ----
 lake = lambda x, r=150: at(0) and shapely.Point(O.x + x, O.y).buffer(r)
