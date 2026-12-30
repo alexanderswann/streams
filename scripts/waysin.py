@@ -93,6 +93,7 @@ def spot(g):
     """07's ring round a point closure as that point, or None for a stretch of road. (A file that holds lines of several parts gives the ring
     back as a line of one part, which roadclosures.is_spot doesn't know.)"""
     g = shapely.get_geometry(g, 0) if g is not None and g.geom_type == "MultiLineString" and shapely.get_num_geometries(g) == 1 else g
+    g = shapely.linestrings(shapely.get_coordinates(g)) if g is not None and g.geom_type == "LinearRing" else g
     return shapely.centroid(g) if roadclosures.is_spot(g) else None
 
 
