@@ -1800,7 +1800,7 @@ def _stands_on(t):
     i, j = shapely.STRtree(g.geometry.values).query(here, predicate="dwithin", distance=2 * OWN_M)
     name = lambda v: np.array([x if isinstance(x, str) else "" for x in v], object)
     q = pd.DataFrame(dict(i=i, j=j, m=shapely.distance(here[i], g.geometry.values[j])))
-    q = q[(np.abs(g.area_.to_numpy(float)[j] - t.da_km2.to_numpy(float)[i]) < 1e-6) & (name(g.name_)[j] == name(t.water)[i])]
+    q = q[(np.abs(g.area_.to_numpy(float)[j] - t.da_km2.to_numpy(float)[i]) < 1e-6) & (name(g.name_)[j] == name(t["water"] if "water" in t else [None] * len(t))[i])]
     q = q.sort_values("m").drop_duplicates("i").set_index("i").j
     return pd.Series(g.sid.to_numpy()[q.to_numpy()], index=t.index[q.index], dtype=object).reindex(t.index)
 
