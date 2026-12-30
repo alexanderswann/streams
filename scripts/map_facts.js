@@ -214,5 +214,7 @@ window.streamFacts = (function () {
     return load().then(() => F.names.map(n => ["s", n.n, (n.k === "s" ? "river section" : n.k === "o" ? `${n.r} on this map` : "creek") +
       `${n.c ? " · " + n.c : ""} · named by ${(F.src[n.s] || [""])[0]}`, n.p[0], n.p[1], n.q, n.j, n.z, n.ids]));
   }
-  return {init, card, entries, load, _type: typeLine, _history: history, _kind: kindUnder};
+  // each reach's stream type, a letter (T S L F; small: probably; "" where the map has none), for the filters (map_filter.js)
+  const types = () => load().then(() => ((F || {}).type || {}).t || "");
+  return {init, card, entries, load, types, _type: typeLine, _history: history, _kind: kindUnder};
 })();

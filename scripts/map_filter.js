@@ -47,6 +47,9 @@
 // state lists it as open (map_public.js publicOpen), "All public land" where all of it is. On the land letter of each reach ("ld",
 // tiles.py). A creek with no land record can't be placed: it leaves the map while this is on, and the filter says so. In the link:
 // "&access=public", "&access=all". Shown only where the reaches carry the letter (init's access).
+// The stream type (2026-12-30, of Andrew's wishes): Limestone, Spring creek, Tailwater or Freestone, those this map has, from facts.js
+// (12b_facts.py; map_facts.js types()), the ones that are only probably one with them. A creek whose type isn't known leaves the map while
+// one is chosen, and the filter says so. In the link: "&type=limestone". The row comes in once facts.js is read (after the first view is drawn); a map without it has none.
 // Shared by the 2D and the 3D page (map3d.html), inlined by pages.py: the page says where the sliders and the
 // note go and how it hides a stream (init below). Its styles are its own (the end of this file).
 window.streamFilter = (function () {
@@ -104,8 +107,8 @@ window.streamFilter = (function () {
     lwf: ["whitefish", "lake whitefish", "Coregonus clupeaformis"], blw: ["whitefish", "Bear Lake whitefish", "Prosopium abyssicola"],
     bwf: ["whitefish", "Bonneville whitefish", "Prosopium spilonotus"], hwf: ["whitefish", "humpback whitefish", "Coregonus pidschian"],
     rwf: ["whitefish", "round whitefish", "Prosopium cylindraceum"], bci: ["cisco", "Bonneville cisco", "Prosopium gemmifer"]};
-  const st = {fish: 0, access: "", drive: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", kd: "", rec: false, score: ""};   // 0 or "": no limit
-  const NONE = {fish: 0, access: "", drive: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", kd: "", rec: false, score: ""};
+  const st = {fish: 0, access: "", drive: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, type: "", sp: "", kd: "", rec: false, score: ""};   // 0 or "": no limit
+  const NONE = {fish: 0, access: "", drive: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, type: "", sp: "", kd: "", rec: false, score: ""};
   // the chosen score: "" wild (the fish score), "s" stocked, "b" the better of the two; its value on a reach (null:
   // none, a reach with no stocked score under "s"), its MapLibre expression (-1: none) and its name
   const SCORES = {"": "wild score", s: "stocked score", b: "best score", n: "native score", g: "bigger score"};       // (n, g: map_kinds.js)
@@ -127,7 +130,29 @@ window.streamFilter = (function () {
     asked = true;
     o.openList().then(ids => { openIds = ids; applied = ""; apply(); }, () => { asked = false; });
   }
-  const on = () => !!(st.fish || st.access || st.drive || st.sqmi || st.sqmax || st.cfs || st.cfsmax || st.sp);
+  const TYPES = {limestone: ["L", "Limestone"], spring: ["S", "Spring creek"], tailwater: ["T", "Tailwater"], freestone: ["F", "Freestone"]};
+  let typeOf = null, typeIds = {};                       // each reach's letter (null: not read yet, "": none on this map); per type its ids
+  const isType = c => (c || "").toUpperCase() === TYPES[st.type][0];
+  // the reaches of the chosen type by their ids, or all but the others where those are fewer
+  function typeExpr() {
+    if (!typeOf) return ["all"];
+    const x = typeIds[st.type] || (typeIds[st.type] = (() => { const yes = [], no = []; [...typeOf].forEach((c, i) => (isType(c) ? yes : no).push(i));
+      return !yes.length ? ["boolean", false] : !no.length ? ["all"] : yes.length <= no.length ? ["match", ["id"], yes, true, false] : ["match", ["id"], no, false, true]; })());
+    return x;
+  }
+  function readTypes() {
+    if (!o.types) { st.type = ""; return; }
+    o.types().then(t => {
+      typeOf = t || "";
+      const have = Object.entries(TYPES).filter(([, [c]]) => typeOf.includes(c) || typeOf.includes(c.toLowerCase())), row = el.querySelector(".sfr[data-k=type]");
+      if (!have.some(([k]) => k === st.type)) st.type = "";
+      row.hidden = have.length < 2;
+      row.querySelector(".sfc").innerHTML = `<button type="button" data-t="">Any</button>` + have.map(([k, [, w]]) => `<button type="button" data-t="${k}">${w}</button>`).join("");
+      row.querySelectorAll("button").forEach(b => b.addEventListener("click", () => set({type: b.dataset.t}, true)));
+      applied = ""; if (on()) apply(); else render();
+    }, () => {});
+  }
+  const on = () => !!(st.type || st.fish || st.access || st.drive || st.sqmi || st.sqmax || st.cfs || st.cfsmax || st.sp);
   // a reach has the chosen species: a record on the reach names it (the capital), or, unless "recorded here only", a
   // designation does (small) or a record reported nearby along like water does (06_map.py's "spn", spread.py)
   const recorded = (p, k) => (p.sp || "").includes(SPC[k]);
@@ -156,14 +181,14 @@ window.streamFilter = (function () {
   const pass = p => (!st.fish || (scoreOf(p) !== null && scoreOf(p) >= st.fish)) && (!st.access || canFish(p)) && (!st.drive || p.dm <= st.drive) && (!st.sqmi || (p.a || 0) >= minKm2(st.sqmi)) &&
                     (!st.sqmax || (p.a || 0) < maxKm2(st.sqmax)) &&
                     (!st.cfs || (hasQ(p) && p.q >= st.cfs)) && (!st.cfsmax || (hasQ(p) && p.q <= st.cfsmax)) &&
-                    (!st.sp || (st.rec ? recSel(p) : hasSel(p)));
+                    (!st.type || !typeOf || isType(p.ty)) && (!st.sp || (st.rec ? recSel(p) : hasSel(p)));
   // (a number keeps its unit on its line: \u00a0, a space no line breaks at)
   const rangeWords = k => { const R = RANGES[k], a = st[R.lo], b = st[R.hi], u = "\u00a0" + R.unit.replace(" ", "\u00a0");
     return a && b ? `${a}–${b}${u}` : a ? `${a}+${u}` : b ? `up to ${b}${u}` : ""; };
   const sizeWords = () => rangeWords("sqmi");
   const spWords = () => st.sp ? selName() + (st.rec ? " (recorded)" : "") : "";
   const words = () => [st.fish ? `${SCORES[st.score]} ${st.fish}+` : "", st.access ? ACCESS[st.access].toLowerCase() : "", st.drive ? `drive up to ${hm(st.drive)}` : "", sizeWords() && `drainage ${sizeWords()}`,
-                        rangeWords("cfs") && `mean flow ${rangeWords("cfs")}`, spWords()]
+                        rangeWords("cfs") && `mean flow ${rangeWords("cfs")}`, st.type ? TYPES[st.type][1].toLowerCase() : "", spWords()]
     .filter(Boolean).join(", ");
   // a two-thumb slider's thumbs as places on its track: the least (0: none) and the most (its TOP: none)
   const places = k => { const R = RANGES[k];
@@ -181,7 +206,8 @@ window.streamFilter = (function () {
       else if (k === "fish") {
         const f = parseFloat(v);
         if (f > 0) r.fish = Math.min(FISH[1], Math.floor(f / FISH[2]) * FISH[2]);
-      } else if (k === "access") r.access = ACCESS[v] ? v : "";
+      } else if (k === "type") r.type = TYPES[v] ? v : "";
+      else if (k === "access") r.access = ACCESS[v] ? v : "";
       else if (k === "drive") {
         const d = parseFloat(v);
         if (d > 0) r.drive = DRIVES.find(s => s >= d) || 0;
@@ -243,6 +269,11 @@ window.streamFilter = (function () {
       av.classList.toggle("any", !st.access);
       ar.querySelector(".sfq").hidden = !st.access;
     }
+    const tr = el.querySelector(".sfr[data-k=type]"), tv = tr.querySelector(".sfv");
+    tr.querySelectorAll("button").forEach(t => t.setAttribute("aria-pressed", String(t.dataset.t === st.type)));
+    tv.textContent = st.type ? TYPES[st.type][1] : "any";
+    tv.classList.toggle("any", !st.type);
+    tr.querySelector(".sfq").hidden = !st.type;
     const er = el.querySelector(".sfr[data-k=drive]");
     if (er) {
       const di = er.querySelector("input"), dv = er.querySelector(".sfv"), T = DRIVES.length, i = st.drive ? DRIVES.indexOf(st.drive) : T;
@@ -308,7 +339,7 @@ window.streamFilter = (function () {
   function apply() {
     clearTimeout(timer); timer = 0;
     readList();
-    const key = [st.fish, st.access, st.drive, st.sqmi, st.sqmax, st.cfs, st.cfsmax, st.sp, st.kd, st.rec, st.score].join("|");
+    const key = [st.type, st.fish, st.access, st.drive, st.sqmi, st.sqmax, st.cfs, st.cfsmax, st.sp, st.kd, st.rec, st.score].join("|");
     if (key !== applied) { applied = key; o.apply(on() ? pass : null); }
     render();
     document.dispatchEvent(new CustomEvent("streamfilter", {detail: Object.assign({}, st)}));
@@ -328,6 +359,7 @@ window.streamFilter = (function () {
   // rest() = are the parts of those creeks that it leaves out drawn as thin blue-gray lines
   // access = the land letters the reaches carry (none: no public access filter), openList() = a promise of the ids of the reaches
   // the state lists as open, each marked in features (lo: 1)
+  // types() = a promise of each reach's stream type letter, each marked in features (ty)
   // lakeSpecies = the lakes' species counts (maplakes.py's lake_species: {letter: [lakes, lakes a record names it in]})
   function init(opts) {
     o = opts;
@@ -381,6 +413,9 @@ window.streamFilter = (function () {
       range("sqmi") +
       // the mean annual flow, where the reaches carry it
       (hasFlow ? range("cfs", `<div class="sfq" hidden>Streams with no flow figure are left out</div>`) : "") +
+      // the stream type, its buttons once facts.js is read (readTypes)
+      `<div class="sfr" data-k="type" hidden>${head("Stream type")}<div class="sfc" role="group" aria-label="Stream type"></div>` +
+      `<div class="sfq" hidden>With those that are probably one. Creeks whose type isn't known are left out</div></div>` +
       // the species: "Any", then a row per group (Trout, Char, Salmon, Grayling, whitefish) with a button for each
       // species this map's streams or lakes have, and "recorded only" while one is chosen
       (have.length ? `<div class="sfr" data-k="sp">${head("Species")}<div class="sfc" role="group" ` +
@@ -493,6 +528,7 @@ window.streamFilter = (function () {
     nt.addEventListener("click", () => o.open && o.open());
     nt.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nt.click(); } });
     if (on()) apply(); else render();
+    readTypes();
   }
 
   if (typeof document !== "undefined" && !document.getElementById("sf-style")) {
@@ -621,7 +657,7 @@ window.streamFilter = (function () {
                       (st.fish ? "&fish=" + st.fish : "") + (st.access ? "&access=" + st.access : "") + (st.drive ? "&drive=" + st.drive : "") +
                       (st.sqmi || st.sqmax ? "&sqmi=" + st.sqmi + (st.sqmax ? "-" + st.sqmax : "") : "") +
                       (st.cfs || st.cfsmax ? "&cfs=" + st.cfs + (st.cfsmax ? "-" + st.cfsmax : "") : "") +
-                      (st.sp ? "&trout=" + st.sp + (st.kd ? "." + st.kd : "") + (st.rec ? "-recorded" : "") : ""),
+                      (st.type ? "&type=" + st.type : "") + (st.sp ? "&trout=" + st.sp + (st.kd ? "." + st.kd : "") + (st.rec ? "-recorded" : "") : ""),
           // the filter as a MapLibre expression (map3d.html): ["all"] unfiltered
           expr: () => ["all", ...(st.fish ? [[">=", scoreExpr(), st.fish]] : []),
                               ...(st.access ? [accessExpr()] : []),
@@ -630,6 +666,7 @@ window.streamFilter = (function () {
                               ...(st.sqmax ? [["<", ["to-number", ["get", "a"], 0], maxKm2(st.sqmax)]] : []),
                               ...(st.cfs ? [["all", ["has", "q"], [">=", ["to-number", ["get", "q"], -1], st.cfs]]] : []),
                               ...(st.cfsmax ? [["all", ["has", "q"], ["<=", ["to-number", ["get", "q"], 1e12], st.cfsmax]]] : []),
+                              ...(st.type ? [typeExpr()] : []),
                               ...(st.sp ? [spExpr()] : [])],
           state: () => Object.assign({}, st),
           // the filters that are on, each its words and the change that takes it off (map_shell.js: a chip each under
@@ -639,6 +676,7 @@ window.streamFilter = (function () {
                          st.drive ? {t: `Up to ${hm(st.drive)} drive`, off: {drive: 0}} : null,
                          st.sqmi || st.sqmax ? {t: `Drainage ${sizeWords()}`, off: {sqmi: 0, sqmax: 0}} : null,
                          st.cfs || st.cfsmax ? {t: `Mean flow ${rangeWords("cfs")}`, off: {cfs: 0, cfsmax: 0}} : null,
+                         st.type ? {t: TYPES[st.type][1], off: {type: ""}} : null,
                          st.sp ? {t: spWords()[0].toUpperCase() + spWords().slice(1), off: {sp: "", kd: "", rec: false}} : null].filter(Boolean),
           update: change => { if (o) set(change, true); }, clear: () => { if (o) clear(); },
           // the chosen score (above): "" wild, "s" stocked, "b" the better; setScore changes it and filters again
