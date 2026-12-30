@@ -246,9 +246,34 @@ rd["whose"], rd["list"] = rd.li_whose, rd.li_list
 rd["bike_no"] = rd.li_who.where(rd.li_bike.eq(False) & rd.car.eq("no"), None)          # who says no bikes on a road closed to cars (one open to cars is open to a bike)
 # ... said on the road's card where a list closes it, calls it private or calls it rough
 rd["list_note"] = rd.li_why.where(rd.li_why.notna() & (rd.li_car.eq("no") & rd.car.eq("no") | rd.li_whose.isin(["private", "open land"]) | rd.li_cls.notna() | rd.open_dates.eq(said.dates)), None)
-f_ = rd[rd.fs_id.notna() | rd.car.eq("no") | rd.say.notna() | rd.whose.notna() | rd.cls.isin(["high_clearance", "4wd", "closed"])].assign(
-    name=named_, drawn=(rd.drawn & ~drop & ~trail_cyc)).rename(columns={"access:conditional": "access_conditional"})
-f_ = f_[f_.geom_type.eq("LineString")][drivenet.FACTS + ["geometry"]]
+rd["contested"] = None
+def the_facts():
+    q = rd[rd.fs_id.notna() | rd.car.eq("no") | rd.say.notna() | rd.whose.notna() | rd.cls.isin(["high_clearance", "4wd", "closed"])].assign(
+        name=named_, drawn=(rd.drawn & ~drop & ~trail_cyc)).rename(columns={"access:conditional": "access_conditional"})
+    return q[q.geom_type.eq("LineString")][drivenet.FACTS + ["geometry"]]
+f_ = the_facts()
+# a road that a state's list closes, by which alone a car gets to a road another agency opens to cars: driven, on that road's dates, and said so (drivenet.hung)
+if rd.li_car.eq("no").any():
+    cls0, car0 = roadrules.classes(rd.drop(columns="li_car"))           # ... what it is without the list
+    alone = rd.car.eq("no") & car0.eq("yes")
+    FS_, ours = "the Forest Service", rd.fs_id.notna()
+    runs = rd.car.eq("yes") & np.where(ours, rd.fs_level.ge(3) | rd.open_dates.fillna("").astype(str).str.startswith("cars"), rd.li_car.eq("yes"))
+    keeper = pd.Series(np.where(ours, FS_, rd.li_who), index=rd.index)
+    streets = pd.concat([gpd.read_file(p_).to_crs(CRS) for r in REGIONS if os.path.exists(p_ := f"{raw_dir(r)}/osm_roads.gpkg")], ignore_index=True)
+    streets = streets[~streets.geometry.to_wkb().duplicated().values]
+    k_ = f_.index
+    for i, j in drivenet.hung(streets, f_.reset_index(drop=True), alone[k_].values, rd.li_who[k_].values, runs[k_].values, keeper[k_].values, SHARED, CRS,
+                              shapely.union_all([shapely.box(*r["bbox"]) for r in REGIONS.values()])):
+        i, j = k_[i], k_[j]
+        rd.loc[i, "car"], rd.loc[i, "contested"], rd.loc[i, "why"], rd.loc[i, "bike_no"] = "yes", keeper[j], None, None
+        # (paved is what OpenStreetMap's untagged streets are taken for; a road its list doesn't have as one is that only where somebody says so)
+        rd.loc[i, "cls"] = cls0[i] if cls0[i] != "paved" or rd.surface[i] in roadrules.PAVED else "dirt"
+        rd.loc[i, "open_dates"] = rd.open_dates[i] if isinstance(rd.open_dates[i], str) else rd.open_dates[j]
+        n_ = named_[i] if isinstance(named_[i], str) else "An unnamed road on the way"
+        rd.loc[i, "say"] = roadrules.season(n_, rd.open_dates[i], rd["access:conditional"][i], rd.seasonal[i])
+        rd.loc[i, "list_note"] = f"driven here because {keeper[j]} opens the road beyond it to cars. {rd.li_who[i][0].upper() + rd.li_who[i][1:]} has this part as {rd.li_why[i]}. Check before you drive it"
+        print(f"driven though a list closes it: {n_}, {rd.geometry[i].length / 1609.344:.2f} mi ({rd.li_why[i]}); {keeper[j]} opens {named_[j]} beyond it")
+    f_ = the_facts()
 f_.to_file(f"{SHARED}/road_facts.tmp.gpkg")
 os.replace(f"{SHARED}/road_facts.tmp.gpkg", f"{SHARED}/road_facts.gpkg")
 m_ = f_.length / 1609.344

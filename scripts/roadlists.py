@@ -135,22 +135,41 @@ def read(states, bboxes, crs, esri, note):
     return gpd.GeoDataFrame(pd.concat(out, ignore_index=True), crs=crs) if out else None
 
 
+WHOLE, NEARER_M = 0.9, 1.0     # an open record runs along the whole road, and lies this much nearer to it than the closed one
+def _away(lines, recs, at):
+    """How far each line lies from its record, on average (m): recs' row at[i], with the list's other pieces that say the same."""
+    out = np.zeros(len(lines))
+    for i, (g, j) in enumerate(zip(lines, at)):
+        q = recs.geometry.values[(recs["id"] == recs["id"].iat[j]).to_numpy(bool)]
+        q = shapely.union_all(q[shapely.dwithin(q, g, 100.0)])
+        out[i] = shapely.distance(shapely.line_interpolate_point(g, np.linspace(0.02, 0.98, 25), normalized=True), q).mean()
+    return out
+
+
 def join(rd, lists, marks):
     """What the lists say of each road rd (rows of 02e's): a DataFrame (car, whose, cls, dates, why, bike, list) by rd's index, empty where none has it.
     marks: roadrules.marks, whose record a road is by where it lies and what it is called. A list that closes a road, or calls it private, does it by the rule
-    for closing: never a highway or a street of another name."""
+    for closing: never a highway or a street of another name, and not a short piece at a crossing whose own record, along the whole of it and nearer, is an
+    open one (the first 90 ft of the Scotia Range Road took a side road's closing, and no car reached the range, 2026-12-30)."""
     cols = ["car", "whose", "cls", "dates", "why", "bike", "list", "who", "surface"]
     out = pd.DataFrame({c: pd.Series([None] * len(rd), dtype=object) for c in cols})
     share = np.zeros(len(rd))
     if lists is not None:
         for k, g in lists.groupby("list", sort=False):
-            hard = g.car.eq("no") | g.whose.eq("private")
+            hard, shut = g.car.eq("no") | g.whose.eq("private"), None
             for closing in (True, False):
                 q = g[hard == closing].reset_index(drop=True)
                 if not len(q):
                     continue
                 at, s = marks(rd, q, closing=closing)
                 ok = (at >= 0) & (s > share)
+                if closing:
+                    shut = q, np.where(ok, at, -1)
+                elif shut:
+                    i = np.flatnonzero((at >= 0) & ~ok & (s >= WHOLE) & (shut[1] >= 0))
+                    if len(i):
+                        lines = rd.geometry.values[i]
+                        ok[i] = _away(lines, q, at[i]) + NEARER_M < _away(lines, shut[0], shut[1][i])
                 out.loc[ok, cols] = q.loc[at[ok], cols].to_numpy(object)
                 share[ok] = s[ok]
     out.index = rd.index

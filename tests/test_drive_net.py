@@ -162,4 +162,28 @@ _w = np.array([False, True, False, True, True, True, False])
 _h = [Point(X + 105, Y + 1990), Point(X + 495, Y - 200), Point(X + 800, Y - 302)]
 assert D.led(_r, _w, _h).tolist() == [False, True, False, False, False, False, False], D.led(_r, _w, _h)
 assert not D.led(_r, _w, []).any() and not D.led(_r, _w & False, _h).any()
+# two public records contradict each other (Upper Michigan Road, 2026-12-30): a state's list closes the one way to a road another agency opens to cars. That way is
+# driven, the shortest one; not where the road is reached anyway, or goes on beyond the map; not for a dead end nobody lists as open; not an agency's own closing
+_n = [("Main", "secondary", ((0, 0), (1000, 0), (3000, 0), (5000, 0), (7000, 0), (9000, 0))), ("Trail East", "residential", ((1000, 0), (1000, 900))), ("Trail Mid", "track", ((1000, 900), (1000, 1000))),
+      ("Forest Road 35", "residential", ((1000, 1000), (1000, 1500), (1000, 2500))), ("Trail West", "residential", ((0, 0), (-900, 1500), (1000, 2500))),       # its longer way in
+      ("Trail Three", "residential", ((3000, 0), (3000, 900))), ("Forest Road 36", "residential", ((3000, 900), (3000, 2000))), ("Town Road", "residential", ((3000, 2000), (5000, 0))),
+      ("Trail Five", "residential", ((5000, 0), (5000, -900))), ("Nobody's Road", "residential", ((5000, -900), (5000, -2000))),
+      ("Gate Seven", "residential", ((7000, 0), (7000, 900))), ("Game Road", "residential", ((7000, 900), (7000, 2000))),
+      ("Trail Nine", "residential", ((9000, 0), (9000, 900))), ("Forest Road 39", "residential", ((9000, 900), (9000, 19990)))]
+_s = gpd.GeoDataFrame([road(line(*g), h, n) for n, h, g in _n], crs=CRS)
+_f = gpd.GeoDataFrame([fact(line(*g), name=n, highway=h, car="no" if n.startswith(("Trail", "Gate")) else "yes") for n, h, g in _n if n != "Main"], crs=CRS)
+_on, _ow = _f["name"].str.startswith(("Trail", "Gate")), np.where(_f["name"].str.startswith("Forest"), "the Forest Service", "the Game Commission")
+_by = np.where(_f["name"].str.startswith("Trail"), "the state", "the Game Commission")
+with tempfile.TemporaryDirectory() as d:
+    ask = lambda only=_on, op=_f["name"].str.startswith(("Forest", "Game")): sorted((_f["name"].iloc[i], _f["name"].iloc[j]) for i, j in D.hung(_s, _f, only, _by, op, _ow, d, CRS, box(X - 5000, Y - 5000, X + 20000, Y + 20000)))
+    assert ask() == [("Trail East", "Forest Road 35"), ("Trail Mid", "Forest Road 35")], ask()
+    assert ask(_on & ~_f["name"].eq("Trail East")) == [("Trail West", "Forest Road 35")]                       # that way closed by something else too: the other one
+    assert ask(_on & False) == [] and ask(op=_on & False) == []
+    _by[_f["name"].eq("Gate Seven")] = "the state"
+    assert ("Gate Seven", "Game Road") in ask()                                                              # another agency's gate before the Game Commission's open road
+    _f.loc[_f["name"].isin(["Trail East", "Trail Mid"]), ["car", "contested"]] = "yes", "the Forest Service"
+    r_ = D.build(_s, d, CRS, quiet=True, f=_f)[0].set_index("name")
+    assert r_.contested["Trail East"] == "the Forest Service" and pd.isna(r_.contested["Forest Road 35"]) and "Trail West" not in r_.index and not r_.doubt["Trail East"]
+assert D.on_the_way(0, [-1], [0], [-1], [], 0, 0, 0, 1.97, "the Forest Service") == ("2.0 mi of the drive is on a road that the state's list has as not for cars. It is driven here "
+                                                                                    "because the Forest Service opens the road beyond it to cars: check before you drive it")
 print("test_drive_net: OK")

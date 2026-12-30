@@ -32,7 +32,7 @@ JOIN_M = 60.0          # a Forest Service road's end is this near the road it st
 LOT_M = 60.0           # a public lot or an access site this near a service road is what the road leads to
 SITE_M = 400.0         # ... and an agency's own site with parking belongs to its nearest road this far off (08_hike.py's ACCESS_ROAD_M): its lane isn't drawn to the end
 OPEN_ACCESS = OPEN_TAGS | {"public", "destination"}
-FACTS = ["osm_id", "name", "highway", "cls", "car", "why", "fs_id", "fs_level", "open_dates", "access_conditional", "seasonal", "say", "source", "drawn", "whose", "list"]
+FACTS = ["osm_id", "name", "highway", "cls", "car", "why", "fs_id", "fs_level", "open_dates", "access_conditional", "seasonal", "say", "source", "drawn", "whose", "list", "contested"]
 
 
 def known(shared):
@@ -306,13 +306,74 @@ def led(roads, who, heads):
     return who & (used > 0) & (used >= HEAD_SHARE * shapely.length(lines))
 
 
-def build(roads, shared, crs, box=None, lots=(), quiet=False, sites=(), heads=()):
+EDGE_M = 100.0         # a road that comes this near the edge of the map's boxes may go on beyond it
+
+
+def hung(roads, f, only, by, opened, owner, shared, crs, within):
+    """[(link, beyond)], rows of the facts `f`: the roads that a state's list alone closes to cars (`only`; `by`, whose list) over which alone a car gets to a
+    road that another agency opens to cars (`opened`; `owner`, which one), and that road. Two public records contradict each other there: Vermont's list has
+    2 mi of Upper Michigan Road as a legal trail, no road for cars, and the Forest Service opens the mile beyond them to cars, May 1 to December 15, a dead
+    end that nothing else leads to (2026-12-30: the only one on 14 maps). 02e_access.py has the link driven then, and says so. The shortest way over such
+    links, and no more of them than it takes. An agency's closing of the way to its own road stands (five pieces of the Game Commission's and the state
+    parks' on central_pa): that is one record, and its keeper knows its gates. roads: osm_roads.gpkg's rows of every range; within: the map's boxes."""
+    only, opened = np.asarray(only, bool), np.asarray(opened, bool)
+    if not only.any() or not opened.any():
+        return []
+    r, _ = build(roads, shared, crs, quiet=True, f=f)
+    lines, known_ = r.geometry.values, f.geometry.values
+    p = pieces(lines)
+    through = r.highway.fillna("").str.fullmatch(closedwaters.PUBLIC_ROAD).to_numpy(bool) | ~shapely.covered_by(lines, within.buffer(-EDGE_M))
+    cut = ~np.isin(p, np.unique(p[through]))             # the pieces of the net no car gets to
+    at = attach(lines, known_)
+    beyond = cut & (at >= 0) & opened[at]
+    got = []
+    for k in sorted({owner[i] for i in at[beyond]}):
+        link = np.flatnonzero(only & (np.asarray(by, object) != k))
+        if not len(link):
+            continue
+        geo = np.r_[known_[link], lines[cut]]
+        xy, own = shapely.get_coordinates(geo, return_index=True)
+        node = _nodes(xy)
+        uniq, inv = np.unique(node, return_inverse=True)
+        inv, n = inv.ravel(), len(uniq)
+        same = own[1:] == own[:-1]
+        a, b, way = inv[:-1][same], inv[1:][same], own[1:][same]
+        w = np.maximum(np.hypot(*np.diff(xy, axis=0).T)[same], 0.01) * np.where(way < len(link), 1.0, 0.001)       # (what is open costs nothing: the least of the closed)
+        e = np.minimum(a, b).astype(np.int64) * n + np.maximum(a, b)
+        o = np.lexsort((w, e))
+        o = o[np.r_[True, np.diff(e[o]) > 0]]
+        e, a, b, w, way = e[o], a[o], b[o], w[o], way[o]
+        root = np.flatnonzero(np.isin(uniq, _nodes(shapely.get_coordinates(lines[~cut]))))
+        if not len(root):
+            continue
+        far, pred, _ = dijkstra(coo_matrix((np.r_[w, w], (np.r_[a, b], np.r_[b, a])), shape=(n, n)).tocsr(), indices=root, min_only=True, return_predecessors=True)
+        pred = pred.astype(np.int64)
+        for q in np.unique(p[beyond]):
+            rows = np.flatnonzero(beyond & (p == q) & (np.asarray(owner, object)[at] == k))
+            if not len(rows):
+                continue
+            ends = [inv[np.isin(node, _nodes(shapely.get_coordinates(lines[i])))] for i in rows]
+            i = int(np.argmin([far[x].min() for x in ends]))       # the agency's road the way comes to first: its season is the way's
+            x = ends[i][np.argmin(far[ends[i]])]
+            if not np.isfinite(far[x]):
+                continue
+            while pred[x] >= 0:
+                y = pred[x]
+                j = way[np.searchsorted(e, min(x, y) * n + max(x, y))]
+                if j < len(link) and (link[j], at[rows[i]]) not in got:
+                    got.append((int(link[j]), int(at[rows[i]])))
+                x = y
+    return got
+
+
+def build(roads, shared, crs, box=None, lots=(), quiet=False, sites=(), heads=(), f=None):
     """(open, shut): the roads a car uses in mid-July and the ones it doesn't, of `roads` (osm_roads.gpkg's rows: highway, name, access, motor_vehicle) and
     02e's facts. open: name, highway, kmh (None: 09's for its class), say (its season, in words), rough (high clearance advised), added (a forest road
-    OpenStreetMap has as a track or not at all), doubt (no way in starts there), geometry; shut: name, highway, why, ride (it may be ridden), geometry."""
+    OpenStreetMap has as a track or not at all), doubt (no way in starts there), contested (who opens the road beyond one that a state's list closes: `hung`),
+    geometry; f: the facts, where they aren't in the file yet; shut: name, highway, why, ride (it may be ridden), geometry."""
     roads = roads.reset_index(drop=True)
     n = len(roads)
-    f = facts(shared, crs)
+    f = facts(shared, crs) if f is None else f
     if f is not None and box is not None:
         f = f[f.intersects(box)].reset_index(drop=True)
     at = redrawn(roads, f, attach(roads.geometry.values, f.geometry.values)) if f is not None and len(f) and n else np.full(n, -1)
@@ -321,7 +382,7 @@ def build(roads, shared, crs, box=None, lots=(), quiet=False, sites=(), heads=()
     car, lv = got("car"), pd.to_numeric(got("fs_level"), errors="coerce")
     more = lambda c: roads[c] if c in roads else pd.Series(None, index=roads.index, dtype=object)
     tag = roads.access.isin(SHUT_TAGS) | roads.motor_vehicle.isin(SHUT_TAGS) | more("motorcar").isin(SHUT_TAGS)
-    r = gpd.GeoDataFrame(dict(name=roads["name"], highway=roads.highway, access=roads.access, fs_id=got("fs_id"), say=got("say"), cls=got("cls"), lv=lv, whose=got("whose"), service=more("service"), added=False),
+    r = gpd.GeoDataFrame(dict(name=roads["name"], highway=roads.highway, access=roads.access, fs_id=got("fs_id"), say=got("say"), cls=got("cls"), lv=lv, whose=got("whose"), service=more("service"), added=False, contested=got("contested")),
                          geometry=roads.geometry.values, crs=roads.crs)
     track = roads.highway.eq("track")
     good = track & car.eq("yes") & (lv.ge(3) | r.whose.eq("public")) & r.cls.isin(GOOD) & ~tag
@@ -367,7 +428,7 @@ def build(roads, shared, crs, box=None, lots=(), quiet=False, sites=(), heads=()
         k = out[out.why.notna()]
         print(f"roads a car uses: {len(r):,}, {mi(r)} | closed to cars by our own layer: {mi(k)} | good forest roads added: {mi(r[r.added])} | "
               f"unnamed service roads on private land, where no way in starts: {int(r.doubt.sum()):,}, {mi(r[r.doubt])}")
-    keep = ["name", "highway", "kmh", "say", "rough", "added", "doubt", "slow", "geometry"]
+    keep = ["name", "highway", "kmh", "say", "rough", "added", "doubt", "slow", "contested", "geometry"]
     out = gpd.GeoDataFrame(out, geometry="geometry", crs=roads.crs)
     return r[keep], out[["name", "highway", "cls", "why", "ride", "geometry"]].reset_index(drop=True)
 
@@ -559,9 +620,9 @@ _MONTH = {m: i for i, m in enumerate(MONTHS)}
 _LEN = (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
 
 
-def on_the_way(j, pred, leg_say, said_at, says, rough_mi=0, private_mi=0, listed_mi=0):
+def on_the_way(j, pred, leg_say, said_at, says, rough_mi=0, private_mi=0, listed_mi=0, contested_mi=0, opener="another agency"):
     """What the drive to node j asks: the seasons of its roads (says, by leg_say - 1), the last road's first, a road once, then its rough dirt and its miles on
-    private service roads (doubtful) and on roads a state's list calls private; "" for nothing."""
+    private service roads (doubtful), on roads a state's list calls private and on ones it closes though another agency opens the road beyond (hung); "" for nothing."""
     out, k = [], said_at[j]
     while k >= 0:
         if says[leg_say[k] - 1] not in out:
@@ -574,4 +635,6 @@ def on_the_way(j, pred, leg_say, said_at, says, rough_mi=0, private_mi=0, listed
         out.append(f"{private_mi:.1f} mi of the drive is on unnamed service roads that may be private or gated, timed at walking pace")
     if listed_mi:
         out.append(f"{listed_mi:.1f} mi of the drive is on roads the state has as private: look for a sign or ask before you drive them")
+    if contested_mi:
+        out.append(f"{contested_mi:.1f} mi of the drive is on a road that the state's list has as not for cars. It is driven here because {opener} opens the road beyond it to cars: check before you drive it")
     return " \u00b7 ".join(out)

@@ -59,6 +59,8 @@ _lots, _sites, _heads = drivenet.places(SHARED, CRS)
 local, shut_roads = drivenet.build(local, SHARED, CRS, lots=_lots, sites=_sites, heads=_heads)
 roads = gpd.GeoDataFrame(pd.concat([major[["highway", "name", "geometry"]], local], ignore_index=True), crs=CRS)
 roads["rough"], roads["slow"], roads["doubt"] = (roads[c].fillna(False).astype(bool) for c in ("rough", "slow", "doubt"))
+_opener = sorted(roads.contested.dropna().unique())       # who opens the road beyond one that a state's list closes (drivenet.hung)
+_opener = _opener[0] if len(_opener) == 1 else "another agency"
 says = [s for s in dict.fromkeys(roads.say) if isinstance(s, str)]          # the seasons of the roads, in words
 names = [s for s in dict.fromkeys(roads.name) if isinstance(s, str)]        # ... and their names
 roads["name_i"] = roads.name.map({s: i + 1 for i, s in enumerate(names)}).fillna(0).astype(int)
@@ -113,8 +115,8 @@ for j, nd in enumerate(_named):
 
 # graph: every vertex is a node (shared coordinates join ways); edge weight = minutes
 xs, ys, a_idx, b_idx, mins, dist = [], [], [], [], [], []
-coords, masks, saids, flags, called = [], [], [], [], []      # flags of a segment: 1 rough dirt, 2 a private service road (drivenet.doubtful), 4 a freeway, 8 a road a state's list calls private
-for geom, cls, js, own_kmh, slow, doubt, say_i, rough, name_i in zip(roads.geometry, roads.highway, along, roads.kmh, roads.slow, roads.doubt, roads.say_i, roads.rough, roads.name_i):
+coords, masks, saids, flags, called = [], [], [], [], []      # flags of a segment: 1 rough dirt, 2 a private service road (drivenet.doubtful), 4 a freeway, 8 a road a state's list calls private, 16 one it closes, driven because another agency opens the road beyond it
+for geom, cls, js, own_kmh, slow, doubt, say_i, rough, name_i, cont in zip(roads.geometry, roads.highway, along, roads.kmh, roads.slow, roads.doubt, roads.say_i, roads.rough, roads.name_i, roads.contested.notna()):
     c = np.round(np.asarray(geom.coords)[:, :2], 1)
     if len(c) < 2:
         continue
@@ -127,7 +129,7 @@ for geom, cls, js, own_kmh, slow, doubt, say_i, rough, name_i in zip(roads.geome
         mid = (c[:-1] + c[1:]) / 2
         mk[shapely.contains_xy(nbuf[j], mid[:, 0], mid[:, 1])] |= np.int64(1) << j
     masks.append(mk)
-    saids.append(np.full(len(c) - 1, say_i, np.int32)); flags.append(np.full(len(c) - 1, rough + 2 * slow + 4 * (cls in drivenet.FREEWAY) + 8 * (doubt and not slow), np.uint8)); called.append(np.full(len(c) - 1, name_i, np.int32))
+    saids.append(np.full(len(c) - 1, say_i, np.int32)); flags.append(np.full(len(c) - 1, rough + 2 * slow + 4 * (cls in drivenet.FREEWAY) + 8 * (doubt and not slow) + 16 * cont, np.uint8)); called.append(np.full(len(c) - 1, name_i, np.int32))
     mins.append(seg / 1000 / v * 60)
     dist.append(seg)
 allc = np.vstack(coords)
@@ -226,10 +228,10 @@ def leg(v):
     out = np.zeros(M)
     out[has] = np.asarray(X[pred[has], has]).ravel()
     return out
-leg_say, leg_rough, leg_priv, leg_list = leg(si).astype(int), leg(np.where(fl & 1, d, 0.0)) / 1609.344, leg(np.where(fl & 2, d, 0.0)) / 1609.344, leg(np.where(fl & 8, d, 0.0)) / 1609.344
+leg_say, leg_rough, leg_priv, leg_list, leg_cont = leg(si).astype(int), leg(np.where(fl & 1, d, 0.0)) / 1609.344, leg(np.where(fl & 2, d, 0.0)) / 1609.344, leg(np.where(fl & 8, d, 0.0)) / 1609.344, leg(np.where(fl & 16, d, 0.0)) / 1609.344
 km, rough_mi, said_at = drivenet.down(t_min, pred, leg_km, leg_rough, leg_say)
-(_, priv_mi, _), (_, list_mi, _) = (drivenet.down(t_min, pred, leg_km, x, leg_say) for x in (leg_priv, leg_list))
-on_the_way = lambda j, rough, priv, listed: drivenet.on_the_way(j, pred, leg_say, said_at, says, rough if rough >= ROUGH_MI else 0, *(x if x >= PRIVATE_MI else 0 for x in (priv, listed)))
+(_, priv_mi, _), (_, list_mi, _), (_, cont_mi, _) = (drivenet.down(t_min, pred, leg_km, x, leg_say) for x in (leg_priv, leg_list, leg_cont))
+on_the_way = lambda j, rough, priv, listed, cont: drivenet.on_the_way(j, pred, leg_say, said_at, says, rough if rough >= ROUGH_MI else 0, *(x if x >= PRIVATE_MI else 0 for x in (priv, listed, cont)), _opener)
 
 
 # today's uncounted closures along each fastest drive: each node's last leg's bits, OR-ed down the tree from HOME by
@@ -272,7 +274,7 @@ for r in REGIONS:
         while j >= 0 and not driven[j]:
             driven[j], j = True, pred[j]
     minutes = np.where(ok, np.minimum(ta, tb), t_min[near] + fd / 1000 / GAP_KMH * 60)
-    rough, priv, listed = (m_[near] + np.where(ok & (fl[e0] & k_ > 0), part, 0.0) / 1609.344 for m_, k_ in ((rough_mi, 1), (priv_mi, 2), (list_mi, 8)))
+    rough, priv, listed, cont = (m_[near] + np.where(ok & (fl[e0] & k_ > 0), part, 0.0) / 1609.344 for m_, k_ in ((rough_mi, 1), (priv_mi, 2), (list_mi, 8), (cont_mi, 16)))
     # "park at" the road it stands on, not the nearest one with a name: two miles of Tate City Road's starts read "park at Rhododendron Circle". Where that road
     # has none, accesssites.starts says "by an unnamed road near ..."
     if "site" in th:
@@ -290,9 +292,9 @@ for r in REGIONS:
     bits = np.where(use, pmask[node], 0)
     day = f"{asof:%b} {asof.day}" if asof is not None else ""
     today = [("; ".join(n for j, n in enumerate(notes) if int(b_) >> j & 1) + f" (as of {day})") if b_ else "" for b_ in bits]
-    way = [on_the_way(n_, *x_) if u_ else "" for n_, u_, *x_ in zip(node, use, rough, priv, listed)]
+    way = [on_the_way(n_, *x_) if u_ else "" for n_, u_, *x_ in zip(node, use, rough, priv, listed, cont)]
     th["closed_now"] = pd.Series([" \u00b7 ".join(x for x in (t_, w_) if x) or None for t_, w_ in zip(today, way)], index=th.index, dtype=object)
-    th["rough_mi"], th["private_mi"], th["listed_mi"] = (np.where(use, np.round(x, 1), np.nan) for x in (rough, priv, listed))
+    th["rough_mi"], th["private_mi"], th["listed_mi"], th["contested_mi"] = (np.where(use, np.round(x, 1), np.nan) for x in (rough, priv, listed, cont))
     th.to_file(f"{MAP_OUT}/{r}/trailheads.gpkg")
     print(f"{REGIONS[r]['label']}: {use.sum()}/{len(th)} trailheads routed ({int(th.drive_approx.sum())} approximate); drive {np.nanmin(th.drive_min):.0f}–"
           f"{np.nanmax(th.drive_min):.0f} min (median {np.nanmedian(th.drive_min):.0f}); {sum(map(bool, today))} "
