@@ -124,6 +124,7 @@ svg.spark { flex: none; }
 #selpill { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 30;
   max-width: calc(100% - 32px); border: 0; border-radius: 18px; padding: 8px 14px; background: var(--acc); color: #fff;
   font: 600 13px system-ui, sans-serif; box-shadow: 0 2px 10px rgba(0,0,0,.25); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.shut, .shutc { color: #a61e4d; color: light-dark(#a61e4d, #faa2c1); } .shutc { padding: 10px 14px; font-weight: 600; }
 .note { font-size: 12px; color: var(--mute); margin: 10px 14px 30px; }
 .empty { color: var(--mute); font-size: 13px; padding: 30px 20px; text-align: center; }
 
@@ -195,7 +196,7 @@ const IDX = window.PROFILE_INDEX, GOOD = IDX.good, R = IDX.regions;
 const P = IDX.profiles.map((e, k) => ({
   k, id: e.id, name: e.name, lname: e.name.toLowerCase(), region: R[e.r].label, rkey: R[e.r].k, file: R[e.r].file,
   short: R[e.r].label.replace(/ Mountains$/, ""), area: e.a, len: e.L * MI, top: e.t * FT, bottom: e.b * FT, best: e.s,
-  good: e.g * MI, troutMi: e.tr * MI, nFalls: e.nf, sp: e.sp, ss: e.ss, ll: e.ll, into: e.in || null,
+  good: e.g * MI, troutMi: e.tr * MI, nFalls: e.nf, sp: e.sp, ss: e.ss, ll: e.ll, into: e.in || null, shut: e.sh ? { mi: e.sh[0] * MI, all: e.sh[0] >= 0.95 * e.L, t: e.sh[1] } : null,
   unnamed: /^Unnamed /.test(e.name), dist: null,
 }));
 const tribs = P.map(() => []);                       // the creeks that run into each, where they join (mi along it)
@@ -231,7 +232,10 @@ function spark(p, w = 84, h = 30) {
   return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">${s}</svg>`;
 }
 const badge = p => `<div class="badge" style="background:${fsCol(p.best)}" title="Best fish score"><b>${p.best}</b><span>FISH</span></div>`;
-const meta = p => [`${mi1(p.len)} mi`, p.good >= 0.1 ? `<b>${mi1(p.good)} mi good</b>` : "", p.nFalls ? `${p.nFalls} fall${p.nFalls > 1 ? "s" : ""}` : "",
+// land closed to entry (closedwaters.py; profilefiles.py's sh): "listed as closed to the public", or how much of the creek is
+const shutLow = p => p.shut.t.charAt(0).toLowerCase() + p.shut.t.slice(1);
+const shutText = p => p.shut.all ? p.shut.t.split(":")[0] : `${mi1(p.shut.mi)} of ${mi1(p.len)} mi ${shutLow(p).split(" to the public")[0]}`;
+const meta = p => [p.shut ? `<span class="shut">${esc(shutText(p))}</span>` : "", p.shut && !p.shut.all ? "" : `${mi1(p.len)} mi`, p.good >= 0.1 ? `<b>${mi1(p.good)} mi good</b>` : "", p.nFalls ? `${p.nFalls} fall${p.nFalls > 1 ? "s" : ""}` : "",
                    p.troutMi >= 0.1 ? "wild trout" : "", p.dist != null ? `${mi1(p.dist)} mi away` : ""].filter(Boolean).join(" · ");
 const sub = p => p.unnamed && p.into ? `joins ${P[p.into[0]].name} at mile ${mi1(p.into[1] * MI)} · ${p.short}`
                                      : p.short + (named.get(p.lname) > 1 ? ` · ${fmtArea(p.area)} sq mi` : "");
@@ -340,6 +344,7 @@ function open(p, opts = {}) {
       <div><b>${n0(p.top - p.bottom)}</b><span>ft of fall</span></div>
       <div><b>${fmtArea(p.area)}</b><span>sq mi drains</span></div>
     </div>
+    ${p.shut ? `<div class="card shutc">${esc(p.shut.all ? p.shut.t : `${mi1(p.shut.mi)} of its ${mi1(p.len)} miles are ${shutLow(p)}`)}</div>` : ""}
     <div class="card pin">
       <div class="readout" id="readout"></div>
       <div id="chart" role="img" aria-label="Elevation along ${esc(p.name)}, head to mouth"><div class="wait">Loading the profile…</div></div>
@@ -735,7 +740,7 @@ function along() {
                                        pt: at(f.mi), find: "fw", lab: f.name === "mapped waterfall" ? `Waterfall on ${p.name}` : f.name }));
   d.drops.forEach((x, j) => {
     const xpt = x.lat != null ? [x.lat, x.lon] : at(x.mi);
-    if (x.status === ARTIFACT) { if (x.why === "road crossing") ev.push({ mi: x.mi, ic: "road", t: "Road crosses", s: "a way in", key: "d" + j, pt: xpt, lab: `A road crosses ${p.name}` }); return; }
+    if (x.status === ARTIFACT) { if (x.why === "road crossing") ev.push({ mi: x.mi, ic: "road", t: "Road crosses", s: d.shut && d.shut[nearest(d, x.mi)] ? "" : "a way in", key: "d" + j, pt: xpt, lab: `A road crosses ${p.name}` }); return; }
     const acc = x.approach != null ? `${x.approach} min walk${x.bike >= 1 ? ` (${x.bike} by bike)` : ""} · ${x.drive ?? "–"} min drive` : "";
     ev.push({ mi: x.mi, ic: "fall", col: DROP[x.status].c, t: `${DROP[x.status].label}, ${x.ft} ft` + (x.exft != null && x.status.includes("big creek") ? ` (${x.exft} ft over the creek's slope)` : ""), s: acc, key: "d" + j,
              pt: xpt, find: "fw", lab: `${DROP[x.status].label}, ${x.ft} ft (${p.name})` });

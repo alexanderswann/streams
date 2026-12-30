@@ -3,16 +3,15 @@
 The land label comes from PAD-US (05d_lakes.py's step 7). PAD-US lists public land, not water, so many a lake with state boat ramps on it
 (Lake James, Lake Burton, Smith Mountain Lake) has none; "private or unlisted (not in PAD-US)" told a visitor nothing. Three things help:
   shore     the official fishing access points and boat ramps the map draws anyway (02e_access.py's kind "access") that stand on its shore
-  closed    data/closed_waters.geojson: areas an official source closes to the public, by outline (lakes well inside it) or by the name of
-            the land in the land label; each with its words, its source and address. Rules and seasons are another matter: only "no entry"
+  closed    the areas an official source closes to the public (closedwaters.py, data/closed_waters.geojson), each with its words, its
+            source and address. Rules and seasons are another matter: only "no entry"
   supply    the national dam list's purpose "Water Supply" without recreation, where neither the land nor the shore says you may go: many such
             reservoirs are closed, so the card says to check first (not on a park's, a preserve's, a forest's or a state's land). It
             never says one is closed
 What no source lists reads "not listed as public land, so probably private: ask first"."""
-import json, os, re
-import geopandas as gpd, pandas as pd, shapely
+import re
+import closedwaters
 
-TABLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "closed_waters.geojson")
 SHORE_M, ON_M, DAM_M, NEXT_M = 100, 30, 150, 2000   # a point this near a shore is the lake's; one that names a creek only this near; a dam's lake; the lake next door
 ORDER = ("boat ramp", "hand launch", "fishing pier", "walk-in access")
 FLOWS = re.compile(r"(?i)\b(river|creek|run|branch|brook|fork|stream)\b")
@@ -58,26 +57,9 @@ def shore(lk, acc):
     return out
 
 
-def closed(lk, table=None):
-    """The row of TABLE that closes each lake (dict: place, words, src, url), or None. By outline: the whole lake at least `edge_ft` inside
-    (an outline may be traced from a printed map); by name: the land label holds `unit`."""
-    out = [None] * len(lk)
-    if table is None:
-        if not os.path.exists(TABLE):
-            return out
-        with open(TABLE, encoding="utf-8") as f:
-            table = json.load(f)["features"]
-    land = [_s(x).lower() for x in lk.land] if "land" in lk else [""] * len(lk)
-    for f in table:
-        p, g = f["properties"], f.get("geometry")
-        if g:
-            g = gpd.GeoSeries([shapely.geometry.shape(g)], crs=4326).to_crs(lk.crs).iloc[0].buffer(-p.get("edge_ft", 0) * 0.3048)
-            hit = lk.sindex.query(g, predicate="contains")
-        else:
-            hit = [i for i, x in enumerate(land) if p["unit"].lower() in x]
-        for i in hit:
-            out[i] = out[i] or {k: p[k] for k in ("place", "words", "src", "url")}
-    return out
+def closed(lk, places):
+    """The closed area (closedwaters.areas) each lake lies in, or None: the whole lake does."""
+    return closedwaters.inside(lk.geometry.values, places)
 
 
 def supply(lk, dams):
@@ -118,7 +100,7 @@ def land(r, label):
     shut, got, pad = getattr(r, "closed", None), on_site(r), getattr(r, "land_access", None)
     dry = getattr(r, "supply", False) is True and not got and not (label and OPEN.search(label))
     if isinstance(shut, dict):
-        return label or "not listed as public land", "closed to the public"
+        return label or "not listed as public land", shut["t"].split(":")[0].lower()
     if label is None:
         if got:
             return "the lake isn't listed as public land, but it has official public access (On site)", ""
