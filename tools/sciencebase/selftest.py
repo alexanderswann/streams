@@ -43,6 +43,10 @@ with requests_mock.Mocker() as m:                                       # any ad
     m.get(f"{B}item/{D}", text="<html>Just a moment", headers={"content-type": "text/html"}); rc, o = run(id=[D, A]); assert rc == 1 and "a page in place of data" in o
     m.get(f"{B}item/{D}", json={"id": D, "files": [f("t.csv", one)]}, **J); FREE = 1e9; rc, o = run(id=[D]); assert rc == 1 and "GB free" in o and not os.path.exists(os.path.join(get.OUT, D, "t.csv"))
     assert run(id=["xyz"])[0] == 2
+    FREE = 500e9; L = os.path.join(get.OUT, "list.csv"); open(L, "w").write(f"item,what,max_mb\n{D},a big one,900\n"); big = f("big.csv", two) | {"size": 700_000_000}
+    m.get(f"{B}item/{D}", json={"id": D, "files": [big]}, **J); m.get(big["url"], content=two)
+    rc, o = run(items=L); assert rc == 0 and "a big one" in o and led()[-1]["result"] == "saved, not as listed: size", o      # its row lets a larger file in
+    open(L, "w").write(f"item,what,max_mb\n{D},a big one,\n"); os.remove(os.path.join(get.OUT, D, "big.csv")); rc, o = run(items=L); assert led()[-1]["result"] == "too large", o
 it = list(csv.DictReader(open(os.path.join(os.path.dirname(get.__file__), "items.csv"), encoding="utf-8")))
-assert len(it) == len({x["item"] for x in it}) and all(re.fullmatch("[0-9a-f]{24}", x["item"]) for x in it) and [x["group"] for x in it] == sorted(x["group"] for x in it)
+assert len(it) == len({x["item"] for x in it}) and all(re.fullmatch("[0-9a-f]{24}", x["item"]) for x in it) and [x["group"] for x in it] == sorted(x["group"] for x in it) and [x["item"] for x in it if x["max_mb"]] == ["6661d2e6d34e4d5e8483ddf4"]
 print("sciencebase selftest: OK,", len(it), "items in the list")

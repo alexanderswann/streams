@@ -9,7 +9,7 @@ as not allowed. Claude writes the list (items.csv), and reads the files once the
 Files go to ~/fishing-inbox/user-fetched/sciencebase/<item id>/, with item.json (the item as ScienceBase describes it) and one
 line a file in user-fetched/sciencebase/files.csv: saved, too large, not fetched and why. An item's own sub-items (one level) are
 read too: many data releases keep their files there.
-Limits: 200 MB a file, 4 GB a run, stop below 20 GB of free disk, a second between requests. It stops at once when the site
+Limits: 200 MB a file (more where items.csv says so in max_mb), 6 GB a run, stop below 20 GB of free disk, a second between requests. It stops at once when the site
 says no (401, 403, 429) or shows a page for people in place of data. A download that breaks off is an error and is not kept.
 A whole file that is not as ScienceBase's own list says (size or checksum) is kept as "saved, not as listed": the site rewrites
 its metadata files, and some lists are old (7 of the first 70 files, 2026-12-29)."""
@@ -18,7 +18,7 @@ import argparse, csv, hashlib, json, os, re, shutil, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.expanduser("~/fishing-inbox/user-fetched/sciencebase")
 AGENT = "stream-map-research/0.1 (automated reader; academic)"
-FILE_MB, RUN_GB, FREE_GB, PAUSE, SUBITEMS = 200, 4, 20, 1.0, 30
+FILE_MB, RUN_GB, FREE_GB, PAUSE, SUBITEMS = 200, 6, 20, 1.0, 30
 COLS = ["item", "file", "bytes", "result", "sha256", "url", "when"]
 
 
@@ -65,7 +65,7 @@ def safe(name):
     return re.sub(r"[^\w.,()+ -]", "_", os.path.basename(name.replace("\\", "/"))).lstrip(".")[:150] or "file"
 
 
-def save(sb, f, folder):
+def save(sb, f, folder, most):
     """(result, bytes, sha256): the file is written beside, checked, then given its name."""
     p = os.path.join(folder, safe(f["name"])); t = p + ".part"; n = 0; md, sh = hashlib.md5(), hashlib.sha256(); page = None
     with ask(sb, f["url"], stream=True) as r, open(t, "wb") as o:
@@ -74,10 +74,10 @@ def save(sb, f, folder):
         for b in r.iter_content(1 << 20):
             page = bool(re.match(rb"\s*<(!doctype html|html)", b[:200], re.I)) if page is None else page
             n += len(b); md.update(b); sh.update(b); o.write(b)
-            if n > FILE_MB * 1.2e6:
+            if n > most * 1.2e6:
                 break
     c = f.get("checksum") or {}
-    bad = "larger than said" if n > FILE_MB * 1.2e6 else "a page in place of the file" if page and not re.search(r"\.html?$", p, re.I) else ""
+    bad = "larger than said" if n > most * 1.2e6 else "a page in place of the file" if page and not re.search(r"\.html?$", p, re.I) else ""
     if bad:
         os.remove(t); return f"not fetched: {bad}", n, ""
     os.replace(t, p)
@@ -90,7 +90,8 @@ def main(a, sb):
     os.makedirs(OUT, exist_ok=True); led = os.path.join(OUT, "files.csv")
     done = {(r["item"], r["file"]) for r in csv.DictReader(open(led, encoding="utf-8"))
             if r["result"].startswith("saved") and os.path.exists(os.path.join(OUT, r["item"], r["file"]))} if os.path.exists(led) else set()
-    todo = [(i, "") for i in a.id] or [(r["item"], r["what"]) for r in csv.DictReader(open(a.items, encoding="utf-8"))]
+    rows = {r["item"]: r for r in csv.DictReader(open(a.items, encoding="utf-8"))} if os.path.exists(a.items) else {}
+    todo = [(i, rows.get(i, {}).get("what", "")) for i in a.id or rows]
     wrong = [i for i, _ in todo if not re.fullmatch(r"[0-9a-f]{24}", i)]
     if wrong:
         print("Not an item id (24 letters and digits):", *wrong); return 2
@@ -100,7 +101,7 @@ def main(a, sb):
         if new:
             w.writerow(COLS)
         for k, (top, what) in enumerate(todo, 1):
-            print(f"[{k} of {len(todo)}] {what or top}", flush=True)
+            print(f"[{k} of {len(todo)}] {what or top}", flush=True); most = int(rows.get(top, {}).get("max_mb") or FILE_MB)
             try:
                 d = item(sb, top); parts = [d]
                 if d.get("hasChildren"):
@@ -121,14 +122,14 @@ def main(a, sb):
                         print(f"   {n / 1e6:9.1f} MB  {name}"); total += n; continue
                     if (iid, name) in done:
                         continue
-                    if n > FILE_MB * 1e6:
+                    if n > most * 1e6:
                         w.writerow([iid, name, n, "too large", "", f["url"], time.strftime("%F %T")]); print(f"   left out, {n / 1e6:.0f} MB: {name}"); continue
                     if total + n > RUN_GB * 1e9:
                         stop = f"{RUN_GB} GB fetched: start it again for the rest"; break
                     if shutil.disk_usage(OUT).free < FREE_GB * 1e9 + n:
                         stop = f"less than {FREE_GB} GB free on this Mac"; break
                     try:
-                        res, n, sh = save(sb, f, folder)
+                        res, n, sh = save(sb, f, folder, most)
                     except Refused as e:
                         stop = f"ScienceBase said no: {e}"; break
                     except Exception as e:
