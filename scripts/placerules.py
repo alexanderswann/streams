@@ -22,7 +22,7 @@ Where they come from, for every map alike:
                 time, and only where the clause speaks of the place itself: not "private land around", "respectful visitors allowed", "closed
                 in winter", "roadside view", a park called Private ...
 Where two speak, the strictest is said (RANK); of two alike, the table before the notes: its words were read for this."""
-import csv, datetime, glob, json, os, re
+import contextlib, csv, datetime, glob, json, os, pathlib, re, sqlite3
 import geopandas as gpd, numpy as np, shapely
 import closedwaters
 
@@ -138,7 +138,7 @@ def when(day):
 
 
 def row(k, t, s, u=None, d=None):
-    return dict(t=t, s=s, u=u or None, d=when(d), k=k)
+    return dict(t=t, s=s if isinstance(s, str) and s else "this map's list of falls", u=u if isinstance(u, str) and u.startswith("http") else None, d=when(d), k=k)
 
 
 def table(paths=None):
@@ -162,19 +162,25 @@ def outlines(crs, closure_areas=None, orders=None, orders_day=None, areas=None):
                 out.append((row(r["kind"], r["words"], r["source"], r["url"], r["read"]), shapely.make_valid(gpd.GeoSeries([shapely.geometry.shape(q["geometry"])], crs=4326).to_crs(crs).iloc[0])))
     if closure_areas and os.path.exists(closure_areas):
         g = gpd.read_file(closure_areas).to_crs(crs)
+        with contextlib.closing(sqlite3.connect(pathlib.Path(closure_areas).resolve().as_uri() + "?mode=ro", uri=True)) as db:      # (the day 02d_trails.py wrote what it had read; a copied file's own date can be later)
+            day = (db.execute("select max(last_change) from gpkg_contents").fetchone()[0] or "")[:10] or _day(closure_areas)
         for r in g.itertuples():
             who, on = str(getattr(r, "Agency", "") or "").strip(), str(getattr(r, "Closure_Date", "") or "").strip()
             out.append((row("in", f"Closed: inside the Eaton Fire closure area ({', '.join(x for x in (who, on) if x)}).", "LA County Parks' map of the closures",
-                            "https://trails.lacounty.gov/", _day(closure_areas)), shapely.make_valid(r.geometry)))
+                            "https://trails.lacounty.gov/", day), shapely.make_valid(r.geometry)))
     if orders is not None and len(orders):
         for r in orders.to_crs(crs).itertuples():
             v = lambda c: (lambda x: x.strip() if isinstance(x, str) else "")(getattr(r, c, ""))
-            if not re.search(r"\b(?:trail|area|fire|emergency) closure\b", v("kind"), re.I) or re.search(r"\bseasonal\b|\bwinter\b", v("reason") + v("name"), re.I):
+            what, day = f"{v('name')} {v('reason')}", lambda x: datetime.date.fromisoformat(x[:10]) if re.match(r"\d{4}-\d\d-\d\d", x) else None
+            closes = v("kind") == "Trail closure" or re.search(r"\b(?:fire|flood|storm|slide|area|canyon|gorge|falls|trail|emergency) (?:area )?closure\b", v("name"), re.I)
+            if not closes or re.search(r"\b(?:seasonal|winter|roads?|food|storage|raptor|nesting|grazing|camping)\b", what, re.I):
+                continue                      # (an order on food storage, camping, hay or bear traps closes no waterfall)
+            start, end = day(v("start")), day(v("end"))
+            if (end or datetime.date.max) < datetime.date.today() or (start or datetime.date.min) > datetime.date.today():
                 continue
-            since = re.match(r"\d{4}-\d\d-\d\d", v("start"))
-            why = "after a fire" if re.search(r"\bfire\b", v("reason") + v("name"), re.I) else ""
-            out.append((row("in", " ".join(x for x in ("Closed", f"since {when(since[0])}" if since else "", why) if x) + f": inside a {v('kind').lower() if v('kind') != 'Trail closure' else 'long-term trail closure'} ({v('source')}).",
-                            v("source"), v("link") if v("link").startswith("http") else None, orders_day), shapely.make_valid(r.geometry)))
+            out.append((row("in", "Closed" + (f" since {when(start)}" if start else "") + (" after a fire" if re.search(r"\bfire\b", what, re.I) else "") + (f" until {when(end)}" if end else "")
+                            + f": {'inside a long-term trail closure' if v('kind') == 'Trail closure' else v('name')} ({v('source')}).",
+                            v("source"), v("link"), orders_day), shapely.make_valid(r.geometry)))
     return out
 
 

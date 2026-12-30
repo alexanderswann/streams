@@ -29,7 +29,7 @@ LBL = dict(
                                         and os.path.exists(f"{os.path.dirname(MAP_OUT)}/{k_}/stream_map.html"))],
     flow="TNC Natural Flows model" if has("tnc_flows") else "NHDPlus mean flow × this area's gauge records",
     falls="Waterfalls &amp; swimming holes: known (OSM, USGS, " + ("CDFW surveys, " if has("cdfw_pad") else "")
-          + "guidebooks), likely and possible pools",
+          + "guidebooks), and pools worked out from height and flow, which nobody has checked",
     fires="Fire perimeters since 2016 (" + ("CAL FIRE; this year's: WFIGS" if has("cal_fire") else "NIFC, WFIGS") + ", BAER)",
     fire_src="CAL FIRE" if has("cal_fire") else "NIFC",
     trout_waters="CDFW Wild / Heritage Trout Waters" if CA else "Trout waters (state designations, brook trout patches)",
@@ -2579,7 +2579,8 @@ kf.add_to(m)
 # fall gets what the map page draws and lists it by (map3d.html "falls", map_shell.js fall card and list):
 #   ic  its icon: "swim" a known swimming hole (02f's kind: swimming hole, potholes); "likely" a likely plunge pool (a
 #       waterfall or cascade of SWIM_H or more on a creek of SWIM_KM2 or more that flows all summer); "cascade"
-#       (cascades, rapids, gorges); "fall";
+#       (cascades, rapids, gorges); "fall". A place with a rule against it (placerules.py) is never "swim" or "likely";
+#   ru  its rule's place in LBL["fall_rules"], shut its sentence's on land closed to entry: first on its card;
 #   hm, hs  its height in metres: "l" as its source's note gives a fall's height ("40-ft fall", "40 feet high"), else
 #       "t" the drop of the terrain step matched to it (drops: "matches mapped waterfall"), which is the drop over the
 #       step's whole run, shown as "≈ ft drop", never as the fall's height;
