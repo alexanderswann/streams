@@ -58,6 +58,7 @@ import usgssprings   # the words of a spring or a sinking creek on the map
 import brookpatches  # what the cards say of the brook trout patches (EBTJV's 2024 edition)
 import chemistry     # the water: the pH read in it, creeks too acid for trout, what the states list creeks for (chemistry.py)
 DRAINS_MIN = bedrock.DRAINS_MIN    # a popup's "Drains" line from this share of the watershed on limestone (the credit too)
+import deadlinks     # no card offers a link known to be dead (data/links_dead.csv)
 import weblib        # the pages' libraries from the site's lib/, and the offline web app (sw.js, offline.js)
 import pages         # map_score.js as the pages carry it (score_js)
 
@@ -3523,6 +3524,10 @@ elif os.path.exists(f"{MAP_OUT}/routes_data.js"):
 # layers only the 3D map draws (they were inline in its page until 2026-11-25). Its page (map3d.html) runs both with
 # lib/streams/load.js before it draws: the site keeps them gzip-compressed (weblib.pack); opened straight from disk, the
 # page runs the plain files. 14_portable.py reads both.
+# every card's links, before any file has them: one known to be dead is replaced or left out (deadlinks.py, data/links_dead.csv)
+_nd = deadlinks.collections.Counter()
+deadlinks.clean(X3D, n=_nd)
+print(deadlinks.say(_nd))
 with open(f"{MAP_OUT}/map3d_data.js", "w") as f:
     f.write("window.MAP3D=" + json.dumps({k: X3D[k] for k in SHARED_3D.values() if k in X3D}, separators=(",", ":"),
                                          default=str) + ";\n")
