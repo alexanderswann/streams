@@ -215,16 +215,16 @@ def fish(r):
         how = t[1] if t[1].startswith("DNA") else t[1][0].lower() + t[1][1:]
         return CREEK, f"a {how} found no {t[2].replace(' and ', ' or ')} in {t[3]}", f"measured, {how} {t[3]}"
     seen, fed = _year(r, "trout_found"), _year(r, "trout_stocked")
-    src = (f"trout seen on this creek ({seen})" if seen else f"stocking lists ({fed})" if fed else
-           f"{near['list'] or 'an agency'}'s records of trout on this creek" if "list" in near else
+    lists = f"{near['list'] or 'an agency'}'s records of trout on this creek" if "list" in near else ""
+    src = (f"trout seen on this creek ({seen})" if seen else f"stocking lists ({fed})" if fed else f"{lists}, which give no year" if lists else
            "maps and lists of trout water" if _text(r, "trout_water") or _text(r, "brook_water") else "its water, size, shade and slope")
     last = max((near[k] for k in ("other", "sea") if k in near), default=None)
     if last:
         sea = "sea" in near
-        return (GUESS, f"{src}: the fish records of this creek near here name {'salmon or steelhead but ' if sea else ''}no {'resident ' if sea else ''}trout, "
+        return (GUESS, f"{src}: the {'dated ' if lists else ''}fish records of this creek near here name {'salmon or steelhead but ' if sea else ''}no {'resident ' if sea else ''}trout, "
                        f"the latest of {last[0]}{_at(last)}", f"estimated, {'salmon' if sea else 'other fish'} found {last[0]}")
-    if "list" in near:
-        return GUESS, f"{src}, which give no year", "estimated, trout on record"
+    if lists:
+        return GUESS, src if src.startswith(lists) else f"{src} and {lists}, which give no year", "estimated, trout on record"
     return GUESS, f"{src}: no fish survey of this creek near here in our records", "estimated, no survey"
 
 

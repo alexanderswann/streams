@@ -170,6 +170,10 @@ for sp in ("Brown Trout, Stocked", "tiger trout"):
 wv = cards(dict(at=(500, 10), kind="WVDNR Fisheries Management Unit (copy by DPMC_GIS) survey record", label="WVDNR", year=np.nan,
                 species="wild trout (species not named in table)"))["a"]
 assert wv == (M.GUESS, "WVDNR Fisheries Management Unit's records of trout on this creek, which give no year", "estimated, trout on record"), wv
+near = dict(list="WVDNR")
+assert M.fish_words(fish(near=near, trout_found=2025.0)) == "estimated from trout seen on this creek (2025) and WVDNR's records of trout on this creek, which give no year"
+assert M.fish_words(fish(near=dict(near, other=(2010, "EPA NRSA", 0.7)))) == "estimated from WVDNR's records of trout on this creek, which give no year: the dated fish " \
+    "records of this creek near here name no trout, the latest of 2010 (EPA NRSA, 0.7 mi away)"
 # no survey: a sighting, a museum's fish, a map of fish waters, anglers' catch, a report that names no place, a lake's
 for k in ("iNaturalist (GBIF)", "GBIF record", "GBIF record (coarse)", "ODFW survey record", "report table (placed by water name)", "CDFW lake survey"):
     assert NO in cards(dict(at=(500, 10), kind=k))["a"][1], k
