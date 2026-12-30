@@ -13,7 +13,7 @@ and it is not a sidepath: an unnamed footway, path or bike path that runs within
 of its length is that road's sidewalk or side path (OSM often leaves it untagged), and the basemap draws the road.
 Measured on the 12 maps (2026-11-25, trails-and-roads session); the numbers are in its notes.
 """
-import os, json, time, numpy as np, pandas as pd, geopandas as gpd, shapely, shapely.ops
+import os, json, re, time, numpy as np, pandas as pd, geopandas as gpd, shapely, shapely.ops
 from config import REGIONS, CRS, SHARED, SHARED_DERIVED, raw_dir, out_dir
 
 SIDE_M, SIDE_SHARE = 20.0, 0.6      # a sidepath: this share of an unnamed way within SIDE_M of a car road
@@ -173,3 +173,131 @@ def usfs_only(lines, ways):
                 rows.append(dict(line=i, geometry=geom, len_m=piece.length, median_m=med, parallel=par,
                                  offset_copy=med < COPY_M or (med < COPY_PAR_M and par >= PAR_SHARE)))
     return pd.DataFrame(rows, columns=["line", "geometry", "len_m", "median_m", "parallel", "offset_copy"])
+
+
+# ---- the trail layer's lines against each other, and the land they run on (02d_trails.py) ----
+TWICE_M, TWICE_MED_M, TWICE_MIN_M = 12.0, 4.0, 200.0     # one trail as two ways: nowhere farther apart than this, half of it nearer than that, and no stub
+BIKE_OK = {"yes", "designated", "permissive"}
+
+
+def _plain(name):
+    return " ".join(w for w in re.sub(r"[^a-z0-9 ]", " ", str(name).lower()).split() if w not in {"trail", "tr", "the", "path"})
+
+
+def mapped_twice(g):
+    """True for each OSM way (projected) that is another way over again: the same name, and the two lie on each other. The newer one is left out, or the one
+    without a hiking route. Two ways side by side (a footway beside the bike path) are farther apart, or have no name."""
+    out = np.zeros(len(g), bool)
+    nm = np.array([_plain(n) if isinstance(n, str) else "" for n in g["name"]], dtype=object)
+    L = shapely.length(g.geometry.values)
+    i = np.flatnonzero((nm != "") & (L >= TWICE_MIN_M))
+    if not len(i):
+        return out
+    geo = g.geometry.values[i]
+    a, b = shapely.STRtree(shapely.line_interpolate_point(geo, 0.5, normalized=True)).query(geo, predicate="dwithin", distance=TWICE_M)
+    ids, route = pd.to_numeric(g.osm_id).to_numpy(), g["route"].notna().to_numpy()
+    for x, y in zip(i[a], i[b]):
+        if x >= y or nm[x] != nm[y] or out[x] or out[y] or not 0.9 < L[x] / L[y] < 1.1:
+            continue
+        p, q = g.geometry.values[x], g.geometry.values[y]
+        if shapely.hausdorff_distance(p, q) > TWICE_M:
+            continue
+        pts = shapely.line_interpolate_point(p, np.linspace(0, p.length, 50))
+        if np.median(shapely.distance(pts, q)) <= TWICE_MED_M:
+            out[y if (route[x], -ids[x]) >= (route[y], -ids[y]) else x] = True
+    return out
+
+
+def walk_beside(g, ref, ref_bike, dist=25.0):
+    """True for each way without a name of its own that OSM closes to bikes and that follows an official line whose record lists them (ref: each way's line, or -1;
+    ref_bike: the lines' "Y"/"N"), where another way open to bikes runs along it (SIDE_SHARE of it within dist): the footway beside the trail."""
+    ok = np.array([i >= 0 and ref_bike[i] == "Y" for i in ref], bool)
+    c = np.flatnonzero(ok & g["name"].isna().to_numpy() & g.bicycle.isin(["no", "dismount"]).to_numpy())
+    out = np.zeros(len(g), bool)
+    if len(c):
+        rides = (g.highway.eq("cycleway") | g.bicycle.isin(BIKE_OK) | ok & ~g.highway.isin(["steps"]).to_numpy()) & ~g.bicycle.isin(["no", "dismount", "private"])
+        out[c] = share_near(g.geometry.values[c], g.geometry.values[rides.to_numpy(bool)], dist, step=10.0) >= SIDE_SHARE
+    return out
+
+
+def cut_at(g, areas, least=30.0):
+    """g (LineStrings, projected) with every line that runs over the edge of one of the areas cut there, each piece a row with its line's values; a piece shorter
+    than `least` stays with the rest."""
+    areas = [a for a in areas if not a.is_empty]
+    if not areas or not len(g):
+        return g
+    allp = shapely.union_all(areas)
+    shapely.prepare(allp)
+    v = g.geometry.values
+    over = np.flatnonzero(shapely.intersects(v, allp) & ~shapely.covers(allp, v))
+    rows, geoms = [], []
+    for i in over:
+        a, b = shapely.intersection(v[i], allp), shapely.difference(v[i], allp)
+        if a.length < least or b.length < least:
+            continue
+        for part in (a, b):
+            part = shapely.line_merge(part) if part.geom_type == "MultiLineString" else part
+            for piece in shapely.get_parts(part):
+                if piece.geom_type == "LineString" and piece.length > 1:
+                    rows.append(i)
+                    geoms.append(piece)
+    if not rows:
+        return g
+    cut = g.iloc[rows].set_geometry(gpd.GeoSeries(geoms, index=g.index[rows], crs=g.crs))
+    return gpd.GeoDataFrame(pd.concat([g.drop(g.index[sorted(set(rows))]), cut], ignore_index=True), crs=g.crs)
+
+
+def land_units(folder, crs):
+    """The land with a bike rule of its own, from the kept copy of PAD-US's land (closedwaters.padus): {kind: (unit names, outlines)} for "park" (land the National
+    Park Service owns), "ct" (Connecticut's state parks and forests) and "game" (Pennsylvania's state game lands). Empty where no copy is kept."""
+    import closedwaters
+    out = {"park": ([], []), "ct": ([], []), "game": ([], [])}
+    for f in closedwaters.padus(folder) or ():
+        p = f["properties"]
+        unit = p.get("Unit_Nm") if isinstance(p.get("Unit_Nm"), str) else ""
+        if p.get("FeatClass") != "Fee" or not f.get("geometry"):
+            continue
+        kind = "park" if p.get("Mang_Name") == "NPS" else \
+            "ct" if p.get("State_Nm") == "CT" and p.get("Own_Type") == "STAT" and re.search(r"(?i)state (?:park|forest)", unit) else \
+            "game" if p.get("State_Nm") == "PA" and re.match(r"(?i)state game land", unit) else None
+        if kind:
+            out[kind][0].append(unit or "National Park Service land")
+            out[kind][1].append(shapely.make_valid(shapely.geometry.shape(f["geometry"])))
+    return out
+
+
+def unit_at(points, land, kind):
+    """The unit of `kind` (land_units()) each point lies in, or None."""
+    names, shapes = land[kind]
+    out = np.full(len(points), None, dtype=object)
+    if names:
+        i, j = shapely.STRtree(shapes).query(points, predicate="intersects")
+        out[i] = np.array(names, dtype=object)[j]
+    return out
+
+
+def by_name(g, best, ref, columns, dist=100.0, whole=True):
+    """`best` (for each way the line of ref it follows, else -1), and for the ways that follow none the line of ref that carries the way's own name (any of
+    `columns`) and lies within `dist` m of it over half its length: two surveys of one trail lie up to 300 ft apart in the woods (the Nipmuck Trail; the
+    Forest Service's Mc Cain Creek). whole: the names are the same but for spaces and "Trail"; else one may begin with the other ("Nipmuck Trail - East Branch")."""
+    best = np.asarray(best).copy()
+    if not len(ref):
+        return best
+    by = {}
+    for c in columns:
+        for j, n in enumerate(ref[c]):
+            k = _plain(n) if isinstance(n, str) else ""
+            if k:
+                by.setdefault(k.replace(" ", "") if whole else k, []).append(j)
+    names = np.array([_plain(n) if isinstance(n, str) else "" for n in g["name"]], dtype=object)
+    if whole:
+        names = np.array([n.replace(" ", "") for n in names], dtype=object)
+    lines = ref.geometry.values
+    for k, js in by.items():
+        i = np.flatnonzero((best < 0) & np.array([n == k or not whole and (n.startswith(k + " ") or k.startswith(n + " ")) if n else False for n in names]))
+        if len(i):
+            own = g.geometry.values[i]
+            ok = share_near(own, lines[js], dist) >= 0.5
+            each = np.array([share_near(own, [lines[j]], dist) for j in js])
+            best[i[ok]] = np.asarray(js)[each.argmax(axis=0)][ok]
+    return best
