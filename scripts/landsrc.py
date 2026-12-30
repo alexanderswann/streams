@@ -7,7 +7,7 @@ PAD-US changes nothing; it adds only where PAD-US has no holding.
 A row names the layer (url, where) and, for each PAD-US column, a template: a literal (SFW) or {FIELD}s of the layer
 ("{sitename}"). value_map turns a field's own words into PAD-US codes: "column:word=code,word=code|column:..." (a layer
 value matches a word it starts with, case ignored; a value no word matches stays empty).
-  featclass    Fee or Easement             own_type, mang_type    FED STAT LOC DIST JNT NGO TRIB PVT UNK
+  featclass    Fee, Easement or Proclamation (a tribe's land)   own_type, mang_type    FED STAT LOC DIST JNT NGO TRIB PVT UNK
   own_name, mang_name  agency codes (SFW, SDC, ...) as PAD-US 4          loc_own, loc_mang   the body's own name
   des_tp       PAD-US designation code     unit                   the holding's name
   pub_access   OA open, RA open with rules, XA closed, UK unknown          esmt_holder, esmt_type  an easement's holder
@@ -29,8 +29,8 @@ def sources():
 
 
 def applicable(srcs, states):
-    """the rows whose state is one of the map's"""
-    return [s for s in srcs if s["state"] in states]
+    """the rows whose state is one of the map's ("US": every map's)"""
+    return [s for s in srcs if s["state"] == "US" or s["state"] in states]
 
 
 def fields_of(src):
