@@ -168,7 +168,7 @@ def surveyed(s, fe):
     r, e, m = finds.near_creek(s, fe)
     h = pd.DataFrame(dict(r=r, e=e, mi=m / 1609.344, year=year[e]))
     what = np.select([~dated, fed, trout, full, sea], ["list", "fed", "found", "none", "sea"], "other")[e]
-    h["what"] = np.where((what == "none") & (m > finds.SAME_CREEK_M), "other", what)
+    h["what"] = np.where((what == "none") & (m > finds.ALONG_M), "other", what)
     h = h.sort_values(["year", "mi"], ascending=[False, True], kind="stable").drop_duplicates(["r", "what"])
     kind = fe.kind.to_numpy()
     for i, w, k, y, d in zip(h.r, h.what, h.e, h.year, h.mi):
