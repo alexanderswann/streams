@@ -142,11 +142,14 @@ def main():
         c.errors()
         c.fresh()
         front(c, U)
+        c.js("(e => e && e.offsetParent && e.click())(document.querySelector('.om-tomap'))")
+        into(c, b, 2.5)
         c.read(2)
+        was = c.js("location.hash")
         srv.kill(); srv.wait()
         c.do("Network.emulateNetworkConditions", {"offline": True, "latency": 0, "downloadThroughput": -1, "uploadThroughput": -1})
         c.read(1)
-        c.js(f"StreamsOne.goTo('{b}')")
+        into(c, b)
         lost = c.until(unsaved(b), 15)
         c.read(5)
         c.errors()
@@ -154,6 +157,10 @@ def main():
         time.sleep(1)
         c.do("Network.emulateNetworkConditions", {"offline": False, "latency": 0, "downloadThroughput": -1, "uploadThroughput": -1})
         say(f"{b}, never opened in this browser, opens once the connection is back", lost and opened(c, b) and drawn(c, b) and c.until("!document.getElementById('om-shut')", 10))
+        c.js("history.back()")                      # (where the map stood over it, shut, is no place to come back to: it would open again)
+        gone = opened(c, None) and c.until("!StreamsOne.map.isMoving()")
+        c.read(4)
+        say("    and Back from there comes to the country where it was, and stays", gone and c.js("!StreamsOne.state().open && !StreamsOne.state().busy") and c.js("location.hash") == was)
         return srv
 
     # two regions next to each other, the smallest such pair: a and b where they are

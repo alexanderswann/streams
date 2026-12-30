@@ -1186,6 +1186,8 @@
     const a = areaOf(k), z = map.getZoom(), c = map.getCenter();
     return a && within(a.v, c, 0.02) && z >= fitZ(a) - OPEN;
   }
+  // the regions that open where the map stands, one that couldn't be opened just now too
+  const under = () => { const z = map.getZoom(), c = map.getCenter(); return AREAS.filter(a => within(a.v, c) && z >= fitZ(a) - OPEN); };
   function pick() {
     const z = map.getZoom(), c = map.getCenter();
     if (rec) {
@@ -1194,7 +1196,7 @@
       if (z >= fitZ(a) - SHUT && within(a.v, c, 0.02)) return rec.key;
       if (z >= fitZ(a) - SHUT && inView(a) && (rec.held && Date.now() - rec.held < 8000)) return rec.key;
     }
-    const in_ = AREAS.filter(a => within(a.v, c) && z >= fitZ(a) - OPEN && !(Date.now() - (failed.get(a.k) || 0) < 15000));
+    const in_ = under().filter(a => !(Date.now() - (failed.get(a.k) || 0) < 15000));
     if (in_.length) {                                    // two that overlap: the one whose middle is nearer
       const far = a => Math.hypot((c.lng - (a.v[0] + a.v[2]) / 2) / (a.v[2] - a.v[0]), (c.lat - (a.v[1] + a.v[3]) / 2) / (a.v[3] - a.v[1]));
       return in_.sort((p, q) => far(p) - far(q))[0].k;
@@ -1213,11 +1215,11 @@
       creeksSoon();
       const k = pick();
       // (the list over a phone's map: its address has no view, so a reload and Back come to the list; a view that opens a
-      // region isn't kept: Back comes to the one before it)
-      if (!rec && !k && !document.body.classList.contains("om-list")) { address(HOME + QUERY + "#" + viewPart()); stood = location.href; }
+      // region isn't kept, nor one that will once the connection is back: Back comes to the one before it)
+      if (!rec && !k && !under().length && !document.body.classList.contains("om-list")) { address(HOME + QUERY + "#" + viewPart()); stood = location.href; }
       if (holding()) { restT = setTimeout(rest_, 700); return; }          // a card is open, or the list is over the map
       if (k === (rec ? rec.key : null) || busy) return;
-      if (k) enter(k, {step: canReturn()}); else { leave(); if (!rec) stood = location.href; }
+      if (k) enter(k, {step: canReturn()}); else { leave(); if (!rec && !under().length) stood = location.href; }
     }, 160);
   }
   // while the map moves: the page and data of the region it is heading into come in ahead, and its creeks
