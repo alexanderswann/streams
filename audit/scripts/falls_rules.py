@@ -68,7 +68,8 @@ def broken(layers, said):
     for lay in ("falls", "unmapped"):
         for f in (layers.get(lay) or {}).get("features", []):
             p = f["properties"]
-            r = said[p["ru"]] if p.get("ru") is not None and p["ru"] < len(said) else None
+            i = None if p.get("ru") is None else int(p["ru"])          # (a column with gaps comes out as 0.0, 1.0)
+            r = said[i] if i is not None and i < len(said) else None
             if p.get("ru") is not None and r is None:
                 out.append((lay, p.get("name"), "its rule is not in the page's table"))
             elif (p.get("shut") is not None or r and r["k"] in R.NO_SWIM) and p.get("ic") in SWIM:

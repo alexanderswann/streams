@@ -198,7 +198,7 @@ said = Q.ask(rs, lambda **q: asked.append(q["where"]) or {"features": [{"attribu
 assert len(asked) == 1 and "4232" in asked[0] and ("4232", "Three Pools Day Use Area", "open", ["Three Pools"]) in said and ("80894", None, "not on the list now", ["Henline Falls"]) in said
 f = lambda **p: dict(properties=dict(dict(name="X"), **p))
 said = [dict(t="Private.", k="in"), dict(t="No swimming.", k="swim"), dict(t="Take care.", k="care")]
-ok = dict(falls=dict(features=[f(ic="fall", ru=0), f(ic="fall", ru=1, th=[1, 2]), f(ic="swim", ru=2, th=[1, 2]), f(ic="likely", th=[1, 2]), f(ic="fall", shut=0)]))
+ok = dict(falls=dict(features=[f(ic="fall", ru=0), f(ic="fall", ru=1.0, th=[1, 2]), f(ic="swim", ru=2, th=[1, 2]), f(ic="likely", th=[1, 2]), f(ic="fall", shut=0)]))
 assert Q.broken(ok, said) == []
 no = dict(falls=dict(features=[f(ic="swim", ru=0), f(ic="fall", ru=0, ap=5), f(ic="likely", ru=1), f(ic="likely", shut=0), f(ic="fall", ru=9)]), unmapped=dict(features=[f(ic="possible", ru=1)]))
 assert len(Q.broken(no, said)) == 6

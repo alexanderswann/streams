@@ -2589,13 +2589,13 @@ _rough_t = _near_at([o_[0] for o_ in _rough], [o_[1] for o_ in _rough]) if _roug
 _skill = placerules.also(known_falls.name.tolist(), _kf_m, EPSG, _rule_rows)
 
 
-def fall_words(p_, note, src, ft_, whole, skill, rule):
+def fall_words(p_, note, src, ft_, whole, skill, rule, gone_):
     r_ = nearest(_rough_t, p_, 15) if "swimmingholes.org" in str(src) else None
-    return " ".join(filter(None, [_rough[r_][2] if r_ is not None else fallnotes.rough_note(note), f"A stretch of cascades about {ft_:,.0f} ft long, not one fall of that height." if ft_ else None, whole,
+    return " ".join(filter(None, [gone_[0] if gone_ and rule["k"] != "gone" else None, _rough[r_][2] if r_ is not None else fallnotes.rough_note(note), f"A stretch of cascades about {ft_:,.0f} ft long, not one fall of that height." if ft_ else None, whole,
                                   skill if not (rule and rule["k"] in placerules.NO_SWIM) else None])) or None
 
 
-known_falls["nb"] = [fall_words(*a_) for a_ in zip(_kf_m, known_falls.note, known_falls.src, [f_ for _, f_ in _said], [h_[2] for h_ in _kf_h], _skill, _kf_rule)]
+known_falls["nb"] = [fall_words(*a_) for a_ in zip(_kf_m, known_falls.note, known_falls.src, [f_ for _, f_ in _said], [h_[2] for h_ in _kf_h], _skill, _kf_rule, _gone)]
 known_falls["rule"] = pd.Series(_kf_rule, index=known_falls.index, dtype=object)
 known_falls["note"] = [placerules.unsaid(n_) if r_ and r_["k"] in placerules.NO_SWIM else n_ for n_, r_ in zip(known_falls.note, _kf_rule)]
 known_falls["kind"] = [placerules.spoken(k_) if r_ and r_["k"] in placerules.NO_SWIM else k_ for k_, r_ in zip(known_falls.kind, _kf_rule)]
@@ -2654,7 +2654,7 @@ kf.add_to(m)
 #       OpenStreetMap's height tag), else "d" what lidar shows on the steepest 65 ft of creek there, else "t" the drop of the
 #       terrain step matched to it (drops: "matches mapped waterfall"), which is the drop over the step's whole run; d and t
 #       are shown as "≈ ft drop", never as the fall's height;
-#   nb  what else its sources say of it, in a line above the rest (fallnotes.py): an approximate place, a stretch of cascades
+#   nb  what else its sources say of it, in a line above the rest (fallnotes.py): falls that are gone, where a stricter rule stands first; an approximate place, a stretch of cascades
 #       and how long it is, lidar's whole drop, the swimming skill a guide asks for;
 #   lb  its label (name, height), rk its rank where icons crowd (taller, swimming, more sources, named first);
 #   and from the creek it lies on (the nearest drawn reach within FALL_REACH_M), for its card: cr the creek's name,
