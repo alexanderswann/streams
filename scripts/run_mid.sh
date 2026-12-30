@@ -15,7 +15,7 @@ buildslot_acquire "${0:t} $*"
 # counts at once, with its last line under the FAILED line ("  why: ..."). With the network down they finish on their last good copies, so a
 # failure here means a source with no copy at all (or a fault in the step).
 NET_STEPS=(01_download_dem 02_download_vectors 02b_download_flow 02c_pct 02d_trails 02e_access 02f_known_falls
-           02g_greenness 02h_buried_inputs 05_score 05d_lakes lake_bathymetry 07_road_closures 08_hike 09_drive 11_context watertemp
+           02g_greenness 02h_buried_inputs 02i_gnis_names 05_score 05d_lakes lake_bathymetry 07_road_closures 08_hike 09_drive 11_context watertemp
            05e_trace_lines)
 NET_PAUSE=${NET_PAUSE:-120}
 
@@ -58,6 +58,9 @@ run() {   # run <area> <range or ""> <script>
 steps() {
   local a=$1 r
   local ranges=($(AREA=$a $PY -c "import config; print(' '.join(config.REGIONS))"))
+  # the federal register's names of today on NHD's lines, which the falls, the reaches and the profiles read (a map whose
+  # lines are old gets them here without a new routing; the box's file is rewritten only when a name changes)
+  for r in $ranges; do run $a $r 02i_gnis_names || return 1; done
   run $a "" 02f_known_falls || return 1      # known waterfalls from every source, for 05_score's drop names
   # the flow data first: 05_score.py's size floor reads crossbox.py's links past dams, which need the reservoir list
   # and NHDPlus's lines (2026-11-21; it ran after 05_score before, which a new area's first build would trip over)

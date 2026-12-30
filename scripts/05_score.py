@@ -12,6 +12,7 @@ from config import *
 from areaterrain import artificial_path
 ARTIFICIAL_PATH = artificial_path()     # NHD artificial paths: "other" on a map of dry washes (areaterrain.py)
 import areaclip
+import gnisnames
 import statehydro
 
 MAP_MIN_KM2 = 1.0   # draw every channel draining >= 1 km^2 ...
@@ -1346,7 +1347,8 @@ if not os.path.exists(osm_wp) or time.time() - os.path.getmtime(osm_wp) > 7 * 86
 osm_vote = np.full(len(s), None, dtype=object)    # OSM's name at each reach (the vote), whatever names it on the map
 if os.path.exists(osm_wp):
     nhd_named = s["name"].notna().sum()
-    _ov = vote(gpd.read_file(osm_wp).to_crs(CRS), "name").reindex(s.index)
+    _osm = gpd.read_file(osm_wp).to_crs(CRS)     # (without the names the register of names has struck: gnisnames.py)
+    _ov = vote(_osm[~_osm["name"].map(gnisnames.offensive).astype(bool)], "name").reindex(s.index)
     osm_vote = _ov.to_numpy(object)
     s["name"] = s["name"].fillna(_ov)
     print(f"names: NHD {nhd_named}, OpenStreetMap {s['name'].notna().sum() - nhd_named} more, of {len(s)} links")

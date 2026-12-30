@@ -229,7 +229,7 @@ area (`FAILED`) and the driver goes on to the next area. Only one conditioning s
 chains: `run_base.sh` and `run_rebuild_a.sh` take `data/.hydro.lock` (`scripts/hydrolock.sh`). A driver that is
 stopped (Ctrl-C, `kill`, a closed terminal) stops its step and lets the lock go; after a `kill -9` the next chain
 takes the lock over once that driver and its step are gone.
-- `./run_base.sh <area> ...` (`base_<area>.log`): per range `01_download_dem.py` and `02_download_vectors.py`;
+- `./run_base.sh <area> ...` (`base_<area>.log`): per range `01_download_dem.py`, `02_download_vectors.py` and `02i_gnis_names.py`;
   `03_hydrology.py` per range (one at a time across all chains, under `data/.hydro.lock`); `02b_download_flow.py`;
   `03b_stitch.py`; per range `04_knickpoints.py` and `04b_bigcreek_steps.py`.
 - `./run_mid.sh <area> ...` (`mid_<area>.log`): `02f_known_falls.py`; `02b_download_flow.py`; `05d_lakes.py` (if it
@@ -380,6 +380,10 @@ The rules that decide what the maps show are listed with their values, code loca
    download outright). `02b_download_flow.py` (per area): the flow data (step 7), NHDPlus V2's lines and reservoirs. NHDPlus comes from EPA's bulk 7z
    files (`nhdplus.py`, since 2026-12-15, when the USGS WFS was removed): a Vector Processing Unit is downloaded the
    first time a box touches it (80-250 MB; needs `bsdtar` or 7-Zip) and kept as `data/raw/_national/nhdplusv21_<VPU>.gpkg`.
+   `02i_gnis_names.py` (per range, also at the start of `run_mid.sh`): the federal register's names of today (GNIS,
+   one free file a state, `gnisnames.py`) on NHD's lines: a newer name for a line whose number carries one, and a
+   name for unnamed lines that run from a named stream's mouth to its source; `gnis_names.csv` lists what was named
+   and what was left, and why.
 3. `03_hydrology.py` (per range) + `03b_stitch.py` (per area): fill pits/depressions → D8 flow direction → flow
    accumulation → streams (≥0.25 km²) → stream order. Boxes that share an edge are solved as one surface (03
    conditions each box's DEM with a 5 km margin of its neighbours, 03b routes the boxes side by side), so a creek

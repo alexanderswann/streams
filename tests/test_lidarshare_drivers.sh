@@ -14,7 +14,7 @@ mk() {   # mk <root> <driver>: the driver, its helpers, the real lidarshare.py a
   print -r -- 'import sys' > $1/scripts/build_stamp.py
   printf '%s\n' 'import os' 'AREA = os.environ.get("AREA", "m1")' 'REGIONS = {"r1": {}}' 'LONG_TRAIL = None' \
     'MAP_OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "output", AREA)' > $1/scripts/config.py
-  for s_ in 00_area 02f_known_falls 02b_download_flow 05d_lakes lake_bathymetry 02h_buried_inputs 05_score 02g_greenness \
+  for s_ in 00_area 02f_known_falls 02b_download_flow 05d_lakes lake_bathymetry 02h_buried_inputs 02i_gnis_names 05_score 02g_greenness \
             05c_drainages 05b_flow 02d_trails 02e_access 07_road_closures 08_hike 10_sun 09_drive 11_context 11c_land \
             11d_parcels 11f_bedrock 11g_barriers 11g_stored 11g_soils watertemp 11b_calendar 11e_coverage 06_map 12_profiles fish_score_diagram 06p_pages store; do
     print -r -- 'pass' > $1/scripts/$s_.py; done

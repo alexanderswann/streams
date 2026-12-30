@@ -1,6 +1,6 @@
 """Stream names as the agencies and the map write them: when two names are one stream's (same_water; 11_context.py's and
 stocked.py's matching), and when a stocking report's water is a section a state maps (fit; troutdata.py's _section_of)."""
-import difflib, re
+import difflib, json, os, re, sys
 import pandas as pd
 
 _SHORT = (("R", "River"), ("Cr", "Creek"), ("Fk", "Fork"), ("N", "North"), ("S", "South"), ("E", "East"),
@@ -35,10 +35,30 @@ def water_words(n):
     return sorted(set(" ".join(SHORT.get(w, w) for w in re.sub(r"[^a-z ]", " ", n).split()).split()) - KIND_WORDS)
 
 
+_former = {}
+
+
+def former_name(name):
+    """NHD's older name of a stream the maps call by its newer official one (02i_gnis_names.py: the area's former_names.json), or
+    None. The trout records and the states' lists still use it."""
+    where = getattr(sys.modules.get("config"), "SHARED_DERIVED", None)
+    if where not in _former:
+        try:
+            with open(os.path.join(where, "former_names.json")) as f:
+                _former[where] = json.load(f)
+        except (OSError, ValueError, TypeError):
+            _former[where] = {}
+    return _former[where].get(name) if isinstance(name, str) else None
+
+
 def same_water(a, b):
     """True when two names are one stream's: the same own words in any order ("Bitch Creek, South" is South Bitch
-    Creek), or nearly the same letters ("Suga Creek"). "Camp Creek Trib" is not Camp Creek, nor "Little Toccoa Creek"
-    Toccoa Creek. False when either has no name."""
+    Creek), or nearly the same letters ("Suga Creek"), also by the name either had before the Board on Geographic Names gave it
+    a newer one. "Camp Creek Trib" is not Camp Creek, nor "Little Toccoa Creek" Toccoa Creek. False when either has no name."""
+    return any(_alike(u, v) for u, v in ((a, b), (former_name(a), b), (a, former_name(b))) if u is not None and v is not None)
+
+
+def _alike(a, b):
     x, y = water_words(a), water_words(b)
     return bool(x) and bool(y) and (x == y or difflib.SequenceMatcher(None, " ".join(x), " ".join(y)).ratio() >= 0.85)
 
