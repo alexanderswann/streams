@@ -54,7 +54,7 @@ SCR = f"{ROOT}/scripts"
 STEP_RE = re.compile(r"^([0-9]{2}[a-z]?_[a-z0-9_]+|watertemp|lake_bathymetry|fish_score_diagram)\.py$")
 SITE_STEPS = {"13_overview", "14_portable", "15_preview"}       # the site's pages, not an area's step
 TOLERATED = {"05d_lakes", "lake_bathymetry", "07_road_closures", "watertemp",
-             "11b_calendar", "11c_land", "11d_parcels", "11e_coverage", "11f_bedrock", "11g_barriers", "11g_stored", "11g_soils", "11h_public", "05f_falls", "12b_facts", "store"}   # the drivers go on without them
+             "11b_calendar", "11c_land", "11d_parcels", "11e_coverage", "11f_bedrock", "11g_stored", "11g_soils", "11h_public", "05f_falls", "12b_facts", "store"}   # the drivers go on without them (11g_barriers until 2026-12-28: the fish score reads it now)
 PUBLISHED = {"map3d_data.js": "06_map", "stream_map.html": "06p_pages", "stream_map_3d.html": "06p_pages",  # pages.py
              "stream_map.js": "06_map", "map3d_layers.js": "06_map",   # the 2D page's script, the 3D map's own layers
              "routes_data.js": "06_map",                         # approach_routes.pack(), beside each map
@@ -312,6 +312,16 @@ def _missing_sources(out):
         return []
 
 
+def _stock_check(out):
+    """The states whose stocked water is out of range on this map (context/stock_check.csv, stockcheck.py): (state, why)."""
+    import csv
+    try:
+        with open(f"{out}/context/stock_check.csv", newline="") as f:
+            return [(r["state"], r["why"]) for r in csv.DictReader(f) if r["ok"] != "True"]
+    except (OSError, KeyError):
+        return []
+
+
 def _acked():
     """(area, source) pairs the owner has acknowledged in data/missing_sources_ack.csv."""
     import csv
@@ -462,6 +472,12 @@ def gate(paths):
                 refuse.append(f"{area}: source {m_['source']} was not read ({m_.get('reason', '')[:120]}): the map is "
                               f"missing its data; list it in data/missing_sources_ack.csv (area, source, reason, who, date) "
                               f"to publish anyway")
+        # stocked water out of range (stockcheck.py: listed waters with no stocked reach, or miles marked off the state's lines):
+        # refused unless the same file names it, source "stocked water <state>"
+        for st_, why_ in _stock_check(out):
+            if (area, f"stocked water {st_}") not in _acked():
+                refuse.append(f"{area}: stocked water of {st_} out of range ({why_[:300]}); list it in data/missing_sources_ack.csv as source "
+                              f"\"stocked water {st_}\" (area, source, reason, who, date) to publish anyway")
         # reported only: code changed since, in the newest commit the area was built on
         if runs:
             newest = max(runs.values(), key=lambda r: r["started"]).get("commit")

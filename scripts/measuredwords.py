@@ -9,7 +9,7 @@ A stretch with a measurement of its own never reads "estimated", and one without
 stocking list or a state's list of trout waters is no measurement of the fish. The words are the first part of their row
 (the rows' parts stand between " · "); label() says the same in two or three words beside the card's folded sections.
 
-06_map.py calls it with a reach's row, after cardflow.py and handflow.py; nothing here reads a file or changes a figure.
+06_map.py calls it with a reach's row, after cardflow.py and handflow.py; nothing here changes a figure or a score.
 """
 import re
 import numpy as np, pandas as pd
@@ -123,19 +123,90 @@ TEST = re.compile(r"^(.+?) for (.+?): not found, (\d{4})")                      
 SAMPLE = re.compile(r"\b(?:survey|sample) \d{4}|electrofish", re.I)                    # what only a measured creek's records say
 
 
+_OF_SEA = re.compile(r"(?i)salmon\b|steelhead|mykiss|salmonid|trout fry|sockeye|kokanee")       # names_trout() leaves these out: no resident trout
+_HYBRID = re.compile(r"(?i)\b(?:tiger trout|splake)\b")                                         # ... and these: a stocked fish
+
+
+def _who(kind, label, record_is):
+    """The surveyor of a stored record's kind, as its card's own lines name it; "" where the kind is only a file's name."""
+    k = re.sub(r" survey(?: record)?$", "", kind)
+    said = record_is(k.replace(" ", "_"))["who"]
+    if not said and k == kind:                       # ("VAFWIS observation": the label has the agency)
+        k = re.sub(r"(?: fish record| record)?(?: \d{4})?$", "", str(label or ""))
+    k = said or re.sub(r"\s*\([^)]*\)", "", k)
+    return "" if re.match(r"[a-z\d]", k) or "_" in k else k
+
+
+def surveyed(s, fe):
+    """Per reach of s (sid, name; metric) what the stored fish records of its creek within 3 miles say (fe: 11_context.py's
+    fish_evidence, every species of every agency's survey, in s's CRS), a dict or None: found (a survey with trout: the latest), fed (with
+    stocked trout alone), none (one that took every fish and had no trout, within a mile), other (records that name other fish), each
+    (year, who, miles), and list (who: records of trout that give no year). trout_survey has only the surveys that are trout records: until
+    2026-12-29 Virginia DWR's were none, and 6,438 stretches of the Lexington map said "no fish survey of this creek near here"
+    beside them (Mossy Creek: brown trout in 1994, 2014 and 2025). Which kinds are surveys: troutdata.why_no_find(), the maps' own list;
+    a sighting, a museum's fish, a map of fish waters and a report that names no place are none. A lake's are the lake's."""
+    import finds, surveyfiles, troutdata
+    out = np.full(len(s), None, object)
+    if fe is None or not len(fe) or not len(s):
+        return out
+    fe = fe[fe.geometry.notna() & ~fe.geometry.is_empty & ~fe.water.map(troutdata.lake_name).astype(bool)]
+    no = {k: troutdata.why_no_find(k) for k in fe.kind.unique()}
+    catch = {k for k in no if surveyfiles.record_is(re.sub(r" survey record$", "", k).replace(" ", "_"))["is"] == "catch"}
+    sp = fe.species.fillna("").astype(str).str.replace(r"\s*\([^)]*(?:\)|$)", "", regex=True)
+    trout = sp.map(troutdata.names_trout).to_numpy(bool)
+    year = pd.to_numeric(fe.year, errors="coerce").to_numpy(float)
+    dated = fe.kind.map(lambda k: no[k] is None and k not in catch).to_numpy(bool) & np.isfinite(year)
+    listed = ~np.isfinite(year) & trout & ~fe.kind.str.startswith(("GBIF", "report table")).to_numpy(bool)
+    on = dated | listed
+    fe, sp, trout, year, dated = fe[on], sp[on], trout[on], year[on], dated[on]
+    if not len(fe):
+        return out
+    fed = np.where(trout, sp.map(lambda x: troutdata._catch(x)[1]), sp.str.contains(_HYBRID)).astype(bool)
+    full = fe.full.fillna(False).astype(bool).to_numpy()
+    sea = sp.str.contains(_OF_SEA).to_numpy(bool)
+    who = {k: _who(k, l, surveyfiles.record_is) for k, l in fe.groupby("kind").label.first().items()}
+    r, e, m = finds.near_creek(s, fe)
+    h = pd.DataFrame(dict(r=r, e=e, mi=m / 1609.344, year=year[e]))
+    what = np.select([~dated, fed, trout, full, sea], ["list", "fed", "found", "none", "sea"], "other")[e]
+    h["what"] = np.where((what == "none") & (m > finds.SAME_CREEK_M), "other", what)
+    h = h.sort_values(["year", "mi"], ascending=[False, True], kind="stable").drop_duplicates(["r", "what"])
+    kind = fe.kind.to_numpy()
+    for i, w, k, y, d in zip(h.r, h.what, h.e, h.year, h.mi):
+        if out[i] is None:
+            out[i] = {}
+        out[i][w] = who[kind[k]] if w == "list" else (int(y), who[kind[k]], float(d))
+    return out
+
+
+def _at(near):
+    """" (VA DWR, 1.2 miles away)": who made a survey and where; near: its (year, who, miles)."""
+    off = "on this stretch" if near[2] < .06 else f"{near[2]:.1f} mi away"
+    return f" ({', '.join(x for x in (near[1], off) if x)})"
+
+
 def fish(r):
     """(CREEK or GUESS, the row's first words, the few beside the section's name). An agency's survey on this creek
-    (11_context.py: of its name and within 3 miles of the reach, else on the nearest reach) speaks first, the latest year
-    of one that found trout (trout_survey) against that of one that found none (trout_absent; trout_none, a document's
-    too); then a sample of stocked trout alone; then trout's DNA in its water; then a test or count that didn't find its kind (dna_none)."""
+    (11_context.py: of its name and within 3 miles of the reach, else on the nearest reach; the stored records': r.near, surveyed())
+    speaks first, the latest year of one that found trout (trout_survey) against that of one that found none (trout_absent;
+    trout_none, a document's too); then a sample of stocked trout alone; then trout's DNA in its water; then a test or count that
+    didn't find its kind (dna_none). Else an estimate, which says that there is no survey only where the map holds none."""
+    near = getattr(r, "near", None)
+    near = near if isinstance(near, dict) else {}
     found, none = _year(r, "trout_survey"), max((y for y in (_year(r, "trout_absent"), _year(r, "trout_none")) if y), default=None)
+    at = at_none = ""
+    if near.get("found") and near["found"][0] > (found or 0):
+        found, at = near["found"][0], _at(near["found"])
+    if near.get("none") and near["none"][0] > (none or 0):
+        none, at_none = near["none"][0], _at(near["none"])
     if found and found >= (none or 0):
-        return CREEK, f"a survey found trout in {found}", f"measured, found {found}"
+        return CREEK, f"a survey found trout in {found}{at}", f"measured, found {found}"
     if none:
-        return CREEK, f"a survey found no trout in {none}" + (f", an earlier one found them in {found}" if found else ""), f"measured, none found {none}"
-    fed = [int(y) for y in FED.findall(_text(r, "trout_ev"))]
+        return CREEK, f"a survey found no trout in {none}{at_none}" + (f", an earlier one found them in {found}{at}" if found else ""), f"measured, none found {none}"
+    fed = {int(y): "" for y in FED.findall(_text(r, "trout_ev"))}
+    if near.get("fed") and near["fed"][0] > max(fed, default=0):
+        fed = {near["fed"][0]: _at(near["fed"])}
     if fed:
-        return CREEK, f"a survey found stocked trout alone in {max(fed)}", f"measured, stocked trout {max(fed)}"
+        return CREEK, f"a survey found stocked trout alone in {max(fed)}{fed[max(fed)]}", f"measured, stocked trout {max(fed)}"
     dna = [int(a or b) for a, b in DNA.findall(_text(r, "trout_ev"))]
     if dna:
         return CREEK, f"trout DNA was in its water in {max(dna)}", f"measured, DNA found {max(dna)}"
@@ -145,7 +216,15 @@ def fish(r):
         return CREEK, f"a {how} found no {t[2].replace(' and ', ' or ')} in {t[3]}", f"measured, {how} {t[3]}"
     seen, fed = _year(r, "trout_found"), _year(r, "trout_stocked")
     src = (f"trout seen on this creek ({seen})" if seen else f"stocking lists ({fed})" if fed else
+           f"{near['list'] or 'an agency'}'s records of trout on this creek" if "list" in near else
            "maps and lists of trout water" if _text(r, "trout_water") or _text(r, "brook_water") else "its water, size, shade and slope")
+    last = max((near[k] for k in ("other", "sea") if k in near), default=None)
+    if last:
+        sea = "sea" in near
+        return (GUESS, f"{src}: the fish records of this creek near here name {'salmon or steelhead but ' if sea else ''}no {'resident ' if sea else ''}trout, "
+                       f"the latest of {last[0]}{_at(last)}", f"estimated, {'salmon' if sea else 'other fish'} found {last[0]}")
+    if "list" in near:
+        return GUESS, f"{src}, which give no year", "estimated, trout on record"
     return GUESS, f"{src}: no fish survey of this creek near here in our records", "estimated, no survey"
 
 

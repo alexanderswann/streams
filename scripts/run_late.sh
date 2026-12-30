@@ -66,7 +66,7 @@ steps() {
   run $a "" 11c_land || echo "NOTE $a: no land-ownership layer this build (11c_land.py failed; it left no old one)" >> $LOG
   run $a "" 11d_parcels || echo "NOTE $a: no parcel owners this build (11d_parcels.py failed; it left no old file)" >> $LOG
   run $a "" 11f_bedrock || echo "NOTE $a: no bedrock layer or lines this build (11f_bedrock.py failed; it left no old ones)" >> $LOG
-  run $a "" 11g_barriers || echo "NOTE $a: fish barriers from the last build or none (11g_barriers.py failed)" >> $LOG
+  run $a "" 11g_barriers || return 1     # the fish score reads its tables (scoring.barrier_factor, 2026-12-28)
   run $a "" 11g_soils || echo "NOTE $a: no soil lines this build (11g_soils.py failed; it left no old ones)" >> $LOG
   # the stored layers (hours a map) are read at the very end, below. A build that starts after this point (FROM: a map
   # redrawn, its pages) leaves them as they are, as it did when the step ran here

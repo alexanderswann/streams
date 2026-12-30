@@ -7,6 +7,11 @@ data/raw/<area>/_shared; national downloads reused by every area (NHD HU4 GeoPac
 """
 import os, re
 
+# Which summers the water temperature stands for (watertemp.py's docstring): "off" as published before 2026-12-29,
+# "normal" a summer of 1991-2020, "recent" the last ten, "recent_mark_normal" the last ten with the 74 F mark on
+# 1991-2020. One setting for every step and machine; the environment's WATER_SUMMERS goes before it (tests). After a
+# change run watertemp and every step after it again: a fit file of the other kind is refused
+WATER_SUMMERS = os.environ.get("WATER_SUMMERS", "off")
 RES = 10                      # m, USGS 3DEP 1/3 arc-second
 TILE = 1500                   # px per download tile (large requests 500 on the server)
 STREAM_KM2 = 0.25             # channel initiation (2,500 cells at 10 m): 03b_stitch.py's stream lines start here
@@ -38,7 +43,7 @@ STREAM_KM2 = 0.25             # channel initiation (2,500 cells at 10 m): 03b_st
 #   nc_trout, tn_trout   North Carolina WRC's mountain trout waters; Tennessee WRA's stocking sites and fish samples
 #   grsm_trout, ebci_trout   Great Smoky Mountains NP's trout distribution; the Cherokee tribal fishing zones
 #   grsm_falls   Great Smoky Mountains NP's waterfalls layer (02f_known_falls.py)
-#   tu_brook_trout   Trout Unlimited / EBTJV wild brook trout patches, Connecticut to Georgia (troutdata.py)
+#   tu_brook_trout   EBTJV's brook trout patches of 2024 and Trout Unlimited's of the edition before, Maine to Georgia (troutdata.py, brookpatches.py)
 #   grte_roads, teton_county, gdot_511, ne_compass, vdot_511, blri_roads, id_511   current road closures (07_road_closures.py)
 #   ncdot_tims, tdot_smartway, grsm_roads, cherokee_nf   the same for North Carolina DOT, Tennessee DOT, Great Smoky
 #              Mountains National Park and the Cherokee National Forest (07_road_closures.py)

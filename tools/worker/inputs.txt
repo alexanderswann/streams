@@ -25,6 +25,8 @@ project  data/raw/_national/stream_temp_ns204/        # tempsites.ns204: the dai
 project  data/raw/_national/stream_temp_usgs2024/     # tempsites.compiled_summary
 project  data/raw/_national/stream_temp_shen2017/     # tempsites.shen2017
 project  data/raw/_national/sgmc/                     # bedrock.ensure (11f_bedrock, 05_score's limestone credit)
+project  data/raw/_national/geomaps/                  # geomaps.fetch (11f_bedrock): published map files, fetched once
+project  data/raw/_national/survey_files/  only=usgs_nas_*,pfbc_pafish_*  copy-only   # surveyfiles.py: USGS's records of fish outside their native water, PFBC's database of 1975-95
 project  data/raw/{area}/_shared/bathymetry/little_rock/   # lake_bathymetry.usgs_little_rock (la)
 
 # stored layers read from a file saved once on the drive (stored.py _drive_file), named by data/stored_layers.csv:
@@ -35,10 +37,27 @@ drive    {stored-files}
 # drive); elsewhere the saved one is read as it is
 project  data/raw/{area}/_shared/calendar/benthic_sites.json
 
-# the flows USGS measured by hand and its short daily gauges: 02b_download_flow.py fetches them where they are missing or
+# the flows USGS measured by hand, its short daily gauges and the gauges' whole records (daily_*: those before 1950): 02b_download_flow.py fetches them where they are missing or
 # over 30 days old, so a copy only saves the laptop the download; a newer one there is no fault
-project  data/raw/{area}/_shared/flow/         only=hand_flows.csv.gz,hand_sites.csv,short_daily.csv.gz  copy-only   # handflow.py
+project  data/raw/{area}/_shared/flow/         only=hand_flows.csv.gz,hand_sites.csv,short_daily.csv.gz,daily_*.csv  copy-only   # handflow.py
+project  data/raw/{area}/_shared/flow/stats/   only=gagestats_*.csv.gz                  # handflow.published (05b_flow): USGS's published low flows with their names (flowstats.py, 2026-12-29)
+
+# the states' lists of impaired waters and EPA's copy of them (waterlists.py): the build fetches them itself; the Mac's last
+# good copies are for a build whose server is down
+project  data/raw/{area}/_shared/netcache/     only=attains-causes-*,attains-units-*,statelist-*  copy-only
+# the Portal's pH readings since 1995 (chemistry.py: the acid creeks and the reading on a card), the same way
+project  data/raw/{area}/_shared/cache/        only=wqp_result_ph.csv,wqp_station_ph.csv  copy-only
 
 # histories the builds add to, a week or a season at a time: what the Mac has kept is not on the web any more
 project  data/raw/_national/stock_archive/     copy-only    # troutdata._accumulate (MassWildlife's current season)
 project  data/raw/{area}/_shared/netcache/     only=*-weekly-stocking-*,pfbc-schedule-*  copy-only   # troutdata._kept_weeks; PFBC's past seasons
+
+# what watertemp.py and 11b_calendar.py read with WATER_SUMMERS on (2026-12-29). The steps could fetch or make these
+# themselves; copied so both machines fit on the same figures: each summer's air (ACIS), the wetness and base-flow indexes
+# (StreamCat) a map, the loggers' summers and half-months read once out of the national files, PRISM's monthly normals
+project  data/raw/{area}/_shared/              only=summer_air.npz,wetness.csv,baseflow.csv
+project  data/raw/{area}/_shared/cache/        only=wqp_result_temp_older.csv,wqp_station_temp_older.csv   # the Portal's stream temperatures before 1995
+project  data/raw/{area}/_shared/netcache/     only=nid-years-*                    # when the dams were built
+project  data/raw/_national/stream_temp_wtdb/  only=summer_years.csv,summer_sites.csv,providers.csv
+project  data/raw/_national/                   only=stream_temp_half_months.csv.gz,stream_temp_added.csv   # (the second: tempsites.added, where there is one)
+project  data/raw/_national/prism_tmean_4km/

@@ -13,7 +13,7 @@
 // The trout species (the user, 2026-11-25, after onWater's species layers): a choice of the species this map's data
 // names (any, brook, brown, rainbow, cutthroat, lake trout: only those some stream here has), which keeps the streams
 // with evidence of it: a trout record naming it (a survey, a stocking, an iNaturalist sighting) or a designated water
-// naming it (a wild brook trout patch, a state's brook trout or cutthroat waters, a stream listed with it). "Recorded
+// naming it (an area where brook trout are expected, a state's brook trout or cutthroat waters, a stream listed with it). "Recorded
 // only" leaves out the streams only designated for it. Each reach carries its species as "sp" (06_map.py, from
 // 11_context.py and troutspecies.py: B brook, N brown, R rainbow, C cutthroat, L lake trout; a capital where a record
 // names it, with the latest year, "B2018", the small letter where a designation does); the popups' "Species" line
@@ -535,19 +535,23 @@ window.streamFilter = (function () {
     document.head.appendChild(s);
   }
   // a stream popup's "Species" line (map_drainages.js, map3d.html): for each species, "recorded <the latest year>" where
-  // a trout record names it and "designated" where a designated water does ("" for a reach with none)
+  // a trout record names it, "designated" where a designated water does, "expected in this area" for brook trout where only a
+  // brook trout patch does ("" for a reach with none)
   function speciesRow(p) {
     const s = (p && p.sp) || "";
     const ks = (p && p.ssp) || "";
     // "reported nearby": the record (LBL.sprec) and how far along the water: "CT DEEP survey 2019, Kahn Brook, 4 mi
     // downstream"
     const rec = ((window.LBL || (window.MAP3D || {}).lbl || {}).sprec) || [];
-    const near = {};
+    const near = {}, on = {};      // "o": a record good to about half a mile whose square holds this creek alone (spread.py)
     String((p && p.spn) || "").split(",").filter(Boolean).forEach(t => {
       const [c, i, w] = t.split(":"), m = /^([ud])(\d+)$/.exec(w || "");
-      near[c] = `${rec[+i] || "a record"}` + (m ? `, ${m[2]} mi ${m[1] === "u" ? "upstream" : "downstream"}` : "");
+      (w && w[0] === "o" ? on : near)[c] = `${rec[+i] || "a record"}` + (m ? `, ${m[2]} mi ${m[1] === "u" ? "upstream" : "downstream"}` : "");
     });
-    const how = (m, d, n) => [m ? "recorded here" + (m[1] ? " " + m[1] : "") : "", d ? "designated" : "",
+    // a brook trout patch is no designation: an area where they are expected (brookpatches.py; its words are the first of "tr"
+    // that speak of brook trout water only where no state's list does)
+    const area = /(^| · )Brook trout expected in this area/.test((p && p.tr) || "");
+    const how = (m, d, n, o) => [m ? (o ? "recorded on this creek (" + esc(o) + ")" : "recorded here" + (m[1] ? " " + m[1] : "")) : "", d === true ? "designated" : d || "",
                               !m && n ? "reported nearby (" + esc(n) + ")" : ""].filter(Boolean).join(", ");
     const parts = SPECIES.map(([k, c, name]) => {
       const m = s.match(new RegExp(c + "(\\d{4})?")), d = s.includes(c.toLowerCase()), n = near[c];
@@ -558,7 +562,7 @@ window.streamFilter = (function () {
         return km || kdz ? `<span${x === st.kd ? ' class="sfsp"' : ""}>${esc(KINDS[x][1])}` +
           (KINDS[x][2] ? ` <i>(${esc(KINDS[x][2])})</i>` : "") + `, ${how(km, kdz)}</span>` : "";
       }).filter(Boolean);
-      return `<span${k === st.sp && !st.kd ? ' class="sfsp"' : ""}>${name}: ${how(m, d, n)}</span>` +
+      return `<span${k === st.sp && !st.kd ? ' class="sfsp"' : ""}>${name}: ${how(m, d && k === "brook" && area ? "expected in this area" : d, n, on[c])}</span>` +
         (kd.length ? ` (${kd.join("; ")})` : "");
     }).filter(Boolean);
     return parts.length ? `<tr><td>Species</td><td>${parts.join(" · ")}</td></tr>` : "";

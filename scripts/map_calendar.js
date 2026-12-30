@@ -43,11 +43,14 @@
   // a curve of 24 half-months round the year, read at x (fractional): troutcal._at()
   const at = (cv, x) => { const i = Math.floor(x), f = x - i, a = cv[((i % 24) + 24) % 24], b = cv[(((i + 1) % 24) + 24) % 24];
     return a + (b - a) * f; };
+  // what the half-month's own normal air moves the reach's water by, off its height and place: troutcal.air_part()
+  const airPart = (ws, el, x, y, h) => { const a = ws.air; if (!a) return 0.0; const c = a.c[h];
+    return c[0] * (el / 1000 - a.at[0]) + c[1] * (x - a.at[1]) + c[2] * (y - a.at[2]); };
   // how many half-months later (+) or earlier (-) the reach's aquatic hatches come than the area's: troutcal.hatch_shift()
-  function hatchShift(T, ws, wt, h) {
+  function hatchShift(T, ws, wt, h, air) {
     const r = (ws.d[(h + 1) % 24] - ws.d[(h + 23) % 24]) / 2;
     if (r <= 0) return 0.0;
-    const [r0, cap] = T.hshift, s = -ws.k[h] * (wt - ws.S) * r / (r * r + r0 * r0);
+    const [r0, cap] = T.hshift, s = -(ws.k[h] * (wt - ws.S) + air) * r / (r * r + r0 * r0);
     return Math.min(Math.max(s, -cap), cap);
   }
 
@@ -116,7 +119,8 @@
   // one half-month (troutcal.half())
   function half(T, P, p, h) {
     const ws = T.water, base = P.wt === null ? ws.S : P.wt;
-    let Tw = Math.max(0.5, ws.S + ws.d[h] + ws.k[h] * (base - ws.S));
+    const air = airPart(ws, P.el, p.x, p.y, h);
+    let Tw = Math.max(0.5, ws.S + ws.d[h] + ws.k[h] * (base - ws.S) + air);
     const T0 = Tw;                    // the water as it would be without a dam above (fly(): the season's hatches)
     if (P.tw) Tw = Math.min(Math.max(Tw, T.tail[0]), T.tail[1]);
     const sT = lin(T.thermal[P.brook ? "brook" : "trout"], Tw);
@@ -132,7 +136,7 @@
     const ntu = T.clarity.ntu[h], sC = ntu === null ? 1.0 : lin(T.clar, ntu);
     const sat = T.oxygen.sat[h], dox = sat === null ? null : doSat(Tw, P.el) * sat, sO = dox === null ? 1.0 : lin(T.oxy, dox);
     // what there is to eat: the aquatic insects at the reach's own timing, the terrestrials, the larger (troutcal.half())
-    const hc = T.hatch, sh = P.tw || P.wt === null || !T.hshift ? 0.0 : hatchShift(T, ws, P.wt, h);
+    const hc = T.hatch, sh = P.tw || P.wt === null || !T.hshift ? 0.0 : hatchShift(T, ws, P.wt, h, air);
     const relA = hc.rel[0] === null ? null : at(hc.rel, h - sh);
     const relS = hc.st && hc.st.rel[0] !== null ? at(hc.st.rel, h - sh) : null;
     const relT = hc.terr && hc.terr.rel[0] !== null ? hc.terr.rel[h] : null;

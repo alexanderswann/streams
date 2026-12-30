@@ -10,10 +10,15 @@ or wide species_columns with zero_means_absent); the columns that make one sampl
 water's name, the place (geometry for ArcGIS, else lat_field/lon_field); whether the record is a lake's
 (lake_field/lake_value, or all_lake); full_community (every sample records every fish caught: such a sample is also a
 trout record, found or none); extent (lon/lat box; a source is read only where it meets the map).
+A row without coordinates is not lost where the source says its place another way: llid_field (the Northwest's stream
+number holds the stream's mouth); state, with county_field where there is one (its water is looked up by name on the map:
+unplaced()). Where more than one row in twenty has no place and no other way, a NOTE says so.
 Also: rev (a number: the spec was corrected, its earlier copies aren't read), count_fields (a row counts when any is over
 0), water_drop (a pattern taken off the water's name), place_layers (a table's places: ArcGIS layers with the same
 join_field; the ones named in lake_layers are lakes; order_field: what a table without object ids is paged by), place ([lon, lat] of a source whose every row is one water's),
-expand ({"proj": {code: [lat, lon]}, "year": [first]}: file_url's blanks, one file per value).
+expand ({"proj": {code: [lat, lon]}, "year": [first]}: file_url's blanks, one file per value),
+site_layer ({url, key}: a file's places, an ArcGIS layer's, joined to its join_field), species_columns_after (a table with
+a column a species: those after this one, up to species_columns_before), member (a file inside a zip, a spreadsheet's too).
 
 samples(spec, bounds) -> DataFrame (water, year, species "a, b", lat, lon, lake): one row per sample."""
 import datetime as dt, glob, gzip, io, json, os, re, time, zipfile
@@ -46,6 +51,39 @@ def specs():
         return []
     with open(SPECS) as f:
         return json.load(f)
+
+
+RECORD_IS = f"{ROOT}/data/survey_record_is.csv"
+NOT_SAID = "its source has not said yet what its records are (data/survey_record_is.csv)"
+_is = None
+
+
+def record_is(key):
+    """What a source's or report table's records are, where its samples did not take every fish (data/survey_record_is.csv: key, is,
+    who, how, why): is "find" (its people caught, counted or saw the fish there that year: a trout in it is a find of trout), "catch"
+    (anglers did) or "no" (a map, a list, a goal, fish passing a dam: why says it in the words of trout_finds_left.csv). A source
+    that is not in the table is "no": it is stored, no card reads it, and 11_context.py warns of it (tests/test_finds_kept.py asks for
+    its row)."""
+    global _is
+    if _is is None:
+        _is = pd.read_csv(RECORD_IS, dtype=str, keep_default_na=False)
+        _is = {r["key"]: r for r in _is.to_dict("records")}
+    return _is.get(key) or next((r for k, r in _is.items() if k.endswith("*") and key.startswith(k[:-1])), None) \
+        or {"key": key, "is": "no", "who": "", "how": "", "why": NOT_SAID}
+
+
+def why(kind):
+    """Why the records of a kind ("ODFW survey record") are no finds of trout, by the sources and tables of that name; None where
+    one of them gives finds, or nothing says: such a record left off the cards has no reason."""
+    who = re.sub(r" survey record$", "", str(kind))
+    if who == kind:
+        return None
+    ours = [s for s in specs() if (s.get("agency") or s["key"]) == who]
+    if ours and all(s.get("all_lake") for s in ours):
+        return "a lake's"
+    keys = [s["key"] for s in ours if not s.get("full_community")] or [who.replace(" ", "_")]
+    said = [record_is(k) for k in keys]
+    return next((r["why"] for r in said if not r["why"].startswith("habitat")), said[0]["why"]) if all(r["is"] == "no" and r["why"] != NOT_SAID for r in said) else None
 
 
 def _text(v):
@@ -158,11 +196,14 @@ def _read_file(s, spec, key):
         return pd.read_csv(p, encoding=enc, low_memory=False, skiprows=skip)
     if t == "xlsx":
         import xlsxtable
+        if spec.get("member"):              # a spreadsheet inside a zip file
+            with zipfile.ZipFile(p) as z:
+                p = z.read(next(n for n in z.namelist() if n.endswith(spec["member"])))
         return xlsxtable.table(p, spec.get("sheet") or 0, skip)     # the venv has no openpyxl for pandas' read_excel
     if t in ("shapefile", "zip_gdb"):
         import geopandas as gpd
         g = gpd.read_file(f"zip://{p}" + (f"!{spec['member']}" if spec.get("member") else ""))
-        g = g.to_crs(4326)
+        g = (g.set_crs(spec["crs"], allow_override=True) if spec.get("crs") else g).to_crs(4326)      # (crs: where the file's own leaves out the datum)
         c = g.geometry.representative_point()
         return pd.DataFrame(g.drop(columns="geometry")).assign(_lon=c.x.values, _lat=c.y.values)
     with zipfile.ZipFile(p) as z:
@@ -222,18 +263,34 @@ def _table(s, bounds):
         return _placed_table(s, bounds)
     if s.get("place"):
         return _arcgis(s, None).assign(_lon=s["place"][0], _lat=s["place"][1])
+    if t == "arcgis" and s.get("no_place"):     # (its points are no sites: why, in the spec; its waters are looked up by name, unplaced())
+        return _arcgis(s, None).drop(columns=["_lon", "_lat"], errors="ignore")
     if t == "arcgis":
         return _arcgis(s, bounds)
     if s.get("expand"):
         return _expanded(s)
     if t == "socrata":
         return _socrata(s)
+    if t == "nas":              # (USGS's records of fish outside their native waters)
+        import nasfish
+        with open(_cached(_name(s), "json", lambda: _get(s["file_url"]), f"survey source {s['key']}")) as f:
+            return nasfish.rows(json.load(f)["results"])
     if t == "json_api":
         p = _cached(s["key"], "json", lambda: _get(s["file_url"]), f"survey source {s['key']}")
         with open(p) as f:
             d = json.load(f)
         return pd.json_normalize(d if isinstance(d, list) else d.get("features") or d.get("data") or d.get("results"))
     d = _read_file(s, s, s["key"])
+    if s.get("species_columns_after"):          # a column a species, named by the species
+        c = list(d)
+        c = c[c.index(s["species_columns_after"]) + 1:c.index(s["species_columns_before"]) if s.get("species_columns_before") else None]
+        s["species_columns"] = {x: x for x in c}
+    if s.get("site_layer"):                     # the places are an ArcGIS layer's, by its own column for the site
+        k = s["site_layer"]["key"]
+        at = _arcgis(dict(s, where="1=1"), bounds, s["site_layer"]["url"], "-sites")
+        at = at if len(at) else pd.DataFrame(columns=[k, "_lon", "_lat"])
+        return d.assign(_k=d[s["join_field"]].astype(str)).merge(at[[k, "_lon", "_lat"]].drop_duplicates(k).assign(_k=lambda x: x[k].astype(str)),
+                                                                 on="_k", how="inner")
     st = s.get("site_table")
     if st and st.get("file_url") and st.get("lat_field") and st.get("lon_field"):   # the places are in a second file
         loc = user_file(s["key"], "_sites.csv") if s.get("_local") else None
@@ -253,26 +310,26 @@ def _table(s, bounds):
 
 
 def _species_of(r, s):
-    """The species a row names (fishspecies.name), possibly none."""
+    """The species a row names (fishspecies.with_origin), possibly none."""
     out = []
     codes = s.get("species_codes") or {}
     if s.get("species_fixed"):
         fixed = s["species_fixed"]                      # (one name or a list of them)
-        out += [fishspecies.name(x) for x in ([fixed] if isinstance(fixed, str) else fixed)]
+        out += [fishspecies.with_origin(x) for x in ([fixed] if isinstance(fixed, str) else fixed)]
     if s.get("species_value"):
-        out.append(fishspecies.name(s["species_value"]))
+        out.append(fishspecies.with_origin(s["species_value"]))
     if s.get("species_columns"):
         for col, nm in s["species_columns"].items():
             v = pd.to_numeric(r.get(col), errors="coerce")
             if pd.notna(v) and v > 0:
-                out.append(fishspecies.name(nm))
+                out.append(fishspecies.with_origin(nm))
     for fld in (s.get("species_fields") or ([s["species_field"]] if s.get("species_field") else [])):
         sep = s.get("species_list_separator")
-        parts = str(r.get(fld) or "").split(sep) if sep else re.split(r"[;/]|,(?!\s*(?:wild|stocked))| and ", str(r.get(fld) or ""))
+        parts = str(r.get(fld) or "").split(sep) if sep else re.split(r"(?i)[;/]|,(?!\s*(?:wild|stocked|hatchery)\b)| and ", str(r.get(fld) or ""))
         for x in parts:
             x = x.strip()
             if x and x.lower() != "nan":
-                out.append(fishspecies.name(codes.get(x, codes.get(x.upper(), x))))
+                out.append(fishspecies.with_origin(codes.get(x, codes.get(x.upper(), x))))
     if s.get("count_fields"):
         if not any(pd.to_numeric(r.get(c), errors="coerce") > 0 for c in s["count_fields"]):
             return []
@@ -283,46 +340,60 @@ def _species_of(r, s):
     return [x for x in out if x]
 
 
-def samples(s, bounds):
-    """One row per sample of the source inside the map's box: water, year, species, lat, lon, lake. Empty when it can't
-    be read (a NOTE)."""
-    cols = ["water", "year", "species", "lat", "lon", "lake", "absent"]
+COLS = ["water", "year", "species", "lat", "lon", "lake", "absent"]
+
+
+def _llid(v):
+    """The place an LLID gives (the Northwest's stream number: the longitude and latitude of the stream's mouth,
+    1215291457743 = 121.5291 W, 45.7743 N): (lat, lon), NaN for none."""
+    m = re.fullmatch(r"(\d{7})(\d{6})", str(v).split(".")[0].strip())
+    return (int(m.group(2)) / 1e4, -int(m.group(1)) / 1e4) if m else (float("nan"), float("nan"))
+
+
+def _rows(s, bounds):
+    """A source's rows with _lat, _lon (NaN where it gives none) and _year; None when it can't be read (a NOTE) or holds
+    no species."""
     if s.get("needs_user"):       # only from the user's file (a CSV, zip or spreadsheet; an ArcGIS layer isn't one)
         ext = {"csv": ".csv", "zip_csv": ".zip", "xlsx": ".xlsx", "shapefile": ".zip", "zip_gdb": ".zip"}.get(s["type"])
         f = user_file(s["key"], ext) if ext else None
         if not f:
-            return pd.DataFrame(columns=cols)
+            return None
         s = dict({k: v for k, v in s.items() if k != "needs_user"}, _local=f)
     if s.get("habitat_only") or s.get("metrics_only") or s.get("station_only") or s.get("sites_only") \
             or s["type"] in ("pdf", "json_api") or not (
-            s.get("species_field") or s.get("species_columns") or s.get("species_fixed") or s.get("species_fields")
+            s.get("species_field") or s.get("species_columns") or s.get("species_columns_after") or s.get("species_fixed") or s.get("species_fields")
             or s.get("species_value") or s.get("absence_species")):
-        return pd.DataFrame(columns=cols)
+        return None
     try:
         t = _table(s, bounds)
     except Exception as e:      # noqa: BLE001
         print(f"NOTE: survey source {s['key']} not read ({netfetch._short(e)}); left out")
-        return pd.DataFrame(columns=cols)
-    if not len(t):
-        return pd.DataFrame(columns=cols)
+        return None
     for c_, v_ in (s.get("where_equals") or {}).items():
         if c_ in t:
             t = t[t[c_].astype(str) == str(v_)]
     if not len(t):
-        return pd.DataFrame(columns=cols)
-    joined = "_lat" in t and any(s.get(k) for k in ("site_table", "place_layers", "place", "expand"))
+        return None
+    joined = "_lat" in t and any(s.get(k) for k in ("site_table", "site_layer", "place_layers", "place", "expand"))
     shaped = s["type"] in ("shapefile", "zip_gdb")
     lat = "_lat" if joined or shaped or (s["type"] == "arcgis" and not s.get("lat_field")) else s.get("lat_field")
     lon = "_lon" if joined or shaped or (s["type"] == "arcgis" and not s.get("lon_field")) else s.get("lon_field")
     if not lat or not lon or lat not in t or lon not in t:
-        print(f"NOTE: survey source {s['key']}: no place columns; left out")
-        return pd.DataFrame(columns=cols)
+        if not s.get("state"):          # (with its state, its waters are looked up by name: unplaced())
+            print(f"NOTE: survey source {s['key']}: no place columns; left out")
+            return None
+        t = t.assign(_lat=float("nan"), _lon=float("nan"))
+        lat, lon = "_lat", "_lon"
     t = t.assign(_lat2=pd.to_numeric(t[lat], errors="coerce"), _lon2=pd.to_numeric(t[lon], errors="coerce"))
     t = t.drop(columns=[c for c in ("_lat", "_lon") if c in t]).rename(columns={"_lat2": "_lat", "_lon2": "_lon"})
-    W, S, E, N = bounds
-    t = t[t._lat.between(S, N) & t._lon.between(W, E)]
-    if not len(t):
-        return pd.DataFrame(columns=cols)
+    # a row with no coordinates but its stream's LLID: at the stream's mouth
+    if s.get("llid_field") in t:
+        no = t._lat.isna() | t._lon.isna()
+        at = [_llid(v) for v in t.loc[no, s["llid_field"]]]
+        t.loc[no, ["_lat", "_lon"]] = pd.DataFrame(at, columns=["_lat", "_lon"], index=t.index[no], dtype=float)
+    lost = (t._lat.isna() | t._lon.isna()).mean()
+    if lost > 0.05 and not s.get("state"):      # (NRSA 2018-19 joined 8 of 22,057 rows to its places, 2026-12-29: unseen)
+        print(f"NOTE: survey source {s['key']}: {lost:.0%} of its {len(t):,} rows have no place and are left out")
     if s.get("year_field"):
         yr = pd.to_numeric(t[s["year_field"]], errors="coerce")
     elif s.get("date_field"):
@@ -331,21 +402,60 @@ def samples(s, bounds):
               else pd.to_datetime(d, errors="coerce", format="mixed")).dt.year
     else:
         yr = pd.Series(float("nan"), index=t.index)
-    t = t.assign(_year=yr.values)
-    t["_spp"] = [_species_of(r, s) for r in t.to_dict("records")]
+    return t.assign(_year=yr.values)
+
+
+def _water(f, s):
+    """The water's name in a source's row."""
+    w = s.get("water_value") or (_text(f.get(s["water_field"])) if s.get("water_field") else "") or _text(f.get("_site_water"))
+    w = w.replace("_", " ")          # ("NF_Moccasin")
+    return re.sub(s["water_drop"], "", w).strip() if s.get("water_drop") else w
+
+
+def samples(s, bounds):
+    """One row per sample of the source inside the map's box: water, year, species, lat, lon, lake. Empty when it can't
+    be read (a NOTE)."""
+    t = _rows(s, bounds)
+    if t is None:
+        return pd.DataFrame(columns=COLS)
+    W, S, E, N = bounds
+    t = t[t._lat.between(S, N) & t._lon.between(W, E)]
+    if not len(t):
+        return pd.DataFrame(columns=COLS)
+    t = t.assign(_spp=[_species_of(r, s) for r in t.to_dict("records")])
     keys = [k for k in (s.get("sample_fields") or []) if k in t] or ["_lat", "_lon", "_year"]
     rows = []
     for _, g in t.groupby(keys, dropna=False, sort=False):
         sp = sorted({x for v in g._spp for x in v})
         f = g.iloc[0]
         lake = bool(s.get("all_lake")) or (bool(s.get("lake_field")) and str(f.get(s.get("lake_field"))) == str(s.get("lake_value")))
-        water = s.get("water_value") or (_text(f.get(s["water_field"])) if s.get("water_field") else "") \
-            or _text(f.get("_site_water"))
-        if s.get("water_drop"):
-            water = re.sub(s["water_drop"], "", water).strip()
-        rows.append(dict(water=water,
+        rows.append(dict(water=_water(f, s),
                          year=g._year.max(), species=", ".join(sp), lat=f._lat, lon=f._lon, lake=lake, absent=bool(s.get("absence_species")) and not sp))
-    return pd.DataFrame(rows, columns=cols)
+    return pd.DataFrame(rows, columns=COLS)
+
+
+def unplaced(s, bounds):
+    """The rows of a source that name a water and give no place, in pdf_unplaced's columns, for troutdata.py to place where the
+    name is one water's in the map: only of a source whose spec says its `state` (and its county's column, county_field):
+    a name alone is not looked up in another state."""
+    if not s.get("state"):
+        return pd.DataFrame()
+    t = _rows(s, bounds)
+    if t is None:
+        return pd.DataFrame()
+    t = t[t._lat.isna() | t._lon.isna()]
+    if not len(t):
+        return pd.DataFrame()
+    recs = t.to_dict("records")
+    t = t.assign(water=[_water(r, s).strip() for r in recs], species=[_species_of(r, s) for r in recs])
+    t = t.explode("species").dropna(subset=["species"])
+    t = t[t.water.ne("")]
+    lake = (t[s["lake_field"]].astype(str).eq(str(s.get("lake_value"))) if s.get("lake_field") in t else pd.Series(bool(s.get("all_lake")), index=t.index))
+    out = pd.DataFrame(dict(water=t.water, state=s["state"], year=t._year, species=t.species, lake=lake.astype(int)))
+    if s.get("county_field") in t:
+        out["county"] = t[s["county_field"]].map(_text)
+        out["county"] = out.county.where(out.county.ne(""), None)
+    return out.drop_duplicates().reset_index(drop=True)
 
 
 def pdf_samples(bounds):
@@ -371,7 +481,7 @@ def pdf_samples(bounds):
         t = t[~(n.notna() & (n <= 0))] if "count" in t else t
         rows = []
         for (w, la, lo, y), g in t.groupby([t.water.fillna(""), "lat", "lon", t.year.fillna(0)], sort=False):
-            sp = sorted({x for x in (fishspecies.name(v) for v in g.species.dropna()) if x})
+            sp = sorted({x for x in (fishspecies.with_origin(v) for v in g.species.dropna()) if x})
             rows.append(dict(water=w, year=y or float("nan"), species=", ".join(sp), lat=la, lon=lo,
                              lake=bool(pd.to_numeric(g.get("lake"), errors="coerce").fillna(0).max()) if "lake" in g else False,
                              full=bool(pd.to_numeric(g.get("full_community"), errors="coerce").fillna(0).max())

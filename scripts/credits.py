@@ -101,6 +101,12 @@ def S(key, group, name, by, url, what, use, maps, terms, terms_url=None, credit=
                 accessed=tuple(accessed), odbl=odbl, bysa=bysa)
 
 
+def _documents():
+    """The documents of data/fish_surveys_documents.csv, for the credits: "title (who surveyed, ...)" each."""
+    t = pd.read_csv(f"{ROOT}/data/fish_surveys_documents.csv", usecols=["title", "surveyor"], dtype=str).drop_duplicates()
+    return "; ".join(f"{a} ({', '.join(sorted(b))})" for a, b in t.groupby("title").surveyor) + "."
+
+
 # The user's decisions on sources' terms, so that no later session asks again:
 # - 2026-11-25 (relayed word for word by the overview session):
 #   - Esri's base maps: "Keep as is" (licensed under Esri's Master License Agreement; drawn with no account or key).
@@ -505,6 +511,13 @@ SOURCES = [
       "kept flowing), beside the Corps' and CDEC's.",
       "all", "Public domain (a U.S. federal agency's work); Reclamation asks that provisional data be read as such.",
       None, "U.S. Bureau of Reclamation, RISE", hosts=("data.usbr.gov",)),
+    S("usbr_hydromet", "flow", "Hydromet daily data", "U.S. Bureau of Reclamation, Columbia-Pacific Northwest Region",
+      "https://www.usbr.gov/pn/hydromet/",
+      "Daily release, inflow, storage and canal diversion at Reclamation's reservoirs and stations in the Snake basin "
+      "and the Oregon Cascades.",
+      "Stored with the flow data; no score or map layer uses it.",
+      ["st:WY", "st:ID", "st:OR"], "Public domain (a U.S. federal agency's work); the data are provisional.", None,
+      "U.S. Bureau of Reclamation, Hydromet", hosts=("www.usbr.gov",)),
     S("noaa_nwps", "flow", "National Water Prediction Service API (NWPS)", "NOAA National Weather Service",
       "https://api.water.noaa.gov/nwps/v1/docs/",
       "The river gauges the Weather Service reads and forecasts for, with their latest stage and flow.",
@@ -563,7 +576,8 @@ SOURCES = [
       "The measured July–August water temperatures of stream sites that the water-temperature estimate is fitted "
       "to and checked against; and the stream-insect (benthic macroinvertebrate) samples of the states, the National "
       "Park Service and EPA's National Rivers and Streams Assessment, for which hatches live near each creek; and "
-      "the pH readings of stream stations, by which creeks measured too acid for trout are marked down; and the "
+      "the pH readings of stream stations: shown on a creek's card, and creeks measured too acid for trout are marked "
+      "down by them; and the "
       "fish community samples of the states (NC DEQ, GA EPD, NJDEP, Idaho DEQ, TDEC), EPA's National Rivers and "
       "Streams Assessment and the National Park Service: the trout, char, salmon and whitefish each found, for the "
       "species filter and the popup, and their trout records (trout found, or a sample of every fish with none).",
@@ -576,10 +590,22 @@ SOURCES = [
       "from the states' water quality assessments (Clean Water Act sections 303(d) and 305(b))",
       "https://www.epa.gov/waterdata/attains",
       "The waters each state assessed, with the causes it lists them as impaired for.",
-      "The popup label on creeks a state lists as impaired because the water is too warm, low in oxygen or acid "
-      "(with metals beside it, where listed); a label only, with no part in the fish score.", "all", GOV_NO_TERMS, "https://www.epa.gov/web-policies-and-procedures",
+      "The card's words on creeks a state lists as impaired because the water is too warm, low in oxygen, its pH too low or "
+      "too high, or for metals or silt, where the state's own list (below) isn't read; words only, with no part in the "
+      "fish score.", "all", GOV_NO_TERMS, "https://www.epa.gov/web-policies-and-procedures",
       "U.S. EPA, ATTAINS (Assessment, Total Maximum Daily Load Tracking and Implementation System)",
       hosts=("services.arcgis.com/cJ9YHowT8TU7DUyn",)),
+    S("state_lists", "temp", "The states' own lists of impaired waters", "California State Water Resources Control Board; Oregon "
+      "DEQ; Washington Department of Ecology; Vermont DEC; North Carolina DEQ; Pennsylvania DEP; Tennessee DEC",
+      "https://www.epa.gov/tmdl/impaired-waters-and-tmdls-region",
+      "Each state's newest list of waters that fail its standards, with the causes: California 2026, Oregon 2026, Washington's "
+      "current one, Vermont 2024, North Carolina 2022, Pennsylvania 2026, Tennessee 2026 (which way a pH is off).",
+      "The card's words on what a creek is listed for (waterlists.py); words only, with no part in the fish score.",
+      ["st:CA", "st:OR", "st:WA", "st:VT", "st:NC", "st:PA", "st:TN"], "No licence stated on the services; state agencies' "
+      "public data (checked 2026-12-29).", None, "The states' agencies as named",
+      hosts=("gispublic.waterboards.ca.gov", "services.arcgis.com/uUvqNMGPm7axC2dD", "services.arcgis.com/6lCKYNJLvwTXqrmp",
+             "anrmaps.vermont.gov", "services2.arcgis.com/kCu40SDxsCGcuUWO", "gis.dep.pa.gov",
+             "services5.arcgis.com/bPacKTm9cauMXVfn")),
     S("usgs_temp", "temp", "USGS continuous water temperature (daily means)", "U.S. Geological Survey",
       "https://waterdata.usgs.gov/",
       "Water temperature logged every 15 minutes at USGS stream gauges, served as daily means by the Water Data API.",
@@ -753,10 +779,10 @@ SOURCES = [
       "Fish and Wildlife",
       "https://www.streamnet.org/",
       "Fish distribution by stream from the western states' agencies (the 2026-03-12 compilation for salmon and "
-      "steelhead).",
+      "steelhead); the agencies' yearly counts of salmon, steelhead and trout (Fish Monitoring Time Series).",
       "Idaho Fish and Game's Yellowstone cutthroat trout streams on the Idaho side of the Jackson map; the Chinook, coho, "
       "sockeye, pink and chum salmon, kokanee, steelhead, golden trout, bull trout and mountain whitefish streams of the "
-      "species filter on the California, Oregon and Washington maps.",
+      "species filter on the California, Oregon and Washington maps, and the counts with their years there and in Idaho.",
       ["src:id_trout", "src:cdfw_trout", "src:or_trout", "src:wa_trout"],
       "No licence on the map service; StreamNet's data use agreements cover its data downloads.",
       "https://www.streamnet.org/resources/exchange-tools/data-agreements/",
@@ -985,8 +1011,8 @@ SOURCES = [
       "src:wy_trout", "No licence stated (checked 2026-12-10).", None, "Wyoming Department of Environmental Quality", hosts=('services6.arcgis.com/ttxlb6qyngssaruk',)),
     S("yct_assessment", "trout", "Yellowstone cutthroat trout range-wide assessment 2025", "Montana Fish, Wildlife & Parks, for the states' fish agencies",
       "https://fwp.mt.gov/",
-      "Current Yellowstone cutthroat trout populations on streams, with their genetic status.",
-      "Designated trout water.",
+      "Current Yellowstone cutthroat trout populations on streams, with their fish a mile and genetic status, and the other trout among them.",
+      "Designated trout water; the other trout for the species filter only.",
       "src:wy_trout", "No licence stated (checked 2026-12-10).", None, "Montana Fish, Wildlife & Parks and the Yellowstone cutthroat trout assessment partners", hosts=('fwp-gis.mt.gov',)),
     S("oprd_scenic", "trout", "Oregon State Scenic Waterways", "Oregon Parks and Recreation Department",
       "https://www.oregon.gov/oprd/",
@@ -995,8 +1021,8 @@ SOURCES = [
       "src:or_trout", "No licence stated (checked 2026-12-10).", None, "Oregon Parks and Recreation Department", hosts=('maps.dsl.state.or.us',)),
     S("usfs_edna", "trout", "Aquatic eDNAtlas", "USDA Forest Service, Rocky Mountain Research Station",
       "https://www.fs.usda.gov/rm/boise/AWAE/projects/the-aquatic-eDNAtlas-project.html",
-      "eDNA sampling sites with the date each species' DNA was found.",
-      "A sighting record where a salmonid or char was found.",
+      "Water samples tested for the DNA of single species, with the date and whether it was found.",
+      "A sighting record where a salmonid or char was found; where one was not, a line on the card (no score).",
       "src:edna", "No licence stated (checked 2026-12-10).", None, "USDA Forest Service Aquatic eDNAtlas (Rocky Mountain Research Station)", hosts=('apps.fs.usda.gov/fsgisx02',)),
     S("lct_populations", "trout", "Lahontan cutthroat trout populations", "Trout Unlimited and the Lahontan cutthroat trout range-wide data partners",
       "https://www.tu.org/",
@@ -1114,12 +1140,15 @@ SOURCES = [
       "fishing rights parking as official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).", ["st:NY"],
       "Open NY Terms of Use.", "https://data.ny.gov/dataset/OPEN-NY-Terms-Of-Use/77gx-ii52",
       hosts=("data.ny.gov", "dec.ny.gov"), also=("lakes", "trails")),
-    S("tu_ebtjv", "trout", "Brook trout portfolio (wild brook trout patches)",
-      "Trout Unlimited and the Eastern Brook Trout Joint Venture", "https://easternbrooktrout.org/",
-      "The latest assessment of wild brook trout patches across the eastern range, Connecticut to Georgia.",
-      "Wild brook trout water: trout labels, and the fish score's brook trout sizing.", "src:tu_brook_trout",
-      "No licence stated on the map service.", None, "Trout Unlimited, Eastern Brook Trout Joint Venture",
-      hosts=("services1.arcgis.com/754BERmVIq3RqSf8",)),
+    S("tu_ebtjv", "trout", "Brook trout patches (EBTJV Eastern Salmonid Range Assessment)",
+      "Eastern Brook Trout Joint Venture, and Trout Unlimited", "https://easternbrooktrout.org/",
+      "The areas where the states' biologists expect wild brook trout, Maine to Georgia: the 2024 assessment (surveys "
+      "through 2023), and Trout Unlimited's portfolio of the one before.",
+      "\"Brook trout expected in this area\" on the cards, and the fish score's brook trout sizing.", "src:tu_brook_trout",
+      "No licence stated on the map services; the assessment asks to be cited as: Eastern Brook Trout Joint Venture, 2026. "
+      "EBTJV Eastern Salmonid Range Assessment: Data Sources and 2024 Dataset Summary.",
+      None, "Trout Unlimited, Eastern Brook Trout Joint Venture",
+      hosts=("services1.arcgis.com/754BERmVIq3RqSf8", "services.arcgis.com/kpMKjjLr8H1rZ4XO")),
     S("inat", "trout", "iNaturalist", "iNaturalist and its observers", "https://www.inaturalist.org/",
       "Wildlife sightings shared by the public, confirmed by other observers.",
       "Research-grade sightings of rainbow and brown trout (brook and cutthroat trout too in some areas) with an "
@@ -1391,6 +1420,48 @@ SOURCES = [
       "trout records (found, or none in a sample of every fish); every species is stored.", "all",
       "Each source's own terms (public agency data; the licence is in each source's entry in data/survey_sources.json).",
       None, "Credited in each popup by the agency and survey name", hosts=()),
+    S("fish_documents", "trout", "Fish surveys taken out of documents and files (data/fish_surveys_documents.csv)",
+      "The agencies and companies that made them, each with its document",
+      "https://github.com/alexanderswann/streams/blob/main/data/fish_surveys_documents.csv",
+      "The surveys' places, years, species and counts, out of: " + _documents(),
+      "Their trout records and the species they found (the popup, the species filter), by the rules every survey follows; "
+      "old ones show with their year.", "all",
+      "Public agency documents and data, and figures from the licence filings of water and power companies, public in FERC's eLibrary; California's open data portal: CC BY 4.0.", CC_BY,
+      "Credited in each popup by the surveyor and the year", hosts=()),
+    S("stream_ratings", "trout", "West Virginia's rating of its trout streams, 1975-80", "West Virginia Division of Natural Resources",
+      "https://wvdnr.gov/wp-content/uploads/2022/04/Pub_TroutManagePlan_Appendix4_DNR.pdf",
+      "Each of 163 streams rated for its water, fish and habitat, class I (native or wild trout) to IV (no trout for much "
+      "of the year): Trout Management Plan 2022-2031, appendix 4.",
+      "The \"Water class\" line of a creek's popup, with the rating's years; no score reads it.", ["src:wv_trout"],
+      NONE_STATED, hosts=("wvdnr.gov/wp-content/uploads/2022/04",)),
+    S("id_spawning", "trout", "Salmonid spawning in Idaho, geography and timing", "Idaho Department of Environmental Quality",
+      "https://www.arcgis.com/home/item.html?id=6c437c1c843c4e85ab2ebc86427eabcf",
+      "The streams each trout and salmon may spawn in, with the weeks its spawning starts and its last fry leave the gravel "
+      "(2014; worked out from habitat, not surveyed).",
+      "The \"Water class\" line of a creek's popup; no score reads it.", ["src:id_trout"],
+      "No restriction stated; the department gives no warranty.", None,
+      "Idaho DEQ, BioAnalysts Inc., Anchor QEA, StreamNet", hosts=("www.arcgis.com/sharing/rest/content/items/6c437c1c843c4e85ab2ebc86427eabcf",)),
+    S("vt_master_angler", "trout", "Vermont's Master Angler program", "Vermont Fish & Wildlife Department",
+      "https://anrweb.vt.gov/FWD/FW/MasterAnglerSearch.aspx",
+      "Notable catches anglers entered since 2010: species, length, date, water and town. The anglers' names are not read.",
+      "Trout sightings on the water's stretch in its town (the popup, the species filter, and the fish score as any dated "
+      "sighting).", ["src:vt_trout"], NONE_STATED, hosts=("anrweb.vt.gov/fwd/fw/masteranglersearch",)),
+    S("ga_trout_slam", "trout", "Georgia Trout Slam catches", "Georgia DNR, Wildlife Resources Division",
+      "https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/Trout_Slam__view/FeatureServer/1",
+      "The brook, brown and rainbow trout anglers entered for the Trout Slam, by water, county and year. The anglers' names are not asked for.",
+      "Trout sightings on a creek its county names alone (the popup, the species filter, and the fish score as any dated sighting).",
+      ["src:ga_trout"], NONE_STATED, hosts=("services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/Trout_Slam__view",)),
+    S("blm_or_fish", "trout", "Fish distribution in Oregon and Washington", "Bureau of Land Management, Oregon/Washington",
+      "https://gis.blm.gov/orarcgis/rest/services/Water/BLM_OR_Fish_Distribution/MapServer",
+      "Stream lines by fish species, each marked verified, opinion or model.",
+      "The lines where a biologist saw the fish, as trout water (the popup and the fish score, as Oregon's own habitat lines).",
+      ["src:or_trout", "src:wa_trout"], "Public domain (U.S. government work).", None,
+      "Bureau of Land Management, OR/WA State Office", hosts=("gis.blm.gov/orarcgis",)),
+    S("twra_brook_restored", "trout", "Tennessee brook trout restorations", "Tennessee Wildlife Resources Agency",
+      "https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services/survey123_7cd2df92fab84761ac85f68266585a7e/FeatureServer/0",
+      "42 creeks where brook trout were restored or strengthened since 1980: year, length, barrier, the trout taken out.",
+      "Words on the creek's popup, and brook trout for the species filter; no score reads it.", ["src:tn_trout"], NONE_STATED,
+      hosts=("services3.arcgis.com/PWXNAH2YKmZY7lBq",)),
     S("shen_fish", "trout", "Shenandoah National Park fisheries monitoring", "National Park Service, Shenandoah National Park",
       "https://irma.nps.gov/DataStore/Reference/Profile/2317445",
       "The park's electrofishing visits since 1982 at about 250 stream sites: every species found, brook trout measured "
@@ -2046,6 +2117,24 @@ SOURCES = [
            "limestone only as a minor rock shown as its main rock; outlines simplified by 20 m and cut to each map; the "
            "watershed shares worked out on the maps' own drainage grids. Not reviewed or endorsed by USGS.",
       hosts=("www.sciencebase.gov", "doi.org/10.5066/f7wh2n65"), accessed=("_national/sgmc/*.gdb",)),
+    S("va_carbonate", "geology", "Carbonate Rock of Virginia", "Virginia Energy, Geology and Mineral Resources",
+      "https://www.energy.virginia.gov/gis/rest/services/DGMR/CarbonateRock/MapServer",
+      "Where Virginia's limestone and dolomite is, in three classes (carbonate, mixed, minor), from the state's 2021 "
+      "geologic map, 1:250,000.",
+      "In Virginia, the limestone of the Bedrock layer and of the stream popups' Bedrock and Drains lines, in place of "
+      "the national compilation's.", "st:VA", "No licence stated (checked 2026-12-29).", None,
+      "Virginia Energy, Geology and Mineral Resources",
+      note="Changed here: laid over the national compilation's units; its minor class isn't counted as limestone.",
+      hosts=("www.energy.virginia.gov/gis/rest/services/dgmr/carbonaterock",)),
+    S("grsm_geology", "geology", "Geologic map of the Great Smoky Mountains National Park region", "U.S. Geological Survey",
+      "https://pubs.usgs.gov/of/2005/1225/",
+      "The rock units of the park and the valleys around it, Tennessee and North Carolina, 1:100,000. Southworth, S., "
+      "Schultz, A., and Denenny, D., 2005, U.S. Geological Survey Open-File Report 2005-1225.",
+      "Around the park, the limestone of the Bedrock layer and of the stream popups' Bedrock and Drains lines, in place "
+      "of the national compilation's.", "box:-84.0,35.37,-83.0,35.88", PUBLIC_USGS, USGS_TERMS,
+      "U.S. Geological Survey, Open-File Report 2005-1225",
+      note="Changed here: its units grouped into limestone, limestone with other rocks, and the rest.",
+      hosts=("pubs.usgs.gov/of/2005/1225",), accessed=("_national/geomaps/tn_grsm.zip",)),
 
     # ---- base maps ----
     S("esri", "base", "Esri basemaps: World Light Gray (base and labels), World Hillshade, World Imagery", "Esri",

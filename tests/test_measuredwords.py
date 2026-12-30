@@ -5,7 +5,7 @@ own never reads "estimated", in no part of the row, and one without never reads 
 figure says neither; a sighting or a stocking list is no survey. The words beside the card's folded sections agree with
 the rows', and nothing here moves a figure."""
 import ast, itertools, os, re, sys, types
-import numpy as np, pandas as pd
+import numpy as np, pandas as pd, shapely
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, f"{HERE}/../scripts")
@@ -16,7 +16,7 @@ src = open(f"{HERE}/../scripts/06_map.py").read()
 WANT = {"cfs", "gauge_label", "water_word", "peers", "peers_of", "trout_why", "flow_who", "nhd_tag", "summer_flow", "model_flow",
         "low_line", "gauge_words", "dam_words", "card_flow", "flow_row"}
 page = {"pd": pd, "re": re, "THIS_YEAR": 2026, "FLOW_DRIES": True, "LBL": {"flow": "TNC Natural Flows model"},
-        "statehydro": types.SimpleNamespace(label=lambda b: b), "measured": M}
+        "statehydro": types.SimpleNamespace(label=lambda b: b), "measuredwords": M}
 for n in ast.parse(src).body:
     if (isinstance(n, ast.FunctionDef) and n.name in WANT) or (isinstance(n, ast.Assign) and
                                                               getattr(n.targets[0], "id", "") == "_GAUGE_WORDS"):
@@ -115,9 +115,9 @@ for k, words, few in (
          "stocked trout alone in 2015", "measured, stocked trout 2015"),
         (dict(trout_found=2018.0, trout_ev="DNA test for rainbow trout: found, 2018 (a study)"), "measured on this creek: trout DNA was in its "
          "water in 2018", "measured, DNA found 2018"),
-        (dict(dna_none="DNA test for brook trout and bull trout: not found, 2020"),
+        (dict(dna_none=troutdata.dna_words([("brook trout", 2020, "DNA test"), ("bull trout", 2020, "DNA test")], None)),
          "measured on this creek: a DNA test found no brook trout or bull trout in 2020", "measured, DNA test 2020"),
-        (dict(dna_none="snorkel count for trout: not found, 2012"), "measured on this creek: a snorkel count found no trout in "
+        (dict(dna_none=troutdata.dna_words([("trout", 2012, "snorkel count")], None)), "measured on this creek: a snorkel count found no trout in "
          "2012", "measured, snorkel count 2012")):
     r = fish(**k)
     assert M.fish_words(r) == words and M.fish_label(r) == few and not guess.search(words + few), (M.fish_words(r), M.fish_label(r))
@@ -128,6 +128,76 @@ for k in ({}, dict(trout_found=2021.0), dict(trout_stocked=2026.0), dict(trout_w
     assert M.fish_words(r).startswith("estimated from ") and "measured" not in M.fish_words(r) + M.fish_label(r), M.fish_words(r)
 assert M.fish_missed(fish(trout_found=2014.0, trout_ev="EPA NRSA fish sample 2014: brook trout (3)")), "a new kind of survey passes unseen"
 print("fish: OK")
+
+# ---- the stored records of a creek (surveyed()): a card says "no fish survey" only where the map holds none near it
+import geopandas as gpd
+from shapely.geometry import LineString, Point
+import finds, troutdata as T
+line = lambda y, x0, x1: LineString([(x0, y), (x1, y)])
+S = gpd.GeoDataFrame(dict(sid=list("abcdefgh"), name=["Mossy Creek"] * 4 + ["Dry Run", None, "Big Lick Creek", "Mossy Creek"]),
+                     geometry=[line(0, 0, 1000), line(0, 1000, 3000), line(0, 3000, 6000), line(0, 6000, 9000), line(900, 0, 1000), line(3000, 0, 500),
+                               line(20000, 0, 1000), line(30000, 0, 1000)], crs=T.CRS)
+def stored(*rows):
+    d = pd.DataFrame([dict(dict(kind="VAFWIS observation", water="Mossy Creek", year=2025.0, species="blacknose dace, brown trout", full=False,
+                                label="VA DWR record 2025"), **{k: v for k, v in r.items() if k != "at"}) for r in rows])
+    return gpd.GeoDataFrame(d, geometry=[Point(*r["at"]) for r in rows], crs=T.CRS)
+def cards(*rows, **k):
+    near = M.surveyed(S, stored(*rows))
+    return {i: M.fish(fish(near=n, **k)) for i, n in zip(S.sid, near)}
+NO = "no fish survey of this creek near here in our records"
+got = cards(dict(at=(500, 10)), dict(at=(500, 10), year=1994.0), dict(at=(500, 10), year=2007.0, species="american eel"))
+assert got["a"] == (M.CREEK, "a survey found trout in 2025 (VA DWR, on this stretch)", "measured, found 2025"), got["a"]
+assert got["b"][1] == "a survey found trout in 2025 (VA DWR, 0.3 mi away)" and got["c"][1].endswith("(VA DWR, 1.6 mi away)"), (got["b"], got["c"])
+assert all(NO in got[i][1] for i in "defgh"), got       # past 3 miles, another creek, a creek with no name, the same name 19 miles off
+# the newest speaks, the trout records' or the stored ones'
+near = {i: n for i, n in zip(S.sid, M.surveyed(S, stored(dict(at=(500, 10)))))}["a"]
+assert M.fish(fish(near=near, trout_survey=2026.0))[1] == "a survey found trout in 2026" and M.fish(fish(near=near, trout_absent=2026.0))[1] == \
+    "a survey found no trout in 2026, an earlier one found them in 2025 (VA DWR, on this stretch)"
+assert M.fish(fish(near=near, trout_survey=2014.0, trout_absent=2016.0))[1].startswith("a survey found trout in 2025 (")
+# other fish alone: an estimate still, and the card says what the records name; a survey that took every fish speaks for a mile
+eel = cards(dict(at=(500, 10), year=2007.0, species="american eel"))
+assert eel["a"][0] == M.GUESS and "name no trout, the latest of 2007 (VA DWR, on this stretch)" in eel["a"][1] and NO not in eel["a"][1] and \
+    eel["a"][2] == "estimated, other fish found 2007", eel["a"]
+dace = cards(dict(at=(500, 10), kind="NC DEQ survey", label="NC DEQ fish sample 2012", year=2012.0, species="blacknose dace", full=True))
+assert dace["a"][1] == "a survey found no trout in 2012 (NC DEQ, on this stretch)" and dace["b"][0] == M.CREEK and dace["c"][0] == M.GUESS and \
+    "name no trout, the latest of 2012 (NC DEQ, 1.6 mi away)" in dace["c"][1], dace
+sea = cards(dict(at=(500, 10), species="chinook salmon, o. mykiss"))["a"]
+assert sea[0] == M.GUESS and "name salmon or steelhead but no resident trout" in sea[1], sea
+# stocked fish alone, and the hybrids that are stocked
+for sp in ("Brown Trout, Stocked", "tiger trout"):
+    assert cards(dict(at=(500, 10), kind="CT DEEP survey", species=sp))["a"][2] == "measured, stocked trout 2025", sp
+# an agency's records without a year: said, and not taken for a survey
+wv = cards(dict(at=(500, 10), kind="WVDNR Fisheries Management Unit (copy by DPMC_GIS) survey record", label="WVDNR", year=np.nan,
+                species="wild trout (species not named in table)"))["a"]
+assert wv == (M.GUESS, "WVDNR Fisheries Management Unit's records of trout on this creek, which give no year", "estimated, trout on record"), wv
+# no survey: a sighting, a museum's fish, a map of fish waters, anglers' catch, a report that names no place, a lake's
+for k in ("iNaturalist (GBIF)", "GBIF record", "GBIF record (coarse)", "ODFW survey record", "report table (placed by water name)", "CDFW lake survey"):
+    assert NO in cards(dict(at=(500, 10), kind=k))["a"][1], k
+assert NO in cards(dict(at=(500, 10), water="Mossy Lake"))["a"][1] and M.surveyed(S, None).tolist() == [None] * 8
+# the words of any of them are the row's first part, whole
+for c in (got["a"], eel["a"], dace["a"], sea, wv):
+    assert " · " not in c[1] and M.records(f"{'measured on this creek: ' if c[0] == M.CREEK else 'estimated from '}{c[1]} · wild trout water") == "wild trout water", c
+# which reaches a record speaks for: 11_context.py's own answer (record_hits), on every kind of name
+import difflib, functools, nhdline, waternames
+ctx = ast.parse(open(f"{HERE}/../scripts/11_context.py").read())
+need = {"norm", "alike", "record_hits", "cut_lines", "GENERIC", "SEEN", "DNA_NONE", "whole_area"}
+ns = dict(pd=pd, np=np, functools=functools, difflib=difflib, troutdata=T, nhdline=nhdline, CA=False, side_stream=waternames.side_stream,
+          long_name=waternames.long_name, short_name=waternames.short_name)
+exec(compile(ast.Module([n for n in ctx.body if getattr(n, "name", None) in need or isinstance(n, ast.Assign) and
+                         getattr(n.targets[0], "id", None) in need], []), "11_context", "exec"), ns)
+rng = np.random.default_rng(5)
+NAMES = ["Mossy Creek", "North Fork Mossy Creek", "Soda Fork", "Vineager Run", "Little River", "Middle Prong Little River", None, None, "Back Creek", "Dan River"]
+SAID = ["Mossy Cr", "Mossy Creek, NF", "Soda Fork South Santiam River", "Vinegar Run", "MP Little River", "", "UT Back Creek", "Dan R", "Elk Creek", None]
+xy = rng.uniform(0, 14000, (240, 2))
+R = gpd.GeoDataFrame(dict(sid=[f"r{i}" for i in range(240)], name=rng.choice(np.array(NAMES, object), 240), area_km2=5.0),
+                     geometry=[LineString([p_, p_ + q_]) for p_, q_ in zip(xy, rng.uniform(-700, 700, (240, 2)))], crs=T.CRS)
+at = np.vstack([rng.uniform(0, 14000, (200, 2)), shapely.get_coordinates(R.geometry.interpolate(.4).values[:200]) + rng.normal(0, 25, (200, 2))])
+E = stored(*(dict(at=p_, water=w_) for p_, w_ in zip(at, rng.choice(np.array(SAID, object), 400)))).assign(trout=True, lake=False, wild_brook=False)
+h, (r_, e_, m_) = ns["record_hits"](R, E), finds.near_creek(R, E)
+a_, b_ = set(zip(h.sid, h.e)), set(zip(R.sid.to_numpy()[r_], e_))
+side = {i for i, w_ in enumerate(E.water) if w_ == "UT Back Creek"}              # (record_hits looks further for a side stream our map names)
+assert len(b_) > 1500 and {x for x in a_ if x[1] not in side} == {x for x in b_ if x[1] not in side} and b_ - a_ == set(), (len(a_), len(b_), list(a_ ^ b_)[:5])
+print(f"the stored records of a creek, {len(b_):,} pairs as 11_context.py has them: OK")
 
 # ---- beside the folded sections: the same as in the rows, and what most reaches say is left out of the data
 for a, b in itertools.product((M.HERE, M.CREEK, M.GUESS, M.NONE), repeat=2):
@@ -147,9 +217,29 @@ for k in (dict(trout_survey=2015.0), dict(trout_survey=2008.0, trout_absent=2014
     assert re.sub(drop, "", first) == "" and re.sub(drop, "", f"{first} · wild trout water · sample 2015") == "wild trout water · sample 2015", first
 print("the exported files' trout line: OK")
 
-# ---- the first words are no record: who reads the trout row's records reads it without them
-import creekfacts
-for first in (M.fish_words(fish(trout_found=2026.0)), M.fish_words(fish(trout_stocked=2026.0)), M.fish_words(fish())):
-    assert creekfacts.proof(f"{first} · on Virginia's trout stocking plan (put-and-take, RBT)") == "k" and creekfacts.proof(first) is None, first
-assert creekfacts.proof(M.fish_words(fish(trout_survey=2014.0)) + " · survey 2014: brook trout (VA DWR)").startswith("f2014")
+# ---- the first words are no record: who reads the trout row's records reads it without them (creekfacts.py had read "no fish survey
+# ... near here (2026)" as a survey of 2026 that found none, on 3,972 stretches of the Lexington map)
+firsts = [M.fish_words(fish(**k)) for k in (dict(trout_found=2026.0), dict(trout_stocked=2026.0), {}, dict(trout_survey=2014.0), dict(near=dict(other=(2026, "VA DWR", 1.0))))]
+for first in firsts:
+    assert M.records(first) == "" and M.records(f"{first} · on Virginia's trout stocking plan · x") == "on Virginia's trout stocking plan · x", first
+assert M.records(None) == "" and M.records("survey 2014: brook trout (VA DWR)") == "survey 2014: brook trout (VA DWR)"
+if os.path.exists(f"{HERE}/../scripts/creekfacts.py"):      # (with the live score's cards)
+    import creekfacts
+    for first in firsts:
+        assert creekfacts.proof(f"{first} · on Virginia's trout stocking plan (put-and-take, RBT)") == "k" and creekfacts.proof(first) is None, first
+    assert creekfacts.proof(M.fish_words(fish(trout_survey=2014.0)) + " · survey 2014: brook trout (VA DWR)").startswith("f2014")
 print("who reads the records reads them without the first words: OK")
+
+# ---- the page's script is one a browser reads: a name declared twice in one function stops all of it (`known`, 2026-12-29)
+import shutil, subprocess, tempfile
+def fault(text):
+    """What a JavaScript engine says of a script it can't read; "" where it reads it."""
+    js = ('ObjC.import("Foundation"); function run(a) { try { new Function(ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError(a[0], 4, '
+          'null))); return "" } catch (e) { return String(e) } }')
+    with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as f:
+        f.write(text), f.flush()
+        return subprocess.run(["osascript", "-l", "JavaScript", "-e", js, f.name], capture_output=True, text=True, timeout=60).stdout.strip()
+if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
+    assert fault("function f() { const how = 1; { const how = 2; } }") == "" != fault("function f() { const how = 1; const how = 3; }")
+    assert fault(shell) == "", f"map_shell.js: {fault(shell)}"
+    print("the page's script reads: OK")

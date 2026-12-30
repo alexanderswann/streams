@@ -16,7 +16,7 @@ T._tw["51"] = gpd.GeoDataFrame(dict(key=[T._tkey(k) for k in county], kind="coun
 line = lambda x, y, km: LineString([(x * KM, y * KM), ((x + km) * KM, y * KM)])
 nhd = [("1", "South River", line(5, 5, 10)), ("2", "South River", line(50, 5, 10)),
        ("3", "Mill Creek", line(5, 10, 4)), ("4", "Mill Creek", line(20, 20, 5)), ("5", "Mill Creek", line(50, 10, 6)),      # two in Rockbridge
-       ("6", "Back Creek", line(5, 30, 20)), ("7", "Back Creek", line(5, 35, 2)),                                          # one plainly the longer
+       ("6", "Back Creek", line(5, 30, 20)), ("7", "Back Creek", line(5, 35, 2)),                                          # one much the longer
        ("8", "Panther Creek", line(50, 30, 8)), ("9", "Wolf Creek", line(5, 50, 20))]
 T._nl.append(gpd.GeoDataFrame(dict(gnis_id=[a for a, _, _ in nhd], gnis_name=[b for _, b, _ in nhd], key=[T._wkey(b) for _, b, _ in nhd]),
                               geometry=[g for _, _, g in nhd], crs=CRS))
@@ -53,13 +53,18 @@ assert st.fish_key.nunique() == 2
 for lab, p in zip(ev.label, ev.geometry):
     assert ("5x" in lab) == (p.x < 40 * KM), (lab, p)
 
-# 2. two creeks of the name in the county: not placed on both, and named with the reason; one plainly the longest: that one
+# 2. two creeks of the name in the county: placed on neither, and named with the reason, also where one is much the longer; the one a
+# known stocking site of that water lies by (2026-12-29: Tulare County's two Deer Creeks)
 st, lists, _ = run([("Mill Creek", "Rockbridge", 7), ("Mill Creek", "Greene", 3), ("Back Creek", "Rockbridge", 2), ("Mill Creek", "Shenandoah", 6)])
 assert at(st, 3) == [] and at(st, 4) == [] and len(at(st, 5)) == 1 and "3x" in at(st, 5)[0], st.note.tolist()
-assert len(at(st, 6)) == 1 and at(st, 7) == []
+assert at(st, 6) == [] and at(st, 7) == []
 why = dict(zip(lists["where"], lists.why))
-assert why["Mill Creek, Rockbridge County"] == "2 creeks of that name there" and why["Mill Creek, Shenandoah County"] == T.OUTSIDE, why
+assert why["Mill Creek, Rockbridge County"].startswith("2 creeks of that name there") and why["Back Creek, Rockbridge County"].startswith("2 creeks") and why["Mill Creek, Shenandoah County"] == T.OUTSIDE, why
 assert len(lists) == 4                                   # every listed water is a row of the list, placed or not
+T.STOCK_SITES["VA"] = [("Back Creek", shapely.Point(6 * KM, 35.5 * KM)), ("Mill Creek", shapely.Point(200 * KM, 0))]
+st, lists, _ = run([("Mill Creek", "Rockbridge", 7), ("Back Creek", "Rockbridge", 2)])
+assert at(st, 6) == [] and len(at(st, 7)) == 1 and at(st, 3) == [] and at(st, 4) == [], st.note.tolist()
+T.STOCK_SITES.clear()
 
 # 3. the state's own map of stocked sections: a record goes to the section of its county, words and category
 sec = gpd.GeoDataFrame(dict(n=["South River (Rockbridge)", "South River (upper)", "South River (lower)", "Mill Creek", "Back Creek", "Back Creek (DH)", "Wolf Creek"],

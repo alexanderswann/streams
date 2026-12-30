@@ -2,15 +2,17 @@
 visits found 0.12 to 1.5, 2026-12-29). On a made-up map here: forty creeks the flow model reads three times too high, most
 measured by hand, and a river with a gauge. The cards of the creeks nobody measured come down too, the river's follow its
 gauge, a flood isn't taken for a low flow, a record from before a dam says nothing below it, a creek is never shown dry,
-a map whose hidden places don't gain keeps its figures, and the class and the score's own flow never change."""
-import ast, contextlib, io, os, re, sys, tempfile, types
-import numpy as np, pandas as pd, geopandas as gpd
+a map whose hidden places don't gain keeps its figures, and the class and the score's own flow never change. A figure is
+held to what was measured on its own stretch, limestone or not; an empty limestone share is none; and every gauge
+downloaded is read, or named with its reason."""
+import ast, contextlib, io, os, re, shutil, sys, tempfile, types
+import numpy as np, pandas as pd, geopandas as gpd, shapely.affinity
 from shapely.geometry import LineString, Point
 
 os.environ.setdefault("AREA", "ne_ct")
 HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, f"{HERE}/../scripts")
-import handflow as H, measuredwords as measured
+import handflow as H, measuredwords
 from config import CRS
 
 rng = np.random.default_rng(3)
@@ -131,6 +133,209 @@ low7 = z3[z3.sid.eq("a:c7")].iloc[0]
 assert low7.low_note is None and low7.low_cfs == low7.dry_cfs, (low7.low_note, low7.low_cfs, low7.dry_cfs)
 print("a record from before a dam says nothing below it: OK")
 
+# ---- a figure never contradicts what was measured on its own stretch (Duncan Creek, 2026-12-29: 0.4 cfs beside "5 summer
+# visits, 1947: 3.3 to 4.2 cfs", its watershed on limestone, where the trend stands back)
+def told(lines, sid, **reach):
+    """The card of the creek `sid` on limestone, its visits these (date, cfs) alone."""
+    x, dd = s.copy(), tempfile.mkdtemp()
+    for n in os.listdir(d):
+        shutil.copy(f"{d}/{n}", dd)
+    x.loc[x.sid.eq(sid), ["carb_ws", *reach]] = [0.9, *reach.values()]
+    v = pd.read_csv(f"{dd}/{H.HAND}", dtype={"site_no": str})
+    site = f"02{int(sid[3:]):06d}"
+    v = pd.concat([v[v.site_no.ne(site)], pd.DataFrame([dict(site_no=site, date=t, cfs=c) for t, c in lines])])
+    v.to_csv(f"{dd}/{H.HAND}", index=False)
+    y, _ = cards(x, dd)
+    return y[y.sid.eq(sid)].iloc[0], dd
+
+
+V = pd.read_csv(f"{d}/{H.HAND}", dtype={"site_no": str})
+V = V[V.site_no.eq("02000009")]
+c9 = s[s.sid.eq("a:c9")].iloc[0]
+free, _ = told([], "a:c9")
+assert free.low_note is None and free.low_cfs == c9.dry_cfs, "the trend moves a creek on limestone"
+one, _ = told([(V.date.iloc[0], V.cfs.iloc[0])], "a:c9")
+assert one.low_from == "hand" and one.low_note.startswith("measured by USGS on one summer visit") and "ran" not in one.low_note
+assert V.cfs.iloc[0] / 1.75 < one.low_cfs < V.cfs.iloc[0] * 1.75 and one.low_cfs < 0.7 * c9.dry_cfs, (one.low_cfs, V.cfs.iloc[0])
+old = [(f"1927-08-{t:02d}", c) for t, c in ((3, 8.1), (9, 7.4), (20, 6.9))]      # (no gauge ran then)
+up, _ = told(old, "a:c9")
+assert 6.9 / 2 - .01 <= up.low_cfs <= 8.1 * 1.25 and up.low_from == "hand" and up.dry_cfs == c9.dry_cfs, (up.low_cfs, up.dry_cfs)
+two, _ = told(old[:2], "a:c9")
+assert two.low_cfs == c9.dry_cfs and pd.isna(two.low_from) and "2 summer visits, 1927" in two.low_note, "two visits of a summer nobody knows moved it"
+G = gpd.read_file(f"{d}/gauge_sites.gpkg").to_crs(4326).assign(lat=lambda g: g.geometry.y, lon=lambda g: g.geometry.x)
+july = pd.date_range("2009-07-01", "2024-07-01", freq="YS-JUL")
+wet = july[np.argmax(H.Index(D, G).at(G.lat.mean(), G.lon.mean(), july))]
+top, _ = told([(f"{wet:%Y-%m-%d}", 0.2)], "a:c9")
+assert 0.25 <= top.low_cfs <= 0.28 and "when creeks here ran above their usual low" in top.low_note, (top.low_cfs, top.low_note)
+print("a figure holds to what was measured on its own stretch, on limestone too: OK")
+
+# ---- an empty limestone share is the trend without limestone: as a share of 0
+x = s.copy()
+x.loc[x.sid.isin(["a:c3", "a:c33", "a:c38"]), "carb_ws"] = np.nan
+z0 = cards(s, d)[0]
+pd.testing.assert_series_equal(cards(x, d)[0].low_cfs, z0.low_cfs)
+print("an empty limestone share counts as none: OK")
+
+# ---- the gauges whose record ended before 1950, or nearly: 02b's daily table begins in 1950, its whole records don't
+d6 = tempfile.mkdtemp()
+for n in os.listdir(d):
+    shutil.copy(f"{d}/{n}", d6)
+days0 = pd.date_range("1921-01-01", "1949-12-31")
+wave = (1 + 0.8 * np.cos((days0.day_of_year.to_numpy() - 60) / 365 * 2 * np.pi)) * np.exp(0.25 * rng.standard_normal(30))[days0.year - 1921]
+sites = gpd.read_file(f"{d}/gauge_sites.gpkg")
+km2 = pd.to_numeric(sites.drain_area_va).to_numpy(float) * 2.58999
+write = lambda k, v, upto="1949-12-31": pd.DataFrame({"date": days0.strftime("%Y-%m-%d"), "cfs": np.round(v, 3)})[
+    days0 <= upto].to_csv(f"{d6}/daily_{k}.csv", index=False)
+for k, a in zip(sites.site_no, km2):
+    write(k, a * 0.45 * wave)
+mid = {i: s.geometry[i + 2].interpolate(0.5, normalized=True) for i in (31, 32, 33)}
+low0 = 0.9                                          # the old gauges' creek: its real usual low, cfs (the model: about 1.5)
+write("01000031", low0 * wave / 0.2, "1932-12-31")
+write("01000032", low0 * wave / 0.2, "1932-12-31")
+write("01000033", low0 * wave / 0.2, "1932-12-31")
+open(f"{d6}/daily_01000034.csv", "w").write("date,cfs\n")
+extra = gpd.GeoDataFrame({"site_no": ["01000031", "01000032", "01000033"],
+                          "station_nm": ["CREEK 31 NEAR TOWN", "TOWN CANAL NEAR TOWN", "CREEK 33 NEAR TOWN"],
+                          "drain_area_va": [f"{6 / 2.58999:.3f}"] * 3, "begin_date": "1921-01-01", "end_date": "1932-12-31"},
+                         geometry=[mid[31], mid[32], mid[33]], crs=CRS)
+pd.concat([sites, extra]).to_file(f"{d6}/gauge_sites.gpkg")
+x = s.copy()
+x.loc[x.sid.eq("a:c33"), "below_dam"] = "at High Lake"
+y, said = cards(x, d6)
+got = y[y.sid.eq("a:c31")].iloc[0]
+assert got.low_from == "short" and got.low_note.startswith("measured by a USGS gauge here, 1921–1932"), (got.low_from, got.low_note)
+assert abs(np.log(got.low_cfs / low0)) < np.log(1.3), f"the old gauge's stretch reads {got.low_cfs}, its usual low is {low0}"
+dam = y[y.sid.eq("a:c33")].iloc[0]
+assert dam.low_note is None and dam.low_cfs == dam.dry_cfs, "a gauge from before the dam speaks for the creek below it"
+others = ~y.sid.isin(["a:c31", "a:c33", "a:c7"])       # (c7: its visits of 1925 have gauges around them now)
+assert np.allclose(y.low_cfs[others], z0.low_cfs[others], rtol=0, atol=.021), "old gauges move creeks they never measured"
+v2 = gpd.read_file(f"{d6}/nhdplus_v2.gpkg").to_crs(CRS)
+P = H.places(d6, v2, CRS)
+have = {n[6:-4] for n in os.listdir(d6) if n.startswith("daily_")}
+unread = P.attrs["unread"]
+assert have == {"01000001", "01000002", "01000003", "01000031", "01000032", "01000033", "01000034"}
+assert have == (have & set(P.site)) | set(unread) and not set(unread) & set(P.site), "a gauge downloaded is read by nobody"
+assert unread == {"01000032": "it measures a canal, a dam, an outfall or a spring", "01000034": "USGS has no daily value of it"}, unread
+assert "gauges downloaded and not read: 1 (it measures a canal" in said, said
+print("a gauge that ended before 1950 speaks for its own stretch, and every gauge downloaded is read or named: OK")
+
+# ---- the creek in a station's name
+for given, want in {"BULLPASTURE RIVER AT WILLIAMSVILLE, VA": "BULLPASTURE RIVER", "BEAR C NR DANA CA": "BEAR CREEK",
+                    "DONNER C A DONNER LK NR TRUCKEE CA": "DONNER CREEK", "NF OF MF TULE R NR SPRINGVILLE CA": "NORTH FORK MIDDLE FORK TULE RIVER",
+                    "FALLS C NR WHITE WATER CA": "FALL CREEK", "Fall Creek": "FALL CREEK", "JOHNS CREEK AT NEW CASTLE, VA": "JOHN CREEK",
+                    "Blockhouse Creek Tributary at Liberty, PA": None, "": None, np.nan: None}.items():
+    assert H.creek(given) == want, (given, H.creek(given))
+print("the creek is read out of a station's name: OK")
+
+# ---- a gauge on its own creek whose drainage ours doesn't follow (Bear Creek, Shasta: 57 cfs where its gauge found it dry
+# in September): what it measured stands, for the low flow and the yearly mean, and nothing else moves
+d7 = tempfile.mkdtemp()
+for n in os.listdir(d6):
+    shutil.copy(f"{d6}/{n}", d7)
+write7 = lambda k, v: pd.DataFrame({"date": days0.strftime("%Y-%m-%d"), "cfs": np.round(v, 3)})[days0 <= "1932-12-31"].to_csv(
+    f"{d7}/daily_{k}.csv", index=False)
+write7("01000035", low0 * wave / 0.2)
+here = s.geometry[36 + 2].interpolate(0.5, normalized=True)
+g7 = gpd.read_file(f"{d7}/gauge_sites.gpkg").to_crs(CRS)
+g7 = pd.concat([g7, gpd.GeoDataFrame({"site_no": ["01000035"], "station_nm": ["LAVA C NR TOWN"], "drain_area_va": [f"{6 / 2.58999:.3f}"],
+                                      "begin_date": "1921-01-01", "end_date": "1932-12-31"}, geometry=[here], crs=CRS)])
+g7.to_file(f"{d7}/gauge_sites.gpkg")
+x7 = s.copy()
+x7["name"] = [f"Creek {i}" for i in range(len(s))]
+k7 = x7.sid.eq("a:c36")
+x7["q_ann_cfs"], x7["mean_from"] = 40.0, pd.Series([None] * len(s), dtype=object)
+x7.loc[k7, ["area_full_km2", "area_km2", "dry_cfs", "low_cfs"]] = [24.0, 24.0, 30.0, 30.0]
+before = cards(x7, d7)[0]                                       # (the reach has another creek's name: the gauge isn't its own)
+assert before.low_note[k7].isna().all() and (before.q_ann_cfs == 40).all(), before[k7].T
+x7.loc[k7, "name"] = "Lava Creek"
+y7, said7 = cards(x7, d7)
+lava = y7[k7].iloc[0]
+P7 = H.places(d7, gpd.read_file(f"{d7}/nhdplus_v2.gpkg").to_crs(CRS), CRS).set_index("site").est
+assert lava.low_from == "short" and abs(lava.low_cfs - np.exp(P7["01000035"])) < 0.02, f"{lava.low_cfs} cfs, its gauge {np.exp(P7['01000035'])}"
+assert abs(lava.q_ann_cfs / (low0 / 0.2) - 1) < 0.25 and lava.mean_from == "gauge" and lava.dry_cfs == 30, lava
+assert "1 on a creek whose drainage is off" in said7, said7
+rest = ~k7
+assert np.allclose(y7.low_cfs[rest], before.low_cfs[rest]) and (y7.q_ann_cfs[rest] == 40).all(), "a gauge off its drainage moves other creeks"
+# ... and on the same river line (NHDPlus's) it stays on its own creek, and on what has no name
+two_ = pd.concat([x7, *[x7[k7].assign(sid=f"a:l{i}", name=n, area_full_km2=24.5, area_km2=24.5) for i, n in enumerate(["Lava Creek", "Big River", None])]],
+                 ignore_index=True)
+two_["geometry"] = [g_ if not k_.startswith("a:l") else shapely.affinity.translate(g_, 0, 3000 * (int(k_[3:]) + 1)) for g_, k_ in zip(two_.geometry, two_.sid)]
+y8 = cards(two_, d7)[0].set_index("sid")
+assert y8.low_from[["a:l0", "a:l2"]].eq("short").all() and pd.isna(y8.low_note["a:l1"]) and y8.low_from["a:l1"] == "map" and y8.q_ann_cfs["a:l1"] == 40, y8.loc[["a:l0", "a:l1", "a:l2"]].T
+# ... not where another reach near by has the gauge's drainage: the gauge stands on that one, or on a piece the map lacks
+near = x7[k7].assign(sid="a:near", name="Side Creek", area_full_km2=6.1, area_km2=6.1, comid=99.0)
+near["geometry"] = near.geometry.translate(300)
+y8 = cards(pd.concat([x7, near], ignore_index=True), d7)[0]
+assert y8.low_note[y8.sid.eq("a:c36")].isna().all() and (y8.q_ann_cfs == 40).all()
+print("a gauge speaks for its own creek where our drainage is off: OK")
+
+# ---- below a lake no dam holds (cardflow.py's "lake") a gauge from before 1950 stands, below a dam it doesn't; where nobody
+# measured, cardflow.py's figure stays
+for kind_, want_ in (("lake", "short"), ("dam", None)):
+    x9 = x7.copy()
+    lk_ = x9.sid.isin(["a:c36", "a:c37"])
+    x9.loc[lk_, ["below_dam", "flow_from", "flow_dam"]] = ["Spring Lake", kind_, "Spring Lake"]
+    x9.loc[lk_, ["low_cfs", "low_cfs_dry"]] = [2.0, 1.0]
+    y9 = cards(x9, d7)[0].set_index("sid").loc[["a:c36", "a:c37"]]
+    assert (y9.low_from.iloc[0] == want_) if want_ else pd.isna(y9.low_from.iloc[0]), y9.T
+    assert (abs(y9.low_cfs.iloc[0] - np.exp(P7["01000035"])) < 0.02 and pd.isna(y9.flow_from.iloc[0])) if want_ else y9.flow_from.iloc[0] == "dam"
+    assert y9.flow_from.iloc[1] == kind_ and y9.low_cfs.iloc[1] == 2 and pd.isna(y9.low_from.iloc[1]) and (y9.dry_cfs == x9.dry_cfs[lk_].to_numpy()).all()
+print("a measurement stands below a lake without a dam, not below a dam: OK")
+
+# ---- USGS's published low flows: at a station nobody else speaks for, on its own stretch alone
+d9 = tempfile.mkdtemp()
+for n in os.listdir(d):
+    shutil.copy(f"{d}/{n}", d9)
+os.makedirs(f"{d9}/stats")
+at = [gpd.GeoSeries([mid_], crs=CRS).to_crs(4326)[0] for mid_ in (s.geometry[37 + 2].interpolate(1000), s.geometry[3 + 2].interpolate(1000))]
+pd.DataFrame({"station_id": [1, 2], "code": ["02990037", "02000003"], "name": ["CREEK 37 AT ROAD", "CREEK 3 NEAR TOWN"],
+              "lon": [p_.x for p_ in at], "lat": [p_.y for p_ in at], "agency_id": 1, "is_regulated": False,
+              "drainage_sqmi": 6 / 2.58999}).to_csv(f"{d9}/stats/gagestats_sites.csv.gz", index=False)
+v9 = pd.DataFrame({"station_id": [1, 1, 2], "code": ["02990037", "02990037", "02000003"], "stat": ["M7D10Y", "M30D2Y", "M30D2Y"],
+                   "unit": "ft^3/s", "value": [0.1, 0.2, 9.0], "preferred": True, "years_of_record": [np.nan, 30, 30]})
+v9.to_csv(f"{d9}/stats/gagestats_stats.csv.gz", index=False)
+y9 = cards(s, d9)[0]
+z0 = cards(s, d)[0]
+one = y9[y9.sid.eq("a:c37")].iloc[0]
+want = 0.2 * np.exp(H.STATS["M30D2Y"])
+assert one.low_from == "stat" and one.low_note.startswith("USGS's published low-flow statistics") and one.dry_cfs == s.dry_cfs[39], one
+assert abs(np.log(one.low_cfs / want)) < abs(np.log(z0.low_cfs[39] / want)) / 3, (one.low_cfs, want, z0.low_cfs[39])
+rest = ~y9.sid.eq("a:c37")
+assert np.allclose(y9.low_cfs[rest], z0.low_cfs[rest]), "a published figure moves creeks it wasn't measured on, or a visited one"
+for bad_ in (dict(years_of_record=1), dict(value=0.0)):               # (one year of record; none in a creek the model runs)
+    v9.assign(**bad_).to_csv(f"{d9}/stats/gagestats_stats.csv.gz", index=False)
+    s9 = s.assign(dry_cfs=s.dry_cfs.where(~s.sid.eq("a:c37"), 9.0), low_cfs=s.low_cfs.where(~s.sid.eq("a:c37"), 9.0))
+    assert cards(s9, d9)[0].low_from[39] != "stat", bad_
+v9.assign(stat=np.nan).to_csv(f"{d9}/stats/gagestats_stats.csv.gz", index=False)
+y9, said9 = cards(s, d9)
+assert "no names here" in said9 and np.allclose(y9.low_cfs, z0.low_cfs)
+print("a published low flow stands on its own stretch, and nameless ones are not used: OK")
+
+# ---- at a junction no creek takes the other one's gauge (the Bullpasture's spoke for the Cowpasture, Johns Creek's for Craig
+# Creek); a river that changes its name keeps its own
+import flowlib
+J = Point(X0, Y0)
+line_ = lambda dx, dy, far, to=0: LineString([(X0 + dx * far, Y0 + dy * far), (X0 + dx * to, Y0 + dy * to)])
+geo = np.array([line_(0, 1, 2000, 60), line_(0, 1, 60), line_(1, 0, 300, 80), line_(1, 0, 80), line_(0, -1, 0, 900)], object)
+nm_ = np.array([H.creek(n) for n in ["Bullpasture River", "Bullpasture River", "Cowpasture River", None, "Cowpasture River"]], object)
+km_ = np.array([284.0, 285.0, 260.0, 270.0, 400.0])
+G1 = gpd.GeoDataFrame({"site_no": ["1", "2"], "station_nm": ["BULLPASTURE RIVER AT WILLIAMSVILLE, VA", "COWPASTURE R NR HEAD, VA"],
+                       "area_km2": [285.0, 262.0], "comid": [7.0, 8.0], "div_share": [1.0, 0.4], "div_summers": 10, "div_years": "2011-2024"},
+                      geometry=[Point(X0 + 20, Y0 + 90), Point(X0 + 2900, Y0)], crs=CRS)
+mids_ = np.array([g_.interpolate(0.5, normalized=True) for g_ in geo], object)
+rec = lambda i, g_: flowlib.gauge_record(mids_[i], km_[i], np.array([7.0, 7, 7, 7, 7])[i], np.array(["model"] * 5, object)[i], np.zeros(len(i), bool), g_)
+loose = rec(np.arange(5), G1[:1])
+assert loose.gauge_site.tolist() == ["1"] * 5, "the tie this test is about is gone"
+own_, other_ = H.other_creeks(nm_, geo, km_, G1)
+assert own_[0] in (0, 1) and own_[1] == -1 and other_[:, 0].tolist() == [False, False, True, False, True] and not other_[:, 1].any()
+tied = H.on_own_creeks(rec, nm_, geo, km_, G1[:1])
+assert tied.gauge_site.tolist() == ["1", "1", None, "1", None] and tied.gauge_share.isna().tolist() == [False, False, True, False, True], tied
+two = H.on_own_creeks(rec, nm_, geo, km_, G1.assign(comid=7.0))
+assert two.gauge_site.tolist()[:3] == ["1", "1", "2"] and two.gauge_share[2] == 0.4, two
+same = H.on_own_creeks(rec, np.array(["TOCCOA RIVER"] * 5, object), geo, km_, G1[:1].assign(station_nm="OCOEE R AT COPPERHILL, TN"))
+pd.testing.assert_frame_equal(same.drop(columns="gauge_name"), loose.drop(columns="gauge_name"))
+print("no creek takes another one's gauge at a junction: OK")
+
 # ---- no files (a build before the download ran): as it was
 z4, said4 = cards(s, tempfile.mkdtemp())
 assert "NOTE" in said4 and z4.low_from.isna().all() and np.allclose(z4.low_cfs, s.dry_cfs)
@@ -144,14 +349,15 @@ assert abs(kp.low_cfs[0] - z.low_cfs[36]) < 0.02 and np.isnan(kp.low_cfs[1]), kp
 print("a drop reads its creek's figure: OK")
 
 # ---- the words
-p = lambda **k: types.SimpleNamespace(**{**dict(kind="hand", y0=1975, y1=2001, days=8, lo=0.1, hi=1.5, est=np.log(0.5)), **k})
+p = lambda **k: types.SimpleNamespace(**{**dict(kind="hand", y0=1975, y1=2001, days=8, lo=0.1, hi=1.5, est=np.log(0.5), ran=0.1), **k})
 assert H.words(p()) == "measured by USGS on 8 summer visits, 1975–2001: 0.1 to 1.5 cfs", H.words(p())
 assert H.words(p(days=1, y1=1975, hi=0.1), 0.8, False) == "measured by USGS 0.8 mi up this creek on one summer visit, 1975: 0.1 cfs"
 assert H.words(p(lo=0, hi=0)).endswith(": no flow") and H.words(p(lo=0)).endswith(": 0 to 1.5 cfs")
 assert "most July–October days" in H.words(p(kind="short"))
+assert H.words(p(ran=-0.7, days=1, y1=1975, hi=0.1)).endswith("one summer visit, 1975, when creeks here ran below their usual low: 0.1 cfs")
 S = open(f"{HERE}/../scripts/06_map.py").read()
 page = {"pd": pd, "re": re, "THIS_YEAR": 2026, "FLOW_DRIES": False, "LBL": {"flow": "NHDPlus flow model"},
-        "statehydro": types.SimpleNamespace(label=lambda b: b), "measured": measured}
+        "statehydro": types.SimpleNamespace(label=lambda b: b), "measuredwords": measuredwords}
 for n in ast.parse(S).body:
     if isinstance(n, ast.FunctionDef) and n.name in {"cfs", "low_line", "model_flow", "summer_flow", "nhd_tag", "flow_who", "flow_row", "gauge_words"}:
         exec(ast.get_source_segment(S, n), page)
@@ -169,6 +375,13 @@ old = card(low_from=None, low_note=None, low_cfs=2.39, low_cfs_dry=1.4)
 assert "low flow about 2.4 cfs" in old and "measured" not in old and old.startswith("estimated from "), old
 assert card(low_from=None, low_note=H.words(p()), low_cfs=2.39).count("low flow about") == 1
 print("the card says measured or estimated, and one low flow only: OK")
+
+# ---- no mean flow beside a measured late-summer low above it; an estimated low, and a measured mean, stay
+x = pd.DataFrame(dict(low_cfs=[988.0, 988.0, 5.0, 988.0, 988.0], q_ann_cfs=[398.0, 398.0, 20.0, np.nan, 398.0],
+                      low_from=["hand", "map", "hand", "gauge", "gauge"], mean_from=[None, None, None, None, "gauge"]))
+assert H.mean_told(x).q_ann_cfs.fillna(-1).tolist() == [-1, 398, 20, -1, 398]
+assert H.mean_told(x.drop(columns="q_ann_cfs")).equals(x.drop(columns="q_ann_cfs"))
+print("a measured low flow stands over an estimated mean: OK")
 
 # ---- the download: stream places on the map only, discharge in cfs, each visit once, the short gauges' days
 def items(coll, **k):
