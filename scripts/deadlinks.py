@@ -89,6 +89,8 @@ def clean(x, dead=None, n=None):
                 x[k] = words(v, dead, n)
         elif isinstance(v, (dict, list)) and k not in ("geometry", "coordinates"):
             clean(v, dead, n)
+        elif isinstance(v, tuple) and "http" in repr(v):
+            x[k] = clean(list(v), dead, n)
     return x
 
 

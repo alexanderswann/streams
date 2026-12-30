@@ -5,6 +5,7 @@ address,https://www.ncwildlife.gov/fishing/where-fish/public-mountain-trout-wate
 pattern,http://www.dgif.virginia.gov/fishing/waterbodies/display.asp?id=122,404 (3 of 52 asked),2026-12-30,,"Virginia's old lake pages. A lake without a row of its own here has no sure page on the state's list of lakes, https://dwr.virginia.gov/lakes/"
 address,http://www.dgif.virginia.gov/fishing/waterbodies/display.asp?id=8,404 for its pattern,2026-12-30,https://dwr.virginia.gov/waterbody/albemarle-lake/,the lake's page on the state's list of lakes
 address,http://www.dgif.virginia.gov/fishing/waterbodies/display.asp?id=12,404 for its pattern,2026-12-30,https://dwr.virginia.gov/waterbody/arrowhead-lake/,the lake's page on the state's list of lakes
+address,http://www.dgif.virginia.gov/fishing/waterbodies/display.asp?id=15,404 for its pattern,2026-12-30,https://dwr.virginia.gov/waterbody/bath-county-recreation-ponds/,the lake's page on the state's list of lakes
 address,http://www.dgif.virginia.gov/fishing/waterbodies/display.asp?id=16,404 for its pattern,2026-12-30,https://dwr.virginia.gov/waterbody/beaver-creek-reservoir/,the lake's page on the state's list of lakes
 address,http://www.dgif.virginia.gov/fishing/waterbodies/display.asp?id=19,404 for its pattern,2026-12-30,https://dwr.virginia.gov/waterbody/braley-pond/,the lake's page on the state's list of lakes
 address,http://www.dgif.virginia.gov/fishing/waterbodies/display.asp?id=20,404 for its pattern,2026-12-30,https://dwr.virginia.gov/waterbody/briery-branch-lake/,the lake's page on the state's list of lakes
@@ -39,6 +40,7 @@ address,http://www.dgif.virginia.gov/fishing/waterbodies/display.asp?id=116,404 
 address,http://www.dgif.virginia.gov/fishing/waterbodies/display.asp?id=117,404 for its pattern,2026-12-30,https://dwr.virginia.gov/waterbody/silver-lake/,the lake's page on the state's list of lakes
 address,http://www.dgif.virginia.gov/fishing/waterbodies/display.asp?id=118,404 for its pattern,2026-12-30,https://dwr.virginia.gov/waterbody/skidmore-reservoir/,the lake's page on the state's list of lakes
 address,http://www.dgif.virginia.gov/fishing/waterbodies/display.asp?id=119,404 for its pattern,2026-12-30,https://dwr.virginia.gov/waterbody/slate-lick-lake/,the lake's page on the state's list of lakes
+address,http://www.dgif.virginia.gov/fishing/waterbodies/display.asp?id=120,404 for its pattern,2026-12-30,https://dwr.virginia.gov/waterbody/slate-river-impoundment/,the lake's page on the state's list of lakes
 address,http://www.dgif.virginia.gov/fishing/waterbodies/display.asp?id=122,404,2026-12-30,https://dwr.virginia.gov/waterbody/smith-mountain-lake/,the lake's page on the state's list of lakes
 address,http://www.dgif.virginia.gov/fishing/waterbodies/display.asp?id=127,404 for its pattern,2026-12-30,https://dwr.virginia.gov/waterbody/sugar-hollow/,the lake's page on the state's list of lakes
 address,http://www.dgif.virginia.gov/fishing/waterbodies/display.asp?id=129,404 for its pattern,2026-12-30,https://dwr.virginia.gov/waterbody/lake-tams/,the lake's page on the state's list of lakes
@@ -47,8 +49,10 @@ address,http://www.dgif.virginia.gov/fishing/waterbodies/display.asp?id=132,404 
 address,http://www.dgif.virginia.gov/fishing/waterbodies/display.asp?id=134,404 for its pattern,2026-12-30,https://dwr.virginia.gov/waterbody/totier-creek-reservoir/,the lake's page on the state's list of lakes
 address,http://www.dgif.virginia.gov/fishing/waterbodies/display.asp?id=136,404 for its pattern,2026-12-30,https://dwr.virginia.gov/waterbody/walnut-creek/,the lake's page on the state's list of lakes
 address,http://www.dgif.virginia.gov/fishing/waterbodies/display.asp?id=178,404 for its pattern,2026-12-30,https://dwr.virginia.gov/waterbody/bear-creek-lake/,the lake's page on the state's list of lakes
+address,http://www.dgif.virginia.gov/fishing/waterbodies/display.asp?id=187,404 for its pattern,2026-12-30,https://dwr.virginia.gov/waterbody/mill-creek-coles-run-reservoirs/,the lake's page on the state's list of lakes
 address,http://www.dgif.virginia.gov/fishing/waterbodies/display.asp?id=188,404 for its pattern,2026-12-30,https://dwr.virginia.gov/waterbody/stonehouse-lake/,the lake's page on the state's list of lakes
 address,http://www.dgif.virginia.gov/fishing/waterbodies/display.asp?id=189,404 for its pattern,2026-12-30,https://dwr.virginia.gov/waterbody/otter-lake/,the lake's page on the state's list of lakes
+address,http://www.dgif.virginia.gov/fishing/waterbodies/display.asp?id=190,404 for its pattern,2026-12-30,https://dwr.virginia.gov/waterbody/james-river-state-park-lakes/,the lake's page on the state's list of lakes
 address,http://www.dgif.virginia.gov/fishing/waterbodies/display.asp?id=191,404 for its pattern,2026-12-30,https://dwr.virginia.gov/waterbody/abbott-lake/,the lake's page on the state's list of lakes
 host,http://www.fish.state.pa.us/watertrails/trailindex.htm,no such host,2026-12-30,https://www.pa.gov/agencies/fishandboat/boating/where-to-boat/water-trails,"The Pennsylvania Fish and Boat Commission's old site; the maps link only its water trails, whose guides are on this page"
 host,http://www.hike-sst.org/,no such host,2026-12-30,https://www.standingstonetrail.org/home,The Standing Stone Trail's club
