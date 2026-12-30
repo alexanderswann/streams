@@ -11,7 +11,7 @@
     two Piru Creek gauges (above Pyramid Lake, and the dam's release to lower Piru Creek)
   - Trout evidence: CDFW Heritage & Wild Trout Program surveys (trout found or not), CDFW trout stocking in the last
     12 months, and iNaturalist research-grade rainbow / brown / brook trout and cutthroat sightings with an exact location
-  - Springs and seeps (NHD)
+  - Springs and seeps (NHD, and USGS's: usgssprings.py)
   - August mean air temperature along each reach (PRISM 1991-2020 normal, 800 m) for the desert heat gate in
     scoring.py, and at each trout record (the gate starts above the hottest one)
   - Land status: USFS wilderness (no bikes), non-Forest-Service land inside the forests (private inholdings),
@@ -63,6 +63,7 @@ import netfetch     # every download: timeouts, a breaker, and the last good cop
 from waternames import long_name, same_water, short_name, side_stream   # when two names are one stream's; a tributary that has none
 import nhdline      # records that name an NHDPlus line and no point (2026-12-29)
 import derive       # the states' outlines (state_of)
+import usgssprings  # USGS's field-found springs and sinking creeks, beside NHD's (2026-12-29)
 import finds        # how far a find speaks along its creek (2026-12-29)
 import patchshare   # how much of a reach's drainage lies inside a patch or catchment polygon (2026-12-02)
 import classscope   # which reaches a class speaks for: its own creek, not one that meets it (2026-12-29)
@@ -408,10 +409,11 @@ def lf_severity():
 lfsev = lf_severity()
 print("LANDFIRE burn severity polygons", len(lfsev), lfsev.year.value_counts().sort_index().to_dict() if len(lfsev) else {})
 
-# ---- springs and seeps (NHD points, FType 458) from every range's NHD download ----
+# ---- springs and seeps (NHD points, FType 458) from every range's NHD download, and USGS's (usgssprings.py) ----
 sp_ = [gpd.read_file(p_).to_crs(CRS) for p_ in (f"{raw_dir(r)}/nhd_points.gpkg" for r in REGIONS) if os.path.exists(p_)]
 springs = gpd.GeoDataFrame(pd.concat([q[q.ftype == 458][["gnis_name", "geometry"]] for q in sp_], ignore_index=True), crs=CRS)
 springs = springs[~springs.geometry.to_wkb().duplicated()]
+springs = usgssprings.add(springs, CRS, area_u)      # USGS's field-found springs and the sinks of karst creeks
 springs.to_crs(4326).to_file(f"{CTX}/springs.gpkg")
 print("springs and seeps", len(springs))
 

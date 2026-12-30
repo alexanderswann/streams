@@ -157,6 +157,11 @@ SOURCES = [
       "names, inlets and outlets; springs; mapped waterfalls.",
       "all", PUBLIC_USGS, USGS_TERMS, "U.S. Geological Survey, National Hydrography Dataset",
       hosts=("prd-tnm.s3.amazonaws.com/StagedProducts/Hydrography",), also=("flow", "lakes", "falls")),
+    S("usgs_springs", "streams", "USGS field-found springs and sinking creeks", "U.S. Geological Survey, with the University of Wyoming, Wyoming Game & Fish and the "
+      "National Park Service", "https://doi.org/10.5066/P9VV9E9J",
+      "Groundwater springs beside the upper Snake River (2021-2023), the springs of the western Smokies' dye traces (2017-2018) and of Shenandoah National Park "
+      "(1995-2001), and the places where Tennessee's karst creeks lose all their water into the ground (https://doi.org/10.5066/F74F1PZJ).",
+      "Points of the springs layer, beside NHD's.", ["src:wy_trout", "src:tn_trout", "src:va_trout"], PUBLIC_USGS, USGS_TERMS, "U.S. Geological Survey", hosts=("www.sciencebase.gov",)),
     S("nhdplus", "streams", "NHDPlus Version 2", "U.S. Environmental Protection Agency and U.S. Geological Survey",
       "https://www.epa.gov/waterdata/nhdplus-national-hydrography-dataset-plus",
       "The national stream network at 1:100,000 with drainage areas, routing and modelled mean monthly flows (EROM).",
@@ -1439,13 +1444,21 @@ SOURCES = [
       "reads them.", "src:vt_trout", "CC BY 4.0: free to use with credit.", CC_BY,
       "Fishes of Vermont. Vermont Center for Ecostudies, via GBIF.org", hosts=("api.gbif.org",)),
     S("maris", "trout", "MARIS (Multistate Aquatic Resources Information System)",
-      "The state fish and wildlife agencies of MARIS (Pennsylvania Fish & Boat Commission, Georgia DNR, New Jersey "
-      "DEP, Wyoming Game & Fish, Maryland DNR and others)", "https://www.gbif.org/",
-      "The state agencies' fish survey records, species per site, 1944–2010, as GBIF keeps them (MARIS's own site is "
-      "gone); points rounded to about 0.7 mi.",
-      "The trout, char and grayling the surveys found, for the species filter and the popup, always as reported "
-      "nearby (the point says the stream only roughly); no score reads them.", "all", "CC BY 4.0: free to use with credit.", CC_BY,
-      "MARIS, the Multistate Aquatic Resources Information System, via GBIF.org", hosts=("api.gbif.org",)),
+      "The state fish and wildlife agencies of MARIS (Pennsylvania Fish & Boat Commission, North Carolina WRC and DEQ, Tennessee WRA, Georgia DNR, "
+      "West Virginia DEP, New York DEC, New Jersey DEP, Wyoming Game & Fish and others)", "https://www.sciencebase.gov/catalog/item/54998234e4b08b255be64e6e",
+      "The state agencies' fish survey records to 2014, every species of a sample with its number, in the database's last release (USGS, December "
+      "2014); GBIF's copy, whose points are cut off to about 0.7 mi, where that release does not say which creek.",
+      "The trout, char and grayling the surveys found, since 1990: the fish score's trout and wild brook trout records and the popup, at the "
+      "sample's own place or on the creek it names; the species filter.", "all", "Public domain (USGS data release); GBIF's copy CC BY 4.0, with credit.", CC_BY,
+      "MARIS, the Multistate Aquatic Resources Information System, 2014; also via GBIF.org", hosts=("api.gbif.org", "www.sciencebase.gov")),
+    S("cbay_fish", "trout", "Fish sampling in the Chesapeake Bay watershed, 25 agencies' (community metrics)",
+      "U.S. Geological Survey, from the Pennsylvania Fish & Boat Commission, Susquehanna River Basin Commission, Pennsylvania DEP, Virginia DWR and DEQ, "
+      "Shenandoah National Park, VCU, EPA and others", "https://doi.org/10.5066/P9D6JU4X",
+      "20,674 stream fish samples, 1969–2019, each with its place, the number of kinds of trout and salmon in it and the share of them that is native.",
+      "The samples since 1990 that found trout: brook trout, the only native one there, by name, any other as trout. The fish score's trout and wild brook "
+      "trout records and the popup. A sample without trout is not read as one that found none.", "all", "Public domain (USGS data release).", None,
+      "Community metrics from inter-agency compilation of inland fish sampling data within the Chesapeake Bay watershed. U.S. Geological Survey data release, "
+      "https://doi.org/10.5066/P9D6JU4X", hosts=("www.sciencebase.gov",)),
     S("usgs_bkt", "trout", "Brook trout abundance in streams across southern Appalachia, 1958–2021",
       "U.S. Geological Survey (Eastern Ecological Science Center), from ten agencies and universities",
       "https://doi.org/10.5066/P9DQID6G",
