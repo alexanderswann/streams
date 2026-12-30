@@ -811,12 +811,12 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     // score is chosen (or is the better under "Best") and the reach has one (stocked.py)
     const sk = window.streamFilter ? streamFilter.score() : "", ss = p.ss == null ? null : Math.round(+p.ss);
     const useS = ss !== null && (sk === "s" || (sk === "b" && ss > fs));
-    const bv = useS ? ss : fs;
-    const hd = make("div", "sh-hd", `<div class="sh-badge" style="background:${fsCol(bv)}"><b>${bv}</b><span>${useS ? "STOCKED" : "WILD"}</span></div><div class="sh-hx"></div>`);
+    const bv = useS ? ss : fs, kb = (window.troutKinds && troutKinds.badge(p, sk)) || [bv, useS ? "STOCKED" : "ALL TROUT"];       // (Native, Bigger: map_kinds.js)
+    const hd = make("div", "sh-hd", `<div class="sh-badge" style="background:${fsCol(kb[0])}"><b>${kb[0]}</b><span>${kb[1]}</span></div><div class="sh-hx"></div>`);
     const hx = $(".sh-hx", hd);
     if (name) { name.classList.add("sh-name"); hx.appendChild(name); }
     if (where) hx.appendChild(where);
-    if (rank && !useS) hx.appendChild(make("div", "sh-rank", esc(rank.replace(/^ahead/, "Ahead").replace(/reaches here$/, "creeks on this map"))));
+    if (rank && !useS && kb[1] === "ALL TROUT") hx.appendChild(make("div", "sh-rank", esc(rank.replace(/^ahead/, "Ahead").replace(/reaches here$/, "creeks on this map"))));
     const parts = [hd];
     // fishing closed or by permit on this stretch (06_map.py's fr): right under the name, before how the creek fishes
     // today. The notes begin with it too (for the other popups): here they keep the rest
@@ -889,7 +889,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       rows.forEach(r => $("table", d).appendChild(r));
       return d;
     };
-    const why = fsb ? make("details", "sh-sec", `<summary>Why it scores ${fs} wild<span class="v">${esc(rank.replace(/^ahead of /, "").replace(/ of reaches here/, " here"))}</span></summary><div></div>`) : null;
+    const why = fsb ? make("details", "sh-sec", `<summary>Why it scores ${fs} for all trout<span class="v">${esc(rank.replace(/^ahead of /, "").replace(/ of reaches here/, " here"))}</span></summary><div></div>`) : null;
     if (why) $("div", why).appendChild(fsb);
     // the stocked-trout score (map_score.js ssRow): its breakdown, the agency's words and the delayed-harvest rule
     const ssr = $("tr.ssr", tbl), ssb = ssr && $(".fsb", ssr);
@@ -921,6 +921,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     tbl.remove();
     pp.prepend(...parts);
     secs.filter(Boolean).forEach(s => pp.insertBefore(s, prof || null));
+    if (window.troutKinds) troutKinds.card(pp, p);
     if (prof) prof.remove();
     const noProf = $(":scope > span.dm:last-child", pp);      // "No creek profile here": the actions say it by its absence
     if (noProf) noProf.remove();

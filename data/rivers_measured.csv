@@ -1,0 +1,928 @@
+map,creek,sq_mi,readings,measured_f
+central_pa,Babb Creek|Babb Creek,53,5,70.0
+central_pa,Bald Eagle Creek|Bald Eagle Creek,21,30,69.8
+central_pa,Bald Eagle Creek|Bald Eagle Creek,122,32,68.5
+central_pa,Bald Eagle Creek|Bald Eagle Creek,296,23,62.1
+central_pa,Bald Eagle Creek|Bald Eagle Creek,769,9,72.6
+central_pa,Bald Eagle Creek|Bald Eagle Creek,773,7,70.9
+central_pa,Bald Eagle Creek|Wallace Run,21,23,65.3
+central_pa,Bald Eagle Creek|Wallace Run,22,7,65.7
+central_pa,Bald Eagle Creek|West Branch Susquehanna River,774,18,74.9
+central_pa,Beech Creek|Beech Creek,144,10,60.4
+central_pa,Beech Creek|Beech Creek,147,12,65.2
+central_pa,Beech Creek|Beech Creek,152,29,64.9
+central_pa,Beech Creek|Beech Creek,170,51,68.3
+central_pa,Driftwood Branch Sinnemahoning Creek|Driftwood Branch Sinnemahoning Creek,83,11,69.8
+central_pa,Driftwood Branch Sinnemahoning Creek|Driftwood Branch Sinnemahoning Creek,272,50,71.0
+central_pa,Driftwood Branch Sinnemahoning Creek|Sinnemahoning Portage Creek,70,10,69.9
+central_pa,Driftwood Branch Sinnemahoning Creek|Sterling Run,25,6,66.6
+central_pa,Driftwood Branch Sinnemahoning Creek|West Creek,58,12,69.8
+central_pa,First Fork Sinnemahoning Creek|East Fork Sinnemahoning Creek,28,17,63.9
+central_pa,First Fork Sinnemahoning Creek|East Fork Sinnemahoning Creek,48,30,63.4
+central_pa,First Fork Sinnemahoning Creek|First Fork Sinnemahoning Creek,268,7,71.2
+central_pa,Fishing Creek|Fishing Creek,72,24,60.6
+central_pa,Fishing Creek|Fishing Creek,138,50,60.5
+central_pa,Fishing Creek|Fishing Creek,281,6,68.1
+central_pa,Fishing Creek|Fishing Creek,360,29,71.6
+central_pa,Fishing Creek|Fishing Creek,376,21,72.3
+central_pa,Fishing Creek|Fishing Creek,383,8,71.1
+central_pa,Fishing Creek|Little Fishing Creek,24,35,67.5
+central_pa,Fishing Creek|West Branch Fishing Creek,20,24,61.8
+central_pa,Genesee River|Genesee River,85,49,63.1
+central_pa,Juniata River|Frankstown Branch Juniata River,290,68,69.4
+central_pa,Juniata River|Frankstown Branch Juniata River,296,40,69.0
+central_pa,Juniata River|Juniata River,2405,48,76.9
+central_pa,Juniata River|Juniata River,2410,14,77.5
+central_pa,Juniata River|Raystown Branch Juniata River,959,7,81.6
+central_pa,Kettle Creek|Kettle Creek,46,8,65.4
+central_pa,Kettle Creek|Kettle Creek,81,9,66.6
+central_pa,Kettle Creek|Kettle Creek,137,54,67.9
+central_pa,Kettle Creek|Kettle Creek,227,7,72.2
+central_pa,Kettle Creek|Kettle Creek,234,53,71.5
+central_pa,Kishacoquillas Creek|Honey Creek,53,5,65.5
+central_pa,Kishacoquillas Creek|Honey Creek,88,5,62.1
+central_pa,Kishacoquillas Creek|Kishacoquillas Creek,33,7,66.2
+central_pa,Kishacoquillas Creek|Kishacoquillas Creek,163,6,60.1
+central_pa,Kishacoquillas Creek|Kishacoquillas Creek,164,47,66.5
+central_pa,Larrys Creek|Larrys Creek,29,16,62.3
+central_pa,Little Juniata River|Little Juniata River,221,53,64.8
+central_pa,Little Juniata River|Little Juniata River,224,54,65.5
+central_pa,Little Juniata River|Sinking Run,27,11,68.5
+central_pa,Little Juniata River|Sinking Run,29,11,69.1
+central_pa,Little Pine Creek|Blockhouse Creek,38,30,66.0
+central_pa,Little Pine Creek|Little Pine Creek,180,57,71.7
+central_pa,Loyalsock Creek|Loyalsock Creek,27,11,67.1
+central_pa,Loyalsock Creek|Loyalsock Creek,287,20,70.0
+central_pa,Loyalsock Creek|Loyalsock Creek,437,23,73.0
+central_pa,Loyalsock Creek|Loyalsock Creek,495,5,74.5
+central_pa,Lycoming Creek|Lycoming Creek,173,87,67.3
+central_pa,Lycoming Creek|Lycoming Creek,279,10,73.7
+central_pa,Lycoming Creek|Pleasant Stream,21,6,67.8
+central_pa,Lycoming Creek|Rock Run,28,12,62.5
+central_pa,Marsh Creek|Marsh Creek,87,10,68.2
+central_pa,Moshannon Creek|Cold Stream,21,12,64.5
+central_pa,Muncy Creek|Muncy Creek,23,6,61.7
+central_pa,Muncy Creek|Muncy Creek,195,23,70.5
+central_pa,Muncy Creek|Muncy Creek,203,33,69.9
+central_pa,Penns Creek|Elk Creek,31,57,56.8
+central_pa,Penns Creek|Penns Creek,79,8,65.6
+central_pa,Penns Creek|Penns Creek,306,70,75.5
+central_pa,Penns Creek|Pine Creek,950,17,73.0
+central_pa,Penns Creek|Pine Creek,956,120,73.0
+central_pa,Penns Creek|Pine Creek,989,7,72.9
+central_pa,Penns Creek|Sinking Creek,29,25,67.3
+central_pa,Pine Creek|Cedar Run,26,12,64.4
+central_pa,Pine Creek|Cedar Run,33,11,64.2
+central_pa,Pine Creek|Long Run,21,5,63.6
+central_pa,Pine Creek|Pine Creek,36,12,61.0
+central_pa,Pine Creek|Pine Creek,394,5,68.2
+central_pa,Pine Creek|Pine Creek,611,21,70.3
+central_pa,Raystown Branch Juniata River|Raystown Branch Juniata River,751,74,75.4
+central_pa,Sinnemahoning Creek|Bennett Branch Sinnemahoning Creek,366,51,73.1
+central_pa,Sinnemahoning Creek|Hicks Run,34,14,65.1
+central_pa,Sinnemahoning Creek|Sinnemahoning Creek,1035,52,74.1
+central_pa,Slate Run|Slate Run,45,10,62.3
+central_pa,Spring Creek|Spring Creek,84,23,63.3
+central_pa,Spring Creek|Spring Creek,86,28,62.7
+central_pa,West Branch Pine Creek|West Branch Pine Creek,59,10,64.0
+central_pa,West Branch Pine Creek|West Branch Pine Creek,71,9,65.1
+central_pa,West Branch Pine Creek|West Branch Pine Creek,72,10,64.0
+central_pa,White Deer Creek|White Deer Creek,44,10,63.8
+central_pa,White Deer Hole Creek|Spring Creek,142,5,61.7
+central_pa,Winfield Creek|Baker Run,35,10,59.9
+central_pa,Winfield Creek|Chatham Run,24,7,75.0
+central_pa,Winfield Creek|Hyner Run,25,10,61.9
+central_pa,Winfield Creek|Limestone Run,6686,46,76.3
+central_pa,Winfield Creek|Warrior Run,21,10,65.0
+central_pa,Winfield Creek|West Branch Susquehanna River,3351,8,79.2
+central_pa,Winfield Creek|West Branch Susquehanna River,4150,7,73.8
+central_pa,Winfield Creek|West Branch Susquehanna River,4178,7,73.0
+central_pa,Winfield Creek|West Branch Susquehanna River,4186,14,72.9
+central_pa,Winfield Creek|West Branch Susquehanna River,5181,14,73.6
+central_pa,Winfield Creek|West Branch Susquehanna River,5337,8,77.5
+central_pa,Winfield Creek|West Branch Susquehanna River,5377,11,78.8
+central_pa,Winfield Creek|West Branch Susquehanna River,5380,7,79.5
+central_pa,Winfield Creek|West Branch Susquehanna River,5687,20,79.3
+central_pa,Winfield Creek|West Branch Susquehanna River,5695,43,78.7
+central_pa,Winfield Creek|West Branch Susquehanna River,5705,11,79.3
+central_pa,Winfield Creek|West Branch Susquehanna River,5709,12,78.1
+central_pa,Winfield Creek|West Branch Susquehanna River,6206,6,77.7
+central_pa,Winfield Creek|West Branch Susquehanna River,6237,5,77.0
+central_pa,Winfield Creek|West Branch Susquehanna River,6460,5,73.4
+central_pa,Winfield Creek|West Branch Susquehanna River,6464,5,77.9
+central_pa,Winfield Creek|West Branch Susquehanna River,6630,5,77.7
+central_pa,Winfield Creek|West Branch Susquehanna River,6652,10,76.7
+central_pa,Winfield Creek|West Branch Susquehanna River,6673,11,78.3
+central_pa,Winfield Creek|West Branch Susquehanna River,6697,80,77.4
+central_pa,Young Womans Creek|Young Womans Creek,41,12,59.7
+central_pa,Young Womans Creek|Young Womans Creek,46,35,62.5
+central_vt,Dog River|Dog River,64,10,65.5
+central_vt,La Platte River|La Platte River,44,66,73.0
+central_vt,Lamoille River|Browns River,55,6,66.2
+central_vt,Lamoille River|Browns River,58,6,68.0
+central_vt,Lamoille River|Browns River,66,5,69.8
+central_vt,Lamoille River|Lamoille River,306,5,73.4
+central_vt,Lewis Creek|Lewis Creek,76,5,69.8
+central_vt,Lewis Creek|Lewis Creek,78,56,69.8
+central_vt,Little Otter Creek|Little Otter Creek,43,12,79.1
+central_vt,Little Otter Creek|Little Otter Creek,44,14,76.9
+central_vt,Little Otter Creek|Little Otter Creek,58,16,71.4
+central_vt,Little Otter Creek|Little Otter Creek,59,51,71.6
+central_vt,Little River|Little River,53,5,65.8
+central_vt,Little River|Little River,110,3,56.0
+central_vt,Little River|Little River,111,5,58.1
+central_vt,North Branch Winooski River|North Branch Winooski River,70,7,68.0
+central_vt,Stevens Branch|Stevens Branch,96,7,67.4
+central_vt,Stevens Branch|Stevens Branch,97,5,67.8
+central_vt,White River|Ayers Brook,30,12,68.1
+central_vt,White River|Third Branch White River,62,17,64.3
+central_vt,Winooski River|Winooski River,393,11,72.8
+feather_yuba,Bear River|Bear River,135,5,72.7
+feather_yuba,Bear River|Bear River,234,5,72.5
+jackson,Buffalo Fork|Buffalo Fork,368,11,56.0
+jackson,Cottonwood Creek|Cottonwood Creek,62,22,61.7
+jackson,Cottonwood Creek|Cottonwood Creek,71,29,62.1
+jackson,Fish Creek|Fish Creek,69,5,59.4
+jackson,Fish Creek|Fish Creek,71,8,56.8
+jackson,Fish Creek|Fish Creek,76,6,57.1
+jackson,Gros Ventre River|Gros Ventre River,611,10,62.7
+jackson,Pacific Creek|Pacific Creek,164,19,60.2
+jackson,Pilgrim Creek|Pilgrim Creek,47,6,50.0
+jackson,Salt River|Salt River,778,10,55.1
+jackson,Snake River|Arizona Creek,28,13,59.5
+jackson,Snake River|Polecat Creek,24,21,69.0
+jackson,Snake River|Snake River,474,62,61.0
+jackson,Snake River|Snake River,1667,50,61.7
+jackson,Snake River|Snake River,5085,6,56.8
+jackson,Spread Creek|Spread Creek,100,18,64.8
+jackson,Teton River|Teton River,339,5,55.4
+la,Mojave River|Deep Creek,134,19,75.2
+la,Santa Ana River|Santa Ana River,189,9,68.0
+la,Santa Ana River|Santa Ana River,193,6,66.7
+la,Santa Ana River|Santa Ana River,971,158,75.2
+la,Santa Clara River|Santa Clara River,651,19,79.7
+lexington_va,Appomattox River|Appomattox River,166,39,75.3
+lexington_va,Appomattox River|Vaughans Creek,23,6,71.6
+lexington_va,Appomattox River|Vaughans Creek,26,6,73.8
+lexington_va,Back Creek|Back Creek,21,11,69.8
+lexington_va,Back Creek|Back Creek,38,8,69.7
+lexington_va,Back Creek|Back Creek,40,9,69.6
+lexington_va,Back Creek|Back Creek,56,5,78.3
+lexington_va,Back Creek|Back Creek,59,6,75.7
+lexington_va,Back Creek|Back Creek,89,8,76.2
+lexington_va,Back Creek|Back Creek,134,82,71.5
+lexington_va,Back Creek|Little Back Creek,27,10,70.3
+lexington_va,Banister River|Banister River,269,24,79.0
+lexington_va,Banister River|Stinking River,22,16,71.2
+lexington_va,Banister River|Whitethorn Creek,25,12,71.9
+lexington_va,Big Otter River|Big Otter River,166,6,76.2
+lexington_va,Big Otter River|Big Otter River,270,15,75.9
+lexington_va,Big Otter River|Big Otter River,315,6,74.8
+lexington_va,Big Otter River|Big Otter River,387,37,77.1
+lexington_va,Big Otter River|Buffalo Creek,24,15,75.0
+lexington_va,Big Otter River|Elk Creek,41,16,74.8
+lexington_va,Big Otter River|Flat Creek,32,10,73.0
+lexington_va,Big Otter River|Little Otter River,23,39,74.7
+lexington_va,Big Otter River|Little Otter River,36,16,73.3
+lexington_va,Big Otter River|North Otter Creek,32,17,73.8
+lexington_va,Blackwater Creek|Blackwater Creek,24,6,73.3
+lexington_va,Blackwater Creek|Blackwater Creek,65,8,77.3
+lexington_va,Blackwater Creek|Ivy Creek,37,9,75.7
+lexington_va,Blackwater River|Blackwater River,60,49,70.9
+lexington_va,Blackwater River|Blackwater River,70,36,71.9
+lexington_va,Blackwater River|Blackwater River,80,49,72.7
+lexington_va,Blackwater River|Blackwater River,115,14,72.3
+lexington_va,Blackwater River|Blackwater River,179,51,76.5
+lexington_va,Blackwater River|Gills Creek,30,27,71.4
+lexington_va,Blackwater River|Gills Creek,31,27,68.2
+lexington_va,Blackwater River|Gills Creek,32,16,73.5
+lexington_va,Blackwater River|Gills Creek,36,20,78.5
+lexington_va,Blackwater River|Maggodee Creek,29,11,71.6
+lexington_va,Blackwater River|Maggodee Creek,30,10,71.5
+lexington_va,Blackwater River|Maggodee Creek,41,35,73.2
+lexington_va,Blackwater River|Maggodee Creek,44,10,71.3
+lexington_va,Blackwater River|North Fork Blackwater River,31,47,71.8
+lexington_va,Blackwater River|South Fork Blackwater River,26,44,69.0
+lexington_va,Briery Branch|Briery Branch,49,6,64.2
+lexington_va,Buffalo Creek|Buffalo Creek,82,8,66.8
+lexington_va,Buffalo Creek|Buffalo Creek,84,11,66.3
+lexington_va,Buffalo Creek|Buffalo Creek,88,5,66.6
+lexington_va,Buffalo Creek|Buffalo Creek,123,23,71.8
+lexington_va,Buffalo Creek|Colliers Creek,29,21,65.7
+lexington_va,Buffalo Creek|Colliers Creek,36,5,64.8
+lexington_va,Buffalo Creek|North Buffalo Creek,21,7,64.9
+lexington_va,Buffalo Creek|South Buffalo Creek,21,11,64.8
+lexington_va,Byrd Creek|Byrd Creek,38,7,72.8
+lexington_va,Byrd Creek|Byrd Creek,72,14,72.1
+lexington_va,Byrd Creek|Little Byrd Creek,30,6,74.1
+lexington_va,Catawba Creek|Catawba Creek,71,7,74.3
+lexington_va,Catawba Creek|Catawba Creek,115,10,75.8
+lexington_va,Christians Creek|Christians Creek,21,38,69.0
+lexington_va,Christians Creek|Christians Creek,72,39,72.6
+lexington_va,Christians Creek|Christians Creek,82,6,73.1
+lexington_va,Christians Creek|Christians Creek,88,6,75.0
+lexington_va,Cooks Creek|Cooks Creek,23,38,73.4
+lexington_va,Cooks Creek|Cooks Creek,44,6,73.9
+lexington_va,Cowpasture River|Bullpasture River,49,12,72.0
+lexington_va,Cowpasture River|Bullpasture River,110,91,69.2
+lexington_va,Cowpasture River|Cowpasture River,61,7,70.7
+lexington_va,Cowpasture River|Cowpasture River,219,11,71.2
+lexington_va,Cowpasture River|Cowpasture River,252,8,72.2
+lexington_va,Cowpasture River|Cowpasture River,368,18,75.2
+lexington_va,Cowpasture River|Cowpasture River,382,6,74.6
+lexington_va,Cowpasture River|Cowpasture River,460,28,77.1
+lexington_va,Cowpasture River|Pads Creek,26,5,69.4
+lexington_va,Cowpasture River|Shaws Fork,25,8,71.9
+lexington_va,Cowpasture River|Stuart Run,40,8,71.8
+lexington_va,Craig Creek|Barbours Creek,37,9,69.1
+lexington_va,Craig Creek|Craig Creek,55,13,72.9
+lexington_va,Craig Creek|Craig Creek,272,8,73.9
+lexington_va,Craig Creek|Craig Creek,319,6,76.2
+lexington_va,Craig Creek|Craig Creek,346,22,76.8
+lexington_va,Craig Creek|Johns Creek,105,10,75.7
+lexington_va,Cub Creek|Big Cub Creek,37,10,71.7
+lexington_va,Cub Creek|Cub Creek,76,6,71.7
+lexington_va,Cub Creek|Little Cub Creek,22,6,72.4
+lexington_va,David Creek|David Creek,42,8,73.9
+lexington_va,Dry River|Dry River,21,14,63.2
+lexington_va,Dry River|Dry River,73,15,66.4
+lexington_va,Dry River|Dry River,77,9,69.8
+lexington_va,Dry River|Dry River,120,41,70.2
+lexington_va,Dry River|Muddy Creek,32,42,69.8
+lexington_va,Dunlap Creek|Dunlap Creek,164,26,74.3
+lexington_va,Dunlap Creek|Ogle Creek,39,7,70.5
+lexington_va,Elk River|Old Field Fork,30,6,64.2
+lexington_va,Falling River|Falling River,42,6,74.4
+lexington_va,Falling River|Falling River,111,10,73.3
+lexington_va,Falling River|Falling River,165,25,74.5
+lexington_va,Falling River|Falling River,229,8,75.7
+lexington_va,Falling River|Little Falling River,39,6,73.7
+lexington_va,Falling River|Mollys Creek,29,6,73.3
+lexington_va,Falling River|South Fork Falling River,48,7,74.3
+lexington_va,Gold Mine Creek|Gold Mine Creek,23,29,75.5
+lexington_va,Goose Creek|Goose Creek,52,13,71.6
+lexington_va,Goose Creek|Goose Creek,135,7,76.4
+lexington_va,Goose Creek|Goose Creek,188,16,77.8
+lexington_va,Goose Creek|Goose Creek,257,13,80.6
+lexington_va,Goose Creek|Wolf Creek,22,5,74.4
+lexington_va,Greenbrier River|Greenbrier River,1599,5,78.8
+lexington_va,Greenbrier River|Wolf Creek,232,27,70.2
+lexington_va,Hardware River|Hardware River,116,59,75.2
+lexington_va,Hardware River|Hardware River,138,40,74.8
+lexington_va,Hardware River|North Fork Hardware River,35,29,74.0
+lexington_va,Hardware River|South Fork Hardware River,32,8,75.3
+lexington_va,Harris Creek|Harris Creek,48,8,77.3
+lexington_va,Hawksbill Creek|Hawksbill Creek,29,14,70.3
+lexington_va,Hawksbill Creek|Hawksbill Creek,68,38,70.3
+lexington_va,Hays Creek|Hays Creek,41,9,69.8
+lexington_va,Hays Creek|Hays Creek,79,33,71.1
+lexington_va,Hays Creek|Walker Creek,23,26,70.0
+lexington_va,Hazel River|Battle Run,26,13,73.3
+lexington_va,Hazel River|Hazel River,24,7,76.3
+lexington_va,Hazel River|Hazel River,78,9,76.0
+lexington_va,Hazel River|Hazel River,115,39,76.1
+lexington_va,Hazel River|Hughes River,48,32,74.9
+lexington_va,Hazel River|Muddy Run,22,6,72.6
+lexington_va,Hazel River|Thornton River,37,5,75.0
+lexington_va,Hazel River|Thornton River,52,31,74.8
+lexington_va,Hazel River|Thornton River,94,5,75.2
+lexington_va,Hazel River|Thornton River,139,36,75.0
+lexington_va,Indian Creek|Indian Creek,117,5,74.6
+lexington_va,Indian Creek|Indian Creek,119,5,72.9
+lexington_va,Jackson River|Jackson River,30,6,59.2
+lexington_va,Jackson River|Jackson River,49,6,62.2
+lexington_va,Jackson River|Jackson River,92,14,70.8
+lexington_va,Jackson River|Jackson River,158,39,72.4
+lexington_va,James River|Beaver Creek,37,12,74.0
+lexington_va,James River|Bent Creek,31,14,73.9
+lexington_va,James River|Cedar Creek,27,23,69.4
+lexington_va,James River|Jackson River,343,7,59.7
+lexington_va,James River|Jackson River,381,3,59.7
+lexington_va,James River|Jackson River,410,10,62.0
+lexington_va,James River|Jackson River,432,50,63.0
+lexington_va,James River|Jackson River,438,52,65.6
+lexington_va,James River|Jackson River,611,95,71.3
+lexington_va,James River|Jackson River,612,19,72.1
+lexington_va,James River|Jackson River,613,6,70.9
+lexington_va,James River|Jackson River,620,17,71.9
+lexington_va,James River|Jackson River,797,94,72.5
+lexington_va,James River|Jackson River,801,10,72.7
+lexington_va,James River|Jackson River,814,54,73.3
+lexington_va,James River|Jackson River,842,68,73.2
+lexington_va,James River|Jackson River,902,41,75.6
+lexington_va,James River|James River,838,41,78.0
+lexington_va,James River|James River,1366,24,76.1
+lexington_va,James River|James River,1378,7,76.8
+lexington_va,James River|James River,1836,5,78.1
+lexington_va,James River|James River,1995,14,77.1
+lexington_va,James River|James River,2071,46,78.8
+lexington_va,James River|James River,2127,15,77.2
+lexington_va,James River|James River,2146,7,79.5
+lexington_va,James River|James River,3056,10,80.9
+lexington_va,James River|James River,3065,26,79.2
+lexington_va,James River|James River,3074,74,80.0
+lexington_va,James River|James River,3130,30,80.6
+lexington_va,James River|James River,3254,28,81.6
+lexington_va,James River|James River,3734,12,81.4
+lexington_va,James River|James River,4190,14,82.5
+lexington_va,James River|James River,4237,17,82.7
+lexington_va,James River|James River,5012,45,80.4
+lexington_va,James River|James River,5841,8,81.1
+lexington_va,James River|James River,6251,91,81.9
+lexington_va,James River|Jennings Creek,36,12,73.4
+lexington_va,James River|Mill Creek,23,13,72.1
+lexington_va,James River|Reed Creek,22,14,71.9
+lexington_va,James River|Wilson Creek,34,12,72.0
+lexington_va,Linville Creek|Linville Creek,29,17,68.2
+lexington_va,Linville Creek|Linville Creek,45,52,72.2
+lexington_va,Little Calfpasture River|Little Calfpasture River,67,25,73.2
+lexington_va,Little Calfpasture River|Little Calfpasture River,73,14,76.8
+lexington_va,Little Calfpasture River|Little Calfpasture River,83,21,79.7
+lexington_va,Little River|Big Indian Creek,32,10,72.4
+lexington_va,Little River|Brush Creek,21,8,71.5
+lexington_va,Little River|Dodd Creek,20,8,70.9
+lexington_va,Little River|Dodd Creek,21,10,71.7
+lexington_va,Little River|Little River,34,8,68.4
+lexington_va,Little River|Little River,86,8,71.8
+lexington_va,Little River|Little River,97,8,74.1
+lexington_va,Little River|Little River,250,10,74.9
+lexington_va,Little River|Little River,309,20,75.7
+lexington_va,Little River|Little River,351,11,75.6
+lexington_va,Little River|West Fork Little River,45,6,71.1
+lexington_va,Looney Creek|Looney Creek,59,28,72.1
+lexington_va,Looney Creek|Mill Creek,30,7,71.8
+lexington_va,Maury River|Brattons Run,20,7,72.1
+lexington_va,Maury River|Brattons Run,28,14,74.3
+lexington_va,Maury River|Calfpasture River,56,5,71.5
+lexington_va,Maury River|Calfpasture River,82,6,67.9
+lexington_va,Maury River|Calfpasture River,141,84,74.7
+lexington_va,Maury River|Calfpasture River,234,22,75.1
+lexington_va,Maury River|Kerrs Creek,35,14,73.5
+lexington_va,Maury River|Maury River,325,8,77.4
+lexington_va,Maury River|Maury River,329,50,77.6
+lexington_va,Maury River|Maury River,330,5,84.0
+lexington_va,Maury River|Maury River,430,8,69.8
+lexington_va,Maury River|Maury River,441,17,78.4
+lexington_va,Maury River|Maury River,495,5,78.1
+lexington_va,Maury River|Maury River,503,31,76.3
+lexington_va,Maury River|Maury River,528,17,77.6
+lexington_va,Maury River|Maury River,647,128,76.4
+lexington_va,Maury River|Maury River,660,8,78.7
+lexington_va,Maury River|Maury River,690,29,77.2
+lexington_va,Maury River|Maury River,837,5,80.1
+lexington_va,Maury River|Ramseys Draft,21,14,67.9
+lexington_va,Middle River|Jennings Branch,27,13,66.3
+lexington_va,Middle River|Jennings Branch,35,6,67.3
+lexington_va,Middle River|Lewis Creek,26,15,69.8
+lexington_va,Middle River|Lewis Creek,27,5,68.4
+lexington_va,Middle River|Middle River,21,39,73.2
+lexington_va,Middle River|Middle River,63,10,70.0
+lexington_va,Middle River|Middle River,90,14,70.3
+lexington_va,Middle River|Middle River,130,6,68.7
+lexington_va,Middle River|Middle River,178,35,72.0
+lexington_va,Middle River|Middle River,226,7,73.9
+lexington_va,Middle River|Middle River,373,57,75.2
+lexington_va,Middle River|Moffett Creek,25,11,68.9
+lexington_va,Mill Creek|Mill Creek,40,14,72.0
+lexington_va,Mill Creek|Mill Creek,46,11,68.8
+lexington_va,Mountain Run|Mountain Run,29,15,79.9
+lexington_va,Mountain Run|Mountain Run,36,11,79.1
+lexington_va,Mountain Run|Mountain Run,37,6,77.7
+lexington_va,Mountain Run|Mountain Run,47,20,76.9
+lexington_va,Naked Creek|Naked Creek,39,12,68.1
+lexington_va,New River|Little Stony Creek,24,6,62.9
+lexington_va,New River|New River,2765,50,73.5
+lexington_va,New River|New River,2841,24,76.1
+lexington_va,New River|New River,2955,13,74.7
+lexington_va,New River|New River,2961,19,75.4
+lexington_va,New River|New River,3779,46,77.3
+lexington_va,North Anna River|North Anna River,52,14,73.4
+lexington_va,North Anna River|North Anna River,54,28,74.9
+lexington_va,North Fork Roanoke River|North Fork Roanoke River,47,10,68.0
+lexington_va,North Fork Roanoke River|North Fork Roanoke River,64,23,69.1
+lexington_va,North Fork Roanoke River|North Fork Roanoke River,92,13,70.5
+lexington_va,North Fork Shenandoah River|Crab Run,28,8,67.4
+lexington_va,North Fork Shenandoah River|German River,31,9,66.8
+lexington_va,North Fork Shenandoah River|Little Dry River,30,11,72.6
+lexington_va,North Fork Shenandoah River|Narrow Passage Creek,21,14,64.5
+lexington_va,North Fork Shenandoah River|North Fork Shenandoah River,107,7,70.9
+lexington_va,North Fork Shenandoah River|North Fork Shenandoah River,145,10,72.1
+lexington_va,North Fork Shenandoah River|North Fork Shenandoah River,210,39,73.1
+lexington_va,North Fork Shenandoah River|North Fork Shenandoah River,231,8,74.5
+lexington_va,North Fork Shenandoah River|North Fork Shenandoah River,292,8,73.3
+lexington_va,North Fork Shenandoah River|North Fork Shenandoah River,312,20,75.3
+lexington_va,North Fork Shenandoah River|North Fork Shenandoah River,321,22,73.4
+lexington_va,North Fork Shenandoah River|North Fork Shenandoah River,330,6,77.1
+lexington_va,North Fork Shenandoah River|North Fork Shenandoah River,352,16,75.8
+lexington_va,North Fork Shenandoah River|North Fork Shenandoah River,508,68,74.8
+lexington_va,North Fork Shenandoah River|North Fork Shenandoah River,520,9,77.0
+lexington_va,North Fork Shenandoah River|North Fork Shenandoah River,531,5,71.4
+lexington_va,North Fork Shenandoah River|North Fork Shenandoah River,653,22,76.8
+lexington_va,North Fork Shenandoah River|North Fork Shenandoah River,681,30,76.0
+lexington_va,North Fork Shenandoah River|North Fork Shenandoah River,683,10,75.9
+lexington_va,North Fork Shenandoah River|North Fork Shenandoah River,710,30,76.6
+lexington_va,North Fork Shenandoah River|Shoemaker River,25,11,67.7
+lexington_va,Pamunkey Creek|Pamunkey Creek,26,12,75.1
+lexington_va,Pamunkey Creek|Pamunkey Creek,51,30,75.9
+lexington_va,Passage Creek|Passage Creek,53,18,73.0
+lexington_va,Peak Creek|Peak Creek,64,6,72.1
+lexington_va,Peak Creek|Peak Creek,68,14,72.0
+lexington_va,Peak Creek|Peak Creek,84,25,78.3
+lexington_va,Pedlar River|Pedlar River,56,10,74.2
+lexington_va,Pedlar River|Pedlar River,107,11,82.2
+lexington_va,Pigg River|Big Chestnut Creek,60,12,71.6
+lexington_va,Pigg River|Pigg River,23,6,70.3
+lexington_va,Pigg River|Pigg River,34,10,69.2
+lexington_va,Pigg River|Pigg River,72,36,74.7
+lexington_va,Pigg River|Pigg River,171,18,74.8
+lexington_va,Pigg River|Pigg River,342,20,75.7
+lexington_va,Pigg River|Pigg River,390,23,77.5
+lexington_va,Pigg River|Snow Creek,32,6,72.7
+lexington_va,Pigg River|Snow Creek,103,26,74.3
+lexington_va,Pigg River|Turkeycock Creek,30,7,70.9
+lexington_va,Potts Creek|Potts Creek,72,6,70.9
+lexington_va,Potts Creek|Potts Creek,153,12,72.9
+lexington_va,Potts Creek|Potts Creek,174,34,74.4
+lexington_va,Rapidan River|Beautiful Run,23,6,74.2
+lexington_va,Rapidan River|Blue Run,27,9,71.9
+lexington_va,Rapidan River|Blue Run,32,12,73.4
+lexington_va,Rapidan River|Cedar Run,28,10,73.1
+lexington_va,Rapidan River|Conway River,26,12,73.6
+lexington_va,Rapidan River|Crooked Run,23,6,73.1
+lexington_va,Rapidan River|Mine Run,33,11,72.0
+lexington_va,Rapidan River|Mountain Run,29,28,73.4
+lexington_va,Rapidan River|Rapidan River,26,38,73.4
+lexington_va,Rapidan River|Rapidan River,115,83,78.0
+lexington_va,Rapidan River|Rapidan River,162,7,75.3
+lexington_va,Rapidan River|Rapidan River,239,49,78.1
+lexington_va,Rapidan River|Rapidan River,445,9,77.4
+lexington_va,Rapidan River|Rapidan River,467,46,79.1
+lexington_va,Rapidan River|Rapidan River,468,59,78.7
+lexington_va,Rapidan River|Robinson River,37,11,72.9
+lexington_va,Rapidan River|Robinson River,65,31,77.5
+lexington_va,Rapidan River|Robinson River,179,59,76.4
+lexington_va,Rapidan River|South River,26,12,75.7
+lexington_va,Rich Creek|Rich Creek,53,19,71.6
+lexington_va,Rivanna River|Buck Island Creek,26,8,72.9
+lexington_va,Rivanna River|Cunningham Creek,31,18,72.1
+lexington_va,Rivanna River|Cunningham Creek,36,10,73.1
+lexington_va,Rivanna River|Mechunk Creek,63,13,73.8
+lexington_va,Rivanna River|Middle Fork Cunningham Creek,21,6,73.1
+lexington_va,Rivanna River|Moores Creek,30,5,75.0
+lexington_va,Rivanna River|Moores Creek,35,24,74.6
+lexington_va,Rivanna River|North Fork Rivanna River,56,14,75.3
+lexington_va,Rivanna River|North Fork Rivanna River,108,20,78.3
+lexington_va,Rivanna River|North Fork Rivanna River,174,31,76.0
+lexington_va,Rivanna River|Preddy Creek,39,18,71.2
+lexington_va,Rivanna River|Rivanna River,457,46,79.1
+lexington_va,Rivanna River|Rivanna River,469,57,79.2
+lexington_va,Rivanna River|Rivanna River,512,22,78.3
+lexington_va,Rivanna River|Rivanna River,640,8,77.8
+lexington_va,Rivanna River|Rivanna River,663,95,79.5
+lexington_va,Rivanna River|Rivanna River,767,7,76.5
+lexington_va,Rivanna River|South Fork Rivanna River,259,32,78.9
+lexington_va,Rivanna River|South Fork Rivanna River,262,6,77.7
+lexington_va,Rivanna River|Swift Run,43,19,75.4
+lexington_va,Roanoke River|Beaverdam Creek,27,12,73.5
+lexington_va,Roanoke River|Childrey Creek,31,8,72.5
+lexington_va,Roanoke River|Elliott Creek,36,10,69.5
+lexington_va,Roanoke River|Goose Creek,23,14,69.2
+lexington_va,Roanoke River|Mason Creek,30,8,72.6
+lexington_va,Roanoke River|Roanoke River,255,39,71.4
+lexington_va,Roanoke River|Roanoke River,262,12,73.5
+lexington_va,Roanoke River|Roanoke River,288,11,73.8
+lexington_va,Roanoke River|Roanoke River,316,15,73.8
+lexington_va,Roanoke River|Roanoke River,317,11,75.7
+lexington_va,Roanoke River|Roanoke River,352,14,74.8
+lexington_va,Roanoke River|Roanoke River,373,11,77.4
+lexington_va,Roanoke River|Roanoke River,382,11,78.1
+lexington_va,Roanoke River|Roanoke River,388,67,76.4
+lexington_va,Roanoke River|Roanoke River,509,19,77.0
+lexington_va,Roanoke River|Roanoke River,511,18,78.2
+lexington_va,Roanoke River|Roanoke River,1781,34,76.5
+lexington_va,Roanoke River|Roanoke River,1784,14,78.6
+lexington_va,Roanoke River|Roanoke River,2191,6,77.6
+lexington_va,Roanoke River|Roanoke River,2299,26,78.9
+lexington_va,Roanoke River|Roanoke River,2403,52,79.8
+lexington_va,Roanoke River|South Fork Roanoke River,68,6,73.9
+lexington_va,Roanoke River|South Fork Roanoke River,137,6,69.9
+lexington_va,Roanoke River|South Fork Roanoke River,138,10,70.8
+lexington_va,Roanoke River|Sycamore Creek,29,14,73.4
+lexington_va,Rockfish River|Cove Creek,20,6,71.9
+lexington_va,Rockfish River|North Fork,53,20,73.6
+lexington_va,Rockfish River|Rockfish River,95,22,72.7
+lexington_va,Rockfish River|Rockfish River,145,11,77.5
+lexington_va,Rockfish River|Rockfish River,195,6,80.3
+lexington_va,Rockfish River|Rockfish River,247,21,79.2
+lexington_va,Rockfish River|South Fork Rockfish River,34,29,72.8
+lexington_va,Rush River|Rush River,21,18,77.1
+lexington_va,Seneca Creek|Seneca Creek,55,7,73.8
+lexington_va,Sinking Creek|Sinking Creek,50,11,68.3
+lexington_va,Sinking Creek|Sinking Creek,74,10,68.3
+lexington_va,Slate River|Muddy Creek,39,11,73.6
+lexington_va,Slate River|North River,33,15,72.8
+lexington_va,Slate River|Slate River,48,8,72.6
+lexington_va,Slate River|Slate River,111,6,73.8
+lexington_va,Slate River|Slate River,189,12,75.3
+lexington_va,Slate River|Slate River,227,32,76.2
+lexington_va,Slate River|Walton Fork,27,12,74.7
+lexington_va,Slate River|Walton Fork,36,8,73.8
+lexington_va,Smith Creek|Dry Fork,22,35,73.3
+lexington_va,Smith Creek|Smith Creek,21,6,68.0
+lexington_va,Smith Creek|Smith Creek,48,43,64.4
+lexington_va,Smith Creek|Smith Creek,93,120,72.8
+lexington_va,Smith Creek|Smith Creek,102,5,71.3
+lexington_va,Smith River|Smith River,79,8,69.7
+lexington_va,Smith River|Smith River,213,3,47.3
+lexington_va,Smith River|Smith River,215,39,52.9
+lexington_va,Smith River|Town Creek,38,6,71.2
+lexington_va,South Anna River|South Anna River,79,24,76.2
+lexington_va,South Anna River|South Anna River,148,8,74.8
+lexington_va,South Anna River|South Anna River,176,27,75.6
+lexington_va,South Branch Potomac River|South Branch Potomac River,30,11,67.5
+lexington_va,South Branch Potomac River|Strait Creek,27,13,65.8
+lexington_va,South Fork Rivanna River|Buck Mountain Creek,35,17,72.5
+lexington_va,South Fork Rivanna River|Doyles River,27,6,73.0
+lexington_va,South Fork Rivanna River|Ivy Creek,22,6,74.2
+lexington_va,South Fork Rivanna River|Mechums River,20,23,71.8
+lexington_va,South Fork Rivanna River|Mechums River,73,5,73.8
+lexington_va,South Fork Rivanna River|Mechums River,95,83,75.5
+lexington_va,South Fork Rivanna River|Moormans River,24,10,74.1
+lexington_va,South Fork Rivanna River|Moormans River,77,16,75.3
+lexington_va,South Fork Shenandoah River|Cub Run,27,15,69.5
+lexington_va,South Fork Shenandoah River|Little River,25,6,65.1
+lexington_va,South Fork Shenandoah River|Naked Creek,22,35,68.4
+lexington_va,South Fork Shenandoah River|North River,40,6,70.6
+lexington_va,South Fork Shenandoah River|North River,65,8,66.0
+lexington_va,South Fork Shenandoah River|North River,174,6,70.7
+lexington_va,South Fork Shenandoah River|North River,295,16,73.3
+lexington_va,South Fork Shenandoah River|North River,368,7,69.0
+lexington_va,South Fork Shenandoah River|North River,376,51,72.0
+lexington_va,South Fork Shenandoah River|North River,794,18,75.7
+lexington_va,South Fork Shenandoah River|North River,819,34,73.9
+lexington_va,South Fork Shenandoah River|South Fork Shenandoah River,1067,136,75.2
+lexington_va,South Fork Shenandoah River|South Fork Shenandoah River,1080,6,75.6
+lexington_va,South Fork Shenandoah River|South Fork Shenandoah River,1083,8,75.9
+lexington_va,South Fork Shenandoah River|South Fork Shenandoah River,1140,6,71.4
+lexington_va,South Fork Shenandoah River|South Fork Shenandoah River,1179,20,76.4
+lexington_va,South Fork Shenandoah River|South Fork Shenandoah River,1196,7,76.4
+lexington_va,South Fork Shenandoah River|South Fork Shenandoah River,1279,46,76.0
+lexington_va,South Fork Shenandoah River|South Fork Shenandoah River,1297,18,78.6
+lexington_va,South Fork Shenandoah River|South Fork Shenandoah River,1341,6,79.2
+lexington_va,South Fork Shenandoah River|South Fork Shenandoah River,1373,72,76.8
+lexington_va,South Fork Shenandoah River|South Fork Shenandoah River,1399,7,80.1
+lexington_va,South Fork Shenandoah River|South Fork Shenandoah River,1534,31,80.0
+lexington_va,South Fork Shenandoah River|South Fork Shenandoah River,1561,5,80.9
+lexington_va,South Fork Shenandoah River|South Fork Shenandoah River,1564,14,80.4
+lexington_va,South River|Back Creek,21,8,68.0
+lexington_va,South River|Back Creek,23,8,68.8
+lexington_va,South River|Back Creek,40,9,73.4
+lexington_va,South River|South River,26,8,69.5
+lexington_va,South River|South River,30,5,70.5
+lexington_va,South River|South River,35,5,66.6
+lexington_va,South River|South River,38,46,72.5
+lexington_va,South River|South River,51,5,68.1
+lexington_va,South River|South River,68,6,69.6
+lexington_va,South River|South River,70,7,71.4
+lexington_va,South River|South River,81,6,64.4
+lexington_va,South River|South River,118,20,74.4
+lexington_va,South River|South River,127,91,67.3
+lexington_va,South River|South River,134,18,68.7
+lexington_va,South River|South River,140,21,70.3
+lexington_va,South River|South River,142,17,70.7
+lexington_va,South River|South River,148,32,69.8
+lexington_va,South River|South River,151,12,68.9
+lexington_va,South River|South River,164,55,70.1
+lexington_va,South River|South River,187,16,71.4
+lexington_va,South River|South River,212,108,72.9
+lexington_va,South River|South River,226,28,74.8
+lexington_va,Stony Creek|Stony Creek,29,29,62.6
+lexington_va,Stony Creek|Stony Creek,43,14,69.2
+lexington_va,Stony Creek|Stony Creek,49,7,63.8
+lexington_va,Stony Creek|Stony Creek,81,20,71.5
+lexington_va,Stony Creek|Stony Creek,108,32,70.4
+lexington_va,Straightstone Creek|Straightstone Creek,32,6,79.9
+lexington_va,Terrys Run|Terrys Run,27,28,72.0
+lexington_va,Tinker Creek|Glade Creek,25,5,66.7
+lexington_va,Tinker Creek|Glade Creek,31,14,71.0
+lexington_va,Tinker Creek|Tinker Creek,30,14,71.7
+lexington_va,Tinker Creek|Tinker Creek,62,6,71.5
+lexington_va,Tinker Creek|Tinker Creek,80,6,71.6
+lexington_va,Tinker Creek|Tinker Creek,113,40,71.5
+lexington_va,Tinker Creek|Tinker Creek,114,11,72.4
+lexington_va,Totier Creek|Totier Creek,29,26,73.6
+lexington_va,Tye River|Buffalo River,36,8,75.5
+lexington_va,Tye River|Buffalo River,51,7,77.0
+lexington_va,Tye River|Buffalo River,93,13,75.9
+lexington_va,Tye River|Buffalo River,148,42,77.3
+lexington_va,Tye River|Piney River,48,67,74.4
+lexington_va,Tye River|Piney River,56,8,74.5
+lexington_va,Tye River|Rucker Run,50,20,75.2
+lexington_va,Tye River|Tye River,32,8,71.0
+lexington_va,Tye River|Tye River,46,6,73.0
+lexington_va,Tye River|Tye River,68,6,78.1
+lexington_va,Tye River|Tye River,93,39,75.5
+lexington_va,Tye River|Tye River,105,6,78.6
+lexington_va,Tye River|Tye River,197,27,79.1
+lexington_va,Tye River|Tye River,418,26,79.8
+lexington_va,Walker Creek|Kimberling Creek,92,10,70.2
+lexington_va,Walker Creek|Little Walker Creek,57,18,72.8
+lexington_va,Walker Creek|Walker Creek,180,12,72.2
+lexington_va,Walker Creek|Walker Creek,305,32,70.6
+lexington_va,Willis River|Randolph Creek,25,8,79.8
+lexington_va,Willis River|Willis River,43,7,73.5
+lexington_va,Willis River|Willis River,49,21,75.4
+lexington_va,Willis River|Willis River,107,6,77.7
+lexington_va,Willis River|Willis River,140,9,73.2
+lexington_va,Willis River|Willis River,168,25,75.6
+lexington_va,Willis River|Willis River,270,30,75.7
+lexington_va,Wolf Creek|Wolf Creek,217,8,70.2
+lexington_va,Wreck Island Creek|Wreck Island Creek,58,17,74.1
+n_georgia,Big Creek|Big Creek,98,89,75.5
+n_georgia,Chattahoochee River|Chattahoochee River,48,22,67.9
+n_georgia,Chattahoochee River|Chattahoochee River,73,6,71.4
+n_georgia,Chattahoochee River|Chattahoochee River,118,8,74.7
+n_georgia,Chattahoochee River|Chattahoochee River,151,18,73.2
+n_georgia,Chattahoochee River|Chattahoochee River,317,27,74.9
+n_georgia,Chattahoochee River|Chattahoochee River,1040,12,51.4
+n_georgia,Chattahoochee River|Chattahoochee River,1060,12,53.0
+n_georgia,Chattahoochee River|Chattahoochee River,1084,80,54.7
+n_georgia,Chattahoochee River|Chattahoochee River,1151,3,55.0
+n_georgia,Chattahoochee River|Chattahoochee River,1159,163,57.7
+n_georgia,Chattahoochee River|Chattahoochee River,1187,83,57.8
+n_georgia,Chattahoochee River|Chattahoochee River,1348,10,68.8
+n_georgia,Chattahoochee River|Chattahoochee River,1358,84,67.2
+n_georgia,Chattahoochee River|Chattahoochee River,1401,53,68.7
+n_georgia,Chattahoochee River|Chattahoochee River,1433,170,69.1
+n_georgia,Chattahoochee River|Chattahoochee River,1438,82,70.1
+n_georgia,Chattahoochee River|Mossy Creek,28,12,70.6
+n_georgia,Chattahoochee River|Sope Creek,31,88,75.2
+n_georgia,Chattahoochee River|Sope Creek,35,9,79.0
+n_georgia,Chattahoochee River|Soquee River,155,19,74.7
+n_georgia,Chauga River|Chauga River,77,42,75.8
+n_georgia,Chestatee River|Chestatee River,137,6,73.7
+n_georgia,Chestatee River|Chestatee River,151,18,74.8
+n_georgia,Chestatee River|Chestatee River,225,123,74.3
+n_georgia,Chestatee River|Tesnatee Creek,54,8,70.2
+n_georgia,Chestatee River|Tesnatee Creek,57,9,73.8
+n_georgia,Conasauga River|Coahulla Creek,49,7,76.6
+n_georgia,Conasauga River|Coahulla Creek,175,16,78.4
+n_georgia,Conasauga River|Conasauga River,87,5,71.5
+n_georgia,Conasauga River|Conasauga River,113,6,77.6
+n_georgia,Conasauga River|Conasauga River,250,17,74.1
+n_georgia,Conasauga River|Conasauga River,305,175,76.6
+n_georgia,Conasauga River|Conasauga River,501,10,79.2
+n_georgia,Conasauga River|Conasauga River,684,169,78.8
+n_georgia,Conasauga River|Conasauga River,702,33,78.4
+n_georgia,Conasauga River|Holly Creek,103,20,75.7
+n_georgia,Conasauga River|Mill Creek,22,14,70.7
+n_georgia,Conasauga River|Mill Creek,24,9,74.7
+n_georgia,Conasauga River|Sumac Creek,37,5,76.4
+n_georgia,Conasauga River|Swamp Creek,24,12,76.7
+n_georgia,Coosawattee River|Cartecay River,87,6,72.5
+n_georgia,Coosawattee River|Cartecay River,135,18,75.0
+n_georgia,Coosawattee River|Clear Creek,24,8,74.4
+n_georgia,Coosawattee River|Conasauga Creek,23,6,69.6
+n_georgia,Coosawattee River|Coosawattee River,236,164,72.9
+n_georgia,Coosawattee River|Coosawattee River,244,8,77.8
+n_georgia,Coosawattee River|Ellijay River,26,6,75.1
+n_georgia,Coosawattee River|Ellijay River,92,15,75.5
+n_georgia,Coosawattee River|Mountaintown Creek,34,9,68.7
+n_georgia,Coosawattee River|Mountaintown Creek,62,160,70.4
+n_georgia,Coosawattee River|Tickanetley Creek,57,6,71.2
+n_georgia,Eastanollee Creek|Eastanollee Creek,22,8,73.0
+n_georgia,Eastanollee Creek|Eastanollee Creek,23,6,73.0
+n_georgia,Hiwassee River|Hiwassee River,46,12,69.1
+n_georgia,Little River|Chicken Creek,24,25,75.2
+n_georgia,Nottely River|Nottely River,75,13,70.4
+n_georgia,Nottely River|Youngcane Creek,23,10,71.4
+n_georgia,Oostanaula River|Coosawattee River,522,26,71.8
+n_georgia,Oostanaula River|Coosawattee River,557,14,71.8
+n_georgia,Oostanaula River|Coosawattee River,833,23,74.0
+n_georgia,Oostanaula River|Coosawattee River,863,42,74.4
+n_georgia,Oostanaula River|Oostanaula River,1600,14,75.7
+n_georgia,Oothkalooga Creek|Oothkalooga Creek,47,7,76.6
+n_georgia,Peachtree Creek|Nancy Creek,27,43,75.7
+n_georgia,Peachtree Creek|Nancy Creek,35,9,76.1
+n_georgia,Peachtree Creek|Nancy Creek,38,20,75.2
+n_georgia,Peachtree Creek|North Fork Peachtree Creek,35,69,76.1
+n_georgia,Peachtree Creek|Peachtree Creek,69,9,75.4
+n_georgia,Peachtree Creek|Peachtree Creek,78,155,77.7
+n_georgia,Peachtree Creek|Peachtree Creek,81,8,77.4
+n_georgia,Peachtree Creek|South Fork Peachtree Creek,27,59,75.4
+n_georgia,Salacoa Creek|Pine Log Creek,100,15,74.8
+n_georgia,Salacoa Creek|Salacoa Creek,218,35,75.8
+n_georgia,Soquee River|Soquee River,52,9,70.6
+n_georgia,Stekoa Creek|Stekoa Creek,29,22,72.5
+n_georgia,Suwanee Creek|Suwanee Creek,47,56,74.1
+n_georgia,Talking Rock Creek|Talking Rock Creek,78,6,74.9
+n_georgia,Tallulah River|Tallulah River,38,5,65.7
+n_georgia,Tallulah River|Tallulah River,59,9,65.3
+n_georgia,Toccoa Creek|Toccoa Creek,25,5,73.8
+n_georgia,Toccoa River|Cooper Creek,39,7,66.8
+n_georgia,Toccoa River|Hemptown Creek,41,11,71.8
+n_georgia,Toccoa River|Toccoa River,83,5,66.4
+n_georgia,Toccoa River|Toccoa River,178,11,68.9
+n_georgia,Toccoa River|Toccoa River,233,9,59.4
+n_georgia,Toccoa River|Toccoa River,294,8,61.6
+n_georgia,Toccoa River|Toccoa River,353,13,67.4
+n_georgia,Tugaloo River|Chattooga River,66,36,72.6
+n_georgia,Tugaloo River|Chattooga River,202,192,74.8
+n_georgia,Warwoman Creek|Warwoman Creek,38,15,67.1
+n_georgia,West Fork Chattooga River|West Fork Chattooga River,51,14,67.5
+n_georgia,Yahoola Creek|Yahoola Creek,22,11,72.1
+n_georgia,Yellow River|Jackson Creek,20,12,75.1
+n_georgia,Yellow River|Sweetwater Creek,21,20,76.1
+n_georgia,Yellow River|Sweetwater Creek,47,7,78.7
+n_georgia,Yellow River|Yellow River,136,43,76.0
+ne_ct,Fivemile River|Fivemile River,77,8,74.8
+ne_ct,French River|French River,59,8,74.6
+ne_ct,French River|French River,101,66,76.6
+ne_ct,Moosup River|Moosup River,83,8,70.7
+ne_ct,Natchaug River|Natchaug River,73,57,69.8
+ne_ct,Quinebaug River|Little River,39,8,73.4
+ne_ct,Quinebaug River|Pachaug River,62,8,78.4
+ne_ct,Quinebaug River|Quinebaug River,149,74,73.3
+ne_ct,Quinebaug River|Quinebaug River,164,11,71.6
+ne_ct,Quinebaug River|Quinebaug River,165,6,79.9
+ne_ct,Quinebaug River|Quinebaug River,166,28,76.2
+ne_ct,Quinebaug River|Quinebaug River,322,23,75.2
+ne_ct,Quinebaug River|Quinebaug River,335,63,75.2
+ne_ct,Quinebaug River|Quinebaug River,453,8,76.5
+ne_ct,Quinebaug River|Quinebaug River,622,8,74.8
+ne_ct,Quinebaug River|Quinebaug River,702,66,76.1
+ne_ct,Shetucket River|Shetucket River,411,58,74.8
+ne_ct,Shetucket River|Shetucket River,515,39,76.8
+ne_ct,Willimantic River|Willimantic River,94,58,72.5
+ne_ct,Yantic River|Yantic River,88,35,73.4
+or_cascades,Badger Creek|Badger Creek,24,838,54.5
+or_cascades,Blue River|Blue River,88,4,49.1
+or_cascades,Blue River|Blue River,92,17,50.0
+or_cascades,Blue River|Lookout Creek,24,51,59.2
+or_cascades,Clackamas River|Clackamas River,601,40,57.9
+or_cascades,Clackamas River|Clackamas River,678,39,63.3
+or_cascades,Columbia River|Columbia River,221504,12,70.2
+or_cascades,Columbia River|Columbia River,221854,9,67.6
+or_cascades,Deep Creek|Deep Creek,30,10,61.8
+or_cascades,Hood River|East Fork Hood River,76,10,55.3
+or_cascades,Hood River|East Fork Hood River,102,7,54.1
+or_cascades,Hood River|Hood River,278,17,58.5
+or_cascades,Hood River|Hood River,339,53,60.4
+or_cascades,Hood River|Neal Creek,24,16,63.1
+or_cascades,Hood River|Neal Creek,25,8,56.0
+or_cascades,Hood River|Neal Creek,33,10,59.5
+or_cascades,McKenzie River|McKenzie River,83,17,48.0
+or_cascades,McKenzie River|McKenzie River,339,41,50.5
+or_cascades,Metolius River|Jefferson Creek,28,1063,45.3
+or_cascades,Metolius River|Metolius River,162,67,47.9
+or_cascades,Metolius River|Metolius River,219,696,47.3
+or_cascades,Metolius River|Whitewater River,24,810,47.6
+or_cascades,Mill Creek|Mill Creek,22,659,49.2
+or_cascades,Mill Creek|Mill Creek,27,618,50.7
+or_cascades,North Santiam River|Blowout Creek,26,8,57.2
+or_cascades,North Santiam River|Breitenbush River,106,11,55.0
+or_cascades,North Santiam River|North Santiam River,197,40,54.9
+or_cascades,North Santiam River|North Santiam River,452,8,49.1
+or_cascades,North Santiam River|North Santiam River,482,39,56.7
+or_cascades,North Santiam River|North Santiam River,652,6,62.8
+or_cascades,Sandy River|Sandy River,291,8,60.4
+or_cascades,Sandy River|Sandy River,486,41,66.2
+or_cascades,Shitike Creek|Shitike Creek,22,907,48.6
+or_cascades,South Santiam River|South Santiam River,64,5,57.2
+or_cascades,Warm Springs River|South Fork Warm Springs River,25,915,57.9
+or_cascades,Warm Springs River|Warm Springs River,38,863,44.0
+or_cascades,Warm Springs River|Warm Springs River,93,938,49.1
+or_cascades,Wiley Creek|South Santiam River,492,3,53.1
+or_cascades,Wiley Creek|Wiley Creek,63,6,69.6
+s_sierra,Hot Creek|Hot Creek,58,19,62.6
+s_sierra,Hot Creek|Hot Creek,63,35,59.0
+s_sierra,Hot Creek|Mammoth Creek,37,23,55.8
+se_pa,Big Elk Creek|Big Elk Creek,41,48,71.2
+se_pa,Big Elk Creek|Big Elk Creek,45,8,74.9
+se_pa,Brandywine Creek|Brandywine Creek,288,203,74.0
+se_pa,Brandywine Creek|Brandywine Creek,300,37,73.1
+se_pa,Brandywine Creek|Brandywine Creek,319,50,76.1
+se_pa,Brandywine Creek|Brandywine Creek,321,37,75.6
+se_pa,Brandywine Creek|East Branch Brandywine Creek,59,5,68.0
+se_pa,Brandywine Creek|East Branch Brandywine Creek,90,148,72.5
+se_pa,Brandywine Creek|Valley Creek,21,5,69.8
+se_pa,Brandywine Creek|West Branch Brandywine Creek,46,11,68.0
+se_pa,Brandywine Creek|West Branch Brandywine Creek,55,148,71.8
+se_pa,Delaware River|Delaware River,6742,46,76.5
+se_pa,Delaware River|Delaware River,6783,53,77.0
+se_pa,Frankford Creek|Frankford Creek,31,10,76.4
+se_pa,French Creek|French Creek,37,16,68.7
+se_pa,French Creek|French Creek,57,60,70.7
+se_pa,Manatawny Creek|Manatawny Creek,92,5,76.1
+se_pa,Neshaminy Creek|Little Neshaminy Creek,27,22,75.8
+se_pa,Neshaminy Creek|Little Neshaminy Creek,40,18,75.8
+se_pa,Neshaminy Creek|Neshaminy Creek,207,33,78.0
+se_pa,Neshaminy Creek|Neshaminy Creek,217,11,79.2
+se_pa,Perkiomen Creek|Perkiomen Creek,299,57,77.8
+se_pa,Poquessing Creek|Poquessing Creek,20,11,71.6
+se_pa,Red Clay Creek|Red Clay Creek,28,60,70.5
+se_pa,Red Clay Creek|Red Clay Creek,33,74,71.4
+se_pa,Red Clay Creek|Red Clay Creek,47,50,73.2
+se_pa,Red Clay Creek|Red Clay Creek,52,37,74.4
+se_pa,Ridley Creek|Ridley Creek,35,5,71.7
+se_pa,Schuylkill River|Schuylkill River,1147,68,75.5
+se_pa,Schuylkill River|Schuylkill River,1875,8,78.8
+se_pa,Schuylkill River|Schuylkill River,1877,84,78.1
+se_pa,Schuylkill River|Schuylkill River,1883,11,80.6
+se_pa,Schuylkill River|Valley Creek,22,57,66.4
+se_pa,White Clay Creek|White Clay Creek,59,64,71.1
+se_pa,White Clay Creek|White Clay Creek,60,36,70.2
+se_pa,White Clay Creek|White Clay Creek,62,36,72.8
+se_pa,White Clay Creek|White Clay Creek,70,33,74.0
+se_pa,White Clay Creek|White Clay Creek,89,49,74.1
+se_pa,White Clay Creek|White Clay Creek,103,9,74.2
+se_pa,Wissahickon Creek|Wissahickon Creek,41,56,74.2
+se_pa,Wissahickon Creek|Wissahickon Creek,64,60,74.1
+smokies,Abrams Creek|Abrams Creek,36,22,61.4
+smokies,Abrams Creek|Abrams Creek,61,10,72.5
+smokies,Cheoah River|Cheoah River,43,35,69.1
+smokies,Deep Creek|Deep Creek,23,10,64.4
+smokies,Deep Creek|Deep Creek,42,9,68.0
+smokies,East Fork Little Pigeon River|East Fork Little Pigeon River,64,7,73.3
+smokies,Little Pigeon River|Little Pigeon River,45,7,68.0
+smokies,Little Pigeon River|Little Pigeon River,52,5,68.7
+smokies,Little Pigeon River|Little Pigeon River,81,6,68.9
+smokies,Little River|Crooked Creek,32,14,72.0
+smokies,Little River|Ellejoy Creek,33,13,73.7
+smokies,Little River|Hesse Creek,27,10,69.2
+smokies,Little River|Little River,31,24,63.3
+smokies,Little River|Little River,60,10,68.1
+smokies,Little River|Little River,106,53,68.4
+smokies,Little River|Little River,192,6,73.3
+smokies,Little River|Little River,265,18,74.9
+smokies,Little River|Middle Prong Little River,28,22,67.1
+smokies,Meadow Branch|Little Tennessee River,323,40,74.6
+smokies,Nantahala River|Nantahala River,24,39,63.3
+smokies,Notchy Creek|Notchy Creek,24,7,68.4
+smokies,Oconaluftee River|Oconaluftee River,184,5,68.0
+smokies,Oconaluftee River|Raven Fork,72,10,62.9
+smokies,Pigeon River|Cataloochee Creek,47,13,62.6
+smokies,Pigeon River|Cataloochee Creek,49,58,63.1
+smokies,Pigeon River|Jonathans Creek,56,35,68.0
+smokies,Pigeon River|Pigeon River,381,37,73.1
+smokies,Pigeon River|Pigeon River,540,53,72.1
+smokies,Richland Creek|Richland Creek,48,36,69.3
+smokies,Tuckasegee River|Tuckasegee River,653,37,73.2
+smokies,West Prong Little Pigeon River|Waldens Creek,24,9,75.4
+smokies,West Prong Little Pigeon River|Waldens Creek,50,6,75.3
+smokies,West Prong Little Pigeon River|Waldens Creek,51,5,74.2
+smokies,West Prong Little Pigeon River|West Prong Little Pigeon River,31,10,65.5
+smokies,West Prong Little Pigeon River|West Prong Little Pigeon River,42,6,67.5
+smokies,West Prong Little Pigeon River|West Prong Little Pigeon River,49,28,67.5
+smokies,West Prong Little Pigeon River|West Prong Little Pigeon River,65,15,70.9
+smokies,West Prong Little Pigeon River|West Prong Little Pigeon River,70,5,70.8
+smokies,West Prong Little Pigeon River|West Prong Little Pigeon River,74,6,67.7
+smokies,West Prong Little Pigeon River|West Prong Little Pigeon River,75,5,69.1
+smokies,West Prong Little Pigeon River|West Prong Little Pigeon River,142,5,70.5
+smokies,West Prong Little Pigeon River|West Prong Little Pigeon River,144,12,71.4
+smokies,West Prong Little Pigeon River|West Prong Little Pigeon River,149,7,75.2
+w_nc,Broad River|Broad River,194,44,77.7
+w_nc,Cane River|Cane River,157,43,73.3
+w_nc,Catawba River|Catawba River,55,19,68.0
+w_nc,Catawba River|Catawba River,127,41,71.5
+w_nc,Catawba River|Catawba River,507,4,67.1
+w_nc,Catawba River|Catawba River,508,4,71.6
+w_nc,Catawba River|Catawba River,511,37,66.1
+w_nc,Davidson River|Davidson River,40,41,66.8
+w_nc,Doe River|Doe River,21,6,63.4
+w_nc,Doe River|Doe River,44,5,68.5
+w_nc,First Broad River|First Broad River,60,53,75.0
+w_nc,French Broad River|French Broad River,69,37,67.1
+w_nc,French Broad River|French Broad River,296,40,70.2
+w_nc,French Broad River|French Broad River,652,39,72.6
+w_nc,French Broad River|French Broad River,945,44,73.6
+w_nc,Hominy Creek|Hominy Creek,100,43,71.7
+w_nc,Jacob Fork|Jacob Fork,26,40,70.7
+w_nc,Linville River|Linville River,67,39,74.1
+w_nc,Little River|Little River,27,19,70.2
+w_nc,Little Tennessee River|Cartoogechaye Creek,56,6,70.7
+w_nc,Little Tennessee River|Little Tennessee River,133,40,71.9
+w_nc,Mills River|Mills River,67,39,67.5
+w_nc,Mud Creek|Mud Creek,98,40,70.7
+w_nc,Nolichucky River|North Toe River,74,39,69.5
+w_nc,Nolichucky River|North Toe River,145,37,72.7
+w_nc,North Fork Catawba River|North Fork Catawba River,85,40,72.6
+w_nc,North Pacolet River|North Pacolet River,89,6,74.0
+w_nc,North Pacolet River|North Pacolet River,106,43,76.1
+w_nc,Saluda River|Middle Saluda River,48,8,72.4
+w_nc,Saluda River|North Saluda River,26,8,64.8
+w_nc,Saluda River|North Saluda River,29,6,66.8
+w_nc,Saluda River|North Saluda River,74,43,72.1
+w_nc,Saluda River|Oolenoy River,43,18,70.5
+w_nc,Saluda River|South Saluda River,45,8,73.5
+w_nc,Saluda River|South Saluda River,170,42,72.9
+w_nc,Second Broad River|Second Broad River,87,44,73.3
+w_nc,South Fork New River|South Fork New River,35,50,67.7
+w_nc,South Pacolet River|South Pacolet River,36,46,72.6
+w_nc,South Toe River|South Toe River,43,39,67.7
+w_nc,Swannanoa River|Swannanoa River,130,42,73.1
+w_nc,Toxaway River|Horsepasture River,24,37,69.7
+w_nc,Watauga River|Watauga River,22,48,67.8
+w_nc,Watauga River|Watauga River,36,5,71.6
+w_nc,Watauga River|Watauga River,91,53,71.9
+w_nc,West Fork Pigeon River|West Fork Pigeon River,27,5,68.0

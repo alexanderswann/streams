@@ -230,15 +230,15 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
   // none: gray, as under LOW) or the better of the two; for "When" the half-month's of each (hm, hs: tiles.py)
   const scoreK = () => window.streamFilter ? streamFilter.score() : "";
   const FSV0 = ["to-number", ["get", "fs"], 0], SSV0 = ["to-number", ["get", "ss"], -1];
-  const SV = () => ({s: SSV0, b: ["max", FSV0, SSV0]})[scoreK()] || FSV0;
+  const SV = () => ({s: SSV0, b: ["max", FSV0, SSV0]})[scoreK()] || troutKinds.expr(scoreK()) || FSV0;       // (Native, Bigger: map_kinds.js)
   const calOf = (key, h = calH) => ["index-of", ["slice", ["coalesce", ["get", key], ""], h, h + 1], D.tiles.alpha];
   // "Today" (map_today.js; the user, 2026-12-28): the live rating each reach has as a feature state, x the score
   const todayV = () => { const h = troutToday.half(), w = troutToday.expr(FSV0, ["max", 0, calOf("hm", h)]),
       s = ["case", ["has", "ss"], troutToday.expr(SSV0, ["max", 0, calOf("hs", h)], "s"), -1];
     // (gray on land closed to the public, closedwaters.py: no water to go to today)
-    return ["case", ["has", "shut"], -1, scoreK() === "s" ? s : scoreK() === "b" ? ["max", w, s] : w]; };
+    return ["case", ["has", "shut"], -1, scoreK() === "s" ? s : scoreK() === "b" ? ["max", w, s] : troutKinds.cal(scoreK(), w) || w]; };
   const calV = () => calH === "t" ? todayV() : scoreK() === "s" ? ["case", ["has", "ss"], ["max", 0, calOf("hs")], -1]
-    : scoreK() === "b" ? ["max", 0, calOf("hm"), calOf("hs")] : ["max", 0, calOf("hm")];
+    : scoreK() === "b" ? ["max", 0, calOf("hm"), calOf("hs")] : troutKinds.cal(scoreK(), calOf("hm")) || ["max", 0, calOf("hm")];
   const PX = k => ({co: ["to-color", ["at", OC, ["literal", BLUE]]], cf: rampX(SV()), wd: WO, wo: WO, wf: wX(SV()), od: OPO, oo: OPO,
                     of: oX(SV()), cm: rampX(calV()), wm: wX(calV()), om: oX(calV())})[k] || ["get", k];
   const FALL_KINDS = ["fall", "cascade", "swim", "likely", "possible", "uncheck"];
@@ -344,6 +344,8 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
     isolate,
     // a tap inside the isolated result's drainage keeps it (its creeks open as any tap's do); outside, it ends
     inside: pt => { const a = drainAt(pt); return !!(iso && iso.d) && (a === null || a === iso.d); }}) : null;
+  troutKinds.init({map, D, restyle: () => restyle(), col: v => v < LOW ? LOWCOL : RAMP[Math.min(RAMP.length - 1, Math.floor((v - LOW) / ((100 - LOW) / RAMP.length)))],
+    open: (...a) => openAt && openAt(...a)});
   map.addControl(new maplibregl.NavigationControl(), "top-left");
   map.addControl(new maplibregl.FullscreenControl(), "top-left");
   // "my location", as on the 2D map: a dot that follows you once the browser has a fix
@@ -1064,19 +1066,19 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
     const key = document.getElementById("key");
     if (mode === "f") {
       const tc = window.troutCal && troutCal.ready() ? troutCal : null, sk = scoreK();
-      const SN = {"": "wild trout score", s: "stocked trout score", b: "best of wild and stocked"};
+      const SN = {"": "fish score, all trout", s: "stocked trout score", b: "best of wild and stocked"};
       // Wild / Stocked / Best of the two (map_filter.js keeps the choice: the slider and the link follow it)
       key.innerHTML = focusBar() + (window.streamFilter ? `<div class="seg sco" role="group" aria-label="Which score">` +
-        [["", "Wild"], ["s", "Stocked"], ["b", "Best"]].map(([k, w]) =>
+        troutKinds.choices().map(([k, w]) =>
           `<button type="button" data-k="${k}" aria-pressed="${k === sk}"${k === sk ? ' class="on"' : ""}>${w}</button>`).join("") + `</div>` : "") +
         `<div class="ramp"><i style="background:${LOWCOL};flex:.9"></i>${RAMP.map(c => `<i style="background:${c}"></i>`).join("")}</div>
-        <div class="rl"><span>0</span><span>${LOW}</span><span>${SN[sk]}</span><span>100</span></div>` +
+        <div class="rl"><span>0</span><span>${LOW}</span><span>${SN[sk] || troutKinds.title(sk)}</span><span>100</span></div>` +
         (tc ? `<label class="calwhen">When <select>${[`<option value="">any time (the score)</option>`].concat(
           hasToday() ? `<option value="t"${calH === "t" ? " selected" : ""}>${troutToday.day() || "Today (live)"}</option>` : [],
           Array.from({length: 24}, (_, h) => `<option value="${h}"${h === calH ? " selected" : ""}>${tc.name(h)}` +
             `${h === tc.now() ? " (now)" : ""}</option>`)).join("")}</select></label>` : "") +
         `<div class="dm">${(sk === "s" ? "Stocked water only, rated in its stocking or delayed-harvest season; no remoteness. "
-            : sk === "b" ? "The better of the wild and the stocked score on each creek. " : "") +
+            : sk === "b" ? "The better of the wild and the stocked score on each creek. " : troutKinds.about(sk)) +
           (calH === "t" ? troutToday.key(((D.lbl || {}).shut || []).length) : calH === null || !tc ? `Gray = ${sk === "s" ? "not stocked or " : ""}under ${LOW}${sk ? "" : " (dry, tiny or burned)"}. Wider = better.${((D.lbl || {}).shut || []).length ? " With Best trout water on, white dashes = closed to the public." : ""}`
           : `The score × how ${tc.name(calH)} rates on each creek (trout calendar, in its popup)` +
             (sk ? "; stocked water out of its season counts a third" : "") + `. Gray = under ${LOW}.`)}</div>`;

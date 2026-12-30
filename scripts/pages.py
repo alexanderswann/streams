@@ -10,7 +10,7 @@ import troutcal      # map_calendar.js at the end of both pages (troutcal.add_to
 import weblib        # the pages' libraries from the site's lib/, and the web app's tags (weblib.head, weblib.localize)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-HEAD_JS = ["map_filter.js", "map_specs.js", "map_gauges.js"]          # in <head>: the filters, specs, live gauges
+HEAD_JS = ["map_filter.js", "map_specs.js", "map_gauges.js", "map_kinds.js"]          # in <head>: the filters, specs, live gauges, kinds of trout
 BODY_JS = ["map_score.js", "layer_order.js", "map_routes.js", "map_places.js", "map_trails.js", "map_land.js", "map_tools.js",
            "map_search.js",                                            # the map search (names.js: tiles.py)
            "map_report.js",                                            # "Report or request": the user's Google form
@@ -51,6 +51,7 @@ def write(map_out, title):
     page3d = page3d.replace("</head>", "<script>" + _page_file("map_filter.js") + "</script>\n<script>"   # the stream filters,
                             + _page_file("map_specs.js") + "</script>\n</head>")          # the specs and similar streams
     page3d = page3d.replace("</head>", "<script>" + _page_file("map_gauges.js") + "</script>\n</head>")   # live gauges
+    page3d = page3d.replace("</head>", "<script>" + _page_file("map_kinds.js") + "</script>\n</head>")    # what kinds of trout: their scores, card, list
     tag3d = f'<script src="../{weblib.LOADER}"></script>'
     assert page3d.count(tag3d) == 1, "map3d.html must load lib/streams/load.js once"
     assert page3d.count('StreamsLoad(["map3d_core.js"]') == 1, "map3d.html must run map3d_core.js (tiles.py)"
