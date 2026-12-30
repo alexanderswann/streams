@@ -18,9 +18,7 @@ keys = set(re.findall(r'^    "(\w+)":', src[i:src.index("\n}", i)], re.M)) | set
 assert len(keys) > 40 and {"so", "uc", "bk", "flags"} <= keys, sorted(keys)
 missing = {k for k in keys if not k.startswith("_") and not re.search(rf'\bp\.{k}\b|\bhow\("{k}"\)', page)}
 assert missing == set(NOT_READ), f"on no card: {sorted(missing - set(NOT_READ))}; read after all: {sorted(set(NOT_READ) - missing)}"
-# ... and a row of the old page's card (map_drainages.js, which nobody sees) is on the new one's too
-rows = lambda t: set(re.findall(r"<tr><td>([A-Z][^<$]+)</td>", t))
-assert rows(read("map_drainages.js")) <= rows(page), rows(read("map_drainages.js")) - rows(page)
+# (the old page's code, map_drainages.js, went with Leaflet)
 
 # ---- 2. each in its group of the phone card ----
 shell = read("map_shell.js")

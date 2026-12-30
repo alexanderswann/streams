@@ -133,7 +133,7 @@ const POP = {
   parking: p => { const ac = p.k === "access"; return box(`<b>${esc(p.n || (p.k === "trailhead" ? "Trailhead" : ac ? p.t || "Fishing access" : "Parking"))}</b> · ` +
     esc(ac ? (p.t || "fishing access") + (p.w ? ", " + p.w : "") : p.k) + (p.no ? `<br>${esc(p.no)}` : "") + (ac ? `<br>Official access: ${esc(p.src)}` : "") +
     (p.u ? `<br><a href="${esc(p.u)}" target="_blank">${ac ? esc(String(p.src).split(", ")[0]) : "Forest Service"} page ↗</a>` : "")); },
-  roads: p => box(`<b>${esc(p.n || "Unnamed road")}</b><br>${esc(ROADNAME[p.c] || p.c)}` + (p.sf ? ` · ${esc(p.sf)}` : "") + (p.fs ? `<br>USFS road ${esc(p.fs)}` : "") +
+  roads: p => box(`<b>${esc(p.n || "Unnamed road")}</b><br>${esc(p.pv && p.c === "bike" ? (p.pv === 2 ? "closed to cars, no bikes by its keeper's list" : "closed to cars, private") : ROADNAME[p.c] || p.c)}` + (p.sf ? ` · ${esc(p.sf)}` : "") + (p.fs ? `<br>USFS road ${esc(p.fs)}` : "") +
     (p.cw ? `<br><span class="warn">${esc(p.cw)}</span>` : "")),
   trails: p => box(`<b>${esc(p.n || (p.k === "fire road" ? "Unnamed fire road" : "Unnamed trail"))}</b> · ${esc(p.k)}` + (p.rt ? `<br>${esc(p.rt)}` : "") +
     `<br>Mountain bikes: <b>${esc(p.b)}</b> (${esc(p.bw || "")})` + (p.of ? `<br>${esc(p.of)}${p.no ? " trail " + esc(p.no) : ""}` : "") + (p.cw ? `<br><span class="warn">${esc(p.cw)}</span>` : "")),

@@ -12,6 +12,7 @@ import classscope as C, fish_breakdown_check as B, pages, scoring, streamtype, t
 from config import CRS
 
 assert scoring.RIVER_SCORE == "ab"           # (the user, 2026-12-30: "Yes, both changes")
+scoring.watertemp.area_mean = lambda *a_, **k_: 17.0                  # cold water, whatever temperatures of a map lie on this disk: deep water counts as cover only where it is cold
 sq = 2.589988
 assert scoring.shade_counts([1, 10 * sq, 100 * sq, 2707 * sq]).round(3).tolist() == [1, 1, 0, 0]
 assert abs(float(scoring.shade_counts(np.sqrt(1000) * sq)) - 0.5) < 1e-3          # half way by the log
