@@ -28,4 +28,13 @@ lines = gpd.GeoDataFrame(dict(up_km=[1.0, 50.0, 3.0], ln_ka=np.log([1.0, 50.0, 3
 p = [Point(50, 0), Point(50, 890), Point(50, 5000)]
 assert D.at(p, lines).tolist() == [1, 2, -1], "of two lines near, the one that drains more"
 assert W.at(p, np.log([1.1, 9.0, 1.0]), lines).tolist() == [0, -1, -1], "the line of like drainage, nearest first"
+
+# the card's figure at the states' places: as handflow.correct() has it, with the learned half only off the measured stretches of a map that takes it
+import handflow as H, state_flows as S
+w = pd.DataFrame(dict(ln_ka=np.log([26.0, 26.0, 1.0, 26.0]), ours=[0.0] * 4, learned=[1.0, 1.0, 1.0, np.nan], free=[True] * 4))
+class Fake:
+    def __getattr__(self, k):
+        return {"predict": lambda m, w: np.full(len(w), 0.2), "measured": lambda u, w, c: (np.where(w.index == 1, 0.7, c), np.where(w.index == 1, 0, -1))}.get(k) or getattr(H, k)
+assert np.allclose(S.card(Fake(), dict(learned=False), True, [0], w), [0.2, 0.7, 0.2, 0.2])
+assert np.allclose(S.card(Fake(), dict(learned=True), True, [0], w), [0.6, 0.7, 0.2, 0.2])
 print("test_state_flows: ok")
