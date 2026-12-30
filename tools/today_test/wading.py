@@ -67,6 +67,13 @@ def test(sites, table):
         print(f"high water, {name}: {len(x):,} visits; over {LINE}: {(x.top > LINE).mean():.1%}, over {KID}: {(x.top > KID).sum():,}, "
               f"over {US:g}: {(x.top > US).sum():,}; crews waded {w.mean():.1%} of {len(w):,}")
 
+    # not high for the date, yet more than usual: does the day's water take the creek over the first line (map_today.js wadeMore())
+    # (over the map's own lines, as the page reads them; 2.4 x the usual: from there the page calls it high)
+    usual = d.groupby("site").Q.transform("median")
+    c, more = 10.5 * d.A ** .37, (d.Q > 1.05 * usual) & (d.Q < 2.4 * usual)
+    for name, x in (("over the first line, its usual under it", d[more & (d.Q >= c) & (usual < c)]), ("still under it", d[more & (d.Q < c)])):
+        print(f"more than usual, {name}: {len(x):,} visits; over {LINE}: {(x.top > LINE).mean():.1%}, over {KID}: {(x.top > KID).mean():.1%}, over {US:g}: {(x.top > US).mean():.1%}")
+
 
 if __name__ == "__main__":
     dict(get=get, test=test)[sys.argv[1]](*sys.argv[2:])

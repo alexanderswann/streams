@@ -428,6 +428,11 @@
     if (q == null || !(q >= 0) || !(R.sq > 0)) return 2;
     const v = q * 10 ** Math.max(R.rise || 0, 0) / R.sq ** W[2];
     return v >= W[1] ? 2 : v >= W[0] ? 1 : 0; };
+  // ... and water that isn't high for the date (wade(R) is false) but takes the creek over the first line, which its usual flow stays
+  // under: 1 with care, 2 where the range or the rise reaches the second line. Not asked of a creek that is always over it (a big
+  // river). At Lexington's gauges on 3 days in 100; on USGS's visits on such days the first line was passed in 73 of 100 (wading.py)
+  const wadeMore = R => { const m = R.mine ? R.mine.cfs : R.cfs, u = R.ucfs, W = X.P.wade, c = W[0] * R.sq ** W[2];
+    return !wade(R) && m != null && u != null && R.sq > 0 && m >= c && u < c && m > 1.05 * u ? wadeRisk(R) || 1 : 0; };
   const clock = t => new Date(t).toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"});
   const times = r => r >= 10 ? `${Math.round(r)}×` : `${r.toFixed(1)}×`;
   const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -481,6 +486,8 @@
     if (wade(R)) { const k = wadeRisk(R), up = R.rise > 0.08;
       o.push(`${R.hi < 0.6 ? "Very high" : "High"} water${k ? up ? " and rising" : "" : ` for this creek${up ? ", and rising" : ""}`}${["", ": wade only with care, and keep children out", ": wading is dangerous"][k]}.`); }
     else if (mayBeHigh(R)) o.push(`The water may be much higher than this: that springs feed this creek rests on ${X.rs[R.i][0] > 1 ? "two stations that disagree" : "one station"}. Look before you wade.`);
+    else if (wadeMore(R)) o.push(wadeMore(R) < 2 ? "More water than usual: wade only with care, and keep children out."
+      : R.mine ? "More water than usual, and rising: it may get too high to wade." : "More water than usual, and it may be too high to wade: this flow is a rough estimate.");
     const w = R.w, rn = w ? Math.max(w.r[R.j] || 0, w.r[R.j + 1] || 0) : 0;
     if (rn >= 1) o.push(`About ${rn.toFixed(1)} in of rain ${w.r[R.j] >= 1 ? "today" : "tomorrow"}: creeks can rise fast.`);
     return o;
