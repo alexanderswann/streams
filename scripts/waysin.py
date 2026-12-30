@@ -375,7 +375,8 @@ def asof(rc, day):
     if not rc.get("feeds"):
         return "no list of road closures read for this area"
     if not rc.get("closures"):
-        return f"the lists of road closures read on {d} named none here; a forest, park or county road can be closed all the same"
+        # ("feeds" counts the lists set up for the area, not those that answered: 07_road_closures.py)
+        return f"no closed road here on the lists we could read on {d}; a forest, park or county road can be closed all the same"
     return f"road closures as of {d}, winter ones not counted"
 
 

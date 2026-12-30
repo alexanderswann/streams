@@ -125,7 +125,7 @@ assert "gives no day" in W.drive_notes("Upper Rock Creek Road closed for the sea
 assert W.drive_notes("US 441 closed until Dec 23 (as of Dec 19)", cl, now) == [] and W.drive_notes(None, cl, now) == []                       # (a closure left out says nothing)
 assert W.undated("Teton Park Road closed for winter until Apr 30 (as of Dec 19) · Penland is closed (NCWRC)") == "Penland is closed (NCWRC)"
 assert W.undated("Avery Creek Road is closed January 2nd to April 1st (National Forests in North Carolina)") is None and W.undated("X (as of Dec 19)") is None
-assert "read on Dec 17 named none here" in W.asof(dict(feeds=9, closures=0), now.replace(day=17)) and "as of Dec 17" in W.asof(dict(feeds=9, closures=3), now.replace(day=17)) and "no list" in W.asof(dict(feeds=0), now)
+assert "on the lists we could read on Dec 17" in W.asof(dict(feeds=9, closures=0), now.replace(day=17)) and "as of Dec 17" in W.asof(dict(feeds=9, closures=3), now.replace(day=17)) and "no list" in W.asof(dict(feeds=0), now)
 
 # ---- the page, on two days ----
 if shutil.which("osascript"):
