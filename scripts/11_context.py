@@ -50,7 +50,7 @@ from rasterio.transform import from_origin
 from rasterio.windows import from_bounds
 from scipy.ndimage import uniform_filter
 from shapely.geometry import box
-from config import REGIONS, CRS, EPSG, MAP_OUT, SHARED, NATIONAL, ROOT, raw_dir, has
+from config import AREA_STATES, REGIONS, CRS, EPSG, MAP_OUT, SHARED, NATIONAL, ROOT, raw_dir, has
 from scoring import BROOK_RIVER_KM2, HEAT_START
 from geomatch import wilderness_path, valid_polygons
 import troutdata
@@ -1686,13 +1686,16 @@ def attrs(gdf, key, buf, region=None):
     # (_2024). scoring.BROOK_PATCHES says which the score reads
     each_ = brookpatches.editions(t)
     size_ = stream_size(gdf) if key == "sid" else np.nan
+    shared_ = brookpatches.SHARED_KM2
+    if key == "sid" and brookpatches.SOUTH & set(AREA_STATES):
+        shared_ = np.where(gdf.sid.map(state_of(gdf)).isin(brookpatches.SOUTH), brookpatches.SHARED_SOUTH_KM2, shared_)
     if key == "sid":
         out["class_beside"] = None if left_ is None else out[key].map(left_[~left_[key].isin(t[key])].groupby(key).label.first())
     for ed_, t_ in each_:
         out["trout_water" + ed_] = out[key].map(t_.groupby(key).label.first())
         # wild brook trout water, by the designations that say which trout live there (brookpatches.brook_lists), whichever is the
         # label above; brook_among: the one that names brook trout where they do not make it that (the card's words alone)
-        out["brook_water" + ed_], out["brook_among" + ed_] = brookpatches.brook_lists(t_, out[key], size_)
+        out["brook_water" + ed_], out["brook_among" + ed_] = brookpatches.brook_lists(t_, out[key], size_, shared_)
     # ... and the state's own list of wild brook trout water under or beside a patch, where there is one
     out["brook_list"] = out[key].map(t[t.wild_brook.astype(bool) & ~t.label.map(brookpatches.is_patch).astype(bool)].groupby(key).label.first())
     # the state water class covering most of the reach (no score reads it)

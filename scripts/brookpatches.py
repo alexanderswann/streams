@@ -53,15 +53,18 @@ def editions(t):
 # ---- which lists say that a creek is wild brook trout water (scoring.py sizes it for brook trout) ----
 # A list says so where it is a list OF brook trout. One that names other trout beside them says it of small creeks alone: Wyoming's "blue
 # ribbon: brook trout, brown trout, lake trout, mountain whitefish, snake river cutthroat" had sized the Snake River (2,707 sq mi) for brook
-# trout (the user, 2026-12-29). Measured by the surveys that counted the wild trout, a creek one vote (2026-12-30; 2,200 creeks of central_pa,
-# lexington_va and ne_ct): brook trout were half of them or more (troutdata.BROOK_SHARE) on this many of a hundred creeks,
-#   draining, sq mi                 under 5   5-10  10-15  15-20  20-25  25-35  35-50  over 50
-#   lists of brook trout alone           98     90     80     67     60      (three creeks of four)
-#   lists naming other trout too         93     78     58     48     42     38     21      2      (the 2024 patches: 95 80 65 56 47 56 24 22)
-#   lists of other trout                 50     42     27     13      8     17     35      6
-# and in both halves of the 34 river basins the lists naming others were over half up to 15 sq mi, not beyond. Jackson's: 12 of 15 creeks under
-# 15 sq mi, 5 of 23 bigger ones; its creeks listed with brook trout alone 8 of 8, though brook trout are not native there
-SHARED_KM2 = 38.8       # (15 sq mi)
+# trout (the user, 2026-12-29). Measured by the surveys that counted the wild trout, a creek one vote (2026-12-30; central_pa, central_vt,
+# jackson, lexington_va, ne_ct, smokies, w_nc): brook trout were half of them or more (troutdata.BROOK_SHARE) on this many of a hundred creeks
+# whose lists name other trout too, with the patches of the edition before 2024 (creeks), and with 2024's:
+#   draining, sq mi     under 2       2-5      5-10     10-25     25-50  over 50
+#   the East's north    95 (714)  89 (309)  76 (183)  54 (125)   34 (51)  10 (24)    2024: 96 91 79 57 43 23
+#   GA NC SC TN         61 (137)   49 (58)   11 (25)   12 (12)     0 (1)             2024: 68 48  5 24
+#   Jackson's             62 (8)   87 (15)   72 (18)   59 (27)   38 (13)  10 (17)
+# At 10-25 it was a toss: in one half of the river basins under half, in the other over. In the four southern states rainbow trout have most
+# of the water over 5 sq mi. Lists of brook trout alone, in the north: 98 of 100 under 5 sq mi (806 creeks), 92 at 5-10 (101), 80 at 10-15 (22),
+# 73 at 15-20 (11), 60 at 20-25 (5), then too few to tell; Jackson's on 6 creeks of 6 under 15 sq mi, though brook trout are not native there
+SHARED_KM2, SHARED_SOUTH_KM2 = 25.9, 12.95       # (10 and 5 sq mi)
+SOUTH = frozenset({"GA", "NC", "SC", "TN"})
 OTHER_TROUT = frozenset({"rainbow", "cutthroat", "brown", "golden", "gila", "apache", "mexgolden", "lake", "bull", "dolly", "arcticchar"})
 _BROOK_AND = re.compile(r"(?i)\bmixed\b|\bwith other trout\b")          # others with them, not named: "Mixed wild trout water", "brook trout with other trout"
 
@@ -74,12 +77,13 @@ def names_trout(label, wild_brook=False):
     return brook or other, brook, other or brook and bool(_BROOK_AND.search(str(label)))
 
 
-def brook_lists(t, keys, km2):
+def brook_lists(t, keys, km2, shared_km2=SHARED_KM2):
     """(brook_water, brook_among) of the reaches `keys` (a Series, named as t's column of them): the designation by which a reach is wild
     brook trout water, and else the one that names brook trout there all the same. t: the designations each reads (label, broad,
-    wild_brook), the first to show first; km2: the size of the stream each reach is a piece of (11_context.py's stream_size).
+    wild_brook), the first to show first; km2: the size of the stream each reach is a piece of (11_context.py's stream_size);
+    shared_km2: up to what size a list that names other trout too says it there (SHARED_SOUTH_KM2 in the SOUTH).
     What the creek's own lists say of its trout goes before an area's (a patch, a catchment): brown trout water of Class A in a brook trout
-    patch is no brook trout water. Where they, all together, name brook trout alone it is, and under SHARED_KM2 where they name others too."""
+    patch is no brook trout water. Where they, all together, name brook trout alone it is, and under shared_km2 where they name others too."""
     key, none = keys.name, pd.Series(None, index=keys.index, dtype=object)
     if not len(t):
         return none, none.copy()
@@ -88,7 +92,7 @@ def brook_lists(t, keys, km2):
     q = pd.DataFrame(dict(key=t[key].to_numpy(), label=t.label.to_numpy(object), area=t.broad.astype(bool).to_numpy(), brook=say[:, 1], other=say[:, 2]))[say[:, 0]]
     q = q[q.area == q.key.map(q.groupby("key").area.min())]             # its own lists, or the areas' where it has none
     who = q.groupby("key")[["brook", "other"]].any()
-    small = pd.Series(np.broadcast_to(np.asarray(km2, float), len(keys)), index=keys.to_numpy()).reindex(who.index) < SHARED_KM2
+    small = pd.Series(np.broadcast_to(np.asarray(km2, float) < np.asarray(shared_km2, float), len(keys)), index=keys.to_numpy()).reindex(who.index)
     ours = who.index[who.brook & (~who.other | small)]
     water = keys.map(q[q.brook & q.key.isin(ours)].groupby("key").label.first())
     return water, keys.map(t[t.wild_brook.astype(bool)].groupby(key).label.first()).where(water.isna(), None)

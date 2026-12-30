@@ -45,6 +45,8 @@ assert read(line("Brook trout habitat (fish observed; ODFW Fish Habitat Distribu
             km2=big)[0] is None                                                              # one list a species: they speak together
 assert read(area(ALONE), area(VT), km2=big) == (None, ALONE) and read(area(VT)) == (VT, None)
 assert read(line(a_brown, False)) == (None, None)
+south = pd.DataFrame([dict(sid=x, label=MIXED, wild_brook=True, broad=True) for x in ("nc", "va")])                          # over 5 sq mi in the southern states: rainbow trout water
+assert B.brook_lists(south, pd.Series(["nc", "va"], name="sid"), [20.0, 20.0], [B.SHARED_SOUTH_KM2, B.SHARED_KM2])[0].isna().tolist() == [True, False]
 none = B.brook_lists(pd.DataFrame(columns=["sid", "label", "wild_brook", "broad"]), pd.Series(["a"], name="sid"), np.nan)
 assert all(x.isna().all() for x in none)
 drops = B.brook_lists(pd.DataFrame(dict(did=["d"], label=[a_mixed], wild_brook=[True], broad=[False])), pd.Series(["d"], name="did"), np.nan)
