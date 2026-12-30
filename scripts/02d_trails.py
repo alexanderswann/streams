@@ -264,6 +264,9 @@ if len(ag):
         for j, i in zip(np.flatnonzero(on_ndt >= 0), on_ndt[on_ndt >= 0]):
             if c in off and isinstance(ag[c].iat[j], str) and (pd.isna(off[c].iat[i]) or trailtable.own_word(ag.permanentidentifier.iat[j], off.sourceoriginator.iat[i])):
                 off.loc[off.index[i], c] = ag[c].iat[j]
+    # what is left of NDT's copy where the agency's own layer has no such line: its "N" is the road bike's column, no word on mountain bikes ("L")
+    if "bicycle" in off:
+        off.loc[off.sourceoriginator.map(trailtable.copied_by_ndt).astype(bool) & off.bicycle.eq("N") & ~off.index.isin(off.index[on_ndt[on_ndt >= 0]]), "bicycle"] = "L"
     new_ = ag[on_ndt < 0]
     print(f"agency trail lines {len(ag)}: {int((on_ndt >= 0).sum())} on NDT's lines, {len(new_)} added "
           f"({new_.sourceoriginator.value_counts().to_dict()})")
@@ -482,7 +485,7 @@ m_nps = follow(gu, nps)
 cu, cs = val(nps, m_nps, "CU").fillna(""), val(nps, m_nps, "CS").fillna("")
 gu["inv"] = np.where(cu.eq("MU"), "Y", np.where(cu.isin(["HE", "HO"]), "N", ""))
 gu["unofficial"] = gu.unofficial | cs.eq("EU")                       # NPS lists it as an unofficial trail
-gu["blue"] = follow(gu, blue) >= 0
+gu["blue"] = trailrules.on_named(gu, follow(gu, blue) >= 0, blue, ("TrailName", "Par_Name"))
 
 # ---- whose land it runs on (PAD-US, the kept copy of 11c_land.py): national parks, Connecticut's state parks and forests, Pennsylvania's game lands ----
 bike_rows = bikerules.table()

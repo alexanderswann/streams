@@ -223,7 +223,7 @@ def decide(d, rows=()):
     add(inv.eq("N") & ~path, "no", "NPS: hikers / horses only")
     add(use.eq("N") & park & ~path & ~inv.eq("Y"), "no", "the park lists it for " + s("uses_park").where(s("uses_park").ne(""), "walkers") + " only")
     add(off.eq("N") & ~path & ~(own & (lent | rail)), "no", "agency: no bikes")
-    add(b("blue") & ~off.eq("Y") & ~path & ~tag.eq("designated") & ~rail, "no", "a blue-blazed trail: walkers only, except where it shares a wider trail")
+    add(b("blue") & ~off.eq("Y") & ~path & ~tag.eq("designated") & ~rail & ~(fire & (off.eq("L") | b("state_open"))), "no", "a blue-blazed trail: walkers only, except where it shares a wider trail")
     add(path, "yes", "bike path")
     add(fs.eq("Y"), "yes", "Forest Service: bikes allowed")
     add(csp.eq("Y"), "yes", "State Parks: bikes allowed")

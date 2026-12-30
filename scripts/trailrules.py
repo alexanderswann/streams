@@ -275,3 +275,23 @@ def unit_at(points, land, kind):
         i, j = shapely.STRtree(shapes).query(points, predicate="intersects")
         out[i] = np.array(names, dtype=object)[j]
     return out
+
+
+def on_named(g, on, ref, columns, dist=100.0):
+    """`on` (which ways follow a line of ref), and the ways that carry the name of a line of ref (any of `columns`) and run within `dist` m of it for half their
+    length: two surveys of one trail lie up to 300 ft apart in the woods (the Nipmuck Trail)."""
+    on = np.asarray(on, bool).copy()
+    if not len(ref):
+        return on
+    by = {}
+    for c in columns:
+        for n, x in zip(ref[c], ref.geometry.values):
+            k = _plain(n) if isinstance(n, str) else ""
+            if k:
+                by.setdefault(k, []).append(x)
+    names = np.array([_plain(n) if isinstance(n, str) else "" for n in g["name"]], dtype=object)
+    for k, lines in by.items():
+        i = np.flatnonzero(~on & np.array([n == k or n.startswith(k + " ") or k.startswith(n + " ") if n else False for n in names]))
+        if len(i):
+            on[i] = share_near(g.geometry.values[i], lines, dist) >= 0.5
+    return on

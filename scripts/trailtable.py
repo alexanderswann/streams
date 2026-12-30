@@ -83,6 +83,11 @@ def own_word(line, ndt_agency):
     return bool(who) and str(ndt_agency).startswith(who)
 
 
+def copied_by_ndt(agency):
+    """Is an NDT line's agency one whose own layer is read here?"""
+    return any(str(agency).startswith(w) for w in NDT_COPY.values())
+
+
 SOURCES = [
     T("ct_deep_trails", "CT", "https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/DEEP_Trails_Set/FeatureServer/3",
       "OBJECTID,TRAILNAME,ROADNAME,PUBACCESS,HIKE,BIKE,MTNBIKE,EQUESTRIAN", _ct, source="Connecticut Department of Energy and Environmental Protection"),

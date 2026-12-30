@@ -109,6 +109,7 @@ assert B.uses_words("hikers, horses", "yes") == "hikers, bikes, horses" and B.us
 
 # ---- 8. Connecticut: the blue-blazed trails for walkers, the forests open unless posted; one trail in pieces ----
 assert one(name="Nipmuck Trail", blue=True, highway="footway").bike == "no" and one(name="Nipmuck Trail", blue=True, highway="cycleway").bike == "yes" and one(blue=True, off_bike="Y").bike == "yes"
+assert one(blue=True, state_open=True, kind="fire road", highway="track").bike == "likely" and one(blue=True, kind="fire road", highway="track").bike == "no"      # a forest road it shares
 assert one(state_open=True).bike == "likely" and one(off_bike="L").bike == "unlikely" and one(off_bike="L", kind="fire road", highway="track").bike == "likely"
 line = lambda *c: LineString([(500000 + x, 4600000 + y) for x, y in c])
 g = gpd.GeoDataFrame(dict(name=["Ridge Trail", "Ridge Trail", "Ridge", "Ridge Trail", "Split Trail", "Split Trail", "Split Trail"], bike=["no", "unknown", "unknown", "unknown", "yes", "unknown", "no"],
@@ -136,6 +137,11 @@ assert T.mapped_twice(g).tolist() == [False, True, False, False]                
 assert T.walk_beside(g, [0, 0, 0, 0], ["Y"]).tolist() == [False] * 3 + [True] and not T.walk_beside(g, [0, 0, 0, 0], ["N"]).any() and not T.walk_beside(g[3:], [0], ["Y"]).any()
 c = T.cut_at(g[:1], [box(500400, 4599000, 500800, 4601000)])
 assert len(c) == 3 and round(c.length.sum()) == round(g.length[0]) and set(c.osm_id) == {1} and len(T.cut_at(g[:1], [])) == 1 and len(T.cut_at(g[:1], [box(499000, 4599000, 500020, 4601000)])) == 1
+
+ref = gpd.GeoDataFrame(dict(TrailName=["Nipmuck Trail - East Branch"], Par_Name=["Nipmuck Trails"]), geometry=[z(lambda i: 60)], crs=26918)
+w3 = gpd.GeoDataFrame(dict(name=["Nipmuck Trail", "Nipmuck Trail", "Oak Trail", None]), geometry=[z(lambda i: 0), z(lambda i: 900), z(lambda i: 0), z(lambda i: 0)], crs=26918)
+assert T.on_named(w3, [False] * 4, ref, ("TrailName", "Par_Name")).tolist() == [True, False, False, False] and T.on_named(w3, [False] * 3 + [True], ref[:0], ("TrailName",)).tolist() == [False] * 3 + [True]
+assert trailtable.copied_by_ndt("Connecticut Department of Energy and Environmental Protection") and not trailtable.copied_by_ndt("U.S. Forest Service")
 
 # ---- the table: every rule has its page and day ----
 for x in rows:
