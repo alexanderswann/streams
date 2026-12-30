@@ -94,6 +94,7 @@
   .pp table { border-collapse: collapse; margin: 4px 0 6px; }
   .pp td { padding: 1px 8px 1px 0; vertical-align: top; } .pp td:first-child { color: #7a828c; white-space: nowrap; }
   .warn { color: #a61e4d; }
+  .shut { color: #a61e4d; font-weight: 600; margin: 5px 0; } .shut a { display: block; font-weight: 400; font-size: 12px; color: #1864ab; }
   #err { display: none; position: absolute; inset: 0; z-index: 9; background: #fff; padding: 40px; font-size: 14px; }
 </style>
 </head>
@@ -625,8 +626,11 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     map.addLayer({id: "best", type: "line", source: "streams", layout: {visibility: "none", "line-cap": "round", "line-join": "round"},
       filter: ["all", [">=", ["to-number", ["get", "fs"], 0], 55], ["!", ["has", "lk"]]],
       paint: {"line-color": "#e8590c", "line-width": 6, "line-opacity": 0.55}});
+    // ... and what of it lies on land closed to entry (closedwaters.py): no orange, the line itself broken by white dashes
+    const shutBest = !!((D.lbl || {}).shut || []).length;
     if (reliefIds.length) ov.push(["relief", "DEM color relief (USGS 3DEP, 33 ft cells)", "<span style='color:#a0522d'>▦</span>", reliefIds, false]);
-    ov.push(["best", "Best remote trout water (score ≥ 55)", "<span style='color:#e8590c'>━</span>", ["best"], false]);
+    ov.push(["best", "Best remote trout water (score ≥ 55)" + (shutBest ? " · <span style='color:#3a1670'>┅</span> broken line: closed to the public" : ""),
+      "<span style='color:#e8590c'>━</span>", shutBest ? ["best", "best-shut"] : ["best"], false]);
     map.addLayer({id: "halo", type: "line", source: "streams", filter: [">=", ["get", "o"], 3],
       layout: {"line-cap": "round", "line-join": "round", "line-sort-key": ["get", "o"]},
       paint: {"line-color": "#ffffff", "line-width": zw("wd", 2.6), "line-opacity": 0.85}});
@@ -640,6 +644,9 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     map.addLayer({id: "streams", type: "line", source: "streams",
       layout: {"line-cap": "round", "line-join": "round", "line-sort-key": ["get", "o"]},
       paint: {"line-color": ["get", "cd"], "line-width": zw("wd", HOVER(3)), "line-opacity": PX("od")}});
+    if (shutBest) map.addLayer({id: "best-shut", type: "line", source: "streams", layout: {visibility: "none"},
+      filter: ["all", [">=", ["to-number", ["get", "fs"], 0], 55], ["!", ["has", "lk"]], ["has", "shut"]],
+      paint: {"line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 9, 2, 13, 4.5], "line-dasharray": [0.8, 1.6]}});
     ov.unshift(["streams", "Streams (≥0.4 sq mi; ≥0.1 if named or year-round)", "<span style='color:#1864ab'>━</span>", ["streams-lo", "halo", "like-glow", "iso-glow", "streams"], true],
                ["basins", "Drainage outlines &amp; names", "<span style='color:#3d4651'>▭</span>",
                 ["fork-fill", "fork-line", "divide", "dlab", "flab"], true]);
@@ -1072,7 +1079,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
             `${h === tc.now() ? " (now)" : ""}</option>`)).join("")}</select></label>` : "") +
         `<div class="dm">${(sk === "s" ? "Stocked water only, rated in its stocking or delayed-harvest season; no remoteness. "
             : sk === "b" ? "The better of the wild and the stocked score on each creek. " : "") +
-          (calH === null || !tc ? `Gray = ${sk === "s" ? "not stocked or " : ""}under ${LOW}${sk ? "" : " (dry, tiny or burned)"}. Wider = better.`
+          (calH === null || !tc ? `Gray = ${sk === "s" ? "not stocked or " : ""}under ${LOW}${sk ? "" : " (dry, tiny or burned)"}. Wider = better.${((D.lbl || {}).shut || []).length ? " With Best trout water on, white dashes = closed to the public." : ""}`
           : `The score × how ${tc.name(calH)} rates on each creek (trout calendar, in its popup)` +
             (sk ? "; stocked water out of its season counts a third" : "") + `. Gray = under ${LOW}.`)}</div>`;
       key.querySelectorAll(".sco button").forEach(b => b.onclick = () => { streamFilter.setScore(b.dataset.k); restyle(); });
@@ -1190,7 +1197,9 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       const le = window.streamSpecs && streamSpecs.expr();
       set("like-glow", le ? ["all", k, le] : ["boolean", false]);
       set("creek-names", ["all", ["has", "n"], [">=", ["get", "o"], 3], k]);
-      set("best", ["all", [">=", ["to-number", ["get", "fs"], 0], 55], ["!", ["has", "lk"]], k]);
+      const good = ["all", [">=", ["to-number", ["get", "fs"], 0], 55], ["!", ["has", "lk"]], k];
+      set("best", good.concat([["!", ["has", "shut"]]]));
+      set("best-shut", good.concat([["has", "shut"]]));
       // a trout species chosen (map_filter.js): the lakes whose fish list doesn't name it dimmed, the others as they are
       lakePaint();
     };
@@ -1269,6 +1278,11 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
 
   // ---- hover tooltips + popups ----
   function where(p) { return p.d === p.k ? esc(p.d) : `${esc(p.k)} <span class="dm">· ${esc(p.d)}</span>`; }
+  // land closed to entry (closedwaters.py, 06_map.py: p.shut, its place in lbl.shut: the sentence, whose word it is, its
+  // address): said right under the creek's name, and the card offers no way in, or only the parking outside (p.th)
+  const SHUT = p => p.shut == null ? null : ((D.lbl || {}).shut || [])[+p.shut] || null;
+  const shutLine = p => { const s = SHUT(p); return s ? `<div class="shut">${esc(s.t)}<a href="${esc(s.u)}" target="_blank" rel="noopener" title="${esc(s.s)}">Source: ${esc(s.s.split(/[,:;]/)[0])} ↗</a></div>` : ""; };
+  window.shutLine = shutLine;        // the falls' and drops' cards too (map_shell.js)
   function streamPop(p) {
     // a side channel opens its river's profile, and the link is given only where the creek's long profile passes this
     // reach (p.np: a named reach no profile of its name passes, 06_map.py); a reach no source names links its unnamed
@@ -1277,12 +1291,13 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     const lq = pn ? (p.np ? null : pn) : (p.pu || null);
     const prof = lq ? `<a href="profiles.html#q=${encodeURIComponent(lq)}&lat=${p.y}&lon=${p.x}" target="_blank">Open ${pn ? esc(pn) : "this creek's"} profile ↗</a>`
                     : `<span class="dm">${pn ? "No creek profile here" : "Unnamed reach (no profile)"}</span>`;
-    return `<div class="pp"><b>${esc(streamSpecs.title(p))}</b><div class="dw">${where(p)}${streamSpecs.into(p)}</div><table>` +
+    return `<div class="pp"><b>${esc(streamSpecs.title(p))}</b><div class="dw">${where(p)}${streamSpecs.into(p)}</div>${shutLine(p)}<table>` +
       // the specs and "Similar streams" (map_specs.js) above the fish score (fsRow: map_score.js), in the popup's head,
       // which onScreen keeps clear of the open panels on a phone
       `${streamSpecs.row(p)}${fsRow(p)}` +
       `<tr><td>${p.dq ? "Summer flow" : "NHD flow"}</td><td>${esc(p.dq || p.fl.replace(/^NHD /, ""))}</td></tr>` +
-      `<tr><td>Access</td><td>${esc(p.acc)}${(D.lbl || {}).acc_asof ? `<div class="dm">${esc(D.lbl.acc_asof)}</div>` : ""}</td></tr>` +
+      (SHUT(p) ? "" : `<tr><td>Access</td><td>${esc(p.acc)}${(D.lbl || {}).acc_asof ? `<div class="dm">${esc(D.lbl.acc_asof)}</div>` : ""}</td></tr>`) +
+      (SHUT(p) && p.th ? `<tr><td>Access</td><td>${esc(String(p.acc).split(" · ").slice(1).join(" · "))}</td></tr>` : "") +
       (window.routeRow ? routeRow(p) : "") +     // map_routes.js: the route's miles, filled in as it is drawn
       (p.sun ? `<tr><td>Sun</td><td>${esc(p.sun)}</td></tr>` : "") +
       (p.tr ? `<tr><td>Trout</td><td>${esc(p.tr)}</td></tr>` : "") +
@@ -1327,7 +1342,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
       .filter(id => map.getLayer(id));
     const tipHtml = (id, p) => {
       if (id === "streams") return `<b>${esc(streamSpecs.title(p))}</b><div class="dw">${where(p)}</div>Order ${p.o} · ${SQMI(p.a)} · ${esc(p.fl)} · wild ${p.fs}` +
-        (p.ss != null ? ` · stocked ${p.ss}` : "");
+        (p.ss != null ? ` · stocked ${p.ss}` : "") + (SHUT(p) ? `<div class="warn">${esc(SHUT(p).t.split(":")[0])}</div>` : "");
       if (/^drop\d+-pool$/.test(id)) return `Pool or base of: ${esc(p.lb || p.s)}<br><span class="dm">${esc(p.s)} · tap for its card</span>`;
       if (id.startsWith("drop")) return `${esc(p.lb || FEET(p.h) + " drop")}<br><span class="dm">${esc(p.s)}</span>`;
       if (id === "falls") return `${esc(p.name)} (${esc(p.src)})` + (p.note ? `<br><span class="dm">${esc(p.note)}</span>` : "");

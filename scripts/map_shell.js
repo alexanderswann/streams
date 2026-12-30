@@ -213,7 +213,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 .sh-filter .sh-fjump{width:100%;border:0;background:none;font-family:inherit;text-align:left;cursor:pointer}
 .sh-filter .sh-fjump::after{content:"›";margin-left:auto;color:#adb5bd;font-size:16px}
 .fl-r{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f1f3f5;cursor:pointer}.fl-r img{width:28px;height:28px;flex:none}
-.fl-r b{display:block;font-size:14px}.fl-r small{color:#6c757d;font-size:12.5px}.fl-d{margin-left:auto;color:#495057;font-size:13px;white-space:nowrap}
+.fl-r b{display:block;font-size:14px}.fl-r small{color:#6c757d;font-size:12.5px}.fl-r small.warn{display:block;color:#a61e4d}.fl-d{margin-left:auto;color:#495057;font-size:13px;white-space:nowrap}
 /* Directions: Google Maps, Apple Maps or the trailhead's coordinates (dirPick) */
 #sh-dir{position:fixed;inset:0;z-index:19;background:rgba(0,0,0,.32);display:flex;align-items:flex-end;justify-content:center}
 #sh-dir[hidden]{display:none}
@@ -700,6 +700,9 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     if (where) hx.appendChild(where);
     if (rank && !useS) hx.appendChild(make("div", "sh-rank", esc(rank.replace(/^ahead/, "Ahead").replace(/reaches here$/, "creeks on this map"))));
     const parts = [hd];
+    // land closed to entry (closedwaters.py, map3d.html shutLine): first of all, and no way in, or only to the parking outside
+    const shut = $(":scope > .shut", pp);
+    if (shut) parts.push(shut);
     // how it is now: the calendar's line for this half-month
     const calr = $("tr.calr", tbl), cald = calr && $(".cald", calr);
     if (cald) {
@@ -720,6 +723,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const bad = (p.wq || "").split(" · ").filter(x => /too acid for trout|impaired list|as one group/.test(x));
     if (warn.length || bad.length) parts.push(make("div", "sh-warn", [...warn.map(r => r.cells[1].textContent), ...bad].map(x => `<div>${esc(x)}</div>`).join("")));
     const go = make("a", "sh-go", `${ic("car")}Directions to the trailhead`); go.hidden = true; go.target = "_blank"; go.rel = "noopener";
+    if (shut && p.th) { go.lastChild.textContent = "Directions to the parking outside it"; go.href = dirUrl(+p.th[0], +p.th[1]); go.dataset.ll = `${+p.th[0]},${+p.th[1]}`; go.hidden = false; }
     parts.push(go);
     const prof = $(":scope > a[href^='profiles.html']", pp);
     const acts = make("div", "sh-acts",
@@ -756,9 +760,9 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const secs = [...(useS ? [stock, why] : [why, stock]),
       sec("Best time", esc(best), [calr]),
       sec("Getting there", "", [accRow, route]),
-      sec("Water", how("hw"), [$("tr.spr", tbl), rowOf(tbl, "Summer flow") || rowOf(tbl, "NHD flow"), rowOf(tbl, "Water quality"), rowOf(tbl, "Sun"),
+      sec("Water", how("hw"), [$("tr.spr", tbl), rowOf(tbl, "Summer flow") || rowOf(tbl, "NHD flow"), rowOf(tbl, "Water quality"), rowOf(tbl, "Oxygen"), rowOf(tbl, "Sun"),
                      rowOf(tbl, "Bedrock"), rowOf(tbl, "Drains"), rowOf(tbl, "Soil")]),     // 11f_bedrock.py: the rock, and its limestone share
-      sec("Trout", how("hf"), [rowOf(tbl, "Trout"), rowOf(tbl, "Species"),
+      sec("Trout", how("hf"), [rowOf(tbl, "Trout"), rowOf(tbl, "Species"), rowOf(tbl, "Spawning"),
                      rowOf(tbl, "Fish barrier downstream")])];      // 11g_barriers.py: the agencies' inventories
     if (fsr) fsr.remove();
     if (ssr) ssr.remove();
@@ -833,7 +837,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const html = `<div class="pp sh-card fall-card"><div class="sh-hd"><div class="sh-badge${un ? " un" : ""}" style="${un ? "color" : "background"}:${FALL_COL[ic0] || FALL_COL.fall}">${badge}</div>
       <div class="sh-hx"><b class="sh-name">${esc(name)}</b><div class="dw">${name === kind ? (p.cr ? "On " + esc(p.cr) : "") : esc(kind) + (p.cr ? " on " + esc(p.cr) : "")}</div>
       <div class="sh-rank">${[a != null ? `Creek drains ${aTxt} sq mi` : "", p.wc ? esc(p.wc) : "", hm == null ? "" : p.hs === "l" ? "height as listed" : p.hs === "d" ? "drop measured on lidar, not on the ground" : "drop from elevation data, not the fall's own height"].filter(Boolean).join(" · ")}</div></div></div>
-      ${found}${swim ? `<div class="sh-now fall-swim ${ic0}">${swim}</div>` : ""}${legs ? `<div class="sh-trip">${legs}</div>` : ""}
+      ${window.shutLine ? shutLine(p) : ""}${found}${swim ? `<div class="sh-now fall-swim ${ic0}">${swim}</div>` : ""}${legs ? `<div class="sh-trip">${legs}</div>` : ""}
       ${p.th ? `<a class="sh-go" target="_blank" rel="noopener" href="${dirUrl(p.th[0], p.th[1])}" data-ll="${+p.th[0]},${+p.th[1]}">${ic("car")}Directions to the trailhead</a>` : ""}
       <div class="sh-acts"><button type="button" class="sh-act sh-a-share">${ic("share")}Share</button>
       ${prof ? `<a class="sh-act" href="${esc(prof.getAttribute("href"))}" target="_blank">${ic("prof")}Profile</a>` : ""}
@@ -873,7 +877,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     const html = `<div class="pp sh-card fall-card drop-card"><div class="sh-hd"><div class="sh-badge" style="background:${col}">${hf != null ? `<b>${hf}</b><span>FT DROP</span>` : "<b>≋</b><span>DROP</span>"}</div>
       <div class="sh-hx"><b class="sh-name">${icon} ${esc(name)}</b><div class="dw">${p.kf ? esc(cap(p.s)) + (p.cr ? " on " + esc(p.cr) : "") : p.cr ? "On " + esc(p.cr) : "On an unnamed creek"}</div>
       <div class="sh-rank">${[a != null ? `Creek drains ${aTxt} sq mi` : "", p.wc ? esc(p.wc) : "", "found in the elevation data"].filter(Boolean).join(" · ")}</div></div></div>
-      ${what}${lines ? `<ul class="drop-pts">${lines}</ul>` : ""}
+      ${window.shutLine ? shutLine(p) : ""}${what}${lines ? `<ul class="drop-pts">${lines}</ul>` : ""}
       <div class="sh-acts"><button type="button" class="sh-act sh-a-share">${ic("share")}Share</button>
       ${prof ? `<a class="sh-act" href="${esc(prof.getAttribute("href"))}" target="_blank">${ic("prof")}Profile</a>` : ""}
       ${sat ? `<a class="sh-act" href="${esc(sat.getAttribute("href"))}" target="_blank" rel="noopener">${ic("info")}Satellite</a>` : ""}</div>
@@ -886,7 +890,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
 
   // The list in the sheet while the falls are on: Nearest (to your location once the map has it, else the map's middle),
   // Tallest and Swimming (both in view); a tap flies there and opens its card. From fs_list (06_map.py, map3d_core.js):
-  // [lon, lat, name, icon, height m, height source, creek, drainage km², rank, confidence (finds: 3 high .. 1 low)], known
+  // [lon, lat, name, icon, height m, height source, creek, drainage km², rank, confidence (finds: 3 high .. 1 low), on land closed to entry (its place in lbl.shut)], known
   // falls ("f") and the unmapped finds ("u"); the tabs: Nearest, Tallest, Swimming (known, likely, possible, then by creek
   // size), Unmapped (the surest first, then the tallest).
   // the sheet open or folded (a phone) and the falls list's tab, as you left them (map3d.html keeps the rest)
@@ -935,7 +939,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
         : (p, q) => swimKey(q) - swimKey(p));
       $(".fl-n", flist).textContent = fsort === "near" ? (here ? "from you" : "from the map's middle") : `${xs.length} in view`;
       $(".fl-rows", flist).innerHTML = xs.slice(0, 40).map(o => `<div class="fl-r" data-l="${o.layer}" data-i="${o.i}">${icons[o.r[3]] ? `<img src="${icons[o.r[3]]}" alt="">` : ""}
-        <div><b>${esc(o.r[2])}</b><small>${[hText(o.r[4], o.r[5]), {swim: "swimming hole", likely: "likely pool", possible: "possible pool", uncheck: "unmapped"}[o.r[3]] || "", {3: "high confidence", 2: "medium confidence", 1: "low confidence"}[o.r[9]] || "", o.r[6] || ""].filter(Boolean).map(esc).join(" · ")}</small></div>
+        <div><b>${esc(o.r[2])}</b>${o.r[10] == null ? "" : `<small class="warn">${esc((((O.D.lbl || {}).shut || [])[o.r[10]] || {t: "Closed to the public"}).t.split(":")[0])}</small>`}<small>${[hText(o.r[4], o.r[5]), {swim: "swimming hole", likely: "likely pool", possible: "possible pool", uncheck: "unmapped"}[o.r[3]] || "", {3: "high confidence", 2: "medium confidence", 1: "low confidence"}[o.r[9]] || "", o.r[6] || ""].filter(Boolean).map(esc).join(" · ")}</small></div>
         <span class="fl-d">${o.d < 10 ? o.d.toFixed(1) : Math.round(o.d)} mi</span></div>`).join("") || `<div class="dm fl-none">None in view: zoom out or move the map.</div>`;
     }
     $(".fl-tabs", flist).addEventListener("click", e => { const t = e.target.closest("[data-s]"); if (!t) return;
@@ -950,7 +954,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
         let f = M.queryRenderedFeatures({layers: [layer]}).find(q => q.id === i);
         if (!f && M.getSource("vt")) f = M.querySourceFeatures("vt", {sourceLayer: sl}).find(q => q.id === i);
         O.open(ll, M.project(ll), layer, f ? f.properties : {name: o.r[2], kind: layer === "unmapped" && o.r[3] === "possible" ? "Unmapped fall" : o.r[2],
-               ic: o.r[3], hm: o.r[4], hs: o.r[5], cr: o.r[6], akm: o.r[7]}, f ? f.id : i);
+               ic: o.r[3], hm: o.r[4], hs: o.r[5], cr: o.r[6], akm: o.r[7], shut: o.r[10]}, f ? f.id : i);
       });
     });
     const sync = () => { flist.hidden = !fallsOn(); home.classList.toggle("fl-on", !flist.hidden); render(); setSheet(); };

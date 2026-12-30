@@ -178,7 +178,7 @@ function pop(p, a) {
     `<table>${streamSpecs.row(p, {like: false})}` +   // map_specs.js: flow, velocity, slope, order, drainage, lower end
     fsRow(p) +                      // map_score.js: the score, and its breakdown on hover or tap
     `<tr><td>${p.dq ? "Summer flow" : "NHD flow"}</td><td>${esc(p.dq || String(p.fl || "").replace(/^NHD /, ""))}</td></tr>` +
-    `<tr><td>Access</td><td>${esc(p.acc)}${a.acc_asof ? `<div class="dw">${esc(a.acc_asof)}</div>` : ""}</td></tr>` +
+    `<tr><td>Access</td><td>${esc(p.acc)}${a.acc_asof && p.shut == null ? `<div class="dw">${esc(a.acc_asof)}</div>` : ""}</td></tr>` +
     (p.sun ? `<tr><td>Sun</td><td>${esc(p.sun)}</td></tr>` : "") +
     (p.tr ? `<tr><td>Trout</td><td>${esc(p.tr)}</td></tr>` : "") +
     (p.wq ? `<tr><td>Water quality</td><td>${esc(p.wq).split(" · ").join("<br>")}</td></tr>` : "") +

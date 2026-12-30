@@ -60,8 +60,9 @@ assert P.water.tolist() == ["Thornton Brook", "Delaware River", "Honey Run", "Ho
 # two creeks' stations at one spot are two sites, whatever the order they come in; one creek's under two spellings are one
 spot = [("k1", "21VASWCB-1BSTH044.90", "Rt. 658 Bridge"), ("k1", "21VASWCB-1BPNE000.04", "Rt. 658 Bridge"), ("k2", "A-1", "Schuylkill River"), ("k2", "A-2", "Valley Creek (Bottom Site)"),
         ("k2", "A-3", "Bottom Site"), ("k3", "G-1", "Soquee River at State Road 197"), ("k3", "U-1", "SOQUE RIVER AT GA 197, NEAR CLARKSVILLE, GA"), ("k4", "W-1", "Fall Creek   Above Snake Confluence"),
-        ("k4", "W-2", "MRW0143 - Fall Creek   Above Snake Confluence"), ("k5", "N-1", "Lower Middle Prong Little River"), ("k5", "N-2", "Lower West Prong Little River"), ("k2", "A-2", "Valley Creek (Bottom Site)")]
-want = ["k1|2", "k1", "k2", "k2|2", "k2", "k3", "k3", "k4", "k4", "k5", "k5|2", "k2|2"]
+        ("k4", "W-2", "MRW0143 - Fall Creek   Above Snake Confluence"), ("k5", "N-1", "Lower Middle Prong Little River"), ("k5", "N-2", "Lower West Prong Little River"), ("k2", "A-2", "Valley Creek (Bottom Site)"),
+        ("k6", "USGS-04290160", "ALDER BROOK ABOVE VT 289, NEAR ESSEX JUNCTION, VT"), ("k6", "USGS-042901608", "ALDER BROOK TRIB AT MOUTH, NEAR ESSEX JUNCTION, VT")]
+want = ["k1|2", "k1", "k2", "k2|2", "k2", "k3", "k3", "k4", "k4", "k5", "k5|2", "k2|2", "k6", "k6|2"]
 for o_ in (range(len(spot)), range(len(spot))[::-1]):
     assert sp.split(*zip(*[spot[i] for i in o_])) == [want[i] for i in o_], sp.split(*zip(*[spot[i] for i in o_]))
 # a wide river's stations stand far from its line, their names said less fully or cut short
@@ -73,6 +74,12 @@ assert sp.choose("WB_SUSQ_61", [98, 122], [13934.0, 1.3], [wbs, None])[0] == 0
 # ... nor on a side channel that bears the river's name and drains next to nothing; a creek's own upper piece is no side channel
 assert sp.choose("WB_SUSQ_07", [20, 110], [0.3, 17715.0], [wbs, wbs])[0] == 1
 assert sp.choose("Mill Creek at Rt 3", [10, 110], [9.0, 14.0], ["Mill Creek", "Mill Creek"])[0] == 0
+# ... nor where the river's line lies past the reach of a station's search; a small creek's upper piece stays
+# (nor a run whose name NHDPlus gives to the river it joins: Logue Run, 57 F, on 207 sq mi)
+V5 = gpd.GeoDataFrame([line(280, wbs, 13500.0, 9), line(3000 + 280, "Mill Creek", 90.0, 8), line(6000 + 280, "Logue Run", 536.0, 7)], crs=26918)
+D5 = gpd.GeoDataFrame([line(0, wbs, 6.6, 1), line(3000, "Mill Creek", 0.5, 2), line(6000, "Logue Run", 7.6, 3)], crs=26918)
+got = sp.place(gpd.GeoDataFrame([row("WQN0448", 10), row("Mill Creek at Rt 3", 3010), row("Logue Run", 6010)], crs=26918), D5, V5)
+assert got.area.tolist() == [13500.0, 0.5, 7.6] and got.comid.iloc[0] == 9 and got.ok.all() and got.why.iloc[0] == "its river's main line", got
 # a river's station that got the rill beside it, and stations of a lake, speak for nothing
 V3 = gpd.GeoDataFrame([line(400, "Delaware River", 17000.0, 9)], crs=26918)
 D3 = gpd.GeoDataFrame([line(0, None, 5.0, 1), line(3000, None, 4.0, 2)], crs=26918)

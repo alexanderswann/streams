@@ -454,13 +454,20 @@ SOURCES = [
     S("owrd_misc_flows", "flow", "Surface Water Miscellaneous Measurements", "Oregon Water Resources Department",
       "https://gis.wrd.state.or.us/server/rest/services/dynamic/Surface_Water_Misc_Measurements_WGS84/FeatureServer",
       "OWRD's spot discharge measurements on streams and ditches, with date and flow.",
-      "Stored along the creeks to check the maps' summer flows; no class or score changes from it yet.",
+      "The usual late-summer low flow on the cards of the creeks measured; no class or score changes from it.",
       ["st:OR"], NONE_STATED, None, "Oregon Water Resources Department", hosts=()),
+    S("spring_flows", "flow", "Springs with a flow on record", "Virginia DEQ, West Virginia DEP, Pennsylvania DCNR, Wyoming State "
+      "Engineer's Office, California Geological Survey, U.S. Geological Survey", "https://www.waterqualitydata.us/",
+      "Springs with the flow measured at them, listed for them, or allowed by a water right.",
+      "Which creeks count as spring-fed where a card's late-summer low flow is estimated; no class or score changes from it.",
+      ["st:VA", "st:WV", "st:PA", "st:WY", "st:CA", "st:OR", "st:TN", "st:NC", "st:GA"], NONE_STATED, None,
+      "Virginia DEQ, West Virginia DEP, Pennsylvania DCNR, Wyoming State Engineer's Office, California Geological Survey, USGS", hosts=()),
     S("blm_or_discharge", "flow", "BLM Oregon water quality and quantity: stream discharge sample points",
       "Bureau of Land Management, Oregon State Office",
       "https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_OR_Water_Quality_and_Quantity_Stream_Discharge_Sample_Publication_Point_Hub/FeatureServer",
       "Dated discharge measurements at BLM stream sampling sites in Oregon.",
-      "Stored along the creeks to check the maps' summer flows; no class or score changes from it yet.",
+      "The usual late-summer low flow on the cards of the creeks measured and of those around them; no class or score "
+      "changes from it.",
       ["st:OR"], "Provided by the BLM 'as is'; no licence stated.", None, "Bureau of Land Management", hosts=("services1.arcgis.com",)),
     S("odf_eof", "flow", "ODF concurred end-of-fish-use points (2024)", "Oregon Department of Forestry",
       "https://services1.arcgis.com/CD5mKowwN6nIaqd8/arcgis/rest/services/ODF_Concurred_EoFs_2024/FeatureServer",
@@ -623,7 +630,9 @@ SOURCES = [
       "down by them; and the "
       "fish community samples of the states (NC DEQ, GA EPD, NJDEP, Idaho DEQ, TDEC), EPA's National Rivers and "
       "Streams Assessment and the National Park Service: the trout, char, salmon and whitefish each found, for the "
-      "species filter and the popup, and their trout records (trout found, or a sample of every fish with none).",
+      "species filter and the popup, and their trout records (trout found, or a sample of every fish with none); and the "
+      "flows that state, federal and river-basin crews measured: the usual late-summer low flow on the cards of the "
+      "creeks they measured and of those around them.",
       "all", "No licence stated on the portal's pages; it asks for the citation below.",
       "https://www.waterqualitydata.us/portal_userguide/",
       "Water Quality Portal. Washington (DC): National Water Quality Monitoring Council, United States Geological "
@@ -719,13 +728,13 @@ SOURCES = [
       "from USGS itself).", ["st:CA"],
       "No terms on CDEC's pages, which link the Department of Water Resources' Conditions of Use.",
       "https://water.ca.gov/Conditions-of-Use", hosts=("cdec.water.ca.gov",)),
-    S("ceden", "temp", "CEDEN water chemistry results (California Environmental Data Exchange Network)",
+    S("ceden", "temp", "CEDEN water chemistry and habitat results (California Environmental Data Exchange Network)",
       "California State Water Resources Control Board, on the California Open Data Portal",
       "https://data.ca.gov/dataset/surface-water-chemistry-results",
       "Field and laboratory results of California's water quality programs, among them the water temperature read "
-      "at each sampling visit.",
+      "at each sampling visit, and the flow the survey crews measured.",
       "The July–August field water temperatures the water-temperature estimate is fitted to, beside the Water "
-      "Quality Portal's.", ["st:CA"],
+      "Quality Portal's; and the usual late-summer low flow on the cards of the creeks measured.", ["st:CA"],
       "No licence on the dataset's page (California Open Data Portal).", None,
       "California Environmental Data Exchange Network (CEDEN), State Water Resources Control Board",
       hosts=("data.ca.gov",)),
@@ -1404,11 +1413,12 @@ SOURCES = [
       "lakedata",
       "Figures read from each report and credited to it in the popup.",
       hosts=("irma.nps.gov", "par.nsf.gov", "data.usbr.gov", "dwr.virginia.gov", "epd.georgia.gov", "oregonlakesatlas.org")),
-    S("closed_waters", "lakes", "Waters closed to the public", "City of Portland (Oregon), National Park Service",
+    S("closed_waters", "lakes", "Waters closed to the public", "City of Portland (Oregon), National Park Service, Greenville Water (South Carolina)",
       "https://www.portland.gov/code/21/100/020",
-      "Portland's city code and the Water Bureau's map of the Bull Run Watershed; the park service's page of the Asheville Watershed.",
-      "The lakes inside them say \"closed to the public\" and link the source (data/closed_waters.geojson).",
-      ["st:OR,NC"], NONE_STATED, hosts=("www.portland.gov",)),
+      "Portland's city code and the Water Bureau's map of the Bull Run Watershed; the park service's page of the Asheville Watershed; Greenville "
+      "Water's page of its Table Rock and North Saluda watersheds.",
+      "The creeks, lakes and falls inside them say \"closed to the public\" and link the source (data/closed_waters.geojson); no way in is given.",
+      ["st:OR,NC,SC"], NONE_STATED, hosts=("www.portland.gov", "www.greenvillewater.com")),
     S("gbif", "lakes", "GBIF occurrence records", "Global Biodiversity Information Facility (GBIF.org)",
       "https://www.gbif.org/",
       "Species records from museums, agencies, surveys and iNaturalist, gathered into one index.",

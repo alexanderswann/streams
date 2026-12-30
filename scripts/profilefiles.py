@@ -15,7 +15,8 @@ the mouth, km2), L (length, km), t and b (top and bottom, m), s (best fish score
 GOOD_FS or more), tr (km of wild trout water), nf (mapped falls and waterfall-like steps), sp and ss (elevation,
 0 at the lowest to 99 at the highest, and fish score at about 41 points spread along it), ll (lat, lon to 3 places
 every 50 points, 2 km, and the mouth) and in
-([the creek it runs into, as its place in profiles; the km along that one where it joins], or no key).
+([the creek it runs into, as its place in profiles; the km along that one where it joins], or no key) and sh (land
+closed to entry, closedwaters.py: [the km of it in there, the map card's sentence], or no key).
 """
 import glob, json, os, re
 import numpy as np
@@ -83,6 +84,12 @@ def _km_where(p, ok):
     return float(np.sum(np.diff(km)[m[1:]])) if len(km) > 1 else 0.0
 
 
+def closed(p):
+    """[km on land closed to entry, the sentence the most of them carry], or None (p["shut"]: a sentence or None per point)."""
+    by = {t: _km_where(p, [v == t for v in p["shut"]]) for t in dict.fromkeys(p.get("shut") or []) if t}
+    return [round(_km_where(p, [bool(v) for v in p["shut"]]), 2), max(by, key=by.get)] if by else None
+
+
 def entry(p):
     n = len(p["km"])
     si = np.unique(np.linspace(0, n - 1, min(n, 41)).round().astype(int))
@@ -114,6 +121,8 @@ def write(profiles, ranges, labels, out, generated=None):
         e["r"] = ranges.index(p["rk"])
         if ins[k]:
             e["in"] = ins[k]
+        if closed(p):
+            e["sh"] = closed(p)
         index.append(e)
     for f in glob.glob(os.path.join(out, "profiles_*.js")):
         if NAME.match(os.path.basename(f)):
@@ -121,7 +130,8 @@ def write(profiles, ranges, labels, out, generated=None):
     for key in ranges:
         with open(os.path.join(out, f"profiles_{key}.js"), "w") as f:
             f.write(f"(window.PROFILE_PARTS = window.PROFILE_PARTS || {{}})[{json.dumps(key)}] = ")
-            _dump([{kk: v for kk, v in p.items() if kk != "rk"} for p in profiles if p["rk"] == key], f)
+            _dump([{kk: [int(bool(x)) for x in v] if kk == "shut" else v for kk, v in p.items() if kk != "rk" and (kk != "shut" or any(v))}
+                   for p in profiles if p["rk"] == key], f)
             f.write(";\n")
     with open(os.path.join(out, "profiles_index.js"), "w") as f:
         f.write("window.PROFILE_INDEX = ")
