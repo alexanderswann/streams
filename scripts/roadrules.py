@@ -27,6 +27,8 @@ ALONG = 0.5                        # ... and running its way: this share of the 
 SHARE_LOW = 0.25                   # a level that holds on this share of a road is what it takes to get up it
 SEASON_DAY = "07-15"               # the times are for mid-July
 BIG = {"motorway", "trunk", "primary", "secondary", "tertiary"}
+HIGHWAYS = BIG - {"tertiary"}      # through roads, which are the Forest Service's own only where they are called so
+CROSSING_M = 100.0                 # a piece this short beside a record of another name is a bridge over that road, or a crossing
 DRAWN = 1.5                        # a record's line this many times as long as the record says lies on other roads too
 
 # ---- 1. names and numbers ----
@@ -115,7 +117,9 @@ def marks(roads, ref, closing=False):
     is the piece with most of the road. Where the two are called differently (OpenStreetMap has Cold Spring Road, the Forest Service "Doublecamp-Jake
     Best") the record still tells how the road is kept, if it runs along SHARE_ELSE of it and its line is no longer than the record says it is (Camp
     Howard: 1.3 miles by its record, drawn along 3.3 miles of two county roads), but never for a road with another system's number; and a record
-    of roads closed to the public (`closing`) closes no highway and no street of another name."""
+    of roads closed to the public (`closing`) closes no highway and no street of another name. A highway (HIGHWAYS) takes a record only by its own name or
+    number and never for a piece of CROSSING_M or less, and no other road's piece that short takes one of another name: the bridge that takes it over a forest road lies all along that road's record (Bobblets
+    Gap Road's season cut the Blue Ridge Parkway in two, and Forest Road 112 Interstate 64, 2026-12-30)."""
     n = len(roads)
     best, got = np.full(n, -1), np.zeros(n)
     if not n or not len(ref):
@@ -152,11 +156,12 @@ def marks(roads, ref, closing=False):
     ri, rn = ref["id"].to_numpy(object), (ref["name"] if "name" in ref else pd.Series(None, index=ref.index)).to_numpy(object)
     s["same"] = [same_road(nm[w], rf[w], ri[j], rn[j]) for w, j in zip(s.w, s.j)]
     own_no, big = np.array([other_number(rf[w]) for w in s.w], bool), np.array([closing and (str(hw[w]).split("_")[0] in BIG or hw[w] == "residential") for w in s.w], bool)
+    through, short = np.array([str(hw[w]).removesuffix("_link") in HIGHWAYS for w in s.w], bool), L[s.w.values] <= CROSSING_M
     long_ = np.zeros(len(s), bool)
     if "seg_length" in ref:
         drawn, said = shapely.length(recs[s.j.values]) / 1609.344, pd.to_numeric(ref.seg_length, errors="coerce").to_numpy(float)[s.j.values]
         long_ = (said > 0) & (drawn > DRAWN * said) & (drawn - said > 0.3)
-    s = s[(s.same.eq(1) & ((s.share >= 0.5) | (s["all"] >= SHARE))) | (s.same.eq(0) & (s["all"] >= SHARE)) | (s.same.eq(-1) & ~own_no & ~big & ~long_ & (s.share >= SHARE_ELSE))]
+    s = s[(s.same.eq(1) & ~(through & short) & ((s.share >= 0.5) | (s["all"] >= SHARE))) | (s.same.eq(0) & ~through & (s["all"] >= SHARE)) | (s.same.eq(-1) & ~own_no & ~big & ~long_ & ~through & ~short & (s.share >= SHARE_ELSE))]
     s = s.sort_values(["w", "same", "share", "c"]).drop_duplicates("w", keep="last")
     best[near[s.w.values]], got[near[s.w.values]] = s.j.values, s.share.values
     return best, got

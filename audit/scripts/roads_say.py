@@ -5,6 +5,8 @@
   start      a way in starts on such a road, no other within 400 ft (output/<map>/<range>/trailheads.gpkg, where a drive reaches it)
   level 2    a road the Forest Service keeps for high-clearance vehicles reads "car OK when dry" or "paved" though no surface, smoothness or record of
              the Forest Service's says so
+  highway    a motorway, trunk, primary or secondary road that no tag closes is closed in our layer by a Forest Service record: a bridge over a forest road took
+             that road's record, and every drive goes round (Interstate 64, the Blue Ridge Parkway, 2026-12-30); its own number may close it
   season     a road's open dates or its OpenStreetMap condition would reach a card raw ("cars 05/01-11/30", "no @ (Nov-May)")
 
 A map whose road layer was made before road_facts.gpkg (02e_access.py, 2026-12-30) is told and not judged: its cards can't agree yet. Anything found on
@@ -21,6 +23,7 @@ import roadrules as R
 LEAST_M = 150.0        # a drive along a closed road for less is a crossing, or a line drawn a little off
 BESIDE_M = 6.0         # the drive's own line is the road's own line, or a copy of it
 START_M = 125.0        # a start stands at the middle of the road cells of a 250 m square that routes leave from, so an open road this near may be the one
+FS_WHY = {"closed to the public by the Forest Service", "not open to cars in mid-July"}      # 02e's words for a road that a record of theirs closes
 ROADS = R.BIG | {f"{x}_link" for x in R.BIG} | {"unclassified", "residential", "living_street", "road", "service", "track"}
 
 
@@ -58,6 +61,15 @@ def level2(ar):
     return ar[lv.eq(2) & good & ~said]
 
 
+def cut_highways(facts, refs):
+    """The through roads that only a Forest Service record closes, and not one of their own name or number (refs: OpenStreetMap's, by osm_id). A name the
+    layer itself made up from the record ("USFS road 112", on a bridge of Interstate 64) says nothing."""
+    big = facts.highway.fillna("").str.removesuffix("_link").isin(R.HIGHWAYS) & facts.car.eq("no") & facts.why.isin(FS_WHY)
+    q = facts[big]
+    own = lambda n, i: n if isinstance(n, str) and n != f"USFS road {i}" else None
+    return q[[R.same_road(own(n, i), refs.get(o), i, None) != 1 for n, i, o in zip(q["name"], q.fs_id, q.osm_id)]] if len(q) else q
+
+
 def one(area):
     t = next((f"{d}/{area}" for d in (os.environ.get("TABLES_DIR"), f"{BROOT}/output") if d and os.path.exists(f"{d}/{area}")), None)
     raw = f"{BROOT}/data/raw/{area}/_shared"
@@ -74,6 +86,8 @@ def one(area):
     for c, f in (("open_dates", R.words_open), ("access_conditional", R.words_shut)):
         if c in ar:
             out += [(area, "season", v, None, f(v)) for v in ar[c].dropna().unique() if (w := f(v)) and any(x in w for x in ("/", "@", "("))]
+    cut = cut_highways(facts, dict(zip(ar.osm_id, ar.ref)) if {"osm_id", "ref"} <= set(ar) else {})
+    out += [(area, "highway", n, round(g.length.sum() / 1609.344, 2), f"closed by Forest Service road {g.fs_id.iat[0]}'s record") for n, g in cut.groupby(cut["name"].fillna("(no name)"))]
     shut = shut_roads(ar, facts)
     open_ = pd.concat([ar[~ar.cls.isin(["bike", "closed"])].geometry, facts[facts.car.eq("yes")].geometry, *(
         x[~x.access.isin(R.SHUT_TAGS) & ~x.motor_vehicle.isin(R.SHUT_TAGS) & x.highway.isin(ROADS - {"track"})].geometry

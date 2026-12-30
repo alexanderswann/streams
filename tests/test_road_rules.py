@@ -44,6 +44,13 @@ assert got()[:3] == [None, None, "60019"] and got()[5] == "60019", got()
 fs2 = fs.drop(columns="seg_length")                    # a copy kept from before the lengths: the highway still isn't closed
 assert R.marks(roads, fs2, closing=True)[0][0] == -1
 assert R.marks(roads, fs.iloc[:0])[0].tolist() == [-1] * len(roads) and len(R.marks(roads.iloc[:0], fs)[0]) == 0
+# a highway's bridge lies all along the record of the forest road under it: none of its closing, its season or its level, named or not; its own number does count
+over = gpd.GeoDataFrame([
+    road("Blue Ridge Parkway", "secondary", line((0, 0), (35, 0))), road(None, "motorway", line((0, 0), (60, 0))), road(None, "primary_link", line((0, 0), (300, 0))),
+    road("Red Hill Road", "unclassified", line((0, 0), (35, 0))), road("Red Hill Road", "unclassified", line((0, 0), (300, 0))), road(None, "track", line((0, 0), (35, 0))),
+    road("Forest Road 4008", "secondary", line((0, 0), (300, 0))), road("Bobblets Gap Highway", "primary", line((0, 0), (60, 0)))], crs=CRS)
+gap = gpd.GeoDataFrame([dict(id="4008", name="BOBBLETS GAP", seg_length=1.9, geometry=line((-1000, 3), (2000, 3)))], crs=CRS)
+assert R.marks(over, gap)[0].tolist() == [-1, -1, -1, -1, 0, 0, 0, -1] and R.marks(over, gap, closing=True)[0].tolist() == [-1, -1, -1, -1, 0, 0, 0, -1]
 # a level that changes along the road: each value's share
 two = gpd.GeoDataFrame([dict(id="77", name="LOST", lv="3 - CARS", geometry=line((0, 9015), (1000, 9015))), dict(id="77", name="LOST", lv="2 - HIGH", geometry=line((1000, 9015), (3000, 9015)))], crs=CRS)
 al = R.along(roads, R.marks(roads, two)[0], two, "lv")
