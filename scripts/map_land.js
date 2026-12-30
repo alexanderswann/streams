@@ -163,7 +163,7 @@
         S(p.w) ? `${esc(S(p.w))}<div class="dm">No source gives its name</div>` : "") +
       row(own ? "Managed by" : "Manager", esc(S(p.m))) + row("Public use", esc(S(p.u))) +
       (easement ? row("Easement", p.h !== undefined && p.h !== null ? (S(p.z) ? cap(esc(S(p.z))) + ", held by " : "Held by ") + esc(S(p.h)) : cap(esc(right(p)))) : "") +
-      (par ? row("Land owner", `${esc(par.name)}<div class="dm">${esc(par.from)}. The owner keeps the land: go by the signs</div>`) : "") +
+      (par ? row("Parcel owner", `${esc(par.name)}<div class="dm">${par.from}. The owner keeps the land: go by the signs</div>`) : "") +
       row("Kind", esc(S(p.d))) + (p.c === 3 && !p.a && !arr(p.g).length ? "" : row("Access", accessText(p))) + row("Rules", rules(p)) +
       row("Contact", contact) +
       (p.c === 3 && !p.x ? record(p.y, lat, lon, own ? "Record" : "Owner", own ? "" : "Look it up in") : "") +
@@ -184,7 +184,7 @@
     const nm = q.nm != null ? q.nm : P.s[q.n] || "", s = P.src[q.src] || [], [ds, pub, lic, asof, terms] = s;
     // on an easement that the public may use, its own card, whose access and rules count there, and the owner on it
     const on = MAP && MAP.getLayer && MAP.getLayer("land") && D ? MAP.queryRenderedFeatures(MAP.project([lon, lat]), {layers: ["land"]}).map(f => f.properties).find(p => p.e) : null;
-    if (on && nm) return popup(on, lat, lon, {name: nm, from: `${ds} (${pub})${recordDay(asof)}`});
+    if (on && nm) return popup(on, lat, lon, {name: nm, from: `${esc(ds)} (${esc(pub)})${esc(recordDay(asof))}; ${terms ? `<a href="${esc(terms)}" target="_blank" rel="noopener">${esc(lic)} ↗</a>` : esc(lic)}`});
     const site = siteNote(lat, lon), k = PBS[q.pb], water = !q.pb && WATERCO.test(nm);
     const ask = q.pb === 2 ? "Closed unless the base says otherwise: ask the base" : q.pb === 3 ? "The tribe's rules apply, and you may need its permit: ask the tribe" :
       q.pb ? "Public access not recorded: check with the owner" : water ? "A water company's land, often closed to guard the supply: ask the company" : "Ask the owner";
