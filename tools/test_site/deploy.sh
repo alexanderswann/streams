@@ -55,6 +55,11 @@
 # Seeding a root without baselines/ (the laptop, once): central_vt built there (tools/worker/build_map.sh), its project
 # folder copied to ~/fishing-test-site/root (scripts/, data/, output/, .venv), then in it: touch .test_site_root and
 # printf 'seed\n<what it is, e.g. main 5daeb55>\n' > .test_site_built (its scripts/ must be the code that built it).
+# How each page is made is written down in page_settings.txt and read here (2026-12-29): PAGES_ONLY (the map's data stays as it is
+# in the root: its pages are written again, 06_map never runs) and WATER_SUMMERS (passed to every step run on that map). A
+# page made with another WATER_SUMMERS than that file says, or than the page online, stops before the push (settings.py
+# check; SETTINGS_OK=1 pushes it all the same). A map built elsewhere: build it with that setting, copy its output into
+# TEST_SITE_HOME/root/output/<map>, then deploy as always.
 # No full gate: the test site is for trying UI and other changes on the phone before they go live.
 set -u
 S=${0:a:h}
@@ -67,6 +72,7 @@ URL=https://alexanderswann.github.io/${REPO#*/}/
 LIVE=https://alexanderswann.github.io/streams/
 MAPS=(${=TEST_MAPS:-$(grep -v '^#' $S/maps.txt)})
 ROOT=$H/root; SITE=$H/site; DOCS=$SITE/docs
+PAGES_ONLY=${PAGES_ONLY-$($PY $S/settings.py pages_only)} || { print "STOP: page_settings.txt can't be read"; exit 1; }
 pt() { TZ=America/Los_Angeles date "+${1:-%Y-%m-%d %H:%M} PT"; }
 say() { print -r -- "$*"; }
 die() { say "STOP: $*"; exit 1; }
@@ -150,12 +156,15 @@ rebuild_maps() { # 2. per map
     plan=("${(@f)$(cd $ROOT/scripts && ../.venv/bin/python $S/plan.py $ROOT $m $ROOT/.base_scripts "" ${MAINSCR:-})}") || die "plan.py failed on $m"
     say "2. $m: $plan[1]$([[ -n ${FROM:-} ]] && echo " (FROM=$FROM given)")"
     for l in ${plan[2,-1]}; do [[ $l == note* ]] && say "   NOTE ${l#note } (the test map keeps that step's old output)"; done
-    run=(); done_=()
+    run=(); done_=(); ws=$($PY $S/settings.py get $m WATER_SUMMERS); ws=${ws:-off}
     for act in ${=plan[1]#do}; do
       [[ $act == none ]] && continue
+      # (page_settings.txt: the map's data stays as it is, built elsewhere or kept: the pages alone)
+      [[ " $PAGES_ONLY " == *" $m "* && $act == run:06_map ]] && { say "   06_map not run on $m (PAGES_ONLY)"; continue; }
+      [[ " $PAGES_ONLY " == *" $m "* && $act == run:06p_pages ]] && act=pages:06p_pages
       case $act in
         pages:06p_pages)  # the page code alone: the two pages written again from the map as built (seconds, no slot)
-          if (cd $ROOT/scripts && AREA=$m NET_FAIL=1 ../.venv/bin/python 06p_pages.py > $H/logs/pages_$m.log 2>&1); then
+          if (cd $ROOT/scripts && AREA=$m NET_FAIL=1 WATER_SUMMERS=$ws ../.venv/bin/python 06p_pages.py > $H/logs/pages_$m.log 2>&1); then
             done_+=("pages written by 06p_pages ($(tail -1 $H/logs/pages_$m.log))")
           else tail -5 $H/logs/pages_$m.log; die "06p_pages failed on $m ($H/logs/pages_$m.log)"; fi ;;
         page:map3d.html)
@@ -182,7 +191,7 @@ rebuild_maps() { # 2. per map
         print -r -- "#!/bin/zsh"
         print -r -- "# test site: $m ($what), written by tools/test_site/deploy.sh $(pt)"
         print -r -- "cd $ROOT/scripts || exit 1"
-        print -r -- "export AREA=$m NET_FAIL=1 CHECKS=0"
+        print -r -- "export AREA=$m NET_FAIL=1 CHECKS=0 WATER_SUMMERS=$ws"
         if [[ -n ${FROM:-} ]]; then
           print -r -- "./run_area.sh $m $FROM || exit 1"
         else
@@ -225,7 +234,7 @@ assemble() {     # 4. the site in $DOCS, with test-site.json (what it holds)
   $PY - $DOCS/test-site.json <<EOF || die "state"
 import json, sys
 json.dump({"id": "$deploy_id", "deployed": "$(pt)", "main": "$main", "baseline": "$B", "built_on": "$(uname -n)",
-           "maps": "${MAPS}".split(), "patches": [{"name": n, "md5": m} for n, m in zip("${pnames}".split(), "${pmd5}".split())],
+           "settings": json.loads("""$($PY $S/settings.py made $DOCS $MAPS)"""), "maps": "${MAPS}".split(), "patches": [{"name": n, "md5": m} for n, m in zip("${pnames}".split(), "${pmd5}".split())],
            "rebuilt": {$(for m in $MAPS; do printf '"%s": "%s", ' $m "${rebuilt[$m]//\"/}"; done)}}, open(sys.argv[1], "w"), indent=1)
 EOF
   $PY $S/inject.py $DOCS $LIVE $DOCS/test-site.json || die "inject.py failed"
@@ -247,6 +256,9 @@ publish() {      # 5.-6. check the site in $DOCS and push it (the Mac)
   git -C $SITE fetch -q origin 2>/dev/null
   local st=$DOCS/test-site.json
   deploy_id=$($PY -c "import json,sys; print(json.load(open(sys.argv[1]))['id'])" $st) || die "no test-site.json in $DOCS"
+  # made as page_settings.txt says, and as the page online (settings.py)
+  $PY $S/settings.py check $DOCS "$(curl -s --max-time 30 "${URL}test-site.json?nocache=$RANDOM")" $MAPS | sed 's/^/   /'
+  (( ${pipestatus[1]} == 0 )) || [[ -n ${SETTINGS_OK:-} ]] || die "a page made with another setting (above); nothing pushed (page_settings.txt says how to change one)"
   pages=(index.html); for m in $MAPS; do pages+=($m/stream_map.html $m/stream_map_3d.html $m/profiles.html); done
   mkdir -p $H/serve; ln -sfn $DOCS $H/serve/${REPO#*/}
   port=$(( 18000 + RANDOM % 2000 ))
@@ -373,6 +385,7 @@ elif [[ -z ${LOCAL:-} ]]; then
   else
     for m in $MAPS; do
       d=$(cd $PR/scripts && $PY $S/plan.py $PR $m $PR/scripts $NEXT/scripts ${MAINSCR:-} | head -1) || die "plan.py failed on $m"
+      [[ " $PAGES_ONLY " == *" $m "* ]] && d=${${d//run:06_map/}//run:06p_pages/}
       [[ $d == *run:* ]] && { where=laptop; why="$m: $d"; }
     done
   fi

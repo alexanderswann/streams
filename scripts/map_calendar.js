@@ -591,6 +591,11 @@
       sw = spawn(p, cal).map(x => [...x, spKnown(p, x[0])]);
     const ox = oxyNotes(p).map(i => { const s = T.oxylow[i];
       return {s, mi: 111.2 * Math.hypot(p.y - s[1], (p.x - s[0]) * Math.cos(rad(p.y))) / 1.609344}; });
+    // on land closed to entry (closedwaters.py) nothing of when to go or what to fish with: only what lives there and the water,
+    // as rows of their own (map_shell.js puts them under Trout and Water)
+    if (p.shut != null)
+      return (sw.length ? `<tr><td>Spawning</td><td>${esc(spawnLine(sw))}</td></tr>` : "") +
+        (ox.length ? `<tr><td>Oxygen</td><td>${esc(oxLine(ox))}</td></tr>` : "");
     kept[key] = {cal, nowH, g: p.g, sw, ox, p};
     const cells = cal.map(c => { const [lab, q] = cls(c);
       return `<i class="${q}${c.h === nowH ? " now sel" : ""}" title="${hName(c.h)}: ${lab} ${c.score}"></i>`; }).join("");

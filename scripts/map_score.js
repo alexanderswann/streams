@@ -90,8 +90,10 @@
        `${r.sp == null ? "?" : r.sp + "%"}`, r.shade < 1 ? "full from 45%" : ""],
       ["Slope", face(r.nn), r.north < 1 ? "full facing north" : ""],
       ["Gradient", `${(+r.gr).toFixed(1)}%`, r.G < 1 ? (r.brook ? "best 1–12% on brook trout water" : "best 1–8%") : ""],
-      ["Remoteness", `typical approach ${mins}\u00a0min` + (ride > 0 ? `, ${ride} of them ridden, counted twice` : ""),
-       r.R < 1 ? "full from 2\u00a0h" : ""]];
+      // (land closed to entry, closedwaters.py: the points stay, as the score does; no time in is given)
+      p.shut != null ? ["Remoteness", "no time given: closed to the public", ""]
+        : ["Remoteness", `typical approach ${mins}\u00a0min` + (ride > 0 ? `, ${ride} of them ridden, counted twice` : ""),
+           r.R < 1 ? "full from 2\u00a0h" : ""]];
     const row = (a, b, c, cls) => `<tr${cls ? ` class="${cls}"` : ""}><td>${a}</td><td>${b}</td><td>${c}</td></tr>`;
     let h = rows.map(([a, b, x], i) => row(a, esc(b) + (x ? `<span class="fsx"> (${esc(x)})</span>` : ""),
                                            `${pts[i]}<span class="fsm"> of ${full[i]}</span>`)).join("") +

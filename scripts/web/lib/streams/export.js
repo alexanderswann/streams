@@ -232,7 +232,7 @@
     if (size) lines.push(`Best reach: ${size}.`);
     const flow = val(p.dq) || val(p.fl);
     if (flow) lines.push(`Flow: ${cut(flow, 180)}`);
-    if (val(p.acc)) lines.push(`Way in: ${cut(text(p.acc), 240)}`);
+    if (val(p.acc)) lines.push(p.shut != null ? cut(text(p.acc), 240) : `Way in: ${cut(text(p.acc), 240)}`);     // (land closed to entry says so itself)
     if (g.tr.size) lines.push(`Trout: ${cut([...g.tr].join("; "), 200)}`);
     for (const [k, w] of [["ht", "Heat"], ["burn", "Burn"], ["wq", "Water quality"], ["flags", "Notes"]]) if (val(p[k])) lines.push(`${w}: ${cut(text(p[k]), 160)}`);
     lines.push(`Stream maps (${SITE}), ${today()}. The fish score ranks creeks within this map only.`);
