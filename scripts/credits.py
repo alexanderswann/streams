@@ -108,6 +108,12 @@ def _documents():
     return "; ".join(f"{a} ({', '.join(sorted(b))})" for a, b in t.groupby("title").surveyor) + "."
 
 
+def _land_rules():
+    """Whose pages data/access_rules.csv quotes on permits, passes and rules of a piece of land, for the credits: each name once."""
+    t = pd.read_csv(f"{ROOT}/data/access_rules.csv", usecols=["source", "land"], dtype=str).dropna(subset=["land"])
+    return "; ".join(sorted({x.split(",")[0].strip() for x in t.source}))
+
+
 def _hatch_charts():
     """The hatch charts of data/hatch_chart_list.csv, for the credits: whose, and of which rivers."""
     by = {}
@@ -2112,6 +2118,12 @@ SOURCES = [
       "Whom to ask about a piece of public, tribal or conservation land, in the land-ownership layer's popups.",
       "all", "Each organization's own public contact details, linked to its own pages; nothing is copied from them "
       "but a name, a web address and a phone number.", None, None, hosts=()),
+    S("land_rules", "land", "Permits, passes and rules of public land", _land_rules(),
+      "", "What each agency, park, tribe and land trust asks of visitors on its land, from its own web pages, read there by hand "
+      "(data/access_rules.csv, with the page and the day each was read).",
+      "The permit or pass on the cards of the land, its creeks and its places: a sentence in our words, with the page's link and the day it was read. "
+      "Prices, seasons and catch limits are left to the page.",
+      "all", "Each publisher's own public web page, linked; nothing is copied from them but the fact.", None, None, hosts=()),
     S("parcel_viewers", "land", "County and state parcel viewers (links only)", "Each county's assessor or GIS office, "
       "or its state", "", "The official online maps where a parcel's owner can be looked up "
       "(scripts/county_viewers.csv).",
@@ -2333,7 +2345,8 @@ def _parcel_layers():
               "Parcel outlines with their owners' names, as the publisher gives them" +
               (f", as of {r['as_of']}" if r["as_of"] else "") + ".",
               "The owners' names of the private parcels beside the map's streams and lakes, in the land-ownership "
-              "layer, where each popup names this source and its date. Never a mailing address, phone or e-mail.",
+              "layer, where each popup names this source and its date. On private land farther from the water, a tap asks the "
+              "publisher's service for the owner's name at that one spot, and nothing of it is kept. Never a mailing address, phone or e-mail.",
               tuple("out:" + k for k in sorted(used.get(r["key"], ()))), (r["licence"][:1].upper() + r["licence"][1:]).replace("[DATE]", "the day each map was built") + ".",
               r["terms"] or None, f"{r['publisher']}, {r['name']}",
               hosts=tuple(h for h in (where(r["url"]), where(r["table"])) if h))

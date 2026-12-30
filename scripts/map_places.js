@@ -38,6 +38,19 @@
     .sort((a, b) => b.now - a.now).map(x => line(x.r, !x.now).replace('class="shut', 'class="way shut')).join("");
   // ... and the roads on it that are closed to cars, private ones and gates: the access line's own words after its steps
   const wayRoads = t => String(t || "").split(" · ").filter(x => /^(?:Closed|Gate|[\d.,]+ (?:mi|ft) of the way)/.test(x)).map(x => `<div class="way-note">${esc(x)}</div>`).join("");
+  // the permit, pass or fee the land on the creek's banks asks for (its "pm", creekfacts.py: places in lbl.permits, [words, whose, page, day read]):
+  // each in the agency's own terms; a creek without one says nothing (that isn't "none needed")
+  function permits(p, D) {
+    const said = String(p.pm ?? "").split(",").filter(Boolean).map(i => (lbl(D).permits || [])[+i]).filter(Boolean);
+    return said.length ? `<div class="sh-permit"><b>Permit or pass</b>` + said.map(([t, s, u, d]) => `<div>${brief(t, p.n)} ` +
+      `<a href="${esc(u)}" target="_blank" rel="noopener" title="${esc(s)}">${esc(String(s).split(",")[0])}${d ? `, read ${esc(day(d))}` : ""} ↗</a></div>`).join("") + `</div>` : "";
+  }
+  // the first sentence, and what follows it (who needs none, and where) a tap away: a card has little room. Open where it names this very creek
+  function brief(t, name) {
+    const m = t.length > 140 ? /^(.{30,}?\.) (?=[A-Z])/.exec(t) : null, end = x => esc(x) + (/[.!?]$/.test(x) ? "" : ".");
+    return m ? `${esc(m[1])} <details${name && t.slice(m[0].length).includes(name) ? " open" : ""}><summary>Exceptions</summary>${end(t.slice(m[0].length))}</details>` : end(t);
+  }
+  const day = d => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d); return m ? `${"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[+m[2] - 1]} ${+m[3]}, ${m[1]}` : d; };
   // nobody may go in today: no directions there
   const noWay = (p, D) => orders(p, D).some(x => x.now && x.r.k === "in");
   // the closed place a way in starts at, within 200 ft (an access site) or 300 ft: {name, r, hard: its lot or trailhead itself is closed}
@@ -171,5 +184,5 @@
       more: (bike ? "Closed to cars" : word.split(":")[0]) + (mine ? " · ask its owner before you use it" : "")};
   }
 
-  window.placeSay = {road, closuresLeft, state, line, orders, orderLines, wayLines, wayRoads, closureOpacity, closureCard, areaCard, noWay, closedAt, startLine, card, tip, landNote, officialNear, closureNow, closureWhen, closureFilter, facts, kindOf};
+  window.placeSay = {permits, road, closuresLeft, state, line, orders, orderLines, wayLines, wayRoads, closureOpacity, closureCard, areaCard, noWay, closedAt, startLine, card, tip, landNote, officialNear, closureNow, closureWhen, closureFilter, facts, kindOf};
 })();

@@ -573,28 +573,37 @@ def on_land(folder, rows, crs):
     rows, land = [x for x in rows if x.get("land") and x.get("kind") != "land"], _read(f"{folder}/land_data.js") if rows else None
     if not land:
         return []
-    s = land["s"]
-    named = [(f"{s[p['n']]} @ {s[p['o']] if isinstance(p.get('o'), int) else ''}".lower(), p) for p in land["f"] if isinstance(p.get("n"), int) and p["n"] < len(s)]
+    named = [(accesswords.holding(land, p), p) for p in land["f"] if not p.get("x")]
     out = []
     for x in rows:
-        g = [_poly(p["r"]) for n, p in named if re.search(x["land"], n)]
+        g = [_poly(p["r"]) for n, p in named if any(n) and accesswords.of_land(*n, [x])]
         if g:
             out.append((x, shapely.make_valid(gpd.GeoSeries([shapely.union_all(g)], crs=4326).to_crs(crs).iloc[0])))
     return out
 
 
-def land_permits(pk, lands, crs):
-    """The permit that land asks of everyone (kind permit), on the cards of the places in it; returns how many."""
-    n, pts = 0, pk.geometry.to_crs(crs).values
+def land_permits(pk, lands, crs, states=None):
+    """The permits that land asks of everyone (kind permit), on the cards of the places in it, where the agency's own record of the place names none;
+    returns how many. states(points in crs): the state of each, asked for a row that holds in one state (troutkinds.state_at)."""
+    pts, got = pk.geometry.to_crs(crs).values, {}
     for x, g in lands:
-        if x["kind"] != "permit":
-            continue
-        for i in np.flatnonzero(shapely.intersects(g, pts)):
-            w = pk.w.iloc[i]
-            if w.get("k") not in NO_WAY and not w.get("permit"):
-                pk.at[pk.index[i], "w"] = {**w, **x["w"]}
-                n += 1
+        i = np.flatnonzero(shapely.intersects(g, pts)) if x["kind"] == "permit" else ()
+        if len(i) and x.get("state"):
+            i = i[np.asarray((states or _states)(gpd.GeoSeries(pts[i], crs=crs))) == x["state"]]
+        for k in i:
+            got.setdefault(k, []).append(x["w"]["permit"])
+    n = 0
+    for k, w_ in got.items():
+        w = pk.w.iloc[k]
+        if w.get("k") not in NO_WAY and not w.get("permit"):
+            pk.at[pk.index[k], "w"] = {**w, "permit": " ".join(t if t.endswith(".") or len(w_) == 1 else t + "." for t in w_)}
+            n += 1
     return n
+
+
+def _states(pts):
+    import troutkinds
+    return troutkinds.state_at(pts)
 
 
 def on_creeks(names, geoms, rows, crs):

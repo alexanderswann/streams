@@ -401,8 +401,11 @@ def table(path=None):
     """data/access_rules.csv: the rows still in force (a day in `until` ends one by itself). A row is tied to the map in one of three ways: a place
     (lat, lon and near_m: the points of that name there, and the one at the very spot), a creek (`creek`: the reaches of that name there), or a
     piece of land (`land`: a pattern its holding's name on the land layer fits, "name @ owner"): all creeks, lakes and places in it. kind: in, ask,
-    care (placerules.py), or permit: a line on the cards of the land's places only, nothing an angler with a license needs to be told; or land:
-    a line on the land's own card alone. Every row with a `land` is said on that card too (11c_land.py, "Rules")."""
+    care (placerules.py), or permit: the permit, pass or fee the land asks for, a quiet line on the cards of its creeks (creekfacts.py "pm") and
+    places; or land: a line on the land's own card alone. Every row with a `land` is said on that card too (11c_land.py, "Rules").
+    state: the row holds in that state only (a national forest in two), asked at the creek or place; its words name the state, for the land's card.
+    not_creek: a pattern of the creeks' names the row itself leaves out. Only an agency's own words go in, with their page and the day they were read;
+    no prices (they change), no seasons or limits of fishing (the user, 2026-12-30), and a place no row fits is said nothing of."""
     out, p = [], path or f"{DATA}/access_rules.csv"
     if os.path.exists(p):
         with open(p, newline="", encoding="utf-8") as f:
@@ -412,8 +415,39 @@ def table(path=None):
                 at = lambda k: float(r[k]) if r[k] else None
                 w = dict(permit=r["words"]) if r["kind"] == "permit" else dict(k=r["kind"], t=r["words"], s=r["source"], u=r["url"], d=r["read"], z=r["until"])
                 out.append(dict(src=r["source"], name=r["name"], lat=at("lat"), lon=at("lon"), read=r["read"], ask_days=r["ask_days"], url=r["url"], words=r["words"], kind=r["kind"], near=at("near_m") or 200.0,
-                                creek=r.get("creek") or None, land=r.get("land") or None, w=words(**w)))
+                                creek=r.get("creek") or None, land=r.get("land") or None, state=r.get("state") or None, not_creek=r.get("not_creek") or None, w=words(**w)))
     return out
+
+
+def of_land(name, owner, rows):
+    """The rows of table() tied to a piece of land of this name and owner (either may be missing)."""
+    said = f"{name or ''} @ {owner or ''}".lower()
+    return [r for r in rows if r.get("land") and re.search(r["land"], said)]
+
+
+def holding(L, p):
+    """A land_data.js piece's name and owner."""
+    s = L["s"]
+    at = lambda k: s[p[k]] if isinstance(p.get(k), int) and p[k] < len(s) else ""
+    return at("n"), at("o")
+
+
+def rules_again(L, rows=None):
+    """The rules on the land cards of a finished map (land_data.js, 11c_land.py) as data/access_rules.csv has them today: "ru" on each piece and
+    their table, in place. What isn't from that file (an order that closes the piece) stays. Returns how many pieces have a rule of the file."""
+    rows = [r for r in (table() if rows is None else rows) if r.get("land")]
+    ours, old, new, n = {r["url"] for r in rows}, L.get("ru") or [], {}, 0
+    for p in L["f"]:
+        mine = [] if p.get("x") else [(r["words"], r["src"], r["url"], r["read"]) for r in of_land(*holding(L, p), rows)]
+        kept = [tuple(old[i]) for i in p.get("ru") or [] if old[i][2] not in ours]
+        n += bool(mine)
+        ru = [new.setdefault(r, len(new)) for r in dict.fromkeys(mine + kept)]
+        if ru:
+            p["ru"] = ru
+        else:
+            p.pop("ru", None)
+    L["ru"] = [list(r) for r in new]
+    return n
 
 
 def _asked(key, what, today):

@@ -88,7 +88,7 @@ import config
 keys = set(config.AREAS) | set(config.NEW_AREAS) | set(config.ARCHIVED_AREAS)
 # "la" here is a reach's key for the land beside it, in the pages' data since 2026-12-28 (map_shell.js p.la): not the map of that name.
 # These four lines only, word for word
-NOT_A_MAP = {("creekfacts.py", "la"): ['for k, v in (("dm", drive(p.get("acc"))), ("pf", memo[t]), ("la", l), ("wi", w)):', 'l.append((q.get("la") or "") + ("w" if q.get("wi") else ""))',
+NOT_A_MAP = {("creekfacts.py", "la"): ['for k, v in (("dm", drive(p.get("acc"))), ("pf", memo[t]), ("la", l), ("wi", w), ("pm", m)):', 'l.append((q.get("la") or "") + ("w" if q.get("wi") else ""))',
                                       "land {say('la'):.0%}, a walk in"],
              ("tiles.py", "la"): ['return "c" if p.get("shut") is not None else (p.get("la") or "")[:1] or None']}
 for p in sorted(glob.glob(f"{SCRIPTS}/*.py")):
