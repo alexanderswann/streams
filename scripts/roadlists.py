@@ -4,7 +4,7 @@ state's is a row, with a reader that says what its columns mean, not a script. T
 Every reader returns, of one record, a dict of what it says and nothing it doesn't:
   car    "no": closed to cars (blocked, given up by its town, an agency's own service road, open in other months only). "yes": a public road. None: it doesn't say
   whose  "public": a public road that its keeper keeps up for any car. "private": on private land, or a private road: no way in starts there
-         (drivenet.doubtful), and nobody is told he may drive it
+         (drivenet.doubtful), and nobody is told he may drive it. (join's table also has "open land": private on the list, on open public land; on_open_land)
   cls    what it takes at the least, where the record says more than OpenStreetMap's mappers: "high_clearance", "4wd"
   dates  when it is open to cars, as the Forest Service's vehicle map writes it ("cars 09/20-01/31")
   why    the card's words, in the agency's sense ("closed to cars by the Pennsylvania Game Commission")
@@ -12,7 +12,7 @@ Every reader returns, of one record, a dict of what it says and nothing it doesn
 A list says nothing of a road it doesn't have: no record is never "closed" and never "open".
 """
 import datetime as dt, re
-import geopandas as gpd, numpy as np, pandas as pd
+import geopandas as gpd, numpy as np, pandas as pd, shapely
 
 UA = {"User-Agent": "stream-map-research/0.1 (automated reader; academic)"}
 
@@ -155,3 +155,22 @@ def join(rd, lists, marks):
                 share[ok] = s[ok]
     out.index = rd.index
     return out
+
+
+OPEN_AT, OPEN_OF = np.linspace(0.1, 0.9, 5), 4      # a road is on open land where at least 4 of 5 points along it are: a corner or a crossing is not enough
+def on_open_land(said, lines, land):
+    """What the lists say (join's table), less "private" where the road runs over a government's land that is open to all (land: drivenet.public_land(open_only=True),
+    None when no copy is kept): a list that has every road no town keeps as private has a national forest's too (Texas Falls Road, the timber companies'
+    roads over the Bureau of Land Management's land; 2026-12-30). A closing stands, and the card says both."""
+    i = np.flatnonzero(said.whose.eq("private"))
+    if land is None or not len(land) or not len(i):
+        return said
+    pts = shapely.line_interpolate_point(np.asarray(lines, dtype=object)[i][:, None], OPEN_AT[None, :], normalized=True)
+    on = np.zeros(pts.size, bool)
+    on[np.unique(shapely.STRtree(land).query(pts.ravel(), predicate="intersects")[0])] = True
+    k = said.index[i[on.reshape(pts.shape).sum(1) >= OPEN_OF]]
+    said = said.copy()
+    shut = said.loc[k, "car"].eq("no")
+    said.loc[k, "why"] = np.where(shut, said.loc[k, "why"].str.replace(": it may be private now", "", regex=False), "on public land, but " + said.loc[k, "why"].astype(str))
+    said.loc[k, "whose"] = "open land"
+    return said

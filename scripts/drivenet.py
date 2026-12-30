@@ -182,15 +182,17 @@ def pieces(lines):
 
 
 # ---- whose road is it ----
-def public_land(folder):
+def public_land(folder, open_only=False):
     """The land a public list has (PAD-US as 11c_land.py last read it: owned by the federal, a state's or a local government, or open to all whoever owns
-    it, as a land trust's preserve or an easement for the public; not a forest's outer line or a scenic river's, with private land inside), or None."""
+    it, as a land trust's preserve or an easement for the public; not a forest's outer line or a scenic river's, with private land inside), or None.
+    open_only: a government's own land that the list has as open to all, nothing else (roadlists.on_open_land)."""
     feats = closedwaters.padus(folder)
     if feats is None:
         return None
     own = {"FED", "STAT", "LOC", "DIST", "JNT", "TERR"}
     p = lambda f: tuple(f["properties"].get(k) for k in ("FeatClass", "Own_Type", "Pub_Access"))
-    here = lambda cls, who, access: cls == "Fee" and who in own or cls in ("Fee", "Easement") and access == "OA"
+    here = (lambda cls, who, access: cls == "Fee" and who in own and access == "OA") if open_only else \
+        (lambda cls, who, access: cls == "Fee" and who in own or cls in ("Fee", "Easement") and access == "OA")
     g = [shapely.geometry.shape(f["geometry"]) for f in feats if f.get("geometry") and here(*p(f))]
     return shapely.make_valid(np.asarray(g, dtype=object)) if g else np.zeros(0, object)
 

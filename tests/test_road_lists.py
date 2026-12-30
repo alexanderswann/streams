@@ -64,4 +64,14 @@ wrote = set(re.findall(r'"(\w+)"', re.search(r'\ncols = \[(.*?)\]', src("02e_acc
 block = src("06_map.py"); block = block[block.index("getc = lambda c: ar[c] if c in ar"):block.index('print("access roads:")')]
 read = set(re.findall(r'getc\("(\w+)"\)', block)) | set(re.findall(r'"(\w+)" in ar\b', src("08_hike.py")))
 assert {"whose", "list_note"} <= read and read <= wrote, read - wrote
+# private on a list, on a government's land that is open to all: not a private road to a visitor, its closing stands, and a road that only crosses such land stays private
+import shapely as _sh
+_said = pd.DataFrame(dict(car=[None, "no", None, None, "yes"], whose=["private", "private", "private", "private", "public"],
+                           why=["a private road on Vermont's road map", "given up as a road by its town: it may be private now", "a private road on Vermont's road map", "a private road on Vermont's road map", None]), index=[7, 3, 9, 4, 1])
+_l = [_sh.LineString(c) for c in ([(0, 0), (100, 0)], [(0, 5), (100, 5)], [(50, 0), (300, 0)], [(500, 0), (600, 0)], [(0, 9), (90, 9)])]
+_got = L.on_open_land(_said, _l, np.array([_sh.box(-10, -10, 110, 10)], object))
+assert _got.whose.tolist() == ["open land", "open land", "private", "private", "public"], _got.whose.tolist()
+assert _got.why.tolist()[:3] == ["on public land, but a private road on Vermont's road map", "given up as a road by its town", "a private road on Vermont's road map"], _got.why.tolist()
+assert _got.car.tolist() == _said.car.tolist() and _said.whose.tolist()[0] == "private"
+assert L.on_open_land(_said, _l, None).equals(_said) and L.on_open_land(_said, _l, np.zeros(0, object)).equals(_said)      # no copy of the land list: as the road list has it
 print("test_road_lists: OK")

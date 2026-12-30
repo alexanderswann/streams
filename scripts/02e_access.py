@@ -201,7 +201,7 @@ rd["open_dates"] = [("cars " + a) if dates(a) else ("high-clearance " + b) if da
                     for a, b in zip(mvcol("passengervehicle_datesopen"), mvcol("highclearancevehicle_datesopen"))]
 rd["fs_id"] = rd.fs_id.fillna(mvcol("id"))
 
-said = roadlists.join(rd, lists, marks)
+said = roadlists.on_open_land(roadlists.join(rd, lists, marks), rd.geometry.values, drivenet.public_land(f"{SHARED}/netcache", open_only=True))
 for c in ("car", "whose", "cls", "why", "bike", "list", "who"):
     rd[f"li_{c}"] = said[c]
 rd["open_dates"] = rd.open_dates.where(rd.open_dates.notna() | rd.fs_id.notna(), said.dates)
@@ -244,7 +244,7 @@ rd["why"] = np.where(rd.car.ne("no"), None, np.where(rd.fire_closed | rd.fire_ca
                      np.where(july, "not open to cars in mid-July", np.where(rd.li_car.eq("no"), rd.li_why, "closed to cars in OpenStreetMap")))))
 rd["whose"], rd["list"] = rd.li_whose, rd.li_list
 # ... said on the road's card where a list closes it, calls it private or calls it rough
-rd["list_note"] = rd.li_why.where(rd.li_why.notna() & (rd.li_car.eq("no") & rd.car.eq("no") | rd.li_whose.eq("private") | rd.li_cls.notna() | rd.open_dates.eq(said.dates)), None)
+rd["list_note"] = rd.li_why.where(rd.li_why.notna() & (rd.li_car.eq("no") & rd.car.eq("no") | rd.li_whose.isin(["private", "open land"]) | rd.li_cls.notna() | rd.open_dates.eq(said.dates)), None)
 f_ = rd[rd.fs_id.notna() | rd.car.eq("no") | rd.say.notna() | rd.whose.notna() | rd.cls.isin(["high_clearance", "4wd", "closed"])].assign(
     name=named_, drawn=(rd.drawn & ~drop & ~trail_cyc)).rename(columns={"access:conditional": "access_conditional"})
 f_ = f_[f_.geom_type.eq("LineString")][drivenet.FACTS + ["geometry"]]
