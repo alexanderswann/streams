@@ -11,7 +11,7 @@
     two Piru Creek gauges (above Pyramid Lake, and the dam's release to lower Piru Creek)
   - Trout evidence: CDFW Heritage & Wild Trout Program surveys (trout found or not), CDFW trout stocking in the last
     12 months, and iNaturalist research-grade rainbow / brown / brook trout and cutthroat sightings with an exact location
-  - Springs and seeps (NHD)
+  - Springs and seeps (NHD, and USGS's: usgssprings.py)
   - August mean air temperature along each reach (PRISM 1991-2020 normal, 800 m) for the desert heat gate in
     scoring.py, and at each trout record (the gate starts above the hottest one)
   - Land status: USFS wilderness (no bikes), non-Forest-Service land inside the forests (private inholdings),
@@ -22,8 +22,9 @@
   - Critical habitat for stream species (USFWS) and southern steelhead (NMFS), clipped to the study areas.
     Designated habitat, not closure boundaries: Forest Service closures are usually smaller
   - CDFW Heritage and Wild Trout Waters (special regulations, strong sign of wild trout)
-  - Wild brook trout water (outside California, troutdata.py's wild_brook): brook_water, a designation of wild brook
-    trout covering the reach (any of them, where trout_water names only the first), and brook_found, the latest year a
+  - Wild brook trout water (outside California, troutdata.py's wild_brook): brook_water, the designation by which the reach
+    is wild brook trout water (brookpatches.brook_lists: a list of brook trout, not one that names them among others),
+    brook_among, else the one that names them all the same (the card's words), and brook_found, the latest year a
     survey found wild brook trout on the creek. scoring.py sizes that water for brook trout. A designation given
     as an area (a brook trout patch, a state's catchment) is read by a stream of 10 sq mi or more only where it drains it:
     half of its drainage inside the polygon (patch_own, patchshare.py), so a river passing through keeps none of it;
@@ -49,8 +50,8 @@ from rasterio.transform import from_origin
 from rasterio.windows import from_bounds
 from scipy.ndimage import uniform_filter
 from shapely.geometry import box
-from config import REGIONS, CRS, EPSG, MAP_OUT, SHARED, NATIONAL, ROOT, raw_dir, has
-from scoring import HEAT_START
+from config import AREA_STATES, REGIONS, CRS, EPSG, MAP_OUT, SHARED, NATIONAL, ROOT, raw_dir, has
+from scoring import BROOK_RIVER_KM2, HEAT_START
 from geomatch import wilderness_path, valid_polygons
 import troutdata
 import fishhistory      # the stockings kept for the cards' fish history (save_stock)
@@ -63,8 +64,10 @@ import netfetch     # every download: timeouts, a breaker, and the last good cop
 from waternames import long_name, same_water, short_name, side_stream   # when two names are one stream's; a tributary that has none
 import nhdline      # records that name an NHDPlus line and no point (2026-12-29)
 import derive       # the states' outlines (state_of)
+import usgssprings  # USGS's field-found springs and sinking creeks, beside NHD's (2026-12-29)
 import finds        # how far a find speaks along its creek (2026-12-29)
 import patchshare   # how much of a reach's drainage lies inside a patch or catchment polygon (2026-12-02)
+import classscope   # which reaches a class speaks for: its own creek, not one that meets it (2026-12-29)
 import brookpatches # the brook trout patches' two editions, and what the cards say of them (2026-12-29)
 
 FIRE_SINCE = 2016
@@ -407,10 +410,11 @@ def lf_severity():
 lfsev = lf_severity()
 print("LANDFIRE burn severity polygons", len(lfsev), lfsev.year.value_counts().sort_index().to_dict() if len(lfsev) else {})
 
-# ---- springs and seeps (NHD points, FType 458) from every range's NHD download ----
+# ---- springs and seeps (NHD points, FType 458) from every range's NHD download, and USGS's (usgssprings.py) ----
 sp_ = [gpd.read_file(p_).to_crs(CRS) for p_ in (f"{raw_dir(r)}/nhd_points.gpkg" for r in REGIONS) if os.path.exists(p_)]
 springs = gpd.GeoDataFrame(pd.concat([q[q.ftype == 458][["gnis_name", "geometry"]] for q in sp_], ignore_index=True), crs=CRS)
 springs = springs[~springs.geometry.to_wkb().duplicated()]
+springs = usgssprings.add(springs, CRS, area_u)      # USGS's field-found springs and the sinks of karst creeks
 springs.to_crs(4326).to_file(f"{CTX}/springs.gpkg")
 print("springs and seeps", len(springs))
 
@@ -617,6 +621,10 @@ fishw["edition"] = fishw.edition.fillna("")
 fishw["broad"] = fishw.broad.fillna(False).astype(bool)
 # the state water classes that are no trout designation (troutdata.water_classes, 2026-12-10): the popup's "Water class"
 wclass = troutdata.water_classes().to_crs(CRS)
+unsaid_ = classscope.unsaid([*fishw.Designation[~fishw.broad & ~fishw._sal].unique(), *wclass.label[~wclass.note.astype(bool)].unique()])
+if unsaid_:
+    print("NOTE: data/class_scope.csv has no row for", "; ".join(unsaid_), "(read as speaking for no side creek)")
+listed = troutdata.listed_otherwise()       # the creeks a schedule gives another class (classscope.otherwise)
 fishw["wild_brook"] = fishw.wild_brook.fillna(False).astype(bool)
 trout_spp = {j_: troutspecies.named(d_, with_kinds=True) | ({"brook"} if b_ and not s_ else set())
              for j_, d_, b_, s_ in zip(fishw.index, fishw.Designation, fishw.wild_brook, fishw._sal)}
@@ -930,24 +938,6 @@ PATCH_RIVER_KM2 = 25.9  # ... asked only of streams this big (10 sq mi) or bigge
                         # five of the 327 survey sites that found wild brook trout (CT DEEP, TWRA, NCWRC, GA DNR) lie on
                         # streams of 10 sq mi or less (80th percentile 8.3, 85th 14.0); every "brook trout only" river of
                         # 50 sq mi or more is far above it
-ALONG_M = 150           # of a creek a line that names no stream must lie along: more than the width of one crossing it
-
-
-def runs_along(t, gdf, key, buf, waters):
-    """t (attrs' designated waters per reach) without the lines that name no stream (troutdata._waters' along) on a reach they only
-    touch: together they lie along OWN_SHARE of the reach's own line, and along ALONG_M of its creek. BLM's cutthroat trout line on
-    one creek had made the creeks it meets trout water (23 of the 38 pieces those lines raised in the Cascades, 2026-12-29)."""
-    on = waters["along"].reindex(t.index_right).fillna(False).astype(bool).to_numpy() if "along" in waters else np.zeros(len(t), bool)
-    if not on.any():
-        return t
-    g = gdf.set_index(key)
-    run = {k: g.geometry[k].intersection(waters.geometry.loc[j.unique()].buffer(buf).union_all()).length for k, j in t[on].groupby(key).index_right}
-    name = {k: v if isinstance(v, str) else k for k, v in (g["name"] if "name" in g else pd.Series(index=g.index, dtype=object)).items()}
-    creek = pd.Series(run).groupby([name[k] for k in run]).sum()
-    own = {k for k, m in run.items() if m >= OWN_SHARE * g.geometry[k].length - 1e-9 and creek[name[k]] >= ALONG_M}
-    return t[~on | t[key].isin(own).to_numpy()]
-
-
 def patch_own(t, gdf, key, region):
     """t (attrs' designated waters per reach) without the patch and catchment designations (broad: an area, not a
     mapped stream line) a reach only passes through. A patch's designation speaks for its own streams: a reach reads it
@@ -1007,6 +997,25 @@ def whole_area(s):
     p_ = f"{MAP_OUT}/{s.sid.iat[0].split(':')[0]}/area_streams.csv" if len(s) else ""
     a_ = s.area_km2.astype(float)
     return a_ if not os.path.exists(p_) else s.sid.map(pd.read_csv(p_).set_index("sid").area_full_km2).fillna(a_)
+
+ARM_NEAR_M, ARM_RATIO, ARM_ALONG = 1000.0, 10.0, 0.5       # (as 05_score.py's SIDE_LOW_NEAR_M, SIDE_RATIO and SIDE_ALONG)
+def stream_size(s):
+    """The drainage of the stream each reach is a piece of, km2: its own (whole_area), and for a river's arm the river's: a side channel's
+    (05_score.py's river_km2), or that of a reach of its name that drains ARM_RATIO times as much and lies within ARM_NEAR_M along ARM_ALONG
+    of it. What a list says of the Snake River it says of 2,700 sq mi of water, on its smallest braid too."""
+    a_ = whole_area(s).to_numpy(float)
+    if "river_km2" in s:
+        a_ = np.fmax(a_, pd.to_numeric(s.river_km2, errors="coerce").to_numpy(float))
+    own_, nm_, g_ = a_.copy(), s["name"].to_numpy(object), s.geometry.values
+    big_ = np.flatnonzero(pd.notna(nm_) & (own_ >= PATCH_RIVER_KM2))
+    if len(big_):
+        i_, j_ = shapely.STRtree(g_[big_]).query(g_, predicate="dwithin", distance=ARM_NEAR_M)
+        j_ = big_[j_]
+        ok_ = (nm_[i_] == nm_[j_]) & (own_[j_] >= ARM_RATIO * own_[i_])
+        for k_, js_ in pd.Series(j_[ok_]).groupby(i_[ok_]):
+            if g_[k_].intersection(shapely.union_all(shapely.buffer(g_[js_.to_numpy()], ARM_NEAR_M))).length >= ARM_ALONG * g_[k_].length:
+                a_[k_] = own_[js_.to_numpy()].max()
+    return pd.Series(a_, index=s.index)
 
 @functools.lru_cache(maxsize=None)
 def alike(n, want):
@@ -1228,6 +1237,13 @@ def trout_attrs(s, ev_=None):
             ny = finds.alone(s, h, none[h.index], [(all_, ev_), *([(record_hits(s, near), near)] if len(near) else [])], () if fed_ is None else fed_.sid)
         out["none_alone"] = out.sid.map(ny)
         out["none_state"] = out.sid.map(state_of(s[s.sid.isin(ny)]))
+    # (on a river, only where the survey counted the trout, or found no other: "brook trout, brown trout, cutthroat trout" is what lives in
+    # the Snake River, not half of it; nor USGS's compilation, a table of brook trout alone: it had 31 of the Jackson River, 812 sq mi, where
+    # every survey of all the trout, 2008 to 2025, names rainbow and brown)
+    if h.brook.any():
+        river_ = h.sid.map(pd.Series(stream_size(s).to_numpy(), index=s.sid.to_numpy())).ge(BROOK_RIVER_KM2)
+        no_share_ = h.kind.eq(troutdata.BKT_KIND) | h.label.map(lambda x_: troutdata.brook_share(x_) is None and brookpatches.names_trout(x_)[2]).astype(bool)
+        h.loc[h.brook & river_ & no_share_, "brook"] = False
     out["brook_found"] = out.sid.map(h[h.brook].groupby("sid").year.max())
     # the latest year a survey (an agency's sampling, not a stocking list or an iNaturalist sighting) found trout: what
     # scoring.py's warm-water gate takes as proof of trout in water its temperature estimate reads warm (2026-11-25)
@@ -1649,14 +1665,23 @@ def attrs(gdf, key, buf, region=None):
                         add_.append(m_.assign(**{key: gdf.at[i_, key], "_line_own": True}).set_axis(pd.Index([i_] * len(m_))))
                 if add_:
                     t = pd.concat([t] + add_)
+    # ... and of all these, the classes of the reach's own creek alone: not the river's that a side creek meets at its mouth
+    # (classscope.py). A reach left with none keeps the name of what was read there before (class_beside: for the gate, no card
+    # and no score reads it)
+    left_ = None
     if key == "sid" and len(t):
-        t = runs_along(t, gdf, key, buf, fishw)
+        speaks_ = classscope.speaks(t, gdf, key, buf, fishw, creek_lines(gdf), listed)
+        left_ = t[~speaks_ & ~t["_sal"].fillna(False).astype(bool).to_numpy()].sort_values("cover", ascending=False)
+        # ... and those of its pieces between two that have the class, where the list's line lies off ours (30 m reach no braided river)
+        t = classscope.fill(t[speaks_], gdf, key, buf, fishw, creek_lines(gdf))
     # a patch's or catchment's designation, only on the streams that are its own (patch_own)
     if key == "sid" and region is not None and len(t):
         t = patch_own(t, gdf, key, region)
-    t["own"] = [same_water(a, b) for a, b in zip(names.reindex(t.index), t.Name)]
+    t["own"] = [classscope.names_it(a, b) for a, b in zip(names.reindex(t.index), t.Name)]
     # the label shown: the reach's own creek's first, its line's creek's on an unnamed piece of a cut line (above)
     t["_lbl"] = t["own"].astype(bool) | (t["_line_own"].fillna(False).astype(bool) if "_line_own" in t else False)
+    if "_between" in t:     # (a class filled in is the reach's own creek's, but another that lies on the reach is shown first)
+        t["own"] = t["own"].astype(bool) | t["_between"].fillna(False).astype(bool)
     # ... and of the designations that cover it alike, the one that says most of its trout (troutdata.label_rank)
     t["_share"] = (t.cover / shapely.area(t.geometry.values)).round(2)
     t["_rank"] = t.Designation.map(troutdata.label_rank)
@@ -1666,22 +1691,41 @@ def attrs(gdf, key, buf, region=None):
     # each read twice (brookpatches.py): with the brook trout patches of the edition before 2024, and with 2024's in their place
     # (_2024). scoring.BROOK_PATCHES says which the score reads
     each_ = brookpatches.editions(t)
+    size_ = stream_size(gdf) if key == "sid" else np.nan
+    shared_ = brookpatches.SHARED_KM2
+    if key == "sid" and brookpatches.SOUTH & set(AREA_STATES):
+        shared_ = np.where(gdf.sid.map(state_of(gdf)).isin(brookpatches.SOUTH), brookpatches.SHARED_SOUTH_KM2, shared_)
+    if key == "sid":
+        out["class_beside"] = None if left_ is None else out[key].map(left_[~left_[key].isin(t[key])].groupby(key).label.first())
     for ed_, t_ in each_:
         out["trout_water" + ed_] = out[key].map(t_.groupby(key).label.first())
-        # wild brook trout water, from any designation that covers the reach: a state's line (NY's class T, Georgia's
-        # designated streams) is the label above and would hide the brook trout patch under it
-        out["brook_water" + ed_] = out[key].map(t_[t_.wild_brook.astype(bool)].groupby(key).label.first())
+        # wild brook trout water, by the designations that say which trout live there (brookpatches.brook_lists), whichever is the
+        # label above; brook_among: the one that names brook trout where they do not make it that (the card's words alone)
+        out["brook_water" + ed_], out["brook_among" + ed_] = brookpatches.brook_lists(t_, out[key], size_, shared_)
+    # the state's class of trout water that is the reach's own (classscope.own_class: a key of troutdata.CLASSES), and the drainage of the stream it
+    # is a piece of (stream_size): read by scoring.RIVER_SCORE
+    if key == "sid":
+        out["trout_class"] = out[key].map(classscope.own_class(t, gdf, key, buf, NAME_NEAR_M, fishw, creek_lines(gdf), size_.to_numpy(float),
+                                                              troutdata.trout_class, lambda c_: troutdata.CLASSES[c_][0]))
+        out["stream_km2"] = size_.round(2).to_numpy()
     # ... and the state's own list of wild brook trout water under or beside a patch, where there is one
     out["brook_list"] = out[key].map(t[t.wild_brook.astype(bool) & ~t.label.map(brookpatches.is_patch).astype(bool)].groupby(key).label.first())
     # the state water class covering most of the reach (no score reads it)
     if key == "sid" and len(wclass):
         drawn_ = wclass[~wclass.note]
-        u_ = gpd.sjoin(g, drawn_[["label", "geometry"]], predicate="intersects")
+        u_ = gpd.sjoin(g, drawn_[["Name", "label", "geometry"]], predicate="intersects")
+        if len(u_):     # (the reach's own creek's, as the designations above: not the class of the river it joins)
+            u_ = u_[classscope.speaks(u_.rename(columns={"label": "Designation"}), gdf, key, buf, wclass, creek_lines(gdf))]
         if len(u_):
             u_["cover"] = shapely.area(shapely.intersection(u_.geometry.values, wclass.geometry.reindex(u_.index_right).values))
             u_ = u_.assign(_share=(u_.cover / shapely.area(u_.geometry.values)).round(2), _rank=u_.label.map(troutdata.label_rank))
             u_ = u_.sort_values(["_share", "_rank", "cover", "index_right"], ascending=[False, True, False, True])
             out["state_class"] = out[key].map(u_.groupby(key).label.first())
+            # the state's word that its own creek holds no trout: a class read there through another water (a list's side creeks, an
+            # area) says nothing against it, one of its own creek does
+            none_ = out[key].isin(classscope.says_none(u_, t, key))
+            for c_ in [x_ for x_ in out if x_.startswith(("trout_water", "brook_water", "brook_among", "brook_list"))]:
+                out[c_] = out[c_].where(~none_, None)
         # ... and, after it, what a source says of the creek it names or of its NHDPlus line (troutdata._class_waters' note)
         note_, say_ = wclass[wclass.note], {}
         on_ = note_[note_.comid.notna()]
@@ -1705,10 +1749,12 @@ def attrs(gdf, key, buf, region=None):
     # from mostly dry to year-round (teton_valley:s244, 1 %: fish 6 -> 54; 2026-11-24)
     if key == "sid":
         zone_, line_ = fishw.geometry.buffer(buf), gdf.set_index(key).geometry
+        # (the waters cut to the reach's box before they are joined: ODFW's rivers come whole, 80,000 points each)
+        near_ = lambda w_, l_: shapely.make_valid(shapely.clip_by_rect(w_, *(np.array(l_.bounds) + [-1, -1, 1, 1])))
         for ed_, t_ in each_:
             own_ = pd.Series(False, index=out.index)
             if len(t_):
-                along_ = {k_: (line_[k_].intersection(shapely.union_all(zone_.loc[j_.unique()].values)).length
+                along_ = {k_: (line_[k_].intersection(shapely.union_all(near_(zone_.loc[j_.unique()].values, line_[k_]))).length
                                / max(line_[k_].length, 1e-9)) for k_, j_ in t_.groupby(key).index_right}
                 own_ = (out[key].map(pd.Series(along_, dtype=float)).ge(OWN_SHARE - 1e-9)
                         | out[key].map(t_.groupby(key).own.any()).eq(True))
@@ -1720,7 +1766,7 @@ def attrs(gdf, key, buf, region=None):
         if len(t_all):
             ts_ = t_all[[key, "index_right", "own"]].assign(sp=[sorted(trout_spp[j_]) for j_ in t_all.index_right])
             for (k_, x_), g_ in ts_.explode("sp").dropna(subset=["sp"]).groupby([key, "sp"]):
-                if g_.own.any() or (line_[k_].intersection(shapely.union_all(zone_.loc[g_.index_right.unique()].values))
+                if g_.own.any() or (line_[k_].intersection(shapely.union_all(near_(zone_.loc[g_.index_right.unique()].values, line_[k_])))
                                     .length / max(line_[k_].length, 1e-9)) >= OWN_SHARE - 1e-9:
                     water.setdefault(k_, set()).add(x_)
         out["spp_water"] = out[key].map({k_: ", ".join(troutspecies.ordered(v)) for k_, v in water.items()})
@@ -1777,6 +1823,10 @@ for r in REGIONS:
     s = gpd.read_file(f"{MAP_OUT}/{r}/streams_scored.gpkg").to_crs(CRS)
     d = gpd.read_file(f"{MAP_OUT}/{r}/waterfall_candidates.gpkg").to_crs(CRS)
     cs, cd = attrs(s, "sid", 30, r), attrs(d, "did", 60)
+    # a drop's designated waters are its reach's: read by its own 60 m, it took the class of a creek beside it
+    at_ = gpd.sjoin_nearest(d[["did", "geometry"]], s[["sid", "geometry"]], max_distance=60).drop_duplicates("did").set_index("did").sid
+    for c_ in [x_ for x_ in ("trout_water", "brook_water", "brook_among", "trout_water_2024", "brook_water_2024", "brook_among_2024", "brook_list") if x_ in cs]:
+        cd[c_] = cd.did.map(at_).map(cs.set_index("sid")[c_])
     cs["canopy_pct"] = canopy_pct(s, r)
     cs["air_aug"] = air_along(s)
     cs = cs.merge(trout_attrs(s), on="sid", how="left")

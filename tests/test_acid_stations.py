@@ -124,7 +124,7 @@ def test_marks():
     assert a[3][0] == 4.95 and a[3][2] == "probe" and a[33][0] == 4.95, "Beech Creek: probe and strip agree"
     assert a[4][0] == 3.87 and a[4][2] == "probe", "Contrary Creek: clean water further down is no contradiction"
     assert 5 not in a and 8 not in a and 9 not in a and 7 not in a, a
-    assert a[6] == (4.0, "COA-kit", "list") and set(a) == {3, 33, 4, 6}, a
+    assert a[6] == (4.0, "COA-kit", "list", 6.0) and a[33][3] == 420 and set(a) == {3, 33, 4, 6}, a
     assert set(run(None)) == {3, 33, 4}                             # no listings to be had: the kit alone marks nothing
 
 
@@ -173,7 +173,10 @@ def test_card():
 
 
 def test_brook():
-    """A brook NHDPlus doesn't map is matched to the river it joins: it gets no reading of the river's."""
+    """A brook NHDPlus doesn't map is matched to the river it joins: it gets no reading of the river's, and no mark."""
+    k = C.compute(pd.DataFrame(dict(sid=list("abcde"), comid=[3, 3, 3, 33, np.nan], area_full_km2=[390.0, 2.0, 200.0, 180.0, 390.0])), {3: (4.95, "BEE-usgs", "probe", 397.0), 33: (4.95, "BEE-usgs", "probe", 420.0)})
+    assert list(k.acid_ph.fillna(0)) == [4.95, 0, 4.95, 0, 0] and list(k.acid_by) == ["probe", "", "probe", "", ""] and k.acid_km2[0] == 397, k
+    assert C.compute(pd.DataFrame(dict(sid=["a"], comid=[3])), {3: (4.95, "BEE-usgs", "probe", 397.0)}).acid_ph[0] == 4.95      # (no drainage known: as it was)
     mine = pd.DataFrame(dict(sid=["a", "b"], comid=[1, 1], area_full_km2=[50.0, 2.0]))
     t = C.compute(mine, {}, {1: dict(ph_med=6.6, ph_lo=np.nan, ph_hi=np.nan, ph_n=3, ph_y0=2020, ph_y1=2021, ph_kit=0, km2=55.0)})
     # ... but a station's own where one stands on it; not at a confluence, unless the station names the creek
@@ -185,7 +188,7 @@ def test_brook():
     two = pd.concat([off, off.assign(id="B", name="At Bridge", lat=pt.y, lon=pt.x)])
     assert list(C.compute(mine, {}, {}, two).ph_med.fillna(0)) == [5.2, 0, 0]
     assert list(C.compute(mine, {}, {}, two.assign(name="Red Run at Bridge")).ph_med.fillna(0)) == [5.2, 5.2, 0]
-    assert t.ph_med[0] == 6.6 and pd.isna(t.ph_med[1]) and list(t)[4:] == C.READING
+    assert t.ph_med[0] == 6.6 and pd.isna(t.ph_med[1]) and list(t)[1 + len(C.MARKS):] == C.READING
 
 
 def test_score():
@@ -194,6 +197,11 @@ def test_score():
                           trout_found=[np.nan] * 4 + [2020], trout_absent=np.nan, trout_water=["Designated", "Designated", None, "Designated", None]))
     assert list(scoring.acid_factor(s)) == [.2, 1, .2, 1, 1]
     assert list(scoring.acid_factor(s.drop(columns="acid_by"))) == [1, 1, .2, 1, 1]     # a table of before: not known who read it
+    # trout found longer ago than trout_signs' ten years: spared at pH 4.75 (East Fork Glady Fork, found 2012), not under 4.5, nor
+    # where a later survey found none
+    o = pd.DataFrame(dict(acid_ph=[4.75, 4.2, 4.75], acid_by="probe", spp_found=None, brook_found=np.nan, trout_found=2012.0,
+                          trout_absent=[np.nan, np.nan, 2015], trout_water=None))
+    assert list(scoring.acid_factor(o)) == [1, .2, .2]
 
 
 if __name__ == "__main__":

@@ -120,11 +120,11 @@ Each product found becomes one row in `data/agency_inventory.csv`:
 | holds | dates, counts, species (all / salmonids only / non-salmonids only), geometry, years covered, licence |
 | covers | for a US or multi-state row: "all", state codes, or map names; empty = the row's own state, whole |
 | automatable | yes, partial (parsing, name matching), no (request, login, app-only), blocked |
-| read_by_pipeline | yes (the newest full product), partial (older, a subset, a fallback), no, in-progress |
-| status | read; open (not read: a gap); needs_user; catalogued (a state or area no map covers yet); duplicate or superseded, with evidence. The section "No skips" below is the rule; "none published", "terms forbid", "blocked" and "user skipped" are the old words and settle nothing on a row a map covers |
+| read_by_pipeline | yes (the newest full product, and a score, a card or a check uses it), partial (older, a subset, a fallback), no, in-progress (read and only kept, or in a patch) |
+| status | read; open (not read: a gap); needs_user; catalogued (a state or area no map covers yet, or shown to have nothing on any map); duplicate or superseded, with evidence; none found (looked for in the places the row names: a record of a search, which can't say that nobody publishes it). The section "No skips" below is the rule; "none published", "terms forbid", "blocked" and "user skipped" are the old words and settle nothing on a row a map covers |
 | evidence | duplicate / superseded: what was compared, and the numbers (counts, miles, areas, dates); needs_user: the exact URL, what to fill in or click, what to ask for, the inbox folder, what it adds; read: the reader |
 | gap_size | what reading it would change: miles, reaches, sites, waters, maps |
-| maps | the maps it touches |
+| maps | the maps it has something on, as our readers or the server count it ("(its box)": counted in the box round the map only); "none" with the reason; "not counted (its state or area reaches ...)" where nobody has looked; "(as ID)" on a copy |
 | effort | S (one service or file with coordinates), M (joins, parsing, name matching), L (PDFs, requests, new processing) |
 | owner | the session that owns the row's kind (`OWNER_OF` in `coverage_matrix.py`); it hands back statuses, never edits the CSV |
 | checked | what was verified and how; for read_by_pipeline yes/partial the script:line that reads it |
@@ -138,8 +138,9 @@ The human-readable summary is `docs/agency-data-inventory.md`.
   is not read in full and is not settled by an allowed status (needs_user with its request on the row; duplicate or
   superseded with evidence), or when no product covers it at all; so one read product can't hide an unread newer or
   fuller one beside it (parcels keep parcelsrc's "download only"). Edge states gate only for the water kinds.
-  **Every row a map covers is also judged on its own** and counted per owner (read, needs_user, reasoned, in a patch,
-  open, not allowed, no evidence, no request): any row not read or settled fails. Tables: `coverage_matrix.csv` (one
+  **Every row a map covers is also judged on its own** and counted per owner (read, stored, needs_user, reasoned, in a patch,
+  open, not allowed, no evidence, no request): any row not read or settled fails. "stored" is read and kept but used by no
+  score, card or check: not done, counted apart, and no reason to stop a build. Tables: `coverage_matrix.csv` (one
   row per cell), `coverage_rows.csv` (the failing rows, with owner and maps) and `coverage_matrix.md` (the grid, the
   open rows per owner, the failing cells). `COVERAGE_GATE=report` prints the same tables without failing the run (for
   runs before the one upgrade lands).
@@ -147,6 +148,16 @@ The human-readable summary is `docs/agency-data-inventory.md`.
   back `id,status,read_by_pipeline,kind,evidence,by` CSVs; the merge applies only the allowed statuses, rejects the rest
   with the reason (rejects go back to the owner), moves a row's owner with its kind, and `--sweep` makes every open row
   no map covers `catalogued` (and re-opens a catalogued row a map now covers: run it whenever the maps change).
+- **What a row says is held against our own files (2026-12-29)** (`audit/scripts/inventory_claims.py`, in `run_all.sh`).
+  An outside audit found 230 wrong claims in samples of the list; each was one of a kind that can be looked for in every
+  row: "no map" beside a count on a map, "read" for what only lies in the store, a source with nothing on any map, a
+  false 0, a pointer to a row's place in the list or to another copy, two rows for one address, "waiting for the user"
+  when only our own network was down, another state's code. The proof is what we have: the row's words, the readers'
+  records, the code that names the address, the maps' outlines. It fails on any row it can prove wrong; `--list DIR`
+  writes them, `--fix` puts them right and keeps the old words. After new reading, in this order: `inventory_settle.py`,
+  `inventory_merge.py`, `inventory_places.py` (which map has how much of each row: `audit/inventory/places.csv`),
+  `inventory_claims.py --fix`. A reader that only stores is on its `KEEPERS` list; `tests/test_inventory_claims.py` fails
+  the day a scoring, drawing or checking step opens what it keeps. The 230 one by one: `audit/inventory/claims_20261229.csv`.
 - **A name is not a place:** a report's water is placed in the town or county the report gives and, where the state maps
   its sections, on the section; two creeks of one name there are not told apart, so neither gets the record, and the
   log and `stocking_recall.py` name it (`troutdata._dated`, `_section_of`, `_one_creek`; `tests/test_dated_same_name.py`).
@@ -299,8 +310,12 @@ https://claude.ai/artifact/PZVQMWYPYHfrgHwLqEzYyk, updated at every status repor
 - **A few brook trout make no brook trout creek (2026-12-29).** Write every trout's number, not the brook trout's alone: a survey
   with counts sizes its creek for brook trout only where they are half of the wild trout or more (`troutdata.BROOK_SHARE`, read
   from the card's line by `brook_share`).
-- **A line that names no stream speaks only for the reach it runs along (2026-12-29).** Give such a layer `along=True` in
-  `_waters` (BLM's fish lines): else its end makes the river it flows into trout water, and the raise names no record of that river's.
+- **A state's class is for the creek it names (2026-12-29).** A designation or water class counts on a reach of that creek (its
+  name, or its line along the reach), not on a side creek or a river its line only touches (`classscope.py`). Where the list
+  speaks for side creeks, say so in `data/class_scope.csv` with the rule's own words, where they stand and the day they were
+  read; words on one water go to `_waters(text=)`. A new list has no row: the log says so (`classscope.unsaid`), so read its rule.
+  A schedule of the creeks with another class (North Carolina's) goes to `_listed`; a class that says "no trout" is not
+  overruled by another creek's.
 - Owner names: official layers whose terms allow reuse, or that publish owner names openly with no reuse terms stated.
   Never a layer whose terms restrict or forbid it (Cobb, Fulton, Bedford, Berks, Lancaster counties, Philadelphia's
   licence), never a data broker. Private individuals' contact only through links to county records.
@@ -380,6 +395,54 @@ A map that says where the state's limestone is (classes, or units with a rock na
 Water that comes in from outside a map brings the rock of the watershed units above it (WBDHU12 in the NHD files), and a
 share is written only where the rock of 80 % of the watershed is known: an empty share means unknown, never "no limestone".
 
+## Waterfalls and swimming holes with a rule (2026-12-29)
+
+A place that is private, closed or no place to swim says so first on its card (`scripts/placerules.py`, read by
+`06_map.py`). For a new state or map:
+
+- a guide or agency with a field for the owner, for closing or for swimming is read by that field, not only for its
+  points; what it says goes into `data/falls_rules.csv` (or a file of its own, `data/falls_rules_<source>.csv`), a row a
+  place, with its page and the day it was read. A city or park that bans swimming in all its water is one outline in
+  `data/falls_rules_areas.geojson`.
+- a place closed for a time gets `since` and a short `ask_days`; only the managing agency's own page or data puts it in.
+  `audit/scripts/falls_rules.py` (part of `run_all.sh`) lists what is due; `--ask` asks the Forest Service's list.
+- the words of the notes are read by `from_note()`. Every word it learns gets a line in `tests/test_place_rules.py`, with
+  the sentence that must not set it off.
+- check a new source's "private" against PAD-US's public land before it goes in: that found a neighbour's note on four
+  Georgia falls and a 2006 survey's "possibly private" on National Park Service land.
+
+## What a fall's source says, and what it doesn't (2026-12-30)
+
+`scripts/fallnotes.py`, read by `06_map.py`, says what a source's figure or name is worth. For a new list of falls:
+
+- is its "height" a height? Compare it with lidar's drop at the same falls: `audit/scripts/falls_rules.py` prints it for
+  every list and marks one that most likely wrote lengths. Read the survey's remarks, then put it into
+  `agencyfalls.LENGTHS`: the Forest Service's survey after Helene wrote how far a stretch of cascades runs (1,640 ft).
+- is its "name" a name? A survey's code ("MF44.9a", "Reach RM 1.24") or remark ("Excessive Gradient") goes into the small
+  print, and the fall is "Falls, unnamed" (a riffle or a steep stretch that stops fish: "Barrier to fish, unnamed"). A new kind of code gets a line in `tests/test_fall_notes.py`, with a real name
+  that looks like it and must stay.
+- does it say how exact its points are? An approximate place says so on its card.
+- a guide's field that is no rule (the swimming skill it asks for) goes into the `also` column of its `falls_rules_*.csv`.
+
+## Access sites, trailheads and parking: what their agencies say of them (2026-12-30)
+
+A state's layer of ramps or parking lots is read for more than its points. `scripts/accesswords.py` holds one entry a
+layer (`layer(source, states, url, name fields, function, fields)`); `11c_land.py` runs them at every build and
+`scripts/accesssites.py` puts their words on the cards. For a new source:
+
+- read the whole field list and the domains, not a sample: is there a status, a reason, a season, hours, a fee, a permit,
+  an owner? Codes come as codes ("CT", 6): the domain in the layer's own description gives their words.
+- is every point of the list a place built for the public? A plan of future sites (`drop`) and a list whose points are
+  only stretches of a stocked creek (`made`) stood on the maps as walk-in access.
+- does the agency have a page of closures, alerts or news beside the layer? It outranks the layer: a table goes into
+  `PAGES`, a few sentences go into `data/access_rules.csv`, a row a place, with the page and the day it was read. A
+  creek's own rule (a landowner permit, a posted stretch) goes there too, with the creek's name.
+- whose is the site? An agency's own name goes into `WHO` (and `OWN` where every site on the list is its own), so that its
+  card says so where the ground around is private. A private person's name is never written: `body()` keeps the names of
+  public bodies, companies and trusts only.
+- nobody said anything of a place: nothing is written. "No closure" is no answer.
+- `audit/scripts/access_says.py` (part of `run_all.sh`) checks the built maps and lists the rows due to be read again.
+
 ## Sources only a person can open (the user, 2026-12-10)
 
 A source behind a CAPTCHA, a sign-up, a request form, an emailed data request, a key or a paid
@@ -394,7 +457,7 @@ Never solve a CAPTCHA, sign up, or send a request yourself.
 "No map value" is never a reason. Every source is read and stored along the reaches and lakes;
 the map shows only what has a use, the rest is kept for later (as with all fish species).
 Allowed statuses: read; needs_user (CAPTCHA, form, request, key, order); catalogued (state or area
-no map covers yet, read when one does); duplicate or superseded ONLY with evidence on the row
+no map covers yet, read when one does; or shown to have nothing on any map); none found (a search); duplicate or superseded ONLY with evidence on the row
 (what was compared, and the numbers). PDF-only is read (tables extracted). The inventory merge
 rejects any other status.
 
@@ -409,6 +472,10 @@ refusal, or getting past a ban, a sign-in or a CAPTCHA. Those sources are needs_
    current with the daily change files, the last good copy kept). Research uses the same call. A new query must stay
    inside the Overpass subset osmlocal reads and the tags its STORE keeps (it raises Unsupported otherwise: add the
    tag to STORE, bump STORE_VERSION). `audit/scripts/osmlocal_diff.py` checks the answers against saved copies.
+
+ScienceBase (2026-12-29): `tools/sciencebase/get.py` fetches the items of `tools/sciencebase/items.csv` with USGS's own client.
+The user starts it, no Claude session does: the site lets ordinary programs in and names Claude's agents as not allowed. Put a new
+item's row in items.csv; the files arrive in `~/fishing-inbox/user-fetched/sciencebase/<item id>/`, listed in `files.csv` there.
 
 A gap row (a search found no source at all) is `catalogued` with evidence starting "no published source found:" followed by
 the places checked, each with its URL and date; it is a recorded reason for its coverage cell.

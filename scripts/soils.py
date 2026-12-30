@@ -5,7 +5,10 @@ has no survey yet, gNATSGO's STATSGO2 fill is not served by SDA and the reach ha
                                            (the unit's drainage class, dominant condition), soil_hsg (hydrologic soil
                                            group A-D, dominant condition), soil_ksat (um/s: the dominant component's
                                            slowest horizon in its top 100 cm), soil_wt_cm (the unit's shallowest annual
-                                           water table, cm) and soil_text (the popup's "Soil" line)
+                                           water table, cm), soil_rock_cm (its shallowest bedrock, cm; none within the
+                                           survey's depth: empty), soil_outcrop (% of the unit that is bare rock),
+                                           soil_kf (the dominant component's surface K factor: how easily it washes
+                                           away) and soil_text (the popup's "Soil" line)
 06_map.py reads it with attach() for the stream popups' "Soil" line; the columns stay with the reaches for any later
 use (a creek on well-drained, fast-draining soil holds its summer flow from groundwater; one on poorly drained clay runs
 off and drops). The state soil surveys in the inventory (each state's SSURGO download, Web Soil Survey, the state
@@ -30,7 +33,8 @@ BATCH = 400                 # map units per attribute query
 TOP_CM = 100                # the dominant component's horizons read for its Ksat: those starting above this depth
 WT_SHOW_CM = 200            # the popup names the water table when the unit's shallowest is at most this deep
 FILE = "soils_streams.csv"
-COLS = ["soil_mukey", "soil_drain", "soil_hsg", "soil_ksat", "soil_wt_cm", "soil_text"]
+NUMBERS = {"soil_ksat": "ksat", "soil_wt_cm": "wt_cm", "soil_rock_cm": "rock_cm", "soil_outcrop": "outcrop", "soil_kf": "kf"}
+COLS = ["soil_mukey", "soil_drain", "soil_hsg", *NUMBERS, "soil_text"]
 
 
 def _query(sql):
@@ -102,25 +106,30 @@ def outlines(lines_ll):
 
 def _attr_batch(keys):
     ks = ",".join(str(int(k)) for k in keys)
-    agg = _query("SELECT mukey, muname, drclassdcd, hydgrpdcd, wtdepannmin FROM muaggatt WHERE mukey IN (%s)" % ks)
-    hz = _query("SELECT c.mukey, c.cokey, c.compname, c.comppct_r, h.hzdept_r, h.ksat_r, tg.texdesc FROM component c "
+    agg = _query("SELECT mukey, muname, drclassdcd, hydgrpdcd, wtdepannmin, brockdepmin FROM muaggatt WHERE mukey IN (%s)" % ks)
+    bare = _query("SELECT mukey, SUM(comppct_r) AS pct FROM component WHERE compkind='Miscellaneous area' AND compname LIKE "
+                  "'%%rock outcrop%%' AND mukey IN (%s) GROUP BY mukey" % ks)
+    bare = dict(zip(bare.mukey.astype(str), pd.to_numeric(bare.pct, errors="coerce"))) if len(bare) else {}
+    hz = _query("SELECT c.mukey, c.cokey, c.compname, c.comppct_r, h.hzdept_r, h.ksat_r, h.kwfact, tg.texdesc FROM component c "
                 "JOIN chorizon h ON h.cokey=c.cokey LEFT JOIN chtexturegrp tg ON tg.chkey=h.chkey AND "
                 "tg.rvindicator='Yes' WHERE c.mukey IN (%s) AND c.majcompflag='Yes'" % ks)
     rows = {str(k): {"mukey": str(k)} for k in keys}
     for r in agg.itertuples():
         rows[str(r.mukey)].update(muname=r.muname, drain=r.drclassdcd, hsg=r.hydgrpdcd,
-                                  wt_cm=pd.to_numeric(r.wtdepannmin, errors="coerce"))
+                                  wt_cm=pd.to_numeric(r.wtdepannmin, errors="coerce"),
+                                  rock_cm=pd.to_numeric(r.brockdepmin, errors="coerce"), outcrop=bare.get(str(r.mukey), 0))
     if len(hz):
         hz = hz.assign(comppct_r=pd.to_numeric(hz.comppct_r, errors="coerce").fillna(0),
                        hzdept_r=pd.to_numeric(hz.hzdept_r, errors="coerce"),
-                       ksat_r=pd.to_numeric(hz.ksat_r, errors="coerce"))
+                       ksat_r=pd.to_numeric(hz.ksat_r, errors="coerce"), kwfact=pd.to_numeric(hz.kwfact, errors="coerce"))
         for mk, h in hz.groupby("mukey"):
             dom = h[h.cokey == h.sort_values(["comppct_r", "cokey"], ascending=[False, True]).cokey.iloc[0]]
             dom = dom.sort_values("hzdept_r")
             top = dom[dom.hzdept_r < TOP_CM]
             rows[str(mk)].update(comp=dom.compname.iloc[0],
                                  texture=next((t for t in dom.texdesc if isinstance(t, str) and t and not _organic(t)), None),
-                                 ksat=top.ksat_r.min() if top.ksat_r.notna().any() else np.nan)
+                                 ksat=top.ksat_r.min() if top.ksat_r.notna().any() else np.nan,
+                                 kf=next(iter(dom.kwfact.dropna()), np.nan))
     return pd.DataFrame(list(rows.values()))
 
 
@@ -137,7 +146,8 @@ def attributes(mukeys):
     if "fetched" in have:
         old = pd.to_datetime(have.fetched, errors="coerce") < pd.Timestamp.now() - pd.Timedelta(days=REFRESH_DAYS)
         have = have[~old.fillna(True)]
-    need = sorted(set(map(str, mukeys)) - set(have.mukey))
+    # (a unit read before 2026-12-29 has no bedrock, bare rock or K factor yet: asked again, its old row kept if that fails)
+    need = sorted(set(map(str, mukeys)) - set(have.mukey[have.outcrop.notna()] if "outcrop" in have else ()))
     print(f"soils: {len(set(mukeys)):,} map units ({len(need):,} to fetch)")
     got = []
     for k in range(0, len(need), BATCH):
@@ -171,6 +181,11 @@ def text(r):
     wt = pd.to_numeric(r.get("wt_cm"), errors="coerce")
     if pd.notna(wt) and wt <= WT_SHOW_CM:
         s += " · water table at the surface" if wt <= 0 else f" · water table from {_ft(wt)} ft"
+    rock, bare = (pd.to_numeric(r.get(k), errors="coerce") for k in ("rock_cm", "outcrop"))
+    if pd.notna(rock) and rock <= WT_SHOW_CM:
+        s += " · bedrock at the surface" if rock <= 0 else f" · bedrock from {_ft(rock)} ft"
+    if pd.notna(bare) and bare > 0:
+        s += f" · {bare:.0f} % bare rock"
     return s
 
 
@@ -189,8 +204,8 @@ def per_reach(lines, units, attrs):
     rec = [a.loc[k].to_dict() if isinstance(k, str) and k in a.index else {} for k in out.soil_mukey]
     out["soil_drain"] = [r.get("drain") if isinstance(r.get("drain"), str) else None for r in rec]
     out["soil_hsg"] = [r.get("hsg") if isinstance(r.get("hsg"), str) else None for r in rec]
-    out["soil_ksat"] = [pd.to_numeric(r.get("ksat"), errors="coerce") for r in rec]
-    out["soil_wt_cm"] = [pd.to_numeric(r.get("wt_cm"), errors="coerce") for r in rec]
+    for c, k in NUMBERS.items():
+        out[c] = [pd.to_numeric(r.get(k), errors="coerce") for r in rec]
     out["soil_text"] = [text(r) if r else None for r in rec]
     return out
 
@@ -213,6 +228,7 @@ def attach(s, dirs):
     s = s.drop(columns=[c for c in COLS if c in s])
     if not frames:
         for c in COLS:
-            s[c] = np.nan if c in ("soil_ksat", "soil_wt_cm") else None
+            s[c] = np.nan if c in NUMBERS else None
         return s
-    return s.merge(pd.concat(frames, ignore_index=True)[["sid"] + COLS], on="sid", how="left")
+    # (a file of before 2026-12-29 has no rock and no K factor)
+    return s.merge(pd.concat(frames, ignore_index=True).reindex(columns=["sid"] + COLS), on="sid", how="left")

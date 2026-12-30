@@ -39,10 +39,10 @@ assert past(rec(900, 2005), rec(4600, 2005, **none)) == "d"
 assert past(rec(4600, 2005), rec(3900, 2005, **none)) == "abc"
 
 src = ast.parse(open(f"{R}/11_context.py").read())
-want = {"norm", "cut_lines", "alike", "record_hits", "stock_hits", "STOCKED_KIND", "trout_attrs", "whole_area", "GENERIC", "SEEN", "DOC_NONE", "DNA_NONE", "NOT_EXACT"}
-body = [n for n in src.body if getattr(n, "name", None) in want or isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) in want]
+want = {"norm", "cut_lines", "alike", "record_hits", "stock_hits", "STOCKED_KIND", "trout_attrs", "whole_area", "stream_size", "GENERIC", "SEEN", "DOC_NONE", "DNA_NONE", "NOT_EXACT"}
+body = [n for n in src.body if getattr(n, "name", None) in want or isinstance(n, ast.Assign) and (getattr(n.targets[0], "id", None) in want or ast.unparse(n.targets[0]) in ("PATCH_RIVER_KM2", "(ARM_NEAR_M, ARM_RATIO, ARM_ALONG)"))]
 def attrs(reach, *r, eye=()):
-    ns = dict(gpd=gpd, stocked=__import__("stocked"), same_water=T.waternames.same_water, CRS=T.CRS, pd=pd, np=np, re=re, os=os, difflib=difflib, functools=functools, troutspecies=troutspecies, nhdline=nhdline, finds=finds,
+    ns = dict(brookpatches=__import__("brookpatches"), BROOK_RIVER_KM2=__import__("scoring").BROOK_RIVER_KM2, shapely=__import__("shapely"), gpd=gpd, stocked=__import__("stocked"), same_water=T.waternames.same_water, CRS=T.CRS, pd=pd, np=np, re=re, os=os, difflib=difflib, functools=functools, troutspecies=troutspecies, nhdline=nhdline, finds=finds,
               troutdata=T, side_stream=waternames.side_stream, long_name=waternames.long_name, short_name=waternames.short_name, kept_finds=lambda s: (), state_of=lambda s: {}, CA=False, MAP_OUT="/nowhere", trout_ev=recs(*r), dna_ev=pd.DataFrame())
     exec(compile(ast.Module(body, []), "11_context", "exec"), ns)
     if eye:
@@ -54,11 +54,19 @@ def attrs(reach, *r, eye=()):
         assert all(str(int(y)) in e for y, e in zip(t.trout_found, t.trout_ev) if pd.notna(y)), t[["trout_found", "trout_ev"]].to_dict("records")
     return t
 assert (T.DOC_NONE, T.NOT_EXACT) == tuple(ast.literal_eval(n.value) for v in ("DOC_NONE", "NOT_EXACT") for n in body
-                                          if isinstance(n, ast.Assign) and n.targets[0].id == v)
+                                          if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) == v)
 none = dict(trout=False, kind="PFBC" + T.DOC_NONE)
 t = attrs(s, rec(900, 2020, brook=True), rec(1200, 2020, **none))
 assert t.trout_found["a"] == t.brook_found["a"] == t.trout_survey["a"] == 2020 and t.trout_found[["b", "c"]].isna().all() and t.brook_found[["b", "c"]].isna().all()
 assert t.trout_ev["b"] == "PFBC survey, none found 2020 at 1200: no trout found" and not isinstance(t.spp_found["b"], str) and t.trout_none["b"] == 2020
+# on a stream of 50 sq mi or more a survey that names brook trout beside other trout and counts neither finds no brook trout water (the
+# Snake River; 2026-12-30): a count of half or more does, and brook trout found alone; its words stay on the card
+listed, half, few = ("PFBC survey 2020: " + x for x in ("brook trout, brown trout, cutthroat trout", "brook trout (12), brown trout (3)", "brook trout"))
+for km2, want_ in ((5, (1, 1, 1)), (900, (0, 1, 1))):
+    got = [attrs(s.assign(area_km2=km2), rec(900, 2020, brook=True, label=x)) for x in (listed, half, few)]
+    alone = attrs(s.assign(area_km2=km2), rec(900, 2020, brook=True, kind=T.BKT_KIND, label="VA Dept. Wildlife Resources brook trout sample 2020: brook trout (31)"))
+    assert pd.notna(alone.brook_found["a"]) == (km2 < 100) and alone.trout_found["a"] == 2020       # a table of brook trout alone: trout there, no share of them
+    assert tuple(int(pd.notna(g.brook_found["a"])) for g in got) == want_ and all("brook trout" in g.trout_ev["a"] and "brook" in g.spp_found["a"] for g in got)
 # DNA beside a survey of fish that found none, that year or later: both on the card, neither in the score; an older survey answers nothing
 dna = dict(kind=T.DOC_DNA, label="DNA test for rainbow trout: found, 2018 (DWR)")
 for y, found in ((2018, False), (2021, False), (2017, True)):

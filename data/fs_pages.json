@@ -1,0 +1,1055 @@
+{
+ "cherokee": {
+  "url": "https://www.fs.usda.gov/r08/cherokee/conditions/road-construction",
+  "read": "2026-12-17",
+  "rows": [
+   [
+    "District",
+    "County",
+    "Road Number",
+    "Road Name",
+    "Milepost",
+    "Begin Lat/Long",
+    "End Lat/Long",
+    "Reason for Closure",
+    "Construction Start Date",
+    "Construction End Date"
+   ],
+   [
+    "Ocoee",
+    "Polk",
+    "221",
+    "Peavine Sheeds, Sina Branch to Little Gassaway",
+    "3.94 - 23.8",
+    "35.0072,-84.6885",
+    "35.0566,-84.4940",
+    "Phased closure for construction by FWHA (ERFO 2020-2(3))",
+    "July 2026",
+    "June 2027"
+   ],
+   [
+    "Ocoee",
+    "Polk",
+    "27",
+    "Spring Creek",
+    "0.840-6.074",
+    "35.2336,-84.5451",
+    "35.2367,-84.4843",
+    "Phased closure for construction by FHWA (ERFO 2020-2(5))",
+    "September 23, 2026",
+    "Fall 2027"
+   ],
+   [
+    "Tellico",
+    "Monroe",
+    "35-1",
+    "Citico Creek Rd",
+    "0.180 -7.910",
+    "35.396733, -84.105983",
+    "35.438255, -84.107571",
+    "Phased closure for construction by FHWA (ERFO 2020-2(5))",
+    "Fall 2026",
+    "December 2027"
+   ],
+   [
+    "Tellico",
+    "Monroe",
+    "35-1",
+    "Citico Creek Rd (Bridge @ MP 4.78)",
+    "4.78",
+    "35.4239,- 84.0991",
+    "35.4239,- 84.0991",
+    "Bridge damaged by flooding 7/23/26; closed to public; Limited to FS Pickup trucks admin use",
+    "July 2026",
+    "TBD"
+   ],
+   [
+    "Ocoee",
+    "Polk",
+    "67",
+    "Sina Branch Road",
+    "3.3 - 9.7",
+    "35.0532,-84.6548",
+    "35.0075,-84.6883",
+    "Fully closed for construction by FHWA (ERFO 2020-2(4))",
+    "Fall2026",
+    "June 2027"
+   ],
+   [
+    "Ocoee",
+    "Polk",
+    "45",
+    "Little Gassaway",
+    "0.25 - 2.49",
+    "35.0743,-84.4845",
+    "35.0566,-84.4940",
+    "Fully closed for construction by FHWA (ERFO 2020-2(4))",
+    "September 2026",
+    "June 2027"
+   ],
+   [
+    "Ocoee",
+    "Polk",
+    "23",
+    "McFarland Ave",
+    "0 - 14.3",
+    "35.119,-84.478",
+    "35.140,-84.361",
+    "Phased closure for construction by FHWA (ERFO 2020-2(2))",
+    "December 7, 2026",
+    "Summer 2028"
+   ],
+   [
+    "Ocoee",
+    "Polk",
+    "55",
+    "Baker Creek",
+    "0.776 - 7.910",
+    "35.069, -84.642",
+    "35.039, -84.598",
+    "Phased closure for construction by FHWA (ERFO 2020-2(6))",
+    "Winter 2027",
+    "Summer 2028"
+   ],
+   [
+    "Ocoee",
+    "Polk",
+    "311",
+    "Shulers Creek MP 0.957",
+    "0.957",
+    "35.209,-84.341",
+    "35.202,-84.329",
+    "Full closure for construction by FHWA (ERFO 2021-1(2))",
+    "November 23, 2026",
+    "February 2027"
+   ],
+   [
+    "Ocoee",
+    "Polk",
+    "68",
+    "Kimsey Hwy MP 12.58",
+    "12.58; 4.937",
+    "35.127,-84.493",
+    "35.160,-84.407",
+    "Full closure for construction by FHWA (ERFO 2021-1(2))",
+    "November 9, 2026",
+    "February 2027"
+   ],
+   [
+    "Ocoee",
+    "Polk",
+    "221",
+    "Peavine Sheeds (Slope at MP 7.66)",
+    "7.66",
+    "35.004,-84.668",
+    "34.995,-84.640",
+    "Full closure for construction by FHWA (ERFO 2021-1(2))",
+    "January 2027",
+    "April 2027"
+   ],
+   [
+    "Ocoee",
+    "Polk",
+    "221",
+    "Peavine Sheeds at Rough Branch",
+    "30.283",
+    "35.0194,-84.7404",
+    "35.0194,-84.7404",
+    "Bridge Out",
+    "Summer 2026",
+    "Spring 2028"
+   ],
+   [
+    "Watauga",
+    "Johnson",
+    "60101",
+    "Camp A-His-Ta-Da",
+    "0 - 0.15",
+    "36.5974, -81.7559",
+    "36.5974, -81.7559",
+    "Bridge Replacement (Helene damage)",
+    "Summer 2026",
+    "Winter 2027"
+   ],
+   [
+    "Unaka",
+    "Greene",
+    "54",
+    "Paint Mountain",
+    "1.95 -5.01",
+    "35.96746, -82.89230",
+    "35.94543, -82.89820",
+    "Phased closure for construction by FWHA (ERFO 2020-2(1))",
+    "March 2026",
+    "June 2027"
+   ],
+   [
+    "Watauga",
+    "Sullivan",
+    "87",
+    "Flatwoods",
+    "",
+    "",
+    "",
+    "Phased closure for construction by FWHA (ERFO 2020-2(1))",
+    "January 2027",
+    "March 2027"
+   ],
+   [
+    "Watauga",
+    "Johnson",
+    "188",
+    "Briar Creek",
+    "0 - 4.1",
+    "36.22802, -82.40198",
+    "",
+    "Phased closure for construction by FWHA (ERFO 2020-2(1))",
+    "November 2026",
+    "January 2027"
+   ],
+   [
+    "Unaka",
+    "Cocke",
+    "30",
+    "Hurricane Gap",
+    "1.116 - 1.715",
+    "35.98326, -82.84479",
+    "35.97734 , -82.84394",
+    "Closed from Joe Pye Ln to Paint Creek Campground, Road Slide; ERFO 2021-1(1)",
+    "July 2026",
+    "TBD"
+   ],
+   [
+    "Watauga",
+    "Carter",
+    "53301",
+    "George Creek",
+    "0.65 - 3.27",
+    "36.18095, -82.12133",
+    "36.15848, -82.14452",
+    "Timber Sale",
+    "Spring 2025",
+    "Summer 2026"
+   ],
+   [
+    "Watauga",
+    "Sullivan",
+    "87A",
+    "Fishdam SE",
+    "0 - 1.2",
+    "36.48702, -82.07087",
+    "",
+    "Timber Sale",
+    "Spring 2025",
+    "Summer 2026"
+   ],
+   [
+    "Watauga",
+    "Sullivan",
+    "87B",
+    "Fishdam NE",
+    "0 - 1.2",
+    "36.53725, -82.00285",
+    "",
+    "Timber Sale",
+    "Spring 2025",
+    "Summer 2026"
+   ],
+   [
+    "Watauga",
+    "Carter",
+    "5081",
+    "Griffith Branch",
+    "0 - 0.2",
+    "36.39708, -82.12409",
+    "",
+    "Timber Sale",
+    "Winter 2026",
+    "Winter 2027"
+   ],
+   [
+    "Watauga",
+    "Johnson",
+    "602101",
+    "Gouge Tract",
+    "0 - 0.43",
+    "36.37075, -81.97047",
+    "",
+    "Timber Sale",
+    "Winter 2025",
+    "Winter 2026"
+   ],
+   [
+    "Watauga",
+    "Carter",
+    "293",
+    "Bitter End- Lacy Trap",
+    "1.34 - 7.2",
+    "36.21539, -82.03892",
+    "",
+    "Closed for Construction",
+    "June 2026",
+    "Winter 2026"
+   ],
+   [
+    "Tellico",
+    "Monroe",
+    "341",
+    "Conasauga Creek",
+    "0 - 8.28",
+    "35.33699,-84.30781",
+    "35.26633,-84.33833",
+    "TOT- Erosion conrol/ Waiting on approval to begin construction",
+    "TBD",
+    "TBD"
+   ],
+   [
+    "Watauga",
+    "Carter",
+    "5314",
+    "Laurel Mnt/White Rock",
+    "0 - 4.08",
+    "36.22446, -82.12682",
+    "",
+    "Closed for Construction/Limited access",
+    "July 2026",
+    "November 2026"
+   ],
+   [
+    "Unaka",
+    "Cocke",
+    "209",
+    "Hall Top",
+    "2.14 - 7.28",
+    "35.89131, -83.13684",
+    "35.86659, -83.12155",
+    "Closed for Construction/Limited access",
+    "July 2026",
+    "October 2026"
+   ],
+   [
+    "Unaka",
+    "Cocke",
+    "209A",
+    "Hall Top Spur",
+    "0 - 2.7",
+    "35.89131, -83.13685",
+    "35.86659, -83.12156",
+    "Closed for Construction/Limited access",
+    "July 2026",
+    "October 2026"
+   ],
+   [
+    "Unaka",
+    "Cocke",
+    "2250",
+    "Brown Gap",
+    "0 - 11.09",
+    "35.79196, -83.01442",
+    "35.79231, -82.96207",
+    "Closed for Construction/Limited access",
+    "July 2026",
+    "October 2026"
+   ],
+   [
+    "Watauga",
+    "Carter",
+    "53351",
+    "Piney Grove",
+    "0 - 3.22",
+    "36.21811, -82.24545",
+    "",
+    "Hazardous Fuel Reduction",
+    "Aug 26th",
+    "November 2026"
+   ],
+   [
+    "Unaka",
+    "Cocke",
+    "404",
+    "Big Clifty",
+    "0 - 7.24",
+    "35.97147, -82.96919",
+    "35.96703, -83.03473",
+    "Closed for Construction/Limited access",
+    "Sept 7th",
+    "December 2026"
+   ],
+   [
+    "Unaka",
+    "Cocke",
+    "142",
+    "Meadow Creek Tower",
+    "0 - 2.41",
+    "35.96202, -82.95844",
+    "35.97147, -82.96919",
+    "Closed for Construction/Limited access",
+    "Sept 7th",
+    "December 2026"
+   ],
+   [
+    "Unaka",
+    "Cocke",
+    "249",
+    "Rocky Top",
+    "2.75 - 5.54",
+    "35.93031, -83.10971",
+    "35.90642, -83.10522",
+    "Closed for Construction",
+    "Aug-26",
+    "TBD"
+   ],
+   [
+    "Watauga",
+    "Carter",
+    "5314",
+    "White Rock/Laurel Mnt",
+    "0 - 4.08",
+    "36.22441, -82.12673",
+    "",
+    "Closed for Construction",
+    "Aug 3rd",
+    "October 2026"
+   ],
+   [
+    "Watauga",
+    "Johnson",
+    "69",
+    "McQueen Knob",
+    "0.5 - 7.05",
+    "36.55311, -81.89457",
+    "36.60244, -81.91599",
+    "Closed for Construction/Limited access",
+    "TBD",
+    "TBD"
+   ],
+   [
+    "Watauga",
+    "Sullivan",
+    "32",
+    "Denton Valley",
+    "5.33 - 9.14 11.3 - 13.1",
+    "36.57577, -81.95611 36.61526, -81.89118",
+    "36.59812, -81.92915 36.61503, 81.86484",
+    "Closed for Construction/Limited access",
+    "Sept 4th",
+    "TBD"
+   ]
+  ]
+ },
+ "nc_seasonal": {
+  "url": "https://www.fs.usda.gov/r08/northcarolina/about-area/faqs/seasonal-closures",
+  "read": "2026-12-17",
+  "rows": [
+   {
+    "name": "Seaborn",
+    "id": "174",
+    "extra": "",
+    "window": "May 16th- October 1st",
+    "july": true
+   },
+   {
+    "name": "Millis Swamp",
+    "id": "177",
+    "extra": "",
+    "window": "May 16th- October 1st",
+    "july": true
+   },
+   {
+    "name": "Hickman Hill",
+    "id": "601",
+    "extra": "",
+    "window": "May 16th- October 1st",
+    "july": true
+   },
+   {
+    "name": "Flybus South",
+    "id": "136",
+    "extra": "",
+    "window": "January 1st- October 7th",
+    "july": true
+   },
+   {
+    "name": "Boardtree",
+    "id": "388",
+    "extra": "",
+    "window": "January 2nd- April 1st",
+    "july": false
+   },
+   {
+    "name": "Upper Nantahala",
+    "id": "67",
+    "extra": "",
+    "window": "January 2nd- April 1st",
+    "july": false
+   },
+   {
+    "name": "Deep Gap",
+    "id": "71",
+    "extra": "",
+    "window": "January 2nd- April 1st",
+    "july": false
+   },
+   {
+    "name": "Shingletree Branch",
+    "id": "713",
+    "extra": "",
+    "window": "January 2nd- April 1st",
+    "july": false
+   },
+   {
+    "name": "Shope Fork",
+    "id": "751",
+    "extra": "",
+    "window": "January 2nd- April 1st",
+    "july": false
+   },
+   {
+    "name": "Ball Creek",
+    "id": "83",
+    "extra": "",
+    "window": "January 2nd- April 1st",
+    "july": false
+   },
+   {
+    "name": "Connelly Creek",
+    "id": "86",
+    "extra": "",
+    "window": "January 2nd- April 1st",
+    "july": false
+   },
+   {
+    "name": "Wayah Bald",
+    "id": "69",
+    "extra": "",
+    "window": "January 2nd- April 1st",
+    "july": false
+   },
+   {
+    "name": "Winding Stairs",
+    "id": "422",
+    "extra": "",
+    "window": "January 2nd- April 1st",
+    "july": false
+   },
+   {
+    "name": "Little Yellow Mountain",
+    "id": "367",
+    "extra": "",
+    "window": "January 2nd- April 1st",
+    "july": false
+   },
+   {
+    "name": "Big Road",
+    "id": "4652",
+    "extra": "",
+    "window": "January 2nd- April 1st",
+    "july": false
+   },
+   {
+    "name": "Cold Spring Gap",
+    "id": "4663",
+    "extra": "",
+    "window": "January 2nd- April 1st",
+    "july": false
+   },
+   {
+    "name": "Moses Creek",
+    "id": "4651",
+    "extra": "",
+    "window": "January 2nd- April 1st",
+    "july": false
+   },
+   {
+    "name": "Old Bald Road",
+    "id": "4652",
+    "extra": "",
+    "window": "January 2nd- April 1st",
+    "july": false
+   },
+   {
+    "name": "Sugar Creek",
+    "id": "4655",
+    "extra": "",
+    "window": "January 2nd- April 1st",
+    "july": false
+   },
+   {
+    "name": "Gage Creek",
+    "id": "4648",
+    "extra": "",
+    "window": "January 2nd- April 1st",
+    "july": false
+   },
+   {
+    "name": "Wolf Mountain",
+    "id": "4663C",
+    "extra": "",
+    "window": "January 2nd- April 1st",
+    "july": false
+   },
+   {
+    "name": "Charley Knob",
+    "id": "4654",
+    "extra": "",
+    "window": "January 2nd- April 1st",
+    "july": false
+   },
+   {
+    "name": "Beech Flats",
+    "id": "4668",
+    "extra": "",
+    "window": "January 2nd- April 1st",
+    "july": false
+   },
+   {
+    "name": "Bear Paw",
+    "id": "435",
+    "extra": "",
+    "window": "January 1st- April 1st",
+    "july": false
+   },
+   {
+    "name": "Beech Creek",
+    "id": "307",
+    "extra": "",
+    "window": "January 1st- April 1st",
+    "july": false
+   },
+   {
+    "name": "Cherokee Lake",
+    "id": "313",
+    "extra": "",
+    "window": "January 1st- April 1st",
+    "july": false
+   },
+   {
+    "name": "Chambers Creek",
+    "id": "2071",
+    "extra": "",
+    "window": "January 1st- April 1st",
+    "july": false
+   },
+   {
+    "name": "Deep Gap",
+    "id": "71",
+    "extra": "",
+    "window": "January 1st- April 1st",
+    "july": false
+   },
+   {
+    "name": "Derreberry Gap",
+    "id": "614B",
+    "extra": "",
+    "window": "January 1st- April 1st",
+    "july": false
+   },
+   {
+    "name": "Nelson Ridge",
+    "id": "351",
+    "extra": "",
+    "window": "January 1st- April 1st",
+    "july": false
+   },
+   {
+    "name": "Panther Gap",
+    "id": "85A",
+    "extra": "",
+    "window": "January 1st- April 1st",
+    "july": false
+   },
+   {
+    "name": "Perry Gap",
+    "id": "350",
+    "extra": "",
+    "window": "January 1st- April 1st",
+    "july": false
+   },
+   {
+    "name": "Persimmon Creek",
+    "id": "651",
+    "extra": "",
+    "window": "January 1st- April 1st",
+    "july": false
+   },
+   {
+    "name": "Powerline Cove",
+    "id": "6020",
+    "extra": "",
+    "window": "January 1st- April 1st",
+    "july": false
+   },
+   {
+    "name": "Stateline Loop",
+    "id": "420-6",
+    "extra": "",
+    "window": "January 1st- April 1st",
+    "july": false
+   },
+   {
+    "name": "Tatham Gap/Long Creek",
+    "id": "423",
+    "extra": "",
+    "window": "January 1st- April 1st",
+    "july": false
+   },
+   {
+    "name": "Tellico River",
+    "id": "420-5",
+    "extra": "",
+    "window": "January 1st- April 1st",
+    "july": false
+   },
+   {
+    "name": "Tuni Gap",
+    "id": "440",
+    "extra": "",
+    "window": "January 1st- April 1st",
+    "july": false
+   },
+   {
+    "name": "Santeetlah Creek Road",
+    "id": "81",
+    "extra": "",
+    "window": "December 31st- April 1st",
+    "july": false
+   },
+   {
+    "name": "Wolf Laurel",
+    "id": "81F",
+    "extra": "",
+    "window": "December 31st- April 1st",
+    "july": false
+   },
+   {
+    "name": "Swan Medows Road",
+    "id": "81G",
+    "extra": "",
+    "window": "December 31st- April 1st",
+    "july": false
+   },
+   {
+    "name": "Wigg Creek",
+    "id": "81C",
+    "extra": "",
+    "window": "December 31st- April 1st",
+    "july": false
+   },
+   {
+    "name": "Tatham Gap (Trail of Tears)",
+    "id": "423",
+    "extra": "",
+    "window": "December 31st- April 1st",
+    "july": false
+   },
+   {
+    "name": "Joanna Bald",
+    "id": "423B",
+    "extra": "",
+    "window": "December 31st- April 1st",
+    "july": false
+   },
+   {
+    "name": "Farley Cove Road",
+    "id": "407",
+    "extra": "",
+    "window": "December 31st- April 1st",
+    "july": false
+   },
+   {
+    "name": "Deep Creek Road",
+    "id": "445",
+    "extra": "",
+    "window": "December 31st- April 1st",
+    "july": false
+   },
+   {
+    "name": "Slick Rock",
+    "id": "62",
+    "extra": "",
+    "window": "December 31st- April 1st",
+    "july": false
+   },
+   {
+    "name": "Long Hungry Road",
+    "id": "2586",
+    "extra": "",
+    "window": "December 31st- April 1st",
+    "july": false
+   },
+   {
+    "name": "Fontana Road",
+    "id": "2624",
+    "extra": "",
+    "window": "December 31st- April 1st",
+    "july": false
+   },
+   {
+    "name": "Nolton Ridge",
+    "id": "259",
+    "extra": "",
+    "window": "November 1st- October 1st",
+    "july": true
+   },
+   {
+    "name": "Shellstand",
+    "id": "418",
+    "extra": "",
+    "window": "May 1st- March 31st",
+    "july": true
+   },
+   {
+    "name": "Big Ivy",
+    "id": "74",
+    "extra": "",
+    "window": "January 1st- first weekend in April",
+    "july": false
+   },
+   {
+    "name": "Stony Fork",
+    "id": "63",
+    "extra": "Closed to all uses.",
+    "window": "January 1st- first weekend in April",
+    "july": false
+   },
+   {
+    "name": "Cataloochee",
+    "id": "3549",
+    "extra": "",
+    "window": "January 1st- first weekend in April",
+    "july": false
+   },
+   {
+    "name": "Hickey Fork",
+    "id": "465",
+    "extra": "",
+    "window": "January 1st- first weekend in April",
+    "july": false
+   },
+   {
+    "name": "South Toe River",
+    "id": "472",
+    "extra": "",
+    "window": "January 1st- first weekend in April",
+    "july": false
+   },
+   {
+    "name": "Neals Creek",
+    "id": "2074",
+    "extra": "",
+    "window": "January 1st- first weekend in April",
+    "july": false
+   },
+   {
+    "name": "Flat Top",
+    "id": "278",
+    "extra": "",
+    "window": "January 1st- first weekend in April",
+    "july": false
+   },
+   {
+    "name": "Hurricane Gap",
+    "id": "467",
+    "extra": "",
+    "window": "January 1st- first weekend in April",
+    "july": false
+   },
+   {
+    "name": "Rich Mountain Fire Tower",
+    "id": "467A",
+    "extra": "",
+    "window": "January 1st- first weekend in April",
+    "july": false
+   },
+   {
+    "name": "Long Arm",
+    "id": "287",
+    "extra": "",
+    "window": "January 1st- first weekend in April",
+    "july": false
+   },
+   {
+    "name": "South Toe Road",
+    "id": "472",
+    "extra": "",
+    "window": "January 1st- first weekend in April",
+    "july": false
+   },
+   {
+    "name": "Mills Ridge",
+    "id": "113",
+    "extra": "",
+    "window": "January 1st- first weekend in April",
+    "july": false
+   },
+   {
+    "name": "Curtis Creek",
+    "id": "428",
+    "extra": "",
+    "window": "January 1st- first weekend in April",
+    "july": false
+   },
+   {
+    "name": "Dobson Knob",
+    "id": "106",
+    "extra": "",
+    "window": "January 1st- first weekend in April",
+    "july": false
+   },
+   {
+    "name": "Pearcy Creek",
+    "id": "4101",
+    "extra": "",
+    "window": "January 1st- first weekend in April",
+    "july": false
+   },
+   {
+    "name": "Steels Creek",
+    "id": "228",
+    "extra": "",
+    "window": "January 1st- first weekend in April",
+    "july": false
+   },
+   {
+    "name": "Table Rock",
+    "id": "99",
+    "extra": "",
+    "window": "January 1st- first weekend in April",
+    "july": false
+   },
+   {
+    "name": "New Gingercake",
+    "id": "496",
+    "extra": "",
+    "window": "January 1st- first weekend in April",
+    "july": false
+   },
+   {
+    "name": "Boone Fork",
+    "id": "1001",
+    "extra": "",
+    "window": "January 1st- first weekend in April",
+    "july": false
+   },
+   {
+    "name": "Carroll Creek",
+    "id": "4096",
+    "extra": "",
+    "window": "January 1st- first weekend in April",
+    "july": false
+   },
+   {
+    "name": "Big Chestnut Mountain",
+    "id": "198",
+    "extra": "",
+    "window": "January 1st- first weekend in April",
+    "july": false
+   },
+   {
+    "name": "Schoolhouse Ridge",
+    "id": "4068",
+    "extra": "",
+    "window": "January 1st- first weekend in April",
+    "july": false
+   },
+   {
+    "name": "Lost Cove",
+    "id": "464A",
+    "extra": "",
+    "window": "January 1st- first weekend in April",
+    "july": false
+   },
+   {
+    "name": "Lickstone Road",
+    "id": "97",
+    "extra": "Closes seasonally to motor vehicles.",
+    "window": "January 2nd- September 1st",
+    "july": true
+   },
+   {
+    "name": "Ivestor Gap Gate",
+    "id": "816",
+    "extra": "Closes seasonally to motor vehicles.",
+    "window": "January 1st- August 15th",
+    "july": true
+   },
+   {
+    "name": "Lakeview Trail",
+    "id": "69",
+    "extra": "",
+    "window": "December 15th- April 1st",
+    "july": false
+   },
+   {
+    "name": "Slab Pile",
+    "id": "79",
+    "extra": "",
+    "window": "December 15th- April 1st",
+    "july": false
+   },
+   {
+    "name": "Wolf Den",
+    "id": "89",
+    "extra": "",
+    "window": "December 15th- April 1st",
+    "july": false
+   },
+   {
+    "name": "Dutch John",
+    "id": "90",
+    "extra": "",
+    "window": "December 15th- April 1st",
+    "july": false
+   },
+   {
+    "name": "Dickey Bell",
+    "id": "91",
+    "extra": "",
+    "window": "December 15th- April 1st",
+    "july": false
+   },
+   {
+    "name": "Dicky Bell Alt",
+    "id": "91A",
+    "extra": "",
+    "window": "December 15th- April 1st",
+    "july": false
+   },
+   {
+    "name": "Dickey Bell Connector",
+    "id": "91B",
+    "extra": "",
+    "window": "December 15th- April 1st",
+    "july": false
+   },
+   {
+    "name": "Rocky Mt Loop",
+    "id": "92",
+    "extra": "",
+    "window": "December 15th- April 1st",
+    "july": false
+   },
+   {
+    "name": "Sawmill",
+    "id": "93",
+    "extra": "",
+    "window": "December 15th- April 1st",
+    "july": false
+   },
+   {
+    "name": "Falls Dam",
+    "id": "96",
+    "extra": "",
+    "window": "December 15th- April 1st",
+    "july": false
+   },
+   {
+    "name": "Daniel",
+    "id": "390",
+    "extra": "",
+    "window": "December 15th- April 1st",
+    "july": false
+   }
+  ]
+ }
+}

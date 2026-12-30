@@ -6,9 +6,11 @@ before it writes the map's data; tiles.py puts dm in the stream tiles and index.
   pf   is trout proven there, from the reach's own trout records ("tr"): comma-separated, the first one leads
          f2023BN  a survey or sample found trout, the latest year and the species it names (map_filter.js's letters)
          x2014    a survey found none (the latest year); after an f only when it is later than the find
-         i2012    a sighting on the creek nearby (iNaturalist), no survey
+         d2020K   trout DNA found in the water, later than any fish a survey found
+         i2012    a sighting on the creek nearby (iNaturalist, an agency's staff), no survey
          w, m     listed or mapped by an agency as wild (or natural) trout water, or as trout water
          k2026    stocked
+         t2020K   nothing but a DNA test that did not find the kinds it looked for (l: another way of looking)
        No survey is never held against a creek: a reach with none of these simply has no pf
   la   whose land the creek runs through, from the map's own land layer (land_data.js, parcels_data.js), read a little way out
        from the water on both sides every SAMPLE_M:
@@ -28,10 +30,15 @@ import measuredwords, troutspecies
 SAMPLE_M = 90
 DRIVE = re.compile(r"\bDrive (\d+) min")
 YEAR = re.compile(r"\b(?:19|20)\d\d\b")
-STOCK = re.compile(r"\bstock(?:ed|ing|s)\b|\bhatchery supported\b|\bdelayed harvest\b", re.I)
+STOCK = re.compile(r"\bstock(?:ed|ings?|s)\b|\bhatchery supported\b|\bdelayed harvest\b|\breleased\b", re.I)
+HATCHERY = re.compile(r"\bstocked\b|\bhatchery\b", re.I)          # of one kind in a sample ("brown trout - hatchery")
 SURVEY = re.compile(r"\b(?:survey|sample|sampled|sampling|collection|eDNA)\b|^[^:(]*\b(?:19|20)\d\d:", re.I)
-WILD = re.compile(r"\b(?:wild|natural|native|self-sustaining|reproduc\w*|class a)\b", re.I)
+WILD = re.compile(r"\b(?:wild|natural(?! resources)|native|self-sustaining|reproduc\w*|class a)\b", re.I)
 NONE = re.compile(r"\bno (?:trout|fish)\b", re.I)
+# "DNA test for brook trout and bull trout: not found, 2020" (troutdata.dna_words), "...: found, 2020 (USFS eDNAtlas; ...)"
+TEST = re.compile(r"(.+?) for (.+?): (found|not found), ((?:19|20)\d\d)\b")
+RECORD = re.compile(r"(.*?)\b((?:19|20)\d\d): (.*)")        # "VA DWR (now DWR) electrofishing 2014: rainbow trout (3), brown trout"
+SEEN = re.compile(r"\b(?:saw|seen|sighting)\b", re.I)         # a sighting (troutdata.DOC_SEEN)
 
 
 def drive(acc):
@@ -45,34 +52,58 @@ def _letters(text):
 
 def proof(tr):
     """The code of a reach's trout records (the module's pf), or None."""
-    found, fsp, none, seen, stocked, listed = 0, {}, 0, None, None, ""
+    found, fsp, none, seen, stocked, listed, dna, no_dna, looked = 0, {}, 0, None, None, "", {}, {}, {}
     for q in measuredwords.records(tr).split(" · "):
         ys = [int(y) for y in YEAR.findall(q)]
         y = max(ys, default=0)
         if not q:
             continue
-        if NONE.search(q):
+        test, record = TEST.match(q), RECORD.match(q)
+        if test:                               # looked for one kind and not found, or its DNA in the water: neither lists the creek
+            how, what, got, y = test[1], test[2], test[3] == "found", int(test[4])
+            if how == "DNA test":
+                (dna if got else no_dna).setdefault(y, set()).update(_letters(what))
+            elif got:
+                found = max(found, y)
+                fsp.setdefault(y, set()).update(_letters(what))
+            else:
+                looked.setdefault(y, set()).update(_letters(what))
+        elif NONE.search(q):
             none = max(none, y)
+        elif re.match(r"iNaturalist|GBIF", q) or record and SEEN.search(record[1]):
+            seen = max(seen or 0, y)
+        elif record and not STOCK.search(record[1]) and "trout" in record[3].lower():
+            # an agency's sample of a year: the kinds it names, those of a hatchery as stocked
+            y, kinds = int(record[2]), re.split(r",\s*", re.sub(r"\(.*?\)", "", record[3].split(";")[0]))
+            wild = [k for k in kinds if not HATCHERY.search(k)]
+            if len(wild) < len(kinds):
+                stocked = max(stocked or 0, y)
+            if any("trout" in k.lower() for k in wild):
+                found = max(found, y)
+                fsp.setdefault(y, set()).update(_letters(", ".join(wild)))
         elif STOCK.search(q):
             stocked = max(stocked or 0, y)
-        elif re.match(r"iNaturalist|GBIF", q):
-            seen = max(seen or 0, y)
         elif y and SURVEY.search(q):
             found = max(found, y)
             fsp.setdefault(y, set()).update(_letters(q))
         else:
             listed = "w" if listed == "w" or WILD.search(q) else "m"
     out = []
+    last = lambda k, d: f"{k}{max(d)}" + "".join(sorted(d[max(d)]))
     if found:
         out.append(f"f{found}" + "".join(sorted(fsp.get(found, ()))))         # (that survey's fish, not older ones')
     if none and none > found:
         out.insert(0 if not found else 1, f"x{none}")
+    if dna and max(dna) > found:
+        out.append(last("d", dna))
     if listed:
         out.append(listed)
     if seen is not None:
         out.append(f"i{seen or ''}")
     if stocked is not None:
         out.append(f"k{stocked or ''}")
+    if not found and not none and not dna:                 # (said only where nothing says more)
+        out += [last(k, d) for k, d in (("t", no_dna), ("l", looked)) if d][:1]
     return ",".join(out) or None
 
 
@@ -249,7 +280,7 @@ def add(X, out):
         dr = [q["properties"].get("dr") for q in fs] if len(fs) == len(rows) else [None] * len(rows)
         lf = spots([r[:2] for r in rows], land, tr) if land and rows else [None] * len(rows)
         for r, d, l in zip(rows, dr, lf):
-            r[:] = (r + [None] * 10)[:10] + [d, l]
+            r[:] = (r + [None] * 12)[:12] + [d, l]      # (10 and 11: closed, and its rule, 06_map.py)
     n = len(feats)
     say = lambda k: sum(1 for f in feats if f["properties"].get(k)) / max(n, 1)
     print(f"creek facts: {n:,} reaches; drive {say('dm'):.0%}, trout records {say('pf'):.0%}, land {say('la'):.0%} "

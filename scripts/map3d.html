@@ -95,6 +95,9 @@
   .pp table { border-collapse: collapse; margin: 4px 0 6px; }
   .pp td { padding: 1px 8px 1px 0; vertical-align: top; } .pp td:first-child { color: #7a828c; white-space: nowrap; }
   .warn { color: #a61e4d; }
+  .shut { color: #a61e4d; font-weight: 600; margin: 5px 0; } .shut a, .shut span { display: block; font-weight: 400; font-size: 12px; color: #1864ab; } .shut span { color: #5c636a; }
+  .shut.care { color: #b35c00; } .shut.off { color: #495057; font-weight: 400; } .shut.ok { color: #1e6b30; }
+  .way-note { color: #495057; font-size: 13px; margin: 3px 0; }
   #err { display: none; position: absolute; inset: 0; z-index: 9; background: #fff; padding: 40px; font-size: 14px; }
 </style>
 </head>
@@ -219,7 +222,8 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
   // "Today" (map_today.js; the user, 2026-12-28): the live rating each reach has as a feature state, x the score
   const todayV = () => { const h = troutToday.half(), w = troutToday.expr(FSV0, ["max", 0, calOf("hm", h)]),
       s = ["case", ["has", "ss"], troutToday.expr(SSV0, ["max", 0, calOf("hs", h)], "s"), -1];
-    return scoreK() === "s" ? s : scoreK() === "b" ? ["max", w, s] : w; };
+    // (gray on land closed to the public, closedwaters.py: no water to go to today)
+    return ["case", ["has", "shut"], -1, scoreK() === "s" ? s : scoreK() === "b" ? ["max", w, s] : w]; };
   const calV = () => calH === "t" ? todayV() : scoreK() === "s" ? ["case", ["has", "ss"], ["max", 0, calOf("hs")], -1]
     : scoreK() === "b" ? ["max", 0, calOf("hm"), calOf("hs")] : ["max", 0, calOf("hm")];
   const PX = k => ({co: ["to-color", ["at", OC, ["literal", BLUE]]], cf: rampX(SV()), wd: WO, wo: WO, wf: wX(SV()), od: OPO, oo: OPO,
@@ -564,8 +568,11 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
     map.addLayer({id: "best", type: "line", source: "streams", layout: {visibility: "none", "line-cap": "round", "line-join": "round"},
       filter: ["all", [">=", ["to-number", ["get", "fs"], 0], 55], ["!", ["has", "lk"]]],
       paint: {"line-color": "#e8590c", "line-width": 6, "line-opacity": 0.55}});
+    // ... and what of it lies on land closed to entry (closedwaters.py): no orange, the line itself broken by white dashes
+    const shutBest = !!((D.lbl || {}).shut || []).length;
     if (reliefIds.length) ov.push(["relief", "DEM color relief (USGS 3DEP, 33 ft cells)", "<span style='color:#a0522d'>▦</span>", reliefIds, false]);
-    ov.push(["best", "Best remote trout water (score ≥ 55)", "<span style='color:#e8590c'>━</span>", ["best"], false]);
+    ov.push(["best", "Best remote trout water (score ≥ 55)" + (shutBest ? " · <span style='color:#3a1670'>┅</span> broken line: closed to the public" : ""),
+      "<span style='color:#e8590c'>━</span>", shutBest ? ["best", "best-shut"] : ["best"], false]);
     map.addLayer({id: "halo", type: "line", source: "streams", filter: [">=", ["get", "o"], 3],
       layout: {"line-cap": "round", "line-join": "round", "line-sort-key": ["get", "o"]},
       paint: {"line-color": "#ffffff", "line-width": zw("wd", 2.6), "line-opacity": 0.85}});
@@ -579,6 +586,9 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
     map.addLayer({id: "streams", type: "line", source: "streams",
       layout: {"line-cap": "round", "line-join": "round", "line-sort-key": ["get", "o"]},
       paint: {"line-color": ["get", "cd"], "line-width": zw("wd", HOVER(3)), "line-opacity": PX("od")}});
+    if (shutBest) map.addLayer({id: "best-shut", type: "line", source: "streams", layout: {visibility: "none"},
+      filter: ["all", [">=", ["to-number", ["get", "fs"], 0], 55], ["!", ["has", "lk"]], ["has", "shut"]],
+      paint: {"line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 9, 2, 13, 4.5], "line-dasharray": [0.8, 1.6]}});
     ov.unshift(["streams", "Streams (≥0.4 sq mi; ≥0.1 if named or year-round)", "<span style='color:#1864ab'>━</span>", ["streams-lo", "halo", "like-glow", "iso-glow", "streams"], true],
                ["basins", "Drainage outlines &amp; names", "<span style='color:#3d4651'>▭</span>",
                 ["fork-fill", "fork-line", "divide", "dlab", "flab"], true]);
@@ -588,11 +598,11 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
     ROAD = {
       paved: ["Paved: any car", "#ffffff", "#7a828c", null, 10, false],
       graded: ["Graded dirt: car OK when dry", "#f3d9a4", "#8a6d3b", null, 10, false],
-      high_clearance: ["Rough dirt: high clearance", "#ffc078", "#b35900", null, 10, false],
+      high_clearance: ["Rough dirt: high clearance advised", "#ffc078", "#b35900", null, 10, false],
       "4wd": ["Very rough: 4WD only", "#ffa8a8", "#a51d2d", [3, 2], 10, false],
-      bike: ["Closed to cars, open to bikes", "#b2f2bb", "#2b8a3e", [3, 2], 10, false],
+      bike: ["Closed to cars, bikes usually allowed", "#b2f2bb", "#2b8a3e", [3, 2], 10, false],
       dirt: ["Dirt road, condition unknown", "#e9ecef", "#7a828c", [1.5, 2], 11, false],
-      closed: ["Closed: fire closure", "#ffc9c9", "#c92a2a", [2, 2], 10, false],
+      closed: ["Closed to the public", "#ffc9c9", "#c92a2a", [2, 2], 10, false],
     };
     if (D.roads) {
       map.addSource("roads", {type: "geojson", data: D.roads, generateId: true,
@@ -690,10 +700,11 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
     // overlays on top of the streams
     if (D.closures) {
       src("closures", D.closures);
-      map.addLayer({id: "closures", type: "line", source: "closures", layout: {visibility: "none", "line-cap": "round"},
+      // (not the ones that are over by their own dates: map_places.js)
+      map.addLayer({id: "closures", type: "line", source: "closures", filter: placeSay.closureFilter(), layout: {visibility: "none", "line-cap": "round"},
         paint: {"line-color": ["case", ["==", ["slice", ["get", "severity"], 0, 4], "full"], "#c92a2a", "#f76707"],
-                "line-width": 5, "line-opacity": 0.85}});
-      ov.push(["closures", `Road closures (fetched ${esc(D.closures_fetched)})`, "<span style='color:#c92a2a'>▬</span>", ["closures"]]);
+                "line-width": 5, "line-opacity": placeSay.closureOpacity()}});
+      ov.push(["closures", `Road closures (read ${esc(D.closures_fetched)})`, "<span style='color:#c92a2a'>▬</span>", ["closures"]]);
     }
     // The drops found in the terrain, a layer per status ("All drops found in the terrain"; the user, 2026-12-02: "i like
     // them because the pool is different than the drop but i dont think the way it is being displayed on the map is the
@@ -817,7 +828,7 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       src("springs", D.springs);
       map.addLayer({id: "springs", type: "circle", source: "springs", layout: {visibility: "none"},
         paint: {"circle-radius": 3.5, "circle-color": "#66d9e8", "circle-stroke-color": "#0b7285", "circle-stroke-width": 1}});
-      ov.push(["springs", "Springs and seeps (NHD)", "<span style='color:#1098ad'>●</span>", ["springs"]]);
+      ov.push(["springs", "Springs and seeps (NHD, USGS)", "<span style='color:#1098ad'>●</span>", ["springs"]]);
     }
     // trailheads (z11+) and parking (z12+), 02e_access.py
     if (D.parking) {
@@ -848,8 +859,11 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
     }
     if (pub) pub.points();        // the parking and pull-offs the lists above lack, above the lines like them
     src("trailheads", D.trailheads);
+    // under the trailheads, access sites and parking lots: over one of them it took the tap, and its card says less (a
+    // trailhead that is closed was hidden so). Grey where the start is at a closed place
     map.addLayer({id: "trailheads", type: "circle", source: "trailheads", layout: {visibility: "none"},
-      paint: {"circle-radius": 4.5, "circle-color": "#ffd43b", "circle-stroke-color": "#212529", "circle-stroke-width": 1}});
+      paint: {"circle-radius": 4.5, "circle-color": ["case", ["has", "x"], "#868e96", "#ffd43b"], "circle-stroke-color": "#212529", "circle-stroke-width": 1}},
+      map.getLayer("poi-parking") ? "poi-parking" : undefined);
     ov.push(["trailheads", `Approach start points (computed)`, "<span style='color:#e0a800'>●</span>", ["trailheads"]]);
     // cell coverage (map_coverage.js: 11e_coverage.py's coverage_data.js, loaded on first use), under the streams
     const cell = window.cellMaplibre ? cellMaplibre(map, D) : null;
@@ -1040,7 +1054,7 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
             `${h === tc.now() ? " (now)" : ""}</option>`)).join("")}</select></label>` : "") +
         `<div class="dm">${(sk === "s" ? "Stocked water only, rated in its stocking or delayed-harvest season; no remoteness. "
             : sk === "b" ? "The better of the wild and the stocked score on each creek. " : "") +
-          (calH === "t" ? troutToday.key() : calH === null || !tc ? `Gray = ${sk === "s" ? "not stocked or " : ""}under ${LOW}${sk ? "" : " (dry, tiny or burned)"}. Wider = better.`
+          (calH === "t" ? troutToday.key(((D.lbl || {}).shut || []).length) : calH === null || !tc ? `Gray = ${sk === "s" ? "not stocked or " : ""}under ${LOW}${sk ? "" : " (dry, tiny or burned)"}. Wider = better.${((D.lbl || {}).shut || []).length ? " With Best trout water on, white dashes = closed to the public." : ""}`
           : `The score × how ${tc.name(calH)} rates on each creek (trout calendar, in its popup)` +
             (sk ? "; stocked water out of its season counts a third" : "") + `. Gray = under ${LOW}.`)}</div>`;
       key.querySelectorAll(".sco button").forEach(b => b.onclick = () => { streamFilter.setScore(b.dataset.k); restyle(); });
@@ -1163,7 +1177,9 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       const le = window.streamSpecs && streamSpecs.expr();
       set("like-glow", le ? ["all", k, le] : ["boolean", false]);
       set("creek-names", ["all", ["has", "n"], [">=", ["get", "o"], 3], k]);
-      set("best", ["all", [">=", ["to-number", ["get", "fs"], 0], 55], ["!", ["has", "lk"]], k]);
+      const good = ["all", [">=", ["to-number", ["get", "fs"], 0], 55], ["!", ["has", "lk"]], k];
+      set("best", good.concat([["!", ["has", "shut"]]]));
+      set("best-shut", good.concat([["has", "shut"]]));
       // a trout species chosen (map_filter.js): the lakes whose fish list doesn't name it dimmed, the others as they are
       lakePaint();
     };
@@ -1243,6 +1259,19 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
 
   // ---- hover tooltips + popups ----
   function where(p) { return p.d === p.k ? esc(p.d) : `${esc(p.k)} <span class="dm">· ${esc(p.d)}</span>`; }
+  // land closed to entry (closedwaters.py, 06_map.py: p.shut, its place in lbl.shut: the sentence, whose word it is, its
+  // address): said right under the creek's name, and the card offers no way in, or only the parking outside (p.th)
+  const SHUT = p => p.shut == null ? null : ((D.lbl || {}).shut || [])[+p.shut] || null;
+  // a waterfall's rule (placerules.py, 06_map.py: p.ru, its place in lbl.fall_rules: private land, no swimming, closed), with the day it was read
+  const RULE = p => SHUT(p) || (p.ru == null ? null : ((D.lbl || {}).fall_rules || [])[+p.ru] || null);
+  // ... and under it the closed areas and the rules it lies in (accesssites.py: p.oc), each as it stands today (map_places.js)
+  const orderLines = p => p.oc != null && window.placeSay ? placeSay.orderLines(p, D) : "";
+  const wayLines = p => p.wn != null && window.placeSay ? placeSay.wayLines(p, D) : "";       // what its way in depends on today
+  window.wayLines = wayLines;
+  const shutLine = p => { const s = RULE(p); if (!s) return orderLines(p);
+    const src = `Source: ${esc(s.s.split(/[,:;]/)[0])}${s.d ? `, read ${esc(s.d)}` : ""}`;
+    return `<div class="shut">${esc(s.t)}${s.u ? `<a href="${esc(s.u)}" target="_blank" rel="noopener" title="${esc(s.s)}">${src} ↗</a>` : `<span title="${esc(s.s)}">${src}</span>`}</div>` + orderLines(p); };
+  window.shutLine = shutLine; window.fallRule = RULE;        // the falls' and drops' cards and the falls' list too (map_shell.js)
   function streamPop(p, fid) {
     // a side channel opens its river's profile, and the link is given only where the creek's long profile passes this
     // reach (p.np: a named reach no profile of its name passes, 06_map.py); a reach no source names links its unnamed
@@ -1251,12 +1280,13 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
     const lq = pn ? (p.np ? null : pn) : (p.pu || null);
     const prof = lq ? `<a href="profiles.html#q=${encodeURIComponent(lq)}&lat=${p.y}&lon=${p.x}" target="_blank">Open ${pn ? esc(pn) : "this creek's"} profile ↗</a>`
                     : `<span class="dm">${pn ? "No creek profile here" : "Unnamed reach (no profile)"}</span>`;
-    return `<div class="pp"><b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where(p)}</div><table>` +
+    return `<div class="pp"><b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where(p)}</div>${shutLine(p)}${wayLines(p)}<table>` +
       // the specs and "Similar streams" (map_specs.js) above the fish score (fsRow: map_score.js), in the popup's head,
       // which onScreen keeps clear of the open panels on a phone
       `${streamSpecs.row(p)}${fsRow(p)}` +
       `<tr><td>${p.dq ? "Summer flow" : "NHD flow"}</td><td>${esc(p.dq || p.fl.replace(/^NHD /, ""))}</td></tr>` +
-      `<tr><td>Access</td><td>${esc(p.acc)}${(D.lbl || {}).acc_asof ? `<div class="dm">${esc(D.lbl.acc_asof)}</div>` : ""}</td></tr>` +
+      (SHUT(p) ? "" : `<tr><td>Access</td><td>${esc(p.acc)}${(D.lbl || {}).acc_asof ? `<div class="dm">${esc(D.lbl.acc_asof)}</div>` : ""}</td></tr>`) +
+      (SHUT(p) && p.th ? `<tr><td>Access</td><td>${esc(String(p.acc).split(" · ").slice(1).join(" · "))}</td></tr>` : "") +
       (window.routeRow ? routeRow(p) : "") +     // map_routes.js: the route's miles, filled in as it is drawn
       pubRow(fid) +
       (p.sun ? `<tr><td>Sun</td><td>${esc(p.sun)}</td></tr>` : "") +
@@ -1303,37 +1333,26 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
     const routes = window.routesMaplibre ? routesMaplibre(map, D) : null;   // a reach's route (map_routes.js)
     if (routes) document.addEventListener("creeklist-back", () => routes.clear());      // back to the creek list (map_list.js)
     const tip = new maplibregl.Popup({closeButton: false, closeOnClick: false, className: "tip", offset: 12, maxWidth: "300px"});
-    const hoverIds = ["poi-more", "poi-trailhead", "poi-parking", "poi-access", "pct-core", ...trailLineIds, ...roadCoreIds, "streams", "falls", "unmapped", "gauges", "trout", "barriers", "springs", "trailheads", "closures", "fires", "lakes", "lake-depth", "wild_trout_waters", "wilderness",
+    const hoverIds = ["poi-more", "poi-trailhead", "poi-parking", "poi-access", "pct-core", ...trailLineIds, ...roadCoreIds, "streams", "falls", "unmapped", "gauges", "trout", "barriers", "springs", "trailheads", "closures", "closure-fill", "fires", "lakes", "lake-depth", "wild_trout_waters", "wilderness",
                       "critical_habitat", "non_fs_land", ...Object.keys(D.drop_colors || {}).flatMap((_, i) => ["drop" + i, "drop" + i + "-pool", "drop" + i + "-link"]), "land", "land-p", "parcels-pb", "parcels-f", "bedrock"]
       .filter(id => map.getLayer(id));
     const tipHtml = (id, p) => {
       if (id === "streams") return `<b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where(p)}</div>Order ${p.o} · ${SQMI(p.a)} · ${esc(p.fl)} · wild ${p.fs}` +
-        (p.ss != null ? ` · stocked ${p.ss}` : "");
+        (p.ss != null ? ` · stocked ${p.ss}` : "") + (SHUT(p) ? `<div class="warn">${esc(SHUT(p).t.split(":")[0])}</div>` : "");
       if (/^drop\d+-pool$/.test(id)) return `Pool or base of: ${esc(p.lb || p.s)}<br><span class="dm">${esc(p.s)} · tap for its card</span>`;
       if (id.startsWith("drop")) return `${esc(p.lb || FEET(p.h) + " drop")}<br><span class="dm">${esc(p.s)}</span>`;
       if (id === "falls") return `${esc(p.name)} (${esc(p.src)})` + (p.note ? `<br><span class="dm">${esc(p.note)}</span>` : "");
       if (id === "unmapped") return esc((p.lb || "Unmapped fall").replace("\n", " · ")) + `<br><span class="dm">found in the elevation data, not checked</span>`;
       if (id === "trout" || id === "springs" || id === "barriers") return esc(p.tip);
-      if (id === "closures") return `<b>${esc(p.road)}</b> · ${esc(p.severity)}<br>${esc(p.when)} ${esc(p.reason)}` +
-                                    (p.times ? `<br><span class="dm">Approach times: ${esc(p.times)}</span>` : "");
+      if (id === "closures") return placeSay.closureCard(p);
+      if (id === "closure-fill") return placeSay.areaCard(p);
       if (id === "fires") return `${esc(p.fire)} fire, ${p.year} · ${Math.round(p.acres).toLocaleString()} acres`;
       if (id === "poi-more") return publicPoint(p);       // map_public.js
-      if (id === "poi-access") {
-        const ty = (p.t || "fishing access").replace(/^./, c => c.toUpperCase());
-        return `<b>${esc(p.n || ty)}</b>` + (p.st ? `<div class="warn">${esc(p.st)}</div>` : "") +
-          `<div class="dw">${esc(ty)}${p.w ? " · " + esc(p.w) : ""}</div>` +
-          [p.p ? "Parking" : "", p.no ? `<span class="dm">${esc(p.no)}</span>` : "", `<span class="dm">Official access: ${esc(p.src)}</span>`]
-            .filter(Boolean).join("<br>");
-      }
-      if (id === "poi-trailhead" || id === "poi-parking") return `<b>${esc(p.n || (p.k === "trailhead" ? "Trailhead" : "Parking"))}</b>` +
-        (/closed/i.test(p.st || "") ? `<div class="warn">${esc(p.st)} (Forest Service status)</div>` : "") +
-        `<div class="dw">${p.k === "trailhead" ? "Trailhead" + (p.p ? " with parking" : "") : "Parking"}${p.src === "USFS" ? " · Forest Service" : ""}</div>` +
-        [p.fee === "yes" ? "Fee or pass required" : p.fee === "no" ? "No fee" : "", p.cap ? "Spaces: " + esc(p.cap) : "",
-         p.no ? `<span class="dm">${esc(p.no)}</span>` : ""].filter(Boolean).join("<br>");
+      if (id.startsWith("poi-")) return placeSay.tip(p, D);       // an access site, a trailhead, a parking lot (map_places.js)
       if (id.startsWith("road-core-")) {
         const LV = {1: "closed / custodial", 2: "high-clearance vehicles", 3: "passenger cars", 4: "moderate comfort", 5: "high comfort"};
         return `<b>${esc(p.n || "Unnamed road")}</b><div class="dw">${ROAD[p.c][0]}</div>` +
-          [p.fs ? `USFS road ${esc(p.fs)}${p.lv ? ` · maintenance level ${p.lv} (${LV[p.lv] || ""})` : ""}` : "",
+          [p.fs ? `USFS road ${esc(p.fs)}${p.lv ? ` · maintenance level ${p.lv} (${LV[p.lv] || ""}${p.lx || ""})` : ""}` : "",
            p.sf ? "Surface: " + esc(p.sf) : "", p.tt ? `Track grade ${esc(String(p.tt).replace("grade", ""))} of 5` : "",
            p.sm ? "Smoothness: " + esc(String(p.sm).replace(/_/g, " ")) : "",
            p.se === "yes" ? "<span class='warn'>Seasonal road</span>" : "", p.ac ? "Restrictions: " + esc(p.ac) : "",
@@ -1342,25 +1361,7 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
            p.src ? "<span class='dm'>From Forest Service records only; not in OpenStreetMap, may be overgrown or gated</span>" : ""]
             .filter(Boolean).join("<br>");
       }
-      if (id.startsWith("trail-line")) return `<b>${esc(p.n || (p.k === "fire road" ? "Unnamed fire road" : "Unnamed trail"))}</b>` +
-        `<div class="dw">${p.k === "fire road" ? (p.g ? "Fire road, gated to cars" : "Fire road / dirt road") : "Trail"}` +
-        `${p.rt && p.rt !== p.n ? " · " + esc(p.rt) : ""}</div>` +
-        [p.of ? `Official trail · ${esc(p.of)}${p.no ? " #" + esc(p.no) : ""}` : "",
-         p.us ? "Open to: " + esc(p.us) : "",
-         p.g ? `USFS road ${esc(p.g)}: closed to public vehicles, open on foot` : "",
-         p.u ? "<span class='dm'>Possibly unofficial: not in agency trail data</span>" : "",
-         p.src ? "<span class='dm'>From agency records only; not in OpenStreetMap, may be faint or abandoned</span>" : "",
-         p.s ? "Difficulty: " + esc(p.s) : "", p.sf ? "Surface: " + esc(p.sf) : "",
-         p.cl ? `<span class='warn'>Closed${p.cw ? ": " + esc(p.cw) : " or private"}</span>` : "",
-         p.f && !p.u && !p.src ? "Informal or faint trail" : "", (() => {
-           if (!p.b) return "";
-           const BK = {yes: "Open to bikes", likely: "Likely OK for bikes", unlikely: "Probably no bikes", no: "No bikes",
-                       unknown: "Unknown"};
-           const why = String(p.bw || "").replace(/:\s*(no bikes|open to bikes)$/i, ""), lab = BK[p.b] || p.b;
-           return `<span style="color:${p.b === "no" ? "#c92a2a" : p.b === "yes" ? "#2b8a3e" : "inherit"}">Bikes: ${lab}</span>` +
-             (why && why.toLowerCase() !== lab.toLowerCase() && p.b !== "unknown" ? ` <span class="dm">(${esc(why)})</span>` : "") +
-             (p.mtb ? ` · MTB difficulty S${esc(p.mtb)}` : "");
-         })()].filter(Boolean).join("<br>");
+      if (id.startsWith("trail-line")) return trailCard(p, D.lbl);          // a trail's card (map_trails.js)
       if (id === "land" || id === "land-p") return window.landTip ? landTip(p) : "";
       if (id === "parcels-f" || id === "parcels-pb") return window.landParcelTip ? landParcelTip(p) : "";
       if (id === "bedrock") {
@@ -1391,7 +1392,8 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       const e = pending;
       pending = null;
       if (!e) return;
-      const f = map.queryRenderedFeatures([[e.point.x - 4, e.point.y - 4], [e.point.x + 4, e.point.y + 4]], {layers: hoverIds})[0];
+      let f = map.queryRenderedFeatures([[e.point.x - 4, e.point.y - 4], [e.point.x + 4, e.point.y + 4]], {layers: hoverIds})[0];
+      if (f && f.layer.type === "fill") f = map.queryRenderedFeatures(e.point, {layers: hoverIds})[0] || f;      // the area under the pointer, not its neighbour
       map.getCanvas().style.cursor = f ? "pointer" : "";
       if (!f) { tip.remove(); setHover(null); return; }
       tip.setLngLat(e.lngLat).setHTML(tipHtml(f.layer.id, f.properties)).addTo(map);
@@ -1535,10 +1537,11 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
     // a creek is a 1-3 px line, so a tap looked 4 px round missed most creeks (it opened nothing, or the land or
     // wilderness area under the creek): on a touch screen it looks 4, then 10, then 16 px round, the nearest ring with
     // something in it winning, and within 10 px a line or a point (a creek, a trail, a fall, a gauge) wins over an
-    // area it lies in.
+    // area it lies in. Of the areas the one under the finger itself comes first, one near it only where there is none: a tap
+    // 26 ft inside a parcel opened its neighbour's card (2026-12-30).
     const coarse = matchMedia("(pointer: coarse)").matches;
     const pick = pt => {
-      let area = null;
+      let area = map.queryRenderedFeatures(pt, {layers: hoverIds}).find(x => x.layer.type === "fill") || null;
       for (const r of coarse ? [4, 10, 16] : [4]) {
         const fs = map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], {layers: hoverIds});
         const f = fs.find(x => x.layer.type !== "fill");
@@ -1621,9 +1624,8 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       const html = p.__err ? `<div class="pp"><b>${esc(p.n || p.name || (id === "streams" ? "Unnamed creek" : "This place"))}</b>` +
           (id === "streams" && p.d ? `<div class="dw">${where(p)}</div>` : "") +
           `<div class="warn" style="margin-top:6px">Couldn't load its details (no connection?). Tap it again to retry.</div></div>`
-        : id === "streams" ? streamPop(p, fid) : (id === "land" || id === "land-p") ? landPopup(p, lngLat.lat, lngLat.lng) : (id === "parcels-f" || id === "parcels-pb") ? landParcelPopup(p, lngLat.lat, lngLat.lng) : (id.startsWith("drop") || id === "gauges" || id === "trout" || id === "barriers" || id === "lakes" || (id === "falls" && p.html)) ? p.html
-        : tipHtml(id, p) + (p.u && id.startsWith("poi") ? `<br><a href="${esc(p.u)}" target="_blank">${id === "poi-more" ? esc(p.s) : id === "poi-access" ?
-            esc(String(p.src).split(", ")[0]) : "Forest Service"} page ↗</a>` : "");
+        : id === "streams" ? streamPop(p, fid) : (id === "land" || id === "land-p") ? landPopup(p, lngLat.lat, lngLat.lng) : (id === "parcels-f" || id === "parcels-pb") ? landParcelPopup(p, lngLat.lat, lngLat.lng) : (id.startsWith("drop") || id === "gauges" || id === "trout" || id === "barriers" || id === "lakes" || (id === "falls" && p.html)) ? (id === "lakes" && (p.oc != null || p.wn != null) ? p.html.replace("<table>", orderLines(p) + wayLines(p) + "<table>") : p.html)
+        : tipHtml(id, p) + (id === "poi-more" && p.u ? `<br><a href="${esc(p.u)}" target="_blank">${esc(p.s)} page ↗</a>` : "");
       tip.remove();
       // with the cell coverage layer on, each carrier's signal at the spot, at the popup's foot (or the whole popup)
       const cellHtml = window.cellNote ? cellNote(lngLat, !html) : "";
@@ -1636,7 +1638,7 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
         if (id === "streams") streamPopup = ps;
         if (id === "unmapped" && !p.html) p.html = findProfile(p, lngLat);      // its card's link to the creek profile
         mapShell.popup(ps, {id, p, fid, lngLat, point});
-        if (routes && id === "streams" && !p.__err) routes.show(fid, ps);
+        if (routes && id === "streams" && !p.__err && !(window.placeSay && placeSay.noWay(p, D))) routes.show(fid, ps);      // (no way drawn into an area closed today)
         if (window.gaugeLive) gaugeLive.fill(ps.getElement());
         return;
       }

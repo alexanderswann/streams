@@ -303,11 +303,16 @@
   // asks of the angler (the report's wording: watch for redds, clean pale gravel, and don't wade on them)
   const SPN = {brook: "brook", brown: "brown", rainbow: "rainbow", cutthroat: "cutthroat"};
   const inRun = (h, a, b) => a <= b ? h >= a && h <= b : h >= a || h <= b;
+  // how the reach knows the species, in the words after its name: a record here (a capital in "sp") none; "reported
+  // nearby" ("spn"); else "expected" (a designation, a brook trout patch: no fish on record here)
+  const spKnown = (p, k) => { const l = Object.entries(tab().spawn.spp).filter(x => x[1] === k).map(x => x[0]);
+    return l.some(c => String(p.sp || "").includes(c)) ? ""
+      : l.some(c => String(p.spn || "").split(",").some(t => t.split(":")[0] === c)) ? "reported nearby" : "expected"; };
   const spawnGroups = sw => {
     const g = [];
-    sw.forEach(([k, a, b, e]) => { const x = g.find(y => y.a === a && y.b === b && y.e === e);
-      if (x) x.k.push(k); else g.push({k: [k], a, b, e}); });
-    g.forEach(x => { x.name = x.k.map(k => SPN[k]).join(" and ") + " trout"; });
+    sw.forEach(([k, a, b, e, how]) => { const w = how || "", x = g.find(y => y.a === a && y.b === b && y.e === e && y.how === w);
+      if (x) x.k.push(k); else g.push({k: [k], a, b, e, how: w}); });
+    g.forEach(x => { x.name = x.k.map(k => SPN[k]).join(" and ") + " trout" + (x.how ? ` (${x.how})` : ""); });
     return g;
   };
   const spawnLine = sw => spawnGroups(sw).map(g => `${g.name} ${span(g.a, g.b)}`).join(" · ");
@@ -326,8 +331,11 @@
     return x ? `but ${x[2]} of ${x[1]} ${MONTH[x[0] - 1]} readings ${oxWhere(o)} were under 6 mg/L (lowest ${x[3].toFixed(1)})` : ""; })
     .filter(Boolean).join("; ");
   const spawnNow = (sw, h) => spawnGroups(sw).map(g => { const N = g.name[0].toUpperCase() + g.name.slice(1);
-    return inRun(h, g.a, g.b) ? `${N} spawning: watch for redds (clean, pale gravel), don't wade on them`
-      : g.e !== g.b && inRun(h, (g.b + 1) % 24, g.e) ? `${N} eggs in the gravel: step around redds` : ""; }).filter(Boolean);
+    // where no fish is on record here, the season and what to look for, not that they are spawning here
+    return inRun(h, g.a, g.b) ? (g.how ? `${N}: this is their spawning season, so watch for redds (clean, pale gravel) and don't wade on them`
+        : `${N} spawning: watch for redds (clean, pale gravel), don't wade on them`)
+      : g.e !== g.b && inRun(h, (g.b + 1) % 24, g.e) ? (g.how ? `${N}: any eggs are in the gravel now, so step around redds`
+        : `${N} eggs in the gravel: step around redds`) : ""; }).filter(Boolean);
 
   // ---- what to fish with (troutcal.py FLY_*: the hatch groups with the water they live in and the temperatures they
   // come off at, the flies, spin lures and baits; the user's "What to fish with", 2026-12-02). On reach p in
@@ -336,28 +344,48 @@
   // lives in), a fly for each by the water's temperature (nymph, emerger, dry), then the flies, lures and baits for
   // the water and the season: terrestrials in their season, a scud on tailwaters and limestone water, an egg where the
   // reach's trout spawn or salmon run, a worm and streamers in high water, small streamers slow in cold water, a
-  // sculpin streamer at dusk for big browns. {hatch: [{name, sz, fly}], flies, str, short, spin, bait}; null where the
-  // area's tables have no fly part (an older calendar.json)
+  // sculpin streamer at dusk for big browns. {hatch: [{name, sz, fly}] all those on, show: those the card names, off:
+  // {group: why it is not on this reach in any half-month} (tools/hatch_card.py), flies, str, short, spin, bait}; null
+  // where the area's tables have no fly part (an older calendar.json)
   const cap = s => s && s[0].toUpperCase() + s.slice(1);
   // the stream-insect samples near a reach (benthic.py; troutcal FLY_SAMPLE): the sites within S.km of it on water of
-  // about its size (drainage within S.dex decades; a site off the drawn streams by distance alone): the groups found
-  // (a bit each, FLY_GROUPS' order), the samples, the whole-community ones (f; a site's samples where an older table
-  // has no s[5]) and, by group, those of them that can't tell it missing (fx: a family named without its genera),
-  // the nearest's km. Once a reach
+  // about its size (drainage within S.dex decades; a site off the drawn streams by distance alone). For each group
+  // (FLY_GROUPS' order): how many of the samples hold it (hit), of how many that could tell (all: the whole-community
+  // ones, less those that name a family without its genera, and any that holds it), the distance to the nearest that holds it
+  // (km) and whether that one is on the reach's own creek (at); the same counts on the creek itself (oh, oa): a site on
+  // a reach of its name (S.names; benthic.py leaves out a name two creeks near each other have), or within S.near[0] km
+  // on water of the same drainage (within S.near[1] decades). exact: the table says how many of a site's samples hold a
+  // group (s[7]; older ones don't: then places are counted, ph of pn). Once a reach
   const nearMemo = new WeakMap();
-  const nearby = (p, S, a) => {
+  const nearby = (p, S, a, G) => {
     if (nearMemo.has(p)) return nearMemo.get(p);
-    const o = {m: 0, n: 0, f: 0, fx: [], km: null};
+    const zero = () => new Array(G).fill(0);
+    const o = {n: 0, pn: 0, exact: true, hit: zero(), all: zero(), ph: zero(), km: new Array(G).fill(null), at: zero(), oh: zero(), oa: zero()};
+    const [nk, nd] = S.near || [0, 0];
     for (const s of S.sites) {
       const dk = 111.2 * Math.hypot(p.y - s[1], (p.x - s[0]) * Math.cos(rad(p.y)));
-      if (dk > S.km || (s[2] != null && a > 0 && Math.abs(Math.log10(s[2] / a)) > S.dex)) continue;
-      o.m |= s[3]; o.n += s[4]; o.f += s[5] == null ? s[4] : s[5];
-      (s[6] || []).forEach(([x, k]) => { for (let i = 0; i < 31 && x >> i; i++) if (x >> i & 1) o.fx[i] = (o.fx[i] || 0) + k; });
-      if (o.km === null || dk < o.km) o.km = dk;
+      const dx = s[2] != null && a > 0 ? Math.abs(Math.log10(s[2] / a)) : null;
+      if (dk > S.km || (dx !== null && dx > S.dex)) continue;
+      const own = (s[8] != null && !!p.n && S.names[s[8]] === p.n) || (dx !== null && dk <= nk && dx <= nd);
+      const n = s[4], full = s[5] == null ? n : s[5];
+      o.n += n; o.pn++;
+      let k = 0;
+      for (let i = 0; i < G; i++) {
+        const on = s[3] >> i & 1, h = !on ? 0 : s[7] ? s[7][k++] : n;
+        const x = (s[6] || []).reduce((u, [m, c]) => u + (m >> i & 1 ? c : 0), 0), all = Math.max(h, full - x);
+        if (on && n > 1 && !s[7]) o.exact = false;
+        o.hit[i] += h; o.all[i] += all;
+        if (own) { o.oh[i] += h; o.oa[i] += all; }
+        if (on) { o.ph[i]++; if (o.km[i] === null || dk < o.km[i]) { o.km[i] = dk; o.at[i] = own ? 1 : 0; } }
+      }
     }
     nearMemo.set(p, o);
     return o;
   };
+  // the hatch chart of the river itself (F.charts): its name, inside its box, on water of a tenth of its drainage or more, below
+  // or above the dam where the chart says which
+  const riverChart = (p, F, tw) => (F.charts || []).find(c => c.n === p.n && p.x >= c.b[0] && p.y >= c.b[1] && p.x <= c.b[2] && p.y <= c.b[3]
+    && +p.a >= c.a && (c.tw == null || !!c.tw === !!tw)) || null;
   function fly(p, h, cal, sw) {
     const T = tab(), F = T && T.fly;
     if (!F || !p) return null;
@@ -374,44 +402,85 @@
     const habOk = b => (b[0] == null || a >= b[0]) && (b[1] == null || a < b[1]) &&
       (gr == null || ((b[2] == null || a >= C.big || gr >= b[2]) && (b[3] == null || gr <= b[3])));
     const stage = f => t < C.nymph ? f[0] || f[1] || f[2] : t < C.dry ? f[1] || f[0] || f[2] : f[2] || f[1] || f[0];
-    const S = F.smp, nb = S && S.sites ? nearby(p, S, a) : null, hatch = [];
+    const S = F.smp, nb = S && S.sites ? nearby(p, S, a, F.groups.length) : null, hatch = [], off = {};
+    // the river's own hatch chart, where one is on file (hatchcharts.py): its insects live here and keep its months
+    const ch = riverChart(p, F, c.tw), sprW = [5, 6, 7, 8, 9].reduce((u, i) => u + cal[i].T, 0) / 5;
+    // a hatch's season from the hatch charts of this side of the continent (F.win): its first and last half-month at F.s0 C
+    // spring water, moved by this reach's own; seasons: [[first, last], ...] in whole half-months
+    const dS = Math.max(-F.smax, Math.min(F.smax, sprW - F.s0));
+    const seasons = w => w.map(x => { const b0 = Math.round(x[0] + x[1] * dS); return [b0, Math.max(b0, Math.round(x[2] + x[3] * dS))]; });
+    const pos = (sp, h) => { let r = -1;            // -1 out of season; 1 in its middle, falling toward its ends
+      for (const [x, y] of sp) { const n = ((y - x) % 24 + 24) % 24, d = ((h - x) % 24 + 24) % 24; if (d <= n) r = Math.max(r, 1 - Math.abs(d - n / 2) / (n / 2 + 1)); }
+      return r; };
     for (const [i, g] of F.groups.entries()) {
-      const d = F.g[g.k];
-      // where it lives: found in insect samples near the reach; not, where enough whole-community samples there
-      // missed it (those that could tell); else the region's iNaturalist records
-      const sampled = !!(g.s && nb && nb.n > 0 && (nb.m >> i & 1));
-      if (g.s && nb && !sampled && nb.f - (nb.fx[i] || 0) >= S.absent) continue;
-      if (!sampled && (!d || d.n < F.pres) || !habOk(g.hab)) continue;
-      // when: the region's records where clearly seasonal, else the water; and, whatever they say, a half-month
-      // whose samples (a half-month either side, at the reach's own timing) held its pupae, where the area's samples
-      // hold them often enough (the samples are mostly summer's: their pupae add half-months, never take any away)
+      const d = F.g[g.k], names = g.v.filter(v => v[0] === "*" || v[0] === side);
+      const charted = v => ch && ch.g[v[4]];
+      // where it lives: found in insect samples on the creek itself, whatever the size and slope rule says; found in those
+      // near the reach, on water the group lives in; not, where the samples on the creek itself, or all those near, would
+      // hardly all have missed it (S.miss: how often a sample holds the insect where another on the creek, or near, does);
+      // else the region's iNaturalist records
+      const smp = g.s && nb, q = S && S.miss ? S.miss[g.k] || [0, 0] : [0.65, 0.65];
+      const lucky = S && S.p == null ? 1 : S && S.p, all = smp ? nb.all[i] : 0, oa = smp ? nb.oa[i] : 0;
+      // a stray: found in almost none of many samples on the creek, or near it (S.few: where so small a share of the samples near
+      // hold it, the creek itself seldom does); not asked of the insects whose absence samples can't tell (S.miss null)
+      const tells = !S || !S.miss || S.miss[g.k] !== null, own = !!smp && nb.oh[i] > 0 && !(tells && nb.oh[i] < (S.stray || 0) * q[0] * oa);
+      const nh = smp ? nb.hit[i] - nb.oh[i] : 0, nn = all - oa, few = !!smp && tells && nh > 0 && nn >= (S.fewn || 1e9) && nh < S.few * (q[0] || 0.65) * nn;
+      // missed by the creek's own samples: said of the creek only where few near it hold the insect, or its own are many (samples
+      // of one creek are alike: where a third of those near hold it, 5 misses leave it 1 in 4 at the next place, 11 1 in 8)
+      const gone = !!smp && !own && oa >= S.absent && Math.pow(1 - q[0], oa) < lucky && (S.p == null || oa >= S.sure || nh < S.near_p * nn);
+      const sampled = !!smp && nb.hit[i] > 0 && !gone && (own || !few);
+      let no = "";
+      if (gone) no = `${nb.oh[i] ? `in only ${nb.oh[i]} of` : "not in"} ${oa} samples on this creek`;
+      else if (few && !own) no = `in only ${nh} of ${nn} samples near`;
+      else if (smp && !sampled && all >= S.absent && Math.pow(1 - q[0], oa) * Math.pow(1 - q[1], all - oa) < lucky) no = `not in ${all} samples near`;
+      else if (smp && !sampled && S.miss && S.miss[g.k] === 0) no = "seldom found by samples, and by none near";
+      else if (smp && !own && p.dr && S.lime && S.lime.includes(g.k)) no = "scarce in limestone water, and in no sample on this creek";
+      else if (!sampled && (!d || d.n < F.pres)) no = "no sample or record near";
+      else if (!own && !habOk(g.hab) && !(smp && nn >= S.fewn && nh >= S.many * nn)) no = "not its water by size and slope";
+      else if (g.s && ch && ch.full && !own && !(ch.any && /caddis|sedge/.test(g.k + names.map(v => v[4]).join()))) no = "not on this river's hatch chart";
+      // when: by the water, for the hatches without charts enough and those that hatch all year (below)
       const pu = S && S.pu && S.pu[i], x = Math.round(h - (c.sh || 0));
       const byPu = !!pu && pu.reduce((u, v) => u + v, 0) >= S.pupae && [-1, 0, 1].some(o => pu[((x + o) % 24 + 24) % 24] > 0);
-      // timing: the region's records where they have a clear season, else the water; the water always for the groups
-      // with g.t 1, and with g.t a side ("E") for their spring and fall hatches on that side, whose records there are
-      // mostly summer adults at lights (their summer-long hatches keep the records: those adults are their season;
-      // troutcal.py FLY_GROUPS)
+      // the region's records where they have a clear season, else the water; the water always for the groups with g.t 1, and
+      // with g.t a side ("E") for their spring and fall hatches on that side, whose records there are mostly summer adults at
+      // lights (their summer-long hatches keep the records: those adults are their season; troutcal.py FLY_GROUPS)
       const pk = !d || d.rel[0] === null ? 0 : Math.max(...d.rel), rec = !byPu && !!d && d.n >= F.timed && pk >= F.peak;
       const r = rec ? at(d.rel, h - (c.sh || 0)) : 0, rOk = r >= Math.max(1, 0.5 * pk);
       const wtAll = g.t === 1 || g.t === true, wtSide = !wtAll && g.t === side;
       const byRec = v => rec && !wtAll && !(wtSide && v[3] !== "s");
-      // its named hatch whose window holds the water (timed by the records: the nearest within F.slack, in a
-      // half-month the records hold), on its side of the reach's year (warming, cooling; the summer top for
-      // summer-long hatches only); a spring or fall hatch only where the water as it would be without a dam above
-      // (c.T0) reaches the hatch's lowest temperature too: a tailwater's winter water, held at T.tail[0] by the dam,
-      // doesn't start spring hatches in January or keep fall ones on all winter (the same test as the window's on a
-      // free-flowing reach)
+      // a named hatch whose window holds the water (timed by the records: the nearest within F.slack, in a half-month the
+      // records hold), on its side of the reach's year (warming, cooling; the summer top for summer-long hatches only); a
+      // spring or fall hatch only where the water as it would be without a dam above (c.T0) reaches the hatch's lowest
+      // temperature too: a tailwater's winter water, held at T.tail[0] by the dam, doesn't start spring hatches in January
+      // or keep fall ones on all winter (the same test as the window's on a free-flowing reach)
       const dist = v => t < v[1] ? v[1] - t : t >= v[2] ? t - v[2] : 0, sl = v => byRec(v) || byPu ? F.slack : 0;
       const t0 = c.T0 == null ? t : c.T0;
-      const v = g.v.filter(v => (v[0] === "*" || v[0] === side) && (v[3] === "*" || v[3] === side2 || v[3] === "s" && side2 !== "f")
+      const win = v => F.win && F.win[v[4]];
+      // (a hatch that follows another of its insects, as the Flavs the green drakes, not before that one's season has begun)
+      const after = v => names.slice(0, names.indexOf(v)).every(u => !win(u) || seasons(win(u)).some(([b0]) => ((h - b0) % 24 + 24) % 24 < 12));
+      const wet = names.filter(v => !win(v) && !charted(v) && after(v) && (v[3] === "*" || v[3] === side2 || v[3] === "s" && side2 !== "f")
         && (v[3] === "*" || v[3] === "s" || t0 >= v[1] - sl(v)) && dist(v) <= sl(v) && (!byRec(v) || rOk))
         .sort((x, y) => dist(x) - dist(y))[0];
-      if (!v) continue;
-      const s = byPu ? 1 : byRec(v) ? r / pk : 0.8;
-      hatch.push({k: g.k, name: v[4], sz: v[5], fly: stage(v.slice(6, 9)), s: (g.wc && t < C.dry ? g.wc : g.w) * s,
-                  b: sampled ? "s" : "r", tb: byPu ? "p" : byRec(v) ? "i" : "w"});
+      let any = false, dam = "";
+      for (const v of names) {
+        const lst = charted(v);
+        let s = -1, tb = "";
+        if (lst) { any = true; s = pos(lst, h); tb = "c"; }
+        else if (no || v[9] === "c") continue;
+        else if (smp && !own && c.tw && S.dam && S.dam.includes(v[4])) { dam = "scarce below dams, and in no sample on this creek"; continue; }
+        else if (win(v)) { any = true; const z = seasons(win(v)); s = pos(z, h); tb = "a"; if (s < 0 && byPu && (pos(z, h + 1) >= 0 || pos(z, h + 23) >= 0)) { s = 0; tb = "p"; } }
+        else if (v === wet) { any = true; s = byPu ? 1 : byRec(v) ? r / pk : 0.8; tb = byPu ? "p" : byRec(v) ? "i" : "w"; }
+        if (s < 0) continue;
+        const w = g.wc && t < C.dry ? g.wc : F.pw && g.s !== 0 ? F.pw[v[4]] || 0.4 : g.w;
+        hatch.push({k: g.k, name: v[4], sz: v[5], fly: stage(v.slice(6, 9)), s: w * (tb === "c" || tb === "a" ? F.end + (1 - F.end) * s : s),
+                    b: sampled ? "s" : lst ? "c" : "r", smp: sampled ? sampleWords(nb, i) : "", tb});
+      }
+      if (!any && (no || dam)) off[g.k] = no || dam;
     }
     hatch.sort((x, y) => y.s - x.s);
+    // the ones the card names: F.show at most, the midges (they hatch all year) only while fewer than F.show - 1 others are on
+    const others = hatch.filter(x => x.k !== "midges"), N = F.show || 4;
+    const show = (others.length >= N - 1 ? others : hatch).slice(0, N);
     // the terrestrials then in their own season (hatchWords' groups), from the water's warm half on
     const tw = T.terr_word, tg = T.hatch && T.hatch.terr, terr = [];
     if (tg && c.relT !== null && c.relT >= tw[0] && t >= C.dry)
@@ -423,12 +492,12 @@
     const eggs = sws || (/[koypua]/i.test(sp.replace(/\d/g, "")) && h >= 16 && h <= 21) || (/s/i.test(sp) && h >= 4 && h <= 9);
     // the named hatches' flies first, then the terrestrials, the water's own (scud, egg, worm), the lesser hatches'
     const flies = [], add = f => { if (f && !flies.includes(f)) flies.push(f); };
-    hatch.slice(0, 3).filter(x => x.s >= C.name).forEach(x => add(x.fly));
+    show.slice(0, 3).filter(x => x.s >= C.name).forEach(x => add(x.fly));
     terr.forEach(add);
     if ((c.tw || p.dr) && t >= 4) add(F.more.scud);
     if (eggs) add(F.more.egg);
     if (high) add(F.more.worm);
-    hatch.slice(0, 3).forEach(x => add(x.fly));
+    show.slice(0, 3).forEach(x => add(x.fly));
     if (!hatch.length && !cold && t >= C.dry)
       add(gr != null && gr >= 3 ? F.more.attractor[1] : /[bc]/i.test(sp) || c.brook ? F.more.attractor[2] : F.more.attractor[0]);
     if (flies.length < 3) add(side === "W" && gr != null && gr >= 1 && a >= 30 ? F.more.nymph[1] : F.more.nymph[0]);
@@ -436,7 +505,7 @@
     const str = cold ? [sm + " slow in deep runs", "small streamers in deep runs"]
       : high ? [sm + " along the banks", "streamers along the banks"]
       : big && brown && t < C.warm ? [F.more.streamer[1] + " at dusk", "a sculpin streamer at dusk"] : null;
-    const names = hatch.filter(x => x.s >= C.name).slice(0, 2).map(x => x.name);
+    const names = show.filter(x => x.s >= C.name).slice(0, 2).map(x => x.name);
     const pick = flies.slice(0, str ? 2 : 3).concat(str ? [str[1]] : []);
     const short = (names.length ? cap(names.join(" and ")) + " hatching · try " : "Try ") + pick.join(", ");
     const sz = F.spin.find(x => x[0] == null || a < x[0])[1];
@@ -444,11 +513,29 @@
     const spin = sz + (how ? ", " + how : "") + (big && brown && !cold ? " · a 3-in minnow plug at dusk" : "");
     const bait = ["worms", eggs || h >= 18 || h <= 5 ? "salmon eggs" : "", terr.includes(F.terr.hoppers) ? "crickets or hoppers" : "",
                   p.ss != null ? "dough bait for stocked trout" : ""].filter(Boolean).join(", ");
-    return {hatch, flies, str, short, spin, bait, near: nb};
+    return {hatch, show, words: show.length ? timeWords(show, ch, F.west) : "", off, flies, str, short, spin, bait};
   }
+  // an insect's tick: in how many of the samples near the reach that could tell it was found (nearby()), and how far the
+  // nearest of those that hold it is; with an older table, which doesn't say how many of a place's samples hold it, the places
+  // a line an insect on a phone: short words, the rest under the list
+  const miles = km => km < 0.8 ? "<1 mi" : `${Math.round(km / 1.609344)} mi`;
+  const sampleWords = (b, i) => { const [h, n, one] = b.exact ? [b.hit[i], b.all[i], "sample"] : [b.ph[i], b.pn, "sampled place"];
+    return (n === 1 ? `in the only ${one}, ` : `in ${h} of ${n} ${one}s, ${b.at[i] ? "" : "nearest "}`) + (b.at[i] ? "this creek " : "") + miles(b.km[i]); };
+  // what the hatches' times come from, in a line or two (tb): c, the river's own hatch chart, named; a, the hatch charts of this
+  // side of the continent moved by the reach's spring water; w, the water's temperature as the maps estimate it; i, dated records
+  // in the region at that timing; p, samples that held pupae
+  const listed = xs => xs.join(", ").replace(/, (?=[^,]*$)/, " and ");
+  const timeWords = (show, ch, west) => {
+    const by = t => show.some(x => x.tb === t), c = show.filter(x => x.tb === "c").map(x => x.name);
+    const of = listed([by("a") ? `charts of ${west ? "western" : "eastern"} trout rivers` : "", by("i") ? "dated sightings in the region" : "",
+      by("p") ? "pupae in samples" : "", by("a") || by("i") || by("w") ? "our estimated water temperature" : ""].filter(Boolean));
+    const own = c.length ? `${ch.n}'s own chart${ch.src.length > 1 ? "s" : ""} (${ch.src.join("; ")})` : "";
+    return !c.length ? `Hatch times worked out from ${of}.` : !of ? `Hatch times from ${own}.`
+      : `Times of ${listed(c)} from ${own}; the rest worked out from ${of}.`; };
   const flyLines = k => !k ? "" : `<div class="calfk">` +
-    (k.hatch.length ? `<div><span class="calt">Hatching</span> ${esc(k.hatch.slice(0, 3).map(x => `${x.name} ${x.sz}${x.b === "s" ? " ✓" : ""}`).join(", "))}</div>` : "") +
-    (k.hatch.slice(0, 3).some(x => x.b === "s") ? `<div class="cdm">✓ found in ${k.near.n} insect sample${k.near.n > 1 ? "s" : ""} within ${Math.max(1, Math.round(k.near.km / 1.609344))} mi</div>` : "") +
+    (k.show.length ? `<div><span class="calt">Hatching</span></div>` + k.show.map(x => `<div class="calhx">${esc(`${x.name} ${x.sz}`)}` +
+      (x.smp ? ` <span class="cdm calk">✓ ${esc(x.smp)}</span>` : "") + "</div>").join("") +
+      `<div class="cdm calk">${k.show.some(x => x.smp) ? `✓ found in insect samples within ${Math.round(tab().fly.smp.km / 1.609344)} mi on water of like size; the nearest that holds it. ` : ""}${esc(k.words)}</div>` : "") +
     `<div><span class="calt">Flies</span> ${esc(k.flies.concat(k.str ? [k.str[0]] : []).join(", "))}</div>` +
     `<div><span class="calt">Spin</span> ${esc(k.spin)}</div>` +
     `<div><span class="calt">Bait, where allowed</span> ${esc(k.bait)}</div></div>`;
@@ -500,9 +587,15 @@
   window.calRow = function (p) {
     const cal = calendar(p);
     if (!cal) return "";
-    const key = ++seq, nowH = now(), sw = spawn(p, cal), T = tab();
+    const key = ++seq, nowH = now(), T = tab(),
+      sw = spawn(p, cal).map(x => [...x, spKnown(p, x[0])]);
     const ox = oxyNotes(p).map(i => { const s = T.oxylow[i];
       return {s, mi: 111.2 * Math.hypot(p.y - s[1], (p.x - s[0]) * Math.cos(rad(p.y))) / 1.609344}; });
+    // on land closed to entry (closedwaters.py) nothing of when to go or what to fish with: only what lives there and the water,
+    // as rows of their own (map_shell.js puts them under Trout and Water)
+    if (p.shut != null)
+      return (sw.length ? `<tr><td>Spawning</td><td>${esc(spawnLine(sw))}</td></tr>` : "") +
+        (ox.length ? `<tr><td>Oxygen</td><td>${esc(oxLine(ox))}</td></tr>` : "");
     kept[key] = {cal, nowH, g: p.g, sw, ox, p};
     const cells = cal.map(c => { const [lab, q] = cls(c);
       return `<i class="${q}${c.h === nowH ? " now sel" : ""}" title="${hName(c.h)}: ${lab} ${c.score}"></i>`; }).join("");
@@ -571,7 +664,7 @@
       ".calm{display:grid;grid-template-columns:repeat(12,1fr);font-size:10px;color:#6b7280;text-align:center;margin-top:1px}" +
       ".q4{background:#104281}.q3{background:#1c5cab}.q2{background:#2a78d6}.q1{background:#5598e7}.q0{background:#86b6ef}" +
       ".cald{margin-top:4px;padding:4px 6px;background:#f4f6f8;border-radius:6px;line-height:1.35}" +
-      ".pp .cald b{font-size:12px}.cdm{color:#6b7280}.calk{font-size:10.5px;margin-top:1px}" +
+      ".pp .cald b{font-size:12px}.cdm{color:#6b7280}.calk{font-size:10.5px;margin-top:1px}.calhx{padding-left:8px;text-indent:-4px}" +
       ".calfk{margin-top:4px;padding-top:3px;border-top:1px solid #dde2e8}" +
       // the "When" choice under the fish score's colour key (map3d.html)
       ".calwhen{display:flex;align-items:center;gap:6px;margin:5px 0 3px;font-size:12px;color:#1d1d1f}" +

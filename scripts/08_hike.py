@@ -6,7 +6,8 @@ Walking speed is Tobler's hiking function on the local slope, averaged uphill/do
     lacks (02e_access.py), and every bike line below: grade capped at 15% (trails switchback), full Tobler speed
   - faint trails: the agencies' trails OSM lacks (02d_trails.py's "official only", drawn dotted), off any OSM way:
     FAINT_FACTOR of that speed (the user, 2026-11-25: "Walk them slower", since OSM's lack of a trail often means it is
-    overgrown), between a trail and open ground below; never slower than the ground under them (a bike line on one too)
+    overgrown), between a trail and open ground below; never slower than the ground under them (a bike line on one too). Not the
+    winter trails (groomed for skis or snowmobiles): in July there is no path
   - creek bottoms (1 km^2 of drainage up to CHANNEL_MAX_KM2, 25 sq mi) off trail: 45% of Tobler (boulder-hopping,
     wading); a bigger river is walked along its bank, at the off-trail speed below
   - other off-trail terrain: 30% of Tobler (SoCal chaparral), slopes over 45 degrees nearly impassable
@@ -26,15 +27,17 @@ Bikeable (ridden wherever it beats walking with the bike):
   - the Forest Service roads OSM lacks (02e_access.py, source "USFS records only"; the user, 2026-11-25: "Draw and ride
     them"), open or closed to cars, as dirt roads: flagged like a doubtful fire road (they may be overgrown or gated)
   - bike paths: every OSM highway=cycleway in the region, downloaded here (the trail layer, 02d_trails.py, draws them,
-    and the road layer those OSM names as roads, like Old Pass Road); walked too; never ridden in wilderness
+    and the road layer those OSM names as roads, like Old Pass Road); walked too; never ridden in wilderness; one the trail layer
+    says is closed to bikes is ridden with a warning
   - singletrack only where it is clearly bike-legal (trail layer bike = "yes"); never in wilderness
 Cycling speed 18 km/h on the flat, slowed by grade (~10 km/h at 6%); x0.7 on dirt roads, x0.5 on singletrack. The grade
 is the line's own (DEM elevation along the road or trail over 200 m, capped at 25%), not the cell's slope: a road
 benched into a canyon wall climbs far less than the hillside under it (West Fork Road: 1.4% vs 30%).
-bike_check names why bike access is doubtful when the fastest route rides at least CHECK_MIN minutes on such a fire
-road, and bike_check_min is how long it rides on them. Reaches also get approach_med_min, the median time along the
+bike_check names why bike access is doubtful when the fastest route rides at least CHECK_MIN minutes on a doubtful fire
+road, or FORBID_MIN (about 100 ft) on anything our own label forbids to bikes, and bike_check_min is how long it rides on them. Reaches also get approach_med_min, the median time along the
 reach, and bike_med_min, the minutes of it ridden (the fish score counts ridden minutes double, scoring.py).
-Sources are cells on open public drivable roads a car can reach, minus the full closures still in force in mid-July,
+Sources are cells on the roads a car uses in mid-July (drivenet.py, the same for 09_drive.py: OpenStreetMap's open roads and the good forest roads, not the
+ones our own road layer has as closed to cars, nor an unnamed service road on private land) that a car can reach, minus the full closures still in force in mid-July,
 the season the map scores (07_road_closures.py: a winter gate or a night's road work doesn't cut its road; 09_drive.py
 names today's closures on the access line instead), and the official fishing access sites and boat ramps with parking
 (02e_access.py; the user, 2026-11-25) within ACCESS_ROAD_M of such a road, where 09_drive.py drives to them: a site at
@@ -48,11 +51,12 @@ hike_route_starts.csv). They are read from the traceback after everything above 
 import numpy as np, pandas as pd, geopandas as gpd, rasterio, os, re, json, time, shapely
 from rasterio import features
 from skimage.graph import MCP_Geometric
+import bikerules
 from scipy.ndimage import map_coordinates
 from shapely.geometry import Point, MultiPoint, box
 from config import *
 from geomatch import overpass, wilderness_path
-import roadclosures
+import drivenet, roadclosures, roadrules
 
 TRAIL_MAX_GRADE = 0.15
 FAINT_FACTOR = 0.6          # a faint trail (an agency's trail OSM lacks): this share of a trail's speed (open ground: 0.30)
@@ -70,12 +74,24 @@ BIKE_FLAT_KMH, BIKE_GRADE_K, DIRT_FACTOR, SINGLETRACK_FACTOR = 18.0, 12.0, 0.7, 
 BIKE_MAX_GRADE, GRADE_WINDOW_M = 0.25, 200.0
 ACCESS_ROAD_M = 400.0  # an access site starts routes within this of an open road (09_drive.py's SNAP_M)
 CHECK_MIN = 1.0       # minutes on a doubtful fire road before a route is flagged (a crossing takes a few seconds)
+FORBID_MIN = 0.1      # and on a line our own label forbids to bikes, however short: more than a crossing
 PUSH_FACTOR = 0.5     # the bike pushed off a road (a trail, off trail): at this share of walking speed. Along a road it
                       # is walked at walking speed; a gap round a gate costs a minute or two, a long carry more than
                       # leaving the bike
 PAVED = {"paved", "asphalt", "concrete", "concrete:plates", "chipseal", "paving_stones", "sett", "metal", "wood"}
-NO_BIKES = {"Pacific Crest Trail: no bikes", "posted no bikes", "agency: no bikes",
-            "Forest Service: closed to bikes by order", "State Parks: no bikes", "NPS: hikers / horses only"}
+LONG_NO = "a hiking trail closed to bikes (the Appalachian, Long or Pacific Crest Trail)"
+OWN_NO = "no bikes there by the land's own rule, unless posted"
+OSM_NO = "closed or private in OpenStreetMap"
+DOUBT = {"a Forest Service road missing from OpenStreetMap, maybe overgrown or gated"}
+
+
+def forbidden(d):
+    """Lines of the trail layer (02d_trails.py) by why bikes may not ride them, as their labels say (bikerules.py): {warning: which lines}."""
+    why, no = d.bike_why.fillna(""), d.bike.eq("no") & ~d.bike_why.isin(["closed", "closed to everybody", "wilderness: no bikes"])
+    long_ = no & why.str.contains(r"(?:Crest|Appalachian|Long) Trail: ")
+    own = no & why.str.contains("National Park|the park|blue-blazed") | d.bike.eq("unlikely") & why.str.contains("National Park|state game land|closed to the public")
+    return {"posted no bikes": (no & ~long_ & ~own).values, LONG_NO: long_.values, OWN_NO: own.values}
+
 
 src = rasterio.open(f"{RAW}/dem_10m.tif")
 dem = src.read(1).astype("float64")
@@ -100,6 +116,8 @@ trails = gpd.read_file(f"{RAW}/osm_trails.gpkg")
 # the trail layer's steps and bike paths are walked too (02d_trails.py): this range's own OSM download has neither, and
 # a stair down a gorge wall (Tallulah Gorge's 550 m of them) joined no path to the river. Bike paths are ridden below
 _tl_all = gpd.read_file(f"{SHARED}/trails.gpkg").to_crs(CRS) if os.path.exists(f"{SHARED}/trails.gpkg") else None
+if _tl_all is not None and "winter" in _tl_all:
+    _tl_all = _tl_all[_tl_all.winter.isna()]                  # a ski or snowmobile trail is no path in July
 if _tl_all is not None and "highway" in _tl_all:
     _tl = _tl_all[_tl_all.highway.isin(["steps", "cycleway"])].cx[XMIN - 2000:XMAX + 2000, YMIN - 2000:YMAX + 2000]
     trails = pd.concat([trails, _tl[["highway", "name", "geometry"]].to_crs(trails.crs)], ignore_index=True)
@@ -112,13 +130,15 @@ trails = pd.concat([trails, usfs_only[["name", "geometry"]].to_crs(trails.crs)],
 faint_lines = _tl_all.iloc[:0] if _tl_all is None or "source" not in _tl_all else \
     _tl_all[_tl_all.source.eq("official only").values & ~_tl_all.get("undrawn", pd.Series(False, index=_tl_all.index))
             .fillna(False).astype(bool).values].cx[XMIN - 2000:XMAX + 2000, YMIN - 2000:YMAX + 2000]
-drivable = roads[~roads.access.isin(["private", "no"]) & ~roads.motor_vehicle.isin(["no", "private"])
-                 & (roads.highway != "track")]
+# The roads a car uses in mid-July (drivenet.py): OpenStreetMap's, less the ones our own road layer has as closed to cars and those on land closed to the
+# public, with the good forest roads. `shut_roads`: the ones it doesn't use, of which some are ridden (below)
+_lots = gpd.read_file(f"{SHARED}/parking_trailheads.gpkg").to_crs(CRS).cx[XMIN:XMAX, YMIN:YMAX].geometry.values if os.path.exists(f"{SHARED}/parking_trailheads.gpkg") else []
+drivable, shut_roads = drivenet.build(roads, SHARED, CRS, box(XMIN, YMIN, XMAX, YMAX), _lots)
 # The times are for mid-July: a full closure cuts its road only if 07_road_closures.py counts it as still in force then
 # (in_season); winter gates, short works and closures past their reopening date don't, nor one 07 could not lay on its
 # road (placed: a straight line between its ends would cut whatever roads it crosses). It cuts the road it runs along,
 # not the roads it meets (roadclosures.py)
-closed = None
+closed = said = None
 if os.path.exists(f"{MAP_OUT}/road_closures.gpkg"):
     cl = gpd.read_file(f"{MAP_OUT}/road_closures.gpkg").to_crs(CRS)
     if "in_season" not in cl:     # written before 2026-11-22
@@ -127,7 +147,18 @@ if os.path.exists(f"{MAP_OUT}/road_closures.gpkg"):
     cl = cl[cl.severity.eq("full closure") & cl.in_season.astype(bool) & cl.placed.astype(bool)]
     cl = cl[cl.intersects(box(XMIN, YMIN, XMAX, YMAX).buffer(2000))]
     closed = cl.geometry.values if len(cl) else None
-open_roads = drivable if closed is None else drivable.assign(geometry=roadclosures.cut(drivable.geometry.values, closed))
+    said = (list(cl.road), list(cl.gate.fillna("").ne("")) if "gate" in cl else [False] * len(cl))      # a bridge or a gate closes its own road alone
+_kind = lambda d: (d["name"].tolist(), d.highway.tolist())
+open_roads = drivable if closed is None else drivable.assign(geometry=roadclosures.cut(drivable.geometry.values, closed, _kind(drivable), said, _ar))
+# nor does a car use the small roads the Forest Service closes to the public, or opens in other months only (its vehicle map; roadclosures.fs_shut)
+_fs = roadclosures.fs_shut(_ar) if not drivenet.known(SHARED) else _ar.iloc[:0]      # (drivenet.py has left them out already, where 02e's facts are there)
+_small = open_roads.highway.isin(["service", "unclassified"]).values & ~open_roads.is_empty.values
+if len(_fs) and _small.any():
+    _len = open_roads.length.sum()
+    _g = open_roads.geometry.values.copy()
+    _g[_small] = roadclosures.cut(_g[_small], _fs.geometry.values)
+    open_roads = open_roads.assign(geometry=_g)
+    print(f"{LABEL}: {(_len - open_roads.length.sum()) / 1609.344:.1f} mi of small roads are closed to cars in July by the Forest Service's own map")
 open_roads = open_roads[~open_roads.is_empty].explode(index_parts=False)
 
 # Only roads a car can actually reach count as trailheads: drop pieces cut off by closures (e.g. campground
@@ -163,17 +194,30 @@ print(f"{LABEL}: faint trails (agency records only) {len(faint_lines)} lines, {i
       f"Forest Service roads OSM lacks {len(usfs_only)} pieces, {usfs_only.length.sum() / 1609.344:.0f} mi")
 # A freeway is no place to leave a car: its lanes and ramps aren't trailheads (476 reaches used to start from I-5, the
 # 210 and others). The exits' surface roads and the roads beside it still are; freeways stay in the network test above.
-source = burn(open_roads[~open_roads.highway.isin(["motorway", "motorway_link"])].geometry)
+# Nor is an unnamed service road on private land (drivenet.doubtful): a driveway, a timber company's road. The drive ends at the last public road
+_start = ~open_roads.highway.isin(["motorway", "motorway_link"]) & ~open_roads.doubt.astype(bool)
+source = burn(open_roads[_start].geometry)
 # official fishing access sites and boat ramps with parking (02e_access.py) near an open road: starts too (above)
 acc_pts = gpd.GeoDataFrame(geometry=[], crs=CRS)
 if os.path.exists(f"{SHARED}/parking_trailheads.gpkg"):
     _pk = gpd.read_file(f"{SHARED}/parking_trailheads.gpkg").to_crs(CRS)
     if "atype" in _pk:
         acc_pts = _pk[_pk.kind.eq("access") & _pk.parking.fillna(False).astype(bool)].cx[XMIN:XMAX, YMIN:YMAX]
+        # not the closed ones, by the agencies' own words (accesswords.py): nobody can park there, whatever the season
+        import accesssites, accesswords
+        _said = f"{SHARED}/access_words.json"
+        _shut = accesssites.closed(acc_pts, json.load(open(_said, encoding="utf-8")) if os.path.exists(_said) else None, CRS, accesswords.table())
+        if _shut.any():
+            print(f"{LABEL}: {int(_shut.sum())} official access sites are closed and start no route: " + ", ".join(str(n) for n in acc_pts.name[_shut])[:400])
+            acc_pts = acc_pts[~_shut]
         if len(acc_pts):
             _near = shapely.STRtree(open_roads.geometry.values).query(acc_pts.geometry.values, predicate="dwithin",
                                                                        distance=ACCESS_ROAD_M)[0]
             acc_pts = acc_pts.iloc[np.unique(_near)]
+            _off = drivenet.site_shut(acc_pts.geometry.values, shut_roads, open_roads)
+            if _off.any():
+                print(f"{LABEL}: {int(_off.sum())} official access sites stand on a road closed to cars and start no route: " + ", ".join(str(n) for n in acc_pts.name[_off])[:400])
+                acc_pts = acc_pts[~_off]
             _new = burn(acc_pts.geometry.buffer(RES * 1.5)) & ~source
             source |= burn(acc_pts.geometry.buffer(RES * 1.5))
             print(f"{LABEL}: {len(acc_pts)} official access sites with parking start routes ({int(_new.sum())} cells off the roads)")
@@ -193,16 +237,16 @@ def cycleways():
         except RuntimeError:
             print(f"{LABEL}: Overpass unreachable, " + ("using the cached cycleways" if have else "no cycleways"))
             if not have:
-                return gpd.GeoDataFrame({"surface": []}, geometry=[], crs=CRS)
+                return gpd.GeoDataFrame({"id": [], "surface": []}, geometry=[], crs=CRS)
     rows = []
     for e in json.load(open(path)):
         t = e.get("tags", {})
         if e.get("type") != "way" or len(e.get("geometry", [])) < 2 or t.get("bicycle") in ("no", "private", "dismount") \
                 or (t.get("access") in ("private", "no") and t.get("bicycle") not in ("yes", "designated", "permissive")):
             continue
-        rows.append(dict(surface=t.get("surface"), geometry=shapely.LineString([(p["lon"], p["lat"]) for p in e["geometry"]])))
+        rows.append(dict(id=e["id"], surface=t.get("surface"), geometry=shapely.LineString([(p["lon"], p["lat"]) for p in e["geometry"]])))
     return gpd.GeoDataFrame(rows, geometry="geometry", crs=4326).to_crs(CRS) if rows else \
-        gpd.GeoDataFrame({"surface": []}, geometry=[], crs=CRS)
+        gpd.GeoDataFrame({"id": [], "surface": []}, geometry=[], crs=CRS)
 
 
 # ---- bikeable lines (see the docstring) ----
@@ -211,10 +255,16 @@ shapely.prepare(wild)
 clip = lambda d: d.cx[XMIN - 2000:XMAX + 2000, YMIN - 2000:YMAX + 2000]
 closed_roads = roads.iloc[:0]
 if closed is not None:     # the closed stretches themselves, ridden (5 m past the cut so they join the open road)
-    _rows, _parts = roadclosures.closed_parts(roads.geometry.values, closed)
+    _rows, _parts = roadclosures.closed_parts(roads.geometry.values, closed, roads=_kind(roads), said=said, refs=_ar)
     closed_roads = roads.iloc[_rows].assign(geometry=_parts)
-gated = roads[(roads.access == "no") | roads.motor_vehicle.isin(["no"]) | (roads.highway == "track")]
+if len(_fs):               # ... and the Forest Service's, which the cars above don't use
+    _sm = roads[roadclosures.fs_ridden(roads)]
+    _rows, _parts = roadclosures.closed_parts(_sm.geometry.values, _fs.geometry.values)
+    closed_roads = pd.concat([closed_roads, _sm.iloc[_rows].assign(geometry=_parts)])
+gated = roads[roads.access.isin(roadrules.SHUT_TAGS) | roads.motor_vehicle.isin(roadrules.SHUT_TAGS - {"private"}) | (roads.highway == "track")]
 gated = gated[gated.access != "private"]            # private roads count only where the layers below list them
+_ride = shut_roads[shut_roads.ride.astype(bool)]    # closed to cars by our own road layer (drivenet.py), and forest roads no car gets to
+_soft = (_ride.highway.eq("track") | ~_ride.cls.isin(["paved", "bike"])).values
 ar = clip(gpd.read_file(f"{SHARED}/access_roads.gpkg").to_crs(CRS))        # 02e_access.py
 usf = ar.source.ne("OSM").values if "source" in ar else np.zeros(len(ar), bool)
 ab = ar[(ar.cls == "bike").values & ~usf]                                    # closed to cars, open to bikes
@@ -236,17 +286,28 @@ def part(d, surf, kind):
 bl = pd.concat([part(closed_roads, np.where(track(closed_roads), "dirt", "paved"), "road"),
                 part(stranded_roads, np.where(track(stranded_roads), "dirt", "paved"), "road"),
                 part(gated, np.where(track(gated), "dirt", "paved"), "road"),
+                part(_ride, np.where(_soft, "dirt", "paved"), "road"),
                 part(ab, np.where(paved(ab.surface) | ~track(ab) & ab.surface.isna().values & ab.tracktype.isna().values,
                                   "paved", "dirt"), "road"),
                 part(fire, np.where(paved(fire.surface), "paved", "dirt"), "road"),
                 part(us, np.where(us.cls.eq("paved"), "paved", "dirt"), "road"),
                 part(cyc, np.where(cyc.surface.isna().values | paved(cyc.surface), "paved", "dirt"), "path"),
                 part(single, "single", "path")], ignore_index=True)
+# Land closed to the public (closedwaters.py: a city's drinking water, military land) is neither ridden nor walked through, but on the public roads and
+# trails that run through it; the creeks wholly inside say so on their cards (06_map.py)
+_shut = [(g, e) for _, g, e in drivenet.closed_areas(SHARED, CRS) if g.intersects(box(XMIN, YMIN, XMAX, YMAX))]
+shut_land = burn([g.buffer(-e) for g, e in _shut]) if _shut else np.zeros(shape, bool)
+if shut_land.any():
+    import closedwaters
+    _ways = closedwaters.ways(_ar, _tl_all.cx[XMIN - 2000:XMAX + 2000, YMIN - 2000:YMAX + 2000] if _tl_all is not None else None, drivenet.closed_areas(SHARED, CRS))
+    shut_land &= ~burn(np.concatenate([_ways, drivable.geometry[drivable.highway.fillna("").str.fullmatch(closedwaters.PUBLIC_ROAD)].values]))
+    source &= ~shut_land
+    print(f"{LABEL}: {int(shut_land.sum()):,} cells of land closed to the public, not ridden or walked through")
 in_wild = bl.intersects(wild).values
 cut = in_wild & bl.kind.eq("path").values
 bl.loc[cut, "geometry"] = bl.geometry[cut].difference(wild)
 cells = {s: burn(bl.geometry[bl.surf.eq(s).values]) for s in ("paved", "dirt", "single")}
-bike = (cells["paved"] | cells["dirt"] | cells["single"]) & ~source
+bike = (cells["paved"] | cells["dirt"] | cells["single"]) & ~source & ~shut_land
 # A bike line has a tread too: where the walked lines above lack one (the trail layer's fire roads and singletrack,
 # access roads, closed stretches), it is walked at trail speed once the bike is left, not as open ground; on a faint
 # trail at the faint speed, as that trail. Once a route can leave its bike, its walk there counts: a fire road off the
@@ -257,16 +318,19 @@ on_path = on_path | (bike & ~faint)
 surf_factor = np.where(cells["paved"], 1.0, np.where(cells["dirt"], DIRT_FACTOR, SINGLETRACK_FACTOR))
 del cells
 
-# fire roads where bikes may not be allowed: their bike time counts, and routes that ride them get flagged
+# fire roads and bike paths where bikes may not be allowed: their bike time counts, and routes that ride them get flagged
 fire_closure = fire.closed_why.fillna("").str.contains("Eaton").values
-osm_closed = (fire.bike_why.eq("closed").values & ~fire_closure) | \
-    (fire.access.isin(["no", "private"]).values & fire.bike_why.eq("fire road outside wilderness").values)
+osm_closed = (fire.bike_why.isin(["closed", "closed to everybody"]).values & ~fire_closure) | \
+    (fire.access.isin(["no", "private"]).values & fire.bike_why.isin([bikerules.THUMB, "fire road outside wilderness"]).values)
+_paths = tl[tl.kind.ne("fire road") & tl.osm_id.isin(set(cyc.id))]       # OSM's bike paths as the trail layer labels them
+_fire_no, _path_no = forbidden(fire), forbidden(_paths)
 CHECK = {"wilderness, no bikes by law": burn(bl.geometry[in_wild & bl.kind.eq("road").values].intersection(wild)),
-         "posted no bikes": burn(fire.geometry[(fire.bike.eq("no") & fire.bike_why.isin(NO_BIKES)).values]),
+         **{k: burn(pd.concat([fire.geometry[_fire_no[k]], _paths.geometry[_path_no[k]]])) for k in _fire_no},
          "fire closure": burn(pd.concat([fire.geometry[fire_closure], ar.geometry[ar.cls.eq("closed").values]])),
-         "closed or private in OpenStreetMap": burn(fire.geometry[osm_closed]),
+         OSM_NO: burn(pd.concat([fire.geometry[osm_closed], _paths.geometry[_paths.bike_why.eq("closed").values]])),
          "a Forest Service road missing from OpenStreetMap, maybe overgrown or gated": burn(us.geometry)}
 CHECK = {k: v & bike for k, v in CHECK.items()}
+CHECK = {k: v for k, v in CHECK.items() if v.any()} or {"posted no bikes": np.zeros(shape, bool)}       # (a reason with no cell here costs no memory)
 print(f"{LABEL}: bikeable cells {int(bike.sum()):,} ({int(bike.sum() - (surf_factor < 0.6)[bike].sum()):,} on roads), "
       f"on doubtful fire roads " + ", ".join(f"{k} {int(v.sum()):,}" for k, v in CHECK.items()) + f" | cycleways {len(cyc)}")
 
@@ -326,6 +390,10 @@ if LAKES is not None:
     print(f"{LABEL}: {len(LAKES)} lakes, {int(lake_cells.sum()):,} water cells off trails made impassable")
 else:
     lake_cells = np.zeros(shape, bool)
+if shut_land.any():           # as slow as open water: a way in goes round it. The creeks in it are walked to from its edge (footlayer.inside)
+    free_cost = 60.0 / (speed * 1000.0) * RES
+    speed, ride = np.where(shut_land, CLIFF_KMH, speed), np.where(shut_land, CLIFF_KMH, ride)
+barred = lake_cells | shut_land
 walk_cost = 60.0 / (speed * 1000.0) * RES      # minutes to cross one cell edge-to-edge, on foot
 cost = 60.0 / (ride * 1000.0) * RES            # and with the bike
 del ride, speed
@@ -362,7 +430,7 @@ del CHECK, step_min
 # foot along a diagonal would cost 0.011% less than with the bike and a route could arrive sooner than it did before
 lens = np.hypot(*offs.T.astype(np.float64))
 msum = np.where(np.isfinite(cumf) & (tbf >= 0), RES * lens[np.clip(tbf, 0, None)], 0.0).astype(np.float32)
-via = lake_cells.ravel().copy()
+via = barred.ravel().copy()
 for _ in range(40):
     nxt = parent[parent]
     bsum = bsum + bsum[parent]
@@ -379,8 +447,12 @@ import footlayer
 order = np.argsort(cumf, kind="stable").astype(np.int32)
 t_ = time.time()
 fcum, ftb, drop, fmsum, fvia = footlayer.on_foot(cumf, order, walk_cost.ravel(), H, W, offs.astype(np.int64), lens,
-                                                 float(RES), msum, via, lake_cells.ravel())
+                                                 float(RES), msum, via, barred.ravel(), np.zeros(H * W, bool))
 del order, walk_cost
+if shut_land.any():
+    _in = footlayer.inside(shut_land.ravel(), fcum, ftb, drop, fmsum, fvia, free_cost.ravel(), H, W, offs.astype(np.int64), lens, float(RES), lake_cells.ravel())
+    print(f"{LABEL}: {int((_in & ~barred.ravel()).sum()):,} cells of open land are only reached across closed land or water")
+    del free_cost, _in
 print(f"{LABEL}: on foot {time.time() - t_:.0f} s; median minutes over terrain {np.nanmedian(fcum[np.isfinite(fcum)]):.0f}, "
       f"{np.mean(drop != np.arange(H * W)):.0%} of cells walked to past the bike")
 streams = gpd.read_file(f"{OUT}/streams_scored.gpkg").to_crs(CRS)
@@ -496,7 +568,7 @@ def table(gdf, key, cells=None):
         fin = np.isfinite(mins)
         if cells is not None:
             cells.append(int(i) if fin else -1)
-        why = [lab for j, lab in enumerate(LABELS) if fin and dsum[j, d] >= CHECK_MIN]
+        why = [lab for j, lab in enumerate(LABELS) if fin and dsum[j, d] >= (CHECK_MIN if lab in DOUBT else FORBID_MIN)]
         rows.append(dict({key: k}, approach_min=round(float(mins), 0) if fin else None,
                          bike_min=round(float(bsum[d]), 0) if fin else None,
                          # the bike leg can round a hair above the whole approach: never "hike -0 min" (153 lines)
@@ -577,6 +649,6 @@ approach_routes.build(
     tbf, offs, T, bike, on_path | faint, area, bike_lines=bl.geometry.values,          # a faint trail is a trail
     path_lines=pd.concat([trails.geometry, roads.geometry, faint_lines.geometry.to_crs(trails.crs),
                           bl.geometry.to_crs(trails.crs)]).values,                       # on_path (bike lines too)
-    road_lines=open_roads[~open_roads.highway.isin(["motorway", "motorway_link"])].geometry.values,   # source
+    road_lines=open_roads[_start].geometry.values,                                                    # source
     jump=JUMP, creek_km2=1.0, creek_max_km2=CHANNEL_MAX_KM2,   # creek bottoms, as `speed` walks them (the cap too)
     label=LABEL, foot=ftb, minutes=(cumf, fcum))

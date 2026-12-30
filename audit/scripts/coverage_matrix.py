@@ -101,7 +101,10 @@ READ = {"yes": "read", "partial": "partial", "in-progress": "partial", "no": "mi
 # The playbook's statuses (section "No skips", 2026-12-10). "open" is a gap, never a reason.
 ALLOWED = {"read", "open", "needs_user", "catalogued", "duplicate", "superseded"}
 LEGACY = {"none published", "terms forbid", "blocked", "user skipped"}     # the old reasons: settle nothing on a covered row
-STATUS = ALLOWED | LEGACY
+NONE = "none found"        # looked for in the places the row names, and not found there: a record of a search, no source
+STATUS = ALLOWED | LEGACY | {NONE}
+PLACES = os.environ.get("INVENTORY_PLACES", f"{ROOT}/audit/inventory/places.csv")     # inventory_places.py: which maps a row has something on
+OUTSIDE = f"{ROOT}/audit/inventory/outside_maps.csv"                                   # rows whose publisher's own box lies outside
 INBOX = "/Users/mac/fishing-inbox/user-fetched/"          # where a needs_user source's file is put when it arrives
 NEGATIVE = re.compile(r"(?i)^\s*(none (found|published)|no .{0,80}?\b(found|published|exist\w*|available|release)\b"
                       r"|nothing (found|published))")      # a "none found" record is not a source: nothing to read
@@ -242,13 +245,85 @@ def row_state(r):
         return "needs_user" if INBOX in ev and ("http" in ev or r.get("url", "").startswith("http")) else "no request"
     if st in ("duplicate", "superseded"):
         return "reasoned" if re.search(r"\d", ev) else "no evidence"          # what was compared, and the numbers
-    if st == "none published" and NEGATIVE.match(r.get("product", "")):
+    if st in (NONE, "none published") and NEGATIVE.match(r.get("product", "")):
         return "reasoned"
     if st in LEGACY:
         return "not allowed"
     if rd == "in-progress":
-        return "in a patch"
+        return "stored" if st == "read" and KEPT.search(ev) else "in a patch"
     return "open"
+
+
+KEPT = re.compile(r"(?i)\b(?:read and (?:stored|kept)|stored) by \w|\bstored in /Volumes/")     # a reader has it, and it lies in the store
+
+
+def read_places():
+    """{id: its line of places.csv}."""
+    if not os.path.exists(PLACES):
+        return {}
+    with open(PLACES, newline="", encoding="utf-8") as f:
+        return {r["id"]: r for r in csv.DictReader(f)}
+
+
+def on_maps(cell):
+    """{map: "" or "box"} of the `on` cell of places.csv: "la 120; w_nc 3 (box)"."""
+    return {m[1]: "box" if m[2] else "" for m in re.finditer(r"([a-z_]+) (?:[\d,]+|some)( \(box\))?", cell)}
+
+
+def said_box(r, _kept={}):
+    """The lon/lat box a row's publisher gives its data: in its evidence ("dataset extent lon a to b, lat c to d"), or in
+    outside_maps.csv. None where neither says."""
+    m = re.search(r"(?:extent|span) lon (-?[\d.]+) to (-?[\d.]+), lat (-?[\d.]+) to (-?[\d.]+)", r.get("evidence", ""))
+    if m:
+        w, e, s, n = map(float, m.groups())
+        return w, s, e, n
+    if not _kept and os.path.exists(OUTSIDE):
+        with open(OUTSIDE, newline="", encoding="utf-8") as f:
+            _kept.update({x["id"]: tuple(float(x[k]) for k in ("west", "south", "east", "north")) for x in csv.DictReader(f)})
+    return _kept.get(r.get("id"))
+
+
+def said_outside(r, names, outl):
+    """Why no map holds anything of a row whose publisher gives its data a box, or ""."""
+    b = said_box(r)
+    if b is None:
+        return ""
+    from shapely.geometry import box
+    g = box(min(b[0], b[2]), min(b[1], b[3]), max(b[0], b[2]), max(b[1], b[3]))
+    on = [a for a in names if a in outl and outl[a].intersects(g)]
+    return "" if on else f"its publisher's own box ({b[0]:g}, {b[1]:g} to {b[2]:g}, {b[3]:g}) touches no map"
+
+
+ZERO = (re.compile(r"returned 0 features in each of the \d+ boxes \(([a-z_, ]+)\)"), re.compile(r"inside the box of each of \d+ maps \(([a-z_, ]+)\): 0 features"),
+        re.compile(r"counts 0 features on each of ([a-z_ ]+)"), re.compile(r"outside the box of each of ([a-z_ ]+)"))
+
+
+def nothing_there(r, maps, places, names, outl):
+    """Why a row has nothing on any of `maps` (the ones its state or area reaches), or "": counted by our readers or the
+    server (places.csv), counted in words on the row, or its publisher's own box lies outside every map. A map added later
+    is in none of the counts, so the row is open again on that day."""
+    if not maps:
+        return ""
+    p = places.get(r.get("id"))
+    if p:
+        return f"0 on {', '.join(sorted(maps))} ({p['by']})" if not p["on"] and set(maps) <= set(p["none"].split()) else ""
+    for rx in ZERO:
+        m = rx.search(r.get("evidence", ""))
+        if m and set(maps) <= set(re.split(r"[ ,]+", m[1].strip())):
+            return f"0 on {', '.join(sorted(maps))}, by the row's own count"
+    m = re.search(r"read for all (\d+) boxes .*?: 0 of its \d+ points lie inside", r.get("evidence", ""))
+    if m and int(m[1]) >= len(names):
+        return "0 in any map's box, by the row's own count"
+    return said_outside(r, names, outl)
+
+
+def state_names():
+    """[(code, name)] of the states, as the census writes them."""
+    import derive, geopandas as gpd
+    if not os.path.exists(derive.STATES_ZIP):
+        state_polys()
+    t = gpd.read_file(f"zip://{derive.STATES_ZIP}", ignore_geometry=True)
+    return list(zip(t.STUSPS, t.NAME))
 
 
 def load_inventory(names):
@@ -276,15 +351,16 @@ def load_inventory(names):
     return rows, bad
 
 
-def judge(cover):
-    """(status, ok, read, partial, unread, reasons) of one cell from the rows covering it."""
+def judge(cover, none=()):
+    """(status, ok, read, partial, unread, reasons) of one cell from the rows covering it. none: the ids of the rows shown to
+    have nothing on its map."""
     name = lambda r: f"{r.get('product', '?')} [{r.get('agency', '')}]".replace(" []", "")
     rd = [name(r) for r in cover if r["_read"] == "read"]
     pa = [name(r) for r in cover if r["_read"] == "partial"]
-    un = [name(r) for r in cover if r["_rs"] not in OK_STATES]       # read in part, a patch, catalogued: still unread
+    un = [name(r) for r in cover if r["_rs"] not in OK_STATES | {"stored"} and r.get("id") not in none]       # read in part, a patch, catalogued: still unread
     why = sorted({r["_reason"] for r in cover if r["_reason"] and r["_read"] != "read"})
     status = "read" if rd else "partial" if pa else "missing"
-    ok = bool(cover) and not un            # every product read in full, or settled by an allowed status
+    ok = bool(cover) and not un            # every product read in full, settled by an allowed status, or kept in the store
     return status, ok, rd, pa, un, why
 
 
@@ -373,7 +449,7 @@ def main(areas):
     for b in bad:
         print(f"FAIL inventory: {b}")
     outl, base = cell_index(areas)
-    cells = []
+    cells, places = [], read_places()
     for c in base:
         a, st, k = c["map"], c["state"], c["kind"]
         if c["county"]:
@@ -384,8 +460,9 @@ def main(areas):
             continue
         cover = [r for r in inv if r["kind"] == k and (r["_states"] is None or st in r["_states"])
                  and (r["_maps"] is None or a in r["_maps"])]
-        s, ok, rd, pa, un, why = judge(cover)
+        s, ok, rd, pa, un, why = judge(cover, {r["id"] for r in cover if r["status"] == "catalogued" and nothing_there(r, {a}, places, list(outl), outl)})
         cells.append(dict(c, status=s, ok=ok or (c["edge"] and k not in EDGE_KINDS), read=rd, partial=pa, unread=un,
+                          stored=sum(r["_rs"] == "stored" for r in cover),
                           reasons=why, owners=sorted({r.get("owner", "") for r in cover if r.get("owner")})))
     # the rows, each on its own (the cells above can hide a row behind a read one)
     idx = cover_index(cells)
@@ -398,7 +475,8 @@ def main(areas):
             continue
         rs = r["_rs"]
         if r["status"] == "catalogued" and rs in ("open", "in a patch"):
-            rs = "not allowed"                    # catalogued is for a state or area no map covers: this one is covered
+            # catalogued is for what no map covers: its state is covered, so the row has to show that nothing of it is on the maps
+            rs = "reasoned" if nothing_there(r, maps, places, list(outl), outl) else "not allowed"
         owner = r.get("owner") or "(no owner)"
         by_owner[owner][rs] += 1
         if rs not in ("read", "reasoned"):
@@ -407,6 +485,10 @@ def main(areas):
                                 product=r.get("product", ""), url=r.get("url", ""), line=r["_line"]))
     FAILING = ("in a patch", "open", "not allowed", "no evidence", "no request")
     rowfails = [x for x in rowlist if x["category"] in FAILING]
+    # read and kept, and used by no score, card or check (the user, 2026-12-28: a source is done when it is used): not read,
+    # and no hole nobody knew of either, so COVERAGE_GATE=known counts them and stops no build for them
+    kept = [x for x in rowlist if x["category"] == "stored"]
+    keptcells = [c for c in cells if c["ok"] and c.get("stored") and c["status"] != "read"]
     os.makedirs(TABLES, exist_ok=True)
     with open(f"{TABLES}/coverage_matrix.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
@@ -436,7 +518,7 @@ def main(areas):
     for (a, st), g in grid.items():
         lines.append(f"| {a} | {st}{' (edge)' if (a, st) in edge else ''} | " + " | ".join(g.get(k, "") for k in KINDS) + " |")
     fails = [c for c in cells if not c["ok"]]
-    cols = ("read", "needs_user", "reasoned") + FAILING
+    cols = ("read", "stored", "needs_user", "reasoned") + FAILING
     owner_tab = ["| owner | rows a map covers | " + " | ".join(cols) + " | failing |", "|" + "---|" * (len(cols) + 3)]
     tot = collections.Counter()
     for o in sorted(by_owner):
@@ -450,8 +532,8 @@ def main(areas):
            "inventory row). Parcels: the worst "
            "county. (edge): the map stops at that state's line (clip_state) in a boundary water, whose data counts.", ""] + lines
     out += ["", f"## Rows a map covers, by owner (failing rows: {len(rowfails)})", "",
-            "read: read in full; needs_user: waiting on the user (request written on the row); reasoned: duplicate or superseded "
-            "with evidence. Failing: in a patch (not installed), open, not allowed (an old reason word, or catalogued where a "
+            "read: read in full and used; stored: read and kept, used by no score, card or check yet (not done); needs_user: waiting on the user "
+            "(request written on the row); reasoned: duplicate or superseded with evidence, looked for and not found, or shown to have nothing on a map. Failing: in a patch (not installed), open, not allowed (an old reason word, or catalogued where a "
             "map covers it), no evidence, no request. Rows no map covers: "
             f"{uncovered[True]} catalogued, {uncovered[False]} other (never failing).", ""] + owner_tab
     out += ["", f"## Failing cells ({len(fails)})", ""]
@@ -466,7 +548,7 @@ def main(areas):
     print("\n" + "\n".join(owner_tab))
     print(f"\n{len(cells)} cells on {len(outl)} map(s): {n['read']} read, {n['partial']} partial, {n['missing']} missing; "
           f"{len(fails)} failing; {len(rowfails)} failing rows (of {sum(tot.values())} a map covers; "
-          f"{tot['needs_user']} waiting on the user); inventory {len(inv)} rows, {len(bad)} row problems -> {TABLES}/coverage_matrix.md")
+          f"{tot['needs_user']} waiting on the user); {len(kept)} rows read and kept but used by nothing, {len(keptcells)} cells rest on those alone; inventory {len(inv)} rows, {len(bad)} row problems -> {TABLES}/coverage_matrix.md")
     for c in fails[:40]:
         print(f"FAIL {c['map']} / {c['county'] or c['state']} / {c['kind']}: {c['status']}; unread: "
               f"{'; '.join(c['unread'])[:160] or 'no inventory row'}")
@@ -478,9 +560,11 @@ def main(areas):
         print(f"... and {len(rowfails) - 20} more failing rows (coverage_rows.csv)")
     now = {("cell", f"{c['map']}/{c['county'] or c['state']}/{c['kind']}") for c in fails} | {("row", x["id"] or x["line"]) for x in rowfails}
     now = {(w, str(k)) for w, k in now}
+    # (a listed gap whose source is only kept in the store is not settled: it stays on the list)
+    waits = {("cell", f"{c['map']}/{c['county'] or c['state']}/{c['kind']}") for c in cells if c.get("stored")} | {("row", x["id"] or str(x["line"])) for x in kept}
     if KNOWN_WRITE:
-        write_known(now, areas)
-    failed = bool(fails or rowfails or bad or not inv)
+        write_known(now | waits, areas)
+    failed = bool(fails or rowfails or kept or bad or not inv)
     if GATE == "known":
         known = read_known()
         if known is None:
@@ -489,7 +573,8 @@ def main(areas):
         new = sorted(now - known)
         for w, k in new[:60]:
             print(f"FAIL new gap: {w} {k}")
-        print(f"COVERAGE_GATE=known: {len(new)} new gap(s); {len(now & known)} known ones still open of {len(known)} listed")
+        print(f"COVERAGE_GATE=known: {len(new)} new gap(s); {len((now | waits) & known)} known ones still open of {len(known)} listed; "
+              f"{len(kept)} rows only kept in the store, used by nothing (not done; no build stops for them)")
         return 1 if new or bad or not inv else 0
     if failed and GATE == "report":
         print("COVERAGE_GATE=report: not failing the run")

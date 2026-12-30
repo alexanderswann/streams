@@ -1,0 +1,145 @@
+state,map,lake,lat,lon,acres,max_ft,mean_ft,kind,src,year,url
+CA,shasta_lassen,Manzanita Lake,40.53426,-121.56797,44.5,30,,about,National Park Service,2023,https://www.nps.gov/thingstodo/fishmanzanitalake.htm
+NC,smokies,Calderwood Lake,35.47504,-83.95706,536,148,,about,NCWRC survey report,1999,https://www.ncwildlife.gov/media/3487/download
+NC,smokies,Cheoah Reservoir,35.45382,-83.92459,615,197,,about,NCWRC survey report,1999,https://www.ncwildlife.gov/media/3487/download
+NC,smokies,Chilhowee Lake,35.52421,-84.00065,1747,59,20,about,NCWRC survey report,1999,https://www.ncwildlife.gov/media/3487/download
+NC,smokies,Fontana Lake,35.41109,-83.57020,10670,479,,max,NCWRC survey report,2009,https://www.ncwildlife.gov/media/3464/download
+NC,smokies,Nantahala Lake,35.17717,-83.66884,1606,249,79,about,NCWRC survey report,2000,https://www.ncwildlife.gov/media/3469/download
+NC,smokies,Queens Creek Lake,35.27875,-83.65262,37,69,20,about,NCWRC survey report,2000,https://www.ncwildlife.gov/media/3469/download
+NC,smokies,Santeetlah Lake,35.34671,-83.85321,2866,213,56,about,NCWRC survey report,1999,https://www.ncwildlife.gov/media/3487/download
+NC,w_nc,Lake James,35.75474,-81.91924,6508.75,141,44,max,NCWRC survey report,2011,https://www.ncwildlife.gov/media/3122/download
+OR,or_cascades,Badger Lake,45.30014,-121.56162,40,43,18,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17070306002015
+OR,or_cascades,Bays Lake,44.70844,-121.81580,14,20,9,over,"USGS, Lakes of Oregon, volume 5",1977,https://pubs.usgs.gov/publication/70199343
+OR,or_cascades,Bear Lake,44.74920,-121.84256,10,15,8,over,"USGS, Lakes of Oregon, volume 5",1977,https://pubs.usgs.gov/publication/70199343
+OR,or_cascades,Benson Lake,45.57761,-122.12378,25,8,5,over,"USGS, Lakes of Oregon, volume 3",1975,https://pubs.usgs.gov/publication/70199341
+OR,or_cascades,Beyer Reservoir,45.03151,-122.55648,20,30,11,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Big Cliff Reservoir,44.73635,-122.27345,141,50,46,over,"USGS, Lakes of Oregon, volume 5",1977,https://pubs.usgs.gov/publication/70199343
+OR,or_cascades,Big Lake,44.37511,-121.87017,190,77,20,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17090004001067
+OR,or_cascades,Big Rock Lake,45.20694,-122.54704,5,15,7,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Big Slide Lake,44.88896,-122.08614,4,10,4,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Black Lake,45.61523,-121.76182,7,4,2,over,"USGS, Lakes of Oregon, volume 3",1975,https://pubs.usgs.gov/publication/70199341
+OR,or_cascades,Blue Lake,44.41218,-121.76888,54,314,140,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17070301000835
+OR,or_cascades,Blue Lake,45.55389,-122.44786,61,24,11,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17090012000361
+OR,or_cascades,Blue Lake,45.50001,-121.86893,10,60,25,over,"USGS, Lakes of Oregon, volume 3",1975,https://pubs.usgs.gov/publication/70199341
+OR,or_cascades,Blue River Lake,44.18107,-122.27891,935,248,91,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17090004007112
+OR,or_cascades,Boulder Lake,45.25758,-121.56811,14,20,11,over,"USGS, Lakes of Oregon, volume 3",1975,https://pubs.usgs.gov/publication/70199341
+OR,or_cascades,Breitenbush Lake,44.76758,-121.78121,65,25,6,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17090005000753
+OR,or_cascades,Brook Lake,44.85556,-121.76845,2,12,6,over,"USGS, Lakes of Oregon, volume 5",1977,https://pubs.usgs.gov/publication/70199343
+OR,or_cascades,Buck Lake,45.11079,-121.87198,11,30,13,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Bull Run Lake,45.45411,-121.82950,466,225,66,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17080001017626
+OR,or_cascades,Bull Run Reservoir Number One,45.48862,-122.05239,442,175,72,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17080001017566
+OR,or_cascades,Bull Run Reservoir Number Two,45.46285,-122.11291,469,110,45,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17080001017571
+OR,or_cascades,Burnt Lake,45.35086,-121.80248,6,25,12,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Cast Lake,45.35035,-121.83684,4,20,10,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Claggett Lake,44.75671,-121.87499,6,20,8,over,"USGS, Lakes of Oregon, volume 5",1977,https://pubs.usgs.gov/publication/70199343
+OR,or_cascades,Clear Lake,45.18323,-121.70712,475,22,16,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17070306002028
+OR,or_cascades,Clear Lake,44.36878,-121.99396,148,175,80,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17090004007099
+OR,or_cascades,Company Lake,45.56147,-122.40579,15,10,3,over,"USGS, Lakes of Oregon, volume 3",1975,https://pubs.usgs.gov/publication/70199341
+OR,or_cascades,Cougar Lake,45.03713,-122.26520,8,6,4,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Cougar Reservoir,44.09288,-122.22794,1280,425,171,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17090004007144
+OR,or_cascades,Crown Lake,44.76083,-121.87838,13,6,2,over,"USGS, Lakes of Oregon, volume 5",1977,https://pubs.usgs.gov/publication/70199343
+OR,or_cascades,Deardorff Reservoir,45.00355,-122.54741,49,40,21,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Detroit Lake,44.71047,-122.18276,3580,440,121,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17090005012370
+OR,or_cascades,Elk Lake,44.82241,-122.12166,64,30,12,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17090011000882
+OR,or_cascades,Emerald Lake,45.02141,-122.35126,7,25,9,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Fairview Lake,45.55017,-122.44670,70,8,4,over,"USGS, Lakes of Oregon, volume 3",1975,https://pubs.usgs.gov/publication/70199341
+OR,or_cascades,Fish Lake,44.83352,-121.81390,40,60,22,over,"USGS, Lakes of Oregon, volume 5",1977,https://pubs.usgs.gov/publication/70199343
+OR,or_cascades,Foster Lake,44.41862,-122.63864,1220,110,50,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17090006008516
+OR,or_cascades,Fox Reservoir,44.91609,-122.72422,14,16,7,over,"USGS, Lakes of Oregon, volume 5",1977,https://pubs.usgs.gov/publication/70199343
+OR,or_cascades,Frog Lake,45.09277,-122.04288,17,45,27,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Frying Pan Lake,45.18956,-121.79184,27,6,3,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Funrue Reservoir,44.95005,-122.75662,12,16,8,over,"USGS, Lakes of Oregon, volume 5",1977,https://pubs.usgs.gov/publication/70199343
+OR,or_cascades,Gibson Lake,44.77374,-121.78025,6,14,5,over,"USGS, Lakes of Oregon, volume 5",1977,https://pubs.usgs.gov/publication/70199343
+OR,or_cascades,Green Point Upper Reservoir,45.63808,-121.67831,48,30,14,over,"USGS, Lakes of Oregon, volume 3",1975,https://pubs.usgs.gov/publication/70199341
+OR,or_cascades,Head Lake,44.81554,-121.79136,6,8,4,over,"USGS, Lakes of Oregon, volume 5",1977,https://pubs.usgs.gov/publication/70199343
+OR,or_cascades,Hickman Lake,45.41819,-121.91162,12,15,10,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Hideaway Lake,45.12147,-121.96795,16,30,16,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Horning Reservoir,45.22448,-122.39732,6,15,7,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Huxley Lake,45.18599,-122.07661,6,,2,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Jean Lake,45.30853,-121.56751,5,20,10,over,"USGS, Lakes of Oregon, volume 3",1975,https://pubs.usgs.gov/publication/70199341
+OR,or_cascades,Jude Lake,44.85397,-121.76311,7,8,4,over,"USGS, Lakes of Oregon, volume 5",1977,https://pubs.usgs.gov/publication/70199343
+OR,or_cascades,Kinzel Lake,45.25395,-121.86123,1,5,3,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Laurance Lake,45.45963,-121.66504,125,100,28,over,"USGS, Lakes of Oregon, volume 3",1975,https://pubs.usgs.gov/publication/70199341
+OR,or_cascades,Lindsey Pond,45.68877,-121.70908,35,12,7,over,"USGS, Lakes of Oregon, volume 3",1975,https://pubs.usgs.gov/publication/70199341
+OR,or_cascades,Linton Lake,44.16769,-121.89454,50,95,31,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17090004021354
+OR,or_cascades,Log Pond,45.12205,-122.68144,7,9,5,max,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Lost Lake,45.48941,-121.82362,231,175,77,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17070105019287
+OR,or_cascades,Lost Lake,44.43229,-121.90534,85,9,4,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17090004001064
+OR,or_cascades,Lower Lake,44.82554,-121.80582,14,60,31,over,"USGS, Lakes of Oregon, volume 5",1977,https://pubs.usgs.gov/publication/70199343
+OR,or_cascades,Lower Rock Lake,45.15247,-121.98010,8,10,6,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Lower Twin Lake,44.85575,-122.10885,12,40,21,over,"USGS, Lakes of Oregon, volume 5",1977,https://pubs.usgs.gov/publication/70199343
+OR,or_cascades,Marion Lake,44.55765,-121.85580,261,185,64,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17090005000775
+OR,or_cascades,Memaloose Lake,45.09782,-122.23690,5,6,3,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Mirror Lake,45.29705,-121.79279,7,20,9,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Mompano Reservoir,45.31105,-122.50490,50,,16,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Monon Lake,44.79319,-121.78776,98,39,7,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17070306002041
+OR,or_cascades,Mowich Lake,44.50074,-121.88147,49,52,19,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17090005012350
+OR,or_cascades,Nekbobets Lake,44.80793,-121.81447,5,10,6,over,"USGS, Lakes of Oregon, volume 5",1977,https://pubs.usgs.gov/publication/70199343
+OR,or_cascades,North Fork Reservoir,45.23501,-122.25806,324,120,43,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17090011005288
+OR,or_cascades,North Lake,45.64228,-121.75834,8,6,2,over,"USGS, Lakes of Oregon, volume 3",1975,https://pubs.usgs.gov/publication/70199341
+OR,or_cascades,Olallie Lake,44.80697,-121.78724,188,43,17,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17070306002036
+OR,or_cascades,Opal Lake,44.79319,-122.21980,12,50,21,over,"USGS, Lakes of Oregon, volume 5",1977,https://pubs.usgs.gov/publication/70199343
+OR,or_cascades,Palmer Lake,45.56645,-121.99607,10,4,2,over,"USGS, Lakes of Oregon, volume 3",1975,https://pubs.usgs.gov/publication/70199341
+OR,or_cascades,Pamelia Lake,44.65302,-121.84594,48,15,3,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17090005000768
+OR,or_cascades,Plaza Lake,45.22712,-121.99236,4,10,7,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Pyramid Lake,45.14679,-121.92652,5,6,3,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Pyramid Lake,44.76198,-121.81158,5,8,5,over,"USGS, Lakes of Oregon, volume 5",1977,https://pubs.usgs.gov/publication/70199343
+OR,or_cascades,Rainy Lake,45.62688,-121.76246,8,4,2,over,"USGS, Lakes of Oregon, volume 3",1975,https://pubs.usgs.gov/publication/70199341
+OR,or_cascades,Red Lake,44.81271,-121.85198,8,8,3,over,"USGS, Lakes of Oregon, volume 5",1977,https://pubs.usgs.gov/publication/70199343
+OR,or_cascades,Rock Creek Reservoir,45.22125,-121.38630,88,34,12,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17070306010961
+OR,or_cascades,Rock Lakes,45.14514,-121.98211,12,35,13,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Rose Reservoir,45.12928,-122.70858,29,30,12,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Russ Lake,44.85137,-121.76217,10,16,8,over,"USGS, Lakes of Oregon, volume 5",1977,https://pubs.usgs.gov/publication/70199343
+OR,or_cascades,Russell Lake,44.71508,-121.80017,10,25,8,over,"USGS, Lakes of Oregon, volume 5",1977,https://pubs.usgs.gov/publication/70199343
+OR,or_cascades,Scott Lake,44.21568,-121.88824,26,19,4,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17090004006177
+OR,or_cascades,Scout Lake,44.70810,-121.81139,9,30,13,over,"USGS, Lakes of Oregon, volume 5",1977,https://pubs.usgs.gov/publication/70199343
+OR,or_cascades,Serene Lake,45.14735,-122.00364,25,40,20,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Sheep Lake,44.81839,-121.83091,5,10,4,over,"USGS, Lakes of Oregon, volume 5",1977,https://pubs.usgs.gov/publication/70199343
+OR,or_cascades,Shellrock Lake,45.13552,-121.97108,18,12,7,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Shining Lake,45.18563,-122.01367,16,25,14,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Silver Creek Reservoir,44.97812,-122.73834,65,24,20,over,"USGS, Lakes of Oregon, volume 5",1977,https://pubs.usgs.gov/publication/70199343
+OR,or_cascades,Skookum Lake,44.99763,-122.16390,3,15,11,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Slideout Lake,44.76484,-121.84803,6,20,8,over,"USGS, Lakes of Oregon, volume 5",1977,https://pubs.usgs.gov/publication/70199343
+OR,or_cascades,Smith Reservoir,44.32041,-122.04621,174,210,86,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17090004007103
+OR,or_cascades,Summit Lake,45.03120,-121.78777,10,4,2,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Surprise Lake,45.01964,-122.18291,5,4,2,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Suttle Lake,44.42190,-121.73816,253,75,44,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17070301000834
+OR,or_cascades,Teasel Creek Reservoir,45.10585,-122.58039,12,12,5,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Timber Lake,45.09182,-122.06598,14,20,7,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Timothy Lake,45.12627,-121.78820,1282,80,45,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17090011000850
+OR,or_cascades,Trail Bridge Reservoir,44.27939,-122.04539,73,65,27,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17090004007106
+OR,or_cascades,Trillium Lake,45.27068,-121.73902,57,16,6,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17080001017715
+OR,or_cascades,Tumble Lake,44.74743,-122.22605,20,40,17,over,"USGS, Lakes of Oregon, volume 5",1977,https://pubs.usgs.gov/publication/70199343
+OR,or_cascades,Twin Lakes,44.85761,-122.12023,12,50,17,over,"USGS, Lakes of Oregon, volume 5",1977,https://pubs.usgs.gov/publication/70199343
+OR,or_cascades,Veda Lake,45.25600,-121.78586,2,10,6,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+OR,or_cascades,Wahkeena Rearing Lake,45.57642,-122.13526,20,16,9,over,"USGS, Lakes of Oregon, volume 3",1975,https://pubs.usgs.gov/publication/70199341
+OR,or_cascades,Wahtum Lake,45.58188,-121.79516,62,184,60,max,Atlas of Oregon Lakes (Portland State University),1985,https://oregonlakesatlas.org/lake/17070105019093
+OR,or_cascades,Wall Lake,44.81771,-121.83466,6,12,6,over,"USGS, Lakes of Oregon, volume 5",1977,https://pubs.usgs.gov/publication/70199343
+OR,or_cascades,Warren Lake,45.65607,-121.70543,5,8,3,over,"USGS, Lakes of Oregon, volume 3",1975,https://pubs.usgs.gov/publication/70199341
+OR,or_cascades,Welcome Lakes,44.87959,-122.06657,8,10,5,over,"USGS, Lakes of Oregon, volume 5",1977,https://pubs.usgs.gov/publication/70199343
+OR,or_cascades,Willards Pool,44.95698,-122.68106,8,16,10,over,"USGS, Lakes of Oregon, volume 5",1977,https://pubs.usgs.gov/publication/70199343
+OR,or_cascades,Williams Lake,45.10302,-122.28308,4,3,1,over,"USGS, Lakes of Oregon, volume 4",1976,https://pubs.usgs.gov/publication/70199342
+PA,central_pa,Black Moshannon Lake,40.90527,-78.05561,197.3,13.4,,max,DCNR / PA Geological Survey depth map OFMI 17-03,2017,https://maps.dcnr.pa.gov/publications/Default.aspx?id=964
+PA,central_pa,Canoe Creek Lake,40.48265,-78.27806,159.2,22.5,,max,DCNR / PA Geological Survey depth map OFMI 15-02,2014,https://maps.dcnr.pa.gov/publications/Default.aspx?id=825
+PA,central_pa,Foster Joseph Sayers Lake,41.01557,-77.66712,1676.9,44,,max,DCNR / PA Geological Survey depth map OFMI 15-19,2007,https://maps.dcnr.pa.gov/publications/Default.aspx?id=846
+PA,central_pa,George B Stevenson Reservoir,41.41878,-78.02586,141.7,27.5,,max,DCNR / PA Geological Survey depth map OFMI 18-01,2017,https://maps.dcnr.pa.gov/publications/Default.aspx?id=971
+PA,central_pa,Greenwood Lake,40.65002,-77.75861,5.3,9.7,,max,DCNR / PA Geological Survey depth map OFMI 18-05,2018,https://maps.dcnr.pa.gov/publications/Default.aspx?id=976
+PA,central_pa,Halfway Lake,40.99087,-77.19029,6,8.1,,max,DCNR / PA Geological Survey depth map OFMI 17-07,2017,https://maps.dcnr.pa.gov/publications/Default.aspx?id=969
+PA,central_pa,Kettle Creek Lake,41.37025,-77.93075,148.6,34,,max,DCNR / PA Geological Survey depth map OFMI 15-04,2012,https://maps.dcnr.pa.gov/publications/Default.aspx?id=828
+PA,central_pa,Lake Jean,41.34192,-76.28440,249.9,17,,max,DCNR / PA Geological Survey depth map OFMI 15-09,2011,https://maps.dcnr.pa.gov/publications/Default.aspx?id=833
+PA,central_pa,Little Pine Lake,41.36351,-77.35381,74.9,21.7,,max,DCNR / PA Geological Survey depth map OFMI 16-07,2016,https://maps.dcnr.pa.gov/publications/Default.aspx?id=860
+PA,central_pa,Lyman Run Reservoir,41.72341,-77.76525,41.7,31.5,,max,DCNR / PA Geological Survey depth map OFMI 15-10,2007,https://maps.dcnr.pa.gov/publications/Default.aspx?id=834
+PA,central_pa,Parker Lake,41.19546,-78.50777,17.6,9.6,,max,DCNR / PA Geological Survey depth map OFMI 18-04,2018,https://maps.dcnr.pa.gov/publications/Default.aspx?id=975
+PA,central_pa,Poe Lake,40.82156,-77.47172,23,23.1,,max,DCNR / PA Geological Survey depth map OFMI 16-08,2016,https://maps.dcnr.pa.gov/publications/Default.aspx?id=861
+PA,central_pa,Whipple Lake,40.68526,-77.86413,14.7,8,,max,DCNR / PA Geological Survey depth map OFMI 21-01,2020,https://maps.dcnr.pa.gov/publications/Default.aspx?id=994
+VA,lexington_va,Burton Lake,36.86648,-79.53422,76,20,,over,Virginia DWR lake map,,https://dwr.virginia.gov/waterbody/lake-burton/
+VA,lexington_va,Douthat Lake,37.90611,-79.80013,50,45,,about,Virginia DWR biologist report,2004,https://dwr.virginia.gov/waterbody/douthat-lake/
+VA,lexington_va,Fluvanna Ruritan Lake,37.89184,-78.37485,50,27,,over,Virginia DWR lake map,,https://dwr.virginia.gov/waterbody/fluvanna-ruritan/
+VA,lexington_va,Horsepen Lake,37.50689,-78.55544,18,20,,over,Virginia DWR lake map,,https://dwr.virginia.gov/waterbody/horsepen-lake/
+VA,lexington_va,Lake Albemarle,38.09183,-78.62671,35,25,,over,Virginia DWR lake map,,https://dwr.virginia.gov/waterbody/albemarle-lake/
+VA,lexington_va,Lake Arrowhead,38.64083,-78.38852,39,43,,max,Virginia DWR's lake page,,https://dwr.virginia.gov/waterbody/arrowhead-lake/
+VA,lexington_va,Lake Moomaw,37.97806,-79.96624,2530,152,80,max,Virginia DWR's lake page and reports,2018,https://dwr.virginia.gov/waterbody/lake-moomaw/
+VA,lexington_va,Lake Orange,38.22722,-78.02098,124,36,,over,Virginia DWR lake map,,https://dwr.virginia.gov/waterbody/lake-orange/
+VA,lexington_va,Lake Robertson,37.80437,-79.60842,31,45,18,over,Virginia DWR lake map and page,,https://dwr.virginia.gov/waterbody/lake-robertson/
+VA,lexington_va,Lake Shenandoah,38.38071,-78.83648,37,25,,max,Virginia DWR's lake page,,https://dwr.virginia.gov/waterbody/lake-shenandoah/
+VA,lexington_va,Nelson Lake,37.68958,-78.88445,40.4,27,,over,Virginia DWR lake map,,https://dwr.virginia.gov/waterbody/lake-nelson/
