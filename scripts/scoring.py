@@ -477,9 +477,11 @@ def tailwater_water(s, keep, inputs):
     if os.path.exists(f) and "comid" in s:
         q = gpd.read_file(f, columns=["comid", "qe_ma"], ignore_geometry=True).drop_duplicates("comid").set_index("comid").qe_ma
         flow = pd.to_numeric(s["comid"], errors="coerce").map(q).to_numpy(float) * 0.0283168
-    sites = pd.read_csv(watertemp.RIVERS) if os.path.exists(watertemp.RIVERS) else None
-    if sites is None:
-        print(f"NOTE tailwaters: no {os.path.basename(watertemp.RIVERS)} (watertemp.py writes it): only deep reservoirs and a state's own class say what is cold")
+    t = next((t for t in (watertemp.RIVERS, watertemp.LOGGERS) if os.path.exists(t)), None)
+    sites = pd.read_csv(t) if t else None
+    if t != watertemp.RIVERS:
+        print(f"NOTE tailwaters: no {os.path.basename(watertemp.RIVERS)} (watertemp.py writes it): "
+              + ("without the readings by hand below the dams" if t else "only deep reservoirs and a state's own class say what is cold"))
     est, avg = np.asarray(watertemp.estimate(*inputs), float), watertemp.area_mean()
     est = np.where(np.isfinite(est), est, avg if np.isfinite(avg) else (WATER_FULL + WATER_ZERO) / 2)
     out, table = tailwaters.temper(s, keep[0], est, flow, keep[1], sites, EPSG)
