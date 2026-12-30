@@ -158,7 +158,7 @@
     const n = (o.unplaced || []).length;
     return `<div class="sh-left">` + (o.flat ? `Left out on purpose: ${o.flat} closure${o.flat > 1 ? "s" : ""} in flat country, away from the hills. ` : "") +
       ((o.unread || []).length ? `Not read${day ? " on " + esc(day) : ""}: ${o.unread.map(esc).join(", ")}; anything drawn from ${o.unread.length > 1 ? "them" : "it"} is older. ` : "") +
-      (n ? `<details><summary>${n} more on the lists, not placed on the map</summary><ul>${o.unplaced.map(t => `<li>${esc(t)}</li>`).join("")}</ul></details>` : "") + `</div>`;
+      (n ? `<details><summary>${n} more on the lists, no place found for ${n > 1 ? "them" : "it"} on this map (some lie past its edge)</summary><ul>${o.unplaced.map(t => `<li>${esc(t)}</li>`).join("")}</ul></details>` : "") + `</div>`;
   }
 
   window.placeSay = {closuresLeft, state, line, orders, orderLines, wayLines, wayRoads, closureOpacity, closureCard, areaCard, noWay, closedAt, startLine, card, tip, landNote, officialNear, closureNow, closureWhen, closureFilter, facts, kindOf};
