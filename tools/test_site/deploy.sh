@@ -125,7 +125,8 @@ tree_of() {      # tree_of <commit> <dir>: the commit's tree but output/ (its tr
 code_list() {    # code_list <commit> [<patch> ...]: the code files a deploy writes into the root: the commit's tree but
                  # output/, and every path the patches touch
   { git -C $P ls-tree -r --name-only $1 | grep -v '^output/'
-    for p in "${@:2}"; do sed -n -e 's#^--- a/##p' -e 's#^+++ b/##p' $p; done } | cut -f1 | sort -u
+    # (the header's own line: a binary file has no --- and +++ lines)
+    for p in "${@:2}"; do sed -n -e 's#^diff --git a/.* b/##p' $p; done } | cut -f1 | sort -u
 }
 clear_old_code() { # clear_old_code <commit> [<patch> ...]: on a root built on, the code files the last deploy wrote
                  # (.test_site_code) that this one won't write go first. Unpacking a tree only adds and overwrites, so a
@@ -147,7 +148,7 @@ clear_old_code() { # clear_old_code <commit> [<patch> ...]: on a root built on, 
 new_files_clear() { # new_files_clear <patch>: a file the patch creates that the root has although main's tree hasn't is
                  # what an earlier deploy's patch left (a root from before .test_site_code): it goes, so the patch applies
   local f
-  for f in ${(f)"$(awk '/^--- \/dev\/null/ {n = 1; next} n && /^\+\+\+ b\// {sub(/^\+\+\+ b\//, ""); sub(/\t.*/, ""); print} {n = 0}' $1)"}; do
+  for f in ${(f)"$(awk '/^diff --git a\// {f = $0; sub(/^diff --git a\/.* b\//, "", f); next} /^new file mode / && f != "" {print f} {f = ""}' $1)"}; do
     [[ -n $f && -e $ROOT/$f ]] || continue
     git -C $P cat-file -e main:$f 2>/dev/null && continue
     rm -f $ROOT/$f && say "   $f: left by an earlier deploy's patch, removed before ${1:t} adds it"

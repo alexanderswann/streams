@@ -66,7 +66,7 @@ assert "often too deep or too fast to wade, even at its usual flow." in js and '
 assert "window.TODAY_BIG" in pages and "window.TODAY_BIG" in js, "the list is in the page itself"
 # on the card before today's numbers are asked for, while they come, when they don't, where there is no rating, when a sum fails
 # (at the card's head, which is only empty while the box of today's numbers is open)
-assert "return [bigBox(id, p) || careLine(id), 0];" in js and 'const head = full ? ["", red] : headBox(o.id, o.p);' in js
+assert "return [bigBox(id, p) || careLine(id, null, p), 0];" in js and 'const head = full ? ["", red] : headBox(o.id, o.p);' in js
 assert 'full = !!box.querySelector(".td-h")' in js and "couldn't be worked out here. Look before you wade." in js
 # a map without the list (Jackson before its flow files): by size and by the reach's own gauge, never a milder word on a big river
 import shutil, subprocess
@@ -92,6 +92,17 @@ if shutil.which("osascript"):
     assert got[1:5] == [["Side arm of a big river" + look, "Second outlet of a lake on a big river" + look], ["", ""], ["", ""], ""], got[1:5]
     assert got[5:] == ["Big river: often too deep or too fast to wade.", "Big creek, and more than usual: often too deep or too fast to wade.",
                        "Big water: often too deep or too fast to wade, even at its usual flow."], got[5:]
+# from 300 sq mi on the card is never silent about the water, whatever the calculation and the day's gauge say (the Hoback in
+# October, 2026-12-30); a small creek at low water and a lake get no line
+if shutil.which("osascript"):
+    code = """const halfOf = () => 20, place = () => 20, day0 = () => "2026-10-25"; let usual = 100, X = null; const usualCfs = () => usual;
+""" + js[js.index("  const water = p => "):].split("\n")[0] + "\n" + js[js.index("  const WIDE = 300;"):js.index("  function warnings(R, p) {")] + """
+    const at = (sq, o) => { o = o || {}; usual = o.u === undefined ? 100 : o.u; X = o.x === 0 ? null : {D: {n0: 10}, own: new Map([[1, "01"]]), P: {wade: [10.5, 30, 0.37], care: 20}, la: [0, 50]};
+      return careLine(o.i || 1, o.m == null ? null : {mine: {cfs: o.m}}, {a: sq / 0.386102, n: o.n || "Hoback River", fl: o.fl}).replace(/<[^>]*>/g, ""); };
+    JSON.stringify([at(563, {u: 184}), at(563, {u: 40}), at(563, {u: 184, m: 20}), at(563, {u: null}), at(563, {x: 0}), at(299, {u: 5}), at(8, {u: 1}), at(563, {i: 12, u: 184}), at(563, {x: 0, fl: "summer: reservoir"}), at(628, {u: 40, n: "Otter Creek"})])"""
+    got = json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", code], capture_output=True, text=True, timeout=60, check=True).stdout)
+    least, care = "A big river, even when it is low: wade only with care.", "At its usual flow, wade only with care."
+    assert got == [care, least, least, least, least, "", "", "", "", least.replace("river", "creek")], got
 # below a dam, the gauge on the same river: the warning, the flow's row and the sum; not where the river's gauges read apart
 with tempfile.TemporaryDirectory() as d:
     f = pathlib.Path(d) / "x_flow.csv.gz.b64"
