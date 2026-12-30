@@ -155,34 +155,6 @@ window.streamFacts = (function () {
     if (!v.length && other.length) v.push("stocked elsewhere");
     return h ? {h, v: v.join(", ")} : null;
   }
-  // the surveys on this creek within 3 miles of the stretch (11_context.py's distance for a survey), in the words of measuredwords.py: [the few beside the section's
-  // name, the row's first words, those under the creek's name], or null. The newest that found trout, and a later one that
-  // found none. (The trout records leave out what an agency's list gives without calling it a survey: Virginia DWR's
-  // records of brown trout in Mossy Creek, West Virginia DNR's without a year. The card tells of them in its fish history,
-  // so it can't say there is no survey.)
-  function surveyed(i, at) {
-    const c = F.creeks[creekOf.get(i)];
-    if (!c || !c.v.length) return null;
-    const R = c.v.flatMap(s => s[2].map(y => ({d: miles(at, s), y: y[0], sp: y[2], w: y[1]}))).filter(r => r.d <= 3);
-    const top = a => a.sort((p, q) => q.y - p.y || p.d - q.d)[0], got = top(R.filter(r => r.sp.length)), no = top(R.filter(r => !r.sp.length));
-    if (!got && !no) return null;
-    const far = r => (r.d < 0.15 ? " " : ", ") + mi(r.d), late = got && no && got.y && no.y > got.y, m = got || no;
-    const kind = got ? fish(got.sp).replace(", kind not given", "") : "no trout", yr = m.y ? ` in ${m.y}` : "";
-    const said = `a survey${m.y ? "" : " (year not given)"} found ${kind}${yr}${far(m)}` + (late ? `; a later one found none in ${no.y}` : "");
-    return [`measured, ${got ? "found" : "none found"}${late ? ` ${got.y}, none ${no.y}` : m.y ? ` ${m.y}` : ""}`, `measured on this creek: ${said} (${m.w.map(srcName).join(", ")})`, said];
-  }
-  // ... in place of "no survey" on the card
-  function noSurvey(pp, i, at) {
-    const sec = [...pp.querySelectorAll("details.sh-sec")].find(d => d.firstChild.firstChild && d.firstChild.firstChild.data === "Trout"), v = sec && sec.querySelector("summary .v");
-    if (!v || !/no survey/.test(v.textContent)) return;
-    const s = surveyed(i, at);
-    if (!s) return;
-    v.innerHTML = s[0];
-    const td = [...sec.querySelectorAll("tr")].map(r => r.cells).filter(c => c.length > 1 && c[0].textContent.trim() === "Trout").map(c => c[1])[0];
-    if (td) td.innerHTML = td.innerHTML.replace(/estimated from [^·<]*/, `${s[1]} `);
-    const k = pp.querySelector(".sh-know b");
-    if (k) k.innerHTML = k.innerHTML.replace(/^No survey here yet \(many creeks have none\)/, s[2].replace(/^a/, "A")).replace(/no survey (?:here )?yet/, s[2]);
-  }
   const RULES = {SR: "Special regulations", DH: "Delayed harvest", YTH: "Youth only", CR: "Catch and release"};
   // an agency's place in a sentence: "base of Elkhorn Dam" is "the base of Elkhorn Dam"
   const the = t => (/^[a-z]/.test(t) && !/^(?:an?|its|about|one|just|low) /.test(t) ? "the " : "") + esc(t);
@@ -228,7 +200,7 @@ window.streamFacts = (function () {
       const ll = info.lngLat, at = p.x != null ? [+p.x, +p.y] : [ll.lng, ll.lat], h = history(i, at);
       const all = [...pp.querySelectorAll("details.sh-sec")], last = all[all.length - 1];
       const add = d => last ? last.parentNode.insertBefore(d, last.nextSibling) : pp.appendChild(d);
-      if (h) { noSurvey(pp, i, at); add(fold("Fish history", h.v, h.h)); }
+      if (h) add(fold("Fish history", h.v, h.h));
       if (sec.length) add(fold("River section", esc(sec.length === 1 ? (/\((.*)\)$/.exec(sec[0].n) || ["", ""])[1] : `${sec.length} names`), nameRows(sec, i)));
     }).catch(() => {});
   }
