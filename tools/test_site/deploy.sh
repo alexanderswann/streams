@@ -72,6 +72,16 @@ URL=https://alexanderswann.github.io/${REPO#*/}/
 LIVE=https://alexanderswann.github.io/streams/
 MAPS=(${=TEST_MAPS:-$(grep -v '^#' $S/maps.txt)})
 ROOT=$H/root; SITE=$H/site; DOCS=$SITE/docs
+# a map's files on the site (publish_site.sh's list)
+SITE_FILES=(stream_map.html stream_map_3d.html map3d_data.js map3d_layers.js routes_data.js coverage_data.js profiles.html map.pmtiles detail.pmtiles map3d_core.js index.js land.pmtiles land_core.js relief.pmtiles names.js today_data.js public.pmtiles public_core.js facts.js build_stamp.json)
+# A build that gets a page of its own beside the map's page (a trial for the user to look at, 2026-12-29): its output/<map>
+# as it came, in TEST_SITE_HOME/extra/<map>__<word>/, with extra.txt there, one line that says what it is. Every deploy here
+# carries it, made as it is, until its folder goes. (Nothing is rebuilt in it, and page_settings.txt doesn't speak of it.)
+EXTRA=($H/extra/*(N/:t))
+for x in $EXTRA; do
+  [[ $x =~ '^[a-z_]+__[a-z0-9]+$' && -f $H/extra/$x/stream_map.html && -s $H/extra/$x/extra.txt ]] ||
+    { print "STOP: $H/extra/$x: named <map>__<word>, with stream_map.html and extra.txt (what it is, one line)"; exit 1; }
+done
 PAGES_ONLY=${PAGES_ONLY-$($PY $S/settings.py pages_only)} || { print "STOP: page_settings.txt can't be read"; exit 1; }
 pt() { TZ=America/Los_Angeles date "+${1:-%Y-%m-%d %H:%M} PT"; }
 say() { print -r -- "$*"; }
@@ -223,19 +233,24 @@ assemble() {     # 4. the site in $DOCS, with test-site.json (what it holds)
   rm -rf $DOCS; mkdir -p $DOCS
   for m in $MAPS; do
     mkdir -p $DOCS/$m
-    # publish_site.sh's list
-    for f in stream_map.html stream_map_3d.html map3d_data.js map3d_layers.js routes_data.js coverage_data.js profiles.html map.pmtiles detail.pmtiles map3d_core.js index.js land.pmtiles land_core.js relief.pmtiles names.js today_data.js public.pmtiles public_core.js facts.js build_stamp.json; do
+    for f in $SITE_FILES; do
       [[ -f $ROOT/output/$m/$f ]] && cp $ROOT/output/$m/$f $DOCS/$m/$f
     done
     for f in $ROOT/output/$m/profiles_*.js(N); do cp $f $DOCS/$m/; done
+  done
+  for m in $EXTRA; do
+    mkdir -p $DOCS/$m
+    for f in $SITE_FILES; do [[ -f $H/extra/$m/$f ]] && cp $H/extra/$m/$f $DOCS/$m/$f; done
+    for f in $H/extra/$m/profiles_*.js(N); do cp $f $DOCS/$m/; done
+    rebuilt[$m]=$(head -1 $H/extra/$m/extra.txt | tr -d '"\\')
   done
   (cd $ROOT/scripts && ../.venv/bin/python weblib.py install $DOCS > /dev/null) || die "weblib.py install failed"
   deploy_id=$(date +%s)
   $PY - $DOCS/test-site.json <<EOF || die "state"
 import json, sys
 json.dump({"id": "$deploy_id", "deployed": "$(pt)", "main": "$main", "baseline": "$B", "built_on": "$(uname -n)",
-           "settings": json.loads("""$($PY $S/settings.py made $DOCS $MAPS)"""), "maps": "${MAPS}".split(), "patches": [{"name": n, "md5": m} for n, m in zip("${pnames}".split(), "${pmd5}".split())],
-           "rebuilt": {$(for m in $MAPS; do printf '"%s": "%s", ' $m "${rebuilt[$m]//\"/}"; done)}}, open(sys.argv[1], "w"), indent=1)
+           "settings": json.loads("""$($PY $S/settings.py made $DOCS $MAPS)"""), "maps": "${MAPS}".split(), "extra": "${EXTRA}".split(), "patches": [{"name": n, "md5": m} for n, m in zip("${pnames}".split(), "${pmd5}".split())],
+           "rebuilt": {$(for m in $MAPS $EXTRA; do printf '"%s": "%s", ' $m "${rebuilt[$m]//\"/}"; done)}}, open(sys.argv[1], "w"), indent=1)
 EOF
   $PY $S/inject.py $DOCS $LIVE $DOCS/test-site.json || die "inject.py failed"
   (cd $ROOT/scripts && ../.venv/bin/python weblib.py pack $DOCS && ../.venv/bin/python weblib.py lists $DOCS) > $H/logs/pack.log 2>&1 ||
@@ -259,7 +274,7 @@ publish() {      # 5.-6. check the site in $DOCS and push it (the Mac)
   # made as page_settings.txt says, and as the page online (settings.py)
   $PY $S/settings.py check $DOCS "$(curl -s --max-time 30 "${URL}test-site.json?nocache=$RANDOM")" $MAPS | sed 's/^/   /'
   (( ${pipestatus[1]} == 0 )) || [[ -n ${SETTINGS_OK:-} ]] || die "a page made with another setting (above); nothing pushed (page_settings.txt says how to change one)"
-  pages=(index.html); for m in $MAPS; do pages+=($m/stream_map.html $m/stream_map_3d.html $m/profiles.html); done
+  pages=(index.html); for m in $MAPS $EXTRA; do pages+=($m/stream_map.html $m/stream_map_3d.html $m/profiles.html); done
   mkdir -p $H/serve; ln -sfn $DOCS $H/serve/${REPO#*/}
   port=$(( 18000 + RANDOM % 2000 ))
   $PY $P/scripts/serve.py $port --bind 127.0.0.1 --directory $H/serve > $H/logs/server.log 2>&1 &   # byte ranges
@@ -295,7 +310,7 @@ publish() {      # 5.-6. check the site in $DOCS and push it (the Mac)
   $PY - $st $URL <<'EOF'
 import json, sys
 s, url = json.load(open(sys.argv[1])), sys.argv[2]
-for m in s["maps"]:
+for m in s["maps"] + s.get("extra", []):
     print(f"  {m}: {url}{m}/stream_map.html  (3D: {url}{m}/stream_map_3d.html) - {s['rebuilt'].get(m, '')}")
 print(f"  main {s['main']}; built on {s.get('built_on', '?')} (baseline {s['baseline']}); patches: "
       + (" ".join(f"{p['name']} (md5 {p['md5']})" for p in s["patches"]) or "none"))
@@ -306,6 +321,7 @@ EOF
 # ---- publish mode: a site the laptop built (tools/worker/push_dir.sh -> the inbox -> receive_dir.sh)
 if [[ $MODE == publish ]]; then
   label=$1
+  (( ${#EXTRA} == 0 )) || die "a site the laptop built doesn't hold $EXTRA ($H/extra): it would go off the test site; move its folder away first if that is meant"
   say "== test publish $(pt): $label, built elsewhere"
   rm -rf $H/received; mkdir -p $H/received
   zsh $P/tools/worker/receive_dir.sh $label $H/received/$label || die "receive_dir.sh refused $label (above)"

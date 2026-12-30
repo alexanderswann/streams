@@ -58,7 +58,7 @@ BAR = """<!--site-mark-bar--><script>(function () {   // the test site's bar (to
     d.setAttribute("style", "position:fixed;top:env(safe-area-inset-top,0);left:50%%;transform:translateX(-50%%);z-index:2147483647;" +
       "background:%s;color:#fff;font:600 11px/17px -apple-system,system-ui,sans-serif;padding:1px 9px 2px;height:20px;box-sizing:border-box;" +
       "border-radius:0 0 7px 7px;box-shadow:0 1px 4px rgba(0,0,0,.35);white-space:nowrap;letter-spacing:.03em");
-    var a = document.createElement("a"); a.href = "%s" + location.pathname.replace(/^.*?\\/%s/, "") + location.hash;
+    var a = document.createElement("a"); a.href = "%s" + location.pathname.replace(/^.*?\\/%s/, "").replace(/__\\w+\\//, "/") + location.hash;
     a.textContent = "live map"; a.setAttribute("style", "color:#fff;text-decoration:underline");
     d.appendChild(document.createTextNode("%s \\u00b7 ")); d.appendChild(a);
     document.body.appendChild(d);
@@ -103,7 +103,7 @@ def page(path):
 
 
 def index():
-    maps = state["maps"]
+    maps = state["maps"] + state.get("extra", [])      # (extra: a build with a page of its own, deploy.sh)
     rows = "".join(f'<li><b>{html.escape(m)}</b>: <a href="{m}/stream_map.html">2D map</a> · '
                    f'<a href="{m}/stream_map_3d.html">3D map</a> · <a href="{m}/profiles.html">creek profiles</a> '
                    f'<span class="m">({html.escape(state["rebuilt"].get(m, ""))})</span></li>' for m in maps)
