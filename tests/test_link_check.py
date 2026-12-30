@@ -65,6 +65,18 @@ with contextlib.redirect_stdout(io.StringIO()) as out:
 rows = open(f"{D}/out/link_check.csv").read().splitlines()
 assert rows[1].startswith("dead,https://a.gov/gone,404,1,se_pa") and len(rows) == 6 and "DEAD 404 https://a.gov/gone (1 cards; se_pa)" in out.getvalue(), rows
 assert L.refused() == {"no.gov"} and set(json.load(open(L.KEPT))) == {"a.gov/ok?#", "a.gov/gone?#", "a.gov/lake/#?#", "no.gov/a?#", "no.gov/z?#"}, json.load(open(L.KEPT))
+# the dead ones are proposed for the cards' list, never put on it; one that is on it is counted and not asked again, the others of its pattern are
+prop = open(f"{D}/out/links_dead_proposed.csv").read().splitlines()
+assert prop[0] == "kind,link,saw,day,replacement,note" and len(prop) == 2 and prop[1].startswith("address,https://a.gov/gone,404,20") and prop[1].endswith(",,on 1 cards of se_pa"), prop
+assert [r["kind"] for r in L.proposed([("k", "dead", "", "no such host"), ("k", "look", 404, "")], {"k": ["https://x.org/1", 3, {"la"}, {"https://x.org/1", "https://x.org/2"}]}, "2026-12-30")] == ["host"]
+before = open(L.deadlinks.TABLE).read()
+del asked[:]
+real, L.deadlinks.table = L.deadlinks.table, lambda: {"address": {"a.gov/gone": "", "a.gov/lake/1": ""}, "pattern": {}, "host": {}}
+with contextlib.redirect_stdout(io.StringIO()) as out:
+    WEB["HEAD", "https://a.gov/lake/2"] = 200
+    L.main(["se_pa"])
+L.deadlinks.table = real
+assert "2 cards still offer a link" in out.getvalue() and {u for _, u in asked} == {"https://a.gov/ok", "https://a.gov/lake/2"} and open(L.deadlinks.TABLE).read() == before, asked
 del asked[:]
 with contextlib.redirect_stdout(io.StringIO()):
     L.main(["se_pa"])

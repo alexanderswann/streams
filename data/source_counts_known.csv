@@ -13,3 +13,6 @@ lexington_va,trout_evidence,*,VA DWR stocking,640,"A stocking counts for the cre
 *,*,*,Caltrans,1,"A list of today's lane closures: road works come and go by the day, and closed shoulders and crashes are left out since 3c8ca834. With none at all it fails",2026-12-30
 *,*,*,Virginia 511,1,"A list of today's incidents and works, which come and go by the day; closed shoulders and crashes are left out since 3c8ca834. With none at all it fails",2026-12-30
 *,*,*,NCDOT (DriveNC),1,"A list of today's incidents and works, which come and go by the day. With none at all it fails",2026-12-30
+jackson,trout_evidence,*,WGFD stocking,85,"Fish, Clear, Crystal and Horse Creek on the live map had the stockings of creeks of the same name in Lincoln and Sublette County; a stocking counts in its own county since db137295. Teton County has two Game Creeks and the report doesn't say which",2026-12-30
+jackson,stocked_waters,*,WY,1,The same creeks: by the report only the Salt River has a stocked stretch on this map,2026-12-30
+s_sierra,trout_evidence,*,CDFW stocking plan,700,"The plan names Deer Creek (Tulare County, 2 creeks of the name) and Fish Creek (Madera County, 3) without saying which; since db137295 neither gets it by guess. CDFW's own planting places still mark both where the fish went in",2026-12-30

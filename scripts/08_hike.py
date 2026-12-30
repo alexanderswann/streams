@@ -132,8 +132,8 @@ faint_lines = _tl_all.iloc[:0] if _tl_all is None or "source" not in _tl_all els
             .fillna(False).astype(bool).values].cx[XMIN - 2000:XMAX + 2000, YMIN - 2000:YMAX + 2000]
 # The roads a car uses in mid-July (drivenet.py): OpenStreetMap's, less the ones our own road layer has as closed to cars and those on land closed to the
 # public, with the good forest roads. `shut_roads`: the ones it doesn't use, of which some are ridden (below)
-_lots = gpd.read_file(f"{SHARED}/parking_trailheads.gpkg").to_crs(CRS).cx[XMIN:XMAX, YMIN:YMAX].geometry.values if os.path.exists(f"{SHARED}/parking_trailheads.gpkg") else []
-drivable, shut_roads = drivenet.build(roads, SHARED, CRS, box(XMIN, YMIN, XMAX, YMAX), _lots)
+_lots, _sites = drivenet.places(SHARED, CRS, box(XMIN, YMIN, XMAX, YMAX))
+drivable, shut_roads = drivenet.build(roads, SHARED, CRS, box(XMIN, YMIN, XMAX, YMAX), _lots, sites=_sites)
 # The times are for mid-July: a full closure cuts its road only if 07_road_closures.py counts it as still in force then
 # (in_season); winter gates, short works and closures past their reopening date don't, nor one 07 could not lay on its
 # road (placed: a straight line between its ends would cut whatever roads it crosses). It cuts the road it runs along,
@@ -599,7 +599,17 @@ if LAKES is not None and len(LAKES):
 # trailheads: snap origins to a 250 m grid so neighbouring road cells collapse into one access point
 both = pd.concat([ts, td] + ([tl] if tl is not None else []), ignore_index=True)
 both["th_id"] = REGION + ":t" + ((both.th_x // 250).astype(int).astype(str) + "_" + (both.th_y // 250).astype(int).astype(str))
-# A trailhead stands at the middle of the start points of what it serves. Where it serves any of the 0.25 km2 network's
+# The two banks of a river, or the two sides of a freeway, are two places to park, though in one square (drivenet.start_places): the drive to each is another
+_walls = drivenet.barriers(streams.geometry.values[drivenet.unwaded(streams)], LAKES.geometry.values if LAKES is not None else [], roads)
+_ways = np.r_[roads.geometry.values[~roads.highway.isin(drivenet.FREEWAY).to_numpy(bool)], trails.geometry.values]
+_pl = pd.Series(drivenet.start_places(both[["th_x", "th_y"]].to_numpy(), both.th_id.to_numpy(), _walls, _ways), index=both.index)
+_size = both.groupby(["th_id", _pl.rename("place")]).size().rename("n").reset_index().sort_values(["th_id", "n", "place"], ascending=[True, False, True])
+_size["k"] = _size.groupby("th_id").cumcount()
+_k = both[["th_id"]].assign(place=_pl).merge(_size, on=["th_id", "place"], how="left").k.to_numpy()
+both["th_id"] = [t_ if not k_ else f"{t_}{chr(97 + min(int(k_), 25))}" for t_, k_ in zip(both.th_id, _k)]
+if (_k > 0).any():
+    print(f"{LABEL}: {_size.th_id[_size.k > 0].nunique()} squares with starts on two sides of a river, a lake or a freeway: a trailhead for each side")
+# A trailhead stands at the start point nearest the middle of those of what it serves (the middle itself can lie off the road, or in the river). Where it serves any of the 0.25 km2 network's
 # reaches, a drop or a lake, those alone place it, as before 03b_stitch.py laid lines lower along NHD's lines
 # (low_channel): one of those sharing its 250 m cell moved it, and with it the drive and the road named for the places
 # it served before. Its count (n) is of all it serves
@@ -608,7 +618,9 @@ if "low_channel" in streams:
     _lo[:len(ts)] = ts.sid.map(dict(zip(streams.sid, pd.to_numeric(streams.low_channel, errors="coerce").fillna(0) > 0))
                                ).fillna(False).to_numpy(bool)
 _b = both[~_lo | ~both.th_id.isin(set(both.th_id[~_lo]))]
-th = _b.groupby("th_id").agg(x=("th_x", "median"), y=("th_y", "median")).reset_index()
+_mid = _b.groupby("th_id")[["th_x", "th_y"]].transform("median")
+_b = _b.assign(off=np.hypot(_b.th_x - _mid.th_x, _b.th_y - _mid.th_y)).sort_values(["th_id", "off", "th_x", "th_y"])
+th = _b.drop_duplicates("th_id")[["th_id", "th_x", "th_y"]].rename(columns={"th_x": "x", "th_y": "y"}).reset_index(drop=True)
 th["n"] = th.th_id.map(both.groupby("th_id").size()).astype(int)
 th = gpd.GeoDataFrame(th, geometry=gpd.points_from_xy(th.x, th.y), crs=CRS)
 # a start point is never on a freeway (see `source`), so it isn't named after one that runs beside its road either

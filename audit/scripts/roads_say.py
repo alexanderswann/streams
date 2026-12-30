@@ -22,7 +22,7 @@ import roadrules as R
 
 LEAST_M = 150.0        # a drive along a closed road for less is a crossing, or a line drawn a little off
 BESIDE_M = 6.0         # the drive's own line is the road's own line, or a copy of it
-START_M = 125.0        # a start stands at the middle of the road cells of a 250 m square that routes leave from, so an open road this near may be the one
+START_M = 125.0        # a start stands on the road its routes leave from (before 2026-12-30 at the middle of those of a 250 m square); a listed site by an open road this near is that road's
 FS_WHY = {"closed to the public by the Forest Service", "not open to cars in mid-July"}      # 02e's words for a road that a record of theirs closes
 ROADS = R.BIG | {f"{x}_link" for x in R.BIG} | {"unclassified", "residential", "living_street", "road", "service", "track"}
 

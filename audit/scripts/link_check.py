@@ -11,7 +11,10 @@ site that is down for an hour must not stop a release, and nobody's server is as
                   answered 401, 403 or 429 (data/link_check_refused.csv: this script adds to it, a person takes a line out). A redirect to one isn't followed
   dead            404, 410, no such host; but where a script in the browser makes the page, its server may say 404 for a page that is there (the national
                   barrier inventory's reports): "look", open one in a browser. "No answer" (slow, a broken certificate, a server's own fault) is listed apart: ask again another day
-Writes audit/tables/links/link_check.csv: what, address, code, cards, maps, note."""
+  then            the dead ones are proposed as rows of data/links_dead.csv, which the maps' cards go by (scripts/deadlinks.py): links_dead_proposed.csv, for a
+                  person to look at, find the address of today, and put in. This script takes no link off a card itself, and doesn't ask again for one that
+                  is on that list; a card that still offers one is counted (a map built before the row)
+Writes audit/tables/links/link_check.csv: what, address, code, cards, maps, note; and links_dead_proposed.csv."""
 import collections, concurrent.futures as cf, csv, datetime as dt, json, os, re, socket, sys, time
 from urllib.parse import urljoin, urlsplit
 
@@ -19,8 +22,11 @@ os.environ.setdefault("INVENTORY_ROBOTS", "0")                # (inventory_merge
 import requests
 import inventory_merge as im
 import sitefile
-from common import BROOT, NAMES, ROOT
+from common import BROOT, NAMES, ROOT, SCR
 from drawnmap import FILES, Map
+sys.path.insert(0, SCR)
+import deadlinks
+from deadlinks import pattern
 
 UA = {"User-Agent": "stream-map-research/0.1 (automated reader; academic)", "Accept": "text/html,*/*;q=0.5"}
 EVERY_S, PER_HOST, MOST, REQUESTS, TIMEOUT, HOPS = 2.0, 5, 250, 400, 25, 4
@@ -42,13 +48,6 @@ def addresses(text):
             yield u.split("#")[0] if not re.search(r"#[/!]", u) else u
 
 
-def pattern(u):
-    """Links that differ only by a number are one: a lake's id, a date, a place on a county's map, an id of letters and digits."""
-    s = urlsplit(u)
-    tail = re.sub(r"\b(?=[0-9a-f-]*\d)[0-9a-f]{8}(?:-?[0-9a-f]{4,}){1,}\b", "#", f"{s.path}?{s.query}#{s.fragment}", flags=re.I)
-    return s.netloc.lower() + re.sub(r"-?\d+(?:[.,]\d+)*", "#", tail)
-
-
 def refused(path=None):
     p = path or REFUSED
     if not os.path.exists(p):
@@ -62,9 +61,9 @@ def may_ask(u, no=frozenset()):
     return host not in no and not REFUSE_US.search(host) and not any(host.endswith("." + h) for h in im.CLAUDE_BLOCKED) and not im.claude_blocked(u)
 
 
-def gather(areas):
-    """{pattern: [an address, cards, maps]}"""
-    out = {}
+def gather(areas, dead):
+    """{pattern: [an address, cards, maps, all its addresses]} of the links not known to be dead, and how many cards still offer one that is"""
+    out, still = {}, collections.Counter()
     for a in areas:
         m = Map(a)
         if not m.there:
@@ -75,16 +74,27 @@ def gather(areas):
             if p:
                 text.append(sitefile.read_text(p))
         for u in (u for t in text for u in addresses(t)):
-            r = out.setdefault(pattern(u), [u, 0, set()])
+            if deadlinks.today(u, dead) != u:
+                still[u] += 1
+                continue
+            r = out.setdefault(pattern(u), [u, 0, set(), set()])
             r[1] += 1
             r[2].add(a)
-    return out
+            r[3].add(u)
+    return out, still
+
+
+def proposed(got, found, day):
+    """The rows for data/links_dead.csv: what was asked and is dead. Only that address is known to be: the note says how many more like it there are."""
+    return [dict(kind="host" if "no such host" in note else "address", link=found[k][0], saw=str(code or "no such host"), day=day, replacement="",
+                 note=f"on {found[k][1]:,} cards of {' '.join(sorted(found[k][2]))}" + (f"; {len(found[k][3]) - 1:,} more addresses of its pattern, not asked" if len(found[k][3]) > 1 else ""))
+            for k, what, code, note in got if what == "dead"]
 
 
 def choose(found, last, most, no=frozenset()):
     """The addresses to ask: every host's first, then their second ...; of a host the longest unasked first, then the one on the most cards."""
     by = collections.defaultdict(list)
-    for k, (u, n, maps) in found.items():
+    for k, (u, n, *_) in found.items():
         if may_ask(u, no):
             by[urlsplit(u).netloc.lower()].append((last.get(k, ""), -n, k))
     turn = sorted((i, day, n, k) for v in by.values() for i, (day, n, k) in enumerate(sorted(v)[:PER_HOST]))
@@ -163,10 +173,12 @@ def main(args):
     areas = [a for a in args if a in NAMES] or list(NAMES)
     no, today = refused(), dt.date.today().isoformat()
     last = json.load(open(KEPT)) if os.path.exists(KEPT) else {}
-    found = gather(areas)
+    found, still = gather(areas, deadlinks.table())
+    if still:
+        print(f"  {sum(still.values()):,} cards still offer a link that data/links_dead.csv has as dead ({len(still)} addresses): maps built before its rows")
     todo = choose(found, last, most, no)
     left = [k for k, (u, *_) in found.items() if not may_ask(u, no)]
-    print(f"{sum(n for _, n, _ in found.values()):,} links, {len(found):,} patterns on {len({k.split('/')[0].split('?')[0] for k in found})} hosts; {len(left):,} on hosts that aren't asked; {len(todo)} to ask now")
+    print(f"{sum(r[1] for r in found.values()):,} links, {len(found):,} patterns on {len({k.split('/')[0].split('?')[0] for k in found})} hosts; {len(left):,} on hosts that aren't asked; {len(todo)} to ask now")
     if "--list" in args:
         print("\n".join(found[k][0] for k in todo))
         return 0
@@ -191,6 +203,10 @@ def main(args):
         w = csv.writer(f)
         w.writerow(["what", "address", "code", "cards", "maps", "note"])
         w.writerows([[what, found[k][0], code, found[k][1], " ".join(sorted(found[k][2])), note] for k, what, code, note in got])
+    with open(f"{OUT}/links_dead_proposed.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, deadlinks.COLS, lineterminator="\n")
+        w.writeheader()
+        w.writerows(proposed(got, found, today))
     for k, what, code, note in got:
         if what in ("dead", "look", "no answer") or "front page" in note:
             print(f"  {what.upper() if what == 'dead' else what} {code} {found[k][0]} ({found[k][1]:,} cards; {', '.join(sorted(found[k][2]))}){' ' + note if note else ''}")

@@ -240,7 +240,7 @@ def extras(states, bounds_ll):
             parts.append(k.assign(kind="designation", text=k.cls + " trout water" + k.cls.str.contains(
                 "Hatchery Supported|Delayed Harvest", case=False).map({True: ": NCWRC stocks it each season", False: ""})
                 + k.reach.map(lambda v: f" ({v})" if v and v.lower() != "entire impoundment" else "") + " (NCWRC)",
-                url="https://www.ncwildlife.gov/fishing/where-fish/public-mountain-trout-waters"))
+                url="https://www.ncwildlife.gov/fishing/where-fish"))
     import lakelists                  # the other states' lake lists published as ArcGIS layers (lakelists.LISTS)
     ll = lakelists.read(states, bounds_ll)
     if len(ll):

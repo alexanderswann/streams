@@ -28,6 +28,7 @@ ROUGH_DRIVEN = True    # an ordinary road of OpenStreetMap's that the Forest Ser
                        # the user's choice, not made (2026-12-30)
 JOIN_M = 60.0          # a Forest Service road's end is this near the road it starts from: 02e cuts it 130 ft from the way, and draws it on by as much
 LOT_M = 60.0           # a public lot or an access site this near a service road is what the road leads to
+SITE_M = 400.0         # ... and an agency's own site with parking belongs to its nearest road this far off (08_hike.py's ACCESS_ROAD_M): its lane isn't drawn to the end
 OPEN_ACCESS = OPEN_TAGS | {"public", "destination"}
 FACTS = ["osm_id", "name", "highway", "cls", "car", "why", "fs_id", "fs_level", "open_dates", "access_conditional", "seasonal", "say", "source", "drawn"]
 
@@ -88,6 +89,47 @@ def attach(lines, known):
         g = g[g.d.values >= 0.5 * full[g.w.values]]
         out[g.w.values] = g.k.values
     return out
+
+
+def places(shared, crs, box=None):
+    """(lots, sites) of a map, for build: where 02e_access.py knows public parking, trailheads and access sites, and which are an agency's with parking."""
+    p = f"{shared}/parking_trailheads.gpkg"
+    if not os.path.exists(p):
+        return [], []
+    d = gpd.read_file(p).to_crs(crs)
+    if box is not None:
+        d = d[d.intersects(box)]
+    on = d.kind.eq("access") & d.parking.fillna(False).astype(bool) if "atype" in d else np.zeros(len(d), bool)
+    return d.geometry.values, d.geometry.values[np.asarray(on, bool)]
+
+
+REDRAWN_M, REDRAWN = 12.0, 0.8
+
+
+def redrawn(roads, f, at):
+    """attach's rows, and the roads it missed because a mapper redrew them between the two downloads (Shelburne Drive in Virginia, 45 points in one and 66 in the
+    other, was driven though the newer has it closed, 2026-12-30): the same name and class as an OpenStreetMap road of `f` that no other took, and REDRAWN of
+    its length within REDRAWN_M of it. A bike path beside a road has another class, a side street another name."""
+    left, spare = np.flatnonzero(at < 0), np.flatnonzero(f.source.eq("OSM").to_numpy() & ~np.isin(np.arange(len(f)), at[at >= 0]))
+    if not len(left) or not len(spare):
+        return at
+    at, lines, known_ = at.copy(), roads.geometry.values, f.geometry.values
+    i, j = shapely.STRtree(known_[spare]).query(lines[left], predicate="dwithin", distance=REDRAWN_M)
+    i, j = left[i], spare[j]
+    text = lambda c: c.where(c.notna(), "").astype(str).to_numpy(object)
+    name, cls, fname, fcls = text(roads["name"]), text(roads.highway), text(f["name"]), text(f.highway)
+    made_up = np.array([x.startswith("USFS road ") for x in fname], bool)          # (02e's name for a road without one)
+    same = (cls[i] == fcls[j]) & ((name[i] == fname[j]) | ((name[i] == "") & made_up[j]))
+    best = {}
+    for a, b in zip(i[same], j[same]):
+        g = lines[a]
+        p = shapely.line_interpolate_point(g, np.linspace(0, 1, max(2, int(g.length // 20) + 1)), normalized=True)
+        share = float((shapely.distance(p, known_[b]) <= REDRAWN_M).mean())
+        if share >= REDRAWN and share > best.get(a, (0, 0))[0]:
+            best[a] = (share, b)
+    for a, (_, b) in best.items():
+        at[a] = b
+    return at
 
 
 # ---- joining what only the Forest Service has ----
@@ -152,9 +194,9 @@ def public_land(folder):
     return shapely.make_valid(np.asarray(g, dtype=object)) if g else np.zeros(0, object)
 
 
-def doubtful(roads, land, lots):
+def doubtful(roads, land, lots, sites=()):
     """Which roads are nobody's to park on, as far as is known (module docstring): unnamed service roads off public land, less the ones that lead from a
-    public road to one of `lots` (points: public parking, trailheads, access sites)."""
+    public road to one of `lots` (points: public parking, trailheads, access sites) or to an agency's access site with parking (`sites`; SITE_M)."""
     named = roads["name"].notna().to_numpy()
     svc = roads.highway.eq("service").to_numpy() & ~named & ~roads.access.isin(OPEN_ACCESS).to_numpy()
     if "fs_id" in roads:
@@ -166,7 +208,7 @@ def doubtful(roads, land, lots):
     if len(land):
         svc[i[np.unique(shapely.STRtree(land).query(mid, predicate="intersects")[0])]] = False
         i = np.flatnonzero(svc)
-    if not len(i) or not len(lots):
+    if not len(i) or not len(lots) + len(sites):
         return svc
     # the service roads as a graph, from the public roads they leave to each lot
     xy, own = shapely.get_coordinates(lines[i], return_index=True)
@@ -180,8 +222,11 @@ def doubtful(roads, land, lots):
     way = own[1:][same]
     n = len(uniq)
     tree = shapely.STRtree(lines[i])
-    (li, ji) = tree.query_nearest(np.asarray(lots, dtype=object), max_distance=LOT_M, all_matches=False)
-    if not len(li) or not root.any():
+    ji = tree.query_nearest(np.asarray(lots, dtype=object), max_distance=LOT_M, all_matches=False)[1] if len(lots) else np.zeros(0, int)
+    if len(sites):
+        near = np.unique(shapely.STRtree(lines).query_nearest(np.asarray(sites, dtype=object), max_distance=SITE_M, all_matches=False)[1])
+        ji = np.r_[ji, np.flatnonzero(np.isin(i, near))]
+    if not len(ji) or not root.any():
         return svc
     first = np.r_[0, np.flatnonzero(np.diff(own)) + 1]
     ends = np.r_[first[1:], len(own)]
@@ -203,7 +248,7 @@ def doubtful(roads, land, lots):
 
 
 # ---- the network ----
-def build(roads, shared, crs, box=None, lots=(), quiet=False):
+def build(roads, shared, crs, box=None, lots=(), quiet=False, sites=()):
     """(open, shut): the roads a car uses in mid-July and the ones it doesn't, of `roads` (osm_roads.gpkg's rows: highway, name, access, motor_vehicle) and
     02e's facts. open: name, highway, kmh (None: 09's for its class), say (its season, in words), rough (high clearance advised), added (a forest road
     OpenStreetMap has as a track or not at all), doubt (no way in starts there), geometry; shut: name, highway, why, ride (it may be ridden), geometry."""
@@ -212,7 +257,7 @@ def build(roads, shared, crs, box=None, lots=(), quiet=False):
     f = facts(shared, crs)
     if f is not None and box is not None:
         f = f[f.intersects(box)].reset_index(drop=True)
-    at = attach(roads.geometry.values, f.geometry.values) if f is not None and len(f) and n else np.full(n, -1)
+    at = redrawn(roads, f, attach(roads.geometry.values, f.geometry.values)) if f is not None and len(f) and n else np.full(n, -1)
     got = lambda c: (pd.Series([None if j < 0 else f[c].iat[j] for j in at], index=roads.index, dtype=object) if f is not None and c in f
                      else pd.Series([None] * n, index=roads.index, dtype=object))
     car, lv = got("car"), pd.to_numeric(got("fs_level"), errors="coerce")
@@ -253,7 +298,7 @@ def build(roads, shared, crs, box=None, lots=(), quiet=False):
         r = r[~loose].reset_index(drop=True)
     r["kmh"] = np.where(r.added, r.lv.map(FOREST_KMH).astype(float), np.nan)
     r["rough"] = r.cls.isin(["high_clearance", "4wd"])
-    r["doubt"] = doubtful(r, public_land(f"{shared}/netcache"), lots)
+    r["doubt"] = doubtful(r, public_land(f"{shared}/netcache"), lots, sites)
     if not quiet:
         mi = lambda d: f"{d.length.sum() / 1609.344:,.0f} mi"
         k = out[out.why.notna()]
@@ -310,6 +355,110 @@ def land_rows(roads, places):
     return out
 
 
+# ---- the road a start stands on (09_drive.py), and starts that belong together (08_hike.py) ----
+STANDS_M = 15.0          # a start is the middle of a 10 m cell its road runs through: this near a road it stands on it
+WADE_KM2 = 64.7          # a river of more drainage than this (25 sq mi: 08_hike.py's CHANNEL_MAX_KM2, the user's) isn't waded from the car to its creek
+BRIDGE_NEAR_M = 60.0     # a road or a path over a barrier this near the straight way is the way over it
+FREEWAY = {"motorway", "motorway_link"}
+
+
+def unwaded(streams):
+    """[bool]: the reaches (05_score.py's streams_scored) of rivers too big to wade; river_km2 is a river's own drainage where it comes in from outside."""
+    km2 = [pd.to_numeric(streams[c], errors="coerce").fillna(0).to_numpy() for c in ("area_km2", "river_km2") if c in streams]
+    return np.maximum.reduce(km2) >= WADE_KM2 if km2 else np.zeros(len(streams), bool)
+
+
+def barriers(rivers=(), lakes=(), roads=None):
+    """The lines nobody crosses on foot between a car and its road but by a bridge or a ford: rivers (unwaded), freeways, and lakes, from STANDS_M inside
+    their shore on (a ramp's place can lie a little inside its lake)."""
+    out = [g for g in rivers if g is not None and not g.is_empty] + [x for g in lakes if g is not None and not (x := g.buffer(-STANDS_M).boundary).is_empty]
+    if roads is not None and len(roads):
+        out += list(roads.geometry.values[roads.highway.isin(["motorway"]).to_numpy(bool)])
+    return np.array(out, dtype=object)
+
+
+def crossed(lines, walls, ways):
+    """[bool]: which of `lines` (straight, from a start to a road or to another start) cross one of `walls` with none of `ways` (roads and paths, but no
+    freeway) going over it within BRIDGE_NEAR_M of the crossing."""
+    out, walls, ways = np.zeros(len(lines), bool), np.array(walls, dtype=object), np.array(ways, dtype=object)
+    if not len(lines) or not len(walls):
+        return out
+    i, j = shapely.STRtree(walls).query(lines, predicate="intersects")
+    if not len(i):
+        return out
+    at = shapely.intersection(lines[i], walls[j])
+    over = np.zeros(len(i), bool)
+    if len(ways):
+        k, m = shapely.STRtree(ways).query(at, predicate="dwithin", distance=BRIDGE_NEAR_M)
+        if len(k):
+            x = shapely.intersection(ways[m], walls[j[k]])
+            over[np.unique(k[shapely.distance(x, at[k]) <= BRIDGE_NEAR_M])] = True         # (nan where they don't meet)
+    out[i[~over]] = True
+    return out
+
+
+def own_road(pts, seg, no, last, walls=(), ways=(), within=400.0):
+    """For each start (pts: x, y) the segment of `seg` (x1, y1, x2, y2) it stands on or gets to, how far along it (0 to 1), and the metres to it: (rows, shares,
+    metres); -1 for none within `within`. The road is taken by its line, not by its nearest vertex: on a long straight one that is the vertex of another
+    road, over the creek (Dunlap Creek at Midland Trail was driven to by Rumsey Road, 91 minutes for 49, 2026-12-30). A start off its road (an access
+    site; STANDS_M) gets to the nearest it reaches without crossing `walls` (crossed). no: [bool] segments no start belongs to (a freeway); last: [bool]
+    ones taken only where there is no other as near (a private service road)."""
+    n = len(pts)
+    row, at, off = np.full(n, -1), np.zeros(n), np.full(n, np.inf)
+    if not n or not len(seg):
+        return row, at, off
+    from scipy.spatial import cKDTree
+    p = shapely.points(pts)
+    half = np.hypot(seg[:, 0] - seg[:, 2], seg[:, 1] - seg[:, 3]) / 2
+    far, _ = cKDTree(pts).query(np.c_[(seg[:, 0] + seg[:, 2]) / 2, (seg[:, 1] + seg[:, 3]) / 2])
+    line = lambda k: shapely.linestrings(seg[k].reshape(-1, 2, 2))
+    for ok in (~no & ~last, ~no):
+        todo = np.flatnonzero(row < 0)
+        k = np.flatnonzero(ok & (far <= half + STANDS_M))
+        if len(todo) and len(k):
+            (i, j), d = shapely.STRtree(line(k)).query_nearest(p[todo], max_distance=STANDS_M, return_distance=True, all_matches=False)
+            row[todo[i]], off[todo[i]] = k[j], d
+    todo = np.flatnonzero(row < 0)
+    k = np.flatnonzero(~no & (far <= half + within)) if len(todo) else []
+    if len(k):
+        ls = line(k)
+        i, j = shapely.STRtree(ls).query(p[todo], predicate="dwithin", distance=within)
+        d = shapely.distance(p[todo[i]], ls[j])
+        o = np.lexsort((d, i))
+        i, j, d = i[o], j[o], d[o]
+        way = shapely.shortest_line(p[todo[i]], ls[j])
+        # the nearest twenty of each first, all of them where a wall stands before those
+        rank = np.arange(len(i)) - np.flatnonzero(np.r_[True, np.diff(i) > 0])[np.cumsum(np.r_[True, np.diff(i) > 0]) - 1] if len(i) else np.zeros(0, int)
+        for lot in (rank < 20, rank >= 20):
+            q = np.flatnonzero(lot & (row[todo[i]] < 0))
+            q = q[~crossed(way[q], walls, ways)] if len(q) else q
+            u, first = np.unique(i[q], return_index=True)
+            row[todo[u]], off[todo[u]] = k[j[q[first]]], d[q[first]]
+        q = np.flatnonzero((rank == 0) & (row[todo[i]] < 0))          # a wall before every road: the nearest, as the list or the land has it
+        row[todo[i[q]]], off[todo[i[q]]] = k[j[q]], d[q]
+    on = np.flatnonzero(row >= 0)
+    at[on] = shapely.line_locate_point(line(row[on]), p[on], normalized=True)
+    return row, at, off
+
+
+def start_places(xy, square, walls, ways):
+    """The starts that are one place to park: [int] for each start point (xy), the same for those of one square (08_hike.py: 250 m) with no wall between them
+    (crossed); the first point of its place's row. A square's two banks are two places: the drive to each is another."""
+    d = pd.DataFrame({"x": xy[:, 0], "y": xy[:, 1], "sq": square})
+    u = d.drop_duplicates(["sq", "x", "y"]).reset_index()
+    place = np.arange(len(u))
+    j = u[["sq"]].assign(i=np.arange(len(u))).merge(u[["sq"]].assign(j=np.arange(len(u))), on="sq")
+    j = j[j.i < j.j]
+    if len(j):
+        P = u[["x", "y"]].to_numpy()
+        free = ~crossed(shapely.linestrings(np.stack([P[j.i], P[j.j]], 1)), walls, ways)
+        from scipy.sparse import coo_matrix
+        from scipy.sparse.csgraph import connected_components
+        _, place = connected_components(coo_matrix((np.ones(int(free.sum())), (j.i[free], j.j[free])), shape=(len(u),) * 2), directed=False)
+    u["place"] = u["index"].groupby(place).transform("min") if len(u) else place
+    return d.merge(u[["sq", "x", "y", "place"]], on=["sq", "x", "y"], how="left").place.to_numpy()
+
+
 # ---- what a drive asks of a visitor (09_drive.py's tree of fastest drives: pred, each node's node before it, -1 at home) ----
 def down(t_min, pred, leg_km, leg_rough, leg_say):
     """Down the tree, from home on: each node's miles and rough miles, summed (km, mi: in the units given), and the nearest node on its drive, itself first,
@@ -347,8 +496,9 @@ _MONTH = {m: i for i, m in enumerate(MONTHS)}
 _LEN = (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
 
 
-def on_the_way(j, pred, leg_say, said_at, says, rough_mi=0):
-    """What the drive to node j asks: the seasons of its roads (says, by leg_say - 1), the last road's first, a road once, then its rough dirt; "" for nothing."""
+def on_the_way(j, pred, leg_say, said_at, says, rough_mi=0, private_mi=0):
+    """What the drive to node j asks: the seasons of its roads (says, by leg_say - 1), the last road's first, a road once, then its rough dirt and its miles on
+    private service roads (doubtful); "" for nothing."""
     out, k = [], said_at[j]
     while k >= 0:
         if says[leg_say[k] - 1] not in out:
@@ -357,4 +507,6 @@ def on_the_way(j, pred, leg_say, said_at, says, rough_mi=0):
     out = _one_each(out)
     if rough_mi:
         out.append(f"{rough_mi:.1f} mi of the drive is rough dirt, high clearance advised")
+    if private_mi:
+        out.append(f"{private_mi:.1f} mi of the drive is on unnamed service roads that may be private or gated, timed at walking pace")
     return " \u00b7 ".join(out)

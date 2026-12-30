@@ -49,6 +49,7 @@ s = gpd.GeoDataFrame(dict(sid=list("abcde"), name=["Mill Brook", "Mill Brook", N
                           trout_absent=nan, trout_survey=nan, brook_found=nan, air_aug=[22.0, 22.0, 22.0, 24.0, 22.9], below_dam="", burn_year=nan),
                      geometry=[line(0, 0), line(900, 0), line(0, 60), line(0, 5000), line(0, 9000)], crs=CRS)
 json.dump(dict(ok=True, terms=["air"], intercept=0.0, coef={"air": 1.0}, ranges={"air": [0, 40]}, rmse_loo=1.7), open(wt.FIT, "w"))
+s["stream_km2"], s["trout_class"] = s.area_full_km2, None      # (as 11_context.py writes them)
 score = lambda: scoring.score(s.copy()).set_index("sid")
 before = score()
 assert f(before.water_aug["d"]) > 74 and before.warm_factor.tolist() == [1, 1, 1, scoring.WARM_FACTOR, 1] and "meas_c" not in before
