@@ -24,20 +24,21 @@ led = lambda: list(csv.DictReader(open(os.path.join(get.OUT, "files.csv"), encod
 with requests_mock.Mocker() as m:                                       # any address not named here raises: no request leaves
     J = {"headers": {"content-type": "application/json;charset=UTF-8"}}
     m.get(f"{B}item/{A}", json={"id": A, "hasChildren": True, "files": [f("t.csv", one, checksum=md5(one)), f("../../evil.csv", one), f("big.tif", b"") | {"size": 900_000_000},
-          f("bad.csv", one, checksum=md5(two)), f("gone.csv", one)], "facets": [{"files": [f("shape.zip", two), f("t.csv", one)]}]}, **J)
+          f("bad.csv", one, checksum=md5(two)), f("gone.csv", one), f("page.csv", one)], "facets": [{"files": [f("shape.zip", two), f("t.csv", one)]}]}, **J)
     m.get(f"{B}items/", json={"items": [{"id": C}]}, **J); m.get(f"{B}items", json={"items": [{"id": C}]}, **J)
     m.get(f"{B}item/{C}", json={"id": C, "files": [f("child.csv", two)]}, **J)
     for n, b in (("t.csv", one), ("..-..-evil.csv", one), ("bad.csv", one), ("shape.zip", two), ("child.csv", two)):
         m.get(f"{B}file/get/{n}", content=b)
-    m.get(f"{B}file/get/gone.csv", status_code=404)
+    m.get(f"{B}file/get/gone.csv", status_code=404); m.get(f"{B}file/get/page.csv", text="<!DOCTYPE html><title>Sign in</title>")
     rc, o = run(list=True, id=[A]); assert rc == 0 and "900.0 MB  big.tif" in o and "child.csv" in o and not os.path.exists(os.path.join(get.OUT, A)), o
     rc, o = run(id=[A]); r = {(x["item"], x["file"]): x for x in led()}; assert rc == 0 and "DONE" in o, o
     assert {k[1] for k, x in r.items() if x["result"] == "saved"} == {"t.csv", "evil.csv", "shape.zip", "child.csv"}
-    assert r[A, "big.tif"]["result"] == "too large" and r[A, "bad.csv"]["result"].endswith("checksum differs") and "404" in r[A, "gone.csv"]["result"]
-    assert sorted(os.listdir(os.path.join(get.OUT, A))) == ["evil.csv", "item.json", "shape.zip", "t.csv"] and os.listdir(os.path.join(get.OUT, C)).count("child.csv") == 1
+    assert r[A, "bad.csv"]["result"] == "saved, not as listed: checksum" and "page in place" in r[A, "page.csv"]["result"]
+    assert r[A, "big.tif"]["result"] == "too large" and "404" in r[A, "gone.csv"]["result"]
+    assert sorted(os.listdir(os.path.join(get.OUT, A))) == ["bad.csv", "evil.csv", "item.json", "shape.zip", "t.csv"] and os.listdir(os.path.join(get.OUT, C)).count("child.csv") == 1
     assert all(q.headers["User-Agent"] == get.AGENT for q in m.request_history)
     n = sum("file/get" in q.url for q in m.request_history); rc, o = run(id=[A]); again = [q.url for q in m.request_history if "file/get" in q.url][n:]
-    assert "Saved 0 files" in o and all(re.search("bad|gone", u) for u in again), again                  # only what is not here is asked again
+    assert "Saved 0 files" in o and all(re.search("page|gone", u) for u in again), again                  # only what is not here is asked again
     m.get(f"{B}item/{D}", status_code=403); k = m.call_count; rc, o = run(id=[D, A]); assert rc == 1 and "said no: 403" in o and m.call_count == k + 1      # one no: no further request
     m.get(f"{B}item/{D}", text="<html>Just a moment", headers={"content-type": "text/html"}); rc, o = run(id=[D, A]); assert rc == 1 and "a page in place of data" in o
     m.get(f"{B}item/{D}", json={"id": D, "files": [f("t.csv", one)]}, **J); FREE = 1e9; rc, o = run(id=[D]); assert rc == 1 and "GB free" in o and not os.path.exists(os.path.join(get.OUT, D, "t.csv"))

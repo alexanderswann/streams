@@ -10,8 +10,9 @@ Files go to ~/fishing-inbox/user-fetched/sciencebase/<item id>/, with item.json 
 line a file in user-fetched/sciencebase/files.csv: saved, too large, not fetched and why. An item's own sub-items (one level) are
 read too: many data releases keep their files there.
 Limits: 200 MB a file, 4 GB a run, stop below 20 GB of free disk, a second between requests. It stops at once when the site
-says no (401, 403, 429) or shows a page for people in place of data. Each file's size, and its checksum where ScienceBase gives
-one, are compared before it counts as saved."""
+says no (401, 403, 429) or shows a page for people in place of data. A download that breaks off is an error and is not kept.
+A whole file that is not as ScienceBase's own list says (size or checksum) is kept as "saved, not as listed": the site rewrites
+its metadata files, and some lists are old (7 of the first 70 files, 2026-12-29)."""
 import argparse, csv, hashlib, json, os, re, shutil, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -66,27 +67,29 @@ def safe(name):
 
 def save(sb, f, folder):
     """(result, bytes, sha256): the file is written beside, checked, then given its name."""
-    p = os.path.join(folder, safe(f["name"])); t = p + ".part"; n = 0; md, sh = hashlib.md5(), hashlib.sha256()
+    p = os.path.join(folder, safe(f["name"])); t = p + ".part"; n = 0; md, sh = hashlib.md5(), hashlib.sha256(); page = None
     with ask(sb, f["url"], stream=True) as r, open(t, "wb") as o:
         if r.status_code != 200:
             os.remove(t); return f"not fetched: {r.status_code}", 0, ""
         for b in r.iter_content(1 << 20):
+            page = bool(re.match(rb"\s*<(!doctype html|html)", b[:200], re.I)) if page is None else page
             n += len(b); md.update(b); sh.update(b); o.write(b)
             if n > FILE_MB * 1.2e6:
                 break
     c = f.get("checksum") or {}
-    bad = "larger than said" if n > FILE_MB * 1.2e6 else "size differs" if f.get("size") and int(f["size"]) != n else \
-          "checksum differs" if str(c.get("type", "")).upper() == "MD5" and c.get("value") and c["value"].lower() != md.hexdigest() else ""
+    bad = "larger than said" if n > FILE_MB * 1.2e6 else "a page in place of the file" if page and not re.search(r"\.html?$", p, re.I) else ""
     if bad:
         os.remove(t); return f"not fetched: {bad}", n, ""
     os.replace(t, p)
-    return "saved", n, sh.hexdigest()
+    other = "size" if f.get("size") and int(f["size"]) != n else \
+            "checksum" if str(c.get("type", "")).upper() == "MD5" and c.get("value") and c["value"].lower() != md.hexdigest() else ""
+    return f"saved, not as listed: {other}" if other else "saved", n, sh.hexdigest()
 
 
 def main(a, sb):
     os.makedirs(OUT, exist_ok=True); led = os.path.join(OUT, "files.csv")
     done = {(r["item"], r["file"]) for r in csv.DictReader(open(led, encoding="utf-8"))
-            if r["result"] == "saved" and os.path.exists(os.path.join(OUT, r["item"], r["file"]))} if os.path.exists(led) else set()
+            if r["result"].startswith("saved") and os.path.exists(os.path.join(OUT, r["item"], r["file"]))} if os.path.exists(led) else set()
     todo = [(i, "") for i in a.id] or [(r["item"], r["what"]) for r in csv.DictReader(open(a.items, encoding="utf-8"))]
     wrong = [i for i, _ in todo if not re.fullmatch(r"[0-9a-f]{24}", i)]
     if wrong:
@@ -131,7 +134,7 @@ def main(a, sb):
                     except Exception as e:
                         res, n, sh = f"not fetched: {type(e).__name__} {e}", 0, ""
                     w.writerow([iid, name, n, res, sh, f["url"], time.strftime("%F %T")]); g.flush()
-                    if res == "saved":
+                    if res.startswith("saved"):
                         done.add((iid, name)); total += n; saved += 1; print(f"   {n / 1e6:9.1f} MB  {name}", flush=True)
                     else:
                         notes.append(f"{iid} {name}: {res}"); print(f"   {res}: {name}", flush=True)
