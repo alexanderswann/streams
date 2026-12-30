@@ -107,4 +107,8 @@ assert R.season("Red Rock Ranch Road", "cars 05/01-11/30") == "Red Rock Ranch Ro
 assert R.season("Mineral King Road", None, "no @ (Nov-May)") == "Mineral King Road is closed November to May"
 assert R.season("X Road", "cars 01/01-12/31") is None and R.season("X Road", None, None, "yes") == "X Road is open part of the year only"
 assert R.season("X Road", None, None, "spring;summer;autumn") == "X Road is open in spring, summer and fall only" and R.season("X Road") is None
+row = {"t": "Red Rock Ranch Road, where the way in starts, is open to cars May 1 to Nov 30 only."}
+assert R.less("Red Rock Ranch Road is open to cars May 1 to November 30 \u00b7 2.1 mi of the drive is rough dirt, high clearance advised", row) == "2.1 mi of the drive is rough dirt, high clearance advised"
+assert R.less("Red Rock Ranch Road is open to cars May 1 to November 30", row) is None and R.less("Other Road is closed November to May", row) == "Other Road is closed November to May"
+assert R.less("x", None) == "x" and R.less(None, row) is None
 print("test_road_rules: OK")
