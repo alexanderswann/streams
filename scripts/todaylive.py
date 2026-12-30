@@ -38,6 +38,7 @@ FIRST_YEAR, MIN_DAYS, WIN = 1991, 3000, 15
 DAM_DAYS = 30                  # upstream storage (NID normal storage) over the mean flow, in days
 CELL = 0.04                    # deg: about 2.5 miles; the blends change over 60
 SPRING_RUN = 4                 # cfs a square mile and more over the year: a spring's run, not what the land gives (big_water())
+NEAR = 0.85                    # an estimate from here to the line may as well be over it (big_water())
 CFS_GAUGES, CFS_WITHIN50 = 8, 60       # cfs_ok(): what a map's hidden gauges must show before its cards say a flow in cfs
 DECL = [23, 20, 17, 14, 11]    # half-months whose sun stands for the year's (declinations -23, -16, 0, 16, 23.5 deg)
 E = lambda v, top=89: ALPHA[int(min(max(round(v), 0), top))]
@@ -199,17 +200,51 @@ def flows(path, about, sid, n0):
                 fl=dict(shapes=j["shapes"], range=j["range"], sq_mi=j["sq_mi"]))
 
 
-def big_water(path, about, sid, n0, km2, own, G):
-    """the reaches whose usual flow alone is over the line from which the card calls wading dangerous (PAR wade[1]), by half-month:
-    [[a mask of the 24 half-months, bit 0 early January; 1 a gauge on the river says so, 0 an estimate; the reaches' numbers, each
-    as its distance from the one before, base 36]]. pages.py puts it into the page itself, so the card has it before, and without,
-    today's numbers. [] without the flow files.
+def side_arms(path, sid):
+    """the reaches that are a river's side channel or a lake's second outlet (the flow file's w): how the water splits isn't
+    known, so a gauge on the river isn't theirs."""
+    if not os.path.exists(path):
+        return []
+    z = pd.read_csv(io.BytesIO(gzip.decompress(base64.b64decode(open(path).read())))).drop_duplicates("sid").set_index("sid")
+    return np.flatnonzero((z.w == "s").reindex(sid).fillna(False).values.astype(bool)).tolist() if "w" in z else []
+
+
+def river_gauges(path, sid, held, own, G):
+    """below a dam, on a stretch without a gauge of its own: the live gauge on the same river (the flow file's g, m), for a warning
+    and the card's flow row, never for the sum: [[the gauge, the reaches' numbers as in big_water(), one digit of base 36 for
+    each: the miles of river to it]]. None where a store of water lies between the two."""
+    if not os.path.exists(path):
+        return []
+    z = pd.read_csv(io.BytesIO(gzip.decompress(base64.b64decode(open(path).read()))), dtype={"g": str}).drop_duplicates("sid").set_index("sid").reindex(sid)
+    if "m" not in z:
+        return []
+    live, by, b36 = {g[0] for g in G} & set(own.values()), {}, lambda v: np.base_repr(int(v), 36).lower()
+    for i in np.flatnonzero(np.asarray(held, bool) & z.m.notna().values & (z.m <= 35).fillna(False).values):
+        if z.g.iat[i] in live and int(i) not in own:
+            by.setdefault(z.g.iat[i], []).append((int(i), z.m.iat[i]))
+    print(f"below dams, a live gauge on the same river: {sum(map(len, by.values())):,} reaches, {len(by)} gauges")
+    return [[g, ",".join(b36(i - j) for (i, _), j in zip(q, [0] + [i for i, _ in q])), "".join(b36(m) for _, m in q)] for g, q in sorted(by.items())]
+
+
+def big_water(path, about, sid, n0, km2, own, G, held):
+    """what a card says of wading before, and without, today's numbers: [[a mask of the 24 half-months, bit 0 early January; which
+    words; the reaches' numbers, each as its distance from the one before, base 36]]. pages.py puts it into the page itself.
+      0, 1  big water: the usual flow alone is over the line from which the card calls wading dangerous (PAR wade[1]); 1 a gauge on
+            the river says so, 0 an estimate
+      and where the answer isn't no but not known (the overview, 2026-12-29: silence must not read as safe), on a stretch that
+      drains at least as much as the smallest one that is ever big water on this map:
+      2     below a dam or a pond, no gauge on the river
+      3     below a dam (held: map_today.js's too), its usual flow under the line, today's not known
+      4     a side channel, or a lake's second outlet, of a river of that size (r)
+      5     below a diversion, no gauge
+      6     an estimate just under the line (NEAR of it and more)
+    [] without the flow files.
     The usual flow: the reach's own gauge's, else the estimate; below a dam, where there is none, that of a gauge on the same
-    river by the square mile (g, q: rivergauge.py), at twice the line where the gauge's drainage is over 1.5 times apart. Nothing
-    is said of a river below a dam without a gauge, of a lake's water, of a side channel (how the river splits isn't known: x),
-    nor of a spring's run that carries far more than its land gives (over SPRING_RUN cfs a square mile: the line is for a usual
-    creek of that size). Where the estimate, its river hidden, is over the line, the real usual flow was in 93 of 100 half-months at
-    59 of Lexington's gauges, and never under half of it."""
+    river by the square mile (g, q: rivergauge.py), at twice the line where the gauge's drainage is over 1.5 times apart. A
+    lake's water has no words, and a spring's run that carries far more than its land gives (over SPRING_RUN cfs a square
+    mile) isn't big water: the line is for a usual creek of that size. With each river hidden, the real usual flow was over the
+    line in 93 of 100 half-months where the estimate is (59 of Lexington's gauges), in 45 where it is at 0.85 to 1 of the line
+    (67), in 9 at 0.7 to 0.85 (81), in 2 at 0.5 to 0.7 and in none below."""
     if not (os.path.exists(path) and os.path.exists(about)):
         return []
     z = pd.read_csv(io.BytesIO(gzip.decompress(base64.b64decode(open(path).read()))), dtype={"g": str}).drop_duplicates("sid").set_index("sid").reindex(sid)
@@ -217,13 +252,14 @@ def big_water(path, about, sid, n0, km2, own, G):
     if not cfs_ok(j.get("test"))[0]:
         return []
     k50, n = PC.index(50), len(sid)
+    col = lambda c, v: z[c] if c in z else pd.Series(v, index=z.index, dtype=object if v is None else float)
     med = {g[0]: 10 ** (g[5] + np.array(g[6]).reshape(24, -1)[:, k50] / 100) for g in G}
     sq = np.maximum(np.array(km2, float), 0.01) * 0.386102
     use = np.full((n, 24), np.nan)
     has = (z.l.notna() & (z.x == 0)).values
     use[has] = np.exp((z.l.values[has, None] + np.array(j["shapes"], float)[z.s.values[has].astype(int)]) / 100)
-    far, sure, reg = np.ones(n), np.zeros(n, int), z.g if "g" in z else pd.Series(None, index=z.index, dtype=object)
-    for i, (g, q) in enumerate(zip(reg, z.q if "q" in z else [np.nan] * n)):
+    far, sure = np.ones(n), np.zeros(n, int)
+    for i, (g, q) in enumerate(zip(col("g", None), col("q", np.nan))):
         if isinstance(g, str) and g in med:
             sure[i] = 1
             if not has[i]:
@@ -232,12 +268,33 @@ def big_water(path, about, sid, n0, km2, own, G):
         if g in med:
             use[i], sure[i] = med[g], 1
     line = PAR["wade"][1] * sq ** PAR["wade"][2]
+    dry, known = np.arange(n) < n0, np.isfinite(use).all(1)                      # (dry: no lake's water)
+    creek = dry & ~(np.where(known[:, None], use, 0).mean(1) > SPRING_RUN * sq)
     with np.errstate(invalid="ignore"):
-        big = (use >= (line * far)[:, None]) & (np.arange(n) < n0)[:, None] & ~(np.nanmean(np.where(np.isfinite(use), use, 0), 1) > SPRING_RUN * sq)[:, None]
-    groups = {}
+        big = (use >= (line * far)[:, None]) & creek[:, None]
+        near = (use >= NEAR * line[:, None]) & ~big & (creek & has & (sure == 0))[:, None]
+    why, held = col("w", None).values, np.asarray(held, bool)
+    size = sq[big.any(1)].min() if big.any() else np.inf
+    large = dry & (sq >= size)
+    river = pd.to_numeric(col("r", np.nan), errors="coerce").values * 0.386102
+    code = np.zeros(n, int)
+    code[near.any(1)] = 6
+    code[large & (held | (known & (why == "d")))] = 3
+    code[large & ~known & (why == "v")] = 5
+    code[large & ~known & (why == "d")] = 2
+    code[dry & (why == "s")] = 0
+    with np.errstate(invalid="ignore"):
+        code[dry & (why == "s") & (river >= size)] = 4
+    groups, bits = {}, lambda row: int(sum(1 << h for h in np.flatnonzero(row)))
     for i in np.flatnonzero(big.any(1)):
-        groups.setdefault((int(sum(1 << h for h in np.flatnonzero(big[i]))), int(sure[i])), []).append(int(i))
-    print(f"big water at the usual flow: {int(big.any(1).sum()):,} reaches in some half-month ({int((big.any(1) & (sure == 1)).sum()):,} on a river with a gauge)")
+        groups.setdefault((bits(big[i]), int(sure[i])), []).append(int(i))
+    for i in np.flatnonzero(code):
+        m = bits(near[i] if code[i] == 6 else ~big[i])
+        if m:
+            groups.setdefault((m, int(code[i])), []).append(int(i))
+    print(f"big water at the usual flow: {int(big.any(1).sum()):,} reaches in some half-month ({int((big.any(1) & (sure == 1)).sum()):,} on a river with a gauge), "
+          f"the smallest drains {size:.1f} sq mi; not known: " + ", ".join(f"{int((code == c).sum()):,} {t}" for c, t in
+          ((2, "below a dam without a gauge"), (3, "below a dam, today's flow"), (4, "side channels"), (5, "below a diversion"), (6, "just under the line by an estimate"))))
     b36 = lambda v: np.base_repr(v, 36).lower()
     return [[m, s, ",".join(b36(v - w) for v, w in zip(q, [0] + q))] for (m, s), q in sorted(groups.items())]
 
@@ -400,9 +457,11 @@ def write(map_out, shared, temp_file, out=None):
     data = dict(v=1, made=str(dt.date.today()), pc=PC, g=G, w=W, wx=wx, d=names, n0=n0, n=len(feats), decl=DECL,
                 cell=[round(lat0, 4), round(lon0, 4), round(cell, 4), nx], own=own, par=dict(PAR, out=stocked.OUT_OF_SEASON), cols={k: "".join(v) for k, v in cols.items()})
     sid = reach_ids(feats, map_out) if any(os.path.exists(p) for p in more_files(temp_file)) else None
+    for i in side_arms(flow_files(temp_file)[0], sid) if sid is not None else []:
+        own.pop(i, None)                    # (data["own"] too: the river's gauge says nothing of its side arm)
     data.update(flows(*flow_files(temp_file), sid, n0))
-    data.update(big=big_water(*flow_files(temp_file), sid, n0, [p["a"] or 0 for p in feats],
-                              {i: g for i, g in own.items() if "(side channel)" not in (feats[i].get("n") or "")}, G) if sid is not None else [])
+    data.update(big=big_water(*flow_files(temp_file), sid, n0, [p["a"] or 0 for p in feats], own, G, (fl & 4) > 0) if sid is not None else [],
+                rv=river_gauges(flow_files(temp_file)[0], sid, (fl & 4) > 0, own, G) if sid is not None else [])
     more = springs(*spring_files(temp_file), feats, map_out, G, sid)
     if more:
         data.update(more, slow=slow(daily[daily.site_no.isin([g[0] for g in G])], G))
