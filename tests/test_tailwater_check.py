@@ -107,7 +107,7 @@ def score(acft, *sites):
         return s.sid.map(T.find(s, None, None, None, CRS, found)[0]).fillna("")
     scoring.find_tailwaters = tail
     pd.DataFrame(sites or [site(0, 60.0)]).iloc[:len(sites)].to_csv(wt.RIVERS, index=False)
-    return scoring.score(g.copy())
+    return scoring.score(g.assign(stream_km2=g.area_full_km2, trout_class=None))      # (the two as 11_context.py writes them)
 
 
 warm, cold = score(SHALLOW), score(DEEP, site(0, 55.0), site(9, 71.5))
