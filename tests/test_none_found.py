@@ -103,7 +103,8 @@ assert (scoring.none_factor(gpd.GeoDataFrame([old]), np.array([20.0])) == 1).all
 
 # ---- the popup: 06_map.py's string, its own check, map_score.js ----
 src = ast.parse(open(f"{R}/06_map.py").read()).body
-m = dict(np=np, pd=pd)
+import streamtype
+m = dict(np=np, pd=pd, streamtype=streamtype)
 exec(compile(ast.Module([n for n in src if getattr(n, "name", None) in ("_fs_dec", "_fs_page", "fs_parts")], []), "06_map", "exec"), m)
 rows = [cut, plain, both, score(none_alone=1998.0, none_state="VT", canopy_pct=20, gradient_pct=6.3, area_full_km2=3.0, area_km2=3.0), score(none_alone=2020.0, none_state="NC", air_aug=26.0),
         score(nat_c=1, nat_found=1, n_norec=0, spp_found="brook 2015", trout_found=2015.0, canopy_pct=20, approach_med_min=5.0, area_full_km2=3.0, area_km2=3.0)]
