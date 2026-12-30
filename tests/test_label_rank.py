@@ -8,7 +8,7 @@ want = [("Class A wild trout stream (brown trout) (PFBC)", 0), ("Wild trout stre
         ("Coastal cutthroat trout, presumed (ODFW)", 2), ("Catch-and-Release All Tackle (PFBC)", 2),
         ("Existing use HQ-CWF: designated class a wild trout (PA DEP Chapter 93)", 3),
         ("Designated use HQ-CWF: high quality-cold water fishes (PA DEP Chapter 93)", 4), ("Trout waters, class Tr (NC DEQ)", 4),
-        ("Trout water, designated use B2 : entire auid (WV)", 4)]
+        ("Trout water, designated use B2 : entire auid (WV)", 4), ("Naturally reproducing trout stream (TDEC use class)", 1)]
 for d, k in want:
     assert r(d) == k, (d, r(d), k)
 # the existing use before the designated one, whichever comes first in the list

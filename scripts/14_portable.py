@@ -19,6 +19,7 @@ needs a connection. The page itself is portable.html.
 """
 import base64, gzip, json, os, datetime as dt
 from config import AREAS, ROOT, worked_out
+import pages         # map_score.js as the pages carry it (score_js)
 
 OUT = f"{ROOT}/output"
 SITE = "https://alexanderswann.github.io/streams/"    # the website (publish_site.sh; 15_preview.py's SITE)
@@ -82,7 +83,7 @@ with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "web/lib/glyp
 from flowlib import SENTINEL_CREDIT      # the Copernicus credit: every area keeps the greenness (2026-12-10)
 html = _file("portable.html")
 for k_, v_ in {"__MAPLIBRE_CSS__": _file(LIB + ".css"), "__MAPLIBRE_JS__": _file(LIB + ".js"), "__GLYPHS__": glyphs,
-               "__SCORE_JS__": _file("map_score.js"),            # the fish score's breakdown in the popups
+               "__SCORE_JS__": pages.score_js(),            # the fish score's breakdown in the popups
                "__SPECS_JS__": _file("map_specs.js"),            # the specs line in the popups (no "Similar streams")
                "__LAYER_ORDER_JS__": _file("layer_order.js"),    # the switches' order
                "__SITE__": SITE, "__SENTINEL__": " · " + SENTINEL_CREDIT,

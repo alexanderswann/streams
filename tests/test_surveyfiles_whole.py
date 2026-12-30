@@ -90,3 +90,10 @@ td._soc_to_file("zz", f)
 got = list(csv.reader(gzip.open(f, "rt")))
 assert len(got) == 50002 and {len(r) for r in got} == {3} and got[-1] == ["7", "late", ""] and got[5] == ["4", "", "x, 4"], (len(got), got[-1])
 print("test_surveyfiles_whole OK")
+
+# a `member` is the end of a file's name in the zip, not words about it: with words no file ever matched, and California's fish
+# tissue samples were read on no map (StopIteration in every build's log until 2026-12-29)
+_L = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "survey_sources.json"), encoding="utf-8"))
+_w = [s["key"] for s in (_L if isinstance(_L, list) else _L["sources"]) if s.get("member") and not s.get("habitat_only") and (" (" in s["member"] or ", " in s["member"])]
+assert not _w, _w
+print("test_surveyfiles_whole: a zip's file is named by its name: OK")

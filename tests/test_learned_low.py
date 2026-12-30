@@ -44,7 +44,7 @@ truth = np.log(np.r_[s.dry_cfs[:2], low])
 def cards(right):
     """the cards with a learned figure off the truth by `right` (ln, by chance), and what the step prints"""
     err = (right or 0) * np.random.default_rng(5).standard_normal(len(truth))
-    fake = types.SimpleNamespace(load=lambda: {}, features=lambda m, f: None, predict=lambda x_, t_: truth + err, hidden=lambda sites, here, t_: np.asarray(here))
+    fake = types.SimpleNamespace(load=lambda: {}, features=lambda m, f: None, predict=lambda x_, t_: truth + err, hidden=lambda sites, here, t_, by="hidden": np.asarray(here))
     if right is None:
         fake.load = lambda: None
     was, out = sys.modules["learnedlow"], io.StringIO()

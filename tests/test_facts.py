@@ -23,6 +23,7 @@ check("upstream from", sn.ends("That portion of stream and its tributaries upstr
       ("a sign at the North Creek Campground", "upstream"))
 check("between", sn.ends("The stream between the third foot bridge upstream of the furnace and the county line.")[:2], ("third foot bridge upstream of the furnace", "county line"))
 check("within", sn.ends("That portion of stream within the Rapidan Wildlife Management Area.")[0], "inside Rapidan Wildlife Management Area")
+check("a sighting is no survey", [bool(fh.NO_SURVEY.search(k)) for k in ("fish seen (document)", "VA DWR survey", "USGS survey, none found", "iNaturalist")], [True, False, False, True])
 check("nothing said", sn.ends("Stocked in the vicinity of the town."), None)
 check("a section", sn.part_of("Jackson River (Hidden Valley)"), ("Jackson River", "Hidden Valley"))
 check("a tailwater", sn.part_of("Jackson River Tailwater"), ("Jackson River", "Tailwater"))

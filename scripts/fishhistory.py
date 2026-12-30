@@ -19,7 +19,7 @@ import waternames as wn
 
 SAME_M, NEAR_M, SITE_M = 300.0, 100.0, 200.0
 LINE_M, LINE_SHARE, OTHER_SHARE = 75.0, 0.5, 0.7               # a stocked line covers a reach: half of it within 75 m (as streamnames.py)
-NO_SURVEY = re.compile(r"(?i)inaturalist|gbif|placed by|stocking|stocked|streamnet")
+NO_SURVEY = re.compile(r"(?i)inaturalist|gbif|placed by|stocking|stocked|streamnet|fish seen")      # (the last: troutdata.DOC_SEEN, a sighting)
 HYBRID = re.compile(r"tiger trout|splake|cutbow(?: trout)?")      # (stocked as trout; the species filter has no kind for them)
 NOT_NAMED = "trout"                          # a trout record whose table names no species
 WHO = (("VAFWIS", "Virginia DWR"), ("VA DWR", "Virginia DWR"), ("Shenandoah NP", "Shenandoah National Park"), ("WVDNR", "West Virginia DNR"),

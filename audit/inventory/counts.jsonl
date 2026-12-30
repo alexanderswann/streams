@@ -338,6 +338,20 @@
 {"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MAPLandEasement_01/MapServer/0 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-25","n":323}
 {"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MAPLandEasement_01/MapServer/0 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-25","n":246}
 {"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MAPLandEasement_01/MapServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-25","n":175}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_02/MapServer/1 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-29","n":589}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_02/MapServer/1 -119.4952,33.4740,-116.4585,34.9571","day":"2026-12-29","n":580}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_02/MapServer/1 -119.6936,35.7593,-118.0059,37.7095","day":"2026-12-29","n":5371}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_02/MapServer/1 -121.8964,38.6525,-120.1671,39.9911","day":"2026-12-29","n":4241}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_02/MapServer/1 -122.5650,40.0690,-121.2013,41.5192","day":"2026-12-29","n":3582}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_02/MapServer/1 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-29","n":5256}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_02/MapServer/1 -72.4093,41.5058,-71.6784,42.0973","day":"2026-12-29","n":0}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_02/MapServer/1 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":97}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_02/MapServer/1 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-29","n":0}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_02/MapServer/1 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-29","n":23}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_02/MapServer/1 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-29","n":1142}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_02/MapServer/1 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-29","n":592}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_02/MapServer/1 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-29","n":431}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_02/MapServer/1 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-29","n":583}
 {"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_NorWeST_ObservedPoints_01/MapServer/0 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","n":115}
 {"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_NorWeST_ObservedPoints_01/MapServer/0 -119.4952,33.4740,-116.4585,34.9571","day":"2026-12-25","n":58}
 {"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_NorWeST_ObservedPoints_01/MapServer/0 -119.6936,35.7593,-118.0059,37.7095","day":"2026-12-25","n":294}
@@ -393,6 +407,34 @@
 {"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RightofWay_01/MapServer/3 *","day":"2026-12-25","n":135876}
 {"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RightofWay_01/MapServer/5 *","day":"2026-12-25","n":73617}
 {"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RightofWay_01/MapServer/7 *","day":"2026-12-25","n":4550}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/0 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-29","n":589}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/0 -119.4952,33.4740,-116.4585,34.9571","day":"2026-12-29","n":734}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/0 -119.6936,35.7593,-118.0059,37.7095","day":"2026-12-29","n":5308}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/0 -121.8964,38.6525,-120.1671,39.9911","day":"2026-12-29","n":4253}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/0 -122.5650,40.0690,-121.2013,41.5192","day":"2026-12-29","n":3931}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/0 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-29","n":5158}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/0 -72.4093,41.5058,-71.6784,42.0973","day":"2026-12-29","n":0}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/0 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":96}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/0 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-29","n":0}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/0 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-29","n":22}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/0 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-29","n":1127}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/0 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-29","n":573}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/0 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-29","n":424}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-29","n":561}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/1 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-29","n":291}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/1 -119.4952,33.4740,-116.4585,34.9571","day":"2026-12-29","n":697}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/1 -119.6936,35.7593,-118.0059,37.7095","day":"2026-12-29","n":1381}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/1 -121.8964,38.6525,-120.1671,39.9911","day":"2026-12-29","n":2842}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/1 -122.5650,40.0690,-121.2013,41.5192","day":"2026-12-29","n":1394}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/1 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-29","n":4776}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/1 -72.4093,41.5058,-71.6784,42.0973","day":"2026-12-29","n":0}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/1 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":78}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/1 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-29","n":0}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/1 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-29","n":37}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/1 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-29","n":1666}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/1 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-29","n":1079}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/1 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-29","n":892}
+{"q":"https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/1 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-29","n":608}
 {"q":"https://apps.fs.usda.gov/fsgisx02/rest/services/r04/R04_Alerts_And_Closures_01/MapServer/0 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","n":39}
 {"q":"https://apps.fs.usda.gov/fsgisx02/rest/services/r09/r09anf_RoadStatusDuringHuntingSeason_01/MapServer/0 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","n":0}
 {"q":"https://apps.fs.usda.gov/fsgisx02/rest/services/r09/r09anf_RoadStatusDuringHuntingSeason_01/MapServer/0 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-25","n":282}
@@ -1228,6 +1270,7 @@
 {"q":"https://dnr.geodata.md.gov/dnrdata/rest/services/AIMS/Trail_Atlas_2016/MapServer/14 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","n":2}
 {"q":"https://dnr.geodata.md.gov/dnrdata/rest/services/AIMS/Trail_Atlas_2016/MapServer/3 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","n":2}
 {"q":"https://dnr.geodata.md.gov/dnrdata/rest/services/AIMS/Trail_Atlas_2016/MapServer/6 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","n":5}
+{"q":"https://dnr.geodata.md.gov/dnrdata/rest/services/AIMS/Wildlands_Preservation_System/MapServer/0 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-29","n":0}
 {"q":"https://dnr.geodata.md.gov/dnrdata/rest/services/Biota/FisheriesManagementAreas/FeatureServer/1 -125,24,-66,50","day":"2026-12-25","n":77}
 {"q":"https://dnr.geodata.md.gov/dnrdata/rest/services/Biota/FisheriesManagementAreas/FeatureServer/1 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","n":0}
 {"q":"https://dnr.geodata.md.gov/dnrdata/rest/services/Environment/MDNaturalAreasGuide/MapServer/0 -125,24,-66,50","day":"2026-12-25","n":34}
@@ -1352,11 +1395,13 @@
 {"q":"https://enterprise.firstmap.delaware.gov/arcgis/rest/services/Hydrology/DE_Public_Ponds/MapServer/6 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","n":0}
 {"q":"https://enterprise.firstmap.delaware.gov/arcgis/rest/services/Hydrology/DE_Public_Ponds/MapServer/9 -125,24,-66,50","day":"2026-12-25","n":32}
 {"q":"https://enterprise.firstmap.delaware.gov/arcgis/rest/services/Hydrology/DE_Public_Ponds/MapServer/9 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","n":0}
+{"q":"https://enterprise.firstmap.delaware.gov/arcgis/rest/services/Hydrology/DE_Water/FeatureServer/1 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-29","n":15591}
 {"q":"https://enterprise.firstmap.delaware.gov/arcgis/rest/services/PlanningCadastre/DE_DNREC_Planning_and_Engineering/FeatureServer/1 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","n":3575}
 {"q":"https://enterprise.firstmap.delaware.gov/arcgis/rest/services/PlanningCadastre/DE_DNREC_Planning_and_Engineering/FeatureServer/3 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","n":22}
 {"q":"https://enterprise.firstmap.delaware.gov/arcgis/rest/services/PlanningCadastre/DE_StateParcels/FeatureServer/1 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","n":145054}
 {"q":"https://enterprise.firstmap.delaware.gov/arcgis/rest/services/Society/DE_Agriculture/FeatureServer/4 -125,24,-66,50","day":"2026-12-25","n":114}
 {"q":"https://enterprise.firstmap.delaware.gov/arcgis/rest/services/Society/DE_Agriculture/FeatureServer/4 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","n":0}
+{"q":"https://enterprise.firstmap.delaware.gov/arcgis/rest/services/Society/DE_Fishing_Access/FeatureServer/1 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-29","n":9}
 {"q":"https://enterprise.firstmap.delaware.gov/arcgis/rest/services/Transportation/DE_Centerline_Routable_ALL/MapServer/1 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","n":0}
 {"q":"https://enterprise.firstmap.delaware.gov/arcgis/rest/services/Transportation/DE_Centerline_Routable_ALL/MapServer/2 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","n":0}
 {"q":"https://enterprise.firstmap.delaware.gov/arcgis/rest/services/Transportation/DE_Centerline_Routable_ALL/MapServer/4 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","n":0}
@@ -1490,6 +1535,8 @@
 {"q":"https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/TroutStocked2024/MapServer/0 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-25","n":403}
 {"q":"https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/TroutStocked2025/MapServer/2 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","n":50}
 {"q":"https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/TroutStocked2025/MapServer/2 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-25","n":404}
+{"q":"https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/TroutStockedSections_2026/MapServer/0 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-29","n":50}
+{"q":"https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/TroutStockedSections_2026/MapServer/0 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-29","n":400}
 {"q":"https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/Trout_NaturalReproduction/MapServer/0 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","n":77}
 {"q":"https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/Trout_NaturalReproduction/MapServer/0 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-25","n":3633}
 {"q":"https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/WWCW_All_by_Species/MapServer/0 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","error":"ValueError: the server's error {\"code\": 400, \"extendedCode\": -2147216086, \"message\": \"Unable to complete operation.\", \"details\": []}"}
@@ -1894,6 +1941,7 @@
 {"q":"https://gis.blm.gov/arcgis/rest/services/recreation/BLM_Natl_Recreation_Sites_Facilities/MapServer/8 -122.5650,40.0690,-121.2013,41.5192","day":"2026-12-25","n":2}
 {"q":"https://gis.blm.gov/arcgis/rest/services/recreation/BLM_Natl_Recreation_Sites_Facilities/MapServer/8 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-25","n":8}
 {"q":"https://gis.blm.gov/arcgis/rest/services/recreation/BLM_Natl_Recreation_Sites_Facilities/MapServer/9 *","day":"2026-12-25","n":851}
+{"q":"https://gis.blm.gov/idarcgis/rest/services/transportation/BLM_ID_Ground_Transportation_Linear_Features/FeatureServer/0 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-29","error":"ValueError: the server's error {\"code\": 404, \"message\": \"Service not found\", \"details\": []}"}
 {"q":"https://gis.blm.gov/natlprograms/rest/services/recreation/BLM_Natl_MapLand/MapServer/0 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","n":0}
 {"q":"https://gis.blm.gov/natlprograms/rest/services/recreation/BLM_Natl_MapLand/MapServer/0 -119.4952,33.4740,-116.4585,34.9571","day":"2026-12-25","n":19}
 {"q":"https://gis.blm.gov/natlprograms/rest/services/recreation/BLM_Natl_MapLand/MapServer/0 -119.6936,35.7593,-118.0059,37.7095","day":"2026-12-25","n":3}
@@ -2321,6 +2369,17 @@
 {"q":"https://gis.dnr.wa.gov/site3/rest/services/Aquatics/AQ_Bathymetry/MapServer/6 -125,24,-66,50","day":"2026-12-25","n":399}
 {"q":"https://gis.dnr.wa.gov/site3/rest/services/Aquatics/AQ_Bathymetry/MapServer/7 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-25","n":0}
 {"q":"https://gis.dnr.wa.gov/site3/rest/services/Aquatics/AQ_Bathymetry/MapServer/7 -125,24,-66,50","day":"2026-12-25","n":406}
+{"q":"https://gis.dnr.wa.gov/site3/rest/services/Aquatics/WRAP_Scoring/MapServer/0 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-29","n":0}
+{"q":"https://gis.dnr.wa.gov/site3/rest/services/Aquatics/WRAP_Scoring/MapServer/1 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-29","n":0}
+{"q":"https://gis.dnr.wa.gov/site3/rest/services/Aquatics/WRAP_Scoring/MapServer/10 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-29","n":0}
+{"q":"https://gis.dnr.wa.gov/site3/rest/services/Aquatics/WRAP_Scoring/MapServer/2 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-29","n":0}
+{"q":"https://gis.dnr.wa.gov/site3/rest/services/Aquatics/WRAP_Scoring/MapServer/3 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-29","n":0}
+{"q":"https://gis.dnr.wa.gov/site3/rest/services/Aquatics/WRAP_Scoring/MapServer/4 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-29","n":0}
+{"q":"https://gis.dnr.wa.gov/site3/rest/services/Aquatics/WRAP_Scoring/MapServer/5 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-29","n":0}
+{"q":"https://gis.dnr.wa.gov/site3/rest/services/Aquatics/WRAP_Scoring/MapServer/6 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-29","n":0}
+{"q":"https://gis.dnr.wa.gov/site3/rest/services/Aquatics/WRAP_Scoring/MapServer/7 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-29","n":0}
+{"q":"https://gis.dnr.wa.gov/site3/rest/services/Aquatics/WRAP_Scoring/MapServer/8 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-29","n":0}
+{"q":"https://gis.dnr.wa.gov/site3/rest/services/Aquatics/WRAP_Scoring/MapServer/9 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-29","n":0}
 {"q":"https://gis.dnr.wa.gov/site3/rest/services/Geology/Subsurface_Data/FeatureServer/15 *","day":"2026-12-25","n":2065}
 {"q":"https://gis.dnr.wa.gov/site3/rest/services/Geology/Subsurface_Data/FeatureServer/16 *","day":"2026-12-25","n":61210}
 {"q":"https://gis.dnr.wa.gov/site3/rest/services/Geology/Subsurface_Data/FeatureServer/17 *","day":"2026-12-25","n":44791}
@@ -3184,6 +3243,8 @@
 {"q":"https://gis.idwr.idaho.gov/hosting/rest/services/Modeling/EspaModelOutline/FeatureServer/0 -125,24,-66,50","day":"2026-12-25","n":1}
 {"q":"https://gis.idwr.idaho.gov/hosting/rest/services/Modeling/EspaModelSpringCells/FeatureServer/0 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","n":0}
 {"q":"https://gis.idwr.idaho.gov/hosting/rest/services/Modeling/EspaModelSpringCells/FeatureServer/0 -125,24,-66,50","day":"2026-12-25","n":108}
+{"q":"https://gis.idwr.idaho.gov/hosting/rest/services/Reference/Parcels/FeatureServer/0 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-29","n":20802}
+{"q":"https://gis.idwr.idaho.gov/hosting/rest/services/Regulatory/WildAndScenicWatersheds/MapServer/0 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-29","n":0}
 {"q":"https://gis.jacksonnc.org/jcgis/rest/services/GIS/Trails/FeatureServer/0 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-25","n":80}
 {"q":"https://gis.jacksonnc.org/jcgis/rest/services/GIS/Trails/FeatureServer/0 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-25","n":74}
 {"q":"https://gis.jacksonnc.org/jcgis/rest/services/GIS/Trails/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-25","n":11}
@@ -3518,6 +3579,7 @@
 {"q":"https://gis11.services.ncdot.gov/arcgis/rest/services/NCDOT_Structures/MapServer/7 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-25","n":21}
 {"q":"https://gis11.services.ncdot.gov/arcgis/rest/services/NCDOT_Structures/MapServer/7 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-25","n":8}
 {"q":"https://gis11.services.ncdot.gov/arcgis/rest/services/NCDOT_Structures/MapServer/7 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-25","n":0}
+{"q":"https://gis2.idaho.gov/arcgis/rest/services/ADM/Campgrounds/MapServer/0 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-29","error":"ConnectTimeout: HTTPSConnectionPool(host='gis2.idaho.gov', port=443): Max retries exceeded with url: /arcgis/rest/services/ADM/Campgrounds/MapServer/0/query (Caused by ConnectTimeoutError(<HTTPSConnection(host='gis2."}
 {"q":"https://gis2.statelands.wyo.gov/arcgis/rest/services/CurrentAuctionLands/MapServer/0 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","n":0}
 {"q":"https://gis2.statelands.wyo.gov/arcgis/rest/services/CurrentAuctionLands/MapServer/1 *","day":"2026-12-25","n":184}
 {"q":"https://gis2.statelands.wyo.gov/arcgis/rest/services/VacantGrazingLeases/MapServer/0 *","day":"2026-12-25","error":"SSLError: HTTPSConnectionPool(host='gis2.statelands.wyo.gov', port=443): Max retries exceeded with url: /arcgis/rest/services/VacantGrazingLeases/MapServer/0/query (Caused by SSLError(SSLEOFError(8, 'EOF occurr"}
@@ -3580,6 +3642,8 @@
 {"q":"https://gisdata.deq.virginia.gov/arcgis/rest/services/public/EDMA/MapServer/4 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-25","n":0}
 {"q":"https://gisdata.deq.virginia.gov/arcgis/rest/services/public/EDMA/MapServer/5 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-25","n":149}
 {"q":"https://gisdata.deq.virginia.gov/arcgis/rest/services/public/PREP_REPORT_EXPORTALL/MapServer/0 *","day":"2026-12-25","n":118440}
+{"q":"https://gisdata.deq.virginia.gov/arcgis/rest/services/public/PREP_REPORT_EXPORTALL/MapServer/0 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-29","n":118519}
+{"q":"https://gisdata.kingcounty.gov/arcgis/rest/services/OpenDataPortal/natres__fp_fishpassagesites_point/MapServer/2879 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-29","error":"ValueError: HTTP 404, no JSON"}
 {"q":"https://gisp.itd.idaho.gov/server/rest/services/GDWarehouse/HPMS/FeatureServer/11 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","n":1}
 {"q":"https://gisp.itd.idaho.gov/server/rest/services/GDWarehouse/HPMS/FeatureServer/24 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","n":0}
 {"q":"https://gisp.itd.idaho.gov/server/rest/services/GDWarehouse/HPMS/FeatureServer/6 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","n":0}
@@ -4968,6 +5032,20 @@
 {"q":"https://ims.wvgs.wvnet.edu/server/rest/services/Geology/Geologic_Map_of_West_Virginia_1968_revGeMS/MapServer/51 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-25","n":0}
 {"q":"https://ims.wvgs.wvnet.edu/server/rest/services/Geology/Geologic_Map_of_West_Virginia_1968_revGeMS/MapServer/52 -125,24,-66,50","day":"2026-12-26","n":2}
 {"q":"https://ims.wvgs.wvnet.edu/server/rest/services/Geology/Geologic_Map_of_West_Virginia_1968_revGeMS/MapServer/52 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-25","n":0}
+{"q":"https://index.nationalmap.gov/arcgis/rest/services/3DEPElevationIndex/MapServer/24 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-29","n":14}
+{"q":"https://index.nationalmap.gov/arcgis/rest/services/3DEPElevationIndex/MapServer/24 -119.4952,33.4740,-116.4585,34.9571","day":"2026-12-29","n":42}
+{"q":"https://index.nationalmap.gov/arcgis/rest/services/3DEPElevationIndex/MapServer/24 -119.6936,35.7593,-118.0059,37.7095","day":"2026-12-29","n":16}
+{"q":"https://index.nationalmap.gov/arcgis/rest/services/3DEPElevationIndex/MapServer/24 -121.8964,38.6525,-120.1671,39.9911","day":"2026-12-29","n":20}
+{"q":"https://index.nationalmap.gov/arcgis/rest/services/3DEPElevationIndex/MapServer/24 -122.5650,40.0690,-121.2013,41.5192","day":"2026-12-29","n":18}
+{"q":"https://index.nationalmap.gov/arcgis/rest/services/3DEPElevationIndex/MapServer/24 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-29","n":34}
+{"q":"https://index.nationalmap.gov/arcgis/rest/services/3DEPElevationIndex/MapServer/24 -72.4093,41.5058,-71.6784,42.0973","day":"2026-12-29","n":14}
+{"q":"https://index.nationalmap.gov/arcgis/rest/services/3DEPElevationIndex/MapServer/24 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":15}
+{"q":"https://index.nationalmap.gov/arcgis/rest/services/3DEPElevationIndex/MapServer/24 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-29","n":20}
+{"q":"https://index.nationalmap.gov/arcgis/rest/services/3DEPElevationIndex/MapServer/24 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-29","n":23}
+{"q":"https://index.nationalmap.gov/arcgis/rest/services/3DEPElevationIndex/MapServer/24 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-29","n":31}
+{"q":"https://index.nationalmap.gov/arcgis/rest/services/3DEPElevationIndex/MapServer/24 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-29","n":44}
+{"q":"https://index.nationalmap.gov/arcgis/rest/services/3DEPElevationIndex/MapServer/24 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-29","n":22}
+{"q":"https://index.nationalmap.gov/arcgis/rest/services/3DEPElevationIndex/MapServer/24 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-29","n":32}
 {"q":"https://logis.loudoun.gov/gis/rest/services/COL/Districts/MapServer/12 -125,24,-66,50","day":"2026-12-25","n":2}
 {"q":"https://logis.loudoun.gov/gis/rest/services/COL/Districts/MapServer/12 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-25","n":0}
 {"q":"https://logis.loudoun.gov/gis/rest/services/COL/Districts/MapServer/6 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-25","n":81}
@@ -5679,6 +5757,10 @@
 {"q":"https://mdgeodata.md.gov/imap/rest/services/UtilityTelecom/MD_BroadbandServiceAreas/MapServer/4 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","n":0}
 {"q":"https://mdgeodata.md.gov/imap/rest/services/UtilityTelecom/MD_BroadbandServiceAreas/MapServer/6 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","n":4}
 {"q":"https://mdgeodata.md.gov/imap/rest/services/UtilityTelecom/MD_BroadbandServiceAreas/MapServer/7 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","n":4}
+{"q":"https://meckags.mecklenburgcountync.gov/server/rest/services/StormWater/finslive/MapServer/8 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-29","error":"Refused: meckags.mecklenburgcountync.gov/robots.txt names claudebot and disallows /server/rest/services/StormWater/finslive/MapServer/8/query: not fetched"}
+{"q":"https://meckags.mecklenburgcountync.gov/server/rest/services/StormWater/finslive/MapServer/8 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-29","error":"Refused: meckags.mecklenburgcountync.gov/robots.txt names claudebot and disallows /server/rest/services/StormWater/finslive/MapServer/8/query: not fetched"}
+{"q":"https://meckags.mecklenburgcountync.gov/server/rest/services/StormWater/finslive/MapServer/8 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-29","error":"Refused: meckags.mecklenburgcountync.gov/robots.txt names claudebot and disallows /server/rest/services/StormWater/finslive/MapServer/8/query: not fetched"}
+{"q":"https://montgomeryplans.org/server9/rest/services/Overlays/Special_Protection_Areas/FeatureServer/0 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-29","n":0}
 {"q":"https://njmaps1.rad.rutgers.edu/arcgis/rest/services/CoastalFlooding/HANDwithBridges/MapServer/1 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","error":"ValueError: the server's error {\"code\": 400, \"message\": \"Invalid or missing input parameters.\", \"details\": []}"}
 {"q":"https://njmaps1.rad.rutgers.edu/arcgis/rest/services/CoastalFlooding/HANDwithBridges/MapServer/10 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","error":"ValueError: the server's error {\"code\": 400, \"message\": \"Invalid or missing input parameters.\", \"details\": []}"}
 {"q":"https://njmaps1.rad.rutgers.edu/arcgis/rest/services/CoastalFlooding/HANDwithBridges/MapServer/11 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","error":"ValueError: the server's error {\"code\": 400, \"message\": \"Invalid or missing input parameters.\", \"details\": []}"}
@@ -6417,9 +6499,13 @@
 {"q":"https://services.arcgis.com/IT5YbezrAr6F9SXt/arcgis/rest/services/Fish_Zone_Enrolled_Only/FeatureServer/0 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-25","n":66}
 {"q":"https://services.arcgis.com/IT5YbezrAr6F9SXt/arcgis/rest/services/Fish_Zone_Enrolled_Only/FeatureServer/0 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-25","n":66}
 {"q":"https://services.arcgis.com/IT5YbezrAr6F9SXt/arcgis/rest/services/Fish_Zone_Enrolled_Only/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-25","n":0}
+{"q":"https://services.arcgis.com/IT5YbezrAr6F9SXt/arcgis/rest/services/Fish_Zone_Fly_Fishing_CR/FeatureServer/0 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-29","n":3}
+{"q":"https://services.arcgis.com/IT5YbezrAr6F9SXt/arcgis/rest/services/Fish_Zone_Fly_Fishing_CR/FeatureServer/0 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-29","n":3}
+{"q":"https://services.arcgis.com/IT5YbezrAr6F9SXt/arcgis/rest/services/Fish_Zone_Fly_Fishing_CR/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-29","n":0}
 {"q":"https://services.arcgis.com/IT5YbezrAr6F9SXt/arcgis/rest/services/Primary_Stocking_Locations/FeatureServer/0 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-25","n":119}
 {"q":"https://services.arcgis.com/IT5YbezrAr6F9SXt/arcgis/rest/services/Primary_Stocking_Locations/FeatureServer/0 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-25","n":119}
 {"q":"https://services.arcgis.com/IT5YbezrAr6F9SXt/arcgis/rest/services/Primary_Stocking_Locations/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-25","n":0}
+{"q":"https://services.arcgis.com/IYrj3otxNjPsrTRD/ArcGIS/rest/services/TribalFishingSites/FeatureServer/2 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-29","n":0}
 {"q":"https://services.arcgis.com/KkJhFbLnXVqahKz2/arcgis/rest/services/SB_County_Public_Parks_and_Trails/FeatureServer/4 -119.4952,33.4740,-116.4585,34.9571","day":"2026-12-25","n":176}
 {"q":"https://services.arcgis.com/KkJhFbLnXVqahKz2/arcgis/rest/services/SB_County_Public_Parks_and_Trails/FeatureServer/4 -119.6936,35.7593,-118.0059,37.7095","day":"2026-12-25","n":22}
 {"q":"https://services.arcgis.com/KkJhFbLnXVqahKz2/arcgis/rest/services/SB_County_Public_Parks_and_Trails/FeatureServer/4 -121.8964,38.6525,-120.1671,39.9911","day":"2026-12-25","n":26}
@@ -6432,6 +6518,12 @@
 {"q":"https://services.arcgis.com/NuWFvHYDMVmmxMeM/arcgis/rest/services/AtlasMapServicesHydroV2_Intermittant_aor/FeatureServer/0 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-25","n":6627408}
 {"q":"https://services.arcgis.com/NuWFvHYDMVmmxMeM/arcgis/rest/services/AtlasMapServicesHydroV2_Intermittant_aor/FeatureServer/0 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-25","n":2262701}
 {"q":"https://services.arcgis.com/NuWFvHYDMVmmxMeM/arcgis/rest/services/AtlasMapServicesHydroV2_Intermittant_aor/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-25","n":743378}
+{"q":"https://services.arcgis.com/NuWFvHYDMVmmxMeM/arcgis/rest/services/NCDOT_TIMS_Incidents/FeatureServer/0 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-29","n":82}
+{"q":"https://services.arcgis.com/NuWFvHYDMVmmxMeM/arcgis/rest/services/NCDOT_TIMS_Incidents/FeatureServer/0 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-29","n":15}
+{"q":"https://services.arcgis.com/NuWFvHYDMVmmxMeM/arcgis/rest/services/NCDOT_TIMS_Incidents/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-29","n":4}
+{"q":"https://services.arcgis.com/NuWFvHYDMVmmxMeM/arcgis/rest/services/NCDOT_TIMS_Incidents/FeatureServer/1 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-29","n":67}
+{"q":"https://services.arcgis.com/NuWFvHYDMVmmxMeM/arcgis/rest/services/NCDOT_TIMS_Incidents/FeatureServer/1 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-29","n":15}
+{"q":"https://services.arcgis.com/NuWFvHYDMVmmxMeM/arcgis/rest/services/NCDOT_TIMS_Incidents/FeatureServer/1 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-29","n":4}
 {"q":"https://services.arcgis.com/NuWFvHYDMVmmxMeM/arcgis/rest/services/North_Carolina_Wildfire/FeatureServer/0 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-25","n":4}
 {"q":"https://services.arcgis.com/NuWFvHYDMVmmxMeM/arcgis/rest/services/North_Carolina_Wildfire/FeatureServer/0 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-25","n":1}
 {"q":"https://services.arcgis.com/NuWFvHYDMVmmxMeM/arcgis/rest/services/North_Carolina_Wildfire/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-25","n":1}
@@ -6555,6 +6647,26 @@
 {"q":"https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/Vermont_AOP_Upper_Connecticut_River_Working_Group_WFL1/FeatureServer/4 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-25","n":0}
 {"q":"https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/Vermont_AOP_Upper_Connecticut_River_Working_Group_WFL1/FeatureServer/7 -125,24,-66,50","day":"2026-12-25","n":1}
 {"q":"https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/Vermont_AOP_Upper_Connecticut_River_Working_Group_WFL1/FeatureServer/7 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-25","n":0}
+{"q":"https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/West_River_Electrofishing_Locations_WFL1/FeatureServer/0 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":0}
+{"q":"https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/West_River_Electrofishing_Locations_WFL1/FeatureServer/1 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":0}
+{"q":"https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/West_River_Electrofishing_Locations_WFL1/FeatureServer/2 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":0}
+{"q":"https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/West_River_Electrofishing_Locations_WFL1/FeatureServer/3 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":0}
+{"q":"https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/West_River_Electrofishing_Locations_WFL1/FeatureServer/4 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":0}
+{"q":"https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/West_River_Electrofishing_Locations_WFL1/FeatureServer/5 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":0}
+{"q":"https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/West_River_Electrofishing_Locations_WFL1/FeatureServer/6 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":0}
+{"q":"https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/West_River_Electrofishing_Locations_WFL1/FeatureServer/8 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":0}
+{"q":"https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Eaton_Fire_Impacted_Trails_and_Roads_WFL1/FeatureServer/1 -119.4952,33.4740,-116.4585,34.9571","day":"2026-12-29","n":1}
+{"q":"https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Eaton_Fire_Impacted_Trails_and_Roads_WFL1/FeatureServer/1 -119.6936,35.7593,-118.0059,37.7095","day":"2026-12-29","n":0}
+{"q":"https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Eaton_Fire_Impacted_Trails_and_Roads_WFL1/FeatureServer/1 -121.8964,38.6525,-120.1671,39.9911","day":"2026-12-29","n":0}
+{"q":"https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Eaton_Fire_Impacted_Trails_and_Roads_WFL1/FeatureServer/1 -122.5650,40.0690,-121.2013,41.5192","day":"2026-12-29","n":0}
+{"q":"https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Eaton_Fire_Impacted_Trails_and_Roads_WFL1/FeatureServer/14 -119.4952,33.4740,-116.4585,34.9571","day":"2026-12-29","n":93}
+{"q":"https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Eaton_Fire_Impacted_Trails_and_Roads_WFL1/FeatureServer/14 -119.6936,35.7593,-118.0059,37.7095","day":"2026-12-29","n":0}
+{"q":"https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Eaton_Fire_Impacted_Trails_and_Roads_WFL1/FeatureServer/14 -121.8964,38.6525,-120.1671,39.9911","day":"2026-12-29","n":0}
+{"q":"https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Eaton_Fire_Impacted_Trails_and_Roads_WFL1/FeatureServer/14 -122.5650,40.0690,-121.2013,41.5192","day":"2026-12-29","n":0}
+{"q":"https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Eaton_Fire_Impacted_Trails_and_Roads_WFL1/FeatureServer/16 -119.4952,33.4740,-116.4585,34.9571","day":"2026-12-29","n":2}
+{"q":"https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Eaton_Fire_Impacted_Trails_and_Roads_WFL1/FeatureServer/16 -119.6936,35.7593,-118.0059,37.7095","day":"2026-12-29","n":0}
+{"q":"https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Eaton_Fire_Impacted_Trails_and_Roads_WFL1/FeatureServer/16 -121.8964,38.6525,-120.1671,39.9911","day":"2026-12-29","n":0}
+{"q":"https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Eaton_Fire_Impacted_Trails_and_Roads_WFL1/FeatureServer/16 -122.5650,40.0690,-121.2013,41.5192","day":"2026-12-29","n":0}
 {"q":"https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Open_Channels/FeatureServer/3 -119.4952,33.4740,-116.4585,34.9571","day":"2026-12-25","n":7093}
 {"q":"https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Open_Channels/FeatureServer/3 -119.6936,35.7593,-118.0059,37.7095","day":"2026-12-25","n":0}
 {"q":"https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Open_Channels/FeatureServer/3 -121.8964,38.6525,-120.1671,39.9911","day":"2026-12-25","n":0}
@@ -6822,6 +6934,7 @@
 {"q":"https://services.arcgis.com/njFNhDsUCentVYJW/arcgis/rest/services/PSF_pub/FeatureServer/4 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","n":0}
 {"q":"https://services.arcgis.com/njFNhDsUCentVYJW/arcgis/rest/services/PSF_pub/FeatureServer/5 -125,24,-66,50","day":"2026-12-25","n":19}
 {"q":"https://services.arcgis.com/njFNhDsUCentVYJW/arcgis/rest/services/PSF_pub/FeatureServer/5 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","n":0}
+{"q":"https://services.arcgis.com/njFNhDsUCentVYJW/arcgis/rest/services/Perennial_Streams/FeatureServer/0 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-29","n":109}
 {"q":"https://services.arcgis.com/njFNhDsUCentVYJW/arcgis/rest/services/PotomacRiverHabitat/FeatureServer/0 -125,24,-66,50","day":"2026-12-25","n":75953}
 {"q":"https://services.arcgis.com/njFNhDsUCentVYJW/arcgis/rest/services/PotomacRiverHabitat/FeatureServer/0 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","n":0}
 {"q":"https://services.arcgis.com/njFNhDsUCentVYJW/arcgis/rest/services/PotomacRiverHabitat/FeatureServer/1 -125,24,-66,50","day":"2026-12-25","n":30}
@@ -6904,6 +7017,7 @@
 {"q":"https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/La_Grande_to_Idaho_GRP_Data_(Public)/FeatureServer/9 *","day":"2026-12-25","n":0}
 {"q":"https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/La_Grande_to_Idaho_GRP_Data_(Public)/FeatureServer/9 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-25","n":0}
 {"q":"https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/La_Grande_to_Idaho_GRP_Data_(Public)/FeatureServer/9 -125,24,-66,50","day":"2026-12-25","n":0}
+{"q":"https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/NHD_Springs_in_Oregon/FeatureServer/0 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-29","n":882}
 {"q":"https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/ODF_Fire/FeatureServer/1 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-25","n":7514}
 {"q":"https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/OPRD_Rec_Features_View_Hosted_view/FeatureServer/3 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-25","n":161}
 {"q":"https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/OR_39Irrigation_culverts_WFL1/FeatureServer/1 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-25","n":0}
@@ -6966,6 +7080,34 @@
 {"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/1998_2021_Benthic_Metric_Data2/FeatureServer/0 -125,24,-66,50","day":"2026-12-25","n":670}
 {"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/1998_2021_Benthic_Metric_Data2/FeatureServer/0 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","n":659}
 {"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/1998_2021_Benthic_Metric_Data2/FeatureServer/0 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-25","n":0}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Federal_Fee_Managers_Authoritative_PADUS/FeatureServer/0 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-29","n":28}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Federal_Fee_Managers_Authoritative_PADUS/FeatureServer/0 -119.4952,33.4740,-116.4585,34.9571","day":"2026-12-29","n":55}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Federal_Fee_Managers_Authoritative_PADUS/FeatureServer/0 -119.6936,35.7593,-118.0059,37.7095","day":"2026-12-29","n":47}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Federal_Fee_Managers_Authoritative_PADUS/FeatureServer/0 -121.8964,38.6525,-120.1671,39.9911","day":"2026-12-29","n":34}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Federal_Fee_Managers_Authoritative_PADUS/FeatureServer/0 -122.5650,40.0690,-121.2013,41.5192","day":"2026-12-29","n":27}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Federal_Fee_Managers_Authoritative_PADUS/FeatureServer/0 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-29","n":44}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Federal_Fee_Managers_Authoritative_PADUS/FeatureServer/0 -72.4093,41.5058,-71.6784,42.0973","day":"2026-12-29","n":1}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Federal_Fee_Managers_Authoritative_PADUS/FeatureServer/0 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":10}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Federal_Fee_Managers_Authoritative_PADUS/FeatureServer/0 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-29","n":20}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Federal_Fee_Managers_Authoritative_PADUS/FeatureServer/0 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-29","n":13}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Federal_Fee_Managers_Authoritative_PADUS/FeatureServer/0 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-29","n":33}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Federal_Fee_Managers_Authoritative_PADUS/FeatureServer/0 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-29","n":33}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Federal_Fee_Managers_Authoritative_PADUS/FeatureServer/0 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-29","n":12}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Federal_Fee_Managers_Authoritative_PADUS/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-29","n":31}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Manager_Name_PADUS/FeatureServer/0 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-29","n":572}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Manager_Name_PADUS/FeatureServer/0 -119.4952,33.4740,-116.4585,34.9571","day":"2026-12-29","n":6925}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Manager_Name_PADUS/FeatureServer/0 -119.6936,35.7593,-118.0059,37.7095","day":"2026-12-29","n":793}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Manager_Name_PADUS/FeatureServer/0 -121.8964,38.6525,-120.1671,39.9911","day":"2026-12-29","n":1902}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Manager_Name_PADUS/FeatureServer/0 -122.5650,40.0690,-121.2013,41.5192","day":"2026-12-29","n":491}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Manager_Name_PADUS/FeatureServer/0 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-29","n":3977}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Manager_Name_PADUS/FeatureServer/0 -72.4093,41.5058,-71.6784,42.0973","day":"2026-12-29","n":3746}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Manager_Name_PADUS/FeatureServer/0 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":9055}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Manager_Name_PADUS/FeatureServer/0 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-29","n":22512}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Manager_Name_PADUS/FeatureServer/0 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-29","n":12868}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Manager_Name_PADUS/FeatureServer/0 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-29","n":9446}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Manager_Name_PADUS/FeatureServer/0 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-29","n":3247}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Manager_Name_PADUS/FeatureServer/0 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-29","n":688}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Manager_Name_PADUS/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-29","n":2387}
 {"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Massachusetts_Stream_Crossings_Project_Web_Map_Service/FeatureServer/0 -125,24,-66,50","day":"2026-12-26","n":1428}
 {"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Massachusetts_Stream_Crossings_Project_Web_Map_Service/FeatureServer/0 -72.4093,41.5058,-71.6784,42.0973","day":"2026-12-25","n":0}
 {"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Massachusetts_Stream_Crossings_Project_Web_Map_Service/FeatureServer/1 -125,24,-66,50","day":"2026-12-26","n":1428}
@@ -6983,6 +7125,20 @@
 {"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/National_PreQuaternary_v2/FeatureServer/7 *","day":"2026-12-25","n":1739}
 {"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/National_PreQuaternary_v2/FeatureServer/8 *","day":"2026-12-25","n":110}
 {"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/National_PreQuaternary_v2/FeatureServer/9 *","day":"2026-12-25","n":101}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/PADUS_Public_Access/FeatureServer/0 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-29","n":333}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/PADUS_Public_Access/FeatureServer/0 -119.4952,33.4740,-116.4585,34.9571","day":"2026-12-29","n":5873}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/PADUS_Public_Access/FeatureServer/0 -119.6936,35.7593,-118.0059,37.7095","day":"2026-12-29","n":643}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/PADUS_Public_Access/FeatureServer/0 -121.8964,38.6525,-120.1671,39.9911","day":"2026-12-29","n":1288}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/PADUS_Public_Access/FeatureServer/0 -122.5650,40.0690,-121.2013,41.5192","day":"2026-12-29","n":318}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/PADUS_Public_Access/FeatureServer/0 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-29","n":3133}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/PADUS_Public_Access/FeatureServer/0 -72.4093,41.5058,-71.6784,42.0973","day":"2026-12-29","n":1124}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/PADUS_Public_Access/FeatureServer/0 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":1212}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/PADUS_Public_Access/FeatureServer/0 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-29","n":9175}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/PADUS_Public_Access/FeatureServer/0 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-29","n":5410}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/PADUS_Public_Access/FeatureServer/0 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-29","n":1787}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/PADUS_Public_Access/FeatureServer/0 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-29","n":1573}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/PADUS_Public_Access/FeatureServer/0 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-29","n":363}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/PADUS_Public_Access/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-29","n":1933}
 {"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/SB_57dc3b20e4b090824ffd5673_Baldigo_eDNA_for_ScienceBase10_3_feat/FeatureServer/0 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-25","n":0}
 {"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/SB_57dc3b20e4b090824ffd5673_Baldigo_eDNA_for_ScienceBase10_3_feat/FeatureServer/1 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-25","n":17}
 {"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/SB_57dc3b20e4b090824ffd5673_Baldigo_eDNA_for_ScienceBase10_3_feat/FeatureServer/2 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-25","n":3556}
@@ -7013,6 +7169,20 @@
 {"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Southeastern_Massachusetts_and_Cape_Cod_Low_Flow_Data_Layers/FeatureServer/4 -72.4093,41.5058,-71.6784,42.0973","day":"2026-12-25","n":0}
 {"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Southeastern_Massachusetts_and_Cape_Cod_Low_Flow_Data_Layers/FeatureServer/8 -125,24,-66,50","day":"2026-12-25","n":3908}
 {"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Southeastern_Massachusetts_and_Cape_Cod_Low_Flow_Data_Layers/FeatureServer/8 -72.4093,41.5058,-71.6784,42.0973","day":"2026-12-25","n":0}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/USGS_Post_Fire_Hazard_Assessment_Data/FeatureServer/5 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-29","n":0}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/USGS_Post_Fire_Hazard_Assessment_Data/FeatureServer/5 -119.4952,33.4740,-116.4585,34.9571","day":"2026-12-29","n":20116}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/USGS_Post_Fire_Hazard_Assessment_Data/FeatureServer/5 -119.6936,35.7593,-118.0059,37.7095","day":"2026-12-29","n":9541}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/USGS_Post_Fire_Hazard_Assessment_Data/FeatureServer/5 -121.8964,38.6525,-120.1671,39.9911","day":"2026-12-29","n":6126}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/USGS_Post_Fire_Hazard_Assessment_Data/FeatureServer/5 -122.5650,40.0690,-121.2013,41.5192","day":"2026-12-29","n":18550}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/USGS_Post_Fire_Hazard_Assessment_Data/FeatureServer/5 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-29","n":24410}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/USGS_Post_Fire_Hazard_Assessment_Data/FeatureServer/5 -72.4093,41.5058,-71.6784,42.0973","day":"2026-12-29","n":0}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/USGS_Post_Fire_Hazard_Assessment_Data/FeatureServer/5 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":0}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/USGS_Post_Fire_Hazard_Assessment_Data/FeatureServer/5 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-29","n":0}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/USGS_Post_Fire_Hazard_Assessment_Data/FeatureServer/5 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-29","n":0}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/USGS_Post_Fire_Hazard_Assessment_Data/FeatureServer/5 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-29","n":0}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/USGS_Post_Fire_Hazard_Assessment_Data/FeatureServer/5 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-29","n":0}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/USGS_Post_Fire_Hazard_Assessment_Data/FeatureServer/5 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-29","n":0}
+{"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/USGS_Post_Fire_Hazard_Assessment_Data/FeatureServer/5 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-29","n":0}
 {"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/USGS_RockyMtnRegion_SurveyInvent_2024/FeatureServer/0 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","n":0}
 {"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/USGS_RockyMtnRegion_SurveyInvent_2024/FeatureServer/0 -125,24,-66,50","day":"2026-12-25","n":13}
 {"q":"https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/US_Geological_Survey_Rocky_Mountain_Region_Inland_Bathymetric_Survey_Inventory_v3_Update/FeatureServer/0 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","n":0}
@@ -7079,8 +7249,10 @@
 {"q":"https://services.dwr.virginia.gov/arcgis/rest/services/Elk_Viewer/Elk_POWRR/FeatureServer/3 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-25","n":1}
 {"q":"https://services.dwr.virginia.gov/arcgis/rest/services/Elk_Viewer/Elk_POWRR/FeatureServer/4 -125,24,-66,50","day":"2026-12-25","n":89}
 {"q":"https://services.dwr.virginia.gov/arcgis/rest/services/Elk_Viewer/Elk_POWRR/FeatureServer/4 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-25","n":0}
+{"q":"https://services.dwr.virginia.gov/arcgis/rest/services/HUB_Layers/DWR_Boating_Access_Locations/FeatureServer/0 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-29","n":113}
 {"q":"https://services.dwr.virginia.gov/arcgis/rest/services/HUB_Layers/DWR_Fish_Hatcheries/FeatureServer/0 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-25","error":"ReadTimeout: HTTPSConnectionPool(host='services.dwr.virginia.gov', port=443): Read timed out. (read timeout=40)"}
 {"q":"https://services.dwr.virginia.gov/arcgis/rest/services/HUB_Layers/DWR_Fishing_Piers/FeatureServer/0 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-25","n":24}
+{"q":"https://services.dwr.virginia.gov/arcgis/rest/services/HUB_Layers/DWR_Public_Fishing_Lakes/FeatureServer/0 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-29","n":101}
 {"q":"https://services.dwr.virginia.gov/arcgis/rest/services/HUB_Layers/DWR_Stocked_Trout_Reaches/FeatureServer/0 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-25","error":"ReadTimeout: HTTPSConnectionPool(host='services.dwr.virginia.gov', port=443): Read timed out. (read timeout=40)"}
 {"q":"https://services.dwr.virginia.gov/arcgis/rest/services/HUB_Layers/DWR_WMA_Facilities/FeatureServer/0 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-25","n":657}
 {"q":"https://services.dwr.virginia.gov/arcgis/rest/services/HUB_Layers/DWR_WMA_Road_Features/FeatureServer/0 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-25","error":"ReadTimeout: HTTPSConnectionPool(host='services.dwr.virginia.gov', port=443): Read timed out. (read timeout=40)"}
@@ -7171,6 +7343,9 @@
 {"q":"https://services1.arcgis.com/754BERmVIq3RqSf8/arcgis/rest/services/LNF_Stream_Temperature_Stations_to_2022_with_Monthly_and_Daily_Data/FeatureServer/110 *","day":"2026-12-25","n":20122}
 {"q":"https://services1.arcgis.com/754BERmVIq3RqSf8/arcgis/rest/services/LNF_Stream_Temperature_Stations_to_2022_with_Monthly_and_Daily_Data/FeatureServer/88 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","n":0}
 {"q":"https://services1.arcgis.com/754BERmVIq3RqSf8/arcgis/rest/services/LNF_Stream_Temperature_Stations_to_2022_with_Monthly_and_Daily_Data/FeatureServer/88 -125,24,-66,50","day":"2026-12-26","n":1391}
+{"q":"https://services1.arcgis.com/754BERmVIq3RqSf8/arcgis/rest/services/Most_Recent_Brook_Trout_Portolio_Assessment_Results/FeatureServer/0 -72.4093,41.5058,-71.6784,42.0973","day":"2026-12-29","error":"ReadTimeout: HTTPSConnectionPool(host='services1.arcgis.com', port=443): Read timed out. (read timeout=40)"}
+{"q":"https://services1.arcgis.com/754BERmVIq3RqSf8/arcgis/rest/services/Most_Recent_Brook_Trout_Portolio_Assessment_Results/FeatureServer/0 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-29","error":"ReadTimeout: HTTPSConnectionPool(host='services1.arcgis.com', port=443): Read timed out. (read timeout=40)"}
+{"q":"https://services1.arcgis.com/754BERmVIq3RqSf8/arcgis/rest/services/Most_Recent_Brook_Trout_Portolio_Assessment_Results/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-29","error":"ReadTimeout: HTTPSConnectionPool(host='services1.arcgis.com', port=443): Read timed out. (read timeout=40)"}
 {"q":"https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/DFWWATERACCESS/FeatureServer/0 -72.4093,41.5058,-71.6784,42.0973","day":"2026-12-25","n":18}
 {"q":"https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/DFW_Installations/FeatureServer/0 -72.4093,41.5058,-71.6784,42.0973","day":"2026-12-25","n":0}
 {"q":"https://services1.arcgis.com/7iJyYTjCtKsZS1LR/arcgis/rest/services/DWSP_Fishing_Opportunities_Public_View/FeatureServer/1 -125,24,-66,50","day":"2026-12-25","n":32}
@@ -7616,6 +7791,7 @@
 {"q":"https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/GRSM_THREE_PASS/FeatureServer/0 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-25","n":319}
 {"q":"https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/GRSM_THREE_PASS/FeatureServer/0 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-25","n":586}
 {"q":"https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/GRSM_THREE_PASS/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-25","n":0}
+{"q":"https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/GRTE_MajorRoadStatus_(PublicView)/FeatureServer/0 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-29","error":"HostDown: services1.arcgis.com didn't answer 3 requests in a row; not tried again before 15:53:43"}
 {"q":"https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/GRTE_TRANS_Parking_1/FeatureServer/0 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","n":35}
 {"q":"https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/JOTR_Closures_Public_AGOL_20230819/FeatureServer/4 -119.4952,33.4740,-116.4585,34.9571","day":"2026-12-25","n":1}
 {"q":"https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/JOTR_Closures_Public_AGOL_20230819/FeatureServer/4 -119.6936,35.7593,-118.0059,37.7095","day":"2026-12-25","n":0}
@@ -7871,6 +8047,12 @@
 {"q":"https://services2.arcgis.com/C8EMgrsFcRFL6LrL/arcgis/rest/services/EKA_River_Gauges_and_Dams/FeatureServer/0 -121.8964,38.6525,-120.1671,39.9911","day":"2026-12-25","n":0}
 {"q":"https://services2.arcgis.com/C8EMgrsFcRFL6LrL/arcgis/rest/services/EKA_River_Gauges_and_Dams/FeatureServer/0 -122.5650,40.0690,-121.2013,41.5192","day":"2026-12-25","n":0}
 {"q":"https://services2.arcgis.com/C8EMgrsFcRFL6LrL/arcgis/rest/services/EKA_River_Gauges_and_Dams/FeatureServer/0 -125,24,-66,50","day":"2026-12-25","n":25}
+{"q":"https://services2.arcgis.com/C8EMgrsFcRFL6LrL/arcgis/rest/services/NMFS_ESA_Critical_Habitat_gdb/FeatureServer/0 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-29","n":0}
+{"q":"https://services2.arcgis.com/C8EMgrsFcRFL6LrL/arcgis/rest/services/NMFS_ESA_Critical_Habitat_gdb/FeatureServer/0 -119.4952,33.4740,-116.4585,34.9571","day":"2026-12-29","n":98}
+{"q":"https://services2.arcgis.com/C8EMgrsFcRFL6LrL/arcgis/rest/services/NMFS_ESA_Critical_Habitat_gdb/FeatureServer/0 -119.6936,35.7593,-118.0059,37.7095","day":"2026-12-29","n":0}
+{"q":"https://services2.arcgis.com/C8EMgrsFcRFL6LrL/arcgis/rest/services/NMFS_ESA_Critical_Habitat_gdb/FeatureServer/0 -121.8964,38.6525,-120.1671,39.9911","day":"2026-12-29","n":104}
+{"q":"https://services2.arcgis.com/C8EMgrsFcRFL6LrL/arcgis/rest/services/NMFS_ESA_Critical_Habitat_gdb/FeatureServer/0 -122.5650,40.0690,-121.2013,41.5192","day":"2026-12-29","n":196}
+{"q":"https://services2.arcgis.com/C8EMgrsFcRFL6LrL/arcgis/rest/services/NMFS_ESA_Critical_Habitat_gdb/FeatureServer/0 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-29","n":3793}
 {"q":"https://services2.arcgis.com/C8EMgrsFcRFL6LrL/arcgis/rest/services/NW_CA_Water_Temperatures/FeatureServer/0 -119.4952,33.4740,-116.4585,34.9571","day":"2026-12-25","n":0}
 {"q":"https://services2.arcgis.com/C8EMgrsFcRFL6LrL/arcgis/rest/services/NW_CA_Water_Temperatures/FeatureServer/0 -119.6936,35.7593,-118.0059,37.7095","day":"2026-12-25","n":0}
 {"q":"https://services2.arcgis.com/C8EMgrsFcRFL6LrL/arcgis/rest/services/NW_CA_Water_Temperatures/FeatureServer/0 -121.8964,38.6525,-120.1671,39.9911","day":"2026-12-25","n":0}
@@ -7912,6 +8094,10 @@
 {"q":"https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/CDFW_Hatcheries/FeatureServer/0 -119.6936,35.7593,-118.0059,37.7095","day":"2026-12-25","n":4}
 {"q":"https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/CDFW_Hatcheries/FeatureServer/0 -121.8964,38.6525,-120.1671,39.9911","day":"2026-12-25","n":1}
 {"q":"https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/CDFW_Hatcheries/FeatureServer/0 -122.5650,40.0690,-121.2013,41.5192","day":"2026-12-25","n":3}
+{"q":"https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/FishingGuide/FeatureServer/0 -119.4952,33.4740,-116.4585,34.9571","day":"2026-12-29","n":56}
+{"q":"https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/FishingGuide/FeatureServer/0 -119.6936,35.7593,-118.0059,37.7095","day":"2026-12-29","n":38}
+{"q":"https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/FishingGuide/FeatureServer/0 -121.8964,38.6525,-120.1671,39.9911","day":"2026-12-29","n":88}
+{"q":"https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/FishingGuide/FeatureServer/0 -122.5650,40.0690,-121.2013,41.5192","day":"2026-12-29","n":30}
 {"q":"https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/NorWeST_predicted_stream_temp_MendoSHaRP/FeatureServer/0 -119.4952,33.4740,-116.4585,34.9571","day":"2026-12-25","n":0}
 {"q":"https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/NorWeST_predicted_stream_temp_MendoSHaRP/FeatureServer/0 -119.6936,35.7593,-118.0059,37.7095","day":"2026-12-25","n":0}
 {"q":"https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/NorWeST_predicted_stream_temp_MendoSHaRP/FeatureServer/0 -121.8964,38.6525,-120.1671,39.9911","day":"2026-12-25","n":0}
@@ -8167,6 +8353,7 @@
 {"q":"https://services2.arcgis.com/VmLllxPKgIzlr2id/arcgis/rest/services/Stations_with_Basins_New/FeatureServer/0 -125,24,-66,50","day":"2026-12-25","n":1054}
 {"q":"https://services2.arcgis.com/XM2fovFQqAVipH6f/arcgis/rest/services/ProtectedLands/FeatureServer/6 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","n":0}
 {"q":"https://services2.arcgis.com/XM2fovFQqAVipH6f/arcgis/rest/services/ProtectedLands/FeatureServer/6 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-25","n":0}
+{"q":"https://services2.arcgis.com/XVOqAjTOJ5P6ngMu/arcgis/rest/services/Tran_road/FeatureServer/0 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-29","n":89659}
 {"q":"https://services2.arcgis.com/iXA1dC6ldRMKRwra/arcgis/rest/services/WQ_TMDL_Trout/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-25","n":62}
 {"q":"https://services2.arcgis.com/iXA1dC6ldRMKRwra/arcgis/rest/services/WQ_TMDL_Trout/FeatureServer/1 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-25","n":67}
 {"q":"https://services2.arcgis.com/iXA1dC6ldRMKRwra/arcgis/rest/services/Wetland/FeatureServer/0 -125,24,-66,50","day":"2026-12-25","n":19}
@@ -8175,6 +8362,9 @@
 {"q":"https://services2.arcgis.com/kCu40SDxsCGcuUWO/ArcGIS/rest/services/North_Carolina_Fish_Kills_and_Algal_Blooms_Public_Reports/FeatureServer/0 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-25","n":1}
 {"q":"https://services2.arcgis.com/kCu40SDxsCGcuUWO/ArcGIS/rest/services/North_Carolina_Fish_Kills_and_Algal_Blooms_Public_Reports/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-25","n":1}
 {"q":"https://services2.arcgis.com/kCu40SDxsCGcuUWO/ArcGIS/rest/services/Post_Helene_AMS_Sampling_Results_WFL1/FeatureServer/3 *","day":"2026-12-25","n":191}
+{"q":"https://services2.arcgis.com/kCu40SDxsCGcuUWO/ArcGIS/rest/services/Surface_Water_Ambient_Monitoring_Stations_(Public)/FeatureServer/2 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-29","n":48}
+{"q":"https://services2.arcgis.com/kCu40SDxsCGcuUWO/ArcGIS/rest/services/Surface_Water_Ambient_Monitoring_Stations_(Public)/FeatureServer/2 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-29","n":14}
+{"q":"https://services2.arcgis.com/kCu40SDxsCGcuUWO/ArcGIS/rest/services/Surface_Water_Ambient_Monitoring_Stations_(Public)/FeatureServer/2 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-29","n":3}
 {"q":"https://services2.arcgis.com/kCu40SDxsCGcuUWO/arcgis/rest/services/FishCommunityRatings/FeatureServer/0 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-25","n":622}
 {"q":"https://services2.arcgis.com/kCu40SDxsCGcuUWO/arcgis/rest/services/FishCommunityRatings/FeatureServer/0 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-25","n":174}
 {"q":"https://services2.arcgis.com/kCu40SDxsCGcuUWO/arcgis/rest/services/FishCommunityRatings/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-25","n":48}
@@ -8202,6 +8392,7 @@
 {"q":"https://services2.arcgis.com/sdTb0lsRURdKFejG/arcgis/rest/services/Land_Acqusition/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-25","n":0}
 {"q":"https://services2.arcgis.com/sdTb0lsRURdKFejG/arcgis/rest/services/SAD_Shoreline_Management_Web_Viewer/FeatureServer/4 -125,24,-66,50","day":"2026-12-25","n":5203}
 {"q":"https://services2.arcgis.com/sdTb0lsRURdKFejG/arcgis/rest/services/SAD_Shoreline_Management_Web_Viewer/FeatureServer/4 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-25","n":0}
+{"q":"https://services2.arcgis.com/sdTb0lsRURdKFejG/arcgis/rest/services/Zebra_Mussels_view/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-29","n":0}
 {"q":"https://services2.arcgis.com/zr3KAIbsRSUyARHG/arcgis/rest/services/California_Lidar_Status/FeatureServer/0 -119.4952,33.4740,-116.4585,34.9571","day":"2026-12-25","n":75}
 {"q":"https://services2.arcgis.com/zr3KAIbsRSUyARHG/arcgis/rest/services/California_Lidar_Status/FeatureServer/0 -119.6936,35.7593,-118.0059,37.7095","day":"2026-12-25","n":40}
 {"q":"https://services2.arcgis.com/zr3KAIbsRSUyARHG/arcgis/rest/services/California_Lidar_Status/FeatureServer/0 -121.8964,38.6525,-120.1671,39.9911","day":"2026-12-25","n":42}
@@ -8310,12 +8501,32 @@
 {"q":"https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services/TWRA_Fish_Hatcheries/FeatureServer/0 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-25","n":2}
 {"q":"https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services/TWRA_Fish_Hatcheries/FeatureServer/0 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-25","n":1}
 {"q":"https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services/TWRA_Fish_Hatcheries/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-25","n":0}
+{"q":"https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services/TWRA_Reciprocal_Fishing_Agreement_Areas/FeatureServer/0 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-29","n":1}
+{"q":"https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services/TWRA_Reciprocal_Fishing_Agreement_Areas/FeatureServer/0 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-29","n":1}
+{"q":"https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services/TWRA_Reciprocal_Fishing_Agreement_Areas/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-29","n":0}
 {"q":"https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services/TWRA_Trout_Stocking_Locations/FeatureServer/0 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-25","n":353}
 {"q":"https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services/TWRA_Trout_Stocking_Locations/FeatureServer/0 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-25","n":189}
 {"q":"https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services/TWRA_Trout_Stocking_Locations/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-25","n":3}
+{"q":"https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services/Tailwater_Trout/FeatureServer/0 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-29","n":5}
+{"q":"https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services/Tailwater_Trout/FeatureServer/0 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-29","n":1}
+{"q":"https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services/Tailwater_Trout/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-29","n":1}
 {"q":"https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services/WMA_Entrances/FeatureServer/0 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-25","n":30}
 {"q":"https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services/WMA_Entrances/FeatureServer/0 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-25","n":15}
 {"q":"https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services/WMA_Entrances/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-25","n":1}
+{"q":"https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_YearToDate/FeatureServer/0 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-29","n":3}
+{"q":"https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_YearToDate/FeatureServer/0 -119.4952,33.4740,-116.4585,34.9571","day":"2026-12-29","n":75}
+{"q":"https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_YearToDate/FeatureServer/0 -119.6936,35.7593,-118.0059,37.7095","day":"2026-12-29","n":21}
+{"q":"https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_YearToDate/FeatureServer/0 -121.8964,38.6525,-120.1671,39.9911","day":"2026-12-29","n":33}
+{"q":"https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_YearToDate/FeatureServer/0 -122.5650,40.0690,-121.2013,41.5192","day":"2026-12-29","n":5}
+{"q":"https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_YearToDate/FeatureServer/0 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-29","n":41}
+{"q":"https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_YearToDate/FeatureServer/0 -72.4093,41.5058,-71.6784,42.0973","day":"2026-12-29","n":1}
+{"q":"https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_YearToDate/FeatureServer/0 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":2}
+{"q":"https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_YearToDate/FeatureServer/0 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-29","n":1}
+{"q":"https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_YearToDate/FeatureServer/0 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-29","n":38}
+{"q":"https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_YearToDate/FeatureServer/0 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-29","n":15}
+{"q":"https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_YearToDate/FeatureServer/0 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-29","n":20}
+{"q":"https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_YearToDate/FeatureServer/0 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-29","n":24}
+{"q":"https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_YearToDate/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-29","n":11}
 {"q":"https://services3.arcgis.com/VL3y0UFwNNVn5BNL/arcgis/rest/services/LATTC_C08_Final_2024_Integrated_Re/FeatureServer/1 -119.4952,33.4740,-116.4585,34.9571","day":"2026-12-25","n":81}
 {"q":"https://services3.arcgis.com/VL3y0UFwNNVn5BNL/arcgis/rest/services/LATTC_C08_Final_2024_Integrated_Re/FeatureServer/1 -119.6936,35.7593,-118.0059,37.7095","day":"2026-12-25","n":0}
 {"q":"https://services3.arcgis.com/VL3y0UFwNNVn5BNL/arcgis/rest/services/LATTC_C08_Final_2024_Integrated_Re/FeatureServer/1 -121.8964,38.6525,-120.1671,39.9911","day":"2026-12-25","n":0}
@@ -8329,6 +8540,7 @@
 {"q":"https://services3.arcgis.com/bWPjFyq029ChCGur/arcgis/rest/services/Power_Plant/FeatureServer/0 -122.5650,40.0690,-121.2013,41.5192","day":"2026-12-25","n":62}
 {"q":"https://services3.arcgis.com/dGYe1jDYrTw1wwpc/arcgis/rest/services/ExistingTrails_view/FeatureServer/6 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","error":"ValueError: the server's error {\"code\": 400, \"message\": \"\", \"details\": [\"Unable to perform query. Please check your parameters.\"]}"}
 {"q":"https://services3.arcgis.com/dGYe1jDYrTw1wwpc/arcgis/rest/services/ExistingTrails_view/FeatureServer/6 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-25","error":"ValueError: the server's error {\"code\": 400, \"message\": \"\", \"details\": [\"Unable to perform query. Please check your parameters.\"]}"}
+{"q":"https://services3.arcgis.com/r9yUQy2Mlp8XERvO/arcgis/rest/services/Anadromous_Fish_Habitat/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-29","n":0}
 {"q":"https://services5.arcgis.com/58qCc1fmGmckNO5d/arcgis/rest/services/WRA_Regions_HUC8_Polygons/FeatureServer/0 -125,24,-66,50","day":"2026-12-25","n":7}
 {"q":"https://services5.arcgis.com/58qCc1fmGmckNO5d/arcgis/rest/services/WRA_Regions_HUC8_Polygons/FeatureServer/0 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-25","n":0}
 {"q":"https://services5.arcgis.com/58qCc1fmGmckNO5d/arcgis/rest/services/WRA_Regions_HUC8_Polygons/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-25","n":0}
@@ -8404,11 +8616,13 @@
 {"q":"https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/PFA_Bathymetry/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-25","n":0}
 {"q":"https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/PFA_Ponds/FeatureServer/0 -125,24,-66,50","day":"2026-12-25","n":116}
 {"q":"https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/PFA_Ponds/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-25","n":0}
+{"q":"https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/Recently_Stocked_Streams/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-29","n":46}
 {"q":"https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/Undeveloped_Tracts/FeatureServer/0 -125,24,-66,50","day":"2026-12-25","n":43}
 {"q":"https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/Undeveloped_Tracts/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-25","n":0}
 {"q":"https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/Upper_Limits_of_Navigability/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-25","n":4}
 {"q":"https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/WRD_WMA_Public/FeatureServer/12 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-25","n":1015}
 {"q":"https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/service_71e95772f88048c9bfa10ee3e95b5fb1/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-25","error":"ValueError: the server's error {\"code\": 400, \"message\": \"\", \"details\": [\"This operation is not supported.\"]}"}
+{"q":"https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/service_7a3a107834004eab977c4e49de889dfa/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-29","n":0}
 {"q":"https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/service_a60453d97c9e4143ab28fbeae7ae658a/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-25","error":"ValueError: the server's error {\"code\": 400, \"message\": \"\", \"details\": [\"This operation is not supported.\"]}"}
 {"q":"https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/service_d9f6598f811d47b194b5a4be547f0ff4_form/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-25","error":"ValueError: the server's error {\"code\": 400, \"message\": \"\", \"details\": [\"This operation is not supported.\"]}"}
 {"q":"https://services6.arcgis.com/9QlSLDqa0P1cHLhu/arcgis/rest/services/service_d9f6598f811d47b194b5a4be547f0ff4_form/FeatureServer/1 *","day":"2026-12-25","error":"ValueError: the server's error {\"code\": 400, \"message\": \"\", \"details\": [\"This operation is not supported.\"]}"}
@@ -8427,16 +8641,32 @@
 {"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/ArcGIS/rest/services/SMAS_portal_data_VIEW_2/FeatureServer/7 *","day":"2026-12-25","n":4512}
 {"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/ArcGIS/rest/services/ST_POND_Claimed/FeatureServer/26 -125,24,-66,50","day":"2026-12-25","n":408}
 {"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/ArcGIS/rest/services/ST_POND_Claimed/FeatureServer/26 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-25","n":0}
+{"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/ArcGIS/rest/services/Water_Quality_Classifications/FeatureServer/1 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":96}
 {"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/ArcGIS/rest/services/Water_Withdrawal_Annual_Reports/FeatureServer/27 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-25","n":15}
+{"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/2025_Final_Full_Public_Access_Site_List(Map_Info)_(1)/FeatureServer/0 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":0}
 {"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Aquatic_Biological_Monitoring/FeatureServer/8 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-25","n":20}
 {"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Aquatic_Toxicity_Monitoring/FeatureServer/9 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-25","n":8}
+{"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/CNY_FishingStream_ParkingOnly/FeatureServer/0 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":0}
 {"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/CREEQ_Stream_Survey_Public/FeatureServer/0 -125,24,-66,50","day":"2026-12-25","n":110}
 {"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/CREEQ_Stream_Survey_Public/FeatureServer/0 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-25","n":0}
+{"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Campgrounds/FeatureServer/0 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":4}
+{"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Fishing_Pier_or_Platform/FeatureServer/7 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":0}
+{"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Hudson_Valley_Significant_Biodiversity_Areas_/FeatureServer/0 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":0}
 {"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/LakeChamplain_StreamModels/FeatureServer/0 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-25","n":1022}
 {"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/LakeChamplain_wetlandcomplexes/FeatureServer/0 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-25","n":1072}
 {"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Lake_Monitoring_Reports/FeatureServer/0 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-25","n":5}
 {"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/NR_SAV_Individual_Species_Density/FeatureServer/0 -125,24,-66,50","day":"2026-12-25","n":8698}
 {"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/NR_SAV_Individual_Species_Density/FeatureServer/0 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-25","n":0}
+{"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/NYPAD_Proclamation_view/FeatureServer/0 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":0}
+{"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/NYS_State_Land_Assets/FeatureServer/27 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":5}
+{"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/NYS_State_Land_Assets/FeatureServer/28 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":0}
+{"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/NYS_State_Land_Assets/FeatureServer/30 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":1}
+{"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/NYS_State_Land_Assets/FeatureServer/31 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":0}
+{"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/NYS_State_Land_Assets/FeatureServer/32 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":0}
+{"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/NYS_State_Land_Assets/FeatureServer/34 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":0}
+{"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/NYS_State_Land_Assets/FeatureServer/35 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":1}
+{"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/NYS_State_Land_Assets/FeatureServer/37 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":32}
+{"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/NYS_State_Land_Assets/FeatureServer/38 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":7}
 {"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Overall_Sampling_Data/FeatureServer/0 -125,24,-66,50","day":"2026-12-25","n":3554}
 {"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Overall_Sampling_Data/FeatureServer/0 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-25","n":0}
 {"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Potential_Priority_SPDES_Facility_Discharges_v25_12_view/FeatureServer/34 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-25","n":12}
@@ -8445,7 +8675,9 @@
 {"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Stocking_General_Points_2024/FeatureServer/0 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-25","n":1}
 {"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/service_88bccdea2ef34fc98861e0256c63e28a/FeatureServer/0 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-25","n":7}
 {"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/service_96b9c2e8ff6e4d128e550499dfae3093/FeatureServer/0 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-25","error":"ValueError: the server's error {\"code\": 400, \"message\": \"\", \"details\": [\"This operation is not supported.\"]}"}
+{"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/service_b9ee6fbb6431423db9755afae18e425c/FeatureServer/0 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","error":"ValueError: the server's error {\"code\": 400, \"message\": \"\", \"details\": [\"This operation is not supported.\"]}"}
 {"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/sites_portal_data_view/FeatureServer/2 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-25","n":27}
+{"q":"https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/survey123_f169c86611054dd28c62b0f4858a592f_results/FeatureServer/0 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-29","n":0}
 {"q":"https://services6.arcgis.com/JLx7xRj2YfaSvieL/arcgis/rest/services/Waterbodies/FeatureServer/0 -119.4952,33.4740,-116.4585,34.9571","day":"2026-12-25","n":0}
 {"q":"https://services6.arcgis.com/JLx7xRj2YfaSvieL/arcgis/rest/services/Waterbodies/FeatureServer/0 -119.6936,35.7593,-118.0059,37.7095","day":"2026-12-25","n":0}
 {"q":"https://services6.arcgis.com/JLx7xRj2YfaSvieL/arcgis/rest/services/Waterbodies/FeatureServer/0 -121.8964,38.6525,-120.1671,39.9911","day":"2026-12-25","n":0}
@@ -8497,9 +8729,11 @@
 {"q":"https://services6.arcgis.com/cGI8zn9Oo7U9dF6z/arcgis/rest/services/WVDEP_ESA_Data_Guyandotte_and_BigSandy_Crayfish/FeatureServer/0 -125,24,-66,50","day":"2026-12-26","n":14}
 {"q":"https://services6.arcgis.com/cGI8zn9Oo7U9dF6z/arcgis/rest/services/WVDEP_ESA_Data_Guyandotte_and_BigSandy_Crayfish/FeatureServer/0 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-25","n":0}
 {"q":"https://services6.arcgis.com/cGI8zn9Oo7U9dF6z/arcgis/rest/services/WVDEP_ESA_Data_Guyandotte_and_BigSandy_Crayfish/FeatureServer/1 *","day":"2026-12-25","n":95}
+{"q":"https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/All_River_Access_Points/FeatureServer/0 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-29","n":26}
 {"q":"https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/HMAOwnership_PublicView/FeatureServer/0 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","n":0}
 {"q":"https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/HMAOwnership_PublicView/FeatureServer/0 -125,24,-66,50","day":"2026-12-25","n":758}
 {"q":"https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/Hatchery_Locations/FeatureServer/0 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","n":0}
+{"q":"https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/Lakes_FishingGuide_PublicView/FeatureServer/0 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-29","n":174}
 {"q":"https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/PAA_Boundaries/FeatureServer/1 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","n":8}
 {"q":"https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/PAA_Easements/FeatureServer/0 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","n":2}
 {"q":"https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/RHA_2019_Field_Survey_Riparian_PublicView/FeatureServer/0 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","n":0}
@@ -8520,6 +8754,7 @@
 {"q":"https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/WetlandComplexes/FeatureServer/8 -125,24,-66,50","day":"2026-12-25","n":3}
 {"q":"https://services6.arcgis.com/euMyfvImpzojNGVz/arcgis/rest/services/VRC_Webmap_Data/FeatureServer/0 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-25","n":49}
 {"q":"https://services6.arcgis.com/euMyfvImpzojNGVz/arcgis/rest/services/VRC_Webmap_Data/FeatureServer/1 -73.4566,43.7030,-72.3795,44.7178","day":"2026-12-25","n":49}
+{"q":"https://services6.arcgis.com/hvDKfZPbo9U6dyyo/arcgis/rest/services/Atlantic_salmon/FeatureServer/0 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-29","n":0}
 {"q":"https://services6.arcgis.com/ikurHvtarxfN6u3u/arcgis/rest/services/GroomedSnomowbile_MapServic/FeatureServer/1 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","n":0}
 {"q":"https://services6.arcgis.com/ikurHvtarxfN6u3u/arcgis/rest/services/GroomedSnomowbile_MapServic/FeatureServer/1 -125,24,-66,50","day":"2026-12-25","n":62}
 {"q":"https://services6.arcgis.com/ikurHvtarxfN6u3u/arcgis/rest/services/GroomedSnomowbile_MapServic/FeatureServer/2 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-25","n":0}
@@ -8632,6 +8867,7 @@
 {"q":"https://services9.arcgis.com/6EuFgO4fLTqfNOhu/arcgis/rest/services/Stocked_Trout_Waters_(Flowing_Waters)/FeatureServer/0 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-25","n":403}
 {"q":"https://services9.arcgis.com/6EuFgO4fLTqfNOhu/arcgis/rest/services/Stream_Sections_that_Support_Wild_Trout_Production_With_Tributaries/FeatureServer/0 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","n":505}
 {"q":"https://services9.arcgis.com/6EuFgO4fLTqfNOhu/arcgis/rest/services/Stream_Sections_that_Support_Wild_Trout_Production_With_Tributaries/FeatureServer/0 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-25","n":16416}
+{"q":"https://services9.arcgis.com/6ukHJ1QHS9lvQoRO/arcgis/rest/services/RoadClosures_public_e8ea8c3a825645f3b74f657c09433efd/FeatureServer/1 -111.3370,43.0178,-110.2411,44.1450","day":"2026-12-29","n":8}
 {"q":"https://services9.arcgis.com/88Th5a5pUsaTdH5X/arcgis/rest/services/LFTemp/FeatureServer/0 -122.8230,43.9658,-121.3108,45.9198","day":"2026-12-25","n":371}
 {"q":"https://services9.arcgis.com/SQbkdxLkuQJuLGtx/arcgis/rest/services/Fish_Hatcheries_view/FeatureServer/25 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-25","n":20}
 {"q":"https://services9.arcgis.com/SQbkdxLkuQJuLGtx/arcgis/rest/services/PASPropertyBoundaries/FeatureServer/0 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-25","n":119}
@@ -8650,6 +8886,9 @@
 {"q":"https://servicesdev.dwr.virginia.gov/arcgis/rest/services/Public/DGIF_WMA_Features/FeatureServer/6 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-25","n":20}
 {"q":"https://servicesdev.dwr.virginia.gov/arcgis/rest/services/VAFWIS_2025/Managed_Trout_Streams/FeatureServer/0 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-25","n":217}
 {"q":"https://spartagis.ncem.org/arcgis/rest/services/FIMAN/GAGES_ALL/MapServer/0 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-25","n":185}
+{"q":"https://spatial.tdot.tn.gov/ArcGIS/rest/services/Smartway/Smartway_Events/FeatureServer/0 -83.5401,34.9097,-81.3868,36.6159","day":"2026-12-29","n":13}
+{"q":"https://spatial.tdot.tn.gov/ArcGIS/rest/services/Smartway/Smartway_Events/FeatureServer/0 -84.3644,35.0591,-82.9055,35.8977","day":"2026-12-29","n":5}
+{"q":"https://spatial.tdot.tn.gov/ArcGIS/rest/services/Smartway/Smartway_Events/FeatureServer/0 -85.0082,33.7612,-83.0467,35.0710","day":"2026-12-29","n":0}
 {"q":"https://tagis.dep.wv.gov/arcgis/rest/services/WRPA_Web_GIS/LQU_Intakes/MapServer/0 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-25","error":"ValueError: the server's error {\"code\": 400, \"extendedCode\": -2147467261, \"message\": \"Unable to complete operation.\", \"details\": []}"}
 {"q":"https://tagis.dep.wv.gov/arcgis/rest/services/WRPA_Web_GIS/LQU_Intakes/MapServer/1 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-25","error":"ValueError: the server's error {\"code\": 400, \"extendedCode\": -2147467261, \"message\": \"Unable to complete operation.\", \"details\": []}"}
 {"q":"https://tagis.dep.wv.gov/arcgis/rest/services/WRPA_Web_GIS/LQU_Intakes/MapServer/2 -81.0078,36.7353,-77.8031,38.9840","day":"2026-12-25","error":"ValueError: the server's error {\"code\": 400, \"extendedCode\": -2147467261, \"message\": \"Unable to complete operation.\", \"details\": []}"}
@@ -9046,3 +9285,5 @@
 {"q":"https://www.gis.dcnr.pa.gov/agsprod/rest/services/BOF/Nav_waters/MapServer/1 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-25","n":203}
 {"q":"https://www.gis.dcnr.pa.gov/agsprod/rest/services/BRC/EPAT_NEW/MapServer/0 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-25","n":239}
 {"q":"https://www.gis.dcnr.pa.gov/agsprod/rest/services/BRC/EPAT_NEW/MapServer/0 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-25","n":591}
+{"q":"https://www.gis.dcnr.pa.gov/agsprod/rest/services/Parks/StateParkLakesBathymetryPolygons/MapServer/0 -76.0000,39.6339,-74.6921,40.3263","day":"2026-12-29","n":58}
+{"q":"https://www.gis.dcnr.pa.gov/agsprod/rest/services/Parks/StateParkLakesBathymetryPolygons/MapServer/0 -78.7218,40.1037,-76.0866,42.0246","day":"2026-12-29","n":393}

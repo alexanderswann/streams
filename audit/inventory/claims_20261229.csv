@@ -1,0 +1,231 @@
+n,type,rows,verdict,what
+1,01,GA-b66fcc65,right,its maps are named now (kind maps)
+2,01,MD-98d656ca,right,its maps are named now (kind maps)
+3,01,PA-5503c356,right,"a false 0: 72 lakes in one box by the live service; the number and the maps are put right (kind zero, 81 rows)"
+4,01,CA-325b3dde,right,"outside every map: catalogued, with the box its service gives"
+5,01,CA-8d0b7b2a,right,its maps are named now (kind maps)
+6,01,GA-4a7f36bf,right,its maps are named now (kind maps)
+7,01,WY-ba6e67c4 WY-43781cd2,right,"one copy, needs_user, jackson"
+8,01,WY-43781cd2 WY-ba6e67c4,right,"one copy, needs_user, jackson"
+9,01,MA-81994261,wrong,mass.gov answered our own program 403 'Not allowed' on 2026-12-29: for us a person has to fetch it
+10,01,US-acba6ed6,right,its maps are named now (kind maps)
+11,01,CA-58375270,right,open at data.cnra.ca.gov and EDI: from needs_user to open
+12,01,NY-58ef64e8,right,"the records are in MARIS, which gbiffish.py reads from GBIF; noted, 'none found'"
+13,01,WY-96d2f682,right,"the records are in MARIS, which gbiffish.py reads from GBIF; noted, 'none found'"
+14,01,CA-8d84059e,right,the licence studies of the Middle Fork American are public; noted
+15,01,SC-7842efa1,right,"the records are in MARIS, which gbiffish.py reads from GBIF; noted, 'none found'"
+16,01,MA-d2fcd64e,wrong,the same: 403 for our program on 2026-12-29; noted on the row
+17,01,NY-d9c32803,right,"another year, not an older edition; outside every map: catalogued"
+18,01,VT-e964ed7d,right,needs_user: 43 of its 431 sites stand in the PDF only
+19,01,VI-436880a1,right,"21 rows of Virginia stood under VI: state corrected, 7 of them now open, the others copies or searches"
+20,01,VI-dd50f1ef,right,"21 rows of Virginia stood under VI: state corrected, 7 of them now open, the others copies or searches"
+21,01,WV-618acdea,right,its maps are named now (kind maps)
+22,01,CA-782cd0f3,right,its maps are named now (kind maps)
+23,01,NJ-e3e1fba0,right,the cell was empty; it says now that nobody has counted it (a survey of water plants)
+24,01,WV-b0bc6af4,right,its maps are named now (kind maps)
+25,01,WV-046d91cf,right,its maps are named now (kind maps)
+26,01,NC-41c8dbea,right,its maps are named now (kind maps)
+27,01,NC-a4365796,right,its maps are named now (kind maps)
+28,01,NC-9e9016f9,right,its maps are named now (kind maps)
+29,01,PA-2fb4b2b9,right,its maps are named now (kind maps)
+30,01,PA-50835521,right,its maps are named now (kind maps)
+31,01,PA-2635ea49,right,its maps are named now (kind maps)
+32,01,DE-bf697604,right,its maps are named now (kind maps)
+33,01,CA-4f13ddb2,right,its maps are named now (kind maps)
+34,01,CA-87f3f8a9,right,its maps are named now (kind maps)
+35,01,NC-bf9817fe NC-df13e965,right,its maps are named now (kind maps)
+36,01,PA-ed0f1aec,right,"address noted as dead, with the live one"
+37,01,US-3fa436f5,right,noted on the row
+38,01,WY-00b74d29,partly right,the row says itself that the next build reads it; nothing to correct
+39,01,NC-25c70b40,right,13 rows: used through api.gbif.org (gbiffish.py)
+40,02,US-cead2ade,right,its maps are named now (kind maps)
+41,02,VT-a86af8f3,right,its maps are named now (kind maps)
+42,02,PA-4c7e7d25,right,"read and kept, used by nothing: in-progress (kind stored)"
+43,02,,right,"read and kept, used by nothing: in-progress (kind stored)"
+44,02,,right,13 rows: used through api.gbif.org (gbiffish.py)
+45,02,US-bb6c56e1,right,"used: gbiffish.py reads every fish record of GBIF, not that one page"
+46,02,CA-e2601103,right,the only answer that small; now a copy of the GBIF row
+47,02,ID-3f8e03c6 ID-f28d9101 NC-4536b082 NJ-abfa87c1 WA-353d255b,right,"duplicates (kind superseded, 26 rows)"
+48,02,WA-a6d7904c,partly right,the row it points to is on the list; the note that nobody keeps it was out of date and is off
+49,02,CA-387f5ad1 CA-fc72f98d CA-98b9cae0,right,"one is kept (kind twins, 144 rows)"
+50,02,NJ-6781c80e OR-58b497a5 OR-ce90f8b0 WV-4b7341e3,right,its maps are named now (kind maps)
+51,03,MA-108dc672,wrong,mass.gov answered our own program 403 'Not allowed' on 2026-12-29: for us a person has to fetch it
+52,03,MA-43f362c2,wrong,mass.gov answered our own program 403 'Not allowed' on 2026-12-29: for us a person has to fetch it
+53,03,MA-45956aee,wrong,mass.gov answered our own program 403 'Not allowed' on 2026-12-29: for us a person has to fetch it
+54,03,MA-68ffdd50,wrong,mass.gov answered our own program 403 'Not allowed' on 2026-12-29: for us a person has to fetch it
+55,03,MA-7607d0a0,wrong,mass.gov answered our own program 403 'Not allowed' on 2026-12-29: for us a person has to fetch it
+56,03,MA-bafa42d7,wrong,mass.gov answered our own program 403 'Not allowed' on 2026-12-29: for us a person has to fetch it
+57,03,CT-2633ce7a,right,its maps are named now (kind maps)
+58,03,CT-bd3e5ad3,right,its maps are named now (kind maps)
+59,03,CT-c88fa45c,right,its maps are named now (kind maps)
+60,03,MA-3da846ad,right,its maps are named now (kind maps)
+61,03,MD-f09b25a5,right,its maps are named now (kind maps)
+62,03,OR-c90e7010,right,its maps are named now (kind maps)
+63,03,PA-0515bfb8,right,its maps are named now (kind maps)
+64,03,PA-06397520,right,its maps are named now (kind maps)
+65,03,PA-39d5734f,right,its maps are named now (kind maps)
+66,03,PA-662a84f3,right,its maps are named now (kind maps)
+67,03,PA-ae0e844d,right,its maps are named now (kind maps)
+68,03,PA-cb31dae2,right,its maps are named now (kind maps)
+69,03,TN-0cfa317e,right,its maps are named now (kind maps)
+70,03,VA-5d536c07,right,its maps are named now (kind maps)
+71,03,VA-665a4ce4,right,its maps are named now (kind maps)
+72,03,VA-8445c2ab,right,its maps are named now (kind maps)
+73,03,VA-cafea2cf,right,its maps are named now (kind maps)
+74,03,VA-f2a1a575,right,its maps are named now (kind maps)
+75,03,WY-c7cb8aba,wrong,the 10 rows are the state's hatcheries; the server counts none in the box of jackson
+76,03,CA-99425928,right,the number was the row's place in the list: named by its id now (kind pointer)
+77,03,CA-9dd8b8e7,right,the number was the row's place in the list: named by its id now (kind pointer)
+78,03,CT-38c847c5,right,the number was the row's place in the list: named by its id now (kind pointer)
+79,03,CT-5c0e04a9,right,the number was the row's place in the list: named by its id now (kind pointer)
+80,03,MA-4c0acac0 MA-df652269,wrong,the row it points to is on the list; the auditor had a part of it
+81,03,MA-b993393e MA-43aaefaf,wrong,the row it points to is on the list; the auditor had a part of it
+82,03,NY-85f69d6e NY-d9908bd7,wrong,the row it points to is on the list; the auditor had a part of it
+83,03,OR-3dcf1523 OR-7e434ff5,wrong,the row it points to is on the list; the auditor had a part of it
+84,03,VA-eb68385f,right,the number was the row's place in the list: named by its id now (kind pointer)
+85,03,VT-9efcc4e2,right,the number was the row's place in the list: named by its id now (kind pointer)
+86,03,VT-d86099e4,right,the number was the row's place in the list: named by its id now (kind pointer)
+87,03,WA-304a67c0,right,the number was the row's place in the list: named by its id now (kind pointer)
+88,03,WA-767414ca,right,the number was the row's place in the list: named by its id now (kind pointer)
+89,03,WY-260334e5,right,the number was the row's place in the list: named by its id now (kind pointer)
+90,03,WY-7a2bf565,right,the number was the row's place in the list: named by its id now (kind pointer)
+91,03,CT-2633ce7a CT-be80c4a2,right,"one is kept (kind twins, 144 rows)"
+92,03,CT-b2f796b2 CT-bd3e5ad3,right,"one is kept (kind twins, 144 rows)"
+93,04,CA-460cc5e6,settled before,1af55a5: the words of every rule are read into the kept table (parked)
+94,04,TN-b4c40705,right,open copy at law.cornell.edu: from needs_user to open
+95,04,VI-1f6d103f,right,"21 rows of Virginia stood under VI: state corrected, 7 of them now open, the others copies or searches"
+96,04,VA-7a462aaf VI-1f6d103f,right,"a copy of VI-1f6d103f, which troutdata.py uses"
+97,04,MA-e62bcc2e,right,our network was down that day; the item opens: open (14 rows of this kind)
+98,04,CA-ec6acf81,partly right,COLD has its row (CA-c4455631); SPWN's now says that troutdata.py uses it
+99,04,VA-e780c551 WV-aa5467cf VT-a7a21b7a,right,its maps are named now (kind maps)
+100,04,WY-3681d0cf NC-df86027d,right,one of the two was out of date; which one is looked up in the code (kinds used and stored)
+101,05,CA-44453705,right,the licence studies of the Middle Fork American are public; noted
+102,05,PA-84da56a8,right,"counted: 1,615 such sites on the maps; the source has its own row now (US-585ce187), open"
+103,05,NC-00422101,right,"counted: 1,615 such sites on the maps; the source has its own row now (US-585ce187), open"
+104,05,VA-9f82c06e,right,"counted: 1,615 such sites on the maps; the source has its own row now (US-585ce187), open"
+105,05,WV-2bbd1c5c,right,"counted: 1,615 such sites on the maps; the source has its own row now (US-585ce187), open"
+106,05,GA-abc51a62,right,"two USGS gauges below the dams, both read; noted"
+107,05,DE-7af8288e,right,"counted: 1,615 such sites on the maps; the source has its own row now (US-585ce187), open"
+108,05,TN-6bc2ada4,right,"counted: 1,615 such sites on the maps; the source has its own row now (US-585ce187), open"
+109,05,ID-7357acbe,right,"counted: 1,615 such sites on the maps; the source has its own row now (US-585ce187), open"
+110,05,WY-a0076549,right,"counted: 1,615 such sites on the maps; the source has its own row now (US-585ce187), open"
+111,05,NJ-1046f08b,right,"counted: 1,615 such sites on the maps; the source has its own row now (US-585ce187), open"
+112,05,VA-e2ddf666,right,"three USGS gauges, all read; noted"
+113,05,NC-5346c0c0,right,404 for us too; noted
+114,05,US-e830edd7,right,used: handflow.py reads every GageStats station; all 14 maps
+115,05,PA-4aaac381,right,"36 of the 101 in the box, 16 on the map"
+116,05,VT-c8bb8073,right,Potash Brook only; noted
+117,05,CA-3a255501,right,"nothing of it on a map: catalogued (kind nothing, 962 rows)"
+118,05,CA-a411e2c8,right,the second model noted (ScienceBase)
+119,05,CA-bd6bd8df,right,s_sierra added
+120,05,VI-3304b6b6,right,open
+121,05,OR-0d5fc378,partly right,the reason counted the wrong thing (7 such rows); by the places of use it is a copy all the same
+122,05,OR-06472574,right,its maps are named now (kind maps)
+123,05,PA-02828445,right,its maps are named now (kind maps)
+124,05,WV-2f50aa83,right,its maps are named now (kind maps)
+125,05,WV-dcf57926,right,its maps are named now (kind maps)
+126,05,OR-8c972616,right,its maps are named now (kind maps)
+127,05,WV-7e978d05,right,its maps are named now (kind maps)
+128,05,OR-713f16e3,right,its maps are named now (kind maps)
+129,06,CA-589dedb7,right,"the file was never kept: open; four loggers, 18 mi of Piru Creek (kind zero, 16 rows)"
+130,06,PA-95242662,right,the 102 reports are kept as PA-c426c0f5; noted
+131,06,WV-7664528e,right,no loss on the maps; noted
+132,06,RI-499c73d7 RI-f771eddc,right,a copy of RI-f771eddc
+133,06,NC-32fe85a5,right,"kind landcover, and a copy of NC-ea0f2b5a"
+134,06,OR-2b103409,right,its maps are named now (kind maps)
+135,06,OR-34d2f140 US-c53c6ff3,right,its maps are named now (kind maps)
+136,06,CA-76fbac8c,right,its maps are named now (kind maps)
+137,06,VA-94d8a4b9,right,its maps are named now (kind maps)
+138,06,WV-5488c805 VA-94d8a4b9,right,its maps are named now (kind maps)
+139,06,NJ-0793746b,right,its maps are named now (kind maps)
+140,06,US-277c858d,right,"needs_user, with 4 more that lead to ScienceBase (kind refused)"
+141,06,US-5bc8509d US-8d741382,right,a copy of US-8d741382
+142,06,CA-1b113dbe,right,"nothing of it on a map: catalogued (kind nothing, 962 rows)"
+143,06,CA-3135d947,right,"nothing of it on a map: catalogued (kind nothing, 962 rows)"
+144,06,CA-7be39401,right,"nothing of it on a map: catalogued (kind nothing, 962 rows)"
+145,06,ID-1ffb739b,right,"nothing of it on a map: catalogued (kind nothing, 962 rows)"
+146,06,ID-af2ab512,right,"nothing of it on a map: catalogued (kind nothing, 962 rows)"
+147,06,VA-6dbfb9a2,right,"a table of trends: kept, used by nothing"
+148,06,VA-6a4091b0,right,a copy of VA-6dbfb9a2
+149,06,US-e27974c6 US-3c797a96,right,used: tempsites.py
+150,07,US-83127d15,settled before,c45a01f
+151,07,NJ-74118307,settled before,c45a01f
+152,07,NJ-890f7976,settled before,c45a01f
+153,07,NJ-7ece9774,settled before,c45a01f
+154,07,NJ-9af38c13,settled before,c45a01f
+155,07,NY-22e7424b,settled before,c45a01f
+156,07,NY-963d5673,settled before,c45a01f
+157,07,NY-18d84f54,settled before,c45a01f
+158,07,NY-ec6303eb,settled before,c45a01f
+159,07,NY-2a558017,settled before,c45a01f
+160,07,NY-ef1698e4,settled before,c45a01f
+161,07,NY-48e21268,right,noted
+162,07,TN-38e534ad,right,the open edition is noted; the newer file needs a person
+163,07,TN-c19a7250,right,the open edition is noted; the newer file needs a person
+164,07,ID-42bf3155,right,"'none found', not 'none published' (920 rows); the printed source is noted"
+165,07,VT-7d81aa80,right,"'none found', not 'none published' (920 rows); the printed source is noted"
+166,07,CA-d17a4bf4,right,"'none found', not 'none published' (920 rows); the printed source is noted"
+167,07,DE-9033a8b1,right,"'none found', not 'none published' (920 rows); the printed source is noted"
+168,07,WY-1d810c7a,right,"'none found', not 'none published' (920 rows); the printed source is noted"
+169,07,CA-923569be,settled before,c45a01f
+170,07,WA-a6e5c1df,settled before,c45a01f
+171,07,WY-0f7ad9a1,settled before,c45a01f
+172,07,CT-196317eb,settled before,c45a01f
+173,07,DE-8cdff60c,settled before,c45a01f
+174,07,MA-70a47a4f,settled before,c45a01f
+175,07,OR-9b653e36,settled before,c45a01f
+176,07,SC-5d22c73d,settled before,c45a01f
+177,07,WA-62911b97,settled before,c45a01f
+178,07,WY-d84d03fe,settled before,c45a01f
+179,07,CA-34958d6e,settled before,c45a01f
+180,07,CT-93646be7,settled before,c45a01f
+181,07,GA-808d2c81,settled before,c45a01f
+182,07,ID-7ca17ffe,settled before,c45a01f
+183,07,MA-4a6a2dce,settled before,c45a01f
+184,07,MD-867efb1e,settled before,c45a01f
+185,07,NC-43c3c3bd,settled before,c45a01f
+186,07,NJ-ef353250,settled before,c45a01f
+187,07,PA-b89e0468,settled before,c45a01f
+188,07,RI-357e58b3,settled before,c45a01f
+189,07,SC-86a110c8,settled before,c45a01f
+190,07,TN-a6b06c8c,settled before,c45a01f
+191,07,VT-c46ddb2e,settled before,c45a01f
+192,07,WA-0b9986f8,settled before,the partner row is kept (needs_user) since 2026-12-21
+193,08-09,SC-4ddd6b33,right,"'none found', not 'none published' (920 rows); the printed source is noted"
+194,08-09,SC-18e108ce SC-4ddd6b33,right,"'none found', not 'none published' (920 rows); the printed source is noted"
+195,08-09,CT-db71e4e2,right,"'none found', not 'none published' (920 rows); the printed source is noted"
+196,08-09,MA-e4c85a82,right,no loss on the maps; noted
+197,08-09,CA-90dab70e,right,"needs_user, la"
+198,08-09,WA-6d5f4efc,settled before,WA-22a79914 is kept (246 wells); the note that nobody keeps it is off
+199,08-09,ID-952df178,right,"nothing of it on a map: catalogued (kind nothing, 962 rows)"
+200,08-09,ID-0bd3da79,right,"nothing of it on a map: catalogued (kind nothing, 962 rows)"
+201,08-09,ID-d7519204,right,its maps are named now (kind maps)
+202,08-09,OR-5852ab84,right,its maps are named now (kind maps)
+203,08-09,PA-58703688,right,its maps are named now (kind maps)
+204,08-09,CA-1c6e7497,right,its maps are named now (kind maps)
+205,08-09,PA-9faac379,right,"'none found', not 'none published' (920 rows); the printed source is noted"
+206,08-09,WV-23696d5e,right,"'none found', not 'none published' (920 rows); the printed source is noted"
+207,08-09,DE-29fb7fd6,right,"'none found', not 'none published' (920 rows); the printed source is noted"
+208,08-09,TN-83f37d78,right,"'none found', not 'none published' (920 rows); the printed source is noted"
+209,08-09,NY-586bf62e,right,"'none found', not 'none published' (920 rows); the printed source is noted"
+210,08-09,MA-c0cb2780,right,no loss on the maps; noted
+211,08-09,OR-529256b2,right,the licence note is what stands in the way; noted
+212,08-09,VA-663caf43 US-3aa0e45f,right,"copies of US-3aa0e45f (USGS's levels), open"
+213,08-09,DE-83f329f9,right,"copies of US-3aa0e45f (USGS's levels), open"
+214,08-09,OR-d282810d,right,404 for us too: needs_user
+215,08-09,NY-65011b90,partly right,in the box; the map stops at the New York line but for a strip
+216,08-09,NJ-f48d2dec,wrong,"in the box, not on the map: se_pa stops at the New Jersey line"
+217,08-09,OR-0d4c35b4,right,its maps are named now (kind maps)
+218,08-09,CA-7f524199,right,its maps are named now (kind maps)
+219,08-09,ID-a5937cf3,right,its maps are named now (kind maps)
+220,08-09,WA-fb17363f,right,its maps are named now (kind maps)
+221,08-09,OR-c6e008b8,right,its maps are named now (kind maps)
+222,08-09,WV-d0cdf3f2,right,its maps are named now (kind maps)
+223,08-09,CA-d01c7e57,right,its maps are named now (kind maps)
+224,08-09,DE-e61a0464,right,its maps are named now (kind maps)
+225,08-09,ID-08e0aa80,right,"nothing of it on a map: catalogued (kind nothing, 962 rows)"
+226,08-09,ID-296b046a,right,"nothing of it on a map: catalogued (kind nothing, 962 rows)"
+227,08-09,ID-6a94aff6,right,"nothing of it on a map: catalogued (kind nothing, 962 rows)"
+228,08-09,ID-c3fdf467,right,"nothing of it on a map: catalogued (kind nothing, 962 rows)"
+229,08-09,WA-6209ddd2,right,"nothing of it on a map: catalogued (kind nothing, 962 rows)"
+230,08-09,US-8804bc09,right,the base-flow share is read from EPA's StreamCat; noted

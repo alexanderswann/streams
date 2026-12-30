@@ -58,6 +58,19 @@ def layers(**rows):
         B.layer, agencyfalls.getter = keep
 
 
+def eleven(*names, **ns):
+    """Functions and settings of 11g_barriers.py (a step, not a module), run on their own."""
+    import ast, re, shapely, areaclip
+    ns = dict(dict(re=re, np=np, pd=pd, shapely=shapely, B=B, areaclip=areaclip, MI=1609.344), **ns)
+    want = {"GENERIC", "ABBR", "SNAP_M", "WIDE_M", "FIT", "CULVERT_MAX_SQMI", "WHAT", "NO", "NONE", "STATUS", "KINDS", "core", "same", *names}
+    for x in ast.parse(open(f"{ROOT}/scripts/11g_barriers.py").read()).body:
+        t = getattr(x, "targets", [None])[0]
+        n = getattr(x, "name", None) or getattr(t, "id", None) or (t.elts[0].id if isinstance(t, ast.Tuple) and isinstance(t.elts[0], ast.Name) else None)
+        if n in want:
+            exec(compile(ast.Module([x], []), "11g", "exec"), ns)
+    return ns
+
+
 X = dict(BarrierType="Surveyed road/stream crossing", CrossingType="Culvert", Removed="no", Condition="Unknown", Passability="Unknown")
 D = dict(BarrierType="Dam", CrossingType="Not applicable (dam)", BarrierSeverity="Not applicable (dam)", Passability="Unknown", Removed="no", Condition="Unknown")
 
@@ -95,7 +108,7 @@ def test_washington():
 
 def merged(*rows):
     b = [dict(dict(src="SARP", fam="built", kind="dam", status="unknown", name=None, stream=None, height_ft=None, year=None, note=None, url=None, lon=P[0], lat=P[1],
-                   ref=str(i), estimated=False), **r) for i, r in enumerate(rows)]
+                   ref=str(i), estimated=False, water=None, da_km2=None, nid=None), **r) for i, r in enumerate(rows)]
     g = B.merge(pd.DataFrame(b), 32610)
     assert len(g) == 1, g
     return g.iloc[0]
@@ -114,10 +127,95 @@ def test_merge():
     assert merged(dict(src="CDFW", status="complete"), dict(status="removed")).status == "complete"
 
 
+def test_registers():
+    """A state register's dam and the inventories' are one dam: by the national number, the name, or the nearest; the state's
+    "breached" and "no dam" stand; two ponds of one name keep apart; an estimated dam the state knows is no guess."""
+    s, d = st(sarp_bar=[dict(D, SARPID="n", Name="Big Lake Dam", NIDID="VA00001", Height=48), dict(D, SARPID="e", Name="Estimated Dam", Estimated="yes", _at=5000),
+                        dict(D, SARPID="u", Name="Smith Upper Dam", _at=9000), dict(D, SARPID="l", Name="Smith Lower Dam", _at=9200), dict(D, SARPID="b", Name="Mill Dam", _at=20000)],
+              reg_nc=[dict(STATE_ID="1", NID_ID="VA00001", Dam_Name="OTHER NAME DAM", DAM_STATUS="IMPOUNDING", _at=900), dict(STATE_ID="3", Dam_Name="Smith Lower Dam", DAM_STATUS="IMPOUNDING", STRUCTURAL_HEIGHT=12, _at=9090),
+                      dict(STATE_ID="4", Dam_Name="New Dam 7", DAM_STATUS="IMPOUNDING", _at=15000), dict(STATE_ID="5", Dam_Name="Never Dam", DAM_STATUS="PROPOSED", _at=16000)],
+              reg_ct=[dict(DAM_NO="2", DAM_NAME="HACKETT DAM", DAM_STATUS="Active In Use", _at=5060), dict(DAM_NO="6", DAM_NAME="MILL DAM", DAM_STATUS="Breached", _at=20200)],
+              states={"NC", "CT"})
+    g = B.merge(d, 32610).set_index("ref")
+    assert len(g) == 6 and "Never Dam" not in set(g["name"]), g
+    assert g.src["sarp/n"] == "SARP · NC DEQ" and g["name"]["sarp/n"] == "Big Lake Dam" and g.height_ft["sarp/n"] == 48
+    assert g["name"]["sarp/e"] == "Hackett Dam" and not g.estimated["sarp/e"] and B.GUESS not in g.note["sarp/e"]
+    assert g.height_ft["sarp/l"] == 12 and g.src["sarp/u"] == "SARP"
+    m = g[g["name"] == "Mill Dam"].iloc[0]                                    # breached by the register, where the inventory has it
+    x = gpd.GeoSeries([Point(P)], crs=4326).to_crs(32610).iloc[0].x
+    assert m.status == "breached" and abs(m.geometry.x - x - 20000) < 1
+    s, d = st(sarp_bar=[dict(D, SARPID="p", Name="Frog Dam")], reg_ct=[dict(DAM_NO="1", DAM_NAME="FROG DAM", DAM_STATUS="No Dam - Dug or Natural Pond", _at=20)], states={"CT"})
+    assert not len(B.merge(d, 32610))
+    own = {f for r in B.REGISTER.values() for f in r[3].values() if "owner" in f.lower()}
+    assert not own, own                                                       # (no owners' names are asked for)
+    assert {r[0] for r in B.REGISTER.values()} <= set(B.LABEL)
+
+
+def test_names():
+    for n in ("culvert", "Unnamed dam", "14N28 Road Crossing", "AOP_PAD_736823", "Lake Dam", "Falls"):
+        assert B.KIND_WORDS.match(n), n
+    for n in ("Holliday Lake Dam", "Rockdale", "Middlesex No. 2", "Twin Falls"):
+        assert not B.KIND_WORDS.match(n), n
+
+
+def test_place():
+    """The drainage beside the name (Wild Branch, Sand Spring Run, French River, the outside check of 2026-12-29)."""
+    from shapely.geometry import LineString
+    ln = lambda y: LineString([(0, y), (1000, y)])
+    s = gpd.GeoDataFrame(dict(name=["Wild Branch", None, "Sand Spring Run", "French River"], area_km2=[22.0, .36, 1.45, 25.4], area_full_km2=[46.0, .36, 1.45, 254.0]),
+                         geometry=[ln(0), ln(60), ln(1000), ln(2000)], crs=32610)
+    place = eleven("place")["place"]
+
+    def at(y, stream=None, water=None, da=None, kind="culvert"):
+        return place(gpd.GeoDataFrame(dict(stream=[stream], water=[water or stream], da_km2=[da], kind=[kind]), geometry=[Point(500, y)], crs=32610), s)[0]
+    assert at(15, None, "Unnamed Tributary To", .43) == 1                    # on its own side creek, not on the river nearer by
+    assert at(15, "Wild Branch", None, .43) == 1 and at(-30, "Wild Branch", None, .02) == -4      # the river's name, a side creek's drainage
+    assert at(15, "Wild Branch", None, 45) == 0 and at(15, "Wild Branch") == 0
+    assert at(-30, None, "Unnamed tributary to Wild Branch") == -2 and at(-30, None, "Unnamed tributary to") == -2 and at(15, None, "Unnamed tributary to") == 1     # never on the river
+    assert at(-30, None, "unnamed", None, "fall") == 0                       # no name written down is no word on which creek (Mill Creek Falls)
+    assert at(1010, "Salt Spring Run", None, 1.51) == 2 and at(1010, "Salt Spring Run", None, 4) == -2      # two names, one drainage
+    assert at(1926, "French River", None, 257, "dam") == 3 and at(1926, "French River", None, None, "dam") == -1       # 74 m off, the same land
+    assert at(1010, None, None, 90, "dam") == -4 and at(1010, None, None, None, "dam") == 2
+    # a find of a fish has no drainage: placed as before
+    f = gpd.GeoDataFrame(dict(stream=["Unnamed tributary to"], kind=["find"]), geometry=[Point(500, -30)], crs=32610)
+    assert place(f, s, 300)[0] == 0
+
+
+def test_line():
+    """The popup's line: a dam by its kind and height also when nobody assessed it; what lies before it; none where our creeks end."""
+    from shapely.geometry import LineString
+    s = gpd.GeoDataFrame(dict(sid=list("abcde")), geometry=[LineString([(0, 0), (1000, 0)]), LineString([(1000, 0), (2000, 0)]), LineString([(500, 700), (500, 0)]),
+                                                            LineString([(0, 9000), (800, 9000)]), LineString([(5000, 5000), (5000, 4000)])], crs=32610)
+    s["area_km2"] = 1.0
+    down, length, order = B.network(s)
+    into, at = B.joins(s, down)
+    assert list(down) == [1, -1, -1, -1, -1] and list(into) == [1, -1, 0, -1, -1] and abs(at[2] - .5) < .01      # c joins a on its side
+
+    def lines(**k):
+        n = len(k["kind"])
+        b = pd.DataFrame(dict(dict(height_ft=[None] * n, name=[None] * n, estimated=[False] * n, status=["unknown"] * n, fam=["built"] * n), **k))
+        ns = eleven("BLOCK", "block", "shown", "unk", "plus", "first_on", "First", "far", "label", "line", b=b, length=length, st=b.status.values, fam=b.fam.values, kind=b.kind.values,
+                    on_reach={r: sorted((t, i) for i, (q, t) in enumerate(zip(b.reach, b.t)) if q == r) for r in set(b.reach)}, at_edge=np.array([1, 1, 1, 1, 0], bool))
+        o2 = B.downstream_first(into)
+        ns["FA"], ns["FD"] = (ns["First"](of, into, o2, at) for of in (ns["block"], ns["shown"]))
+        return [ns["line"](i) for i in range(5)]
+    v = lines(reach=[0, 1, 1], t=[.7, .2, .9], kind=["culvert", "dam", "dam"], height_ft=[None, 48, 12], name=[None, "Holliday Lake Dam", "Rockdale"], status=["unknown", "unknown", "complete"])
+    assert v[0] == "Holliday Lake Dam (48 ft), passage not assessed, 0.4 mi down (past 1 crossing not assessed); complete barrier 0.9 mi down", v[0]
+    assert v[1] == "12 ft dam (Rockdale), complete barrier, 0.2 mi down"
+    assert v[2].startswith("Holliday Lake Dam (48 ft)") and "0.7 mi down (past 1 crossing" in v[2], v[2]
+    assert v[3] == "none found before the edge of this map" and v[4] == "none found downstream on this map"
+    v = lines(reach=[1, 1], t=[.6, .8], kind=["dam", "bridge"], estimated=[True, False])
+    assert v[0] == "none found before the edge of this map (1 pond not assessed)", v[0]
+    v = lines(reach=[1], t=[.6], kind=["dam"], height_ft=[35])
+    assert v[0] == "35 ft dam, passage not assessed, 0.7 mi down", v[0]
+    v = lines(reach=[1, 1], t=[.6, .7], kind=["dam", "natural barrier"], status=["breached", "barrier"], fam=["built", "natural"])
+    assert v[0] == "Natural barrier, how bad is not known, 0.7 mi down", v[0]
+
+
 def test_blocks_nothing():
     """A breached dam blocks nothing, a barrier of unknown severity does, and only "complete" natural ones are the score's."""
     src = open(f"{ROOT}/scripts/11g_barriers.py").read()
-    assert 'BLOCK = {"complete", "partial", "barrier"}' in src and 'st[k] == "complete" and fam[k] == "natural"' in src
+    assert 'BLOCK = {"complete", "partial", "barrier"}' in src and '(st == "complete") & (fam == "natural")' in src
     pg = open(f"{ROOT}/scripts/06_map.py").read()
     line = lambda t: pg[pg.index(t):pg.index("}", pg.index(t))]
     assert all(f'"{k}"' in line("    BCOL = {") and f'"{k}"' in line("    BST = {") for k in ("complete", "partial", "barrier", "unknown", "passable", "removed", "breached", "planned"))

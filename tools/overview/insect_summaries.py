@@ -28,7 +28,7 @@ reaches = []
 for r in REGIONS:
     p = f"{out_dir(r)}/streams_scored.gpkg"
     if os.path.exists(p):
-        reaches.append(gpd.read_file(p).to_crs(CRS)[["area_km2", "geometry"]])
+        reaches.append(gpd.read_file(p).to_crs(CRS)[["name", "area_km2", "geometry"]])
 new = benthic.sites(AREA, (W, S, E, N), gpd.GeoDataFrame(pd.concat(reaches, ignore_index=True), crs=CRS),
                     [g["sx"] for g in tc.FLY_GROUPS], tc.FLY_SAMPLE["km"], out, AREA_STATES)
 p = f"{SHARED}/calendar/benthic_sites.json"

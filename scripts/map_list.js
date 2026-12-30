@@ -65,6 +65,7 @@ window.creekList = (function () {
       c.r.forEach(r => {
         if (!inside(q, r.x, r.y)) return;
         const p = F[r.id].properties, s = f ? f.scoreOf(p) : p.fs;
+        if (p.shut != null) return;            // land closed to the public (closedwaters.py): nowhere to send anyone
         if (s == null || s < LEAST || (f && !f.pass(p))) return;      // (the score itself decides: in a flood every creek is under it today)
         const td = T ? T.scored(s, r.id) : null; if (td !== null) live = true;
         const x = {c, r, s: Math.round(td === null ? s : td), d: drive(r)};
@@ -79,7 +80,7 @@ window.creekList = (function () {
   const LAND = {o: "public land", h: "part public", p: "private land", r: "limited access"};
   function trout(pf) {
     const k = pf ? pf[0] : "", y = (/\d{4}/.exec((pf || "").split(",")[0]) || [""])[0];
-    return {f: `trout found ${y}`, x: `none found ${y}`, w: "wild trout water", m: "trout water", i: `trout seen ${y}`, k: `stocked ${y}`}[k]?.trim() || "no survey yet";
+    return {f: `trout found ${y}`, x: `none found ${y}`, d: `trout DNA ${y}`, w: "wild trout water", m: "trout water", i: `trout seen ${y}`, k: `stocked ${y}`}[k]?.trim() || "no survey yet";
   }
   // (each fact stays whole: a line too long for a phone breaks between two of them, it is never cut)
   const facts = x => [x.d < 1e6 ? `<span class="cl-d" aria-label="${o.mins(x.d)} drive">${o.ic("car")}${o.mins(x.d)}</span>` : "",

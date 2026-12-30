@@ -16,7 +16,7 @@ import numpy as np, pandas as pd
 
 HERE, CREEK, GUESS, NONE = "measured here", "measured on this creek", "estimated", ""
 AWAY = re.compile(r"\d mi (?:up|down) this creek")          # handflow.words(): the place it tells of is off the stretch
-GAUGED = ("gauge", "hand", "short", "stat")                 # handflow.py's low_from: the figure goes by a place measured
+GAUGED = ("gauge", "hand", "short", "state", "stat")        # handflow.py's low_from: the figure goes by a place measured
 
 
 def _text(r, c):
@@ -35,7 +35,7 @@ def flow(r):
     if _text(r, "water_class") == "reservoir" or _text(r, "flow_from") == "dam":
         return NONE
     note = _text(r, "low_note")
-    if note:                                                # handflow.py: what USGS found on this stretch, or up or down the creek
+    if note:                                                # handflow.py: what was found on this stretch, or up or down the creek
         return CREEK if AWAY.search(note) else HERE
     if _text(r, "flow_from") == "gauge" or _text(r, "gauge_name") and pd.notna(getattr(r, "gauge_share", None)):
         return CREEK                                        # its creek's gauge (05b_flow.py: at most 4 km away, about its drainage)
@@ -62,7 +62,7 @@ def flow_words(r, natural, gauge):
         return k
     src = "a model of natural flow" if natural else "rainfall and this area's gauges"
     if _text(r, "low_from") in ("map", "like"):         # (handflow.py: by the places around, or half by what all maps' taught)
-        src = src.replace(" and ", ", ") + " and flows USGS measured on creeks " + ("like it" if _text(r, "low_from") == "like" else "around here")
+        src = src.replace(" and ", ", ") + " and flows measured on creeks " + ("like it" if _text(r, "low_from") == "like" else "around here")
     return f"{GUESS} from {src}"
 
 
@@ -77,6 +77,9 @@ def temperature(r):
     return CREEK if getattr(r, "temp_site", False) == True else GUESS
 
 
+OLD = 2005                  # a logger's record that ended before this year is said to be old
+
+
 def temperature_words(r, how, degf, mi, summers=""):
     """How the reach's summer water temperature is known, for the brackets after the figure. how: how the map's estimate is
     made ("estimated from elevation and stream size, ± 3 °F"); summers: which summers the figure stands for."""
@@ -88,8 +91,14 @@ def temperature_words(r, how, degf, mi, summers=""):
     if k == CREEK:
         return f"{CREEK}: the figure goes by that and by {made}"
     n, y = int(r.meas_n), int(r.meas_summers)
-    when = f"{y} summers, {int(r.meas_y0)}–{int(r.meas_y1)}" if y > 1 else f"summer {int(r.meas_y0)}"
+    when = f"{y} summers, {int(r.meas_y0)}–{int(r.meas_y1)}" if y > 1 else f"{'one summer only,' if r.meas_logger else 'summer'} {int(r.meas_y0)}"
+    when += ", none since" if r.meas_logger and r.meas_y1 < OLD else ""
     what = f"{n:,} {'day' if r.meas_logger else 'reading'}{'s' if n > 1 else ''}, {when}, {r.meas_by}"
+    if pd.notna(getattr(r, "meas_read", None)):             # (WATER_SUMMERS off: a logger's stretch, watertemp.loggers())
+        k = float(r.meas_rel)                               # (watertemp._logger_weight(): an old record, or one summer, says less)
+        part = (f"; the figure is {k:.0%} this and {1 - k:.0%} the map's estimate, as the record is {'old' if k < .85 else 'short'}"
+                if min(abs(r.water_aug - r.meas_c), abs(r.water_aug - r.meas_read)) * 1.8 >= 1 else "")
+        return f"{HERE}: {degf(r.meas_read)} over {what}{on}{part}"
     if r.meas_use:
         return f"{HERE}: {what}{on}"
     if pd.notna(getattr(r, "meas_logger_rel", None)):       # (a logger on the same river speaks for a stretch read by hand)
