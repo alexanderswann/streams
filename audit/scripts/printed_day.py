@@ -119,10 +119,10 @@ def rules(m, folder=None):
         with open(p, encoding="utf-8") as h:
             own = collections.defaultdict(set)
             for r in csv.DictReader(x for x in h if not x.startswith("#")):
-                own[r.get("url")].add(r.get("read"))
+                own[r.get("url")].add(days(r.get("read"))[0])
         for r in (x for k in keys for x in m.lbl.get(k) or []):
-            if r.get("u") in own and r.get("d") and r["d"] not in own[r["u"]]:
-                out.append((f, r.get("s") or r["u"], r["d"], ", ".join(sorted(filter(None, own[r["u"]])))))
+            if r.get("u") in own and r.get("d") and days(r["d"])[0] not in own[r["u"]]:
+                out.append((f, r.get("s") or r["u"], r["d"], ", ".join(sorted(str(x) for x in own[r["u"]] if x))))
     return out
 
 

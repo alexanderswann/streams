@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Every audit measurement on one set of maps (about 17 minutes, 12 of them the completeness check's streams), and the
+# Every audit measurement on one set of maps (about 19 minutes, 12 of them the completeness check's streams), and the
 # golden places (golden_check.py: problems once fixed, each still fixed on these maps; audit/golden_places.csv). Read-only on the project; tables go to
 # audit/tables/<label>/, with the report's per-area tables in report_tables.md and the completeness table in completeness.md
 # (completeness.py: streams, lakes, falls and swimming holes against every independent list we may use; completeness.sh
@@ -31,6 +31,7 @@ for s in provenance_steps streams_vs_nhd area_vs_reference flow_vs_gauges low_vs
   if [[ $s == provenance_steps ]]; then args=(); else args=(${=AUDIT_AREAS}); fi
   $PY audit/scripts/$s.py $args > $AUDIT_TABLES/$s.log 2>&1 || { echo "FAILED $s (see $AUDIT_TABLES/$s.log)"; failed+=$s; }
 done
+grep "^DUE " $AUDIT_TABLES/golden_check.log          # golden places whose source must be asked again: work to do, no failure
 # coverage_matrix.py: every map x state (x county for parcels) x data kind has a source read, or a recorded reason why
 # not, in the data inventory (data/agency_inventory.csv); cells from the outlines, never a hand list (2026-12-03).
 # It stops on a gap that is not in data/coverage_known.csv, the ones that were there when it was first set to stop (2026-12-25:
@@ -89,7 +90,8 @@ areas = areas or [a for a in NAMES if exists(f"{maps}/{a}/map3d_data.js")]
 golden = {"ran": False}
 if os.path.exists(f"{tables}/golden_check.json"):      # the golden places (golden_check.py), when it ran
     g = json.load(open(f"{tables}/golden_check.json"))
-    golden = {"ran": True, "failed": [f"{r['row']} ({r.get('status')})" for r in g.get("rows", []) if r.get("status") not in ("holds", "due", "tracked")]}   # (golden_check.FINE)
+    golden = {"ran": True, "failed": [f"{r['row']} ({r.get('status')})" for r in g.get("rows", []) if r.get("status") not in ("holds", "due", "tracked")],   # (golden_check.FINE)
+              "due": [r["row"] for r in g.get("rows", []) if r.get("status") == "due"]}
 st = dict(label=label, maps=maps, finished=time.strftime("%Y-%m-%d %H:%M:%S"), failed=[f for f in failed.split(",") if f],
           golden=golden, areas={a: sha1(f"{maps}/{a}/map3d_data.js") for a in areas if exists(f"{maps}/{a}/map3d_data.js")})
 with open(f"{tables}/run_all_status.json.tmp", "w") as f:

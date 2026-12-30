@@ -35,7 +35,7 @@ assert got(card("River a", "Dec 19, 2026")) == ["later than the build (2026-12-1
 # rules read by hand keep the day they were read
 open(f"{D}/falls_rules.csv", "w").write("name,url,read\nA,https://a,2026-12-20\nB,https://b,2026-12-21\n")
 lbl = lambda d: types.SimpleNamespace(lbl={"fall_rules": [{"u": "https://a", "s": "a", "d": d}, {"u": "https://c", "d": "2026-12-30"}]})
-assert P.rules(lbl("2026-12-20"), D) == [] and P.rules(lbl("2026-12-30"), D) == [("falls_rules.csv", "a", "2026-12-30", "2026-12-20")]
+assert P.rules(lbl("2026-12-20"), D) == P.rules(lbl("Dec 20, 2026"), D) == [] and P.rules(lbl("2026-12-30"), D) == [("falls_rules.csv", "a", "2026-12-30", "2026-12-20")]
 
 
 # a map: its stamp, the kept copies, and a today() for every source

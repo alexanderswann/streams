@@ -103,7 +103,7 @@ F.FAILS = False
 late = {**row("road_shut"), "ask_by": "2026-12-29"}
 assert G.status(late, True, "x", D0) == G.status(late, False, "x", D0) == "due" and G.status({**late, "ask_by": "2026-12-30"}, False, "x", D0) == "broken" and G.status({**late, "ask_by": ""}, False, None, D0) == "not found"
 # run_all.sh leaves the same statuses out of what the publish gate refuses
-want = re.search(r'not in \(([^)]*)\)\]\}   # \(golden_check.FINE\)', open(f"{HERE}/../audit/scripts/run_all.sh").read())
+want = re.search(r'not in \(([^)]*)\)\],   # \(golden_check.FINE\)', open(f"{HERE}/../audit/scripts/run_all.sh").read())
 assert want and tuple(re.findall(r'"(\w+)"', want[1])) == G.FINE
 # the file's own rows: every kind is known, every one that must be asked again says where, no two of one name
 rows = G.read_rows([])
