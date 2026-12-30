@@ -160,7 +160,7 @@ def join(pk, said, crs, rules=None):
     for x, p in zip(sites, to(sites)):
         c, w = core(x["name"]), dict(x["w"])
         if w.get("k"):
-            w.update(s=by(x["src"]), d=day)
+            w.update(s=by(x["src"]), d=when(x["d"]) if x.get("d") else day)
         for i in tree.query(p, predicate="dwithin", distance=NAME_M):
             d, same, mine = shapely.distance(pts[i], p), bool(c) and c == cores[i], x["src"] in srcs[i]
             if "drop" in w or "made" in w:                    # only its own source's point at the very place

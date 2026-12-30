@@ -123,6 +123,49 @@ rows_ = [dict(lon=LON, lat=LAT, near=4000.0, creek="Mossy Creek", name="Mossy Cr
 assert list(i_) == [0] and r_["k"] == "care"
 assert not [r for r in W.table() if r["w"]["k"] not in ("in", "care", "ask")] and all(r["w"]["d"] and r["w"]["s"] and r["w"]["u"].startswith("https://") for r in W.table())
 
+# ---- reading them: the agencies' layers and pages as they answer; a source that fails keeps its last copy and its day ----
+import netfetch
+class R:
+    def __init__(self, j=None, text="", code=200): self.j, self.text, self.code = j, text, code
+    def json(self): return self.j
+    def raise_for_status(self):
+        if self.code != 200: raise RuntimeError(self.code)
+asked = []
+def answer(method, url, **kw):
+    asked.append((url, kw["headers"]["User-Agent"]))
+    if "Boating_Access_Sites_OA" in url:
+        return R(dict(features=[dict(type="Feature", properties=dict(site_name="X", launch_type="Trailered Boat Launch", owner="County"), geometry=dict(type="Point", coordinates=[-121.0, 44.0]))]))
+    if url.startswith("https://www.ncwildlife.gov"):
+        return R(text="<table><tr><th>Area Name</th><th>County</th><th>Reason</th></tr><tr><td>Penland</td><td>Mitchell</td><td>Hurricane damage</td></tr></table>") if down is None else R(code=503)
+    if down:
+        raise RuntimeError("down")
+    return R(dict(features=[]))
+with tempfile.TemporaryDirectory() as d:
+    keep, netfetch.request, W.time.sleep, sd = (netfetch.request, W.time.sleep, netfetch._dir), answer, lambda s: None, None
+    netfetch._dir = lambda: d
+    try:
+        down = None
+        W.save(f"{d}/w.json", ("NC", "OR"), (-122, 35, -80, 45))
+        w1 = json.load(open(f"{d}/w.json"))
+        assert w1["closed"] and w1["closed"][0]["name"] == "Penland" and w1["closed"][0]["w"]["d"] == datetime.date.today().isoformat(), w1
+        assert all(u == "stream-map-research/0.1 (automated reader; academic)" for _, u in asked) and not any("pfbc" in u.lower() or "georgia" in u.lower() for u, _ in asked), asked
+        # the page is down the next time: its last copy, with the day that one was read
+        import gzip
+        for f in os.listdir(d):
+            if f.startswith("accesspage_"):
+                j = json.load(gzip.open(f"{d}/{f}", "rt")); j["fetched"] = "2026-11-02T03:04:05"
+                with gzip.open(f"{d}/{f}", "wt") as g: json.dump(j, g)
+        down = True
+        W.save(f"{d}/w.json", ("NC",), (-122, 35, -80, 45))
+        w2 = json.load(open(f"{d}/w.json"))
+        assert w2["closed"][0]["w"]["d"] == "2026-11-02", w2
+        try:
+            W._page("https://x", lambda *a, **k: R(text="<p>We have moved</p>")); assert False
+        except RuntimeError as e:
+            assert "no table" in str(e)
+    finally:
+        netfetch.request, W.time.sleep, netfetch._dir = keep
+
 # ---- the page's own code (map_places.js), on a day of its own ----
 if shutil.which("osascript"):          # (a Mac's; the Linux builder has none)
     js = open(os.path.join(HERE, "..", "scripts", "map_places.js"), encoding="utf-8").read()

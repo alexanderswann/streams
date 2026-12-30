@@ -369,6 +369,16 @@ def closed_line(when_, why):
     return first(head + (f": {re.sub('^due to ', '', y)}" if y else ""), 240)
 
 
+def _page(url, get=None):
+    """The page's text; an error where it no longer holds a table of areas, so that a page built anew never reads as "nothing is closed"."""
+    import netfetch
+    r = (get or netfetch.request)("GET", url, headers=UA, timeout=60)
+    r.raise_for_status()
+    if not list(cells(r.text)):
+        raise RuntimeError(f"{url}: no table of closed areas on the page")
+    return r.text
+
+
 def ncwrc_page(page):
     """[(name, county, words)] of one of those pages."""
     out = []
@@ -390,9 +400,18 @@ def table(path=None):
             for r in csv.DictReader(f):
                 if r["until"] and r["until"] < datetime.date.today().isoformat():
                     continue
-                out.append(dict(src=r["source"], name=r["name"], lat=float(r["lat"]), lon=float(r["lon"]), near=float(r["near_m"] or 200), creek=r.get("creek") or None,
+                out.append(dict(src=r["source"], name=r["name"], lat=float(r["lat"]), lon=float(r["lon"]), read=r["read"], ask_days=r["ask_days"], near=float(r["near_m"] or 200), creek=r.get("creek") or None,
                                 w=words(k=r["kind"], t=r["words"], s=r["source"], u=r["url"], d=r["read"], z=r["until"])))
     return out
+
+
+def _asked(key, what, today):
+    """The day `what` was read: today, or its last good copy's where the source failed and that was used."""
+    import gzip, netfetch
+    if not netfetch.asof(what):
+        return today
+    with gzip.open(f"{netfetch._dir()}/{key}.json.gz", "rt") as f:
+        return json.load(f)["fetched"][:10]
 
 
 def save(path, states, bb):
@@ -404,21 +423,23 @@ def save(path, states, bb):
             continue
         key = re.sub(r"\W+", "_", f"accesswords_{x['src']}_{x['url'].split('/services/')[-1]}").lower()
         try:
-            rows = netfetch.last_good(key, lambda x=x: read_layer(x, bb), f"what {x['src']} says of its access sites")
+            what = f"what {x['src']} says of its access sites ({x['url'].split('/services/')[-1]})"
+            rows, day = netfetch.last_good(key, lambda x=x: read_layer(x, bb), what), _asked(key, what, today)
         except Exception as e:
             netfetch.note(f"access words: {x['src']} not read ({netfetch.reason(e)}): its sites keep 02e's few words")
             continue
-        sites += [dict(src=x["src"], lon=a, lat=b, name=n, w=w) for a, b, n, p in rows if (w := x["fn"](p))]
+        sites += [dict(src=x["src"], lon=a, lat=b, name=n, w=w, **({"d": day} if day != today else {})) for a, b, n, p in rows if (w := x["fn"](p))]
         time.sleep(1)
     for src, st, url in PAGES:
         if st not in states:
             continue
         try:
-            rows = netfetch.last_good(re.sub(r"\W+", "_", "accesspage_" + url.rsplit("/", 1)[-1]), lambda u=url: netfetch.request("GET", u, headers=UA, timeout=60).text, f"{src}'s page of closed areas")
+            key, what = re.sub(r"\W+", "_", "accesspage_" + url.rsplit("/", 1)[-1]), f"{src}'s page of closed areas ({url.rsplit('/', 1)[-1]})"
+            rows, day = netfetch.last_good(key, lambda u=url: _page(u), what), _asked(key, what, today)
         except Exception as e:
             netfetch.note(f"access words: {url} not read ({netfetch.reason(e)})")
             continue
-        closed += [dict(src=src, name=n, county=c, w={**w, "u": url, "d": today}) for n, c, w in ncwrc_page(rows)]
+        closed += [dict(src=src, name=n, county=c, w={**w, "u": url, "d": day}) for n, c, w in ncwrc_page(rows)]
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path + ".tmp", "w", encoding="utf-8") as f:
         json.dump(dict(read=today, sites=sites, closed=closed), f, ensure_ascii=False, separators=(",", ":"))
