@@ -73,6 +73,19 @@ p, over, how = run(L, z)
 print("a steep piece of 60 m:", p, over, how)
 assert p[1] == 18.0 and how[1] == "own" and over[1] == 50
 
+# two heights are never nearer than the terrain's cell: a piece from 1 m before a cell's edge fell 9 m "in 1 m" (900 %)
+L, z = creek([(40, 0.0), (1, 90.0), (40, 0.0)], [40])
+piece = LineString([(394.0, 0.0), (395.0, 0.0), (400.0, 0.0), (410.0, 0.0)])
+edge = lambda x, y=None: np.where(np.asarray(x) < 395.0, 1000.0, 991.0)
+p, _, how = run([piece], edge)
+print("a piece at a cell's edge:", p, how)
+assert p[0] <= 90.0 and how[0] == "own"
+# ... and a one-cell piece at the foot of a dam (30 m) doesn't stop at the dam's one cell
+L, z = creek([(40, 0.0), (1, 300.0), (80, 1.0)], [41, 42])
+p, over, how = run(L, z)
+print("one step at a dam's foot:", p, over, how)
+assert how[1] == "on" and over[1] >= 30 and p[1] < 150
+
 # a brook of 1 km2, 40 m long, into a flat river of 500: its slope isn't the river's, nor the river's the brook's
 river, z = creek([(300, 0.0)], [150])
 brook = LineString([(1500.0, 40.0 - 10 * k) for k in range(5)])

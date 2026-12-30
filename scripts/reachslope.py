@@ -29,6 +29,10 @@ LEAST_M = 200.0     # m of creek a slope is measured over, at least (650 ft)
 DROP_M = 1.0        # m: the terrain's error in a drop; a creek that fell less is measured further
 SURE_M = 5.0        # m: a drop this big is known to a fifth, however short the reach: measured on itself
 FAR_M = 1000.0      # m: how far (3,300 ft)
+CELL_M = 10.0       # m: the terrain's cell: two heights of it are never nearer to each other. A piece that starts 3 ft before
+                    # a cell's edge read 1,121 % (the San Joaquin below its dam: 37 ft of fall "in 3 ft")
+NEAR_M = 30.0       # m: a stretch past a reach's ends is this long at least (100 ft), whatever it falls: a dam's face is
+                    # one cell, and a piece of 3 ft at its foot took it for its own slope (302 % on the South Fork American)
 LIKE = 2.0          # times more or less water: still the same creek
 LEVEL_M = 0.001     # m: three cells or more all at one height lie on water the terrain itself draws level (a pond, a pool
                     # behind a dam, a wide river's level stretch; lidar reads 0.00 % there): flat, and no error in it
@@ -40,7 +44,8 @@ def slopes(lines, height, km2, lake, whole=None, low=None):
     km2: each reach's water. lake: lies in a lake (measured on itself). whole: an id shared by neighbouring rows that
     are pieces of one line and keep the line's slope (05_score.py's cuts below lakes and at names' ends). low: 03b's
     lines laid lower (low_channel), which other reaches are never measured along. how: "own" the reach itself, "level"
-    its water drawn level, "on" along its creek, "flat" fell under DROP_M in FAR_M, "end" the creek ran out (a lake, a fork, its head) first."""
+    its water drawn level, "on" along its creek, "flat" fell under DROP_M in FAR_M, "end" the creek ran out (a lake, a
+    fork, its head) first."""
     lines, km2 = np.asarray(lines, dtype=object), np.asarray(km2, float)
     n = len(lines)
     lake = np.asarray(lake, bool)
@@ -103,7 +108,8 @@ def slopes(lines, height, km2, lake, whole=None, low=None):
             ux, uz, dx, dz = [], [], [], []
             nu = nd = 0
             asked = turn = False
-            while not (x1 - x0 >= LEAST_M and top - bottom >= DROP_M or top - bottom >= SURE_M):
+            while not (x1 - x0 >= LEAST_M and top - bottom >= DROP_M
+                       or top - bottom >= SURE_M and (not asked or x1 - x0 >= NEAR_M)):
                 if x1 - x0 >= FAR_M:
                     what = "flat"
                     break
@@ -122,10 +128,11 @@ def slopes(lines, height, km2, lake, whole=None, low=None):
                     x1, bottom, nd, turn = off + dx[nd], dz[nd], nd + 1, False
         if x1 <= x0:                             # one cell and no creek past it: down to its last point
             x1, bottom = off, z[at[b + 1] - 1]
-        p = (top - bottom) / (x1 - x0) * 100 if x1 > x0 else 0.0
+        p = (top - bottom) / max(x1 - x0, CELL_M) * 100 if x1 > x0 else 0.0
         if what in ("on", "flat", "end") and own_m > 0 and np.isfinite(own):
             # no more, nor less, than the reach itself allows, DROP_M either way: past its end may be a dam or a fall
             # (the Tallulah below Burton Dam, level for 1,370 ft, read 1.6 % with the dam's face in its stretch)
+            own_m = max(own_m, CELL_M)
             p = min(max(p, (own - DROP_M) / own_m * 100), (max(own, 0.0) + DROP_M) / own_m * 100)
         pct[i:b + 1] = max(p, 0.0) if np.isfinite(p) else 0.0
         over[i:b + 1], how[i:b + 1] = x1 - x0, what
