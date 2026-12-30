@@ -384,6 +384,8 @@ The rules that decide what the maps show are listed with their values, code loca
    one free file a state, `gnisnames.py`) on NHD's lines: a newer name for a line whose number carries one, and a
    name for unnamed lines that run from a named stream's mouth to its source; `gnis_names.csv` lists what was named
    and what was left, and why.
+   The map's search finds a creek by the register's other names for it too (`mapsearch.py:older_names`, the national
+   file of all names, 24 MB); `names.js` holds those as numbers, never as words, for some were changed for being offensive.
 3. `03_hydrology.py` (per range) + `03b_stitch.py` (per area): fill pits/depressions → D8 flow direction → flow
    accumulation → streams (≥0.25 km²) → stream order. Boxes that share an edge are solved as one surface (03
    conditions each box's DEM with a 5 km margin of its neighbours, 03b routes the boxes side by side), so a creek

@@ -24,6 +24,7 @@ from config import NATIONAL
 
 DIR = f"{NATIONAL}/gnis"
 URL = "https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/DomesticNames/DomesticNames_{}_Text.zip"
+ALL_NAMES = "https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/Topical/AllNames_National_Text.zip"      # every name a place ever had (24 MB)
 UA = {"User-Agent": "stream-map-research/0.1 (automated reader; academic)"}
 DAYS = 30                  # the register's files are renewed every month or two
 MOUTH_M = 100.0            # how far a mouth of the register may lie from the lower end of our line (330 ft; the register gives whole seconds)
@@ -40,19 +41,24 @@ def offensive(name):
 
 
 def state_file(st):
-    """The path of a state's file of the register, renewed when the copy is older than DAYS (the older one stays when the
-    server doesn't answer)."""
-    p = f"{DIR}/DomesticNames_{st}_Text.zip"
+    """The path of a state's file of the register (_file)."""
+    return _file(f"DomesticNames_{st}_Text.zip", URL.format(st), f"the register of names, {st}")
+
+
+def _file(name, url, what):
+    """The path of a file of the register, renewed when the copy is older than DAYS (the older one stays when the server
+    doesn't answer)."""
+    p = f"{DIR}/{name}"
     if os.path.exists(p) and time.time() - os.path.getmtime(p) < DAYS * 86400:
         return p
     def fetch():
         os.makedirs(DIR, exist_ok=True)
-        r = netfetch.fetch("GET", URL.format(st), headers=UA, timeout=300)
+        r = netfetch.fetch("GET", url, headers=UA, timeout=300)
         zipfile.ZipFile(io.BytesIO(r.content)).namelist()       # a whole file, not a page that says sorry
         with open(f"{p}.{os.getpid()}.tmp", "wb") as f:
             f.write(r.content)
         os.replace(f"{p}.{os.getpid()}.tmp", p)
-    netfetch.keep_old(p, fetch, f"the register of names, {st}")
+    netfetch.keep_old(p, fetch, what)
     return p
 
 
@@ -73,6 +79,21 @@ def register(states):
     for c in ("lat", "lon", "slat", "slon"):
         t[c] = pd.to_numeric(t[c], errors="coerce").replace(0.0, np.nan)       # 0: not known
     return t.dropna(subset=["id"]).astype({"id": int}).drop_duplicates("id").reset_index(drop=True)
+
+
+def other_names(ids):
+    """{number: the other names the register holds for it}: older names, among them those the Board has replaced, and other
+    spellings. For the map's search alone, never to be shown (offensive())."""
+    want, out = set(ids), defaultdict(list)
+    z = zipfile.ZipFile(_file("AllNames_National_Text.zip", ALL_NAMES, "the register's older names"))
+    with z.open(next(n for n in z.namelist() if n.lower().endswith(".txt"))) as f:
+        for t in pd.read_csv(f, sep="|", dtype=str, encoding="utf-8-sig", quoting=3, chunksize=500_000,
+                             usecols=["feature_id", "feature_name", "feature_name_official"]):
+            t = t[t.feature_name_official.eq("Variant") & t.feature_name.notna()]
+            i = pd.to_numeric(t.feature_id, errors="coerce")
+            for k, n in zip(i[i.isin(want)], t.feature_name[i.isin(want)]):
+                out[int(k)].append(n)
+    return dict(out)
 
 
 def historical(name):
