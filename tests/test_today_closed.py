@@ -41,6 +41,11 @@ C.load = lambda out, b: (None, None)
 C.add(X, "")
 assert [r[10:13] for r in X["fs_list"]["f"]] == [[0, None, 30], [None, None, 40], [None, 3, 50]], X["fs_list"]["f"]
 assert [r[9:13] for r in X["fs_list"]["u"]] == [[3, None, None, 60], [3, 1, 2, 70]] and {len(r) for k in "fu" for r in X["fs_list"][k]} == {14}
+if shutil.which("osascript"):       # a map made before that: its two columns are read where they stand, never as "closed"
+    old = run("""const O = {D: {tiles: {classes: {drive: 1}}, fs_list: {f: [[0, 0, "Fall", "fall", 9, "l", "Creek", 5, 1, null, 45, "o"]], u: []}}};
+    """ + cut(sh, "  const fItems = () =>", "  function fallsFrame()") + """
+    fItems(); JSON.stringify(fItems()[0].r.slice(10))""")
+    assert old == [None, None, 45, "o"], old
 use = set(re.findall(r"o\.r\[(1\d)\]", sh))
 assert use == {"10", "11", "12", "13"} and "shut: o.r[10], ru: o.r[11]" in sh and "o.r[12] <= ff.drive" in sh and 'LAND[(o.r[13] || "")[0]]' in sh, use
 print("test_today_closed: ok")

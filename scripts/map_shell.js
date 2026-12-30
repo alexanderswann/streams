@@ -1047,6 +1047,8 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
   let flist = null, fsort = ["near", "tall", "swim", "un"].includes(shKept().fsort) ? shKept().fsort : "near";
   const fallsOn = () => { const c = sw("falls"); return !!(c && c.checked); };
   const fItems = () => { const L = (O.D && O.D.fs_list) || {f: [], u: []};
+    // (the drive and the land of a map made before 2026-12-30 stand where "closed" and its rule are now: creekfacts.py)
+    if ((((O.D || {}).tiles || {}).classes || {}).drive) [L.f, L.u || []].forEach(l => l.forEach(r => { if (r.length === 12) r.splice(10, 0, null, null); }));
     return L.f.map((r, i) => ({r, i, layer: "falls"})).concat((L.u || []).map((r, i) => ({r, i, layer: "unmapped"}))); };
   function fallsFrame() {
     if (M.getZoom() >= 8.5) return;
