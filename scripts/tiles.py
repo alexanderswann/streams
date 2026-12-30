@@ -64,7 +64,7 @@ TILED = {
 }
 # kept in map3d_core.js: gauges (map_gauges.js recolours them in place), springs, wilderness, closure_areas (small)
 # a reach's own keys kept in its tile (style, filters, specs, Similar streams, hover label, profile link, detail key)
-TILE_KEYS = ["n", "d", "k", "o", "c", "fs", "ss", "fl", "a", "q", "gr", "le", "sp", "ssp", "spn", "np", "g", "lk",
+TILE_KEYS = ["n", "d", "k", "o", "c", "fs", "ss", "ns", "bs", "fl", "a", "q", "gr", "le", "sp", "ssp", "spn", "np", "g", "lk",
              "dm"]                                      # the drive in minutes (creekfacts.py), for the drive time filter
 LOW_DROP = {"k", "fl", "np", "g"}                      # left out of the tiles below zoom 9 (the popup gets them from detail)
 # numbers kept as whole numbers in the tiles (smaller, and exact: x / scale gives the very double JSON did); the page
@@ -72,7 +72,7 @@ LOW_DROP = {"k", "fl", "np", "g"}                      # left out of the tiles b
 SCALE = {"a": 100, "q": 100, "gr": 10}
 MINZ_TRAIL = {1: 10, 2: 11, 3: 12, 4: 13}
 LO_SIMPLIFY = 8.0            # streams-lo: one pixel (tile units, 4096 to a 512 px tile), its lines being thin
-LO_KEYS = ("o", "cd", "fs", "ss", "hm", "hs", "d")   # streams-lo: what map3d.html colours and widens it by, and the focus
+LO_KEYS = ("o", "cd", "fs", "ss", "ns", "bs", "hm", "hs", "d")   # streams-lo: what map3d.html colours and widens it by, and the focus
 # streams-lo's scores (fs, ss and each half-month's in hm, hs) are kept only as the step of the fish colours they fall in
 # (map3d.html rampX: gray under LOW, then six steps to 100), as the step's middle: the same colour, a width within 0.1 px.
 # Reaches that then draw alike are one feature in a tile (2026-12-28: the opening tile was 1.1 MB, nearly all this layer)
@@ -98,7 +98,7 @@ LO_CHAR = {c: ALPHA[lo_step(i)] for i, c in enumerate(ALPHA)}
 def lo_props(p):
     """A reach's props in streams-lo: LO_KEYS, its scores as steps."""
     r = {k: p[k] for k in LO_KEYS if k in p}
-    for k in ("fs", "ss"):
+    for k in ("fs", "ss", "ns", "bs"):
         if r.get(k) is not None:
             r[k] = lo_step(r[k])
     for k in ("hm", "hs"):
@@ -135,7 +135,7 @@ def stream_minzoom(p):
     return z
 
 
-IDX = ["fs", "ss", "a", "q", "sp", "ssp", "spn", "gr", "le", "o", "dm"]
+IDX = ["fs", "ss", "ns", "bs", "a", "q", "sp", "ssp", "spn", "gr", "le", "o", "dm"]
 
 
 def miles(g):

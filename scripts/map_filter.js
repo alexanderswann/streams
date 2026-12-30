@@ -105,11 +105,11 @@ window.streamFilter = (function () {
   const NONE = {fish: 0, drive: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, sp: "", kd: "", rec: false, score: ""};
   // the chosen score: "" wild (the fish score), "s" stocked, "b" the better of the two; its value on a reach (null:
   // none, a reach with no stocked score under "s"), its MapLibre expression (-1: none) and its name
-  const SCORES = {"": "wild score", s: "stocked score", b: "best score"};
+  const SCORES = {"": "wild score", s: "stocked score", b: "best score", n: "native score", g: "bigger score"};       // (n, g: map_kinds.js)
   const scoreOf = p => st.score === "s" ? (p.ss == null ? null : +p.ss)
-    : st.score === "b" ? Math.max(+p.fs || 0, p.ss == null ? 0 : +p.ss) : +p.fs;
+    : st.score === "b" ? Math.max(+p.fs || 0, p.ss == null ? 0 : +p.ss) : troutKinds.has(st.score) ? troutKinds.of(p, st.score) : +p.fs;
   const FSX = ["to-number", ["get", "fs"], 0], SSX = ["to-number", ["get", "ss"], -1];
-  const scoreExpr = k => (k === undefined ? st.score : k) === "s" ? SSX : (k === undefined ? st.score : k) === "b" ? ["max", FSX, SSX] : FSX;
+  const scoreExpr = k => (k === undefined ? st.score : k) === "s" ? SSX : (k === undefined ? st.score : k) === "b" ? ["max", FSX, SSX] : troutKinds.expr(k === undefined ? st.score : k) || FSX;
   let o = null, el = null, note = null, miles = null, timer = 0, applied = "", have = [], hasFlow = false;
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -163,7 +163,7 @@ window.streamFilter = (function () {
     const r = Object.assign({}, NONE);
     String(hash || "").replace(/^#/, "").split("&").slice(1).forEach(p => {
       const i = p.indexOf("="), k = p.slice(0, i), v = p.slice(i + 1);
-      if (k === "score") r.score = v === "stocked" ? "s" : v === "best" ? "b" : "";
+      if (k === "score") r.score = {stocked: "s", best: "b", native: "n", bigger: "g"}[v] || "";
       else if (k === "fish") {
         const f = parseFloat(v);
         if (f > 0) r.fish = Math.min(FISH[1], Math.floor(f / FISH[2]) * FISH[2]);
@@ -584,7 +584,7 @@ window.streamFilter = (function () {
           lakePass: p => !st.sp || (st.rec ? recSel(p || {}) : hasSel(p || {})),
           // "&fish=60&sqmi=5-25&cfs=3-15&trout=brook" for the link to the other map ("" unfiltered; "&sqmi=5" without a
           // most, "&sqmi=0-25" without a least, the same for "&cfs="; "&trout=brook-recorded": recorded only)
-          part: () => (st.score ? "&score=" + (st.score === "s" ? "stocked" : "best") : "") +
+          part: () => (st.score ? "&score=" + ({s: "stocked", b: "best"}[st.score] || troutKinds.LINK[st.score]) : "") +
                       (st.fish ? "&fish=" + st.fish : "") + (st.drive ? "&drive=" + st.drive : "") +
                       (st.sqmi || st.sqmax ? "&sqmi=" + st.sqmi + (st.sqmax ? "-" + st.sqmax : "") : "") +
                       (st.cfs || st.cfsmax ? "&cfs=" + st.cfs + (st.cfsmax ? "-" + st.cfsmax : "") : "") +

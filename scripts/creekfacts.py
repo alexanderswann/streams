@@ -258,19 +258,21 @@ def add(X, out):
 
 def creeks(D, groups, least=15):
     """names.js's "r": the stretches of each named creek for the page's list, those scoring `least` or more (the maps' gray is
-    under 15) and outside lakes. groups: (the creek's place in names.js, its reaches' ids). Columns: k how many stretches each
+    under 15) by any of their scores, and outside lakes. groups: (the creek's place in names.js, its reaches' ids). Columns: k how many stretches each
     creek has, c its place, i ids (differences), x, y a point of each in 1e-4 degrees (differences), l its la, p its pf without
-    the species: the list says "trout found 2023"."""
+    the species: the list says "trout found 2023", t its kinds of trout in short (troutkinds.short; left out on a map without them)."""
+    import troutkinds
     S = D["streams"]["features"]
-    c, k, i, x, y, l, p = [], [], [], [], [], [], []
+    c, k, i, x, y, l, p, t = [], [], [], [], [], [], [], []
+    top = lambda q: max(q.get(z) or 0 for z in ("fs", "ss", "ns", "bs"))
     for at, ids in groups:
-        ids = [j for j in sorted(ids) if j < len(S) and max(S[j]["properties"].get("fs") or 0, S[j]["properties"].get("ss") or 0) >= least]
+        ids = [j for j in sorted(ids) if j < len(S) and top(S[j]["properties"]) >= least]
         if not ids:
             continue
         c.append(at); k.append(len(ids)); i += ids
         for j in ids:
             q = S[j]["properties"]
-            x.append(round(q["x"] * 1e4)); y.append(round(q["y"] * 1e4)); l.append(q.get("la") or ""); p.append(q.get("pf") or "")
+            x.append(round(q["x"] * 1e4)); y.append(round(q["y"] * 1e4)); l.append(q.get("la") or ""); p.append(q.get("pf") or ""); t.append(troutkinds.short(q.get("tk")))
     d = lambda a: [int(v) for v in np.diff(np.array(a, dtype=np.int64), prepend=0)] if a else []
     look = lambda a: (lambda t: [t, [t.index(v) for v in a]])(sorted(set(a)))
-    return {"c": d(c), "k": k, "i": d(i), "x": d(x), "y": d(y), "l": look(l), "p": look(p)}
+    return {"c": d(c), "k": k, "i": d(i), "x": d(x), "y": d(y), "l": look(l), "p": look(p), **({"t": look(t)} if any(t) else {})}

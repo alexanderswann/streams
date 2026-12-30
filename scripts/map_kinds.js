@@ -1,0 +1,132 @@
+// What are you after? (the user, 2026-12-29: "different scores on each stream for different species or groups of fish ... it tells you
+// what kind of trout you are likely to find there, i want to be able to sort the streams by size of fish and likely species"). All of it
+// comes from troutkinds.py; this file only words and draws it:
+//   - two scores more in the legend's choice: Native (wild native trout, small) and Bigger (browns and rainbows), beside All trout
+//     (the fish score, as it always was), Stocked and Best;
+//   - on a creek's card "What you are likely to find", a row a kind: how likely, wild or stocked, the usual size, what is on record,
+//     its score. A tap on the card's score opens it;
+//   - for the page's creek list (map_list.js): what a row says of the kinds asked for, and the size its creeks sort by.
+// A reach carries "ns" and "bs" (the scores) and "tk", its rows: "kind;word;origin;size;low;high;big;score;records" joined by "|".
+// Taken by map_filter.js (score, scoreOf), map3d.html (colours, legend, init) and map_shell.js (card), each by a line of its own.
+window.troutKinds = (function () {
+  "use strict";
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const NAME = {b: "Brook trout", n: "Brown trout", r: "Rainbow trout", c: "Cutthroat trout", d: "Redband trout", s: "Stocked trout"};
+  const WORD = {v: ["Very likely", 4], l: ["Likely", 3], p: ["Possible", 2], u: ["Unlikely", 1], x: ["Not known", 0]};
+  const FROM = {n: "wild, native", w: "wild", u: "wild or stocked, not known", s: "stocked", e: ""};
+  const KEY = {n: "ns", g: "bs"};                        // a choice's column on the reaches
+  const CH = [["", "All trout"], ["n", "Native"], ["g", "Bigger"], ["s", "Stocked"], ["b", "Best"]];
+  let o = null, meta = {};
+
+  // a score that isn't better than the fish score on this map isn't offered; nor either on a map built before the kinds were
+  const off = k => !!KEY[k] && (!meta.native || !!(meta.off || {})[k]);
+  const has = k => !!KEY[k] && !off(k);
+  const of = (p, k) => { const v = p[KEY[k]]; return v == null ? null : +v; };
+  const expr = k => has(k) ? ["to-number", ["get", KEY[k]], -1] : null;
+  // a half-month's colours: the score as that half-month rates the reach for all trout (hm: the calendar's x the fish score)
+  const cal = (k, hm) => has(k) ? ["min", 100, ["*", ["max", 0, hm], ["/", ["max", 0, expr(k)], ["max", 1, ["to-number", ["get", "fs"], 0]]]]] : null;
+
+  // ---- the words ----
+  const inch = v => { const h = Math.round(v * 2) / 2, w = Math.floor(h); return (w || "") + (h > w ? "½" : ""); };
+  const rows = p => (p.tk || "").split("|").filter(Boolean).map(t => { const f = t.split(";");
+    return {k: f[0], w: f[1] || "x", o: f[2] || "e", s: +f[3] || 0, lo: +f[4] || 0, hi: +f[5] || 0, big: +f[6] || 0, v: f[7] === "" ? null : +f[7], ev: (f[8] || "").split(",").filter(Boolean), x: f[9] || ""}; });
+  const nameOf = r => r.x && r.k === "c" ? r.x : NAME[r.k];
+  // a record in words: "s2018:11" a survey found 11, "z1997" a survey of all fish found none, "p2023" a photo, "d" DNA, "f2026" stocked,
+  // "j" the states' trout samples of 2001 to 2012 found some, "i" found other trout alone, "m2024:2078" measured on this creek,
+  // "l" + w (the state's wild trout list), n (native range), t (named among a water's fish), k (expected) + ":" + whose
+  // (whose list, in plain words: the agencies' short names mean nothing to most)
+  const WHOSE = [[/VA DWR/, "Virginia"], [/PFBC/, "Pennsylvania"], [/WGFD/, "Wyoming"], [/IDFG|StreamNet/, "Idaho"], [/CT DEEP/, "Connecticut"], [/MassWildlife/, "Massachusetts"], [/NCWRC/, "North Carolina"],
+    [/ODFW/, "Oregon"], [/WDFW|SWIFD/, "Washington"], [/CDFW/, "California"], [/WVD|WV D/, "West Virginia"], [/GRSM/, "the national park"], [/EBTJV/, "the brook trout joint venture"], [/^range-wide|^\d{4}$/, "the states' biologists"]];
+  const whose = x => (WHOSE.find(w => w[0].test(x || "")) || [0, x && !/^the state/.test(x) ? x : "the state"])[1], up = t => t[0].toUpperCase() + t.slice(1);
+  function said(e, k) {
+    const m = /^([a-z]+?)(\d{4})?(?::(.*))?$/.exec(e) || [], [, c, y, x] = m, it = NAME[k].toLowerCase(), who = whose(x);
+    return {s: `A survey in ${y} found ${x ? x + " of them" : "them"}.`, z: `A survey in ${y} found none.`, p: `Seen by an angler in ${y}; a photo can't tell wild from stocked.`,
+      c: `Caught by an angler in ${y}.`, d: `Their DNA was in the water in ${y}.`, f: `The state stocked some, last in ${y}.`,
+      lw: `On ${who}'s list of wild ${it} streams.`, ln: `Native ${it} water, says ${who}.`, lt: up(`${who} names them among this water's fish.`), lk: up(`${who} expects them in this area; no list of this creek's own.`),
+      j: "Found by the state's trout samples of 2001 to 2012.", i: "The state's trout samples of 2001 to 2012 found other trout here, but none of these.",
+      a: +x >= 10 ? "No survey on file of this creek, or within 10 miles." : `No survey of this creek on file; the nearest is ${+x < 1 ? "under a mile" : +x === 1 ? "about a mile" : `about ${x} miles`} away.`,
+      o: "The surveys on file here say nothing of them.",
+      r: `Wyoming counts ${x} pounds of trout a mile here, all kinds together.`}[c]?.replace("  ", " ") || "";
+  }
+  const none = " Worked out from its water and from creeks nearby.", why = r => { const e = r.ev.find(x => /^(a:|o$)/.test(x)); return e ? said(e, r.k) : "The surveys on file are too few to say."; };
+  const dots = r => `<span class="tk-d" aria-hidden="true">${[1, 2, 3, 4].map(i => `<i${i <= WORD[r.w][1] ? ' class="on"' : ""}></i>`).join("")}</span>`;
+  const chip = v => v == null ? "" : `<b class="tk-v" style="background:${o ? o.col(v) : "#495057"}">${Math.round(v)}</b>`;
+  // (the size: measured on this creek, else told from its water, else nothing: the card says once which aren't known)
+  function size(r) {
+    if (!r.s) return "";
+    if (r.k === "s") return `About <b>${inch(r.s)} in</b>, mostly ${inch(r.lo)} to ${inch(r.hi)} in: stocked trout measured in this state's surveys`;
+    const lo = inch(r.lo), hi = inch(r.hi), m = r.ev.map(e => /^m(\d{4})(?::(\d+))?$/.exec(e)).find(Boolean);
+    if (m) return `<b>${inch(r.s)} in</b> on average${r.lo ? `, most ${lo} to ${hi} in` : ""}: measured here in ${m[1]}${m[2] ? ` (${(+m[2]).toLocaleString("en-US")} fish)` : ""}`;
+    return `About <b>${inch(r.s)} in</b> on average${lo !== hi ? `; ${lo} to ${hi} in on most creeks like it` : ", as on most creeks like it"}${r.big ? `. A good one: ${inch(r.big)} in or more` : ""}`;
+  }
+  // a creek in one line: its likeliest kinds
+  function brief(rs, of) {                                // (of: the kinds asked about)
+    if (of) rs = rs.filter(r => of.includes(r.k));
+    const top = rs.filter(r => r.k !== "s" && (r.w === "v" || r.w === "l")), st = rs.find(r => r.k === "s"), w = r => (r.o === "n" || r.o === "w" ? "wild " : "") + nameOf(r).replace(/ [Tt]rout$/, "").replace(/^[A-Z](?=[a-z]+$)/, c => c.toLowerCase());
+    const t = top.length ? top.slice(0, 3).map(w).join(", ") + " trout" : "";
+    // (none likely: a kind that a survey found here or the state lists)
+    const maybe = t ? null : rs.find(r => r.w === "p" && r.ev.some(e => /^(s\d|j$|m\d|l[wnt]:|P$)/.test(e))) || (of && rs.find(r => r.w === "p"));
+    return [t ? t[0].toUpperCase() + t.slice(1) : maybe ? `Possibly ${w(maybe)} trout` : "", st ? (t || maybe ? "stocked too" : "Stocked trout") : ""].filter(Boolean).join("; ") || "Which trout: not known";
+  }
+
+  // ---- the card (map_shell.js, once it has built it): its badge for the chosen score, and the section ----
+  const badge = (p, k) => has(k) && of(p, k) != null ? [Math.round(of(p, k)), k === "n" ? "NATIVE" : "BIGGER"] : null;
+  const full_ = rs => rs.filter(r => r.w !== "u" && r.w !== "x" || r.k === "s");
+  function card(pp, p) {
+    const rs = rows(p), hd = pp.querySelector(".sh-hd");
+    if (!rs.length || !hd) return;
+    const full = full_(rs), ns = full_(rs).filter(r => !r.s), un = rs.filter(r => r.w === "u" && r.k !== "s"), nk = rs.filter(r => r.w === "x" && r.k !== "s");
+    const list = a => a.map(r => nameOf(r).toLowerCase()).join(", ").replace(/, ([^,]*)$/, " and $1");
+    const d = document.createElement("details");
+    d.className = "sh-sec tk";
+    d.innerHTML = `<summary>What you are likely to find<span class="v"></span></summary><div>` + full.map(r =>
+      `<div class="tk-r"><div class="tk-h"><div><b class="tk-n">${esc(nameOf(r))}</b><span class="tk-w">${r.k === "s" ? (r.x ? "Stocked and fished " + esc(r.x.replace("–", " to ")) : "On the state's stocking list") : WORD[r.w][0]}${r.k === "s" ? "" : dots(r)}${FROM[r.o] && r.k !== "s" ? `<em>${FROM[r.o]}</em>` : ""}</span></div>${chip(r.v)}</div>` +
+      `${size(r) ? `<div class="tk-s">${size(r)}</div>` : ""}<div class="tk-e">${esc(r.ev.map(e => said(e, r.k)).filter(Boolean).join(" ") + (r.k !== "s" && !r.ev.some(e => !/^(a:|o$|r:)/.test(e)) ? none : ""))}</div></div>`).join("") +
+      (un.length ? `<div class="tk-l"><b>Unlikely:</b> ${esc(list(un))}.</div>` : "") + (nk.length ? `<div class="tk-l"><b>Not known:</b> ${esc(list(nk))}. ${esc([...new Set(nk.map(why))].join(" "))}</div>` : "") +
+      (ns.length ? `<div class="tk-l"><b>Size not known:</b> ${esc(list(ns))}. ${ns.every(r => r.o === "u") ? "Wild and stocked fish can't be told apart here." : "Too few of them are measured in this region."}</div>` : "") +
+      `<div class="tk-f">In our tests on creeks kept back, "very likely" was right 9 times in 10, "likely" 7 in 10, and "unlikely" was wrong about 1 in 10.${full.some(r => r.s) ? " Sizes are averages of fish of 4 in and longer." : ""}</div></div>`;
+    const at = pp.querySelector(":scope > details.sh-sec");
+    pp.insertBefore(d, at);
+    const b = hd.querySelector(".sh-badge");
+    b.setAttribute("role", "button"); b.tabIndex = 0; b.setAttribute("aria-label", `${b.textContent}: what you are likely to find`);
+    const go = () => { d.open = true; d.scrollIntoView({block: "start", behavior: "smooth"}); };
+    b.onclick = go; b.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } };
+    const line = document.createElement("button");
+    line.type = "button"; line.className = "tk-b"; line.textContent = brief(rs); line.onclick = go;
+    hd.querySelector(".sh-hx").appendChild(line);
+  }
+
+  // ---- the legend's words ----
+  const natives = () => meta.native || "native trout";
+  const about = k => k === "n" ? `Wild ${natives()}: how likely, and how good the water is for them. Most are small. ` : k === "g" ? "Browns and rainbows, wild or stocked fish that stayed: how likely, and how big the water grows them. " : "";
+  const title = k => k === "n" ? "native trout score" : k === "g" ? "bigger trout score" : null;
+
+  // ---- for the creek list (map_list.js) ----
+  // t: a stretch's kinds in short (troutkinds.short): "bvn12 nPw s-s20"; k: the score chosen. of: which kinds that score is about
+  const about_ = {n: r => "bcd".includes(r.k), g: r => "nr".includes(r.k), s: r => r.k === "s"};
+  const short = t => (t || "").split(" ").filter(Boolean).map(q => ({k: q[0], w: q[1] === "P" ? "p" : q[1], o: q[2], s: (+q.slice(3) || 0) / 2, ev: q[1] === "P" ? ["P"] : [], x: ""}));
+  const line = (t, k) => brief(short(t), k === "n" ? "bcd" : k === "g" ? "nr" : "");
+  // the size a creek sorts by: the biggest of its kinds asked for that are likely there, or on record
+  const inches = (t, k) => Math.max(0, ...short(t).filter(r => (!about_[k] || about_[k](r)) && (r.w === "v" || r.w === "l" || r.k === "s" && k === "s" || r.ev.length)).map(r => r.s)) || null;
+  // whether a stretch belongs in the list for the score chosen: one of its kinds is possible there at least
+  const fits = (t, k) => !(k === "n" || k === "g") || short(t).some(about_[k]);
+  const choose = k => { streamFilter.setScore(k); o.restyle(); };
+
+  // ---- the styles ----
+  const css = `.sh-badge[role=button]{cursor:pointer}
+.tk-b{display:block;border:0;background:none;padding:3px 0;margin:0;font:600 14px/1.3 system-ui,-apple-system,sans-serif;color:#1864ab;text-align:left;cursor:pointer}
+.sh-card details.tk{scroll-margin-top:22px}
+.tk-r{padding:11px 0;border-top:1px solid #edf0f2}.tk-r:first-child{border-top:0;padding-top:2px}
+.tk-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.tk-n{display:block;font-size:16px;line-height:21px}.tk-w{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;font-size:14px;line-height:19px}.tk-w em{font-style:normal;color:#495057}
+.tk-d{display:inline-flex;gap:3px}.tk-d i{width:8px;height:8px;border-radius:4px;background:#d3dae0}.tk-d i.on{background:#3a4fb0}
+.tk-v{flex:none;min-width:40px;padding:4px 0;border-radius:8px;color:#fff;text-align:center;font-size:16px;line-height:21px}
+.tk-s{font-size:14px;line-height:20px;margin-top:4px}.tk-e,.tk-l,.tk-f{font-size:13px;line-height:18px;color:#495057;margin-top:3px}.tk-l{margin-top:8px}.tk-f{margin-top:10px;color:#5c666f}
+`;
+  function init(opt) {
+    o = opt; meta = ((o.D || {}).lbl || {}).kinds || {};
+    const k = window.streamFilter ? streamFilter.score() : ""; if (k && off(k)) streamFilter.setScore("");       // (a link from a map that offers it)
+    const s = document.createElement("style"); s.textContent = css; document.head.appendChild(s);
+  }
+  return {choices: () => CH.filter(c => !off(c[0])), has, of, expr, cal, badge, card, title, about, init, rows, brief, said, line, inches, inch, fits, choose, LINK: {n: "native", g: "bigger"}};
+})();

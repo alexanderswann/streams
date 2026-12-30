@@ -3,13 +3,16 @@
 // the same numbers as pins on the map. The map opens without it, as it always did.
 //   - A creek counts at its best stretch in view that the filters let through (map_filter.js: pass, the chosen score). Creeks
 //     under 15 (the map's gray) and unnamed ones aren't listed, and the list says so at its foot.
-//   - Sort: best match (the score, the shorter drive first where two are equal) or closest (the drive).
+//   - Sort: best match (the score, the shorter drive first where two are equal), closest (the drive) or, where the sizes of
+//     the trout asked for are known on any creek listed, fish size (map_kinds.js; the user, 2026-12-29: "sort the streams by
+//     size of fish and likely species"); creeks without a known size come after them. The choice above the rows is the
+//     legend's own (All trout, Native, Bigger, Stocked, Best): it changes the map with the list, and which kinds a row names.
 //   - A row or its pin opens the creek's card at that stretch, the creek brought out as the search does it. Closing the card
 //     gives back the list where it was, and the map as it was unless you moved it since; "Back to the list" always does.
 //   - The numbers never change under your finger: after the map is moved the list offers "Search this area".
 //   - No survey is never said as a bad sign: "no survey yet".
 // It reads names.js (its "r": creekfacts.py creeks()) and index.js, both of which the page loads anyway, the first time it
-// is opened. In the link: "&list=best" or "&list=close" (kept between the 2D and 3D maps and over a reload, not longer).
+// is opened. In the link: "&list=best", "&list=close" or "&list=size" (kept between the 2D and 3D maps and over a reload, not longer).
 window.creekList = (function () {
   "use strict";
   const PAGE = 25, LEAST = 15;
@@ -34,7 +37,7 @@ window.creekList = (function () {
       let at = 0;
       C = c.map((j, k) => {
         const e = E[j], w = {e, twin: many.get(e[1]) > 1, r: []};
-        for (let n = r.k[k]; n > 0; n--, at++) w.r.push({id: ids[at], x: x[at] / 1e4, y: y[at] / 1e4, la: r.l[0][r.l[1][at]], pf: r.p[0][r.p[1][at]]});
+        for (let n = r.k[k]; n > 0; n--, at++) w.r.push({id: ids[at], x: x[at] / 1e4, y: y[at] / 1e4, la: r.l[0][r.l[1][at]], pf: r.p[0][r.p[1][at]], t: r.t ? r.t[0][r.t[1][at]] : ""});
         return w;
       });
     }).catch(e => { loading = null; throw e; }));
@@ -56,8 +59,8 @@ window.creekList = (function () {
   // ---- the ranking ----
   const drive = r => F[r.id].properties.dm ?? 1e6;
   function rank() {
-    const f = window.streamFilter, q = ground(), out = [];
-    const before = sort === "close" ? (a, b) => a.d - b.d || b.s - a.s : (a, b) => b.s - a.s || a.d - b.d;
+    const f = window.streamFilter, q = ground(), out = [], k = f ? f.score() : "", TK = window.troutKinds;
+    const best = (a, b) => b.s - a.s || a.d - b.d, before = sort === "close" ? (a, b) => a.d - b.d || b.s - a.s : sort === "size" ? (a, b) => (b.z || 0) - (a.z || 0) || best(a, b) : best;
     const T = window.troutToday && troutToday.on() ? troutToday : null;        // "Today" (map_today.js): today's score ranks and shows
     live = false;
     C.forEach(c => {
@@ -66,8 +69,9 @@ window.creekList = (function () {
         if (!inside(q, r.x, r.y)) return;
         const p = F[r.id].properties, s = f ? f.scoreOf(p) : p.fs;
         if (s == null || s < LEAST || (f && !f.pass(p))) return;      // (the score itself decides: in a flood every creek is under it today)
+        if (TK && r.t && !TK.fits(r.t, k)) return;                   // (Native, Bigger: one of those kinds is possible there at least)
         const td = T ? T.scored(s, r.id) : null; if (td !== null) live = true;
-        const x = {c, r, s: Math.round(td === null ? s : td), d: drive(r)};
+        const x = {c, r, s: Math.round(td === null ? s : td), d: drive(r), z: TK && r.t ? TK.inches(r.t, k) : null};
         if (!top || before(x, top) < 0) top = x;
       });
       if (top) out.push(top);
@@ -87,6 +91,18 @@ window.creekList = (function () {
   const drainage = e => { const d = e[2].split(" · ").pop(); return /^(\d|under|fish score)/.test(d) ? "" : d; };
 
   // ---- the box ----
+  // the kinds of trout: the choice of the score, the sizes known here, and a row's own line
+  const kinds = () => !!(window.troutKinds && C && C.some(c => c.r.some(r => r.t))), score = () => window.streamFilter ? streamFilter.score() : "";
+  const size = z => `${troutKinds.inch(z)} in`;
+  function choices() {
+    const el = box.querySelector(".cl-k"), known = all.filter(x => x.z).length, pick = box.querySelector("select");
+    el.hidden = !kinds();
+    if (el.hidden) return;
+    el.innerHTML = `<div role="group" aria-label="Which trout">${troutKinds.choices().map(([k, w]) => `<button type="button" data-k="${k}" aria-pressed="${k === score()}"${k === score() ? ' class="on"' : ""}>${w}</button>`).join("")}</div>` +
+      (!all.length ? "" : !known ? "<p>Sizes aren't known here.</p>" : sort === "size" && known < all.length ? `<p>Average size, known on ${known.toLocaleString("en-US")} of ${all.length.toLocaleString("en-US")} creeks; the others follow by score.</p>` : "");
+    pick.querySelector('[value="size"]').hidden = pick.querySelector('[value="size"]').disabled = !known;
+    pick.value = sort;
+  }
   function render(keep) {
     if (!box) return;
     box.hidden = !on;
@@ -95,11 +111,12 @@ window.creekList = (function () {
     const n = all.length, top = keep ? rowsEl.scrollTop : 0;
     rowsEl.innerHTML = all.slice(0, shown).map((x, i) => `<button type="button" class="cl-r${x.r.id === sel ? " on" : ""}" data-i="${i}">` +
         `<span class="cl-pin">${i + 1}</span><span class="cl-t"><b>${esc(x.c.e[1])}${x.c.twin && drainage(x.c.e) ? `<i>${esc(drainage(x.c.e))}</i>` : ""}</b>` +
-        `<small>${facts(x)}</small></span><span class="cl-s" style="background:${o.col(x.s)}" aria-label="score ${x.s}">${x.s}</span></button>`).join("") +
+        `${x.r.t && kinds() ? `<small class="cl-w">${esc(troutKinds.line(x.r.t, score()))}</small>` : ""}<small>${facts(x)}</small></span>${x.z ? `<span class="cl-z${sort === "size" ? " on" : ""}">${size(x.z)}</span>` : ""}<span class="cl-s" style="background:${o.col(x.s)}" aria-label="score ${x.s}">${x.s}</span></button>`).join("") +
       (n > shown ? `<button type="button" class="cl-more">Show ${Math.min(PAGE, n - shown)} more</button>` : "") +
       (C ? `<div class="cl-foot">${n ? "" : `No named creek in view${window.streamFilter && streamFilter.on() ? " passes the filters" : ""}. Zoom out${window.streamFilter && streamFilter.on() ? ", or take a filter off" : ""}.<br>`}` +
         `${live ? `<b>Scores are for ${troutToday.day() ? "that day" : "today"}</b>, from the live gauges and weather${window.streamFilter && streamFilter.score() ? ". The stocking season isn't counted here" : ""}.<br>` : ""}Unnamed creeks and creeks scoring under ${LEAST} aren't listed. Drive times are from ${esc(o.from)}.</div>` : "");
     rowsEl.scrollTop = top;
+    choices();
     moved();
     place();
   }
@@ -112,6 +129,7 @@ window.creekList = (function () {
   function search() {
     if (!on || !C) return;
     view = where(); all = rank(); shown = PAGE; sel = -1;
+    if (sort === "size" && !all.some(x => x.z)) { sort = "best"; all = rank(); }      // (no size known here: not offered)
     render();
   }
 
@@ -213,13 +231,14 @@ window.creekList = (function () {
     o = opts; M = o.map;
     box = document.createElement("section");
     box.className = "cl-box"; box.hidden = true;
-    box.innerHTML = `<div class="cl-hd"><b class="cl-n"></b><label>Sort <select aria-label="Sort the creeks"><option value="best">Best match</option><option value="close">Closest</option></select></label>` +
+    box.innerHTML = `<div class="cl-hd"><b class="cl-n"></b><label>Sort <select aria-label="Sort the creeks"><option value="best">Best match</option><option value="close">Closest</option><option value="size" hidden disabled>Fish size</option></select></label>` +
       `<button type="button" class="cl-x" aria-label="Close the list">${o.ic("x")}</button></div>` +
-      `<button type="button" class="cl-again" hidden>Map moved: search this area</button><div class="cl-rows"></div>`;
+      `<div class="cl-k" hidden></div><button type="button" class="cl-again" hidden>Map moved: search this area</button><div class="cl-rows"></div>`;
     o.host.after(box);
     rowsEl = box.querySelector(".cl-rows");
     const pick = box.querySelector("select");
     pick.addEventListener("change", () => { sort = pick.value; search(); changed(); });
+    box.querySelector(".cl-k").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (b) troutKinds.choose(b.dataset.k); });
     box.querySelector(".cl-x").addEventListener("click", () => toggle(false));
     box.querySelector(".cl-again").addEventListener("click", search);
     rowsEl.addEventListener("click", e => {
@@ -235,7 +254,7 @@ window.creekList = (function () {
     document.addEventListener("shell-search-focus", () => { if (card) card.hand = true; }, true);
     M.on("moveend", e => { if (!on) return; if (card && e.originalEvent) card.hand = true; crowd();
       if (!ours && !card) moved(); });
-    const m = /[&#]list=(best|close)\b/.exec(location.hash);
+    const m = /[&#]list=(best|close|size)\b/.exec(location.hash);
     if (m) { sort = pick.value = m[1]; toggle(true); }
   }
   const has = D => !!(((D || {}).tiles || {}).classes || {}).drive;         // a map built since creekfacts.py
@@ -259,6 +278,10 @@ window.creekList = (function () {
 .cl-t b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;line-height:1.3}.cl-t b i{font-weight:400;font-style:normal;color:#6c757d;font-size:13px;margin-left:6px}
 .cl-t small{color:#495057;font-size:12.5px;line-height:1.4}
 .cl-s{flex:none;min-width:38px;height:32px;border-radius:9px;color:#fff;font:700 16px/32px system-ui,sans-serif;text-align:center}
+.cl-k{flex:none;padding:0 14px 8px}.cl-k[hidden]{display:none}.cl-k div{display:flex;gap:5px}.cl-k p{margin:7px 0 0;font-size:13px;color:#495057}
+.cl-k button{flex:1 1 auto;min-width:0;min-height:40px;padding:0 4px;border:1px solid #b6c1ca;border-radius:9px;background:#fff;color:#1d2329;font:14px system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.cl-k button.on{background:#1864ab;border-color:#1864ab;color:#fff;font-weight:600}
+.cl-t small.cl-w{display:block;color:#1d2329}.cl-z{flex:none;font-size:13px;color:#495057;white-space:nowrap}.cl-z.on{font-weight:700;font-size:15px;color:#1d2329}
 .cl-more{display:block;width:calc(100% - 28px);margin:10px 14px 4px;min-height:44px;border:1px solid #d0d5db;border-radius:22px;background:#fff;color:#1864ab;font:600 14px system-ui,sans-serif;cursor:pointer}
 .cl-foot{padding:10px 14px 14px;color:#6c757d;font-size:12.5px}
 .cl-m{border:0;background:none;padding:6px 6px 2px;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}

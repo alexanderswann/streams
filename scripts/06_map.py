@@ -1971,6 +1971,13 @@ if _rec:
 s_show["spp_found"] = s_show.sid.map(_here)
 props["spn"] = s_show.sid.map(_near).values
 props["sp"] = [species_code(f, w) for f, w in zip(s_show.spp_found, s_show.spp_water)]
+# what kinds of trout are likely, how big, and the scores for native and for bigger trout (troutkinds.py; the page: map_kinds.js)
+import troutkinds
+from config import AREA_STATES
+_tk, LBL["kinds"] = troutkinds.on_map(s_show, CTX, AREA_STATES, AREA, {s_: (stocked.runs_text(h_) if h_ else "", y_, v_) for s_, h_, y_, v_, q_ in zip(
+    s_show.sid, _sw, pd.to_numeric(s_show.trout_stocked, errors="coerce"), pd.to_numeric(props.ss), _q) if q_})
+for _c in ("ns", "bs", "tk") if _tk is not None else ():
+    props[_c] = _tk[_c].values
 # ... and the kinds (troutspecies.KINDS: a subspecies, a run, a whitefish species) the same way, as "ssp": each kind's
 # three-letter id between commas, in capitals with the latest year where a record names it, small where a designated
 # water does (",SNC2019,yct,"). Written only where a reach has one

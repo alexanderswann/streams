@@ -66,6 +66,7 @@ import derive       # the states' outlines (state_of)
 import finds        # how far a find speaks along its creek (2026-12-29)
 import patchshare   # how much of a reach's drainage lies inside a patch or catchment polygon (2026-12-02)
 import brookpatches # the brook trout patches' two editions, and what the cards say of them (2026-12-29)
+import troutkinds   # what the records say of each kind of trout, for the map's scores by kind (2026-12-30)
 
 FIRE_SINCE = 2016
 # USFWS critical habitat kept as "stream species": any fish, mussel or stream amphibian, on every map. (Until 2026-12-02
@@ -736,6 +737,7 @@ if len(_gb):
     fish_ev = gpd.GeoDataFrame(pd.concat([fish_ev, _gb], ignore_index=True), crs=CRS)
     print(f"GBIF fish records: {len(_gb):,} places and years ({int(_gb.kind.eq('GBIF record (coarse)').sum()):,} coarse, "
           f"{int(_gb.kind.eq(spread.SQUARE).sum()):,} cut off to a square)")
+fish_kinds, fish_hits = troutkinds.fish_samples(fish_ev), []
 if len(fish_ev):
     import fishspecies
     _all = {x for s_ in fish_ev.species for x in str(s_ or "").split(", ") if x}
@@ -1780,6 +1782,7 @@ for r in REGIONS:
     cs["canopy_pct"] = canopy_pct(s, r)
     cs["air_aug"] = air_along(s)
     cs = cs.merge(trout_attrs(s), on="sid", how="left")
+    fish_hits.append(troutkinds.speaks(record_hits, s, fish_kinds))                    # (for troutkinds.save, below)
     drawn.append(s[["sid", "name", "geometry"]])
     cards |= dict(zip(cs.sid, cs["trout_ev"])) if "trout_ev" in cs else {}
     sal_ = salmon_attrs(s).set_index("sid").spp_salmon      # the salmon records' species join the trout records'
@@ -1804,6 +1807,10 @@ for r in REGIONS:
           f"{cs.get('debris_flow', pd.Series(dtype=object)).notna().sum()} | canopy median {np.nanmedian(cs.canopy_pct):.0f}% | "
           f"August air {np.nanmin(cs.air_aug):.1f}-{np.nanmax(cs.air_aug):.1f} C, above the heat gate "
           f"{int((cs.air_aug > HEAT_START).sum())}")
+
+# ---- what the records say of each kind of trout, for 06_map.py (troutkinds.py) ----
+if trout_ev is not None:
+    troutkinds.save(CTX, trout_ev, getattr(trout_attrs, "hits", []), fish_kinds, [x for x in fish_hits if x is not None])
 
 # ---- every stored find of trout on a creek the map draws is on its card, or listed here with the reason (finds.left_out) ----
 if trout_ev is not None:
