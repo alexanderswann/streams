@@ -124,6 +124,9 @@ c = S.clean(pts(dict(name="Bigelow Pond Boat Launch", kind="access", source="CT 
 assert len(c) == 3 and c.kind.tolist().count("access") == 2 and c.park.notna().sum() == 1, c[["name", "kind", "park"]]          # (the far lot stays its own; the merged one keeps the lot's point for the directions)
 assert dict(zip(c.name, c.atype))["Ridge Lake Fishing Pier"] == "fishing pier"
 # two agencies' marks of one river access half a mile apart are one, by the list that knows its kind; a lake's ramp and its bank are two, and so are two accesses of one agency
+# a Forest Service boating site no other list names a kind for: a hand launch only where its name says so
+c = S.clean(pts(*[dict(name=n_, kind="access", source="USFS", atype="hand launch", x=5000 * i_) for i_, n_ in enumerate(("Dark Day Boating Site", "Mooreville (Boatramp)", "Smith Bridge Hand Launch", "Toccoa River Canoe Launc"))]), said(), CRS)
+assert c.atype.tolist() == ["boat launch", "boat ramp", "hand launch", "hand launch"], c.atype.tolist()
 c = S.clean(pts(dict(name="Sheep Gulch Boating Site", kind="access", source="USFS", atype="hand launch", x=0), dict(name="Sheep Gulch", kind="access", source="WGFD", atype="boat ramp", x=470),
                 dict(name="Fishermen's Bend Recreation Area", kind="access", source="BLM fishing sites", atype="walk-in access", x=5000), dict(name="Fishermens Bend Recreation Site", kind="access", source="Oregon State Marine Board", atype="boat ramp", x=5530),
                 dict(name="Lake Mary", kind="access", source="CDFW", atype="boat ramp", x=9000), dict(name="Lake Mary Fishing Site", kind="access", source="USFS", atype="walk-in access", x=9550),

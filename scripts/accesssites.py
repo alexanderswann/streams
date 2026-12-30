@@ -83,11 +83,13 @@ def tidy(name):
     return n.strip(" -:"), w
 
 
+HAND = re.compile(r"(?i)\bhand[- ]?(?:launch|carry)|\b(?:paddle|canoe|kayak)\s(?:launch?|access|slide)\b|\bcar(?:ry[- ]?in|[- ]?top)\b")
+
+
 def kind_of(name, atype, w, note=None):
     """The kind of an access point: what its source's own field says (w["type"]), else what its name says where the two differ."""
     n, t = str(name or ""), w.get("type") or atype
-    pier, ramp = re.search(r"(?i)\b(?:fishing )?pier\b", n), re.search(r"(?i)\bboat ramp\b|\bramp\b", n)
-    hand = re.search(r"(?i)\bhand[- ]?(?:launch|carry)|\b(?:paddle|canoe|kayak)\s(?:launch|access|slide)\b|\bcar(?:ry[- ]?in|[- ]?top)\b", n)
+    pier, ramp, hand = re.search(r"(?i)\b(?:fishing )?pier\b", n), re.search(r"(?i)\bboat ramp\b|\bramp\b", n), HAND.search(n)
     if w.get("made") == "stocked":
         return "stocked stretch"
     if pier and not ramp:
@@ -371,7 +373,9 @@ def clean(pk, said, crs, folder=None, rules=None):
     stay = np.array([i == j for i, j in enumerate(to)], bool)
     print(f"places: {int((~stay).sum())} marks were another mark's place ({pd.Series([f'{pk.kind[i]} on {pk.kind[j]}' for i, j in enumerate(to) if i != j], dtype=object).value_counts().to_dict()})")
     pk, w = pk[stay].reset_index(drop=True), [x for x, s in zip(w, stay) if s]
-    pk["atype"] = [x.pop("_t") for x in w]
+    # a Forest Service boating site that no other list names a kind for: 02e_access.py's hand launch is a guess, so its card says boat launch
+    pk["atype"] = [t if t != "hand launch" or src0(s) != "USFS" or HAND.search(str(n)) else "boat ramp" if re.search(r"(?i)ramp\b", str(n)) else "boat launch"
+                   for t, s, n in zip([x.pop("_t") for x in w], pk.source, pk["name"])]
     land = ground(folder, pk.geometry.x.values, pk.geometry.y.values) if folder else [None] * len(pk)
     for x in w:                                               # a closed place's season says nothing; hours that only repeat it neither
         if x.get("k") in NO_WAY:
