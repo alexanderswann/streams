@@ -1304,6 +1304,8 @@ def _hidden_error(d, read, wn):
 
 MEASURED = f"{SHARED}/water_temp_measured.csv"
 LOGGERS = f"{SHARED}/water_temp_loggers.csv"       # ... with SUMMERS off: the loggers' alone (loggers())
+RIVERS = f"{SHARED}/water_temp_rivers.csv"         # ... and every thermometer's on the rivers, those read by hand too: what tells
+                                                   # whether the water below a dam is cold (tailwaters.py)
 LOGGER_FEW, LOGGER_YEAR, LOGGER_YEARS = 0.03, 0.05, 10      # _logger_weight(): settings
 LOGGER_SPARE_F = 1.0     # where a logger's figure is 74-75 F and the estimate less, the other summers there come to 74 F at 45 % of
                          # them (one summer read, 33 loggers), 47 % (three, 14), 34 % (eight, 4); from 75 F on at 96, 98 and 100 %,
@@ -1581,7 +1583,8 @@ def _logger_weight(summers, last, year=None):
 
 
 def loggers(write=True):
-    """What the loggers on this map's reaches measured (LOGGERS), for the maps with SUMMERS off: _own_sites()' rows of loggers since
+    """What the thermometers on this map's reaches measured, two tables. RIVERS: loggers and readings by hand on streams of
+    tailwaters.RIVER_MIN_KM2 or more. LOGGERS, for the maps with SUMMERS off: _own_sites()' rows of loggers since
     tempsites.START_YEAR, `read` their July-August mean over the summers they stood there (C), `c` the same in a normal summer. The
     rules are those with SUMMERS on: on the right creek (_placed), a licence that lets a card show it, no bad record, none in a
     lake, none its own name or printed drainage contradicts. Run with SUMMERS on; it writes this one table."""
@@ -1592,16 +1595,19 @@ def loggers(write=True):
     d = d.drop(columns=[k for k in GROUND if k in d])          # (the plain fit is enough to tell a bad record)
     rec, used, left = _fit_sites(d)
     own = _own_sites(d[~d.in_lake], used, rec, left.index)
-    own = own[own.logger.astype(bool)]
     wrong = [siteplace.disagree(*r) for r in own[["name", "water", "da_km2", "printed"]].itertuples(index=False, name=None)]
     for r, why in zip(own.itertuples(), wrong):
-        if why:
+        if why and r.logger:
             print(f"  {r.name}: {why}; it speaks for no stretch")
     own = own[[not w for w in wrong]].reset_index(drop=True)
+    from tailwaters import RIVER_MIN_KM2
+    rivers = own.loc[own.da_km2 >= RIVER_MIN_KM2, ["name", "lat", "lon", "da_km2", "water", "c", "read", "n", "summers", "y0", "y1", "by", "logger"]]
+    own = own[own.logger.astype(bool)].reset_index(drop=True)
     own["rel"] = _logger_weight(own.summers, own.y1).round(4)
     if write:
-        own.to_csv(LOGGERS + ".tmp", index=False)
-        os.replace(LOGGERS + ".tmp", LOGGERS)
+        for t, f in ((rivers, RIVERS), (own, LOGGERS)):
+            t.to_csv(f + ".tmp", index=False)
+            os.replace(f + ".tmp", f)
     print(f"  {len(own)} loggers for the stretch they stand on: {LOGGERS}")
     return own
 
