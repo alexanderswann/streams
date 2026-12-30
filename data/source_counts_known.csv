@@ -1,0 +1,15 @@
+map,layer,state,source,least,why,date
+*,wild_trout_waters,*,Wild brook trout patch (EBTJV / Trout Unlimited),0,"EBTJV's 2024 edition is read since 19829f74 and its patches carry a new name, ""Brook trout expected in this area (EBTJV assessment 2024)"": 28 to 949 of them on the nine eastern maps",2026-12-30
+*,wild_trout_waters,*,Yellowstone cutthroat trout population (range-wide assessment 2025),0,"Each population's name says its fish a mile and genetics since 198d54b5, so its rows are spread over many names; those the assessment marks no longer present are left out",2026-12-30
+*,trout_evidence,*,CDFW High Mountain Lakes / Sierra Lakes Inventory / Redwood Sciences Lab survey,0,"The layer was read twice, the second time with its ""no trout"" on creeks; since 4c7fe02d it is read once, as ""CDFW lake survey"" (3,916, 2,859 and 356 records on the three maps)",2026-12-30
+ne_ct,trout_evidence,*,CT DEEP survey,830,"A survey that caught only stocked trout is a stocking record since 4c7fe02d: 147 of them are now ""stocking (fish in a CT DEEP survey)""",2026-12-30
+ne_ct,stock_list,*,RIDEM's trout-stocked rivers,20,Side brooks that Rhode Island's own list doesn't name are no longer taken as stocked (deaf57e4),2026-12-30
+ne_ct,stocked_waters,*,RI,25,Side brooks that Rhode Island's own list doesn't name are no longer taken as stocked (deaf57e4),2026-12-30
+ne_ct,trout_evidence,*,RIDEM stocking,20,Side brooks that Rhode Island's own list doesn't name are no longer taken as stocked (deaf57e4),2026-12-30
+lexington_va,stock_list,*,Virginia DWR's stocked trout reaches,110,Wild and special-regulation reaches are no longer taken as stocked in Virginia (deaf57e4),2026-12-30
+lexington_va,trout_evidence,*,VA DWR stocking,640,"A stocking counts for the creek in its own county, no longer for every creek of the name (db137295), and wild and special-regulation reaches are no stocked ones (deaf57e4)",2026-12-30
+*,trout_evidence,*,grsm three pass species 1983 2024 survey,0,"The Smokies' surveys are read with their counts and one survey in two tables is told once, as ""Great Smoky Mountains National Park survey"" (482 records on smokies, 14 on w_nc; c366b076)",2026-12-30
+*,trout_evidence,*,grsm ibi fish species 2012 2024 survey,0,"The Smokies' surveys are read with their counts and one survey in two tables is told once, as ""Great Smoky Mountains National Park survey"" (482 records on smokies, 14 on w_nc; c366b076)",2026-12-30
+*,*,*,Caltrans,1,"A list of today's lane closures: road works come and go by the day, and closed shoulders and crashes are left out since 3c8ca834. With none at all it fails",2026-12-30
+*,*,*,Virginia 511,1,"A list of today's incidents and works, which come and go by the day; closed shoulders and crashes are left out since 3c8ca834. With none at all it fails",2026-12-30
+*,*,*,NCDOT (DriveNC),1,"A list of today's incidents and works, which come and go by the day. With none at all it fails",2026-12-30
