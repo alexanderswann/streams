@@ -129,3 +129,7 @@ page works as before (0 of 71,336 reaches differ on four days). `todaylive.sprin
 ## The maps' own late-summer flow against the learned one (2026-12-29)
 `flow_model/` g1, cmp1, g2 (g2slim: without the spring and soil columns), cmp4, cmp5, g3a, g3, in this order: the figure the score reads (`dry_cfs`), the one the cards show (`handflow.py`) and a learned one at 1,733 measured
 places, each river hidden. Within 50 % of the measured low at 55, 63 and 67 of 100 places. Better than the cards' on eight maps; no better at telling whether a creek holds 0.1 cfs, which is all the score asks.
+
+`small_brooks.py`: may a brook under 1 sq mi say less than "wading is dangerous" in high water where the map knows no flow in cfs? At 31 gauges on such
+brooks, by their neighbours alone: how often the milder words (map_today.js `tiny()`) would have stood, and what the brook then really carried,
+yearly peaks too.

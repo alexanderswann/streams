@@ -83,16 +83,19 @@ g = T._between("Cowpasture River", Point(7 * KM, 20), Point(2 * KM, 0))
 assert abs(g.length - 5 * KM) < 1 and T._between("Cowpasture River", Point(7 * KM, 5 * KM), Point(2 * KM, 0)) is None
 
 # 6. the build's two checks: listed waters against marked ones, the lines' miles against the marked miles
-def check(marks, some=None):
+def check(marks, some=None, until=None):
     c, _ = both(line(3, 0, 2))
     r = c.reset_index().merge(s[["sid", "name", "in_lake", "geometry"]], on="sid").query("sid != 'a:s22'")
     if marks is not None:
         r["stock_where"] = [("here" if x[3:] in marks else None) for x in r.sid]; r["stock_prog"] = [("VA:stocked" if x[3:] in marks else None) for x in r.sid]
+    if until:
+        r["stock_until"] = [(until if x[3:] == "4" else None) for x in r.sid]
     lst = gpd.GeoDataFrame(dict(state="VA", water=["Cowpasture River"], where="x", why="", year=Y, how="section"), geometry=[line(3, 0, 2)], crs=CRS)
     return stockcheck.check(gpd.GeoDataFrame(r, crs=CRS), pd.concat(T._stk, ignore_index=True), lst, waternames.same_water, few=1).set_index("state").loc["VA"]
 assert check(None).ok, check(None).to_dict()
 assert not check({str(i) for i in range(10)}).ok and "miles" in check({str(i) for i in range(10)}).why          # 6 of 10 miles off the state's line
 assert not check(set()).ok and "waters" in check(set()).why
+assert "waters" not in check(set(), until=Y - 2).why and check(set(), until=Y - 2).marked == 1          # (stocked until a year: marked, with its year; Cabin Creek, WY)
 # a short line on long reaches (Peters Mill Creek VA: 1.2 miles on reaches of 5.9 and 3.1, so 8 and 23 %): its creek is marked, as part of the stretch
 lg = gpd.GeoDataFrame(dict(sid=["a:l0", "a:l1", "a:l2", "a:l3"], name=["Peters Mill Creek", "Peters Mill Creek", "Mill Run", "Peters Mill Creek"], in_lake=False, area_km2=10.0),
                       geometry=[line(0, 0, 9.5), line(9.5, 0, 5), LineString([(9.5 * KM, 0), (9.5 * KM, 900)]), line(14.5, 0, 6)], crs=CRS)

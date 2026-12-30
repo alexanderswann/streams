@@ -24,6 +24,7 @@ def check(reaches, stock_w, lists, same_water, few=FEW):
     r["mi"] = r.length / 1609.344
     st = r.stock_prog.astype("string").str.split(":").str[0]
     where = r.stock_where.where(st.notna())
+    until = r.stock_until if "stock_until" in r else pd.Series(None, index=r.index, dtype=object)      # (stocked until a year: marked, with its year)
     col = lambda c: lists[c] if c in lists else pd.Series("", index=lists.index)
     q = lists[(lists.geometry.notna() & col("why").fillna("").eq("")).to_numpy()]
     q = q[~col("how").reindex(q.index).fillna("").astype(str).eq("lake")]
@@ -44,7 +45,7 @@ def check(reaches, stock_w, lists, same_water, few=FEW):
             at = own or ([] if pts or any(named[i] for i in at) else list(at))
             if at:                                  # (a water the map draws no creek for is no miss of the marks)
                 k = (x.water, x.where)
-                seen[k] = seen.get(k, False) or bool(st[at].notna().any())
+                seen[k] = seen.get(k, False) or bool(st[at].notna().any() or until[at].notna().any())
         missed = [w for (w, _), ok in seen.items() if not ok]
         lines = stock_w[(stock_w.prog.astype(str).str.split(":").str[0].eq(s_) & ~stock_w.point.astype(bool)).to_numpy()]
         lines = lines[~lines["somewhere"].fillna(False).astype(bool).to_numpy()] if "somewhere" in lines else lines
