@@ -598,8 +598,8 @@ def used(inv):
     for r in inv.rows:
         said = NOT_DRAWN.search(r["evidence"])
         kept = r["status"] == "read" and r["read_by_pipeline"] == "in-progress"
-        if not (said and r["read_by_pipeline"] == "yes" or kept) or not inv.maps_of(r) or "next rebuild" in r["evidence"]:
-            continue                                               # (a file the user fetched is on a map once that map is built again)
+        if not (said and r["read_by_pipeline"] == "yes" or kept) or not inv.maps_of(r) or re.search("next rebuild|no reach carries it", r["evidence"]):
+            continue                                               # (a step names the source, but its file never came; or a file the user fetched is on a map once that map is built again)
         use = inv.code.use(r)
         if not use:
             continue

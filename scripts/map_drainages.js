@@ -112,7 +112,7 @@ function initDrainageMap(map, ctrl) {
     if (p.d === p.k) return esc(p.d);
     return `${esc(p.k)} <span class="dm">· ${esc(p.d)}</span>`;
   }
-  const tip = p => `<b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where(p)}</div>` +
+  const tip = p => `<b>${esc(streamSpecs.title(p))}</b><div class="dw">${where(p)}</div>` +
     `Order ${p.o} · ${SQMI(p.a)} · ${esc(p.fl)} · fish ${p.fs}` +
     (calH !== null && window.troutCal && p.shut == null ? ` · ${troutCal.name(calH)}: ${fsShown(p)}` : "");
   function pop(p) {
@@ -121,7 +121,7 @@ function initDrainageMap(map, ctrl) {
     const pn = p.n ? p.n.replace(/ \(side channel\)$/, "") : null;
     const prof = pn && !p.np ? `<a href="profiles.html#q=${encodeURIComponent(pn)}&lat=${p.y}&lon=${p.x}" target="_blank">Open ${esc(pn)} profile ↗</a>`
                              : `<span class="dm">${pn ? "No creek profile here" : "Unnamed reach (no profile)"}</span>`;
-    return `<div class="pp"><b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where(p)}</div>` +
+    return `<div class="pp"><b>${esc(streamSpecs.title(p))}</b><div class="dw">${where(p)}${streamSpecs.into(p)}</div>` +
       // map_specs.js: flow, velocity, slope, order, drainage, lower end, and "Similar streams": above the fish score, in
       // the popup's head, which stays clear of the open legend on a phone (map_phone.js)
       `<table>${streamSpecs.row(p)}` +

@@ -18,11 +18,15 @@ The list is in order of weight (a stream's miles, a lake's area, a place's land)
 good matches.
 
 A stream is every named reach of one name that touches another (union of reaches whose lines come within TOUCH_DEG):
-two creeks of one name in different places are two entries, each with its drainage to tell them apart.
+two creeks of one name in different places are two entries, each with its drainage to tell them apart. An unnamed creek in a hollow or
+canyon that a state's lines name ("va", statestreams.py) is found by that.
+A stream is also found by the names the federal register of names holds for it beside today's (older_names()): "o" gives
+them as numbers (key()), never as words, because some were changed for being offensive; the result says "found by another
+name" and shows today's.
 Places and ZIP codes come from the Census gazetteer (gazetteer.py), those inside the map's tiles' bounds widened by
 NEAR_DEG; a ZIP code is named with its nearest place.
 """
-import json, math, os, re, sys
+import json, math, os, re, sys, unicodedata
 from collections import Counter, defaultdict
 
 import numpy as np
@@ -31,6 +35,7 @@ from shapely.geometry import shape
 
 sys.path.insert(0, os.path.dirname(__file__))
 
+IN = "Unnamed creek in "  # a creek without a name, by the hollow or canyon it lies in (map_specs.js title(); map_search.js isoSpec)
 SCRAP_MI = 0.2          # a piece of a stream this short ...
 SCRAP_DEG = 0.03        # ... this near (about 2 mi) a longer stretch of its name goes with it
 LAKE_Z = 8               # the lakes' first zoom in the tiles (tiles.py TILED)
@@ -63,14 +68,84 @@ def point_zoom(lat, km2):
     return round(max(10.0, min(14.0, z)), 1)
 
 
-def streams(D, minzoom):
-    """The stream entries: [name, detail, lon, lat, bbox, id, minzoom, weight]."""
+# ---- a stream's older names ----
+OLD_DEG = 0.02           # the register's mouth or source of a stream lies this near its lines on the map (about 1.3 mi)
+_JS = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "map_search.js"), encoding="utf-8").read()
+CANON = dict(re.findall(r'(\w+): "(\w+)"', re.search(r"const CANON = \{(.*?)\};", _JS, re.S).group(1)))     # one list for both:
+KINDS = set(re.search(r'const KINDS = "([^"]+)"', _JS).group(1).split())                                    # map_search.js's
+
+
+def words(s):
+    """map_search.js's words of a name, short ones written long (norm, canon)."""
+    s = "".join(c for c in unicodedata.normalize("NFD", s) if not 0x300 <= ord(c) <= 0x36f).lower()
+    return [CANON.get(w, w) for w in re.sub(r"[^a-z0-9]+", " ", re.sub(r"['’.]", "", s)).split()]
+
+
+def key(ws):
+    """map_search.js's number of a name's words (FNV-1a, 32 bits, base 36)."""
+    h = 0x811c9dc5
+    for c in " ".join(ws).encode("ascii"):
+        h = (h ^ c) * 0x01000193 & 0xffffffff
+    out = ""
+    while True:
+        h, d = divmod(h, 36)
+        out = "0123456789abcdefghijklmnopqrstuvwxyz"[d] + out
+        if not h:
+            return out
+
+
+def keys(name):
+    """The numbers a name is found by: all its words, and those before its last when that says what it is ("creek")."""
+    w = words(name)
+    return [key(w)] * bool(w) + [key(w[:-1])] * (len(w) > 1 and w[-1] in KINDS)
+
+
+def older_names(names, lines, bounds):
+    """For each stream of the search (its name, its lines) the other names the federal register holds for it
+    (gnisnames.other_names): the register's stream of that name whose mouth or source lies nearest its lines, within
+    OLD_DEG, else the only one of that name whose way from mouth to source meets them (a river the map's edge cuts at both
+    ends). A stream the map calls by one of the register's other names gets the register's own, where no other stream there
+    has the map's name."""
+    import gnisnames
+    from config import AREA_STATES, WORKED_OUT
+    w, s, e, n = bounds
+    reg = gnisnames.register(WORKED_OUT.get("gnis_states", AREA_STATES))
+    reg = reg[reg.cls.eq("Stream") & reg.lat.notna() & reg.lon.notna() & ~reg.name.map(gnisnames.historical)]
+    x = reg[["lon", "slon"]].agg(["min", "max"], axis=1)
+    y = reg[["lat", "slat"]].agg(["min", "max"], axis=1)
+    reg = reg[(x["min"] <= e + OLD_DEG) & (x["max"] >= w - OLD_DEG) & (y["min"] <= n + OLD_DEG) & (y["max"] >= s - OLD_DEG)]
+    other = gnisnames.other_names(reg.id)
+    own, called = defaultdict(list), defaultdict(list)          # the register's rows by today's name, and by another
+    for r in reg.itertuples():
+        ends = [shapely.Point(r.lon, r.lat)] + ([shapely.Point(r.slon, r.slat)] if r.slon == r.slon and r.slat == r.slat else [])
+        row = (r.id, r.name, ends)
+        own[" ".join(words(r.name))].append(row)
+        for v in other.get(r.id, ()):
+            called[" ".join(words(v))].append(row)
+
+    def of(rows, line):
+        near = sorted((min(line.distance(p) for p in ends), i) for i, (_, _, ends) in enumerate(rows))
+        if near and near[0][0] <= OLD_DEG:
+            return rows[near[0][1]]
+        across = [r for r in rows if len(r[2]) == 2 and shapely.LineString(r[2]).distance(line) <= OLD_DEG]
+        return across[0] if len(across) == 1 else None
+    out = []
+    for name, line in zip(names, lines):
+        me = " ".join(words(name))
+        r = of(own[me], line) or of(called[me], line)
+        out.append(sorted({v for v in [r[1]] + other.get(r[0], []) if " ".join(words(v)) not in ("", me)}) if r else [])
+    return out
+
+
+def streams(D, minzoom, lines=None):
+    """The stream entries: [name, detail, lon, lat, bbox, id, minzoom, weight]. lines: a list that gets each one's lines."""
     S = D["streams"]["features"]
     L = (D.get("streams_lake") or {}).get("features", [])
     n0 = len(S)
     by = defaultdict(list)
     for i, f in enumerate(S + L):
-        n = f["properties"].get("n")
+        p = f["properties"]
+        n = p.get("n") or (IN + p["va"] if p.get("va") else None)
         if n and f.get("geometry"):
             by[SIDE.sub("", n)].append(i)
     import tiles
@@ -136,6 +211,8 @@ def streams(D, minzoom):
                 det.append(drain)
             out.append([name, " · ".join(det), r5(p["x"]), r5(p["y"]), bbox(b), int(ids[best]),
                         int(minzoom(p)), mi + fs / 10])
+            if lines is not None:
+                lines.append(shapely.union_all([geoms[x] for x in xs]))
     return out
 
 
@@ -271,9 +348,16 @@ def places(bounds):
 def build(D, out, bounds, minzoom):
     """names.js for the map in `out`. D: the map's data (map3d_data.js + map3d_layers.js); bounds: its tiles' (w, s,
     e, n); minzoom(properties): the first zoom of a reach in the tiles. Returns {kind: count}."""
-    E = []                                   # [kind, name, detail, lon, lat, where, id, minzoom, weight, rank]
-    for r in streams(D, minzoom):
-        E.append(["s"] + r + [0])
+    E = []                                   # [kind, name, detail, lon, lat, where, id, minzoom, weight, rank, older names]
+    lines = []
+    S = streams(D, minzoom, lines)
+    try:
+        olds = older_names([r[0] for r in S], lines, bounds)
+    except Exception as x:                   # noqa: BLE001 (no network and no copy of the register: a search without them)
+        print(f"NOTE: the register's other names not read ({x}); the search has no older names", flush=True)
+        olds = [[]] * len(S)
+    for r, old in zip(S, olds):
+        E.append(["s"] + r + [0, old])
     for r in lakes(D):
         E.append(["l"] + r + [1])
     for r in falls(D) + access(D) + gauges(D):
@@ -285,8 +369,12 @@ def build(D, out, bounds, minzoom):
     # in order of weight within each kind, the kinds in the order above
     E.sort(key=lambda e: (e[9], -e[8]))
     rows = [e[:8] for e in E]
-    js = "window.STREAMS_NAMES=" + json.dumps({"v": 1, "e": rows}, separators=(",", ":"), ensure_ascii=False) + ";\n"
+    old = defaultdict(list)                  # a stream's older names, as numbers: {number: [places in the list]}
+    for i, e in enumerate(E):
+        for k in sorted({k for v in (e[10] if len(e) > 10 else ()) for k in keys(v)} - set(keys(e[1]))):
+            old[k].append(i)
+    js = "window.STREAMS_NAMES=" + json.dumps({"v": 1, "e": rows, "o": old}, separators=(",", ":"), ensure_ascii=False) + ";\n"
     js = js.replace("</", "<\\/")
     with open(f"{out}/names.js", "w", encoding="utf-8") as f:
         f.write(js)
-    return dict(Counter(e[0] for e in rows)), len(js.encode())
+    return {**Counter(e[0] for e in rows), "with an older name": sum(1 for e in E if len(e) > 10 and e[10])}, len(js.encode())

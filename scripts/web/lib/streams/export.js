@@ -199,11 +199,11 @@
     const groups = new Map();
     for (const f of reaches) {
       const p = f.properties, n = val(p.n), k = val(p.k), d = val(p.d);
-      const key = n ? `n\u0001${n}\u0001${k}\u0001${d}` : `u\u0001${k || d}\u0001${d}`;
+      const va = val(p.va), key = n ? `n\u0001${n}\u0001${k}\u0001${d}` : `u\u0001${va}\u0001${k || d}\u0001${d}`;
       let g = groups.get(key);
       // the basin as the popup's second line gives it (map3d.html where(): the reach's creek system, then its river)
       const where = n && k === n ? (d !== n ? d : "") : d === k ? d : [k, d].filter(Boolean).join(" · ");
-      if (!g) groups.set(key, g = {name: n || `Unnamed creek (${k || d})`, where,
+      if (!g) groups.set(key, g = {name: n || (va ? `Unnamed creek in ${va} (${k || d})` : `Unnamed creek (${k || d})`), where,
                                    lines: [], len: 0, hi: -1, lo: 1e9, best: null, tr: new Set()});
       for (const l of lineOf(f.geometry)) { g.lines.push(l); g.len += metres(l); }
       if (p.fs > g.hi) { g.hi = p.fs; g.best = p; }
@@ -225,6 +225,7 @@
     const p = g.best, mi = g.len / 1609.344, lines = [];
     lines.push(`Fish score ${g.lo === g.hi ? g.hi : `${g.lo}–${g.hi}`} along ${mi < 10 ? mi.toFixed(1) : Math.round(mi)} mi (reaches scoring ${min} or more).`);
     if (g.where) lines.push(`Basin: ${g.where}.`);
+    if (val(p.nw)) lines.push(`Flows into ${val(p.nw)}.`);
     const bt = bestTime(p);
     if (bt) lines.push(`Best time: ${bt}.`);
     const size = [p.o ? `order ${p.o}` : "", p.a != null ? sqmi(p.a) + " drainage" : "", p.el != null ? feet(p.el) : "",

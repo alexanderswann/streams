@@ -52,7 +52,7 @@ can't be reached; GNIS files are kept in data/raw/_national/gnis.
 import glob, hashlib, io, itertools, json, os, re, time, zipfile, requests, shapely, numpy as np, pandas as pd, geopandas as gpd, pyogrio
 from config import *
 from geomatch import overpass, esri, UA
-import netfetch
+import gnisnames, netfetch
 
 OUTF = f"{SHARED}/known_falls.gpkg"
 # the curated lists: known_falls_curated.csv and any known_falls_curated_<name>.csv beside it (gawaterfalls.com's
@@ -379,8 +379,7 @@ if not GNIS_STATES:
 for st in GNIS_STATES:
     frames = []
     try:
-        z = zipfile.ZipFile(gnis_file(f"DomesticNames_{st}_Text.zip", "https://prd-tnm.s3.amazonaws.com/StagedProducts/"
-                                      f"GeographicNames/DomesticNames/DomesticNames_{st}_Text.zip"))
+        z = zipfile.ZipFile(gnisnames.state_file(st))
         cur = pd.read_csv(io.StringIO(z.read(next(n for n in z.namelist() if n.endswith(".txt"))).decode("utf-8-sig")),
                           sep="|", dtype=str)
         frames.append(cur.rename(columns={"feature_id": "id", "feature_name": "name", "feature_class": "cls",

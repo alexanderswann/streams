@@ -207,12 +207,14 @@ def near_creek(s, rec):
     how far off: (positions in s, positions in rec, metres). The rule is that of 11_context.py's record_hits for a survey, whose trout
     records are its answer; this one takes any record, for what a card says of the surveys near it (measuredwords.surveyed)."""
     import difflib
-    import shapely
-    from waternames import long_name, short_name, side_stream
+    import shapely, statestreams
+    from waternames import long_name, one_creek, short_name, side_stream
     norm = lambda n: " ".join(sorted(long_name(n).replace("secco", "seco").split()))
     raw = s["name"].fillna("").to_numpy(object)
     name = np.array([norm(n) for n in raw], object)
     geom = s.geometry.values
+    given, called = statestreams.given(s), name       # (a name from a state's lines alone: statestreams.lands)
+    name = np.where(given, "", name)
     p = pd.DataFrame(dict(water=rec.water.fillna("").astype(str).to_numpy(), x=rec.geometry.x.to_numpy().round(1), y=rec.geometry.y.to_numpy().round(1)))
     site = p.groupby(["water", "x", "y"], sort=False).ngroup().to_numpy()
     first = p.drop_duplicates(["water", "x", "y"]).reset_index(drop=True)
@@ -253,6 +255,12 @@ def near_creek(s, rec):
             sel = np.flatnonzero(np.isin(n, list(ok))) if ok else np.array([], int)
             if not len(sel) and m[j] <= BY_M:
                 sel = np.flatnonzero((m <= ALONG_M) & (n == n[j])) if n[j] else np.array([j])
+        if given[r].any() and not side:
+            by = lambda v: np.array([x != "" and (x == want or like(x, want)) for x in v], bool)
+            its = given[r] & np.array([x != "" and (x == want or one_creek(x, want)) for x in called[r]], bool)
+            its &= (called[r] == want) | (not (its & (called[r] == want)).any())
+            on = np.isin(np.arange(len(r)), sel)
+            sel = np.flatnonzero(statestreams.lands(geom[r], m, its, on & by(n), on))
         at[0].append(r[sel]), at[1].append(np.full(len(sel), i)), at[2].append(m[sel])
     if not at[0]:
         return np.array([], int), np.array([], int), np.array([])

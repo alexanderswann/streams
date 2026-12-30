@@ -11,8 +11,6 @@ from lidar or from field surveys, and say which hold water all year:
              where a survey set it (StreamPermanenceSource 2; the rest is copied from NHD), and its fish presence
              only where it was found on the ground (survey verified, or by physical features)
   or_blm     BLM Oregon/Washington's hydrography flowlines: flow regime, and fish presence or absence where verified
-  nc_atlas   North Carolina's ATLAS hydrography 2.1 (NCDOT/DEQ): lidar streams modelled to flow at least 3 months a
-             year, so every line is intermittent or wetter
 Vermont's ephemeral drainage network (vt_eph; ANR, Municipal Roads General Permit) classes every line ephemeral and runs
 under rivers too: its call is stored on each reach and shown only where no map calls the creek intermittent or wetter.
 How 05_score.py uses them follows the user's rule ("never show a wet creek as dry"; mark down only near-certain
@@ -26,6 +24,12 @@ Each source's statewide file is downloaded once to data/raw/_national/state_hydr
 download, or ArcGIS Hub's export of the layer; no paging through the services: the playbook's rule 8) and fetched
 again after REFRESH_DAYS. Only the sources of the states the area's boxes cross (TIGER's state outlines) are fetched.
 A source that can't be fetched, with no copy, is left out with a NOTE: the step goes on without it.
+North Carolina's ATLAS hydrography 2.1 is not among them since 2026-12-29. It waited here for ArcGIS Hub's export of
+the layer (26 million lines), which never finishes, so its file never came and no reach ever carried its word. The lines
+of our three maps were read from its service on 2026-12-18 and 19 instead, and give the creeks' names (statestreams.py).
+As a class they say little: every line flows "at least 3 months a year". Read here, that would raise 4,460 reaches
+(2,511 mi) that NHD leaves without a class to "intermittent", nearly all of them on w_nc, where many may run all year:
+not done without a test of the scores.
 lines() gives the area's lines, clipped to its boxes, in the area's CRS, kept in SHARED/state_hydro.gpkg (made again
 when the boxes or a source file change)."""
 import os, json, time, datetime as dt, functools
@@ -148,11 +152,6 @@ SOURCES = {
         credit="BLM OR/WA Hydrography Flowline (Bureau of Land Management, Oregon/Washington State Office)",
         fetch=lambda p: _hub("1bea60704baf4e2d838f803bd82a52f6", "geopackage", 1, p), opened=lambda p: p,
         cols=["HYD_FLOW", "FISHBEARING"], row=_blm),
-    "nc_atlas": dict(
-        states=("NC",), label="North Carolina's ATLAS stream map", file="nc/atlas.geojson",
-        credit="North Carolina ATLAS Hydrography 2.1 (NCDOT / NC DEQ)",
-        fetch=lambda p: _hub("9dbddee12f2a4a2c81db8ccb26d0433b", "geojson", 0, p), opened=lambda p: p,
-        cols=[], row=lambda r: ("intermittent", None)),
 }
 
 

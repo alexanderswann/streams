@@ -12,7 +12,9 @@ from config import *
 from areaterrain import artificial_path
 ARTIFICIAL_PATH = artificial_path()     # NHD artificial paths: "other" on a map of dry washes (areaterrain.py)
 import areaclip
+import gnisnames
 import statehydro
+import statestreams
 
 MAP_MIN_KM2 = 1.0   # draw every channel draining >= 1 km^2 ...
                     # ... and down to STREAM_KM2 (config.py: 03b_stitch.py's channel start) where NHD maps the creek
@@ -1283,7 +1285,7 @@ _cls = _fl[_fl.fcode.isin([46006, 46003])]
 _per = name_by_share(_Gw[_cand], _cls[_cls.fcode.eq(46006)], col="flow", min_share=PERENNIAL_SHARE)
 _most = name_by_share(_Gw[_cand], _cls, col="flow")
 # States' own stream maps (statehydro.py: Vermont's VHD, Virginia DCR's perennial streams, Oregon ODF's surveyed
-# permanence, BLM's flow regime, North Carolina's ATLAS) read along the reach the same way raise its class as NHD's does,
+# permanence, BLM's flow regime) read along the reach the same way raise its class as NHD's does,
 # never lower it ("never show a wet creek as dry"); flow_by names the map that raised it. What they say drier than the
 # reach's class, and fish presence they found on the ground, go to the popup (state_words) and change nothing
 # (2026-12-10).
@@ -1346,10 +1348,23 @@ if not os.path.exists(osm_wp) or time.time() - os.path.getmtime(osm_wp) > 7 * 86
 osm_vote = np.full(len(s), None, dtype=object)    # OSM's name at each reach (the vote), whatever names it on the map
 if os.path.exists(osm_wp):
     nhd_named = s["name"].notna().sum()
-    _ov = vote(gpd.read_file(osm_wp).to_crs(CRS), "name").reindex(s.index)
+    _osm = gpd.read_file(osm_wp).to_crs(CRS)     # (without the names the register of names has struck: gnisnames.py)
+    _ov = vote(_osm[~_osm["name"].map(gnisnames.offensive).astype(bool)], "name").reindex(s.index)
     osm_vote = _ov.to_numpy(object)
     s["name"] = s["name"].fillna(_ov)
     print(f"names: NHD {nhd_named}, OpenStreetMap {s['name'].notna().sum() - nhd_named} more, of {len(s)} links")
+# ... and what no map of the country names, by the state's own stream lines (statestreams.py); and the hollow or canyon an unnamed creek
+# lies in by them, for its card alone ("valley": no list of streams goes by it)
+_st, _valley = statestreams.read(s.geometry.values, CRS, AREA_STATES, s["name"].to_numpy(object), full_km2)
+_sf = pd.notna(_st)
+_ours = set(s["name"].dropna())
+s["name"] = s["name"].where(~_sf, _st)
+s["name_by"] = _st           # (the name itself for now: settled below, once the rules that move a creek's name along have run)
+s["valley"] = _valley
+if _sf.any() or pd.notna(_valley).any():
+    _mi = lambda m: s.geometry[m].length.sum() / 1609.344
+    print(f"names by the state's own stream lines: {_sf.sum()} reaches, {_mi(_sf):.1f} mi, {len(set(_st[_sf]))} names; "
+          f"unnamed creeks in a hollow or canyon they name: {pd.notna(_valley).sum()} reaches, {_mi(pd.notna(_valley)):.1f} mi")
 
 # A reach between two reaches of one river (its largest upstream reach and the reach below, passing over unnamed reaches)
 # is that river, if the vote gave it no name or the name of a much smaller stream: every other reach of that name within
@@ -1626,6 +1641,9 @@ for _i in np.flatnonzero(_below_name_cut[:len(s)] & _ncut[:len(s)]):
         _nm_[_i] = _nm_[_i - 1]
         _back += 1
 s["name"] = _nm_
+# "state" where a reach goes by a name that only the state's lines give: the lists read it with care (statestreams.lands)
+_said = set(s["name_by"].dropna())
+s["name_by"] = ["state" if isinstance(n, str) and (n == b or n in _said and n not in _ours) else None for n, b in zip(s["name"], s["name_by"])]
 print(f"pieces below a named line's end on a stream {SIDE_RATIO:g} times their water or more, given the creek's name: {_back}")
 
 # Fishability score 0-100 (heuristic, tuned for SoCal trout water)
