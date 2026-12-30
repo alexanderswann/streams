@@ -1408,7 +1408,10 @@
       if (!dem && !net.on && map.getTerrain && map.getTerrain()) { undo = undo || {}; undo.terrain = map.getTerrain(); map.setTerrain(null); }
       return dem;
     };
-    turned = () => { if (P) P.turned(); if (!net.on) terrain(); };
+    turned = () => {
+      if (P) P.turned();
+      if (!net.on) terrain().then(dem => { if (!dem && !window.MAP_FLAT) toast(map.getContainer(), "No connection, and no terrain saved here: the ground is drawn flat", 6000); });
+    };
     bye.push(() => { turned = () => {}; });
     let satZ = 0;
     // with no connection the satellite choice stays where a view was saved with satellite: USGS imagery is drawn

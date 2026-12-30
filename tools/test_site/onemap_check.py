@@ -45,7 +45,7 @@ class Page(pagecheck.Chrome):
             elif e["method"] == "Runtime.consoleAPICalled" and p.get("type") in ("error", "assert"):
                 out.append(" ".join(str(a.get("value", a.get("description", ""))) for a in p.get("args", []))[:200])
         self.events = []
-        return [x for x in out if not (offline and any(q in x for q in QUIET)) and "server.arcgisonline.com" not in x]
+        return [x for x in out if not (offline and (x == "Error" or any(q in x for q in QUIET))) and "server.arcgisonline.com" not in x]      # ("Error": a tile's fetch)
 
 
 def main():
@@ -59,9 +59,9 @@ def main():
     time.sleep(1)
     opened = lambda c, k: c.until(f"!StreamsOne.state().busy && StreamsOne.state().open === {json.dumps(k)}")
     drawn = lambda c, k: c.until(f"StreamsOne.map.getLayer('{k}/streams') && StreamsOne.map.queryRenderedFeatures({{layers: ['{k}/streams', '{k}/streams-lo'].filter(l => StreamsOne.map.getLayer(l))}}).length > 5")
-    turns = lambda c, page, tilted: (c.js("document.getElementById('to2d').click()"), c.until(
+    turns = lambda c, page, tilted, ground=True: (c.js("document.getElementById('to2d').click()"), c.until(
         f"location.pathname.endsWith('/{page}') && !StreamsOne.map.isMoving() && StreamsOne.map.getPitch() {'> 5' if tilted else '=== 0'}"
-        f" && {'!!' if tilted else '!'}StreamsOne.map.getTerrain()"))[1]
+        f" && !!StreamsOne.map.getTerrain() === {json.dumps(tilted and ground)}"))[1]
 
     def ok(what, v):
         print(("ok    " if v else "FAIL  ") + what, flush=True)
@@ -102,7 +102,7 @@ def main():
                     say("no connection: the front page draws", c.until("window.StreamsOne && StreamsOne.map && StreamsOne.map.loaded()"))
                     c.js(f"document.querySelector('.om-a[data-k={a}]').click()")
                     say(f"no connection: {a} opens", opened(c, a) and drawn(c, a))
-                    say("no connection: over to 3D", turns(c, "stream_map_3d.html", True))
+                    say("no connection: over to 3D, its terrain not saved", turns(c, "stream_map_3d.html", True, False))
                     c.js("window.__same = 2")
                     c.do("Page.reload")
                     say("no connection: a reload in 3D", c.until("window.__same !== 2 && window.StreamsOne && StreamsOne.state().open") and drawn(c, a))
