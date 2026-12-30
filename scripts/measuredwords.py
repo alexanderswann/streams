@@ -97,7 +97,7 @@ def temperature_words(r, how, degf, mi, summers=""):
     if pd.notna(getattr(r, "meas_read", None)):             # (WATER_SUMMERS off: a logger's stretch, watertemp.loggers())
         k = float(r.meas_rel)                               # (watertemp._logger_weight(): an old record, or one summer, says less)
         part = (f"; the figure is {k:.0%} this and {1 - k:.0%} the map's estimate, as the record is {'old' if k < .85 else 'short'}"
-                if abs(r.water_aug - r.meas_read) * 1.8 >= 1 else "")
+                if min(abs(r.water_aug - r.meas_c), abs(r.water_aug - r.meas_read)) * 1.8 >= 1 else "")
         return f"{HERE}: {degf(r.meas_read)} over {what}{on}{part}"
     if r.meas_use:
         return f"{HERE}: {what}{on}"
