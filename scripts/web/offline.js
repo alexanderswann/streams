@@ -1545,7 +1545,7 @@
   window.StreamsOffline = {map3d, overview, enter, leave, turned: () => turned(), page, check, onNet, yieldTo, test: setTest, root: ROOT, area: areaKey, tool,
                            auto: {settings, keep: autoKeep, here, busy: () => autoBusy, total: autoTotal,
                                   reset: () => { autoRuns = []; updTried.clear(); }},   // reset: tests (the hourly limits)
-                           net: () => net.on, canSave: CAN, say: (box, text, ms) => { style(); toast(box, text, ms); },
+                           net: () => net.on, sure: () => checking || Promise.resolve(net.on), canSave: CAN, say: (box, text, ms) => { style(); toast(box, text, ms); },
                            saved: async key => !!(CAN && await getMeta("area", key || areaKey))};   // (map_gauges.js)
 })();
 

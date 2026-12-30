@@ -171,7 +171,7 @@ def main():
                     say("no connection: over to 3D, its terrain not saved", turns(c, "stream_map_3d.html", True, False))
                     c.js("window.__same = 2")
                     c.do("Page.reload")
-                    say("no connection: a reload in 3D", c.until("window.__same !== 2 && window.StreamsOne && StreamsOne.state().open") and drawn(c, a))
+                    say("no connection: a reload in 3D", c.until("window.__same !== 2 && window.StreamsOne && StreamsOne.state().open && StreamsOne.state().areas > 0") and drawn(c, a))
                     c.js(f"StreamsOne.goTo('{b}')")
                     say(f"no connection: {b}, not saved, says so", b == a or c.until("/isn't saved/.test(((document.getElementById('om-shut') || document.querySelector('.ofl-net')) || {}).textContent)"))
                     if b != a:                              # next door the first one's panel is still there, farther off the front page's: neither says all is shown
