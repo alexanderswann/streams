@@ -17,10 +17,11 @@ gives = lambda station, reach: (lambda k, w: bool(k) and (H._of(w, H.creek(reach
 for station, reach in (("Fishing Creek Lower", "Fishing Creek"), ("Nans Branch Site 1", "Nans Branch"), ("White Oak Run (lower)", "Whiteoak Run"),
                        ("MILL LANE BRIDGE OVER VALLEY CREEK", "Valley Creek"), ("CLOV15.7", "Clover Creek"), ("KTTL 23.5", "Kettle Creek"),
                        ("MRW23 - GREYS RIVER", "Greys River"), ("Lower Pacific Creek at Bridge", "Pacific Creek"), ("S TOE RIV AT SR 1168", "South Toe River"),
-                       ("East Fork Sinnemahoning", "East Fork Sinnemahoning Creek"), ("CARTOOGACHAYE CRK AT US 441", "Cartoogechaye Creek")):
+                       ("East Fork Sinnemahoning", "East Fork Sinnemahoning Creek"), ("CARTOOGACHAYE CRK AT US 441", "Cartoogechaye Creek"),
+                       ("BUTTE CR", "Butte Creek"), ("N FK DEEP CR AT CR 12", "North Fork Deep Creek")):
     assert gives(station, reach), (station, reach, H.its_creek(station))
 for station, reach in (("Little Fishing Creek", "Fishing Creek"), ("Fishing Creek Left Branch", "Fishing Creek"), ("UNT Lick Run", "Lick Run"),
-                       ("Trib Naaman Creek @ Foulk Rd.", "Naaman Creek"), ("Rt. 701 Br. at Cooks Creek Park", "Cooks Creek"), ("ROUTE 11 BRIDGE", "Cooks Creek"),
+                       ("Trib Naaman Creek @ Foulk Rd.", "Naaman Creek"), ("Rt. 701 Br. at Cooks Creek Park", "Cooks Creek"), ("ROUTE 11 BRIDGE", "Cooks Creek"), ("BUTTE CR 12", "Butte Creek"),
                        ("RT. 60 AT BENT CREEK", "Bent Creek"), ("Darby Creek", "Dick Creek"), ("North Fork Potts Creek", "South Fork Potts Creek"),
                        ("Mill Run", "Hill Run"), ("MILL 2.6", "Moosic Lake Creek"), ("ABOVE ALL MINES", "Contrary Creek"), ("", "Fishing Creek"), (np.nan, "Fishing Creek")):
     assert not gives(station, reach), (station, reach, H.its_creek(station))
@@ -73,10 +74,20 @@ assert a.low_from == "state" and abs(np.log(a.low_cfs / low[20])) < np.log(1.5),
 assert a.low_note.startswith("measured by the Some State Water Board on 5 summer days, ") and "(" not in a.low_note, a.low_note
 for k in ("a:c21", "a:c3", "a:c22", "a:c23", "a:c24"):
     assert z.low_from[k] != "state" and "Water Board" not in str(z.low_note[k]), (k, z.loc[k])
-assert "1 other agencies' crews did" in said and "2 (their names don't say which creek)" in said and "1 (measured only while it ran over its yearly mean)" in said and "1 (USGS measured there)" in said, said
+assert "1 other agencies' crews did" in said and "2 (their names don't say which creek, or not where on it)" in said and "1 (measured only while it ran over its yearly mean)" in said and "1 (USGS measured there)" in said, said
 same = [c for c in s.columns if c not in ("sid", "low_cfs", "low_cfs_dry", "geometry")]
 pd.testing.assert_frame_equal(pd.DataFrame(z[same]), pd.DataFrame(s.set_index("sid")[same]), check_like=True)
 print("a state's place speaks for its creek; a tributary, a road, a flood, a guess and USGS's own place don't: OK")
+
+# ---- a station known to a quarter mile only: within that of its creek, and not where a side creek comes in; its own drainage decides
+import geopandas as _g
+from shapely.geometry import LineString as _L, Point as _P
+three = np.array([_L([(0, 0), (1000, 0)]), _L([(1000, 0), (2000, 0)]), _L([(1000, 0), (1000, 900)])], object)
+own, ka3 = np.array(["MILL CREEK", "MILL CREEK", "SIDE CREEK"], object), np.array([10.0, 20.0, 10.0])
+st = lambda x, y, off, sq=np.nan: H.on_the_map(_g.GeoDataFrame(dict(name=["MILL CR"], off_m=[off], drainage_sqmi=[sq]), geometry=[_P(x, y)], crs=CRS), own, three, ka3)[0]
+assert st(300, 100, np.nan) == 0 and st(300, 250, np.nan) == -1 and st(300, 250, 285) == 0 and st(300, 400, 285) == -1
+assert st(990, 200, 285) == -1 and st(990, 100, np.nan) == 0 and st(990, 200, 285, 20 / 2.58999) == 1 and st(300, 100, np.nan, 90) == -1
+print("a station known to a quarter mile stands on its creek, or nowhere: OK")
 
 # ---- a program's places count only where its readings stood the test against the gauges, all programs' alike
 ok = table(("GOOD-1", 20, None, [low[20]] * 5), ("BAD-1", 21, None, [low[21]] * 5), ("BAD-2", 22, None, [low[22]] * 5))
@@ -151,6 +162,12 @@ assert on and [r[0] for r in rows] == ["river", "whole square", "alone"] and all
 far = t.assign(learned_sq=t.learned + 3.0)          # (no gain with the square hidden: not used)
 assert not H.gate_learned(far, False, False)[0]
 print("the learned flow has to win with whole rivers and whole squares hidden: OK")
+
+# ---- a trend that hangs on places measured on one day only is none
+t = pd.DataFrame(dict(kind=["hand"] * 7 + ["state"], free=True, learned=np.nan, learned_sq=np.nan, est=[0.1, -0.1, 0.1, -0.1, 0.1, -0.1, 0.1, 0.0], ours=1.0, ln_ka=3.0, carb=0.0, name="X CREEK",
+                      path=np.arange(8.0), x=np.arange(8) * 5e4, y=0.0, ka=20.0, n=5, keep=0.0, dam="|", spread=np.nan, site=list("abcdefgh")))
+assert H.gate(t)["trend"] and H.gate(t.assign(n=[5] * 7 + [1]))["trend"] and not H.gate(t.assign(n=[5] * 4 + [1] * 4))["trend"]
+print("no map's trend by single visits: OK")
 
 # ---- days that lie far apart weigh less
 v = H.per_visit(pd.DataFrame(dict(n=[5, 5, 5, 1], spread=[0.1, 1.5, np.nan, np.nan])))

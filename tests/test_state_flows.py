@@ -18,7 +18,7 @@ res = lambda day, v, unit="cfs", base="", basis="", how="Actual", place="A-1": {
 t = list(F.table([at], [res("2020-08-01", "3"), res("2020-08-01", "84.95", "l/sec"), res("2020-08-01", "5"), res("2020-08-02", "0"), res("2020-08-03", "9", base="Median"),
                         res("2020-08-04", "9", base="Mean", basis="PeriodOfRec"), res("2020-08-05", "7", base="Mean", basis="1 Day", how="Estimated"), res("2020-08-06", "1", place="B")], "m"))
 assert [(x[0], x[5], x[6], x[7]) for x in t] == [("A-1", "2020-08-01", 3.0, "measured"), ("A-1", "2020-08-02", 0.0, "measured"), ("A-1", "2020-08-05", 7.0, "estimated")], t
-assert t[0][9] == 3.861
+assert t[0][9] == 3.861 and t[0][10] == ""
 with gzip.open(F.OUT, "rt") as f:
     d = pd.read_csv(f)
 assert list(d) == F.COLS and len(d) > 20000 and (d.cfs >= 0).all() and not d.duplicated(["map", "place", "date"]).any() and d["map"].nunique() >= 14

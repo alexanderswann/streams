@@ -227,9 +227,7 @@ for given, want in {"BULLPASTURE RIVER AT WILLIAMSVILLE, VA": "BULLPASTURE RIVER
     assert H.creek(given) == want, (given, H.creek(given))
 print("the creek is read out of a station's name: OK")
 
-# ---- a trend speaks for the sizes of creek it was measured in; a creek fed from beyond its drainage teaches no other
-q0 = pd.DataFrame(dict(free=True, keep=0.0, kind="hand", path=[1.0, 1, 1, 2, 3, 4, 5, 6], ln_ka=np.log([6.0] * 8)))
-assert H.backed(q0, np.log([6, 17, 2.1, 19, 1.9])).tolist() == [1, 1, 1, 0, 0] and H.backed(q0[:5], np.log([6.0])).tolist() == [0], "three creeks are no trend"
+# ---- a creek fed from beyond its drainage teaches no other
 xs = s.assign(q_ann_cfs=s.dry_cfs * 4)
 xs.loc[xs.sid.eq("a:c12"), "q_ann_cfs"] = 0.01          # (what its drainage yields in a year: its water comes from elsewhere)
 ys = cards(xs, d)[0].set_index("sid")
@@ -238,7 +236,7 @@ assert ys.low_from["a:c12"] == "hand" and abs(ys.low_cfs["a:c12"] / was.low_cfs[
 Q = H.on_reaches(H.places(d, gpd.read_file(f"{d}/nhdplus_v2.gpkg").to_crs(CRS), CRS), H.features(xs, pd.Series([1, 1, *range(3, 43)], index=np.arange(1.0, 43.0)), pd.DataFrame(dict(path=[], ka=[]))), xs.geometry.values)
 assert Q.site[Q.fed].tolist() == ["02000012"] and not Q.free[Q.fed].any() and Q.free[~Q.fed].all()
 assert H.spring_fed(H.features(xs, pd.Series([1, 1, *range(3, 43)], index=np.arange(1.0, 43.0)), pd.DataFrame(dict(path=[], ka=[]))), Q).nonzero()[0].tolist() == [14]
-print("a trend keeps to the sizes measured, and spring creeks to themselves: OK")
+print("spring creeks keep to themselves: OK")
 
 # ---- a gauge on its own creek whose drainage ours doesn't follow (Bear Creek, Shasta: 57 cfs where its gauge found it dry
 # in September): what it measured stands, for the low flow and the yearly mean, and nothing else moves

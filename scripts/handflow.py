@@ -447,7 +447,7 @@ STATES = f"{os.path.dirname(os.path.dirname(os.path.realpath(__file__)))}/data/s
 _WATERS = {"CREEK", "RIVER", "RUN", "BRANCH", "BROOK", "FORK", "PRONG", "KILL", "STREAM"}
 _ON = r"\b(?:ON|OVER)\b|[@(\[]"               # after these a station's name may give its creek last ("Rt 11 Bridge over Cooks Creek")
 _TRIB = r"\b(?:TRIB|TRIBS|TRIBUTARY|TR|UNT|UT|UNNAMED)\b"
-_ROAD = r"\b(?:RT|RTE|ROUTE|HWY|HIGHWAY|SR|CR|US|RD|ROAD|ST|STREET|AVE|AVENUE|LANE|PIKE|BRIDGE)\b"
+_ROAD = r"\b(?:RT|RTE|ROUTE|HWY|HIGHWAY|SR|CR(?= ?\d)|US|RD|ROAD|ST|STREET|AVE|AVENUE|LANE|PIKE|BRIDGE)\b"
 
 
 def its_creek(name):
@@ -498,21 +498,30 @@ def _coded(code, c):
     return c[:1] == code[0] and all(x in i for x in code)
 
 
-def on_the_map(t, names, geoms):
-    """Per station of t (name, geometry) the reach it stands on (-1: not known): the nearest within AT_M of the creek its
-    own name gives. These agencies' files give no drainage, and nothing else will do: against the cards made of USGS's places
-    alone 388 stations placed by name came to rms 0.87 (ln), 58 with no creek in their name on the only water of a size there
-    to 1.19, 11 on an unnamed one to 1.37 (2026-12-29)."""
+def on_the_map(t, names, geoms, ka=None):
+    """Per station of t (name, geometry; off_m: how far it may be off its point, drainage_sqmi: its drainage as its own file
+    has it, both blank as a rule) the reach it stands on (-1: not known): the nearest within AT_M, or off_m, of the creek its
+    own name gives. Nothing else will do: against the cards made of USGS's places alone 388 stations placed by name came to
+    rms 0.87 (ln), 58 with no creek in their name on the only water of a size there to 1.19, 11 on an unnamed one to 1.37
+    (2026-12-29). With ka (km2 per reach): none where the creek's reaches within off_m drain more than LIKE apart (it may
+    stand above or below the side creek), or where the station's own drainage is no reach's there."""
     import shapely
     tree, out = shapely.STRtree(geoms), []
-    for g, name in zip(t.geometry.values, t["name"]):
+    n = len(t)
+    off = pd.to_numeric(t["off_m"], errors="coerce").fillna(0).to_numpy(float) if "off_m" in t else np.zeros(n)
+    its = pd.to_numeric(t["drainage_sqmi"], errors="coerce").to_numpy(float) * 2.58999 if "drainage_sqmi" in t else np.full(n, np.nan)
+    for g, name, o, a in zip(t.geometry.values, t["name"], off, its):
         what, w = its_creek(name)
-        j = tree.query(g, predicate="dwithin", distance=AT_M) if what else []
+        j = tree.query(g, predicate="dwithin", distance=max(AT_M, o)) if what else []
         j = j[np.argsort(shapely.distance(geoms[j], g), kind="stable")] if len(j) else []
         own = [i for i in j if (_of if what == "creek" else _coded)(w, names[i])]
         if what == "creek":
             own = [i for i in own if names[i] == " ".join(w)] or own or [i for i in j if _spelled(w, names[i])]
         elif len({names[i] for i in own}) > 1:          # (a code that would do for two creeks there)
+            own = []
+        if ka is not None and own and a > 0:
+            own = [i for i in own if 1 / LIKE < ka[i] / a < LIKE]
+        elif ka is not None and own and o > AT_M and max(ka[i] for i in own) > LIKE * min(ka[i] for i in own):
             own = []
         out.append(own[0] if own else -1)
     return np.array(out, int)
@@ -565,8 +574,8 @@ def states(names, geoms, ka, mean, crs, path=STATES):
     if not len(g):
         return none
     near = shapely.STRtree(geoms).query(g.geometry.values, predicate="dwithin", distance=AT_M)[0]
-    q = g.assign(row=on_the_map(g, names, geoms))
-    left = {"their names don't say which creek": len(np.unique(near)) - int((q.row >= 0).sum())}
+    q = g.assign(row=on_the_map(g, names, geoms, np.asarray(ka, float)))
+    left = {"their names don't say which creek, or not where on it": len(np.unique(near)) - int((q.row >= 0).sum())}
     q = q[q.row >= 0]
     good = q.place.map(program).isin(sound(path)).to_numpy(bool)
     left["their program's readings failed the test against the gauges, or were too few for it"] = int((~good).sum())
@@ -761,24 +770,6 @@ SHARE = 0.8                 # of the trend is used: USGS measured some places be
 RESIDUAL = 3.0              # ln: a place further off than this (a creek the model runs and the visits found dry) counts so
 
 
-BACKED, OF_SIZE = (3, 6), np.log(3.0)          # the trend speaks for creeks of a size as far as other creeks of it were measured
-                            # off the gauged lines: not at all where BACKED[0] or fewer drain within three times as much or as
-                            # little, in full from BACKED[1] on. LA's eight places are no trend for 9,000 mi; hidden places of
-                            # the maps with many come out as before (Lexington's 330: x1.82, rms 1.025, was 1.024)
-
-
-def backed(p, ln_ka):
-    """0 to 1 per ln_ka: how far the places p (one a river line, or a reach) back the trend for creeks of that size."""
-    q = p[(p.free & (p.keep < 0.5) & p.kind.ne("gauge")).to_numpy(bool)]
-    line = q.path.where(q.path.notna(), -1.0 - q.row if "row" in q else -1.0 - np.arange(len(q)))
-    near = np.abs(np.asarray(ln_ka, float)[:, None] - q.ln_ka.to_numpy(float)) <= OF_SIZE
-    code = pd.factorize(line)[0]
-    n = np.zeros(len(near))
-    for k in range(code.max() + 1 if len(code) else 0):
-        n += near[:, code == k].any(axis=1)
-    return np.clip((n - BACKED[0]) / (BACKED[1] - BACKED[0]), 0, 1)
-
-
 def _trend(a, b, ref, h):
     d = np.hypot(a.x.to_numpy(float)[:, None] - b.x.to_numpy(float), a.y.to_numpy(float)[:, None] - b.y.to_numpy(float)) / 1609.344
     ln_ka, ln_kb = a.ln_ka.to_numpy(float), b.ln_ka.to_numpy(float)
@@ -825,7 +816,7 @@ def fit(p, trend=True, line=True, h=HP):
 def _cov(a, b, m, share=1.0):
     k = np.zeros((len(a), len(b)))
     if m["trend"]:
-        k += (share * backed(m["p"], a.ln_ka) if share != 1 else np.ones(len(a)))[:, None] * _trend(a, b, m["ref"], m["h"]) * np.outer(a.free.to_numpy(bool), b.free.to_numpy(bool))
+        k += share * _trend(a, b, m["ref"], m["h"]) * np.outer(a.free.to_numpy(bool), b.free.to_numpy(bool))
     if m["line"]:
         k += _line(a, b, m["h"])
     return k
@@ -956,13 +947,18 @@ def gains(e0, e1, by=None):
 
 def gate(q):
     """Which parts of the correction this map uses, by its own places hidden: trend (off the gauged lines), with whole
-    river lines hidden and with 25-mile squares hidden; line, with each place and gauge hidden alone. Returns
+    river lines hidden and with 25-mile squares hidden, and with no vote for the places measured on one day only (LA's
+    would have sent 1,500 mi down on one dry visit to Stone Creek; the other maps' hold); line, with each place and gauge
+    hidden alone. A trend needs no more than that: given 5 to 8 neighbouring rivers only of a map with many, one that
+    passed took the rest from rms 1 to 0.74 (80 draws on 8 maps, worse in 13), and small creeks from larger ones only
+    (71 places under 2 sq mi by those from 6 up: rms 1.53 to 1.13). Returns
     dict(trend, line, learned (gate_learned()), table: rows of what, n, before, after (errors()))."""
     off = (q.kind.ne("gauge") & q.free & (q.keep < 0.5)).to_numpy(bool)
+    more = (q.n > 1).to_numpy(bool)
     e, rows, say = (q.est - q.ours).to_numpy(float), [], []
     for by in ("path", "square"):
         c = hidden(q, by) if off.sum() >= MIN_PLACES else np.zeros(len(q))
-        say.append(gains(e[off], (e - c)[off]))
+        say.append(gains(e[off], (e - c)[off]) and gains(e[off & more], (e - c)[off & more]))
         if off.any():
             rows.append((by, int(off.sum()), errors(e[off]), errors((e - c)[off]), say[-1]))
     trend = all(say)
@@ -971,8 +967,8 @@ def gate(q):
     line = gains(e[on], (e - c)[on])
     if on.any():
         rows.append(("place", int(on.sum()), errors(e[on]), errors((e - c)[on]), line))
-    half, more = gate_learned(q, trend, line)
-    return dict(trend=trend, line=line, learned=half, table=rows + more)
+    half, its = gate_learned(q, trend, line)
+    return dict(trend=trend, line=line, learned=half, table=rows + its)
 
 
 def standing(q):

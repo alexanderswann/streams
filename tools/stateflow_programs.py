@@ -50,7 +50,7 @@ def one(project, area, out):
     st = gpd.GeoDataFrame(st, geometry=xy(st).values, crs=crs)
     x0, y0, x1, y1 = s.total_bounds
     st = st.cx[x0 - H.AT_M:x1 + H.AT_M, y0 - H.AT_M:y1 + H.AT_M]
-    row = H.on_the_map(st, np.array([H.creek(n) for n in s["name"]], object), s.geometry.values)
+    row = H.on_the_map(st, np.array([H.creek(n) for n in s["name"]], object), s.geometry.values, km2)
     st = st.assign(x=st.geometry.x, y=st.geometry.y, km2=np.where(row >= 0, km2[row], np.nan))[row >= 0]
     t = t.merge(st[["place", "x", "y", "km2"]], on="place")
     t["who"] = t.place.map(H.program)

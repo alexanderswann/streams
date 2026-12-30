@@ -11,7 +11,8 @@ import numpy as np, pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, f"{HERE}/../../scripts"]
-from state_flows import TABLE, reaches, with_states
+from state_flows import reaches
+TABLE = f"{HERE}/../../data/state_flows.csv.gz"
 NEAR_M = 20
 DRY = 0.1                   # cfs: a visit that found less found it as good as dry
 
