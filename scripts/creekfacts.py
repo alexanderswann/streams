@@ -371,10 +371,10 @@ def creeks(D, groups, least=15):
     under 15) by any of their scores, and outside lakes. groups: (the creek's place in names.js, its reaches' ids). Columns: k how many stretches each
     creek has, c its place, i ids (differences), x, y a point of each in 1e-4 degrees (differences), l its la (with a w: check the walk in), p its pf without
     the species: the list says "trout found 2023", t its kinds of trout in short (troutkinds.short; left out on a map without them)."""
-    import troutkinds
+    import tiles, troutkinds
     S = D["streams"]["features"]
     c, k, i, x, y, l, p, t = [], [], [], [], [], [], [], []
-    top = lambda q: max(q.get(z) or 0 for z in ("fs", "ss", "ns", "bs"))
+    top = lambda q: max(q.get(z) or 0 for z in tiles.SCORES)
     for at, ids in groups:
         ids = [j for j in sorted(ids) if j < len(S) and top(S[j]["properties"]) >= least]
         if not ids:

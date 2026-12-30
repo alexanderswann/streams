@@ -1120,7 +1120,8 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       // Wild / Stocked / Best of the two (map_filter.js keeps the choice: the slider and the link follow it)
       key.innerHTML = focusBar() + (window.streamFilter ? `<div class="seg sco" role="group" aria-label="Which score">` +
         troutKinds.choices().map(([k, w]) =>
-          `<button type="button" data-k="${k}" aria-pressed="${k === sk}"${k === sk ? ' class="on"' : ""}>${w}</button>`).join("") + `</div>` : "") +
+          `<button type="button" data-k="${k}" aria-pressed="${k === sk}"${k === sk ? ' class="on"' : ""}>${w}</button>`).join("") + `</div>` + (troutKinds.ones().length ? `<div class="seg sco" role="group" aria-label="One kind of trout">` +
+          troutKinds.ones().map(([k, w]) => `<button type="button" data-k="${k}" aria-pressed="${k === sk}"${k === sk ? ' class="on"' : ""}>${w}</button>`).join("") + `</div>` : "") : "") +
         `<div class="ramp"><i style="background:${LOWCOL};flex:.9"></i>${RAMP.map(c => `<i style="background:${c}"></i>`).join("")}</div>
         <div class="rl"><span>0</span><span>${LOW}</span><span>${SN[sk] || troutKinds.title(sk)}</span><span>100</span></div>` +
         (tc ? `<label class="calwhen">When <select>${[`<option value="">any time (the score)</option>`].concat(

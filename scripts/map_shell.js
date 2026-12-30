@@ -835,8 +835,8 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     // score is chosen (or is the better under "Best") and the reach has one (stocked.py)
     const sk = window.streamFilter ? streamFilter.score() : "", ss = p.ss == null ? null : Math.round(+p.ss);
     const useS = ss !== null && (sk === "s" || (sk === "b" && ss > fs));
-    const bv = useS ? ss : fs, kb = (window.troutKinds && troutKinds.badge(p, sk)) || [bv, useS ? "STOCKED" : "ALL TROUT"];       // (Native, Bigger: map_kinds.js)
-    const hd = make("div", "sh-hd", `<div class="sh-badge" style="background:${fsCol(kb[0])}"><b>${kb[0]}</b><span>${kb[1]}</span></div><div class="sh-hx"></div>`);
+    const bv = useS ? ss : fs, kb = (window.troutKinds && (troutKinds.badge(p, sk) || troutKinds.blank(p, sk))) || [bv, useS ? "STOCKED" : "ALL TROUT"];       // (Native, Bigger: map_kinds.js)
+    const hd = make("div", "sh-hd", `<div class="sh-badge" style="background:${fsCol(+kb[0] || 0)}"><b>${kb[0]}</b><span>${kb[1]}</span></div><div class="sh-hx"></div>`);
     const hx = $(".sh-hx", hd);
     if (name) { name.classList.add("sh-name"); hx.appendChild(name); }
     if (where) hx.appendChild(where);

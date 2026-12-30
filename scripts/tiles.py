@@ -65,7 +65,9 @@ TILED = {
 }
 # kept in map3d_core.js: gauges (map_gauges.js recolours them in place), springs, wilderness, closure_areas (small)
 # a reach's own keys kept in its tile (style, filters, specs, Similar streams, hover label, profile link, detail key)
-TILE_KEYS = ["n", "d", "k", "o", "c", "fs", "ss", "ns", "bs", "fl", "a", "q", "gr", "le", "sp", "ssp", "spn", "np", "g", "lk",
+# the scores a choice colours the map by: the fish score, stocked, native, bigger, and one kind alone (troutkinds.py)
+SCORES = ["fs", "ss", "ns", "bs", "kb", "kn", "kr", "kc"]
+TILE_KEYS = ["n", "d", "k", "o", "c", *SCORES, "fl", "a", "q", "gr", "le", "sp", "ssp", "spn", "np", "g", "lk",
              "shut", "dm"]                              # the drive in minutes (creekfacts.py), for the drive time filter
 LOW_DROP = {"k", "fl", "np", "g"}                      # left out of the tiles below zoom 9 (the popup gets them from detail)
 # numbers kept as whole numbers in the tiles (smaller, and exact: x / scale gives the very double JSON did); the page
@@ -73,7 +75,7 @@ LOW_DROP = {"k", "fl", "np", "g"}                      # left out of the tiles b
 SCALE = {"a": 100, "q": 100, "gr": 10}
 MINZ_TRAIL = {1: 10, 2: 11, 3: 12, 4: 13}
 LO_SIMPLIFY = 8.0            # streams-lo: one pixel (tile units, 4096 to a 512 px tile), its lines being thin
-LO_KEYS = ("o", "cd", "fs", "ss", "ns", "bs", "hm", "hs", "d")   # streams-lo: what map3d.html colours and widens it by, and the focus
+LO_KEYS = ("o", "cd", *SCORES, "hm", "hs", "d")   # streams-lo: what map3d.html colours and widens it by, and the focus
 # streams-lo's scores (fs, ss and each half-month's in hm, hs) are kept only as the step of the fish colours they fall in
 # (map3d.html rampX: gray under LOW, then six steps to 100), as the step's middle: the same colour, a width within 0.1 px.
 # Reaches that then draw alike are one feature in a tile (2026-12-28: the opening tile was 1.1 MB, nearly all this layer)
@@ -99,7 +101,7 @@ LO_CHAR = {c: ALPHA[lo_step(i)] for i, c in enumerate(ALPHA)}
 def lo_props(p):
     """A reach's props in streams-lo: LO_KEYS, its scores as steps."""
     r = {k: p[k] for k in LO_KEYS if k in p}
-    for k in ("fs", "ss", "ns", "bs"):
+    for k in SCORES:
         if r.get(k) is not None:
             r[k] = lo_step(r[k])
     for k in ("hm", "hs"):
@@ -142,7 +144,7 @@ def stream_minzoom(p):
     return z
 
 
-IDX = ["fs", "ss", "ns", "bs", "a", "q", "sp", "ssp", "spn", "gr", "le", "o", "dm", "ld", "shut"]      # (shut: closed to the public, which the creek list leaves out)
+IDX = [*SCORES, "a", "q", "sp", "ssp", "spn", "gr", "le", "o", "dm", "ld", "shut"]      # (shut: closed to the public, which the creek list leaves out)
 
 
 def miles(g):
@@ -539,6 +541,8 @@ def build(src, out=None, D=None, R=None):
     dv = D.get("divides") or {}
     view = list(shapely.total_bounds(np.array([shape(f["geometry"]) for f in dv.get("features", [])], dtype=object))) \
         if dv.get("features") else list(ts.bounds)
+    # (a score this map doesn't have, or no closed land: no column of nothing)
+    cols = {k: v for k, v in cols.items() if k not in (*SCORES[4:], "shut") or any(x is not None for x in v)}
     ij = "window.STREAMS_INDEX=" + json.dumps(cols, separators=(",", ":")) + ";\n"
     open(f"{out}/index.js", "w").write(ij)
     print("index.js", len(ij), "bytes; gz", len(gzip.compress(ij.encode(), 9)))

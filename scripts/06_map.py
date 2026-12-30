@@ -2148,8 +2148,9 @@ import troutkinds
 from config import AREA_STATES
 _tk, LBL["kinds"] = troutkinds.on_map(s_show, CTX, AREA_STATES, AREA, {s_: (stocked.runs_text(h_) if h_ else "", y_, v_) for s_, h_, y_, v_, q_ in zip(
     s_show.sid, _sw, pd.to_numeric(s_show.trout_stocked, errors="coerce"), pd.to_numeric(props.ss), _q) if q_})
-for _c in ("ns", "bs", "tk") if _tk is not None else ():
-    props[_c] = _tk[_c].values
+for _c in ("ns", "bs", "kb", "kn", "kr", "kc", "tk") if _tk is not None else ():        # (kb..kc: one kind alone, where the map offers it)
+    if _c in _tk:
+        props[_c] = _tk[_c].values
 # ... and the kinds (troutspecies.KINDS: a subspecies, a run, a whitefish species) the same way, as "ssp": each kind's
 # three-letter id between commas, in capitals with the latest year where a record names it, small where a designated
 # water does (",SNC2019,yct,"). Written only where a reach has one

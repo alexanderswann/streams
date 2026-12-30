@@ -111,7 +111,7 @@ window.streamFilter = (function () {
   const NONE = {fish: 0, access: "", drive: 0, sqmi: 0, sqmax: 0, cfs: 0, cfsmax: 0, type: "", sp: "", kd: "", rec: false, score: ""};
   // the chosen score: "" wild (the fish score), "s" stocked, "b" the better of the two; its value on a reach (null:
   // none, a reach with no stocked score under "s"), its MapLibre expression (-1: none) and its name
-  const SCORES = {"": "wild score", s: "stocked score", b: "best score", n: "native score", g: "bigger score"};       // (n, g: map_kinds.js)
+  const SCORES = {"": "wild score", s: "stocked score", b: "best score", n: "native score", g: "bigger score", kb: "brook trout score", kn: "brown trout score", kr: "rainbow trout score", kc: "cutthroat trout score"};       // (n, g: map_kinds.js)
   const scoreOf = p => st.score === "s" ? (p.ss == null ? null : +p.ss)
     : st.score === "b" ? Math.max(+p.fs || 0, p.ss == null ? 0 : +p.ss) : troutKinds.has(st.score) ? troutKinds.of(p, st.score) : +p.fs;
   const FSX = ["to-number", ["get", "fs"], 0], SSX = ["to-number", ["get", "ss"], -1];
@@ -202,7 +202,7 @@ window.streamFilter = (function () {
     const r = Object.assign({}, NONE);
     String(hash || "").replace(/^#/, "").split("&").slice(1).forEach(p => {
       const i = p.indexOf("="), k = p.slice(0, i), v = p.slice(i + 1);
-      if (k === "score") r.score = {stocked: "s", best: "b", native: "n", bigger: "g"}[v] || "";
+      if (k === "score") r.score = {stocked: "s", best: "b", native: "n", bigger: "g", brook: "kb", brown: "kn", rainbow: "kr", cutthroat: "kc"}[v] || "";
       else if (k === "fish") {
         const f = parseFloat(v);
         if (f > 0) r.fish = Math.min(FISH[1], Math.floor(f / FISH[2]) * FISH[2]);

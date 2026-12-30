@@ -210,7 +210,7 @@ rb = [K.bigger_score(b_, {"cutthroat": np.full(3, 0.97)}, "Rockies", m_, words={
 assert rb == sorted(rb, reverse=True) and rb[0] > rb[3], "Wyoming's pounds of trout a mile"
 
 # ---- a row for the page's list ----
-assert K.short("b;v;n;5.9;5.6;6.3;6.9;99;s2016:93|n;p;w;;;;;80;s2001|r;p;;;;;;80;a:3|c;u|s;;s;10.2;8.7;12.0;;93;f2026;Oct 1") == "bvn12 nPw rp- s-s20", K.short("b;v;n;5.9")
+assert K.short("b;v;n;5.9;5.6;6.3;6.9;99;s2016:93|n;p;w;;;;;80;s2001|r;p;;;;;;80;a:3|c;u|s;;s;10.2;8.7;12.0;;93;f2026;Oct 1") == "bVn12 nPw rp- s-s20", K.short("b;v;n;5.9")
 assert K.short("n;p;w;15.0;10;20;;87;s1994,m2021:6|b;p;;7.0;;;;1;lk:EBTJV") == "nMw30 bp-14"
 assert K.short("n;p;;;;;;61;a:2,e|r;p;;14.5;;;;61;m2021,e") == "nE- rF-29"
 assert K.short("") == "" and K.short(None) == ""

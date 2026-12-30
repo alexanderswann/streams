@@ -597,7 +597,7 @@ def summer(r, area=None):
     return F
 
 
-def bigger_score(r, P, reg="East", model=None, own=None, words=None, sizes_=None, area=None, ribbons=None):
+def bigger_score(r, P, reg="East", model=None, own=None, words=None, sizes_=None, area=None, ribbons=None, one=None):
     """The score 0-100 for bigger trout on the reaches r: how surely browns or rainbows live there sets the most it can be, and how big they run takes
     it from there. P: {kind: chances}; own: which reaches have a survey or a list of their own; words: {kind: the words shown}; sizes_: measured().
       the most   "very likely" 100; "likely" (2 surveys of 3 or more find them) 76 to 100; "possible" and "not known" 25 at most; "unlikely" 5
@@ -607,12 +607,13 @@ def bigger_score(r, P, reg="East", model=None, own=None, words=None, sizes_=None
       less       where the summer water is above 66 °F: a survey finds 50 of them on a stretch below 68 and 5 above (half at 74 °F, as in the
                  fish score; below a dam that releases cold water, not at all), on a steep creek, by the water's own terms (_water), and by Wyoming's
                  pounds of trout a mile (ribbons: a class or None for each reach, as in native_worth): 600 and more 1, 300 0.91, 50 0.79, 1 0.67;
-                 0.85 on that map's creeks without a class"""
+                 0.85 on that map's creeks without a class
+    one: a single kind by the same rules, its own chance and its own sizes (kind_score)"""
     m, n = (model or {}).get("bigger") or {}, len(r)
-    ks = bigger_kinds(reg, P)
+    ks = [one] if one else bigger_kinds(reg, P)
     if not ks:
         return np.full(n, np.nan)
-    q = bigger_chance(r, P, reg, model, np.ones(n, bool) if own is None else own, area)
+    q = np.asarray(P[one], float) if one else bigger_chance(r, P, reg, model, np.ones(n, bool) if own is None else own, area)
     if words is not None:
         w = np.array([words[k] for k in ks], object)
         any_ = lambda x: (w == x).any(axis=0)
@@ -635,6 +636,16 @@ def scaled(x, how):
 
 def native_score(r, p, reg="East", ribbons=None, model=None):
     return scaled(native_worth(r, p, reg, ribbons, model), ((model or {}).get("scale") or {}).get("native"))
+
+
+def kind_score(r, k, p, reg="East", nat=("brook",), ribbons=None, model=None, words=None, sizes_=None, area=None):
+    """The score 0-100 for one kind alone (the user, 2026-12-29: "different scores on each stream for different species"; Brook, Brown, Rainbow
+    and Cutthroat beside Native and Bigger): how surely that kind lives there and how good the water is for it. Two scales, those the map
+    has already, so that a creek never carries a third number: a small wild trout (brook trout everywhere, a kind native there) as
+    native_score, with the chance p of this kind alone; browns and rainbows as bigger_score, by this kind's own chance, word and sizes."""
+    if k == "brook" or k in nat:
+        return native_score(r, p, "East" if k == "brook" else reg, ribbons if k != "brook" else None, model)
+    return bigger_score(r, {k: p}, reg, model, None, None if words is None else {k: words}, sizes_, area, ribbons, one=k)
 
 
 # ---- how big they were where somebody measured them ----
@@ -788,7 +799,8 @@ def add_measured(V, T, H, r, sizes_):
 
 def for_map(r, V, T, H, other, said, states, model, fed=None, state=None, area=None, sizes_=None):
     """The kinds of trout on the reaches r (the reach table's rows, one a sid, with creek, mx, my), a row each in their order: ns and bs, the
-    scores for native and for bigger trout (None where the chance isn't known); tk, the card's rows (map_kinds.js); chance_<kind>.
+    scores for native and for bigger trout (None where the chance isn't known); kb, kn, kr, kc, those for one kind alone, where the map offers
+    them; tk, the card's rows (map_kinds.js); chance_<kind>.
     V, T, H, other, said: see columns(). fed: {sid: (season, latest year)} of stocked water; state: each reach's state."""
     reg, nat, sizes = region(states), native_kinds(states), model.get("size", {})
     m_ = model.get(reg, {})
@@ -895,6 +907,13 @@ def for_map(r, V, T, H, other, said, states, model, fed=None, state=None, area=N
                 w, k, p_, f = rows[i][j]
                 f[1], f[8] = "p", ",".join(x for x in (f[8], "e") if x)
                 rows[i][j] = ("p", k, p_, f)
+    # one kind alone (kind_score): none where the kind is "not known", and only on maps where it ranks creeks better than the fish score (the
+    # model file's "kind_off": tools/trout_kinds/species.py --save; no such list, never tested: none)
+    ones = {}
+    for k in (P if "kind_off" in model else ()):
+        if area not in model["kind_off"].get(CODE[k], ()):
+            w_ = np.array([next(q[0] for q in rows[i] if q[1] == k) for i in range(n)], object)
+            ones[k] = np.where(w_ == "x", np.nan, kind_score(r, k, P[k], reg, nat, rib, model, w_, sizes_, area))
     # (a score is not shown on a map where it did not rank the creeks better than the fish score: tools/trout_kinds/scores.py --save)
     ns, bs = (np.full(n, np.nan) if area in model.get(c, ()) else v for c, v in (("native_off", ns), ("bigger_off", bs)))
     order = {"v": 0, "l": 1, "p": 2, "x": 3, "u": 4}
@@ -909,6 +928,8 @@ def for_map(r, V, T, H, other, said, states, model, fed=None, state=None, area=N
             # ("Bigger" on the rows that it comes from: not beside "possible rainbows" where it is the browns that are likely)
             if w == "p" and k in big_ and not (k in nat and np.isfinite(ns[i])) and "e" not in f[8].split(",") and any(q[0] in "vl" or "e" in q[3][8].split(",") for q in rows[i] if q[1] in big_):
                 s = np.nan
+            if k in ones:                                                      # the kind's own score, the one its choice colours the map by
+                s = ones[k][i]
             f[7] = "" if w in "ux" or not np.isfinite(s) else str(int(round(s)))
             out.append(";".join(f).rstrip(";"))
         b = (said.get(sid) or {}).get("ribbon")
@@ -924,11 +945,12 @@ def for_map(r, V, T, H, other, said, states, model, fed=None, state=None, area=N
             out.insert(sum(w in "vl" and (k in nat or f[2] == "w") for w, k, _, f in rows[i]), f"s;;s;{z};;{'' if ss is None or not np.isfinite(ss) else int(round(ss))};{'' if not year == year else f'f{year:.0f}'};{re.sub(r'[;|]', ',', when or '')}")
         tk.append("|".join(out))
     i_ = lambda v: [None if not np.isfinite(x) else int(round(x)) for x in v]
-    return pd.DataFrame({"sid": r.sid, "ns": pd.Series(i_(ns), dtype=object), "bs": pd.Series(i_(bs), dtype=object), "tk": tk, **{f"chance_{k}": p.round(3) for k, p in P.items()}})
+    return pd.DataFrame({"sid": r.sid, "ns": pd.Series(i_(ns), dtype=object), "bs": pd.Series(i_(bs), dtype=object), "tk": tk,
+                         **{f"k{CODE[k]}": pd.Series(i_(v), dtype=object) for k, v in ones.items()}, **{f"chance_{k}": p.round(3) for k, p in P.items()}})
 
 
 def short(tk):
-    """A reach's rows (for_map's tk) for the page's creek list, a word a kind: its letter, how likely (v, l; p possible, P possible with a record of
+    """A reach's rows (for_map's tk) for the page's creek list, a word a kind: its letter, how likely (v, l; V, L with a survey that found it here; p possible, P possible with a record of
     its own, M one measured there, E possible but it or the other bigger kind likely, F that and measured), wild (n native, w wild, u wild or stocked, - not known; s stocked) and its size in half inches where it is known: "bvn12 nPw s-s20".
     Unlikely and unknown kinds are left out."""
     out = []
@@ -936,7 +958,7 @@ def short(tk):
         f = (t + ";" * 9).split(";")
         if f[0] == "s" or f[1] in ("v", "l", "p"):
             either = "e" in f[8].split(",")
-            w = "-" if f[0] == "s" else f[1] if f[1] != "p" else ("F" if either else "M") if re.search(r"(?:^|,)m\d", f[8]) else "E" if either else "P" if re.search(r"(?:^|,)(?:s\d|j\b|l[wnt]:)", f[8]) else "p"
+            w = "-" if f[0] == "s" else (f[1].upper() if re.search(r"(?:^|,)(?:s\d|j\b|m\d)", f[8]) else f[1]) if f[1] != "p" else ("F" if either else "M") if re.search(r"(?:^|,)m\d", f[8]) else "E" if either else "P" if re.search(r"(?:^|,)(?:s\d|j\b|l[wnt]:)", f[8]) else "p"
             out.append(f[0] + w + (f[2] or "-") + (str(round(float(f[3]) * 2)) if f[3] else ""))
     return " ".join(out)
 
@@ -1020,7 +1042,8 @@ def on_map(s, folder, states, area=None, fed=None):
           f"bigger 60+ on {int((pd.to_numeric(out.bs) >= 60).sum()):,}")
     off = {c: 1 for c, key in (("n", "native_off"), ("g", "bigger_off")) if area in model.get(key, ())}
     big_ = [k for k in bigger_kinds(region(states)) if k in model.get(region(states), {})]
-    return out, {"native": " and ".join([k for k in nat[:-1]] + nat[-1:]) + " trout", "big": "".join(CODE[k] for k in big_), **({"off": off} if off else {})}
+    one = "".join(CODE[k] for k in KINDS if f"k{CODE[k]}" in out)            # the kinds with a score of their own here
+    return out, {**({"one": one} if one else {}), "native": " and ".join([k for k in nat[:-1]] + nat[-1:]) + " trout", "big": "".join(CODE[k] for k in big_), **({"off": off} if off else {})}
 
 
 def state_at(points):
