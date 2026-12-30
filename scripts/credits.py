@@ -264,6 +264,11 @@ SOURCES = [
       "https://www.fire.ca.gov/", "The streams of the state's timber harvest plans, with their names and the canyons they lie in.",
       NAME_USE, ["st:CA"], "No licence stated; as it is, without warranty (checked 2026-12-29).", None,
       "Forest Practice GIS, California Department of Forestry and Fire Protection (CAL FIRE)"),
+    S("cari_stream_names", "streams", "California Aquatic Resources Inventory (CARI), rivers and streams", "San Francisco Estuary Institute and Aquatic Science Center",
+      "https://www.sfei.org/cari", "The state's inventory of streams, put together from many maps, with the streams' names.",
+      NAME_USE, ["st:CA"], "GNU General Public License, version 3 or later. The excerpt the maps are made with (data/state_streams_cari.json.gz: the lines "
+      "near our creeks, simplified, with their names) is under the same licence.", "https://www.gnu.org/licenses/gpl-3.0.html",
+      "San Francisco Estuary Institute and Aquatic Science Center 2017"),
     S("tiger", "streams", "TIGER/Line state outlines (2024)", "U.S. Census Bureau",
       "https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html",
       "The Census Bureau's boundaries of the states.",
