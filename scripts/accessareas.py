@@ -83,9 +83,13 @@ SOURCES = [
                   holder="Bureau of Land Management", htype="FED", mang="FED", mang_code="BLM")),
     S("CDFW lands", "CA", "https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds3092_fpu/FeatureServer/0",
       "Name,PROP_TYPE,ACCESS,CDFW_OWN",
-      lambda r: H("Fee", "STAT", "California Department of Fish and Wildlife", _s(r.get("Name")),
-                  access="XA" if re.search(r"(?i)closed|no public", _s(r.get("ACCESS")) or "") else
-                  "OA" if re.search(r"(?i)open", _s(r.get("ACCESS")) or "") else "RA", own_code="SFW")),
+      # CDFW_OWN "No": a conservation easement on somebody else's land, most of them closed (387 of 530 parcels). Until 2026-12-30 they were
+      # filed as the state's own, and 31 sq mi of private ranches were drawn as public land, open to the public
+      lambda r: H(*(("Fee", "STAT", "California Department of Fish and Wildlife") if _s(r.get("CDFW_OWN")) == "Yes" else ("Easement", "PVT", None)),
+                  _s(r.get("Name")), access="XA" if re.search(r"(?i)closed|no public", _s(r.get("ACCESS")) or "") else
+                  "OA" if re.search(r"(?i)open", _s(r.get("ACCESS")) or "") else "RA",
+                  **(dict(own_code="SFW") if _s(r.get("CDFW_OWN")) == "Yes" else
+                     dict(mang="STAT", mang_code="SFW", holder="California Department of Fish and Wildlife", htype="STAT", des="CONE")))),
     S("CT areas open for hunting", "CT", "https://services1.arcgis.com/FjPcSmEFuDYlIdKC/arcgis/rest/services/Connecticut_Open_for_Hunting_New_Schema/FeatureServer/0",
       "HuntAName,Property_Type,Hunt_Class",
       # Property_Type: private land open by agreement (Private, Permit-Required, Co-op) is an access right DEEP holds;
@@ -119,7 +123,7 @@ SOURCES = [
     S("ODFW wildlife areas and A&H", "OR", "https://nrimp.dfw.state.or.us/arcgis/rest/services/ORHAM/ODFW_Wildlife_Areas/FeatureServer/0",
       "AreaName,TractName,LandTypeID,OpenAccess",
       lambda r: H("Fee", "STAT", "Oregon Department of Fish and Wildlife", _s(r.get("AreaName")),
-                  access="OA" if str(r.get("OpenAccess")) == "1" else "RA", own_code="SFW")),
+                  access={"1": "OA", "2": "RA"}.get(str(r.get("OpenAccess") or "").split(".")[0], "UK"), own_code="SFW")),
     S("PFBC properties", "PA", "https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/PFBC_Properties/MapServer/1",
       "PropertyName,LandRights,PrimaryWaterName,PrimaryUse",
       # LandRights: "Fee Title" and "Condemnation" are the Commission's land; easements and agreements are rights on

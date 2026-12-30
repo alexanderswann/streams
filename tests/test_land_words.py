@@ -65,6 +65,10 @@ assert yale["Pub_Access"] == "H" and yale["EsmtHldr"] is None and "hunters" in y
 assert src["CT areas open for hunting"]["fn"]({"HuntAName": "Fernvale State Forest", "Property_Type": "State Forest"})["Pub_Access"] == "OA"
 assert src["IDFG Access Yes!"]["fn"]({"fishing": 1})["Pub_Access"] == "RA" and src["IDFG Access Yes!"]["fn"]({"fishing": 0})["Pub_Access"] == "H"
 assert not src["Vermont ANR lands"]["fn"]({"SOVInterest": "Fee"})["says"]                       # its access is only what such land usually is
+cdfw = lambda own, acc: src["CDFW lands"]["fn"]({"Name": "Fernvale Conservation Easement", "CDFW_OWN": own, "ACCESS": acc})
+assert (cdfw("No", "Closed")["FeatClass"], cdfw("No", "Closed")["Own_Type"], cdfw("No", "Closed")["Pub_Access"]) == ("Easement", "PVT", "XA")      # a ranch, not the state's
+assert (cdfw("Yes", "Open; Refer to regulations")["FeatClass"], cdfw("Yes", "Open; Refer to regulations")["Pub_Access"]) == ("Fee", "OA")
+assert [src["ODFW wildlife areas and A&H"]["fn"]({"OpenAccess": v})["Pub_Access"] for v in (1, 2, 0, 9, None)] == ["OA", "RA", "UK", "UK", "UK"]
 deep = next(s for s in landsrc.sources() if s["key"] == "ct_deep_property")
 said = lambda v: landsrc.holdings(deep, [{"PROPERTY": "Fernvale", "AV_LEGEND": v}])[0]["Pub_Access"]
 assert [said(v) for v in ("State Forest", "State Park Trail", "Water Access", "Wildlife Area", "Wildlife Sanctuary", "Fish Hatchery", "Flood Control")] == ["OA", "OA", "OA", "RA", None, None, None]
