@@ -24,7 +24,8 @@ for raw, want in {"Rocky Mount Fire 2016": "Rocky Mount", "Unger Rd Fire": "Unge
                   "DICK'S CREEK": "Dick's Creek", "McCollister": "McCollister", "MCGEE": "McGee", "Smokehole road fire": "Smokehole Road", "SWIFT RUN WF": "Swift Run",
                   "TOP OF THE WORLD": "Top of the World", "CA-SQF 002565 Fish Creek": "Fish Creek", "0703 OD JUNIPER CREEK": "Juniper Creek",
                   "GREEN RIDGE 0684 CS": "Green Ridge", "Miller Cove\r\n": "Miller Cove", "BUTTE_2": "Butte 2", "TN-CNF- Plummer Road": "Plummer Road",
-                  "ALARKA #5": "Alarka #5", "KNP COMPLEX": "KNP Complex"}.items():
+                  "ALARKA #5": "Alarka #5", "KNP COMPLEX": "KNP Complex",
+                  "CANYON II": "Canyon II", "OHV": "OHV", "BEALE AFB GRASS VALLEY GATE": "Beale AFB Grass Valley Gate"}.items():
     chk(f"name {raw!r} -> {want!r}", F.clean(raw) == want)
 chk("the name most sources use wins (WFIGS's outline of the Bedrock Fire is called South Fork)", F.name_of(["South Fork", "Bedrock", "BEDROCK"]) == "Bedrock")
 chk("between equals the one without a digit", F.name_of(["Smoke check 95", "Dragon Brook"]) == "Dragon Brook")

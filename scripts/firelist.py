@@ -45,12 +45,16 @@ _KEEP_LOW = {"of", "the", "and", "on", "at", "in", "to", "a"}
 _ABBR = {"mtn", "mtns", "rd", "st", "hwy", "mt", "dr", "ln", "ct", "ft", "pk", "nd", "th", "crk", "ck", "spg", "spgs", "blvd",
          "rdg", "br", "tr", "fk", "n", "s", "e", "w", "no", "sw", "nw", "se", "ne", "lk", "pt", "sq", "jr", "sr"}
 
+_CAPS = {"ii", "iii", "iv", "vi", "vii", "viii", "ix", "nw", "sw", "ne", "se", "ohv", "afb", "ic"}      # Canyon II, Beale AFB
+
 
 def _word(w, end):
     """One word of a name written all in capitals or all in small letters, as a name is written."""
     low = w.lower()
     if not end and low in _KEEP_LOW:
         return low
+    if low in _CAPS:
+        return low.upper()
     m = re.match(r"^(\d+)(st|nd|rd|th)$", low)
     if m:
         return low
