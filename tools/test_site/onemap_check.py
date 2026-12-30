@@ -1,20 +1,47 @@
 """The one map in a browser: the front page, into a region, to 3D and back, and out again with no page load, the list and
-Back, a saved region with no connection (deploy.sh's check beside pagecheck.py, whose Chrome this uses).
+Back, a saved region with no connection; a region this browser never opened, with the connection gone and back, and with
+each of its files failing once or always (deploy.sh's check beside pagecheck.py, whose Chrome this uses).
     python onemap_check.py <site folder> [region] [another region]      (default: the two smallest on the front page)
 Serves the folder itself (scripts/serve.py, byte ranges), so that it can take the connection away. Exit 1 on a failure."""
-import json, os, re, subprocess, sys, time
+import functools, http.server, json, os, re, subprocess, sys, threading, time
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-import pagecheck
+sys.path[:0] = [HERE, os.path.join(HERE, "..", "..", "scripts")]
+import pagecheck, serve as serve_py
 
 QUIET = ("ERR_INTERNET", "ERR_CONNECTION", "ERR_FAILED", "Failed to load resource", "Failed to fetch", "Load failed")
+
+
+class Faulty(serve_py.Handler):
+    """The site from a server that fails as told: rule(path) gives None, 503 or "drop" (the line goes dead, no answer)."""
+    max_age, rule, asked = 0, None, []              # (0: every request comes to the server)
+
+    def do_GET(self):
+        p = self.path.split("?")[0].lstrip("/")
+        Faulty.asked.append(self.path.lstrip("/"))
+        how = Faulty.rule and Faulty.rule(p)
+        if how == "drop":
+            self.close_connection = True
+            return self.connection.shutdown(2)
+        return self.send_error(how) if how else super().do_GET()
+
+    def log_message(self, *a):
+        pass
 
 
 class Page(pagecheck.Chrome):
     def __init__(self, w, h):
         super().__init__()
         self.read(1.5)
-        t = self.call("Target.createTarget", {"url": "about:blank"})["targetId"]
+        self.size = (w, h)
+        self.fresh()
+
+    def fresh(self):
+        """A browser that was never here: a new profile's page."""
+        w, h = self.size
+        if getattr(self, "profile", None):
+            self.call("Target.disposeBrowserContext", {"browserContextId": self.profile})
+        x = self.profile = self.call("Target.createBrowserContext")["browserContextId"]
+        t = self.call("Target.createTarget", {"url": "about:blank", "browserContextId": x})["targetId"]
         self.s = self.call("Target.attachToTarget", {"targetId": t, "flatten": True})["sessionId"]
         for m in ("Runtime.enable", "Page.enable", "Network.enable"):
             self.do(m)
@@ -91,6 +118,73 @@ def main():
                 still.append(k)
         c.js("history.replaceState(null, '', location.pathname)")
         return still, f" (or, for {len(none)} of {len(J['areas'])}, as the map is moved in)"
+
+    line = "((document.getElementById('om-shut') || {}).innerText || '')"
+    # the country on the screen, no region's page or white sheet over it, and the line with its button
+    stands = lambda c, said: c.until(f"!StreamsOne.state().busy && !StreamsOne.state().open && {line}.includes({json.dumps(said)}) && /Try again/.test({line})", 30) and c.js(
+        "(m => m.loaded() || m.isStyleLoaded())(StreamsOne.map) && StreamsOne.map.queryRenderedFeatures({layers: ['om-river', '~%s/streams', '~%s/streams-lo'].filter(l => StreamsOne.map.getLayer(l))}).length > 0" % (b, b) +
+        " && !(e => e && getComputedStyle(e).display !== 'none')(document.getElementById('err')) && !/stream_map/.test(location.pathname)")
+    front = lambda c, U: c.do("Page.navigate", {"url": U}) and c.read(1) or c.until("window.StreamsOne && StreamsOne.map && StreamsOne.map.loaded()")
+
+    def never(c, say, srv):
+        """A region this browser never opened: the connection goes on the front page, the map is moved in, it comes back."""
+        c.errors()
+        c.fresh()
+        front(c, U)
+        c.read(2)
+        srv.kill(); srv.wait()
+        c.do("Network.emulateNetworkConditions", {"offline": True, "latency": 0, "downloadThroughput": -1, "uploadThroughput": -1})
+        c.read(1)
+        c.js(f"StreamsOne.goTo('{b}')")
+        lost = c.until(f"{line}.includes(\"isn't saved\")", 15)
+        c.read(5)
+        c.errors()
+        srv = serve()
+        time.sleep(1)
+        c.do("Network.emulateNetworkConditions", {"offline": False, "latency": 0, "downloadThroughput": -1, "uploadThroughput": -1})
+        say(f"{b}, never opened in this browser, opens once the connection is back", lost and opened(c, b) and drawn(c, b) and c.until("!document.getElementById('om-shut')", 10))
+        return srv
+
+    def faults(c, say, all_):
+        """The connection there, and a file of the region's doesn't come: once (each of them), or always (one at a time)."""
+        F = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Faulty, directory=site))
+        threading.Thread(target=F.serve_forever, daemon=True).start()
+        u = f"http://127.0.0.1:{F.server_address[1]}/"
+        try:
+            for how, t in ((503, "answered 503"), ("drop", "dropped")):
+                Faulty.rule = None
+                c.fresh()
+                front(c, u)
+                c.read(1)
+                seen = set()
+                Faulty.asked.clear()
+                Faulty.rule = lambda p: None if p in seen or not p.startswith(f"{b}/") and "lib/" not in p else (seen.add(p), how)[1]
+                c.js(f"StreamsOne.goTo('{b}')")
+                say(f"{b} opens with each file's first request {t}", opened(c, b) and drawn(c, b) and len(seen) > 3)
+            files = [f"{b}/map3d_core.js.gz", f"{b}/map.pmtiles", f"{b}/stream_map.html"] + sorted({p.split("?")[0] for p in Faulty.asked if p.startswith("lib/") and f"?one-map={b}" in p})
+            for f in files if all_ else files[:1]:
+                Faulty.rule = None
+                c.fresh()                                    # (what came is kept: each from the start)
+                front(c, u)
+                c.read(1)
+                Faulty.rule = lambda p: 503 if p == f or p + ".gz" == f else None
+                c.js(f"StreamsOne.goTo('{b}')")
+                say(f"{f} never comes: the country map, and a line with 'Try again'", stands(c, "didn't open"))
+                Faulty.rule = None
+                c.js("document.querySelector('#om-shut button').click()")
+                say("    and that opens it once the file is there", opened(c, b) and drawn(c, b) and c.until("!document.getElementById('om-shut')", 10))
+            # by its own address: what its page itself needs
+            for f in ([f"{b}/map3d_core.js.gz"] + sorted({s.split("?")[0] for s in re.findall(r'<script src="\.\./(lib/[^"]+)"', open(f"{site}/{b}/stream_map.html", encoding="utf-8").read())})) if all_ else []:
+                c.fresh()
+                Faulty.rule = lambda p: 503 if p == f or p + ".gz" == f else None
+                c.do("Page.navigate", {"url": f"{u}{b}/stream_map.html"})
+                c.read(1)
+                say(f"its own page without {f}: says so, with 'Try again'", c.until("(e => e && getComputedStyle(e).display === 'block' && /Try again/.test(e.innerText))(document.getElementById('err'))", 15))
+            c.errors()
+        finally:
+            Faulty.rule = None
+            F.shutdown()
+            F.server_close()
 
     def ok(what, v):
         print(("ok    " if v else "FAIL  ") + what, flush=True)
@@ -209,6 +303,8 @@ def main():
                     if b != a:
                         c.do("Network.emulateNetworkConditions", {"offline": False, "latency": 0, "downloadThroughput": -1, "uploadThroughput": -1})
                         say(f"the connection is back: {b} opens by itself", lost and opened(c, b) and drawn(c, b) and c.until("!document.getElementById('om-shut')", 10))
+                srv = never(c, say, srv)
+                faults(c, say, w < 768)
             finally:
                 c.close()
     finally:

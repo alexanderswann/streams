@@ -180,16 +180,14 @@
       if (/\/vt$/.test(e.sourceId)) map.triggerRepaint();       // (a failed tile asks for no frame, so no "idle": creeksIn)
       const t = twins.get(e.sourceId.replace(/\/vt$/, ""));
       if (t && t.shown) { t.shown = false; countrySync(); }          // the country's rivers again, where the region's don't come
+      askSoon(e.sourceId);
     });
-    map.on("sourcedata", e => { if (e.tile && broken.has(e.sourceId) && e.tile.hasData()) broken.delete(e.sourceId); });
+    map.on("sourcedata", e => { if (e.tile && broken.has(e.sourceId) && e.tile.hasData()) { broken.delete(e.sourceId); if (!broken.size) againN = 0; } });
     // the connection is back: what didn't come is asked for again
     if (window.StreamsOffline && StreamsOffline.onNet) StreamsOffline.onNet(on => {
       if (!on) { quiet(() => setTimeout(creeksIn, 300)); return; }
       if (failed.size) { failed.clear(); quiet(rest_); creeksIn(); }       // the region it stands over is tried again
-      if (!broken.size) return;
-      const ids = [...broken], bare = new Set(ids.filter(headless)); broken.clear();
-      quiet(() => ids.forEach(id => { const k = id.replace(/\/vt$/, ""); if (twins.has(k)) twinDrop(k, true); else if (map.getSource(id)) { const s = map.getSource(id); if (bare.has(id) && s.setUrl) s.setUrl(s.url); else map.refreshTiles(id); } }));
-      twinSync();
+      askAgain();
     }, null);
     ways();
     wheel();
@@ -910,7 +908,9 @@
       e = document.createElement("div");
       e.id = "om-shut"; e.setAttribute("role", "status");
       e.style.cssText = "position:fixed;z-index:7;box-sizing:border-box;max-width:min(420px,calc(100vw - 76px));padding:7px 12px;border-radius:12px;background:#fff4e6;color:#8a4b08;"
-        + "border:1px solid #ffd8a8;box-shadow:0 1px 6px rgba(0,0,0,.18);font:600 13px/1.35 system-ui,-apple-system,sans-serif;pointer-events:none";
+        + "border:1px solid #ffd8a8;box-shadow:0 1px 6px rgba(0,0,0,.18);font:600 13px/1.35 system-ui,-apple-system,sans-serif;display:flex;align-items:center;gap:10px";
+      e.innerHTML = '<span></span><button type="button" style="flex:none;min-height:36px;padding:0 12px;border:0;border-radius:9px;background:#8a4b08;color:#fff;font:inherit;cursor:pointer">Try again</button>';
+      e.lastChild.addEventListener("click", tryAgain);
       document.body.appendChild(e);
       const n = map.getContainer().querySelector(".ofl-net");      // the passing note on the same
       if (n && list.some(({a}) => n.textContent.startsWith(a.t))) n.style.display = "none";
@@ -918,14 +918,42 @@
     const off = offline(), one = list.length === 1, how = list[0].how, all = h => list.every(x => x.how === h), names = list.map(x => x.a.t);
     const big = all("none") && map.getLayer("om-river") ? new Set(map.queryRenderedFeatures({layers: ["om-river"]}).map(f => f.properties.a)) : new Set();
     const who = names.length < 3 ? names.join(" and ") : `${names.length} maps here`, part = list.every(x => kept_.get(x.a.k));
-    const is = !off ? "didn't load" : part ? `${one ? "is" : "are"} saved only in part` : `${one ? "isn't" : "aren't"} saved`;
-    const what = how === "shut" && one ? `${off ? "it opens with a connection" : "try again in a moment"}` : !all("none") ? `some of ${one ? "its" : "their"} creeks are missing`
+    const is = !off ? (list.every(x => failed.has(x.a.k)) ? "didn't open" : "didn't load") : part ? `${one ? "is" : "are"} saved only in part` : `${one ? "isn't" : "aren't"} saved`;
+    const what = how === "shut" && one ? "only its creeks are drawn" : !all("none") ? `some of ${one ? "its" : "their"} creeks are missing`
       : list.some(x => big.has(x.a.k)) ? `only ${one ? "its" : "their"} biggest rivers are drawn` : "no creeks here";
     const t = `${who} ${is}: ${what}`;
-    if (e.textContent !== t) e.textContent = t;
+    if (e.firstChild.textContent !== t) e.firstChild.textContent = t;
     const m = map.getContainer().getBoundingClientRect(), under = ["om-top", "shell-top", "shell-notes"].map(i => document.getElementById(i)).filter(b => b && b.offsetHeight && getComputedStyle(b).position === "fixed").map(b => b.getBoundingClientRect().bottom);
     e.style.top = Math.max(m.top + 10, ...under.map(b => b + 8)) + "px";
     e.style.left = m.left + (narrow() ? 10 : 56) + "px";
+  }
+  // "Try again": the connection is looked at, then the region is opened (rest_) and its missing tiles asked for. By itself
+  // too while the line stands, after 20 s, 40 s, then every 80 s: a connection that comes back under a bar of signal tells nobody
+  async function tryAgain() {
+    const O = window.StreamsOffline, was = offline();
+    if (O && O.check) await O.check();                          // (back: what follows is done by onNet below)
+    if (offline() || was) return;
+    failed.clear();
+    askAgain();
+    quiet(rest_);
+  }
+  // what didn't come is asked for again: a file whose head is missing from the start, else the tiles that failed
+  function askAgain() {
+    if (!broken.size) return;
+    const ids = [...broken], bare = new Set(ids.filter(headless));
+    broken.clear();
+    quiet(() => ids.forEach(id => {
+      const k = id.replace(/\/vt$/, ""), s = map.getSource(id);
+      if (twins.has(k)) twinDrop(k, true); else if (s && bare.has(id) && s.setUrl) s.setUrl(s.url); else if (s) map.refreshTiles(id);
+    }));
+    twinSync();
+  }
+  let againN = 0, againT = 0, lineN = 0, lineT = 0;
+  // our own tiles that failed with the connection there (a dropped request, a busy server), after 1, 4, 15 and then every 45 s
+  function askSoon(id) {
+    const s = map.getSource(id);
+    if (againT || offline() || !s || !/^pmtiles:/.test(s.url || "")) return;
+    quiet(() => { againT = setTimeout(() => { againT = 0; if (!offline()) askAgain(); }, [1000, 4000, 15000, 45000][Math.min(againN++, 3)]); });
   }
   let missing = false, inT = 0, asking = false;
   function creeksIn() {
@@ -944,6 +972,9 @@
     }
     list = list.filter(x => !(x.how === "far" && kept_.get(x.a.k))).map(x => x.how === "far" ? {a: x.a, how: "none"} : x);
     shutLine(list);
+    clearTimeout(lineT);
+    if (!list.length) lineN = 0;
+    else quiet(() => { lineT = setTimeout(() => { lineN++; if (document.hidden) creeksIn(); else tryAgain(); }, 20000 * 2 ** Math.min(lineN, 2)); });
     // (without the list of regions, a page by itself: its own creeks)
     const any = !!rec && (AREAS.length ? list.some(x => x.how !== "shut") : /part|none/.test(creeksOf(rec.key) || ""));
     if (any !== missing) { missing = any; document.dispatchEvent(new CustomEvent("creeks-missing")); }
@@ -960,16 +991,32 @@
   const got = new Map();                 // region -> its page, fetched and read: {title, nodes, css, code}
   const scripts = new Map();             // a page's code -> the function it was made into (the same code for most regions)
   const page = k => ROOT + k + "/" + PAGE;
+  // asked again twice where the request failed (a dropped one, a busy server), after 0.7 and 2.5 s
+  async function tries(f) {
+    for (const ms of [700, 2500, 0]) {
+      try { return await f(); } catch (e) { if (!ms || (e && e.final) || !navigator.onLine || offline()) throw e; }
+      await sleep(ms);
+    }
+  }
+  const ask = url => tries(async () => {
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), 25000);
+    try {
+      const r = await fetch(url, {signal: stop.signal});
+      if (!r.ok) throw Object.assign(new Error(`${r.status} for ${url}`), {final: r.status < 500 && r.status !== 429 && r.status !== 408});
+      return await r.text();
+    } catch (e) { if (stop.signal.aborted) e = Object.assign(new Error(`nothing came for 25 s: ${url}`), {final: true}); throw e; }
+    finally { clearTimeout(t); }
+  });
   // its page and its data, on their way before it is needed
   function prepare(k) {
     if (got.has(k)) return got.get(k);
-    const base = ROOT + k + "/";
-    StreamsLoad.prefetch(["map3d_core.js"], base);
-    tileFile(base + "map.pmtiles").getHeader().catch(() => {});
+    const base = ROOT + k + "/", L = window.StreamsLoad;
+    // the data and the tiles' head too: nothing on the screen changes before all it takes is here (without the data a region
+    // is a white page). With no connection a saved region's tiles may be some spots' alone, without a head
+    const data = L.ready ? L.ready(["map3d_core.js"], base) : L.prefetch(["map3d_core.js"], base);
+    const head = tries(() => tileFile(base + "map.pmtiles").getHeader()).catch(e => { if (navigator.onLine && !offline()) throw e; });
     const p = (async () => {
-      const r = await fetch(page(k) + "?one-map");
-      if (!r.ok) throw new Error(`${r.status} for ${k}`);
-      let t = await r.text();
+      let t = await ask(page(k) + "?one-map");
       if (!t.includes(` data-one="${ONE}"`)) return null;      // a page made for another onemap.js (or none): opened as a page
       t = t.replace(/<!--site-mark-(\w+)-->[\s\S]*?<!--\/site-mark-\1-->/g, "");      // the test site's bar and storage: here already
       const d = new DOMParser().parseFromString(t, "text/html"), code = [];
@@ -978,13 +1025,13 @@
         // (what makes a page the 2D one is this file's to say: enter)
         if (!src) { if ((!s.type || /javascript/.test(s.type)) && !/^\s*window\.MAP_FLAT = 1;\s*$/.test(s.textContent)) code.push(s.textContent); continue; }
         if (/(maplibre-gl|pmtiles|offline|load|onemap)\.js/.test(src)) continue;           // here once for all
-        const f = await fetch(new URL(src, base).href + "?one-map=" + k);
-        if (!f.ok) throw new Error(`${f.status} for ${src}`);
-        code.push(await f.text());
+        code.push(await ask(new URL(src, base).href + "?one-map=" + k));
       }
+      await data; await head;
       return {title: d.title, css: [...d.querySelectorAll("style")].map(e => e.textContent), code: code.join("\n;\n"),
               nodes: [...d.body.children].filter(e => e.id !== "map" && !/^(SCRIPT|STYLE)$/.test(e.tagName))};
     })();
+    [p, head, Promise.resolve(data)].forEach(x => x.catch(() => {}));
     p.catch(() => got.delete(k));
     got.set(k, p);
     return p;
@@ -1046,8 +1093,11 @@
       ways();
       if (!scripts.has(P.code)) scripts.set(P.code, new Function(P.code));
       scripts.get(P.code).call(window);
-      await Promise.race([s.ready, sleep(20000)]);
+      // (its own error sheet, or nothing at all of it after 20 s: not a region)
+      const sheet = () => { const e = document.getElementById("err"); return !!e && e.style.display === "block"; };
+      for (let up = false, t0 = performance.now(); !up && s === rec && performance.now() - t0 < 20000 && !sheet();) up = await Promise.race([s.ready.then(() => true), sleep(300)]);
       if (s !== rec) return;
+      if (sheet() || !s.layers.length) throw new Error(`${k} didn't come up`);
       s.still = false;
       s.up = true;
       if (!FLAT && !map.terrain) { terrain(relief); rise(true, 500); }

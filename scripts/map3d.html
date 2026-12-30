@@ -123,15 +123,19 @@
   </div>
 </div>
 <script>
-StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map's data, then this
-  if (!window.maplibregl || !window.MAP3D) {
+// one of the page's libraries didn't come (a dropped request), or the map's data: never a white page
+function notLoaded() {
     const e = document.getElementById("err");
     e.style.display = "block";
-    e.innerHTML = !window.MAP3D
-      ? "map3d_data.js is missing. Re-run <code>06_map.py</code>; keep this page next to it."
-      : "Couldn't load MapLibre from the site's lib/ folder: it sits next to the area's folder.";
-    return;
-  }
+    e.innerHTML = `<b style="font-size:17px">This map didn't load</b><p>Check the connection, then try again.</p>` +
+      `<p><button type="button" onclick="location.reload()" style="font:600 15px system-ui,sans-serif;padding:11px 18px;border:0;border-radius:12px;background:#1864ab;color:#fff">Try again</button>` +
+      `&ensp;<a href="../index.html">Map of all areas</a></p>`;
+    console.error("not loaded (lib/ sits next to the area's folder, map3d_core.js in it: 06_map.py, tiles.py): " +
+      ["StreamsLoad", "StreamsOne", "maplibregl", "pmtiles", "StreamsTiles", "MAP3D"].filter(n => !window[n]).join(", "));
+}
+if (!window.StreamsLoad || !window.StreamsOne || !window.maplibregl || !window.pmtiles || !window.StreamsTiles) notLoaded();
+else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map's data, then this
+  if (!window.MAP3D) { notLoaded(); return; }
   const D = window.MAP3D;
   // the 2D map is this page flat (06_map.py writes it as stream_map.html with window.MAP_FLAT set, 2026-11-30: the user
   // moved the 2D map to MapLibre): no terrain or tilt, the pointer's coordinates; its link goes to the 3D map. The map
