@@ -47,6 +47,7 @@ from scoring import attach, attach_barriers, score, written_over, SIDE_NHD, SIDE
 import crossbox
 import areaclip      # an area that stops at a state line (config clip_state) shows nothing past it
 import approach_routes   # each reach's route from its trailhead, drawn on a click (08_hike.py builds them)
+import roadclosures      # what a closure says of its own road (roadclosures.tell)
 import closedwaters      # land closed to entry: said near the top of a card, and no way in offered (closedwaters.py)
 import soils         # the soil under each reach (11g_soils.py)
 import bedrock       # the rock under each reach and its watershed's share on limestone (11f_bedrock.py)
@@ -92,7 +93,7 @@ LBL["credits"] += " · " + SENTINEL_CREDIT
 # road closures from 07_road_closures.py (optional; re-run that script to refresh)
 closures = gpd.read_file(f"{MAP_OUT}/road_closures.gpkg") if os.path.exists(f"{MAP_OUT}/road_closures.gpkg") else None
 gated = gpd.read_file(f"{MAP_OUT}/gated_roads.gpkg") if os.path.exists(f"{MAP_OUT}/gated_roads.gpkg") else None
-closures, gated = areaclip.cut(closures), areaclip.cut(gated)
+closures, gated = roadclosures.tell(areaclip.cut(closures)), areaclip.cut(gated)
 # the agencies' gates and gated roads (closuretable.py, 2026-12-10) are not today's closures: the closed ones cut the roads in the times
 # (08_hike.py, 09_drive.py); one open part of the year is said where a way in starts on its road (accesssites.starts, below)
 agate = None

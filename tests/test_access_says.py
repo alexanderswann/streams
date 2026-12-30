@@ -126,6 +126,15 @@ rows_ = [dict(lon=LON, lat=LAT, near=4000.0, creek="Mossy Creek", name="Mossy Cr
 assert list(i_) == [0] and r_["k"] == "care"
 assert not [r for r in W.table() if r["w"]["k"] not in ("in", "care", "ask")] and all(r["w"]["d"] and r["w"]["s"] and r["w"]["u"].startswith("https://") for r in W.table())
 
+# ---- 6b. one notice for several roads: a road's reason is about it; a road that isn't on the notice isn't closed by it ----
+import roadclosures
+why = "Seasonal road closures \u00b7 Heintooga Ridge Road, Parson Branch Road, and Rich Mountain Road are closed for the season."
+cl = gpd.GeoDataFrame({"source": ["Park"] * 4 + ["Virginia 511"], "road": ["Greenbrier Road", "Little Greenbrier Road", "Rich Mountain Road", "Balsam Road", "US-220S"], "start": "2026-10-31", "end": "2027-05-01",
+                       "reason": [why] * 3 + ["Balsam Road closed \u00b7 Balsam Road is closed.", "On US-220, in the vicinity of Indian Grave Rd; Rt. 675, delays. The left lane is closed."]}, geometry=[shapely.Point(0, 0)] * 5, crs=4326)
+t = roadclosures.tell(cl)
+assert t.road.tolist() == ["Little Greenbrier Road", "Rich Mountain Road", "Balsam Road", "US-220S"] and t.reason.tolist() == ["Seasonal road closures", why, cl.reason[3], cl.reason[4]], t[["road", "reason"]]
+assert roadclosures.tell(cl.iloc[[0]]).road.tolist() == ["Greenbrier Road"] and roadclosures.tell(None) is None          # (alone on its notice it stays)
+
 # ---- reading them: the agencies' layers and pages as they answer; a source that fails keeps its last copy and its day ----
 import netfetch
 class R:
