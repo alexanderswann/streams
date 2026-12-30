@@ -45,6 +45,13 @@ SC = {"precip": ["precip9120ws"], "elev_ws": ["elevws"], "open_water": ["pctow20
       "bank_forest": [f"pct{k}2019catrp100" for k in ("conif", "decid", "mxfst")], "forest": [f"pct{k}2019ws" for k in ("conif", "decid", "mxfst")]}
 COLS = ["air", "july", "year", "winter", "swing", "elev", "size", "slope", "canopy", "lake", "bfi", "wet", "lava", "carb", "dam", "dam_store",
         "above", "precip", "open_water", "conduct", "water_table", "sand", "paved", "crops", "bank_forest", "forest"]
+# what is read of a stretch's flowline; for one without a line of its own (watertemp.own_line: 38 % of the maps' miles) guessed from what is known
+# of the stretch itself (OWN and where it lies) by trees learned on the places that have a line. At 6,100 hidden places, 2026-12-30, the
+# line taken from all: 3.5 F off with the guess, 3.8 with the map's middle values, 3.4 with the true line, 3.7 the maps' own fits; at the 624
+# without a line 4.3, 4.3, and 5.0 the own fits; left empty where no thermometer's was, the trees read 3.3 F too cold. The soil under it adds nothing
+LINE = ["bfi", "wet", "above", "precip", "open_water", "conduct", "water_table", "sand", "paved", "crops", "bank_forest", "forest"]
+OWN = ["air", "july", "winter", "swing", "elev", "size", "slope", "canopy", "carb", "lava", "lake"]
+AT = [f"at_{c}" for c in (*COLS, "x", "y")]     # ... and the same of the drawn stretch each place stands on, as a card's estimate reads it
 FENCE = 1.5                  # C the process may stray from the trees
 SAME_M, NAME_M = 150.0, 8000.0       # one river for the test: places this near each other; on creeks of one name this near
 SQUARE = 40234.0             # 25 miles
@@ -209,6 +216,32 @@ def inputs(t):
     return pd.DataFrame(x)[COLS]
 
 
+def line_guess(X, lat, lon):
+    """The trees that guess LINE's figures of a stretch without a line of its own, from the rows of X (inputs()) that have them."""
+    Z, out = _of_itself(X, lat, lon), {}
+    for c in LINE:
+        y = X[c].to_numpy(float)
+        k = np.isfinite(y)
+        if k.sum() >= 50:
+            out[c] = boost(Z[k], y[k], np.ones(k.sum()))
+    return out
+
+
+def _of_itself(X, lat, lon):
+    return np.c_[X[OWN].to_numpy(float), np.asarray(lat, float), np.asarray(lon, float)]
+
+
+def with_line(X, lat, lon, trees):
+    """X with LINE's figures guessed (line_guess) where they aren't known."""
+    X, Z = X.copy(), None
+    for c, m in trees.items():
+        no = X[c].isna().to_numpy()
+        if no.any():
+            Z = _of_itself(X, lat, lon) if Z is None else Z
+            X.loc[no, c] = boosted(m, Z[no])
+    return X
+
+
 # ---- the process
 def _sq(a, b):
     return np.maximum((a * a).sum(1)[:, None] + (b * b).sum(1)[None] - 2 * a @ b.T, 0)
@@ -283,6 +316,25 @@ def hold(Ki, r, group):
     return e, v
 
 
+def hold_at(h, Ki, r, group, a, P, A, Q, rows):
+    """hold()'s guess, not at the places (a, P) but at the stretch each stands on as a card reads it (A, Q), for the rows asked: with
+    the place's whole group hidden."""
+    al, out, rows = Ki @ r, np.full(len(r), np.nan), np.asarray(rows, bool)
+    o = np.argsort(group, kind="stable")
+    parts = [(k, k[rows[k]]) for k in np.split(o, np.unique(np.asarray(group)[o], return_index=True)[1][1:]) if rows[k].any()]
+    for i in range(0, len(parts), 200):
+        some = parts[i:i + 200]
+        k = np.concatenate([q for _, q in some])
+        K, near = _parts(h, A[k], Q[k], a, P)
+        K, n = (K + near).astype(float), 0
+        for b, q in some:
+            c = K[n:n + len(q)]
+            n += len(q)
+            c[:, b] = 0
+            out[q] = c @ al - (c @ Ki[:, b]) @ np.linalg.solve(Ki[np.ix_(b, b)], al[b])
+    return out
+
+
 def _inverse(K, diag):
     """The inverse of the symmetric K + diag, in one matrix of memory (8,500 places: 0.6 GB)."""
     from scipy.linalg import lapack
@@ -303,10 +355,11 @@ def _inverse(K, diag):
 
 def _solve(h, a, P, r, t):
     """(the covariance's inverse, the noise added for places far off their neighbours' word)"""
-    K, near = _parts(h, a, P, a, P)
-    K += near
+    K = np.empty((len(a), len(a)), "f4")
+    for i in range(0, len(a), 500):             # (one matrix in memory, not six)
+        k = slice(i, i + 500)
+        K[k] = sum(_parts(h, a[k], P[k], a, P))
     nz, more = _noise(h, t), np.zeros(len(t))
-    del near
     for again in (True, False):
         Ki = None
         Ki = _inverse(K, nz + more)
@@ -418,23 +471,35 @@ def learn(t=None, write=True, log=print):
     t["river"] = rivers(t)
     t["square"] = pd.factorize(pd.Series(list(zip((t.x // SQUARE).astype(int), (t.y // SQUARE).astype(int)))))[0]
     X = t[COLS].astype(float)
+    guess = line_guess(X, t.lat, t.lon)
+    X = with_line(X, t.lat, t.lon, guess)
     sc = dict(lo=X.quantile(0.003), hi=X.quantile(0.997), med=X.groupby(t["map"]).median(), all=X.median())
     c = X.fillna(sc["med"].reindex(t["map"]).set_index(X.index)).fillna(sc["all"]).clip(sc["lo"], sc["hi"], axis=1)
     sc.update(mu=c.mean(), sd=c.std().clip(lower=1e-6))
     a, P, y = _scaled(X, sc, t["map"]), _place(t), t.wn.to_numpy(float)
+    # what is judged is what a card would say: the guess at the drawn stretch each place stands on, from what the card reads there
+    if not set(AT) <= set(t):
+        raise SystemExit(f"the maps' {PLACES} are of before 2026-12-30, without the drawn stretches: run watertemp.py for each map again")
+    there = t[AT].set_axis([c[3:] for c in AT], axis=1).astype(float)
+    stands = there[["size", "x", "y"]].notna().all(axis=1).to_numpy()
+    Xs = with_line(there[COLS], t.lat, t.lon, guess).where(pd.Series(stands), X)
+    As = _scaled(Xs, sc, t["map"])
+    Ps = np.where(stands[:, None], np.c_[there.x / MILE, there.y / MILE, there["size"], there.elev / KM], P).astype("f4")
+    xs = Xs.to_numpy()
     mean, w, x = float(y.mean()), _tree_weight(t), X.to_numpy()
     T, half, rng = time.time(), t.river.to_numpy() % 2, np.random.default_rng(5)
     got = {f"{k}_{g}": np.full(len(t), np.nan) for k in ("gp", "tree") for g in ("river", "square")} | {"gp_place": np.full(len(t), np.nan)}
     for one in (0, 1):
         me = half != one
-        Ki, _ = _solve(settings(a[~me], P[~me], y[~me], t[~me]), a, P, y - mean, t)
+        h = settings(a[~me], P[~me], y[~me], t[~me])
+        Ki, _ = _solve(h, a, P, y - mean, t)
         for g in ("river", "square", "place"):
-            got[f"gp_{g}"][me] = (y - hold(Ki, y - mean, np.arange(len(t)) if g == "place" else t[g].to_numpy())[0])[me]
+            got[f"gp_{g}"][me] = (mean + hold_at(h, Ki, y - mean, np.arange(len(t)) if g == "place" else t[g].to_numpy(), a, P, As, Ps, me))[me]
         log(f"  settings from half the rivers, the others hidden: {time.time() - T:.0f} s")
     for g in ("river", "square"):
         fold = rng.permutation(t[g].max() + 1)[t[g].to_numpy()] % 10
         for k in range(10):
-            got[f"tree_{g}"][fold == k] = boosted(boost(x[fold != k], y[fold != k], w[fold != k]), x[fold == k])
+            got[f"tree_{g}"][fold == k] = boosted(boost(x[fold != k], y[fold != k], w[fold != k]), xs[fold == k])
     model = {g: _fence(got[f"gp_{g}"], got[f"tree_{g}"]) for g in ("river", "square")}
     judge, share, table = t.judge.astype(bool).to_numpy() & t.own_river.notna().to_numpy(), {}, []
     for m in t["map"].unique():
@@ -455,16 +520,16 @@ def learn(t=None, write=True, log=print):
     inside, wide = np.full(len(t), np.nan), None
     for one in (0, 1):                       # (each half of the rivers held to the widths of the other)
         k, q = judge & (half == one), judge & (half != one)
-        wd = _width(*_widths(e[k], noise[k], t[k], X[k]), t["map"][q], X[q])
+        wd = _width(*_widths(e[k], noise[k], t[k], Xs[k]), t["map"][q], Xs[q])
         inside[q] = np.abs(e[q]) <= np.sqrt(wd ** 2 + (1.2816 * noise[q]) ** 2)
-    by, kinds = _widths(e[judge], noise[judge], t[judge], X[judge])
+    by, kinds = _widths(e[judge], noise[judge], t[judge], Xs[judge])
     # (a stretch with a thermometer near by on its own river: the same, with only the place itself hidden)
     near = judge & _beside(t, t, True)
     e2 = y - _fence(got["gp_place"], got["tree_river"])
-    kinds["a thermometer near by on the river"] = float(np.clip(_holds(e2[near], noise[near], _width(by, kinds, t["map"][near], X[near])), 0.4, 1.0)) if near.sum() >= 15 else 1.0
+    kinds["a thermometer near by on the river"] = float(np.clip(_holds(e2[near], noise[near], _width(by, kinds, t["map"][near], Xs[near])), 0.4, 1.0)) if near.sum() >= 15 else 1.0
     h = settings(a, P, y, t)
     Ki, more = _solve(h, a, P, y - mean, t)
-    top, cover, far = _tops(t, x, y, w, Ki, mean, share, noise, _width(by, kinds, t["map"], X))
+    top, cover, far = _tops(t, x, y, w, Ki, mean, share, noise, _width(by, kinds, t["map"], Xs), xs, lambda rows, drop: hold_at(h, Ki, y - mean, drop, a, P, As, Ps, rows))
     kinds["above the highest thermometers of the map"] = far
     # what the 74 F mark reads: the same from the places alone whose readings may say so. (Taking off what the doubtful ones add
     # took 2 F from the New River, 78 F at 36 places. Each place hidden alone, 6,691: 531 marks 88 % right, not 469 at 90 %;
@@ -475,7 +540,7 @@ def learn(t=None, write=True, log=print):
     out = dict(area=np.array(t["map"], dtype="U20"), a=a, P=P, path=t.path.to_numpy(float), alpha=(Ki @ (y - mean)).astype("f8"), mean=mean, sure=sure,
                s=h["s"], l=h["l"], rest=np.array([h[k] for k in _REST]), lo=sc["lo"].to_numpy(), hi=sc["hi"].to_numpy(), mu=sc["mu"].to_numpy(), sd=sc["sd"].to_numpy(),
                med=sc["med"].to_numpy(), med_maps=np.array(sc["med"].index, dtype="U20"), all=sc["all"].to_numpy(),
-               **{f"tree_{k}": v for k, v in boost(x, y, w).items()},
+               **{f"tree_{k}": v for k, v in boost(x, y, w).items()}, **{f"line_{c}_{k}": v for c, m in guess.items() for k, v in m.items()},
                record=json.dumps(dict(cols=COLS, share=share, top=top, cover=cover, test=table, width=by, kinds=kinds, inside=round(float(np.nanmean(inside)) * 100, 1),
                                       places=len(t), rivers=int(t.river.max() + 1), trusted_less=int((more > 0).sum()), learned=time.strftime("%Y-%m-%d"),
                                       stamp=hashlib.sha1(np.r_[y, a.ravel(), h["s"], h["l"], list(share.values()), list(top.values()), sure].astype("f4").tobytes()).hexdigest()[:16])))
@@ -486,11 +551,12 @@ def learn(t=None, write=True, log=print):
     return dict(out, held=pd.DataFrame({**got, "inside": inside}, index=t.index).assign(river=t.river, model_river=model["river"], model_square=model["square"], e=e))
 
 
-def _tops(t, x, y, w, Ki, mean, share, noise, width):
+def _tops(t, x, y, w, Ki, mean, share, noise, width, xs, at):
     """What a map takes of the model above its highest thermometers: {map: share}, {map: [the height from which it goes over to it,
-    the highest place's]} (m), and how much wider the range is there."""
+    the highest place's]} (m), and how much wider the range is there. xs, at: the drawn stretches, and the process's guess at those of
+    the rows asked with a group hidden (hold_at)."""
     from watertemp import PART_GAIN
-    top, cover, al, e_, n_, w_ = {}, {}, Ki @ (y - mean), [], [], []
+    top, cover, e_, n_, w_ = {}, {}, [], [], []
     for m in share:
         me = (t["map"] == m).to_numpy()
         cover[m] = [round(float(v), 1) for v in np.quantile(t.elev[me], [COVER, 1.0])]
@@ -500,9 +566,8 @@ def _tops(t, x, y, w, Ki, mean, share, noise, width):
             if hid.sum() < HIGH_MIN:
                 break
             drop = me & np.isin(t.river, t.river[hid])
-            i = np.flatnonzero(drop)
-            g = pd.Series(y[i] - np.linalg.solve(Ki[np.ix_(i, i)], al[i]), index=i).reindex(np.flatnonzero(hid)).to_numpy()
-            new[u] = hid, _fence(g, boosted(boost(x[~drop], y[~drop], w[~drop]), x[hid]))
+            g = mean + at(hid, np.where(drop, -1, np.arange(len(t))))[hid]
+            new[u] = hid, _fence(g, boosted(boost(x[~drop], y[~drop], w[~drop]), xs[hid]))
             own[u] = t[k].to_numpy(float)[hid]
         if len(new) < len(HIGH):
             top[m] = min(share[m], 0.5)
@@ -560,12 +625,13 @@ def estimate(t, area, X=None):
     m = model()
     X = (inputs(t) if X is None else X).reset_index(drop=True)
     t = t.reset_index(drop=True)
+    X = with_line(X, t.lat, t.lon, {c: {k[len(c) + 6:]: v for k, v in m.items() if k.startswith(f"line_{c}_")} for c in LINE if f"line_{c}_feat" in m})
     cols = lambda k: pd.Series(m[k], index=COLS)
     sc = dict(lo=cols("lo"), hi=cols("hi"), mu=cols("mu"), sd=cols("sd"), all=cols("all"), med=pd.DataFrame(m["med"], index=m["med_maps"], columns=COLS))
     a, P, h = _scaled(X, sc, [area] * len(t)), _place(t), dict(s=m["s"], l=m["l"], **dict(zip(_REST, m["rest"])))
     g, sure = np.empty(len(t)), np.empty(len(t))
-    for i in range(0, len(t), 2000):
-        k = slice(i, i + 2000)
+    for i in range(0, len(t), 500):          # (0.2 GB at a time)
+        k = slice(i, i + 500)
         K, near = _parts(h, a[k], P[k], m["a"], m["P"])
         K += near
         g[k], sure[k] = K @ m["alpha"], K @ m["sure"]
