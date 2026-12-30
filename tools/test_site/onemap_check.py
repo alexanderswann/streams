@@ -37,15 +37,20 @@ class Page(pagecheck.Chrome):
         super().__init__()
         self.read(1.5)
         self.size = (w, h)
-        self.fresh()
+        self.profile = self.t = None
+        self.open({})
 
     def fresh(self):
-        """A browser that was never here: a new profile's page."""
+        """A browser that was never here: a new profile's page, the last one closed."""
+        self.call("Target.disposeBrowserContext", {"browserContextId": self.profile}) if self.profile else self.call("Target.closeTarget", {"targetId": self.t})
+        self.profile = self.call("Target.createBrowserContext")["browserContextId"]
+        self.open({"browserContextId": self.profile})
+
+    # (the first page is in the browser's own profile: what a visit leaves is kept on disk there; a profile made here keeps it
+    # in memory, and lets go of it when that runs short)
+    def open(self, where):
         w, h = self.size
-        if getattr(self, "profile", None):
-            self.call("Target.disposeBrowserContext", {"browserContextId": self.profile})
-        x = self.profile = self.call("Target.createBrowserContext")["browserContextId"]
-        t = self.call("Target.createTarget", {"url": "about:blank", "browserContextId": x})["targetId"]
+        t = self.t = self.call("Target.createTarget", {"url": "about:blank", **where})["targetId"]
         self.s = self.call("Target.attachToTarget", {"targetId": t, "flatten": True})["sessionId"]
         for m in ("Runtime.enable", "Page.enable", "Network.enable"):
             self.do(m)
