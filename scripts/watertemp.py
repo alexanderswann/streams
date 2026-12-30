@@ -946,10 +946,11 @@ def _level(rec, used, wn):
     return c
 
 
-def hidden(d, group, wn, only=None):
+def hidden(d, group, wn, only=None, at=None):
     """The fit's guess at every site of d from the sites of other groups only (the fit alone: no neighbours' misses); wn:
-    the sites' normal summers for the level part, None without it; only: just these groups."""
-    out = np.full(len(d), np.nan)
+    the sites' normal summers for the level part, None without it; only: just these groups; at: what is read at each site
+    (_as_drawn(d): its stretch as a card's estimate reads it), None: what was read at the site itself."""
+    out, q = np.full(len(d), np.nan), d if at is None else at
     for g in np.unique(group) if only is None else only:
         te = group == g
         rec, used, _ = _fit_sites(d[~te])
@@ -961,8 +962,8 @@ def hidden(d, group, wn, only=None):
         rec.update(_carb_credit(rec, used))
         if _ground_of(d) is not None:
             rec["summers"] = {f"{k}_mid": float(d[k].median()) for k in _ground_of(d)}
-        out[te] = _estimate(rec, d.air[te], d.elev[te], d.da_km2[te], d.lake[te].fillna(0.0), d.carb[te],
-                            _ground_of(d[te]))      # (no reach at the site: a creek with no lake above)
+        out[te] = _estimate(rec, q.air[te], q.elev[te], q.da_km2[te], q.lake[te].fillna(0.0), q.carb[te],
+                            _ground_of(q[te]))      # (no reach at the site: a creek with no lake above)
     return out
 
 
@@ -1227,22 +1228,16 @@ def _regional_places(all_, read, d, wn):
     import shapely, regionaltemp
     from config import MAP_OUT
     t = all_.copy()
-    groups = hidden_groups(read.loc[d.index])
+    groups, at = hidden_groups(read.loc[d.index]), _as_drawn(d, read)
     for k, g in zip(("own_river", "own_square"), groups):
-        t[k] = pd.Series(hidden(d, g, wn), index=d.index).reindex(t.index)
+        t[k] = pd.Series(hidden(d, g, wn, at=at), index=d.index).reindex(t.index)
     xy = gpd.GeoSeries(gpd.points_from_xy(t.lon, t.lat), crs=4326).to_crs(5070)
     t["x"], t["y"], t["path"] = xy.x.to_numpy(), xy.y.to_numpy(), _paths(t.comid)
-    # the reach each stands on (_placed gave it that reach's drainage and name): its slope and shade
-    g, at = _drawn(), pd.Series(np.nan, index=range(len(t)))
+    # the reach each stands on: its slope and shade
+    g = _drawn()
     if g is not None:
         regionaltemp.streamcat(g.comid)        # (the whole map's now: the steps that score its reaches then ask nothing of the network)
-        here = gpd.GeoSeries(gpd.points_from_xy(t.lon, t.lat), crs=4326).to_crs(CRS).values
-        i, j = shapely.STRtree(g.geometry.values).query(here, predicate="dwithin", distance=2 * OWN_M)
-        name = lambda v: np.array([x if isinstance(x, str) else "" for x in v], object)
-        q = pd.DataFrame(dict(i=i, j=j, m=shapely.distance(here[i], g.geometry.values[j])))
-        q = q[(np.abs(g.area_.to_numpy(float)[j] - t.da_km2.to_numpy(float)[i]) < 1e-6) & (name(g.name_)[j] == name(t.water)[i])]
-        q = q.sort_values("m").drop_duplicates("i").set_index("i").j
-        t["sid"] = pd.Series(g.sid.to_numpy()[q.to_numpy()], index=t.index[q.index]).reindex(t.index)
+        t["sid"] = _stands_on(t)
         f = [x for r in REGIONS for x in [f"{MAP_OUT}/{r}/streams_scored.gpkg"] if os.path.exists(x)]
         own = pd.concat([gpd.read_file(x, columns=["sid", "gradient_pct"], ignore_geometry=True) for x in f]).drop_duplicates("sid").set_index("sid")
         t["slope_pct"] = t.sid.map(own.gradient_pct)
@@ -1255,15 +1250,23 @@ def _regional_places(all_, read, d, wn):
     t["hand"], t["may_mark"] = _by_hand(t), _may_mark(t)
     # (the loggers of the last test, tempsites.added, have no say in what a map takes: they stay unseen)
     t["judge"] = ~t.dam.to_numpy(bool) & ~t.in_lake.to_numpy(bool) & np.isfinite(t.da_km2.to_numpy(float)) & t.own_river.notna().to_numpy() & t.source.ne("added").to_numpy()
+    # (what the model says is judged where a card would say it: at the drawn stretch, read as a card's estimate reads it)
+    s = stretches(t.sid.dropna()) if g is not None else None
+    drawn = np.zeros(len(t), bool) if s is None else (t.sid.isin(s.index) & t.sid.map(s.air if s is not None else {}).notna()).to_numpy()
+    t["judge"] &= drawn
     # ... and of the map's highest places with all of them hidden, and their creeks: what it is worth above the highest thermometer
     creek, high = _creeks(read.loc[d.index])[0], t.elev.reindex(d.index).to_numpy(float)
     for u, k in regionaltemp.HIGH.items():
         cut = np.quantile(t.elev[t.judge], u) if t.judge.any() else np.inf
         up_ = high > cut
-        t[k] = pd.Series(np.where(up_, hidden(d, np.isin(creek, creek[up_]).astype(int), wn, only=[1] if up_.any() else []), np.nan), index=d.index).reindex(t.index)
+        t[k] = pd.Series(np.where(up_, hidden(d, np.isin(creek, creek[up_]).astype(int), wn, only=[1] if up_.any() else [], at=at), np.nan), index=d.index).reindex(t.index)
     x = regionaltemp.inputs(t)
     keep = ["name", "lat", "lon", "x", "y", "comid", "path", "sid", "water", "source", "da_km2", "wn", "n", "sigma_n2", "hand", "may_mark", "in_lake", "judge", "own_river", "own_square", *regionaltemp.HIGH.values()]
-    out, f = pd.concat([t[keep].reset_index(drop=True), x], axis=1), f"{SHARED}/{regionaltemp.PLACES}"
+    there = pd.DataFrame(np.nan, index=range(len(t)), columns=regionaltemp.AT)
+    if drawn.any():
+        q = s.loc[t.sid[drawn]].reset_index(drop=True)
+        there.loc[np.flatnonzero(drawn), regionaltemp.AT] = pd.concat([regionaltemp.inputs(q), q[["x", "y"]]], axis=1).to_numpy(float)
+    out, f = pd.concat([t[keep].reset_index(drop=True), x, there], axis=1), f"{SHARED}/{regionaltemp.PLACES}"
     out.to_csv(f + ".tmp", index_label="row")
     os.replace(f + ".tmp", f)
     print(f"  {len(out):,} places for the model of all maps, {int(out.judge.sum()):,} to judge it: {f}")
@@ -1277,10 +1280,10 @@ def _paths(comids):
 
 def _hidden_error(d, read, wn):
     """The typical error at a creek without a thermometer (F), for the cards: whole creeks left out, the fit's guess (no
-    neighbours' misses) against what the sites would read in a normal summer (read.wn), all of them, also those the fit
-    leaves out as odd: [mean size of the miss, root mean square, sites]."""
+    neighbours' misses, read at the drawn stretch: _as_drawn) against what the sites would read in a normal summer (read.wn), all
+    of them, also those the fit leaves out as odd: [mean size of the miss, root mean square, sites]."""
     k = np.isfinite(d.da_km2.to_numpy(float)) & ~read.in_lake.loc[d.index].to_numpy(bool) & ~read["dam"].loc[d.index].to_numpy(bool)
-    e = (read.wn.loc[d.index].to_numpy(float) - hidden(d, hidden_groups(read.loc[d.index])[0], wn))[k] * 1.8
+    e = (read.wn.loc[d.index].to_numpy(float) - hidden(d, hidden_groups(read.loc[d.index])[0], wn, at=_as_drawn(d, read)))[k] * 1.8
     return [round(float(np.mean(np.abs(e))), 2), round(float(np.sqrt(np.mean(e ** 2))), 2), int(len(e))]
 
 
@@ -1743,13 +1746,82 @@ def regional_share():
 _regional = {}
 
 
+def _stretch(air_aug, elev_m, area_km2, lake, carb, ground):
+    """estimate()'s inputs of each reach as one table (ground: ground()'s with REGIONAL on, with the reaches' places)."""
+    t = ground[_PLACE].copy()
+    for k, v in dict(air=air_aug, elev=elev_m, da_km2=area_km2, lake=lake, carb=carb).items():
+        t[k] = np.nan if v is None else np.asarray(v, float)
+    return t
+
+
+def _watershed(q):
+    """_stretch()'s table with what is read of each reach's own flowline: its river's main line, wetness, ground water, a dam above."""
+    return q.assign(path=_paths(q.comid), wet=wetness(q.comid), bfi=baseflow(q.comid), dam=_dam_above(q)[0])
+
+
+_all_stretches = {}
+
+
+def stretches(sids):
+    """The drawn reaches named sids as the fish score reads them (scoring.water_inputs), one row each by sid, with all their
+    watershed's figures: what the estimate of a card is made from. The hidden rivers are tested on it, not on what is known of
+    a thermometer's own spot: until 2026-12-29 they were, and a fault of the reaches alone (own_line) went unseen.
+    None before the map's reaches have their tables (05_score.py to 11_context.py)."""
+    import bedrock, scoring
+    from config import MAP_OUT
+    if AREA not in _all_stretches:
+        dirs = [f"{MAP_OUT}/{r}" for r in REGIONS if os.path.exists(f"{MAP_OUT}/{r}/streams_scored.gpkg")]
+        if not dirs or not all(os.path.exists(f"{d}/{n}_streams.csv") for d in dirs for n in ("area", "flow", "context")):
+            print("NOTE: the map's reaches aren't scored yet: the water temperature is tested at the thermometers' own spots, not as the cards read it")
+            return None
+        s = gpd.GeoDataFrame(pd.concat([gpd.read_file(f"{d}/streams_scored.gpkg") for d in dirs], ignore_index=True), crs=4326)
+        s = bedrock.attach(scoring.attach(s.drop(columns="fish_score", errors="ignore"), "sid", dirs, "streams"), dirs)
+        _all_stretches[AREA] = stretches_of(s)
+    t = _all_stretches[AREA]
+    return _watershed(t[t.index.isin(set(sids))])
+
+
+def stretches_of(s):
+    """_stretch()'s table of the reaches s, by sid."""
+    import scoring
+    q = scoring.water_inputs(s)
+    return _stretch(*q[:5], _land(s, q[2])).assign(sid=s.sid.to_numpy()).drop_duplicates("sid").set_index("sid")
+
+
+def _stands_on(t):
+    """The sid of the drawn reach each site of t stands on (_placed gave it that reach's drainage and name); NaN without one."""
+    import shapely
+    g = _drawn()
+    if g is None:
+        return pd.Series(np.nan, index=t.index, dtype=object)
+    here = gpd.GeoSeries(gpd.points_from_xy(t.lon, t.lat), crs=4326).to_crs(CRS).values
+    i, j = shapely.STRtree(g.geometry.values).query(here, predicate="dwithin", distance=2 * OWN_M)
+    name = lambda v: np.array([x if isinstance(x, str) else "" for x in v], object)
+    q = pd.DataFrame(dict(i=i, j=j, m=shapely.distance(here[i], g.geometry.values[j])))
+    q = q[(np.abs(g.area_.to_numpy(float)[j] - t.da_km2.to_numpy(float)[i]) < 1e-6) & (name(g.name_)[j] == name(t.water)[i])]
+    q = q.sort_values("m").drop_duplicates("i").set_index("i").j
+    return pd.Series(g.sid.to_numpy()[q.to_numpy()], index=t.index[q.index], dtype=object).reindex(t.index)
+
+
+def _as_drawn(d, places):
+    """The sites d with what a card's estimate reads of the drawn stretch each stands on (stretches()) in place of what was
+    read at the site itself, which stays where the map draws none. places: d's rows with their creek (water)."""
+    sid = _stands_on(places.loc[d.index])
+    s = stretches(sid.dropna()) if sid.notna().any() else None
+    if s is None:
+        return d
+    s, d = s.reindex(sid.to_numpy()), d.copy()
+    has = s.air.notna().to_numpy()
+    for c in ["air", "elev", "da_km2", "lake", "carb", *[k for k in GROUND if k in d]]:
+        d[c] = np.where(has, s[c].to_numpy(float), d[c].to_numpy(float))
+    return d
+
+
 def regional(air_aug, elev_m, area_km2, lake, carb, ground):
     """regionaltemp.estimate() of the reaches of estimate()'s inputs (ground: ground()'s, with the reaches' places): est, mark, width
     (C), share. Kept on disk (REGIONAL_KEPT) and worked out again when the model or anything it reads of a reach has changed."""
     import regionaltemp
-    t = ground[_PLACE].copy()
-    for k, v in dict(air=air_aug, elev=elev_m, da_km2=area_km2, lake=lake, carb=carb).items():
-        t[k] = np.nan if v is None else np.asarray(v, float)
+    t = _stretch(air_aug, elev_m, area_km2, lake, carb, ground)
     salt = np.uint64(int(regionaltemp.model()["record"]["stamp"], 16))
     key = lambda q: pd.util.hash_pandas_object(q, index=False).to_numpy() ^ salt
     said = key(t)
@@ -1760,9 +1832,7 @@ def regional(air_aug, elev_m, area_km2, lake, carb, ground):
     if new.any():
         q = t[new].drop_duplicates().reset_index(drop=True)
         keys = key(q)
-        q["path"], q["wet"], q["bfi"] = _paths(q.comid), wetness(q.comid), baseflow(q.comid)
-        q["dam"] = _dam_above(q)[0]
-        got = regionaltemp.estimate(q, AREA).round(3)
+        got = regionaltemp.estimate(_watershed(q), AREA).round(3)
         _regional.update(zip(keys.tolist(), got.itertuples(index=False, name=None)))
         now = pd.DataFrame([(k, *_regional[k]) for k in dict.fromkeys(said.tolist())], columns=["key", *_WORTH])
         if len(now) >= 1000:                 # (a whole map, not a test's few reaches)
@@ -1780,20 +1850,41 @@ def recent_shift(rec=None, measured=False, mark=False):
     return s["slope"] * s["recent_air"] - (0.0 if measured else s["offset"]) if todays(mark) and s else 0.0
 
 
-def ground(s):
+def own_line(comids, km2):
+    """The flowline of each reach where it is the reach's own: NaN where it drains more than siteplace.FIT times as much or as
+    little (km2: the reaches' drainage). A creek NHDPlus doesn't have carries the line of the river below it (05b_flow.py), and
+    that river's watershed says nothing of the creek: the spring creeks beside the Snake (50 F) were read as the Snake's own
+    water, 10 F too warm, on half the miles of Jackson's map, until 2026-12-29. _placed holds the thermometers to the same."""
+    import siteplace
+    c = pd.to_numeric(pd.Series(np.asarray(comids)), errors="coerce").to_numpy(float)
+    v2 = gpd.read_file(f"{SHARED}/flow/nhdplus_v2.gpkg", columns=["comid", "totdasqkm"], ignore_geometry=True).drop_duplicates("comid").set_index("comid").totdasqkm
+    line, own = pd.Series(c).map(v2).to_numpy(float), np.asarray(km2, float)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        far = np.abs(np.log(np.maximum(own, 0.1) / np.maximum(line, 0.1))) > np.log(siteplace.FIT)
+    return np.where(far, np.nan, c)
+
+
+def ground(s, km2=None):
     """What this map's fit reads of each reach's watershed beside its size (GROUND: the wetness index, the base-flow index, the
-    share on young lava), one column each; None where it reads none."""
+    share on young lava), one column each; None where it reads none. km2: the reaches' drainage (own_line)."""
     use = [k for k in GROUND if k in (fit_record() or {}).get("coef", {})]
+    if km2 is not None and "comid" in s and (use or REGIONAL):
+        s = s.assign(comid=own_line(s["comid"], km2))
     if REGIONAL and "comid" in s and "geometry" in s:      # (and where each reach lies, its slope and shade: for regional())
-        mid = gpd.GeoSeries(s.geometry.interpolate(0.5, normalized=True), crs=s.crs)
-        at, ll = mid.to_crs(5070), mid.to_crs(4326)
-        col = lambda k: pd.to_numeric(s[k], errors="coerce").to_numpy(float) if k in s else np.full(len(s), np.nan)
-        return pd.DataFrame({**{k: wetness(s["comid"]) if k == "wet" else baseflow(s["comid"]) for k in use if k != "lava"}, "lava": lava_of(s["sid"]), "comid": col("comid"),
-                             "x": at.x.round(1).to_numpy(), "y": at.y.round(1).to_numpy(), "lat": ll.y.round(5).to_numpy(), "lon": ll.x.round(5).to_numpy(),
-                             "slope_pct": col("gradient_pct"), "canopy": col("canopy_pct")}, index=s.index)
+        return _land(s).assign(**{k: wetness(s["comid"]) if k == "wet" else baseflow(s["comid"]) for k in use if k != "lava"})
     if not use or "comid" not in s:
         return None
     return pd.DataFrame({k: wetness(s["comid"]) if k == "wet" else baseflow(s["comid"]) if k == "bfi" else lava_of(s["sid"]) for k in use}, index=s.index)
+
+
+def _land(s, km2=None):
+    """Where each reach of s lies, its slope, shade and share of young lava, and its own flowline (km2: own_line())."""
+    mid = gpd.GeoSeries(s.geometry.interpolate(0.5, normalized=True), crs=s.crs)
+    at, ll = mid.to_crs(5070), mid.to_crs(4326)
+    col = lambda k: pd.to_numeric(s[k], errors="coerce").to_numpy(float) if k in s else np.full(len(s), np.nan)
+    return pd.DataFrame({"lava": lava_of(s["sid"]), "comid": col("comid") if km2 is None else own_line(s["comid"], km2),
+                         "x": at.x.round(1).to_numpy(), "y": at.y.round(1).to_numpy(), "lat": ll.y.round(5).to_numpy(), "lon": ll.x.round(5).to_numpy(),
+                         "slope_pct": col("gradient_pct"), "canopy": col("canopy_pct")}, index=s.index)
 
 
 _WORTH = ["est", "mark", "width", "share"]

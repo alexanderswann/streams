@@ -45,6 +45,7 @@ SC = {"precip": ["precip9120ws"], "elev_ws": ["elevws"], "open_water": ["pctow20
       "bank_forest": [f"pct{k}2019catrp100" for k in ("conif", "decid", "mxfst")], "forest": [f"pct{k}2019ws" for k in ("conif", "decid", "mxfst")]}
 COLS = ["air", "july", "year", "winter", "swing", "elev", "size", "slope", "canopy", "lake", "bfi", "wet", "lava", "carb", "dam", "dam_store",
         "above", "precip", "open_water", "conduct", "water_table", "sand", "paved", "crops", "bank_forest", "forest"]
+AT = [f"at_{c}" for c in (*COLS, "x", "y")]     # ... and the same of the drawn stretch each place stands on, as a card's estimate reads it
 FENCE = 1.5                  # C the process may stray from the trees
 SAME_M, NAME_M = 150.0, 8000.0       # one river for the test: places this near each other; on creeks of one name this near
 SQUARE = 40234.0             # 25 miles
@@ -283,6 +284,25 @@ def hold(Ki, r, group):
     return e, v
 
 
+def hold_at(h, Ki, r, group, a, P, A, Q, rows):
+    """hold()'s guess, not at the places (a, P) but at the stretch each stands on as a card reads it (A, Q), for the rows asked: with
+    the place's whole group hidden."""
+    al, out, rows = Ki @ r, np.full(len(r), np.nan), np.asarray(rows, bool)
+    o = np.argsort(group, kind="stable")
+    parts = [(k, k[rows[k]]) for k in np.split(o, np.unique(np.asarray(group)[o], return_index=True)[1][1:]) if rows[k].any()]
+    for i in range(0, len(parts), 200):
+        some = parts[i:i + 200]
+        k = np.concatenate([q for _, q in some])
+        K, near = _parts(h, A[k], Q[k], a, P)
+        K, n = (K + near).astype(float), 0
+        for b, q in some:
+            c = K[n:n + len(q)]
+            n += len(q)
+            c[:, b] = 0
+            out[q] = c @ al - (c @ Ki[:, b]) @ np.linalg.solve(Ki[np.ix_(b, b)], al[b])
+    return out
+
+
 def _inverse(K, diag):
     """The inverse of the symmetric K + diag, in one matrix of memory (8,500 places: 0.6 GB)."""
     from scipy.linalg import lapack
@@ -422,19 +442,29 @@ def learn(t=None, write=True, log=print):
     c = X.fillna(sc["med"].reindex(t["map"]).set_index(X.index)).fillna(sc["all"]).clip(sc["lo"], sc["hi"], axis=1)
     sc.update(mu=c.mean(), sd=c.std().clip(lower=1e-6))
     a, P, y = _scaled(X, sc, t["map"]), _place(t), t.wn.to_numpy(float)
+    # what is judged is what a card would say: the guess at the drawn stretch each place stands on, from what the card reads there
+    if not set(AT) <= set(t):
+        raise SystemExit(f"the maps' {PLACES} are of before 2026-12-30, without the drawn stretches: run watertemp.py for each map again")
+    there = t[AT].set_axis([c[3:] for c in AT], axis=1).astype(float)
+    stands = there[["size", "x", "y"]].notna().all(axis=1).to_numpy()
+    Xs = there[COLS].where(pd.Series(stands), X)
+    As = _scaled(Xs, sc, t["map"])
+    Ps = np.where(stands[:, None], np.c_[there.x / MILE, there.y / MILE, there["size"], there.elev / KM], P).astype("f4")
+    xs = Xs.to_numpy()
     mean, w, x = float(y.mean()), _tree_weight(t), X.to_numpy()
     T, half, rng = time.time(), t.river.to_numpy() % 2, np.random.default_rng(5)
     got = {f"{k}_{g}": np.full(len(t), np.nan) for k in ("gp", "tree") for g in ("river", "square")} | {"gp_place": np.full(len(t), np.nan)}
     for one in (0, 1):
         me = half != one
-        Ki, _ = _solve(settings(a[~me], P[~me], y[~me], t[~me]), a, P, y - mean, t)
+        h = settings(a[~me], P[~me], y[~me], t[~me])
+        Ki, _ = _solve(h, a, P, y - mean, t)
         for g in ("river", "square", "place"):
-            got[f"gp_{g}"][me] = (y - hold(Ki, y - mean, np.arange(len(t)) if g == "place" else t[g].to_numpy())[0])[me]
+            got[f"gp_{g}"][me] = (mean + hold_at(h, Ki, y - mean, np.arange(len(t)) if g == "place" else t[g].to_numpy(), a, P, As, Ps, me))[me]
         log(f"  settings from half the rivers, the others hidden: {time.time() - T:.0f} s")
     for g in ("river", "square"):
         fold = rng.permutation(t[g].max() + 1)[t[g].to_numpy()] % 10
         for k in range(10):
-            got[f"tree_{g}"][fold == k] = boosted(boost(x[fold != k], y[fold != k], w[fold != k]), x[fold == k])
+            got[f"tree_{g}"][fold == k] = boosted(boost(x[fold != k], y[fold != k], w[fold != k]), xs[fold == k])
     model = {g: _fence(got[f"gp_{g}"], got[f"tree_{g}"]) for g in ("river", "square")}
     judge, share, table = t.judge.astype(bool).to_numpy() & t.own_river.notna().to_numpy(), {}, []
     for m in t["map"].unique():

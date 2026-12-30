@@ -504,6 +504,24 @@ def warm_factor(s, wt, tw):
     return np.where(warm & tw.eq("").to_numpy() & ~surveyed.to_numpy() & ~np.asarray(brook_water(s), bool), WARM_FACTOR, 1.0)
 
 
+def drains(s):
+    """The drainage (km2) each reach of s is sized by: its own, a river's side channel the river's."""
+    return np.fmax(num(s, "area_full_km2").fillna(s.area_km2), num(s, "river_km2").fillna(0))
+
+
+def water_inputs(s, lake=None):
+    """What watertemp.estimate() reads of each reach of s (the map's reaches as attach() and bedrock.attach() give them), in its
+    order: August air, elevation, drainage, the lake term (lake: where the caller has it), limestone, the ground of its watershed.
+    The score reads it here, and so does the test of the water temperature at hidden rivers (watertemp.stretches): what is
+    proven there is what a card shows."""
+    big = drains(s)
+    # (with the area's limestone credit on a watershed of limestone or dolomite, watertemp.py; bedrock.py's carb_in)
+    carb = num(s, "carb_in" if "carb_in" in s else "carb_ws") if "carb_ws" in s else None
+    # (and what the map's fit reads of the ground of the reach's watershed: watertemp.ground; None with SUMMERS off)
+    return (num(s, "air_aug"), s.elev_m, big, watertemp.lake_parts(s)[0] if lake is None else lake, carb,
+            watertemp.ground(s, big) if watertemp.ON else None)
+
+
 def mark_water(s, inputs, own, near):
     """The summer water temperature (C) of each reach that the warm-water mark reads, with watertemp.py's SUMMERS on:
     for the summers the mark stands for (watertemp.todays(mark=True)), and where that comes to WARM_GATE_F only by
@@ -995,7 +1013,7 @@ def score(s, left_out=None):
     rule.iloc[cap_] = SIDE_BELOW
     # a side channel of a river (05_score.py's side_of) is sized as the river beside it (river_km2): D8 sends a split
     # river's water down one arm, and the other arm's own few km2 say nothing of the water in it
-    big = np.fmax(num(s, "area_full_km2").fillna(s.area_km2), num(s, "river_km2").fillna(0))
+    big = drains(s)
     brook = brook_water(s)                   # sized for brook trout: never lower, as BROOK_SCALE > 1
     size = np.clip(np.log10(big * np.where(brook, BROOK_SCALE, 1.0)) / np.log10(50), 0, 1)
     terrain, canopy = s.shade_pct.fillna(20) / 100, np.clip(num(s, "canopy_pct").fillna(0) / 100, 0, 1)
@@ -1003,20 +1021,17 @@ def score(s, left_out=None):
     north = np.clip((s.northness.fillna(0) + 0.15) / 0.30, 0, 1)
     tw = tailwater(s)
     lake, lake_top, lake_m = watertemp.lake_parts(s)
-    # (with the area's limestone credit on a watershed of limestone or dolomite, watertemp.py; bedrock.py's carb_in)
-    carb = num(s, "carb_in" if "carb_in" in s else "carb_ws") if "carb_ws" in s else None
     # (with what the fit misses at measured sites on the same stream nearby: watertemp.near_correction)
     near = watertemp.near_correction(s["comid"], big) if "comid" in s else 0.0
     own = watertemp.measured_on(s, big) if watertemp.ON else None
-    # (and what the map's fit reads of the ground of the reach's watershed: watertemp.ground; None with SUMMERS off)
-    land = watertemp.ground(s) if watertemp.ON else None
+    inputs = water_inputs(s, lake)
     if own is not None:                      # (a reach with its own thermometer: what that measured, watertemp.measured_on)
-        pull = watertemp.own_pull(own, np.asarray(watertemp.estimate(num(s, "air_aug"), s.elev_m, big, lake, carb, land), float))
+        pull = watertemp.own_pull(own, np.asarray(watertemp.estimate(*inputs), float))
         near = np.where(np.isfinite(pull), pull, near)
-    wt = pd.Series(watertemp.estimate(num(s, "air_aug"), s.elev_m, big, lake, carb, land) + near, index=s.index)
+    wt = pd.Series(watertemp.estimate(*inputs) + near, index=s.index)
     # a reach that starts just below a lake is scored on its estimate as a whole (the mean along it), but its first
     # stretch runs warmer: that stretch's own estimate and length, for the maps to say (no part in the score)
-    top = pd.Series(watertemp.estimate(num(s, "air_aug"), s.elev_m, big, lake_top, carb, land) + near, index=s.index)
+    top = pd.Series(watertemp.estimate(*inputs[:3], lake_top, *inputs[4:]) + near, index=s.index)
     outlet = (top - wt >= OUTLET_NOTE_C) & (lake_m >= OUTLET_NOTE_M)
     # no estimate: where the area's fit has no skill, its measured sites' mean stands for every creek (the model the
     # skill test compares with: a cold area stays cold); with no measured sites at all, neutral
@@ -1039,7 +1054,6 @@ def score(s, left_out=None):
     trout, heat, chan, acid = trout_factor(s), heat_factor(s), channel_factor(s), acid_factor(s)
     mark_wt = wt
     if watertemp.ON:                         # the water the warm-water mark reads, for the summers it stands for
-        inputs = (num(s, "air_aug"), s.elev_m, big, lake, carb, land)
         mark_wt, by_hand = mark_water(s, inputs, own, near)
         mark_wt = pd.Series(mark_wt, index=s.index)
     warm_f, none_f = warm_factor(s, mark_wt, tw), none_factor(s, big)
@@ -1056,7 +1070,7 @@ def score(s, left_out=None):
     s["thermal"] = thermal.round(2)
     s["water_aug"] = wt.round(1)
     if watertemp.REGIONAL and watertemp.regional_share():      # C each way that hold the water of 8 of 10 stretches like it without a thermometer
-        w = watertemp.regional(num(s, "air_aug"), s.elev_m, big, lake, carb, land)
+        w = watertemp.regional(*inputs)
         s["water_width"] = w.width.where(w.share > 0).round(2).to_numpy()       # (none of it in the figure: the map's own fit speaks)
     if own is not None:
         s["water_mark"] = mark_wt.round(2)
