@@ -66,7 +66,9 @@ window.troutKinds = (function () {
     const t = top.length ? top.slice(0, 3).map(w).join(", ") + " trout" : "";
     // (none likely: a kind that a survey found here or the state lists)
     const maybe = t ? null : rs.find(r => r.w === "p" && r.ev.some(e => /^(s\d|j$|m\d|l[wnt]:|P$)/.test(e))) || (of && rs.find(r => r.w === "p"));
-    return [t ? t[0].toUpperCase() + t.slice(1) : maybe ? `Possibly ${w(maybe)} trout` : "", st ? (t || maybe ? "stocked too" : "Stocked trout") : ""].filter(Boolean).join("; ") || "Which trout: not known";
+    // (nor that: the kinds that are possible there by its water)
+    const may = t || maybe ? [] : rs.filter(r => r.w === "p" && r.k !== "s").slice(0, 2).map(r => w({...r, o: "-"}));
+    return [t ? t[0].toUpperCase() + t.slice(1) : maybe ? `Possibly ${w(maybe)} trout` : may.length ? `Possibly ${may.join(" or ")} trout` : "", st ? (t || maybe || may.length ? "stocked too" : "Stocked trout") : ""].filter(Boolean).join("; ") || "Which trout: not known";
   }
 
   // ---- the card (map_shell.js, once it has built it): its badge for the chosen score, and the section ----
