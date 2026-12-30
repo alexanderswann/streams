@@ -45,6 +45,8 @@ def terms(s):
     for c in ("acid_factor", "none_factor"):        # measured acid water; a survey of every fish with none, and no trout on record
         mult = mult * (s[c].fillna(1.0) if c in s else 1.0)
     again = np.clip(100 * s.water_term * base * mult, 0, 100)
+    if "class_lift" in s:                           # the state's class of trout water (scoring.RIVER_SCORE "ab")
+        again = again + (100 - again) * s["class_lift"].fillna(0)
     return pd.DataFrame(dict(size=size, grad=grad, remote=remote, base=base, mult=mult, again=again))
 
 
