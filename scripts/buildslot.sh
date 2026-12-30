@@ -115,6 +115,14 @@ _bs_class() {   # the class of a new ticket: project by the driver's folder; a s
 
 _bs_prio() { case $1 in project) print 0 ;; critical) print 0c ;; *) print 1 ;; esac }   # a ticket's sort key
 
+# A label fit for the slot's link, whose text takes about 1,000 bytes: a longer one (a command with 40 test names,
+# 2026-12-30) makes every ln fail in silence, and as the first ticket it holds up all the others for good.
+_bs_short() {
+  local l=${1//|//}
+  (( ${#l} > 200 )) && l="${l[1,197]}..."
+  print -r -- "$l"
+}
+
 _bs_queue() {   # leave this process's ticket, in its class
   _bs_ticket=$BUILDSLOT_DIR/wait.$(_bs_prio $_bs_kind).$(printf %011d $(date +%s)).$$
   print -r -- "$(_bs_start $$)|$_bs_kind|$_bs_label" > $_bs_ticket
@@ -147,7 +155,7 @@ _bs_wait() {    # until this process's ticket is the first and a slot is free: t
 
 buildslot_acquire() {
   local label=${1:-${ZSH_ARGZERO:t}}
-  label=${label//|//}
+  label=$(_bs_short "$label")
   if [[ -n ${BUILDSLOT_HELD:-} && -L $BUILDSLOT_HELD ]]; then   # started by a driver that holds a slot: run in it
     local info=$(readlink $BUILDSLOT_HELD 2>/dev/null) parts
     parts=("${(@s:|:)info}")
@@ -172,7 +180,7 @@ buildslot_yield() {   # between two maps of a chain that holds its own slot: see
   tp=${${first[1]:t}#wait.}; tp=${tp%%.*}
   [[ $tp < $(_bs_prio $_bs_kind) ]] || return 0   # nobody waiting outranks this chain's class: it keeps its slot
   who=$(cat -- $first[1] 2>/dev/null); who=${who#*|}; who=${who#*|}   # the ticket's label (start|kind|label)
-  [[ -n ${1:-} ]] && _bs_label=${1//|//}
+  [[ -n ${1:-} ]] && _bs_label=$(_bs_short "$1")
   _bs_queue                                  # its ticket first, so no ordinary waiter can take the slot in between
   unset BUILDSLOT_HELD                       # before the slot goes: nothing this chain starts may run in it any more
   rm -f $_bs_slot && _bs_log "yield ${_bs_slot:t}: $_bs_label ($_bs_kind, pid $$) to $who"
