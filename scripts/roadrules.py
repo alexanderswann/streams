@@ -378,7 +378,8 @@ def classes(rd):
     may = t("motor_vehicle").isin(OPEN_TAGS) | t("motorcar").isin(OPEN_TAGS)
     shut_tag = t("motor_vehicle").isin(SHUT_TAGS) | t("motorcar").isin(SHUT_TAGS) | t("access").isin(SHUT_TAGS) & ~may
     mapped = b("mv_car") | b("mv_hc")                       # the vehicle map designates it: the official word
-    shut = (shut_tag | b("fs_closed") | rd.highway.eq("cycleway") & ~may) & ~mapped | b("fire_cars")
+    listed = c("li_car").eq("no") & ~may & ~lv.ge(2)            # a state's or an agency's own list closes it (roadlists.py)
+    shut = (shut_tag | b("fs_closed") | listed | rd.highway.eq("cycleway") & ~may) & ~mapped | b("fire_cars")
     four = t("4wd_only").eq("yes") | smooth.isin(AWFUL) | grade.eq("grade5") & ~smooth.isin(SMOOTH | ROUGH)
     very = smooth.isin(VERY) | grade.eq("grade5")
     fine = smooth.isin(SMOOTH)
@@ -388,7 +389,9 @@ def classes(rd):
          cars & grade.eq("grade4"), cars, lv.eq(2) | b("mv_hc") & ~b("mv_car"), grade.isin({"grade3", "grade4"}), grade.isin({"grade1", "grade2"}) | surf.isin(GRAVEL)],
         ["closed", "bike", "4wd", "high_clearance", "paved", "graded", "graded", "high_clearance",
          "high_clearance", "graded", "high_clearance", "high_clearance", "graded"], "dirt")
+    worse = c("li_cls").notna() & np.isin(cls, ["paved", "graded", "dirt"]) & ~surf.isin(PAVED) & ~fine      # (Vermont's class 4: nobody keeps it up)
+    cls = np.where(worse, c("li_cls").fillna(""), cls)
     day = np.array([open_on(d, q) for d, q in zip(c("open_dates"), c("access:conditional") if "access:conditional" in rd else c("access_conditional"))], object)
     off = np.array([x is False for x in day], bool)
-    car = np.where(shut | b("fire_closed") | shut_tag | off, "no", np.where(mapped | may | lv.ge(2) | ~track & osm, "yes", ""))
+    car = np.where(shut | b("fire_closed") | shut_tag | off, "no", np.where(mapped | may | lv.ge(2) | c("li_car").eq("yes") | ~track & osm, "yes", ""))
     return pd.Series(cls, index=rd.index), pd.Series(car, index=rd.index)

@@ -1984,6 +1984,13 @@ SOURCES = [
       "https://www.fs.usda.gov/r06/alerts", "The forests' fire and other closure orders drawn as areas, with their "
       "order numbers and dates.", "The \"Closure orders\" layer.", ["st:OR,WY"], "Public domain (a U.S. Government work); no restriction stated.", None,
       "USDA Forest Service", hosts=("services1.arcgis.com/gGHDlz6USftL5Pau",)),
+    S("road_lists", "closures", "State and agency road lists", "Vermont Agency of Transportation; Oregon Department of Forestry; Pennsylvania Game Commission; Pennsylvania DCNR, Bureau of State Parks",
+      "https://geodata.vermont.gov", "Every road Vermont's towns and state class, with its class and surface; the Oregon Department of Forestry's road file (owner, blocked or open); the roads of "
+      "Pennsylvania's game lands and state parks, with who may drive them.",
+      "Which roads are public, private, not kept up or closed to cars, on the road cards and in the drives; game land and state park roads OpenStreetMap lacks.",
+      ["st:VT", "st:OR", "st:PA"], "No licence stated in the layers' own descriptions.", None,
+      "Vermont Agency of Transportation (VTrans); Oregon Department of Forestry; Pennsylvania Game Commission; Pennsylvania DCNR",
+      hosts=("geodata.vermont.gov", "geo.maps.arcgis.com", "www.dcnr.pa.gov/StateParks")),
     S("ridb", "access", "Recreation Information Database (Recreation.gov)", "Recreation.gov for the federal land "
       "agencies", "https://ridb.recreation.gov/download",
       "The full export of the federal agencies' facilities (Forest Service, BLM, Park Service, Corps of Engineers, "

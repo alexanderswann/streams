@@ -45,7 +45,7 @@ from areaterrain import min_relief_m
 MIN_RELIEF_M = min_relief_m()     # worked out from the map's own creeks' relief (areaterrain.py)
 from geomatch import overpass, esri, relief_at, follow, wilderness_path
 import netfetch
-import trailrules, accesspoints, accesstable, roadrules, drivenet
+import trailrules, accesspoints, accesstable, roadrules, roadlists, drivenet
 from roadrules import marks
 
 ROADS_ONLY = os.environ.get("ROADS_ONLY") == "1"
@@ -146,10 +146,25 @@ mv_fields = ("objectid,id,name,mvum_symbol_name,surfacetype,seasonal,passengerve
              "highclearancevehicle,highclearancevehicle_datesopen")
 mvum = stack([esri(f"{EDW}/EDW_MVUM_02/MapServer/1", bb, mv_fields) for bb in boxes.values()], "objectid")
 print(f"MVUM roads: {len(mvum)}")
+# what the states and their agencies say of their roads (roadlists.py), and the ones OpenStreetMap lacks of the lists that say which roads their own land has
+lists = roadlists.read(accesspoints.area_states(), list(boxes.values()), CRS, esri, netfetch.note)
+if lists is not None:
+    print("roads the states' lists speak of:", lists.groupby(["list", lists.car.fillna("-"), lists.whose.fillna("-")]).size().to_dict())
+    own = lists[lists.draw.astype(bool)].reset_index(drop=True)
+    if len(own):
+        U = trailrules.usfs_only(shapely.intersection(own.geometry.values, shapely.union_all([shapely.box(*r["bbox"]) for r in REGIONS.values()])), trailrules.map_ways(osm_here))
+        U = U[~U.offset_copy.astype(bool).values]
+        got = own.iloc[U.line.values]
+        more = gpd.GeoDataFrame({"name": got["name"].values, "surface": got.surface.astype(object).map(lambda v: str(v).lower() if v in ("Paved", "Asphalt", "Concrete", "Gravel", "Dirt", "Grass") else None).values,
+                                 "source": (got.who + " records only").values}, geometry=list(U.geometry.values), crs=CRS)
+        more["name"] = more["name"].map(lambda v: re.sub(r"\bRd\b\.?$", "Road", v) if isinstance(v, str) else None)
+        print(f"roads of these lists OSM lacks: {len(more)} pieces, {more.length.sum() / 1609.344:.0f} mi")
+        rd = pd.concat([rd, more], ignore_index=True)
 # the streets and service roads the basemap draws, that this step's own download leaves out, where a Forest Service road runs along them: its number, its
 # closure and its season are the drives' business though the road isn't drawn (North Fork Fall Creek Road; 2026-12-30)
 rd["drawn"] = True
-near_fs = [g for d in (fs_open, fs_closed, mvum) if len(d) for g in d.geometry.values]
+told = lists[lists.car.eq("no") | lists.whose.eq("private") | lists.cls.notna() | lists.dates.notna()] if lists is not None else []       # (of a public road nothing is news)
+near_fs = [g for d in (fs_open, fs_closed, mvum, told) if len(d) for g in d.geometry.values]
 if near_fs:
     tree_ = shapely.STRtree(np.asarray(near_fs, dtype=object))
     more_ = []
@@ -186,6 +201,11 @@ rd["open_dates"] = [("cars " + a) if dates(a) else ("high-clearance " + b) if da
                     for a, b in zip(mvcol("passengervehicle_datesopen"), mvcol("highclearancevehicle_datesopen"))]
 rd["fs_id"] = rd.fs_id.fillna(mvcol("id"))
 
+said = roadlists.on_open_land(roadlists.join(rd, lists, marks), rd.geometry.values, drivenet.public_land(f"{SHARED}/netcache", open_only=True))
+for c in ("car", "whose", "cls", "why", "bike", "list", "who"):
+    rd[f"li_{c}"] = said[c]
+rd["open_dates"] = rd.open_dates.where(rd.open_dates.notna() | rd.fs_id.notna(), said.dates)
+
 # ---- classify (roadrules.classes: the order of the evidence and why) ----
 bikes_barred = rd.bicycle.isin({"no", "private", "dismount"})
 private = rd.access.eq("private") & ~rd.bicycle.isin(OK) & rd.fs_id.isna()
@@ -221,8 +241,12 @@ named_ = rd["name"].fillna(rd.fs_id.map(lambda v: f"USFS road {v}" if isinstance
 rd["say"] = [roadrules.season(n if isinstance(n, str) else "An unnamed road on the way", d, q, z) for n, d, q, z in zip(named_, rd.open_dates, rd["access:conditional"], rd.seasonal)]
 july = [roadrules.open_on(d, q) is False for d, q in zip(rd.open_dates, rd["access:conditional"])]
 rd["why"] = np.where(rd.car.ne("no"), None, np.where(rd.fire_closed | rd.fire_cars, "fire closure", np.where(rd.fs_closed & ~rd.mv_car & ~rd.mv_hc, "closed to the public by the Forest Service",
-                     np.where(july, "not open to cars in mid-July", "closed to cars in OpenStreetMap"))))
-f_ = rd[rd.fs_id.notna() | rd.car.eq("no") | rd.say.notna() | rd.cls.isin(["high_clearance", "4wd", "closed"])].assign(
+                     np.where(july, "not open to cars in mid-July", np.where(rd.li_car.eq("no"), rd.li_why, "closed to cars in OpenStreetMap")))))
+rd["whose"], rd["list"] = rd.li_whose, rd.li_list
+rd["bike_no"] = rd.li_who.where(rd.li_bike.eq(False) & rd.car.eq("no"), None)          # who says no bikes on a road closed to cars (one open to cars is open to a bike)
+# ... said on the road's card where a list closes it, calls it private or calls it rough
+rd["list_note"] = rd.li_why.where(rd.li_why.notna() & (rd.li_car.eq("no") & rd.car.eq("no") | rd.li_whose.isin(["private", "open land"]) | rd.li_cls.notna() | rd.open_dates.eq(said.dates)), None)
+f_ = rd[rd.fs_id.notna() | rd.car.eq("no") | rd.say.notna() | rd.whose.notna() | rd.cls.isin(["high_clearance", "4wd", "closed"])].assign(
     name=named_, drawn=(rd.drawn & ~drop & ~trail_cyc)).rename(columns={"access:conditional": "access_conditional"})
 f_ = f_[f_.geom_type.eq("LineString")][drivenet.FACTS + ["geometry"]]
 f_.to_file(f"{SHARED}/road_facts.tmp.gpkg")
@@ -247,7 +271,7 @@ rd = rd[keep].copy()
 rd["name"] = rd["name"].fillna(rd.fs_id.map(lambda v: f"USFS road {v}" if isinstance(v, str) else None))
 rd = rd.rename(columns={"access:conditional": "access_conditional"})
 cols = ["osm_id", "name", "ref", "highway", "cls", "surface", "tracktype", "smoothness", "fs_id", "fs_level", "seasonal",
-        "access_conditional", "mvum", "open_dates", "closed_why", "source", "car", "fs_paved", "geometry"]
+        "access_conditional", "mvum", "open_dates", "closed_why", "source", "car", "fs_paved", "list_note", "whose", "bike_no", "geometry"]
 rd[[c for c in cols if c in rd]].to_crs(4326).to_file(f"{SHARED}/access_roads.tmp.gpkg")
 os.replace(f"{SHARED}/access_roads.tmp.gpkg", f"{SHARED}/access_roads.gpkg")    # 08_hike.py may be reading it
 km = rd.length / 1000

@@ -93,7 +93,9 @@ for el in elements:
     if not hw or len(el.get("geometry") or []) < 2:
         continue
     f = {"type": "Feature", "properties": {"highway": hw, "name": tags.get("name"),
-         "access": tags.get("access"), "motor_vehicle": tags.get("motor_vehicle")},
+         "access": tags.get("access"), "motor_vehicle": tags.get("motor_vehicle"),
+         # whose road a service road is (driveway, parking_aisle, alley), a car's own tag, and what it is made of (drivenet.py; 2026-12-30)
+         "motorcar": tags.get("motorcar"), "service": tags.get("service"), "surface": tags.get("surface")},
          "geometry": {"type": "LineString", "coordinates": [[g["lon"], g["lat"]] for g in el["geometry"]]}}
     (trails if hw in ("path", "footway", "bridleway") else roads).append(f)
 for name, feats in [("osm_roads", roads), ("osm_trails", trails), ("osm_waterfalls", falls), ("osm_dams", dams)]:

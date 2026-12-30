@@ -1378,14 +1378,15 @@ else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: th
       if (id.startsWith("poi-")) return placeSay.tip(p, D);       // an access site, a trailhead, a parking lot (map_places.js)
       if (id.startsWith("road-core-")) {
         const LV = {1: "closed / custodial", 2: "high-clearance vehicles", 3: "passenger cars", 4: "moderate comfort", 5: "high comfort"};
-        return `<b>${esc(p.n || "Unnamed road")}</b><div class="dw">${ROAD[p.c][0]}</div>` +
+        return `<b>${esc(p.n || "Unnamed road")}</b><div class="dw">${p.pv && p.c === "bike" ? (p.pv === 2 ? "Closed to cars, no bikes by its keeper's list" : "Closed to cars, private") : ROAD[p.c][0]}</div>` +
           [p.fs ? `USFS road ${esc(p.fs)}${p.lv ? ` · maintenance level ${p.lv} (${LV[p.lv] || ""}${p.lx || ""})` : ""}` : "",
            p.sf ? "Surface: " + esc(p.sf) : "", p.tt ? `Track grade ${esc(String(p.tt).replace("grade", ""))} of 5` : "",
            p.sm ? "Smoothness: " + esc(String(p.sm).replace(/_/g, " ")) : "",
            p.se === "yes" ? "<span class='warn'>Seasonal road</span>" : "", p.ac ? "Restrictions: " + esc(p.ac) : "",
            p.mv ? "Forest Service vehicle rules: " + esc(p.mv) : "", p.od ? "<span class='warn'>Open to " + esc(p.od) + "</span>" : "",
            p.cw ? "<span class='warn'>" + esc(p.cw) + "</span>" : "",
-           p.src ? "<span class='dm'>From Forest Service records only; not in OpenStreetMap, may be overgrown or gated</span>" : ""]
+           p.ln ? esc(p.ln[0].toUpperCase() + p.ln.slice(1)) : "",
+           p.src ? `<span class='dm'>From ${p.src.startsWith("USFS") ? "Forest Service records" : esc(p.src.replace(/ only$/, ""))} only; not in OpenStreetMap, may be overgrown or gated</span>` : ""]
             .filter(Boolean).join("<br>");
       }
       if (id.startsWith("trail-line")) return trailCard(p, D.lbl);          // a trail's card (map_trails.js)

@@ -9,10 +9,12 @@ roadrules.py): whether cars may use it in mid-July, its maintenance level, its s
   forest roads       a track, or a road only the Forest Service has, that it keeps up for passenger cars (level 3 to 5), nothing says is closed and no
                      mapper found rough: driven at FOREST_KMH. One that meets no other driven road is not; one only the Forest Service has is joined to
                      the road it starts from (JOIN_M). Level 2 roads stay out: high clearance is advised there
-  whose road is it   an unnamed service road without a number, on land no public list has, is a driveway, a farm's or a timber company's road: where
+  whose road is it   a road a state's list calls private (roadlists.py) is; and an unnamed service road without a number, on land no public list has, is a
+                     driveway, a farm's or a timber company's road: where
                      OpenStreetMap's mappers wrote down who may use one, 92 % of them in the Oregon Cascades and 82 % in northeastern Connecticut are closed
                      to visitors (of those marked driveways 98 % and 94 %; 2026-12-30). No way in starts there (`doubt`): the drive ends at the last public
-                     road, unless the road leads to a public parking lot, a trailhead or an official access site, or its tags open it
+                     road, unless the road leads to a public parking lot, a trailhead or an official access site, or its tags open it. A listed road is
+                     opened by a trailhead or an access site only (`led`)
 """
 import os, re
 import geopandas as gpd, numpy as np, pandas as pd, shapely
@@ -30,7 +32,7 @@ JOIN_M = 60.0          # a Forest Service road's end is this near the road it st
 LOT_M = 60.0           # a public lot or an access site this near a service road is what the road leads to
 SITE_M = 400.0         # ... and an agency's own site with parking belongs to its nearest road this far off (08_hike.py's ACCESS_ROAD_M): its lane isn't drawn to the end
 OPEN_ACCESS = OPEN_TAGS | {"public", "destination"}
-FACTS = ["osm_id", "name", "highway", "cls", "car", "why", "fs_id", "fs_level", "open_dates", "access_conditional", "seasonal", "say", "source", "drawn"]
+FACTS = ["osm_id", "name", "highway", "cls", "car", "why", "fs_id", "fs_level", "open_dates", "access_conditional", "seasonal", "say", "source", "drawn", "whose", "list"]
 
 
 def known(shared):
@@ -92,15 +94,17 @@ def attach(lines, known):
 
 
 def places(shared, crs, box=None):
-    """(lots, sites) of a map, for build: where 02e_access.py knows public parking, trailheads and access sites, and which are an agency's with parking."""
+    """(lots, sites, heads) of a map, for build: where 02e_access.py knows public parking, trailheads and access sites; which are an agency's with parking; and
+    which are trailheads or an agency's access sites, not just any lot (OpenStreetMap has many a trailhead as a parking lot of that name)."""
     p = f"{shared}/parking_trailheads.gpkg"
     if not os.path.exists(p):
-        return [], []
+        return [], [], []
     d = gpd.read_file(p).to_crs(crs)
     if box is not None:
         d = d[d.intersects(box)]
     on = d.kind.eq("access") & d.parking.fillna(False).astype(bool) if "atype" in d else np.zeros(len(d), bool)
-    return d.geometry.values, d.geometry.values[np.asarray(on, bool)]
+    head = d.kind.isin(["access", "trailhead"]) | d["name"].astype(object).fillna("").astype(str).str.contains(r"(?i)\btrail ?head\b")
+    return d.geometry.values, d.geometry.values[np.asarray(on, bool)], d.geometry.values[head.to_numpy(bool)]
 
 
 REDRAWN_M, REDRAWN = 12.0, 0.8
@@ -181,15 +185,17 @@ def pieces(lines):
 
 
 # ---- whose road is it ----
-def public_land(folder):
+def public_land(folder, open_only=False):
     """The land a public list has (PAD-US as 11c_land.py last read it: owned by the federal, a state's or a local government, or open to all whoever owns
-    it, as a land trust's preserve or an easement for the public; not a forest's outer line or a scenic river's, with private land inside), or None."""
+    it, as a land trust's preserve or an easement for the public; not a forest's outer line or a scenic river's, with private land inside), or None.
+    open_only: a government's own land that the list has as open to all, nothing else (roadlists.on_open_land)."""
     feats = closedwaters.padus(folder)
     if feats is None:
         return None
     own = {"FED", "STAT", "LOC", "DIST", "JNT", "TERR"}
     p = lambda f: tuple(f["properties"].get(k) for k in ("FeatClass", "Own_Type", "Pub_Access"))
-    here = lambda cls, who, access: cls == "Fee" and who in own or cls in ("Fee", "Easement") and access == "OA"
+    here = (lambda cls, who, access: cls == "Fee" and who in own and access == "OA") if open_only else \
+        (lambda cls, who, access: cls == "Fee" and who in own or cls in ("Fee", "Easement") and access == "OA")
     g = [shapely.geometry.shape(f["geometry"]) for f in feats if f.get("geometry") and here(*p(f))]
     return shapely.make_valid(np.asarray(g, dtype=object)) if g else np.zeros(0, object)
 
@@ -198,7 +204,8 @@ def doubtful(roads, land, lots, sites=()):
     """Which roads are nobody's to park on, as far as is known (module docstring): unnamed service roads off public land, less the ones that lead from a
     public road to one of `lots` (points: public parking, trailheads, access sites) or to an agency's access site with parking (`sites`; SITE_M)."""
     named = roads["name"].notna().to_numpy()
-    svc = roads.highway.eq("service").to_numpy() & ~named & ~roads.access.isin(OPEN_ACCESS).to_numpy()
+    drive = roads["service"].eq("driveway").to_numpy() if "service" in roads else np.zeros(len(roads), bool)      # (the tag is kept since 2026-12-30's 02)
+    svc = roads.highway.eq("service").to_numpy() & (~named | drive) & ~roads.access.isin(OPEN_ACCESS).to_numpy()
     if "fs_id" in roads:
         svc &= roads.fs_id.isna().to_numpy()
     if land is None or not svc.any():
@@ -247,8 +254,59 @@ def doubtful(roads, land, lots, sites=()):
     return svc
 
 
+def private(roads):
+    """The roads a state's list calls private (roadlists.py), whatever their name, but not a through road (OpenStreetMap's tertiary and up), one the Forest
+    Service has a record of, or one whose tags open it."""
+    if "whose" not in roads:
+        return np.zeros(len(roads), bool)
+    return (roads.whose.eq("private") & ~roads.highway.fillna("").str.fullmatch(closedwaters.PUBLIC_ROAD) & roads.fs_id.isna() & ~roads.access.isin(OPEN_ACCESS)).to_numpy(bool)
+
+
 # ---- the network ----
-def build(roads, shared, crs, box=None, lots=(), quiet=False, sites=()):
+HEAD_SHARE = 0.5       # ... of a road drawn in one piece, at least this much is on the way: a trail that starts by its lower end doesn't open six miles of it
+HEAD_X = 20.0          # a mile of private road counts as this many on the way to a trailhead: only where no public road comes near does the way go over it
+
+
+def led(roads, who, heads):
+    """[bool]: of the roads a state's list calls private (who: [bool]) the ones by which the public gets to a trailhead or an agency's access site (heads,
+    points): on the quickest way there from a through road, a private mile counting HEAD_X miles. A timber company's or an association's road is the way to
+    a public place then, and a way in may start on it as on any other (Middle Fork Road to the Table Rock Wilderness in Oregon: its creeks were
+    80 minutes' walk from the last public road, 2026-12-30). The road's own card still says whose it is."""
+    out = np.zeros(len(roads), bool)
+    through = roads.highway.fillna("").str.fullmatch(closedwaters.PUBLIC_ROAD).to_numpy() & ~who
+    if not who.any() or not len(heads) or not through.any():
+        return out
+    lines = roads.geometry.values
+    heads = np.asarray(heads, dtype=object)
+    hi, ji = shapely.STRtree(lines).query_nearest(heads, max_distance=LOT_M, all_matches=False)
+    if not len(ji):
+        return out
+    xy, own = shapely.get_coordinates(lines, return_index=True)
+    uniq, inv = np.unique(_nodes(xy), return_inverse=True)
+    inv, n = inv.ravel(), len(uniq)
+    same = own[1:] == own[:-1]
+    a, b, way = inv[:-1][same], inv[1:][same], own[1:][same]
+    w = np.maximum(np.hypot(*np.diff(xy, axis=0).T)[same], 0.01) * np.where(who[way], HEAD_X, 1.0)
+    k = np.minimum(a, b).astype(np.int64) * n + np.maximum(a, b)      # one edge between two points, the lightest: coo_matrix would add them up
+    o = np.lexsort((w, k))
+    o = o[np.r_[True, np.diff(k[o]) > 0]]
+    k, a, b, w, way = k[o], a[o], b[o], w[o], way[o]
+    A = coo_matrix((np.r_[w, w], (np.r_[a, b], np.r_[b, a])), shape=(n, n)).tocsr()
+    far, pred, _ = dijkstra(A, indices=np.unique(inv[through[own]]), min_only=True, return_predecessors=True)
+    pred = pred.astype(np.int64)                                      # (min(x, y) * n is past 32 bits)
+    first, seen, used = np.r_[0, np.flatnonzero(np.diff(own)) + 1], np.zeros(n, bool), np.zeros(len(lines))
+    ends = np.r_[first[1:], len(own)]
+    for p, j in zip(shapely.get_coordinates(heads[hi]), ji):          # from the road's point nearest the place
+        x = inv[first[j] + np.argmin(np.hypot(*(xy[first[j]:ends[j]] - p).T))]
+        while pred[x] >= 0 and not seen[x]:
+            seen[x], y = True, pred[x]
+            e = np.searchsorted(k, min(x, y) * n + max(x, y))
+            used[way[e]] += w[e] / (HEAD_X if who[way[e]] else 1.0)
+            x = y
+    return who & (used > 0) & (used >= HEAD_SHARE * shapely.length(lines))
+
+
+def build(roads, shared, crs, box=None, lots=(), quiet=False, sites=(), heads=()):
     """(open, shut): the roads a car uses in mid-July and the ones it doesn't, of `roads` (osm_roads.gpkg's rows: highway, name, access, motor_vehicle) and
     02e's facts. open: name, highway, kmh (None: 09's for its class), say (its season, in words), rough (high clearance advised), added (a forest road
     OpenStreetMap has as a track or not at all), doubt (no way in starts there), geometry; shut: name, highway, why, ride (it may be ridden), geometry."""
@@ -261,23 +319,26 @@ def build(roads, shared, crs, box=None, lots=(), quiet=False, sites=()):
     got = lambda c: (pd.Series([None if j < 0 else f[c].iat[j] for j in at], index=roads.index, dtype=object) if f is not None and c in f
                      else pd.Series([None] * n, index=roads.index, dtype=object))
     car, lv = got("car"), pd.to_numeric(got("fs_level"), errors="coerce")
-    tag = roads.access.isin(SHUT_TAGS) | roads.motor_vehicle.isin(SHUT_TAGS)
-    r = gpd.GeoDataFrame(dict(name=roads["name"], highway=roads.highway, access=roads.access, fs_id=got("fs_id"), say=got("say"), cls=got("cls"), lv=lv, added=False),
+    more = lambda c: roads[c] if c in roads else pd.Series(None, index=roads.index, dtype=object)
+    tag = roads.access.isin(SHUT_TAGS) | roads.motor_vehicle.isin(SHUT_TAGS) | more("motorcar").isin(SHUT_TAGS)
+    r = gpd.GeoDataFrame(dict(name=roads["name"], highway=roads.highway, access=roads.access, fs_id=got("fs_id"), say=got("say"), cls=got("cls"), lv=lv, whose=got("whose"), service=more("service"), added=False),
                          geometry=roads.geometry.values, crs=roads.crs)
     track = roads.highway.eq("track")
-    good = track & car.eq("yes") & lv.ge(3) & r.cls.isin(GOOD) & ~tag
+    good = track & car.eq("yes") & (lv.ge(3) | r.whose.eq("public")) & r.cls.isin(GOOD) & ~tag
     r.loc[good, "added"] = True
     go = (~track | good) & ~tag & car.ne("no")
     why = pd.Series(np.where(car.eq("no"), got("why"), None), index=roads.index, dtype=object)
     if not ROUGH_DRIVEN:
         bad = go & r.cls.isin(["high_clearance", "4wd"])
         go, why = go & ~bad, why.where(~bad, "rough dirt, for high-clearance vehicles")
-    out = r[~go & (~track | car.eq("no"))].assign(why=why, ride=(why.notna() & ~roads.access.eq("private") & (track | ~roads.motor_vehicle.eq("private"))))
+    out = r[~go & (~track | car.eq("no"))].assign(why=why, ride=(why.notna() & ~roads.access.eq("private") & r.cls[~go & (~track | car.eq("no"))].ne("closed")
+                                                                                & (track | ~roads.motor_vehicle.eq("private") & ~got("whose").eq("private"))))
     r = r[go]
     if f is not None:                    # what only the Forest Service has
-        o = f[f.source.ne("OSM") & f.car.eq("yes") & pd.to_numeric(f.fs_level, errors="coerce").ge(3) & f.cls.isin(GOOD)]
+        open_to_all = f.whose.eq("public") if "whose" in f else False
+        o = f[f.source.ne("OSM") & f.car.eq("yes") & (pd.to_numeric(f.fs_level, errors="coerce").ge(3) | open_to_all) & f.cls.isin(GOOD)]
         if len(o):
-            o = gpd.GeoDataFrame(dict(name=o["name"], highway="track", access=None, fs_id=o.fs_id, say=o.say, cls=o.cls, lv=pd.to_numeric(o.fs_level), added=True, only=True),
+            o = gpd.GeoDataFrame(dict(name=o["name"], highway="track", access=None, fs_id=o.fs_id, say=o.say, cls=o.cls, lv=pd.to_numeric(o.fs_level), whose=o.get("whose"), added=True, only=True),
                                  geometry=o.geometry.values, crs=roads.crs)
             r = pd.concat([r.assign(only=False), o], ignore_index=True)
     r = r[r.geom_type.eq("LineString")].reset_index(drop=True)
@@ -296,15 +357,17 @@ def build(roads, shared, crs, box=None, lots=(), quiet=False, sites=()):
         loose = r.added.to_numpy(bool) & ~np.isin(p, np.unique(p[~r.added.to_numpy(bool)]))
         out = pd.concat([out, r[loose].assign(why="a forest road that meets no road a car can use", ride=True)], ignore_index=True)
         r = r[~loose].reset_index(drop=True)
-    r["kmh"] = np.where(r.added, r.lv.map(FOREST_KMH).astype(float), np.nan)
+    r["kmh"] = np.where(r.added, r.lv.map(FOREST_KMH).fillna(FOREST_KMH[3]).astype(float), np.nan)
     r["rough"] = r.cls.isin(["high_clearance", "4wd"])
-    r["doubt"] = doubtful(r, public_land(f"{shared}/netcache"), lots, sites)
+    r["slow"] = doubtful(r, public_land(f"{shared}/netcache"), lots, sites)      # (09_drive.py: no short cut; a company's main road that a list calls private is driven at its pace)
+    own = private(r)
+    r["doubt"] = r.slow | own & ~led(r, own, heads)
     if not quiet:
         mi = lambda d: f"{d.length.sum() / 1609.344:,.0f} mi"
         k = out[out.why.notna()]
         print(f"roads a car uses: {len(r):,}, {mi(r)} | closed to cars by our own layer: {mi(k)} | good forest roads added: {mi(r[r.added])} | "
               f"unnamed service roads on private land, where no way in starts: {int(r.doubt.sum()):,}, {mi(r[r.doubt])}")
-    keep = ["name", "highway", "kmh", "say", "rough", "added", "doubt", "geometry"]
+    keep = ["name", "highway", "kmh", "say", "rough", "added", "doubt", "slow", "geometry"]
     out = gpd.GeoDataFrame(out, geometry="geometry", crs=roads.crs)
     return r[keep], out[["name", "highway", "cls", "why", "ride", "geometry"]].reset_index(drop=True)
 
@@ -496,9 +559,9 @@ _MONTH = {m: i for i, m in enumerate(MONTHS)}
 _LEN = (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
 
 
-def on_the_way(j, pred, leg_say, said_at, says, rough_mi=0, private_mi=0):
+def on_the_way(j, pred, leg_say, said_at, says, rough_mi=0, private_mi=0, listed_mi=0):
     """What the drive to node j asks: the seasons of its roads (says, by leg_say - 1), the last road's first, a road once, then its rough dirt and its miles on
-    private service roads (doubtful); "" for nothing."""
+    private service roads (doubtful) and on roads a state's list calls private; "" for nothing."""
     out, k = [], said_at[j]
     while k >= 0:
         if says[leg_say[k] - 1] not in out:
@@ -509,4 +572,6 @@ def on_the_way(j, pred, leg_say, said_at, says, rough_mi=0, private_mi=0):
         out.append(f"{rough_mi:.1f} mi of the drive is rough dirt, high clearance advised")
     if private_mi:
         out.append(f"{private_mi:.1f} mi of the drive is on unnamed service roads that may be private or gated, timed at walking pace")
+    if listed_mi:
+        out.append(f"{listed_mi:.1f} mi of the drive is on roads the state has as private: look for a sign or ask before you drive them")
     return " \u00b7 ".join(out)

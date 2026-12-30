@@ -58,6 +58,11 @@ with tempfile.TemporaryDirectory() as d:
     # a driveway, and the branch beside the way to the lot, start nothing; the way to the lot, a named or opened one, one on public land do
     svc = r[r.highway.eq("service")]
     assert [(round(g.coords[-1][0] - X), bool(q)) for g, q in zip(svc.geometry, svc.doubt)] == [(8000, True), (7000, False), (7300, False), (6700, True), (2000, False), (2500, False), (9000, False)]
+    # a road a state's list calls private: no way in starts there, though a drive to a public place beyond may take it at its pace; nor a town road's own list-less neighbour
+    facts3 = pd.concat([facts, gpd.GeoDataFrame([fact(roads.geometry[10], name="Church Lane", highway="service", whose="private"), fact(roads.geometry[13], name="Highway 9", highway="secondary", whose="private")], crs=CRS)])
+    facts3.to_file(f"{shared}/road_facts.gpkg")
+    r3 = D.build(roads, shared, CRS, lots=lots, quiet=True)[0].set_index("name")
+    assert r3.loc["Church Lane", ["doubt", "slow"]].tolist() == [True, False] and not r3.doubt["Highway 9"]
     # an ordinary road that is rough dirt: driven, and said; with the switch off it is ridden
     facts2 = pd.concat([facts, gpd.GeoDataFrame([fact(roads.geometry[13], highway="secondary", name="Highway 9", fs_level=2.0, cls="high_clearance")], crs=CRS)])
     facts2.to_file(f"{shared}/road_facts.gpkg")
@@ -79,6 +84,13 @@ with tempfile.TemporaryDirectory() as d:
     at_ = [shapely.Point(X + x[0], Y + x[1]) for x in ((100, 1), (850, 1), (100, 60), (100, 5001))]
     assert D.site_shut(at_, shut_, open1).tolist() == [True, False, False, False]
     assert D.site_shut(at_, shut_, open1.iloc[:0]).tolist() == [True, True, False, False] and not D.site_shut(at_, shut_.iloc[:0], open1).any()
+    # a road its town gave up, or a list has as private: a street of it isn't ridden, a fire road is (08_hike.py flags it); nothing is ridden on closed land
+    towns = pd.concat([roads, gpd.GeoDataFrame([road(line((0, -6000), (900, -6000)), "residential", "Old Town Road"), road(line((0, -7000), (900, -7000)), "track", "Mill Road"),
+                                                road(line((0, -8000), (900, -8000)), "unclassified", "Range Road"), road(line((0, -9000), (900, -9000)), "residential", "Legal Trail 3")], crs=CRS)], ignore_index=True)
+    pd.concat([facts, gpd.GeoDataFrame([fact(g, name=n, highway=h, car="no", cls=c, why="x", whose=w) for (n, h, c, w), g in zip(
+        (("Old Town Road", "residential", "bike", "private"), ("Mill Road", "track", "bike", "private"), ("Range Road", "unclassified", "closed", None), ("Legal Trail 3", "residential", "bike", None)),
+        towns.geometry[-4:])], crs=CRS)]).to_file(f"{shared}/road_facts.gpkg")
+    assert D.build(towns, shared, CRS, quiet=True)[1].set_index("name").ride[["Old Town Road", "Mill Road", "Range Road", "Legal Trail 3"]].tolist() == [False, True, False, True]
     # without 02e's facts (a road layer from before): OpenStreetMap's tags alone, as it was, and a note
     os.rename(f"{shared}/road_facts.gpkg", f"{d}/kept.gpkg")
     r0, out0 = D.build(roads, shared, CRS, lots=lots, quiet=True)
@@ -141,4 +153,13 @@ sq = np.array(["a", "a", "a", "a", "a", "b"])
 assert D.start_places(xy, sq, creek, ()).tolist() == [0, 0, 2, 2, 0, 5] and D.start_places(xy, sq, creek, [line((50, -90), (50, 90))]).tolist() == [0, 0, 0, 0, 0, 5]
 # what a drive asks: a private service road's miles, said
 assert D.on_the_way(0, [-1], [0], [-1], [], 0, 6.78) == "6.8 mi of the drive is on unnamed service roads that may be private or gated, timed at walking pace"
+# a road a state's list calls private is open to a way in where the public gets to a trailhead over it: the whole way there, not a side road, not a long road
+# whose lower end the trail starts by, and not where a public road goes there too
+_r = gpd.GeoDataFrame(dict(highway=["secondary", "unclassified", "unclassified", "residential", "unclassified", "unclassified", "unclassified"],
+                           geometry=[line((0, 0), (100, 0), (500, 0), (800, 0), (900, 0), (1000, 0)), line((100, 0), (100, 900)), line((100, 900), (100, 2000)), line((100, 900), (900, 900)),
+                                     line((500, 0), (500, -200), (500, -5000)), line((800, 0), (800, -300)), line((900, 0), (900, -350), (800, -300))]), crs=32610)
+_w = np.array([False, True, False, True, True, True, False])
+_h = [Point(X + 105, Y + 1990), Point(X + 495, Y - 200), Point(X + 800, Y - 302)]
+assert D.led(_r, _w, _h).tolist() == [False, True, False, False, False, False, False], D.led(_r, _w, _h)
+assert not D.led(_r, _w, []).any() and not D.led(_r, _w & False, _h).any()
 print("test_drive_net: OK")

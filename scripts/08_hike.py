@@ -82,7 +82,14 @@ PAVED = {"paved", "asphalt", "concrete", "concrete:plates", "chipseal", "paving_
 LONG_NO = "a hiking trail closed to bikes (the Appalachian, Long or Pacific Crest Trail)"
 OWN_NO = "no bikes there by the land's own rule, unless posted"
 OSM_NO = "closed or private in OpenStreetMap"
-DOUBT = {"a Forest Service road missing from OpenStreetMap, maybe overgrown or gated"}
+LIST_NO = "private on the state's road map"      # (a timber company's or a farm's track: its ride counts, as every fire road's does, and is flagged)
+LIST_BIKE_NO = "no bikes on {}'s road map"       # (the Pennsylvania Game Commission's: 3,826 of its 4,181 records say so; the ride counts and is flagged)
+DOUBT = "missing from OpenStreetMap, maybe overgrown or gated"       # a warning that ends so is a doubt, not a rule
+
+
+def only_theirs(source):
+    """The warning on a road OpenStreetMap lacks, by whose records it is from (02e_access.py's column source)."""
+    return f"a Forest Service road {DOUBT}" if source.startswith("USFS") else f"a road of {source.replace(' records only', '')} {DOUBT}"
 
 
 def forbidden(d):
@@ -132,8 +139,8 @@ faint_lines = _tl_all.iloc[:0] if _tl_all is None or "source" not in _tl_all els
             .fillna(False).astype(bool).values].cx[XMIN - 2000:XMAX + 2000, YMIN - 2000:YMAX + 2000]
 # The roads a car uses in mid-July (drivenet.py): OpenStreetMap's, less the ones our own road layer has as closed to cars and those on land closed to the
 # public, with the good forest roads. `shut_roads`: the ones it doesn't use, of which some are ridden (below)
-_lots, _sites = drivenet.places(SHARED, CRS, box(XMIN, YMIN, XMAX, YMAX))
-drivable, shut_roads = drivenet.build(roads, SHARED, CRS, box(XMIN, YMIN, XMAX, YMAX), _lots, sites=_sites)
+_lots, _sites, _heads = drivenet.places(SHARED, CRS, box(XMIN, YMIN, XMAX, YMAX))
+drivable, shut_roads = drivenet.build(roads, SHARED, CRS, box(XMIN, YMIN, XMAX, YMAX), _lots, sites=_sites, heads=_heads)
 # The times are for mid-July: a full closure cuts its road only if 07_road_closures.py counts it as still in force then
 # (in_season); winter gates, short works and closures past their reopening date don't, nor one 07 could not lay on its
 # road (placed: a straight line between its ends would cut whatever roads it crosses). It cuts the road it runs along,
@@ -327,8 +334,10 @@ _fire_no, _path_no = forbidden(fire), forbidden(_paths)
 CHECK = {"wilderness, no bikes by law": burn(bl.geometry[in_wild & bl.kind.eq("road").values].intersection(wild)),
          **{k: burn(pd.concat([fire.geometry[_fire_no[k]], _paths.geometry[_path_no[k]]])) for k in _fire_no},
          "fire closure": burn(pd.concat([fire.geometry[fire_closure], ar.geometry[ar.cls.eq("closed").values]])),
+         **({LIST_NO: burn(ar.geometry[ar.whose.eq("private").values])} if "whose" in ar else {}),
          OSM_NO: burn(pd.concat([fire.geometry[osm_closed], _paths.geometry[_paths.bike_why.eq("closed").values]])),
-         "a Forest Service road missing from OpenStreetMap, maybe overgrown or gated": burn(us.geometry)}
+         **({LIST_BIKE_NO.format(w): burn(ar.geometry[ar.bike_no.eq(w).values]) for w in sorted(ar.bike_no.dropna().unique())} if "bike_no" in ar else {}),
+         **{only_theirs(s): burn(us.geometry[us.source.eq(s).values]) for s in sorted(us.source.unique())}}
 CHECK = {k: v & bike for k, v in CHECK.items()}
 CHECK = {k: v for k, v in CHECK.items() if v.any()} or {"posted no bikes": np.zeros(shape, bool)}       # (a reason with no cell here costs no memory)
 print(f"{LABEL}: bikeable cells {int(bike.sum()):,} ({int(bike.sum() - (surf_factor < 0.6)[bike].sum()):,} on roads), "
@@ -568,7 +577,7 @@ def table(gdf, key, cells=None):
         fin = np.isfinite(mins)
         if cells is not None:
             cells.append(int(i) if fin else -1)
-        why = [lab for j, lab in enumerate(LABELS) if fin and dsum[j, d] >= (CHECK_MIN if lab in DOUBT else FORBID_MIN)]
+        why = [lab for j, lab in enumerate(LABELS) if fin and dsum[j, d] >= (CHECK_MIN if lab.endswith(DOUBT) else FORBID_MIN)]
         rows.append(dict({key: k}, approach_min=round(float(mins), 0) if fin else None,
                          bike_min=round(float(bsum[d]), 0) if fin else None,
                          # the bike leg can round a hair above the whole approach: never "hike -0 min" (153 lines)
@@ -627,11 +636,14 @@ th = gpd.GeoDataFrame(th, geometry=gpd.points_from_xy(th.x, th.y), crs=CRS)
 named = drivable[drivable.name.notna() & ~drivable.highway.isin(["motorway", "motorway_link"])]
 th["road"] = gpd.sjoin_nearest(th[["geometry"]], named[["name", "geometry"]], how="left",
                                max_distance=300).groupby(level=0).first().name
+# (09_drive.py names it after the road its drive ends on, where that is another; a start at a site keeps the site's name)
+th["site"] = False
 # a start at an official access site (02e_access.py) is named after it, with its type where the name doesn't say it
 if len(acc_pts):
     _a = acc_pts.assign(label=[n if re.search(r"(?i)ramp|launch|access|parking|pier|landing|marina", str(n)) else f"{n} ({t})"
                                for n, t in zip(acc_pts["name"].fillna(acc_pts.atype), acc_pts.atype)])
     _j = gpd.sjoin_nearest(th[["geometry"]], _a[["label", "geometry"]], how="left", max_distance=150).groupby(level=0).first()
+    th["site"] = _j.label.notna().to_numpy(bool)
     th["road"] = _j.label.where(_j.label.notna(), th["road"])
 ts = ts.merge(both[["th_x", "th_y", "th_id"]].drop_duplicates(["th_x", "th_y"]), on=["th_x", "th_y"])
 td = td.merge(both[["th_x", "th_y", "th_id"]].drop_duplicates(["th_x", "th_y"]), on=["th_x", "th_y"])
