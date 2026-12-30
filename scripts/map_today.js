@@ -464,15 +464,30 @@
   const listed = (M, i, h) => {
     if (!BG) { BG = new Map(); QT = new Map(); (window.TODAY_BIG || []).forEach(([m, s, q]) => { let v = 0; q.split(",").forEach(d => (s < 2 ? BG : QT).set(v += parseInt(d, 36), [m, s])); }); }
     const b = (M ? QT : BG).get(+i); return b && b[0] >> h & 1 ? 1 + b[1] : 0; };
-  const bigAt = (i, h) => listed(0, i, h), quietAt = (i, h) => Math.max(0, listed(1, i, h) - 1);
-  const bigWords = (k, more) => `Big water${more ? ", and more than usual" : ""}: often too deep or too fast to wade, even at its usual flow.${k < 2 ? " This flow is a rough estimate." : ""}`;
+  // a map without that list (no flow files yet): a rule that needs no calculation, on the safe side, and never a milder word. Big, over
+  // the second line by the reach's own gauge, at its usual flow or today; without a gauge from ROUGH[0] sq mi on; from ROUGH[1] on
+  // always. Of the half-months over the line at the natural gauges of Jackson, Central Vermont and Lexington 86 to 91 in 100 are on
+  // rivers of 100 sq mi and more, only 22 to 48 on those of 500 and more (2026-12-30)
+  const ROUGH = [100, 500];
+  function rough(i, p, R) {
+    if (window.TODAY_BIG || (X ? i >= X.D.n0 : /reservoir|lake/.test((p || {}).fl || ""))) return 0;
+    const sq = p && p.a != null ? p.a * 0.386102 : X ? 10 ** (X.la[i] * 0.08 - 2) * 0.386102 : 0;
+    if (sq >= ROUGH[1]) return 3;
+    if (X && X.own.has(i)) {
+      const line = X.P.wade[1] * sq ** X.P.wade[2], u = usualCfs(i, place(R ? R.day : day0())), m = R && R.mine ? R.mine.cfs : null;
+      if (u != null || m != null) return Math.max(u || 0, m || 0) >= line ? 3 : 0;
+    }
+    return sq >= ROUGH[0] ? 3 : 0;
+  }
+  const bigAt = (i, h, p, R) => listed(0, i, h) || rough(i, p, R), quietAt = (i, h) => Math.max(0, listed(1, i, h) - 1);
+  const bigWords = (k, more, p) => k > 2 ? `Big ${water(p)}${more ? ", and more than usual" : ""}: often too deep or too fast to wade.` : `Big water${more ? ", and more than usual" : ""}: often too deep or too fast to wade, even at its usual flow.${k < 2 ? " This flow is a rough estimate." : ""}`;
   const water = p => /\bRiver\b/.test((p || {}).n || "") ? "river" : "creek";
   const quietWords = (k, p, V) => { const w = water(p);
     return (V ? "Below a dam: the water can rise without warning." : k === 2 ? `We don't know how much water this ${w} carries: it runs below a dam, with no gauge.` : k === 3 ? "Below a dam: we don't know how much water comes down today." :
       k === 4 ? "A side arm: we don't know how much of the water runs here." : k === 5 ? `We don't know how much water this ${w} carries: some is taken out above, with no gauge.` :
       `This may be big water: by our rough estimate, its usual flow is almost too much to wade.`) + " Look before you wade."; };
   const quietBox = (i, p, h, V) => { const k = quietAt(i, h); return k ? `<div class="td-quiet">${quietWords(k, p, V)}</div>` : ""; };
-  const bigBox = (i, p) => { const h = halfOf(day0()), k = bigAt(i, h); return k ? `<div class="td-warn">${bigWords(k)}</div>` : quietBox(i, p, h); };
+  const bigBox = (i, p) => { const h = halfOf(day0()), k = bigAt(i, h, p); return k ? `<div class="td-warn">${bigWords(k, 0, p)}</div>` : quietBox(i, p, h); };
   const clock = t => new Date(t).toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"});
   const times = r => r >= 10 ? `${Math.round(r)}×` : `${r.toFixed(1)}×`;
   const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -524,11 +539,11 @@
   // the water's own warning, one line, the strongest that holds: [1 today's water, 0 big water at its usual flow, the words]; null: none.
   // glance: before today's numbers are on the card, so no line may point at them
   function waterWarn(R, p, glance) {
-    const big = bigAt(R.i, halfOf(R.day)), V = riverOf(R), vk = !V ? -1 : wade(V.R) ? big ? 2 : wadeRisk(V.R) : wadeMore(V.R) && !big ? 1 : -1;
+    const big = bigAt(R.i, halfOf(R.day), p, R), V = riverOf(R), vk = !V ? -1 : wade(V.R) ? big ? 2 : wadeRisk(V.R) : wadeMore(V.R) && !big ? 1 : -1;
     if (vk >= 0) return [1, `${!wade(V.R) ? "More water than usual" : V.R.hi < 0.6 ? "Very high water" : "High water"}${V.R.rise > 0.08 ? ", and rising," : ""} at the gauge on this ${water(p)}, ${away(V.mi)}: ${["look before you wade", "wade only with care, and keep children out", "wading is dangerous"][vk]}.`];
     if (!V && wade(R)) { const k = big ? 2 : wadeRisk(R), up = R.rise > 0.08;
       return [1, `${R.hi < 0.6 ? "Very high" : "High"} water${glance ? " today" : ""}${k ? up ? " and rising" : "" : ` for this creek${up ? ", and rising" : ""}`}${["", ": wade only with care, and keep children out", ": wading is dangerous"][k]}.`]; }
-    if (big) { const more = R.src !== "usual" && R.ratio >= 1.1 && rank(R) > 60; return [more ? 1 : 0, bigWords(big, more)]; }
+    if (big) { const more = R.src !== "usual" && R.ratio >= 1.1 && rank(R) > 60; return [more ? 1 : 0, bigWords(big, more, p)]; }
     if (mayBeHigh(R)) return [1, `The water may be ${glance ? "high today" : "much higher than this"}: that springs feed this creek rests on ${X.rs[R.i][0] > 1 ? "two stations that disagree" : "one station"}. Look before you wade.`];
     const m = wadeMore(R);
     return !m ? null : [1, m < 2 ? "More water than usual: wade only with care, and keep children out."

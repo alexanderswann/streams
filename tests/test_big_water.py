@@ -68,6 +68,21 @@ assert "window.TODAY_BIG" in pages and "window.TODAY_BIG" in js, "the list is in
 # (at the card's head, which is only empty while the box of today's numbers is open)
 assert "return [bigBox(id, p) || careLine(id), 0];" in js and 'const head = full ? ["", red] : headBox(o.id, o.p);' in js
 assert 'full = !!box.querySelector(".td-h")' in js and "couldn't be worked out here. Look before you wade." in js
+# a map without the list (Jackson before its flow files): by size and by the reach's own gauge, never a milder word on a big river
+import shutil, subprocess
+if shutil.which("osascript"):
+    part = js[js.index("  const ROUGH = [100, 500];"):js.index(", quietAt = (i, h)")] + ";\n" + js[js.index("  const bigWords = "):js.index("  const quietWords = ")]
+    code = """const window = {}, halfOf = () => 23, place = () => 23, day0 = () => "2026-12-30"; let list = 0, usual = null; const listed = () => list, usualCfs = () => usual; let X = null;
+""" + part + """
+    const at = (sq, o) => { o = o || {}; usual = o.u == null ? null : o.u; list = o.list || 0; if (o.map) window.TODAY_BIG = []; else delete window.TODAY_BIG;
+      X = o.x === 0 ? null : {D: {n0: 10}, own: new Map(o.u == null ? [] : [[o.i || 1, "01"]]), P: {wade: [10.5, 30, 0.37]}, la: [0, 50]};
+      return bigAt(o.i || 1, 23, {a: sq / 0.386102, n: o.n, fl: o.fl}, o.m == null ? null : {day: "2026-12-30", mine: {cfs: o.m}}); };
+    JSON.stringify([[at(5084, {u: 1070, m: 912}), at(600, {u: 20, m: 15}), at(150), at(99), at(150, {u: 60, m: 60}), at(150, {u: 60, m: 400}), at(60, {u: 200, m: 90}), at(150, {x: 0}), at(150, {x: 0, fl: "summer: reservoir"}),
+      at(5084, {i: 12}), at(5084, {map: 1}), at(5, {list: 2, map: 1})], bigWords(3, 0, {n: "Snake River"}), bigWords(3, 1, {n: "Flat Creek"}), bigWords(2, 0, {})])"""
+    got = json.loads(subprocess.run(["osascript", "-l", "JavaScript", "-e", code], capture_output=True, text=True, timeout=60, check=True).stdout)
+    assert got[0] == [3, 3, 3, 0, 0, 3, 3, 3, 0, 0, 0, 2], got[0]
+    assert got[1:] == ["Big river: often too deep or too fast to wade.", "Big creek, and more than usual: often too deep or too fast to wade.",
+                       "Big water: often too deep or too fast to wade, even at its usual flow."], got[1:]
 # below a dam, the gauge on the same river: the warning, the flow's row and the sum; not where the river's gauges read apart
 with tempfile.TemporaryDirectory() as d:
     f = pathlib.Path(d) / "x_flow.csv.gz.b64"
