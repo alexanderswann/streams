@@ -183,7 +183,7 @@ window.StreamsTiles = (function () {
         F[i] = {properties: p, mi: C.mi[i]};
       }
       return F;
-    }));
+    }).catch(e => { idx = null; throw e; }));             // (asked for again by the next one)
   }
   // ---- a view saved for offline use (offline.js "This view": its tiles cache and its region records) ----
   // Each tile is kept under its address, <file>/<z>/<x>/<y> beside the page (no such file on the site: only this page
