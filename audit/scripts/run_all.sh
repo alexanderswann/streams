@@ -56,6 +56,11 @@ grep "  DUE " $AUDIT_TABLES/falls_rules.log
 echo "== access_says $(date +%H:%M:%S)"
 $PY audit/scripts/access_says.py ${=AUDIT_AREAS} > $AUDIT_TABLES/access_says.log 2>&1 || { echo "FAILED access_says (see $AUDIT_TABLES/access_says.log)"; failed+=access_says; }
 grep "  DUE " $AUDIT_TABLES/access_says.log
+# roads_say.py: no drive and no start on a road our own layer has as closed to cars, no road kept for high-clearance vehicles that reads "car OK", no raw
+# season (2026-12-30; a map whose road layer is older is told, not judged)
+echo "== roads_say $(date +%H:%M:%S)"
+$PY audit/scripts/roads_say.py ${=AUDIT_AREAS} > $AUDIT_TABLES/roads_say.log 2>&1 || { echo "FAILED roads_say (see $AUDIT_TABLES/roads_say.log)"; failed+=roads_say; }
+grep "NOT JUDGED" $AUDIT_TABLES/roads_say.log
 echo "== native_trout $(date +%H:%M:%S)"
 $PY audit/scripts/native_trout.py > $AUDIT_TABLES/native_trout.log 2>&1 || { echo "FAILED native_trout (see $AUDIT_TABLES/native_trout.log)"; failed+=native_trout; }
 # the status the publish gate reads: which maps were measured (their sha1) and what failed
