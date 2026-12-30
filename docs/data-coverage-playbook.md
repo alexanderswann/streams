@@ -395,6 +395,22 @@ A map that says where the state's limestone is (classes, or units with a rock na
 Water that comes in from outside a map brings the rock of the watershed units above it (WBDHU12 in the NHD files), and a
 share is written only where the rock of 80 % of the watershed is known: an empty share means unknown, never "no limestone".
 
+## Waterfalls and swimming holes with a rule (2026-12-29)
+
+A place that is private, closed or no place to swim says so first on its card (`scripts/placerules.py`, read by
+`06_map.py`). For a new state or map:
+
+- a guide or agency with a field for the owner, for closing or for swimming is read by that field, not only for its
+  points; what it says goes into `data/falls_rules.csv` (or a file of its own, `data/falls_rules_<source>.csv`), a row a
+  place, with its page and the day it was read. A city or park that bans swimming in all its water is one outline in
+  `data/falls_rules_areas.geojson`.
+- a place closed for a time gets `since` and a short `ask_days`; only the managing agency's own page or data puts it in.
+  `audit/scripts/falls_rules.py` (part of `run_all.sh`) lists what is due; `--ask` asks the Forest Service's list.
+- the words of the notes are read by `from_note()`. Every word it learns gets a line in `tests/test_place_rules.py`, with
+  the sentence that must not set it off.
+- check a new source's "private" against PAD-US's public land before it goes in: that found a neighbour's note on four
+  Georgia falls and a 2006 survey's "possibly private" on National Park Service land.
+
 ## Sources only a person can open (the user, 2026-12-10)
 
 A source behind a CAPTCHA, a sign-up, a request form, an emailed data request, a key or a paid
