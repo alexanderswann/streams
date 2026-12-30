@@ -320,7 +320,17 @@ FLY_GROUPS = [
 # them (a half-month either side, at the reach's own timing) has it on, whatever the records or the water say: the
 # samples are mostly summer's (agencies sample in their summer index periods), so their pupae add half-months and
 # never take any away.
-FLY_SAMPLE = dict(km=20.0, dex=1.0, absent=3, pupae=6)
+# A group found in a sample on the creek itself lives there, whatever its hab says (hab is a rule of thumb from the
+# hatch guides: slow limestone water with a gradient under its floor holds sulphurs and Cahills all the same): a site on a
+# reach of the creek's name (benthic.py leaves out a name two creeks near each other have), or within near[0] km on water of
+# the same drainage (within near[1] decades). Each hatch the card names says in how many of the samples that could tell
+# its insect was found and how far the nearest of those is (until 2026-12-29 one line counted all samples, whichever
+# insect they held).
+FLY_SAMPLE = dict(km=20.0, dex=1.0, absent=3, pupae=6, near=[2.0, 0.1])
+# The hatches a half-month's card names, at most; the midges, which hatch all year, only while fewer than FLY_SHOW - 1 others are
+# on (an outside check, 2026-12-29: 19 of 138 of the rivers' own main hatches were on in the right month but fourth or
+# later of three, often behind the midges).
+FLY_SHOW = 4
 FLY_TERR = {"ants": "#16 black ant", "beetles": "#14 foam beetle", "hoppers": "#10 foam hopper"}
 FLY_MORE = dict(streamer=["#10 olive Woolly Bugger", "#6 sculpin streamer"], worm="#12 San Juan worm", egg="#14 egg",
                 scud="#16 scud", attractor=["#14 Parachute Adams", "#12 Stimulator", "#14 Royal Wulff"],
@@ -728,11 +738,14 @@ def fly_table(fly):
         return None
     smp = fly.get("samples")
     if smp:
-        fly = dict(fly, samples=None, smp=dict(FLY_SAMPLE, sites=smp["sites"], pu=smp["pupae"]))
+        fly = dict(fly, samples=None, smp=dict(FLY_SAMPLE, sites=smp["sites"], names=smp.get("names", []), pu=smp["pupae"]))
+    # s: the samples were read for this group (a summary saved before a group was added says nothing of it: FLY_GROUPS grows
+    # at its end only, as the samples' bits are its places)
+    looked = smp.get("groups", 22) if smp else 0
     return dict({k: v for k, v in fly.items() if k != "samples"},
-                groups=[dict({k: g[k] for k in ("k", "w", "wc", "t", "hab", "v") if k in g}, s=int(bool(g["sx"])))
-                        for g in FLY_GROUPS],
-                pres=FLY_PRESENT, timed=FLY_TIMED, peak=FLY_PEAK, slack=FLY_SLACK, top=FLY_TOP, terr=FLY_TERR,
+                groups=[dict({k: g[k] for k in ("k", "w", "wc", "t", "hab", "v") if k in g}, s=int(bool(g["sx"]) and i < looked))
+                        for i, g in enumerate(FLY_GROUPS)],
+                pres=FLY_PRESENT, timed=FLY_TIMED, peak=FLY_PEAK, slack=FLY_SLACK, top=FLY_TOP, show=FLY_SHOW, terr=FLY_TERR,
                 more=FLY_MORE, spin=FLY_SPIN, c=FLY_C)
 
 
