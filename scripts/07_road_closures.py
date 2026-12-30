@@ -121,6 +121,7 @@ LANE_MAX = 2
 SIDE = re.compile(r"ramp|connector|rest area|vista|weigh|inspection|park\s*(?:and|&)\s*ride", re.I)
 
 area = gpd.GeoSeries([box(*v["bbox"]).buffer(2000) for v in REGIONS.values()], crs=CRS).union_all()
+W_, S_, E_, N_ = gpd.GeoSeries([area], crs=CRS).to_crs(4326).total_bounds
 
 READ, MISSED, UNPLACED = set(), set(), []      # the lists read here (or their kept copy), those not, and closures that no line could be found for
 
@@ -492,7 +493,6 @@ def ventura():
 print("Ventura County", ventura())
 
 # ---- outside California ----
-W_, S_, E_, N_ = gpd.GeoSeries([area], crs=CRS).to_crs(4326).total_bounds
 def arc(url, where="1=1", fields="*", what=None):
     """Features of an ArcGIS layer in the area, as (properties, geometry in the area's CRS)."""
     js = get_json(f"{url}/query", dict(where=where, geometry=f"{W_},{S_},{E_},{N_}", geometryType="esriGeometryEnvelope",
