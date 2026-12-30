@@ -135,7 +135,8 @@ ACCESS = {"OA": "Open to the public", "XA": "Closed to the public", "UK": "Publi
 
 
 def land_words(L, p):
-    """What the card of a piece of land says, in short: its title, its flags, its access, its rules, its name and owner."""
+    """What the card of a piece of land says, in short: its title, its flags, its access, its rules; the name and owner of public
+    and tribal land only, for a land trust's or a private holding may be called by a person's name."""
     S = lambda i: L["s"][i] if isinstance(i, int) and 0 <= i < len(L["s"]) else ""
     flags = [L["g"][i][0] for i in p.get("g") or []]
     if p.get("x"):
@@ -149,7 +150,7 @@ def land_words(L, p):
     else:
         acc = ACCESS.get(p.get("a"), "Private: ask the owner")
     rules = [L["ru"][i][0] for i in p.get("ru") or [] if i < len(L.get("ru") or [])]
-    return ". ".join(x for x in ("Military land" if p.get("x") else CLASSES[p["c"]], *flags, acc, *rules, S(p.get("n")), S(p.get("o"))) if x)
+    return ". ".join(x for x in ("Military land" if p.get("x") else CLASSES[p["c"]], *flags, acc, *rules, *(() if p["c"] in (1, 3) and not p.get("x") else (S(p.get("n")), S(p.get("o"))))) if x)
 
 
 def line(text):
