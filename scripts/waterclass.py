@@ -15,6 +15,8 @@ SAY = [(re.compile(a), b) for a, b in (
     (r"Stockable trout water, class V\b", "Suited to stocked trout, class V"),
     (r"Trout put-grow-take water \(SC water class\)", "Stocked trout can live and grow here (SC water class)"),
     (r"Special fishing rules: CCR title 14, (\S+) \(CDFW\)", r"Special fishing rules apply: California's code, title 14, \1 (CDFW)"),
+    (r"\b([A-Z][a-z]+ cutthroat|[A-Z][a-z]+) trout may spawn here from about (\w+ \d+), last fry out of the gravel by about (\w+ \d+)",
+     r"\1 trout may spawn here from about \2; the fry leave the gravel by about \3"),
     (r", fishery an outstanding value", ", valued for its fish"),
     (r"\bclass Class (\w+) Natural River Area", r"class \1, natural river area"))]
 NONE = re.compile(r"No trout present \(WGFD stream class\)")

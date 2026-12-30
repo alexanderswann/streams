@@ -56,6 +56,8 @@ for x in SEEN:
     assert y and len(y) < 100 and not re.search(r"\b(?:COLD|SPWN|CWF|TSF|HQ|CCR)\b|Designated use|class Class", y), (x, y)
 assert W(SEEN[4]) == "Protected for cold-water fish (PA DEP)" and W("Designated use CWF: cold water fishes (PA DEP Chapter 93; section 4)") == "Protected for cold-water fish (PA DEP; section 4)"
 assert W("A class nobody listed (X)") == "A class nobody listed (X)" and W(None) is None and W(np.nan) is None and W("") is None
+assert W("Yellowstone cutthroat trout may spawn here from about May 1, last fry out of the gravel by about Oct 31 (Idaho DEQ, 2014)") == \
+    "Yellowstone cutthroat trout may spawn here from about May 1; the fry leave the gravel by about Oct 31 (Idaho DEQ, 2014)"
 # "no trout present" and a find or a trout water never stand on one card; what else the line says stays
 assert W(SEEN[14], True) is None and W(SEEN[14] + "; Yellowstone cutthroat trout may spawn here (Idaho DEQ, 2014)", True) == "Yellowstone cutthroat trout may spawn here (Idaho DEQ, 2014)"
 print("test_card_lines: ok")
