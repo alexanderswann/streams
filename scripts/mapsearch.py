@@ -156,6 +156,9 @@ def lakes(D):
             acres = float(m.group(1).replace(",", "")) if m else 0.0
         out.append([name, " · ".join(["Lake"] + [x for x in parts[1:3] if x]), r5(pt.x), r5(pt.y),
                     bbox(g.bounds), j, LAKE_Z, acres])
+        aka = f["properties"].get("aka")          # the name its agency has for it (lakeaccess.other_names: Hall Pond is Rose Valley Lake)
+        if aka and aka.lower() != name.lower():
+            out.append([aka, " · ".join(["Lake", f"{name} on this map", *(x for x in parts[1:2] if x)]), *out[-1][2:]])
     return out
 
 
@@ -187,12 +190,13 @@ def access(D):
         if p.get("k") not in ("access", "trailhead") or not name or not f.get("geometry"):
             continue
         x, y = f["geometry"]["coordinates"][:2]
+        shut = "closed" if "closed" in str(p.get("st") or "") else None
         if p["k"] == "access":
-            det = " · ".join(str(v) for v in ((p.get("t") or "fishing access").capitalize(), p.get("w"), p.get("src"))
+            det = " · ".join(str(v) for v in ((p.get("t") or "fishing access").capitalize(), shut, p.get("w"), p.get("src"))
                              if v)
             out.append(["a", name, det, r5(x), r5(y), 14, j, 0])
         else:
-            out.append(["h", name, "Trailhead" + (f" · {p['src']}" if p.get("src") else ""), r5(x), r5(y), 14, j, 0])
+            out.append(["h", name, "Trailhead" + (" · closed" if shut else "") + (f" · {p['src']}" if p.get("src") else ""), r5(x), r5(y), 14, j, 0])
     return out
 
 

@@ -169,7 +169,7 @@ if shutil.which("osascript"):       # (a Mac's; the Linux builder has none)
     const $ = (q, r) => q === ".maplibregl-popup-content" ? box : q === ".sh-a-share" ? node : null, document = {createElement: () => ({querySelectorAll: () => []})};
     const D = {lbl: {fall_rules: [{t: "Private land, no trespassing.", s: "ncwaterfalls.com", u: "https://nc", d: "Dec 29, 2026", k: "in"}, {t: "People have drowned here: take care.", s: "A guide", u: null, d: "2020", k: "care"}]}};
     const esc = s => String(s ?? ""), ic = () => "", mins = m => m + " min", dirUrl = () => "https://maps", O = {}, share = () => {};
-    """ + cut(h, "  const SHUT = p =>", "  // A waterfall's or unmapped find's way") + cut(sh, "  const FT = 3.28084", "  // A drop found in the terrain") + """
+    """ + cut(h, "  const SHUT = p =>", "  // A waterfall's or unmapped find's way") + cut(sh, "  function goHtml(", "  // an access site, a trailhead") + cut(sh, "  const FT = 3.28084", "  // A drop found in the terrain") + """
     const one = (p, id) => { fallCard(el, p, {id: id || "falls"}); return out; };
     const q = {name: "Drift Falls", kind: "waterfall", hm: 12, hs: "l", akm: 40, cr: "Horsepasture River", wc: "year-round flow", src: "OpenStreetMap"};
     return JSON.stringify([one({...q, ic: "fall", ru: 0, note: "Private land, no trespassing. A slide. Also called Bust Yer Butt Falls."}), one({...q, ic: "likely", th: [1, 2], ap: 5, dr: 9}), one({...q, ic: "swim", ru: 1, th: [1, 2], nb: "Approximate place: roughly."}),

@@ -10,6 +10,7 @@ Mormon Row (2026-11-22).
 A spot closure (07 draws a point closure as a ring SPOT_R m round it) closes every road through the ring, as before:
 which road at the point is closed isn't known.
 """
+import re
 import numpy as np, shapely
 
 BUF_M, ALONG_M, MOST = 25.0, 100.0, 0.8
@@ -79,3 +80,35 @@ def closed_parts(lines, closures, pad=5.0):
             rows.append(i)
             geoms.append(lines[i].intersection(shapely.union_all([bufs[j].buffer(pad) for j in js])))
     return np.array(rows, dtype=int), geoms
+
+
+# ---- what a closure's words say of its road (06_map.py; 07_road_closures.py asks named_in) ----
+_CLOSED = re.compile(r"\b[A-Z][\w'.]+ (?:Road|Rd|Drive|Dr|Trail|Highway|Hwy|Parkway|Pkwy|Lane|Loop) (?:is|are|remains?) (?:\w+ )?closed\b")
+_KIND = re.compile(r"(?i)\b(?:road|rd|drive|dr|motor nature trail|trail|highway|hwy|parkway|pkwy|lane|loop)\b\.?")
+
+
+def _name(road):
+    return " ".join(_KIND.sub(" ", str(road or "")).lower().split())
+
+
+def tell(cl):
+    """The closures (07's rows) without what isn't theirs: of one notice for several roads, a road's reason leaves out the sentence that says
+    others are closed and not it ("Little Greenbrier Road: Heintooga Ridge Road, Parson Branch Road and Rich Mountain Road are closed"); and a
+    road whose name is only the end of another's on the same notice (Greenbrier Road, of Little Greenbrier Road) and that no sentence names
+    isn't on it."""
+    if cl is None or not len(cl):
+        return cl
+    cl = cl.copy()
+    names, gone = [_name(r) for r in cl.road], []
+    same = [tuple(str(v) for v in x) for x in cl[["source", "reason", "start", "end"]].itertuples(index=False)]
+    for i, (n, why) in enumerate(zip(names, cl.reason)):
+        if not n or not isinstance(why, str):
+            continue
+        parts = why.split(" \u00b7 ")
+        keep = [p for p in parts if not _CLOSED.search(p) or n in p.lower()]
+        if len(keep) == len(parts):
+            continue
+        if any(j != i and same[j] == same[i] and names[j].endswith(" " + n) for j in range(len(names))):
+            gone.append(i)
+        cl.iloc[i, cl.columns.get_loc("reason")] = " \u00b7 ".join(keep)
+    return cl.drop(cl.index[gone]).reset_index(drop=True) if gone else cl
