@@ -230,9 +230,12 @@ def code_of(ids):
 
 
 def _others(a, b):
-    """Do two stations at one spot name different creeks? a, b: (the code's creek, its own words)."""
+    """Do two stations at one spot name different creeks? a, b: (the code's creek, its own words, the words of the river its creek
+    runs into, for a tributary)."""
     if a[0] and b[0]:
         return a[0] != b[0]
+    if bool(a[2]) != bool(b[2]):           # ("Alder Brook trib at mouth" beside "Alder Brook above VT 289")
+        return bool(a[1] or b[1])
     if not a[1] or not b[1]:
         return False
     x, y = ("".join(_core(w)) for w in (a[1], b[1]))
@@ -249,7 +252,7 @@ def split(key, ids, names):
     d = t.drop_duplicates(["k", "i"])
     new = {}
     for k, q in d[d.groupby("k").i.transform("size") > 1].sort_values(["k", "i"]).groupby("k"):
-        said = [(code_of([i]), says(n)[3]) for i, n in zip(q.i, q.n)]
+        said = [(code_of([i]), says(n)[3], says(n)[2]) for i, n in zip(q.i, q.n)]
         creeks = []
         for i, a in zip(q.i, said):
             at = next((j for j, c in enumerate(creeks) if not any(_others(a, b) for b in c)), None)
@@ -292,6 +295,8 @@ def copies(st):
 
 BESIDE_M = 1000.0        # a named water this near the unnamed reach a station of that name was put on ...
 BESIDE_TIMES = 10.0      # ... that drains this many times as much is the one it names, not the rill beside it
+SIDE_M, RIVER_KM2 = 300.0, 259.0      # a river (100 sq mi or more) this near the side channel of its name that a station was put on ...
+SIDE_TIMES = 100.0       # ... that drains a hundredth of the river's or less (more is a creek of its own: Temescal Wash above its river's lake)
 _LAKE = re.compile(r"^\s*(?:lake\s+\w+|[\w.' ]*?\w\s+(?:lake|pond|reservoir)\b)", re.I)
 _FLOWS = re.compile(r"\b(?:creek|crk?|ck|river|riv|r|brook|bk|run|branch|br|fork|stream|outlet|inlet|below|bel|blw|downstream|ds|dws|near|nr|above|abv|at|"
                     r"trib\w*|unt|dam|spillway|tailrace)\b", re.I)
@@ -352,6 +357,19 @@ def place(sites, reaches, v2):
                     break
             if not out.ok.iloc[k]:
                 break
+    # ... and one put on the side channel that bears its river's name (the West Branch Susquehanna at Jersey Shore on 2.6 sq mi)
+    for k, p in enumerate(pts):
+        w = out.water.iloc[k]
+        if not out.ok.iloc[k] or not isinstance(w, str) or np.isfinite(stated[k]) and not snapped[k]:
+            continue
+        best = None
+        for n, (g, _, tree) in enumerate(lay):
+            for x in tree.query(p, predicate="dwithin", distance=SIDE_M) if tree is not None else []:
+                if g.name_.iloc[x] == w and g.area_.iloc[x] >= max(SIDE_TIMES * out.area.iloc[k], RIVER_KM2):
+                    best = min(best or (9, 0, 0), (n, shapely.distance(g.geometry.values[x], p), x))
+        if best:
+            g = lay[best[0]][0]
+            out.iloc[k] = [g.area_.iloc[best[2]], g.comid.iloc[best[2]], w, "its river's main line", True, best[0] == 0]
     code = [code_of(i) for i in sites["ids"]]
     right = codes(code, out.water)
     for k, c in enumerate(code):

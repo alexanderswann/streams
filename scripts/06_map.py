@@ -1199,8 +1199,23 @@ if watertemp.ON and _wt.get("ok"):
               + f"; {'a rough figure on this map, ' if _ws['hidden_f'][0] > 3 else ''}off by {degf_diff(_ws['hidden_f'][0] / 1.8, 1)} on average "
               + "where no thermometer stands")
 
+WT_ALL = None
+if watertemp.regional_share():
+    import regionaltemp
+    WT_ALL = regionaltemp.model()["record"]
 
-CARB_C = watertemp.carb_credit()      # the limestone credit (C at a whole limestone watershed), 0 where the map has none
+
+def wt_guess(r):
+    """How the estimate is made (r: a reach's row): by this map's own fit, or by the model of all maps (regionaltemp.py), with the
+    range that holds the water of 8 of 10 stretches like it."""
+    if not WT_ALL or pd.isna(getattr(r, "water_width", None)):
+        return WT_HOW
+    return (f"estimated for {WT_FOR} from the thermometers of all {len(WT_ALL['share'])} maps and this stretch's own air and shade and ground water; "
+            f"the water of 8 in 10 stretches like it is within {degf_diff(r.water_width)} of this")
+
+
+# the limestone credit (C at a whole limestone watershed), 0 where the map has none (the model of all maps gives none of its own)
+CARB_C = watertemp.carb_credit() * (1 - watertemp.regional_share())
 # the hottest creek with a trout record (11_context.py), for the heat gate's popup line
 tev = ctx("trout_evidence")
 HOT = (tev[tev.trout.astype(bool) & ~tev.lake.astype(bool)].air_aug.max()
@@ -1713,7 +1728,7 @@ print(f"stream popups' profile links: {int(_nm.sum()) - no_prof.notna().sum():,}
 un_prof = pd.Series(_pu, index=s_show.index, dtype=object)
 print(f"unnamed creeks' profiles: {len(PROFILES.unnamed):,}; reaches no source names linking one: {un_prof.notna().sum():,} "
       f"of {int((~_nm).sum()):,}")
-wt_how_all = [measuredwords.temperature_words(r, WT_HOW, degf, mi, WT_FOR) for r in s_show.itertuples()]
+wt_how_all = [measuredwords.temperature_words(r, wt_guess(r), degf, mi, WT_FOR) for r in s_show.itertuples()]
 props = pd.DataFrame({
     "n": [f"{n_} (side channel)" if (sd_ or lk_) and isinstance(n_, str) else n_ if isinstance(n_, str) else None
           for n_, sd_, lk_ in zip(s_show["name"].values, _side, _lk)],
