@@ -1756,15 +1756,15 @@ _glive = set() if ctx("gauges") is None else {str(s_) for s_ in ctx("gauges").si
 # (CDEC answers no other web site: its stations keep the build's reading; USGS, USACE CWMS and NWS gauges are read live)
 props["g"] = [g_ if isinstance(g_, str) and g_ in _glive else None for g_ in map(_gsite.get, s_show.sid.values)]
 print(f"reaches with a live gauge on their creek: {props.g.notna().sum():,} ({len({g_ for g_ in props.g if g_}):,} gauges)")
-# the popup's "Fish barrier downstream" line (11g_barriers.py: the nearest complete or partial barrier below the reach in
-# the agencies' inventories, how far down), where there is one; no line where the step has not run
+# the popup's "Fish barrier downstream" line (11g_barriers.py: the first barrier or dam below the reach in the agencies' and the
+# states' inventories, how far down; none, where our creeks end before one); no line where the step has not run
 _bd = {}
 for d_ in dirs:
     if os.path.exists(f"{d_}/barriers_streams.csv"):
         _t = pd.read_csv(f"{d_}/barriers_streams.csv", usecols=["sid", "bd"])
         _bd.update((k_, v_) for k_, v_ in zip(_t.sid, _t.bd) if isinstance(v_, str) and v_)
 props["bd"] = [_bd.get(k_) for k_ in s_show.sid.values]
-print(f"reaches with a fish barrier downstream: {props.bd.notna().sum():,}")
+print(f"reaches with a fish barrier downstream: {(props.bd.notna() & ~props.bd.astype(str).str.startswith('none')).sum():,}")
 # The trout calendar (troutcal.py; 11b_calendar.py makes its files): each reach's horizon and, where it isn't the map's,
 # its time zone (cz), and the area's tables in LBL["cal"]; map_calendar.js works it out in the popups
 import troutcal
