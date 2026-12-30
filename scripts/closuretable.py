@@ -256,7 +256,6 @@ def take(specs, states):
 # and district, roads by Forest Service road number), matched to the Forest Service's road lines (EDW RoadBasic) by
 # number, inside the NC forests (admin unit 0811) and with the page's name in the road's name, or an unnamed one.
 # A closure whose window takes in mid-July (the maps' approach times) counts as closed; the others are shown only.
-NFSNC_URL = "https://www.fs.usda.gov/r08/northcarolina/about-area/faqs/seasonal-closures"
 EDW_ROADS = "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/0"
 _MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
            "november", "december"]
@@ -284,35 +283,13 @@ def _covers_july(w):
 
 
 def nfsnc_rows(bounds_ll):
-    """[(road, reason, gate, geometry EPSG:4326)] for the seasonal road closures in the box ([] when the page or the
-    road lines can't be read; a note says so)."""
-    import html as _h, netfetch
+    """[(road, reason, gate, geometry EPSG:4326)] for the seasonal road closures in the box, by the forests' page as last read (fspages.py: the site
+    refuses readers; its day goes with the source); [] when nothing of it is held or the road lines can't be read (a note says so)."""
+    import fspages, netfetch
     from accesspoints import _g
-
-    def get():
-        t = netfetch.fetch("GET", NFSNC_URL, headers={"User-Agent": "stream-analysis/0.1 (personal GIS project)"}).text
-        i, j = t.find("Trail and Road Seasonal Closures"), t.find("Peregrine Falcon Rock Cliff")
-        if i < 0 or j < i:
-            raise ValueError("the road closures section not found")
-        s = re.sub(r"(?is)<button.*?</button>", lambda m: "\n" + re.sub(r"<[^>]+>|\s+", " ", m.group(0)).strip() + "\n", t[i:j])
-        lines = [re.sub(r"<[^>]+>", "", l).strip() for l in _h.unescape(re.sub(r"(?i)<(br|/p|/li|/h\d)[^>]*>", "\n", s)).split("\n")]
-        out, win, wtext = [], None, None
-        for l in (l for l in lines if l):
-            w = _window(l) if re.search(r"(?i)\b(" + "|".join(_MONTHS) + r")\b", l) and "(" not in l else None
-            if w:
-                win, wtext = w, l
-                continue
-            m = re.match(r"^(.*?)\s*\((?:FS|FR)\s*([0-9]+[A-Z]?(?:[-. ][0-9A-Z]+)?)\b[^)]*\)\s*:?\s*(.*)$", l)
-            if m and win:
-                out.append(dict(name=m.group(1), id=re.sub(r"\s+", "", m.group(2)).upper(), extra=m.group(3),
-                                window=wtext, july=_covers_july(win)))
-        if not out:
-            raise ValueError("no roads read")
-        return out
-    try:
-        roads = netfetch.last_good("nfsnc_seasonal_roads", get, "National Forests in NC seasonal closures")
-    except Exception as e:              # noqa: BLE001
-        netfetch.note(f"National Forests in NC seasonal closures not read ({str(e)[:80]}): left out")
+    roads, _ = fspages.kept("nc_seasonal")
+    if not roads:
+        netfetch.note("National Forests in NC seasonal closures: no copy held (data/fs_pages.json): left out")
         return []
     ids = sorted({r["id"] for r in roads} | {r["id"].replace("-", ".") for r in roads})
     g = _g(EDW_ROADS, bounds_ll, "id,name,admin_org",
@@ -327,7 +304,6 @@ def nfsnc_rows(bounds_ll):
         ok_ = [(not isinstance(n, str)) or not n.strip() or k in key(n) or key(n)[:6] in key(r["name"]) for n in hit["name"]]
         for geom in hit.geometry[ok_]:
             out.append((f"{r['name']} (FS {r['id']})",
-                        f"Seasonal closure {r['window']}" + (f": {r['extra']}" if r["extra"] else "") +
-                        netfetch.asof("National Forests in NC seasonal closures"),
+                        f"Seasonal closure {r['window']}" + (f": {r['extra']}" if r["extra"] else ""),
                         "closed" if r["july"] else "season", geom))
     return out

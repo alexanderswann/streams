@@ -101,13 +101,18 @@ def spot(g):
     return shapely.centroid(g) if roadclosures.is_spot(g) else None
 
 
+def _by(src):
+    """A source inside brackets: "Cherokee NF (USFS) (as of Dec 17)" -> "Cherokee NF, as of Dec 17"."""
+    return re.sub(r"\s*\((as of [^)]*)\)$", r", \1", re.sub(r"\s*\((?!as of)[^)]*\)", "", src))
+
+
 def gates(closures, crs):
     """The points on roads that are kept shut, an agency's gate (closuretable.GATES) or a closed bridge: (points, their words)."""
     if closures is None or not len(closures):
         return np.array([], dtype=object), []
     pts, say = [], []
     for r, g in zip(closures.itertuples(), closures.to_crs(crs).geometry):
-        p, src = spot(g), roadclosures.source(r.source)
+        p, src = spot(g), re.sub(r", 20\d\d\)$", ")", str(r.source))          # (with the day of a copy: "(as of Dec 17)")
         if p is None or r.severity != "full closure" or not r.in_season:
             continue
         said = str(r.reason or "")
@@ -115,9 +120,9 @@ def gates(closures, crs):
         over = re.search(r"(?i)\bover (?:over )?(.+) \([^()]*\bbridge (?:list|inventory)\b", said)
         by = re.search(r"(?i)\(([^(),;]*\bbridge (?:list|inventory)\b[^(),;]*)", said)
         pts.append(p)
-        say.append(f"Gate{{}}: {r.road} ({src})" if getattr(r, "gate", "") == "closed" else
-                   f"Closed bridge{{}}: {_short(r.road) or 'a road'}" + (f" over {over[1]}" if over else "") + f" ({by[1] if by else src})" if bridge else
-                   f"Closed{{}}: {_short(r.road)} ({src})")
+        say.append(f"Gate{{}}: {r.road} ({_by(src)})" if getattr(r, "gate", "") == "closed" else
+                   f"Closed bridge{{}}: {_short(r.road) or 'a road'}" + (f" over {over[1]}" if over else "") + f" ({by[1] if by else _by(src)})" if bridge else
+                   f"Closed{{}}: {_short(r.road)} ({_by(src)})")
     return np.array(pts, dtype=object), say
 
 

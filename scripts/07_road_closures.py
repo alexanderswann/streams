@@ -71,7 +71,7 @@ UA = {"User-Agent": "la-stream-analysis/0.1 (personal GIS project)"}
 # Every time here is on the area's own clock, whichever machine builds the map: a feed's moment (epoch or ISO), "now" and
 # the fetch stamp all go through the process's time zone. Until 2026-12-24 that was the build machine's, so North
 # Carolina's and Virginia's road work, built on Pacific clocks, read 5:00 to 14:00 for 8:00 to 17:00.
-import accesspoints, troutcal, closuretable, caltransheld, roadclosures, caltransroads, closedbridges, closuresources
+import accesspoints, troutcal, closuretable, caltransheld, roadclosures, caltransroads, closedbridges, closuresources, fspages
 from closuretable import iso
 _w, _s, _e, _n = accesspoints.area_bounds()
 os.environ["TZ"] = troutcal.zone_of(accesspoints.area_states(), (_w + _e) / 2, (_s + _n) / 2)
@@ -883,33 +883,26 @@ if has("cherokee_nf"):    # Cherokee NF (Tennessee): its road construction table
             d0 = dt.datetime(y, mo, int(day.group(1)))
             return d0.replace(hour=23, minute=59) if last else d0
         return (dt.datetime(y + (b == 12), b % 12 + 1, 1) - dt.timedelta(minutes=1)) if last else dt.datetime(y, a, 1)
-    try:
-        html = get_text("https://www.fs.usda.gov/r08/cherokee/conditions/road-construction", "Cherokee NF (USFS)")
-        cell = lambda t: " ".join(re.sub(r"<[^>]+>", " ", t).replace("&nbsp;", " ").replace("&amp;", "&").split())
-        trs = [[cell(t) for t in re.findall(r"(?is)<t[dh][^>]*>(.*?)</t[dh]>", tr)] for tr in re.findall(r"(?is)<tr[^>]*>(.*?)</tr>", html)]
-        head = [h.replace("_", " ") for h in next((r for r in trs if any("Lat" in c for c in r)), [])]
-        col = lambda r, k: next((r[i] for i, h in enumerate(head) if k.lower() in h.lower() and i < len(r)), "")
-        ll = lambda v: [float(x) for x in re.findall(r"-?\s*\d+\.\d+", v.replace("- ", "-"))][:2]
-        for r in trs:
-            if not head or len(r) < len(head) or any("Lat" in c for c in r):
-                continue
-            b_, e_ = ll(col(r, "Begin")), ll(col(r, "End Lat")) or ll(col(r, "Begin"))
-            start = words_date(col(r, "Start"))
-            if len(b_) < 2 or len(e_) < 2 or start is None:      # no place, or not begun ("TBD")
-                continue
-            p_, q_ = to_utm(b_[1], b_[0]), to_utm(e_[1], e_[0])
-            g, ok = route(p_, q_) if Point(p_).distance(Point(q_)) > 30 else (Point(p_).buffer(60).exterior, True)
-            if not g.intersects(area):
-                continue
-            why = col(r, "Reason")
-            full = re.search(r"(?i)fully closed|full closure|closed to (?:the )?public|bridge out|^closed\b|closed from", why)
-            add("Cherokee NF (USFS)", f"FS {col(r, 'Road Number')} {col(r, 'Road Name')}", "full closure" if full else "phased closure",
-                txt(why, f"milepost {col(r, 'Milepost')}" if col(r, "Milepost") else ""), start, words_date(col(r, "End Date"), last=True),
-                g, always=True, placed=ok)
-    except (requests.RequestException, RuntimeError) as e:
-        if isinstance(e, NO_FEED):
-            raise
-        print("  Cherokee NF: page not reachable")
+    trs, day_ = fspages.kept("cherokee")          # (as last read: the site refuses readers; its day is said with every row)
+    head = trs[0] if trs else []
+    col = lambda r, k: next((r[i] for i, h in enumerate(head) if k.lower() in h.lower() and i < len(r)), "")
+    ll = lambda v: [float(x) for x in re.findall(r"-?\s*\d+\.\d+", v.replace("- ", "-"))][:2]
+    for r in trs:
+        if not head or len(r) < len(head) or any("Lat" in c for c in r):
+            continue
+        b_, e_ = ll(col(r, "Begin")), ll(col(r, "End Lat")) or ll(col(r, "Begin"))
+        start = words_date(col(r, "Start"))
+        if len(b_) < 2 or len(e_) < 2 or start is None:      # no place, or not begun ("TBD")
+            continue
+        p_, q_ = to_utm(b_[1], b_[0]), to_utm(e_[1], e_[0])
+        g, ok = route(p_, q_) if Point(p_).distance(Point(q_)) > 30 else (Point(p_).buffer(60).exterior, True)
+        if not g.intersects(area):
+            continue
+        why = col(r, "Reason")
+        full = re.search(r"(?i)fully closed|full closure|closed to (?:the )?public|bridge out|^closed\b|closed from", why)
+        add("Cherokee NF (USFS)" + day_, f"FS {col(r, 'Road Number')} {col(r, 'Road Name')}", "full closure" if full else "phased closure",
+            txt(why, f"milepost {col(r, 'Milepost')}" if col(r, "Milepost") else ""), start, words_date(col(r, "End Date"), last=True),
+            g, always=True, placed=ok)
     print("Cherokee NF", len(rows) - n0)
 
 # ---- the agencies' closures from closuretable.py (2026-12-10): gated roads and gates, live layers, WZDx feeds, and
@@ -961,7 +954,7 @@ if "NC" in STATES_:      # the NC national forests' seasonal road closures (clos
         gs_ = gpd.GeoSeries([x[3] for x in nf_], crs=4326).to_crs(CRS)
         for (road_, why_, gate_, _), g in zip(nf_, gs_):
             if g is not None and not g.is_empty and g.intersects(area):
-                add("National Forests in North Carolina", road_, "full closure", why_, None, None, line_of(g),
+                add("National Forests in North Carolina" + fspages.kept("nc_seasonal")[1], road_, "full closure", why_, None, None, line_of(g),
                     always=True, gate=gate_)
     print("nfsnc_seasonal", len(rows) - n0)
 for s_ in closuretable.take(closuretable.LIVE, STATES_):
