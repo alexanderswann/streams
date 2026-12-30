@@ -16,6 +16,7 @@ to 0.12 F, on most maps a little less), and the cells carry steps where a weathe
   summer()          {year: C}, the map's mean July-August departure
   days(dates)       C, the mean departure of the date and the two days before it; NaN before DAYS_FROM
   recent()          C, the mean departure of the last RECENT summers
+  months(lat, lon)  C, the 1991-2020 normal air of each month at points
   normals(lat, lon) C, the 1991-2020 normal air of each of the 24 half-months at points (for the trout calendar's water,
                     troutcal.water_season_on): PRISM's twelve monthly normals on the 4 km grid, from the same FTP server
                     as watertemp.air_tif's August one, kept once in <NATIONAL>/prism_tmean_4km/ (29 MB)
@@ -156,8 +157,8 @@ MONTHLY = "ftp://prism.oregonstate.edu/normals/us/4km/tmean/monthly/prism_tmean_
 HALF_MID = np.array([k // 2 + (0.27 if k % 2 == 0 else 0.74) for k in range(24)])     # the half-months' middles, in months
 
 
-def normals(lat, lon):
-    """C, points x 24: each half-month's normal air, read between the monthly normals set at the months' middles."""
+def months(lat, lon):
+    """C, points x 12: each month's normal air."""
     import rasterio
     d, out = f"{NATIONAL}/prism_tmean_4km", []
     os.makedirs(d, exist_ok=True)
@@ -171,9 +172,14 @@ def normals(lat, lon):
         with rasterio.open(f"/vsizip/{z}/{os.path.basename(u)[:-4]}.tif") as src:
             v = np.array([x[0] for x in src.sample(pts)], float)
         out.append(np.where(v < -60, np.nan, v))
-    a = np.array(out).T
+    return np.array(out).reshape(12, len(pts)).T
+
+
+def normals(lat, lon):
+    """C, points x 24: each half-month's normal air, read between the monthly normals set at the months' middles."""
+    a = months(lat, lon)
     a = np.c_[a[:, -1:], a, a[:, :1]]
-    return np.array([np.interp(HALF_MID, np.arange(-1, 13) + 0.5, r) for r in a]).reshape(len(pts), 24)
+    return np.array([np.interp(HALF_MID, np.arange(-1, 13) + 0.5, r) for r in a]).reshape(len(a), 24)
 
 
 def recent():
