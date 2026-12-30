@@ -37,7 +37,7 @@ page can't be read. The outlines come from the agencies' own layers (each names 
 import datetime as dt, html, json, os, re, time
 from html.parser import HTMLParser
 import numpy as np, shapely
-from shapely.geometry import box, shape, Point
+from shapely.geometry import box, shape, LineString, Point
 import netfetch
 
 UA = {"User-Agent": "stream-map-research/0.1 (automated reader; academic)"}
@@ -110,6 +110,8 @@ class _Page(HTMLParser):
         if tag in _BLOCK:
             self._end()
             self._tag.append(tag)
+            if tag not in ("table", "tr", "td", "th") and self._open and self._open[-1] and self._open[-1][-1]:
+                self._open[-1][-1][-1] += " \n "
         if tag == "table":
             self._open.append([])
         elif tag == "tr" and self._open:
@@ -349,7 +351,7 @@ def closures_in(text, posted, title=False):
         found = names(subj)
         if not found and ":" in s[m.end():]:
             found = names(s[m.end():].split(":", 1)[1])
-        where = lambda n: re.search(rf"(?i)\b(?:with|along|off|near|on|via|by|onto|at|toward) (?:the )?{re.escape(n)}", subj) and not re.search(r"(?i)\bbridge\b", subj)
+        where = lambda n: re.search(rf"(?i)\b(?:with|along|off|near|on|via|by|onto|at|toward|north of|south of|east of|west of) (?:the )?{re.escape(n)}", subj) and not re.search(r"(?i)\bbridge\b", subj)
         found = [(n, a) for n, a in found if not where(n)]
         if not found:
             continue
@@ -1150,6 +1152,21 @@ def _anchor(name, road, near, hit, places, home):
     return None
 
 
+def _with(lines_, *pts):
+    """The lines, with a corner where each of the points falls on them (a straight mile has none of its own)."""
+    out = list(lines_)
+    for p in pts:
+        i = int(np.argmin([shapely.distance(g, p) for g in out]))
+        d = out[i].project(p)
+        if 0.2 < d < out[i].length - 0.2:
+            c = [(x, y) for x, y in shapely.get_coordinates(out[i])]
+            at = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(np.array(c), axis=0).T))])
+            k = int(np.searchsorted(at, d))
+            q = out[i].interpolate(d)
+            out[i] = LineString(c[:k] + [(q.x, q.y)] + c[k:])
+    return out
+
+
 def _graph(lines_, near, extra=8.0):
     """The road's pieces, and (dearer) the roads round it that bridge a gap in its name."""
     import networkx as nx
@@ -1171,6 +1188,7 @@ def _between(lines_, road, a, b, near):
     """The road from a to b, along itself; None where it doesn't join them (a road round it is another road)."""
     import networkx as nx
     from scipy.spatial import cKDTree
+    lines_ = _with(lines_, a, b)
     pts = np.array(sorted({(round(x, 1), round(y, 1)) for g in lines_ for x, y in shapely.get_coordinates(g)}))
     d, i = cKDTree(pts).query([a.coords[0], b.coords[0]])
     if max(shapely.distance(road, a), shapely.distance(road, b)) > 300 or i[0] == i[1]:
@@ -1191,7 +1209,10 @@ def _side(lines_, at, side, near, hit, home):
     """The part of the road past `at`: the one that lies on that side of it ("east"), or, with no side said, the one
     that ends without meeting another road (a road beyond a gate goes nowhere else); None when that doesn't tell."""
     import networkx as nx
-    G, own = _graph([p for g in lines_ for p in shapely.get_parts(shapely.get_parts(g.intersection(home))) if p.geom_type == "LineString"], None)
+    cut = [p for g in lines_ for p in shapely.get_parts(shapely.get_parts(g.intersection(home))) if p.geom_type == "LineString"]
+    if not cut:
+        return None
+    G, own = _graph(_with(cut, at), None)
     if not len(G):
         return None
     k = min(G.nodes, key=lambda n: np.hypot(n[0] - at.x, n[1] - at.y))
