@@ -101,13 +101,18 @@ def spot(g):
     return shapely.centroid(g) if roadclosures.is_spot(g) else None
 
 
+def _by(src):
+    """A source inside brackets: "Cherokee NF (USFS) (as of Dec 17)" -> "Cherokee NF, as of Dec 17"."""
+    return re.sub(r"\s*\((as of [^)]*)\)$", r", \1", re.sub(r"\s*\((?!as of)[^)]*\)", "", src))
+
+
 def gates(closures, crs):
     """The points on roads that are kept shut, an agency's gate (closuretable.GATES) or a closed bridge: (points, their words)."""
     if closures is None or not len(closures):
         return np.array([], dtype=object), []
     pts, say = [], []
     for r, g in zip(closures.itertuples(), closures.to_crs(crs).geometry):
-        p, src = spot(g), roadclosures.source(r.source)
+        p, src = spot(g), re.sub(r", 20\d\d\)$", ")", str(r.source))          # (with the day of a copy: "(as of Dec 17)")
         if p is None or r.severity != "full closure" or not r.in_season:
             continue
         said = str(r.reason or "")
@@ -115,9 +120,9 @@ def gates(closures, crs):
         over = re.search(r"(?i)\bover (?:over )?(.+) \([^()]*\bbridge (?:list|inventory)\b", said)
         by = re.search(r"(?i)\(([^(),;]*\bbridge (?:list|inventory)\b[^(),;]*)", said)
         pts.append(p)
-        say.append(f"Gate{{}}: {r.road} ({src})" if getattr(r, "gate", "") == "closed" else
-                   f"Closed bridge{{}}: {_short(r.road) or 'a road'}" + (f" over {over[1]}" if over else "") + f" ({by[1] if by else src})" if bridge else
-                   f"Closed{{}}: {_short(r.road)} ({src})")
+        say.append(f"Gate{{}}: {r.road} ({_by(src)})" if getattr(r, "gate", "") == "closed" else
+                   f"Closed bridge{{}}: {_short(r.road) or 'a road'}" + (f" over {over[1]}" if over else "") + f" ({by[1] if by else _by(src)})" if bridge else
+                   f"Closed{{}}: {_short(r.road)} ({_by(src)})")
     return np.array(pts, dtype=object), say
 
 
@@ -212,6 +217,13 @@ def ride_words(w, ride_m):
     return (" on " if m > 0.8 * ride_m else ", partly on ") + ("a road" if n == 1 else "roads") + " closed to cars"
 
 
+def _same_name(a, b):
+    """True for two spellings of a road's name, by the words and numbers that tell it from another."""
+    long_ = lambda n: re.sub(r"(?i)\bmt\b\.?", "mountain", re.sub(r"(?i)\bck\b\.?|\bcr\b\.?(?=\s+(?:rd|road))", "creek", str(n or "")))
+    x, y = roadclosures.words_of(long_(a)), roadclosures.words_of(long_(b))
+    return bool(x[0] or x[1]) and x == y
+
+
 def tail(w, mi):
     """What the access line says after its steps: ['Closed to cars on the way: Smith Creek Road 1.6 mi', 'Gate at the start: ...', ...]. mi: units.mi."""
     if not w:
@@ -220,7 +232,9 @@ def tail(w, mi):
     for name, who, why, rank, m in w["roads"]:
         if who != "private":
             n = _short(name)
-            k = (f"{n} (a road)" if n and rank >= 2 and not _KIND.search(n) else n, who if rank <= 1 else "")
+            k = (f"{n} (a road)" if n and rank >= 2 and not _KIND.search(n) else n, _by(who) if rank <= 1 else "")
+            # one road under two spellings ("Round Mt Road" in the Forest Service's record, "Round Mountain Road" in OpenStreetMap) is told once
+            k = next((o for o in shut if o[1] == k[1] and n and _same_name(o[0], k[0])), k)
             shut[k] = shut.get(k, 0.0) + m
     named = sorted(((k, m) for k, m in shut.items() if k[0] and m >= SAY_M), key=lambda x: -x[1])
     rest = sum(shut.values()) - sum(m for _, m in named[:2])
@@ -246,6 +260,12 @@ def _day(d):
     return f"{_MON[d.month - 1]} {d.day}"
 
 
+def _on(src, read):
+    """The day a closure's list was read: a copy's own ("(as of Dec 17)"), else the build's (datetime)."""
+    import datetime as dt
+    return dt.datetime.fromisoformat(roadclosures.read_day(src, f"{read:%Y-%m-%d %H:%M}")) if read and "(as of " in str(src) else read
+
+
 def drive_notes(text, closures, read):
     """09_drive.py's note on a trailhead ("Teton Park Road closed for winter until Apr 30 (as of Dec 19)": today's closures its drive runs on that the
     summer times don't count) as dated rules, one a road. closures: judged()'s; read: when their lists were read (datetime). A closure judged()
@@ -264,17 +284,18 @@ def drive_notes(text, closures, read):
         if not len(c):
             continue
         r = c.iloc[0]
+        on = _on(r["source"], read)
         t1, road, src = roadclosures.moment(r["end"]), m["road"], roadclosures.source(r["source"])
-        t1 = t1 or roadclosures.said_end(r["reason"], read)
+        t1 = t1 or roadclosures.said_end(r["reason"], on)
         if m["kind"] == " (weather)" or roadclosures.weather_only(r["reason"], t1):
-            t, e = f"On the way by car: {road} was closed for weather on {_day(read)}. Look it up before you go.", None
+            t, e = f"On the way by car: {road} was closed for weather on {_day(on)}. Look it up before you go.", None
         elif m["listed"]:
-            t, e = f"On the way by car: {road} was still on the list of closed roads on {_day(read)}, though it was to open{m['rest'][len(', reopening was due'):]}.", None
+            t, e = f"On the way by car: {road} was still on the list of closed roads on {_day(on)}, though it was to open{m['rest'][len(', reopening was due'):]}.", None
         else:
             why = {" for winter": " for the winter", " (mud)": " for mud"}.get(m["kind"], m["kind"] or "")
-            t = f"On the way by car: {road} is closed{why}" + (f" until {_day(t1)}{f', {t1.year}' if t1.year > read.year + 1 or t1 - read > pd.Timedelta(days=300) else ''}." if t1 is not None else "; its list gives no day it opens.")
+            t = f"On the way by car: {road} is closed{why}" + (f" until {_day(t1)}{f', {t1.year}' if t1.year > on.year + 1 or t1 - on > pd.Timedelta(days=300) else ''}." if t1 is not None else "; its list gives no day it opens.")
             e = f"On the way by car: {road} was to open {_day(t1)}. Look it up before you go." if t1 is not None else None
-        out.append({"t": t, "s": src, "u": roadclosures.PAGES.get(src), "d": f"{_day(read)}, {read.year}", "k": "care", **({"z": f"{t1:%Y-%m-%d}", "e": e} if e else {})})
+        out.append({"t": t, "s": src, "u": roadclosures.PAGES.get(src), "d": f"{_day(on)}, {on.year}", "k": "care", **({"z": f"{t1:%Y-%m-%d}", "e": e} if e else {})})
     return out
 
 
@@ -350,8 +371,9 @@ def start_seasons(lat, lon, roads, crs, near_m=20.0):
     return out
 
 
-def start_gates(lat, lon, closures, crs, read, near_m=20.0):
-    """For each start point: the seasonal gate an agency keeps on its road (closuretable's "season"), as a dated rule, or None. "Seasonal closure
+def start_gates(lat, lon, closures, crs, read, near_m=20.0, seasons=None):
+    """For each start point: the seasonal gate an agency keeps on its road (closuretable's "season"), as a dated rule, or None. A list known only
+    from a copy ("(as of Dec 17)": fspages.py) says that day, and nothing where the vehicle map has the road's season (seasons: start_seasons). "Seasonal closure
     January 2nd - April 1st" gives the days of each year; one whose agency gives no days says so."""
     from closuretable import _window
     out = [None] * len(lat)
@@ -361,12 +383,15 @@ def start_gates(lat, lon, closures, crs, read, near_m=20.0):
     pts = gpd.GeoSeries(gpd.points_from_xy(lon, lat), crs=4326).to_crs(crs).values
     for i, j in zip(*shapely.STRtree(g.to_crs(crs).geometry.to_numpy()).query_nearest(pts, max_distance=near_m, all_matches=False)):
         r, src = g.iloc[j], roadclosures.source(g.source.iat[j])
+        held = "(as of " in str(r.source)
+        if held and seasons is not None and seasons[i]:
+            continue
         said = re.match(r"(?i)seasonal closure ([^(:]*)", str(r.reason or ""))
         w = _window(said[1]) if said else None
         name = _short(r.road) or "The road"
         t = {"t": f"{name}, where the way in starts, is closed to cars {_MON[w[0][0] - 1]} {w[0][1]} to {_MON[w[1][0] - 1]} {w[1][1]}.", "y": [f"{w[0][0]:02d}-{w[0][1]:02d}", f"{w[1][0]:02d}-{w[1][1]:02d}"]} if w else \
             {"t": f"{name}, where the way in starts, has a gate that is open only part of the year; the agency gives no days."}
-        out[i] = {**t, "s": src, "u": roadclosures.PAGES.get(src), "k": "care", **({"d": f"{_day(read)}, {read.year}"} if read else {})}
+        out[i] = {**t, "s": src, "u": roadclosures.PAGES.get(src), "k": "care", **({"d": f"{_day(on)}, {on.year}"} if (on := _on(r.source, read)) else {})}
     return out
 
 
