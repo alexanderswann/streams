@@ -1626,8 +1626,15 @@ SOURCES = [
       hosts=("mdgeodata.md.gov",)),
     S("pa_breached_dams", "trout", "Historic and breached dams of Pennsylvania", "Pennsylvania Department of Environmental Protection",
       "https://www.pa.gov/agencies/dep", "Dams no longer operating, taken from old quadrangle maps with the dam safety inventory's attributes.",
-      "The Fish barriers layer (breached ones shown as removed).", "st:PA", NONE_STATED, None,
+      "The Fish barriers layer (breached ones, and those the state no longer finds, block nothing).", "st:PA", NONE_STATED, None,
       "Pennsylvania Department of Environmental Protection", hosts=("gis.dep.pa.gov",)),
+    S("dam_registers", "trout", "State dam registers", "Virginia DCR, Connecticut DEEP, North Carolina DEQ, Georgia EPD, South Carolina DES, "
+      "West Virginia DEP, Massachusetts Office of Dam Safety, Oregon WRD, California DWR, Idaho DWR and Pennsylvania DCNR",
+      "https://www.dcr.virginia.gov/dam-safety-and-floodplains/",
+      "The states' lists of dams with their names, heights and, in some, which are breached, removed or no dam at all.",
+      "Dams on the Fish barriers layer and in the stream popups' \"Fish barrier downstream\" line (no owners' names).",
+      "st:VA,CT,NC,GA,SC,WV,MA,OR,CA,ID,PA", NONE_STATED, None, "The state dam safety programs named above",
+      hosts=("dsfmportal.dcr.virginia.gov",)),
     S("wdfw_fpb", "trout", "Washington Fish Passage Barrier inventory", "Washington Department of Fish and Wildlife",
       "https://wdfw.wa.gov/species-habitats/habitat-recovery/fish-passage",
       "Road crossings, dams and other instream structures and natural barriers, with their fish passage status, from "
@@ -1893,7 +1900,7 @@ SOURCES = [
     S("nbi", "closures", "National Bridge Inventory", "Federal Highway Administration (via the Bureau of Transportation "
       "Statistics' NTAD)", "https://www.fhwa.dot.gov/bridge/nbi.cfm", "Every public road bridge with its condition and "
       "whether it is open, posted or closed (yearly).", "Bridges closed to all traffic over a creek or river, as road "
-      "closures in the approach times.", "all", "Public domain (a U.S. Government work); no restriction stated.", None,
+      "closures in the approach times; on the Fish barriers layer, which crossings are bridges and which culverts.", "all", "Public domain (a U.S. Government work); no restriction stated.", None,
       "FHWA National Bridge Inventory (BTS NTAD)", hosts=("services.arcgis.com/xOi1kZaI0eWDREZv",)),
     S("r06_orders", "closures", "Forest Service closure orders (Regions 4 and 6)", "USDA Forest Service",
       "https://www.fs.usda.gov/r06/alerts", "The forests' fire and other closure orders drawn as areas, with their "
