@@ -151,7 +151,7 @@ done
 say "9. smoke test"
 .venv/bin/python -m compileall -q scripts audit/scripts > /dev/null && echo "every script compiles"
 .venv/bin/python - <<'PY'
-import numpy as np, numba, geopandas, rasterio, pyogrio, pysheds, scipy, skimage, matplotlib, folium, networkx, pypdf
+import numpy as np, numba, geopandas, rasterio, pyogrio, pysheds, scipy, skimage, matplotlib, networkx, pypdf
 from numba import njit
 @njit(cache=False)
 def f(a):

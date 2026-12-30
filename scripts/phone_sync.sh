@@ -21,7 +21,7 @@ for a in $($PY -c "import sys; sys.path.insert(0, 'scripts'); import config; pri
   # the ranges' hillshade.png folders copied before relief.pmtiles (2026-12-01) went
   for d in phone/$a/*/hillshade.png(N); do rm -rf ${d:h}; done
 done
-cp output/index.html phone/index.html
+cp output/index.html output/overview.pmtiles phone/ || exit 1
 # the web app and the pages' libraries (weblib.py), as on the website, and the areas' lists for "Save for offline"
 for f in sw.js offline.js manifest.webmanifest; do [[ -f output/$f ]] && cp output/$f phone/$f; done
 for d in lib icons; do [[ -d output/$d ]] && { rm -rf phone/$d; cp -R output/$d phone/$d; }; done

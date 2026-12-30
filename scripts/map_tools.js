@@ -1,12 +1,11 @@
-// Tools of the 2D map, on the MapLibre pages since the 2D map moved to MapLibre (the user, 2026-11-30: "Move 2D to
-// MapLibre"; until then folium's Leaflet plugins and map_drainages.js did these). 06_map.py inlines this file into
+// Tools of the maps' page (the user, 2026-11-30: "Move 2D to MapLibre"). pages.py inlines this file into
 // stream_map_3d.html, and so into stream_map.html, the same page flat. map3d.html calls:
 //   mapTools.measure(map)          "Measure" (bottom right): tap points to measure a distance (miles and feet) and,
-//                                  from three points, the area they enclose (acres and sq mi), as Leaflet.Measure did;
+//                                  from three points, the area they enclose (acres and sq mi);
 //                                  while it is on, a tap on the map adds a point instead of opening a popup
 //                                  (mapTools.measuring())
 //   mapTools.coords(map)           the pointer's latitude and longitude (bottom left), on a computer only (a phone has
-//                                  no pointer), as folium's MousePosition did
+//                                  no pointer)
 //   mapTools.pin(map, bounds)      the spot being looked at in the creek profile viewer (profiles.html): a ring with its
 //                                  label (× takes it off). The viewer sends it while the mouse is over a profile
 //                                  ("hover": the map pans to keep it in view) and when a spot is clicked ("pick": the

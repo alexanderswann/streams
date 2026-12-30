@@ -701,6 +701,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
   function hint() {
     const KEY = "streams.shell.hint.v1";
     try { if (localStorage.getItem(KEY)) return; } catch (e) { return; }
+    if (!StreamsOne.first("hint")) return;                   // (onemap.js: the map goes on from region to region)
     const h = make("div", null, `Tap any creek to see its fish score and the way in<button type="button">Got it</button>`);
     h.id = "shell-hint";
     const done = () => { h.remove(); try { localStorage.setItem(KEY, "1"); } catch (e) { /* private mode */ } };

@@ -1,6 +1,6 @@
 // The fish score's breakdown in the stream popups: it opens under the score while the pointer is on that line on a
 // computer, and on a tap on a phone (another tap folds it; a click pins it on a computer). Shared by the area maps
-// (map_drainages.js and map3d.html, inlined by 06_map.py) and the one-file phone map (14_portable.py); it adds its
+// (map3d.html, inlined by pages.py) and the one-file map (portable.html); it adds its
 // own styles. Each reach carries fx (06_map.py fs_parts): the terms scoring.score() combines, which fsParts multiplies
 // out as score() does, operation by operation, so the breakdown comes to the score shown:
 //   100 × water × (0.30 size + 0.30 thermal + 0.15 gradient + 0.25 remoteness) × burn × trout × heat × channel × warm
@@ -201,7 +201,7 @@
     return `<tr class="fsr fwr" onclick="fsTap(this)" onmouseenter="fsFit(this)"><td>Wild score</td><td>${head}` +
       `<span class="fsi" title="How the score is made">ⓘ</span><div class="fsb">${table(p, r)}</div></td></tr>` + window.ssRow(p);
   };
-  // a tap or click: open or fold, place it, and tell the page (map_phone.js pans a Leaflet popup clear of the controls)
+  // a tap or click: open or fold, place it, and tell the page (map3d.html places the popup again)
   window.fsTap = tr => {
     tr.classList.toggle("open");
     fsFit(tr);

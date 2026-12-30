@@ -161,10 +161,10 @@ def test_card():
     assert C.card(dict(r, acid_factor=.2, acid_ph=3.9, ph_med=3.87, listings="")) == "pH 3.9 measured (2012–2024, 1,204 readings): too acid for trout (fish score × 0.2)"
     assert C.card(dict(r, acid_factor=.2, acid_ph=3.87, ph_med=np.nan, listings="")).startswith("pH 3.9 measured upstream: too acid")
     assert C.card(dict(r, acid_factor=.2, acid_ph=3.87, ph_med=5.6, listings="")) == "pH 5.6 measured (2012–2024, 1,204 readings) · pH 3.9 measured upstream: too acid for trout (fish score × 0.2)"
-    # one field, the same words in the 2D card, the 3D card, the portable map and the export
+    # one field, the same words in the maps' card, the one-file map's and the export
     read = lambda f: open(f"{ROOT}/scripts/{f}").read()
     row = """(p.wq ? `<tr><td>Water quality</td><td>${esc(p.wq).split(" · ").join("<br>")}</td></tr>` : "")"""
-    assert all(row in read(f) for f in ("map_drainages.js", "map3d.html", "14_portable.py")) and '["wq", "Water quality"]' in read("web/lib/streams/export.js")
+    assert all(row in read(f) for f in ("map3d.html", "portable.html")) and '["wq", "Water quality"]' in read("web/lib/streams/export.js")
     # on a phone the shell sorts the rows: what is wrong stays on top, the whole row in the Water section, not under "More details"
     shell = read("map_shell.js")
     assert 'rowOf(tbl, "Water quality")' in shell and "/too acid for trout|impaired list|as one group/" in shell

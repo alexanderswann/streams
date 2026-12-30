@@ -5,7 +5,7 @@ resampled every 100 m and smoothed twice with a moving average wide enough (~20 
 switchbacks, trimmed rather than padded at the ends (no hooks), and run west to east so the text reads upright.
 Centres go where the smoothed path is at least the label's length + 28 px on screen and the real line stays
 within 5 px of it over the stretch the text covers (the maps put the text 7-8 px off the path), spaced so labels
-repeat sensibly. Vertices are thinned to ~18 px apart: Leaflet rounds vertices to whole pixels, so closer ones would
+repeat sensibly. Vertices are thinned to ~18 px apart: a map rounds vertices to whole pixels, so closer ones would
 snap each segment to coarse angles and the letters would jump between them.
 
 A band is (zoom band, smoothing window in 100 m samples, raw half-length m, spacing m, [m/px at each zoom it

@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="../lib/maplibre-gl-5.24.1/maplibre-gl.css">
 <script src="../lib/maplibre-gl-5.24.1/maplibre-gl.js"></script>
 <!--webapp-->
+<script src="../lib/streams/onemap.js" data-one="1"></script>
 <script src="../lib/streams/load.js"></script>
 <script src="../lib/pmtiles-4.3.0/pmtiles.js"></script>
 <script src="../lib/streams/map_tiles.js"></script>
@@ -168,6 +169,8 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     if (!saved || typeof saved.h !== "string") return;
     const now = splitHash(location.hash), was = splitHash(saved.h);
     const GROUPS = [["score", "fish", "drive", "sqmi", "cfs", "trout"], ["like"], ["q", "sel"], ["mode"], ["when"], ["focus", "fork"]];
+    // a region the map came into by itself (onemap.js) opens with your layers, colours and filters, not on last week's search
+    if (StreamsOne.entering()) GROUPS.splice(0, GROUPS.length, ...GROUPS.filter(g => !["like", "q", "focus"].includes(g[0])));
     let ps = now.ps.filter(p => !["on", "off", "base"].includes(partKey(p)));
     GROUPS.forEach(ks => { if (!now.ps.some(p => ks.includes(partKey(p)))) ps = ps.concat(was.ps.filter(p => ks.includes(partKey(p)))); });
     // the layers one by one: what the address turns on or off, the rest as kept; its base map, else the kept one
@@ -186,7 +189,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     return (v >= 100 ? Math.round(v).toLocaleString("en-US") : v >= 1 ? v.toFixed(1) : v.toFixed(2)) + " sq mi"; };
   const FEET = m => m == null ? "?" : Math.round(m * 3.28084).toLocaleString("en-US") + " ft";
 
-  // ---- same encodings as the 2D map (map_drainages.js) ----
+  // ---- how the creeks are drawn (onemap.js draws the regions around this one the same: firstLook) ----
   const W = [0, 0.8, 1.15, 1.7, 2.4, 3.3, 4.4, 5.4];
   const OP = [0, 0.75, 0.85, 0.95, 1, 1, 1, 1];
   const BLUE = ["#000", "#6fa8d6", "#4a8fcb", "#2c74bb", "#1a5ca6", "#0d4590", "#08306b", "#08306b"];
@@ -302,100 +305,13 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     });
   });
 
-  // ---- map + terrain ----
-  const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services";
-  const raster = (tiles, attribution, maxzoom = 19) => ({type: "raster", tiles: [tiles], tileSize: 256, attribution, maxzoom});
-  // The terrain's elevation goes no deeper than the map's own tiles (tiles.py: zoom 13), the hillshade to zoom 15. MapLibre
-  // raises each icon and label by the elevation tile at its vector tile's zoom (one per tile, on the graphics card),
-  // while lines and fills drape on the terrain as drawn: with the terrain from zoom 15 and the tiles stopping at 13,
-  // every icon read a coarser (or, before it loaded, a far coarser) elevation than the creek under it and floated off
-  // it, most in gorges and away from the screen's middle (2026-12-03, Middlebury: 93 px above its own creek line).
-  const TILE_Z = (D.tiles || {}).maxzoom || 13;
-  const DEM = {type: "raster-dem", tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
-               encoding: "terrarium", tileSize: 256, maxzoom: Math.min(15, TILE_Z),
-               attribution: "Terrain: Mapzen / AWS Terrain Tiles (USGS 3DEP)"};
-  const BASES = [
-    ["gray", "Light gray + terrain (default)", raster(`${ESRI}/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`, "Esri, HERE, Garmin", 16)],
-    ["sat", "Satellite (Esri)", raster(`${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`, "Esri, Maxar, Earthstar Geographics")],
-    ["topo", "USGS Topo (its own streams)", raster("https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}", "USGS The National Map", 16)],
-    // the 2D map's fourth, with the credit OpenTopoMap's terms ask for
-    ...(FLAT ? [["otm", "OpenTopoMap", {type: "raster", tiles: ["a", "b", "c"].map(s => `https://${s}.tile.opentopomap.org/{z}/{x}/{y}.png`),
-      tileSize: 256, maxzoom: 17, attribution: "Map data: © <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> " +
-      "contributors, SRTM | Map display: © <a href='https://opentopomap.org'>OpenTopoMap</a> " +
-      "(<a href='https://creativecommons.org/licenses/by-sa/3.0/'>CC-BY-SA</a>)"}]] : []),
-  ];
-  const style = {
-    version: 8,
-    // the label fonts (Noto Sans, protomaps.github.io/basemaps-assets, SIL OFL) from the site's lib/: Latin-1, Latin
-    // Extended-A and punctuation, all the labels use; an absolute address, as MapLibre may fetch it from a worker. Their
-    // folders are named with hyphens for spaces (no spaces in the site's paths): transformRequest below
-    glyphs: new URL("../lib/glyphs/", location.href).href + "{fontstack}/{range}.pbf",
-    sources: Object.fromEntries([...BASES.map(([k, , s]) => [k, s]),
-      ["labels", raster(`${ESRI}/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}`, "Esri", 16)],
-      ["dem", DEM], ["hs", {...DEM, maxzoom: 15}]]),
-    layers: [
-      {id: "bg", type: "background", paint: {"background-color": "#eef0f2"}},
-      ...BASES.map(([k], i) => ({id: "base-" + k, type: "raster", source: k, layout: {visibility: i ? "none" : "visible"}})),
-      {id: "hillshade", type: "hillshade", source: "hs", paint: {"hillshade-exaggeration": 0.45,
-        "hillshade-shadow-color": "#4a5563", "hillshade-highlight-color": "#ffffff", "hillshade-accent-color": "#6b7785"}},
-    ],
-    ...(FLAT ? {} : {terrain: {source: "dem", exaggeration: 1.6}}),
-    sky: {"sky-color": "#a9c9e8", "horizon-color": "#e9eef3", "fog-color": "#eef2f5", "sky-horizon-blend": 0.6,
-          "horizon-fog-blend": 0.7, "fog-ground-blend": 0.85, "atmosphere-blend": 0.6},
-  };
-  const bb = D.tiles.view;    // the drainage outlines' bounds (tiles.py)
-  const fontDir = url => url.replace(/\/glyphs\/([^/]+)\//, (m, f) => "/glyphs/" + decodeURIComponent(f).replace(/[ ,]+/g, "-") + "/");
-  const map = new maplibregl.Map({container: "map", style, bounds: [[bb[0], bb[1]], [bb[2], bb[3]]],
-    transformRequest: (url, kind) => ({url: kind === "Glyphs" ? fontDir(url) : url}),
-    fitBoundsOptions: {padding: 30}, pitch: FLAT ? 0 : 50, bearing: FLAT ? 0 : -12, maxPitch: FLAT ? 0 : 80,
-    dragRotate: !FLAT, touchPitch: !FLAT,
-    // MapLibre's own credit link, as its default credits have it (options given here replace those defaults)
-    attributionControl: {compact: true, customAttribution: '<a href="https://maplibre.org/" target="_blank">MapLibre</a>'}});
-  window.map3d = map;   // handy from the browser console
+  // ---- the map ----
+  // One MapLibre map for the whole visit, and this region's layers in it: lib/streams/onemap.js makes it (its base maps,
+  // terrain, wheel and credits) or, when you came here from the front page or the region next door, has it already. What
+  // is added to it below is this region's, and is taken out when you leave
+  const map = StreamsOne.regionMap(D), BASES = StreamsOne.bases;
   // the tiled layers: the sources added below for them read map.pmtiles (map_tiles.js)
   StreamsTiles.attach(map, D);
-  // MapLibre fires "load" from a frame drawn once every tile has settled, and a tile that fails asks for no frame: with
-  // no connection (every Esri tile failing) the map was left loaded without its "load", so without its layers. Until
-  // then a failed tile asks for one (and its error is still logged, as MapLibre does when nothing listens)
-  let started = false;
-  map.once("load", () => { started = true; });
-  map.on("error", e => { console.error(e && e.error ? e.error : e); if (!started) map.triggerRepaint(); });
-  if (FLAT) map.touchZoomRotate.disableRotation();
-  // ---- the mouse wheel: one kind and one direction a gesture (the user, 2026-12-02: "sometimes when im scrolling in 3d
-  // while holding control my mouse randomly reverses direction") ----
-  // MapLibre's scroll zoom guesses, event by event, whether a wheel event comes from a mouse wheel (an eased step of
-  // ~0.15 zoom a notch) or a trackpad (applied at once, 4-5 times as fast a pixel): a notch of 100 px could take either,
-  // a smooth-scrolling mouse's small events and a notch's momentum tail flipped it inside one gesture (steps of 0.01
-  // and 0.55 zoom in one Ctrl + scroll, tested), and an odd event of the other sign (a wheel's bounce) zoomed back.
-  // Here every wheel event is read before MapLibre sees it: a gesture (events under 300 ms apart) keeps the kind and
-  // the direction of its first event, events the other way are dropped (a full notch the other way starts a new
-  // gesture), and MapLibre gets the gesture in the form it reads as that kind, every time: a mouse wheel's (deltaMode
-  // lines, or a first event of 50 px or more) as whole multiples of 4.000244 px (always "wheel"), anything finer (a
-  // trackpad, a pinch: Ctrl set by the browser, a smooth-scrolling mouse) in pieces under 4 px (always "trackpad").
-  // Ctrl + scroll zooms as scroll does; Option/Alt + scroll tilts the 3D map. A phone sends no wheel events.
-  (function wheel() {
-    const box = map.getContainer(), inner = map.getCanvasContainer(), ours = new WeakSet(), VR = 4.000244140625;
-    let g = null;     // the gesture: {t: last event's time, sign, fine}
-    box.addEventListener("wheel", e => {
-      if (ours.has(e) || !inner.contains(e.target)) return;      // a popup or panel over the map scrolls as it does
-      const px = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 800 : 1);
-      if (!px) return;
-      e.preventDefault(); e.stopPropagation();
-      if (!FLAT && e.altKey) {                      // Option/Alt + scroll: tilt
-        map.jumpTo({pitch: Math.max(0, Math.min(map.getMaxPitch(), map.getPitch() - px * 0.08))});
-        return;
-      }
-      const now = e.timeStamp, s = Math.sign(px);
-      if (!g || now - g.t > 300 || (s !== g.sign && !g.fine && Math.abs(px) >= 50))
-        g = {sign: s, fine: e.deltaMode === 0 && Math.abs(px) < 50};
-      g.t = now;
-      if (s !== g.sign) return;                     // the other way inside a gesture: a bounce, dropped
-      const send = d => { const w = new WheelEvent("wheel", {deltaY: d, deltaMode: 0, clientX: e.clientX, clientY: e.clientY,
-        shiftKey: e.shiftKey, bubbles: true, cancelable: true}); ours.add(w); inner.dispatchEvent(w); };
-      if (g.fine) { let left = Math.abs(px); while (left > 0) { const d = Math.min(3.9, left); send(s * d); left -= d; } }
-      else send(s * Math.max(1, Math.round(Math.abs(px) / VR)) * VR);
-    }, {capture: true, passive: false});
-  })();
   // the map search (map_search.js): in the shell's bar (map_shell.js), else a button heading the controls at the top
   // left; a feature it finds opens its popup
   // as a tap would (openAt, set by wireInteraction), its layer turned on first if it was off
@@ -530,7 +446,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     const need = ["+", ["/", ["+", ["max", zf(3), ["+", zf(1), ["*", ["-", ["at", so, ["literal", W]], 0.8], zf(2)]]],
                                 ["case", [">=", so, 3], 2.6 * zf(4), 0]], 2], half(z) + 1];
     return [z, ["*", ["coalesce", ["get", "sd"], 0],
-                // metres per pixel at 34° N: MapLibre's zoom is one behind Leaflet's at the same scale (512 px tiles),
+                // metres per pixel at 34° N: MapLibre's zoom is one behind a link's at the same scale (512 px tiles),
                 // so it is 64750 / 2^z here, half the 2D map's 129500 / 2^z
                 ["max", 0, ["-", need, ["/", ["coalesce", ["get", "dm"], 0], 64750 / 2 ** z]]]]];
   })];
@@ -1211,7 +1127,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     // Groups of entries with one switch for them all (the user, 2026-11-23): the drops with the known falls, the trails
     // with their bike colouring (a group of their own: the way on from the road on foot or by bike, where "All roads"
     // shows what a car can drive), and the roads. Each entry keeps its own switch. A group's switch shows all on, all
-    // off or mixed; it turns them all on, or all off when they all are. (map_drainages.js does the same on the 2D map.)
+    // off or mixed; it turns them all on, or all off when they all are.
     const GROUPS = [["drops", "All drops &amp; waterfalls", id => /^drop\d+$/.test(id) || id === "falls"],
                     ["trails", "All trails &amp; bike access", id => id === "trails" || id === "bike"],
                     ["roads", "All roads", id => id.startsWith("road-")]];
@@ -1774,7 +1690,8 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     const asel = document.getElementById("areasel");
     ((D.lbl || {}).areas || []).filter(a => a.k !== D.lbl.area).forEach(a => asel.add(new Option(a.t, a.k)));
     asel.onchange = () => { const c = map.getCenter();
-      if (asel.value === "*") location.href = `../index.html#${c.lat.toFixed(4)},${c.lng.toFixed(4)},${Math.min(Math.round(map.getZoom()) + 1, 10)}`;
+      if (asel.value && StreamsOne.goTo(asel.value)) asel.value = "";        // the map goes there (onemap.js)
+      else if (asel.value === "*") location.href = `../index.html#${c.lat.toFixed(4)},${c.lng.toFixed(4)},${Math.min(Math.round(map.getZoom()) + 1, 10)}`;
       else if (asel.value) location.href = `../${asel.value}/${FLAT ? "stream_map.html" : "stream_map_3d.html"}`; };
   }
 

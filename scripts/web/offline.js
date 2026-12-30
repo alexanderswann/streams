@@ -1,6 +1,6 @@
 // The stream maps without a connection (the user, 2026-11-24: "what would it take to make a version of this fully
 // downloadable to mobile so it can be used when in the backcountry with no connection"). Every page of the site loads
-// this file from the site's root (06_map.py, 13_overview.py, profiles.html); sw.js, beside it, answers from what it
+// this file from the site's root (map3d.html, front.html, profiles.html); sw.js, beside it, answers from what it
 // saves. It
 //  - registers the service worker (sw.js) and the web app (manifest.webmanifest: Add to Home Screen);
 //  - adds "Offline use" to an area map's layer panel (2D and 3D): Save this area (both maps, their data, the creek
@@ -18,7 +18,7 @@
 //    saved topo with our own terrain shading, greys out the Esri and OpenTopoMap layers until the connection is back, and
 //    shows a coarser saved tile, enlarged, where the zoom on the screen isn't saved;
 //  - in the Home Screen app, opens the site's own links in the app (a link that opens a new tab would leave it).
-// The "my location" button (map_phone.js; MapLibre's on the 3D map) reads the phone's GPS and needs no network.
+// The "my location" button (MapLibre's) reads the phone's GPS and needs no network.
 // ?offline-test in a page's address, and "Test offline now", make the site behave as with no connection: the worker
 // answers only from what is saved. The test ends by itself after 15 minutes (TEST_MS), at ?offline-test=0, or with "End
 // test" on the bar every page shows while it is on (a test left on looked like a phone with no signal: the UI review,
@@ -46,7 +46,7 @@
   const AREA_Z = [10, 11, 12, 13], VIEW_Z = [13, 14, 15, 16];   // the zooms offered (whole area; the view on the screen)
   const AREA_DEM = 10, VIEW_DEM = 12;                            // terrain kept with them (3D map)
   const MAX_TILES = 12000;                                       // one save at most (about 250 MB at zoom 16)
-  const areaKey = (() => { const p = location.href.startsWith(ROOT) ? location.href.slice(ROOT.length).split(/[?#]/)[0] : "";
+  let areaKey = (() => { const p = location.href.startsWith(ROOT) ? location.href.slice(ROOT.length).split(/[?#]/)[0] : "";
     return p.includes("/") ? p.split("/")[0] : null; })();
   const iOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const standalone = navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
@@ -190,8 +190,8 @@
     for (const y of [y0 + 4, (y0 + y1) / 2, y1 - 4])
       for (let x = 4; x < innerWidth; x += 16) {
         const e = document.elementsFromPoint(x, y).find(e => !b.contains(e));
-        const c = e && e.closest("a[href], button, input, select, textarea, [role=button], .leaflet-control");
-        if (c && !c.closest(".maplibregl-marker, .maplibregl-popup, .leaflet-marker-pane, .leaflet-popup-pane")
+        const c = e && e.closest("a[href], button, input, select, textarea, [role=button]");
+        if (c && !c.closest(".maplibregl-marker, .maplibregl-popup")
             && (!pinnedOnly || pinned(c))) got.add(c);
       }
     return [...got].map(c => c.getBoundingClientRect()).filter(r => r.width && r.height);
@@ -278,13 +278,13 @@
   // the worker's answer: {version, shared, set}, set being the set this page runs ("site": the site's copy, "saved":
   // its saved copy, which the worker gives a saved map where the network doesn't answer; null: not a saved map's page).
   // Asked afresh each time: a page's set goes to "saved" when the network goes
-  function askWorker() {
+  function askWorker(area = areaKey) {
     return new Promise(ok => {
       const c = CAN && navigator.serviceWorker.controller;
       if (!c || typeof MessageChannel === "undefined") return ok(null);
       const ch = new MessageChannel(), t = setTimeout(() => ok(null), 1500);
       ch.port1.onmessage = e => { clearTimeout(t); ok(e.data || null); };
-      c.postMessage({ask: "worker"}, [ch.port2]);
+      c.postMessage({ask: "worker", area}, [ch.port2]);
     });
   }
   const runsSaved = () => askWorker().then(a => !!(a && a.set === "saved"));
@@ -298,20 +298,33 @@
   // page stayed on its saved copy for that load). A save running in the page ends first (cut off, it would leave the
   // saved copy half-stored)
   const FRESH = "streams-fresh/";
+  const FIRST = areaKey;           // the region this page was loaded at (the one map goes on from it)
   const shownAt = CAN && areaKey ? getMeta("area", areaKey).then(r => r ? r.version : null, () => null) : Promise.resolve(null);
   async function freshPage() {
     try {
       await testRead;
-      if (!CAN || !areaKey || TEST || !navigator.onLine || sessionStorage.getItem(FRESH + areaKey)) return;
-      const a = await askWorker();
+      if (!CAN || !FIRST || TEST || !navigator.onLine || sessionStorage.getItem(FRESH + FIRST)) return;
+      const a = await askWorker(FIRST);
       if (!a || a.set !== "saved" || !a.guessed) return;
       const [shown, site] = await Promise.all([shownAt,
-        fetch(ROOT + areaKey + "/offline.json", {cache: "no-store"}).then(r => r.ok ? r.json() : null, () => null)]);
+        fetch(ROOT + FIRST + "/offline.json", {cache: "no-store"}).then(r => r.ok ? r.json() : null, () => null)]);
       if (!shown || !site || site.version === shown) return;
-      sessionStorage.setItem(FRESH + areaKey, "1");
+      sessionStorage.setItem(FRESH + FIRST, "1");
       for (let i = 0; job && i < 240; i++) await sleep(500);
       location.reload();
     } catch (e) { /* the page stays as it is */ }
+  }
+  // ---- the one map (lib/streams/onemap.js) goes from region to region in one page: the region it is in now ----
+  // enter: its key, before its code runs (map3d below makes its panel); leave: what this file did for it goes. What it
+  // asked of net (below) goes with it; a save under way runs on
+  const tellIn = key => { try { navigator.serviceWorker.controller.postMessage({in: key}); } catch (e) { /* no worker */ } };
+  function enter(key) { leave(); areaKey = StreamsOffline.area = key; tellIn(key); }
+  const bye = [];                  // what map3d below runs by the clock for the region
+  function leave() {
+    bye.splice(0).forEach(f => f());
+    net.subs = net.subs.filter(x => x.area !== areaKey || areaKey === null);
+    panels.length = 0; updState = null; areaKey = StreamsOffline.area = null; tellIn(null);
+    setTimeout(testBar, 0);                       // the offline test's bar stood among the region's notes
   }
   if (CAN) {
     navigator.serviceWorker.addEventListener("controllerchange", () => { freshPage(); });
@@ -654,11 +667,12 @@
     return (checking = probe().then(on => {
       checking = null;
       toWorker({offline: !on, test: TEST});
-      if (on !== net.on) { net.on = on; net.subs.forEach(f => f(on)); }
+      if (on !== net.on) { net.on = on; net.subs.slice().forEach(x => x.f(on)); }
       return on;
     }));
   }
-  function onNet(f) { net.subs.push(f); if (!net.on) f(false); }
+  // (area: whose it is, gone with that region; null: the page's own)
+  function onNet(f, area = areaKey) { net.subs.push({f, area}); if (!net.on) f(false); }
   addEventListener("online", check);
   addEventListener("offline", check);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
@@ -858,7 +872,6 @@
 .ofl-net { position: absolute; z-index: 1000; left: 50%; top: 10px; transform: translateX(-50%); background: rgba(33,37,41,.88);
   color: #fff; border-radius: 14px; padding: 5px 12px; font: 600 12px/1.3 system-ui, -apple-system, sans-serif; pointer-events: none;
   text-align: center; width: max-content; max-width: calc(100% - 130px); }
-.leaflet-control-layers-selector:disabled + span { opacity: .45; }
 .ofl-off { opacity: .45; }
 #ofl-testbar { position: fixed; z-index: 2100; left: 50%; top: 8px; transform: translateX(-50%); width: max-content;
   max-width: calc(100% - 20px); box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 5px 5px 5px 12px;
@@ -1317,112 +1330,7 @@
       el.classList.toggle("auto", !!t); }};
   }
 
-  // ---- the 2D area map (06_map.py: after initDrainageMap) ----
-  function map2d(map, ctrl) {
-    style();
-    const all = ctrl._layers;
-    const isTopo = l => l && /USGSTopo/.test(l._url || "");
-    const isFar = l => l && /arcgisonline\.com|opentopomap\.org/.test(l._url || "");    // Esri, OpenTopoMap: never kept
-    const topo = (all.find(o => !o.overlay && isTopo(o.layer)) || {}).layer;
-    const relief = (all.find(o => o.overlay && o.layer.getLayers && o.layer.getLayers().some(l => /hillshade\.png$/.test(l._url || ""))) || {}).layer;
-    // the section, under the layer list (Leaflet rebuilds only the lists above it)
-    const section = document.createElement("div");
-    ctrl._section.appendChild(section);
-    L.DomEvent.disableClickPropagation(section);
-    const view = () => { const b = map.getBounds(); return [[b.getSouth(), b.getWest()], [b.getNorth(), b.getEast()]]; };
-    const p = panel(section, {view, label: (window.LBL || {}).title});
-    if (p && p.showView) map.on("moveend", () => p.showView());
-    // the header's "Offline" link: straight to the section
-    const head = ctrl.getContainer().querySelector(".lyh b");
-    if (head && CAN && areaKey) {
-      const a = document.createElement("a");
-      a.href = "#"; a.className = "ofl-go"; a.textContent = "Offline ↓";
-      a.style.cssText = "font-weight:600;font-size:11px;color:#1864ab;margin-left:8px;text-decoration:none";
-      head.after(a);
-      L.DomEvent.on(a, "click", e => { L.DomEvent.stop(e); section.scrollIntoView({block: "start", behavior: "smooth"}); });
-    }
-    // offline: the saved topo with our own terrain shading; the far layers greyed out until the network is back
-    let undo = null;
-    const grey = () => ctrl._layerControlInputs.forEach(inp => {
-      const o = ctrl._getLayer(inp.layerId);
-      if (!o) return;
-      const off = !net.on && isFar(o.layer);
-      inp.disabled = off;
-      const lab = inp.closest("label");
-      if (lab) { lab.classList.toggle("ofl-off", off); lab.title = off ? "Needs a connection" : ""; }
-    });
-    const rebuild = ctrl._update;
-    ctrl._update = function () { const r = rebuild.apply(this, arguments); grey(); return r; };
-    const outlines = L.layerGroup();
-    function apply(on) {
-      if (!on && !undo) {
-        undo = {base: null, over: [], relief: false, opacity: null};
-        const base = all.find(o => !o.overlay && map.hasLayer(o.layer));
-        if (topo && base && isFar(base.layer)) { undo.base = base.layer; map.removeLayer(base.layer); map.addLayer(topo); }
-        all.filter(o => o.overlay && isFar(o.layer) && map.hasLayer(o.layer)).forEach(o => { undo.over.push(o.layer); map.removeLayer(o.layer); });
-        if (relief && !map.hasLayer(relief)) { undo.relief = true; map.addLayer(relief); }
-        if (relief) { undo.opacity = relief.getLayers().map(l => l.options.opacity);
-                      relief.getLayers().forEach(l => l.setOpacity && l.setOpacity(0.3)); }   // over the topo
-        if (topo) coarser(topo);
-        loadRegions().then(rs => { outlines.clearLayers();
-          rs.filter(r => r.id !== "area").forEach(r => L.rectangle(r.b, {color: "#1864ab", weight: 1.2, dashArray: "5 5", fill: false,
-            interactive: false}).addTo(outlines)); });
-        outlines.addTo(map);
-        toast(map.getContainer(), "No connection: saved topo map and our terrain shading");
-      } else if (on && undo) {
-        const u = undo; undo = null;
-        if (u.base && map.hasLayer(topo)) { map.removeLayer(topo); map.addLayer(u.base); }
-        u.over.forEach(l => map.addLayer(l));
-        if (relief) {
-          if (u.opacity) relief.getLayers().forEach((l, i) => l.setOpacity && l.setOpacity(u.opacity[i]));
-          if (u.relief) map.removeLayer(relief);
-        }
-        if (topo) finer(topo);
-        map.removeLayer(outlines);
-        toast(map.getContainer(), "Back online", 2500);
-      }
-      grey();
-    }
-    onNet(apply);
-    standaloneLinks();
-    return {apply};
-  }
-  // Where the zoom on the screen isn't saved, the topo layer shows the nearest coarser saved tile, enlarged (a whole
-  // area kept to zoom 13 still reads at zoom 15). Only while offline: online the layer is Leaflet's own.
-  function coarser(layer) {
-    if (layer._oflTile) return;
-    layer._oflTile = layer.createTile;
-    layer.createTile = function (c, done) {
-      const div = document.createElement("div"), img = document.createElement("img"), size = this.getTileSize();
-      img.alt = ""; img.setAttribute("role", "presentation");
-      img.style.cssText = "position:absolute;left:0;top:0;max-width:none;max-height:none";
-      div.style.overflow = "hidden"; div.appendChild(img);
-      // the zooms to try: this one, then those saved at this spot, coarsest last
-      const lon = (c.x + 0.5) / 2 ** c.z * 360 - 180, n = Math.PI - 2 * Math.PI * (c.y + 0.5) / 2 ** c.z;
-      const lat = 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
-      const zs = [c.z, ...new Set(REGIONS.filter(r => lat >= r.b[0][0] && lat <= r.b[1][0] && lon >= r.b[0][1] && lon <= r.b[1][1])
-        .map(r => Math.min(r.z, c.z - 1)).filter(z => z >= 0).sort((a, b) => b - a))];
-      let i = 0;
-      const show = () => {
-        const z = zs[i], k = 2 ** (c.z - z), x = Math.floor(c.x / k), y = Math.floor(c.y / k);
-        img.style.width = size.x * k + "px"; img.style.height = size.y * k + "px";
-        img.style.left = -(c.x - x * k) * size.x + "px"; img.style.top = -(c.y - y * k) * size.y + "px";
-        img.src = L.Util.template(this._url, L.Util.extend({}, this.options, {x, y, z, s: this._getSubdomain ? this._getSubdomain({x, y}) : "a"}));
-      };
-      img.onload = () => done(null, div);
-      img.onerror = () => { if (++i < zs.length) show(); else done(new Error("not saved"), div); };
-      show();
-      return div;
-    };
-    layer.redraw();
-  }
-  function finer(layer) {
-    if (!layer._oflTile) return;
-    layer.createTile = layer._oflTile; delete layer._oflTile;
-    layer.redraw();
-  }
-
-  // ---- the 3D map (map3d.html, after the map is made) ----
+  // ---- a region's map (map3d.html, once its layers are in) ----
   // opts: {setBase(key), labels(on), host: the element of the layer panel the section goes in}
   // ---- "Test offline now" (the plan's P2): the page is opened again as with no connection (the test switch, set before
   // it goes) and checks what a trip needs here: the page and its map from the saved copy, a creek's whole record and
@@ -1476,9 +1384,9 @@
     const P = panel(sec, {label: ((window.MAP3D || {}).lbl || {}).title, view: opts.view, map});
     if (P) panels.push(P);
     // the last map you had open (the Home Screen app goes back to it: LAST)
-    const remember = () => setTimeout(() => lsSet(LAST, {u: location.pathname + location.hash, area: areaKey, t: Date.now()}), 60);
+    const mine = areaKey, remember = () => setTimeout(() => { if (areaKey === mine) lsSet(LAST, {u: location.pathname + location.hash, area: mine, t: Date.now()}); }, 60);
     map.on("moveend", remember); remember();
-    if (q.has("selftest")) selfTest(map, areaKey);
+    if (q.has("selftest") && mine === FIRST) selfTest(map, areaKey);
     // by itself: the view you stop on, and the area around you (at opening and every 10 minutes)
     let still = null;
     const look = () => { clearTimeout(still); still = setTimeout(() => {
@@ -1490,8 +1398,9 @@
     map.on("moveend", look);
     look();
     here(areaKey);
-    setInterval(() => { if (!document.hidden) here(areaKey); }, 600e3);
-    let undo = null, satZ = 0;
+    const clock = setInterval(() => { if (!document.hidden) here(mine); }, 600e3);
+    bye.push(() => { clearInterval(clock); clearTimeout(still); });
+    let satZ = 0;
     // with no connection the satellite choice stays where a view was saved with satellite: USGS imagery is drawn
     // over Esri's (which can't be kept), while that choice is picked
     const showImg = () => {
@@ -1516,9 +1425,9 @@
       far.forEach(r => { r.disabled = !on; const l = r.closest("label"); if (l) l.classList.toggle("ofl-off", !on); });
       const lbl = document.getElementById("lbl");
       if (lbl) { lbl.disabled = !on; const l = lbl.closest("label"); if (l) l.classList.toggle("ofl-off", !on); }
-      if (!on && !undo) {
+      if (!on) {
         const cur = document.querySelector("input[name=base]:checked");
-        undo = {base: cur ? cur.value : null, labels: lbl ? lbl.checked : null};
+        undo = undo || {base: cur ? cur.value : null, labels: lbl ? lbl.checked : null};
         if (cur && cur.value !== "topo" && !(satZ && cur.value === "sat")) opts.setBase("topo");
         if (lbl && lbl.checked) { lbl.checked = false; opts.labels(false); }
         const regions = await loadRegions(), b = map.getBounds();
@@ -1529,7 +1438,8 @@
       } else if (on && undo) {
         const u = undo; undo = null;
         if (u.base && u.base !== "topo") opts.setBase(u.base);
-        if (lbl && u.labels) { lbl.checked = true; opts.labels(true); }
+        if (lbl && (u.labels || u.shade)) { lbl.checked = true; opts.labels(true); }
+        if (u.shade) onShade(true);
         if (u.terrain) map.setTerrain(u.terrain);
         toast(map.getContainer(), "Back online", 2500);
       }
@@ -1538,30 +1448,30 @@
     standaloneLinks();
   }
 
-  // ---- the map of all areas (13_overview.py) ----
-  // opts: {topo, far: [layers that need a connection], buttons: the list's buttons (data-i: the area's index)}
+  // What was on the screen before the connection went ({base, labels, terrain, shade}), put back when it is: one for the
+  // page, as the one map goes from the country into a region and on with no connection too
+  let undo = null, onShade = () => {};
+
+  // ---- the front page's list and its map of the country (lib/streams/onemap.js) ----
+  // o: {cards(): the list's cards (data-k: the region), areas, box(): the map's box, hushed(): a region is open (map3d
+  // above does its part), base(), setBase(k), far(on): Esri's names and shading}
   // The marks (the plan's P1 badges): "✓ Ready offline · Nov 30" (the map whole with its topo, or a big map's Get ready
-  // view), "✓ saved", "✓ places saved" (views only); with no connection the maps not saved are greyed. The phone's list
-  // (#start, option A) is drawn again when sorted by distance: 13_overview.py sends "start-cards" then
-  function overview(map, areas, opts) {
+  // view), "✓ saved", "✓ places saved" (views only); with no connection the maps not saved are greyed.
+  function overview(o) {
     style();
-    let undo = null;
     const mark = async () => {
       if (!CAN) return;
       const saved = Object.fromEntries((await allMeta("area")).map(m => [m.area, m]));
       const regs = Object.fromEntries((await allMeta("tiles")).map(m => [m.area, m.regions || []]));
-      opts.buttons = [...new Set([...(opts.buttons || []).filter(b => b.isConnected), ...document.querySelectorAll("#start .a[data-i]")])];
-      opts.buttons.forEach(bn => {
-        const a = areas[+bn.dataset.i];
-        if (!a) return;
-        const m = saved[a.key], rs = regs[a.key] || [], card = !!bn.closest("#start");
+      o.cards().forEach(bn => {
+        const k = bn.dataset.k, m = saved[k], rs = regs[k] || [];
         bn.classList.toggle("ofl-off", !net.on && !m);
         let s = bn.querySelector(".ofl-b");
         if (!m) { if (s) s.remove(); return; }
         if (!s) {
           s = document.createElement("span"); s.className = "ofl-b";
-          if (card) { s.style.cssText = "display:block;color:#2b8a3e;font-size:13px;font-weight:600"; (bn.querySelector("small") || bn.querySelector("b")).after(s); }
-          else { s.style.cssText = "float:right;color:#2b8a3e;font-size:11px;font-weight:600"; bn.querySelector("b").after(s); }
+          s.style.cssText = "display:block;color:#2b8a3e;font-size:13px;font-weight:600";
+          bn.querySelector("small").after(s);
         }
         const ready = (!m.lite && rs.some(r => r.id === "area" && r.z >= 13)) || rs.some(r => r.ready);
         s.textContent = ready ? `✓ Ready offline · ${dayS(m.saved)}` : m.lite ? "✓ places saved" : "✓ saved";
@@ -1569,31 +1479,30 @@
       });
     };
     mark();
-    document.addEventListener("start-cards", mark);
-    onNet(on => {
+    onShade = o.far;
+    const apply = (on, still) => {        // still: back on the front page, nothing new to say
       mark();
-      const sl = document.querySelector("#start .areas");
+      const sl = o.cards()[0] && o.cards()[0].parentElement;
       if (sl) {
-        let n = document.querySelector("#start .ofl-sn");
-        if (!n) { n = document.createElement("p"); n.className = "ofl-sn"; n.style.cssText = "margin:0 0 8px;color:#b35c00;font-size:13px"; sl.before(n); }
+        let n = document.getElementById("ofl-sn");
+        if (!n) { n = document.createElement("p"); n.id = "ofl-sn"; n.style.cssText = "margin:0 0 8px;color:#b35c00;font-size:13px"; sl.before(n); }
         n.textContent = "No connection: the maps marked saved open; the others need a connection.";
         n.hidden = on;
       }
-      if (!on && !undo) {
-        undo = opts.far.filter(l => map.hasLayer(l));
-        undo.forEach(l => map.removeLayer(l));
-        if (opts.topo && !map.hasLayer(opts.topo)) map.addLayer(opts.topo);
-        // the list, folded at first on a phone, opens: the saved areas are marked in it
-        const list = document.querySelector(".panel .list");
-        if (list && list.style.display === "none") { const h = document.querySelector(".panel h1"); if (h) h.click(); }
-        toast(map.getContainer(), "No connection: the areas marked saved open from the list");
-      } else if (on && undo) {
-        if (undo.length && opts.topo && map.hasLayer(opts.topo) && !undo.includes(opts.topo)) map.removeLayer(opts.topo);
-        undo.forEach(l => map.addLayer(l)); undo = null;
+      if (o.hushed()) { if (!on && undo) undo.shade = true; return; }
+      if (!on) {
+        undo = undo || {base: o.base()};
+        undo.shade = true;
+        o.setBase("topo"); o.far(false);
+        if (!still && !document.body.classList.contains("om-list")) toast(o.box(), "No connection: the maps marked saved open from the list");
+      } else if (undo) {
+        o.setBase(undo.base || "gray"); o.far(true); undo = null;
+        toast(o.box(), "Back online", 2500);
       }
-    });
+    };
+    onNet(on => apply(on), null);
     standaloneLinks();
-    return {mark};
+    return {mark, again: () => { mark(); if (!net.on) apply(false, true); }};
   }
 
   // ---- in the Home Screen app, the site's links open in the app ----
@@ -1622,10 +1531,10 @@
     }
   }
 
-  window.StreamsOffline = {map2d, map3d, overview, page, check, onNet, yieldTo, test: setTest, root: ROOT, area: areaKey, tool,
+  window.StreamsOffline = {map3d, overview, enter, leave, page, check, onNet, yieldTo, test: setTest, root: ROOT, area: areaKey, tool,
                            auto: {settings, keep: autoKeep, here, busy: () => autoBusy, total: autoTotal,
                                   reset: () => { autoRuns = []; updTried.clear(); }},   // reset: tests (the hourly limits)
-                           net: () => net.on, canSave: CAN,
+                           net: () => net.on, canSave: CAN, say: (box, text, ms) => { style(); toast(box, text, ms); },
                            saved: async key => !!(CAN && await getMeta("area", key || areaKey))};   // (map_gauges.js)
 })();
 

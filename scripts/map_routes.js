@@ -8,8 +8,8 @@
 // popup covers most of the map, so the route stays when its popup closes, until the next tap on the map (the user,
 // 2026-11-24: "Keep + 'see it' link"); a tap on another reach draws that one's instead. The routes of a map are in
 // routes_data.js beside the page (06_map.py), loaded on the first click only, through lib/streams/load.js where the page
-// has it (the site keeps the file gzip-compressed: weblib.pack); until then the line shows "…". Shared by the 2D map
-// (map_drainages.js: routesLeaflet) and the 3D map (map3d.html: routesMaplibre); inlined by 06_map.py.
+// has it (the site keeps the file gzip-compressed: weblib.pack); until then the line shows "…". The page's part
+// is routesMaplibre (map3d.html); inlined by pages.py.
 (function () {
   const STYLE = [{c: "#e8590c"}, {c: "#c2255c"}, {c: "#c2255c", d: "dash"}, {c: "#c2255c", d: "dot"}];  // kinds 0-3
   const on = () => !!((window.LBL || (window.MAP3D || {}).lbl || {}).routes);   // 06_map.py wrote routes_data.js
@@ -93,8 +93,7 @@
     // the page's layout (map_shell.js) adds "Route" and "Directions to the trailhead" (the route's last point) from it
     document.dispatchEvent(new CustomEvent("route-ready", {detail: {el, r}}));
   }
-  // after the line fills in, the pages place the popup again (map_phone.js and map3d.html listen, as for the fish
-  // score's breakdown)
+  // after the line fills in, the page places the popup again (map3d.html listens, as for the fish score's breakdown)
   const placed = () => document.dispatchEvent(new CustomEvent("fs-toggle"));
   // a route's bounds, [[south, west], [north, east]]
   function box(r) {
@@ -124,12 +123,12 @@
     });
     return p;
   }
-  // once a closing popup's panels have folded back or come back (map_phone.js, map3d.html: in timeouts and click
-  // handlers; not a frame callback, which a page in the background never runs)
+  // once a closing popup's panels have folded back or come back (map3d.html: in timeouts and click handlers;
+  // not a frame callback, which a page in the background never runs)
   const later = f => setTimeout(f, 120);
 
-  // What both maps share. show(): the route of the popup just opened; closed(): its popup closed, and the route stays
-  // until the next tap on the map (armed after the tap that closed it: Leaflet closes a popup on that same click);
+  // What a page asks of it. show(): the route of the popup just opened; closed(): its popup closed, and the route stays
+  // until the next tap on the map (armed after the tap that closed it);
   // tap(): a tap on the map takes a kept route away, unless it is half of a double tap (a zoom); other(): another popup
   // opened (a lake's, a gauge's). draw(r) draws a route (null: none), fit(bounds, r) shows route r whole, close(popup).
   function control(draw, fit, close) {
@@ -164,62 +163,7 @@
     };
   }
 
-  // the 2D map (Leaflet): its own pane above the streams and trails, under the labels; it takes no clicks
-  window.routesLeaflet = function (map) {
-    const pane = map.createPane("route");
-    pane.style.zIndex = 395;
-    pane.style.pointerEvents = "none";
-    const rnd = L.svg({pane: "route", padding: 0.5}), grp = L.layerGroup();
-    const DASH = {dash: "7 6", dot: "0.5 7"};
-    const at = f => {     // a drawn feature's place in the page's layers, kept on it
-      if (!f._rt) {
-        const S = (window.STREAMS || {}).features || [], SL = (window.STREAMS_LAKE || {}).features || [];
-        const i = S.indexOf(f);
-        f._rt = i >= 0 ? [false, i] : [true, SL.indexOf(f)];
-      }
-      return f._rt;
-    };
-    function draw(r) {
-      grp.clearLayers();
-      if (!r || !r.runs.length) { grp.remove(); return; }
-      const opt = {renderer: rnd, interactive: false, lineJoin: "round"};
-      r.runs.forEach(u => L.polyline(u.ll, {...opt, color: "#fff", weight: 8, opacity: 0.9, lineCap: "round"}).addTo(grp));
-      r.runs.forEach(u => {
-        const st = STYLE[u.k];
-        L.polyline(u.ll, {...opt, color: st.c, weight: 4, opacity: 1, dashArray: st.d ? DASH[st.d] : null,
-                          lineCap: st.d === "dash" ? "butt" : "round"}).addTo(grp);
-      });
-      const end = r.runs[r.runs.length - 1].ll;
-      L.circleMarker(r.runs[0].ll[0], {...opt, radius: 4, color: "#fff", weight: 1.5, fillColor: STYLE[r.runs[0].k].c,
-                                       fillOpacity: 1}).addTo(grp);
-      L.circleMarker(end[end.length - 1], {...opt, radius: 6, color: "#212529", weight: 2.5, fillColor: "#fff",
-                                           fillOpacity: 1}).addTo(grp);
-      grp.addTo(map);
-    }
-    const ctl = control(draw, b => later(() => {
-      const p = room(map.getContainer(), [...map.getContainer().querySelectorAll(".leaflet-control")]);
-      map.fitBounds(b, {paddingTopLeft: [p.left, p.top], paddingBottomRight: [p.right, p.bottom], maxZoom: 16});
-    }), popup => map.closePopup(popup));
-    map.on("click", ctl.tap);
-    map.on("dblclick", ctl.zoomTap);
-    map.on("popupopen", ctl.other);     // before the reach's own popupopen (Leaflet fires the map's first)
-    return {
-      show(f, popup) {
-        if (!on()) return;
-        const [lake, i] = at(f);
-        ctl.show(popup, () => i >= 0 ? route(lake, i) : null);
-      },
-      // a tap on a reach also opens its hover label (Leaflet opens a tooltip on a click), under the popup; on a phone
-      // nothing moves the pointer off the reach, so the label would stay on the route the popup leaves behind
-      hide(popup) {
-        const src = popup._source;
-        if (src && src.closeTooltip) src.closeTooltip();
-        ctl.closed(popup);
-      },
-    };
-  };
-
-  // the 3D map (MapLibre): its layers go on top when first used; D.streams holds the streams_lake features after its
+  // on the map: its layers go on top when first used; D.streams holds the streams_lake features after its
   // own, and the source's generated ids are those places. Its click listener is added before the page's own, which
   // opens the popups, so a tap that opens another reach's popup finds the kept route still there and leaves it to show()
   window.routesMaplibre = function (map, D) {

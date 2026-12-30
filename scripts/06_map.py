@@ -1,8 +1,9 @@
-"""Combine every scored region into one interactive Leaflet map plus merged CSV/GPX exports.
-Hillshades stay as separate PNGs next to the map (output/<region>/hillshade.png) to keep the HTML small."""
-import json, os, re, colorsys, shapely, numpy as np, pandas as pd, geopandas as gpd, folium
+"""Combine every scored region into one map's data (map3d_data.js, map3d_layers.js and the tiles, tiles.py) plus merged
+CSV/GPX exports. The pages that draw it are map3d.html's (06p_pages.py, a MapLibre map); until 2026-11-30 the 2D page
+was a Leaflet map made here with folium, whose code left with Leaflet (2026-12-29).
+Hillshades stay as separate PNGs next to the map (output/<region>/hillshade.png)."""
+import json, os, re, colorsys, shapely, numpy as np, pandas as pd, geopandas as gpd
 from html import escape as hesc
-from branca.element import MacroElement, Template
 import shapely.ops
 from geomutil import xy_points
 import rasterio
@@ -10,7 +11,6 @@ from urllib.parse import quote
 from pyproj import Transformer
 from labelpaths import label_paths
 import statehydro
-from folium.plugins import MeasureControl, MousePosition, Fullscreen
 import matplotlib
 from matplotlib import colors
 from config import REGIONS, MAP_OUT, HOME, SHARED, EPSG, AREA_LABEL, AREA_TITLE, MINOR, LONG_TRAIL, LONG_TRAILS, LONG_TRAIL_NAME, AREA, AREAS, has, CRS, ROOT, WATER_SUMMERS
@@ -55,7 +55,6 @@ import streamtype    # (its WARM_F: from there on a river below a dam is no cold
 import brookpatches  # what the cards say of the brook trout patches (EBTJV's 2024 edition)
 import chemistry     # the water: the pH read in it, creeks too acid for trout, what the states list creeks for (chemistry.py)
 DRAINS_MIN = bedrock.DRAINS_MIN    # a popup's "Drains" line from this share of the watershed on limestone (the credit too)
-import weblib        # the pages' libraries from the site's lib/, and the offline web app (sw.js, offline.js)
 
 done = [r for r in REGIONS if os.path.exists(f"{MAP_OUT}/{r}/streams_scored.gpkg")]
 read = lambda name: pd.concat([gpd.read_file(f"{MAP_OUT}/{r}/{name}") for r in done], ignore_index=True)
@@ -679,7 +678,7 @@ def approach(r):
     return " → ".join(bits) + (f" · ⚠ {shut}" if isinstance(shut, str) and shut else "")
 
 # what the approach times stand for, shown under each reach's access line by the map pages (map3d.html,
-# map_drainages.js, 14_portable.py) from 07_road_closures.py's road_closures.json
+# 14_portable.py) from 07_road_closures.py's road_closures.json
 _rc = json.load(open(f"{MAP_OUT}/road_closures.json")) if os.path.exists(f"{MAP_OUT}/road_closures.json") else None
 _day = pd.Timestamp(_rc["fetched"]) if _rc else None
 LBL["acc_asof"] = ("Times for summer (mid-July)" if _rc is None else
@@ -730,45 +729,14 @@ with open(f"{MAP_OUT}/waterfall_candidates.gpx", "w", encoding="utf-8") as f:
     f.write("</gpx>\n")
 
 # ---- map ----
-b = s_ll.total_bounds
-# (no scale bar from folium: its scale shows metres too; map_drainages.js adds one in feet and miles)
-m = folium.Map(location=[(b[1] + b[3]) / 2, (b[0] + b[2]) / 2], zoom_start=9, tiles=None, control_scale=False,
-               prefer_canvas=True)
-# Default basemap is deliberately quiet (light gray + gray terrain shading + muted labels) so the analysis colors
-# read clearly; the busier topo/satellite maps, which draw their own streams, are one click away.
-ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services"
-folium.TileLayer(f"{ESRI}/Canvas/World_Light_Gray_Base/MapServer/tile/{{z}}/{{y}}/{{x}}", attr="Esri, HERE, Garmin",
-                 name="Light gray terrain (default)", max_zoom=16).add_to(m)
-folium.TileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}",
-                 attr="USGS The National Map", name="USGS Topo (busy: its own streams)", max_zoom=16, show=False).add_to(m)
-folium.TileLayer(f"{ESRI}/World_Imagery/MapServer/tile/{{z}}/{{y}}/{{x}}",
-                 attr="Esri, Maxar, Earthstar Geographics", name="Satellite (Esri)", max_zoom=19, show=False).add_to(m)
-folium.TileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",     # the credit OpenTopoMap's terms ask for
-                 attr="Map data: © <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> contributors, "
-                      "SRTM | Map display: © <a href='https://opentopomap.org'>OpenTopoMap</a> "
-                      "(<a href='https://creativecommons.org/licenses/by-sa/3.0/'>CC-BY-SA</a>)",
-                 name="OpenTopoMap", max_zoom=17, show=False).add_to(m)
-folium.TileLayer(f"{ESRI}/Elevation/World_Hillshade/MapServer/tile/{{z}}/{{y}}/{{x}}", attr="Esri", overlay=True,
-                 name="Terrain shading", opacity=0.45, max_zoom=16).add_to(m)
-folium.TileLayer(f"{ESRI}/Canvas/World_Light_Gray_Reference/MapServer/tile/{{z}}/{{y}}/{{x}}", attr="Esri",
-                 overlay=True, name="Place & road labels", max_zoom=16, opacity=0.55).add_to(m)
-hs_group = folium.FeatureGroup(name="DEM color relief (USGS 3DEP, 33 ft cells)", show=False)
-for r in done:
-    hb = json.load(open(f"{MAP_OUT}/{r}/hillshade_bounds.json"))
-    ov = folium.raster_layers.ImageOverlay("https://example.invalid/x.png", opacity=0.75,
-                                           bounds=[[hb["south"], hb["west"]], [hb["north"], hb["east"]]])
-    ov.url = f"{r}/hillshade.png"  # relative link, not embedded
-    ov.add_to(hs_group)
-hs_group.add_to(m)
-# the same images for the MapLibre pages (map3d.html: "DEM color relief"): each range's hillshade.png and its bounds
+# the "DEM color relief" layer (map3d.html): each range's hillshade.png and its bounds
 RELIEF = [{"u": f"{r}/hillshade.png", "b": [hb["west"], hb["south"], hb["east"], hb["north"]]}
           for r in done for hb in [json.load(open(f"{MAP_OUT}/{r}/hillshade_bounds.json"))]]
 
 # ---- streams by drainage ----
 # One hue per drainage (neighbouring drainages never share one), forks of a drainage are lighter/darker shades of
 # it. Line width and lightness follow Strahler order, so trunks read first and headwater rills recede. Minor
-# front-range drainages are a quiet slate. Styling, labels, legend and the colour-mode switch live in
-# map_drainages.js (initDrainageMap), drawn on one canvas for speed.
+# front-range drainages are a quiet slate. Styling, labels, legend and the colour-mode switch live in map3d.html.
 PALETTE = ["#1864ab", "#d9480f", "#0b7285", "#2b8a3e", "#c92a2a", "#9c36b5", "#5c940d", "#1098ad", "#a05a2c",
            "#364fc7"]
 MINOR_COL = "#8193a6"
@@ -1187,7 +1155,7 @@ def heat_line(air, f):
             f"where trout have been recorded{rec} · fish score × {f:.2f}")
 # A reach lying in a lake the map draws is drawn with the lake while the Lakes layer is on (it starts on, since
 # 2026-11-20), and as a stream when it is off (the user: the rivers run on through the lakes then): the layer
-# STREAMS_LAKE, which map_drainages.js, map3d.html and 14_portable.py show only while Lakes is off. 05_score.py cuts the
+# STREAMS_LAKE, which map3d.html and the one-file map (portable.html) show only while Lakes is off. 05_score.py cuts the
 # stream links exactly at the shores of the lakes this map draws and marks the reaches lying in lake water (in_lake;
 # one in an NHD lake this map doesn't draw is drawn as a stream: its len_drawn_m is its length), so this step only
 # sorts the reaches into the two layers. Until 2026-11-22 it clipped every line at every drawn lake itself,
@@ -1632,7 +1600,7 @@ print(f"fish score breakdown (fx): {sum(v is not None for v in fx_)} of {len(fx_
          f"differ)" if fx_bad else ", each coming to its score"))
 
 # ---- the creeks' long profiles: where 12_profiles.py draws them (creekprofiles.py, its rule: each named NHD creek's main
-# stem, MIN_KM and more). A stream popup's "Open <creek> profile ↗" (map_drainages.js, map3d.html) opens profiles.html
+# stem, MIN_KM and more). A stream popup's "Open <creek> profile ↗" (map3d.html) opens profiles.html
 # #q=name&lat=&lon= at the reach's popup point, which shows the profile of that name passing closest to the point. The
 # link is given only where that profile passes within SNAP_FALL of the reach's own line (the drops and known falls, being
 # points, test their point: below), so a braided river or a stretch past a profile's end, whose middle lies farther from
@@ -2093,7 +2061,7 @@ if os.path.exists(f"{SHARED}/pct.gpkg"):
     print("PCT", len(secs), "sections,", round(sum(ln.length for ln in pct_lines) / 1000), "km | labels per zoom band:",
           pd.Series([l["z"] for l in pct_labels]).value_counts().sort_index().to_dict())
 # ---- Trails and fire roads (02d_trails.py; older runs fall back to each range's OSM paths) ----
-# Drawn by map_drainages.js / map3d.html with detail revealed by zoom: rank 1 hiking routes and named trails, 2 named
+# Drawn by map3d.html with detail revealed by zoom: rank 1 hiking routes and named trails, 2 named
 # fire roads, 3 unnamed trails, 4 unnamed fire roads. Named trails and fire roads get labels that bend along them.
 SAC = {"hiking": "easy (T1)", "mountain_hiking": "mountain hiking (T2)", "demanding_mountain_hiking": "demanding (T3)",
        "alpine_hiking": "alpine (T4)", "demanding_alpine_hiking": "demanding alpine (T5)",
@@ -2272,37 +2240,12 @@ if os.path.exists(f"{SHARED}/parking_trailheads.gpkg"):
     print("parking / trailheads", len(pk), "|", pk.kind.value_counts().to_dict())
 print("trails", len(t_feat), "ways |", t_feat.groupby("rk").size().to_dict(), "| labels per zoom band:",
       pd.Series([l["z"] for l in trail_labels], dtype=int).value_counts().sort_index().to_dict())
-# The layers both maps draw (streams, drainage fills and divides, the long trail, trails, roads, parking, their labels)
-# are written once, to map3d_data.js at the end of this script: this page loads that file and points the globals
-# map_drainages.js reads at its entries. They used to be inlined here as well, a second copy of the same data (231 MB
-# over the 12 areas, 2026-11-20); the published site has a 1 GB limit. Since 2026-11-25 the page's own script (folium's:
-# the map, its layers, markers and popups) is in stream_map.js beside it, after the line that points the globals
-# (POINT_2D), and lib/streams/load.js runs map3d_data.js and then stream_map.js once the page is parsed: the site keeps
-# both gzip-compressed (weblib.pack), and the page opened from disk runs the plain files.
-SHARED_3D = {"STREAMS": "streams", "STREAMS_LAKE": "streams_lake", "FORKS": "forks", "DIVIDES": "divides", "DRAINS": "drains", "LBL": "lbl",
-             "PCT": "pct", "PCT_LABEL_LINES": "pct_labels", "TRAILS": "trails", "TRAIL_LABEL_LINES": "trail_labels",
-             "ROADS": "roads", "PARKING": "parking"}
-POINT_2D = ("(function (D) {" + " ".join(f"window.{g} = D.{k};" for g, k in SHARED_3D.items())
-            + "})(window.MAP3D || {});")
-m.get_root().header.add_child(folium.Element(f'<script src="../{weblib.LOADER}"></script>'))
-# map_phone.css/.js (the one-line credits on phones and the "my location" button) are shared with 13_overview.py and
-# 14_portable.py; map_score.js (the fish score's breakdown in the stream popups) with the 3D page and 14_portable.py
-_page_file = lambda f_: open(os.path.join(os.path.dirname(__file__), f_)).read()
-# the stream filters at the top of the layer panels (map_filter.js: a fish score and a drainage under which streams leave
-# the map), on the 3D page too (below)
-m.get_root().header.add_child(folium.Element("<script>" + _page_file("map_filter.js") + "</script>"))
-# the specs line in the stream popups and "Similar streams" (map_specs.js), on the 3D page too (below)
-m.get_root().header.add_child(folium.Element("<script>" + _page_file("map_specs.js") + "</script>"))
-# live gauge readings and My Waters (map_gauges.js), on the 3D page too (below)
-m.get_root().header.add_child(folium.Element("<script>" + _page_file("map_gauges.js") + "</script>"))
-m.get_root().header.add_child(folium.Element(
-    "<style>" + _page_file("map_style.css") + _page_file("map_phone.css") + "</style>\n<script>"
-    + _page_file("map_phone.js") + _page_file("map_score.js") + _page_file("layer_order.js") + _page_file("map_routes.js")
-    + _page_file("map_drainages.js") + _page_file("map_land.js") + "</script>"))
-# the web app and its offline copy (weblib.py, web/offline.js: "Save for offline" in the layer panel)
-m.get_root().header.add_child(folium.Element(weblib.head("../")))
+# What the map draws goes to two files (the end of this script): the streams, drainages, trails, roads and parking, which
+# the one-file map reads too, to map3d_data.js, and every other layer to map3d_layers.js. tiles.py makes the pages' tiles
+# of them; the site keeps neither whole (weblib.slim).
+MAIN_LAYERS = ("streams", "streams_lake", "forks", "divides", "drains", "lbl", "pct", "pct_labels", "trails", "trail_labels",
+               "roads", "parking")
 
-# every layer is also exported for the 3D map: the shared ones to map3d_data.js, the rest into stream_map_3d.html
 X3D = {"streams": json.loads(s_feat.to_json(na="null", drop_id=True)),
        "streams_lake": json.loads(s_feat_lake.to_json(na="null", drop_id=True)), "forks": f_json, "divides": d_json,
        "drains": drains, "home": HOME, "pct": pct_json, "pct_labels": pct_labels, "lbl": LBL}
@@ -2311,11 +2254,6 @@ for f_ in X3D["streams"]["features"] + X3D["streams_lake"]["features"]:
         if f_["properties"].get(k_) is None:
             f_["properties"].pop(k_, None)
 gj = lambda g: json.loads(g.to_json(na="null", drop_id=True))
-
-top = s_feat[s_feat.fs >= 55][["geometry"]]
-folium.GeoJson(top.to_json(), name="<span style='color:#e8590c'>━</span> Best remote trout water (score ≥ 55)",
-               show=False, style_function=lambda f: {"color": "#e8590c", "weight": 6, "opacity": 0.55,
-                                                     "interactive": False}).add_to(m)   # clicks reach the stream
 
 X3D["trails"] = json.loads(t_feat.to_json(na="drop", drop_id=True))
 X3D["relief"] = RELIEF
@@ -2342,7 +2280,7 @@ FALL_NEAR_M = 100
 
 
 def profile_link(creek, lat, lon):
-    """The streams' "Open <creek> profile ↗" link (map_drainages.js), for a spot on that creek."""
+    """The streams' "Open <creek> profile ↗" link (map3d.html), for a spot on that creek."""
     return (f"<a href='profiles.html#q={quote(creek)}&lat={lat:.5f}&lon={lon:.5f}' target='_blank'>"
             f"Open {hesc(creek)} profile ↗</a>")
 
@@ -2422,8 +2360,6 @@ color = {"unmapped waterfall-like step": "#e87ba4", "unmapped cascade": "#eda100
          "unmapped short fall (big creek)": "#6250d6",
          "matches mapped waterfall": "#3b3a37", "steep reach": "#adb5bd",
          "likely DEM artifact": "#868e96", "dam / weir": "#495057"}
-hidden = {"steep reach", "likely DEM artifact", "dam / weir"}
-groups = {k: folium.FeatureGroup(name=f"<span style='color:{color[k]}'>●</span> Drops: {k}", show=False) for k in color}
 for r in kp_ll.rename(columns={"pass": "pass_n"}).itertuples():   # "pass" is a keyword: itertuples would rename it
     gm = f"https://www.google.com/maps/@?api=1&map_action=map&center={r.lat},{r.lon}&zoom=18&basemap=satellite"
     html = (f"<b>{r.stream if isinstance(r.stream, str) and r.stream else 'unnamed drainage'}</b> · {r.region}<br>{r.status}<br>"
@@ -2453,23 +2389,8 @@ for r in kp_ll.rename(columns={"pass": "pass_n"}).itertuples():   # "pass" is a 
             f"Top {r.lat}, {r.lon}<br>Pool/base {r.pool_lat}, {r.pool_lon}<br>"
             f"<a href='{gm}' target='_blank'>Satellite view</a>"
             + ("<br>" + see_link(_drop_creek[r.Index], r.lat, r.lon) if _drop_creek[r.Index] else ""))
-    folium.CircleMarker([r.lat, r.lon], radius=3 + min(r.drop_m, 80) / 8, color=color[r.status], weight=1.5,
-                        fill=True, fill_opacity=0.7, popup=folium.Popup(html, max_width=300),
-                        tooltip=f"{ft(r.drop_m)} drop").add_to(groups[r.status])
     _drop_html[r.Index] = html          # its card's "From the terrain data" (the drop layers: below)
-    if r.status in SHOW:
-        folium.CircleMarker([r.pool_lat, r.pool_lon], radius=3, color="#0b7285", fill=True, fill_opacity=1,
-                            tooltip="plunge pool / base").add_to(groups[r.status])
-for g in groups.values():
-    g.add_to(m)
 X3D["drop_colors"] = color          # the drop layers themselves: after the unmapped finds (below)
-# Diamond and triangle symbols as small SVG icons: folium's RegularPolygonMarker (leaflet-dvf) needs the SVG renderer
-# and throws on this canvas map whenever the layer is shown and the map moves
-FALL_SVG = ('<svg width="16" height="16" viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" '
-            'transform="rotate(45 8 8)" fill="#74c0fc" stroke="#0b3d91" stroke-width="2"/></svg>')
-GAUGE_SVG = ('<svg width="18" height="16" viewBox="0 0 18 16"><path d="M9 1.5 L17 15 L1 15 Z" fill="{c}" stroke="#212529" '
-             'stroke-width="1.2"/></svg>')
-svg_icon = lambda html, w, h: folium.DivIcon(html=html, icon_size=(w, h), icon_anchor=(w // 2, h // 2), class_name="svgpin")
 for c in ("note", "kind", "url"):     # ranges scored before 02f_known_falls.py have only name, src (and note)
     if c not in known_falls:
         known_falls[c] = None
@@ -2497,12 +2418,6 @@ def fall_html(r):
 known_falls["creek"] = [fall_creek(n_, p_, round(g_.y, 5), round(g_.x, 5)) for n_, p_, g_ in
                         zip(known_falls.note, known_falls.geometry.to_crs(EPSG).values, known_falls.geometry)]
 known_falls["html"] = [fall_html(r) for r in known_falls.itertuples()]
-kf = folium.FeatureGroup(name=f"<span style='color:#0b3d91'>◆</span> {LBL['falls']}", show=False)
-for r in known_falls.itertuples():
-    nm_ = fall_label(r)
-    folium.Marker([r.geometry.y, r.geometry.x], icon=svg_icon(FALL_SVG, 16, 16),
-                  popup=folium.Popup(r.html, max_width=300), tooltip=f"{nm_} ({r.src})").add_to(kf)
-kf.add_to(m)
 # Waterfalls and swimming holes made easier to see (the user, 2026-12-01: "i want an easier way to see the potential
 # swimming holes/big pools and waterfalls on the main map"; option 3 of falls-swim, "Show them, dashed"). Each known
 # fall gets what the map page draws and lists it by (map3d.html "falls", map_shell.js fall card and list):
@@ -2848,52 +2763,17 @@ if closures is not None and len(closures):
         closures["times"] = ""
     c_show = closures.assign(**{c: closures[c].fillna("") for c in ("road", "from", "to", "reason", "start", "end", "when", "times")},
                              geometry=r6(closures.geometry))
-    folium.GeoJson(c_show[["source", "road", "from", "to", "severity", "reason", "when", "start", "end", "times", "geometry"]].to_json(),
-                   name=f"<span style='color:#c92a2a'>▬</span> Road closures (fetched {fetched})", show=False,
-                   style_function=lambda f: {
-                       "color": "#c92a2a" if f["properties"]["severity"].startswith("full") else "#f76707",
-                       "weight": 7 if f["properties"]["severity"] == "full closure" else 5, "opacity": 0.85,
-                       "dashArray": None if f["properties"]["severity"].startswith("full") else "8 6"},
-                   tooltip=folium.GeoJsonTooltip(["road", "severity", "when", "from", "to", "reason", "start", "end", "times", "source"],
-                                                 aliases=["Road", "Closure", "Status", "From", "To", "Reason", "Start",
-                                                          "End / reopen", "Approach times", "Source"])).add_to(m)
     X3D["closures"] = gj(c_show[["road", "from", "to", "severity", "reason", "when", "start", "end", "times", "source", "geometry"]])
     X3D["closures_fetched"] = str(fetched)
-if agate is not None and len(agate):
-    a_show = agate.assign(**{c: agate[c].fillna("") for c in ("road", "reason", "times", "source")},
-                          geometry=r6(agate.geometry))
-    folium.GeoJson(a_show[["road", "reason", "times", "source", "gate", "geometry"]].to_json(),
-                   name="<span style='color:#862e9c'>▬</span> Gated roads and gates (agencies)", show=False,
-                   style_function=lambda f: {"color": "#862e9c", "weight": 4 if f["properties"]["gate"] == "closed" else 3,
-                                             "opacity": 0.85,
-                                             "dashArray": None if f["properties"]["gate"] == "closed" else "6 5"},
-                   tooltip=folium.GeoJsonTooltip(["road", "reason", "times", "source"],
-                                                 aliases=["Road", "Closed", "Approach times", "Source"])).add_to(m)
 if orders is not None and len(orders):
     o_show = orders.assign(**{c: orders[c].fillna("") for c in ("name", "kind", "reason", "start", "end", "source")},
                            geometry=r6(orders.geometry))
-    folium.GeoJson(o_show[["name", "kind", "reason", "start", "end", "source", "geometry"]].to_json(),
-                   name="<span style='color:#c92a2a'>▧</span> Closure orders (forests, parks)", show=False,
-                   style_function=lambda f: {"color": "#c92a2a", "weight": 2, "dashArray": "6 4", "fillColor": "#c92a2a",
-                                             "fillOpacity": 0.08},
-                   tooltip=folium.GeoJsonTooltip(["name", "kind", "reason", "start", "end", "source"],
-                                                 aliases=["Order", "Kind", "Details", "From", "Until", "Source"])).add_to(m)
     X3D["closure_orders"] = gj(o_show[["name", "kind", "reason", "start", "end", "source", "geometry"]])
-if gated is not None and len(gated) and roads_json is None:   # older runs: the access-road layer replaces this
-    folium.GeoJson(gated.assign(geometry=shapely.set_precision(gated.geometry.simplify(0.0001).values, 1e-5)).to_json(),
-                   name="Gated / no public vehicles (OSM)", show=False,
-                   style_function=lambda f: {"color": "#862e9c", "weight": 2.5, "dashArray": "1 5", "opacity": 0.9},
-                   tooltip=folium.GeoJsonTooltip(["name", "highway", "access", "motor_vehicle"],
-                                                 aliases=["Road", "Type", "Access", "Motor vehicle"])).add_to(m)
 
 # ---- fire closure areas (LA County's Eaton Fire closures, via 02d_trails.py) ----
 if os.path.exists(f"{SHARED}/closure_areas.gpkg"):
     ca_ = gpd.read_file(f"{SHARED}/closure_areas.gpkg")
     ca_ = ca_.assign(geometry=r6(ca_.geometry))
-    folium.GeoJson(ca_.to_json(), name="<span style='color:#c92a2a'>▧</span> Fire closure areas (Eaton Fire)", show=False,
-                   style_function=lambda f: {"color": "#c92a2a", "weight": 2, "dashArray": "6 4", "fillColor": "#c92a2a",
-                                             "fillOpacity": 0.1},
-                   tooltip=folium.GeoJsonTooltip(["Agency", "Closure_Date"], aliases=["Closed by", "Since"])).add_to(m)
     X3D["closure_areas"] = gj(ca_)
 
 # ---- lakes (05d_lakes.py, in the areas where they are built; maplakes.py) ----
@@ -2916,7 +2796,7 @@ def lake_profile(name, x, y):
     return profile_link(name, ll_.y, ll_.x)
 
 
-maplakes.add(m, X3D, done, approach, profile=lake_profile)
+maplakes.add(X3D, done, approach, profile=lake_profile)
 
 # ---- context layers (11_context.py) ----
 fires = ctx("fires")
@@ -2927,36 +2807,20 @@ if fires is not None:
     fcm = matplotlib.colormaps["YlOrRd"]
     yr0, yr1 = fires.year.min(), fires.year.max()
     fires = fires.assign(geometry=r6(fires.geometry.simplify(0.0003)))
-    folium.GeoJson(fires.to_json(), name=LBL["fires"],
-                   show=False, style_function=lambda f: {
-                       "color": colors.to_hex(fcm(0.3 + 0.7 * (f["properties"]["year"] - yr0) / max(yr1 - yr0, 1))),
-                       "weight": 1, "fillOpacity": 0.25},
-                   tooltip=folium.GeoJsonTooltip(["fire", "year", "acres", "src"], aliases=["Fire", "Year", "Acres", "Perimeter"])).add_to(m)
     X3D["fires"] = gj(fires[["fire", "year", "acres", "src", "geometry"]].assign(
         c=[colors.to_hex(fcm(0.3 + 0.7 * (y - yr0) / max(yr1 - yr0, 1))) for y in fires.year]))
-for name, label, style, fields in [
-        ("wild_trout_waters", LBL["trout_waters"],
-         {"color": "#2b8a3e", "weight": 2, "fillOpacity": 0.15}, (["Name", "Designation", "Designation_Boundary"],
-                                                                    ["Water", "Designation", "Boundary"])),
-        ("critical_habitat", "Critical habitat, stream species (not closure boundaries)",
-         {"color": "#c92a2a", "weight": 1.6, "fillOpacity": 0.22, "dashArray": "4 3"}, (["species", "unit"], ["Species", "Unit"])),
-        ("wilderness", "Wilderness (no bikes)",
-         {"color": "#5c940d", "weight": 1.5, "fillOpacity": 0.06}, (["wilderness"], ["Wilderness"])),
-        ("non_fs_land", "Non-Forest-Service land inside the forests",
-         {"color": "#e67700", "weight": 1, "fillOpacity": 0.2}, (["ownerclassification"], ["Owner"])),
-        ("cpad_restricted", LBL["access"],
-         {"color": "#d9480f", "weight": 1, "fillOpacity": 0.25, "dashArray": "2 3"},
-         (["ACCESS_TYP", "UNIT_NAME", "MNG_AGNCY"], ["Access", "Unit", "Manager"]))]:
+for name, fields in [("wild_trout_waters", ["Name", "Designation", "Designation_Boundary"]),
+                     ("critical_habitat", ["species", "unit"]),
+                     ("wilderness", ["wilderness"]),
+                     ("non_fs_land", ["ownerclassification"]),
+                     ("cpad_restricted", ["ACCESS_TYP", "UNIT_NAME", "MNG_AGNCY"])]:
     g = ctx(name)
     if g is not None and len(g):
         note_stale({"wild_trout_waters": "trout waters", "critical_habitat": "critical habitat", "wilderness": "wilderness",
-                    "non_fs_land": "land", "cpad_restricted": "land"}[name], (v for c in fields[0] for v in g[c]))
+                    "non_fs_land": "land", "cpad_restricted": "land"}[name], (v for c in fields for v in g[c]))
         g = g.assign(geometry=r6(g.geometry.simplify(0.0002)))
-        folium.GeoJson(g[fields[0] + ["geometry"]].to_json(), name=label, show=False,
-                       style_function=lambda f, st=style: st,
-                       tooltip=folium.GeoJsonTooltip(fields[0], aliases=fields[1])).add_to(m)
         X3D[name] = gj(g.assign(tip=[" · ".join(str(v) for v in row if isinstance(v, str) and v)
-                                     for row in g[fields[0]].itertuples(index=False)])[["tip", "geometry"]])
+                                     for row in g[fields].itertuples(index=False)])[["tip", "geometry"]])
 # ---- bedrock (11f_bedrock.py): the map's geologic units from the USGS State Geologic Map Compilation in a few rock
 # classes (bedrock.CLASSES), off when the map opens; the key lists the classes this map has
 if os.path.exists(f"{MAP_OUT}/bedrock.gpkg"):
@@ -2975,7 +2839,6 @@ if os.path.exists(f"{MAP_OUT}/bedrock.gpkg"):
 # layer is turned on (map_land.js); here only the entry, and LBL.land that tells both pages the files are there
 if os.path.exists(f"{MAP_OUT}/land_data.js"):
     LBL["land"] = "Land ownership"
-    folium.FeatureGroup(name=f"<span style='color:#e03131'>▨</span> {LBL['land']}", show=False).add_to(m)
 gauges = ctx("gauges")
 if gauges is not None and len(gauges):
     gcol = {"much below normal": "#c92a2a", "below normal": "#f76707", "normal": "#2b8a3e", "above normal": "#1c7ed6",
@@ -3022,7 +2885,6 @@ if gauges is not None and len(gauges):
             return str(t_)
         lt_ = ts_.tz_convert(_zone)
         return f"{lt_:%b} {lt_.day}, {lt_.hour % 12 or 12}:{lt_:%M} {'AM' if lt_.hour < 12 else 'PM'} {lt_.tzname()}"
-    gg = folium.FeatureGroup(name=f"<span style='color:#1c7ed6'>▲</span> {LBL['gauges']} ({LBL['gauges_when']})", show=False)
     # Other operators' stations (opgauges.py, 2026-12-10) carry their source in the site ("CDEC ORO", "USACE SAM Buford",
     # "NWS OURC1") and, for the two a page can read (CWMS and NWPS answer any web site), how to read them (live).
     def _live(r_):
@@ -3045,15 +2907,11 @@ if gauges is not None and len(gauges):
         link_ = f"<a href='{r.url}' target='_blank'>{src_} station page</a>"
         html = (f"<div class='gpop' data-gauge='{hesc(str(r.site), quote=True)}'><b>{r.name}</b><div class='gnow'>{now_}</div>"
                 f"<div class='gact'>{link_}</div></div>") if live_ else f"<b>{r.name}</b><br>{now_}<br>{link_}"
-        # (a live gauge's tooltip names it only: on a phone Leaflet shows it beside the popup at a tap, and the build's
-        # reading there would stand beside a newer one)
+        # (a live gauge's tooltip names it only: the build's reading there would stand beside a newer one)
         tip_ = f"{r.name} ({src_} gauge)" if live_ else f"{r.name}: {q_} ({r.status})"
-        folium.Marker([r.geometry.y, r.geometry.x], icon=svg_icon(GAUGE_SVG.format(c=gcol.get(r.status, "#868e96")), 18, 16),
-                      popup=folium.Popup(html, max_width=280), tooltip=tip_).add_to(gg)
         g3.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [r.geometry.x, r.geometry.y]},
                    "properties": {"c": gcol.get(r.status, "#868e96"), "html": html, "tip": tip_}})
     X3D["gauges"] = {"type": "FeatureCollection", "features": g3}
-    gg.add_to(m)
 
     def _utc(t_):
         """A reading's time in UTC, for the pages to show in the phone's own time (map_gauges.js), or None."""
@@ -3076,7 +2934,7 @@ if tev is not None and len(tev):
     TCOL = {"CDFW survey": "#2b8a3e", "CDFW stocking": "#1c7ed6", "iNaturalist": "#82c91e"}
     note_stale("iNaturalist", tev.label[tev.kind == "iNaturalist"])
     note_stale("trout records", tev.label[tev.kind != "iNaturalist"])
-    tgrp, t3 = folium.FeatureGroup(name=f"<span style='color:#2b8a3e'>●</span> {LBL['trout_ev']}", show=False), []
+    t3 = []
     for r in tev.sort_values("kind", ascending=False).itertuples():
         # (stocking's blue for "stocking (fish in a CT DEEP survey)" too: a sample of stocked trout alone)
         col = (TCOL.get(r.kind) or ("#1c7ed6" if "stocking" in r.kind else "#2b8a3e")) if r.trout else "#e03131"
@@ -3084,12 +2942,8 @@ if tev is not None and len(tev):
         lab = r.label + (" (at a lake: likely stocked)" if r.lake and r.kind == "iNaturalist" else "")
         html_ = (f"<b>{hesc(head)}</b><br>{hesc(lab)}"
                  + (f"<br><a href='{hesc(r.url)}' target='_blank'>iNaturalist record ↗</a>" if isinstance(r.url, str) and r.url else ""))
-        folium.CircleMarker([r.geometry.y, r.geometry.x], radius=4.5 if r.kind == "iNaturalist" else 7, color="#ffffff",
-                            weight=1.2, fill=True, fill_color=col, fill_opacity=0.95, popup=folium.Popup(html_, max_width=300),
-                            tooltip=f"{head}: {lab}").add_to(tgrp)
         t3.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [round(r.geometry.x, 5), round(r.geometry.y, 5)]},
                    "properties": {"c": col, "r": 4.5 if r.kind == "iNaturalist" else 7, "html": html_, "tip": f"{head}: {lab}"}})
-    tgrp.add_to(m)
     X3D["trout"] = {"type": "FeatureCollection", "features": t3}
 # fish passage barriers (11g_barriers.py: the agencies' inventories, on the map's creeks): coloured by what they do to
 # fish, the popup with what the inventories say and their sources; the layer is off when the map opens
@@ -3121,12 +2975,7 @@ if bar is not None and len(bar):
     print(f"fish barriers layer: {len(b3):,}", bar.status.value_counts().to_dict())
 spr = ctx("springs")
 if spr is not None and len(spr):
-    sgrp = folium.FeatureGroup(name="<span style='color:#1098ad'>●</span> Springs and seeps (NHD)", show=False)
     tips = [f"{n} (spring, NHD)" if isinstance(n, str) and n else "Spring or seep (NHD)" for n in spr.gnis_name]
-    for g_, t_ in zip(spr.geometry, tips):
-        folium.CircleMarker([g_.y, g_.x], radius=3.5, color="#0b7285", weight=1, fill=True, fill_color="#66d9e8",
-                            fill_opacity=1, tooltip=t_).add_to(sgrp)
-    sgrp.add_to(m)
     X3D["springs"] = gj(spr.assign(tip=tips, geometry=shapely.set_precision(spr.geometry.values, 1e-5))[["tip", "geometry"]])
 
 # the legends' line for what came from saved copies, oldest copy first, short enough for one line on a phone (the
@@ -3146,61 +2995,19 @@ if STALE:
 used = pd.concat([s_ll.loc[s_ll.fish_score >= 50, ["th_id", "th_road", "th_lat", "th_lon", "drive_min", "drive_km"]],
                   kp_ll.loc[kp_ll.status.isin(SHOW), ["th_id", "th_road", "th_lat", "th_lon", "drive_min", "drive_km"]]])
 used = used.dropna(subset=["th_lat"]).drop_duplicates("th_id")
-tg = folium.FeatureGroup(name=f"<span style='color:#e0a800'>●</span> Approach start points (computed; drive from {HOME['label']})",
-                         show=False)
-for r in used.itertuples():
-    folium.CircleMarker([r.th_lat, r.th_lon], radius=4, color="#212529", weight=1, fill=True, fill_color="#ffd43b",
-                        fill_opacity=1, tooltip=f"P · {r.th_road if isinstance(r.th_road, str) else 'road end'} · "
-                        + (f"{r.drive_min:.0f} min / {mi(r.drive_km)} drive" if pd.notna(r.drive_min) else "no drive route")
-                        ).add_to(tg)
-tg.add_to(m)
 X3D["trailheads"] = {"type": "FeatureCollection", "features": [
     {"type": "Feature", "geometry": {"type": "Point", "coordinates": [r.th_lon, r.th_lat]},
      "properties": {"tip": f"P · {r.th_road if isinstance(r.th_road, str) else 'road end'} · "
                            + (f"{r.drive_min:.0f} min / {mi(r.drive_km)} drive" if pd.notna(r.drive_min) else "no drive route")}}
     for r in used.itertuples()]}
-folium.Marker([HOME["lat"], HOME["lon"]], tooltip=f"Start: {HOME['label']}",
-              icon=folium.Icon(color="darkblue", icon="home")).add_to(m)
 
 # ---- cell coverage (11e_coverage.py): where each carrier reports 4G LTE or 5G outdoors, from the FCC's National
 # Broadband Map. Its outlines are in coverage_data.js beside the page, which map_coverage.js loads the first time the
 # layer is turned on (on the 3D page too, below); here only the entry, and LBL.cell that tells both pages it is there
 if os.path.exists(f"{MAP_OUT}/coverage_data.js"):
     LBL["cell"] = "Cell coverage (FCC)"
-    folium.FeatureGroup(name=f"<span style='color:#f08c00'>▦</span> {LBL['cell']}", show=False).add_to(m)
-    m.get_root().header.add_child(folium.Element("<script>" + _page_file("map_coverage.js") + "</script>"))
 
-# Legend, drainage list, colour-mode switch, labels and #lat,lon,zoom links (from the profile viewer) are built by
-# initDrainageMap in map_drainages.js, which runs once the map and layer control exist.
-lc = folium.LayerControl(collapsed=True, position="topright")
-lc.add_to(m)
-MeasureControl(primary_length_unit="miles", secondary_length_unit="feet", primary_area_unit="acres",
-               secondary_area_unit="sqmiles", position="bottomright").add_to(m)
-Fullscreen(position="topleft").add_to(m)
-
-class InitDrainages(MacroElement):
-    _template = Template("""{% macro script(this, kwargs) %}
-initDrainageMap({{ this._parent.get_name() }}, {{ this.ctrl }});
-if (window.landLeaflet) landLeaflet({{ this._parent.get_name() }}, {{ this.ctrl }});
-if (window.StreamsOffline) StreamsOffline.map2d({{ this._parent.get_name() }}, {{ this.ctrl }});
-{% endmacro %}""")
-    def __init__(self, ctrl):
-        super().__init__()
-        self.ctrl = ctrl
-m.add_child(InitDrainages(lc.get_name()))
-# the cell coverage layer (map_coverage.js) once the map and its layer list exist
-class InitCell(MacroElement):
-    _template = Template("""{% macro script(this, kwargs) %}
-if (window.cellLeaflet) cellLeaflet({{ this._parent.get_name() }}, {{ this.ctrl }});
-{% endmacro %}""")
-    def __init__(self, ctrl):
-        super().__init__()
-        self.ctrl = ctrl
-if LBL.get("cell"):
-    m.add_child(InitCell(lc.get_name()))
-# Since 2026-11-30 the 2D map is the 3D page flat (the user: "Move 2D to MapLibre"; written at the end of this script):
-# the folium map above is no longer saved (its stream_map.html and stream_map.js). Its layers still feed X3D; taking
-# the folium code out is a clean-up for later.
+# (the folium map's own script, from builds before 2026-11-30)
 for f_ in ("stream_map.js",):
     if os.path.exists(f"{MAP_OUT}/{f_}"):
         os.remove(f"{MAP_OUT}/{f_}")
@@ -3249,16 +3056,13 @@ if _routes:
           f"{os.path.getsize(f'{MAP_OUT}/routes_data.js') / 1e6:.2f} MB")
 elif os.path.exists(f"{MAP_OUT}/routes_data.js"):
     os.remove(f"{MAP_OUT}/routes_data.js")           # no range has its routes (08_hike.py not run since): none drawn
-# 3D map: map3d_data.js holds the layers both maps draw (SHARED_3D; the 2D page loads it too), map3d_layers.js the
-# layers only the 3D map draws (they were inline in its page until 2026-11-25). Its page (map3d.html) runs both with
-# lib/streams/load.js before it draws: the site keeps them gzip-compressed (weblib.pack); opened straight from disk, the
-# page runs the plain files. 14_portable.py reads both.
 import creekfacts
 creekfacts.add(X3D, MAP_OUT)        # each reach's drive (dm), trout proof (pf) and whose land it is (la); the falls' too
+# the two data files (MAIN_LAYERS above), which tiles.py reads below and 14_portable.py after it
 with open(f"{MAP_OUT}/map3d_data.js", "w") as f:
-    f.write("window.MAP3D=" + json.dumps({k: X3D[k] for k in SHARED_3D.values() if k in X3D}, separators=(",", ":"),
+    f.write("window.MAP3D=" + json.dumps({k: X3D[k] for k in MAIN_LAYERS if k in X3D}, separators=(",", ":"),
                                          default=str) + ";\n")
-only3d = json.dumps({k: v for k, v in X3D.items() if k not in SHARED_3D.values()}, separators=(",", ":"), default=str)
+only3d = json.dumps({k: v for k, v in X3D.items() if k not in MAIN_LAYERS}, separators=(",", ":"), default=str)
 only3d = only3d.replace("</", "<\\/").replace("<!--", "<\\u0021--")     # as when it was inline in the page's <script>
 with open(f"{MAP_OUT}/map3d_layers.js", "w") as f:
     f.write("if (window.MAP3D) Object.assign(window.MAP3D, " + only3d + ");\n")

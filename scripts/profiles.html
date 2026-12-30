@@ -406,7 +406,7 @@ function setMapLink() {
   a.href = MAPPAGE + (cx == null ? `#${p.d.lat[i]},${p.d.lon[i]},13` : pinHash(p.d.lat[i], p.d.lon[i], 16, spotText(p, i)));
 }
 
-// the spot under the finger, to this area's map open in another tab (map_drainages.js showPin draws a ring there):
+// the spot under the finger, to this area's map open in another tab (map3d.html draws a ring there):
 // "hover" moves the ring, "pick" (the finger lifted, a click) also sends that map to it
 const spotChan = "BroadcastChannel" in window ? new BroadcastChannel("streams-profile-spot") : null;
 let spotSeq = 0, lastSpot = null;

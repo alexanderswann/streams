@@ -2176,29 +2176,12 @@ SOURCES = [
       hosts=("s3.amazonaws.com/elevation-tiles-prod",)),
     S("fonts", "base", "Noto Sans map fonts (Protomaps basemap assets)", "Protomaps",
       "https://github.com/protomaps/basemaps-assets", "Font glyphs for vector map labels.",
-      "The lettering of the 3D maps' labels.", "all", "SIL Open Font License.",
+      "The lettering of the maps' labels.", "all", "SIL Open Font License.",
       "https://github.com/protomaps/basemaps-assets", hosts=("protomaps.github.io",)),
 
     # ---- software ----
-    S("leaflet", "software", "Leaflet, and folium which writes the 2D maps",
-      "Vladimir Agafonkin and contributors; folium's contributors", "https://leafletjs.com/",
-      "The JavaScript map library of the 2D maps, the map of all areas and the one-file map; folium is the Python "
-      "library that builds the 2D pages with it.", "Draws the 2D maps.", "all",
-      "Leaflet: BSD 2-Clause. folium: MIT.", "https://github.com/Leaflet/Leaflet/blob/main/LICENSE",
-      hosts=("cdn.jsdelivr.net/npm/leaflet@*", "cdn.jsdelivr.net/gh/python-visualization/folium/*")),
-    S("folium_libs", "software", "jQuery, Bootstrap, Font Awesome and Leaflet plugins",
-      "OpenJS Foundation, the Bootstrap authors, Fonticons and the plugins' authors",
-      "https://python-visualization.github.io/folium/",
-      "The libraries folium's 2D pages load beside Leaflet: jQuery, Bootstrap 5 and Bootstrap 3's glyphicons, Font "
-      "Awesome Free, and the Leaflet.awesome-markers, Leaflet.fullscreen and leaflet-measure plugins.",
-      "The 2D maps' layer panel and buttons, the markers' icons, the full-screen button and the measuring tool.", "all",
-      "MIT, except Bootstrap 3's glyphicons stylesheet (Apache 2.0) and Font Awesome Free (icons CC BY 4.0, fonts SIL "
-      "OFL 1.1, code MIT).", "https://fontawesome.com/license/free",
-      hosts=("code.jquery.com", "cdn.jsdelivr.net/npm/bootstrap@*", "netdna.bootstrapcdn.com",
-             "cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@*", "cdnjs.cloudflare.com/ajax/libs/leaflet.awesome-markers/*",
-             "cdn.jsdelivr.net/npm/leaflet.fullscreen@*", "cdn.jsdelivr.net/gh/ljagis/leaflet-measure@*")),
     S("maplibre", "software", "MapLibre GL JS", "MapLibre contributors", "https://maplibre.org/",
-      "The JavaScript library of the 3D maps.", "Draws the 3D maps and their terrain.", "all", "BSD 3-Clause.",
+      "The JavaScript library of every map here.", "Draws the maps and their terrain.", "all", "BSD 3-Clause.",
       "https://github.com/maplibre/maplibre-gl-js/blob/main/LICENSE.txt", hosts=("unpkg.com/maplibre-gl@*",)),
     S("plotly_pako", "software", "plotly.js and pako", "Plotly, Inc.; Vitaly Puzrin and Andrei Tuputcyn",
       "https://plotly.com/javascript/",

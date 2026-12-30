@@ -20,19 +20,18 @@ published but hidden.
 
 ## One map for all areas
 `output/index.html` (`scripts/13_overview.py`, no AREA needed) is a map of every built area: drainage outlines, main
-rivers and long trails, with a list of the areas. A click inside an area opens its full map at that spot, and each
-area's 2D and 3D map has a "Go to…" menu in the legend that jumps to any other area or back to this map at the
-current view. The full detail stays in the per-area maps: every area's detail in one page would be over 200 MB. With
-the local preview server it is `http://localhost:8766/`; on the phone copies, `phone/index.html` (port 8765).
-
-Every 2D map (the areas, this map of all areas and the one-file phone map) shares `scripts/map_phone.js` and
-`map_phone.css`: on a phone the credits fold to one line (a tap opens them), and a "my location" button under the
-zoom buttons puts the map where you are, with a blue dot that follows you (the browser asks first). The 3D maps have
-MapLibre's own location button, and their credits start folded behind the "i".
+rivers and long trails, with a list of the areas. It is one MapLibre map all the way in (`lib/streams/onemap.js`,
+2026-12-29): near an area its creeks come from its own `map.pmtiles`, and its full map (filters, popups, layers) opens in
+the same map, with no new page; moving away from it closes it, and a neighbor opens the same way. The address still
+changes to the area's own page (`<area>/stream_map.html#lat,lon,zoom`), so links, bookmarks and Back work, and an area's
+page opened by itself is the same map started there. An area's page takes part when its script tag says `data-one`; a page
+from an earlier publish without it opens as a page of its own. What the country shows is `overview.pmtiles`
+(`frontmap.py`), under 1 MB. With the local preview server it is `http://localhost:8766/`; on the phone copies,
+`phone/index.html` (port 8765). There is no Leaflet in the project.
 
 `output/index.html` is only a front page: sent to a phone by itself it has nothing behind its links. Two ways to
 carry the maps:
-- **One file** (`scripts/14_portable.py` → `output/stream_maps_all.html`, about 40 MB, copied to `phone/`): the map
+- **One file** (`scripts/14_portable.py` → `output/stream_maps_all.html`, 235 MB on 2026-12-29, copied to `phone/`): the map
   of all areas with every listed area's detail packed inside as gzip, unpacked when you zoom in: every reach with the
   full popup, and switches for drops and waterfalls, trailheads and parking, trails and dirt roads, gauges and road
   closures, trout records and lakes. Not in it: the 3D view, profiles, hillshade, fire perimeters, land-status and
@@ -57,9 +56,7 @@ carry the maps:
   Firefox 113 and later; older browsers unpack it with `lib/streams/inflate.js`), then runs it as the plain script
   would run; opened from disk (`output/`, `file://`), or where there is no `.gz`, it runs the plain file. So `output/`
   keeps the plain files, and the checks read either (`audit/scripts/sitefile.py`; the publish gate reads a
-  `<name>.gz` as the `output/` file it was packed from). Since then the 2D page's own script (folium's map, its layers,
-  markers and popups) is `stream_map.js` beside the page, and the layers only the 3D map draws are `map3d_layers.js`
-  (they were inline in the pages). A page that can't load one says so at its top.
+  `<name>.gz` as the `output/` file it was packed from). A page that can't load one says so at its top.
 - **The whole data files are not on the site** (`scripts/exportdata.py`, `weblib.slim`, 2026-12-25): since the tiles only
   "Export for Gaia GPS / onX" read `map3d_data.js` and `map3d_layers.js`, 210 MB of the site's 922. `publish_site.sh`
   makes `export_data.json.gz` of them (what the export uses, to the last digit: the same GPX and KML) and moves the two
@@ -69,12 +66,12 @@ carry the maps:
   turns the maps already live to this without a rebuild; the gate passes each only if that is all that changes in it.
   `audit/scripts/site_files.py` then stops a publish whose pages ask for a file the site doesn't have.
 - **Offline, as an app** (`scripts/weblib.py`, `scripts/web/`, 2026-11-24): the website is also a web app for use
-  with no connection. The pages load their libraries from the site's `lib/` (copies of the Leaflet, jQuery, Bootstrap,
-  folium plugin, MapLibre, label-font and Plotly versions they loaded from CDNs; licences in `lib/LICENSES.txt`), and
+  with no connection. The pages load their libraries from the site's `lib/` (MapLibre, PMTiles, the label fonts
+  and Plotly; licences in `lib/LICENSES.txt`), and
   `sw.js` (the service worker), `offline.js`, `manifest.webmanifest` and `icons/` sit at the site's root:
   `13_overview.py` puts them in `output/`, and `publish_site.sh` copies them and then writes each area's
   `offline.json` (every file its folder holds but its build stamp, with sizes and hashes, and a version) and one at the
-  root (the map of all areas, the credits page, `offline.js` and the manifest, which a saved area keeps too; apart, as
+  root (the map of all areas and its tiles, the credits page, `offline.js` and the manifest, which a saved area keeps too; apart, as
   the map of all areas changes with every publish). The publish gate (`build_stamp.py`) wants the web app's code
   committed, as it does `13_overview.py`'s. **On an iPhone** (the user's choices on the offline plan, 2026-11-30):
   open the site in Safari, Share → Add to Home Screen, and open **Streams** from the Home Screen. A map saved in a
@@ -354,11 +351,10 @@ its words, with the imperial figure in brackets after each metric one (`units.im
 
 | File | What |
 |---|---|
-| `stream_map.html` | Combined interactive map. It runs `map3d_data.js`, then `stream_map.js` (its own script: the map, its layers, markers and popups); keep it next to them and the range folders, which hold the hillshade PNGs. On the website these and the other big files are `<name>.gz` (Compressed on the site, above) |
-| `stream_map.js` | The 2D map's own script, written by folium (in the page until 2026-11-25) |
-| `map3d_data.js` | The layers both maps draw (streams, drainage fills and divides, the long trail, trails, roads, parking and their labels), which the tiles are made from and the audits read; not on the website (`export_data.json` there, above) |
-| `stream_map_3d.html` | The same map in 3D (tilt, rotate, real terrain). It runs `map3d_data.js` and `map3d_layers.js` (the layers only it draws; inside the page until 2026-11-25); keep it next to them. Needs internet for the terrain tiles, unless saved for offline use |
-| `map3d_layers.js` | The layers only the 3D map draws (lakes, falls, drops, context layers ...) |
+| `stream_map.html` | Combined interactive map, drawn from the tiles beside it (`map.pmtiles`, `detail.pmtiles`, `land.pmtiles`, `relief.pmtiles`) and the small files `map3d_core.js` and `index.js`. On the website the big `.js` files are `<name>.gz` (Compressed on the site, above) |
+| `map3d_data.js` | The main layers (streams, drainage fills and divides, the long trail, trails, roads, parking and their labels), which the tiles are made from and the audits read; not on the website (`export_data.json` there, above) |
+| `stream_map_3d.html` | The same map in 3D (tilt, rotate, real terrain), from the same files. Needs internet for the terrain tiles, unless saved for offline use |
+| `map3d_layers.js` | The other layers (lakes, falls, drops, context layers ...), which the tiles are made from too |
 | `stream_reaches_ranked.csv` | Every reach of every range, ranked by fish score: the DEM stream links draining 1 km² or more with the water carried to them, or 0.25 km² where NHD maps the creek perennial or names it, and those creeks on up from where NHD's line starts (step 3), cut at lake shores and 200 m below lakes (step 5), with the final score and its terms. `low_cfs`, `low_cfs_dry` and `q_ann_cfs` are the flows the cards show, `flow_from` and `mean_from` where they are from; `dry_cfs` is the score's input, on the California maps the ground below a dam alone (`cardflow.py`) |
 | `waterfall_candidates.csv` | All detected drops with status, height, run, slope above/below, plunge-pool coordinates |
 | `waterfall_candidates.gpx` | The unmapped waterfall-like steps, cascades and short falls and the drops at mapped waterfalls, each with its pool. Import into Gaia, CalTopo or onX |
@@ -657,8 +653,7 @@ boxes and within 1 km of water the map draws are kept (not the tidal Delaware's 
 forbid passing the data on, or ask to be contacted first, are left out (DEC's own ArcGIS layers, MassWildlife's,
 West Virginia DNR's). Road and trail downloads are cached for a week (`REFRESH=1` forces new ones).
 
-**Map cartography** (`06_map.py` with `map_drainages.js` + `map_style.css`, inlined into the HTML; 3D:
-`scripts/map3d.html`):
+**Map cartography** (`06_map.py` for the data, `scripts/map3d.html` for the page, 2D and 3D):
 - Streams are coloured **by drainage**: neighbouring drainages never share a hue, and forks are lighter or darker
   shades of their drainage's. Line width and lightness follow stream order, and order 3+ channels get a white casing.
   Faint basin tints and divides (solid = drainage, dashed = fork) carry the names; a basin cut by a box edge joins the
@@ -674,8 +669,7 @@ West Virginia DNR's). Road and trail downloads are cached for a week (`REFRESH=1
   unknown condition from 11; paved off), cased so they read as roads. **Trailheads** (green T, zoom 11+),
   **parking** (blue P, zoom 12+) and **fishing access & boat ramps** (teal A, zoom 11+: type, water, parking, the
   agency and its page). A trail or road running beside a creek is drawn shifted to the creek's far side.
-  In the 2D map every vector layer draws on the streams' canvas (Leaflet canvases don't pass mouse events to canvases
-  beneath them): area overlays under the streams, points and lines on top.
+  Area overlays draw under the streams, points and lines on top.
 - **At start** every area map (2D, 3D and the one-file map) shows only streams, drainage outlines and names, the
   long trail, terrain shading, place / road labels and lakes (3D: terrain ×1.6 on a light gray basemap; each overlay's
   start is the last entry of its `ov` row in `map3d.html`); the map of all areas draws no lakes. The rest waits in the

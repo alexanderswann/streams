@@ -1,6 +1,6 @@
 """The lake layer of the maps, called by 06_map.py: 05d_lakes.py's lakes with their approach and drive times
-(08_hike.py writes hike_lakes.csv per range, 09_drive.py the trailheads' drive times), wilderness, the 2D layer with
-popups and tooltips, the same features for the 3D map (X3D["lakes"], X3D["lake_depth"]), and lakes.csv / lakes.gpx.
+(08_hike.py writes hike_lakes.csv per range, 09_drive.py the trailheads' drive times) and wilderness, as the map's
+features with their popups and tooltips (X3D["lakes"], X3D["lake_depth"]), and lakes.csv / lakes.gpx.
 Measured depth contours (lake_bathymetry.py's lake_depth.gpkg) are their own layer. Areas without lakes.gpkg get
 nothing.
 
@@ -11,10 +11,9 @@ Each lake also carries its trout species for the maps' species filter (map_filte
 06_map.py): a capital where a dated record at the lake names one (its records, the agency's surveys and stocking at it),
 the small letter where the fisheries agency's list of its game fish does (Wyoming's); X3D["lake_species"] counts them.
 """
-import os, re, json, numpy as np, pandas as pd, geopandas as gpd, shapely, folium
+import os, re, json, numpy as np, pandas as pd, geopandas as gpd, shapely
 import landnames     # a holding's name only where the maps may print it: never a private individual's
 from html import escape as hesc
-from branca.element import MacroElement, Template
 from config import REGIONS, MAP_OUT, SHARED_DERIVED, HOME, CRS
 from units import ft, mi, acres     # what the maps show is imperial (units.py)
 
@@ -33,23 +32,6 @@ def _flown(d):
     """A lidar survey's dates, '2017-04-14 to 2018-05-25', as months: '2017-04 to 2018-05', or one month."""
     s, e = (d.split(" to ") + [d])[:2]
     return s[:7] if s[:7] == e[:7] else f"{s[:7]} to {e[:7]}"
-
-
-class ContourClick(MacroElement):
-    """A click on a depth contour opens its lake's popup: over a deep lake the lines cover much of the water."""
-    _template = Template("""{% macro script(this, kwargs) %}
-{{ this.contours }}.on('click', function (e) {
-  var lid = e.layer && e.layer.feature && e.layer.feature.properties.lid;
-  if (!lid) return;
-  {{ this.lakes }}.eachLayer(function (l) {
-    if (l.feature && l.feature.properties.lid === lid) l.fire('click', {latlng: e.latlng}, true);
-  });
-});
-{% endmacro %}""")
-
-    def __init__(self, contours, lakes):
-        super().__init__()
-        self.contours, self.lakes = contours, lakes
 
 
 def _named_reaches(done, crs, key):
@@ -470,8 +452,8 @@ def popup(r, approach, profile=None):
     return cls, html, tip, short
 
 
-def add(m, X3D, done, approach, profile=None):
-    """Add the lake layers to the folium map and X3D; write lakes.csv and lakes.gpx. Returns the lakes or None.
+def add(X3D, done, approach, profile=None):
+    """Add the lake layers to X3D; write lakes.csv and lakes.gpx. Returns the lakes or None.
     profile: the outlet profile link (popup)."""
     lk = load(done)
     if lk is None or not len(lk):
@@ -505,14 +487,7 @@ def add(m, X3D, done, approach, profile=None):
     legend = ("<span style='color:#1c7ed6'>■</span> game fish <span style='color:#adb5bd'>■</span> none listed "
               "<span style='color:#a5d8ff'>■</span> no record") if full else \
              ("<span style='color:#1c7ed6'>■</span> trout stocked or recorded <span style='color:#a5d8ff'>■</span> no trout record")
-    name = "<span style='color:#1c7ed6'>■</span> Lakes: " + legend
     X3D["lake_legend"] = "Lakes: " + legend
-    lakes_layer = folium.GeoJson(js, name=name, show=True,      # on when the map opens (user, 2026-11-20)
-                   style_function=lambda f: {"color": f["properties"]["e"], "weight": 1.2, "fillColor": f["properties"]["c"],
-                                             "fillOpacity": 0.55, "dashArray": "4 3" if f["properties"]["dry"] else None},
-                   highlight_function=lambda f: {"weight": 2.5, "fillOpacity": 0.7},
-                   tooltip=folium.GeoJsonTooltip(["tip"], labels=False),
-                   popup=folium.GeoJsonPopup(["html"], labels=False, max_width=360)).add_to(m)
     X3D["lakes"] = js
     # measured depth contours (lake_bathymetry.py), if any
     dp = f"{SHARED_DERIVED}/lake_depth.gpkg"
@@ -525,11 +500,6 @@ def add(m, X3D, done, approach, profile=None):
             dc["major"] = dc.major.astype(bool) if "major" in dc else (dc.depth_m % 10 == 0)
             dj = json.loads(dc[["lid", "depth_m", "major", "tip", "geometry"]].assign(
                 geometry=shapely.set_precision(dc.geometry.values, 1e-6)).to_json(drop_id=True))
-            dl = folium.GeoJson(dj, name="<span style='color:#1864ab'>〰</span> Lake depth contours (measured surveys)", show=False,
-                                style_function=lambda f: {"color": "#1864ab", "weight": 1.6 if f["properties"]["major"] else 0.8,
-                                                          "opacity": 0.85},
-                                tooltip=folium.GeoJsonTooltip(["tip"], labels=False)).add_to(m)
-            m.add_child(ContourClick(dl.get_name(), lakes_layer.get_name()))
             X3D["lake_depth"] = dj
     # table and GPX
     tab = lk.assign(acres=(lk.ha * 2.47105).round(1))

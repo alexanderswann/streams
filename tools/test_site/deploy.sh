@@ -48,7 +48,8 @@
 #     (build mode stops here: TEST_SITE_HOME/site/docs);
 #  5. a page-load check, before the push on a local server and after it on the test site: the 2D and 3D maps, the
 #     creek profiles and the index at 375x812 and 1440x860, no uncaught error, console.error or failed load of the
-#     site's own files (pagecheck.py); a failure before the push stops it (FORCE=1 pushes anyway);
+#     site's own files (pagecheck.py), and the one map: into a region, on, out, offline (onemap_check.py); a failure
+#     before the push stops it (FORCE=1 pushes anyway);
 #     NO_PUSH=1 stops here (a dry run: the site stays in TEST_SITE_HOME/site/docs);
 #  6. one commit on gh-pages (force-pushed: the test repo keeps no history, so it stays small), then the test URL and
 #     what is in it (main, each patch with its md5, what was rebuilt).
@@ -245,6 +246,12 @@ assemble() {     # 4. the site in $DOCS, with test-site.json (what it holds)
     rebuilt[$m]=$(head -1 $H/extra/$m/extra.txt | tr -d '"\\')
   done
   (cd $ROOT/scripts && ../.venv/bin/python weblib.py install $DOCS > /dev/null) || die "weblib.py install failed"
+  # the front page of these maps, once the code makes it a map the regions open in (frontmap.py, 2026-12-29); the page that
+  # says what this deploy holds is test.html then (inject.py)
+  if [[ -f $ROOT/scripts/frontmap.py ]]; then
+    (cd $ROOT/scripts && OVERVIEW_MAPS="$MAPS" ../.venv/bin/python 13_overview.py > $H/logs/overview.log 2>&1) || { tail -5 $H/logs/overview.log; die "13_overview.py failed"; }
+    cp $ROOT/output/{index.html,overview.pmtiles,credits.html} $DOCS/ || die "no front page"
+  fi
   deploy_id=$(date +%s)
   $PY - $DOCS/test-site.json <<EOF || die "state"
 import json, sys
@@ -282,6 +289,8 @@ publish() {      # 5.-6. check the site in $DOCS and push it (the Mac)
   say "5. page-load check (local, 375x812 and 1440x860)"
   $PY $S/pagecheck.py ${pages/#/http://127.0.0.1:$port/${REPO#*/}/} | sed 's/^/   /'; pc=${pipestatus[1]}
   kill $srv 2>/dev/null; srv=""
+  # the front page and its regions as one map, and a saved region with no connection (onemap_check.py)
+  if grep -q 'id="om-areas"' $DOCS/index.html; then $PY $S/onemap_check.py $DOCS | sed 's/^/   /'; (( pc += ${pipestatus[1]} )); fi
   (( pc == 0 )) || [[ -n ${FORCE:-} ]] || die "a page has errors (above); nothing pushed (FORCE=1 pushes anyway)"
   [[ -n ${NO_PUSH:-} ]] && { say "NO_PUSH: stopped before the push; the site is in $DOCS"; exit 0; }
   # 6. push: one commit, no history

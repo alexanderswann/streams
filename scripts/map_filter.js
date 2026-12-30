@@ -44,7 +44,7 @@
 // as this map's own drives go, or any), on the drive the popups show ("dm", creekfacts.py). In the link: "&drive=60" (min).
 // Shown only where the page says how long the drives here are (init's drive). The public access filter has its place
 // right under it (data-k "access", empty until that data is in).
-// Shared by map_drainages.js (2D) and map3d.html (3D), inlined by 06_map.py: each page says where the sliders and the
+// Shared by the 2D and the 3D page (map3d.html), inlined by pages.py: the page says where the sliders and the
 // note go and how it hides a stream (init below). Its styles are its own (the end of this file).
 window.streamFilter = (function () {
   const FISH = [0, 100, 5];                              // the fish score slider: from, to, step (0: any)
@@ -132,7 +132,7 @@ window.streamFilter = (function () {
   const lakeN = () => (st.sp && lakeSp[lakeKey()] ? lakeSp[lakeKey()][st.rec ? 1 : 0] : 0) || 0;
   const lakesWord = n => `${n.toLocaleString("en-US")} lake${n === 1 ? "" : "s"}`;
   // A reach passes "at least t sq mi" when its popup shows t or more, and "at most t sq mi" when it shows t or less: the
-  // popups round to 0.01 sq mi under 1, to 0.1 from 1 and to 1 from 100 (map_drainages.js and map3d.html: SQMI), so the
+  // popups round to 0.01 sq mi under 1, to 0.1 from 1 and to 1 from 100 (map3d.html: SQMI), so the
   // least drainage kept is half a rounding step below t, and the most half a step above it
   const minKm2 = t => t ? (t - (t <= 1 ? 0.005 : 0.05)) * KM2 : 0;
   const maxKm2 = t => (t + (t < 1 ? 0.005 : t < 100 ? 0.05 : 0.5)) * KM2;
@@ -530,11 +530,10 @@ window.streamFilter = (function () {
       ".sfnote[hidden]{display:none}.sfnote .sfnt{flex:1;cursor:pointer}.sfnote .sfnt span{color:#56606b}" +
       ".sfnote .sfx{flex:none;width:32px;height:32px;border:0;border-radius:6px;background:none;padding:0;" +
       "font:20px/32px system-ui,-apple-system,sans-serif;color:#495057;cursor:pointer}.sfnote .sfx:hover{background:#d0e2f7}" +
-      ".leaflet-control-layers-expanded~.sfnote{display:none}" +
       ".panel>.sfnote{max-width:none;margin:7px -3px 0;box-shadow:none}.panel:not(.min)>.sfnote{display:none}";
     document.head.appendChild(s);
   }
-  // a stream popup's "Species" line (map_drainages.js, map3d.html): for each species, "recorded <the latest year>" where
+  // a stream popup's "Species" line (map3d.html): for each species, "recorded <the latest year>" where
   // a trout record names it, "designated" where a designated water does, "expected in this area" for brook trout where only a
   // brook trout patch does ("" for a reach with none)
   function speciesRow(p) {

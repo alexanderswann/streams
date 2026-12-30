@@ -21,31 +21,8 @@ window.StreamsTiles = (function () {
   "use strict";
   let D = null, map = null, DP = null, base = null, Z = 12, SCALE = {}, proto = null;
   const recs = new Map(), chunks = new Map(), SL = {}, REV = {};
-  // A tile file beside the page, read by byte ranges. A range answered with the whole file is asked once more past the
-  // browser's HTTP cache (pmtiles' "reload"): after a publish every file on the site has a new ETag, and a browser
-  // holding parts of the old file asks for a part it lacks "If-Range" the old one, which the site answers with the whole
-  // new file; pmtiles refuses that ("Server returned no content-length header or content-length exceeding request"),
-  // and for the file's header it lost the file's creeks for that load (2026-12-02). sw.js does the same for the pages
-  // it answers; this covers a page it doesn't (the first load after the publish that brings it, the kill switch).
-  let Ranged = null;
-  // For a save (job, offline.js): read so that it gives way to a card, and goes on from where it stopped.
-  function tileFile(url, job) {
-    if (!Ranged) Ranged = class extends pmtiles.FetchSource {
-      async getBytes(offset, length, signal, etag) {
-        const r = this.job && this.job.bytes ? await this.job.bytes(this.getKey(), offset, length) : null;
-        if (r && !(etag && r.etag && r.etag !== etag)) return r;
-        try { return await super.getBytes(offset, length, signal, etag); }
-        catch (e) {
-          if (this.mustReload || !/content-length/.test(String(e && e.message))) throw e;
-          this.mustReload = true;
-          return super.getBytes(offset, length, signal, etag);
-        }
-      }
-    };
-    const src = new Ranged(url);
-    src.job = job;
-    return new pmtiles.PMTiles(src);
-  }
+  // A tile file beside the page: opened once for the whole visit, as are the map's pmtiles:// addresses (onemap.js)
+  const tileFile = url => StreamsOne.tileFile(url);
   // ["get", k] -> ["/", ["get", k], scale] for the numbers kept whole
   function fix(e) {
     if (Array.isArray(e)) {
@@ -70,17 +47,7 @@ window.StreamsTiles = (function () {
     (T.layers || []).forEach(k => { SL[k] = k; REV[k] = k; });
     if (SL.parking) { delete SL.parking; SL.pois = "parking"; REV.parking = "pois"; }   // map3d.html: src("pois", D.parking)
     base = new URL(".", location.href).href;
-    proto = new pmtiles.Protocol();
-    // the network first; where it fails (no connection), the tiles saved for a view (saveView: offline.js "This view")
-    maplibregl.addProtocol("pmtiles", async (params, abort) => {
-      try { return await proto.tile(params, abort); }
-      catch (e) {
-        const m = /^pmtiles:\/\/(.+?)(?:\/(\d+)\/(\d+)\/(\d+))?$/.exec(params.url), hit = m && await saved(m[2] ? `${m[1]}/${m[2]}/${m[3]}/${m[4]}` : m[1] + "/tilejson");
-        if (!hit) throw e;
-        return {data: m[2] ? await hit.arrayBuffer() : JSON.parse(await hit.text())};
-      }
-    });
-    proto.add(tileFile(base + "map.pmtiles"));
+    proto = StreamsOne.protocol();
     DP = tileFile(base + "detail.pmtiles");
     const addSource = map.addSource.bind(map), addLayer = map.addLayer.bind(map);
     let vt = false;
@@ -88,7 +55,7 @@ window.StreamsTiles = (function () {
       if (SL[id] && s && s.type === "geojson") {
         if (!vt) {
           vt = true;
-          addSource("vt", {type: "vector", url: "pmtiles://" + base + "map.pmtiles",
+          addSource("vt", {type: "vector", url: archive("map.pmtiles"),
             attribution: "USGS NHD · " + ((D.lbl || {}).credits || "TNC Natural Flows · PRISM Group, Oregon State University") +
               " · Roads, trails, parking © <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> " +
               "contributors · USGS National Digital Trails · USFS"});
@@ -131,7 +98,7 @@ window.StreamsTiles = (function () {
   }
   // another tile file beside the page (land.pmtiles: map_land.js; relief.pmtiles: map3d.html), for a source of its own:
   // its pmtiles:// url
-  const archive = name => { proto.add(tileFile(base + name)); return "pmtiles://" + base + name; };
+  const archive = name => StreamsOne.archive(base + name);
   const layerOf = id => { const L = map && map.getLayer(id); return L ? L.sourceLayer || null : null; };
   // the detail piece of a zoom-Z tile, fetched once (or, with no connection, as saved for a view)
   function chunk(x, y) {

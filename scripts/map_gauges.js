@@ -31,7 +31,7 @@
 //
 // The pages call gaugeLive.fill(element) for every popup they open (it fills what carries data-gauge or data-gauge-now
 // in it), gaugeLive.mount({...}) once the map is ready (below), and keep a popup that grows in view ("popup-grow":
-// map_phone.js, map3d.html). Its styles are its own (the end of this file).
+// map3d.html). Its styles are its own (the end of this file).
 (function () {
   "use strict";
   if (window.gaugeLive) return;
@@ -568,7 +568,7 @@
       "color:#1d1d1f;padding:5px 11px;cursor:pointer;-webkit-tap-highlight-color:transparent}" +
       ".gfav.on{border-color:#e0a800;background:#fff9db}.glc{margin-top:3px;line-height:1.35}" +
       // the ★ button under the map's buttons
-      ".leaflet-bar a.mwbtn,.maplibregl-ctrl-group button.mwbtn{display:flex;align-items:center;justify-content:center;color:#f0b400}";
+      ".maplibregl-ctrl-group button.mwbtn{display:flex;align-items:center;justify-content:center;color:#f0b400}";
     document.head.appendChild(st);
   }
 

@@ -26,6 +26,7 @@ def small(t):
     links = " ".join(f'<a href="{a}/stream_map.html">' for a in ("a", "b"))
     put("index.html", f'{links}<a href="credits.html"><script src="offline.js"></script>')
     put("credits.html", '<a href="a/map.pmtiles"><a href="index.html">')
+    put("overview.pmtiles")                                  # the map of all areas' tiles
     page = open(f"{ROOT}/scripts/map3d.html").read().replace("<!--webapp-->", '<link rel="manifest" href="../manifest.webmanifest"><script src="../offline.js"></script>')
     page += "".join(open(f).read() for f in sorted(glob.glob(f"{ROOT}/scripts/map_*.js")))          # pages.py puts them in the page
     prof = open(f"{ROOT}/scripts/profiles.html").read()
@@ -45,7 +46,8 @@ with tempfile.TemporaryDirectory() as t:
     for gone, named in (("b/export_data.json.gz", "lib/streams/export.js asks for b/map3d_data.js"), ("a/map3d_core.js.gz", "a/stream_map.html"),
                         ("b/relief.pmtiles", "b/stream_map.html"), ("a/names.js.gz", "a/stream_map.html"), ("b/today_data.js.gz", "b/stream_map_3d.html"), ("lib/streams/export.js", "offline.js"),
                         ("lib/streams/inflate.js", "lib/streams/load.js"), ("a/map.pmtiles", "credits.html"), ("b/stream_map.html", "index.html"),
-                        ("a/profiles_x.js.gz", "a/profiles_index.js"), ("a/detail.pmtiles", "lib/streams/map_tiles.js"), ("credits.html", "index.html")):
+                        ("a/profiles_x.js.gz", "a/profiles_index.js"), ("a/detail.pmtiles", "lib/streams/map_tiles.js"), ("credits.html", "index.html"),
+                        ("overview.pmtiles", "lib/streams/onemap.js")):
         shutil.move(f"{t}/{gone}", f"{t}/away")
         said = site_files.problems(t)
         assert any(s.startswith(named) for s in said), (gone, said)

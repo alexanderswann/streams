@@ -1,12 +1,10 @@
 """The site as a web app that works without a connection (2026-11-24; the user: "what would it take to make a version of
 this fully downloadable to mobile so it can be used when in the backcountry with no connection").
 
-The pages load their libraries from the site itself, from lib/ (Leaflet, jQuery, Bootstrap and the folium plugins for
-the 2D map, MapLibre and the label fonts for the 3D map, Plotly for the creek profiles; kept in scripts/web/lib/ at the
-versions the pages loaded from CDNs, LICENSES.txt there), so no page needs a CDN. At the site's root sit sw.js (the
-service worker), offline.js (the "Save for offline" panel and the switch to the saved maps with no connection), the
+The pages load their libraries from the site itself, from lib/ (MapLibre, PMTiles and the label fonts for the maps,
+Plotly for the creek profiles; kept in scripts/web/lib/, LICENSES.txt there), so no page needs a CDN. At the site's root
+sit sw.js (the service worker), offline.js (the "Save for offline" panel and the switch to the saved maps with no connection), the
 web app's manifest and its icons: on an iPhone, Safari's Add to Home Screen makes it an app, whose saved maps stay.
-  split_script(html, names)  a folium page's own script out of it, run by StreamsLoad(names) (06_map.py's 2D map)
   localize(html, up)  a page's CDN addresses -> lib/ (up: "../" from an area's folder, "" at the root); stops on any
                       script or stylesheet it doesn't know, so a new library can't quietly need the network again
   head(up)            the tags every page's <head> gets: the manifest, icons, theme colour and offline.js
@@ -16,9 +14,9 @@ web app's manifest and its icons: on an iPhone, Safari's Add to Home Screen make
                       holds (any new per-area file is in it by being published; not its build stamp, which no page
                       reads), with its size and a hash; the shared files (lib/, icons/); and a version, a hash of the
                       area's files and the shared ones, which a saved copy is compared with ("update available"). And
-                      offline.json at the root: the root's files a saved area keeps too (index.html, the credits page,
-                      offline.js, the manifest), listed apart because the map of all areas changes with every publish:
-                      in each area's list it would rewrite all twelve each time (and send every area through
+                      offline.json at the root: the root's files a saved area keeps too (index.html, overview.pmtiles, the
+                      credits page, offline.js, the manifest), listed apart because the map of all areas changes with
+                      every publish: in each area's list it would rewrite all twelve each time (and send every area through
                       build_stamp.py's publish gate)
   pack(site)          in a copy of the site (publish_site.sh: docs/; phone_sync.sh: phone/), each area's big files (GZ)
                       replaced by <name>.gz, the very bytes gzip-compressed (2026-11-25: they came to 663 MB of the
@@ -36,27 +34,8 @@ import concurrent.futures, hashlib, json, os, re, shutil, struct, sys, time, zli
 import exportdata      # export_data.json, what the site keeps of an area's whole data files
 
 WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
-# the CDN addresses the pages used until 2026-11-24 -> their copies in lib/ (same versions; MapLibre was "@5", which
-# unpkg served as 5.24.1 that day: map3d.html names it). folium 0.20 writes the 2D page's; 13_overview.py and
-# profiles.html had Leaflet's and Plotly's.
+# the CDN addresses the pages name -> their copies in lib/ (profiles.html's Plotly; the maps name lib/ themselves)
 LIB = {
-    "https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.js": "lib/leaflet-1.9.3/leaflet.js",
-    "https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.css": "lib/leaflet-1.9.3/leaflet.css",
-    "https://code.jquery.com/jquery-3.7.1.min.js": "lib/jquery-3.7.1/jquery-3.7.1.min.js",
-    "https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/js/bootstrap.bundle.min.js": "lib/bootstrap-5.2.2/js/bootstrap.bundle.min.js",
-    "https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/css/bootstrap.min.css": "lib/bootstrap-5.2.2/css/bootstrap.min.css",
-    "https://netdna.bootstrapcdn.com/bootstrap/3.0.0/css/bootstrap-glyphicons.css": "lib/bootstrap-3.0.0/css/bootstrap-glyphicons.css",
-    "https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.2.0/css/all.min.css": "lib/fontawesome-free-6.2.0/css/all.min.css",
-    "https://cdnjs.cloudflare.com/ajax/libs/Leaflet.awesome-markers/2.0.2/leaflet.awesome-markers.js":
-        "lib/leaflet.awesome-markers-2.0.2/leaflet.awesome-markers.js",
-    "https://cdnjs.cloudflare.com/ajax/libs/Leaflet.awesome-markers/2.0.2/leaflet.awesome-markers.css":
-        "lib/leaflet.awesome-markers-2.0.2/leaflet.awesome-markers.css",
-    "https://cdn.jsdelivr.net/gh/python-visualization/folium/folium/templates/leaflet.awesome.rotate.min.css":
-        "lib/folium-awesome-rotate/leaflet.awesome.rotate.min.css",
-    "https://cdn.jsdelivr.net/npm/leaflet.fullscreen@3.0.0/Control.FullScreen.min.js": "lib/leaflet.fullscreen-3.0.0/Control.FullScreen.min.js",
-    "https://cdn.jsdelivr.net/npm/leaflet.fullscreen@3.0.0/Control.FullScreen.css": "lib/leaflet.fullscreen-3.0.0/Control.FullScreen.css",
-    "https://cdn.jsdelivr.net/gh/ljagis/leaflet-measure@2.1.7/dist/leaflet-measure.min.js": "lib/leaflet-measure-2.1.7/leaflet-measure.min.js",
-    "https://cdn.jsdelivr.net/gh/ljagis/leaflet-measure@2.1.7/dist/leaflet-measure.min.css": "lib/leaflet-measure-2.1.7/leaflet-measure.min.css",
     "https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js": "lib/plotly-2.35.2/plotly.min.js",
 }
 _EXTERNAL = re.compile(r"""<(?:script|link)\b[^>]*?\b(?:src|href)\s*=\s*["']?((?:https?:)?//[^"'\s>]+)""", re.I)
@@ -73,17 +52,6 @@ def localize(html, up):
     return html
 
 
-def split_script(html, names):
-    """A folium page and its own script apart: the <script> after </body> (06_map.py's 2D map: the map, its layers,
-    markers and popups) leaves the page, which runs StreamsLoad(names) (lib/streams/load.js) in its place; the caller
-    writes the script to the last of names. Returns (page, script)."""
-    i = html.rfind("</body>")
-    m = re.fullmatch(r"(\s*)<script>(.*)</script>(\s*</html>\s*)", html[i + 7:], re.S) if i >= 0 else None
-    if not m:
-        raise SystemExit("weblib.split_script: no <script> after </body>, as folium writes its page (folium changed?)")
-    return html[:i + 7] + m.group(1) + f"<script>StreamsLoad({json.dumps(list(names))});</script>" + m.group(3), m.group(2)
-
-
 def head(up):
     """The <head> tags of every page: the web app (manifest, icons, colour) and offline.js (which registers sw.js)."""
     return (f'<link rel="manifest" href="{up}manifest.webmanifest">\n'
@@ -97,8 +65,8 @@ def head(up):
 
 # The files of an area that the site keeps gzip-compressed (pack): only those its pages load through lib/streams/load.js
 # (StreamsLoad), which fetches <name>.gz and runs it as the plain <name> would run. 06_map.py writes the first four
-# (stream_map.js: folium's script of the 2D page, with the 2D map's own layers; map3d_layers.js: the layers only the 3D
-# map draws), approach_routes.py routes_data.js, 12_profiles.py profiles_data.js, 11c_land.py land_data.js and
+# (stream_map.js: the 2D page's own script until 2026-11-30; map3d_layers.js: every layer but the main ones),
+# approach_routes.py routes_data.js, 12_profiles.py profiles_data.js, 11c_land.py land_data.js and
 # 11d_parcels.py parcels_data.js (map_land.js loads those two), 11e_coverage.py coverage_data.js (map_coverage.js),
 # tiles.py map3d_core.js and index.js (the tile pages: map3d.html, lib/streams/map_tiles.js) and names.js (the
 # search, map_search.js), todaylive.py today_data.js (the "Today" fish score, map_today.js: the maps with data/today/<area>.json), and 12b_facts.py facts.js (map_facts.js).
@@ -278,7 +246,7 @@ def _hash(path):
 
 
 NOT_SAVED = {"offline.json", "build_stamp.json"}   # the lists themselves; the build stamp (B9's record, no page reads it)
-ROOT_FILES = ("index.html", "credits.html", "offline.js", "manifest.webmanifest")   # kept fresh by sw.js, not versioned
+ROOT_FILES = ("index.html", "overview.pmtiles", "credits.html", "offline.js", "manifest.webmanifest")   # kept fresh by sw.js, not versioned
 
 
 def _files(top, rel_to):

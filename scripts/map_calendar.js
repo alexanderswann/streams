@@ -523,7 +523,7 @@
   };
   // a tap on the row: the half-month under the finger, its reasons below. The calendar is marked as tapped and the
   // pages re-place the popup ("fs-toggle"): on a phone they keep it in view whole, as they do the fish score's open
-  // breakdown, the legend folded while it is in the way (map_phone.js, map3d.html)
+  // breakdown, the legend folded while it is in the way (map3d.html)
   window.calTap = (ev, el) => {
     const k = kept[el.dataset.k], strip = el.querySelector(".cals");
     if (!k || !strip) return;
@@ -573,7 +573,7 @@
       ".cald{margin-top:4px;padding:4px 6px;background:#f4f6f8;border-radius:6px;line-height:1.35}" +
       ".pp .cald b{font-size:12px}.cdm{color:#6b7280}.calk{font-size:10.5px;margin-top:1px}" +
       ".calfk{margin-top:4px;padding-top:3px;border-top:1px solid #dde2e8}" +
-      // the "When" choice under the fish score's colour key (map_drainages.js, map3d.html)
+      // the "When" choice under the fish score's colour key (map3d.html)
       ".calwhen{display:flex;align-items:center;gap:6px;margin:5px 0 3px;font-size:12px;color:#1d1d1f}" +
       ".calwhen select{font:inherit;font-size:12px;flex:1;min-width:0;border:1px solid #c9ced6;border-radius:5px;" +
       "background:#fff;color:#1d1d1f;padding:2px 3px}";

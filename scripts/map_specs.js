@@ -1,10 +1,10 @@
 // Stream specs in the stream popups, and "Similar streams" (the user, 2026-11-25, after an r/bluelining thread on an
 // ArcGIS map of NHDPlus High Resolution: bluelining anglers compare small trout streams by a few figures, its popup's
-// "specs"). Shared by the area maps (map_drainages.js and map3d.html, inlined by 06_map.py) and the one-file phone map
+// "specs"). Shared by the area maps (map3d.html, inlined by pages.py) and the one-file map
 // (14_portable.py: the specs line only); it adds its own styles.
 //
 // The specs line, the popup's first row (in its head, above the fish score: on a phone it stays clear of the open legend
-// with the head, map_phone.js), in place of the "Order / drainage" and "Elev / gradient" rows: mean annual
+// with the head, map3d.html), in place of the "Order / drainage" and "Elev / gradient" rows: mean annual
 // flow, velocity, slope, stream order, drainage area and the elevation of the reach's lower end, in imperial units
 // (units.py). The reaches carry q (cfs) and le (m) from 06_map.py (streamspecs.py), and their order (o), drainage (a,
 // km²) and gradient (gr, %) as before. The velocity is worked out here, as NHDPlus does (EROM, Jobson 1996), at the

@@ -13,7 +13,8 @@ strip() takes it out again exactly (tools/sandbox/port.py).
   "streams-test/", so nothing on the test site reads or changes the live site's. (Their service workers are apart
   already: each one's scope is its own folder.)
 - manifest.webmanifest: "TEST " before its names (an app added to the home screen says which it is).
-- index.html: the test site's own page, saying what this deploy holds (the state json).
+- index.html: the site's front page where the deploy made one (13_overview.py: #om-areas), marked like the others; the test
+  site's own page, saying what this deploy holds (the state json), is test.html then, and index.html before.
 """
 import html, json, os, re, sys
 
@@ -61,6 +62,11 @@ BAR = """<!--site-mark-bar--><script>(function () {   // the test site's bar (to
       "border-radius:0 0 7px 7px;box-shadow:0 1px 4px rgba(0,0,0,.35);white-space:nowrap;letter-spacing:.03em");
     var a = document.createElement("a"); a.href = "%s" + location.pathname.replace(/^.*?\\/%s/, "").replace(/__\\w+\\//, "/") + location.hash;
     a.textContent = "live map"; a.setAttribute("style", "color:#fff;text-decoration:underline");
+    // the place looked at now: the address changes with no page load (lib/streams/onemap.js)
+    a.addEventListener("click", function () {
+      var t = /\\/streams-\\w+\\/(.*)$/.exec(location.pathname);
+      if (t) a.href = a.href.replace(/(\\/streams\\/).*$/, "$1") + t[1].replace(/^test\\.html$/, "").replace(/__\\w+\\//, "/") + location.hash;
+    });
     d.appendChild(document.createTextNode("%s \\u00b7 ")); d.appendChild(a);
     document.body.appendChild(d);
     room();
@@ -141,7 +147,9 @@ built from baseline {html.escape(state["baseline"])}</p>
 <p>Patches on top of main:</p><ul>{pats}</ul>
 </body></html>
 """
-    open(os.path.join(docs, "index.html"), "w", encoding="utf-8").write(t)
+    front = os.path.join(docs, "index.html")
+    has = os.path.exists(front) and 'id="om-areas"' in open(front, encoding="utf-8").read()
+    open(os.path.join(docs, "test.html") if has else front, "w", encoding="utf-8").write(t)
 
 
 if __name__ == "__main__":

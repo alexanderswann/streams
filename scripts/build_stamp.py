@@ -41,7 +41,7 @@ output/<area>/<file> it was packed from, and that file is checked. Its two whole
 2026-12-25: docs/<area>/export_data.json.gz, made from them (exportdata.py), is read as a change to both. A map where
 nothing changes but the two giving way to that file, made from the live site's own two, is as it was published: passed
 with a note.
-docs/index.html and docs/credits.html (13_overview.py, run by the publish itself) need 13_overview's code committed,
+docs/index.html, docs/overview.pmtiles and docs/credits.html (13_overview.py, run by the publish itself) need 13_overview's code committed,
 and the web app's files (docs/sw.js, offline.js, manifest.webmanifest, lib/, icons/ and the offline.json lists, from
 weblib.py at the publish) need scripts/web/ and weblib.py committed; lib/ and icons/ are not areas.
 It also lists, without refusing: steps whose code has changed since in the newest commit the area was built on (a
@@ -365,7 +365,7 @@ def gate(paths):
             web.append("/".join(parts[1:]))                   # the web app's files and lists (weblib.py)
             continue
         if len(parts) == 2:                                   # docs/index.html, docs/credits.html, docs/preview.jpg
-            if parts[1] in ("index.html", "credits.html"):    # 13_overview.py's pages (credits.html by credits.py)
+            if parts[1] in ("index.html", "overview.pmtiles", "credits.html"):    # 13_overview.py's pages (credits.html by credits.py)
                 commit, _, dirty = code_state(closure("13_overview"))
                 if dirty:
                     refuse.append(f"{parts[1]}: 13_overview.py's code has uncommitted changes ({', '.join(dirty)})")

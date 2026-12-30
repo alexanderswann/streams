@@ -5,7 +5,7 @@ range; it reads these files back in the checks.)
   ts.add_layer("streams", geoms_lonlat, props, minzoom=array_or_int, simplify=2.0, ids=array)
   ts.write_pmtiles(path)                          # gzip-compressed MVT, one file, read by HTTP range requests
   write_pmtiles(path, {(z, x, y): bytes}, tile_type=0)   # any gzip bytes keyed by tile (the popups' details)
-Tiles are 512 px in MapLibre's sense, extent 4096: zoom z is MapLibre's zoom z (the 2D map's Leaflet zoom z + 1). Each
+Tiles are 512 px in MapLibre's sense, extent 4096: zoom z is MapLibre's zoom z (the zoom of 256 px tiles, and of the maps' links, is z + 1). Each
 tile's piece of a feature is clipped (with a buffer) from its piece in the parent tile, then simplified (Douglas-Peucker,
 `simplify` tile units; none at the layer's last zoom), quantized and encoded as MVT commands. Polygons: exterior rings
 clockwise in tile space (y down), holes the other way. Identical tiles are stored once."""

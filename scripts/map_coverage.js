@@ -4,12 +4,11 @@
 // hexagons, and their union for "any carrier". A page loads it the first time the layer is turned on. A picker in the
 // legend (and in a box of its own while the legend is folded) shows one carrier at a time, or any. With the layer on, a
 // tap on the map where nothing else is says each carrier's signal there, and the other popups end with a line saying
-// the same. 06_map.py puts this file in both pages: cellLeaflet(map, ctrl) on the 2D map; cellMaplibre(map, D) on the 3D
-// map, whose click handler calls cellSpot() and cellNote().
+// the same. pages.py puts this file in both pages: cellMaplibre(map, D), and their click handler calls cellSpot() and
+// cellNote().
 (function () {
   const FILL = "#fab005", EDGE = "#f08c00", OP = 0.28;
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
-  const lbl = () => window.LBL || (window.MAP3D || {}).lbl || {};
   let C = null, wait = null, pick = "any", on = false, failed = false;
   const subs = [];                       // the page's redraw, called when the picked carrier changes
   function load() {
@@ -120,78 +119,7 @@
     el.style.display = show ? "block" : "none";
   }
 
-  // ---- the 2D map (Leaflet): the entry 06_map.py made (an empty group) fills on its first use ----
-  window.cellLeaflet = function (map, ctrl) {
-    const LB = lbl();
-    if (!LB.cell || typeof layerKey2d !== "function") return;
-    const ent = ctrl._layers.find(o => o.overlay && layerKey2d(o.name, LB) === "cell");
-    if (!ent) return;
-    const group = ent.layer, drawn = {};
-    let keyCtl = null, popped = false, hadPopup = false;
-    const legend = () => document.querySelector(".lgd .lb");
-    function draw() {
-      if (!on || !C) return;
-      group.clearLayers();
-      const k = pick;
-      drawn[k] = drawn[k] || L.polygon(polys(k).map(p => p.r), {color: EDGE, weight: 0.8, opacity: 0.7, fillColor: FILL,
-                                                                 fillOpacity: OP, interactive: false});
-      group.addLayer(drawn[k]);
-      drawn[k].bringToBack();
-    }
-    subs.push(draw);
-    // the key of its own while the legend is folded (a phone's usual state), above it
-    const KeyCtl = L.Control.extend({options: {position: "bottomleft"}, onAdd() {
-      const d = L.DomUtil.create("div", "cellkey-float");
-      d.style.cssText = "background:rgba(255,255,255,.95);border-radius:8px;padding:3px 7px;box-shadow:0 1px 5px rgba(0,0,0,.3);font-size:12px";
-      d.innerHTML = keyHtml(true);
-      bindKey(d);
-      L.DomEvent.disableClickPropagation(d);
-      L.DomEvent.disableScrollPropagation(d);
-      return d;
-    }});
-    function syncKey() {
-      const lg = document.querySelector(".lgd"), folded = !lg || lg.classList.contains("min");
-      showKey(legend(), on);
-      if (on && folded && !popped && C) { if (!keyCtl) keyCtl = new KeyCtl().addTo(map); }
-      else if (keyCtl) { keyCtl.remove(); keyCtl = null; }
-    }
-    const lgd = document.querySelector(".lgd");
-    if (lgd && window.MutationObserver) new MutationObserver(syncKey).observe(lgd, {attributes: true, attributeFilter: ["class"]});
-    function show(v) {
-      on = v;
-      if (!v) { syncKey(); return; }
-      load().then(() => { draw(); syncKey(); }).catch(() => {
-        on = false;
-        syncKey();
-        L.popup({maxWidth: 220}).setLatLng(map.getCenter()).setContent("<div class='dm'>The cell coverage layer didn't load (no connection?)</div>").openOn(map);
-      });
-      syncKey();
-    }
-    map.on("overlayadd overlayremove", e => { if (e.layer === group) show(e.type === "overlayadd"); });
-    // a tap where nothing else is: each carrier's signal there. A tap that only closes an open popup opens none.
-    map.on("preclick", () => { hadPopup = !!map.getContainer().querySelector(".leaflet-popup"); });
-    map.on("click", e => {
-      if (!on || !C || hadPopup) return;
-      const p = L.popup({maxWidth: 260}).setLatLng(e.latlng).setContent(note(e.latlng.lat, e.latlng.lng, true));
-      p._cell = true;
-      p.openOn(map);
-    });
-    // the other popups end with a line saying the same
-    map.on("popupopen", e => {
-      popped = true;
-      syncKey();
-      if (!on || !C || e.popup._cell) return;
-      const el = e.popup.getElement(), c = el && el.querySelector(".leaflet-popup-content"), ll = e.popup.getLatLng();
-      if (!c || !ll || c.querySelector(".cellnote")) return;
-      c.insertAdjacentHTML("beforeend", note(ll.lat, ll.lng, false));
-      // its size and place again, not its content: update() would build a reach's popup anew, without the line
-      if (e.popup._updateLayout) { e.popup._updateLayout(); e.popup._updatePosition(); }
-    });
-    map.on("popupclose", () => { popped = false; setTimeout(syncKey); });
-    if (map.hasLayer(group)) show(true);
-  };
-
-  // ---- the 3D map (MapLibre): an empty source filled on first use; returns the overlay entry's layers ----
+  // ---- on the map: an empty source filled on first use; returns the overlay entry's layers ----
   window.cellMaplibre = function (map, D3) {
     if (!((D3 || {}).lbl || {}).cell) return null;
     const none = () => ({type: "FeatureCollection", features: []});

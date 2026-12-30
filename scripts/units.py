@@ -1,8 +1,8 @@
 """Imperial units for everything the maps, popups, profiles and GPX files show: feet, miles, square miles, acres
 and degrees Fahrenheit (the owner's choice, 2026-11-19). The pipeline itself keeps working in metres, km, km2, ha and
 degrees C, and its files keep those units (columns named *_m, *_km, *_km2, *_ha); only what a person reads is
-converted, here. The pages' own scripts (map_drainages.js, map3d.html, profiles.html, 13_overview.py and
-14_portable.py) carry the same few conversions in JavaScript."""
+converted, here. The pages' own scripts (map3d.html, profiles.html, lib/streams/onemap.js and
+portable.html) carry the same few conversions in JavaScript."""
 import math
 import re
 

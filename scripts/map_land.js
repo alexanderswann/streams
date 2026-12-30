@@ -7,8 +7,7 @@
 // beside its streams and lakes, with their owners' names, to parcels_data.js (window.PARCELS). A page loads the first
 // when the layer is turned on and the second once zoomed in to PZ with the layer on. Every name says where it comes
 // from and as of when. A private owner gets no phone, e-mail or address: the popup links the county's official
-// record, opened at the spot. 06_map.py inlines this file in both pages: landLeaflet(map, ctrl) on the 2D map,
-// landMaplibre(map, D) on the 3D map, whose hover and popups call landTip(), landPopup(), landParcelTip() and
+// record, opened at the spot. pages.py inlines this file in both pages: landMaplibre(map, D), and their hover and popups call landTip(), landPopup(), landParcelTip() and
 // landParcelPopup().
 (function () {
   const CLS = [
@@ -112,7 +111,7 @@
     const title = p.c === 3 ? (easement ? "Private land under a conservation easement" : "Private land") : k.t;
     const o = p.k !== undefined && p.k !== null ? D.o[p.k] : null;
     const contact = o ? `<a href="${esc(o[1])}" target="_blank" rel="noopener">${esc(o[0])} ↗</a>` + (o[2] ? `<br>${tel(o[2])}` : "") : "";
-    // (<strong>, not <b>: the phone placement, map_phone.js and map3d.html, keeps the part down to a popup's first <b>
+    // (<strong>, not <b>: the phone placement, map3d.html, keeps the part down to a popup's first <b>
     // in view; here all of it is what matters, the owner and the record at its foot)
     return `<div class="pp lp"><strong>${swatch(p.c)}${esc(title)}</strong>` +
       (p.c === 3 ? `<div class="dw">Ask the owner before you fish or cross it</div>` : "") +
@@ -170,119 +169,6 @@
     }
     return out;
   }
-
-  // ---- the 2D map (Leaflet): the entry 06_map.py made (an empty group) fills on its first use ----
-  window.landLeaflet = function (map, ctrl) {
-    const LB = lbl();
-    if (!LB.land || typeof layerKey2d !== "function") return;
-    const ent = ctrl._layers.find(o => o.overlay && layerKey2d(o.name, LB) === "land");
-    if (!ent) return;
-    const group = ent.layer, legend = () => document.querySelector(".lgd .lb");
-    const pieces = [], shownTiles = new Map(), labels = L.layerGroup();
-    let drawn = false, pat = null, tiles = null, keyCtl = null, raf = 0, popped = false;
-    // the land under everything else drawn (the shared canvas draws in order): pieces at the bottom, parcels on them
-    const sink = () => { shownTiles.forEach(ps => ps.forEach(p => p.bringToBack())); pieces.forEach(p => p.bringToBack()); };
-    const draw = () => load().then(() => {
-      if (drawn) return;
-      drawn = true;
-      pat = pat || stripesCanvas(1).getContext("2d").createPattern(stripesCanvas(1), "repeat");
-      D.f.forEach(p => {
-        const k = CLS[p.c] || CLS[3], priv = p.c === 3;
-        const poly = L.polygon(p.r.map(q => q.map(dec)), {color: p.g ? FLAG : k.e, weight: p.g ? 1.8 : priv ? 1.4 : 1,
-          opacity: 0.9, dashArray: p.g ? "5 4" : null, fillColor: priv ? pat : k.c, fillOpacity: k.f});
-        poly.on("click", e => L.popup({maxWidth: 300}).setLatLng(e.latlng).setContent(popup(p, e.latlng.lat, e.latlng.lng)).openOn(map));
-        if (!L.Browser.mobile) poly.bindTooltip(() => tip(p), {sticky: true, direction: "top", offset: [0, -6]});
-        group.addLayer(poly);
-        pieces.push(poly);
-      });
-      sink();
-      update();
-    }).catch(() => {
-      group.addLayer(L.marker(map.getCenter(), {icon: L.divIcon({className: "", html: "<div class='dm' style='background:#fff;padding:3px 6px;border-radius:6px;width:180px'>The land layer didn't load (no connection?)</div>"})}));
-    });
-    // parcels, by tiles of 0.05 degrees, drawn only in and around the view once zoomed in to PZ
-    const tkey = (la, lo) => Math.floor(la * 20) + ":" + Math.floor(lo * 20);
-    function showParcels() {
-      if (!P) return;
-      if (!tiles) {
-        tiles = new Map();
-        P.f.forEach((f, i) => { const k = tkey(f[1] / 1e5, f[2] / 1e5); (tiles.get(k) || tiles.set(k, []).get(k)).push(i); });
-      }
-      const b = map.getBounds().pad(0.4), want = new Set();
-      for (let la = Math.floor(b.getSouth() * 20); la <= Math.floor(b.getNorth() * 20); la++)
-        for (let lo = Math.floor(b.getWest() * 20); lo <= Math.floor(b.getEast() * 20); lo++) want.add(la + ":" + lo);
-      shownTiles.forEach((ps, k) => { if (!want.has(k)) { ps.forEach(p => group.removeLayer(p)); shownTiles.delete(k); } });
-      want.forEach(k => {
-        if (shownTiles.has(k) || !tiles.has(k)) return;
-        shownTiles.set(k, tiles.get(k).map(i => {
-          const f = P.f[i], q = {n: f[3], src: f[4], y: f[5], pb: f[6]};
-          const poly = L.polygon(f[0].map(r => r.map(dec)), {color: q.pb ? PUB.e : FLAG, weight: 0.9, opacity: 0.85, fill: true,
-            fillColor: PUB.c, fillOpacity: q.pb ? PUB.f : 0});
-          poly.on("click", e => L.popup({maxWidth: 300}).setLatLng(e.latlng).setContent(parcelPopup(q, e.latlng.lat, e.latlng.lng)).openOn(map));
-          if (!L.Browser.mobile) poly.bindTooltip(() => parcelTip(q), {sticky: true, direction: "top", offset: [0, -6]});
-          group.addLayer(poly);
-          return poly;
-        }));
-      });
-      sink();
-    }
-    function hideParcels() { shownTiles.forEach(ps => ps.forEach(p => group.removeLayer(p))); shownTiles.clear(); }
-    // names on the land: holdings' from LZ, private owners' from OZ
-    function writeNames() {
-      labels.clearLayers();
-      const z = map.getZoom();
-      if (!D || z < LZ || !map.hasLayer(group)) return;
-      const b = map.getBounds(), seen = new Set(), cands = [];
-      D.f.forEach(p => {
-        const t = S(p.n) || S(p.o);
-        if (!t || !p.l) return;
-        p.l.forEach(([la, lo]) => {
-          const ll = [la / 1e5, lo / 1e5];
-          if (!b.contains(ll) || seen.has(t)) return;
-          seen.add(t);
-          cands.push({ll, t, col: (CLS[p.c] || CLS[3]).lc, big: p.c !== 3});
-        });
-      });
-      if (P && z >= OZ) shownTiles.forEach((ps, k) => tiles.get(k).forEach(i => {
-        const f = P.f[i], t = P.s[f[3]], ll = [f[1] / 1e5, f[2] / 1e5];
-        if (t && b.contains(ll)) cands.push({ll, t, col: f[6] ? PUB.lc : FLAG});
-      }));
-      fit(cands, c => map.latLngToContainerPoint(c.ll), 90).forEach(c => labels.addLayer(L.marker(c.ll, {interactive: false,
-        icon: L.divIcon({className: "", iconSize: null, html: `<div style="transform:translate(-50%,-50%);white-space:nowrap;` +
-          `pointer-events:none;font:${c.big ? 600 : 600} ${c.big ? 12 : 11.5}px -apple-system,system-ui,sans-serif;color:${c.col};` +
-          `text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff,0 0 2px #fff">${esc(c.t)}</div>`})})));
-    }
-    function update() {
-      if (!map.hasLayer(group)) return;
-      if (map.getZoom() >= PZ) loadParcels().then(() => { showParcels(); writeNames(); });
-      else { hideParcels(); writeNames(); }
-    }
-    // the key of its own while the legend is folded (a phone's usual state), above it
-    const KeyCtl = L.Control.extend({options: {position: "bottomleft"}, onAdd() {
-      const d = L.DomUtil.create("div", "landkey-float");
-      d.style.cssText = "background:rgba(255,255,255,.95);border-radius:8px;padding:4px 9px 6px;box-shadow:0 1px 5px rgba(0,0,0,.3);max-width:260px";
-      d.innerHTML = keyHtml().replace("margin-top:6px;border-top:1px solid #eee;padding-top:6px;", "");
-      L.DomEvent.disableClickPropagation(d);
-      return d;
-    }});
-    function syncKey() {
-      const lg = document.querySelector(".lgd"), on = map.hasLayer(group), folded = !lg || lg.classList.contains("min");
-      showKey(legend(), on);
-      if (on && folded && !popped) { if (!keyCtl) keyCtl = new KeyCtl().addTo(map); }
-      else if (keyCtl) { keyCtl.remove(); keyCtl = null; }
-    }
-    const lgd = document.querySelector(".lgd");
-    if (lgd && window.MutationObserver) new MutationObserver(syncKey).observe(lgd, {attributes: true, attributeFilter: ["class"]});
-    map.on("overlayadd overlayremove", e => {
-      if (e.layer !== group) return;
-      syncKey();
-      if (e.type === "overlayadd") { labels.addTo(map); update(); } else labels.remove();
-    });
-    map.on("moveend zoomend", () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(update); });
-    map.on("popupopen popupclose", e => { popped = e.type === "popupopen"; syncKey(); });   // a popup gets the room
-    group.on("add", draw);
-    if (map.hasLayer(group)) { draw(); labels.addTo(map); syncKey(); }
-  };
 
   // ---- the 3D map (MapLibre): empty sources filled on first use; returns the overlay entry's layers and loader ----
   window.landMaplibre = function (map, D3) {

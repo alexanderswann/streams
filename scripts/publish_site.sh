@@ -95,7 +95,7 @@ for pid in $(pgrep -f 'run_[a-z_]+\.sh|[0-9][0-9][a-z]?_[a-z_]+\.py'); do
   busy="$pid ${cmd[1,120]}"; break
 done
 [[ -n $busy ]] && { echo "STOP: a build is running ($busy). Publish when it has finished and the maps are checked."; exit 1; }
-fresh=$(find output -type f -mmin -15 ! -name index.html ! -name stream_maps_all.html | head -1)
+fresh=$(find output -type f -mmin -15 ! -name index.html ! -name overview.pmtiles ! -name stream_maps_all.html | head -1)
 # "now" as the second word skips this wait, for maps that were just built and have been checked (the owner said
 # "push it now" on 2026-11-19 after the hydrology rebuild); the running-build test above still applies, except to
 # scratch test runs
@@ -108,7 +108,7 @@ git -C $SITE pull -q --ff-only 2>/dev/null
 $PY scripts/13_overview.py || exit 1
 rm -rf $DEST
 mkdir -p $DEST
-cp output/index.html $DEST/
+cp output/index.html output/overview.pmtiles $DEST/ || exit 1      # the map of all areas: its page and its tiles
 [[ -f output/preview.jpg ]] && cp output/preview.jpg $DEST/
 [[ -f output/credits.html ]] && cp output/credits.html $DEST/      # where the data comes from (credits.py, by 13_overview.py)
 for a in $($PY -c "import sys; sys.path.insert(0, 'scripts'); import config; print(' '.join(config.AREAS))"); do

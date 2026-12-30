@@ -16,7 +16,10 @@
 //    any other page (online, a map not saved, the map of all areas) gets the site's copy, which it was made with, and a
 //    saved one only with no connection (shared() below; the UI review, 2026-12-01, finding 18: one saved copy per
 //    address ran last publish's libraries on every map). One exception, NET_CODE below: the export's code;
-//  - the few files at the root (index.html, offline.js, the manifest): from the network when it answers within 3 s (the
+//    (One page goes from region to region without a page load: lib/streams/onemap.js. So the set is asked of the region
+//    whose file it is, not of the page's address, and a region's page it fetches ("?one-map") counts as a page load;
+//    the library that page names comes with "?one-map=<region>");
+//  - the few files at the root (index.html, overview.pmtiles, offline.js, the manifest): from the network when it answers within 3 s (the
 //    saved copy refreshed with it), else the saved copy, so the map of all areas and the offline code stay current;
 //  - USGS topo, USGS imagery and AWS terrain tiles: the saved tile where there is one, else the network;
 //  - anything else (Esri and OpenTopoMap tiles, other sites) is not touched: their terms don't allow keeping tiles.
@@ -27,7 +30,7 @@
 // a connection (offline.js registers it with updateViaCache "none", so the browser asks the site for it each time, past
 // its HTTP cache), and skipWaiting / clients.claim below put the new worker in charge at once, open pages included.
 // web/sw-passthrough.js, published in its place, is the kill switch: a worker that answers nothing.
-const VERSION = "2026-12-25a";   // shown on the no-connection page; change it to send this file out again as it is
+const VERSION = "2026-12-29a";   // shown on the no-connection page; change it to send this file out again as it is
 const FILES = "streams-files-v1", TILES = "streams-tiles-v1", META = "streams-meta-v1";
 const ROOT = new URL("./", self.location).href;
 const TILE = /^https:\/\/(basemap\.nationalmap\.gov\/arcgis\/rest\/services\/(USGSTopo|USGSImageryOnly)\/MapServer\/tile\/|s3\.amazonaws\.com\/elevation-tiles-prod\/terrarium\/)/;
@@ -69,7 +72,10 @@ const areaOf = url => {
   const p = url.slice(ROOT.length).split(/[?#]/)[0];
   return p.includes("/") && !SHARED.test(p) ? p.split("/")[0] : null;
 };
+// the region a page is in: as it said last (offline.js enter(): the one map goes on without a page load), else its address
+const IN = new Map();
 async function pageArea(clientId) {
+  if (IN.has(clientId)) return IN.get(clientId);
   try { const c = clientId && await self.clients.get(clientId); return c ? areaOf(c.url) : null; } catch (e) { return null; }
 }
 const isSaved = area => caches.match(ROOT + "offline-meta/area/" + area, {cacheName: META}).then(r => !!r, () => false);
@@ -98,12 +104,13 @@ self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("message", e => {
   const d = e.data || {};
   if ("offline" in d) offline = !!d.offline;
+  if ("in" in d && e.source) IN.set(e.source.id, d.in || null);
   if ("test" in d) testUntil = d.test ? Math.min(+d.until || Date.now() + TEST_MS, Date.now() + TEST_MS) : 0;
   // offline.js asks which worker is in charge: this one reads the shared files per version (an older one doesn't
   // answer), and says which set the asking page's saved map runs ("site", "saved"; null: not a saved map's page) and
   // whether that is a guess (the worker before this one answered the page: setOf() above)
   if (d.ask === "worker" && e.ports && e.ports[0]) {
-    const port = e.ports[0], area = areaOf(e.source && e.source.url);
+    const port = e.ports[0], area = d.area || areaOf(e.source && e.source.url);
     e.waitUntil((async () => {
       const set = area && await isSaved(area) ? await setOf(area) : null;
       port.postMessage({version: VERSION, shared: "per-version", set, guessed: !!(set && GUESSED.has(area))});
@@ -137,11 +144,11 @@ async function siteFile(req, u, clientId) {
   await ready;
   const key = u.origin + u.pathname + (u.pathname.endsWith("/") ? "index.html" : "");
   const rest = key.slice(ROOT.length);
-  if (SHARED.test(rest)) return shared(req, key, clientId);
+  if (SHARED.test(rest)) return shared(req, key, clientId, u.searchParams.get("one-map"));
   const saved = await caches.match(key, {cacheName: FILES, ignoreVary: true});
   if (testOn() && await readTest()) return saved ? part(saved, req) : fallback(req);
   if (!rest.includes("/")) return rootFile(req, key, saved);
-  const nav = req.mode === "navigate", area = nav ? areaOf(key) : await pageArea(clientId);
+  const nav = req.mode === "navigate" || u.search === "?one-map", area = areaOf(key);
   if (!saved) {                       // not saved: the network (with none, a page gets the list of what is saved)
     if (nav && area) { SETS.set(area, "site"); GUESSED.delete(area); }
     try { return await ranged(req); } catch (err) { return fallback(req); }
@@ -161,6 +168,11 @@ async function rootFile(req, key, saved) {
   try {
     if (!saved) return await ranged(req);
     const net = await within(fetch(req), 3000), tag = net.headers.get("etag");
+    if (req.headers.has("range")) {             // the country's tiles: some of the file, so the saved copy is asked for whole
+      if (tag && tag !== saved.headers.get("etag")) whole(key);
+      if (net.status === 206) return net;
+      return ranged(req);
+    }
     if (net.ok && net.type === "basic" && !net.redirected && !(tag && tag === saved.headers.get("etag"))) {
       const body = await net.clone().blob(), h = new Headers(net.headers);
       h.delete("x-offline-hash");
@@ -168,16 +180,25 @@ async function rootFile(req, key, saved) {
     }
     return net;
   } catch (err) {
-    return saved || fallback(req);
+    return saved ? part(saved, req) : fallback(req);
   }
+}
+const asking = new Set();
+async function whole(key) {
+  if (asking.has(key)) return;                  // once a worker's life
+  asking.add(key);
+  try {
+    const r = await fetch(key, {cache: "no-cache"});
+    if (r.status === 200) await (await caches.open(FILES)).put(key, new Response(await r.blob(), {status: 200, headers: r.headers}));
+  } catch (e) { /* next time */ }
 }
 
 // A shared file (lib/..., icons/...). The page that asks: a saved map's page running its saved copy gets the version
 // its area's saved record names (each saved area's record lists the hash of every file it was saved with), so it runs
 // the libraries its saved pages were made with, whatever was saved or published since; any other page gets the site's
 // copy, and a saved copy only where the network doesn't give it or in the offline test.
-async function shared(req, key, clientId) {
-  const files = await caches.open(FILES), area = await pageArea(clientId), want = area && await savedHash(area, key);
+async function shared(req, key, clientId, of) {
+  const files = await caches.open(FILES), area = of || await pageArea(clientId), want = area && await savedHash(area, key);
   const mine = want ? (await files.match(key + "?offline-v=" + want)) || (await legacy(files, key, want)) : null;
   if (testOn() && await readTest()) { const s = mine || await anySaved(files, key); return s ? part(s, req) : fallback(req); }
   if (mine && await setOf(area) === "saved" && !NET_CODE.test(key.slice(ROOT.length))) return part(mine, req);
@@ -239,7 +260,7 @@ async function ranged(req) {
 // after a visit the page was the site's, not the saved copy (the test site, 2026-12-03: airplane mode), and online a
 // publish showed only once those 10 minutes were up. From the address: a navigation's own request can't be given other
 // options in every browser; "manual", as a navigation's own, hands a redirect back to the browser.
-const asked = req => fetch(req.url, {cache: "no-cache", credentials: "same-origin", redirect: "manual"});
+const asked = req => fetch(req.url.split("#")[0], {cache: "no-cache", credentials: "same-origin", redirect: req.mode === "navigate" ? "manual" : "follow"});
 
 // A saved file asked for by a byte range (the maps' vector tiles, map.pmtiles and detail.pmtiles: lib/streams/
 // map_tiles.js reads them a few KB at a time) gets those bytes, as the site would send them (206); the whole file

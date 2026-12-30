@@ -21,8 +21,10 @@
   const HERE = (document.currentScript && document.currentScript.src) || location.href;
   const times = {};                               // per file: when it was fetched and when it ran (performance.now(), ms)
   let inflater = null;
-  const pending = {};                             // name -> its fetch, started by prefetch and taken by the first run
-  const get = name => { const p = pending[name] || fetchGz(name); delete pending[name]; return p; };
+  // address -> its fetch, started by prefetch and taken by the first run. A name means the file beside the page as its
+  // address is when the file is asked for: the one map (onemap.js) goes from region to region and its address with it
+  const pending = {}, at = (name, base) => new URL(name, base || location.href).href;
+  const get = name => { const u = at(name), p = pending[u] || fetchGz(u); delete pending[u]; return p; };
 
   // a classic script from src: true once it ran (an error inside it is reported as any script's), false if it didn't load
   function tag(src) {
@@ -71,6 +73,7 @@
 
   async function run(name, got) {
     let blob = null;
+    const src = at(name);
     try { blob = await got; } catch (e) { console.warn(name + ".gz: " + e); }
     times[name] = {fetched: Math.round(performance.now())};
     let ok = false;
@@ -79,7 +82,7 @@
       ok = await tag(url);
       URL.revokeObjectURL(url);
     }
-    if (!ok) ok = await tag(name);
+    if (!ok) ok = await tag(src);
     times[name].ran = Math.round(performance.now());
     return ok;
   }
@@ -109,7 +112,8 @@
     });
   }
   StreamsLoad.script = name => run(name, get(name)).then(ok => { if (!ok) throw new Error(name + " did not load"); });
-  StreamsLoad.prefetch = names => names.forEach(n => { if (!pending[n]) (pending[n] = fetchGz(n)).catch(() => {}); });
+  // (base: the folder of a region the map is heading into)
+  StreamsLoad.prefetch = (names, base) => names.forEach(n => { const u = at(n, base); if (!pending[u]) (pending[u] = fetchGz(u)).catch(() => {}); });
   StreamsLoad.times = times;
   window.StreamsLoad = StreamsLoad;
 })();

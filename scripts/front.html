@@ -1,0 +1,108 @@
+<!doctype html>
+<!-- The front page of the one map (frontmap.py writes it to output/index.html). The list of maps is in the page itself; the
+     map, and the regions that open in it, are lib/streams/onemap.js. A region's own page takes #om-css, #om-front and #om-areas
+     from here once you leave the region, so what they hold is used there too: no other ids, and every class om-. -->
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stream maps: all areas</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Stream maps">
+<meta property="og:title" content="Stream maps: trout water, waterfalls &amp; swimming holes">
+<meta property="og:description" content="Every creek in __NAREAS__ mountain areas, scored for trout and mapped with its waterfalls, plunge pools and the way in.">
+<meta property="og:url" content="https://alexanderswann.github.io/streams/">
+<meta property="og:image" content="https://alexanderswann.github.io/streams/preview.jpg?v=__PREVIEW_V__">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The LA mountains stream map: the San Gabriel River and its forks over terrain shading">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="Every creek in __NAREAS__ mountain areas, scored for trout and mapped with its waterfalls, plunge pools and the way in.">
+<style id="om-css">
+html,body,#map{height:100%;margin:0}
+#om-front{display:none;font:15px/1.4 system-ui,-apple-system,sans-serif;color:#1d2329}
+.om-front #om-front{display:block}
+body.om-front{--top:calc(env(safe-area-inset-top,0px) + 8px)}
+#om-front *{box-sizing:border-box}
+#om-front [hidden]{display:none!important}
+#om-side{position:fixed;z-index:6;left:0;top:0;bottom:0;width:380px;background:#fff;box-shadow:2px 0 12px rgba(0,0,0,.14);overflow-y:auto;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 18px)}
+#om-side h1{font-size:25px;letter-spacing:-.4px;margin:4px 0 4px}
+.om-lede{color:#555c63;margin:0 0 14px}
+.om-near,.om-tomap{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:44px;border-radius:12px;font:600 16px system-ui,-apple-system,sans-serif;cursor:pointer}
+.om-near{background:#fff;color:#1864ab;border:1.5px solid #1864ab}
+.om-tomap{background:#1864ab;color:#fff;border:0;margin-top:16px}
+.om-msg{color:#a61e4d;font-size:13px;margin-top:6px}
+.om-a{display:flex;align-items:center;gap:12px;border-radius:14px;background:#f5f7f9;padding:12px 14px;margin-top:9px;color:inherit;text-decoration:none}
+.om-a b{display:block;font-size:16px}.om-a small{display:block;color:#6b7280;font-size:13px}
+.om-far{margin-left:auto;color:#6b7280;font-size:13px;white-space:nowrap}
+.om-foot{color:#6b7280;font-size:12.5px;margin:14px 0 0}.om-foot a{color:#1864ab}
+#om-top,#om-fabs{display:none}
+.om-fab{width:46px;height:46px;border-radius:23px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.2);border:0;display:flex;align-items:center;justify-content:center;color:#343a40;cursor:pointer;padding:0}
+#om-front svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#om-layers{position:fixed;z-index:5;right:10px;top:10px;width:230px;background:rgba(255,255,255,.96);border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.22);padding:9px 12px;font-size:13px}
+#om-layers .om-lh{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:none;padding:0;font:600 14px system-ui,-apple-system,sans-serif;color:inherit;cursor:pointer}
+#om-layers .om-lh i{font-style:normal;background:#f1f3f5;border-radius:4px;width:22px;height:20px;line-height:20px;text-align:center}
+#om-layers label{display:flex;align-items:center;gap:8px;min-height:28px;cursor:pointer}
+#om-layers label.off{opacity:.45}
+#om-layers .om-lb{margin-top:6px}#om-layers hr{border:0;border-top:1px solid #edf0f2;margin:6px 0}
+#om-layers:not(.open) .om-lb{display:none}
+.om-tip .maplibregl-popup-content{padding:5px 8px;pointer-events:none;font:12px/1.4 system-ui,-apple-system,sans-serif;border-radius:8px}
+.om-tip .maplibregl-popup-tip{display:none}
+/* a region's panels while they are being built (onemap.js): laid out, not shown; what was on the screen stays over them */
+.om-wait>*:not(#map):not(#om-front):not(#om-ghost){visibility:hidden!important}
+#om-ghost{position:fixed;inset:0;z-index:30;pointer-events:none;transition:opacity .18s}
+@keyframes om-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.om-new #shell-home,.om-new #shell-fabs,.om-new #shell-top{animation:om-in .22s ease-out}
+@media (min-width:641px){
+  .om-front #map{position:absolute;left:380px;right:0;top:0;bottom:0;height:auto;width:auto}
+  .om-tomap,.om-x{display:none!important}
+}
+@media (max-width:640px){
+  #om-side{width:auto;right:0;box-shadow:none;padding-left:16px;padding-right:16px;z-index:9}
+  body:not(.om-list) #om-side{display:none}
+  .om-built{display:none}
+  #om-top{position:fixed;z-index:8;display:flex;align-items:center;top:var(--top);left:10px;right:10px;height:48px;background:#fff;border:0;border-radius:24px;
+    box-shadow:0 2px 10px rgba(0,0,0,.2);gap:10px;padding:0 14px;font:600 15px/1.2 system-ui,-apple-system,sans-serif;color:#1d2329;cursor:pointer;text-align:left}
+  #om-fabs{position:fixed;z-index:7;right:10px;top:calc(var(--top) + 58px);display:flex;flex-direction:column;gap:10px}
+  #om-fabs .maplibregl-ctrl-group{margin:0;width:46px;height:46px;border-radius:23px;box-shadow:0 2px 10px rgba(0,0,0,.2);overflow:hidden}
+  #om-fabs .maplibregl-ctrl-group button{width:46px;height:46px}
+  .om-front .maplibregl-ctrl-top-left{display:none}
+  #om-layers{left:0;right:0;top:auto;bottom:0;width:auto;border-radius:16px 16px 0 0;padding:14px 16px calc(env(safe-area-inset-bottom) + 14px);z-index:12;box-shadow:0 -3px 16px rgba(0,0,0,.25);font-size:15px}
+  #om-layers:not(.open){display:none}
+  #om-layers label{min-height:40px}
+}
+</style>
+<link rel="stylesheet" href="lib/maplibre-gl-5.24.1/maplibre-gl.css">
+__WEBAPP__<script defer src="lib/maplibre-gl-5.24.1/maplibre-gl.js"></script>
+<script defer src="lib/pmtiles-4.3.0/pmtiles.js"></script>
+<script defer src="lib/streams/load.js"></script>
+<script defer src="lib/streams/onemap.js"></script>
+</head>
+<body class="om-front"><script>/* a phone opens on the list; an address with a view (#lat,lon,zoom) opens on the map */
+if (innerWidth <= 640 && !/^#-?[\d.]+,-?[\d.]+/.test(location.hash)) document.body.classList.add("om-list");</script>
+<div id="map"></div>
+<div id="om-front">
+<button id="om-top" type="button" aria-label="List of maps"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Stream maps</button>
+<div id="om-fabs"><button type="button" class="om-fab om-lay" aria-label="Map layers" title="Map layers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 5-9 5-9-5z"/><path d="M3 14l9 5 9-5"/></svg></button></div>
+<div id="om-side">
+<h1>Stream maps</h1>
+<p class="om-lede">Trout water, waterfalls, swimming holes and the way in, for __NAREAS__ mountain areas. Pick one, or zoom in on the map.</p>
+<button type="button" class="om-near">◎ Maps near me</button><div class="om-msg" hidden></div>
+<div class="om-cards">
+__CARDS__
+</div>
+<button type="button" class="om-tomap">All areas on a map</button>
+<p class="om-foot">Fish scores rank creeks within an area; they aren't comparable between areas. <a href="credits.html">Where the data comes from</a></p>
+</div>
+<div id="om-layers">
+<button type="button" class="om-lh"><span>Map layers</span><i>+</i></button>
+<div class="om-lb">
+<label><input type="radio" name="om-base" value="gray" checked>Light gray</label>
+<label><input type="radio" name="om-base" value="sat">Satellite</label>
+<label><input type="radio" name="om-base" value="topo">USGS topo</label><hr>
+<label><input type="checkbox" value="hillshade" checked>Terrain shading</label>
+<label><input type="checkbox" value="labels-ref" checked>Place &amp; road labels</label>
+</div></div>
+</div>
+<script type="application/json" id="om-areas">__DATA__</script>
+</body></html>

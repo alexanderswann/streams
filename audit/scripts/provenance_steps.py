@@ -17,7 +17,7 @@ YEAR = 2026
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sitefile
 AREAS = sitefile.areas(f"{ROOT}/output", ROOT)     # config.py's areas (archived areas left out, 2026-11-30)
-TEMPLATES = ["map_drainages.js", "map_style.css", "map3d.html"]
+TEMPLATES = ["map3d.html"]
 
 
 def local_deps(script, seen=None):
