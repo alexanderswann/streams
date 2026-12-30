@@ -123,15 +123,25 @@
   </div>
 </div>
 <script>
-// one of the page's libraries didn't come (a dropped request), or the map's data: never a white page
-function notLoaded() {
+// one of the page's libraries didn't come (a dropped request), or the map's data: never a white page. Without the data
+// alone the map of all areas opens over this one; it says that it didn't open, with "Try again" (onemap.js)
+async function notLoaded() {
     const e = document.getElementById("err");
     e.style.display = "block";
     e.innerHTML = `<b style="font-size:17px">This map didn't load</b><p>Check the connection, then try again.</p>` +
       `<p><button type="button" onclick="location.reload()" style="font:600 15px system-ui,sans-serif;padding:11px 18px;border:0;border-radius:12px;background:#1864ab;color:#fff">Try again</button>` +
       `&ensp;<a href="../index.html">Map of all areas</a></p>`;
-    console.error("not loaded (lib/ sits next to the area's folder, map3d_core.js in it: 06_map.py, tiles.py): " +
-      ["StreamsLoad", "StreamsOne", "maplibregl", "pmtiles", "StreamsTiles", "MAP3D"].filter(n => !window[n]).join(", "));
+    document.querySelectorAll("body > [role=alert]").forEach(n => n.remove());       // (load.js's note says the same)
+    const lost = ["StreamsLoad", "StreamsOne", "maplibregl", "pmtiles", "StreamsTiles", "MAP3D"].filter(n => !window[n]).join(", ");
+    console.error("not loaded (lib/ sits next to the area's folder, map3d_core.js in it: 06_map.py, tiles.py): " + lost);
+    if (lost !== "MAP3D" || StreamsOne.entering() || !/^http/.test(location.protocol)) return;
+    try {
+      const r = await fetch("../index.html"), d = new DOMParser().parseFromString(r.ok ? await r.text() : "", "text/html");
+      const a = JSON.parse(d.getElementById("om-areas").textContent).areas.find(x => x.k === location.pathname.split("/").slice(-2)[0]);
+      const [w, s, e_, n] = a.v, lat = (s + n) / 2, px = Math.min((innerWidth - (innerWidth > 640 ? 400 : 0)) / (e_ - w), innerHeight * Math.cos(lat * Math.PI / 180) / (n - s));
+      const view = /^#(-?[\d.]+,-?[\d.]+(?:,[\d.]+)?)/.exec(location.hash);
+      location.replace("../" + location.search + "#" + (view ? view[1] : `${lat.toFixed(5)},${((w + e_) / 2).toFixed(5)},${(Math.log2(px * 360 / 512) + 0.9).toFixed(2)}`));
+    } catch (x) { console.warn(x); }                // no map of all areas either: the sheet stays
 }
 if (!window.StreamsLoad || !window.StreamsOne || !window.maplibregl || !window.pmtiles || !window.StreamsTiles) notLoaded();
 else StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map's data, then this

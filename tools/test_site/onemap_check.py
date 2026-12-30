@@ -1,6 +1,6 @@
 """The one map in a browser: the front page, into a region, to 3D and back, and out again with no page load, the list and
 Back, a saved region with no connection; a region this browser never opened, with the connection gone and back, and with
-each of its files failing once or always (deploy.sh's check beside pagecheck.py, whose Chrome this uses).
+each of its files failing once or always; a region not saved beside a saved one (deploy.sh's check beside pagecheck.py, whose Chrome this uses).
     python onemap_check.py <site folder> [region] [another region]      (default: the two smallest on the front page)
 Serves the folder itself (scripts/serve.py, byte ranges), so that it can take the connection away. Exit 1 on a failure."""
 import functools, http.server, json, os, re, subprocess, sys, threading, time
@@ -12,8 +12,9 @@ QUIET = ("ERR_INTERNET", "ERR_CONNECTION", "ERR_FAILED", "Failed to load resourc
 
 
 class Faulty(serve_py.Handler):
-    """The site from a server that fails as told: rule(path) gives None, 503 or "drop" (the line goes dead, no answer)."""
-    max_age, rule, asked = 0, None, []              # (0: every request comes to the server)
+    """The site from a server that fails as told: rule(path) gives None, 503, "drop" (the line goes dead) or
+    "hang" (no answer comes, a bar of signal and no data)."""
+    max_age, rule, asked, gate = 0, None, [], threading.Event()             # (0: every request comes to the server)
 
     def do_GET(self):
         p = self.path.split("?")[0].lstrip("/")
@@ -22,6 +23,9 @@ class Faulty(serve_py.Handler):
         if how == "drop":
             self.close_connection = True
             return self.connection.shutdown(2)
+        if how == "hang":
+            Faulty.gate.wait(90)
+            return None
         return self.send_error(how) if how else super().do_GET()
 
     def log_message(self, *a):
@@ -145,11 +149,72 @@ def main():
         say(f"{b}, never opened in this browser, opens once the connection is back", lost and opened(c, b) and drawn(c, b) and c.until("!document.getElementById('om-shut')", 10))
         return srv
 
+    # two regions next to each other, the smallest such pair: a and b where they are
+    box = {x["k"]: x["v"] for x in J["areas"]}
+    apart = lambda p, q: max(p[0] - q[2], q[0] - p[2], p[1] - q[3], q[1] - p[3])
+    small = [x["k"] for x in sorted(J["areas"], key=lambda x: x["n"])]
+    two = next((t for t in [(a, b)] + [(x, y) for i, y in enumerate(small) for x in small[:i]] if t[0] != t[1] and apart(box[t[0]], box[t[1]]) < 0.3), None)
+
+    def beside(c, say):
+        """A region that isn't saved at the side of the screen, the saved one next to it open: the line and the panel say so."""
+        F, u = faulty()
+        name = {x["k"]: x["t"] for x in J["areas"]}
+        net = lambda on: c.do("Network.emulateNetworkConditions", {"offline": not on, "latency": 0, "downloadThroughput": -1, "uploadThroughput": -1})
+        try:
+            for (x, y), how, t in ((two, "drop", "no connection"), (two[::-1], "hang", "a bar of signal, no data")):
+                Faulty.rule = None
+                Faulty.gate.clear()
+                c.fresh()
+                front(c, u)
+                c.js(f"StreamsOne.goTo('{x}')")
+                opened(c, x)
+                c.until("navigator.serviceWorker.controller && document.querySelector('.ofl [data-act=area]')")
+                c.read(1.5)
+                c.js("(document.querySelector('[data-act=anyway]') || {click() {}}).click(); document.querySelector('.ofl [data-act=area]').click()")
+                saved = c.until(f"StreamsOffline.saved('{x}')", 240)
+                Faulty.rule = lambda p: how
+                c.do("Network.setBlockedURLs", {"urls": ["*server.arcgisonline.com*", "*api.waterdata.usgs.gov*"]})
+                if how == "drop":
+                    net(False)
+                c.do("Page.navigate", {"url": f"{u}{x}/stream_map.html"})
+                c.read(3)
+                up = opened(c, x) and c.until("StreamsOne.state().areas > 0") and drawn(c, x)
+                # half of each: the map's middle between the two, on the saved one's side
+                (x0, y0), (x1, y1) = mid(x), mid(y)
+                z = c.js("(m => m.cameraForBounds([[%s, %s], [%s, %s]], {padding: 20}).zoom)(StreamsOne.map)" % (min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)))
+                move(c, x0 * .55 + x1 * .45, y0 * .55 + y1 * .45, z)
+                says = c.until(f"{line}.includes({json.dumps(name[y])}) && /n't saved/.test({line})", 20) and f"{name[x]} isn" not in c.js(line)
+                c.read(3)
+                say(f"{t}: {y}, not saved, at the side of {x}: the line says so, nothing says 'all creeks shown'", saved and up and says and c.js(f"/n't saved/.test({line})")
+                    and not c.js("/all creeks shown/.test(document.body.innerText)"))
+                into(c, x, -2)
+                say(f"{t}: and not where {x} fills the screen", c.until("!document.getElementById('om-shut')", 15) and c.js("!StreamsOne.missing()"))
+                move(c, x0 * .55 + x1 * .45, y0 * .55 + y1 * .45, z)
+                again = c.until(f"/n't saved/.test({line})", 15)
+                Faulty.rule = None
+                Faulty.gate.set()
+                c.do("Network.setBlockedURLs", {"urls": ["*api.waterdata.usgs.gov*"]})
+                net(True)
+                c.js("(e => e && e.click())(document.querySelector('#om-shut button'))")
+                say(f"{t}: gone, and {y}'s creeks drawn, once it is back", again and c.until(f"!document.getElementById('om-shut') && ['{y}/streams', '~{y}/streams'].some(l => StreamsOne.map.getLayer(l))", 40)
+                    and c.until("StreamsOne.map.loaded() && !StreamsOne.missing()", 20))
+                c.errors()
+        finally:
+            Faulty.rule = None
+            Faulty.gate.set()
+            F.shutdown()
+            F.server_close()
+
+    def faulty():
+        F = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Faulty, directory=site))
+        F.daemon_threads = True
+        F.handle_error = lambda *a: None               # (a page that left before its answer was through)
+        threading.Thread(target=F.serve_forever, daemon=True).start()
+        return F, f"http://127.0.0.1:{F.server_address[1]}/"
+
     def faults(c, say, all_):
         """The connection there, and a file of the region's doesn't come: once (each of them), or always (one at a time)."""
-        F = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Faulty, directory=site))
-        threading.Thread(target=F.serve_forever, daemon=True).start()
-        u = f"http://127.0.0.1:{F.server_address[1]}/"
+        F, u = faulty()
         try:
             for how, t in ((503, "answered 503"), ("drop", "dropped")):
                 Faulty.rule = None
@@ -179,6 +244,9 @@ def main():
                 Faulty.rule = lambda p: 503 if p == f or p + ".gz" == f else None
                 c.do("Page.navigate", {"url": f"{u}{b}/stream_map.html"})
                 c.read(1)
+                if f.startswith(b):
+                    say(f"its own page without {f}: the country map, and a line with 'Try again'", c.until("!/stream_map/.test(location.pathname)", 20) and stands(c, "didn't open"))
+                    continue
                 say(f"its own page without {f}: says so, with 'Try again'", c.until("(e => e && getComputedStyle(e).display === 'block' && /Try again/.test(e.innerText))(document.getElementById('err'))", 15))
             c.errors()
         finally:
@@ -287,8 +355,8 @@ def main():
                         c.until("window.StreamsOne && StreamsOne.state().open", 15)
                         move(c, *mid(b), 12.5)
                         lost = c.until("StreamsOne.missing()", 15)
-                        say(f"no connection: {b} from an earlier visit: the note, and no 'all creeks shown'", lost
-                            and c.until("/creeks are missing/.test((document.querySelector('.ofl-net') || {}).textContent)", 10)
+                        say(f"no connection: {b} from an earlier visit: the line, and no 'all creeks shown'", lost
+                            and c.until("/isn't saved: /.test((document.getElementById('om-shut') || {}).innerText)", 10)
                             and not c.js("/all creeks shown/.test(document.body.innerText)") and c.js("/creeks missing here/.test(document.body.innerText)"))
                     e = c.errors(True)
                     say("no errors" + "".join("\n        " + x for x in e[:5]), not e)
@@ -305,6 +373,8 @@ def main():
                         say(f"the connection is back: {b} opens by itself", lost and opened(c, b) and drawn(c, b) and c.until("!document.getElementById('om-shut')", 10))
                 srv = never(c, say, srv)
                 faults(c, say, w < 768)
+                if two:
+                    beside(c, say)
             finally:
                 c.close()
     finally:
