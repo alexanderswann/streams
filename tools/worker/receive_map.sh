@@ -7,7 +7,7 @@
 #   - its commit is the Mac's main (EXPECT: another commit or ref, e.g. origin/worker-setup in a branch test);
 #   - its build record ended with exit 0 (ALLOW_FAILED=1 takes one whose steps ran and whose check failed);
 #   - every file it lists is there with its size and sha256, and nothing else is (a push still arriving, or one that
-#     broke off, fails here);
+#     broke off, fails here); only the laptop's own check logs may differ, with a note;
 #   - no rsync is receiving right now.
 #   - the inputs no build step downloads (tools/worker/inputs.txt at that commit; sync_inputs.sh copies them to the
 #     laptop) were, when the laptop's build started, byte for byte the Mac's now: every file's sha256 (inputs.py; the
@@ -105,6 +105,15 @@ for rel in sorted(set(files) & have):
             h.update(b)
     if h.hexdigest() != sha:
         bad.append(rel)
+# the laptop's own check logs (audit/tables/build_<area>/) are no part of the map: its checks may still write them while the
+# push runs (lexington_va, 2026-12-30: 4 logs of 2,900 files refused the whole map). They are named, never a reason to
+# refuse; every file of the map itself stays as strict as before.
+logs = f"audit/tables/build_{area}/"
+late = sorted(r for r in missing + extra + bad if r.startswith(logs))
+missing, extra, bad = ([r for r in rows if not r.startswith(logs)] for rows in (missing, extra, bad))
+if late:
+    print(f"  note: {len(late)} of the laptop's check logs differ from the manifest (still written during the push; not refused): "
+          f"{', '.join(r[len(logs):] for r in late[:5])}" + (" ..." if len(late) > 5 else ""))
 for what, rows in (("missing", missing), ("not in the manifest", extra), ("size or sha256 differs", bad)):
     if rows:
         fail.append(f"{len(rows)} file(s) {what}: {', '.join(rows[:5])}" + (" ..." if len(rows) > 5 else ""))
