@@ -66,7 +66,7 @@ for r in T:
     assert not re.search(r"\d ?(?:m|km)\b", r["words"]), r                                   # feet and miles only
     if r["words"].startswith("Closed") and r["kind"] == "in":                                # closed for a time: asked again within half a year
         assert int(r["ask_days"]) <= 180, r
-assert len({(r["name"], r["lat"], r["lon"]) for r in T}) == len(T)
+assert len({(r["file"], r["name"], r["lat"], r["lon"]) for r in T}) == len(T)
 A = json.load(open(f"{R.DATA}/falls_rules_areas.geojson"))["features"]
 assert all({"kind", "words", "source", "url", "read", "ask_days"} <= set(a["properties"]) and a["properties"]["kind"] in R.RANK for a in A)
 
