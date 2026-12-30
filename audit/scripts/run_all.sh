@@ -56,6 +56,11 @@ grep "  DUE " $AUDIT_TABLES/falls_rules.log
 echo "== access_says $(date +%H:%M:%S)"
 $PY audit/scripts/access_says.py ${=AUDIT_AREAS} > $AUDIT_TABLES/access_says.log 2>&1 || { echo "FAILED access_says (see $AUDIT_TABLES/access_says.log)"; failed+=access_says; }
 grep "  DUE " $AUDIT_TABLES/access_says.log
+# closed_fishing.py: the waters a state closes to fishing (data/closed_fishing.geojson), "tracked, not shown yet" per map; no failure until the
+# user wants the rules on the cards (its switch FAILS, or CLOSED_FISHING=fail; 2026-12-30)
+echo "== closed_fishing $(date +%H:%M:%S)"
+$PY audit/scripts/closed_fishing.py ${=AUDIT_AREAS} > $AUDIT_TABLES/closed_fishing.log 2>&1 || { echo "FAILED closed_fishing (see $AUDIT_TABLES/closed_fishing.log)"; failed+=closed_fishing; }
+grep "  DUE \|^closed_fishing" $AUDIT_TABLES/closed_fishing.log
 echo "== native_trout $(date +%H:%M:%S)"
 $PY audit/scripts/native_trout.py > $AUDIT_TABLES/native_trout.log 2>&1 || { echo "FAILED native_trout (see $AUDIT_TABLES/native_trout.log)"; failed+=native_trout; }
 # the status the publish gate reads: which maps were measured (their sha1) and what failed
@@ -69,7 +74,7 @@ areas = areas or [a for a in NAMES if exists(f"{maps}/{a}/map3d_data.js")]
 golden = {"ran": False}
 if os.path.exists(f"{tables}/golden_check.json"):      # the golden places (golden_check.py), when it ran
     g = json.load(open(f"{tables}/golden_check.json"))
-    golden = {"ran": True, "failed": [f"{r['row']} ({r.get('status')})" for r in g.get("rows", []) if r.get("status") != "holds"]}
+    golden = {"ran": True, "failed": [f"{r['row']} ({r.get('status')})" for r in g.get("rows", []) if r.get("status") not in ("holds", "due", "tracked")]}   # (golden_check.FINE)
 st = dict(label=label, maps=maps, finished=time.strftime("%Y-%m-%d %H:%M:%S"), failed=[f for f in failed.split(",") if f],
           golden=golden, areas={a: sha1(f"{maps}/{a}/map3d_data.js") for a in areas if exists(f"{maps}/{a}/map3d_data.js")})
 with open(f"{tables}/run_all_status.json.tmp", "w") as f:
