@@ -1028,6 +1028,7 @@ def score(s, left_out=None):
     own = watertemp.measured_on(s, big) if watertemp.OWN else None
     own = own if watertemp.ON or own is not None and own.c.notna().any() else None       # (SUMMERS off and no logger's table: as before)
     inputs = water_inputs(s, lake)
+    plain = near
     if own is not None:                      # (a reach with its own thermometer: what that measured, watertemp.measured_on)
         pull = watertemp.own_pull(own, np.asarray(watertemp.estimate(*inputs), float))
         near = np.where(np.isfinite(pull), pull, near)
@@ -1059,6 +1060,11 @@ def score(s, left_out=None):
     if watertemp.ON:                         # the water the warm-water mark reads, for the summers it stands for
         mark_wt, by_hand = mark_water(s, inputs, own, near)
         mark_wt = pd.Series(mark_wt, index=s.index)
+    elif own is not None:                    # (a logger of a summer or two, just over the mark where the estimate is under it: none)
+        f_, plain = lambda c: c * 9 / 5 + 32, pd.Series(watertemp.estimate(*inputs) + plain, index=s.index)
+        few = pd.to_numeric(own.summers) < watertemp.MARK_SUMMERS
+        few &= (f_(plain) < WARM_GATE_F) & (f_(wt) >= WARM_GATE_F) & (f_(wt) < WARM_GATE_F + watertemp.LOGGER_SPARE_F)
+        mark_wt = wt.where(~few, plain)
     warm_f, none_f = warm_factor(s, mark_wt, tw), none_factor(s, big)
     none_f, barrier = one_lowering(none_f, barrier_factor(s))
     s = s.copy()
@@ -1079,6 +1085,8 @@ def score(s, left_out=None):
         if watertemp.ON:
             s["water_mark"] = mark_wt.round(2)
             s["mark_why"] = no_mark(s, warm_f, by_hand, tw, brook)
+        else:
+            s["mark_why"] = pd.Series("its logger stood here for a summer or two and reads just over it", index=s.index, dtype=object).where(few & tw.eq(""), None)
         for c_ in own:
             s["meas_" + c_] = own[c_]
     s["water_outlet"] = top.round(1).where(outlet)

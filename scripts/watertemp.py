@@ -137,7 +137,8 @@ stretch a logger stands on shows what the logger measured, put on a normal summe
 (LOGGERS, written by this step after the fit: loggers(), in a process of its own with SUMMERS on, which reads more sources and
 puts each on its own creek), most of the way: a record of one summer, or an old one, says less (_logger_weight). Readings by
 hand stay what they were, sites the fit reads. Nothing passes to a neighbour: a logger the fit has not read (tempsites.added)
-changes its own stretch alone. The 74 F mark reads the same figure.
+changes its own stretch alone. The 74 F mark reads the same figure; a logger of fewer than MARK_SUMMERS summers puts the mark
+where the estimate has none only from LOGGER_SPARE_F over 74 F on.
 
   ../.venv/bin/python watertemp.py        fit this AREA, print the check, write <area>/_shared/water_temp_fit.json
   ../.venv/bin/python watertemp.py loggers   (SUMMERS on) the table of what loggers measured alone: LOGGERS
@@ -1303,6 +1304,9 @@ def _hidden_error(d, read, wn):
 
 MEASURED = f"{SHARED}/water_temp_measured.csv"
 LOGGERS = f"{SHARED}/water_temp_loggers.csv"       # ... with SUMMERS off: the loggers' alone (loggers())
+LOGGER_FEW, LOGGER_YEAR, LOGGER_YEARS = 0.03, 0.03, 10      # _logger_weight(): settings
+LOGGER_SPARE_F = 1.0     # where one summer of a logger comes to 74-75 F and the estimate to less, the other summers there come to 74 F
+                         # at 36 % (9 loggers), after two summers at 52 % (5); at 96 % where it comes to 75 F or more (15)
 OWN_M = 150.0            # a thermometer stands on a reach this near its line ...
 OWN_SIZE = 0.4           # ... whose drainage is within this factor of the site's own (natural log: 1.5 times)
 OWN_DAYS = 20            # days in July-August that make a logger's summer
@@ -1565,6 +1569,15 @@ def _own_sites(d, used, rec, left=()):
                                        "logger_km", "logger_by", "logger_miss", "logger_rel", "water", "printed", "older", "read", "source", "yrs"])
 
 
+def _logger_weight(summers, last, year=None):
+    """How much of the way from the estimate to its own logger's figure a stretch goes: 0.94 for one summer just past, 0.76 for
+    one of ten years ago or more, 0.99 for three just past. From summers held back at the loggers of the 14 maps with two or more
+    (2026-12-30, r.m.s.): the published figure of the stretch misses the summer held back by 4.7 F, the logger's other summers
+    by 1.6 F, as read by 0.5 F more than put on a normal summer; 10 years or more away by 2.3 F, with this weight 2.1."""
+    age = np.clip((dt.date.today().year if year is None else year) - np.asarray(last, float), 0, LOGGER_YEARS)
+    return 1 / (1 + LOGGER_FEW / np.asarray(summers, float) + LOGGER_YEAR * age)
+
+
 def loggers(write=True):
     """What the loggers on this map's reaches measured (LOGGERS), for the maps with SUMMERS off: _own_sites()' rows of loggers since
     tempsites.START_YEAR, `read` their July-August mean over the summers they stood there (C), `c` the same in a normal summer. The
@@ -1583,6 +1596,7 @@ def loggers(write=True):
         if why:
             print(f"  {r.name}: {why}; it speaks for no stretch")
     own = own[[not w for w in wrong]].reset_index(drop=True)
+    own["rel"] = _logger_weight(own.summers, own.y1).round(4)
     if write:
         own.to_csv(LOGGERS + ".tmp", index=False)
         os.replace(LOGGERS + ".tmp", LOGGERS)
