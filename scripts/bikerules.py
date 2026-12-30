@@ -53,11 +53,11 @@ def days(s):
         out[i:j + 1] = True if i <= j else out[i:j + 1]
         if i > j:                                # over the new year
             out[i:], out[:j + 1] = True, True
-    return out if out.any() else None
+    return out if out.sum() >= 14 else None              # ("01/01-01/02" stands on 117 miles of e-bike records: a blank filled in, no season)
 
 
 def all_year(m):
-    return m is not None and int(m.sum()) >= 364          # ("01/01-12/30", and records of 365 days)
+    return m is not None and int(m.sum()) >= 330          # ("01/01-12/30", "01/31-12/31")
 
 
 def span(m):

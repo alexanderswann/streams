@@ -25,7 +25,7 @@ def one(**k):
 
 
 # ---- the months of a Forest Service record ----
-assert B.days("N/A") is None and B.days("") is None and B.days(None) is None and B.all_year(B.days("01/01-12/31 ")) and B.all_year(B.days("01/01-12/30"))
+assert B.days("N/A") is None and B.days("") is None and B.days(None) is None and B.all_year(B.days("01/01-12/31 ")) and B.all_year(B.days("01/01-12/30")) and B.all_year(B.days("01/31-12/31")) and B.days("01/01-01/02") is None
 assert B.span(B.days("05/01-10/31")) == "May 1 to October 31" and B.span(B.days("12/01-04/14 ")) == "December 1 to April 14"
 assert B.span(B.days("01/01-09/14,11/16-12/31")) == "November 16 to September 14" and B.span(B.days("01/01-12/31")) == ""
 assert B.span(B.days("03/01-04/15,06/01-06/30")) == "March 1 to April 15 and June 1 to June 30"
