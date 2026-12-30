@@ -8,7 +8,7 @@ R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts")
 sys.path[:0] = [R, f"{R}/../audit/scripts"]
 import geopandas as gpd, numpy as np, pandas as pd
 from shapely.geometry import LineString
-import classscope as C, fish_breakdown_check as B, pages, scoring, troutdata as T
+import classscope as C, fish_breakdown_check as B, pages, scoring, streamtype, troutdata as T
 from config import CRS
 
 assert scoring.RIVER_SCORE == "ab"           # (the user, 2026-12-30: "Yes, both changes")
@@ -102,11 +102,18 @@ except SystemExit:
 
 # ---- the cards ----
 src = ast.parse(open(f"{R}/06_map.py").read()).body
-m = dict(np=np, pd=pd, CLASS_LIFT=scoring.CLASS_LIFT)
+m = dict(np=np, pd=pd, streamtype=streamtype, CLASS_LIFT=scoring.CLASS_LIFT)
 exec(compile(ast.Module([n for n in src if getattr(n, "name", None) in ("_fs_dec", "_fs_page", "fs_parts")], []), "06_map", "exec"), m)
 mid = dict(area_km2=120.0, area_full_km2=120.0, stream_km2=120.0, trout_class="A")
 rows = [off, a, ab, score("a", **mid), score("ab", **mid), score("ab", trout_class="red", water=0.4, trout_found=np.nan, trout_water=None, flow="intermittent"), score("ab", trout_class="II", approach_med_min=200.0, canopy_pct=70.0, northness=.3),
-        score("ab", **{**creek, "trout_class": "I"})]
+        score("ab", **{**creek, "trout_class": "I"}), score("ab", **mid, dry_cfs=300.0), score("ab", **{**creek, "trout_class": None}, dry_cfs=90.0)]
+# deep water stands in for shade (deep_cover) as far as shade counts: the whole of it on a creek, a part on a stream of 46 sq mi, nothing on a wide river
+deep_ab, deep_mid, deep_creek = score("ab", dry_cfs=5000.0), rows[8], rows[9]
+assert deep_ab.fish_score == ab.fish_score and np.isnan(deep_ab.t_deep) and score("off", dry_cfs=5000.0).fish_score > off.fish_score
+assert deep_mid.t_deep == 1 and 0 < deep_mid.t_shade < 1 and deep_mid.fish_score > rows[4].fish_score and deep_creek.t_shade == 1
+for q, plain in ((deep_mid, rows[4]), (deep_creek, score("ab", **{**creek, "trout_class": None}))):
+    v, sh = q.t_shade, float(np.clip((1 - .95 * .92) / .45, 0, 1))
+    assert abs(q.thermal - ((1 - .5 * v) * q.t_cool + v * .35 + v * .15 * 0)) < .0051 and abs(q.thermal - plain.thermal - v * .35 * (1 - sh)) < .0101, (q.thermal, plain.thermal, v, sh)
 P = []
 for q in rows:
     F = pd.DataFrame([q]).reset_index(drop=True)
@@ -115,6 +122,7 @@ for q in rows:
     P.append(dict(fx=fx[0], gr=round(float(q.gradient_pct), 1), fs=int(q.fish_score), a=float(q.area_full_km2), fl="summer: year-round"))
 flags = [p["fx"].split()[8:] for p in P]
 assert not [f for f in flags[0] if f[0] in "SL"] and "S0" in flags[1] and {"S0", "Lblue"} <= set(flags[2]) and any(re.fullmatch(r"S\.\d+", f) for f in flags[3]) and "LA" in flags[4]
+assert "P1" in flags[8] and any(f[0] == "S" for f in flags[8]) and "LA" in flags[8] and "P1" in flags[9] and not [f for p in flags[:8] for f in p if f[0] in "PD"]
 assert "LI" in flags[7] and not [f for f in flags[7] if f[0] == "S"]
 assert [round(B.rebuilt(p)) for p in P] == [p["fs"] for p in P]
 if os.path.exists(B.JSC):
@@ -132,6 +140,7 @@ if os.path.exists(B.JSC):
     assert re.search(r"counts \d+% as much on a stream this big", text[3]) and "Pennsylvania's Class A wild trout water: half of the way to 100" in text[4], text[3]
     assert re.search(r"Wyoming's red ribbon water: \d+% of the way to 100", text[5]), text[5]
     assert "Virginia's class I wild trout stream: half" in text[7]
+    assert re.search(r"Cover deep water, about 1\.7 ft on average in late summer \(\d+% shade\) \(counts \d+% as much on a stream this big\)", text[8]) and "Cover deep water" in text[9] and "as much" not in text[9], text[8]
     for t, p in zip(text, P):                    # the lines add up to the habitat, their fulls to 100, and the last line to the score
         got = [(float(x), float(y)) for x, y in re.findall(r"([\d.]+) of ([\d.]+)(?= |$)", t.split("is made", 1)[1].split("Summer flow")[0])]
         assert abs(sum(x for x, _ in got[:-1]) - got[-1][0]) < .05 and abs(sum(y for _, y in got[:-1]) - 100) < .16 and got[-1][1] == 100, (got, t)
