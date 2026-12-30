@@ -62,7 +62,7 @@ def season(v):
     """An opening season in words, or None: "Open year-round" is no season, nor a year long gone's ("2023 Season")."""
     v = first(v, 120)
     if v and re.fullmatch(rf"(?:(?:early|mid|late|first of|end of)[- ])?{MONTH}(?: \d{{1,2}})?\.?", v, re.I):
-        return f"Opens in {v.rstrip('.')}"
+        return f"Opens {'' if re.search(r'[0-9]', v) else 'in '}{v.rstrip('.')}"
     if not v or not re.search(rf"\b{MONTH}\b|\bseason", v, re.I) or not re.search(r"\b(?:open|opens|close[ds]?|closures?|until|through|to|best)\b|\w ?[-\u2013] ?\w", v, re.I) or re.search(r"\b(?:year[- ]?(?:a)?round|yearlong|all year)\b", v, re.I) and not re.search(r"campground|clos|snow", v, re.I):
         return None
     y = [int(x) for x in re.findall(r"\b(20\d\d)\b", v)]
@@ -181,7 +181,7 @@ def hours(v):
     v = (s_(v) or "").replace("oevernight", "overnight")
     if not v or len(v) > 90 or not re.search(r"(?i)sunrise|sunset|dawn|dusk|\d ?[ap]\.?m|day use only", v) or re.search(r"(?i)24 ?hours|check[- ]?in", v):
         return None
-    return re.sub(r"(?i)^day use only[:;]? (?:open )?", "Day use only, ", v[:1].upper() + v[1:])
+    return re.sub(r"([ap]\.m)$", r"\1.", re.sub(r"(?i)^day use only[:;]? (?:open )?", "Day use only, ", v[:1].upper() + v[1:]))
 
 
 # ---- the states ----

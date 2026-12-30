@@ -536,6 +536,7 @@ def starts(d, places, crs, roads=None, gates=None):
     got = [m.get(k, (None, None, None)) for k in at]
     for n in (0, 1):
         new = pd.Series([x[n] for x in got], index=d.index, dtype=object)
-        d["th_closed"] = [f"{old} \u00b7 {x}" if isinstance(old, str) and old and x else x or old for old, x in zip(d.th_closed, new)]
+        old_ = [o if isinstance(o, str) and o else None for o in d.th_closed]
+        d["th_closed"] = pd.Series([f"{o} \u00b7 {x}" if o and x else x or o for o, x in zip(old_, new)], index=d.index, dtype=object)
     d["th_near"] = pd.Series([x[2] for x in got], index=d.index, dtype=object).where(~d.th_road.map(lambda x: isinstance(x, str)) & d.th_lat.notna(), None)
     return sum(x[0] is not None for x in got), sum(x[1] is not None for x in got), int(d.th_near.notna().sum())
