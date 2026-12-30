@@ -56,6 +56,10 @@ grep "  DUE " $AUDIT_TABLES/falls_rules.log
 echo "== access_says $(date +%H:%M:%S)"
 $PY audit/scripts/access_says.py ${=AUDIT_AREAS} > $AUDIT_TABLES/access_says.log 2>&1 || { echo "FAILED access_says (see $AUDIT_TABLES/access_says.log)"; failed+=access_says; }
 grep "  DUE " $AUDIT_TABLES/access_says.log
+# trails_say.py: no trail on the Pacific Crest or Appalachian Trail or in closed land shown open to bikes, no card that contradicts itself (2026-12-30)
+echo "== trails_say $(date +%H:%M:%S)"
+$PY audit/scripts/trails_say.py ${=AUDIT_AREAS} > $AUDIT_TABLES/trails_say.log 2>&1 || { echo "FAILED trails_say (see $AUDIT_TABLES/trails_say.log)"; failed+=trails_say; }
+grep "  DUE " $AUDIT_TABLES/trails_say.log
 echo "== native_trout $(date +%H:%M:%S)"
 $PY audit/scripts/native_trout.py > $AUDIT_TABLES/native_trout.log 2>&1 || { echo "FAILED native_trout (see $AUDIT_TABLES/native_trout.log)"; failed+=native_trout; }
 # the status the publish gate reads: which maps were measured (their sha1) and what failed

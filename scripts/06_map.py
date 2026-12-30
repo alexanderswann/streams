@@ -2162,6 +2162,7 @@ def merge_lines(geoms):
 
 
 # ---- Pacific Crest Trail (02c_pct.py): one line per PCT section, plus label points along the trail ----
+# (California's own letters, A to R; Oregon's B to G and Washington's H to L start over, and read California's places until 2026-12-30)
 PCT_SECTIONS = {"A": "Campo → Warner Springs", "B": "Warner Springs → San Gorgonio Pass (I-10)",
                 "C": "San Gorgonio Pass (I-10) → Cajon Pass (I-15)", "D": "Cajon Pass (I-15) → Agua Dulce",
                 "E": "Agua Dulce → Tehachapi Pass (Hwy 58)", "F": "Tehachapi Pass → Walker Pass"}
@@ -2169,7 +2170,8 @@ pct_json, pct_labels = None, []
 if os.path.exists(f"{SHARED}/pct.gpkg"):
     pct = gpd.read_file(f"{SHARED}/pct.gpkg").to_crs(EPSG)
     if LONG_TRAIL and LONG_TRAIL[1] == "PCT":
-        pct["sec"] = pct.section.str.extract(r"Section ([A-Z])\b", expand=False).fillna("?")
+        pct["sec"] = [f"{m_[1] + ' ' if m_[1] in ('Oregon', 'Washington') else ''}{m_[2]}" if m_ else "?" for m_ in
+                      (re.search(r"(\w+)? ?Section ([A-Z])\b", str(x_)) for x_ in pct.section)]
     else:   # other trails: the OSM section relation's own name ("Appalachian Trail - Georgia")
         pct["sec"] = pct.section.fillna(pct.trail if "trail" in pct else LONG_TRAIL[0] if LONG_TRAIL else "trail")
     # several trails (02c_pct.py's `trail` column): each section keeps its trail's name, as "t", for its hover and labels
@@ -2178,7 +2180,7 @@ if os.path.exists(f"{SHARED}/pct.gpkg"):
     if TRAIL_COL:
         secs["t"] = secs.trail
     secs["geometry"] = [shapely.ops.linemerge(g) if g.geom_type == "MultiLineString" else g for g in secs.geometry]
-    secs["label"] = ([f"Section {k}: {PCT_SECTIONS.get(k, '')}".rstrip(": ") for k in secs.sec]
+    secs["label"] = ([(f"{k[:-2]} Section {k[-1]}" if " " in k else f"Section {k}: {PCT_SECTIONS.get(k, '')}").rstrip(": ") for k in secs.sec]
                      if LONG_TRAIL and LONG_TRAIL[1] == "PCT" else list(secs.sec))
     pct_json = json.loads(secs[["sec", "label", *TRAIL_COL, "geometry"]].to_crs(4326).assign(
         geometry=lambda g: shapely.set_precision(shapely.make_valid(g.geometry.simplify(0.00002).values), 1e-5)).to_json(drop_id=True))
