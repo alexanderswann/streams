@@ -1009,12 +1009,13 @@ loses score only where the harm is near-certain; when unsure, a possible trout s
   cooler, none at 25 °C or warmer, the same in every area because a trout's limits are water temperatures; no penalty
   for cold. Where an area's fit has no skill, every reach takes the measured sites' mean (a cold area stays cold);
   any other reach with no estimate (no fit, or an input missing) gets half credit. Shade combines the terrain's shade
-  with the tree canopy: 1 − (1 − terrain) × (1 − 0.8 × canopy), full credit at 45%. **Tailwaters** (rivers below a
-  dam that releases cold water from its bottom; per area in the table under Study areas) get the water-temperature
-  part in full: reaches the flow step flags below that dam, and the river's main stem by name (20 km² or more) below a
-  set elevation with no dam flagged above it. Nothing stops a tailwater at the next reservoir: lower Piru Creek below
-  Lake Piru takes Pyramid Dam's (rightly year-round, by the gauge below Santa Felicia Dam, but its popup credits
-  Pyramid Lake's releases).
+  with the tree canopy: 1 − (1 − terrain) × (1 − 0.8 × canopy), full credit at 45%. **Tailwaters** (trout rivers below a
+  reservoir of 100 acres or more behind a dam of 100 ft or more; `tailwaters.py`) get the water-temperature part in full
+  where a record says the water is cold and while it is 68 °F or under. The record is a thermometer below the dam (it wins
+  over everything else: Raystown Lake lets 77 °F water go), else a reservoir 40 ft deep on average that holds its water 30
+  days or more, else the state's own class for the river. On its way down the water comes nearer to the estimate, by the
+  creeks that join it and through its surface, and the thermometers correct it. Past 68 °F the reach is scored on that
+  temperature, and the warm-water gate takes it only where it is near certain.
 - **gradient:** 1–8% best; on wild brook trout water 1–12% (the user's choice, 2026-11-30: brook trout hold the steep
   step-pool headwaters, which the 1–8% band marked down for wadeability). **remoteness:** typical bike+hike approach along the reach, 0 → 120+ min, with each
   minute ridden counted twice (`RIDE_REMOTENESS`): most anglers walk in, so a road closed to cars keeps most out.
@@ -1048,7 +1049,7 @@ loses score only where the harm is near-certain; when unsure, a possible trout s
   StreamCat missed measured summer water temperatures by 4–6 °C), and Southern California trout also live in warm
   water. `data/validate_heat.py` (from `scripts/`, after `11_context.py`) reproduces the test.
 - **warm (warm-water gate, the user's choice 2026-11-25):** ×0.5 where the reach's estimated summer water temperature
-  (`watertemp.py`) is 74 °F (23.3 °C) or more, unless it is a tailwater, a survey found trout
+  (`watertemp.py`) is 74 °F (23.3 °C) or more, unless it is a cold tailwater, a survey found trout
   on it in the last 10 years with no later survey finding none (`11_context.py`'s `trout_survey`: an agency's sampling,
   not a stocking list or an iNaturalist sighting), or it is wild brook trout water. A designation, stocking or a
   sighting alone doesn't exempt it. From the r/bluelining rules of thumb ("most trout above 1,600 ft" in the southern
