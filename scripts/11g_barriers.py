@@ -1,22 +1,23 @@
 """Fish passage barriers on the map's creeks (barriers.py: the agencies' inventories, part B of the data upgrade,
-2026-12-10). Nothing here changes a score: the barriers are information (the overview, 2026-12-10: the barrier term's
-options are measured, not installed; tools: audit/scripts/barrier_options.py).
+2026-12-10). The fish score reads nat_c, nat_found and n_norec since 2026-12-28 (scoring.barrier_factor; the options'
+measure: audit/scripts/barrier_options.py), so a build stops when this step fails.
   - the barriers within 50 m (165 ft) of a drawn reach, placed on it: output/context/barriers.gpkg, the map's "Fish
     barriers" layer (06_map.py; off when the map opens)
   - per reach (output/<area>/<range>/barriers_streams.csv): bd, the popup's "Fish barrier downstream" line (the nearest
-    complete or partial barrier below the reach's middle, how far down, and how many crossings not assessed lie
+    barrier below the reach's middle, how far down, and how many crossings not assessed lie
     before it); bd_mi its distance (mi); nat_c, a complete natural barrier (a fall, a cascade, an agency's natural
     barrier) lies downstream; c_norec, the nearest complete barrier downstream has no trout record on any reach above
     it (a survey's or a record's trout, a designated trout water, stocking); n_norec, the same for the nearest
-    complete natural barrier; nat_h and nh_norec, the same two with an unrated fall of 10 ft or more counted as
+    complete natural barrier; nat_found, a trout native to the map's states was found above that barrier (a survey, a
+    sighting, a DNA test, each at its own place; never a stocking list); nat_h and nh_norec, the same two with an unrated fall of 10 ft or more counted as
     complete (for the options' measure only)
-A barrier removed or a passage restored (the inventories' removals, the Forest Service's completed passage work) is on
-the layer and blocks nothing; a passable one is on the layer and blocks nothing.
+A barrier removed or a passage restored (the inventories' removals, the Forest Service's completed passage work) and a
+breached dam are on the layer and block nothing; a passable one is on the layer and blocks nothing.
 """
 import os, re
 import numpy as np, pandas as pd, geopandas as gpd, shapely
 from config import REGIONS, CRS, SHARED, MAP_OUT, AREA, AREA_STATES, WORKED_OUT, out_dir
-import barriers as B
+import barriers as B, troutspecies
 
 MI = 1609.344
 HIGH_FT = 10      # an unrated fall this high counts as complete in the options' measure (FH below), not on the map
@@ -50,14 +51,14 @@ def same(a, b):
     return len(a) >= 5 and (sorted(a) == sorted(b) or difflib.SequenceMatcher(None, a, b).ratio() >= 0.88)
 
 
-def place(b, s):
-    """Each barrier's reach (index into s), from the drawn reaches within SNAP_M: the nearest whose name is the barrier's
+def place(b, s, near=SNAP_M):
+    """Each barrier's reach (index into s), from the drawn reaches within near: the nearest whose name is the barrier's
     creek; for a barrier with no creek name, the nearest (a culvert: the nearest draining under CULVERT_MAX_SQMI, big
     rivers get bridges); a tributary's barrier never on the creek it feeds. -2: the barrier names its creek and only
     other named creeks are near (its creek isn't drawn here: a road crossing of a small branch beside the river);
     -3: an unnamed culvert with only a big river near; -1: nothing near. A reach with no name takes any barrier."""
     tree = shapely.STRtree(s.geometry.values)
-    bi, si = tree.query(b.geometry.values, predicate="dwithin", distance=SNAP_M)
+    bi, si = tree.query(b.geometry.values, predicate="dwithin", distance=near)
     dist = shapely.distance(b.geometry.values[bi], s.geometry.values[si])
     rcore = [core(n)[0] for n in s["name"].values]
     sqmi = s.area_km2.fillna(0).values / 2.58999
@@ -112,9 +113,55 @@ for r in REGIONS:
         for k in REC_COLS:
             if k in c:
                 v = c[k].fillna("").str.strip()
-                has |= (v != "") & ~v.str.lower().isin(("0", "false", "nan", "none"))
+                # a sample that caught none is no trout record ("...: no trout (20 other species)"; until 2026-12-28 it
+                # counted as one, so no creek a survey found empty was ever "no record above it")
+                has |= (v != "") & ~v.str.lower().isin(("0", "false", "nan", "none")) & ~(
+                    v.str.contains("no trout", case=False) if k == "trout_ev" else False)
         rec |= set(c.sid[has])
-own_rec = s.sid.isin(rec).values
+own_rec = s.sid.isin(rec).to_numpy(copy=True)
+
+
+# where a trout was found: the finds' own places, on the reach of their creek within FIND_M (place(): a named creek's find never on another
+# named creek). nat_at: per reach, how far down it its highest find of a native trout lies (0-1). A trout kept for the species line alone
+# (fish_evidence: a map of fish waters, a report's word) is a record of trout (own_rec), no find
+FIND_M = 300.0
+NATIVE = troutspecies.native(AREA_STATES)
+TROUTS = {k for g, ks in troutspecies.GROUPS if g in ("Trout", "Char") for k in ks} - {"steelhead"}
+NO_PLACE = r"(?i)stock|\(coarse\)|\(square\)|not exact|\(placed by"      # stocking lists, and records whose point is no place of a fish
+
+
+def finds(name):
+    """The wild finds of trout or char in an evidence file of 11_context.py: stream, native (True: a trout native here, found since
+    troutspecies.RECORDS_SINCE), geometry."""
+    p = f"{CTX}/{name}.gpkg"
+    if not os.path.exists(p):
+        return gpd.GeoDataFrame(dict(stream=[], native=[], kind=[]), geometry=[], crs=CRS)
+    e = gpd.read_file(p).to_crs(CRS)
+    e = e[e.geometry.notna() & ~e.geometry.is_empty & ~e.kind.astype(str).str.contains(NO_PLACE)]
+    e = e[e.trout.fillna(False).astype(bool)] if "trout" in e else e
+    e = e[~e.lake.fillna(False).astype(bool)] if "lake" in e else e
+    words = (e.species if "species" in e else e.label).fillna("").astype(str)
+    sp = [troutspecies.named(w, with_kinds=True) - {"steelhead"} for w in words]
+    if name != "trout_evidence":                                  # these name salmon and every other fish too
+        keep = np.array([bool(x & TROUTS) for x in sp], bool)
+        e, words, sp = e[keep], words[keep], [x for x in sp if x & TROUTS]
+    wild = e["wild_brook"].fillna(False).astype(bool).to_numpy() if "wild_brook" in e else np.zeros(len(e), bool)
+    nat = [bool(x & NATIVE) or bool(w and "brook" in NATIVE) for x, w in zip(sp, wild)]
+    since = (pd.to_numeric(e.year, errors="coerce") >= troutspecies.RECORDS_SINCE).to_numpy()
+    fed = (words.str.contains(r"(?i)stocked|hatchery") & ~words.str.contains(r"(?i)\bwild\b")).to_numpy()
+    return gpd.GeoDataFrame(dict(stream=e.water.fillna("").to_numpy(), native=np.array(nat, bool) & since & ~fed, kind="find"),
+                            geometry=e.geometry.to_numpy(), crs=CRS).reset_index(drop=True)
+
+
+nat_at = np.full(len(s), np.nan)
+for ev in ("trout_evidence", "salmon_evidence", "fish_evidence"):
+    f = finds(ev)
+    if len(f):
+        at = place(f, s, FIND_M)
+        own_rec[at[at >= 0]] = True
+        k = (at >= 0) & f.native.to_numpy(bool) & (ev != "fish_evidence")
+        np.fmin.at(nat_at, at[k], shapely.line_locate_point(s.geometry.values[at[k]], f.geometry.values[k], normalized=True))
+print(f"reaches with a find of trout native here ({', '.join(sorted(NATIVE))}) at its own place: {int(np.isfinite(nat_at).sum()):,}")
 
 # ---- the barriers ----
 d, n = B.read_all((W, S, E, N), states, SHARED)
@@ -142,8 +189,19 @@ rec_up = own_rec.copy()
 for i in reversed(order):                    # upstream first
     if down[i] >= 0 and rec_up[i]:
         rec_up[down[i]] = True
+nat_up = np.isfinite(nat_at)                 # a native trout found on the reach or above it ...
+nat_in = np.zeros(len(s), bool)              # ... above it
+for i in reversed(order):
+    if down[i] >= 0 and nat_up[i]:
+        nat_up[down[i]] = nat_in[down[i]] = True
 
-BLOCK = {"complete", "partial"}
+
+def native_above(k):
+    """Whether a trout native here was found above barrier k: on a reach above its own, or higher on its own."""
+    r = int(b.reach[k])
+    return bool(nat_in[r] or nat_at[r] < b.t[k])
+
+BLOCK = {"complete", "partial", "barrier"}
 on_reach = {}
 for k, r in b.iterrows():
     on_reach.setdefault(int(r.reach), []).append((float(r.t), k))
@@ -200,7 +258,7 @@ def from_middle(i, F, count_unknown=False):
     return j, dd + 0.5 * L, u + unk
 
 
-STATUS = {"complete": "complete barrier", "partial": "partial barrier", "unknown": "passage not assessed",
+STATUS = {"complete": "complete barrier", "partial": "partial barrier", "barrier": "barrier, how bad is not known", "breached": "breached", "unknown": "passage not assessed",
           "passable": "passable", "removed": "removed or passage restored", "planned": "passage work planned"}
 
 
@@ -224,7 +282,7 @@ for i in range(len(s)):
         far = f"{dd / MI:.1f} mi" if dd >= 0.1 * MI else f"{max(10, round(dd * 3.28084, -1)):.0f} ft"
         bd = f"{label(k)}: {far} down" + (f" (past {unk} crossing{'s' if unk > 1 else ''} not assessed)" if unk else "")
     rows.append(dict(sid=s.sid[i], bd=bd, bd_mi=round(dd / MI, 2) if k >= 0 else None,
-                     nat_c=int(kn >= 0), c_norec=int(kc >= 0 and not rec_up[int(b.reach[kc])]),
+                     nat_c=int(kn >= 0), nat_found=int(kn >= 0 and native_above(kn)), c_norec=int(kc >= 0 and not rec_up[int(b.reach[kc])]),
                      n_norec=int(kn >= 0 and not rec_up[int(b.reach[kn])]),
                      nat_h=int(kh >= 0), nh_norec=int(kh >= 0 and not rec_up[int(b.reach[kh])])))
 out = pd.DataFrame(rows)
@@ -233,7 +291,7 @@ for r in REGIONS:
     o = out[region_of.values == r]
     o.to_csv(f"{out_dir(r)}/barriers_streams.csv", index=False)
 print(f"reaches with a barrier downstream: {out.bd.notna().sum():,} of {len(out):,}; above a complete natural barrier: "
-      f"{int(out.nat_c.sum()):,}; above a complete barrier with no trout record above it: {int(out.c_norec.sum()):,} (natural: {int(out.n_norec.sum()):,}); with unrated falls of {HIGH_FT} ft or more: above one "
+      f"{int(out.nat_c.sum()):,}, with a native trout found above it {int(out.nat_found.sum()):,}; above a complete barrier with no trout record above it: {int(out.c_norec.sum()):,} (natural: {int(out.n_norec.sum()):,}); with unrated falls of {HIGH_FT} ft or more: above one "
       f"{int(out.nat_h.sum()):,}, with no trout record above it {int(out.nh_norec.sum()):,}")
 
 # the layer (06_map.py): every barrier on the map's creeks

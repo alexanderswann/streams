@@ -10,7 +10,9 @@ project read neither until 2026-12-29.
               along its own river line, and no figure stands apart from what was found on its own stretch (held()). The
               gauges whose record ended before 1950 count there too, by 02b's whole records, a gauge on its own creek
               whose drainage ours doesn't follow (own_creek()), and USGS's published low-flow statistics where nothing
-              else was measured (published()). The class and the score don't read it
+              else was measured (published()). Off the measured stretches of the maps whose hidden places gain by it
+              the figure is the middle of that and of what trees learned from every map's places say (learnedlow.py,
+              learned()). The class and the score don't read it
   fetch()     02b_download_flow.py: the measurements (field-measurements, discharge) at stream places in the map's boxes,
               and the daily values of the gauges with under 5 years of them, from the USGS Water Data API ->
               hand_flows.csv.gz (site_no, date, cfs), hand_sites.csv (site_no, name, lat, lon, area_km2),
@@ -642,9 +644,9 @@ SURE, GAIN = 0.9, 0.98      # a part of the correction is used where this share 
                             # typical error falls by 2 % or more
 
 
-def hidden(p, by, trend=True, line=True, here=False):
+def hidden(p, by, trend=True, line=True, here=False, keep=None):
     """The correction at each place, fitted without it: by "path" its whole river line hidden, "square" its 25-mile square,
-    "place" itself alone (its line's other places and gauges stay; here: with measured() too)."""
+    "place" itself alone (its line's other places and gauges stay; here: with measured() too). keep: the hidden places' own."""
     key = (p.path.where(p.path.notna(), -1.0 - np.arange(len(p))) if by == "path" else
            p.x.floordiv(SQUARE_M) * 1e5 + p.y.floordiv(SQUARE_M) if by == "square" else pd.Series(np.arange(len(p))))
     g = pd.factorize(key)[0]
@@ -655,7 +657,7 @@ def hidden(p, by, trend=True, line=True, here=False):
         f = np.random.default_rng(s).permutation(g.max() + 1)[g] % k
         for i in range(k):
             m = fit(p[f != i].reset_index(drop=True), trend, line)
-            q = p[f == i]
+            q = p[f == i] if keep is None else p[f == i].assign(keep=keep[f == i])
             c = predict(m, q)
             out[f == i] += (measured(m["p"], q, c)[0] if here else c) / SEEDS
     return out
@@ -667,12 +669,13 @@ def errors(e):
     return (float(np.exp(np.median(np.abs(e)))), float(np.exp(-np.median(e))), float(np.sqrt(np.mean(np.clip(e, -2.5, 2.5) ** 2))))
 
 
-def gains(e0, e1):
-    """The hidden places gain: a smaller typical error (GAIN), and a smaller rms in SURE of their resamples."""
+def gains(e0, e1, by=None):
+    """The hidden places gain: a smaller typical error (GAIN), and a smaller rms in SURE of their resamples (by: of the
+    groups, as rivers, whole)."""
     if len(e0) < MIN_PLACES or errors(e1)[0] > GAIN * errors(e0)[0]:
         return False
     d = np.clip(e0, -2.5, 2.5) ** 2 - np.clip(e1, -2.5, 2.5) ** 2
-    d = np.asarray(d, float)
+    d = np.asarray(d, float) if by is None else np.bincount(pd.factorize(by)[0], np.asarray(d, float))
     pick = np.random.default_rng(0).integers(0, len(d), (2000, len(d)))
     return bool((d[pick].sum(axis=1) > 0).mean() >= SURE)
 
@@ -680,7 +683,7 @@ def gains(e0, e1):
 def gate(q):
     """Which parts of the correction this map uses, by its own places hidden: trend (off the gauged lines), with whole
     river lines hidden and with 25-mile squares hidden; line, with each place and gauge hidden alone. Returns
-    dict(trend, line, table: rows of what, n, before, after (errors()))."""
+    dict(trend, line, learned (gate_learned()), table: rows of what, n, before, after (errors()))."""
     off = (q.kind.ne("gauge") & q.free & (q.keep < 0.5)).to_numpy(bool)
     e, rows, say = (q.est - q.ours).to_numpy(float), [], []
     for by in ("path", "square"):
@@ -694,10 +697,56 @@ def gate(q):
     line = gains(e[on], (e - c)[on])
     if on.any():
         rows.append(("place", int(on.sum()), errors(e[on]), errors((e - c)[on]), line))
-    return dict(trend=trend, line=line, table=rows)
+    half, more = gate_learned(q, trend, line)
+    return dict(trend=trend, line=line, learned=half, table=rows + more)
+
+
+def standing(q):
+    """How far the figure stands against the trend by its limestone and its size alone (features()' keep without the ties)."""
+    return np.max([np.clip((q.carb - LIMY[0]) / (LIMY[1] - LIMY[0]), 0, 1),
+                   np.clip((q.ln_ka - np.log(BIG[0])) / np.log(BIG[1] / BIG[0]), 0, 1)], axis=0)
+
+
+def half_share(r):
+    """How much of the learned half a stretch or place takes: 1 from SEEN[1] on, 0 under SEEN[0]."""
+    a, b = np.log(SEEN)
+    return np.clip((r.ln_ka.to_numpy(float) - a) / (b - a), 0.0, 1.0)
+
+
+def with_learned(r, c):
+    """The correction c moved to the middle of itself and the learned figure (r.learned), as far as half_share() goes."""
+    to = np.where(np.isfinite(r.learned.to_numpy(float)), r.learned.to_numpy(float) - r.ours.to_numpy(float), c)
+    return np.clip(c + half_share(r) * 0.5 * (to - c), -MOST, MOST)
+
+
+def gate_learned(q, trend, line):
+    """Whether this map's cards take the middle of their own figure and the learned one (learnedlow.py; q.learned: ln cfs at
+    the places, from trees that never saw their river), and the rows for the table. Its places have to gain by it with their
+    whole river hidden from the card (rivers redrawn; a hidden river's gauges tie nothing), and lose nothing with the place
+    alone hidden, as most stretches stand: a gauge or a visit elsewhere on their river speaks for them."""
+    free = q.free.to_numpy(bool)
+    if "learned" not in q or free.sum() < MIN_PLACES or not np.isfinite(q.learned.to_numpy(float)[free]).all():
+        return False, []
+    e = (q.est - q.ours).to_numpy(float)
+    river = q.path.where(q.path.notna(), -1.0 - np.arange(len(q))).to_numpy()
+    out, rows = [], []
+    for by in ("river", "alone"):
+        c = np.zeros(len(q))
+        if by == "river" and trend:
+            c = hidden(q, "path", trend=True, line=False, keep=standing(q))
+        elif by == "alone" and (trend or line):
+            c = hidden(q, "place", trend, line, here=True)
+        c = np.clip(c, -MOST, MOST)
+        e0, e1 = (e - c)[free], (e - with_learned(q, c))[free]
+        a, b = errors(e0), errors(e1)
+        out.append(gains(e0, e1, river[free]) if by == "river" else b[0] <= a[0] and b[2] <= a[2])
+        rows.append((by, int(free.sum()), a, b, out[-1]))
+    return all(out), rows
 
 
 # ---- the cards ----
+SEEN = (1.29, 2.59)         # km2 (half a sq mi, one): the learned figure counts from the first on, as a half from the second. Of the
+                            # places on the maps that take it only 15 are smaller, and it is no better there (x1.76 -> x1.94)
 LEAST = 0.05                # cfs: a creek the model gives this much is never shown with less (USGS found it dry on some
                             # visits: the card says so in words; its class stays)
 COLS = ["low_from", "low_note"]
@@ -705,8 +754,9 @@ COLS = ["low_from", "low_note"]
 
 def correct(r, q, g=None, step=4000):
     """Per row of r (features()): low (cfs, the figure to show), factor (on the model's), low_from: "gauge", "hand", "short"
-    (it goes by what was measured on this stretch), "map" (estimated, corrected by the measured places), None (as the model
-    has it); at: the row of q its card tells of (told()). q: on_reaches(); g: gate()."""
+    (it goes by what was measured on this stretch), "map" (estimated, corrected by the measured places), "like" (estimated,
+    the middle of that and of what trees learned from the measured places of all maps: r.learned), None (as the model has
+    it); at: the row of q its card tells of (told()). q: on_reaches(); g: gate()."""
     rows = np.flatnonzero(q.use)
     use = q.iloc[rows].reset_index(drop=True)
     now = use[~use.aside].reset_index(drop=True)
@@ -717,20 +767,27 @@ def correct(r, q, g=None, step=4000):
         for i in range(0, len(r), step):
             c[i:i + step] = predict(m, r.iloc[i:i + step])
     c = np.where(r.ok, np.clip(c, -MOST, MOST), 0.0)
+    base = c
     c, at = measured(use, r, c)
     at = np.where(at >= 0, rows[at] if len(rows) else -1, -1)
     # (a published figure further along doesn't speak before a visit near by: Little River, 35 cfs by its visit, 62 without)
     k = told(r, q, np.where((at >= 0) & (q.kind.eq("stat").to_numpy()[at] if len(q) else False), -1, at))
     h = held(c, r, q, k)
     by = (at >= 0) | (np.abs(h - c) > 1e-9)
-    c = h
+    c, like = h, np.zeros(len(r), bool)
+    if g.get("learned"):
+        # (a stretch that goes by its own measurement keeps the figure it has; what one visit allows holds here too)
+        like = ~by & r.ok.to_numpy(bool) & r.free.to_numpy(bool) & np.isfinite(r.learned.to_numpy(float)) & (half_share(r) > 0)
+        half = with_learned(r, base)
+        h = held(half, r, q, k)
+        c, by = np.where(like, h, c), by | (like & (np.abs(h - half) > 1e-9))
     out = pd.DataFrame({"factor": np.exp(c)}, index=r.index)
     low = r.cfs * out.factor
     out["low"] = np.where(r.ok, np.maximum(low, np.minimum(r.cfs, LEAST)), r.cfs)
     out["factor"] = np.where(r.ok, out.low / r.cfs.where(r.cfs > 0), 1.0)
     out["at"] = k
     kind = q.kind.to_numpy(object)[k] if len(q) else np.full(len(r), None, object)
-    out["low_from"] = np.where(by, kind, np.where(np.abs(np.log(out.factor.astype(float))) >= np.log(1.1), "map", None))
+    out["low_from"] = np.where(by, kind, np.where(np.abs(np.log(out.factor.astype(float))) >= np.log(1.1), np.where(like, "like", "map"), None))
     return out
 
 
@@ -785,6 +842,21 @@ def mean_told(s):
     return s.assign(q_ann_cfs=mean.where(~k))
 
 
+def learned(m, r, q, flow_dir):
+    """r and q with `learned`: ln cfs of the learned low flow (learnedlow.py) per reach and at the places (their river hidden
+    from the trees that say it), brought to the place's own drainage. Returns q; both without the column where the trees'
+    file is missing."""
+    import learnedlow
+    from config import AREA
+    t = learnedlow.load()
+    if t is None:
+        return q
+    r["learned"] = learnedlow.predict(learnedlow.features(m, flow_dir), t)
+    row = q.row.to_numpy(int)
+    here = r.learned.to_numpy(float)[row] + q.ln_ka.to_numpy(float) - r.ln_ka.to_numpy(float)[row] if len(q) else np.zeros(0)
+    return q.assign(learned=learnedlow.hidden([f"{AREA}:{k}" for k in q.site], here, t))
+
+
 def on_cards(s, flow_dir):
     """s (06_map.py's reaches after cardflow.on_cards()) with the low flow its cards show (low_cfs, low_cfs_dry) corrected by
     the flows USGS measured, and COLS: low_from, low_note. The class, the score and what they read (dry_cfs) stay. A
@@ -813,6 +885,7 @@ def on_cards(s, flow_dir):
     if len(more):
         p = pd.concat([p[~p.site.isin(more.site)], more], ignore_index=True)
     q = on_reaches(p, r, m.geometry.values)
+    q = learned(m, r, q, flow_dir)
     g = gate(q[q.use & ~q.aside].reset_index(drop=True))
     f = correct(r, q, g)
     as_was = lake & ~f.low_from.isin(["gauge", "short", "hand", "stat"]).to_numpy(bool)
@@ -839,12 +912,14 @@ def on_cards(s, flow_dir):
           f"{q.site[q.old].nunique():,} before 1950 only, {q.site[q.kind.eq('stat')].nunique():,} by a published figure; "
           f"{q.site[q.off].nunique():,} on a creek whose drainage is off); "
           f"{mi[s.low_from.isin(['hand', 'short', 'gauge', 'stat'])].sum():,.0f} mi go by one on their own stretch, "
-          f"{mi[s.low_from.eq('map')].sum():,.0f} mi by those around")
+          f"{mi[s.low_from.eq('map')].sum():,.0f} mi by those around, {mi[s.low_from.eq('like')].sum():,.0f} mi half by what all maps' places taught")
     if unread:
         why = pd.Series(unread).value_counts()
         print("  gauges downloaded and not read: " + "; ".join(f"{n} ({k})" for k, n in why.items()))
+    say = {"place": "along the river lines, itself hidden", "river": "half by what all maps' places taught, the whole river hidden",
+           "alone": "half by what all maps' places taught, itself hidden"}
     for by, n, a, b, ok in g["table"]:
-        print(f"  {'off the gauged lines, ' + by + ' hidden' if by != 'place' else 'along the river lines, itself hidden'}: {n} places, "
+        print(f"  {say.get(by, 'off the gauged lines, ' + by + ' hidden')}: {n} places, "
               f"typical error x{a[0]:.2f} -> x{b[0]:.2f}, model / measured x{a[1]:.2f} -> x{b[1]:.2f}{'' if ok else ' (no sure gain: not used)'}")
     return s
 

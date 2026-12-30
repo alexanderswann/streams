@@ -9,7 +9,7 @@ sys.path.insert(0, f"{ROOT}/scripts")
 os.chdir(f"{ROOT}/scripts")
 import geopandas as gpd, requests
 from config import CRS, EPSG
-import netfetch, geomatch, chemistry
+import netfetch, geomatch, waterlists
 
 # ---- the rule ----
 assert netfetch.more({"exceededTransferLimit": True}, 971, 1000) and netfetch.more({"properties": {"exceededTransferLimit": True}}, 971, 1000)
@@ -79,7 +79,6 @@ for where in ("top", "props"):
         n = len(read())
         assert n == N, f"{step} kept {n} of {N} features ({where})"
         assert len(asked) == 3, (step, asked)
-    chemistry._bounds = lambda: (0, 0, 1, 1)
     asked.clear()
-    assert len(chemistry.listing_lines()) == N, "chemistry"
+    assert len(waterlists._page("http://x/services/a/FeatureServer/0", "1=1", ["n"], (0, 0, 1, 1), size=1000)) == N, "waterlists"
 print("ok: six readers take every page to the server's end")

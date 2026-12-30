@@ -231,7 +231,7 @@
     if (flow) lines.push(`Flow: ${cut(flow, 180)}`);
     if (val(p.acc)) lines.push(`Way in: ${cut(text(p.acc), 240)}`);
     if (g.tr.size) lines.push(`Trout: ${cut([...g.tr].join("; "), 200)}`);
-    for (const [k, w] of [["ht", "Heat"], ["burn", "Burn"], ["flags", "Notes"]]) if (val(p[k])) lines.push(`${w}: ${cut(text(p[k]), 160)}`);
+    for (const [k, w] of [["ht", "Heat"], ["burn", "Burn"], ["wq", "Water quality"], ["flags", "Notes"]]) if (val(p[k])) lines.push(`${w}: ${cut(text(p[k]), 160)}`);
     lines.push(`Stream maps (${SITE}), ${today()}. The fish score ranks creeks within this map only.`);
     return lines.join("\n");
   }

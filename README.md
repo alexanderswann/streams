@@ -1049,6 +1049,31 @@ loses score only where the harm is near-certain; when unsure, a possible trout s
   Appalachians): on the maps of 2026-11-25 half of north Georgia's best water lay below 1,600 ft at an estimated
   70–75 °F (`bluelining-bands-report.md` in the overview's notes). The popup's Heat row and the score's breakdown
   ("Warm water ×0.5") say so.
+- **waterfall (the user's choice, 2026-12-28):** ×1.2 where a trout native to the map's states was found above a natural
+  barrier that fish can't pass (a waterfall or cascade an agency calls complete), on the reach's own creek: a survey, a
+  sighting or a DNA test at its own place above the fall, with no later survey that found none; never a stocking list, and
+  on a creek the state stocks only a survey (`11g_barriers.py`'s `nat_c` and `nat_found`; without its tables `06_map.py`
+  stops). Dams never count: trout live above and between them (the user).
+  "Complete" is the source's own word (`barriers.SAID`: every word of every inventory and what we make of it, 2026-12-29).
+  Washington's natural barriers don't say how far they stop fish, so they don't count: the national inventory calls
+  Shipherd Falls on the Wind River no barrier and Moulton Falls a partial one. A ×0.5 above such a waterfall with no trout on
+  record up there is written and off (`scoring.BARRIER_EMPTY_ON`): of the 42 creeks above one with a first every-fish
+  survey (2026-12-29, all in the West) 41 had trout, as many as like creeks with no fall below. Were it on, it and "none
+  found" would never both mark a reach down: the lower of the two counts (`scoring.one_lowering`).
+- **acid:** ×0.2 on water measured under pH 5.0 (`chemistry.py`), never where trout are recorded. A state's trout water
+  designation spares it too, unless a probe or laboratory measured pH under 4.5 (the user's choice, 2026-12-28). A paper
+  strip or colour kit can read two units low in soft water, so its reading counts only with a probe's reading under 5.0
+  on the same creek within 2 mi, or the state's own pH listing, behind it; and no reading counts where another station on
+  that water within 2 mi reads more than 1 higher. Kits are told by the method's name or by readings in quarter units;
+  one station under two owners' names is one station (2026-12-29).
+  On the card only, in its Water quality row and never in the score (`chemistry.card`): the pH reading we hold, any value, with
+  its years and count ("last measured 2009" when over 15 years old; a volunteers' kit named as one, and left out where a
+  probe on that creek contradicts it; nothing at all where there is no reading), and what the state lists the water for
+  (`waterlists.py`): too warm, low oxygen, too acid, pH too high, a metal by name, silt. California, Oregon, Washington,
+  Vermont, North Carolina and Pennsylvania are read from their own newest lists, the other states (and one whose server is
+  down) from EPA's copy. Which way a listed pH is off comes from the state's words, else the readings on that water, else
+  the card says "pH out of limits". "As one group" is said only where the state's number for the unit, or its name, is
+  that of several creeks.
 - **channel:** ×0.2 on a built conveyance, by name only: aqueduct, canal, flood-control channel, diversion, ditch,
   flume and the like, with no natural word in the name (creek, river, wash, brook, branch, fork, run) and no trout
   record (in LA the three aqueducts and the named flood channels). A natural name stays as it is, concrete or not
