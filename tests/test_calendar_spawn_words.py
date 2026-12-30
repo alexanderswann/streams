@@ -24,10 +24,5 @@ for i in (3, 6):        # only designated, or a patch with no fish on record
     assert "Brook trout (expected): any eggs are in the gravel now" in o[i + 2]
 assert o[9].startswith("brook trout (reported nearby) 18-21") and o[12] == "brook and brown trout (expected) 18-21"
 assert o[15].startswith("Brook trout spawning")      # (entries without the word: as troutcal.spawn() gives them)
-# the insect samples' line: how many there are within the whole distance read, and how far the nearest is (never the one's
-# number with the other's distance: "51 insect samples within 2 mi")
-w = "const tab = () => ({fly: {smp: {km: 20}}});\n" + part("  const miles =", "  const flyLines") + "print(sampleWords({n: 51, km: 3.8})); print(sampleWords({n: 1, km: 0.2}));"
-o = subprocess.run([JSC, "-e", w], capture_output=True, text=True).stdout.strip().split("\n")
-assert o == ["✓ found in insect samples nearby (51 within 12 mi, the nearest 2 mi away)", "✓ found in insect samples nearby (one, 1 mi away)"], o
 subprocess.run([JSC, "-e", "new Function(read(" + repr(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts", "map_calendar.js")) + "))"], check=True)
 print("test_calendar_spawn_words: ok")

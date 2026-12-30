@@ -23,6 +23,7 @@ setting it has). Hidden areas (config.py hidden=True) and the sources only they 
 else on the site; they come back with the flag. So are archived areas (config.py's
 ARCHIVED_AREAS: the Adirondacks since 2026-11-30) and the sources only they use.
 """
+import csv
 import datetime as dt, fnmatch, glob, html, os, re
 import numpy as np, pandas as pd
 from config import AREAS, ROOT, worked_out
@@ -103,6 +104,14 @@ def _documents():
     """The documents of data/fish_surveys_documents.csv, for the credits: "title (who surveyed, ...)" each."""
     t = pd.read_csv(f"{ROOT}/data/fish_surveys_documents.csv", usecols=["title", "surveyor"], dtype=str).drop_duplicates()
     return "; ".join(f"{a} ({', '.join(sorted(b))})" for a, b in t.groupby("title").surveyor) + "."
+
+
+def _hatch_charts():
+    """The hatch charts of data/hatch_chart_list.csv, for the credits: whose, and of which rivers."""
+    by = {}
+    for c in csv.DictReader(open(f"{ROOT}/data/hatch_chart_list.csv", newline="")):
+        by.setdefault(c["source"], {})[c["river"] or "their region"] = c["url"]
+    return "; ".join(f"{k} ({', '.join(sorted(v))})" for k, v in sorted(by.items())) + "."
 
 
 # The user's decisions on sources' terms, so that no later session asks again:
@@ -1202,6 +1211,12 @@ SOURCES = [
       "state's open data portal.", "Which hatches live near each creek in California, and which don't; caddis pupae "
       "for when they come off.", "st:CA", "No licence stated on the dataset's page (California's open data portal).",
       hosts=("data.ca.gov",)),
+    S("river_charts", "hatches", "Hatch charts of trout rivers and their regions",
+      "fly shops, magazines and Trout Unlimited, each named in the list", "https://bigyflyco.com/pages/penns-creek-pennsylvania-hatch-chart",
+      "When each insect hatches on a river, or in a region, as its anglers publish it: 80 charts, read 2026-12-29.",
+      "The hatches' seasons, moved by each creek's own water temperature; on a river with a chart of its own, that chart's "
+      "months, with its source named in the popup.", "all", "Cited for their facts (insects and dates); no text or picture reproduced.",
+      note=_hatch_charts()),
     S("orvis_hatch", "hatches", "Eastern hatch chart", "Orvis",
       "https://howtoflyfish.orvis.com/choosing-equipment/equipment-articles/471-eastern-hatch-chart",
       "The eastern mayfly, caddis and stonefly hatches with their months and hook sizes.",
@@ -1348,15 +1363,20 @@ SOURCES = [
       "Boat ramps on TVA's reservoirs: lake access, and official fishing access sites and boat ramps (the \"Fishing access & boat ramps\" layer, where routes may start).",
       ["acc:TVA"], NONE_STATED, hosts=("services.arcgis.com/w8auYAijfGK1Mydj", "www.tva.com"), also=("trails",)),
     S("lake_reports", "lakes", "Lake depths and fish surveys from reports",
-      "National Park Service, Bureau of Reclamation, Virginia DWR, PA DCNR and PFBC, Georgia EPD, and published studies",
+      "National Park Service, Bureau of Reclamation, USGS, Virginia DWR, NCWRC, PA DCNR and PFBC, Georgia EPD, Portland State University, and published studies",
       "https://irma.nps.gov/DataStore/",
       "Figures read from reports no web service carries: Grand Teton's alpine lake surveys (NPS), sonar surveys of "
       "Jenny and Jackson Lakes (Larsen et al. 2016; McGlue et al. 2023), Reclamation's survey of Lake Arrowhead, "
-      "Virginia DWR's Lake Robertson map, DCNR's depth maps, PFBC's lake surveys and Georgia EPD's report on Lake Burton.",
+      "Virginia DWR's lake pages, reports and maps, DCNR's depth maps, PFBC's lake surveys, Georgia EPD's report on Lake Burton, the Atlas of Oregon Lakes (Portland State University), USGS's Lakes of Oregon and North Carolina's reservoir reports.",
       "Lake depths and gill-net or trap-net fish records; each lake's popup names its report and links it.",
       "lakedata",
       "Figures read from each report and credited to it in the popup.",
-      hosts=("irma.nps.gov", "par.nsf.gov", "data.usbr.gov", "dwr.virginia.gov", "epd.georgia.gov")),
+      hosts=("irma.nps.gov", "par.nsf.gov", "data.usbr.gov", "dwr.virginia.gov", "epd.georgia.gov", "oregonlakesatlas.org")),
+    S("closed_waters", "lakes", "Waters closed to the public", "City of Portland (Oregon), National Park Service",
+      "https://www.portland.gov/code/21/100/020",
+      "Portland's city code and the Water Bureau's map of the Bull Run Watershed; the park service's page of the Asheville Watershed.",
+      "The lakes inside them say \"closed to the public\" and link the source (data/closed_waters.geojson).",
+      ["st:OR,NC"], NONE_STATED, hosts=("www.portland.gov",)),
     S("gbif", "lakes", "GBIF occurrence records", "Global Biodiversity Information Facility (GBIF.org)",
       "https://www.gbif.org/",
       "Species records from museums, agencies, surveys and iNaturalist, gathered into one index.",
@@ -2060,7 +2080,7 @@ SOURCES = [
       "https://nid.sec.usace.army.mil/",
       "Every dam in the United States that meets the inventory's size or hazard criteria: location, height, storage.",
       "Which reservoirs are deep enough (a dam of 100 ft or more) to release cold water: the tailwaters below them "
-      "(the fish score's water temperature, flow class and warm-water gate).", "all",
+      "(the fish score's water temperature, flow class and warm-water gate). The dams' purposes: which lakes are water supply reservoirs.", "all",
       "Public information of the U.S. federal government.", "https://nid.sec.usace.army.mil/",
       hosts=("services2.arcgis.com/FiaPA4ga0iQKduv3",)),
 
@@ -2580,7 +2600,10 @@ def areas_of(s):
             pts = pd.concat([pd.read_csv(p_, usecols=["lat", "lon"]) for p_ in files]) if files else None
             keys += [k for k in AREAS if pts is not None and bool(np.any(_inside(k, pts.lon.values, pts.lat.values)))]
         elif kind == "lakedata":
-            at = [d["at"] for d in _lake_records() if d.get("crs", 4326) == 4326]
+            import lakedepth
+            with open(lakedepth.TABLE, newline="", encoding="utf-8") as f:
+                at = [(float(d["lon"]), float(d["lat"])) for d in csv.DictReader(f)]
+            at += [d["at"] for d in _lake_records() if d.get("crs", 4326) == 4326]
             keys += [k for k in AREAS if any(_inside(k, x, y) for x, y in at)]
         elif kind == "cty":
             want_c = _geoids(arg)

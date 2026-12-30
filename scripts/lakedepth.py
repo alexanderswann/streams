@@ -10,8 +10,11 @@ of them "max", and three kinds of number are not:
                sheet prints 34)
 The state's printed or listed greatest depths and full sonar surveys keep "max".
 
-A lake that none of them covers, or only a station does, may have its greatest depth in a report or on a page of a public office:
-data/lake_depths.csv, read by hand (one row a lake: state, lake, lat, lon, acres, max_ft, mean_ft, kind, src, year, url)."""
+A lake that none of them covers, or only a station does, may have its greatest depth in a report, a map sheet or on a page of a public
+office: data/lake_depths.csv, read by hand (a row a lake: state, map, lake, lat, lon (a point in it), acres (the source's), max_ft,
+mean_ft (the source's, or its volume over its area), kind (max; about: the source rounds it; over: the deepest contour), src, year, url).
+Read 2026-12-29: the Atlas of Oregon Lakes, USGS's Lakes of Oregon (volumes 3 to 5), Pennsylvania's water-depth sheets, Virginia DWR's lake
+pages, reports and maps, North Carolina's reservoir reports, the park service's page of Manzanita Lake."""
 import csv, os, re
 import pandas as pd, geopandas as gpd
 from units import ft
@@ -75,16 +78,26 @@ def _epa(epa, regulated):
     return s
 
 
+def report(r, f=None):
+    """The lake's row of TABLE where the card's depth line comes from it, else None: a public office's own greatest depth goes before a
+    station's, a contour's, a band's or none, never before a survey's; its deepest contour only where nothing is known to be deeper."""
+    rep, f = getattr(r, "depth_report", None), f or facts(r)
+    if not isinstance(rep, dict) or (f["top"] and f["top"][1] == "max"):
+        return None
+    deeper = max([v for v, _ in f["epa"]] + [f["top"][0] if f["top"] else 0])
+    return None if rep["kind"] == "over" and rep["ft"] and deeper > rep["ft"] + 0.6 else rep
+
+
 def say(r):
     """The card's depth line."""
     f, mean = facts(r), f", mean {ft(r.depth_mean_m)}" if pd.notna(r.depth_mean_m) else ""
-    rep = getattr(r, "depth_report", None)
+    rep = report(r, f)
     regulated = getattr(r, "regulated", None) in (True, 1, "True", "1")
-    if isinstance(rep, dict):                           # a public office's own greatest depth (TABLE) over a station, a contour or none
-        f["rest"] = [x for x in f["rest"] if not re.search(re.escape(rep["src"][:12]), x)]
-        s = {"max": f"max {rep['ft']:,.0f} ft", "about": f"max about {rep['ft']:,.0f} ft", "over": f"over {rep['ft']:,.0f} ft"}[rep["kind"]] if rep["ft"] else ""
+    if rep:
+        n = lambda x: f"{x:,.1f}".rstrip("0").rstrip(".") if x < 100 else f"{x:,.0f}"
+        s = {"max": f"max {n(rep['ft'])} ft", "about": f"max about {n(rep['ft'])} ft", "over": f"over {n(rep['ft'])} ft, its deepest contour"}[rep["kind"]] if rep["ft"] else ""
         if rep["mean"]:
-            s += (", " if s else "") + f"mean {rep['mean']:,.0f} ft"
+            s += (", " if s else "") + f"mean {n(rep['mean'])} ft"
         s += f" · {rep['src']}" + (f", {rep['year']}" if rep["year"] else "")
         if f["epa"]:
             s += f" · {f['epa'][0][0]:,.0f} ft where EPA's crew measured in {f['epa'][0][1]}"
@@ -107,8 +120,9 @@ def say(r):
 
 
 def reports(lk, table=None):
-    """The rows of TABLE by lake: a list of dicts (ft, mean, kind, src, year, url) or None. A row is the drawn lake its point lies in or
-    within 1,000 ft of, of its size (within a factor of 2; reservoirs swing), and of its name where two would do."""
+    """The rows of TABLE by lake: a list of dicts (ft, mean, kind, src, year, url) or None. A row's point lies in the lake it is of: the
+    drawn lake there or within 1,000 ft, of its size (0.5 to 2 times; 0.4 to 2.5 where it has the row's name: reservoirs swing); where two
+    would do, the one of its name."""
     out = [None] * len(lk)
     if table is None:
         if not os.path.exists(TABLE):
@@ -118,16 +132,17 @@ def reports(lk, table=None):
     if not table or not len(lk):
         return out
     p = gpd.GeoSeries(gpd.points_from_xy([float(t["lon"]) for t in table], [float(t["lat"]) for t in table]), crs=4326).to_crs(lk.crs)
-    w = lambda s: set(re.findall(r"[a-z0-9]+", _s(s).lower())) - {"lake", "pond", "reservoir", "the"}
+    w = lambda s: set(re.findall(r"[a-z0-9]+", _s(s).lower())) - {"lake", "lakes", "pond", "reservoir", "the"}
     i, j = lk.sindex.query(p.values, predicate="dwithin", distance=300)
     for k, t in enumerate(table):
-        ac = float(t["acres"]) if t["acres"] else None
-        ok = [q for q in j[i == k] if ac is None or 0.5 <= lk.ha.iat[q] * 2.47105 / ac <= 2]
-        if not ok:
-            continue
-        q = min(ok, key=lambda q: (not (w(t["lake"]) & w(lk["name"].iat[q])), lk.geometry.iat[q].distance(p.iat[k])))
-        got = dict(ft=float(t["max_ft"]) if t["max_ft"] else None, mean=float(t["mean_ft"]) if t["mean_ft"] else None, kind=t["kind"] or "max",
-                   src=t["src"], year=t["year"], url=t["url"])
-        if out[q] is None or (got["ft"] or 0) > (out[q]["ft"] or 0):
-            out[q] = got
+        ok = []
+        for q in j[i == k]:
+            named, r = bool(w(t["lake"]) & w(lk["name"].iat[q])), lk.ha.iat[q] * 2.47105 / float(t["acres"])
+            if (0.4 <= r <= 2.5) if named else (0.5 <= r <= 2):
+                ok.append((not named, lk.geometry.iat[q].distance(p.iat[k]), q))
+        if ok:
+            q, n = min(ok)[2], lambda x: float(x) if x else None
+            got = dict(ft=n(t["max_ft"]), mean=n(t["mean_ft"]), kind=t["kind"] or "max", src=t["src"], year=t["year"], url=t["url"])
+            if out[q] is None or (got["ft"] or 0) > (out[q]["ft"] or 0):
+                out[q] = got
     return out
