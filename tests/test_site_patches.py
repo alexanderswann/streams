@@ -30,4 +30,25 @@ with tempfile.TemporaryDirectory() as t:
     # a root from before the list of the last deploy's files: what the patch creates and main hasn't goes first
     os.remove(f"{R}/.test_site_code")
     assert "data/new.bin" in deploy("without the list")
+# a map built elsewhere is put in where the root shows another (after a fresh clone too), left alone where it is there, and the
+# deploy stops where it isn't at the end (2026-12-30: old maps in the root again, without a word)
+with tempfile.TemporaryDirectory() as t:
+    R, D = f"{t}/root", f"{t}/built"
+    def a_map(root, word, flow):
+        os.makedirs(f"{root}/output/vt"); os.makedirs(f"{root}/data/raw/vt/_shared/flow")
+        for f in ("map3d_data.js", "map.pmtiles", "calendar.json", "stream_reaches_ranked.csv", "today_data.js"):
+            open(f"{root}/output/vt/{f}", "w").write(word)
+        open(f"{root}/data/raw/vt/_shared/flow/gauges_daily.csv.gz", "w").write(flow)
+    a_map(R, "old", "old flow"); a_map(D, "new", "new flow"); open(f"{D}/output/vt/public_core.js", "w").write("x")
+    head = "\n".join([f"ROOT={R} H={t}", "say() { print -- $1 }; die() { print STOP: $1; exit 1 }", re.search(r"^PLACED=\S+", sh, re.M).group(0), fn("placed_same"), fn("placed_maps")])
+    go = lambda what: subprocess.run(["zsh", "-c", f"{head}\nplaced_maps {what}; print done"], capture_output=True, text=True).stdout
+    read = lambda f: open(f"{R}/{f}").read()
+    assert go("put") == "done\n" and go("check") == "done\n" and read("output/vt/map.pmtiles") == "old"          # no list: as ever
+    open(f"{t}/placed", "w").write(f"# the laptop's\nvt {D}\n")
+    assert "STOP: placed: the root's vt" in go("check") and "done" not in go("check")
+    assert "vt: the map of" in go("put") and go("check") == "done\n" and read("output/vt/map.pmtiles") == "new" and os.path.exists(f"{R}/output/vt/public_core.js")
+    assert read("data/raw/vt/_shared/flow/gauges_daily.csv.gz") == "new flow" and not os.path.exists(f"{R}/output/vt/today_data.js") and open(f"{D}/output/vt/today_data.js").read() == "new"
+    open(f"{R}/output/vt/today_data.js", "w").write("made here"); assert go("put") == "done\n" and read("output/vt/today_data.js") == "made here"
+    os.remove(f"{D}/output/vt/calendar.json"); assert "STOP: placed: no whole map" in go("put")
+assert re.search(r"^placed_maps put\nrebuild_maps\nassemble$", sh, re.M) and re.search(r"tiles_check failed\"; \}\n  placed_maps check\n", sh)
 print("test_site_patches: ok")

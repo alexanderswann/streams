@@ -128,6 +128,38 @@ code_list() {    # code_list <commit> [<patch> ...]: the code files a deploy wri
     # (the header's own line: a binary file has no --- and +++ lines)
     for p in "${@:2}"; do sed -n -e 's#^diff --git a/.* b/##p' $p; done } | cut -f1 | sort -u
 }
+PLACED=$H/placed   # maps built elsewhere that the site shows: one line each, "<map> <folder>", the folder laid out as a root (output/<map>, data/raw/<map>/_shared/flow)
+placed_same() { # placed_same <map> <folder>: the root's map is that folder's
+  local f
+  for f in map3d_data.js map.pmtiles calendar.json stream_reaches_ranked.csv; do cmp -s $2/output/$1/$f $ROOT/output/$1/$f || return 1; done
+}
+placed_maps() { # placed_maps put|check: put them in where the root has another map; check: stop where one isn't there. A run that
+                # stops on the way leaves no .test_site_built, and the next one starts from a fresh clone of the baseline: it
+                # showed the old maps again without a word (2026-12-30)
+  local m d o
+  [[ -s $PLACED ]] || return 0
+  while read -r m d; do
+    [[ -z $m || $m == \#* ]] && continue
+    o=$d/output/$m
+    [[ -s $o/map3d_data.js && -s $o/map.pmtiles && -s $o/calendar.json && -s $o/stream_reaches_ranked.csv ]] || die "placed: no whole map of $m in $o"
+    if [[ $1 == check ]]; then
+      placed_same $m $d || die "placed: the root's $m isn't the one of $d"
+      continue
+    fi
+    if ! placed_same $m $d; then
+      rm -rf $ROOT/output/$m.new
+      { cp -Rcp $o $ROOT/output/$m.new 2>/dev/null || cp -Rp $o $ROOT/output/$m.new; } || die "placed: could not copy $o"
+      rm -rf $ROOT/output/$m && mv $ROOT/output/$m.new $ROOT/output/$m || die "placed: $m"
+      say "   $m: the map of $d put in"
+    fi
+    o=$d/data/raw/$m/_shared/flow
+    if [[ -s $o/gauges_daily.csv.gz ]] && ! cmp -s $o/gauges_daily.csv.gz $ROOT/data/raw/$m/_shared/flow/gauges_daily.csv.gz; then
+      mkdir -p $ROOT/data/raw/$m/_shared; rm -rf $ROOT/data/raw/$m/_shared/flow
+      { cp -Rcp $o $ROOT/data/raw/$m/_shared/flow 2>/dev/null || cp -Rp $o $ROOT/data/raw/$m/_shared/flow; } || die "placed: could not copy $o"
+      rm -f $ROOT/output/$m/today_data.js      # (its files' dates are older than it: made again)
+    fi
+  done < $PLACED
+}
 clear_old_code() { # clear_old_code <commit> [<patch> ...]: on a root built on, the code files the last deploy wrote
                  # (.test_site_code) that this one won't write go first. Unpacking a tree only adds and overwrites, so a
                  # file a patch added outside scripts/ (audit/scripts/card_fields.py, 2026-12-02) stayed behind and the
@@ -232,6 +264,7 @@ rebuild_maps() { # 2. per map
   # 3. tiles_check
   (cd $ROOT && .venv/bin/python audit/scripts/tiles_check.py $ROOT/output $MAPS > $H/logs/tiles_check.txt 2>&1) ||
     { cat $H/logs/tiles_check.txt; die "tiles_check failed"; }
+  placed_maps check
   say "3. tiles_check: $(grep -c ': ok;' $H/logs/tiles_check.txt) map(s) ok"
   printf '%s\n%s\n' $B "$code" > $ROOT/.test_site_built     # the next deploy builds on this root
 }
@@ -455,6 +488,7 @@ for i in {1..${#patches}}; do
     die "$pnames[$i] does not apply on main $main + the patches before it"
 done
 say "   code: $code"
+placed_maps put
 rebuild_maps
 assemble
 publish
