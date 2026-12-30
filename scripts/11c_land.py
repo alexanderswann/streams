@@ -158,7 +158,7 @@ shapely.prepare(area)
 W, S, E, N = gpd.GeoSeries([boxes], crs=CRS).to_crs(4326).total_bounds
 
 
-def arcgis(url, fields, what, where="1=1", also=()):
+def arcgis(url, fields, what, where="1=1"):
     """Every feature of an ArcGIS layer in the map's boxes, in the area's CRS, as 11_context.py's esri(): a page the
     server can't answer is asked for in smaller ones; the last good copy when the layer can't be read."""
     def fetch():
@@ -180,8 +180,7 @@ def arcgis(url, fields, what, where="1=1", also=()):
                 return netfetch.once(feats) if short else feats
             short = short or len(js["features"]) < size
             off += len(js["features"])
-    key_ = netfetch.key(url, where, fields, W, S, E, N, EPSG)
-    feats = netfetch.last_good(f"land-{key_}", fetch, what, also=[a + key_ for a in also])
+    feats = netfetch.last_good(f"land-{netfetch.key(url, where, fields, W, S, E, N, EPSG)}", fetch, what)
     return gpd.GeoDataFrame.from_features(feats, crs=CRS) if feats else gpd.GeoDataFrame(geometry=[], crs=CRS)
 
 
@@ -264,6 +263,24 @@ pad["extra"] = ""
 # land_sources.csv: state agencies' own boundary layers, for the states this map's counties lie in, as PAD-US holdings
 _states = {STATES.get(str(c)) for c in cty.STATE} if len(cty) else set()
 EXTRA = landsrc.applicable(landsrc.sources(), _states)
+
+
+def told(xp):
+    """Which of a state layer's holdings PAD-US has already: one record of the same kind over nearly all of it that says the same of access.
+    (PAD-US took them from the same layer some years ago: a second outline a yard off cuts a thousand slivers and tells nobody anything.)"""
+    have = pad[pad.src.eq(PADNAME) & pad.FeatClass.isin(["Fee", "Easement"])]
+    g, p = np.asarray(xp.geometry.values, dtype=object), np.asarray(have.geometry.values, dtype=object)
+    out = np.zeros(len(g), bool)
+    if not len(p) or not len(g):
+        return out
+    xi, pi = shapely.STRtree(p).query(g, predicate="intersects")
+    word = lambda s: s.where(s.isin(["OA", "RA", "XA"]), "").values
+    same = (xp.FeatClass.values[xi] == have.FeatClass.values[pi]) & ((word(xp.Pub_Access)[xi] == word(have.Pub_Access)[pi]) | (word(xp.Pub_Access)[xi] == ""))
+    xi, pi = xi[same], pi[same]
+    out[xi[shapely.area(shapely.intersection(g[xi], p[pi])) >= 0.95 * shapely.area(g[xi])]] = True
+    return out
+
+
 for xs in EXTRA:
     try:
         xg = arcgis(xs["url"], ",".join(landsrc.fields_of(xs)), xs["name"], xs["where"] or "1=1")
@@ -281,8 +298,11 @@ for xs in EXTRA:
     xp["extra"], xp["src"], xp["deal"], xp["right"] = xs["key"], xs["key"], None, None
     xp["says"] = xp.Pub_Access.isin(["OA", "RA", "XA"]).astype(int)       # its own access field speaks for it
     SRCS[xs["key"]] = [f"{xs['name']} ({xs['publisher']})", day(xs["name"], xs["as_of"] if re.search(r"\d{4}", xs["as_of"] or "") else "")]
+    xp["geometry"] = shapely.make_valid(shapely.force_2d(xp.geometry.values))
+    _had = told(xp)
+    xp = xp[~_had]
     pad = pd.concat([pad, xp[list(pad.columns)]], ignore_index=True)
-    print(f"{xs['key']}: {len(xp):,} holdings in the boxes")
+    print(f"{xs['key']}: {len(_had):,} holdings in the boxes, {int(_had.sum()):,} of them in PAD-US already")
 pad = pad[pad.FeatClass.isin(["Fee", "Easement"]) | (pad.FeatClass.eq("Proclamation") & (
     pad.Own_Type.eq("TRIB") | pad.Mang_Type.eq("TRIB") | pad.Mang_Name.eq("DOD")))].reset_index(drop=True)
 pad["geometry"] = polys(pad.geometry.values)
@@ -339,14 +359,14 @@ rank = rank + np.where(pad.extra.values != "", 5e11, 0)       # a land_sources.c
 pad["cls"], pad["typ"], pad["acc"] = cls, typ, acc
 print(f"PAD-US 4.1: {len(pad):,} holdings in the boxes:", pad.groupby(["FeatClass", "cls"]).size().to_dict())
 
-# ---- 11_context.py's restricted and closed holdings: the reaches' access flags. CPAD's are read whole here (or 11_context.py's kept copy of
-# the same answer): its file leaves out the ones under 2,000 m2, and 283 closed or restricted holdings of water districts and the like in
+# ---- 11_context.py's restricted and closed holdings: the reaches' access flags. CPAD's are read whole here:
+# 11_context.py's file leaves out the ones under 2,000 m2, and 283 closed or restricted holdings of water districts and the like in
 # and around Los Angeles said "Open to the public" for it ----
 fp = f"{MAP_OUT}/context/cpad_restricted.gpkg"
 cpad = None
 if has("cpad"):
     try:
-        cpad = arcgis(CPAD, "ACCESS_TYP,UNIT_NAME,MNG_AGNCY", "CPAD", "ACCESS_TYP <> 'Open Access'", also=("esri-",))
+        cpad = arcgis(CPAD, "ACCESS_TYP,UNIT_NAME,MNG_AGNCY", "CPAD", "ACCESS_TYP <> 'Open Access'")
     except Exception as e:      # noqa: BLE001 (no network and no copy)
         netfetch.note(f"CPAD's holdings by access not read ({netfetch.reason(e)}): the flags of 11_context.py's file, without the small ones")
 if cpad is not None and len(cpad):
