@@ -91,6 +91,13 @@ with tempfile.TemporaryDirectory() as d:
     # a map none of whose closures is counted in July (jackson), one with gates alone, and one without any
     for none in (cl[~cl.in_season], cl.iloc[:1], cl.iloc[:0], None):
         assert set(W.lines(f"{d}/shared", [f"{d}/raw/r1"], none, UTM).name.dropna()) == {"Smith Creek Road", "Oak Lane"} and len(W.gates(none, UTM)) == 2
+    # a closed bridge in the words of the list that has it (closedbridges.reason): the state's, the nation's, one over a creek with brackets of its own
+    b_ = lambda src, road, words: W.gates(table([dict(source=src, road=road, in_season=True, reason=words, geometry=Point(x, y).buffer(60).exterior)]), UTM)[1]
+    assert b_("PennDOT bridge list", "Haines Road", "Bridge closed to all traffic over Delaware Canal (PennDOT bridge list, inspected May 2026)") == ["Closed bridge{}: Haines Road over Delaware Canal (PennDOT bridge list)"]
+    assert b_("PennDOT bridge list", "FOLCROFT AVENUE", "Bridge closed to all traffic over Amtrak (Main Line) (PennDOT bridge list, inspected Aug 2025)") == ["Closed bridge{}: Folcroft Avenue over Amtrak (Main Line) (PennDOT bridge list)"]
+    assert b_("FHWA National Bridge Inventory", "SKELP LEVEL ROAD", "Bridge closed to all traffic over Nsrc (Track Removed) (national bridge list of 2025, inspected May 2024; no word of the state's own)") == [
+        "Closed bridge{}: Skelp Level Road over Nsrc (Track Removed) (national bridge list of 2025)"]
+    assert b_("NCDOT bridge list", "SR2802", "Bridge closed to all traffic (NCDOT bridge list)") == ["Closed bridge{}: SR2802 (NCDOT bridge list)"]
     # segments run from the creek toward the car: 0 the first 400 m, 1 on from there; the others one each
     segs = [LineString([(x + 400, y), (x, y)]), LineString([(x + 1700, y), (x + 400, y)]), LineString([(x + 1600, y + 1000), (x, y + 1000)]),
             LineString([(x + 800, y + 2000), (x, y + 2000)]), LineString([(x + 900, y + 3000), (x, y + 3000)]), LineString([(x + 900, y + 4000), (x, y + 4000)])]

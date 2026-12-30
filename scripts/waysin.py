@@ -110,10 +110,13 @@ def gates(closures, crs):
         p, src = spot(g), roadclosures.source(r.source)
         if p is None or r.severity != "full closure" or not r.in_season:
             continue
-        over = re.search(r"\bover (?:Over )?(.+?) \(National Bridge", str(r.reason or ""))
+        said = str(r.reason or "")
+        bridge = said.startswith("Bridge closed to all traffic")          # (closedbridges.reason(): the state's list or the national one)
+        over = re.search(r"(?i)\bover (?:over )?(.+) \([^()]*\bbridge (?:list|inventory)\b", said)
+        by = re.search(r"(?i)\(([^(),;]*\bbridge (?:list|inventory)\b[^(),;]*)", said)
         pts.append(p)
         say.append(f"Gate{{}}: {r.road} ({src})" if getattr(r, "gate", "") == "closed" else
-                   f"Closed bridge{{}}: {_short(r.road) or 'a road'}" + (f" over {over[1].title()}" if over else "") + " (National Bridge Inventory)" if "Bridge Inventory" in src else
+                   f"Closed bridge{{}}: {_short(r.road) or 'a road'}" + (f" over {over[1]}" if over else "") + f" ({by[1] if by else src})" if bridge else
                    f"Closed{{}}: {_short(r.road)} ({src})")
     return np.array(pts, dtype=object), say
 

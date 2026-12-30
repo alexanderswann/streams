@@ -347,7 +347,9 @@ PAGES = {"Blue Ridge Parkway (NPS)": "https://www.nps.gov/blri/planyourvisit/roa
          "Grand Teton NP": "https://www.nps.gov/grte/planyourvisit/roads.htm", "Caltrans": "https://roads.dot.ca.gov/", "LA County DPW": "https://dpw.lacounty.gov/roadclosures/",
          "Virginia 511": "https://511.vdot.virginia.gov/", "NCDOT (DriveNC)": "https://drivenc.gov/", "TDOT SmartWay": "https://smartway.tn.gov/", "Georgia 511": "https://511ga.org/",
          "New England Compass (VTrans)": "https://newengland511.org/", "Idaho 511 (ITD)": "https://511.idaho.gov/", "Cherokee NF (USFS)": "https://www.fs.usda.gov/r08/cherokee/conditions/road-construction",
-         "National Forests in North Carolina": "https://www.fs.usda.gov/r08/northcarolina/about-area/faqs/seasonal-closures"}
+         "National Forests in North Carolina": "https://www.fs.usda.gov/r08/northcarolina/about-area/faqs/seasonal-closures",
+         "PennDOT bridge list": "https://gis.penndot.gov/paprojects/", "SCDOT closed bridge list": "https://www.scdot.org/content/dam/scdot-legacy/inside/pdf/planning/ClosedBridgeList.pdf",
+         "FHWA National Bridge Inventory": "https://www.fhwa.dot.gov/bridge/nbi.cfm"}
 
 
 def weather_only(words, end):

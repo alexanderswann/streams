@@ -3106,7 +3106,8 @@ if closures is not None and len(closures):
                                                           "End / reopen", "Approach times", "Source"])).add_to(m)
     # each with its source's page (u), the day its list was read, its whole length (mi; cut 1: the map ends before it does), whether its end is a
     # guess (est) and whether it was shut for the day's weather (wx): what the page makes of it by the day it is opened (map_places.js closureCard)
-    c_show["u"] = [roadclosures.PAGES.get(roadclosures.source(x_)) for x_ in c_show.source]
+    own_ = c_show["url"] if "url" in c_show else [None] * len(c_show)          # (closuresources.py's rows say their own page)
+    c_show["u"] = [u_ if isinstance(u_, str) and u_.startswith("http") else roadclosures.PAGES.get(roadclosures.source(x_)) for x_, u_ in zip(c_show.source, own_)]
     c_show["read"] = [roadclosures.read_day(x_, fetched) for x_ in c_show.source]
     c_show["wx"] = [int(roadclosures.weather_only(r_.reason, r_.end or None)) for r_ in c_show.itertuples()]
     X3D["closures"] = gj(c_show[["road", "from", "to", "severity", "reason", "when", "start", "end", "times", "source", "u", "read", "mi", "cut", "est", "wx", "geometry"]])
