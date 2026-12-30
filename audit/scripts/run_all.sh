@@ -42,6 +42,8 @@ COVERAGE_GATE=${COVERAGE_GATE:-known} $PY audit/scripts/coverage_matrix.py ${=AU
 # lies in the store, a copy of a row that isn't there; 2026-12-29). "--list DIR" writes the rows, "--fix" puts them right.
 echo "== inventory_claims $(date +%H:%M:%S)"
 $PY audit/scripts/inventory_claims.py > $AUDIT_TABLES/inventory_claims.log 2>&1 || { echo "FAILED inventory_claims (see $AUDIT_TABLES/inventory_claims.log)"; failed+=inventory_claims; }
+echo "== native_trout $(date +%H:%M:%S)"
+$PY audit/scripts/native_trout.py > $AUDIT_TABLES/native_trout.log 2>&1 || { echo "FAILED native_trout (see $AUDIT_TABLES/native_trout.log)"; failed+=native_trout; }
 # the status the publish gate reads: which maps were measured (their sha1) and what failed
 $PY - $AUDIT_TABLES $maps $label "${(j:,:)failed}" ${=AUDIT_AREAS} <<'PY'
 import glob, json, os, sys, time

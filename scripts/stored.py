@@ -1213,6 +1213,91 @@ def _keep_table(df, key):
 DRIVE_FILES = "/Volumes/Extreme/Claude/Fishing/downloads"   # files too big to pull through netfetch, saved once
 
 
+VECTORS, PICTURES = (".shp", ".gpkg", ".geojson", ".kml"), (".tif", ".tiff", ".img")
+
+
+def _file(row):
+    """A `file` row's bytes: another map's copy of the last days, else its own fresh one, else the server's."""
+    import base64
+    url = row["url"].strip()
+    name = f"stored-file-{netfetch.key(url)}"
+    got = netfetch.fresh_copy(name, SHARE_DAYS) if _file_shared(name) else None       # just fetched for another map
+    return base64.b64decode(got if got is not None else _kept(           # (the last good copy is kept as text)
+        name, lambda: base64.b64encode(netfetch.fetch("GET", url, headers=UA, timeout=600).content).decode(), row["key"]))
+
+
+def _address(url):
+    return (url.partition("#")[2] or url.split("?")[0]).lower()       # an address with no extension marks it: ...#.zip
+
+
+def _zipped(content, ends):
+    """The files of a zip with one of these endings; a zip with a map layer (shapes, a geodatabase) has none that count."""
+    import io, zipfile
+    with zipfile.ZipFile(io.BytesIO(content)) as z:
+        names = [n for n in z.namelist() if not n.endswith("/") and not os.path.basename(n).startswith("._")]
+    if any(n.lower().endswith(VECTORS) or ".gdb/" in n.lower() for n in names):
+        return []
+    return [n for n in names if n.lower().endswith(ends)]
+
+
+def _zip_points(content):
+    """The tables with latitude and longitude of a zip that holds no map layer, as points, the table's name in `_part` (Idaho's 12,000
+    wells lie in one of three such tables: until 2026-12-29 a zip without shapes gave 0 features, and said nothing)."""
+    import io, zipfile
+    parts, rest = [], []
+    for n in _zipped(content, (".csv", ".txt")):
+        with zipfile.ZipFile(io.BytesIO(content)) as z, z.open(n) as f:
+            head = f.readline().decode("utf-8-sig", "replace")
+        cols = [c.strip().strip('"').lower() for c in head.split(",")]
+        lat, lon = (next((i for i, c in enumerate(cols) if c.startswith(w)), None) for w in ("lat", ("lon", "lng")))
+        if lat is None or lon is None:
+            rest.append(os.path.basename(n))
+            continue
+        with zipfile.ZipFile(io.BytesIO(content)) as z, z.open(n) as f:
+            t = pd.read_csv(f, encoding="utf-8-sig", encoding_errors="replace", low_memory=False)
+        parts.append(_points(t, t.columns[lat], t.columns[lon]).assign(_part=os.path.basename(n)))
+    g = gpd.GeoDataFrame(pd.concat(parts, ignore_index=True), crs=4326) if parts else gpd.GeoDataFrame({"_part": []}, geometry=[], crs=4326)
+    return g, f"its other tables, with no place of their own, are left in the file: {', '.join(rest)}" if parts and rest else ""
+
+
+def picture(row, pts_lonlat):
+    """The value under each point of a `file` row's picture (a GeoTIFF or an Imagine file in a zip that holds no map layer) and its
+    classes' table, where it has one: (values, codes or None); None for a row whose file is no such zip. (Idaho's irrigated land and
+    Oregon's habitats: until 2026-12-29 these gave 0 features.)"""
+    import tempfile, zipfile, pyproj, rasterio
+    if not _address(row["url"].strip()).endswith(".zip") or is_saved(row):
+        return None
+    content = _file(row)
+    names = _zipped(content, PICTURES)
+    if not names:
+        return None
+    with tempfile.TemporaryDirectory() as d:
+        p = f"{d}/f.zip"
+        with open(p, "wb") as f:
+            f.write(content)
+        v = np.full(len(pts_lonlat), np.nan)
+        for n in names:
+            with zipfile.ZipFile(p) as z:
+                for x in z.namelist():                       # (the picture, and what lies beside it: its place, its table)
+                    if x.startswith(n.rsplit(".", 1)[0] + "."):
+                        z.extract(x, d)
+            with rasterio.open(f"{d}/{n}") as src:
+                if src.crs is None:
+                    continue
+                P = np.array(pts_lonlat)
+                x, y = pyproj.Transformer.from_crs(4326, src.crs, always_xy=True).transform(P[:, 0], P[:, 1])
+                b = src.bounds
+                on = np.flatnonzero(np.isnan(v) & (x >= b.left) & (x <= b.right) & (y >= b.bottom) & (y <= b.top))
+                for i, a in zip(on, src.sample(list(zip(x[on], y[on])), masked=True)):
+                    v[i] = np.nan if np.ma.is_masked(a[0]) else a[0]
+            os.remove(f"{d}/{n}")
+        codes = None
+        for x in glob.glob(f"{d}/**/*.vat.dbf", recursive=True):
+            codes = gpd.read_file(x)
+            codes = pd.DataFrame(codes.drop(columns="geometry", errors="ignore"))
+    return v, codes
+
+
 def is_saved(row):
     """Whether a row reads a file saved on this machine (_drive_file), not a server: only the Mac has these files."""
     return (row.get("how") or "").strip() == "file" and bool((row.get("layer") or "").strip())
@@ -1269,23 +1354,25 @@ def read_file(row, bbox):
     """A file or station list: AWDB's station JSON, AgriMet's location.csv, GHCN-Daily's fixed-width station list, any
     CSV or JSON list with latitude and longitude, or a vector file geopandas reads (zip shapefile, GeoJSON, KMZ not
     among them). Returns (features inside bbox in EPSG:4326 with `_layer`, why)."""
-    import base64, io, json, tempfile
-    url, what = row["url"].strip(), row["key"]
+    import io, json
+    url, why = row["url"].strip(), ""
     if is_saved(row):
         return _drive_file(row, bbox)
     try:
-        name = f"stored-file-{netfetch.key(url)}"
-        got = netfetch.fresh_copy(name, SHARE_DAYS) if _file_shared(name) else None       # just fetched for another map
-        content = base64.b64decode(got if got is not None else _kept(           # (the last good copy is kept as text)
-            name,
-            lambda: base64.b64encode(netfetch.fetch("GET", url, headers=UA, timeout=600).content).decode(), what))
-        low = (url.partition("#")[2] or url.split("?")[0]).lower()       # an address with no extension marks it: ...#.zip
+        content = _file(row)
+        low = _address(url)
         if low.endswith("ghcnd-stations.txt"):
             t = pd.read_fwf(io.BytesIO(content), colspecs=[(0, 11), (12, 20), (21, 30), (31, 37), (41, 71)],
                             names=["id", "lat", "lon", "elev_m", "name"])
             g = _points(t, "lat", "lon")
         elif low.endswith((".zip", ".geojson", ".gpkg", ".kml")):
             g = _vector_layers(content, low[low.rfind("."):], bbox)
+            if not len(g) and low.endswith(".zip"):
+                g, why = _zip_points(content)
+                other = _zipped(content, "") if not len(g) else []
+                if other:                    # (2026-12-29: six such files had given "no feature inside the study area")
+                    return None, ("not read (no map layer, picture or table of places in the file, for store.py to keep whole: "
+                                  + ", ".join(os.path.basename(n) for n in other)[:160] + ")")
         else:
             text = content.decode("utf-8", "replace")
             if text.lstrip().startswith(("[", "{")):
@@ -1306,7 +1393,7 @@ def read_file(row, bbox):
     g = g.cx[W:E, S:N].copy()
     g["_layer"] = url.rsplit("/", 1)[-1][:40]
     g = g[[c for c in g.columns if not (g[c].map(lambda v: isinstance(v, (list, dict))).any() and c != "geometry")]]
-    return g, "" if len(g) else "no feature inside the study area"
+    return g, why if len(g) else "no feature inside the study area"
 
 
 def nearest(reaches, feats):

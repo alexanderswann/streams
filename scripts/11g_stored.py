@@ -159,6 +159,20 @@ def one(r):
         msg = (f"{r['key']}: image, value on {got}/{len(v)} reaches" + (f" | {bad} failed batches" if bad else ""))
         return cols, m, msg
     if r.get("how") == "file":
+        try:
+            pic = stored.picture(r, mid_ll)
+        except Exception as e:
+            pic = np.full(len(mid_ll), np.nan), f"not read ({type(e).__name__}: {str(e)[:100]})"
+        if pic is not None:
+            v, codes = pic
+            cols[f"{r['key']}_v"] = v
+            got = int(np.isfinite(v).sum())
+            if isinstance(codes, pd.DataFrame) and len(codes):
+                codes.to_csv(f"{MAP_OUT}/context/stored/{r['key']}_codes.csv", index=False)
+            note = codes if isinstance(codes, str) else "" if got else "no value inside the study area"
+            m = (dict(id=r["id"], key=r["key"], area=AREA, features=got, reaches_touched=got, layers="value of the file's picture at reach midpoint",
+                            read=str(dt.date.today()), note=note))
+            return cols, m, f"{r['key']}: picture in a file, value on {got}/{len(v)} reaches" + (f" | {note}" if note else "")
         g, why = stored.read_file(r, (W, S, E, N))
         n_feat = 0 if g is None else len(g)
         touched = 0

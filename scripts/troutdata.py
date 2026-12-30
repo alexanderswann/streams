@@ -405,7 +405,7 @@ def _named_lines():
         for h in sorted({h for v in REGIONS.values() for h in v["hu4"]}):
             f = f"{NATIONAL}/NHD_H_{h}_HU4_GPKG.gpkg"
             if os.path.exists(f):
-                g = gpd.read_file(f, layer="NHDFlowline", bbox=(_W, _S, _E, _N), columns=["gnis_id", "gnis_name"],
+                g = gpd.read_file(f, layer="NHDFlowline", bbox=(_W, _S, _E, _N), columns=["gnis_id", "gnis_name", "reachcode"],
                                   where="gnis_name IS NOT NULL")
                 if len(g):
                     parts.append(g.to_crs(CRS))
@@ -4910,6 +4910,52 @@ def _tn_more():
             print(f"NOTE: TN's {fn.__name__[4:]} not read ({type(e).__name__}: {str(e)[:100]})")
 
 
+def _tn_uses():
+    """Tennessee's trout streams by its water use rule (tnuses.py), for the cards' state water class."""
+    import derive, tnuses
+    nl = _named_lines()
+    if "reachcode" not in nl or not len(nl):
+        return
+    hu, lost, got = nl.reachcode.fillna("").astype(str), [], []
+    tn = derive._state_outlines()
+    tn = shapely.union_all(tn[tn.STUSPS == "TN"].to_crs(CRS).geometry.values)
+    edge = _area_u.boundary
+    for page, units in tnuses.BASINS.items():
+        here = nl[hu.str.startswith(units)]
+        if not len(here):
+            continue
+        name = f"tn-use-rule-{page}"
+        url = tnuses.PAGE.format(page)
+        try:
+            d = netfetch.fresh_copy(name, 180) or netfetch.last_good(name, lambda: {"rows": tnuses.rows(
+                netfetch.fetch("GET", url, headers=UA, timeout=(20, 120)).text)}, "Tennessee's water use rule")
+        except (requests.RequestException, ValueError, netfetch.NetworkDown) as e:
+            print(f"NOTE: Tennessee's water use rule, basin {page}, not read ({netfetch._short(e)})")
+            continue
+        for w, said, use in d["rows"]:
+            stream = tnuses.full(w)
+            if re.match(r"(?i)unnamed", stream):
+                continue
+            x = here[here.key == _wkey(waternames.in_full(re.sub(r"(?<=\w)\.", "", stream)))]
+            if not len(x):
+                continue                      # (off the map, or a name NHD hasn't got: counted below)
+            up = tnuses.into(said)
+            by = list(here.geometry[here.key == _wkey(waternames.in_full(up))]) if up else ()
+            line, why = _one_creek(x, "in its basin", at=by, longest=ONE_CREEK)
+            at = tnuses.miles(said)
+            mouth = None if line is None else shapely.Point(tnuses.spine(line).coords[-1])
+            part = tnuses.piece(line, at, mouth.distance(edge) > 500 and mouth.intersects(_area_u)) if line is not None and at else None
+            part = None if part is None else part.intersection(tn)
+            if part is None or part.is_empty:
+                lost.append(f"{w} ({why or 'its miles are not counted here: ' + said if part is None else 'not in Tennessee'})")
+            else:
+                got.append((x.gnis_name.iat[0], tnuses.LABEL[use], part))
+    if got:
+        g = gpd.GeoDataFrame(dict(n=[a for a, _, _ in got], u=[b for _, b, _ in got]), geometry=[c for *_, c in got], crs=CRS)
+        _class_waters(g, g.n, g.u, note=True)        # (of the creek it names, not of a side stream that touches it)
+    print(f"Tennessee's water use rule: {len(got)} trout streams placed" + (f"; not placed: {'; '.join(lost)}" if lost else ""))
+
+
 def _tn():
     _west("TN")
     _tn_more()          # TWRA's schedule and report tables, archived PDFs, small layers: read by _settle
@@ -4974,6 +5020,7 @@ def _tn():
                       [f"TWRA brook trout genetics collection{f' {int(y)}' if pd.notna(y) else ''}"
                        + (f": {int(k)} brook trout" if pd.notna(k) else ": brook trout") for y, k in zip(yr, n)], lake=False,
                       brook=True))
+    _tn_uses()
     return ev, wa
 
 

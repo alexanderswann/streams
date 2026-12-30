@@ -2413,7 +2413,6 @@ PA-84750fa9,pa_84750fa9_301092_polygons,PA,https://www.pasda.psu.edu/download/us
 WA-7c1c0f5e,wa_phs_licline,WA,https://fortress.wa.gov/dfw/public/PublicDownload/Habitat/POTWPublic/WDFWPHSOnTheWebNonSensitiveData.zip,wa_habitat/phs_in14boxes.gpkg::WDFWPHSPlusPublicLine,,,"WDFW Priority Habitats and Species (non-sensitive): the zip (2.4 GB, kept on the drive, sha256 beside it) clipped to or_cascades' boxes, the only map in Washington (the .gdb spatial index returns nothing, so read with the index off)",file
 WA-7c1c0f5e,wa_phs_icpoint,WA,https://fortress.wa.gov/dfw/public/PublicDownload/Habitat/POTWPublic/WDFWPHSOnTheWebNonSensitiveData.zip,wa_habitat/phs_in14boxes.gpkg::WDFWPHSPlusPublicPoint,,,"WDFW Priority Habitats and Species (non-sensitive): the zip (2.4 GB, kept on the drive, sha256 beside it) clipped to or_cascades' boxes, the only map in Washington (the .gdb spatial index returns nothing, so read with the index off)",file
 WA-7c1c0f5e,wa_phs_polygon,WA,https://fortress.wa.gov/dfw/public/PublicDownload/Habitat/POTWPublic/WDFWPHSOnTheWebNonSensitiveData.zip,wa_habitat/phs_in14boxes.gpkg::WDFWPHSPlusPublicPolygon,,,"WDFW Priority Habitats and Species (non-sensitive): the zip (2.4 GB, kept on the drive, sha256 beside it) clipped to or_cascades' boxes, the only map in Washington (the .gdb spatial index returns nothing, so read with the index off)",file
-US-e7365c23,us_e7365c23,US,https://prd-tnm.s3.amazonaws.com/StagedProducts/Hydrography/3DHP/temp_tables/Prob_flow_July2026.zip,,,,Prob_flow_July2026.zip,file
 US-038afffc,us_038afffc,US,https://pasteur.epa.gov/uploads/10.23719/1528743/NESE_betasdam%20Final%20data%20and%20code.zip,,,,NESE_betasdam%20Final%20data%20and%20code.zip,file
 US-69a64137,us_69a64137_1,US,https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_HydroFlowMetricsHistorical_01/MapServer,1,,,Mean Annual Flow (Historical) (Low-Res),colours
 US-69a64137,us_69a64137_2,US,https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_HydroFlowMetricsHistorical_01/MapServer,2,,,Mean Annual Flow (Historical) (Med-Res),colours
@@ -2604,7 +2603,6 @@ CA-cd912cd0,ca_cd912cd0_0,CA,https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgi
 CA-abe73bae,ca_abe73bae,CA,https://data.cnra.ca.gov/dataset/1d135b40-8c0f-4168-a755-3829b3032f09/resource/a2874b81-053c-414d-a4b7-eb6e7606af7a/download/study-21-pyramid-reach-bmis.zip,,,,sswp-pyramid-reach-bmis (ZIP),file
 CA-260587ba,ca_260587ba_0,CA,https://gis.water.ca.gov/arcgis/rest/services/Geoscientific/i08_Stations_Discrete_Grab_Water_Quality/MapServer,0,,,i08_Stations_Discrete_Grab_Water_Quality,
 CA-260587ba,ca_260587ba_0_v2,CA,https://gis.water.ca.gov/arcgis/rest/services/Geoscientific/i08_Stations_Discrete_Grab_Water_Quality/FeatureServer,0,,,i08_Stations_Discrete_Grab_Water_Quality,
-CA-589dedb7,ca_589dedb7,CA,https://data.cnra.ca.gov/dataset/6fc777fe-4721-4dff-b65b-0aaca8b68cae/resource/d2c38865-7c18-4f28-999a-97cefbe2b3ac/download/study-16-water-quality-and-temperature.zip,,,,sswp-water-quality-and-temperature (ZIP),file
 CA-1d1c62b0,ca_1d1c62b0_836,CA,https://gispublic.waterboards.ca.gov/portalserver/rest/services/North_Coast_Beneficial_Use_Viewer/MapServer,836,,,MIGR HU/HA/HSA existing use polygons,
 CA-1d1c62b0,ca_1d1c62b0_837,CA,https://gispublic.waterboards.ca.gov/portalserver/rest/services/North_Coast_Beneficial_Use_Viewer/MapServer,837,,,MIGR HU/HA/HSA potential use,
 CA-1d1c62b0,ca_1d1c62b0_842,CA,https://gispublic.waterboards.ca.gov/portalserver/rest/services/North_Coast_Beneficial_Use_Viewer/MapServer,842,,,MIGR Freshwater Wetlands potential use,
@@ -4080,10 +4078,7 @@ VA-d43ae3cb,va_d43ae3cb_2,VA,https://www.energy.virginia.gov/gis/rest/services/A
 VA-d43ae3cb,va_d43ae3cb_3,VA,https://www.energy.virginia.gov/gis/rest/services/AML/AML_fs/FeatureServer,3,,,Project Sites,
 VA-d43ae3cb,va_d43ae3cb_4,VA,https://www.energy.virginia.gov/gis/rest/services/AML/AML_fs/FeatureServer,4,,,Problem Areas,
 VA-d43ae3cb,va_d43ae3cb_5,VA,https://www.energy.virginia.gov/gis/rest/services/AML/AML_fs/FeatureServer,5,,,Planning Units,
-CA-92d6a999,ca_92d6a999,CA,https://www.ncei.noaa.gov/pub/data/paleo/plantmacros/napmd/tiliafiles/barrett.zip,,,,,file
-CA-e38f4b3d,ca_e38f4b3d,CA,https://www.ncei.noaa.gov/pub/data/paleo/plantmacros/napmd/tiliafiles/starkwea.zip,,,,,file
 CA-c647de5a,ca_c647de5a,CA,https://gdr.openei.org/files/806/48-11TCH%20Well%20data.zip,,,,,file
-CA-139eec04,ca_139eec04,CA,https://data.usbr.gov/rise/content-rise-public/rise/catalog-item/binary/ADP%20Data_0.zip,,,,,file
 CA-f10feeb7,ca_f10feeb7,CA,https://gdr.openei.org/files/161/DoE%20Beowawe%20Binary%20Upload%20File.zip,,,,,file
 CA-bf44cafa,ca_bf44cafa,CA,https://www2.census.gov/geo/tiger/TIGER2013/FEATNAMES/tl_2013_06011_featnames.zip,,,,,file
 CA-4bc5e28e,ca_4bc5e28e,CA,https://www2.census.gov/geo/tiger/TIGER2013/FACES/tl_2013_06017_faces.zip,,,,,file
@@ -4110,7 +4105,6 @@ CA-b5c66de8,ca_b5c66de8,CA,https://data.cnra.ca.gov/dataset/4b78f997-f5f8-426e-b
 CA-ce1d63c2,ca_ce1d63c2,CA,https://data.chhs.ca.gov/dataset/e8d55304-b058-41de-a59f-4f646d792c11/resource/8476f5c6-b732-4464-81da-6c0b2acd2113/download/directory-of-service-providers-wtgowoac.zip,,,,All resource data (ZIP),file
 CA-ca9670bd,ca_ca9670bd,CA,https://data.cnra.ca.gov/dataset/d619ab03-bc3e-4b4d-a136-3b6467eb7498/resource/cd76148a-42ba-4aec-b404-25dcfe667d4c/download/all-progressive-angler-surveys-since-2009-mont-co.zip,,,,All Progressive Angler Surveys since 2009 Mont Co.zip (ZIP),file
 CA-9d3c25bd,ca_9d3c25bd,CA,https://data.chhs.ca.gov/dataset/4101eb49-eb45-4de9-b708-663e6f16a2e7/resource/7f2621b0-2bbf-4e39-846c-4e9415abc281/download/low-income-home-energy-assistance-program-liheap-household-report-1v5t2gn0.zip,,,,All resource data (ZIP),file
-CA-3fb61a3e,ca_3fb61a3e,CA,https://data.cnra.ca.gov/dataset/7fc2cbfd-147f-4aa2-aabd-5395e314442c/resource/9df740ac-40cc-4228-aa52-9fda47938655/download/study-8-water-quality-and-temperature.zip,,,,dcp-water-quality-and-temperature (ZIP),file
 CA-93d340c8,ca_93d340c8,CA,https://data.cnra.ca.gov/dataset/0e5582a7-4b87-4474-a7e2-e01db3c20113/resource/03e1e1f5-452e-4788-99a8-d0348d71109b/download/data.zip,,,,Data.zip (ZIP),file
 CA-684d88f0,ca_684d88f0,CA,https://data.cnra.ca.gov/dataset/db6ce652-7696-444e-b21f-9bca8e4c8f73/resource/1030d3ca-1268-457f-b217-7668c9a73f6a/download/waterfowl-2019-2025.zip,,,,Waterfowl 2019-2025.zip (ZIP),file
 CA-9d8cc326,ca_9d8cc326,CA,https://data.cnra.ca.gov/dataset/632c5e4c-2dc2-4aed-a61f-dba1ba9c13de/resource/aef51886-59be-4ac5-82c4-cdb93a00ab62/download/pheasant-counts-2016-2025.zip,,,,Pheasant Crow Counts DMP000576.zip (ZIP),file
@@ -4171,3 +4165,4 @@ VA-79e67b75,va_79e67b75_5,VA,https://logis.loudoun.gov/gis/rest/services/COL/Env
 VA-ba2b2771,va_ba2b2771_0,VA,https://services2.arcgis.com/SbxFMy5nFd6wmwCw/arcgis/rest/services/Map_WFL1/FeatureServer,0,,,EJ Communities,
 VA-ba2b2771,va_ba2b2771_1,VA,https://services2.arcgis.com/SbxFMy5nFd6wmwCw/arcgis/rest/services/Map_WFL1/FeatureServer,1,,,Cumulative Impact Assessment,
 VA-565394c5,va_565394c5_294,VA,https://gisdata.deq.virginia.gov/arcgis/rest/services/public/EDMA/MapServer,294,,,layer 294,
+VI-9c9203cb,vi_9c9203cb,VA,https://fwspublicservices.wim.usgs.gov/wetlandsmapservice/rest/services/Wetlands/MapServer,0,,,National Wetlands Inventory (NWI) wetlands and deepwater habitats for Virginia: the national service,
