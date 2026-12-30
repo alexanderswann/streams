@@ -1277,7 +1277,7 @@ StreamsLoad(["map3d_core.js"], function () {     // lib/streams/load.js: the map
     const lq = pn ? (p.np ? null : pn) : (p.pu || null);
     const prof = lq ? `<a href="profiles.html#q=${encodeURIComponent(lq)}&lat=${p.y}&lon=${p.x}" target="_blank">Open ${pn ? esc(pn) : "this creek's"} profile ↗</a>`
                     : `<span class="dm">${pn ? "No creek profile here" : "Unnamed reach (no profile)"}</span>`;
-    return `<div class="pp"><b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where(p)}</div><table>` +
+    return `<div class="pp"><b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where(p)}${streamSpecs.into(p)}</div><table>` +
       // the specs and "Similar streams" (map_specs.js) above the fish score (fsRow: map_score.js), in the popup's head,
       // which onScreen keeps clear of the open panels on a phone
       `${streamSpecs.row(p)}${fsRow(p)}` +

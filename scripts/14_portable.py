@@ -174,7 +174,7 @@ const ROADNAME = {paved: "paved", graded: "graded dirt (car when dry)", high_cle
 // ---- the stream popup of the full maps ----
 function pop(p, a) {
   const where = p.d === p.k ? esc(p.d) : `${esc(p.k)} · ${esc(p.d)}`;
-  return `<div class="pp"><b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where} · ${esc(a.label)}</div>` +
+  return `<div class="pp"><b>${esc(p.n || "Unnamed creek")}</b><div class="dw">${where} · ${esc(a.label)}${streamSpecs.into(p)}</div>` +
     `<table>${streamSpecs.row(p, {like: false})}` +   // map_specs.js: flow, velocity, slope, order, drainage, lower end
     fsRow(p) +                      // map_score.js: the score, and its breakdown on hover or tap
     `<tr><td>${p.dq ? "Summer flow" : "NHD flow"}</td><td>${esc(p.dq || String(p.fl || "").replace(/^NHD /, ""))}</td></tr>` +

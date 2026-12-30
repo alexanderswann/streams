@@ -29,7 +29,7 @@ SOURCES = ("map3d_data.js", "map3d_layers.js")
 MIN = 45                      # export.js offers 45, 55, 65 and 75 (tests/test_exportdata.py: no floor under this one)
 # what the notes read of a reach, then what the calendar's line reads (map_calendar.js calRow, map_score.js ssParts)
 REACH = ("n", "k", "d", "tr", "fs", "o", "a", "el", "gr", "dq", "fl", "acc", "ht", "burn", "flags", "wq", "y", "x",
-         "fx", "cz", "sp", "spn", "g", "dh", "dr", "ss", "sx")
+         "fx", "cz", "sp", "spn", "g", "dh", "dr", "ss", "sx", "nw")
 PARK = ("n", "k", "t", "st", "fee", "no", "src", "u")
 FALL = ("name", "kind", "note", "src")
 FLOW = 180                    # the flow line is cut to this many characters (export.js creekNote)

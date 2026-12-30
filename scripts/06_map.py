@@ -54,11 +54,19 @@ import channels      # built channels on their own evidence: NHD's canal areas, 
 import brookpatches  # what the cards say of the brook trout patches (EBTJV's 2024 edition)
 import chemistry     # the water: the pH read in it, creeks too acid for trout, what the states list creeks for (chemistry.py)
 DRAINS_MIN = bedrock.DRAINS_MIN    # a popup's "Drains" line from this share of the watershed on limestone (the credit too)
+import nextwater     # what each creek flows into, for its card
+from config import SHARED_DERIVED as DERIVED_SHARED
 import weblib        # the pages' libraries from the site's lib/, and the offline web app (sw.js, offline.js)
 
 done = [r for r in REGIONS if os.path.exists(f"{MAP_OUT}/{r}/streams_scored.gpkg")]
 read = lambda name: pd.concat([gpd.read_file(f"{MAP_OUT}/{r}/{name}") for r in done], ignore_index=True)
 s_ll = gpd.GeoDataFrame(read("streams_scored.gpkg"), crs=4326)
+# the next water each reach's creek flows into, for its card (nextwater.py), read on all the scored reaches before any is left out
+_far = pd.concat([pd.read_csv(f"{MAP_OUT}/{r}/area_streams.csv", usecols=["sid", "area_full_km2"]) for r in done
+                  if os.path.exists(f"{MAP_OUT}/{r}/area_streams.csv")] or [pd.DataFrame({"sid": [], "area_full_km2": []})])
+_far = s_ll.sid.map(_far.drop_duplicates("sid").set_index("sid").area_full_km2).fillna(s_ll.area_km2)
+NEXT_WATER = nextwater.of_map(s_ll[["sid", "name", "in_lake", "area_km2", "geometry"]].to_crs(EPSG), _far.to_numpy(float),
+                              s_ll.sid.str.split(":").str[0].values, f"{DERIVED_SHARED}/lakes.gpkg")
 kp_ll = gpd.GeoDataFrame(read("waterfall_candidates.gpkg"), crs=4326).sort_values("drop_m", ascending=False)
 trails = gpd.GeoDataFrame(read("trails.gpkg"), crs=4326)
 known_falls = gpd.GeoDataFrame(read("known_falls.gpkg"), crs=4326)
@@ -1736,7 +1744,11 @@ props = pd.DataFrame({
     "dr": [f"{100 * v:.0f}% of its watershed on limestone or dolomite" if pd.notna(v) and v >= DRAINS_MIN else None
            for v in pd.to_numeric(s_show["carb_ws"])],
     "so": [t if isinstance(t, str) else None for t in s_show["soil_text"]],      # 11g_soils.py
-    "pu": un_prof})                               # an unnamed creek's profile (above)
+    "pu": un_prof,                                # an unnamed creek's profile (above)
+    # "Flows into ...", where the card's drainage and fork don't name that water already
+    "nw": [nextwater.card(n_, d_, k_, NEXT_WATER.get(sid_)) for n_, d_, k_, sid_ in
+           zip(s_show["name"].values, s_show.drainage, s_show.fork, s_show.sid)]})
+print(f"cards that say what the creek flows into: {props.nw.notna().sum():,} of {len(props):,}")
 props["_lk"] = s_show.lk_.values
 # the few words beside the card's folded sections Water and Trout (map_shell.js), where they are not what most cards say
 _known = pd.DataFrame({"hw": [measuredwords.label(measuredwords.flow(r) if summer_flow(r) else "", measuredwords.temperature(r)) for r in s_show.itertuples()],
@@ -2269,7 +2281,7 @@ X3D = {"streams": json.loads(s_feat.to_json(na="null", drop_id=True)),
        "streams_lake": json.loads(s_feat_lake.to_json(na="null", drop_id=True)), "forks": f_json, "divides": d_json,
        "drains": drains, "home": HOME, "pct": pct_json, "pct_labels": pct_labels, "lbl": LBL}
 for f_ in X3D["streams"]["features"] + X3D["streams_lake"]["features"]:
-    for k_ in ("np", "pu", "q", "qs", "le", "sp", "ssp", "spn", "g", "bk", "dr", "uc", "hw", "hf"):   # "np", "pu", "sp", "ssp", "spn", "g", "uc" only where set, the specs where known (above)
+    for k_ in ("np", "pu", "q", "qs", "le", "sp", "ssp", "spn", "g", "bk", "dr", "uc", "hw", "hf", "nw"):   # "np", "pu", "sp", "ssp", "spn", "g", "uc", "nw" only where set, the specs where known (above)
         if f_["properties"].get(k_) is None:
             f_["properties"].pop(k_, None)
 gj = lambda g: json.loads(g.to_json(na="null", drop_id=True))

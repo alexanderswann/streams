@@ -35,6 +35,10 @@ window.streamSpecs = (function () {
   const has = v => v !== undefined && v !== null && v !== "" && !Number.isNaN(+v);
   const FLAT = 0.05;                                         // %: a gradient shown 0.0 is under this
 
+  // the next water the creek flows into (nextwater.py), under the drainage's name in the popup's head, where our lines know it and the
+  // drainage's name doesn't say it
+  const into = p => p.nw ? `<div class="nw">Flows into ${esc(p.nw)}</div>` : "";
+
   // the velocity (ft/s) at the mean annual flow q (cfs), drainage km2 and slope pct (%), as NHDPlus works it out
   // (streamspecs.velocity: Jobson's peak-concentration velocity at Q/Qa = 1)
   function vel(q, km2, pct) {
@@ -247,5 +251,5 @@ window.streamSpecs = (function () {
       ".panel>.lknote{max-width:none;margin:7px -3px 0;box-shadow:none}";
     document.head.appendChild(s);
   }
-  return {row, text, vel, init, start, clear, test, expr, on, part, parse, recount: render, state: () => st};
+  return {row, text, vel, into, init, start, clear, test, expr, on, part, parse, recount: render, state: () => st};
 })();

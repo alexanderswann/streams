@@ -225,6 +225,7 @@
     const p = g.best, mi = g.len / 1609.344, lines = [];
     lines.push(`Fish score ${g.lo === g.hi ? g.hi : `${g.lo}–${g.hi}`} along ${mi < 10 ? mi.toFixed(1) : Math.round(mi)} mi (reaches scoring ${min} or more).`);
     if (g.where) lines.push(`Basin: ${g.where}.`);
+    if (val(p.nw)) lines.push(`Flows into ${val(p.nw)}.`);
     const bt = bestTime(p);
     if (bt) lines.push(`Best time: ${bt}.`);
     const size = [p.o ? `order ${p.o}` : "", p.a != null ? sqmi(p.a) + " drainage" : "", p.el != null ? feet(p.el) : "",
