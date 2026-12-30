@@ -94,7 +94,15 @@ LBL["credits"] += " · " + SENTINEL_CREDIT
 # road closures from 07_road_closures.py (optional; re-run that script to refresh)
 closures = gpd.read_file(f"{MAP_OUT}/road_closures.gpkg") if os.path.exists(f"{MAP_OUT}/road_closures.gpkg") else None
 gated = gpd.read_file(f"{MAP_OUT}/gated_roads.gpkg") if os.path.exists(f"{MAP_OUT}/gated_roads.gpkg") else None
+# only what a map built once a week can tell: no crash and no job of hours, no road of the same name elsewhere, what is shut by the list's own words
+# (roadclosures.judged, which 07 asks too: here for the lists written before it did). `whole`: every closure at its full length, mi, for the ways in
+closures, _left_out = roadclosures.judged(closures, CRS)
+if _left_out:
+    print("road closures left out: " + ", ".join(f"{n_} {w_}" for w_, n_ in sorted(_left_out.items(), key=lambda x_: -x_[1])))
+whole = closures
 closures, gated = roadclosures.tell(areaclip.cut(closures)), areaclip.cut(gated)
+if closures is not None and len(closures):          # (a closure cut at the map's edge says how long it is in all)
+    closures["cut"] = (closures.to_crs(CRS).length / 1609.344 < 0.95 * closures.mi - 0.05).astype(int)
 # the agencies' gates and gated roads (closuretable.py, 2026-12-10) are not today's closures: the closed ones cut the roads in the times
 # (08_hike.py, 09_drive.py); one open part of the year is said where a way in starts on its road (accesssites.starts, below)
 agate = None
@@ -636,6 +644,8 @@ def ctx(n):
 # each route's legs from its trailhead, in the order it takes them (approach_routes.legs: reaches, drops and lakes),
 # so an access line says the bike walked to the ride before the ride (the user, 2026-11-25: "Yes, fix it")
 LEGS = approach_routes.legs(MAP_OUT, done)
+import roadrules, waysin  # what the way in goes along: roads closed to cars, gates, closed areas (WAYS, filled once the closed areas are read, below)
+WAYS = {}
 
 
 def _route_key(r):
@@ -648,11 +658,13 @@ def _route_key(r):
     return None
 
 
-def approach(r):
+def approach(r, now=""):
     """'Drive 95 min (73 mi) → park at X → bike 12 min → hike 40 min' for a reach, drop or lake row, its steps in the
     order its route takes them ('→ walk the bike 4 min → bike 12 min → hike 36 min' for a route that walks the bike to
     its ride: approach_routes.access_steps, the same minutes in all), with today's closures on the way that the times
-    (for mid-July) don't count: ' · ⚠ Teton Park Road closed for winter until Apr 30 (as of Nov 22)' (09_drive.py).
+    (for mid-July) don't count: ' · ⚠ Teton Park Road closed for winter until Apr 30 (as of Nov 22)' (09_drive.py; the page says it by its dates, "wn").
+    After the steps, the roads on the way that are closed to cars, by name, and a gate that stands on it (waysin.py): ' · Closed to cars on the way:
+    Smith Creek Road 1.6 mi'. now: what the line itself says of the day instead of all of th_closed (a card, whose page says the rest by its date).
     On land closed to entry (closedwaters.py) that sentence instead, with no way in and no walking time; where a public
     road or trail runs by, and the parking lies outside the closed land, the drive to that place as well."""
     shut_ = getattr(r, "shut", None)
@@ -672,6 +684,7 @@ def approach(r):
     elif isinstance(getattr(r, "th_near", None), str):       # (Beech Creek's card named no road to park by)
         bits.append(f"park by an unnamed road near {r.th_near}")
     k_ = _route_key(r)
+    way_ = WAYS.get(k_)
     steps = approach_routes.access_steps(LEGS.get(k_), r.bike_min, r.walk_min) if k_ else None
     RIDE_, WALK_ = approach_routes.RIDE, approach_routes.WALK
     if steps is None:            # no legs known: a ride first, then the walk (as before the legs)
@@ -684,20 +697,20 @@ def approach(r):
             bits.append(f"{approach_routes.WORDS[k_]} {m_:.0f} min")
             continue
         chk = getattr(r, "bike_check", None)     # 08_hike.py: the ride uses a fire road bikes may not be allowed on
-        bits.append(f"bike {m_:.0f} min" + ("" if said else " on closed roads, fire roads or bike trails"
-                    + (f" (⚠ fire road: double-check bike access, {r.bike_check_min:.0f} min of the ride: {chk})"
-                       if isinstance(chk, str) else "")))
+        bits.append(f"bike {m_:.0f} min" + ("" if said else waysin.ride_words(way_, sum(x_[1] for x_ in LEGS.get(k_) or () if x_[0] == RIDE_) or np.inf) if WAYS else
+                    " on closed roads, fire roads or bike trails"
+                    ) + ("" if said else f" (⚠ fire road: double-check bike access, {r.bike_check_min:.0f} min of the ride: {chk})"
+                         if isinstance(chk, str) else ""))
         said = True
-    shut = getattr(r, "th_closed", None)
-    return " → ".join(bits) + (f" · ⚠ {shut}" if isinstance(shut, str) and shut else "")
+    shut = getattr(r, "th_closed", None) if now == "" else now
+    return " → ".join(bits) + "".join(f" · {x_}" for x_ in waysin.tail(way_, mi)) + (f" · ⚠ {shut}" if isinstance(shut, str) and shut else "")
 
 # what the approach times stand for, shown under each reach's access line by the map pages (map3d.html,
 # map_drainages.js, 14_portable.py) from 07_road_closures.py's road_closures.json
 _rc = json.load(open(f"{MAP_OUT}/road_closures.json")) if os.path.exists(f"{MAP_OUT}/road_closures.json") else None
 _day = pd.Timestamp(_rc["fetched"]) if _rc else None
 LBL["acc_asof"] = ("Times for summer (mid-July)" if _rc is None else
-                   f"Times for summer (mid-July) · road closures as of {_day:%b} {_day.day}, winter ones not counted"
-                   if _rc.get("feeds") else "Times for summer (mid-July) · no road-closure feed for this area")
+                   f"Times for summer (mid-July) · {waysin.asof(_rc, _day)}")
 
 # ---- merged exports ----
 ACCESS = ["drive_min", "drive_km", "th_road", "th_lat", "th_lon", "bike_min", "bike_check", "bike_check_min", "walk_min",
@@ -803,7 +816,45 @@ for r_, i_ in accesssites.on_creeks(s_ll["name"].tolist(), s_ll.geometry.to_crs(
     s_ll.loc[s_ll.index[i_], "oc"] = [f"{o_},{len(LBL['orders']) - 1}" if isinstance(o_, str) else str(len(LBL["orders"]) - 1) for o_ in s_ll.oc.iloc[i_]]
 if LBL["orders"]:
     print(f"closed areas and rules on the creeks: {len(LBL['orders'])}, on {int(s_ll.oc.notna().sum()):,} reaches and {int(kp_ll.oc.notna().sum()):,} drops: " + " | ".join(r_["t"] for r_ in LBL["orders"]))
-kp_ll.drop(columns=["geometry", "oc", "th_near"], errors="ignore").to_csv(f"{MAP_OUT}/waterfall_candidates.csv", index=False)
+# ---- the ways in (waysin.py): the roads on them that are closed to cars and the gates (WAYS, on the access line: approach), and what depends on
+# the day, as dated rules in LBL["orders"] ("wn": their places): today's closures the drive runs on, the season of the start's road by the Forest
+# Service's vehicle map, a seasonal gate at the start, and a closed area the way in crosses though the creek lies outside it
+_read_day = pd.Timestamp(_rc["fetched"]).to_pydatetime() if _rc else None
+_acc_roads = gpd.read_file(f"{SHARED}/access_roads.gpkg", columns=["name", "cls", "open_dates", "geometry"]) if os.path.exists(f"{SHARED}/access_roads.gpkg") else None
+_cross = [(n_, r_, g_) for n_, (r_, g_) in enumerate(_order_areas) if r_["k"] == "in" or "travel is restricted" in r_["t"]]
+WAYS.update(waysin.read(MAP_OUT, done, waysin.lines(SHARED, [raw_dir(r_) for r_ in done], whole, CRS), waysin.gates(whole, CRS), [g_ for _, _, g_ in _cross]))
+_drive_said = {}
+def order_no(r_):
+    if r_ not in LBL["orders"]:
+        LBL["orders"].append(r_)
+    return LBL["orders"].index(r_)
+def way_notes(d_, what, key):
+    """The dated rules of each row's way in, as "3,7" or None. d_ has th_lat, th_lon and th_closed; key: its id's column."""
+    at_ = d_[["th_lat", "th_lon"]].apply(pd.to_numeric, errors="coerce").round(5).apply(tuple, axis=1) if len(d_) else pd.Series(dtype=object)
+    one_ = [x_ for x_ in at_.unique() if x_[0] == x_[0]]
+    la_, lo_ = np.array([x_[0] for x_ in one_], float), np.array([x_[1] for x_ in one_], float)
+    seas_ = dict(zip(one_, waysin.start_seasons(la_, lo_, _acc_roads, CRS)))
+    gate_ = dict(zip(one_, waysin.start_gates(la_, lo_, whole, CRS, _read_day)))
+    out_, left_ = [], []
+    for x_, t_, i_, own_, shut_ in zip(at_, d_["th_closed"] if "th_closed" in d_ else [None] * len(d_), d_[key].astype(str), d_["oc"] if "oc" in d_ else [None] * len(d_), d_["shut"] if "shut" in d_ else [None] * len(d_)):
+        left_.append(roadrules.less(waysin.undated(t_), seas_.get(x_)) if _read_day else t_)      # (the start's road's season is a dated rule: once)
+        if isinstance(shut_, str):
+            out_.append(None)
+            continue
+        if isinstance(t_, str) and t_ not in _drive_said:
+            _drive_said[t_] = waysin.drive_notes(t_.split(" \u00b7 ")[0], whole, _read_day) if _read_day else []
+        rows_ = [*(_drive_said[t_] if isinstance(t_, str) else []), *(r_ for r_ in (seas_.get(x_), gate_.get(x_)) if r_)]
+        in_ = set((own_ or "").split(",")) if isinstance(own_, str) else set()
+        for n_, m_ in (WAYS.get((what, i_)) or {}).get("areas", {}).items():
+            j_, r_, _ = _cross[n_]
+            if m_ >= 50 and str(j_) not in in_:
+                rows_.append(waysin.crossing(r_, m_, mi))
+        out_.append(",".join(str(order_no(r_)) for r_ in rows_) or None)
+    d_["wn"], d_["th_left"] = pd.Series(out_, index=d_.index, dtype=object), pd.Series(left_, index=d_.index, dtype=object)
+way_notes(s_ll, "stream", "sid"), way_notes(kp_ll, "drop", "did")
+print(f"ways in along roads closed to cars, private roads or past a gate: {sum(bool(waysin.tail(w_, mi)) for w_ in WAYS.values()):,} of {len(LEGS):,}; "
+      f"with a word that depends on the day: {int(s_ll.wn.notna().sum()):,} reaches, {int(kp_ll.wn.notna().sum()):,} drops")
+kp_ll.drop(columns=["geometry", "oc", "wn", "th_left", "th_near"], errors="ignore").to_csv(f"{MAP_OUT}/waterfall_candidates.csv", index=False)
 mid = s_ll.geometry.interpolate(0.5, normalized=True)
 s_ll.assign(lat=mid.y.round(6), lon=mid.x.round(6)).sort_values("fish_score", ascending=False)[
     ["sid", "region", "drainage", "fork", "name", "flow", *[c_ for c_ in ("flow_by", "state_classes") if c_ in s_ll], *FLOWC, *[c_ for c_ in ("in_lake", "len_drawn_m") if c_ in s_ll], "water_term", "fish_score", "thermal", "water_aug", "water_outlet", "outlet_m", "tailwater", "burn_factor", "trout_factor", "brook_size", "heat_factor", "channel_factor", "channel_why", "warm_factor", *[c_ for c_ in ("none_factor", "barrier_factor", "class_lift", "none_alone", "acid_factor", "acid_ph", "acid_site", *chemistry.READING, "listings") if c_ in s_ll], "area_rank_pct", "area_km2", "area_edge_km2", "area_full_km2", "strahler", "elev_m",
@@ -1799,12 +1850,13 @@ props = pd.DataFrame({
           for v in streamspecs.round_cfs(pd.to_numeric(s_show.q_ann_cfs, errors="coerce").to_numpy(float))],
     "qs": [{"gauge": "g", "dam": "d"}.get(v) for v in s_show.mean_from],     # q measured by a gauge, or none: a dam sets it
     "le": [nz(v) for v in s_show.elev_low_m],
-    "acc": [approach(r) for r in s_show.itertuples()],
+    "acc": [approach(r, r.th_left) for r in s_show.itertuples()],
     # land closed to entry (closedwaters.py, above): its sentence's place in LBL["shut"], and the parking outside it
     "shut": pd.Series([shut_no(t_) for t_ in s_show.shut], index=s_show.index, dtype=object), "th": [[round(float(a_), 5), round(float(o_), 5)] if p_ is True or not isinstance(t_, str) and a_ == a_ and m_ < 1 else None
                              for a_, o_, p_, t_, m_ in zip(s_show.th_lat, s_show.th_lon, s_show.shut_park, s_show.shut, s_show.approach_min)],
     # the start of a creek right by its road too: it has no route whose end the card's Directions could take (98,000 of 339,000 reaches had none)
     "oc": [o_ if isinstance(o_, str) else None for o_ in s_show.oc] if "oc" in s_show else None,       # its closed areas and rules (accesssites.py)
+    "wn": [o_ if isinstance(o_, str) else None for o_ in s_show.wn],                                   # what its way in depends on today (waysin.py)
     "sun": [" · ".join(x for x in (
                 f"{h:.1f} h direct sun mid-July ({p:.0f}% shaded by terrain)" if pd.notna(h) else "",
                 f"tree canopy {cv:.0f}%" if pd.notna(cv) else "",
@@ -2412,7 +2464,7 @@ X3D = {"streams": json.loads(s_feat.to_json(na="null", drop_id=True)),
        "streams_lake": json.loads(s_feat_lake.to_json(na="null", drop_id=True)), "forks": f_json, "divides": d_json,
        "drains": drains, "home": HOME, "pct": pct_json, "pct_labels": pct_labels, "lbl": LBL}
 for f_ in X3D["streams"]["features"] + X3D["streams_lake"]["features"]:
-    for k_ in ("np", "pu", "q", "qs", "le", "sp", "ssp", "spn", "g", "bk", "dr", "uc", "hw", "hf", "shut", "th", "oc"):   # "np", "pu", "sp", "ssp", "spn", "g", "uc" only where set, the specs where known (above)
+    for k_ in ("np", "pu", "q", "qs", "le", "sp", "ssp", "spn", "g", "bk", "dr", "uc", "hw", "hf", "shut", "th", "oc", "wn"):   # "np", "pu", "sp", "ssp", "spn", "g", "uc" only where set, the specs where known (above)
         if f_["properties"].get(k_) is None:
             f_["properties"].pop(k_, None)
 gj = lambda g: json.loads(g.to_json(na="null", drop_id=True))
@@ -2675,7 +2727,7 @@ def ruled(info, r_):
     """A fall's, find's or drop's numbers with its rule (ru), and without the way in where nobody may go in. Land closed to entry (shut) says so already."""
     if not r_ or "shut" in info:
         return info
-    return {**{k_: v_ for k_, v_ in info.items() if r_["k"] not in placerules.NO_WAY or k_ not in ("th", "ap", "dr")}, "ru": rule_no(r_)}
+    return {**{k_: v_ for k_, v_ in info.items() if r_["k"] not in placerules.NO_WAY or k_ not in ("th", "ap", "dr", "wr", "wn")}, "ru": rule_no(r_)}
 
 
 no_swim = lambda info, r_: "shut" in info or bool(r_) and r_["k"] in placerules.NO_SWIM
@@ -2739,7 +2791,7 @@ def near_reach(pts):
 
 def closed_fall(info, shut):
     """A fall's or find's card on land closed to entry (closedwaters.py): the sentence, and no way in."""
-    return {**{k_: v_ for k_, v_ in info.items() if k_ not in ("th", "ap", "dr")}, "shut": shut_no(shut)} if isinstance(shut, str) else info
+    return {**{k_: v_ for k_, v_ in info.items() if k_ not in ("th", "ap", "dr", "wr", "wn")}, "shut": shut_no(shut)} if isinstance(shut, str) else info
 
 
 def reach_info(j, shut=None):
@@ -2751,7 +2803,8 @@ def reach_info(j, shut=None):
     return closed_fall({"cr": r["name"] if isinstance(r["name"], str) and r["name"] else None, "akm": num(r.get("area_km2"), 2),
             "wc": r.get("water_class") if isinstance(r.get("water_class"), str) else None,
             "th": [round(float(r.th_lat), 5), round(float(r.th_lon), 5)] if pd.notna(r.get("th_lat")) else None,
-            "ap": num(r.get("approach_min")), "dr": num(r.get("drive_min"))}, shut if isinstance(shut, str) else r.get("shut"))
+            "ap": num(r.get("approach_min")), "dr": num(r.get("drive_min")),
+            "wr": " · ".join(waysin.tail(WAYS.get(_route_key(r)), mi)) or None, "wn": r.get("wn") if isinstance(r.get("wn"), str) else None}, shut if isinstance(shut, str) else r.get("shut"))
 
 
 def height_text(hm, hs):
@@ -2786,7 +2839,7 @@ known_falls["note"] = [f"{r_['t']} {n_}" if r_ and isinstance(n_, str) and n_ el
 X3D["falls"] = gj(known_falls[["name", "src", "note", "kind", "html", "geometry"]].assign(
     name=[fall_label(r) for r in known_falls.itertuples()], **{k_: [f_.get(k_) for f_ in fall_rows]
                                                                for k_ in ("ic", "hm", "hs", "rk", "lb", "cr", "akm", "wc", "th", "ap", "dr",
-                                                                          *(k_ for k_ in ("shut", "ru", "nb", "oc") if any(f_.get(k_) is not None for f_ in fall_rows)))}))
+                                                                          *(k_ for k_ in ("shut", "ru", "nb", "oc", "wr", "wn") if any(f_.get(k_) is not None for f_ in fall_rows)))}))
 # The unmapped finds (the user, 2026-12-01: "the unmapped ones are critical to include"): every drop the terrain shows
 # that no map or guide lists (drops: an unmapped waterfall-like step, short fall or cascade), drawn by the same rule as
 # the known falls (its size, its rank), with a dashed icon: "uncheck" a fall or cascade, "possible" a possible pool,
@@ -2852,7 +2905,8 @@ for (x_, y_), r, j_, (pl_, pm_), fn_, pt_, sh_, ru_ in zip(_pp_xy, _pp.itertuple
     if pd.notna(getattr(r, "th_lat", np.nan)) and "shut" not in info:          # the drop's own approach (06_map: ACCESS)
         ap_, dr_ = getattr(r, "approach_min", np.nan), getattr(r, "drive_min", np.nan)
         info.update(th=[round(float(r.th_lat), 5), round(float(r.th_lon), 5)], ap=int(round(ap_)) if pd.notna(ap_) else None,
-                    dr=int(round(dr_)) if pd.notna(dr_) else info.get("dr"))
+                    dr=int(round(dr_)) if pd.notna(dr_) else info.get("dr"),
+                    wr=" · ".join(waysin.tail(WAYS.get(_route_key(r)), mi)) or None, wn=r.wn if isinstance(getattr(r, "wn", None), str) else None)
     if FF is not None:         # 05f: its height (lidar "d" or the 10 m data's steepest 30 m "t"), kind, pool, confidence
         hm_, hs_, pool, cf, wy = round(float(r.h_m), 1), r.hs, bool(r.pool), int(r.conf), r.why
         kind_ = FIND_KIND.get(r.kind, "Unmapped drop")
@@ -3059,8 +3113,14 @@ if closures is not None and len(closures):
                    tooltip=folium.GeoJsonTooltip(["road", "severity", "when", "from", "to", "reason", "start", "end", "times", "source"],
                                                  aliases=["Road", "Closure", "Status", "From", "To", "Reason", "Start",
                                                           "End / reopen", "Approach times", "Source"])).add_to(m)
-    X3D["closures"] = gj(c_show[["road", "from", "to", "severity", "reason", "when", "start", "end", "times", "source", "geometry"]])
-    X3D["closures_fetched"] = str(fetched)
+    # each with its source's page (u), the day its list was read, its whole length (mi; cut 1: the map ends before it does), whether its end is a
+    # guess (est) and whether it was shut for the day's weather (wx): what the page makes of it by the day it is opened (map_places.js closureCard)
+    own_ = c_show["url"] if "url" in c_show else [None] * len(c_show)          # (closuresources.py's rows say their own page)
+    c_show["u"] = [u_ if isinstance(u_, str) and u_.startswith("http") else roadclosures.PAGES.get(roadclosures.source(x_)) for x_, u_ in zip(c_show.source, own_)]
+    c_show["read"] = [roadclosures.read_day(x_, fetched) for x_ in c_show.source]
+    c_show["wx"] = [int(roadclosures.weather_only(r_.reason, r_.end or None)) for r_ in c_show.itertuples()]
+    X3D["closures"] = gj(c_show[["road", "from", "to", "severity", "reason", "when", "start", "end", "times", "source", "u", "read", "mi", "cut", "est", "wx", "geometry"]])
+    X3D["closures_fetched"] = f"{_day:%b} {_day.day}" if _rc else str(fetched)[:10]
 # (The agencies' gates and the closure orders were layers of the folium map, which nobody publishes: no page drew them. The orders that close an
 # area are on the cards of what lies in it, and in the layer of restricted land, below: accesssites.orders)
 if gated is not None and len(gated) and roads_json is None:   # older runs: the access-road layer replaces this
@@ -3100,7 +3160,7 @@ def lake_profile(name, x, y):
     return profile_link(name, ll_.y, ll_.x)
 
 
-maplakes.add(m, X3D, done, approach, profile=lake_profile, places=PLACES, order_of=order_of, starts=_starts)
+maplakes.add(m, X3D, done, approach, profile=lake_profile, places=PLACES, order_of=order_of, starts=_starts, notes=lambda d_: way_notes(d_, "lake", "lid"))
 
 # ---- context layers (11_context.py) ----
 fires = ctx("fires")

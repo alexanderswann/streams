@@ -53,7 +53,7 @@ from scipy.ndimage import map_coordinates
 from shapely.geometry import Point, MultiPoint, box
 from config import *
 from geomatch import overpass, wilderness_path
-import drivenet, roadclosures
+import drivenet, roadclosures, roadrules
 
 TRAIL_MAX_GRADE = 0.15
 FAINT_FACTOR = 0.6          # a faint trail (an agency's trail OSM lacks): this share of a trail's speed (open ground: 0.30)
@@ -121,7 +121,7 @@ drivable, shut_roads = drivenet.build(roads, SHARED, CRS, box(XMIN, YMIN, XMAX, 
 # (in_season); winter gates, short works and closures past their reopening date don't, nor one 07 could not lay on its
 # road (placed: a straight line between its ends would cut whatever roads it crosses). It cuts the road it runs along,
 # not the roads it meets (roadclosures.py)
-closed = None
+closed = said = None
 if os.path.exists(f"{MAP_OUT}/road_closures.gpkg"):
     cl = gpd.read_file(f"{MAP_OUT}/road_closures.gpkg").to_crs(CRS)
     if "in_season" not in cl:     # written before 2026-11-22
@@ -130,7 +130,18 @@ if os.path.exists(f"{MAP_OUT}/road_closures.gpkg"):
     cl = cl[cl.severity.eq("full closure") & cl.in_season.astype(bool) & cl.placed.astype(bool)]
     cl = cl[cl.intersects(box(XMIN, YMIN, XMAX, YMAX).buffer(2000))]
     closed = cl.geometry.values if len(cl) else None
-open_roads = drivable if closed is None else drivable.assign(geometry=roadclosures.cut(drivable.geometry.values, closed))
+    said = (list(cl.road), list(cl.gate.fillna("").ne("")) if "gate" in cl else [False] * len(cl))      # a bridge or a gate closes its own road alone
+_kind = lambda d: (d["name"].tolist(), d.highway.tolist())
+open_roads = drivable if closed is None else drivable.assign(geometry=roadclosures.cut(drivable.geometry.values, closed, _kind(drivable), said, _ar))
+# nor does a car use the small roads the Forest Service closes to the public, or opens in other months only (its vehicle map; roadclosures.fs_shut)
+_fs = roadclosures.fs_shut(_ar) if not drivenet.known(SHARED) else _ar.iloc[:0]      # (drivenet.py has left them out already, where 02e's facts are there)
+_small = open_roads.highway.isin(["service", "unclassified"]).values & ~open_roads.is_empty.values
+if len(_fs) and _small.any():
+    _len = open_roads.length.sum()
+    _g = open_roads.geometry.values.copy()
+    _g[_small] = roadclosures.cut(_g[_small], _fs.geometry.values)
+    open_roads = open_roads.assign(geometry=_g)
+    print(f"{LABEL}: {(_len - open_roads.length.sum()) / 1609.344:.1f} mi of small roads are closed to cars in July by the Forest Service's own map")
 open_roads = open_roads[~open_roads.is_empty].explode(index_parts=False)
 
 # Only roads a car can actually reach count as trailheads: drop pieces cut off by closures (e.g. campground
@@ -175,6 +186,13 @@ if os.path.exists(f"{SHARED}/parking_trailheads.gpkg"):
     _pk = gpd.read_file(f"{SHARED}/parking_trailheads.gpkg").to_crs(CRS)
     if "atype" in _pk:
         acc_pts = _pk[_pk.kind.eq("access") & _pk.parking.fillna(False).astype(bool)].cx[XMIN:XMAX, YMIN:YMAX]
+        # not the closed ones, by the agencies' own words (accesswords.py): nobody can park there, whatever the season
+        import accesssites, accesswords
+        _said = f"{SHARED}/access_words.json"
+        _shut = accesssites.closed(acc_pts, json.load(open(_said, encoding="utf-8")) if os.path.exists(_said) else None, CRS, accesswords.table())
+        if _shut.any():
+            print(f"{LABEL}: {int(_shut.sum())} official access sites are closed and start no route: " + ", ".join(str(n) for n in acc_pts.name[_shut])[:400])
+            acc_pts = acc_pts[~_shut]
         if len(acc_pts):
             _near = shapely.STRtree(open_roads.geometry.values).query(acc_pts.geometry.values, predicate="dwithin",
                                                                        distance=ACCESS_ROAD_M)[0]
@@ -216,9 +234,13 @@ shapely.prepare(wild)
 clip = lambda d: d.cx[XMIN - 2000:XMAX + 2000, YMIN - 2000:YMAX + 2000]
 closed_roads = roads.iloc[:0]
 if closed is not None:     # the closed stretches themselves, ridden (5 m past the cut so they join the open road)
-    _rows, _parts = roadclosures.closed_parts(roads.geometry.values, closed)
+    _rows, _parts = roadclosures.closed_parts(roads.geometry.values, closed, roads=_kind(roads), said=said, refs=_ar)
     closed_roads = roads.iloc[_rows].assign(geometry=_parts)
-gated = roads[(roads.access == "no") | roads.motor_vehicle.isin(["no"]) | (roads.highway == "track")]
+if len(_fs):               # ... and the Forest Service's, which the cars above don't use
+    _sm = roads[roads.highway.isin(["service", "unclassified"])]
+    _rows, _parts = roadclosures.closed_parts(_sm.geometry.values, _fs.geometry.values)
+    closed_roads = pd.concat([closed_roads, _sm.iloc[_rows].assign(geometry=_parts)])
+gated = roads[roads.access.isin(roadrules.SHUT_TAGS) | roads.motor_vehicle.isin(roadrules.SHUT_TAGS - {"private"}) | (roads.highway == "track")]
 gated = gated[gated.access != "private"]            # private roads count only where the layers below list them
 _ride = shut_roads[shut_roads.ride.astype(bool)]    # closed to cars by our own road layer (drivenet.py), and forest roads no car gets to
 _soft = (_ride.highway.eq("track") | ~_ride.cls.isin(["paved", "bike"])).values

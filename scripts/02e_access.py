@@ -351,6 +351,13 @@ for r in allp.itertuples():
                     k["parking"] = True
 pt = gpd.GeoDataFrame(kept, crs=CRS)
 pt.to_crs(4326).to_file(f"{SHARED}/parking_trailheads.gpkg")
+# what the agencies say of these sites today (closed and why, the season): 08_hike.py starts no route at a closed one. 11c_land.py asks again
+# at the late steps, for the cards
+try:
+    import accesswords
+    accesswords.save(f"{SHARED}/access_words.json", accesspoints.area_states(), accesspoints.area_bounds())
+except Exception as e:
+    netfetch.note(f"the agencies' words on their access sites were not read ({netfetch.reason(e)}): only the points' own status counts")
 print("trailheads:", int((pt.kind == "trailhead").sum()), "(with parking", int(((pt.kind == "trailhead") & pt.parking).sum()),
       ") | parking lots:", int((pt.kind == "parking").sum()), "| official access sites:", int((pt.kind == "access").sum()),
       "(with parking", int(((pt.kind == "access") & pt.parking).sum()), ")")

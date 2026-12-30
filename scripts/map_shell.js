@@ -718,7 +718,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     // land closed to entry (closedwaters.py, map3d.html shutLine): first of all, and no way in, or only to the parking outside
     // (and the closed areas and rules it lies in: map_places.js)
     const shut = p.shut != null, noWay = shut || window.placeSay && placeSay.noWay(p, O.D);
-    parts.push(...pp.querySelectorAll(":scope > .shut"));
+    parts.push(...pp.querySelectorAll(":scope > .shut:not(.way)"));
     // how it is now: the calendar's line for this half-month
     const calr = $("tr.calr", tbl), cald = calr && $(".cald", calr);
     if (cald && !noWay) {          // (nothing to fish with now where nobody may go in)
@@ -734,6 +734,9 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     }
     const accRow = rowOf(tbl, "Access"), t = accRow ? trip(accRow.cells[1].textContent) : "";
     if (t && (!noWay || shut)) parts.push(make("div", "sh-trip", t));
+    // under the times: the roads on the way that are closed to cars, a gate, and what the way in depends on today (map_places.js)
+    if (!noWay && window.placeSay) parts.push(...make("div", "", placeSay.wayRoads(p.acc)).children);
+    parts.push(...pp.querySelectorAll(":scope > .shut.way"));
     const warn = ["Heat", "Fire", "Notes"].map(l => rowOf(tbl, l)).filter(Boolean);
     // of the water's quality (chemistry.py card()) what is wrong with it; the reading alone is no warning: it's in "Water"
     const bad = (p.wq || "").split(" · ").filter(x => /too acid for trout|impaired list|as one group/.test(x));
@@ -865,7 +868,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
       <div class="sh-hx"><b class="sh-name">${esc(name)}</b><div class="dw">${name === kind ? (p.cr ? "On " + esc(p.cr) : "") : esc(kind) + (p.cr ? " on " + esc(p.cr) : "")}</div>${aka ? `<div class="dw">Also called ${esc(aka)}</div>` : ""}
       <div class="sh-rank">${[a != null ? `Creek drains ${aTxt} sq mi` : "", p.wc ? esc(p.wc) : "", hm == null ? "" : p.hs === "l" ? "height as listed" : p.hs === "d" ? "steepest step only (lidar), the whole fall may be higher" : "drop from elevation data, not the fall's own height"].filter(Boolean).join(" · ")}</div></div></div>
       ${window.shutLine ? shutLine(p) : ""}${p.nb ? `<div class="sh-now fall-nb">${esc(p.nb)}</div>` : ""}${found}${swim ? `<div class="sh-now fall-swim ${ic0}">${swim}</div>` : ""}${legs ? `<div class="sh-trip">${legs}</div>` : ""}
-      ${goHtml(p.th, "Directions to the trailhead", p)}
+      ${legs && window.placeSay ? placeSay.wayRoads(p.wr) : ""}${window.wayLines ? wayLines(p) : ""}${goHtml(p.th, "Directions to the trailhead", p)}
       <div class="sh-acts"><button type="button" class="sh-act sh-a-share">${ic("share")}Share</button>
       ${prof ? `<a class="sh-act" href="${esc(prof.getAttribute("href"))}" target="_blank">${ic("prof")}Profile</a>` : ""}
       ${srcA ? `<a class="sh-act" href="${esc(srcA.getAttribute("href"))}" target="_blank" rel="noopener">${ic("info")}Source</a>` : ""}</div>

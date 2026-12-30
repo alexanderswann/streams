@@ -59,7 +59,18 @@ roads = gpd.GeoDataFrame(pd.concat([major[["highway", "name", "geometry"]], loca
 roads["rough"], roads["doubt"] = roads.rough.fillna(False).astype(bool), roads.doubt.fillna(False).astype(bool)
 says = [s for s in dict.fromkeys(roads.say) if isinstance(s, str)]          # the seasons of the roads, in words
 roads["say_i"] = roads.say.map({s: i + 1 for i, s in enumerate(says)}).fillna(0).astype(int)
-notes, note_lines, note_roads = [], [], []    # today's closures the times don't count (07_road_closures.py): words,
+# 02e's roads: the numbers of the roads (a closed bridge names its road by one), and the Forest Service's own that no car may use in mid-July
+_ar = gpd.read_file(f"{SHARED}/access_roads.gpkg").to_crs(CRS) if os.path.exists(f"{SHARED}/access_roads.gpkg") else None
+_kind = lambda d: (d["name"].tolist(), d.highway.tolist())
+_gate = lambda c: (list(c.road), list(c.gate.fillna("").ne("")) if "gate" in c else [False] * len(c))
+_fs = roadclosures.fs_shut(_ar) if _ar is not None and not drivenet.known(SHARED) else []      # (drivenet.py has left them out, where 02e's facts are there)
+_small = roads.highway.isin(["service", "unclassified"]).values
+if len(_fs) and _small.any():
+    _g = roads.geometry.values.copy()
+    _g[_small] = roadclosures.cut(_g[_small], _fs.geometry.values)
+    roads = roads.set_geometry(gpd.GeoSeries(_g, index=roads.index, crs=CRS))
+    roads = roads[~roads.is_empty].explode(index_parts=False).reset_index(drop=True)
+notes, note_lines, note_roads, note_said = [], [], [], None    # today's closures the times don't count (07_road_closures.py): words,
                                                 # line, the feed's name for the road
 asof = None
 if os.path.exists(f"{MAP_OUT}/road_closures.gpkg"):
@@ -70,18 +81,18 @@ if os.path.exists(f"{MAP_OUT}/road_closures.gpkg"):
     full = cl.severity.eq("full closure") & cl.placed.astype(bool)
     cut = cl[full & cl.in_season.astype(bool)]
     if len(cut):      # the roads they run along, not the roads they meet (roadclosures.py)
-        roads["geometry"] = roadclosures.cut(roads.geometry.values, cut.geometry.values)
+        roads["geometry"] = roadclosures.cut(roads.geometry.values, cut.geometry.values, _kind(roads), _gate(cut), _ar)
         roads = roads[~roads.is_empty].explode(index_parts=False)
     nt = cl[full & ~cl.in_season.astype(bool) & cl.note.notna()]
     if len(nt) > 62:
         print(f"NOTE: {len(nt)} closures to name on access lines; only the first 62 are")
         nt = nt.iloc[:62]
-    notes, note_lines, note_roads = list(nt.note), nt.geometry.values, list(nt.road)
+    notes, note_lines, note_roads, note_said = list(nt.note), nt.geometry.values, list(nt.road), _gate(nt)
     asof = pd.Timestamp(cl.fetched.iloc[0])
     print(f"closures: {len(cut)} cut for the season, {len(notes)} named on the access line where a route uses them")
 print("road ways", len(roads))
 # the roads that run along each of today's uncounted closures, and their segments inside it: bit j for notes[j]
-along = roadclosures.closing(roads.geometry.values, note_lines) if notes else [()] * len(roads)
+along = roadclosures.closing(roads.geometry.values, note_lines, _kind(roads), note_said, _ar) if notes else [()] * len(roads)
 nbuf = roadclosures.buffers(note_lines) if notes else []
 # A note names the road as the map does (the trailheads' "park at" names) where the feed's name shares no word with it:
 # Vermont's "TH-1" is Lincoln Gap Road
