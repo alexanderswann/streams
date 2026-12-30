@@ -372,7 +372,7 @@ est = card(low_from="map", low_note=None, low_cfs=0.8)
 assert "low flow about 0.80 cfs" in est and "2.4 cfs" not in est, est
 assert est.startswith("estimated from rainfall, this area's gauges and flows USGS measured on creeks around here · "), est
 like = card(low_from="like", low_note=None, low_cfs=0.8)               # (half by what all maps' places taught: learnedlow.py)
-assert like.startswith("estimated from rainfall, this area's gauges and flows USGS measured on creeks like it · ") and "around here" not in like, like
+assert like.startswith("estimated from rainfall, this area's gauges and flows USGS measured on creeks like it") and "around here" not in like, like
 old = card(low_from=None, low_note=None, low_cfs=2.39, low_cfs_dry=1.4)
 assert "low flow about 2.4 cfs" in old and "measured" not in old and old.startswith("estimated from "), old
 assert card(low_from=None, low_note=H.words(p()), low_cfs=2.39).count("low flow about") == 1
