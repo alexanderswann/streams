@@ -88,7 +88,9 @@ part() {    # name, folder in the project: copied whole when what it adds leaves
   mkdir -p "$to"; guarded $COMMON --delete $from/ "$to/"
 }
 if (( r1 != 99 && r2 != 99 )); then
-  part data/raw
+  # data/raw (117 GB of downloads) goes to iCloud Drive/Archive/Fishing maps as checked archives with a list of every file
+  # (the user, 2026-12-30: "lets move the raw maps off the copmuter and x10 to icloud"). WITH_RAW=1 copies it here as before.
+  if [[ ${WITH_RAW:-0} == 1 ]]; then part data/raw; else echo "left out: data/raw (since 2026-12-30 it goes to iCloud Drive as archives, not here; WITH_RAW=1 copies it)" | tee -a $LOG; fi
   for d in $T/output/*/context/stored(N/); do part ${d#$T/}; done
 fi
 # macOS writes a 4 KB "._" file beside each copied file on exFAT, and each takes a 1 MB block (243 GB by 2026-12-14).
