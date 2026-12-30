@@ -152,7 +152,7 @@ d = pd.DataFrame(dict(bike=["no"] * 7 + ["unlikely", "likely"], bike_why=["Appal
                       "the park lists it for walkers only", "National Park Service land: bikes only on roads open to cars and where posted", B.THUMB]))
 got = space["forbidden"](d)
 assert [np.flatnonzero(v).tolist() for v in got.values()] == [[3, 4], [0, 1, 2], [6, 7]], got
-assert "FORBID_MIN" in src and '_tl_all.get("winter"' in src and "tl.osm_id.isin(set(cyc.id))" in src
+assert "FORBID_MIN" in src and "_tl_all[_tl_all.winter.isna()]" in src and "tl.osm_id.isin(set(cyc.id))" in src
 
 # ---- the card, the same on every page ----
 assert "trailCard(p, D.lbl)" in page("map3d.html") and "trailCard(p, window.LBL)" in page("map_drainages.js") and '"map_trails.js"' in page("pages.py") and '_page_file("map_trails.js")' in page("06_map.py")

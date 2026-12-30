@@ -50,11 +50,12 @@ hike_route_starts.csv). They are read from the traceback after everything above 
 import numpy as np, pandas as pd, geopandas as gpd, rasterio, os, re, json, time, shapely
 from rasterio import features
 from skimage.graph import MCP_Geometric
+import bikerules
 from scipy.ndimage import map_coordinates
 from shapely.geometry import Point, MultiPoint, box
 from config import *
 from geomatch import overpass, wilderness_path
-import bikerules, roadclosures
+import roadclosures
 
 TRAIL_MAX_GRADE = 0.15
 FAINT_FACTOR = 0.6          # a faint trail (an agency's trail OSM lacks): this share of a trail's speed (open ground: 0.30)
@@ -114,6 +115,8 @@ trails = gpd.read_file(f"{RAW}/osm_trails.gpkg")
 # the trail layer's steps and bike paths are walked too (02d_trails.py): this range's own OSM download has neither, and
 # a stair down a gorge wall (Tallulah Gorge's 550 m of them) joined no path to the river. Bike paths are ridden below
 _tl_all = gpd.read_file(f"{SHARED}/trails.gpkg").to_crs(CRS) if os.path.exists(f"{SHARED}/trails.gpkg") else None
+if _tl_all is not None and "winter" in _tl_all:
+    _tl_all = _tl_all[_tl_all.winter.isna()]                  # a ski or snowmobile trail is no path in July
 if _tl_all is not None and "highway" in _tl_all:
     _tl = _tl_all[_tl_all.highway.isin(["steps", "cycleway"])].cx[XMIN - 2000:XMAX + 2000, YMIN - 2000:YMAX + 2000]
     trails = pd.concat([trails, _tl[["highway", "name", "geometry"]].to_crs(trails.crs)], ignore_index=True)
@@ -125,8 +128,7 @@ usfs_only = _ar[_ar.source.ne("OSM").values] if "source" in _ar else _ar.iloc[:0
 trails = pd.concat([trails, usfs_only[["name", "geometry"]].to_crs(trails.crs)], ignore_index=True)
 faint_lines = _tl_all.iloc[:0] if _tl_all is None or "source" not in _tl_all else \
     _tl_all[_tl_all.source.eq("official only").values & ~_tl_all.get("undrawn", pd.Series(False, index=_tl_all.index))
-            .fillna(False).astype(bool).values & _tl_all.get("winter", pd.Series(None, index=_tl_all.index)).isna().values   # (a ski or snowmobile trail is no path in July)
-            ].cx[XMIN - 2000:XMAX + 2000, YMIN - 2000:YMAX + 2000]
+            .fillna(False).astype(bool).values].cx[XMIN - 2000:XMAX + 2000, YMIN - 2000:YMAX + 2000]
 drivable = roads[~roads.access.isin(["private", "no"]) & ~roads.motor_vehicle.isin(["no", "private"])
                  & (roads.highway != "track")]
 # The times are for mid-July: a full closure cuts its road only if 07_road_closures.py counts it as still in force then

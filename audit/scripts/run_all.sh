@@ -51,15 +51,15 @@ $PY audit/scripts/closed_land.py ${=AUDIT_AREAS} > $AUDIT_TABLES/closed_land.log
 echo "== falls_rules $(date +%H:%M:%S)"
 $PY audit/scripts/falls_rules.py ${=AUDIT_AREAS} > $AUDIT_TABLES/falls_rules.log 2>&1 || { echo "FAILED falls_rules (see $AUDIT_TABLES/falls_rules.log)"; failed+=falls_rules; }
 grep "  DUE " $AUDIT_TABLES/falls_rules.log
+# trails_say.py: no trail on the Pacific Crest or Appalachian Trail or in closed land shown open to bikes, no card that contradicts itself (2026-12-30)
+echo "== trails_say $(date +%H:%M:%S)"
+$PY audit/scripts/trails_say.py ${=AUDIT_AREAS} > $AUDIT_TABLES/trails_say.log 2>&1 || { echo "FAILED trails_say (see $AUDIT_TABLES/trails_say.log)"; failed+=trails_say; }
+grep "  DUE " $AUDIT_TABLES/trails_say.log
 # access_says.py: no closed access site, trailhead or lot that doesn't say why, none that says "no closure", no agency's own site called
 # private; and the rows of data/access_rules.csv due to be read again (2026-12-30)
 echo "== access_says $(date +%H:%M:%S)"
 $PY audit/scripts/access_says.py ${=AUDIT_AREAS} > $AUDIT_TABLES/access_says.log 2>&1 || { echo "FAILED access_says (see $AUDIT_TABLES/access_says.log)"; failed+=access_says; }
 grep "  DUE " $AUDIT_TABLES/access_says.log
-# trails_say.py: no trail on the Pacific Crest or Appalachian Trail or in closed land shown open to bikes, no card that contradicts itself (2026-12-30)
-echo "== trails_say $(date +%H:%M:%S)"
-$PY audit/scripts/trails_say.py ${=AUDIT_AREAS} > $AUDIT_TABLES/trails_say.log 2>&1 || { echo "FAILED trails_say (see $AUDIT_TABLES/trails_say.log)"; failed+=trails_say; }
-grep "  DUE " $AUDIT_TABLES/trails_say.log
 echo "== native_trout $(date +%H:%M:%S)"
 $PY audit/scripts/native_trout.py > $AUDIT_TABLES/native_trout.log 2>&1 || { echo "FAILED native_trout (see $AUDIT_TABLES/native_trout.log)"; failed+=native_trout; }
 # the status the publish gate reads: which maps were measured (their sha1) and what failed
