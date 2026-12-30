@@ -721,7 +721,7 @@ details.sh-grp[open]>summary .sh-gt::after{transform:rotate(90deg)}
     parts.push(...pp.querySelectorAll(":scope > .shut"));
     // how it is now: the calendar's line for this half-month
     const calr = $("tr.calr", tbl), cald = calr && $(".cald", calr);
-    if (cald) {
+    if (cald && !noWay) {          // (nothing to fish with now where nobody may go in)
       const b = $(":scope > b", cald), first = b ? (b.textContent + (b.nextSibling && b.nextSibling.nodeType === 3 ? b.nextSibling.textContent : "")) : "";
       const sc = +((/\((\d+)\)/.exec(first) || [])[1] || 0), tod = $("i", cald);
       const now = make("div", "sh-now " + (sc >= 55 ? "good" : sc >= 35 ? "fair" : ""));
