@@ -227,6 +227,19 @@ for given, want in {"BULLPASTURE RIVER AT WILLIAMSVILLE, VA": "BULLPASTURE RIVER
     assert H.creek(given) == want, (given, H.creek(given))
 print("the creek is read out of a station's name: OK")
 
+# ---- a trend speaks for the sizes of creek it was measured in; a creek fed from beyond its drainage teaches no other
+q0 = pd.DataFrame(dict(free=True, keep=0.0, kind="hand", path=[1.0, 1, 1, 2, 3, 4, 5, 6], ln_ka=np.log([6.0] * 8)))
+assert H.backed(q0, np.log([6, 17, 2.1, 19, 1.9])).tolist() == [1, 1, 1, 0, 0] and H.backed(q0[:5], np.log([6.0])).tolist() == [0], "three creeks are no trend"
+xs = s.assign(q_ann_cfs=s.dry_cfs * 4)
+xs.loc[xs.sid.eq("a:c12"), "q_ann_cfs"] = 0.01          # (what its drainage yields in a year: its water comes from elsewhere)
+ys = cards(xs, d)[0].set_index("sid")
+was = cards(s.assign(q_ann_cfs=s.dry_cfs * 4), d)[0].set_index("sid")
+assert ys.low_from["a:c12"] == "hand" and abs(ys.low_cfs["a:c12"] / was.low_cfs["a:c12"] - 1) < 0.2
+Q = H.on_reaches(H.places(d, gpd.read_file(f"{d}/nhdplus_v2.gpkg").to_crs(CRS), CRS), H.features(xs, pd.Series([1, 1, *range(3, 43)], index=np.arange(1.0, 43.0)), pd.DataFrame(dict(path=[], ka=[]))), xs.geometry.values)
+assert Q.site[Q.fed].tolist() == ["02000012"] and not Q.free[Q.fed].any() and Q.free[~Q.fed].all()
+assert H.spring_fed(H.features(xs, pd.Series([1, 1, *range(3, 43)], index=np.arange(1.0, 43.0)), pd.DataFrame(dict(path=[], ka=[]))), Q).nonzero()[0].tolist() == [14]
+print("a trend keeps to the sizes measured, and spring creeks to themselves: OK")
+
 # ---- a gauge on its own creek whose drainage ours doesn't follow (Bear Creek, Shasta: 57 cfs where its gauge found it dry
 # in September): what it measured stands, for the low flow and the yearly mean, and nothing else moves
 d7 = tempfile.mkdtemp()
@@ -261,7 +274,7 @@ two_ = pd.concat([x7, *[x7[k7].assign(sid=f"a:l{i}", name=n, area_full_km2=24.5,
                  ignore_index=True)
 two_["geometry"] = [g_ if not k_.startswith("a:l") else shapely.affinity.translate(g_, 0, 3000 * (int(k_[3:]) + 1)) for g_, k_ in zip(two_.geometry, two_.sid)]
 y8 = cards(two_, d7)[0].set_index("sid")
-assert y8.low_from[["a:l0", "a:l2"]].eq("short").all() and pd.isna(y8.low_note["a:l1"]) and y8.low_from["a:l1"] == "map" and y8.q_ann_cfs["a:l1"] == 40, y8.loc[["a:l0", "a:l1", "a:l2"]].T
+assert y8.low_from[["a:l0", "a:l2"]].eq("short").all() and pd.isna(y8.low_note["a:l1"]) and y8.low_from["a:l1"] != "short" and y8.q_ann_cfs["a:l1"] == 40, y8.loc[["a:l0", "a:l1", "a:l2"]].T
 # ... not where another reach near by has the gauge's drainage: the gauge stands on that one, or on a piece the map lacks
 near = x7[k7].assign(sid="a:near", name="Side Creek", area_full_km2=6.1, area_km2=6.1, comid=99.0)
 near["geometry"] = near.geometry.translate(300)

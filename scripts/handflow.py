@@ -303,8 +303,9 @@ def places(flow_dir, v2, crs, more=None):
     s = pd.concat([s, full.loc[~full.index.isin(s.index), ["name", "lat", "lon", "area_km2"]]])
     hand, short = (pd.read_csv(f(n), dtype={"site_no": str}) for n in (HAND, SHORT))
     kinds, left = [(hand, "hand"), (pd.concat([short, older[~older.site_no.isin(short.site_no)]]), "short")], {}
+    if more is not None:
+        left = dict(more.attrs.get("left", {}))
     if more is not None and len(more):
-        left = dict(more.attrs["left"])
         theirs = ~copied(more, pd.concat([hand, short, d.assign(date=d.date.dt.strftime("%Y-%m-%d"))]), s, crs)
         left["every day of it is USGS's own figure"] = more.site.nunique() - more.site[theirs].nunique()
         more = more[theirs]
@@ -524,6 +525,22 @@ WHOLE, COARSE = 0.9, 2.5    # an agency that wrote this share of its flows under
                             # is no dry creek
 
 
+def program(place):
+    """Whose station it is: the portal's organization, before the first hyphen of its id ("WVDEP_WIB_WQX-1234")."""
+    return str(place).split("-")[0]
+
+
+def sound(path):
+    """The programs whose readings stood the test against the gauges around (tools/stateflow_programs.py's table beside the
+    file of flows): West Virginia's volunteers were over 10 times off on 18 of 100 readings, where USGS's own visits by hand
+    are on 8. One the table doesn't have was never tested, and doesn't count either."""
+    f = path.replace("state_flows.csv.gz", "state_flow_programs.csv")
+    if f == path or not os.path.exists(f):
+        return set()
+    t = pd.read_csv(f)
+    return set(t.program[t.counts.eq("yes")])
+
+
 def states(names, geoms, ka, mean, crs, path=STATES):
     """What other agencies' crews measured in July to October on the reaches (names: creek() per reach, geoms, ka, mean: the
     yearly mean flow, cfs), a row a place and day: site, name, who (the agency), lat, lon, area_km2 (the reach's: their files
@@ -550,7 +567,13 @@ def states(names, geoms, ka, mean, crs, path=STATES):
     near = shapely.STRtree(geoms).query(g.geometry.values, predicate="dwithin", distance=AT_M)[0]
     q = g.assign(row=on_the_map(g, names, geoms))
     left = {"their names don't say which creek": len(np.unique(near)) - int((q.row >= 0).sum())}
-    q = q[q.row >= 0].reset_index(drop=True)
+    q = q[q.row >= 0]
+    good = q.place.map(program).isin(sound(path)).to_numpy(bool)
+    left["their program's readings failed the test against the gauges, or were too few for it"] = int((~good).sum())
+    q = q[good].reset_index(drop=True)
+    if not len(q):
+        none.attrs["left"] = left
+        return none
     q["area_km2"] = np.asarray(ka, float)[q.row.to_numpy(int)]
     # places of one spot
     t = t[t.place.isin(q.place)]
@@ -604,7 +627,8 @@ def features(s, paths, gauges):
     r = pd.DataFrame({"sid": s.sid.to_numpy(object), "x": mid.x.to_numpy(), "y": mid.y.to_numpy(), "ka": ka,
                       "ln_ka": np.log(np.maximum(ka, .01)), "cfs": pd.to_numeric(s.dry_cfs).to_numpy(float), "dam": text("below_dam"),
                       "carb": pd.to_numeric(s.carb_ws).fillna(0.0).to_numpy(float) if "carb_ws" in s else 0.0,
-                      "creek": [creek(n) for n in s["name"]] if "name" in s else None}, index=s.index)
+                      "creek": [creek(n) for n in s["name"]] if "name" in s else None,
+                      "mean": pd.to_numeric(s.q_ann_cfs).to_numpy(float) if "q_ann_cfs" in s else np.nan}, index=s.index)
     r["ours"] = np.log(np.maximum(r.cfs, FLOOR))
     r["path"] = s.comid.map(paths).where(~s.flow_src.eq("scaled")).to_numpy(float)
     r["keep"] = np.max([tie(r.path.to_numpy(float), r.ln_ka.to_numpy(float), gauges),
@@ -655,7 +679,9 @@ def on_reaches(p, r, geoms):
     own, the creek of its name before another; else own_creek(). Returns p's rows on a reach with the reach's features,
     `ours` brought to the place's own drainage; use: its usual low is known and the model has a figure there, so the
     correction may read it; aside: it speaks for its own stretch alone, and stays out of the fit (a record before 1950, a
-    published figure, a creek whose drainage is off: off, its ka is the reach's; another agency's place below a dam)."""
+    published figure, a creek whose drainage is off: off, its ka is the reach's; another agency's place below a dam); fed:
+    its usual low is over the yearly mean its drainage yields, so its water comes from beyond it (Fish Creek at Wilson, 137
+    cfs, Mossy Creek, the Metolius; a canal's feeder): it carries along its own river line and teaches no other creek."""
     import shapely
     t, ka, row, off = shapely.STRtree(geoms), r.ka.to_numpy(float), [], []
     names = r.creek.to_numpy(object) if "creek" in r else np.full(len(r), None, object)
@@ -686,12 +712,26 @@ def on_reaches(p, r, geoms):
     q["ln_ka"] = np.log(q.ka)
     q["ours"] = f.ours + np.clip(q.ln_ka - f.ln_ka, -np.log(LIKE), np.log(LIKE))
     q["x"], q["y"] = q.geometry.x, q.geometry.y
+    q["fed"] = (q.est > np.log(np.maximum(f["mean"] * (q.ka / f.ka).clip(1 / LIKE, LIKE), FLOOR))) if "mean" in f else False
+    q["free"] &= ~q.fed
     now = (q.y0 >= DAMS_SINCE) | (q.kind.eq("gauge") & (q.y1 >= FIRST_YEAR + 5))
     q["ok"] &= q.dam.eq("|") | now
     q["use"] = q.ok & q.est.notna() & (q.n > 0) & ~(q.kind.eq("stat") & ((q.est - q.ours).abs() > RESIDUAL))
     # (another agency's place below a dam or a diversion: for its own stretch, where USGS's speak for what the dam lets by too)
     q["aside"] = q.old.astype(bool) | q.off | q.kind.eq("stat") | (q.kind.eq("state") & q.dam.ne("|")) | (f.lake if "lake" in f else False)
     return q
+
+
+def spring_fed(r, q):
+    """Per row of r whether its river line's nearest measured place, by drainage, is a fed one (on_reaches()): the trend and
+    the learned figure say nothing of it."""
+    out, z = np.zeros(len(r), bool), q[(q.use & ~q.aside & q.path.notna()).to_numpy(bool)]
+    for (path, dam), v in z.groupby(["path", "dam"]) if z.fed.any() else []:
+        if v.fed.any():
+            i = np.flatnonzero((r.path.eq(path) & r.dam.eq(dam)).to_numpy(bool))
+            gap = np.abs(r.ln_ka.to_numpy(float)[i, None] - v.ln_ka.to_numpy(float))
+            out[i] = v.fed.to_numpy(bool)[gap.argmin(axis=1)]
+    return out
 
 
 YEAR_DAYS, MEAN_YEARS = 350, 3
@@ -719,6 +759,24 @@ SHARE = 0.8                 # of the trend is used: USGS measured some places be
                             # model reads x2.12 high before, x0.83 with the whole trend and x1.00 with 0.8 of it (the
                             # agencies alone ask for 0.75, EPA's random sites for 0.7 to 0.9)
 RESIDUAL = 3.0              # ln: a place further off than this (a creek the model runs and the visits found dry) counts so
+
+
+BACKED, OF_SIZE = (3, 6), np.log(3.0)          # the trend speaks for creeks of a size as far as other creeks of it were measured
+                            # off the gauged lines: not at all where BACKED[0] or fewer drain within three times as much or as
+                            # little, in full from BACKED[1] on. LA's eight places are no trend for 9,000 mi; hidden places of
+                            # the maps with many come out as before (Lexington's 330: x1.82, rms 1.025, was 1.024)
+
+
+def backed(p, ln_ka):
+    """0 to 1 per ln_ka: how far the places p (one a river line, or a reach) back the trend for creeks of that size."""
+    q = p[(p.free & (p.keep < 0.5) & p.kind.ne("gauge")).to_numpy(bool)]
+    line = q.path.where(q.path.notna(), -1.0 - q.row if "row" in q else -1.0 - np.arange(len(q)))
+    near = np.abs(np.asarray(ln_ka, float)[:, None] - q.ln_ka.to_numpy(float)) <= OF_SIZE
+    code = pd.factorize(line)[0]
+    n = np.zeros(len(near))
+    for k in range(code.max() + 1 if len(code) else 0):
+        n += near[:, code == k].any(axis=1)
+    return np.clip((n - BACKED[0]) / (BACKED[1] - BACKED[0]), 0, 1)
 
 
 def _trend(a, b, ref, h):
@@ -767,7 +825,7 @@ def fit(p, trend=True, line=True, h=HP):
 def _cov(a, b, m, share=1.0):
     k = np.zeros((len(a), len(b)))
     if m["trend"]:
-        k += share * _trend(a, b, m["ref"], m["h"]) * np.outer(a.free.to_numpy(bool), b.free.to_numpy(bool))
+        k += (share * backed(m["p"], a.ln_ka) if share != 1 else np.ones(len(a)))[:, None] * _trend(a, b, m["ref"], m["h"]) * np.outer(a.free.to_numpy(bool), b.free.to_numpy(bool))
     if m["line"]:
         k += _line(a, b, m["h"])
     return k
@@ -1117,6 +1175,7 @@ def on_cards(s, flow_dir):
     if len(more):
         p = pd.concat([p[~p.site.isin(more.site)], more], ignore_index=True)
     q = on_reaches(p, r, m.geometry.values)
+    r["free"] &= ~spring_fed(r, q)
     q = learned(m, r, q, flow_dir)
     g = gate(q[q.use & ~q.aside].reset_index(drop=True))
     f = correct(r, q, g)

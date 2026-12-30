@@ -31,7 +31,12 @@ d, s, low = made()
 s["name"] = ["Big River"] * 2 + [f"{a}{b}er Run" for a in ("Al", "Bo", "Ced", "Dra", "El") for b in ("d", "f", "g", "k", "l", "m", "n", "p")]
 s["q_ann_cfs"] = s.dry_cfs * 8.0
 hand = pd.read_csv(f"{d}/{H.HAND}", dtype={"site_no": str})
-days = sorted(hand.date.unique())[:12]              # (days the gauges ran near their usual low)
+hand = hand[~hand.site_no.isin([f"02{i:06d}" for i in range(17, 27)])]           # (creeks 17 to 26: USGS was never there)
+hand.to_csv(f"{d}/{H.HAND}", index=False)
+_g = gpd.read_file(f"{d}/gauge_sites.gpkg").to_crs(4326).assign(lat=lambda x: x.geometry.y, lon=lambda x: x.geometry.x)
+_ran = H.Index(pd.read_csv(f"{d}/gauges_daily.csv.gz", dtype={"site_no": str}, parse_dates=["date"]), _g).at(_g.lat.mean(), _g.lon.mean(), pd.to_datetime(hand.date))
+days = sorted(hand.date[np.abs(_ran) < 0.25].unique())[:12]              # (days the gauges ran near their usual low)
+assert len(days) == 12
 at = lambda i, off=0: gpd.GeoSeries([s.geometry[i + 2].interpolate(1000 + off)], crs=CRS).to_crs(4326)[0]
 
 
@@ -45,11 +50,13 @@ def table(*places):
                              how=m.get("how", "measured"), source=m.get("source", "Some State Water Board  (State)"), drainage_sqmi=np.nan))
     f = f"{tempfile.mkdtemp()}/state_flows.csv.gz"
     pd.DataFrame(rows).to_csv(f, index=False)
+    who = sorted({H.program(k) for k, *_ in places})
+    pd.DataFrame(dict(program=who, counts=["no" if w == "BAD" else "yes" for w in who])).to_csv(f.replace("state_flows.csv.gz", "state_flow_programs.csv"), index=False)
     return f
 
 
 def cards(f, s=s, d=d):
-    was, H.STATES = H.states.__defaults__, f
+    was = H.states.__defaults__
     H.states.__defaults__ = (f,)
     try:
         with contextlib.redirect_stdout(io.StringIO()) as said:
@@ -59,23 +66,46 @@ def cards(f, s=s, d=d):
 
 
 none, _ = cards("/no/such/file")
-z, said = cards(table(("A", 33, None, [low[33]] * 5), ("B", 34, "Trib of Bolder Run", [9, 9, 9]), ("C", 3, None, [low[3] * 4] * 5),
-                      ("D", 35, None, [60.0] * 4), ("E", 36, None, [low[36]] * 4, dict(how="estimated")), ("F", 37, "Route 9 Bridge", [low[37]] * 4)))
-a = z.loc["a:c33"]
-assert a.low_from == "state" and abs(np.log(a.low_cfs / low[33])) < np.log(1.5), (a.low_from, a.low_cfs, low[33])        # (the days ran up to x1.35 off the usual)
+z, said = cards(table(("A", 20, None, [low[20]] * 5), ("B", 21, "Trib of " + s["name"][23], [9, 9, 9]), ("C", 3, None, [low[3] * 4] * 5),
+                      ("D", 22, None, [60.0] * 4), ("E", 23, None, [low[23]] * 4, dict(how="estimated")), ("F", 24, "Route 9 Bridge", [low[24]] * 4)))
+a = z.loc["a:c20"]
+assert a.low_from == "state" and abs(np.log(a.low_cfs / low[20])) < np.log(1.5), (a.low_from, a.low_cfs, low[20])        # (the days ran up to x1.22 off the usual)
 assert a.low_note.startswith("measured by the Some State Water Board on 5 summer days, ") and "(" not in a.low_note, a.low_note
-for k in ("a:c34", "a:c3", "a:c35", "a:c36", "a:c37"):
+for k in ("a:c21", "a:c3", "a:c22", "a:c23", "a:c24"):
     assert z.low_from[k] != "state" and "Water Board" not in str(z.low_note[k]), (k, z.loc[k])
 assert "1 other agencies' crews did" in said and "2 (their names don't say which creek)" in said and "1 (measured only while it ran over its yearly mean)" in said and "1 (USGS measured there)" in said, said
 same = [c for c in s.columns if c not in ("sid", "low_cfs", "low_cfs_dry", "geometry")]
 pd.testing.assert_frame_equal(pd.DataFrame(z[same]), pd.DataFrame(s.set_index("sid")[same]), check_like=True)
 print("a state's place speaks for its creek; a tributary, a road, a flood, a guess and USGS's own place don't: OK")
 
+# ---- a program's places count only where its readings stood the test against the gauges, all programs' alike
+ok = table(("GOOD-1", 20, None, [low[20]] * 5), ("BAD-1", 21, None, [low[21]] * 5), ("BAD-2", 22, None, [low[22]] * 5))
+z, said = cards(ok)
+assert z.low_from["a:c20"] == "state" and not z.low_from[["a:c21", "a:c22"]].eq("state").any() and "2 (their program's readings failed the test" in said, said
+os.remove(ok.replace("state_flows.csv.gz", "state_flow_programs.csv"))
+z, said = cards(ok)
+assert not z.low_from.eq("state").any() and "3 (their program's readings failed" in said, "a program nobody tested counts"
+have = pd.read_csv(f"{HERE}/../data/state_flow_programs.csv")
+assert set(have.program) & {H.program(k) for k in pd.read_csv(H.STATES, dtype={'place': str}).place} and have.counts.isin(["yes", "no"]).all() and "WVDEP_WIB_WQX" not in H.sound(H.STATES)
+sys.path.insert(0, f"{HERE}/../tools")
+import stateflow_programs as T
+g = pd.DataFrame(dict(x=[0.0, 5e4, 100.0], y=0.0, km2=[100.0, 100.0, 10.0]), index=["near", "far", "same"])
+dv = pd.DataFrame(dict(near=[10.0, np.nan], far=[30.0, 20.0], same=[5.0, 5.0]), index=["2020-08-01", "2020-08-02"])
+t = pd.DataFrame(dict(x=100.0, y=0.0, km2=10.0, date=["2020-08-01", "2020-08-02", "2020-08-03"], cfs=[1.0, 20.0, 1.0]))
+off, _ = T.against(t, dv, g)            # (the nearest gauge with a value that day; not the one on the same spot)
+near_ = T.against(t.assign(x=1000.0), dv.drop(columns="same"), g.drop("same"))[0]
+assert np.allclose(near_[:2], [0.0, np.log(10)]) and np.isnan(near_[2]) and np.isnan(off[2]), (off, near_)
+n = 100
+a = pd.concat([pd.DataFrame(dict(who=w, place=[f"{w}-{i}" for i in range(n)], date="2020-08-01", off=[3.0] * k + [0.1] * (n - k), area="x", reading=0.0, gauge=0.0))
+               for w, k in (("USGS", 6), ("staff", 8), ("volunteers", 25))] + [pd.DataFrame(dict(who="few", place=list("abc"), date="2020-08-01", off=0.0, area="x", reading=0.0, gauge=0.0))])
+assert T.judge(a).set_index("program").counts.to_dict() == dict(USGS="yes", staff="yes", volunteers="no", few="no")
+print("a program that fails the test against the gauges has no place: OK")
+
 # ---- a copy of USGS's figure of the day is no measurement: a gauge's own flow, read off for a water sample
 g = pd.read_csv(f"{d}/gauges_daily.csv.gz", dtype={"site_no": str})
 g = g[g.site_no.eq("01000001")].set_index("date").cfs
 p = gpd.GeoSeries([s.geometry[1].interpolate(500)], crs=CRS).to_crs(4326)[0]
-f = table(("G", 33, "Big River above Town", [g[x] for x in days[:4]]))
+f = table(("G", 20, "Big River above Town", [g[x] for x in days[:4]]))
 t = pd.read_csv(f).assign(lat=p.y, lon=p.x)
 t.to_csv(f, index=False)
 z, said = cards(f)
@@ -85,32 +115,32 @@ assert "own figure" not in cards(f)[1]
 print("a copy of USGS's figure is left out: OK")
 
 # ---- two stations of one spot are one place, by both names
-z, said = cards(table(("A", 33, None, [low[33]] * 3), ("A2", 33, None, [low[33]] * 2, dict(days=days[3:5], source="River Commission"))))
-assert "1 other agencies' crews did" in said and "the Some State Water Board and the River Commission on 5 summer days" in z.low_note["a:c33"], z.low_note["a:c33"]
+z, said = cards(table(("A", 20, None, [low[20]] * 3), ("A2", 20, None, [low[20]] * 2, dict(days=days[3:5], source="River Commission"))))
+assert "1 other agencies' crews did" in said and "the Some State Water Board and the River Commission on 5 summer days" in z.low_note["a:c20"], z.low_note["a:c20"]
 print("stations of one spot are one place: OK")
 
 # ---- an agency that writes whole cfs: its 0 is no dry creek, its 40 is a flow
-z, said = cards(table(("W", 33, None, [0, 0, 1, 0, 0, 1]), ("W2", 1, "Big River", [3, 4])))
-assert "1 (too little water for flows written in whole cfs)" in said and z.low_from["a:c33"] != "state" and z.low_note.isna()["a:c33"], said
+z, said = cards(table(("W", 20, None, [0, 0, 1, 0, 0, 1]), ("W2", 1, "Big River", [3, 4])))
+assert "1 (too little water for flows written in whole cfs)" in said and z.low_from["a:c20"] != "state" and z.low_note.isna()["a:c20"], said
 print("whole cfs say nothing of a small creek: OK")
 
 # ---- one day alone never brings a card under 0.1 cfs; days enough may
-one = cards(table(("Z", 33, None, [0.0]), ("Q", 34, None, [0.123])))[0].loc["a:c33"]
+one = cards(table(("Z", 20, None, [0.0]), ("Q", 21, None, [0.123])))[0].loc["a:c20"]
 assert one.low_cfs >= H.DRY - 0.005 and "on one summer day" in one.low_note and one.low_note.endswith("no flow"), (one.low_cfs, one.low_note)
-more = cards(table(("Z", 33, None, [0.0] * 5), ("Q", 34, None, [0.123])))[0].loc["a:c33"]
+more = cards(table(("Z", 20, None, [0.0] * 5), ("Q", 21, None, [0.123])))[0].loc["a:c20"]
 assert H.LEAST <= more.low_cfs < H.DRY and more.water_class == "year-round", more.low_cfs
 print("one day alone dries no creek: OK")
 
 # ---- below a dam it speaks for its own stretch and for no other
 x = s.copy()
-its = [f"a:c{i}" for i in range(32, 38)]
+its = [f"a:c{i}" for i in range(19, 25)]
 x.loc[x.sid.isin(its), "below_dam"] = "at High Lake"
 q = lambda f, s: cards(f, s)[0]
-f = table(*[(f"A{i}", i, None, [low[i] / 4] * 6) for i in range(32, 38)])
+f = table(*[(f"A{i}", i, None, [low[i] / 4] * 6) for i in range(19, 25)])
 z, w = q(f, x), q("/no/such/file", x)
 assert z.low_from[its].eq("state").all() and np.allclose(z.low_cfs.drop(its), w.low_cfs.drop(its)), "a place below a dam moves other creeks"
 z = q(f, s)
-assert (z.low_cfs[["a:c30", "a:c31", "a:c38", "a:c39"]] < none.low_cfs[["a:c30", "a:c31", "a:c38", "a:c39"]]).all(), "a free creek's place tells nothing of the others"
+assert (z.low_cfs[["a:c17", "a:c18", "a:c25", "a:c26"]] < none.low_cfs[["a:c17", "a:c18", "a:c25", "a:c26"]]).all(), "a free creek's place tells nothing of the others"
 print("a place below a dam speaks for its own stretch only: OK")
 
 # ---- the learned flow is judged by places its trees never saw: a state's place they weren't grown with has no say
