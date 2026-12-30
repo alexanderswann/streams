@@ -176,7 +176,7 @@ if shutil.which("osascript"):
     assert p["when"]["sr39"] == "Closed since Nov 14, 2012; still so on Dec 18, no end given" and p["when"]["brp"].startswith("Closed for weather when read, Dec 17"), p["when"]
     assert p["when"]["inyo"] == "Closed when its list was read, Dec 18, no end given", p["when"]["inyo"]
     assert "dpw.lacounty.gov" in p["card"] and "read Dec 18" in p["card"] and "1.4 mi" in p["card"] and "the map shows the part inside its edge" in p["brp"] and "16 mi in all" in p["brp"], p["card"]
-    assert "3 closures in flat country" in p["left"] and "Not read on Dec 30: Clark County, WA; anything drawn from it is older" in p["left"] and "1 more on the lists, not placed on the map" in p["left"] and "&lt;b&gt;" in p["left"], p["left"]
+    assert "3 closures in flat country" in p["left"] and "Not read on Dec 30: Clark County, WA; anything drawn from it is older" in p["left"] and "1 more on the lists, no place found for it on this map" in p["left"] and "&lt;b&gt;" in p["left"], p["left"]
     assert p["nothing"] == ["", ""]
     assert p["roads"].count("way-note") == 2 and "⚠" not in p["roads"] and "January 2026" in p["eaton"]
 print("ok")

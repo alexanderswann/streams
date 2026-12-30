@@ -1001,7 +1001,7 @@ for x in closuresources.rows(STATES_, (W_, S_, E_, N_), NOW):
     if g is None:
         home_ = x.get("within")
         if home_ is None or gpd.GeoSeries([home_], crs=4326).to_crs(CRS).iloc[0].intersects(area):
-            UNPLACED.append(f"{x['road']}: {textwrap.shorten(str(x['reason']), 160, placeholder=' …')} ({x['source']})")
+            UNPLACED.append(("" if x["road"] in str(x["reason"]) else f"{x['road']}: ") + f"{textwrap.shorten(str(x['reason']), 160, placeholder=' …')} ({x['source']})")
             print(f"  not placed on the map: {x['source']}: {x['road']} | {x['reason'][:100]}")
         continue
     if not g.intersects(area):
