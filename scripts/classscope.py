@@ -235,8 +235,9 @@ def scraps(c, sure, wide, side, creek, into, called, g, seg, geom):
     creek, lies along less than SCRAP_M of it and less than SCRAP of it, and
       - a creek of the class's name that has it is drawn within NEAR_M (the list's line is that creek's), or
       - another creek that has it runs beside the stretch along BESIDE of it (its mouth), or
-      - most of the list's line round here (SEE_M) goes elsewhere, less than SCRAP_M of it stays with our creek, and the water our creek flows into has not the class: it came down a side
-        creek. (Where it has, the class runs up our creek from there, as a trout population does.)
+      - most of the list's line round here (SEE_M) goes elsewhere, and the water our creek flows into has not the class: it came down a side
+        creek. (Where it has, the class runs up our creek from there, as a trout population does. And where the list or our creek has no name,
+        one line of it that stays with our creek for SCRAP_M is our creek's.)
     A line that stays with our creek is its own, under whatever name and however short; and a list that speaks for side creeks in its own words
     (side: the row's text; side_creeks) holds on every piece of one that flows into its water."""
     out = np.zeros(len(c), bool)
@@ -272,8 +273,9 @@ def scraps(c, sure, wide, side, creek, into, called, g, seg, geom):
         parts = shapely.get_parts(shapely.make_valid(shapely.clip_by_rect(geom.loc[sorted({j for js in v.js for j in js})].values, x0 - SEE_M, y0 - SEE_M, x1 + SEE_M, y1 + SEE_M)))
         parts = shapely.union_all(parts[shapely.dwithin(parts, here, BESIDE_M)])
         ours = shapely.union_all(shapely.clip_by_rect(g[creek == k], x0 - SEE_M, y0 - SEE_M, x1 + SEE_M, y1 + SEE_M))
-        stays = shapely.area(shapely.intersection(parts, shapely.buffer(ours, BESIDE_M)))
-        out[i] = stays < min(BESIDE * parts.area, 2 * DRAWN_M * SCRAP_M)
+        stays = shapely.area(shapely.intersection(shapely.get_parts(parts), shapely.buffer(ours, BESIDE_M)))        # (of each line for itself)
+        nameless = not n or not isinstance(called[v["at"].iloc[0]], str)
+        out[i] = stays.sum() < BESIDE * parts.area and not (nameless and stays.max(initial=0) >= 2 * DRAWN_M * SCRAP_M)
     return out
 
 
