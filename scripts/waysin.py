@@ -16,6 +16,7 @@ STEP_M, ON_M = 15.0, 12.0     # a route is asked every STEP_M; a line within ON_
 SAY_M = 160.0                 # 0.1 mile: a closed road shorter than this on the way isn't named
 GATE_M = 40.0                 # a gate this near the way in stands on it
 OSM_SHUT = {"no", "private"}
+PUBLIC = {f"{c}{x}" for c in ("motorway", "trunk", "primary", "secondary", "tertiary") for x in ("", "_link")} | {"residential", "living_street"}
 
 
 def _name(v):
@@ -30,6 +31,9 @@ def lines(shared, raw_dirs, closures, crs):
     if os.path.exists(ar_p):
         a = gpd.read_file(ar_p).to_crs(crs)
         b = a[a.cls.eq("bike") & ~a.highway.eq("cycleway")]
+        # the Forest Service's record closes its own small roads, not a street or a highway it has a number for (Ingleside Road, 13 miles of state
+        # secondary in Virginia, is "closed" in it); where OSM's own tag closes one of those, the roads below have it
+        b = b[b.fs_id.isna() | ~b.highway.isin(PUBLIC)]
         fs = b.fs_id.notna().to_numpy()
         out.append(gpd.GeoDataFrame({"name": b["name"].map(_name).to_numpy(), "who": np.where(fs, "Forest Service", "OpenStreetMap"), "rank": np.where(fs, 2, 3)}, geometry=b.geometry.values, crs=crs))
         open_ = a[a.cls.isin(["paved", "graded", "high_clearance"]) & a.open_dates.notna()]     # the Forest Service's map opens it to cars

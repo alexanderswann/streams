@@ -76,6 +76,8 @@ with tempfile.TemporaryDirectory() as d:
     acc = gpd.GeoDataFrame({"name": ["Smith Creek Road", "Open Forest Road", None], "highway": "track", "cls": ["bike", "graded", "bike"], "fs_id": ["38N86", "12", None], "open_dates": [None, "cars 01/01-12/31", None]},
                            geometry=[LineString([(x, y), (x + 1600, y)]), LineString([(x, y + 1000), (x + 1600, y + 1000)]), LineString([(x + 1600, y), (x + 1700, y)])], crs=UTM)
     acc.to_file(f"{d}/shared/access_roads.gpkg")
+    acc = pd.concat([acc, gpd.GeoDataFrame({"name": ["Ingleside Road"], "highway": "secondary", "cls": "bike", "fs_id": "112", "open_dates": None}, geometry=[LineString([(x, y + 6000), (x + 900, y + 6000)])], crs=UTM)])
+    acc.to_file(f"{d}/shared/access_roads.gpkg")          # (a state highway the Forest Service's record calls closed: it isn't)
     osm = gpd.GeoDataFrame({"highway": "track", "name": ["Open Forest Road", "Oak Lane"], "access": [None, "private"], "motor_vehicle": ["no", None]},
                            geometry=[LineString([(x, y + 1000), (x + 1600, y + 1000)]), LineString([(x, y + 2000), (x + 800, y + 2000)])], crs=UTM)
     osm.to_file(f"{d}/raw/r1/osm_roads.gpkg")
